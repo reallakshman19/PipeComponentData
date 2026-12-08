@@ -16,7 +16,8 @@ export function projectContactResults(rows){
   const normalError=Math.max(0,-r.normalReactionN,r.active&&stiffness!=null?Math.abs(r.normalReactionN+stiffness*r.clearanceMm):0);
   const penetration=r.active&&stiffness!=null?0:r.active?Math.abs(r.clearanceMm):Math.max(0,-r.clearanceMm);
   const slipError=r.mode==='SLIP'&&norm(slip)>0?norm(add(friction,mul(slip,r.frictionLimitN/norm(slip)))):0;
-  residual.normalN=Math.max(residual.normalN,normalError);residual.coneN=Math.max(residual.coneN,0,mag-r.frictionLimitN);residual.penetrationMm=Math.max(residual.penetrationMm,penetration);residual.slipDirectionN=Math.max(residual.slipDirectionN,slipError);
+  if(r.resultBasis==='FROZEN_OPERATING_TANGENT'){residual.basis='BILATERAL_INCREMENTAL_TANGENT';residual.normalN=null;residual.coneN=null;residual.penetrationMm=null;residual.slipDirectionN=null;}else{
+  residual.normalN=Math.max(residual.normalN,normalError);residual.coneN=Math.max(residual.coneN,0,mag-r.frictionLimitN);residual.penetrationMm=Math.max(residual.penetrationMm,penetration);residual.slipDirectionN=Math.max(residual.slipDirectionN,slipError);}
   springEnergyNmm+=r.normalSpringEnergyNmm??0;
   const key=resultKey(r,n);
   results[key]={...r,contactId:r.id,state:state(r),normalVector:normal,forceN:force,tangentialReactionN:mag,separationMm:r.clearanceMm,slipIncrementMm:slip,normalSpringEnergyNmm:r.normalSpringEnergyNmm??0};

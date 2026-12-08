@@ -74,6 +74,11 @@ export function prepareComponentMesh(geometry,settings={}){
    if(count>4096)throw Error('Arc mesh exceeds 4096 members; increase mesh angle.');
    const factor=meta.bendingFlexibility??settings.bendingFlexibility??1;
    let df=meta.bendFactors;
+   if(!df&&meta.bendFactorMethod==null&&settings.bendFlexibilityModel==='CLASSICAL_SCREENING'){
+    const od=meta.pipe?.od_mm??meta.od_mm??s.diameter,wall=meta.pipe?.wall_mm??meta.wall_mm??s.thickness,h=wall*R/((od-wall)/2)**2;
+    if(Number.isFinite(h)&&h>0&&od>2*wall&&wall>0&&R>od/2){const flex=Math.max(1,1.65/h);df={method:'LEGACY_UNPRESSURIZED_BEND_SCREENING',source:'Explicit classical unpressurized bend screening; no code compliance claim',h,flexibilityInPlane:flex,flexibilityOutOfPlane:flex,sifInPlane:Math.max(1,.9/h**(2/3)),sifOutOfPlane:Math.max(1,.75/h**(2/3))};}
+    else {warnings.push(s.id+': classical bend screening unavailable for supplied section/radius; nominal factors retained.');incompleteMass=true;}
+   }
    if(meta.bendFactorMethod===B31J_ELBOW_METHOD){
     const attached=(geometry.segments??[]).some(other=>other.id!==s.id&&[other.startNodeId,other.endNodeId].some(id=>id===s.startNodeId||id===s.endNodeId)&&(['FLANGE','RIGID'].includes(String(other.type).toUpperCase())||other.meta?.rigid===true));
     let result;

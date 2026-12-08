@@ -1,3 +1,4 @@
+import {prepareFrameCase,prepareContactContinuation,finishFrameCase} from './frameCaseInputs.js';
 import {recoverAchievedLoadStage} from './achievedLoadStage.js';
 import {projectContactResults,projectRigidLinkResults} from './supportResultProjection.js';
 import {physicalOwnerLedger} from './physicalResultProjection.js';
@@ -131,7 +132,6 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
   const workDone=contact.records.reduce((sum,c)=>sum+(c.normalSpringEnergyNmm??0),0)+Object.values(junctionResults).reduce((s,j)=>s+j.energyNmm,0)+els.reduce((total,e)=>{const local=mv(e.T,e.ix.map(i=>u[i])),elastic=dot(local,mv(e.kl,local))/2;
     const EA=e.kl[0][0]*e.L,thermal=EA*e.strain*(local[6]-local[0]),initial=EA*e.strain*e.strain*e.L/2;
     return total+elastic-thermal+initial;},0)+spring.reduce((s,k,i)=>s+k*u[i]*u[i]/2,0);
-
   const nodeResults = Object.fromEntries(nodes.map((n, i) => [n.id, {
     displacement: u.slice(6 * i, 6 * i + 6),
     reaction: supportReaction.slice(6 * i, 6 * i + 6),
@@ -181,8 +181,8 @@ export function solveSpatialFrameKernel(geometry,settings={}){
   factorCacheSize:settings.factorCacheSize??settings.factorizationCacheSize,
   caseMechanicalFactor:settings.caseMechanicalFactor??(settings.loadCase==='THERMAL_ONLY'?0:1),
   caseThermalFactor:settings.caseThermalFactor??(settings.loadCase==='MECHANICAL_ONLY'?0:1)};
- const prepared=prepareComponentMesh(geometry,settings);
- const out=solvePreparedSpatialFrame(prepared.geometry,{...settings,pressureGeometry:prepared.pressureGeometry});
+ const source=prepareFrameCase(geometry,settings),prepared=prepareComponentMesh(source.geometry,settings),continuation=prepareContactContinuation(prepared.geometry,settings);
+ const out=solvePreparedSpatialFrame(prepared.geometry,{...continuation.settings,pressureGeometry:prepared.pressureGeometry});
  out.warnings=[...new Set([...out.warnings,...prepared.warnings,...(geometry.warnings??[]),...(geometry.errors??[])])];
  if(geometry.errors?.length||geometry.adapterMapping?.unresolvedConnections?.length||geometry.nodes?.some(n=>n.meta?.incompleteBoundary)||prepared.incompleteMass)out.status='PARTIAL';
  out.results.boundaryOwnerReactions=boundaryOwnerReactions(geometry.nodes??[],out.results.nodeResults,settings);
@@ -192,5 +192,5 @@ export function solveSpatialFrameKernel(geometry,settings={}){
  out.results.physicalOwnerResults=physicalOwnerLedger(geometry.segments??[],out.results.componentResults);
  out.results.componentMesh=prepared.map;
  for(const [id,entry] of Object.entries(prepared.map))for(const child of entry.children){const e=out.results.elementResults[child];if(e){e.sourceMemberId=id;e.sourceType=geometry.segments?.find(s=>s.id===id)?.type??e.type;}}
- return out;
+ return finishFrameCase(out,source,continuation);
 }

@@ -2,7 +2,7 @@ import {solveSpatialFrameKernel} from './solveSpatialFrame.js';
 import {settingsFor} from './loadCases.js';
 import {buildContactPath} from './contactLoadPath.js';
 import {solveContactHistoryKernel} from './contactHistory.js';
-import {resolveContactSpecs} from './contactSpecs.js';
+import {frozenSupportSettings} from './frameCaseInputs.js';
 const id=v=>typeof v==='string'&&v.trim().length>0;
 export function mergeCaseSettings(base={},patch={}){
  const out=settingsFor(base,{settings:patch});
@@ -20,7 +20,7 @@ function caseSettings(base,c){
 }
 export function solveProjectCases(geometry,project={}){
  const frames=Object.create(null),caseKinds=Object.create(null),warnings=[],base=project.frameSettings??{},history=project.loadHistory??[];
- let path;
+ let path;const deferred=[];
  for(const c of project.cases??[]){
   if(!id(c?.id)||Object.hasOwn(frames,c.id)){warnings.push('Duplicate or missing case ID.');continue;}caseKinds[c.id]=c.kind;
   try{
@@ -32,16 +32,17 @@ export function solveProjectCases(geometry,project={}){
     const f=step.frame;frames[c.id]={...f,warnings:[...f.warnings,...path.result.warnings],results:{...f.results,contactHistory:{checkpoints:path.stages.slice(0,at+1).flatMap((v,i)=>v.checkpoint&&path.result.results.steps[i]?.frame?[{id:v.stageId,mechanicalFactor:v.m,thermalFactor:v.t,states:Object.fromEntries(path.result.results.steps[i].transitions.map(t=>[t.id,t.to])),frictionWorkEstimateNmm:path.result.results.steps[i].totalDissipationNmm}]:[])}}};
     continue;
    }
-   if(c.continueFromCaseId){
-    const previous=frames[c.continueFromCaseId];if(!full(previous))throw Error('Earlier complete operating state unavailable for continuation.');
-    const refs=new Map((previous.results.contact?.records??[]).map(x=>[x.id,x]));
-    s.contacts=resolveContactSpecs(geometry.nodes??[],s).map(x=>{const old=refs.get(x.id);if(!old||old.nodeId!==x.nodeId)throw Error('Contact identity changed: '+x.id);const ref=previous.results.nodeResults[x.nodeId]?.displacement?.slice(0,3);return {...x,referenceDisplacementMm:ref};});
-    s.incrementalContact=true;s.contactLoadStages=undefined;s.contactLoadPath='SINGLE_INCREMENT';
-   }
+   if(c.operatingReferenceCaseId){if(c.kind!=='SUSTAINED')throw Error('Operating tangent reference is only for sustained redistribution.');frames[c.id]={status:'DEFERRED'};deferred.push({c,s});continue;}
+   if(c.continueFromCaseId){const previous=frames[c.continueFromCaseId];if(!full(previous)||!previous.results.restartCheckpoint)throw Error('Earlier complete operating checkpoint unavailable for continuation.');s.contactRestart=previous.results.restartCheckpoint;}
    const f=solveSpatialFrameKernel(geometry,s);
-   if(c.continueFromCaseId){f.results.continuationBasis={previousCaseId:c.continueFromCaseId,method:'DISCRETE_DISPLACEMENT_REFERENCED_INCREMENT'};f.warnings.push('Continuation uses previous displacement reference and current load vector, not a complete Main restart checkpoint.');}
-   if(c.operatingReferenceCaseId){f.status='PARTIAL';f.results.sustainedBasis={method:'INDEPENDENT_SUSTAINED_SCREEN',referenceCaseId:c.operatingReferenceCaseId};f.warnings.push('Frozen operating tangent redistribution is not implemented on the consolidated kernel; independent sustained equilibrium retained, not substituted as the requested tangent result.');}
+   if(c.continueFromCaseId){f.results.continuationBasis={previousCaseId:c.continueFromCaseId,method:f.results.contactHistory?.path==='DISCRETE_CONTINUATION'?'DISCRETE_NEW_STIFFNESS_AND_LOAD_VECTOR':'INDEPENDENT_SCREEN_CHECKPOINT_UNAVAILABLE'};}
    frames[c.id]=f;
+  }catch(e){frames[c.id]={status:'UNDEFINED',warnings:[e.message]};}
+  if(!full(frames[c.id]))warnings.push(c.id+': '+(frames[c.id].warnings??[]).join('; '));
+ }
+ for(const {c,s} of deferred){
+  try{const ref=frames[c.operatingReferenceCaseId],kind=caseKinds[c.operatingReferenceCaseId];const frozen=full(ref)&&['OPERATING','HISTORY'].includes(kind)?frozenSupportSettings(geometry,s,ref):{settings:s,warnings:['Complete operating reference state unavailable.'],usable:false};
+   const frame=solveSpatialFrameKernel(geometry,frozen.settings);frame.results.sustainedBasis={method:frozen.usable?'FROZEN_OPERATING_TANGENT':'INDEPENDENT_SUSTAINED_SCREEN',referenceCaseId:c.operatingReferenceCaseId,states:frozen.settings.frozenContactStates??null};frame.warnings.push(...frozen.warnings);if(!frozen.usable||frozen.partial)frame.status='PARTIAL';frames[c.id]=frame;
   }catch(e){frames[c.id]={status:'UNDEFINED',warnings:[e.message]};}
   if(!full(frames[c.id]))warnings.push(c.id+': '+(frames[c.id].warnings??[]).join('; '));
  }

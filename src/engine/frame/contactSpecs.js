@@ -19,7 +19,7 @@ export function resolveContactSpecs(nodes,settings={}){
 }
 export function requiresGeneralSpecs(specs,settings={}){
  const nodes=new Set();
- return Boolean(settings.incrementalContact||settings.modalAnalysis||settings.constraints?.length||settings.contactLoadStages||settings.contactLoadPath&&settings.contactLoadPath!=='SINGLE_INCREMENT'||specs.some(c=>{
+ return Boolean(settings.frozenContactStates||settings.incrementalContact||settings.modalAnalysis||settings.constraints?.length||settings.contactLoadStages||settings.contactLoadPath&&settings.contactLoadPath!=='SINGLE_INCREMENT'||specs.some(c=>{
   const repeated=nodes.has(c.nodeId);nodes.add(c.nodeId);
   return repeated||c.axis==='CUSTOM'||c.normalVector!=null||c.normalStiffnessNPerMm!=null||c.settlementMm!==0||!axes.includes(c.axis)||c.normal.some((v,i)=>v!==(axes[i]===c.axis?c.sign:0));
  }));
