@@ -48,8 +48,8 @@ function wallDimension(model){
  draftingLine(pt(277,shoulder.y),pt(399,shoulder.y))+
  dimensionLabel(model.wall,'t',280,shoulder.y-8,'start');
 }
-function makeSlot(fact,shown,reason){
- if(!shown)return {slot:fact, status:'not-populated',reason,confidence:0,suppressedOverlayLabels:[]};
+function makeSlot(fact,shown,reason,rawFact=null){
+ if(!shown)return {slot:fact,status:'not-populated',reason,confidence:0,sourceFactAvailable:!!rawFact,expectedFactPath:rawFact?.path||'',reasonCode:rawFact?'GEOMETRY_INCONSISTENT':'SOURCE_UNAVAILABLE',suppressedOverlayLabels:[]};
  return {slot:shown.label,status:'populated',confidence:1,reason:'Dimension endpoints derived from source OD/ID',factLabel:shown.label,factPath:shown.path,displayValue:formatFact(shown),targetTextAfter:formatFact(shown),suppressedOverlayLabels:[shown.label,shown.path]};
 }
 export function renderSectionDrawing(row,sourceCode){
@@ -66,15 +66,16 @@ export function renderSectionDrawing(row,sourceCode){
   content+=diameter(m,m.od,r,36,25,'OD Ø');
   if(m.inner)content+=diameter(m,m.id,ri,263,286,'ID Ø');
   if(m.thicknessValid)content+=wallDimension(m);
-  if(!m.pipe&&positive(m.wall?.value))content+=draftingText('Axial t '+formatFact(m.wall),275,110,{anchor:'start',size:12});
+  if(!m.pipe&&positive(m.wall?.value))content+=dimensionLabel(m.wall,'Axial t',275,110,'start');
   content+=draftingText(m.pipe?'PIPE SECTION':'GASKET PLAN',275,177,{anchor:'start',size:11,color:'#526579'});
   if(m.warnings.length)m.warnings.forEach((warning,i)=>{const words=warning.split(' ');let lines=[''];for(const word of words){if((lines.at(-1)+' '+word).trim().length>23)lines.push(word);else lines[lines.length-1]=(lines.at(-1)+' '+word).trim();}lines.forEach((line,j)=>{content+=draftingText(line,275,199+i*35+j*13,{anchor:'start',size:10,color:'#925416'});});});
  }else{
   content+=draftingText('Dimensioned geometry unavailable',width/2,137,{size:17});
   content+=draftingText('See selected DB record below.',width/2,162,{size:13,color:'#526579'});
  }
- const slots=[makeSlot('OD',m.outer?m.od:null,'Source OD unavailable or invalid'),makeSlot('ID',m.inner?m.id:null,'Source bore unavailable or invalid')];
- if(m.pipe)slots.push(makeSlot('Wall / Thk',m.thicknessValid?m.wall:null,'Source wall unavailable or inconsistent with bore'));
+ const slots=[makeSlot('OD',m.outer?m.od:null,'Source OD unavailable or invalid',m.od),makeSlot('ID',m.inner?m.id:null,'Source bore unavailable or invalid',m.id)];
+ if(m.pipe)slots.push(makeSlot('Wall / Thk',m.thicknessValid?m.wall:null,'Source wall unavailable or inconsistent with bore',m.wall));
+ else slots.push(makeSlot('Axial thickness',m.outer&&positive(m.wall?.value)?m.wall:null,'Source axial thickness unavailable or invalid',m.wall));
  const populated=slots.filter(s=>s.status==='populated');
  const markup=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" data-engineering-section="${sourceCode}" role="img" aria-label="${m.pipe?'Source dimensioned pipe cross-section':'Source dimensioned flat gasket plan'}"><defs><pattern id="section-hatch" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#eef3f5"/><path d="M-1 1L1 -1M0 7L7 0M6 8L8 6" stroke="#9eb4bf" stroke-width=".65"/></pattern></defs>${content}</svg>`;
  return {model:m,markup,slotPopulation:{sourceCode,slots,populatedLabels:populated.map(s=>s.slot),missingLabels:slots.filter(s=>s.status!=='populated').map(s=>s.slot),suppressedOverlayLabels:populated.flatMap(s=>s.suppressedOverlayLabels),populatedCount:populated.length,failedCount:slots.length-populated.length,confidenceThreshold:1}};

@@ -8,6 +8,7 @@ import {validateSvgSlotBinding} from '../pipetools/js/svg/svgSlotBindingNormaliz
 import {buildDimensionCalloutDiagnosticModel} from '../pipetools/js/svg/dimensionCalloutDiagnostics.js';
 import {componentPropertyFacts} from '../pipetools/js/componentSpecFacts.js';
 import {projectReducerMatrixRow} from '../src/db/reducerMatrixDimensions.js';
+import {renderSectionDrawing} from '../pipetools/js/svg/sectionDrawing.js';
 const root=new URL('../',import.meta.url);
 const read=p=>readFileSync(new URL(p,root),'utf8');
 const json=p=>JSON.parse(read(p));
@@ -77,31 +78,43 @@ test('every real forged fitting and lug valve maps to its own source family; unk
  console.log('COVERAGE_REAL',JSON.stringify({total,expanded,unknown,counts}));
 });
 test('all source-backed native expectations and DB-only values retain original field identity across catalog',()=>{
- let checked=0,expected=0,dbOnly=0,missing=0;
+ let checked=0,expected=0,dbOnly=0,missing=0,cleanupOnly=0,geometryInconsistent=0;
+ const byCode={};
  const binds=new Map(manifest.symbols.filter(s=>!s.referenceOnly).map(s=>[s.sourceCode,json(base+'slots/'+s.sourceCode+'.json').slots]));
  for(const family of catalog.families)for(const row of rows(family)){
   const symbol=selectDxfSymbol(manifest,row);
   const slots=symbol?binds.get(symbol.sourceCode)||{}:{};
-  const facts=factList(row),populated=[];
-  for(const [label,slot] of Object.entries(slots)){
+  const facts=factList(row),populated=[],failed=[];
+  const code=symbol?.sourceCode||'UNMAPPED';
+  const stats=byCode[code]??={rows:0,populated:0,missing:0,cleanupOnly:0,geometryInconsistent:0,dbOnly:0};stats.rows++;
+  if(['Pipe1','Gflt1'].includes(code)){
+   const section=renderSectionDrawing(row,code).slotPopulation;
+   for(const slot of section.slots){
+    if(slot.status==='populated'){populated.push(slot);expected++;stats.populated++;}
+    else {failed.push(slot);if(slot.reasonCode==='GEOMETRY_INCONSISTENT'){geometryInconsistent++;stats.geometryInconsistent++;}else{missing++;stats.missing++;}}
+   }
+   // Legacy outside-radius placeholder is not part of the source-proportional renderer.
+   if(code==='Pipe1'){cleanupOnly++;stats.cleanupOnly++;}
+  }else for(const [label,slot] of Object.entries(slots)){
    const found=factForSlot(facts,label,slot,row);
-   if(!found){missing++;continue;}
+   if(!found){if(slot.purpose==='cleanup-unbacked-native-dimension'){cleanupOnly++;stats.cleanupOnly++;}else{missing++;stats.missing++;failed.push({slot:label,status:'not-populated',reasonCode:'SOURCE_UNAVAILABLE',sourceFactAvailable:false});}continue;}
    let raw=found.path.split('.').reduce((o,k)=>o?.[k],row);
    if(raw&&typeof raw==='object')raw=raw.value;
    assert.notEqual(raw,null,row.id+' '+label);assert.notEqual(raw,undefined,row.id+' '+label);
    if(slot.strictValueKeys)assert.ok(slot.preferredValueKeys.some(k=>k===found.path||k===found.label),row.id+' '+label);
    populated.push({slot:label,status:'populated',factPath:found.path,factLabel:found.label,displayValue:String(found.value)});
-   expected++;
+   expected++;stats.populated++;
   }
-  const model=buildDimensionCalloutDiagnosticModel(row,symbol||{},[],{slotPopulation:{slots:populated}});
+  const model=buildDimensionCalloutDiagnosticModel(row,symbol||{},[],{slotPopulation:{slots:[...populated,...failed]}});
   const properties=componentPropertyFacts(row).filter(f=>f.value!=null);
   for(const fact of properties){
    const shown=model.shown.find(f=>f.path===fact.path);
    assert.ok(shown,row.id+' missing '+fact.path);
    assert.equal(shown.tag==='SVG',populated.some(p=>p.factPath===fact.path),row.id+' wrong tag '+fact.path);
   }
-  dbOnly+=model.dbOnlyCount;checked++;
+  dbOnly+=model.dbOnlyCount;stats.dbOnly+=model.dbOnlyCount;checked++;
  }
- console.log('ALL_CATALOG_EXPECTATIONS',JSON.stringify({checked,expected,missing,dbOnly}));
+ console.log('ALL_CATALOG_EXPECTATIONS',JSON.stringify({checked,expected,missing,dbOnly,cleanupOnly,geometryInconsistent,sectionRendererAware:true}));
+ console.log('CATALOG_SLOT_BREAKDOWN',JSON.stringify(byCode));
  assert.equal(checked,10741);
 });

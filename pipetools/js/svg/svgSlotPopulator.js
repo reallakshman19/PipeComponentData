@@ -53,13 +53,13 @@ export function populateSvgSlots(svgRoot, sourceCode, slotBinding, row = {}, opt
       const hidden = hideMissingSlotGeometry(svgRoot, slotLabel, slot, options, hiddenGeometryNodes);
       cleanedPlaceholderPaths.push(...cleaned.map((entry) => entry.path));
       hiddenGeometryPaths.push(...hidden.map((entry) => entry.path));
-      slots.push(notPopulated(sourceCode, slotLabel, 0, 'no source-backed DB fact', {}, cleaned, hidden));
+      slots.push({...notPopulated(sourceCode, slotLabel, 0, 'no source-backed DB fact', {}, cleaned, hidden),purpose:slot.purpose||'',sourceFactAvailable:false,reasonCode:slot.purpose==='cleanup-unbacked-native-dimension'?'CLEANUP_ONLY':'SOURCE_UNAVAILABLE'});
       continue;
     }
 
     if (!inventory.length) {
       missingLabels.push(slotLabel);
-      slots.push(notPopulated(sourceCode, slotLabel, 0, 'no SVG text inventory entries'));
+      slots.push({...notPopulated(sourceCode, slotLabel, 0, 'no SVG text inventory entries'),sourceFactAvailable:true,expectedFactPath:fact.path,reasonCode:'TARGET_UNAVAILABLE'});
       continue;
     }
 
@@ -68,7 +68,7 @@ export function populateSvgSlots(svgRoot, sourceCode, slotBinding, row = {}, opt
       missingLabels.push(slotLabel);
       const confidence = match?.confidence ?? 0;
       const reason = match?.reason || `confidence ${confidence.toFixed(2)} below threshold ${threshold}`;
-      slots.push(notPopulated(sourceCode, slotLabel, confidence, reason, match, [], []));
+      slots.push({...notPopulated(sourceCode, slotLabel, confidence, reason, match, [], []),sourceFactAvailable:true,expectedFactPath:fact.path,reasonCode:'TARGET_UNAVAILABLE'});
       continue;
     }
 
@@ -153,6 +153,10 @@ export function slotDiagnosticsSummary(slotPopulation) {
       status: slot.status,
       confidence: slot.confidence,
       reason: slot.reason,
+      reasonCode: slot.reasonCode || '',
+      sourceFactAvailable: slot.sourceFactAvailable,
+      expectedFactPath: slot.expectedFactPath || '',
+      purpose: slot.purpose || '',
       matchedBy: slot.matchedBy || [],
       nativeSlotKey: slot.nativeSlotKey || '',
       targetPath: slot.targetPath || '',

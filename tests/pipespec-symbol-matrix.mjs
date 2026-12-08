@@ -6,6 +6,7 @@ import {selectDxfSymbol} from '../pipetools/js/svg/dxfManifestLookup.js';
 import {factForSlot,factList} from '../pipetools/js/svg/svgSlotMatcher.js';
 import {validateSvgSlotBinding} from '../pipetools/js/svg/svgSlotBindingNormalize.js';
 import {projectReducerMatrixRow} from '../src/db/reducerMatrixDimensions.js';
+import {renderSectionDrawing} from '../pipetools/js/svg/sectionDrawing.js';
 const read=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url),'utf8'));
 const manifest=read('pipetools/symbols/dxf/dxf-symbol-manifest.json');
 const index=read('pipetools/data/db-index.json');
@@ -19,7 +20,7 @@ function cases(){
   const code=selectDxfSymbol(manifest,row)?.sourceCode;
   if(!code){const family=row.componentType||row.componentFamily;unmapped[family]=(unmapped[family]||0)+1;continue;}
   const slots=binds.get(code),facts=factList(row);
-  const expected=Object.entries(slots).flatMap(([k,v])=>{const f=factForSlot(facts,k,v,row);return f?[{slot:k,path:f.path}]:[];});
+  const expected=['Pipe1','Gflt1'].includes(code)?renderSectionDrawing(row,code).slotPopulation.slots.filter(s=>s.status==='populated').map(s=>({slot:s.slot,path:s.factPath})):Object.entries(slots).flatMap(([k,v])=>{const f=factForSlot(facts,k,v,row);return f?[{slot:k,path:f.path}]:[];});
   const count=expected.length;
   const group=byCode.get(code)||[];group.push({row,count,expected});byCode.set(code,group);
  }
@@ -62,6 +63,7 @@ export async function runSymbolMatrix(browser,origin,out){
       replaced:svg.querySelectorAll('[data-replaced-source-offset="true"][display="none"]').length,
       hiddenProfile:[...svg.querySelectorAll('line[stroke="rgb(15,15,15)"],line[stroke="rgb(0,255,255)"]')].filter(n=>getComputedStyle(n).display==='none').length
      }:null;
+     const gasketEvidence=code==='Gspr1'?{labels:[...svg.querySelectorAll('[data-pipetools-source-backed="true"]')].map(n=>({path:n.getAttribute('data-pipetools-fact-path'),text:n.textContent})),hiddenProfile:[...svg.querySelectorAll('line[stroke="rgb(15,15,15)"]')].filter(n=>getComputedStyle(n).display==='none').length}:null;
      const toolbarPx=parseFloat(getComputedStyle(panel.querySelector('[data-native-dimension-size]')).fontSize);
      const rect=node=>node?.getBoundingClientRect().toJSON()||null;
      const labels=[...(svg?.querySelectorAll('[data-pipetools-source-backed="true"]')||[])].filter(n=>n.tagName.toLowerCase()==='text'&&getComputedStyle(n).display!=='none').map(n=>({text:n.textContent,slot:n.getAttribute('data-pipetools-slot')||n.dataset.sectionFact,path:n.getAttribute('data-pipetools-fact-path'),rect:rect(n)}));
@@ -74,16 +76,19 @@ export async function runSymbolMatrix(browser,origin,out){
      const hiddenBodyLines=sourceBody?[...sourceBody.querySelectorAll('line')].filter(n=>getComputedStyle(n).display==='none').length:null;
      const overlap=!!(h&&d&&Math.min(h.right,d.right)-Math.max(h.left,d.left)>1&&Math.min(h.bottom,d.bottom)-Math.max(h.top,d.top)>1);
      const pathValue=p=>{let v=p?.split('.').reduce((o,k)=>o?.[k],row);return v&&typeof v==='object'?v.value:v;};
-     return {typography,toolbarPx,smallOdEvidence,reducerGeometry,status:result.status,sourceCode:result.sourceCode,hasSvg:!!svg,labels,collisions:hits,clipped,smallestTextPx,bodyLines,hiddenBodyLines,overlap,unbound:host.querySelectorAll('.dimension-callout-layer').length,slots:result.slotPopulation?.slots?.map(s=>({slot:s.slot,status:s.status,path:s.factPath,value:s.displayValue,raw:pathValue(s.factPath)}))||[]};
+     return {typography,toolbarPx,smallOdEvidence,reducerGeometry,gasketEvidence,status:result.status,sourceCode:result.sourceCode,hasSvg:!!svg,labels,collisions:hits,clipped,smallestTextPx,bodyLines,hiddenBodyLines,overlap,unbound:host.querySelectorAll('.dimension-callout-layer').length,slots:result.slotPopulation?.slots?.map(s=>({slot:s.slot,status:s.status,path:s.factPath,value:s.displayValue,raw:pathValue(s.factPath)}))||[]};
     },{row:item.row,code:item.code});
     const key=width+':'+item.code+':'+item.variant;
-    // The two source-proportional section renderers have their own independently tested geometry contracts.
-    const missingExpected=['Pipe1','Gflt1'].includes(item.code)?[]:item.expected.filter(e=>!r.slots.some(s=>s.slot===e.slot&&s.path===e.path&&s.status==='populated'));
+    const missingExpected=item.expected.filter(e=>!r.slots.some(s=>s.slot===e.slot&&s.path===e.path&&s.status==='populated'));
     r.missingExpected=missingExpected;
     if(missingExpected.length)failures.push(key+':missing mapped source slots');
     measurements.push({key,rowId:item.row.id,...r});
     const small=item.row.dimensions?.smallEndOdMm;
     if(small?.value!=null&&(!r.smallOdEvidence?.text.includes(String(small.value)+' mm')||!r.smallOdEvidence?.title.includes('CSV row '+small.sourceRowNumber)))failures.push(key+':small OD source HUD mismatch');
+    if(r.gasketEvidence){
+     for(const name of ['landingIdMm','landingOdMm'])if(!r.gasketEvidence.labels.some(l=>l.path==='dimensions.'+name&&l.text.includes(String(item.row.dimensions[name].value))))failures.push(key+':gasket landing witness '+name);
+     if(r.gasketEvidence.hiddenProfile)failures.push(key+':gasket profile hidden');
+    }
     if(r.reducerGeometry){
      const large=item.row.dimensions.largeEndOdMm?.value;
      const expectedWitnesses=[...(large!=null?['Large OD']:[]),...(small?.value!=null?['Small OD']:[])].map(l=>item.code+':'+l);

@@ -60,11 +60,17 @@ export function buildDimensionCalloutDiagnosticModel(row = {}, symbol = {}, call
     unified.push({ label: slot.label, value: slot.value, path: slot.path, source: 'native SVG', tag: 'SVG' });
     seen.add(slot.path);
   }
-  const missing = required.filter((label) => !facts.has(label) && !nativeByLabel.has(label));
-  const warnings = [];
+  const hasNativeContract=Array.isArray(options.slotPopulation?.slots)&&options.slotPopulation.slots.length>0;
+  const missing=hasNativeContract?[]:required.filter(label=>!facts.has(label)&&!nativeByLabel.has(label));
+  const warnings=[];
+  for(const slot of native.failedSlots){
+    if(slot.sourceFactAvailable===true||['TARGET_UNAVAILABLE','GEOMETRY_INCONSISTENT'].includes(slot.reasonCode)){
+      warnings.push(slot.slot+': source value retained in DB; '+(slot.reasonCode==='GEOMETRY_INCONSISTENT'?'geometry inconsistent':'drawing target unavailable'));
+    }else missing.push(slot.slot+' (source unavailable)');
+  }
   if (row.componentType === 'REDUCER') {
     const small = row.dimensions?.smallEndOdMm;
-    if (!facts.has('Small OD')) missing.push('Small OD (source unavailable'+(small?.sourceCell ? ': '+small.sourceCell : '')+')');
+    if (!facts.has('Small OD')&&!missing.some(s=>s.startsWith('Small OD'))) missing.push('Small OD (source unavailable'+(small?.sourceCell ? ': '+small.sourceCell : '')+')');
     if (small?.sourceIssue === 'NON_REDUCING_END_DIAMETERS') warnings.push('Source small OD '+small.value+' mm is not less than large OD '+row.dimensions?.largeEndOdMm?.value+' mm; review reducer geometry.');
     if (row.reducerType === 'UNKNOWN') warnings.push('Reducer geometry type is not specified in the source matrix.');
   }
@@ -111,10 +117,8 @@ function isHiddenNativeCleanupSlot(slot, { facts, required }) {
   const labels = [slot.slot, slot.factLabel].filter(Boolean);
   const isRequired = labels.some((label) => required.includes(label));
   const hasFact = labels.some((label) => facts.has(label));
-  const hiddenCount = Number(slot.hiddenGeometryCount || 0) + Number(slot.hiddenArtifactCount || 0);
-  const reason = String(slot.reason || slot.purpose || '').toLowerCase();
-  const cleanupOnlyLabel = labels.some((label) => CLEANUP_ONLY_SLOT_LABELS.has(String(label).trim().toLowerCase()));
-  return !isRequired && !hasFact && (hiddenCount > 0 || reason.includes('cleanup') || cleanupOnlyLabel);
+  const cleanupOnlyLabel = labels.some(label=>CLEANUP_ONLY_SLOT_LABELS.has(String(label).trim().toLowerCase()));
+  return !isRequired&&!hasFact&&slot.sourceFactAvailable!==true&&(slot.reasonCode==='CLEANUP_ONLY'||slot.purpose==='cleanup-unbacked-native-dimension'||cleanupOnlyLabel);
 }
 
 function diagnosticHtml(model) {
@@ -125,7 +129,7 @@ function diagnosticHtml(model) {
       }).join('')
     : '<span class="muted">No source-backed DB dimensions.</span>';
   const missing = model.missing.length
-    ? `<div class="dimension-diagnostics-missing"><b>Expected dimension not found</b>${model.missing.map((label) => `<span class="missing-chip">${esc(label)}</span>`).join('')}</div>`
+    ? `<div class="dimension-diagnostics-missing"><b>Source dimensions unavailable</b>${model.missing.map((label) => `<span class="missing-chip">${esc(label)}</span>`).join('')}</div>`
     : `<div class="dimension-diagnostics-missing"><span class="ok-chip">${model.mappedFactCount} distinct DB facts on drawing · ${model.dbOnlyCount} DB-only</span></div>`;
   const summaryStats = `${model.sourceCode} · ${model.mappedFactCount} mapped · ${model.totalFacts} DB${model.warnings?.length?' · Review geometry':''}`;
   return `<summary><span class="hud-dot" aria-hidden="true"></span><strong>Specs &amp; Callouts</strong><span class="dimension-diagnostics-summary">${esc(summaryStats)}</span></summary>
