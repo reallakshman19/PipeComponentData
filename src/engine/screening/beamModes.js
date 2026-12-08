@@ -57,8 +57,13 @@ export function solveBeamModes({sections,supports,pointMasses=[],maxCellM,modeCo
    const mv=multiply(mr,v),z=solve(mv),mu=dot(v,multiply(mr,z));
    if(!(mu>0))break;
    const e=z.map((x,i)=>x-mu*v[i]);inverseResidual=Math.sqrt(Math.max(0,dot(e,multiply(mr,e))))/mu;
+   // Tight convergence in the deflated subspace prevents earlier mode errors
+   // from being amplified by the inverse eigenvalue ratio. The full inverse
+   // residual remains a separate acceptance criterion and published diagnostic.
+   let projected=e;for(const p of vectors){const c=dot(p,multiply(mr,projected));projected=projected.map((x,i)=>x-c*p[i]);}
+   const projectedResidual=Math.sqrt(Math.max(0,dot(projected,multiply(mr,projected))))/mu;
    lambda=energy(full(v));energyMismatch=Math.abs(lambda*mu-1);
-   if(inverseResidual<1e-8&&energyMismatch<1e-5)break;
+   if(projectedResidual<1e-12&&inverseResidual<1e-7&&energyMismatch<1e-5)break;
   }
   if(!v||!(lambda>0)||!(inverseResidual<1e-7)||!(energyMismatch<1e-5))break;
   const kv=multiply(kr,v),mv=multiply(mr,v);residual=norm(kv.map((x,i)=>x-lambda*mv[i]))/(norm(kv)+Math.abs(lambda)*norm(mv));
