@@ -77,7 +77,7 @@ export function resolveSegmentMechanics(seg, L, settings = {}) {
   const E = meta.modulusMPa ?? settings.modulusMPa ?? th?.E_MPa;
   const poisson = Number(meta.poisson ?? settings.poisson ?? 0.3);
   const G = Number(meta.shearModulusMPa ?? settings.shearModulusMPa ?? (E / (2 * (1 + poisson))));
-  const strain = meta.thermalStrain ?? settings.thermalStrain ?? th?.thermalStrain;
+  const strain = settings.loadCase==='MECHANICAL_ONLY'?0:(meta.thermalStrain ?? settings.thermalStrain ?? th?.thermalStrain);
   const flex = Number(meta.bendingFlexibility ?? settings.bendingFlexibility ?? 1);
   if (!(E > 0) || !(G > 0) || !(flex > 0) || !Number.isFinite(strain)) {
     throw new Error(`Invalid mechanical properties on segment ${seg.id || '?'}`);

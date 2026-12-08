@@ -20,7 +20,7 @@ import { circularSection } from './props/sectionProps.js';
 
 export function registerBuiltinSolvers(registry) {
   registry.registerSolvers([
-    { id: 'spatial-frame-3d', domain: 'STRUCTURAL_3D', engineeringLevel: 'LINEAR_ELASTIC_FRAME', preRules: ['REQUIRE_UNITS_MM', 'FINITE_NODES_SEGMENTS'], postRules: ['CHECK_FREE_RESIDUAL', 'CHECK_STRAIN_ENERGY_PSD'], inputProjector: (i) => ({ geometry: graphToCanonicalGeometry(i.geometry ?? i), settings: i.settings || {} }), solve: (ctx) => solveSpatialFrameKernel(ctx.geometry, ctx.settings) },
+    { id: 'spatial-frame-3d', domain: 'STRUCTURAL_3D', engineeringLevel: 'LINEAR_ELASTIC_FRAME', preRules: ['REQUIRE_UNITS_MM', 'FINITE_NODES_SEGMENTS'], postRules: ['CHECK_FREE_RESIDUAL', 'CHECK_STRAIN_ENERGY_PSD'], inputProjector: (i,opts) => ({ geometry: graphToCanonicalGeometry(i.geometry ?? i,{...i.settings,assets:opts?.assets??i.assets}), settings: i.settings || {} }), solve: (ctx) => solveSpatialFrameKernel(ctx.geometry, ctx.settings) },
     { id: 'gc3d-cantilever', domain: 'SCREENING_3D', engineeringLevel: 'SCREENING', solve: (ctx) => solveGc3dKernel(ctx) },
     { id: 'branch-screening', domain: 'SCREENING_3D', engineeringLevel: 'SCREENING', solve: (ctx) => solveBranchScreeningKernel(ctx) },
     { id: 'simplified-2d', domain: 'SCREENING_2D', engineeringLevel: 'SCREENING', solve: (ctx) => solveSimplified2DKernel(ctx.geometry ?? ctx, ctx.params || ctx.settings) },

@@ -1,3 +1,4 @@
+import { expandFittingGeometry } from '../adapters/fittingGeometry.js';
 import { GRAVITY_MM_S2, UNIT_CONTRACTS } from '../units.js';
 import { addSparse, solveDenseScaled, solveSparseSystem, sparseMatrix, sparseMultiply } from './sparseLdl.js';
 import { axesTransform3d, cross, dot, localConsistentLoads, localStiffness3d, matMul, matrix, mv, resolveSegmentMechanics, transpose, zeros } from './stiffness3d.js';
@@ -18,11 +19,13 @@ function normalizeMomentKeys(nodeLoads = {}, caseLoads = {}) {
 }
 
 export function solveSpatialFrameKernel(geometry, settings = {}) {
-  const warnings = ['Linear elastic 3D Euler-Bernoulli frame; bilateral supports, no friction/contact or code stress checks.'];
+  geometry=expandFittingGeometry(geometry,settings);
+  const warnings = [...(geometry.diagnostics??[]).map(d=>d.message),'Linear elastic 3D Euler-Bernoulli frame; bilateral supports, no friction/contact or code stress checks.'];
   const nodes = geometry.nodes || [];
   const segments = geometry.segments || [];
   const index = new Map(nodes.map((n, i) => [n.id, i]));
-  const g = settings.accelerationMmS2 ?? [0, 0, -GRAVITY_MM_S2];
+  const thermalOnly=settings.loadCase==='THERMAL_ONLY';
+  const g = thermalOnly?[0,0,0]:(settings.accelerationMmS2 ?? [0, 0, -GRAVITY_MM_S2]);
   const nd = 6 * nodes.length;
   const useSparse = settings.linearSolver === 'sparse' || (settings.linearSolver !== 'dense' && nd >= (settings.sparseThresholdDof ?? 180));
   const K = useSparse ? sparseMatrix(nd) : matrix(nd);
@@ -33,7 +36,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
   const els = [];
   let massKg = 0;
 
-  const thrust = resolvePressureThrusts(settings, index, 3);
+  const thrust = thermalOnly?{warnings:[],loads:new Map(),records:[]}:resolvePressureThrusts(settings, index, 3);
   warnings.push(...thrust.warnings);
 
   for (const s of segments) {
@@ -70,7 +73,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
     const meta = n.meta || {};
     const o = settings.nodeOverrides?.[n.id] || {};
     const r = restraintOf(n);
-    const loads = normalizeMomentKeys(meta.loads, o.loads);
+    const loads = thermalOnly?{}:normalizeMomentKeys(meta.loads, o.loads);
     const springs = { ...(meta.springs || {}), ...(o.springs || {}) };
     const movement = { ...(meta.movement || {}), ...(o.movement || {}) };
     const nodeMass = o.massKg ?? meta.massKg ?? 0;
@@ -124,7 +127,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
       sectionRecovery, strainEnergyNmm:elementStrainEnergyNmm,thermalBasis:e.thermalBasis,
       nominalMaxEquivalentStressMPa: sectionRecovery.governing.nominalEquivalentStressMPa,
       governingPositionMm: sectionRecovery.governing.positionMm,
-      type: e.s.type, lengthMm: e.L, localEndForces: q,
+      type: e.s.type, sourceMemberId:e.s.meta?.sourceMemberId??e.s.id, lengthMm: e.L, localEndForces: q,
       areaMm2: e.sec.A, inertiaMm4: e.sec.I, mass: e.mass, E_MPa: e.E, G_MPa: e.G, strain: e.strain,
     }];
   }));
@@ -153,7 +156,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
     warnings: [...new Set(warnings)],
     formulaIds: ['EULER_BERNOULLI_3D_12X12', 'SCALED_MIN_DEGREE_LDL', 'VON_MISES_SECTION_RECOVERY'],
     results: {
-      nodeResults, elementResults, totalMassKg: massKg, strainEnergyNmm,springEnergyNmm,externalNodalWorkNmm:workDone,
+      nodeResults, elementResults, totalMassKg: massKg,loadCase:settings.loadCase??'OPERATING', strainEnergyNmm,springEnergyNmm,externalNodalWorkNmm:workDone,
       freeResidualMax, globalEquilibrium: balance,
       pressureThrusts: thrust.records,
       freeDof: free.length, totalDof: nd, solverStatistics: solved.statistics,

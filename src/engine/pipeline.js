@@ -31,7 +31,9 @@ export function createEngineRunner(registry, validator) {
       });
     }
 
-    const out = desc.solve(projected, options) || {};
+    let out;
+    try { out=desc.solve(projected,options)||{}; }
+    catch(error){out={status:SOLVER_STATUS.UNDEFINED,results:{},warnings:[error.message],diagnostics:[{code:'SOLVER_INPUT_OR_NUMERICAL_ERROR',severity:'WARNING',message:error.message}]};}
     const postCtx = {
       ...projected,
       result: out.results ?? out,
