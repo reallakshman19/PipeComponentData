@@ -7,15 +7,17 @@
 | PR | 8, existing draft |
 | Branch | fix/engineering-foundation-batch-a |
 | Base | d8b1e1a55c3105e5cce4d67b020c247b55fc4c0e |
-| Reviewed HEAD | 59a1a24aff490c6146accad27a8198cadf92bd9c |
-| Current HEAD | PS-C2-B1 contributor commit containing this report; exact SHA in Git history |
+| Reviewed production HEAD | 3eb962ddcb38292d79c3b9d641ec9466222711e6 |
+| Main at reconciliation | b62660275379df8610cbaad8f9bcd01942535b44 |
+| PR status | OPEN DRAFT, unmerged |
+| Current HEAD | Documentation-only successor of tested production HEAD; exact SHA in Git history |
 | Stage | PS-C2-B1 physical rigid boundary recovery |
 | Engineering | Pressure recovery regression and shared interface reconciliation |
-| Validation | Run 48115485543 job 147651628235 on 59a1a24: candidate 134/134; inherited 141/174; Chromium 1/1; new B5 tests awaiting exact-head execution |
+| Validation | Run 48116433793 job 147654987635 on 3eb962d: candidate 140/140, inherited 143/174, static Chromium 1/1; full workflow reconciliation pending |
 | Blocker | Full repo checkout unavailable in sandbox; complete branch reconciliation, integrated CI/browser and licensed project sources unverified |
-| Next action | Reconcile exact B5 tests and 33 inherited failures; 90 signed three-route comparisons outstanding; no merge |
+| Next action | Reconcile exact-head workflows; correct remaining 31 inherited failures by physical contract; 90 signed three-route comparisons outstanding; no merge |
 ### Handover in 60 seconds
-Owner-authorized contributor. PS-A mechanics, PS-B1 linked cases and PS-B2 signed output integrated. Core signed wrench tests passed. Three workspaces share support/nozzle tables and JSON/CSV calculation records. Linked Simplified consumes all source cases/ranges. Full native/browser validation and Main reconciliation remain outstanding.
+Owner-authorized contributor, previously exposed to producer material. Stage PS-C2-A restored pressure recovery, shared beam dispatch, source render/worker parity, catalog census, load-case isolation, body stiffness and dry mass. B5 now recovers exact physical rigid master/slave wrenches including rigid gravity ownership and vendor provenance. Tested production HEAD 3eb962d: 140/140 candidate, 143/174 inherited, Chromium 1/1. Main reconciled by ancestry; exact current workflows still need confirmation. 31 inherited failures remain; no claim of completed solver, blind independence, or 90-component parity. Highest risk: source-owned physical result projection and existing contact/restart contracts. Next: source/geometry and output reconciliation, then integrated benchmark comparison. No merge.
 ## 1. Mission and Engineering Intent
 Preserve physical load ownership across Rack, Network and Simplified Analysis. Reuse linear static solver; preserve advanced existing capabilities. No Pipe Span or structural steel work, no merge, no invented engineering properties.
 ## 2. Mission Status
@@ -190,8 +192,8 @@ Planned falsifiers: pressure signed bending interior, axial pressure ownership, 
 | ISS-021 | Defect | P1 | VALIDATED | Catalog membership, canonical precedence and Line Blank generator registration; 59a1a24 census | Yes |
 | ISS-022 | Defect | P0 | VALIDATED | Direct load-case isolation and energy; finite component stiffness; legacy minor-arc and directional factors; 59a1a24 | Yes |
 | ISS-023 | Defect | P1 | VALIDATED | Exact transferred dry mass versus configured geometric density; trace; 59a1a24 | Yes |
-| ISS-024 | Defect | P0 | IMPLEMENTED | Physical rigid boundary wrench recovery at both ends, generated reversed rigid arms, vendor provenance and nonconverged full-case warning; B5 commit | Yes |
-| RISK-005 | Risk | P0 | INVESTIGATING | 33 inherited failures newly visible after import fix; do not classify all as implementation regressions without reconstructing contract | Yes |
+| ISS-024 | Defect | P0 | VALIDATED | Physical rigid boundary wrench recovery at both ends, generated reversed rigid arms, vendor provenance and nonconverged full-case warning; B5 commit | Yes |
+| RISK-005 | Risk | P0 | INVESTIGATING | 31 inherited failures remain after corrective programming; do not classify all as implementation regressions without reconstructing contract | Yes |
 | QST-001 | Question | P1 | INVESTIGATING | Detailed field-level source provenance/conflict audit for 2,348 duplicate rows; census is not dimensional approval | Yes |
 | DEC-003 | Decision | P0 | ACCEPTED | Maintain Main two-span moment semantics: wL²/8; fixed wL²/12. Old test mislabeled continuous/fixed; no Span feature development. | Yes |
 
@@ -204,3 +206,8 @@ Planned falsifiers: pressure signed bending interior, axial pressure ownership, 
 Inherited 33 failures on 59a1a24: DB handoff / loop / material provenance / conflict status; graph support mapping and tee mass ownership; reducer convergence oracle, linked thermal route, contact compatibility and restart, classical bend optional factors, physical component result ownership, source-scoped edit, thickness alias, equipment provenance/nonconverged handling, nodal terms, project roundtrip and rigid-link result compatibility. Distinguish verified physical defects from old result shape and deliberate warning-not-throw behavior. No new nonlinear/modal/steel/Span development. 90 three-route signed reaction component comparisons and remaining full benchmark/actual browser checks not yet executed. Local checkout DNS failure; exact GitHub native/Chromium execution available. 
 ### Handover
 Current PR8 draft. First two corrective commits native candidate 134/134 and browser passing; inherited 33 failures remain, not complete. B5 physical end extraction now uses solved equilibrium; review new native test results. Highest risk: source-owned component recovery and operating contact case identity; exact-head CI plus next integrated correction. Owner disposition remains separate. No merge.
+
+### PS-C2-B1 closure evidence (production HEAD 3eb962ddcb38292d79c3b9d641ec9466222711e6)
+Actual native logs, run 48116433793 job 147654987635: **140/140 candidate, 143/174 inherited, 1/1 static Chromium**. Run 48116262140 job 147654377254 on 0157228 had 139/139, 143/174, 1/1. B5 six executed tests PASS: C1 combined signed master load [0,1000,-500 N; 30000,100000,200000 Nmm], opposite/translated slave; C2 generated reversed arm at source end; C3 common-point equilibrium; C4 eccentric 10kg body with gravity [0,0,-100 N; -5000,10000,0 Nmm] master, zero unloaded slave, externally loaded slave retains only external wrench; G1 dense/sparse plus input immutability; G2 equipment signed local wrench/vendor allowable source. ISS-024 VALIDATED at bounded source/member-end route. Do not claim full three-application parity. Nonconverged contact iterate remains available as a partial frame but is not treated as the requested full-case equipment load. Source Expansion and DXF workflows success at 3eb962d; general CI and remaining PipeTools steps pending at last query. 31 inherited failures remain, including result shape, source linkage, existing contact/restart and portable roundtrip. No extra solver or admission gate. Full 6-benchmark suite and 90 reaction-component route comparisons NOT_RUN. Existing OnBoard IR expectation lineage remains; reviewer exposed, changes SELF_REVIEW, Owner decision pending.
+
+Next two substantive tasks: (1) reconcile the 31 failures, first source-owned geometry/result and engineering-output defects before old contact compatibility; 3 critical + 2 general falsifiers each integrated batch. (2) exercise 6 independent benchmarks and 90 signed reaction components over 3 routes x 5 cases x 6 DOF, plus native UI save/reload and actual downloads. Prefer fixing source/result contracts over adding new nonlinear methods or changing tests to hide numerical defects. Exact-head CI reconciliation scheduled separately if active. No merge.
