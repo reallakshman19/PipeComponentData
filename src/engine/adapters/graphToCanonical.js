@@ -19,7 +19,7 @@ const explicitRestraint=n=>({...isAnchor(n)?Object.fromEntries(restraintKeys.map
 function adaptGraph(source,defaults){
  const scale=scaleFor(source.units?.coordinates??source.unit);
  const warnings=[],errors=[],nodes=new Map(),segments=[],junctions=[],anchorAliases={},componentMembers={},supportNodes={},segmentPorts={},unresolvedConnections=[],ownerSpecs=new Map();
- const result=()=>({unit:'mm',nodes:[...nodes.values()],segments,junctions,adapterMapping:{anchorAliases,componentMembers,supportNodes,segmentPorts,unresolvedConnections},warnings,errors});
+ const result=()=>({unit:'mm',nodes:[...nodes.values()],segments,junctions,sourceNodeMap:{...anchorAliases},adapterMapping:{anchorAliases,componentMembers,supportNodes,segmentPorts,unresolvedConnections},warnings,errors});
  if(!scale){errors.push('Unsupported coordinate unit '+source.units?.coordinates);return result();}
  const comp=new Map(source.components.map(c=>[c.id,c])),anchor=new Map(),ports=new Map((source.ports??[]).map(p=>[p.id,p]));
  for(const a of source.anchors??[]){const p=xyz(a.point);if(vec(p))anchor.set(a.id,{...a,p:p.map(v=>v*scale)});else errors.push('Invalid anchor coordinates: '+a.id);}
@@ -64,7 +64,7 @@ function adaptGraph(source,defaults){
   const meta={...m,sourceComponentId:c.id,sourceSegmentId:seg.id,massOwnerId,sourceAnchorIds:[seg.startAnchorId,seg.endAnchorId],catalogBasis:sourceData,sourcePipeId:isBranch?(branchCatalog.missing?null:branchCatalog.sourceId??null):(pipe.missing?null:pipe.sourceId??null),dimensionProvenance:c.derived?.dimensionProvenance??{},od_mm:sectionOd,wall_mm:sectionWall,...(isBranch?{branch:true,useCatalogSection:false}:{})};
   if(meta.pipe)meta.pipe={...meta.pipe,od_mm:sectionOd,wall_mm:sectionWall};
   const weight=numeric(d.weightKg);
-  if(weight!==undefined&&meta.massKg==null&&sourceData.source){meta.massKg=weight;meta.massSource=sourceData.source;meta.massBasis='ENRICHED_SOURCE';}
+  if(weight!==undefined&&weight>=0&&meta.massKg==null){meta.massKg=weight;meta.massSource=sourceData.source??('AdapterGraph:'+c.id+':derived.dimensions.weightKg');meta.massBasis=sourceData.source?'ENRICHED_SOURCE':'IMPORTED_UNVERIFIED';if(!sourceData.source)warnings.push(c.id+': imported dry mass retained, original source provenance unavailable.');}
   if(meta.densityKgM3==null&&numeric(d.materialDensityKgM3)!==undefined)meta.densityKgM3=numeric(d.materialDensityKgM3);
   const type=String(c.type??'PIPE').toUpperCase();
   if(type==='REDUCER'){meta.outletOdMm=numeric(o.outletOdMm??meta.outletOdMm??d.outletOdMm??d.smallEndOdMm);meta.outletWallMm=numeric(o.outletWallMm??meta.outletWallMm??d.outletWallMm??d.smallEndWallMm);}

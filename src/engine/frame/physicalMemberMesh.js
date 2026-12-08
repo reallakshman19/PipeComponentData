@@ -44,7 +44,7 @@ export function compileStraightPhysicalMember(s,a,b,settings,makeNode,makeMember
  const at=t=>p.map((v,i)=>v+d[i]*t),tol=64*Number.EPSILON*Math.max(1,L);
  const points=[0,1,...(left>tol&&left<L-tol?[left/L]:[]),...(right>tol&&right<L-tol?[1-right/L]:[]),...(center&&center.fraction>tol/L&&center.fraction<1-tol/L?[center.fraction]:[])].sort((a,b)=>a-b).filter((v,i,ar)=>i===0||Math.abs(v-ar[i-1])*L>tol);
  const ids=points.map((t,i)=>i===0?a.id:i===points.length-1?b.id:makeNode(s.id+'::physical-node:'+i,at(t)));
- const physicalLength=m.physicalLengthMm??L,parentMass=massForSegment(s,physicalLength,settings),children=[];
+ const physicalLength=m.physicalLengthMm??L,parentMass=massForSegment(s,physicalLength,settings),children=[],stations=[];
  if(center){const i=points.findIndex(t=>Math.abs(t-center.fraction)*L<=tol);addMass(ids[i],{id:s.id,massKg:parentMass.steelKg,offsetMm:center.offset,inertiaKgMm2:center.inertia,source:parentMass.source,basis:parentMass.basis});}
  for(let i=1;i<points.length;i++){
   const lo=points[i-1],hi=points[i],fraction=hi-lo,mid=(lo+hi)/2,cut=sliceSection(s,lo,hi),id=makeMember(s.id+'::physical:'+i);
@@ -60,6 +60,7 @@ export function compileStraightPhysicalMember(s,a,b,settings,makeNode,makeMember
    type='RIGID';Object.assign(meta,{rigid:true,generatedRigidArm:true,computedArmMass:mass,massKg:mass.steelKg,fluidMassKg:mass.fluidKg,fluidVolumeMm3:undefined,massCenterFraction:reverse?1-cog:cog,massCenterOffsetMm:[0,0,0]});
   }
   children.push({...cut,id,type,startNodeId:start,endNodeId:end,meta});
+  stations.push({childId:id,startMm:lo*physicalLength,endMm:hi*physicalLength,reversed:start!==ids[i-1],kind:rigid?'RIGID':'ELASTIC'});
  }
- return {children,pointMassKg:center?parentMass.steelKg:0,lengthMm:physicalLength,flexibleLengthMm:Math.max(0,L-left-right),rigidEndOffsetsMm:[left,right],center:center?{nodeId:ids[points.findIndex(t=>Math.abs(t-center.fraction)*L<=tol)],fraction:center.fraction,offsetMm:center.offset}:null};
+ return {children,stations,pointMassKg:center?parentMass.steelKg:0,lengthMm:physicalLength,flexibleLengthMm:Math.max(0,L-left-right),rigidEndOffsetsMm:[left,right],center:center?{nodeId:ids[points.findIndex(t=>Math.abs(t-center.fraction)*L<=tol)],fraction:center.fraction,offsetMm:center.offset}:null};
 }

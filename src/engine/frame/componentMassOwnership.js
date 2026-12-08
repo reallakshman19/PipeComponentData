@@ -3,7 +3,7 @@ import {parentMember} from '../adapters/memberPartition.js';
 import {massForSegment} from '../props/sectionProps.js';
 import {hasExplicitCenter,centerDefinition} from './physicalMemberMesh.js';
 const xyz=n=>[n.x,n.y,n.z];
-const length=(s,nodes)=>{const a=nodes.get(s.startNodeId),b=nodes.get(s.endNodeId);if(!a||!b)throw Error('Missing endpoint for '+s.id);return s.meta?.physicalLengthMm??Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);};
+const length=(s,nodes)=>{const a=nodes.get(s.startNodeId),b=nodes.get(s.endNodeId);if(!a||!b)throw Error('Missing endpoint for '+s.id);const arc=s.meta?.arc;const arcLength=arc&&Array.isArray(arc.centerMm)&&Number.isFinite(arc.sweepRad)?Math.hypot(...xyz(a).map((v,i)=>v-arc.centerMm[i]))*Math.abs(arc.sweepRad):null;return s.meta?.physicalLengthMm??arcLength??Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);};
 // Resolve source total once; use existing uniform developed-length allocation.
 // Preserve explicit rigid parent COG, fluid and inertia ownership.
 export function resolveOwnedMasses(members,nodes,settings={}){

@@ -14,14 +14,14 @@ export function catalogRowMatchesMember(seg={},row={}){
 export function resolveComponentMass(seg={},rows=[]){
  const meta=seg.meta??{},id=meta.catalogRowId;
  const expected=familyForType(seg.type),claimed=String(id??'').split('|')[0].toUpperCase();
- const sourceOwned=['ENRICHED_SOURCE','SOURCE_VALUE'].includes(meta.massBasis);
+ const sourceOwned=['ENRICHED_SOURCE','SOURCE_VALUE','IMPORTED_UNVERIFIED'].includes(meta.massBasis);
  const mismatch=family=>expected&&catalogFamilies.has(family)&&family!==expected;
  const unavailable=message=>({massKg:null,basis:'UNAVAILABLE',source:null,catalogRowId:id??null,warnings:[message]});
  if(mismatch(claimed)&&((meta.massKg==null&&meta.massKgPerM==null)||sourceOwned))return unavailable('Catalog component family incompatible with '+seg.id+': '+claimed+' for '+expected);
  if(sourceOwned&&id){const candidate=rows.find(r=>r.id===id);if(candidate&&!catalogRowMatchesMember(seg,candidate))return unavailable('Source-owned mass has incompatible component subtype: '+id);}
  if(meta.massKg!=null){
    if(!finite(meta.massKg)||meta.massKg<0)throw Error('Invalid explicit component mass on '+seg.id);
-   return {massKg:meta.massKg,basis:sourceOwned&&meta.massSource?meta.massBasis:'USER_OVERRIDE',source:sourceOwned?meta.massSource??null:null,sourceRow:sourceOwned?meta.massSourceRow??null:null,weightKey:sourceOwned?meta.massWeightKey??null:null,catalogRowId:id??null,warnings:mismatch(claimed)?['Catalog identity incompatible with '+seg.id+'; explicit user mass retained without catalog attribution.']:[]};
+   return {massKg:meta.massKg,basis:sourceOwned&&meta.massSource?meta.massBasis:'USER_OVERRIDE',source:sourceOwned?meta.massSource??null:null,sourceRow:sourceOwned?meta.massSourceRow??null:null,weightKey:sourceOwned?meta.massWeightKey??null:null,catalogRowId:id??null,warnings:[...(mismatch(claimed)?['Catalog identity incompatible with '+seg.id+'; explicit user mass retained without catalog attribution.']:[]),...(meta.massBasis==='IMPORTED_UNVERIFIED'?['Imported dry mass has no original source provenance: '+seg.id]:[])]};
  }
  if(meta.massKgPerM!=null&&!sourceOwned){
   if(!finite(meta.massKgPerM)||meta.massKgPerM<0)throw Error('Invalid explicit mass per metre on '+seg.id);

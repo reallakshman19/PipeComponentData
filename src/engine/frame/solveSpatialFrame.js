@@ -1,3 +1,5 @@
+import {physicalOwnerLedger} from './physicalResultProjection.js';
+import {partitionNodeLoadTerms} from './nodalLoads.js';
 import {memberDistributedLoads} from './memberDistributedLoads.js';
 import {normalizeMomentKeys} from './nodalLoads.js';
 import {evaluateResponseSpectrum} from './responseSpectrum.js';
@@ -21,6 +23,8 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
   const nodes = geometry.nodes || [];
   const segments = geometry.segments || [];
   const index = new Map(nodes.map((n, i) => [n.id, i]));
+  const loadTerms=partitionNodeLoadTerms(settings.nodeLoadTerms??[],index);
+  warnings.push(...loadTerms.warnings);
   const mf=settings.caseMechanicalFactor??1,tf=settings.caseThermalFactor??1;
   if(!Number.isFinite(mf)||mf<0||!Number.isFinite(tf))throw Error('Invalid load factors.');
   const acceleration=settings.accelerationMmS2??[0,0,-GRAVITY_MM_S2],g=Array.isArray(acceleration)?acceleration.map(v=>v*mf):acceleration;
@@ -90,7 +94,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     const meta = n.meta || {};
     const o = settings.nodeOverrides?.[n.id] || {};
     const r = restraintOf(n);
-    const loads=applyNodeLoadTerms(normalizeMomentKeys(settings.includeNodeLoads===false?{}:meta.loads,o.loads),n.id,settings.nodeLoadTerms??[]);
+    const loads=applyNodeLoadTerms(normalizeMomentKeys(settings.includeNodeLoads===false?{}:meta.loads,o.loads),n.id,loadTerms.terms);
     const springs = { ...(meta.springs || {}), ...(o.springs || {}) };
     const movement = settings.includeMovements===false?{}:{ ...(meta.movement || {}), ...(o.movement || {}) };
     const nodeMass = o.massKg ?? meta.massKg ?? 0;
@@ -155,7 +159,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     methodId: 'SPATIAL_LINEAR_ELASTIC_FRAME',
     engineeringLevel: 'LINEAR_ELASTIC_FRAME',
     unitSystem: UNIT_CONTRACTS.METRIC_FRAME,
-    status: explicit.warnings.length || missingThermalMembers.length || incompleteWind || incompletePressure || thrust.warnings.length || !contact.converged || Object.values(rigidMass).some(m=>m.steelKg==null) ? 'PARTIAL' : 'CALCULATED',
+    status: explicit.warnings.length || loadTerms.warnings.length || missingThermalMembers.length || incompleteWind || incompletePressure || thrust.warnings.length || !contact.converged || Object.values(rigidMass).some(m=>m.steelKg==null) ? 'PARTIAL' : 'CALCULATED',
     workDone, strainEnergyNmm:workDone,
     loadScale: Math.max(maxLoad, massKg * 9.81, 1),
     residualMetrics: { freeResidualMax, globalEquilibrium: balance },
@@ -165,6 +169,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
       nodeResults, elementResults,junctionResults,modal,spectrum,totalMassKg: massKg,thermalLoadBasis:missingThermalMembers.length?'MECHANICAL_ONLY_MISSING_THERMAL':settings.thermalEnabled===false?'THERMAL_DISABLED':'THERMAL_INCLUDED',missingThermalMembers,
       freeResidualMax, globalEquilibrium: balance,
       pressureThrusts: thrust.records, contact,contactConverged:contact.converged,contactHistory:contact.history??null,caseMechanicalFactor:mf,caseThermalFactor:tf,constraintReactions:solved.constraintReactions??{},rigidResults:Object.fromEntries(Object.entries(solved.rigidResults??{}).map(([id,r])=>[id,{...r,mass:rigidMass[id]??null,kinematicOnly:!Object.hasOwn(rigidMass,id)}])),strainEnergyNmm:workDone,
+      unappliedNodeLoadTerms:loadTerms.unapplied,
       freeDof: free.length, totalDof: nd, solverStatistics: solved.statistics,
     },
   };
@@ -183,7 +188,8 @@ export function solveSpatialFrameKernel(geometry,settings={}){
  out.results.boundaryOwnerReactions=boundaryOwnerReactions(geometry.nodes??[],out.results.nodeResults,settings);
  if(geometry.adapterMapping)out.results.adapterMapping=geometry.adapterMapping;
  out.results.componentResults=collectComponentResults(out.results,prepared.map);
- for(const [id,r] of Object.entries(out.results.rigidResults??{}))if(r.mass&&!r.mass.generatedRigidArm)out.results.componentResults[id]={kind:'EXACT_RIGID_LINK',children:[id],nominalMaxEquivalentStressMPa:null,massKg:r.mass.totalKg,massBasis:r.mass.basis,massSource:r.mass.source,massSourceRow:r.mass.sourceRow??null,massWeightKey:r.mass.weightKey??null,catalogRowId:r.mass.catalogRowId??null};
+ for(const [id,r] of Object.entries(out.results.rigidResults??{}))if(r.mass&&!r.mass.generatedRigidArm)out.results.componentResults[id]={...out.results.componentResults[id],kind:'EXACT_RIGID_LINK',children:[id],nominalMaxEquivalentStressMPa:null,massKg:r.mass.totalKg,massBasis:r.mass.basis,massSource:r.mass.source,massSourceRow:r.mass.sourceRow??null,massWeightKey:r.mass.weightKey??null,catalogRowId:r.mass.catalogRowId??null};
+ out.results.physicalOwnerResults=physicalOwnerLedger(geometry.segments??[],out.results.componentResults);
  out.results.componentMesh=prepared.map;
  for(const [id,entry] of Object.entries(prepared.map))for(const child of entry.children){const e=out.results.elementResults[child];if(e){e.sourceMemberId=id;e.sourceType=geometry.segments?.find(s=>s.id===id)?.type??e.type;}}
  return out;
