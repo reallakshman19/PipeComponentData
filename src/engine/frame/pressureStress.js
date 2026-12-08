@@ -35,11 +35,18 @@ export function resolvePressureState(seg,sec,E,poisson,settings={}){
   if(po>pi)warnings.push('External pressure exceeds internal; buckling/collapse not evaluated.');
   if(mode==='UNSPECIFIED')warnings.push('Longitudinal pressure basis unspecified; no membrane axial stress or pressure extension inferred.');
   if(mode==='MEMBRANE_ONLY')warnings.push('Pressure membrane stress only; pressure extension and pressure-induced moments not solved.');
-  if(mode==='CLOSED_END_EXTENSION'&&!['PIPE','ELBOW','BEND','ARC'].includes(seg.type))warnings.push('Closed-end cylinder extension is a member approximation, not local fitting/joint deformation.');
-  if(mode==='CLOSED_END_EXTENSION'&&seg.meta?.rigidEndOffsetsMm?.some(v=>v>0))warnings.push('Pressure extension acts on elastic core only.');
+  const solvesExtension=['CLOSED_END_EXTENSION','OPEN_END','AXIAL_INCLUDED_IN_FRAME'].includes(mode);
+  if(solvesExtension&&(!(finite(E)&&E>0)||!finite(poisson)||poisson<=-1||poisson>=0.5))throw Error('Pressure extension requires positive elastic modulus and -1 < Poisson ratio < 0.5 on '+seg.id);
+  // Lamé hoop + radial stress = 2A everywhere. Hooke's law gives
+  // epsilon_z = (sigma_z - 2nu A)/E. In frame-owned axial mode the
+  // external loads supply sigma_z; only the transverse term is imposed here.
+  const extensionStrain=solvesExtension?((mode==='CLOSED_END_EXTENSION'?1:0)-2*poisson)*stress.closedEndAxialMPa/E:0;
+  if(mode==='AXIAL_INCLUDED_IN_FRAME')warnings.push('Pressure axial force must be represented by the supplied frame loads; only the transverse Poisson strain is added automatically.');
+  if(solvesExtension&&!['PIPE','ELBOW','BEND','ARC'].includes(seg.type))warnings.push('Cylinder pressure strain is a member approximation, not local fitting/joint deformation.');
+  if(solvesExtension&&seg.meta?.rigidEndOffsetsMm?.some(v=>v>0))warnings.push('Pressure extension acts on elastic core only.');
   return {...p,internalMPa:pi,externalMPa:po,axialBasis:mode,stress,
     axialMembraneMPa:['MEMBRANE_ONLY','CLOSED_END_EXTENSION'].includes(mode)?stress.closedEndAxialMPa:mode==='UNSPECIFIED'?null:0,
-    extensionStrain:mode==='CLOSED_END_EXTENSION'?(1-2*poisson)*stress.closedEndAxialMPa/E:0,warnings};
+    extensionStrain,warnings};
 }
 export function pressureAtLoadFactor(p,factor){
   if(!p)return null;

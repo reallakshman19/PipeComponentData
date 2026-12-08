@@ -662,3 +662,35 @@ test('120-member sparse frame retains analytical axial displacement and root rea
   near(r.results.nodeResults.N0.reaction[0],-1000,1e-5);
   console.log('IR R06 120-member benchmark',JSON.stringify({elapsedMs,totalDof:r.results.totalDof,tipMm:r.results.nodeResults['N'+count].displacement[0],rootN:r.results.nodeResults.N0.reaction[0],stats:r.results.solverStatistics}));
 });
+
+// IR Stage 2: independently derived pressure boundary conditions (BM-12).
+test('open-ended cylinder contracts axially under internal pressure and restraint recovers tensile stress',()=>{
+  const pressure={internalMPa:10,externalMPa:0,axialBasis:'OPEN_END'};
+  const settings={...noGravity,loadCase:'MECHANICAL_ONLY',pressure};
+  const h=10*45**2/(50**2-45**2),eps=-2*.3*h/contactE;
+  const free=solveSpatialFrameKernel(pressureGeom(),settings);
+  near(free.results.nodeResults.B.displacement[0],1000*eps);
+  near(free.results.elementResults.P.pressureCombinedPeakSample.result.governing.axialMPa,0);
+  const fixed=solveSpatialFrameKernel(pressureGeom(true),settings);
+  near(fixed.results.elementResults.P.pressureCombinedPeakSample.result.governing.axialMPa,-contactE*eps);
+  near(Math.abs(fixed.results.nodeResults.A.reaction[0]),-contactE*eps*contactA);
+  assert.ok(fixed.results.globalEquilibrium.every(v=>Math.abs(v)<1e-6));
+});
+test('frame-owned explicit axial pressure force reproduces closed-end free extension without duplicate membrane stress',()=>{
+  const h=10*45**2/(50**2-45**2),pressure={internalMPa:10,externalMPa:0,axialBasis:'AXIAL_INCLUDED_IN_FRAME'};
+  const r=solveSpatialFrameKernel(pressureGeom(),{...noGravity,loadCase:'MECHANICAL_ONLY',pressure,pressureThrusts:[{nodeId:'B',forceN:[10*Math.PI*45**2,0,0]}]});
+  near(r.results.nodeResults.B.displacement[0],1000*(1-2*.3)*h/contactE);
+  near(r.results.elementResults.P.pressureCombinedPeakSample.result.governing.axialMPa,h);
+  assert.ok(r.results.globalEquilibrium.every(v=>Math.abs(v)<1e-6));
+});
+test('case-specific external pressure preserves explicit zero and does not overwrite inherited internal pressure',()=>{
+  const d=initialStressDraft();d.pressure={internalMPa:10,externalMPa:2,axialBasis:'OPEN_END'};
+  d.cases=[{id:'S',kind:'SUSTAINED',externalMPa:0},{id:'O',kind:'OPERATING',internalMPa:4,externalMPa:5}];
+  const project=buildStressProject(d,noGravity);
+  assert.deepEqual(project.cases[0].settings.pressure,{externalMPa:0});
+  assert.deepEqual(project.cases[1].settings.pressure,{internalMPa:4,externalMPa:5});
+  const r=solveStressProjectKernel({geometry:pressureGeom(),project:{...project,combinations:[]}});
+  near(r.results.frames.S.results.elementResults.P.pressure.internalMPa,10);
+  near(r.results.frames.S.results.elementResults.P.pressure.externalMPa,0);
+  near(r.results.frames.O.results.elementResults.P.pressure.externalMPa,5);
+});

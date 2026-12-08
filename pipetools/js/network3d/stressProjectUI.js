@@ -20,7 +20,8 @@ export function buildStressProject(draft,baseSettings={}){
   const pressure=clean(draft.pressure);
   const cases=(draft.cases??[]).map(c=>{
     const settings={};
-    if(c.internalMPa!=null)settings.pressure={internalMPa:c.internalMPa};
+    const casePressure=clean({internalMPa:c.internalMPa,externalMPa:c.externalMPa});
+    if(Object.keys(casePressure).length)settings.pressure=casePressure;
     if(c.operateF!=null)settings.caseOperateF=c.operateF;
     if(c.thermalStrain!=null)settings.caseThermalStrain=c.thermalStrain;
     if(c.loadNode&&c.loadDof&&Number.isFinite(c.loadValue)){
@@ -46,7 +47,7 @@ export function renderStressProjectPanel(state,geom,baseSettings){
   const saved=state.network3d?.stressResults?.[scope],fresh=saved?.signature===signature;
   const results=fresh?saved.result:null,job=state.network3d?.stressJobs?.[scope],history=state.network3d?.calculationHistory?.[scope]??[];
   const caseRows=d.cases.map((c,i)=>`<tr><td>${input('cases.'+i+'.id',c.id,'text')}</td><td>${select('cases.'+i+'.kind',list(['SUSTAINED','OPERATING','OCCASIONAL','THERMAL_ONLY','HISTORY']),c.kind)}</td>
-  <td>${input('cases.'+i+'.operateF',c.operateF)}</td><td>${input('cases.'+i+'.thermalStrain',c.thermalStrain)}</td><td>${input('cases.'+i+'.internalMPa',c.internalMPa)}</td>
+  <td>${input('cases.'+i+'.operateF',c.operateF)}</td><td>${input('cases.'+i+'.thermalStrain',c.thermalStrain)}</td><td>${input('cases.'+i+'.internalMPa',c.internalMPa)}</td><td>${input('cases.'+i+'.externalMPa',c.externalMPa)}</td>
   <td>${select('cases.'+i+'.loadNode',nodeOpts,c.loadNode??'')}</td><td>${select('cases.'+i+'.loadDof',list(['x','y','z','rx','ry','rz']),c.loadDof??'x')}</td><td>${input('cases.'+i+'.loadValue',c.loadValue)}</td><td>${select('cases.'+i+'.stageId',[['','None'],...(d.loadHistory??[]).map(s=>[s.id,s.id])],c.stageId??'')}</td><td>${select('cases.'+i+'.continueFromCaseId',[['','None'],...d.cases.slice(0,i).map(c=>[c.id,c.id])],c.continueFromCaseId??'')}</td><td>${select('cases.'+i+'.operatingReferenceCaseId',[['','None'],...caseOpts],c.operatingReferenceCaseId??'')}</td><td><button data-stress-action="removeCase" data-index="${i}">Remove</button></td></tr>`).join('');
   const combos=d.combinations.map((c,i)=>`<tr><td>${input('combinations.'+i+'.id',c.id,'text')}</td><td>${select('combinations.'+i+'.category',list(categories),c.category)}</td><td>${select('combinations.'+i+'.caseId',caseOpts,c.caseId)}</td><td>${select('combinations.'+i+'.referenceCaseId',[['','None'],...caseOpts],c.referenceCaseId??'')}</td><td>${input('combinations.'+i+'.referenceModulusMPa',c.referenceModulusMPa)}</td><td>${input('combinations.'+i+'.referenceModulusSource',c.referenceModulusSource,'text')}</td><td><button data-stress-action="removeCombo" data-index="${i}">Remove</button></td></tr>`).join('');
   const indices=selected?categories.map(k=>`<tr><td>${k}</td>${keys.map(x=>`<td>${input('memberProfiles.'+selected.id+'.indices.'+k+'.'+x,mp.indices?.[k]?.[x])}</td>`).join('')}<td>${input('memberProfiles.'+selected.id+'.indices.'+k+'.source',mp.indices?.[k]?.source,'text')}</td></tr>`).join(''):'';
@@ -65,6 +66,7 @@ export function renderStressProjectPanel(state,geom,baseSettings){
     ${!d.enabled?'':`<p class="muted">Explicit engineering comparison. No licensed allowable or B31J factor table is supplied. Blank values remain unspecified. Independent cases, explicit scaled histories and discrete continuation cases are available. Automatic code compliance is not asserted.</p>
     <div class="bundle-inline-fields">${field('Internal pressure (MPa)','pressure.internalMPa',pr.internalMPa)}${field('External pressure (MPa)','pressure.externalMPa',pr.externalMPa)}
     ${named('pressure.axialBasis','Pressure axial basis',list(['UNSPECIFIED','MEMBRANE_ONLY','CLOSED_END_EXTENSION','AXIAL_INCLUDED_IN_FRAME','OPEN_END']),pr.axialBasis)}
+    <p class="muted">Open end: no automatic end thrust; transverse Poisson strain is included. Frame-owned axial: supply axial thrust through frame loads; transverse strain only is added. Closed end: automatic axial membrane and pressure strain; do not also add the same end thrust. Membrane only: no pressure strain solved. Enter zero explicitly for a known unpressurized side.</p>
     ${field('Installation temperature (°F)','installF',d.installF)}
     ${field('Code / edition','profile.codeEdition',p.codeEdition,'text')}${field('Allowable source','profile.source',p.source,'text')}
     ${field('Hot allowable (MPa)','profile.hotAllowableMPa',p.hotAllowableMPa)}${field('Cold allowable (MPa)','profile.coldAllowableMPa',p.coldAllowableMPa)}
@@ -75,7 +77,7 @@ export function renderStressProjectPanel(state,geom,baseSettings){
     ${named('profile.sectionWallBasis','Stress section',list(['FRAME_EFFECTIVE','NOMINAL_MINUS_CORROSION','NOMINAL']),p.sectionWallBasis??'FRAME_EFFECTIVE')}
     </div>
     <h5>Load states</h5><p class="muted">Temperature override uses shared material curves; explicit strain override uses existing elastic modulus. If both are set, temperature takes precedence. Case nodal load replaces the selected DOF value.</p>
-    <div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>ID</th><th>Kind</th><th>Temperature °F</th><th>Strain</th><th>Pressure MPa</th><th>Load node</th><th>DOF</th><th>N / N·mm</th><th>History stage</th><th>Continue from</th><th>Operating reference</th><th></th></tr></thead><tbody>${caseRows}</tbody></table></div><button data-stress-action="addCase">Add load state</button>
+    <div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>ID</th><th>Kind</th><th>Temperature °F</th><th>Strain</th><th>Internal MPa</th><th>External MPa</th><th>Load node</th><th>DOF</th><th>N / N·mm</th><th>History stage</th><th>Continue from</th><th>Operating reference</th><th></th></tr></thead><tbody>${caseRows}</tbody></table></div><button data-stress-action="addCase">Add load state</button>
     <h5>Sequential load history (constant stiffness and fixed base load pattern)</h5><p>Mechanical factor ≥0; thermal factor may reverse. Each HISTORY case replays all earlier stages to its selected checkpoint. Operating reference on a sustained case freezes active support tangent constraints only. Continue from an earlier operating/history case to transfer a nonlinear contact checkpoint to a new stiffness and load vector (discrete step).</p>
     <table class="bundle-table"><thead><tr><th>Stage ID</th><th>Mechanical factor</th><th>Thermal factor</th><th>Steps</th><th></th></tr></thead><tbody>${(d.loadHistory??[]).map((h,i)=>`<tr><td>${input('loadHistory.'+i+'.id',h.id,'text')}</td><td>${input('loadHistory.'+i+'.m',h.m)}</td><td>${input('loadHistory.'+i+'.t',h.t)}</td><td>${input('loadHistory.'+i+'.steps',h.steps)}</td><td><button data-stress-action="removeStage" data-index="${i}">Remove</button></td></tr>`).join('')}</tbody></table><button data-stress-action="addStage">Add history stage</button>
     ${loadTerms}
