@@ -65,7 +65,8 @@ export function renderNetworkEngineeringEditors(geom,edits){
     ${stiffnessFields.map(([l,k])=>field(l,'componentStiffness.'+k,m.componentStiffness?.[k],'min="0"')).join('')}
     ${field('Rigid start arm (mm)','rigidEndOffsetsMm.0',offsets[0],'min="0"')}
     ${field('Rigid end arm (mm)','rigidEndOffsetsMm.1',offsets[1],'min="0"')}
-    ${field('Component body mass (kg)','massKgMember',m.massKg,'min="0"')}
+    ${member.meta?.massOwnerId?`<label>Mass ownership<select data-n3d-field="massScope">${opt([['OWNER','Physical component total'],['CHILD','This member only']],m.massScope??'OWNER')}</select></label>`:''}
+    ${field('Component body mass (kg)','massKgMember',m.massKg??(m.massScope!=='CHILD'?m.massOwnerSpec?.massKg:undefined),'min="0"')}
     <label>Body mass placement<select data-n3d-field="massCenter.mode">${opt([['DISTRIBUTED','Distributed'],['POINT','Point centre of gravity']],center?'POINT':'DISTRIBUTED')}</select></label>
     ${field('CG station fraction (0–1)','massCenter.positionFraction',center?.positionFraction??.5,'min="0" max="1"')}
     ${['x','y','z'].map((k,i)=>field('CG local '+k+' offset (mm)','massCenter.offsetLocalMm.'+i,center?.offsetLocalMm?.[i]??0)).join('')}
@@ -100,7 +101,8 @@ export function bindNetworkEngineeringEditors(host,state,geom,actions){
     const o={...memberMap[member.id]};
     if(['od_mm','wall_mm','modulusMPa','thermalStrain'].includes(group)){writeMember({...o,[group]:value});return;}
     if(group==='localZDirection'){const v=[...(memberMeta.localZDirection??[0,0,1])];v[Number(key)]=value??0;writeMember({...o,localZDirection:v.every(x=>x===0)?null:v});return;}
-    if(group==='massKgMember'){writeMember({...o,massKg:value});return;}
+    if(group==='massScope'){writeMember({...o,massScope:value});return;}
+    if(group==='massKgMember'){writeMember({...o,massKg:value,massScope:o.massScope??memberMeta.massScope??'OWNER'});return;}
     if(group==='rigidEndOffsetsMm'){const offsets=[...(memberMeta.rigidEndOffsetsMm??[0,0])];offsets[Number(key)]=value??0;writeMember({...o,rigidEndOffsetsMm:offsets});return;}
     if(group==='massCenter'){
       const c={...(memberMeta.massCenter??{positionFraction:.5,offsetLocalMm:[0,0,0]})};

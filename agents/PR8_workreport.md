@@ -395,3 +395,6 @@ Reference: [Stage 2 return](https://github.com/reallakshman19/PipeComponentData/
 | DEC-008 | P0 | ACCEPTED | Do not deduplicate equal independent child loads; resolve owner-level identity and explicit scope. Unknown conflicting totals use meaningful partial basis with visible warning. |
 
 Next: 1) D1 ownership + 3 critical/2 general falsifiers, 1/2/4/8/16 subdivisions; 2) D2/D3 common result wiring and persistence, actual CI/browser evidence where available. No merge.
+
+### D1 implementation successor
+ISS-045: scope-aware owner resolution, explicit child scope in member editor, legacy ambiguous totals applied once with PARTIAL warning; conflicting owner evidence retained in editable source. Five native regression cases appended to existing physical-ownership suite (C1–C3/G1–G2); native CI pending. No claim of executed validation yet.

@@ -6,13 +6,39 @@ const xyz=n=>[n.x,n.y,n.z];
 const length=(s,nodes)=>{const a=nodes.get(s.startNodeId),b=nodes.get(s.endNodeId);if(!a||!b)throw Error('Missing endpoint for '+s.id);const arc=s.meta?.arc;const arcLength=arc&&Array.isArray(arc.centerMm)&&Number.isFinite(arc.sweepRad)?Math.hypot(...xyz(a).map((v,i)=>v-arc.centerMm[i]))*Math.abs(arc.sweepRad):null;return s.meta?.physicalLengthMm??arcLength??Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);};
 // Resolve source total once; use existing uniform developed-length allocation.
 // Preserve explicit rigid parent COG, fluid and inertia ownership.
+// Resolve physical-owner total independently of child ordering. A child override
+// is accepted only when its scope is explicitly declared. Legacy copied totals
+// are retained in the editable source and interpreted provisionally once.
+export function ownerMassInput(list,representative){
+ const warnings=[],id=representative.meta?.massOwnerId??representative.id;
+ const m={...representative.meta};delete m.massKg;delete m.massKgPerM;
+ const specifications=list.filter(s=>s.meta?.massOwnerSpec).map(s=>s.meta.massOwnerSpec);
+ const specs=specifications.map(s=>JSON.stringify(Object.fromEntries(Object.entries(s).sort(([a],[b])=>a.localeCompare(b)))));
+ const spec=specs.length&&new Set(specs).size===1?specifications[0]:null;
+ if(specifications.length&&!spec)warnings.push(id+': conflicting owner specifications; using geometric mass estimate where available.');
+ if(spec)Object.assign(m,spec);
+ const claims=list.filter(s=>s.meta?.massScope!=='CHILD'&&(s.meta?.massKg!=null||s.meta?.massKgPerM!=null));
+ if(claims.length){
+  const values=claims.map(s=>[s.meta.massKg??null,s.meta.massKgPerM??null]);
+  const distinct=new Set(values.map(v=>JSON.stringify(v)));
+  if(!spec&&distinct.size===1&&values[0].filter(v=>v!==null).length===1){
+   const [total,rate]=values[0];if(total!==null)m.massKg=total;else m.massKgPerM=rate;
+   if(claims.some(s=>s.meta.massScope!=='OWNER'))warnings.push(id+': unscoped mass input interpreted once as physical owner mass; select owner or child scope to confirm.');
+  }else if(spec&&distinct.size===1&&values[0][0]===(spec.massKg??null)&&values[0][1]===(spec.massKgPerM??null)){
+   if(claims.some(s=>s.meta.massScope!=='OWNER'))warnings.push(id+': copied owner mass input ignored on subdivisions; confirm mass scope.');
+  }else warnings.push(id+': conflicting mass totals/rates retained in source; existing owner specification or geometric estimate used, not summed.');
+ }
+ return {meta:m,warnings};
+}
+
 export function resolveOwnedMasses(members,nodes,settings={}){
  const groups=new Map(),out=new Map(),warnings=[];let incomplete=false;
  for(const s of members){const key=s.meta?.massOwnerId??'member:'+s.id;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(s);}
  for(const [key,list] of groups){
   if(list.length===1&&!list[0].meta?.massOwnerSpec){out.set(list[0].id,{mass:resolveComponentMass(list[0],settings.componentRows??[]),meta:{}});continue;}
   if(list.some(s=>s.meta?.ownerEditConflict)){incomplete=true;warnings.push(key+': conflicting physical owner edits, original mass basis retained.');}
-  const rep=list.find(s=>!s.meta?.branch)??list[0],parent=parentMember(rep),spec=rep.meta?.massOwnerSpec??{},owner={...parent,meta:{...parent.meta,...spec}};
+  const sorted=[...list].sort((a,b)=>Number(!!a.meta?.branch)-Number(!!b.meta?.branch)||String(a.id).localeCompare(String(b.id))),rep=sorted[0],parent=parentMember(rep),input=ownerMassInput(list,rep),owner={...parent,meta:input.meta};
+  warnings.push(...input.warnings);incomplete ||= input.warnings.length>0;
   const resolved=resolveComponentMass(owner,settings.componentRows??[]),ls=list.map(s=>length(s,nodes)),total=ls.reduce((a,b)=>a+b,0);
   if(!(total>0&&Number.isFinite(total)))throw Error('Invalid physical owner length '+key);
   const sameSource=list.every(s=>s.meta?.sourceSegmentId===rep.meta?.sourceSegmentId&&!s.meta?.branch),explicit=hasExplicitCenter(owner.meta),flexible=list.every(s=>s.type!=='RIGID'&&s.meta?.rigid!==true);
@@ -38,7 +64,7 @@ export function resolveOwnedMasses(members,nodes,settings={}){
     if(Array.isArray(owner.meta.inertiaKgMm2))meta.inertiaKgMm2=owner.meta.inertiaKgMm2.map(v=>v*f);
    }
    if(flexible&&explicit){Object.assign(meta,{massCenter:undefined,massCenterFraction:undefined,massCenterOffsetMm:undefined,inertiaKgMm2:undefined});if(chosen===s){const [lo,hi]=s.meta.sourceInterval;Object.assign(meta,{massCenterFraction:(ownerCenter.fraction-lo)/(hi-lo),massCenterOffsetMm:ownerCenter.offset,inertiaKgMm2:ownerCenter.inertia});}}
-   const override=s.meta?.massKg!=null||s.meta?.massKgPerM!=null;
+   const override=s.meta?.massScope==='CHILD'&&(s.meta?.massKg!=null||s.meta?.massKgPerM!=null);
    const mass=override?resolveComponentMass(s,settings.componentRows??[]):chosen?{...resolved,massKg:chosen===s?dry:0,massKgPerM:null}:{...resolved,massKg:resolved.massKg==null?null:resolved.massKg*f};
    if(override)warnings.push(s.id+': explicit child mass overrides allocated owner share.');
    out.set(s.id,{mass,meta});

@@ -177,3 +177,38 @@ test('PS-C1-R explicit zero-mass rigid connector transfers eccentric load with e
  const g=graphToCanonicalGeometry(fixture('PIPE',{massKg:0}));g.nodes.push({id:'C',x:1200,y:0,z:0});g.rigidLinks=[{id:'L',masterNodeId:'B',slaveNodeId:'C'}];
  for(const linearSolver of ['dense','sparse']){const r=solveSpatialFrameKernel(g,{...settings,accelerationMmS2:[0,0,0],linearSolver,nodeOverrides:{C:{loads:{z:-1000}}}});near(r.results.nodeResults.A.reaction[2],1000);near(r.results.nodeResults.A.reaction[4],-1200000);near(r.results.totalMassKg,0);assert.equal(r.results.rigidResults.L.kinematicOnly,true);near(r.results.rigidResults.L.momentAtRootNmm[1],200000);const w=fromFrameMemberEnd(r,g,'S','START');near(w.forceN[2],-1000);near(w.momentNmm[1],1200000);}
 });
+
+// Owner totals are physical inputs, not independent loads on computational children.
+function irOwnerFixture(n,metaFor){
+ const nodes=Array.from({length:n+1},(_,i)=>({id:'IR'+i,x:1000*i/n,y:0,z:0,restraint:i===0?'ANCHOR':'FREE'}));
+ const segments=Array.from({length:n},(_,i)=>({id:'IR-S'+i,startNodeId:nodes[i].id,endNodeId:nodes[i+1].id,type:'VALVE',diameter:100,thickness:5,material:'Carbon Steel',meta:{massOwnerId:'IR-V',...metaFor(i)}}));
+ return {unit:'mm',nodes,segments};
+}
+test('IR D1 C1 copied legacy physical total stays 40 kg across 1/2/4/8/16 subdivisions',()=>{
+ for(const n of [1,2,4,8,16]){
+  const g=irOwnerFixture(n,()=>({massKg:40})),before=JSON.stringify(g),r=solveSpatialFrameKernel(g,settings);
+  near(r.results.totalMassKg,40);near(r.results.nodeResults.IR0.reaction[2],400);near(r.results.nodeResults.IR0.reaction[4],-200000);
+  if(n>1){assert.equal(r.status,'PARTIAL');assert.ok(r.warnings.some(w=>w.includes('unscoped mass')));}
+  assert.equal(JSON.stringify(g),before);
+ }
+});
+test('IR D1 C2 equal explicitly child-scoped masses are distinct loads, not deduplicated',()=>{
+ const g=irOwnerFixture(2,()=>({massScope:'CHILD',massKg:40})),r=solveSpatialFrameKernel(g,settings);
+ near(r.results.totalMassKg,80);near(r.results.nodeResults.IR0.reaction[2],800);
+});
+test('IR D1 C3 conflicting unscoped values do not replace authoritative owner specification',()=>{
+ const g=irOwnerFixture(2,i=>({massOwnerSpec:{massKg:40},massKg:i?50:30})),r=solveSpatialFrameKernel(g,settings);
+ near(r.results.totalMassKg,40);assert.equal(r.status,'PARTIAL');
+ assert.ok(r.warnings.some(w=>w.includes('conflicting mass totals')));
+});
+test('IR D1 G1 order and JSON roundtrip preserve owner weight and signed moment',()=>{
+ const g=irOwnerFixture(4,()=>({massKg:40,massScope:'OWNER'}));
+ for(const linearSolver of ['dense','sparse']){
+  const x=JSON.parse(JSON.stringify(g));x.segments.reverse();const r=solveSpatialFrameKernel(x,{...settings,linearSolver});
+  near(r.results.totalMassKg,40);near(r.results.nodeResults.IR0.reaction[4],-200000);
+ }
+});
+test('IR D1 G2 explicit zero owner total remains zero rather than geometric weight',()=>{
+ const g=irOwnerFixture(4,()=>({massKg:0,massScope:'OWNER'})),r=solveSpatialFrameKernel(g,settings);
+ near(r.results.totalMassKg,0);near(r.results.nodeResults.IR0.reaction[2],0);
+});
