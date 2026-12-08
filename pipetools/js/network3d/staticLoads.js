@@ -4,9 +4,9 @@ const num=v=>Number.isFinite(v)?v.toFixed(3):'—';
 const keys=['F_r','F_l','F_c','M_r','M_l','M_c'];
 const opts=(rows,v)=>rows.map(x=>`<option value="${esc(x)}" ${x===v?'selected':''}>${esc(x)}</option>`).join('');
 const inp=(key,v)=>`<input type="number" step="any" data-static-field="${key}" value="${esc(v)}">`;
-export function staticFrameMap(solverId,res){
+export function staticFrameMap(solverId,res,caseId='BASE'){
  if(solverId==='piping-load-cases')return Object.fromEntries(Object.entries(res?.results?.cases??{}).filter(([,c])=>c.frame).map(([id,c])=>[id,c.frame]));
- return solverId==='spatial-frame-3d'&&res?.results?.nodeResults?{BASE:res}:{};
+ return solverId==='spatial-frame-3d'&&res?.results?.nodeResults?{[caseId]:res}:{};
 }
 export function renderStaticLoads(n3,geometry,frames){
  const ids=Object.keys(frames),cfg=n3.staticLoads??{},terms=cfg.terms??[],nodeId=cfg.nodeId??'',orientation=cfg.nozzleEnabled?{radial:['rx','ry','rz'].map(k=>cfg[k]),longitudinal:['lx','ly','lz'].map(k=>cfg[k])}:null;

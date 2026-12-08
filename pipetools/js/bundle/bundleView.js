@@ -10,6 +10,8 @@ import {
   renderConfigSubView, renderDbSubView, renderDebugSubView, renderLoopSubView, renderRackSubView, renderSimpSubView,
 } from './bundleSubViews.js';
 import { buildLoopSyncFromSectionLine, renderScreening2dSubView } from './bundleEngineBridge.js';
+import {solveLinkedRackStatic} from './linkedRackStatic.js';
+import {bindEngineeringOutput} from '../network3d/engineeringOutput.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
@@ -69,7 +71,7 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
     </section>
   </div>`;
 
-  bindBundleEvents(host, bState, actions, state.sectionDesigner,{pipeRows:state.pipeCatalogRows});
+  bindBundleEvents(host, bState, actions, state.sectionDesigner,{pipeRows:state.pipeCatalogRows??[],flangeRows:state.flangeCatalogRows??[]});
   void mountAndDrawBundleCanvases(tab, solved, state.settings?.theme ?? 'dark', (id, val) => {
     const converted = bState.units === 'SI' ? Number(convertOut(Number(val), 'lenLg', true).toFixed(3)) : Number(val);
     if (id === 'loop_inp_w') actions.updateBundleState?.((prev) => ({ ...prev, loop: { ...prev.loop, w: converted } }));
@@ -99,6 +101,7 @@ function renderSubViewBody(tab, bState, solved, sdState,assets) {
 }
 
 function bindBundleEvents(host, bState, actions, sdState,assets) {
+ bindEngineeringOutput(host,()=>{const r=solveLinkedRackStatic(sdState,bState.screening2d?.rackCaseId??'BASE',assets);return {details:{workspace:'LINKED_SIMPLIFIED',sourceId:r.id,geometry:r.geometry,inputs:r.spec,result:r.result,warnings:r.warnings},output:r.output};});
   host.querySelectorAll('[data-bundle-nav]').forEach((btn) => btn.addEventListener('click', () => {
     actions.updateBundleState?.((prev) => setBundleSubTab(prev, btn.dataset.bundleNav));
   }));

@@ -9,13 +9,13 @@
 | Base | d8b1e1a55c3105e5cce4d67b020c247b55fc4c0e |
 | Reviewed HEAD | 981575621cebf9c1e96fca6e8b1f7b90328a643a |
 | Current HEAD | PS-A contributor commit containing this report; exact SHA in Git history |
-| Stage | PS-B1 shared rack case ownership and load case integration |
-| Engineering | Three application routes wired to rack-owned geometry/settings; rack case and range assessment uses common piping kernel |
-| Validation | Source input/precedence falsifiers executed; full 3-route native numerical regression added, NOT_RUN |
+| Stage | PS-B2 signed output, shared equipment and calculation archive |
+| Engineering | Common signed support/nozzle results and calculation snapshots wired in 3 workspaces; code scope retained |
+| Validation | Actual signed-output source functions executed on explicit equilibrium fixtures; native 3-route and browser NOT_RUN |
 | Blocker | Full repo checkout unavailable in sandbox; complete branch reconciliation, integrated CI/browser and licensed project sources unverified |
-| Next action | PS-B2 signed stress/reaction/nozzle output and calculation archive; exact-head CI and actual browser verification |
+| Next action | PS-B2 code/range numerical reconciliation and full exact-head validation; PS-C Main reconciliation |
 ### Handover in 60 seconds
-Owner-authorized contributor. PS-A-R2 committed end arms, COG and worker. PS-B1 removes implicit Network overlay for linked rack input and shares authoritative case/line/range definitions, signed frame assessment and catalog. Explicit local mode available. Source input precedence validated, native 3-route execution not yet observed. Main 88 commits ahead at opening; full branch integration remains outstanding.
+Owner-authorized contributor. PS-A mechanics, PS-B1 linked cases and PS-B2 signed output integrated. Core signed wrench tests passed. Three workspaces share support/nozzle tables and JSON/CSV calculation records. Linked Simplified consumes all source cases/ranges. Full native/browser validation and Main reconciliation remain outstanding.
 ## 1. Mission and Engineering Intent
 Preserve physical load ownership across Rack, Network and Simplified Analysis. Reuse linear static solver; preserve advanced existing capabilities. No Pipe Span or structural steel work, no merge, no invented engineering properties.
 ## 2. Mission Status
@@ -113,3 +113,6 @@ Fixed duplicate imported bindings in the new three-route regression (caught by s
 
 ## PS-B2 core — signed output ownership
 ISS-017: open contacts omitted from reaction schedule and all-zero case factors discarded. Fixed signed reaction export, retained contact identity and owner records, explicit zero arithmetic and case-wise nozzle evaluation. Common rack-owned line-scoped definitions, explicit orientation and vendor allowable source/method warnings; JSON calculation snapshot with units/sign convention and nonfinite values recorded as null with paths. Actual source functions executed against hand equilibrium vectors: {"wrench":{"forceN":[-200,400,-600],"momentNmm":[-248000,10000,68000],"pointMm":[0,0,0],"source":"SIGNED_LINEAR_COMBINATION"},"local":{"axes":[[0,1,0],[0,0,1],[1,0,0]],"forceN":[400,-600,-200],"momentNmm":[10000,68000,-248000],"F_r":400,"F_l":-600,"F_c":-200,"M_r":10000,"M_l":68000,"M_c":-248000,"pointMm":[0,0,0]},"ratio":2.48,"zero":{"forceN":[0,0,0],"momentNmm":[0,0,0],"pointMm":[100,200,300],"source":"SIGNED_LINEAR_COMBINATION"},"partial":"PARTIAL"}. Open contact rows, input immutability and nonfinite warnings passed. First combined edit failed syntax check before publication; corrected CSV regex. UI wiring and native integration remain outstanding; no merge.
+
+## PS-B2 — three-workspace output integration
+Wired shared support/nozzle/stress range tables and download controls to Network, Rack selected line and linked Simplified. Network single selected rack case uses actual case ID. Linked Simplified computes all source cases/ranges to preserve cross-case equipment combinations; downloads recalculate current linked input. Rack editor exposes line-scoped equipment JSON; vendor sources and interaction methods expected. Code equation ratio displayed separately from nominal screen ratio. Range subtraction now requires matching local axes, node ownership, length and section. Added actual full-frame two-algorithm six-component reversal/nozzle/archive regression; NOT_RUN. Syntax/duplicate import checks performed. Limitations: UI not browser tested; no certified code scope expansion; Main project import/archive not implemented. No Pipe Span changes, no merge.

@@ -1,6 +1,7 @@
 import {SUPPORT_PRESETS} from '../../../src/engine/frame/supportPresets.js';
 import {rackScheduleRows,rackScheduleCsv} from '../../../src/engine/frame/staticResults.js';
 import {renderRackCaseInputs,bindRackCaseInputs} from './rackCaseInputs.js';
+import {engineeringOutput,renderEngineeringOutput,bindEngineeringOutput} from '../network3d/engineeringOutput.js';
 import { createDefaultEngine } from '../../../src/engine/index.js';
 import { verifyEquilibrium } from '../../../src/validation/index.js';
 import { escapeSvgText, isUnsafeSvg, svgEl } from '../svg/safe.js';
@@ -41,6 +42,7 @@ export function renderStructural3dToolbar(sd, structRes) {
   </div>`;
 }
 
+function selectedEngineering(sd,structRes){const r=structRes?.results??{},id=sd.lines?.find(l=>l.id===sd.selectedLineId)?.id??sd.lines?.[0]?.id,geometry=r.geometries?.[id],calculation=r.caseSet?.lineCalculations?.[id];const frames=calculation?Object.fromEntries(Object.entries(calculation.results.cases).filter(([,c])=>c.frame).map(([id,c])=>[id,c.frame])):r.frameResults?.[id]?{BASE:r.frameResults[id]}:{};return {id,geometry,output:engineeringOutput(geometry,frames,r.baseSettings?.nozzleDefinitions??[],calculation)};}
 export function renderStructural3dStage(sd, structRes) {
   const r = structRes?.results || {};
   const geoms = r.geometries || {};
@@ -114,7 +116,7 @@ export function renderStructural3dStage(sd, structRes) {
 
   return `<div class="sd-struct-split">
     <div class="sd-struct-canvas">${svg}</div>
-    <div class="sd-struct-tables">${renderRackCaseInputs(sd)}
+    <div class="sd-struct-tables">${renderRackCaseInputs(sd)}${renderEngineeringOutput(selectedEngineering(sd,structRes).output)}
       <div class="sd-struct-card"><h5>Pipe-on-rack loads (moments about each bent centreline)</h5><button type="button" data-rack-download-schedule>Export signed load schedule CSV</button><table class="sd-table"><thead><tr><th>Group</th><th>Sta(mm)</th><th>El(mm)</th><th>Fx / Fy / Fz (N)</th><th>Mx / My / Mz (N·m)</th></tr></thead><tbody>${supRows}</tbody></table></div>
       ${caseRows?`<div class="sd-struct-card"><h5>Rack load cases</h5><table class="sd-table"><thead><tr><th>Case</th><th>Line</th><th>Status</th><th>Mass kg</th><th>Nominal MPa</th><th>First Hz</th></tr></thead><tbody>${caseRows}</tbody></table></div><div class="sd-struct-card"><h5>Component-wise governing support loads (case)</h5><table class="sd-table"><thead><tr><th>Group</th><th>Fx/Fy/Fz N</th><th>Mx/My/Mz Nm</th></tr></thead><tbody>${envelopeRows}</tbody></table></div>`:''}
       ${caseClearanceRows?`<div class="sd-struct-card"><h5>Governing case clearance</h5><table class="sd-table"><thead><tr><th>Pair</th><th>Case</th><th>Gap mm</th></tr></thead><tbody>${caseClearanceRows}</tbody></table></div>`:''}
@@ -127,6 +129,7 @@ export function bindStructural3dInteractions(root, sd, onDispatch,structRes) {
   root.querySelectorAll('[data-rack-end]').forEach(el=>el.addEventListener('change',()=>{const g=sd.globalSettings??{},bays=g.bays?.length?g.bays:[{id:'B1',spanFt:g.anchorDistanceFt??200,centerFraction:.5}],i=Number(el.dataset.rackEndIndex),key=el.dataset.rackEnd+'Preset';onDispatch({type:'UPDATE_GLOBAL',key:'bays',value:bays.map((b,j)=>{if(j!==i)return b;const v={...b};if(el.value)v[key]=el.value;else delete v[key];return v;})});}));
   root.querySelectorAll('[data-rack-stations]').forEach(el=>el.addEventListener('change',()=>{const g=sd.globalSettings??{},bays=g.bays?.length?g.bays:[{id:'B1',spanFt:g.anchorDistanceFt??200,centerFraction:.5}],i=Number(el.dataset.rackStations),raw=el.value.trim();const next=bays.map((b,j)=>{if(j!==i)return b;const v={...b};if(!raw)delete v.supportStationsFt;else v.supportStationsFt=raw.toLowerCase()==='none'?[]:raw.split(/[,\s]+/).map(x=>x.trim()===''?NaN:Number(x));return v;});onDispatch({type:'UPDATE_GLOBAL',key:'bays',value:next});}));
   root.querySelector('[data-rack-download-schedule]')?.addEventListener('click',()=>{const csv=rackScheduleCsv(rackScheduleRows({...structRes?.results,status:structRes?.status}));const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='rack-support-loads.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+  bindEngineeringOutput(root,()=>{const {id,geometry,output}=selectedEngineering(sd,structRes);return {details:{workspace:'PIPE_RACK',sourceId:id,geometry,inputs:{project:sd,baseSettings:structRes?.results?.baseSettings},result:structRes,warnings:structRes?.warnings??[]},output};});
   bindRackCaseInputs(root,sd,onDispatch);
   root.querySelector('[data-sd-action="add-bay"]')?.addEventListener('click', () => onDispatch({ type: 'ADD_BAY' }));
   root.querySelectorAll('[data-sd-bay-span]').forEach((inp) => inp.addEventListener('change', () => {

@@ -194,3 +194,16 @@ test('PS-B1 optional stress assessment cannot erase a valid case equilibrium',()
  const result=solvePipingLoadCasesKernel({geometry:input,baseSettings,cases:[{id:'SUS',category:'SUSTAINED',pressureMPa:0,allowableMPa:null}]});
  const c=result.results.cases.SUS;assert.ok(c.frame);near(c.frame.results.nodeResults.A.reaction[2],1000);assert.equal(c.members.P.ratio,null);
 });
+
+import {reactionSchedule,equipmentSchedule,signedReactionCsv} from '../src/engine/frame/staticResults.js';
+import {calculationRecord} from '../src/engine/frame/calculationRecord.js';
+import {staticFrameMap} from '../pipetools/js/network3d/staticLoads.js';
+test('PS-B2 actual frame signed reversal, eccentric nozzle and archive preserve six components',()=>{
+ const geometry={...g,segments:[{...pipe,meta:{massKg:0}}]},base={...settings,thermalEnabled:false},loads={x:100,y:200,z:-300,rx:4000,ry:5000,rz:6000};
+ for(const linearSolver of ['dense','sparse']){
+ const frames=Object.fromEntries([1,-1].map(k=>[k===1?'HOT':'COLD',solveSpatialFrameKernel(geometry,{...base,linearSolver,nodeOverrides:{B:{loads:Object.fromEntries(Object.entries(loads).map(([id,v])=>[id,k*v]))}}})]));
+ const def={id:'E',nodeId:'A',pointMm:[200,0,0],orientation:{radial:[0,1,0],longitudinal:[0,0,1]},allowables:{F_r:1000,F_l:1000,F_c:1000,M_r:1e6,M_l:1e6,M_c:1e6},allowableSource:'benchmark',interactionMethod:'max',combinations:[{id:'R',terms:[{caseId:'HOT',factor:1},{caseId:'COLD',factor:-1}]}]};
+ const row=equipmentSchedule(geometry,frames,[def]).rows[0],force=[200,400,-600],moment=[8000,490000,332000];force.forEach((v,i)=>near(row.wrench.forceN[i],v));moment.forEach((v,i)=>near(row.wrench.momentNmm[i],v));near(row.local.F_r,400);near(row.local.M_l,332000);
+ const reactions=reactionSchedule(geometry,frames),rec=calculationRecord({workspace:'TEST',geometry,inputs:def,result:frames,outputs:{reactions,row}});near(rec.outputs.row.wrench.forceN[2],-600);assert.match(signedReactionCsv(reactions),/HOT/);assert.deepEqual(Object.keys(staticFrameMap('spatial-frame-3d',frames.HOT,'HOT')),['HOT']);
+ }
+});
