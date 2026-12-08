@@ -7,13 +7,13 @@
 | PR | 8, existing draft |
 | Branch | fix/engineering-foundation-batch-a |
 | Base | d8b1e1a55c3105e5cce4d67b020c247b55fc4c0e |
-| Reviewed HEAD | 981575621cebf9c1e96fca6e8b1f7b90328a643a |
+| Reviewed HEAD | 719b19f3e80b599bc84ad93943c0d745a0d47912 |
 | Current HEAD | PS-A contributor commit containing this report; exact SHA in Git history |
-| Stage | PS-C1-R adapter/material, result contract and rigid/nozzle compatibility |
-| Engineering | Main portable schema/history adapted to candidate solver; full branch integration remains open |
-| Validation | 14 exact-head adapter/material checks and source rigid/wrench checks; native solver/browser NOT_RUN |
+| Stage | PS-C2-A corrective production integration |
+| Engineering | Pressure recovery regression and shared interface reconciliation |
+| Validation | Run 48106379127: inherited 99/100 (import failure), native 127/132, static Chromium 0/1; Windows Span Chromium passed |
 | Blocker | Full repo checkout unavailable in sandbox; complete branch reconciliation, integrated CI/browser and licensed project sources unverified |
-| Next action | PS-C1-R remaining overlap dispositions and full native regression; no merge |
+| Next action | Restore pressure recovery, reconcile shared beam dispatch and stale UI output; no merge |
 ### Handover in 60 seconds
 Owner-authorized contributor. PS-A mechanics, PS-B1 linked cases and PS-B2 signed output integrated. Core signed wrench tests passed. Three workspaces share support/nozzle tables and JSON/CSV calculation records. Linked Simplified consumes all source cases/ranges. Full native/browser validation and Main reconciliation remain outstanding.
 ## 1. Mission and Engineering Intent
@@ -164,3 +164,17 @@ Reused Main stress comparison/profile implementation and registered its existing
 Main b62660275379df8610cbaad8f9bcd01942535b44 brought into draft candidate 392c5af3b8b2b558a354ed038b0b58b7c3e81f12 using a genuine two-parent merge, not a history-only merge. All 148 Main-only paths imported (including source data, indexes, DXF/Pages, Pipe Span, and original regression files); all 88 candidate-only paths retained. 44 current overlaps: Main versions selected for gates/phase-02-state.gate.test.js, pipetools/js/pipeSpan/calculate.js, pipetools/js/pipeSpan/continuousView.js, pipetools/js/pipeSpan/spans.js, pipetools/js/pipeSpan/trace.js, pipetools/js/pipeSpan/ui.js, pipetools/js/pipeSpan/weights.js, pipetools/js/settings/settingsStore.js; shared source adaptations in app, stress UI, worker actions, portable project, span dispatcher, handoff and CI, all remaining overlaps use candidate's reconciled versions. Main Span UI/geometry/calculation source retained; dispatcher accommodates both source contracts. Main existing stress UI, worker and calculation history wired to candidate case kernel, one active input session authority; original stress drafts retained/exported. Main original IR tests and Windows Span browser job restored, existing engineering regression plus new stress-project numerical tests wired. Full native integration still needs exact-head CI; source-level parity not asserted for frozen operating tangent, point loads, pressure combined extrema, rigid-arm equipment boundary, or original Main restart implementation. No PR merge into Main.
 ### Exact merged-head CI corrective action
 Run 48105601761: npm test passed; Main/engineering checks 6/16, candidate native 87/90, Chromium 0/1. Windows Span browser also failed startup. Shared material resolver lacked Main's two named exports, resolveMaterialTableKey and resolveExpansionTableKey. Restored explicit alias contract with existing expansion-key mapping; no Pipe Span file edits. Added compatibility regression. Prior separate head 3e902220: 130/130 native, 11/11 existing, Chromium 1/1; that result is not evidence for the merged head. Catalog count mismatch (expected 8749, actual 10741) needs regenerated canonical index from merged data. Main restart/frozen tangent parity remains open.
+
+
+## PS-C2-A — Stage 1 continuation / authorized contributor transition
+2026-12-08: Owner explicitly requests corrective implementation within PR8, not merge. Prior exposure to producer material disclosed; contributor changes SELF_REVIEW. Original Stage 1 https://github.com/reallakshman19/PipeComponentData/pull/8#issuecomment-7519129215 and Stage 2 https://github.com/reallakshman19/PipeComponentData/pull/8#issuecomment-7519552299 retrieved. Preserve P1–P3 and S1–S3 expectation lineage, especially signed wrench and taper first moment; no blind independence claim. Current Main b62660275379df8610cbaad8f9bcd01942535b44; candidate 719b19f3e80b599bc84ad93943c0d745a0d47912; compare says ahead 89, behind 0; no additional merge necessary from current evidence. Prior reported seven newer commits not confirmed by live comparison. Actual CI job 147619144442 confirms import failure for recoverPressureCombined, five native failures and stale foreground rack result versus new sample worker result (different segment IDs), rather than demonstrated numerical worker divergence. Local git checkout inaccessible (DNS); connector source and remote native CI available. No production implementation yet at this stage.
+
+| Item | Priority | Status | Evidence / next action |
+|---|---|---|---|
+| A1 pressure extrema | P0 | IN_PROGRESS | Main helper omitted in candidate; restore real interior signed recovery and point-load compatibility |
+| A2 catalog | P1 | INVESTIGATING | Per-family census assertions passed; total 10741 vs stale 8749; independently enumerate packs before updating oracle |
+| A3 shared beam/Span contract | P0 | INVESTIGATING | Shared dispatcher sends old EINmm2 sections to Main EI_Nmm2 solver; uplift without EI misrouted. Main Span UI feature development excluded |
+| A4 foreground/worker | P0 | INVESTIGATING | CI sees rack L1-B1 versus sample SEG-1; source change/render scheduling, not same-model numerical difference |
+| A5 Main | P0 | CODE_INSPECTED | Live compare ahead 89 behind 0; verify overlap behavior, not another ancestry merge |
+
+Planned falsifiers: pressure signed bending interior, axial pressure ownership, point-load discontinuity; source mutation and zero/unknown distinction; execute native CI and browser against exact candidate. Existing original expectations and previous findings remain unchanged. Owner disposition pending.
