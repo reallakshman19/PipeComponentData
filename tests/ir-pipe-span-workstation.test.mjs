@@ -22,11 +22,13 @@ test('critical falsifier: view state isolated from engineering/project state',()
   const a={spanInput:{continuousSpansCsv:'6'}},b={spanInput:{continuousSpansCsv:'4'}};
   const v=spanViewState(a);v.editor='loads';v.diagram='stressMPa';assert.equal(spanViewState(a),v);assert.equal(spanViewState(b).editor,'pipe');assert.equal(Object.hasOwn(a.spanInput,'editor'),false);
 });
-test('critical falsifier: proof icon links durable original artifact, not an expiring run URL',()=>{
+test('critical falsifier: proof icon links durable current archive with immutable original artifact, not an expiring run URL',()=>{
   const h=renderSpanWorkbench({spanInput:{gravityCase:'OPERATING'}});
-  assert.match(h,/id="span-validation-download" href="\.\/data\/validation\/pipe-span-proof\.zip" download=/);
+  assert.match(h,/id="span-validation-download" href="\.\/data\/validation\/pipe-span-fit-proof\.zip" download=/);
   assert.doesNotMatch(h,/actions\/runs/);
-  const zip=readFileSync('pipetools/data/validation/pipe-span-proof.zip');
+  const fit=JSON.parse(readFileSync('pipetools/data/validation/pipe-span-fit-proof.json','utf8')),bytes=readFileSync('pipetools/data/validation/pipe-span-fit-proof.zip');
+  assert.equal(fit.testedCommit,'a13548e829a8a34fa8142bf4f68bd90c80eee831');assert.equal(fit.nativeTests,213);assert.equal(fit.representativeBenchmarks,15);assert.equal(fit.gravityComparisons,56);assert.equal(fit.members,72);assert.equal(bytes.length,fit.archiveBytes);assert.equal(createHash('sha256').update(bytes).digest('hex'),'7d49ee67fc631b877931807da85bd82c48897984a8dd7be0ccdd17d05739fd40');assert.equal(fit.archiveSha256,'7d49ee67fc631b877931807da85bd82c48897984a8dd7be0ccdd17d05739fd40');
+  const zip=readFileSync('pipetools/data/validation/pipe-span-proof.zip');assert.equal(fit.legacyArchiveSha256,createHash('sha256').update(zip).digest('hex'));
   assert.equal(createHash('sha256').update(zip).digest('hex'),'ce862d03fbf2a47dccf03f1e3d61c214784c31f74c282db6004f80d563d8efb3');
   const meta=JSON.parse(readFileSync('pipetools/data/validation/pipe-span-proof.json','utf8'));
   assert.equal(meta.samples,5);assert.equal(meta.numericChecks,56);assert.equal(meta.testedCommit,'1b9d57736e4d6b84a80a0859ba1b87d51117fefc');
@@ -37,5 +39,5 @@ test('general falsifier: all four diagram groups preserve signed exact series an
 });
 test('general falsifier: archived validation is not treated as current project certification',()=>{
   const h=renderSpanWorkbench({spanProjectMetadata:{name:'<img src=x>'},spanInput:{gravityCase:'EMPTY'}});
-  assert.doesNotMatch(h,/<img src=x>/);assert.match(h,/tested revision 1b9d5773/);assert.match(h,/EMPTY<\/option>/);
+  assert.doesNotMatch(h,/<img src=x>/);assert.match(h,/tested revision a13548e8/);assert.match(h,/EMPTY<\/option>/);
 });
