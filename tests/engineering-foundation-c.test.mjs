@@ -403,3 +403,25 @@ test('IR B3 C5: anisotropic Coulomb force is antiparallel to slip in both single
   assert.ok(r.results.globalEquilibrium.every(v=>Math.abs(v)<1e-5));
  }
 });
+
+test('IR B3 C6: failed thermal increment returns last converged mechanical stage with matching recovery',()=>{
+ const g=contactBench({z:-1000},{normalAxis:'z',frictionCoefficient:.3},{thermalStrain:.001});
+ const r=solveSpatialFrameKernel(g,{accelerationMmS2:[0,0,0],contactLoadPath:'MECHANICAL_THEN_THERMAL',contactLoadSteps:4,contactMaxIterations:1,contactMaxStepCuts:0});
+ assert.equal(r.status,'PARTIAL');assert.equal(r.results.contactHistory.resultBasis,'LAST_CONVERGED_STAGE');near(r.results.caseMechanicalFactor,1);near(r.results.caseThermalFactor,0);near(r.results.elementResults.P.strain,0);near(r.results.nodeResults.B.displacement[0],0);near(r.results.contactResults.B.forceN[2],1000);
+ assert.ok(r.results.globalEquilibrium.every(v=>Math.abs(v)<1e-6));
+});
+test('IR B3 C7: explicit hot-cold history terminates at selected endpoint and recovers signed cold force',()=>{
+ const g=contactBench({z:-1000},{normalAxis:'z',frictionCoefficient:.3},{thermalStrain:.001});
+ const stages=[{id:'pre',m:1,t:0,steps:4},{id:'hot',m:1,t:1,steps:4},{id:'cold',m:1,t:0,steps:4}];
+ const r=solveSpatialFrameKernel(g,{accelerationMmS2:[0,0,0],contactLoadStages:stages});
+ assert.equal(r.status,'CALCULATED');assert.equal(r.results.contactHistory.checkpoints.length,3);assert.equal(r.results.contactHistory.checkpoints.at(-1).id,'cold');
+ near(r.results.caseThermalFactor,0);near(r.results.elementResults.P.strain,0);near(r.results.nodeResults.B.displacement[0],300/benchAxialK);near(r.results.contactResults.B.forceN[0],300);near(r.results.nodeResults.A.reaction[0],-300);
+ assert.ok(r.results.globalEquilibrium.every(v=>Math.abs(v)<1e-6));
+});
+test('IR B3 G4: half mechanical endpoint scales rigid weight, pressure state and physical recovery together',()=>{
+ const g=contactBench({z:-1000},{normalAxis:'z'},{thermalStrain:.001});g.nodes.push({id:'C',x:1200,y:0,z:0,restraint:'FREE'});
+ g.segments.push({id:'R',type:'RIGID',startNodeId:'B',endNodeId:'C',meta:{massKg:10,massCenterFraction:.5}});
+ const r=solveSpatialFrameKernel(g,{accelerationMmS2:[0,0,-10000],pressure:{internalMPa:10,externalMPa:0,axialBasis:'CLOSED_END_EXTENSION'},contactLoadStages:[{id:'half',m:.5,t:0,steps:4}]});
+ assert.equal(r.status,'CALCULATED');near(r.results.caseMechanicalFactor,.5);near(r.results.caseThermalFactor,0);near(r.results.elementResults.P.pressure.internalMPa,5);near(r.results.rigidResults.R.mass.force[2],-50);near(r.results.totalMassKg,10);
+ near(r.results.rigidResults.R.forceAtRootN[2],-50);near(r.results.rigidResults.R.momentAtRootNmm[1],5000);near(r.results.elementResults.P.thermalStrain,0);assert.ok(r.results.globalEquilibrium.every(v=>Math.abs(v)<1e-5));
+});

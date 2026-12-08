@@ -1,3 +1,4 @@
+import {recoverAchievedLoadStage} from './achievedLoadStage.js';
 import {projectContactResults,projectRigidLinkResults} from './supportResultProjection.js';
 import {physicalOwnerLedger} from './physicalResultProjection.js';
 import {memberDistributedLoads} from './memberDistributedLoads.js';
@@ -13,10 +14,8 @@ import { addSparse, sparseMatrix } from './sparseLdl.js';
 import { axesTransform3d, cross, dot, localConsistentLoads, localStiffness3d, matMul, matrix, mv, resolveSegmentMechanics, transpose, zeros } from './stiffness3d.js';
 import { recoverFrameMembers } from './frameMemberResults.js';
 import { resolvePressureThrusts } from './pressureThrust.js';
-
 import {DOF_KEYS,modelRestraint as restraintOf} from './supportPresets.js';
 import {boundaryOwnerReactions} from '../adapters/boundaryOwnership.js';
-
 function solvePreparedSpatialFrame(geometry, settings = {}) {
   const warnings = ['Linear elastic 3D Euler-Bernoulli members; contact/friction is quasi-static (single increment or explicitly selected load path); no piping code stress checks.'];
   const nodes = geometry.nodes || [];
@@ -40,7 +39,6 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
   const spring = zeros(nd);
   const els = [],rigids=[],rigidMass={};let incompleteWind=false,incompletePressure=false;const missingThermalMembers=[];
   let massKg = 0;
-
   const thrust = resolvePressureThrusts(settings,index,3,settings.pressureGeometry??geometry);
   warnings.push(...thrust.warnings);
 
@@ -121,6 +119,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
   const solveSettings={...settings,constraints:(settings.constraints??[]).map(c=>({...c,value:(c.value??0)*mf}))};
   const solved=solveRigidReduced({K,rhs,fixed,spring,nodes,settings:solveSettings,useSparse,rigids:explicit.links,mechanical});
   const {u,free,reactions:supportReaction,residual:freeResidualMax,contact}=solved;
+  const achieved=recoverAchievedLoadStage({contact,els,rigidMass,thrust,rhs,mechanical,settings,geometry,index,mf,tf});
   fixed=solved.fixed;
   warnings.push(...contact.warnings);
   // Active compliant contacts contribute their exact tangent stiffness to modes.
@@ -146,15 +145,15 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
 
   const balance = [0, 0, 0, 0, 0, 0];
   nodes.forEach((n, i) => {
-    const f = mechanical.slice(6 * i, 6 * i + 3).map((v, j) => v + supportReaction[6 * i + j]);
+    const f = achieved.mechanical.slice(6 * i, 6 * i + 3).map((v, j) => v + supportReaction[6 * i + j]);
     const mom = cross([n.x, n.y, n.z], f);
     for (let j = 0; j < 3; j += 1) {
       balance[j] += f[j];
-      balance[j + 3] += mom[j] + mechanical[6 * i + j + 3] + supportReaction[6 * i + j + 3];
+      balance[j + 3] += mom[j] + achieved.mechanical[6 * i + j + 3] + supportReaction[6 * i + j + 3];
     }
   });
 
-  const maxLoad = rhs.reduce((m, v) => Math.max(m, Math.abs(v)), 1);
+  const maxLoad = achieved.rhs.reduce((m, v) => Math.max(m, Math.abs(v)), 1);
   return {
     methodId: 'SPATIAL_LINEAR_ELASTIC_FRAME',
     engineeringLevel: 'LINEAR_ELASTIC_FRAME',
@@ -168,7 +167,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     results: {
       nodeResults, elementResults,junctionResults,modal,spectrum,totalMassKg: massKg,thermalLoadBasis:missingThermalMembers.length?'MECHANICAL_ONLY_MISSING_THERMAL':settings.thermalEnabled===false?'THERMAL_DISABLED':'THERMAL_INCLUDED',missingThermalMembers,
       freeResidualMax, globalEquilibrium: balance,
-      pressureThrusts: thrust.records, contact,contactResults:contactProjection.results,contactSpringEnergyNmm:contactProjection.springEnergyNmm,rigidLinkResults:projectRigidLinkResults(solved.rigidResults??{},nodeResults,explicit.links),contactConverged:contact.converged,contactHistory:contact.history??null,caseMechanicalFactor:mf,caseThermalFactor:tf,constraintReactions:solved.constraintReactions??{},rigidResults:Object.fromEntries(Object.entries(solved.rigidResults??{}).map(([id,r])=>[id,{...r,mass:rigidMass[id]??null,kinematicOnly:!Object.hasOwn(rigidMass,id)}])),strainEnergyNmm:workDone,
+      pressureThrusts: achieved.thrustRecords, contact,contactResults:contactProjection.results,contactSpringEnergyNmm:contactProjection.springEnergyNmm,rigidLinkResults:projectRigidLinkResults(solved.rigidResults??{},nodeResults,explicit.links),contactConverged:contact.converged,contactHistory:contact.history??null,caseMechanicalFactor:achieved.mf,caseThermalFactor:achieved.tf,constraintReactions:solved.constraintReactions??{},rigidResults:Object.fromEntries(Object.entries(solved.rigidResults??{}).map(([id,r])=>[id,{...r,mass:rigidMass[id]??null,kinematicOnly:!Object.hasOwn(rigidMass,id)}])),strainEnergyNmm:workDone,
       unappliedNodeLoadTerms:loadTerms.unapplied,
       freeDof: free.length, totalDof: nd, solverStatistics: solved.statistics,
     },

@@ -21,9 +21,9 @@ export function solveGeneralContactPath(problem,settings,specs,step){
  if(!Number.isInteger(maxCuts)||maxCuts<0||maxCuts>12)throw Error('Invalid contact step subdivision limit.');
  if(!['PROPORTIONAL','MECHANICAL_THEN_THERMAL'].includes(path))throw Error('Invalid contact load path.');
  const stages=buildContactPath(settings,{steps:count,path}),warnings=[];
- if(stages.at(-1).m!==1||stages.at(-1).t!==1){stages.push({m:1,t:1,stageId:'FULL_TARGET',checkpoint:true});warnings.push('Final full-load stage appended for consistent frame recovery.');}
+ const requested=stages.at(-1);
  const mech=problem.mechanical??problem.rhs,thermal=problem.rhs.map((v,i)=>v-mech[i]),idx=new Map(problem.nodes.map((n,i)=>[n.id,i]));
- const factors=new Map(),trace=[],checkpoints=[],stats={factorizations:0,reusedFactorizations:0,linearSolves:0};let previous=null,target={m:0,t:0},attempts=0,iterations=0,dissipation=0,failed=null;
+ const factors=new Map(),trace=[],checkpoints=[],stats={factorizations:0,reusedFactorizations:0,linearSolves:0};let previous=null,target={m:0,t:0},lastAttempt=null,attempts=0,iterations=0,dissipation=0,failed=null;
  const references=()=>specs.map(c=>({...c,referenceDisplacementMm:previous?.u.slice(6*idx.get(c.nodeId),6*idx.get(c.nodeId)+3)??c.referenceDisplacementMm}));
  function advance(to,depth){
   attempts++;const mapped=references(),fixed=new Map([...problem.fixed].map(([d,v])=>[d,v*to.m]));
@@ -40,18 +40,20 @@ export function solveGeneralContactPath(problem,settings,specs,step){
    if(to.checkpoint)checkpoints.push({id:to.stageId,mechanicalFactor:to.m,thermalFactor:to.t,displacement:[...next.u],reaction:[...next.reactions],frictionWorkEstimateNmm:dissipation});
    return true;
   }
-  if(next){iterations+=next.contact.iterations;failed=next.contact.warnings.join('; ')||'Nonconverged contact state.';}
+  if(next){lastAttempt={next,to};iterations+=next.contact.iterations;failed=next.contact.warnings.join('; ')||'Nonconverged contact state.';}
   if(depth>=maxCuts)return false;
   const mid={m:(target.m+to.m)/2,t:(target.t+to.t)/2,stageId:to.stageId};
   if(mid.m===target.m&&mid.t===target.t)return false;
   return advance(mid,depth+1)&&advance(to,depth+1);
  }
  let complete=true;for(const s of stages)if(!advance(s,0)){complete=false;break;}
+ const lastAccepted={...target};let basis='CONVERGED_PATH';
  if(!complete){
-  const final=step({...problem,settings:{...settings,contacts:references()}},factors);
-  for(const key of Object.keys(stats))stats[key]+=final.statistics?.[key]??0;
-  previous={...final,contact:{...final.contact,converged:false,warnings:[...final.contact.warnings,'Contact path incomplete: '+failed+'; direct full-target equilibrium retained, path-dependent forces not established.']}};
+  if(previous){basis='LAST_CONVERGED_STAGE';}
+  else if(lastAttempt){previous=lastAttempt.next;target=lastAttempt.to;basis='UNCONVERGED_FIRST_STAGE';}
+  else throw Error('Contact path has no physical equilibrium: '+failed);
+  previous={...previous,contact:{...previous.contact,converged:false,warnings:[...previous.contact.warnings,'Contact path incomplete: '+failed+'; '+(basis==='LAST_CONVERGED_STAGE'?'last converged stage retained at its actual load factors.':'first-stage equilibrium iterate retained, contact state not converged.')]}};
  }
- const history={path:settings.contactLoadStages?'EXPLICIT_SEQUENCE':path,requestedSteps:stages.length,acceptedSteps:trace.length,attempts,iterations,frictionWorkEstimateNmm:complete?dissipation:null,mechanicalFactor:1,thermalFactor:1,lastAcceptedMechanicalFactor:target.m,lastAcceptedThermalFactor:target.t,resultBasis:complete?'CONVERGED_PATH':'DIRECT_FULL_TARGET_PATH_INCOMPLETE',trace,checkpoints,complete};
+ const history={path:settings.contactLoadStages?'EXPLICIT_SEQUENCE':path,requestedSteps:stages.length,acceptedSteps:trace.length,attempts,iterations,frictionWorkEstimateNmm:basis==='UNCONVERGED_FIRST_STAGE'?null:dissipation,mechanicalFactor:target.m,thermalFactor:target.t,lastAcceptedMechanicalFactor:lastAccepted.m,lastAcceptedThermalFactor:lastAccepted.t,requestedMechanicalFactor:requested.m,requestedThermalFactor:requested.t,resultBasis:basis,trace,checkpoints,complete};
  return {...previous,statistics:{...previous.statistics,...stats},contact:{...previous.contact,model:'GENERAL_CONSTRAINT_INCREMENTAL_COULOMB',warnings:[...new Set([...previous.contact.warnings,...warnings])],history}};
 }

@@ -49,7 +49,8 @@ export function solveRigidReduced({K,rhs,fixed,spring,nodes,settings,useSparse,r
  const nr=roots.length*6;
  const sol=solveGeneralContact({K,rhs,fixed,spring,nodes,settings,useSparse,mechanical,transform:rowMap,dimension:nr});
  const {u,reactions,fixed:fullFixed}=sol;
- const physical=useSparse?sparseMultiply(K,u):mv(K,u),unbalanced=rhs.map((v,i)=>v-physical[i]+reactions[i]),rigidResults={};
+ const hm=sol.contact.history?.mechanicalFactor??1,ht=sol.contact.history?.thermalFactor??1,mech=mechanical??rhs;
+ const physical=useSparse?sparseMultiply(K,u):mv(K,u),unbalanced=rhs.map((v,i)=>hm*mech[i]+ht*(v-mech[i])-physical[i]+reactions[i]),rigidResults={};
  for(const s of rigids){
   const a=idx.get(s.startNodeId),b=idx.get(s.endNodeId),queue=[b];let force=[0,0,0],moment=[0,0,0];
   while(queue.length){const i=queue.pop(),f=unbalanced.slice(6*i,6*i+3),m=unbalanced.slice(6*i+3,6*i+6);force=add(force,f);moment=add(moment,add(m,cross(sub(xyz(nodes[i]),xyz(nodes[a])),f)));queue.push(...(children.get(i)??[]));}
