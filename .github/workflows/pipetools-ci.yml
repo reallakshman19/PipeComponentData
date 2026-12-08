@@ -35,38 +35,11 @@ jobs:
             npm install
           fi
 
-      - name: Run repository verification
-        run: npm test
+      - name: Verify repository and build identical Pages artifact
+        run: npm run pages:verify
 
-      - name: Run PipeTools Section Designer & Math Engine gates
-        run: node --test gates/pipetools-agent-15-section-designer.gate.test.js gates/pipetools-agent-26-engine-validation.gate.test.js tests/ir-engineering-corrections.test.mjs tests/ir-pipe-span.test.mjs tests/ir-pipe-span-variable.test.mjs tests/ir-pipe-span-workbench.test.mjs tests/ir-pipe-span-hand-proof.test.mjs tests/ir-pipe-span-workstation.test.mjs tests/ir-pipe-span-drawing-edit.test.mjs tests/ir-pipe-span-case-thermal.test.mjs tests/ir-pipe-span-axial-thermal.test.mjs tests/ir-pipe-span-persistent-geometry.test.mjs tests/ir-pipe-span-corrective.test.mjs
-
-      - name: Validate generated PipeTools DB index
-        run: node pipetools/data/sync-db-index.mjs
-
-      - name: Validate DXF symbols
-        run: node pipetools/symbols/dxf/validate-dxf-symbols.mjs
-
-      - name: Run DXF behavior tests
-        run: node --test tests/pipetools-dxf-behavior.test.mjs
-
-      - name: Run SVG slot binding tests
-        run: node --test tests/pipetools-svg-slot-binding.test.mjs tests/pipetools-pipe1-outside-radius-suppression.test.mjs
-
-      - name: Validate DXF offset defaults
-        run: node pipetools/symbols/dxf/validate-dxf-offsets.mjs
-
-      - name: Validate SVG slot bindings
-        run: node pipetools/symbols/dxf/validate-svg-slots.mjs
-
-      - name: Audit SVG slot binding coverage
-        run: node pipetools/symbols/dxf/audit-svg-slot-coverage.mjs --check
-
-      - name: Audit DXF callout coverage
-        run: node pipetools/symbols/dxf/audit-dxf-callout-coverage.mjs --check
-
-      - name: Build and verify shared static Pages artifact
-        run: node --experimental-vm-modules scripts/build-pages.mjs _site
+      - name: Run additional Pipe Span engineering tests
+        run: node --test tests/ir-pipe-span.test.mjs tests/ir-pipe-span-variable.test.mjs tests/ir-pipe-span-workbench.test.mjs tests/ir-pipe-span-hand-proof.test.mjs tests/ir-pipe-span-workstation.test.mjs tests/ir-pipe-span-drawing-edit.test.mjs tests/ir-pipe-span-case-thermal.test.mjs tests/ir-pipe-span-axial-thermal.test.mjs tests/ir-pipe-span-persistent-geometry.test.mjs tests/ir-pipe-span-corrective.test.mjs
 
   browser-pipe-span:
     name: Pipe Span Chromium engineering interaction

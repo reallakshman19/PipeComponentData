@@ -2,6 +2,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import path from 'node:path';
 import { SourceTextModule } from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { auditPublicData } from './pages-public-policy.mjs';
 
 const repo = fileURLToPath(new URL('../', import.meta.url));
 const contract = JSON.parse(readFileSync(path.join(repo, 'data/audit/pages-artifact-contract.json'), 'utf8'));
@@ -120,8 +121,9 @@ export function auditPages(dest, { complete = false } = {}) {
     if (existsSync(path.join(dest, rel))) missing.add('Raw source database tree must not be published: ' + rel);
   }
   const catalogAssets = catalogResources(dest, missing);
+  const publicArtifacts = auditPublicData(repo, dest, contract, missing);
   if (missing.size) throw Error('Pages artifact audit:\n' + [...missing].sort().join('\n'));
-  return { files: files(dest).length, scanned: seen.size, edges, catalogAssets, copied: [...copied].sort() };
+  return { files: files(dest).length, scanned: seen.size, edges, catalogAssets, publicArtifacts, copied: [...copied].sort() };
 }
 export function buildPages(dest) {
   const resolved = path.resolve(dest);
