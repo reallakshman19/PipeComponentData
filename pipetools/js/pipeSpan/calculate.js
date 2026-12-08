@@ -83,7 +83,7 @@ function qmsKey(input, rack = false) {
 }
 
 export function qmsReference(input) {
-  if(input.service==='CUSTOM')return {supportStandardMm:null,rackSpanMm:null,selectedMm:null};
+  if(input.service==='CUSTOM'||input.materialFamilyApproximate||input.fitCases?.OPERATING?.structuralDensityBasis==='HOMOGENEOUS')return {supportStandardMm:null,rackSpanMm:null,selectedMm:null};
   const materialRows = QMS_REFERENCE[input.material] ?? [];
   const ref = materialRows.find((item) => Number(item.nps) === Number(input.nps));
   if (!ref) return { supportStandardMm: null, rackSpanMm: null, selectedMm: null };
@@ -93,7 +93,7 @@ export function qmsReference(input) {
 }
 
 export function calculatePipeSpan(userInput = {}, baseConstants = PIPE_SPAN_CONSTANTS, assets={}) {
-  const input = normalizePipeSpanInput(userInput,baseConstants);
+  const input = normalizePipeSpanInput({...userInput,materialCurveSnapshot:assets.materialCurves??null},baseConstants);
   const constants = pipeSpanConstantsFromInput(input, baseConstants);
   const {row,errors}=resolveSpanRow(input,assets);
   const basis=resolveSpanEngineeringBasis(input,constants,row);

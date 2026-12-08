@@ -1,3 +1,4 @@
+import {createMaterialSnapshot} from './materialSnapshot.js';
 import {normalizeProjectIdentities} from './physicalIdentity.js';
 import {normalizePipeSpanInput} from './calculate.js';
 import {parseNps,normalizeSchedule} from '../../../src/engine/props/catalogBridge.js';
@@ -19,7 +20,7 @@ export function createSpanProject(input,assets={},metadata={}){
   // Retain every matching record, including conflicting source records. Never
   // reduce an ambiguous selection into a seemingly valid one when reopening.
   return clone({schema:PROJECT_SCHEMA,metadata:{name:String(metadata.name??'Pipe Span project'),reference:String(metadata.reference??'')},input:normalizeProjectIdentities(complete),
-    assets:{pipeRows:(assets.pipeRows??[]).filter(r=>selected.has(pipeKey(r.nps,r.schedule))),componentRows:(assets.componentRows??[]).filter(r=>ids.has(r.componentType+'|'+r.id))}});
+    assets:{materialCurves:assets.materialCurves??createMaterialSnapshot(),pipeRows:(assets.pipeRows??[]).filter(r=>selected.has(pipeKey(r.nps,r.schedule))),componentRows:(assets.componentRows??[]).filter(r=>ids.has(r.componentType+'|'+r.id))}});
 }
 export function parseSpanProject(text){
   const p=JSON.parse(text,clean);

@@ -1,3 +1,4 @@
+import {homogeneousFitDensity} from './processDensity.js';
 import {fitSupportClass} from './fitScreening.js';
 const positive=x=>Number.isFinite(x)&&x>0;
 const numeric=x=>x==null||x===''?null:Number.isFinite(Number(x))?Number(x):null;
@@ -29,8 +30,7 @@ export function zoneClass(zone,section,settings={}){
 export function resolveFitFlow(settings,sections){
  const basis=settings.flowBasis||'VELOCITY',warnings=[];
  if(settings.phase==='MULTIPHASE'){
-   const mg=numeric(settings.gasMassKgHr),ml=numeric(settings.liquidMassKgHr),rg=numeric(settings.gasDensityKgM3),rl=numeric(settings.liquidDensityKgM3);
-   const mixtureDensity=positive(mg)&&positive(ml)&&positive(rg)&&positive(rl)?(mg+ml)/(mg/rg+ml/rl):null;
+   const mixtureDensity=homogeneousFitDensity(settings);
    return {settings:{...settings,flowBasis:basis},basis:'PHASE_MASS_FLOW',mixtureDensity,warnings};
  }
  if(basis==='MASS_FLOW')return {settings:{...settings,flowBasis:basis},basis,warnings};
@@ -41,7 +41,11 @@ export function resolveFitFlow(settings,sections){
  const referenceM=numeric(settings.velocityReferenceM);
  const x=referenceM===null?sections[0]?.startMm:referenceM*1000;
  const reference=sections.find(s=>x>=s.startMm&&x<s.endMm)??(x===sections.at(-1)?.endMm?sections.at(-1):null);
- const v=numeric(settings.velocityMps),rho=density(reference),a=reference?area(reference):null;
+ const v=numeric(settings.velocityMps),rho=density(reference);
+ const fraction=reference?(x-reference.startMm)/(reference.endMm-reference.startMm):0;
+ const start=reference?.startCalculation?.row,end=reference?.endCalculation?.row;
+ const geometry=start&&end?{odMm:start.odMm+(end.odMm-start.odMm)*fraction,wallMm:start.thicknessMm+(end.thicknessMm-start.thicknessMm)*fraction}:reference;
+ const a=geometry?area(geometry):null;
  if(!reference||!positive(rho)||!positive(a)||v===null||v<0){
    if(v!==null)warnings.push('Velocity reference requires a valid section, density and nonnegative velocity.');
    return {settings:{...settings,flowBasis:'MASS_FLOW',massFlowKgHr:null},basis:'REFERENCE_VELOCITY',referenceM:x==null?null:x/1000,warnings};

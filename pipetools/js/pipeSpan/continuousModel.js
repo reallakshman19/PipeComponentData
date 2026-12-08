@@ -1,3 +1,4 @@
+import {resolveMaterialTableKey} from '../../../src/engine/props/materialProps.js';
 import {normalizeIdentities,identityNotice} from './physicalIdentity.js';
 import {buildDeclaredSpanGeometry,declaredUnknownPoints} from './declaredGeometry.js';
 import {buildVariableSections,buildComponentLoads} from './variableSections.js';
@@ -19,8 +20,9 @@ export function mapSectionLineToSpanPatch(line={},globalSettings={},assets={}){
   const fluidName=String(line.service??'').trim();
   const density=numeric(line.fluidDensityKgM3);
   const service=/^(water|fresh water)$/i.test(fluidName)&&density===null?'WATER':'CUSTOM';
+  const curveKey=resolveMaterialTableKey(line.material??'');
   return {nps,schedule,material:/stainless|austenitic|18\s*cr/i.test(line.material||'')?'SS':'CS',
-    service,fluidName,materialGrade:String(line.material??''),materialCurveKey:'FAMILY',materialPropertySource:'',customFluidDensityKgM3:service==='CUSTOM'?density:null,insulation:insulationMm>0?'INSULATED':'BARE',
+    service,fluidName,materialGrade:String(line.material??''),materialCurveKey:curveKey??'FAMILY',materialFamilyApproximate:!curveKey,materialPropertySource:'',customFluidDensityKgM3:service==='CUSTOM'?density:null,insulation:insulationMm>0?'INSULATED':'BARE',
     linkedSectionLineId:line.id,handoffSource:null,insulationThicknessMm:insulationMm,
     customRow:{nps,schedule,odMm,thicknessMm,insulationMm,sourceId:db?.sourceId??null}};
 }
