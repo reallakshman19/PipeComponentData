@@ -15,11 +15,13 @@ export async function loadComponentRows(component, options = {}) {
   if (cached) return cached;
 
   try {
-    const loaded = await Promise.all(urls.map((url) => fetchPayload(url)));
+    const loaded = await Promise.all(urls.map((url) => fetchPayload(url).catch(cause => ({ url, issue: makeIssue('LOAD_EXCEPTION', cause.message, {url}) }))));
     const failed = loaded.find((item) => item.issue);
-    if (failed) return emptyRows(failed.issue);
-    const rows = normalizeRows(dedupeRows(loaded.flatMap((item) => item.rows)));
+    const good = loaded.filter(item => !item.issue);
+    if (!good.length && failed) return emptyRows(failed.issue);
+    const rows = normalizeRows(dedupeRows(good.flatMap((item) => item.rows)));
     const metadata = { sources: loaded.map((item) => item.url), sourceCount: loaded.length, catalogSource: entry.source ?? 'fallback-catalog' };
+    if (failed) return { ...loadedRows(rows, metadata), issues: loaded.filter(item => item.issue).map(item => item.issue) };
     return writeCache(cacheKey, loadedRows(rows, metadata));
   } catch (cause) {
     return emptyRows(makeIssue('LOAD_EXCEPTION', cause.message, { urls }));

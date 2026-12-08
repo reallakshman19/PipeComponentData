@@ -41,22 +41,22 @@ export function convertValue(val, type, toSI, digits = 2) {
   let next = num;
   if (type === 'temp') next = toSI ? ((num - 32) * 5) / 9 : (num * 9) / 5 + 32;
   else if (type === 'stress') next = toSI ? num / 145.038 : num * 145.038;
-  else if (type === 'lenLg') next = toSI ? num / 3.28084 : num * 3.28084;
+  else if (type === 'lenLg') next = toSI ? num / (1 / 0.3048) : num * (1 / 0.3048);
   else if (type === 'lenSm') next = toSI ? num * 25.4 : num / 25.4;
   else if (type === 'dens') next = toSI ? num * 16.0185 : num / 16.0185;
   else if (type === 'wind') next = toSI ? num * 4.88243 : num / 4.88243;
-  return Number(next.toFixed(digits));
+  return next;
 }
 
 export function convertInp(val, type, isSI) {
   const num = Number(val);
   if (!isSI || !Number.isFinite(num)) return num;
   if (type === 'temp') return (num * 9) / 5 + 32;
-  if (type === 'lenLg') return num * 3.28084;
+  if (type === 'lenLg') return num * (1 / 0.3048);
   if (type === 'lenSm') return num / 25.4;
   if (type === 'stress') return num * 145.038;
-  if (type === 'dens') return num * 0.062428;
-  if (type === 'wind') return num * 0.204816;
+  if (type === 'dens') return num / 16.0185;
+  if (type === 'wind') return num / 4.88243;
   return num;
 }
 
@@ -66,7 +66,7 @@ export function convertOut(val, type, isSI) {
   if (type === 'mod') return isSI ? num * 6894.757 : num * 1000;
   if (!isSI) return num;
   if (type === 'temp') return ((num - 32) * 5) / 9;
-  if (type === 'lenLg') return num / 3.28084;
+  if (type === 'lenLg') return num / (1 / 0.3048);
   if (type === 'lenSm') return num * 25.4;
   if (type === 'stress') return num / 145.038;
   if (type === 'force') return num * 4.44822;
@@ -84,17 +84,19 @@ export function interpolateValue(table, matKey, targetTemp) {
   for (let i = 0; i < temps.length - 1; i += 1) {
     if (temps[i] <= targetTemp && temps[i + 1] >= targetTemp) {
       const [t1, t2, v1, v2] = [temps[i], temps[i + 1], vals[i], vals[i + 1]];
-      if (v1 == null || v2 == null) break;
+      if (targetTemp === t1 && Number.isFinite(v1)) return v1;
+      if (targetTemp === t2 && Number.isFinite(v2)) return v2;
+      if (!Number.isFinite(v1) || !Number.isFinite(v2)) return null;
       return t2 === t1 ? v1 : v1 + ((targetTemp - t1) / (t2 - t1)) * (v2 - v1);
     }
   }
-  return targetTemp <= temps[0] ? vals[0] : vals[vals.length - 1];
+  return null;
 }
 
 export function resolveExpansionKey(mat) {
   const prefix = String(mat ?? '').substring(0, 10).toLowerCase();
   return Object.keys(SPL2_DB.expansion.values).find((k) => k.toLowerCase().includes(prefix))
-    || 'Austenitic Stainless Steels 18Cr-8Ni';
+    || null;
 }
 
 function resolveBundleSection(state, row) {
@@ -112,21 +114,29 @@ export function solveLoop(state) {
   const tempF = convertInp(lp.temp, 'temp', isSI);
   const sa = convertInp(lp.stress, 'stress', isSI);
   const ec = interpolateValue(SPL2_DB.modulus, lp.mat, tempF);
-  const expRate = interpolateValue(SPL2_DB.expansion, resolveExpansionKey(lp.mat), tempF);
+  const installF = convertInp(state.globals.ambientTemp, 'temp', isSI);
+  const expKey = resolveExpansionKey(lp.mat);
+  const expOp = interpolateValue(SPL2_DB.expansion, expKey, tempF);
+  const expInstall = interpolateValue(SPL2_DB.expansion, expKey, installF);
+  const ecInstall = interpolateValue(SPL2_DB.modulus, lp.mat, installF);
+  const expRate = Number.isFinite(expOp) && Number.isFinite(expInstall) ? expOp - expInstall : NaN;
   const { dIn, tIn } = resolveBundleSection(state, lp);
   const S = convertInp(lp.s, 'lenLg', isSI);
   const G = convertInp(lp.g, 'lenLg', isSI);
   const H = convertInp(lp.h, 'lenLg', isSI);
   const W = convertInp(lp.w, 'lenLg', isSI);
 
-  if (!(ec > 0) || !Number.isFinite(expRate) || dIn <= 0 || tIn <= 0 || 2 * tIn >= dIn || S <= 0 || G <= 0 || H <= 0 || W <= 0 || sa <= 0) {
+  if (!(ec > 0) || !(ecInstall > 0) || !Number.isFinite(expRate) || dIn <= 0 || tIn <= 0 || 2 * tIn >= dIn || S <= 0 || G <= 0 || H <= 0 || W <= 0 || sa <= 0) {
     return { valid: false, error: 'Positive geometry, temperature, stress, and loop spans are required.' };
   }
-  const res = calcLoopFromSpreadsheet(S, G, H, W, dIn, tIn, ec, expRate, sa);
+  const radiusFt = 1.5 * dIn / 12;
+  if (H < 2 * radiusFt || W < 2 * radiusFt) return { valid: false, error: 'Loop dimensions do not accommodate the assumed bend radius.' };
+  const res = calcLoopFromSpreadsheet(S, G, H, W, dIn, tIn, ecInstall, expRate, sa);
+  const governing = Math.max(Math.abs(res.Sa), Math.abs(res.Sb));
   return {
     valid: true,
     isSI,
-    ecDisplay: convertOut(ec, 'mod', isSI),
+    ecDisplay: convertOut(ecInstall, 'mod', isSI), hotModulusDisplay: convertOut(ec, 'mod', isSI),
     expDisplay: convertOut(expRate, 'exp', isSI),
     odDisplay: convertOut(dIn, 'lenSm', isSI),
     wallDisplay: convertOut(tIn, 'lenSm', isSI),
@@ -135,12 +145,12 @@ export function solveLoop(state) {
     totalLengthDisplay: convertOut(res.L_total, 'lenLg', isSI),
     netExpDisplay: convertOut(res.delta_Lx, 'lenSm', isSI),
     fxDisplay: convertOut(res.Fx, 'force', isSI),
-    fhotDisplay: convertOut(res.Fhot, 'force', isSI),
+    fhotDisplay: convertOut(res.Fx * ec / ecInstall, 'force', isSI),
     fzDisplay: convertOut(res.Fz, 'force', isSI),
     saDisplay: convertOut(res.Sa, 'stress', isSI),
     sbDisplay: convertOut(res.Sb, 'stress', isSI),
-    governingStressDisplay: convertOut(res.max_stress, 'stress', isSI), utilization: res.max_stress / sa,
-    status: res.status,
+    governingStressDisplay: convertOut(governing, 'stress', isSI), utilization: governing / sa,
+    status: governing <= sa ? 'PASS' : 'FAIL',
     canvasDims: { s: S, g: G, h: H, w: W, specs: { nps: lp.nps, sch: lp.sch, tempF: Math.round(tempF), mat: lp.mat } },
   };
 }

@@ -48,6 +48,7 @@ function detailMetadata(row, svgRow, svgKey) {
     ${kv('Weight', firstWeightText(row), true)}
     ${kv('Source', shortSource(row.source))}
     ${kv('Status', row.dataStatus ?? row.provenance?.dataStatus ?? '—')}
+    ${row.engineeringGeometry ? kv('Derived bore (mm)', row.engineeringGeometry.derivedBoreMm ?? 'Unavailable') + row.engineeringGeometry.warnings.map(w => kv('Engineering warning', w)).join('') : ''}
     ${kv('Standard', row.standard ?? svgRow.standard ?? '—')}
     ${factRows('Dimensions', dimensionFacts(row))}
     ${factRows('Weights', weightFacts(row))}

@@ -15,7 +15,7 @@ export function solveGc3dKernel(payload = {}) {
   const tInst = p.tInstall ?? 70;
   const mat = resolveMaterialThermalProps(p.material || 'Carbon Steel', tOp, tInst);
   const E_psi = p.E_psi ?? mat.E_psi;
-  const expInPerFt = p.alpha_in_in_F ? p.alpha_in_in_F * (tOp - tInst) : (mat.expansionInPer100ft / 1200);
+  const expInPerFt = p.alpha_in_in_F != null ? p.alpha_in_in_F * (tOp - tInst) : (mat.expansionInPer100ft / 1200);
   const sc = p.Sc_psi ?? 20000;
   const sh = p.Sh_psi ?? 20000;
   const f = p.f ?? 1;
@@ -53,7 +53,7 @@ export function solveGc3dKernel(payload = {}) {
     const momentInLbf = (forceLbf * lengthIn) / 2;
     const sbPsi = momentInLbf / sec.sectionModulus;
     const sePsi = sbPsi * (sif.i_i ?? 1);
-    const ratio = sa > 0 ? sePsi / sa : 0;
+    const ratio = sa > 0 ? sePsi / sa : null;
     const aId = seg.startNode ?? seg.startNodeId;
     const bId = seg.endNode ?? seg.endNodeId;
     if (nodeStress.has(aId)) nodeStress.get(aId).push(sePsi);
@@ -63,17 +63,19 @@ export function solveGc3dKernel(payload = {}) {
 
   const nodeResults = [...nodeStress.entries()].map(([id, vals]) => {
     const combinedPsi = Math.hypot(...vals);
-    return { nodeId: id, combinedStressPsi: combinedPsi, allowablePsi: sa, ratio: sa > 0 ? combinedPsi / sa : 0 };
+    return { nodeId: id, combinedStressPsi: combinedPsi, allowablePsi: sa, ratio: sa > 0 ? combinedPsi / sa : null };
   });
   const criticalNode = nodeResults.reduce((best, cur) => (!best || cur.ratio > best.ratio ? cur : best), null);
-  const maxRatio = criticalNode?.ratio ?? 0;
+  const maxRatio = criticalNode?.ratio ?? null;
+  const status = maxRatio === null ? 'UNDEFINED' : maxRatio <= 1 ? 'SCREENING_ONLY' : 'FAILED';
 
   return {
     methodId: 'GC3D_GUIDED_CANTILEVER',
     engineeringLevel: 'SCREENING',
     unitSystem: UNIT_CONTRACTS.US_SCREENING,
-    status: maxRatio <= 1 ? 'PASSED' : 'FAILED',
+    status,
+    warnings: ['Perpendicular guided bending screening only; axial restraint, connected-frame equilibrium, and code stress range are not evaluated.'],
     formulaIds: ['GUIDED_CANTILEVER_F_12EID_OVER_L3', 'B31_3_SIF_FLEXIBILITY', 'NODE_VECTOR_STRESS_COMBINATION'],
-    results: { legResults, nodeResults, criticalNode, maxRatio, allowablePsi: sa, overallResult: maxRatio <= 1 ? 'PASSED' : 'FAILED' },
+    results: { legResults, nodeResults, criticalNode, maxRatio, allowablePsi: sa, overallResult: status },
   };
 }

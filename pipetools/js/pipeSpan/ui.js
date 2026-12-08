@@ -75,9 +75,7 @@ function layout(state, input, result, detailRows, pipeSpanSvg, theme) {
 function handoffBanner(input) {
   const src = input.handoffSource;
   if (!src) return '';
-  const modeNote = src.exactMatch
-    ? 'Exact workbook schedule match'
-    : `Custom PipeSpec geometry override (OD ${src.odMm} mm · Wall ${src.wallMm} mm)`;
+  const modeNote = `PipeSpec geometry (OD ${src.odMm} mm · Wall ${src.wallMm} mm)`;
   return `<div class="handoff-banner"><span><strong>From PipeSpec DB:</strong> ${esc(src.id)} · ${esc(modeNote)}</span>
     <button class="detail-icon-btn" type="button" id="span-clear-handoff">Reset to Catalog</button></div>`;
 }
