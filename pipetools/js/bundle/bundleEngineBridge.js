@@ -30,10 +30,10 @@ export function buildLoopSyncFromSectionLine(line = {}, sdState = {}, isSI = tru
   const hFt = Number(line.loopOverrides?.H_ft ?? 15);
   return {
     linkedLineId: line.id,
-    temp: isSI ? Number((((tOpF - 32) * 5) / 9).toFixed(1)) : tOpF,
+    temp: isSI ? ((tOpF - 32) * 5) / 9 : tOpF,
     nps: transfer?.bundlePatch?.nps??npsStr,
     sch:transfer?.bundlePatch?.schedule??sch,
-    mat:transfer?.bundlePatch?.material??mat,
+    mat:line.material??transfer?.bundlePatch?.material??mat,
     sectionRef:transfer?.ok?{...transfer.bundlePatch,id:pipe.sourceId,sectionBasis:pipe.sectionBasis}: {nps:npsStr,schedule:sch,odMm:null,wallMm:null,id:null,sectionBasis:'UNAVAILABLE'},
     materialProps,materialLink,
     stress: isSI ? Number((saPsi * 0.00689476).toFixed(1)) : saPsi,
