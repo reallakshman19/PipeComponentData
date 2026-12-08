@@ -1,3 +1,4 @@
+import {createRenderScheduler} from './renderScheduler.js';
 import {disposeNetwork3d} from './network3d/ui.js';
 import {reconcilePortablePatch} from './network3d/portableProject.js';
 import { updateTopbarChips } from './topbarState.js';
@@ -20,9 +21,10 @@ import { updateUiScope } from './uiScopePatch.js';
 import { bindDelegatedCopyButtons } from './utils/copyHelper.js';
 import { applyValveCanvasPolicy } from './valveCanvasPolicy.js';
 
+const requestRender=createRenderScheduler(render);
 const DATA_ROOT = '..';
 const DB_INDEX_URL = './data/db-index.json';
-const renderGuard = { active: false, queued: false, burst: 0 };
+
 const disabledModules = new Set(DISABLED_MODULES);
 const initialSettings = loadSettings();
 applyTheme(initialSettings.theme);
@@ -266,26 +268,6 @@ function syncStateFromPipeSpec() {
   state.selectedRow = selectedRowForId(state.rows, pipeSpecState.selectedRowId);
 }
 
-function requestRender() {
-  renderGuard.burst += 1;
-  if (renderGuard.active) { renderGuard.queued = true; return; }
-  renderGuard.active = true;
-  const burst = renderGuard.burst;
-  let flushed = false;
-  const flush = () => {
-    if (flushed) return;
-    flushed = true;
-    clearTimeout(fallbackTimer);
-    renderGuard.queued = false;
-    renderGuard.burst = 0;
-    try { render(); } finally {
-      renderGuard.active = false;
-      if (renderGuard.queued || renderGuard.burst > burst) requestRender();
-    }
-  };
-  const fallbackTimer = setTimeout(flush, 50);
-  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(flush);
-}
 
 function render() {
   applyTheme(state.settings?.theme ?? 'dark');

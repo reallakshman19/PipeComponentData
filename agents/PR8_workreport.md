@@ -147,3 +147,6 @@ At 3b64406a3b4f390f37380282d92d60c876c03ab8, 11 source checks executed and passe
 | Main application and existing stress-project compatibility | pipetools/js/app.js; pipetools/js/network3d/ui.js; src/engine/index.js; src/engine/index.d.ts | Candidate linked inputs/worker retained; Main stress-project case/recovery contract and app action integration outstanding |
 
 All 40 current overlap paths assigned a disposition. This is not a merge or evidence of complete preservation. Main-only source/asset inheritance and stress-project compatibility still required. Main's stressProject expects recoveryInput, section, indexedGoverning and contact restart contracts not present on candidate frame output. Do not blindly register it against candidate engine.
+
+## PS-C1 closure — native CI correction
+Actual run 48101699457 job 147602442344: npm test passed; existing checks 9/11; both failures app.js 304 lines >300. Native foundation and Chromium skipped. Extracted render scheduler to reusable module, no test weakening. Fixed standalone kinematic rigid mass dereference in load-case assessment. Existing native engineering regression and Chromium steps run even if earlier test fails (unless cancelled); actual test exit status retained. Main stress-project contract still under reconciliation. No merge.
