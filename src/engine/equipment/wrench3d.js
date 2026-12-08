@@ -35,7 +35,7 @@ export function fromFrameReaction(frameResult, geometry, nodeId) {
   const n = geometry?.nodes?.find((node) => node.id === nodeId);
   const r = frameResult?.nodeResults?.[nodeId] ?? frameResult?.results?.nodeResults?.[nodeId];
   if (!n || !isVec(r?.reaction, 6)) throw new Error(`Spatial reaction unavailable at ${nodeId}.`);
-  if (!r.fixed?.length && !r.springs?.some((x) => x > 0) && !r.contacts?.some(c=>c.active) && !r.reaction.some(x=>Math.abs(x)>1e-8)) {
+  if (!r.fixed?.length && !r.springs?.some((x) => x > 0) && !r.contacts?.length && !r.reaction.some(x=>Math.abs(x)>1e-8)) {
     throw new Error(`Node ${nodeId} is not a restrained equipment connection.`);
   }
   return {

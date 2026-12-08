@@ -19,7 +19,7 @@ export function solveRackCaseSet(geometries,baseSettings,cases=[],opts={}){
  if(!Number.isInteger(samples)||samples<1||samples>64)throw Error('Clearance subdivisions must be 1–64.');
  const seen=new Set(['BASE']),unique=[];
  for(const c of cases){if(!c?.id||seen.has(c.id)){warnings.push('Missing, reserved or duplicate rack case ID.');continue;}seen.add(c.id);unique.push(c);}
- for(const id of ids){const spec=rackLineCaseSpec({globalSettings:{frameSettings:baseSettings,rackCases:unique,rackRanges:opts.ranges??[]}},id,geometries[id]);lineCalculations[id]=solvePipingLoadCasesKernel(spec);warnings.push(...spec.warnings,...lineCalculations[id].warnings.map(w=>id+': '+w));}
+ for(const id of ids){const spec=rackLineCaseSpec({globalSettings:{frameSettings:baseSettings,rackCases:unique,rackRanges:opts.ranges??[],rackNozzlesJson:opts.nozzlesJson}},id,geometries[id]);lineCalculations[id]=solvePipingLoadCasesKernel(spec);warnings.push(...spec.warnings,...lineCalculations[id].warnings.map(w=>id+': '+w));}
  for(const c of unique){
   const frames={},groups={},failedLines=[],lineSummary={},envelopes={},caseWarnings=[],memberAssessments={};
   for(const id of ids){

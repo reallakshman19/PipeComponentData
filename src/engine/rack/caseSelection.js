@@ -21,7 +21,12 @@ export function rackLineCaseDefinition(base,c,lineId){
  return {...merged,settings:resolved};
 }
 export function rackLineCaseSpec(project,lineId,geometry,assets={}){
- const global=project.globalSettings??{},base=rackBaseSettings(global,assets),warnings=[],seen=new Set(['BASE']),cases=[rackLineCaseDefinition(base,null,lineId)];
+ const global=project.globalSettings??{},base=rackBaseSettings(global,assets),warnings=[],seen=new Set(['BASE']);
+ let definitions=base.nozzleDefinitions??global.nozzleDefinitions??[];
+ if(global.rackNozzlesJson!=null&&global.rackNozzlesJson!=='')try{definitions=JSON.parse(global.rackNozzlesJson);if(!Array.isArray(definitions))throw Error('Expected an array.');}catch(e){definitions=[];warnings.push('Equipment definitions unavailable: '+e.message);}
+ if(!Array.isArray(definitions)){definitions=[];warnings.push('Equipment definitions must be an array.');}
+ base.nozzleDefinitions=definitions.filter(d=>d&&(d.lineId==null||d.lineId===lineId));
+ const cases=[rackLineCaseDefinition(base,null,lineId)];
  for(const c of global.rackCases??[]){if(!c?.id||seen.has(c.id)){warnings.push('Missing, reserved or duplicate rack case ID: '+(c?.id??'(blank)'));continue;}seen.add(c.id);cases.push(rackLineCaseDefinition(base,c,lineId));}
  const ranges=[],rangeIds=new Set();
  for(const range of global.rackRanges??[]){if(!range?.id||rangeIds.has(range.id)){warnings.push('Missing or duplicate rack range ID.');continue;}rangeIds.add(range.id);const local=range.lineOverrides?.[lineId]??{}, {lineOverrides,...fields}=range;ranges.push({...fields,...defined(local),id:range.id});}

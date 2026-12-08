@@ -1,6 +1,6 @@
 import {subtractVariation} from './distributedLoads.js';
 import {normalizeMomentKeys} from './nodalLoads.js';
-import { reactionSchedule } from './staticResults.js';
+import { reactionSchedule,equipmentSchedule } from './staticResults.js';
 import { solveSpatialFrameKernel } from './solveSpatialFrame.js';
 import { evaluateB313Member } from './codeStress.js';
 import { recoverMemberSections } from './memberRecovery.js';
@@ -83,7 +83,7 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
    if(frame.results.missingThermalMembers?.length)for(const m of Object.values(members)){m.mechanicalScreenRatio=m.ratio;m.ratio=null;m.status=m.status==='FAILED'||m.pressureDesign?.status==='FAILED'?'FAILED':'PARTIAL';m.warnings.push('Mechanical-only stress; requested thermal load unavailable.');}
    for(const [id,rigid] of Object.entries(frame.results.rigidResults??{}))if(!rigid.mass.generatedRigidArm)members[id]={category:c.category,stressMPa:null,ratio:null,status:'PARTIAL',warnings:['Rigid component transmits forces; local body stress not computed.']};
    for(const [id,j] of Object.entries(frame.results.junctionResults??{})){const stress=j.peakAbsoluteHotspotMPa,allow=c.junctionAllowablesMPa?.[id];members['junction:'+id]={category:c.category,stressMPa:stress,allowableMPa:allow??null,ratio:finite(stress)&&finite(allow)&&allow>0?stress/allow:null,status:finite(stress)&&finite(allow)&&allow>0?(stress>allow?'FAILED':'CALCULATED'):'PARTIAL',warnings:['Supplied junction hotspot influence coefficients; not code stress equations.']};}
-   solved[c.id]={id:c.id,category:c.category??'OPERATING',warnings:assessmentWarnings,status:Object.values(members).some(m=>m.status==='FAILED')?'FAILED':frame.status!=='CALCULATED'||!Object.keys(members).length||Object.values(members).some(m=>m.status!=='CALCULATED')?'PARTIAL':'CALCULATED',frame,members};
+   solved[c.id]={id:c.id,category:c.category??'OPERATING',effectiveSettings:settings,warnings:assessmentWarnings,status:Object.values(members).some(m=>m.status==='FAILED')?'FAILED':frame.status!=='CALCULATED'||!Object.keys(members).length||Object.values(members).some(m=>m.status!=='CALCULATED')?'PARTIAL':'CALCULATED',frame,members};
   }catch(e){solved[c.id]={id:c.id,status:'UNDEFINED',warnings:[e.message]};}
  }
  for(const c of ranges){
@@ -108,7 +108,9 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
    rangeResults[c.id]={id:c.id,from:c.from,to:c.to,status:Object.values(records).some(m=>m.status==='FAILED')?'FAILED':hot.status!=='CALCULATED'||cold.status!=='CALCULATED'||!Object.keys(records).length||Object.values(records).some(m=>m.status!=='CALCULATED')?'PARTIAL':'CALCULATED',members:records};
   }catch(e){rangeResults[c.id]={id:c.id,status:'UNDEFINED',warnings:[e.message]};}
  }
+ const frames=Object.fromEntries(Object.entries(solved).filter(([,c])=>c.frame).map(([id,c])=>[id,c.frame]));
+ const equipment=equipmentSchedule(geometry,frames,baseSettings.nozzleDefinitions??[]);
  const all=[...Object.values(solved),...Object.values(rangeResults)];
  const status=all.some(c=>c.status==='FAILED')?'FAILED':!all.length?'UNDEFINED':all.every(c=>c.status==='CALCULATED')?'CALCULATED':'PARTIAL';
- return {methodId:'PIPING_LOAD_CASES',engineeringLevel:'SCREENING',status,warnings:[...warnings,'Independent equilibrium per load case; signed member-force ranges, not scalar stress subtraction. Nominal longitudinal/pressure screens are not edition-specific piping code compliance.'],results:{cases:solved,ranges:rangeResults,reactionSchedule:reactionSchedule(geometry,Object.fromEntries(Object.entries(solved).filter(([,c])=>c.frame).map(([id,c])=>[id,c.frame])))}};
+ return {methodId:'PIPING_LOAD_CASES',engineeringLevel:'SCREENING',status,warnings:[...warnings,'Independent equilibrium per load case; signed member-force ranges, not scalar stress subtraction. Nominal longitudinal/pressure screens are not edition-specific piping code compliance.'],results:{cases:solved,ranges:rangeResults,reactionSchedule:reactionSchedule(geometry,frames),equipment}};
 }

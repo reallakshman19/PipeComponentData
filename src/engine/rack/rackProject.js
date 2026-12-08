@@ -75,7 +75,7 @@ export function solveRackProjectKernel(project={},assets={}){
   const {lines,g,ss,layout,warnings,clearance,bayResults,geometries,invalid}=buildRackProjectGeometry(project,assets);
   if(invalid)return {methodId:'RACK_MULTI_BAY_SPATIAL_PROJECT',status:'UNDEFINED',warnings,results:{bayResults:[],frameResults:{},supportGroups:{},clearancePairs:[]}};
   const baseSettings=rackBaseSettings(g,assets);
-  const caseSet=(g.rackCases?.length||g.rackRanges?.length)?solveRackCaseSet(geometries,baseSettings,g.rackCases??[],{clearanceSubdivisions:g.clearanceSubdivisions??8,ranges:g.rackRanges??[]}):null;
+  const caseSet=(g.rackCases?.length||g.rackRanges?.length||g.rackNozzlesJson||g.nozzleDefinitions?.length||baseSettings.nozzleDefinitions?.length)?solveRackCaseSet(geometries,{...baseSettings,nozzleDefinitions:baseSettings.nozzleDefinitions??g.nozzleDefinitions},g.rackCases??[],{clearanceSubdivisions:g.clearanceSubdivisions??8,ranges:g.rackRanges??[],nozzlesJson:g.rackNozzlesJson}):null;
   const frameResults = {},coldFrameResults={},failedLines=[];
   const supportGroups = {};
   for (const [id, model] of Object.entries(geometries)) {
@@ -120,6 +120,6 @@ export function solveRackProjectKernel(project={},assets={}){
     warnings: [...new Set(warnings)],
     residualMetrics: { freeResidualMax: maxResidual },
     formulaIds: ['PIPERACK_LOOP_ORDER', 'EULER_BERNOULLI_3D_12X12', 'RACK_BENT_LOAD_TRANSFER'],
-    results: { layout,bayResults,geometries,frameResults,coldFrameResults,supportGroups,clearancePairs,envelope,failedLines,totalMassKg,totalSupportForceN,caseSet },
+    results: { layout,bayResults,geometries,baseSettings,frameResults,coldFrameResults,supportGroups,clearancePairs,envelope,failedLines,totalMassKg,totalSupportForceN,caseSet },
   };
 }
