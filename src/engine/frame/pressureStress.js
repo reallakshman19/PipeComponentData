@@ -1,0 +1,60 @@
+import { circularSection } from '../props/sectionProps.js';
+const finite=v=>typeof v==='number'&&Number.isFinite(v);
+const positive=v=>finite(v)&&v>0;
+// Lamé solution, tensile positive. Internal/external pressures are gauge relative
+// to the same datum. This is a circular-cylinder solution, not collapse analysis.
+export function cylinderPressureStress({odMm,wallMm,internalMPa,externalMPa=0}={}){
+  const s=circularSection({od:odMm,wall:wallMm});
+  if(!s||![internalMPa,externalMPa].every(v=>finite(v)&&v>=0))return null;
+  const a=s.id/2,b=s.od/2,pi=internalMPa,po=externalMPa;
+  const A=(pi*a*a-po*b*b)/(b*b-a*a),B=(pi-po)*a*a*b*b/(b*b-a*a);
+  const at=r=>({radiusMm:r,radialMPa:A-B/r**2,hoopMPa:A+B/r**2,closedEndAxialMPa:A});
+  return {inner:at(a),outer:at(b),closedEndAxialMPa:A,closedEndForceN:A*s.area,metalAreaMm2:s.area,
+    netPressureMPa:pi-po,basis:'LAME_CIRCULAR_CYLINDER'};
+}
+export function pressureDesignThickness({pressureMPa,odMm,allowableMPa,weldEfficiency,weldReduction,y,corrosionMm=0,millTolerancePct=0,nominalWallMm}={}){
+  if(![pressureMPa,corrosionMm,millTolerancePct].every(v=>finite(v)&&v>=0)||![odMm,allowableMPa,weldEfficiency,weldReduction].every(positive)||weldEfficiency>1||weldReduction>1||!finite(y)||y<0||millTolerancePct>=100)return null;
+  const product=allowableMPa*weldEfficiency*weldReduction,den=2*(product+pressureMPa*y);
+  const pressureWallMm=pressureMPa*odMm/den,requiredNominalMm=(pressureWallMm+corrosionMm)/(1-millTolerancePct/100);
+  // Equation scope check: thin-wall straight pipe, no external-pressure stability or branch reinforcement.
+  const warnings=[];
+  if(pressureWallMm>=odMm/6||pressureMPa/product>.385)warnings.push('Outside ordinary straight-pipe pressure equation applicability; special analysis required.');
+  const ratio=positive(nominalWallMm)?requiredNominalMm/nominalWallMm:null;
+  return {pressureWallMm,requiredNominalMm,nominalWallMm:nominalWallMm??null,ratio,status:warnings.length||ratio===null?'PARTIAL':ratio>1?'EXCEEDS':'WITHIN',warnings,basis:'STRAIGHT_PIPE_INTERNAL_PRESSURE_EQUATION'};
+}
+export function resolvePressureState(seg,sec,E,poisson,settings={}){
+  const p={...settings.pressure,...seg.meta?.pressure,...settings.pressureOverrides?.[seg.id]};
+  if(p.internalMPa==null&&p.externalMPa==null)return null;
+  const mode=p.axialBasis??'UNSPECIFIED';
+  if(!['UNSPECIFIED','MEMBRANE_ONLY','CLOSED_END_EXTENSION','AXIAL_INCLUDED_IN_FRAME','OPEN_END'].includes(mode))throw Error('Unknown pressure axial basis on '+seg.id);
+  const pi=p.internalMPa??null,po=p.externalMPa??0;
+  const stress=cylinderPressureStress({odMm:sec.nominalOD,wallMm:sec.effectiveWall,internalMPa:pi,externalMPa:po});
+  if(!stress)throw Error('Invalid pressure or effective section on '+seg.id);
+  const warnings=[];
+  if(po>pi)warnings.push('External pressure exceeds internal; buckling/collapse not evaluated.');
+  if(mode==='UNSPECIFIED')warnings.push('Longitudinal pressure basis unspecified; no membrane axial stress or pressure extension inferred.');
+  if(mode==='MEMBRANE_ONLY')warnings.push('Pressure membrane stress only; pressure extension and pressure-induced moments not solved.');
+  if(mode==='CLOSED_END_EXTENSION'&&!['PIPE','ELBOW','BEND','ARC'].includes(seg.type))warnings.push('Closed-end cylinder extension is a member approximation, not local fitting/joint deformation.');
+  if(mode==='CLOSED_END_EXTENSION'&&seg.meta?.rigidEndOffsetsMm?.some(v=>v>0))warnings.push('Pressure extension acts on elastic core only.');
+  return {...p,internalMPa:pi,externalMPa:po,axialBasis:mode,stress,
+    axialMembraneMPa:['MEMBRANE_ONLY','CLOSED_END_EXTENSION'].includes(mode)?stress.closedEndAxialMPa:mode==='UNSPECIFIED'?null:0,
+    extensionStrain:mode==='CLOSED_END_EXTENSION'?(1-2*poisson)*stress.closedEndAxialMPa/E:0,warnings};
+}
+export function pressureAtLoadFactor(p,factor){
+  if(!p)return null;
+  const scale=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,k==='radiusMm'?v:v*factor]));
+  return {...p,internalMPa:p.internalMPa*factor,externalMPa:p.externalMPa*factor,axialMembraneMPa:p.axialMembraneMPa===null?null:p.axialMembraneMPa*factor,extensionStrain:p.extensionStrain*factor,
+    stress:{...p.stress,inner:scale(p.stress.inner),outer:scale(p.stress.outer),closedEndAxialMPa:p.stress.closedEndAxialMPa*factor,closedEndForceN:p.stress.closedEndForceN*factor,netPressureMPa:p.stress.netPressureMPa*factor}};
+}
+export function pressureCombinedStress(section,load,pressure){
+  if(!pressure||pressure.axialMembraneMPa===null)return null;
+  const a=section.A,z=section.Z,t=load.torsionNmm/(2*z),axial=load.axialN/a+pressure.axialMembraneMPa,bending=load.bendingResultantNmm/z;
+  const vm=(x,h,r,s)=>Math.sqrt(((x-h)**2+(h-r)**2+(r-x)**2)/2+3*s*s);
+  const fibers=[];
+  for(const [surface,p] of [['INNER',pressure.stress.inner],['OUTER',pressure.stress.outer]])for(const sign of [-1,1]){
+    const factor=surface==='INNER'?2*p.radiusMm/section.nominalOD:1;
+    const axialMPa=axial+sign*bending*factor,torsionMPa=t*factor;
+    fibers.push({surface,fiber:sign,axialMPa,hoopMPa:p.hoopMPa,radialMPa:p.radialMPa,torsionMPa,vonMisesMPa:vm(axialMPa,p.hoopMPa,p.radialMPa,torsionMPa)});
+  }
+  return {fibers,governing:fibers.reduce((a,b)=>a.vonMisesMPa>=b.vonMisesMPa?a:b),basis:'CIRCULAR_CYLINDER_PLUS_FRAME_AXIAL_BENDING_TORSION'};
+}

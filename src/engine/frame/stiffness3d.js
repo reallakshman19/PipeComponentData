@@ -1,3 +1,4 @@
+import { resolvePressureState } from './pressureStress.js';
 import { resolveFittingMechanics, resolveBodyStiffness } from './fittingMechanics.js';
 import { massForSegment, sectionForSegment } from '../props/sectionProps.js';
 import { cToF } from '../units.js';
@@ -80,6 +81,7 @@ export function resolveSegmentMechanics(seg, L, settings = {}) {
   if (!(E > 0) || !(G > 0) || !(flex > 0) || !Number.isFinite(strain)) {
     throw new Error(`Invalid mechanical properties on segment ${seg.id || '?'}`);
   }
+  const pressure=resolvePressureState(seg,sec,E,poisson,settings);
   const body=resolveBodyStiffness(seg,settings,{EA:E*sec.A*sec.factor,EIy:E*sec.I*sec.factor/fitting.outOfPlaneFlexibility,EIz:E*sec.I*sec.factor/fitting.inPlaneFlexibility,GJ:G*sec.J*sec.factor/fitting.torsionalFlexibility});
-  return { sec,E,G,strain,flex,EA:body.EA,EI:body.EIz,EIy:body.EIy,EIz:body.EIz,GJ:body.GJ,bodyStiffnessBasis:body.basis,fitting,mass, thermalBasis:{tOperateF:tOp,tInstallF:tInst,material:seg.material??settings.material??'Carbon Steel',modulusBasis:meta.modulusMPa!=null||settings.modulusMPa!=null?'EXPLICIT':th?.basis,expansionBasis:meta.thermalStrain!=null||settings.thermalStrain!=null?'EXPLICIT':th?.basis,modulusTableKey:th?.modulusTableKey,expansionTableKey:th?.expansionTableKey} };
+  return { sec,E,G,strain,flex,EA:body.EA,EI:body.EIz,EIy:body.EIy,EIz:body.EIz,GJ:body.GJ,bodyStiffnessBasis:body.basis,fitting,mass,pressure, thermalBasis:{tOperateF:tOp,tInstallF:tInst,material:seg.material??settings.material??'Carbon Steel',modulusBasis:meta.modulusMPa!=null||settings.modulusMPa!=null?'EXPLICIT':th?.basis,expansionBasis:meta.thermalStrain!=null||settings.thermalStrain!=null?'EXPLICIT':th?.basis,modulusTableKey:th?.modulusTableKey,expansionTableKey:th?.expansionTableKey} };
 }

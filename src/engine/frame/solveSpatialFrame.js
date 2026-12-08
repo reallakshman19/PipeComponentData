@@ -1,3 +1,4 @@
+import { pressureAtLoadFactor, pressureCombinedStress } from './pressureStress.js';
 import { resolveNodeContacts, solveContactSystem } from './contact3d.js';
 import { expandFittingGeometry } from '../adapters/fittingGeometry.js';
 import { GRAVITY_MM_S2, UNIT_CONTRACTS } from '../units.js';
@@ -48,7 +49,10 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
     const delta = [b.x - a.x, b.y - a.y, b.z - a.z];
     const model=createMemberModel(s,delta,settings),{kl,T,TT}=model;
     const kg=matMul(matMul(TT,kl),T);massKg+=model.mass.totalKg;warnings.push(...model.warnings);
-    const load=memberLoads(model,g,model.strain),pg=mv(TT,load.local),pm=mv(TT,memberLoads(model,g,0).local);
+    const pStrain=thermalOnly?0:(model.pressure?.extensionStrain??0);
+    warnings.push(...(model.pressure?.warnings??[]).map(w=>s.id+': '+w));
+    const load=memberLoads(model,g,model.strain+pStrain),pg=mv(TT,load.local),pm=mv(TT,memberLoads(model,g,pStrain).local);
+    // Pressure extension is a self-equilibrated initial strain, not an external force in global balance.
     const ix = [...Array.from({ length: 6 }, (_, i) => 6 * ia + i), ...Array.from({ length: 6 }, (_, i) => 6 * ib + i)];
     for (let i = 0; i < 12; i += 1) {
       rhs[ix[i]] += pg[i];
@@ -58,7 +62,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
         else K[ix[i]][ix[j]] += kg[i][j];
       }
     }
-    els.push({s,ix,T,model});
+    els.push({s,ix,T,model,pStrain});
   }
 
   nodes.forEach((n, i) => {
@@ -113,8 +117,12 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
 
   let strainEnergyNmm=0;
   const elementResults = Object.fromEntries(els.map((e) => {
-    const m=e.model,localU=mv(e.T,e.ix.map(i=>u[i])),strain=m.strain*factors.t;
-    const recovery=recoverElement(m,localU,memberLoads(m,g.map(v=>v*factors.m),strain));
+    const m=e.model,localU=mv(e.T,e.ix.map(i=>u[i])),strain=m.strain*factors.t,pressureStrain=e.pStrain*factors.m;
+    const load=memberLoads(m,g.map(v=>v*factors.m),strain+pressureStrain);
+    const recovery=recoverElement(m,localU,load);
+    const pressure=pressureAtLoadFactor(m.pressure,thermalOnly?0:factors.m);
+    const pressureSamples=recovery.sectionRecovery.sections.map(section=>({positionMm:section.positionMm,side:section.side,result:pressureCombinedStress(m.sec,section,pressure)})).filter(s=>s.result);
+    const pressurePeak=pressureSamples.reduce((a,b)=>!a||b.result.governing.vonMisesMPa>a.result.governing.vonMisesMPa?b:a,null);
     strainEnergyNmm+=recovery.energy;
     const sectionRecovery=recovery.sectionRecovery;
     return [e.s.id,{
@@ -124,7 +132,8 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
       governingPositionMm:sectionRecovery.governing.positionMm,type:e.s.type,sourceMemberId:e.s.meta?.sourceMemberId??e.s.id,lengthMm:m.L,
       flexibleLengthMm:m.Lc,localEndForces:recovery.endForces,coreEndForces:recovery.coreForces,localAxes:m.R,
       rigidEndOffsetsMm:[m.a,m.b],fittingProperties:m.fitting,bodyStiffnessBasis:m.bodyStiffnessBasis,componentBasis:{sourceComponentId:e.s.meta?.sourceComponentId??null,sourcePipeId:e.s.meta?.sourcePipeId??null,catalogMassKg:e.s.meta?.catalogMassKg??null,dimensionProvenance:e.s.meta?.dimensionProvenance??null,usedBodyMassKg:m.mass.steelKg},
-      areaMm2:m.sec.A,inertiaMm4:m.sec.I,mass:m.mass,E_MPa:m.E,G_MPa:m.G,strain,
+      areaMm2:m.sec.A,inertiaMm4:m.sec.I,sectionModulusMm3:m.sec.Z,section:m.sec,mass:m.mass,E_MPa:m.E,G_MPa:m.G,strain,pressureStrain,pressure,pressureCombinedPeakSample:pressurePeak,
+      recoveryInput:{lengthMm:m.Lc,offsetMm:m.a,endForces:recovery.coreForces,distributedLoad:load.q,pointLoads:load.points},
     }];
   }));
 
