@@ -1,3 +1,4 @@
+import { applyMemberCatalogSection } from '../props/catalogSection.js';
 import { resolveComponentMass } from '../props/componentMass.js';
 import { weldingElbowFactors,B31J_ELBOW_METHOD } from '../props/bendFactors.js';
 import { cross,dot,resolveSegmentMechanics } from './stiffness3d.js';
@@ -14,7 +15,10 @@ export function prepareComponentMesh(geometry,settings={}){
  const byId=new Map(nodes.map(n=>[n.id,n])),ids=new Set((geometry.segments??[]).map(s=>s.id));
  const reserve=(id,set)=>{if(set.has(id))throw Error('Generated mesh ID conflicts with source ID: '+id);set.add(id);return id;};
  const nodeIds=new Set(byId.keys());
- for(const original of geometry.segments??[]){
+ for(const source of geometry.segments??[]){
+  const resolved=applyMemberCatalogSection(source,settings.componentRows??[]),original=resolved.member;
+  warnings.push(...resolved.warnings);
+  incompleteMass ||= original.meta?.useCatalogSection===true&&original.meta.sectionSource?.basis!=='CATALOG_PIPE_SECTION';
   const mass=resolveComponentMass(original,settings.componentRows??[]);
   warnings.push(...mass.warnings);
   incompleteMass ||= mass.basis==='UNAVAILABLE';
@@ -72,7 +76,7 @@ export function collectComponentResults(result,map){
   if(!children.length)continue;
   const governing=children.reduce((a,b)=>b.nominalMaxEquivalentStressMPa>a.nominalMaxEquivalentStressMPa?b:a);
   const intensified=children.reduce((a,b)=>b.intensifiedMaxEquivalentStressMPa>a.intensifiedMaxEquivalentStressMPa?b:a);
-  records[id]={...m,intensifiedMaxEquivalentStressMPa:intensified.intensifiedMaxEquivalentStressMPa,intensifiedGoverningMemberId:intensified.id,nominalMaxEquivalentStressMPa:governing.nominalMaxEquivalentStressMPa,governingMemberId:governing.id??m.children[children.indexOf(governing)],
+  records[id]={...m,sectionSource:children[0].sectionSource??null,intensifiedMaxEquivalentStressMPa:intensified.intensifiedMaxEquivalentStressMPa,intensifiedGoverningMemberId:intensified.id,nominalMaxEquivalentStressMPa:governing.nominalMaxEquivalentStressMPa,governingMemberId:governing.id??m.children[children.indexOf(governing)],
     lengthMm:m.lengthMm??children.reduce((s,e)=>s+e.lengthMm,0),massKg:children.reduce((s,e)=>s+e.mass.totalKg,0),massBasis:children[0].mass.basis,massSource:children[0].mass.source,massSourceStatus:children[0].mass.sourceStatus??null,massSourceRow:children[0].mass.sourceRow??null,massWeightKey:children[0].mass.weightKey??null,catalogRowId:children[0].mass.catalogRowId??null};
  }
  return records;
