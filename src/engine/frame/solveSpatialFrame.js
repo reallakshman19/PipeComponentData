@@ -1,10 +1,11 @@
+import { createReusableFrameSolver } from './reusableFactor.js';
 import { prepareContactBasis } from './contactBasis.js';
 import { buildContactPath } from './contactPath.js';
 import { pressureAtLoadFactor, recoverPressureCombined } from './pressureStress.js';
 import { resolveNodeContacts, solveContactSystem } from './contact3d.js';
 import { expandFittingGeometry } from '../adapters/fittingGeometry.js';
 import { GRAVITY_MM_S2, UNIT_CONTRACTS } from '../units.js';
-import { addSparse, solveDenseScaled, solveSparseSystem, sparseMatrix, sparseMultiply } from './sparseLdl.js';
+import { addSparse, sparseMatrix, sparseMultiply } from './sparseLdl.js';
 import { cross, dot, matMul, matrix, mv, zeros } from './stiffness3d.js';
 import { createMemberModel, memberLoads, recoverElement } from './memberAssembly.js';
 import { resolvePressureThrusts } from './pressureThrust.js';
@@ -113,7 +114,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
   const basis=prepareContactBasis(nodes,settings,fixed,spring),localK=basis.transform(K,useSparse);
   const localRhs=basis.toLocal(rhs),localMechanical=basis.toLocal(mechanical);
   const tol=settings.pivotTolerance??1e-13,freeOf=f=>Array.from({length:nd},(_,i)=>i).filter(i=>!f.has(i));
-  const solve=(r,f,sp)=>useSparse?solveSparseSystem(localK,r,freeOf(f),f,sp,{pivotTolerance:tol}):solveDenseScaled(localK,r,freeOf(f),f,sp,tol);
+  const linear=createReusableFrameSolver(localK,{sparse:useSparse,pivotTolerance:tol,cacheSize:settings.factorizationCacheSize??16}),solve=linear.solve;
   const multiply=u=>useSparse?sparseMultiply(localK,u):mv(localK,u);
   const contacts=resolveNodeContacts(nodes,basis.settings,fixed);
   const contact=contacts.length?solveContactSystem({rhs:localRhs,mechanical:localMechanical,fixed,spring,contacts,solve,multiply},settings):null;
@@ -187,7 +188,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
       nodeResults, elementResults, totalMassKg: massKg,loadCase:settings.loadCase??'OPERATING', strainEnergyNmm,springEnergyNmm,externalNodalWorkNmm:workDone,contactResults:contact?Object.fromEntries(contact.records.map(c=>[c.nodeId,c])):{},contactHistory:contact?.contactHistory??null,contactConverged:contact?.converged??null,appliedLoadFactors:{mechanicalFactor:factors.m,thermalFactor:factors.t},contactSpringEnergyNmm:contact?.springEnergy??0,
       freeResidualMax, globalEquilibrium: balance,
       pressureThrusts: thrust.records.map(t=>({...t,forceN:t.forceN.map(v=>v*factors.m),loadFactor:factors.m})),
-      freeDof: free.length, totalDof: nd, solverStatistics: solved.statistics,
+      freeDof: free.length, totalDof: nd, solverStatistics:{...solved.statistics,...linear.metrics},
     },
   };
 }
