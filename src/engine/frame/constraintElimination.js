@@ -1,5 +1,6 @@
 import {addSparse,sparseMatrix,sparseMultiply,solveSparseSystem,solveDenseScaled} from './sparseLdl.js';
 import {matrix,mv} from './stiffness3d.js';
+import {createReusableFrameSolver} from './reusableFactor.js';
 const finite=Number.isFinite;
 const acc=(m,k,v)=>{const x=(m.get(k)??0)+v;if(Math.abs(x)<1e-15)m.delete(k);else m.set(k,x);};
 const dotRow=(row,u)=>{let v=0;for(const [i,a] of row)v+=a*u[i];return v;};
@@ -8,7 +9,7 @@ export function projectRow(row,transform){
 }
 // Affine elimination of independent equality rows, with exact multiplier recovery.
 // The physical spring matrix is condensed together with the elastic stiffness.
-export function solveLinearConstraints({K,rhs,spring,useSparse,transform,dimension,constraints,tolerance=1e-12,pivotTolerance=1e-13,returnBasis=false}){
+export function solveLinearConstraints({K,rhs,spring,useSparse,transform,dimension,constraints,tolerance=1e-12,pivotTolerance=1e-13,returnBasis=false,elasticRows=[],factorCache=null,factorCacheSize=16}){
  const nd=rhs.length,physical=useSparse?sparseMultiply(K,Array(nd).fill(0)):Array(nd).fill(0);
  const red=useSparse?sparseMatrix(dimension):matrix(dimension),rload=Array(dimension).fill(0);
  const insert=(a,b,v)=>{if(useSparse)addSparse(red,a,b,v);else red[a][b]+=v;};
@@ -16,6 +17,11 @@ export function solveLinearConstraints({K,rhs,spring,useSparse,transform,dimensi
   for(const [a,v] of transform[i])rload[a]+=v*rhs[i];
   for(const [j,k] of (useSparse?K[i]:K[i].entries()))if(k!==0)for(const [a,v] of transform[i])for(const [b,w] of transform[j])insert(a,b,k*v*w);
   if(spring[i])for(const [a,v] of transform[i])for(const [b,w] of transform[i])insert(a,b,spring[i]*v*w);
+ }
+ for(const e of elasticRows){
+  if(!finite(e.stiffness)||e.stiffness<=0||!finite(e.value))throw Error('Invalid elastic constraint '+e.id);
+  const row=projectRow(e.row,transform);
+  for(const [a,v] of row){rload[a]+=e.stiffness*e.value*v;for(const [b,w] of row)insert(a,b,e.stiffness*v*w);}
  }
  const elimination=[],redundant=[];
  const fixed=new Set(),all=new Set();
@@ -40,14 +46,24 @@ export function solveLinearConstraints({K,rhs,spring,useSparse,transform,dimensi
   for(const [j,k] of (useSparse?red[i]:red[i].entries()))if(k!==0)for(const [a,v] of T[i])for(const [b,w] of T[j]){if(useSparse)addSparse(fK,a,b,k*v*w);else fK[a][b]+=k*v*w;}
  }
  const freeIds=free.map((_,i)=>i),zero=Array(free.length).fill(0);
- const solved=free.length?(useSparse?solveSparseSystem(fK,fload,freeIds,new Map(),zero,{pivotTolerance}):solveDenseScaled(fK,fload,freeIds,new Map(),zero,pivotTolerance)):{u:[],statistics:{algorithm:'all-constrained'}};
+ let solved;
+ if(factorCache&&factorCacheSize>0&&free.length){
+  // K, physical transform and springs are invariant in this contact solve.
+  // Exact tangent basis and active elastic rows identify the reduced matrix.
+  const key=JSON.stringify([T.map(row=>[...row]),elasticRows.map(e=>[e.row,e.stiffness])]);
+  let engine=factorCache.get(key);
+  if(engine){factorCache.delete(key);factorCache.set(key,engine);}
+  else{engine=createReusableFrameSolver(fK,{sparse:useSparse,pivotTolerance,cacheSize:1});factorCache.set(key,engine);if(factorCache.size>factorCacheSize)factorCache.delete(factorCache.keys().next().value);}
+  solved=engine.solve(fload,new Map(),zero);
+ }else solved=free.length?(useSparse?solveSparseSystem(fK,fload,freeIds,new Map(),zero,{pivotTolerance}):solveDenseScaled(fK,fload,freeIds,new Map(),zero,pivotTolerance)):{u:[],statistics:{algorithm:'all-constrained'}};
  const q=T.map((row,i)=>u0[i]+dotRow(row,solved.u)),u=transform.map(row=>dotRow(row,q));
  const gradient=(useSparse?sparseMultiply(red,q):mv(red,q)).map((v,i)=>v-rload[i]),remaining=[...gradient],multipliers=new Map(constraints.map(c=>[c.id,0]));
  // Rows have unit pivot and zeros in previous pivots. Recover original multipliers.
  for(const e of elimination){const lambda=remaining[e.pivot];for(const [i,v] of e.row)remaining[i]-=lambda*v;for(const [id,v] of e.combo)multipliers.set(id,(multipliers.get(id)??0)+lambda*v);}
- const reactions=spring.map((k,i)=>-k*u[i]);
+ const reactions=spring.map((k,i)=>-k*u[i]),elasticReactions=new Map();
+ for(const e of elasticRows){const force=e.stiffness*(e.value-dotRow(e.row,u));elasticReactions.set(e.id,force);for(const [i,v] of e.row)reactions[i]+=v*force;}
  for(const c of constraints)for(const [i,v] of c.row)reactions[i]+=v*(multipliers.get(c.id)??0);
  const residual=Math.max(0,...remaining.map(Math.abs));
  const modalBasis=returnBasis?transform.map(row=>{const out=new Map();for(const [i,a] of row)for(const [j,b] of T[i])acc(out,j,a*b);return [...out];}):undefined;
- return {u,reactions,multipliers,redundant,residual,free,modalBasis,statistics:{...solved.statistics,physicalDof:nd,reducedDof:dimension,independentConstraintCount:elimination.length,freeDof:free.length}};
+ return {u,reactions,multipliers,elasticReactions,redundant,residual,free,modalBasis,statistics:{...solved.statistics,physicalDof:nd,reducedDof:dimension,independentConstraintCount:elimination.length,freeDof:free.length}};
 }

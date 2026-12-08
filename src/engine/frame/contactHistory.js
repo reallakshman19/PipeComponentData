@@ -1,9 +1,8 @@
 import {solveSpatialFrameKernel} from './solveSpatialFrame.js';
 import {settingsFor} from './loadCases.js';
+import {resolveContactSpecs} from './contactSpecs.js';
 const finite=Number.isFinite,dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0),sub=(a,b)=>a.map((v,i)=>v-b[i]);
-function contactsOf(geometry,settings){
- return settings.contacts??(geometry.nodes??[]).flatMap(n=>(n.meta?.contacts??[]).map(c=>({...c,nodeId:n.id})));
-}
+function contactsOf(geometry,settings){return resolveContactSpecs(geometry.nodes??[],settings);}
 function normalOf(c){const k=['x','y','z'].indexOf(c.axis),v=c.normal??[0,1,2].map(i=>i===k?(c.sign??1):0);const m=Math.hypot(...v);return m>0?v.map(x=>x/m):null;}
 export function solveContactHistoryKernel({geometry,baseSettings={},steps=[]}={}){
  const warnings=['Quasi-static displacement-referenced Coulomb increments; no dynamic impact, wear or continuous event-location integration. Specify sufficiently small load steps, particularly near recontact.'];

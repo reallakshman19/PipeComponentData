@@ -1,6 +1,7 @@
 import { resolveCatalogPipe } from '../props/catalogBridge.js';
 import {partitionMember} from './memberPartition.js';
 import {addBoundaryOwner} from './boundaryOwnership.js';
+import {canonicalImportedArc} from './importedArcGeometry.js';
 const finite=Number.isFinite;
 const xyz=p=>Array.isArray(p)?p:[p?.x,p?.y,p?.z];
 const vec=p=>Array.isArray(p)&&p.length===3&&p.every(finite);
@@ -82,13 +83,20 @@ function adaptGraph(source,defaults){
   if(!(L>0)){errors.push('Zero-length member '+seg.id);continue;}
   const props=properties(c,seg),cuts=[{t:0,node:a},{t:1,node:b}];
   props.meta.sourceStartNodeId=a.id;props.meta.sourceEndNodeId=b.id;
+  if(['ELBOW','BEND','ARC'].includes(props.type)){
+   const dim=c.derived?.dimensions??{},o=defaults.componentOverrides?.[c.id]??{},cp=(c.anchorIds??[]).map(id=>anchor.get(id)).find(a=>a?.role==='CP'),given=props.meta.arc??{};
+   if(props.type==='ARC')props.type='BEND';
+   const derived=canonicalImportedArc(pa,pb,{center:given.centerMm??o.arcCenterMm??dim.arcCenterMm,intersection:cp?.p,radius:numeric(dim.centerlineRadiusMm),normal:given.normal,sweep:given.sweepRad,tolerance:defaults.arcGeometryToleranceMm??source.arcGeometryToleranceMm});
+   if(derived)props.meta.arc=derived;
+   else if(!given.normal||!finite(given.sweepRad)){delete props.meta.arc;warnings.push(c.id+': bend plane/radius unresolved; chord retained with warning.');}
+  }
   const arc=props.meta.arc;let at=t=>lerp(pa,pb,t),stationLength=L;
   if(arc&&vec(arc.centerMm)&&vec(arc.normal)&&Math.hypot(...arc.normal)>0&&finite(arc.sweepRad)){
    const axis=arc.normal.map(v=>v/Math.hypot(...arc.normal)),u=sub(pa,arc.centerMm),v=[axis[1]*u[2]-axis[2]*u[1],axis[2]*u[0]-axis[0]*u[2],axis[0]*u[1]-axis[1]*u[0]];
    at=t=>arc.centerMm.map((q,i)=>q+u[i]*Math.cos(t*arc.sweepRad)+v[i]*Math.sin(t*arc.sweepRad));stationLength=Math.hypot(...u)*Math.abs(arc.sweepRad);props.meta.physicalLengthMm=stationLength;
   }
   const findCut=t=>{const old=cuts.find(x=>Math.abs(x.t-t)*stationLength<1e-6);if(old)return old.node;const n=addNode(seg.id+':station:'+t.toPrecision(12),at(t),{sourceSegmentId:seg.id,stationMm:t*stationLength});cuts.push({t,node:n});return n;};
-  if(props.type==='TEE'&&seg.type==='TEE_MAIN_RUN'){
+  if(['TEE','OLET','WELDOLET','SOCKOLET'].includes(props.type)&&seg.type==='TEE_MAIN_RUN'){
    const branches=(source.ports??[]).filter(p=>p.componentId===c.id&&String(p.role).includes('BRANCH'));
    for(const p of branches){const bn=useAnchor(p.anchorId);if(!bn)continue;
     const bp=[bn.x,bn.y,bn.z],t=dot(sub(bp,pa),d)/(L*L);

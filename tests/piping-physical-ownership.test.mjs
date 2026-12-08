@@ -65,3 +65,44 @@ test('PS-A tapered load interpolation: displacement and stress agree with indepe
   }
  }
 });
+
+import {solveGeneralContact} from '../src/engine/frame/generalContact.js';
+import {createReusableFrameSolver} from '../src/engine/frame/reusableFactor.js';
+import {sparseMatrix,addSparse} from '../src/engine/frame/sparseLdl.js';
+import {canonicalImportedArc} from '../src/engine/adapters/importedArcGeometry.js';
+const contactFixture=(rhs,useSparse,contacts,extra={})=>{
+ const dense=Array.from({length:6},(_,i)=>Array.from({length:6},(_,j)=>i===j?100*(i+1):0)),sparse=sparseMatrix(6);
+ dense.forEach((row,i)=>addSparse(sparse,i,i,row[i]));
+ return {K:useSparse?sparse:dense,rhs,mechanical:rhs,fixed:new Map(),spring:Array(6).fill(0),nodes:[{id:'N',x:0,y:0,z:0}],settings:{contacts,...extra},useSparse};
+};
+test('PS-A Main reconciliation: opposite ideal stops preserve gaps and reaction owner',()=>{
+ const contacts=[{id:'L',nodeId:'N',axis:'z',sign:1,gapMm:1},{id:'U',nodeId:'N',axis:'z',sign:-1,gapMm:2}];
+ for(const useSparse of [false,true])for(const [F,u,R] of [[-900,-1,600],[1200,2,-600],[150,.5,0]]){
+  const p=contactFixture([0,0,F,0,0,0],useSparse,contacts),r=solveGeneralContact(p);near(r.u[2],u);near(r.reactions[2],R);assert.ok(r.contact.converged);assert.ok(r.contact.records.every(c=>c.clearanceMm>=-1e-7&&c.normalReactionN>=-1e-6));
+  const reversed=solveGeneralContact({...p,settings:{contacts:[...contacts].reverse()}});near(reversed.u[2],u);near(reversed.reactions[2],R);
+ }
+});
+test('PS-A Main reconciliation: compliant contacts use physical stiffness and signed reactions',()=>{
+ const contacts=[{id:'A',nodeId:'N',normalAxis:'z',normalStiffnessNPerMm:100},{id:'B',nodeId:'N',normalAxis:'z',normalStiffnessNPerMm:200}];
+ for(const useSparse of [false,true]){
+  const r=solveGeneralContact(contactFixture([0,0,-600,0,0,0],useSparse,contacts));near(r.u[2],-1);near(r.reactions[2],300);near(r.contact.records[0].normalReactionN,100);near(r.contact.records[1].normalReactionN,200);assert.ok(r.contact.converged);
+ }
+});
+test('PS-A Main reconciliation: explicit contact load path reaches signed full-load state',()=>{
+ const contacts=[{id:'F',nodeId:'N',axis:'z',frictionCoefficient:.2}];
+ for(const useSparse of [false,true]){
+  const r=solveGeneralContact(contactFixture([500,0,-1000,0,0,0],useSparse,contacts,{contactLoadPath:'MECHANICAL_THEN_THERMAL',contactLoadSteps:4}));
+  near(r.u[0],3);near(r.reactions[0],-200);near(r.reactions[2],1000);assert.ok(r.contact.converged);assert.equal(r.contact.history.acceptedSteps,8);
+ }
+});
+test('PS-A Main reconciliation: factor reused for changed loads, invalidated for changed spring',()=>{
+ for(const useSparse of [false,true]){
+  const p=contactFixture([1,2,3,4,5,6],useSparse,[]),engine=createReusableFrameSolver(p.K,{sparse:useSparse,cacheSize:2}),first=engine.solve(p.rhs,new Map([[0,0]]),p.spring),second=engine.solve(p.rhs.map(v=>v*2),new Map([[0,1]]),p.spring);
+  near(second.u[1],2*first.u[1]);assert.equal(second.statistics.factorizations,1);assert.equal(second.statistics.reusedFactorizations,1);
+  const changed=[...p.spring];changed[1]=200;const third=engine.solve(p.rhs,new Map([[0,0]]),changed);near(third.u[1],2/400);assert.equal(third.statistics.factorizations,2);
+ }
+});
+test('PS-A Main reconciliation: tangent-intersection elbow exact directed arc; inconsistent radius rejected',()=>{
+ const a=canonicalImportedArc([150,0,0],[0,150,0],{intersection:[150,150,0],radius:150});near(a.sweepRad,Math.PI/2);near(a.centerMm[0],0);near(a.centerMm[1],0);
+ assert.equal(canonicalImportedArc([150,0,0],[0,150,0],{intersection:[150,150,0],radius:200}),null);
+});

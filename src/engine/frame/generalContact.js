@@ -1,60 +1,80 @@
 import {solveLinearConstraints} from './constraintElimination.js';
 import {cross,dot} from './stiffness3d.js';
-const finite=Number.isFinite,keys=['x','y','z','rx','ry','rz'],norm=a=>Math.hypot(...a),mul=(a,s)=>a.map(v=>v*s),unit=a=>mul(a,1/norm(a));
-const vec=a=>Array.isArray(a)&&a.length===3&&a.every(finite);
-const sub=(a,b)=>a.map((v,i)=>v-b[i]);
-export function requiresGeneralContact(nodes,settings){
- const c=settings.contacts??nodes.flatMap(n=>n.meta?.contacts??[]);
- return Boolean(settings.incrementalContact||settings.modalAnalysis||settings.constraints?.length||c.some(x=>x.normal!=null));
+import {resolveContactSpecs,requiresGeneralSpecs} from './contactSpecs.js';
+import {solveGeneralContactPath} from './contactLoadPath.js';
+const finite=Number.isFinite,keys=['x','y','z','rx','ry','rz'],norm=a=>Math.hypot(...a),mul=(a,s)=>a.map(v=>v*s),unit=a=>mul(a,1/norm(a)),vec=a=>Array.isArray(a)&&a.length===3&&a.every(finite),sub=(a,b)=>a.map((v,i)=>v-b[i]);
+export function requiresGeneralContact(nodes,settings){return requiresGeneralSpecs(resolveContactSpecs(nodes,settings),settings);}
+function contactBasis(n){
+ const axis=n.findIndex(v=>Math.abs(v)===1);
+ if(axis>=0)return [0,1,2].filter(i=>i!==axis).map(i=>[0,1,2].map(j=>Number(j===i)));
+ const refAxis=Math.abs(n[2])<.9?[0,0,1]:[0,1,0],t1=unit(cross(refAxis,n));return [t1,cross(n,t1)];
 }
-export function solveGeneralContact({K,rhs,fixed,spring,nodes,settings,useSparse,transform,dimension}){
+export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSparse,transform,dimension},factorCache=new Map()){
  const nd=rhs.length,T=transform??Array.from({length:nd},(_,i)=>[[i,1]]),dim=dimension??nd,idx=new Map(nodes.map((n,i)=>[n.id,i]));
  const base=[...fixed].map(([i,value])=>({id:'fixed:'+i,row:[[i,1]],value}));
- for(const c of settings.constraints??[]){
-  const row=(c.terms??[]).map(t=>{const i=idx.get(t.nodeId),j=keys.indexOf(t.dof);if(i==null||j<0||!finite(t.coefficient))throw Error('Invalid constraint term '+c.id);return [6*i+j,t.coefficient];});
-  base.push({id:'user:'+c.id,row,value:c.value??0});
- }
- const seen=new Set(),specs=settings.contacts??nodes.flatMap(n=>(n.meta?.contacts??[]).map(c=>({...c,nodeId:n.id})));
+ for(const c of settings.constraints??[]){const row=(c.terms??[]).map(t=>{const i=idx.get(t.nodeId),j=keys.indexOf(t.dof);if(i==null||j<0||!finite(t.coefficient))throw Error('Invalid constraint term '+c.id);return [6*i+j,t.coefficient];});base.push({id:'user:'+c.id,row,value:c.value??0});}
+ const specs=resolveContactSpecs(nodes,settings),counts=new Map();specs.forEach(c=>counts.set(c.nodeId,(counts.get(c.nodeId)??0)+1));
  const contacts=specs.map((c,i)=>{
-  const j=idx.get(c.nodeId),axis=keys.indexOf(c.axis),normal=c.normal??(axis>=0&&axis<3?[0,1,2].map(k=>k===axis?(c.sign??1):0):null),gap=c.gapMm??0,mu=c.frictionCoefficient??0,ref=c.referenceDisplacementMm??[0,0,0];
-  if(j==null||seen.has(j)||!vec(normal)||norm(normal)<=0||!finite(gap)||gap<0||!finite(mu)||mu<0||!vec(ref))throw Error('Invalid general contact '+c.nodeId);
-  seen.add(j);const n=unit(normal),refAxis=Math.abs(n[2])<.9?[0,0,1]:[0,1,0],t1=unit(cross(refAxis,n)),t2=cross(n,t1),id='contact:'+i;
+  const j=idx.get(c.nodeId),n=c.normal,t=contactBasis(n),ref=c.referenceDisplacementMm;
+  if(j==null||!vec(ref))throw Error('Invalid contact node or reference '+c.id);
   const row=v=>v.map((a,k)=>[6*j+k,a]).filter(([,a])=>a!==0);
-  return {id,sourceId:c.id??id,nodeId:c.nodeId,j,n,t:[t1,t2],normalRow:row(n),tangentRows:[row(t1),row(t2)],ref:[dot(ref,t1),dot(ref,t2)],gap,mu,active:true,mode:mu>0?'STICK':'NORMAL',slip:[0,0]};
+  return {id:'contact:'+i,sourceId:c.id,nodeId:c.nodeId,j,n,t,normalRow:row(n),tangentRows:t.map(row),ref:t.map(v=>dot(ref,v)),plane:c.settlementMm-c.gapMm,mu:c.frictionCoefficient,stiffness:c.normalStiffnessNPerMm,active:counts.get(c.nodeId)===1,mode:c.frictionCoefficient>0?'STICK':'NORMAL',slip:[0,0]};
  });
- const tolN=settings.contactToleranceN??1e-6,tolU=settings.contactToleranceMm??1e-7,max=settings.contactMaxIterations??80;
- if(!(tolN>0&&tolU>0&&Number.isInteger(max)&&max>0))throw Error('Invalid contact iteration controls.');
- let last=null,converged=false,iterations=0,warnings=[];
+ const tolN=settings.contactToleranceN??1e-6,tolU=settings.contactToleranceMm??1e-7,max=settings.contactMaxIterations??80,cacheSize=settings.factorCacheSize??16;
+ if(!(tolN>0&&tolU>0&&Number.isInteger(max)&&max>0)||!Number.isInteger(cacheSize)||cacheSize<0||cacheSize>256)throw Error('Invalid contact or factor-cache controls.');
+ let last=null,converged=false,iterations=0,warnings=[],failure=null;
+ const seeds=[...contacts].sort((a,b)=>dot(rhs.slice(6*a.j,6*a.j+3),a.n)-dot(rhs.slice(6*b.j,6*b.j+3),b.n)||a.sourceId.localeCompare(b.sourceId));
+ const attempted=new Set();
  for(let iter=0;iter<(contacts.length?max:1);iter++){
-  iterations=iter+1;const load=[...rhs],constraints=[...base];
+  iterations=iter+1;const load=[...rhs],constraints=[...base],elasticRows=[];
   for(const c of contacts)if(c.active){
-   constraints.push({id:c.id+':n',row:c.normalRow,value:-c.gap});
+   const normal={id:c.id+':n',row:c.normalRow,value:c.plane};
+   if(c.stiffness==null)constraints.push(normal);else elasticRows.push({...normal,stiffness:c.stiffness});
    if(c.mode==='STICK')for(let k=0;k<2;k++)constraints.push({id:c.id+':t'+k,row:c.tangentRows[k],value:c.ref[k]});
    if(c.mode==='SLIP')for(let k=0;k<2;k++)for(const [d,v] of c.tangentRows[k])load[d]+=v*c.slip[k];
   }
-  const s=solveLinearConstraints({K,rhs:load,spring,useSparse,transform:T,dimension:dim,constraints,pivotTolerance:settings.pivotTolerance??1e-13,returnBasis:Boolean(settings.modalAnalysis)});
+  let s;
+  try{s=solveLinearConstraints({K,rhs:load,spring,useSparse,transform:T,dimension:dim,constraints,elasticRows,pivotTolerance:settings.pivotTolerance??1e-13,returnBasis:Boolean(settings.modalAnalysis),factorCache,factorCacheSize:cacheSize});}
+  catch(e){
+   failure=e.message;
+   if(!last&&/singular|unrestrained|zero-stiffness|ill-conditioned/i.test(failure)){
+    const next=seeds.find(c=>!c.active&&!attempted.has(c.id)&&!contacts.some(a=>a.active&&a.j===c.j&&dot(a.n,c.n)<-1+1e-10&&a.stiffness==null&&c.stiffness==null));
+    if(next){next.active=true;attempted.add(next.id);continue;}
+   }
+   if(last){warnings.push('Contact active set incompatible: '+failure+'; last equilibrium retained.');break;}
+   throw e;
+  }
   const reactions=s.reactions.map((v,i)=>v+load[i]-rhs[i]),records=contacts.map(c=>{
-   const u=s.u.slice(6*c.j,6*c.j+3),normal=c.active?s.multipliers.get(c.id+':n')??0:0;
+   const u=s.u.slice(6*c.j,6*c.j+3),normal=c.active?(c.stiffness==null?s.multipliers.get(c.id+':n'):s.elasticReactions.get(c.id+':n'))??0:0;
    const friction=c.active?(c.mode==='STICK'?[0,1].map(k=>s.multipliers.get(c.id+':t'+k)??0):c.mode==='SLIP'?c.slip:[0,0]):[0,0];
-   return {id:c.sourceId,nodeId:c.nodeId,normal:c.n,referenceDisplacementMm:c.t[0].map((v,i)=>v*c.ref[0]+c.t[1][i]*c.ref[1]),mode:c.active?c.mode:'OPEN',active:c.active,normalReactionN:normal,clearanceMm:dot(u,c.n)+c.gap,frictionN:friction,frictionGlobalN:c.t[0].map((x,i)=>x*friction[0]+c.t[1][i]*friction[1]),frictionLimitN:c.mu*Math.max(0,normal),slipMm:c.t.map((t,k)=>dot(u,t)-c.ref[k])};
+   return {id:c.sourceId,nodeId:c.nodeId,normal:c.n,referenceDisplacementMm:c.t[0].map((v,i)=>v*c.ref[0]+c.t[1][i]*c.ref[1]),mode:c.active?c.mode:'OPEN',active:c.active,normalReactionN:normal,clearanceMm:dot(u,c.n)-c.plane,frictionN:friction,frictionGlobalN:c.t[0].map((x,i)=>x*friction[0]+c.t[1][i]*friction[1]),frictionLimitN:c.mu*Math.max(0,normal),slipMm:c.t.map((t,k)=>dot(u,t)-c.ref[k]),normalStiffnessNPerMm:c.stiffness,normalSpringEnergyNmm:c.active&&c.stiffness!=null?.5*normal*normal/c.stiffness:0};
   });
-  const fullFixed=new Map(fixed);
-  last={...s,reactions,fixed:fullFixed,records};
+  last={...s,reactions,fixed:new Map(fixed),records,elasticRows};
+  const tensile=contacts.map((c,i)=>({c,q:records[i]})).filter(x=>x.c.active&&x.q.normalReactionN< -tolN).sort((a,b)=>a.q.normalReactionN-b.q.normalReactionN);
+  if(tensile.length){const c=tensile[0].c;c.active=false;c.slip=[0,0];continue;}
+  const violated=contacts.map((c,i)=>({c,q:records[i]})).filter(x=>!x.c.active&&x.q.clearanceMm< -tolU).sort((a,b)=>a.q.clearanceMm-b.q.clearanceMm||a.c.sourceId.localeCompare(b.c.sourceId));
+  if(violated.length){const c=violated[0].c;c.active=true;c.mode=c.mu?'STICK':'NORMAL';c.slip=[0,0];continue;}
   let changed=false;
   for(let i=0;i<contacts.length;i++){
-   const c=contacts[i],q=records[i];
-   if(c.active&&q.normalReactionN < -tolN){c.active=false;c.slip=[0,0];changed=true;continue;}
-   if(!c.active&&q.clearanceMm < -tolU){c.active=true;c.mode=c.mu?'STICK':'NORMAL';changed=true;continue;}
-   if(!c.active||!c.mu)continue;
+   const c=contacts[i],q=records[i];if(!c.active||!c.mu)continue;
    if(c.mode==='STICK'&&norm(q.frictionN)>q.frictionLimitN+tolN){c.mode='SLIP';c.slip=mul(q.frictionN,q.frictionLimitN/norm(q.frictionN));changed=true;}
    else if(c.mode==='SLIP'){const mag=norm(q.slipMm);if(mag<=tolU){c.mode='STICK';changed=true;continue;}const next=mul(q.slipMm,-q.frictionLimitN/mag);if(norm(sub(next,c.slip))>tolN){c.slip=next;changed=true;}}
   }
   if(!changed){converged=true;break;}
  }
  if(!last)throw Error('No general constraint solution.');
+ const ambiguous=new Set(last.redundant.filter(id=>id.startsWith('contact:')&&id.endsWith(':n')).map(id=>id.split(':').slice(0,2).join(':')));
+ for(let i=0;i<contacts.length;i++)for(let j=i+1;j<contacts.length;j++){
+  const a=contacts[i],b=contacts[j],p=last.records[i],q=last.records[j];
+  if(a.j===b.j&&a.stiffness==null&&b.stiffness==null&&Math.abs(dot(a.n,b.n))>1-1e-10&&Math.abs(p.clearanceMm)<=tolU&&Math.abs(q.clearanceMm)<=tolU){ambiguous.add(a.id);ambiguous.add(b.id);}
+ }
  if(last.redundant.length)warnings.push('Redundant equality rows have indeterminate individual reaction sharing: '+last.redundant.join(', '));
+ if(ambiguous.size){warnings.push('Coincident ideal contact reactions cannot be uniquely assigned; total node reactions retained.');last.records.forEach((q,i)=>{if(ambiguous.has(contacts[i].id))q.reactionSharing='INDETERMINATE';});}
  if(!converged)warnings.push('General contact iteration did not converge; retained last equilibrium iterate.');
- // A redundant normal cannot be assigned a physical bearing load without support compliance.
- const ambiguousNormal=last.redundant.some(id=>id.startsWith('contact:')&&id.endsWith(':n'));
- return {...last,contact:{converged:converged&&!ambiguousNormal,iterations,records:last.records,model:'GENERAL_CONSTRAINT_SINGLE_INCREMENT_COULOMB',warnings},constraintReactions:Object.fromEntries(last.multipliers)};
+ return {...last,contact:{converged:converged&&!ambiguous.size,iterations,records:last.records,model:'GENERAL_CONSTRAINT_SINGLE_INCREMENT_COULOMB',warnings},constraintReactions:Object.fromEntries(last.multipliers),contactTangentRows:last.elasticRows};
+}
+export function solveGeneralContact(problem){
+ const {nodes,settings}=problem,specs=resolveContactSpecs(nodes,settings);
+ if(specs.length&&!settings.incrementalContact&&(settings.contactLoadStages||settings.contactLoadPath&&settings.contactLoadPath!=='SINGLE_INCREMENT'))return solveGeneralContactPath(problem,settings,specs,solveGeneralContactStep);
+ return solveGeneralContactStep({...problem,settings:{...settings,contacts:specs}});
 }

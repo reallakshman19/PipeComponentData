@@ -1,5 +1,7 @@
 import { solveDenseScaled,solveSparseSystem,sparseMultiply } from './sparseLdl.js';
 import { mv } from './stiffness3d.js';
+import {createReusableFrameSolver} from './reusableFactor.js';
+import {resolveContactSpecs} from './contactSpecs.js';
 const axes=['x','y','z'], finite=Number.isFinite;
 const norm=a=>Math.hypot(...a);
 
@@ -7,7 +9,8 @@ const norm=a=>Math.hypot(...a);
 // Friction is a monotonic, single-increment approximation relative to supplied reference displacement.
 export function solveSpatialContact({K,rhs,fixed,spring,nodes,settings,useSparse}){
  const product=u=>useSparse?sparseMultiply(K,u):mv(K,u);
- const specs=settings.contacts??nodes.flatMap(n=>(n.meta?.contacts??[]).map(c=>({...c,nodeId:n.id})));
+ const specs=resolveContactSpecs(nodes,settings);
+ const engine=createReusableFrameSolver(K,{sparse:useSparse,pivotTolerance:settings.pivotTolerance??1e-13,cacheSize:settings.factorCacheSize??16});
  const index=new Map(nodes.map((n,i)=>[n.id,i])), seen=new Set();
  const contacts=specs.map((c,i)=>{
   const node=index.get(c.nodeId),axis=axes.indexOf(c.axis),sign=c.sign??1,gap=c.gapMm??0,mu=c.frictionCoefficient??0;
@@ -32,7 +35,7 @@ export function solveSpatialContact({K,rhs,fixed,spring,nodes,settings,useSparse
   }
   const free=Array.from({length:rhs.length},(_,i)=>i).filter(i=>!fx.has(i));
   let solution;
-  try{solution=useSparse?solveSparseSystem(K,load,free,fx,spring,{pivotTolerance:settings.pivotTolerance??1e-13}):solveDenseScaled(K,load,free,fx,spring,settings.pivotTolerance??1e-13);}
+  try{solution=engine.solve(load,fx,spring);}
   catch(e){if(!contacts.length)throw e;error=e.message;break;}
   const u=solution.u,ku=product(u),constraint=ku.map((v,i)=>v-load[i]+spring[i]*u[i]);
   const reactions=ku.map((v,i)=>fx.has(i)?v-rhs[i]:-spring[i]*u[i]+load[i]-rhs[i]);

@@ -16,7 +16,7 @@ import {DOF_KEYS,modelRestraint as restraintOf} from './supportPresets.js';
 import {boundaryOwnerReactions} from '../adapters/boundaryOwnership.js';
 
 function solvePreparedSpatialFrame(geometry, settings = {}) {
-  const warnings = ['Linear elastic 3D Euler-Bernoulli members; contact/friction uses single-increment equilibrium only; no piping code stress checks.'];
+  const warnings = ['Linear elastic 3D Euler-Bernoulli members; contact/friction is quasi-static (single increment or explicitly selected load path); no piping code stress checks.'];
   const nodes = geometry.nodes || [];
   const segments = geometry.segments || [];
   const index = new Map(nodes.map((n, i) => [n.id, i]));
@@ -109,14 +109,17 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     });
   });
 
-  const solved=solveRigidReduced({K,rhs,fixed,spring,nodes,settings,useSparse,rigids});
+  const solved=solveRigidReduced({K,rhs,fixed,spring,nodes,settings,useSparse,rigids,mechanical});
   const {u,free,reactions:supportReaction,residual:freeResidualMax,contact}=solved;
   fixed=solved.fixed;
   warnings.push(...contact.warnings);
-  const modal=modalOptions?(M&&solved.modalBasis?solveFrameModes({K,M,spring,useSparse,massSparse:true,basis:solved.modalBasis,nodes,contact,options:modalOptions}):{status:'PARTIAL',modes:[],warnings:['Modal physical DOF limit exceeded or constraint basis unavailable; static solution retained.']}):null;
+  // Active compliant contacts contribute their exact tangent stiffness to modes.
+  let modalK=K;
+  if(M&&solved.contactTangentRows?.length){modalK=K.map(row=>useSparse?new Map(row):[...row]);for(const e of solved.contactTangentRows)for(const [a,v] of e.row)for(const [b,w] of e.row){if(useSparse)addSparse(modalK,a,b,e.stiffness*v*w);else modalK[a][b]+=e.stiffness*v*w;}}
+  const modal=modalOptions?(M&&solved.modalBasis?solveFrameModes({K:modalK,M,spring,useSparse,massSparse:true,basis:solved.modalBasis,nodes,contact,options:modalOptions}):{status:'PARTIAL',modes:[],warnings:['Modal physical DOF limit exceeded or constraint basis unavailable; static solution retained.']}):null;
   const spectrum=settings.responseSpectrum?evaluateResponseSpectrum({modal,nodes,elements:els,spectrum:settings.responseSpectrum}):null;
   const junctionResults=recoverJunctions(junctions.elements,u);
-  const workDone=Object.values(junctionResults).reduce((s,j)=>s+j.energyNmm,0)+els.reduce((total,e)=>{const local=mv(e.T,e.ix.map(i=>u[i])),elastic=dot(local,mv(e.kl,local))/2;
+  const workDone=contact.records.reduce((sum,c)=>sum+(c.normalSpringEnergyNmm??0),0)+Object.values(junctionResults).reduce((s,j)=>s+j.energyNmm,0)+els.reduce((total,e)=>{const local=mv(e.T,e.ix.map(i=>u[i])),elastic=dot(local,mv(e.kl,local))/2;
     const EA=e.kl[0][0]*e.L,thermal=EA*e.strain*(local[6]-local[0]),initial=EA*e.strain*e.strain*e.L/2;
     return total+elastic-thermal+initial;},0)+spring.reduce((s,k,i)=>s+k*u[i]*u[i]/2,0);
 
