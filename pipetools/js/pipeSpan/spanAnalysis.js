@@ -1,3 +1,5 @@
+import {assessFrequencySeparation,calculateFitFlowLimit} from './vibrationAssessment.js';
+import {analyzeSpanFrequency,analyzeSpanFIT} from './vibrationAnalysis.js';
 import {analyzeAxialThermal} from './axialThermal.js';
 import {calculatePipeSpan} from './calculate.js';
 import {buildContinuousSpanModel} from './continuousModel.js';
@@ -13,7 +15,9 @@ export function analyzeSpan(input,assets={},base=null){
     displacementMm:result.supportDisplacementsMm?.[s.siteId]??null,released:result.releasedSiteIds?.includes(s.siteId)??null,
     bearing:recoverSupportBearing(model,s,result.reactionsBySiteId?.[s.siteId])}));
   const thermal=analyzeAxialThermal(input,model,result,stress);
-  return {basis,model,result,stress,supports,thermal,warnings:[...new Set([...(basis.warnings??[]),...model.warnings,...model.notices,...(result.warnings??[]),...thermal.warnings])]};
+  const frequency=analyzeSpanFrequency(input,model,result),fit=analyzeSpanFIT(input,model,result,frequency);
+  const resonance=assessFrequencySeparation(input,frequency),flowLimit=calculateFitFlowLimit(input,fit);
+  return {basis,model,result,stress,supports,thermal,frequency,fit,resonance,flowLimit,warnings:[...new Set([...(basis.warnings??[]),...model.warnings,...model.notices,...(result.warnings??[]),...thermal.warnings])]};
 }
 export function compareGravityCases(input,assets={},current=null){
   const currentCase=input.gravityCase??'OPERATING';
@@ -21,7 +25,7 @@ export function compareGravityCases(input,assets={},current=null){
     const a=name===currentCase&&current?current:analyzeSpan({...input,gravityCase:name},assets);
     const {result:r,stress,supports}=a;
     const maxReaction=supports.filter(s=>Number.isFinite(s.reactionN)).reduce((m,s)=>Math.max(m,Math.abs(s.reactionN)),0);
-    return {name,status:r.status,temperatureC:a.basis.engineering?.temperatureC??null,E_MPa:a.basis.engineering?.E??null,fluidDensityKgM3:a.basis.engineering?.fluidDensityKgM3??null,allowableStressMPa:a.basis.engineering?.allowableStressNmm2??null,allowableSource:a.basis.engineering?.allowableSource??null,totalForceN:r.totalForceN??null,maxReactionN:r.status==='CALCULATED'?maxReaction:null,
+    return {name,status:r.status,frequencyHz:a.frequency.modes[0]?.frequencyHz??null,lateralFrequencyHz:a.frequency.lateral?.modes[0]?.frequencyHz??null,lowestBendingHz:a.frequency.lowestBendingHz??null,fitLof:a.fit.governing?.lof??null,temperatureC:a.basis.engineering?.temperatureC??null,E_MPa:a.basis.engineering?.E??null,fluidDensityKgM3:a.basis.engineering?.fluidDensityKgM3??null,allowableStressMPa:a.basis.engineering?.allowableStressNmm2??null,allowableSource:a.basis.engineering?.allowableSource??null,totalForceN:r.totalForceN??null,maxReactionN:r.status==='CALCULATED'?maxReaction:null,
       maxMomentNmm:r.maxMoment?.momentNmm??null,maxDisplacementMm:r.maxDisplacement?.displacementMm??null,
       peakStressMPa:stress.peakStress?.stressMPa??null,utilization:stress.peakUtilization?.utilization??null,
       releasedSiteIds:r.releasedSiteIds??[],thermalStatus:a.thermal.status,thermalAxialStressMPa:a.thermal.peakAxialStressMPa??null,combinedNormalStressMPa:a.thermal.peakCombined?.absoluteMPa??null,warnings:r.status==='CALCULATED'?a.thermal.warnings:a.warnings};

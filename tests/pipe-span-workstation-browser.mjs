@@ -62,7 +62,7 @@ export async function exerciseSpanWorkstation(page,workspace){
     assert.ok(dims.overview.bottom-dims.toolbar.top<=112,JSON.stringify(dims));
     assert.ok(dims.project.top>=dims.toolbar.top-1&&dims.project.bottom<=dims.toolbar.bottom+1,JSON.stringify(dims));
     assert.ok(dims.tabs.top>=dims.overview.top-1&&dims.tabs.bottom<=dims.overview.bottom+1&&dims.kpis.top>=dims.overview.top-1&&dims.kpis.bottom<=dims.overview.bottom+1,JSON.stringify(dims));
-    assert.equal(dims.metrics.length,5);
+    assert.equal(dims.metrics.length,6);
     assert.ok(dims.metrics.every(m=>Math.abs(m.top-dims.metrics[0].top)<2&&m.right<=dims.overview.right+1&&m.scroll<=m.client+2),JSON.stringify(dims));
     assert.ok(dims.controls.every(m=>m.left>=dims.toolbar.left-1&&m.right<=dims.toolbar.right+1&&m.top>=dims.toolbar.top-1&&m.bottom<=dims.toolbar.bottom+1),JSON.stringify(dims));
     const drawingBar=await verifyDrawingRow(page);
@@ -74,7 +74,13 @@ export async function exerciseSpanWorkstation(page,workspace){
   console.log('COMPACT_HEADER_PROOF '+JSON.stringify(headerMetrics));
   await page.screenshot({path:path.join(workspace,'workstation-desktop.png')});
   const pending=page.waitForEvent('download');await $('#span-validation-download').click();const dl=await pending;const file=path.join(workspace,'workstation-validation-proof.zip');await dl.saveAs(file);
-  const bytes=await readFile(file);assert.equal(createHash('sha256').update(bytes).digest('hex'),'ce862d03fbf2a47dccf03f1e3d61c214784c31f74c282db6004f80d563d8efb3');
+  const bytes=await readFile(file),archiveHash=createHash('sha256').update(bytes).digest('hex');
+  const url=await $('#span-validation-download').evaluate(a=>a.href);
+  const manifestResponse=await page.request.get(new URL('pipe-span-fit-proof.json',url).href);assert.ok(manifestResponse.ok());
+  const manifest=await manifestResponse.json();assert.equal(manifest.testedCommit,'a13548e829a8a34fa8142bf4f68bd90c80eee831');assert.equal(manifest.nativeTests,213);assert.equal(manifest.representativeBenchmarks,15);assert.equal(manifest.gravityComparisons,56);assert.equal(manifest.members,72);
+  assert.equal(bytes.length,manifest.archiveBytes);assert.equal(archiveHash,manifest.archiveSha256);assert.equal(archiveHash,'7d49ee67fc631b877931807da85bd82c48897984a8dd7be0ccdd17d05739fd40');
+  const legacyResponse=await page.request.get(new URL('pipe-span-proof.zip',url).href);assert.ok(legacyResponse.ok());
+  const legacyHash=createHash('sha256').update(await legacyResponse.body()).digest('hex');assert.equal(legacyHash,manifest.legacyArchiveSha256);assert.equal(legacyHash,'ce862d03fbf2a47dccf03f1e3d61c214784c31f74c282db6004f80d563d8efb3');
   await page.setViewportSize({width:420,height:900});await page.waitForTimeout(150);
   const mobileDrawingBar=await verifyDrawingRow(page);console.log('SINGLE_DRAWING_ROW_MOBILE '+JSON.stringify(mobileDrawingBar));
   await $('[data-span-diagram="momentNmm"]').click();assert.equal(await drawing.getAttribute('viewBox'),'0 0 960 400');await $('#span-fit').click();
@@ -85,7 +91,7 @@ export async function exerciseSpanWorkstation(page,workspace){
   const resultToggle=$('#span-results-toggle');if(await resultToggle.getAttribute('aria-expanded')==='false')await resultToggle.click();
   await result('stress').click();await visible($('#span-result-stress'));await resultToggle.click();
   await page.setViewportSize({width:1500,height:1050});await page.waitForTimeout(150);await mode('analysis').click();await $('[data-span-diagram="all"]').click();await $('#span-fit').click();
-  console.log('WORKSTATION_PROOF '+JSON.stringify({modes:4,editors:4,resultTabs:6,desktop:true,mobile:true,selection:true,retainedInput:true,diagrams:true,archiveBytes:bytes.length,archiveHash:'ce862d03fbf2a47dccf03f1e3d61c214784c31f74c282db6004f80d563d8efb3'}));
+  console.log('WORKSTATION_PROOF '+JSON.stringify({modes:5,editors:4,resultTabs:6,desktop:true,mobile:true,selection:true,retainedInput:true,diagrams:true,archiveBytes:bytes.length,archiveHash,legacyHash,archiveMembers:manifest.members,representativeBenchmarks:manifest.representativeBenchmarks}));
 }
 
 async function verifyDrawingRow(page){

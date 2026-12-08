@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import {writeFile,readFile} from 'node:fs/promises';
+import {createSpanProject} from '../pipetools/js/pipeSpan/project.js';
+import {handSamples} from './pipe-span-hand-fixtures.mjs';
+export async function exerciseVibrationAssessment(page,workspace){
+ const $=s=>page.locator(s),wait=()=>page.waitForTimeout(160),select=async(s,v)=>{await $(s).selectOption(v);await wait();},edit=async(s,v)=>{await $(s).fill(String(v));await $(s).press('Tab');await wait();};
+ const p={...handSamples[2].input,componentLoads:[],fitPhase:'LIQUID',fitFlowBasis:'VELOCITY',fitFlowValue:4.2,fitSupportClass:'STIFF',modalCellM:.25};
+ const file=path.join(workspace,'fit-lateral-assessment.project.json');await writeFile(file,JSON.stringify(createSpanProject(p,{}, {name:'FIT lateral assessment proof'})));await $('#span-project-file').setInputFiles(file);await page.waitForFunction(()=>document.querySelector('#span-project-name')?.value==='FIT lateral assessment proof');
+ await $('[data-span-mode="fit"]').click();await wait();
+ const read=async(s,attr)=>Number(await $(s).getAttribute(attr)),vertical=()=>read('[data-frequency-mode="1"]','data-frequency-hz'),lateral=()=>read('[data-lateral-frequency-mode="1"]','data-frequency-hz');
+ const D=.2,t=.01,d=D-2*t,I=Math.PI*(D**4-d**4)/64,m=Math.PI*(D**2-d**2)/4*7850+Math.PI*d*d/4*1000,expected=Math.PI/(2*36)*Math.sqrt(210e9*I/m),expectedLateral=1.875104068711961**2/(2*Math.PI*36)*Math.sqrt(210e9*I/m);
+ const near=(a,b,t=2e-4)=>assert.ok(Number.isFinite(a)&&Math.abs(a-b)<=Math.max(Math.abs(b),1e-8)*t,a+' != '+b);
+ await select('#span-lateralMode','DECLARED');assert.equal(await $('[data-lateral-status]').getAttribute('data-lateral-status'),'UNDEFINED');near(await vertical(),expected);
+ const first='[data-support-id="S1 (Anchor)"]',second='[data-support-id="S2"]';
+ await select(first+'[data-support-field="lateralRestraint"]','RIGID');await select(second+'[data-support-field="lateralRestraint"]','RIGID');near(await lateral(),expected);assert.equal(await $('[data-lateral-frequency-mode]').count(),3);
+ await $(first+'[data-support-field="lateralRotationFixed"]').check();await wait();await select(second+'[data-support-field="lateralRestraint"]','FREE');near(await lateral(),expectedLateral);near(await vertical(),expected);
+ await edit('#span-excitationHzCsv','4.4,20');await edit('#span-excitationMarginPct',5);assert.equal(await $('[data-resonance-status]').getAttribute('data-resonance-status'),'CALCULATED');
+ const expectedSep=100*Math.abs(4.4-expectedLateral)/expectedLateral;near(await read('[data-separation-pct]','data-separation-pct'),expectedSep,.001);
+ const fv=(446187+646*200+.000917*200**3)*(200/10)**(.1*Math.log(200)-1.3739),limit=Math.sqrt(.3*fv/1000);
+ await edit('#span-fitTargetLof',.3);near(await read('[data-fit-flow-limit]','data-fit-flow-limit'),limit,1e-10);
+ await edit('#span-fitFlowValue',limit);near(await read('[data-fit-lof]','data-fit-lof'),.3,1e-8);
+ await select('#span-gravityCase','EMPTY');assert.equal(await $('[data-flow-limit-status]').getAttribute('data-flow-limit-status'),'NOT_APPLICABLE');assert.equal(await $('[data-resonance-status]').getAttribute('data-resonance-status'),'NOT_APPLICABLE');assert.ok(await lateral()>expectedLateral);
+ await select('#span-gravityCase','OPERATING');near(await lateral(),expectedLateral);
+ const menu=$('#span-export-menu');await menu.locator('summary').click();const pending=page.waitForEvent('download');await $('#span-export-results').click();const output=path.join(workspace,'fit-lateral-assessment-results.json');await (await pending).saveAs(output);const report=JSON.parse(await readFile(output,'utf8'));
+ near(report.frequency.lateral.modes[0].frequencyHz,expectedLateral);near(report.flowLimit.governing.limit,limit,1e-10);assert.equal(report.resonance.nearest.plane,'LATERAL');assert.equal(report.resonance.withinTarget,true);
+ await page.screenshot({path:path.join(workspace,'fit-lateral-assessment.png')});
+ await select(first+'[data-support-field="lateralRestraint"]','SPRING');assert.equal(await $('[data-lateral-status]').getAttribute('data-lateral-status'),'UNDEFINED');await edit(first+'[data-support-field="lateralSpringNPerMm"]',10);assert.equal(await $('[data-lateral-status]').getAttribute('data-lateral-status'),'CALCULATED');
+ console.log('VIBRATION_ASSESSMENT_BROWSER_PROOF '+JSON.stringify({verticalHz:report.frequency.modes[0].frequencyHz,lateralHz:report.frequency.lateral.modes[0].frequencyHz,expectedLateral,expectedSep,actualSep:report.resonance.nearest.separationPct,flowLimitMps:report.flowLimit.governing.limit,expectedFlowLimitMps:limit,actualLof:report.fit.governing.lof,missingRestraint:true,springInput:true,caseIsolation:true,report:true}));
+}

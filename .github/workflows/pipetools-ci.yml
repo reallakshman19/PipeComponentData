@@ -7,6 +7,7 @@ on:
   push:
     branches:
       - 'feature/pipetools-*'
+      - 'feat/pipe-span-fit-frequency'
       - 'revert-manual-anchors-and-add-svg-slots'
   workflow_dispatch:
 
@@ -39,7 +40,10 @@ jobs:
         run: npm test
 
       - name: Run PipeTools Section Designer & Math Engine gates
-        run: node --test gates/pipetools-agent-15-section-designer.gate.test.js gates/pipetools-agent-26-engine-validation.gate.test.js tests/ir-engineering-corrections.test.mjs tests/ir-pipe-span.test.mjs tests/ir-pipe-span-variable.test.mjs tests/ir-pipe-span-workbench.test.mjs tests/ir-pipe-span-hand-proof.test.mjs tests/ir-pipe-span-workstation.test.mjs tests/ir-pipe-span-drawing-edit.test.mjs tests/ir-pipe-span-case-thermal.test.mjs tests/ir-pipe-span-axial-thermal.test.mjs tests/ir-pipe-span-persistent-geometry.test.mjs
+        run: node --test gates/pipetools-agent-15-section-designer.gate.test.js gates/pipetools-agent-26-engine-validation.gate.test.js tests/ir-engineering-corrections.test.mjs tests/ir-pipe-span.test.mjs tests/ir-pipe-span-variable.test.mjs tests/ir-pipe-span-workbench.test.mjs tests/ir-pipe-span-hand-proof.test.mjs tests/ir-pipe-span-workstation.test.mjs tests/ir-pipe-span-drawing-edit.test.mjs tests/ir-pipe-span-case-thermal.test.mjs tests/ir-pipe-span-axial-thermal.test.mjs tests/ir-pipe-span-persistent-geometry.test.mjs tests/ir-pipe-span-vibration.test.mjs tests/ir-pipe-span-vibration-assessment.test.mjs tests/ir-pipe-span-modal-refinement.test.mjs
+
+      - name: Measure modal refinement performance (advisory)
+        run: node tests/pipe-span-modal-scale.mjs
 
       - name: Validate generated PipeTools DB index
         run: node pipetools/data/sync-db-index.mjs
@@ -118,6 +122,8 @@ jobs:
           npx playwright install chromium
       - name: Exercise actual Pipe Span browser controls and SVG
         run: node tests/pipe-span-browser.mjs
+      - name: Measure actual Windows modal solver performance
+        run: node tests/pipe-span-modal-scale.mjs D:/pipe-span-ir/modal-scale.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -2,7 +2,7 @@ import { sparseMatrix, addSparse, solveSparseSystem, sparseMultiply } from '../f
 
 const positive = v => Number.isFinite(v) && v > 0;
 const unique = values => [...new Set(values)].sort((a,b)=>a-b);
-const localK = (L,EI) => [[12,6*L,-12,6*L],[6*L,4*L*L,-6*L,2*L*L],[-12,-6*L,12,-6*L],[6*L,2*L*L,-6*L,4*L*L]].map(row=>row.map(v=>v*EI/L**3));
+import {beamLocalStiffness as localK} from './beamElement.js';
 function rootsInInterval(c, L) {
   // Recursively isolate roots using derivative turning points (polynomial coefficients ascending).
   while(c.length>1 && c.at(-1)===0)c=c.slice(0,-1);
