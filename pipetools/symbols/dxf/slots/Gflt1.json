@@ -4,21 +4,52 @@
   "strategy": "populate-native-svg-text",
   "coordinateSpace": "source-svg-viewBox",
   "confidenceThreshold": 0.85,
-  "description": "ASME B16.21 Flat Ring Gasket (Gflt1.svg): non-fabricated slot binding (hides blue dashes until gasket dimensions are promoted).",
+  "description": "ASME B16.21 Flat Ring Gasket (Gflt1.svg): Outer Dia, Inner Dia, and Thickness slots with CAD dash cleanup.",
   "slots": {
-    "Outer Dia": {
-      "semanticLabel": "Outer Dia",
-      "displayLabel": "Outer Dia",
-      "labelText": ["Outer Dia", "OD"],
-      "preferredValueKeys": ["Outer dia", "outerDiaMm", "dimensions.outerDiaMm"],
+    "Inner Dia": {
+      "semanticLabel": "Inner Dia",
+      "displayLabel": "Inner Dia",
+      "labelText": ["Inner Dia", "ID"],
+      "preferredValueKeys": ["Inner dia", "ID", "innerDiaMm", "dimensions.innerDiaMm"],
       "format": "diameter-mm",
-      "suppressOverlayLabels": ["Outer Dia", "OD"],
+      "suppressOverlayLabels": ["Inner Dia", "ID"],
       "target": {
         "targetBox": [13300, 16900, 14600, 17420],
         "valueAnchor": { "x": 13953, "y": 17175, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 220 },
         "artifactBoxes": [
-          { "box": [13860, 17100, 14050, 17250], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD OD dash" }
+          { "box": [13860, 17100, 14050, 17250], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD ID dash" }
         ]
+      }
+    },
+    "Outer Dia": {
+      "semanticLabel": "Outer Dia",
+      "displayLabel": "Outer Dia",
+      "labelText": ["Outer Dia", "OD"],
+      "preferredValueKeys": ["Outer dia", "OD", "outerDiaMm", "dimensions.outerDiaMm"],
+      "format": "diameter-mm",
+      "suppressOverlayLabels": ["Outer Dia", "OD"],
+      "target": {
+        "targetBox": [13300, 17900, 14800, 18450],
+        "valueAnchor": { "x": 14050, "y": 18171, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 220 },
+        "artifactBoxes": [
+          { "box": [13920, 18100, 14190, 18240], "when": "always", "tags": ["line"], "strokeColors": ["rgb(255,255,0)"], "maxWidth": 250, "reason": "Hide yellow CAD OD dash" },
+          { "box": [7120, 18200, 7340, 18350], "when": "always", "tags": ["line"], "strokeColors": ["rgb(255,255,0)"], "maxWidth": 200, "reason": "Hide unused yellow note dash" },
+          { "box": [5450, 14620, 5600, 14750], "when": "always", "tags": ["line"], "strokeColors": ["rgb(255,255,0)"], "maxWidth": 200, "reason": "Hide unused upper yellow dash" }
+        ]
+      }
+    },
+    "Thickness": {
+      "semanticLabel": "Thickness",
+      "displayLabel": "Thickness",
+      "labelText": ["Thickness", "Thk", "Wall / Thk"],
+      "preferredValueKeys": ["Thickness", "Wall / Thk", "thicknessMm", "dimensions.thicknessMm"],
+      "format": "mm",
+      "suppressOverlayLabels": ["Thickness", "Wall / Thk"],
+      "target": {
+        "targetBox": [5700, 15250, 6450, 15850],
+        "geometryBox": [5940, 15100, 6200, 17060],
+        "hideGeometryWhenMissing": true,
+        "valueAnchor": { "x": 6061, "y": 15450, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 200 }
       }
     }
   }

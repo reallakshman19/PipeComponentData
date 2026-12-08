@@ -1,4 +1,5 @@
 import { splitCsvRows } from '../sourceParsers/csvCells.js';
+import { sanitizeFittingField } from './sourceErrata.js';
 
 const SUBTYPE_BY_PREFIX = Object.freeze([
   ['90Elbow', 'ELBOW_90'],
@@ -116,7 +117,7 @@ function makeFittingRow(raw, sourceRowNumber, header, meta, source) {
     sourceRowNumber,
     diagnostics: [],
   };
-  const dimensions = dimensionsFor(base.subtype, raw);
+  const dimensions = dimensionsFor(base.subtype, raw, base.nps, source);
   const weights = { weightKg: taggedNumber(raw, base.subtype === 'CAP' ? 8 : 5) };
   const row = { ...base, dimensions, weights };
   row.dataStatus = [...Object.values(row.dimensions), ...Object.values(row.weights)].some((e) => e.value === null) ? 'PARTIAL' : 'READY';
@@ -124,17 +125,19 @@ function makeFittingRow(raw, sourceRowNumber, header, meta, source) {
   return row;
 }
 
-function dimensionsFor(subtype, raw) {
+function dimensionsFor(subtype, raw, nps, source) {
   if (subtype === 'ELBOW_90' || subtype === 'ELBOW_45') {
     const angle = subtype === 'ELBOW_90' ? 90 : 45;
     const centerToEnd = taggedNumber(raw, 4);
+    const od = taggedNumber(raw, 2);
+    if (od.value !== null) od.value = sanitizeFittingField(subtype, nps, source, 'odMm', od.value);
     return {
-      odMm: taggedNumber(raw, 2),
+      odMm: od,
       angleDeg: sourceValue(angle, 'derived subtype angle', 'deg'),
       centerToEndMm: centerToEnd,
       developedLengthMm: centerToEnd.value === null
         ? unavailable('centerToEndMm', 'mm')
-        : derivedValue(round((Math.PI * centerToEnd.value * angle) / 180), 'arc length from center-to-end', 'mm'),
+        : derivedValue(round((Math.PI * centerToEnd.value * angle) / 180, 2), 'arc length from center-to-end', 'mm'),
     };
   }
   if (subtype === 'TEE_STRAIGHT') {

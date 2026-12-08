@@ -1,4 +1,5 @@
-window.DXF_SYMBOL_MANIFEST = {
+// Auto-generated browser script wrapper for dxf-symbol-manifest.json
+globalThis.DXF_SYMBOL_MANIFEST = {
   "schema": "pipecomponentdata-dxf-symbol-manifest/v1",
   "version": "2026-06-20",
   "source": {
@@ -327,8 +328,7 @@ window.DXF_SYMBOL_MANIFEST = {
       "standard": "ASME B16.10",
       "dbLookup": {
         "componentType": "VALVE",
-        "valveType": "BUTTERFLY",
-        "endType": "WAFER"
+        "valveType": "BUTTERFLY"
       },
       "sourceDxf": "vlfl7.dxf",
       "quality": "DXF_DERIVED",

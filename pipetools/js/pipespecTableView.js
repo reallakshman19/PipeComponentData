@@ -13,6 +13,7 @@ export const TABLE_COLUMNS = {
   FLANGE: ['subtype', 'facing', 'npsDn', 'classRating', 'flangeOd', 'thickness', 'weight', 'source', 'dataStatus'],
   FITTING: ['subtype', 'npsDn', 'schedule', 'centerToEnd', 'developedLength', 'weight', 'source', 'dataStatus'],
   GASKET: ['subtype', 'facing', 'npsDn', 'classRating', 'outerDia', 'innerDia', 'thickness', 'source', 'dataStatus'],
+  LINE_BLANK: ['subtype', 'facing', 'npsDn', 'classRating', 'outerDia', 'thickness', 'weight', 'source', 'dataStatus'],
   SUPPORT: ['supportKind', 'attachmentRule', 'standard', 'source', 'dataStatus'],
   REDUCER: ['reducerType', 'largeNps', 'smallNps', 'largeSchedule', 'centerToEnd', 'source', 'dataStatus'],
   OLET: ['oletType', 'npsDn', 'schedule', 'branchNps', 'source', 'dataStatus'],
@@ -123,15 +124,16 @@ function rowHtml(row, fields, selectedId) {
 
 function cellHtml(row, field) {
   const val = cellValue(row, field);
+  const labelAttr = `data-field-label="${esc(fieldLabel(field))}"`;
   if (field === 'dataStatus') {
     const cls = val === 'READY' ? 'status' : val === 'PARTIAL' ? 'warn' : '';
-    return `<td class="${cls}">${esc(val)}</td>`;
+    return `<td ${labelAttr} class="${cls}">${esc(val)}</td>`;
   }
   if (field === 'weight') {
     const copyBtn = copyIconButtonHtml({ value: val, rawValue: extractRawNumericValue(val), label: 'Weight', compact: true });
-    return `<td><span class="cell-copy-wrap">${esc(val)}${copyBtn}</span></td>`;
+    return `<td ${labelAttr} class="td-copy"><span class="cell-copy-wrap">${esc(val)}${copyBtn}</span></td>`;
   }
-  return `<td>${esc(val)}</td>`;
+  return `<td ${labelAttr}>${esc(val)}</td>`;
 }
 
 function cellValue(row, field) {
@@ -140,12 +142,15 @@ function cellValue(row, field) {
   if (field === 'endFacing') return `${row.endType ?? '—'}${row.facing && row.facing !== 'NA' ? ` ${row.facing}` : ''}`;
   if (field === 'classRating') return row.classRating ? `CL ${String(row.classRating).replace(/^CL\s*/i, '')}` : '—';
   if (field === 'componentType') return row.componentType ?? row.component ?? '—';
-  if (field === 'npsDn') return `NPS ${displayNps(row.nps ?? row.largeNps ?? '—')} / DN ${row.dn ?? '—'}`;
+  if (field === 'npsDn') {
+    if (row.componentType === 'GASKET' && row.ringNo && row.dn == null) return row.ringNo;
+    return `NPS ${displayNps(row.nps ?? row.largeNps ?? '—')} / DN ${row.dn ?? '—'}`;
+  }
   if (field === 'source') return row.source ? String(row.source).split('/').pop() : '—';
   if (field === 'f2f') return dim(row, 'faceToFaceRfMm', 'faceToFaceMm', 'dimensions.faceToFaceRfMm', 'dimensions.faceToFaceMm', 'dimensions.faceToFaceRtjMm', 'dimensions.buttWeldLengthMm');
-  if (field === 'height') return dim(row, 'heightMm', 'dimensions.heightMm');
-  if (field === 'weight') return weight(row, 'weightKg', 'rfRtjKg', 'weightKgPerM', 'weights.weightKg', 'weights.rfRtjKg', 'weights.weightKgPerM', 'weights.emptyPipeKgPerM');
-  if (field === 'od' || field === 'flangeOd' || field === 'outerDia') return dim(row, 'odMm', 'flangeOdMm', 'outerDiaMm', 'dimensions.odMm', 'dimensions.flangeOdMm', 'dimensions.outerDiaMm');
+  if (field === 'height') return dim(row, 'heightMm', 'overallHeightMm', 'dimensions.heightMm', 'dimensions.overallHeightMm');
+  if (field === 'weight') return weight(row, 'weightKg', 'rfRtjKg', 'waferKg', 'weightKgPerM', 'weights.weightKg', 'weights.rfRtjKg', 'weights.waferKg', 'weights.weightKgPerM', 'weights.emptyPipeKgPerM');
+  if (field === 'od' || field === 'flangeOd' || field === 'outerDia') return dim(row, 'odMm', 'flangeOdMm', 'outerDiaMm', 'pitchDiaMm', 'dimensions.odMm', 'dimensions.flangeOdMm', 'dimensions.outerDiaMm', 'dimensions.pitchDiaMm');
   if (field === 'innerDia') return dim(row, 'innerDiaMm', 'idMm', 'dimensions.innerDiaMm', 'dimensions.idMm');
   if (field === 'thickness') return dim(row, 'thicknessMm', 'wallMm', 'flangeThicknessMm', 'blindThickMm', 'dimensions.thicknessMm', 'dimensions.wallMm', 'dimensions.flangeThicknessMm', 'dimensions.blindThickMm');
   if (field === 'centerToEnd') return dim(row, 'centerToEndMm', 'ctrToEndMm', 'dimensions.centerToEndMm');
@@ -153,7 +158,7 @@ function cellValue(row, field) {
   if (field === 'material') return row.materialFamily ?? row.material ?? '—';
   if (field === 'largeNps' || field === 'smallNps') return displayNps(row[field]);
   if (field === 'schedule') return row.schedule ?? row.largeSchedule ?? row.scheduleOrRating ?? '—';
-  if (field === 'branchNps') return displayNps(row.branchNps ?? row.smallNps ?? '—');
+  if (field === 'branchNps') return displayNps(row.branchNps ?? row.smallNps ?? row.nps ?? '—');
   return fmt(row[field]);
 }
 

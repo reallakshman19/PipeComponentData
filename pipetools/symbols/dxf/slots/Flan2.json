@@ -89,10 +89,10 @@
       "format": "mm",
       "suppressOverlayLabels": ["Thickness", "Wall / Thk"],
       "target": {
-        "targetBox": [14850, 15250, 15900, 15750],
-        "valueAnchor": { "x": 15428, "y": 15513, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 240 },
+        "targetBox": [13750, 15380, 14550, 15880],
+        "valueAnchor": { "x": 14120, "y": 15623, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 220 },
         "artifactBoxes": [
-          { "box": [15330, 15440, 15530, 15590], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD Thickness dash" }
+          { "box": [13980, 15550, 14180, 15700], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 250, "reason": "Hide blue CAD Thickness dash" }
         ]
       }
     },
@@ -119,10 +119,27 @@
       "format": "mm",
       "suppressOverlayLabels": ["WN length"],
       "target": {
-        "targetBox": [13750, 15380, 14550, 15880],
-        "valueAnchor": { "x": 14120, "y": 15623, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 220 },
+        "targetBox": [14850, 15250, 15900, 15750],
+        "geometryBox": [15300, 14550, 15510, 16440],
+        "hideGeometryWhenMissing": true,
+        "valueAnchor": { "x": 15428, "y": 15513, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 220 },
         "artifactBoxes": [
-          { "box": [13980, 15550, 14180, 15700], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 250, "reason": "Hide blue CAD Hub length dash" }
+          { "box": [15330, 15440, 15530, 15590], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD Hub length dash" }
+        ]
+      }
+    },
+    "Bolts": {
+      "semanticLabel": "Bolts",
+      "displayLabel": "Bolt Count",
+      "labelText": ["Bolts", "No. Bolts", "Bolt count"],
+      "preferredValueKeys": ["Bolts", "No. Bolts", "Bolt count", "boltCount", "dimensions.boltCount"],
+      "format": "count",
+      "suppressOverlayLabels": ["Bolts", "No. Bolts", "Bolt count"],
+      "target": {
+        "targetBox": [6020, 13200, 6860, 13620],
+        "valueAnchor": { "x": 6445, "y": 13380, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 210 },
+        "artifactBoxes": [
+          { "box": [6100, 13340, 6780, 13480], "when": "always", "tags": ["line"], "strokeColors": ["rgb(255,255,0)"], "maxWidth": 650, "reason": "Hide upper yellow bolt count dash" }
         ]
       }
     },
@@ -134,10 +151,10 @@
       "format": "mm",
       "suppressOverlayLabels": ["Bolt size"],
       "target": {
-        "targetBox": [6020, 13260, 6860, 14040],
-        "valueAnchor": { "x": 6445, "y": 13740, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 215 },
+        "targetBox": [6020, 13650, 6860, 14080],
+        "valueAnchor": { "x": 6445, "y": 13840, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 210 },
         "artifactBoxes": [
-          { "box": [6100, 13350, 6800, 13920], "when": "always", "tags": ["line"], "strokeColors": ["rgb(255,255,0)"], "maxWidth": 650, "reason": "Hide yellow CAD bolt dash" }
+          { "box": [6100, 13780, 6800, 13920], "when": "always", "tags": ["line"], "strokeColors": ["rgb(255,255,0)"], "maxWidth": 650, "reason": "Hide lower yellow bolt size dash" }
         ]
       }
     }
