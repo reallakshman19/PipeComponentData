@@ -115,7 +115,7 @@ export function compileAdapterGraph(source,defaults={}){
     const a=nodes.get(member.startNodeId),b=nodes.get(member.endNodeId),p=[a.x,a.y,a.z],q=[b.x,b.y,b.z],L=dist(p,q),station=host.stationMm;
     if(!finite(station)||station<0||station>L+tolerance){warn('SUPPORT_STATION_INVALID','Support host station is invalid.',s.id);continue;}
     const restraint=defaults.supportOverrides?.[s.id]?.restraint??s.restraint??{};
-    if(!Object.values(restraint).some(x=>x===true)&&!defaults.supportOverrides?.[s.id]?.springs){warn('SUPPORT_RESTRAINT_UNSPECIFIED','Support location retained; no unprovided restraint inferred.',s.id);}
+    if(!Object.values(restraint).some(x=>x===true)&&!defaults.supportOverrides?.[s.id]?.springs&&!defaults.supportOverrides?.[s.id]?.contact&&!s.contact){warn('SUPPORT_RESTRAINT_UNSPECIFIED','Support location retained; no unprovided restraint inferred.',s.id);}
     const list=attachments.get(member.id)??[];list.push({support:s,station:Math.min(L,station),restraint,override:defaults.supportOverrides?.[s.id]??{}});attachments.set(member.id,list);
   }
   for(const [id,list] of attachments){
@@ -128,6 +128,7 @@ export function compileAdapterGraph(source,defaults={}){
       meta.sketcherSupport={restraint:{...meta.sketcherSupport?.restraint,...item.restraint}};
       meta.sourceSupportIds=[...(meta.sourceSupportIds??[]),item.support.id];
       if(item.override.springs)meta.springs={...meta.springs,...item.override.springs};
+      if(item.override.contact??item.support.contact){if(meta.contact)warn('MULTIPLE_CONTACTS_AT_NODE','Multiple contact definitions at the same node; retain explicit first contact.',item.support.id);else meta.contact=item.override.contact??item.support.contact;}
     }
     if(cuts.length<=2)continue;
     cuts.sort((a,b)=>a.station-b.station);segments.splice(segments.indexOf(member),1);

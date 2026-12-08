@@ -98,7 +98,8 @@ export function checkSpatialModelPrereqs(geometry = {}, settings = {}) {
     const o = settings.nodeOverrides?.[n.id] || {};
     const r = o.restraint || n.meta?.sketcherSupport?.restraint || (n.restraint === 'ANCHOR' ? { x: true } : {});
     const sp = { ...n.meta?.springs, ...o.springs };
-    return Object.values(r).some((v) => v === true) || Object.values(sp).some((v) => isPos(v));
+    const contact=o.contact??n.meta?.contact;
+    return Object.values(r).some(v=>v===true)||Object.values(sp).some(v=>isPos(v))||Boolean(contact&&contact.enabled!==false);
   });
   if (!hasRestraint) {
     diags.push(createDiagnostic({

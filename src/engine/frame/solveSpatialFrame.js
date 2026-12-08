@@ -1,3 +1,4 @@
+import { resolveNodeContacts, solveContactSystem } from './contact3d.js';
 import { expandFittingGeometry } from '../adapters/fittingGeometry.js';
 import { GRAVITY_MM_S2, UNIT_CONTRACTS } from '../units.js';
 import { addSparse, solveDenseScaled, solveSparseSystem, sparseMatrix, sparseMultiply } from './sparseLdl.js';
@@ -20,7 +21,7 @@ function normalizeMomentKeys(nodeLoads = {}, caseLoads = {}) {
 
 export function solveSpatialFrameKernel(geometry, settings = {}) {
   geometry=expandFittingGeometry(geometry,settings);
-  const warnings = [...(geometry.diagnostics??[]).map(d=>d.message),'Linear elastic 3D Euler-Bernoulli frame; bilateral supports, no friction/contact or code stress checks.'];
+  const warnings = [...(geometry.diagnostics??[]).map(d=>d.message),'Small-displacement 3D Euler-Bernoulli frame; nominal stress, not a piping-code stress check.'];
   const nodes = geometry.nodes || [];
   const segments = geometry.segments || [];
   const index = new Map(nodes.map((n, i) => [n.id, i]));
@@ -91,36 +92,44 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
     });
   });
 
-  const free = Array.from({ length: nd }, (_, i) => i).filter((i) => !fixed.has(i));
-  const tol = settings.pivotTolerance ?? 1e-13;
-  const solved = useSparse
-    ? solveSparseSystem(K, rhs, free, fixed, spring, { pivotTolerance: tol })
-    : solveDenseScaled(K, rhs, free, fixed, spring, tol);
-  const u = solved.u;
-  const physicalProduct = useSparse ? sparseMultiply(K, u) : mv(K, u);
-  const reaction = physicalProduct.map((v, i) => v - rhs[i]);
-  const supportReaction = reaction.map((v, i) => (fixed.has(i) ? v : -spring[i] * u[i]));
-  const freeResidualMax = free.reduce((m, i) => Math.max(m, Math.abs(reaction[i] + spring[i] * u[i])), 0);
-  const workDone = 0.5 * dot(free.map((i) => u[i]), free.map((i) => rhs[i]));
+  const tol=settings.pivotTolerance??1e-13;
+  const freeOf=f=>Array.from({length:nd},(_,i)=>i).filter(i=>!f.has(i));
+  const solve=(r,f,sp)=>useSparse?solveSparseSystem(K,r,freeOf(f),f,sp,{pivotTolerance:tol}):solveDenseScaled(K,r,freeOf(f),f,sp,tol);
+  const multiply=u=>useSparse?sparseMultiply(K,u):mv(K,u);
+  const contacts=resolveNodeContacts(nodes,settings,fixed);
+  const contact=contacts.length?solveContactSystem({rhs,mechanical,fixed,spring,contacts,solve,multiply},settings):null;
+  const solved=contact?.solved??solve(rhs,fixed,spring),u=solved.u;
+  const actualFixed=contact?.constraints??fixed,free=freeOf(actualFixed);
+  const factors=contact?.target??{m:1,t:1};
+  const applied=contact?.applied??rhs;
+  const physicalProduct=multiply(u),reaction=physicalProduct.map((v,i)=>v-applied[i]);
+  const supportReaction=contact?.reactions??reaction.map((v,i)=>fixed.has(i)?v:-spring[i]*u[i]);
+  const freeResidualMax=contact?.residual??free.reduce((m,i)=>Math.max(m,Math.abs(reaction[i]+spring[i]*u[i])),0);
+  const workDone=.5*dot(free.map(i=>u[i]),free.map(i=>applied[i]));
+  if(contact){warnings.push('Axis-aligned unilateral contact and incremental Coulomb friction; load sequence affects stick/slip. Small displacement only.');
+    if(!contact.converged)warnings.push('Contact solve incomplete: last converged load stage retained; '+contact.contactHistory.warning);}
 
   const nodeResults = Object.fromEntries(nodes.map((n, i) => [n.id, {
     displacement: u.slice(6 * i, 6 * i + 6),
     reaction: supportReaction.slice(6 * i, 6 * i + 6),
-    fixed: DOF_KEYS.filter((_, j) => fixed.has(6 * i + j)),
+    fixed: DOF_KEYS.filter((_, j) => actualFixed.has(6 * i + j)),
+    contact:contact?.records.find(c=>c.nodeId===n.id)??null,
     springs: spring.slice(6 * i, 6 * i + 6),
   }]));
 
   let strainEnergyNmm=0;
   const elementResults = Object.fromEntries(els.map((e) => {
     const localU=mv(e.T,e.ix.map(i=>u[i]));
-    const q=mv(e.kl,localU).map((v,i)=>v-e.pl[i]);
+    const distributed=e.distributed.map(v=>v*factors.m),strain=e.strain*factors.t;
+    const appliedElement=localConsistentLoads(e.L,distributed,e.EA,strain);
+    const q=mv(e.kl,localU).map((v,i)=>v-appliedElement[i]);
     const bendingTorsionU=[...localU];bendingTorsionU[0]=bendingTorsionU[6]=0;
-    const axialEnergy=0.5*e.EA*e.L*((localU[6]-localU[0])/e.L-e.strain)**2;
+    const axialEnergy=0.5*e.EA*e.L*((localU[6]-localU[0])/e.L-strain)**2;
     const bendingTorsionEnergy=0.5*dot(bendingTorsionU,mv(e.kl,bendingTorsionU));
     const elementStrainEnergyNmm=axialEnergy+bendingTorsionEnergy;
     strainEnergyNmm+=elementStrainEnergyNmm;
     const sectionRecovery = recoverMemberSections({
-      lengthMm: e.L, endForces: q, distributedLoad: e.distributed, section: e.sec,
+      lengthMm: e.L, endForces: q, distributedLoad: distributed, section: e.sec,
       bendingStressFactor: e.s.meta?.bendingStressFactor ?? settings.bendingStressFactors?.[e.s.type] ?? 1,
     });
     return [e.s.id, {
@@ -128,35 +137,35 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
       nominalMaxEquivalentStressMPa: sectionRecovery.governing.nominalEquivalentStressMPa,
       governingPositionMm: sectionRecovery.governing.positionMm,
       type: e.s.type, sourceMemberId:e.s.meta?.sourceMemberId??e.s.id, lengthMm: e.L, localEndForces: q,
-      areaMm2: e.sec.A, inertiaMm4: e.sec.I, mass: e.mass, E_MPa: e.E, G_MPa: e.G, strain: e.strain,
+      areaMm2: e.sec.A, inertiaMm4: e.sec.I, mass: e.mass, E_MPa: e.E, G_MPa: e.G, strain,
     }];
   }));
 
   const springEnergyNmm=0.5*spring.reduce((v,k,i)=>v+k*u[i]**2,0);
-  strainEnergyNmm+=springEnergyNmm;
+  strainEnergyNmm+=springEnergyNmm+(contact?.springEnergy??0);
   const balance = [0, 0, 0, 0, 0, 0];
   nodes.forEach((n, i) => {
-    const f = mechanical.slice(6 * i, 6 * i + 3).map((v, j) => v + supportReaction[6 * i + j]);
+    const f = mechanical.slice(6 * i, 6 * i + 3).map((v, j) => factors.m*v + supportReaction[6 * i + j]);
     const mom = cross([n.x, n.y, n.z], f);
     for (let j = 0; j < 3; j += 1) {
       balance[j] += f[j];
-      balance[j + 3] += mom[j] + mechanical[6 * i + j + 3] + supportReaction[6 * i + j + 3];
+      balance[j + 3] += mom[j] + factors.m*mechanical[6 * i + j + 3] + supportReaction[6 * i + j + 3];
     }
   });
 
   const maxLoad = rhs.reduce((m, v) => Math.max(m, Math.abs(v)), 1);
   return {
-    methodId: 'SPATIAL_LINEAR_ELASTIC_FRAME',
-    engineeringLevel: 'LINEAR_ELASTIC_FRAME',
+    methodId: contact?'SPATIAL_CONTACT_FRICTION_FRAME':'SPATIAL_LINEAR_ELASTIC_FRAME',
+    engineeringLevel: contact?'NONLINEAR_SUPPORT_FRAME':'LINEAR_ELASTIC_FRAME',
     unitSystem: UNIT_CONTRACTS.METRIC_FRAME,
-    status: thrust.warnings.length ? 'PARTIAL' : 'CALCULATED',
+    status: thrust.warnings.length||contact&&!contact.converged?'PARTIAL':'CALCULATED',
     workDone, strainEnergyNmm,
     loadScale: Math.max(maxLoad, massKg * 9.81, 1),
-    residualMetrics: { freeResidualMax, globalEquilibrium: balance },
+    residualMetrics: { freeResidualMax, globalEquilibrium: balance,contact:contact?.residuals??null },
     warnings: [...new Set(warnings)],
     formulaIds: ['EULER_BERNOULLI_3D_12X12', 'SCALED_MIN_DEGREE_LDL', 'VON_MISES_SECTION_RECOVERY'],
     results: {
-      nodeResults, elementResults, totalMassKg: massKg,loadCase:settings.loadCase??'OPERATING', strainEnergyNmm,springEnergyNmm,externalNodalWorkNmm:workDone,
+      nodeResults, elementResults, totalMassKg: massKg,loadCase:settings.loadCase??'OPERATING', strainEnergyNmm,springEnergyNmm,externalNodalWorkNmm:workDone,contactResults:contact?Object.fromEntries(contact.records.map(c=>[c.nodeId,c])):{},contactHistory:contact?.contactHistory??null,contactConverged:contact?.converged??null,contactSpringEnergyNmm:contact?.springEnergy??0,
       freeResidualMax, globalEquilibrium: balance,
       pressureThrusts: thrust.records,
       freeDof: free.length, totalDof: nd, solverStatistics: solved.statistics,
