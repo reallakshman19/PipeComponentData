@@ -54,7 +54,13 @@ export function solveRackLoopOrderKernel(lines = [], globalSettings = {}, method
       corrosionMm: raw.corrosionMm ?? globalSettings.corrosionMm ?? 0,
       millTolerance: raw.millTolerance ?? globalSettings.millTolerance ?? 0,
     };
-    const mat = resolveMaterialThermalProps(line.material, line.tOperate, line.tInstall);
+    const mat = resolveMaterialThermalProps(line.material, line.tOperate, line.tInstall, {
+      rangePolicy: line.materialRangePolicy ?? globalSettings.materialRangePolicy,
+      materialCurves: line.materialCurves ?? globalSettings.materialCurves?.[line.material],
+      modulusPsi: line.modulusPsi ?? line.materialProps?.modulusPsi,
+      expansionInPer100ft: line.expansionInPer100ft ?? line.materialProps?.expansionInPer100ft,
+    });
+    for (const message of mat?.warnings ?? []) diagnostics.push({ severity: 'WARNING', code: 'MATERIAL_PROPERTY_BASIS', lineId: line.id, message });
     const dbPipe = resolveCatalogPipe(line.sizeNps, line.schedule, assets);
     const odIn = readFinite(line.OD ?? line.pipeProps?.OD) ?? dbPipe.OD;
     const tIn = readFinite(line.t ?? line.pipeProps?.t) ?? dbPipe.wallIn;
@@ -68,7 +74,7 @@ export function solveRackLoopOrderKernel(lines = [], globalSettings = {}, method
     if (!valid) diagnostics.push({ lineId: line.id, severity: 'ERROR', code: 'RACK_PIPE_MISSING', message: `Line ${line.id} missing DB/material/section sizing properties.` });
     lineStatuses.push(status);
 
-    const eFt = mat ? mat.expansionInPer100ft / 100 : 0;
+    const eFt = mat ? mat.expansionInPer100ft / 100 : null;
     const deltaIn = valid ? lenFt * eFt : null;
     const loopOrder = valid ? I * Math.abs(deltaIn) : null;
     const L_req_ft = valid ? Math.sqrt(Math.max((3 * mat.E_psi * odIn * Math.abs(deltaIn)) / (144 * allow), 0)) * mult : null;
@@ -79,7 +85,7 @@ export function solveRackLoopOrderKernel(lines = [], globalSettings = {}, method
         e: eFt, expansionInPer100ft: mat?.expansionInPer100ft ?? null, E: mat?.E_psi ?? null,
         OD: odIn ?? 0, I: I ?? 0, wallIn: tIn, effectiveWallIn: sec?.effectiveWall ?? null,
         odMm: odIn ? odIn * 25.4 : null, wallMm: tIn ? tIn * 25.4 : null,
-        material: mat?.materialKey ?? line.material, pipeDataSource: dbPipe.missing ? 'explicit' : 'pipedata-db',
+        material: line.material, materialBasis: mat?.basis ?? null, referenceE: mat?.referenceE_psi ?? null, pipeSourceId: dbPipe.sourceId ?? null, pipeDataSource: dbPipe.missing ? 'explicit' : 'pipedata-db',
       },
       delta: deltaIn, deltaIn, loopOrder, L_req_ft,
       lineResult: { lineId: line.id, NPS: line.sizeNps, schedule: line.schedule || '40', material: mat?.materialKey, delta: deltaIn, loopOrder, L_req_ft, status },
@@ -94,7 +100,7 @@ export function solveRackLoopOrderKernel(lines = [], globalSettings = {}, method
   return {
     methodId: 'PIPERACK_LOOP_ORDER', status, isQualified: status === 'PASSED',
     sortedLineIds: processed.map((l) => l.id), lineResults: processed.map((l) => l.lineResult),
-    lines: processed, warnings: [], diagnostics,
+    lines: processed, warnings: diagnostics.filter(d => d.severity === 'WARNING'), diagnostics,
     summary: { lineCount: processed.length, anchorDistanceFt, expansionLengthFt: expLenFt, expansionLengthFactor: factor, allowableStressPsi: allowablePsi, methodology, loopLengthMultiplier: mult, maxL_req_ft: Math.max(0, ...processed.map((i) => num(i.L_req_ft))) },
   };
 }

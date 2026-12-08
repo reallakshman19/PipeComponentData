@@ -49,7 +49,11 @@ export function solveSimplified2DKernel(input = {}, params = {}) {
 
   const tOp = readFinite(params.tOperate ?? params.tempF) ?? 300;
   const tInst = readFinite(params.tInstall ?? 70) ?? 70;
-  const mat = resolveMaterialThermalProps(params.material || 'Carbon Steel', tOp, tInst);
+  const mat = resolveMaterialThermalProps(params.material || 'Carbon Steel', tOp, tInst, {
+    rangePolicy: params.materialRangePolicy, materialCurves: params.materialCurves,
+    modulusPsi: params.E_psi, expansionInPer100ft: params.expansionInPer100ft,
+  });
+  if (!mat) return { methodId: 'SIMPLIFIED_2D_' + geometryType, status: 'MISSING_DATA', warnings: ['Material properties unavailable; provide modulus and expansion data.'], results: { geometryType, stats: {} } };
   const E_psi = readFinite(params.E_psi) ?? mat.E_psi;
   const odIn = readFinite(params.od_in ?? (params.od_mm ? params.od_mm / 25.4 : 8.625));
   const saPsi = readFinite(params.Sa_psi ?? params.allowableStressPsi) ?? 20000;
@@ -69,6 +73,7 @@ export function solveSimplified2DKernel(input = {}, params = {}) {
     engineeringLevel: 'SCREENING',
     unitSystem: UNIT_CONTRACTS.US_SCREENING,
     status,
+    warnings: mat.warnings,
     formulaIds: ['B31_3_THERMAL_EXPANSION', 'GUIDED_CANTILEVER_LREQ', 'CANTILEVER_STRESS_APPROX'],
     formulaTrace: [
       { name: 'Thermal Growth', expression: 'delta_in = (L_gen / 100) * e', values: { genLeg, expRate, deltaIn } },

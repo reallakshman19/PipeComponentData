@@ -13,7 +13,12 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
     : resolveCatalogPipe(line.sizeNps, line.schedule, assets);
   if (pipe.missing) return null;
 
-  const mat = resolveMaterialThermalProps(line.material || 'Carbon Steel', line.tOperate ?? 70, line.tInstall ?? g.tInstall ?? 70);
+  const mat = resolveMaterialThermalProps(line.material || 'Carbon Steel', line.tOperate ?? 70, line.tInstall ?? g.tInstall ?? 70, {
+    rangePolicy: line.materialRangePolicy ?? g.materialRangePolicy,
+    materialCurves: line.materialCurves ?? g.materialCurves?.[line.material],
+    modulusPsi: line.modulusPsi ?? line.materialProps?.modulusPsi,
+    expansionInPer100ft: line.expansionInPer100ft ?? line.materialProps?.expansionInPer100ft,
+  });
   if (!mat) return null;
 
   const startMm = Number(bay.startMm || 0);
@@ -58,6 +63,8 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
     corrosionMm: line.corrosionMm ?? 0,
     millTolerance: line.millTolerance ?? 0,
     thermalStrain: mat.thermalStrain,
+    materialBasis: mat.basis,
+    materialWarnings: mat.warnings,
     modulusMPa: mat.E_MPa,
     fluidDensityKgM3: line.fluidDensityKgM3 ?? g.fluidDensityKgM3 ?? 0,
     densityKgM3: line.densityKgM3 ?? g.densityKgM3 ?? 7850,
@@ -85,8 +92,8 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
       startNodeId: nodes[i - 1].id,
       endNodeId: nodes[i].id,
       type: 'PIPE',
-      material: mat.materialKey,
-      diameter: Number(line.sizeNps || 6) * 25.4,
+      material: line.material ?? mat.materialKey,
+      diameter: pipe.odMm,
       thickness: pipe.wallMm,
       meta: { ...props },
     });

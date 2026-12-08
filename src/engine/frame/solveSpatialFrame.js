@@ -44,6 +44,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
     const delta = [b.x - a.x, b.y - a.y, b.z - a.z];
     const L = Math.hypot(...delta);
     const mech = resolveSegmentMechanics(s, L, settings);
+    warnings.push(...mech.materialWarnings.map(message => `${s.id}: ${message}`));
     const { R, T } = axesTransform3d(delta);
     const TT = transpose(T);
     const kl = localStiffness3d(L, mech.EA, mech.EI, mech.GJ);

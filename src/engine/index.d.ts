@@ -35,7 +35,7 @@ export function solveRackProjectKernel(project?: unknown, assets?: unknown): Rec
 export function solveEquipmentProjectKernel(spec?: unknown): Record<string, unknown>;
 export function applySmartTierFixToLines(lines?: unknown[], structuralSettings?: unknown): Record<string, unknown>;
 export function calculateRackPipeSpacing(prev?: unknown, cur?: unknown, clearanceMm?: number, bowingMultiplier?: number): Record<string, unknown>;
-export function resolveMaterialThermalProps(material?: string, tOperateF?: number, tInstallF?: number): Record<string, unknown> | null;
+export function resolveMaterialThermalProps(material?: string, tOperateF?: number, tInstallF?: number, options?: {rangePolicy?: 'endpoint' | 'unavailable'; modulusPsi?: number; expansionInPer100ft?: number; referenceModulusPsi?: number; materialCurves?: {expansion: [number, number][]; modulusPsi: [number, number][]; source: string}}): Record<string, unknown> | null;
 export function resolveCatalogPipe(sizeNps: unknown, schedule: unknown, assets?: unknown): Record<string, unknown>;
 export function resolveCatalogFlange(line?: unknown, assets?: unknown): Record<string, unknown>;
 export function resolveFlangePressureBasis(spec?: unknown, assets?: unknown): Record<string, unknown>;

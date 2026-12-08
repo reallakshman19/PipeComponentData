@@ -72,11 +72,14 @@ export function resolveSegmentMechanics(seg, L, settings = {}) {
   const meta = seg.meta || {};
   const tOp = meta.tOperate ?? settings.tOperate ?? 70;
   const tInst = meta.tInstall ?? settings.tInstall ?? 70;
-  const th = resolveMaterialThermalProps(seg.material || 'Carbon Steel', tOp, tInst);
-  const E = Number.isFinite(Number(meta.modulusMPa)) ? Number(meta.modulusMPa) : (settings.modulusMPa ?? th.E_MPa);
+  const th = resolveMaterialThermalProps(seg.material || 'Carbon Steel', tOp, tInst, {
+    rangePolicy: meta.materialRangePolicy ?? settings.materialRangePolicy,
+    materialCurves: meta.materialCurves ?? settings.materialCurves?.[seg.material],
+  });
+  const E = meta.modulusMPa != null && meta.modulusMPa !== '' && Number.isFinite(Number(meta.modulusMPa)) ? Number(meta.modulusMPa) : (settings.modulusMPa ?? th?.E_MPa);
   const poisson = Number(meta.poisson ?? settings.poisson ?? 0.3);
   const G = Number(meta.shearModulusMPa ?? settings.shearModulusMPa ?? (E / (2 * (1 + poisson))));
-  const strain = Number.isFinite(Number(meta.thermalStrain)) ? Number(meta.thermalStrain) : (settings.thermalStrain ?? th.thermalStrain);
+  const strain = meta.thermalStrain != null && meta.thermalStrain !== '' && Number.isFinite(Number(meta.thermalStrain)) ? Number(meta.thermalStrain) : (settings.thermalStrain ?? th?.thermalStrain);
   const flex = Number(meta.bendingFlexibility ?? settings.bendingFlexibility ?? 1);
   if (!(E > 0) || !(G > 0) || !(flex > 0) || !Number.isFinite(strain)) {
     throw new Error(`Invalid mechanical properties on segment ${seg.id || '?'}`);
@@ -84,5 +87,5 @@ export function resolveSegmentMechanics(seg, L, settings = {}) {
   const EA = E * sec.A * sec.factor;
   const EI = (E * sec.I * sec.factor) / flex;
   const GJ = G * sec.J * sec.factor;
-  return { sec, E, G, strain, flex, EA, EI, GJ, mass };
+  return { sec, E, G, strain, flex, EA, EI, GJ, mass, materialWarnings: meta.materialWarnings ?? th?.warnings ?? [], materialBasis: meta.materialBasis ?? th?.basis ?? 'USER_OVERRIDE' };
 }

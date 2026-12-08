@@ -13,9 +13,13 @@ export function solveGc3dKernel(payload = {}) {
 
   const tOp = p.tOperate ?? (p.deltaT_F ? p.deltaT_F + 70 : 300);
   const tInst = p.tInstall ?? 70;
-  const mat = resolveMaterialThermalProps(p.material || 'Carbon Steel', tOp, tInst);
-  const E_psi = p.E_psi ?? mat.E_psi;
-  const expInPerFt = p.alpha_in_in_F ? p.alpha_in_in_F * (tOp - tInst) : (mat.expansionInPer100ft / 1200);
+  const mat = resolveMaterialThermalProps(p.material || 'Carbon Steel', tOp, tInst, {
+    rangePolicy: p.materialRangePolicy, materialCurves: p.materialCurves, modulusPsi: p.E_psi,
+    expansionInPer100ft: p.alpha_in_in_F != null ? p.alpha_in_in_F * (tOp - tInst) * 1200 : p.expansionInPer100ft,
+  });
+  if (!mat) return { methodId: 'GC3D_GUIDED_CANTILEVER', status: 'MISSING_DATA', warnings: ['Material properties unavailable; provide modulus and expansion data.'], results: { legResults: [], nodeResults: [], criticalNode: null, maxRatio: null } };
+  const E_psi = mat.E_psi;
+  const expInPerFt = mat.thermalStrain;
   const sc = p.Sc_psi ?? 20000;
   const sh = p.Sh_psi ?? 20000;
   const f = p.f ?? 1;
@@ -73,6 +77,7 @@ export function solveGc3dKernel(payload = {}) {
     engineeringLevel: 'SCREENING',
     unitSystem: UNIT_CONTRACTS.US_SCREENING,
     status: maxRatio <= 1 ? 'PASSED' : 'FAILED',
+    warnings: mat.warnings,
     formulaIds: ['GUIDED_CANTILEVER_F_12EID_OVER_L3', 'B31_3_SIF_FLEXIBILITY', 'NODE_VECTOR_STRESS_COMBINATION'],
     results: { legResults, nodeResults, criticalNode, maxRatio, allowablePsi: sa, overallResult: maxRatio <= 1 ? 'PASSED' : 'FAILED' },
   };

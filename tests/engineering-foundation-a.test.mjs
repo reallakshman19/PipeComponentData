@@ -44,3 +44,25 @@ test('equilibrium and support residuals require finite evidence', () => {
   assert.equal(verifyEquilibrium({}).passed,false);
   assert.equal(verifyLiftOffKkt({reactionsBySiteId:{S1:NaN}}).passed,false);
 });
+
+import { resolveMaterialThermalProps } from '../src/engine/props/materialProps.js';
+test('material family substitution and temperature range are explicit', () => {
+  assert.equal(resolveMaterialThermalProps('Duplex 2205', 300, 70), null);
+  const low = resolveMaterialThermalProps('316', -100, 70);
+  assert.equal(low.expansionInPer100ft, -0.98);
+  assert.ok(low.warnings.some(w => w.includes('outside')));
+  assert.equal(resolveMaterialThermalProps('316', -100, 70, {rangePolicy:'unavailable'}), null);
+  assert.ok(resolveMaterialThermalProps('316', 1000, 70).warnings.some(w=>w.includes('outside')));
+  const custom = resolveMaterialThermalProps('Duplex 2205', 300, 70, {modulusPsi:28000000, expansionInPer100ft:2});
+  assert.equal(custom.basis, 'USER_OVERRIDE');
+  assert.equal(custom.thermalStrain, 2/1200);
+  assert.equal(custom.requestedMaterial, 'Duplex 2205');
+  assert.equal(resolveMaterialThermalProps('Carbon Steel',300,70).referenceE_psi,29500000);
+});
+test('user material curves interpolate on an explicit source basis', () => {
+  const materialCurves = {source:'user-supplied test basis',expansion:[[0,0],[200,2]],modulusPsi:[[0,30000000],[200,28000000]]};
+  const r = resolveMaterialThermalProps('Custom',100,0,{materialCurves,rangePolicy:'unavailable'});
+  assert.equal(r.basis,'USER_CURVES');
+  assert.equal(r.expansionInPer100ft,1);
+  assert.equal(r.E_psi,29000000);
+});
