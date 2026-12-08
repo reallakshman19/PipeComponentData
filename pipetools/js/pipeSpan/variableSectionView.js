@@ -8,6 +8,8 @@ const select=(kind,i,key,values,value)=>'<select data-'+kind+'-index="'+i+'" dat
 const txt=(kind,i,key,value)=>'<input type="text" data-'+kind+'-index="'+i+'" data-'+kind+'-field="'+key+'" value="'+esc(value??'')+'" style="width:110px">';
 const table=(headers,rows)=>'<div style="overflow-x:auto"><table class="pipe-span-table"><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
 const tr=cells=>'<tr>'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>';
+const labeled=(name,control)=>'<label style="display:grid;gap:3px;min-width:95px"><small>'+esc(name)+'</small>'+control+'</label>';
+const group=(title,items)=>'<fieldset style="display:flex;gap:8px;flex-wrap:wrap;border:1px solid var(--line);padding:8px;margin:6px 0"><legend>'+esc(title)+'</legend>'+items.map(([name,control])=>labeled(name,control)).join('')+'</fieldset>';
 const remove=(kind,i)=>'<button type="button" data-'+kind+'-remove="'+i+'">Remove</button>';
 export function renderVariableSectionInputs(state,model,result){
   const input=state.spanInput??{},records=input.sectionOverrides??[],components=input.componentLoads??[];
@@ -16,13 +18,12 @@ export function renderVariableSectionInputs(state,model,result){
     const f=(k,placeholder='')=>field('section',i,k,r[k],placeholder),s=(k,values,value)=>select('section',i,k,values,r[k]??value);
     const db=r.geometrySource==='DB',sizes=[...new Set([...catalog.map(x=>x.nps),r.nps??input.nps])].filter(x=>x!=null).sort((a,b)=>a-b);
     const schedules=[...new Set([...catalog.filter(x=>x.nps===Number(r.nps??input.nps)).map(x=>x.schedule),r.schedule??input.schedule])].filter(x=>x!=null);
-    return tr([String(i+1),s('kind',['PIPE','REDUCER'],'PIPE'),f('startM'),f('endM'),s('geometrySource',['EXPLICIT','DB'],'EXPLICIT'),
-      db?s('nps',sizes,r.nps??input.nps):'—',db?s('schedule',schedules,r.schedule??input.schedule):'—',
-      db?'DB':f('odMm',base.odMm),db?'DB':f('wallMm',base.thicknessMm),r.kind==='REDUCER'?f('endOdMm'):'—',r.kind==='REDUCER'?f('endWallMm'):'—',r.kind==='REDUCER'?f('divisions','8'):'—',
-      s('material',['INHERIT','CS','SS'],'INHERIT'),s('modulusBasis',['INHERIT','USER_ENTERED','MATERIAL_TABLE'],'INHERIT'),f('temperatureC','inherit'),f('youngsModulusNmm2','inherit'),
-      f('steelDensityGcm3','inherit'),f('corrosionMm','inherit'),f('millTolerancePct','inherit'),s('service',['INHERIT','WATER','VAPOUR'],'INHERIT'),
-      s('insulation',['INHERIT','BARE','INSULATED'],'INHERIT'),f('insulationMm','inherit'),f('insulationDensityKgM3','inherit'),f('waterDensityKgM3','inherit'),f('vapourDensityKgM3','inherit'),
-      f('additionalWeightNPerM','inherit'),f('allowableStressNmm2','inherit'),remove('section',i)]);
+    return '<section class="pipe-span-card" style="margin:8px 0"><div class="pipe-span-detail-head"><strong>Section '+(i+1)+'</strong>'+remove('section',i)+'</div>'+
+      group('Chainage and nominal geometry',[['Kind',s('kind',['PIPE','REDUCER'],'PIPE')],['Start m',f('startM')],['End m',f('endM')],['Geometry',s('geometrySource',['EXPLICIT','DB'],'EXPLICIT')],
+      ...(db?[['NPS',s('nps',sizes,r.nps??input.nps)],['Schedule',s('schedule',schedules,r.schedule??input.schedule)]]:[['OD mm',f('odMm',base.odMm)],['Wall mm',f('wallMm',base.thicknessMm)]]),
+      ...(r.kind==='REDUCER'?[['End OD mm',f('endOdMm')],['End wall mm',f('endWallMm')],['Mesh cells',f('divisions','8')]]:[])])+
+      group('Material and structural basis',[['Material',s('material',['INHERIT','CS','SS'],'INHERIT')],['E basis',s('modulusBasis',['INHERIT','USER_ENTERED','MATERIAL_TABLE'],'INHERIT')],['Temp °C',f('temperatureC','inherit')],['E MPa',f('youngsModulusNmm2','inherit')],['Metal g/cm³',f('steelDensityGcm3','inherit')],['CA mm',f('corrosionMm','inherit')],['Mill %',f('millTolerancePct','inherit')],['Allowable MPa',f('allowableStressNmm2','inherit')]])+
+      group('Gravity and insulation',[['Fluid',s('service',['INHERIT','WATER','VAPOUR'],'INHERIT')],['Insulation',s('insulation',['INHERIT','BARE','INSULATED'],'INHERIT')],['Ins. mm',f('insulationMm','inherit')],['Ins. kg/m³',f('insulationDensityKgM3','inherit')],['Water kg/m³',f('waterDensityKgM3','inherit')],['Gas kg/m³',f('vapourDensityKgM3','inherit')],['Extra N/m',f('additionalWeightNPerM','inherit')]])+'</section>';
   });
   const compRows=components.map((r,i)=>{
     const f=k=>field('component',i,k,r[k]),s=(k,values,value)=>select('component',i,k,values,r[k]??value);
@@ -36,7 +37,7 @@ export function renderVariableSectionInputs(state,model,result){
   const componentResults=model.components.map(c=>tr([esc(c.label),fmt(c.chainageMm/1000),fmt(c.massKg),fmt(c.forceN),fmt(c.removedN),fmt(c.netForceN),esc(c.source)]));
   return '<section class="pipe-span-variable"><h4>Variable pipe sections and components</h4><p class="muted">Intervals are independent of supports. Unspecified lengths use base pipe. Blank optional properties inherit base; reducer endpoints are explicit. Component replacement requires gross operating mass including contents, and removes baseline gravity over the footprint. Stiffness is assigned separately by pipe section.</p>'+
     '<button type="button" id="span-section-add">Add section</button> <button type="button" id="span-reducer-add">Add concentric reducer</button>'+
-    table(['#','Kind','Start m','End m','Geometry','NPS','Schedule','OD mm','Wall mm','End OD mm','End wall mm','Mesh cells','Material','E basis','Temp °C','E MPa','Metal g/cm³','CA mm','Mill %','Fluid','Insulation','Ins. mm','Ins. kg/m³','Water kg/m³','Gas kg/m³','Extra N/m','Allowable MPa',''],sectionRows)+
+    sectionRows.join('')+
     '<h4>Component gravity loads</h4><button type="button" id="span-component-add">Add component</button> <button type="button" id="span-component-catalog">Load valve / flange / fitting catalogue</button> <span class="muted">'+(state.spanComponentRows?.length??0)+' loaded records'+(state.spanComponentIssues?.length?' · '+state.spanComponentIssues.length+' source issues':'')+'</span>'+
     table(['#','Kind','Label','Chainage m','Mass source','kg / exact record','Load ownership','Footprint m',''],compRows)+
     '<h4>Resolved analysis sections</h4>'+table(['ID','Start m','End m','Kind','OD mm','Nom. wall','Eff. wall','N/m','EI (10¹² N·mm²)','Z mm³','Geometry source','Material'],resolved)+

@@ -8,3 +8,20 @@ export async function loadSpanComponentCatalog(state,root,onLoaded){
     state.spanComponentIssues=results.flatMap(r=>r.issues??[]);
   }finally{state.spanComponentLoading=false;onLoaded?.();}
 }
+
+export function createPipeSpanActions(state,root,requestRender,defaults){
+  return {
+    loadSpanComponentCatalog:()=>loadSpanComponentCatalog(state,root,requestRender),
+    updateSpanInput(next){
+      const merged={...state.spanInput,...next};
+      if(JSON.stringify(merged)===JSON.stringify(state.spanInput))return;
+      state.spanInput=merged;requestRender();
+    },
+    clearSpanHandoff(){
+      // Reset the selected base pipe only. Keep independent layout and loads.
+      const old=state.spanInput;
+      state.spanInput={...old,...defaults,...state.settings.pipeSpanDefaults,customRow:null,handoffSource:null,linkedSectionLineId:'',geometrySource:'LEGACY',insulationThicknessMm:null};
+      requestRender();
+    },
+  };
+}

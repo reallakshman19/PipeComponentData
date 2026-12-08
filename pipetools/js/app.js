@@ -4,7 +4,7 @@ import { disposeBundleMain } from './bundle/bundleView.js';
 import { getDbFamilies, loadDbIndex } from './db/dbIndex.js';
 import { toBundleHandoff, toPipeSpanHandoff } from './handoff/pipeHandoff.js';
 import { loadComponentRows } from './loaders/componentLoader.js';
-import {loadSpanComponentCatalog} from './pipeSpan/componentCatalog.js';
+import {createPipeSpanActions} from './pipeSpan/componentCatalog.js';
 import { applySearchResultToState, runPipeSpecSearch } from './pipespecAdapters.js';
 import { filterPipeSpecRows } from './pipespecFilters.js';
 import { actionFromFilterKey, createInitialPipeSpecState, reducePipeSpecState, selectedRowForId } from './pipespecState.js';
@@ -98,17 +98,7 @@ const actions = {
   toggleTableCols() { state.tablePrefs.showAllColumns = !state.tablePrefs.showAllColumns; requestRender(); },
   toggleTableDensity() { state.tablePrefs.compact = !state.tablePrefs.compact; requestRender(); },
   setPipeSpecLayout(layout) { state.tablePrefs.layout = layout; requestRender(); },
-  loadSpanComponentCatalog(){return loadSpanComponentCatalog(state,DATA_ROOT,requestRender);},
-  updateSpanInput(next) {
-    const merged = { ...state.spanInput, ...next };
-    if (JSON.stringify(merged) === JSON.stringify(state.spanInput)) return;
-    state.spanInput = merged;
-    requestRender();
-  },
-  clearSpanHandoff() {
-    state.spanInput = { ...DEFAULT_SPAN_INPUT, ...state.settings.pipeSpanDefaults };
-    requestRender();
-  },
+  ...createPipeSpanActions(state,DATA_ROOT,requestRender,DEFAULT_SPAN_INPUT),
   updateBundleState(updater) {
     state.bundleState = typeof updater === 'function' ? updater(state.bundleState) : { ...state.bundleState, ...updater };
     requestRender();
