@@ -1,3 +1,4 @@
+import {renderBoundaryInputs,bindBoundaryInputs} from './boundaryInputs.js';
 import { loadComponentRows } from '../loaders/componentLoader.js';
 const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=v=>Number.isFinite(v)?v.toFixed(3):'—';
@@ -14,18 +15,20 @@ export function applyNetworkComponents(geometry,n3={}){
 }
 export function networkFrameSettings(n3={},geometry={}){
  const base={...(n3.frameSettings??{}),arcMaxAngleDeg:n3.arcMaxAngleDeg??5};
- const contacts=n3.contacts?.filter(c=>c.nodeId&&(geometry.nodes??[]).some(n=>n.id===c.nodeId));
+ if(n3.pressureSurfaces)base.pressureSurfaces=n3.pressureSurfaces.filter(s=>s.segmentId||s.kind!=='CLOSED_END');
+ if(finite(n3.framePressureMPa))base.pressureMPa=n3.framePressureMPa;
+ const contacts=n3.contacts?.filter(c=>c.nodeId&&(geometry.nodes??[]).some(n=>n.id===c.nodeId)).map(c=>c.axis==='CUSTOM'?{...c,normal:c.normal??[c.nx??null,c.ny??null,c.nz??null]}:{...c,normal:undefined});
  if(contacts){
   base.contacts=contacts;
   base.nodeOverrides={...base.nodeOverrides};
-  for(const c of contacts){const old=base.nodeOverrides[c.nodeId]??{};base.nodeOverrides[c.nodeId]={...old,restraint:{...old.restraint,[c.axis]:false}};}
+  for(const c of contacts){if(c.axis==='CUSTOM')continue;const old=base.nodeOverrides[c.nodeId]??{};base.nodeOverrides[c.nodeId]={...old,restraint:{...old.restraint,[c.axis]:false}};}
  }
  return base;
 }
 export function networkCaseSpec(n3={},geometry={}){
  const rows=n3.cases??defaultNetworkCases();
  const cases=rows.map(row=>{
-  const settings={thermalEnabled:row.thermalEnabled!==false};
+  const settings={thermalEnabled:row.thermalEnabled!==false,...(n3.caseNodeOverrides?.[row.id]?{nodeOverrides:n3.caseNodeOverrides[row.id]}:{})};
   if([row.ax,row.ay,row.az].some(finite))settings.accelerationMmS2=[row.ax??0,row.ay??0,row.az??-9806.65];
   if(finite(row.temperatureF))settings.tOperateOverrideF=row.temperatureF;
   if(finite(row.fluidDensity))settings.fluidDensityOverrideKgM3=row.fluidDensity;
@@ -48,9 +51,9 @@ export function networkCatalogRows(state,geometry,rerender){
 export function renderNetworkInputs(n3,geometry){
  const nodes=(geometry.nodes??[]).map(n=>n.id),segs=(geometry.segments??[]),id=n3.selectedComponentId??segs[0]?.id,s=segs.find(x=>x.id===id)??segs[0],m=s?.meta??{},contacts=n3.contacts??[],cases=n3.cases??defaultNetworkCases(),range=n3.range??{from:'SUS',to:'OPE'};
  const fields=(attr,items,obj)=>items.map(([key,label])=>ninput(attr,key,label,obj[key])).join('');
- const contactRows=contacts.map((c,i)=>`<tr data-n3-contact-row="${i}"><td><select data-n3-contact="nodeId">${opt(['',...nodes],c.nodeId)}</select></td><td><select data-n3-contact="axis">${opt(['x','y','z'],c.axis)}</select></td><td><select data-n3-contact="sign">${opt([['1','Positive'],['-1','Negative']],String(c.sign))}</select></td><td><input type="number" step="any" min="0" data-n3-contact="gapMm" value="${esc(c.gapMm)}"></td><td><input type="number" step="any" min="0" data-n3-contact="frictionCoefficient" value="${esc(c.frictionCoefficient)}"></td><td><button type="button" data-n3-remove-contact="${i}">Remove</button></td></tr>`).join('');
+ const contactRows=contacts.map((c,i)=>`<tr data-n3-contact-row="${i}"><td><select data-n3-contact="nodeId">${opt(['',...nodes],c.nodeId)}</select></td><td><select data-n3-contact="axis">${opt(['x','y','z','CUSTOM'],c.axis)}</select></td><td><select data-n3-contact="sign">${opt([['1','Positive'],['-1','Negative']],String(c.sign))}</select></td><td><input type="number" step="any" min="0" data-n3-contact="gapMm" value="${esc(c.gapMm)}"></td><td><input type="number" step="any" min="0" data-n3-contact="frictionCoefficient" value="${esc(c.frictionCoefficient)}"></td><td>${c.axis==='CUSTOM'?['nx','ny','nz'].map((k,j)=>`<input type="number" step="any" data-n3-contact="${k}" placeholder="${'XYZ'[j]}" value="${esc(c[k]??c.normal?.[j])}">`).join(''):'—'}</td><td><button type="button" data-n3-remove-contact="${i}">Remove</button></td></tr>`).join('');
  const caseRows=cases.map((c,i)=>`<tr data-n3-case-row="${i}"><td>${esc(c.id)}</td><td><select data-n3-case="category">${opt(caseTypes,c.category)}</select></td><td><input type="checkbox" data-n3-case="thermalEnabled" ${c.thermalEnabled!==false?'checked':''}></td>${[['temperatureF','°F'],['fluidDensity','kg/m³'],['pressureMPa','MPa'],['allowableMPa','MPa'],['ax','mm/s²'],['ay','mm/s²'],['az','mm/s²']].map(([key])=>`<td><input type="number" step="any" data-n3-case="${key}" value="${esc(c[key])}"></td>`).join('')}<td><select data-n3-case="pressureAxialBasis">${opt([['','Not specified'],['MEMBRANE','Add membrane axial'],['ALREADY_IN_FRAME','Already in frame']],c.pressureAxialBasis??'')}</select></td><td><input type="checkbox" data-n3-case="pressureDesignEnabled" ${c.pressureDesignEnabled?'checked':''}></td><td><button type="button" data-n3-remove-case="${i}">Remove</button></td></tr>`).join('');
- const arc=m.arc??{};
+ const arc=m.arc??{},df=m.bendFactors??{};
  const arcValues={cx:arc.centerMm?.[0],cy:arc.centerMm?.[1],cz:arc.centerMm?.[2],nx:arc.normal?.[0],ny:arc.normal?.[1],nz:arc.normal?.[2],sweepDeg:finite(arc.sweepRad)?arc.sweepRad*180/Math.PI:null,...n3.arcDrafts?.[s?.id]};
  return `<details class="bundle-card" data-n3-section="components"><summary><strong>Components — geometry, mass and stiffness</strong></summary>
  <div class="bundle-form-grid">${sel('data-n3-setting','selectedComponentId','Component',segs.map(s=>s.id),s?.id)}
@@ -62,15 +65,15 @@ export function renderNetworkInputs(n3,geometry){
  ${fields('data-n3-cog',[['0','COG offset X (mm)'],['1','COG offset Y (mm)'],['2','COG offset Z (mm)']],m.massCenterOffsetMm??[0,0,0])}
  </div><p class="muted">Blank values use model/source properties. No catalog mass or component factors are manufactured.</p>
  <div class="bundle-form-grid">${fields('data-n3-arc',[['cx','Arc centre X (mm)'],['cy','Arc centre Y (mm)'],['cz','Arc centre Z (mm)'],['nx','Arc normal X'],['ny','Arc normal Y'],['nz','Arc normal Z'],['sweepDeg','Signed sweep (°)']],arcValues)}</div>
- <button type="button" data-n3-apply-arc>Apply circular arc</button> <button type="button" data-n3-clear-arc>Clear arc</button>
- </details><details class="bundle-card" data-n3-section="contact"><summary><strong>Unilateral support and friction</strong></summary><div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Node</th><th>Normal axis</th><th>Reaction direction</th><th>Gap mm</th><th>μ</th><th></th></tr></thead><tbody>${contactRows}</tbody></table></div>
- <button type="button" data-n3-add-contact>Add bearing</button><p class="muted">Overrides the selected normal restraint. Single-increment Coulomb friction; not cyclic contact history.</p></details>
+ <div class="bundle-form-grid">${fields('data-n3-bend',[['flexibilityInPlane','In-plane k'],['flexibilityOutOfPlane','Out-of-plane k'],['sifInPlane','In-plane SIF'],['sifOutOfPlane','Out-of-plane SIF']],df)}<label>Factor source / edition<input data-n3-bend="source" value="${esc(df.source)}"></label></div><button type="button" data-n3-apply-arc>Apply circular arc</button> <button type="button" data-n3-clear-arc>Clear arc</button>
+ </details><details class="bundle-card" data-n3-section="contact"><summary><strong>Unilateral support and friction</strong></summary><div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Node</th><th>Normal axis</th><th>Reaction direction</th><th>Gap mm</th><th>μ</th><th>Custom normal X/Y/Z</th><th></th></tr></thead><tbody>${contactRows}</tbody></table></div>
+ <button type="button" data-n3-add-contact>Add bearing</button><p class="muted">Axis mode overrides the selected model DOF. Custom normal retains other restraints; use the nodal restraints panel to release any conflicting DOF. Single-increment Coulomb friction.</p></details>
  <details class="bundle-card" data-n3-section="cases"><summary><strong>Load cases, displacement range and pressure design</strong></summary>
  <div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>ID</th><th>Category</th><th>Thermal</th><th>Temp °F</th><th>Fluid kg/m³</th><th>Pressure MPa</th><th>Allow MPa</th><th>aX mm/s²</th><th>aY mm/s²</th><th>aZ mm/s²</th><th>Axial pressure basis</th><th>Pressure design</th><th></th></tr></thead><tbody>${caseRows}</tbody></table></div>
  <button type="button" data-n3-add-case>Add load case</button>
  <div class="bundle-form-grid">${sel('data-n3-range','from','Range from',['',...cases.map(c=>c.id)],range.from)}${sel('data-n3-range','to','Range to',['',...cases.map(c=>c.id)],range.to)}${ninput('data-n3-range','allowableMPa','Range allowable MPa',range.allowableMPa)}</div>
  <h4>Straight pipe pressure equation — supplied factors</h4><div class="bundle-form-grid">${fields('data-n3-pressure',[['allowableMPa','Pressure allowable S (MPa)'],['qualityFactor','Quality E'],['weldStrengthFactor','Weld factor W'],['coefficientY','Y'],['corrosionMm','Corrosion allowance (mm)'],['millTolerancePct','Mill tolerance (%)']],n3.pressureDesign??{})}<label>Source / edition<input data-n3-pressure="source" value="${esc(n3.pressureDesign?.source)}"></label></div>
- <p class="muted">Pressure membrane stresses are not pressure-thrust boundary loads. Supply actual thrust loads separately where required. Nominal stress screening only.</p></details>`;
+ <p class="muted">Pressure membrane stresses are not pressure-thrust boundary loads. Supply actual thrust loads separately where required. Nominal stress screening only.</p></details>${renderBoundaryInputs(n3,geometry,cases)}`;
 }
 export function bindNetworkInputs(host,n3,geometry,actions){
  const patch=p=>actions.updateNetwork3d?.(p),value=el=>el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?null:Number(el.value)):el.value;
@@ -79,15 +82,17 @@ export function bindNetworkInputs(host,n3,geometry,actions){
  const bind=(attr,fn)=>host.querySelectorAll('['+attr+']').forEach(el=>el.addEventListener('change',()=>fn(el.getAttribute(attr),value(el),el)));
  bind('data-n3-setting',(k,v)=>patch({[k]:v}));
  bind('data-n3-component',(k,v)=>component(k,k==='rigid'?v==='true':v));
+ bind('data-n3-bend',(k,v)=>{const s=geometry.segments.find(s=>s.id===id),df={...s?.meta?.bendFactors};if(v==null||v==='')delete df[k];else df[k]=v;component('bendFactors',Object.keys(df).length?df:null);});
  bind('data-n3-cog',(k,v)=>{const s=geometry.segments.find(s=>s.id===id);const a=[...(s?.meta?.massCenterOffsetMm??[0,0,0])];a[Number(k)]=v??0;component('massCenterOffsetMm',a);});
  bind('data-n3-arc',(k,v)=>patch({arcDrafts:{...n3.arcDrafts,[id]:{...n3.arcDrafts?.[id],[k]:v}}}));
  host.querySelector('[data-n3-apply-arc]')?.addEventListener('click',()=>{const a=Object.fromEntries([...host.querySelectorAll('[data-n3-arc]')].map(el=>[el.dataset.n3Arc,value(el)]));component('arc',{centerMm:[a.cx,a.cy,a.cz],normal:[a.nx,a.ny,a.nz],sweepRad:finite(a.sweepDeg)?a.sweepDeg*Math.PI/180:null});});
  host.querySelector('[data-n3-clear-arc]')?.addEventListener('click',()=>patch({arcDrafts:{...n3.arcDrafts,[id]:{}},componentOverrides:{...n3.componentOverrides,[id]:{...n3.componentOverrides?.[id],arc:null}}}));
  const contacts=n3.contacts??[];
- bind('data-n3-contact',(k,v,el)=>{const i=Number(el.closest('[data-n3-contact-row]').dataset.n3ContactRow);patch({contacts:contacts.map((c,j)=>i===j?{...c,[k]:k==='sign'?Number(v):v}:c)});});
+ bind('data-n3-contact',(k,v,el)=>{const i=Number(el.closest('[data-n3-contact-row]').dataset.n3ContactRow);patch({contacts:contacts.map((c,j)=>i===j?{...c,[k]:k==='sign'?Number(v):v,...(['nx','ny','nz'].includes(k)?{normal:undefined}:{})}:c)});});
  host.querySelector('[data-n3-add-contact]')?.addEventListener('click',()=>patch({contacts:[...contacts,{nodeId:'',axis:'z',sign:1,gapMm:0,frictionCoefficient:0}]}));
  host.querySelectorAll('[data-n3-remove-contact]').forEach(el=>el.addEventListener('click',()=>patch({contacts:contacts.filter((_,i)=>i!==Number(el.dataset.n3RemoveContact))})));
  const cases=n3.cases??defaultNetworkCases();
+ bindBoundaryInputs(host,n3,geometry,cases,actions);
  bind('data-n3-case',(k,v,el)=>{const i=Number(el.closest('[data-n3-case-row]').dataset.n3CaseRow);patch({cases:cases.map((c,j)=>i===j?{...c,[k]:v}:c)});});
  host.querySelector('[data-n3-add-case]')?.addEventListener('click',()=>{let i=1;while(cases.some(c=>c.id==='CASE'+i))i++;patch({cases:[...cases,{id:'CASE'+i,category:'OCCASIONAL',thermalEnabled:false,az:-9806.65}]});});
  host.querySelectorAll('[data-n3-remove-case]').forEach(el=>el.addEventListener('click',()=>patch({cases:cases.filter((_,i)=>i!==Number(el.dataset.n3RemoveCase))})));

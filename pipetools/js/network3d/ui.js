@@ -1,3 +1,4 @@
+import {renderBoundaryResults} from './boundaryInputs.js';
 import { applyNetworkComponents,networkFrameSettings,networkCaseSpec,networkCatalogRows,renderNetworkInputs,bindNetworkInputs,renderNetworkCaseResults,renderSupportResults } from './analysisInputs.js';
 import { createDefaultEngine, graphToCanonicalGeometry, projectRackLineToCanonical } from '../../../src/engine/index.js';
 import { classifyGeometryApplicability } from '../../../src/validation/index.js';
@@ -54,7 +55,7 @@ export function renderNetwork3dStrip(host, state, actions) {
     </select></label>
     <span class="chip">Shared src/engine + src/validation</span>
   </div></section>`;
-  host.querySelector('#n3d-source')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ sourceMode:e.target.value,selectedComponentId:null,contacts:undefined,componentOverrides:{},arcDrafts:{} }));
+  host.querySelector('#n3d-source')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ sourceMode:e.target.value,selectedComponentId:null,contacts:undefined,componentOverrides:{},arcDrafts:{},pressureSurfaces:[],frameSettings:{},caseNodeOverrides:{},selectedBoundaryNodeId:null }));
   host.querySelector('#n3d-solver')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ solverId: e.target.value }));
 }
 
@@ -91,7 +92,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
       <div style="background:#020617;border:1px solid var(--line);border-radius:10px;height:310px;overflow:hidden">${svg}</div>
       ${warningRows?'<div class="sd-alert-banner"><ul>'+warningRows+'</ul></div>':''}
       ${diagRows ? `<div class="sd-alert-banner"><ul>${diagRows}</ul></div>` : ''}
-      <section class="bundle-card"><h4>Calculated Stress / Reaction Output</h4><div class="bundle-table-scroll">${elRows}</div>${renderSupportResults(displayRes?.results)}</section>
+      <section class="bundle-card"><h4>Calculated Stress / Reaction Output</h4><div class="bundle-table-scroll">${elRows}</div>${renderSupportResults(displayRes?.results)}${renderBoundaryResults(displayRes?.results)}</section>
     </div>
   </section></div>`;
 

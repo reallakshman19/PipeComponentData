@@ -95,3 +95,14 @@ test('directional factor orientation is invariant under spatial rotation',()=>{
  near(base.results.componentResults.E.nominalMaxEquivalentStressMPa,rotated.results.componentResults.E.nominalMaxEquivalentStressMPa);
  near(base.results.nodeResults.B.displacement[0],rotated.results.nodeResults.B.displacement[1]);
 });
+
+import {networkCaseSpec,networkFrameSettings,renderNetworkInputs} from '../pipetools/js/network3d/analysisInputs.js';
+import {updateBoundaryField} from '../pipetools/js/network3d/boundaryInputs.js';
+test('native boundary editor preserves zero values, explicit free DOF and case overrides',()=>{
+ const g={nodes:[{id:'A',restraint:'ANCHOR'},{id:'B'}],segments:[{id:'P'}]},n={cases:[{id:'OPE',category:'OPERATING'}],contacts:[{nodeId:'B',axis:'CUSTOM',nx:0,ny:1,nz:1}],pressureSurfaces:[{id:'END1',kind:'CLOSED_END',segmentId:'P',end:'END'}],framePressureMPa:2};
+ Object.assign(n,updateBoundaryField(n,'A','BASE','restraint','z',false));
+ Object.assign(n,updateBoundaryField(n,'B','OPE','loads','x',0));
+ const p=networkCaseSpec(n,g);assert.equal(p.baseSettings.nodeOverrides.A.restraint.z,false);assert.equal(p.cases[0].settings.nodeOverrides.B.loads.x,0);
+ assert.deepEqual(p.baseSettings.contacts[0].normal,[0,1,1]);assert.equal(p.baseSettings.pressureSurfaces[0].end,'END');
+ assert.ok(renderNetworkInputs(n,g).includes('Closed-end pressure boundaries'));
+});
