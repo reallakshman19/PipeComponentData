@@ -2,11 +2,18 @@ import {escapeSvgText as esc} from '../svg/safe.js';
 import {inspectSpanStation} from './spanAnalysis.js';
 import {editSupportLayout} from './supportLayout.js';
 const num=(v,d=3)=>Number.isFinite(v)?Number(v.toFixed(d)):'—';
-export function renderDrawingTools(model){
-  return '<div class="span-drawing-tools"><div class="span-tool-row"><button type="button" id="span-fit">Fit</button><button type="button" id="span-zoom-in" aria-label="Zoom in">+</button><button type="button" id="span-zoom-out" aria-label="Zoom out">−</button><label class="span-zoom-label">Zoom <select id="span-drawing-zoom"><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option><option value="3">300%</option></select></label><button type="button" id="span-pan" aria-pressed="false">Pan</button><button type="button" id="span-select-mode" aria-pressed="true">Select</button><button type="button" id="span-support-add">+ Support</button></div>'+
-    '<div class="span-tool-row"><label>Station (m) <input type="number" step="0.001" id="span-inspect-chainage" value="0"></label><label>Support <select id="span-support-select"><option value="">Select support</option>'+model.supports.map(s=>'<option value="'+esc(s.siteId)+'">'+esc(s.siteId)+' @ '+num(s.chainageMm/1000)+' m</option>').join('')+'</select></label><button type="button" id="span-support-move">Move</button><button type="button" id="span-support-remove">Remove</button></div>'+
-    '<div class="span-diagram-tabs" role="group" aria-label="Drawing diagrams">'+[['all','All'],['shearN','SFD'],['momentNmm','BMD'],['displacementMm','Deflection'],['stressMPa','Stress']].map(([id,label])=>'<button type="button" data-span-diagram="'+id+'" aria-pressed="false">'+label+'</button>').join('')+'</div><output id="span-inspect-result" aria-live="polite"></output><p id="span-drawing-message" role="status"></p></div>';
-
+const tool=(id,label,title,pressed)=>'<button type="button" id="'+id+'" title="'+esc(title)+'" aria-label="'+esc(title)+'"'+(pressed==null?'':' aria-pressed="'+pressed+'"')+'>'+label+'</button>';
+export function renderDrawingTools(model,calculated=false){
+  return '<div class="span-drawing-tools" role="toolbar" aria-label="Engineering drawing controls" tabindex="0"><strong class="span-drawing-title" title="Engineering drawing">Drawing</strong>'+
+    '<div class="span-tool-row" role="group" aria-label="View controls">'+tool('span-fit','Fit','Fit drawing')+tool('span-zoom-in','+','Zoom in')+tool('span-zoom-out','−','Zoom out')+
+    '<select id="span-drawing-zoom" title="Drawing zoom" aria-label="Drawing zoom"><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option><option value="3">300%</option></select>'+
+    tool('span-pan','Pan','Pan drawing',false)+tool('span-select-mode','Select','Select drawing support',true)+'</div>'+
+    '<div class="span-tool-row" role="group" aria-label="Station and support controls"><label title="Station chainage in metres">m <input type="number" step="0.001" id="span-inspect-chainage" aria-label="Station (m)" value="0"></label>'+
+    '<select id="span-support-select" title="Select support" aria-label="Select support"><option value="">Select support</option>'+model.supports.map(s=>'<option value="'+esc(s.siteId)+'">'+esc(s.siteId)+' @ '+num(s.chainageMm/1000)+' m</option>').join('')+'</select>'+
+    tool('span-support-add','+ S','Add support')+tool('span-support-move','Move','Move selected support to station')+tool('span-support-remove','− S','Remove selected support')+'</div>'+
+    '<div class="span-diagram-tabs" role="group" aria-label="Drawing diagrams">'+[['all','All','All diagrams'],['shearN','SFD','Shear force diagram'],['momentNmm','BMD','Bending moment diagram'],['displacementMm','Defl.','Deflection'],['stressMPa','Stress','Bending stress']].map(([id,label,title])=>'<button type="button" data-span-diagram="'+id+'" title="'+title+'" aria-label="'+title+'" aria-pressed="false">'+label+'</button>').join('')+'</div>'+
+    (calculated?tool('span-export-svg','↓ SVG','Download complete engineering SVG'):'')+
+    '<output id="span-inspect-result" aria-live="polite" tabindex="0" aria-label="Engineering station result"></output><p id="span-drawing-message" role="status"></p></div>';
 }
 export function bindDrawingTools(host,state,actions,a){
   const svg=host.querySelector('.pipe-span-physical-drawing svg'),chain=host.querySelector('#span-inspect-chainage'),select=host.querySelector('#span-support-select'),msg=host.querySelector('#span-drawing-message'),output=host.querySelector('#span-inspect-result');
@@ -14,11 +21,12 @@ export function bindDrawingTools(host,state,actions,a){
   const write=x=>{
     const pts=inspectSpanStation(a,x);
     output.textContent=pts.length?pts.map(p=>p.side+' '+(p.sectionId??'')+' · x '+num(x/1000)+' m · V '+num(p.shearN/1000)+' kN · M '+num(p.momentNmm/1e6)+' kN·m · δ '+num(p.displacementMm)+' mm · σ '+num(p.stressMPa)+' MPa').join(' | '):'No calculated result at this chainage.';
+    output.title=output.textContent;
   };
   const setChain=x=>{chain.value=num(x/1000,6);write(x);};
   const change=(type,x=chain.value===''?NaN:Number(chain.value)*1000,siteId=select.value)=>{
     try{actions.updateSpanInput(editSupportLayout(a.model,state.spanInput,{type,chainageMm:x,siteId}));}
-    catch(e){msg.textContent=e.message;}
+    catch(e){msg.textContent=e.message;msg.title=e.message;msg.scrollIntoView?.({block:'nearest',inline:'nearest'});}
   };
   chain.addEventListener('input',()=>write(chain.value===''?NaN:Number(chain.value)*1000));
   select.addEventListener('change',()=>{const s=a.model.supports.find(s=>s.siteId===select.value);if(s)setChain(s.chainageMm);});

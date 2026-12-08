@@ -82,12 +82,33 @@ html[data-theme=dark] .span-status.span-attention strong,html[data-theme=dark] .
 .span-input-rail .span-table-scroll { margin:6px 0; }
 .span-input-rail table input { min-width:58px; }
 .span-support-pick { width:100%; }
-.span-drawing-tools { display:grid; gap:5px; margin-bottom:5px; }
-.span-tool-row { justify-content:flex-start; }
-.span-workstation .span-tool-row input#span-inspect-chainage { width:80px; }
-.span-diagram-tabs { display:flex; flex-wrap:wrap; gap:4px; }
-.span-drawing-tools output { min-height:18px; color:var(--muted); font-size:11px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.span-workstation .span-drawing-tools {
+  display:flex; flex-wrap:nowrap; align-items:center; gap:5px; min-width:0; width:100%;
+  max-width:100%; overflow-x:auto; overflow-y:hidden; scrollbar-width:thin;
+  padding:2px 1px 4px; margin-bottom:4px; white-space:nowrap;
+}
+.span-drawing-title { flex:0 0 auto; font-size:11px; color:var(--muted); padding-right:4px; }
+.span-drawing-tools .span-tool-row,.span-drawing-tools .span-diagram-tabs {
+  display:flex; flex:0 0 auto; flex-wrap:nowrap; align-items:center; gap:3px;
+  padding-right:5px; border-right:1px solid var(--line);
+}
+.span-workstation .span-drawing-tools button { flex:0 0 auto; padding:4px 6px; font-size:11px; }
+.span-workstation .span-drawing-tools input:not([type=checkbox]),.span-workstation .span-drawing-tools select {
+  padding:4px 5px; font-size:11px; flex:0 0 auto; width:auto;
+}
+.span-workstation .span-drawing-tools #span-inspect-chainage { width:66px; }
+.span-workstation .span-drawing-tools #span-support-select { width:125px; text-overflow:ellipsis; }
+.span-drawing-tools label { flex:0 0 auto; }
+.span-drawing-tools output {
+  flex:1 0 160px; min-width:160px; max-width:100%; overflow-x:auto; overflow-y:hidden;
+  scrollbar-width:thin; white-space:nowrap; color:var(--muted); font-size:10px; font-variant-numeric:tabular-nums;
+}
+.span-drawing-tools p { flex:0 0 auto; max-width:280px; overflow-x:auto; white-space:nowrap; color:var(--amber); font-size:11px; }
 .span-drawing-tools p:empty { display:none; }
+@media(max-width:760px) {
+  .span-workstation .span-drawing-tools { padding-bottom:5px; }
+  .span-workstation .span-drawing-tools button,.span-workstation .span-drawing-tools select,.span-workstation .span-drawing-tools input:not([type=checkbox]) { min-height:34px; }
+}
 .span-workstation .pipe-span-physical-drawing { overflow:auto; max-width:100%; min-width:0; width:100%; }
 .span-workstation .pipe-span-physical-drawing .svg-card { width:100%; min-width:640px; padding:0; border-radius:4px; }
 .span-workstation .pipe-span-physical-drawing svg { display:block; width:100%; height:auto; max-height:none; }
