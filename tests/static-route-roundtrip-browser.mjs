@@ -80,9 +80,26 @@ try{
     report.push({route:route.workspace,viewport:viewport.width,archiveId:id,rows,worker:route.workspace==='NETWORK_3D',status:'PASS'});
     console.log('C2 ROUTE '+JSON.stringify(report.at(-1)));
    }
+   // Actual standalone route, downloads and history on both viewports.
+   await page.locator('[data-module="2D Bundle Calc"]').click();await page.locator('[data-bundle-nav="simp"]').click();
+   const panel=await openRecord(page),label='STANDALONE_SIMPLIFIED-'+viewport.width;
+   const before=JSON.parse(await download(page,'[data-engineering-export="json"]',label+'.json'));
+   assert.equal(before.workspace,'STANDALONE_SIMPLIFIED');assert.equal(before.selectedCaseId,'THERMAL');assert.ok(before.geometry.segments.length);assert.ok(before.outputs.reactions.length);
+   for(const row of before.outputs.reactions){const reaction=before.result.results.nodeResults[row.nodeId].reaction;[...row.forceN,...row.momentNmm].forEach((v,i)=>near(v,-reaction[i],label+' signed '+i));}
+   const csv=await download(page,'[data-engineering-export="csv"]',label+'.csv');assert.match(csv,/"THERMAL"/);
+   await panel.locator('[data-engineering-archive="save"]').click();await page.waitForFunction(()=>document.querySelector('[data-engineering-history]')?.textContent.startsWith('Saved '));
+   const id=(await panel.locator('[data-engineering-history]').textContent()).slice(6);await page.reload();const reloaded=await openRecord(page);
+   const after=JSON.parse(await download(page,'[data-engineering-export="json"]',label+'-reload.json'));assert.deepEqual(after.outputs.reactions,before.outputs.reactions);
+   await reloaded.locator('[data-engineering-archive="list"]').click();await reloaded.locator('[data-engineering-history] button').first().waitFor({state:'visible'});
+   const saved=JSON.parse(await download(page,'[data-engineering-history] button',label+'-archive.json'));assert.equal(saved.id,id);assert.deepEqual(saved.outputs.reactions,before.outputs.reactions);
+   report.push({route:'STANDALONE_SIMPLIFIED',viewport:viewport.width,archiveId:id,rows:before.outputs.reactions,status:'PASS'});
+   console.log('D3 ROUTE '+JSON.stringify(report.at(-1)));
+   // Exercise real browser quota, not an emulated localStorage exception.
+   const recovery=await page.evaluate(async()=>{const {persistEngineeringSession}=await import('/pipetools/js/storage/sessionRestore.js'),{loadRecoverySession}=await import('/pipetools/js/storage/sessionRecovery.js');const text='x'.repeat(6*1024*1024);const state={activeModule:'2D Bundle Calc',network3d:{largeEngineeringInput:text}};const statuses=[];const saved=await persistEngineeringSession(state,{filters:{component:'PIPE'}},s=>statuses.push({persisted:s.persisted,pending:s.pending,medium:s.medium}));const stored=await loadRecoverySession();return {medium:saved.medium,persisted:saved.persisted,bytes:stored?.engineering?.network3d?.largeEngineeringInput?.length,statuses};});
+   assert.equal(recovery.medium,'IndexedDB');assert.equal(recovery.persisted,true);assert.equal(recovery.bytes,6*1024*1024);console.log('D3 QUOTA '+JSON.stringify(recovery));
   }finally{await ctx.close();}
  }
- assert.equal(report.length,6);assert.deepEqual(errors,[]);
+ assert.equal(report.length,8);assert.deepEqual(errors,[]);
 }finally{
  await writeFile(path.join(work,'static-route-roundtrip.json'),JSON.stringify({report,errors},null,2));await browser.close();await new Promise(resolve=>server.close(resolve));
 }

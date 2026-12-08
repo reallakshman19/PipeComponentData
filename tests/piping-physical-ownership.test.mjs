@@ -212,3 +212,30 @@ test('IR D1 G2 explicit zero owner total remains zero rather than geometric weig
  const g=irOwnerFixture(4,()=>({massKg:0,massScope:'OWNER'})),r=solveSpatialFrameKernel(g,settings);
  near(r.results.totalMassKg,0);near(r.results.nodeResults.IR0.reaction[2],0);
 });
+
+// Independent pressure and junction statics. Explicit benchmark inputs, no source catalog claims.
+test('IR D2 C1 closed-end pressure thrust and transverse Poisson strain do not duplicate axial load',()=>{
+ const g=irOwnerFixture(1,()=>({massKg:0}));g.segments[0].type='PIPE';
+ const P=2,E=200000,nu=.3,A=Math.PI/4*(100**2-90**2),Ab=Math.PI/4*90**2,F=P*Ab,sigma=F/A;
+ const r=solveSpatialFrameKernel(g,{...settings,accelerationMmS2:[0,0,0],poisson:nu,pressure:{internalMPa:P,axialBasis:'AXIAL_INCLUDED_IN_FRAME'},pressureMPa:P,pressureSurfaces:[{id:'cap',kind:'CLOSED_END',segmentId:'IR-S0',end:'END'}]});
+ near(r.results.nodeResults.IR0.reaction[0],-F);near(r.results.nodeResults.IR1.displacement[0],1000*sigma*(1-2*nu)/E);near(r.results.elementResults['IR-S0'].pressure.stress.closedEndAxialMPa,sigma);
+});
+test('IR D2 C2 duplicate pressure ports counted once with warning',()=>{
+ const g=irOwnerFixture(1,()=>({massKg:0}));g.segments[0].type='PIPE';
+ const surfaces=['first','second'].map(id=>({id,kind:'CLOSED_END',segmentId:'IR-S0',end:'END'})),r=solveSpatialFrameKernel(g,{...settings,accelerationMmS2:[0,0,0],pressureMPa:2,pressureSurfaces:surfaces});
+ near(r.results.nodeResults.IR0.reaction[0],-2*Math.PI/4*90**2);assert.equal(r.status,'PARTIAL');assert.ok(r.warnings.some(w=>w.includes('duplicate omitted')));
+});
+test('IR D2 C3 flexible junction axial extension, signed wrench and energy',()=>{
+ const g={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'J1',x:500,y:0,z:0},{id:'J2',x:500,y:0,z:0},{id:'B',x:1000,y:0,z:0,meta:{loads:{x:1000}}}],segments:[['s1','A','J1'],['s2','J2','B']].map(([id,startNodeId,endNodeId])=>({id,startNodeId,endNodeId,type:'PIPE',diameter:100,thickness:5,material:'Carbon Steel',meta:{massKg:0}})),junctions:[{id:'J',startNodeId:'J1',endNodeId:'J2',axis:[1,0,0],stiffness:[5000,5000,5000,1e8,1e8,1e8],source:'Explicit analytical benchmark input'}]};
+ const A=Math.PI/4*(100**2-90**2),expected=1000*1000/(200000*A)+.2;
+ for(const linearSolver of ['dense','sparse']){const r=solveSpatialFrameKernel(g,{...settings,linearSolver,accelerationMmS2:[0,0,0]});near(r.results.nodeResults.B.displacement[0],expected);near(r.results.nodeResults.A.reaction[0],-1000);near(r.results.junctionResults.J.relativeLocalDof[0],.2);near(r.results.junctionResults.J.localWrench[0],1000);near(r.results.junctionResults.J.energyNmm,100);}
+});
+test('IR D2 G1 pressure load-factor zero and doubled pressure scale signed load without changing geometry',()=>{
+ const g=irOwnerFixture(1,()=>({massKg:0}));g.segments[0].type='PIPE';const before=JSON.stringify(g);
+ for(const P of [0,2,4]){const r=solveSpatialFrameKernel(g,{...settings,accelerationMmS2:[0,0,0],pressureMPa:P,pressureSurfaces:[{id:'cap',kind:'CLOSED_END',segmentId:'IR-S0',end:'END'}]});near(r.results.nodeResults.IR0.reaction[0],-P*Math.PI/4*90**2);}
+ assert.equal(JSON.stringify(g),before);
+});
+test('IR D2 G2 pressure on tapered section retains mechanical result with explicit partial warning',()=>{
+ const g=irOwnerFixture(1,()=>({massKg:0,outletOdMm:50,outletWallMm:4}));g.segments[0].type='REDUCER';
+ const r=solveSpatialFrameKernel(g,{...settings,pressure:{internalMPa:2,axialBasis:'CLOSED_END_EXTENSION'}});assert.equal(r.status,'PARTIAL');assert.ok(r.warnings.some(w=>w.includes('tapered reducer unavailable')));
+});

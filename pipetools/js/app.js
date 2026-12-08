@@ -18,7 +18,7 @@ import { createSearchController } from './search/searchController.js';
 import { createInitialSectionDesignerState } from './sectionDesigner/state.js';
 import { applySectionDesignerAction, ensureSectionCatalogLoaded } from './sectionDesigner/ui.js';
 import { applyTheme, loadSettings, resetSettings as resetStoredSettings, saveSettings, toggleTheme as toggleStoredTheme } from './settings/settingsStore.js';
-import { captureSessionSnapshot, restoreSessionOnBoot } from './storage/sessionRestore.js';
+import { persistEngineeringSession, restoreSessionOnBoot } from './storage/sessionRestore.js';
 import { updateUiScope } from './uiScopePatch.js';
 import { bindDelegatedCopyButtons } from './utils/copyHelper.js';
 import { applyValveCanvasPolicy } from './valveCanvasPolicy.js';
@@ -184,8 +184,17 @@ const searchController = createSearchController({
   persistSession,
 });
 
+let sessionSequence=0;
 function persistSession() {
-  captureSessionSnapshot(state, pipeSpecState);
+  const sequence=++sessionSequence;
+  void persistEngineeringSession(state,pipeSpecState,status=>{if(sequence!==sessionSequence)return;showSessionPersistence(status);});
+}
+function showSessionPersistence(status){
+  let box=document.getElementById('engineering-session-status');
+  if(!status.message){box?.remove();return;}
+  if(!box){box=document.createElement('div');box.id='engineering-session-status';box.setAttribute('role','status');box.style.cssText='position:fixed;bottom:8px;right:8px;z-index:1000;max-width:min(90vw,440px);padding:8px;background:var(--surface,#253044);color:var(--text,#fff);border:1px solid currentColor;border-radius:6px';document.body.append(box);}
+  box.replaceChildren(document.createTextNode(status.message));
+  if(!status.persisted&&!status.pending){const button=document.createElement('button');button.textContent='Download recovery JSON';button.onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(status.payload)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='pipetools-session-recovery.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};box.append(' ',button);}
 }
 
 start().catch((error) => showFatal(error));

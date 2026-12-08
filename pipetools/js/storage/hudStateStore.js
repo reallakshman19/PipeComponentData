@@ -1,3 +1,4 @@
+import {clearRecoverySession} from './sessionRecovery.js';
 const KEYS = {
   specsHudOpen: 'pipetools.hud.specsOpen.v1',
   specDockOpen: 'pipetools.hud.specDockOpen.v1',
@@ -87,16 +88,17 @@ export function loadSessionState() {
       searchQuery: typeof parsed.searchQuery === 'string' ? parsed.searchQuery : '',
       selectedRowId: parsed.selectedRowId == null ? null : String(parsed.selectedRowId),
       engineering:parsed.engineering??null,
+      updatedAt:Number.isFinite(parsed.updatedAt)?parsed.updatedAt:0,
     };
   } catch {
-    s.removeItem(KEYS.session);
     return null;
   }
 }
 
+let latestTimestamp=0;
 export function saveSessionState(snapshot = {}) {
   const s = storage();
-  if (!s || !snapshot || typeof snapshot !== 'object') return null;
+  if (!snapshot || typeof snapshot !== 'object') return null;
   const payload = {
     activeModule: typeof snapshot.activeModule === 'string' ? snapshot.activeModule : 'PipeSpec DB',
     component: typeof snapshot.component === 'string' ? snapshot.component.toUpperCase() : null,
@@ -104,14 +106,16 @@ export function saveSessionState(snapshot = {}) {
     searchQuery: typeof snapshot.searchQuery === 'string' ? snapshot.searchQuery : '',
     selectedRowId: snapshot.selectedRowId == null ? null : String(snapshot.selectedRowId),
     engineering:snapshot.engineering??null,
-    updatedAt: Date.now(),
+    updatedAt: latestTimestamp=Math.max(Date.now(),latestTimestamp+1),
   };
   try {
+    if(!s)throw Error('Local storage unavailable');
     s.setItem(KEYS.session, JSON.stringify(payload));
-  } catch { /* ignore quota failures */ }
-  return payload;
+    return {...payload,persisted:true};
+  } catch(error) { return {...payload,persisted:false,storageError:error?.message??String(error)}; }
 }
 
 export function clearSessionState() {
-  storage()?.removeItem(KEYS.session);
+  try{storage()?.removeItem(KEYS.session);}catch{/* Recovery clear still attempted. */}
+  return clearRecoverySession().catch(()=>false);
 }
