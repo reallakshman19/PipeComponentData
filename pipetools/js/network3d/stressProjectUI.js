@@ -128,11 +128,11 @@ export function bindStressProjectPanel(host,state,geom,baseSettings,actions){
       if(a==='calculateLocal'){cancelStressCalculation();try{publishResult(solveStressProjectKernel({geometry:geom,project}));}catch(e){publishResult({status:'UNDEFINED',warnings:[e.message],results:{}});}return;}
       runStressCalculation(geom,project).then(publishResult,e=>actions.failNetworkStressJob?.(scope,jobId,e.message+' Use local calculation if worker unavailable.'));return;
     }
-    if(a==='history'){listCalculationRecords(state.network3d?.project?.id??scope).then(rows=>actions.publishNetworkCalculationHistory?.(scope,rows.sort((a,b)=>b.createdAt.localeCompare(a.createdAt))),e=>announce(e.message));return;}
+    if(a==='history'){listCalculationRecords(scope.startsWith('project:')?scope.slice(8):scope).then(rows=>actions.publishNetworkCalculationHistory?.(scope,rows.sort((a,b)=>b.createdAt.localeCompare(a.createdAt))),e=>announce(e.message));return;}
     if(a==='exportHistory'){const h=state.network3d?.calculationHistory?.[scope]?.[i];if(h)downloadCalculationFile(h.id+'.calculation.json',JSON.stringify(h,null,2),'application/json');return;}
     if(['archive','exportRun','exportCsv'].includes(a)){
       const saved=state.network3d?.stressResults?.[scope];if(!saved||saved.signature!==signature)return;
-      const record=createCalculationRecord({id:'RUN-'+(globalThis.crypto?.randomUUID?.()??Date.now()),projectId:state.network3d?.project?.id??scope,projectRevision:state.network3d?.project?.revision??null,signature,geometry:geom,project,result:saved.result,createdAt:new Date().toISOString()});
+      const record=createCalculationRecord({id:'RUN-'+(globalThis.crypto?.randomUUID?.()??Date.now()),projectId:scope.startsWith('project:')?scope.slice(8):scope,projectRevision:scope.startsWith('project:')?state.network3d?.project?.revision??null:null,signature,geometry:geom,project,result:saved.result,createdAt:new Date().toISOString()});
       if(a==='exportRun')downloadCalculationFile(record.id+'.calculation.json',JSON.stringify(record,null,2),'application/json');
       if(a==='exportCsv')downloadCalculationFile(record.id+'.stress.csv',stressRecordCsv(record),'text/csv;charset=utf-8');
       if(a==='archive')saveCalculationRecord(record).then(()=>announce('Calculation saved in history.'),e=>announce(e.message+' Export remains available.'));

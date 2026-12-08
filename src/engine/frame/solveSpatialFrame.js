@@ -126,7 +126,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
   const solved=contact?.solved??solve(applied,actualFixed,spring),localU=solved.u,u=rigid.expand(basis.toGlobal(localU));
   const reaction=multiply(localU).map((v,i)=>v-applied[i]),localReaction=contact?.reactions??reaction.map((v,i)=>actualFixed.has(i)?v:-spring[i]*localU[i]);
   const supportReaction=basis.toGlobal(localReaction);
-  const rigidLinkResults=rigid.records(u,(useSparse?sparseMultiply(K,u):mv(K,u)).map((v,i)=>v-factors.m*mechanical[i]-factors.t*(rhs[i]-mechanical[i])));
+  const rigidLinkResults=rigid.roots.size?rigid.records(u,(useSparse?sparseMultiply(K,u):mv(K,u)).map((v,i)=>v-factors.m*mechanical[i]-factors.t*(rhs[i]-mechanical[i]))):[];
   const freeResidualMax=contact?.residual??free.reduce((m,i)=>Math.max(m,Math.abs(reaction[i]+spring[i]*localU[i])),0);
   const workDone=.5*dot(free.map(i=>localU[i]),free.map(i=>applied[i]));
   const restartCheckpoint=writeContactRestart(contact,restartSignature,localU);

@@ -535,3 +535,89 @@ test('optional common reference modulus reanalysis retains physical load states 
   assert.equal(r.results.combinations.D.records.P.referenceModulusBasis.method,'COMMON_MODULUS_REANALYSIS');
   assert.equal(r.results.combinations.D.records.P.status,'PARTIAL');
 });
+
+import {createReusableFrameSolver} from '../src/engine/frame/reusableFactor.js';
+import {createCalculationRecord,stressRecordCsv} from '../pipetools/js/network3d/calculationArchive.js';
+import {createNetworkStressJobActions} from '../pipetools/js/network3d/stressJobActions.js';
+import {renderConstraintEditors} from '../pipetools/js/network3d/constraintEditors.js';
+test('reusable dense and sparse factorizations handle changed RHS and prescribed movements',()=>{
+  const K=[[2,-1,0],[-1,2,-1],[0,-1,1]],spring=[0,0,0];
+  for(const sparse of [false,true]){
+    const matrix=sparse?K.map(r=>new Map(r.map((v,i)=>[i,v]).filter(([,v])=>v))):K;
+    const f=createReusableFrameSolver(matrix,{sparse,cacheSize:2});
+    const first=f.solve([0,0,1],new Map([[0,0]]),spring);
+    near(first.u[1],1);near(first.u[2],2);
+    const second=f.solve([0,0,2],new Map([[0,.5]]),spring);
+    near(second.u[1],2.5);near(second.u[2],4.5);
+    assert.equal(f.metrics.factorizations,1);assert.equal(f.metrics.reusedFactorizations,1);
+    f.solve([0,0,2],new Map([[0,0]]),[0,1,0]);assert.equal(f.metrics.factorizations,2);
+  }
+});
+test('contact factorization reuse preserves biaxial friction solution and reduces actual factorizations',()=>{
+  const g=contactModel({x:1000,y:200,z:-1000},{normalAxis:'z',frictionCoefficient:.3});
+  const settings={...noGravity,linearSolver:'sparse',contactLoadSteps:12};
+  const a=solveSpatialFrameKernel(g,{...settings,factorizationCacheSize:0});
+  const b=solveSpatialFrameKernel(g,{...settings,factorizationCacheSize:16});
+  assert.equal(a.status,'CALCULATED');assert.equal(b.status,'CALCULATED');
+  a.results.nodeResults.B.displacement.forEach((v,i)=>near(v,b.results.nodeResults.B.displacement[i]));
+  a.results.contactResults.B.forceN.forEach((v,i)=>near(v,b.results.contactResults.B.forceN[i]));
+  assert.ok(b.results.solverStatistics.factorizations<a.results.solverStatistics.factorizations);
+  assert.ok(b.results.solverStatistics.reusedFactorizations>0);
+  console.log('IR R06 factorization benchmark',JSON.stringify({uncached:a.results.solverStatistics,cached:b.results.solverStatistics}));
+});
+test('exact rigid link transfers eccentric force and rotation without extra elastic energy',()=>{
+  const g=contactModel({},null);g.nodes.push({id:'C',x:1200,y:0,z:0,restraint:'FREE',meta:{loads:{y:1000}}});g.rigidLinks=[{masterNodeId:'B',slaveNodeId:'C'}];
+  const expected=1000*(1000**3/3+200*1000**2+200**2*1000)/(contactE*contactI);
+  for(const linearSolver of ['dense','sparse']){
+    const r=solveSpatialFrameKernel(g,{...noGravity,linearSolver});
+    assert.equal(r.status,'CALCULATED');near(r.results.nodeResults.C.displacement[1],expected);
+    near(r.results.nodeResults.A.reaction[1],-1000);near(r.results.nodeResults.A.reaction[5],-1200000,1e-5);
+    near(r.results.rigidLinkResults[0].slaveWrench[1],-1000);near(r.results.rigidLinkResults[0].masterWrench[5],200000,1e-5);
+    near(r.results.rigidLinkResults[0].kinematicResidual,0);near(r.strainEnergyNmm,.5*1000*expected);
+    assert.ok(r.results.globalEquilibrium.every(v=>Math.abs(v)<1e-6));
+  }
+});
+test('rigid link chains transfer moments to root and reject incompatible cycle',()=>{
+  const g=contactModel({},null);g.nodes.push({id:'C',x:1200,y:0,z:0,restraint:'FREE'},{id:'D',x:1400,y:0,z:0,restraint:'FREE',meta:{loads:{y:1000}}});
+  g.rigidLinks=[{masterNodeId:'B',slaveNodeId:'C'},{masterNodeId:'C',slaveNodeId:'D'}];
+  const r=solveSpatialFrameKernel(g,noGravity);near(r.results.nodeResults.A.reaction[5],-1400000,1e-5);
+  near(r.results.rigidLinkResults.find(l=>l.slaveNodeId==='C').masterWrench[5],400000,1e-5);
+  g.rigidLinks.push({masterNodeId:'D',slaveNodeId:'B'});assert.throws(()=>solveSpatialFrameKernel(g,noGravity),/cycle/);
+});
+test('opposing rigid clearance stops activate independently and orthogonal compliant stops coexist',()=>{
+  const g=contactModel({y:1000,z:-1000},null);
+  g.nodes[1].meta.contacts=[{id:'positive',normalAxis:'y',normalSign:-1,gapMm:.2},{id:'negative',normalAxis:'y',normalSign:1,gapMm:.2},{id:'bottom',normalAxis:'z',normalStiffnessNPerMm:500}];
+  const run=()=>solveSpatialFrameKernel(g,noGravity);
+  const p=run();assert.equal(p.status,'CALCULATED');near(p.results.nodeResults.B.displacement[1],.2);
+  near(p.results.contactResults['B:positive'].normalReactionN,1000-.2*lateralK);assert.equal(p.results.contactResults['B:negative'].state,'OPEN');
+  near(p.results.contactResults['B:bottom'].normalReactionN,500*1000/(500+lateralK));
+  g.nodes[1].meta.loads.y=-1000;const n=run();near(n.results.nodeResults.B.displacement[1],-.2);assert.equal(n.results.contactResults['B:positive'].state,'OPEN');
+  near(n.results.contactResults['B:negative'].normalReactionN,1000-.2*lateralK);
+  assert.match(renderConstraintEditors(g,{},p),/Additional stops/);
+});
+test('restart checkpoint transfers friction memory through different stiffness and load vector',()=>{
+  const g=contactModel({z:-1000},{normalAxis:'z',frictionCoefficient:.3},{thermalStrain:.001});
+  const first=solveSpatialFrameKernel(g,noGravity),checkpoint=JSON.parse(JSON.stringify(first.results.restartCheckpoint));
+  const continued=solveSpatialFrameKernel(g,{...noGravity,contactRestart:checkpoint,memberCaseOverrides:{P:{modulusMPa:100000,thermalStrain:0}},nodeLoadTerms:[{nodeId:'B',dof:'z',value:-1000,mode:'ADD'}]});
+  assert.equal(continued.status,'CALCULATED');near(continued.results.contactResults.B.normalReactionN,2000);
+  near(continued.results.contactResults.B.forceN[0],600);near(continued.results.nodeResults.B.displacement[0],600/(axialK/2));
+  assert.equal(continued.results.contactHistory.path,'DISCRETE_CONTINUATION');
+  const changed={...g,nodes:g.nodes.map(n=>n.id==='B'?{...n,x:1100}:n)};
+  assert.throws(()=>solveSpatialFrameKernel(changed,{...noGravity,contactRestart:checkpoint}),/checkpoint does not match/);
+});
+test('project operating case continuation preserves previous physical states',()=>{
+  const g=contactModel({z:-1000},{normalAxis:'z',frictionCoefficient:.3},{thermalStrain:.001});
+  const r=solveStressProjectKernel({geometry:g,project:{frameSettings:noGravity,cases:[{id:'HOT',kind:'OPERATING'},{id:'COLD',kind:'OPERATING',continueFromCaseId:'HOT',settings:{caseThermalStrain:0}}],combinations:[]}});
+  near(r.results.frames.HOT.results.nodeResults.B.displacement[0],1-300/axialK);
+  near(r.results.frames.COLD.results.nodeResults.B.displacement[0],300/axialK);
+  assert.equal(r.results.frames.COLD.results.continuationBasis.previousCaseId,'HOT');
+});
+test('immutable calculation records retain snapshots, quote CSV and ignore stale worker results',()=>{
+  const g=pressureGeom(),result={status:'PARTIAL',results:{combinations:{C:{records:{P:{sourceMemberId:'=1+1',status:'PARTIAL',stressMPa:12,warnings:['x,y']}}}}}};
+  const record=createCalculationRecord({id:'R1',projectId:'P1',projectRevision:2,signature:'s',geometry:g,project:{cases:[]},result,createdAt:'2026-12-08T00:00:00Z'});
+  g.nodes[0].x=99;result.status='FAILED';assert.equal(record.geometry.nodes[0].x,0);assert.equal(record.result.status,'PARTIAL');
+  const csv=stressRecordCsv(record);assert.match(csv,/"12"/);assert.match(csv,/"'=1\+1"/);assert.match(csv,/"x,y"/);
+  const state={network3d:{}},actions=createNetworkStressJobActions(state,()=>{}),old=actions.beginNetworkStressJob('scope','old'),latest=actions.beginNetworkStressJob('scope','new');
+  actions.completeNetworkStressJob('scope',old,{signature:'old'});assert.equal(state.network3d.stressResults,undefined);
+  actions.completeNetworkStressJob('scope',latest,{signature:'new'});assert.equal(state.network3d.stressResults.scope.signature,'new');
+});
