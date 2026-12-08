@@ -67,7 +67,7 @@ function supportInput(s,field,value,placeholder='') {
 export function bindContinuousSpanEvents(host, state, actions) {
   if (typeof host?.querySelector !== 'function') return;
   bindVariableSectionEvents(host,state,actions);
-  host.querySelector('#span-support-positions')?.addEventListener('change',e=>actions.updateSpanInput({supportPositionsCsv:e.target.value}));
+  host.querySelector('#span-support-positions')?.addEventListener('change',e=>actions.updateSpanInput({supportPositionsCsv:e.target.value,supportLayoutMode:e.target.value.trim()?'EXPLICIT':'AUTO'}));
   host.querySelector('#span-export-svg')?.addEventListener('click',()=>{
     const source=host.querySelector('.pipe-span-physical-drawing svg');if(!source)return;
     const copy=source.cloneNode(true);copy.setAttribute('xmlns','http://www.w3.org/2000/svg');

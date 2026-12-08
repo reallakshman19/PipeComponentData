@@ -12,9 +12,8 @@ export function editSupportLayout(model,input,edit){
     else if(edit.type==='ADD')list.push({old:null,x,props:{twoWay:false}});
     else throw Error('Unknown support edit.');
   }
-  if(!list.length)throw Error('No support remains. Use the chainage field to specify a new layout.');
   list.sort((a,b)=>a.x-b.x);
   if(list.some((s,i)=>i&&s.x===list[i-1].x))throw Error('Coincident supports need an explicit shared-restraint model.');
   const supportOverrides=Object.fromEntries(list.map((s,i)=>[id(i),s.props]));
-  return {supportPositionsCsv:list.map(s=>String(s.x/1000)).join(','),supportOverrides};
+  return {supportLayoutMode:'EXPLICIT',supportPositionsCsv:list.map(s=>String(s.x/1000)).join(','),supportOverrides};
 }

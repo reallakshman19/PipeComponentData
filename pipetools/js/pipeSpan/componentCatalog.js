@@ -16,7 +16,7 @@ export function createPipeSpanActions(state,root,requestRender,defaults){
     replaceSpanProject(p){applySpanProject(state,p);requestRender();},
     useLiveSpanSources(){state.spanProjectAssets=null;requestRender();},
     setSpanMetadata(p){state.spanProjectMetadata={...state.spanProjectMetadata,...p};requestRender();},
-    saveSpanBrowser(){return saveSpanProject(createSpanProject(state.spanInput,effectiveSpanAssets(state),state.spanProjectMetadata));},
+    saveSpanBrowser(metadata=state.spanProjectMetadata){state.spanProjectMetadata=metadata;return saveSpanProject(createSpanProject(state.spanInput,effectiveSpanAssets(state),metadata));},
     restoreSpanBrowser(){const p=readSpanProject();if(!p)return false;applySpanProject(state,p);requestRender();return true;},
     updateSpanInput(next){
       const merged={...state.spanInput,...next};

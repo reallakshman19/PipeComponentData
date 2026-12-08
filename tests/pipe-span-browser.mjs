@@ -75,6 +75,25 @@ try{
   assert.equal(await drawing.locator('[data-support-id]').count(),2);
   await edit('#span-support-positions','5,1');await page.waitForFunction(()=>!document.querySelector('.pipe-span-physical-drawing svg'));
   await edit('#span-support-positions','0,6');await drawing.waitFor({state:'visible'});
+  await page.locator('#span-case-compare').click();await wait();
+  assert.equal(await page.locator('[data-span-case]').count(),3);
+  await edit('#span-inspect-chainage',4);assert.match(await page.locator('#span-inspect-result').textContent(),/V .*kN/);
+  await select('#span-support-select','S2');await edit('#span-inspect-chainage',5);
+  await page.locator('#span-support-move').click();await wait();assert.equal(await page.locator('#span-support-positions').inputValue(),'0,5');
+  await edit('#span-inspect-chainage',2);await page.locator('#span-support-add').click();await wait();assert.equal(await page.locator('#span-support-positions').inputValue(),'0,2,5');
+  await select('#span-support-select','S2');await page.locator('#span-support-remove').click();await wait();assert.equal(await page.locator('#span-support-positions').inputValue(),'0,5');
+  await select('#span-drawing-zoom','2');assert.match(await drawing.locator('..').getAttribute('style'),/200%/);
+  await edit('#span-project-name','PS-05 test line');await edit('#span-project-reference','Rev 05');
+  const save=async(id,name)=>{const dl=page.waitForEvent('download');await page.locator(id).click();const file=path.join(workspace,name);await (await dl).saveAs(file);return file;};
+  const projectFile=await save('#span-save-file','pipe-span.project.json');
+  const saved=JSON.parse(await readFile(projectFile,'utf8'));assert.equal(saved.metadata.reference,'Rev 05');assert.equal(saved.input.supportPositionsCsv,'0,5');
+  await page.locator('#span-save-browser').click();await wait();assert.match(await page.locator('#span-project-message').textContent(),/saved in browser/);
+  await edit('#span-support-positions','0,6');await page.locator('#span-restore-browser').click();await wait();assert.equal(await page.locator('#span-support-positions').inputValue(),'0,5');
+  await edit('#span-support-positions','0,6');await page.locator('#span-project-file').setInputFiles(projectFile);await wait();assert.equal(await page.locator('#span-support-positions').inputValue(),'0,5');
+  assert.match(await page.locator('#span-source-mode').textContent(),/Saved source snapshot/);
+  const htmlFile=await save('#span-export-report','pipe-span-report.html'),csvFile=await save('#span-export-csv','pipe-span-results.csv'),jsonFile=await save('#span-export-results','pipe-span-results.json');
+  assert.match(await readFile(htmlFile,'utf8'),/PS-05 test line/);assert.match(await readFile(csvFile,'utf8'),/SECTION/);assert.equal(JSON.parse(await readFile(jsonFile,'utf8')).status,'CALCULATED');
+  await page.screenshot({path:path.join(workspace,'pipe-span-workbench.png')});
   assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({status:'PASS',profile,checks:13,variableSections:true,componentLoads:true,independentSupports:true,weightNPerM:w,desktop:true,mobile:true,download:true,invalidGeometryNoStaleSvg:true}));
+  console.log(JSON.stringify({status:'PASS',profile,checks:23,projectRoundtrip:true,caseComparison:true,supportEditing:true,reportExports:true,variableSections:true,componentLoads:true,independentSupports:true,weightNPerM:w,desktop:true,mobile:true,download:true,invalidGeometryNoStaleSvg:true}));
 }catch(e){console.error('Pipe Span UI state',await page.evaluate(()=>({nps:document.querySelector('#span-nps')?.value,geometry:document.querySelector('#span-geometrySource')?.value,catalogCount:document.querySelector('#span-geometrySource')?.dataset.catalogCount,schedules:[...document.querySelectorAll('#span-schedule option')].map(x=>x.value),warning:[...document.querySelectorAll('.pipe-span-scroll .warn')].map(x=>x.textContent)})),errors);await page.screenshot({path:path.join(workspace,'pipe-span-failure.png'),fullPage:true}).catch(()=>{});throw e;}finally{await ctx.close();await new Promise(resolve=>server.close(resolve));}

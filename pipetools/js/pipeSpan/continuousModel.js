@@ -47,8 +47,8 @@ export function buildContinuousSpanModel(input={},result={},assets={}){
   }
   const endMm=chain+(overhangM??0)*1000;
   const supportPositionsCsv=String(input.supportPositionsCsv??'');
-  if(supportPositionsCsv.trim()){
-    const positions=supportPositionsCsv.trim().split(/[,\s]+/).map(numeric);
+  if(supportPositionsCsv.trim()||input.supportLayoutMode==='EXPLICIT'){
+    const positions=supportPositionsCsv.trim()?supportPositionsCsv.trim().split(/[,\s]+/).map(numeric):[];
     if(positions.some((x,i)=>x===null||x<0||x*1000>endMm||(i>0&&x<=positions[i-1])))warnings.push('Support chainages must be strictly increasing and inside declared pipe length.');
     else supports=positions.map((x,i)=>({siteId:i?'S'+(i+1):'S1 (Anchor)',chainageMm:x*1000,twoWay:i===0}));
   }
@@ -57,7 +57,7 @@ export function buildContinuousSpanModel(input={},result={},assets={}){
   warnings.push(...variable.errors);notices.push(...variable.notices);
   for(const s of sections)loads.push({startMm:s.startMm,endMm:s.endMm,forceN:s.forceN,sectionId:s.id});
   const gravityCase=input.gravityCase??'OPERATING';
-  const records=(Array.isArray(input.componentLoads)?input.componentLoads:[]).map(c=>c.massMode==='REPLACE'&&!input.componentMassResolved&&gravityCase!=='OPERATING'?{...c,massKg:c[gravityCase==='HYDROTEST'?'hydrotestMassKg':'emptyMassKg']??null}:c);
+  const records=(Array.isArray(input.componentLoads)?input.componentLoads:[]).map(c=>c.massMode==='REPLACE'&&gravityCase!=='OPERATING'?{...c,massKg:c[gravityCase==='HYDROTEST'?'hydrotestMassKg':'emptyMassKg']??null}:c);
   const component=buildComponentLoads(records,sections,endMm,assets);
   loads.push(...component.loads);warnings.push(...component.errors);notices.push(...component.notices);
   for(const support of supports){
