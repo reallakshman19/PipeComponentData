@@ -1,3 +1,4 @@
+import {sharedOwnerPatches,ownerInputKeys} from './physicalOwnerEdits.js';
 import {resolveMemberCatalogSection} from '../../../src/engine/props/catalogSection.js';
 import {catalogRowMatchesMember} from '../../../src/engine/props/componentMass.js';
 import {renderBoundaryInputs,bindBoundaryInputs} from './boundaryInputs.js';
@@ -18,9 +19,10 @@ const supplied=v=>v!==null&&v!==undefined&&v!=='';
 // Each nonblank line is an explicit temperature,value record; malformed input remains invalid, never silently dropped.
 export function parseMaterialCurve(text){return String(text??'').trim().split(/\r?\n/).filter(l=>l.trim()).map(l=>l.trim().split(/[,;\s]+/).map(v=>v.trim()===''?NaN:Number(v)));}
 export function applyNetworkComponents(geometry,n3={}){
- return {...geometry,segments:(geometry.segments??[]).map(s=>{
+ const owner=sharedOwnerPatches(geometry,n3.componentOverrides);
+ return {...geometry,warnings:[...(geometry.warnings??[]),...owner.warnings],segments:(geometry.segments??[]).map(s=>{
   const original=s.meta??{},raw=n3.componentOverrides?.[s.id]??{};
-  const overrides=Object.fromEntries(Object.entries(raw).filter(([k,v])=>k==='arc'||supplied(v)));
+  const group=owner.patches.get(s.id),overrides=Object.fromEntries(Object.entries(raw).filter(([k,v])=>(k==='arc'||supplied(v))&&(!group||!ownerInputKeys.includes(k))));
   if(overrides.bendFactors){const fields=Object.fromEntries(Object.entries(overrides.bendFactors).filter(([,v])=>supplied(v)));overrides.bendFactors={...original.bendFactors,...fields};}
   const meta={...original,...overrides};
   const changedId=Object.hasOwn(overrides,'catalogRowId')&&overrides.catalogRowId!==original.catalogRowId;
@@ -35,6 +37,15 @@ export function applyNetworkComponents(geometry,n3={}){
   if(meta.materialOverride&&meta.materialOverride!==s.material&&!Object.hasOwn(overrides,'materialCurves')){delete meta.materialCurves;delete meta.materialOptions;}
   if(overrides.curveDraft){const draft=overrides.curveDraft;const curves={...meta.materialCurves,...(draft.source!==undefined?{source:draft.source}:{})};for(const key of ['modulusPsi','expansion'])if(Object.hasOwn(draft,key)){if(draft[key].trim())curves[key]=parseMaterialCurve(draft[key]);else delete curves[key];}meta.materialCurves=curves;}
   if(overrides.codeDraft){const draft=overrides.codeDraft;meta.codeProperties={...original.codeProperties,...draft};if(Object.hasOwn(draft,'allowableCurveText'))meta.codeProperties.allowableCurveMPa=parseMaterialCurve(draft.allowableCurveText);}
+  if(group){
+   const p=group.patch,spec={...original.massOwnerSpec};
+   if(Object.hasOwn(p,'catalogRowId')&&p.catalogRowId!==spec.catalogRowId){delete spec.catalogWeightKey;delete meta.catalogWeightKey;}
+   if(Object.hasOwn(p,'catalogRowId')||Object.hasOwn(p,'catalogWeightKey'))for(const k of ['massKg','massKgPerM','massBasis','massSource','massSourceRow','massWeightKey']){delete spec[k];delete meta[k];}
+   if(Object.hasOwn(p,'massKg')||Object.hasOwn(p,'massKgPerM')){delete spec.massKg;delete spec.massKgPerM;Object.assign(spec,{massBasis:'USER_OVERRIDE',massSource:null,massSourceRow:null,massWeightKey:null});}
+   for(const [k,v] of Object.entries(p)){if(['catalogRowId','catalogWeightKey','massKg','massKgPerM'].includes(k))spec[k]=v;else meta[k]=v;}
+   if(Object.hasOwn(p,'catalogRowId'))meta.catalogRowId=p.catalogRowId;if(Object.hasOwn(p,'catalogWeightKey'))meta.catalogWeightKey=p.catalogWeightKey;
+   if(Object.keys(p).some(k=>['catalogRowId','catalogWeightKey','massKg','massKgPerM'].includes(k))){delete meta.massKg;delete meta.massKgPerM;}meta.massOwnerSpec=spec;if(group.conflict)meta.ownerEditConflict=true;
+  }
   return {...s,material:meta.materialOverride??s.material,meta};
  })};
 }
@@ -126,7 +137,10 @@ export function bindNetworkInputs(host,n3,geometry,actions){
   const next={...n3.componentOverrides?.[id]};
   if(key==='catalogRowId'&&v!==next.catalogRowId)delete next.catalogWeightKey;
   if(key==='arc'||supplied(v))next[key]=v;else delete next[key];
-  patch({componentOverrides:{...n3.componentOverrides,[id]:next}});
+  if(key==='massKg')delete next.massKgPerM;if(key==='massKgPerM')delete next.massKg;
+  const all={...n3.componentOverrides,[id]:next},s=geometry.segments?.find(s=>s.id===id),owner=s?.meta?.massOwnerId;
+  if(owner&&s.meta?.massOwnerSpec&&ownerInputKeys.includes(key))for(const sibling of geometry.segments.filter(x=>x.id!==id&&x.meta?.massOwnerId===owner)){const o={...all[sibling.id]};delete o[key];if(key==='catalogRowId')delete o.catalogWeightKey;if(key==='massKg')delete o.massKgPerM;if(key==='massKgPerM')delete o.massKg;all[sibling.id]=o;}
+  patch({componentOverrides:all});
  };
  const bind=(attr,fn)=>host.querySelectorAll('['+attr+']').forEach(el=>el.addEventListener('change',()=>fn(el.getAttribute(attr),value(el),el)));
  bind('data-n3-setting',(k,v)=>patch({[k]:v}));

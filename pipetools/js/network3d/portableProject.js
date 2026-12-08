@@ -6,7 +6,7 @@ const pick=n=>Object.fromEntries(portableFields.filter(k=>n[k]!==undefined).map(
 export const clearPortableFields=()=>Object.fromEntries(portableFields.map(k=>[k,undefined]));
 export function capturePortableProject({id,name,n3={},geometry,settings={},caseSpec,rows=[],source,linked=false}){
  const frameSettings={...settings};delete frameSettings.componentRows;
- const snapshot=linked?{solverId:n3.solverId,executionMode:n3.executionMode,frameSettings,arcMaxAngleDeg:settings.arcMaxAngleDeg,contacts:settings.contacts,pressureSurfaces:settings.pressureSurfaces,wind:settings.wind,projectCaseSpec:{cases:caseSpec?.cases??[],ranges:caseSpec?.ranges??[]}}:{...pick(n3),frameSettings};
+ const snapshot=linked?{solverId:n3.solverId,executionMode:n3.executionMode,frameSettings,arcMaxAngleDeg:settings.arcMaxAngleDeg,contacts:settings.contacts,pressureSurfaces:settings.pressureSurfaces,wind:settings.wind,projectCaseSpec:{cases:(caseSpec?.cases??[]).map(c=>{const {componentRows,...settings}=c.settings??{};return {...c,settings};}),ranges:caseSpec?.ranges??[]}}:{...pick(n3),frameSettings};
  snapshot.projectCatalogRows=rows;
  if(linked){snapshot.componentOverrides={};snapshot.junctionEdits=[];snapshot.caseNodeOverrides={};}
  return createEngineeringProject({id,name,geometry,settings:{candidateNetwork:snapshot},source:{...source,contract:'candidate-network/v1'},edits:{},stressDraft:{}});

@@ -1,4 +1,5 @@
 import {portableFields} from './portableProject.js';
+import {detachChangedOwners,affectedPhysicalMembers,ownerInputKeys} from './physicalOwnerEdits.js';
 import {supportPreset,supportKind,SUPPORT_PRESETS} from '../../../src/engine/frame/supportPresets.js';
 // Editable canonical geometry. Source samples and imported routes remain unchanged.
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -37,7 +38,7 @@ export function editRoute(geometry={},action={}){
  if(kind==='removeNode'){g.nodes=g.nodes.filter(n=>n.id!==id);g.segments=g.segments.filter(s=>s.startNodeId!==id&&s.endNodeId!==id);g.junctions=(g.junctions??[]).filter(j=>j.startNodeId!==id&&j.endNodeId!==id);}
  // Mapping and diagnostics belonged to the imported graph, not this edited projection.
  delete g.adapterMapping;delete g.errors; // Preserve source warnings for traceability.
- return g;
+ return detachChangedOwners(geometry,g,action);
 }
 export function routeIssues(g){
  const issues=[],ids=new Set();
@@ -49,11 +50,12 @@ export function routeIssues(g){
 export function routeEditPatch(n3,action){
  const before=n3.editableGeometry??{unit:'mm',nodes:[],segments:[]},editableGeometry=editRoute(before,action),nodes=new Set(editableGeometry.nodes.map(n=>n.id)),members=new Set(editableGeometry.segments.map(s=>s.id));
  const keep=(o,set)=>Object.fromEntries(Object.entries(o??{}).filter(([id])=>set.has(id)));
- const componentOverrides=keep(n3.componentOverrides,members);
+ const componentOverrides=keep(n3.componentOverrides,members),{direct,detached,coordinate}=affectedPhysicalMembers(before,action);
+ for(const id of new Set([...direct,...detached]))if(members.has(id)){const m={...componentOverrides[id]};if(detached.has(id))for(const k of [...ownerInputKeys,'useCatalogSection'])delete m[k];if(direct.has(id)&&(coordinate||['startNodeId','endNodeId'].includes(action.key)))for(const k of ['arc','bendFactors','bendFactorMethod'])delete m[k];componentOverrides[id]=m;}
  if(action.kind==='member'&&['type','diameter','thickness','material'].includes(action.key)){
   const m={...componentOverrides[action.id]};if(action.key==='material'){delete m.materialOverride;delete m.curveDraft;delete m.codeDraft;}else for(const k of ['catalogRowId','catalogWeightKey','useCatalogSection','arc','bendFactors','bendFactorMethod','rigid'])delete m[k];componentOverrides[action.id]=m;
  }
- return {editableGeometry,componentOverrides,staticLoads:n3.staticLoads&&nodes.has(n3.staticLoads.nodeId)?n3.staticLoads:undefined,arcDrafts:keep(n3.arcDrafts,members),contacts:n3.contacts?.filter(c=>nodes.has(c.nodeId)),pressureSurfaces:n3.pressureSurfaces?.filter(s=>(!s.nodeId||nodes.has(s.nodeId))&&(!s.segmentId||members.has(s.segmentId))),junctionEdits:n3.junctionEdits?.filter(j=>members.has(j.segmentId)),frameSettings:{...n3.frameSettings,nodeOverrides:keep(n3.frameSettings?.nodeOverrides,nodes)},caseNodeOverrides:Object.fromEntries(Object.entries(n3.caseNodeOverrides??{}).map(([id,v])=>[id,keep(v,nodes)]))};
+ return {editableGeometry,componentOverrides,staticLoads:n3.staticLoads&&nodes.has(n3.staticLoads.nodeId)?n3.staticLoads:undefined,arcDrafts:keep(n3.arcDrafts,new Set([...members].filter(id=>!direct.has(id)))),contacts:n3.contacts?.filter(c=>nodes.has(c.nodeId)),pressureSurfaces:n3.pressureSurfaces?.filter(s=>(!s.nodeId||nodes.has(s.nodeId))&&(!s.segmentId||members.has(s.segmentId))),junctionEdits:n3.junctionEdits?.filter(j=>members.has(j.segmentId)),frameSettings:{...n3.frameSettings,nodeOverrides:keep(n3.frameSettings?.nodeOverrides,nodes)},caseNodeOverrides:Object.fromEntries(Object.entries(n3.caseNodeOverrides??{}).map(([id,v])=>[id,keep(v,nodes)]))};
 }
 // Preserve source-specific inputs independently when switching between route sources.
 export function switchRouteSource(n3,sourceMode,extra={}){

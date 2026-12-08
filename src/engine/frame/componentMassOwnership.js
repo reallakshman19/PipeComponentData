@@ -11,6 +11,7 @@ export function resolveOwnedMasses(members,nodes,settings={}){
  for(const s of members){const key=s.meta?.massOwnerId??'member:'+s.id;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(s);}
  for(const [key,list] of groups){
   if(list.length===1&&!list[0].meta?.massOwnerSpec){out.set(list[0].id,{mass:resolveComponentMass(list[0],settings.componentRows??[]),meta:{}});continue;}
+  if(list.some(s=>s.meta?.ownerEditConflict)){incomplete=true;warnings.push(key+': conflicting physical owner edits, original mass basis retained.');}
   const rep=list.find(s=>!s.meta?.branch)??list[0],parent=parentMember(rep),spec=rep.meta?.massOwnerSpec??{},owner={...parent,meta:{...parent.meta,...spec}};
   const resolved=resolveComponentMass(owner,settings.componentRows??[]),ls=list.map(s=>length(s,nodes)),total=ls.reduce((a,b)=>a+b,0);
   if(!(total>0&&Number.isFinite(total)))throw Error('Invalid physical owner length '+key);

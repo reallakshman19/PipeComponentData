@@ -140,3 +140,22 @@ test('PS-A-R2 optional COG/arm inputs do not discard an otherwise solvable model
  assert.equal(r.status,'PARTIAL');near(r.results.totalMassKg,20);near(r.results.nodeResults.A.reaction[2],200);near(r.results.nodeResults.A.reaction[4],-100000);
  assert.ok(r.warnings.some(w=>w.includes('explicit COG omitted')));assert.ok(r.warnings.some(w=>w.includes('original elastic length retained')));assert.equal(JSON.stringify(g),before);
 });
+
+import {editRoute,routeEditPatch} from '../pipetools/js/network3d/geometryEditor.js';
+import {applyNetworkComponents} from '../pipetools/js/network3d/analysisInputs.js';
+import {resolveOwnedMasses} from '../src/engine/frame/componentMassOwnership.js';
+import {resolveComponentMass} from '../src/engine/props/componentMass.js';
+import {capturePortableProject,openPortableProject,reconcilePortablePatch,portableExport} from '../pipetools/js/network3d/portableProject.js';
+test('PS-C1 physical owner edit changes one source dry total and detaches stale ownership after geometry edit',()=>{
+ const f=fixture('VALVE',{massKg:20});f.supports=[support('Q',500)];const g=graphToCanonicalGeometry(f),before=JSON.stringify(g),nodes=new Map(g.nodes.map(n=>[n.id,n])),[a,b]=g.segments;
+ const mass=x=>[...resolveOwnedMasses(x.segments,nodes).byMember.values()].reduce((v,r)=>v+(r.mass.massKg??0),0);
+ near(mass(g),20);near(mass(applyNetworkComponents(g,{componentOverrides:{[b.id]:{massKg:30}}})),30);near(mass(applyNetworkComponents(g,{componentOverrides:{[b.id]:{massKg:0}}})),0);
+ const conflict=applyNetworkComponents(g,{componentOverrides:{[a.id]:{massKg:25},[b.id]:{massKg:30}}});assert.ok(resolveOwnedMasses(conflict.segments,nodes).incomplete);near(mass(conflict),20);
+ const removed=editRoute(g,{kind:'removeMember',id:a.id});assert.equal(removed.segments.length,1);assert.equal(removed.segments[0].meta.massOwnerSpec,undefined);assert.equal(resolveComponentMass(removed.segments[0]).basis,'UNAVAILABLE');
+ const patch=routeEditPatch({editableGeometry:g,componentOverrides:{[a.id]:{massKg:30}}},{kind:'removeMember',id:b.id});assert.equal(patch.componentOverrides[a.id].massKg,undefined);assert.equal(JSON.stringify(g),before);
+});
+test('PS-C1 portable project preserves actual geometry, explicit zero and case definitions through revision',()=>{
+ const g=graphToCanonicalGeometry(fixture('PIPE')),spec={cases:[{id:'SUS',settings:{pressureMPa:0}}],ranges:[]},p=capturePortableProject({id:'P1',geometry:g,n3:{solverId:'piping-load-cases'},settings:{thermalEnabled:false,pressureMPa:0},caseSpec:spec,rows:[],linked:true});
+ const n=openPortableProject(JSON.stringify(p));assert.deepEqual(n.editableGeometry,JSON.parse(JSON.stringify(g)));assert.deepEqual(n.projectCaseSpec,spec);assert.equal(n.frameSettings.pressureMPa,0);assert.equal(n.frameSettings.thermalEnabled,false);
+ const revised=reconcilePortablePatch(n,{editableGeometry:editRoute(n.editableGeometry,{kind:'moveNode',id:n.editableGeometry.nodes[0].id,value:{x:10}})});assert.equal(revised.portableProject.revision,1);assert.equal(portableExport(revised).geometry.nodes[0].x,10);assert.equal(reconcilePortablePatch(revised,{selectedComponentId:'S'}).portableProject.revision,1);
+});

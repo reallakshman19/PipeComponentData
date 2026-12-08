@@ -27,6 +27,7 @@ export function resolveComponentMass(seg={},rows=[]){
   if(!finite(meta.massKgPerM)||meta.massKgPerM<0)throw Error('Invalid explicit mass per metre on '+seg.id);
   return {massKg:null,massKgPerM:meta.massKgPerM,basis:'USER_OVERRIDE',source:null,catalogRowId:id??null,warnings:mismatch(claimed)?['Catalog identity incompatible; explicit user mass rate retained.']:[]};
  }
+ if(!id&&meta.detachedOwner)return unavailable('Imported component mass ownership invalidated by route edit: '+seg.id+'; explicit replacement mass or catalog required.');
  if(!id)return {massKg:null,basis:'GEOMETRIC_ESTIMATE',source:null,catalogRowId:null,warnings:[]};
  const matches=rows.filter(r=>r.id===id);
  if(matches.length!==1)return {massKg:null,basis:'UNAVAILABLE',catalogRowId:id,warnings:['Exact component mass row missing or ambiguous: '+id]};
