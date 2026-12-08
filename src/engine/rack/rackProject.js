@@ -1,3 +1,4 @@
+import {mergeRackBoundary} from './supportOwnership.js';
 import {solveRackCaseSet,transferRackReactions} from './rackCases.js';
 import { clearanceModel,minimumClearance,rackEnvelopeWidth } from './clearance.js';
 import { MM_PER_FT, UNIT_CONTRACTS } from '../units.js';
@@ -53,7 +54,7 @@ export function buildRackProjectGeometry(project = {}, assets = {}) {
       } else {
         const first=geom.nodes[0],gap=Math.hypot(first.x-existingEnd.x,first.y-existingEnd.y,first.z-existingEnd.z);
         if(gap>1e-6){warnings.push(item.id+' / '+bay.id+': noncontiguous bay; kept as separate anchored span, no fabricated connecting member.');target.nodes.push(...geom.nodes);target.segments.push(...geom.segments);target.discontinuous=true;}
-        else{target.nodes.push(...geom.nodes.slice(1));target.segments.push({ ...geom.segments[0], startNodeId: existingEnd.id }, ...geom.segments.slice(1));}
+        else{const merged=mergeRackBoundary(existingEnd,first);target.nodes[target.nodes.length-1]=merged.node;target.warnings.push(...merged.warnings);warnings.push(...merged.warnings.map(w=>item.id+': '+w));target.nodes.push(...geom.nodes.slice(1));target.segments.push({ ...geom.segments[0], startNodeId: existingEnd.id }, ...geom.segments.slice(1));}
       }
     }
     bayResults.push({ id: bay.id, spanFt: baySpanFt, startMm, endMm: startMm + baySpanFt * MM_PER_FT, lines: bayLines, sortedLineIds: loopRes.sortedLineIds });
@@ -101,7 +102,7 @@ export function solveRackProjectKernel(project={},assets={}){
   const totalMassKg = Object.values(frameResults).reduce((s, r) => s + (r.results?.totalMassKg ?? 0), 0);
   const totalSupportForceN = Object.values(supportGroups).reduce((acc, grp) => acc.map((v, i) => v + grp.forceN[i]), [0, 0, 0]);
   const maxResidual = Math.max(0, ...Object.values(frameResults).map((r) => r.residualMetrics?.freeResidualMax ?? 0));
-  const status = Object.keys(frameResults).length === lines.length && !failedLines.length && Object.values(frameResults).every(r=>r.status==='CALCULATED') && !Object.values(geometries).some(g=>g.discontinuous||g.warnings?.some(w=>w.startsWith('Support station'))) && bayResults.every(b=>b.lines.length===lines.length) && layout.status !== 'NOT_QUALIFIED' ? 'CALCULATED'
+  const status = Object.keys(frameResults).length === lines.length && !failedLines.length && Object.values(frameResults).every(r=>r.status==='CALCULATED') && !Object.values(geometries).some(g=>g.discontinuous||g.warnings?.some(w=>w.startsWith('Support station')||w.includes('differing explicit end restraints'))) && bayResults.every(b=>b.lines.length===lines.length) && layout.status !== 'NOT_QUALIFIED' ? 'CALCULATED'
     : Object.keys(frameResults).length ? 'PARTIAL' : 'UNDEFINED';
 
   return {

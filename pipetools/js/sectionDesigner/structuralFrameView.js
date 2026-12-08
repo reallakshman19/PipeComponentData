@@ -1,3 +1,4 @@
+import {SUPPORT_PRESETS} from '../../../src/engine/frame/supportPresets.js';
 import {rackScheduleRows,rackScheduleCsv} from '../../../src/engine/frame/staticResults.js';
 import {renderRackCaseInputs,bindRackCaseInputs} from './rackCaseInputs.js';
 import { createDefaultEngine } from '../../../src/engine/index.js';
@@ -31,6 +32,7 @@ export function renderStructural3dToolbar(sd, structRes) {
     <span class="chip">3D Euler-Bernoulli FEA</span>
     <span class="chip">Flange envelope: ${Number.isFinite(r.envelope?.requiredCenteredWidthMm)?r.envelope.requiredCenteredWidthMm.toFixed(0)+' mm':'—'}</span>
     ${bayChips}
+    ${bays.map((b,i)=>['start','end'].map(end=>`<label>${esc(b.id)} ${end} <select data-rack-end="${end}" data-rack-end-index="${i}"><option value="">Legacy anchor</option>${SUPPORT_PRESETS.map(p=>`<option ${b[end+'Preset']===p?'selected':''}>${p}</option>`).join('')}</select></label>`).join('')).join('')}<span class="muted">Adjacent bays share one node; explicit end restraints replace legacy assumptions.</span>
     ${bays.map((b,i)=>`<label class="sd-inline-lbl">${esc(b.id)} support stations (ft from bay start)<input data-rack-stations="${i}" value="${esc(Array.isArray(b.supportStationsFt)?(b.supportStationsFt.length?b.supportStationsFt.join(', '):'none'):'')}" placeholder="Legacy generated" title="Comma-separated offsets; type none for no interior supports" /></label>`).join('')}<span class="muted">Use actual support offsets; blank retains legacy generation, none removes interior supports.</span>
     <button type="button" class="sd-mini-btn" data-sd-action="add-bay">+ Bay</button>
     <div class="sd-loop-editor">
@@ -122,6 +124,7 @@ export function renderStructural3dStage(sd, structRes) {
 }
 
 export function bindStructural3dInteractions(root, sd, onDispatch,structRes) {
+  root.querySelectorAll('[data-rack-end]').forEach(el=>el.addEventListener('change',()=>{const g=sd.globalSettings??{},bays=g.bays?.length?g.bays:[{id:'B1',spanFt:g.anchorDistanceFt??200,centerFraction:.5}],i=Number(el.dataset.rackEndIndex),key=el.dataset.rackEnd+'Preset';onDispatch({type:'UPDATE_GLOBAL',key:'bays',value:bays.map((b,j)=>{if(j!==i)return b;const v={...b};if(el.value)v[key]=el.value;else delete v[key];return v;})});}));
   root.querySelectorAll('[data-rack-stations]').forEach(el=>el.addEventListener('change',()=>{const g=sd.globalSettings??{},bays=g.bays?.length?g.bays:[{id:'B1',spanFt:g.anchorDistanceFt??200,centerFraction:.5}],i=Number(el.dataset.rackStations),raw=el.value.trim();const next=bays.map((b,j)=>{if(j!==i)return b;const v={...b};if(!raw)delete v.supportStationsFt;else v.supportStationsFt=raw.toLowerCase()==='none'?[]:raw.split(/[,\s]+/).map(x=>x.trim()===''?NaN:Number(x));return v;});onDispatch({type:'UPDATE_GLOBAL',key:'bays',value:next});}));
   root.querySelector('[data-rack-download-schedule]')?.addEventListener('click',()=>{const csv=rackScheduleCsv(rackScheduleRows({...structRes?.results,status:structRes?.status}));const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='rack-support-loads.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
   bindRackCaseInputs(root,sd,onDispatch);

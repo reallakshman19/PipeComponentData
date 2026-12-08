@@ -1,3 +1,4 @@
+import {rackEndPreset,applyRackEnd} from '../rack/supportOwnership.js';
 import { MM_PER_FT } from '../units.js';
 import { resolveRackLineSection } from '../props/catalogBridge.js';
 import { resolveMaterialProperties } from '../props/materialProps.js';
@@ -93,7 +94,7 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
   };
 
   const prefix = `${line.id}-${bay.id || 'B1'}`;
-  const nodes = pts.map(([x, y, restraint, tag], i) => ({
+  let nodes = pts.map(([x, y, restraint, tag], i) => ({
     id: `${prefix}-N${i}`,
     x,
     y,
@@ -105,6 +106,7 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
     },
   }));
 
+  const ends=['start','end'];for(const [i,end] of ends.entries()){const spec=rackEndPreset(line,bay,g,end);if(spec.invalid)warnings.push('Unrecognized '+end+' support preset; legacy anchor retained.');const n=i===0?0:nodes.length-1;nodes[n]=applyRackEnd(nodes[n],spec,tier);}
   const contact=line.supportContact??g.supportContact;
   if(contact?.enabled===true)for(const n of nodes)if(n.restraint==='SUPPORT'){
     n.meta.sketcherSupport.restraint={};
