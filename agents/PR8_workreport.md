@@ -292,3 +292,7 @@ Exact start 9d298d1 native 158/158 candidate, 163/174 inherited, static + Window
 ### Next two tasks
 1. PS-C2-C1: six independent full-system benchmarks; 3 actual route entrypoints × 5 load cases × 6 signed reaction components = 90 comparisons. Verify source ID, restraint/section/load/temperature/units consistency, not direct invocation of one kernel three times.
 2. PS-C2-C2: fix demonstrated route divergences; one end-to-end roundtrip per route (3) including UI/export/archive/reload, desktop and mobile browser (6 route/viewport combinations); >=3 critical + >=2 general falsifiers. Prefer actual user-route/source verification to additional standalone solver enhancements. No merge.
+
+
+## PS-C2-C1 — actual route parity
+Exact B4 head a955f74: all four workflows success. Existing parity test bypasses actual Network UI dispatch; extract the exact UI input and foreground dispatch path, execute Rack project, Network real registry/cache and linked Simplified against independent six-component statics, displacement/rotation, mass and section checks. Five selected load cases and sixth fixed-end thermal benchmark; no simulated outputs. Standalone Simplified screening canonical rigid links and junctions previously stripped; retain physical metadata and expose signed solved frame results. Native execution pending; no merge.

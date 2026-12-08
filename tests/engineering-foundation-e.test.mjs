@@ -226,3 +226,61 @@ test('PS-B2 missing case equipment rows and open support zero loads are retained
  const frames={OPEN:frame},rows=reactionSchedule(geometry,frames);assert.equal(rows.length,1);assert.deepEqual(rows[0].forceN,[0,0,0]);
  const eq=equipmentSchedule(geometry,frames,[{id:'E',nodeId:'N'}],['OPEN','UNSOLVED']);assert.equal(eq.rows.length,2);assert.equal(eq.rows[1].wrench,null);assert.ok(eq.rows[1].warnings.length);
 });
+
+// Actual application entrypoints and independent signed statics, not a three-call kernel comparison.
+import {prepareNetworkStaticInput,runNetworkForeground} from '../pipetools/js/network3d/ui.js';
+import {solveGc3dKernel} from '../src/engine/screening/gc3d.js';
+import {solveSimplified as solveStandaloneSimplified} from '../pipetools/js/bundle/bundleMath.js';
+const ciNear=(a,b,t=1e-7)=>assert.ok(Number.isFinite(a)&&Math.abs(a-b)<=t*Math.max(1,Math.abs(b)),a+' != '+b);
+const ciL=6096,ciD=114.3,ciWall=6.02,ciID=ciD-2*ciWall,ciA=Math.PI*(ciD**2-ciID**2)/4,ciI=Math.PI*(ciD**4-ciID**4)/64,ciBore=Math.PI*ciID**2/4,ciE=200000,ciG=80000,ciDry=ciA*ciL*7850e-9,ciWater=ciBore*ciL*1000e-9;
+const ciAnchor='R-B-N0',ciTip='R-B-N1',ciMember='R-B-S1';
+const ciLoads={x:1200,y:-700,z:-900,rx:44000,ry:-55000,rz:66000};
+const ciCaseIds=['BASE','OPE','SUS','OCC','HYD'];
+const ciProject=(fixed=false)=>({
+ selectedLineId:'R',lines:[{...staticRackLine,id:'R',material:'Custom grade',modulusPsi:ciE/.006894757293168,expansionInPer100ft:1.2,allowFamilyScreening:false,densityKgM3:7850,fluidDensityKgM3:0,insulationThk:0}],
+ structuralSettings:{numTiers:1},globalSettings:{anchorDistanceFt:20,bays:[{id:'B',spanFt:20,supportStationsFt:[],startPreset:'ANCHOR',endPreset:fixed?'ANCHOR':'FREE'}],frameSettings:{modulusMPa:ciE,shearModulusMPa:ciG,thermalEnabled:false,accelerationMmS2:[0,0,0],nodeOverrides:{[ciTip]:{loads:ciLoads}}},rackCases:[
+ {id:'OPE',category:'OPERATING',settings:{thermalEnabled:true,thermalStrain:.001,accelerationMmS2:[0,0,-10000]}},
+ {id:'SUS',category:'SUSTAINED',settings:{thermalEnabled:false,accelerationMmS2:[0,0,-10000],nodeOverrides:{[ciTip]:{loads:{x:0,y:0,z:0,rx:0,ry:0,rz:0}}}}},
+ {id:'OCC',category:'OCCASIONAL',settings:{thermalEnabled:false,accelerationMmS2:[1000,2000,-3000],nodeOverrides:{[ciTip]:{loads:Object.fromEntries(Object.entries(ciLoads).map(([k,v])=>[k,-v]))}}}},
+ {id:'HYD',category:'HYDROTEST',settings:{thermalEnabled:false,fluidDensityOverrideKgM3:1000,accelerationMmS2:[0,0,-10000],pressureSurfaces:[{id:'cap',kind:'CLOSED_END',segmentId:ciMember,end:'END',pressureMPa:2}],nodeOverrides:{[ciTip]:{loads:{x:0,y:0,z:0,rx:0,ry:0,rz:0}}}}}
+ ]}});
+function ciExpected(id){
+ const load=id==='SUS'||id==='HYD'?[0,0,0,0,0,0]:Object.values(ciLoads).map(v=>id==='OCC'?-v:v),mass=ciDry+(id==='HYD'?ciWater:0);
+ const g=id==='BASE'?[0,0,0]:id==='OCC'?[1,2,-3]:[0,0,-10],weight=g.map(v=>mass*v),pressure=id==='HYD'?2*ciBore:0;
+ const reaction=[-load[0]-weight[0]-pressure,-load[1]-weight[1],-load[2]-weight[2],-load[3],-load[4]+ciL*load[2]+ciL/2*weight[2],-load[5]-ciL*load[1]-ciL/2*weight[1]];
+ const dx=(load[0]+pressure+weight[0]/2)*ciL/(ciE*ciA)+(id==='OPE'?.001*ciL:0),dy=load[1]*ciL**3/(3*ciE*ciI)+weight[1]*ciL**3/(8*ciE*ciI)+load[5]*ciL**2/(2*ciE*ciI),dz=load[2]*ciL**3/(3*ciE*ciI)+weight[2]*ciL**3/(8*ciE*ciI)-load[4]*ciL**2/(2*ciE*ciI);
+ return {reaction,mass,displacement:[dx,dy,dz,load[3]*ciL/(2*ciG*ciI),-load[2]*ciL**2/(2*ciE*ciI)-weight[2]*ciL**2/(6*ciE*ciI)+load[4]*ciL/(ciE*ciI),load[1]*ciL**2/(2*ciE*ciI)+weight[1]*ciL**2/(6*ciE*ciI)+load[5]*ciL/(ciE*ciI)]};
+}
+test('IR C1: 90 signed independent reaction comparisons via Rack, actual Network UI dispatch and linked Simplified',()=>{
+ const project=ciProject(),assets={pipeRows:[],flangeRows:[]},before=JSON.stringify(project),rack=solveRackProjectKernel(project,assets);
+ const report=[];let compared=0;
+ for(const id of ciCaseIds){
+ const state={sectionDesigner:project,pipeCatalogRows:[],flangeCatalogRows:[],network3d:{sourceMode:'sectionLine',sourceRackCaseId:id,rackInputMode:'linked',solverId:'piping-load-cases',executionMode:'foreground'}};
+ const input=prepareNetworkStaticInput(state),network=runNetworkForeground(state,input).result,linked=solveLinkedRackStatic(project,id,assets),expected=ciExpected(id);
+ assert.equal(input.error,null);assert.equal(input.linked,true);assert.equal(linked.caseId,id);
+ const frames={RACK:id==='BASE'?rack.results.frameResults.R:rack.results.caseSet.cases[id].frames.R,NETWORK:staticFrameMap(input.solverId,network)[id],SIMPLIFIED:linked.frame};
+ for(const [route,frame] of Object.entries(frames)){
+  assert.ok(frame?.results,route+'/'+id);assert.equal(frame.status,'CALCULATED',route+'/'+id+': '+JSON.stringify(frame.warnings));assert.equal(frame.results.nodeResults[ciAnchor].fixed.length,6);
+  const reaction=frame.results.nodeResults[ciAnchor].reaction,tip=frame.results.nodeResults[ciTip].displacement;
+  reaction.forEach((v,i)=>{ciNear(v,expected.reaction[i],1e-6);compared++;});tip.forEach((v,i)=>ciNear(v,expected.displacement[i],1e-6));
+  ciNear(frame.results.totalMassKg,expected.mass);ciNear(frame.results.elementResults[ciMember].section.nominalOD,ciD);ciNear(frame.results.elementResults[ciMember].section.nominalWall,ciWall);
+  assert.ok(frame.results.globalEquilibrium.every(v=>Math.abs(v)<1e-4));
+  report.push({route,case:id,reaction,tip,mass:frame.results.totalMassKg});
+ }
+ // Alternate actual single-case Network route must agree, not counted again in 90.
+ const singleState={...state,network3d:{...state.network3d,solverId:'spatial-frame-3d'}},singleInput=prepareNetworkStaticInput(singleState),single=runNetworkForeground(singleState,singleInput).result;
+ single.results.nodeResults[ciAnchor].reaction.forEach((v,i)=>ciNear(v,expected.reaction[i],1e-6));
+ }
+ assert.equal(compared,90);assert.equal(JSON.stringify(project),before);console.log('C1 SIGNED REACTION RECORD '+JSON.stringify({compared,rows:report}));
+});
+test('IR C1 B6: independently derived fixed-end thermal restraint forces through all three routes',()=>{
+ const project=ciProject(true),global=project.globalSettings;global.frameSettings={...global.frameSettings,nodeOverrides:{},thermalEnabled:true,thermalStrain:.001};global.rackCases=[];const r=solveRackProjectKernel(project),l=solveLinkedRackStatic(project,'BASE'),state={sectionDesigner:project,network3d:{sourceMode:'sectionLine',rackInputMode:'linked',solverId:'piping-load-cases'}},input=prepareNetworkStaticInput(state),n=staticFrameMap(input.solverId,runNetworkForeground(state,input).result).BASE;
+ for(const f of [r.results.frameResults.R,l.frame,n]){assert.equal(f.status,'CALCULATED');ciNear(f.results.nodeResults[ciAnchor].reaction[0],ciE*ciA*.001);ciNear(f.results.nodeResults[ciTip].reaction[0],-ciE*ciA*.001);ciNear(f.results.elementResults[ciMember].nominalMaxEquivalentStressMPa,200);ciNear(f.results.nodeResults[ciTip].displacement[0],0);assert.ok(f.results.globalEquilibrium.every(v=>Math.abs(v)<1e-5));}
+});
+test('IR C1 G1: standalone screening preserves rigid connection, signed loads and thermal source override',()=>{
+ const geometry={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:1000,y:0,z:0,restraint:'FREE'},{id:'C',x:1200,y:0,z:0,restraint:'FREE',meta:{loads:{y:1000}}}],segments:[{id:'P',type:'PIPE',startNodeId:'A',endNodeId:'B',diameter:100,thickness:5,material:'Carbon Steel',meta:{tOperate:70,tInstall:70}}],rigidLinks:[{id:'arm',masterNodeId:'B',slaveNodeId:'C'}]};
+ const res=solveGc3dKernel({geometry,params:{Sa_psi:1e9},settings:{caseOperateF:300,accelerationMmS2:[0,0,0]}}),f=res.results.frame;
+ assert.ok(f?.results);ciNear(f.results.nodeResults.A.reaction[1],-1000);ciNear(f.results.nodeResults.A.reaction[5],-1200000);ciNear(f.results.elementResults.P.thermalStrain,1.82/1200);assert.equal(f.results.rigidLinkResults.length,1);
+ const simple=solveStandaloneSimplified({units:'SI',globals:{ambientTemp:(70-32)*5/9},simpHeader:{temp:(300-32)*5/9,nps:'8',sch:'40',mat:'Carbon steels, C ≤ 0.3%',sa:300,startRestraint:'ANCHOR',endRestraint:'ANCHOR'},simpSegments:[{id:1,axis:'X',len:10}],pipeCatalogRows:[{id:'D',nps:'8',schedule:'40',odMm:219.1,wallMm:8.5}]});
+ assert.equal(simple.valid,true);assert.ok(simple.frame.results);const A=Math.PI*(219.1**2-(219.1-17)**2)/4,F=28300000*.006894757293168*A*1.82/1200;ciNear(simple.signedReactions[0].reaction[0],F);ciNear(simple.signedReactions.at(-1).reaction[0],-F);
+});
