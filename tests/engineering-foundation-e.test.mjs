@@ -320,3 +320,19 @@ test('IR C2 G2 selected rack source archive result does not silently change sign
  const project=ciProject(),r=solveLinkedRackStatic(project,'OCC'),record=calculationRecord({workspace:'LINKED_SIMPLIFIED',sourceId:r.id,selectedCaseId:r.caseId,geometry:r.geometry,inputs:r.spec,result:r.result,outputs:r.output});
  const received=JSON.parse(JSON.stringify(record)),row=received.outputs.reactions.find(x=>x.caseId==='OCC'&&x.nodeId===ciAnchor);assert.equal(received.selectedCaseId,'OCC');assert.equal(received.sourceId,'R');const expected=ciExpected('OCC').reaction.map(v=>-v);[...row.forceN,...row.momentNmm].forEach((v,i)=>ciNear(v,expected[i],1e-6));assert.ok(row.forceN[0]<0&&row.forceN[2]>0);
 });
+
+import {readFileSync} from 'node:fs';
+import {createStaticSolveCache,solverInputKey} from '../pipetools/js/network3d/solveCache.js';
+import {runNetworkSolverJob} from '../pipetools/js/network3d/networkSolveJob.js';
+test('IR D critical negative: actual catalog row edits invalidate nested and external cache ownership',()=>{
+ const row=JSON.parse(readFileSync(new URL('../data/normalized/pipes.json',import.meta.url),'utf8')).rows.find(r=>r.id==='PIPE|NPS0+1/2|SCH10');assert.equal(row.weightKgPerM,1);assert.equal(row.sourceRow,5);
+ const source=JSON.stringify(row),altered={...row,weightKgPerM:2},geometry={...g,segments:[{...pipe,diameter:row.odMm,thickness:row.wallMm,meta:{catalogRowId:row.id,catalogWeightKey:'weightKgPerM',densityKgM3:7850,fluidDensityKgM3:0,insulationMm:0}}]};
+ const method='piping-load-cases',external=[row],baseSettings={...settings,thermalEnabled:false,accelerationMmS2:[0,0,-10000]},payload=(r)=>({geometry,baseSettings,cases:[{id:'BASE'},{id:'OPE',settings:{componentRows:[r]}}],ranges:[]});
+ const keyA=solverInputKey(method,payload(row),external),keyB=solverInputKey(method,payload(altered),external);assert.notEqual(keyA,keyB);
+ const engine=createDefaultEngine(),cache=createStaticSolveCache(engine.runSolver),owner={},first=cache(owner,method,payload(row),external),changed=cache(owner,method,payload(altered),external),reused=cache(owner,method,payload(altered),external);
+ const f=(run,id)=>run.result.results.cases[id].frame.results;
+ assert.equal(first.reused,false);assert.equal(changed.reused,false);assert.equal(reused.reused,true);ciNear(f(first,'OPE').totalMassKg,1);ciNear(f(changed,'OPE').totalMassKg,2);ciNear(f(changed,'BASE').totalMassKg,1);ciNear(f(changed,'OPE').nodeResults.A.reaction[2],20);ciNear(f(changed,'BASE').nodeResults.A.reaction[2],10);
+ const native=runNetworkSolverJob({method,payload:payload(altered),rows:external});ciNear(native.results.cases.OPE.frame.results.nodeResults.A.reaction[2],20);
+ const mutable=[{...row}],single={geometry,settings:baseSettings},before=cache(owner,'spatial-frame-3d',single,mutable);mutable[0].weightKgPerM=3;const after=cache(owner,'spatial-frame-3d',single,mutable);
+ assert.equal(after.reused,false);ciNear(before.result.results.nodeResults.A.reaction[2],10);ciNear(after.result.results.nodeResults.A.reaction[2],30);assert.equal(JSON.stringify(row),source);
+});

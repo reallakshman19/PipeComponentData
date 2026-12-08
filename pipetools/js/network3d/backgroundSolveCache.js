@@ -4,7 +4,7 @@ export function createBackgroundSolveCache(syncSolve){
  const work=new WeakMap();let sequence=0;
  function dispose(owner){const job=work.get(owner);if(job?.worker)job.worker.terminate();work.delete(owner);}
  function run(owner,method,payload,rows=[],notify){
-  const key=solverInputKey(method,payload),old=work.get(owner);
+  const key=solverInputKey(method,payload,rows),old=work.get(owner);
   if(old?.key===key&&sameCatalogRows(old.rows,rows)){
    if(old.pending)return {result:null,reused:true,pending:true,elapsedMs:0,execution:'worker'};
    if(old.error){const fallback=syncSolve(owner,method,payload,rows);return {...fallback,execution:'fallback',warning:'Background calculation failed: '+old.error+'; same engine executed on the main thread.'};}
