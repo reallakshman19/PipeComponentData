@@ -128,6 +128,11 @@ jobs:
           npx playwright install chromium
       - name: Exercise actual Pipe Span browser controls and SVG
         run: node tests/pipe-span-browser.mjs
+      - name: Three-route archive and worker Chromium diagnostic (non-gating)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 6
+        run: node tests/static-route-roundtrip-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

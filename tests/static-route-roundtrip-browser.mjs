@@ -1,0 +1,88 @@
+import {chromium} from 'playwright';
+import {startStaticServer} from './browserHarness.mjs';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+const work=process.env.PIPE_SPAN_TEST_DIR??path.join(process.cwd(),'.static-route-browser');
+await mkdir(work,{recursive:true});
+const {server,port}=await startStaticServer();
+const base='http://127.0.0.1:'+port+'/pipetools/index.html',report=[],errors=[];
+const browser=await chromium.launch({headless:true});
+const L=6096,D=114.3,t=6.02,A=Math.PI*(D*D-(D-2*t)**2)/4,mass=A*L*7850e-9,tip='R-B-N1',anchor='R-B-N0';
+// Export convention is pipe-on-support: F and M + r cross F.
+const expected={BASE:[1000,-200,300,40000,-50000-L*300,60000-L*200],OPE:[1000,-200,300-mass*10,40000,-50000-L*300+L/2*mass*10,60000-L*200]};
+const near=(a,b,label)=>assert.ok(Number.isFinite(a)&&Math.abs(a-b)<=1e-6*Math.max(1,Math.abs(b)),label+': '+a+' != '+b);
+const assertRows=(record,workspace,caseId)=>{
+ assert.equal(record.schema,'piping-calculation-record/v1');assert.equal(record.workspace,workspace);assert.equal(record.sourceId,'R');assert.equal(record.selectedCaseId,caseId);
+ assert.equal(record.signConvention.exportedWrench,'PIPE_ON_SUPPORT_OR_EQUIPMENT');assert.ok(record.geometry.nodes.some(n=>n.id===anchor));
+ const rows=record.outputs.reactions.filter(r=>r.nodeId===anchor);
+ for(const id of ['BASE','OPE']){const row=rows.find(r=>r.caseId===id);assert.ok(row,workspace+' '+id);[...row.forceN,...row.momentNmm].forEach((v,i)=>near(v,expected[id][i],workspace+'/'+id+'/'+i));}
+ return rows.map(r=>({caseId:r.caseId,nodeId:r.nodeId,forceN:r.forceN,momentNmm:r.momentNmm}));
+};
+async function download(page,selector,name){
+ const promise=page.waitForEvent('download',{timeout:20000});await page.locator(selector).click();const d=await promise;const dest=path.join(work,name);await d.saveAs(dest);return readFile(dest,'utf8');
+}
+async function openRecord(page){
+ const el=page.locator('details[data-n3-section="engineering-record"]');await el.waitFor({state:'visible',timeout:30000});
+ if(!await el.evaluate(n=>n.open))await el.locator('summary').click();
+ await el.locator('[data-engineering-export="json"]').waitFor({state:'visible'});return el;
+}
+async function seed(page){
+ await page.goto(base+'?fresh=1');await page.locator('[data-module="Section Designer"]').waitFor({state:'attached',timeout:30000});
+ await page.evaluate(async()=>{
+  const {createInitialSectionDesignerState}=await import('/pipetools/js/sectionDesigner/state.js'),{createInitialBundleState}=await import('/pipetools/js/bundle/bundleState.js'),{saveSessionState}=await import('/pipetools/js/storage/hudStateStore.js'),{engineeringSnapshot}=await import('/pipetools/js/storage/engineeringSession.js');
+  const sd=createInitialSectionDesignerState('default'),line={...sd.lines[0],id:'R',sizeNps:4,schedule:'40',odMm:114.3,wallMm:6.02,material:'Custom grade',modulusPsi:200000/.006894757293168,expansionInPer100ft:1.2,allowFamilyScreening:false,densityKgM3:7850,fluidDensityKgM3:0,insulationThk:0,loopOverrides:{W_ft:4,H_ft:0}};
+  sd.lines=[line];sd.selectedLineId='R';sd.ui={...sd.ui,centerTab:'structural3d'};sd.structuralSettings={...sd.structuralSettings,numTiers:1};
+  sd.globalSettings={...sd.globalSettings,anchorDistanceFt:20,bays:[{id:'B',spanFt:20,supportStationsFt:[],startPreset:'ANCHOR',endPreset:'FREE'}],frameSettings:{modulusMPa:200000,shearModulusMPa:80000,thermalEnabled:false,accelerationMmS2:[0,0,0],nodeOverrides:{'R-B-N1':{loads:{x:1000,y:-200,z:300,rx:40000,ry:-50000,rz:60000}}}},rackCases:[{id:'OPE',category:'OPERATING',settings:{thermalEnabled:true,thermalStrain:.001,accelerationMmS2:[0,0,-10000]}}],rackRanges:[]};
+  const bundleState=createInitialBundleState({bundleUnits:'SI'});bundleState.activeSubTab='screening2d';bundleState.screening2d={...bundleState.screening2d,mode:'RACK_LINKED_STATIC',rackCaseId:'OPE'};
+  const network3d={sourceMode:'sectionLine',sourceRackCaseId:'OPE',rackInputMode:'linked',solverId:'piping-load-cases',executionMode:'foreground'};
+  saveSessionState({activeModule:'Section Designer',component:'PIPE',engineering:engineeringSnapshot({sectionDesigner:sd,bundleState,network3d})});
+ });
+ await page.goto(base);
+}
+try{
+ for(const viewport of [{width:1440,height:1000},{width:412,height:915}]){
+  const ctx=await browser.newContext({viewport,acceptDownloads:true,isMobile:viewport.width<500,hasTouch:viewport.width<500,deviceScaleFactor:1});
+  const page=await ctx.newPage();page.on('pageerror',e=>errors.push({width:viewport.width,message:e.message}));
+  try{
+   await seed(page);
+   for(const route of [{module:'Section Designer',workspace:'PIPE_RACK',caseId:'BASE'},{module:'3D Stress & Network',workspace:'NETWORK_3D',caseId:'OPE'},{module:'2D Bundle Calc',workspace:'LINKED_SIMPLIFIED',caseId:'OPE'}]){
+    const label=route.workspace+'-'+viewport.width;
+    await page.locator('[data-module="'+route.module+'"]').click();
+    if(route.workspace==='PIPE_RACK')await page.locator('[data-sd-center-tab="structural3d"]').click();
+    if(route.workspace==='NETWORK_3D'){await page.locator('#n3d-source').waitFor();await page.locator('#n3d-source').selectOption('sectionLine');await page.locator('#n3d-rack-case').selectOption('OPE');await page.locator('#n3d-solver').selectOption('piping-load-cases');}
+    if(route.workspace==='LINKED_SIMPLIFIED'){await page.locator('[data-bundle-nav="screening2d"]').click();await page.locator('[data-scr-field="mode"]').selectOption('RACK_LINKED_STATIC');await page.locator('[data-scr-field="rackCaseId"]').selectOption('OPE');}
+    let panel=await openRecord(page);
+    const before=JSON.parse(await download(page,'[data-engineering-export="json"]',label+'.json')),rows=assertRows(before,route.workspace,route.caseId);
+    const csv=await download(page,'[data-engineering-export="csv"]',label+'.csv');assert.match(csv,/"BASE","R-B-N0"/);assert.match(csv,/"OPE","R-B-N0"/);
+    for(const row of rows){const line=csv.split(/\r?\n/).find(l=>l.startsWith('"'+row.caseId+'","'+anchor+'"'));assert.ok(line);const cells=line.split(',');[...row.forceN,...row.momentNmm].forEach((v,i)=>near(Number(cells[6+i]),v,label+' CSV '+i));}
+    await panel.locator('[data-engineering-archive="save"]').click();
+    await page.waitForFunction(()=>document.querySelector('[data-engineering-history]')?.textContent.startsWith('Saved '));
+    const id=(await panel.locator('[data-engineering-history]').textContent()).slice(6);
+    await page.reload();panel=await openRecord(page);
+    const after=JSON.parse(await download(page,'[data-engineering-export="json"]',label+'-reload.json'));assert.deepEqual(assertRows(after,route.workspace,route.caseId),rows);
+    await panel.locator('[data-engineering-archive="list"]').click();
+    const history=panel.locator('[data-engineering-history] button');await history.first().waitFor({state:'visible'});
+    const saved=JSON.parse(await download(page,'[data-engineering-history] button',label+'-archive.json'));assert.equal(saved.id,id);assert.deepEqual(saved.outputs.reactions,before.outputs.reactions);assert.deepEqual(saved.geometry,before.geometry);
+    await page.screenshot({path:path.join(work,label+'.png')});
+    if(route.workspace==='NETWORK_3D'){
+     await page.locator('#n3d-execution').selectOption('worker');await page.waitForFunction(()=>{const x=document.querySelector('[data-static-execution]');return x?.dataset.staticExecution==='worker'&&x.dataset.staticPending==='false'&&document.querySelector('[data-engineering-export="json"]');},null,{timeout:30000});
+     panel=await openRecord(page);const worker=JSON.parse(await download(page,'[data-engineering-export="json"]',label+'-worker.json'));assert.deepEqual(worker.outputs.reactions,after.outputs.reactions);
+     await page.locator('#n3d-execution').selectOption('foreground');
+     const portable=page.locator('details[data-n3-section="portable-project"]');if(!await portable.evaluate(n=>n.open))await portable.locator('summary').click();
+     await portable.locator('[data-portable-capture]').click();await page.locator('[data-portable-save]').waitFor({state:'visible'});
+     const projectFile=path.join(work,label+'-project.json');await download(page,'[data-portable-save]',path.basename(projectFile));await page.locator('[data-portable-file]').setInputFiles(projectFile);
+     await page.locator('[data-portable-save]').waitFor({state:'visible'});await openRecord(page);
+     const reopened=JSON.parse(await download(page,'[data-engineering-export="json"]',label+'-portable-reopen.json'));assert.deepEqual(reopened.outputs.reactions,after.outputs.reactions);assert.ok(reopened.projectRevision!=null);
+     // Return to linked rack before later workspace interactions.
+     await page.locator('#n3d-source').selectOption('sectionLine');
+    }
+    report.push({route:route.workspace,viewport:viewport.width,archiveId:id,rows,worker:route.workspace==='NETWORK_3D',status:'PASS'});
+    console.log('C2 ROUTE '+JSON.stringify(report.at(-1)));
+   }
+  }finally{await ctx.close();}
+ }
+ assert.equal(report.length,6);assert.deepEqual(errors,[]);
+}finally{
+ await writeFile(path.join(work,'static-route-roundtrip.json'),JSON.stringify({report,errors},null,2));await browser.close();await new Promise(resolve=>server.close(resolve));
+}

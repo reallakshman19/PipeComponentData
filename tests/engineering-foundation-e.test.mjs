@@ -291,3 +291,20 @@ test('IR C1 G2: flexible junction connectivity and explicit thermal case factor 
  for(const caseThermalFactor of [0,.5,1]){const r=solveGc3dKernel({geometry:geom,params:{Sa_psi:1e9},settings:{caseThermalFactor,accelerationMmS2:[0,0,0]}}),f=r.results.frame;assert.ok(f?.results,JSON.stringify(r.warnings));ciNear(f.results.nodeResults.A.reaction[0],-1000);ciNear(f.results.nodeResults.D.displacement[0],1000*2000/(200000*a)+.2+2*caseThermalFactor);ciNear(f.results.junctionResults.J.localWrench[0],1000);ciNear(r.results.legResults[0].deltaIn,caseThermalFactor/25.4);assert.ok(f.results.globalEquilibrium.every(v=>Math.abs(v)<1e-5));}
  assert.equal(JSON.stringify(geom),before);
 });
+
+import {capturePortableProject,openPortableProject} from '../pipetools/js/network3d/portableProject.js';
+import {networkFrameSettings} from '../pipetools/js/network3d/analysisInputs.js';
+test('IR C2 C1 portable selected case does not contaminate source base',()=>{
+ const base={thermalEnabled:false,accelerationMmS2:[0,0,0]},selected={...base,thermalEnabled:true,pressureSurfaces:[{id:'CAP',kind:'EFFECTIVE_AREA',nodeId:'B',normal:[1,0,0],effectiveAreaMm2:100,pressureMPa:2}]};
+ const project=capturePortableProject({id:'C2',name:'C2',n3:{solverId:'piping-load-cases'},geometry:g,settings:selected,caseSpec:{baseSettings:base,cases:[{id:'BASE',settings:base},{id:'OPE',settings:selected}],ranges:[]},linked:true});
+ const opened=openPortableProject(JSON.stringify(project));assert.equal(opened.frameSettings.thermalEnabled,false);assert.equal(opened.frameSettings.pressureSurfaces,undefined);assert.equal(opened.projectCaseSpec.cases[1].settings.pressureSurfaces[0].id,'CAP');
+});
+test('IR C2 C2 canonical inclined normal survives portable/local input reconstruction and signed equilibrium',()=>{
+ const contact={id:'inclined',nodeId:'B',normal:[0,1,1],frictionCoefficient:0},geometry={...g,nodes:g.nodes.map(n=>n.id==='B'?{...n,meta:{loads:{y:-1000,z:-1000}}}:n)},s=networkFrameSettings({contacts:[contact]},geometry);
+ assert.deepEqual(s.contacts[0].normal,[0,1,1]);assert.equal(s.nodeOverrides?.B,undefined);
+ const r=solveSpatialFrameKernel(geometry,{...settings,...s,accelerationMmS2:[0,0,0],thermalEnabled:false});ciNear(r.results.contactResults.B.normalReactionN,Math.sqrt(2)*1000);
+});
+test('IR C2 G1 calculation record preserves explicit revision and selected case without changing signed data',()=>{
+ const a=calculationRecord({workspace:'NETWORK_3D',sourceId:'P',projectRevision:0,selectedCaseId:'OPE',geometry:g,outputs:{reactions:[{forceN:[-100,0,100]}]}});
+ assert.equal(a.projectRevision,0);assert.equal(a.selectedCaseId,'OPE');assert.deepEqual(JSON.parse(JSON.stringify(a)).outputs.reactions[0].forceN,[-100,0,100]);
+});
