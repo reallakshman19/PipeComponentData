@@ -33,6 +33,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
   const K = useSparse ? sparseMatrix(nd) : matrix(nd);
   const rhs = zeros(nd);
   const mechanical = zeros(nd);
+  const externalMechanical=zeros(nd);
   const fixed = new Map();
   const spring = zeros(nd);
   const els = [];
@@ -51,12 +52,12 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
     const kg=matMul(matMul(TT,kl),T);massKg+=model.mass.totalKg;warnings.push(...model.warnings);
     const pStrain=thermalOnly?0:(model.pressure?.extensionStrain??0);
     warnings.push(...(model.pressure?.warnings??[]).map(w=>s.id+': '+w));
-    const load=memberLoads(model,g,model.strain+pStrain),pg=mv(TT,load.local),pm=mv(TT,memberLoads(model,g,pStrain).local);
+    const load=memberLoads(model,g,model.strain+pStrain),pg=mv(TT,load.local),pm=mv(TT,memberLoads(model,g,pStrain).local),pe=mv(TT,memberLoads(model,g,0).local);
     // Pressure extension is a self-equilibrated initial strain, not an external force in global balance.
     const ix = [...Array.from({ length: 6 }, (_, i) => 6 * ia + i), ...Array.from({ length: 6 }, (_, i) => 6 * ib + i)];
     for (let i = 0; i < 12; i += 1) {
       rhs[ix[i]] += pg[i];
-      mechanical[ix[i]] += pm[i];
+      mechanical[ix[i]] += pm[i];externalMechanical[ix[i]]+=pe[i];
       for (let j = 0; j < 12; j += 1) {
         if (useSparse) addSparse(K, ix[i], ix[j], kg[i][j]);
         else K[ix[i]][ix[j]] += kg[i][j];
@@ -80,11 +81,11 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
       const d = 6 * i + j;
       const f = (loads[key] ?? 0) + (j < 3 ? (nodeMass * g[j]) / 1000 + (thrust.loads.get(n.id)?.[j] ?? 0) : 0);
       rhs[d] += f;
-      mechanical[d] += f;
+      mechanical[d] += f;externalMechanical[d]+=f;
       spring[d] = springs[key] ?? 0;
       if(!Number.isFinite(f)||!Number.isFinite(spring[d])||spring[d]<0||(movement[key]!=null&&!Number.isFinite(movement[key])))throw Error('Invalid load, spring or displacement at '+n.id+' '+key);
       if ((o.restraint?.[key] ?? r[key]) === true || movement[key] != null) {
-        fixed.set(d, movement[key] ?? 0);
+        fixed.set(d,settings.includeMovements===false?0:movement[key]??0);
       }
     });
   });
@@ -141,11 +142,11 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
   strainEnergyNmm+=springEnergyNmm+(contact?.springEnergy??0);
   const balance = [0, 0, 0, 0, 0, 0];
   nodes.forEach((n, i) => {
-    const f = mechanical.slice(6 * i, 6 * i + 3).map((v, j) => factors.m*v + supportReaction[6 * i + j]);
+    const f = externalMechanical.slice(6 * i, 6 * i + 3).map((v, j) => factors.m*v + supportReaction[6 * i + j]);
     const mom = cross([n.x, n.y, n.z], f);
     for (let j = 0; j < 3; j += 1) {
       balance[j] += f[j];
-      balance[j + 3] += mom[j] + factors.m*mechanical[6 * i + j + 3] + supportReaction[6 * i + j + 3];
+      balance[j + 3] += mom[j] + factors.m*externalMechanical[6 * i + j + 3] + supportReaction[6 * i + j + 3];
     }
   });
 
