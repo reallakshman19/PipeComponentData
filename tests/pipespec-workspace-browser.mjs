@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile,mkdir,writeFile} from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {chromium} from 'playwright';
+const root=fileURLToPath(new URL('../',import.meta.url));
+const out=process.env.PIPESPEC_TEST_DIR || path.join(root,'artifacts','pipespec-workspace');
+await mkdir(out,{recursive:true});
+const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.svg':'image/svg+xml','.css':'text/css','.png':'image/png'};
+const server=createServer(async(req,res)=>{
+ try{
+  const u=new URL(req.url,'http://localhost');
+  let file=path.resolve(root,'.'+decodeURIComponent(u.pathname));
+  if(!file.startsWith(path.resolve(root)+path.sep))throw Error('invalid path');
+  if(u.pathname.endsWith('/'))file=path.join(file,'index.html');
+  res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});res.end(await readFile(file));
+ }catch{res.end();}
+});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const browser=await chromium.launch({headless:true});
+const results=[];
+const origin='http://127.0.0.1:'+server.address().port;
+function intersects(a,b){return Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x)>1&&Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y)>1;}
+async function checkSeparation(page,context){
+ const host=page.locator('[data-pipespec-source-svg-host]');
+ const hud=page.locator('.source-data-overlay').first();
+ await host.waitFor({state:'visible'});await hud.waitFor({state:'visible'});
+ if(!await hud.evaluate(el=>el.open))await hud.locator('summary').click();
+ await page.waitForTimeout(250);
+ const a=await host.boundingBox(),b=await hud.boundingBox();
+ assert.ok(a&&b&&a.width>1&&a.height>1,context+' drawing bounds');
+ assert.ok(!intersects(a,b),context+' drawing and HUD intersect');
+ assert.equal(await host.evaluate(el=>getComputedStyle(el).overflow),'hidden');
+ results.push({context,host:a,hud:b});
+}
+try{
+ const context=await browser.newContext({viewport:{width:1440,height:900}});
+ const page=await context.newPage();
+ await page.goto(origin+'/pipetools/index.html');
+ await page.locator('[data-pipespec-source-svg-host]').waitFor();
+ const families=['PIPE','VALVE','FLANGE','FITTING','GASKET','LINE_BLANK','SUPPORT','REDUCER','OLET'];
+ for(const family of families){
+  await page.locator('.card-btn[data-group="component"][data-card="'+family+'"]').click();
+  await page.waitForFunction(f=>document.querySelector('.spec-dock-title')?.textContent.startsWith(f),family);
+  await page.waitForFunction(()=>!!document.querySelector('[data-pipespec-source-svg-host] svg, [data-pipespec-source-svg-host] img, [data-pipespec-source-svg-host] .svg-unavailable'));
+  await checkSeparation(page,'desktop:'+family);
+  await page.locator('[data-detail-action="svg-zoom-in"]').click();
+  await checkSeparation(page,'zoom:'+family);
+  await page.screenshot({path:path.join(out,family+'.png')});
+ }
+ const splitter=page.locator('.pipespec-splitter');
+ const table=page.locator('#pipespec-workspace .table-panel');
+ const before=await table.boundingBox();
+ const bar=await splitter.boundingBox();assert.ok(bar);
+ await page.mouse.move(bar.x+bar.width/2,bar.y+bar.height/2);await page.mouse.down();await page.mouse.move(bar.x+65,bar.y+bar.height/2,{steps:5});await page.mouse.up();
+ const after=await table.boundingBox();assert.ok(after.width>before.width+15,'drag does not resize table');
+ await splitter.focus();await page.keyboard.press('ArrowLeft');
+ const keyboard=await table.boundingBox();assert.ok(keyboard.width<after.width,'keyboard resize');
+ await page.reload();await page.locator('[data-pipespec-source-svg-host]').waitFor();
+ const restored=await table.boundingBox();assert.ok(Math.abs(restored.width-keyboard.width)<5,'split ratio did not persist');
+ await page.setViewportSize({width:1024,height:768});await checkSeparation(page,'tablet');
+ await page.setViewportSize({width:390,height:844});
+ const drawingTab=page.locator('[data-mobile-pane-btn="drawing"]');if(await drawingTab.isVisible())await drawingTab.click();
+ await checkSeparation(page,'mobile');
+ assert.equal(await splitter.isVisible(),false);
+ await page.screenshot({path:path.join(out,'mobile.png'),fullPage:true});
+ await context.close();
+}finally{
+ await writeFile(path.join(out,'layout-results.json'),JSON.stringify(results,null,2));
+ await browser.close();server.close();
+}

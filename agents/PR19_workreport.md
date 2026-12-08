@@ -75,3 +75,6 @@ Support identity absent in first scan; corrected by adding supportKind/attachmen
 - General F5: component switching, mobile HUD and copy controls remain usable. Browser pending.
 ### Decisions / remaining work
 No production data values changed. Existing support defaults identified, not introduced. No added runtime gates. No local D: checkout; connector reads/writes available, local Git clone could not resolve host. Use Windows CI browser runner for final verification. Do not use previous PR15 passing checks as proof of PR19. Correct remaining original DXF slot placements only when backed by actual geometry, not arbitrary visual arrows.
+
+### Verification execution
+Two DXF Symbol Library QA workflows completed successfully on e1c4d2b773f8a5bc7a9b0f762615192def3bc442; neither proves layout. Added separate non-required real Chromium regression workflow on Windows D: with nine families, zoom/fit, drag, keyboard, persistence and mobile/tablet separation; exact current head results still pending.
