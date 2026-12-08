@@ -1,4 +1,5 @@
 import {proveFiveSamples} from './pipe-span-hand-browser.mjs';
+import {exerciseSpanWorkstation} from './pipe-span-workstation-browser.mjs';
 import {chromium} from 'playwright';
 import {createServer} from 'node:http';
 import {readFile,stat,mkdir} from 'node:fs/promises';
@@ -6,7 +7,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 const root=process.cwd(),workspace=process.env.PIPE_SPAN_TEST_DIR??path.join(root,'.pipe-span-browser');
 await mkdir(workspace,{recursive:true});
-const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'};
+const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.zip':'application/zip','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'};
 const server=createServer(async(req,res)=>{
   try{
     let file=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));
@@ -24,6 +25,9 @@ const drawing=page.locator('.pipe-span-physical-drawing svg');
 const wait=async()=>{await page.waitForTimeout(150);};
 async function edit(id,value){const el=page.locator(id);await el.fill(String(value));await el.press('Tab');await wait();}
 async function select(id,value){await page.locator(id).selectOption(value);await wait();}
+const editor=async id=>{await page.locator('[data-span-editor="'+id+'"]').click();};
+const mode=async id=>{await page.locator('[data-span-mode="'+id+'"]').click();};
+const openMenu=async id=>{const el=page.locator('#span-'+id+'-menu');if(!(await el.evaluate(n=>n.open)))await el.locator('summary').click();};
 try{
   console.log('Browser profile:',profile);
   await page.goto('http://127.0.0.1:'+server.address().port+'/pipetools/index.html?fresh=1');
@@ -40,7 +44,7 @@ try{
   await edit('#span-odMm',200);await edit('#span-thicknessMm',10);
   await select('#span-service','WATER');await select('#span-insulation','INSULATED');
   await edit('#span-insulationThicknessMm',40);
-  await edit('#span-cont-csv','6');await edit('#span-cont-overhang',0);
+  await editor('supports');await edit('#span-cont-csv','6');await edit('#span-cont-overhang',0);
   await drawing.waitFor({state:'visible'});
   const A=Math.PI/4*(200**2-180**2),I=Math.PI/64*(200**4-180**4),w=9.81*(A*.00785+Math.PI/4*180**2*.001+Math.PI/4*(280**2-200**2)*.00015),q=w/1000,L=6000;
   const extreme=async(k,which)=>Number(await drawing.locator('[data-series="'+k+'"][data-extreme="'+which+'"]').getAttribute('data-value'));
@@ -59,13 +63,13 @@ try{
   await edit('#span-cont-csv','6,-2,4');await page.waitForFunction(()=>!document.querySelector('.pipe-span-physical-drawing svg'));
   assert.equal(await page.locator('#span-cont-csv').inputValue(),'6,-2,4');
   await edit('#span-cont-csv','6');await drawing.waitFor({state:'visible'});
-  await page.locator('#span-section-add').click();await wait();
+  await editor('pipe');await page.locator('#span-section-add').click();await wait();
   await edit('[data-section-index="0"][data-section-field="startM"]',3);
   await edit('[data-section-index="0"][data-section-field="odMm"]',100);
   await edit('[data-section-index="0"][data-section-field="wallMm"]',5);
   await drawing.waitFor({state:'visible'});
   assert.equal(await drawing.locator('[data-section-id][data-od-mm="100"]').count(),1);
-  await page.locator('#span-component-add').click();await wait();
+  await editor('loads');await page.locator('#span-component-add').click();await wait();
   await edit('[data-component-index="0"][data-component-field="chainageM"]',4);
   await edit('[data-component-index="0"][data-component-field="massKg"]',100);
   await drawing.waitFor({state:'visible'});
@@ -73,13 +77,13 @@ try{
   assert.ok(await drawing.locator('[data-series="stressMPa"]').count()>0);
   await drawing.screenshot({path:path.join(workspace,'pipe-span-variable.png')});
   const dl2=page.waitForEvent('download');await page.locator('#span-export-svg').click();await (await dl2).saveAs(path.join(workspace,'pipe-span-variable.svg'));
-  await edit('#span-support-positions','1,5');await drawing.waitFor({state:'visible'});
+  await editor('supports');await edit('#span-support-positions','1,5');await drawing.waitFor({state:'visible'});
   assert.equal(await drawing.locator('[data-support-id]').count(),2);
   await edit('#span-support-positions','5,1');await page.waitForFunction(()=>!document.querySelector('.pipe-span-physical-drawing svg'));
   await edit('#span-support-positions','0,6');await drawing.waitFor({state:'visible'});
   await page.locator('#span-case-compare').click();await wait();
   assert.equal(await page.locator('[data-span-case]').count(),3);
-  await edit('#span-inspect-chainage',4);assert.match(await page.locator('#span-inspect-result').textContent(),/V .*kN/);
+  await mode('analysis');await edit('#span-inspect-chainage',4);assert.match(await page.locator('#span-inspect-result').textContent(),/V .*kN/);
   await select('#span-support-select','S2');await edit('#span-inspect-chainage',5);
   await page.locator('#span-support-move').click();await wait();assert.equal(await page.locator('#span-support-positions').inputValue(),'0,5');
   await edit('#span-inspect-chainage',2);await page.locator('#span-support-add').click();await wait();assert.equal(await page.locator('#span-support-positions').inputValue(),'0,2,5');
@@ -91,17 +95,18 @@ try{
   await edit('#span-support-positions','0,5');
   await select('#span-drawing-zoom','2');assert.match(await drawing.locator('..').getAttribute('style'),/200%/);
   await edit('#span-project-name','PS-05 test line');await edit('#span-project-reference','Rev 05');
-  const save=async(id,name)=>{const dl=page.waitForEvent('download');await page.locator(id).click();const file=path.join(workspace,name);await (await dl).saveAs(file);return file;};
+  const save=async(id,name)=>{if(id.startsWith('#span-export-')&&id!=='#span-export-svg')await openMenu('export');const dl=page.waitForEvent('download');await page.locator(id).click();const file=path.join(workspace,name);await (await dl).saveAs(file);return file;};
   const projectFile=await save('#span-save-file','pipe-span.project.json');
   const saved=JSON.parse(await readFile(projectFile,'utf8'));assert.equal(saved.metadata.reference,'Rev 05');assert.equal(saved.input.supportPositionsCsv,'0,5');
-  await page.locator('#span-save-browser').click();await wait();assert.match(await page.locator('#span-project-message').textContent(),/saved in browser/);
-  await page.reload();await page.locator('[data-module="Pipe Span"]').click();await page.locator('#span-restore-browser').waitFor();
-  await edit('#span-support-positions','0,6');await page.locator('#span-restore-browser').click();await wait();assert.equal(await page.locator('#span-support-positions').inputValue(),'0,5');
+  await openMenu('project');await page.locator('#span-save-browser').click();await wait();assert.match(await page.locator('#span-project-message').textContent(),/saved in browser/);
+  await page.reload();await page.locator('[data-module="Pipe Span"]').click();await page.locator('#span-project-menu').waitFor();await editor('supports');
+  await edit('#span-support-positions','0,6');await openMenu('project');await page.locator('#span-restore-browser').click();await wait();assert.equal(await page.locator('#span-support-positions').inputValue(),'0,5');
   await edit('#span-support-positions','0,6');await page.locator('#span-project-file').setInputFiles(projectFile);await wait();assert.equal(await page.locator('#span-support-positions').inputValue(),'0,5');
   assert.match(await page.locator('#span-source-mode').textContent(),/Saved source snapshot/);
   const htmlFile=await save('#span-export-report','pipe-span-report.html'),csvFile=await save('#span-export-csv','pipe-span-results.csv'),jsonFile=await save('#span-export-results','pipe-span-results.json');
   assert.match(await readFile(htmlFile,'utf8'),/PS-05 test line/);assert.match(await readFile(csvFile,'utf8'),/SECTION/);assert.equal(JSON.parse(await readFile(jsonFile,'utf8')).status,'CALCULATED');
   await page.screenshot({path:path.join(workspace,'pipe-span-workbench.png')});
+  await exerciseSpanWorkstation(page,workspace);
   const proof=await proveFiveSamples(page,workspace);
   assert.equal(proof.length,5);
   assert.deepEqual(errors,[]);

@@ -6,6 +6,7 @@ import {createSpanProject} from '../pipetools/js/pipeSpan/project.js';
 const close=(a,e,u)=>{const t=u==='N mm'?1e-3:u==='N'?1e-6:u==='mm'?1e-7:1e-6;assert.ok(Number.isFinite(a)&&Math.abs(a-e)<=t+Math.abs(e)*1e-9,`${a} != ${e} ${u}`);};
 export async function proveFiveSamples(page,workspace){
   const summaries=[];
+  await page.locator('[data-span-mode="analysis"]').click();await page.locator('[data-span-diagram="all"]').click();
   for(const s of handSamples){
     const project=createSpanProject(s.input,s.assets,{name:s.id+' '+s.name,reference:'Independent hand calculation'});
     const projectFile=path.join(workspace,s.id+'.project.json');
@@ -13,7 +14,7 @@ export async function proveFiveSamples(page,workspace){
     await page.locator('#span-project-file').setInputFiles(projectFile);
     await page.waitForFunction(id=>document.querySelector('#span-project-name')?.value.startsWith(id+' ')&&!!document.querySelector('.pipe-span-physical-drawing svg'),s.id);
     const drawing=page.locator('.pipe-span-physical-drawing svg');
-    const download=async(id,name)=>{const pending=page.waitForEvent('download');await page.locator(id).click();const file=path.join(workspace,name);await (await pending).saveAs(file);return file;};
+    const download=async(id,name)=>{if(id!=='#span-export-svg'){const menu=page.locator('#span-export-menu');if(!(await menu.evaluate(n=>n.open)))await menu.locator('summary').click();}const pending=page.waitForEvent('download');await page.locator(id).click();const file=path.join(workspace,name);await (await pending).saveAs(file);return file;};
     const jsonFile=await download('#span-export-results',s.id+'.results.json');
     const report=JSON.parse(await readFile(jsonFile,'utf8'));
     assert.equal(report.status,'CALCULATED');
@@ -27,7 +28,8 @@ export async function proveFiveSamples(page,workspace){
     assert.ok(Math.abs(report.basis.spacingM-Math.min(Lstress,Ldef,bearing))<=.00050001);
     if(s.id==='HC05'){
       assert.ok(report.stress.peakUtilization.utilization>1);assert.ok(Math.abs(report.result.maxDisplacement.displacementMm)>10);
-      assert.match(await page.locator('[data-continuous-span]').textContent(),/One or more selected bending \/ deflection limits exceeded/);
+      assert.equal(await page.locator('#span-diagnostic-shortcut').getAttribute('data-limits-exceeded'),'true');
+      assert.match(await page.locator('.span-limit-strip').innerText(),/Selected bending \/ deflection limit exceeded/);
     }
     assert.equal(report.supports.length,s.reactions.length);
     report.supports.forEach((p,i)=>close(p.reactionN,s.reactions[i],'N'));

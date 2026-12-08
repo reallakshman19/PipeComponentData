@@ -1,6 +1,7 @@
 import {effectiveSpanAssets} from './project.js';
 import {analyzeSpan} from './spanAnalysis.js';
-import {renderSpanWorkbench,bindSpanWorkbench} from './workbenchView.js';
+import {renderSpanWorkbench,bindSpanWorkbench,renderSpanCaseComparison} from './workbenchView.js';
+import {renderSpanLayout,bindSpanLayout,spanViewState,captureSpanFocus} from './workstationLayout.js';
 import {catalogSpanRows} from './engineeringBasis.js';
 import {
   calculatePipeSpan, calculatePipeSpanDetailRows, getPipeSpanSchedules,
@@ -8,7 +9,7 @@ import {
 } from './calculate.js';
 import { PIPE_SPAN_CONSTANT_FIELDS } from './catalog.js';
 import { renderPipeSpanDetailTable } from './detailedTable.js';
-import { bindContinuousSpanEvents, renderContinuousSpanSection } from './continuousView.js';
+import { bindContinuousSpanEvents, renderContinuousSpanRegions } from './continuousView.js';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"]/g, (ch) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -16,11 +17,7 @@ const fmt = (value, unit = '') => value == null || (typeof value==='number'&&!Nu
 const kv = (label, value) => `<div class="kv"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`;
 
 export function renderPipeSpanInputs(host) {
-  host.innerHTML = `<section class="strip pipe-span-source-strip"><div class="strip-title">Pipe Span</div><div class="segment-row">
-    <span class="chip">Source style: CRF-4-1 / Misc Calc</span>
-    <span class="chip">Header + engineering sketch + formula console</span>
-    <span class="chip">Detailed workbook view</span>
-  </div></section>`;
+  host.innerHTML = '';
 }
 
 export function renderPipeSpanMain(state, actionOrSvg, maybeSvg) {
@@ -30,6 +27,7 @@ export function renderPipeSpanMain(state, actionOrSvg, maybeSvg) {
   const assets=effectiveSpanAssets(state);
   const result = calculatePipeSpan(input,undefined,assets);
   const detailRows = input.showDetailed ? calculatePipeSpanDetailRows(input,assets) : [];
+  const view=spanViewState(state);
   const analysis=analyzeSpan(state.spanInput,assets,result);
   const stage = document.getElementById('module-stage');
   const target = stage && typeof stage.querySelector === 'function'
@@ -40,46 +38,19 @@ export function renderPipeSpanMain(state, actionOrSvg, maybeSvg) {
   const countEl = document.getElementById('table-count');
   const inspectorEl = document.getElementById('inspector-body');
   if (titleEl) titleEl.textContent = 'Pipe Span';
-  if (kickerEl) kickerEl.textContent = 'CRF-style Misc Calc layout with native Excel-derived calculation trace';
+  if (kickerEl) kickerEl.textContent = 'Engineering workstation';
   if (countEl) countEl.textContent = `NPS ${result.input.nps} · ${result.input.schedule}`;
-  if (inspectorEl) inspectorEl.innerHTML = '<p>Formula trace moved to the Pipe Span Formula Console.</p>';
+  if (inspectorEl) inspectorEl.innerHTML = '<p>Formula trace is available in Calculation Report.</p>';
   if (!target) return;
   const theme = state.settings?.theme ?? 'dark';
   const viewState={...state,pipeCatalogRows:assets.pipeRows,spanComponentRows:assets.componentRows};
-  target.innerHTML = layout(viewState, input, result, detailRows, pipeSpanSvg, theme,analysis,assets);
-  bindPipeSpanInputs(target, actions, input, result.row,assets);
-  bindContinuousSpanEvents(target, viewState, actions);
+  const regions=renderContinuousSpanRegions(viewState,result,analysis);
+  captureSpanFocus(target,view);
+  target.innerHTML=renderSpanLayout({view,state,input,result,analysis,regions,toolbar:renderSpanWorkbench(state),pipe:inputPanel(input,result.row,viewState.pipeCatalogRows??[]),advanced:advancedPanel(input),sizingCards:resultCards(result),sizingResults:resultTable(result),sketch:result.status==='CALCULATED'?pipeSpanSvg(result,{theme}):'<p class="span-empty">Check geometry.</p>',detail:input.showDetailed?(detailRows.length?renderPipeSpanDetailTable(detailRows):'<p class="span-empty" data-span-detail-empty>No matching catalogue rows in the selected source.</p>'):'',trace:traceTable(result.formulaTrace),handoff:handoffBanner(input)});
+  bindPipeSpanInputs(target,actions,input,result.row,assets);
+  bindContinuousSpanEvents(target,viewState,actions);
   bindSpanWorkbench(target,state,actions,analysis,assets);
-}
-
-function layout(state, input, result, detailRows, pipeSpanSvg, theme,analysis,assets) {
-  const banner = handoffBanner(input);
-  const badge = `NPS ${result.input.nps} · ${result.input.schedule} · OD ${fmt(result.row.odMm,'mm')}`;
-  return `<div class="pipe-span-shell no-calculator-rail">
-    <section class="pipe-span-main">
-      <header class="pipe-span-header">
-        <div><h3>Pipe Span</h3><p>CRF-4-1 / Misc Calc layout · native calculation with method comparison and trace console.</p></div>
-        <div class="pipe-span-header-actions">
-          <span class="chip">${esc(badge)}</span>
-          <label>Unit Mode<select id="span-unit-mode"><option selected>Native</option><option disabled>SI</option><option disabled>Imperial</option></select></label>
-          <button class="icon-btn" id="span-detail-toggle" type="button" aria-pressed="${input.showDetailed}">&#9638; Detailed View</button>
-        </div>
-      </header>
-      <div class="pipe-span-scroll">
-        ${renderSpanWorkbench(state,analysis,assets)}
-        ${banner}
-        ${(result.warnings??[]).map(w=>`<p class="warn">${esc(w)}</p>`).join('')}
-        ${resultCards(result)}
-        <div class="pipe-span-body">
-          <div class="pipe-span-center">${inputPanel(input,result.row,state.pipeCatalogRows??[])}${resultTable(result)}</div>
-          <aside class="pipe-span-sketch"><h4>Engineering Sketch</h4>${result.status==='CALCULATED'?pipeSpanSvg(result, { theme }):'<p class="muted">Engineering sketch awaits usable dimensions and inputs.</p>'}</aside>
-        </div>
-        ${detailRows.length ? renderPipeSpanDetailTable(detailRows) : ''}
-        ${renderContinuousSpanSection(state, result,analysis)}
-        <footer class="pipe-span-console"><h4>Formula Console</h4>${traceTable(result.formulaTrace)}</footer>
-      </div>
-    </section>
-  </div>`;
+  bindSpanLayout(target,view,analysis,()=>renderSpanCaseComparison(state,analysis,assets));
 }
 
 function handoffBanner(input) {
@@ -95,30 +66,36 @@ function inputPanel(input,row,pipeRows) {
   const uniqueNps=[...new Set([...available.map(r=>r.nps),...(Number.isFinite(input.nps)?[input.nps]:[])])].sort((a,b)=>a-b);
   const baseScheds=available.filter(r=>r.nps===input.nps).map(r=>r.schedule);
   const schedules = baseScheds.includes(input.schedule) ? baseScheds : [...baseScheds, input.schedule];
-  const constantInputs = PIPE_SPAN_CONSTANT_FIELDS.map((field) => inputNumber(field, input[field.key])).join('');
-  return `<section class="pipe-span-card">
-    <div class="pipe-span-detail-head"><h4>Inputs</h4><button class="primary" id="span-calc" type="button">Calculate Span</button></div>
-    <div class="input-grid pipe-span-inputs">
+  const limits=PIPE_SPAN_CONSTANT_FIELDS.filter(f=>['allowableStressNmm2','allowableDeflectionMm'].includes(f.key)).map(f=>inputNumber(f,input[f.key])).join('');
+  return `<section class="span-pipe-inputs">
+    <div class="span-region-head"><h4>Geometry</h4><button id="span-calc" type="button">Recalculate</button></div>
+    <div class="span-fields pipe-span-inputs">
       <label>Geometry source<select id="span-geometrySource" data-catalog-count="${pipeRows.length}">${options(['LEGACY','DB'],input.geometrySource??'LEGACY')}</select></label>
       <label>NPS<select id="span-nps">${options(uniqueNps, input.nps, Number)}</select></label>
       <label>Schedule<select id="span-schedule">${options(schedules, input.schedule)}</select></label>
+      ${input.customRow?'<span class="span-small span-field-heading">Manual / transferred geometry</span>':''}
       <label>OD (mm)<input id="span-odMm" type="number" step="any" value="${esc(row.odMm)}"></label>
       <label>Wall (mm)<input id="span-thicknessMm" type="number" step="any" value="${esc(row.thicknessMm)}"></label>
-      <label>Insulation thickness (mm)<input id="span-insulationThicknessMm" type="number" step="any" placeholder="${esc(row.insulationMm??'Enter thickness')}" value="${esc(input.insulationThicknessMm??'')}"></label>
+      <label>Corrosion allowance (mm)<input id="span-corrosionMm" type="number" step="any" value="${esc(Object.hasOwn(input,'corrosionMm')?input.corrosionMm:0)}"></label>
+      <label>Mill tolerance (%)<input id="span-millTolerancePct" type="number" step="any" value="${esc(Object.hasOwn(input,'millTolerancePct')?input.millTolerancePct:0)}"></label>
+      <h4 class="span-field-heading">Service</h4><label>Insulation thickness (mm)<input id="span-insulationThicknessMm" type="number" step="any" placeholder="${esc(row.insulationMm??'Enter thickness')}" value="${esc(input.insulationThicknessMm??'')}"></label>
       <label>Service<select id="span-service">${options(['VAPOUR', 'WATER'], input.service)}</select></label>
       <label>Insulation<select id="span-insulation">${options(['BARE', 'INSULATED'], input.insulation)}</select></label>
       <label>Reference material<select id="span-material">${options(['CS', 'SS'], input.material)}</select></label>
-      <label>Elastic modulus basis<select id="span-modulusBasis">${options(['USER_ENTERED','MATERIAL_TABLE'],input.modulusBasis??'USER_ENTERED')}</select></label>
       <label>Operating temperature (°C)<input id="span-temperatureC" type="number" step="any" value="${esc(input.temperatureC??'')}"></label>
-      <label>Corrosion allowance (mm)<input id="span-corrosionMm" type="number" step="any" value="${esc(Object.hasOwn(input,'corrosionMm')?input.corrosionMm:0)}"></label>
-      <label>Mill tolerance (%)<input id="span-millTolerancePct" type="number" step="any" value="${esc(Object.hasOwn(input,'millTolerancePct')?input.millTolerancePct:0)}"></label>
-      <label>Gravity case<select id="span-gravityCase">${options(['OPERATING','HYDROTEST','EMPTY'],input.gravityCase??'OPERATING')}</select></label>
-      <label>Hydrotest fluid density (kg/m³)<input id="span-testFluidDensityKgM3" type="number" step="any" value="${esc(Object.hasOwn(input,'testFluidDensityKgM3')?input.testFluidDensityKgM3:1000)}"></label>
-      <label>Additional distributed weight (N/m)<input id="span-additionalWeightNPerM" type="number" step="any" value="${esc(Object.hasOwn(input,'additionalWeightNPerM')?input.additionalWeightNPerM:0)}"></label>
-      <label>Method<select id="span-beamMethod">${options(['CONTINUOUS', 'AVERAGE', 'FIXED', 'SIMPLY'], input.beamMethod)}</select></label>
-      ${constantInputs}
+      <h4 class="span-field-heading">Design limits</h4>${limits}
+      <label>Spacing method<select id="span-beamMethod">${options(['CONTINUOUS', 'AVERAGE', 'FIXED', 'SIMPLY'], input.beamMethod)}</select></label>
     </div>
   </section>`;
+}
+function advancedPanel(input){
+  const constants=PIPE_SPAN_CONSTANT_FIELDS.filter(f=>!['allowableStressNmm2','allowableDeflectionMm'].includes(f.key)).map(f=>inputNumber(f,input[f.key])).join('');
+  return `<section class="span-pipe-inputs"><h4>Material and load properties</h4><div class="span-fields pipe-span-inputs">
+      <label>Elastic modulus basis<select id="span-modulusBasis">${options(['USER_ENTERED','MATERIAL_TABLE'],input.modulusBasis??'USER_ENTERED')}</select></label>
+      <label>Hydrotest fluid density (kg/m³)<input id="span-testFluidDensityKgM3" type="number" step="any" value="${esc(Object.hasOwn(input,'testFluidDensityKgM3')?input.testFluidDensityKgM3:1000)}"></label>
+      <label>Additional distributed weight (N/m)<input id="span-additionalWeightNPerM" type="number" step="any" value="${esc(Object.hasOwn(input,'additionalWeightNPerM')?input.additionalWeightNPerM:0)}"></label>
+      ${constants}
+    </div></section>`;
 }
 
 function inputNumber(field, value) {
@@ -150,7 +127,7 @@ function bindPipeSpanInputs(host, actions, input,row,assets) {
   host.querySelector('#span-calc')?.addEventListener('click', () => actions.updateSpanInput(readSpanInputs(host, input, false,'',row,assets)));
   host.querySelector('#span-detail-toggle')?.addEventListener('click', () => actions.updateSpanInput({ showDetailed: !input.showDetailed }));
   host.querySelector('#span-clear-handoff')?.addEventListener('click', () => actions.clearSpanHandoff?.());
-  host.querySelectorAll('.pipe-span-inputs select, .pipe-span-inputs input').forEach((control) => control.addEventListener('change', () => {
+  host.querySelectorAll('.pipe-span-inputs select, .pipe-span-inputs input, #span-gravityCase').forEach((control) => control.addEventListener('change', () => {
     const resetCustom = control.id === 'span-nps' || control.id === 'span-schedule' || control.id==='span-geometrySource';
     actions.updateSpanInput(readSpanInputs(host, input, resetCustom,control.id,row,assets));
   }));
