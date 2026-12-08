@@ -1,11 +1,16 @@
 /* Pipe Span workstation — scoped, drawing-first, native theme tokens. */
 .span-workstation { min-width:0; height:100%; font-size:12px; }
-.span-workstation .pipe-span-main { display:grid; grid-template-rows:auto auto auto minmax(0,1fr); min-height:0; min-width:0; }
+.span-workstation .pipe-span-main { display:grid; grid-template-rows:auto auto minmax(0,1fr); min-height:0; min-width:0; }
 .span-workstation [hidden] { display:none !important; }
 .span-toolbar,.span-project-strip,.span-region-head,.span-tool-row { display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0; }
 .span-toolbar { padding:7px 10px; background:var(--panel-2); border-bottom:1px solid var(--line); }
 .span-title { font-size:16px; margin-right:8px; }
-.span-toolbar-spacer { flex:1; }
+.span-toolbar-utilities { display:flex; align-items:center; gap:5px; flex:0 0 auto; margin-left:auto; }
+.span-overview-row { min-width:0; display:grid; grid-template-columns:minmax(0,1fr); gap:4px; padding:4px 6px; border-bottom:1px solid var(--line); background:var(--panel); }
+.span-overview-row .span-mode-tabs { border:0; }
+.span-metric-value { display:flex; align-items:baseline; gap:6px; min-width:0; flex-wrap:wrap; }
+.span-metric-value>small { color:var(--muted); font-size:10px; }
+.span-source-badge { white-space:nowrap; }
 .span-file-actions { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
 .span-workstation button,.span-menu summary,.span-proof-link { border:1px solid var(--line); border-radius:5px; padding:6px 9px; background:var(--chip-bg); color:var(--text); font:inherit; font-weight:600; cursor:pointer; white-space:nowrap; }
 .span-workstation button:hover,.span-menu summary:hover,.span-proof-link:hover { border-color:var(--blue); color:var(--blue); }
@@ -16,7 +21,8 @@
 .span-menu summary { list-style:none; }
 .span-menu summary::-webkit-details-marker { display:none; }
 .span-menu>div { position:absolute; z-index:30; left:0; top:100%; min-width:175px; padding:6px; display:grid; gap:5px; background:var(--panel); border:1px solid var(--line); border-radius:6px; box-shadow:0 5px 15px #0003; }
-.span-project-strip { padding:6px 10px; border-bottom:1px solid var(--line); background:var(--panel); }
+.span-project-strip { padding:0; border:0; background:transparent; flex:1 1 auto; min-width:0; position:relative; }
+.span-project-strip #span-project-message:not(:empty) { position:absolute; z-index:40; right:0; top:calc(100% + 8px); max-width:320px; padding:6px 9px; background:var(--panel); border:1px solid var(--line); border-radius:5px; }
 .span-project-strip label,.span-tool-row label { display:flex; align-items:center; gap:5px; color:var(--muted); font-size:11px; }
 .span-project-strip input { width:clamp(85px,15vw,220px); }
 .span-project-strip #span-project-reference { width:90px; }
@@ -30,11 +36,14 @@
 .span-mode-tabs { background:var(--panel-2); padding-left:8px; }
 .span-workstation .span-scroll { padding:7px; gap:6px; display:flex; flex-direction:column; overflow:auto; min-width:0; min-height:0; }
 .span-kpis { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; }
-.span-metric,.span-status { min-width:0; display:grid; gap:3px; align-content:start; padding:9px; background:var(--panel-2); border:1px solid var(--line); border-radius:6px; text-align:left; }
+.span-metric,.span-status { min-width:0; display:grid; gap:2px; align-content:start; padding:5px 8px; background:var(--panel-2); border:1px solid var(--line); border-radius:6px; text-align:left; }
 .span-metric>span,.span-status>span,.span-metric>small,.span-status>small,.span-small { color:var(--muted); font-size:11px; }
-.span-metric strong,.span-status strong { font-size:17px; font-variant-numeric:tabular-nums; color:var(--text); overflow-wrap:anywhere; }
+.span-metric strong,.span-status strong { font-size:15px; font-variant-numeric:tabular-nums; color:var(--text); overflow-wrap:anywhere; }
 .span-metric strong small { font-size:11px; color:var(--muted); font-weight:500; }
-.span-workstation button.span-status { display:grid; white-space:normal; }
+.span-workstation button.span-status { display:grid; white-space:normal; padding:5px 8px; }
+.span-overview-row .span-status { grid-template-columns:minmax(0,1fr) auto; align-items:center; }
+.span-overview-row .span-status>span { grid-column:1/-1; }
+.span-overview-row .span-status>small { font-size:10px; font-weight:400; }
 .span-status.span-attention strong,.span-warning,.span-limit-strip { color:var(--warn,#b45309); }
 html[data-theme=dark] .span-status.span-attention strong,html[data-theme=dark] .span-warning,html[data-theme=dark] .span-limit-strip { color:#fbbf24; }
 .span-limit-strip { display:flex; align-items:center; gap:8px; justify-content:space-between; padding:5px 9px; border:1px solid currentColor; border-radius:5px; font-weight:600; }
@@ -104,6 +113,30 @@ html[data-theme=dark] .span-status.span-attention strong,html[data-theme=dark] .
 .span-workstation[data-input-collapsed=true] #span-input-toggle { font-size:10px; padding:3px; writing-mode:vertical-rl; }
 .span-workstation[data-results-collapsed=true] .span-result-body { display:none; }
 .span-workstation:fullscreen { background:var(--panel); padding:5px; }
+@media(min-width:1200px) {
+  .span-workstation .span-toolbar { flex-wrap:nowrap; gap:8px; padding:4px 8px; }
+  .span-workstation .span-title { flex:0 0 auto; margin-right:0; font-size:15px; white-space:nowrap; }
+  .span-workstation .span-file-actions { flex:0 0 auto; flex-wrap:nowrap; gap:4px; }
+  .span-workstation .span-toolbar button,.span-workstation .span-toolbar .span-menu summary,.span-workstation .span-proof-link { padding:4px 7px; }
+  .span-workstation .span-project-strip { flex:1 1 auto; flex-wrap:nowrap; gap:6px; }
+  .span-workstation .span-project-strip label { flex:0 1 auto; white-space:nowrap; }
+  .span-workstation .span-project-strip label:first-child { flex:1 1 180px; max-width:255px; }
+  .span-workstation .span-project-strip #span-project-name { width:100%; min-width:65px; }
+  .span-workstation .span-project-strip #span-project-reference { width:clamp(48px,5vw,90px); }
+  .span-workstation .span-project-strip input:not([type=checkbox]),.span-workstation .span-project-strip select { padding:4px 5px; }
+  .span-workstation .span-toolbar-utilities { gap:4px; }
+  .span-workstation .span-overview-row { grid-template-columns:auto minmax(0,1fr); align-items:stretch; gap:8px; padding:4px 7px; }
+  .span-workstation .span-mode-tabs { align-items:center; padding:0; gap:2px; overflow:visible; }
+  .span-workstation .span-mode-tabs button { padding:6px 7px; }
+  .span-workstation .span-kpis { grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; }
+  .span-workstation .span-metric,.span-workstation .span-status { padding:4px 6px; }
+  .span-workstation .span-metric>span,.span-workstation .span-status>span { font-size:10px; }
+}
+@media(min-width:1200px) and (max-width:1450px) {
+  .span-workstation .span-metric-value { gap:3px; }
+  .span-workstation .span-metric-value>small,.span-workstation .span-status>small { font-size:9px; }
+  .span-workstation .span-proof-link span { display:none; }
+}
 @media(min-width:761px) and (min-height:700px) {
   .span-workstation .span-scroll { overflow:hidden; }
   .span-workstation .span-work-area { flex:1 1 auto; min-height:0; align-items:stretch; overflow:hidden; }
@@ -135,10 +168,12 @@ html[data-theme=dark] .span-status.span-attention strong,html[data-theme=dark] .
   .span-workstation .span-menu>div { right:auto; left:0; }
   .span-workstation .span-status { grid-column:1/-1; }
   .span-title { font-size:14px; }
-  .span-toolbar-spacer { display:none; }
+  .span-toolbar-utilities { margin-left:auto; }
   .span-proof-link span { display:none; }
   .span-workstation .span-scroll { padding:5px; overflow:visible; }
-  .span-project-strip { gap:5px; padding:5px; }
+  .span-project-strip { gap:5px; padding:2px 0; flex-basis:100%; order:3; }
+  .span-workstation .span-overview-row { padding:4px; }
+  .span-workstation .span-metric-value { gap:4px; }
   .span-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; }
   .span-metric,.span-status { padding:6px; }
   .span-metric strong,.span-status strong { font-size:14px; }

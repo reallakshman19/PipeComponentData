@@ -48,6 +48,26 @@ export async function exerciseSpanWorkstation(page,workspace){
   await $('#span-select-mode').click();assert.equal(await $('.pipe-span-physical-drawing').getAttribute('data-pan'),'false');
   await $('[data-span-diagram="momentNmm"]').click();await $('#span-fit').click();await editor('pipe').click();await result('reactions').click();
   await page.waitForTimeout(180);const layout=await page.evaluate(()=>{const a=document.querySelector('.span-canvas').getBoundingClientRect(),b=document.querySelector('.span-result-rail').getBoundingClientRect();return {canvasBottom:a.bottom,resultTop:b.top,resultBottom:b.bottom,viewport:innerHeight};});assert.ok(layout.resultBottom<=layout.viewport&&layout.resultTop>=layout.canvasBottom-1,JSON.stringify(layout));
+  const headerMetrics=[];
+  for(const width of [1920,1500,1280]){
+    await page.setViewportSize({width,height:1050});await page.waitForTimeout(120);
+    const dims=await page.evaluate(()=>{
+      const toolbar=document.querySelector('.span-toolbar'),overview=document.querySelector('.span-overview-row'),project=document.querySelector('.span-project-strip'),tabs=document.querySelector('.span-mode-tabs'),kpis=document.querySelector('.span-kpis');
+      const rect=e=>{const r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height,left:r.left,right:r.right,client:e.clientWidth,scroll:e.scrollWidth};};
+      return {toolbar:rect(toolbar),overview:rect(overview),project:rect(project),tabs:rect(tabs),kpis:rect(kpis),metrics:[...kpis.children].map(rect),controls:[...toolbar.querySelectorAll('button,input:not([type=file]),select,a')].filter(x=>x.getClientRects().length).map(rect)};
+    });
+    assert.ok(dims.overview.top>=dims.toolbar.bottom-1&&dims.overview.top<=dims.toolbar.bottom+2,JSON.stringify(dims));
+    assert.ok(dims.overview.bottom-dims.toolbar.top<=112,JSON.stringify(dims));
+    assert.ok(dims.project.top>=dims.toolbar.top-1&&dims.project.bottom<=dims.toolbar.bottom+1,JSON.stringify(dims));
+    assert.ok(dims.tabs.top>=dims.overview.top-1&&dims.tabs.bottom<=dims.overview.bottom+1&&dims.kpis.top>=dims.overview.top-1&&dims.kpis.bottom<=dims.overview.bottom+1,JSON.stringify(dims));
+    assert.equal(dims.metrics.length,5);
+    assert.ok(dims.metrics.every(m=>Math.abs(m.top-dims.metrics[0].top)<2&&m.right<=dims.overview.right+1&&m.scroll<=m.client+2),JSON.stringify(dims));
+    assert.ok(dims.controls.every(m=>m.left>=dims.toolbar.left-1&&m.right<=dims.toolbar.right+1&&m.top>=dims.toolbar.top-1&&m.bottom<=dims.toolbar.bottom+1),JSON.stringify(dims));
+    headerMetrics.push({width,headerHeight:dims.overview.bottom-dims.toolbar.top,toolbarHeight:dims.toolbar.height,overviewHeight:dims.overview.height});
+    await page.screenshot({path:path.join(workspace,'compact-header-'+width+'.png')});
+  }
+  await page.setViewportSize({width:1500,height:1050});await page.waitForTimeout(100);
+  console.log('COMPACT_HEADER_PROOF '+JSON.stringify(headerMetrics));
   await page.screenshot({path:path.join(workspace,'workstation-desktop.png')});
   const pending=page.waitForEvent('download');await $('#span-validation-download').click();const dl=await pending;const file=path.join(workspace,'workstation-validation-proof.zip');await dl.saveAs(file);
   const bytes=await readFile(file);assert.equal(createHash('sha256').update(bytes).digest('hex'),'ce862d03fbf2a47dccf03f1e3d61c214784c31f74c282db6004f80d563d8efb3');
