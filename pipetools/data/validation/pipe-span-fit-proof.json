@@ -1,0 +1,18 @@
+{
+  "schema": "pipetools.pipe-span.validation/v2",
+  "testedCommit": "a13548e829a8a34fa8142bf4f68bd90c80eee831",
+  "run": 48102233938,
+  "nativeJob": 147604366483,
+  "browserJob": 147604367196,
+  "artifactId": 16187017478,
+  "originalSha256": "b4f3f0fcf9639df9ce401a85ecf7e3650c310e3d47ca35c1a6a6545bcbb3f448",
+  "legacyArchiveSha256": "ce862d03fbf2a47dccf03f1e3d61c214784c31f74c282db6004f80d563d8efb3",
+  "nativeTests": 213,
+  "representativeBenchmarks": 15,
+  "gravityProjects": 5,
+  "gravityComparisons": 56,
+  "scope": "Historical actual CI evidence for tested straight-pipe bending and FIT screening revision; not certification or a safe operating envelope.",
+  "members": 72,
+  "archiveSha256": "7d49ee67fc631b877931807da85bd82c48897984a8dd7be0ccdd17d05739fd40",
+  "archiveBytes": 2859763
+}

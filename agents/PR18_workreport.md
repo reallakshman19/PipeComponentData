@@ -7,16 +7,16 @@
 | PR | #18 |
 | Branch | feat/pipe-span-fit-frequency |
 | Base commit | 24341339dc90fd64ffead6f581d73abe2adb17d2 (PR17 stack) |
-| Current HEAD | 2b6a882712d97f5259c96603af04cf5da1b473f1 (validated engineering candidate; report-only update follows) |
+| Current HEAD | a13548e829a8a34fa8142bf4f68bd90c80eee831 (validated engineering candidate; archive and UI update follows) |
 | PR status | Draft open, base PR17 branch |
-| Current stage | 7 — FIT-09/10 archive and measured performance |
-| Last completed stage | 6 — FIT-08 validated |
-| Engineering status | FIT-01–08 production implementation validated |
-| Validation status | 206/206 native, actual Windows Chromium PASS, 56/56 original numerical comparisons |
+| Current stage | 8 — FIT-09/10 archive publication and final reconciliation |
+| Last completed stage | 7 — fine-mesh physical solver correction and proof |
+| Engineering status | FIT-01–10 engineering implementation validated; permanent evidence publication |
+| Validation status | 213/213 native; actual Windows Chromium PASS; 100/500/1000 elements, 3 modes each; 56/56 gravity comparisons |
 | Current blocker | None |
-| Exact next action | Run modal scalability measurements, publish permanent benchmark archive and verify exact heads |
+| Exact next action | Verify final exact-head download, CI and stacked PR ancestry; no merge authorized |
 ### Handover in 60 seconds
-PR18 implements corrected CRF FIT, first three vertical and three optional independently restrained lateral bending modes, explicit two-plane advanced basis, excitation separation and standard target-LOF flow estimate. Parent PR17 remains open, three workflows passed. Main d71ae50b unchanged. Candidate 2b6a8827 native 206/206 and Windows browser passed. No merge authorized. No inferred lateral fixity, no invented LOF or margin, no 3D fundamental, forced response or actual safe-flow claim. Remaining: final report-head CI, integrated release sequencing, permanent downloadable evidence update and large-model performance. Highest risk: using a two-plane screen as complete piping dynamics or allowable process envelope. Next action: reconcile final head and review parent/child before authorized merge.
+PR17 and PR18 include Main b6266027 (65 changed paths, zero overlap); PR17 exact synchronized head 1e84e223, three workflows and DXF QA passed. PR18 engineering a13548e8 passed 213/213 native and Windows Chromium, plus 9/9 solver trials on both Linux/Windows at 100/500/1000 elements. Fine mesh stabilization uses local element force correction, energy evaluation and mass-inverse residual; direct assembled residual retained. Archive 72 members/15 representative vibration benchmarks, 56 original gravity comparisons, actual screenshots and reports; legacy archive unchanged. New download needs exact final-head browser proof. No merge into Main. No claim of general 3D dynamics or certified EI standard. Highest remaining risk is applicability and performance of large nonuniform, close-mode systems; no release gate added. Next: final CI/download reconciliation and authorized parent-first release.
 ## 1. Mission and Engineering Intent
 Traceable operating FIT and case-specific vertical frequencies. No forced-response, buckling, certified code or 3D mode claims. All new engineering inputs explicit/configurable.
 ## 2. Mission Status
@@ -30,7 +30,9 @@ Traceable operating FIT and case-specific vertical frequencies. No forced-respon
 | FIT-08 excitation separation | P0 | VALIDATED | 6 | Actual 4.4 Hz comparison and coverage warnings |
 | FIT-08 standard target-LOF flow | P0 | VALIDATED | 6 | Liquid, gas, mixture, governing section and actual browser target |
 | Final report-only CI | P1 | IN_PROGRESS | 6 | New report-only push |
-| Permanent validation archive and performance | P1 | DEFERRED | 6 | Prior archive retained, latest artifact published |
+| FIT-09 permanent proof | P0 | IMPLEMENTED | 8 | Archive 72 members; 15 actual benchmark records; exact hash; UI retest pending |
+| FIT-10 measured scalability | P0 | VALIDATED | 8 | 100/500/1000 elements, 3 modes, 3 trials per platform; independent equations |
+| Final synchronized stack release | P0 | IN_PROGRESS | 8 | Main 65 paths preserved; exact archive-head CI pending |
 ## 3. Engineering Item Register
 | ID | Type | Priority | Status | Summary | Current PR? |
 |---|---|---|---|---|---|
@@ -43,7 +45,10 @@ Traceable operating FIT and case-specific vertical frequencies. No forced-respon
 | QST-001 | Question | P1 | DEFERRED | Full licensed EI reconciliation | No |
 | ISS-003 | Defect | P0 | VALIDATED | Workbook gas ID 124.3838 differs from actual 124.4088; use actual OD−2t | Yes |
 | DEBT-001 | Debt | P1 | DEFERRED | 3D mode, axial preload and fluid-coupled dynamics | No |
-| IMP-001 | Improvement | P2 | DEFERRED | New permanent proof download archive and large-model performance measurements | No |
+| IMP-001 | Improvement | P1 | IMPLEMENTED | Permanent proof archive and measured 100/500/1000 element refinement | Yes |
+| ISS-004 | Defect | P0 | VALIDATED | Fine mesh eigenproblem residual cancellation and deflation amplification | Yes |
+| DEC-005 | Decision | P0 | VALIDATED | Stable element-local internal force/energy, inverse mass residual, full original direct residual retained | Yes |
+| RISK-005 | Risk | P1 | ACCEPTED | Uniform pipe mesh-refinement benchmark is not total UI or arbitrary mixed-model scalability | Yes |
 | RISK-003 | Risk | P0 | VALIDATED | Missing lateral support must not borrow vertical fixity; free mechanism no fictitious mode | Yes |
 | RISK-004 | Risk | P0 | VALIDATED | Partial sampled flow coverage cannot become complete limit | Yes |
 | DEC-003 | Decision | P0 | VALIDATED | Invert standard FIT only; advanced applicability depends on standard LOF | Yes |
@@ -70,3 +75,6 @@ ISS-004 (P0): actual Linux scale run 48100829475, 100 elements 20.392 ms median 
 ISS-004 continuation: candidate cb914076 native 206/212, all three fine-mesh benchmarks recovered but six older tests regressed from incomplete deflated mode convergence. Root cause: lower eigenvector approximation amplified by inverse eigenvalue separation. Tight projected residual 1e-12 in mass-deflated subspace, while retaining full inverse residual acceptance 1e-7 and energy consistency 1e-5; direct residual is still reported. Direct execution of fetched production module with this correction recovered all 3 modes for cantilever, point mass, springs, variable section and 100/500/1000 sections. Complete native/Windows retest pending. No test removed or numerical oracle weakened.
 
 Stage 7 correction: 68f64dc native 212/212; actual Linux performance 100=12.136 ms, 500=59.103 ms, both 3 modes; actual 200 mm pipe at 1000 still UNDEFINED (197.271 ms), despite abstract EI=5.6e6 and m=72 refinement test passing. Added two residual-correction passes using stable element-local internal forces and same band factor; direct execution actual 1000 gives 12.221024823991248, 48.88409929601448, 109.98922341651632 Hz and element-energy/inverse consistency ~1e-15. Retain direct residual and previous acceptance tolerances. Added exact physical fixture as seventh new test, not just abstract stiffness. Final CI and archive pending.
+
+## Stage 8 — final engineering and archive evidence
+Exact engineering candidate a13548e829a8a34fa8142bf4f68bd90c80eee831, run 48102233938, native job 147604366483 PASS 213/213, Windows job 147604367196 PASS 25 prior interactions, five projects/56 comparisons, all FIT and geometry exercises. Linux median times (ms) 100=21.5855, 500=98.027081, 1000=144.430697. Windows 12.9669, 64.9793, 93.5405. All 3 trials per size per platform CALCULATED, 3 modes per trial, 18/18 trials, 54 eigenpairs. 1000-element 12.221024823991252, 48.88409929601446, 109.98922341651638 Hz; max relative error 5.48e-12; energy mismatch 6.99e-15; direct residual first mode 1.4006149337625961e-5 (retained, cancellation acknowledged). Earlier 500/1000 failures and six deflation regressions retained in chronology. Falsifiers: 100/500/1000 independent analytical frequency/mass, actual water pipe 1000, gap/overlap; general ordering and stiffness/mass scaling. Archive produced on isolated branch, successful run 48102366505 job 147604830833; exact source artifact 16187017478 SHA256 b4f3f0fcf9639df9ce401a85ecf7e3650c310e3d47ca35c1a6a6545bcbb3f448; permanent archive 2859763 bytes, 72 members, 15 representative benchmarks, SHA256 7d49ee67fc631b877931807da85bd82c48897984a8dd7be0ccdd17d05739fd40; verified source zip and legacy SHA256 ce862d03fbf2a47dccf03f1e3d61c214784c31f74c282db6004f80d563d8efb3. Original archive retained byte-for-byte. Archive workflow not added to PR18. New toolbar direct download and actual hash/manifest check. Main drift reconciliation: PR17 exact 1e84e223 three workflows success, DXF QA success; child base same exact parent. No PR merge. Latest archive publication revision CI pending.
