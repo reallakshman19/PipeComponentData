@@ -53,6 +53,22 @@
             ],
             "maxWidth": 150,
             "reason": "Hide blue CAD C-to-E dash"
+          },
+          {
+            "box": [
+              9700,
+              13712,
+              10812,
+              13780
+            ],
+            "when": "missing",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,255,0)"
+            ],
+            "reason": "Hide unpopulated source dimension"
           }
         ]
       },
@@ -109,6 +125,22 @@
             "maxWidth": 500,
             "maxHeight": 80,
             "reason": "Verified source dimension marker"
+          },
+          {
+            "box": [
+              10793,
+              13712,
+              11905,
+              13780
+            ],
+            "when": "missing",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,255,0)"
+            ],
+            "reason": "Hide unpopulated source dimension"
           }
         ]
       }
@@ -163,6 +195,22 @@
             "maxWidth": 500,
             "maxHeight": 80,
             "reason": "Verified source dimension marker"
+          },
+          {
+            "box": [
+              9125,
+              14360,
+              9190,
+              15475
+            ],
+            "when": "missing",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,255,0)"
+            ],
+            "reason": "Hide unpopulated source dimension"
           }
         ]
       }

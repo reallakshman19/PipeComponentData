@@ -4,7 +4,7 @@
   "strategy": "populate-native-svg-text",
   "coordinateSpace": "source-svg-viewBox",
   "confidenceThreshold": 0.85,
-  "description": "Original DXF Flanged Swing Check Valve (vlfl5.svg): Face-to-Face native slot on canvas; Height scaffold suppressed on canvas.",
+  "description": "Original DXF Flanged Swing Check Valve (vlfl5.svg): Face-to-Face native slot on canvas; restored native source-backed Height dimensions.",
   "slots": {
     "Face to Face": {
       "semanticLabel": "Face to Face",
@@ -86,23 +86,6 @@
               "rgb(0,255,0)"
             ],
             "reason": "Hide F2F extension lines when DB fact missing"
-          },
-          {
-            "box": [
-              12000,
-              11140,
-              15540,
-              14760
-            ],
-            "when": "always",
-            "tags": [
-              "line"
-            ],
-            "strokeColors": [
-              "rgb(0,255,0)",
-              "rgb(0,0,255)"
-            ],
-            "reason": "Suppress non-F2F Height scaffold on valve canvas"
           }
         ]
       }
@@ -173,6 +156,23 @@
               "rgb(0,255,0)"
             ],
             "reason": "Remove unpopulated source dimension scaffold only"
+          },
+          {
+            "box": [
+              12000,
+              11140,
+              15540,
+              14760
+            ],
+            "when": "missing",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,255,0)",
+              "rgb(0,0,255)"
+            ],
+            "reason": "Hide original dimension scaffold only when Height is unavailable"
           }
         ]
       }

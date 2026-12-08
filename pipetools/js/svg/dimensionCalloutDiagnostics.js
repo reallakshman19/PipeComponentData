@@ -8,7 +8,7 @@ import { componentPropertyFacts } from '../componentSpecFacts.js';
 const CLEANUP_ONLY_SLOT_LABELS = new Set(['outside radius']);
 
 export function renderDimensionCalloutDiagnostics(row, symbol, container, callouts = [], options = {}) {
-  const canvas = container?.closest?.('.source-svg-canvas') || container?.querySelector?.('.source-svg-canvas') || document.querySelector('.source-svg-canvas');
+  const canvas = container ? (container.closest?.('.source-svg-canvas') || container.querySelector?.('.source-svg-canvas')) : document.querySelector('.source-svg-canvas');
   if (!canvas) return;
   const legacyOverlay = canvas.querySelector('.source-data-overlay:not([data-dimension-diagnostics])');
   clearDimensionCalloutDiagnostics(canvas);

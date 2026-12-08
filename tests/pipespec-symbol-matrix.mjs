@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {writeFile} from 'node:fs/promises';
+import path from 'node:path';
+import {selectDxfSymbol} from '../pipetools/js/svg/dxfManifestLookup.js';
+import {factForSlot,factList} from '../pipetools/js/svg/svgSlotMatcher.js';
+const read=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url),'utf8'));
+const manifest=read('pipetools/symbols/dxf/dxf-symbol-manifest.json');
+const index=read('pipetools/data/db-index.json');
+function cases(){
+ const rows=new Map();for(const family of index.families)for(const p of family.repositoryPaths)for(const row of read(p).rows)rows.set(row.id,row);
+ const byCode=new Map(),unmapped={};
+ const binds=new Map(manifest.symbols.map(s=>[s.sourceCode,read('pipetools/symbols/dxf/slots/'+s.sourceCode+'.json').slots]));
+ for(const row of rows.values()){
+  const code=selectDxfSymbol(manifest,row)?.sourceCode;
+  if(!code){const family=row.componentType||row.componentFamily;unmapped[family]=(unmapped[family]||0)+1;continue;}
+  const slots=binds.get(code),facts=factList(row);
+  const count=Object.entries(slots).filter(([k,v])=>factForSlot(facts,k,v,row)).length;
+  const group=byCode.get(code)||[];group.push({row,count});byCode.set(code,group);
+ }
+ const selected=[];
+ for(const [code,group] of byCode){
+  group.sort((a,b)=>b.count-a.count);
+  selected.push({code,variant:'most-source-facts',...group[0]});
+  if(group.length>1){const low=group.at(-1);selected.push({code,variant:low.count<group[0].count?'least-source-facts':'second-real-record',...low});}
+ }
+ return {selected,unmapped,rows:rows.size,unrepresented:manifest.symbols.map(s=>s.sourceCode).filter(c=>!byCode.has(c))};
+}
+export async function runSymbolMatrix(browser,origin,out){
+ const {selected,unmapped,rows,unrepresented}=cases(),measurements=[],failures=[];
+ const context=await browser.newContext();
+ const page=await context.newPage();
+ try{
+  for(const width of [1440,1024,390]){
+   await page.setViewportSize({width,height:width===390?844:900});
+   await page.goto(origin+'/tests/pipespec-symbol-matrix.html');
+   for(const item of selected){
+    const r=await page.evaluate(async({row,code})=>{
+     const {mountDxfSymbolSvg}=await import('/pipetools/js/svg/dxfSymbolEngine.js');
+     const panel=document.querySelector('#source-svg-panel');
+     const host=panel.querySelector('[data-pipespec-source-svg-host]');
+     host.replaceChildren();panel.querySelector('.source-data-overlay')?.remove();
+     panel.style.removeProperty('--source-svg-scale');panel.style.removeProperty('--source-svg-pan-x');panel.style.removeProperty('--source-svg-pan-y');
+     const result=await mountDxfSymbolSvg(row,host);
+     const hud=panel.querySelector('.source-data-overlay');if(hud)hud.open=true;
+     await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+     const svg=host.querySelector('[data-dxf-symbol-svg]');
+     const rect=node=>node?.getBoundingClientRect().toJSON()||null;
+     const labels=[...(svg?.querySelectorAll('[data-pipetools-source-backed="true"]')||[])].filter(n=>n.tagName.toLowerCase()==='text'&&getComputedStyle(n).display!=='none').map(n=>({text:n.textContent,slot:n.getAttribute('data-pipetools-slot')||n.dataset.sectionFact,path:n.getAttribute('data-pipetools-fact-path'),rect:rect(n)}));
+     const hits=[];for(let i=0;i<labels.length;i++)for(let j=i+1;j<labels.length;j++){const a=labels[i].rect,b=labels[j].rect;if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)hits.push([labels[i].slot,labels[j].slot]);}
+     const h=rect(host),d=rect(hud);
+     const overlap=!!(h&&d&&Math.min(h.right,d.right)-Math.max(h.left,d.left)>1&&Math.min(h.bottom,d.bottom)-Math.max(h.top,d.top)>1);
+     const pathValue=p=>{let v=p?.split('.').reduce((o,k)=>o?.[k],row);return v&&typeof v==='object'?v.value:v;};
+     return {status:result.status,sourceCode:result.sourceCode,hasSvg:!!svg,labels,collisions:hits,overlap,unbound:host.querySelectorAll('.dimension-callout-layer').length,slots:result.slotPopulation?.slots?.map(s=>({slot:s.slot,status:s.status,path:s.factPath,value:s.displayValue,raw:pathValue(s.factPath)}))||[]};
+    },{row:item.row,code:item.code});
+    const key=width+':'+item.code+':'+item.variant;
+    measurements.push({key,rowId:item.row.id,...r});
+    if(r.status!=='OK'||r.sourceCode!==item.code||!r.hasSvg||r.overlap||r.unbound||r.slots.some(s=>s.status==='populated'&&(s.raw===null||s.raw===undefined)))failures.push(key);
+    if(r.collisions.length||failures.includes(key))await page.screenshot({path:path.join(out,'matrix-'+key.replace(/:/g,'-')+'.png')});
+   }
+  }
+ }finally{
+  await writeFile(path.join(out,'native-symbol-matrix.json'),JSON.stringify({rows,unmapped,unrepresented,selected:selected.length,measurements,failures},null,2));
+  await context.close();
+ }
+ const collisions=measurements.filter(m=>m.collisions.length);
+ console.log('NATIVE_MATRIX',JSON.stringify({rows,unrepresented,unmapped,cases:measurements.length,failures:failures.length,collisions:collisions.length}));
+ assert.deepEqual(failures,[],'native source mapping / HUD / missing source invariants');
+ return {cases:measurements.length,collisions:collisions.length,unrepresented};
+}

@@ -48,6 +48,7 @@ export async function mountDxfSymbolSvg(row, container) {
       addSourceBoundDimensions(svgNode, result.sourceCode, slotPopulation);
       tightenViewBox(svgNode);
     }
+    if (!container.isConnected) return {...result,renderMode:'superseded',slotPopulation};
     const viewport = sourceViewport(svgNode);
     viewport.__pipeToolsNativeOnly = true; // All unbound DB facts belong in the separate specification dock, not on invented arrows.
     const mode = isSection ? 'source-dimensioned section' : 'inline';

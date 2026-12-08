@@ -4,7 +4,7 @@
   "strategy": "populate-native-svg-text",
   "coordinateSpace": "source-svg-viewBox",
   "confidenceThreshold": 0.85,
-  "description": "Original DXF Flanged Control Valve (vlfl4.svg): Face-to-Face native slot on canvas; Diaphragm Dia and Height suppressed on canvas.",
+  "description": "Original DXF Flanged Control Valve (vlfl4.svg): Face-to-Face native slot on canvas; restored native source-backed Height, Diaphragm dia dimensions.",
   "slots": {
     "Face to Face": {
       "semanticLabel": "Face to Face",
@@ -86,40 +86,6 @@
               "rgb(0,255,0)"
             ],
             "reason": "Hide F2F extension lines when DB fact missing"
-          },
-          {
-            "box": [
-              6780,
-              9760,
-              11460,
-              11340
-            ],
-            "when": "always",
-            "tags": [
-              "line"
-            ],
-            "strokeColors": [
-              "rgb(0,255,0)",
-              "rgb(0,0,255)"
-            ],
-            "reason": "Suppress non-F2F actuator diaphragm Dia scaffold on valve canvas"
-          },
-          {
-            "box": [
-              10780,
-              10700,
-              14220,
-              18000
-            ],
-            "when": "always",
-            "tags": [
-              "line"
-            ],
-            "strokeColors": [
-              "rgb(0,255,0)",
-              "rgb(0,0,255)"
-            ],
-            "reason": "Suppress non-F2F Height scaffold on valve canvas"
           }
         ]
       }
@@ -190,6 +156,23 @@
               "rgb(0,255,0)"
             ],
             "reason": "Remove unpopulated source dimension scaffold only"
+          },
+          {
+            "box": [
+              10780,
+              10700,
+              14220,
+              18000
+            ],
+            "when": "missing",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,255,0)",
+              "rgb(0,0,255)"
+            ],
+            "reason": "Hide original dimension scaffold only when Height is unavailable"
           }
         ]
       }
@@ -260,6 +243,23 @@
               "rgb(0,255,0)"
             ],
             "reason": "Remove unpopulated source dimension scaffold only"
+          },
+          {
+            "box": [
+              6780,
+              9760,
+              11460,
+              11340
+            ],
+            "when": "missing",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,255,0)",
+              "rgb(0,0,255)"
+            ],
+            "reason": "Hide original dimension scaffold only when Diaphragm dia is unavailable"
           }
         ]
       }

@@ -4,6 +4,7 @@ import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
+import {runSymbolMatrix} from './pipespec-symbol-matrix.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const out=process.env.PIPESPEC_TEST_DIR || path.join(root,'artifacts','pipespec-workspace');
 await mkdir(out,{recursive:true});
@@ -98,6 +99,7 @@ try{
  assert.equal(await splitter.isVisible(),false);
  await page.screenshot({path:path.join(out,'mobile.png'),fullPage:true});
  await context.close();
+ await runSymbolMatrix(browser,origin,out);
 }finally{
  await writeFile(path.join(out,'layout-results.json'),JSON.stringify(results,null,2));
  await browser.close();server.close();
