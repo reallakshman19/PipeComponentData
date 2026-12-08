@@ -91,3 +91,13 @@ test('UI case projection preserves explicit zeros and support settings',()=>{
  const p=networkCaseSpec({contacts:[{nodeId:'B',axis:'z',sign:1,gapMm:0,frictionCoefficient:0}],cases:[{id:'OPE',category:'OPERATING',thermalEnabled:true,pressureMPa:0,fluidDensity:0,temperatureF:0,az:0}],range:{from:'',to:''}},g);
  assert.equal(p.geometry.segments[0].meta.massKg,0);assert.equal(p.cases[0].settings.fluidDensityOverrideKgM3,0);assert.equal(p.cases[0].settings.tOperateOverrideF,0);assert.deepEqual(p.cases[0].settings.accelerationMmS2,[0,0,0]);assert.equal(p.baseSettings.nodeOverrides.B.restraint.z,false);
 });
+
+import { solveContinuousSpanKernel } from '../src/engine/screening/continuousSpan.js';
+import { spanCases } from '../pipetools/js/pipeSpan/spans.js';
+test('two equal spans use physical deflection and moment coefficients',()=>{
+ const r=solveContinuousSpanKernel({supports:[0,1000,2000].map((x,i)=>({siteId:'S'+i,chainageMm:x})),loads:[{startMm:0,endMm:2000,forceN:2000}],EINmm2:1e10});
+ const t=(1+Math.sqrt(33))/16,c=t/48-t**3/16+t**4/24;
+ near(r.maxDeflectionMm,c*1000**4/1e10);
+ const cases=spanCases({odMm:200},100,{youngsModulusNmm2:200000,allowableDeflectionMm:5,allowableStressNmm2:100},1000);
+ near(cases.twoSpanStressM,cases.simplyStressM);near(cases.continuousStressM/cases.twoSpanStressM,Math.sqrt(1.5));
+});

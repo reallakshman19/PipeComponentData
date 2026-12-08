@@ -8,7 +8,7 @@ function mulPoly(a, b) {
   return c;
 }
 
-function roots01(coeffs) {
+export function roots01(coeffs) {
   const scale = Math.max(...coeffs.map(Math.abs));
   if (!scale) return [];
   const c = coeffs.map((v) => v / scale);

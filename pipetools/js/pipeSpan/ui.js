@@ -95,7 +95,7 @@ function inputPanel(input) {
       <label>Service<select id="span-service">${options(['VAPOUR', 'WATER'], input.service)}</select></label>
       <label>Insulation<select id="span-insulation">${options(['BARE', 'INSULATED'], input.insulation)}</select></label>
       <label>Material<select id="span-material">${options([...new Set(['CS','SS',input.material])], input.material)}</select></label>
-      <label>Workbook screening method<select id="span-beamMethod">${options(['CONTINUOUS', 'AVERAGE', 'FIXED', 'SIMPLY'], input.beamMethod)}</select></label>
+      <label>Span screening method (CONTINUOUS = legacy workbook)<select id="span-beamMethod">${options(['TWO_SPAN','CONTINUOUS', 'AVERAGE', 'FIXED', 'SIMPLY'], input.beamMethod)}</select></label>
       ${constantInputs}
     </div>
   </section>`;
@@ -113,7 +113,7 @@ function resultTable(result) {
   const rows = [
     ['Pipe weight', result.pipeWeightNPerM, 'N/m'], ['Insulation weight', result.insulationWeightNPerM, 'N/m'],
     ['Water weight', result.waterWeightNPerM, 'N/m'], ['Total weight', result.totalWeightNPerM, 'N/m'],
-    ['Moment of inertia', result.momentOfInertiaCm4, 'cm4'], ['Continuous span', result.continuousDeflectionM, 'm'],
+    ['Moment of inertia', result.momentOfInertiaCm4, 'cm4'], ['Legacy continuous span', result.continuousDeflectionM, 'm'], ['Two equal spans — physical deflection',result.twoSpanDeflectionM,'m'],['Two equal spans — physical stress',result.twoSpanStressM,'m'],
     ['Average span', result.averageDeflectionM, 'm'], ['Fixed span', result.fixedDeflectionM, 'm'],
     ['Simply supported span', result.simplyDeflectionM, 'm'], ['Indentation span', result.indentationSpanM, 'm'],
     ['Governing span', result.governingSpanM, 'm', true],

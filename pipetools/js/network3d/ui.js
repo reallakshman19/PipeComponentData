@@ -79,6 +79,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   const elRows=solverId==='piping-load-cases'?renderNetworkCaseResults(res?.results):renderResultRows(res);
   const warningRows=[...(res?.warnings??[]),...(displayRes===res?[]:displayRes?.warnings??[])].map(w=>'<li>'+esc(w)+'</li>').join('');
 
+  const expanded=[...target.querySelectorAll('details[data-n3-section]')].filter(e=>e.open).map(e=>e.dataset.n3Section);
   target.innerHTML = `<div class="pipe-span-shell no-calculator-rail"><section class="pipe-span-main">
     <header class="pipe-span-header">
       <div><h3>3D Stress &amp; Network</h3><p>Topology class: <strong>${esc(appCheck.topologyClass)}</strong> · Eligible solvers: ${esc(appCheck.eligibleSolvers.join(', ') || 'none')}</p></div>
@@ -94,6 +95,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
     </div>
   </section></div>`;
 
+  target.querySelectorAll('details[data-n3-section]').forEach(el=>{el.open=expanded.includes(el.dataset.n3Section);});
   bindNetworkInputs(target,n3,geom,actions);
   target.querySelector('#n3d-json')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ customJson: e.target.value }));
 }

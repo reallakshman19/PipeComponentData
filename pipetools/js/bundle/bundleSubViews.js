@@ -2,8 +2,8 @@ import { SPL2_DB } from '../../../spl2-bundle/js/spl2/spl2_database.js';
 import { materialList, scheduleListForNps, sortedNpsList, unitLabels } from './bundleMath.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-const num = (v, digits = 2) => Number.isFinite(Number(v)) ? Number(v).toFixed(digits) : '—';
-const intFmt = (v) => Number.isFinite(Number(v)) ? Math.round(Number(v)).toLocaleString() : '—';
+const num = (v, digits = 2) => v!=null&&v!==''&&Number.isFinite(Number(v)) ? Number(v).toFixed(digits) : '—';
+const intFmt = (v) => v!=null&&v!==''&&Number.isFinite(Number(v)) ? Math.round(Number(v)).toLocaleString() : '—';
 const kv = (label, value, id = '') => `<div class="bundle-kv-row"><span>${esc(label)}</span><strong${id ? ` id="${esc(id)}"` : ''}>${esc(value)}</strong></div>`;
 const opts = (list, sel, labelFn = (x) => x) => [...new Set([...list,...(sel!=null&&sel!==''?[sel]:[])])].map((v) => `<option value="${esc(v)}" ${String(v) === String(sel) ? 'selected' : ''}>${esc(labelFn(v))}</option>`).join('');
 
@@ -17,6 +17,7 @@ export function renderLoopSubView(state, solved) {
     <section class="bundle-card">
       <div class="bundle-card-head"><h4>Loop Inputs</h4><button class="primary" type="button" id="loop_btn_run">Calculate Loop</button></div>
       <div class="bundle-form-grid">
+        <label>Calculation model<select data-loop-field="model">${opts(['FRAME_GEOMETRY','LEGACY_WORKBOOK'],lp.model??'FRAME_GEOMETRY')}</select></label>
         <label>Temperature (${esc(u.temp)})<input type="number" step="any" data-loop-field="temp" id="loop_inp_temp" value="${esc(lp.temp)}"></label>
         <label>NPS (${esc(u.lenSm)})<select data-loop-field="nps" id="loop_inp_nps">${npsOpts}</select></label>
         <label>Schedule<select data-loop-field="sch" id="loop_inp_sch">${schOpts}</select></label>
@@ -35,12 +36,13 @@ export function renderLoopSubView(state, solved) {
     </section>
   </div>
   <section class="bundle-card">
-    <div class="bundle-card-head"><h4>Results / Output</h4>
+    <div class="bundle-card-head"><h4>Results / Output — ${solved.physical?'nominal frame':'legacy workbook'}</h4>
       <span class="bundle-status-pill ${solved.valid && solved.status === 'PASS' ? 'pass' : 'fail'}" id="loop_out_status">${esc(solved.valid ? solved.status : 'INVALID')}</span></div>
     ${solved.valid ? `<div class="bundle-kv-cols">
       <div>${kv(`Young's Modulus Ec (${u.mod})`, num(solved.ecDisplay, 2), 'loop_out_ec')}${kv(`Expansion (${u.exp})`, num(solved.expDisplay, 3), 'loop_out_exp')}${kv(`Pipe OD (${u.lenSm})`, num(solved.odDisplay, 2), 'loop_out_d')}${kv(`Wall Thickness (${u.lenSm})`, num(solved.wallDisplay, 2), 'loop_out_t')}${kv(`Moment of Inertia (${u.inertia})`, intFmt(solved.inertiaDisplay), 'loop_out_i')}${kv('In-Plane SIF (β)', num(solved.beta, 2), 'loop_out_beta')}${kv(`Total Loop Length (${u.lenLg})`, num(solved.totalLengthDisplay, 2), 'loop_out_l')}</div>
-      <div>${kv(`Net Expansion Δs (${u.lenSm})`, num(solved.netExpDisplay, 2), 'loop_out_ds')}${kv(`Anchor Force Fx (${u.force})`, intFmt(solved.fxDisplay), 'loop_out_fx')}${kv(`Hot Anchor Force (${u.force})`, intFmt(solved.fhotDisplay), 'loop_out_fhot')}${kv(`Guide Force Fz (${u.force})`, intFmt(solved.fzDisplay), 'loop_out_fz')}${kv(`Stress @ Elbow A (${u.stress})`, num(solved.saDisplay, 1), 'loop_out_stress_a')}${kv(`Stress @ Elbow B (${u.stress})`, num(solved.sbDisplay, 1), 'loop_out_stress_b')}</div>
+      <div>${kv(`Net Expansion Δs (${u.lenSm})`, num(solved.netExpDisplay, 2), 'loop_out_ds')}${kv(`Anchor Force Fx (${u.force})`, intFmt(solved.fxDisplay), 'loop_out_fx')}${kv(`Hot Anchor Force (${u.force})`, intFmt(solved.fhotDisplay), 'loop_out_fhot')}${kv(`Guide Force Fz (${u.force})`, intFmt(solved.fzDisplay), 'loop_out_fz')}${kv(`${solved.physical?'Peak nominal stress':'Stress @ Elbow A'} (${u.stress})`, num(solved.saDisplay, 1), 'loop_out_stress_a')}${kv(`Stress @ Elbow B (${u.stress})`, num(solved.sbDisplay, 1), 'loop_out_stress_b')}</div>
     </div>` : `<p class="warn">${esc(solved.error)}</p>`}
+    ${(solved.warnings??[]).map(w=>`<p class="muted">${esc(w)}</p>`).join('')}
   </section>`;
 }
 
@@ -90,7 +92,8 @@ export function renderRackSubView(state, solved) {
     <div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th class="sticky-col">Line</th><th>Temp (${esc(u.temp)})</th><th>Material</th><th>NPS</th><th>Sch</th><th>OD (${esc(u.lenSm)})</th><th>Thk (${esc(u.lenSm)})</th><th>SG</th><th>Insul (${esc(u.lenSm)})</th><th>Pipe Wt (${esc(u.weight)})</th><th>Op @ Bent (${esc(u.force)})</th><th>Start (${esc(u.lenLg)})</th><th>End (${esc(u.lenLg)})</th><th>Spacing (${esc(u.lenLg)})</th><th>Bents</th><th>Loop W (${esc(u.lenLg)})</th><th>Loop D (${esc(u.lenLg)})</th><th>Guide (${esc(u.lenLg)})</th><th>Del</th></tr></thead><tbody>${matrixRows}</tbody></table></div>
   </section>
   <section class="bundle-card">
-    <div class="bundle-card-head"><h4>Table B: Anchor Loads, Forces & Span Stresses</h4><span class="bundle-status-pill ${solved.globalStatus === 'PASS' ? 'pass' : 'fail'}" id="rack_out_status">${esc(solved.globalStatus)}</span></div>
+    <div class="bundle-card-head"><h4>Table B: Frame thermal stress + empirical load/frequency estimates</h4><span class="bundle-status-pill ${solved.globalStatus === 'PASS' ? 'pass' : 'fail'}" id="rack_out_status">${esc(solved.globalStatus)}</span></div>
+    <div class="bundle-form-grid"><label>Rack allowable stress (psi)<input type="number" step="any" data-bundle-global="rackAllowableStressPsi" value="${esc(state.globals.rackAllowableStressPsi??20000)}"></label><label>Minimum estimated frequency (Hz)<input type="number" step="any" data-bundle-global="rackMinFrequencyHz" value="${esc(state.globals.rackMinFrequencyHz??4)}"></label></div><p class="muted">Thermal frame uses fixed anchors and nominal straight sections. Support loads, friction, wind and frequency are legacy screening estimates, not a coupled operating solution.</p>
     <div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th class="sticky-col">Line</th><th>Dead (${esc(u.force)})</th><th>Op (${esc(u.force)})</th><th>Hydro (${esc(u.force)})</th><th>Fric/Bent (${esc(u.force)})</th><th>Fric/Anch (${esc(u.force)})</th><th>Wind (${esc(u.force)})</th><th>Δs (${esc(u.lenSm)})</th><th>Force (${esc(u.force)})</th><th>Stress (${esc(u.stress)})</th><th>Freq (Hz)</th><th>Status</th></tr></thead><tbody>${outRows}</tbody></table></div>
   </section>`;
 }
@@ -114,7 +117,7 @@ export function renderSimpSubView(state, solved) {
   return `<div class="bundle-grid-2">
     <section class="bundle-canvas-wrap"><div class="bundle-canvas-bar"><span>3D Isometric Routing Schematic</span><button class="detail-icon-btn" type="button" data-canvas-reset="canvas-simp-3d">Reset View</button></div><canvas id="canvas-simp-3d"></canvas></section>
     <section class="bundle-card">
-      <div class="bundle-card-head"><h4>ASME B31.3 Flexibility Summary</h4><span class="bundle-status-pill ${solved.valid && solved.pass ? 'pass' : 'fail'}" id="simp_out_status">${esc(solved.valid ? solved.status : 'INVALID')}</span></div>
+      <div class="bundle-card-head"><h4>Nominal fixed-anchor thermal frame</h4><span class="bundle-status-pill ${solved.valid && solved.pass ? 'pass' : 'fail'}" id="simp_out_status">${esc(solved.valid ? solved.status : 'INVALID')}</span></div>
       ${solved.valid ? `<div>${kv(`System OD (${u.lenSm})`, num(solved.odDisplay, 2), 'simp_out_d')}${kv(`System I (${u.inertia})`, intFmt(solved.inertiaDisplay), 'simp_out_i')}${kv(`Total Δx (${u.lenSm})`, num(solved.dxDisplay, 2), 'simp_out_dx')}${kv(`Total Δy (${u.lenSm})`, num(solved.dyDisplay, 2), 'simp_out_dy')}${kv(`Total Δz (${u.lenSm})`, num(solved.dzDisplay, 2), 'simp_out_dz')}${kv('Flexibility Metric (U)', num(solved.flexU, 1), 'simp_out_u')}${kv(`Max Stress (${u.stress})`, num(solved.maxStressDisplay, 1), 'simp_out_max_se')}${kv(`Max Force (${u.force})`, intFmt(solved.maxForceDisplay), 'simp_out_max_fr')}</div>` : `<p class="warn">${esc(solved.error)}</p>`}
     </section>
   </div>

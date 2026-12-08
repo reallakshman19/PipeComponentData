@@ -2,6 +2,7 @@ const pow = Math.pow;
 
 const METHOD_KEYS = Object.freeze({
   SIMPLY: ['simplyDeflectionM', 'simplyStressM'],
+  TWO_SPAN:['twoSpanDeflectionM','twoSpanStressM'],
   CONTINUOUS: ['continuousDeflectionM', 'continuousStressM'],
   FIXED: ['fixedDeflectionM', 'fixedStressM'],
   AVERAGE: ['averageDeflectionM', 'averageStressM'],
@@ -40,7 +41,9 @@ export function spanCases(row, weightNPerM, constants, momentOfInertiaCm4) {
   const kellogStressM = stressSpanM(200, row, weightNPerM, constants, momentOfInertiaCm4);
   const averageDeflectionM = deflectionSpanM(128, row, weightNPerM, constants, momentOfInertiaCm4);
   const averageStressM = stressSpanM(200, row, weightNPerM, constants, momentOfInertiaCm4);
-  return { simplyDeflectionM, simplyStressM, continuousDeflectionM, continuousStressM,
+  const t=(1+Math.sqrt(33))/16,coef=t/48-t**3/16+t**4/24;
+  const twoSpanDeflectionM=deflectionSpanM(1/coef,row,weightNPerM,constants,momentOfInertiaCm4),twoSpanStressM=simplyStressM;
+  return { simplyDeflectionM, simplyStressM, continuousDeflectionM, continuousStressM,twoSpanDeflectionM,twoSpanStressM,
     civilContinuousDeflectionM, civilContinuousStressM, fixedDeflectionM, fixedStressM,
     kellogDeflectionM, kellogStressM, averageDeflectionM, averageStressM };
 }

@@ -1,3 +1,6 @@
+import { solveGc3dKernel } from '../../../src/engine/screening/gc3d.js';
+import { evaluateLoopGeometry } from '../../../src/engine/rack/loopGeometry.js';
+import { N_PER_LBF } from '../../../src/engine/units.js';
 import { SPL2_DB } from '../../../spl2-bundle/js/spl2/spl2_database.js';
 import { calcLoopFromSpreadsheet } from '../../../spl2-bundle/js/spl2/spl2_loop_algo.js';
 
@@ -120,8 +123,15 @@ export function solveLoop(state) {
   const H = convertInp(lp.h, 'lenLg', isSI);
   const W = convertInp(lp.w, 'lenLg', isSI);
 
-  if (!ec || !Number.isFinite(expRate) || !(dIn>2*tIn&&tIn>0) || S <= 0 || G <= 0 || H <= 0 || W <= 0 || sa <= 0) {
+  if (!ec || !Number.isFinite(expRate) || !(dIn>2*tIn&&tIn>0) || S <= 0 || (lp.model==='LEGACY_WORKBOOK'&&G<=0) || H < 0 || W <= 0 || sa <= 0) {
     return { valid: false, error: 'Positive geometry, temperature, stress, and loop spans are required.' };
+  }
+  const physical=lp.model!=='LEGACY_WORKBOOK';
+  if(physical){
+    const frame=evaluateLoopGeometry({anchorFt:S,widthFt:W,heightFt:H,odIn:dIn,wallIn:tIn,modulusPsi:ec*1e6,expansionInPer100ft:expRate,allowablePsi:sa});
+    if(frame.stressPsi==null)return {valid:false,error:frame.warnings?.join('; ')??'Invalid geometry.'};
+    const I=Math.PI/64*(dIn**4-(dIn-2*tIn)**4),force=Math.max(...frame.anchorReactions.map(n=>Math.abs(n.reaction[0])))/N_PER_LBF;
+    return {valid:true,isSI,physical:true,ecDisplay:convertOut(ec,'mod',isSI),expDisplay:convertOut(expRate,'exp',isSI),odDisplay:convertOut(dIn,'lenSm',isSI),wallDisplay:convertOut(tIn,'lenSm',isSI),inertiaDisplay:convertOut(I,'inertia',isSI),beta:null,totalLengthDisplay:convertOut(S+2*H,'lenLg',isSI),netExpDisplay:convertOut(expRate*S/100,'lenSm',isSI),fxDisplay:convertOut(force,'force',isSI),fhotDisplay:null,fzDisplay:null,saDisplay:convertOut(frame.stressPsi,'stress',isSI),sbDisplay:null,status:frame.status==='PASSED'?'PASS':'FAIL',warnings:[...frame.warnings,'Guide distance is not applied in fixed-anchor nominal frame mode.'],canvasDims:{s:S,g:G,h:H,w:W,specs:{nps:lp.nps,sch:lp.sch,tempF:Math.round(tempF),mat:lp.mat}}};
   }
   const res = calcLoopFromSpreadsheet(S, G, H, W, dIn, tIn, ec, expRate, sa);
   return {
@@ -147,33 +157,33 @@ export function solveLoop(state) {
 
 export function solveRack(state) {
   const isSI = state.units === 'SI';
-  const cfgFric = Number(state.globals.frictionFactor) || 0.3;
+  const cfgFric = Number(state.globals.frictionFactor ?? 0.3);
   const cfgWind = convertInp(Number(state.globals.windForce) || 30, 'wind', isSI);
   const cfgFreqC = Number(state.globals.freqFactorC) || 2.45;
   const insDensLbFt3 = convertInp(Number(state.globals.insulationDensity) || 8.112, 'dens', isSI);
-  const allowStress = 20000;
+  const allowStress=Number(state.globals.rackAllowableStressPsi??20000),minFreq=Number(state.globals.rackMinFrequencyHz??4);
   let hasFailures = false;
   const pipesForCanvas = [];
 
   const rows = state.rackRows.map((row, idx) => {
-    const tempF = convertInp(Number(row.temp) || 70, 'temp', isSI);
+    const tempF = convertInp(row.temp??70, 'temp', isSI);
     const ec = interpolateValue(SPL2_DB.modulus, row.mat, tempF);
     const expRate = interpolateValue(SPL2_DB.expansion, resolveExpansionKey(row.mat), tempF);
     const section=bundlePipeSection(row);
     const dIn=section.odMm/25.4,tIn=section.wallMm/25.4;
     const insulIn = convertInp(Number(row.insul) || 0, 'lenSm', isSI);
     const startAnch = convertInp(Number(row.startAnch) || 0, 'lenLg', isSI);
-    const endAnch = convertInp(Number(row.endAnch) || 100, 'lenLg', isSI);
-    const spacing = convertInp(Number(row.spacing) || 20, 'lenLg', isSI);
-    const guideDist = convertInp(Number(row.guideDist) || 40, 'lenLg', isSI);
-    const loopWidth = convertInp(Number(row.loopWidth) || 10, 'lenLg', isSI);
-    const loopDepth = convertInp(Number(row.loopDepth) || 15, 'lenLg', isSI);
+    const endAnch = convertInp(row.endAnch??100, 'lenLg', isSI);
+    const spacing = convertInp(row.spacing??20, 'lenLg', isSI);
+    const guideDist = convertInp(row.guideDist??40, 'lenLg', isSI);
+    const loopWidth = convertInp(row.loopWidth??10, 'lenLg', isSI);
+    const loopDepth = convertInp(row.loopDepth??15, 'lenLg', isSI);
     if (!(dIn>2*tIn&&tIn>0) || spacing <= 0 || !(ec>0)||!Number.isFinite(expRate)) {hasFailures=true;return { id: row.id, valid: false, status: 'INVALID' };}
 
     const rOut = dIn / 2;
     const rIn = rOut - tIn;
     const wPipe = (Math.PI * (rOut ** 2 - rIn ** 2) / 144) * 490;
-    const wCont = (Math.PI * rIn ** 2 / 144) * 62.4 * (Number(row.sg) || 1);
+    const wCont = (Math.PI * rIn ** 2 / 144) * 62.4 * (row.sg??1);
     const wIns = (Math.PI * ((rOut + insulIn) ** 2 - rOut ** 2) / 144) * (insDensLbFt3 > 0 ? insDensLbFt3 : 12);
     const wHydro = (Math.PI * rIn ** 2 / 144) * 62.4;
     const wOp = wPipe + wIns + wCont;
@@ -187,13 +197,13 @@ export function solveRack(state) {
     const thermalDisp = (Math.abs(endAnch - startAnch) / 100) * expRate;
 
     const gDist = guideDist > 0 ? guideDist : Math.abs(endAnch - startAnch) / 2;
-    const res = calcLoopFromSpreadsheet(gDist * 2, gDist, loopDepth, loopWidth, dIn, tIn, ec, expRate, allowStress);
-    const stress = Math.max(res.Sa, res.Sb);
+    const frame=evaluateLoopGeometry({anchorFt:Math.abs(endAnch-startAnch),widthFt:loopWidth,heightFt:loopDepth,odIn:dIn,wallIn:tIn,modulusPsi:ec*1e6,expansionInPer100ft:expRate,allowablePsi:allowStress});
+    const stress=frame.stressPsi,force=stress==null?null:Math.max(...frame.anchorReactions.map(n=>Math.abs(n.reaction[0])))/N_PER_LBF;
     const iIn4 = (Math.PI / 64) * (dIn ** 4 - (dIn - 2 * tIn) ** 4);
     const lIn = spacing * 12;
     const freq = lIn > 0 ? (cfgFreqC * Math.PI / 2) * Math.sqrt((ec * 1e6 * iIn4 * 386.4) / ((wOp / 12) * lIn ** 4)) : 0;
-    const status = freq >= 4 && stress < allowStress ? 'PASS' : 'FAIL';
-    if (status === 'FAIL') hasFailures = true;
+    const status = stress==null?'INVALID':freq>=minFreq&&stress<=allowStress?'PASS':'FAIL';
+    if (status !== 'PASS') hasFailures = true;
 
     pipesForCanvas.push({
       nps: row.nps, lineNo: idx + 1, od_in: dIn, insul_in: insulIn,
@@ -209,76 +219,31 @@ export function solveRack(state) {
       opBent: convertOut(opBent, 'force', isSI), hydroBent: convertOut(hydroBent, 'force', isSI),
       fricBent: convertOut(fricBent, 'force', isSI), fricAnch: convertOut(fricAnch, 'force', isSI),
       windBent: convertOut(windBent, 'force', isSI), thermalDisp: convertOut(thermalDisp, 'lenSm', isSI),
-      force: convertOut(res.Fx, 'force', isSI), stress: convertOut(stress, 'stress', isSI), freq, status,
+      force:force==null?null:convertOut(force,'force',isSI),stress:stress==null?null:convertOut(stress,'stress',isSI),freq,status,
     };
   });
 
   return { valid: rows.some((r) => r.valid), rows, globalStatus: rows.length === 0 ? '-' : hasFailures ? 'FAIL' : 'PASS', pipesForCanvas };
 }
 
-export function solveSimplified(state) {
-  const isSI = state.units === 'SI';
-  const hdr = state.simpHeader;
-  const tempF = convertInp(hdr.temp, 'temp', isSI);
-  const sa = convertInp(hdr.sa, 'stress', isSI);
-  const ec = interpolateValue(SPL2_DB.modulus, hdr.mat, tempF);
-  const exp100 = interpolateValue(SPL2_DB.expansion, resolveExpansionKey(hdr.mat), tempF);
-  const section=bundlePipeSection(hdr);
-  const dIn=section.odMm/25.4,tIn=section.wallMm/25.4;
-
-  if (!ec || !Number.isFinite(exp100) || !(dIn>2*tIn&&tIn>0) || sa <= 0 || !state.simpSegments.length) {
-    return { valid: false, error: 'Valid pipe schedule, temperature, allowable stress, and routing legs are required.' };
-  }
-
-  const iIn4 = (Math.PI / 64) * (dIn ** 4 - (dIn - 2 * tIn) ** 4);
-  const zIn3 = iIn4 / (dIn / 2);
-  const alpha = exp100 / 100;
-  let lx = 0; let ly = 0; let lz = 0;
-  const canvasSegments = [];
-  const legPrep = state.simpSegments.map((seg) => {
-    const len = convertInp(Number(seg.len) || 0, 'lenLg', isSI);
-    if (seg.axis.includes('X')) lx += len;
-    if (seg.axis.includes('Y')) ly += len;
-    if (seg.axis.includes('Z')) lz += len;
-    canvasSegments.push({ axis: seg.axis.replace('-', ''), len: seg.axis.includes('-') ? -len : len });
-    return { id: seg.id, axis: seg.axis, len, expContrib: len * alpha };
-  });
-
-  const L = lx + ly + lz;
-  if (L <= 0) return { valid: false, error: 'Total routing length must be greater than zero.' };
-  const [dx, dy, dz] = [lx * alpha, ly * alpha, lz * alpha];
-  const dTotal = Math.hypot(dx, dy, dz);
-  const flexU = dTotal > 0 ? L / dTotal : 0;
-  const sysFactor = (0.016 * dIn * dTotal) / (L ** 2);
-  const maxStress = ec * 1e6 * sysFactor;
-  const maxMomentInLb = maxStress * zIn3;
-  const maxForceLb = maxMomentInLb / ((L / legPrep.length) * 12);
-
-  let anyFail = false;
-  const rows = legPrep.map((leg) => {
-    const ratio = leg.len > 0 ? (L / legPrep.length) / leg.len : 1;
-    const rowStress = Math.min(maxStress * ratio, maxStress * 1.5);
-    const rowMoment = (rowStress * zIn3) / 12;
-    const status = rowStress <= sa ? 'PASS' : 'FAIL';
-    if (status === 'FAIL') anyFail = true;
-    return {
-      id: leg.id, expDisplay: convertOut(leg.expContrib, 'lenSm', isSI),
-      momentDisplay: convertOut(rowMoment, 'moment', isSI),
-      stressDisplay: convertOut(rowStress, 'stress', isSI), status,
-    };
-  });
-
-  const pass = !anyFail && sysFactor <= 0.03 && maxStress <= sa;
-  return {
-    valid: true, isSI, odDisplay: convertOut(dIn, 'lenSm', isSI), wallDisplay: convertOut(tIn, 'lenSm', isSI),
-    ecDisplay: convertOut(ec, 'mod', isSI), expDisplay: convertOut(exp100, 'exp', isSI),
-    inertiaDisplay: convertOut(iIn4, 'inertia', isSI),
-    dxDisplay: convertOut(dx, 'lenSm', isSI), dyDisplay: convertOut(dy, 'lenSm', isSI), dzDisplay: convertOut(dz, 'lenSm', isSI),
-    flexU, sysFactor, maxStressDisplay: convertOut(maxStress, 'stress', isSI),
-    maxForceDisplay: convertOut(maxForceLb, 'force', isSI),
-    rows, status: pass ? 'SYSTEM PASS - FLEXIBLE' : 'SYSTEM FAIL - EXCEEDS LIMITS', pass,
-    canvasSegments, rawDx: dx, rawDy: dy, rawDz: dz,
-  };
+export function solveSimplified(state){
+ const isSI=state.units==='SI',h=state.simpHeader,tempF=convertInp(h.temp,'temp',isSI),sa=convertInp(h.sa,'stress',isSI);
+ const ec=interpolateValue(SPL2_DB.modulus,h.mat,tempF),exp100=interpolateValue(SPL2_DB.expansion,resolveExpansionKey(h.mat),tempF);
+ const section=bundlePipeSection(h),d=section.odMm/25.4,t=section.wallMm/25.4;
+ if(!(ec>0&&d>2*t&&t>0&&sa>0)||!Number.isFinite(exp100)||!state.simpSegments.length)return {valid:false,error:'Valid material, pipe section, allowable and route required.'};
+ const nodes=[{id:'N0',pos:[0,0,0],type:'anchor'}],segments=[],canvasSegments=[],expVector=[0,0,0];let total=0;
+ for(const [i,seg] of state.simpSegments.entries()){
+  const len=convertInp(seg.len,'lenLg',isSI),axis='XYZ'.indexOf(seg.axis.replace('-','')),sign=seg.axis.startsWith('-')?-1:1;
+  if(!(len>0)||axis<0)return {valid:false,error:'Each segment needs a valid signed axis and positive length.'};
+  const pos=[...nodes.at(-1).pos];pos[axis]+=sign*len;expVector[axis]+=sign*len*exp100/100;total+=len;
+  nodes.push({id:'N'+(i+1),pos,type:i===state.simpSegments.length-1?'anchor':'free'});
+  segments.push({id:String(seg.id),startNode:'N'+i,endNode:'N'+(i+1)});canvasSegments.push({axis:'XYZ'[axis],len:sign*len});
+ }
+ const frame=solveGc3dKernel({unit:'ft',nodes,segments,includeSIF:false,params:{od_in:d,wt_in:t,E_psi:ec*1e6,expansionInPer100ft:exp100,Sa_psi:sa}});
+ if(!frame.results?.legResults?.length)return {valid:false,error:frame.warnings?.join('; ')??'Frame unavailable.'};
+ const rows=frame.results.legResults.map(l=>({id:l.segmentId,expDisplay:convertOut(l.deltaIn,'lenSm',isSI),momentDisplay:convertOut(l.momentInLbf/12,'moment',isSI),stressDisplay:convertOut(l.SE_psi,'stress',isSI),status:l.ratio<=1?'PASS':'FAIL'}));
+ const [dx,dy,dz]=expVector,mag=Math.hypot(...expVector),maxStress=Math.max(...frame.results.legResults.map(l=>l.SE_psi)),force=Math.max(...frame.results.legResults.map(l=>l.forceLbf)),pass=frame.status==='PASSED';
+ return {valid:true,isSI,odDisplay:convertOut(d,'lenSm',isSI),wallDisplay:convertOut(t,'lenSm',isSI),ecDisplay:convertOut(ec,'mod',isSI),expDisplay:convertOut(exp100,'exp',isSI),inertiaDisplay:convertOut(Math.PI/64*(d**4-(d-2*t)**4),'inertia',isSI),dxDisplay:convertOut(dx,'lenSm',isSI),dyDisplay:convertOut(dy,'lenSm',isSI),dzDisplay:convertOut(dz,'lenSm',isSI),flexU:mag>0?total/mag:null,maxStressDisplay:convertOut(maxStress,'stress',isSI),maxForceDisplay:convertOut(force,'force',isSI),rows,status:pass?'NOMINAL FRAME PASS':'NOMINAL FRAME EXCEEDS LIMIT',pass,canvasSegments,rawDx:dx,rawDy:dy,rawDz:dz,warnings:frame.warnings};
 }
 
 function npsFloat(v) {

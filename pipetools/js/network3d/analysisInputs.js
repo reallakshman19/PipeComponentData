@@ -52,7 +52,7 @@ export function renderNetworkInputs(n3,geometry){
  const caseRows=cases.map((c,i)=>`<tr data-n3-case-row="${i}"><td>${esc(c.id)}</td><td><select data-n3-case="category">${opt(caseTypes,c.category)}</select></td><td><input type="checkbox" data-n3-case="thermalEnabled" ${c.thermalEnabled!==false?'checked':''}></td>${[['temperatureF','°F'],['fluidDensity','kg/m³'],['pressureMPa','MPa'],['allowableMPa','MPa'],['ax','mm/s²'],['ay','mm/s²'],['az','mm/s²']].map(([key])=>`<td><input type="number" step="any" data-n3-case="${key}" value="${esc(c[key])}"></td>`).join('')}<td><select data-n3-case="pressureAxialBasis">${opt([['','Not specified'],['MEMBRANE','Add membrane axial'],['ALREADY_IN_FRAME','Already in frame']],c.pressureAxialBasis??'')}</select></td><td><input type="checkbox" data-n3-case="pressureDesignEnabled" ${c.pressureDesignEnabled?'checked':''}></td><td><button type="button" data-n3-remove-case="${i}">Remove</button></td></tr>`).join('');
  const arc=m.arc??{};
  const arcValues={cx:arc.centerMm?.[0],cy:arc.centerMm?.[1],cz:arc.centerMm?.[2],nx:arc.normal?.[0],ny:arc.normal?.[1],nz:arc.normal?.[2],sweepDeg:finite(arc.sweepRad)?arc.sweepRad*180/Math.PI:null,...n3.arcDrafts?.[s?.id]};
- return `<details class="bundle-card"><summary><strong>Components — geometry, mass and stiffness</strong></summary>
+ return `<details class="bundle-card" data-n3-section="components"><summary><strong>Components — geometry, mass and stiffness</strong></summary>
  <div class="bundle-form-grid">${sel('data-n3-setting','selectedComponentId','Component',segs.map(s=>s.id),s?.id)}
  <label>Catalog row ID<input data-n3-component="catalogRowId" value="${esc(m.catalogRowId)}"></label>
  <label>Weight field (if multiple)<input data-n3-component="catalogWeightKey" value="${esc(m.catalogWeightKey)}"></label>
@@ -63,9 +63,9 @@ export function renderNetworkInputs(n3,geometry){
  </div><p class="muted">Blank values use model/source properties. No catalog mass or component factors are manufactured.</p>
  <div class="bundle-form-grid">${fields('data-n3-arc',[['cx','Arc centre X (mm)'],['cy','Arc centre Y (mm)'],['cz','Arc centre Z (mm)'],['nx','Arc normal X'],['ny','Arc normal Y'],['nz','Arc normal Z'],['sweepDeg','Signed sweep (°)']],arcValues)}</div>
  <button type="button" data-n3-apply-arc>Apply circular arc</button> <button type="button" data-n3-clear-arc>Clear arc</button>
- </details><details class="bundle-card"><summary><strong>Unilateral support and friction</strong></summary><div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Node</th><th>Normal axis</th><th>Reaction direction</th><th>Gap mm</th><th>μ</th><th></th></tr></thead><tbody>${contactRows}</tbody></table></div>
+ </details><details class="bundle-card" data-n3-section="contact"><summary><strong>Unilateral support and friction</strong></summary><div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Node</th><th>Normal axis</th><th>Reaction direction</th><th>Gap mm</th><th>μ</th><th></th></tr></thead><tbody>${contactRows}</tbody></table></div>
  <button type="button" data-n3-add-contact>Add bearing</button><p class="muted">Overrides the selected normal restraint. Single-increment Coulomb friction; not cyclic contact history.</p></details>
- <details class="bundle-card"><summary><strong>Load cases, displacement range and pressure design</strong></summary>
+ <details class="bundle-card" data-n3-section="cases"><summary><strong>Load cases, displacement range and pressure design</strong></summary>
  <div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>ID</th><th>Category</th><th>Thermal</th><th>Temp °F</th><th>Fluid kg/m³</th><th>Pressure MPa</th><th>Allow MPa</th><th>aX mm/s²</th><th>aY mm/s²</th><th>aZ mm/s²</th><th>Axial pressure basis</th><th>Pressure design</th><th></th></tr></thead><tbody>${caseRows}</tbody></table></div>
  <button type="button" data-n3-add-case>Add load case</button>
  <div class="bundle-form-grid">${sel('data-n3-range','from','Range from',['',...cases.map(c=>c.id)],range.from)}${sel('data-n3-range','to','Range to',['',...cases.map(c=>c.id)],range.to)}${ninput('data-n3-range','allowableMPa','Range allowable MPa',range.allowableMPa)}</div>
@@ -74,7 +74,7 @@ export function renderNetworkInputs(n3,geometry){
 }
 export function bindNetworkInputs(host,n3,geometry,actions){
  const patch=p=>actions.updateNetwork3d?.(p),value=el=>el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?null:Number(el.value)):el.value;
- const id=n3.selectedComponentId??geometry.segments?.[0]?.id;
+ const id=geometry.segments?.find(s=>s.id===n3.selectedComponentId)?.id??geometry.segments?.[0]?.id;
  const component=(key,v)=>patch({componentOverrides:{...n3.componentOverrides,[id]:{...n3.componentOverrides?.[id],[key]:v}}});
  const bind=(attr,fn)=>host.querySelectorAll('['+attr+']').forEach(el=>el.addEventListener('change',()=>fn(el.getAttribute(attr),value(el),el)));
  bind('data-n3-setting',(k,v)=>patch({[k]:v}));
