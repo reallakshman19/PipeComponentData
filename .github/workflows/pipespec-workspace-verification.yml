@@ -24,7 +24,7 @@ jobs:
         with:
           node-version: 22
       - name: Check all committed catalog rows and dimension anchors
-        run: node --test tests/pipespec-spec-workspace.test.mjs tests/section-drawing.test.mjs tests/native-dimension-semantics.test.mjs tests/original-source-expansion.test.mjs tests/native-dimension-layout.test.mjs tests/street-elbow-source.test.mjs tests/reducer-matrix-dimensions.test.mjs
+        run: node --test tests/pipespec-spec-workspace.test.mjs tests/section-drawing.test.mjs tests/native-dimension-semantics.test.mjs tests/original-source-expansion.test.mjs tests/native-dimension-layout.test.mjs tests/street-elbow-source.test.mjs tests/reducer-matrix-dimensions.test.mjs tests/reducer-native-witnesses.test.mjs
       - name: Install real Chromium tooling
         if: always()
         run: |

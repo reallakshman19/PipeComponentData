@@ -4,7 +4,7 @@
   "strategy": "populate-native-svg-text",
   "coordinateSpace": "source-svg-viewBox",
   "confidenceThreshold": 0.85,
-  "description": "ASME B16.9 BW Concentric Reducer: original length H and source-body-bound large OD dimension.",
+  "description": "ASME B16.9 BW concentric reducer: length H and two source-profile-bound outer diameters.",
   "slots": {
     "Overall length": {
       "semanticLabel": "Overall length",
@@ -15,9 +15,6 @@
         "H"
       ],
       "preferredValueKeys": [
-        "Overall length",
-        "Length H",
-        "overallLengthMm",
         "dimensions.overallLengthMm"
       ],
       "format": "mm",
@@ -58,7 +55,8 @@
             "reason": "Hide blue CAD Length H dash"
           }
         ]
-      }
+      },
+      "strictValueKeys": true
     },
     "Large OD": {
       "semanticLabel": "Large OD",
@@ -67,8 +65,6 @@
         "Large OD"
       ],
       "preferredValueKeys": [
-        "Large OD",
-        "largeEndOdMm",
         "dimensions.largeEndOdMm"
       ],
       "format": "diameter-mm",
@@ -88,6 +84,37 @@
           "textAnchor": "end",
           "dominantBaseline": "central",
           "fontSize": 250
+        }
+      },
+      "strictValueKeys": true
+    },
+    "Small OD": {
+      "semanticLabel": "Small OD",
+      "displayLabel": "Small OD",
+      "labelText": [
+        "Small OD"
+      ],
+      "preferredValueKeys": [
+        "dimensions.smallEndOdMm"
+      ],
+      "strictValueKeys": true,
+      "format": "diameter-mm",
+      "suppressOverlayLabels": [
+        "Small OD"
+      ],
+      "target": {
+        "targetBox": [
+          13400,
+          14657,
+          15200,
+          15457
+        ],
+        "valueAnchor": {
+          "x": 14300,
+          "y": 15057,
+          "textAnchor": "start",
+          "dominantBaseline": "central",
+          "fontSize": 240
         }
       }
     }

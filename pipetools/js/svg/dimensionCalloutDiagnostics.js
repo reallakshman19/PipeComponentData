@@ -127,7 +127,7 @@ function diagnosticHtml(model) {
   const missing = model.missing.length
     ? `<div class="dimension-diagnostics-missing"><b>Expected dimension not found</b>${model.missing.map((label) => `<span class="missing-chip">${esc(label)}</span>`).join('')}</div>`
     : `<div class="dimension-diagnostics-missing"><span class="ok-chip">${model.mappedFactCount} distinct DB facts on drawing · ${model.dbOnlyCount} DB-only</span></div>`;
-  const summaryStats = `${model.sourceCode} · ${model.mappedFactCount} mapped · ${model.totalFacts} DB`;
+  const summaryStats = `${model.sourceCode} · ${model.mappedFactCount} mapped · ${model.totalFacts} DB${model.warnings?.length?' · Review geometry':''}`;
   return `<summary><span class="hud-dot" aria-hidden="true"></span><strong>Specs &amp; Callouts</strong><span class="dimension-diagnostics-summary">${esc(summaryStats)}</span></summary>
     <div class="dimension-diagnostics-body">
       <div class="dimension-diagnostics-section">${shown}</div>

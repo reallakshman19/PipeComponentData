@@ -56,7 +56,12 @@ export async function runSymbolMatrix(browser,origin,out){
      const typography=refreshNativeDimensionLayout(host);
      const svg=host.querySelector('[data-dxf-symbol-svg]');
      const smallOdHud=hud?.querySelector('[data-fact-path="dimensions.smallEndOdMm"]');
-     const smallOdEvidence=smallOdHud?{text:smallOdHud.textContent,title:smallOdHud.title}:null;
+     const smallOdEvidence=smallOdHud?{text:smallOdHud.textContent,title:smallOdHud.title,tag:smallOdHud.querySelector('em')?.textContent}:null;
+     const reducerGeometry=['Ftbw9','Ftbw10'].includes(code)?{
+      groups:[...svg.querySelectorAll('[data-source-dimension-geometry]')].map(n=>({key:n.getAttribute('data-source-dimension-geometry'),witnesses:[...n.querySelectorAll('[data-source-witness]')].map(l=>['x1','y1','x2','y2'].map(k=>Number(l.getAttribute(k))))})),
+      replaced:svg.querySelectorAll('[data-replaced-source-offset="true"][display="none"]').length,
+      hiddenProfile:[...svg.querySelectorAll('line[stroke="rgb(15,15,15)"],line[stroke="rgb(0,255,255)"]')].filter(n=>getComputedStyle(n).display==='none').length
+     }:null;
      const toolbarPx=parseFloat(getComputedStyle(panel.querySelector('[data-native-dimension-size]')).fontSize);
      const rect=node=>node?.getBoundingClientRect().toJSON()||null;
      const labels=[...(svg?.querySelectorAll('[data-pipetools-source-backed="true"]')||[])].filter(n=>n.tagName.toLowerCase()==='text'&&getComputedStyle(n).display!=='none').map(n=>({text:n.textContent,slot:n.getAttribute('data-pipetools-slot')||n.dataset.sectionFact,path:n.getAttribute('data-pipetools-fact-path'),rect:rect(n)}));
@@ -69,7 +74,7 @@ export async function runSymbolMatrix(browser,origin,out){
      const hiddenBodyLines=sourceBody?[...sourceBody.querySelectorAll('line')].filter(n=>getComputedStyle(n).display==='none').length:null;
      const overlap=!!(h&&d&&Math.min(h.right,d.right)-Math.max(h.left,d.left)>1&&Math.min(h.bottom,d.bottom)-Math.max(h.top,d.top)>1);
      const pathValue=p=>{let v=p?.split('.').reduce((o,k)=>o?.[k],row);return v&&typeof v==='object'?v.value:v;};
-     return {typography,toolbarPx,smallOdEvidence,status:result.status,sourceCode:result.sourceCode,hasSvg:!!svg,labels,collisions:hits,clipped,smallestTextPx,bodyLines,hiddenBodyLines,overlap,unbound:host.querySelectorAll('.dimension-callout-layer').length,slots:result.slotPopulation?.slots?.map(s=>({slot:s.slot,status:s.status,path:s.factPath,value:s.displayValue,raw:pathValue(s.factPath)}))||[]};
+     return {typography,toolbarPx,smallOdEvidence,reducerGeometry,status:result.status,sourceCode:result.sourceCode,hasSvg:!!svg,labels,collisions:hits,clipped,smallestTextPx,bodyLines,hiddenBodyLines,overlap,unbound:host.querySelectorAll('.dimension-callout-layer').length,slots:result.slotPopulation?.slots?.map(s=>({slot:s.slot,status:s.status,path:s.factPath,value:s.displayValue,raw:pathValue(s.factPath)}))||[]};
     },{row:item.row,code:item.code});
     const key=width+':'+item.code+':'+item.variant;
     // The two source-proportional section renderers have their own independently tested geometry contracts.
@@ -79,6 +84,14 @@ export async function runSymbolMatrix(browser,origin,out){
     measurements.push({key,rowId:item.row.id,...r});
     const small=item.row.dimensions?.smallEndOdMm;
     if(small?.value!=null&&(!r.smallOdEvidence?.text.includes(String(small.value)+' mm')||!r.smallOdEvidence?.title.includes('CSV row '+small.sourceRowNumber)))failures.push(key+':small OD source HUD mismatch');
+    if(r.reducerGeometry){
+     const large=item.row.dimensions.largeEndOdMm?.value;
+     const expectedWitnesses=[...(large!=null?['Large OD']:[]),...(small?.value!=null?['Small OD']:[])].map(l=>item.code+':'+l);
+     if(JSON.stringify(r.reducerGeometry.groups.map(g=>g.key))!==JSON.stringify(expectedWitnesses))failures.push(key+':native reducer witness mismatch');
+     if(small?.value!=null&&r.smallOdEvidence?.tag!=='SVG')failures.push(key+':small OD not native');
+     if(item.code==='Ftbw10'&&r.reducerGeometry.replaced!==10)failures.push(key+':incorrect original offset cleanup');
+     if(r.reducerGeometry.hiddenProfile)failures.push(key+':reducer source body hidden');
+    }
     if(r.typography?.targetPx!==r.toolbarPx)failures.push(key+':toolbar target mismatch');
     for(const defect of visualDefects(r))failures.push(key+':'+defect);
     if(r.typography?.afterMin!=null&&r.typography.afterMin+0.1<r.typography.beforeMin)failures.push(key+':text shrunk');
@@ -98,6 +111,7 @@ export async function runSymbolMatrix(browser,origin,out){
  assert.deepEqual(visualDefects({...seed,collisions:[],clipped:[],hiddenBodyLines:1}),['hidden body']);
  console.log('VISUAL_NEGATIVE_CONTROLS',3,'adaptiveCases',measurements.filter(m=>m.typography?.improved>0).length,'limitedCases',measurements.filter(m=>m.typography?.limited>0).length);
  console.log('MOBILE_TYPOGRAPHY',JSON.stringify({targets:[...new Set(measurements.map(m=>m.toolbarPx))],limited:measurements.filter(m=>m.key.startsWith('390:')&&m.typography?.limited>0).map(m=>({key:m.key,minimum:m.smallestTextPx,limited:m.typography.limited}))}));
+ console.log('REDUCER_BROWSER_WITNESSES',JSON.stringify(measurements.filter(m=>m.reducerGeometry).map(m=>({key:m.key,groups:m.reducerGeometry.groups.map(g=>g.key),replaced:m.reducerGeometry.replaced,hiddenProfile:m.reducerGeometry.hiddenProfile}))));
  console.log('NATIVE_MATRIX',JSON.stringify({rows,unrepresented,unmapped,cases:measurements.length,failures:failures.length,collisions:collisions.length,clipped:measurements.filter(m=>m.clipped.length).length,hiddenBody:measurements.filter(m=>m.hiddenBodyLines).length,smallestTextPx:Math.min(...measurements.map(m=>m.smallestTextPx).filter(v=>v!=null))}));
  assert.deepEqual(failures,[],'native source mapping / HUD / missing source invariants');
  return {cases:measurements.length,collisions:collisions.length,unrepresented};

@@ -7,6 +7,7 @@ import {factForSlot,factList} from '../pipetools/js/svg/svgSlotMatcher.js';
 import {validateSvgSlotBinding} from '../pipetools/js/svg/svgSlotBindingNormalize.js';
 import {buildDimensionCalloutDiagnosticModel} from '../pipetools/js/svg/dimensionCalloutDiagnostics.js';
 import {componentPropertyFacts} from '../pipetools/js/componentSpecFacts.js';
+import {projectReducerMatrixRow} from '../src/db/reducerMatrixDimensions.js';
 const root=new URL('../',import.meta.url);
 const read=p=>readFileSync(new URL(p,root),'utf8');
 const json=p=>JSON.parse(read(p));
@@ -15,7 +16,7 @@ const catalog=json('pipetools/data/db-index.json');
 const manifest=json(base+'dxf-symbol-manifest.json');
 const expansion=json(base+'source-expansion-index.json');
 function rows(family){
- const map=new Map();for(const path of family.repositoryPaths)for(const row of json(path).rows)map.set(row.id,row);return [...map.values()];
+ const map=new Map();for(const path of family.repositoryPaths)for(const row of json(path).rows)map.set(row.id,projectReducerMatrixRow(row));return [...map.values()];
 }
 // Independent source entity scanner: count original color 4/7 LINE records, not the converter's reported counts.
 function sourceBody(text){
