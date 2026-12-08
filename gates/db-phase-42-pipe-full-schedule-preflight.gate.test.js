@@ -31,7 +31,7 @@ test('DB Phase 42: required pipe source evidence is committed and later bounded 
     assert.equal(fs.existsSync(path), true, `${path} missing`);
     assert.match(fs.readFileSync(path, 'utf8'), /NPS/);
   }
-  assert.ok(['DB_PHASE_55', 'DB_PHASE_58', 'DB_PHASE_67', 'DB_PHASE_69'].includes(ledger.families.PIPE.latestPromotionPhase));
+  assert.ok(['DB_PHASE_55', 'DB_PHASE_58', 'DB_PHASE_67', 'DB_PHASE_69', 'DB_PHASE_85'].includes(ledger.families.PIPE.latestPromotionPhase));
   assert.equal(ledger.families.PIPE.productionComplete, false);
 });
 

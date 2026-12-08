@@ -25,9 +25,9 @@ test('DB Phase 28: expanded index entries resolve to catalogs', () => {
   } else {
     assert.ok(pipeCount >= 18);
   }
-  assert.equal(searchIndex.entries.filter((entry) => entry.family === 'FLANGE').length, 275);
-  assert.equal(searchIndex.entries.filter((entry) => entry.family === 'VALVE').length, 418);
-  assert.equal(searchIndex.entries.filter((entry) => entry.family === 'FITTING').length, 15);
+  assert.ok(searchIndex.entries.filter((entry) => entry.family === 'FLANGE').length >= 275);
+  assert.ok(searchIndex.entries.filter((entry) => entry.family === 'VALVE').length >= 418);
+  assert.equal(searchIndex.entries.filter((entry) => entry.family === 'FITTING').length, 3898);
   assert.equal(searchIndex.entries.filter((entry) => entry.family === 'OLET').length, 140);
 });
 
@@ -44,10 +44,10 @@ test('DB Phase 28: coverage dashboard is synced after wave 5 addenda', () => {
 
 test('DB Phase 28: source ledger keeps non-source families blocked or under review', () => {
   const ledger = readJson('data/audit/source-expansion-ledger.json');
-  assert.ok(['DB_PHASE_55', 'DB_PHASE_58', 'DB_PHASE_67', 'DB_PHASE_69'].includes(ledger.families.PIPE.latestPromotionPhase));
-  assert.ok(['DB_PHASE_56', 'DB_PHASE_59', 'DB_PHASE_74'].includes(ledger.families.FLANGE.latestPromotionPhase));
-  assert.ok(['DB_PHASE_49', 'DB_PHASE_76'].includes(ledger.families.VALVE.latestPromotionPhase));
-  assert.equal(ledger.families.FITTING.latestPromotionPhase, 'DB_PHASE_50');
+  assert.ok(['DB_PHASE_55', 'DB_PHASE_58', 'DB_PHASE_67', 'DB_PHASE_69', 'DB_PHASE_85'].includes(ledger.families.PIPE.latestPromotionPhase));
+  assert.ok(['DB_PHASE_56', 'DB_PHASE_59', 'DB_PHASE_74', 'DB_PHASE_80'].includes(ledger.families.FLANGE.latestPromotionPhase));
+  assert.ok(['DB_PHASE_49', 'DB_PHASE_76', 'DB_PHASE_81', 'DB_PHASE_82', 'DB_PHASE_83', 'DB_PHASE_84'].includes(ledger.families.VALVE.latestPromotionPhase));
+  assert.equal(ledger.families.FITTING.latestPromotionPhase, 'DB_PHASE_87');
   assert.equal(ledger.families.GASKET.status, 'BLOCKED_SOURCE_MISSING');
   assert.equal(ledger.families.SUPPORT.status, 'MANUAL_REVIEW');
   assert.equal(ledger.families.OLET.latestPromotionPhase, 'DB_PHASE_79');

@@ -173,6 +173,8 @@ jobs:
         run: node --test gates/db-phase-45-pipe-schedule-source-matrix.gate.test.js
       - name: Run DB Phase 46 flange higher-class source matrix gate
         run: node --test gates/db-phase-46-flange-higher-class-source-matrix.gate.test.js
+      - name: Run DB Phase 47-50 wave 1 gates
+        run: node --test gates/db-phase-47-pipe-schedule-wave1.gate.test.js gates/db-phase-48-flange-wave1.gate.test.js gates/db-phase-49-valve-wave1.gate.test.js gates/db-phase-50-fitting-wave1.gate.test.js
       - name: Run DB Phase 51 reducer schema readiness gate
         run: node --test gates/db-phase-51-reducer-schema-readiness.gate.test.js
       - name: Run DB Phase 52 pipe SCH80 wave 2 readiness gate
@@ -193,6 +195,8 @@ jobs:
         run: node --test gates/db-phase-59-flange-cl600-wave3-promotion.gate.test.js
       - name: Run DB Phase 60 blocked families gate
         run: node --test gates/db-phase-60-blocked-families-after-wave3.gate.test.js
+      - name: Run DB Phase 64-87 expansion and promotion gates
+        run: node --test gates/db-phase-64-*.gate.test.js gates/db-phase-65-*.gate.test.js gates/db-phase-66-*.gate.test.js gates/db-phase-67-*.gate.test.js gates/db-phase-68-*.gate.test.js gates/db-phase-69-*.gate.test.js gates/db-phase-70-*.gate.test.js gates/db-phase-71-*.gate.test.js gates/db-phase-72-*.gate.test.js gates/db-phase-73-*.gate.test.js gates/db-phase-74-*.gate.test.js gates/db-phase-75-*.gate.test.js gates/db-phase-76-*.gate.test.js gates/db-phase-77-*.gate.test.js gates/db-phase-78-*.gate.test.js gates/db-phase-79-*.gate.test.js gates/db-phase-80-*.gate.test.js gates/db-phase-81-*.gate.test.js gates/db-phase-82-*.gate.test.js gates/db-phase-83-*.gate.test.js gates/db-phase-84-*.gate.test.js gates/db-phase-85-*.gate.test.js gates/db-phase-86-*.gate.test.js gates/db-phase-87-*.gate.test.js
       - name: Run UI gates
         run: npm run ui:gate --if-present
 

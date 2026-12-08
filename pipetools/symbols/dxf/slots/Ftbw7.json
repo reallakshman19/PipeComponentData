@@ -1,0 +1,55 @@
+{
+  "version": "PipeToolsSvgSlotBinding.v2",
+  "sourceCode": "Ftbw7",
+  "strategy": "populate-native-svg-text",
+  "coordinateSpace": "source-svg-viewBox",
+  "confidenceThreshold": 0.85,
+  "description": "ASME B16.9 BW Reducing Tee (ftbw7.svg): Center-to-End, Branch C-to-E, and OD native slots.",
+  "slots": {
+    "OD": {
+      "semanticLabel": "OD",
+      "displayLabel": "OD",
+      "labelText": ["OD", "Run OD"],
+      "preferredValueKeys": ["OD", "odMm", "dimensions.odMm"],
+      "format": "diameter-mm",
+      "suppressOverlayLabels": ["OD"],
+      "target": {
+        "targetBox": [8800, 14650, 9600, 15150],
+        "valueAnchor": { "x": 9228, "y": 14904, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 140 },
+        "artifactBoxes": [
+          { "box": [9120, 14840, 9340, 14970], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 250, "reason": "Hide blue CAD OD dash" }
+        ]
+      }
+    },
+    "Center to End": {
+      "semanticLabel": "Center to End",
+      "displayLabel": "Center to End",
+      "labelText": ["Center to End", "C", "Ctr to E"],
+      "preferredValueKeys": ["Center to End", "centerToEndMm", "dimensions.centerToEndMm"],
+      "format": "mm",
+      "suppressOverlayLabels": ["Center to End"],
+      "target": {
+        "targetBox": [9800, 13400, 10750, 13800],
+        "valueAnchor": { "x": 10298, "y": 13651, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 140 },
+        "artifactBoxes": [
+          { "box": [10240, 13590, 10360, 13720], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 150, "reason": "Hide blue CAD C-to-E dash" }
+        ]
+      }
+    },
+    "Branch C to E": {
+      "semanticLabel": "Branch C to E",
+      "displayLabel": "Branch C to E",
+      "labelText": ["Branch C to E", "M", "Branch"],
+      "preferredValueKeys": ["Branch C to E", "branchCenterToEndMm", "dimensions.branchCenterToEndMm", "Center to End", "centerToEndMm"],
+      "format": "mm",
+      "suppressOverlayLabels": ["Branch C to E"],
+      "target": {
+        "targetBox": [10850, 13400, 11850, 13800],
+        "valueAnchor": { "x": 11357, "y": 13650, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 140 },
+        "artifactBoxes": [
+          { "box": [11300, 13590, 11420, 13720], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 150, "reason": "Hide blue CAD Branch dash" }
+        ]
+      }
+    }
+  }
+}

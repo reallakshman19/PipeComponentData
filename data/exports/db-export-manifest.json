@@ -153,6 +153,21 @@
       "path": "data/normalized/olets-elbolet.json",
       "kind": "NORMALIZED_DATA",
       "family": "OLET"
+    },
+    {
+      "path": "data/normalized/valves-swingcheck-expanded.json",
+      "kind": "NORMALIZED_DATA",
+      "family": "VALVE"
+    },
+    {
+      "path": "data/normalized/valves-wafer-expanded.json",
+      "kind": "NORMALIZED_DATA",
+      "family": "VALVE"
+    },
+    {
+      "path": "data/normalized/reducers.json",
+      "kind": "NORMALIZED_DATA",
+      "family": "REDUCER"
     }
   ],
   "auditPack": {

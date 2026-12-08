@@ -15,11 +15,9 @@ export function applyValveCanvasPolicy(row, scope = document) {
   const canvas = body.querySelector('.source-svg-canvas');
   if (!canvas || !isValveRow(row)) return;
 
-  canvas.querySelectorAll('.source-data-overlay').forEach((node) => node.remove());
+  canvas.querySelectorAll('.source-data-overlay:not([data-dimension-diagnostics])').forEach((node) => node.remove());
   body.classList.add('valve-source-data-layout');
   body.dataset.valveCanvasPolicy = PANEL_VERSION;
-  body.style.gridTemplateRows = 'minmax(0, 1fr) auto';
-  body.style.gap = '8px';
 
   const panel = buildValveFactsPanel(row);
   canvas.insertAdjacentElement('afterend', panel);
@@ -71,37 +69,38 @@ function isValveRow(row) {
 
 function applyPanelStyle(panel) {
   Object.assign(panel.style, {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
-    gap: '6px 10px',
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '5px 12px',
     alignItems: 'center',
-    padding: '8px 10px',
+    padding: '5px 10px',
     border: '1px solid rgba(38,56,80,.85)',
-    borderRadius: '12px',
+    borderRadius: '10px',
     background: 'rgba(7,17,31,.92)',
     color: '#dbeafe',
-    boxShadow: '0 10px 30px rgba(0,0,0,.18)',
   });
 }
 
 function applyTitleStyle(title) {
   Object.assign(title.style, {
-    gridColumn: '1 / -1',
-    color: '#f8fafc',
-    fontSize: '11px',
+    color: '#93c5fd',
+    fontSize: '10px',
     letterSpacing: '.08em',
     textTransform: 'uppercase',
+    marginRight: '4px',
   });
 }
 
 function applyFactStyle(item) {
   Object.assign(item.style, {
-    display: 'flex',
-    justifyContent: 'space-between',
-    gap: '10px',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
     minWidth: '0',
-    paddingTop: '3px',
-    borderTop: '1px solid rgba(219,234,254,.14)',
+    padding: '2px 8px',
+    border: '1px solid rgba(219,234,254,.14)',
+    borderRadius: '999px',
+    background: 'rgba(15,23,42,.72)',
     fontSize: '11px',
   });
 }

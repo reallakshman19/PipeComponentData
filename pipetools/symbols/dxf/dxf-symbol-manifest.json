@@ -298,16 +298,15 @@
       "id": "VALVE_WAFER_CHECK_FLANGED",
       "sourceCode": "Vlfl6",
       "svg": "symbols/VLFL6.svg",
-      "title": "Flanged Wafer Check Valve",
+      "title": "Wafer Check Valve",
       "family": "VALVE",
       "componentType": "VALVE",
       "subtype": "WAFER_CHECK",
-      "endType": "FLANGED",
+      "endType": "WAFER",
       "standard": "ASME B16.10",
       "dbLookup": {
         "componentType": "VALVE",
-        "valveType": "WAFER_CHECK",
-        "endType": "FLANGED"
+        "valveType": "WAFER_CHECK"
       },
       "sourceDxf": "vlfl6.dxf",
       "quality": "DXF_DERIVED",

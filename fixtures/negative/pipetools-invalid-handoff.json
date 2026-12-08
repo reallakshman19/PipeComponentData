@@ -1,0 +1,53 @@
+{
+  "description": "Negative fixtures for PipeSpec DB -> Pipe Span / 2D Bundle Calc cross-module handoff validation.",
+  "cases": [
+    {
+      "name": "non-pipe-valve-rejected",
+      "row": {
+        "id": "VALVE|GATE|FLANGED|NPS8|CL150|RF",
+        "componentType": "VALVE",
+        "valveType": "GATE",
+        "nps": "8",
+        "faceToFaceRfMm": 292
+      },
+      "expectedReasonPattern": "Only PIPE rows"
+    },
+    {
+      "name": "pipe-null-od-not-coerced-to-zero",
+      "row": {
+        "id": "PIPE|NPS0+1/8|SCH40",
+        "componentType": "PIPE",
+        "nps": "0+1/8",
+        "schedule": "40",
+        "odMm": null,
+        "wallMm": null,
+        "dataStatus": "PARTIAL"
+      },
+      "expectedReasonPattern": "unavailable OD"
+    },
+    {
+      "name": "pipe-zero-wall-rejected",
+      "row": {
+        "id": "PIPE|BAD|WALL0",
+        "componentType": "PIPE",
+        "nps": "8",
+        "schedule": "40",
+        "odMm": 219.1,
+        "wallMm": 0
+      },
+      "expectedReasonPattern": "unavailable wall"
+    },
+    {
+      "name": "pipe-wall-exceeds-radius",
+      "row": {
+        "id": "PIPE|BAD|OVERSIZE_WALL",
+        "componentType": "PIPE",
+        "nps": "2",
+        "schedule": "XXS",
+        "odMm": 60.3,
+        "wallMm": 31
+      },
+      "expectedReasonPattern": "exceeds pipe radius"
+    }
+  ]
+}

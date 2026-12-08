@@ -25,9 +25,6 @@ const TEMPLATE_FIELDS = {
     ['diameterLeft', ['OD']],
     ['thicknessMid', ['Wall / Thk', 'RF height']],
     ['diameterTop', ['RF dia', 'PCD']],
-    ['badge1', ['Bolt count'], false],
-    ['badge2', ['Bolt size'], false],
-    ['badge3', ['Weight', 'RF/RTJ weight'], false],
   ],
   GASKET: [
     ['diameterLeft', ['OD']],
@@ -37,53 +34,67 @@ const TEMPLATE_FIELDS = {
   FITTING: [
     ['lengthBottom', ['C-E', 'Dev. len', 'Over cap']],
     ['branchHeight', ['OD']],
-    ['thicknessMid', ['Wall / Thk']],
-    ['badge1', ['Weight', 'BW weight'], false],
   ],
   REDUCER: [
-    ['lengthBottom', ['C-E', 'BW length']],
-    ['largeEnd', ['OD']],
-    ['smallEnd', ['ID']],
-    ['thicknessMid', ['Wall / Thk']],
-    ['badge1', ['Weight', 'BW weight'], false],
+    ['lengthBottom', ['Overall length', 'C-E', 'BW length']],
+    ['largeEnd', ['Large OD', 'OD']],
   ],
   OLET: [
-    ['runLength', ['OD']],
-    ['branchHeight', ['C-E', 'Dev. len']],
-    ['diameterTop', ['ID']],
-    ['thicknessMid', ['Wall / Thk']],
-    ['badge1', ['Weight', 'BW weight'], false],
+    ['runLength', ['OD', 'Socket OD']],
+    ['branchHeight', ['Height A', 'C-E']],
+    ['diameterTop', ['Hole', 'Socket bore', 'Inner bore', 'ID']],
   ],
   PIPE: [
     ['diameterLeft', ['OD']],
     ['thicknessMid', ['Wall / Thk']],
-    ['badge1', ['Weight / m'], false],
   ],
   LINE_BLANK: [
     ['diameterLeft', ['OD']],
     ['diameterTop', ['ID']],
     ['thicknessMid', ['Wall / Thk']],
-    ['badge1', ['Weight'], false],
   ],
 };
 
 const SOURCE_OVERRIDES = {
+  Vlfl6: { fields: VALVE_FACE_TO_FACE_FIELDS },
   Vlfl7: { fields: [
     ['lengthMid', ['F2F RF', 'F2F RTJ', 'BW length', 'C-E']],
   ] },
   Ftbw6: { fields: teeFields() },
   Ftbw7: { fields: teeFields() },
+  Ftbw8: { fields: [
+    ['lengthBottom', ['Over cap', 'Over cap E1']],
+    ['branchHeight', ['OD']],
+  ] },
+  Ftbw9: { fields: [
+    ['lengthBottom', ['Overall length']],
+    ['largeEnd', ['Large OD', 'OD']],
+  ] },
+  Ftbw10: { fields: [
+    ['lengthBottom', ['Overall length']],
+    ['largeEnd', ['Large OD', 'OD']],
+  ] },
   Ftsc3: { fields: teeFields() },
+  Wbol1: { fields: oletFields() },
+  Wbol2: { fields: oletFields() },
+  Wbol4: { fields: oletFields() },
+  Wbol7: { fields: oletFields() },
 };
 
-export const MAJOR_CALLOUT_RE = /f2f|face|height|h\/w|hw|od|o\.d|id|i\.d|wall|thk|thick|c-e|center|centre|pcd|bolt/i;
+export const MAJOR_CALLOUT_RE = /f2f|face|height|h\/w|hw|od|o\.d|id|i\.d|wall|thk|thick|c-e|center|centre|pcd|bolt|overall|over cap|hole|branch|wn length|hub|weld|diaphragm/i;
 
 function teeFields() {
   return [
     ['runLength', ['C-E', 'Dev. len']],
     ['branchHeight', ['OD']],
-    ['thicknessMid', ['Wall / Thk']],
-    ['badge1', ['Weight', 'BW weight'], false],
+  ];
+}
+
+function oletFields() {
+  return [
+    ['runLength', ['OD', 'Socket OD']],
+    ['branchHeight', ['Height A', 'C-E']],
+    ['diameterTop', ['Hole', 'Socket bore', 'Inner bore', 'ID']],
   ];
 }
 

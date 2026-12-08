@@ -1,0 +1,126 @@
+import { createDefaultEngine } from '../../../src/engine/index.js';
+import { verifyEquilibrium } from '../../../src/validation/index.js';
+import { escapeSvgText, isUnsafeSvg, svgEl } from '../svg/safe.js';
+import { esc } from './units.js';
+
+const engine = createDefaultEngine();
+const ISO_COS = 0.866;
+const ISO_SIN = 0.5;
+const proj = (x, y, z) => [(x - y) * ISO_COS, (x + y) * ISO_SIN * 0.52 - z * 0.85];
+
+export function solveSectionStructural3d(sd, dbOptions) {
+  return engine.runSolver('rack-project-loads', {
+    lines: sd.lines,
+    globalSettings: sd.globalSettings,
+    structuralSettings: sd.structuralSettings,
+  }, { assets: dbOptions });
+}
+
+export function renderStructural3dToolbar(sd, structRes) {
+  const bays = Array.isArray(sd.globalSettings?.bays) && sd.globalSettings.bays.length
+    ? sd.globalSettings.bays
+    : [{ id: 'B1', spanFt: sd.globalSettings?.anchorDistanceFt ?? 200, centerFraction: 0.5 }];
+  const r = structRes?.results || {};
+  const bayChips = bays.map((b, idx) => `<label class="sd-inline-lbl">${esc(b.id)} Span(ft)<input type="number" min="10" step="10" class="sd-in-xs" data-sd-bay-span="${idx}" value="${esc(b.spanFt)}" /></label>${bays.length > 1 ? `<button type="button" class="sd-mini-btn" data-sd-bay-del="${idx}" title="Remove bay">×</button>` : ''}`).join('');
+  const massTxt = Number.isFinite(r.totalMassKg) ? `${r.totalMassKg.toFixed(0)} kg` : '—';
+  const fzTxt = Array.isArray(r.totalSupportForceN) ? `${r.totalSupportForceN[2].toFixed(0)} N` : '—';
+  const resMax = structRes?.residualMetrics?.freeResidualMax ?? 0;
+  return `<div class="sd-loop-bar">
+    <span class="chip">3D Euler-Bernoulli FEA</span>
+    ${bayChips}
+    <button type="button" class="sd-mini-btn" data-sd-action="add-bay">+ Bay</button>
+    <div class="sd-loop-editor">
+      <span class="sd-loop-meta">Total Mass: <strong>${esc(massTxt)}</strong> · Vertical Reaction ΣR<sub>z</sub>: <strong>${esc(fzTxt)}</strong> · Max Free Residual: <strong>${resMax.toExponential(2)}</strong></span>
+    </div>
+  </div>`;
+}
+
+export function renderStructural3dStage(sd, structRes) {
+  const r = structRes?.results || {};
+  const geoms = r.geometries || {};
+  const frames = r.frameResults || {};
+  const selId = sd.selectedLineId;
+  const pts2d = [];
+
+  for (const model of Object.values(geoms)) {
+    for (const n of (model.nodes || [])) pts2d.push(proj(n.x, n.y, n.z));
+  }
+  if (!pts2d.length) return '<div class="sd-empty-canvas">No valid 3D bay geometry to solve.</div>';
+
+  const xs = pts2d.map((p) => p[0]);
+  const ys = pts2d.map((p) => p[1]);
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const minY = Math.min(...ys);
+  const maxY = Math.max(...ys);
+  const spanX = Math.max(2000, maxX - minX);
+  const spanY = Math.max(2000, maxY - minY);
+  const padX = spanX * 0.12;
+  const padY = spanY * 0.18;
+  const vb = `${minX - padX} ${minY - padY} ${spanX + padX * 2} ${spanY + padY * 2}`;
+  const u = Math.max(80, spanX * 0.014);
+
+  const stressAllow = Number(sd.globalSettings?.allowableStressPsi ?? 20000) * 0.00689476;
+  const segParts = [];
+  const nodeParts = [];
+
+  for (const [lineId, model] of Object.entries(geoms)) {
+    const fRes = frames[lineId];
+    const elRes = fRes?.results?.elementResults || {};
+    const nodeMap = new Map((model.nodes || []).map((n) => [n.id, n]));
+    const isSel = lineId === selId;
+    const eq = verifyEquilibrium({ globalEquilibrium: fRes?.results?.globalEquilibrium, freeResidualMax: fRes?.results?.freeResidualMax, totalLoadScale: fRes?.loadScale });
+    for (const seg of (model.segments || [])) {
+      const a = nodeMap.get(seg.startNodeId);
+      const b = nodeMap.get(seg.endNodeId);
+      if (!a || !b) continue;
+      const [x1, y1] = proj(a.x, a.y, a.z);
+      const [x2, y2] = proj(b.x, b.y, b.z);
+      const st = elRes[seg.id]?.nominalMaxEquivalentStressMPa ?? 0;
+      const ratio = stressAllow > 0 ? st / stressAllow : 0;
+      const color = ratio >= 1 ? '#ef4444' : ratio >= 0.75 ? '#f59e0b' : isSel ? '#38bdf8' : '#10b981';
+      segParts.push(`<g data-struct-line="${escapeSvgText(lineId)}" style="cursor:pointer"><title>${escapeSvgText(`${lineId} ${seg.id} | Max VM Stress: ${st.toFixed(1)} MPa (${(ratio * 100).toFixed(0)}%) | Eq OK: ${eq.passed}`)}</title>${svgEl('line', { x1, y1, x2, y2, stroke: color, 'stroke-width': isSel ? 3.2 : 2, 'vector-effect': 'non-scaling-stroke' })}</g>`);
+    }
+    for (const n of (model.nodes || [])) {
+      if (n.restraint === 'FREE') continue;
+      const [nx, ny] = proj(n.x, n.y, n.z);
+      const fill = n.restraint === 'ANCHOR' ? '#ef4444' : '#f59e0b';
+      nodeParts.push(svgEl('circle', { cx: nx, cy: ny, r: u * 0.25, fill, stroke: '#020617', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' }));
+    }
+  }
+
+  const svg = `<svg id="sd-structural-svg" class="sd-section-svg" viewBox="${vb}" role="img" aria-label="3D Structural Frame Stress Map">${segParts.join('')}${nodeParts.join('')}</svg>`;
+  if (isUnsafeSvg(svg)) return '<div class="sd-empty-canvas">Unsafe SVG blocked.</div>';
+
+  const supRows = Object.values(r.supportGroups || {}).slice(0, 12).map((g) => `<tr>
+    <td class="mono sky">${esc(g.id)}</td><td class="mono">${Math.round(g.stationMm)}</td><td class="mono">${Math.round(g.elevationMm)}</td>
+    <td class="mono">${g.forceN.map((v) => v.toFixed(0)).join(' / ')}</td>
+    <td class="mono">${g.momentNmm.map((v) => (v / 1000).toFixed(0)).join(' / ')}</td>
+  </tr>`).join('');
+
+  const clrRows = (r.clearancePairs || []).slice(0, 10).map((c) => {
+    const low = c.minimumClearanceMm < c.requestedClearanceMm;
+    return `<tr><td class="mono">${esc(c.a)} ↔ ${esc(c.b)}</td><td class="mono ${low ? 'fail' : 'ok'}">${c.minimumClearanceMm.toFixed(0)} mm</td><td class="mono">${c.requestedClearanceMm} mm</td></tr>`;
+  }).join('');
+
+  return `<div class="sd-struct-split">
+    <div class="sd-struct-canvas">${svg}</div>
+    <div class="sd-struct-tables">
+      <div class="sd-struct-card"><h5>Steel Bent Reactions (Datum X=0)</h5><table class="sd-table"><thead><tr><th>Group</th><th>Sta(mm)</th><th>El(mm)</th><th>Fx / Fy / Fz (N)</th><th>Mx / My / Mz (N·m)</th></tr></thead><tbody>${supRows}</tbody></table></div>
+      <div class="sd-struct-card"><h5>3D Static Pipe Clearances</h5><table class="sd-table"><thead><tr><th>Pair</th><th>Min Clear</th><th>Req Clear</th></tr></thead><tbody>${clrRows}</tbody></table></div>
+    </div>
+  </div>`;
+}
+
+export function bindStructural3dInteractions(root, sd, onDispatch) {
+  root.querySelector('[data-sd-action="add-bay"]')?.addEventListener('click', () => onDispatch({ type: 'ADD_BAY' }));
+  root.querySelectorAll('[data-sd-bay-span]').forEach((inp) => inp.addEventListener('change', () => {
+    onDispatch({ type: 'UPDATE_BAY', index: Number(inp.dataset.sdBaySpan), spanFt: Number(inp.value) });
+  }));
+  root.querySelectorAll('[data-sd-bay-del]').forEach((btn) => btn.addEventListener('click', () => {
+    onDispatch({ type: 'REMOVE_BAY', index: Number(btn.dataset.sdBayDel) });
+  }));
+  root.querySelectorAll('[data-struct-line]').forEach((el) => el.addEventListener('click', () => {
+    onDispatch({ type: 'SELECT_LINE', id: el.dataset.structLine });
+  }));
+}

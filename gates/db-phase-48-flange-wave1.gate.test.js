@@ -14,9 +14,9 @@ const assets = {
 const row = (id) => flanges.rows.find((item) => item.id === id);
 
 test('DB Phase 48: Class 150 flange wave 1 rows are source-backed', () => {
-  assert.equal(flanges.summary.expansionPack, 'DB_PHASE_48_FLANGE_WAVE_1');
-  assert.equal(flanges.summary.generationMode, 'SOURCE_BACKED_WAVE_1_EXPANSION');
-  assert.equal(flanges.rows.length, 18);
+  assert.equal(flanges.summary.expansionPack, 'DB_PHASE_80_FLANGE_FULL_PROMOTION');
+  assert.equal(flanges.summary.generationMode, 'SOURCE_BACKED_PROMOTION');
+  assert.equal(flanges.rows.length, 276);
   const wn4 = row('FLANGE|WN|NPS4|CL150|METRIC');
   assert.equal(wn4.source, 'docs/Pipedata/Database/Flan/Flg150.csv');
   assert.equal(wn4.sourceRow, 14);

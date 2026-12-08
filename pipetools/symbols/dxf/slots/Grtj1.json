@@ -1,0 +1,41 @@
+{
+  "version": "PipeToolsSvgSlotBinding.v2",
+  "sourceCode": "Grtj1",
+  "strategy": "populate-native-svg-text",
+  "coordinateSpace": "source-svg-viewBox",
+  "confidenceThreshold": 0.85,
+  "description": "ASME B16.20 RTJ Ring Gasket (Grtj1.svg): non-fabricated slot binding and blue dash cleanup.",
+  "slots": {
+    "Pitch Dia": {
+      "semanticLabel": "Pitch Dia",
+      "displayLabel": "Pitch Dia",
+      "labelText": ["Pitch Dia", "PCD"],
+      "preferredValueKeys": ["Pitch dia", "pitchDiaMm", "dimensions.pitchDiaMm"],
+      "format": "diameter-mm",
+      "suppressOverlayLabels": ["Pitch Dia"],
+      "target": {
+        "targetBox": [6400, 17000, 7200, 17480],
+        "valueAnchor": { "x": 6707, "y": 17247, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 180 },
+        "artifactBoxes": [
+          { "box": [5940, 15650, 8550, 17320], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 150, "reason": "Hide blue CAD gasket dashes" },
+          { "box": [9000, 12000, 9160, 12140], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 150, "reason": "Hide top right blue CAD dash" }
+        ]
+      }
+    },
+    "Thickness": {
+      "semanticLabel": "Thickness",
+      "displayLabel": "Thickness",
+      "labelText": ["Thickness", "Thk"],
+      "preferredValueKeys": ["Thickness", "thicknessMm", "dimensions.thicknessMm"],
+      "format": "mm",
+      "suppressOverlayLabels": ["Thickness"],
+      "target": {
+        "targetBox": [5400, 16150, 5850, 16650],
+        "valueAnchor": { "x": 5533, "y": 16397, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 180 },
+        "artifactBoxes": [
+          { "box": [5480, 16320, 5600, 16470], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 150, "reason": "Hide blue CAD Thickness dash" }
+        ]
+      }
+    }
+  }
+}

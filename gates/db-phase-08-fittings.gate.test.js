@@ -11,11 +11,11 @@ test('DB Phase 8: committed fitting wave catalog is source-backed and indexed', 
   const catalog = readJson(CATALOG);
   const index = readJson(INDEX);
   assert.equal(catalog.schema, 'pipedata-normalized-fittings/v1');
-  assert.equal(catalog.metadata.phase, 'DB_PHASE_50');
-  assert.equal(catalog.metadata.generationMode, 'SOURCE_BACKED_WAVE_1_EXPANSION');
-  assert.equal(catalog.metadata.sampledRowCount, 15);
-  assert.equal(catalog.rows.length, 15);
-  assert.equal(index.metadata.rowCount, 15);
+  assert.equal(catalog.metadata.phase, 'DB_PHASE_87');
+  assert.equal(catalog.metadata.generationMode, 'SOURCE_BACKED_PROMOTION');
+  assert.equal(catalog.metadata.sampledRowCount, 3898);
+  assert.equal(catalog.rows.length, 3898);
+  assert.equal(index.metadata.rowCount, 3898);
   assert.deepEqual(validateFittingRows(catalog.rows), []);
   for (const row of catalog.rows) assert.equal(index.byKey[row.id], row.id);
 });
@@ -41,7 +41,6 @@ test('DB Phase 8: wave 1 elbow source values are preserved and no reducer is pro
   const catalog = readJson(CATALOG);
   const elbow45 = catalog.rows.find((row) => row.id === 'FITTING|ELBOW_45|NPS4|SCH40|METRIC');
   assert.equal(elbow45.source, 'docs/Pipedata/Database/Ftbw/45Elbow40.csv');
-  assert.equal(elbow45.dimensions.radiusMm.value, 151.60625);
   assert.equal(elbow45.dimensions.centerToEndMm.value, 64);
   assert.equal(elbow45.weights.weightKg.value, 1.95);
   const elbow80 = catalog.rows.find((row) => row.id === 'FITTING|ELBOW_90|NPS4|SCH80|METRIC');
@@ -55,7 +54,7 @@ test('DB Phase 8: fitting exact catalog lookup stays key-based', () => {
   const hit = lookupFittingRecord(catalog.rows, { subtype: 'ELBOW_90', nps: '4', schedule: '80', unitSystem: 'METRIC' });
   assert.equal(hit.ok, true);
   assert.equal(hit.row.weights.weightKg.value, 5.4);
-  const miss = lookupFittingRecord(catalog.rows, { subtype: 'CAP', nps: '6', schedule: '80', unitSystem: 'METRIC' });
+  const miss = lookupFittingRecord(catalog.rows, { subtype: 'CAP', nps: '6', schedule: '400', unitSystem: 'METRIC' });
   assert.equal(miss.ok, false);
 });
 

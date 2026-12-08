@@ -1,12 +1,12 @@
 import { refreshDimensionCallouts } from './svg/dimensionCallouts.js';
 import { cycleDimensionCalloutMode, dimensionCalloutModeLabel, getDimensionCalloutMode } from './svg/dimensionCalloutModeStore.js';
 import { computeAutoSourceSvgOffset } from './svg/sourceSvgAutoFit.js';
-import { exportSourceSvgOffsetsPayload, offsetStatusText, saveSourceSvgOffset } from './svg/sourceSvgOffsetStore.js';
+import { clearSourceSvgOffset, exportSourceSvgOffsetsPayload, offsetStatusText, saveSourceSvgOffset } from './svg/sourceSvgOffsetStore.js';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-const FIT_SCALE = 0.9;
+const FIT_SCALE = 0.96;
 const MIN_SCALE = 0.25;
-const MAX_SCALE = 2.5;
+const MAX_SCALE = 5.0;
 const DEFAULT_PAN_X = '0px';
 const DEFAULT_PAN_Y = '0px';
 
@@ -27,9 +27,10 @@ export function bindPipeSpecDetailActions(row) {
 
 async function runDetailAction(action, context) {
   if (action?.startsWith('tab-')) return selectTab(context, action.replace('tab-', ''));
-  if (action === 'svg-zoom-in') return zoomSvg(context.host, 0.1);
-  if (action === 'svg-zoom-out') return zoomSvg(context.host, -0.1);
-  if (action === 'svg-fit' || action === 'svg-pan-home') return fitSvg(context.host);
+  if (action === 'svg-zoom-in') return zoomSvg(context.host, 0.12);
+  if (action === 'svg-zoom-out') return zoomSvg(context.host, -0.12);
+  if (action === 'svg-fit') return fitSvg(context.host);
+  if (action === 'svg-pan-home') return resetSvg(context.host);
   if (action === 'svg-fix-offset') return fixSvgOffset(context);
   if (action === 'svg-callout-mode') return toggleCalloutMode(context);
   if (action === 'copy-json') return copyJson(context);
@@ -96,13 +97,19 @@ function bindSourcePan() {
   };
   canvas.addEventListener('pointerup', end);
   canvas.addEventListener('pointercancel', end);
+  canvas.addEventListener('wheel', (event) => {
+    if (!sourceTarget()) return;
+    event.preventDefault();
+    const step = event.deltaY < 0 ? 0.12 : -0.12;
+    zoomSvg(sourcePanel(), step);
+  }, { passive: false });
   updateSourceCoordinateReadout();
 }
 
 function zoomSvg(host, delta) {
   if (!sourceTarget()) return setStatus(host, 'Centre SVG not ready');
   const view = readViewport();
-  const next = Math.min(MAX_SCALE, Math.max(MIN_SCALE, view.scale + delta));
+  const next = Math.round(Math.min(MAX_SCALE, Math.max(MIN_SCALE, view.scale + delta)) * 100) / 100;
   setViewport({ ...view, scale: next });
   setStatus(host, `Centre SVG zoom ${Math.round(next * 100)}% · drag to pan`);
 }
@@ -113,6 +120,15 @@ function fitSvg(host) {
   const offset = computeAutoSourceSvgOffset(container) || { scale: FIT_SCALE, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y, source: 'manual-fit-fallback' };
   setViewport(offset);
   setStatus(host, `Centre SVG auto-fit · ${offsetStatusText(sourcePanel()?.dataset.currentSourceCode, offset)}`);
+}
+
+function resetSvg(host) {
+  const code = sourcePanel()?.dataset.currentSourceCode;
+  if (code) clearSourceSvgOffset(code);
+  const container = document.querySelector('[data-pipespec-source-svg-host]');
+  const offset = container ? (computeAutoSourceSvgOffset(container) || { scale: FIT_SCALE, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y }) : { scale: FIT_SCALE, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y };
+  setViewport({ scale: offset.scale, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y });
+  setStatus(host, `Reset view · ${Math.round(offset.scale * 100)}% centered`);
 }
 
 async function fixSvgOffset({ host }) {
@@ -151,9 +167,7 @@ function syncCalloutModeButtons(mode = getDimensionCalloutMode()) {
 function downloadOffsetsJson(text) {
   if (typeof document === 'undefined' || typeof URL === 'undefined' || typeof Blob === 'undefined') return;
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'dxf-symbol-offsets.json';
+  const a = Object.assign(document.createElement('a'), { href: url, download: 'dxf-symbol-offsets.json' });
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -163,23 +177,17 @@ function downloadOffsetsJson(text) {
 function setViewport({ scale, panX, panY }) {
   const panel = sourcePanel();
   if (!panel) return;
-  panel.dataset.svgScale = String(scale);
-  panel.dataset.svgPanX = String(panX);
-  panel.dataset.svgPanY = String(panY);
+  Object.assign(panel.dataset, { svgScale: String(scale), svgPanX: String(panX), svgPanY: String(panY) });
   panel.style.setProperty('--source-svg-scale', String(scale));
   panel.style.setProperty('--source-svg-pan-x', String(panX));
   panel.style.setProperty('--source-svg-pan-y', String(panY));
-  document.querySelectorAll('[data-dxf-symbol-svg], img.dxf-symbol-img, .dimension-callout-layer').forEach((node) => node.style.removeProperty('transform'));
+  document.querySelectorAll('[data-dxf-symbol-svg], img.dxf-symbol-img, .dimension-callout-layer').forEach((n) => n.style.removeProperty('transform'));
   updateSourceCoordinateReadout();
 }
 
 function readViewport() {
-  const panel = sourcePanel();
-  return {
-    scale: Math.min(MAX_SCALE, Math.max(MIN_SCALE, Number(panel?.dataset.svgScale ?? FIT_SCALE) || FIT_SCALE)),
-    panX: panel?.dataset.svgPanX || DEFAULT_PAN_X,
-    panY: panel?.dataset.svgPanY || DEFAULT_PAN_Y
-  };
+  const p = sourcePanel();
+  return { scale: Math.min(MAX_SCALE, Math.max(MIN_SCALE, Number(p?.dataset.svgScale ?? FIT_SCALE) || FIT_SCALE)), panX: p?.dataset.svgPanX || DEFAULT_PAN_X, panY: p?.dataset.svgPanY || DEFAULT_PAN_Y };
 }
 
 function toPx(value, axis) {
@@ -197,14 +205,15 @@ function toPx(value, axis) {
 }
 
 function ensureSourceCoordinateReadout(canvas = document.querySelector('.source-svg-canvas')) {
-  if (!canvas) return null;
-  let readout = canvas.querySelector('[data-source-svg-coordinates]');
+  const host = document.querySelector('#source-svg-panel [data-source-svg-footer]') || canvas;
+  if (!host) return null;
+  let readout = host.querySelector('[data-source-svg-coordinates]');
   if (!readout) {
     readout = document.createElement('div');
     readout.className = 'source-coordinate-readout';
     readout.dataset.sourceSvgCoordinates = 'true';
-    readout.textContent = 'pan x 0 y 0 · zoom 90% · centre pending';
-    canvas.appendChild(readout);
+    readout.textContent = 'zoom 96% · pan 0,0';
+    host.appendChild(readout);
   }
   return readout;
 }
@@ -215,20 +224,11 @@ function updateSourceCoordinateReadout(event) {
   if (!canvas || !readout) return;
   const rect = canvas.getBoundingClientRect();
   const view = readViewport();
-  const target = sourceTarget();
   const panX = Math.round(toPx(view.panX, 'x'));
   const panY = Math.round(toPx(view.panY, 'y'));
-  const cursor = event ? `cursor ${Math.round(event.clientX - rect.left)},${Math.round(event.clientY - rect.top)}` : 'cursor —,—';
-  const centre = target ? targetCentreText(target, rect) : 'centre Δ —,— · fix —,—';
   const svgInfo = sourceSvgInfo();
-  readout.textContent = `pan ${panX},${panY} · zoom ${Math.round(view.scale * 100)}% · ${cursor} · canvas ${Math.round(rect.width)}×${Math.round(rect.height)} · ${centre}${svgInfo ? ` · ${svgInfo}` : ''}`;
-}
-
-function targetCentreText(target, canvasRect) {
-  const box = target.getBoundingClientRect();
-  const dx = Math.round((box.left + box.width / 2) - (canvasRect.left + canvasRect.width / 2));
-  const dy = Math.round((box.top + box.height / 2) - (canvasRect.top + canvasRect.height / 2));
-  return `centre Δ ${signed(dx)},${signed(dy)} · fix ${signed(-dx)},${signed(-dy)}`;
+  const cursor = event ? ` · cursor ${Math.round(event.clientX - rect.left)},${Math.round(event.clientY - rect.top)}` : '';
+  readout.textContent = `zoom ${Math.round(view.scale * 100)}% · pan ${panX},${panY} · canvas ${Math.round(rect.width)}×${Math.round(rect.height)}${svgInfo ? ` · ${svgInfo}` : ''}${cursor}`;
 }
 
 function sourceSvgInfo() {
@@ -236,84 +236,64 @@ function sourceSvgInfo() {
   if (!svg) return '';
   const viewBox = svg.getAttribute('viewBox') || '';
   const box = svgBBox(svg);
-  const vb = viewBox ? `vb ${compactNumbers(viewBox)}` : '';
-  const bb = box ? `bbox ${box}` : '';
-  return [vb, bb].filter(Boolean).join(' · ');
+  return [viewBox ? `vb ${compactNumbers(viewBox)}` : '', box ? `bbox ${box}` : ''].filter(Boolean).join(' · ');
 }
 
 function svgBBox(svg) {
   try {
-    const box = svg.getBBox?.();
-    if (!box || !Number.isFinite(box.width) || !Number.isFinite(box.height)) return '';
-    return `${Math.round(box.x)},${Math.round(box.y)},${Math.round(box.width)}×${Math.round(box.height)}`;
-  } catch {
-    return '';
-  }
+    const b = svg.getBBox?.();
+    return b && Number.isFinite(b.width) && Number.isFinite(b.height) ? `${Math.round(b.x)},${Math.round(b.y)},${Math.round(b.width)}×${Math.round(b.height)}` : '';
+  } catch { return ''; }
 }
-
-function compactNumbers(text) {
-  return String(text).trim().split(/\s+/).slice(0, 4).map((item) => String(Math.round(Number(item) || 0))).join(',');
-}
-
-function signed(value) {
-  return `${value >= 0 ? '+' : ''}${value}`;
-}
+function compactNumbers(text) { return String(text).trim().split(/\s+/).slice(0, 4).map((n) => String(Math.round(Number(n) || 0))).join(','); }
 
 function openSvgPreview({ host }) {
   const svg = sourceSvg();
   if (!svg) return setStatus(host, 'Centre SVG not ready');
-  if (typeof window === 'undefined' || typeof window.open !== 'function') return setStatus(host, 'SVG preview unavailable');
-  const popup = window.open('', '_blank', 'noopener,noreferrer,width=920,height=680');
-  if (!popup) return setStatus(host, 'Popup blocked');
-  popup.document.write(previewHtml(svg.outerHTML));
-  popup.document.close();
-  setStatus(host, 'Opened centre SVG preview');
+  const url = typeof Blob !== 'undefined' && typeof URL?.createObjectURL === 'function' ? URL.createObjectURL(new Blob([previewHtml(svg.outerHTML)], { type: 'text/html;charset=utf-8' })) : '';
+  const popup = url && typeof window?.open === 'function' ? window.open(url, '_blank') : null;
+  if (popup) { setTimeout(() => URL.revokeObjectURL(url), 10000); return setStatus(host, 'Opened centre SVG preview'); }
+  if (url) URL.revokeObjectURL(url);
+  if (openSvgLightbox(svg)) return setStatus(host, 'Opened inline SVG preview');
+  setStatus(host, 'SVG preview unavailable');
 }
 
-function sourcePanel() {
-  return document.getElementById('source-svg-panel');
+function openSvgLightbox(svg) {
+  if (typeof document === 'undefined' || !document.body) return false;
+  document.querySelector('[data-svg-lightbox="true"]')?.remove();
+  const dlg = document.createElement('div');
+  dlg.className = 'svg-lightbox-modal';
+  dlg.dataset.svgLightbox = 'true';
+  dlg.innerHTML = `<div class="svg-lightbox-card"><div class="svg-lightbox-bar"><strong>SVG Preview</strong><button type="button" class="detail-icon-btn" data-close-lightbox="true">Close</button></div><div class="svg-lightbox-body">${svg.outerHTML}</div></div>`;
+  const close = () => { dlg.remove(); window.removeEventListener('keydown', onKey); };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest?.('[data-close-lightbox]')) close(); });
+  window.addEventListener?.('keydown', onKey);
+  document.body.appendChild(dlg);
+  return true;
 }
 
-function sourceTarget() {
-  return document.querySelector('[data-pipespec-source-svg-host] .source-svg-viewport, [data-pipespec-source-svg-host] [data-dxf-symbol-svg], [data-pipespec-source-svg-host] img.dxf-symbol-img');
-}
-
-function sourceSvg() {
-  return document.querySelector('[data-pipespec-source-svg-host] [data-dxf-symbol-svg]');
-}
+const sourcePanel = () => document.getElementById('source-svg-panel');
+const sourceTarget = () => document.querySelector('[data-pipespec-source-svg-host] .source-svg-viewport, [data-pipespec-source-svg-host] [data-dxf-symbol-svg], [data-pipespec-source-svg-host] img.dxf-symbol-img');
+const sourceSvg = () => document.querySelector('[data-pipespec-source-svg-host] [data-dxf-symbol-svg], [data-pipespec-source-svg-host] svg');
 
 async function writeClipboard(text) {
-  if (globalThis.navigator?.clipboard?.writeText) {
-    await globalThis.navigator.clipboard.writeText(text);
-    return;
-  }
+  if (globalThis.navigator?.clipboard?.writeText) return globalThis.navigator.clipboard.writeText(text);
   const doc = globalThis.document;
   if (!doc?.body) throw new Error('clipboard unavailable');
-  const textarea = doc.createElement('textarea');
-  textarea.value = text;
-  textarea.setAttribute('readonly', '');
-  textarea.style.position = 'fixed';
-  textarea.style.opacity = '0';
-  doc.body.appendChild(textarea);
-  textarea.select();
+  const ta = Object.assign(doc.createElement('textarea'), { value: text, readOnly: true });
+  ta.style.cssText = 'position:fixed;opacity:0';
+  doc.body.appendChild(ta);
+  ta.select();
   const ok = doc.execCommand?.('copy');
-  textarea.remove();
+  ta.remove();
   if (!ok) throw new Error('clipboard unavailable');
 }
-
-function previewHtml(svgMarkup) {
-  return `<!doctype html><html><head><meta charset="utf-8"><title>PipeSpec SVG Preview</title><style>body{margin:0;background:#0b1120;color:#e5f0ff;font:14px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}.wrap{background:#fff;border-radius:18px;padding:18px;width:min(92vw,980px)}svg{width:100%;height:auto;transform:none!important}</style></head><body><div class="wrap">${svgMarkup}</div></body></html>`;
-}
-
+const previewHtml = (svg) => `<!doctype html><html><head><meta charset="utf-8"><title>PipeSpec SVG Preview</title><style>body{margin:0;background:#0b1120;color:#e5f0ff;font:14px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}.wrap{background:#f8fafc;border-radius:18px;padding:18px;width:min(94vw,1080px);height:min(90vh,860px);display:grid;place-items:center}svg{width:100%;height:100%;max-height:100%;transform:none!important}svg [stroke="rgb(0,255,0)"]{stroke:#15803d;vector-effect:non-scaling-stroke;stroke-width:1.4px}svg [stroke="rgb(0,255,255)"]{stroke:#0284c7;vector-effect:non-scaling-stroke;stroke-width:1px}svg [stroke="rgb(15,15,15)"]{vector-effect:non-scaling-stroke;stroke-width:1.8px}</style></head><body><div class="wrap">${svg}</div></body></html>`;
 function pulseButton(button, label) {
-  const span = button?.querySelector?.('span');
-  if (!span) return;
-  const previous = span.textContent;
-  span.textContent = label;
-  setTimeout(() => { span.textContent = previous; syncCalloutModeButtons(); }, 1100);
+  const s = button?.querySelector?.('span');
+  if (!s) return;
+  const p = s.textContent; s.textContent = label;
+  setTimeout(() => { s.textContent = p; syncCalloutModeButtons(); }, 1100);
 }
-
-function setStatus(host, text) {
-  const status = host?.querySelector?.('[data-detail-status]') ?? document.querySelector('[data-detail-status]');
-  if (status) status.textContent = esc(text);
-}
+function setStatus(host, text) { const s = host?.querySelector?.('[data-detail-status]') ?? document.querySelector('[data-detail-status]'); if (s) s.textContent = esc(text); }

@@ -60,6 +60,9 @@ function makeValveRow(raw, options) {
     datasetVersion: options.datasetVersion ?? 'pipedata-db/2026.06.phase7',
     dataStatus: 'READY',
   };
+  const heightVal = raw['Height-HW'] !== undefined ? raw['Height-HW'] : raw['Height'];
+  const heightCol = raw['Height-HW'] !== undefined ? 'Height-HW' : 'Height';
+
   const row = {
     ...base,
     nps: String(raw.NPS),
@@ -69,7 +72,7 @@ function makeValveRow(raw, options) {
       faceToFaceRfMm: taggedNumber(raw['RF-F/F'], 'RF-F/F'),
       faceToFaceRtjMm: taggedNumber(raw['RTJ F/F'], 'RTJ F/F'),
       buttWeldLengthMm: taggedNumber(raw['BW-F/F'], 'BW-F/F'),
-      heightMm: taggedNumber(raw['Height-HW'], 'Height-HW'),
+      heightMm: taggedNumber(heightVal, heightCol),
       handwheelDiaMm: taggedNumber(raw['Diam-HW'], 'Diam-HW'),
       rtjAddLengthMm: taggedNumber(raw['RTJ Add Len'], 'RTJ Add Len'),
       gapMm: taggedNumber(raw.gap, 'gap'),
@@ -80,6 +83,9 @@ function makeValveRow(raw, options) {
     },
     provenance: provenance(base, options.sourceRowNumber),
   };
+  if (raw['BW F/F Short Pattern'] !== undefined) {
+    row.dimensions.buttWeldShortMm = taggedNumber(raw['BW F/F Short Pattern'], 'BW F/F Short Pattern');
+  }
   row.id = valveKey(row);
   row.dataStatus = hasUnavailable(row) ? 'PARTIAL' : 'READY';
   return row;

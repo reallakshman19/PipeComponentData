@@ -15,7 +15,7 @@ export function filterPipeSpecRows(rows = [], filters = {}) {
 }
 
 export function rowMatchesFilters(row = {}, filters = {}) {
-  if (filters.component && !same(row.componentType ?? row.component, filters.component)) return false;
+  if (filters.component && !same(row.componentType ?? row.component ?? row.componentFamily ?? row.family, filters.component)) return false;
   if (filters.subtype && !same(getRowSubtype(row), filters.subtype)) return false;
   if (filters.valveType && !same(row.valveType, filters.valveType)) return false;
   if (filters.flangeType && !same(row.flangeType, filters.flangeType)) return false;
@@ -33,7 +33,7 @@ export function rowMatchesFilters(row = {}, filters = {}) {
 
 export function getDashboardCounts(rows = [], filters = {}) {
   return {
-    components: countBy(rows, (row) => row.componentType ?? row.component),
+    components: countBy(rows, (row) => row.componentType ?? row.component ?? row.componentFamily ?? row.family),
     subtypes: countBy(filterPipeSpecRows(rows, withoutKeys(filters, ['subtype', 'valveType'])), getRowSubtype),
     endTypes: countBy(filterPipeSpecRows(rows, withoutKeys(filters, ['endType'])), (row) => row.endType ?? row.endConnection),
     facings: countBy(filterPipeSpecRows(rows, withoutKeys(filters, ['facing'])), (row) => row.facing),

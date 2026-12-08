@@ -1,10 +1,16 @@
 import { DEFAULT_SPAN_INPUT, DISABLED_MODULES, MODULES } from './data.js';
-import { loadDbIndex, getDbFamilies, getDbFamily } from './db/dbIndex.js';
+import { createInitialBundleState, hydrateBundleFromHandoff, toggleBundleUnits } from './bundle/bundleState.js';
+import { disposeBundleMain } from './bundle/bundleView.js';
+import { getDbFamilies, loadDbIndex } from './db/dbIndex.js';
+import { toBundleHandoff, toPipeSpanHandoff } from './handoff/pipeHandoff.js';
 import { loadComponentRows } from './loaders/componentLoader.js';
-import { filterPipeSpecRows } from './pipespecFilters.js';
 import { applySearchResultToState, runPipeSpecSearch } from './pipespecAdapters.js';
+import { filterPipeSpecRows } from './pipespecFilters.js';
 import { actionFromFilterKey, createInitialPipeSpecState, reducePipeSpecState, selectedRowForId } from './pipespecState.js';
-import { renderDashboards, renderMain, renderTabs } from './render.js?v=valve-face-to-face-only';
+import { renderDashboards, renderMain, renderSelectionPanels, renderTabs } from './render.js?v=unified-workbench-v1';
+import { createInitialSectionDesignerState } from './sectionDesigner/state.js';
+import { applySectionDesignerAction, ensureSectionCatalogLoaded } from './sectionDesigner/ui.js';
+import { applyTheme, loadSettings, resetSettings as resetStoredSettings, saveSettings, toggleTheme as toggleStoredTheme } from './settings/settingsStore.js';
 import { updateUiScope } from './uiScopePatch.js';
 import { applyValveCanvasPolicy } from './valveCanvasPolicy.js';
 
@@ -12,43 +18,60 @@ const DATA_ROOT = '..';
 const DB_INDEX_URL = './data/db-index.json';
 const renderGuard = { active: false, queued: false, burst: 0 };
 const disabledModules = new Set(DISABLED_MODULES);
+const initialSettings = loadSettings();
+applyTheme(initialSettings.theme);
+
 let loadToken = 0;
-let pipeSpecState = createInitialPipeSpecState({
-  filters: { component: 'VALVE', subtype: 'GATE', endType: 'FLANGED', facing: 'RF', classRating: '150' },
-});
+let pipeSpecState = createInitialPipeSpecState({ filters: { component: 'VALVE', subtype: 'GATE', endType: 'FLANGED', facing: 'RF', classRating: '150' } });
 
 const state = {
   modules: MODULES,
   activeModule: 'PipeSpec DB',
   filters: {},
-  spanInput: { ...DEFAULT_SPAN_INPUT },
-  search: null,
-  dbIndex: null,
-  dbFamilies: [],
-  currentDbFamily: null,
-  loadingComponent: null,
-  allRows: [],
-  rows: [],
-  selectedId: null,
-  selectedRow: null,
+  settings: initialSettings,
+  tablePrefs: { showAllColumns: initialSettings.tableShowAllColumns, compact: initialSettings.tableCompact, layout: initialSettings.pipeSpecLayout },
+  spanInput: { ...DEFAULT_SPAN_INPUT, ...initialSettings.pipeSpanDefaults },
+  bundleState: createInitialBundleState(initialSettings),
+  search: null, dbIndex: null, dbFamilies: [], currentDbFamily: null,
+  loadedComponent: null, loadingComponent: null, allRows: [], rows: [],
+  selectedId: null, selectedRow: null,
+  pipeCatalogRows: [], flangeCatalogRows: [], sectionCatalogLoaded: false,
+  sectionDesigner: createInitialSectionDesignerState('default'),
+  network3d: { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '' },
 };
+
+function applyPrefsSnapshot(next, spanBase = state.spanInput) {
+  applyTheme(next.theme);
+  state.settings = next;
+  state.tablePrefs = { showAllColumns: next.tableShowAllColumns, compact: next.tableCompact, layout: next.pipeSpecLayout };
+  state.spanInput = { ...spanBase, ...next.pipeSpanDefaults };
+}
 
 const actions = {
   setModule(name) {
     if (!name || disabledModules.has(name) || state.activeModule === name) return;
+    if (state.activeModule === '2D Bundle Calc') disposeBundleMain();
     state.activeModule = name;
-    pipeSpecState = reducePipeSpecState(pipeSpecState, { type: 'SELECT_ROW', value: null });
     syncStateFromPipeSpec();
+    if (name === 'Section Designer' || name === '3D Stress & Network') void ensureSectionCatalogLoaded(state, DATA_ROOT, requestRender);
     requestRender();
   },
   setFilter(key, value) {
-    if (key === 'component') {
-      void setComponent(value);
-      return;
-    }
+    if (key === 'component') { void setComponent(value); return; }
     const before = JSON.stringify(pipeSpecState.filters);
     pipeSpecState = reducePipeSpecState(pipeSpecState, actionFromFilterKey(key, value));
     if (JSON.stringify(pipeSpecState.filters) === before && !pipeSpecState.selectedRowId) return;
+    state.search = null;
+    applyFilters();
+    requestRender();
+  },
+  clearFilters() {
+    const comp = pipeSpecState.filters.component || state.loadedComponent || 'VALVE';
+    pipeSpecState = reducePipeSpecState(pipeSpecState, { type: 'CLEAR_SEARCH' });
+    pipeSpecState = reducePipeSpecState(pipeSpecState, { type: 'SET_COMPONENT', value: comp });
+    const input = document.getElementById('global-search');
+    if (input) input.value = '';
+    if (state.loadedComponent !== comp) { void setComponent(comp, true); return; }
     state.search = null;
     applyFilters();
     requestRender();
@@ -57,12 +80,70 @@ const actions = {
     if (pipeSpecState.selectedRowId === id) return;
     pipeSpecState = reducePipeSpecState(pipeSpecState, { type: 'SELECT_ROW', value: id });
     syncStateFromPipeSpec();
+    if (state.activeModule === 'PipeSpec DB' && document.querySelector('#table-frame tbody')) {
+      renderSelectionPanels(state, actions);
+      applyValveCanvasPolicy(state.selectedRow);
+      return;
+    }
     requestRender();
   },
+  toggleTableCols() { state.tablePrefs.showAllColumns = !state.tablePrefs.showAllColumns; requestRender(); },
+  toggleTableDensity() { state.tablePrefs.compact = !state.tablePrefs.compact; requestRender(); },
+  setPipeSpecLayout(layout) { state.tablePrefs.layout = layout; requestRender(); },
   updateSpanInput(next) {
     const merged = { ...state.spanInput, ...next };
     if (JSON.stringify(merged) === JSON.stringify(state.spanInput)) return;
     state.spanInput = merged;
+    requestRender();
+  },
+  clearSpanHandoff() {
+    state.spanInput = { ...DEFAULT_SPAN_INPUT, ...state.settings.pipeSpanDefaults };
+    requestRender();
+  },
+  updateBundleState(updater) {
+    state.bundleState = typeof updater === 'function' ? updater(state.bundleState) : { ...state.bundleState, ...updater };
+    requestRender();
+  },
+  setBundleUnits(units) {
+    state.bundleState = toggleBundleUnits(state.bundleState, units);
+    state.settings = saveSettings({ bundleUnits: state.bundleState.units });
+    requestRender();
+  },
+  handoffToPipeSpan(row) {
+    const handoff = toPipeSpanHandoff(row);
+    if (!handoff.ok) return;
+    state.spanInput = { ...state.spanInput, ...handoff.spanPatch };
+    actions.setModule('Pipe Span');
+  },
+  handoffToBundle(row) {
+    const handoff = toBundleHandoff(row);
+    if (!handoff.ok) return;
+    state.bundleState = hydrateBundleFromHandoff(state.bundleState, handoff);
+    actions.setModule('2D Bundle Calc');
+  },
+  toggleTheme() {
+    state.settings = toggleStoredTheme();
+    requestRender();
+  },
+  updateSettings(patch) {
+    const next = saveSettings(patch);
+    applyPrefsSnapshot(next);
+    state.bundleState = toggleBundleUnits({ ...state.bundleState, globals: { ...state.bundleState.globals, ...next.bundleDefaults } }, next.bundleUnits);
+    requestRender();
+  },
+  resetSettings() {
+    const fresh = resetStoredSettings();
+    applyPrefsSnapshot(fresh, DEFAULT_SPAN_INPUT);
+    state.bundleState = createInitialBundleState(fresh);
+    requestRender();
+  },
+  rerender() { requestRender(); },
+  updateSectionDesigner(action) {
+    state.sectionDesigner = applySectionDesignerAction(state, action);
+    requestRender();
+  },
+  updateNetwork3d(patch) {
+    state.network3d = { ...state.network3d, ...(patch || {}) };
     requestRender();
   },
 };
@@ -70,32 +151,30 @@ const actions = {
 start().catch((error) => showFatal(error));
 
 async function start() {
-  bindDiagnosticsToggleGuard();
+  const guard = (e) => { if (e.target?.closest?.('.dimension-diagnostics,[data-dimension-diagnostics]')) e.stopPropagation(); };
+  ['pointerdown', 'mousedown', 'click', 'touchstart'].forEach((t) => document.addEventListener(t, guard, true));
+  document.getElementById('theme-toggle-btn')?.addEventListener('click', () => actions.toggleTheme());
   state.dbIndex = await loadDbIndex({ url: DB_INDEX_URL });
   state.dbFamilies = getDbFamilies(state.dbIndex);
   state.allRows = await loadFamilyRows(pipeSpecState.filters.component);
+  state.loadedComponent = pipeSpecState.filters.component;
   applyFilters();
   bindSearch();
   requestRender();
 }
 
-function bindDiagnosticsToggleGuard() {
-  const guard = (event) => {
-    if (event.target?.closest?.('.dimension-diagnostics,[data-dimension-diagnostics]')) event.stopPropagation();
-  };
-  ['pointerdown', 'mousedown', 'click', 'touchstart'].forEach((type) => {
-    document.addEventListener(type, guard, true);
-  });
-}
-
-async function setComponent(value) {
+async function setComponent(value, force = false) {
   const component = String(value ?? '').toUpperCase();
-  if (!component || component === pipeSpecState.filters.component) return;
+  if (!component) return;
+  if (!force && component === pipeSpecState.filters.component && component === state.loadedComponent && !state.search) return;
   const token = ++loadToken;
   state.loadingComponent = component;
   state.search = null;
+  const input = document.getElementById('global-search');
+  if (input && !force) input.value = '';
   state.allRows = [];
   state.rows = [];
+  pipeSpecState = reducePipeSpecState(pipeSpecState, { type: 'CLEAR_SEARCH' });
   pipeSpecState = reducePipeSpecState(pipeSpecState, { type: 'SET_COMPONENT', value: component });
   syncStateFromPipeSpec();
   requestRender();
@@ -103,14 +182,14 @@ async function setComponent(value) {
   const rows = await loadFamilyRows(component);
   if (token !== loadToken) return;
   state.loadingComponent = null;
+  state.loadedComponent = component;
   state.allRows = rows;
   applyFilters();
   requestRender();
 }
 
 async function loadFamilyRows(component) {
-  const result = await loadComponentRows(component, { root: DATA_ROOT, dbIndex: state.dbIndex });
-  return result.rows;
+  return (await loadComponentRows(component, { root: DATA_ROOT, dbIndex: state.dbIndex })).rows;
 }
 
 function applyFilters() {
@@ -126,9 +205,7 @@ function applyFilters() {
 function syncStateFromPipeSpec() {
   state.filters = { ...pipeSpecState.filters, valveType: pipeSpecState.filters.subtype };
   state.search = pipeSpecState.searchQuery ? {
-    query: pipeSpecState.searchQuery,
-    chips: pipeSpecState.searchChips,
-    matchType: pipeSpecState.matchType ?? 'none',
+    query: pipeSpecState.searchQuery, chips: pipeSpecState.searchChips, matchType: pipeSpecState.matchType ?? 'none',
   } : null;
   state.selectedId = pipeSpecState.selectedRowId;
   state.selectedRow = selectedRowForId(state.rows, pipeSpecState.selectedRowId);
@@ -136,45 +213,80 @@ function syncStateFromPipeSpec() {
 
 function requestRender() {
   renderGuard.burst += 1;
-  if (renderGuard.active) {
-    renderGuard.queued = true;
-    return;
-  }
+  if (renderGuard.active) { renderGuard.queued = true; return; }
   renderGuard.active = true;
   const burst = renderGuard.burst;
-  requestAnimationFrame(() => {
+  let flushed = false;
+  const flush = () => {
+    if (flushed) return;
+    flushed = true;
+    clearTimeout(fallbackTimer);
     renderGuard.queued = false;
     renderGuard.burst = 0;
-    render();
-    renderGuard.active = false;
-    if (renderGuard.queued || renderGuard.burst > burst) requestRender();
-  });
+    try { render(); } finally {
+      renderGuard.active = false;
+      if (renderGuard.queued || renderGuard.burst > burst) requestRender();
+    }
+  };
+  const fallbackTimer = setTimeout(flush, 50);
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(flush);
 }
 
 function render() {
-  renderTabs(state, actions);
+  applyTheme(state.settings?.theme ?? 'dark');
+  updateTopbarChips();
+  renderTabs(state, actions.setModule);
   renderDashboards(state, actions);
+  updateUiScope();
   renderMain(state, actions);
-  applyValveCanvasPolicy(state.selectedRow);
+  if (state.activeModule === 'PipeSpec DB') applyValveCanvasPolicy(state.selectedRow);
+}
+
+function updateTopbarChips() {
+  const unitEl = document.getElementById('unit-system-chip');
+  if (unitEl) {
+    if (state.activeModule === '2D Bundle Calc') unitEl.textContent = state.bundleState.units === 'Imperial' ? 'in / ft / lbs' : 'mm / m / N';
+    else if (state.activeModule === 'Pipe Span') unitEl.textContent = 'mm / m / N';
+    else if (state.activeModule === 'Section Designer') unitEl.textContent = state.sectionDesigner.globalSettings.unitSystem === 'imperial' ? 'in / ft / °F' : 'mm / m / °C';
+    else unitEl.textContent = 'mm / kg';
+  }
+  const themeLbl = document.querySelector('#theme-toggle-btn [data-theme-label]');
+  if (themeLbl) themeLbl.textContent = state.settings?.theme === 'light' ? 'Light' : 'Dark';
 }
 
 function bindSearch() {
   const input = document.getElementById('global-search');
+  const goBtn = document.getElementById('search-go-btn');
   if (!input) return;
-  let timer;
-  input.addEventListener('input', () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      const query = input.value.trim();
-      if (!query) {
-        pipeSpecState = reducePipeSpecState(pipeSpecState, { type: 'CLEAR_SEARCH' });
-      } else {
-        pipeSpecState = applySearchResultToState(pipeSpecState, runPipeSpecSearch(query, state.allRows));
+  const runSearch = async (switchTab = false) => {
+    const query = input.value.trim();
+    const token = ++loadToken;
+    if (!query) {
+      pipeSpecState = reducePipeSpecState(pipeSpecState, { type: 'CLEAR_SEARCH' });
+      applyFilters();
+    } else {
+      const probe = runPipeSpecSearch(query, []);
+      const targetComp = probe.parsed?.filters?.component;
+      if (targetComp && targetComp !== state.loadedComponent) {
+        const rows = await loadFamilyRows(targetComp);
+        if (token !== loadToken) return;
+        state.allRows = rows;
+        state.loadedComponent = targetComp;
+        pipeSpecState = reducePipeSpecState(pipeSpecState, { type: 'SET_COMPONENT', value: targetComp });
       }
+      const res = runPipeSpecSearch(query, state.allRows);
+      pipeSpecState = applySearchResultToState(pipeSpecState, res);
+      if (!pipeSpecState.selectedRowId && res.rows[0]) pipeSpecState = reducePipeSpecState(pipeSpecState, { type: 'SELECT_ROW', value: res.rows[0].id });
+      state.rows = res.rows;
       syncStateFromPipeSpec();
-      requestRender();
-    }, 120);
-  });
+    }
+    if (switchTab && state.activeModule !== 'PipeSpec DB') state.activeModule = 'PipeSpec DB';
+    requestRender();
+  };
+  let timer;
+  input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { void runSearch(false); }, 140); });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { clearTimeout(timer); void runSearch(true); } });
+  goBtn?.addEventListener('click', () => { clearTimeout(timer); void runSearch(true); });
 }
 
 async function showFatal(error) {

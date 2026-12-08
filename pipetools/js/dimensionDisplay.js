@@ -14,8 +14,8 @@ export function dimensionFacts(row = {}) {
     ['Gap', 'gapMm', 'dimensions.gapMm'],
     ['OD', 'odMm', 'flangeOdMm', 'outerDiaMm', 'outerDiameterMm', 'flangeOuterDiameterMm', 'dimensions.odMm', 'dimensions.flangeOdMm', 'dimensions.outerDiaMm', 'dimensions.outerDiameterMm', 'dimensions.flangeOuterDiameterMm'],
     ['ID', 'idMm', 'innerDiaMm', 'innerDiameterMm', 'dimensions.idMm', 'dimensions.innerDiaMm', 'dimensions.innerDiameterMm'],
-    ['Bore', 'boreMm', 'dimensions.boreMm'],
-    ['Wall / Thk', 'wallMm', 'wallThicknessMm', 'thicknessMm', 'thkMm', 'flangeThicknessMm', 'lineBlankThicknessMm', 'dimensions.wallMm', 'dimensions.wallThicknessMm', 'dimensions.thicknessMm', 'dimensions.thkMm', 'dimensions.flangeThicknessMm', 'dimensions.lineBlankThicknessMm'],
+    ['Bore', 'boreMm', 'soBoreMm', 'dimensions.boreMm', 'dimensions.soBoreMm'],
+    ['Wall / Thk', 'wallMm', 'wallThicknessMm', 'thicknessMm', 'thkMm', 'flangeThicknessMm', 'blindThicknessMm', 'lineBlankThicknessMm', 'dimensions.wallMm', 'dimensions.wallThicknessMm', 'dimensions.thicknessMm', 'dimensions.thkMm', 'dimensions.flangeThicknessMm', 'dimensions.blindThicknessMm', 'dimensions.lineBlankThicknessMm'],
     ['RF dia', 'rfDiaMm', 'raisedFaceDiaMm', 'raisedFaceDiameterMm', 'dimensions.rfDiaMm', 'dimensions.raisedFaceDiaMm', 'dimensions.raisedFaceDiameterMm'],
     ['RF height', 'rfHeightMm', 'dimensions.rfHeightMm'],
     ['Raised Face', 'raisedFaceMm', 'raisedFaceHeightMm', 'dimensions.raisedFaceMm', 'dimensions.raisedFaceHeightMm'],
@@ -26,6 +26,33 @@ export function dimensionFacts(row = {}) {
     ['C-E', 'centerToEndMm', 'ctrToEndMm', 'dimensions.centerToEndMm'],
     ['Dev. len', 'developedLengthMm', 'devLenMm', 'dimensions.developedLengthMm'],
     ['Over cap', 'overCapMm', 'overallCapMm', 'dimensions.overCapMm', 'dimensions.overallCapMm'],
+    ['Over cap E1', 'overCapE1Mm', 'dimensions.overCapE1Mm'],
+    ['Branch C to E', 'branchCenterToEndMm', 'dimensions.branchCenterToEndMm'],
+    ['Angle', 'angleDeg', 'dimensions.angleDeg'],
+    ['Radius', 'radiusMm', 'dimensions.radiusMm'],
+    ['Large OD', 'largeEndOdMm', 'dimensions.largeEndOdMm'],
+    ['Overall length', 'overallLengthMm', 'dimensions.overallLengthMm'],
+    ['Height A', 'heightAMm', 'dimensions.heightAMm'],
+    ['Hole', 'holeMm', 'dimensions.holeMm'],
+    ['Socket OD', 'socketOdMm', 'dimensions.socketOdMm'],
+    ['Socket bore', 'socketBoreMm', 'dimensions.socketBoreMm'],
+    ['Socket depth', 'socketDepthMm', 'dimensions.socketDepthMm'],
+    ['Inner bore', 'innerBoreMm', 'dimensions.innerBoreMm'],
+    ['Thread length', 'threadLengthMm', 'dimensions.threadLengthMm'],
+    ['Thread pitch', 'threadPitchMm', 'dimensions.threadPitchMm'],
+    ['Hub dia', 'hubXMm', 'dimensions.hubXMm'],
+    ['Weld dia', 'weldDiaMm', 'dimensions.weldDiaMm'],
+    ['WN length', 'wnLengthMm', 'dimensions.wnLengthMm'],
+    ['RTJ RF dia', 'rtjRfDiaMm', 'dimensions.rtjRfDiaMm'],
+    ['RTJ RF height', 'rtjRfHeightMm', 'dimensions.rtjRfHeightMm'],
+    ['Diaphragm dia', 'diaphragmDiaMm', 'dimensions.diaphragmDiaMm'],
+    ['Side HW standout', 'sideHandwheelStandoutMm', 'dimensions.sideHandwheelStandoutMm'],
+    ['Side HW dia', 'sideHandwheelDiaMm', 'dimensions.sideHandwheelDiaMm'],
+    ['BW short', 'buttWeldShortMm', 'dimensions.buttWeldShortMm'],
+    ['Overall height', 'overallHeightMm', 'dimensions.overallHeightMm'],
+    ['Bolt PCD', 'boltPcdMm', 'dimensions.boltPcdMm'],
+    ['Mating bore', 'matingFlangeBoreMm', 'dimensions.matingFlangeBoreMm'],
+    ['Center to Center', 'centerToCenterMm', 'dimensions.centerToCenterMm'],
   ];
   return specs.map(([label, ...paths]) => makeFact(label, firstPathValue(row, paths), unitFor(label))).filter(Boolean);
 }
@@ -35,6 +62,7 @@ export function weightFacts(row = {}) {
     ['Weight', 'weightKg', 'kg', 'weights.weightKg', 'weights.kg'],
     ['RF/RTJ weight', 'rfRtjKg', 'weights.rfRtjKg'],
     ['BW weight', 'buttWeldKg', 'weights.buttWeldKg'],
+    ['Wafer wt', 'waferKg', 'weights.waferKg'],
     ['Weight / m', 'weightKgPerM', 'weights.weightKgPerM', 'weights.kgPerM', 'weights.emptyPipeKgPerM', 'weights.pipeKgPerM'],
   ];
   return specs.map(([label, ...paths]) => makeFact(label, firstPathValue(row, paths), label === 'Weight / m' ? 'kg/m' : 'kg')).filter(Boolean);
@@ -69,6 +97,7 @@ function makeFact(label, match, unit) {
 
 function unitFor(label) {
   if (label === 'Bolt count') return '';
+  if (label === 'Angle') return 'deg';
   return 'mm';
 }
 

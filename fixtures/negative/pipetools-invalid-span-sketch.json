@@ -1,0 +1,36 @@
+{
+  "description": "Negative fixtures for Pipe Span CAD engineering drawing fail-closed rendering and XSS sanitization.",
+  "cases": [
+    {
+      "name": "xss-method-and-missing-dims",
+      "payload": {
+        "row": { "nps": 8, "schedule": "Sch 40", "odMm": null, "wallMm": "NaN", "insulationMm": -12 },
+        "input": { "nps": 8, "schedule": "<script>alert(1)</script>", "beamMethod": "<img onerror=alert(1)>", "service": "VAPOUR", "insulation": "BARE", "material": "CS" },
+        "governingSpanM": "<script>alert(1)</script>",
+        "qmsReferenceM": null,
+        "totalWeightNPerM": "bad"
+      },
+      "expectedFallbackMethod": "CONTINUOUS",
+      "expectedCriteria": "UNRESOLVED"
+    },
+    {
+      "name": "empty-object-negative",
+      "payload": {},
+      "expectedFallbackMethod": "CONTINUOUS",
+      "expectedCriteria": "UNRESOLVED"
+    },
+    {
+      "name": "negative-dims-rejected",
+      "payload": {
+        "row": { "odMm": -219, "wallMm": 0 },
+        "input": { "beamMethod": "SIMPLY", "nps": "bad", "schedule": "40" },
+        "governingSpanM": -5,
+        "simplyDeflectionM": -1,
+        "simplyStressM": 9.4,
+        "indentationSpanM": 12.1
+      },
+      "expectedFallbackMethod": "SIMPLY",
+      "expectedCriteria": "BENDING STRESS"
+    }
+  ]
+}

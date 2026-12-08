@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { iconSvg, listIconKeys } from '../pipetools/js/svg/icons.js';
 import { renderSvgPreview } from '../pipetools/js/svg/inspector.js';
 import { pipeSpanSvg } from '../pipetools/js/svg/pipeSpan.js';
@@ -13,7 +14,7 @@ const REQUIRED_KEYS = [
   'FLANGE_WN_RTJ', 'FLANGE_BLIND_RF', 'FITTING_ELBOW_90_LR', 'FITTING_TEE_EQUAL',
   'PIPE_STRAIGHT', 'SUPPORT_GUIDE', 'SUPPORT_LINE_STOP',
 ];
-const MODULE_ROOT = new URL('../pipetools/js/svg', import.meta.url).pathname;
+const MODULE_ROOT = fileURLToPath(new URL('../pipetools/js/svg', import.meta.url));
 const MAX_NATIVE_MODULE_LINES = 300;
 
 function maliciousText() {
@@ -64,7 +65,7 @@ test('dashboard icons and fallback SVG are available', () => {
 });
 
 test('new SVG modules respect the relaxed 300-line module limit', () => {
-  const files = collectJsFiles(MODULE_ROOT).concat([new URL('../pipetools/js/svg.js', import.meta.url).pathname]);
+  const files = collectJsFiles(MODULE_ROOT).concat([fileURLToPath(new URL('../pipetools/js/svg.js', import.meta.url))]);
   for (const file of files) {
     const lines = readFileSync(file, 'utf8').split('\n').length;
     assert.ok(lines <= MAX_NATIVE_MODULE_LINES, `${file} has ${lines} lines`);

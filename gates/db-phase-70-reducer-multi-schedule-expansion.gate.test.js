@@ -51,14 +51,14 @@ test('DB Phase 70: exact lookup resolves expanded reducers', () => {
   assert.equal(found.status, LOOKUP_STATUS.FOUND);
   assert.equal(found.row.id, 'REDUCER|CONCENTRIC|NPS6|NPS4|SCH40');
 
-  const wrong = lookupComponentExact('REDUCER 6 4 SCH20', assets, {
+  const wrong = lookupComponentExact('REDUCER 6 4 SCH400', assets, {
     filters: {
       componentType: 'REDUCER',
       reducerType: 'CONCENTRIC',
       largeNps: '6',
       smallNps: '4',
-      largeSchedule: '20',
-      smallSchedule: '20'
+      largeSchedule: '400',
+      smallSchedule: '400'
     }
   });
   assert.equal(wrong.status, LOOKUP_STATUS.NO_EXACT_MATCH);

@@ -12,11 +12,11 @@ test('DB Phase 7: committed valve wave catalog is source-backed and indexed', ()
   const index = readJson(INDEX);
   assert.equal(catalog.schema, 'pipedata-normalized-valves/v1');
   assert.equal(catalog.metadata.sourceRoot, 'docs/Pipedata/Database/Vlfl');
-  assert.equal(catalog.metadata.generationMode, 'SOURCE_BACKED_WAVE_1_EXPANSION');
+  assert.equal(catalog.metadata.generationMode, 'SOURCE_BACKED_PROMOTION');
   assert.equal(catalog.metadata.sourceFiles.includes('docs/Pipedata/Database/Vlfl/VLV1150.csv'), true);
   assert.equal(catalog.metadata.sourceFiles.includes('docs/Pipedata/Database/Vlfl/VLV11500.csv'), true);
-  assert.equal(catalog.rows.length, 8);
-  assert.equal(index.metadata.rowCount, 8);
+  assert.equal(catalog.rows.length, 599);
+  assert.equal(index.metadata.rowCount, 599);
   for (const row of catalog.rows) assert.equal(index.byKey[row.id], row.id);
 });
 
@@ -29,7 +29,7 @@ test('DB Phase 7: Class 150 and Class 1500 valve source values are preserved', (
   assert.equal(gate4.weights.rfRtjKg.value, 52);
   const gate1500 = catalog.rows.find((row) => row.id === 'VALVE|GATE|FLANGED|NPS4|CL1500|RF');
   assert.equal(gate1500.source, 'docs/Pipedata/Database/Vlfl/VLV11500.csv');
-  assert.equal(gate1500.sourceRowNumber, 13);
+  assert.equal(gate1500.sourceRowNumber, 11);
   assert.equal(gate1500.dimensions.faceToFaceRfMm.value, 546);
   assert.equal(gate1500.dimensions.faceToFaceRtjMm.value, 549);
   assert.equal(gate1500.weights.rfRtjKg.value, 277);
@@ -53,7 +53,7 @@ test('DB Phase 7: valve exact catalog lookup stays key-based', () => {
   assert.equal(hit.ok, true);
   assert.equal(hit.row.weights.rfRtjKg.value, 277);
   const miss = lookupValveRecord(catalog.rows, {
-    valveType: 'GATE', endType: 'FLANGED', nps: '4', classRating: '300', facing: 'RF',
+    valveType: 'GATE', endType: 'FLANGED', nps: '4', classRating: '3000', facing: 'RF',
   });
   assert.equal(miss.ok, false);
 });

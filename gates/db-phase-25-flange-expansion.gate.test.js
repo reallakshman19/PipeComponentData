@@ -22,11 +22,11 @@ const assets = { searchIndex: index, aliases, catalogs };
 const row = (id) => [...flanges.rows, ...cl600.rows].find((item) => item.id === id);
 
 test('DB Phase 25: flange wave expansion stays source-backed and partial', () => {
-  assert.equal(flanges.summary.generationMode, 'SOURCE_BACKED_WAVE_1_EXPANSION');
-  assert.equal(flanges.summary.sampledRowCount, 18);
+  assert.equal(flanges.summary.generationMode, 'SOURCE_BACKED_PROMOTION');
+  assert.equal(flanges.summary.sampledRowCount, 276);
   assert.equal(cl600.summary.generationMode, 'SOURCE_BACKED_WAVE_2_EXPANSION');
   assert.equal(cl600.summary.sampledRowCount, 9);
-  assert.equal(flanges.rows.length + cl600.rows.length, 27);
+  assert.equal(flanges.rows.length + cl600.rows.length, 285);
 });
 
 test('DB Phase 25: promoted Class 300, 150 and 600 flange values match committed source rows', () => {

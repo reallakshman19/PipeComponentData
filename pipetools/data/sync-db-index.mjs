@@ -10,13 +10,13 @@ const INDEX_PATH = path.join(REPO_ROOT, 'pipetools/data/db-index.json');
 
 const FAMILY_CONFIG = [
   family('PIPE', 'Pipe', /^pipes(?:[.-]|$)/, 'PROJECT_PIPE_TABLE', ['PIPE'], ['componentType', 'nps', 'dn', 'schedule'], ['id', 'nps', 'dn', 'schedule', 'standard', 'source', 'dataStatus'], ['componentType', 'nps', 'dn', 'schedule', 'dataStatus', 'materialFamily'], true),
-  family('VALVE', 'Valve', /^valves(?:[.-]|$)/, 'ASME B16.10', ['GATE', 'GLOBE', 'BALL', 'CONTROL'], ['componentType', 'valveType', 'endType', 'nps', 'classRating', 'facing'], ['id', 'valveType', 'nps', 'dn', 'classRating', 'facing', 'standard', 'source', 'dataStatus'], ['componentType', 'valveType', 'subtype', 'endType', 'facing', 'classRating', 'nps', 'dn', 'dataStatus'], true),
+  family('VALVE', 'Valve', /^valves(?:[.-]|$)/, 'ASME B16.10', ['GATE', 'GLOBE', 'BALL', 'CONTROL', 'SWING_CHECK', 'WAFER_CHECK', 'BUTTERFLY_WAFER'], ['componentType', 'valveType', 'endType', 'nps', 'classRating', 'facing'], ['id', 'valveType', 'nps', 'dn', 'classRating', 'facing', 'standard', 'source', 'dataStatus'], ['componentType', 'valveType', 'subtype', 'endType', 'facing', 'classRating', 'nps', 'dn', 'dataStatus'], true),
   family('FLANGE', 'Flange', /^flanges(?:[.-]|$)/, 'ASME B16.5', ['WN', 'SO', 'BLIND'], ['componentType', 'subtype', 'facing', 'nps', 'classRating'], ['id', 'subtype', 'nps', 'dn', 'classRating', 'facing', 'standard', 'source', 'dataStatus'], ['componentType', 'subtype', 'facing', 'classRating', 'nps', 'dataStatus'], true),
-  family('FITTING', 'Fitting', /^fittings(?:[.-]|$)/, 'ASME B16.9', ['ELBOW_90', 'ELBOW_45', 'TEE_STRAIGHT', 'CAP'], ['componentType', 'subtype', 'nps', 'schedule'], ['id', 'subtype', 'nps', 'dn', 'schedule', 'standard', 'source', 'dataStatus'], ['componentType', 'subtype', 'schedule', 'nps', 'dn', 'dataStatus'], true),
+  family('FITTING', 'Fitting', /^fittings(?:[.-]|$)/, 'ASME B16.9', ['ELBOW_90', 'ELBOW_45', 'TEE_STRAIGHT', 'TEE_REDUCING', 'CAP'], ['componentType', 'subtype', 'nps', 'schedule'], ['id', 'subtype', 'nps', 'dn', 'schedule', 'standard', 'source', 'dataStatus'], ['componentType', 'subtype', 'schedule', 'nps', 'dn', 'dataStatus'], true),
   family('GASKET', 'Gasket', /^gaskets(?:[.-]|$)/, 'ASME B16.20 / B16.21', ['FLAT_RING', 'RTJ', 'SPIRAL_WOUND'], ['componentType', 'subtype', 'facing', 'nps', 'classRating'], ['id', 'subtype', 'nps', 'classRating', 'facing', 'standard', 'source', 'dataStatus'], ['componentType', 'subtype', 'facing', 'classRating', 'nps', 'dataStatus'], true),
   family('SUPPORT', 'Support', /^supports(?:[.-]|$)/, 'PROJECT_SUPPORT_DEFAULTS', ['SHOE', 'GUIDE'], ['componentFamily', 'supportKind'], ['id', 'supportKind', 'attachmentRule', 'standard', 'source', 'dataStatus'], ['componentFamily', 'supportKind', 'attachmentRule', 'dataStatus'], false),
-  family('REDUCER', 'Reducer', /^reducers(?:[.-]|$)/, 'ASME B16.9', ['CONCENTRIC', 'ECCENTRIC'], ['componentType', 'reducerType', 'largeNps', 'smallNps', 'largeSchedule'], ['id', 'reducerType', 'largeNps', 'smallNps', 'largeSchedule', 'standard', 'source', 'dataStatus'], ['componentType', 'subtype', 'schedule', 'nps', 'dataStatus'], false),
-  family('OLET', 'Olet', /^olets(?:[.-]|$)/, 'ASME B16.11 / MSS SP-97', ['WELDOLET', 'SOCKOLET', 'THREDOLET', 'ELBOLET'], ['componentType', 'oletType', 'nps', 'scheduleOrRating', 'dataStatus'], ['id', 'oletType', 'nps', 'dn', 'scheduleOrRating', 'standard', 'source', 'dataStatus'], ['componentType', 'subtype', 'schedule', 'nps', 'dn', 'dataStatus'], false),
+  family('REDUCER', 'Reducer', /^reducers(?:[.-]|$)/, 'ASME B16.9', ['CONCENTRIC', 'ECCENTRIC'], ['componentType', 'reducerType', 'largeNps', 'smallNps', 'largeSchedule'], ['id', 'reducerType', 'largeNps', 'smallNps', 'largeSchedule', 'standard', 'source', 'dataStatus'], ['componentType', 'subtype', 'schedule', 'nps', 'dataStatus'], true),
+  family('OLET', 'Olet', /^olets(?:[.-]|$)/, 'ASME B16.11 / MSS SP-97', ['WELDOLET', 'SOCKOLET', 'THREDOLET', 'ELBOLET'], ['componentType', 'oletType', 'nps', 'scheduleOrRating', 'dataStatus'], ['id', 'oletType', 'nps', 'dn', 'scheduleOrRating', 'standard', 'source', 'dataStatus'], ['componentType', 'subtype', 'schedule', 'nps', 'dn', 'dataStatus'], true),
 ];
 
 function family(familyKey, label, pattern, standard, subtypes, keyFields, searchFields, availableFilters, svgSupported) {
@@ -95,7 +95,11 @@ async function buildDbIndex() {
     if (!files.length) throw new Error(`No normalized packs found for ${config.family}`);
     files.forEach((name) => indexedFiles.add(name));
     const packs = await Promise.all(files.map((name) => readPack(name)));
-    const rows = packs.flatMap((pack) => pack.rows);
+    const byId = new Map();
+    for (const pack of packs) {
+      for (const row of pack.rows) byId.set(row?.id || Symbol(), row);
+    }
+    const rows = [...byId.values()];
     const sources = new Set(rows.map(sourceOfRow).filter(Boolean));
     const repositoryPaths = files.map((name) => `data/normalized/${name}`);
     const runtimeUrls = files.map((name) => `../data/normalized/${name}`);

@@ -38,6 +38,10 @@ jobs:
         shell: bash
         run: npm test
 
+      - name: Run PipeTools Section Designer & Math Engine gates
+        shell: bash
+        run: node --test gates/pipetools-agent-15-section-designer.gate.test.js gates/pipetools-agent-26-engine-validation.gate.test.js
+
       - name: Validate generated PipeTools DB index
         shell: bash
         run: node pipetools/data/sync-db-index.mjs
@@ -74,10 +78,12 @@ jobs:
         shell: bash
         run: |
           rm -rf _site
-          mkdir -p _site/studio _site/pipetools _site/spl2-bundle _site/data/indexes _site/data/normalized _site/data/search _site/data/audit _site/data/exports
+          mkdir -p _site/studio _site/pipetools _site/spl2-bundle _site/src/engine _site/src/validation _site/data/indexes _site/data/normalized _site/data/search _site/data/audit _site/data/exports
           cp -R studio/. _site/studio/
           cp -R pipetools/. _site/pipetools/
           cp -R spl2-bundle/. _site/spl2-bundle/
+          cp -R src/engine/. _site/src/engine/
+          cp -R src/validation/. _site/src/validation/
           cp data/indexes/component-search.index.json _site/data/indexes/
           cp data/normalized/*.json _site/data/normalized/
           cp data/search/component-aliases.json _site/data/search/
@@ -93,6 +99,7 @@ jobs:
           test -f _site/pipetools/symbols/dxf/slots/Flan3.json
           test -f _site/pipetools/vendor/pipespec-svg/svg-engine.js
           test -f _site/pipetools/pipeSpanDetail.css
+          test -f _site/pipetools/sectionDesigner.css
           test -f _site/pipetools/js/app.js
           test -f _site/pipetools/js/uiScopePatch.js
           test -f _site/pipetools/js/search/search.js
@@ -102,6 +109,9 @@ jobs:
           test -f _site/pipetools/js/svg/pipeSpecSvgEngine.js
           test -f _site/pipetools/js/pipeSpan/calculate.js
           test -f _site/pipetools/js/pipeSpan/detailedTable.js
+          test -f _site/pipetools/js/sectionDesigner/ui.js
+          test -f _site/pipetools/js/sectionDesigner/layoutSolver.js
+          test -f _site/pipetools/js/sectionDesigner/sectionSvg.js
           test -f _site/spl2-bundle/spl2_master.html
           test -f _site/spl2-bundle/css/app.css
           test -f _site/spl2-bundle/js/spl2/spl2_master.js

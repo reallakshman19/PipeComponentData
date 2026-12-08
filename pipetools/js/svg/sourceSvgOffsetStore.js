@@ -30,6 +30,16 @@ export function saveSourceSvgOffset(sourceCode, viewport) {
   return store.offsets[code];
 }
 
+export function clearSourceSvgOffset(sourceCode) {
+  const code = normalizeCode(sourceCode);
+  if (!code) return;
+  const store = readLocalOffsets();
+  if (store.offsets?.[code]) {
+    delete store.offsets[code];
+    writeLocalOffsets(store);
+  }
+}
+
 export function exportSourceSvgOffsetsPayload() {
   const local = readLocalOffsets();
   return {

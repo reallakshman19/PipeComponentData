@@ -1,4 +1,5 @@
 import { dimensionFacts, firstDimensionText, firstWeightText, formatFact, weightFacts } from './dimensionDisplay.js';
+import { normalizePipeHandoff } from './handoff/pipeHandoff.js';
 import { getPipeSpecSvgKey, toPipeSpecSvgRow } from './svg/pipeSpecSvgEngine.js';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -7,22 +8,31 @@ export function renderPipeSpecInspector(row) {
   if (!row) return '<p>Select a table row to preview SVG and source-backed values.</p>';
   const svgRow = toPipeSpecSvgRow(row);
   const svgKey = getPipeSpecSvgKey(row);
-  return `${detailToolbar(row)}${tabBar()}${detailMetadata(row, svgRow, svgKey)}${jsonPanel(row)}`;
+  return `${tabToolbar()}${handoffBar(row)}${detailMetadata(row, svgRow, svgKey)}${jsonPanel(row)}`;
 }
 
-function detailToolbar(row) {
-  return `<div class="detail-toolbar" data-detail-toolbar="true">
-    <button class="detail-icon-btn" type="button" data-detail-action="tab-details" title="Detailed metadata"><span>Detailed View</span></button>
+function tabToolbar() {
+  return `<div class="inspector-toolbar" data-detail-toolbar="true">
+    <div class="inspector-tabs" role="tablist" aria-label="Inspector views">
+      <button class="inspector-tab active" type="button" data-detail-action="tab-details" data-tab-target="details">Details</button>
+      <button class="inspector-tab" type="button" data-detail-action="tab-json" data-tab-target="json">JSON</button>
+    </div>
     <button class="detail-icon-btn" type="button" data-detail-action="copy-json" title="Copy row JSON"><span>Copy JSON</span></button>
-    <button class="detail-icon-btn" type="button" data-detail-action="open-svg-preview" title="Open centre SVG preview"><span>SVG Preview</span></button>
-    <small class="detail-action-status" data-detail-status>${esc(itemLabel(row))}</small>
   </div>`;
 }
 
-function tabBar() {
-  return `<div class="inspector-tabs" role="tablist" aria-label="Inspector views">
-    <button class="inspector-tab active" type="button" data-detail-action="tab-details" data-tab-target="details">Details</button>
-    <button class="inspector-tab" type="button" data-detail-action="tab-json" data-tab-target="json">JSON</button>
+function handoffBar(row) {
+  const component = String(row.componentType ?? row.component ?? '').toUpperCase();
+  if (component !== 'PIPE') return '';
+  const check = normalizePipeHandoff(row);
+  const attrs = check.ok ? '' : `disabled title="${esc(check.reason)}"`;
+  const note = check.ok ? `Send NPS ${check.npsRaw} (${check.odMm}×${check.wallMm} mm)` : check.reason;
+  return `<div class="handoff-bar" data-handoff-bar="true">
+    <span>${esc(note)}</span>
+    <div class="handoff-actions">
+      <button class="detail-icon-btn primary-tool" type="button" data-handoff-target="pipe-span" ${attrs}>→ Pipe Span</button>
+      <button class="detail-icon-btn" type="button" data-handoff-target="bundle" ${attrs}>→ 2D Bundle</button>
+    </div>
   </div>`;
 }
 

@@ -1,0 +1,25 @@
+{
+  "version": "PipeToolsSvgSlotBinding.v2",
+  "sourceCode": "Ftbw8",
+  "strategy": "populate-native-svg-text",
+  "coordinateSpace": "source-svg-viewBox",
+  "confidenceThreshold": 0.85,
+  "description": "ASME B16.9 BW Cap (ftbw8.svg): Over Cap length native slot.",
+  "slots": {
+    "Over cap": {
+      "semanticLabel": "Over cap",
+      "displayLabel": "Over Cap",
+      "labelText": ["Over cap", "E", "Over Cap-E"],
+      "preferredValueKeys": ["Over cap", "Over Cap", "overCapMm", "dimensions.overCapMm", "Over cap E1", "overCapE1Mm", "dimensions.overCapE1Mm"],
+      "format": "mm",
+      "suppressOverlayLabels": ["Over cap", "Over cap E1"],
+      "target": {
+        "targetBox": [13250, 14500, 14300, 15150],
+        "valueAnchor": { "x": 13728, "y": 14821, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 220 },
+        "artifactBoxes": [
+          { "box": [13640, 14750, 13820, 14890], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD Over Cap dash" }
+        ]
+      }
+    }
+  }
+}

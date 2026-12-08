@@ -11,10 +11,10 @@ const aliases = readJson('data/search/component-aliases.json');
 const assets = { searchIndex, aliases, catalogs: { 'data/normalized/valves.json': valves } };
 
 test('DB Phase 26: valve catalog promotes bounded source-backed samples only', () => {
-  assert.equal(valves.metadata.phase, 'DB_PHASE_49');
-  assert.equal(valves.metadata.generationMode, 'SOURCE_BACKED_WAVE_1_EXPANSION');
-  assert.equal(valves.metadata.sampledRowCount, 8);
-  assert.equal(valves.rows.length, 8);
+  assert.equal(valves.metadata.phase, 'DB_PHASE_84');
+  assert.equal(valves.metadata.generationMode, 'SOURCE_BACKED_PROMOTION');
+  assert.equal(valves.metadata.sampledRowCount, 599);
+  assert.equal(valves.rows.length, 599);
   assert.ok(valves.metadata.sourceFiles.includes('docs/Pipedata/Database/Vlfl/VLV1150.csv'));
   assert.ok(valves.metadata.sourceFiles.includes('docs/Pipedata/Database/Vlfl/VLV11500.csv'));
 });
@@ -25,7 +25,7 @@ test('DB Phase 26: promoted Class 150 and 1500 gate valve values are pinned to s
   assert.equal(gate4.dimensions.faceToFaceRfMm.value, 229);
   assert.equal(gate4.weights.rfRtjKg.value, 52);
   const gate1500 = valves.rows.find((row) => row.id === 'VALVE|GATE|FLANGED|NPS4|CL1500|RF');
-  assert.equal(gate1500.sourceRowNumber, 13);
+  assert.equal(gate1500.sourceRowNumber, 11);
   assert.equal(gate1500.dimensions.faceToFaceRfMm.value, 546);
   assert.equal(gate1500.dimensions.faceToFaceRtjMm.value, 549);
   assert.equal(gate1500.weights.rfRtjKg.value, 277);

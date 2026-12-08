@@ -1,20 +1,20 @@
 .status-chips .db-health-chip {
   border: 1px solid var(--line);
-  background: #0b1a2d;
+  background: var(--chip-bg);
   color: var(--muted);
   border-radius: 999px;
-  padding: 4px 8px;
+  padding: 4px 10px;
   font-size: 11px;
 }
 .db-coverage-panel {
   display: grid;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
 }
 .db-coverage-summary {
   align-items: center;
-  background: #07111f;
-  border: 1px solid rgba(56, 189, 248, .28);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
   border-radius: 999px;
   color: var(--text);
   display: flex;
@@ -49,20 +49,20 @@
   display: none;
 }
 .db-index-browser {
-  background: #081320;
+  background: var(--panel-2);
   border: 1px solid var(--line);
   border-radius: 12px;
   display: grid;
   gap: 6px;
   grid-template-columns: repeat(2, minmax(240px, 1fr));
-  margin-top: 6px;
-  max-height: 170px;
+  margin-top: 4px;
+  max-height: 210px;
   overflow: auto;
   padding: 7px;
 }
 .db-index-row {
   align-items: center;
-  background: #0b1a2d;
+  background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 10px;
   color: var(--text);

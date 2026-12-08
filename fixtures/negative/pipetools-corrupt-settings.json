@@ -1,0 +1,19 @@
+{
+  "description": "Negative fixtures for corrupt or out-of-range PipeTools settings payloads.",
+  "malformedJsonText": "{bad json: [",
+  "invalidObjectPayload": {
+    "theme": "neon-green",
+    "pipeSpecLayout": "floating-popout",
+    "bundleUnits": "kelvin",
+    "tableCompact": "yes",
+    "pipeSpanDefaults": {
+      "youngsModulusNmm2": -500,
+      "allowableDeflectionMm": "not-a-number",
+      "allowableStressNmm2": 0
+    },
+    "bundleDefaults": {
+      "frictionFactor": -2,
+      "freqFactorC": null
+    }
+  }
+}

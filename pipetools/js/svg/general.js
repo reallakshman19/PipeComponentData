@@ -49,8 +49,23 @@ export function renderTeeEqual(row = {}) {
 }
 
 export function renderSupportGuide(row = {}) {
-  const body = path('M96 104h228', '#e5f0ff', 22, { 'stroke-linecap': 'round' }) + path('M138 156h144M164 156V96M256 156V96M134 186h152', '#7dd3fc', 5, { 'stroke-linecap': 'round' });
-  return labeledPreview('Guide Support', body, row);
+  const kind = String(row.supportKind ?? row.subtype ?? row.type ?? '').toUpperCase();
+  const isShoe = kind.includes('SHOE');
+  const dims = row.dimensionValues ?? {};
+  const shoeH = dims.shoeHeightMm?.value;
+  const baseL = dims.baseLengthMm?.value;
+  const baseW = dims.baseWidthMm?.value;
+  const title = isShoe ? 'Shoe Support' : 'Guide Support';
+  const dimText = isShoe && shoeH != null && baseL != null
+    ? `H ${formatDimension(shoeH)} · Base ${baseL}×${baseW ?? '?'} mm`
+    : null;
+  const body = path('M96 104h228', '#e5f0ff', 22, { 'stroke-linecap': 'round' })
+    + path(isShoe ? 'M148 115v52h124v-52M126 167h168' : 'M138 156h144M164 156V96M256 156V96M134 186h152', '#7dd3fc', 5, { 'stroke-linecap': 'round' });
+  if (dimText) {
+    const caption = svgEl('text', { x: 210, y: 224, fill: '#e0f2fe', 'text-anchor': 'middle', 'font-size': 15 }, `${title} · ${escapeSvgText(dimText)}`);
+    return svgCard(`${basePanel()}${centerLine(130)}${body}${caption}`, title);
+  }
+  return labeledPreview(title, body, row);
 }
 
 export function renderLineStop(row = {}) {

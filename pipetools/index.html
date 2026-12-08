@@ -1,29 +1,36 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>PipeTools Suite</title>
-  <meta name="description" content="PipeTools Suite: PipeSpec DB, Pipe Span, and 2D Bundle Calc foundation." />
+  <meta name="description" content="PipeTools Suite: PipeSpec DB, Pipe Span, 2D Bundle Calc, and Section Designer workbench." />
   <link rel="stylesheet" href="./pipetools.css" />
   <link rel="stylesheet" href="./pipetools-overrides.css" />
   <link rel="stylesheet" href="./calloutModes.css" />
   <link rel="stylesheet" href="./dbCoverage.css" />
   <link rel="stylesheet" href="./pipeSpanDetail.css" />
+  <link rel="stylesheet" href="./bundleWorkbench.css" />
+  <link rel="stylesheet" href="./sectionDesigner.css" />
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <div>
-        <p class="eyebrow">Engineering dashboard foundation</p>
-        <h1>PipeTools Suite</h1>
+      <div class="brand-lockup">
+        <span class="eyebrow">PipeTools</span>
+        <h1>Suite</h1>
       </div>
       <label class="search-box">
         <span>Search</span>
         <input id="global-search" placeholder='GATE 8&quot; FL 300#' />
+        <button id="search-go-btn" class="search-go-btn" type="button" title="Search PipeSpec DB">Go</button>
       </label>
       <div class="status-chips">
-        <span>mm / kg</span><div id="db-health-chip" class="db-health-chip">DB Health</div>
+        <span id="unit-system-chip" class="unit-chip">mm / kg</span>
+        <button id="theme-toggle-btn" class="theme-toggle-btn" type="button" data-action="toggle-theme" aria-label="Toggle color theme">
+          <span data-theme-label="true">Dark</span>
+        </button>
+        <div id="db-health-chip" class="db-health-chip">DB Health</div>
       </div>
     </header>
 
@@ -31,7 +38,7 @@
 
     <main class="workspace">
       <section class="dashboard-zone" id="dashboard-zone"></section>
-      <section class="result-grid">
+      <section class="result-grid" id="pipespec-workspace">
         <article class="panel table-panel">
           <div class="panel-head">
             <div>
@@ -50,13 +57,13 @@
               <h2 id="source-svg-title">Centre Canvas</h2>
             </div>
             <div class="source-svg-tools">
-              <button class="detail-icon-btn" type="button" data-detail-action="svg-fit">Fit + Pan</button>
-              <button class="detail-icon-btn" type="button" data-detail-action="svg-zoom-out">Zoom -</button>
-              <button class="detail-icon-btn" type="button" data-detail-action="svg-zoom-in">Zoom +</button>
-              <button class="detail-icon-btn" type="button" data-detail-action="svg-pan-home">Pan home</button>
-              <button class="detail-icon-btn" type="button" data-detail-action="svg-callout-mode"><span>Callouts: Full</span></button>
-              <button class="detail-icon-btn primary-tool" type="button" data-detail-action="svg-fix-offset">Fix Offset</button>
-              <button class="detail-icon-btn" type="button" data-detail-action="open-svg-preview">Open</button>
+              <button class="detail-icon-btn" type="button" data-detail-action="svg-fit" title="Auto-fit drawing to canvas">Fit</button>
+              <button class="detail-icon-btn" type="button" data-detail-action="svg-zoom-out" title="Zoom out">−</button>
+              <button class="detail-icon-btn" type="button" data-detail-action="svg-zoom-in" title="Zoom in">+</button>
+              <button class="detail-icon-btn" type="button" data-detail-action="svg-pan-home" title="Reset pan and zoom">Reset</button>
+              <button class="detail-icon-btn" type="button" data-detail-action="svg-callout-mode" title="Cycle dimension callout density"><span>Callouts: Full</span></button>
+              <button class="detail-icon-btn primary-tool" type="button" data-detail-action="svg-fix-offset" title="Save current pan and zoom as default for this symbol">Save View</button>
+              <button class="detail-icon-btn" type="button" data-detail-action="open-svg-preview" title="Open SVG in new window">Open</button>
             </div>
           </div>
           <div class="source-svg-body" id="source-svg-body"></div>
@@ -72,11 +79,12 @@
           <div id="inspector-body" class="inspector-body"></div>
         </aside>
       </section>
+      <section class="module-stage" id="module-stage" hidden></section>
     </main>
   </div>
 
-  <script type="module" src="./js/app.js?v=pipe1-native-slot-contract-v3"></script>
-  <script type="module" src="./js/uiScopePatch.js?v=pipe1-native-slot-contract-v3"></script>
+  <script type="module" src="./js/app.js?v=unified-workbench-v1"></script>
+  <script type="module" src="./js/uiScopePatch.js?v=unified-workbench-v1"></script>
   <script type="module" src="./js/valveCalloutPolicy.js?v=valve-f2f-only-original-svg-v1"></script>
 </body>
 </html>

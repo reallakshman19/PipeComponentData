@@ -4,6 +4,7 @@ import {
 } from './calculate.js';
 import { PIPE_SPAN_CONSTANT_FIELDS } from './catalog.js';
 import { renderPipeSpanDetailTable } from './detailedTable.js';
+import { bindContinuousSpanEvents, renderContinuousSpanSection } from './continuousView.js';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"]/g, (ch) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -14,7 +15,7 @@ export function renderPipeSpanInputs(host) {
   host.innerHTML = `<section class="strip pipe-span-source-strip"><div class="strip-title">Pipe Span</div><div class="segment-row">
     <span class="chip">Source style: CRF-4-1 / Misc Calc</span>
     <span class="chip">Header + engineering sketch + formula console</span>
-    <span class="chip">Detailed workbook view added from user table</span>
+    <span class="chip">Detailed workbook view</span>
   </div></section>`;
 }
 
@@ -24,37 +25,80 @@ export function renderPipeSpanMain(state, actionOrSvg, maybeSvg) {
   const input = normalizePipeSpanInput(state.spanInput);
   const result = calculatePipeSpan(input);
   const detailRows = input.showDetailed ? calculatePipeSpanDetailRows(input) : [];
-  const frame = document.getElementById('table-frame');
-  document.getElementById('table-title').textContent = 'Pipe Span';
-  document.getElementById('table-kicker').textContent = 'CRF-style Misc Calc layout with native Excel-derived calculation trace';
-  document.getElementById('table-count').textContent = `NPS ${result.input.nps} · ${result.input.schedule}`;
-  frame.innerHTML = layout(input, result, detailRows, pipeSpanSvg);
-  bindPipeSpanInputs(frame, actions, input);
-  document.getElementById('inspector-body').innerHTML = '<p>Formula trace moved to the Pipe Span Formula Console.</p>';
+  const stage = document.getElementById('module-stage');
+  const target = stage && typeof stage.querySelector === 'function'
+    ? stage
+    : document.getElementById('table-frame');
+  const titleEl = document.getElementById('table-title');
+  const kickerEl = document.getElementById('table-kicker');
+  const countEl = document.getElementById('table-count');
+  const inspectorEl = document.getElementById('inspector-body');
+  if (titleEl) titleEl.textContent = 'Pipe Span';
+  if (kickerEl) kickerEl.textContent = 'CRF-style Misc Calc layout with native Excel-derived calculation trace';
+  if (countEl) countEl.textContent = `NPS ${result.input.nps} · ${result.input.schedule}`;
+  if (inspectorEl) inspectorEl.innerHTML = '<p>Formula trace moved to the Pipe Span Formula Console.</p>';
+  if (!target) return;
+  const theme = state.settings?.theme ?? 'dark';
+  target.innerHTML = layout(state, input, result, detailRows, pipeSpanSvg, theme);
+  bindPipeSpanInputs(target, actions, input);
+  bindContinuousSpanEvents(target, state, actions);
 }
 
-function layout(input, result, detailRows, pipeSpanSvg) {
+function layout(state, input, result, detailRows, pipeSpanSvg, theme) {
+  const banner = handoffBanner(input);
+  const badge = `NPS ${result.input.nps} · ${result.input.schedule} · OD ${result.row.odMm} mm`;
   return `<div class="pipe-span-shell no-calculator-rail">
-    <section class="pipe-span-main"><header class="pipe-span-header"><div><h3>Pipe Span</h3><p>Native calculation with method comparison and trace console.</p></div>
-        <label>Unit Mode<select id="span-unit-mode"><option selected>Native</option><option disabled>SI</option><option disabled>Imperial</option></select></label></header>
-      <div class="pipe-span-body"><div class="pipe-span-center">${inputPanel(input)}${resultCards(result)}${resultTable(result)}${detailRows.length ? renderPipeSpanDetailTable(detailRows) : ''}</div>
-        <aside class="pipe-span-sketch"><h4>Engineering Sketch</h4>${pipeSpanSvg(result)}</aside></div>
-      <footer class="pipe-span-console"><h4>Formula Console</h4>${traceTable(result.formulaTrace)}</footer></section>
+    <section class="pipe-span-main">
+      <header class="pipe-span-header">
+        <div><h3>Pipe Span</h3><p>CRF-4-1 / Misc Calc layout · native calculation with method comparison and trace console.</p></div>
+        <div class="pipe-span-header-actions">
+          <span class="chip">${esc(badge)}</span>
+          <label>Unit Mode<select id="span-unit-mode"><option selected>Native</option><option disabled>SI</option><option disabled>Imperial</option></select></label>
+          <button class="icon-btn" id="span-detail-toggle" type="button" aria-pressed="${input.showDetailed}">&#9638; Detailed View</button>
+        </div>
+      </header>
+      <div class="pipe-span-scroll">
+        ${banner}
+        ${resultCards(result)}
+        <div class="pipe-span-body">
+          <div class="pipe-span-center">${inputPanel(input)}${resultTable(result)}</div>
+          <aside class="pipe-span-sketch"><h4>Engineering Sketch</h4>${pipeSpanSvg(result, { theme })}</aside>
+        </div>
+        ${detailRows.length ? renderPipeSpanDetailTable(detailRows) : ''}
+        ${renderContinuousSpanSection(state, result)}
+        <footer class="pipe-span-console"><h4>Formula Console</h4>${traceTable(result.formulaTrace)}</footer>
+      </div>
+    </section>
   </div>`;
 }
 
+function handoffBanner(input) {
+  const src = input.handoffSource;
+  if (!src) return '';
+  const modeNote = src.exactMatch
+    ? 'Exact workbook schedule match'
+    : `Custom PipeSpec geometry override (OD ${src.odMm} mm · Wall ${src.wallMm} mm)`;
+  return `<div class="handoff-banner"><span><strong>From PipeSpec DB:</strong> ${esc(src.id)} · ${esc(modeNote)}</span>
+    <button class="detail-icon-btn" type="button" id="span-clear-handoff">Reset to Catalog</button></div>`;
+}
+
 function inputPanel(input) {
-  const uniqueNps = [...new Set(listPipeSpanRows().map((row) => row.nps))];
+  const uniqueNps = [...new Set([...listPipeSpanRows().map((row) => row.nps), ...(input.customRow ? [input.nps] : [])])].sort((a, b) => a - b);
+  const baseScheds = getPipeSpanSchedules(input.nps);
+  const schedules = baseScheds.includes(input.schedule) ? baseScheds : [...baseScheds, input.schedule];
   const constantInputs = PIPE_SPAN_CONSTANT_FIELDS.map((field) => inputNumber(field, input[field.key])).join('');
-  return `<section class="pipe-span-card"><div class="pipe-span-detail-head"><h4>Inputs</h4>
-    <button class="icon-btn" id="span-detail-toggle" type="button" aria-pressed="${input.showDetailed}">&#9638; Detailed View</button></div>
-    <div class="input-grid pipe-span-inputs"><label>NPS<select id="span-nps">${options(uniqueNps, input.nps, Number)}</select></label>
-      <label>Schedule<select id="span-schedule">${options(getPipeSpanSchedules(input.nps), input.schedule)}</select></label>
+  return `<section class="pipe-span-card">
+    <div class="pipe-span-detail-head"><h4>Inputs</h4><button class="primary" id="span-calc" type="button">Calculate Span</button></div>
+    <div class="input-grid pipe-span-inputs">
+      <label>NPS<select id="span-nps">${options(uniqueNps, input.nps, Number)}</select></label>
+      <label>Schedule<select id="span-schedule">${options(schedules, input.schedule)}</select></label>
       <label>Service<select id="span-service">${options(['VAPOUR', 'WATER'], input.service)}</select></label>
       <label>Insulation<select id="span-insulation">${options(['BARE', 'INSULATED'], input.insulation)}</select></label>
       <label>Material<select id="span-material">${options(['CS', 'SS'], input.material)}</select></label>
       <label>Method<select id="span-beamMethod">${options(['CONTINUOUS', 'AVERAGE', 'FIXED', 'SIMPLY'], input.beamMethod)}</select></label>
-      ${constantInputs}<button class="primary" id="span-calc" type="button">Calculate Span</button></div></section>`;
+      ${constantInputs}
+    </div>
+  </section>`;
 }
 
 function inputNumber(field, value) {
@@ -72,26 +116,36 @@ function resultTable(result) {
     ['Moment of inertia', result.momentOfInertiaCm4, 'cm4'], ['Continuous span', result.continuousDeflectionM, 'm'],
     ['Average span', result.averageDeflectionM, 'm'], ['Fixed span', result.fixedDeflectionM, 'm'],
     ['Simply supported span', result.simplyDeflectionM, 'm'], ['Indentation span', result.indentationSpanM, 'm'],
-    ['Governing span', result.governingSpanM, 'm'],
+    ['Governing span', result.governingSpanM, 'm', true],
   ];
-  return `<section class="pipe-span-card"><h4>Results</h4><table class="pipe-span-table"><thead><tr><th>Output</th><th>Value</th><th>Unit</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${esc(row[0])}</td><td>${fmt(row[1])}</td><td>${esc(row[2])}</td></tr>`).join('')}</tbody></table></section>`;
+  return `<section class="pipe-span-card"><h4>Results</h4><table class="pipe-span-table"><thead><tr><th>Output</th><th>Value</th><th>Unit</th></tr></thead><tbody>${rows.map((r) => `<tr class="${r[3] ? 'pipe-span-row-governing' : ''}"><td>${esc(r[0])}</td><td>${fmt(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></section>`;
 }
 
 function traceTable(trace) {
   return `<table class="pipe-span-trace"><thead><tr><th>Step</th><th>Formula</th><th>Result</th></tr></thead><tbody>${trace.map((step) => `<tr><td>${esc(step.label)}</td><td>${esc(step.formula)}</td><td>${fmt(step.result, step.unit)}</td></tr>`).join('')}</tbody></table>`;
 }
 
-function bindPipeSpanInputs(frame, actions, input) {
-  if (!frame?.querySelector || typeof actions.updateSpanInput !== 'function') return;
-  frame.querySelector('#span-calc')?.addEventListener('click', () => actions.updateSpanInput(readSpanInputs(frame, input)));
-  frame.querySelector('#span-detail-toggle')?.addEventListener('click', () => actions.updateSpanInput({ showDetailed: !input.showDetailed }));
-  frame.querySelectorAll('.pipe-span-inputs select, .pipe-span-inputs input').forEach((control) => control.addEventListener('change', () => actions.updateSpanInput(readSpanInputs(frame, input))));
+function bindPipeSpanInputs(host, actions, input) {
+  if (!host?.querySelector || typeof actions.updateSpanInput !== 'function') return;
+  host.querySelector('#span-calc')?.addEventListener('click', () => actions.updateSpanInput(readSpanInputs(host, input, false)));
+  host.querySelector('#span-detail-toggle')?.addEventListener('click', () => actions.updateSpanInput({ showDetailed: !input.showDetailed }));
+  host.querySelector('#span-clear-handoff')?.addEventListener('click', () => actions.clearSpanHandoff?.());
+  host.querySelectorAll('.pipe-span-inputs select, .pipe-span-inputs input').forEach((control) => control.addEventListener('change', () => {
+    const resetCustom = control.id === 'span-nps' || control.id === 'span-schedule';
+    actions.updateSpanInput(readSpanInputs(host, input, resetCustom));
+  }));
 }
 
-function readSpanInputs(frame, input) {
-  const value = (id) => frame.querySelector(`#span-${id}`)?.value;
+function readSpanInputs(host, input, resetCustom = false) {
+  const value = (id) => host.querySelector(`#span-${id}`)?.value;
   const constants = Object.fromEntries(PIPE_SPAN_CONSTANT_FIELDS.map(({ key }) => [key, Number(value(key))]));
-  return normalizePipeSpanInput({ ...input, ...constants, nps: Number(value('nps')), schedule: value('schedule'), service: value('service'), insulation: value('insulation'), material: value('material'), beamMethod: value('beamMethod') });
+  return normalizePipeSpanInput({
+    ...input, ...constants,
+    customRow: resetCustom ? null : input.customRow,
+    handoffSource: resetCustom ? null : input.handoffSource,
+    nps: Number(value('nps')), schedule: value('schedule'), service: value('service'),
+    insulation: value('insulation'), material: value('material'), beamMethod: value('beamMethod'),
+  });
 }
 
 function options(values, selected, mapper = String) {

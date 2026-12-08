@@ -1,0 +1,66 @@
+export function compareWithinTolerance({ actual, expected, relTol = 0.005, absTol = 1e-4, key = 'metric' } = {}) {
+  if (typeof expected === 'string' || typeof expected === 'boolean') {
+    const passed = actual === expected;
+    return { key, actual, expected, absError: null, relError: null, passed };
+  }
+  const a = Number(actual);
+  const e = Number(expected);
+  if (!Number.isFinite(a) || !Number.isFinite(e)) {
+    return { key, actual, expected, absError: null, relError: null, passed: false };
+  }
+  const absError = Math.abs(a - e);
+  const denom = Math.max(Math.abs(e), 1e-12);
+  const relError = absError / denom;
+  const passed = absError <= absTol || relError <= relTol;
+  return { key, actual: a, expected: e, absError, relError, passed };
+}
+
+export function runBenchmarkSuite(suites = []) {
+  const cases = [];
+  for (const spec of suites) {
+    try {
+      const output = spec.run();
+      const rows = (spec.assertions || []).map((check) => {
+        const actual = typeof check.extract === 'function' ? check.extract(output) : readPath(output, check.path);
+        return compareWithinTolerance({
+          key: check.key || check.path,
+          actual,
+          expected: check.expected,
+          relTol: check.relTol ?? spec.relTol ?? 0.005,
+          absTol: check.absTol ?? spec.absTol ?? 1e-4,
+        });
+      });
+      const failedRows = rows.filter((r) => !r.passed);
+      cases.push({
+        id: spec.id,
+        title: spec.title || spec.id,
+        passed: failedRows.length === 0,
+        passedCount: rows.length - failedRows.length,
+        totalCount: rows.length,
+        rows,
+      });
+    } catch (err) {
+      cases.push({
+        id: spec.id,
+        title: spec.title || spec.id,
+        passed: false,
+        passedCount: 0,
+        totalCount: (spec.assertions || []).length || 1,
+        error: err?.message || String(err),
+        rows: [],
+      });
+    }
+  }
+  const passedCases = cases.filter((c) => c.passed).length;
+  return {
+    schemaVersion: 'pipetools-benchmark-report/v1',
+    status: passedCases === cases.length ? 'PASSED' : 'FAILED',
+    passed: passedCases,
+    total: cases.length,
+    cases,
+  };
+}
+
+function readPath(obj, dotPath = '') {
+  return String(dotPath).split('.').filter(Boolean).reduce((cur, key) => cur?.[key], obj);
+}

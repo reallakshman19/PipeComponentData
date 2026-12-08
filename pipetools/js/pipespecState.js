@@ -35,10 +35,14 @@ export function reducePipeSpecState(state, action = {}) {
       return updateFilter(state, 'facing', action.value);
     case 'SET_CLASS':
       return updateFilter(state, 'classRating', action.value);
+    case 'SET_SCHEDULE':
+      return updateFilter(state, 'schedule', action.value);
     case 'SET_NPS':
       return updateFilter(state, 'nps', action.value);
     case 'SELECT_ROW':
       return { ...state, selectedRowId: action.value ?? null };
+    case 'CLEAR_SEARCH':
+      return { ...state, searchQuery: '', parsedSearch: null, searchChips: [], matchType: null, selectedRowId: null };
     case 'APPLY_SEARCH_RESULT':
       return clearInvalidSelections({ ...state, ...(action.value ?? {}) }, action.rows ?? []);
     case 'ROWS_CHANGED':
@@ -62,7 +66,7 @@ export function selectedRowForId(rows = [], selectedRowId = null) {
 }
 
 export function actionFromFilterKey(key, value) {
-  const typeByKey = { component: 'SET_COMPONENT', valveType: 'SET_SUBTYPE', subtype: 'SET_SUBTYPE', endType: 'SET_END_TYPE', facing: 'SET_FACING', classRating: 'SET_CLASS', nps: 'SET_NPS' };
+  const typeByKey = { component: 'SET_COMPONENT', valveType: 'SET_SUBTYPE', subtype: 'SET_SUBTYPE', endType: 'SET_END_TYPE', facing: 'SET_FACING', classRating: 'SET_CLASS', schedule: 'SET_SCHEDULE', nps: 'SET_NPS' };
   return { type: typeByKey[key] ?? 'SET_SUBTYPE', value };
 }
 
