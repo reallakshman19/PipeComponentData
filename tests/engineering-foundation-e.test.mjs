@@ -85,3 +85,12 @@ test('missing ordered history case retains preceding solution and does not jump 
  const spec=advancedSolverInput({historySteps:[{id:'S1',caseId:'C'},{id:'S2',caseId:'missing'},{id:'S3',caseId:'C'}]},{cases:[{id:'C',settings:{thermalEnabled:false}}]},settings,g,'contact-history');
  const r=solveContactHistoryKernel(spec);assert.equal(r.status,'PARTIAL');assert.equal(r.results.steps.length,2);assert.equal(r.results.lastConvergedStep,'S1');
 });
+
+test('sparse modal subspace matches dense frequencies and scales beyond dense crossover',()=>{
+ const make=n=>{const nodes=Array.from({length:n+1},(_,i)=>({id:'N'+i,x:1000*i/n,y:0,z:0,restraint:i?'FREE':'ANCHOR',meta:i?{sketcherSupport:{restraint:{x:true,y:true,rx:true,rz:true}}}:{}}));return {unit:'mm',nodes,segments:nodes.slice(1).map((v,i)=>({...pipe,id:'P'+i,startNodeId:nodes[i].id,endNodeId:v.id}))};};
+ const small=make(8),dense=solveSpatialFrameKernel(small,{...settings,modalAnalysis:{algorithm:'dense',count:3}}).results.modal;
+ const sparse=solveSpatialFrameKernel(small,{...settings,modalAnalysis:{algorithm:'sparse',count:3}}).results.modal;
+ assert.equal(sparse.status,'CALCULATED');for(let i=0;i<3;i++)near(sparse.modes[i].frequencyHz,dense.modes[i].frequencyHz,1e-5);
+ const large=solveSpatialFrameKernel(make(100),{...settings,linearSolver:'sparse',modalAnalysis:{count:2,maxDof:180}}).results.modal;
+ assert.equal(large.algorithm,'SPARSE_SHIFT_INVERT_SUBSPACE');assert.equal(large.status,'CALCULATED');assert.equal(large.freeDof,200);near(large.modes[0].frequencyHz,dense.modes[0].frequencyHz,.002);
+});

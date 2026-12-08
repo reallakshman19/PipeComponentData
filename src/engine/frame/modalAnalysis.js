@@ -1,3 +1,5 @@
+import {sparseMatrix,addSparse,sparseMultiply} from './sparseLdl.js';
+import {sparseProject,solveSparseModes} from './modalSparse.js';
 import {matrix,matMul,transpose,mv,dot} from './stiffness3d.js';
 const finite=Number.isFinite,zero=n=>Array(n).fill(0),norm=v=>Math.hypot(...v);
 export function beamConsistentMass(L,massKg,polarRadiusSquaredMm2){
@@ -8,11 +10,12 @@ export function beamConsistentMass(L,massKg,polarRadiusSquaredMm2){
  for(const [ids,s] of [[[1,5,7,11],[1,1,1,1]],[[2,4,8,10],[1,-1,1,-1]]])for(let i=0;i<4;i++)for(let j=0;j<4;j++)M[ids[i]][ids[j]]+=m*B[i][j]*s[i]*s[j]/420;
  return M;
 }
-export function addPointMass(M,offset,massKg,inertiaKgMm2=[0,0,0],r=[0,0,0]){
+export function addPointMass(M,offset,massKg,inertiaKgMm2=[0,0,0],r=[0,0,0],sparse=false){
  if(!finite(massKg)||massKg<0||!Array.isArray(inertiaKgMm2)||inertiaKgMm2.length!==3||!inertiaKgMm2.every(v=>finite(v)&&v>=0)||!r.every(finite))throw Error('Invalid point mass/inertia.');
  const [x,y,z]=r,B=[[1,0,0,0,z,-y],[0,1,0,-z,0,x],[0,0,1,y,-x,0]];
- for(let i=0;i<6;i++)for(let j=0;j<6;j++)M[offset+i][offset+j]+=massKg/1000*B.reduce((s,row)=>s+row[i]*row[j],0);
- for(let i=0;i<3;i++)M[offset+3+i][offset+3+i]+=inertiaKgMm2[i]/1000;
+ const add=(i,j,v)=>{if(sparse)addSparse(M,offset+i,offset+j,v);else M[offset+i][offset+j]+=v;};
+ for(let i=0;i<6;i++)for(let j=0;j<6;j++)add(i,j,massKg/1000*B.reduce((s,row)=>s+row[i]*row[j],0));
+ for(let i=0;i<3;i++)add(3+i,3+i,inertiaKgMm2[i]/1000);
 }
 function project(A,basis,n,sparse=false){
  const out=matrix(n);
@@ -53,17 +56,27 @@ function condenseMassless(K,M){
  }
  return {K:matMul(matMul(transpose(T),K),T),M:matMul(matMul(transpose(T),M),T),T,removed:dead.length};
 }
-export function solveFrameModes({K,M,spring,useSparse,basis,nodes,contact,options={}}){
+export function solveFrameModes({K,M,spring,useSparse,massSparse=false,basis,nodes,contact,options={}}){
  const warnings=['Linearized modes about the solved restraint/contact state; no geometric prestress, pressure stiffening, fluid-acoustic modes or dynamic friction tangent.'];
  try{
   const n=basis.reduce((n,row)=>row.reduce((m,[i])=>Math.max(m,i+1),n),0);
   const maxDof=options.maxDof??180,count=options.count??6;
   if(!Number.isInteger(count)||count<1||!Number.isInteger(maxDof)||maxDof<1)throw Error('Invalid modal settings.');
   if(n===0)throw Error('No unconstrained modal coordinates.');
-  if(n>maxDof)throw Error('Dense modal solver size '+n+' exceeds configured maximum '+maxDof+'; static results retained.');
+  const algorithm=options.algorithm??'auto';
+  if(!['auto','dense','sparse'].includes(algorithm))throw Error('Unknown modal algorithm.');
+  const useIterative=algorithm==='sparse'||(algorithm==='auto'&&n>maxDof);
+  if(algorithm==='dense'&&n>maxDof)throw Error('Dense modal solver size '+n+' exceeds configured maximum '+maxDof+'; select auto or sparse.');
   if(contact?.records?.some(c=>c.mode==='SLIP'))warnings.push('Sliding bearings use frozen normal contact and zero tangential stiffness.');
   if(contact?.records?.length&&!contact.converged)warnings.push('Contact state not converged; modes from retained last tangent only.');
-  const kr=project(K,basis,n,useSparse),mr=project(M,basis,n);
+  if(useIterative){
+   const kr=sparseProject(K,basis,n,useSparse),mr=sparseProject(M,basis,n,massSparse);
+   for(let i=0;i<basis.length;i++)if(spring[i])for(const [a,v] of basis[i])for(const [b,w] of basis[i])addSparse(kr,a,b,v*spring[i]*w);
+   const solved=solveSparseModes(kr,mr,{...options,count:Math.min(count,n)},eigenSymmetric),modes=solved.modes.filter(m=>m.lambda>0).map((m,i)=>formatMode(m.lambda,m.q,m.residual,i,basis,nodes,M,massSparse));
+   if(!solved.converged)warnings.push('Sparse modal iteration retained unconverged Ritz modes; inspect residuals.');
+   return {status:solved.converged&&modes.length===Math.min(count,solved.subspaceDimension)&&contact?.converged!==false?'CALCULATED':'PARTIAL',modes,warnings,freeDof:n,iterations:solved.iterations,subspaceDimension:solved.subspaceDimension,factorNonzeros:solved.factorNonzeros,algorithm:'SPARSE_SHIFT_INVERT_SUBSPACE',basis:'CONSISTENT_EULER_BERNOULLI_MASS_FROZEN_CONTACT'};
+  }
+  const kr=project(K,basis,n,useSparse),mr=project(M,basis,n,massSparse);
   for(let i=0;i<basis.length;i++)if(spring[i])for(const [a,v] of basis[i])for(const [b,w] of basis[i])kr[a][b]+=v*spring[i]*w;
   const reduced=condenseMassless(kr,mr),D=reduced.M.map((r,i)=>Math.sqrt(r[i]));
   if(D.some(v=>!(v>0)))throw Error('Nonpositive modal mass.');
@@ -74,14 +87,18 @@ export function solveFrameModes({K,M,spring,useSparse,basis,nodes,contact,option
    if(!(lambda>0&&finite(lambda))){warnings.push('Nonpositive modal eigenvalue '+lambda+'; mechanism or unstable stiffness.');continue;}
    const z=eig.vectors.map(r=>r[i]),v=mv(transpose(inv),z).map((x,j)=>x/D[j]),q=mv(reduced.T,v),mass=dot(q,mv(mr,q)),kq=mv(kr,q),mq=mv(mr,q);
    const residual=norm(kq.map((x,j)=>x-lambda*mq[j]))/Math.max(norm(kq),Math.abs(lambda)*norm(mq),1e-30);
-   const physical=basis.map(r=>r.reduce((s,[j,a])=>s+a*q[j],0)),maxU=Math.max(0,...nodes.map((_,j)=>norm(physical.slice(6*j,6*j+3))));
-   const modalMass=dot(q,mq),participation=[0,1,2].map(axis=>{const influence=physical.map((_,j)=>j%6===axis?1:0),mp=mv(M,influence);const gamma=dot(physical,mp)/modalMass;return {factor:gamma,effectiveMassKg:gamma*gamma*modalMass*1000};});
-   const frequencyHz=Math.sqrt(lambda)/(2*Math.PI);
-   modes.push({mode:modes.length+1,eigenvalue:lambda,frequencyHz,periodSec:1/frequencyHz,residual,massNormalized:mass,participation,shape:Object.fromEntries(nodes.map((node,j)=>[node.id,physical.slice(6*j,6*j+6).map(x=>maxU>0?x/maxU:x)]))});
+   modes.push(formatMode(lambda,q,residual,i,basis,nodes,M,massSparse,mass,modes.length));
   }
   if(!eig.converged)warnings.push('Modal Jacobi iteration did not converge.');
   const bad=modes.some(m=>m.residual>(options.residualTolerance??1e-5));
   if(bad)warnings.push('One or more eigenpair residuals exceed configured tolerance.');
   return {status:modes.length&&eig.converged&&!bad&&modes.length===Math.min(count,candidates.length)&&contact?.converged!==false?'CALCULATED':'PARTIAL',modes,warnings,freeDof:n,dynamicDof:reduced.M.length,masslessCondensed:reduced.removed,sweeps:eig.sweeps,basis:'CONSISTENT_EULER_BERNOULLI_MASS_FROZEN_CONTACT'};
  }catch(e){return {status:'PARTIAL',modes:[],warnings:[...warnings,e.message]};}
+}
+
+function formatMode(lambda,q,residual,index,basis,nodes,M,massSparse,mass=1,ordinal=index){
+ const physical=basis.map(r=>r.reduce((s,[j,a])=>s+a*q[j],0)),maxU=nodes.reduce((m,_,j)=>Math.max(m,norm(physical.slice(6*j,6*j+3))),0),multiply=v=>massSparse?sparseMultiply(M,v):mv(M,v);
+ const modalMass=dot(physical,multiply(physical)),participation=[0,1,2].map(axis=>{const influence=physical.map((_,j)=>j%6===axis?1:0),gamma=dot(physical,multiply(influence))/modalMass;return {factor:gamma,effectiveMassKg:gamma*gamma*modalMass*1000};});
+ const frequencyHz=Math.sqrt(lambda)/(2*Math.PI);
+ return {mode:ordinal+1,eigenvalue:lambda,frequencyHz,periodSec:1/frequencyHz,residual,massNormalized:modalMass,participation,shape:Object.fromEntries(nodes.map((node,j)=>[node.id,physical.slice(6*j,6*j+6).map(x=>maxU>0?x/maxU:x)]))};
 }
