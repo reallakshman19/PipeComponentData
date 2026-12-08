@@ -120,3 +120,8 @@ test('wind and spectrum UI projects explicit inputs without JSON or invented cur
  assert.ok(renderDynamicInputs(n).includes('Pseudo-acceleration'));assert.ok(renderDynamicResults({spectrum:{status:'PARTIAL'}}).includes('Missing-mass correction'));
  const blank=advancedSolverInput({},{cases:[]},settings,g,'response-spectrum-3d');assert.equal(blank.settings.responseSpectrum.points,undefined);
 });
+
+import {supportPreset,modelRestraint} from '../src/engine/frame/supportPresets.js';
+import {updateBoundaryPreset} from '../pipetools/js/network3d/boundaryInputs.js';
+test('IR basic supports: guide along X allows axial movement and restrains lateral translation',()=>{const r=supportPreset('GUIDE_X');assert.deepEqual(r,{x:false,y:true,z:true,rx:false,ry:false,rz:false});const p=updateBoundaryPreset({frameSettings:{nodeOverrides:{B:{loads:{x:1000}}}}},'B','BASE','GUIDE_X');const v=solveSpatialFrameKernel(g,{...settings,...p.frameSettings});near(v.results.nodeResults.B.reaction[0],0);assert.ok(v.results.nodeResults.B.displacement[0]>0);assert.equal(v.results.nodeResults.B.displacement[1],0);assert.equal(v.results.nodeResults.B.displacement[2],0);assert.deepEqual(modelRestraint({restraint:'STOP_X'}),supportPreset('STOP_X'));});
+test('IR basic supports: clearing a preset retains signed load and zero spring values',()=>{const n={frameSettings:{nodeOverrides:{B:{loads:{x:-500},springs:{y:0},restraint:{x:true}}}}};const p=updateBoundaryPreset(n,'B','BASE','INHERIT');assert.deepEqual(p.frameSettings.nodeOverrides.B,{loads:{x:-500},springs:{y:0},restraint:{}});});

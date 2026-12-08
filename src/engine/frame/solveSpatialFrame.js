@@ -10,8 +10,7 @@ import { axesTransform3d, cross, dot, localConsistentLoads, localStiffness3d, ma
 import { recoverMemberSections } from './memberRecovery.js';
 import { resolvePressureThrusts } from './pressureThrust.js';
 
-const DOF_KEYS = ['x', 'y', 'z', 'rx', 'ry', 'rz'];
-const restraintOf = (n) => n.meta?.sketcherSupport?.restraint ?? (n.restraint === 'ANCHOR' ? Object.fromEntries(DOF_KEYS.map((k) => [k, true])) : {});
+import {DOF_KEYS,modelRestraint as restraintOf} from './supportPresets.js';
 function normalizeMomentKeys(nodeLoads = {}, caseLoads = {}) {
   const norm = (src) => {
     const out = { ...(src || {}) };
@@ -108,7 +107,8 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
       mechanical[d] += f;
       spring[d] = springs[key] ?? 0;
       if(!Number.isFinite(spring[d])||spring[d]<0||!Number.isFinite(f))throw Error('Invalid nodal load or spring on '+n.id);
-      if ((o.restraint?.[key] ?? r[key]) === true || movement[key] !== undefined) {
+      if(movement[key]!=null&&!Number.isFinite(movement[key]))throw Error('Invalid imposed movement on '+n.id);
+      if ((o.restraint?.[key] ?? r[key]) === true || movement[key] != null) {
         fixed.set(d, movement[key] ?? 0);
       }
     });

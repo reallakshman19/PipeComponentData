@@ -2,7 +2,7 @@ import { MM_PER_FT } from '../units.js';
 import { resolveRackLineSection } from '../props/catalogBridge.js';
 import { resolveMaterialProperties } from '../props/materialProps.js';
 
-const anchorRestraint = { x: true, y: true, z: true, rx: true, ry: true, rz: true };
+import {supportPreset,SUPPORT_PRESETS} from '../frame/supportPresets.js';
 
 export function projectRackLineToCanonical(line = {}, opts = {}) {
   const g = opts.globalSettings || {};
@@ -81,7 +81,7 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
     z: elevZ,
     restraint,
     meta: {
-      ...(tag ? { sketcherSupport: { restraint: restraint === 'ANCHOR' ? anchorRestraint : { z: true }, supportTag: tag }, rackGroup: `${tag}-T${tier}` } : {}),
+      ...(tag ? { sketcherSupport: { restraint: supportPreset(restraint==='ANCHOR'?'ANCHOR':SUPPORT_PRESETS.includes(line.supportPreset??g.supportPreset)?(line.supportPreset??g.supportPreset):'VERTICAL'), supportTag: tag }, rackGroup: `${tag}-T${tier}` } : {}),
       sketcherType: restraint.toLowerCase(),
     },
   }));

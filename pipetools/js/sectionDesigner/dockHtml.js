@@ -119,6 +119,7 @@ function renderMiscConfig(state, struct, clearance) {
         <option value="envelope" ${struct.spacingMethod === 'envelope' ? 'selected' : ''}>Envelope</option>
       </select>
     </div>
+    <label>Rack support preset <select data-sd-global="supportPreset" data-type="string">${['VERTICAL','GUIDE_X','GUIDE_Y','GUIDE_Z','PIN','ANCHOR','FREE'].map(k=>`<option ${k===(state.globalSettings.supportPreset??'VERTICAL')?'selected':''}>${k}</option>`).join('')}</select></label>
     <label class="sd-chk"><input type="checkbox" data-sd-global="useCatalogPipeWeight" data-type="bool" ${state.globalSettings.useCatalogPipeWeight ? 'checked' : ''} />Use exact catalog dry pipe weight (kg/m) in 3D static analysis</label>
     <label class="sd-chk"><input type="checkbox" data-sd-global="allowFlangeRatioEstimate" data-type="bool" ${state.globalSettings.allowFlangeRatioEstimate ? 'checked' : ''} />Use B16.5 ratio est. if DB missing</label>
   </div>`;
