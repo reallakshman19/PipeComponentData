@@ -7,17 +7,17 @@
 | PR | 8, existing draft |
 | Branch | fix/engineering-foundation-batch-a |
 | Base | d8b1e1a55c3105e5cce4d67b020c247b55fc4c0e |
-| Reviewed production HEAD | 3eb962ddcb38292d79c3b9d641ec9466222711e6 |
+| Reviewed production HEAD | 7b12dc8a80ae5c709b7dbc00ffaf380f01a9efa4 |
 | Main at reconciliation | b62660275379df8610cbaad8f9bcd01942535b44 |
 | PR status | OPEN DRAFT, unmerged |
-| Current HEAD | Documentation-only successor of tested production HEAD; exact SHA in Git history |
-| Stage | PS-C2-B1 physical rigid boundary recovery |
+| Current HEAD | Documentation successor of 66a27503c02a8c2572dc7739f4ce5a1e83ddabe0 (test-only); exact SHA in Git history |
+| Stage | PS-C2-B2 physical source and result reconciliation |
 | Engineering | Pressure recovery regression and shared interface reconciliation |
-| Validation | Run 48116433793 job 147654987635 on 3eb962d: candidate 140/140, inherited 143/174, static Chromium 1/1; full workflow reconciliation pending |
+| Validation | 9eb93ad exact run 48118072834 job 147660804796: candidate 146/146, inherited 143/174, static Chromium 1/1, Windows Span success; 66a2750 test successor pending |
 | Blocker | Full repo checkout unavailable in sandbox; complete branch reconciliation, integrated CI/browser and licensed project sources unverified |
-| Next action | Reconcile exact-head workflows; correct remaining 31 inherited failures by physical contract; 90 signed three-route comparisons outstanding; no merge |
+| Next action | Check 66a2750 actual subdivision and inherited-contract assertions; integrate remaining source/data and contact compatibility; 90 signed three-route comparisons outstanding; no merge |
 ### Handover in 60 seconds
-Owner-authorized contributor, previously exposed to producer material. Stage PS-C2-A restored pressure recovery, shared beam dispatch, source render/worker parity, catalog census, load-case isolation, body stiffness and dry mass. B5 now recovers exact physical rigid master/slave wrenches including rigid gravity ownership and vendor provenance. Tested production HEAD 3eb962d: 140/140 candidate, 143/174 inherited, Chromium 1/1. Main reconciled by ancestry; exact current workflows still need confirmation. 31 inherited failures remain; no claim of completed solver, blind independence, or 90-component parity. Highest risk: source-owned physical result projection and existing contact/restart contracts. Next: source/geometry and output reconciliation, then integrated benchmark comparison. No merge.
+Owner-authorized contributor; prior producer exposure disclosed. PS-C2-A/B1 corrected pressure, shared beam/worker, load isolation, catalog census and exact rigid-end wrenches. PS-C2-B2 adds source station coverage, physical mass-owner ledger, imported mass provenance and unapplied load trace. Tested 9eb93ad: 146/146 candidate, 143/174 inherited, both Chromium jobs passed. 66a2750 updates six inherited contracts and explicitly meshes the taper; exact results pending. No source record mutated or discarded; no fabricated rigid section stress. Highest risk: remaining shared data and existing contact/restart compatibility; route comparison and physical ledger UI/export verification pending. No merge or completion claim.
 ## 1. Mission and Engineering Intent
 Preserve physical load ownership across Rack, Network and Simplified Analysis. Reuse linear static solver; preserve advanced existing capabilities. No Pipe Span or structural steel work, no merge, no invented engineering properties.
 ## 2. Mission Status
@@ -215,3 +215,23 @@ Next two substantive tasks: (1) reconcile the 31 failures, first source-owned ge
 
 ## PS-C2-B2 — Source station and owner reconciliation
 Stage 2 exposed reviewer / authorized contributor. Current input cce1cd0, Main b626602. Exact head native logs 48116783966: candidate 140/140, inherited 143/174, static Chromium 1/1, Windows Span success. New production changes: project source developed stations and signed elastic sections without duplicate solver elements; separate rigid/no-stress coverage; dry/fluid/insulation mass owner ledger; imported unverified source dry mass retained with provenance warning; orphan/invalid load terms explicitly reported without discarding valid loads. New numerical falsifiers pending native CI. No merge.
+
+### B2 living engineering register additions
+| ID | Type | Priority | Status | Summary | Current PR? |
+|---|---|---|---|---|---|
+| ISS-025 | Defect | P0 | VALIDATED | Missing source station stress/jump projection and rigid coverage; 7b12dc8 + 9eb93ad C1/C2/G1 | Yes |
+| ISS-026 | Defect | P0 | VALIDATED | Imported dry mass without original provenance discarded; retain once, distinguish IMPORTED_UNVERIFIED, owner mass ledger; C3 | Yes |
+| ISS-027 | Defect | P0 | VALIDATED | Orphan/malformed nodal load terms silent or destructive; explicit unapplied trace and valid ordered terms retained; C4 | Yes |
+| ISS-028 | Defect | P1 | IMPLEMENTED | Legacy support/source ID and physical component recovery assertions reconciled with source mapping; 66a2750 native verification pending | Yes |
+| QST-002 | Question | P0 | INVESTIGATING | True reducer subdivision invariance: prior G2 checked dense/sparse only, not multiple meshes; extended 66a2750 | Yes |
+| RISK-006 | Risk | P0 | INVESTIGATING | Existing contact/restart/operating tangent and shared material/catalog/loop handoff remaining; full route comparison not executed | Yes |
+| DEC-004 | Decision | P0 | ACCEPTED | Separate physical component/owner results from computational element map; source stations retain child-local axes and explicit rigid coverage, no false stress or duplicate elements. | Yes |
+
+### B2 closure evidence and falsifier execution
+- cce1cd0 exact job 147656243514: 140/140 candidate, 143/174 inherited, both Chromium jobs success. 31 inherited failures known.
+- Production 7b12dc8 and test successor 9eb93ad: native run 48118072834 job 147660804796, 146/146 candidate, 143/174 inherited, 1/1 static Chromium. Windows Span job 147660805473 success. Six independent tests executed: C1 100 kg point mass, 1000 N shear and 50,000 Nmm torsion jump at x=400 mm, anchor [Fz=1000 N,Mx=50000 Nmm,My=-400000 Nmm]; C2 100/200 mm rigid arms, 700 mm flexible core, anchor Mz=-1e6 Nmm; C3 tee 12 kg once, 60/3 mm branch, Fz=120 N, Mx=2000 Nmm, My=-12000 Nmm; C4 invalid/orphan terms retained with warning, Fx=-400 N, Fy=-500 N, Mz=-500000 Nmm, equilibrium; G1 7 kg arc and 1570.7963 mm developed length, 30/5 degree mesh invariant; G2 exact unequal reducer volume/first moment and dense/sparse gravity wrench. All PASS in native. Prior G2 did not actually vary subdivision: corrected by new test (not yet executed).
+- 66a27503c02a8c2572dc7739f4ce5a1e83ddabe0 is TEST-ONLY successor: six inherited assertions use actual physical contract, do not weaken numerical assertions; invalid arm/orphan inputs retain source and partial valid results rather than requiring exception; physical support uses actual supportNodes ID, tee uses solved mass ledger, point-load jump uses componentResults, legacy reducer convergence test now creates 1/4/8/16 true subdivisions. Added genuine 1/2/4/8 unequal reducer mesh × dense/sparse, independent Simpson virtual-work oracle. Expected V=1518436.449235 mm3, dry=11.9197261265 kg, centroid=487.0689655 mm, Fz=119.1972613 N, My=-58057.2867368 Nmm, tip Dz=-0.0533334824722 mm. Exact successor CI 48118554674 pending. Existing inherited monolithic test file remains 730 lines (preexisting 731); no new production module exceeds 197 lines.
+- Source weight without original provenance remains distinct from approved catalog mass; warning emitted. Physical owner ledger and unapplied load records are returned by production solver; dedicated user-facing display, route archive/export and mobile verification NOT_RUN. Source stations use child local axes rather than falsely transforming curved section components into one orientation. No new solver or save/edit restrictions. Work is contributor SELF_REVIEW, not blind independent.
+### Next two tasks
+1. Reconcile 31 inherited failures from last executed native log against 66a2750 results. Fix remaining actual shared material/section handoff, result contracts, existing contact/operating case behaviour. Execute >=3 critical and >=2 general falsifiers per substantial batch.
+2. Verify six independent full-system benchmarks and 90 signed reaction comparisons across 3 routes × 5 load cases × 6 components; source-ledger export, save/reload and desktop/mobile interaction. Source/case identity correction preferred to additional solver methods. No merge.
