@@ -50,3 +50,16 @@ test('actual transferred pipe dimensions remain authoritative in all bundle subm
  let roundtrip=b;for(let i=0;i<20;i++)roundtrip=toggleBundleUnits(toggleBundleUnits(roundtrip,'Imperial'),'SI');
  near(roundtrip.loop.s,b.loop.s);near(roundtrip.loop.stress,b.loop.stress);
 });
+
+import { engineeringSnapshot,restoreEngineeringSnapshot } from '../pipetools/js/storage/engineeringSession.js';
+import { reconcileBundleIds,createRackRow,applyBundleDefaults } from '../pipetools/js/bundle/bundleState.js';
+test('project state roundtrip retains engineering inputs and allocates nonconflicting IDs',()=>{
+ const b=createInitialBundleState();b.rackRows=[{...b.rackRows[0],id:25}];
+ const source={spanInput:{customRow:{nps:16,thicknessMm:21.44}},bundleState:b,sectionDesigner:{lines:[{id:'L1',modulusPsi:29000000}],globalSettings:{anchorDistanceFt:100},structuralSettings:{},loopResults:{old:true},ui:{}},network3d:{customJson:'{}'}};
+ const target={spanInput:{},bundleState:createInitialBundleState(),sectionDesigner:{ui:{}},network3d:{}};
+ restoreEngineeringSnapshot(target,JSON.parse(JSON.stringify(engineeringSnapshot(source))));
+ assert.equal(target.spanInput.customRow.thicknessMm,21.44);assert.equal(target.sectionDesigner.lines[0].modulusPsi,29000000);assert.equal(target.sectionDesigner.loopResults,null);
+ reconcileBundleIds(target.bundleState);assert.ok(createRackRow({units:'SI'}).id>25);
+ const patch={bundleDefaults:{ambientTemp:20}},settings={bundleUnits:'Imperial',bundleDefaults:{ambientTemp:20}};
+ near(applyBundleDefaults(b,settings,patch).globals.ambientTemp,68);
+});

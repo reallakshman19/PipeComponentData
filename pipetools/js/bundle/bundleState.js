@@ -154,3 +154,19 @@ export function hydrateBundleFromHandoff(state, handoff) {
 function round(value, digits) {
   return Number.isFinite(value) ? Number(value.toFixed(digits)) : value;
 }
+
+export function reconcileBundleIds(state={}){
+ nextRackId=1+Math.max(0,...(state.rackRows??[]).map(r=>Number.isFinite(Number(r.id))?Number(r.id):0));
+ nextSimpId=1+Math.max(0,...(state.simpSegments??[]).map(r=>Number.isFinite(Number(r.id))?Number(r.id):0));
+}
+export function applyBundleDefaults(state,settings,patch={}){
+ const next=toggleBundleUnits(state,settings.bundleUnits);
+ const changed=patch.bundleDefaults??{};
+ const units=next.units;
+ const globals={...next.globals};
+ const types={insulationDensity:'dens',ambientTemp:'temp',windForce:'wind'};
+ for(const key of Object.keys(changed))if(Object.hasOwn(settings.bundleDefaults,key)){
+  const value=settings.bundleDefaults[key];globals[key]=units==='Imperial'&&types[key]?convertValue(value,types[key],false):value;
+ }
+ return {...next,globals};
+}

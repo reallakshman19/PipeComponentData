@@ -86,6 +86,7 @@ export function loadSessionState() {
       filters: cleanFilters,
       searchQuery: typeof parsed.searchQuery === 'string' ? parsed.searchQuery : '',
       selectedRowId: parsed.selectedRowId == null ? null : String(parsed.selectedRowId),
+      engineering:parsed.engineering??null,
     };
   } catch {
     s.removeItem(KEYS.session);
@@ -102,6 +103,7 @@ export function saveSessionState(snapshot = {}) {
     filters: snapshot.filters && typeof snapshot.filters === 'object' ? snapshot.filters : null,
     searchQuery: typeof snapshot.searchQuery === 'string' ? snapshot.searchQuery : '',
     selectedRowId: snapshot.selectedRowId == null ? null : String(snapshot.selectedRowId),
+    engineering:snapshot.engineering??null,
     updatedAt: Date.now(),
   };
   try {
