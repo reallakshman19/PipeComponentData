@@ -1,3 +1,4 @@
+import {projectContactResults,projectRigidLinkResults} from './supportResultProjection.js';
 import {physicalOwnerLedger} from './physicalResultProjection.js';
 import {partitionNodeLoadTerms} from './nodalLoads.js';
 import {memberDistributedLoads} from './memberDistributedLoads.js';
@@ -143,6 +144,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
   }]));
 
   const elementResults=recoverFrameMembers(els,u,settings);
+  const contactProjection=projectContactResults(contact.records);
 
   const balance = [0, 0, 0, 0, 0, 0];
   nodes.forEach((n, i) => {
@@ -162,13 +164,13 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     status: explicit.warnings.length || loadTerms.warnings.length || missingThermalMembers.length || incompleteWind || incompletePressure || thrust.warnings.length || !contact.converged || Object.values(rigidMass).some(m=>m.steelKg==null) ? 'PARTIAL' : 'CALCULATED',
     workDone, strainEnergyNmm:workDone,
     loadScale: Math.max(maxLoad, massKg * 9.81, 1),
-    residualMetrics: { freeResidualMax, globalEquilibrium: balance },
+    residualMetrics: { freeResidualMax, globalEquilibrium: balance,contact:contactProjection.residual },
     warnings: [...new Set(warnings)],
     formulaIds: ['EULER_BERNOULLI_3D_12X12', 'SCALED_MIN_DEGREE_LDL', 'VON_MISES_SECTION_RECOVERY'],
     results: {
       nodeResults, elementResults,junctionResults,modal,spectrum,totalMassKg: massKg,thermalLoadBasis:missingThermalMembers.length?'MECHANICAL_ONLY_MISSING_THERMAL':settings.thermalEnabled===false?'THERMAL_DISABLED':'THERMAL_INCLUDED',missingThermalMembers,
       freeResidualMax, globalEquilibrium: balance,
-      pressureThrusts: thrust.records, contact,contactConverged:contact.converged,contactHistory:contact.history??null,caseMechanicalFactor:mf,caseThermalFactor:tf,constraintReactions:solved.constraintReactions??{},rigidResults:Object.fromEntries(Object.entries(solved.rigidResults??{}).map(([id,r])=>[id,{...r,mass:rigidMass[id]??null,kinematicOnly:!Object.hasOwn(rigidMass,id)}])),strainEnergyNmm:workDone,
+      pressureThrusts: thrust.records, contact,contactResults:contactProjection.results,contactSpringEnergyNmm:contactProjection.springEnergyNmm,rigidLinkResults:projectRigidLinkResults(solved.rigidResults??{},nodeResults,explicit.links),contactConverged:contact.converged,contactHistory:contact.history??null,caseMechanicalFactor:mf,caseThermalFactor:tf,constraintReactions:solved.constraintReactions??{},rigidResults:Object.fromEntries(Object.entries(solved.rigidResults??{}).map(([id,r])=>[id,{...r,mass:rigidMass[id]??null,kinematicOnly:!Object.hasOwn(rigidMass,id)}])),strainEnergyNmm:workDone,
       unappliedNodeLoadTerms:loadTerms.unapplied,
       freeDof: free.length, totalDof: nd, solverStatistics: solved.statistics,
     },
@@ -179,6 +181,7 @@ export function solveSpatialFrameKernel(geometry,settings={}){
  // Preserve explicit factor overrides, but honour the existing direct load-case contract.
  // This is input normalization, not a new analysis method.
  settings={...settings,
+  factorCacheSize:settings.factorCacheSize??settings.factorizationCacheSize,
   caseMechanicalFactor:settings.caseMechanicalFactor??(settings.loadCase==='THERMAL_ONLY'?0:1),
   caseThermalFactor:settings.caseThermalFactor??(settings.loadCase==='MECHANICAL_ONLY'?0:1)};
  const prepared=prepareComponentMesh(geometry,settings);

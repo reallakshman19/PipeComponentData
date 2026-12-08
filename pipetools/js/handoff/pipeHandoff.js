@@ -103,8 +103,6 @@ export function toBundleHandoff(row) {
   const entry = SPL2_DB.pipe_schedules[npsKey];
   const schKey = matchBundleSchedule(entry?.schedules, base.scheduleRaw) ?? base.scheduleRaw;
 
-  const matKeys = Object.keys(SPL2_DB.modulus.values);
-  const matKey = base.material === 'SS' ? matKeys.find(k=>k.includes('Austenitic')) : base.material==='CS'?matKeys.find(k=>k.includes('Carbon steels, C')):null;
 
   return {
     ok: true,
@@ -113,9 +111,10 @@ export function toBundleHandoff(row) {
     bundlePatch: {
       nps: npsKey,
       schedule: schKey,
-      material: matKey ?? base.materialRaw ?? '', materialRaw:base.materialRaw, sourceSchedule:base.scheduleRaw, standard:base.standard,source:base.source,sourceRow:base.sourceRow,
+      material: base.materialRaw || null, materialRaw:base.materialRaw, sourceSchedule:base.scheduleRaw, standard:base.standard,source:base.source,sourceRow:base.sourceRow,
       odMm: base.odMm,
       wallMm: base.wallMm,
+      dryWeightKgPerM:base.dryWeightKgPerM,sectionBasis:'SELECTED_DB_RECORD',
     },
   };
 }

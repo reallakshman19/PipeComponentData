@@ -23,6 +23,7 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
  const tolN=settings.contactToleranceN??1e-6,tolU=settings.contactToleranceMm??1e-7,max=settings.contactMaxIterations??80,cacheSize=settings.factorCacheSize??16;
  if(!(tolN>0&&tolU>0&&Number.isInteger(max)&&max>0)||!Number.isInteger(cacheSize)||cacheSize<0||cacheSize>256)throw Error('Invalid contact or factor-cache controls.');
  let last=null,converged=false,iterations=0,warnings=[],failure=null;
+ const stats={factorizations:0,reusedFactorizations:0,linearSolves:0};
  const seeds=[...contacts].sort((a,b)=>dot(rhs.slice(6*a.j,6*a.j+3),a.n)-dot(rhs.slice(6*b.j,6*b.j+3),b.n)||a.sourceId.localeCompare(b.sourceId));
  const attempted=new Set();
  for(let iter=0;iter<(contacts.length?max:1);iter++){
@@ -44,10 +45,11 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
    if(last){warnings.push('Contact active set incompatible: '+failure+'; last equilibrium retained.');break;}
    throw e;
   }
+  for(const key of Object.keys(stats))stats[key]+=s.statistics?.stepCounts?.[key]??0;
   const reactions=s.reactions.map((v,i)=>v+load[i]-rhs[i]),records=contacts.map(c=>{
    const u=s.u.slice(6*c.j,6*c.j+3),normal=c.active?(c.stiffness==null?s.multipliers.get(c.id+':n'):s.elasticReactions.get(c.id+':n'))??0:0;
    const friction=c.active?(c.mode==='STICK'?[0,1].map(k=>s.multipliers.get(c.id+':t'+k)??0):c.mode==='SLIP'?c.slip:[0,0]):[0,0];
-   return {id:c.sourceId,nodeId:c.nodeId,normal:c.n,referenceDisplacementMm:c.t[0].map((v,i)=>v*c.ref[0]+c.t[1][i]*c.ref[1]),mode:c.active?c.mode:'OPEN',active:c.active,normalReactionN:normal,clearanceMm:dot(u,c.n)-c.plane,frictionN:friction,frictionGlobalN:c.t[0].map((x,i)=>x*friction[0]+c.t[1][i]*friction[1]),frictionLimitN:c.mu*Math.max(0,normal),slipMm:c.t.map((t,k)=>dot(u,t)-c.ref[k]),normalStiffnessNPerMm:c.stiffness,normalSpringEnergyNmm:c.active&&c.stiffness!=null?.5*normal*normal/c.stiffness:0};
+   return {id:c.sourceId,nodeId:c.nodeId,normal:c.n,referenceDisplacementMm:c.t[0].map((v,i)=>v*c.ref[0]+c.t[1][i]*c.ref[1]),mode:c.active?c.mode:'OPEN',active:c.active,normalReactionN:normal,clearanceMm:dot(u,c.n)-c.plane,frictionN:friction,slipGlobalMm:c.t[0].map((x,i)=>x*(dot(u,c.t[0])-c.ref[0])+c.t[1][i]*(dot(u,c.t[1])-c.ref[1])),frictionGlobalN:c.t[0].map((x,i)=>x*friction[0]+c.t[1][i]*friction[1]),frictionLimitN:c.mu*Math.max(0,normal),slipMm:c.t.map((t,k)=>dot(u,t)-c.ref[k]),normalStiffnessNPerMm:c.stiffness,normalSpringEnergyNmm:c.active&&c.stiffness!=null?.5*normal*normal/c.stiffness:0};
   });
   last={...s,reactions,fixed:new Map(fixed),records,elasticRows};
   const tensile=contacts.map((c,i)=>({c,q:records[i]})).filter(x=>x.c.active&&x.q.normalReactionN< -tolN).sort((a,b)=>a.q.normalReactionN-b.q.normalReactionN);
@@ -71,7 +73,7 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
  if(last.redundant.length)warnings.push('Redundant equality rows have indeterminate individual reaction sharing: '+last.redundant.join(', '));
  if(ambiguous.size){warnings.push('Coincident ideal contact reactions cannot be uniquely assigned; total node reactions retained.');last.records.forEach((q,i)=>{if(ambiguous.has(contacts[i].id))q.reactionSharing='INDETERMINATE';});}
  if(!converged)warnings.push('General contact iteration did not converge; retained last equilibrium iterate.');
- return {...last,contact:{converged:converged&&!ambiguous.size,iterations,records:last.records,model:'GENERAL_CONSTRAINT_SINGLE_INCREMENT_COULOMB',warnings},constraintReactions:Object.fromEntries(last.multipliers),contactTangentRows:last.elasticRows};
+ return {...last,statistics:{...last.statistics,...stats},contact:{converged:converged&&!ambiguous.size,iterations,records:last.records,model:'GENERAL_CONSTRAINT_SINGLE_INCREMENT_COULOMB',warnings},constraintReactions:Object.fromEntries(last.multipliers),contactTangentRows:last.elasticRows};
 }
 export function solveGeneralContact(problem){
  const {nodes,settings}=problem,specs=resolveContactSpecs(nodes,settings);

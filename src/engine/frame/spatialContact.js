@@ -43,7 +43,8 @@ export function solveSpatialContact({K,rhs,fixed,spring,nodes,settings,useSparse
   const records=contacts.map(c=>{
     const normal=c.active?c.sign*constraint[c.d]:0;
     const friction=c.active?c.t.map((d,j)=>fixed.has(d)?0:c.mode==='STICK'?constraint[d]:c.mode==='SLIP'?c.slip[j]:0):[0,0];
-    return {id:c.id,nodeId:c.nodeId,axis:axes[c.d%6],sign:c.sign,active:c.active,mode:c.active?c.mode:'OPEN',normalReactionN:normal,clearanceMm:c.sign*u[c.d]+c.gap,frictionN:friction,frictionLimitN:c.mu*Math.max(0,normal),slipMm:c.t.map((d,j)=>fixed.has(d)?0:u[d]-c.ref[j])};
+    const n=axes.map((_,i)=>i===c.d%6?c.sign:0),fGlobal=[0,0,0],slipGlobal=[0,0,0];c.t.forEach((d,j)=>{fGlobal[d%6]=friction[j];slipGlobal[d%6]=fixed.has(d)?0:u[d]-c.ref[j];});
+    return {id:c.id,nodeId:c.nodeId,normal:n,frictionGlobalN:fGlobal,slipGlobalMm:slipGlobal,axis:axes[c.d%6],sign:c.sign,active:c.active,mode:c.active?c.mode:'OPEN',normalReactionN:normal,clearanceMm:c.sign*u[c.d]+c.gap,frictionN:friction,frictionLimitN:c.mu*Math.max(0,normal),slipMm:c.t.map((d,j)=>fixed.has(d)?0:u[d]-c.ref[j])};
   });
   last={...solution,fixed:fx,free,reactions,residual,records};
   let changed=false;

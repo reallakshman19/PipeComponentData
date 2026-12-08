@@ -142,13 +142,14 @@ export function hydrateBundleFromHandoff(state, handoff) {
   if (!handoff?.ok || !handoff.bundlePatch) return state;
   const { nps, schedule, material } = handoff.bundlePatch;
   const sectionRef={...handoff.bundlePatch,id:handoff.sourceId};
+  const update=row=>({...row,nps,sch:schedule,mat:material??row.mat,sectionRef,materialLink:material?null:row.materialLink,materialProps:material?null:row.materialProps,handoffMaterialWarning:material?null:'Selected database pipe has no material designation; receiving calculator material selection retained.'});
   const rackRows = state.rackRows.length
-    ? state.rackRows.map((row, idx) => idx === 0 ? { ...row, nps, sch: schedule, mat: material, sectionRef } : row)
-    : [createRackRow({ units: state.units, nps, sch: schedule, mat: material, sectionRef })];
+    ? state.rackRows.map((row, idx) => idx === 0 ? update(row) : row)
+    : [update(createRackRow({ units: state.units, mat:state.loop.mat }))];
   return {
     ...state,
-    loop: { ...state.loop, nps, sch: schedule, mat: material, sectionRef,materialLink:null,materialProps:null },
-    simpHeader: { ...state.simpHeader, nps, sch: schedule, mat: material, sectionRef,materialLink:null,materialProps:null },
+    loop: update(state.loop),
+    simpHeader: update(state.simpHeader),
     rackRows,
     handoffSource: sectionRef,
   };

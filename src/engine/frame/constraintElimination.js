@@ -46,7 +46,7 @@ export function solveLinearConstraints({K,rhs,spring,useSparse,transform,dimensi
   for(const [j,k] of (useSparse?red[i]:red[i].entries()))if(k!==0)for(const [a,v] of T[i])for(const [b,w] of T[j]){if(useSparse)addSparse(fK,a,b,k*v*w);else fK[a][b]+=k*v*w;}
  }
  const freeIds=free.map((_,i)=>i),zero=Array(free.length).fill(0);
- let solved;
+ let solved,stepCounts={factorizations:0,reusedFactorizations:0,linearSolves:0};
  if(factorCache&&factorCacheSize>0&&free.length){
   // K, physical transform and springs are invariant in this contact solve.
   // Exact tangent basis and active elastic rows identify the reduced matrix.
@@ -54,8 +54,9 @@ export function solveLinearConstraints({K,rhs,spring,useSparse,transform,dimensi
   let engine=factorCache.get(key);
   if(engine){factorCache.delete(key);factorCache.set(key,engine);}
   else{engine=createReusableFrameSolver(fK,{sparse:useSparse,pivotTolerance,cacheSize:1});factorCache.set(key,engine);if(factorCache.size>factorCacheSize)factorCache.delete(factorCache.keys().next().value);}
-  solved=engine.solve(fload,new Map(),zero);
+  const before={...engine.metrics};solved=engine.solve(fload,new Map(),zero);for(const key of Object.keys(stepCounts))stepCounts[key]=engine.metrics[key]-before[key];
  }else solved=free.length?(useSparse?solveSparseSystem(fK,fload,freeIds,new Map(),zero,{pivotTolerance}):solveDenseScaled(fK,fload,freeIds,new Map(),zero,pivotTolerance)):{u:[],statistics:{algorithm:'all-constrained'}};
+ if(free.length&&!(factorCache&&factorCacheSize>0))stepCounts={factorizations:1,reusedFactorizations:0,linearSolves:1};
  const q=T.map((row,i)=>u0[i]+dotRow(row,solved.u)),u=transform.map(row=>dotRow(row,q));
  const gradient=(useSparse?sparseMultiply(red,q):mv(red,q)).map((v,i)=>v-rload[i]),remaining=[...gradient],multipliers=new Map(constraints.map(c=>[c.id,0]));
  // Rows have unit pivot and zeros in previous pivots. Recover original multipliers.
@@ -65,5 +66,5 @@ export function solveLinearConstraints({K,rhs,spring,useSparse,transform,dimensi
  for(const c of constraints)for(const [i,v] of c.row)reactions[i]+=v*(multipliers.get(c.id)??0);
  const residual=Math.max(0,...remaining.map(Math.abs));
  const modalBasis=returnBasis?transform.map(row=>{const out=new Map();for(const [i,a] of row)for(const [j,b] of T[i])acc(out,j,a*b);return [...out];}):undefined;
- return {u,reactions,multipliers,elasticReactions,redundant,residual,free,modalBasis,statistics:{...solved.statistics,physicalDof:nd,reducedDof:dimension,independentConstraintCount:elimination.length,freeDof:free.length}};
+ return {u,reactions,multipliers,elasticReactions,redundant,residual,free,modalBasis,statistics:{...solved.statistics,stepCounts,physicalDof:nd,reducedDof:dimension,independentConstraintCount:elimination.length,freeDof:free.length}};
 }

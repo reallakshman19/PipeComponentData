@@ -118,9 +118,9 @@ export function bindNetworkEngineeringEditors(host,state,geom,actions){
 }
 export function renderContactResults(res){
   const results=res?.results,rows=Object.values(results?.contactResults??{}),h=results?.contactHistory;
-  if(!h)return '';
+  if(!rows.length)return '';
   return `<section class="bundle-card"><h4>Nonlinear support contact results</h4>
-  <p>Path: ${esc(h.path)} · Mechanical ${format(h.mechanicalFactor*100)}% · Thermal ${format(h.thermalFactor*100)}% · ${esc(h.acceptedSteps)} accepted steps / ${esc(h.iterations)} iterations · ${results.contactConverged?'Converged':'Last converged partial load stage'}</p>
+  <p>Path: ${esc(h?.path??results.contact?.model??'Single increment')} · ${h?`Mechanical ${format(h.mechanicalFactor*100)}% · Thermal ${format(h.thermalFactor*100)}% · ${esc(h.acceptedSteps)} accepted steps / ${esc(h.iterations)} iterations · `:''}${results.contactConverged?'Converged':h?.resultBasis==='DIRECT_FULL_TARGET_PATH_INCOMPLETE'?'Direct full-target equilibrium; load history incomplete':'Nonconverged equilibrium iterate'}</p>
   <div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Node</th><th>State</th><th>Normal (N)</th><th>Signed clearance (mm)</th><th>Friction (N)</th><th>Limit (N)</th><th>Fx / Fy / Fz (N)</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.contactId??r.nodeId)}</td><td>${esc(r.state)}</td><td>${format(r.normalReactionN)}</td><td>${format(r.separationMm)}</td><td>${format(r.tangentialReactionN)}</td><td>${format(r.frictionLimitN)}</td><td>${r.forceN.map(format).join(' / ')}</td></tr>`).join('')}</tbody></table></div>
-  <p>Incremental friction work estimate: ${format(h.frictionWorkEstimateNmm)} N·mm. Negative clearance for an elastic contact represents spring compression.</p></section>`;
+  <p>Incremental friction work estimate: ${format(h?.frictionWorkEstimateNmm)} N·mm. Negative clearance for an elastic contact represents spring compression.</p></section>`;
 }

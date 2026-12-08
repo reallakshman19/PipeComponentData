@@ -1,7 +1,7 @@
 // A precise JS translation of Kellogg simplified loop algorithm
 // from "005-20 Calculations\005-207 Master spreadsheets\5900R-GL-L-CA-0000_A00.Loop Calculations.xlsm"
 
-export function calcLoopFromSpreadsheet(S, G, H, W, D, t, E_msi, e_100ft, SA) {
+export function calcLoopFromSpreadsheet(S, G, H, W, D, t, E_msi, e_100ft, SA, hotE_msi) {
     // V variables map:
     // V23 = D (in)
     // V24 = t (in)
@@ -55,7 +55,7 @@ export function calcLoopFromSpreadsheet(S, G, H, W, D, t, E_msi, e_100ft, SA) {
     const Fx = Ix === 0 ? 0 : (E_psi * I * ds) / (Ix * Math.pow(12, 3));
 
     // V56 (Hot Fx): Scale factor (usually ~0.8)
-    const Fhot = Fx * 0.8; // Simplification since AB14/AB15 is hot/cold modulus ratio usually
+    const Fhot = Number.isFinite(hotE_msi)&&hotE_msi>0&&E_msi>0?Fx*hotE_msi/E_msi:null;
 
     // V57 (Fz): =V55 * V46 / V31
     const Fz = G === 0 ? 0 : (Fx * Z_bar) / G;
@@ -69,7 +69,7 @@ export function calcLoopFromSpreadsheet(S, G, H, W, D, t, E_msi, e_100ft, SA) {
     const Sb = Z_sec === 0 ? 0 : (Z_bar * 12 * Fx * beta) / Z_sec;
 
     // V60 (Max Stress): =MAX(Sa, Sb)
-    const max_stress = Math.max(Sa, Sb);
+    const max_stress = Math.max(Math.abs(Sa), Math.abs(Sb));
     const status = max_stress <= SA ? "PASS" : "FAIL";
 
     return {

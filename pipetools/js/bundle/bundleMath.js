@@ -31,7 +31,7 @@ export function scheduleListForNps(nps,rows=[]){
 }
 export function bundlePipeSection(row={},rows=[]){
  const ref=row.sectionRef,active=ref&&parseNps(ref.nps)===parseNps(row.nps)&&normalizeSchedule(ref.schedule)===normalizeSchedule(row.sch);
- if(active)return {odMm:ref.odMm,wallMm:ref.wallMm,sourceId:ref.id??null,basis:ref.sectionBasis??'SELECTED_DB_RECORD',weightKgPerM:ref.dryWeightKgPerM??null,warnings:[]};
+ if(active)return {odMm:ref.odMm,wallMm:ref.wallMm,sourceId:ref.id??null,basis:ref.sectionBasis??'SELECTED_DB_RECORD',weightKgPerM:ref.dryWeightKgPerM??null,warnings:row.handoffMaterialWarning?[row.handoffMaterialWarning]:[]};
  const db=resolveCatalogPipe(row.nps,row.sch,{pipeRows:rows});
  if(!db.missing)return {odMm:db.odMm,wallMm:db.wallMm,sourceId:db.sourceId,weightKgPerM:db.weightKgPerM,basis:'NORMALIZED_DB',warnings:[]};
  if(db.dataSource!=='MISSING_DATA')return {odMm:null,wallMm:null,sourceId:null,basis:db.dataSource,warnings:['Exact catalog dimensions conflict or are invalid.']};
@@ -122,9 +122,9 @@ export function resolveBundleMaterial(row,tempF,installF){
  const link=row.materialLink;
  if(link){const options={...link.options},tInstall=installF??link.tInstallF,changed=Math.abs(tempF-link.tOperateF)>1e-6||Math.abs(tInstall-link.tInstallF)>1e-6;
   if(changed){if(options.modulusPsi!=null)options.modulusPsi=options.materialCurves?.modulusPsi?undefined:0;if(options.expansionInPer100ft!=null){if(options.materialCurves?.expansion)delete options.expansionInPer100ft;else options.expansionInPer100ft='unavailable';}}
-  const p=resolveMaterialProperties(link.material,tempF,tInstall,options);return {ec:p.E_psi===null?null:p.E_psi/1e6,exp:p.expansionInPer100ft,warnings:[...p.warnings,...(changed?['Linked temperature changed; constant supplied properties require a matching temperature or sourced curve.']:[])]};}
- if(row.materialProps)return {ec:row.materialProps.E_psi==null?null:row.materialProps.E_psi/1e6,exp:row.materialProps.expansionInPer100ft,warnings:row.materialProps.warnings??[]};
- const p=resolveMaterialProperties(row.mat,tempF,installF,{rangePolicy:'unavailable'});return {ec:p.E_psi===null?null:p.E_psi/1e6,exp:p.expansionInPer100ft,warnings:p.warnings,materialBasis:p};
+  const p=resolveMaterialProperties(link.material,tempF,tInstall,options);return {ec:p.E_psi===null?null:p.E_psi/1e6,referenceEc:p.referenceE_psi==null?null:p.referenceE_psi/1e6,exp:p.expansionInPer100ft,warnings:[...p.warnings,...(changed?['Linked temperature changed; constant supplied properties require a matching temperature or sourced curve.']:[])]};}
+ if(row.materialProps)return {ec:row.materialProps.E_psi==null?null:row.materialProps.E_psi/1e6,referenceEc:row.materialProps.referenceE_psi==null?null:row.materialProps.referenceE_psi/1e6,exp:row.materialProps.expansionInPer100ft,warnings:row.materialProps.warnings??[]};
+ const p=resolveMaterialProperties(row.mat,tempF,installF,{rangePolicy:'unavailable'});return {ec:p.E_psi===null?null:p.E_psi/1e6,referenceEc:p.referenceE_psi==null?null:p.referenceE_psi/1e6,exp:p.expansionInPer100ft,warnings:p.warnings,materialBasis:p};
 }
 export function solveLoop(state) {
   const isSI = state.units === 'SI';
@@ -149,11 +149,15 @@ export function solveLoop(state) {
     const I=Math.PI/64*(dIn**4-(dIn-2*tIn)**4),force=Math.max(...frame.anchorReactions.map(n=>Math.abs(n.reaction[0])))/N_PER_LBF;
     return {valid:true,isSI,physical:true,ecDisplay:convertOut(ec,'mod',isSI),expDisplay:convertOut(expRate,'exp',isSI),odDisplay:convertOut(dIn,'lenSm',isSI),wallDisplay:convertOut(tIn,'lenSm',isSI),inertiaDisplay:convertOut(I,'inertia',isSI),beta:null,totalLengthDisplay:convertOut(S+2*H,'lenLg',isSI),netExpDisplay:convertOut(expRate*S/100,'lenSm',isSI),fxDisplay:convertOut(force,'force',isSI),fhotDisplay:null,fzDisplay:null,saDisplay:convertOut(frame.stressPsi,'stress',isSI),sbDisplay:null,status:frame.status==='PASSED'?'PASS':'FAIL',sectionBasis:section.basis,sourceId:section.sourceId,warnings:[...props.warnings,...section.warnings,...frame.warnings,'Guide distance is not applied in fixed-anchor nominal frame mode.'],canvasDims:{s:S,g:G,h:H,w:W,specs:{nps:lp.nps,sch:lp.sch,tempF:Math.round(tempF),mat:lp.mat}}};
   }
-  const res = calcLoopFromSpreadsheet(S, G, H, W, dIn, tIn, ec, expRate, sa);
+  const cold=props.referenceEc;
+  if(!(cold>0))return {valid:false,error:'Legacy loop requires a reference modulus at installation temperature.',wallDisplay:convertOut(tIn,'lenSm',isSI),warnings:[...props.warnings,...section.warnings]};
+  const res = calcLoopFromSpreadsheet(S, G, H, W, dIn, tIn, cold, expRate, sa,ec);
   return {
     valid: true,
     isSI,
-    ecDisplay: convertOut(ec, 'mod', isSI),
+    ecDisplay: convertOut(cold, 'mod', isSI),
+    hotModulusDisplay:convertOut(ec,'mod',isSI),
+    governingStressDisplay:convertOut(res.max_stress,'stress',isSI),utilization:res.max_stress/sa,
     expDisplay: convertOut(expRate, 'exp', isSI),
     odDisplay: convertOut(dIn, 'lenSm', isSI),
     wallDisplay: convertOut(tIn, 'lenSm', isSI),

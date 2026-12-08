@@ -17,7 +17,7 @@ export function cylinderPressureStress({odMm,wallMm,internalMPa,externalMPa=0}={
 // Compatibility alias: one pressure-design equation implementation, not two.
 export function pressureDesignThickness(input={}){
  const {weldEfficiency,weldReduction,y,...other}=input;
- const r=straightPipePressureDesign({...other,qualityFactor:weldEfficiency,weldStrengthFactor:weldReduction,coefficientY:y});
+ const r=straightPipePressureDesign({...other,qualityFactor:weldEfficiency??other.qualityFactor,weldStrengthFactor:weldReduction??other.weldStrengthFactor,coefficientY:y??other.coefficientY});
  if(r.requiredNominalMm==null)return null;
  return {...r,pressureWallMm:r.pressureThicknessMm,ratio:r.utilization,status:r.status==='FAILED'?'EXCEEDS':r.status==='PASSED'?'WITHIN':'PARTIAL',basis:'STRAIGHT_PIPE_INTERNAL_PRESSURE_EQUATION'};
 }

@@ -46,6 +46,7 @@ export function prepareComponentMesh(geometry,settings={}){
   const parent=interval&&member.meta?.useCatalogSection===true?{...resolved.member,meta:{...resolved.member.meta,sourceSection:sectionBasis(resolved.member)}}:resolved.member;
   const sectioned=interval&&member.meta?.useCatalogSection===true?sliceSection(parent,...interval):parent;
   const original=normalizePhysicalInput(sectioned,byId.get(sectioned.startNodeId),byId.get(sectioned.endNodeId),warnings);
+  if(original.meta.bendFactors&&!original.meta.arc&&!original.meta.localPlaneNormal){warnings.push(original.id+': directional fitting factors retained in source but not applied without a defined bend plane; nominal section analysis retained.');original.meta={...original.meta,bendFactors:undefined};incompleteMass=true;}
   sourceSegments.push(original);warnings.push(...resolved.warnings);
   const a=byId.get(original.startNodeId),b=byId.get(original.endNodeId),safe=a&&b?sanitizePhysicalOptions(original,a,b,settings):{member:original,warnings:[],partial:false};
   warnings.push(...safe.warnings);incompleteMass ||= safe.partial;
