@@ -2,6 +2,7 @@ import {effectiveSpanAssets} from './project.js';
 import {analyzeSpan} from './spanAnalysis.js';
 import {renderSpanWorkbench,bindSpanWorkbench,renderSpanCaseComparison} from './workbenchView.js';
 import {renderSpanLayout,bindSpanLayout,spanViewState,captureSpanFocus} from './workstationLayout.js';
+import {MATERIAL_MODULUS} from '../../../src/engine/props/materialCurves.js';
 import {catalogSpanRows} from './engineeringBasis.js';
 import {
   calculatePipeSpan, calculatePipeSpanDetailRows, getPipeSpanSchedules,
@@ -85,7 +86,10 @@ function inputPanel(input,row,pipeRows) {
       <label ${input.service==='WATER'?'':'hidden'}>Operating water density (kg/m³)<input id="span-waterDensityKgM3" type="number" min="0" step="any" value="${esc(input.waterDensityKgM3)}"></label>
       <label ${input.service==='VAPOUR'?'':'hidden'}>Operating gas density (kg/m³)<input id="span-vapourDensityKgM3" type="number" min="0" step="any" value="${esc(input.vapourDensityKgM3)}"></label>
       <label>Insulation<select id="span-insulation">${options(['BARE', 'INSULATED'], input.insulation)}</select></label>
-      <label>Reference material<select id="span-material">${options(['CS', 'SS'], input.material)}</select></label>
+      <label>QMS reference family<select id="span-material">${options(['CS', 'SS'], input.material)}</select></label>
+      <label>Material grade / specification<input id="span-materialGrade" value="${esc(input.materialGrade??'')}" placeholder="Enter grade"></label>
+      <label>Material curve<select id="span-materialCurveKey">${options(['FAMILY',...new Set([...(input.materialCurveKey&&input.materialCurveKey!=='FAMILY'?[input.materialCurveKey]:[]),...Object.keys(MATERIAL_MODULUS.values).filter(k=>MATERIAL_MODULUS.values[k].some(Number.isFinite))])],input.materialCurveKey??'FAMILY')}</select></label>
+      <label>Property source / reference<input id="span-materialPropertySource" value="${esc(input.materialPropertySource??'')}" placeholder="Density / allowable source"></label>
       <label>Operating temperature (°C)<input id="span-temperatureC" type="number" step="any" value="${esc(input.temperatureC??'')}"></label>
       <label>Elastic modulus basis<select id="span-modulusBasis">${options(['AUTO','MATERIAL_TABLE','USER_ENTERED'],input.modulusBasis??'AUTO')}</select></label>
       <details class="span-optional span-field-heading"><summary>Hydrotest / empty case properties</summary><div class="span-fields">
@@ -166,7 +170,7 @@ function readSpanInputs(host, input, resetCustom = false, changedId='',row={},as
   const geometryChanged=changedId==='span-odMm'||changedId==='span-thicknessMm';
   const customRow=resetCustom?null:geometryChanged?{nps,schedule,odMm:numeric('odMm'),thicknessMm:numeric('thicknessMm'),insulationMm:row.insulationMm??null}:input.customRow;
   return normalizePipeSpanInput({
-    ...input, ...constants,customRow,geometrySource,modulusBasis:value('modulusBasis'),temperatureC:numeric('temperatureC'),fluidName:value('fluidName'),thermalAxialMode:value('thermalAxialMode'),installationTemperatureC:numeric('installationTemperatureC'),thermalExpansionMicroPerC:numeric('thermalExpansionMicroPerC'),combinedNormalStressLimitMPa:numeric('combinedNormalStressLimitMPa'),customFluidDensityKgM3:numeric('customFluidDensityKgM3'),hydrotestTemperatureC:numeric('hydrotestTemperatureC'),emptyTemperatureC:numeric('emptyTemperatureC'),hydrotestModulusNmm2:numeric('hydrotestModulusNmm2'),emptyModulusNmm2:numeric('emptyModulusNmm2'),hydrotestAllowableStressNmm2:numeric('hydrotestAllowableStressNmm2'),emptyAllowableStressNmm2:numeric('emptyAllowableStressNmm2'),corrosionMm:numeric('corrosionMm'),millTolerancePct:numeric('millTolerancePct'),gravityCase:value('gravityCase'),testFluidDensityKgM3:numeric('testFluidDensityKgM3'),additionalWeightNPerM:numeric('additionalWeightNPerM'),
+    ...input, ...constants,customRow,geometrySource,materialGrade:value('materialGrade'),materialCurveKey:value('materialCurveKey'),materialPropertySource:value('materialPropertySource'),modulusBasis:value('modulusBasis'),temperatureC:numeric('temperatureC'),fluidName:value('fluidName'),thermalAxialMode:value('thermalAxialMode'),installationTemperatureC:numeric('installationTemperatureC'),thermalExpansionMicroPerC:numeric('thermalExpansionMicroPerC'),combinedNormalStressLimitMPa:numeric('combinedNormalStressLimitMPa'),customFluidDensityKgM3:numeric('customFluidDensityKgM3'),hydrotestTemperatureC:numeric('hydrotestTemperatureC'),emptyTemperatureC:numeric('emptyTemperatureC'),hydrotestModulusNmm2:numeric('hydrotestModulusNmm2'),emptyModulusNmm2:numeric('emptyModulusNmm2'),hydrotestAllowableStressNmm2:numeric('hydrotestAllowableStressNmm2'),emptyAllowableStressNmm2:numeric('emptyAllowableStressNmm2'),corrosionMm:numeric('corrosionMm'),millTolerancePct:numeric('millTolerancePct'),gravityCase:value('gravityCase'),testFluidDensityKgM3:numeric('testFluidDensityKgM3'),additionalWeightNPerM:numeric('additionalWeightNPerM'),
     handoffSource: resetCustom||geometryChanged?null:input.handoffSource,
     insulationThicknessMm:resetCustom?null:numeric('insulationThicknessMm'),
     nps, schedule, service: value('service'),

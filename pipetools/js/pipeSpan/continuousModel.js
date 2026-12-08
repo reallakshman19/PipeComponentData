@@ -17,9 +17,9 @@ export function mapSectionLineToSpanPatch(line={},globalSettings={},assets={}){
   const insulationMm=numeric(line.insulationThk);
   const fluidName=String(line.service??'').trim();
   const density=numeric(line.fluidDensityKgM3);
-  const service=/^(water|fresh water|sea water)$/i.test(fluidName)&&density===null?'WATER':'CUSTOM';
+  const service=/^(water|fresh water)$/i.test(fluidName)&&density===null?'WATER':'CUSTOM';
   return {nps,schedule,material:/stainless|austenitic|18\s*cr/i.test(line.material||'')?'SS':'CS',
-    service,fluidName,customFluidDensityKgM3:service==='CUSTOM'?density:null,insulation:insulationMm>0?'INSULATED':'BARE',
+    service,fluidName,materialGrade:String(line.material??''),materialCurveKey:'FAMILY',materialPropertySource:'',customFluidDensityKgM3:service==='CUSTOM'?density:null,insulation:insulationMm>0?'INSULATED':'BARE',
     linkedSectionLineId:line.id,handoffSource:null,insulationThicknessMm:insulationMm,
     customRow:{nps,schedule,odMm,thicknessMm,insulationMm,sourceId:db?.sourceId??null}};
 }
@@ -56,6 +56,7 @@ export function buildContinuousSpanModel(input={},result={},assets={}){
     supports=positions.map((x,i)=>({siteId:i?'S'+(i+1):'S1 (Anchor)',chainageMm:x===null?null:x*1000,twoWay:i===0})).filter(s=>Number.isFinite(s.chainageMm)&&s.chainageMm>=0&&s.chainageMm<=endMm);
   }
   if(input.supportIdentityNotice)notices.push(input.supportIdentityNotice);
+  if(input.sectionEditNotice)notices.push(input.sectionEditNotice);
   for(const [i,support] of supports.entries()){
     const identity=input.supportIdentityRecords?.find(q=>q.siteId===support.siteId&&Math.abs(q.chainageMm-support.chainageMm)<1e-6);
     support.supportUid=identity?.uid??'support-'+(i+1);

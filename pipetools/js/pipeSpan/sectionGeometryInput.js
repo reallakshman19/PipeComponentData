@@ -1,12 +1,13 @@
 import {resolveSpanCatalogRow} from './engineeringBasis.js';
 export const spanNumeric=v=>v==null||v===''||typeof v==='boolean'?null:Number.isFinite(Number(v))?Number(v):null;
 const own=(o,k)=>Object.hasOwn(o??{},k);
-const fields=['material','installationTemperatureC','thermalExpansionMicroPerC','modulusBasis','temperatureC','hydrotestTemperatureC','emptyTemperatureC','hydrotestModulusNmm2','emptyModulusNmm2','hydrotestAllowableStressNmm2','emptyAllowableStressNmm2','customFluidDensityKgM3','youngsModulusNmm2','steelDensityGcm3','corrosionMm','millTolerancePct','service','insulation','insulationDensityKgM3','waterDensityKgM3','vapourDensityKgM3','testFluidDensityKgM3','additionalWeightNPerM','allowableStressNmm2','allowableDeflectionMm','allowableIndentationStressNmm2','bearingLengthMm','bearingBaseMmFor42In','bearingBaseOdMm'];
+const fields=['material','materialGrade','materialCurveKey','materialPropertySource','installationTemperatureC','thermalExpansionMicroPerC','modulusBasis','temperatureC','hydrotestTemperatureC','emptyTemperatureC','hydrotestModulusNmm2','emptyModulusNmm2','hydrotestAllowableStressNmm2','emptyAllowableStressNmm2','customFluidDensityKgM3','youngsModulusNmm2','steelDensityGcm3','corrosionMm','millTolerancePct','service','insulation','insulationDensityKgM3','waterDensityKgM3','vapourDensityKgM3','testFluidDensityKgM3','additionalWeightNPerM','allowableStressNmm2','allowableDeflectionMm','allowableIndentationStressNmm2','bearingLengthMm','bearingBaseMmFor42In','bearingBaseOdMm'];
 const lerp=(a,b,t)=>a===null||b===null?null:a+(b-a)*t;
 
 export function sectionInput(record,base,t=0){
   if(!record)return base.input;
   const patch=Object.fromEntries(fields.filter(k=>own(record,k)).map(k=>[k,record[k]]));
+  if(own(record,'material')&&record.material!==base.input.material){if(!own(record,'materialCurveKey'))patch.materialCurveKey='FAMILY';if(!own(record,'materialGrade'))patch.materialGrade='';if(!own(record,'materialPropertySource'))patch.materialPropertySource='';}
   const type=record.kind??'PIPE',source=record.geometrySource??'EXPLICIT';
   const nps=own(record,'nps')?record.nps:base.input.nps;
   const schedule=own(record,'schedule')?record.schedule:base.input.schedule;

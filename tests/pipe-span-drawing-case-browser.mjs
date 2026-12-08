@@ -54,5 +54,14 @@ export async function exerciseDrawingAndCaseEdits(page,workspace){
  assert.equal(thermal.status,'CALCULATED');near(thermal.peakAxialStressMPa,-27.7e6*psi*2.7/1200);near(thermal.freeExpansionMm,13.5);near(thermal.forceResidualN,0);near(thermal.maxRestraintDisplacementMm,0);
  await $('[data-span-result="stress"]').click();assert.match(await $('#span-result-stress').innerText(),/Axial thermal and combined normal stress/);
  await page.screenshot({path:path.join(workspace,'actual-thermal-case.png')});
+ // Independent UI route: reset explicit supports to declared automatic bays.
+ await $('#span-support-auto').click();await wait();assert.equal(await $('#span-support-positions').inputValue(),'');
+ await edit('#span-cont-csv','3,3');assert.equal(await svg.locator('[data-support-id]').count(),3);
+ await editor('pipe');await $('#span-section-add').click();await wait();await $('#span-reducer-add').click();await wait();
+ await edit('[data-section-index="1"][data-section-field="startM"]',2);await edit('[data-section-index="1"][data-section-field="endM"]',3);
+ await $('[data-span-split-reducer="1"]').click();await wait();assert.equal(await $('[data-section-record]').count(),3);
+ await editor('loads');await $('#span-component-add').click();await wait();await edit('[data-component-index="0"][data-component-field="chainageM"]',4);await edit('[data-component-index="0"][data-component-field="massKg"]',100);
+ await select('[data-component-index="0"][data-component-field="stiffnessMode"]','USER_EI');await edit('[data-component-index="0"][data-component-field="stiffnessLengthM"]',1);await edit('[data-component-index="0"][data-component-field="bendingEI_Nmm2"]',1e13);
+ const componentReport=await saveReport('interactive-component-EI.json');assert.equal(componentReport.status,'CALCULATED');assert.ok(componentReport.sections.some(s=>s.stiffnessBasis==='COMPONENT_USER_EI'&&s.EI_Nmm2===1e13));
  console.log('DRAWING_CASE_PROOF '+JSON.stringify({reducerBothModes:true,endpointEdit:true,movePreview:true,cancel:true,undo:true,redo:true,cases:rows,axialStressMPa:thermal.peakAxialStressMPa,combinedMPa:thermal.peakCombined.absoluteMPa,forceResidualN:thermal.forceResidualN}));
 }

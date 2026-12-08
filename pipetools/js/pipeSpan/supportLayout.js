@@ -40,3 +40,38 @@ export function reconcileSupportChainages(model,input,raw){
   const ambiguous=remaining.length>0&&fresh.some(s=>s.uid===null);
   return emit(next,input,{supportPositionsCsv:text,supportIdentityNotice:ambiguous?'Bulk support edit replaced unmatched identities; review restraint properties at newly entered positions.':''});
 }
+
+export function automaticSupportPositions(raw){
+  const tokens=String(raw??'').trim().split(/[,\s]+/).filter(Boolean).map(Number);
+  if(!tokens.length||tokens.some(x=>!Number.isFinite(x)||x<=0))return null;
+  const xs=[0];for(const length of tokens){xs.push(xs.at(-1)+length*1000);if(!Number.isFinite(xs.at(-1)))return null;}
+  return xs;
+}
+// Declared bays are stiffness zones; explicit support moves do not move them.
+// A same-count automatic bay edit deliberately moves the corresponding supports.
+export function reconcileAutomaticLayout(model,input,raw,reset=false){
+  const old=previous(model,input),text=String(raw),xs=automaticSupportPositions(text);
+  const automatic=input.supportLayoutMode!=='EXPLICIT'&&!String(input.supportPositionsCsv??'').trim();
+  const extra={continuousSpansCsv:text,supportLayoutMode:'AUTO',supportPositionsCsv:''};
+  if(!xs)return {...emit(old,input),...extra,supportIdentityDraft:true,supportLastValidSpansCsv:input.supportLastValidSpansCsv??model.spansCsv};
+  let patch;
+  if(automatic&&!reset&&old.length===xs.length){
+    patch=emit(old.map((s,i)=>({...s,x:xs[i]})),input);
+  }else{
+    const limit=xs.at(-1)+Math.max(0,Number(model.overhangM)||0)*1000;
+    patch=reconcileSupportChainages({...model,endMm:limit},input,xs.map(x=>x/1000).join(','));
+    if(!old.length&&patch.supportOverrides['S1 (Anchor)'])patch.supportOverrides['S1 (Anchor)'].twoWay=true;
+  }
+  // Existing EI factors are tied to declared bays, not physical support ordinal.
+  const oldXs=automaticSupportPositions(input.supportIdentityDraft?input.supportLastValidSpansCsv:model.spansCsv);
+  const overrides=input.spanEIOverrides??{};
+  if(oldXs&&oldXs.length!==xs.length){
+    const oldEnds=[...oldXs],newEnds=[...xs],oh=Number(model.overhangM);
+    if(oh>0){oldEnds.push(oldEnds.at(-1)+oh*1000);newEnds.push(newEnds.at(-1)+oh*1000);}
+    const mapped={};
+    for(let i=0;i<newEnds.length-1;i++){const j=oldEnds.findIndex((a,k)=>a===newEnds[i]&&oldEnds[k+1]===newEnds[i+1]);if(j>=0&&Object.hasOwn(overrides,j))mapped[i]=overrides[j];}
+    patch.spanEIOverrides=mapped;
+    if(Object.keys(mapped).length<Object.keys(overrides).length)patch.supportIdentityNotice=[patch.supportIdentityNotice,'Declared stiffness zones changed; unmatched EI overrides were not transferred.'].filter(Boolean).join(' ');
+  }
+  return {...patch,...extra,supportLastValidSpansCsv:text};
+}

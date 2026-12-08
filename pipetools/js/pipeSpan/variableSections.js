@@ -1,5 +1,6 @@
 import {spanNumeric,sectionInput,resolveReducerEndpoints} from './sectionGeometryInput.js';
 import {calculatePipeSpan} from './calculate.js';
+import {resolveComponentStiffness} from './componentStiffness.js';
 import {supportBearingStressMPa} from './engineeringBasis.js';
 
 export {spanNumeric} from './sectionGeometryInput.js';
@@ -33,8 +34,10 @@ export function buildVariableSections(input,base,bays,endMm,assets={}){
   const resolvedRecords=resolveReducerEndpoints(records,assets,errors);
   const intervals=validateIntervals(resolvedRecords,endMm,errors);
   if(!base.engineering||!(endMm>0))return {sections,errors:[...errors,'Base pipe geometry and load basis are unavailable.'],notices};
+  const stiffness=resolveComponentStiffness(input.componentLoads,endMm);
+  errors.push(...stiffness.errors);notices.push(...stiffness.notices);
   if(errors.length)return {sections,errors,notices};
-  const cuts=new Set([0,endMm,...bays.flatMap(b=>[b.startMm,b.endMm])]);
+  const cuts=new Set([0,endMm,...bays.flatMap(b=>[b.startMm,b.endMm]),...stiffness.zones.flatMap(z=>[z.startMm,z.endMm])]);
   for(const r of intervals){
     cuts.add(r.startMm);cuts.add(r.endMm);
     if(r.kind==='REDUCER'){
@@ -53,13 +56,14 @@ export function buildVariableSections(input,base,bays,endMm,assets={}){
     const ra=record?.kind==='REDUCER'?sectionResult(record,base,assets,fraction(a)):rc;
     const rb=record?.kind==='REDUCER'?sectionResult(record,base,assets,fraction(b)):rc;
     if([ra,rc,rb].some(r=>!r.engineering)){errors.push('Section '+(record?record.index+1:'base')+': '+[ra,rc,rb].find(r=>!r.engineering).warnings.join(' '));continue;}
-    const e=rc.engineering;
+    const e=rc.engineering,componentZone=stiffness.zones.find(z=>mid>=z.startMm&&mid<z.endMm);
     // Linear D and wall yield quadratic annular areas; Simpson integrates weight
     // exactly over each taper cell. Constant EI/Z and uniform cell load are approximations.
     const weight=(ra.engineering.totalWeightNPerM+4*e.totalWeightNPerM+rb.engineering.totalWeightNPerM)/6;
     sections.push({id:'SEG'+i,recordIndex:record?.index??null,kind:record?.kind??'PIPE',startMm:a,endMm:b,factor,
       odMm:rc.row.odMm,wallMm:rc.row.thicknessMm,effectiveWallMm:e.effectiveWallMm,insulationMm:rc.row.insulationMm,
-      startOdMm:ra.row.odMm,endOdMm:rb.row.odMm,sectionModulusMm3:e.sectionModulusMm3,EI_Nmm2:e.E*e.momentOfInertiaMm4*factor,
+      startOdMm:ra.row.odMm,endOdMm:rb.row.odMm,sectionModulusMm3:e.sectionModulusMm3,EI_Nmm2:componentZone?.EI_Nmm2??e.E*e.momentOfInertiaMm4*factor,
+      stiffnessBasis:componentZone?'COMPONENT_USER_EI':'PIPE_SECTION',stiffnessSource:componentZone?.source??null,stiffnessComponentIndex:componentZone?.componentIndex??null,
       weightNPerM:weight,forceN:weight*(b-a)/1000,allowableStressMPa:rc.constants.allowableStressNmm2,
       material:rc.input.material,sourceId:record?.endpointSourceIds?.filter(Boolean).join(' → ')||rc.row.sourceId||null,geometryBasis:record?.endpointSourceIds?'DB_ENDPOINTS':e.geometryBasis,calculation:rc,startCalculation:ra,endCalculation:rb});
   }
@@ -122,7 +126,7 @@ export function recoverSectionStress(model,result){
     if(!s||!(s.sectionModulusMm3>0))continue;
     for(const point of el.stations??[]){
       const stressMPa=point.momentNmm/s.sectionModulusMm3;
-      all.push({...point,sectionId:s.id,stressMPa,allowableMPa:s.allowableStressMPa,utilization:Math.abs(stressMPa)/s.allowableStressMPa});
+      all.push({...point,sectionId:s.id,stressMPa,stressBasis:s.stiffnessBasis==='COMPONENT_USER_EI'?'NOMINAL_PIPE_SCREEN':'PIPE_SECTION',allowableMPa:s.allowableStressMPa,utilization:Math.abs(stressMPa)/s.allowableStressMPa});
     }
   }
   const extreme=k=>all.length?all.reduce((a,b)=>Math.abs(b[k])>Math.abs(a[k])?b:a):null;
