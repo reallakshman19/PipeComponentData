@@ -72,7 +72,7 @@ export function buildContinuousSpanModel(input={},result={},assets={}){
   for(const [i,p] of pointLoads.entries()){
     const x=numeric(p.chainageM),f=numeric(p.forceN);
     if(x===null||f===null||x<0||x*1000>endMm){warnings.push('Point load '+(i+1)+' must have a finite force and lie within the declared pipe length.');continue;}
-    loads.push({chainageMm:x*1000,forceN:f});
+    loads.push({chainageMm:x*1000,forceN:f,pointIndex:i});
   }
   return {spansCsv,overhangM,supportPositionsCsv,supports,bays,sections,pointLoads,components:component.components,warnings,notices,endMm,
     solverInput:warnings.length?null:{supports,loads,liftOff:true,EI_Nmm2,sections:sections.map(({startMm,endMm,EI_Nmm2})=>({startMm,endMm,EI_Nmm2}))}};

@@ -13,7 +13,7 @@ export function createSpanProject(input,assets={},metadata={}){
   const complete={continuousSpansCsv:'6,8,4',overhangM:2.2,gravityCase:'OPERATING',modulusBasis:'USER_ENTERED',corrosionMm:0,millTolerancePct:0,testFluidDensityKgM3:1000,additionalWeightNPerM:0,...normalizePipeSpanInput(input),...input};
   const selected=new Set();
   if(complete.geometrySource==='DB'&&!complete.customRow)selected.add(pipeKey(complete.nps,complete.schedule));
-  for(const s of complete.sectionOverrides??[])if(s.geometrySource==='DB')selected.add(pipeKey(s.nps??complete.nps,s.schedule??complete.schedule));
+  for(const s of complete.sectionOverrides??[]){if(s.geometrySource==='DB'||s.geometrySource==='ENDPOINT_DB')selected.add(pipeKey(s.nps??complete.nps,s.schedule??complete.schedule));if(s.geometrySource==='ENDPOINT_DB')selected.add(pipeKey(s.endNps,s.endSchedule));}
   const ids=new Set((complete.componentLoads??[]).filter(c=>c.massSource==='DB').map(c=>c.kind+'|'+c.sourceId));
   // Retain every matching record, including conflicting source records. Never
   // reduce an ambiguous selection into a seemingly valid one when reopening.

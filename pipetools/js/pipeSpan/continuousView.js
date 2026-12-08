@@ -1,3 +1,4 @@
+import {editSupportLayout} from './supportLayout.js';
 import {renderVariableSectionRegions,bindVariableSectionEvents} from './variableSectionView.js';
 import { renderPhysicalBeamSvg } from '../svg/pipeSpanPhysical.js';
 import {analyzeSpan} from './spanAnalysis.js';
@@ -18,9 +19,10 @@ export function renderContinuousSpanRegions(state, basis, analysis=analyzeSpan(s
   const varRegions=renderVariableSectionRegions(state,model,basis);
   const supportRows=supports.map((s,i)=>tr(['<button type="button" class="span-support-pick" data-span-support-pick="'+esc(s.siteId)+'">S'+(i+1)+'</button>',fmt(s.chainageMm/1000),s.released?'Lift-off':s.stiffnessNPerMm!=null?'Spring':s.twoWay?'2-way':'Bearing',fmt(s.reactionN==null?null:s.reactionN/1000)]));
   const supportProperties=supports.map((s,i)=>'<section class="span-support-props" data-span-support-properties="'+esc(s.siteId)+'" hidden><h4>S'+(i+1)+' properties</h4><div class="span-fields"><label>Two-way <input type="checkbox" data-support-id="'+esc(s.siteId)+'" data-support-field="twoWay" '+(s.twoWay?'checked':'')+'></label><label>Fix rotation <input type="checkbox" data-support-id="'+esc(s.siteId)+'" data-support-field="fixedRotation" '+(s.fixedRotation?'checked':'')+'></label><label>Gap (mm)'+supportInput(s,'gapMm',s.gapMm??0)+'</label><label>Settlement (mm)'+supportInput(s,'settlementMm',s.settlementMm??0)+'</label><label>Spring (N/mm)'+supportInput(s,'stiffnessNPerMm',s.stiffnessNPerMm??'','Rigid')+'</label></div></section>').join('');
-  const supportsEditor='<div class="span-region-head"><h4>Support layout</h4></div><div class="span-fields"><label>Section line<select id="span-section-sync">'+linkOpts+'</select></label><label>Spans (m)<input id="span-cont-csv" value="'+esc(spansCsv)+'"></label><label>Overhang (m)<input id="span-cont-overhang" type="number" step="any" min="0" value="'+esc(overhangM)+'"></label><label>Support chainages (m)<input id="span-support-positions" value="'+esc(model.supportPositionsCsv)+'" placeholder="Span endpoints"></label></div>'+table(['ID','Position m','Type','R kN'],supportRows)+supportProperties+'<p class="span-small">Select a support to edit its properties.</p>';
+  const bayFields=supports.slice(1).map((s,i)=>'<label>Bay '+(i+1)+' (m)<input type="number" min="0.001" step="any" data-span-bay-index="'+i+'" value="'+fmt((s.chainageMm-supports[i].chainageMm)/1000,6)+'"></label>').join('');
+  const supportsEditor='<div class="span-region-head"><h4>Support layout</h4></div><div class="span-fields"><label>Section line<select id="span-section-sync">'+linkOpts+'</select></label><label>Spans (m)<input id="span-cont-csv" value="'+esc(spansCsv)+'"></label><label>Overhang (m)<input id="span-cont-overhang" type="number" step="any" min="0" value="'+esc(overhangM)+'"></label><label>Support chainages (m)<input id="span-support-positions" value="'+esc(model.supportPositionsCsv)+'" placeholder="Span endpoints"></label>'+bayFields+'</div><div class="span-region-head"><button type="button" id="span-support-undo">Undo layout</button><button type="button" id="span-support-redo">Redo layout</button></div>'+table(['ID','Position m','Type','R kN'],supportRows)+supportProperties+'<p class="span-small">Select a support to edit its properties.</p>';
   const loads='<div class="span-region-head"><h4>Point forces</h4><button type="button" id="span-point-add">+ Force</button></div>'+table(['Chainage m','Force N',''],pointLoads.map((p,i)=>tr(['<input type="number" step="any" data-point-index="'+i+'" data-point-field="chainageM" value="'+esc(p.chainageM)+'">','<input type="number" step="any" data-point-index="'+i+'" data-point-field="forceN" value="'+esc(p.forceN)+'">','<button type="button" data-point-delete="'+i+'">Remove</button>'])))+varRegions.components;
-  const stiffness='<h4>Span stiffness multipliers</h4>'+table(['Span','EI multiplier'],model.bays.map((s,i)=>tr([i+1,'<input type="number" min="0.000001" step="any" data-span-ei="'+i+'" value="'+esc(s.factor)+'">'])));
+  const stiffness='<label><input type="checkbox" id="span-show-mesh"> Show section mesh</label><h4>Span stiffness multipliers</h4>'+table(['Span','EI multiplier'],model.bays.map((s,i)=>tr([i+1,'<input type="number" min="0.000001" step="any" data-span-ei="'+i+'" value="'+esc(s.factor)+'">'])));
   const reactions=table(['Support','Chainage m','Reaction kN','Displacement mm','Contact'],supports.map((s,i)=>tr(['S'+(i+1),fmt(s.chainageMm/1000),fmt(s.reactionN==null?null:s.reactionN/1000),fmt(s.displacementMm),s.released?'Lift-off':s.reactionN==null?'Not calculated':'Active'])));
   const bearing=table(['Support','Estimate MPa','Limit MPa','Contact side'],supports.map((s,i)=>tr(['S'+(i+1),fmt(s.bearing?.stressMPa),fmt(s.bearing?.allowableMPa),s.bearing?.transition?'Worst adjacent side':'—'])));
   const peak=stress.peakStress,governing=stress.peakUtilization,def=r.maxDisplacement,exceeded=(governing?.utilization??0)>1||(Number.isFinite(def?.displacementMm)&&Math.abs(def.displacementMm)>basis.constants.allowableDeflectionMm);
@@ -37,15 +39,24 @@ function supportInput(s,field,value,placeholder='') {
   return `<input type="number" step="any" data-support-id="${esc(s.siteId)}" data-support-field="${field}" value="${esc(value)}" placeholder="${esc(placeholder)}">`;
 }
 
-export function bindContinuousSpanEvents(host, state, actions) {
+export function bindContinuousSpanEvents(host, state, actions, analysis=null) {
   if (typeof host?.querySelector !== 'function') return;
   bindVariableSectionEvents(host,state,actions);
+  host.querySelector('#span-support-undo')?.addEventListener('click',()=>actions.undoSpanSupportEdit?.());
+  host.querySelector('#span-support-redo')?.addEventListener('click',()=>actions.redoSpanSupportEdit?.());
+  host.querySelectorAll('[data-span-bay-index]').forEach(el=>el.addEventListener('change',()=>{
+    const m=analysis?.model,i=Number(el.dataset.spanBayIndex),length=Number(el.value);if(!m||!m.supports[i+1])return;
+    try{if(!(length>0))throw Error('Enter a positive bay length.');const explicit=state.spanInput?.supportLayoutMode==='EXPLICIT'||m.supportPositionsCsv.trim();
+      if(explicit){const patch=editSupportLayout(m,state.spanInput,{type:'MOVE',siteId:m.supports[i+1].siteId,chainageMm:m.supports[i].chainageMm+length*1000});(actions.commitSpanSupportEdit??actions.updateSpanInput)(patch);}
+      else {const lengths=m.spansCsv.trim().split(/[,\\s]+/);lengths[i]=String(length);(actions.commitSpanSupportEdit??actions.updateSpanInput)({continuousSpansCsv:lengths.join(',')});}
+    }catch(e){const msg=host.querySelector('#span-drawing-message');if(msg)msg.textContent=e.message;}
+  }));
   host.querySelector('#span-support-positions')?.addEventListener('change',e=>actions.updateSpanInput({supportPositionsCsv:e.target.value,supportLayoutMode:e.target.value.trim()?'EXPLICIT':'AUTO'}));
   host.querySelector('#span-export-svg')?.addEventListener('click',()=>{
     const source=host.querySelector('.pipe-span-physical-drawing svg');if(!source)return;
     const copy=source.cloneNode(true);copy.setAttribute('xmlns','http://www.w3.org/2000/svg');
     const fullHeight=copy.dataset.fullHeight;
-    if(fullHeight){copy.setAttribute('viewBox','0 0 960 '+fullHeight);copy.querySelector('[data-beam-background]')?.setAttribute('height',fullHeight);copy.querySelectorAll('[data-diagram-panel],[data-beam-footer]').forEach(g=>{g.removeAttribute('transform');g.removeAttribute('style');});copy.querySelectorAll('.span-selected-support').forEach(g=>g.classList.remove('span-selected-support'));}
+    if(fullHeight){copy.setAttribute('viewBox','0 0 960 '+fullHeight);copy.querySelector('[data-beam-background]')?.setAttribute('height',fullHeight);copy.querySelectorAll('[data-diagram-panel],[data-beam-footer]').forEach(g=>{g.removeAttribute('transform');g.removeAttribute('style');});copy.querySelectorAll('.span-selected-support,.span-entity-selected').forEach(g=>g.classList.remove('span-selected-support','span-entity-selected'));copy.querySelectorAll('[data-span-move-preview]').forEach(g=>g.remove());}
     const href=URL.createObjectURL(new Blob([copy.outerHTML],{type:'image/svg+xml'}));
     const a=document.createElement('a');a.href=href;a.download='pipe-span-engineering.svg';a.click();setTimeout(()=>URL.revokeObjectURL(href),1000);
   });

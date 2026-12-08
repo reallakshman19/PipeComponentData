@@ -1,3 +1,4 @@
+import {renderSupportMovePreview,clearSupportMovePreview} from './supportMovePreview.js';
 import {escapeSvgText as esc} from '../svg/safe.js';
 import {inspectSpanStation} from './spanAnalysis.js';
 import {editSupportLayout} from './supportLayout.js';
@@ -23,14 +24,18 @@ export function bindDrawingTools(host,state,actions,a){
     output.textContent=pts.length?pts.map(p=>p.side+' '+(p.sectionId??'')+' · x '+num(x/1000)+' m · V '+num(p.shearN/1000)+' kN · M '+num(p.momentNmm/1e6)+' kN·m · δ '+num(p.displacementMm)+' mm · σ '+num(p.stressMPa)+' MPa').join(' | '):'No calculated result at this chainage.';
     output.title=output.textContent;
   };
-  const setChain=x=>{chain.value=num(x/1000,6);write(x);};
+  let moving=false;
+  const moveButton=host.querySelector('#span-support-move');
+  const setChain=x=>{chain.value=num(x/1000,6);write(x);if(moving&&svg)renderSupportMovePreview(svg,a.model,select.value,x);};
+  const setMoving=v=>{moving=v;moveButton?.setAttribute('aria-pressed',String(v));if(moveButton)moveButton.textContent=v?'Apply':'Move';if(!v)clearSupportMovePreview(svg);msg.textContent=v?'Move: choose target on drawing or enter chainage; Apply / Enter, Esc cancels.':'';};
   const change=(type,x=chain.value===''?NaN:Number(chain.value)*1000,siteId=select.value)=>{
-    try{actions.updateSpanInput(editSupportLayout(a.model,state.spanInput,{type,chainageMm:x,siteId}));}
+    try{const patch=editSupportLayout(a.model,state.spanInput,{type,chainageMm:x,siteId});if(type!=='REMOVE'){const positions=patch.supportPositionsCsv.split(',').map(Number),i=positions.findIndex(p=>Math.abs(p-x/1000)<1e-9);host.dispatchEvent(new CustomEvent('span-support-target',{bubbles:true,detail:{siteId:i===0?'S1 (Anchor)':'S'+(i+1),chainageMm:x}}));}setMoving(false);(actions.commitSpanSupportEdit??actions.updateSpanInput)(patch);}
     catch(e){msg.textContent=e.message;msg.title=e.message;msg.scrollIntoView?.({block:'nearest',inline:'nearest'});}
   };
-  chain.addEventListener('input',()=>write(chain.value===''?NaN:Number(chain.value)*1000));
-  select.addEventListener('change',()=>{const s=a.model.supports.find(s=>s.siteId===select.value);if(s)setChain(s.chainageMm);});
-  host.querySelector('#span-support-move')?.addEventListener('click',()=>change('MOVE'));
+  chain.addEventListener('input',()=>{const x=chain.value===''?NaN:Number(chain.value)*1000;write(x);if(moving&&svg)renderSupportMovePreview(svg,a.model,select.value,x);});
+  select.addEventListener('change',()=>{if(moving)setMoving(false);const s=a.model.supports.find(s=>s.siteId===select.value);if(s)setChain(s.chainageMm);});
+  moveButton?.addEventListener('click',()=>{if(moving){change('MOVE');return;}if(!select.value){msg.textContent='Select a support first.';return;}setMoving(true);if(svg)renderSupportMovePreview(svg,a.model,select.value,Number(chain.value)*1000);});
+  host.querySelector('[data-span-workstation]')?.addEventListener('keydown',e=>{if(!moving)return;if(e.key==='Escape'){setMoving(false);e.preventDefault();}else if(e.key==='Enter'&&e.target===chain){change('MOVE');e.preventDefault();}});
   host.querySelector('#span-support-add')?.addEventListener('click',()=>change('ADD'));
   host.querySelector('#span-support-remove')?.addEventListener('click',()=>change('REMOVE'));
   const zoom=host.querySelector('#span-drawing-zoom');
@@ -44,17 +49,19 @@ export function bindDrawingTools(host,state,actions,a){
   };
   let drag=null;
   svg.addEventListener('pointerdown',e=>{
+    if(moving||e.target.closest?.('[data-span-target="reaction"]'))return;
     const g=e.target.closest?.('[data-support-id]');
     if(!g||e.button!==0)return;
     const s=a.model.supports.find(s=>s.siteId===g.dataset.supportId);if(!s)return;
     select.value=s.siteId;select.dispatchEvent(new CustomEvent('change',{bubbles:true,detail:{drag:true}}));setChain(s.chainageMm);
     drag={siteId:s.siteId,start:e.clientX,pointer:e.pointerId};svg.setPointerCapture(e.pointerId);e.preventDefault();
   });
-  svg.addEventListener('pointermove',e=>{if(drag?.pointer!==e.pointerId)return;if(Math.abs(e.clientX-drag.start)>4){const x=fromPointer(e);if(x!==null)setChain(x);}});
+  svg.addEventListener('pointermove',e=>{if(drag?.pointer!==e.pointerId)return;if(Math.abs(e.clientX-drag.start)>4){const x=fromPointer(e);if(x!==null){setChain(x);renderSupportMovePreview(svg,a.model,drag.siteId,x);}}});
   svg.addEventListener('pointerup',e=>{
-    if(drag?.pointer===e.pointerId){const d=drag;drag=null;if(Math.abs(e.clientX-d.start)>4){const x=fromPointer(e);if(x!==null)change('MOVE',x,d.siteId);}svg.dispatchEvent(new CustomEvent('span-support-selected',{bubbles:true}));return;}
+    if(drag?.pointer===e.pointerId){const d=drag;drag=null;clearSupportMovePreview(svg);if(Math.abs(e.clientX-d.start)>4){const x=fromPointer(e);if(x!==null)change('MOVE',x,d.siteId);}svg.dispatchEvent(new CustomEvent('span-support-selected',{bubbles:true}));return;}
     const x=fromPointer(e);if(x!==null)setChain(x);
+    if(!moving){const entity=e.target.closest?.('[data-span-target]');if(entity)svg.dispatchEvent(new CustomEvent('span-entity-focus',{detail:{entity}}));}
   });
-  svg.addEventListener('pointercancel',()=>{drag=null;});
+  svg.addEventListener('pointercancel',()=>{drag=null;setMoving(false);});
   write(chain.value===''?NaN:Number(chain.value)*1000);
 }

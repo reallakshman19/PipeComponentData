@@ -85,7 +85,7 @@ try{
   assert.equal(await page.locator('[data-span-case]').count(),3);
   await mode('analysis');await edit('#span-inspect-chainage',4);assert.match(await page.locator('#span-inspect-result').textContent(),/V .*kN/);
   await select('#span-support-select','S2');await edit('#span-inspect-chainage',5);
-  await page.locator('#span-support-move').click();await wait();assert.equal(await page.locator('#span-support-positions').inputValue(),'0,5');
+  await page.locator('#span-support-move').click();assert.equal(await drawing.locator('[data-span-move-preview]').count(),1);assert.equal(await page.locator('#span-support-positions').inputValue(),'0,6');await page.locator('#span-support-move').click();await wait();assert.equal(await page.locator('#span-support-positions').inputValue(),'0,5');
   await edit('#span-inspect-chainage',2);await page.locator('#span-support-add').click();await wait();assert.equal(await page.locator('#span-support-positions').inputValue(),'0,2,5');
   await select('#span-support-select','S2');await page.locator('#span-support-remove').click();await wait();assert.equal(await page.locator('#span-support-positions').inputValue(),'0,5');
   await drawing.locator('[data-support-id="S2"]').scrollIntoViewIfNeeded();

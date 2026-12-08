@@ -213,3 +213,12 @@ html[data-theme=dark] .span-status.span-attention strong,html[data-theme=dark] .
   .span-workstation .span-input-rail,.span-workstation .span-canvas,.span-workstation .span-result-rail { max-width:100%; }
   .span-workstation .span-result-grid { grid-template-columns:minmax(0,1fr); }
 }
+
+/* One mounted physical drawing shared by both modes. */
+.span-canvas [data-span-drawing-slot="analysis"],.span-canvas [data-span-live-drawing] { min-height:0; min-width:0; display:flex; flex-direction:column; flex:1; }
+.span-canvas [data-span-drawing-slot="sizing"] [data-span-live-drawing] { min-height:340px; max-height:500px; }
+.span-canvas [data-span-drawing-slot="sizing"] .pipe-span-physical-drawing { max-height:450px; }
+.span-workstation svg [data-span-target] { cursor:pointer; user-select:none; }
+.span-workstation svg [data-span-target]:hover,.span-workstation svg [data-span-target]:focus,.span-workstation svg .span-entity-selected { filter:drop-shadow(0 0 2px #38bdf8); }
+.span-workstation .span-focus-field { outline:2px solid #38bdf8; outline-offset:2px; }
+.span-workstation #span-support-move[aria-pressed=true] { border-color:#f59e0b;color:#f59e0b; }

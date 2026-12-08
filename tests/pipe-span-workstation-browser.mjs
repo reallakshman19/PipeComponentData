@@ -12,7 +12,7 @@ export async function exerciseSpanWorkstation(page,workspace){
   const visible=async el=>{await el.waitFor({state:'visible',timeout:10000});assert.ok(await el.isVisible(),await el.toString());};
   const absentProse=async()=>assert.ok(!(await $('[data-span-workstation]').innerText()).includes(legacy));
   await mode('analysis').click();await visible(drawing);await absentProse();
-  await mode('sizing').click();await check('[data-span-mode="sizing"]','true');await visible($('#span-mode-sizing'));assert.ok(!(await drawing.isVisible()));
+  await mode('sizing').click();await check('[data-span-mode="sizing"]','true');await visible($('#span-mode-sizing'));await visible(drawing);assert.equal(await $('#span-mode-sizing .pipe-span-physical-drawing svg').count(),1);assert.equal(await drawing.count(),1);
   await $('#span-detail-toggle').click();await visible($('[data-span-detail-empty]'));
   await $('#span-detail-toggle').click();await page.waitForTimeout(120);
   const s=handSamples[0],sampleFile=path.join(workspace,'workstation-sample.project.json');
@@ -22,7 +22,9 @@ export async function exerciseSpanWorkstation(page,workspace){
   await $('#span-detail-toggle').click();await page.waitForTimeout(120);
   await mode('compare').click();assert.equal(await $('[data-span-case]').count(),3);await absentProse();
   await mode('report').click();await visible($('#span-mode-report'));await visible($('#span-mode-report .pipe-span-trace'));
-  await mode('analysis').click();
+  await mode('analysis').click();await visible(drawing);assert.equal(await $('#span-mode-analysis .pipe-span-physical-drawing svg').count(),1);
+  await drawing.locator('[data-span-target="span"]').first().press('Enter');await check('[data-span-editor="supports"]','true');assert.equal(await page.locator(':focus').getAttribute('data-span-bay-index'),'0');
+  await drawing.locator('[data-span-target="od"]').first().press('Enter');await check('[data-span-editor="pipe"]','true');assert.equal(await page.locator(':focus').getAttribute('id'),'span-odMm');
   await editor('advanced').click();await visible($('#span-youngsModulusNmm2'));const originalE=await $('#span-youngsModulusNmm2').inputValue();
   await $('#span-youngsModulusNmm2').fill(String(Number(originalE)*.9));await $('#span-youngsModulusNmm2').press('Tab');
   await page.waitForTimeout(180);await check('[data-span-editor="advanced"]','true');assert.equal(Number(await $('#span-youngsModulusNmm2').inputValue()),Number(originalE)*.9);

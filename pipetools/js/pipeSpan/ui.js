@@ -48,7 +48,7 @@ export function renderPipeSpanMain(state, actionOrSvg, maybeSvg) {
   captureSpanFocus(target,view);
   target.innerHTML=renderSpanLayout({view,state,input,result,analysis,regions,toolbar:renderSpanWorkbench(state),pipe:inputPanel(input,result.row,viewState.pipeCatalogRows??[]),advanced:advancedPanel(input),sizingCards:resultCards(result),sizingResults:resultTable(result),sketch:result.status==='CALCULATED'?pipeSpanSvg(result,{theme}):'<p class="span-empty">Check geometry.</p>',detail:input.showDetailed?(detailRows.length?renderPipeSpanDetailTable(detailRows):'<p class="span-empty" data-span-detail-empty>No matching catalogue rows in the selected source.</p>'):'',trace:traceTable(result.formulaTrace),handoff:handoffBanner(input)});
   bindPipeSpanInputs(target,actions,input,result.row,assets);
-  bindContinuousSpanEvents(target,viewState,actions);
+  bindContinuousSpanEvents(target,viewState,actions,analysis);
   bindSpanWorkbench(target,state,actions,analysis,assets);
   bindSpanLayout(target,view,analysis,()=>renderSpanCaseComparison(state,analysis,assets));
 }
