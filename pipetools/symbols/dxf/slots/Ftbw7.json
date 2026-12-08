@@ -244,8 +244,7 @@
           "textAnchor": "end",
           "dominantBaseline": "central",
           "fontSize": 140
-        },
-        "artifactBoxes": []
+        }
       }
     }
   }
