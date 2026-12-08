@@ -18,7 +18,7 @@ export function physicalSpanTrace(a){
 export function vibrationTrace(cases){
  return cases.flatMap(c=>{const v=c.vibration;if(!v)return [];const prefix=c.name+' · ',trace=[];
  for(const m of v.frequency.modes)trace.push(row(c.name+'-f'+m.mode,prefix+'Mode '+m.mode,'Kφ = ω²Mφ; f = ω/(2π)',{elements:v.frequency.elements,massKg:v.frequency.totalMassKg,residual:m.residual},m.frequencyHz,'Hz'));
- for(const s of v.fit.rows){trace.push(row(c.name+'-fit-'+s.sectionId,prefix+s.sectionId+' standard LOF','ρv² × FVF / Fv',{source:s.source,category:s.category,odMm:s.odMm,wallMm:s.wallMm,spanM:s.spanM,densityKgM3:s.densityKgM3,velocityMps:s.velocityMps,FVF:s.viscosityFactor,Fv:s.fv,a:s.a,b:s.b,form:s.form},s.lof,'ratio'));
- if(s.refined)trace.push(row(c.name+'-fit-refined-'+s.sectionId,prefix+s.sectionId+' refined LOF','ρv² × FVF / refined Fv',{frequencyHz:s.refined.frequencyHz,Fv:s.refined.fv,a:s.refined.a,b:s.refined.b},s.refinedLof,'ratio'));}
- return trace;});
+ for(const s of v.fit.rows){trace.push(row(c.name+'-fit-'+s.sectionId+'-'+s.zoneId,prefix+s.sectionId+' standard LOF','ρv² × FVF / Fv',{source:s.source,category:s.category,odMm:s.odMm,wallMm:s.wallMm,spanM:s.spanM,zoneId:s.zoneId,flowBasis:s.flowBasis,structuralDensityKgM3:s.structuralDensityKgM3,frequencyBasis:s.frequencyBasis,densityKgM3:s.densityKgM3,velocityMps:s.velocityMps,FVF:s.viscosityFactor,Fv:s.fv,a:s.a,b:s.b,form:s.form},s.lof,'ratio'));
+ if(s.refined)trace.push(row(c.name+'-fit-refined-'+s.sectionId+'-'+s.zoneId,prefix+s.sectionId+' refined LOF','ρv² × FVF / refined Fv',{frequencyHz:s.refined.frequencyHz,Fv:s.refined.fv,a:s.refined.a,b:s.refined.b},s.refinedLof,'ratio'));}
+ return trace.map(r=>({...r,caseName:c.name}));});
 }
