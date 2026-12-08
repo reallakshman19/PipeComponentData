@@ -2,9 +2,11 @@ import {MATERIAL_MODULUS,MATERIAL_EXPANSION} from '../../../src/engine/props/mat
 import {resolveMaterialTableKey,resolveExpansionTableKey} from '../../../src/engine/props/materialProps.js';
 // Preserve the repository transcription, without asserting code-edition conformity.
 export const MATERIAL_CURVE_BLOB='a48e4c32aeaefad3678de8e0c901640245df45ae';
+// A content fingerprint distinguishes edited saved tables from the original blob.
+export function materialContentFingerprint(modulus,expansion){let h=2166136261;for(const c of JSON.stringify([modulus,expansion]))h=Math.imul(h^c.charCodeAt(0),16777619);return 'fnv1a32:'+((h>>>0).toString(16).padStart(8,'0'));}
 export function createMaterialSnapshot(){
  const keys=[...Object.keys(MATERIAL_MODULUS.values),'CS','SS','Carbon Steel','Stainless Steel'];
- return {source:'Repository SPL2 material curves',sourceBlob:MATERIAL_CURVE_BLOB,modulus:MATERIAL_MODULUS,expansion:MATERIAL_EXPANSION,
+ return {source:'Repository SPL2 material curves',sourceBlob:MATERIAL_CURVE_BLOB,contentFingerprint:materialContentFingerprint(MATERIAL_MODULUS,MATERIAL_EXPANSION),modulus:MATERIAL_MODULUS,expansion:MATERIAL_EXPANSION,
    modulusKeys:Object.fromEntries(keys.map(k=>[k,resolveMaterialTableKey(k)])),expansionKeys:Object.fromEntries(keys.map(k=>[k,resolveExpansionTableKey(k)]))};
 }
 function validTable(t){

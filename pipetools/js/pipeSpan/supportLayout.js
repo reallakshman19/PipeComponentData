@@ -10,13 +10,13 @@ function previousRaw(model,input){
   if(input.supportIdentityDraft&&Array.isArray(stored))return stored.map(s=>({siteId:s.siteId,x:s.chainageMm,uid:s.uid,props:{...(input.supportOverrides?.[s.siteId]??{})}}));
   return current;
 }
-function previous(model,input){return normalizeIdentities(previousRaw(model,input),'support','uid',input.supportIdentitySequence).rows;}
+function previous(model,input){const repaired=normalizeIdentities(previousRaw(model,input),'support','uid',input.supportIdentitySequence);repaired.rows.identityNotice=identityNotice(repaired.repairs);return repaired.rows;}
 function emit(list,input,extra={}){
   let seq=Math.max(Number(input.supportIdentitySequence)||0,...list.map(s=>Number(/^support-(\d+)$/.exec(s.uid??'')?.[1])||0),...(input.supportIdentityRecords??[]).map(s=>Number(/^support-(\d+)$/.exec(s.uid??'')?.[1])||0));
   const normalized=normalizeIdentities(list,'support','uid',seq);seq=normalized.sequence;
   const supportIdentityRecords=normalized.rows.map((s,i)=>({siteId:id(i),uid:s.uid,chainageMm:s.x}));
   const supportOverrides=Object.fromEntries(list.map((s,i)=>[id(i),s.props]));
-  return {supportLayoutMode:'EXPLICIT',supportPositionsCsv:list.map(s=>String(s.x/1000)).join(','),supportOverrides,supportIdentityRecords,supportIdentitySequence:seq,supportIdentityDraft:false,supportIdentityNotice:identityNotice(normalized.repairs)||input.supportIdentityNotice||'',...extra};
+  return {supportLayoutMode:'EXPLICIT',supportPositionsCsv:list.map(s=>String(s.x/1000)).join(','),supportOverrides,supportIdentityRecords,supportIdentitySequence:seq,supportIdentityDraft:false,supportIdentityNotice:identityNotice(normalized.repairs)||list.identityNotice||input.supportIdentityNotice||'',...extra};
 }
 export function editSupportLayout(model,input,edit){
   const list=previous(model,input),x=edit.chainageMm,index=list.findIndex(s=>s.siteId===edit.siteId);
@@ -41,7 +41,7 @@ export function reconcileSupportChainages(model,input,raw){
   const remaining=old.filter(s=>!used.has(s.uid)),fresh=next.filter(s=>s.uid===null);
   if(remaining.length===1&&fresh.length===1){const s=fresh[0];s.uid=remaining[0].uid;s.props=remaining[0].props;}
   const ambiguous=remaining.length>0&&fresh.some(s=>s.uid===null);
-  return emit(next,input,{supportPositionsCsv:text,supportIdentityNotice:ambiguous?'Bulk support edit replaced unmatched identities; review restraint properties at newly entered positions.':''});
+  return emit(next,input,{supportPositionsCsv:text,supportIdentityNotice:[old.identityNotice,ambiguous?'Bulk support edit replaced unmatched identities; review restraint properties at newly entered positions.':''].filter(Boolean).join(' ')});
 }
 
 export function automaticSupportPositions(raw){

@@ -14,11 +14,12 @@ export function analyzeSpanVibration(input,a){
    const support=zoneClass(z,s,settings),structuralDensity=s.calculation.engineering.fluidDensityKgM3;
    const result=calculateFIT({...flow.settings,odMm:s.odMm,wallMm:s.wallMm,spanM:z.assessmentSpanM,
      densityKgM3:structuralDensity,supportClass:support.category,frequencyHz:f.value});
-   const localWarnings=[...support.warnings,...result.warnings];
+   const explicitClass=!!settings.supportClass&&settings.supportClass!=='AUTO';
+   const localWarnings=[...support.warnings,...result.warnings.filter(w=>explicitClass||!w.startsWith('Entered support category differs'))];
    if(f.warning)localWarnings.push(f.warning);
    if(settings.phase==='MULTIPHASE'&&Number.isFinite(flow.mixtureDensity)&&Number.isFinite(structuralDensity)&&Math.abs(flow.mixtureDensity-structuralDensity)>1e-9*Math.max(1,structuralDensity))
      localWarnings.push('Homogeneous FIT density differs from structural in-situ density; both bases retained. Review hold-up or adopt homogeneous density in structural inputs.');
-   return {...result,sectionId:s.id,zoneId:z.id,startMm,endMm,assessment:z,flowBasis:flow.basis,
+   return {...result,sectionId:s.id,physicalUid:s.physicalUid??null,zoneId:z.id,startMm,endMm,assessment:z,flowBasis:flow.basis,
      referenceM:flow.referenceM??null,referenceSectionId:flow.referenceSectionId??null,
      structuralDensityKgM3:structuralDensity,frequencyBasis:f.basis,frequencySource:f.source,
      automaticCategory:support.automatic,classificationProvisional:support.provisional,warnings:localWarnings};
