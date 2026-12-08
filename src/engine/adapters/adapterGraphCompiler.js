@@ -8,7 +8,7 @@ const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
 const dist=(a,b)=>Math.hypot(...sub(a,b));
 const lerp=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
 const idSort=(a,b)=>String(a.id).localeCompare(String(b.id));
-function pointOf(a){return pointOk(a?.point)?a.point:null;}
+function pointOf(a){const p=a?.point;const v=Array.isArray(p)?p:p&&typeof p==='object'?[p.x,p.y,p.z]:null;return pointOk(v)?v:null;}
 function dimensions(c,defaults,branch=false){
   const d=c.derived?.dimensions??{},n=c.normalized??{},o=defaults.componentOverrides?.[c.id]??{};
   const schedule=branch?n.branchSchedule:n.schedule;
@@ -70,9 +70,9 @@ export function compileAdapterGraph(source,defaults={}){
       const center=o.arcCenterMm??d.arcCenterMm;
       if(pointOk(center))extra.arc={centerMm:center};
       else if(pointOf(cp)&&finite(d.centerlineRadiusMm)){
-        const arc=arcFromTangentIntersection(p,q,cp.point,d.centerlineRadiusMm,defaults.arcGeometryToleranceMm??1);
+        const arc=arcFromTangentIntersection(p,q,pointOf(cp),d.centerlineRadiusMm,defaults.arcGeometryToleranceMm??1);
         if(arc)extra.arc=arc;
-        else if(Math.abs(dist(cp.point,p)-d.centerlineRadiusMm)<=tolerance&&Math.abs(dist(cp.point,q)-d.centerlineRadiusMm)<=tolerance)extra.arc={centerMm:cp.point};
+        else if(Math.abs(dist(pointOf(cp),p)-d.centerlineRadiusMm)<=tolerance&&Math.abs(dist(pointOf(cp),q)-d.centerlineRadiusMm)<=tolerance)extra.arc={centerMm:pointOf(cp)};
       }
       if(!extra.arc)warn('BEND_GEOMETRY_UNAVAILABLE','Bend centre/plane not established; chord representation only.',seg.id);
     }
@@ -91,7 +91,7 @@ export function compileAdapterGraph(source,defaults={}){
     if(!(t>0&&t<1)){warn('TEE_BRANCH_POSITION_UNRESOLVED','Branch projection is outside the tee run.',c.id);continue;}
     const projected=lerp(p,q,t);
     const cp=(c.anchorIds??[]).map(id=>anchors.get(id)).find(a=>a?.role==='CP');
-    if(pointOf(cp)&&dist(cp.point,projected)>tolerance){warn('TEE_CENTRE_MISMATCH','Explicit tee centre does not match perpendicular branch projection.',c.id);continue;}
+    if(pointOf(cp)&&dist(pointOf(cp),projected)>tolerance){warn('TEE_CENTRE_MISMATCH','Explicit tee centre does not match perpendicular branch projection.',c.id);continue;}
     const junction=dist(v,projected)<=1e-8?branchNode:`${c.id}:JUNCTION`;
     if(!nodes.has(junction))nodes.set(junction,{id:junction,x:projected[0],y:projected[1],z:projected[2],restraint:'FREE',meta:{sourceComponentId:c.id}});
     const splitProps={diameter:run.diameter,thickness:run.thickness,material:run.material,meta:{...run.meta}};

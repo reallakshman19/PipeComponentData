@@ -13,7 +13,7 @@ export function resolveNetwork3dGeometry(state) {
   if (n3.sourceMode === 'branchTee') return { geom: SAMPLE_BRANCH_TEE, error: null };
   if (n3.sourceMode === 'customJson') {
     try {
-      const parsed = JSON.parse(n3.customJson || '{}');
+      const parsed = JSON.parse(n3.customJson || JSON.stringify(SAMPLE_ORTHO_3D));
       return { geom: graphToCanonicalGeometry(parsed,{assets:{pipeRows:state.pipeCatalogRows||[],flangeRows:state.flangeCatalogRows||[]},arcMaxAngleDeg:n3.arcMaxAngleDeg??10,reducerSubdivisions:n3.reducerSubdivisions??8}), error: null };
     } catch (e) {
       return { geom: { unit: 'mm', nodes: [], segments: [] }, error: `Invalid JSON: ${e.message}` };
@@ -124,7 +124,7 @@ function renderNetworkSvg(geom, res, allowPsi) {
     if (!a || !b) return '';
     const [x1, y1] = proj(a.x, a.y, a.z);
     const [x2, y2] = proj(b.x, b.y, b.z);
-    const ratio = feEls[s.id] ? feEls[s.id].nominalMaxEquivalentStressMPa / Math.max(1, allowMPa) : gcLegs[s.id]?.ratio ?? null;
+    const ratio = feEls[s.id] ? (Number.isFinite(allowMPa)&&allowMPa>0?feEls[s.id].nominalMaxEquivalentStressMPa/allowMPa:null) : gcLegs[s.id]?.ratio ?? null;
     const stroke = !Number.isFinite(ratio) ? '#94a3b8' : ratio >= 1 ? '#ef4444' : ratio >= 0.75 ? '#f59e0b' : '#10b981';
     return `<g><title>${escapeSvgText(`${s.id}: ${Number.isFinite(ratio) ? `Nominal utilization ${(ratio * 100).toFixed(1)}%` : 'Not calculated'}`)}</title>${svgEl('line', { x1, y1, x2, y2, stroke, 'stroke-width': 2.6, 'vector-effect': 'non-scaling-stroke' })}</g>`;
   }).join('');
@@ -146,7 +146,7 @@ function renderResultRows(res) {
     return `<table class="bundle-table"><thead><tr><th>Segment</th><th>Nominal VM Stress</th><th>Critical Pos</th><th>Length</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
   if (r.legResults?.length) {
-    const rows = r.legResults.map((l) => `<tr><td class="mono sky">${esc(l.segmentId)}</td><td class="mono">${l.axis}</td><td class="mono">${l.forceLbf.toFixed(1)} lbf</td><td class="mono">${l.SE_psi.toFixed(0)} psi</td><td class="mono">${(l.ratio * 100).toFixed(1)}%</td></tr>`).join('');
+    const rows = r.legResults.map((l) => `<tr><td class="mono sky">${esc(l.segmentId)}</td><td class="mono">${l.axis}</td><td class="mono">${l.forceLbf.toFixed(1)} lbf</td><td class="mono">${l.SE_psi.toFixed(0)} psi</td><td class="mono">${Number.isFinite(l.ratio)?(l.ratio*100).toFixed(1)+'%':'—'}</td></tr>`).join('');
     return `<table class="bundle-table"><thead><tr><th>Segment</th><th>Axis</th><th>Force</th><th>SE</th><th>Ratio</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
   if (r.stats) {

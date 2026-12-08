@@ -108,7 +108,7 @@ export function renderSimpSubView(state, solved) {
       <td><select data-simp-seg-field="axis">${axes.map(([val, lbl]) => `<option value="${val}" ${seg.axis === val ? 'selected' : ''}>${lbl}</option>`).join('')}</select></td>
       <td><input type="number" step="any" data-simp-seg-field="len" value="${esc(seg.len)}" style="width:82px"></td>
       <td>${solved.valid ? num(out.expDisplay, 2) : '—'}</td><td>${solved.valid ? intFmt(out.momentDisplay) : '—'}</td><td>${solved.valid ? num(out.stressDisplay, 1) : '—'}</td>
-      <td><span class="bundle-status-pill ${out.status === 'PASS' ? 'pass' : 'fail'}">${esc(out.status ?? '—')}</span></td>
+      <td><span class="bundle-status-pill ${out.status === 'WITHIN SCREEN' ? 'pass' : 'fail'}">${esc(out.status ?? '—')}</span></td>
       <td><button class="detail-icon-btn" type="button" data-simp-del="${seg.id}">✕</button></td>
     </tr>`;
   }).join('');
