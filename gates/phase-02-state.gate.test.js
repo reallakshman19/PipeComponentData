@@ -11,13 +11,27 @@ import {
 } from '../src/index.js';
 import { listJsFiles, readSourceFile } from './utils/sourceFiles.js';
 
-const FORBIDDEN = ['three', 'document.', 'window.', 'DOMParser', 'localStorage', "from 'zustand'", 'from "zustand"'];
+const FORBIDDEN_GLOBALS = ['document.', 'window.', 'DOMParser', 'localStorage'];
+// Match dependency specifiers, not ordinary mathematical words in source comments.
+// Includes static imports/re-exports, bare imports, dynamic import and require.
+function forbiddenDependencies(source) {
+  const hits=FORBIDDEN_GLOBALS.filter(token=>source.includes(token));
+  const modulePattern=/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?|\brequire\s*\(\s*)['"](three|zustand)(?:\/[^'"]*)?['"]/g;
+  for(const match of source.matchAll(modulePattern))if(!hits.includes(match[1]))hits.push(match[1]);
+  return hits;
+}
+
+test('dependency check distinguishes mathematical prose from forbidden imports',()=>{
+  assert.deepEqual(forbiddenDependencies('// actual three-principal stress invariant'),[]);
+  for(const spec of ["import * as T from 'three'","import 'three/examples/jsm/X.js'","export { x } from 'three'","const x=import('three')","const x=require('zustand/vanilla')","import z from \"zustand\""])assert.equal(forbiddenDependencies(spec).length,1,spec);
+  assert.deepEqual(forbiddenDependencies('document.createElement(\"div\")'),['document.']);
+});
 
 test('core source has no DOM, Three.js, localStorage, or zustand dependency', async () => {
   const hits = [];
   for (const file of await listJsFiles('src')) {
     const text = await readSourceFile(file);
-    for (const token of FORBIDDEN) if (text.includes(token)) hits.push(`${file}:${token}`);
+    for(const token of forbiddenDependencies(text))hits.push(`${file}:${token}`);
   }
   assert.deepEqual(hits, []);
 });
