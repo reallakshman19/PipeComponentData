@@ -62,7 +62,7 @@ export async function exerciseSpanWorkstation(page,workspace){
     assert.ok(dims.overview.bottom-dims.toolbar.top<=112,JSON.stringify(dims));
     assert.ok(dims.project.top>=dims.toolbar.top-1&&dims.project.bottom<=dims.toolbar.bottom+1,JSON.stringify(dims));
     assert.ok(dims.tabs.top>=dims.overview.top-1&&dims.tabs.bottom<=dims.overview.bottom+1&&dims.kpis.top>=dims.overview.top-1&&dims.kpis.bottom<=dims.overview.bottom+1,JSON.stringify(dims));
-    assert.equal(dims.metrics.length,5);
+    assert.equal(dims.metrics.length,6);
     assert.ok(dims.metrics.every(m=>Math.abs(m.top-dims.metrics[0].top)<2&&m.right<=dims.overview.right+1&&m.scroll<=m.client+2),JSON.stringify(dims));
     assert.ok(dims.controls.every(m=>m.left>=dims.toolbar.left-1&&m.right<=dims.toolbar.right+1&&m.top>=dims.toolbar.top-1&&m.bottom<=dims.toolbar.bottom+1),JSON.stringify(dims));
     const drawingBar=await verifyDrawingRow(page);
@@ -85,7 +85,7 @@ export async function exerciseSpanWorkstation(page,workspace){
   const resultToggle=$('#span-results-toggle');if(await resultToggle.getAttribute('aria-expanded')==='false')await resultToggle.click();
   await result('stress').click();await visible($('#span-result-stress'));await resultToggle.click();
   await page.setViewportSize({width:1500,height:1050});await page.waitForTimeout(150);await mode('analysis').click();await $('[data-span-diagram="all"]').click();await $('#span-fit').click();
-  console.log('WORKSTATION_PROOF '+JSON.stringify({modes:4,editors:4,resultTabs:6,desktop:true,mobile:true,selection:true,retainedInput:true,diagrams:true,archiveBytes:bytes.length,archiveHash:'ce862d03fbf2a47dccf03f1e3d61c214784c31f74c282db6004f80d563d8efb3'}));
+  console.log('WORKSTATION_PROOF '+JSON.stringify({modes:5,editors:4,resultTabs:6,desktop:true,mobile:true,selection:true,retainedInput:true,diagrams:true,archiveBytes:bytes.length,archiveHash:'ce862d03fbf2a47dccf03f1e3d61c214784c31f74c282db6004f80d563d8efb3'}));
 }
 
 async function verifyDrawingRow(page){

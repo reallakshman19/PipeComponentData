@@ -35,7 +35,7 @@
 .span-tabs button { flex:0 0 auto; border-color:transparent; background:transparent; padding:7px 9px; }
 .span-mode-tabs { background:var(--panel-2); padding-left:8px; }
 .span-workstation .span-scroll { padding:7px; gap:6px; display:flex; flex-direction:column; overflow:auto; min-width:0; min-height:0; }
-.span-kpis { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; }
+.span-kpis { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; }
 .span-metric,.span-status { min-width:0; display:grid; gap:2px; align-content:start; padding:5px 8px; background:var(--panel-2); border:1px solid var(--line); border-radius:6px; text-align:left; }
 .span-metric>span,.span-status>span,.span-metric>small,.span-status>small,.span-small { color:var(--muted); font-size:11px; }
 .span-metric strong,.span-status strong { font-size:15px; font-variant-numeric:tabular-nums; color:var(--text); overflow-wrap:anywhere; }
@@ -149,7 +149,7 @@ html[data-theme=dark] .span-status.span-attention strong,html[data-theme=dark] .
   .span-workstation .span-overview-row { grid-template-columns:auto minmax(0,1fr); align-items:stretch; gap:8px; padding:4px 7px; }
   .span-workstation .span-mode-tabs { align-items:center; padding:0; gap:2px; overflow:visible; }
   .span-workstation .span-mode-tabs button { padding:6px 7px; }
-  .span-workstation .span-kpis { grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; }
+  .span-workstation .span-kpis { grid-template-columns:repeat(6,minmax(0,1fr)); gap:4px; }
   .span-workstation .span-metric,.span-workstation .span-status { padding:4px 6px; }
   .span-workstation .span-metric>span,.span-workstation .span-status>span { font-size:10px; }
 }
@@ -222,3 +222,7 @@ html[data-theme=dark] .span-status.span-attention strong,html[data-theme=dark] .
 .span-workstation svg [data-span-target]:hover,.span-workstation svg [data-span-target]:focus,.span-workstation svg .span-entity-selected { filter:drop-shadow(0 0 2px #38bdf8); }
 .span-workstation .span-focus-field { outline:2px solid #38bdf8; outline-offset:2px; }
 .span-workstation #span-support-move[aria-pressed=true] { border-color:#f59e0b;color:#f59e0b; }
+
+.span-fit-results { padding:8px; min-width:0; }
+.span-mode-shape { display:block; width:100%; max-height:340px; }
+@media(min-width:1200px){.span-workstation .span-mode-tabs button {padding:5px 5px;font-size:11px;} .span-workstation .span-metric-value {gap:3px;} }
