@@ -16,6 +16,11 @@ export function dimensionFacts(row = {}) {
     ['ID', 'idMm', 'innerDiaMm', 'innerDiameterMm', 'dimensions.idMm', 'dimensions.innerDiaMm', 'dimensions.innerDiameterMm'],
     ['Bore', 'boreMm', 'soBoreMm', 'dimensions.boreMm', 'dimensions.soBoreMm'],
     ['Wall / Thk', 'wallMm', 'wallThicknessMm', 'thicknessMm', 'thkMm', 'flangeThicknessMm', 'blindThicknessMm', 'lineBlankThicknessMm', 'dimensions.wallMm', 'dimensions.wallThicknessMm', 'dimensions.thicknessMm', 'dimensions.thkMm', 'dimensions.flangeThicknessMm', 'dimensions.blindThicknessMm', 'dimensions.lineBlankThicknessMm'],
+    ['Pitch dia', 'pitchDiaMm', 'dimensions.pitchDiaMm'],
+    ['Landing ID', 'landingIdMm', 'dimensions.landingIdMm'],
+    ['Landing OD', 'landingOdMm', 'dimensions.landingOdMm'],
+    ['Web width', 'webWidthMm', 'dimensions.webWidthMm'],
+    ['Width', 'widthMm', 'dimensions.widthMm'],
     ['RF dia', 'rfDiaMm', 'raisedFaceDiaMm', 'raisedFaceDiameterMm', 'dimensions.rfDiaMm', 'dimensions.raisedFaceDiaMm', 'dimensions.raisedFaceDiameterMm'],
     ['RF height', 'rfHeightMm', 'dimensions.rfHeightMm'],
     ['Raised Face', 'raisedFaceMm', 'raisedFaceHeightMm', 'dimensions.raisedFaceMm', 'dimensions.raisedFaceHeightMm'],
@@ -87,16 +92,18 @@ export function formatWeightValue(value) {
 }
 
 export function formatFact(fact) {
-  return fact?.unit ? `${fact.value} ${fact.unit}` : String(fact?.value ?? '—');
+  if (!fact || fact.value == null || fact.value === '') return '—';
+  const val = cleanNumber(fact.value);
+  return fact.unit ? `${val} ${fact.unit}` : String(val);
 }
 
 function makeFact(label, match, unit) {
   if (!match || match.value == null || match.value === '') return null;
-  return { label, value: match.value, unit, path: match.path };
+  return { label, value: cleanNumber(match.value), unit, path: match.path };
 }
 
 function unitFor(label) {
-  if (label === 'Bolt count') return '';
+  if (label === 'Bolt count') return 'bolts';
   if (label === 'Angle') return 'deg';
   return 'mm';
 }
@@ -120,6 +127,13 @@ function unwrap(value) {
   return value;
 }
 
+function cleanNumber(value) {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return Math.round((value + Number.EPSILON * Math.sign(value)) * 1000) / 1000;
+  }
+  return value;
+}
+
 function formatValue(value, unit) {
-  return value == null || value === '' ? '—' : `${value} ${unit}`;
+  return value == null || value === '' ? '—' : `${cleanNumber(value)} ${unit}`;
 }

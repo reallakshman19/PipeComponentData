@@ -1,5 +1,5 @@
-const SUPPORTED = new Set(['PIPE', 'VALVE', 'FLANGE', 'FITTING', 'GASKET']);
-const FITTINGS = new Set(['ELBOW_90', 'ELBOW_45', 'TEE_STRAIGHT', 'CAP']);
+const SUPPORTED = new Set(['PIPE', 'VALVE', 'FLANGE', 'FITTING', 'GASKET', 'LINE_BLANK']);
+const FITTINGS = new Set(['ELBOW_90', 'ELBOW_45', 'TEE_STRAIGHT', 'CAP', 'CROSS']);
 const FLANGES = new Set(['WN', 'SO', 'BLIND']);
 const GASKETS = new Set(['FLAT_RING', 'RTJ', 'SPIRAL_WOUND']);
 

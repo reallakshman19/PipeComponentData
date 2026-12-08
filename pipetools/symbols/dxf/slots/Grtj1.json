@@ -18,7 +18,8 @@
         "valueAnchor": { "x": 6707, "y": 17247, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 180 },
         "artifactBoxes": [
           { "box": [5940, 15650, 8550, 17320], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 150, "reason": "Hide blue CAD gasket dashes" },
-          { "box": [9000, 12000, 9160, 12140], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 150, "reason": "Hide top right blue CAD dash" }
+          { "box": [9000, 12000, 9160, 12140], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 150, "reason": "Hide top right blue CAD dash" },
+          { "box": [5600, 15650, 8250, 17680], "when": "always", "tags": ["line"], "strokeColors": ["rgb(255,255,0)"], "maxWidth": 150, "reason": "Hide yellow CAD gasket dashes" }
         ]
       }
     },
