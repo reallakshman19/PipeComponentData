@@ -128,7 +128,7 @@ test('Agent 26: Benchmark calculations match closed-form hand calculations', () 
   assert.ok(Math.abs(bm03Lay.width_mm - (280 + handBm03Pair + 200 + 200)) < 1e-6);
 
   const gcL = solveGc3dKernel({
-    unit: 'ft', includeSIF: false,
+    method: 'LEGACY_GUIDED_CANTILEVER', unit: 'ft', includeSIF: false,
     nodes: { A: { pos: [0, 0, 0] }, B: { pos: [20, 0, 0] }, C: { pos: [20, 40, 0] } },
     segments: [{ id: '1', startNode: 'A', endNode: 'B' }, { id: '2', startNode: 'B', endNode: 'C' }],
     params: { tOperate: 300, od_in: 8.625, wt_in: 0.322 },
