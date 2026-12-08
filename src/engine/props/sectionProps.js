@@ -76,14 +76,16 @@ export function massForSegment(seg = {}, lengthMm, settings = {}) {
   const insMm = meta.insulationMm ?? settings.insulationMm ?? 0;
   const insDensity = meta.insulationDensityKgM3 ?? settings.insulationDensityKgM3 ?? 0;
   const explicit = meta.massKg;
+  const rate=meta.massKgPerM;
+  if(rate!=null&&(!Number.isFinite(rate)||rate<0))throw Error('Invalid mass per metre on '+seg.id);
   if (![density,fluidDensity,insMm,insDensity].every(v=>Number.isFinite(v)&&v>=0)|| (explicit!=null&&(!Number.isFinite(explicit)||explicit<0)))throw Error('Invalid mass basis on '+seg.id);
   if (!Number.isFinite(lengthMm) || lengthMm < 0) throw Error('Invalid mass length on '+seg.id);
   const lenM = lengthMm / 1000;
-  const steelKg = explicit ?? area * 1e-6 * lenM * density;
+  const steelKg = explicit ?? (rate!=null?rate*lenM:area * 1e-6 * lenM * density);
   const fluidKg = bore * 1e-6 * lenM * fluidDensity;
   // Constant radial thickness: cross-sectional annular area is linear in OD.
   // Its axial mean is exact for a linearly tapered concentric annulus.
   const insArea = Math.PI * insMm * (meanOd + insMm);
   const insKg = insMm > 0 ? insArea * 1e-6 * lenM * insDensity : 0;
-  return { steelKg, fluidKg, insKg, totalKg: steelKg + fluidKg + insKg,basis:meta.massBasis==='UNAVAILABLE'?'GEOMETRIC_ESTIMATE':meta.massBasis??(explicit!=null?'USER_OVERRIDE':'GEOMETRIC_ESTIMATE'),sourceStatus:meta.massBasis==='UNAVAILABLE'?'UNAVAILABLE':null,source:meta.massSource??null,catalogRowId:meta.catalogRowId??null,sourceRow:meta.massSourceRow??null,weightKey:meta.massWeightKey??null };
+  return { steelKg, fluidKg, insKg, totalKg: steelKg + fluidKg + insKg,massKgPerM:rate??null,basis:meta.massBasis==='UNAVAILABLE'?'GEOMETRIC_ESTIMATE':meta.massBasis??(explicit!=null?'USER_OVERRIDE':'GEOMETRIC_ESTIMATE'),sourceStatus:meta.massBasis==='UNAVAILABLE'?'UNAVAILABLE':null,source:meta.massSource??null,catalogRowId:meta.catalogRowId??null,sourceRow:meta.massSourceRow??null,weightKey:meta.massWeightKey??null };
 }

@@ -7,7 +7,7 @@ const finite=Number.isFinite;
 export const isRigid=s=>String(s.type??'').toUpperCase()==='RIGID'||s.meta?.rigid===true;
 export function rigidWeight(s,a,b,g,settings){
  const meta=s.meta??{},warnings=[];
- const mass=meta.massKg??null,fluidDensity=settings.fluidDensityOverrideKgM3??meta.fluidDensityKgM3??settings.fluidDensityKgM3??0;
+ const mass=meta.massKg??(Number.isFinite(meta.massKgPerM)?meta.massKgPerM*Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)/1000:null),fluidDensity=settings.fluidDensityOverrideKgM3??meta.fluidDensityKgM3??settings.fluidDensityKgM3??0;
  const fluid=meta.fluidVolumeMm3!=null?meta.fluidVolumeMm3*1e-9*fluidDensity:meta.fluidMassKg??0;
  if(mass==null)warnings.push(s.id+': rigid body mass unavailable; weight omitted.');
  if(fluidDensity>0&&meta.fluidVolumeMm3==null&&meta.fluidMassKg==null)warnings.push(s.id+': rigid body fluid volume unavailable; fluid weight omitted.');

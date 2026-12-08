@@ -1,13 +1,13 @@
+import { circularSection } from '../../../src/engine/props/sectionProps.js';
 const pi = Math.PI;
 const pow = Math.pow;
 
 export function pipeInsideDiameterMm(row) {
-  return row.odMm - 2 * row.thicknessMm;
+  return circularSection({od:row.odMm,wall:row.thicknessMm})?.id??NaN;
 }
 
 export function pipeWeightNPerM(row, constants) {
-  const idMm = pipeInsideDiameterMm(row);
-  const areaMm2 = pi * (pow(row.odMm, 2) - pow(idMm, 2)) / 4;
+  const areaMm2=circularSection({od:row.odMm,wall:row.thicknessMm})?.area??NaN;
   return areaMm2 * constants.steelDensityGcm3 * 9.81 / 1000;
 }
 
@@ -22,8 +22,7 @@ export function waterWeightNPerM(row, constants) {
 }
 
 export function momentOfInertiaCm4(row) {
-  const idMm = pipeInsideDiameterMm(row);
-  return pi * (pow(row.odMm, 4) - pow(idMm, 4)) / 64 / 10000;
+  return (circularSection({od:row.odMm,wall:row.thicknessMm})?.inertia??NaN)/10000;
 }
 
 export function activeWeightBreakdown(row, input, constants) {

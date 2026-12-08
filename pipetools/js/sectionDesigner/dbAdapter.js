@@ -1,22 +1,10 @@
 import { readFiniteNumber } from './units.js';
-import { resolveCatalogPipe, resolveCatalogFlange, normalizeSchedule } from '../../../src/engine/props/catalogBridge.js';
+import { circularSection as coreSection } from '../../../src/engine/props/sectionProps.js';
+import { resolveCatalogPipe, resolveCatalogFlange, normalizeSchedule,parseNps } from '../../../src/engine/props/catalogBridge.js';
 
 const FLANGE_OD_NPS_RATIO = Object.freeze({ 150: 1.5, 300: 1.75, 400: 1.85, 600: 2.0, 900: 2.0, 1500: 2.0, 2500: 2.25 });
 
-export function parseNpsValue(raw) {
-  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null;
-  const clean = String(raw ?? '').replace(/["'\s]+/g, ' ').replace(/^0\+/, '').trim();
-  if (!clean) return null;
-  const direct = Number(clean);
-  if (Number.isFinite(direct)) return direct;
-  const plusMatch = /^(\d+)\+(\d+)\/(\d+)$/.exec(clean);
-  if (plusMatch && Number(plusMatch[3])) return Number(plusMatch[1]) + Number(plusMatch[2]) / Number(plusMatch[3]);
-  const spaceMatch = /^(\d+)\s+(\d+)\/(\d+)$/.exec(clean);
-  if (spaceMatch && Number(spaceMatch[3])) return Number(spaceMatch[1]) + Number(spaceMatch[2]) / Number(spaceMatch[3]);
-  const fracMatch = /^(\d+)\/(\d+)$/.exec(clean);
-  if (fracMatch && Number(fracMatch[2])) return Number(fracMatch[1]) / Number(fracMatch[2]);
-  return null;
-}
+export function parseNpsValue(raw) { return parseNps(raw); }
 
 export function formatNpsText(raw) {
   const text = String(raw ?? '').trim().replace(/^0\+/, '').replaceAll('+', ' ');
@@ -32,21 +20,9 @@ export function normalizeClassRating(raw = '150#') {
   return match ? match[1] : '';
 }
 
-export function circularSection({ od, wall, corrosion = 0, millTolerance = 0 } = {}) {
-  if (![od, wall, corrosion, millTolerance].every(Number.isFinite) || corrosion < 0 || millTolerance < 0 || millTolerance >= 100) {
-    return null;
-  }
-  const effectiveWall = wall * (1 - millTolerance / 100) - corrosion;
-  const id = od - 2 * effectiveWall;
-  if (!(od > 0 && effectiveWall > 0 && id >= 0)) return null;
-  const area = (Math.PI / 4) * (od ** 2 - id ** 2);
-  const inertia = (Math.PI / 64) * (od ** 4 - id ** 4);
-  return {
-    od, id, effectiveWall, area, inertia,
-    sectionModulus: (2 * inertia) / od,
-    polarInertia: 2 * inertia,
-    radiusOfGyration: Math.sqrt(inertia / area),
-  };
+export function circularSection(input={}) {
+ const sec=coreSection(input);
+ return sec?{...sec,radiusOfGyration:Math.sqrt(sec.inertia/sec.area)}:null;
 }
 
 export function estimateFlangeRadiusIn(nps, rating) {

@@ -3,6 +3,14 @@ const value=x=>typeof x==='object'&&x!==null?x.value:x;
 const sourced=(row,key,leaf)=>typeof leaf==='object'&&leaf!==null?leaf.basis==='SOURCE_VALUE':row.valueBasis?.[key]==='SOURCE_VALUE';
 const catalogFamilies=new Set(['PIPE','FITTING','REDUCER','FLANGE','VALVE','OLET','GASKET','SUPPORT']);
 const familyForType=type=>{const t=String(type??'').toUpperCase();return ['ELBOW','BEND','TEE'].includes(t)?'FITTING':catalogFamilies.has(t)?t:null;};
+// FITTING is a family, not proof that an elbow and tee are interchangeable.
+export function catalogRowMatchesMember(seg={},row={}){
+ const expected=familyForType(seg.type),family=String(row.componentType??row.componentFamily??row.family??String(row.id??'').split('|')[0]).toUpperCase();
+ if(expected&&catalogFamilies.has(family)&&expected!==family)return false;
+ const t=String(seg.type??'').toUpperCase(),sub=String(row.subtype??String(row.id??'').split('|')[1]??'').toUpperCase();
+ if(['ELBOW','BEND','TEE'].includes(t)&&/^(ELBOW|BEND|TEE)(_|$)/.test(sub))return t==='TEE'?sub.startsWith('TEE'):!sub.startsWith('TEE');
+ return true;
+}
 export function resolveComponentMass(seg={},rows=[]){
  const meta=seg.meta??{},id=meta.catalogRowId;
  const expected=familyForType(seg.type),claimed=String(id??'').split('|')[0].toUpperCase();
@@ -18,8 +26,18 @@ export function resolveComponentMass(seg={},rows=[]){
  const matches=rows.filter(r=>r.id===id);
  if(matches.length!==1)return {massKg:null,basis:'UNAVAILABLE',catalogRowId:id,warnings:['Exact component mass row missing or ambiguous: '+id]};
  const row=matches[0],rowFamily=String(row.componentType??row.componentFamily??row.family??claimed).toUpperCase();
+ if(!catalogRowMatchesMember(seg,row))return unavailable('Catalog component subtype or family incompatible with '+seg.id+': '+id);
  if(mismatch(rowFamily))return unavailable('Catalog source row family incompatible with '+seg.id+': '+rowFamily+' for '+expected);
  if(catalogFamilies.has(claimed)&&catalogFamilies.has(rowFamily)&&claimed!==rowFamily)return unavailable('Catalog ID and source row family disagree: '+id);
+ // Pipe tables contain dry mass per unit length, never a component total.
+ if(rowFamily==='PIPE'){
+  const pipe=meta.pipe??{},od=pipe.od_mm??meta.od_mm??seg.diameter,wall=pipe.wall_mm??meta.wall_mm??seg.thickness;
+  const sourceOd=value(row.odMm??row.dimensions?.odMm),sourceWall=value(row.wallMm??row.dimensions?.wallMm);
+  if(![od,wall,sourceOd,sourceWall].every(finite)||Math.abs(od-sourceOd)>1e-6||Math.abs(wall-sourceWall)>1e-6)return unavailable('Exact PIPE row dimensions differ from modeled section or are unavailable: '+id);
+  const leaf=row.weightKgPerM??row.weights?.weightKgPerM,rate=value(leaf),key='weightKgPerM';
+  if((!meta.catalogWeightKey||meta.catalogWeightKey===key)&&finite(rate)&&rate>0&&sourced(row,key,leaf))return {massKg:null,massKgPerM:rate,basis:'SOURCE_VALUE',catalogRowId:id,weightKey:key,source:row.source??row.provenance?.source??null,sourceRow:row.sourceRow??row.sourceRowNumber??row.provenance?.sourceRow??null,warnings:row.catalogIdentityConflict?['Catalog identity has conflicting source fields: '+id]:[]};
+  return unavailable('Source-backed dry PIPE weight per metre unavailable: '+id);
+ }
  const entries=Object.entries({...row.weights,...(row.weightKg!=null?{weightKg:row.weightKg}:{})})
    .filter(([key,leaf])=>/Kg$/.test(key)&&finite(value(leaf))&&value(leaf)>0&&sourced(row,key,leaf));
  const selected=meta.catalogWeightKey?entries.find(([k])=>k===meta.catalogWeightKey):entries.length===1?entries[0]:null;

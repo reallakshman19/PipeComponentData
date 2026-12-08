@@ -18,7 +18,7 @@ export function prepareComponentMesh(geometry,settings={}){
   const mass=resolveComponentMass(original,settings.componentRows??[]);
   warnings.push(...mass.warnings);
   incompleteMass ||= mass.basis==='UNAVAILABLE';
-  const s={...original,meta:{...original.meta,massBasis:mass.basis,massSource:mass.source,massSourceRow:mass.sourceRow??null,massWeightKey:mass.weightKey??null,catalogRowId:mass.catalogRowId,massKg:mass.massKg??undefined}};
+  const s={...original,meta:{...original.meta,massBasis:mass.basis,massSource:mass.source,massSourceRow:mass.sourceRow??null,massWeightKey:mass.weightKey??null,catalogRowId:mass.catalogRowId,massKg:mass.massKg??undefined,massKgPerM:mass.massKgPerM??undefined}};
   const meta=s.meta??{},type=String(s.type??'PIPE').toUpperCase(),a=byId.get(s.startNodeId),b=byId.get(s.endNodeId);
   if(!a||!b)throw Error('Missing endpoint for '+s.id);
   const arc=meta.arc;
