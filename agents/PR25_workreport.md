@@ -1,0 +1,52 @@
+# Pipe Span PS-C01 corrective engineering — PR #25
+## 0. PR Mission Control
+| Item | State |
+|---|---|
+| Mission | Correct FIT ownership, model identities, modal convergence and envelope/export accuracy |
+| Source task | PR #21 Stage 2 comment 7527184452 |
+| PR | #25, draft open |
+| Branch | fix/pipe-span-ir-c01 |
+| Base | 26cedaba72f3071fc494c4c5323b592c5b8403fa |
+| Current production HEAD | 96ebdaaa1a1e383ecc400f120a03ee0ab4c46aa0 (report-only rename follows) |
+| Stage | 2 — draft created, verification |
+| Last completed | Modular production implementation and direct module challenges |
+| Engineering | IMPLEMENTED for scoped changes; EI applicability still needs reconciliation |
+| Validation | 11/11 direct challenges on dd3ec982; final exact-head native CI pending |
+| Current limitation | No authenticated full EI/QMS source; no independent live application replay |
+| Exact next action | Reconcile exact PR head CI, fix genuine regressions, then integrated PS-C02 |
+### Handover in 60 seconds
+Owner authorized correction after Stage 2. Four production/test commits; no static/modal kernel replacement; no merge. Direct module validation passed six critical and five general falsifiers. Final test/trace commit awaits native CI. Do not equate local effective gravity-plane zones to proven EI applicability or global bending mode to full 3D frequency. Highest risk: unverified lateral restraints and source applicability; full browser validation outstanding.
+## 1. Mission and engineering intent
+Keep verified beam/mass kernels, separate physical identifiers from mesh, use reference velocity for conserved mass flow, make advanced representative frequency and structural multiphase density explicit, preserve source snapshots, show mesh convergence and missing envelope coverage without restricting useful editing/calculation/export. No mocks, new qualification infrastructure or merge gates. Scope Pipe Span only. No high-fidelity 3D/modal or fatigue response.
+## 2. Mission status
+| Work | Priority | Status | Stage | Evidence |
+|---|---|---|---|---|
+| FIT ownership/flow | High | IMPLEMENTED | 2 | aae405dc; 11 direct discriminators |
+| Modal convergence | High | VALIDATED | 2 | 4/8 vs 40/80 comparisons |
+| Envelope and trace | High | IMPLEMENTED | 2 | d906b23; 96ebdaaa; coverage direct executed |
+| Physical identities | High | IMPLEMENTED | 2 | d906b23; duplicate movement directly checked |
+| Material and density | High | IMPLEMENTED | 2 | dd3ec982; mixture formula directly tested; full snapshot reopen pending |
+| Native test suite | High | IN_PROGRESS | 2 | 10 corrective tests in existing workflow |
+| PS-C02 browser integration | High | NOT_STARTED | 2 | 15 tabs ×5 viewport replay |
+## 3. Engineering item register
+| ID | Type | Priority | Status | Resolution | Current PR |
+|---|---|---|---|---|---|
+| ISS-001 | Defect | High | IMPLEMENTED | normalize imported/edited UID, warning, retain support properties | yes |
+| ISS-002 | Defect | High | IMPLEMENTED | explicit approximation notice + saved original material curves/source blob | yes |
+| ISS-003 | Defect | High | IMPLEMENTED | physical section/component UID separate from SEG ordinal | yes |
+| ISS-004 | Defect | High | VALIDATED | compare mesh, editable target; no calculation restriction | yes |
+| ISS-005 | Defect | High | IMPLEMENTED | effective vertical zones, elastic contacts not rigid, provisional class, explicit whole-line/global mode choices | yes |
+| ISS-006 | Defect | High | VALIDATED | reference chainage bore -> conserved mass flow; independent local velocity choice | yes |
+| ISS-007 | Defect | High | IMPLEMENTED | explicit operating homogeneous vs declared hold-up; hydro/empty unchanged | yes |
+| QST-001 | Source | High | INVESTIGATING | authentic EI/QMS source unavailable, no coefficient/threshold change made | yes/later |
+| ISS-009 | Defect | High | VALIDATED | quantity-level coverage retains available results | yes |
+| ISS-010 | Defect | High | IMPLEMENTED | structured trace case and physical UID column | yes |
+| IMP-011 | Improvement | Medium | DEFERRED | compact FIT ordering implemented; 5 viewports actual UI + browser replay PS-C02 | later |
+| RISK-001 | Risk | High | ACCEPTED | vertical rigid/elastic classification is advisory, not actual lateral proof; explicit user override | yes |
+| RISK-002 | Risk | Medium | INVESTIGATING | global representative frequency applicability per zone must be declared by user; true mode participation not derived | yes/later |
+### Evidence
+Direct JS execution of actual immutable retrieved functions at dd3ec982: 11/11 independent challenges, 6 critical, 5 general. Two bays 2m STIFF / 10m FLEXIBLE; explicit whole-line both FLEXIBLE; springs 1 N/mm f1=.734814Hz provisional flexible; reference velocity 5→14.65472 m/s and LOF 23.9306656; explicit independent velocity remains 5; advanced representative f=2 explicitly required; coarse modal mesh change 1.668114%, fine .000200322%; duplicate UID repaired and moved properties preserved; section IDs normalized; missing operating bearing yields PARTIAL; homogeneous density 9.950248756 and hydrotest unaffected. Final changes fix repair warning and include structured export coverage, source fingerprints and regression file. No browser or full ESM test runner replay in local environment; source module wrappers used only to execute retrieved production functions, not mocks. Native CI to run new 10 test cases with existing suite. Earlier source findings and alternatives preserved in PR21 comment; current reviewer contributed production code, scope SELF_REVIEW.
+### Decisions
+Local effective zones vs blanket global bay: retain explicit whole-line alternative; never infer finite spring as rigid. Global mode vs local pinned formula: explicit chosen representative source, no false mode association. Modal comparison vs replace kernel: retain solver, show selected/comparison frequencies and advisory target. Material snapshot retains original tables, not independent standard validation. Full original EI boundary and absolute correlation benchmarks deferred until authenticated source available, proceed with warnings.
+## Stage 2
+Draft PR #25 assigned. Rename agents/PR_PENDING_workreport.md -> agents/PR25_workreport.md; current production HEAD 96ebdaaa1a1e383ecc400f120a03ee0ab4c46aa0. Report-only head distinct. Next: exact-head CI reconciliation and PS-C02 integrated verification. No merge.
