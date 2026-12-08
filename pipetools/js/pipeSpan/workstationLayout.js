@@ -121,7 +121,7 @@ export function bindSpanLayout(host,view,analysis,renderCases){
     if(!['all','shearN','momentNmm','displacementMm','stressMPa'].includes(id))return;
     view.diagram=id;all('[data-span-diagram]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.spanDiagram===id)));
     if(!svg)return;const full=Number(svg.dataset.fullHeight);if(!(full>0))return;
-    const groups=[...svg.querySelectorAll('[data-diagram-panel]')],visible=groups.filter(g=>id==='all'||g.dataset.diagramPanel===id),height=id==='all'?full:400;
+    const groups=[...svg.querySelectorAll('[data-diagram-panel]')],visible=groups.filter(g=>id==='all'||g.dataset.diagramPanel===id),height=!groups.length||id==='all'?full:400;
     for(const g of groups){g.style.display=visible.includes(g)?'':'none';if(id==='all')g.removeAttribute('transform');else g.setAttribute('transform','translate(0 '+(290-Number(g.dataset.panelY))+')');}
     svg.setAttribute('viewBox','0 0 960 '+height);svg.querySelector('[data-beam-background]')?.setAttribute('height',height);
     const foot=svg.querySelector('[data-beam-footer]');if(foot)id==='all'?foot.removeAttribute('transform'):foot.setAttribute('transform','translate(0 '+(height-full)+')');

@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import {writeFile,readFile} from 'node:fs/promises';
+import path from 'node:path';
+import {handSamples} from './pipe-span-hand-fixtures.mjs';
+import {createSpanProject} from '../pipetools/js/pipeSpan/project.js';
+export async function exercisePersistentGeometry(page,workspace){
+ const $=s=>page.locator(s),drawing=$('.pipe-span-physical-drawing svg');
+ const wait=()=>page.waitForTimeout(160),edit=async(s,v)=>{await $(s).fill(String(v));await $(s).press('Tab');await wait();};
+ const select=async(s,v)=>{await $(s).selectOption(v);await wait();};
+ const editor=async v=>await $('[data-span-editor="'+v+'"]').click(),mode=async v=>await $('[data-span-mode="'+v+'"]').click();
+ const input={...handSamples[2].input,componentLoads:[],continuousSpansCsv:'6',overhangM:0,service:'CUSTOM',customFluidDensityKgM3:850,modulusBasis:'AUTO',supportPositionsCsv:'0,6',supportLayoutMode:'EXPLICIT'};
+ const file=path.join(workspace,'persistent-geometry.project.json');await writeFile(file,JSON.stringify(createSpanProject(input,{}, {name:'Persistent geometry'})));
+ await $('#span-project-file').setInputFiles(file);await page.waitForFunction(()=>document.querySelector('#span-project-name')?.value==='Persistent geometry');
+ await mode('analysis');await editor('pipe');await $('[data-span-diagram="all"]').click();await $('#span-fit').click();
+ const check=async()=>{await page.waitForFunction(()=>document.querySelector('.pipe-span-physical-drawing svg')?.dataset.solution==='UNDEFINED');assert.equal(await drawing.locator('[data-series]').count(),0);assert.ok(await drawing.isVisible());assert.equal(await $('#span-export-svg').count(),1);assert.doesNotMatch(await drawing.evaluate(e=>e.outerHTML),/NaN|Infinity/);};
+ const value=async()=>Number(await drawing.locator('[data-series="momentNmm"][data-extreme="max"]').getAttribute('data-value'));
+ const original=await value();
+ await edit('#span-customFluidDensityKgM3','');await check();
+ assert.equal(await drawing.locator('[data-pipe-profile="true"]').count(),1);assert.equal(await drawing.locator('[data-support-id]').count(),2);assert.match(await drawing.textContent(),/Enter operating fluid density/);
+ await $('[data-span-diagram="momentNmm"]').click();assert.equal(await drawing.getAttribute('viewBox'),'0 0 960 310');
+ await drawing.screenshot({path:path.join(workspace,'geometry-density-blank.png')});
+ const pending=page.waitForEvent('download');await $('#span-export-svg').click();const exported=path.join(workspace,'geometry-density-blank.svg');await (await pending).saveAs(exported);const bytes=await readFile(exported,'utf8');assert.match(bytes,/DECLARED GEOMETRY/);assert.doesNotMatch(bytes,/data-series=/);
+ await mode('sizing');assert.equal(await $('#span-mode-sizing .pipe-span-physical-drawing svg').count(),1);await mode('analysis');
+ await editor('supports');await select('#span-support-select','S2');await edit('#span-inspect-chainage',5);await $('#span-support-move').click();assert.equal(await drawing.locator('[data-span-move-preview]').count(),1);
+ await $('#span-support-move').click();await wait();assert.equal(await $('#span-support-positions').inputValue(),'0,5');await check();
+ await $('#span-support-undo').click();await wait();assert.equal(await $('#span-support-positions').inputValue(),'0,6');
+ await editor('pipe');await edit('#span-customFluidDensityKgM3',850);await page.waitForFunction(()=>document.querySelector('.pipe-span-physical-drawing svg')?.dataset.solution==='CALCULATED');assert.ok(Math.abs(await value()-original)<1e-6);
+ await edit('#span-temperatureC',1000);await check();assert.equal(await drawing.locator('[data-pipe-profile="true"]').count(),1);
+ await edit('#span-temperatureC','');await page.waitForFunction(()=>document.querySelector('.pipe-span-physical-drawing svg')?.dataset.solution==='CALCULATED');
+ await edit('#span-thicknessMm',120);await check();assert.match(await drawing.textContent(),/Wall \/ bore undefined/);await edit('#span-thicknessMm',10);await page.waitForFunction(()=>document.querySelector('.pipe-span-physical-drawing svg')?.dataset.solution==='CALCULATED');
+ await editor('supports');await edit('#span-support-positions','5,1');await check();assert.equal(await drawing.locator('[data-support-id]').count(),2);await edit('#span-support-positions','0,6');await page.waitForFunction(()=>document.querySelector('.pipe-span-physical-drawing svg')?.dataset.solution==='CALCULATED');
+ await edit('#span-cont-csv','6,-2');await check();assert.equal(await drawing.getAttribute('data-geometry-scaled'),'false');await edit('#span-cont-csv','6');await page.waitForFunction(()=>document.querySelector('.pipe-span-physical-drawing svg')?.dataset.solution==='CALCULATED');
+ await $('[data-span-diagram="all"]').click();assert.ok(Math.abs(await value()-original)<1e-6);
+ console.log('PERSISTENT_GEOMETRY_PROOF '+JSON.stringify({scenarios:5,densityBlank:true,unknownTemperature:true,invalidWall:true,invalidSupports:true,invalidLength:true,svgExport:true,moveUndo:true,bothModes:true,staleSeries:0,recoveredMoment:await value(),originalMoment:original}));
+}

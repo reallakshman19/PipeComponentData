@@ -1,27 +1,12 @@
-import {resolveSpanCatalogRow} from './engineeringBasis.js';
+import {spanNumeric,sectionInput,resolveReducerEndpoints} from './sectionGeometryInput.js';
 import {calculatePipeSpan} from './calculate.js';
 import {supportBearingStressMPa} from './engineeringBasis.js';
 
-export const spanNumeric=v=>v==null||v===''||typeof v==='boolean'?null:Number.isFinite(Number(v))?Number(v):null;
+export {spanNumeric} from './sectionGeometryInput.js';
 const own=(o,k)=>Object.hasOwn(o??{},k);
 const within=(x,a,b)=>x>=a&&x<=b;
-const fields=['material','installationTemperatureC','thermalExpansionMicroPerC','modulusBasis','temperatureC','hydrotestTemperatureC','emptyTemperatureC','hydrotestModulusNmm2','emptyModulusNmm2','hydrotestAllowableStressNmm2','emptyAllowableStressNmm2','customFluidDensityKgM3','youngsModulusNmm2','steelDensityGcm3','corrosionMm','millTolerancePct','service','insulation','insulationDensityKgM3','waterDensityKgM3','vapourDensityKgM3','testFluidDensityKgM3','additionalWeightNPerM','allowableStressNmm2','allowableDeflectionMm','allowableIndentationStressNmm2','bearingLengthMm','bearingBaseMmFor42In','bearingBaseOdMm'];
-const lerp=(a,b,t)=>a+(b-a)*t;
-
 function sectionResult(record,base,assets,t=0){
-  if(!record)return base;
-  const patch=Object.fromEntries(fields.filter(k=>own(record,k)).map(k=>[k,record[k]]));
-  const type=record.kind??'PIPE',source=record.geometrySource??'EXPLICIT';
-  const nps=own(record,'nps')?record.nps:base.input.nps;
-  const schedule=own(record,'schedule')?record.schedule:base.input.schedule;
-  const insulationMm=own(record,'insulationMm')?record.insulationMm:base.row.insulationMm;
-  if(record.modulusBasis==='USER_ENTERED'&&!own(record,'youngsModulusNmm2'))patch.youngsModulusNmm2=base.engineering.E;
-  const customRow=source==='DB'?null:{nps,schedule,
-    odMm:type==='REDUCER'?lerp(spanNumeric(record.odMm),spanNumeric(record.endOdMm),t):own(record,'odMm')?record.odMm:base.row.odMm,
-    thicknessMm:type==='REDUCER'?lerp(spanNumeric(record.wallMm),spanNumeric(record.endWallMm),t):own(record,'wallMm')?record.wallMm:base.row.thicknessMm,
-    insulationMm};
-  return calculatePipeSpan({...base.input,...patch,nps,schedule,geometrySource:source==='DB'?'DB':'LEGACY',customRow,
-    insulationThicknessMm:insulationMm},base.constants,assets);
+  return record?calculatePipeSpan(sectionInput(record,base,t),base.constants,assets):base;
 }
 
 function validateIntervals(records,endMm,errors){
@@ -45,12 +30,7 @@ function validateIntervals(records,endMm,errors){
 
 export function buildVariableSections(input,base,bays,endMm,assets={}){
   const errors=[],notices=[],sections=[],records=Array.isArray(input.sectionOverrides)?input.sectionOverrides:[];
-  const resolvedRecords=records.map((r,i)=>{
-    if(r.kind!=='REDUCER'||r.geometrySource!=='ENDPOINT_DB')return r;
-    const a=resolveSpanCatalogRow({nps:r.nps,schedule:r.schedule},assets.pipeRows??[]),b=resolveSpanCatalogRow({nps:r.endNps,schedule:r.endSchedule},assets.pipeRows??[]);
-    if(a.catalogMissing||b.catalogMissing){errors.push('Reducer '+(i+1)+': exact endpoint catalogue geometry unavailable.');return r;}
-    return {...r,geometrySource:'EXPLICIT',odMm:a.odMm,wallMm:a.thicknessMm,endOdMm:b.odMm,endWallMm:b.thicknessMm,endpointSourceIds:[a.sourceId,b.sourceId]};
-  });
+  const resolvedRecords=resolveReducerEndpoints(records,assets,errors);
   const intervals=validateIntervals(resolvedRecords,endMm,errors);
   if(!base.engineering||!(endMm>0))return {sections,errors:[...errors,'Base pipe geometry and load basis are unavailable.'],notices};
   if(errors.length)return {sections,errors,notices};
@@ -118,18 +98,20 @@ export function buildComponentLoads(records,sections,endMm,assets={}){
       const length=spanNumeric(r.lengthM),a=(x-length/2)*1000,b=(x+length/2)*1000;
       if(r.massSource==='DB'||!(length>0)||a<0||b>endMm||replacements.some(z=>a<z.b&&b>z.a)){errors.push('Component '+(i+1)+': replacement requires explicit gross operating mass and non-overlapping footprint inside pipe.');continue;}
       replacements.push({a,b});
+      let covered=0;
       for(const s of sections){
         const lo=Math.max(a,s.startMm),hi=Math.min(b,s.endMm);
         if(hi<=lo)continue;
         const forceN=-s.weightNPerM*(hi-lo)/1000;
         loads.push({startMm:lo,endMm:hi,forceN,componentIndex:i,kind:'REMOVED_PIPE'});
-        removedN-=forceN;
+        removedN-=forceN;covered+=hi-lo;
       }
+      if(Math.abs(covered-(b-a))>1e-6){removedN=null;errors.push('Component '+(i+1)+': removed pipe gravity unavailable; gross mass retained.');}
       notices.push('Component '+(i+1)+': gross operating mass replaces distributed gravity over its footprint; beam stiffness remains assigned section stiffness.');
     }else if(r.massSource==='DB')notices.push('Component '+(i+1)+': catalogue component-only mass is added; contents/overlap adjustments must be entered explicitly.');
     const forceN=mass*9.81;
     loads.push({chainageMm:x*1000,forceN,componentIndex:i,kind,label:r.label||kind});
-    components.push({index:i,kind,chainageMm:x*1000,massKg:mass,forceN,removedN,netForceN:forceN-removedN,source,mode,label:r.label||kind});
+    components.push({index:i,kind,chainageMm:x*1000,massKg:mass,forceN,removedN,netForceN:removedN===null?null:forceN-removedN,source,mode,label:r.label||kind});
   }
   return {loads,components,errors,notices};
 }

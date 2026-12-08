@@ -2,7 +2,7 @@
 export function renderSupportMovePreview(svg,model,siteId,chainageMm){
   clearSupportMovePreview(svg);
   const support=model.supports.find(s=>s.siteId===siteId);
-  if(!support||!Number.isFinite(chainageMm)||chainageMm<0||chainageMm>model.endMm)return;
+  if(svg.dataset.geometryScaled==='false'||!(model.endMm>0)||!support||!Number.isFinite(chainageMm)||chainageMm<0||chainageMm>model.endMm)return;
   const x=mm=>Number(svg.dataset.beamLeft)+(Number(svg.dataset.beamRight)-Number(svg.dataset.beamLeft))*mm/model.endMm;
   const old=x(support.chainageMm),next=x(chainageMm),doc=svg.ownerDocument;
   const make=(name,attrs,txt)=>{const e=doc.createElementNS('http://www.w3.org/2000/svg',name);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(txt)e.textContent=txt;return e;};

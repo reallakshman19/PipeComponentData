@@ -6,8 +6,8 @@ export const target=(kind,attrs={})=>({'data-span-target':kind,tabindex:0,role:'
 export function renderActualPipeGeometry(sections,x,axis,colors){
   const {fg,grid,blue,muted}=colors,parts=[];
   const ends=(s,end)=>end?s.endCalculation??s.calculation:s.startCalculation??s.calculation;
-  const props=(s,end)=>{const c=ends(s,end),D=end?s.endOdMm??s.odMm:s.startOdMm??s.odMm,t=c?.row.thicknessMm??s.wallMm,ins=c?.input.insulation==='INSULATED'?c.row.insulationMm:0;return {D,t,ins};};
-  const maxOD=Math.max(1,...sections.flatMap(s=>[false,true].map(e=>{const p=props(s,e);return p.D+2*p.ins;})));
+  const props=(s,end)=>{const c=ends(s,end),D=s.displayOnly?c?.row.odMm:(end?s.endOdMm??s.odMm:s.startOdMm??s.odMm),t=c?.row.thicknessMm??s.wallMm,ins=c?.input.insulation==='INSULATED'?c.row.insulationMm:c?.input.insulation==='BARE'?0:null;return {D,t,ins};};
+  const maxOD=Math.max(1,...sections.flatMap(s=>[false,true].map(e=>{const p=props(s,e);return p.D>0?p.D+2*(p.ins>0?p.ins:0):0;})));
   const h=D=>10*D/maxOD;
   const groups=[];
   for(const s of sections){
@@ -23,16 +23,20 @@ export function renderActualPipeGeometry(sections,x,axis,colors){
     const path=(d,stroke,extra={})=>svgEl('path',{d,stroke,fill:'none','stroke-width':1.5,...extra});
     const attrs={'data-record-index':rec,'data-start-mm':first.startMm,'data-end-mm':last.endMm};
     let body='';
-    if(nodes.some(n=>n.ins>0))body+=svgEl('g',target('insulation',attrs),path(outline(n=>n.D+2*n.ins),muted,{'stroke-dasharray':'4 3',fill:grid,'fill-opacity':.22}));
+    if(group.some(s=>s.unknownGeometry)||!nodes.every(n=>Number.isFinite(n.D)&&n.D>0)){
+      parts.push(svgEl('g',target(first.kind==='REDUCER'?'reducer':'section',{...attrs,'data-geometry-unknown':'true'}),line(a,axis,b,axis,muted,{'stroke-dasharray':'5 4','stroke-width':3})+text((a+b)/2,axis-12,'Geometry undefined',muted)));continue;
+    }
+    if(nodes.every(n=>Number.isFinite(n.ins)&&n.ins>=0)&&nodes.some(n=>n.ins>0))body+=svgEl('g',target('insulation',attrs),path(outline(n=>n.D+2*n.ins),muted,{'stroke-dasharray':'4 3',fill:grid,'fill-opacity':.22}));
     body+=path(outline(n=>n.D),fg,{fill:grid});
-    body+=svgEl('g',target('bore',attrs),path('M '+poly(n=>n.D-2*n.t,-1)+' M '+poly(n=>n.D-2*n.t,1),blue,{'stroke-dasharray':'4 3','stroke-width':1.1}));
+    if(nodes.every(n=>n.t>0&&2*n.t<n.D))body+=svgEl('g',target('bore',attrs),path('M '+poly(n=>n.D-2*n.t,-1)+' M '+poly(n=>n.D-2*n.t,1),blue,{'stroke-dasharray':'4 3','stroke-width':1.1}));
+    else body+=text((a+b)/2,axis+25,'Wall / bore undefined',muted,target('wall',attrs));
     // Keep cell metadata for numerical inspection; mesh boundaries are opt-in.
     for(const s of group)body+=svgEl('g',{'data-section-id':s.id,'data-start-mm':s.startMm,'data-end-mm':s.endMm,'data-od-mm':s.odMm,'data-z-mm3':s.sectionModulusMm3,'data-start-od-mm':s.startOdMm??s.odMm,'data-end-od-mm':s.endOdMm??s.odMm},svgEl('line',{x1:x(s.startMm),x2:x(s.startMm),y1:axis-h(props(s,false).D),y2:axis+h(props(s,false).D),stroke:muted,'data-span-mesh-line':'true',visibility:'hidden'}));
     const mid=(a+b)/2;
     if(b-a>45){
       const diameter='Ø'+fmt(p.D,1)+(p.D!==q.D?' → '+fmt(q.D,1):'');
       body+=text(mid,axis-15,diameter,fg,target(first.kind==='REDUCER'?'reducer':'od',attrs));
-      body+=text(mid,axis+25,'t '+fmt(p.t)+(p.t!==q.t?' → '+fmt(q.t):'')+' mm',muted,target('wall',attrs));
+      if(nodes.every(n=>n.t>0&&2*n.t<n.D))body+=text(mid,axis+25,'t '+fmt(p.t)+(p.t!==q.t?' → '+fmt(q.t):'')+' mm',muted,target('wall',attrs));
     }
     // The main outline remains selectable even when labels cannot fit.
     parts.push(svgEl('g',target(first.kind==='REDUCER'?'reducer':'section',{...attrs,'data-pipe-profile':'true','data-start-od-mm':p.D,'data-end-od-mm':q.D}),body));

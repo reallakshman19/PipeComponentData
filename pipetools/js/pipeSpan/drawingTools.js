@@ -13,7 +13,7 @@ export function renderDrawingTools(model,calculated=false){
     '<select id="span-support-select" title="Select support" aria-label="Select support"><option value="">Select support</option>'+model.supports.map(s=>'<option value="'+esc(s.siteId)+'">'+esc(s.siteId)+' @ '+num(s.chainageMm/1000)+' m</option>').join('')+'</select>'+
     tool('span-support-add','+ S','Add support')+tool('span-support-move','Move','Move selected support to station')+'<button type="button" id="span-support-cancel" hidden title="Cancel support move">Cancel</button>'+tool('span-support-remove','− S','Remove selected support')+'</div>'+
     '<div class="span-diagram-tabs" role="group" aria-label="Drawing diagrams">'+[['all','All','All diagrams'],['shearN','SFD','Shear force diagram'],['momentNmm','BMD','Bending moment diagram'],['displacementMm','Defl.','Deflection'],['stressMPa','Stress','Bending stress']].map(([id,label,title])=>'<button type="button" data-span-diagram="'+id+'" title="'+title+'" aria-label="'+title+'" aria-pressed="false">'+label+'</button>').join('')+'</div>'+
-    (calculated?tool('span-export-svg','↓ SVG','Download complete engineering SVG'):'')+
+    tool('span-export-svg','↓ SVG',calculated?'Download complete engineering SVG':'Download declared geometry SVG')+
     '<output id="span-inspect-result" aria-live="polite" tabindex="0" aria-label="Engineering station result"></output><p id="span-drawing-message" role="status"></p></div>';
 }
 export function bindDrawingTools(host,state,actions,a){
@@ -43,6 +43,7 @@ export function bindDrawingTools(host,state,actions,a){
   zoom?.addEventListener('change',()=>{const card=svg?.closest('.svg-card');if(card){card.style.width=(Number(zoom.value)*100)+'%';card.style.minWidth=(760*Number(zoom.value))+'px';}});
   if(!svg)return;
   const fromPointer=e=>{
+    if(svg.dataset.geometryScaled==='false')return null;
     const matrix=svg.getScreenCTM();if(!matrix)return null;
     const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());
     const left=Number(svg.dataset.beamLeft),right=Number(svg.dataset.beamRight);
@@ -50,7 +51,7 @@ export function bindDrawingTools(host,state,actions,a){
   };
   let drag=null;
   svg.addEventListener('pointerdown',e=>{
-    if(moving||e.target.closest?.('[data-span-target="reaction"]'))return;
+    if(svg.dataset.geometryScaled==='false'||moving||e.target.closest?.('[data-span-target="reaction"]'))return;
     const g=e.target.closest?.('[data-support-id]');
     if(!g||e.button!==0)return;
     const s=a.model.supports.find(s=>s.siteId===g.dataset.supportId);if(!s)return;

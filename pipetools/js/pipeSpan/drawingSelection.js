@@ -1,7 +1,7 @@
 // SVG semantic entities route to the existing editor and result ownership.
 export function resolveDrawingFocus(data,model){
   const kind=data.spanTarget,record=data.recordIndex,section=record!=null&&record!=='base'&&/^\d+$/.test(record)?Number(record):null;
-  const resolved=model.sections.find(s=>s.recordIndex===section);
+  const resolved=(model.drawingSections??model.sections).find(s=>s.recordIndex===section);
   const field=(name,base)=>{if(section===null)return '#span-'+base;const db=['DB_ENDPOINTS','pipedata-db'].includes(resolved?.geometryBasis);const k=db&&name==='endOdMm'?'endNps':db&&['odMm','wallMm'].includes(name)?'nps':name;return '[data-section-index="'+section+'"][data-section-field="'+k+'"]';};
   switch(kind){
     case 'span':return {editor:'supports',selector:'[data-span-bay-index="'+Number(data.bayIndex)+'"]'};

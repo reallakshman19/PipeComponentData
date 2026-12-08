@@ -7,6 +7,7 @@ export function editSupportLayout(model,input,edit){
   const index=list.findIndex(s=>s.old===edit.siteId);
   if(edit.type==='REMOVE'){if(index<0)throw Error('Select a support first.');list.splice(index,1);}
   else {
+    if(model.geometryValid===false)throw Error('Enter valid span lengths to locate supports on the pipe.');
     if(!Number.isFinite(x)||x<0||x>model.endMm)throw Error('Support chainage must lie within the declared pipe.');
     if(edit.type==='MOVE'){if(index<0)throw Error('Select a support first.');list[index].x=x;}
     else if(edit.type==='ADD')list.push({old:null,x,props:{twoWay:false}});
