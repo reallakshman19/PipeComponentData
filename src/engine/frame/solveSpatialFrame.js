@@ -123,7 +123,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
       intensifiedMaxEquivalentStressMPa:sectionRecovery.intensifiedGoverning.intensifiedEquivalentStressMPa,
       governingPositionMm:sectionRecovery.governing.positionMm,type:e.s.type,sourceMemberId:e.s.meta?.sourceMemberId??e.s.id,lengthMm:m.L,
       flexibleLengthMm:m.Lc,localEndForces:recovery.endForces,coreEndForces:recovery.coreForces,localAxes:m.R,
-      rigidEndOffsetsMm:[m.a,m.b],fittingProperties:m.fitting,bodyStiffnessBasis:m.bodyStiffnessBasis,
+      rigidEndOffsetsMm:[m.a,m.b],fittingProperties:m.fitting,bodyStiffnessBasis:m.bodyStiffnessBasis,componentBasis:{sourceComponentId:e.s.meta?.sourceComponentId??null,sourcePipeId:e.s.meta?.sourcePipeId??null,catalogMassKg:e.s.meta?.catalogMassKg??null,dimensionProvenance:e.s.meta?.dimensionProvenance??null,usedBodyMassKg:m.mass.steelKg},
       areaMm2:m.sec.A,inertiaMm4:m.sec.I,mass:m.mass,E_MPa:m.E,G_MPa:m.G,strain,
     }];
   }));

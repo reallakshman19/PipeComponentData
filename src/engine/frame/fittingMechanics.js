@@ -25,7 +25,7 @@ export function resolveFittingMechanics(seg,section,settings={}){
     inPlaneSif:explicit.inPlaneSif??s??classical?.i_i??1,
     outOfPlaneSif:explicit.outOfPlaneSif??s??classical?.i_o??1,
     characteristicH:classical?.h??null,
-    basis:classical?'LEGACY_UNPRESSURIZED_BEND_SCREENING':Object.keys(explicit).some(k=>k!=='model')||scalar!=null||s!=null?'EXPLICIT_ENGINEERING_INPUT':'NOMINAL_SECTION',
+    basis:classical?'LEGACY_UNPRESSURIZED_BEND_SCREENING':Object.entries(explicit).some(([k,v])=>k!=='model'&&v!=null)||scalar!=null||s!=null?'EXPLICIT_ENGINEERING_INPUT':'NOMINAL_SECTION',
     source:explicit.source??null,warnings,
   };
   if(![out.inPlaneFlexibility,out.outOfPlaneFlexibility,out.torsionalFlexibility,out.inPlaneSif,out.outOfPlaneSif].every(positive))throw Error('Invalid flexibility or stress factor on '+seg.id);
@@ -38,5 +38,5 @@ export function resolveBodyStiffness(seg,settings,base){
   const raw={...settings.componentStiffness?.[seg.type],...seg.meta?.componentStiffness};
   const out={EA:raw.EA_N??base.EA,EIy:raw.EIy_Nmm2??base.EIy,EIz:raw.EIz_Nmm2??base.EIz,GJ:raw.GJ_Nmm2??base.GJ};
   if(!Object.values(out).every(positive))throw Error('Invalid body stiffness on '+seg.id);
-  return {...out,basis:Object.keys(raw).length?'EXPLICIT_BODY_STIFFNESS':'SECTION_AND_FLEXIBILITY'};
+  return {...out,basis:Object.values(raw).some(v=>v!=null)?'EXPLICIT_BODY_STIFFNESS':'SECTION_AND_FLEXIBILITY'};
 }

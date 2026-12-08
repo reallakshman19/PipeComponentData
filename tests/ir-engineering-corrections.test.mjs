@@ -205,3 +205,122 @@ test('bundle signed-leg thermal frame distinguishes fixed and free ends and uses
   near(route.actualEndDisplacement[0],7000*1.82/1200);near(route.actualEndDisplacement[1],4000*1.82/1200);
   const html=renderSimpSubView(free,r);assert.match(html,/Connected Frame/);assert.match(html,/data-simp-field="endRestraint"/);assert.match(html,/Actual end displacement/);
 });
+
+import { renderNetworkEngineeringEditors, applyNetworkMemberEdits, getNetworkEngineeringEdits, renderContactResults } from '../pipetools/js/network3d/engineeringEditors.js';
+const contactE=200000,contactL=1000,contactA=Math.PI*5*95,contactI=Math.PI/64*(100**4-90**4);
+const axialK=contactE*contactA/contactL,lateralK=3*contactE*contactI/contactL**3;
+const noGravity={accelerationMmS2:[0,0,0],contactLoadSteps:4,contactLoadPath:'PROPORTIONAL'};
+const contactModel=(loads,contact,meta={},type='PIPE')=>({unit:'mm',nodes:[
+  {id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:1000,y:0,z:0,restraint:'FREE',meta:{loads,contact}}],
+  segments:[{id:'P',type,startNodeId:'A',endNodeId:'B',diameter:100,thickness:5,meta:{modulusMPa:contactE,thermalStrain:0,massKg:0,...meta}}]});
+const checkedContact=(loads,contact,meta={},settings=noGravity)=>{
+  const r=solveSpatialFrameKernel(contactModel(loads,contact,meta),settings);
+  assert.equal(r.status,'CALCULATED');assert.equal(r.results.contactConverged,true);
+  assert.ok(r.results.globalEquilibrium.every(v=>Math.abs(v)<1e-5));
+  assert.ok(r.residualMetrics.contact.normalN<1e-5&&r.residualMetrics.contact.coneN<1e-5&&r.residualMetrics.contact.penetrationMm<1e-7);
+  return r;
+};
+test('3D unilateral bearing, lift-off and signed normal',()=>{
+  const c=checkedContact({z:-1000},{normalAxis:'z'});near(c.results.contactResults.B.normalReactionN,1000);near(c.results.nodeResults.B.displacement[2],0);
+  const l=checkedContact({z:1000},{normalAxis:'z'});assert.equal(l.results.contactResults.B.state,'OPEN');near(l.results.contactResults.B.normalReactionN,0);near(l.results.nodeResults.B.displacement[2],1000/lateralK);
+  const inv=checkedContact({z:1000},{normalAxis:'z',normalSign:-1});near(inv.results.contactResults.B.forceN[2],-1000);
+});
+test('3D open and closed gaps, elastic contact energy and signed settlement',()=>{
+  const open=checkedContact({z:-100},{normalAxis:'z',gapMm:.2});near(open.results.contactResults.B.separationMm,.2-100/lateralK);
+  const closed=checkedContact({z:-1000},{normalAxis:'z',gapMm:.2});near(closed.results.contactResults.B.normalReactionN,1000-.2*lateralK);
+  const spring=checkedContact({z:-1000},{normalAxis:'z',normalStiffnessNPerMm:500});const u=1000/(lateralK+500);
+  near(spring.results.nodeResults.B.displacement[2],-u);near(spring.results.contactResults.B.normalReactionN,500*u);near(spring.results.contactSpringEnergyNmm,250*u*u);
+  const settled=checkedContact({z:-1000},{normalAxis:'z',gapMm:.2,settlementMm:.1});near(settled.results.contactResults.B.normalReactionN,1000-.1*lateralK);
+});
+test('Coulomb sticking and sliding with exact axial compliance',()=>{
+  const stick=checkedContact({x:100,z:-1000},{normalAxis:'z',frictionCoefficient:.3});assert.equal(stick.results.contactResults.B.state,'STICK');near(stick.results.contactResults.B.forceN[0],-100);near(stick.results.nodeResults.B.displacement[0],0);
+  const slide=checkedContact({x:1000,z:-1000},{normalAxis:'z',frictionCoefficient:.3});assert.equal(slide.results.contactResults.B.state,'SLIDE');near(slide.results.contactResults.B.forceN[0],-300);near(slide.results.nodeResults.B.displacement[0],700/axialK);assert.ok(slide.results.contactHistory.frictionWorkEstimateNmm>0);
+});
+test('anisotropic biaxial sliding satisfies cone, equilibrium and antiparallel slip in dense and sparse paths',()=>{
+  const loads={x:1000,y:200,z:-1000},contact={normalAxis:'z',frictionCoefficient:.3};
+  const dense=checkedContact(loads,contact,{}, {...noGravity,linearSolver:'dense'});
+  const sparse=checkedContact(loads,contact,{}, {...noGravity,linearSolver:'sparse'});
+  for(const r of [dense,sparse]){
+    const c=r.results.contactResults.B,u=r.results.nodeResults.B.displacement;
+    assert.equal(c.state,'SLIDE');near(Math.hypot(c.forceN[0],c.forceN[1]),300);
+    near(axialK*u[0],1000+c.forceN[0]);near(lateralK*u[1],200+c.forceN[1]);
+    const slip=c.slipIncrementMm,h=Math.hypot(...slip);assert.ok(h>0);
+    near(c.forceN[0],-300*slip[0]/h,1e-5);near(c.forceN[1],-300*slip[1]/h,1e-5);
+  }
+  dense.results.nodeResults.B.displacement.forEach((v,i)=>near(v,sparse.results.nodeResults.B.displacement[i]));
+});
+test('mechanical preload followed by thermal sliding preserves friction limit and actual free growth',()=>{
+  const r=checkedContact({z:-1000},{normalAxis:'z',frictionCoefficient:.3},{thermalStrain:.001},{...noGravity,contactLoadPath:'MECHANICAL_THEN_THERMAL'});
+  near(r.results.nodeResults.B.displacement[0],1-300/axialK);near(r.results.contactResults.B.forceN[0],-300);
+  near(r.results.contactHistory.frictionWorkEstimateNmm,300*(1-300/axialK),1e-5);
+  assert.ok(r.results.contactHistory.trace.some(t=>t.thermalFactor===0&&t.states.B==='STICK'));
+});
+test('vertical pipe opens then recontacts under contraction, and lifts under heating',()=>{
+  const run=(force,strain)=>{
+    const g=contactModel({z:force},{normalAxis:'z',gapMm:.1},{thermalStrain:strain});
+    g.nodes[1].x=0;g.nodes[1].z=1000;
+    return solveSpatialFrameKernel(g,{...noGravity,contactLoadPath:'MECHANICAL_THEN_THERMAL'});
+  };
+  const cold=run(1000,-.001);assert.equal(cold.status,'CALCULATED');near(cold.results.nodeResults.B.displacement[2],-.1);near(cold.results.contactResults.B.normalReactionN,.9*axialK-1000);
+  assert.ok(cold.results.contactHistory.trace.some(t=>t.states.B==='OPEN'));assert.equal(cold.results.contactResults.B.state,'BEARING');
+  const hot=run(-100000,.001);assert.equal(hot.status,'CALCULATED');near(hot.results.nodeResults.B.displacement[2],1-100000/axialK);near(hot.results.contactResults.B.normalReactionN,0);
+  assert.ok(hot.results.contactHistory.trace.some(t=>t.states.B==='BEARING'));assert.equal(hot.results.contactResults.B.state,'OPEN');
+});
+test('two simultaneous sliding supports preserve axial load transfer',()=>{
+  const g=contactModel({x:1000,z:-1000},{normalAxis:'z',frictionCoefficient:.3});
+  g.nodes.push({id:'C',x:2000,y:0,z:0,restraint:'FREE',meta:{loads:{x:1000,z:-1000},contact:{normalAxis:'z',frictionCoefficient:.3}}});
+  g.segments.push({...g.segments[0],id:'P2',startNodeId:'B',endNodeId:'C'});
+  const r=solveSpatialFrameKernel(g,noGravity);assert.equal(r.status,'CALCULATED');
+  near(r.results.nodeResults.B.displacement[0],1400/axialK);near(r.results.nodeResults.C.displacement[0],2100/axialK);
+  near(r.results.contactResults.B.forceN[0],-300);near(r.results.contactResults.C.forceN[0],-300);
+});
+test('incomplete contact iteration returns only the last converged load stage, not final load results',()=>{
+  const g=contactModel({z:-1000},{normalAxis:'z',frictionCoefficient:.3},{thermalStrain:.001});
+  const r=solveSpatialFrameKernel(g,{...noGravity,contactLoadPath:'MECHANICAL_THEN_THERMAL',contactMaxIterations:1,contactMaxStepCuts:0});
+  assert.equal(r.status,'PARTIAL');assert.equal(r.results.contactConverged,false);near(r.results.contactHistory.mechanicalFactor,1);near(r.results.contactHistory.thermalFactor,0);
+  near(r.results.elementResults.P.strain,0);near(r.results.nodeResults.B.displacement[0],0);
+});
+test('directional fitting stiffness and independent nominal/intensified stresses',()=>{
+  const meta={localZDirection:[0,0,1],fittingProperties:{inPlaneFlexibility:3,outOfPlaneFlexibility:2,inPlaneSif:4,outOfPlaneSif:5}};
+  const y=solveSpatialFrameKernel(contactModel({y:1000},null,meta,'ELBOW'),noGravity);
+  const z=solveSpatialFrameKernel(contactModel({z:1000},null,meta,'ELBOW'),noGravity);
+  const nominal=1000*contactL/(contactI/50);
+  near(y.results.nodeResults.B.displacement[1],3000/lateralK);near(z.results.nodeResults.B.displacement[2],2000/lateralK);
+  near(y.results.elementResults.P.nominalMaxEquivalentStressMPa,nominal);near(y.results.elementResults.P.intensifiedMaxEquivalentStressMPa,4*nominal);
+  near(z.results.elementResults.P.intensifiedMaxEquivalentStressMPa,5*nominal);
+});
+test('opt-in legacy bend factors use actual established radius and preserve nominal stress separately',()=>{
+  const g=arcBenchmark();g.nodes[0].x=150;g.nodes[1].y=150;
+  const h=5*150/(47.5**2),k=Math.max(1,1.65/h);
+  const r=solveSpatialFrameKernel(g,{...noGravity,arcMaxAngleDeg:5,bendFlexibilityModel:'CLASSICAL_SCREENING'});
+  const e=Object.values(r.results.elementResults)[0];near(e.fittingProperties.characteristicH,h);near(e.fittingProperties.inPlaneFlexibility,k);
+  const expected=1e6*150*Math.PI/2/(contactE*contactI)*k;
+  assert.ok(Math.abs(r.results.nodeResults.B.displacement[5]/expected-1)<.001);
+  assert.equal(e.fittingProperties.basis,'LEGACY_UNPRESSURIZED_BEND_SCREENING');
+});
+test('finite valve stiffness, rigid end kinematics and equilibrium',()=>{
+  const axial=solveSpatialFrameKernel(contactModel({x:1000},null,{componentStiffness:{EA_N:1e7,EIy_Nmm2:2e10,EIz_Nmm2:3e10,GJ_Nmm2:4e10},rigidEndOffsetsMm:[100,200]},'VALVE'),noGravity);
+  near(axial.results.nodeResults.B.displacement[0],.07);near(axial.results.elementResults.P.flexibleLengthMm,700);
+  const bend=solveSpatialFrameKernel(contactModel({y:1000},null,{rigidEndOffsetsMm:[100,200]},'VALVE'),noGravity);
+  near(bend.results.nodeResults.B.displacement[1],1000*(900**3-200**3)/(3*contactE*contactI));
+  near(bend.results.nodeResults.A.reaction[5],-1e6,1e-5);
+  assert.throws(()=>solveSpatialFrameKernel(contactModel({},null,{rigidEndOffsetsMm:[600,400]},'VALVE'),noGravity),/positive flexible length/);
+});
+test('eccentric body mass induces correct gravity wrench and section-force jump',()=>{
+  const g=contactModel({},null,{massKg:100,massCenter:{positionFraction:.4,offsetLocalMm:[0,50,0]}},'VALVE');
+  const r=solveSpatialFrameKernel(g,{accelerationMmS2:[0,0,-10000]});const a=r.results.nodeResults.A.reaction;
+  near(r.results.totalMassKg,100);near(a[2],1000);near(a[3],50000);near(a[4],-400000);
+  const sections=r.results.elementResults.P.sectionRecovery.sections.filter(s=>Math.abs(s.positionMm-400)<1e-6);
+  assert.equal(sections.length,2);near(Math.abs(sections[0].shearZN-sections[1].shearZN),1000);near(Math.abs(sections[0].torsionNmm-sections[1].torsionNmm),50000);
+  g.segments[0].meta.rigidEndOffsetsMm=[100,200];g.segments[0].meta.massCenter.positionFraction=.05;
+  const arm=solveSpatialFrameKernel(g,{accelerationMmS2:[0,0,-10000]});near(arm.results.nodeResults.A.reaction[4],-50000);near(arm.results.nodeResults.A.reaction[3],50000);near(arm.results.nodeResults.B.displacement[2],0);
+});
+test('source scoped UI edits retain imported source, render editable fields and drive the actual solver',()=>{
+  const g=contactModel({z:-1000},null),state={network3d:{sourceMode:'sectionLine',engineeringEdits:{'sectionLine:L1':{selectedNodeId:'B',memberOverrides:{P:{od_mm:100,wall_mm:5,fittingProperties:{inPlaneFlexibility:2}}},nodeOverrides:{B:{contact:{normalAxis:'z',frictionCoefficient:.3}}}}}},sectionDesigner:{selectedLineId:'L1'}};
+  const {edits}=getNetworkEngineeringEdits(state),edited=applyNetworkMemberEdits(g,edits);
+  assert.equal(g.segments[0].meta.fittingProperties,undefined);near(edited.segments[0].meta.fittingProperties.inPlaneFlexibility,2);
+  assert.deepEqual(getNetworkEngineeringEdits({...state,sectionDesigner:{selectedLineId:'L2'}}).edits,{});
+  const html=renderNetworkEngineeringEditors(g,edits);assert.match(html,/data-n3d-field="contact.mode"/);assert.match(html,/data-n3d-field="componentStiffness.EA_N"/);assert.match(html,/data-n3d-field="massCenter.positionFraction"/);
+  const r=createDefaultEngine().runSolver('spatial-frame-3d',{geometry:edited,settings:{...noGravity,nodeOverrides:edits.nodeOverrides}});
+  assert.equal(r.status,'CALCULATED');near(r.results.contactResults.B.normalReactionN,1000);assert.match(renderContactResults(r),/Nonlinear support contact results/);
+});
