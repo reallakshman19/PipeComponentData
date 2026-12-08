@@ -87,3 +87,38 @@ test('physical diagram must not display stale or fabricated curves for undefined
   assert.equal(buildPhysicalPlot(m,{...b,status:'UNDEFINED'}),null);
   assert.doesNotMatch(renderPhysicalBeamSvg(m,{...b,status:'UNDEFINED'}),/data-series=/);
 });
+
+import {supportBearingStressMPa} from '../pipetools/js/pipeSpan/engineeringBasis.js';
+test('native DB basis preserves NPS12 exact wall and unavailable schedules without legacy substitution',()=>{
+  const assets={pipeRows:[{id:'12-40',nps:'12',schedule:'40',odMm:323.8,wallMm:10.31},{id:'12-STD',nps:'12',schedule:'STD',odMm:323.8,wallMm:9.53}]};
+  const a=calculatePipeSpan({nps:12,schedule:'40',geometrySource:'DB'},undefined,assets);
+  assert.equal(a.status,'CALCULATED');near(a.row.thicknessMm,10.31);assert.equal(a.row.sourceId,'12-40');
+  const b=calculatePipeSpan({nps:12,schedule:'STD',geometrySource:'DB'},undefined,assets);near(b.row.thicknessMm,9.53);
+  assert.equal(calculatePipeSpan({nps:12,schedule:'80',geometrySource:'DB'},undefined,assets).status,'UNDEFINED');
+  assert.equal(calculatePipeSpan({nps:12,schedule:'40',geometrySource:'DB'},undefined,{pipeRows:[...assets.pipeRows,{nps:'12',schedule:'40',odMm:323.8,wallMm:9.53}]}).status,'UNDEFINED');
+});
+test('structural allowance reduces EI/Z without changing nominal mass or bore',()=>{
+  const r=calculatePipeSpan({...input,corrosionMm:1,millTolerancePct:12.5}),te=7.75,Ie=Math.PI/64*(200**4-(200-2*te)**4);
+  assert.equal(r.status,'CALCULATED');near(r.engineering.effectiveWallMm,te);near(r.engineering.totalWeightNPerM,w);
+  near(r.engineering.momentOfInertiaMm4,Ie);near(r.engineering.sectionModulusMm3,Ie/100);
+  assert.equal(calculatePipeSpan({...input,corrosionMm:10}).status,'UNDEFINED');
+});
+test('operating, hydrotest, empty and additional distributed loads conserve load basis',()=>{
+  const base=calculatePipeSpan({...input,service:'VAPOUR',vapourDensityKgM3:20});
+  const empty=calculatePipeSpan({...input,gravityCase:'EMPTY'});
+  const testCase=calculatePipeSpan({...input,gravityCase:'HYDROTEST',testFluidDensityKgM3:1000,additionalWeightNPerM:50});
+  near(testCase.engineering.totalWeightNPerM,w+50);
+  near(empty.engineering.totalWeightNPerM,w-9.81*Math.PI/4*180**2*.001);
+  near(base.engineering.totalWeightNPerM-empty.engineering.totalWeightNPerM,9.81*Math.PI/4*180**2*.00002);
+});
+test('explicit temperature modulus basis uses repository interpolation and refuses extrapolation',()=>{
+  const r=calculatePipeSpan({...input,material:'CS',modulusBasis:'MATERIAL_TABLE',temperatureC:(250-32)/1.8});
+  assert.equal(r.status,'CALCULATED');near(r.engineering.E,28.55e6*.006894757293168,0.1);
+  assert.equal(calculatePipeSpan({...input,modulusBasis:'MATERIAL_TABLE',temperatureC:1000}).status,'UNDEFINED');
+});
+test('actual bearing estimate uses signed support compression, not average span reaction',()=>{
+  const r=calculatePipeSpan({...input,corrosionMm:1}),R=5000,te=9,b=16.5*200/1067;
+  near(supportBearingStressMPa(R,r.row,r),.644*R*Math.sqrt(100*te)/((100+b)*te**2));
+  assert.equal(supportBearingStressMPa(-R,r.row,r),0);
+  assert.equal(supportBearingStressMPa(undefined,r.row,r),null);
+});

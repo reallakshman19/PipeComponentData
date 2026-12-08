@@ -1,3 +1,4 @@
+import {supportBearingStressMPa} from './engineeringBasis.js';
 import { renderPhysicalBeamSvg } from '../svg/pipeSpanPhysical.js';
 import { createDefaultEngine } from '../../../src/engine/index.js';
 import { buildContinuousSpanModel, mapSectionLineToSpanPatch } from './continuousModel.js';
@@ -20,7 +21,8 @@ export function renderContinuousSpanSection(state, pipeSpanResult) {
     const val = r.reactionsBySiteId?.[s.siteId];
     const displacement = r.supportDisplacementsMm?.[s.siteId];
     const lifted = relSet.has(s.siteId);
-    return `<tr><td class="mono">${esc(s.siteId==='S1 (Anchor)'?'S1':s.siteId)}</td><td class="mono">${(s.chainageMm / 1000).toFixed(2)} m</td><td class="mono">${val != null ? val.toFixed(1) : '—'} N</td><td class="mono">${displacement != null ? displacement.toFixed(3) : '—'}</td><td><span class="chip">${lifted ? 'LIFT-OFF (0 N)' : val == null ? 'Not calculated' : s.twoWay ? '2-Way' : 'Bearing'}</span></td><td><input type="checkbox" data-support-id="${esc(s.siteId)}" data-support-field="twoWay" ${s.twoWay?'checked':''}></td><td><input type="checkbox" data-support-id="${esc(s.siteId)}" data-support-field="fixedRotation" ${s.fixedRotation?'checked':''}></td><td>${supportInput(s,'gapMm',s.gapMm??0)}</td><td>${supportInput(s,'settlementMm',s.settlementMm??0)}</td><td>${supportInput(s,'stiffnessNPerMm',s.stiffnessNPerMm??'','Rigid')}</td></tr>`;
+    const bearing=supportBearingStressMPa(val,pipeSpanResult.row,pipeSpanResult);
+    return `<tr><td class="mono">${esc(s.siteId==='S1 (Anchor)'?'S1':s.siteId)}</td><td class="mono">${(s.chainageMm / 1000).toFixed(2)} m</td><td class="mono">${val != null ? val.toFixed(1) : '—'} N</td><td class="mono">${displacement != null ? displacement.toFixed(3) : '—'}</td><td><span class="chip">${lifted ? 'LIFT-OFF (0 N)' : val == null ? 'Not calculated' : s.twoWay ? '2-Way' : 'Bearing'}</span></td><td>${bearing==null?'—':bearing.toFixed(3)}${bearing>pipeSpanResult.constants.allowableIndentationStressNmm2?' ⚠':''}</td><td><input type="checkbox" data-support-id="${esc(s.siteId)}" data-support-field="twoWay" ${s.twoWay?'checked':''}></td><td><input type="checkbox" data-support-id="${esc(s.siteId)}" data-support-field="fixedRotation" ${s.fixedRotation?'checked':''}></td><td>${supportInput(s,'gapMm',s.gapMm??0)}</td><td>${supportInput(s,'settlementMm',s.settlementMm??0)}</td><td>${supportInput(s,'stiffnessNPerMm',s.stiffnessNPerMm??'','Rigid')}</td></tr>`;
   }).join('');
 
   const linkOpts = ['<option value="">Standalone Inputs</option>']
@@ -37,9 +39,9 @@ export function renderContinuousSpanSection(state, pipeSpanResult) {
       </div>
     </div>
     ${renderPhysicalBeamSvg(model,res,state.settings?.theme??'dark')}
-    <table class="pipe-span-table"><thead><tr><th>Support</th><th>Chainage</th><th>Reaction (N)</th><th>Vertical displacement (mm)</th><th>State</th><th>Two-way</th><th>Fix rotation</th><th>Gap (mm)</th><th>Settlement (mm)</th><th>Spring (N/mm)</th></tr></thead><tbody>${rows}</tbody></table>
+    <table class="pipe-span-table"><thead><tr><th>Support</th><th>Chainage</th><th>Reaction (N)</th><th>Vertical displacement (mm)</th><th>State</th><th>Local bearing estimate (MPa)</th><th>Two-way</th><th>Fix rotation</th><th>Gap (mm)</th><th>Settlement (mm)</th><th>Spring (N/mm)</th></tr></thead><tbody>${rows}</tbody></table>
     ${linkedId?'<p class="muted">Linked line geometry is transferred as a snapshot. Rack anchor bays are not physical support spacing; enter actual supports here.</p>':''}
-    <p class="muted">Positive displacement/settlement is upward. Blank spring stiffness means a rigid vertical restraint. Positive force is downward. S1 is a two-way vertical support unless its rotational restraint is selected.</p>
+    <p class="muted">Positive displacement/settlement is upward. Blank spring stiffness means a rigid vertical restraint. Positive force is downward. Local bearing estimate uses actual compression reaction and legacy indentation formula, not shell-code compliance. S1 is a two-way vertical support unless its rotational restraint is selected.</p>
     <details><summary>Span stiffness and concentrated loads</summary>
       <table class="pipe-span-table"><thead><tr><th>Span</th><th>EI multiplier</th></tr></thead><tbody>${sections.map((s,i)=>`<tr><td>${i+1}</td><td><input type="number" min="0.000001" step="any" data-span-ei="${i}" value="${esc(s.factor)}"></td></tr>`).join('')}</tbody></table>
       <table class="pipe-span-table"><thead><tr><th>Chainage (m)</th><th>Force (N)</th><th></th></tr></thead><tbody>${pointLoads.map((p,i)=>`<tr><td><input type="number" step="any" data-point-index="${i}" data-point-field="chainageM" value="${esc(p.chainageM)}"></td><td><input type="number" step="any" data-point-index="${i}" data-point-field="forceN" value="${esc(p.forceN)}"></td><td><button type="button" data-point-delete="${i}">Remove</button></td></tr>`).join('')}</tbody></table>
