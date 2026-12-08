@@ -7,7 +7,7 @@ export function circularSection({ od, wall, corrosion = 0, millTolerance = 0 } =
   const mill = readFinite(millTolerance ?? 0);
   if (!(dOut > 0) || !(tNom > 0) || ca === null || ca < 0 || mill === null || mill < 0 || mill >= 100) return null;
   const tEff = tNom * (1 - mill / 100) - ca;
-  if (!(tEff > 0) || 2 * tEff >= dOut) return null;
+  if (2*tNom>=dOut || !(tEff > 0) || 2 * tEff >= dOut) return null;
   const id = dOut - 2 * tEff;
   const area = (Math.PI / 4) * (dOut ** 2 - id ** 2);
   const inertia = (Math.PI / 64) * (dOut ** 4 - id ** 4);

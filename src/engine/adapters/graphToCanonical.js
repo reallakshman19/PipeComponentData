@@ -6,7 +6,7 @@ export function graphToCanonicalGeometry(source = {}, defaults = {}) {
   }
 
   if (source?.nodes && !Array.isArray(source.nodes) && Array.isArray(source.segments)) {
-    const unitScale = source.unit === 'in' ? 25.4 : source.unit === 'ft' ? 304.8 : 1;
+    const unitScale = source.unit === 'in' ? 25.4 : source.unit === 'ft' ? 304.8 : source.unit==='m'?1000:source.unit==='mm'?1:NaN;
     const nodes = Object.entries(source.nodes).map(([id, n]) => ({
       id,
       x: Number(n.pos?.[0] ?? n.x ?? NaN) * unitScale,

@@ -75,7 +75,7 @@ export function resolveCatalogFlange(line = {}, assets = {}) {
   const pref = matches.find((r) => String(r.subtype || '').toUpperCase() === 'WN') ?? matches[0] ?? null;
   if (pref) {
     const odMm = readFinite(readTag(pref.flangeOdMm ?? pref.dimensions?.outerDiaMm));
-    return { missing: false, applicable: true, flangeOdMm: odMm, flgRadIn: odMm / 50.8, dataSource: 'pipedata-db', sourceId: pref.id ?? null };
+    return { missing: false, applicable: true, flangeOdMm: odMm, flgRadIn: odMm / 50.8, dataSource: 'pipedata-db', sourceId: pref.id ?? null, source:pref.source??pref.provenance?.source??null,provenance:pref.provenance??null };
   }
   if (line.allowFlangeRatioEstimate && nps > 0) {
     const radIn = (nps * (FLANGE_RATIO[Number(cls)] ?? 1.5)) / 2;
@@ -102,7 +102,7 @@ export function resolveFlangePressureBasis(spec = {}, assets = {}) {
 }
 
 function interpCurve(curve, t) {
-  if (t <= curve[0][0]) return curve[0][1];
+  if(!Number.isFinite(t)||t<curve[0][0]||t>curve.at(-1)[0])return null;
   for (let i = 0; i < curve.length - 1; i += 1) {
     if (t >= curve[i][0] && t <= curve[i + 1][0]) {
       const [x1, y1] = curve[i];
@@ -110,5 +110,5 @@ function interpCurve(curve, t) {
       return x2 === x1 ? y1 : y1 + ((t - x1) / (x2 - x1)) * (y2 - y1);
     }
   }
-  return curve[curve.length - 1][1];
+  return null;
 }

@@ -14,7 +14,7 @@ export function resolveNetwork3dGeometry(state) {
   if (n3.sourceMode === 'customJson') {
     try {
       const parsed = JSON.parse(n3.customJson || '{}');
-      return { geom: graphToCanonicalGeometry(parsed), error: null };
+      return { geom: graphToCanonicalGeometry(parsed,{assets:{pipeRows:state.pipeCatalogRows||[],flangeRows:state.flangeCatalogRows||[]},arcMaxAngleDeg:n3.arcMaxAngleDeg??10,reducerSubdivisions:n3.reducerSubdivisions??8}), error: null };
     } catch (e) {
       return { geom: { unit: 'mm', nodes: [], segments: [] }, error: `Invalid JSON: ${e.message}` };
     }
@@ -24,13 +24,13 @@ export function resolveNetwork3dGeometry(state) {
   const assets = { pipeRows: state.pipeCatalogRows || [], flangeRows: state.flangeCatalogRows || [] };
   const loops = line ? engine.runSolver('rack-loop-order', { lines: [line], globalSettings: sd.globalSettings }, { assets }) : null;
   const dim = loops?.results?.lines?.[0]?.dimensions;
-  const geom = line ? projectRackLineToCanonical(line, {
+  const geom = line && Number.isFinite(dim?.W_ft) && Number.isFinite(dim?.H_ft) ? projectRackLineToCanonical(line, {
     globalSettings: sd.globalSettings,
-    widthMm: (dim?.W_ft ?? 10) * 304.8,
-    heightMm: Math.max(1500, (dim?.H_ft ?? 10) * 304.8),
+    widthMm: dim.W_ft * 304.8,
+    heightMm: dim.H_ft * 304.8,
     assets,
   }) : null;
-  return { geom: geom || { unit: 'mm', nodes: [], segments: [] }, error: line ? null : 'Add or select a line in Section Designer.' };
+  return { geom: geom || { unit: 'mm', nodes: [], segments: [] }, error: !line?'Add or select a line in Section Designer.':!geom?'Selected line has unresolved geometry or material. Edit its design basis; no loop dimensions substituted.':null };
 }
 
 export function renderNetwork3dStrip(host, state, actions) {
@@ -50,10 +50,15 @@ export function renderNetwork3dStrip(host, state, actions) {
       <option value="branch-screening" ${n3.solverId === 'branch-screening' ? 'selected' : ''}>Branch / Tee Screening</option>
       <option value="simplified-2d" ${n3.solverId === 'simplified-2d' ? 'selected' : ''}>2D Planar Screening</option>
     </select></label>
-    <span class="chip">Shared src/engine + src/validation</span>
+    <label>Load case <select class="seg-select" id="n3d-load-case">${['OPERATING','THERMAL_ONLY','MECHANICAL_ONLY'].map(k=>`<option value="${k}" ${(n3.loadCase??'OPERATING')===k?'selected':''}>${k.replaceAll('_',' ')}</option>`).join('')}</select></label>
+    <label>Arc increment (°) <input id="n3d-arc-angle" type="number" min="0.25" max="90" step="1" value="${esc(n3.arcMaxAngleDeg??10)}" style="width:75px"></label>
+    <label>Reducer divisions <input id="n3d-reducer-count" type="number" min="1" max="256" step="1" value="${esc(n3.reducerSubdivisions??8)}" style="width:75px"></label>
   </div></section>`;
   host.querySelector('#n3d-source')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ sourceMode: e.target.value }));
   host.querySelector('#n3d-solver')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ solverId: e.target.value }));
+  host.querySelector('#n3d-load-case')?.addEventListener('change',e=>actions.updateNetwork3d?.({loadCase:e.target.value}));
+  host.querySelector('#n3d-arc-angle')?.addEventListener('change',e=>actions.updateNetwork3d?.({arcMaxAngleDeg:Number(e.target.value)}));
+  host.querySelector('#n3d-reducer-count')?.addEventListener('change',e=>actions.updateNetwork3d?.({reducerSubdivisions:Number(e.target.value)}));
 }
 
 export function renderNetwork3dMain(state, actions, target = document.getElementById('module-stage') || document.getElementById('table-frame')) {
@@ -67,6 +72,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
     unit: 'mm',
     nodes: geom.nodes,
     segments: geom.segments,
+    settings:{loadCase:n3.loadCase??'OPERATING',arcMaxAngleDeg:n3.arcMaxAngleDeg??10,reducerSubdivisions:n3.reducerSubdivisions??8},
     params: { tOperate: (state.sectionDesigner?.lines?.find((l) => l.id === state.sectionDesigner?.selectedLineId) ?? state.sectionDesigner?.lines?.[0])?.tOperate ?? 300 },
   }) : null;
 
@@ -75,7 +81,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
     : '';
 
   const svg = renderNetworkSvg(geom, res, state.sectionDesigner?.globalSettings?.allowableStressPsi ?? 20000);
-  const preDiags = [...(appCheck.diagnostics || []), ...(res?.validation?.pre?.diagnostics || []), ...(res?.validation?.post?.diagnostics || []), ...(res?.diagnostics || [])];
+  const preDiags = [...(geom.diagnostics||[]),...(error?[{severity:'WARNING',code:'GEOMETRY_INPUT',message:error}]:[]),...(res?.warnings||[]).map(message=>({severity:'WARNING',code:'MODEL_BASIS',message})),...(appCheck.diagnostics || []), ...(res?.validation?.pre?.diagnostics || []), ...(res?.validation?.post?.diagnostics || []), ...(res?.diagnostics || [])];
   const diagRows = preDiags.map((d) => `<li><strong>[${esc(d.severity)}] ${esc(d.code)}</strong>: ${esc(d.message)}</li>`).join('');
   const elRows = renderResultRows(res);
 
@@ -88,7 +94,8 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
       ${customEditor}
       <div style="background:#020617;border:1px solid var(--line);border-radius:10px;height:310px;overflow:hidden">${svg}</div>
       ${diagRows ? `<div class="sd-alert-banner"><ul>${diagRows}</ul></div>` : ''}
-      <section class="bundle-card"><h4>Calculated Stress / Reaction Output</h4><div class="bundle-table-scroll">${elRows}</div></section>
+      <section class="bundle-card"><h4>Calculated Stress / Reaction Output — nominal structural comparison</h4><div class="bundle-table-scroll">${elRows}</div></section>
+      ${renderNodeResults(res)}
     </div>
   </section></div>`;
 
@@ -119,7 +126,7 @@ function renderNetworkSvg(geom, res, allowPsi) {
     const [x2, y2] = proj(b.x, b.y, b.z);
     const ratio = feEls[s.id] ? feEls[s.id].nominalMaxEquivalentStressMPa / Math.max(1, allowMPa) : gcLegs[s.id]?.ratio ?? null;
     const stroke = !Number.isFinite(ratio) ? '#94a3b8' : ratio >= 1 ? '#ef4444' : ratio >= 0.75 ? '#f59e0b' : '#10b981';
-    return `<g><title>${escapeSvgText(`${s.id}: ${Number.isFinite(ratio) ? `Ratio ${(ratio * 100).toFixed(1)}%` : 'Not calculated'}`)}</title>${svgEl('line', { x1, y1, x2, y2, stroke, 'stroke-width': 2.6, 'vector-effect': 'non-scaling-stroke' })}</g>`;
+    return `<g><title>${escapeSvgText(`${s.id}: ${Number.isFinite(ratio) ? `Nominal utilization ${(ratio * 100).toFixed(1)}%` : 'Not calculated'}`)}</title>${svgEl('line', { x1, y1, x2, y2, stroke, 'stroke-width': 2.6, 'vector-effect': 'non-scaling-stroke' })}</g>`;
   }).join('');
 
   const nodesHtml = nodes.map((n) => {
@@ -136,7 +143,7 @@ function renderResultRows(res) {
   const r = res?.results || {};
   if (r.elementResults) {
     const rows = Object.entries(r.elementResults).map(([id, e]) => `<tr><td class="mono sky">${esc(id)}</td><td class="mono">${e.nominalMaxEquivalentStressMPa.toFixed(2)} MPa</td><td class="mono">${e.governingPositionMm.toFixed(0)} mm</td><td class="mono">${(e.lengthMm / 1000).toFixed(2)} m</td></tr>`).join('');
-    return `<table class="bundle-table"><thead><tr><th>Segment</th><th>Peak VM Stress</th><th>Critical Pos</th><th>Length</th></tr></thead><tbody>${rows}</tbody></table>`;
+    return `<table class="bundle-table"><thead><tr><th>Segment</th><th>Nominal VM Stress</th><th>Critical Pos</th><th>Length</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
   if (r.legResults?.length) {
     const rows = r.legResults.map((l) => `<tr><td class="mono sky">${esc(l.segmentId)}</td><td class="mono">${l.axis}</td><td class="mono">${l.forceLbf.toFixed(1)} lbf</td><td class="mono">${l.SE_psi.toFixed(0)} psi</td><td class="mono">${(l.ratio * 100).toFixed(1)}%</td></tr>`).join('');
@@ -146,4 +153,14 @@ function renderResultRows(res) {
     return `<p class="mono">Geometry: ${esc(r.geometryType)} | L_req=${Number(r.stats.Lreq || 0).toFixed(2)} ft | Ratio=${Number(r.stats.ratio || 0).toFixed(3)}</p>`;
   }
   return '<p class="muted">Select a compatible solver for this topology.</p>';
+}
+
+function renderNodeResults(res){
+  const r=res?.results;
+  if(!r?.nodeResults)return '';
+  const fmt=v=>Number.isFinite(v)?v.toFixed(3):'—';
+  const rows=Object.entries(r.nodeResults).filter(([,n])=>n.fixed?.length||n.springs?.some(v=>v>0)).map(([id,n])=>`<tr><td>${esc(id)}</td>${n.reaction.slice(0,3).map(v=>`<td>${fmt(v)}</td>`).join('')}${n.reaction.slice(3).map(v=>`<td>${fmt(v/1000)}</td>`).join('')}</tr>`).join('');
+  const displacements=Object.entries(r.nodeResults).map(([id,n])=>`<tr><td>${esc(id)}</td>${n.displacement.slice(0,3).map(v=>`<td>${fmt(v)}</td>`).join('')}${n.displacement.slice(3).map(v=>`<td>${fmt(v)}</td>`).join('')}</tr>`).join('');
+  return `<section class="bundle-card"><h4>Support reactions</h4><p>Case: ${esc(r.loadCase)} · FE strain energy: ${fmt(r.strainEnergyNmm)} N·mm</p><div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Node</th><th>Fx (N)</th><th>Fy (N)</th><th>Fz (N)</th><th>Mx (N·m)</th><th>My (N·m)</th><th>Mz (N·m)</th></tr></thead><tbody>${rows}</tbody></table></div></section>
+  <section class="bundle-card"><h4>Node displacements and rotations</h4><div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Node</th><th>Ux (mm)</th><th>Uy (mm)</th><th>Uz (mm)</th><th>Rx (rad)</th><th>Ry (rad)</th><th>Rz (rad)</th></tr></thead><tbody>${displacements}</tbody></table></div></section>`;
 }

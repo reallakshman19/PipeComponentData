@@ -13,7 +13,9 @@ export function createEngineRunner(registry, validator) {
       });
     }
 
-    const projected = typeof desc.inputProjector === 'function' ? desc.inputProjector(rawInput, options) : rawInput;
+    let projected;
+    try{projected=typeof desc.inputProjector==='function'?desc.inputProjector(rawInput,options):rawInput;}
+    catch(error){return wrapSolverResult({moduleId:desc.id,methodId:desc.id,status:SOLVER_STATUS.UNDEFINED,warnings:[error.message],diagnostics:[{code:'MODEL_PROJECTION_ERROR',severity:'WARNING',message:error.message}]});}
     const pre = validator.evaluate(desc.preRules || [], projected, desc.inlinePreChecks || []);
 
     if (pre.blocked && options.forceRun !== true) {
