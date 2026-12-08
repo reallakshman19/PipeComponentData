@@ -60,7 +60,14 @@ export function classifyGeometryApplicability(geometry = {}) {
   const pts = nodes.map((n) => (Array.isArray(n.pos) ? n.pos : [Number(n.x || 0), Number(n.y || 0), Number(n.z || 0)]));
   const spread = [0, 1, 2].map((ax) => Math.max(...pts.map((p) => p[ax])) - Math.min(...pts.map((p) => p[ax])));
   const activeAxes = ['X', 'Y', 'Z'].filter((_, i) => spread[i] > 1e-3);
-  const isPlanar = activeAxes.length <= 2;
+  const sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),norm=a=>Math.hypot(...a);
+  const vectors=pts.map(p=>sub(p,pts[0]));
+  const axis=vectors.reduce((a,b)=>norm(b)>norm(a)?b:a,[0,0,0]),scale=norm(axis),tol=Math.max(1e-3,scale*1e-9);
+  const normal=vectors.map(v=>cross(axis,v)).reduce((a,b)=>norm(b)>norm(a)?b:a,[0,0,0]);
+  const isLinear=scale<=tol||norm(normal)<=scale*tol;
+  const planarNormal=isLinear?null:normal.map(v=>v/norm(normal));
+  const isPlanar=isLinear||vectors.every(v=>Math.abs(dot(v,planarNormal))<=tol);
 
   const degree = new Map();
   for (const s of segments) {
@@ -76,7 +83,7 @@ export function classifyGeometryApplicability(geometry = {}) {
     diagnostics.push(createDiagnostic({
       code: 'NON_PLANAR_3D_DISQUALIFIES_2D',
       severity: SEVERITY.INFO,
-      message: 'Geometry spans all 3 Cartesian axes; 2D planar screening disqualified.',
+      message: 'Geometry is non-coplanar within the spatial tolerance; 2D planar screening is not applicable.',
     }));
   }
   if (hasBranches) {
@@ -87,12 +94,12 @@ export function classifyGeometryApplicability(geometry = {}) {
     }));
   }
 
-  const topologyClass = hasBranches ? 'BRANCHED_NETWORK' : !isPlanar ? 'ORTHOGONAL_3D' : activeAxes.length === 1 ? 'LINEAR_1D' : 'PLANAR_2D';
+  const topologyClass = hasBranches ? 'BRANCHED_NETWORK' : !isPlanar ? 'ORTHOGONAL_3D' : isLinear ? 'LINEAR_1D' : 'PLANAR_2D';
   const eligibleSolvers = ['spatial-frame-3d'];
   if (isPlanar && !hasBranches) eligibleSolvers.push('simplified-2d');
   if (!hasBranches) eligibleSolvers.push('gc3d-cantilever');
   if (hasBranches) eligibleSolvers.push('branch-screening');
   eligibleSolvers.push('continuous-span-lift-off');
 
-  return { topologyClass, isPlanar, activeAxes, hasBranches, eligibleSolvers, diagnostics };
+  return { topologyClass, isPlanar, activeAxes, planarNormal, isLinear, hasBranches, eligibleSolvers, diagnostics };
 }

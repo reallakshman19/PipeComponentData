@@ -1,5 +1,6 @@
+import { updateTopbarChips } from './topbarState.js';
 import { DEFAULT_SPAN_INPUT, DISABLED_MODULES, MODULES } from './data.js';
-import { createInitialBundleState, hydrateBundleFromHandoff, toggleBundleUnits } from './bundle/bundleState.js';
+import { createInitialBundleState, hydrateBundleFromHandoff, toggleBundleUnits, applyBundleDefaults } from './bundle/bundleState.js';
 import { disposeBundleMain } from './bundle/bundleView.js';
 import { getDbFamilies, loadDbIndex } from './db/dbIndex.js';
 import { toBundleHandoff, toPipeSpanHandoff } from './handoff/pipeHandoff.js';
@@ -57,7 +58,7 @@ const actions = {
     state.activeModule = name;
     syncStateFromPipeSpec();
     persistSession();
-    if (name === 'Section Designer' || name === '3D Stress & Network') void ensureSectionCatalogLoaded(state, DATA_ROOT, requestRender);
+    if (['Section Designer','3D Stress & Network','2D Bundle Calc','Pipe Span'].includes(name)) void ensureSectionCatalogLoaded(state, DATA_ROOT, requestRender);
     requestRender();
   },
   setFilter(key, value) {
@@ -101,32 +102,38 @@ const actions = {
     const merged = { ...state.spanInput, ...next };
     if (JSON.stringify(merged) === JSON.stringify(state.spanInput)) return;
     state.spanInput = merged;
+    persistSession();
     requestRender();
   },
   clearSpanHandoff() {
     state.spanInput = { ...DEFAULT_SPAN_INPUT, ...state.settings.pipeSpanDefaults };
+    persistSession();
     requestRender();
   },
   updateBundleState(updater) {
     state.bundleState = typeof updater === 'function' ? updater(state.bundleState) : { ...state.bundleState, ...updater };
+    persistSession();
     requestRender();
   },
   setBundleUnits(units) {
     state.bundleState = toggleBundleUnits(state.bundleState, units);
     state.settings = saveSettings({ bundleUnits: state.bundleState.units });
+    persistSession();
     requestRender();
   },
   handoffToPipeSpan(row) {
     const handoff = toPipeSpanHandoff(row);
     if (!handoff.ok) return;
     state.spanInput = { ...state.spanInput, ...handoff.spanPatch };
-    actions.setModule('Pipe Span');
+    persistSession();
+    if(state.activeModule==='Pipe Span')requestRender();else actions.setModule('Pipe Span');
   },
   handoffToBundle(row) {
     const handoff = toBundleHandoff(row);
     if (!handoff.ok) return;
     state.bundleState = hydrateBundleFromHandoff(state.bundleState, handoff);
-    actions.setModule('2D Bundle Calc');
+    persistSession();
+    if(state.activeModule==='2D Bundle Calc')requestRender();else actions.setModule('2D Bundle Calc');
   },
   toggleTheme() {
     state.settings = toggleStoredTheme();
@@ -135,22 +142,26 @@ const actions = {
   updateSettings(patch) {
     const next = saveSettings(patch);
     applyPrefsSnapshot(next);
-    state.bundleState = toggleBundleUnits({ ...state.bundleState, globals: { ...state.bundleState.globals, ...next.bundleDefaults } }, next.bundleUnits);
+    state.bundleState = applyBundleDefaults(state.bundleState,next,patch);
+    persistSession();
     requestRender();
   },
   resetSettings() {
     const fresh = resetStoredSettings();
     applyPrefsSnapshot(fresh, DEFAULT_SPAN_INPUT);
     state.bundleState = createInitialBundleState(fresh);
+    persistSession();
     requestRender();
   },
   rerender() { requestRender(); },
   updateSectionDesigner(action) {
     state.sectionDesigner = applySectionDesignerAction(state, action);
+    persistSession();
     requestRender();
   },
   updateNetwork3d(patch) {
     state.network3d = { ...state.network3d, ...(patch || {}) };
+    persistSession();
     requestRender();
   },
   applySearchFacet(key, value, token) { searchController.applyFacet(key, value, token); },
@@ -193,6 +204,7 @@ async function start() {
     setPipeSpecState: (next) => { pipeSpecState = next; },
     reducePipeSpecState, searchController, loadFamilyRows, applyFilters, syncStateFromPipeSpec, requestRender,
   });
+  if (['Section Designer','3D Stress & Network','2D Bundle Calc','Pipe Span'].includes(state.activeModule)) void ensureSectionCatalogLoaded(state,DATA_ROOT,requestRender);
 }
 
 async function setComponent(value, force = false) {
@@ -222,7 +234,9 @@ async function setComponent(value, force = false) {
 }
 
 async function loadFamilyRows(component) {
-  return (await loadComponentRows(component, { root: DATA_ROOT, dbIndex: state.dbIndex })).rows;
+  const result=await loadComponentRows(component, { root: DATA_ROOT, dbIndex: state.dbIndex });
+  state.catalogIssuesByFamily={...state.catalogIssuesByFamily,[component]:result.issues??[]};
+  return result.rows;
 }
 
 function applyFilters() {
@@ -271,24 +285,12 @@ function requestRender() {
 
 function render() {
   applyTheme(state.settings?.theme ?? 'dark');
-  updateTopbarChips();
+  updateTopbarChips(state);
   renderTabs(state, actions.setModule);
   renderDashboards(state, actions);
   updateUiScope();
   renderMain(state, actions);
   if (state.activeModule === 'PipeSpec DB') applyValveCanvasPolicy(state.selectedRow);
-}
-
-function updateTopbarChips() {
-  const unitEl = document.getElementById('unit-system-chip');
-  if (unitEl) {
-    if (state.activeModule === '2D Bundle Calc') unitEl.textContent = state.bundleState.units === 'Imperial' ? 'in / ft / lbs' : 'mm / m / N';
-    else if (state.activeModule === 'Pipe Span') unitEl.textContent = 'mm / m / N';
-    else if (state.activeModule === 'Section Designer') unitEl.textContent = state.sectionDesigner.globalSettings.unitSystem === 'imperial' ? 'in / ft / °F' : 'mm / m / °C';
-    else unitEl.textContent = 'mm / kg';
-  }
-  const themeLbl = document.querySelector('#theme-toggle-btn [data-theme-label]');
-  if (themeLbl) themeLbl.textContent = state.settings?.theme === 'light' ? 'Light' : 'Dark';
 }
 
 async function showFatal(error) {

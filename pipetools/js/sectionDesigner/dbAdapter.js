@@ -1,4 +1,5 @@
 import { readFiniteNumber } from './units.js';
+import { resolveCatalogPipe, resolveCatalogFlange, normalizeSchedule } from '../../../src/engine/props/catalogBridge.js';
 
 const FLANGE_OD_NPS_RATIO = Object.freeze({ 150: 1.5, 300: 1.75, 400: 1.85, 600: 2.0, 900: 2.0, 1500: 2.0, 2500: 2.25 });
 
@@ -23,7 +24,7 @@ export function formatNpsText(raw) {
 }
 
 export function normalizeScheduleToken(raw = '40') {
-  return String(raw ?? '40').trim().toUpperCase().replace(/^SCH(?:EDULE)?\s*/i, '');
+  return normalizeSchedule(raw);
 }
 
 export function normalizeClassRating(raw = '150#') {
@@ -73,32 +74,19 @@ export function resolveRackPipeProps(sizeNps, schedule = '40', options = {}) {
 
   const npsNum = parseNpsValue(sizeNps);
   const schToken = normalizeScheduleToken(schedule);
-  const rows = Array.isArray(options.pipeRows) ? options.pipeRows : [];
-  const exact = npsNum === null ? null : rows.find((row) => {
-    const rowNps = parseNpsValue(row.nps);
-    const rowSch = normalizeScheduleToken(row.schedule);
-    return rowNps !== null && Math.abs(rowNps - npsNum) < 1e-6 && rowSch === schToken
-      && readFiniteNumber(row.odMm) > 0 && readFiniteNumber(row.wallMm) > 0;
-  });
-
-  if (!exact) {
+  const exact = resolveCatalogPipe(sizeNps, schedule, options);
+  if (exact.missing) {
     return {
       nominal_size: npsNum ?? 0, schedule: schToken, OD: null, t: null, Am: null, I: null,
       odMm: null, wallMm: null, sourceId: null, source: null, dataSource: 'missing',
       missing: true, warnings: [`Pipe NPS ${formatNpsText(sizeNps)} Sch ${schToken} not found in normalized PIPE DB.`],
     };
   }
-
-  const odIn = Number(exact.odMm) / 25.4;
-  const wallIn = Number(exact.wallMm) / 25.4;
-  const section = circularSection({ od: odIn, wall: wallIn });
   return {
-    nominal_size: npsNum, schedule: exact.schedule, OD: odIn, t: wallIn,
-    Am: section?.area ?? null, I: section?.inertia ?? null,
-    odMm: Number(exact.odMm), wallMm: Number(exact.wallMm),
-    weightKgPerM: readFiniteNumber(exact.weightKgPerM),
-    sourceId: exact.id ?? null, source: exact.source ?? 'data/normalized/pipes',
-    dataSource: 'pipedata-db', missing: !section, warnings: [],
+    nominal_size: npsNum, schedule: exact.schedule, OD: exact.OD, t: exact.wallIn,
+    Am: exact.A, I: exact.I, odMm: exact.odMm, wallMm: exact.wallMm,
+    weightKgPerM: exact.weightKgPerM, sourceId: exact.sourceId,
+    source: exact.source ?? 'data/normalized/pipes', dataSource: exact.dataSource, missing: false, warnings: [],
   };
 }
 
@@ -110,34 +98,13 @@ export function resolveRackFlangeProps(line = {}, options = {}) {
   if (explicitOdMm !== null && explicitOdMm > 0) {
     return { flangeOdMm: explicitOdMm, flgRadIn: explicitOdMm / 50.8, dataSource: 'explicit', missing: false, warnings: [] };
   }
-  const npsNum = parseNpsValue(line.sizeNps);
+  const flange = resolveCatalogFlange({ ...line, allowFlangeRatioEstimate: Boolean(options.allowFlangeRatioEstimate) }, options);
   const cls = normalizeClassRating(line.flange || '150#');
-  const rows = Array.isArray(options.flangeRows) ? options.flangeRows : [];
-  const matches = npsNum === null || !cls ? [] : rows.filter((row) => {
-    const rowNps = parseNpsValue(row.nps);
-    return rowNps !== null && Math.abs(rowNps - npsNum) < 1e-6 && normalizeClassRating(row.classRating) === cls
-      && readFiniteNumber(row.flangeOdMm) > 0;
-  });
-  const preferred = matches.find((row) => String(row.subtype || '').toUpperCase() === 'WN') ?? matches[0] ?? null;
-  if (preferred) {
-    const odMm = Number(preferred.flangeOdMm);
-    return {
-      flangeOdMm: odMm, flgRadIn: odMm / 50.8, sourceId: preferred.id ?? null,
-      source: preferred.source ?? 'data/normalized/flanges', dataSource: 'pipedata-db',
-      missing: false, warnings: [],
-    };
-  }
-  if (options.allowFlangeRatioEstimate) {
-    const radIn = estimateFlangeRadiusIn(line.sizeNps, line.flange);
-    const odMm = radIn * 50.8;
-    return {
-      flangeOdMm: odMm, flgRadIn: radIn, dataSource: 'ratio-estimate', missing: false,
-      warnings: [`Flange NPS ${formatNpsText(line.sizeNps)} CL ${cls || '?'} missing in FLANGE DB; screening ratio estimate used.`],
-    };
-  }
-  return {
-    flangeOdMm: null, flgRadIn: null, dataSource: 'missing', missing: true,
-    warnings: [`Flange NPS ${formatNpsText(line.sizeNps)} CL ${cls || '?'} has no source-backed OD in FLANGE DB.`],
+  const label = `Flange NPS ${formatNpsText(line.sizeNps)} CL ${cls || '?'}`;
+  return { ...flange,
+    dataSource: flange.missing ? 'missing' : flange.dataSource === 'ESTIMATE_B16_5_RATIO' ? 'ratio-estimate' : flange.dataSource,
+    warnings: flange.missing ? [`${label} has no source-backed OD in FLANGE DB.`]
+      : flange.dataSource === 'ESTIMATE_B16_5_RATIO' ? [`${label}: screening ratio estimate used.`] : [],
   };
 }
 

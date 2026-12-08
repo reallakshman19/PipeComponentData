@@ -39,11 +39,13 @@ export function renderSectionDesignerStrip(host, state, actions) {
       </label>
       <label class="sd-inline-lbl">Method
         <select class="seg-select" data-sd-global="methodology" data-type="string">
-          <option value="GUIDED_CANTILEVER" ${sd.globalSettings.methodology !== '2D_BUNDLE' ? 'selected' : ''}>Guided Cantilever</option>
-          <option value="2D_BUNDLE" ${sd.globalSettings.methodology === '2D_BUNDLE' ? 'selected' : ''}>2D Bundle (+Friction)</option>
+          <option value="GUIDED_CANTILEVER" ${sd.globalSettings.methodology === 'GUIDED_CANTILEVER' ? 'selected' : ''}>Guided Cantilever (legacy estimate)</option>
+          <option value="2D_BUNDLE" ${sd.globalSettings.methodology === '2D_BUNDLE' ? 'selected' : ''}>2D Bundle (legacy estimate)</option>
+          <option value="FRAME_GEOMETRY" ${sd.globalSettings.methodology === 'FRAME_GEOMETRY' ? 'selected' : ''}>Frame Geometry (nominal)</option>
         </select>
       </label>
       <label class="sd-inline-lbl">Anchor (${esc(lenU)})<input type="number" class="sd-strip-num" data-sd-global="anchorDistanceFt" data-type="unit-length" value="${esc(displayNumber(unit, 'length', sd.globalSettings.anchorDistanceFt, 1))}" /></label>
+      ${sd.globalSettings.methodology==='FRAME_GEOMETRY'? `<label class="sd-inline-lbl">Max depth (${esc(lenU)})<input type="number" min="0.1" data-sd-global="maxLoopHeightFt" data-type="unit-length" value="${esc(displayNumber(unit,'length',sd.globalSettings.maxLoopHeightFt??sd.globalSettings.anchorDistanceFt,1))}" /></label>`:''}
       <label class="sd-inline-lbl">Step (${esc(lenU)})<input type="number" step="0.1" class="sd-strip-num" data-sd-global="defaultSpacingFt" data-type="unit-length" value="${esc(displayNumber(unit, 'length', sd.globalSettings.defaultSpacingFt, 2))}" /></label>
       <label class="sd-inline-lbl">S<sub>allow</sub> (${esc(pressU)})<input type="number" class="sd-strip-num" data-sd-global="allowableStressPsi" data-type="unit-pressure" value="${esc(displayNumber(unit, 'pressure', sd.globalSettings.allowableStressPsi, 1))}" /></label>
       <label class="sd-inline-lbl">Factor

@@ -1,3 +1,4 @@
+import { settingsFor } from '../frame/loadCases.js';
 import { NMM_PER_INLBF, N_PER_LBF, PSI_TO_MPA, UNIT_CONTRACTS } from '../units.js';
 import { resolveFlangePressureBasis } from '../props/catalogBridge.js';
 import { solveSpatialFrameKernel } from '../frame/solveSpatialFrame.js';
@@ -15,7 +16,9 @@ export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {
       warnings.push('Duplicate or missing frame case ID.');
       continue;
     }
-    frames[c.id] = solveSpatialFrameKernel(geometry, { ...baseSettings, ...(c.settings || {}) });
+    try{frames[c.id] = solveSpatialFrameKernel(geometry,settingsFor(baseSettings,c));
+      warnings.push(...(frames[c.id].warnings ?? []).map(message => `${c.id}: ${message}`));}
+    catch(e){frames[c.id]={status:'UNDEFINED',warnings:[e.message]};warnings.push(c.id+': '+e.message);}
   }
 
   for (const conn of (project.connections || [])) {
@@ -33,6 +36,9 @@ export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {
           factor: t.factor ?? 1,
           wrench: t.frameCase ? fromFrameReaction(frames[t.frameCase], geometry, conn.nodeId) : t.wrench,
         }));
+        const nonlinear=(combo.terms??[]).filter(t=>t.frameCase&&frames[t.frameCase]?.results?.contact?.records?.length);
+        const nonlinearCombination=nonlinear.length>0&&(combo.terms??[]).length>1&&combo.mode!=='STATE_RANGE';
+        if(nonlinearCombination)warnings.push(conn.id+'/'+combo.id+': arithmetic combination of independently solved contact states is not a static equilibrium load case.');
         const wrench = combineWrenches(terms, point);
         const local = toNozzleLoads(wrench, point, conn.orientation);
         const vendor = vendorInteraction(local, conn.allowables, combo.interactionMethod ?? conn.interactionMethod ?? 'max');
@@ -44,6 +50,7 @@ export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {
         }) : null;
         const fs = conn.flange;
         const basis = fs ? resolveFlangePressureBasis({ ...fs, ...combo.flange }, assets) : null;
+        warnings.push(...(basis?.warnings ?? []).map(message => `${conn.id}/${combo.id}: ${message}`));
         const flange = fs ? flangeScreen({
           ...imp,
           G: basis.gasketGIn,
@@ -62,11 +69,12 @@ export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {
         const incomplete = Object.entries(checks)
           .filter(([, ck]) => ['UNDEFINED', 'PARTIAL'].includes(ck.status) || (ck.missing?.length ?? 0) > 0)
           .map(([k]) => k);
+        if(nonlinearCombination)incomplete.push('NONLINEAR_STATE_COMBINATION');
         const anyExceed = vendor.status === 'EXCEEDS' || mist?.status === 'EXCEEDS' || flange?.legacyStatus === 'EXCEEDS' || flange?.equivalentPressureStatus === 'EXCEEDS';
         records[combo.id] = {
           id: combo.id,
           status: anyExceed ? 'FAILED' : incomplete.length ? 'PARTIAL' : 'CALCULATED',
-          checks, incomplete, wrench, local, vendor, mist, flange, flangeBasis: basis,
+          checks, incomplete, wrench, local, vendor, mist, flange, flangeBasis: basis,combinationMode:combo.mode??'SIGNED_COMBINATION',
         };
       } catch (err) {
         if (combo?.id && !Object.hasOwn(records, combo.id)) {

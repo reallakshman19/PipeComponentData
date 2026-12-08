@@ -1,3 +1,4 @@
+import {forbiddenDependencies} from './utils/sourceFiles.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,7 +32,7 @@ test('Agent 26: core engine/validation files stay < 200 lines and zero DOM/frame
     const src = fs.readFileSync(file, 'utf8');
     const lines = src.split(/\r?\n/).length;
     assert.ok(lines < 200, `${file} has ${lines} lines (strict limit < 200)`);
-    assert.doesNotMatch(src, /document\.|window\.|DOMParser|localStorage|\bthree\b|\bzustand\b|\breact\b|from\s+['"](?:three|zustand|react)/i, `${file} leaks UI/DOM global`);
+    assert.deepEqual(forbiddenDependencies(src), [], `${file} leaks UI/DOM global or framework dependency`);
   }
   for (const file of walk('pipetools/js')) {
     const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/).length;
@@ -128,7 +129,7 @@ test('Agent 26: Benchmark calculations match closed-form hand calculations', () 
   assert.ok(Math.abs(bm03Lay.width_mm - (280 + handBm03Pair + 200 + 200)) < 1e-6);
 
   const gcL = solveGc3dKernel({
-    unit: 'ft', includeSIF: false,
+    method: 'LEGACY_GUIDED_CANTILEVER', unit: 'ft', includeSIF: false,
     nodes: { A: { pos: [0, 0, 0] }, B: { pos: [20, 0, 0] }, C: { pos: [20, 40, 0] } },
     segments: [{ id: '1', startNode: 'A', endNode: 'B' }, { id: '2', startNode: 'B', endNode: 'C' }],
     params: { tOperate: 300, od_in: 8.625, wt_in: 0.322 },

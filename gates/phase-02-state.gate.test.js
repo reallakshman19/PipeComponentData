@@ -9,15 +9,18 @@ import {
   undoGraph,
   createPipingGraphSlice,
 } from '../src/index.js';
-import { listJsFiles, readSourceFile } from './utils/sourceFiles.js';
+import { listJsFiles, readSourceFile, forbiddenDependencies } from './utils/sourceFiles.js';
 
-const FORBIDDEN = ['three', 'document.', 'window.', 'DOMParser', 'localStorage', "from 'zustand'", 'from "zustand"'];
+test('dependency scan distinguishes prose from forbidden imports',()=>{
+  assert.deepEqual(forbiddenDependencies("throw Error('Acceleration needs three finite components.')"),[]);
+  for(const source of ["import * as T from 'three';","import('three/addons/foo.js')","export {x} from 'zustand';","require('three')","import 'three';","import React from 'react'","export * from 'react-dom/client'"])assert.equal(forbiddenDependencies(source).length,1);
+});
 
 test('core source has no DOM, Three.js, localStorage, or zustand dependency', async () => {
   const hits = [];
   for (const file of await listJsFiles('src')) {
     const text = await readSourceFile(file);
-    for (const token of FORBIDDEN) if (text.includes(token)) hits.push(`${file}:${token}`);
+    for (const token of forbiddenDependencies(text)) hits.push(`${file}:${token}`);
   }
   assert.deepEqual(hits, []);
 });

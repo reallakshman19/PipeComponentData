@@ -13,7 +13,13 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
     : resolveCatalogPipe(line.sizeNps, line.schedule, assets);
   if (pipe.missing) return null;
 
-  const mat = resolveMaterialThermalProps(line.material || 'Carbon Steel', line.tOperate ?? 70, line.tInstall ?? g.tInstall ?? 70);
+  const materialOptions={
+    rangePolicy: line.materialRangePolicy ?? g.materialRangePolicy,
+    materialCurves: line.materialCurves ?? g.materialCurves?.[line.material],
+    modulusPsi: line.modulusPsi ?? line.materialProps?.modulusPsi,
+    expansionInPer100ft: line.expansionInPer100ft ?? line.materialProps?.expansionInPer100ft,
+  };
+  const mat=resolveMaterialThermalProps(line.material||'Carbon Steel',line.tOperate??70,line.tInstall??g.tInstall??70,materialOptions);
   if (!mat) return null;
 
   const startMm = Number(bay.startMm || 0);
@@ -57,7 +63,9 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
     wall_mm: pipe.wallMm,
     corrosionMm: line.corrosionMm ?? 0,
     millTolerance: line.millTolerance ?? 0,
-    thermalStrain: mat.thermalStrain,
+    thermalStrain: mat.thermalStrain,thermalDerived:true,materialOptions,tOperate:line.tOperate??70,tInstall:line.tInstall??g.tInstall??70,
+    materialBasis: mat.basis,
+    materialWarnings: mat.warnings,
     modulusMPa: mat.E_MPa,
     fluidDensityKgM3: line.fluidDensityKgM3 ?? g.fluidDensityKgM3 ?? 0,
     densityKgM3: line.densityKgM3 ?? g.densityKgM3 ?? 7850,
@@ -78,6 +86,11 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
     },
   }));
 
+  const contact=line.supportContact??g.supportContact;
+  if(contact?.enabled===true)for(const n of nodes)if(n.restraint==='SUPPORT'){
+    n.meta.sketcherSupport.restraint={};
+    n.meta.contacts=[{axis:'z',sign:1,gapMm:contact.gapMm??0,frictionCoefficient:contact.frictionCoefficient??0}];
+  }
   const segments = [];
   for (let i = 1; i < nodes.length; i += 1) {
     segments.push({
@@ -85,8 +98,8 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
       startNodeId: nodes[i - 1].id,
       endNodeId: nodes[i].id,
       type: 'PIPE',
-      material: mat.materialKey,
-      diameter: Number(line.sizeNps || 6) * 25.4,
+      material: line.material ?? mat.materialKey,
+      diameter: pipe.odMm,
       thickness: pipe.wallMm,
       meta: { ...props },
     });

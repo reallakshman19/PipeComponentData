@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { solveGc3dKernel } from '../src/engine/screening/gc3d.js';
+const nodes={A:{pos:[0,0,0],type:'anchor'},B:{pos:[20,0,0],type:'free'},C:{pos:[20,40,0],type:'anchor'}};
+const edges=[{id:'1',startNode:'A',endNode:'B'},{id:'2',startNode:'B',endNode:'C'}];
+const solve=(n,s)=>solveGc3dKernel({unit:'ft',includeSIF:false,nodes:n,segments:s,params:{tOperate:300,od_in:8.625,wt_in:0.322}});
+const stress=r=>Math.max(...r.results.legResults.map(x=>x.SE_psi));
+const near=(a,b,t=1e-7)=>assert.ok(Math.abs(a-b)<=t*Math.max(1,Math.abs(b)),a+' != '+b);
+test('thermal frame invariant to subdivision, rotation and free expansion',()=>{
+ const base=solve(nodes,edges);assert.ok(stress(base)>0);
+ const split=solve({...nodes,D:{pos:[10,0,0],type:'free'}},[{id:'1a',startNode:'A',endNode:'D'},{id:'1b',startNode:'D',endNode:'B'},edges[1]]);
+ near(stress(split),stress(base));
+ const rot=Object.fromEntries(Object.entries(nodes).map(([k,n])=>[k,{...n,pos:[(n.pos[0]-n.pos[1])/Math.SQRT2,(n.pos[0]+n.pos[1])/Math.SQRT2,0]}]));
+ near(stress(solve(rot,edges)),stress(base));
+ near(stress(solve(Object.fromEntries(Object.entries(nodes).map(([k,n])=>[k,{...n,type:'free'}])),edges)),0,1e-5);
+});
+
+import { solveContinuousSpanKernel } from '../src/engine/screening/continuousSpan.js';
+test('continuous beam: analytical equal spans, overhang lift-off, and uplift',()=>{
+ const supports=[0,1000,2000].map((x,i)=>({siteId:'S'+i,chainageMm:x}));
+ const r=solveContinuousSpanKernel({supports,loads:[{startMm:0,endMm:2000,forceN:2000}],EINmm2:1e10});
+ near(r.reactionsBySiteId.S0,375);near(r.reactionsBySiteId.S1,1250);near(r.reactionsBySiteId.S2,375);near(r.maxMomentNmm,125000);
+ const c=solveContinuousSpanKernel({supports:[{siteId:'S1',chainageMm:0,twoWay:true},{siteId:'S2',chainageMm:12000},{siteId:'S3',chainageMm:14000}],loads:[{startMm:0,endMm:22000,forceN:22000}],EINmm2:1e12});
+ near(c.reactionsBySiteId.S1,4714.285714285714);near(c.reactionsBySiteId.S3,17285.714285714286);near(c.reactionsBySiteId.S2,0);assert.ok(c.clearanceBySiteId.S2>0);
+ const up=solveContinuousSpanKernel({supports:[{siteId:'S1',chainageMm:0}],loads:[{chainageMm:0,forceN:-1000}]});
+ assert.equal(up.status,'NO_STATIC_EQUILIBRIUM');assert.equal(up.reactionsBySiteId.S1,0);
+});
+test('variable EI and point load at final support conserve force and moment',()=>{
+ const r=solveContinuousSpanKernel({supports:[{siteId:'A',chainageMm:0},{siteId:'B',chainageMm:1000},{siteId:'C',chainageMm:2500}],sections:[{startMm:0,endMm:1000,EINmm2:1e10},{startMm:1000,endMm:2500,EINmm2:2e10}],loads:[{startMm:0,endMm:2500,forceN:2500},{chainageMm:2500,forceN:400}],liftOff:false});
+ assert.equal(r.status,'CALCULATED');near(r.forceResidualN,0,1e-5);near(r.unresolvedMomentNmm,0,1e-4);
+});
+
+import { evaluateLoopGeometry,sizeLoopGeometry } from '../src/engine/rack/loopGeometry.js';
+test('straight and U-loop frame mechanics are distinct; actual geometry sizes loop',()=>{
+ const p={anchorFt:100,widthFt:15,odIn:8.625,wallIn:.322,modulusPsi:28.3e6,expansionInPer100ft:1.82,allowablePsi:20000};
+ const straight=evaluateLoopGeometry({...p,heightFt:0});
+ near(straight.stressPsi,28.3e6*1.82/1200);
+ const u=evaluateLoopGeometry({...p,heightFt:20});assert.ok(u.stressPsi<straight.stressPsi);
+ const chosen=sizeLoopGeometry(p,{maxHeightFt:30});assert.equal(chosen.status,'PASSED');assert.ok(chosen.heightFt>0);assert.ok(chosen.ratio<=1);
+});
+
+import { toPipeSpanHandoff,toBundleHandoff } from '../pipetools/js/handoff/pipeHandoff.js';
+import { hydrateBundleFromHandoff,createInitialBundleState,toggleBundleUnits } from '../pipetools/js/bundle/bundleState.js';
+import { bundlePipeSection } from '../pipetools/js/bundle/bundleMath.js';
+test('actual transferred pipe dimensions remain authoritative in all bundle submodules',()=>{
+ const row={id:'PIPE|NPS16|SCH80',componentType:'PIPE',nps:'16',schedule:'80',odMm:406.4,wallMm:21.44,materialFamily:'CS'};
+ const span=toPipeSpanHandoff(row);assert.equal(span.spanPatch.nps,16);assert.equal(span.spanPatch.schedule,'Sch 80');assert.equal(span.spanPatch.customRow.thicknessMm,21.44);
+ const b=hydrateBundleFromHandoff(createInitialBundleState(),toBundleHandoff(row));
+ for(const part of [b.loop,b.simpHeader,b.rackRows[0]])near(bundlePipeSection(part).wallMm,21.44);
+ let roundtrip=b;for(let i=0;i<20;i++)roundtrip=toggleBundleUnits(toggleBundleUnits(roundtrip,'Imperial'),'SI');
+ near(roundtrip.loop.s,b.loop.s);near(roundtrip.loop.stress,b.loop.stress);
+});
+
+import { engineeringSnapshot,restoreEngineeringSnapshot } from '../pipetools/js/storage/engineeringSession.js';
+import { reconcileBundleIds,createRackRow,applyBundleDefaults } from '../pipetools/js/bundle/bundleState.js';
+test('project state roundtrip retains engineering inputs and allocates nonconflicting IDs',()=>{
+ const b=createInitialBundleState();b.rackRows=[{...b.rackRows[0],id:25}];
+ const source={spanInput:{customRow:{nps:16,thicknessMm:21.44}},bundleState:b,sectionDesigner:{lines:[{id:'L1',modulusPsi:29000000}],globalSettings:{anchorDistanceFt:100},structuralSettings:{},loopResults:{old:true},ui:{}},network3d:{customJson:'{}'}};
+ const target={spanInput:{},bundleState:createInitialBundleState(),sectionDesigner:{ui:{}},network3d:{}};
+ restoreEngineeringSnapshot(target,JSON.parse(JSON.stringify(engineeringSnapshot(source))));
+ assert.equal(target.spanInput.customRow.thicknessMm,21.44);assert.equal(target.sectionDesigner.lines[0].modulusPsi,29000000);assert.equal(target.sectionDesigner.loopResults,null);
+ reconcileBundleIds(target.bundleState);assert.ok(createRackRow({units:'SI'}).id>25);
+ const patch={bundleDefaults:{ambientTemp:20}},settings={bundleUnits:'Imperial',bundleDefaults:{ambientTemp:20}};
+ near(applyBundleDefaults(b,settings,patch).globals.ambientTemp,68);
+});
+
+test('bearing gap transition uses actual compatibility',()=>{
+ const setup={loads:[{startMm:0,endMm:2000,forceN:2000}],EINmm2:1e10};
+ const run=gap=>solveContinuousSpanKernel({...setup,supports:[{siteId:'A',chainageMm:0,twoWay:true},{siteId:'B',chainageMm:1000,gapMm:gap},{siteId:'C',chainageMm:2000,twoWay:true}]});
+ const open=run(30),closed=run(20);near(open.reactionsBySiteId.B,0);near(open.clearanceBySiteId.B,30-5*2000**4/(384*1e10));near(closed.reactionsBySiteId.B,50);near(closed.clearanceBySiteId.B,0);
+});

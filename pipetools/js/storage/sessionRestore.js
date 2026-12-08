@@ -1,3 +1,5 @@
+import { engineeringSnapshot, restoreEngineeringSnapshot } from './engineeringSession.js';
+import { reconcileBundleIds } from '../bundle/bundleState.js';
 import { loadSessionState, saveSessionState } from './hudStateStore.js';
 
 export function captureSessionSnapshot(state, pipeSpecState) {
@@ -7,6 +9,7 @@ export function captureSessionSnapshot(state, pipeSpecState) {
     filters: pipeSpecState.filters,
     searchQuery: pipeSpecState.searchQuery,
     selectedRowId: pipeSpecState.selectedRowId,
+    engineering:engineeringSnapshot(state),
   });
 }
 
@@ -18,6 +21,7 @@ export async function restoreSessionOnBoot(ctx) {
   if (saved?.activeModule && state.modules.includes(saved.activeModule) && !disabledModules.has(saved.activeModule)) {
     state.activeModule = saved.activeModule;
   }
+  if(saved?.engineering){restoreEngineeringSnapshot(state,saved.engineering);reconcileBundleIds(state.bundleState);}
   searchController.bindInput();
 
   if (saved?.searchQuery) {

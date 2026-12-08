@@ -3,8 +3,8 @@ export function compareWithinTolerance({ actual, expected, relTol = 0.005, absTo
     const passed = actual === expected;
     return { key, actual, expected, absError: null, relError: null, passed };
   }
-  const a = Number(actual);
-  const e = Number(expected);
+  const a = actual;
+  const e = expected;
   if (!Number.isFinite(a) || !Number.isFinite(e)) {
     return { key, actual, expected, absError: null, relError: null, passed: false };
   }
@@ -34,7 +34,7 @@ export function runBenchmarkSuite(suites = []) {
       cases.push({
         id: spec.id,
         title: spec.title || spec.id,
-        passed: failedRows.length === 0,
+        passed: rows.length > 0 && failedRows.length === 0,
         passedCount: rows.length - failedRows.length,
         totalCount: rows.length,
         rows,
@@ -54,7 +54,7 @@ export function runBenchmarkSuite(suites = []) {
   const passedCases = cases.filter((c) => c.passed).length;
   return {
     schemaVersion: 'pipetools-benchmark-report/v1',
-    status: passedCases === cases.length ? 'PASSED' : 'FAILED',
+    status: cases.length > 0 && passedCases === cases.length ? 'PASSED' : 'FAILED',
     passed: passedCases,
     total: cases.length,
     cases,

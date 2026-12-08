@@ -1,0 +1,122 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {solveSpatialFrameKernel} from '../src/engine/frame/solveSpatialFrame.js';
+import {validateJunctionStiffness} from '../src/engine/frame/junctionMechanics.js';
+const near=(a,b,t=1e-7)=>assert.ok(Number.isFinite(a)&&Math.abs(a-b)<=t*Math.max(1,Math.abs(b)),a+' != '+b);
+const pipe={id:'P',type:'PIPE',startNodeId:'A',endNodeId:'B',diameter:100,thickness:5,material:'Carbon Steel'};
+const g={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:1000,y:0,z:0}],segments:[pipe]};
+const settings={accelerationMmS2:[0,0,0],modulusMPa:200000,thermalStrain:0};
+test('six DOF junction adds exact series compliance and recovers signed hotspot stress',()=>{
+ const k=10000,P=1000,A=Math.PI*(100**2-90**2)/4;
+ const model={...g,nodes:[...g.nodes,{id:'C',x:1000,y:0,z:0}],junctions:[{id:'J',startNodeId:'B',endNodeId:'C',axis:[1,0,0],stiffness:[k,k,k,1e8,1e8,1e8],source:'analytic benchmark',hotspots:[{id:'H',stressCoefficients:[.02,0,0,0,0,0]}]}]};
+ for(const linearSolver of ['dense','sparse']){
+ const r=solveSpatialFrameKernel(model,{...settings,linearSolver,nodeOverrides:{C:{loads:{x:P}}}}),j=r.results.junctionResults.J;
+ near(r.results.nodeResults.C.displacement[0],P*1000/(200000*A)+P/k);near(j.relativeLocalDof[0],P/k);near(j.localWrench[0],P);near(j.peakAbsoluteHotspotMPa,20);near(j.energyNmm,P*P/(2*k));near(r.results.nodeResults.A.reaction[0],-P);
+ }
+});
+test('coupled stiffness rejects nonsymmetric and indefinite inputs',()=>{
+ const a=Array.from({length:6},(_,i)=>Array.from({length:6},(_,j)=>i===j?1:0));a[0][1]=2;assert.throws(()=>validateJunctionStiffness(a),/symmetric/);a[1][0]=2;assert.throws(()=>validateJunctionStiffness(a),/semidefinite/);
+});
+
+import {solveContactHistoryKernel} from '../src/engine/frame/contactHistory.js';
+test('load reversal retains sliding reference and accumulates friction dissipation',()=>{
+ const A=Math.PI*(100**2-90**2)/4,k=200000*A/1000;
+ const steps=[500,0,100,-500].map((x,i)=>({id:'S'+i,settings:{nodeOverrides:{B:{loads:{x,z:-1000}}}}}));
+ const r=solveContactHistoryKernel({geometry:g,baseSettings:{...settings,contacts:[{id:'C',nodeId:'B',axis:'z',frictionCoefficient:.2}]},steps});
+ assert.equal(r.status,'CALCULATED');const rows=r.results.steps;
+ for(const [i,force,u,mode] of [[0,-200,300/k,'SLIP'],[1,200,200/k,'SLIP'],[2,100,200/k,'STICK'],[3,200,-300/k,'SLIP']]){
+  near(rows[i].transitions[0].frictionGlobalN[0],force);near(rows[i].transitions[0].displacementMm[0],u);assert.equal(rows[i].transitions[0].to,mode);
+ }
+ near(r.results.totalDissipationNmm,200*(300+100+500)/k);
+});
+
+import {beamConsistentMass} from '../src/engine/frame/modalAnalysis.js';
+test('consistent beam mass conserves total translational mass',()=>{
+ const M=beamConsistentMass(1000,10,100);
+ for(let axis=0;axis<3;axis++)near(M[axis][axis]+M[axis][axis+6]+M[axis+6][axis]+M[axis+6][axis+6],.01);
+});
+test('modal axial vibration converges to fixed-free rod analytical frequency',()=>{
+ const A=Math.PI*(100**2-90**2)/4,rho=7850,E=200000,L=1000,expected=Math.sqrt(E*1e12/rho)/(4*L); // E N/mm², L mm
+ const nodes=Array.from({length:9},(_,i)=>({id:'N'+i,x:L*i/8,y:0,z:0,restraint:i?'FREE':'ANCHOR',meta:i?{sketcherSupport:{restraint:{y:true,z:true,rx:true,ry:true,rz:true}}}:{}}));
+ const segments=nodes.slice(1).map((n,i)=>({...pipe,id:'P'+i,startNodeId:nodes[i].id,endNodeId:n.id}));
+ const r=solveSpatialFrameKernel({unit:'mm',nodes,segments},{...settings,modalAnalysis:{count:3}}).results.modal;
+ assert.equal(r.status,'CALCULATED');assert.equal(r.modes.length,3);near(r.modes[0].frequencyHz,expected,.002);assert.ok(r.modes[0].residual<1e-5);
+});
+test('cantilever bending frequency converges to Euler Bernoulli closed form',()=>{
+ const L=1000,A=Math.PI*(100**2-90**2)/4,I=Math.PI*(100**4-90**4)/64,rho=7850,E=200000;
+ const expected=1.875104068711961**2/(2*Math.PI*L**2)*Math.sqrt(E*I/(rho*A*1e-12));
+ const nodes=Array.from({length:9},(_,i)=>({id:'N'+i,x:L*i/8,y:0,z:0,restraint:i?'FREE':'ANCHOR',meta:i?{sketcherSupport:{restraint:{x:true,y:true,rx:true,rz:true}}}:{}}));
+ const segments=nodes.slice(1).map((n,i)=>({...pipe,id:'P'+i,startNodeId:nodes[i].id,endNodeId:n.id}));
+ const r=solveSpatialFrameKernel({unit:'mm',nodes,segments},{...settings,modalAnalysis:{count:3}}).results.modal;
+ assert.equal(r.status,'CALCULATED');near(r.modes[0].frequencyHz,expected,.002);assert.ok(r.modes[0].residual<1e-5);
+});
+
+import {applyJunctionEdits,advancedSolverInput,renderAdvancedResults} from '../pipetools/js/network3d/advancedInputs.js';
+test('native junction editor preserves source endpoint and split member ownership',()=>{
+ const n={junctionEdits:[{id:'J',segmentId:'P',end:'END',stiffness:[10000,10000,10000,1e8,1e8,1e8],source:'test'}]};
+ const m=applyJunctionEdits(g,n);assert.equal(m.nodes.length,3);assert.equal(m.segments[0].endNodeId,'J:member-side');assert.equal(m.junctions[0].startNodeId,'B');assert.equal(g.segments[0].endNodeId,'B');
+ const incomplete=applyJunctionEdits(g,{junctionEdits:[{id:'J',segmentId:'P',end:'END',stiffness:[null]}]});assert.equal(incomplete.nodes.length,2);assert.equal(incomplete.warnings.length,1);
+ const cases=[{id:'A',settings:{thermalEnabled:false}},{id:'B',settings:{thermalEnabled:true}}],input=advancedSolverInput({historySteps:[{id:'S1',caseId:'B'},{id:'S2',caseId:'A'},{id:'S3',caseId:'B'}]},{cases},settings,g,'contact-history');assert.deepEqual(input.steps.map(s=>[s.id,s.settings.thermalEnabled]),[['S1',true],['S2',false],['S3',true]]);
+});
+
+import {solveRackCaseSet,transferRackReactions} from '../src/engine/rack/rackCases.js';
+test('rack case set preserves independent signed loads and hydrotest fluid mass',()=>{
+ const model={...g,nodes:g.nodes.map(n=>n.id==='A'?{...n,meta:{rackGroup:'A-T1'}}:n)};
+ const c=solveRackCaseSet({L1:model},settings,[{id:'OPE',settings:{nodeOverrides:{B:{loads:{x:1000}}}}},{id:'REV',settings:{nodeOverrides:{B:{loads:{x:-2000}}}}},{id:'HYD',category:'HYDROTEST',settings:{fluidDensityOverrideKgM3:1000}}]);
+ near(c.cases.OPE.supportGroups['A-T1'].pipeOnRackForceN[0],1000);near(c.cases.REV.supportGroups['A-T1'].pipeOnRackForceN[0],-2000);
+ near(c.supportEnvelope['A-T1'].force[0].value,-2000);assert.equal(c.supportEnvelope['A-T1'].force[0].caseId,'REV');
+ near(c.cases.HYD.totalMassKg-c.cases.OPE.totalMassKg,Math.PI*90**2/4*1000*1e-6);
+});
+test('support wrench shifts in all three dimensions to shared group datum',()=>{
+ const model={nodes:[{id:'N',x:10,y:20,z:30,meta:{rackGroup:'G'}}]},frame={results:{nodeResults:{N:{reaction:[100,200,300,0,0,0]}}}};
+ const groups={G:{id:'G',stationMm:0,elevationMm:0,forceN:[0,0,0],momentNmm:[0,0,0],pipeOnRackForceN:[0,0,0],pipeOnRackMomentNmm:[0,0,0],contributors:[]}};
+ transferRackReactions(model,frame,'L',groups);assert.deepEqual(groups.G.momentNmm,[0,0,0]);
+ frame.results.nodeResults.N.reaction=[0,0,100,0,0,0];transferRackReactions(model,frame,'L',groups);assert.deepEqual(groups.G.momentNmm,[2000,-1000,0]);
+});
+
+import {updateRackCase} from '../pipetools/js/sectionDesigner/rackCaseInputs.js';
+test('rack case UI keeps zero acceleration and fluid density explicit',()=>{
+ let c={id:'H',category:'HYDROTEST',settings:{}};
+ c=updateRackCase(c,'az',0,[0,0,-9806.65]);c=updateRackCase(c,'fluidDensityOverrideKgM3',0);
+ assert.deepEqual(c.settings.accelerationMmS2,[0,0,0]);assert.equal(c.settings.fluidDensityOverrideKgM3,0);
+ c=updateRackCase(c,'az',null);assert.equal(c.settings.accelerationMmS2[2],null);
+});
+test('missing ordered history case retains preceding solution and does not jump over step',()=>{
+ const spec=advancedSolverInput({historySteps:[{id:'S1',caseId:'C'},{id:'S2',caseId:'missing'},{id:'S3',caseId:'C'}]},{cases:[{id:'C',settings:{thermalEnabled:false}}]},settings,g,'contact-history');
+ const r=solveContactHistoryKernel(spec);assert.equal(r.status,'PARTIAL');assert.equal(r.results.steps.length,2);assert.equal(r.results.lastConvergedStep,'S1');
+});
+
+test('sparse modal subspace matches dense frequencies and scales beyond dense crossover',()=>{
+ const make=n=>{const nodes=Array.from({length:n+1},(_,i)=>({id:'N'+i,x:1000*i/n,y:0,z:0,restraint:i?'FREE':'ANCHOR',meta:i?{sketcherSupport:{restraint:{x:true,y:true,rx:true,rz:true}}}:{}}));return {unit:'mm',nodes,segments:nodes.slice(1).map((v,i)=>({...pipe,id:'P'+i,startNodeId:nodes[i].id,endNodeId:v.id}))};};
+ const small=make(8),dense=solveSpatialFrameKernel(small,{...settings,modalAnalysis:{algorithm:'dense',count:3}}).results.modal;
+ const sparse=solveSpatialFrameKernel(small,{...settings,modalAnalysis:{algorithm:'sparse',count:3}}).results.modal;
+ assert.equal(sparse.status,'CALCULATED');for(let i=0;i<3;i++)near(sparse.modes[i].frequencyHz,dense.modes[i].frequencyHz,1e-5);
+ const large=solveSpatialFrameKernel(make(100),{...settings,linearSolver:'sparse',modalAnalysis:{count:2,maxDof:180}}).results.modal;
+ assert.equal(large.algorithm,'SPARSE_SHIFT_INVERT_SUBSPACE');assert.equal(large.status,'CALCULATED');assert.equal(large.freeDof,200);near(large.modes[0].frequencyHz,dense.modes[0].frequencyHz,.002);
+});
+
+import {spectrumAcceleration,modalCorrelation,combineModalComponents} from '../src/engine/frame/responseSpectrum.js';
+test('response spectrum uses explicit interpolation, modal participation and no extrapolation',()=>{
+ const nodes=[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:1000,y:0,z:0,meta:{sketcherSupport:{restraint:{y:true,z:true,rx:true,ry:true,rz:true}}}}],model={...g,nodes};
+ const points=[{periodSec:0,accelerationMmS2:1000},{periodSec:1,accelerationMmS2:1000}];
+ const r=solveSpatialFrameKernel(model,{...settings,modalAnalysis:{count:1},responseSpectrum:{axis:'X',method:'SRSS',points,source:'analytic constant acceleration'}});
+ const m=r.results.modal.modes[0],s=r.results.spectrum;
+ assert.equal(s.status,'CALCULATED');near(s.nodeDisplacement.B[0],Math.abs(m.participation[0].factor*m.shapeScale*m.shape.B[0]*1000/m.eigenvalue));
+ near(s.memberEndForce.P.absoluteLocalEndForce[6],200000*Math.PI*(100**2-90**2)/4/1000*s.nodeDisplacement.B[0]);
+ assert.equal(spectrumAcceleration(points,2),null);near(modalCorrelation(5,5,.05),1);near(combineModalComponents([[3],[4]],[[1,0],[0,1]])[0],5);
+});
+test('explicit wind crossflow produces analytical distributed cantilever wrench',()=>{
+ const r=solveSpatialFrameKernel(g,{...settings,wind:{pressurePa:1000,dragCoefficient:1,direction:[0,1,0],source:'analytic benchmark'}});
+ near(r.results.nodeResults.A.reaction[1],-100);near(r.results.nodeResults.A.reaction[5],-50000);
+ const axial=solveSpatialFrameKernel(g,{...settings,wind:{pressurePa:1000,dragCoefficient:1,direction:[1,0,0],source:'analytic benchmark'}});
+ near(axial.results.nodeResults.A.reaction[0],0);near(axial.results.nodeResults.A.reaction[1],0);
+});
+
+import {renderDynamicInputs,renderDynamicResults} from '../pipetools/js/network3d/dynamicInputs.js';
+test('wind and spectrum UI projects explicit inputs without JSON or invented curve',()=>{
+ const n={wind:{enabled:true,pressurePa:1000,dragCoefficient:.9,direction:[0,1,0]},responseSpectrum:{axis:'Z',method:'CQC',dampingRatio:.05,points:[{periodSec:0,accelerationMmS2:1000},{periodSec:1,accelerationMmS2:500}]}};
+ const spec=advancedSolverInput(n,{cases:[]},settings,g,'response-spectrum-3d');
+ assert.equal(spec.settings.wind.pressurePa,1000);assert.equal(spec.settings.responseSpectrum.axis,'Z');assert.equal(spec.settings.responseSpectrum.points[0].periodSec,0);
+ assert.ok(renderDynamicInputs(n).includes('Pseudo-acceleration'));assert.ok(renderDynamicResults({spectrum:{status:'PARTIAL'}}).includes('Missing-mass correction'));
+ const blank=advancedSolverInput({},{cases:[]},settings,g,'response-spectrum-3d');assert.equal(blank.settings.responseSpectrum.points,undefined);
+});

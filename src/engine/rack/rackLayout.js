@@ -27,7 +27,10 @@ export function solveRackLayoutKernel(lines = [], globalSettings = {}, structSet
   const spacingBreakdowns = [];
 
   const processed = (Array.isArray(lines) ? lines : []).map((line, inputIndex) => {
-    const resolved = solveRackLoopOrderKernel([line], { ...globalSettings, anchorDistanceFt: runLengthFt }, globalSettings.methodology ?? 'GUIDED_CANTILEVER', {}, assets).lines[0];
+    const lineResult = solveRackLoopOrderKernel([line], { ...globalSettings, anchorDistanceFt: runLengthFt }, globalSettings.methodology ?? 'GUIDED_CANTILEVER', {}, assets);
+    diagnostics.push(...(lineResult.diagnostics || []).filter(d => d.severity === 'WARNING'));
+    warnings.push(...(lineResult.warnings || []));
+    const resolved = lineResult.lines[0];
     const flange = resolveCatalogFlange({ ...line, allowFlangeRatioEstimate: Boolean(globalSettings.allowFlangeRatioEstimate) }, assets);
     const pipeMissing = !resolved || resolved.status === 'MISSING_DATA' || !(resolved.props?.OD > 0);
     if (pipeMissing) {
