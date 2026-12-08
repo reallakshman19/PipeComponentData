@@ -45,3 +45,5 @@ export function straightPipePressureDesign(spec?:unknown):Record<string,unknown>
 export function pressureMembrane(spec?:unknown):Record<string,unknown>|null;
 
 export function resolveComponentMass(segment?:unknown,rows?:unknown[]):Record<string,unknown>;
+
+export function solveContactHistoryKernel(spec?:unknown):Record<string,unknown>;

@@ -50,3 +50,11 @@ test('cantilever bending frequency converges to Euler Bernoulli closed form',()=
  const r=solveSpatialFrameKernel({unit:'mm',nodes,segments},{...settings,modalAnalysis:{count:3}}).results.modal;
  assert.equal(r.status,'CALCULATED');near(r.modes[0].frequencyHz,expected,.002);assert.ok(r.modes[0].residual<1e-5);
 });
+
+import {applyJunctionEdits,advancedSolverInput,renderAdvancedResults} from '../pipetools/js/network3d/advancedInputs.js';
+test('native junction editor preserves source endpoint and split member ownership',()=>{
+ const n={junctionEdits:[{id:'J',segmentId:'P',end:'END',stiffness:[10000,10000,10000,1e8,1e8,1e8],source:'test'}]};
+ const m=applyJunctionEdits(g,n);assert.equal(m.nodes.length,3);assert.equal(m.segments[0].endNodeId,'J:member-side');assert.equal(m.junctions[0].startNodeId,'B');assert.equal(g.segments[0].endNodeId,'B');
+ const incomplete=applyJunctionEdits(g,{junctionEdits:[{id:'J',segmentId:'P',end:'END',stiffness:[null]}]});assert.equal(incomplete.nodes.length,2);assert.equal(incomplete.warnings.length,1);
+ const cases=[{id:'A',settings:{thermalEnabled:false}},{id:'B',settings:{thermalEnabled:true}}],input=advancedSolverInput({historySteps:[{id:'S1',caseId:'B'},{id:'S2',caseId:'A'},{id:'S3',caseId:'B'}]},{cases},settings,g,'contact-history');assert.deepEqual(input.steps.map(s=>[s.id,s.settings.thermalEnabled]),[['S1',true],['S2',false],['S3',true]]);
+});

@@ -13,7 +13,7 @@ export function solveContactHistoryKernel({geometry,baseSettings={},steps=[]}={}
   const settings=settingsFor(baseSettings,step),contacts=contactsOf(geometry,settings),specById=new Map();
   try{
    const mapped=contacts.map((c,i)=>{
-    const id=c.id??'contact-'+i,n=normalOf(c),old=state.get(id);
+    const id=c.id??c.nodeId+':'+(c.axis??'normal'),n=normalOf(c),old=state.get(id);
     if(!n||!n.every(finite)||specById.has(id))throw Error('Invalid contact identity or direction '+id);
     specById.set(id,{...c,id,n});
     if(old&&(old.nodeId!==c.nodeId||Math.abs(dot(old.normal,n)-1)>1e-9))throw Error('Contact identity/normal changed across history: '+id);

@@ -1,3 +1,4 @@
+import {applyJunctionEdits,advancedSolverInput,renderAdvancedInputs,bindAdvancedInputs,renderAdvancedResults} from './advancedInputs.js';
 import {renderBoundaryResults} from './boundaryInputs.js';
 import { applyNetworkComponents,networkFrameSettings,networkCaseSpec,networkCatalogRows,renderNetworkInputs,bindNetworkInputs,renderNetworkCaseResults,renderSupportResults } from './analysisInputs.js';
 import { createDefaultEngine, graphToCanonicalGeometry, projectRackLineToCanonical } from '../../../src/engine/index.js';
@@ -48,6 +49,8 @@ export function renderNetwork3dStrip(host, state, actions) {
     </select></label>
     <label>Solver Kernel <select class="seg-select" id="n3d-solver">
       <option value="spatial-frame-3d" ${n3.solverId === 'spatial-frame-3d' ? 'selected' : ''}>6-DOF Spatial Frame FEA</option>
+      <option value="modal-frame-3d" ${n3.solverId==='modal-frame-3d'?'selected':''}>Modal analysis</option>
+      <option value="contact-history" ${n3.solverId==='contact-history'?'selected':''}>Contact history</option>
       <option value="piping-load-cases" ${n3.solverId==='piping-load-cases'?'selected':''}>Piping load cases</option>
       <option value="gc3d-cantilever" ${n3.solverId === 'gc3d-cantilever' ? 'selected' : ''}>Thermal Frame Screening</option>
       <option value="branch-screening" ${n3.solverId === 'branch-screening' ? 'selected' : ''}>Branch / Tee Screening</option>
@@ -55,20 +58,21 @@ export function renderNetwork3dStrip(host, state, actions) {
     </select></label>
     <span class="chip">Shared src/engine + src/validation</span>
   </div></section>`;
-  host.querySelector('#n3d-source')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ sourceMode:e.target.value,selectedComponentId:null,contacts:undefined,componentOverrides:{},arcDrafts:{},pressureSurfaces:[],frameSettings:{},caseNodeOverrides:{},selectedBoundaryNodeId:null }));
+  host.querySelector('#n3d-source')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ sourceMode:e.target.value,selectedComponentId:null,contacts:undefined,componentOverrides:{},arcDrafts:{},pressureSurfaces:[],frameSettings:{},caseNodeOverrides:{},selectedBoundaryNodeId:null,junctionEdits:[],historySteps:[] }));
   host.querySelector('#n3d-solver')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ solverId: e.target.value }));
 }
 
 export function renderNetwork3dMain(state, actions, target = document.getElementById('module-stage') || document.getElementById('table-frame')) {
   if (!target) return;
   const n3 = state.network3d || { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '' };
-  const resolved=resolveNetwork3dGeometry(state),error=resolved.error,geom=applyNetworkComponents(resolved.geom,n3);
+  const resolved=resolveNetwork3dGeometry(state),error=resolved.error,geom=applyJunctionEdits(applyNetworkComponents(resolved.geom,n3),n3);
   const appCheck = classifyGeometryApplicability(geom);
   const solverId = n3.solverId || 'spatial-frame-3d';
   const componentRows=networkCatalogRows(state,geom,actions.rerender);
   const settings={...networkFrameSettings(n3,geom),componentRows};
-  const res=!error?engine.runSolver(solverId,solverId==='piping-load-cases'?{...networkCaseSpec(n3,geom),baseSettings:settings}:{geometry:geom,unit:'mm',nodes:geom.nodes,segments:geom.segments,settings,params:{tOperate:state.sectionDesigner?.lines?.[0]?.tOperate??300}},{assets:{componentRows}}):null;
-  const displayRes=solverId==='piping-load-cases'?Object.values(res?.results?.cases??{}).find(c=>c.frame)?.frame:res;
+  const caseSpec=networkCaseSpec(n3,geom),input=advancedSolverInput(n3,caseSpec,settings,geom,solverId);
+  const res=!error?engine.runSolver(solverId,{...input,params:{tOperate:state.sectionDesigner?.lines?.[0]?.tOperate??300}},{assets:{componentRows}}):null;
+  const displayRes=solverId==='piping-load-cases'?Object.values(res?.results?.cases??{}).find(c=>c.frame)?.frame:solverId==='contact-history'?[...(res?.results?.steps??[])].reverse().find(s=>s.frame)?.frame:res;
 
   const customEditor = n3.sourceMode === 'customJson'
     ? `<section class="bundle-card"><h4>Canonical / AdapterGraph JSON Input</h4><textarea id="n3d-json" style="width:100%;height:110px;font-family:monospace;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px">${esc(n3.customJson || JSON.stringify(SAMPLE_ORTHO_3D, null, 2))}</textarea></section>`
@@ -77,7 +81,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   const svg = renderNetworkSvg(geom, displayRes, state.sectionDesigner?.globalSettings?.allowableStressPsi ?? 20000);
   const preDiags = [...(appCheck.diagnostics || []), ...(res?.validation?.pre?.diagnostics || []), ...(res?.validation?.post?.diagnostics || []), ...(res?.diagnostics || [])];
   const diagRows = preDiags.map((d) => `<li><strong>[${esc(d.severity)}] ${esc(d.code)}</strong>: ${esc(d.message)}</li>`).join('');
-  const elRows=solverId==='piping-load-cases'?renderNetworkCaseResults(res?.results):renderResultRows(res);
+  const elRows=solverId==='piping-load-cases'?renderNetworkCaseResults(res?.results):renderResultRows(displayRes);
   const warningRows=[...(res?.warnings??[]),...(displayRes===res?[]:displayRes?.warnings??[])].map(w=>'<li>'+esc(w)+'</li>').join('');
 
   const expanded=[...target.querySelectorAll('details[data-n3-section]')].filter(e=>e.open).map(e=>e.dataset.n3Section);
@@ -89,15 +93,17 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
     <div class="pipe-span-scroll">
       ${customEditor}
       ${renderNetworkInputs(n3,geom)}
+      ${renderAdvancedInputs(n3,geom,caseSpec.cases)}
       <div style="background:#020617;border:1px solid var(--line);border-radius:10px;height:310px;overflow:hidden">${svg}</div>
       ${warningRows?'<div class="sd-alert-banner"><ul>'+warningRows+'</ul></div>':''}
       ${diagRows ? `<div class="sd-alert-banner"><ul>${diagRows}</ul></div>` : ''}
-      <section class="bundle-card"><h4>Calculated Stress / Reaction Output</h4><div class="bundle-table-scroll">${elRows}</div>${renderSupportResults(displayRes?.results)}${renderBoundaryResults(displayRes?.results)}</section>
+      <section class="bundle-card"><h4>Calculated Stress / Reaction Output</h4><div class="bundle-table-scroll">${elRows}</div>${renderSupportResults(displayRes?.results)}${renderBoundaryResults(displayRes?.results)}${renderAdvancedResults(displayRes?.results)}${solverId==='contact-history'?renderAdvancedResults(res?.results):''}</section>
     </div>
   </section></div>`;
 
   target.querySelectorAll('details[data-n3-section]').forEach(el=>{el.open=expanded.includes(el.dataset.n3Section);});
   bindNetworkInputs(target,n3,geom,actions);
+  bindAdvancedInputs(target,n3,actions);
   target.querySelector('#n3d-json')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ customJson: e.target.value }));
 }
 
