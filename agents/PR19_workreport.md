@@ -1,0 +1,77 @@
+# PipeSpec DB — SVG and specification workspace correction
+## 0. PR Mission Control
+| Field | Value |
+|---|---|
+| Mission | Correct dimension-to-geometry associations and expose all source-backed component data without drawing obstruction |
+| Source task | Owner screenshots 1–5, 8 Dec 2026 |
+| PR number | #19 |
+| Branch | fix/pipespec-svg-spec-dock |
+| Base commit | 36b565f4108424652d7f751683d4716f7578ed3d (PR 15; screenshot catalog matches 10,741 indexed rows) |
+| Current HEAD | Production commit 95b6d92baab9df74c956967132b9de0e95453ca0; latest report/verification commit is branch tip |
+| PR status | Draft, stacked on #15; not merged |
+| Current stage | Stage 2 — implementation and verification |
+| Last completed stage | Stage 1 RCA and production implementation |
+| Engineering status | Shared UI/property/slot corrections committed |
+| Validation status | Real normalized catalog scanned 10,741/10,741; browser pending |
+| Current blocker | None for implementation; Windows browser unavailable in this session |
+| Exact next action | Run browser test and reconcile any failures; audit remaining DXF slots |
+### Handover in 60 seconds
+PR19 contains the actual shared workspace corrections on PR15. All nine normalized families were scanned through committed property-extraction code; 59,527 facts enumerated before follow-up identity refinements. Two support rows needed supportKind identity mapping, now added. Browser not yet run; do not claim no collision until geometry, dragging, zoom and viewport tests execute. Highest risk: repeated native dimension slot binding and responsive grid behavior. Next: execute Windows Chromium regression and reconcile with main/PR15.
+## 1. Mission and engineering intent
+Display traceable physical dimensions and identification for nine catalog families, avoid incorrect interpretation during piping design, preserve source units and explicit unavailable values. No changes to solver or database numbers. No fabricated dimensions or fallback geometry. Keep native original drawings and existing navigation.
+## 2. Mission status
+| Work item | Priority | Status | Stage | Evidence |
+|---|---|---|---|---|
+| RCA | P0 | ACCEPTED | 1 | Source inspection, screenshot/catalog reconciliation |
+| Shared fact display | P0 | IMPLEMENTED | 2 | dimensionDisplay, valveCanvasPolicy, diagnostics |
+| Blnu1 slot correction | P0 | IMPLEMENTED | 2 | source SVG coordinates |
+| Gflt1 missing thickness distinction | P0 | ACCEPTED | 1 | normalized GASKET FLAT_RING NPS 1/2 CL150 RF |
+| Resizable split and HUD | P1 | IMPLEMENTED | 2 | index.html and CSS, auto-fit |
+| All-family corpus/browser tests | P0 | IN_PROGRESS | 2 | 10,741 source rows examined; browser pending |
+## 3. Engineering item register
+| ID | Type | Priority | Status | Summary | Current PR? |
+|---|---|---|---|---|---|
+| ISS-001 | Defect | P0 | ACCEPTED | Blnu1 CTC and thickness anchors reversed; inner/outer arrows mislabeled | Yes |
+| ISS-002 | Defect | P0 | ACCEPTED | Gflt1 thickness null is reported as unmapped; OD/ID now bound correctly on PR15 | Yes |
+| ISS-003 | Defect | P1 | ACCEPTED | No draggable split | Yes |
+| ISS-004 | Defect | P0 | ACCEPTED | Valve dock deliberately filters F2F/BW/C-E | Yes |
+| ISS-005 | Defect | P1 | ACCEPTED | Identity not in dock/HUD | Yes |
+| ISS-006 | Defect | P1 | ACCEPTED | HUD oversized, absolute | Yes |
+| ISS-007 | Defect | P1 | ACCEPTED | Fit uses entire canvas, not drawing host; saved pan can overlap HUD | Yes |
+| ISS-008 | Defect | P1 | ACCEPTED | Fixed fact allowlist and HUD cap hide data | Yes |
+| RISK-001 | Risk | P0 | ACCEPTED | Main has drift; PR15 is stacked base, not merge-ready | Yes |
+| DEC-001 | Decision | P0 | ACCEPTED | Separate drawing annotation from complete data display; no physical arrow without supported binding | Yes |
+| DEBT-001 | Debt | P1 | DEFERRED | Support records are project defaults not approved vendor dimensions; show provenance without adding defaults | Yes |
+### Initial evidence
+- Blnu1 actual center dimension arrow at y=10100 between x=9510 and 13010; right-hand plate thickness arrows near x=15254; OD arrow x=8175..10844, inner arrow x=8662..10357. Current binding swaps top and right and labels inner value at outer top arrow.
+- Gflt1 SVG ID dimension y=17431, OD y=18433; PR15 native anchors correct. NPS 1/2 CL150 RF dimensions OD 48 mm, ID 21 mm, thickness null, weight 0.005 kg.
+- Nine runtime families from PR15 index: PIPE 489, VALVE 723, FLANGE 898, FITTING 4384, GASKET 675, LINE_BLANK 222, SUPPORT 2, REDUCER 3208, OLET 140. Counts are index claims, not an executed browser census.
+- Pipe weight with water, valve body width/lug dimensions, flange ring number/UNC bolt, line blank web thickness and support dimensionValues not reliably surfaced by existing fixed fact extraction; reducer dual NPS not shown by dock.
+- App capture-phase guard suppresses events before HUD controls, including delegated copying. Existing valve mutation observer strips fallback callouts; retain native F2F policy unless geometry verified.
+- Validation planned: three critical (correct geometric association against actual SVG, no lost source facts across catalog, no HUD collision even under pan/zoom); two general (divider resize persistence, mobile layout and copy usability). Actual tests pending.
+
+## 4. Stage 2 implementation and validation
+Production commit: 95b6d92baab9df74c956967132b9de0e95453ca0. PR #19 created with PR #15 as base because main is not the matching catalog. This same report renamed from PR_PENDING. No merge.
+### Actual normalized row scan
+The exact committed dimensionDisplay and componentSpecFacts source was evaluated against every normalized pack referenced in db-index, de-duplicated by ID. Non-null primitive properties in dimensions, weights, dimensionValues and bolting were independently compared to projected facts by path/key and value (numeric rounding tolerance 0.000501). This checks extraction, not browser rendering or the correctness of original source tables.
+| Family | Rows inspected | Facts projected | Missing nested non-null | Mismatch nested non-null |
+|---|---:|---:|---:|---:|
+| PIPE | 489 | 3423 | 0 | 0 |
+| VALVE | 723 | 6935 | 0 | 0 |
+| FLANGE | 898 | 12638 | 0 | 0 |
+| FITTING | 4384 | 18903 | 0 | 0 |
+| GASKET | 675 | 5043 | 0 | 0 |
+| LINE_BLANK | 222 | 1554 | 0 | 0 |
+| SUPPORT | 2 | 7 | 0 | 0 |
+| REDUCER | 3208 | 9624 | 0 | 0 |
+| OLET | 140 | 1400 | 0 | 0 |
+| Total | 10741 | 59527 | 0 | 0 |
+Support identity absent in first scan; corrected by adding supportKind/attachmentRule; reducer/olet/valve subtype fields also explicitly supported. These counts are for the first implementation commit, before follow-up refinements.
+### Falsifiers
+- Critical F1: Blnu1 center-to-center anchor must align top horizontal dimension, thickness at right vertical, inner diameter on inner span. Source coordinate comparison completed; actual rendered placement pending.
+- Critical F2: structured non-null property cannot be omitted or changed. First implementation scan: 10,741/10,741 rows, zero nested omissions/mismatches. Null gasket thickness preserved. Flat top-level fields and final revision remain to re-run.
+- Critical F3: HUD cannot intersect drawing region after opening, dragging, resize and zoom. CSS separation implemented, real browser pending.
+- General F4: draggable separator changes width, keyboard works and persisted value survives reload. Browser pending.
+- General F5: component switching, mobile HUD and copy controls remain usable. Browser pending.
+### Decisions / remaining work
+No production data values changed. Existing support defaults identified, not introduced. No added runtime gates. No local D: checkout; connector reads/writes available, local Git clone could not resolve host. Use Windows CI browser runner for final verification. Do not use previous PR15 passing checks as proof of PR19. Correct remaining original DXF slot placements only when backed by actual geometry, not arbitrary visual arrows.

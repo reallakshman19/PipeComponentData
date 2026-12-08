@@ -34,3 +34,9 @@
  .source-svg-stage .source-svg-canvas:has(>.source-data-overlay[open]){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(250px,auto) auto}
  .source-svg-stage .source-svg-canvas > .source-data-overlay[open]{grid-area:2/1;max-height:220px}
 }
+
+.source-svg-stage .source-svg-canvas:not(:has(>.source-data-overlay:not([hidden]))){grid-template-rows:minmax(0,1fr)}
+.source-svg-stage .source-svg-canvas:not(:has(>.source-data-overlay:not([hidden]))) > [data-pipespec-source-svg-host]{grid-area:1/1}
+.source-svg-stage .source-svg-canvas{touch-action:auto;cursor:default}
+.source-svg-stage [data-pipespec-source-svg-host]{touch-action:none;cursor:grab}
+.source-svg-stage [data-pipespec-source-svg-host][data-pan-active="true"]{cursor:grabbing}

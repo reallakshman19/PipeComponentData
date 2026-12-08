@@ -167,7 +167,7 @@ function renderSourceSvgPanel(row) {
       kicker.textContent = `${result.status} · ${result.reason}`;
     }
   }).catch((error) => {
-    if (host.querySelector('[data-row-id]')?.dataset.rowId === rowId) host.innerHTML = `<div class="source-svg-stage"><div class="source-svg-canvas"><div class="svg-unavailable"><strong>SVG_NOT_AVAILABLE</strong><br>${esc(error.message)}</div>${sourceDataOverlay(row)}</div><div class="source-svg-footer" data-source-svg-footer="true"></div></div>`;
+    if (host.querySelector('[data-row-id]')?.dataset.rowId === rowId) host.querySelector('[data-pipespec-source-svg-host]').textContent = 'SVG not available: ' + error.message;
   });
 }
 

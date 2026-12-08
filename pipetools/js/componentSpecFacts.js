@@ -1,6 +1,6 @@
 import { dimensionFacts, weightFacts } from './dimensionDisplay.js';
-const ids=[['NPS','nps'],['DN','dn'],['Large NPS','largeNps'],['Small NPS','smallNps'],['Branch NPS','branchNps'],['Schedule','schedule'],['Large schedule','largeSchedule'],['Small schedule','smallSchedule'],['Class','classRating'],['Facing','facing'],['End type','endType'],['Subtype','subtype'],['Standard','standard']];
-const known={ringNo:'Ring no.',boltSizeUnc:'Bolt size UNC',momentOfInertiaSource:'Moment of inertia (source)'};
+const ids=[['NPS','nps'],['DN','dn'],['Large NPS','largeNps'],['Small NPS','smallNps'],['Branch NPS','branchNps'],['Schedule','schedule'],['Large schedule','largeSchedule'],['Small schedule','smallSchedule'],['Class','classRating'],['Facing','facing'],['End type','endType'],['Subtype','subtype'],['Valve type','valveType'],['Reducer type','reducerType'],['Olet type','oletType'],['Schedule / rating','scheduleOrRating'],['Support kind','supportKind'],['Attachment','attachmentRule'],['Standard','standard']];
+const known={ringNo:'Ring no.',boltSizeUnc:'Bolt size UNC',momentOfInertiaSource:'Moment of inertia (source)',boltCount:'Bolt count'};
 const read=(row,path)=>path.split('.').reduce((o,k)=>o?.[k],row);
 const valueOf=v=>v&&typeof v==='object'&&'value' in v?v.value:v;
 const unitOf=k=>/KgPerM$/i.test(k)?'kg/m':/Kg$/i.test(k)?'kg':/Mm$/i.test(k)?'mm':/Deg$/i.test(k)?'deg':'';
@@ -12,7 +12,7 @@ export function componentIdentityFacts(row={}){
 export function componentPropertyFacts(row={}){
  const mapped=[...dimensionFacts(row),...weightFacts(row)];
  const used=new Set(mapped.map(f=>f.path));
- const result=mapped.map(f=>({...f,basis:basisOf(row,f.path),unit:read(row,f.path)?.unit||f.unit}));
+ const result=mapped.map(f=>({...f,label:f.path.endsWith('.faceToFaceMm')||f.path==='faceToFaceMm'?'F2F':f.label,basis:basisOf(row,f.path),unit:read(row,f.path)?.unit||f.unit}));
  function add(path,key,raw){
   if(used.has(path))return;const value=valueOf(raw);
   if(value!=null&&!['number','string','boolean'].includes(typeof value))return;
