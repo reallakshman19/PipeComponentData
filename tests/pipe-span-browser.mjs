@@ -1,3 +1,4 @@
+import {proveFiveSamples} from './pipe-span-hand-browser.mjs';
 import {chromium} from 'playwright';
 import {createServer} from 'node:http';
 import {readFile,stat,mkdir} from 'node:fs/promises';
@@ -100,6 +101,8 @@ try{
   const htmlFile=await save('#span-export-report','pipe-span-report.html'),csvFile=await save('#span-export-csv','pipe-span-results.csv'),jsonFile=await save('#span-export-results','pipe-span-results.json');
   assert.match(await readFile(htmlFile,'utf8'),/PS-05 test line/);assert.match(await readFile(csvFile,'utf8'),/SECTION/);assert.equal(JSON.parse(await readFile(jsonFile,'utf8')).status,'CALCULATED');
   await page.screenshot({path:path.join(workspace,'pipe-span-workbench.png')});
+  const proof=await proveFiveSamples(page,workspace);
+  assert.equal(proof.length,5);
   assert.deepEqual(errors,[]);
   console.log(JSON.stringify({status:'PASS',profile,checks:25,dragSupport:true,browserReload:true,projectRoundtrip:true,caseComparison:true,supportEditing:true,reportExports:true,variableSections:true,componentLoads:true,independentSupports:true,weightNPerM:w,desktop:true,mobile:true,download:true,invalidGeometryNoStaleSvg:true}));
 }catch(e){console.error('Pipe Span UI state',await page.evaluate(()=>({nps:document.querySelector('#span-nps')?.value,geometry:document.querySelector('#span-geometrySource')?.value,catalogCount:document.querySelector('#span-geometrySource')?.dataset.catalogCount,schedules:[...document.querySelectorAll('#span-schedule option')].map(x=>x.value),warning:[...document.querySelectorAll('.pipe-span-scroll .warn')].map(x=>x.textContent)})),errors);await page.screenshot({path:path.join(workspace,'pipe-span-failure.png'),fullPage:true}).catch(()=>{});throw e;}finally{await ctx.close();await new Promise(resolve=>server.close(resolve));}
