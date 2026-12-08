@@ -13,7 +13,8 @@ const mergeNodeOverrides=(base={},over={})=>Object.fromEntries([...new Set([...O
 }));
 export function settingsFor(base,c){
  const supplied=Object.fromEntries(Object.entries(c.settings??{}).filter(([,v])=>v!=null&&v!==''));
- const out={...base,...supplied,...(c.pressureMPa!=null&&c.pressureMPa!==''?{pressureMPa:c.pressureMPa}:{}),...(c.pressureAxialBasis?{pressureAxialBasis:c.pressureAxialBasis}:{}),nodeOverrides:mergeNodeOverrides(base.nodeOverrides,supplied.nodeOverrides)};
+ const memberCaseOverrides=Object.fromEntries([...new Set([...Object.keys(base.memberCaseOverrides??{}),...Object.keys(supplied.memberCaseOverrides??{})])].map(id=>[id,{...base.memberCaseOverrides?.[id],...supplied.memberCaseOverrides?.[id]}]));
+ const out={...base,...supplied,memberCaseOverrides,...(c.pressureMPa!=null&&c.pressureMPa!==''?{pressureMPa:c.pressureMPa}:{}),...(c.pressureAxialBasis?{pressureAxialBasis:c.pressureAxialBasis}:{}),nodeOverrides:mergeNodeOverrides(base.nodeOverrides,supplied.nodeOverrides)};
  if(Array.isArray(c.settings?.accelerationMmS2))out.accelerationMmS2=[0,1,2].map(i=>c.settings.accelerationMmS2[i]??base.accelerationMmS2?.[i]??[0,0,-9806.65][i]);
  return out;
 }

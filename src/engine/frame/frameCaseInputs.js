@@ -12,7 +12,7 @@ export function prepareFrameCase(geometry,settings){
   const sourceId=s.meta?.sourceMemberId??s.id,over={...settings.memberCaseOverrides?.[sourceId],...settings.memberCaseOverrides?.[s.id]},meta={...s.meta};
   for(const key of [sourceId,s.id])if(settings.memberCaseOverrides?.[key])used.add(key);
   for(const [k,v] of Object.entries(over)){if(v==null||v==='')continue;if(!allowed.has(k)){warnings.push(s.id+': unsupported case member override '+k+' retained in input, not applied.');continue;}meta[k]=v;if(k==='modulusMPa')meta.explicitModulusOverride=true;if(k==='thermalStrain')meta.explicitStrainOverride=true;}
-  return {...s,meta};
+  return {...s,...(typeof over.material==='string'&&over.material.trim()?{material:over.material}:{}),meta};
  });
  for(const id of Object.keys(settings.memberCaseOverrides??{}))if(!used.has(id))warnings.push(id+': case member override target unavailable.');
  return {geometry:{...geometry,nodes:(geometry.nodes??[]).filter(n=>!bad.has(n.id)),segments},warnings,omittedNodeIds:[...bad],omittedMemberIds:omitted.map(s=>s.id)};
@@ -25,7 +25,7 @@ function contactSignature(geometry,settings,specs){
  return JSON.stringify([nodes,members,links,sorted(specs.map(contactKey)),settings.constraints??[]]);
 }
 export function prepareContactContinuation(geometry,settings){
- const specs=resolveContactSpecs(geometry.nodes??[],settings),signature=contactSignature(geometry,settings,specs),checkpoint=settings.contactRestart,warnings=[];
+ const specs=resolveContactSpecs(geometry.nodes??[],settings),signature=specs.length||settings.contactRestart?contactSignature(geometry,settings,specs):null,checkpoint=settings.contactRestart,warnings=[];
  if(settings.frozenContactStates&&specs.some(c=>!['OPEN','NORMAL','STICK','SLIP'].includes(settings.frozenContactStates[c.id]))){warnings.push('Frozen contact state does not cover all current supports; independent calculation retained.');return {settings:{...settings,frozenContactStates:undefined},specs,signature,warnings};}
  if(!checkpoint)return {settings,specs,signature,warnings};
  const rows=Array.isArray(checkpoint.records)?checkpoint.records:[],byId=new Map(rows.map(x=>[x.id,x]));

@@ -62,11 +62,12 @@ test('equilibrium and support residuals require finite evidence', () => {
 import { resolveMaterialThermalProps } from '../src/engine/props/materialProps.js';
 test('material family substitution and temperature range are explicit', () => {
   assert.equal(resolveMaterialThermalProps('Duplex 2205', 300, 70), null);
-  const low = resolveMaterialThermalProps('316', -100, 70);
+  assert.equal(resolveMaterialThermalProps('316', -100, 70), null);
+  const low = resolveMaterialThermalProps('316', -100, 70, {rangePolicy:'endpoint'});
   assert.equal(low.expansionInPer100ft, -0.98);
   assert.ok(low.warnings.some(w => w.includes('outside')));
   assert.equal(resolveMaterialThermalProps('316', -100, 70, {rangePolicy:'unavailable'}), null);
-  assert.ok(resolveMaterialThermalProps('316', 1000, 70).warnings.some(w=>w.includes('outside')));
+  assert.ok(resolveMaterialThermalProps('316', 1000, 70, {rangePolicy:'endpoint'}).warnings.some(w=>w.includes('outside')));
   const custom = resolveMaterialThermalProps('Duplex 2205', 300, 70, {modulusPsi:28000000, expansionInPer100ft:2});
   assert.equal(custom.basis, 'USER_OVERRIDE');
   assert.equal(custom.thermalStrain, 2/1200);

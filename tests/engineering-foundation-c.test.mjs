@@ -479,3 +479,11 @@ test('IR B4 G2: catalog dimensions survive duplicate source weights without arbi
  const m=resolveMaterialProperties('Carbon Steel',2000,70);assert.equal(m.E_psi,null);assert.equal(m.thermalStrain,null);
  const c=resolveMaterialProperties('Carbon Steel',300,70),exact=resolveMaterialProperties('Carbon steels, C ≤ 0.3%',300,70);near(c.E_psi,exact.E_psi);assert.notEqual(c.modulusBasis,exact.modulusBasis);
 });
+
+test('IR B4 G3: source member case material and property overrides drive stiffness, retain source and merge inherited values',()=>{
+ const g=contactBench({x:1000},null);delete g.segments[0].meta.modulusMPa;delete g.segments[0].meta.shearModulusMPa;g.segments[0].material='Carbon Steel';
+ const before=JSON.stringify(g);
+ const project={frameSettings:{accelerationMmS2:[0,0,0],memberCaseOverrides:{P:{thermalStrain:.001,tOperate:300,tInstall:70}}},cases:[{id:'A',kind:'OPERATING',settings:{memberCaseOverrides:{P:{material:'Custom grade',materialCurves:{source:'Independent supplied benchmark',modulusPsi:[[70,30e6],[300,20e6]],expansion:[[70,0],[300,1.2]]}}}}}],combinations:[]};
+ const r=solveStressProjectKernel({geometry:g,project}).results.frames.A,E=20e6*.006894757293168;
+ assert.equal(r.status,'CALCULATED',JSON.stringify(r.warnings));near(r.results.elementResults.P.E_MPa,E);near(r.results.elementResults.P.thermalStrain,.001);near(r.results.nodeResults.B.displacement[0],1+1000*1000/(E*benchA));near(r.results.nodeResults.A.reaction[0],-1000);assert.equal(JSON.stringify(g),before);
+});
