@@ -9,7 +9,7 @@ export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {
   const frames = Object.create(null);
   const connections = Object.create(null);
   const warnings = [];
-  const baseSettings = { ...(project.frameSettings || {}) };
+  const baseSettings = { componentRows:assets.componentRows??[],...(project.frameSettings || {}) };
 
   for (const c of (project.frameCases || [])) {
     if (!c?.id || Object.hasOwn(frames, c.id)) {
@@ -70,6 +70,7 @@ export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {
           .filter(([, ck]) => ['UNDEFINED', 'PARTIAL'].includes(ck.status) || (ck.missing?.length ?? 0) > 0)
           .map(([k]) => k);
         if(nonlinearCombination)incomplete.push('NONLINEAR_STATE_COMBINATION');
+        if((combo.terms??[]).some(t=>t.frameCase&&frames[t.frameCase]?.status!=='CALCULATED'))incomplete.push('PARTIAL_FRAME_SOURCE');
         const anyExceed = vendor.status === 'EXCEEDS' || mist?.status === 'EXCEEDS' || flange?.legacyStatus === 'EXCEEDS' || flange?.equivalentPressureStatus === 'EXCEEDS';
         records[combo.id] = {
           id: combo.id,

@@ -55,10 +55,10 @@ export function routeEditPatch(n3,action){
 }
 // Preserve source-specific inputs independently when switching between route sources.
 export function switchRouteSource(n3,sourceMode,extra={}){
- const keys=['componentOverrides','arcDrafts','contacts','pressureSurfaces','caseNodeOverrides','selectedComponentId','selectedBoundaryNodeId','junctionEdits','historySteps'];
+ const keys=['componentOverrides','arcDrafts','contacts','pressureSurfaces','caseNodeOverrides','selectedComponentId','selectedBoundaryNodeId','junctionEdits','historySteps','staticLoads','displayCaseId'];
  const current=Object.fromEntries(keys.map(k=>[k,n3[k]]));current.nodeOverrides=n3.frameSettings?.nodeOverrides;
  const sourceEdits={...n3.sourceEdits,[n3.sourceMode??'sectionLine']:current};
- const saved=sourceEdits[sourceMode]??{},defaults={componentOverrides:{},arcDrafts:{},contacts:undefined,pressureSurfaces:[],caseNodeOverrides:{},selectedComponentId:null,selectedBoundaryNodeId:null,junctionEdits:[],historySteps:[]};
+ const saved=sourceEdits[sourceMode]??{},defaults={componentOverrides:{},arcDrafts:{},contacts:undefined,pressureSurfaces:[],caseNodeOverrides:{},selectedComponentId:null,selectedBoundaryNodeId:null,junctionEdits:[],historySteps:[],staticLoads:undefined,displayCaseId:undefined};
  const incoming=extra.editableGeometry?current:saved;
  return {...defaults,...Object.fromEntries(keys.filter(k=>Object.hasOwn(incoming,k)).map(k=>[k,incoming[k]])),frameSettings:{...n3.frameSettings,nodeOverrides:incoming.nodeOverrides??{}},sourceMode,sourceEdits,...extra};
 }

@@ -1,3 +1,4 @@
+import { reactionSchedule } from './staticResults.js';
 import { solveSpatialFrameKernel } from './solveSpatialFrame.js';
 import { evaluateB313Member } from './codeStress.js';
 import { recoverMemberSections } from './memberRecovery.js';
@@ -96,5 +97,5 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
  }
  const all=[...Object.values(solved),...Object.values(rangeResults)];
  const status=all.some(c=>c.status==='FAILED')?'FAILED':!all.length?'UNDEFINED':all.every(c=>c.status==='CALCULATED')?'CALCULATED':'PARTIAL';
- return {methodId:'PIPING_LOAD_CASES',engineeringLevel:'SCREENING',status,warnings:[...warnings,'Independent equilibrium per load case; signed member-force ranges, not scalar stress subtraction. Nominal longitudinal/pressure screens are not edition-specific piping code compliance.'],results:{cases:solved,ranges:rangeResults}};
+ return {methodId:'PIPING_LOAD_CASES',engineeringLevel:'SCREENING',status,warnings:[...warnings,'Independent equilibrium per load case; signed member-force ranges, not scalar stress subtraction. Nominal longitudinal/pressure screens are not edition-specific piping code compliance.'],results:{cases:solved,ranges:rangeResults,reactionSchedule:reactionSchedule(geometry,Object.fromEntries(Object.entries(solved).filter(([,c])=>c.frame).map(([id,c])=>[id,c.frame])))}};
 }

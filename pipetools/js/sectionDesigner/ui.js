@@ -155,7 +155,7 @@ export function renderSectionDesignerMain(state, actions) {
     if (centerTab === 'loopPlan') {
       bindLoopPlanInteractions(workbench, { state: sd, viewport: loopViewport, onDispatch: (a) => actions.updateSectionDesigner(a) });
     } else if (centerTab === 'structural3d') {
-      bindStructural3dInteractions(workbench, sd, (a) => actions.updateSectionDesigner(a));
+      bindStructural3dInteractions(workbench, sd, (a) => actions.updateSectionDesigner(a),structRes);
     }
   }
 }

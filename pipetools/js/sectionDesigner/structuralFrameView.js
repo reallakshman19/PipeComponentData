@@ -1,3 +1,4 @@
+import {rackScheduleRows,rackScheduleCsv} from '../../../src/engine/frame/staticResults.js';
 import {renderRackCaseInputs,bindRackCaseInputs} from './rackCaseInputs.js';
 import { createDefaultEngine } from '../../../src/engine/index.js';
 import { verifyEquilibrium } from '../../../src/validation/index.js';
@@ -111,7 +112,7 @@ export function renderStructural3dStage(sd, structRes) {
   return `<div class="sd-struct-split">
     <div class="sd-struct-canvas">${svg}</div>
     <div class="sd-struct-tables">${renderRackCaseInputs(sd)}
-      <div class="sd-struct-card"><h5>Pipe-on-rack loads (moments about each bent centreline)</h5><table class="sd-table"><thead><tr><th>Group</th><th>Sta(mm)</th><th>El(mm)</th><th>Fx / Fy / Fz (N)</th><th>Mx / My / Mz (N·m)</th></tr></thead><tbody>${supRows}</tbody></table></div>
+      <div class="sd-struct-card"><h5>Pipe-on-rack loads (moments about each bent centreline)</h5><button type="button" data-rack-download-schedule>Export signed load schedule CSV</button><table class="sd-table"><thead><tr><th>Group</th><th>Sta(mm)</th><th>El(mm)</th><th>Fx / Fy / Fz (N)</th><th>Mx / My / Mz (N·m)</th></tr></thead><tbody>${supRows}</tbody></table></div>
       ${caseRows?`<div class="sd-struct-card"><h5>Rack load cases</h5><table class="sd-table"><thead><tr><th>Case</th><th>Line</th><th>Status</th><th>Mass kg</th><th>Nominal MPa</th><th>First Hz</th></tr></thead><tbody>${caseRows}</tbody></table></div><div class="sd-struct-card"><h5>Component-wise governing support loads (case)</h5><table class="sd-table"><thead><tr><th>Group</th><th>Fx/Fy/Fz N</th><th>Mx/My/Mz Nm</th></tr></thead><tbody>${envelopeRows}</tbody></table></div>`:''}
       ${caseClearanceRows?`<div class="sd-struct-card"><h5>Governing case clearance</h5><table class="sd-table"><thead><tr><th>Pair</th><th>Case</th><th>Gap mm</th></tr></thead><tbody>${caseClearanceRows}</tbody></table></div>`:''}
       <div class="sd-struct-card"><h5>Static / displaced pipe clearance</h5><table class="sd-table"><thead><tr><th>Pair</th><th>Min Clear</th><th>State</th><th>Req Clear</th></tr></thead><tbody>${clrRows}</tbody></table></div>
@@ -119,7 +120,8 @@ export function renderStructural3dStage(sd, structRes) {
   </div>`;
 }
 
-export function bindStructural3dInteractions(root, sd, onDispatch) {
+export function bindStructural3dInteractions(root, sd, onDispatch,structRes) {
+  root.querySelector('[data-rack-download-schedule]')?.addEventListener('click',()=>{const csv=rackScheduleCsv(rackScheduleRows({...structRes?.results,status:structRes?.status}));const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='rack-support-loads.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
   bindRackCaseInputs(root,sd,onDispatch);
   root.querySelector('[data-sd-action="add-bay"]')?.addEventListener('click', () => onDispatch({ type: 'ADD_BAY' }));
   root.querySelectorAll('[data-sd-bay-span]').forEach((inp) => inp.addEventListener('change', () => {

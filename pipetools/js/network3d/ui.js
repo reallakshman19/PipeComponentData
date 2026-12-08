@@ -1,3 +1,4 @@
+import {staticFrameMap,renderStaticLoads,bindStaticLoads} from './staticLoads.js';
 import {copyEditableRoute,routeIssues,renderRouteEditor,bindRouteEditor,switchRouteSource} from './geometryEditor.js';
 import {renderDynamicInputs,bindDynamicInputs,renderDynamicResults} from './dynamicInputs.js';
 import {applyJunctionEdits,advancedSolverInput,renderAdvancedInputs,bindAdvancedInputs,renderAdvancedResults} from './advancedInputs.js';
@@ -78,7 +79,8 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   const settings={...networkFrameSettings(n3,geom),componentRows};
   const caseSpec=networkCaseSpec(n3,geom),input=advancedSolverInput(n3,caseSpec,settings,geom,solverId);
   const res=!error?engine.runSolver(solverId,{...input,params:{tOperate:state.sectionDesigner?.lines?.[0]?.tOperate??300}},{assets:{componentRows}}):null;
-  const displayRes=solverId==='piping-load-cases'?Object.values(res?.results?.cases??{}).find(c=>c.frame)?.frame:solverId==='contact-history'?[...(res?.results?.steps??[])].reverse().find(s=>s.frame)?.frame:res;
+  const frames=staticFrameMap(solverId,res),caseIds=Object.keys(frames),selectedCase=caseIds.includes(n3.displayCaseId)?n3.displayCaseId:caseIds[0];
+  const displayRes=solverId==='piping-load-cases'?frames[selectedCase]:solverId==='contact-history'?[...(res?.results?.steps??[])].reverse().find(s=>s.frame)?.frame:res;
 
   const customEditor = n3.sourceMode === 'customJson'
     ? `<section class="bundle-card"><h4>Canonical / AdapterGraph JSON Input</h4><textarea id="n3d-json" style="width:100%;height:110px;font-family:monospace;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px">${esc(n3.customJson || JSON.stringify(SAMPLE_ORTHO_3D, null, 2))}</textarea></section>`
@@ -100,6 +102,8 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
     <div class="pipe-span-scroll">
       ${customEditor}${n3.sourceMode==='editableRoute'?renderRouteEditor(n3):''}${error?'<p class="muted">'+esc(error)+'</p>':''}
       ${renderNetworkInputs(n3,geom,componentRows,networkCatalogState(state))}
+      ${caseIds.length>1?`<label>Displayed static load case <select data-display-case>${caseIds.map(id=>`<option ${id===selectedCase?'selected':''}>${esc(id)}</option>`).join('')}</select></label>`:''}
+      ${renderStaticLoads(n3,geom,frames)}
       ${renderAdvancedInputs(n3,geom,caseSpec.cases)}
       ${renderDynamicInputs(n3)}
       <div style="background:#020617;border:1px solid var(--line);border-radius:10px;height:310px;overflow:hidden">${svg}</div>
@@ -112,6 +116,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   target.querySelectorAll('details[data-n3-section]').forEach(el=>{el.open=expanded.includes(el.dataset.n3Section)||el.dataset.n3Section==='route-editor';});
   bindRouteEditor(target,n3,actions);
   bindNetworkInputs(target,n3,geom,actions);
+  bindStaticLoads(target,n3,actions);target.querySelector('[data-display-case]')?.addEventListener('change',e=>actions.updateNetwork3d?.({displayCaseId:e.target.value}));
   target.querySelector('[data-n3-retry-catalog]')?.addEventListener('click',()=>{retryNetworkCatalog(state);actions.rerender?.();});
   bindAdvancedInputs(target,n3,actions);
   bindDynamicInputs(target,n3,actions);
