@@ -44,13 +44,14 @@ export function renderContinuousSpanSection(state, pipeSpanResult) {
     loads.push({ startMm: chain, endMm: chain + overhangM * 1000, forceN: wNPerM * overhangM });
   }
 
-  const res = engine.runSolver('continuous-span-lift-off', { supports, loads, liftOff: true });
+  const EI=pipeSpanResult?.constants?.youngsModulusNmm2*pipeSpanResult?.momentOfInertiaCm4*10000;
+  const res = engine.runSolver('continuous-span-lift-off', { supports, loads, liftOff: true, EINmm2:EI>0?EI:undefined });
   const r = res.results || {};
   const relSet = new Set(r.releasedSiteIds || []);
   const rows = supports.map((s) => {
     const val = r.reactionsBySiteId?.[s.siteId];
     const lifted = relSet.has(s.siteId);
-    return `<tr><td class="mono">${esc(s.siteId)}</td><td class="mono">${(s.chainageMm / 1000).toFixed(2)} m</td><td class="mono">${val != null ? val.toFixed(1) : '—'} N</td><td><span class="chip">${lifted ? 'LIFT-OFF (0 N)' : s.twoWay ? '2-Way Anchor' : 'Bearing'}</span></td></tr>`;
+    return `<tr><td class="mono">${esc(s.siteId)}</td><td class="mono">${(s.chainageMm / 1000).toFixed(2)} m</td><td class="mono">${val != null ? val.toFixed(1) : '—'} N</td><td>${r.clearanceBySiteId?.[s.siteId]!=null?r.clearanceBySiteId[s.siteId].toFixed(3)+' mm':'—'}</td><td><span class="chip">${lifted ? 'LIFT-OFF (0 N)' : s.twoWay ? '2-Way Anchor' : 'Bearing'}</span></td></tr>`;
   }).join('');
 
   const linkOpts = ['<option value="">Standalone Inputs</option>']
@@ -58,7 +59,7 @@ export function renderContinuousSpanSection(state, pipeSpanResult) {
 
   return `<section class="pipe-span-card" data-continuous-span="true">
     <div class="pipe-span-detail-head">
-      <h4>Clapeyron 3-Moment Continuity &amp; Lift-Off</h4>
+      <h4>Continuous Beam Stiffness &amp; Lift-Off</h4>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <select id="span-section-sync" class="seg-select">${linkOpts}</select>
         <label>Spans (m)<input id="span-cont-csv" type="text" value="${esc(spansCsv)}" style="width:100px" /></label>
@@ -66,7 +67,7 @@ export function renderContinuousSpanSection(state, pipeSpanResult) {
         <span class="chip">KKT Status: ${esc(res.status)} (${r.iterations ?? 0} iters)</span>
       </div>
     </div>
-    <table class="pipe-span-table"><thead><tr><th>Support</th><th>Chainage</th><th>Reaction (N)</th><th>State</th></tr></thead><tbody>${rows}</tbody></table>
+    <table class="pipe-span-table"><thead><tr><th>Support</th><th>Chainage</th><th>Reaction (N)</th><th>Clearance</th><th>State</th></tr></thead><tbody>${rows}</tbody></table>
   </section>`;
 }
 

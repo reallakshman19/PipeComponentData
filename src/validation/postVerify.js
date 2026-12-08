@@ -55,7 +55,7 @@ export function verifyStrainEnergy({ workDone = 0, loadScale = 1, tol = 1e-6 } =
   return { passed: true, workDone, diagnostics: [] };
 }
 
-export function verifyLiftOffKkt({ reactionsBySiteId = {}, releasedSiteIds = [], twoWaySiteIds = [], tolN = 1e-3 } = {}) {
+export function verifyLiftOffKkt({ reactionsBySiteId = {}, releasedSiteIds = [], twoWaySiteIds = [], clearanceBySiteId = {}, tolMm = 1e-6, tolN = 1e-3 } = {}) {
   const twoWay = new Set(twoWaySiteIds);
   const released = new Set(releasedSiteIds);
   const diags = [];
@@ -65,6 +65,8 @@ export function verifyLiftOffKkt({ reactionsBySiteId = {}, releasedSiteIds = [],
       continue;
     }
     if (twoWay.has(siteId)) continue;
+    const gap=clearanceBySiteId[siteId];
+    if (Number.isFinite(gap) && (gap < -tolMm || (!released.has(siteId) && Math.abs(gap)>tolMm))) diags.push(createDiagnostic({code:'POST_CONTACT_GAP_VIOLATION',severity:SEVERITY.ERROR,entityId:siteId,message:'Contact displacement is incompatible with bearing gap.'}));
     if (!released.has(siteId) && r < -tolN) {
       diags.push(createDiagnostic({
         code: 'POST_LIFTOFF_KKT_VIOLATION',

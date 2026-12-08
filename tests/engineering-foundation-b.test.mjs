@@ -14,3 +14,18 @@ test('thermal frame invariant to subdivision, rotation and free expansion',()=>{
  near(stress(solve(rot,edges)),stress(base));
  near(stress(solve(Object.fromEntries(Object.entries(nodes).map(([k,n])=>[k,{...n,type:'free'}])),edges)),0,1e-5);
 });
+
+import { solveContinuousSpanKernel } from '../src/engine/screening/continuousSpan.js';
+test('continuous beam: analytical equal spans, overhang lift-off, and uplift',()=>{
+ const supports=[0,1000,2000].map((x,i)=>({siteId:'S'+i,chainageMm:x}));
+ const r=solveContinuousSpanKernel({supports,loads:[{startMm:0,endMm:2000,forceN:2000}],EINmm2:1e10});
+ near(r.reactionsBySiteId.S0,375);near(r.reactionsBySiteId.S1,1250);near(r.reactionsBySiteId.S2,375);near(r.maxMomentNmm,125000);
+ const c=solveContinuousSpanKernel({supports:[{siteId:'S1',chainageMm:0,twoWay:true},{siteId:'S2',chainageMm:12000},{siteId:'S3',chainageMm:14000}],loads:[{startMm:0,endMm:22000,forceN:22000}],EINmm2:1e12});
+ near(c.reactionsBySiteId.S1,4714.285714285714);near(c.reactionsBySiteId.S3,17285.714285714286);near(c.reactionsBySiteId.S2,0);assert.ok(c.clearanceBySiteId.S2>0);
+ const up=solveContinuousSpanKernel({supports:[{siteId:'S1',chainageMm:0}],loads:[{chainageMm:0,forceN:-1000}]});
+ assert.equal(up.status,'NO_STATIC_EQUILIBRIUM');assert.equal(up.reactionsBySiteId.S1,0);
+});
+test('variable EI and point load at final support conserve force and moment',()=>{
+ const r=solveContinuousSpanKernel({supports:[{siteId:'A',chainageMm:0},{siteId:'B',chainageMm:1000},{siteId:'C',chainageMm:2500}],sections:[{startMm:0,endMm:1000,EINmm2:1e10},{startMm:1000,endMm:2500,EINmm2:2e10}],loads:[{startMm:0,endMm:2500,forceN:2500},{chainageMm:2500,forceN:400}],liftOff:false});
+ assert.equal(r.status,'CALCULATED');near(r.forceResidualN,0,1e-5);near(r.unresolvedMomentNmm,0,1e-4);
+});

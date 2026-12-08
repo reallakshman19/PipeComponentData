@@ -1,3 +1,4 @@
+import { solveBeamContact } from './beamContact.js';
 import { solveTridiagonal, spanEndSlopeTerms } from './beamStatics.js';
 
 export const CONTINUOUS_SPAN_METHODS = Object.freeze({
@@ -88,7 +89,7 @@ function solveActiveBeam(stations, loads) {
   return { reactions, moments, singleOverturn: 0 };
 }
 
-export function solveContinuousSpanKernel(input = {}) {
+export function solveLegacyContinuousSpanKernel(input = {}) {
   const stations = normalizeStations(input.supports || [], input.coincidentToleranceMm ?? 1);
   const loads = (input.loads || []).filter((l) => Number.isFinite(Number(l.forceN)));
   const totalForceN = loads.reduce((s, l) => s + l.forceN, 0);
@@ -139,4 +140,8 @@ export function solveContinuousSpanKernel(input = {}) {
   const status = activeIds.length === 1 && Math.abs(solved.singleOverturn) > tolN
     ? 'SINGLE_SUPPORT_MOMENT_UNRESOLVED' : !converged ? 'LIFTOFF_NOT_CONVERGED' : 'CALCULATED';
   return { status, reactionsBySiteId, releasedSiteIds, twoWaySiteIds, iterations, totalForceN, unresolvedMomentNmm: solved.singleOverturn };
+}
+
+export function solveContinuousSpanKernel(input={}) {
+ return input.method === 'CLAPEYRON_LIFTOFF_V1' ? solveLegacyContinuousSpanKernel(input) : solveBeamContact(input);
 }
