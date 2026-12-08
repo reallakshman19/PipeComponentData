@@ -1,3 +1,4 @@
+import { renderConstraintEditors, bindConstraintEditors } from './constraintEditors.js';
 import { renderProjectPanel, bindProjectPanel } from './projectUI.js';
 import { renderStressProjectPanel, bindStressProjectPanel } from './stressProjectUI.js';
 import { getNetworkEngineeringEdits, applyNetworkMemberEdits, renderNetworkEngineeringEditors, bindNetworkEngineeringEditors, renderContactResults } from './engineeringEditors.js';
@@ -7,6 +8,7 @@ import { escapeSvgText, isUnsafeSvg, svgEl } from '../svg/safe.js';
 import { SAMPLE_BRANCH_TEE, SAMPLE_ORTHO_3D } from './samples.js';
 
 const engine = createDefaultEngine();
+let lastPreview=null;
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 const proj = (x, y, z) => [(x - y) * 0.866, (x + y) * 0.43 - z * 0.85];
 
@@ -80,12 +82,13 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   const n3 = state.network3d || { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '' };
   const {geom:sourceGeom,error:sourceError}=resolveNetwork3dGeometry(state);
   const {edits}=getNetworkEngineeringEdits(state);
-  const settings={loadCase:n3.loadCase??'OPERATING',arcMaxAngleDeg:n3.arcMaxAngleDeg??10,reducerSubdivisions:n3.reducerSubdivisions??8,bendFlexibilityModel:n3.bendFlexibilityModel,contactLoadPath:n3.contactLoadPath,contactLoadSteps:n3.contactLoadSteps,contactMaxIterations:n3.contactMaxIterations,contactForceToleranceN:n3.contactForceToleranceN,contactDisplacementToleranceMm:n3.contactDisplacementToleranceMm,contactRelaxation:n3.contactRelaxation,contactMaxStepCuts:n3.contactMaxStepCuts,nodeOverrides:edits.nodeOverrides};
+  const settings={loadCase:n3.loadCase??'OPERATING',arcMaxAngleDeg:n3.arcMaxAngleDeg??10,reducerSubdivisions:n3.reducerSubdivisions??8,bendFlexibilityModel:n3.bendFlexibilityModel,contactLoadPath:n3.contactLoadPath,contactLoadSteps:n3.contactLoadSteps,contactMaxIterations:n3.contactMaxIterations,contactForceToleranceN:n3.contactForceToleranceN,contactDisplacementToleranceMm:n3.contactDisplacementToleranceMm,contactRelaxation:n3.contactRelaxation,contactMaxStepCuts:n3.contactMaxStepCuts,nodeOverrides:edits.nodeOverrides,rigidLinks:edits.rigidLinks??sourceGeom.rigidLinks};
   let geom=sourceGeom,error=sourceError;
   if(!error)try{geom=graphToCanonicalGeometry(applyNetworkMemberEdits(sourceGeom,edits),settings);}catch(e){error=e.message;}
   const appCheck = classifyGeometryApplicability(geom);
   const solverId = n3.solverId || 'spatial-frame-3d';
-  const res = !error ? engine.runSolver(solverId, {
+  const previewSignature=JSON.stringify([solverId,geom,settings,state.sectionDesigner?.lines?.find(l=>l.id===state.sectionDesigner?.selectedLineId)?.tOperate]);
+  const res = !error ? lastPreview?.signature===previewSignature?lastPreview.result:engine.runSolver(solverId, {
     geometry: geom,
     unit: 'mm',
     nodes: geom.nodes,
@@ -93,6 +96,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
     settings,
     params: { tOperate: (state.sectionDesigner?.lines?.find((l) => l.id === state.sectionDesigner?.selectedLineId) ?? state.sectionDesigner?.lines?.[0])?.tOperate ?? 300 },
   }) : null;
+  if(!error)lastPreview={signature:previewSignature,result:res};
 
   const customEditor = n3.sourceMode === 'customJson'
     ? `<section class="bundle-card"><h4>Canonical / AdapterGraph JSON Input</h4><textarea id="n3d-json" style="width:100%;height:110px;font-family:monospace;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px">${esc(n3.customJson || JSON.stringify(SAMPLE_ORTHO_3D, null, 2))}</textarea></section>`
@@ -112,6 +116,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
       ${renderProjectPanel(state,sourceGeom)}
       ${customEditor}
       ${solverId==='spatial-frame-3d'?renderNetworkEngineeringEditors(sourceGeom,edits):''}
+      ${solverId==='spatial-frame-3d'?renderConstraintEditors(sourceGeom,edits,res):''}
       <div style="background:#020617;border:1px solid var(--line);border-radius:10px;height:310px;overflow:hidden">${svg}</div>
       ${diagRows ? `<div class="sd-alert-banner"><ul>${diagRows}</ul></div>` : ''}
       <section class="bundle-card"><h4>Calculated Stress / Reaction Output — nominal structural comparison</h4><div class="bundle-table-scroll">${elRows}</div></section>
@@ -123,6 +128,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
 
   bindProjectPanel(target,state,sourceGeom,actions);
   bindNetworkEngineeringEditors(target,state,sourceGeom,actions);
+  bindConstraintEditors(target,state,sourceGeom,actions);
   if(solverId==='spatial-frame-3d')bindStressProjectPanel(target,state,applyNetworkMemberEdits(sourceGeom,edits),settings,actions);
   target.querySelector('#n3d-json')?.addEventListener('change',e=>actions.updateNetwork3d?.({customJson:e.target.value,engineeringEdits:{...n3.engineeringEdits,customJson:{}}}));
 }

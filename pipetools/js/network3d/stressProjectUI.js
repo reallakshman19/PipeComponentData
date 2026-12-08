@@ -1,3 +1,5 @@
+import { runStressCalculation,cancelStressCalculation } from './stressWorkerClient.js';
+import { createCalculationRecord,stressRecordCsv,saveCalculationRecord,listCalculationRecords,downloadCalculationFile } from './calculationArchive.js';
 import { solveStressProjectKernel } from '../../../src/engine/frame/stressProject.js';
 import { networkEditScope } from './engineeringEditors.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -42,7 +44,7 @@ export function renderStressProjectPanel(state,geom,baseSettings){
   const nodeOpts=[['','Select node'],...geom.nodes.map(n=>[n.id,n.id])];
   const signature=JSON.stringify([d,geom,baseSettings]);
   const saved=state.network3d?.stressResults?.[scope],fresh=saved?.signature===signature;
-  const results=fresh?saved.result:null;
+  const results=fresh?saved.result:null,job=state.network3d?.stressJobs?.[scope],history=state.network3d?.calculationHistory?.[scope]??[];
   const caseRows=d.cases.map((c,i)=>`<tr><td>${input('cases.'+i+'.id',c.id,'text')}</td><td>${select('cases.'+i+'.kind',list(['SUSTAINED','OPERATING','OCCASIONAL','THERMAL_ONLY','HISTORY']),c.kind)}</td>
   <td>${input('cases.'+i+'.operateF',c.operateF)}</td><td>${input('cases.'+i+'.thermalStrain',c.thermalStrain)}</td><td>${input('cases.'+i+'.internalMPa',c.internalMPa)}</td>
   <td>${select('cases.'+i+'.loadNode',nodeOpts,c.loadNode??'')}</td><td>${select('cases.'+i+'.loadDof',list(['x','y','z','rx','ry','rz']),c.loadDof??'x')}</td><td>${input('cases.'+i+'.loadValue',c.loadValue)}</td><td>${select('cases.'+i+'.stageId',[['','None'],...(d.loadHistory??[]).map(s=>[s.id,s.id])],c.stageId??'')}</td><td>${select('cases.'+i+'.continueFromCaseId',[['','None'],...d.cases.slice(0,i).map(c=>[c.id,c.id])],c.continueFromCaseId??'')}</td><td>${select('cases.'+i+'.operatingReferenceCaseId',[['','None'],...caseOpts],c.operatingReferenceCaseId??'')}</td><td><button data-stress-action="removeCase" data-index="${i}">Remove</button></td></tr>`).join('');
@@ -82,7 +84,10 @@ export function renderStressProjectPanel(state,geom,baseSettings){
     <div class="bundle-inline-fields">${field('Member hot allowable MPa','memberProfiles.'+selected.id+'.hotAllowableMPa',mp.hotAllowableMPa)}${field('Member cold allowable MPa','memberProfiles.'+selected.id+'.coldAllowableMPa',mp.coldAllowableMPa)}${field('Member allowable source','memberProfiles.'+selected.id+'.source',mp.source,'text')}</div>
     <table class="bundle-table"><thead><tr><th>Category</th><th>Axial</th><th>In-plane</th><th>Out-of-plane</th><th>Torsion</th><th>Index source</th></tr></thead><tbody>${indices}</tbody></table>`:''}
     <h5>Equipment nozzle loads</h5><p class="muted">Structural pipe-on-equipment wrench only; pressure membrane traction is not automatically added. Select node reaction or physical member end.</p>${nozzleRows}<button data-stress-action="addNozzle">Add nozzle connection</button>
-    <p><button data-stress-action="calculate">Calculate stress project</button> ${saved&&!fresh?'Inputs changed — calculate updated cases.':''}</p>${renderStressResults(results)}`}</section>`;
+    <p><button data-stress-action="calculate">Calculate stress project</button> <button data-stress-action="cancel">Cancel calculation</button> <button data-stress-action="calculateLocal">Calculate locally (fallback)</button> ${esc(job?.message??'')} ${saved&&!fresh?'Inputs changed — calculate updated cases.':''}</p>
+    ${results?`<p><button data-stress-action="exportRun">Export calculation JSON</button> <button data-stress-action="exportCsv">Export stress CSV</button> <button data-stress-action="archive">Save calculation history</button></p>`:''}<button data-stress-action="history">Load saved history</button>
+    ${history.map((h,i)=>`<p>${esc(h.createdAt)} · revision ${esc(h.projectRevision)} · ${esc(h.result?.status)} <button data-stress-action="exportHistory" data-index="${i}">Export saved result</button></p>`).join('')}
+    ${renderStressResults(results)}`}</section>`;
 }
 function renderStressResults(result){
   if(!result)return '';
@@ -114,9 +119,24 @@ export function bindStressProjectPanel(host,state,geom,baseSettings,actions){
   }));
   host.querySelectorAll('[data-stress-action]').forEach(el=>el.addEventListener('click',()=>{
     const a=el.dataset.stressAction,i=Number(el.dataset.index),next=JSON.parse(JSON.stringify(d));
-    if(a==='calculate'){
-      let result;try{result=solveStressProjectKernel({geometry:geom,project:buildStressProject(d,baseSettings)});}catch(e){result={status:'UNDEFINED',warnings:[e.message],results:{}};}
-      actions.updateNetwork3d?.({stressResults:{...state.network3d?.stressResults,[scope]:{signature:JSON.stringify([d,geom,baseSettings]),result}}});return;
+    if(a==='cancel'){cancelStressCalculation();return;}
+    const project=buildStressProject(d,baseSettings),signature=JSON.stringify([d,geom,baseSettings]);
+    const announce=message=>actions.publishNetworkStressJob?.(scope,{message});
+    if(a==='calculate'||a==='calculateLocal'){
+      const jobId=actions.beginNetworkStressJob?.(scope,signature)??signature;
+      const publishResult=result=>actions.completeNetworkStressJob?.(scope,jobId,{signature,result});
+      if(a==='calculateLocal'){cancelStressCalculation();try{publishResult(solveStressProjectKernel({geometry:geom,project}));}catch(e){publishResult({status:'UNDEFINED',warnings:[e.message],results:{}});}return;}
+      runStressCalculation(geom,project).then(publishResult,e=>actions.failNetworkStressJob?.(scope,jobId,e.message+' Use local calculation if worker unavailable.'));return;
+    }
+    if(a==='history'){listCalculationRecords(state.network3d?.project?.id??scope).then(rows=>actions.publishNetworkCalculationHistory?.(scope,rows.sort((a,b)=>b.createdAt.localeCompare(a.createdAt))),e=>announce(e.message));return;}
+    if(a==='exportHistory'){const h=state.network3d?.calculationHistory?.[scope]?.[i];if(h)downloadCalculationFile(h.id+'.calculation.json',JSON.stringify(h,null,2),'application/json');return;}
+    if(['archive','exportRun','exportCsv'].includes(a)){
+      const saved=state.network3d?.stressResults?.[scope];if(!saved||saved.signature!==signature)return;
+      const record=createCalculationRecord({id:'RUN-'+(globalThis.crypto?.randomUUID?.()??Date.now()),projectId:state.network3d?.project?.id??scope,projectRevision:state.network3d?.project?.revision??null,signature,geometry:geom,project,result:saved.result,createdAt:new Date().toISOString()});
+      if(a==='exportRun')downloadCalculationFile(record.id+'.calculation.json',JSON.stringify(record,null,2),'application/json');
+      if(a==='exportCsv')downloadCalculationFile(record.id+'.stress.csv',stressRecordCsv(record),'text/csv;charset=utf-8');
+      if(a==='archive')saveCalculationRecord(record).then(()=>announce('Calculation saved in history.'),e=>announce(e.message+' Export remains available.'));
+      return;
     }
     if(a==='addCase'){let n=1;while(next.cases.some(c=>c.id==='CASE'+n))n++;next.cases.push({id:'CASE'+n,kind:'OCCASIONAL',loadDof:'x'});}
     if(a==='removeCase')next.cases.splice(i,1);
