@@ -32,7 +32,7 @@ export function solveGeneralContact({K,rhs,fixed,spring,nodes,settings,useSparse
    if(c.mode==='STICK')for(let k=0;k<2;k++)constraints.push({id:c.id+':t'+k,row:c.tangentRows[k],value:c.ref[k]});
    if(c.mode==='SLIP')for(let k=0;k<2;k++)for(const [d,v] of c.tangentRows[k])load[d]+=v*c.slip[k];
   }
-  const s=solveLinearConstraints({K,rhs:load,spring,useSparse,transform:T,dimension:dim,constraints,pivotTolerance:settings.pivotTolerance??1e-13});
+  const s=solveLinearConstraints({K,rhs:load,spring,useSparse,transform:T,dimension:dim,constraints,pivotTolerance:settings.pivotTolerance??1e-13,returnBasis:Boolean(settings.modalAnalysis)});
   const reactions=s.reactions.map((v,i)=>v+load[i]-rhs[i]),records=contacts.map(c=>{
    const u=s.u.slice(6*c.j,6*c.j+3),normal=c.active?s.multipliers.get(c.id+':n')??0:0;
    const friction=c.active?(c.mode==='STICK'?[0,1].map(k=>s.multipliers.get(c.id+':t'+k)??0):c.mode==='SLIP'?c.slip:[0,0]):[0,0];

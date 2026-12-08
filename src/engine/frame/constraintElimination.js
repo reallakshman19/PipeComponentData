@@ -8,7 +8,7 @@ export function projectRow(row,transform){
 }
 // Affine elimination of independent equality rows, with exact multiplier recovery.
 // The physical spring matrix is condensed together with the elastic stiffness.
-export function solveLinearConstraints({K,rhs,spring,useSparse,transform,dimension,constraints,tolerance=1e-12,pivotTolerance=1e-13}){
+export function solveLinearConstraints({K,rhs,spring,useSparse,transform,dimension,constraints,tolerance=1e-12,pivotTolerance=1e-13,returnBasis=false}){
  const nd=rhs.length,physical=useSparse?sparseMultiply(K,Array(nd).fill(0)):Array(nd).fill(0);
  const red=useSparse?sparseMatrix(dimension):matrix(dimension),rload=Array(dimension).fill(0);
  const insert=(a,b,v)=>{if(useSparse)addSparse(red,a,b,v);else red[a][b]+=v;};
@@ -48,5 +48,6 @@ export function solveLinearConstraints({K,rhs,spring,useSparse,transform,dimensi
  const reactions=spring.map((k,i)=>-k*u[i]);
  for(const c of constraints)for(const [i,v] of c.row)reactions[i]+=v*(multipliers.get(c.id)??0);
  const residual=Math.max(0,...remaining.map(Math.abs));
- return {u,reactions,multipliers,redundant,residual,free,statistics:{...solved.statistics,physicalDof:nd,reducedDof:dimension,independentConstraintCount:elimination.length,freeDof:free.length}};
+ const modalBasis=returnBasis?transform.map(row=>{const out=new Map();for(const [i,a] of row)for(const [j,b] of T[i])acc(out,j,a*b);return [...out];}):undefined;
+ return {u,reactions,multipliers,redundant,residual,free,modalBasis,statistics:{...solved.statistics,physicalDof:nd,reducedDof:dimension,independentConstraintCount:elimination.length,freeDof:free.length}};
 }

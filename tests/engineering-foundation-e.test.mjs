@@ -29,3 +29,24 @@ test('load reversal retains sliding reference and accumulates friction dissipati
  }
  near(r.results.totalDissipationNmm,200*(300+100+500)/k);
 });
+
+import {beamConsistentMass} from '../src/engine/frame/modalAnalysis.js';
+test('consistent beam mass conserves total translational mass',()=>{
+ const M=beamConsistentMass(1000,10,100);
+ for(let axis=0;axis<3;axis++)near(M[axis][axis]+M[axis][axis+6]+M[axis+6][axis]+M[axis+6][axis+6],.01);
+});
+test('modal axial vibration converges to fixed-free rod analytical frequency',()=>{
+ const A=Math.PI*(100**2-90**2)/4,rho=7850,E=200000,L=1000,expected=Math.sqrt(E*1e12/rho)/(4*L); // E N/mm², L mm
+ const nodes=Array.from({length:9},(_,i)=>({id:'N'+i,x:L*i/8,y:0,z:0,restraint:i?'FREE':'ANCHOR',meta:i?{sketcherSupport:{restraint:{y:true,z:true,rx:true,ry:true,rz:true}}}:{}}));
+ const segments=nodes.slice(1).map((n,i)=>({...pipe,id:'P'+i,startNodeId:nodes[i].id,endNodeId:n.id}));
+ const r=solveSpatialFrameKernel({unit:'mm',nodes,segments},{...settings,modalAnalysis:{count:3}}).results.modal;
+ assert.equal(r.status,'CALCULATED');assert.equal(r.modes.length,3);near(r.modes[0].frequencyHz,expected,.002);assert.ok(r.modes[0].residual<1e-5);
+});
+test('cantilever bending frequency converges to Euler Bernoulli closed form',()=>{
+ const L=1000,A=Math.PI*(100**2-90**2)/4,I=Math.PI*(100**4-90**4)/64,rho=7850,E=200000;
+ const expected=1.875104068711961**2/(2*Math.PI*L**2)*Math.sqrt(E*I/(rho*A*1e-12));
+ const nodes=Array.from({length:9},(_,i)=>({id:'N'+i,x:L*i/8,y:0,z:0,restraint:i?'FREE':'ANCHOR',meta:i?{sketcherSupport:{restraint:{x:true,y:true,rx:true,rz:true}}}:{}}));
+ const segments=nodes.slice(1).map((n,i)=>({...pipe,id:'P'+i,startNodeId:nodes[i].id,endNodeId:n.id}));
+ const r=solveSpatialFrameKernel({unit:'mm',nodes,segments},{...settings,modalAnalysis:{count:3}}).results.modal;
+ assert.equal(r.status,'CALCULATED');near(r.modes[0].frequencyHz,expected,.002);assert.ok(r.modes[0].residual<1e-5);
+});
