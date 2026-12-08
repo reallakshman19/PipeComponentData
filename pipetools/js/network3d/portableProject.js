@@ -9,7 +9,7 @@ export function capturePortableProject({id,name,n3={},geometry,settings={},caseS
  const snapshot=linked?{solverId:n3.solverId,executionMode:n3.executionMode,frameSettings,arcMaxAngleDeg:settings.arcMaxAngleDeg,contacts:settings.contacts,pressureSurfaces:settings.pressureSurfaces,wind:settings.wind,projectCaseSpec:{cases:(caseSpec?.cases??[]).map(c=>{const {componentRows,...settings}=c.settings??{};return {...c,settings};}),ranges:caseSpec?.ranges??[]}}:{...pick(n3),frameSettings};
  snapshot.projectCatalogRows=rows;
  if(linked){snapshot.componentOverrides={};snapshot.junctionEdits=[];snapshot.caseNodeOverrides={};}
- return createEngineeringProject({id,name,geometry,settings:{candidateNetwork:snapshot},source:{...source,contract:'candidate-network/v1'},edits:{},stressDraft:{}});
+ return createEngineeringProject({id,name,geometry,settings:{candidateNetwork:snapshot},source:{...source,contract:'candidate-network/v1'},edits:{},stressDraft:n3.portableProject?.stressDraft??{}});
 }
 export function openPortableProject(value){
  const project=readEngineeringProject(value),native=project.settings.candidateNetwork,notes=inspectEngineeringProject(project).map(w=>w.message);
@@ -31,13 +31,13 @@ export function reconcilePortablePatch(previous,patch){
  if(next.sourceMode!=='editableRoute'||!next.portableProject)return next;
  if(patch.portableProject&&patch.portableProject.id!==previous.portableProject?.id)return next;
  const p=next.portableProject;
- try{next.portableProject=reviseEngineeringProject(p,{geometry:next.editableGeometry,settings:{...p.settings,candidateNetwork:pick(next)}});}
+ try{next.portableProject=reviseEngineeringProject(p,{geometry:next.editableGeometry,settings:{...p.settings,candidateNetwork:pick(next)},stressDraft:next.stressDrafts?.['project:'+p.id]??p.stressDraft});}
  catch(e){next.projectMessage='Project revision unavailable: '+e.message+'; editable inputs retained.';}
  return next;
 }
 export function portableExport(n3){
  const p=n3.portableProject;if(!p)throw Error('Create or open an engineering project first.');
- return reviseEngineeringProject(p,{geometry:n3.editableGeometry,settings:{...p.settings,candidateNetwork:pick(n3)}});
+ return reviseEngineeringProject(p,{geometry:n3.editableGeometry,settings:{...p.settings,candidateNetwork:pick(n3)},stressDraft:n3.stressDrafts?.['project:'+p.id]??p.stressDraft});
 }
 export function updateProjectCases(n3,text){
  try{const parsed=JSON.parse(text);if(!object(parsed)||!Array.isArray(parsed.cases)||!Array.isArray(parsed.ranges)||![...parsed.cases,...parsed.ranges].every(object))throw Error('Expected cases and ranges arrays.');

@@ -307,3 +307,16 @@
     grid-template-columns: repeat(2, minmax(150px, 1fr));
   }
 }
+
+/* Actual pipe-span engineering drawing: retain legibility on narrow viewports. */
+.pipe-span-physical-drawing { overflow:auto; min-width:0; width:100%; }
+.pipe-span-physical-drawing .svg-card { width:100%; min-width:760px; max-width:none; height:auto; }
+.pipe-span-physical-drawing svg { display:block; width:100%; height:auto; max-height:none; }
+.pipe-span-physical-actions { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin:8px 0; }
+[data-continuous-span] { min-width:0; overflow-x:auto; }
+
+.pipe-span-drawing-tools { display:flex; flex-wrap:wrap; align-items:end; gap:8px; margin:8px 0; }
+.pipe-span-drawing-tools label { display:grid; gap:4px; }
+.pipe-span-drawing-tools output { flex-basis:100%; font-variant-numeric:tabular-nums; }
+.pipe-span-physical-drawing svg [data-support-id] { cursor:grab; touch-action:none; }
+.pipe-span-physical-drawing svg [data-support-id]:active { cursor:grabbing; }

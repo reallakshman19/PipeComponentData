@@ -26,11 +26,11 @@ const METHOD_SPECS = Object.freeze({
   CONTINUOUS: Object.freeze({
     method: 'CONTINUOUS',
     code: 'BC-C3',
-    title: 'Continuous Multi-Span Run',
-    mechanics: 'Kδ=384 · Kσ=240 · Multi-Bay',
-    endMomentLabel: 'Continuous over S2 · Pipe run continues',
+    title: 'Continuous Two Equal Spans',
+    mechanics: 'Kδ=184.634 · Kσ=160 · Two Bays',
+    endMomentLabel: 'Pin ends · M at S2 = −wL²/8',
     supportKind: 'continuous',
-    endStyle: 'break',
+    endStyle: 'square',
     spanCount: 2,
     curveKind: 'continuous',
     prefix: 'continuous',
@@ -40,7 +40,7 @@ const METHOD_SPECS = Object.freeze({
     code: 'BC-A2',
     title: 'Semi-Restrained (L.C. Peng Avg)',
     mechanics: 'Kδ=128 · Kσ=200 · M≈wL²/10',
-    endMomentLabel: 'Partial rotational restraint kθ',
+    endMomentLabel: 'Empirical comparison; no solved rotational stiffness',
     supportKind: 'semi-fixed',
     endStyle: 'square',
     spanCount: 1,
@@ -96,7 +96,7 @@ export function extractSpanDrawingModel(result = {}) {
   const totalLoadNPerM = finiteOrNull(result.totalWeightNPerM ?? result.pipeWeightNPerM, 0);
   const bearingLengthMm = finiteOrNull(input.bearingLengthMm ?? constants.bearingLengthMm, 1);
   const bearingWidthMm = finiteOrNull(result.bearingWidthMm ?? input.bearingBaseMmFor42In ?? constants.bearingBaseMmFor42In, 0.1);
-  const service = String(input.service ?? 'VAPOUR').toUpperCase() === 'WATER' ? 'WATER' : 'VAPOUR';
+  const service = input.gravityCase==='EMPTY'?'EMPTY':input.gravityCase==='HYDROTEST'?'HYDROTEST':String(input.service??'VAPOUR').toUpperCase()==='WATER'?'WATER':'VAPOUR';
   const insulation = String(input.insulation ?? 'BARE').toUpperCase() === 'INSULATED' ? 'INSULATED' : 'BARE';
   const material = String(input.material ?? 'CS').toUpperCase() === 'SS' ? 'SS' : 'CS';
   const npsText = finiteOrNull(input.nps ?? row.nps, 0);
@@ -112,6 +112,7 @@ export function extractSpanDrawingModel(result = {}) {
     insulation,
     odMm,
     wallMm,
+    effectiveWallMm:finiteOrNull(result.engineering?.effectiveWallMm,0.000001),
     idMm,
     insulationMm,
     governingSpanM,

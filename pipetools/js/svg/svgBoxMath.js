@@ -39,7 +39,7 @@ export function isBoxArray(box) {
 export function normalizeBoxObject(box) {
   if (!box) return null;
   const x = Number(box.x), y = Number(box.y), width = Number(box.width), height = Number(box.height);
-  if (![x, y, width, height].every(Number.isFinite) || width < 0 || height < 0) return null;
+  if (![x, y, width, height].every(Number.isFinite) || width < 0 || height < 0 || (width <= 0 && height <= 0)) return null;
   return { x, y, width, height };
 }
 

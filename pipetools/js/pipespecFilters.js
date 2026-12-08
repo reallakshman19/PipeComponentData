@@ -78,6 +78,7 @@ function matchSubtype(actual, expected) {
 
 function matchValve(actual, expected) {
   if (same(actual, expected)) return true;
+  if (same(expected, 'BUTTERFLY')) return same(actual, 'BUTTERFLY_WAFER') || same(actual, 'BUTTERFLY_LUG');
   return same(expected, 'CHECK') && (same(actual, 'SWING_CHECK') || same(actual, 'WAFER_CHECK'));
 }
 

@@ -1,4 +1,6 @@
 import {createStaticSolveCache} from './solveCache.js';
+import {renderStressProjectPanel,bindStressProjectPanel} from './stressProjectUI.js';
+import {cancelStressCalculation} from './stressWorkerClient.js';
 import {renderPortableProject,bindPortableProject} from './portableProjectUI.js';
 import {createBackgroundSolveCache} from './backgroundSolveCache.js';
 import {renderRouteView,bindRouteView} from './routeView.js';
@@ -18,7 +20,7 @@ import { SAMPLE_BRANCH_TEE, SAMPLE_ORTHO_3D } from './samples.js';
 const engine = createDefaultEngine();
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 const solveCached=createStaticSolveCache(engine.runSolver),background=createBackgroundSolveCache(solveCached);
-export function disposeNetwork3d(state){background.dispose(state);}
+export function disposeNetwork3d(state){background.dispose(state);cancelStressCalculation();}
 
 export function resolveNetwork3dGeometry(state) {
   const n3 = state.network3d || { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '' };
@@ -116,7 +118,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
       ${renderPortableProject(n3)}${customEditor}${n3.sourceMode==='editableRoute'?renderRouteEditor(n3):''}${error?'<p class="muted">'+esc(error)+'</p>':''}
       ${linked?`<section class="bundle-card" data-rack-linked-inputs><h4>Rack-owned engineering inputs</h4><p>Line ${esc(resolved.sourceLineId)} · Case ${esc(resolved.sourceCaseId)}. Geometry, catalog, restraints and loads inherited from Section Designer. Select Local Network overrides or Edit copy to change these inputs independently.</p></section>`:renderNetworkInputs(n3,geom,componentRows,networkCatalogState(state))}
       ${caseIds.length>1?`<label>Displayed static load case <select data-display-case>${caseIds.map(id=>`<option ${id===selectedCase?'selected':''}>${esc(id)}</option>`).join('')}</select></label>`:''}
-      ${renderStaticLoads(n3,geom,frames)}${Object.keys(frames).length?renderEngineeringOutput(engineering):''}
+      ${renderStaticLoads(n3,geom,frames)}${!error&&geom.segments?.length?renderStressProjectPanel(state,geom,settings):''}${Object.keys(frames).length?renderEngineeringOutput(engineering):''}
       ${linked&&solverId!=='contact-history'&&solverId!=='modal-frame-3d'&&solverId!=='response-spectrum-3d'?'':renderAdvancedInputs(n3,geom,caseSpec.cases)}
       ${linked&&solverId!=='modal-frame-3d'&&solverId!=='response-spectrum-3d'?'':renderDynamicInputs(n3)}
       ${warningRows?'<div class="sd-alert-banner"><ul>'+warningRows+'</ul></div>':''}
@@ -127,6 +129,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
 
   target.querySelectorAll('details[data-n3-section]').forEach(el=>{el.open=expanded.includes(el.dataset.n3Section)||el.dataset.n3Section==='route-editor';});
   const nextScroll=target.querySelector('[data-static-workspace-scroll]');if(nextScroll){nextScroll.scrollTop=scrollTop;nextScroll.scrollLeft=scrollLeft;}
+  if(!error&&geom.segments?.length)bindStressProjectPanel(target,state,geom,settings,actions);
   bindPortableProject(target,n3,{geometry:resolved.geom,settings,caseSpec,rows:componentRows,linked,source:{mode:n3.sourceMode,sourceId:resolved.sourceLineId}},actions);
   bindRouteEditor(target,n3,actions);bindRouteView(target,n3,displayGeometry,actions);
   bindNetworkInputs(target,n3,geom,actions);

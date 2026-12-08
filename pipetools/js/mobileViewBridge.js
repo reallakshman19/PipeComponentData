@@ -13,10 +13,14 @@ export function initMobileViewBridge(root = document) {
   if (!shell) return;
   applyMobilePane(loadMobilePane(), root, false);
   applyMobileFiltersOpen(loadMobileFiltersOpen(), root, false);
+  syncMobileTopbarOffset(root, shell);
 
   const bar = root.getElementById?.('mobile-workbench-bar');
   if (!bar || bar.dataset.mobileBound === 'true') return;
   bar.dataset.mobileBound = 'true';
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('resize', () => syncMobileTopbarOffset(root, shell), { passive: true });
+  }
 
   bar.addEventListener('click', (event) => {
     const paneBtn = event.target?.closest?.('[data-mobile-pane-btn]');
@@ -59,6 +63,7 @@ export function syncMobileChromeState(state, root = document) {
   const isDb = state?.activeModule === 'PipeSpec DB';
   if (bar) bar.hidden = !isDb;
   if (shell) shell.dataset.activeModule = String(state?.activeModule || 'PipeSpec DB');
+  syncMobileTopbarOffset(root, shell);
 
   const toggle = root.querySelector?.('[data-mobile-filters-toggle]');
   if (toggle) {
@@ -67,6 +72,13 @@ export function syncMobileChromeState(state, root = document) {
     const isOpen = shell?.dataset.mobileFiltersOpen === 'true';
     toggle.textContent = `${activeCount ? `Filters (${activeCount})` : 'Filters'} ${isOpen ? '▴' : '▾'}`;
   }
+}
+
+function syncMobileTopbarOffset(root, shell) {
+  if (!shell?.style?.setProperty) return;
+  const topbar = root?.querySelector?.('.topbar');
+  const h = topbar?.getBoundingClientRect?.().height;
+  if (Number.isFinite(h) && h > 40) shell.style.setProperty('--mobile-topbar-h', `${Math.ceil(h)}px`);
 }
 
 export function notifyMobileRowSelected(root = document) {

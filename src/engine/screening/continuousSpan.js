@@ -1,4 +1,5 @@
-import { solveBeamContact } from './beamContact.js';
+import {solveBeamContact} from './beamContact.js';
+import { solvePhysicalBeam } from './physicalBeam.js';
 import { solveTridiagonal, spanEndSlopeTerms } from './beamStatics.js';
 
 export const CONTINUOUS_SPAN_METHODS = Object.freeze({
@@ -35,7 +36,7 @@ function overhangMoments(loads, xFirst, xLast) {
       rLeft += f;
       m0 -= f * (xFirst - (ld.startMm + e) / 2);
     }
-    if (c > xLast && ld.chainageMm !== undefined) { rRight += ld.forceN; mEnd -= ld.forceN * (c - xLast); }
+    if (c >= xLast && ld.chainageMm !== undefined) { rRight += ld.forceN; mEnd -= ld.forceN * (c - xLast); }
     else if (ld.endMm !== undefined && ld.endMm > xLast) {
       const s = Math.max(xLast, ld.startMm);
       const f = ld.forceN * ((ld.endMm - s) / Math.max(1e-9, ld.endMm - ld.startMm));
@@ -71,7 +72,7 @@ function solveActiveBeam(stations, loads) {
       a[k] = spans[k].L;
       b[k] = 2 * (spans[k].L + spans[k + 1].L);
       c[k] = spans[k + 1].L;
-      rhs[k] = -(spans[k].sixAbL + spans[k + 1].sixAaL);
+      rhs[k] = -(spans[k].sixAaL + spans[k + 1].sixAbL);
       if (k === 0) rhs[k] -= spans[k].L * ov.m0;
       if (k === interior - 1) rhs[k] -= spans[k + 1].L * ov.mEnd;
     }
@@ -89,6 +90,11 @@ function solveActiveBeam(stations, loads) {
   return { reactions, moments, singleOverturn: 0 };
 }
 
+export function solveContinuousSpanKernel(input={}){
+ if(input.EI_Nmm2!=null||input.sections?.length)return solvePhysicalBeam(input);
+ if(input.method!=='CLAPEYRON_LIFTOFF_V1'&&input.EINmm2!=null)return solveBeamContact(input);
+ return solveLegacyContinuousSpanKernel(input);
+}
 export function solveLegacyContinuousSpanKernel(input = {}) {
   const stations = normalizeStations(input.supports || [], input.coincidentToleranceMm ?? 1);
   const loads = (input.loads || []).filter((l) => Number.isFinite(Number(l.forceN)));
@@ -126,6 +132,7 @@ export function solveLegacyContinuousSpanKernel(input = {}) {
     break;
   }
 
+  if (!converged) solved = solveActiveBeam(stations.filter((_, i) => active[i]), loads);
   const activeIds = stations.map((_, i) => i).filter((i) => active[i]);
   const reactionsBySiteId = {};
   const releasedSiteIds = [];
@@ -140,8 +147,4 @@ export function solveLegacyContinuousSpanKernel(input = {}) {
   const status = activeIds.length === 1 && Math.abs(solved.singleOverturn) > tolN
     ? 'SINGLE_SUPPORT_MOMENT_UNRESOLVED' : !converged ? 'LIFTOFF_NOT_CONVERGED' : 'CALCULATED';
   return { status, reactionsBySiteId, releasedSiteIds, twoWaySiteIds, iterations, totalForceN, unresolvedMomentNmm: solved.singleOverturn };
-}
-
-export function solveContinuousSpanKernel(input={}) {
- return input.method === 'CLAPEYRON_LIFTOFF_V1' ? solveLegacyContinuousSpanKernel(input) : solveBeamContact(input);
 }

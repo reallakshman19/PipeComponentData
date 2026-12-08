@@ -1,3 +1,4 @@
+import { projectPipeEngineeringRow } from './pipeGeometry.js';
 export function pipeScheduleKey(rowOrQuery) {
   return `PIPE|NPS${rowOrQuery.nps}|SCH${rowOrQuery.schedule}`;
 }
@@ -24,7 +25,7 @@ export function lookupPipeScheduleRecord(dataset, query) {
   const rowIndex = index.byKey[key];
   if (rowIndex === undefined) return { ok: false, code: 'PIPE_SCHEDULE_LOOKUP_MISS', query };
   const row = dataset.rows[rowIndex];
-  return { ok: true, key, row, provenance: rowProvenance(row) };
+  return { ok: true, key, row: projectPipeEngineeringRow(row), provenance: rowProvenance(row) };
 }
 
 export function validatePipeScheduleRows(dataset) {

@@ -2,7 +2,6 @@ const pow = Math.pow;
 
 const METHOD_KEYS = Object.freeze({
   SIMPLY: ['simplyDeflectionM', 'simplyStressM'],
-  TWO_SPAN:['twoSpanDeflectionM','twoSpanStressM'],
   CONTINUOUS: ['continuousDeflectionM', 'continuousStressM'],
   FIXED: ['fixedDeflectionM', 'fixedStressM'],
   AVERAGE: ['averageDeflectionM', 'averageStressM'],
@@ -31,8 +30,8 @@ export function stressSpanM(factor, row, weightNPerM, constants, momentOfInertia
 export function spanCases(row, weightNPerM, constants, momentOfInertiaCm4) {
   const simplyDeflectionM = deflectionSpanM(76.8, row, weightNPerM, constants, momentOfInertiaCm4);
   const simplyStressM = stressSpanM(160, row, weightNPerM, constants, momentOfInertiaCm4);
-  const continuousDeflectionM = deflectionSpanM(384, row, weightNPerM, constants, momentOfInertiaCm4);
-  const continuousStressM = stressSpanM(240, row, weightNPerM, constants, momentOfInertiaCm4);
+  const continuousDeflectionM = deflectionSpanM(184.63396370639438, row, weightNPerM, constants, momentOfInertiaCm4);
+  const continuousStressM = stressSpanM(160, row, weightNPerM, constants, momentOfInertiaCm4);
   const civilContinuousDeflectionM = deflectionSpanM(192, row, weightNPerM, constants, momentOfInertiaCm4);
   const civilContinuousStressM = stressSpanM(160, row, weightNPerM, constants, momentOfInertiaCm4);
   const fixedDeflectionM = deflectionSpanM(384, row, weightNPerM, constants, momentOfInertiaCm4);
@@ -41,9 +40,7 @@ export function spanCases(row, weightNPerM, constants, momentOfInertiaCm4) {
   const kellogStressM = stressSpanM(200, row, weightNPerM, constants, momentOfInertiaCm4);
   const averageDeflectionM = deflectionSpanM(128, row, weightNPerM, constants, momentOfInertiaCm4);
   const averageStressM = stressSpanM(200, row, weightNPerM, constants, momentOfInertiaCm4);
-  const t=(1+Math.sqrt(33))/16,coef=t/48-t**3/16+t**4/24;
-  const twoSpanDeflectionM=deflectionSpanM(1/coef,row,weightNPerM,constants,momentOfInertiaCm4),twoSpanStressM=simplyStressM;
-  return { simplyDeflectionM, simplyStressM, continuousDeflectionM, continuousStressM,twoSpanDeflectionM,twoSpanStressM,
+  return { simplyDeflectionM, simplyStressM, continuousDeflectionM, continuousStressM,
     civilContinuousDeflectionM, civilContinuousStressM, fixedDeflectionM, fixedStressM,
     kellogDeflectionM, kellogStressM, averageDeflectionM, averageStressM };
 }

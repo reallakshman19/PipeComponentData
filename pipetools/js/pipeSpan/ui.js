@@ -1,30 +1,34 @@
+import {effectiveSpanAssets} from './project.js';
+import {analyzeSpan} from './spanAnalysis.js';
+import {renderSpanWorkbench,bindSpanWorkbench,renderSpanCaseComparison} from './workbenchView.js';
+import {renderSpanLayout,bindSpanLayout,spanViewState,captureSpanFocus} from './workstationLayout.js';
+import {catalogSpanRows} from './engineeringBasis.js';
 import {
   calculatePipeSpan, calculatePipeSpanDetailRows, getPipeSpanSchedules,
   listPipeSpanRows, normalizePipeSpanInput,
 } from './calculate.js';
 import { PIPE_SPAN_CONSTANT_FIELDS } from './catalog.js';
 import { renderPipeSpanDetailTable } from './detailedTable.js';
-import { bindContinuousSpanEvents, renderContinuousSpanSection } from './continuousView.js';
+import { bindContinuousSpanEvents, renderContinuousSpanRegions } from './continuousView.js';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"]/g, (ch) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-const fmt = (value, unit = '') => value == null ? '—' : `${esc(value)}${unit ? ` ${esc(unit)}` : ''}`;
+const fmt = (value, unit = '') => value == null || (typeof value==='number'&&!Number.isFinite(value)) ? '—' : `${esc(value)}${unit ? ` ${esc(unit)}` : ''}`;
 const kv = (label, value) => `<div class="kv"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`;
 
 export function renderPipeSpanInputs(host) {
-  host.innerHTML = `<section class="strip pipe-span-source-strip"><div class="strip-title">Pipe Span</div><div class="segment-row">
-    <span class="chip">Source style: CRF-4-1 / Misc Calc</span>
-    <span class="chip">Header + engineering sketch + formula console</span>
-    <span class="chip">Detailed workbook view</span>
-  </div></section>`;
+  host.innerHTML = '';
 }
 
 export function renderPipeSpanMain(state, actionOrSvg, maybeSvg) {
   const actions = typeof actionOrSvg === 'object' && actionOrSvg ? actionOrSvg : {};
   const pipeSpanSvg = typeof maybeSvg === 'function' ? maybeSvg : typeof actionOrSvg === 'function' ? actionOrSvg : () => '';
   const input = normalizePipeSpanInput(state.spanInput);
-  const result = calculatePipeSpan(input);
-  const detailRows = input.showDetailed ? calculatePipeSpanDetailRows(input) : [];
+  const assets=effectiveSpanAssets(state);
+  const result = calculatePipeSpan(input,undefined,assets);
+  const detailRows = input.showDetailed ? calculatePipeSpanDetailRows(input,assets) : [];
+  const view=spanViewState(state);
+  const analysis=analyzeSpan(state.spanInput,assets,result);
   const stage = document.getElementById('module-stage');
   const target = stage && typeof stage.querySelector === 'function'
     ? stage
@@ -34,72 +38,83 @@ export function renderPipeSpanMain(state, actionOrSvg, maybeSvg) {
   const countEl = document.getElementById('table-count');
   const inspectorEl = document.getElementById('inspector-body');
   if (titleEl) titleEl.textContent = 'Pipe Span';
-  if (kickerEl) kickerEl.textContent = 'CRF-style Misc Calc layout with native Excel-derived calculation trace';
+  if (kickerEl) kickerEl.textContent = 'Engineering workstation';
   if (countEl) countEl.textContent = `NPS ${result.input.nps} · ${result.input.schedule}`;
-  if (inspectorEl) inspectorEl.innerHTML = '<p>Formula trace moved to the Pipe Span Formula Console.</p>';
+  if (inspectorEl) inspectorEl.innerHTML = '<p>Formula trace is available in Calculation Report.</p>';
   if (!target) return;
   const theme = state.settings?.theme ?? 'dark';
-  target.innerHTML = layout(state, input, result, detailRows, pipeSpanSvg, theme);
-  bindPipeSpanInputs(target, actions, input);
-  bindContinuousSpanEvents(target, state, actions);
-}
-
-function layout(state, input, result, detailRows, pipeSpanSvg, theme) {
-  const banner = handoffBanner(input);
-  const badge = `NPS ${result.input.nps} · ${result.input.schedule} · OD ${result.row.odMm} mm`;
-  return `<div class="pipe-span-shell no-calculator-rail">
-    <section class="pipe-span-main">
-      <header class="pipe-span-header">
-        <div><h3>Pipe Span</h3><p>CRF-4-1 / Misc Calc layout · native calculation with method comparison and trace console.</p></div>
-        <div class="pipe-span-header-actions">
-          <span class="chip">${esc(badge)}</span>
-          <label>Unit Mode<select id="span-unit-mode"><option selected>Native</option><option disabled>SI</option><option disabled>Imperial</option></select></label>
-          <button class="icon-btn" id="span-detail-toggle" type="button" aria-pressed="${input.showDetailed}">&#9638; Detailed View</button>
-        </div>
-      </header>
-      <div class="pipe-span-scroll">
-        ${banner}
-        ${resultCards(result)}
-        <div class="pipe-span-body">
-          <div class="pipe-span-center">${inputPanel(input)}${resultTable(result)}</div>
-          <aside class="pipe-span-sketch"><h4>Engineering Sketch</h4>${pipeSpanSvg(result, { theme })}</aside>
-        </div>
-        ${detailRows.length ? renderPipeSpanDetailTable(detailRows) : ''}
-        ${renderContinuousSpanSection(state, result)}
-        <footer class="pipe-span-console"><h4>Formula Console</h4>${traceTable(result.formulaTrace)}</footer>
-      </div>
-    </section>
-  </div>`;
+  const viewState={...state,pipeCatalogRows:assets.pipeRows,spanComponentRows:assets.componentRows};
+  const regions=renderContinuousSpanRegions(viewState,result,analysis);
+  captureSpanFocus(target,view);
+  target.innerHTML=renderSpanLayout({view,state,input,result,analysis,regions,toolbar:renderSpanWorkbench(state),pipe:inputPanel(input,result.row,viewState.pipeCatalogRows??[]),advanced:advancedPanel(input),sizingCards:resultCards(result),sizingResults:resultTable(result),sketch:result.status==='CALCULATED'?pipeSpanSvg(result,{theme}):'<p class="span-empty">Check geometry.</p>',detail:input.showDetailed?(detailRows.length?renderPipeSpanDetailTable(detailRows):'<p class="span-empty" data-span-detail-empty>No matching catalogue rows in the selected source.</p>'):'',trace:traceTable(result.formulaTrace),handoff:handoffBanner(input)});
+  bindPipeSpanInputs(target,actions,input,result.row,assets);
+  bindContinuousSpanEvents(target,viewState,actions,analysis);
+  bindSpanWorkbench(target,state,actions,analysis,assets);
+  bindSpanLayout(target,view,analysis,()=>renderSpanCaseComparison(state,analysis,assets));
 }
 
 function handoffBanner(input) {
   const src = input.handoffSource;
   if (!src) return '';
-  const modeNote = src.exactMatch
-    ? 'Exact workbook schedule match'
-    : `Custom PipeSpec geometry override (OD ${src.odMm} mm · Wall ${src.wallMm} mm)`;
+  const modeNote = `PipeSpec geometry (OD ${src.odMm} mm · Wall ${src.wallMm} mm)`;
   return `<div class="handoff-banner"><span><strong>From PipeSpec DB:</strong> ${esc(src.id)} · ${esc(modeNote)}</span>
     <button class="detail-icon-btn" type="button" id="span-clear-handoff">Reset to Catalog</button></div>`;
 }
 
-function inputPanel(input) {
-  const uniqueNps = [...new Set([...listPipeSpanRows().map((row) => row.nps), ...(input.customRow ? [input.nps] : [])])].sort((a, b) => a - b);
-  const baseScheds = getPipeSpanSchedules(input.nps);
+function inputPanel(input,row,pipeRows) {
+  const available=input.geometrySource==='DB'?catalogSpanRows(pipeRows):listPipeSpanRows();
+  const uniqueNps=[...new Set([...available.map(r=>r.nps),...(Number.isFinite(input.nps)?[input.nps]:[])])].sort((a,b)=>a-b);
+  const baseScheds=available.filter(r=>r.nps===input.nps).map(r=>r.schedule);
   const schedules = baseScheds.includes(input.schedule) ? baseScheds : [...baseScheds, input.schedule];
-  const constantInputs = PIPE_SPAN_CONSTANT_FIELDS.map((field) => inputNumber(field, input[field.key])).join('');
-  return `<section class="pipe-span-card">
-    <div class="pipe-span-detail-head"><h4>Inputs</h4><button class="primary" id="span-calc" type="button">Calculate Span</button></div>
-    <div class="input-grid pipe-span-inputs">
+  const limits=PIPE_SPAN_CONSTANT_FIELDS.filter(f=>['allowableStressNmm2','allowableDeflectionMm'].includes(f.key)).map(f=>inputNumber(f,input[f.key])).join('');
+  return `<section class="span-pipe-inputs">
+    <div class="span-region-head"><h4>Geometry</h4><button id="span-calc" type="button">Recalculate</button></div>
+    <div class="span-fields pipe-span-inputs">
+      <label>Geometry source<select id="span-geometrySource" data-catalog-count="${pipeRows.length}">${options(['LEGACY','DB'],input.geometrySource??'LEGACY')}</select></label>
       <label>NPS<select id="span-nps">${options(uniqueNps, input.nps, Number)}</select></label>
       <label>Schedule<select id="span-schedule">${options(schedules, input.schedule)}</select></label>
-      <label>Service<select id="span-service">${options(['VAPOUR', 'WATER'], input.service)}</select></label>
+      ${input.customRow?'<span class="span-small span-field-heading">Manual / transferred geometry</span>':''}
+      <label>OD (mm)<input id="span-odMm" type="number" step="any" value="${esc(row.odMm)}"></label>
+      <label>Wall (mm)<input id="span-thicknessMm" type="number" step="any" value="${esc(row.thicknessMm)}"></label>
+      <label>Corrosion allowance (mm)<input id="span-corrosionMm" type="number" step="any" value="${esc(Object.hasOwn(input,'corrosionMm')?input.corrosionMm:0)}"></label>
+      <label>Mill tolerance (%)<input id="span-millTolerancePct" type="number" step="any" value="${esc(Object.hasOwn(input,'millTolerancePct')?input.millTolerancePct:0)}"></label>
+      <h4 class="span-field-heading">Service</h4><label>Insulation thickness (mm)<input id="span-insulationThicknessMm" type="number" step="any" placeholder="${esc(row.insulationMm??'Enter thickness')}" value="${esc(input.insulationThicknessMm??'')}"></label>
+      <label>Service<select id="span-service">${options(['VAPOUR', 'WATER','CUSTOM'], input.service)}</select></label>
+      <label ${input.service==='CUSTOM'?'':'hidden'}>Fluid name<input id="span-fluidName" value="${esc(input.fluidName??'')}"></label>
+      <label ${input.service==='CUSTOM'?'':'hidden'}>Operating density (kg/m³)<input id="span-customFluidDensityKgM3" type="number" min="0" step="any" value="${esc(input.customFluidDensityKgM3??'')}"></label>
+      <label ${input.service==='WATER'?'':'hidden'}>Operating water density (kg/m³)<input id="span-waterDensityKgM3" type="number" min="0" step="any" value="${esc(input.waterDensityKgM3)}"></label>
+      <label ${input.service==='VAPOUR'?'':'hidden'}>Operating gas density (kg/m³)<input id="span-vapourDensityKgM3" type="number" min="0" step="any" value="${esc(input.vapourDensityKgM3)}"></label>
       <label>Insulation<select id="span-insulation">${options(['BARE', 'INSULATED'], input.insulation)}</select></label>
-      <label>Dry pipe weight<select id="span-pipeWeightBasis">${options(['GEOMETRIC','CATALOG'],input.pipeWeightBasis??'GEOMETRIC')}</select></label>
-      <label>Material<select id="span-material">${options([...new Set(['CS','SS',input.material])], input.material)}</select></label>
-      <label>Span screening method (CONTINUOUS = legacy workbook)<select id="span-beamMethod">${options(['TWO_SPAN','CONTINUOUS', 'AVERAGE', 'FIXED', 'SIMPLY'], input.beamMethod)}</select></label>
-      ${constantInputs}
+      <label>Reference material<select id="span-material">${options(['CS', 'SS'], input.material)}</select></label>
+      <label>Operating temperature (°C)<input id="span-temperatureC" type="number" step="any" value="${esc(input.temperatureC??'')}"></label>
+      <label>Elastic modulus basis<select id="span-modulusBasis">${options(['AUTO','MATERIAL_TABLE','USER_ENTERED'],input.modulusBasis??'AUTO')}</select></label>
+      <details class="span-optional span-field-heading"><summary>Hydrotest / empty case properties</summary><div class="span-fields">
+      <label>Hydrotest fluid density (kg/m³)<input id="span-testFluidDensityKgM3" type="number" step="any" value="${esc(Object.hasOwn(input,'testFluidDensityKgM3')?input.testFluidDensityKgM3:1000)}"></label>
+      <label>Hydrotest temperature (°C)<input id="span-hydrotestTemperatureC" type="number" step="any" value="${esc(input.hydrotestTemperatureC??'')}" placeholder="Enter temperature"></label>
+      <label>Empty temperature (°C)<input id="span-emptyTemperatureC" type="number" step="any" value="${esc(input.emptyTemperatureC??'')}" placeholder="Enter temperature"></label>
+      <label>Hydrotest manual E (MPa)<input id="span-hydrotestModulusNmm2" type="number" step="any" value="${esc(input.hydrotestModulusNmm2??'')}" placeholder="Case basis"></label>
+      <label>Empty manual E (MPa)<input id="span-emptyModulusNmm2" type="number" step="any" value="${esc(input.emptyModulusNmm2??'')}" placeholder="Case basis"></label>
+      <label>Hydrotest allowable (MPa)<input id="span-hydrotestAllowableStressNmm2" type="number" step="any" value="${esc(input.hydrotestAllowableStressNmm2??'')}" placeholder="Inherit OPE"></label>
+      <label>Empty allowable (MPa)<input id="span-emptyAllowableStressNmm2" type="number" step="any" value="${esc(input.emptyAllowableStressNmm2??'')}" placeholder="Inherit OPE"></label>
+      </div></details>
+      <h4 class="span-field-heading">Design limits</h4>${limits}
+      <label>Spacing method<select id="span-beamMethod">${options(['CONTINUOUS', 'AVERAGE', 'FIXED', 'SIMPLY'], input.beamMethod)}</select></label>
     </div>
   </section>`;
+}
+function advancedPanel(input){
+  const constants=PIPE_SPAN_CONSTANT_FIELDS.filter(f=>!['allowableStressNmm2','allowableDeflectionMm','waterDensityKgM3','vapourDensityKgM3'].includes(f.key)).map(f=>inputNumber(f,input[f.key])).join('');
+  return `<section class="span-pipe-inputs"><h4>Material and load properties</h4><div class="span-fields pipe-span-inputs">
+      <h4 class="span-field-heading">Axial thermal expansion</h4>
+      <label>Axial thermal mode<select id="span-thermalAxialMode">${options(['OFF','FREE','RESTRAINTS'],input.thermalAxialMode??'OFF')}</select></label>
+      <label>Installation temperature (°C)<input id="span-installationTemperatureC" type="number" step="any" value="${esc(input.installationTemperatureC??'')}"></label>
+      <label>Manual expansion (µm/m/°C)<input id="span-thermalExpansionMicroPerC" type="number" step="any" value="${esc(input.thermalExpansionMicroPerC??'')}" placeholder="Material curve"></label>
+      <label>Combined normal stress limit (MPa)<input id="span-combinedNormalStressLimitMPa" type="number" step="any" value="${esc(input.combinedNormalStressLimitMPa??'')}" placeholder="Optional"></label>
+      <p class="span-small span-field-heading">Select axial fixity independently in Supports. Elastic axial estimate; no buckling or beam-column coupling.</p>
+      <h4 class="span-field-heading">Other properties</h4>
+      <label>Additional distributed weight (N/m)<input id="span-additionalWeightNPerM" type="number" step="any" value="${esc(Object.hasOwn(input,'additionalWeightNPerM')?input.additionalWeightNPerM:0)}"></label>
+      ${constants}
+    </div></section>`;
 }
 
 function inputNumber(field, value) {
@@ -113,39 +128,49 @@ function resultCards(result) {
 function resultTable(result) {
   const rows = [
     ['Pipe weight', result.pipeWeightNPerM, 'N/m'], ['Insulation weight', result.insulationWeightNPerM, 'N/m'],
-    ['Water weight', result.waterWeightNPerM, 'N/m'], ['Total weight', result.totalWeightNPerM, 'N/m'],
-    ['Moment of inertia', result.momentOfInertiaCm4, 'cm4'], ['Legacy continuous span', result.continuousDeflectionM, 'm'], ['Two equal spans — physical deflection',result.twoSpanDeflectionM,'m'],['Two equal spans — physical stress',result.twoSpanStressM,'m'],
+    ['Active fluid weight', result.fluidWeightNPerM, 'N/m'],['Active fluid density',result.engineering?.fluidDensityKgM3,'kg/m³'],['Case temperature',result.engineering?.temperatureC,'°C'],['Case allowable bending stress',result.constants.allowableStressNmm2,'MPa'], ['Total weight', result.totalWeightNPerM, 'N/m'],
+    ['Effective structural wall',result.engineering?.effectiveWallMm,'mm'],['Applied modulus',result.engineering?.E,'MPa'],['Moment of inertia', result.momentOfInertiaCm4, 'cm4'], ['Continuous span', result.continuousDeflectionM, 'm'],
     ['Average span', result.averageDeflectionM, 'm'], ['Fixed span', result.fixedDeflectionM, 'm'],
     ['Simply supported span', result.simplyDeflectionM, 'm'], ['Indentation span', result.indentationSpanM, 'm'],
     ['Governing span', result.governingSpanM, 'm', true],
   ];
-  return `<section class="pipe-span-card"><h4>Results</h4><p class="muted">Dry weight basis: ${esc(result.pipeWeightBasis)}${result.pipeWeightSource?' · '+esc(result.pipeWeightSource):''}${result.pipeWeightWarning?' · '+esc(result.pipeWeightWarning):''}</p><table class="pipe-span-table"><thead><tr><th>Output</th><th>Value</th><th>Unit</th></tr></thead><tbody>${rows.map((r) => `<tr class="${r[3] ? 'pipe-span-row-governing' : ''}"><td>${esc(r[0])}</td><td>${fmt(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></section>`;
+  return `<section class="pipe-span-card"><h4>Results</h4><p class="muted">Geometry: ${esc(result.engineering?.geometryBasis??'—')} · ${esc(result.row.source??result.row.sourceId??'')} · Modulus: ${esc(result.engineering?.modulusSource??'—')}</p><table class="pipe-span-table"><thead><tr><th>Output</th><th>Value</th><th>Unit</th></tr></thead><tbody>${rows.map((r) => `<tr class="${r[3] ? 'pipe-span-row-governing' : ''}"><td>${esc(r[0])}</td><td>${fmt(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></section>`;
 }
 
 function traceTable(trace) {
   return `<table class="pipe-span-trace"><thead><tr><th>Step</th><th>Formula</th><th>Result</th></tr></thead><tbody>${trace.map((step) => `<tr><td>${esc(step.label)}</td><td>${esc(step.formula)}</td><td>${fmt(step.result, step.unit)}</td></tr>`).join('')}</tbody></table>`;
 }
 
-function bindPipeSpanInputs(host, actions, input) {
+function bindPipeSpanInputs(host, actions, input,row,assets) {
   if (!host?.querySelector || typeof actions.updateSpanInput !== 'function') return;
-  host.querySelector('#span-calc')?.addEventListener('click', () => actions.updateSpanInput(readSpanInputs(host, input, false)));
+  host.querySelector('#span-calc')?.addEventListener('click', () => actions.updateSpanInput(readSpanInputs(host, input, false,'',row,assets)));
   host.querySelector('#span-detail-toggle')?.addEventListener('click', () => actions.updateSpanInput({ showDetailed: !input.showDetailed }));
   host.querySelector('#span-clear-handoff')?.addEventListener('click', () => actions.clearSpanHandoff?.());
-  host.querySelectorAll('.pipe-span-inputs select, .pipe-span-inputs input').forEach((control) => control.addEventListener('change', () => {
-    const resetCustom = control.id === 'span-nps' || control.id === 'span-schedule';
-    actions.updateSpanInput(readSpanInputs(host, input, resetCustom));
+  host.querySelectorAll('.pipe-span-inputs select, .pipe-span-inputs input, #span-gravityCase').forEach((control) => control.addEventListener('change', () => {
+    const resetCustom = control.id === 'span-nps' || control.id === 'span-schedule' || control.id==='span-geometrySource';
+    actions.updateSpanInput(readSpanInputs(host, input, resetCustom,control.id,row,assets));
   }));
 }
 
-function readSpanInputs(host, input, resetCustom = false) {
-  const value = (id) => host.querySelector(`#span-${id}`)?.value;
-  const constants = Object.fromEntries(PIPE_SPAN_CONSTANT_FIELDS.map(({ key }) => [key, Number(value(key))]));
+function readSpanInputs(host, input, resetCustom = false, changedId='',row={},assets={}) {
+  const value = id => host.querySelector(`#span-${id}`)?.value;
+  const numeric = id => {const v=value(id);return v==null||v.trim()===''?null:Number(v);};
+  const constants = Object.fromEntries(PIPE_SPAN_CONSTANT_FIELDS.map(({ key }) => [key,numeric(key)]));
+  const nps=numeric('nps');
+  let schedule=value('schedule');
+  // Only an explicit NPS-change interaction selects a new available schedule.
+  // The calculation API itself never silently substitutes another schedule.
+  const geometrySource=value('geometrySource');
+  const schedules=geometrySource==='DB'?catalogSpanRows(assets.pipeRows??[]).filter(r=>r.nps===nps).map(r=>r.schedule):getPipeSpanSchedules(nps);
+  if(changedId==='span-nps'&&!schedules.includes(schedule))schedule=schedules[0]??schedule;
+  const geometryChanged=changedId==='span-odMm'||changedId==='span-thicknessMm';
+  const customRow=resetCustom?null:geometryChanged?{nps,schedule,odMm:numeric('odMm'),thicknessMm:numeric('thicknessMm'),insulationMm:row.insulationMm??null}:input.customRow;
   return normalizePipeSpanInput({
-    ...input, ...constants,
-    customRow: resetCustom ? null : input.customRow,
-    handoffSource: resetCustom ? null : input.handoffSource,
-    nps: Number(value('nps')), schedule: value('schedule'), service: value('service'),
-    insulation: value('insulation'), material: value('material'), beamMethod: value('beamMethod'),pipeWeightBasis:value('pipeWeightBasis')??'GEOMETRIC',
+    ...input, ...constants,customRow,geometrySource,modulusBasis:value('modulusBasis'),temperatureC:numeric('temperatureC'),fluidName:value('fluidName'),thermalAxialMode:value('thermalAxialMode'),installationTemperatureC:numeric('installationTemperatureC'),thermalExpansionMicroPerC:numeric('thermalExpansionMicroPerC'),combinedNormalStressLimitMPa:numeric('combinedNormalStressLimitMPa'),customFluidDensityKgM3:numeric('customFluidDensityKgM3'),hydrotestTemperatureC:numeric('hydrotestTemperatureC'),emptyTemperatureC:numeric('emptyTemperatureC'),hydrotestModulusNmm2:numeric('hydrotestModulusNmm2'),emptyModulusNmm2:numeric('emptyModulusNmm2'),hydrotestAllowableStressNmm2:numeric('hydrotestAllowableStressNmm2'),emptyAllowableStressNmm2:numeric('emptyAllowableStressNmm2'),corrosionMm:numeric('corrosionMm'),millTolerancePct:numeric('millTolerancePct'),gravityCase:value('gravityCase'),testFluidDensityKgM3:numeric('testFluidDensityKgM3'),additionalWeightNPerM:numeric('additionalWeightNPerM'),
+    handoffSource: resetCustom||geometryChanged?null:input.handoffSource,
+    insulationThicknessMm:resetCustom?null:numeric('insulationThicknessMm'),
+    nps, schedule, service: value('service'),
+    insulation: value('insulation'), material: value('material'), beamMethod: value('beamMethod'),
   });
 }
 

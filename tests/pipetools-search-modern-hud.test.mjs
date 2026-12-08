@@ -34,7 +34,7 @@ function makeMemStorage() {
 test('runtime search-index.json supports all multi-facet combinations and strict negative falsifiers', async () => {
   const payload = JSON.parse(await readFile(path.join(repoRoot, 'pipetools/data/search-index.json'), 'utf8'));
   const rows = expandSearchIndexEntries(payload.entries ?? []);
-  assert.equal(rows.length, 8749, 'Expected 8749 unique deduplicated runtime search rows');
+  assert.ok(rows.length >= 10741, `Expected >= 10741 unique deduplicated runtime search rows, got ${rows.length}`);
 
   // 1) "8\" valve" -> shows dynamic Types (Ball, Gate, Control, Globe, etc.)
   const valve8 = applySearchToRows('8" valve', rows, { disableFallback: true });

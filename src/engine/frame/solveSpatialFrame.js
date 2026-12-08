@@ -180,6 +180,6 @@ export function solveSpatialFrameKernel(geometry,settings={}){
  out.results.componentResults=collectComponentResults(out.results,prepared.map);
  for(const [id,r] of Object.entries(out.results.rigidResults??{}))if(r.mass&&!r.mass.generatedRigidArm)out.results.componentResults[id]={kind:'EXACT_RIGID_LINK',children:[id],nominalMaxEquivalentStressMPa:null,massKg:r.mass.totalKg,massBasis:r.mass.basis,massSource:r.mass.source,massSourceRow:r.mass.sourceRow??null,massWeightKey:r.mass.weightKey??null,catalogRowId:r.mass.catalogRowId??null};
  out.results.componentMesh=prepared.map;
- for(const [id,entry] of Object.entries(prepared.map))for(const child of entry.children){const e=out.results.elementResults[child];if(e)e.sourceMemberId=id;}
+ for(const [id,entry] of Object.entries(prepared.map))for(const child of entry.children){const e=out.results.elementResults[child];if(e){e.sourceMemberId=id;e.sourceType=geometry.segments?.find(s=>s.id===id)?.type??e.type;}}
  return out;
 }

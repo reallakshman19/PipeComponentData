@@ -40,11 +40,11 @@ jobs:
         run: npm test
 
       - name: Run PipeTools Section Designer & Math Engine gates
-        run: node --test gates/pipetools-agent-15-section-designer.gate.test.js gates/pipetools-agent-26-engine-validation.gate.test.js
+        run: node --test gates/pipetools-agent-15-section-designer.gate.test.js gates/pipetools-agent-26-engine-validation.gate.test.js tests/ir-engineering-corrections.test.mjs tests/ir-pipe-span.test.mjs tests/ir-pipe-span-variable.test.mjs tests/ir-pipe-span-workbench.test.mjs tests/ir-pipe-span-hand-proof.test.mjs tests/ir-pipe-span-workstation.test.mjs tests/ir-pipe-span-drawing-edit.test.mjs tests/ir-pipe-span-case-thermal.test.mjs tests/ir-pipe-span-axial-thermal.test.mjs
 
       - name: Run engineering foundation regression tests
         if: ${{ !cancelled() }}
-        run: node --test tests/engineering-foundation-a.test.mjs tests/engineering-foundation-b.test.mjs tests/engineering-foundation-c.test.mjs tests/engineering-foundation-d.test.mjs tests/engineering-foundation-e.test.mjs tests/piping-distributed-mechanics.test.mjs tests/piping-physical-ownership.test.mjs tests/bundle-reconciliation.test.mjs
+        run: node --test tests/engineering-foundation-a.test.mjs tests/engineering-foundation-b.test.mjs tests/engineering-foundation-c.test.mjs tests/engineering-foundation-d.test.mjs tests/engineering-foundation-e.test.mjs tests/piping-distributed-mechanics.test.mjs tests/piping-physical-ownership.test.mjs tests/bundle-reconciliation.test.mjs tests/stress-project-reconciliation.test.mjs
       - name: Static workspace Chromium diagnostic (non-gating)
         if: ${{ !cancelled() }}
         continue-on-error: true
@@ -108,3 +108,34 @@ jobs:
           test -f _site/spl2-bundle/spl2_master.html
           test -f _site/spl2-bundle/css/app.css
           test -f _site/spl2-bundle/js/spl2/spl2_master.js
+
+  browser-pipe-span:
+    name: Pipe Span Chromium engineering interaction
+    runs-on: windows-latest
+    env:
+      PIPE_SPAN_TEST_DIR: 'D:\pipe-span-ir'
+      PLAYWRIGHT_BROWSERS_PATH: 'D:\pipe-span-ir\browsers'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+      - name: Install browser test tooling
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force $env:PIPE_SPAN_TEST_DIR | Out-Null
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install chromium
+      - name: Exercise actual Pipe Span browser controls and SVG
+        run: node tests/pipe-span-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pipe-span-engineering-drawings
+          path: |
+            D:/pipe-span-ir/*.png
+            D:/pipe-span-ir/*.svg
+            D:/pipe-span-ir/*.json
+            D:/pipe-span-ir/*.csv
+            D:/pipe-span-ir/*.html
+            D:/pipe-span-ir/*.zip

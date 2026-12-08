@@ -4016,7 +4016,7 @@
           "sourceColumn": "RTJ Face to Face"
         },
         "heightMm": {
-          "value": 584.1999999999999,
+          "value": 584.2,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Height",
           "unit": "mm"
@@ -4076,37 +4076,37 @@
       "sourceRowNumber": 5,
       "dimensions": {
         "faceToFaceRfMm": {
-          "value": 5161.28,
+          "value": 203.2,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RF Face to Face",
           "unit": "mm"
         },
         "faceToFaceRtjMm": {
-          "value": 5120.9575,
+          "value": 201.613,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RTJ Face to Face",
           "unit": "mm"
         },
         "heightMm": {
-          "value": 16774.16,
+          "value": 660.4,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Height",
           "unit": "mm"
         },
         "diaphragmDiaMm": {
-          "value": 7096.759999999999,
+          "value": 279.4,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Diaphram Diameter",
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 7116.92125,
+          "value": 280.194,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
         },
         "sideHandwheelDiaMm": {
-          "value": 4334.66875,
+          "value": 170.656,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Diameter",
           "unit": "mm"
@@ -4748,7 +4748,7 @@
       "sourceRowNumber": 6,
       "dimensions": {
         "faceToFaceRfMm": {
-          "value": 193.67499999999998,
+          "value": 193.675,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RF Face to Face",
           "unit": "mm"
@@ -4820,37 +4820,37 @@
       "sourceRowNumber": 6,
       "dimensions": {
         "faceToFaceRfMm": {
-          "value": 5241.924999999999,
+          "value": 206.375,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RF Face to Face",
           "unit": "mm"
         },
         "faceToFaceRtjMm": {
-          "value": 5241.924999999999,
+          "value": 206.375,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RTJ Face to Face",
           "unit": "mm"
         },
         "heightMm": {
-          "value": 16774.16,
+          "value": 660.4,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Height",
           "unit": "mm"
         },
         "diaphragmDiaMm": {
-          "value": 7096.759999999999,
+          "value": 279.4,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Diaphram Diameter",
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 7137.0824999999995,
+          "value": 280.988,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
         },
         "sideHandwheelDiaMm": {
-          "value": 4334.66875,
+          "value": 170.656,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Diameter",
           "unit": "mm"
@@ -5314,7 +5314,7 @@
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 284.1625,
+          "value": 284.163,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
@@ -5506,7 +5506,7 @@
           "unit": "mm"
         },
         "faceToFaceRtjMm": {
-          "value": 247.64999999999998,
+          "value": 247.65,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RTJ Face to Face",
           "unit": "mm"
@@ -5572,37 +5572,37 @@
       "sourceRowNumber": 9,
       "dimensions": {
         "faceToFaceRfMm": {
-          "value": 6370.954999999999,
+          "value": 250.825,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RF Face to Face",
           "unit": "mm"
         },
         "faceToFaceRtjMm": {
-          "value": 6370.954999999999,
+          "value": 250.825,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RTJ Face to Face",
           "unit": "mm"
         },
         "heightMm": {
-          "value": 23225.76,
+          "value": 914.4,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Height",
           "unit": "mm"
         },
         "diaphragmDiaMm": {
-          "value": 8387.08,
+          "value": 330.2,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Diaphram Diameter",
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 7258.049999999999,
+          "value": 285.75,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
         },
         "sideHandwheelDiaMm": {
-          "value": 7741.92,
+          "value": 304.8,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Diameter",
           "unit": "mm"
@@ -5738,7 +5738,7 @@
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 284.1625,
+          "value": 284.163,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
@@ -5989,37 +5989,37 @@
       "sourceRowNumber": 8,
       "dimensions": {
         "faceToFaceRfMm": {
-          "value": 6370.954999999999,
+          "value": 250.825,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RF Face to Face",
           "unit": "mm"
         },
         "faceToFaceRtjMm": {
-          "value": 6370.954999999999,
+          "value": 250.825,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RTJ Face to Face",
           "unit": "mm"
         },
         "heightMm": {
-          "value": 19354.8,
+          "value": 762,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Height",
           "unit": "mm"
         },
         "diaphragmDiaMm": {
-          "value": 8387.08,
+          "value": 330.2,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Diaphram Diameter",
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 7258.049999999999,
+          "value": 285.75,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
         },
         "sideHandwheelDiaMm": {
-          "value": 7741.92,
+          "value": 304.8,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Diameter",
           "unit": "mm"
@@ -6155,7 +6155,7 @@
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 284.1625,
+          "value": 284.163,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
@@ -6341,13 +6341,13 @@
       "sourceRowNumber": 7,
       "dimensions": {
         "faceToFaceRfMm": {
-          "value": 193.67499999999998,
+          "value": 193.675,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RF Face to Face",
           "unit": "mm"
         },
         "faceToFaceRtjMm": {
-          "value": 209.54999999999998,
+          "value": 209.55,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RTJ Face to Face",
           "unit": "mm"
@@ -6413,37 +6413,37 @@
       "sourceRowNumber": 7,
       "dimensions": {
         "faceToFaceRfMm": {
-          "value": 5322.57,
+          "value": 209.55,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RF Face to Face",
           "unit": "mm"
         },
         "faceToFaceRtjMm": {
-          "value": 5322.57,
+          "value": 209.55,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RTJ Face to Face",
           "unit": "mm"
         },
         "heightMm": {
-          "value": 16774.16,
+          "value": 660.4,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Height",
           "unit": "mm"
         },
         "diaphragmDiaMm": {
-          "value": 7096.759999999999,
+          "value": 279.4,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Diaphram Diameter",
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 7157.24375,
+          "value": 281.781,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
         },
         "sideHandwheelDiaMm": {
-          "value": 4334.66875,
+          "value": 170.656,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Diameter",
           "unit": "mm"
@@ -6579,13 +6579,13 @@
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 378.61875,
+          "value": 378.619,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
         },
         "sideHandwheelDiaMm": {
-          "value": 357.98125,
+          "value": 357.981,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Diameter",
           "unit": "mm"
@@ -6641,7 +6641,7 @@
           "unit": "mm"
         },
         "heightMm": {
-          "value": 1295.3999999999999,
+          "value": 1295.4,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Height",
           "unit": "mm"
@@ -6701,37 +6701,37 @@
       "sourceRowNumber": 18,
       "dimensions": {
         "faceToFaceRfMm": {
-          "value": 21612.859999999997,
+          "value": 850.9,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RF Face to Face",
           "unit": "mm"
         },
         "faceToFaceRtjMm": {
-          "value": 21451.569999999996,
+          "value": 844.55,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RTJ Face to Face",
           "unit": "mm"
         },
         "heightMm": {
-          "value": 41290.24,
+          "value": 1625.6,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Height",
           "unit": "mm"
         },
         "diaphragmDiaMm": {
-          "value": 16129,
+          "value": 635,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Diaphram Diameter",
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 7741.92,
+          "value": 304.8,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
         },
         "sideHandwheelDiaMm": {
-          "value": 10967.72,
+          "value": 431.8,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Diameter",
           "unit": "mm"
@@ -6799,13 +6799,13 @@
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 378.61875,
+          "value": 378.619,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
         },
         "sideHandwheelDiaMm": {
-          "value": 357.98125,
+          "value": 357.981,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Diameter",
           "unit": "mm"
@@ -6849,7 +6849,7 @@
       "sourceRowNumber": 19,
       "dimensions": {
         "faceToFaceRfMm": {
-          "value": 806.4499999999999,
+          "value": 806.45,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RF Face to Face",
           "unit": "mm"
@@ -6943,7 +6943,7 @@
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 284.1625,
+          "value": 284.163,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
@@ -7194,37 +7194,37 @@
       "sourceRowNumber": 11,
       "dimensions": {
         "faceToFaceRfMm": {
-          "value": 7903.209999999999,
+          "value": 311.15,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RF Face to Face",
           "unit": "mm"
         },
         "faceToFaceRtjMm": {
-          "value": 8024.1775,
+          "value": 315.913,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RTJ Face to Face",
           "unit": "mm"
         },
         "heightMm": {
-          "value": 24516.079999999998,
+          "value": 965.2,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Height",
           "unit": "mm"
         },
         "diaphragmDiaMm": {
-          "value": 10322.56,
+          "value": 406.4,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Diaphram Diameter",
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 9516.109999999999,
+          "value": 374.65,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
         },
         "sideHandwheelDiaMm": {
-          "value": 9052.401249999999,
+          "value": 356.394,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Diameter",
           "unit": "mm"
@@ -7360,7 +7360,7 @@
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 284.1625,
+          "value": 284.163,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
@@ -7618,37 +7618,37 @@
       "sourceRowNumber": 10,
       "dimensions": {
         "faceToFaceRfMm": {
-          "value": 7258.049999999999,
+          "value": 285.75,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RF Face to Face",
           "unit": "mm"
         },
         "faceToFaceRtjMm": {
-          "value": 7338.695,
+          "value": 288.925,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RTJ Face to Face",
           "unit": "mm"
         },
         "heightMm": {
-          "value": 23870.92,
+          "value": 939.8,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Height",
           "unit": "mm"
         },
         "diaphragmDiaMm": {
-          "value": 8387.08,
+          "value": 330.2,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Diaphram Diameter",
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 7258.049999999999,
+          "value": 285.75,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
         },
         "sideHandwheelDiaMm": {
-          "value": 7741.92,
+          "value": 304.8,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Diameter",
           "unit": "mm"
@@ -8180,7 +8180,7 @@
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 284.1625,
+          "value": 284.163,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
@@ -8230,31 +8230,31 @@
       "sourceRowNumber": 12,
       "dimensions": {
         "faceToFaceRfMm": {
-          "value": 11693.525,
+          "value": 460.375,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RF Face to Face",
           "unit": "mm"
         },
         "faceToFaceRtjMm": {
-          "value": 11774.17,
+          "value": 463.55,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RTJ Face to Face",
           "unit": "mm"
         },
         "heightMm": {
-          "value": 23225.76,
+          "value": 914.4,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Height",
           "unit": "mm"
         },
         "diaphragmDiaMm": {
-          "value": 8467.725,
+          "value": 333.375,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Diaphram Diameter",
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 7258.049999999999,
+          "value": 285.75,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
@@ -8304,37 +8304,37 @@
       "sourceRowNumber": 10,
       "dimensions": {
         "faceToFaceRfMm": {
-          "value": 12661.265,
+          "value": 498.475,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RF Face to Face",
           "unit": "mm"
         },
         "faceToFaceRtjMm": {
-          "value": 12822.554999999998,
+          "value": 504.825,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RTJ Face to Face",
           "unit": "mm"
         },
         "heightMm": {
-          "value": 23063.199999999997,
+          "value": 908,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Height",
           "unit": "mm"
         },
         "diaphragmDiaMm": {
-          "value": 8458.199999999999,
+          "value": 333,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Diaphram Diameter",
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 7258.049999999999,
+          "value": 285.75,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
         },
         "sideHandwheelDiaMm": {
-          "value": 7741.92,
+          "value": 304.8,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Diameter",
           "unit": "mm"
@@ -8390,7 +8390,7 @@
           "unit": "mm"
         },
         "heightMm": {
-          "value": 965.1999999999999,
+          "value": 965.2,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Height",
           "unit": "mm"
@@ -8450,37 +8450,37 @@
       "sourceRowNumber": 12,
       "dimensions": {
         "faceToFaceRfMm": {
-          "value": 8548.369999999999,
+          "value": 336.55,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RF Face to Face",
           "unit": "mm"
         },
         "faceToFaceRtjMm": {
-          "value": 8629.015,
+          "value": 339.725,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RTJ Face to Face",
           "unit": "mm"
         },
         "heightMm": {
-          "value": 27741.88,
+          "value": 1092.2,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Height",
           "unit": "mm"
         },
         "diaphragmDiaMm": {
-          "value": 10322.56,
+          "value": 406.4,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Diaphram Diameter",
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 9516.109999999999,
+          "value": 374.65,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
         },
         "sideHandwheelDiaMm": {
-          "value": 9052.401249999999,
+          "value": 356.394,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Diameter",
           "unit": "mm"
@@ -8524,37 +8524,37 @@
       "sourceRowNumber": 12,
       "dimensions": {
         "faceToFaceRfMm": {
-          "value": 11209.654999999999,
+          "value": 441.325,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RF Face to Face",
           "unit": "mm"
         },
         "faceToFaceRtjMm": {
-          "value": 12177.395,
+          "value": 479.425,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RTJ Face to Face",
           "unit": "mm"
         },
         "heightMm": {
-          "value": 23225.76,
+          "value": 914.4,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Height",
           "unit": "mm"
         },
         "diaphragmDiaMm": {
-          "value": 8467.725,
+          "value": 333.375,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Diaphram Diameter",
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 7258.049999999999,
+          "value": 285.75,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
         },
         "sideHandwheelDiaMm": {
-          "value": 7741.92,
+          "value": 304.8,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Diameter",
           "unit": "mm"
@@ -8628,7 +8628,7 @@
           "unit": "mm"
         },
         "sideHandwheelDiaMm": {
-          "value": 356.39375,
+          "value": 356.394,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Diameter",
           "unit": "mm"
@@ -8672,31 +8672,31 @@
       "sourceRowNumber": 14,
       "dimensions": {
         "faceToFaceRfMm": {
-          "value": 13467.715,
+          "value": 530.225,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RF Face to Face",
           "unit": "mm"
         },
         "faceToFaceRtjMm": {
-          "value": 13548.359999999999,
+          "value": 533.4,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RTJ Face to Face",
           "unit": "mm"
         },
         "heightMm": {
-          "value": 28064.46,
+          "value": 1104.9,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Height",
           "unit": "mm"
         },
         "diaphragmDiaMm": {
-          "value": 10322.56,
+          "value": 406.4,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Diaphram Diameter",
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 9516.109999999999,
+          "value": 374.65,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
@@ -8746,37 +8746,37 @@
       "sourceRowNumber": 12,
       "dimensions": {
         "faceToFaceRfMm": {
-          "value": 14596.744999999997,
+          "value": 574.675,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RF Face to Face",
           "unit": "mm"
         },
         "faceToFaceRtjMm": {
-          "value": 14838.68,
+          "value": 584.2,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RTJ Face to Face",
           "unit": "mm"
         },
         "heightMm": {
-          "value": 28524.199999999997,
+          "value": 1123,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Height",
           "unit": "mm"
         },
         "diaphragmDiaMm": {
-          "value": 10322.56,
+          "value": 406.4,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Diaphram Diameter",
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 9516.109999999999,
+          "value": 374.65,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
         },
         "sideHandwheelDiaMm": {
-          "value": 9052.401249999999,
+          "value": 356.394,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Diameter",
           "unit": "mm"
@@ -8820,13 +8820,13 @@
       "sourceRowNumber": 14,
       "dimensions": {
         "faceToFaceRfMm": {
-          "value": 368.29999999999995,
+          "value": 368.3,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RF Face to Face",
           "unit": "mm"
         },
         "faceToFaceRtjMm": {
-          "value": 384.17499999999995,
+          "value": 384.175,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RTJ Face to Face",
           "unit": "mm"
@@ -8892,37 +8892,37 @@
       "sourceRowNumber": 14,
       "dimensions": {
         "faceToFaceRfMm": {
-          "value": 9999.98,
+          "value": 393.7,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RF Face to Face",
           "unit": "mm"
         },
         "faceToFaceRtjMm": {
-          "value": 10080.625,
+          "value": 396.875,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RTJ Face to Face",
           "unit": "mm"
         },
         "heightMm": {
-          "value": 31612.839999999997,
+          "value": 1244.6,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Height",
           "unit": "mm"
         },
         "diaphragmDiaMm": {
-          "value": 12016.105,
+          "value": 473.075,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Diaphram Diameter",
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 9516.109999999999,
+          "value": 374.65,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
         },
         "sideHandwheelDiaMm": {
-          "value": 9052.401249999999,
+          "value": 356.394,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Diameter",
           "unit": "mm"
@@ -8966,37 +8966,37 @@
       "sourceRowNumber": 14,
       "dimensions": {
         "faceToFaceRfMm": {
-          "value": 12983.845,
+          "value": 511.175,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RF Face to Face",
           "unit": "mm"
         },
         "faceToFaceRtjMm": {
-          "value": 13064.49,
+          "value": 514.35,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RTJ Face to Face",
           "unit": "mm"
         },
         "heightMm": {
-          "value": 28064.46,
+          "value": 1104.9,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Height",
           "unit": "mm"
         },
         "diaphragmDiaMm": {
-          "value": 10322.56,
+          "value": 406.4,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Diaphram Diameter",
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 9516.109999999999,
+          "value": 374.65,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
         },
         "sideHandwheelDiaMm": {
-          "value": 9052.401249999999,
+          "value": 356.394,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Diameter",
           "unit": "mm"
@@ -9460,13 +9460,13 @@
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 378.61875,
+          "value": 378.619,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
         },
         "sideHandwheelDiaMm": {
-          "value": 357.1875,
+          "value": 357.188,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Diameter",
           "unit": "mm"
@@ -9510,31 +9510,31 @@
       "sourceRowNumber": 16,
       "dimensions": {
         "faceToFaceRfMm": {
-          "value": 19516.09,
+          "value": 768.35,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RF Face to Face",
           "unit": "mm"
         },
         "faceToFaceRtjMm": {
-          "value": 19677.38,
+          "value": 774.7,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RTJ Face to Face",
           "unit": "mm"
         },
         "heightMm": {
-          "value": 29677.36,
+          "value": 1168.4,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Height",
           "unit": "mm"
         },
         "diaphragmDiaMm": {
-          "value": 10322.56,
+          "value": 406.4,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Diaphram Diameter",
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 9596.755,
+          "value": 377.825,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
@@ -9584,37 +9584,37 @@
       "sourceRowNumber": 14,
       "dimensions": {
         "faceToFaceRfMm": {
-          "value": 20806.41,
+          "value": 819.15,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RF Face to Face",
           "unit": "mm"
         },
         "faceToFaceRtjMm": {
-          "value": 21128.989999999998,
+          "value": 831.85,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RTJ Face to Face",
           "unit": "mm"
         },
         "heightMm": {
-          "value": 30073.6,
+          "value": 1184,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Height",
           "unit": "mm"
         },
         "diaphragmDiaMm": {
-          "value": 10312.4,
+          "value": 406,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Diaphram Diameter",
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 9596.755,
+          "value": 377.825,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
         },
         "sideHandwheelDiaMm": {
-          "value": 9052.401249999999,
+          "value": 356.394,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Diameter",
           "unit": "mm"
@@ -9730,25 +9730,25 @@
       "sourceRowNumber": 16,
       "dimensions": {
         "faceToFaceRfMm": {
-          "value": 12903.199999999999,
+          "value": 508,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RF Face to Face",
           "unit": "mm"
         },
         "faceToFaceRtjMm": {
-          "value": 12983.845,
+          "value": 511.175,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RTJ Face to Face",
           "unit": "mm"
         },
         "heightMm": {
-          "value": 41290.24,
+          "value": 1625.6,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Height",
           "unit": "mm"
         },
         "diaphragmDiaMm": {
-          "value": 13548.359999999999,
+          "value": 533.4,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Diaphram Diameter",
           "unit": "mm"
@@ -9759,7 +9759,7 @@
           "sourceColumn": "Side HW Standout"
         },
         "sideHandwheelDiaMm": {
-          "value": 9052.401249999999,
+          "value": 356.394,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Diameter",
           "unit": "mm"
@@ -9803,37 +9803,37 @@
       "sourceRowNumber": 16,
       "dimensions": {
         "faceToFaceRfMm": {
-          "value": 18145.125,
+          "value": 714.375,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RF Face to Face",
           "unit": "mm"
         },
         "faceToFaceRtjMm": {
-          "value": 18225.769999999997,
+          "value": 717.55,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RTJ Face to Face",
           "unit": "mm"
         },
         "heightMm": {
-          "value": 29677.36,
+          "value": 1168.4,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Height",
           "unit": "mm"
         },
         "diaphragmDiaMm": {
-          "value": 10322.56,
+          "value": 406.4,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Diaphram Diameter",
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 9596.755,
+          "value": 377.825,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
         },
         "sideHandwheelDiaMm": {
-          "value": 9052.401249999999,
+          "value": 356.394,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Diameter",
           "unit": "mm"
@@ -9901,13 +9901,13 @@
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 378.61875,
+          "value": 378.619,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
         },
         "sideHandwheelDiaMm": {
-          "value": 357.98125,
+          "value": 357.981,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Diameter",
           "unit": "mm"
@@ -9951,13 +9951,13 @@
       "sourceRowNumber": 17,
       "dimensions": {
         "faceToFaceRfMm": {
-          "value": 568.3249999999999,
+          "value": 568.325,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RF Face to Face",
           "unit": "mm"
         },
         "faceToFaceRtjMm": {
-          "value": 584.1999999999999,
+          "value": 584.2,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RTJ Face to Face",
           "unit": "mm"
@@ -10023,37 +10023,37 @@
       "sourceRowNumber": 17,
       "dimensions": {
         "faceToFaceRfMm": {
-          "value": 15483.84,
+          "value": 609.6,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RF Face to Face",
           "unit": "mm"
         },
         "faceToFaceRtjMm": {
-          "value": 15564.484999999999,
+          "value": 612.775,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "RTJ Face to Face",
           "unit": "mm"
         },
         "heightMm": {
-          "value": 39354.76,
+          "value": 1549.4,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Height",
           "unit": "mm"
         },
         "diaphragmDiaMm": {
-          "value": 16129,
+          "value": 635,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Diaphram Diameter",
           "unit": "mm"
         },
         "sideHandwheelStandoutMm": {
-          "value": 7741.92,
+          "value": 304.8,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Standout",
           "unit": "mm"
         },
         "sideHandwheelDiaMm": {
-          "value": 10967.72,
+          "value": 431.8,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "Side HW Diameter",
           "unit": "mm"
@@ -20999,10 +20999,9 @@
           "unit": "mm"
         },
         "rtjAddLengthMm": {
-          "value": -2,
-          "basis": "SOURCE_VALUE",
-          "sourceColumn": "RTJ Add Len",
-          "unit": "mm"
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "RTJ Add Len"
         },
         "gapMm": {
           "value": 3,

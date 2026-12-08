@@ -75,12 +75,12 @@ export function toPipeSpanHandoff(row) {
       nps: base.npsNum,
       schedule: spanSched,
       material: base.material ?? 'UNSPECIFIED',
-      customRow: exactRow ? null : {
+      customRow: {
         nps: base.npsNum,
         schedule: spanSched,
         odMm: base.odMm,
         thicknessMm: base.wallMm,
-        insulationMm: defaultInsulationMm(base.npsNum),
+        insulationMm: exactRow?.insulationMm??defaultInsulationMm(base.npsNum),
         sourceId: base.sourceId,
       },
       handoffSource: {

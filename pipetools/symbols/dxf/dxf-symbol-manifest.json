@@ -327,8 +327,7 @@
       "standard": "ASME B16.10",
       "dbLookup": {
         "componentType": "VALVE",
-        "valveType": "BUTTERFLY",
-        "endType": "WAFER"
+        "valveType": "BUTTERFLY"
       },
       "sourceDxf": "vlfl7.dxf",
       "quality": "DXF_DERIVED",

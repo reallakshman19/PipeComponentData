@@ -1,13 +1,13 @@
-import { circularSection } from '../../../src/engine/props/sectionProps.js';
 const pi = Math.PI;
 const pow = Math.pow;
 
 export function pipeInsideDiameterMm(row) {
-  return circularSection({od:row.odMm,wall:row.thicknessMm})?.id??NaN;
+  return row.odMm - 2 * row.thicknessMm;
 }
 
 export function pipeWeightNPerM(row, constants) {
-  const areaMm2=circularSection({od:row.odMm,wall:row.thicknessMm})?.area??NaN;
+  const idMm = pipeInsideDiameterMm(row);
+  const areaMm2 = pi * (pow(row.odMm, 2) - pow(idMm, 2)) / 4;
   return areaMm2 * constants.steelDensityGcm3 * 9.81 / 1000;
 }
 
@@ -22,22 +22,23 @@ export function waterWeightNPerM(row, constants) {
 }
 
 export function momentOfInertiaCm4(row) {
-  return (circularSection({od:row.odMm,wall:row.thicknessMm})?.inertia??NaN)/10000;
+  const idMm = pipeInsideDiameterMm(row);
+  return pi * (pow(row.odMm, 4) - pow(idMm, 4)) / 64 / 10000;
 }
 
-export function activeWeightBreakdown(row, input, constants) {
-  const src=input.handoffSource,requested=input.pipeWeightBasis==='CATALOG';
-  const valid=src&&Number.isFinite(src.dryWeightKgPerM)&&src.dryWeightKgPerM>0&&Number(src.nps)===Number(row.nps)&&src.odMm===row.odMm&&src.wallMm===row.thicknessMm;
-  const sourceMass=requested&&valid;
-  const pipe=sourceMass?src.dryWeightKgPerM*9.81:pipeWeightNPerM(row,constants);
+export function activeWeightBreakdown(row, input, constants,activeDensity=null) {
+  const pipe = pipeWeightNPerM(row, constants);
   const insulation = insulationWeightNPerM(row, constants);
   const water = waterWeightNPerM(row, constants);
+  const density=activeDensity??(input.service==='CUSTOM'?input.customFluidDensityKgM3:input.service==='WATER'?constants.waterDensityKgM3:constants.vapourDensityKgM3);
+  const fluid = pi * pipeInsideDiameterMm(row)**2 * density * 9.81 / 4000000;
   return {
-    pipeWeightNPerM: pipe,pipeWeightBasis:sourceMass?'CATALOG_DRY_WEIGHT':'GEOMETRIC_DENSITY',pipeWeightSource:sourceMass?src.id:null,pipeWeightRateKgPerM:sourceMass?src.dryWeightKgPerM:null,pipeWeightWarning:requested&&!sourceMass?'Exact source dry weight unavailable for this section; geometric weight retained.':null,
+    fluidWeightNPerM: fluid,
+    pipeWeightNPerM: pipe,
     insulationWeightNPerM: insulation,
     waterWeightNPerM: water,
     totalWeightNPerM: pipe +
       (input.insulation === 'INSULATED' ? insulation : 0) +
-      (input.service === 'WATER' ? water : 0),
+      fluid,
   };
 }

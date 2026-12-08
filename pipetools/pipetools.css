@@ -78,7 +78,7 @@ h1, h2, h3, p { margin: 0; }
 h1 { font-size: 16px; letter-spacing: -.02em; }
 h2 { font-size: 14px; }
 
-.app-shell { height: 100vh; min-height: 0; display: grid; grid-template-rows: 48px 36px minmax(0, 1fr); overflow: hidden; }
+.app-shell { height: 100vh; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 48px 36px minmax(0, 1fr); overflow: hidden; }
 .topbar { display: grid; grid-template-columns: auto minmax(260px, 500px) auto; justify-content: space-between; gap: 14px; align-items: center; padding: 6px 14px; border-bottom: 1px solid var(--line); background: var(--bg-elevated); }
 .brand-lockup { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
 .eyebrow { color: var(--blue); font-size: 10px; text-transform: uppercase; letter-spacing: .12em; font-weight: 800; }
@@ -168,9 +168,9 @@ tr.selected td { background: var(--row-selected); }
 .table-tool { border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--muted); padding: 1px 6px; font-size: 11px; cursor: pointer; font-weight: 600; }
 .table-tool:hover, .table-tool.active { color: var(--blue); }
 
-.source-svg-head { align-items: center; flex-wrap: nowrap; gap: 6px 8px; }
-.source-svg-head > div { flex: 1 1 110px; min-width: 0; }
-.source-svg-tools { display: flex; flex-wrap: nowrap; gap: 3px; justify-content: flex-end; align-items: center; max-width: 100%; overflow-x: auto; }
+.source-svg-head { align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.source-svg-head > div { flex: 1 1 180px; min-width: 0; }
+.source-svg-tools { display: flex; flex-wrap: wrap; gap: 3px; justify-content: flex-end; align-items: center; max-width: 100%; overflow: visible; }
 .source-svg-tools .detail-icon-btn { padding: 4px 6px; font-size: 11px; border-radius: 7px; white-space: nowrap; flex: 0 0 auto; }
 .source-svg-panel { --source-svg-scale: .96; --source-svg-pan-x: 0px; --source-svg-pan-y: 0px; }
 .source-svg-body { min-width: 0; min-height: 0; padding: 6px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }

@@ -1,102 +1,92 @@
-import { resolveCatalogPipe } from '../../../src/engine/props/catalogBridge.js';
-import { createDefaultEngine } from '../../../src/engine/index.js';
+import {editSupportLayout} from './supportLayout.js';
+import {renderVariableSectionRegions,bindVariableSectionEvents} from './variableSectionView.js';
+import { renderPhysicalBeamSvg } from '../svg/pipeSpanPhysical.js';
+import {analyzeSpan} from './spanAnalysis.js';
+import {renderDrawingTools} from './drawingTools.js';
+import { mapSectionLineToSpanPatch } from './continuousModel.js';
+export { mapSectionLineToSpanPatch } from './continuousModel.js';
 
-const engine = createDefaultEngine();
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
-export function mapSectionLineToSpanPatch(line = {}, globalSettings = {}, assets={}) {
-  const matShort = /stainless|austenitic|18\s*cr/i.test(line.material || '') ? 'SS' : 'CS';
-  const svc = /water|liquid|condensate/i.test(line.service || '') ? 'WATER' : 'VAPOUR';
-  const ins = Number(line.insulationThk || 0) > 0 ? 'INSULATED' : 'BARE';
-  const sch = String(line.schedule || '40').startsWith('Sch') ? String(line.schedule) : `Sch ${line.schedule || '40'}`;
-  const bays = Array.isArray(globalSettings.bays) && globalSettings.bays.length
-    ? globalSettings.bays.map((b) => Math.max(2, Number(b.spanFt || 200) * 0.3048 * 0.1).toFixed(1))
-    : ['6', '8', '4'];
-  const pipe=resolveCatalogPipe(line.sizeNps,line.schedule,assets);
-  const customRow=!pipe.missing?{nps:Number(line.sizeNps),schedule:String(line.schedule),odMm:pipe.odMm,thicknessMm:pipe.wallMm,insulationMm:line.insulationThk??0,sourceId:pipe.sourceId}:null;
-  return {
-    customRow,handoffSource:customRow?{id:pipe.sourceId,nps:line.sizeNps,schedule:line.schedule,odMm:pipe.odMm,wallMm:pipe.wallMm}:null,
-    nps: Number(line.sizeNps) || 8,
-    schedule: sch,
-    material: matShort,
-    service: svc,
-    insulation: ins,
-    linkedSectionLineId: line.id,
-    continuousSpansCsv: bays.join(','),
-  };
+const fmt=(v,d=3)=>Number.isFinite(v)?Number(v.toFixed(d)):'—';
+const table=(headers,rows)=>'<div class="span-table-scroll"><table class="pipe-span-table"><thead><tr>'+headers.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
+const tr=cells=>'<tr>'+cells.map(x=>'<td>'+x+'</td>').join('')+'</tr>';
+const kv=(k,v)=>'<div class="span-result-line"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>';
+export function renderContinuousSpanRegions(state, basis, analysis=analyzeSpan(state.spanInput,{pipeRows:state.pipeCatalogRows??[],componentRows:state.spanComponentRows??[]},basis)){
+  const {model,result:r,stress,supports,thermal}=analysis, {spansCsv,overhangM,pointLoads}=model;
+  const selected=state.spanInput?.linkedSectionLineId||'';
+  const linkOpts=['<option value="">Standalone</option>',...(state.sectionDesigner?.lines??[]).map(l=>'<option value="'+esc(l.id)+'" '+(selected===l.id?'selected':'')+'>Sync '+esc(l.id)+' ('+esc(l.sizeNps)+'&quot; '+esc(l.service)+')</option>')].join('');
+  const varRegions=renderVariableSectionRegions(state,model,basis);
+  const supportRows=supports.map((s,i)=>tr(['<button type="button" class="span-support-pick" data-span-support-pick="'+esc(s.siteId)+'">S'+(i+1)+'</button>',fmt(s.chainageMm/1000),s.released?'Lift-off':s.stiffnessNPerMm!=null?'Spring':s.twoWay?'2-way':'Bearing',fmt(s.reactionN==null?null:s.reactionN/1000)]));
+  const supportProperties=supports.map((s,i)=>'<section class="span-support-props" data-span-support-properties="'+esc(s.siteId)+'" hidden><h4>S'+(i+1)+' properties</h4><div class="span-fields"><label>Chainage (m)<input type="number" step="any" min="0" data-span-support-position="'+i+'" value="'+fmt(s.chainageMm/1000,6)+'"></label><label>Two-way <input type="checkbox" data-support-id="'+esc(s.siteId)+'" data-support-field="twoWay" '+(s.twoWay?'checked':'')+'></label><label>Fix rotation <input type="checkbox" data-support-id="'+esc(s.siteId)+'" data-support-field="fixedRotation" '+(s.fixedRotation?'checked':'')+'></label><label>Axially fixed <input type="checkbox" data-support-id="'+esc(s.siteId)+'" data-support-field="axialFixed" '+(s.axialFixed?'checked':'')+'></label><label>Gap (mm)'+supportInput(s,'gapMm',s.gapMm??0)+'</label><label>Settlement (mm)'+supportInput(s,'settlementMm',s.settlementMm??0)+'</label><label>Spring (N/mm)'+supportInput(s,'stiffnessNPerMm',s.stiffnessNPerMm??'','Rigid')+'</label></div></section>').join('');
+  const bayFields=supports.slice(1).map((s,i)=>'<label>Bay '+(i+1)+' (m)<input type="number" min="0.001" step="any" data-span-bay-index="'+i+'" value="'+fmt((s.chainageMm-supports[i].chainageMm)/1000,6)+'"></label>').join('');
+  const lastSupport=supports.at(-1),rightOverhang=lastSupport?(model.endMm-lastSupport.chainageMm)/1000:null;
+  const supportsEditor='<div class="span-region-head"><h4>Support layout</h4></div><div class="span-fields"><label>Section line<select id="span-section-sync">'+linkOpts+'</select></label><label>Spans (m)<input id="span-cont-csv" value="'+esc(spansCsv)+'"></label><label>Overhang (m)<input id="span-cont-overhang" type="number" step="any" min="0" value="'+esc(overhangM)+'"></label><label>Support chainages (m)<input id="span-support-positions" value="'+esc(model.supportPositionsCsv)+'" placeholder="Span endpoints"></label><label>Actual right OH (m)<input type="number" id="span-actual-right-overhang" step="any" min="0" value="'+fmt(rightOverhang,6)+'"></label>'+bayFields+'</div><div class="span-region-head"><button type="button" id="span-support-undo">Undo layout</button><button type="button" id="span-support-redo">Redo layout</button></div>'+table(['ID','Position m','Type','R kN'],supportRows)+supportProperties+'<p class="span-small">Select a support to edit its properties.</p>';
+  const loads='<div class="span-region-head"><h4>Point forces</h4><button type="button" id="span-point-add">+ Force</button></div>'+table(['Chainage m','Force N',''],pointLoads.map((p,i)=>tr(['<input type="number" step="any" data-point-index="'+i+'" data-point-field="chainageM" value="'+esc(p.chainageM)+'">','<input type="number" step="any" data-point-index="'+i+'" data-point-field="forceN" value="'+esc(p.forceN)+'">','<button type="button" data-point-delete="'+i+'">Remove</button>'])))+varRegions.components;
+  const stiffness='<label><input type="checkbox" id="span-show-mesh"> Show section mesh</label><h4>Span stiffness multipliers</h4>'+table(['Span','EI multiplier'],model.bays.map((s,i)=>tr([i+1,'<input type="number" min="0.000001" step="any" data-span-ei="'+i+'" value="'+esc(s.factor)+'">'])));
+  const reactions=table(['Support','Chainage m','Reaction kN','Displacement mm','Contact'],supports.map((s,i)=>tr(['S'+(i+1),fmt(s.chainageMm/1000),fmt(s.reactionN==null?null:s.reactionN/1000),fmt(s.displacementMm),s.released?'Lift-off':s.reactionN==null?'Not calculated':'Active'])));
+  const bearing=table(['Support','Estimate MPa','Limit MPa','Contact side'],supports.map((s,i)=>tr(['S'+(i+1),fmt(s.bearing?.stressMPa),fmt(s.bearing?.allowableMPa),s.bearing?.transition?'Worst adjacent side':'—'])));
+  const peak=stress.peakStress,governing=stress.peakUtilization,def=r.maxDisplacement,exceeded=(governing?.utilization??0)>1||(Number.isFinite(def?.displacementMm)&&Math.abs(def.displacementMm)>basis.constants.allowableDeflectionMm);
+  const thermalResults=thermal?.status==='CALCULATED'?'<h4>Axial thermal and combined normal stress</h4><div class="span-result-grid">'+kv('Free thermal expansion',fmt(thermal.freeExpansionMm)+' mm')+kv('Axial elastic stress',fmt(thermal.peakAxialStressMPa)+' MPa')+kv('Combined normal stress',fmt(thermal.peakCombined?.absoluteMPa)+' MPa')+kv('End displacement',fmt(thermal.endDisplacementMm)+' mm')+kv('Combined limit',fmt(thermal.combinedLimitMPa)+' MPa')+'</div>'+table(['Axial restraint','Position m','Reaction kN','Displacement mm'],thermal.reactions.map(s=>tr([esc(s.siteId),fmt(s.chainageMm/1000),fmt(s.axialReactionN/1000),fmt(s.displacementMm)]))):thermal?.status==='UNDEFINED'?'<p class="span-warning">Axial thermal response unavailable. See diagnostics.</p>':'';
+  const stressResults='<div class="span-result-grid">'+kv('Peak signed moment',fmt(r.maxMoment?.momentNmm==null?null:r.maxMoment.momentNmm/1e6)+' kN·m')+kv('Moment station',fmt(r.maxMoment?.chainageMm==null?null:r.maxMoment.chainageMm/1000)+' m')+kv('Peak section stress',fmt(peak?.stressMPa==null?null:Math.abs(peak.stressMPa))+' MPa')+kv('Governing section',governing?.sectionId??'—')+kv('Stress utilization',fmt(governing?.utilization==null?null:governing.utilization*100,1)+'%')+kv('Peak signed displacement',fmt(def?.displacementMm)+' mm')+kv('Displacement station',fmt(def?.chainageMm==null?null:def.chainageMm/1000)+' m')+'</div>'+thermalResults;
+  const drawing=renderDrawingTools(model,r.status==='CALCULATED')+'<div class="pipe-span-physical-drawing">'+renderPhysicalBeamSvg(model,r,state.settings?.theme??'dark')+'</div>';
+  return {supportsEditor,loads,sections:varRegions.sections,stiffness,drawing,reactions,bearing,stressResults,sectionResults:varRegions.sectionResults,componentResults:varRegions.componentResults,exceeded,notes:varRegions.notes,linked:!!selected};
+}
+export function renderContinuousSpanSection(state,basis,analysis){
+  const p=renderContinuousSpanRegions(state,basis,analysis);
+  return '<section data-continuous-span="true">'+p.supportsEditor+p.drawing+p.reactions+p.sections+p.loads+p.stiffness+p.stressResults+p.sectionResults+p.bearing+'</section>';
 }
 
-export function renderContinuousSpanSection(state, pipeSpanResult) {
-  const sdLines = state.sectionDesigner?.lines || [];
-  const linkedId = state.spanInput?.linkedSectionLineId || '';
-  const spansCsv = state.spanInput?.continuousSpansCsv || '6,8,4';
-  const overhangM = Number(state.spanInput?.overhangM ?? 2.2);
-  const wNPerM = Number(pipeSpanResult?.totalWeightNPerM || 0);
-  const tokens=spansCsv.trim().split(/[,\s]+/).filter(Boolean),spansM=tokens.map(Number);
-  const invalid=!spansM.length||spansM.some(x=>!Number.isFinite(x)||x<=0)||!Number.isFinite(overhangM)||overhangM<0;
-  const effectiveSpans=invalid?[]:spansM;
-
-  let chain = 0;
-  const supports = [{ siteId: 'S1 (Anchor)', chainageMm: 0, twoWay: true }];
-  const loads = [];
-  for (let i = 0; i < effectiveSpans.length; i += 1) {
-    const Lmm = effectiveSpans[i] * 1000;
-    loads.push({ startMm: chain, endMm: chain + Lmm, forceN: wNPerM * effectiveSpans[i] });
-    chain += Lmm;
-    supports.push({ siteId: `S${i + 2}`, chainageMm: chain, twoWay: false,gapMm:state.spanInput?.bearingGapsMm?.[i]??0 });
-  }
-  if (overhangM > 0) {
-    loads.push({ startMm: chain, endMm: chain + overhangM * 1000, forceN: wNPerM * overhangM });
-  }
-
-  const EI=pipeSpanResult?.constants?.youngsModulusNmm2*pipeSpanResult?.momentOfInertiaCm4*10000;
-  const res=invalid?{status:'INVALID_INPUT',warnings:['Enter positive spans and a nonnegative overhang.'],results:{}}:engine.runSolver('continuous-span-lift-off',{supports,loads:[...loads,...(state.spanInput?.pointLoads??[]).filter(p=>Number.isFinite(p.chainageMm)&&Number.isFinite(p.forceN))],liftOff:true,EINmm2:EI>0?EI:undefined});
-  const r = res.results || {};
-  const relSet = new Set(r.releasedSiteIds || []);
-  const rows = supports.map((s) => {
-    const val = r.reactionsBySiteId?.[s.siteId];
-    const lifted = relSet.has(s.siteId);
-    return `<tr><td class="mono">${esc(s.siteId)}</td><td class="mono">${(s.chainageMm / 1000).toFixed(2)} m</td><td class="mono">${val != null ? val.toFixed(1) : '—'} N</td><td>${s.twoWay?'—':`<input type="number" min="0" step="any" data-span-gap="${supports.indexOf(s)-1}" value="${esc(s.gapMm??0)}" style="width:70px">`}</td><td>${r.clearanceBySiteId?.[s.siteId]!=null?r.clearanceBySiteId[s.siteId].toFixed(3)+' mm':'—'}</td><td><span class="chip">${lifted ? 'LIFT-OFF (0 N)' : s.twoWay ? '2-Way Anchor' : 'Bearing'}</span></td></tr>`;
-  }).join('');
-
-  const linkOpts = ['<option value="">Standalone Inputs</option>']
-    .concat(sdLines.map((l) => `<option value="${esc(l.id)}" ${linkedId === l.id ? 'selected' : ''}>Sync ${esc(l.id)} (${esc(l.sizeNps)}&quot; ${esc(l.service)})</option>`)).join('');
-
-  return `<section class="pipe-span-card" data-continuous-span="true">
-    <div class="pipe-span-detail-head">
-      <h4>Continuous Beam Stiffness &amp; Lift-Off</h4>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <select id="span-section-sync" class="seg-select">${linkOpts}</select>
-        <label>Spans (m)<input id="span-cont-csv" type="text" value="${esc(spansCsv)}" style="width:100px" /></label>
-        <label>Overhang (m)<input id="span-cont-overhang" type="number" step="0.2" min="0" value="${esc(overhangM)}" style="width:70px" /></label>
-        <span class="chip">KKT Status: ${esc(res.status)} (${r.iterations ?? 0} iters)</span>
-      </div>
-    </div>
-    <table class="pipe-span-table"><thead><tr><th>Support</th><th>Chainage</th><th>Reaction (N)</th><th>Initial gap mm</th><th>Clearance</th><th>State</th></tr></thead><tbody>${rows}</tbody></table>
-    <p>Peak moment: ${r.maxMomentNmm?.toFixed(1)??'—'} Nmm · Peak absolute deflection: ${r.maxDeflectionMm?.toFixed(3)??'—'} mm</p>
-    ${(res.warnings??[]).map(w=>`<p class="warn">${esc(w)}</p>`).join('')}
-    <h4>Concentrated loads</h4><table class="pipe-span-table"><thead><tr><th>Chainage (mm)</th><th>Downward force (N)</th><th></th></tr></thead><tbody>${(state.spanInput?.pointLoads??[]).map((p,i)=>`<tr data-span-point-row="${i}"><td><input type="number" step="any" data-span-point="chainageMm" value="${esc(p.chainageMm)}"></td><td><input type="number" step="any" data-span-point="forceN" value="${esc(p.forceN)}"></td><td><button type="button" data-span-remove-point="${i}">Remove</button></td></tr>`).join('')}</tbody></table><button type="button" data-span-add-point>Add point load</button>
-  </section>`;
+function supportInput(s,field,value,placeholder='') {
+  return `<input type="number" step="any" data-support-id="${esc(s.siteId)}" data-support-field="${field}" value="${esc(value)}" placeholder="${esc(placeholder)}">`;
 }
 
-export function bindContinuousSpanEvents(host, state, actions) {
+export function bindContinuousSpanEvents(host, state, actions, analysis=null) {
   if (typeof host?.querySelector !== 'function') return;
-  const gaps=state.spanInput?.bearingGapsMm??[],points=state.spanInput?.pointLoads??[];
-  host.querySelectorAll('[data-span-gap]').forEach(el=>el.addEventListener('change',()=>{const a=[...gaps];a[Number(el.dataset.spanGap)]=Number(el.value);actions.updateSpanInput({bearingGapsMm:a});}));
-  host.querySelectorAll('[data-span-point]').forEach(el=>el.addEventListener('change',()=>{const i=Number(el.closest('[data-span-point-row]').dataset.spanPointRow);actions.updateSpanInput({pointLoads:points.map((p,j)=>i===j?{...p,[el.dataset.spanPoint]:el.value===''?null:Number(el.value)}:p)});}));
-  host.querySelector('[data-span-add-point]')?.addEventListener('click',()=>actions.updateSpanInput({pointLoads:[...points,{chainageMm:null,forceN:null}]}));
-  host.querySelectorAll('[data-span-remove-point]').forEach(el=>el.addEventListener('click',()=>actions.updateSpanInput({pointLoads:points.filter((_,i)=>i!==Number(el.dataset.spanRemovePoint))})));
+  bindVariableSectionEvents(host,state,actions);
+  host.querySelector('#span-support-undo')?.addEventListener('click',()=>actions.undoSpanSupportEdit?.());
+  host.querySelector('#span-support-redo')?.addEventListener('click',()=>actions.redoSpanSupportEdit?.());
+  host.querySelectorAll('[data-span-support-position]').forEach(el=>el.addEventListener('change',()=>{const m=analysis?.model,s=m?.supports[Number(el.dataset.spanSupportPosition)],x=el.value===''?NaN:Number(el.value)*1000;if(!s)return;try{const patch=editSupportLayout(m,state.spanInput,{type:'MOVE',siteId:s.siteId,chainageMm:x});const i=patch.supportPositionsCsv.split(',').map(Number).findIndex(p=>Math.abs(p-x/1000)<1e-9);host.querySelector('[data-span-workstation]')?.dispatchEvent(new CustomEvent('span-support-target',{bubbles:true,detail:{siteId:i===0?'S1 (Anchor)':'S'+(i+1),chainageMm:x}}));(actions.commitSpanSupportEdit??actions.updateSpanInput)(patch);}catch(e){el.value=String(s.chainageMm/1000);const msg=host.querySelector('#span-drawing-message');if(msg)msg.textContent=e.message;}}));
+  host.querySelectorAll('[data-span-bay-index]').forEach(el=>el.addEventListener('change',()=>{
+    const m=analysis?.model,i=Number(el.dataset.spanBayIndex),length=Number(el.value);if(!m||!m.supports[i+1])return;
+    try{if(!(length>0))throw Error('Enter a positive bay length.');const explicit=state.spanInput?.supportLayoutMode==='EXPLICIT'||m.supportPositionsCsv.trim();
+      if(explicit){const patch=editSupportLayout(m,state.spanInput,{type:'MOVE',siteId:m.supports[i+1].siteId,chainageMm:m.supports[i].chainageMm+length*1000});(actions.commitSpanSupportEdit??actions.updateSpanInput)(patch);}
+      else {const lengths=m.spansCsv.trim().split(/[,\\s]+/);lengths[i]=String(length);(actions.commitSpanSupportEdit??actions.updateSpanInput)({continuousSpansCsv:lengths.join(',')});}
+    }catch(e){const msg=host.querySelector('#span-drawing-message');if(msg)msg.textContent=e.message;}
+  }));
+  host.querySelector('#span-actual-right-overhang')?.addEventListener('change',e=>{const m=analysis?.model,last=m?.supports.at(-1),v=e.target.value===''?null:Number(e.target.value);if(!last)return;const next=v==null?null:m.overhangM+v-(m.endMm-last.chainageMm)/1000;(actions.commitSpanSupportEdit??actions.updateSpanInput)({overhangM:next});});
+  host.querySelector('#span-support-positions')?.addEventListener('change',e=>actions.updateSpanInput({supportPositionsCsv:e.target.value,supportLayoutMode:e.target.value.trim()?'EXPLICIT':'AUTO'}));
+  host.querySelector('#span-export-svg')?.addEventListener('click',()=>{
+    const source=host.querySelector('.pipe-span-physical-drawing svg');if(!source)return;
+    const copy=source.cloneNode(true);copy.setAttribute('xmlns','http://www.w3.org/2000/svg');
+    const fullHeight=copy.dataset.fullHeight;
+    if(fullHeight){copy.setAttribute('viewBox','0 0 960 '+fullHeight);copy.querySelector('[data-beam-background]')?.setAttribute('height',fullHeight);copy.querySelectorAll('[data-diagram-panel],[data-beam-footer]').forEach(g=>{g.removeAttribute('transform');g.removeAttribute('style');});copy.querySelectorAll('.span-selected-support,.span-entity-selected').forEach(g=>g.classList.remove('span-selected-support','span-entity-selected'));copy.querySelectorAll('[data-span-move-preview]').forEach(g=>g.remove());}
+    const href=URL.createObjectURL(new Blob([copy.outerHTML],{type:'image/svg+xml'}));
+    const a=document.createElement('a');a.href=href;a.download='pipe-span-engineering.svg';a.click();setTimeout(()=>URL.revokeObjectURL(href),1000);
+  });
+  host.querySelectorAll?.('[data-support-field]').forEach(el=>el.addEventListener('change',()=>{
+    const id=el.dataset.supportId,field=el.dataset.supportField;
+    const value=el.type==='checkbox'?el.checked:el.value===''&&field==='stiffnessNPerMm'?null:el.value===''?null:Number(el.value);
+    const old=state.spanInput?.supportOverrides||{};
+    actions.updateSpanInput({supportOverrides:{...old,[id]:{...old[id],[field]:value}}});
+  }));
+  host.querySelectorAll?.('[data-span-ei]').forEach(el=>el.addEventListener('change',()=>{
+    actions.updateSpanInput({spanEIOverrides:{...state.spanInput?.spanEIOverrides,[el.dataset.spanEi]:el.value===''?null:Number(el.value)}});
+  }));
+  host.querySelector('#span-point-add')?.addEventListener('click',()=>actions.updateSpanInput({pointLoads:[...(state.spanInput?.pointLoads||[]),{chainageM:0,forceN:0}]}));
+  host.querySelectorAll?.('[data-point-delete]').forEach(el=>el.addEventListener('click',()=>actions.updateSpanInput({pointLoads:(state.spanInput?.pointLoads||[]).filter((_,i)=>i!==Number(el.dataset.pointDelete))})));
+  host.querySelectorAll?.('[data-point-field]').forEach(el=>el.addEventListener('change',()=>actions.updateSpanInput({pointLoads:(state.spanInput?.pointLoads||[]).map((p,i)=>i===Number(el.dataset.pointIndex)?{...p,[el.dataset.pointField]:el.value===''?null:Number(el.value)}:p)})));
   host.querySelector('#span-section-sync')?.addEventListener('change', (e) => {
     const id = e.target.value;
     if (!id) { actions.updateSpanInput({ linkedSectionLineId: '' }); return; }
     const line = (state.sectionDesigner?.lines || []).find((l) => l.id === id);
     if (!line) return;
-    actions.updateSpanInput(mapSectionLineToSpanPatch(line, state.sectionDesigner?.globalSettings,{pipeRows:state.pipeCatalogRows}));
+    actions.updateSpanInput(mapSectionLineToSpanPatch(line,state.sectionDesigner?.globalSettings,{pipeRows:state.pipeCatalogRows??[]}));
   });
   host.querySelector('#span-cont-csv')?.addEventListener('change', (e) => {
     actions.updateSpanInput({ continuousSpansCsv: e.target.value });
   });
   host.querySelector('#span-cont-overhang')?.addEventListener('change', (e) => {
-    actions.updateSpanInput({ overhangM: Number(e.target.value) });
+    actions.updateSpanInput({ overhangM: e.target.value===''?null:Number(e.target.value) });
   });
 }

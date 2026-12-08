@@ -1,4 +1,5 @@
 import { splitCsvRows } from '../sourceParsers/csvCells.js';
+import { sanitizeOletNumericValue } from './sourceErrata.js';
 
 export function oletCatalogKey({ oletType, nps, scheduleOrRating }) {
   return `OLET|${oletType}|NPS${nps}|${scheduleOrRating}`;
@@ -97,7 +98,7 @@ export function parseThredoletCsv(text, options = {}) {
         holeMm: taggedNumber(raw.Hole, 'Hole'),
         socketBoreMm: unavailable('D'),
         socketDepthMm: unavailable('E'),
-        socketOdMm: taggedNumber(raw['OD 2'], 'OD 2'),
+        socketOdMm: taggedNumber(sanitizeOletNumericValue('THREDOLET', String(raw['NB inche']), rating, 'OD 2', numberOrNull(raw['OD 2'])), 'OD 2'),
         threadLengthMm: unavailable('G'),
         threadPitchMm: unavailable('H'),
         innerBoreMm: unavailable('I'),

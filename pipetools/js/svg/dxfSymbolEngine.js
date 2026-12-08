@@ -185,7 +185,7 @@ function scheduleStoredOffset(container, result) {
 function tightenViewBox(svg) {
   const box = sourceContentBox(svg);
   if (!box) return;
-  const pad = Math.max(box.width, box.height) * 0.045;
+  const pad = Math.max(450, Math.max(box.width, box.height) * 0.055);
   const r = (v) => Math.round(Number(v) * 1000) / 1000;
   svg.setAttribute('viewBox', `${r(box.x - pad)} ${r(box.y - pad)} ${r(box.width + pad * 2)} ${r(box.height + pad * 2)}`);
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');

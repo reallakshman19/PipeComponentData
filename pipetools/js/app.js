@@ -1,3 +1,5 @@
+import {createPipeSpanActions} from './pipeSpan/componentCatalog.js';
+import {createNetworkStressJobActions} from './network3d/stressJobActions.js';
 import {createRenderScheduler} from './renderScheduler.js';
 import {disposeNetwork3d} from './network3d/ui.js';
 import {reconcilePortablePatch} from './network3d/portableProject.js';
@@ -43,7 +45,7 @@ const state = {
   search: null, dbIndex: null, dbFamilies: [], currentDbFamily: null,
   loadedComponent: null, loadingComponent: null, allRows: [], rows: [],
   selectedId: null, selectedRow: null,
-  pipeCatalogRows: [], flangeCatalogRows: [], sectionCatalogLoaded: false,
+  pipeCatalogRows: [], flangeCatalogRows: [], sectionCatalogLoaded: false,spanComponentRows:[],spanComponentLoading:false,
   sectionDesigner: createInitialSectionDesignerState('default'),
   network3d: { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '' },
 };
@@ -103,18 +105,7 @@ const actions = {
   toggleTableCols() { state.tablePrefs.showAllColumns = !state.tablePrefs.showAllColumns; requestRender(); },
   toggleTableDensity() { state.tablePrefs.compact = !state.tablePrefs.compact; requestRender(); },
   setPipeSpecLayout(layout) { state.tablePrefs.layout = layout; requestRender(); },
-  updateSpanInput(next) {
-    const merged = { ...state.spanInput, ...next };
-    if (JSON.stringify(merged) === JSON.stringify(state.spanInput)) return;
-    state.spanInput = merged;
-    persistSession();
-    requestRender();
-  },
-  clearSpanHandoff() {
-    state.spanInput = { ...DEFAULT_SPAN_INPUT, ...state.settings.pipeSpanDefaults };
-    persistSession();
-    requestRender();
-  },
+  ...createPipeSpanActions(state,DATA_ROOT,()=>{persistSession();requestRender();},DEFAULT_SPAN_INPUT),
   updateBundleState(updater) {
     state.bundleState = typeof updater === 'function' ? updater(state.bundleState) : { ...state.bundleState, ...updater };
     persistSession();
@@ -165,6 +156,7 @@ const actions = {
     persistSession();
     requestRender();
   },
+  ...createNetworkStressJobActions(state,requestRender),
   updateNetwork3d(patch) {
     state.network3d = reconcilePortablePatch(state.network3d,patch||{});
     persistSession();

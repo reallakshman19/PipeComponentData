@@ -5,7 +5,7 @@ export function engineeringSnapshot(state={}){
  return {schema:'pipetools-engineering-session/v1',spanInput:state.spanInput,
   bundleState:state.bundleState?{...state.bundleState,diagnosticsLog:[]}:null,
   sectionDesigner:section?{...section,loopResults:null,logStream:[],logSequence:0}:null,
-  network3d:state.network3d};
+  network3d:state.network3d?Object.fromEntries(Object.entries(state.network3d).filter(([k])=>!['stressJobs','stressResults','calculationHistory'].includes(k))):null};
 }
 export function restoreEngineeringSnapshot(state,snapshot){
  if(!isRecord(snapshot)||snapshot.schema!=='pipetools-engineering-session/v1')return state;
