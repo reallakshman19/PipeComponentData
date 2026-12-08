@@ -17,8 +17,8 @@ export function createPipeSpanTrace(context) {
   const { row, constants, weights, mi, spans, indentation } = context;
   const { selectedMethodSpanM, leastAllowableSpanM, governingSpanM, beamMethod } = context;
   return [
-    traceStep('pipe-weight', 'Empty pipe weight', 'π/4 × (OD²-ID²) × ρsteel × g', {
-      odMm: row.odMm, idMm: row.odMm - 2 * row.thicknessMm, thicknessMm: row.thicknessMm,
+    traceStep('pipe-weight', 'Empty pipe weight', 'π/4 × (OD²-ID²) × ρmetal (g/cm³) × g / 1000', {
+      odMm: row.odMm, idMm: row.odMm - 2 * row.thicknessMm, thicknessMm: row.thicknessMm, densityGcm3:constants.steelDensityGcm3,
     }, weights.pipeWeightNPerM, 'N/m'),
     traceStep('insulation-weight', 'Insulation weight', 'π × (OD+tins) × tins × ρins × g / 10⁶', {
       odMm: row.odMm, insulationMm: row.insulationMm, densityKgM3: constants.insulationDensityKgM3,
@@ -26,7 +26,8 @@ export function createPipeSpanTrace(context) {
     traceStep('water-weight', 'Water weight', 'π/4 × ID² × ρwater × g / 10⁶', {
       idMm: row.odMm - 2 * row.thicknessMm, densityKgM3: constants.waterDensityKgM3,
     }, weights.waterWeightNPerM, 'N/m'),
-    traceStep('moment-inertia', 'Moment of inertia', 'π/64 × (OD⁴-ID⁴)', {
+    traceStep('fluid-weight', 'Active fluid weight', 'π/4 × ID² × selected fluid density × g / 10⁶', {idMm:row.odMm-2*row.thicknessMm}, weights.fluidWeightNPerM,'N/m'),
+    traceStep('moment-inertia', 'Moment of inertia', 'π/64 × (OD⁴-ID⁴) / 10000', {
       odMm: row.odMm, idMm: row.odMm - 2 * row.thicknessMm,
     }, mi, 'cm4'),
     traceStep('continuous-stress', 'Continuous beam stress span', '√(160 × S × I / (OD × w))', {

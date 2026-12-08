@@ -8,7 +8,7 @@ import { bindContinuousSpanEvents, renderContinuousSpanSection } from './continu
 
 const esc = (value) => String(value ?? '').replace(/[&<>"]/g, (ch) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-const fmt = (value, unit = '') => value == null ? '—' : `${esc(value)}${unit ? ` ${esc(unit)}` : ''}`;
+const fmt = (value, unit = '') => value == null || (typeof value==='number'&&!Number.isFinite(value)) ? '—' : `${esc(value)}${unit ? ` ${esc(unit)}` : ''}`;
 const kv = (label, value) => `<div class="kv"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`;
 
 export function renderPipeSpanInputs(host) {
@@ -46,7 +46,7 @@ export function renderPipeSpanMain(state, actionOrSvg, maybeSvg) {
 
 function layout(state, input, result, detailRows, pipeSpanSvg, theme) {
   const banner = handoffBanner(input);
-  const badge = `NPS ${result.input.nps} · ${result.input.schedule} · OD ${result.row.odMm} mm`;
+  const badge = `NPS ${result.input.nps} · ${result.input.schedule} · OD ${fmt(result.row.odMm,'mm')}`;
   return `<div class="pipe-span-shell no-calculator-rail">
     <section class="pipe-span-main">
       <header class="pipe-span-header">
@@ -59,10 +59,11 @@ function layout(state, input, result, detailRows, pipeSpanSvg, theme) {
       </header>
       <div class="pipe-span-scroll">
         ${banner}
+        ${(result.warnings??[]).map(w=>`<p class="warn">${esc(w)}</p>`).join('')}
         ${resultCards(result)}
         <div class="pipe-span-body">
-          <div class="pipe-span-center">${inputPanel(input)}${resultTable(result)}</div>
-          <aside class="pipe-span-sketch"><h4>Engineering Sketch</h4>${pipeSpanSvg(result, { theme })}</aside>
+          <div class="pipe-span-center">${inputPanel(input,result.row)}${resultTable(result)}</div>
+          <aside class="pipe-span-sketch"><h4>Engineering Sketch</h4>${result.status==='CALCULATED'?pipeSpanSvg(result, { theme }):'<p class="muted">Engineering sketch awaits usable dimensions and inputs.</p>'}</aside>
         </div>
         ${detailRows.length ? renderPipeSpanDetailTable(detailRows) : ''}
         ${renderContinuousSpanSection(state, result)}
@@ -80,8 +81,8 @@ function handoffBanner(input) {
     <button class="detail-icon-btn" type="button" id="span-clear-handoff">Reset to Catalog</button></div>`;
 }
 
-function inputPanel(input) {
-  const uniqueNps = [...new Set([...listPipeSpanRows().map((row) => row.nps), ...(input.customRow ? [input.nps] : [])])].sort((a, b) => a - b);
+function inputPanel(input,row) {
+  const uniqueNps = [...new Set([...listPipeSpanRows().map((row) => row.nps), ...(Number.isFinite(input.nps) ? [input.nps] : [])])].sort((a, b) => a - b);
   const baseScheds = getPipeSpanSchedules(input.nps);
   const schedules = baseScheds.includes(input.schedule) ? baseScheds : [...baseScheds, input.schedule];
   const constantInputs = PIPE_SPAN_CONSTANT_FIELDS.map((field) => inputNumber(field, input[field.key])).join('');
@@ -90,9 +91,12 @@ function inputPanel(input) {
     <div class="input-grid pipe-span-inputs">
       <label>NPS<select id="span-nps">${options(uniqueNps, input.nps, Number)}</select></label>
       <label>Schedule<select id="span-schedule">${options(schedules, input.schedule)}</select></label>
+      <label>OD (mm)<input id="span-odMm" type="number" step="any" value="${esc(row.odMm)}"></label>
+      <label>Wall (mm)<input id="span-thicknessMm" type="number" step="any" value="${esc(row.thicknessMm)}"></label>
+      <label>Insulation thickness (mm)<input id="span-insulationThicknessMm" type="number" step="any" placeholder="${esc(row.insulationMm??'Enter thickness')}" value="${esc(input.insulationThicknessMm??'')}"></label>
       <label>Service<select id="span-service">${options(['VAPOUR', 'WATER'], input.service)}</select></label>
       <label>Insulation<select id="span-insulation">${options(['BARE', 'INSULATED'], input.insulation)}</select></label>
-      <label>Material<select id="span-material">${options(['CS', 'SS'], input.material)}</select></label>
+      <label>Reference material<select id="span-material">${options(['CS', 'SS'], input.material)}</select></label>
       <label>Method<select id="span-beamMethod">${options(['CONTINUOUS', 'AVERAGE', 'FIXED', 'SIMPLY'], input.beamMethod)}</select></label>
       ${constantInputs}
     </div>
@@ -110,7 +114,7 @@ function resultCards(result) {
 function resultTable(result) {
   const rows = [
     ['Pipe weight', result.pipeWeightNPerM, 'N/m'], ['Insulation weight', result.insulationWeightNPerM, 'N/m'],
-    ['Water weight', result.waterWeightNPerM, 'N/m'], ['Total weight', result.totalWeightNPerM, 'N/m'],
+    ['Active fluid weight', result.fluidWeightNPerM, 'N/m'], ['Total weight', result.totalWeightNPerM, 'N/m'],
     ['Moment of inertia', result.momentOfInertiaCm4, 'cm4'], ['Continuous span', result.continuousDeflectionM, 'm'],
     ['Average span', result.averageDeflectionM, 'm'], ['Fixed span', result.fixedDeflectionM, 'm'],
     ['Simply supported span', result.simplyDeflectionM, 'm'], ['Indentation span', result.indentationSpanM, 'm'],
@@ -130,18 +134,26 @@ function bindPipeSpanInputs(host, actions, input) {
   host.querySelector('#span-clear-handoff')?.addEventListener('click', () => actions.clearSpanHandoff?.());
   host.querySelectorAll('.pipe-span-inputs select, .pipe-span-inputs input').forEach((control) => control.addEventListener('change', () => {
     const resetCustom = control.id === 'span-nps' || control.id === 'span-schedule';
-    actions.updateSpanInput(readSpanInputs(host, input, resetCustom));
+    actions.updateSpanInput(readSpanInputs(host, input, resetCustom,control.id));
   }));
 }
 
-function readSpanInputs(host, input, resetCustom = false) {
-  const value = (id) => host.querySelector(`#span-${id}`)?.value;
-  const constants = Object.fromEntries(PIPE_SPAN_CONSTANT_FIELDS.map(({ key }) => [key, Number(value(key))]));
+function readSpanInputs(host, input, resetCustom = false, changedId='') {
+  const value = id => host.querySelector(`#span-${id}`)?.value;
+  const numeric = id => {const v=value(id);return v==null||v.trim()===''?null:Number(v);};
+  const constants = Object.fromEntries(PIPE_SPAN_CONSTANT_FIELDS.map(({ key }) => [key,numeric(key)]));
+  const nps=numeric('nps');
+  let schedule=value('schedule');
+  // Only an explicit NPS-change interaction selects a new available schedule.
+  // The calculation API itself never silently substitutes another schedule.
+  if(changedId==='span-nps'&&!getPipeSpanSchedules(nps).includes(schedule))schedule=getPipeSpanSchedules(nps)[0]??schedule;
+  const geometryChanged=changedId==='span-odMm'||changedId==='span-thicknessMm';
+  const customRow=resetCustom?null:geometryChanged?{nps,schedule,odMm:numeric('odMm'),thicknessMm:numeric('thicknessMm'),insulationMm:input.customRow?.insulationMm??null}:input.customRow;
   return normalizePipeSpanInput({
-    ...input, ...constants,
-    customRow: resetCustom ? null : input.customRow,
-    handoffSource: resetCustom ? null : input.handoffSource,
-    nps: Number(value('nps')), schedule: value('schedule'), service: value('service'),
+    ...input, ...constants,customRow,
+    handoffSource: resetCustom||geometryChanged?null:input.handoffSource,
+    insulationThicknessMm:resetCustom?null:numeric('insulationThicknessMm'),
+    nps, schedule, service: value('service'),
     insulation: value('insulation'), material: value('material'), beamMethod: value('beamMethod'),
   });
 }

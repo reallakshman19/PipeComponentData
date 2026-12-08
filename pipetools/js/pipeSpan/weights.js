@@ -30,12 +30,14 @@ export function activeWeightBreakdown(row, input, constants) {
   const pipe = pipeWeightNPerM(row, constants);
   const insulation = insulationWeightNPerM(row, constants);
   const water = waterWeightNPerM(row, constants);
+  const fluid = input.service === 'WATER' ? water : pi * pipeInsideDiameterMm(row)**2 * constants.vapourDensityKgM3 * 9.81 / 4000000;
   return {
+    fluidWeightNPerM: fluid,
     pipeWeightNPerM: pipe,
     insulationWeightNPerM: insulation,
     waterWeightNPerM: water,
     totalWeightNPerM: pipe +
       (input.insulation === 'INSULATED' ? insulation : 0) +
-      (input.service === 'WATER' ? water : 0),
+      fluid,
   };
 }

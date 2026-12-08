@@ -9,6 +9,9 @@ const BUNDLE_UNITS = new Set(['SI', 'Imperial']);
 export const DEFAULT_PIPE_SPAN_DEFAULTS = Object.freeze({
   insulationDensityKgM3: DEFAULT_SPAN_INPUT.insulationDensityKgM3,
   waterDensityKgM3: DEFAULT_SPAN_INPUT.waterDensityKgM3,
+  vapourDensityKgM3:DEFAULT_SPAN_INPUT.vapourDensityKgM3,
+  steelDensityGcm3:DEFAULT_SPAN_INPUT.steelDensityGcm3,
+  bearingBaseOdMm:DEFAULT_SPAN_INPUT.bearingBaseOdMm,
   youngsModulusNmm2: DEFAULT_SPAN_INPUT.youngsModulusNmm2,
   allowableDeflectionMm: DEFAULT_SPAN_INPUT.allowableDeflectionMm,
   allowableStressNmm2: DEFAULT_SPAN_INPUT.allowableStressNmm2,
@@ -158,7 +161,7 @@ function sanitizeNumberGroup(candidate, defaults, strictPositive) {
   for (const [key, fallback] of Object.entries(defaults)) {
     const val = Number(candidate[key]);
     if (!Number.isFinite(val)) continue;
-    if (strictPositive && val <= 0) continue;
+    if (strictPositive && (val < 0 || (val === 0 && key !== 'vapourDensityKgM3'))) continue;
     if (!strictPositive && key !== 'ambientTemp' && val < 0) continue;
     out[key] = val;
   }
