@@ -1,0 +1,148 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build GitHub Pages artifact
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Run repository verification
+        shell: bash
+        run: npm test
+
+      - name: Run PipeTools feature, HUD, and engine gates
+        shell: bash
+        run: |
+          node --test \
+            gates/pipetools-agent-04-search.gate.test.js \
+            gates/pipetools-agent-15-section-designer.gate.test.js \
+            gates/pipetools-agent-25-unified-workbench.gate.test.js \
+            gates/pipetools-agent-26-engine-validation.gate.test.js \
+            gates/db-phase-35-pages-artifact-contract.gate.test.js \
+            tests/pipetools-search-modern-hud.test.mjs \
+            tests/pipetools-workbench-audit-fixes.test.mjs
+
+      - name: Validate generated PipeTools DB and search indexes
+        shell: bash
+        run: node pipetools/data/sync-db-index.mjs --check
+
+      - name: Validate DXF symbols and slot bindings
+        shell: bash
+        run: |
+          node pipetools/symbols/dxf/validate-dxf-symbols.mjs
+          node --test tests/pipetools-dxf-behavior.test.mjs tests/pipetools-svg-slot-binding.test.mjs tests/pipetools-pipe1-outside-radius-suppression.test.mjs
+          node pipetools/symbols/dxf/validate-dxf-offsets.mjs
+          node pipetools/symbols/dxf/validate-svg-slots.mjs
+          node pipetools/symbols/dxf/audit-svg-slot-coverage.mjs --check
+          node pipetools/symbols/dxf/audit-dxf-callout-coverage.mjs --check
+
+      - name: Build static Pages artifact
+        shell: bash
+        run: |
+          rm -rf _site
+          mkdir -p _site/studio _site/pipetools _site/spl2-bundle _site/src/engine _site/src/validation _site/data/indexes _site/data/normalized _site/data/search _site/data/audit _site/data/exports
+          cp -R studio/. _site/studio/
+          cp -R pipetools/. _site/pipetools/
+          cp -R spl2-bundle/. _site/spl2-bundle/
+          cp -R src/engine/. _site/src/engine/
+          cp -R src/validation/. _site/src/validation/
+          cp data/indexes/component-search.index.json _site/data/indexes/
+          cp data/normalized/*.json _site/data/normalized/
+          cp data/search/component-aliases.json _site/data/search/
+          cp data/audit/*.json _site/data/audit/
+          cp data/exports/*.json _site/data/exports/
+          touch _site/.nojekyll
+
+          test -f _site/studio/index.html
+          test -f _site/pipetools/index.html
+          test -f _site/pipetools/pipetools.css
+          test -f _site/pipetools/mobileWorkbench.css
+          test -f _site/pipetools/calloutModes.css
+          test -f _site/pipetools/data/db-index.json
+          test -f _site/pipetools/data/search-index.json
+          test -f _site/pipetools/data/dxf-symbol-offsets.json
+          test -f _site/pipetools/js/app.js
+          test -f _site/pipetools/js/mobileViewBridge.js
+          test -f _site/pipetools/js/storage/hudStateStore.js
+          test -f _site/pipetools/js/utils/copyHelper.js
+          test -f _site/pipetools/js/search/searchController.js
+          test -f _site/pipetools/js/svg/touchZoomHelper.js
+          test -f _site/spl2-bundle/spl2_master.html
+          test -f _site/data/indexes/component-search.index.json
+          test -f _site/data/normalized/valves.json
+
+          if [ -d _site/docs/Pipedata/Database ]; then
+            echo "ERROR: Raw source database tree must not be published to Pages"
+            exit 1
+          fi
+
+          cat > _site/index.html << 'EOF'
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1" />
+            <meta http-equiv="refresh" content="0; url=./pipetools/" />
+            <title>PipeTools Suite</title>
+          </head>
+          <body style="font-family:system-ui,sans-serif;padding:24px;background:#0b1120;color:#e2e8f0">
+            <h1>PipeTools Suite</h1>
+            <p><a href="./pipetools/" style="color:#60a5fa">Open PipeTools Suite</a></p>
+            <p><a href="./studio/" style="color:#60a5fa">Open Pipe Component Studio</a></p>
+          </body>
+          </html>
+          EOF
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
