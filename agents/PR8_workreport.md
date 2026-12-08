@@ -338,3 +338,7 @@ Exact B4 head a955f74: all four workflows success. Existing parity test bypasses
 ### Next two tasks
 1. PS-C2-C2: actual 3 route archive/reload roundtrips, 6 route/viewport combinations, signed reaction and source identity parity, actual worker equivalence and 3 critical + 2 general falsifiers. Correct observed divergences, not isolated solver enhancements.
 2. PS-C2-D: final engineering reconciliation and independent IR request: six benchmark states plus component-level checks, exact-head all workflow results, 3-level UI/DB/technical assessment; owner disposition, no merge without explicit approval. Prefer external skeptical review to self-certification once integrated route work is complete.
+
+
+## PS-C2-C2 — user-route persistence and signed record interoperability
+B4/C1 exact report head 8af1930 all five workflows success. C2 inspect actual archive/save/download and portable project paths. Correct captured linked selected-case leakage into base settings, preserve imported canonical contact normals, preserve selected source/case/revision in immutable records, select actual rack line result and reuse displayed linked result for record rather than rerun on click. Browser diagnostics to exercise actual full UI, native download and IndexedDB. No additional release gate. Independent review requires distinct authorized reviewer; exposed contributor self-review not blind acceptance.

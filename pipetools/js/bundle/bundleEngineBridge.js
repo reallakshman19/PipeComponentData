@@ -46,13 +46,13 @@ export function buildLoopSyncFromSectionLine(line = {}, sdState = {}, isSI = tru
   };
 }
 
-export function renderScreening2dSubView(bState, sdState = {},assets={}) {
+export function renderScreening2dSubView(bState, sdState = {},assets={},linked=null) {
   const scr = {
     mode: 'L_SHAPE', legA_ft: 20, legB_ft: 40, offset_ft: 10, load_lbf: 500,
     w_lbf_ft: 40, pointA_ft: 12, tOperateF: 300, odIn: 8.625, wtIn: 0.322, material: 'Carbon Steel', allowablePsi: 20000,includeGravity:false,restraintPolicy:'ASSUME_ENDPOINT_ANCHORS',tInstallF:70, ...(bState.screening2d||{}),
   };
   const mode = scr.mode || 'L_SHAPE';
-  if(mode==='RACK_LINKED_STATIC')return renderLinkedRackStatic(scr,sdState,assets);
+  if(mode==='RACK_LINKED_STATIC')return renderLinkedRackStatic(scr,sdState,assets,linked);
   const sec=circularSection({od:scr.odIn,wall:scr.wtIn});
   const mat=resolveMaterialProperties(scr.material,scr.tOperateF,scr.tInstallF,{modulusPsi:scr.modulusPsi,expansionInPer100ft:scr.expansionInPer100ft,allowFamilyScreening:scr.allowFamilyScreening});
   const E=mat?.E_psi,I=sec?.inertia,Z=sec?.sectionModulus;

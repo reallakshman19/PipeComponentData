@@ -39,6 +39,8 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
   const tab = bState.activeSubTab || 'loop';
   const tabMeta = BUNDLE_SUBTABS.find((t) => t.id === tab) ?? BUNDLE_SUBTABS[0];
   const solved = solveActiveTab(tab, bState);
+  const assets={pipeRows:state.pipeCatalogRows??[],flangeRows:state.flangeCatalogRows??[]};
+  let linked=null;if(tab==='screening2d'&&bState.screening2d?.mode==='RACK_LINKED_STATIC'){try{linked=solveLinkedRackStatic(state.sectionDesigner,bState.screening2d?.rackCaseId??'BASE',assets);}catch(e){linked={warnings:[e.message]};}}
   pushDiagnostic(state.bundleState, tabMeta.label, solved);
 
   const navHtml = BUNDLE_SUBTABS.map((t) => `<button class="bundle-nav-btn ${t.id === tab ? 'active' : ''}" type="button" data-bundle-nav="${t.id}"><span>${esc(t.label)}</span></button>`).join('');
@@ -67,11 +69,11 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
           <button class="detail-icon-btn" type="button" data-bundle-unit-toggle="true">Switch to ${bState.units === 'SI' ? 'Imperial' : 'SI'}</button>
         </div>
       </header>
-      <div class="bundle-viewport">${banner}${renderSubViewBody(tab, bState, solved, state.sectionDesigner, {pipeRows:state.pipeCatalogRows??[],flangeRows:state.flangeCatalogRows??[]})}</div>
+      <div class="bundle-viewport">${banner}${renderSubViewBody(tab, bState, solved, state.sectionDesigner, assets, linked)}</div>
     </section>
   </div>`;
 
-  bindBundleEvents(host, bState, actions, state.sectionDesigner,{pipeRows:state.pipeCatalogRows??[],flangeRows:state.flangeCatalogRows??[]});
+  bindBundleEvents(host, bState, actions, state.sectionDesigner,assets,linked);
   void mountAndDrawBundleCanvases(tab, solved, state.settings?.theme ?? 'dark', (id, val) => {
     const converted = bState.units === 'SI' ? Number(convertOut(Number(val), 'lenLg', true).toFixed(3)) : Number(val);
     if (id === 'loop_inp_w') actions.updateBundleState?.((prev) => ({ ...prev, loop: { ...prev.loop, w: converted } }));
@@ -90,18 +92,18 @@ function solveActiveTab(tab, bState) {
   return { valid: true };
 }
 
-function renderSubViewBody(tab, bState, solved, sdState,assets) {
+function renderSubViewBody(tab, bState, solved, sdState,assets,linked) {
   if (tab === 'loop') return renderLoopSubView(bState, solved);
   if (tab === 'rack') return renderRackSubView(bState, solved);
   if (tab === 'simp') return renderSimpSubView(bState, solved);
-  if (tab === 'screening2d') return renderScreening2dSubView(bState, sdState,assets);
+  if (tab === 'screening2d') return renderScreening2dSubView(bState, sdState,assets,linked);
   if (tab === 'db') return renderDbSubView(bState);
   if (tab === 'config') return renderConfigSubView(bState);
   return renderDebugSubView(bState);
 }
 
-function bindBundleEvents(host, bState, actions, sdState,assets) {
- bindEngineeringOutput(host,()=>{const r=solveLinkedRackStatic(sdState,bState.screening2d?.rackCaseId??'BASE',assets);return {details:{workspace:'LINKED_SIMPLIFIED',sourceId:r.id,geometry:r.geometry,inputs:r.spec,result:r.result,warnings:r.warnings},output:r.output};});
+function bindBundleEvents(host, bState, actions, sdState,assets,linked) {
+ if(linked)bindEngineeringOutput(host,()=>({details:{workspace:'LINKED_SIMPLIFIED',sourceId:linked.id,selectedCaseId:linked.caseId,geometry:linked.geometry,inputs:linked.spec,result:linked.result,warnings:linked.warnings},output:linked.output}));
   host.querySelectorAll('[data-bundle-nav]').forEach((btn) => btn.addEventListener('click', () => {
     actions.updateBundleState?.((prev) => setBundleSubTab(prev, btn.dataset.bundleNav));
   }));

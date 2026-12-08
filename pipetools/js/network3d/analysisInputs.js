@@ -53,11 +53,11 @@ export function networkFrameSettings(n3={},geometry={}){
  const base={...Object.fromEntries(Object.entries(n3.frameSettings??{}).filter(([,v])=>supplied(v))),arcMaxAngleDeg:n3.arcMaxAngleDeg??5};
  if(n3.pressureSurfaces)base.pressureSurfaces=n3.pressureSurfaces.filter(s=>s.segmentId||s.kind!=='CLOSED_END');
  if(finite(n3.framePressureMPa))base.pressureMPa=n3.framePressureMPa;
- const contacts=n3.contacts?.filter(c=>c.nodeId&&(geometry.nodes??[]).some(n=>n.id===c.nodeId)).map(c=>c.axis==='CUSTOM'?{...c,normal:c.normal??[c.nx??null,c.ny??null,c.nz??null]}:{...c,normal:undefined});
+ const contacts=n3.contacts?.map(c=>c.axis==='CUSTOM'?{...c,normal:c.normal??[c.nx??null,c.ny??null,c.nz??null]}:['x','y','z'].includes(c.axis)?{...c,normal:undefined}:{...c});
  if(contacts){
   base.contacts=contacts;
   base.nodeOverrides={...base.nodeOverrides};
-  for(const c of contacts){if(c.axis==='CUSTOM')continue;const old=base.nodeOverrides[c.nodeId]??{};base.nodeOverrides[c.nodeId]={...old,restraint:{...old.restraint,[c.axis]:false}};}
+  for(const c of contacts){if(!['x','y','z'].includes(c.axis)||!(geometry.nodes??[]).some(n=>n.id===c.nodeId))continue;const old=base.nodeOverrides[c.nodeId]??{};base.nodeOverrides[c.nodeId]={...old,restraint:{...old.restraint,[c.axis]:false}};}
  }
  return base;
 }
