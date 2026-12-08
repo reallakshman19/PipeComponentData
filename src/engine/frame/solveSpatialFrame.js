@@ -141,7 +141,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
       bendingFactors:e.s.meta?.bendFactors?{y:e.s.meta.bendFactors.sifOutOfPlane??e.s.meta.bendingStressFactor??1,z:e.s.meta.bendFactors.sifInPlane??e.s.meta.bendingStressFactor??1}:null,
     });
     return [e.s.id, {
-      sectionRecovery,
+      sectionRecovery,bendFactors:e.s.meta?.bendFactors??null,
       nominalMaxEquivalentStressMPa: sectionRecovery.governing.nominalEquivalentStressMPa,
       governingPositionMm: sectionRecovery.governing.positionMm,
       intensifiedMaxEquivalentStressMPa:sectionRecovery.governingIntensified.intensifiedEquivalentStressMPa,

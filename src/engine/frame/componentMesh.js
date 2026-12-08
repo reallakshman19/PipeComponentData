@@ -1,5 +1,6 @@
 import { resolveComponentMass } from '../props/componentMass.js';
-import { cross,dot } from './stiffness3d.js';
+import { weldingElbowFactors,B31J_ELBOW_METHOD } from '../props/bendFactors.js';
+import { cross,dot,resolveSegmentMechanics } from './stiffness3d.js';
 const vec=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
 const add=(a,b)=>a.map((v,i)=>v+b[i]);
@@ -33,7 +34,15 @@ export function prepareComponentMesh(geometry,settings={}){
    const count=Math.max(2,Math.ceil(Math.abs(arc.sweepRad)*180/Math.PI/maxAngle));
    if(count>4096)throw Error('Arc mesh exceeds 4096 members; increase mesh angle.');
    const factor=meta.bendingFlexibility??settings.bendingFlexibility??1;
-   const df=meta.bendFactors;
+   let df=meta.bendFactors;
+   if(meta.bendFactorMethod===B31J_ELBOW_METHOD){
+    const attached=(geometry.segments??[]).some(other=>other.id!==s.id&&[other.startNodeId,other.endNodeId].some(id=>id===s.startNodeId||id===s.endNodeId)&&(['FLANGE','RIGID'].includes(String(other.type).toUpperCase())||other.meta?.rigid===true));
+    let result;
+    if(attached)result={factors:null,warnings:['Unflanged bend method is not applicable to a directly attached flange or rigid link.']};
+    else {const pressure=settings.pressureMPa??meta.pressureMPa;let E=null;try{if(meta.bendPressureCorrection==='YES')E=resolveSegmentMechanics({...s,meta:{...meta,bendFactors:null}},R*Math.abs(arc.sweepRad),settings).E;}catch(error){warnings.push(s.id+': '+error.message);}
+     result=weldingElbowFactors({odMm:meta.pipe?.od_mm??meta.od_mm??s.diameter,wallMm:meta.pipe?.wall_mm??meta.wall_mm??s.thickness,bendRadiusMm:R,sweepRad:arc.sweepRad,pressureCorrection:meta.bendPressureCorrection,pressureMPa:pressure,modulusMPa:E});}
+    warnings.push(...result.warnings.map(w=>s.id+': '+w));if(result.factors)df=result.factors;else warnings.push(s.id+': automatic bend factors unavailable; supplied or nominal frame factors retained.');
+   }
    if(df){if(![df.flexibilityInPlane??factor,df.flexibilityOutOfPlane??factor,df.sifInPlane??1,df.sifOutOfPlane??1].every(v=>Number.isFinite(v)&&v>0))throw Error('Invalid directional bend factors on '+s.id);
     if(!df.source?.trim())warnings.push(s.id+': directional bend factors are user inputs without recorded source/edition.');}
    const sif=meta.bendingStressFactor??settings.bendingStressFactors?.[type]??1;
