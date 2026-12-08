@@ -37,7 +37,7 @@ export function solvePhysicalBeam(input={}){
   const unavailable=(status,message)=>({status,warnings:[message],reactionsBySiteId:{},releasedSiteIds:[],twoWaySiteIds:supports.filter(s=>s.twoWay).map(s=>s.siteId),iterations:0,totalForceN:loads.reduce((a,l)=>a+(Number.isFinite(l.forceN)?l.forceN:0),0)});
   if(!supports.length)return unavailable('NO_SUPPORT','No supports are defined.');
   if(supports.some(s=>!Number.isFinite(s.chainageMm)||!Number.isFinite(s.settlementMm??0)||!Number.isFinite(s.gapMm??0)||(s.gapMm??0)<0||(s.stiffnessNPerMm!=null&&!positive(s.stiffnessNPerMm))))return unavailable('UNDEFINED','Invalid support geometry or stiffness.');
-  if(loads.some(l=>!Number.isFinite(l.forceN)||(l.chainageMm==null?!(Number.isFinite(l.startMm)&&Number.isFinite(l.endMm)&&l.endMm>l.startMm):!Number.isFinite(l.chainageMm))))return unavailable('UNDEFINED','Invalid load geometry or magnitude.');
+  if(loads.some(l=>(l.chainageMm==null?!(Number.isFinite(l.forceN)&&l.momentNmm==null&&Number.isFinite(l.startMm)&&Number.isFinite(l.endMm)&&l.endMm>l.startMm):!Number.isFinite(l.chainageMm)||!(Number.isFinite(l.forceN)||Number.isFinite(l.momentNmm))||(l.forceN!=null&&!Number.isFinite(l.forceN))||(l.momentNmm!=null&&!Number.isFinite(l.momentNmm)))))return unavailable('UNDEFINED','Invalid load geometry or magnitude.');
   if(sections.some(s=>!(Number.isFinite(s.startMm)&&Number.isFinite(s.endMm)&&s.endMm>s.startMm&&positive(s.EI_Nmm2))))return unavailable('UNDEFINED','Invalid section stiffness interval.');
   if(new Set(supports.map(s=>s.siteId)).size!==supports.length||new Set(supports.filter(s=>s.stiffnessNPerMm==null).map(s=>s.chainageMm)).size!==supports.filter(s=>s.stiffnessNPerMm==null).length)return unavailable('UNDEFINED','Duplicate rigid supports require an explicit shared reaction/stiffness model.');
   const xs=unique([...supports.map(s=>s.chainageMm),...loads.flatMap(l=>l.chainageMm!=null?[l.chainageMm]:[l.startMm,l.endMm]),...sections.flatMap(s=>[s.startMm,s.endMm])]);
@@ -47,6 +47,7 @@ export function solvePhysicalBeam(input={}){
     const x0=xs[i],x1=xs[i+1],L=x1-x0,mid=(x0+x1)/2;
     const matched=sections.filter(s=>mid>=s.startMm&&mid<s.endMm);
     if(matched.length>1)return unavailable('UNDEFINED','Overlapping section stiffness intervals.');
+    if(sections.length&&!matched.length)return unavailable('UNDEFINED','Explicit section stiffness is missing for part of the beam.');
     const EI=matched[0]?.EI_Nmm2??input.EI_Nmm2;
     if(!positive(EI))return unavailable('UNDEFINED','Physical EI is missing for part of the beam.');
     const q=-loads.filter(l=>l.chainageMm==null&&mid>=l.startMm&&mid<l.endMm).reduce((v,l)=>v+l.forceN/(l.endMm-l.startMm),0);
@@ -54,8 +55,9 @@ export function solvePhysicalBeam(input={}){
     ix.forEach((a,j)=>{f[a]+=p[j];ix.forEach((b,kj)=>addSparse(K,a,b,k[j][kj]));});
     elements.push({x0,x1,L,EI,q,ix});
   }
-  for(const l of loads)if(l.chainageMm!=null)f[ids.get(l.chainageMm)]-=l.forceN;
-  const totalForceN=loads.reduce((a,l)=>a+l.forceN,0),tolN=input.forceToleranceN??Math.max(1e-7,loads.reduce((a,l)=>a+Math.abs(l.forceN),0)*1e-9),tolMm=input.displacementToleranceMm??1e-7;
+  // External couples are positive counterclockwise, consistent with the rotation DOF.
+  for(const l of loads)if(l.chainageMm!=null){const d=ids.get(l.chainageMm);f[d]-=l.forceN??0;f[d+1]+=l.momentNmm??0;}
+  const totalForceN=loads.reduce((a,l)=>a+(l.forceN??0),0),totalAppliedMomentNmm=loads.reduce((a,l)=>a+(l.momentNmm??0),0),tolN=input.forceToleranceN??Math.max(1e-7,loads.reduce((a,l)=>a+Math.abs(l.forceN??0),0)*1e-9),tolMm=input.displacementToleranceMm??1e-7;
   const active=new Set(supports.map(s=>s.siteId)),bilateral=s=>s.twoWay||input.liftOff===false,target=s=>(s.settlementMm??0)-(s.gapMm??0);
   let solved,reactions,rotations,iterations=0,converged=false;
   const history=new Set();
@@ -94,6 +96,6 @@ export function solvePhysicalBeam(input={}){
   const supportDisplacementsMm=Object.fromEntries(supports.map(s=>[s.siteId,u[ids.get(s.chainageMm)]]));
   const releasedSiteIds=supports.filter(s=>!active.has(s.siteId)).map(s=>s.siteId);
   const forceResidualN=Object.values(reactions).reduce((a,b)=>a+b,0)-totalForceN;
-  const momentResidualNmm=supports.reduce((a,s)=>a+reactions[s.siteId]*s.chainageMm+(rotations[s.siteId]??0),0)-loads.reduce((a,l)=>a+l.forceN*(l.chainageMm??(l.startMm+l.endMm)/2),0);
-  return {status:'CALCULATED',method:'PHYSICAL_EULER_BERNOULLI_BEAM',reactionsBySiteId:reactions,rotationReactionsNmm:rotations,supportDisplacementsMm,releasedSiteIds,twoWaySiteIds:supports.filter(bilateral).map(s=>s.siteId),iterations:iterations+1,totalForceN,unresolvedMomentNmm:momentResidualNmm,forceResidualN,memberResults,maxMoment:extreme('momentNmm'),maxDisplacement:extreme('displacementMm')};
+  const momentResidualNmm=supports.reduce((a,s)=>a+reactions[s.siteId]*s.chainageMm+(rotations[s.siteId]??0),0)-loads.reduce((a,l)=>a+(l.forceN??0)*(l.chainageMm??(l.startMm+l.endMm)/2),0)+totalAppliedMomentNmm;
+  return {status:'CALCULATED',method:'PHYSICAL_EULER_BERNOULLI_BEAM',reactionsBySiteId:reactions,rotationReactionsNmm:rotations,supportDisplacementsMm,releasedSiteIds,twoWaySiteIds:supports.filter(bilateral).map(s=>s.siteId),iterations:iterations+1,totalForceN,totalAppliedMomentNmm,unresolvedMomentNmm:momentResidualNmm,forceResidualN,memberResults,maxMoment:extreme('momentNmm'),maxDisplacement:extreme('displacementMm')};
 }

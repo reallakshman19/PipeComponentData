@@ -39,3 +39,27 @@ test('general falsifier: archived validation is not treated as current project c
   const h=renderSpanWorkbench({spanProjectMetadata:{name:'<img src=x>'},spanInput:{gravityCase:'EMPTY'}});
   assert.doesNotMatch(h,/<img src=x>/);assert.match(h,/tested revision 1b9d5773/);assert.match(h,/EMPTY<\/option>/);
 });
+
+test('critical: sizing keeps only its reference sketch and analysis owns actual drawing',async()=>{
+  const {renderSpanLayout}=await import('../pipetools/js/pipeSpan/workstationLayout.js');
+  const a=run(handSamples[0]);
+  const h=renderSpanLayout({state:{},input:a.basis.input,result:a.basis,analysis:a,regions:{drawing:'<svg data-physical></svg>',notes:'',sections:'',supportsEditor:'',loads:'',stiffness:'',reactions:'',sectionResults:'',componentResults:'',stressResults:'',bearing:''},toolbar:'',pipe:'',advanced:'',sizingCards:'',sizingResults:'',sketch:'<svg data-reference></svg>',detail:'',trace:'',handoff:''});
+  const sizing=h.split('id="span-mode-sizing"')[1].split('id="span-mode-analysis"')[0];
+  assert.match(sizing,/data-reference/);assert.doesNotMatch(sizing,/data-physical|data-span-live-drawing/);
+  assert.match(h.split('id="span-mode-analysis"')[1],/data-physical/);
+  assert.equal((h.match(/data-physical/g)??[]).length,1);
+});
+test('critical: custom operating service stays custom in reference drawing',async()=>{
+  const {extractSpanDrawingModel}=await import('../pipetools/js/svg/pipeSpanDraftingSpecs.js');
+  const result={input:{service:'CUSTOM',gravityCase:'OPERATING'},row:{odMm:200,thicknessMm:10}};
+  assert.equal(extractSpanDrawingModel(result).service,'CUSTOM');
+  assert.equal(extractSpanDrawingModel({...result,input:{...result.input,gravityCase:'HYDROTEST'}}).service,'HYDROTEST');
+  assert.equal(extractSpanDrawingModel({...result,input:{...result.input,gravityCase:'EMPTY'}}).service,'EMPTY');
+});
+test('critical: reaction focus resolves the matching reaction cell, not local bearing',async()=>{
+  const {resolveDrawingFocus}=await import('../pipetools/js/pipeSpan/drawingSelection.js');
+  const model=run(handSamples[0]).model;
+  const id=model.supports[1].siteId;
+  assert.deepEqual(resolveDrawingFocus({spanTarget:'reaction',siteId:id},model),{result:'reactions',support:id,selector:'[data-span-reaction-index="1"]'});
+  assert.equal(resolveDrawingFocus({spanTarget:'support',siteId:id},model).editor,'supports');
+});

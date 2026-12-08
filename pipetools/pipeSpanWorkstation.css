@@ -214,11 +214,25 @@ html[data-theme=dark] .span-status.span-attention strong,html[data-theme=dark] .
   .span-workstation .span-result-grid { grid-template-columns:minmax(0,1fr); }
 }
 
-/* One mounted physical drawing shared by both modes. */
+/* Physical drawing belongs only to Beam analysis. */
 .span-canvas [data-span-drawing-slot="analysis"],.span-canvas [data-span-live-drawing] { min-height:0; min-width:0; display:flex; flex-direction:column; flex:1; }
-.span-canvas [data-span-drawing-slot="sizing"] [data-span-live-drawing] { min-height:340px; max-height:500px; }
-.span-canvas [data-span-drawing-slot="sizing"] .pipe-span-physical-drawing { max-height:450px; }
+.span-workstation .span-sizing-sketch { width:100%; overflow:auto; }
+.span-workstation .span-sizing-sketch .svg-card { width:100%; max-width:100%; }
+.span-workstation .span-sizing-sketch svg { display:block; max-height:none; }
+@media(max-width:760px){ .span-workstation .span-sizing-sketch .svg-card { min-width:560px; } }
 .span-workstation svg [data-span-target] { cursor:pointer; user-select:none; }
 .span-workstation svg [data-span-target]:hover,.span-workstation svg [data-span-target]:focus,.span-workstation svg .span-entity-selected { filter:drop-shadow(0 0 2px #38bdf8); }
 .span-workstation .span-focus-field { outline:2px solid #38bdf8; outline-offset:2px; }
 .span-workstation #span-support-move[aria-pressed=true] { border-color:#f59e0b;color:#f59e0b; }
+
+/* Five modes share one compact header row; preserve access to every tab. */
+@media(min-width:1200px) and (max-width:1450px){
+ .span-workstation .span-overview-row {grid-template-columns:minmax(0,390px) minmax(0,1fr);}
+ .span-workstation .span-mode-tabs {min-width:0;overflow-x:auto;scrollbar-width:none;}
+ .span-workstation .span-mode-tabs button {font-size:11px;padding:5px 4px;white-space:nowrap;}
+ .span-workstation .span-metric,.span-workstation .span-status {padding:3px 5px;gap:1px;line-height:1.2;}
+ .span-workstation .span-metric-value {display:grid;gap:1px;}
+ .span-workstation .span-metric-value strong,.span-workstation .span-status strong {font-size:14px;}
+ .span-workstation .span-overview-row .span-status {grid-template-columns:minmax(0,1fr);}
+ .span-workstation .span-overview-row .span-status>span {grid-column:auto;}
+}

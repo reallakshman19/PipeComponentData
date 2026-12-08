@@ -21,7 +21,7 @@ export async function exerciseDrawingAndCaseEdits(page,workspace){
  const profile=svg.locator('[data-pipe-profile="true"]');
  assert.equal(await profile.count(),1);assert.equal(await profile.getAttribute('data-start-od-mm'),'200');assert.equal(await profile.getAttribute('data-end-od-mm'),'100');
  assert.equal(await svg.locator('[data-span-mesh-line="true"][visibility="hidden"]').count(),8);
- await mode('sizing');assert.equal(await $('#span-mode-sizing .pipe-span-physical-drawing svg').count(),1);assert.equal(await profile.getAttribute('data-end-od-mm'),'100');
+ await mode('sizing');assert.equal(await $('#span-mode-sizing .pipe-span-physical-drawing svg').count(),0);assert.equal(await $('#span-mode-sizing .span-sizing-sketch svg:visible').count(),1);assert.equal(await svg.isVisible(),false);assert.equal(await profile.getAttribute('data-end-od-mm'),'100');
  await mode('analysis');await svg.locator('text[data-span-target="reducer"]').click();assert.equal(await page.locator(':focus').getAttribute('data-section-field'),'endOdMm');
  await edit('[data-section-index="0"][data-section-field="endOdMm"]',120);assert.equal(await profile.getAttribute('data-end-od-mm'),'120');
  await svg.screenshot({path:path.join(workspace,'actual-reducer-edited.png')});
@@ -54,5 +54,33 @@ export async function exerciseDrawingAndCaseEdits(page,workspace){
  assert.equal(thermal.status,'CALCULATED');near(thermal.peakAxialStressMPa,-27.7e6*psi*2.7/1200);near(thermal.freeExpansionMm,13.5);near(thermal.forceResidualN,0);near(thermal.maxRestraintDisplacementMm,0);
  await $('[data-span-result="stress"]').click();assert.match(await $('#span-result-stress').innerText(),/Axial thermal and combined normal stress/);
  await page.screenshot({path:path.join(workspace,'actual-thermal-case.png')});
+ await editor('advanced');await edit('#span-combinedNormalStressLimitMPa',10);assert.equal(await $('#span-diagnostic-shortcut').getAttribute('data-limits-exceeded'),'true');
+ await editor('supports');await select('#span-support-select','S2');await $('[data-support-id="S2"][data-support-field="fixedRotation"]').check();await wait();
+ await edit('[data-support-id="S2"][data-support-field="bearingLengthMm"]',200);await edit('[data-support-id="S2"][data-support-field="bearingWidthMm"]',25);
+ await $('[data-span-result="reactions"]').click();assert.match(await $('#span-result-reactions').innerText(),/Restraint moment/);
+ await $('[data-span-result="bearing"]').click();assert.match(await $('#span-result-bearing').innerText(),/200/);assert.match(await $('#span-result-bearing').innerText(),/25/);
+ await mode('compare');assert.match(await $('#span-compare-content').innerText(),/Governing case envelope/);assert.match(await $('#span-compare-content').innerText(),/HYDROTEST/);
+ const envelopeReport=await saveReport('interactive-envelope.json');assert.equal(envelopeReport.envelope.governing.length,11);assert.equal(envelopeReport.supports[1].bearing.lengthMm,200);
+ await mode('vibration');assert.match(await $('[data-span-frequency-status]').innerText(),/CALCULATED/);assert.match(await $('[data-span-fit-status]').innerText(),/UNDEFINED/);
+ await select('[data-fit-field="phase"]','LIQUID');await edit('[data-fit-field="velocityMps"]',3);
+ assert.match(await $('[data-span-fit-status]').innerText(),/CALCULATED/);assert.equal(await $('#span-mode-vibration svg:visible').count(),1);assert.equal(await svg.isVisible(),false);
+ const vib=await saveReport('interactive-vibration.json');assert.equal(vib.cases[0].vibration.frequency.modes.length,3);assert.ok(vib.cases[0].vibration.fit.governing.lof>0);
+ await select('#span-gravityCase','HYDROTEST');assert.match(await $('[data-span-fit-status]').innerText(),/UNDEFINED/);assert.match(await $('[data-span-frequency-status]').innerText(),/CALCULATED/);
+ await select('#span-gravityCase','OPERATING');assert.match(await $('[data-span-fit-status]').innerText(),/CALCULATED/);
+ await page.screenshot({path:path.join(workspace,'actual-vibration-fit.png')});
+ await mode('analysis');await editor('loads');await $('#span-point-add').click();await wait();await edit('[data-point-index="0"][data-point-field="chainageM"]',3);await edit('[data-point-index="0"][data-point-field="momentNmm"]',1000000);
+ assert.equal(await svg.locator('[data-point-moment]').count(),1);const momentReport=await saveReport('interactive-applied-moment.json');assert.equal(momentReport.result.totalAppliedMomentNmm,1000000);
+ assert.ok(momentReport.engineeringTrace.some(t=>t.id==='beam-moment'));await $('[data-point-delete="0"]').click();await wait();
+ await mode('report');assert.match(await $('#span-report-vibration-trace').innerText(),/OPERATING/);await mode('analysis');await editor('supports');
+
+ // Independent UI route: reset explicit supports to declared automatic bays.
+ await $('#span-support-auto').click();await wait();assert.equal(await $('#span-support-positions').inputValue(),'');
+ await edit('#span-cont-csv','3,3');assert.equal(await svg.locator('[data-support-id]').count(),3);
+ await editor('pipe');await $('#span-section-add').click();await wait();await $('#span-reducer-add').click();await wait();
+ await edit('[data-section-index="1"][data-section-field="startM"]',2);await edit('[data-section-index="1"][data-section-field="endM"]',3);
+ await $('[data-span-split-reducer="1"]').click();await wait();assert.equal(await $('[data-section-record]').count(),3);
+ await editor('loads');await $('#span-component-add').click();await wait();await edit('[data-component-index="0"][data-component-field="chainageM"]',4);await edit('[data-component-index="0"][data-component-field="massKg"]',100);
+ await select('[data-component-index="0"][data-component-field="stiffnessMode"]','USER_EI');await edit('[data-component-index="0"][data-component-field="stiffnessLengthM"]',1);await edit('[data-component-index="0"][data-component-field="bendingEI_Nmm2"]',1e13);
+ const componentReport=await saveReport('interactive-component-EI.json');assert.equal(componentReport.status,'CALCULATED');assert.ok(componentReport.sections.some(s=>s.stiffnessBasis==='COMPONENT_USER_EI'&&s.EI_Nmm2===1e13));
  console.log('DRAWING_CASE_PROOF '+JSON.stringify({reducerBothModes:true,endpointEdit:true,movePreview:true,cancel:true,undo:true,redo:true,cases:rows,axialStressMPa:thermal.peakAxialStressMPa,combinedMPa:thermal.peakCombined.absoluteMPa,forceResidualN:thermal.forceResidualN}));
 }

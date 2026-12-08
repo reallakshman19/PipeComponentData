@@ -1,7 +1,10 @@
+import {physicalSpanTrace,vibrationTrace} from './engineeringTrace.js';
 import {effectiveSpanAssets} from './project.js';
-import {analyzeSpan} from './spanAnalysis.js';
+import {renderVibrationInputs,renderVibrationResults,bindVibrationInputs} from './vibrationView.js';
+import {compareGravityCases,analyzeSpan} from './spanAnalysis.js';
 import {renderSpanWorkbench,bindSpanWorkbench,renderSpanCaseComparison} from './workbenchView.js';
 import {renderSpanLayout,bindSpanLayout,spanViewState,captureSpanFocus} from './workstationLayout.js';
+import {MATERIAL_MODULUS} from '../../../src/engine/props/materialCurves.js';
 import {catalogSpanRows} from './engineeringBasis.js';
 import {
   calculatePipeSpan, calculatePipeSpanDetailRows, getPipeSpanSchedules,
@@ -45,12 +48,15 @@ export function renderPipeSpanMain(state, actionOrSvg, maybeSvg) {
   const theme = state.settings?.theme ?? 'dark';
   const viewState={...state,pipeCatalogRows:assets.pipeRows,spanComponentRows:assets.componentRows};
   const regions=renderContinuousSpanRegions(viewState,result,analysis);
+  let caseCache;
+  const getCases=()=>caseCache??(caseCache=compareGravityCases(state.spanInput,assets,analysis,true));
   captureSpanFocus(target,view);
-  target.innerHTML=renderSpanLayout({view,state,input,result,analysis,regions,toolbar:renderSpanWorkbench(state),pipe:inputPanel(input,result.row,viewState.pipeCatalogRows??[]),advanced:advancedPanel(input),sizingCards:resultCards(result),sizingResults:resultTable(result),sketch:result.status==='CALCULATED'?pipeSpanSvg(result,{theme}):'<p class="span-empty">Check geometry.</p>',detail:input.showDetailed?(detailRows.length?renderPipeSpanDetailTable(detailRows):'<p class="span-empty" data-span-detail-empty>No matching catalogue rows in the selected source.</p>'):'',trace:traceTable(result.formulaTrace),handoff:handoffBanner(input)});
+  target.innerHTML=renderSpanLayout({view,state,input,result,analysis,regions,vibrationInputs:renderVibrationInputs(input),toolbar:renderSpanWorkbench(state),pipe:inputPanel(input,result.row,viewState.pipeCatalogRows??[]),advanced:advancedPanel(input),sizingCards:resultCards(result),sizingResults:resultTable(result),sketch:result.status==='CALCULATED'?pipeSpanSvg(result,{theme}):'<p class="span-empty">Check geometry.</p>',detail:input.showDetailed?(detailRows.length?renderPipeSpanDetailTable(detailRows):'<p class="span-empty" data-span-detail-empty>No matching catalogue rows in the selected source.</p>'):'',trace:traceTable(result.formulaTrace),physicalTrace:traceTable(physicalSpanTrace(analysis)),handoff:handoffBanner(input)});
   bindPipeSpanInputs(target,actions,input,result.row,assets);
   bindContinuousSpanEvents(target,viewState,actions,analysis);
-  bindSpanWorkbench(target,state,actions,analysis,assets);
-  bindSpanLayout(target,view,analysis,()=>renderSpanCaseComparison(state,analysis,assets));
+  bindVibrationInputs(target,input,actions);
+  bindSpanWorkbench(target,state,actions,analysis,assets,getCases);
+  bindSpanLayout(target,view,analysis,()=>renderSpanCaseComparison(state,analysis,assets,getCases()),()=>renderVibrationResults(getCases().find(c=>c.name===(input.gravityCase??'OPERATING')).vibration),()=>traceTable(vibrationTrace(getCases())));
 }
 
 function handoffBanner(input) {
@@ -85,7 +91,10 @@ function inputPanel(input,row,pipeRows) {
       <label ${input.service==='WATER'?'':'hidden'}>Operating water density (kg/m³)<input id="span-waterDensityKgM3" type="number" min="0" step="any" value="${esc(input.waterDensityKgM3)}"></label>
       <label ${input.service==='VAPOUR'?'':'hidden'}>Operating gas density (kg/m³)<input id="span-vapourDensityKgM3" type="number" min="0" step="any" value="${esc(input.vapourDensityKgM3)}"></label>
       <label>Insulation<select id="span-insulation">${options(['BARE', 'INSULATED'], input.insulation)}</select></label>
-      <label>Reference material<select id="span-material">${options(['CS', 'SS'], input.material)}</select></label>
+      <label>QMS reference family<select id="span-material">${options(['CS', 'SS'], input.material)}</select></label>
+      <label>Material grade / specification<input id="span-materialGrade" value="${esc(input.materialGrade??'')}" placeholder="Enter grade"></label>
+      <label>Material curve<select id="span-materialCurveKey">${options(['FAMILY',...new Set([...(input.materialCurveKey&&input.materialCurveKey!=='FAMILY'?[input.materialCurveKey]:[]),...Object.keys(MATERIAL_MODULUS.values).filter(k=>MATERIAL_MODULUS.values[k].some(Number.isFinite))])],input.materialCurveKey??'FAMILY')}</select></label>
+      <label>Property source / reference<input id="span-materialPropertySource" value="${esc(input.materialPropertySource??'')}" placeholder="Density / allowable source"></label>
       <label>Operating temperature (°C)<input id="span-temperatureC" type="number" step="any" value="${esc(input.temperatureC??'')}"></label>
       <label>Elastic modulus basis<select id="span-modulusBasis">${options(['AUTO','MATERIAL_TABLE','USER_ENTERED'],input.modulusBasis??'AUTO')}</select></label>
       <details class="span-optional span-field-heading"><summary>Hydrotest / empty case properties</summary><div class="span-fields">
@@ -105,12 +114,12 @@ function inputPanel(input,row,pipeRows) {
 function advancedPanel(input){
   const constants=PIPE_SPAN_CONSTANT_FIELDS.filter(f=>!['allowableStressNmm2','allowableDeflectionMm','waterDensityKgM3','vapourDensityKgM3'].includes(f.key)).map(f=>inputNumber(f,input[f.key])).join('');
   return `<section class="span-pipe-inputs"><h4>Material and load properties</h4><div class="span-fields pipe-span-inputs">
-      <h4 class="span-field-heading">Axial thermal expansion</h4>
-      <label>Axial thermal mode<select id="span-thermalAxialMode">${options(['OFF','FREE','RESTRAINTS'],input.thermalAxialMode??'OFF')}</select></label>
-      <label>Installation temperature (°C)<input id="span-installationTemperatureC" type="number" step="any" value="${esc(input.installationTemperatureC??'')}"></label>
-      <label>Manual expansion (µm/m/°C)<input id="span-thermalExpansionMicroPerC" type="number" step="any" value="${esc(input.thermalExpansionMicroPerC??'')}" placeholder="Material curve"></label>
-      <label>Combined normal stress limit (MPa)<input id="span-combinedNormalStressLimitMPa" type="number" step="any" value="${esc(input.combinedNormalStressLimitMPa??'')}" placeholder="Optional"></label>
-      <p class="span-small span-field-heading">Select axial fixity independently in Supports. Elastic axial estimate; no buckling or beam-column coupling.</p>
+      <h4 class="span-field-heading" data-span-scope="physical">Axial thermal expansion</h4>
+      <label data-span-scope="physical">Axial thermal mode<select id="span-thermalAxialMode">${options(['OFF','FREE','RESTRAINTS'],input.thermalAxialMode??'OFF')}</select></label>
+      <label data-span-scope="physical">Installation temperature (°C)<input id="span-installationTemperatureC" type="number" step="any" value="${esc(input.installationTemperatureC??'')}"></label>
+      <label data-span-scope="physical">Manual expansion (µm/m/°C)<input id="span-thermalExpansionMicroPerC" type="number" step="any" value="${esc(input.thermalExpansionMicroPerC??'')}" placeholder="Material curve"></label>
+      <label data-span-scope="physical">Combined normal stress limit (MPa)<input id="span-combinedNormalStressLimitMPa" type="number" step="any" value="${esc(input.combinedNormalStressLimitMPa??'')}" placeholder="Optional"></label>
+      <p class="span-small span-field-heading" data-span-scope="physical">Select axial fixity independently in Supports. Elastic axial estimate; no buckling or beam-column coupling.</p>
       <h4 class="span-field-heading">Other properties</h4>
       <label>Additional distributed weight (N/m)<input id="span-additionalWeightNPerM" type="number" step="any" value="${esc(Object.hasOwn(input,'additionalWeightNPerM')?input.additionalWeightNPerM:0)}"></label>
       ${constants}
@@ -122,23 +131,23 @@ function inputNumber(field, value) {
 }
 
 function resultCards(result) {
-  return `<section class="pipe-span-cards"><div>${kv('Selected method span', fmt(result.selectedMethodSpanM, 'm'))}</div><div>${kv('Least allowable span', fmt(result.leastAllowableSpanM, 'm'))}</div><div>${kv('Governing span', fmt(result.governingSpanM, 'm'))}</div><div>${kv('Ref. span', fmt(result.qmsReferenceM, 'm'))}</div></section>`;
+  return `<section class="pipe-span-cards"><div>${kv('Selected method limit', fmt(result.selectedMethodSpanM, 'm'))}</div><div>${kv('Minimum across methods', fmt(result.leastAllowableSpanM, 'm'))}</div><div>${kv('Allowable support spacing', fmt(result.governingSpanM, 'm'))}</div><div>${kv('Reference spacing', fmt(result.qmsReferenceM, 'm'))}</div></section>`;
 }
 
 function resultTable(result) {
   const rows = [
-    ['Pipe weight', result.pipeWeightNPerM, 'N/m'], ['Insulation weight', result.insulationWeightNPerM, 'N/m'],
+    ['Pipe weight', result.pipeWeightNPerM, 'N/m'], ['Active insulation weight', result.activeInsulationWeightNPerM, 'N/m'],
     ['Active fluid weight', result.fluidWeightNPerM, 'N/m'],['Active fluid density',result.engineering?.fluidDensityKgM3,'kg/m³'],['Case temperature',result.engineering?.temperatureC,'°C'],['Case allowable bending stress',result.constants.allowableStressNmm2,'MPa'], ['Total weight', result.totalWeightNPerM, 'N/m'],
     ['Effective structural wall',result.engineering?.effectiveWallMm,'mm'],['Applied modulus',result.engineering?.E,'MPa'],['Moment of inertia', result.momentOfInertiaCm4, 'cm4'], ['Continuous span', result.continuousDeflectionM, 'm'],
     ['Average span', result.averageDeflectionM, 'm'], ['Fixed span', result.fixedDeflectionM, 'm'],
     ['Simply supported span', result.simplyDeflectionM, 'm'], ['Indentation span', result.indentationSpanM, 'm'],
-    ['Governing span', result.governingSpanM, 'm', true],
+    ['Allowable support spacing', result.governingSpanM, 'm', true],
   ];
   return `<section class="pipe-span-card"><h4>Results</h4><p class="muted">Geometry: ${esc(result.engineering?.geometryBasis??'—')} · ${esc(result.row.source??result.row.sourceId??'')} · Modulus: ${esc(result.engineering?.modulusSource??'—')}</p><table class="pipe-span-table"><thead><tr><th>Output</th><th>Value</th><th>Unit</th></tr></thead><tbody>${rows.map((r) => `<tr class="${r[3] ? 'pipe-span-row-governing' : ''}"><td>${esc(r[0])}</td><td>${fmt(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></section>`;
 }
 
 function traceTable(trace) {
-  return `<table class="pipe-span-trace"><thead><tr><th>Step</th><th>Formula</th><th>Result</th></tr></thead><tbody>${trace.map((step) => `<tr><td>${esc(step.label)}</td><td>${esc(step.formula)}</td><td>${fmt(step.result, step.unit)}</td></tr>`).join('')}</tbody></table>`;
+  return `<table class="pipe-span-trace"><thead><tr><th>Step</th><th>Formula</th><th>Inputs</th><th>Result</th></tr></thead><tbody>${trace.map((step) => `<tr><td>${esc(step.label)}</td><td>${esc(step.formula)}</td><td>${esc(JSON.stringify(step.inputs))}</td><td>${fmt(step.result, step.unit)}</td></tr>`).join('')}</tbody></table>`;
 }
 
 function bindPipeSpanInputs(host, actions, input,row,assets) {
@@ -166,7 +175,7 @@ function readSpanInputs(host, input, resetCustom = false, changedId='',row={},as
   const geometryChanged=changedId==='span-odMm'||changedId==='span-thicknessMm';
   const customRow=resetCustom?null:geometryChanged?{nps,schedule,odMm:numeric('odMm'),thicknessMm:numeric('thicknessMm'),insulationMm:row.insulationMm??null}:input.customRow;
   return normalizePipeSpanInput({
-    ...input, ...constants,customRow,geometrySource,modulusBasis:value('modulusBasis'),temperatureC:numeric('temperatureC'),fluidName:value('fluidName'),thermalAxialMode:value('thermalAxialMode'),installationTemperatureC:numeric('installationTemperatureC'),thermalExpansionMicroPerC:numeric('thermalExpansionMicroPerC'),combinedNormalStressLimitMPa:numeric('combinedNormalStressLimitMPa'),customFluidDensityKgM3:numeric('customFluidDensityKgM3'),hydrotestTemperatureC:numeric('hydrotestTemperatureC'),emptyTemperatureC:numeric('emptyTemperatureC'),hydrotestModulusNmm2:numeric('hydrotestModulusNmm2'),emptyModulusNmm2:numeric('emptyModulusNmm2'),hydrotestAllowableStressNmm2:numeric('hydrotestAllowableStressNmm2'),emptyAllowableStressNmm2:numeric('emptyAllowableStressNmm2'),corrosionMm:numeric('corrosionMm'),millTolerancePct:numeric('millTolerancePct'),gravityCase:value('gravityCase'),testFluidDensityKgM3:numeric('testFluidDensityKgM3'),additionalWeightNPerM:numeric('additionalWeightNPerM'),
+    ...input, ...constants,customRow,geometrySource,materialGrade:value('materialGrade'),materialCurveKey:value('materialCurveKey'),materialPropertySource:value('materialPropertySource'),modulusBasis:value('modulusBasis'),temperatureC:numeric('temperatureC'),fluidName:value('fluidName'),thermalAxialMode:value('thermalAxialMode'),installationTemperatureC:numeric('installationTemperatureC'),thermalExpansionMicroPerC:numeric('thermalExpansionMicroPerC'),combinedNormalStressLimitMPa:numeric('combinedNormalStressLimitMPa'),customFluidDensityKgM3:numeric('customFluidDensityKgM3'),hydrotestTemperatureC:numeric('hydrotestTemperatureC'),emptyTemperatureC:numeric('emptyTemperatureC'),hydrotestModulusNmm2:numeric('hydrotestModulusNmm2'),emptyModulusNmm2:numeric('emptyModulusNmm2'),hydrotestAllowableStressNmm2:numeric('hydrotestAllowableStressNmm2'),emptyAllowableStressNmm2:numeric('emptyAllowableStressNmm2'),corrosionMm:numeric('corrosionMm'),millTolerancePct:numeric('millTolerancePct'),gravityCase:value('gravityCase'),testFluidDensityKgM3:numeric('testFluidDensityKgM3'),additionalWeightNPerM:numeric('additionalWeightNPerM'),
     handoffSource: resetCustom||geometryChanged?null:input.handoffSource,
     insulationThicknessMm:resetCustom?null:numeric('insulationThicknessMm'),
     nps, schedule, service: value('service'),

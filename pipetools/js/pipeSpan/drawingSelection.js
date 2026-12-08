@@ -8,13 +8,14 @@ export function resolveDrawingFocus(data,model){
     case 'overhang':return {editor:'supports',selector:'#span-actual-right-overhang'};
     case 'left-overhang':return {editor:'supports',support:model.supports[0]?.siteId,selector:'[data-span-support-position="0"]'};
     case 'support':return {editor:'supports',support:data.siteId,selector:'[data-span-support-position="'+model.supports.findIndex(s=>s.siteId===data.siteId)+'"]'};
-    case 'reaction':return {result:'bearing',support:data.siteId,selector:'#span-result-bearing'};
+    case 'reaction':return {result:'reactions',support:data.siteId,selector:'[data-span-reaction-index="'+model.supports.findIndex(s=>s.siteId===data.siteId)+'"]'};
     case 'section':case 'od':return {editor:'pipe',selector:field('odMm','odMm')};
     case 'wall':case 'bore':return {editor:'pipe',selector:field('wallMm','thicknessMm')};
     case 'reducer':return {editor:'pipe',selector:field('endOdMm','odMm')};
     case 'insulation':return {editor:'pipe',selector:field('insulationMm','insulationThicknessMm')};
     case 'distributed':return {editor:'pipe',selector:field('service','service'),station:Number(data.chainageMm)};
     case 'component':return {editor:'loads',selector:'[data-component-index="'+Number(record)+'"][data-component-field="chainageM"]'};
+    case 'point-moment':return {editor:'loads',selector:'[data-point-index="'+Number(record)+'"][data-point-field="momentNmm"]'};
     case 'point':return {editor:'loads',selector:'[data-point-index="'+Number(record)+'"][data-point-field="forceN"]'};
     case 'curve':return {selector:'#span-inspect-chainage'};
     case 'extreme':return {result:'stress',selector:'#span-inspect-chainage',station:Number(data.chainageMm)};

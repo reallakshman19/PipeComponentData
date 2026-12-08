@@ -89,7 +89,7 @@ export const QMS_REFERENCE = Object.freeze({
 
 export const DEFAULT_PIPE_SPAN_INPUT = Object.freeze({
   nps: 8, schedule: 'Sch 40', service: 'VAPOUR', insulation: 'BARE', material: 'CS',
-  beamMethod: 'CONTINUOUS', showDetailed: false, modulusBasis:'AUTO',
+  beamMethod: 'CONTINUOUS', showDetailed: false, modulusBasis:'AUTO', frequencyElementsPerSpan:12,
   insulationDensityKgM3: 150, waterDensityKgM3: 1000, vapourDensityKgM3:0, steelDensityGcm3:7.85, bearingBaseOdMm:1067, youngsModulusNmm2: 210000,
   allowableDeflectionMm: 10, allowableStressNmm2: 40, bearingLengthMm: 100,
   bearingBaseMmFor42In: 16.5, allowableIndentationStressNmm2: 67,

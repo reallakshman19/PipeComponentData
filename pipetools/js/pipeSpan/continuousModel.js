@@ -15,9 +15,11 @@ export function mapSectionLineToSpanPatch(line={},globalSettings={},assets={}){
   const odMm=explicit?od:db?.missing?null:db?.odMm??null;
   const thicknessMm=explicit?wall:db?.missing?null:db?.wallMm??null;
   const insulationMm=numeric(line.insulationThk);
-  const service=/water|liquid|condensate/i.test(line.service||'')?'WATER':'VAPOUR';
+  const fluidName=String(line.service??'').trim();
+  const density=numeric(line.fluidDensityKgM3);
+  const service=/^(water|fresh water)$/i.test(fluidName)&&density===null?'WATER':'CUSTOM';
   return {nps,schedule,material:/stainless|austenitic|18\s*cr/i.test(line.material||'')?'SS':'CS',
-    service,insulation:insulationMm>0?'INSULATED':'BARE',
+    service,fluidName,materialGrade:String(line.material??''),materialCurveKey:'FAMILY',materialPropertySource:'',customFluidDensityKgM3:service==='CUSTOM'?density:null,insulation:insulationMm>0?'INSULATED':'BARE',
     linkedSectionLineId:line.id,handoffSource:null,insulationThicknessMm:insulationMm,
     customRow:{nps,schedule,odMm,thicknessMm,insulationMm,sourceId:db?.sourceId??null}};
 }
@@ -53,6 +55,12 @@ export function buildContinuousSpanModel(input={},result={},assets={}){
     if(positions.some((x,i)=>x===null||x<0||x*1000>endMm||(i>0&&x<=positions[i-1])))warnings.push('Support chainages must be strictly increasing and inside declared pipe length.');
     supports=positions.map((x,i)=>({siteId:i?'S'+(i+1):'S1 (Anchor)',chainageMm:x===null?null:x*1000,twoWay:i===0})).filter(s=>Number.isFinite(s.chainageMm)&&s.chainageMm>=0&&s.chainageMm<=endMm);
   }
+  if(input.supportIdentityNotice)notices.push(input.supportIdentityNotice);
+  if(input.sectionEditNotice)notices.push(input.sectionEditNotice);
+  for(const [i,support] of supports.entries()){
+    const identity=input.supportIdentityRecords?.find(q=>q.siteId===support.siteId&&Math.abs(q.chainageMm-support.chainageMm)<1e-6);
+    support.supportUid=identity?.uid??'support-'+(i+1);
+  }
   const variable=geometryValid?buildVariableSections(input,result,bays,endMm,assets):{sections:[],errors:[],notices:[]};
   const sections=variable.sections;
   warnings.push(...variable.errors);notices.push(...variable.notices);
@@ -64,16 +72,17 @@ export function buildContinuousSpanModel(input={},result={},assets={}){
   for(const support of supports){
     const override=input.supportOverrides?.[support.siteId]??{};
     // Do not let a stale override change node identity or chainage.
-    for(const key of ['twoWay','fixedRotation','gapMm','settlementMm','stiffnessNPerMm','axialFixed'])if(Object.hasOwn(override,key))support[key]=override[key];
+    for(const key of ['twoWay','fixedRotation','gapMm','settlementMm','stiffnessNPerMm','axialFixed','bearingLengthMm','bearingWidthMm','bearingAllowableMPa'])if(Object.hasOwn(override,key))support[key]=override[key];
     if((Object.hasOwn(support,'gapMm')&&!(Number.isFinite(support.gapMm)&&support.gapMm>=0))||
       (Object.hasOwn(support,'settlementMm')&&!Number.isFinite(support.settlementMm))||
       (support.stiffnessNPerMm!=null&&!(Number.isFinite(support.stiffnessNPerMm)&&support.stiffnessNPerMm>0)))warnings.push('Invalid restraint input at '+support.siteId+'.');
   }
   const pointLoads=Array.isArray(input.pointLoads)?input.pointLoads:[];
   for(const [i,p] of pointLoads.entries()){
-    const x=numeric(p.chainageM),f=numeric(p.forceN);
-    if(x===null||f===null||x<0||x*1000>endMm){warnings.push('Point load '+(i+1)+' must have a finite force and lie within the declared pipe length.');continue;}
-    loads.push({chainageMm:x*1000,forceN:f,pointIndex:i});
+    const x=numeric(p.chainageM),f=numeric(p.forceN),m=numeric(p.momentNmm);
+    const invalid=v=>v!=null&&v!==''&&numeric(v)===null;
+    if(x===null||(f===null&&m===null)||invalid(p.forceN)||invalid(p.momentNmm)||x<0||x*1000>endMm){warnings.push('Point load '+(i+1)+' requires a finite force or moment at a valid chainage.');continue;}
+    loads.push({chainageMm:x*1000,forceN:f??0,...(m!==null?{momentNmm:m}:{}),pointIndex:i});
   }
   const drawingSections=geometryValid?(warnings.length?buildDeclaredSpanGeometry(input,result,bays,endMm,assets):sections):[];
   const distributedKnown=geometryValid&&sections.length>0&&Math.abs(sections.reduce((n,s)=>n+s.endMm-s.startMm,0)-endMm)<1e-6&&component.errors.length===0;

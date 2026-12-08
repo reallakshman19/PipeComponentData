@@ -1,4 +1,5 @@
 import {resolveExpansionTableKey,interpolateMaterialTable} from '../../../src/engine/props/materialProps.js';
+import {spanMaterialCurveKey} from './engineeringBasis.js';
 import {MATERIAL_EXPANSION} from '../../../src/engine/props/materialCurves.js';
 const finite=v=>v!=null&&v!==''&&typeof v!=='boolean'&&Number.isFinite(Number(v))?Number(v):null;
 const off=()=>({status:'OFF',warnings:[],cells:[],reactions:[]});
@@ -10,7 +11,7 @@ function thermalSection(s){
   let strain,source;
   if(alpha!==null){strain=alpha*1e-6*(temperature-install);source='USER_ENTERED_ALPHA';}
   else {
-    const key=resolveExpansionTableKey(inp.material),p=interpolateMaterialTable(MATERIAL_EXPANSION,key,temperature*1.8+32),q=interpolateMaterialTable(MATERIAL_EXPANSION,key,install*1.8+32);
+    const key=resolveExpansionTableKey(spanMaterialCurveKey(inp)),p=interpolateMaterialTable(MATERIAL_EXPANSION,key,temperature*1.8+32),q=interpolateMaterialTable(MATERIAL_EXPANSION,key,install*1.8+32);
     if(p===null||q===null)return {error:s.id+': thermal expansion source unavailable at declared temperatures.'};
     strain=(p-q)/1200;source=key;
   }

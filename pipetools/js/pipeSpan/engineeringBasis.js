@@ -13,6 +13,7 @@ export function resolveSpanCatalogRow(input,rows,legacy){
   return {nps:input.nps,schedule:input.schedule,odMm:m.odMm,thicknessMm:m.wallMm,insulationMm:legacy?.insulationMm??null,
     sourceId:m.sourceId??null,source:m.source??null,geometryBasis:m.dataSource,catalogMissing:m.missing};
 }
+export function spanMaterialCurveKey(input){return input.materialCurveKey&&input.materialCurveKey!=='FAMILY'?input.materialCurveKey:input.material;}
 export function resolveSpanEngineeringBasis(input,constants,row){
   const errors=[],warnings=[];
   const corrosion=Object.hasOwn(input,'corrosionMm')?number(input.corrosionMm):0;
@@ -27,11 +28,15 @@ export function resolveSpanEngineeringBasis(input,constants,row){
   if(!Number.isFinite(fluidDensity)||fluidDensity<0||(loadCase!=='EMPTY'&&(loadCase==='HYDROTEST'||input.service==='CUSTOM'||input.service==='WATER')&&fluidDensity<=0))errors.push(loadCase==='OPERATING'?'Enter operating fluid density (positive kg/m³).':loadCase==='HYDROTEST'?'Enter hydrotest fluid density (positive kg/m³).':'Enter a valid fluid density for the active case.');
   const temperatureKey=loadCase==='HYDROTEST'?'hydrotestTemperatureC':loadCase==='EMPTY'?'emptyTemperatureC':'temperatureC';
   const temperature=number(input[temperatureKey]),mode=input.modulusBasis??'AUTO';
+  const curveKey=resolveMaterialTableKey(spanMaterialCurveKey(input));
+  if(input.materialCurveKey&&input.materialCurveKey!=='FAMILY'&&!curveKey)warnings.push('Selected material curve is unavailable; verify manual properties.');
+  if(input.materialGrade&&!input.materialPropertySource)warnings.push('Material grade declared; density and allowable remain user-entered values without a recorded source.');
+  if(loadCase==='OPERATING'&&input.service==='VAPOUR'&&fluidDensity===0)warnings.push('Operating vapour density is zero; confirm negligible contents weight or enter actual density.');
   let E=constants.youngsModulusNmm2,modulusSource='USER_ENTERED';
   const manualKey=loadCase==='HYDROTEST'?'hydrotestModulusNmm2':loadCase==='EMPTY'?'emptyModulusNmm2':null;
   if(manualKey&&input[manualKey]!=null&&input[manualKey]!==''){E=number(input[manualKey]);modulusSource='USER_ENTERED_CASE';}
   else if(mode==='MATERIAL_TABLE'||(mode==='AUTO'&&temperature!==null)){
-    const key=resolveMaterialTableKey(input.material),val=temperature===null?null:interpolateMaterialTable(MATERIAL_MODULUS,key,temperature*1.8+32);
+    const key=curveKey,val=temperature===null?null:interpolateMaterialTable(MATERIAL_MODULUS,key,temperature*1.8+32);
     E=val===null?null:val*1e6*PSI_TO_MPA;
     modulusSource=key?'Repository SPL2 modulus curve: '+key:'Unknown material curve';
     if(!(E>0))errors.push('Material modulus unavailable at selected case temperature. Enter a case temperature within the source curve or use manual E.');
@@ -46,12 +51,14 @@ export function resolveSpanEngineeringBasis(input,constants,row){
   if(!(allowable>0))errors.push('Selected case allowable bending stress must be positive.');
   const addedWeight=Object.hasOwn(input,'additionalWeightNPerM')?number(input.additionalWeightNPerM):0;
   if(addedWeight===null||addedWeight<0)errors.push('Additional distributed weight must be nonnegative.');
-  return {errors,warnings,effectiveWallMm:effective,nominalWallMm:row.thicknessMm,corrosionMm:corrosion,millTolerancePct:mill,E,modulusSource,temperatureC:temperature,temperatureKey,loadCase,testDensity,fluidDensityKgM3:fluidDensity,allowableStressNmm2:allowable,allowableSource,addedWeight};
+  return {errors,warnings,effectiveWallMm:effective,nominalWallMm:row.thicknessMm,corrosionMm:corrosion,millTolerancePct:mill,E,modulusSource,temperatureC:temperature,temperatureKey,loadCase,testDensity,fluidDensityKgM3:fluidDensity,allowableStressNmm2:allowable,allowableSource,addedWeight,materialProperties:{grade:input.materialGrade||null,referenceFamily:input.material,curveKey,propertySource:input.materialPropertySource||null,densityGcm3:constants.steelDensityGcm3,densityBasis:'USER_ENTERED',allowableMPa:allowable,allowableBasis:allowableSource}};
 }
 // Inverse of legacy indentation relation: compression only, not shell code compliance.
-export function supportBearingStressMPa(reactionN,row,result){
+export function supportBearingStressMPa(reactionN,row,result,contact={}){
   if(!Number.isFinite(reactionN)||!result.engineering)return null;
   if(reactionN<=0)return 0;
-  const t=result.engineering.effectiveWallMm,c=result.constants,b=c.bearingBaseMmFor42In*row.odMm/c.bearingBaseOdMm;
-  return .644*reactionN*Math.sqrt(row.odMm/2*t)/((c.bearingLengthMm+b)*t*t);
+  const t=result.engineering.effectiveWallMm,c=result.constants;
+  const length=contact.lengthMm??c.bearingLengthMm,b=contact.widthMm??c.bearingBaseMmFor42In*row.odMm/c.bearingBaseOdMm;
+  if(!(Number.isFinite(length)&&length>0&&Number.isFinite(b)&&b>0))return null;
+  return .644*reactionN*Math.sqrt(row.odMm/2*t)/((length+b)*t*t);
 }
