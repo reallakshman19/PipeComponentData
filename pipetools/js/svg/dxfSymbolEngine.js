@@ -56,6 +56,9 @@ export async function mountDxfSymbolSvg(row, container) {
     const mode = isSection ? 'source-dimensioned section' : result.symbol.referenceOnly ? 'reference drawing · NTS' : 'source dimensions · NTS';
     mountMetaAndViewport(container, viewport, metaNode(result, mode));
     includeNativeLabelBounds(svgNode);
+    const sheet=svgNode.viewBox?.baseVal;
+    if(sheet?.width>0&&sheet?.height>0)container.style.setProperty('--native-drawing-aspect',sheet.width+' / '+sheet.height);
+    else container.style.removeProperty('--native-drawing-aspect');
     viewport.__pipeToolsNativeSvgSlots = slotPopulation;
     viewport.__pipeToolsSuppressedOverlayLabels = slotPopulation.suppressedOverlayLabels;
     attachSlotDiagnostics(viewport, slotPopulation);
@@ -137,6 +140,7 @@ function applyPanelOffset(container, offset, sourceCode) {
   const panel = container.closest?.('#source-svg-panel');
   if (!panel || !offset || !container.isConnected) return;
   panel.dataset.currentSourceCode = sourceCode || '';
+  panel.dataset.svgViewMode = String(offset.source||'').startsWith('auto-fit')?'auto':'manual';
   panel.dataset.svgScale = String(offset.scale);
   panel.dataset.svgPanX = String(offset.panX);
   panel.dataset.svgPanY = String(offset.panY);
@@ -164,7 +168,8 @@ function scheduleStoredOffset(container, result) {
       if (!isCurrent() || width < 2 || height < 2) return;
       const size = width + ':' + height;
       if (previous !== size) {
-        if(previous)applyPanelOffset(container, computeAutoSourceSvgOffset(container), result.sourceCode);
+        const activePanel=container.closest('#source-svg-panel');
+        if(activePanel?.dataset.svgViewMode!=='manual')applyPanelOffset(container, computeAutoSourceSvgOffset(container), result.sourceCode);
         refreshNativeDimensionLayout(container);
       }
       previous = size;
@@ -172,19 +177,20 @@ function scheduleStoredOffset(container, result) {
     drawingResizeObserver.observe(container);
   }
   const panel = container.closest?.('#source-svg-panel');
-  if (panel) panel.dataset.currentSourceCode = result.sourceCode || '';
+  if (panel) {panel.dataset.currentSourceCode = result.sourceCode || '';panel.dataset.svgViewMode='auto';}
   let ran = false;
   const apply = async () => {
     if (ran || !isCurrent()) return;
     ran = true;
+    if(panel?.dataset.svgViewMode==='manual')return;
     const lastView = loadLastSvgView(result.sourceCode);
     if (lastView) {
-      applyPanelOffset(container, lastView, result.sourceCode);
+      applyPanelOffset(container, String(lastView.source||'').startsWith('auto-fit')?computeAutoSourceSvgOffset(container):lastView, result.sourceCode);
       refreshNativeDimensionLayout(container);
       return;
     }
     const stored = await loadSourceSvgOffset(result.sourceCode);
-    if(!isCurrent())return;
+    if(!isCurrent()||panel?.dataset.svgViewMode==='manual')return;
     const measured = stored?.source === 'built-in-default' ? computeAutoSourceSvgOffset(container) : null;
     const offset = measured || stored;
     if (offset) applyPanelOffset(container, offset, result.sourceCode);

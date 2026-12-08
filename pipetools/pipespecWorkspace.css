@@ -56,6 +56,31 @@
 .source-svg-stage .hud-spec-row b{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
 .source-svg-stage .dimension-diagnostics-summary{white-space:normal}
 
-.native-text-control{display:inline-flex;gap:3px;align-items:center;font-size:11px;white-space:nowrap}
+.native-text-control{display:inline-flex;gap:3px;align-items:center;font-size:13px;white-space:nowrap}
 .native-text-control select{font:inherit;color:inherit;background:var(--panel,#fff);border:1px solid #94a3b8;border-radius:5px;max-width:80px;padding:3px}
 .native-text-layout-status{font-size:11px;overflow-wrap:anywhere;color:inherit}
+
+/* Mobile sheet takes its own measured aspect ratio; the HUD and footer occupy independent rows. */
+
+@media(max-width:768px){
+ #source-svg-panel{grid-template-rows:auto auto;height:auto;overflow:visible}
+ #source-svg-panel .source-svg-body{grid-template-rows:auto;padding:3px}
+ #source-svg-panel .source-svg-stage{height:auto;grid-template-rows:auto auto auto}
+ #source-svg-panel .source-svg-canvas,
+ #source-svg-panel .source-svg-canvas:has(>.source-data-overlay[open]){
+  height:auto;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;
+ }
+ #source-svg-panel .source-svg-canvas>[data-pipespec-source-svg-host],
+ #source-svg-panel .source-svg-canvas:has(>.source-data-overlay[open])>[data-pipespec-source-svg-host]{
+  grid-area:1/1;width:100%;height:auto;aspect-ratio:var(--native-drawing-aspect,1);
+  min-height:280px;max-height:85dvh;flex:none;
+ }
+ #source-svg-panel .source-svg-canvas>.source-data-overlay,
+ #source-svg-panel .source-svg-canvas>.source-data-overlay[open]{
+  grid-area:2/1;justify-self:stretch;width:100%;max-height:none;overflow:visible;
+ }
+ #source-svg-panel .source-svg-viewport{padding:5px}
+ #source-svg-panel .source-svg-footer{display:flex;flex-wrap:wrap;align-items:start}
+ #source-svg-panel .source-svg-footer .source-svg-meta{white-space:normal;overflow-wrap:anywhere}
+ #source-svg-panel .native-text-layout-status{flex-basis:100%}
+}

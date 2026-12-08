@@ -11,11 +11,31 @@ export function overlapArea(a,b){
  return Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
 }
 export function outsideArea(a,b){return Math.max(0,a.width*a.height-overlapArea(a,b));}
-export function permitsGrowth(before,after,obstacles,bounds){
- if(!(after.width>0&&after.height>before.height))return false;
+function fitsEnvelope(before,after,obstacles,bounds){
+ if(!(after.width>0&&after.height>=before.height-.01))return false;
  // Subpixel tolerance is a rendering measurement tolerance, not a physical dimension.
  if(outsideArea(after,bounds)>outsideArea(before,bounds)+.25)return false;
  return obstacles.every(other=>overlapArea(after,other)<=overlapArea(before,other)+.25);
+}
+export function permitsGrowth(before,after,obstacles,bounds){
+ return after.height>before.height&&fitsEnvelope(before,after,obstacles,bounds);
+}
+// Rasterized glyph height is quantized: a proportional size estimate may remain a pixel short.
+// Search the measured safe interval, including plateaus, for the smallest size attaining the target.
+export function measuredFontGrowth(font,before,target,obstacles,bounds,measure){
+ if(!(font>0&&before.height>0&&target>before.height))return font;
+ const upper=font*(target+2)/before.height;
+ let low=font,high=upper,best=font,bestHeight=before.height;
+ let attained=null;
+ for(let i=0;i<10;i++){
+  const candidate=i===0?upper:(low+high)/2;
+  const box=measure(candidate);
+  if(!fitsEnvelope(before,box,obstacles,bounds)){high=candidate;continue;}
+  if(box.height>bestHeight+.01){best=candidate;bestHeight=box.height;}
+  if(box.height>=target-.25){attained=candidate;high=candidate;}
+  else low=candidate;
+ }
+ return attained??best;
 }
 function snapshot(n){
  if(!originalStyles.has(n))originalStyles.set(n,{
@@ -66,7 +86,7 @@ export function refreshNativeDimensionLayout(host){
  viewport.style.setProperty('transform','none','important');
  const summary={mode:choice,total:labels.length,improved:0,limited:0,targetPx:null,beforeMin:null,afterMin:null};
  try{
-  const bounds=rect(host);
+  const bounds=rect(svg); // The SVG viewport, not the larger host, is the actual clipping boundary.
   if(!(bounds.width>1&&bounds.height>1))return null;
   const uiFont=parseFloat(getComputedStyle(panel?.querySelector('[data-native-dimension-size]')||host).fontSize);
   const target=choice==='original'?null:choice==='auto'?uiFont:Number(choice);
@@ -80,17 +100,8 @@ export function refreshNativeDimensionLayout(host){
   for(const {n,r,font} of original.sort((a,b)=>a.r.height-b.r.height)){
    if(!summary.targetPx||!(r.height>0&&font>0)||r.height>=target)continue;
    const others=[...current].filter(([key])=>key!==n).map(([,value])=>value).concat(statics);
-   const wanted=font*target/r.height;
-   let low=font,high=wanted,best=r;
-   // Search only within the measured safe interval, never shrink the original text.
-   for(let i=0;i<7;i++){
-    const candidate=i===0?high:(low+high)/2;
-    size(n,candidate);
-    const box=rect(n);
-    if(permitsGrowth(r,box,others,bounds)){low=candidate;best=box;if(i===0)break;}
-    else high=candidate;
-   }
-   if(low>font){size(n,low);current.set(n,rect(n));summary.improved++;}
+   const fitted=measuredFontGrowth(font,r,target,others,bounds,value=>{size(n,value);return rect(n);});
+   if(fitted>font){size(n,fitted);current.set(n,rect(n));summary.improved++;}
    else restore(n);
   }
   const final=labels.map(n=>rect(n).height).filter(x=>x>0);

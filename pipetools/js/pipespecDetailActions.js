@@ -64,7 +64,7 @@ function initSourceViewport() {
   const panel = sourcePanel();
   if (!panel) return;
   ensureSourceCoordinateReadout();
-  setViewport(loadLastSvgView(panel.dataset.currentSourceCode) || { scale: FIT_SCALE, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y });
+  setViewport(loadLastSvgView(panel.dataset.currentSourceCode) || { scale: FIT_SCALE, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y, source:'auto-fit-measured' });
 }
 
 function bindSourcePan() {
@@ -111,7 +111,7 @@ function zoomSvg(host, delta) {
   if (!sourceTarget()) return setStatus(host, 'Centre SVG not ready');
   const view = readViewport();
   const next = Math.round(Math.min(MAX_SCALE, Math.max(MIN_SCALE, view.scale + delta)) * 100) / 100;
-  setViewport({ ...view, scale: next });
+  setViewport({ ...view, scale: next, source:'last-session-view' });
   persistActiveSvgView();
   setStatus(host, `Centre SVG zoom ${Math.round(next * 100)}% · drag to pan`);
 }
@@ -131,7 +131,7 @@ function resetSvg(host) {
   if (code) { clearSourceSvgOffset(code); clearLastSvgView(code); }
   const container = document.querySelector('[data-pipespec-source-svg-host]');
   const offset = container ? (computeAutoSourceSvgOffset(container) || { scale: FIT_SCALE, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y }) : { scale: FIT_SCALE, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y };
-  setViewport(offset);
+  setViewport({...offset,source:'auto-fit-measured'});
   refreshNativeDimensionLayout(container);
   setStatus(host, `Reset view · ${Math.round(offset.scale * 100)}% centered`);
 }
@@ -181,10 +181,10 @@ function downloadOffsetsJson(text) {
   setTimeout(() => URL.revokeObjectURL(url), 500);
 }
 
-function setViewport({ scale, panX, panY }) {
+function setViewport({ scale, panX, panY, source='last-session-view' }) {
   const panel = sourcePanel();
   if (!panel) return;
-  Object.assign(panel.dataset, { svgScale: String(scale), svgPanX: String(panX), svgPanY: String(panY) });
+  Object.assign(panel.dataset, { svgScale: String(scale), svgPanX: String(panX), svgPanY: String(panY), svgViewMode:String(source).startsWith('auto-fit')?'auto':'manual' });
   panel.style.setProperty('--source-svg-scale', String(scale));
   panel.style.setProperty('--source-svg-pan-x', String(panX));
   panel.style.setProperty('--source-svg-pan-y', String(panY));
@@ -194,7 +194,7 @@ function setViewport({ scale, panX, panY }) {
 
 function readViewport() {
   const p = sourcePanel();
-  return { scale: Math.min(MAX_SCALE, Math.max(MIN_SCALE, Number(p?.dataset.svgScale ?? FIT_SCALE) || FIT_SCALE)), panX: p?.dataset.svgPanX || DEFAULT_PAN_X, panY: p?.dataset.svgPanY || DEFAULT_PAN_Y };
+  return { scale: Math.min(MAX_SCALE, Math.max(MIN_SCALE, Number(p?.dataset.svgScale ?? FIT_SCALE) || FIT_SCALE)), panX: p?.dataset.svgPanX || DEFAULT_PAN_X, panY: p?.dataset.svgPanY || DEFAULT_PAN_Y, source:p?.dataset.svgViewMode==='auto'?'auto-fit-measured':'last-session-view' };
 }
 
 function toPx(value, axis) {
