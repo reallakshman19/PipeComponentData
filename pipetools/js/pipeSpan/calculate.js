@@ -129,7 +129,7 @@ function isValidCustomRow(row) {
 
 function createRoundedTrace(row, constants, result, beamMethod) {
   const weights = { pipeWeightNPerM: result.pipeWeightNPerM, insulationWeightNPerM: result.insulationWeightNPerM,
-    waterWeightNPerM: result.waterWeightNPerM, totalWeightNPerM: result.totalWeightNPerM };
+    waterWeightNPerM: result.waterWeightNPerM, totalWeightNPerM: result.totalWeightNPerM,pipeWeightBasis:result.pipeWeightBasis,pipeWeightRateKgPerM:result.pipeWeightRateKgPerM,pipeWeightSource:result.pipeWeightSource };
   const spans = Object.fromEntries(Object.entries(result).filter(([key]) => key.endsWith('M')));
   return createPipeSpanTrace({ row, constants, weights, mi: result.momentOfInertiaCm4,
     spans, indentation: result.indentationSpanM, selectedMethodSpanM: result.selectedMethodSpanM,

@@ -26,11 +26,14 @@ export function momentOfInertiaCm4(row) {
 }
 
 export function activeWeightBreakdown(row, input, constants) {
-  const pipe = pipeWeightNPerM(row, constants);
+  const src=input.handoffSource,requested=input.pipeWeightBasis==='CATALOG';
+  const valid=src&&Number.isFinite(src.dryWeightKgPerM)&&src.dryWeightKgPerM>0&&Number(src.nps)===Number(row.nps)&&src.odMm===row.odMm&&src.wallMm===row.thicknessMm;
+  const sourceMass=requested&&valid;
+  const pipe=sourceMass?src.dryWeightKgPerM*9.81:pipeWeightNPerM(row,constants);
   const insulation = insulationWeightNPerM(row, constants);
   const water = waterWeightNPerM(row, constants);
   return {
-    pipeWeightNPerM: pipe,
+    pipeWeightNPerM: pipe,pipeWeightBasis:sourceMass?'CATALOG_DRY_WEIGHT':'GEOMETRIC_DENSITY',pipeWeightSource:sourceMass?src.id:null,pipeWeightRateKgPerM:sourceMass?src.dryWeightKgPerM:null,pipeWeightWarning:requested&&!sourceMass?'Exact source dry weight unavailable for this section; geometric weight retained.':null,
     insulationWeightNPerM: insulation,
     waterWeightNPerM: water,
     totalWeightNPerM: pipe +

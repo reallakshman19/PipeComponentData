@@ -183,7 +183,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
 
 export function solveSpatialFrameKernel(geometry,settings={}){
  const prepared=prepareComponentMesh(geometry,settings);
- const out=solvePreparedSpatialFrame(prepared.geometry,{...settings,pressureGeometry:geometry});
+ const out=solvePreparedSpatialFrame(prepared.geometry,{...settings,pressureGeometry:prepared.pressureGeometry});
  out.warnings=[...new Set([...out.warnings,...prepared.warnings,...(geometry.warnings??[]),...(geometry.errors??[])])];
  if(geometry.errors?.length||prepared.incompleteMass)out.status='PARTIAL';
  if(geometry.adapterMapping)out.results.adapterMapping=geometry.adapterMapping;

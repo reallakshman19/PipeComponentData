@@ -62,6 +62,16 @@ export function resolveCatalogPipe(sizeNps, schedule = '40', assets = {}) {
   return { schedule: normalizeSchedule(exact.schedule), source: exact.source ?? exact.provenance?.source ?? null, weightKgPerM: readFinite(readTag(exact.weightKgPerM)), missing: false, dataSource: 'pipedata-db', odMm, wallMm, OD, wallIn, I: sec.inertia, Z: sec.sectionModulus, A: sec.area, r2: sec.meanRadius, sourceId: exact.id ?? null };
 }
 
+// One explicit/catalog dimension precedence for rack sizing and physical geometry.
+export function resolveRackLineSection(line={},assets={}){
+ const catalog=resolveCatalogPipe(line.sizeNps,line.schedule,assets);
+ const odMm=readFinite(line.odMm)??(readFinite(line.OD??line.pipeProps?.OD)!==null?readFinite(line.OD??line.pipeProps?.OD)*25.4:catalog.odMm);
+ const wallMm=readFinite(line.wallMm)??(readFinite(line.t??line.pipeProps?.t)!==null?readFinite(line.t??line.pipeProps?.t)*25.4:catalog.wallMm);
+ const sec=circularSection({od:odMm,wall:wallMm});
+ const matches=sec&&!catalog.missing&&Math.abs(odMm-catalog.odMm)<1e-6&&Math.abs(wallMm-catalog.wallMm)<1e-6;
+ return {missing:!sec,odMm,wallMm,OD:sec?odMm/25.4:null,wallIn:sec?wallMm/25.4:null,sourceId:matches?catalog.sourceId:null,source:matches?catalog.source:null,catalog,sectionBasis:matches?'CATALOG_SECTION':'EXPLICIT_SECTION'};
+}
+
 export function resolveCatalogFlange(line = {}, assets = {}) {
   if (line.hasFlange === false) return { missing: false, applicable: false, flangeOdMm: 0, flgRadIn: 0, dataSource: 'none' };
   const overrideMm = readFinite(line.flangeOdMm);

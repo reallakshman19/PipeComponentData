@@ -10,14 +10,14 @@ const norm=v=>Math.hypot(...v);
 const xyz=n=>[n.x,n.y,n.z];
 const point=(id,p,meta={})=>({id,x:p[0],y:p[1],z:p[2],restraint:'FREE',meta});
 export function prepareComponentMesh(geometry,settings={}){
- const nodes=[...(geometry.nodes??[])],segments=[],map={},warnings=[];
+ const nodes=[...(geometry.nodes??[])],segments=[],sourceSegments=[],map={},warnings=[];
  let incompleteMass=false;
  const byId=new Map(nodes.map(n=>[n.id,n])),ids=new Set((geometry.segments??[]).map(s=>s.id));
  const reserve=(id,set)=>{if(set.has(id))throw Error('Generated mesh ID conflicts with source ID: '+id);set.add(id);return id;};
  const nodeIds=new Set(byId.keys());
  for(const source of geometry.segments??[]){
   const resolved=applyMemberCatalogSection(source,settings.componentRows??[]),original=resolved.member;
-  warnings.push(...resolved.warnings);
+  sourceSegments.push(original);warnings.push(...resolved.warnings);
   incompleteMass ||= original.meta?.useCatalogSection===true&&original.meta.sectionSource?.basis!=='CATALOG_PIPE_SECTION';
   const mass=resolveComponentMass(original,settings.componentRows??[]);
   warnings.push(...mass.warnings);
@@ -67,7 +67,7 @@ export function prepareComponentMesh(geometry,settings={}){
    segments.push(s);map[s.id]={children:[s.id],kind:type==='REDUCER'?'TAPERED_MEMBER':'STRAIGHT_MEMBER'};
   }
  }
- return {geometry:{...geometry,nodes,segments},map,warnings,incompleteMass};
+ return {geometry:{...geometry,nodes,segments},pressureGeometry:{...geometry,segments:sourceSegments},map,warnings,incompleteMass};
 }
 export function collectComponentResults(result,map){
  const records={};

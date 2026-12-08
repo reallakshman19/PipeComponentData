@@ -17,7 +17,7 @@ export function createPipeSpanTrace(context) {
   const { row, constants, weights, mi, spans, indentation } = context;
   const { selectedMethodSpanM, leastAllowableSpanM, governingSpanM, beamMethod } = context;
   return [
-    traceStep('pipe-weight', 'Empty pipe weight', 'π/4 × (OD²-ID²) × ρsteel × g', {
+    traceStep('pipe-weight', 'Empty pipe weight', weights.pipeWeightBasis==='CATALOG_DRY_WEIGHT'?'Source dry kg/m × g':'π/4 × (OD²-ID²) × ρsteel × g', weights.pipeWeightBasis==='CATALOG_DRY_WEIGHT'?{dryWeightKgPerM:weights.pipeWeightRateKgPerM,source:weights.pipeWeightSource}:{
       odMm: row.odMm, idMm: row.odMm - 2 * row.thicknessMm, thicknessMm: row.thicknessMm,
     }, weights.pipeWeightNPerM, 'N/m'),
     traceStep('insulation-weight', 'Insulation weight', 'π × (OD+tins) × tins × ρins × g / 10⁶', {

@@ -1,5 +1,5 @@
 import { MM_PER_FT } from '../units.js';
-import { resolveCatalogPipe } from '../props/catalogBridge.js';
+import { resolveRackLineSection } from '../props/catalogBridge.js';
 import { resolveMaterialProperties } from '../props/materialProps.js';
 
 const anchorRestraint = { x: true, y: true, z: true, rx: true, ry: true, rz: true };
@@ -8,9 +8,7 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
   const g = opts.globalSettings || {};
   const bay = opts.bay || { id: 'B1', spanFt: g.anchorDistanceFt ?? 200, centerFraction: 0.5, startMm: 0 };
   const assets = opts.assets || {};
-  const pipe = line.odMm && line.wallMm
-    ? { missing: false, odMm: line.odMm, wallMm: line.wallMm }
-    : resolveCatalogPipe(line.sizeNps, line.schedule, assets);
+  const pipe=resolveRackLineSection(line,assets);
   if (pipe.missing) return null;
 
   const materialOptions={
@@ -59,6 +57,8 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
   const pts = rawPts.filter((p, i) => i === 0 || Math.hypot(p[0] - rawPts[i - 1][0], p[1] - rawPts[i - 1][1]) >= 1e-3);
 
   const props = {
+    ...(line.useCatalogPipeWeight??g.useCatalogPipeWeight?{catalogRowId:pipe.sourceId??pipe.catalog.sourceId??'PIPE|UNAVAILABLE',catalogWeightKey:'weightKgPerM'}:{}),
+    pipeSectionSource:pipe.sourceId,pipeSectionBasis:pipe.sectionBasis,
     od_mm: pipe.odMm,
     wall_mm: pipe.wallMm,
     corrosionMm: line.corrosionMm ?? 0,

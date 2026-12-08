@@ -94,6 +94,7 @@ function inputPanel(input) {
       <label>Schedule<select id="span-schedule">${options(schedules, input.schedule)}</select></label>
       <label>Service<select id="span-service">${options(['VAPOUR', 'WATER'], input.service)}</select></label>
       <label>Insulation<select id="span-insulation">${options(['BARE', 'INSULATED'], input.insulation)}</select></label>
+      <label>Dry pipe weight<select id="span-pipeWeightBasis">${options(['GEOMETRIC','CATALOG'],input.pipeWeightBasis??'GEOMETRIC')}</select></label>
       <label>Material<select id="span-material">${options([...new Set(['CS','SS',input.material])], input.material)}</select></label>
       <label>Span screening method (CONTINUOUS = legacy workbook)<select id="span-beamMethod">${options(['TWO_SPAN','CONTINUOUS', 'AVERAGE', 'FIXED', 'SIMPLY'], input.beamMethod)}</select></label>
       ${constantInputs}
@@ -118,7 +119,7 @@ function resultTable(result) {
     ['Simply supported span', result.simplyDeflectionM, 'm'], ['Indentation span', result.indentationSpanM, 'm'],
     ['Governing span', result.governingSpanM, 'm', true],
   ];
-  return `<section class="pipe-span-card"><h4>Results</h4><table class="pipe-span-table"><thead><tr><th>Output</th><th>Value</th><th>Unit</th></tr></thead><tbody>${rows.map((r) => `<tr class="${r[3] ? 'pipe-span-row-governing' : ''}"><td>${esc(r[0])}</td><td>${fmt(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></section>`;
+  return `<section class="pipe-span-card"><h4>Results</h4><p class="muted">Dry weight basis: ${esc(result.pipeWeightBasis)}${result.pipeWeightSource?' · '+esc(result.pipeWeightSource):''}${result.pipeWeightWarning?' · '+esc(result.pipeWeightWarning):''}</p><table class="pipe-span-table"><thead><tr><th>Output</th><th>Value</th><th>Unit</th></tr></thead><tbody>${rows.map((r) => `<tr class="${r[3] ? 'pipe-span-row-governing' : ''}"><td>${esc(r[0])}</td><td>${fmt(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></section>`;
 }
 
 function traceTable(trace) {
@@ -144,7 +145,7 @@ function readSpanInputs(host, input, resetCustom = false) {
     customRow: resetCustom ? null : input.customRow,
     handoffSource: resetCustom ? null : input.handoffSource,
     nps: Number(value('nps')), schedule: value('schedule'), service: value('service'),
-    insulation: value('insulation'), material: value('material'), beamMethod: value('beamMethod'),
+    insulation: value('insulation'), material: value('material'), beamMethod: value('beamMethod'),pipeWeightBasis:value('pipeWeightBasis')??'GEOMETRIC',
   });
 }
 

@@ -1,7 +1,7 @@
 import { sizeLoopGeometry } from './loopGeometry.js';
 import { worstStatus } from '../../validation/qualificationRouter.js';
 import { readFinite } from '../../validation/preSolveChecks.js';
-import { resolveCatalogPipe } from '../props/catalogBridge.js';
+import { resolveRackLineSection } from '../props/catalogBridge.js';
 import { resolveMaterialThermalProps } from '../props/materialProps.js';
 import { circularSection } from '../props/sectionProps.js';
 
@@ -62,9 +62,8 @@ export function solveRackLoopOrderKernel(lines = [], globalSettings = {}, method
       expansionInPer100ft: line.expansionInPer100ft ?? line.materialProps?.expansionInPer100ft,
     });
     for (const message of mat?.warnings ?? []) diagnostics.push({ severity: 'WARNING', code: 'MATERIAL_PROPERTY_BASIS', lineId: line.id, message });
-    const dbPipe = resolveCatalogPipe(line.sizeNps, line.schedule, assets);
-    const odIn = readFinite(line.OD ?? line.pipeProps?.OD) ?? dbPipe.OD;
-    const tIn = readFinite(line.t ?? line.pipeProps?.t) ?? dbPipe.wallIn;
+    const dbPipe=resolveRackLineSection(line,assets);
+    const odIn=dbPipe.OD,tIn=dbPipe.wallIn;
     const sec = odIn > 0 && tIn > 0 ? circularSection({ od: odIn, wall: tIn, corrosion: num(line.corrosionMm) / 25.4, millTolerance: num(line.millTolerance) }) : null;
     const I = readFinite(line.I ?? line.pipeProps?.I) ?? sec?.inertia;
     const lenFt = readFinite(line.expansionLengthFt ?? (line.expansionLengthFactor == null ? expLenFt : anchorDistanceFt * line.expansionLengthFactor));
@@ -86,7 +85,7 @@ export function solveRackLoopOrderKernel(lines = [], globalSettings = {}, method
         e: eFt, expansionInPer100ft: mat?.expansionInPer100ft ?? null, E: mat?.E_psi ?? null,
         OD: odIn ?? 0, I: I ?? 0, wallIn: tIn, effectiveWallIn: sec?.effectiveWall ?? null,
         odMm: odIn ? odIn * 25.4 : null, wallMm: tIn ? tIn * 25.4 : null,
-        material: line.material, materialBasis: mat?.basis ?? null, referenceE: mat?.referenceE_psi ?? null, pipeSourceId: dbPipe.sourceId ?? null, pipeDataSource: dbPipe.missing ? 'explicit' : 'pipedata-db',
+        material: line.material, materialBasis: mat?.basis ?? null, referenceE: mat?.referenceE_psi ?? null, pipeSourceId: dbPipe.sourceId ?? null, pipeDataSource: dbPipe.missing?'missing':dbPipe.sectionBasis==='CATALOG_SECTION'?'pipedata-db':'explicit',
       },
       delta: deltaIn, deltaIn, loopOrder, L_req_ft,
       lineResult: { lineId: line.id, NPS: line.sizeNps, schedule: line.schedule || '40', material: mat?.materialKey, delta: deltaIn, loopOrder, L_req_ft, status },

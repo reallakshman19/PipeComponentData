@@ -1,3 +1,4 @@
+import { resolveComponentMass } from '../../../src/engine/props/componentMass.js';
 import { SPL2_DB } from '../../../spl2-bundle/js/spl2/spl2_database.js';
 import { getPipeSpanSchedules, listPipeSpanRows } from '../pipeSpan/calculate.js';
 
@@ -40,8 +41,10 @@ export function normalizePipeHandoff(row) {
   const materialRaw = String(row.material ?? row.materialFamily ?? '').trim();
   const material = /^(CS|CARBON STEEL)/i.test(materialRaw) ? 'CS' : /^(SS|STAINLESS|AUSTENITIC|TP304|TP316)/i.test(materialRaw) ? 'SS' : null;
 
+  const dry=resolveComponentMass({id:'handoff',type:'PIPE',diameter:odMm,thickness:wallMm,meta:{catalogRowId:row.id}},[row]);
   return {
     ok: true,
+    dryWeightKgPerM:dry.massKgPerM??null,
     sourceId: String(row.id ?? `PIPE|NPS${npsNum}|${scheduleRaw || 'STD'}`),
     npsRaw: String(row.nps ?? npsNum),
     npsNum,
@@ -86,7 +89,7 @@ export function toPipeSpanHandoff(row) {
         schedule: base.scheduleRaw,
         odMm: base.odMm,
         wallMm: base.wallMm,
-        exactMatch: Boolean(exactRow), material:base.materialRaw, standard:base.standard,source:base.source,sourceRow:base.sourceRow,
+        dryWeightKgPerM:base.dryWeightKgPerM,exactMatch: Boolean(exactRow), material:base.materialRaw, standard:base.standard,source:base.source,sourceRow:base.sourceRow,
       },
     },
   };
