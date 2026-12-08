@@ -453,3 +453,74 @@ test('multiple case nodal terms retain base loads and honor explicit add/replace
   near(r.results.nodeResults.A.reaction[5],-500000);
   assert.throws(()=>solveSpatialFrameKernel(g,{...settings,nodeLoadTerms:[{nodeId:'missing',dof:'x',value:1}]}),/target not found/);
 });
+
+import {createEngineeringProject,readEngineeringProject,reviseEngineeringProject,editProjectGeometry,inspectEngineeringProject} from '../src/engine/project/engineeringProject.js';
+import {projectStatePatch,reconcileProjectPatch} from '../pipetools/js/network3d/projectStore.js';
+import {renderProjectPanel} from '../pipetools/js/network3d/projectUI.js';
+const cyclicStages=[{id:'pre',m:1,t:0,steps:4},{id:'hot',m:1,t:1,steps:4},{id:'cool',m:1,t:0,steps:4},{id:'reverse',m:1,t:-1,steps:4},{id:'return',m:1,t:0,steps:4}];
+test('sequential heating cooling and reversed thermal history retains signed friction memory',()=>{
+  const g=contactModel({z:-1000},{normalAxis:'z',frictionCoefficient:.3},{thermalStrain:.001});
+  const r=solveSpatialFrameKernel(g,{...noGravity,contactLoadStages:cyclicStages});
+  const h=r.results.contactHistory.checkpoints,d=300/axialK;
+  assert.equal(h.length,5);assert.equal(r.status,'CALCULATED');
+  for(const [i,u,f] of [[0,0,0],[1,1-d,-300],[2,d,300],[3,-1+d,300],[4,-d,-300]]){
+    near(h[i].displacement[6],u);near(h[i].reaction[6],f);
+    if(i)assert.ok(h[i].frictionWorkEstimateNmm>=h[i-1].frictionWorkEstimateNmm);
+  }
+  near(r.results.nodeResults.B.displacement[0],-d);near(r.results.elementResults.P.strain,0);
+});
+test('inclined support basis restores global reaction and preserves dense sparse parity',()=>{
+  const a=1000/Math.sqrt(2),g=contactModel({y:-a,z:-a},{normalVector:[0,1,1]});
+  for(const linearSolver of ['dense','sparse']){
+    const r=solveSpatialFrameKernel(g,{...noGravity,linearSolver});
+    assert.equal(r.status,'CALCULATED');const c=r.results.contactResults.B;
+    near(c.normalReactionN,1000);near(c.forceN[1],a);near(c.forceN[2],a);
+    near(r.results.nodeResults.B.displacement[1],0);near(r.results.nodeResults.B.displacement[2],0);
+    assert.ok(r.results.globalEquilibrium.every(v=>Math.abs(v)<1e-6));
+    near(c.normalVector[1],1/Math.sqrt(2));near(c.normalVector[2],1/Math.sqrt(2));
+  }
+  g.nodes[1].meta.loads={y:a,z:a};const lift=solveSpatialFrameKernel(g,noGravity);
+  assert.equal(lift.results.contactResults.B.state,'OPEN');near(lift.results.nodeResults.B.displacement[1],a/lateralK);
+});
+test('operating tangent redistribution retains lift-off state rather than cold bearing',()=>{
+  const g=contactModel({z:-100000},{normalAxis:'z',gapMm:.1},{thermalStrain:.001});
+  g.nodes[1].x=0;g.nodes[1].z=1000;
+  const p={frameSettings:noGravity,cases:[{id:'S0',kind:'SUSTAINED'},{id:'S1',kind:'SUSTAINED',operatingReferenceCaseId:'O'},{id:'O',kind:'OPERATING'}],combinations:[]};
+  const r=solveStressProjectKernel({geometry:g,project:p}),f=r.results.frames;
+  assert.equal(f.O.results.contactResults.B.state,'OPEN');
+  assert.equal(f.S0.results.contactResults.B.state,'BEARING');
+  assert.equal(f.S1.results.sustainedBasis.method,'FROZEN_OPERATING_TANGENT');
+  near(f.S1.results.nodeResults.B.displacement[2],-100000/axialK);
+  near(f.S1.results.contactResults.B.normalReactionN,0);
+});
+test('stress project history checkpoint cases retain distinct residual loads with same thermal factor',()=>{
+  const g=contactModel({z:-1000},{normalAxis:'z',frictionCoefficient:.3},{thermalStrain:.001});
+  const r=solveStressProjectKernel({geometry:g,project:{frameSettings:noGravity,stressBasis:pressureProfile,loadHistory:cyclicStages,
+    cases:[{id:'C',kind:'HISTORY',stageId:'cool'},{id:'R',kind:'HISTORY',stageId:'return'}],combinations:[{id:'RANGE',category:'DISPLACEMENT',caseId:'C',referenceCaseId:'R'}]}});
+  near(r.results.frames.C.results.nodeResults.B.displacement[0],300/axialK);
+  near(r.results.frames.R.results.nodeResults.B.displacement[0],-300/axialK);
+  near(r.results.combinations.RANGE.records.P.stressMPa,600/contactA);
+});
+test('portable project roundtrip preserves edits history source and invalid engineering data without mutating original',()=>{
+  const g=pressureGeom(),draft=initialStressDraft();draft.loadHistory=cyclicStages;
+  const p=createEngineeringProject({id:'P1',name:'Reference',geometry:g,settings:{solverId:'spatial-frame-3d'},edits:{nodeOverrides:{B:{contact:{normalVector:[0,1,1]}}}},stressDraft:draft,source:{mode:'import'}});
+  assert.deepEqual(readEngineeringProject(JSON.stringify(p)),p);
+  const q=editProjectGeometry(p,{kind:'ADD_NODE'});
+  assert.equal(q.revision,1);assert.equal(p.geometry.nodes.length,2);assert.equal(q.geometry.nodes.length,3);
+  assert.ok(inspectEngineeringProject(q).some(d=>d.code==='NODE_POSITION'));
+  const removed=editProjectGeometry(q,{kind:'REMOVE_NODE',id:'B'});
+  assert.ok(inspectEngineeringProject(removed).some(d=>d.code==='MEMBER_TOPOLOGY'));
+  assert.deepEqual(readEngineeringProject(JSON.stringify(removed)),removed);
+  assert.throws(()=>solveSpatialFrameKernel(q.geometry,noGravity),/finite coordinates/);
+});
+test('project storage failure preserves in-memory inputs and subsequent save roundtrip',()=>{
+  const p=createEngineeringProject({id:'P1',geometry:pressureGeom(),stressDraft:initialStressDraft()});
+  const prev={sourceMode:'sectionLine',engineeringEdits:{'sectionLine:L1':{selectedNodeId:'A'}}},patch=projectStatePatch(p);
+  const failed=reconcileProjectPatch(prev,patch,{setItem(){throw Error('quota');}});
+  assert.match(failed.projectStorageWarning,/quota/);assert.equal(failed.project.id,'P1');
+  assert.equal(failed.engineeringEdits['sectionLine:L1'].selectedNodeId,'A');
+  let raw;const next=reconcileProjectPatch(failed,{project:reviseEngineeringProject(failed.project,{name:'Revised'})},{setItem(k,v){raw=v;}});
+  assert.equal(next.projectStorageWarning,null);assert.equal(readEngineeringProject(raw).name,'Revised');
+  const html=renderProjectPanel({network3d:next},next.project.geometry);
+  assert.match(html,/Export project file/);assert.match(html,/Add node/);assert.match(html,/Add member/);
+});

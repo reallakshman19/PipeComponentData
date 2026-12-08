@@ -42,6 +42,7 @@ export function solveProjectCases(geometry,project){
     try{
       const ref=frames[c.operatingReferenceCaseId];
       if(!full(ref)||!['OPERATING','HISTORY'].includes(caseKinds[c.operatingReferenceCaseId]))throw Error('Complete operating reference state unavailable.');
+      if(JSON.stringify(settingsById[c.id].contactLoadStages??null)!==JSON.stringify(settingsById[c.operatingReferenceCaseId]?.contactLoadStages??null)&&caseKinds[c.operatingReferenceCaseId]!=='HISTORY')warnings.push(c.id+': operating support configuration taken from a different load path.');
       const frozenContactStates=Object.fromEntries(Object.entries(ref.results.contactResults??{}).map(([k,v])=>[k,v.state]));
       const settings={...settingsById[c.id],frozenContactStates,contactLoadStages:undefined};
       frames[c.id]=solveSpatialFrameKernel(geometry,settings);

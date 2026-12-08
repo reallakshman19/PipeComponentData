@@ -13,6 +13,9 @@ export function restoreEngineeringProjectState(){
 }
 export function reconcileProjectPatch(previous,patch,storage){
   let next={...previous,...patch};
+  if(patch.project&&patch.project.id!==previous.project?.id){
+    next={...next,engineeringEdits:{...previous.engineeringEdits,...patch.engineeringEdits},stressDrafts:{...previous.stressDrafts,...patch.stressDrafts}};
+  }
   if(next.sourceMode!=='engineeringProject'||!next.project)return next;
   try{
     const scope=projectScope(next.project);

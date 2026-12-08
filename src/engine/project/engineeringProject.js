@@ -1,4 +1,4 @@
-// Portable engineering input document. Geometry may be incomplete and remains editable.
+// Portable engineering input file. Geometry may be incomplete and remains editable.
 const clone=v=>JSON.parse(JSON.stringify(v));
 const validId=v=>typeof v==='string'&&v.length>0&&!['__proto__','constructor','prototype'].includes(v);
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
@@ -8,7 +8,7 @@ export const ENGINEERING_PROJECT_VERSION=1;
 export function inspectEngineeringProject(p){
   const warnings=[],g=p.geometry;
   const note=(code,message,entityId)=>warnings.push({severity:'WARNING',code,message,entityId});
-  const nodes=new Set(),members=new Set();
+  const nodes=new Set(),members=new Set(),nodeMap=new Map(g.nodes.map(n=>[n.id,n]));
   for(const n of g.nodes){
     if(!validId(n.id)||nodes.has(n.id))note('NODE_ID','Missing, reserved or duplicate node ID.',n.id);
     nodes.add(n.id);
@@ -18,7 +18,7 @@ export function inspectEngineeringProject(p){
     if(!validId(m.id)||members.has(m.id))note('MEMBER_ID','Missing, reserved or duplicate member ID.',m.id);
     members.add(m.id);
     if(!nodes.has(m.startNodeId)||!nodes.has(m.endNodeId)||m.startNodeId===m.endNodeId)note('MEMBER_TOPOLOGY','Member endpoints incomplete or coincident.',m.id);
-    const a=g.nodes.find(n=>n.id===m.startNodeId),b=g.nodes.find(n=>n.id===m.endNodeId);
+    const a=nodeMap.get(m.startNodeId),b=nodeMap.get(m.endNodeId);
     if(a&&b&&[a.x,a.y,a.z,b.x,b.y,b.z].every(finite)&&a.x===b.x&&a.y===b.y&&a.z===b.z)note('MEMBER_LENGTH','Member endpoints share identical coordinates.',m.id);
     const o=p.edits?.memberOverrides?.[m.id],od=o?.od_mm??m.meta?.pipe?.od_mm??m.meta?.od_mm??m.diameter,wall=o?.wall_mm??m.meta?.pipe?.wall_mm??m.meta?.wall_mm??m.thickness;
     if(!(finite(od)&&finite(wall)&&wall>0&&od>2*wall))note('MEMBER_SECTION','Physical OD / wall not established.',m.id);
@@ -39,6 +39,7 @@ export function readEngineeringProject(value){
   const p=typeof value==='string'?JSON.parse(value):clone(value);
   if(!object(p)||p.schema!==SCHEMA||p.version!==ENGINEERING_PROJECT_VERSION||!validId(p.id)||!object(p.geometry)||p.geometry.unit!=='mm'||
     !Array.isArray(p.geometry.nodes)||!Array.isArray(p.geometry.segments)||!p.geometry.nodes.every(object)||!p.geometry.segments.every(object))throw Error('Unsupported engineering project document or coordinate basis.');
+  for(const row of [...p.geometry.nodes,...p.geometry.segments])if(['__proto__','constructor','prototype'].includes(row.id))throw Error('Reserved entity ID: '+row.id);
   // Reject reserved map keys on import. Incomplete engineering data itself remains editable.
   const stack=[p];while(stack.length){const o=stack.pop();if(o&&typeof o==='object')for(const [k,v] of Object.entries(o)){if(['__proto__','constructor','prototype'].includes(k))throw Error('Reserved project property: '+k);if(v&&typeof v==='object')stack.push(v);}}
   for(const name of ['settings','edits','stressDraft'])if(p[name]!=null&&!object(p[name]))throw Error('Invalid project '+name);

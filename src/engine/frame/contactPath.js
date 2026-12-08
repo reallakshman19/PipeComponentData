@@ -26,7 +26,7 @@ export function solveFrozenContactConfiguration({rhs,fixed,spring,contacts,solve
   const records=contacts.map(p=>{
     const state=configuration[p.id],force=[0,0,0];
     if(state!=='OPEN'){
-      force[p.axis]=p.k===null?reactions[p.normal]:-p.k*u[p.normal];
+      force[p.axis]=p.k===null?reactions[p.normal]+spring[p.normal]*u[p.normal]:-p.k*u[p.normal];
       if(state==='STICK')for(const d of p.tangents)force[d%6]=reactions[d]+spring[d]*u[d];
     }
     return {nodeId:p.id,state,forceN:force,normalReactionN:p.sign*force[p.axis],separationMm:p.sign*u[p.normal],

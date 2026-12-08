@@ -32,6 +32,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
     if(settings.caseInstallF!=null)meta.tInstallF=settings.caseInstallF;
     return {...s,meta};
   })};
+  if(geometry.unit!=='mm'||!geometry.nodes?.length||!geometry.segments?.length||geometry.nodes.some(n=>![n.x,n.y,n.z].every(Number.isFinite))||new Set(geometry.nodes.map(n=>n.id)).size!==geometry.nodes.length||new Set(geometry.segments.map(s=>s.id)).size!==geometry.segments.length)throw Error('Canonical frame requires unique nodes/members, finite coordinates and mm units.');
   geometry=expandFittingGeometry(geometry,settings);
   const warnings = [...(geometry.diagnostics??[]).map(d=>d.message),'Small-displacement 3D Euler-Bernoulli frame; nominal stress, not a piping-code stress check.'];
   const nodes = geometry.nodes || [];
@@ -57,6 +58,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
   for (const s of segments) {
     const ia = index.get(s.startNodeId);
     const ib = index.get(s.endNodeId);
+    if(ia===undefined||ib===undefined||ia===ib)throw Error('Invalid physical member endpoints: '+s.id);
     const a = nodes[ia];
     const b = nodes[ib];
     const delta = [b.x - a.x, b.y - a.y, b.z - a.z];
