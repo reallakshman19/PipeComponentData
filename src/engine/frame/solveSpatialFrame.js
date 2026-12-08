@@ -21,7 +21,9 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
   const nodes = geometry.nodes || [];
   const segments = geometry.segments || [];
   const index = new Map(nodes.map((n, i) => [n.id, i]));
-  const g = settings.accelerationMmS2 ?? [0, 0, -GRAVITY_MM_S2];
+  const mf=settings.caseMechanicalFactor??1,tf=settings.caseThermalFactor??1;
+  if(!Number.isFinite(mf)||mf<0||!Number.isFinite(tf))throw Error('Invalid load factors.');
+  const acceleration=settings.accelerationMmS2??[0,0,-GRAVITY_MM_S2],g=Array.isArray(acceleration)?acceleration.map(v=>v*mf):acceleration;
   if(!Array.isArray(g)||g.length!==3||!g.every(Number.isFinite))throw Error('Acceleration needs three finite signed components.');
   const nd = 6 * nodes.length;
   const useSparse = settings.linearSolver === 'sparse' || (settings.linearSolver !== 'dense' && nd >= (settings.sparseThresholdDof ?? 180));
@@ -62,12 +64,12 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     massKg += mech.mass.totalKg;
 
     const wind=distributedWindLoad(s,delta,settings);warnings.push(...wind.warnings);incompleteWind ||= wind.incomplete===true;
-    const q = mv(R, g.map((v,i) => (v * mech.mass.totalKg) / (1000 * L)+wind.globalNPerMm[i]));
-    const variation=[0,1,2].map(i=>mech.mass.massVariationKg.map((v,j)=>mv(R,g)[i]*v/(1000*L)+(j===0?mv(R,wind.globalVariationNPerMm??[0,0,0])[i]:0)));
+    const q = mv(R, g.map((v,i) => (v * mech.mass.totalKg) / (1000 * L)+mf*wind.globalNPerMm[i]));
+    const variation=[0,1,2].map(i=>mech.mass.massVariationKg.map((v,j)=>mv(R,g)[i]*v/(1000*L)+(j===0?mf*mv(R,wind.globalVariationNPerMm??[0,0,0])[i]:0)));
     const distributed=memberDistributedLoads(L,q,variation,mech);
     const pl=distributed.map((v,i)=>v+(i===0?-mech.EA*mech.strain:i===6?mech.EA*mech.strain:0));
     const pg = mv(TT, pl);
-    const pm = mv(TT, distributed);
+    const pm = mv(TT,distributed.map((v,i)=>v+(i===0?-mech.EA*mech.pressureStrain:i===6?mech.EA*mech.pressureStrain:0)));
     const ix = [...Array.from({ length: 6 }, (_, i) => 6 * ia + i), ...Array.from({ length: 6 }, (_, i) => 6 * ib + i)];
     if(M){const nom=mech.sec.nominalSection,ml=beamConsistentMass(L,mech.mass.totalKg,nom.polarInertia/nom.area),mg=matMul(matMul(TT,ml),T);for(let i=0;i<12;i++)for(let j=0;j<12;j++)addSparse(M,ix[i],ix[j],mg[i][j]);if(s.type==='REDUCER')warnings.push(s.id+': modal mass uses uniformly distributed equivalent tapered mass.');}
     for (let i = 0; i < 12; i += 1) {
@@ -100,20 +102,21 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
 
     DOF_KEYS.forEach((key, j) => {
       const d = 6 * i + j;
-      const f = pointWrench[j] + (loads[key] ?? 0) + (j < 3 ? (nodeMass * g[j]) / 1000 + (thrust.loads.get(n.id)?.[j] ?? 0) : (thrust.moments.get(n.id)?.[j-3]??0));
+      const f = pointWrench[j] + mf*(loads[key] ?? 0) + (j < 3 ? (nodeMass * g[j]) / 1000 + (thrust.loads.get(n.id)?.[j] ?? 0) : (thrust.moments.get(n.id)?.[j-3]??0));
       rhs[d] += f;
       mechanical[d] += f;
       spring[d] = springs[key] ?? 0;
       if(!Number.isFinite(spring[d])||spring[d]<0||!Number.isFinite(f))throw Error('Invalid nodal load or spring on '+n.id);
       if(movement[key]!=null&&!Number.isFinite(movement[key]))throw Error('Invalid imposed movement on '+n.id);
       if ((o.restraint?.[key] ?? r[key]) === true || movement[key] != null) {
-        fixed.set(d, movement[key] ?? 0);
+        fixed.set(d,mf*(movement[key]??0));
       }
     });
   });
 
   const explicit=appendExplicitRigidLinks(rigids,nodes,settings.rigidLinks??geometry.rigidLinks??[]);warnings.push(...explicit.warnings);
-  const solved=solveRigidReduced({K,rhs,fixed,spring,nodes,settings,useSparse,rigids:explicit.links,mechanical});
+  const solveSettings={...settings,constraints:(settings.constraints??[]).map(c=>({...c,value:(c.value??0)*mf}))};
+  const solved=solveRigidReduced({K,rhs,fixed,spring,nodes,settings:solveSettings,useSparse,rigids:explicit.links,mechanical});
   const {u,free,reactions:supportReaction,residual:freeResidualMax,contact}=solved;
   fixed=solved.fixed;
   warnings.push(...contact.warnings);
@@ -161,7 +164,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     results: {
       nodeResults, elementResults,junctionResults,modal,spectrum,totalMassKg: massKg,thermalLoadBasis:missingThermalMembers.length?'MECHANICAL_ONLY_MISSING_THERMAL':settings.thermalEnabled===false?'THERMAL_DISABLED':'THERMAL_INCLUDED',missingThermalMembers,
       freeResidualMax, globalEquilibrium: balance,
-      pressureThrusts: thrust.records, contact,constraintReactions:solved.constraintReactions??{},rigidResults:Object.fromEntries(Object.entries(solved.rigidResults??{}).map(([id,r])=>[id,{...r,mass:rigidMass[id]??null,kinematicOnly:!Object.hasOwn(rigidMass,id)}])),strainEnergyNmm:workDone,
+      pressureThrusts: thrust.records, contact,contactConverged:contact.converged,contactHistory:contact.history??null,caseMechanicalFactor:mf,caseThermalFactor:tf,constraintReactions:solved.constraintReactions??{},rigidResults:Object.fromEntries(Object.entries(solved.rigidResults??{}).map(([id,r])=>[id,{...r,mass:rigidMass[id]??null,kinematicOnly:!Object.hasOwn(rigidMass,id)}])),strainEnergyNmm:workDone,
       freeDof: free.length, totalDof: nd, solverStatistics: solved.statistics,
     },
   };

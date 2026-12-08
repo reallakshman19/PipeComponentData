@@ -83,8 +83,8 @@ export function resolveSegmentMechanics(seg, L, settings = {}) {
   const poisson = Number(meta.poisson ?? settings.poisson ?? 0.3);
   const G = Number(meta.shearModulusMPa ?? settings.shearModulusMPa ?? (E / (2 * (1 + poisson))));
   const resolvedStrain=supplied(settings.caseThermalStrain)?Number(settings.caseThermalStrain):supplied(explicitStrain)?Number(explicitStrain):th.thermalStrain;
-  const missingThermal=settings.thermalEnabled!==false&&!Number.isFinite(resolvedStrain);
-  const thermalStrain=settings.thermalEnabled===false||missingThermal?0:resolvedStrain;
+  const missingThermal=settings.thermalEnabled!==false&&(settings.caseThermalFactor??1)!==0&&!Number.isFinite(resolvedStrain);
+  const thermalStrain=settings.thermalEnabled===false||missingThermal||(settings.caseThermalFactor??1)===0?0:resolvedStrain*(settings.caseThermalFactor??1);
   const pressureResult=memberPressure(seg,sec,E,poisson,settings),pressure=pressureResult.state,pressureStrain=pressure?.extensionStrain??0,strain=thermalStrain+pressureStrain;
   const flex = Number(meta.bendingFlexibility ?? settings.bendingFlexibility ?? 1);
   if (![E,G,flex].every(Number.isFinite) || !(E > 0) || !(G > 0) || !(flex > 0) || !Number.isFinite(poisson) || poisson<=-1 || poisson>=0.5) {

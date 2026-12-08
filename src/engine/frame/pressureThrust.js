@@ -22,21 +22,21 @@ function portData(spec,geometry){
  return {nodeId:node.id,portKey:s.id+':'+spec.end,pointMm:xyz(node),normal,areaMm2:area,basis:spec.effectiveAreaMm2!=null?'EXPLICIT_EFFECTIVE_AREA':spec.boreMm!=null?'EXPLICIT_BORE':'NOMINAL_PIPE_BORE'};
 }
 export function resolvePressureThrusts(settings={},nodeIndex=new Map(),dims=3,geometry={}){
- const loads=new Map(),moments=new Map(),records=[],warnings=[],ids=new Set(),claimedPorts=new Set();
+ const factor=settings.caseMechanicalFactor??1,loads=new Map(),moments=new Map(),records=[],warnings=[],ids=new Set(),claimedPorts=new Set();
  const push=(id,f,m)=>{loads.set(id,add(loads.get(id)??Array(dims).fill(0),f));moments.set(id,add(moments.get(id)??[0,0,0],m));};
  const specs=Array.isArray(settings.pressureThrusts)?settings.pressureThrusts:[];
  for(const item of specs){
   if(!item||!nodeIndex.has(item.nodeId)){warnings.push('Pressure thrust target '+(item?.nodeId??'?')+' missing; skipped.');continue;}
   const f=item.forceN,m=item.momentNmm??[0,0,0];
   if(!Array.isArray(f)||f.length<dims||!f.slice(0,dims).every(finite)||!vec(m)){warnings.push('Pressure thrust vector on '+item.nodeId+' invalid; skipped.');continue;}
-  push(item.nodeId,f.slice(0,dims),m);records.push({nodeId:item.nodeId,forceN:f.slice(0,dims),momentNmm:m,basis:'EXPLICIT_VECTOR'});
+  push(item.nodeId,mul(f.slice(0,dims),factor),mul(m,factor));records.push({nodeId:item.nodeId,forceN:mul(f.slice(0,dims),factor),momentNmm:mul(m,factor),basis:'EXPLICIT_VECTOR'});
  }
  if(dims!==3)return {loads,moments,records,warnings};
  for(const s of settings.pressureSurfaces??[]){
   try{
    if(!s?.id||ids.has(s.id))throw Error('Unique pressure surface ID required.');
    ids.add(s.id);
-   const P=s.pressureMPa??settings.pressureMPa;
+   const P=(s.pressureMPa??settings.pressureMPa)*factor;
    if(!finite(P)||P<0)throw Error('Nonnegative pressure in MPa required.');
    let target,force,moment,detail,keys=[];
    if(s.kind==='CLOSED_END'){
@@ -53,7 +53,7 @@ export function resolvePressureThrusts(settings={},nodeIndex=new Map(),dims=3,ge
     if(!node||!Array.isArray(s.ports)||s.ports.length<2)throw Error('Control volume requires target node and at least two boundary ports.');
     force=[0,0,0];moment=[0,0,0];detail=[];
     for(const port of s.ports){
-     const p=portData(port,geometry),pressure=port.pressureMPa??P;
+     const p=portData(port,geometry),pressure=port.pressureMPa!=null?port.pressureMPa*factor:P;
      if(!finite(pressure)||pressure<0)throw Error('Invalid control-volume port pressure.');
      const f=mul(p.normal,-pressure*p.areaMm2);
      force=add(force,f);moment=add(moment,cross(sub(p.pointMm,xyz(node)),f));detail.push({...p,pressureMPa:pressure,forceN:f});keys.push(p.portKey);

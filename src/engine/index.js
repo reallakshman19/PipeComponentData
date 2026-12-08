@@ -1,3 +1,4 @@
+import {solveStressProjectKernel} from './frame/stressProject.js';
 import {solveContactHistoryKernel} from './frame/contactHistory.js';
 import { resolveComponentMass } from './props/componentMass.js';
 import { solvePipingLoadCasesKernel } from './frame/loadCases.js';
@@ -38,6 +39,7 @@ export function registerBuiltinSolvers(registry) {
     { id: 'rack-loop-order', domain: 'PIPERACK', engineeringLevel: 'DESIGN_AID', solve: (ctx, opts) => solvePipeRackKernel(ctx.lines, ctx.globalSettings, ctx.globalSettings?.methodology, ctx.globalInputs, opts?.assets ?? ctx.assets) },
     { id: 'rack-section-layout', domain: 'PIPERACK', engineeringLevel: 'DESIGN_AID', solve: (ctx, opts) => solveRackLayoutKernel(ctx.lines, ctx.globalSettings, ctx.structuralSettings, opts?.assets ?? ctx.assets) },
     { id: 'rack-project-loads', domain: 'PIPERACK_3D', engineeringLevel: 'LINEAR_ELASTIC_FRAME', solve: (ctx, opts) => solveRackProjectKernel(ctx, opts?.assets ?? ctx.assets) },
+    { id:'piping-stress-project',domain:'PIPING_STRESS',engineeringLevel:'SCREENING',solve:(ctx,opts)=>{const p=ctx.project??ctx;return solveStressProjectKernel({geometry:graphToCanonicalGeometry(ctx.geometry,{assets:opts?.assets??ctx.assets}),project:{...p,frameSettings:{...p.frameSettings,componentRows:p.frameSettings?.componentRows??opts?.assets?.componentRows??[]}}});} },
     { id: 'equipment-loads', domain: 'EQUIPMENT', engineeringLevel: 'SCREENING', solve: (ctx, opts) => solveEquipmentProjectKernel({ geometry: graphToCanonicalGeometry(ctx.geometry,{assets:opts?.assets}), project: ctx.project ?? ctx, assets: opts?.assets ?? ctx.assets }) },
   ]);
   return registry;
@@ -63,7 +65,7 @@ export {
   solveRackLoopOrderKernel,
   solveRackLayoutKernel,
   solveRackProjectKernel,
-  solveEquipmentProjectKernel,
+  solveEquipmentProjectKernel,solveStressProjectKernel,
   applySmartTierFixToLines,
   calculateRackPipeSpacing,
   calcCantileverEndLoad,

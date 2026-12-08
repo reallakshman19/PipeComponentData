@@ -71,7 +71,7 @@ export function memberPressure(seg,sec,E,poisson,settings){
   const requested=settings.pressure||settings.casePressure||seg.meta?.pressure||settings.pressureOverrides?.[seg.id]||settings.pressureOverrides?.[seg.meta?.sourceMemberId];
   if(!requested)return {state:null,incomplete:false,warnings:[]};
   if(sec.taper)return {state:null,incomplete:true,warnings:['Pressure extension on tapered reducer unavailable; mechanical forces retained.']};
-  const state=resolvePressureState(seg,sec,E,poisson,settings);
+  const original=resolvePressureState(seg,sec,E,poisson,settings),state=pressureAtLoadFactor(original,settings.caseMechanicalFactor??1);
   if(!state)return {state:null,incomplete:false,warnings:[]};
   if(state.axialBasis==='CLOSED_END_EXTENSION'&&(settings.pressureSurfaces??[]).length)return {state:{...state,extensionStrain:0,axialMembraneMPa:null},incomplete:true,warnings:[...state.warnings,'Closed-end extension and explicit pressure surfaces may duplicate thrust; extension omitted, explicit forces retained.']};
   return {state,incomplete:state.axialMembraneMPa===null||state.externalMPa>state.internalMPa||state.axialBasis==='MEMBRANE_ONLY',warnings:state.warnings};
