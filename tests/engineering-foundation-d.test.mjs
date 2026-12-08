@@ -38,3 +38,23 @@ test('operating clearance includes beam deflection and flange width respects rac
  const w=rackEnvelopeWidth([{id:'P',tier:1,x_mm:502.35,odMm:406.4,insulationThk:0,flangeOdMmResolved:650}],{gussetGap_mm:0});
  near(w.requiredCenteredWidthMm,1654.7);
 });
+
+import {resolvePressureThrusts} from '../src/engine/frame/pressureThrust.js';
+test('closed ends create physically balanced axial pressure forces without duplicate ports',()=>{
+ const g={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:1000,y:0,z:0}],segments:[{id:'P',type:'PIPE',startNodeId:'A',endNodeId:'B',diameter:100,thickness:5,material:'Carbon Steel'}]};
+ const pressureSurfaces=[{id:'L',kind:'CLOSED_END',segmentId:'P',end:'START'},{id:'R',kind:'CLOSED_END',segmentId:'P',end:'END'}];
+ const P=2,F=P*Math.PI*90**2/4,A=Math.PI*(100**2-90**2)/4;
+ const s={pressureMPa:P,pressureSurfaces,thermalStrain:0,modulusMPa:200000,accelerationMmS2:[0,0,0]};
+ const r=solveSpatialFrameKernel(g,s);
+ near(r.results.nodeResults.B.displacement[0],F*1000/(200000*A));
+ near(r.results.nodeResults.A.reaction[0],0,1e-5);
+ near(r.results.elementResults.P.sectionRecovery.governing.axialN,F);
+ const q=resolvePressureThrusts({...s,pressureSurfaces:[...pressureSurfaces,{...pressureSurfaces[1],id:'DUP'}]},new Map([['A',0],['B',1]]),3,g);
+ near(q.loads.get('B')[0],F);assert.equal(q.records.length,2);assert.equal(q.warnings.length,1);
+});
+test('pressure control volume reducer resultant is area difference',()=>{
+ const g={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0},{id:'B',x:1000,y:0,z:0}],segments:[{id:'R',type:'REDUCER',startNodeId:'A',endNodeId:'B',diameter:200,thickness:10,meta:{outletOdMm:100,outletWallMm:5}}]};
+ const q=resolvePressureThrusts({pressureMPa:2,pressureSurfaces:[{id:'CV',kind:'CONTROL_VOLUME_WALL',nodeId:'A',ports:[{segmentId:'R',end:'START'},{segmentId:'R',end:'END'}]}]},new Map([['A',0],['B',1]]),3,g);
+ near(q.loads.get('A')[0],2*Math.PI*(180**2-90**2)/4);
+ near(q.moments.get('A')[1],0);
+});

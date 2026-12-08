@@ -8,7 +8,7 @@ const mergeNodeOverrides=(base={},over={})=>Object.fromEntries([...new Set([...O
  const a=base[id]??{},b=over[id]??{};return [id,{...a,...b,loads:{...a.loads,...b.loads},restraint:{...a.restraint,...b.restraint},springs:{...a.springs,...b.springs},movement:{...a.movement,...b.movement}}];
 }));
 export function settingsFor(base,c){
- return {...base,...c.settings,nodeOverrides:mergeNodeOverrides(base.nodeOverrides,c.settings?.nodeOverrides)};
+ return {...base,...c.settings,...(c.pressureMPa!=null?{pressureMPa:c.pressureMPa}:{}),nodeOverrides:mergeNodeOverrides(base.nodeOverrides,c.settings?.nodeOverrides)};
 }
 function categoryStress(recovery,sec,category,p,axialBasis){
  const records=recovery.sections.map(s=>{
@@ -38,6 +38,7 @@ function assessMember(member,source,settings,c,recovery=member.sectionRecovery){
  const {P,axialBasis}=pressureBasis(source,settings,c);
  const membrane=finite(P)?pressureMembrane({pressureMPa:P,odMm:sec.odMm,wallMm:sec.wallMm}):null;
  const warnings=[];
+ if(category!=='DISPLACEMENT_RANGE'&&P>0&&axialBasis==='MEMBRANE'&&(settings.pressureSurfaces??[]).length)warnings.push('Axial membrane addition plus explicit pressure surfaces: confirm the frame axial force does not already include closed-end pressure.');
  if(category!=='DISPLACEMENT_RANGE'&&P==null)warnings.push('Internal pressure not supplied; mechanical stress only.');
  if(category!=='DISPLACEMENT_RANGE'&&P!=null&&!membrane)warnings.push('Invalid pressure/section input; mechanical stress only.');
  if(category!=='DISPLACEMENT_RANGE'&&P>0&&source?.type==='REDUCER')warnings.push('Pressure membrane at the large/inlet section only; local reducer shell stresses unavailable.');

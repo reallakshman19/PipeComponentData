@@ -35,7 +35,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
   const els = [],rigids=[],rigidMass={};
   let massKg = 0;
 
-  const thrust = resolvePressureThrusts(settings, index, 3);
+  const thrust = resolvePressureThrusts(settings,index,3,settings.pressureGeometry??geometry);
   warnings.push(...thrust.warnings);
 
   for (const s of segments) {
@@ -82,11 +82,12 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     const springs = { ...(meta.springs || {}), ...(o.springs || {}) };
     const movement = { ...(meta.movement || {}), ...(o.movement || {}) };
     const nodeMass = o.massKg ?? meta.massKg ?? 0;
+    if(!Number.isFinite(nodeMass)||nodeMass<0)throw Error('Invalid nodal mass on '+n.id);
     massKg += nodeMass;
 
     DOF_KEYS.forEach((key, j) => {
       const d = 6 * i + j;
-      const f = (loads[key] ?? 0) + (j < 3 ? (nodeMass * g[j]) / 1000 + (thrust.loads.get(n.id)?.[j] ?? 0) : 0);
+      const f = (loads[key] ?? 0) + (j < 3 ? (nodeMass * g[j]) / 1000 + (thrust.loads.get(n.id)?.[j] ?? 0) : (thrust.moments.get(n.id)?.[j-3]??0));
       rhs[d] += f;
       mechanical[d] += f;
       spring[d] = springs[key] ?? 0;
@@ -159,7 +160,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
 
 export function solveSpatialFrameKernel(geometry,settings={}){
  const prepared=prepareComponentMesh(geometry,settings);
- const out=solvePreparedSpatialFrame(prepared.geometry,settings);
+ const out=solvePreparedSpatialFrame(prepared.geometry,{...settings,pressureGeometry:geometry});
  out.warnings=[...new Set([...out.warnings,...prepared.warnings,...(geometry.warnings??[]),...(geometry.errors??[])])];
  if(geometry.errors?.length)out.status='PARTIAL';
  if(geometry.adapterMapping)out.results.adapterMapping=geometry.adapterMapping;
