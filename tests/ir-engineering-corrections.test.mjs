@@ -99,3 +99,109 @@ test('physical beam: clearance remains open when downward travel is less than ga
   near(r.reactionsBySiteId.A,500);near(r.reactionsBySiteId.B,0);near(r.reactionsBySiteId.C,500);
   near(r.supportDisplacementsMm.B,-1000*10000**3/(48*1e12));
 });
+
+import { resolveMaterialThermalProps, interpolateMaterialTable } from '../src/engine/props/materialProps.js';
+import { MATERIAL_MODULUS } from '../src/engine/props/materialCurves.js';
+import { solveSpatialFrameKernel } from '../src/engine/frame/solveSpatialFrame.js';
+import { graphToCanonicalGeometry } from '../src/engine/adapters/graphToCanonical.js';
+import { expandFittingGeometry } from '../src/engine/adapters/fittingGeometry.js';
+import { solveSimplified } from '../pipetools/js/bundle/bundleMath.js';
+import { resolveRackPipeProps } from '../pipetools/js/sectionDesigner/dbAdapter.js';
+import { renderSimpSubView } from '../pipetools/js/bundle/bundleSubViews.js';
+import { createDefaultEngine } from '../src/engine/index.js';
+import { fromCsv, resolveConnectivity } from '../src/index.js';
+
+test('shared material identities and strict table domain',()=>{
+  const a=resolveMaterialThermalProps('Carbon Steel',300,70),b=resolveMaterialThermalProps('Carbon steels, C ≤ 0.3%',300,70);
+  assert.deepEqual(a,b);near(a.E_psi,28300000);near(a.referenceE_psi,29500000);near(a.expansionInPer100ft,1.82);
+  assert.equal(resolveMaterialThermalProps('unknown alloy',300,70),null);
+  assert.equal(resolveMaterialThermalProps('Carbon Steel',2000,70),null);
+  assert.equal(interpolateMaterialTable(MATERIAL_MODULUS,'Carbon steels, C ≤ 0.3%',-400),null);
+  const override=resolveMaterialThermalProps('unknown alloy',300,70,{modulusPsi:20e6,expansionInPer100ft:1.2});
+  near(override.thermalStrain,.001);
+});
+test('unified exact DB lookup retains schedule identity, source and detects conflicts',()=>{
+  const rows=[{id:'STD',nps:'12',schedule:'STD',odMm:323.8,wallMm:9.53},{id:'SCH40',nps:'12',schedule:'40',odMm:323.8,wallMm:10.31,source:'source.csv',weightKgPerM:79.71}];
+  const r=resolveRackPipeProps(12,'40.0',{pipeRows:rows});
+  near(r.wallMm,10.31);near(r.weightKgPerM,79.71);assert.equal(r.sourceId,'SCH40');assert.equal(r.source,'source.csv');
+  assert.equal(resolveCatalogPipe(12,'40',{pipeRows:[...rows,{...rows[1],id:'conflict',wallMm:9}]}).dataSource,'CONFLICTING_EXACT_RECORDS');
+  assert.equal(resolveCatalogPipe(12,'80',{pipeRows:[{nps:'12',schedule:'80',odMm:323.8,wallMm:0}]}).dataSource,'INVALID_SECTION');
+});
+const thermalBar=()=>{const od=20,wall=(od-Math.sqrt(od**2-4*100/Math.PI))/2;
+  return {unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:1000,y:0,z:0,restraint:'ANCHOR'}],
+    segments:[{id:'P',type:'PIPE',startNodeId:'A',endNodeId:'B',diameter:od,thickness:wall,meta:{modulusMPa:200000,thermalStrain:.001}}]};};
+test('physical elastic energy and temperature restraint distinguish fixed and free thermal bar',()=>{
+  const g=thermalBar(),settings={loadCase:'THERMAL_ONLY'};
+  const fixed=solveSpatialFrameKernel(g,settings);
+  near(fixed.strainEnergyNmm,10000);near(fixed.results.nodeResults.A.reaction[0],20000);near(fixed.results.elementResults.P.nominalMaxEquivalentStressMPa,200);
+  const free=solveSpatialFrameKernel({...g,nodes:[g.nodes[0],{...g.nodes[1],restraint:'FREE'}]},settings);
+  near(free.results.nodeResults.B.displacement[0],1);near(free.strainEnergyNmm,0);near(free.results.elementResults.P.nominalMaxEquivalentStressMPa,0);
+});
+test('public engine retains computed strain energy and distinct load cases',()=>{
+  const g=thermalBar(),engine=createDefaultEngine();
+  const thermal=engine.runSolver('spatial-frame-3d',{geometry:g,settings:{loadCase:'THERMAL_ONLY'}});
+  assert.equal(thermal.status,'CALCULATED');near(thermal.strainEnergyNmm,10000);near(thermal.results.strainEnergyNmm,10000);
+  const mechanical=engine.runSolver('spatial-frame-3d',{geometry:g,settings:{loadCase:'MECHANICAL_ONLY',accelerationMmS2:[0,0,0]}});
+  near(mechanical.strainEnergyNmm,0);near(mechanical.results.nodeResults.A.reaction[0],0);
+});
+test('real AdapterGraph from CSV merges reciprocal ports without inventing an anchor',()=>{
+  const raw=fromCsv('id,type,x1,y1,z1,x2,y2,z2\nP1,PIPE,0,0,0,1000,0,0\nP2,PIPE,1000,0,0,2000,0,0\n');
+  const model=graphToCanonicalGeometry(resolveConnectivity(raw),{odMm:100,wallMm:5,material:'Carbon Steel'});
+  assert.equal(model.nodes.length,3);assert.equal(model.segments.length,2);
+  assert.ok(model.nodes.every(n=>n.restraint==='FREE'));
+  assert.ok(model.nodes.some(n=>n.meta.sourceAnchorIds?.length===2));
+});
+test('AdapterGraph explicit host support splits the correct member and merges reciprocal endpoints',()=>{
+  const graph={units:{coordinates:'MM'},components:['P1','P2'].map(id=>({id,type:'PIPE',normalized:{material:'Carbon Steel'},derived:{dimensions:{odMm:100,wallMm:5}}})),
+    anchors:[{id:'a',point:[0,0,0],restraint:'ANCHOR'},{id:'b',point:[1000,0,0]},{id:'c',point:[1000,0,0]},{id:'d',point:[2000,0,0],restraint:'ANCHOR'}],
+    ports:[{id:'p1',anchorId:'b',connectsTo:'p2'},{id:'p2',anchorId:'c',connectsTo:'p1'}],
+    segments:[{id:'S1',componentId:'P1',startAnchorId:'a',endAnchorId:'b'},{id:'S2',componentId:'P2',startAnchorId:'c',endAnchorId:'d'}],
+    supports:[{id:'SUP',restraint:{z:true},hostCandidates:[{segmentId:'S2',stationMm:500}]}]};
+  const g=graphToCanonicalGeometry(graph);
+  assert.equal(g.nodes.length,4);assert.equal(g.segments.length,3);assert.equal(g.sourceNodeMap.b,g.sourceNodeMap.c);
+  const support=g.nodes.find(n=>n.id==='SUP:HOST');near(support.x,1500);assert.equal(support.meta.sketcherSupport.restraint.z,true);
+  graph.ports[1].connectsTo='TERMINAL';const unresolved=graphToCanonicalGeometry(graph);assert.notEqual(unresolved.sourceNodeMap.b,unresolved.sourceNodeMap.c);
+});
+test('tee branch is structurally connected and source mass allocated only once',()=>{
+  const graph={units:{coordinates:'MM'},components:[{id:'T',type:'TEE',normalized:{material:'Carbon Steel'},derived:{dimensions:{odMm:100,wallMm:5,branchOdMm:60,branchWallMm:3,weightKg:12}}}],
+    anchors:[{id:'a',point:[0,0,0]},{id:'b',point:[200,0,0]},{id:'c',point:[100,100,0]}],
+    ports:[{id:'p3',componentId:'T',anchorId:'c',role:'TEE_BRANCH_OUT',connectsTo:'TERMINAL'}],
+    segments:[{id:'S',componentId:'T',type:'TEE_MAIN_RUN',startAnchorId:'a',endAnchorId:'b'}],supports:[]};
+  const g=graphToCanonicalGeometry(graph);
+  assert.equal(g.segments.length,3);assert.equal(g.nodes.length,4);
+  near(g.segments.reduce((a,s)=>a+s.meta.massKg,0),12);near(g.segments.find(s=>s.id==='T:BRANCH').diameter,60);
+});
+const arcBenchmark=()=>({unit:'mm',nodes:[{id:'A',x:1000,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:0,y:1000,z:0,restraint:'FREE',meta:{loads:{mz:1e6}}}],
+  segments:[{id:'E',type:'ELBOW',startNodeId:'A',endNodeId:'B',diameter:100,thickness:5,meta:{arc:{centerMm:[0,0,0]},modulusMPa:200000,thermalStrain:0,massKg:7}}]});
+test('physical arc centreline, exact mass and pure-bending convergence',()=>{
+  const g=arcBenchmark(),I=Math.PI/64*(100**4-90**4),expected=1e6*1000*Math.PI/2/(200000*I);
+  let previous=Infinity;
+  for(const arcMaxAngleDeg of [30,10,5,2.5]){
+    const r=solveSpatialFrameKernel(g,{arcMaxAngleDeg,accelerationMmS2:[0,0,0]}),actual=r.results.nodeResults.B.displacement[5],error=Math.abs(actual-expected);
+    assert.ok(error<previous);previous=error;near(r.results.totalMassKg,7);near(r.results.nodeResults.A.reaction[5],-1e6,.001);
+  }
+  assert.ok(previous/expected<.0001);
+  const ex=expandFittingGeometry(g,{arcMaxAngleDeg:10});near(ex.segments.reduce((a,s)=>a+s.meta.massLengthMm,0),1000*Math.PI/2);assert.equal(expandFittingGeometry(ex).segments.length,ex.segments.length);
+});
+test('tapered reducer exact metal volume and axial compliance convergence',()=>{
+  const g={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:300,y:0,z:0,restraint:'FREE',meta:{loads:{x:100000}}}],
+    segments:[{id:'R',type:'REDUCER',startNodeId:'A',endNodeId:'B',diameter:200,thickness:10,meta:{outletOdMm:100,outletWallMm:5,modulusMPa:200000,thermalStrain:0}}]};
+  const expected=100000*300*2/(200000*Math.PI*10*190),mass=Math.PI*300/12*(200**2+200*100+100**2-180**2-180*90-90**2)*7850e-9;
+  let previous=Infinity;
+  for(const reducerSubdivisions of [4,8,16]){
+    const r=solveSpatialFrameKernel(g,{reducerSubdivisions,accelerationMmS2:[0,0,0]}),error=Math.abs(r.results.nodeResults.B.displacement[0]-expected);
+    assert.ok(error<previous);previous=error;near(r.results.totalMassKg,mass);
+  }
+  assert.ok(previous/expected<.001);
+});
+const thermalRoutingState=()=>({units:'SI',globals:{ambientTemp:(70-32)*5/9},simpHeader:{temp:(300-32)*5/9,nps:'8',sch:'40.0',mat:'Carbon steels, C ≤ 0.3%',sa:300,startRestraint:'ANCHOR',endRestraint:'ANCHOR'},
+  simpSegments:[{id:1,axis:'X',len:10}],pipeCatalogRows:[{id:'D',nps:'8',schedule:'40',odMm:219.1,wallMm:8.5}]});
+test('bundle signed-leg thermal frame distinguishes fixed and free ends and uses selected DB geometry',()=>{
+  const s=thermalRoutingState(),f=solveSimplified(s),expected=28300000*.006894757293168*1.82/1200;
+  assert.equal(f.valid,true);near(f.maxStressDisplay,expected);near(f.wallDisplay,8.5);near(f.actualEndDisplacement[0],0);
+  const free={...s,simpHeader:{...s.simpHeader,endRestraint:'FREE'}};
+  const r=solveSimplified(free);near(r.maxStressDisplay,0);near(r.actualEndDisplacement[0],10000*1.82/1200);
+  const route=solveSimplified({...free,simpSegments:[{id:1,axis:'X',len:10},{id:2,axis:'Y',len:4},{id:3,axis:'-X',len:3}]});
+  near(route.actualEndDisplacement[0],7000*1.82/1200);near(route.actualEndDisplacement[1],4000*1.82/1200);
+  const html=renderSimpSubView(free,r);assert.match(html,/Connected Frame/);assert.match(html,/data-simp-field="endRestraint"/);assert.match(html,/Actual end displacement/);
+});
