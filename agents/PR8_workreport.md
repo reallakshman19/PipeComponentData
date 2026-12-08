@@ -7,31 +7,31 @@
 | PR number | 8, existing draft |
 | Branch | fix/engineering-foundation-batch-a |
 | Base commit | d8b1e1a55c3105e5cce4d67b020c247b55fc4c0e |
-| Reviewed production HEAD | 4418327a90e35fde804e4cc5911e71dbaab5f17d |
+| Reviewed production HEAD | 4c322d8fcb6b892a41bddf4d6c4984cc0a288f01 |
 | Main at reconciliation | b62660275379df8610cbaad8f9bcd01942535b44 |
 | PR status | OPEN DRAFT, unmerged |
-| Current HEAD | Report-only successor of 4418327; exact SHA in Git history |
-| Current stage | PS-C2-B4 completed within validated scope; C integrated verification outstanding |
-| Last completed stage | B4 operating-state/restart and source reconciliation |
-| Engineering status | VALIDATED B4; full three-route engineering equivalence IN_PROGRESS |
-| Validation status | 4418327 native run 48124392374 job 147683354155 success: 208/208 inherited, 164/164 candidate, 6/6 B4 falsifiers, static Chromium 1/1; Windows Chromium success. |
-| Current blocker | No user workflow gate. Local D: unavailable; actual native Actions used. Cross-application benchmarks and dedicated archive/mobile checks remain unexecuted; sliding friction tangent unavailable. |
-| Exact next action | C1: exercise actual three route entrypoints with six independent physical benchmarks and 90 signed reaction comparisons; C2: correct any demonstrated integration divergence and verify archive/reload/UI. No merge. |
+| Current HEAD | Report-only successor of 4c322d8; exact SHA in Git history |
+| Current stage | PS-C2-C1 completed within tested linked/static scope; C2 interoperability |
+| Last completed stage | C1 actual route parity and analytical statics |
+| Engineering status | VALIDATED: six analytical benchmark states, actual three-route input/dispatch and signed reactions; standalone rigid/junction adapter corrected |
+| Validation status | 4c322d8 native run 48128070317 job 147696414784: 208/208 inherited, 168/168 candidate, static Chromium 1/1, 90/90 signed reactions + 90/90 tip DOFs; Windows Chromium success. |
+| Current limitation | No local D: access. Browser interaction and mobile/archive roundtrips for each route not yet executed; frozen sliding coupled friction tangent remains partial. |
+| Exact next action | C2: actual browser, archive, export and reload through all three routes; fix observed divergences and run 3 critical + 2 general falsifiers. Then final independent review/owner disposition. No merge. |
 
 ### Handover in 60 seconds
-Owner-authorized exposed contributor; not blind independent acceptance. Prior A/B1/B2/B3 consolidated source mass/geometry, signed pressure and section forces, physical rigid wrenches, support-result projection, Coulomb convergence, actual history endpoint and material handoffs. B4 restores serialized restart using prior contact displacement and prepared geometry/support signature, member case overrides, forward-reference frozen normal/stick operating redistribution, classical opt-in bend screening and source integrity. Latest exact production native 4418327: 208/208 inherited, 164/164 candidate, all six B4 falsifiers pass. The inherited run has all 174 previously named tests plus 34 Span tests; no Span production edits. No new nonlinear solver. Frozen sliding case retains normal tangent only and returns PARTIAL; no coupled sliding tangent claim. Incompatible restart and invalid draft geometry retain usable independent results with warnings, source untouched. Full six-system benchmarks and 90 signed reaction comparisons are not executed. Highest remaining risk is actual route adapters/settings/ownership divergence and archive/mobile integration. No merge.
+Owner-authorized exposed contributor, not blind independent acceptance. A/B1–B4 consolidated physical source ownership, stiffness, signed section recovery, pressure, contact, actual load history, restart and member case overrides. C1 now uses actual Rack project solve, Network UI shared preparation/registry/cache foreground path, and linked Simplified solve for five independently derived load cases; 90 signed six-component reaction comparisons + 90 displacement/rotation comparisons passed, and an additional 30 alternate Network single-case reaction checks passed. Sixth fixed-end thermal restraint benchmark across the three routes passed. Actual first native run revealed a separate standalone Simplified rigid connectivity defect; second revision 4c322d8 preserves explicit rigid and junction connections and actual recovered strain. 168/168 candidate and 208/208 inherited native tests, static Chromium success; Windows Chromium success. The six benchmark states cover a straight cantilever under five load cases plus a fixed-end thermal model, not six distinct topology families; earlier component-specific tests supplement this. Do not assume dedicated interactive browser, archive/reload, mobile, worker or full-model engineering parity for arbitrary topologies has been demonstrated. Highest risk is UI/archive/source case roundtrip. No merge.
 
 ## 1. Mission and Engineering Intent
 Preserve physical load ownership across Rack, Network and Simplified Analysis. Reuse linear static solver; preserve advanced existing capabilities. No Pipe Span or structural steel work, no merge, no invented engineering properties.
 ## 2. Mission Status
 | Work item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
-| PS-01–02 geometry/properties | P0 | VALIDATED | A/B2/B3/B4 | Source station, mass ledger, material/catalog handoff, restart identity/section conflicts and classical bend tests |
-| PS-03 loads | P0 | VALIDATED | A/B2/B3/B4 | Ordered load terms, signed pressure, achieved load factors, new stiffness/load continuation and case overrides |
-| PS-04–06 solver/recovery | P0 | VALIDATED | B1–B4 | 164/164 candidate, 208/208 inherited; six B4 falsifiers; frozen sliding normal-only scope documented |
-| Standalone legacy loop caller | P1 | VALIDATED | B3 | G5 executed, installation/operating modulus and differential expansion |
-| Full three-route verification | P0 | NOT_STARTED | C1 | 6 independent full-system benchmarks, 90 signed comparisons not yet executed |
-| UI/archive/mobile interoperability | P1 | IN_PROGRESS | C2 | Native static browser passed; dedicated mobile, ledger archive and 3-route interaction not run |
+| PS-01–02 geometry/properties | P0 | VALIDATED | A/B2/B3/B4/C1 | Source geometry/mass ledger, property precedence and cross-route mass/section comparisons |
+| PS-03 loads | P0 | VALIDATED | A/B2/B3/B4/C1 | Signed five-case forces and moments, thermal/pressure/acceleration, actual case overrides |
+| PS-04–06 solver/recovery | P0 | VALIDATED | B1–B4/C1 | 168/168 candidate, 208/208 inherited; frozen sliding normal-only scope |
+| Standalone legacy loop caller | P1 | VALIDATED | B3 | Installation/operating modulus and differential expansion |
+| Three-route linked static verification | P0 | VALIDATED | C1 | 6 analytical benchmark states, 90/90 reactions, 90/90 displacements and rotations, 30 alternate Network checks |
+| UI/archive/mobile interoperability | P1 | IN_PROGRESS | C2 | Native static browser passed; dedicated 3-route interactive archive/reload and mobile checks outstanding |
 ## 3. Engineering Item Register
 | ID | Type | Priority | Status | Summary | Current PR? |
 |---|---|---|---|---|---|
@@ -296,3 +296,45 @@ Exact start 9d298d1 native 158/158 candidate, 163/174 inherited, static + Window
 
 ## PS-C2-C1 — actual route parity
 Exact B4 head a955f74: all four workflows success. Existing parity test bypasses actual Network UI dispatch; extract the exact UI input and foreground dispatch path, execute Rack project, Network real registry/cache and linked Simplified against independent six-component statics, displacement/rotation, mass and section checks. Five selected load cases and sixth fixed-end thermal benchmark; no simulated outputs. Standalone Simplified screening canonical rigid links and junctions previously stripped; retain physical metadata and expose signed solved frame results. Native execution pending; no merge.
+
+### C1 living register and closure
+| ID | Type | Priority | Status | Summary | Current PR? |
+|---|---|---|---|---|---|
+| ISS-038 | Defect | P0 | VALIDATED | Standalone screening dropped canonical rigid/junction connections and misclassified connected endpoints as free-datum components; preserve geometry metadata/connectivity and recovered thermal strain, G1/G2 pass. | Yes |
+| ISS-039 | Defect | P1 | VALIDATED | Standalone Simplified returned only scalar max force; signed frame output is now available to view/export consumers, fixed-end analytical test G1. Dedicated UI presentation/roundtrip pending C2. | Yes |
+| IMP-001 | Improvement | P0 | VALIDATED | Extract actual Network UI input preparation and foreground dispatch without parallel solver path; independent 90 reaction comparisons use these same production functions. | Yes |
+| RISK-009 | Risk | P0 | IN_PROGRESS | Linked static parity proved for six analytical states; actual archive/reload, desktop/mobile, worker and varied topology end-to-end checks outstanding. | Yes |
+| DEC-006 | Decision | P0 | ACCEPTED | Independent hand statics/beam flexibility vs mere cross-route equality; retain full application solver/case paths, no mock or new structural solver. | Yes |
+
+### C1 executed evidence
+- B4 exact head a955f74: all four workflows successful; 164/164 candidate, 208/208 inherited.
+- 21d33c2: native run 48127788620 job 147695429534: 208/208 inherited, 166/167 candidate; C1 90/90 signed comparisons and B6 pass, standalone G1 falsifies rigid-link connectivity. Fix actual adjacency for rigid and junction connections, preserve case-resolved temperatures and recovered thermal factors. 
+- 4c322d8: native [run 48128070317/job 147696414784](https://github.com/reallakshman19/PipeComponentData/actions/runs/48128070317/job/147696414784): 208/208 inherited, 168/168 candidate, all four C1 test cases (six analytical states + G1/G2), static Chromium 1/1. Windows Chromium success. Native output includes 15 route/case rows with exact signed values. 
+- Model: cantilever length 6096 mm, OD114.3, wall6.02, E200000 MPa, G80000 MPa, steel density7850 kg/m3; independent A=2047.833348234833 mm2, I=pi*(OD^4-ID^4)/64, mass=97.9961979130903 kg. HYD includes water, total148.062603871962 kg and 2 MPa closed cap force.
+- B1 BASE: prescribed 6-DOF signed end wrench. B2 OPE: same wrench + gravity + .001 strain. B3 SUS: dry gravity only. B4 OCC: reversed wrench and independent three-axis acceleration. B5 HYD: water + gravity + 2 MPa closed-end pressure thrust. B6: both ends anchored, .001 thermal strain, analytically equal/opposite ±409566.669647 N, 200 MPa nominal stress, zero endpoint displacement. All six independently specified physical states pass actual three linked routes.
+- Independent reference force/moment balance, Euler–Bernoulli cantilever end-force/UDL and tip-moment displacement/rotation closed forms; 90 signed reactions + 90 tip DOFs + 30 additional single-case Network comparisons; all within test tolerance (1e-6 relative with floor). All 15 mass and section identity/geometry checks and equilibrium pass. Source project immutable.
+- G1 standalone: rigid eccentric arm, applied Fy=1000 N, anchor Fy=-1000 N and Mz=-1200000 Nmm; temperature override 70→300F yields strain 1.82/1200. Standalone Bundle Simplified fixed-end thermal signed reactions retained. G2 standalone two-member + flexible junction: F=1000 N, k=5000 N/mm, relative extension .2 mm and independently calculated tip displacement including thermal factors 0/.5/1; actual strain recovery and junction wrench pass.
+- No new nonlinear or modal methods; no Pipe Span production changes; no user workflow gate. Contributor self-review with prior producer exposure, not blind IR acceptance. Native Windows CI not local D: testing.
+
+### Actual C1 measured reaction record (native 4c322d8, N and Nmm)
+| Route | Case | Fx N | Fy N | Fz N | Mx Nmm | My Nmm | Mz Nmm | Mass kg |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| RACK | BASE | -1200.000000 | 700.000000 | 900.000000 | -44000.000000 | -5431400.000000 | 4201200.000000 | 97.996197913 |
+| NETWORK | BASE | -1200.000000 | 700.000000 | 900.000000 | -44000.000000 | -5431400.000000 | 4201200.000000 | 97.996197913 |
+| SIMPLIFIED | BASE | -1200.000000 | 700.000000 | 900.000000 | -44000.000000 | -5431400.000000 | 4201200.000000 | 97.996197913 |
+| RACK | OPE | -1200.000000 | 700.000000 | 1879.961979 | -44000.000000 | -8418324.112391 | 4201200.000000 | 97.996197913 |
+| NETWORK | OPE | -1200.000000 | 700.000000 | 1879.961979 | -44000.000000 | -8418324.112391 | 4201200.000000 | 97.996197913 |
+| SIMPLIFIED | OPE | -1200.000000 | 700.000000 | 1879.961979 | -44000.000000 | -8418324.112391 | 4201200.000000 | 97.996197913 |
+| RACK | SUS | 0.000000 | 0.000000 | 979.961979 | 0.000000 | -2986924.112391 | 0.000000 | 97.996197913 |
+| NETWORK | SUS | 0.000000 | 0.000000 | 979.961979 | 0.000000 | -2986924.112391 | 0.000000 | 97.996197913 |
+| SIMPLIFIED | SUS | 0.000000 | 0.000000 | 979.961979 | 0.000000 | -2986924.112391 | 0.000000 | 97.996197913 |
+| RACK | OCC | 1102.003802 | -895.992396 | -606.011406 | 44000.000000 | 4535322.766283 | -4798584.822478 | 97.996197913 |
+| NETWORK | OCC | 1102.003802 | -895.992396 | -606.011406 | 44000.000000 | 4535322.766283 | -4798584.822478 | 97.996197913 |
+| SIMPLIFIED | OCC | 1102.003802 | -895.992396 | -606.011406 | 44000.000000 | 4535322.766283 | -4798584.822478 | 97.996197913 |
+| RACK | HYD | -16425.986207 | 0.000000 | 1480.626039 | 0.000000 | -4512948.166017 | 0.000000 | 148.062603872 |
+| NETWORK | HYD | -16425.986207 | 0.000000 | 1480.626039 | 0.000000 | -4512948.166017 | 0.000000 | 148.062603872 |
+| SIMPLIFIED | HYD | -16425.986207 | 0.000000 | 1480.626039 | 0.000000 | -4512948.166017 | 0.000000 | 148.062603872 |
+
+### Next two tasks
+1. PS-C2-C2: actual 3 route archive/reload roundtrips, 6 route/viewport combinations, signed reaction and source identity parity, actual worker equivalence and 3 critical + 2 general falsifiers. Correct observed divergences, not isolated solver enhancements.
+2. PS-C2-D: final engineering reconciliation and independent IR request: six benchmark states plus component-level checks, exact-head all workflow results, 3-level UI/DB/technical assessment; owner disposition, no merge without explicit approval. Prefer external skeptical review to self-certification once integrated route work is complete.
