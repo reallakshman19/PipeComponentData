@@ -54,6 +54,7 @@ export const ALIASES = {
     ELBOLET: ['ELBOLET', 'EOL'],
   },
   gasketType: {
+    RTJ: ['RING TYPE JOINT GASKET', 'RTJ GASKET'],
     SPIRAL_WOUND: ['SPIRAL WOUND', 'SPIRAL', 'SWG'],
     FLAT_RING: ['FLAT RING', 'RING GASKET', 'FLAT'],
   },

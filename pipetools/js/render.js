@@ -8,7 +8,7 @@ import { renderNetwork3dMain, renderNetwork3dStrip } from './network3d/ui.js';
 import { renderReportsMain, renderReportsStrip } from './reports/ui.js';
 import { bindPipeSpecDetailActions } from './pipespecDetailActions.js';
 import { initMobileViewBridge, syncMobileChromeState } from './mobileViewBridge.js';
-import { filterPipeSpecRows, getDashboardCounts, rowSizeValue } from './pipespecFilters.js';
+import { filterPipeSpecRows, getDashboardCounts, rowSizeValue, sameNpsValue } from './pipespecFilters.js';
 import { renderPipeSpecInspector } from './pipespecInspector.js';
 import { displayNps, highlightSelectedTableRow, prettyType, renderPipeSpecTablePanel, subtypeOf } from './pipespecTableView.js';
 import { bindSearchStripActions, buildQuickSizePillsHtml, renderSearchStrip } from './search/searchStripView.js';
@@ -123,7 +123,7 @@ function filterGroup(state, label, key) {
   const scopedRows = key === 'nps' ? filterPipeSpecRows(state.allRows, { ...state.filters, nps: null, dn: null }) : state.allRows;
   const values = fieldValues(scopedRows.length ? scopedRows : state.allRows, key);
   if (key === 'nps') {
-    const options = values.map((value) => `<option value="${esc(value)}" ${String(selected) === String(value) ? 'selected' : ''}>NPS ${esc(displayValue(key, value))}</option>`).join('');
+    const options = values.map((value) => `<option value="${esc(value)}" ${sameNpsValue(selected,value) ? 'selected' : ''}>NPS ${esc(displayValue(key, value))}</option>`).join('');
     return `<span class="segment-label">${label}</span><select class="seg-select" data-group="${key}" aria-label="Filter by ${label}"><option value="" ${!selected ? 'selected' : ''}>All (${values.length})</option>${options}</select>${buildQuickSizePillsHtml(values, selected, (v) => displayValue(key, v))}`;
   }
   const all = `<button class="seg-btn ${!selected ? 'active' : ''}" data-group="${key}" data-card="">All</button>`;

@@ -55,6 +55,26 @@ try{
   }
  }
  await page.locator('[data-pipespec-source-svg-host]').waitFor();
+ // Exercise the actual global search and manual-filter path against the packaged site.
+ const search=async(query,count)=>{
+  await page.locator('#global-search').fill(query);
+  await page.locator('#global-search').press('Enter');
+  await page.waitForFunction(({query,count})=>{
+   const pill=document.querySelector('.search-query-pill');
+   return pill?.textContent.includes('"'+query+'"')&&pill.textContent.includes('· '+count+' match')&&document.querySelectorAll('#table-frame tr[data-row-id]').length===Math.min(count,160);
+  },{query,count});
+ };
+ await search('PIPE DN 15',18);
+ await search('PIPE DN150',18);
+ await search('QZXUNKNOWN',0);
+ await search('HALF COUPLING',60);
+ await search('SPECTACLE BLIND',222);
+ await search('GATE 8" FL 300#',1);
+ await page.locator('.card-btn[data-group="component"][data-card="FLANGE"]').click();
+ await page.waitForFunction(()=>document.querySelector('#table-title')?.textContent.includes('Flange'));
+ await page.locator('[data-group="facing"][data-card="RF"]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-group="facing"][data-card="RF"]')?.classList.contains('active'));
+ results.push({context:'engineering-search-and-facing',queries:6,flangeFacing:'RF'});
  const families=['PIPE','VALVE','FLANGE','FITTING','GASKET','LINE_BLANK','SUPPORT','REDUCER','OLET'];
  for(const family of families){
   await page.locator('.card-btn[data-group="component"][data-card="'+family+'"]').click();

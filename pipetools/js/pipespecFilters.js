@@ -102,6 +102,11 @@ function npsPart(value) {
   if(frac&&Number(frac[2]))return Number(frac[1])/Number(frac[2]);
   return /^\d+(?:\.\d+)?$/.test(s)?Number(s):null;
 }
+export function sameNpsValue(a,b) {
+  if(a==null||b==null||a===''||b==='')return false;
+  const left=String(a).split(/[x×]/i).map(npsPart),right=String(b).split(/[x×]/i).map(npsPart);
+  return left.length===right.length&&left.every((v,i)=>v!=null&&v===right[i]);
+}
 function matchNpsFilter(row, expected) {
   const parts=String(expected).split(/[x×]/i).map(npsPart);
   if(parts.some(v=>v==null))return false;

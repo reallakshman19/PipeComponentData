@@ -7,7 +7,9 @@ const SUBTYPE_KEYS = ['subtype', 'valveType', 'flangeType', 'fittingType', 'redu
 export function mergeSearchQuery(currentQuery, facetKey, facetToken) {
   let base = String(currentQuery ?? '').trim();
   if (!base) return String(facetToken ?? '').trim();
+  const previous = parseEngineeringSearch(base);
   base = removeFacetFromQuery(base, facetKey);
+  if(facetKey==='component' && previous.ambiguousComponents?.length && String(facetToken).toUpperCase()==='VALVE')base += ' FLANGED';
   const cleanTok = String(facetToken ?? '').trim();
   if (!cleanTok) return base;
   return `${base} ${cleanTok}`.replace(/\s+/g, ' ').trim();
@@ -28,6 +30,7 @@ export function removeFacetFromQuery(currentQuery, facetKey) {
     delete nextFilters[facetKey];
   }
   const tokens = [];
+  if(parsed.ambiguousComponents?.length && facetKey!=='component')tokens.push('FL');
   if (nextFilters.component) tokens.push(nextFilters.component);
   for (const k of SUBTYPE_KEYS) {
     if (nextFilters[k]) tokens.push(queryTokenForFacet('subtype', nextFilters[k]));
@@ -52,6 +55,13 @@ export function createSearchController(ctx) {
     if (input && input.value.trim() !== query) input.value = query;
 
     if (!query) {
+      const component = getPipeSpecState().filters.component;
+      if(component && (state.loadingComponent || state.loadedComponent !== component)) {
+        const rows = await loadFamilyRows(component);
+        if(token !== getLoadToken())return;
+        state.allRows=rows; state.loadedComponent=component; state.loadingComponent=null;
+      }
+      state.searchWarning='';
       setPipeSpecState(reducePipeSpecState(getPipeSpecState(), { type: 'CLEAR_SEARCH' }));
       applyFilters();
       persistSession?.();
@@ -67,7 +77,7 @@ export function createSearchController(ctx) {
     state.searchWarning = indexUnavailable ? 'Global search index unavailable; results limited to loaded catalog data.' : '';
     const pool = indexRows.length ? indexRows : state.allRows;
     const globalRes = runPipeSpecSearch(query, pool, { disableFallback: indexRows.length > 0 });
-    const targetComp = pickTargetComponent(globalRes, state.loadedComponent);
+    const targetComp = pickTargetComponent(globalRes, state.loadedComponent || getPipeSpecState().filters.component);
 
     if (targetComp && (targetComp !== state.loadedComponent || state.loadingComponent)) {
       const rows = await loadFamilyRows(targetComp);

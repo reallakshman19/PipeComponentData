@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 
 import { applySearchToRows, parseEngineeringSearch } from '../pipetools/js/search/search.js';
 import { mergeSearchQuery, removeFacetFromQuery } from '../pipetools/js/search/searchController.js';
+import { filterPipeSpecRows, rowSizeValue } from '../pipetools/js/pipespecFilters.js';
+import { createInitialPipeSpecState, reducePipeSpecState } from '../pipetools/js/pipespecState.js';
 import { expandSearchIndexEntries } from '../pipetools/js/search/searchIndexLoader.js';
 import { formatNpsDisplay, queryTokenForFacet } from '../pipetools/js/search/searchFacets.js';
 import {
@@ -158,4 +160,86 @@ test('copyHelper, Spec Dock all-family rendering, and touch pinch scale math han
   assert.equal(computePinchScale({ initialDistance: 100, currentDistance: 200, initialScale: 1 }), 2);
   // Negative falsifier: zero initial finger spacing must never yield NaN or Infinity
   assert.equal(computePinchScale({ initialDistance: 0, currentDistance: 120, initialScale: 1.2 }), 1.2);
+});
+
+
+test('PSDB-R01: real runtime catalog engineering queries and shared dashboard parity', async () => {
+  const payload = JSON.parse(await readFile(path.join(repoRoot, 'pipetools/data/search-index.json'), 'utf8'));
+  const rows = expandSearchIndexEntries(payload.entries);
+  const c = (family, extra = () => true) => r => r.componentType === family && extra(r);
+  const size = (nps) => r => r.nps === nps;
+  const sub = (type) => r => r.subtype === type;
+  const cls = (v) => r => String(r.classRating) === v;
+  const sch = (v) => r => String(r.schedule).replace(/^SCH\s*/i,'') === v;
+  const both = (...fns) => r => fns.every(fn => fn(r));
+  const pair = (a,b) => r => r.largeNps === a && r.smallNps === b;
+  const end = (v) => r => r.endType === v;
+  const facing = (v) => r => r.facing === v;
+  const none = () => false;
+  const queries = [
+    ['PIPE DN 15',c('PIPE',r=>r.dn===15)], ['PIPE DN15',c('PIPE',r=>r.dn===15)],
+    ['PIPE DN 150',c('PIPE',r=>r.dn===150)], ['PIPE DN150',c('PIPE',r=>r.dn===150)],
+    ['PIPE DN 200',c('PIPE',r=>r.dn===200)], ['PIPE DN200',c('PIPE',r=>r.dn===200)],
+    ['PIPE DN 15 SCH 40',c('PIPE',both(r=>r.dn===15,sch('40')))],
+    ['PIPE DN200 SCH40',c('PIPE',both(r=>r.dn===200,sch('40')))],
+    ['PIPE NPS 1/2',c('PIPE',size('0+1/2'))], ['PIPE 0.5',c('PIPE',size('0+1/2'))],
+    ['PIPE 6"',c('PIPE',size('6'))], ['PIPE NPS 6',c('PIPE',size('6'))],
+    ['PIPE DN 150 6"',c('PIPE',both(r=>r.dn===150,size('6')))],
+    ['PIPE DN 150 8"',none], ['PIPE DN 15 DN20',none], ['PIPE SCH 999',none],
+    ['GATE 8" FL 300#',c('VALVE',both(sub('GATE'),size('8'),end('FLANGED'),cls('300')))],
+    ['BALL 300#',c('VALVE',both(sub('BALL'),cls('300')))],
+    ['VALVE RF',c('VALVE',both(end('FLANGED'),facing('RF')))],
+    ['VALVE WAFER CHECK',c('VALVE',sub('WAFER_CHECK'))],
+    ['BUTTERFLY',c('VALVE',r=>['BUTTERFLY_LUG','BUTTERFLY_WAFER'].includes(r.subtype))],
+    ['CHECK',c('VALVE',r=>['SWING_CHECK','WAFER_CHECK'].includes(r.subtype))],
+    ['BALL 9999#',none], ['GATE CL150 CL300',none],
+    ['FLANGE WN RF',c('FLANGE',both(sub('WN'),facing('RF')))],
+    ['FLANGE WN 8 300',c('FLANGE',both(sub('WN'),size('8'),cls('300')))],
+    ['FLANGE 150#',c('FLANGE',cls('150'))],
+    ['1 1/2" WN 300#',c('FLANGE',both(sub('WN'),size('1+1/2'),cls('300')))],
+    ['FLANGE RF',c('FLANGE',facing('RF'))],
+    ['HALF COUPLING',c('FITTING',sub('HALF_COUPLING'))],
+    ['FULL COUPLING',c('FITTING',sub('COUPLING'))],
+    ['HALF COUPLING THREADED 3000#',c('FITTING',both(sub('HALF_COUPLING'),end('THREADED'),sch('3000')))],
+    ['FITTING STREET ELBOW',c('FITTING',sub('STREET_ELBOW_90'))],
+    ['FITTING SW CROSS',c('FITTING',both(sub('CROSS'),end('SOCKET_WELD')))],
+    ['FITTING THREADED CROSS',c('FITTING',both(sub('CROSS'),end('THREADED')))],
+    ['GASKET FLAT RING',c('GASKET',sub('FLAT_RING'))],
+    ['GASKET SPIRAL WOUND',c('GASKET',sub('SPIRAL_WOUND'))],
+    ['GASKET RTJ',c('GASKET',facing('RTJ'))],
+    ['LINE BLANK',c('LINE_BLANK')], ['SPECTACLE BLIND',c('LINE_BLANK',sub('FIGURE_8_BLANK'))],
+    ['FIGURE 8 BLANK',c('LINE_BLANK',sub('FIGURE_8_BLANK'))],
+    ['PIPE SHOE',c('SUPPORT',sub('SHOE'))], ['SHOE',c('SUPPORT',sub('SHOE'))],
+    ['GUIDE',c('SUPPORT',sub('GUIDE'))],
+    ['REDUCER 3/4x1/2',c('REDUCER',pair('0+3/4','0+1/2'))],
+    ['REDUCER 6x4',c('REDUCER',pair('6','4'))],
+    ['REDUCER 3/4x1/2 SCH10',c('REDUCER',both(pair('0+3/4','0+1/2'),sch('10')))],
+    ['REDUCER 1/2x3/4',c('REDUCER',pair('0+1/2','0+3/4'))],
+    ['OLET WELDOLET STD',c('OLET',both(sub('WELDOLET'),sch('STD')))],
+    ['OLET SOCKOLET 3000#',c('OLET',both(sub('SOCKOLET'),sch('3000')))],
+    ['3000#',c('OLET',sch('3000'))],
+    ['QZXUNKNOWN',none], ['QZXUNKNOWN ZZZ',none],
+    ['FL 300',r=>cls('300')(r)&&(r.componentType==='FLANGE'||c('VALVE',end('FLANGED'))(r))],
+    ['FL',r=>r.componentType==='FLANGE'||c('VALVE',end('FLANGED'))(r)],
+  ];
+  const ids = values => values.map(r=>r.id).sort();
+  for (const [query, oracle] of queries) {
+    const result = applySearchToRows(query,rows,{disableFallback:true});
+    assert.deepEqual(ids(result.rows),ids(rows.filter(oracle)),query);
+    if (Object.keys(result.parsed.filters).length && !result.parsed.conflicting && !result.parsed.ambiguousComponents)
+      assert.deepEqual(ids(result.rows),ids(filterPipeSpecRows(rows,result.parsed.filters)),query+' dashboard parity');
+  }
+  assert.equal(queries.length,55);
+  const partial=applySearchToRows('PIPE 8" QZXUNKNOWN',rows);
+  assert.ok(partial.parsed.warnings.length&&partial.results.every(x=>x.matchType==='partial-query'));
+  const next=reducePipeSpecState(createInitialPipeSpecState({filters:{component:'FLANGE'}}),{type:'SET_FACING',value:'RF'});
+  assert.equal(next.filters.facing,'RF');
+  assert.deepEqual(ids(filterPipeSpecRows(rows,next.filters)),ids(rows.filter(c('FLANGE',facing('RF')))));
+  const reducer=rows.find(r=>r.componentType==='REDUCER'&&pair('0+3/4','0+1/2')(r));
+  assert.equal(rowSizeValue(reducer),'0+3/4x0+1/2');
+  assert.equal(formatNpsDisplay(rowSizeValue(reducer)),'3/4"×1/2"');
+  assert.equal(parseEngineeringSearch(mergeSearchQuery('8" valve ball 300#','subtype','GATE')).filters.valveType,'GATE');
+  assert.equal(parseEngineeringSearch(mergeSearchQuery('8" valve ball 300#','classRating','150#')).filters.classRating,'150');
+  assert.equal(parseEngineeringSearch(mergeSearchQuery('FL 300','nps','8"')).ambiguousComponents.length,2);
+  assert.equal(parseEngineeringSearch(mergeSearchQuery('FL 300','component','VALVE')).filters.endType,'FLANGED');
 });

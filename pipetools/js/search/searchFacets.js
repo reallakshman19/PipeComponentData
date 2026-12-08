@@ -40,9 +40,8 @@ export function buildDynamicSearchFacets(rows = [], parsedFilters = {}, options 
 }
 
 export function formatNpsDisplay(raw) {
-  const clean = String(raw ?? '').replace(/^0\+/, '').replaceAll('+', ' ').trim();
-  if (!clean) return '—';
-  return clean.includes('x') ? `${clean.replaceAll('x', '"×')}"` : `${clean}"`;
+  const parts = String(raw ?? '').split(/[x×]/i).map(p=>p.replace(/^0\+/, '').replaceAll('+', ' ').trim());
+  return parts[0] ? parts.map(p=>p+'"').join('×') : '—';
 }
 
 export function formatSchedule(raw) {
@@ -53,6 +52,7 @@ export function formatSchedule(raw) {
 
 export function queryTokenForFacet(key, value) {
   if (key === 'classRating') return `${value}#`;
+  if (key === 'dn') return `DN${value}`;
   if (key === 'nps') return formatNpsDisplay(value).replaceAll('"', '').replace('×', 'x') + (String(value).includes('x') ? '' : '"');
   if (key === 'schedule') return /^\d+$/.test(String(value)) ? (/^\d{4}$/.test(String(value)) ? `${value}#` : `SCH ${value}`) : String(value);
   return String(value ?? '').replaceAll('_', ' ');

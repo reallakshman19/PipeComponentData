@@ -37,10 +37,14 @@ export function parseEngineeringSearch(query) {
   });
   // Explicit family wins except short FL/FLG, which may describe a valve end.
   const explicit=comp && !['FL','FLG'].includes(comp.alias);
-  const eligible=typeCandidates.filter(m=>!explicit||m.family===comp.canonical||(comp.canonical==='FITTING'&&m.family==='REDUCER'));
+  const eligible=typeCandidates.filter(m=>!explicit||m.family===comp.canonical||(comp.canonical==='FITTING'&&m.family==='REDUCER')||m.alias.startsWith(comp.alias+' '));
   const type=eligible.sort((a,b)=>b.len-a.len)[0];
   if(type){
-    set(type.key,type.canonical);set('component',type.family);remove(type.alias);
+    set(type.key,type.canonical);set('component',type.family);
+    // Compound subtype aliases may carry a connection qualifier as well.
+    if(type.alias==='SW CROSS')set('endType','SOCKET-WELD');
+    if(type.alias==='THREADED CROSS')set('endType','THREADED');
+    remove(type.alias);
   }
   if(comp){
     if(!type && comp.alias==='FL'){
