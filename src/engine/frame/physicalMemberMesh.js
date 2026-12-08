@@ -8,10 +8,11 @@ export function hasExplicitCenter(meta={}){
 export function centerDefinition(s,delta,settings={}){
  const m=s.meta??{},local=m.massCenter;
  if(!hasExplicitCenter(m))return null;
+ if(local!=null&&(typeof local!=='object'||Array.isArray(local)))throw Error('Invalid local COG '+s.id);
+ if(local?.offsetLocalMm!=null&&!vec(local.offsetLocalMm))throw Error('Invalid local COG offset '+s.id);
  const fraction=local?.positionFraction??m.massCenterFraction??settings.rigidMassCenterFraction??.5;
  const offset=local?.offsetLocalMm!=null?mv(transpose(axesTransform3d(delta,m.localPlaneNormal??m.localZDirection).R),local.offsetLocalMm):m.massCenterOffsetMm??[0,0,0];
  if(!finite(fraction)||fraction<0||fraction>1||!vec(offset))throw Error('Invalid component COG '+s.id);
- if(local?.offsetLocalMm!=null&&!vec(local.offsetLocalMm))throw Error('Invalid local COG offset '+s.id);
  return {fraction,offset,inertia:m.inertiaKgMm2??[0,0,0]};
 }
 // Each computational child owns only the portion of the original rigid arms
@@ -24,6 +25,15 @@ export function localEndArms(s,L){
  if(!(span>0&&offsets[0]+offsets[1]<parent))throw Error('Rigid end offsets must leave a positive flexible core on '+s.id);
  const lo=interval[0]*parent,hi=interval[1]*parent;
  return [Math.max(0,Math.min(hi,offsets[0])-lo),Math.max(0,hi-Math.max(lo,parent-offsets[1]))];
+}
+// Optional physical refinements are advisory. Keep the source untouched and
+// calculate the remaining physical model with explicit warnings.
+export function sanitizePhysicalOptions(s,a,b,settings={}){
+ const meta={...s.meta},member={...s,meta},warnings=[],delta=sub(xyz(b),xyz(a)),L=Math.hypot(...delta);
+ if(meta.inertiaKgMm2!=null&&(!vec(meta.inertiaKgMm2)||meta.inertiaKgMm2.some(v=>v<0))){delete meta.inertiaKgMm2;warnings.push(s.id+': invalid point inertia omitted from the remaining model.');}
+ if(hasExplicitCenter(meta))try{centerDefinition(member,delta,settings);}catch(e){for(const k of ['massCenter','massCenterFraction','massCenterOffsetMm'])delete meta[k];warnings.push(e.message+'; explicit COG omitted; distributed mass or configured rigid COG basis retained.');}
+ if(meta.rigidEndOffsetsMm!=null){try{if(meta.arc&&(!Array.isArray(meta.rigidEndOffsetsMm)||meta.rigidEndOffsetsMm.some(v=>v!==0)))throw Error('Curved rigid end offsets not represented on '+s.id);localEndArms(member,L);}catch(e){delete meta.rigidEndOffsetsMm;warnings.push(e.message+'; original elastic length retained for this calculation.');}}
+ return {member,warnings,partial:warnings.length>0};
 }
 export function compileStraightPhysicalMember(s,a,b,settings,makeNode,makeMember,addMass){
  const m=s.meta??{},p=xyz(a),d=sub(xyz(b),p),L=Math.hypot(...d);

@@ -7,7 +7,7 @@ const length=(s,nodes)=>{const a=nodes.get(s.startNodeId),b=nodes.get(s.endNodeI
 // Resolve source total once; use existing uniform developed-length allocation.
 // Preserve explicit rigid parent COG, fluid and inertia ownership.
 export function resolveOwnedMasses(members,nodes,settings={}){
- const groups=new Map(),out=new Map(),warnings=[];
+ const groups=new Map(),out=new Map(),warnings=[];let incomplete=false;
  for(const s of members){const key=s.meta?.massOwnerId??'member:'+s.id;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(s);}
  for(const [key,list] of groups){
   if(list.length===1&&!list[0].meta?.massOwnerSpec){out.set(list[0].id,{mass:resolveComponentMass(list[0],settings.componentRows??[]),meta:{}});continue;}
@@ -29,7 +29,7 @@ export function resolveOwnedMasses(members,nodes,settings={}){
    chosen=list.find(s=>ownerCenter.fraction>=s.meta.sourceInterval[0]&&(ownerCenter.fraction<s.meta.sourceInterval[1]||ownerCenter.fraction===1&&s.meta.sourceInterval[1]===1));
    if(chosen)dry=resolved.massKg??(resolved.massKgPerM!=null?resolved.massKgPerM*total/1000:list.reduce((sum,s,i)=>sum+massForSegment(s,ls[i],settings).steelKg,0));
   }
-  if(flexible&&explicit&&!chosen)warnings.push(key+': COG across multiple physical source members is ambiguous; distributed mass retained with warning.');
+  if(flexible&&explicit&&!chosen){incomplete=true;warnings.push(key+': COG across multiple physical source members is ambiguous; distributed mass retained with warning.');}
   list.forEach((s,i)=>{
    const f=ls[i]/total,meta={};
    if(center){const a=xyz(nodes.get(s.startNodeId));meta.massCenter=undefined;meta.massCenterFraction=0;meta.massCenterOffsetMm=center.map((v,j)=>v-a[j]);
@@ -43,5 +43,5 @@ export function resolveOwnedMasses(members,nodes,settings={}){
    out.set(s.id,{mass,meta});
   });
  }
- return {byMember:out,warnings};
+ return {byMember:out,warnings,incomplete};
 }

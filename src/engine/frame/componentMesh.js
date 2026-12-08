@@ -1,6 +1,6 @@
 import { applyMemberCatalogSection } from '../props/catalogSection.js';
 import {resolveOwnedMasses} from './componentMassOwnership.js';
-import {compileStraightPhysicalMember,centerDefinition,hasExplicitCenter} from './physicalMemberMesh.js';
+import {compileStraightPhysicalMember,centerDefinition,hasExplicitCenter,sanitizePhysicalOptions} from './physicalMemberMesh.js';
 import {massForSegment} from '../props/sectionProps.js';
 import {parentMember,sliceSection,sectionBasis} from '../adapters/memberPartition.js';
 import { weldingElbowFactors,B31J_ELBOW_METHOD } from '../props/bendFactors.js';
@@ -27,9 +27,11 @@ export function prepareComponentMesh(geometry,settings={}){
   const parent=interval&&member.meta?.useCatalogSection===true?{...resolved.member,meta:{...resolved.member.meta,sourceSection:sectionBasis(resolved.member)}}:resolved.member;
   const original=interval&&member.meta?.useCatalogSection===true?sliceSection(parent,...interval):parent;
   sourceSegments.push(original);warnings.push(...resolved.warnings);
-  incompleteMass ||= original.meta?.useCatalogSection===true&&original.meta.sectionSource?.basis!=='CATALOG_PIPE_SECTION';return original;
+  const a=byId.get(original.startNodeId),b=byId.get(original.endNodeId),safe=a&&b?sanitizePhysicalOptions(original,a,b,settings):{member:original,warnings:[],partial:false};
+  warnings.push(...safe.warnings);incompleteMass ||= safe.partial;
+  incompleteMass ||= original.meta?.useCatalogSection===true&&original.meta.sectionSource?.basis!=='CATALOG_PIPE_SECTION';return safe.member;
  });
- const owned=resolveOwnedMasses(originals,byId,settings);warnings.push(...owned.warnings);
+ const owned=resolveOwnedMasses(originals,byId,settings);warnings.push(...owned.warnings);incompleteMass ||= owned.incomplete===true;
  for(const original of originals){
   const {mass,meta:ownedMeta}=owned.byMember.get(original.id);
   warnings.push(...mass.warnings);

@@ -134,3 +134,9 @@ test('PS-A-R2: arc COG is physical station, invariant to mesh angle',()=>{
   const r=solveSpatialFrameKernel(g,{...settings,arcMaxAngleDeg}),x=150*Math.cos(.3*Math.PI/2),y=150*Math.sin(.3*Math.PI/2),R=r.results.nodeResults.A.reaction;near(r.results.totalMassKg,20);near(R[2],200);near(R[3],200*y);near(R[4],-200*(x-150));near(r.results.componentResults.S.massKg,20);
  }
 });
+
+test('PS-A-R2 optional COG/arm inputs do not discard an otherwise solvable model',()=>{
+ const g=graphToCanonicalGeometry(fixture('PIPE',{massKg:20,massCenterFraction:2,rigidEndOffsetsMm:[600,500]})),before=JSON.stringify(g),r=solveSpatialFrameKernel(g,settings);
+ assert.equal(r.status,'PARTIAL');near(r.results.totalMassKg,20);near(r.results.nodeResults.A.reaction[2],200);near(r.results.nodeResults.A.reaction[4],-100000);
+ assert.ok(r.warnings.some(w=>w.includes('explicit COG omitted')));assert.ok(r.warnings.some(w=>w.includes('original elastic length retained')));assert.equal(JSON.stringify(g),before);
+});
