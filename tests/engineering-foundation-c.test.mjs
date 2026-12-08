@@ -267,3 +267,61 @@ test('IR B5 C4: rigid body gravity belongs to the member and not a fictitious ex
  const loaded=solveSpatialFrameKernel(withLoad,{accelerationMmS2:[0,0,-10000]}),e=fromFrameMemberEnd(loaded,withLoad,'R','END');
  [0,-1000,500,-30000,0,0].forEach((v,i)=>near([...e.forceN,...e.momentNmm][i],v));
 });
+
+import {graphToCanonicalGeometry} from '../src/engine/adapters/graphToCanonical.js';
+
+const stationModel=(extra={},loads={})=>({unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:1000,y:0,z:0,restraint:'FREE',meta:{loads}}],segments:[{id:'P',type:'VALVE',startNodeId:'A',endNodeId:'B',diameter:100,thickness:5,meta:{modulusMPa:200000,shearModulusMPa:80000,thermalStrain:0,...extra}}]});
+test('IR B2 C1: physical station recovery preserves the signed jump at a component point mass',()=>{
+ const g=stationModel({massKg:100,massCenter:{positionFraction:.4,offsetLocalMm:[0,50,0]}});
+ const r=solveSpatialFrameKernel(g,{accelerationMmS2:[0,0,-10000]});
+ const p=r.results.componentResults.P,at=p.sectionRecovery.sections.filter(s=>Math.abs(s.positionMm-400)<1e-8);
+ assert.equal(Object.hasOwn(r.results.elementResults,'P'),false);
+ assert.equal(at.length,2);assert.deepEqual(at.map(s=>s.side),['LEFT','RIGHT']);
+ near(Math.abs(at[0].shearZN-at[1].shearZN),1000);near(Math.abs(at[0].torsionNmm-at[1].torsionNmm),50000);
+ near(r.results.nodeResults.A.reaction[2],1000);near(r.results.nodeResults.A.reaction[3],50000);near(r.results.nodeResults.A.reaction[4],-400000);
+ near(p.massBreakdown.dryKg,100);near(p.massBreakdown.pointDryKg,100);near(r.results.physicalOwnerResults['member:P'].dryKg,100);near(r.results.totalMassKg,100);
+});
+test('IR B2 C2: source stations identify rigid coverage without inventing section stresses',()=>{
+ const g=stationModel({massKg:0,rigidEndOffsetsMm:[100,200]},{y:1000}),r=solveSpatialFrameKernel(g,{accelerationMmS2:[0,0,0]});
+ const p=r.results.componentResults.P;
+ near(p.flexibleLengthMm,700);
+ assert.deepEqual(p.stationCoverage.map(s=>[Math.round(s.startMm),Math.round(s.endMm),s.status]),[[0,100,'RIGID_NO_SECTION_STRESS'],[100,800,'RECOVERED_ELASTIC'],[800,1000,'RIGID_NO_SECTION_STRESS']]);
+ assert.ok(p.sectionRecovery.sections.every(s=>s.positionMm>=100-1e-8&&s.positionMm<=800+1e-8));
+ near(p.governingPositionMm,100);near(r.results.nodeResults.A.reaction[5],-1000000);
+ const I=Math.PI/64*(100**4-90**4);near(r.results.nodeResults.B.displacement[1],1000*(900**3-200**3)/(3*200000*I));
+});
+test('IR B2 C3: tee import retains dry source ownership and exact unequal branch geometry',()=>{
+ const input={units:{coordinates:'MM'},components:[{id:'T',type:'TEE',normalized:{material:'Carbon Steel'},meta:{modulusMPa:200000,shearModulusMPa:80000,thermalStrain:0},derived:{dimensions:{odMm:100,wallMm:5,branchOdMm:60,branchWallMm:3,weightKg:12}}}],anchors:[{id:'a',point:[0,0,0],restraint:'ANCHOR'},{id:'b',point:[200,0,0]},{id:'c',point:[100,100,0]}],ports:[{id:'p3',componentId:'T',anchorId:'c',role:'TEE_BRANCH_OUT',connectsTo:'TERMINAL'}],segments:[{id:'S',componentId:'T',type:'TEE_MAIN_RUN',startAnchorId:'a',endAnchorId:'b'}],supports:[]};
+ const original=JSON.stringify(input),g=graphToCanonicalGeometry(input),r=solveSpatialFrameKernel(g,{accelerationMmS2:[0,0,-10000]});
+ assert.equal(g.segments.length,3);assert.equal(g.nodes.length,4);assert.equal(g.segments.find(s=>s.meta.branch).diameter,60);assert.equal(g.segments.find(s=>s.meta.branch).thickness,3);
+ const o=r.results.physicalOwnerResults['component:T'];assert.equal(o.members.length,3);near(o.dryKg,12);near(r.results.totalMassKg,12);
+ assert.equal(o.unverifiedMembers.length,3);assert.ok(r.warnings.some(w=>/provenance unavailable/.test(w)));near(r.results.nodeResults.a.reaction[2],120);near(r.results.nodeResults.a.reaction[3],2000);near(r.results.nodeResults.a.reaction[4],-12000);
+ assert.equal(JSON.stringify(input),original);
+});
+test('IR B2 C4: orphan and malformed nodal terms are visible and never suppress valid signed load terms',()=>{
+ const g=stationModel({massKg:0},{x:100,y:1000}),terms=[{nodeId:'B',dof:'y',mode:'REPLACE',value:-100},{nodeId:'B',dof:'y',mode:'ADD',value:600},{nodeId:'B',dof:'x',mode:'ADD',value:300},{nodeId:'missing',dof:'x',mode:'ADD',value:100000},{nodeId:'B',dof:'z',mode:'ADD',value:null}];
+ const r=solveSpatialFrameKernel(g,{accelerationMmS2:[0,0,0],nodeLoadTerms:terms});
+ assert.equal(r.status,'PARTIAL');assert.equal(r.results.unappliedNodeLoadTerms.length,2);assert.equal(r.results.unappliedNodeLoadTerms[0].reason,'target not found');assert.equal(r.results.unappliedNodeLoadTerms[1].term.value,null);
+ near(r.results.nodeResults.A.reaction[0],-400);near(r.results.nodeResults.A.reaction[1],-500);near(r.results.nodeResults.A.reaction[5],-500000);
+ assert.ok(r.results.globalEquilibrium.every(v=>Math.abs(v)<1e-6));
+});
+test('IR B2 G1: developed arc stations are independent of chord subdivision and keep source mass once',()=>{
+ const R=1000,L=R*Math.PI/2,g=stationModel({massKg:7,arc:{centerMm:[0,0,0],normal:[0,0,1],sweepRad:Math.PI/2}});
+ g.nodes[0].x=R;g.nodes[1].x=0;g.nodes[1].y=R;g.segments[0].type='ELBOW';
+ const before=JSON.stringify(g);
+ for(const arcMaxAngleDeg of [30,5]){const r=solveSpatialFrameKernel(g,{arcMaxAngleDeg,accelerationMmS2:[0,0,-10000]}),p=r.results.componentResults.P;
+ near(p.lengthMm,L);near(p.stationCoverage[0].startMm,0);near(p.stationCoverage.at(-1).endMm,L);
+ near(p.sectionRecovery.sections[0].positionMm,0);near(p.sectionRecovery.sections.at(-1).positionMm,L);near(p.massBreakdown.dryKg,7);near(r.results.nodeResults.A.reaction[2],70);
+ assert.equal(p.stationCoverage.length,Object.keys(r.results.elementResults).length);}
+ assert.equal(JSON.stringify(g),before);
+});
+test('IR B2 G2: independent reducer volume, first moment and subdivision-invariant gravity wrench',()=>{
+ const L=1000,ro=50,ri=45,doR=-25,diR=-30,density=7850e-9;
+ const a=Math.PI*(ro*ro-ri*ri),b=2*Math.PI*(ro*doR-ri*diR),c=Math.PI*(doR*doR-diR*diR);
+ const volume=L*(a+b/2+c/3),first=L*L*(a/2+b/3+c/4),g=stationModel({outletOdMm:50,outletWallMm:10,densityKgM3:7850});
+ g.segments[0].type='REDUCER';
+ for(const linearSolver of ['dense','sparse']){
+ const r=solveSpatialFrameKernel(g,{linearSolver,accelerationMmS2:[0,0,-10000]});
+ near(r.results.componentResults.P.massBreakdown.dryKg,volume*density);near(r.results.nodeResults.A.reaction[2],10*volume*density);near(r.results.nodeResults.A.reaction[4],-10*first*density);
+ assert.ok(r.results.globalEquilibrium.every(v=>Math.abs(v)<1e-6));}
+});
