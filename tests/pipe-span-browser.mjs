@@ -3,6 +3,7 @@ import {exerciseSpanWorkstation} from './pipe-span-workstation-browser.mjs';
 import {exerciseDrawingAndCaseEdits} from './pipe-span-drawing-case-browser.mjs';
 import {exercisePersistentGeometry} from './pipe-span-persistent-geometry-browser.mjs';
 import {exerciseVibration} from './pipe-span-vibration-browser.mjs';
+import {exerciseVibrationAssessment} from './pipe-span-vibration-assessment-browser.mjs';
 import {chromium} from 'playwright';
 import {createServer} from 'node:http';
 import {readFile,stat,mkdir} from 'node:fs/promises';
@@ -113,6 +114,7 @@ try{
   await exerciseDrawingAndCaseEdits(page,workspace);
   await exercisePersistentGeometry(page,workspace);
   await exerciseVibration(page,workspace);
+  await exerciseVibrationAssessment(page,workspace);
   const proof=await proveFiveSamples(page,workspace);
   assert.equal(proof.length,5);
   assert.deepEqual(errors,[]);
