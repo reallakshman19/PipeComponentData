@@ -18,7 +18,6 @@ export function applyValveCanvasPolicy(row, scope = document) {
   const canvas = body.querySelector('.source-svg-canvas');
   if (!canvas || !row) return;
 
-  canvas.querySelectorAll('.source-data-overlay:not([data-dimension-diagnostics])').forEach((node) => node.remove());
   body.classList.add('spec-dock-layout');
   if (isValveRow(row)) body.classList.add('valve-source-data-layout');
   body.dataset.valveCanvasPolicy = DOCK_VERSION;
