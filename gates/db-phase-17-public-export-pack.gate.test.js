@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import * as publicApi from '../src/index.js';
+import { withPagesArtifact, assertPublishedCopy, assertForbiddenAbsent } from './utils/pagesArtifact.js';
 
 const manifestPath = 'data/exports/public-export-pack.manifest.json';
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
@@ -44,13 +45,12 @@ test('DB Phase 17: public API symbols are exported by package entrypoint', () =>
   }
 });
 
-test('DB Phase 17: Pages workflow publishes only approved public paths', () => {
-  const workflow = fs.readFileSync('.github/workflows/pages.yml', 'utf8');
-  assert.match(workflow, /mkdir -p .*_site\/data\/exports/);
-  assert.match(workflow, /cp data\/exports\/\*\.json _site\/data\/exports\//);
-  assert.match(workflow, /test -f _site\/data\/exports\/public-export-pack\.manifest\.json/);
-  assert.match(workflow, /Raw source database tree must not be published to Pages/);
-  assert.ok(pagesPaths.every((path) => !path.startsWith('docs/Pipedata/Database')));
+test('DB Phase 17: actual Pages artifact publishes all declared public exports and excludes raw source', () => {
+  withPagesArtifact((dir) => {
+    for (const artifact of manifest.publicArtifacts) assertPublishedCopy(dir, artifact.path, artifact.pagesPath);
+    assertForbiddenAbsent(dir, forbiddenPrefixes);
+    assert.ok(pagesPaths.every((path) => !path.startsWith('docs/Pipedata/Database')));
+  });
 });
 
 test('DB Phase 17: forbidden artifacts are explicit and not public', () => {

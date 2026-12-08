@@ -5,6 +5,7 @@ on:
     branches:
       - main
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -38,38 +39,8 @@ jobs:
             npm install
           fi
 
-      - name: Run repository verification
-        shell: bash
-        run: npm test
-
-      - name: Run PipeTools feature, HUD, and engine gates
-        shell: bash
-        run: |
-          node --test \
-            gates/pipetools-agent-04-search.gate.test.js \
-            gates/pipetools-agent-15-section-designer.gate.test.js \
-            gates/pipetools-agent-25-unified-workbench.gate.test.js \
-            gates/pipetools-agent-26-engine-validation.gate.test.js \
-            gates/db-phase-35-pages-artifact-contract.gate.test.js \
-            tests/pipetools-search-modern-hud.test.mjs \
-            tests/pipetools-workbench-audit-fixes.test.mjs
-
-      - name: Validate generated PipeTools DB and search indexes
-        shell: bash
-        run: node pipetools/data/sync-db-index.mjs --check
-
-      - name: Validate DXF symbols and slot bindings
-        shell: bash
-        run: |
-          node pipetools/symbols/dxf/validate-dxf-symbols.mjs
-          node --test tests/pipetools-dxf-behavior.test.mjs tests/pipetools-svg-slot-binding.test.mjs tests/pipetools-pipe1-outside-radius-suppression.test.mjs
-          node pipetools/symbols/dxf/validate-dxf-offsets.mjs
-          node pipetools/symbols/dxf/validate-svg-slots.mjs
-          node pipetools/symbols/dxf/audit-svg-slot-coverage.mjs --check
-          node pipetools/symbols/dxf/audit-dxf-callout-coverage.mjs --check
-
-      - name: Build and verify shared static Pages artifact
-        run: node --experimental-vm-modules scripts/build-pages.mjs _site
+      - name: Verify repository and build Pages artifact
+        run: npm run pages:verify
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
