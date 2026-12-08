@@ -63,3 +63,9 @@ test('project state roundtrip retains engineering inputs and allocates nonconfli
  const patch={bundleDefaults:{ambientTemp:20}},settings={bundleUnits:'Imperial',bundleDefaults:{ambientTemp:20}};
  near(applyBundleDefaults(b,settings,patch).globals.ambientTemp,68);
 });
+
+test('bearing gap transition uses actual compatibility',()=>{
+ const setup={loads:[{startMm:0,endMm:2000,forceN:2000}],EINmm2:1e10};
+ const run=gap=>solveContinuousSpanKernel({...setup,supports:[{siteId:'A',chainageMm:0,twoWay:true},{siteId:'B',chainageMm:1000,gapMm:gap},{siteId:'C',chainageMm:2000,twoWay:true}]});
+ const open=run(30),closed=run(20);near(open.reactionsBySiteId.B,0);near(open.clearanceBySiteId.B,30-5*2000**4/(384*1e10));near(closed.reactionsBySiteId.B,50);near(closed.clearanceBySiteId.B,0);
+});

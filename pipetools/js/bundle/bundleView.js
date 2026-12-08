@@ -69,7 +69,7 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
     </section>
   </div>`;
 
-  bindBundleEvents(host, bState, actions, state.sectionDesigner);
+  bindBundleEvents(host, bState, actions, state.sectionDesigner,{pipeRows:state.pipeCatalogRows});
   void mountAndDrawBundleCanvases(tab, solved, state.settings?.theme ?? 'dark', (id, val) => {
     const converted = bState.units === 'SI' ? Number(convertOut(Number(val), 'lenLg', true).toFixed(3)) : Number(val);
     if (id === 'loop_inp_w') actions.updateBundleState?.((prev) => ({ ...prev, loop: { ...prev.loop, w: converted } }));
@@ -98,7 +98,7 @@ function renderSubViewBody(tab, bState, solved, sdState) {
   return renderDebugSubView(bState);
 }
 
-function bindBundleEvents(host, bState, actions, sdState) {
+function bindBundleEvents(host, bState, actions, sdState,assets) {
   host.querySelectorAll('[data-bundle-nav]').forEach((btn) => btn.addEventListener('click', () => {
     actions.updateBundleState?.((prev) => setBundleSubTab(prev, btn.dataset.bundleNav));
   }));
@@ -108,7 +108,7 @@ function bindBundleEvents(host, bState, actions, sdState) {
     actions.updateBundleState?.((prev) => ({
       ...prev,
       activeSubTab: 'loop',
-      loop: buildLoopSyncFromSectionLine(line, sdState, prev.units === 'SI'),
+      loop: buildLoopSyncFromSectionLine(line, sdState, prev.units === 'SI',assets),
     }));
   });
   host.querySelectorAll('[data-scr-field]').forEach((el) => el.addEventListener('change', () => {
@@ -139,7 +139,7 @@ function bindLoopInputs(host, actions) {
     actions.updateBundleState?.(prev=>{
       if(patch.nps!==prev.loop.nps){const valid=scheduleListForNps(patch.nps);if(!valid.includes(patch.sch))patch.sch=valid[0]??patch.sch;}
       const changed=patch.nps!==prev.loop.nps||patch.sch!==prev.loop.sch;
-      return {...prev,loop:{...prev.loop,...patch,sectionRef:changed?null:prev.loop.sectionRef}};
+      return {...prev,loop:{...prev.loop,...patch,sectionRef:changed?null:prev.loop.sectionRef,materialProps:patch.mat!==prev.loop.mat||patch.temp!==prev.loop.temp?null:prev.loop.materialProps}};
     });
   };
   host.querySelector('#loop_btn_run')?.addEventListener('click', applyLoop);

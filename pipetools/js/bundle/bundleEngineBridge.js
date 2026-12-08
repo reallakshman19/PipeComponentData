@@ -1,3 +1,5 @@
+import { resolveCatalogPipe } from '../../../src/engine/props/catalogBridge.js';
+import { toBundleHandoff } from '../handoff/pipeHandoff.js';
 import { circularSection } from '../../../src/engine/props/sectionProps.js';
 import { resolveMaterialThermalProps } from '../../../src/engine/props/materialProps.js';
 import { createDefaultEngine } from '../../../src/engine/index.js';
@@ -7,13 +9,16 @@ const engine = createDefaultEngine();
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 const num = (v, d = 2) => (Number.isFinite(Number(v)) ? Number(v).toFixed(d) : '—');
 
-export function buildLoopSyncFromSectionLine(line = {}, sdState = {}, isSI = true) {
+export function buildLoopSyncFromSectionLine(line = {}, sdState = {}, isSI = true, assets={}) {
   const gs = sdState.globalSettings || {};
   const lenConv = (ft) => (isSI ? Number((Number(ft || 0) * 0.3048).toFixed(3)) : Number(Number(ft || 0).toFixed(3)));
   const npsStr = String(line.sizeNps ?? '10');
   const schOpts = scheduleListForNps(npsStr);
   const rawSch = String(line.schedule || 'STD');
-  const sch = schOpts.includes(rawSch) ? rawSch : schOpts.includes(`${rawSch}.0`) ? `${rawSch}.0` : (schOpts[0] || 'STD');
+  const sch = schOpts.includes(rawSch) ? rawSch : schOpts.includes(`${rawSch}.0`) ? `${rawSch}.0` : rawSch;
+  const pipe=resolveCatalogPipe(line.sizeNps,line.schedule,assets);
+  const transfer=!pipe.missing?toBundleHandoff({componentType:'PIPE',id:pipe.sourceId,nps:line.sizeNps,schedule:line.schedule,odMm:pipe.odMm,wallMm:pipe.wallMm,material:line.material,source:pipe.source}):null;
+  const materialProps=resolveMaterialThermalProps(line.material??'Carbon Steel',line.tOperate??220,line.tInstall??gs.tInstall??70,{modulusPsi:line.modulusPsi,expansionInPer100ft:line.expansionInPer100ft,materialCurves:line.materialCurves,rangePolicy:line.materialRangePolicy});
   const mat = /stainless|austenitic|18\s*cr/i.test(line.material || '')
     ? 'Austenitic Stainless Steel 18Cr-8Ni'
     : 'Carbon steels, C <= 0.30%';
@@ -25,9 +30,11 @@ export function buildLoopSyncFromSectionLine(line = {}, sdState = {}, isSI = tru
   return {
     linkedLineId: line.id,
     temp: isSI ? Number((((tOpF - 32) * 5) / 9).toFixed(1)) : tOpF,
-    nps: npsStr,
-    sch,
-    mat,
+    nps: transfer?.bundlePatch?.nps??npsStr,
+    sch:transfer?.bundlePatch?.schedule??sch,
+    mat:transfer?.bundlePatch?.material??mat,
+    sectionRef:transfer?.ok?{...transfer.bundlePatch,id:transfer.sourceId}:null,
+    materialProps,
     stress: isSI ? Number((saPsi * 0.00689476).toFixed(1)) : saPsi,
     s: lenConv(anchorFt),
     g: lenConv(Math.max(10, anchorFt * 0.25)),

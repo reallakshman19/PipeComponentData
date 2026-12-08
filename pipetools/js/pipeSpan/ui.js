@@ -95,7 +95,7 @@ function inputPanel(input) {
       <label>Service<select id="span-service">${options(['VAPOUR', 'WATER'], input.service)}</select></label>
       <label>Insulation<select id="span-insulation">${options(['BARE', 'INSULATED'], input.insulation)}</select></label>
       <label>Material<select id="span-material">${options([...new Set(['CS','SS',input.material])], input.material)}</select></label>
-      <label>Method<select id="span-beamMethod">${options(['CONTINUOUS', 'AVERAGE', 'FIXED', 'SIMPLY'], input.beamMethod)}</select></label>
+      <label>Workbook screening method<select id="span-beamMethod">${options(['CONTINUOUS', 'AVERAGE', 'FIXED', 'SIMPLY'], input.beamMethod)}</select></label>
       ${constantInputs}
     </div>
   </section>`;

@@ -111,8 +111,8 @@ export function solveLoop(state) {
   const lp = state.loop;
   const tempF = convertInp(lp.temp, 'temp', isSI);
   const sa = convertInp(lp.stress, 'stress', isSI);
-  const ec = interpolateValue(SPL2_DB.modulus, lp.mat, tempF);
-  const expRate = interpolateValue(SPL2_DB.expansion, resolveExpansionKey(lp.mat), tempF);
+  const ec = lp.materialProps?.E_psi!=null?lp.materialProps.E_psi/1e6:interpolateValue(SPL2_DB.modulus, lp.mat, tempF);
+  const expRate = lp.materialProps?.expansionInPer100ft??interpolateValue(SPL2_DB.expansion, resolveExpansionKey(lp.mat), tempF);
   const section=bundlePipeSection(lp);
   const dIn=section.odMm/25.4,tIn=section.wallMm/25.4;
   const S = convertInp(lp.s, 'lenLg', isSI);

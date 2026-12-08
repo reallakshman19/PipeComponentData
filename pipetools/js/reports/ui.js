@@ -25,7 +25,7 @@ export function runBuiltInEngineBenchmarks() {
         nonPlanar: engine.runSolver('simplified-2d', { geometry: SAMPLE_ORTHO_3D, params: { tOperate: 300 } }),
         lShape: engine.runSolver('simplified-2d', {
           geometry: { unit: 'ft', nodes: { A: { pos: [0, 0, 0] }, B: { pos: [20, 0, 0] }, C: { pos: [20, 40, 0] } }, segments: [{ id: '1', startNode: 'A', endNode: 'B' }, { id: '2', startNode: 'B', endNode: 'C' }] },
-          params: { tOperate: 300, od_in: 8.625, Sa_psi: 20000 },
+          params: { tOperate: 300, od_in: 8.625, wt_in:0.322, Sa_psi: 20000 },
         }),
       }),
       assertions: [
@@ -35,23 +35,31 @@ export function runBuiltInEngineBenchmarks() {
     },
     {
       id: 'BM-03-CLAPEYRON-LIFTOFF',
-      title: 'Clapeyron 3-Moment Overhang Triggers Lift-Off & Passes KKT Check',
+      title: 'Continuous beam: overhang reactions and positive released-support gap',
       run: () => engine.runSolver('continuous-span-lift-off', {
         supports: [{ siteId: 'S1', chainageMm: 0, twoWay: true }, { siteId: 'S2', chainageMm: 12000 }, { siteId: 'S3', chainageMm: 14000 }],
-        loads: [{ startMm: 0, endMm: 22000, forceN: 22000 }],
+        loads: [{ startMm: 0, endMm: 22000, forceN: 22000 }], EINmm2:1e12,
       }),
       assertions: [
         { key: 'status CALCULATED', path: 'status', expected: 'CALCULATED' },
         { key: 'S2 released by overhang', extract: (r) => r.results.releasedSiteIds.includes('S2'), expected: true },
+        {key:'R1 N',path:'results.reactionsBySiteId.S1',expected:22000*3000/14000},
+        {key:'R3 N',path:'results.reactionsBySiteId.S3',expected:22000*11000/14000},
+        {key:'positive gap',extract:r=>r.results.clearanceBySiteId.S2>0,expected:true},
       ],
     },
     {
       id: 'BM-04-GC3D-QUANTITATIVE',
-      title: 'GC3D Guided Cantilever Exact 12EIδ/(L³+3kReL²) Stress',
-      run: () => engine.runSolver('gc3d-cantilever', SAMPLE_ORTHO_3D),
+      title: 'Thermal frame: restrained and free axial expansion',
+      run: () => {
+        const a={id:'A',pos:[0,0,0],type:'anchor'},b={id:'B',pos:[100,0,0],type:'anchor'};
+        const route={unit:'in',includeSIF:false,segments:[{id:'S',startNode:'A',endNode:'B'}],params:{od_in:8.625,wt_in:0.322,E_psi:28.3e6,expansionInPer100ft:1.82}};
+        return {fixed:engine.runSolver('gc3d-cantilever',{...route,nodes:[a,b]}),free:engine.runSolver('gc3d-cantilever',{...route,nodes:[a,{...b,type:'free'}]})};
+      },
       assertions: [
-        { key: 'legCount === 3', extract: (r) => r.results.legResults.length, expected: 3 },
-        { key: 'maxRatio > 0', extract: (r) => r.results.maxRatio > 0, expected: true },
+        {key:'restrained nominal stress psi',path:'fixed.results.legResults.0.SE_psi',expected:28.3e6*1.82/1200},
+        {key:'free nominal stress psi',path:'free.results.legResults.0.SE_psi',expected:0,absTol:1e-5},
+        {key:'free displacement mm',path:'free.results.nodeResults.1.displacementMm.0',expected:100*25.4*1.82/1200},
       ],
     },
   ]);
