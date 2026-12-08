@@ -1,0 +1,55 @@
+{
+  "version": "PipeToolsSvgSlotBinding.v2",
+  "sourceCode": "Wbol4",
+  "strategy": "populate-native-svg-text",
+  "coordinateSpace": "source-svg-viewBox",
+  "confidenceThreshold": 0.85,
+  "description": "MSS SP-97 Thredolet (wbol4.svg): Height A, OD, and Hole native slots.",
+  "slots": {
+    "Height A": {
+      "semanticLabel": "Height A",
+      "displayLabel": "Height A",
+      "labelText": ["Height A", "A"],
+      "preferredValueKeys": ["Height A", "heightAMm", "dimensions.heightAMm"],
+      "format": "mm",
+      "suppressOverlayLabels": ["Height A"],
+      "target": {
+        "targetBox": [14150, 14450, 15250, 15080],
+        "valueAnchor": { "x": 14713, "y": 14771, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 240 },
+        "artifactBoxes": [
+          { "box": [14620, 14700, 14800, 14840], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD Height A dash" }
+        ]
+      }
+    },
+    "OD": {
+      "semanticLabel": "OD",
+      "displayLabel": "OD / Socket OD",
+      "labelText": ["OD", "Socket OD"],
+      "preferredValueKeys": ["OD", "Socket OD", "socketOdMm", "dimensions.socketOdMm", "odMm", "dimensions.odMm"],
+      "format": "diameter-mm",
+      "suppressOverlayLabels": ["OD", "Socket OD"],
+      "target": {
+        "targetBox": [8400, 10850, 9750, 11400],
+        "valueAnchor": { "x": 9078, "y": 11126, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 240 },
+        "artifactBoxes": [
+          { "box": [8970, 11050, 9180, 11200], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD OD dash" }
+        ]
+      }
+    },
+    "Hole": {
+      "semanticLabel": "Hole",
+      "displayLabel": "Hole",
+      "labelText": ["Hole", "Bore"],
+      "preferredValueKeys": ["Hole", "holeMm", "dimensions.holeMm"],
+      "format": "diameter-mm",
+      "suppressOverlayLabels": ["Hole"],
+      "target": {
+        "targetBox": [8500, 16120, 9750, 16720],
+        "valueAnchor": { "x": 9133, "y": 16413, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 240 },
+        "artifactBoxes": [
+          { "box": [9020, 16340, 9240, 16490], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD Hole dash" }
+        ]
+      }
+    }
+  }
+}

@@ -3,45 +3,28 @@
   "sourceCode": "Vlfl1",
   "strategy": "populate-native-svg-text",
   "coordinateSpace": "source-svg-viewBox",
-  "confidenceThreshold": 0.7,
-  "nativeTextStyle": {
-    "fontSize": "28",
-    "fontFamily": "Inter, Arial, sans-serif",
-    "fontWeight": "600",
-    "fill": "#101827",
-    "stroke": "#ffffff",
-    "strokeWidth": "1"
-  },
-  "description": "Deterministic native SVG value slot for Vlfl1 Face-to-Face only. Other valve DB values are rendered below the image.",
+  "confidenceThreshold": 0.85,
+  "description": "Original DXF Flanged Gate Valve (vlfl1.svg): Face-to-Face native slot on canvas; Height and Handwheel Dia suppressed on canvas and kept in Valve DB values.",
   "slots": {
     "Face to Face": {
       "semanticLabel": "Face to Face",
       "displayLabel": "Face to Face",
       "labelText": ["Face to Face", "Face-to-Face", "F2F", "F2F RF"],
-      "preferredValueKeys": [
-        "F2F RF",
-        "Face to Face",
-        "Face-to-Face RF",
-        "faceToFaceRfMm",
-        "faceToFaceMm",
-        "dimensions.faceToFaceRfMm",
-        "dimensions.faceToFaceMm"
-      ],
+      "preferredValueKeys": ["F2F RF", "faceToFaceRfMm", "F2F RTJ", "faceToFaceRtjMm", "Face to Face", "faceToFaceMm"],
       "format": "mm",
+      "suppressOverlayLabels": ["Face to Face", "Face-to-Face", "F2F", "F2F RF", "F2F RTJ", "BW length"],
       "target": {
-        "targetBox": [270, 550, 520, 610],
-        "labelBox": [55, 550, 270, 610],
-        "cleanupBox": [260, 545, 540, 615],
-        "geometryBox": [230, 470, 970, 640],
+        "targetBox": [8100, 19100, 10250, 19850],
+        "geometryBox": [7700, 19620, 10620, 19880],
+        "valueAnchor": { "x": 9168, "y": 19480, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 320 },
         "hideGeometryWhenMissing": true,
-        "placeholderText": ["-", "—", "–"],
-        "cleanupPlaceholderText": ["-", "—", "–"],
-        "allowedExistingText": ["-", "Face to Face", "Face-to-Face", "F2F", "F2F RF"],
-        "maxDistanceFromLabel": 320,
-        "expectedPosition": "inline Face-to-Face label end-anchored at left valve face arrow corner with DB value on the same baseline",
-        "replaceMode": "textContent"
-      },
-      "suppressOverlayLabels": ["Face to Face", "Face-to-Face", "F2F", "F2F RF", "F2F RTJ", "BW length"]
+        "artifactBoxes": [
+          { "box": [9050, 19450, 9200, 19570], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 250, "reason": "Hide blue CAD F2F dash placeholder" },
+          { "box": [7700, 18580, 10620, 19880], "when": "missing", "tags": ["line"], "strokeColors": ["rgb(0,255,0)"], "reason": "Hide F2F extension lines when DB fact missing" },
+          { "box": [10850, 10780, 13650, 17620], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,255,0)", "rgb(0,0,255)"], "reason": "Suppress non-F2F Height scaffold on valve canvas" },
+          { "box": [7500, 9750, 10820, 11140], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,255,0)", "rgb(0,0,255)"], "reason": "Suppress non-F2F Handwheel Dia scaffold on valve canvas" }
+        ]
+      }
     }
   }
 }

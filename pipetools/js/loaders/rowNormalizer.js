@@ -1,17 +1,22 @@
 export function normalizePipeSpecRow(row) {
+  const componentType = String(row.componentType ?? row.component ?? row.componentFamily ?? row.family ?? '').toUpperCase();
   const subtype = row.subtype ?? row.valveType ?? row.flangeType ?? row.fittingType
-    ?? row.reducerType ?? row.oletType ?? row.supportKind ?? row.type ?? null;
+    ?? row.reducerType ?? row.oletType ?? row.supportType ?? row.supportKind ?? row.type ?? null;
+  const type = row.valveType ?? row.type ?? subtype ?? componentType ?? row.componentFamily;
+  const prov = row.provenance ?? {};
   return {
     ...row,
-    componentType: String(row.componentType ?? row.component ?? '').toUpperCase(),
+    componentType,
     subtype,
     valveType: row.valveType ?? row.type ?? subtype ?? null,
-    type: row.valveType ?? row.type ?? subtype ?? row.componentType,
+    type,
     nps: row.nps == null ? null : String(row.nps),
     classRating: row.classRating == null ? null : String(row.classRating),
     schedule: row.schedule ?? row.largeSchedule ?? row.scheduleOrRating ?? null,
-    dataStatus: row.dataStatus ?? row.status ?? 'PARTIAL',
-    svgKey: row.svgKey ?? deriveSvgKey(row),
+    standard: row.standard ?? prov.standard ?? null,
+    source: row.source ?? prov.source ?? null,
+    dataStatus: row.dataStatus ?? row.status ?? prov.dataStatus ?? 'PARTIAL',
+    svgKey: row.svgKey ?? deriveSvgKey({ ...row, componentType, type, subtype }),
   };
 }
 

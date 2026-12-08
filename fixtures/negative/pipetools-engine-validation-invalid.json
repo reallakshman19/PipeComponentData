@@ -1,0 +1,60 @@
+{
+  "schema": "pipetools-engine-negative/v1",
+  "unrestrainedMechanism": {
+    "unit": "mm",
+    "nodes": [
+      { "id": "N1", "x": 0, "y": 0, "z": 0, "restraint": "FREE" },
+      { "id": "N2", "x": 5000, "y": 0, "z": 0, "restraint": "FREE" }
+    ],
+    "segments": [
+      { "id": "S1", "startNodeId": "N1", "endNodeId": "N2", "type": "PIPE", "diameter": 219.1, "thickness": 8.18, "meta": { "od_mm": 219.1, "wall_mm": 8.18 } }
+    ],
+    "expectedCode": "UNRESTRAINED_MECHANISM"
+  },
+  "nonPositiveEffectiveWall": {
+    "odMm": 219.1,
+    "wallMm": 5,
+    "corrosionMm": 6,
+    "millTolerancePct": 12.5,
+    "entityId": "BAD-SEG",
+    "expectedCode": "EFFECTIVE_WALL_NON_POSITIVE"
+  },
+  "nonPlanarFor2D": {
+    "unit": "mm",
+    "nodes": [
+      { "id": "N1", "x": 0, "y": 0, "z": 0 },
+      { "id": "N2", "x": 3000, "y": 0, "z": 0 },
+      { "id": "N3", "x": 3000, "y": 3000, "z": 0 },
+      { "id": "N4", "x": 3000, "y": 3000, "z": 3000 }
+    ],
+    "segments": [
+      { "id": "S1", "startNodeId": "N1", "endNodeId": "N2" },
+      { "id": "S2", "startNodeId": "N2", "endNodeId": "N3" },
+      { "id": "S3", "startNodeId": "N3", "endNodeId": "N4" }
+    ],
+    "expectedStatus": "NOT_QUALIFIED"
+  },
+  "missingGasketBasis": {
+    "geometry": {
+      "unit": "mm",
+      "nodes": [
+        { "id": "A1", "x": 0, "y": 0, "z": 4600, "restraint": "ANCHOR" },
+        { "id": "A2", "x": 6000, "y": 4000, "z": 4600, "restraint": "ANCHOR" }
+      ],
+      "segments": [
+        { "id": "S1", "startNodeId": "A1", "endNodeId": "A2", "type": "PIPE", "diameter": 219.1, "thickness": 8.18, "meta": { "od_mm": 219.1, "wall_mm": 8.18, "tOperate": 350, "tInstall": 70 } }
+      ]
+    },
+    "project": {
+      "frameCases": [{ "id": "OPE", "settings": {} }],
+      "connections": [{
+        "id": "EQ1",
+        "nodeId": "A1",
+        "pointMm": [0, 0, 4600],
+        "orientation": { "radial": [1, 0, 0], "longitudinal": [0, 0, 1] },
+        "flange": { "class": "150#", "designPressureMPa": 1.5, "allowScreeningTable": false },
+        "combinations": [{ "id": "C1", "terms": [{ "frameCase": "OPE", "factor": 1 }] }]
+      }]
+    }
+  }
+}

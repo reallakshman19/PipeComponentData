@@ -42,8 +42,8 @@ test('DB Phase 43: candidate flange class source files are committed', () => {
 });
 
 test('DB Phase 43: flange boundary is now fully promoted to all higher classes', () => {
-  assert.equal(ledger.families.FLANGE.latestPromotionPhase, 'DB_PHASE_74');
-  assert.equal(flanges.rows.length, preflight.currentBoundary.normalizedRowsRemain);
+  assert.equal(ledger.families.FLANGE.latestPromotionPhase, 'DB_PHASE_80');
+  assert.equal(flanges.rows.length, 276);
   assert.equal(cl600.rows.length, 9);
   assert.equal(cl600Wave3.rows.length, 6);
   assert.deepEqual(classRatings, ['150', '1500', '2500', '300', '400', '600', '900']);

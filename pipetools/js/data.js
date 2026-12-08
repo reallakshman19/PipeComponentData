@@ -1,9 +1,9 @@
 export const MODULES = [
-  'PipeSpec DB', 'Pipe Span', '2D Bundle Calc', 'Pipe Spacing',
-  'Section Designer', 'Reports', 'Settings'
+  'PipeSpec DB', 'Pipe Span', '2D Bundle Calc',
+  'Section Designer', '3D Stress & Network', 'Reports', 'Settings'
 ];
 
-export const DISABLED_MODULES = ['Pipe Spacing', 'Section Designer', 'Reports'];
+export const DISABLED_MODULES = [];
 
 export const COMPONENTS = [
   { key: 'PIPE', label: 'Pipe', count: 0 },

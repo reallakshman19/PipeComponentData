@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PipeTools · DXF Native SVG Fixture Review Board (28 Symbols × 2 States)</title>
+  <link rel="stylesheet" href="./pipetools.css">
+  <link rel="stylesheet" href="./calloutModes.css">
+  <style>
+    html, body { height: auto; overflow: auto; }
+    .fixture-shell { max-width: 1640px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; }
+    .fixture-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+    .fixture-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+    .fixture-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); gap: 14px; }
+    .fixture-card { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); overflow: hidden; display: grid; grid-template-rows: auto 340px auto; }
+    .fixture-head, .fixture-foot { padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--panel-2); }
+    .fixture-head { border-bottom: 1px solid var(--line); font-size: 12px; }
+    .fixture-foot { border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+    .fixture-badge { padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; }
+    .fixture-badge.populated { background: rgba(52,211,153,.16); color: var(--green); border: 1px solid rgba(52,211,153,.35); }
+    .fixture-badge.missing { background: rgba(245,158,11,.15); color: var(--amber); border: 1px solid rgba(245,158,11,.35); }
+    .fixture-canvas { min-height: 0; height: 100%; border: 0; border-radius: 0; }
+  </style>
+</head>
+<body>
+  <main class="fixture-shell">
+    <section class="fixture-toolbar">
+      <div>
+        <div class="eyebrow">DXF Symbol &amp; Native Slot QA</div>
+        <h1>PipeTools 28-Symbol Visual Fixture Review Board</h1>
+        <p id="fixture-summary" class="muted">Loading all 28 DXF symbols...</p>
+      </div>
+      <div id="fixture-filters" class="fixture-filters" aria-label="Family filter"></div>
+    </section>
+    <section id="fixture-grid" class="fixture-grid" aria-live="polite"></section>
+  </main>
+  <script type="module" src="./js/svg/svgFixtureBoard.js"></script>
+</body>
+</html>

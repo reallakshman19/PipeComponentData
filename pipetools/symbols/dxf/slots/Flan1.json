@@ -4,70 +4,170 @@
   "strategy": "populate-native-svg-text",
   "coordinateSpace": "source-svg-viewBox",
   "confidenceThreshold": 0.85,
-  "description": "Deterministic native SVG value slots for Flan1 weld-neck flange when source text placeholders are present.",
+  "description": "ASME B16.5 Weld Neck Flange (Flan1.svg): native anchored value slots and blue CAD dash cleanup.",
   "slots": {
     "Flange OD": {
       "semanticLabel": "Flange OD",
-      "displayLabel": "OD",
-      "labelText": ["OD", "Flange OD", "Outside Diameter"],
-      "preferredValueKeys": ["OD", "Flange OD", "outerDiameterMm", "flangeOuterDiameterMm", "dimensions.odMm", "dimensions.flangeOdMm"],
+      "displayLabel": "Flange OD",
+      "labelText": ["Flange OD", "OD", "Flange O.D."],
+      "preferredValueKeys": ["OD", "Flange OD", "outerDiameterMm", "flangeOuterDiameterMm", "flangeOdMm", "dimensions.odMm", "dimensions.flangeOdMm"],
       "format": "diameter-mm",
-      "target": { "targetBox": [9000, 18100, 10050, 18450], "labelBox": [9000, 18100, 10050, 18450], "placeholderText": ["-"], "allowedExistingText": ["OD", "Flange OD", "Outside Diameter"], "maxDistanceFromLabel": 900, "expectedPosition": "lower flange OD dimension text" },
-      "suppressOverlayLabels": ["OD", "Flange OD"]
+      "suppressOverlayLabels": ["OD", "Flange OD"],
+      "target": {
+        "targetBox": [9000, 18100, 10050, 18450],
+        "valueAnchor": { "x": 9544, "y": 18278, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 260 },
+        "artifactBoxes": [
+          { "box": [9450, 18200, 9640, 18360], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 250, "reason": "Hide blue CAD OD dash" }
+        ]
+      }
     },
     "Bore": {
       "semanticLabel": "Bore",
-      "displayLabel": "Bore",
-      "labelText": ["Bore", "ID", "Inside Diameter"],
-      "preferredValueKeys": ["Bore", "ID", "boreMm", "innerDiameterMm", "dimensions.boreMm", "dimensions.idMm"],
+      "displayLabel": "Bore / Weld Dia",
+      "labelText": ["Bore", "ID", "Weld dia"],
+      "preferredValueKeys": ["Bore", "ID", "Weld dia", "weldDiaMm", "boreMm", "innerDiameterMm", "dimensions.boreMm", "dimensions.idMm"],
       "format": "diameter-mm",
-      "target": { "targetBox": [9000, 11600, 10050, 12050], "labelBox": [9000, 11600, 10050, 12050], "placeholderText": ["-"], "allowedExistingText": ["Bore", "ID", "Inside Diameter"], "maxDistanceFromLabel": 900, "expectedPosition": "top bore dimension text" },
-      "suppressOverlayLabels": ["Bore", "ID"]
+      "suppressOverlayLabels": ["Bore", "ID", "Weld dia"],
+      "target": {
+        "targetBox": [9000, 11600, 10050, 12050],
+        "valueAnchor": { "x": 9559, "y": 11670, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 240 },
+        "artifactBoxes": [
+          { "box": [9480, 11600, 9660, 11750], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 250, "reason": "Hide blue CAD Bore dash" }
+        ]
+      }
+    },
+    "Hub dia": {
+      "semanticLabel": "Hub dia",
+      "displayLabel": "Hub Dia",
+      "labelText": ["Hub dia", "Hub X", "Hub"],
+      "preferredValueKeys": ["Hub dia", "hubXMm", "hubDiaMm", "dimensions.hubXMm"],
+      "format": "diameter-mm",
+      "suppressOverlayLabels": ["Hub dia"],
+      "target": {
+        "targetBox": [9150, 10960, 10300, 11340],
+        "valueAnchor": { "x": 9740, "y": 11141, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 240 },
+        "artifactBoxes": [
+          { "box": [9460, 11060, 10020, 11220], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 550, "reason": "Hide blue CAD Hub dash" },
+          { "box": [7400, 12140, 7980, 12290], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 550, "reason": "Hide bevel weld dash" }
+        ]
+      }
     },
     "Thickness": {
       "semanticLabel": "Thickness",
       "displayLabel": "Thickness",
       "labelText": ["Thickness", "Thk", "Wall / Thk"],
-      "preferredValueKeys": ["Thickness", "Thk", "flangeThicknessMm", "thicknessMm", "dimensions.thicknessMm", "dimensions.flangeThicknessMm"],
+      "preferredValueKeys": ["Thickness", "Thk", "Wall / Thk", "flangeThicknessMm", "thicknessMm", "dimensions.thicknessMm", "dimensions.flangeThicknessMm"],
       "format": "mm",
-      "target": { "targetBox": [14500, 15100, 15650, 15880], "labelBox": [14500, 15100, 15650, 15880], "placeholderText": ["-"], "allowedExistingText": ["Thickness", "Thk", "Wall / Thk"], "maxDistanceFromLabel": 900, "expectedPosition": "right vertical thickness dimension text" },
-      "suppressOverlayLabels": ["Thickness", "Wall / Thk"]
+      "suppressOverlayLabels": ["Thickness", "Thk", "Wall / Thk"],
+      "target": {
+        "targetBox": [14500, 15100, 15650, 15880],
+        "valueAnchor": { "x": 15272, "y": 15465, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 240 },
+        "artifactBoxes": [
+          { "box": [14980, 15380, 15560, 15540], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 550, "reason": "Hide blue CAD Thickness dash" }
+        ]
+      }
+    },
+    "WN length": {
+      "semanticLabel": "WN length",
+      "displayLabel": "WN Length",
+      "labelText": ["WN length", "Length Through Hub"],
+      "preferredValueKeys": ["WN length", "wnLengthMm", "dimensions.wnLengthMm"],
+      "format": "mm",
+      "suppressOverlayLabels": ["WN length"],
+      "target": {
+        "targetBox": [13950, 14500, 14700, 14960],
+        "valueAnchor": { "x": 14298, "y": 14727, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 220 },
+        "artifactBoxes": [
+          { "box": [14200, 14660, 14400, 14800], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 250, "reason": "Hide blue CAD WN length dash" }
+        ]
+      }
     },
     "RF dia": {
       "semanticLabel": "RF dia",
-      "displayLabel": "RF dia",
-      "labelText": ["RF dia", "RF Dia", "Raised Face Diameter"],
+      "displayLabel": "RF Dia",
+      "labelText": ["RF dia", "Raised Face"],
       "preferredValueKeys": ["RF dia", "Raised Face", "raisedFaceDiaMm", "rfDiaMm", "dimensions.rfDiaMm", "dimensions.raisedFaceDiaMm"],
       "format": "diameter-mm",
-      "target": { "targetBox": [9000, 17100, 10050, 17450], "labelBox": [9000, 17100, 10050, 17450], "placeholderText": ["-"], "allowedExistingText": ["RF dia", "RF Dia", "Raised Face Diameter"], "maxDistanceFromLabel": 900, "expectedPosition": "raised-face diameter text" },
-      "suppressOverlayLabels": ["RF dia", "Raised Face"]
+      "suppressOverlayLabels": ["RF dia", "Raised Face"],
+      "target": {
+        "targetBox": [9000, 17100, 10050, 17450],
+        "valueAnchor": { "x": 9584, "y": 17248, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 240 },
+        "artifactBoxes": [
+          { "box": [9480, 17180, 9700, 17320], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 250, "reason": "Hide blue CAD RF dia dash" }
+        ]
+      }
+    },
+    "RF height": {
+      "semanticLabel": "RF height",
+      "displayLabel": "RF Height",
+      "labelText": ["RF height", "Raised Face Height"],
+      "preferredValueKeys": ["RF height", "rfHeightMm", "dimensions.rfHeightMm"],
+      "format": "mm",
+      "suppressOverlayLabels": ["RF height"],
+      "target": {
+        "targetBox": [5460, 16680, 6200, 17180],
+        "valueAnchor": { "x": 5740, "y": 16947, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 210 },
+        "artifactBoxes": [
+          { "box": [5520, 16860, 5780, 17020], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 250, "reason": "Hide blue CAD RF height dash" }
+        ]
+      }
     },
     "PCD": {
       "semanticLabel": "PCD",
       "displayLabel": "PCD",
-      "labelText": ["PCD", "Bolt Circle", "Bolt Circle Diameter"],
+      "labelText": ["PCD", "Bolt Circle"],
       "preferredValueKeys": ["PCD", "Bolt Circle", "boltCircleMm", "pcdMm", "dimensions.pcdMm", "dimensions.boltCircleMm"],
       "format": "diameter-mm",
-      "target": { "targetBox": [9000, 17650, 10050, 18050], "labelBox": [9000, 17650, 10050, 18050], "placeholderText": ["-"], "allowedExistingText": ["PCD", "Bolt Circle", "Bolt Circle Diameter"], "maxDistanceFromLabel": 900, "expectedPosition": "bolt-circle dimension text" },
-      "suppressOverlayLabels": ["PCD", "Bolt Circle"]
+      "suppressOverlayLabels": ["PCD", "Bolt Circle"],
+      "target": {
+        "targetBox": [9000, 17650, 10050, 18050],
+        "valueAnchor": { "x": 9623, "y": 17770, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 240 },
+        "artifactBoxes": [
+          { "box": [9480, 17700, 9780, 17840], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 300, "reason": "Hide blue CAD PCD dash" }
+        ]
+      }
     },
     "Bolts": {
       "semanticLabel": "Bolts",
-      "displayLabel": "Bolts",
+      "displayLabel": "Bolt Count",
       "labelText": ["Bolts", "No. Bolts", "Bolt count"],
-      "preferredValueKeys": ["Bolts", "No. Bolts", "boltCount", "dimensions.boltCount", "dimensions.boltSize"],
+      "preferredValueKeys": ["Bolts", "No. Bolts", "Bolt count", "boltCount", "dimensions.boltCount", "dimensions.boltSize"],
       "format": "count",
-      "target": { "targetBox": [13200, 15600, 14450, 16050], "labelBox": [13200, 15600, 14450, 16050], "placeholderText": ["-"], "allowedExistingText": ["Bolts", "No. Bolts", "Bolt count"], "maxDistanceFromLabel": 900, "expectedPosition": "right bolt count text" },
-      "suppressOverlayLabels": ["Bolts", "Bolt count", "Bolt size"]
+      "suppressOverlayLabels": ["Bolts", "No. Bolts", "Bolt count"],
+      "target": {
+        "targetBox": [13200, 15600, 14450, 16050],
+        "valueAnchor": { "x": 13580, "y": 15813, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 220 },
+        "artifactBoxes": [
+          { "box": [13380, 15740, 13540, 15890], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD bolt dash" }
+        ]
+      }
     },
     "Weight": {
       "semanticLabel": "Weight",
       "displayLabel": "Weight",
-      "labelText": ["Weight", "kg"],
+      "labelText": ["Weight", "Wt"],
       "preferredValueKeys": ["Weight", "weightKg", "weights.kg", "weights.rfRtjKg"],
       "format": "kg",
-      "target": { "targetBox": [13200, 16600, 14450, 17050], "labelBox": [13200, 16600, 14450, 17050], "placeholderText": ["-"], "allowedExistingText": ["Weight", "kg"], "maxDistanceFromLabel": 900, "expectedPosition": "right weight text" },
-      "suppressOverlayLabels": ["Weight", "RF/RTJ weight"]
+      "suppressOverlayLabels": ["Weight"],
+      "target": {
+        "targetBox": [13200, 16600, 14450, 17050],
+        "valueAnchor": { "x": 13825, "y": 16825, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 220 }
+      }
+    },
+    "Bolt size": {
+      "semanticLabel": "Bolt size",
+      "displayLabel": "Bolt Size",
+      "labelText": ["Bolt size", "Bolt hole"],
+      "preferredValueKeys": ["Bolt size", "boltSizeMm", "boltSize", "isoBoltSizeMm", "dimensions.boltSizeMm", "dimensions.boltSize", "bolting.boltSizeMm"],
+      "format": "mm",
+      "suppressOverlayLabels": ["Bolt size"],
+      "target": {
+        "targetBox": [5900, 13580, 6750, 14320],
+        "valueAnchor": { "x": 6340, "y": 14030, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 215 },
+        "artifactBoxes": [
+          { "box": [6020, 13680, 6660, 14220], "when": "always", "tags": ["line"], "strokeColors": ["rgb(255,255,0)"], "maxWidth": 650, "reason": "Hide yellow CAD bolt dash" }
+        ]
+      }
     }
   }
 }

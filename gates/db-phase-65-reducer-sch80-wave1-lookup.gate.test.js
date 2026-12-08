@@ -44,7 +44,7 @@ test('DB Phase 65: wrong reducer schedule, type, or family returns no exact matc
   const wrongType = lookupComponentExact('REDUCER 2 1+1/2 SCH80', assets, {
     filters: {
       componentType: 'REDUCER',
-      reducerType: 'CONCENTRIC',
+      reducerType: 'FLANGED',
       largeNps: '2',
       smallNps: '1+1/2',
       largeSchedule: '80',

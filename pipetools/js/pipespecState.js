@@ -18,6 +18,8 @@ export function createInitialPipeSpecState(overrides = {}) {
     searchQuery: overrides.searchQuery ?? '',
     parsedSearch: overrides.parsedSearch ?? null,
     searchChips: overrides.searchChips ?? [],
+    searchFacets: overrides.searchFacets ?? null,
+    globalCount: overrides.globalCount ?? null,
     matchType: overrides.matchType ?? null,
   };
   return clearInvalidSelections(state, overrides.rows ?? []);
@@ -35,10 +37,14 @@ export function reducePipeSpecState(state, action = {}) {
       return updateFilter(state, 'facing', action.value);
     case 'SET_CLASS':
       return updateFilter(state, 'classRating', action.value);
+    case 'SET_SCHEDULE':
+      return updateFilter(state, 'schedule', action.value);
     case 'SET_NPS':
       return updateFilter(state, 'nps', action.value);
     case 'SELECT_ROW':
       return { ...state, selectedRowId: action.value ?? null };
+    case 'CLEAR_SEARCH':
+      return { ...state, searchQuery: '', parsedSearch: null, searchChips: [], searchFacets: null, globalCount: null, matchType: null, selectedRowId: null };
     case 'APPLY_SEARCH_RESULT':
       return clearInvalidSelections({ ...state, ...(action.value ?? {}) }, action.rows ?? []);
     case 'ROWS_CHANGED':
@@ -62,7 +68,12 @@ export function selectedRowForId(rows = [], selectedRowId = null) {
 }
 
 export function actionFromFilterKey(key, value) {
-  const typeByKey = { component: 'SET_COMPONENT', valveType: 'SET_SUBTYPE', subtype: 'SET_SUBTYPE', endType: 'SET_END_TYPE', facing: 'SET_FACING', classRating: 'SET_CLASS', nps: 'SET_NPS' };
+  const typeByKey = {
+    component: 'SET_COMPONENT', valveType: 'SET_SUBTYPE', flangeType: 'SET_SUBTYPE', fittingType: 'SET_SUBTYPE',
+    reducerType: 'SET_SUBTYPE', oletType: 'SET_SUBTYPE', gasketType: 'SET_SUBTYPE', supportKind: 'SET_SUBTYPE',
+    subtype: 'SET_SUBTYPE', endType: 'SET_END_TYPE', facing: 'SET_FACING', classRating: 'SET_CLASS',
+    schedule: 'SET_SCHEDULE', nps: 'SET_NPS',
+  };
   return { type: typeByKey[key] ?? 'SET_SUBTYPE', value };
 }
 

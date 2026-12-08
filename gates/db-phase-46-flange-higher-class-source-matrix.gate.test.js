@@ -37,12 +37,12 @@ test('DB Phase 46: Class 600 source rows expose WN/SO/BLIND values for bounded N
 });
 
 test('DB Phase 46: higher classes are now promoted', () => {
-  assert.equal(flanges.rows.length, 18);
+  assert.equal(flanges.rows.length, 276);
   assert.equal(cl600.rows.length, 9);
   assert.equal(cl600Wave3.rows.length, 6);
-  assert.deepEqual([...new Set(allRows.map((row) => row.classRating))].sort(), ['150', '300', '600']);
+  assert.deepEqual([...new Set(allRows.map((row) => row.classRating))].sort(), ['150', '1500', '2500', '300', '600', '900']);
   const indexedFlanges = searchIndex.entries.filter((entry) => entry.family === 'FLANGE');
-  assert.equal(indexedFlanges.length, 275);
+  assert.equal(indexedFlanges.length, 533);
   assert.equal(indexedFlanges.some((entry) => entry.id === 'FLANGE|WN|NPS10|CL600|METRIC'), true);
   for (const rating of ['400', '900', '1500', '2500']) {
     assert.equal(indexedFlanges.some((entry) => entry.id.includes(`|CL${rating}|`)), true);

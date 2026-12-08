@@ -1,0 +1,40 @@
+{
+  "version": "PipeToolsSvgSlotBinding.v2",
+  "sourceCode": "Ftbw10",
+  "strategy": "populate-native-svg-text",
+  "coordinateSpace": "source-svg-viewBox",
+  "confidenceThreshold": 0.85,
+  "description": "ASME B16.9 BW Eccentric Reducer (ftbw10.svg): Overall Length H and Large OD native slots.",
+  "slots": {
+    "Overall length": {
+      "semanticLabel": "Overall length",
+      "displayLabel": "Length H",
+      "labelText": ["Overall length", "Length H", "H"],
+      "preferredValueKeys": ["Overall length", "Length H", "overallLengthMm", "dimensions.overallLengthMm"],
+      "format": "mm",
+      "suppressOverlayLabels": ["Overall length", "Length H"],
+      "target": {
+        "targetBox": [10900, 11400, 12800, 12020],
+        "valueAnchor": { "x": 11832, "y": 11725, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 250 },
+        "artifactBoxes": [
+          { "box": [11550, 11650, 12120, 11800], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 550, "reason": "Hide blue CAD Length H dash" }
+        ]
+      }
+    },
+    "Large OD": {
+      "semanticLabel": "Large OD",
+      "displayLabel": "Large OD",
+      "labelText": ["Large OD", "OD", "Large end OD"],
+      "preferredValueKeys": ["Large OD", "largeEndOdMm", "dimensions.largeEndOdMm", "OD", "odMm"],
+      "format": "diameter-mm",
+      "suppressOverlayLabels": ["Large OD", "OD"],
+      "target": {
+        "targetBox": [5350, 15900, 6150, 16550],
+        "valueAnchor": { "x": 5652, "y": 16217, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 240 },
+        "artifactBoxes": [
+          { "box": [5560, 16150, 5750, 16290], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD Large OD dash" }
+        ]
+      }
+    }
+  }
+}

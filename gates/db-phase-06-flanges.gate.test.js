@@ -42,9 +42,9 @@ test('DB Phase 6: committed wave catalog is indexed and source-rooted to docs/Pi
   const dataset = readJson('data/normalized/flanges.json');
   assert.equal(dataset.summary.sourceRoot, 'docs/Pipedata/Database/Flan');
   assert.equal(dataset.summary.metricSourceRowCount, 161);
-  assert.equal(dataset.summary.explodedRowCount, 483);
-  assert.equal(dataset.summary.generationMode, 'SOURCE_BACKED_WAVE_1_EXPANSION');
-  assert.equal(dataset.summary.sampledRowCount, 18);
+  assert.equal(dataset.summary.explodedRowCount, 322);
+  assert.equal(dataset.summary.generationMode, 'SOURCE_BACKED_PROMOTION');
+  assert.equal(dataset.summary.sampledRowCount, 276);
   assert.deepEqual(validateFlangeRows(dataset.rows), []);
   const index = buildFlangeIndex(dataset.rows);
   assert.deepEqual(index.byKey, readJson('data/indexes/flange.index.json').byKey);

@@ -1,0 +1,153 @@
+import { GRAVITY_MM_S2, UNIT_CONTRACTS } from '../units.js';
+import { addSparse, solveDenseScaled, solveSparseSystem, sparseMatrix, sparseMultiply } from './sparseLdl.js';
+import { axesTransform3d, cross, dot, localConsistentLoads, localStiffness3d, matMul, matrix, mv, resolveSegmentMechanics, transpose, zeros } from './stiffness3d.js';
+import { recoverMemberSections } from './memberRecovery.js';
+import { resolvePressureThrusts } from './pressureThrust.js';
+
+const DOF_KEYS = ['x', 'y', 'z', 'rx', 'ry', 'rz'];
+const restraintOf = (n) => n.meta?.sketcherSupport?.restraint ?? (n.restraint === 'ANCHOR' ? Object.fromEntries(DOF_KEYS.map((k) => [k, true])) : {});
+function normalizeMomentKeys(nodeLoads = {}, caseLoads = {}) {
+  const norm = (src) => {
+    const out = { ...(src || {}) };
+    for (const [m, r] of [['mx', 'rx'], ['my', 'ry'], ['mz', 'rz']]) {
+      if (Object.hasOwn(out, m)) { out[r] = out[r] ?? out[m]; delete out[m]; }
+    }
+    return out;
+  };
+  return { ...norm(nodeLoads), ...norm(caseLoads) };
+}
+
+export function solveSpatialFrameKernel(geometry, settings = {}) {
+  const warnings = ['Linear elastic 3D Euler-Bernoulli frame; bilateral supports, no friction/contact or code stress checks.'];
+  const nodes = geometry.nodes || [];
+  const segments = geometry.segments || [];
+  const index = new Map(nodes.map((n, i) => [n.id, i]));
+  const g = settings.accelerationMmS2 ?? [0, 0, -GRAVITY_MM_S2];
+  const nd = 6 * nodes.length;
+  const useSparse = settings.linearSolver === 'sparse' || (settings.linearSolver !== 'dense' && nd >= (settings.sparseThresholdDof ?? 180));
+  const K = useSparse ? sparseMatrix(nd) : matrix(nd);
+  const rhs = zeros(nd);
+  const mechanical = zeros(nd);
+  const fixed = new Map();
+  const spring = zeros(nd);
+  const els = [];
+  let massKg = 0;
+
+  const thrust = resolvePressureThrusts(settings, index, 3);
+  warnings.push(...thrust.warnings);
+
+  for (const s of segments) {
+    const ia = index.get(s.startNodeId);
+    const ib = index.get(s.endNodeId);
+    const a = nodes[ia];
+    const b = nodes[ib];
+    const delta = [b.x - a.x, b.y - a.y, b.z - a.z];
+    const L = Math.hypot(...delta);
+    const mech = resolveSegmentMechanics(s, L, settings);
+    const { R, T } = axesTransform3d(delta);
+    const TT = transpose(T);
+    const kl = localStiffness3d(L, mech.EA, mech.EI, mech.GJ);
+    const kg = matMul(matMul(TT, kl), T);
+    massKg += mech.mass.totalKg;
+
+    const q = mv(R, g.map((v) => (v * mech.mass.totalKg) / (1000 * L)));
+    const pl = localConsistentLoads(L, q, mech.EA, mech.strain);
+    const pg = mv(TT, pl);
+    const pm = mv(TT, localConsistentLoads(L, q, 0, 0));
+    const ix = [...Array.from({ length: 6 }, (_, i) => 6 * ia + i), ...Array.from({ length: 6 }, (_, i) => 6 * ib + i)];
+    for (let i = 0; i < 12; i += 1) {
+      rhs[ix[i]] += pg[i];
+      mechanical[ix[i]] += pm[i];
+      for (let j = 0; j < 12; j += 1) {
+        if (useSparse) addSparse(K, ix[i], ix[j], kg[i][j]);
+        else K[ix[i]][ix[j]] += kg[i][j];
+      }
+    }
+    els.push({ s, ix, T, kl, pl, L, sec: mech.sec, mass: mech.mass, E: mech.E, G: mech.G, strain: mech.strain, flex: mech.flex, distributed: q });
+  }
+
+  nodes.forEach((n, i) => {
+    const meta = n.meta || {};
+    const o = settings.nodeOverrides?.[n.id] || {};
+    const r = restraintOf(n);
+    const loads = normalizeMomentKeys(meta.loads, o.loads);
+    const springs = { ...(meta.springs || {}), ...(o.springs || {}) };
+    const movement = { ...(meta.movement || {}), ...(o.movement || {}) };
+    const nodeMass = o.massKg ?? meta.massKg ?? 0;
+    massKg += nodeMass;
+
+    DOF_KEYS.forEach((key, j) => {
+      const d = 6 * i + j;
+      const f = (loads[key] ?? 0) + (j < 3 ? (nodeMass * g[j]) / 1000 + (thrust.loads.get(n.id)?.[j] ?? 0) : 0);
+      rhs[d] += f;
+      mechanical[d] += f;
+      spring[d] = springs[key] ?? 0;
+      if ((o.restraint?.[key] ?? r[key]) === true || movement[key] !== undefined) {
+        fixed.set(d, movement[key] ?? 0);
+      }
+    });
+  });
+
+  const free = Array.from({ length: nd }, (_, i) => i).filter((i) => !fixed.has(i));
+  const tol = settings.pivotTolerance ?? 1e-13;
+  const solved = useSparse
+    ? solveSparseSystem(K, rhs, free, fixed, spring, { pivotTolerance: tol })
+    : solveDenseScaled(K, rhs, free, fixed, spring, tol);
+  const u = solved.u;
+  const physicalProduct = useSparse ? sparseMultiply(K, u) : mv(K, u);
+  const reaction = physicalProduct.map((v, i) => v - rhs[i]);
+  const supportReaction = reaction.map((v, i) => (fixed.has(i) ? v : -spring[i] * u[i]));
+  const freeResidualMax = free.reduce((m, i) => Math.max(m, Math.abs(reaction[i] + spring[i] * u[i])), 0);
+  const workDone = 0.5 * dot(free.map((i) => u[i]), free.map((i) => rhs[i]));
+
+  const nodeResults = Object.fromEntries(nodes.map((n, i) => [n.id, {
+    displacement: u.slice(6 * i, 6 * i + 6),
+    reaction: supportReaction.slice(6 * i, 6 * i + 6),
+    fixed: DOF_KEYS.filter((_, j) => fixed.has(6 * i + j)),
+    springs: spring.slice(6 * i, 6 * i + 6),
+  }]));
+
+  const elementResults = Object.fromEntries(els.map((e) => {
+    const q = mv(e.kl, mv(e.T, e.ix.map((i) => u[i]))).map((v, i) => v - e.pl[i]);
+    const sectionRecovery = recoverMemberSections({
+      lengthMm: e.L, endForces: q, distributedLoad: e.distributed, section: e.sec,
+      bendingStressFactor: e.s.meta?.bendingStressFactor ?? settings.bendingStressFactors?.[e.s.type] ?? 1,
+    });
+    return [e.s.id, {
+      sectionRecovery,
+      nominalMaxEquivalentStressMPa: sectionRecovery.governing.nominalEquivalentStressMPa,
+      governingPositionMm: sectionRecovery.governing.positionMm,
+      type: e.s.type, lengthMm: e.L, localEndForces: q,
+      areaMm2: e.sec.A, inertiaMm4: e.sec.I, mass: e.mass, E_MPa: e.E, G_MPa: e.G, strain: e.strain,
+    }];
+  }));
+
+  const balance = [0, 0, 0, 0, 0, 0];
+  nodes.forEach((n, i) => {
+    const f = mechanical.slice(6 * i, 6 * i + 3).map((v, j) => v + supportReaction[6 * i + j]);
+    const mom = cross([n.x, n.y, n.z], f);
+    for (let j = 0; j < 3; j += 1) {
+      balance[j] += f[j];
+      balance[j + 3] += mom[j] + mechanical[6 * i + j + 3] + supportReaction[6 * i + j + 3];
+    }
+  });
+
+  const maxLoad = rhs.reduce((m, v) => Math.max(m, Math.abs(v)), 1);
+  return {
+    methodId: 'SPATIAL_LINEAR_ELASTIC_FRAME',
+    engineeringLevel: 'LINEAR_ELASTIC_FRAME',
+    unitSystem: UNIT_CONTRACTS.METRIC_FRAME,
+    status: thrust.warnings.length ? 'PARTIAL' : 'CALCULATED',
+    workDone,
+    loadScale: Math.max(maxLoad, massKg * 9.81, 1),
+    residualMetrics: { freeResidualMax, globalEquilibrium: balance },
+    warnings: [...new Set(warnings)],
+    formulaIds: ['EULER_BERNOULLI_3D_12X12', 'SCALED_MIN_DEGREE_LDL', 'VON_MISES_SECTION_RECOVERY'],
+    results: {
+      nodeResults, elementResults, totalMassKg: massKg,
+      freeResidualMax, globalEquilibrium: balance,
+      pressureThrusts: thrust.records,
+      freeDof: free.length, totalDof: nd, solverStatistics: solved.statistics,
+    },
+  };
+}

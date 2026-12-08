@@ -1,0 +1,44 @@
+{
+  "version": "PipeToolsSvgSlotBinding.v2",
+  "sourceCode": "Ftsc3",
+  "strategy": "populate-native-svg-text",
+  "coordinateSpace": "source-svg-viewBox",
+  "confidenceThreshold": 0.85,
+  "description": "ASME B16.11 SW Cross (Ftsc3.svg): Center-to-End and OD native slots plus blue dash cleanup.",
+  "slots": {
+    "Center to End": {
+      "semanticLabel": "Center to End",
+      "displayLabel": "Center to End",
+      "labelText": ["Center to End", "C", "Ctr to E"],
+      "preferredValueKeys": ["Center to End", "centerToEndMm", "dimensions.centerToEndMm"],
+      "format": "mm",
+      "suppressOverlayLabels": ["Center to End"],
+      "target": {
+        "targetBox": [6400, 14850, 7650, 15300],
+        "valueAnchor": { "x": 7032, "y": 15126, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 180 },
+        "artifactBoxes": [
+          { "box": [6960, 15060, 7110, 15190], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 150, "reason": "Hide blue CAD C-to-E dash" },
+          { "box": [8580, 15060, 8750, 15190], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 150, "reason": "Hide right blue CAD dash" },
+          { "box": [9940, 16450, 10090, 16600], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 150, "reason": "Hide side blue CAD dash 1" },
+          { "box": [9940, 18090, 10090, 18230], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 150, "reason": "Hide side blue CAD dash 2" },
+          { "box": [7780, 19310, 7930, 19450], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 150, "reason": "Hide bottom blue CAD dash" }
+        ]
+      }
+    },
+    "OD": {
+      "semanticLabel": "OD",
+      "displayLabel": "OD",
+      "labelText": ["OD", "Band OD"],
+      "preferredValueKeys": ["OD", "odMm", "dimensions.odMm"],
+      "format": "diameter-mm",
+      "suppressOverlayLabels": ["OD"],
+      "target": {
+        "targetBox": [5500, 17050, 6200, 17650],
+        "valueAnchor": { "x": 5882, "y": 17341, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 180 },
+        "artifactBoxes": [
+          { "box": [5810, 17270, 5960, 17410], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 150, "reason": "Hide blue CAD OD dash" }
+        ]
+      }
+    }
+  }
+}

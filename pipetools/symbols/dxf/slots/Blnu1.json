@@ -1,0 +1,70 @@
+{
+  "version": "PipeToolsSvgSlotBinding.v2",
+  "sourceCode": "Blnu1",
+  "strategy": "populate-native-svg-text",
+  "coordinateSpace": "source-svg-viewBox",
+  "confidenceThreshold": 0.85,
+  "description": "ASME B16.48 Figure-8 Blank (Blnu1.svg): Center-to-Center, Outer Dia, Inner Dia, and Thickness slots plus blue dash cleanup.",
+  "slots": {
+    "Center to Center": {
+      "semanticLabel": "Center to Center",
+      "displayLabel": "Center to Center",
+      "labelText": ["Center to Center", "C-to-C"],
+      "preferredValueKeys": ["Center to Center", "centerToCenterMm", "dimensions.centerToCenterMm"],
+      "format": "mm",
+      "suppressOverlayLabels": ["Center to Center"],
+      "target": {
+        "targetBox": [14800, 14800, 15700, 15350],
+        "valueAnchor": { "x": 15203, "y": 15077, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 240 },
+        "artifactBoxes": [
+          { "box": [15100, 15000, 15300, 18260], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD side dashes" }
+        ]
+      }
+    },
+    "Outer Dia": {
+      "semanticLabel": "Outer Dia",
+      "displayLabel": "Outer Dia",
+      "labelText": ["Outer Dia", "OD"],
+      "preferredValueKeys": ["Outer dia", "outerDiaMm", "dimensions.outerDiaMm", "OD"],
+      "format": "diameter-mm",
+      "suppressOverlayLabels": ["Outer Dia", "OD"],
+      "target": {
+        "targetBox": [8900, 17050, 10150, 17560],
+        "valueAnchor": { "x": 9522, "y": 17307, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 240 },
+        "artifactBoxes": [
+          { "box": [9440, 17230, 13080, 18060], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD OD dashes" }
+        ]
+      }
+    },
+    "Inner Dia": {
+      "semanticLabel": "Inner Dia",
+      "displayLabel": "Inner Dia",
+      "labelText": ["Inner Dia", "ID"],
+      "preferredValueKeys": ["Inner dia", "innerDiaMm", "dimensions.innerDiaMm", "ID"],
+      "format": "diameter-mm",
+      "suppressOverlayLabels": ["Inner Dia", "ID"],
+      "target": {
+        "targetBox": [8900, 13920, 10150, 14450],
+        "valueAnchor": { "x": 9545, "y": 14185, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 240 },
+        "artifactBoxes": [
+          { "box": [9460, 13440, 13120, 14920], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD ID dashes" }
+        ]
+      }
+    },
+    "Thickness": {
+      "semanticLabel": "Thickness",
+      "displayLabel": "Thickness",
+      "labelText": ["Thickness", "Thk"],
+      "preferredValueKeys": ["Thickness", "thicknessMm", "dimensions.thicknessMm"],
+      "format": "mm",
+      "suppressOverlayLabels": ["Thickness"],
+      "target": {
+        "targetBox": [10600, 9600, 11850, 10100],
+        "valueAnchor": { "x": 11229, "y": 9849, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 240 },
+        "artifactBoxes": [
+          { "box": [11060, 9780, 11500, 19920], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD vertical thickness dashes" }
+        ]
+      }
+    }
+  }
+}

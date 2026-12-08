@@ -40,7 +40,7 @@ test('DB Phase 53: bounded Class 600 WN/SO/BLIND rows are promoted through adden
   assert.equal(cl600Wave3.summary.expansionPack, 'DB_PHASE_59_FLANGE_CL600_WAVE3_PROMOTION');
   assert.equal(cl600.rows.length, 9);
   assert.equal(cl600Wave3.rows.length, 6);
-  assert.equal(index.entries.filter((entry) => entry.family === 'FLANGE').length, 275);
+  assert.equal(index.entries.filter((entry) => entry.family === 'FLANGE').length, 533);
   for (const subtype of ['WN', 'SO', 'BLIND']) {
     for (const nps of ['4', '8', '10']) {
       const id = `FLANGE|${subtype}|NPS${nps}|CL600|METRIC`;

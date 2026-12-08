@@ -292,6 +292,20 @@ test('geometry inventory ignores non-rendered SVG defs when computing visible bb
   assert.deepEqual(computeVisibleSvgBBox(root), { x: 6200, y: 13600, width: 2000, height: 2000 });
 });
 
+test('falsifier: visible bbox ignores CSS-hidden BoundingBox (0,0,0,0) and none-paint rects', async () => {
+  const { computeVisibleSvgBBox } = await import('../pipetools/js/svg/svgGeometryInventory.js');
+  const bbRect = new TestNode('rect', { class: 'BoundingBox', stroke: 'none', fill: 'none', x: '6837', y: '9849', width: '7326', height: '10001' });
+  // Simulate Chromium returning {0,0,0,0} for CSS display:none rect.BoundingBox
+  bbRect.getBBox = () => ({ x: 0, y: 0, width: 0, height: 0 });
+  const invisibleGuide = new TestNode('rect', { stroke: 'none', fill: 'none', x: '0', y: '0', width: '21000', height: '29700' });
+  const bodyLine = new TestNode('line', { x1: '6837', y1: '10697', x2: '12351', y2: '19849', stroke: 'rgb(15,15,15)' });
+  const root = new TestNode('svg');
+  for (const node of [bbRect, invisibleGuide, bodyLine]) root.append(node);
+
+  const bbox = computeVisibleSvgBBox(root);
+  assert.deepEqual(bbox, { x: 6837, y: 10697, width: 5514, height: 9152 });
+});
+
 test('manual anchor overlay architecture is not reintroduced', async () => {
   assert.equal(existsSync(path.join(repoRoot, 'pipetools/js/svg/symbolAnchorStore.js')), false);
   assert.equal(existsSync(path.join(repoRoot, 'pipetools/symbols/dxf/anchors')), false);

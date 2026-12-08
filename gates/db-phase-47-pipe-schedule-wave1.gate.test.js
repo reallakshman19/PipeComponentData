@@ -13,15 +13,17 @@ const assets = {
 const row = (id) => pipes.rows.find((item) => item.id === id);
 
 test('DB Phase 47: pipe Schedule 40 and 80 wave 1 rows are source-backed', () => {
-  assert.equal(pipes.summary.expansionPack, 'DB_PHASE_47_PIPE_SCHEDULE_WAVE_1');
-  assert.equal(pipes.summary.generationMode, 'SOURCE_BACKED_WAVE_1_EXPANSION');
-  assert.equal(pipes.rows.length, 10);
-  assert.equal(row('PIPE|NPS6|SCH40').source, 'Database/Pipe/PIPE40.csv');
-  assert.equal(row('PIPE|NPS6|SCH40').sourceRow, 16);
-  assert.equal(row('PIPE|NPS6|SCH40').wallMm, 7.11);
-  assert.equal(row('PIPE|NPS2|SCH80').source, 'Database/Pipe/PIPE80.csv');
-  assert.equal(row('PIPE|NPS2|SCH80').wallMm, 5.54);
-  assert.equal(row('PIPE|NPS2|SCH80').weightKgPerM, 7.48);
+  assert.equal(pipes.summary.expansionPack, 'DB_PHASE_85_PIPE_100_PROMOTION');
+  assert.equal(pipes.summary.generationMode, 'SOURCE_BACKED_PROMOTION');
+  assert.equal(pipes.rows.length, 489);
+  const r6 = row('PIPE|NPS6|SCH40');
+  assert.equal(r6.source, 'Database/Pipe/PIPE40.csv');
+  assert.equal(r6.sourceRow, 16);
+  assert.equal(r6.wallMm, 7.11);
+  const r2 = row('PIPE|NPS2|SCH80');
+  assert.equal(r2.source, 'Database/Pipe/PIPE80.csv');
+  assert.equal(r2.wallMm, 5.54);
+  assert.equal(r2.weightKgPerM, 7.48);
 });
 
 test('DB Phase 47: pipe exact lookup includes wave 1 rows without fallback', () => {

@@ -1,0 +1,41 @@
+{
+  "schema": "PipeToolsSvgSlotCoverage.v2",
+  "manifestSymbols": 28,
+  "slotBindingFiles": 10,
+  "v2SlotFiles": 10,
+  "v1LegacyFiles": 0,
+  "slotBackedSourceCodes": [
+    "Flan1",
+    "Flan3",
+    "Pipe1",
+    "Vlfl1",
+    "Vlfl2",
+    "Vlfl3",
+    "Vlfl4",
+    "Vlfl5",
+    "Vlfl6",
+    "Vlfl7"
+  ],
+  "missingSourceCodes": [
+    "Blnu1",
+    "FLAP1",
+    "Flan2",
+    "Ftbw1",
+    "Ftbw10",
+    "Ftbw2",
+    "Ftbw6",
+    "Ftbw7",
+    "Ftbw8",
+    "Ftbw9",
+    "Ftsc3",
+    "Gflt1",
+    "Grtj1",
+    "Gspr1",
+    "Wbol1",
+    "Wbol2",
+    "Wbol4",
+    "Wbol7"
+  ],
+  "slotCount": 25,
+  "invalidSlotFiles": 0
+}

@@ -32,11 +32,18 @@ export function pipeSpanConstantsFromInput(input = {}, base = PIPE_SPAN_CONSTANT
 
 export function normalizePipeSpanInput(userInput = {}) {
   const input = { ...DEFAULT_PIPE_SPAN_INPUT, ...userInput };
+  const constants = pipeSpanConstantsFromInput(input);
+  if (isValidCustomRow(input.customRow)) {
+    return {
+      ...input, ...constants, nps: Number(input.customRow.nps ?? input.nps),
+      schedule: String(input.customRow.schedule ?? input.schedule),
+      showDetailed: Boolean(input.showDetailed),
+    };
+  }
   const schedules = getPipeSpanSchedules(input.nps);
   if (!schedules.length) throw new Error(`Pipe span row not available for NPS ${input.nps}`);
   const schedule = schedules.includes(input.schedule) ? input.schedule : schedules[0];
-  const constants = pipeSpanConstantsFromInput(input);
-  return { ...input, ...constants, nps: Number(input.nps), schedule, showDetailed: Boolean(input.showDetailed) };
+  return { ...input, ...constants, nps: Number(input.nps), schedule, customRow: null, showDetailed: Boolean(input.showDetailed) };
 }
 
 export function getPipeSpanRow(nps, schedule = null) {
@@ -66,7 +73,7 @@ export function qmsReference(input) {
 export function calculatePipeSpan(userInput = {}, baseConstants = PIPE_SPAN_CONSTANTS) {
   const input = normalizePipeSpanInput(userInput);
   const constants = pipeSpanConstantsFromInput(input, baseConstants);
-  const row = getPipeSpanRow(input.nps, input.schedule);
+  const row = isValidCustomRow(input.customRow) ? input.customRow : getPipeSpanRow(input.nps, input.schedule);
   const weights = activeWeightBreakdown(row, input, constants);
   const mi = momentOfInertiaCm4(row);
   const indentation = indentationSpanM(row, weights.totalWeightNPerM, constants);
@@ -91,9 +98,10 @@ export function calculatePipeSpan(userInput = {}, baseConstants = PIPE_SPAN_CONS
 export function calculatePipeSpanDetailRows(userInput = {}) {
   const input = normalizePipeSpanInput(userInput);
   const constants = pipeSpanConstantsFromInput(input);
-  const scheduleRows = PIPE_SPAN_ROWS.filter((row) => row.schedule === input.schedule);
+  const matching = PIPE_SPAN_ROWS.filter((row) => row.schedule === input.schedule);
+  const scheduleRows = matching.length ? matching : PIPE_SPAN_ROWS.filter((row) => row.schedule === 'Sch 40' || row.schedule === 'STD');
   return scheduleRows.map((row) => {
-    const r = calculatePipeSpan({ ...input, nps: row.nps, schedule: row.schedule }, constants);
+    const r = calculatePipeSpan({ ...input, customRow: null, nps: row.nps, schedule: row.schedule }, constants);
     const feedM = FEED_REFERENCE_SPAN_M[row.nps] ?? null;
     const bsContinuous = Math.min(r.continuousDeflectionM, r.continuousStressM);
     return { pipeSize: row.nps, pipeOdMm: row.odMm, schedule: row.schedule, thicknessMm: row.thicknessMm,
@@ -112,6 +120,11 @@ export function calculatePipeSpanDetailRows(userInput = {}) {
       feedVsLeastPct: pct(feedM, r.leastAllowableSpanM),
       feedVsBsContBeamPct: pct(feedM, bsContinuous) };
   });
+}
+
+function isValidCustomRow(row) {
+  return Boolean(row && Number.isFinite(Number(row.odMm)) && Number(row.odMm) > 0
+    && Number.isFinite(Number(row.thicknessMm)) && Number(row.thicknessMm) > 0);
 }
 
 function createRoundedTrace(row, constants, result, beamMethod) {

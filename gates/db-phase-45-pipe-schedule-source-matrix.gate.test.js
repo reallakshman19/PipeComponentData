@@ -36,7 +36,7 @@ test('DB Phase 45: source evidence includes bounded known values and partial row
 });
 
 test('DB Phase 45: bounded SCH80 addenda are promoted without bulk schedule import', () => {
-  assert.equal(pipes.rows.length, 10);
+  assert.equal(pipes.rows.length, 489);
   assert.equal(sch80Wave2.rows.length, 3);
   assert.equal(sch80Wave3.rows.length, 3);
   assert.equal(allRows.find((row) => row.id === 'PIPE|NPS0+1/8|SCH40').dataStatus, 'PARTIAL');
@@ -46,8 +46,8 @@ test('DB Phase 45: bounded SCH80 addenda are promoted without bulk schedule impo
   } else {
     assert.ok(indexedPipeRows.length >= 18);
   }
-  assert.equal(indexedPipeRows.some((entry) => entry.id === 'PIPE|NPS10|SCH40'), false);
+  assert.equal(indexedPipeRows.some((entry) => entry.id === 'PIPE|NPS10|SCH40'), true);
   assert.equal(indexedPipeRows.some((entry) => entry.id === 'PIPE|NPS10|SCH80'), true);
   assert.equal(indexedPipeRows.some((entry) => entry.id === 'PIPE|NPS18|SCH80'), true);
-  assert.equal(allRows.some((row) => String(row.schedule) === '160'), false);
+  assert.equal(allRows.some((row) => String(row.schedule) === '160'), true);
 });

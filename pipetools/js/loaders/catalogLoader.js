@@ -4,6 +4,8 @@ export const COMPONENT_CATALOG = Object.freeze([
       'data/normalized/valves-control-expanded.json',
       'data/normalized/valves-expanded.json',
       'data/normalized/valves-globe-expanded.json',
+      'data/normalized/valves-swingcheck-expanded.json',
+      'data/normalized/valves-wafer-expanded.json',
       'data/normalized/valves.json',
     ],
   },
@@ -36,6 +38,7 @@ export const COMPONENT_CATALOG = Object.freeze([
       'data/normalized/reducers-expanded.json',
       'data/normalized/reducers-sch80-wave1.json',
       'data/normalized/reducers-sch80-wave2.json',
+      'data/normalized/reducers.json',
     ],
   },
   {

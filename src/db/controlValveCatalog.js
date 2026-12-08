@@ -26,6 +26,7 @@ export function parseControlValveTable(text, options = {}) {
 
 function makeControlValveRow(raw, options) {
   const classRating = String(options.classRating ?? '150');
+  const isInchRating = Number(classRating) >= 300;
   const base = {
     componentType: 'VALVE',
     valveType: 'CONTROL',
@@ -44,16 +45,16 @@ function makeControlValveRow(raw, options) {
     dn: numberOrNull(raw['Control Valve NB mm']),
     sourceRowNumber: options.sourceRowNumber,
     dimensions: {
-      faceToFaceRfMm: taggedNumber(raw['RF Face to Face'], 'RF Face to Face'),
-      faceToFaceRtjMm: taggedNumber(raw['RTJ Face to Face'], 'RTJ Face to Face'),
-      heightMm: taggedNumber(raw['Height'], 'Height'),
-      diaphragmDiaMm: taggedNumber(raw['Diaphram Diameter'], 'Diaphram Diameter'),
-      sideHandwheelStandoutMm: taggedNumber(raw['Side HW Standout'], 'Side HW Standout'),
-      sideHandwheelDiaMm: taggedNumber(raw['Side HW Diameter'], 'Side HW Diameter'),
+      faceToFaceRfMm: taggedNumber(raw['RF Face to Face'], 'RF Face to Face', isInchRating),
+      faceToFaceRtjMm: taggedNumber(raw['RTJ Face to Face'], 'RTJ Face to Face', isInchRating),
+      heightMm: taggedNumber(raw['Height'], 'Height', isInchRating),
+      diaphragmDiaMm: taggedNumber(raw['Diaphram Diameter'], 'Diaphram Diameter', isInchRating),
+      sideHandwheelStandoutMm: taggedNumber(raw['Side HW Standout'], 'Side HW Standout', isInchRating),
+      sideHandwheelDiaMm: taggedNumber(raw['Side HW Diameter'], 'Side HW Diameter', isInchRating),
     },
     weights: {
-      rfRtjKg: taggedNumber(raw['weight RF/RTJ'], 'weight RF/RTJ'),
-      buttWeldKg: taggedNumber(raw['weight BW'], 'weight BW'),
+      rfRtjKg: taggedNumber(raw['weight RF/RTJ'], 'weight RF/RTJ', isInchRating),
+      buttWeldKg: taggedNumber(raw['weight BW'], 'weight BW', isInchRating),
     },
     provenance: {
       standard: base.standard,
@@ -70,8 +71,11 @@ function makeControlValveRow(raw, options) {
   return row;
 }
 
-function taggedNumber(value, sourceColumn) {
-  const parsed = numberOrNull(value);
+function taggedNumber(value, sourceColumn, isInchRating) {
+  let parsed = numberOrNull(value);
+  if (parsed !== null && isInchRating && !sourceColumn.includes('weight')) {
+    parsed = parsed * 25.4;
+  }
   return parsed === null
     ? { value: null, basis: 'UNAVAILABLE', sourceColumn }
     : { value: parsed, basis: 'SOURCE_VALUE', sourceColumn, unit: sourceColumn.includes('weight') ? 'kg' : 'mm' };

@@ -1,0 +1,30 @@
+{
+  "version": "PipeToolsSvgSlotBinding.v2",
+  "sourceCode": "Vlfl4",
+  "strategy": "populate-native-svg-text",
+  "coordinateSpace": "source-svg-viewBox",
+  "confidenceThreshold": 0.85,
+  "description": "Original DXF Flanged Control Valve (vlfl4.svg): Face-to-Face native slot on canvas; Diaphragm Dia and Height suppressed on canvas.",
+  "slots": {
+    "Face to Face": {
+      "semanticLabel": "Face to Face",
+      "displayLabel": "Face to Face",
+      "labelText": ["Face to Face", "Face-to-Face", "F2F", "F2F RF"],
+      "preferredValueKeys": ["F2F RF", "faceToFaceRfMm", "F2F RTJ", "faceToFaceRtjMm", "Face to Face", "faceToFaceMm"],
+      "format": "mm",
+      "suppressOverlayLabels": ["Face to Face", "Face-to-Face", "F2F", "F2F RF", "F2F RTJ", "BW length"],
+      "target": {
+        "targetBox": [8000, 19080, 10300, 19850],
+        "geometryBox": [7300, 19620, 10960, 19880],
+        "valueAnchor": { "x": 9126, "y": 19450, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 320 },
+        "hideGeometryWhenMissing": true,
+        "artifactBoxes": [
+          { "box": [9150, 19420, 9440, 19550], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 260, "reason": "Hide blue CAD F2F dash placeholder" },
+          { "box": [7300, 18680, 10960, 19880], "when": "missing", "tags": ["line"], "strokeColors": ["rgb(0,255,0)"], "reason": "Hide F2F extension lines when DB fact missing" },
+          { "box": [6780, 9760, 11460, 11340], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,255,0)", "rgb(0,0,255)"], "reason": "Suppress non-F2F actuator diaphragm Dia scaffold on valve canvas" },
+          { "box": [10780, 10700, 14220, 18000], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,255,0)", "rgb(0,0,255)"], "reason": "Suppress non-F2F Height scaffold on valve canvas" }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "version": "PipeToolsSvgSlotBinding.v2",
+  "sourceCode": "Ftbw1",
+  "strategy": "populate-native-svg-text",
+  "coordinateSpace": "source-svg-viewBox",
+  "confidenceThreshold": 0.85,
+  "description": "ASME B16.9 BW 45 deg Elbow (ftbw1.svg): Center-to-End and OD native slots.",
+  "slots": {
+    "Center to End": {
+      "semanticLabel": "Center to End",
+      "displayLabel": "Center to End",
+      "labelText": ["Center to End", "B", "Ctr to E"],
+      "preferredValueKeys": ["Center to End", "centerToEndMm", "dimensions.centerToEndMm"],
+      "format": "mm",
+      "suppressOverlayLabels": ["Center to End"],
+      "target": {
+        "targetBox": [5500, 13000, 6400, 13550],
+        "valueAnchor": { "x": 5867, "y": 13250, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 180 },
+        "artifactBoxes": [
+          { "box": [5800, 13180, 5940, 13320], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD Center-to-End dash" }
+        ]
+      }
+    },
+    "OD": {
+      "semanticLabel": "OD",
+      "displayLabel": "OD",
+      "labelText": ["OD", "Outside Dia"],
+      "preferredValueKeys": ["OD", "odMm", "dimensions.odMm"],
+      "format": "diameter-mm",
+      "suppressOverlayLabels": ["OD"],
+      "target": {
+        "targetBox": [5350, 14500, 6200, 15020],
+        "valueAnchor": { "x": 5650, "y": 14752, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 180 },
+        "artifactBoxes": [
+          { "box": [5500, 14680, 5660, 14820], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD OD dash" }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,88 @@
+import { massForSegment, sectionForSegment } from '../props/sectionProps.js';
+import { resolveMaterialThermalProps } from '../props/materialProps.js';
+
+export const zeros = (n) => Array(n).fill(0);
+export const matrix = (n) => Array.from({ length: n }, () => zeros(n));
+export const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+export const mv = (a, x) => a.map((row) => dot(row, x));
+export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export const transpose = (a) => a[0].map((_, i) => a.map((r) => r[i]));
+export const matMul = (a, b) => {
+  const bt = transpose(b);
+  return a.map((r) => bt.map((c) => dot(r, c)));
+};
+
+const unitVec = (v) => {
+  const n = Math.hypot(...v);
+  if (!(n > 0)) throw new Error('Zero-length element axis.');
+  return v.map((x) => x / n);
+};
+
+export function axesTransform3d(delta) {
+  const x = unitVec(delta);
+  const ref = Math.abs(x[2]) < 0.95 ? [0, 0, 1] : [0, 1, 0];
+  const y = unitVec(cross(ref, x));
+  const z = cross(x, y);
+  const R = [x, y, z];
+  const T = matrix(12);
+  for (let k = 0; k < 4; k += 1) {
+    for (let i = 0; i < 3; i += 1) {
+      for (let j = 0; j < 3; j += 1) T[3 * k + i][3 * k + j] = R[i][j];
+    }
+  }
+  return { R, T };
+}
+
+export function localStiffness3d(L, EA, EI, GJ) {
+  const k = matrix(12);
+  for (const [i, j, v] of [[0, 6, EA / L], [3, 9, GJ / L]]) {
+    k[i][i] += v; k[j][j] += v; k[i][j] -= v; k[j][i] -= v;
+  }
+  const b = (12 * EI) / (L ** 3);
+  const c = (6 * EI) / (L ** 2);
+  const d = (4 * EI) / L;
+  const e = (2 * EI) / L;
+  const kb = [[b, c, -b, c], [c, d, -c, e], [-b, -c, b, -c], [c, e, -c, d]];
+  const planes = [[[1, 5, 7, 11], [1, 1, 1, 1]], [[2, 4, 8, 10], [1, -1, 1, -1]]];
+  for (const [idx, sign] of planes) {
+    for (let i = 0; i < 4; i += 1) {
+      for (let j = 0; j < 4; j += 1) k[idx[i]][idx[j]] += kb[i][j] * sign[i] * sign[j];
+    }
+  }
+  return k;
+}
+
+export function localConsistentLoads(L, q, EA, strain) {
+  const [x, y, z] = q;
+  const pl = zeros(12);
+  pl[0] = -EA * strain + (x * L) / 2;
+  pl[6] = EA * strain + (x * L) / 2;
+  pl[1] = pl[7] = (y * L) / 2;
+  pl[2] = pl[8] = (z * L) / 2;
+  pl[5] = (y * L * L) / 12;
+  pl[11] = -pl[5];
+  pl[4] = -(z * L * L) / 12;
+  pl[10] = -pl[4];
+  return pl;
+}
+
+export function resolveSegmentMechanics(seg, L, settings = {}) {
+  const sec = sectionForSegment(seg, settings);
+  const mass = massForSegment(seg, L, settings);
+  const meta = seg.meta || {};
+  const tOp = meta.tOperate ?? settings.tOperate ?? 70;
+  const tInst = meta.tInstall ?? settings.tInstall ?? 70;
+  const th = resolveMaterialThermalProps(seg.material || 'Carbon Steel', tOp, tInst);
+  const E = Number.isFinite(Number(meta.modulusMPa)) ? Number(meta.modulusMPa) : (settings.modulusMPa ?? th.E_MPa);
+  const poisson = Number(meta.poisson ?? settings.poisson ?? 0.3);
+  const G = Number(meta.shearModulusMPa ?? settings.shearModulusMPa ?? (E / (2 * (1 + poisson))));
+  const strain = Number.isFinite(Number(meta.thermalStrain)) ? Number(meta.thermalStrain) : (settings.thermalStrain ?? th.thermalStrain);
+  const flex = Number(meta.bendingFlexibility ?? settings.bendingFlexibility ?? 1);
+  if (!(E > 0) || !(G > 0) || !(flex > 0) || !Number.isFinite(strain)) {
+    throw new Error(`Invalid mechanical properties on segment ${seg.id || '?'}`);
+  }
+  const EA = E * sec.A * sec.factor;
+  const EI = (E * sec.I * sec.factor) / flex;
+  const GJ = G * sec.J * sec.factor;
+  return { sec, E, G, strain, flex, EA, EI, GJ, mass };
+}

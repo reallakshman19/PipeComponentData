@@ -1,0 +1,25 @@
+{
+  "version": "PipeToolsSvgSlotBinding.v2",
+  "sourceCode": "Wbol2",
+  "strategy": "populate-native-svg-text",
+  "coordinateSpace": "source-svg-viewBox",
+  "confidenceThreshold": 0.85,
+  "description": "MSS SP-97 Elbolet (wbol2.svg): Height A native slot.",
+  "slots": {
+    "Height A": {
+      "semanticLabel": "Height A",
+      "displayLabel": "Height A",
+      "labelText": ["Height A", "A"],
+      "preferredValueKeys": ["Height A", "heightAMm", "dimensions.heightAMm"],
+      "format": "mm",
+      "suppressOverlayLabels": ["Height A"],
+      "target": {
+        "targetBox": [9600, 9800, 11300, 10400],
+        "valueAnchor": { "x": 10455, "y": 10117, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 260 },
+        "artifactBoxes": [
+          { "box": [10340, 10040, 10570, 10190], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD Height A dash" }
+        ]
+      }
+    }
+  }
+}

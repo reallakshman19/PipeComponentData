@@ -1,4 +1,5 @@
 const OFFSET_STORAGE_KEY = 'pipetools.dxf.sourceSvgOffsets.v1';
+const LAST_VIEW_STORAGE_KEY = 'pipetools.dxf.lastSvgView.v1';
 export const OFFSET_RUNTIME_URL = new URL('../../data/dxf-symbol-offsets.json', import.meta.url).href;
 export const OFFSET_PROMOTION_PATH = 'docs/Pipedata/Database/Gensets/dxf-symbol-offsets.json';
 export const DEFAULT_SOURCE_SVG_OFFSET = Object.freeze({ panX: '0px', panY: '0px', scale: 0.9, source: 'built-in-default' });
@@ -28,6 +29,64 @@ export function saveSourceSvgOffset(sourceCode, viewport) {
   });
   writeLocalOffsets(store);
   return store.offsets[code];
+}
+
+export function clearSourceSvgOffset(sourceCode) {
+  const code = normalizeCode(sourceCode);
+  if (!code) return;
+  const store = readLocalOffsets();
+  if (store.offsets?.[code]) {
+    delete store.offsets[code];
+    writeLocalOffsets(store);
+  }
+}
+
+export function loadLastSvgView(sourceCode) {
+  const code = normalizeCode(sourceCode);
+  if (!code) return null;
+  try {
+    const raw = globalThis.localStorage?.getItem(LAST_VIEW_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    const entry = parsed?.views?.[code];
+    if (!entry || !Number.isFinite(Number(entry.scale)) || Number(entry.scale) <= 0) return null;
+    return normalizeOffset({ ...entry, source: entry.source || 'last-session-view' });
+  } catch {
+    return null;
+  }
+}
+
+export function saveLastSvgView(sourceCode, viewport = {}) {
+  const code = normalizeCode(sourceCode);
+  const scale = Number(viewport?.scale);
+  if (!code || !Number.isFinite(scale) || scale <= 0) return null;
+  const nextView = normalizeOffset({
+    panX: viewport.panX ?? DEFAULT_SOURCE_SVG_OFFSET.panX,
+    panY: viewport.panY ?? DEFAULT_SOURCE_SVG_OFFSET.panY,
+    scale,
+    updatedAt: new Date().toISOString(),
+    source: viewport.source || 'last-session-view',
+  });
+  try {
+    const raw = globalThis.localStorage?.getItem(LAST_VIEW_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    const views = parsed?.views && typeof parsed.views === 'object' ? parsed.views : {};
+    views[code] = nextView;
+    globalThis.localStorage?.setItem(LAST_VIEW_STORAGE_KEY, JSON.stringify({ schema: 'PipeToolsLastSvgView.v1', views }));
+  } catch { /* ignore storage errors */ }
+  return nextView;
+}
+
+export function clearLastSvgView(sourceCode) {
+  const code = normalizeCode(sourceCode);
+  if (!code) return;
+  try {
+    const raw = globalThis.localStorage?.getItem(LAST_VIEW_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (parsed?.views?.[code]) {
+      delete parsed.views[code];
+      globalThis.localStorage?.setItem(LAST_VIEW_STORAGE_KEY, JSON.stringify(parsed));
+    }
+  } catch { /* ignore */ }
 }
 
 export function exportSourceSvgOffsetsPayload() {

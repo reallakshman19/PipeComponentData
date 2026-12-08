@@ -1,0 +1,51 @@
+{
+  "schema": "pipetools-section-designer-negative/v1",
+  "negativeMargin": {
+    "lines": [{ "id": "L1", "sizeNps": 8, "schedule": "40", "material": "Carbon Steel", "tOperate": 300, "tier": 1, "hasFlange": false }],
+    "globalSettings": { "anchorDistanceFt": 200 },
+    "structuralSettings": { "rackSpacingMargin": -10, "numTiers": 1 }
+  },
+  "nonFiniteManualX": {
+    "lines": [{ "id": "L1", "sizeNps": 8, "schedule": "40", "material": "Carbon Steel", "tOperate": 300, "tier": 1, "spacing_override": "NaN", "hasFlange": false }],
+    "globalSettings": { "anchorDistanceFt": 200 },
+    "structuralSettings": { "rackSpacingMargin": 75, "numTiers": 1 },
+    "expectedCode": "RACK_FIXED_POSITION_INVALID"
+  },
+  "conflictingFixedPositions": {
+    "lines": [
+      { "id": "L1", "sizeNps": 16, "schedule": "40", "material": "Carbon Steel", "tOperate": 300, "tier": 1, "spacing_override": 0, "flange": "300#", "hasFlange": true },
+      { "id": "L2", "sizeNps": 10, "schedule": "40", "material": "Carbon Steel", "tOperate": 300, "tier": 1, "spacing_override": 200, "flange": "300#", "hasFlange": true }
+    ],
+    "globalSettings": { "anchorDistanceFt": 200 },
+    "structuralSettings": { "rackSpacingMargin": 75, "numTiers": 1, "bowingMultiplier": 0.15 },
+    "expectedCode": "RACK_FIXED_SPACING_CONFLICT"
+  },
+  "missingPipeSchedule": {
+    "lines": [{ "id": "L99", "sizeNps": 99, "schedule": "40", "material": "Carbon Steel", "tOperate": 300, "tier": 1, "hasFlange": false }],
+    "globalSettings": { "anchorDistanceFt": 200 },
+    "structuralSettings": { "rackSpacingMargin": 75, "numTiers": 1 },
+    "expectedCode": "RACK_PIPE_MISSING"
+  },
+  "loopTooWide": {
+    "lines": [
+      { "id": "L1", "sizeNps": 8, "schedule": "40", "material": "Carbon Steel", "tOperate": 300 },
+      { "id": "L2", "sizeNps": 6, "schedule": "40", "material": "Carbon Steel", "tOperate": 300 }
+    ],
+    "globalSettings": { "anchorDistanceFt": 10, "defaultSpacingFt": 4 },
+    "expectedCode": "RACK_LOOP_TOO_WIDE"
+  },
+  "invalidLoopOverride": {
+    "lines": [
+      { "id": "L1", "sizeNps": 8, "schedule": "40", "material": "Carbon Steel", "tOperate": 300, "loopOverrides": { "W_ft": -3 } }
+    ],
+    "globalSettings": { "anchorDistanceFt": 200 },
+    "expectedCode": "RACK_LOOP_OVERRIDE_INVALID"
+  },
+  "underRequiredLoopOverride": {
+    "lines": [
+      { "id": "L1", "sizeNps": 8, "schedule": "40", "material": "Carbon Steel", "tOperate": 300, "loopOverrides": { "W_ft": 4, "H_ft": 2 } }
+    ],
+    "globalSettings": { "anchorDistanceFt": 200 },
+    "expectedCode": "RACK_LOOP_UNDER_REQUIRED"
+  }
+}

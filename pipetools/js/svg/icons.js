@@ -5,6 +5,8 @@ const ICON_PATHS = {
   FITTING: '<path d="M4 16h8a4 4 0 0 0 4-4V4"/><path d="M13 4h6M4 13v6"/>',
   GASKET: '<circle cx="12" cy="12" r="8" stroke-dasharray="3 2"/><circle cx="12" cy="12" r="4"/>',
   SUPPORT: '<path d="M5 17h14M8 17V9l4-3 4 3v8M7 9h10"/>',
+  REDUCER: '<path d="M4 6l16 3v6L4 18V6z"/><path d="M2 12h2M20 12h2"/>',
+  OLET: '<path d="M3 16h18"/><path d="M8 16v-4l2-5h4l2 5v4"/><path d="M9 7h6"/>',
 };
 
 export function listIconKeys() {

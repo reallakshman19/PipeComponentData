@@ -4,17 +4,12 @@ const SUBTYPE_BY_PREFIX = Object.freeze([
   ['90Elbow', 'ELBOW_90'],
   ['45Elbow', 'ELBOW_45'],
   ['StraightTee', 'TEE_STRAIGHT'],
+  ['ReducingTee', 'TEE_REDUCING'],
   ['Cap', 'CAP'],
 ]);
 
 export function fittingKey(row) {
-  return [
-    'FITTING',
-    row.subtype,
-    `NPS${row.nps}`,
-    `SCH${row.schedule}`,
-    row.unitSystem ?? 'METRIC',
-  ].join('|');
+  return ['FITTING', row.subtype, `NPS${row.nps}`, `SCH${row.schedule}`, row.unitSystem ?? 'METRIC'].join('|');
 }
 
 export function parseButtweldFittingTable(text, options = {}) {
@@ -25,10 +20,57 @@ export function parseButtweldFittingTable(text, options = {}) {
   return rows.slice(2).map((raw, index) => makeFittingRow(raw, index + 3, header, meta, source));
 }
 
+export function parseReducingTeeTable(text, options = {}) {
+  const source = options.source ?? '';
+  const rows = splitCsvRows(text);
+  const header = rows[1] ?? [];
+  const meta = inferFittingMeta(source);
+  const parsedRows = [];
+  rows.slice(2).forEach((raw, i) => {
+    const mainNps = cell(raw, 0);
+    if (!mainNps) return;
+    const mainDn = number(raw, 1), mainOdMm = number(raw, 2), mainC = number(raw, 3);
+    for (let colIdx = 4; colIdx <= 38; colIdx++) {
+      const branchNps = header[colIdx];
+      const branchM = number(raw, colIdx);
+      if (branchM === null || branchM === 0) continue;
+      const weightVal = number(raw, colIdx + 39);
+      const isReady = mainOdMm !== null && mainC !== null && branchM !== null && weightVal !== null;
+      const dataStatus = isReady ? 'READY' : 'PARTIAL';
+      const row = {
+        id: '',
+        componentType: 'FITTING',
+        subtype: 'TEE_REDUCING',
+        nps: `${mainNps}x${branchNps}`,
+        dn: mainDn,
+        schedule: meta.schedule,
+        unitSystem: meta.unitSystem,
+        standard: 'ASME B16.9',
+        source,
+        datasetVersion: 'pipedata-db/2026.06.dbphase87',
+        sourceRowNumber: i + 3,
+        dimensions: {
+          odMm: mainOdMm !== null ? sourceValue(mainOdMm, 'od') : unavailable('od'),
+          centerToEndMm: mainC !== null ? sourceValue(mainC, 'Ctr to End') : unavailable('Ctr to End'),
+          branchCenterToEndMm: sourceValue(branchM, `branch Ctr to End [row=${mainNps},col=${branchNps},left-half]`),
+        },
+        weights: {
+          weightKg: weightVal !== null
+            ? sourceValue(weightVal, `Approximate Weight KG [row=${mainNps},col=${branchNps},right-half]`)
+            : unavailable(`Approximate Weight KG [row=${mainNps},col=${branchNps},right-half]`),
+        },
+        dataStatus,
+        diagnostics: [],
+      };
+      row.id = fittingKey(row);
+      parsedRows.push(row);
+    }
+  });
+  return parsedRows;
+}
+
 export function buildFittingIndex(rows) {
-  const byKey = {};
-  const readyKeys = [];
-  const partialKeys = [];
+  const byKey = {}, readyKeys = [], partialKeys = [];
   for (const row of rows) {
     const key = fittingKey(row);
     if (byKey[key] !== undefined) throw new Error(`Duplicate fitting key: ${key}`);
@@ -70,29 +112,29 @@ function makeFittingRow(raw, sourceRowNumber, header, meta, source) {
     unitSystem: meta.unitSystem,
     standard: 'ASME B16.9',
     source,
-    datasetVersion: 'pipedata-db/2026.06.dbphase8',
+    datasetVersion: 'pipedata-db/2026.06.dbphase87',
     sourceRowNumber,
     diagnostics: [],
   };
-  const dimensions = dimensionsFor(base.subtype, raw, header);
-  const weights = { weightKg: taggedNumber(raw, weightIndex(base.subtype)) };
+  const dimensions = dimensionsFor(base.subtype, raw);
+  const weights = { weightKg: taggedNumber(raw, base.subtype === 'CAP' ? 8 : 5) };
   const row = { ...base, dimensions, weights };
-  row.dataStatus = rowStatus(row);
+  row.dataStatus = [...Object.values(row.dimensions), ...Object.values(row.weights)].some((e) => e.value === null) ? 'PARTIAL' : 'READY';
   row.id = fittingKey(row);
   return row;
 }
 
 function dimensionsFor(subtype, raw) {
   if (subtype === 'ELBOW_90' || subtype === 'ELBOW_45') {
-    const angleDeg = subtype === 'ELBOW_90' ? 90 : 45;
-    const centerToEndMm = taggedNumber(raw, 4);
+    const angle = subtype === 'ELBOW_90' ? 90 : 45;
+    const centerToEnd = taggedNumber(raw, 4);
     return {
       odMm: taggedNumber(raw, 2),
-      angleDeg: sourceValue(angleDeg, 'derived subtype angle', 'deg'),
-      centerToEndMm,
-      developedLengthMm: centerToEndMm.value === null
+      angleDeg: sourceValue(angle, 'derived subtype angle', 'deg'),
+      centerToEndMm: centerToEnd,
+      developedLengthMm: centerToEnd.value === null
         ? unavailable('centerToEndMm', 'mm')
-        : derivedValue(round((Math.PI * centerToEndMm.value * angleDeg) / 180), 'arc length from center-to-end', 'mm'),
+        : derivedValue(round((Math.PI * centerToEnd.value * angle) / 180), 'arc length from center-to-end', 'mm'),
     };
   }
   if (subtype === 'TEE_STRAIGHT') {
@@ -108,48 +150,20 @@ function inferFittingMeta(source) {
   return { subtype, schedule, unitSystem: file.includes('_Imperial_') ? 'IMPERIAL' : 'METRIC' };
 }
 
-function weightIndex(subtype) {
-  return subtype === 'CAP' ? 8 : 5;
-}
-
-function rowStatus(row) {
-  const values = [...Object.values(row.dimensions), ...Object.values(row.weights)];
-  return values.some((entry) => entry.value === null) ? 'PARTIAL' : 'READY';
-}
-
-function taggedNumber(raw, index) {
-  const value = number(raw, index);
-  return value === null ? unavailable(`column ${index}`) : sourceValue(value, `column ${index}`);
-}
-
-function sourceValue(value, sourceColumn, unit = undefined) {
-  return { value, basis: 'SOURCE_VALUE', sourceColumn, ...(unit ? { unit } : {}) };
-}
-
-function derivedValue(value, formula, unit) {
-  return { value, basis: 'DERIVED_VALUE', formula, unit };
-}
-
-function unavailable(sourceColumn, unit = undefined) {
-  return { value: null, basis: 'UNAVAILABLE', sourceColumn, ...(unit ? { unit } : {}) };
-}
-
-function cell(raw, index) {
-  const value = String(raw[index] ?? '').trim();
-  return value === '' || /^N\/A$/i.test(value) || /^N\/N$/i.test(value) || /^SPA$/i.test(value) ? null : value;
-}
-
-function number(raw, index) {
-  const value = cell(raw, index);
-  if (value === null) return null;
-  const numeric = Number(value);
-  return Number.isFinite(numeric) ? numeric : null;
-}
-
-function round(value, decimals = 6) {
-  return Number(value.toFixed(decimals));
-}
-
-function rowProvenance(row) {
-  return { standard: row.standard, source: row.source, datasetVersion: row.datasetVersion, dataStatus: row.dataStatus };
-}
+const taggedNumber = (raw, index) => {
+  const val = number(raw, index);
+  return val === null ? unavailable(`column ${index}`) : sourceValue(val, `column ${index}`);
+};
+const sourceValue = (value, sourceColumn, unit) => ({ value, basis: 'SOURCE_VALUE', sourceColumn, ...(unit && { unit }) });
+const derivedValue = (value, formula, unit) => ({ value, basis: 'DERIVED_VALUE', formula, unit });
+const unavailable = (sourceColumn, unit) => ({ value: null, basis: 'UNAVAILABLE', sourceColumn, ...(unit && { unit }) });
+const cell = (raw, index) => {
+  const v = String(raw[index] ?? '').trim();
+  return v === '' || /^(N\/A|N\/N|SPA)$/i.test(v) ? null : v;
+};
+const number = (raw, index) => {
+  const v = cell(raw, index);
+  return v !== null && Number.isFinite(Number(v)) ? Number(v) : null;
+};
+const round = (v, d = 6) => Number(v.toFixed(d));
+const rowProvenance = (r) => ({ standard: r.standard, source: r.source, datasetVersion: r.datasetVersion, dataStatus: r.dataStatus });

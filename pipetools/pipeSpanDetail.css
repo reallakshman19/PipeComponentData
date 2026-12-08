@@ -1,11 +1,13 @@
 .pipe-span-inputs input {
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--line);
   border-radius: 8px;
-  padding: 7px;
+  padding: 7px 9px;
+  background: var(--input-bg);
+  color: var(--text);
 }
 
 .pipe-span-inputs small {
-  color: #64748b;
+  color: var(--muted);
   font-size: 10px;
   font-weight: 600;
 }
@@ -15,38 +17,51 @@
   display: flex;
   gap: 10px;
   justify-content: space-between;
+  margin-bottom: 8px;
 }
 
 .icon-btn {
-  border: 1px solid #93c5fd;
+  border: 1px solid var(--line);
   border-radius: 999px;
-  background: #eff6ff;
-  color: #1e3a8a;
+  background: var(--chip-bg);
+  color: var(--text);
   cursor: pointer;
-  font-weight: 800;
-  padding: 7px 11px;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 6px 12px;
+}
+
+.icon-btn:hover {
+  border-color: var(--blue);
+  color: var(--blue);
 }
 
 .icon-btn[aria-pressed="true"] {
-  background: #1d4ed8;
-  color: #ffffff;
+  background: var(--blue);
+  border-color: var(--blue);
+  color: var(--blue-ink);
 }
 
 .pipe-span-detail-card {
-  max-width: calc(100vw - 680px);
+  width: 100%;
+  min-width: 0;
 }
 
 .pipe-span-detail-head span {
-  color: #64748b;
+  color: var(--muted);
   font-size: 11px;
 }
 
 .pipe-span-detail-scroll {
   overflow: auto;
+  max-height: 380px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
 }
 
 .pipe-span-detail-table {
-  min-width: 2700px;
+  min-width: 2400px;
 }
 
 .pipe-span-detail-table th,
@@ -59,5 +74,5 @@
   line-height: 1.25;
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 2;
 }

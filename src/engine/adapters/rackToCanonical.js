@@ -1,0 +1,96 @@
+import { MM_PER_FT } from '../units.js';
+import { resolveCatalogPipe } from '../props/catalogBridge.js';
+import { resolveMaterialThermalProps } from '../props/materialProps.js';
+
+const anchorRestraint = { x: true, y: true, z: true, rx: true, ry: true, rz: true };
+
+export function projectRackLineToCanonical(line = {}, opts = {}) {
+  const g = opts.globalSettings || {};
+  const bay = opts.bay || { id: 'B1', spanFt: g.anchorDistanceFt ?? 200, centerFraction: 0.5, startMm: 0 };
+  const assets = opts.assets || {};
+  const pipe = line.odMm && line.wallMm
+    ? { missing: false, odMm: line.odMm, wallMm: line.wallMm }
+    : resolveCatalogPipe(line.sizeNps, line.schedule, assets);
+  if (pipe.missing) return null;
+
+  const mat = resolveMaterialThermalProps(line.material || 'Carbon Steel', line.tOperate ?? 70, line.tInstall ?? g.tInstall ?? 70);
+  if (!mat) return null;
+
+  const startMm = Number(bay.startMm || 0);
+  const spanMm = Number(bay.spanFt ?? g.anchorDistanceFt ?? 200) * MM_PER_FT;
+  const centerMm = startMm + spanMm * Number(bay.centerFraction ?? 0.5);
+  const baseX = Number(opts.x_mm ?? line.spacing_override ?? 0);
+  const elevZ = Number(opts.y_mm ?? 4600);
+  const tier = Number(line.tier || 1);
+
+  const wMm = Number(opts.widthMm ?? (Number(line.loopOverrides?.W_ft ?? opts.defaultW_ft ?? 10) * MM_PER_FT));
+  const dirSign = line.loopDir === 'South' ? 1 : -1;
+  const hMm = dirSign * Number(opts.heightMm ?? (Number(line.loopOverrides?.H_ft ?? opts.defaultH_ft ?? 10) * MM_PER_FT));
+
+  const x1 = centerMm - wMm / 2;
+  const x2 = centerMm + wMm / 2;
+  const apexY = baseX + hMm;
+  const leftSup = startMm + Math.min(spanMm * 0.1, Math.max(500, (x1 - startMm) / 2));
+  const rightSup = startMm + spanMm - Math.min(spanMm * 0.1, Math.max(500, (startMm + spanMm - x2) / 2));
+
+  const rawPts = Math.abs(hMm) >= 1
+    ? [
+      [startMm, baseX, 'ANCHOR', `A-${Math.round(startMm)}`],
+      [leftSup, baseX, 'SUPPORT', `S-${Math.round(leftSup)}`],
+      [x1, baseX, 'FREE', null],
+      [x1, apexY, 'FREE', null],
+      [x2, apexY, 'FREE', null],
+      [x2, baseX, 'FREE', null],
+      [rightSup, baseX, 'SUPPORT', `S-${Math.round(rightSup)}`],
+      [startMm + spanMm, baseX, 'ANCHOR', `A-${Math.round(startMm + spanMm)}`],
+    ]
+    : [
+      [startMm, baseX, 'ANCHOR', `A-${Math.round(startMm)}`],
+      [leftSup, baseX, 'SUPPORT', `S-${Math.round(leftSup)}`],
+      [rightSup, baseX, 'SUPPORT', `S-${Math.round(rightSup)}`],
+      [startMm + spanMm, baseX, 'ANCHOR', `A-${Math.round(startMm + spanMm)}`],
+    ];
+  const pts = rawPts.filter((p, i) => i === 0 || Math.hypot(p[0] - rawPts[i - 1][0], p[1] - rawPts[i - 1][1]) >= 1e-3);
+
+  const props = {
+    od_mm: pipe.odMm,
+    wall_mm: pipe.wallMm,
+    corrosionMm: line.corrosionMm ?? 0,
+    millTolerance: line.millTolerance ?? 0,
+    thermalStrain: mat.thermalStrain,
+    modulusMPa: mat.E_MPa,
+    fluidDensityKgM3: line.fluidDensityKgM3 ?? g.fluidDensityKgM3 ?? 0,
+    densityKgM3: line.densityKgM3 ?? g.densityKgM3 ?? 7850,
+    insulationMm: line.insulationThk ?? 0,
+    insulationDensityKgM3: line.insulationDensityKgM3 ?? g.insulationDensityKgM3 ?? 120,
+  };
+
+  const prefix = `${line.id}-${bay.id || 'B1'}`;
+  const nodes = pts.map(([x, y, restraint, tag], i) => ({
+    id: `${prefix}-N${i}`,
+    x,
+    y,
+    z: elevZ,
+    restraint,
+    meta: {
+      ...(tag ? { sketcherSupport: { restraint: restraint === 'ANCHOR' ? anchorRestraint : { z: true }, supportTag: tag }, rackGroup: `${tag}-T${tier}` } : {}),
+      sketcherType: restraint.toLowerCase(),
+    },
+  }));
+
+  const segments = [];
+  for (let i = 1; i < nodes.length; i += 1) {
+    segments.push({
+      id: `${prefix}-S${i}`,
+      startNodeId: nodes[i - 1].id,
+      endNodeId: nodes[i].id,
+      type: 'PIPE',
+      material: mat.materialKey,
+      diameter: Number(line.sizeNps || 6) * 25.4,
+      thickness: pipe.wallMm,
+      meta: { ...props },
+    });
+  }
+
+  return { unit: 'mm', nodes, segments, baySpanMm: spanMm, startMm, endMm: startMm + spanMm };
+}

@@ -19,10 +19,10 @@ const assets = { searchIndex: index, aliases, catalogs };
 const row = (id) => pipes.rows.find((item) => item.id === id);
 
 test('DB Phase 24: pipe expansion remains source-backed', () => {
-  assert.equal(pipes.summary.generationMode, 'SOURCE_BACKED_WAVE_1_EXPANSION');
-  assert.equal(pipes.summary.sampledRowCount, 10);
-  assert.equal(pipes.summary.expansionPack, 'DB_PHASE_47_PIPE_SCHEDULE_WAVE_1');
-  assert.equal(pipes.rows.length, 10);
+  assert.equal(pipes.summary.generationMode, 'SOURCE_BACKED_PROMOTION');
+  assert.equal(pipes.summary.sampledRowCount, 489);
+  assert.equal(pipes.summary.expansionPack, 'DB_PHASE_85_PIPE_100_PROMOTION');
+  assert.equal(pipes.rows.length, 489);
   assert.equal(row('PIPE|NPS0+1/4|SCH40').sourceRow, 3);
   assert.equal(row('PIPE|NPS2|SCH80').sourceRow, 10);
 });

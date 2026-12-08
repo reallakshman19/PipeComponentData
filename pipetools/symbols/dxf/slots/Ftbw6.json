@@ -1,0 +1,55 @@
+{
+  "version": "PipeToolsSvgSlotBinding.v2",
+  "sourceCode": "Ftbw6",
+  "strategy": "populate-native-svg-text",
+  "coordinateSpace": "source-svg-viewBox",
+  "confidenceThreshold": 0.85,
+  "description": "ASME B16.9 BW Equal Tee (ftbw6.svg): Center-to-End, Branch C-to-E, and OD native slots.",
+  "slots": {
+    "Center to End": {
+      "semanticLabel": "Center to End",
+      "displayLabel": "Center to End",
+      "labelText": ["Center to End", "C", "Ctr to E"],
+      "preferredValueKeys": ["Center to End", "centerToEndMm", "dimensions.centerToEndMm"],
+      "format": "mm",
+      "suppressOverlayLabels": ["Center to End"],
+      "target": {
+        "targetBox": [8800, 10300, 10500, 10850],
+        "valueAnchor": { "x": 9658, "y": 10606, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 250 },
+        "artifactBoxes": [
+          { "box": [9580, 10540, 9740, 10680], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD C-to-E dash" }
+        ]
+      }
+    },
+    "Branch C to E": {
+      "semanticLabel": "Branch C to E",
+      "displayLabel": "Branch C to E",
+      "labelText": ["Branch C to E", "M", "Branch"],
+      "preferredValueKeys": ["Branch C to E", "branchCenterToEndMm", "dimensions.branchCenterToEndMm", "Center to End", "centerToEndMm"],
+      "format": "mm",
+      "suppressOverlayLabels": ["Branch C to E"],
+      "target": {
+        "targetBox": [12700, 10300, 14400, 10850],
+        "valueAnchor": { "x": 13565, "y": 10606, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 250 },
+        "artifactBoxes": [
+          { "box": [13480, 10540, 13650, 10680], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD Branch dash" }
+        ]
+      }
+    },
+    "OD": {
+      "semanticLabel": "OD",
+      "displayLabel": "OD",
+      "labelText": ["OD", "Outside Dia"],
+      "preferredValueKeys": ["OD", "odMm", "dimensions.odMm"],
+      "format": "diameter-mm",
+      "suppressOverlayLabels": ["OD"],
+      "target": {
+        "targetBox": [5400, 14750, 6200, 15350],
+        "valueAnchor": { "x": 5738, "y": 15052, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 240 },
+        "artifactBoxes": [
+          { "box": [5650, 14980, 5830, 15120], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD OD dash" }
+        ]
+      }
+    }
+  }
+}

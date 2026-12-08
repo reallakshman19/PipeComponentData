@@ -1,0 +1,326 @@
+.mobile-workbench-bar {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  html,
+  body {
+    overflow-x: hidden;
+    max-width: 100vw;
+  }
+
+  .app-shell {
+    min-height: 100dvh;
+    height: auto;
+    overflow-x: clip;
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 25;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "brand chips"
+      "search search";
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .brand-lockup {
+    grid-area: brand;
+  }
+
+  .status-chips {
+    grid-area: chips;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .unit-chip {
+    display: none;
+  }
+
+  .search-box {
+    grid-area: search;
+    min-height: 44px;
+    padding: 4px 8px 4px 12px;
+  }
+
+  .search-box input {
+    font-size: 16px;
+  }
+
+  .search-go-btn {
+    min-height: 36px;
+    min-width: 44px;
+    font-size: 13px;
+  }
+
+  .module-tabs {
+    padding: 6px 10px;
+    gap: 6px;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .module-tabs::-webkit-scrollbar,
+  .component-group::-webkit-scrollbar,
+  .type-group::-webkit-scrollbar,
+  .search-facet-groups::-webkit-scrollbar,
+  .source-svg-tools::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab-btn {
+    min-height: 38px;
+    padding: 6px 12px;
+    scroll-snap-align: start;
+  }
+
+  .workspace {
+    padding: 6px 8px 14px;
+    gap: 8px;
+    overflow: visible;
+  }
+
+  .strip {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+
+  .strip-title {
+    display: none;
+  }
+
+  .component-group,
+  .type-group {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .type-group {
+    border-left: 0;
+    border-top: 1px solid var(--line-soft);
+    padding-left: 0;
+    padding-top: 6px;
+    flex-basis: auto;
+  }
+
+  .card-btn,
+  .seg-btn,
+  .facet-btn,
+  .size-pill {
+    min-height: 38px;
+    padding: 6px 10px;
+    scroll-snap-align: start;
+  }
+
+  .search-facet-groups {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 8px;
+  }
+
+  .facet-group {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+  }
+
+  .strip.filter-strip {
+    display: none;
+  }
+
+  .app-shell[data-mobile-filters-open="true"] .strip.filter-strip {
+    display: grid;
+  }
+
+  .mobile-workbench-bar:not([hidden]) {
+    position: sticky;
+    top: 88px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg-nav);
+  }
+
+  .mobile-filters-toggle {
+    min-height: 40px;
+    padding: 6px 11px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--panel);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .mobile-pane-bar {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--panel);
+  }
+
+  .mobile-pane-btn {
+    min-height: 34px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .mobile-pane-btn.active {
+    background: var(--active-surface);
+    color: var(--text);
+    box-shadow: 0 0 0 1px var(--active-ring) inset;
+  }
+
+  .result-grid,
+  .result-grid.layout-focus-table,
+  .result-grid.layout-focus-svg {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+
+  .app-shell[data-mobile-pane="list"] #pipespec-workspace .source-svg-panel,
+  .app-shell[data-mobile-pane="list"] #pipespec-workspace .inspector {
+    display: none;
+  }
+
+  .app-shell[data-mobile-pane="drawing"] #pipespec-workspace .table-panel,
+  .app-shell[data-mobile-pane="drawing"] #pipespec-workspace .inspector {
+    display: none;
+  }
+
+  .app-shell[data-mobile-pane="details"] #pipespec-workspace .table-panel,
+  .app-shell[data-mobile-pane="details"] #pipespec-workspace .source-svg-panel {
+    display: none;
+  }
+
+  .table-frame table,
+  .table-frame table.all-cols {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .table-frame thead {
+    display: none;
+  }
+
+  .table-frame tr[data-row-id] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    min-height: 50px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .table-frame tr[data-row-id] td {
+    padding: 2px 0;
+    border: 0;
+    white-space: normal;
+    font-size: 12.5px;
+  }
+
+  .table-frame .sticky-first-col td:first-child {
+    position: static;
+    border: 0;
+    background: transparent;
+    font-weight: 700;
+    color: var(--blue);
+  }
+
+  .source-svg-head {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .source-svg-head > div {
+    flex: 1 1 100%;
+  }
+
+  .source-svg-tools {
+    width: 100%;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .source-svg-tools .detail-icon-btn {
+    min-height: 38px;
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  .source-svg-canvas {
+    min-height: 320px;
+  }
+
+  .dimension-diagnostics[open] {
+    width: calc(100% - 16px);
+    max-width: calc(100% - 16px);
+    max-height: 52dvh;
+    overflow-y: auto;
+  }
+
+  .copy-spec-btn,
+  .copy-spec-btn.compact {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+  }
+
+  .svg-lightbox-modal {
+    padding: 0;
+  }
+
+  .svg-lightbox-card {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+  }
+
+  .input-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .input-grid input,
+  .input-grid select {
+    font-size: 16px;
+    min-height: 44px;
+  }
+
+  .pipe-span-detail-scroll,
+  .bundle-table-wrap,
+  .bundle-grid-2,
+  .bundle-rack-canvases {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}

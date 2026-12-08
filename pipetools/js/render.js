@@ -1,30 +1,27 @@
 import { COMPONENTS, DISABLED_MODULES } from './data.js';
+import { renderBundleInfo, renderBundleMain } from './bundle/bundleView.js';
 import { renderDbCoverageStrip } from './db/dbCoverage.js';
-import { dimensionFacts, formatDimensionValue, formatFact, formatWeightValue, valueFromPaths, weightFacts } from './dimensionDisplay.js';
-import { getDashboardCounts } from './pipespecFilters.js';
-import { renderPipeSpecInspector } from './pipespecInspector.js';
+import { dimensionFacts, formatFact, weightFacts } from './dimensionDisplay.js';
+import { renderPipeSpanInputs, renderPipeSpanMain } from './pipeSpan/ui.js';
+import { renderSectionDesignerMain, renderSectionDesignerStrip } from './sectionDesigner/ui.js';
+import { renderNetwork3dMain, renderNetwork3dStrip } from './network3d/ui.js';
+import { renderReportsMain, renderReportsStrip } from './reports/ui.js';
 import { bindPipeSpecDetailActions } from './pipespecDetailActions.js';
+import { initMobileViewBridge, syncMobileChromeState } from './mobileViewBridge.js';
+import { filterPipeSpecRows, getDashboardCounts } from './pipespecFilters.js';
+import { renderPipeSpecInspector } from './pipespecInspector.js';
+import { displayNps, highlightSelectedTableRow, prettyType, renderPipeSpecTablePanel, subtypeOf } from './pipespecTableView.js';
+import { bindSearchStripActions, buildQuickSizePillsHtml, renderSearchStrip } from './search/searchStripView.js';
+import { renderSettingsMain } from './settings/settingsView.js';
+import { loadSpecsHudOpen } from './storage/hudStateStore.js';
+import { copyIconButtonHtml, extractRawNumericValue } from './utils/copyHelper.js';
 import { iconSvg, pipeSpanSvg } from './svg.js';
 import { mountDxfSymbolSvg } from './svg/dxfSymbolEngine.js';
 import { hasPipeSpecSvgSupport } from './svg/pipeSpecSvgAdapter.js';
-import { renderPipeSpanInputs, renderPipeSpanMain } from './pipeSpan/ui.js';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-const fmt = (value, suffix = '') => value == null || value === '' ? '—' : `${value}${suffix}`;
 const disabledModules = new Set(DISABLED_MODULES);
-const SVG_FIT_SCALE = 0.5625;
 const mountPipeSpecSvg = mountDxfSymbolSvg;
-
-const TABLE_COLUMNS = {
-  PIPE: ['npsDn', 'schedule', 'od', 'thickness', 'material', 'standard', 'dataStatus', 'source'],
-  VALVE: ['valveType', 'endType', 'facing', 'npsDn', 'classRating', 'f2f', 'height', 'weight', 'source', 'dataStatus'],
-  FLANGE: ['subtype', 'facing', 'npsDn', 'classRating', 'flangeOd', 'thickness', 'weight', 'source', 'dataStatus'],
-  FITTING: ['subtype', 'npsDn', 'schedule', 'centerToEnd', 'developedLength', 'weight', 'source', 'dataStatus'],
-  GASKET: ['subtype', 'facing', 'npsDn', 'classRating', 'outerDia', 'innerDia', 'thickness', 'source', 'dataStatus'],
-  SUPPORT: ['supportKind', 'attachmentRule', 'standard', 'source', 'dataStatus'],
-  REDUCER: ['reducerType', 'largeNps', 'smallNps', 'largeSchedule', 'centerToEnd', 'source', 'dataStatus'],
-  OLET: ['oletType', 'npsDn', 'schedule', 'branchNps', 'source', 'dataStatus'],
-};
 
 export function renderTabs(state, onSelect) {
   const host = document.getElementById('module-tabs');
@@ -34,42 +31,79 @@ export function renderTabs(state, onSelect) {
     const attrs = disabled ? 'disabled aria-disabled="true" title="Coming soon" tabindex="-1"' : '';
     return `<button class="tab-btn ${active ? 'active' : ''} ${disabled ? 'disabled' : ''}" data-module="${esc(name)}" ${attrs}>${esc(name)}</button>`;
   }).join('');
-  host.querySelectorAll('button:not(:disabled)').forEach((button) => button.addEventListener('click', () => onSelect(button.dataset.module)));
+  host.querySelectorAll('button:not(:disabled)').forEach((button) => button.addEventListener('click', () => {
+    const handler = typeof onSelect === 'function' ? onSelect : onSelect?.setModule;
+    handler?.(button.dataset.module);
+  }));
 }
 
 export function renderDashboards(state, actions) {
+  initMobileViewBridge(document);
+  syncMobileChromeState(state, document);
   const host = document.getElementById('dashboard-zone');
-  if (state.activeModule === 'Pipe Span') return renderPipeSpanInputs(host, state, actions);
-  if (state.activeModule === '2D Bundle Calc') return renderBundleInfo(host);
+  if (!host) return;
+  if (state.activeModule === 'Pipe Span') return renderPipeSpanInputs(host);
+  if (state.activeModule === 'Section Designer') return renderSectionDesignerStrip(host, state, actions);
+  if (state.activeModule === '3D Stress & Network') return renderNetwork3dStrip(host, state, actions);
+  if (state.activeModule === 'Reports') return renderReportsStrip(host);
+  if (state.activeModule === '2D Bundle Calc') return renderBundleInfo(host, state, actions);
+  if (state.activeModule === 'Settings') {
+    host.innerHTML = '';
+    return;
+  }
   const family = currentFamily(state);
-  const coverage = renderDbCoverageStrip(state.dbIndex);
-  host.innerHTML = `${searchStrip(state)}${coverage}${componentTypeStrip(state, family)}${configStrip(state, family)}`;
+  renderDbCoverageStrip(state.dbIndex);
+  host.innerHTML = `${renderSearchStrip(state)}${componentTypeStrip(state, family)}${configStrip(state, family)}`;
+  bindSearchStripActions(host, actions);
   document.querySelectorAll('#dashboard-zone [data-card], #db-health-chip [data-card]').forEach((button) => {
     button.addEventListener('click', () => actions.setFilter(button.dataset.group, button.dataset.card));
   });
+  document.querySelectorAll('#dashboard-zone select[data-group]').forEach((select) => {
+    select.addEventListener('change', () => actions.setFilter(select.dataset.group, select.value));
+  });
+  host.querySelector('[data-clear-filters]')?.addEventListener('click', () => actions.clearFilters?.());
+}
+
+export function renderMain(state, actions) {
+  if (state.activeModule === 'Pipe Span') return renderPipeSpanMain(state, actions, pipeSpanSvg);
+  if (state.activeModule === 'Section Designer') return renderSectionDesignerMain(state, actions);
+  if (state.activeModule === '3D Stress & Network') return renderNetwork3dMain(state, actions);
+  if (state.activeModule === 'Reports') return renderReportsMain(state);
+  if (state.activeModule === '2D Bundle Calc') return renderBundleMain(state, actions);
+  if (state.activeModule === 'Settings') return renderSettingsMain(state, actions);
+  renderPipeSpecWorkspace(state, actions);
+}
+
+function renderPipeSpecWorkspace(state, actions) {
+  const ws = document.getElementById('pipespec-workspace');
+  const prefs = state.tablePrefs ?? { showAllColumns: false, compact: true, layout: 'split' };
+  if (ws) {
+    ws.classList.toggle('layout-focus-table', prefs.layout === 'focus-table');
+    ws.classList.toggle('layout-focus-svg', prefs.layout === 'focus-svg');
+  }
+  renderPipeSpecTablePanel(state, actions, prefs, { currentFamily });
+  renderSelectionPanels(state, actions);
+}
+
+export function renderSelectionPanels(state, actions) {
+  highlightSelectedTableRow(state.selectedId);
+  const inspectorBody = document.getElementById('inspector-body');
+  if (inspectorBody) {
+    inspectorBody.innerHTML = renderPipeSpecInspector(state.selectedRow);
+    inspectorBody.querySelector('[data-handoff-target="pipe-span"]')?.addEventListener('click', () => actions.handoffToPipeSpan?.(state.selectedRow));
+    inspectorBody.querySelector('[data-handoff-target="bundle"]')?.addEventListener('click', () => actions.handoffToBundle?.(state.selectedRow));
+  }
+  renderSourceSvgPanel(state.selectedRow);
+  bindPipeSpecDetailActions(state.selectedRow);
 }
 
 function componentTypeStrip(state, family) {
+  const counts = getDashboardCounts(state.allRows, state.filters);
   const componentCards = families(state).map((item) => card(item.family, item.label, item.rowCount ?? 0, state.filters.component === item.family, 'component', item.svgSupported)).join('');
-  const typeChips = family?.subtypes?.length ? family.subtypes.map((type) => subtypeChip(type, `${prettyType(type)} ${countFor(state, 'subtypes', type)}`, state.filters.subtype === type)).join('') : '<span class="type-empty">Select a component</span>';
+  const typeChips = family?.subtypes?.length ? family.subtypes.map((type) => subtypeChip(type, `${prettyType(type)} ${counts.subtypes?.[type] ?? ''}`, state.filters.subtype === type)).join('') : '<span class="type-empty">Select a component</span>';
   return `<section class="strip component-strip component-type-strip"><div class="strip-title">Components</div><div class="component-type-layout">
     <div class="component-group" aria-label="Components">${componentCards}</div>
     <div class="type-group" aria-label="${esc(subtypeTitle(family?.family))}"><span class="type-label">Type</span>${typeChips}</div>
-  </div></section>`;
-}
-
-function renderBundleInfo(host) {
-  host.innerHTML = `<section class="strip"><div class="strip-title">2D Bundle Calc</div><div>
-    <p>This tab embeds the SPL2 2D calculation bundle as a static iframe boundary.</p>
-    <p class="chip">Expected path: ../spl2-bundle/spl2_master.html</p>
-  </div></section>`;
-}
-
-function searchStrip(state) {
-  if (!state.search) return '';
-  const chips = state.search.chips.map((chip) => `<span class="chip">${esc(chip.label)}: ${esc(chip.value)}</span>`).join('');
-  return `<section class="strip search-strip"><div class="strip-title">Search</div><div class="segment-row">
-    <span class="chip">${esc(state.search.query)}</span>${chips}<span class="chip">${esc(state.search.matchType)}</span>
   </div></section>`;
 }
 
@@ -77,19 +111,22 @@ function configStrip(state, family) {
   const fields = [['End', 'endType'], ['Facing', 'facing'], ['Class', 'classRating'], ['Schedule', 'schedule'], ['Size', 'nps']]
     .filter(([, key]) => family?.availableFilters?.includes(key));
   const html = fields.map(([label, key]) => filterGroup(state, label, key)).join('');
-  return html ? `<section class="strip filter-strip"><div class="strip-title">Filters</div><div class="segment-row">${html}</div></section>` : '';
+  const hasFilter = Boolean(state.filters.subtype || state.filters.endType || state.filters.facing || state.filters.classRating || state.filters.nps || state.filters.schedule);
+  const clearBtn = hasFilter ? '<button class="seg-btn" type="button" data-clear-filters="true">Clear filters</button>' : '';
+  return html ? `<section class="strip filter-strip"><div class="strip-title">Filters</div><div class="segment-row">${html}${clearBtn}</div></section>` : '';
 }
 
 function filterGroup(state, label, key) {
   const selected = state.filters[key];
-  const values = fieldValues(state.allRows, key);
+  const scopedRows = key === 'nps' ? filterPipeSpecRows(state.allRows, { ...state.filters, nps: null }) : state.allRows;
+  const values = fieldValues(scopedRows.length ? scopedRows : state.allRows, key);
+  if (key === 'nps') {
+    const options = values.map((value) => `<option value="${esc(value)}" ${String(selected) === String(value) ? 'selected' : ''}>NPS ${esc(displayValue(key, value))}</option>`).join('');
+    return `<span class="segment-label">${label}</span><select class="seg-select" data-group="${key}" aria-label="Filter by ${label}"><option value="" ${!selected ? 'selected' : ''}>All (${values.length})</option>${options}</select>${buildQuickSizePillsHtml(values, selected, (v) => displayValue(key, v))}`;
+  }
   const all = `<button class="seg-btn ${!selected ? 'active' : ''}" data-group="${key}" data-card="">All</button>`;
   const buttons = values.map((value) => `<button class="seg-btn ${String(selected) === String(value) ? 'active' : ''}" data-group="${key}" data-card="${esc(value)}">${esc(displayValue(key, value))}</button>`).join('');
   return `<span class="segment-label">${label}</span>${all}${buttons}`;
-}
-
-function strip(title, html, className = '') {
-  return `<section class="strip ${esc(className)}"><div class="strip-title">${title}</div><div class="card-row">${html}</div></section>`;
 }
 
 function card(key, label, count, active, group, svgSupported = true) {
@@ -101,86 +138,51 @@ function subtypeChip(key, label, active) {
   return `<button class="seg-btn subtype-chip ${active ? 'active' : ''}" data-group="subtype" data-card="${esc(key)}">${esc(label)}</button>`;
 }
 
-export function renderMain(state, actions) {
-  if (state.activeModule === 'Pipe Span') {
-    clearSourceSvgPanel('Pipe Span uses its own engineering sketch.');
-    return renderPipeSpanMain(state, actions, pipeSpanSvg);
-  }
-  if (state.activeModule === '2D Bundle Calc') return renderBundle();
-  renderPipeSpecTable(state, actions);
-}
-
-function renderPipeSpecTable(state, actions) {
-  const family = currentFamily(state);
-  const fields = tableFields(family);
-  const sourceLabel = family ? (family.repositoryPaths ?? [family.repositoryPath]).filter(Boolean).join(' + ') : 'Dashboard-filtered component data';
-  const titleInfo = family ? `${sourceLabel} · ${family.standard} · ${state.rows.length} rows` : sourceLabel;
-  document.getElementById('table-title').innerHTML = family ? `${esc(family.label)} DB ${infoBadge(titleInfo)}` : 'PipeSpec DB';
-  document.getElementById('table-kicker').textContent = family ? `${family.standard ?? 'Standard pending'} · ${state.rows.length} rows` : 'Dashboard-filtered component data';
-  document.getElementById('table-count').innerHTML = `${state.rows.length} rows <span class="table-tool">Columns</span><span class="table-tool">Compact</span>`;
-  document.getElementById('table-frame').innerHTML = `<table><thead><tr>${fields.map((field) => `<th>${esc(fieldLabel(field))}</th>`).join('')}</tr></thead><tbody>${state.rows.map((row) => rowHtml(row, fields, state.selectedId)).join('')}</tbody></table>`;
-  document.querySelectorAll('[data-row-id]').forEach((row) => row.addEventListener('click', () => actions.selectRow(row.dataset.rowId)));
-  document.getElementById('inspector-body').innerHTML = renderPipeSpecInspector(state.selectedRow);
-  renderSourceSvgPanel(state.selectedRow);
-  bindPipeSpecDetailActions(state.selectedRow);
-}
-
 function renderSourceSvgPanel(row) {
   const title = document.getElementById('source-svg-title');
   const kicker = document.getElementById('source-svg-kicker');
   const host = document.getElementById('source-svg-body');
+  if (!title || !kicker || !host) return;
+  const panel = document.getElementById('source-svg-panel');
+  if (panel) delete panel.dataset.currentSourceCode;
   title.textContent = row ? itemLabel(row) : 'Centre Canvas';
   kicker.textContent = row ? 'DXF manifest lookup · DB dimensions overlay' : 'Source SVG';
   if (!row) return clearSourceSvgPanel('Select a row to preview its DXF-derived source SVG.');
   const rowId = String(row.id ?? '');
   host.dataset.pipeSpecLegacySupport = String(hasPipeSpecSvgSupport(row));
-  host.innerHTML = `<div class="source-svg-canvas"><div data-pipespec-source-svg-host="true" data-row-id="${esc(rowId)}"><div class="svg-loading">Loading DXF-derived SVG…</div></div>${sourceDataOverlay(row)}</div>`;
+  host.innerHTML = `<div class="source-svg-stage"><div class="source-svg-canvas"><div data-pipespec-source-svg-host="true" data-row-id="${esc(rowId)}"><div class="svg-loading">Loading DXF-derived SVG…</div></div>${sourceDataOverlay(row)}</div><div class="source-svg-footer" data-source-svg-footer="true"></div></div>`;
   mountPipeSpecSvg(row, host.querySelector('[data-pipespec-source-svg-host]')).then((result) => {
     if (host.querySelector('[data-row-id]')?.dataset.rowId !== rowId) return;
     if (result.status === 'OK') {
       title.textContent = result.symbol.title;
       kicker.textContent = `${result.sourceCode} · ${result.symbol.family} · ${result.symbol.standard || 'standard pending'} · source row dimensions`;
-      const svg = host.querySelector('svg');
-      if (svg) fitSourceSvg(svg);
+    } else if (result.status === 'SCHEMATIC_FALLBACK') {
+      title.textContent = result.symbol?.title || itemLabel(row);
+      kicker.textContent = `${result.sourceCode} · Schematic fallback · source row dimensions`;
     } else {
       clearSourceSvgPanel(`SVG not available: ${result.reason}`);
       title.textContent = 'SVG not available';
       kicker.textContent = `${result.status} · ${result.reason}`;
     }
   }).catch((error) => {
-    if (host.querySelector('[data-row-id]')?.dataset.rowId === rowId) host.innerHTML = `<div class="source-svg-canvas"><div class="svg-unavailable"><strong>SVG_NOT_AVAILABLE</strong><br>${esc(error.message)}</div>${sourceDataOverlay(row)}</div>`;
+    if (host.querySelector('[data-row-id]')?.dataset.rowId === rowId) host.innerHTML = `<div class="source-svg-stage"><div class="source-svg-canvas"><div class="svg-unavailable"><strong>SVG_NOT_AVAILABLE</strong><br>${esc(error.message)}</div>${sourceDataOverlay(row)}</div><div class="source-svg-footer" data-source-svg-footer="true"></div></div>`;
   });
 }
 
 function sourceDataOverlay(row) {
   const facts = [...dimensionFacts(row).slice(0, 6), ...weightFacts(row).slice(0, 2)];
-  if (!facts.length) return '<div class="source-data-overlay pending"><strong>DB dimensions</strong><span>No source-backed dimensions on this selected row.</span></div>';
-  const html = facts.map((fact) => `<span><b>${esc(fact.label)}</b>${esc(formatFact(fact))}</span>`).join('');
-  return `<div class="source-data-overlay"><strong>DB dimensions</strong>${html}</div>`;
+  const openAttr = loadSpecsHudOpen() ? ' open' : '';
+  if (!facts.length) return `<details class="source-data-overlay pending"${openAttr}><summary>DB specs (0) ▸</summary><span>No source-backed dimensions on this selected row.</span></details>`;
+  const html = facts.map((fact) => {
+    const val = formatFact(fact);
+    return `<span><b>${esc(fact.label)}</b><strong>${esc(val)}</strong>${copyIconButtonHtml({ value: val, rawValue: extractRawNumericValue(val), label: fact.label, compact: true })}</span>`;
+  }).join('');
+  return `<details class="source-data-overlay"${openAttr}><summary>DB specs (${facts.length}) ▸</summary>${html}</details>`;
 }
 
 function clearSourceSvgPanel(message) {
   const host = document.getElementById('source-svg-body');
-  if (host) host.innerHTML = `<div class="source-svg-canvas"><div class="svg-unavailable">${esc(message)}</div></div>`;
-}
-
-function fitSourceSvg(svg) {
-  const panel = document.getElementById('source-svg-panel');
-  if (panel) panel.dataset.svgScale = String(SVG_FIT_SCALE);
-  svg.style.transform = `scale(${SVG_FIT_SCALE})`;
-  svg.style.transformOrigin = 'center';
-}
-
-function rowHtml(row, fields, selectedId) {
-  return `<tr class="${row.id === selectedId ? 'selected' : ''}" data-row-id="${esc(row.id)}">${fields.map((field) => `<td>${esc(cellValue(row, field))}</td>`).join('')}</tr>`;
-}
-
-function renderBundle() {
-  document.getElementById('table-title').textContent = '2D Bundle Calc';
-  document.getElementById('table-count').textContent = 'iframe';
-  document.getElementById('table-frame').innerHTML = '<iframe class="bundle-frame" src="../spl2-bundle/spl2_master.html" title="SPL2 2D Calc Bundle"></iframe>';
-  document.getElementById('inspector-body').innerHTML = '<p>Legacy bundle is isolated. No shared state is mixed with PipeTools modules yet.</p>';
-  clearSourceSvgPanel('2D Bundle Calc has no PipeSpec SVG selection.');
+  if (host) host.innerHTML = `<div class="source-svg-stage"><div class="source-svg-canvas"><div class="svg-unavailable">${esc(message)}</div></div><div class="source-svg-footer" data-source-svg-footer="true"></div></div>`;
 }
 
 function currentFamily(state) {
@@ -191,48 +193,7 @@ function families(state) {
   return state.dbFamilies?.length ? state.dbFamilies : COMPONENTS.map((item) => ({ family: item.key, label: item.label, rowCount: item.count ?? 0, svgSupported: item.svgSupported }));
 }
 
-function tableFields(family) {
-  return TABLE_COLUMNS[family?.family] ?? [...new Set([...(family?.keyFields ?? ['componentType', 'subtype', 'nps', 'dn']), 'dataStatus', 'source'])].slice(0, 9);
-}
-
-function cellValue(row, field) {
-  if (field === 'subtype') return subtypeOf(row);
-  if (field === 'valveType') return row.valveType ?? subtypeOf(row);
-  if (field === 'classRating') return row.classRating ? `CL ${String(row.classRating).replace(/^CL\s*/i, '')}` : '—';
-  if (field === 'componentType') return row.componentType ?? row.component ?? '—';
-  if (field === 'npsDn') return `NPS ${displayNps(row.nps ?? row.largeNps ?? '—')} / DN ${row.dn ?? '—'}`;
-  if (field === 'source') return shortSource(row.source);
-  if (field === 'f2f') return dim(row, 'faceToFaceRfMm', 'faceToFaceMm', 'dimensions.faceToFaceRfMm', 'dimensions.faceToFaceMm', 'dimensions.faceToFaceRtjMm', 'dimensions.buttWeldLengthMm');
-  if (field === 'height') return dim(row, 'heightMm', 'dimensions.heightMm');
-  if (field === 'weight') return weight(row, 'weightKg', 'rfRtjKg', 'weightKgPerM', 'weights.weightKg', 'weights.rfRtjKg', 'weights.weightKgPerM', 'weights.emptyPipeKgPerM');
-  if (field === 'od' || field === 'flangeOd' || field === 'outerDia') return dim(row, 'odMm', 'flangeOdMm', 'outerDiaMm', 'dimensions.odMm', 'dimensions.flangeOdMm', 'dimensions.outerDiaMm');
-  if (field === 'innerDia') return dim(row, 'innerDiaMm', 'idMm', 'dimensions.innerDiaMm', 'dimensions.idMm');
-  if (field === 'thickness') return dim(row, 'thicknessMm', 'wallMm', 'flangeThicknessMm', 'blindThickMm', 'dimensions.thicknessMm', 'dimensions.wallMm', 'dimensions.flangeThicknessMm', 'dimensions.blindThickMm');
-  if (field === 'centerToEnd') return dim(row, 'centerToEndMm', 'ctrToEndMm', 'dimensions.centerToEndMm');
-  if (field === 'developedLength') return dim(row, 'developedLengthMm', 'devLenMm', 'dimensions.developedLengthMm');
-  if (field === 'material') return row.materialFamily ?? row.material ?? '—';
-  if (field === 'largeNps' || field === 'smallNps') return displayNps(row[field]);
-  if (field === 'schedule') return row.schedule ?? row.largeSchedule ?? row.scheduleOrRating ?? '—';
-  if (field === 'branchNps') return displayNps(row.branchNps ?? row.smallNps ?? '—');
-  return fmt(row[field]);
-}
-
-function countFor(state, bucket, key) {
-  return getDashboardCounts(state.allRows, state.filters)[bucket]?.[key] ?? '';
-}
-
-function dim(row, ...paths) {
-  return formatDimensionValue(valueFromPaths(row, ...paths));
-}
-
-function weight(row, ...paths) {
-  return formatWeightValue(valueFromPaths(row, ...paths));
-}
-
-function fieldValues(rows, key) {
-  return [...new Set(rows.map((row) => valueForFilter(row, key)).filter((value) => value != null && value !== ''))].sort(sortValues);
-}
-
+function fieldValues(rows, key) { return [...new Set(rows.map((row) => valueForFilter(row, key)).filter((v) => v != null && v !== ''))].sort(sortValues); }
 function valueForFilter(row, key) {
   if (key === 'subtype') return subtypeOf(row);
   if (key === 'endType') return row.endType ?? row.endConnection;
@@ -240,47 +201,20 @@ function valueForFilter(row, key) {
   if (key === 'schedule') return row.schedule ?? row.largeSchedule ?? row.scheduleOrRating;
   return row[key];
 }
-
-function subtypeOf(row) {
-  return row.subtype ?? row.valveType ?? row.flangeType ?? row.fittingType ?? row.reducerType ?? row.oletType ?? row.supportKind ?? row.type ?? null;
-}
-
-function itemLabel(row) {
-  return `${row.componentType ?? row.component ?? 'Component'}${subtypeOf(row) ? ` / ${subtypeOf(row)}` : ''}`;
-}
-
-function displayValue(key, value) {
-  if (key === 'classRating') return `CL ${value}`;
-  if (key === 'nps') return displayNps(value);
-  return prettyType(value);
-}
-
-function displayNps(value) {
-  return String(value ?? '—').replace(/^0\+/, '').replaceAll('+', ' ');
-}
-
-function prettyType(value) {
-  return String(value ?? '').replaceAll('_', ' ');
-}
-
-function fieldLabel(field) {
-  return ({ npsDn: 'NPS / DN', f2f: 'F2F', od: 'OD', flangeOd: 'O.D.', centerToEnd: 'C-E', developedLength: 'Dev. Len', largeNps: 'Large NPS', smallNps: 'Small NPS', branchNps: 'Branch NPS' }[field]) ?? prettyType(field);
-}
-
-function subtypeTitle(family) {
-  return ({ VALVE: 'Valve Type', FLANGE: 'Flange Type', FITTING: 'Fitting Type', GASKET: 'Gasket Type', SUPPORT: 'Support Type', REDUCER: 'Reducer Type', OLET: 'Olet Type' }[family]) ?? 'Type';
-}
-
-function infoBadge(text) {
-  return `<span class="info-dot" title="${esc(text)}" aria-label="${esc(text)}">i</span>`;
-}
-
-function shortSource(source) {
-  return source ? String(source).split('/').pop() : '—';
-}
-
+function itemLabel(row) { return `${row.componentType ?? row.component ?? 'Component'}${subtypeOf(row) ? ` / ${subtypeOf(row)}` : ''}`; }
+function displayValue(key, value) { return key === 'classRating' ? `CL ${value}` : key === 'nps' ? displayNps(value) : prettyType(value); }
+function subtypeTitle(family) { return ({ VALVE: 'Valve Type', FLANGE: 'Flange Type', FITTING: 'Fitting Type', GASKET: 'Gasket Type', SUPPORT: 'Support Type', REDUCER: 'Reducer Type', OLET: 'Olet Type' }[family]) ?? 'Type'; }
 function sortValues(a, b) {
-  const na = Number(a), nb = Number(b);
-  if (Number.isFinite(na) && Number.isFinite(nb)) return na - nb;
-  return String(a).localeCompare(String(b));
+  const [na, nb] = [parseNpsNumber(a), parseNpsNumber(b)];
+  return Number.isFinite(na) && Number.isFinite(nb) ? na - nb : String(a).localeCompare(String(b));
+}
+function parseNpsNumber(value) {
+  const clean = displayNps(value).replace(/["']/g, '').trim();
+  if (!clean) return NaN;
+  const direct = Number(clean);
+  if (Number.isFinite(direct)) return direct;
+  const mixed = /^(\d+)\s+(\d+)\/(\d+)$/.exec(clean);
+  if (mixed) return Number(mixed[1]) + Number(mixed[2]) / Number(mixed[3]);
+  const frac = /^(\d+)\/(\d+)$/.exec(clean);
+  return frac && Number(frac[2]) ? Number(frac[1]) / Number(frac[2]) : NaN;
 }

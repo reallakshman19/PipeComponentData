@@ -37,12 +37,12 @@ test('DB Phase 44: valve source evidence and type set files are committed', () =
 });
 
 test('DB Phase 44: valve catalog boundary is now fully promoted', () => {
-  assert.equal(ledger.families.VALVE.latestPromotionPhase, 'DB_PHASE_76');
-  assert.equal(valves.rows.length, preflight.currentBoundary.normalizedRowsRemain);
-  assert.deepEqual(unique('valveType'), ['BALL', 'CONTROL', 'GATE', 'GLOBE']);
-  assert.deepEqual(unique('endType'), ['FLANGED']);
-  assert.deepEqual(unique('facing'), ['RF']);
-  assert.deepEqual(unique('classRating'), ['150', '1500', '2500', '300', '400', '600', '900']);
+  assert.equal(ledger.families.VALVE.latestPromotionPhase, 'DB_PHASE_84');
+  assert.equal(valves.rows.length, 599);
+  assert.deepEqual(unique('valveType'), ['BALL', 'BUTTERFLY_WAFER', 'CONTROL', 'GATE', 'GLOBE', 'SWING_CHECK', 'WAFER_CHECK']);
+  assert.deepEqual(unique('endType'), ['FLANGED', 'WAFER']);
+  assert.deepEqual(unique('facing'), ['NA', 'RF']);
+  assert.deepEqual(unique('classRating'), ['150', '1500', '2500', '300', '600', '900']);
 });
 
 test('DB Phase 44: valve safety rules remain active', () => {

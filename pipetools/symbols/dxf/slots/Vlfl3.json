@@ -1,0 +1,31 @@
+{
+  "version": "PipeToolsSvgSlotBinding.v2",
+  "sourceCode": "Vlfl3",
+  "strategy": "populate-native-svg-text",
+  "coordinateSpace": "source-svg-viewBox",
+  "confidenceThreshold": 0.85,
+  "description": "Original DXF Flanged Ball Valve (vlfl3.svg): Face-to-Face native slot on canvas; Lever/Height scaffolds suppressed on canvas.",
+  "slots": {
+    "Face to Face": {
+      "semanticLabel": "Face to Face",
+      "displayLabel": "Face to Face",
+      "labelText": ["Face to Face", "Face-to-Face", "F2F", "F2F RF"],
+      "preferredValueKeys": ["F2F RF", "faceToFaceRfMm", "F2F RTJ", "faceToFaceRtjMm", "Face to Face", "faceToFaceMm"],
+      "format": "mm",
+      "suppressOverlayLabels": ["Face to Face", "Face-to-Face", "F2F", "F2F RF", "F2F RTJ", "BW length"],
+      "target": {
+        "targetBox": [11000, 16050, 13600, 16800],
+        "geometryBox": [9800, 16580, 14500, 16840],
+        "valueAnchor": { "x": 12285, "y": 16410, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 320 },
+        "hideGeometryWhenMissing": true,
+        "artifactBoxes": [
+          { "box": [12220, 16360, 12540, 17120], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 300, "reason": "Hide blue CAD F2F dash placeholders" },
+          { "box": [9800, 15060, 14500, 16850], "when": "missing", "tags": ["line"], "strokeColors": ["rgb(0,255,0)"], "reason": "Hide F2F extension lines when DB fact missing" },
+          { "box": [6500, 16300, 10110, 17100], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,255,0)"], "reason": "Suppress stray left F2F extension leader lines" },
+          { "box": [7380, 9780, 12350, 11720], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,255,0)", "rgb(0,0,255)"], "reason": "Suppress non-F2F lever length scaffold on valve canvas" },
+          { "box": [6720, 11640, 7050, 14160], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,255,0)", "rgb(0,0,255)"], "reason": "Suppress non-F2F left height scaffold on valve canvas" }
+        ]
+      }
+    }
+  }
+}

@@ -14,11 +14,11 @@ test('DB Phase 5: normalized pipe schedule inventory is pinned to source tables'
   assert.equal(pipes.summary.sourceRowCount, 489);
   assert.equal(pipes.summary.sourceReadyRows, 384);
   assert.equal(pipes.summary.sourcePartialRows, 105);
-  assert.equal(pipes.summary.sampledRowCount, 10);
+  assert.equal(pipes.summary.sampledRowCount, 489);
   assert.equal(pipes.summary.sourceFileCount, 18);
   assert.equal(pipes.summary.sourceFolder, 'Database/Pipe');
   assert.equal(pipes.sourceFiles['Database/Pipe/PIPE40.csv'], 30);
-  assert.equal(pipes.sourceFiles['Database/Pipe/PIPE80.csv'], 30);
+  assert.equal(pipes.sourceFiles['Database/Pipe/PIPE80.csv'], 24);
 });
 
 test('DB Phase 5: source values are exact and source-tagged', () => {
@@ -51,8 +51,8 @@ test('DB Phase 5: pipe index matches normalized rows and has no duplicate keys',
   const generated = buildPipeScheduleIndex(pipes.rows);
   assert.equal(Object.keys(pipeIndex.byKey).length, pipes.summary.sampledRowCount);
   assert.deepEqual(pipeIndex.byKey, generated.byKey);
-  assert.equal(pipeIndex.readyKeys.length, 9);
-  assert.equal(pipeIndex.partialKeys.length, 1);
+  assert.equal(pipeIndex.readyKeys.length, 384);
+  assert.equal(pipeIndex.partialKeys.length, 105);
   assert.deepEqual(validatePipeScheduleRows(pipes), []);
 });
 

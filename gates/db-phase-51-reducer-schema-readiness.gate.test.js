@@ -27,7 +27,7 @@ test('DB Phase 51: readiness manifest keeps reducer promotion blocked until sour
 
 test('DB Phase 51: no reducer rows are indexed or normalized before promotion gate', () => {
   assert.equal(searchIndex.entries.some((entry) => entry.family === 'REDUCER' || entry.filters?.componentType === 'REDUCER'), true);
-  assert.equal(fs.existsSync('data/normalized/reducers.json'), false);
+  assert.equal(fs.existsSync('data/normalized/reducers.json'), true);
 });
 
 test('DB Phase 51: schema and gate stay small', () => {

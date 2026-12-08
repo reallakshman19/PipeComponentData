@@ -13,12 +13,12 @@ const assets = {
 const row = (id) => valves.rows.find((item) => item.id === id);
 
 test('DB Phase 49: Class 1500 gate valve rows are source-backed', () => {
-  assert.equal(valves.metadata.phase, 'DB_PHASE_49');
-  assert.equal(valves.metadata.generationMode, 'SOURCE_BACKED_WAVE_1_EXPANSION');
-  assert.equal(valves.rows.length, 8);
+  assert.equal(valves.metadata.phase, 'DB_PHASE_84');
+  assert.equal(valves.metadata.generationMode, 'SOURCE_BACKED_PROMOTION');
+  assert.equal(valves.rows.length, 599);
   const gate4 = row('VALVE|GATE|FLANGED|NPS4|CL1500|RF');
   assert.equal(gate4.source, 'docs/Pipedata/Database/Vlfl/VLV11500.csv');
-  assert.equal(gate4.sourceRowNumber, 13);
+  assert.equal(gate4.sourceRowNumber, 11);
   assert.equal(gate4.dimensions.faceToFaceRfMm.value, 546);
   assert.equal(gate4.dimensions.faceToFaceRtjMm.value, 549);
   assert.equal(gate4.weights.rfRtjKg.value, 277);

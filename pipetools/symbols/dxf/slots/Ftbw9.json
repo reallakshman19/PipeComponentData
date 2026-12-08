@@ -1,0 +1,25 @@
+{
+  "version": "PipeToolsSvgSlotBinding.v2",
+  "sourceCode": "Ftbw9",
+  "strategy": "populate-native-svg-text",
+  "coordinateSpace": "source-svg-viewBox",
+  "confidenceThreshold": 0.85,
+  "description": "ASME B16.9 BW Concentric Reducer (ftbw9.svg): Overall Length H native slot.",
+  "slots": {
+    "Overall length": {
+      "semanticLabel": "Overall length",
+      "displayLabel": "Length H",
+      "labelText": ["Overall length", "Length H", "H"],
+      "preferredValueKeys": ["Overall length", "Length H", "overallLengthMm", "dimensions.overallLengthMm"],
+      "format": "mm",
+      "suppressOverlayLabels": ["Overall length", "Length H"],
+      "target": {
+        "targetBox": [9400, 11200, 11300, 11780],
+        "valueAnchor": { "x": 10361, "y": 11522, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 240 },
+        "artifactBoxes": [
+          { "box": [10260, 11450, 10460, 11600], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 250, "reason": "Hide blue CAD Length H dash" }
+        ]
+      }
+    }
+  }
+}

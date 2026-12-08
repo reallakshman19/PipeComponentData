@@ -37,6 +37,9 @@ const requiredPaths = [
   'data/normalized/olets-sockolet.json',
   'data/normalized/olets-thredolet.json',
   'data/normalized/olets-elbolet.json',
+  'data/normalized/valves-swingcheck-expanded.json',
+  'data/normalized/valves-wafer-expanded.json',
+  'data/normalized/reducers.json',
 ];
 
 test('DB Phase 13: export manifest covers data, indexes, overrides, and wave addenda', () => {

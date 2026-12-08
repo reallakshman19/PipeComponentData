@@ -1,0 +1,30 @@
+{
+  "version": "PipeToolsSvgSlotBinding.v2",
+  "sourceCode": "Vlfl7",
+  "strategy": "populate-native-svg-text",
+  "coordinateSpace": "source-svg-viewBox",
+  "confidenceThreshold": 0.85,
+  "description": "Original DXF Butterfly Wafer Valve (vlfl7.svg): Face-to-Face native slot on canvas; Height and OD scaffolds suppressed on canvas.",
+  "slots": {
+    "Face to Face": {
+      "semanticLabel": "Face to Face",
+      "displayLabel": "Face to Face",
+      "labelText": ["Face to Face", "Face-to-Face", "F2F", "Wafer F2F"],
+      "preferredValueKeys": ["F2F RF", "faceToFaceRfMm", "Face to Face", "faceToFaceMm", "F2F RTJ", "faceToFaceRtjMm"],
+      "format": "mm",
+      "suppressOverlayLabels": ["Face to Face", "Face-to-Face", "F2F", "F2F RF", "F2F RTJ", "Wafer F2F"],
+      "target": {
+        "targetBox": [12000, 17850, 14000, 18500],
+        "geometryBox": [12320, 17700, 13680, 17900],
+        "valueAnchor": { "x": 12998, "y": 18160, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 280 },
+        "hideGeometryWhenMissing": true,
+        "artifactBoxes": [
+          { "box": [12940, 18060, 13100, 18210], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD F2F dash placeholder" },
+          { "box": [12320, 17150, 13680, 17900], "when": "missing", "tags": ["line"], "strokeColors": ["rgb(0,255,0)"], "reason": "Hide F2F extension lines when DB fact missing" },
+          { "box": [7220, 11520, 10460, 17160], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,255,0)", "rgb(0,0,255)"], "reason": "Suppress non-F2F Height/stem scaffolds on valve canvas" },
+          { "box": [13240, 13640, 15540, 16380], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,255,0)", "rgb(0,0,255)"], "reason": "Suppress non-F2F OD scaffold on valve canvas" }
+        ]
+      }
+    }
+  }
+}
