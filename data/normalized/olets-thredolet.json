@@ -722,7 +722,7 @@
       "componentType": "OLET",
       "oletType": "THREDOLET",
       "nps": "3",
-      "dn": 80,
+      "dn": null,
       "scheduleOrRating": "3000",
       "source": "docs/Pipedata/Database/Wbol/TOL3000.csv",
       "sourceRowNumber": 12,
@@ -757,7 +757,7 @@
           "sourceColumn": "E"
         },
         "socketOdMm": {
-          "value": 10478,
+          "value": 104.78,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "OD 2",
           "unit": "mm"

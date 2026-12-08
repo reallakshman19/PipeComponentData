@@ -60,10 +60,10 @@
       "format": "mm",
       "suppressOverlayLabels": ["Thickness", "Thk", "Wall / Thk"],
       "target": {
-        "targetBox": [14500, 15100, 15650, 15880],
-        "valueAnchor": { "x": 15272, "y": 15465, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 240 },
+        "targetBox": [13200, 15600, 14450, 16050],
+        "valueAnchor": { "x": 13580, "y": 15813, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 220 },
         "artifactBoxes": [
-          { "box": [14980, 15380, 15560, 15540], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 550, "reason": "Hide blue CAD Thickness dash" }
+          { "box": [13380, 15740, 13540, 15890], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD Thickness dash" }
         ]
       }
     },
@@ -75,10 +75,13 @@
       "format": "mm",
       "suppressOverlayLabels": ["WN length"],
       "target": {
-        "targetBox": [13950, 14500, 14700, 14960],
-        "valueAnchor": { "x": 14298, "y": 14727, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 220 },
+        "targetBox": [14800, 14700, 15700, 15700],
+        "valueAnchor": { "x": 15220, "y": 15100, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 220 },
         "artifactBoxes": [
-          { "box": [14200, 14660, 14400, 14800], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 250, "reason": "Hide blue CAD WN length dash" }
+          { "box": [14980, 15380, 15560, 15540], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 550, "reason": "Hide blue CAD WN length dash" },
+          { "box": [14200, 14660, 14400, 14800], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 250, "reason": "Hide middle blue CAD hub length dash" },
+          { "box": [14180, 14240, 14320, 15875], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,255,0)"], "maxWidth": 150, "reason": "Suppress redundant duplicate middle green hub arrow" },
+          { "box": [11800, 14380, 12360, 14480], "when": "always", "tags": ["line"], "strokeColors": ["rgb(255,255,0)"], "maxWidth": 600, "reason": "Hide bevel angle yellow dash" }
         ]
       }
     },
@@ -131,14 +134,14 @@
       "semanticLabel": "Bolts",
       "displayLabel": "Bolt Count",
       "labelText": ["Bolts", "No. Bolts", "Bolt count"],
-      "preferredValueKeys": ["Bolts", "No. Bolts", "Bolt count", "boltCount", "dimensions.boltCount", "dimensions.boltSize"],
+      "preferredValueKeys": ["Bolts", "No. Bolts", "Bolt count", "boltCount", "dimensions.boltCount"],
       "format": "count",
       "suppressOverlayLabels": ["Bolts", "No. Bolts", "Bolt count"],
       "target": {
-        "targetBox": [13200, 15600, 14450, 16050],
-        "valueAnchor": { "x": 13580, "y": 15813, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 220 },
+        "targetBox": [5900, 13450, 6750, 13880],
+        "valueAnchor": { "x": 6335, "y": 13680, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 210 },
         "artifactBoxes": [
-          { "box": [13380, 15740, 13540, 15890], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD bolt dash" }
+          { "box": [6020, 13660, 6660, 13820], "when": "always", "tags": ["line"], "strokeColors": ["rgb(255,255,0)"], "maxWidth": 650, "reason": "Hide upper yellow CAD bolt count dash" }
         ]
       }
     },
@@ -162,10 +165,10 @@
       "format": "mm",
       "suppressOverlayLabels": ["Bolt size"],
       "target": {
-        "targetBox": [5900, 13580, 6750, 14320],
-        "valueAnchor": { "x": 6340, "y": 14030, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 215 },
+        "targetBox": [5900, 13920, 6750, 14350],
+        "valueAnchor": { "x": 6340, "y": 14120, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 210 },
         "artifactBoxes": [
-          { "box": [6020, 13680, 6660, 14220], "when": "always", "tags": ["line"], "strokeColors": ["rgb(255,255,0)"], "maxWidth": 650, "reason": "Hide yellow CAD bolt dash" }
+          { "box": [6020, 14060, 6660, 14220], "when": "always", "tags": ["line"], "strokeColors": ["rgb(255,255,0)"], "maxWidth": 650, "reason": "Hide lower yellow CAD bolt size dash" }
         ]
       }
     }

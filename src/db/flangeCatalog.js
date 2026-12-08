@@ -62,12 +62,15 @@ export function validateFlangeRows(rows) {
 
 function makeFlangeRow(parsed, entry, subtype) {
   const raw = entry.raw;
+  const rfDiaMm = number(raw, 10);
+  const rtjRfDiaMm = number(raw, 12);
   const base = {
     componentType: 'FLANGE', subtype, nps: cell(raw, 0), dn: number(raw, 1),
-    classRating: parsed.classRating, unitSystem: 'METRIC', standard: 'ASME B16.5',
+    classRating: parsed.classRating, facing: rfDiaMm !== null ? 'RF' : (rtjRfDiaMm !== null ? 'RTJ' : 'FF'),
+    unitSystem: 'METRIC', standard: 'ASME B16.5',
     source: parsed.source, sourceRow: entry.sourceRow, datasetVersion: 'pipedata-db/2026.06.dbphase6',
-    flangeOdMm: number(raw, 2), flangeThicknessMm: number(raw, 3), rfDiaMm: number(raw, 10),
-    rfHeightMm: number(raw, 11), rtjRfDiaMm: number(raw, 12), rtjRfHeightMm: number(raw, 13),
+    flangeOdMm: number(raw, 2), flangeThicknessMm: number(raw, 3), rfDiaMm,
+    rfHeightMm: number(raw, 11), rtjRfDiaMm, rtjRfHeightMm: number(raw, 13),
     ringNo: cell(raw, 14), pcdMm: number(raw, 18), boltCount: number(raw, 19),
     boltSizeUnc: cell(raw, 20), isoBoltSizeMm: number(raw, 25), ignoredColumnRange: [45, 53],
   };

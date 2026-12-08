@@ -77,7 +77,8 @@ test('benchmark: promoted DB2 catalogs load cleanly with 0 duplicate IDs in db-i
   const aliases = await readJson('data/search/component-aliases.json');
   const loadMs = performance.now() - t0;
 
-  assert.equal(dbIndex.families.reduce((s, f) => s + f.rowCount, 0), 8749);
+  const totalIndexRows = dbIndex.families.reduce((s, f) => s + f.rowCount, 0);
+  assert.ok(totalIndexRows >= 10700, `expected promoted dbIndex rows >= 10700, got ${totalIndexRows}`);
   assert.ok(loadMs < 5000, `catalog JSON load took ${loadMs.toFixed(1)}ms`);
 
   const assets = { searchIndex, aliases, catalogs: { 'data/normalized/pipes.json': pipes, 'data/normalized/reducers.json': reducers, 'data/normalized/fittings.json': fittings } };

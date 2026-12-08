@@ -1,4 +1,5 @@
 import { splitCsvRows } from '../sourceParsers/csvCells.js';
+import { roundDim } from './sourceErrata.js';
 
 export function controlValveKey(row) {
   return [
@@ -14,19 +15,33 @@ export function controlValveKey(row) {
 export function parseControlValveTable(text, options = {}) {
   const rows = splitCsvRows(text);
   const headers = rows[1] ?? [];
-  return rows.slice(2).map((cells, index) => {
-    const raw = Object.fromEntries(headers.map((header, columnIndex) => [header.trim(), clean(cells[columnIndex])]));
-    return makeControlValveRow(raw, {
-      ...options,
-      sourceRowNumber: index + 3,
-      sourceColumns: headers.length,
-    });
-  });
+  const rawRecords = rows.slice(2).map((cells) =>
+    Object.fromEntries(headers.map((header, columnIndex) => [header.trim(), clean(cells[columnIndex])]))
+  );
+  const unitScale = inferControlValveScale(rawRecords, options);
+  return rawRecords.map((raw, index) => makeControlValveRow(raw, {
+    ...options,
+    unitScale,
+    sourceRowNumber: index + 3,
+    sourceColumns: headers.length,
+  }));
+}
+
+function inferControlValveScale(rawRecords, options) {
+  if (options.unitSystem === 'IMPERIAL') return 25.4;
+  if (options.unitSystem === 'METRIC') return 1;
+  const f2fValues = rawRecords
+    .map((r) => numberOrNull(r['RF Face to Face']))
+    .filter((v) => v !== null && v > 0);
+  if (f2fValues.length) {
+    return Math.max(...f2fValues) < 60 ? 25.4 : 1;
+  }
+  return String(options.classRating ?? '150') === '300' ? 25.4 : 1;
 }
 
 function makeControlValveRow(raw, options) {
   const classRating = String(options.classRating ?? '150');
-  const isInchRating = Number(classRating) >= 300;
+  const unitScale = Number(options.unitScale ?? (classRating === '300' ? 25.4 : 1));
   const base = {
     componentType: 'VALVE',
     valveType: 'CONTROL',
@@ -45,16 +60,16 @@ function makeControlValveRow(raw, options) {
     dn: numberOrNull(raw['Control Valve NB mm']),
     sourceRowNumber: options.sourceRowNumber,
     dimensions: {
-      faceToFaceRfMm: taggedNumber(raw['RF Face to Face'], 'RF Face to Face', isInchRating),
-      faceToFaceRtjMm: taggedNumber(raw['RTJ Face to Face'], 'RTJ Face to Face', isInchRating),
-      heightMm: taggedNumber(raw['Height'], 'Height', isInchRating),
-      diaphragmDiaMm: taggedNumber(raw['Diaphram Diameter'], 'Diaphram Diameter', isInchRating),
-      sideHandwheelStandoutMm: taggedNumber(raw['Side HW Standout'], 'Side HW Standout', isInchRating),
-      sideHandwheelDiaMm: taggedNumber(raw['Side HW Diameter'], 'Side HW Diameter', isInchRating),
+      faceToFaceRfMm: taggedNumber(raw['RF Face to Face'], 'RF Face to Face', unitScale),
+      faceToFaceRtjMm: taggedNumber(raw['RTJ Face to Face'], 'RTJ Face to Face', unitScale),
+      heightMm: taggedNumber(raw['Height'], 'Height', unitScale),
+      diaphragmDiaMm: taggedNumber(raw['Diaphram Diameter'], 'Diaphram Diameter', unitScale),
+      sideHandwheelStandoutMm: taggedNumber(raw['Side HW Standout'], 'Side HW Standout', unitScale),
+      sideHandwheelDiaMm: taggedNumber(raw['Side HW Diameter'], 'Side HW Diameter', unitScale),
     },
     weights: {
-      rfRtjKg: taggedNumber(raw['weight RF/RTJ'], 'weight RF/RTJ', isInchRating),
-      buttWeldKg: taggedNumber(raw['weight BW'], 'weight BW', isInchRating),
+      rfRtjKg: taggedNumber(raw['weight RF/RTJ'], 'weight RF/RTJ', unitScale),
+      buttWeldKg: taggedNumber(raw['weight BW'], 'weight BW', unitScale),
     },
     provenance: {
       standard: base.standard,
@@ -71,10 +86,12 @@ function makeControlValveRow(raw, options) {
   return row;
 }
 
-function taggedNumber(value, sourceColumn, isInchRating) {
+function taggedNumber(value, sourceColumn, unitScale) {
   let parsed = numberOrNull(value);
-  if (parsed !== null && isInchRating && !sourceColumn.includes('weight')) {
-    parsed = parsed * 25.4;
+  if (parsed !== null && !sourceColumn.includes('weight')) {
+    parsed = roundDim(parsed * unitScale, 3);
+  } else if (parsed !== null) {
+    parsed = roundDim(parsed, 3);
   }
   return parsed === null
     ? { value: null, basis: 'UNAVAILABLE', sourceColumn }
