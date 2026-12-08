@@ -36,6 +36,7 @@ export function activeWeightBreakdown(row, input, constants,activeDensity=null) 
     fluidWeightNPerM: fluid,
     pipeWeightNPerM: pipe,
     insulationWeightNPerM: insulation,
+    activeInsulationWeightNPerM:input.insulation==='INSULATED'?insulation:0,
     waterWeightNPerM: water,
     totalWeightNPerM: pipe +
       (input.insulation === 'INSULATED' ? insulation : 0) +

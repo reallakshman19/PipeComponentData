@@ -5,7 +5,7 @@ import {renderPhysicalBeamSvg} from '../pipetools/js/svg/pipeSpanPhysical.js';
 import {resolveDrawingFocus} from '../pipetools/js/pipeSpan/drawingSelection.js';
 import {createSpanProject,parseSpanProject} from '../pipetools/js/pipeSpan/project.js';
 import {createPipeSpanActions} from '../pipetools/js/pipeSpan/componentCatalog.js';
-import {editSupportLayout} from '../pipetools/js/pipeSpan/supportLayout.js';
+import {editSupportLayout,reconcileSupportChainages} from '../pipetools/js/pipeSpan/supportLayout.js';
 import {handSamples} from './pipe-span-hand-fixtures.mjs';
 const base={...handSamples[2].input,componentLoads:[],continuousSpansCsv:'6',overhangM:0};
 const taper={kind:'REDUCER',startM:0,endM:6,odMm:200,wallMm:10,endOdMm:100,endWallMm:5,divisions:8};
@@ -41,4 +41,47 @@ test('general: visual focus cannot mutate a project and unknown entities do not 
  const a=analyzeSpan(base),snapshot=JSON.stringify(a.model);
  for(const spanTarget of ['span','overhang','left-overhang','section','od','wall','bore','reducer','insulation','support','reaction','distributed','component','point','curve','extreme'])assert.ok(resolveDrawingFocus({spanTarget,recordIndex:'0',bayIndex:'0',siteId:'S2',chainageMm:'3000'},a.model));
  assert.equal(resolveDrawingFocus({spanTarget:'unknown'},a.model),null);assert.equal(JSON.stringify(a.model),snapshot);
+});
+
+test('critical: bulk support insertion preserves fixed restraint at its actual chainage and project identity',()=>{
+  const input={...base,supportPositionsCsv:'0,3,6',supportLayoutMode:'EXPLICIT',supportOverrides:{S2:{fixedRotation:true,gapMm:5}}};
+  const a=analyzeSpan(input),uid=a.model.supports[1].supportUid;
+  const patch=reconcileSupportChainages(a.model,input,'0,1,3,6');
+  assert.equal(patch.supportOverrides.S3.fixedRotation,true);assert.equal(patch.supportOverrides.S2.fixedRotation,undefined);
+  const p=parseSpanProject(JSON.stringify(createSpanProject({...input,...patch})));
+  const b=analyzeSpan(p.input,p.assets);
+  assert.equal(b.model.supports[2].supportUid,uid);assert.equal(b.model.supports[2].chainageMm,3000);
+  assert.equal(new Set(b.model.supports.map(s=>s.supportUid)).size,4);
+});
+test('critical: ambiguous replacement does not silently transplant restraint properties',()=>{
+  const input={...base,supportPositionsCsv:'0,2,4,6',supportOverrides:{S2:{fixedRotation:true},S3:{gapMm:9}}};
+  const a=analyzeSpan(input),patch=reconcileSupportChainages(a.model,input,'0,1,5,6');
+  assert.equal(patch.supportOverrides.S2.fixedRotation,undefined);assert.equal(patch.supportOverrides.S3.gapMm,undefined);
+  assert.match(patch.supportIdentityNotice,/unmatched identities/);
+});
+test('critical: invalid text draft retains support ownership on correction',()=>{
+  const input={...base,supportPositionsCsv:'0,3,6',supportOverrides:{S2:{fixedRotation:true}}};
+  const a=analyzeSpan(input),patch=reconcileSupportChainages(a.model,input,'0,6,3');
+  const draft={...input,...patch},b=analyzeSpan(draft);
+  assert.notEqual(b.result.status,'CALCULATED');assert.equal(patch.supportPositionsCsv,'0,6,3');
+  const fixed=reconcileSupportChainages(b.model,draft,'0,3,6');assert.equal(fixed.supportOverrides.S2.fixedRotation,true);
+  assert.equal(fixed.supportIdentityRecords[1].uid,a.model.supports[1].supportUid);
+});
+test('critical: explicit stiffness gaps never borrow base EI',async()=>{
+  const {solvePhysicalBeam}=await import('../src/engine/screening/physicalBeam.js');
+  const input={supports:[{siteId:'A',chainageMm:0,twoWay:true},{siteId:'B',chainageMm:6000,twoWay:true}],loads:[{startMm:0,endMm:6000,forceN:6000}],EI_Nmm2:1e12};
+  assert.equal(solvePhysicalBeam(input).status,'CALCULATED');
+  assert.equal(solvePhysicalBeam({...input,sections:[{startMm:0,endMm:2000,EI_Nmm2:1e12},{startMm:4000,endMm:6000,EI_Nmm2:1e12}]}).status,'UNDEFINED');
+});
+test('general: section insertion uses real vacant intervals and leaves a draft when full',async()=>{
+  const {nextSectionInterval}=await import('../pipetools/js/pipeSpan/variableSectionView.js');
+  assert.deepEqual(nextSectionInterval([{startM:0,endM:2},{startM:4,endM:6}],6),{startM:2,endM:4});
+  assert.deepEqual(nextSectionInterval([{startM:0,endM:6}],6),{startM:null,endM:null});
+});
+test('general: bare pipe keeps potential insulation separate from active weight',async()=>{
+  const {activeWeightBreakdown}=await import('../pipetools/js/pipeSpan/weights.js');
+  const row={odMm:200,thicknessMm:10,insulationMm:40},constants={steelDensityGcm3:7.85,waterDensityKgM3:1000,insulationDensityKgM3:150};
+  const a=activeWeightBreakdown(row,{insulation:'BARE'},constants,1000),b=activeWeightBreakdown(row,{insulation:'INSULATED'},constants,1000);
+  assert.equal(a.activeInsulationWeightNPerM,0);assert.ok(a.insulationWeightNPerM>0);
+  assert.ok(Math.abs(b.totalWeightNPerM-a.totalWeightNPerM-b.activeInsulationWeightNPerM)<1e-9);
 });

@@ -60,7 +60,8 @@ test('section transfer uses selected exact DB geometry, actual insulation, and n
   const patch=mapSectionLineToSpanPatch(line,{bays:[{spanFt:100}]},{pipeRows:[{id:'PIPE|12|40',nps:'12',schedule:'40',odMm:323.8,wallMm:10.31}]});
   assert.equal(patch.customRow.thicknessMm,10.31);assert.equal(patch.insulationThicknessMm,57);
   assert.equal(Object.hasOwn(patch,'continuousSpansCsv'),false);
-  const result=calculatePipeSpan(patch);assert.equal(result.status,'CALCULATED');assert.equal(result.row.thicknessMm,10.31);
+  assert.equal(patch.service,'CUSTOM');assert.equal(patch.fluidName,'Process-Liquid');assert.equal(patch.customFluidDensityKgM3,null);assert.equal(calculatePipeSpan(patch).status,'UNDEFINED');
+  const result=calculatePipeSpan({...patch,customFluidDensityKgM3:850});assert.equal(result.status,'CALCULATED');assert.equal(result.row.thicknessMm,10.31);
   const miss=mapSectionLineToSpanPatch(line,{}, {pipeRows:[]});assert.equal(calculatePipeSpan(miss).status,'UNDEFINED');
 });
 

@@ -23,7 +23,7 @@ export function createSpanProject(input,assets={},metadata={}){
 export function parseSpanProject(text){
   const p=JSON.parse(text,clean);
   if(!object(p)||p.schema!==PROJECT_SCHEMA||!object(p.input)||!object(p.assets)||!Array.isArray(p.assets.pipeRows)||!Array.isArray(p.assets.componentRows))throw Error('This is not a supported Pipe Span project file.');
-  for(const k of ['sectionOverrides','componentLoads','pointLoads'])if(Object.hasOwn(p.input,k)&&(!Array.isArray(p.input[k])||p.input[k].some(x=>!object(x))))throw Error('Invalid project collection: '+k);
+  for(const k of ['sectionOverrides','componentLoads','pointLoads','supportIdentityRecords'])if(Object.hasOwn(p.input,k)&&(!Array.isArray(p.input[k])||p.input[k].some(x=>!object(x))))throw Error('Invalid project collection: '+k);
   for(const k of ['supportOverrides','spanEIOverrides','customRow'])if(p.input[k]!=null&&!object(p.input[k]))throw Error('Invalid project object: '+k);
   if(p.input.supportOverrides&&Object.values(p.input.supportOverrides).some(x=>!object(x)))throw Error('Invalid support properties.');
   if([...p.assets.pipeRows,...p.assets.componentRows].some(r=>!object(r)))throw Error('Invalid saved source records.');

@@ -11,6 +11,13 @@ const tr=cells=>'<tr>'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>';
 const labeled=(name,control)=>'<label style="display:grid;gap:3px;min-width:95px"><small>'+esc(name)+'</small>'+control+'</label>';
 const group=(title,items)=>'<fieldset style="display:flex;gap:8px;flex-wrap:wrap;border:1px solid var(--line);padding:8px;margin:6px 0"><legend>'+esc(title)+'</legend>'+items.map(([name,control])=>labeled(name,control)).join('')+'</fieldset>';
 const remove=(kind,i)=>'<button type="button" data-'+kind+'-remove="'+i+'">Remove</button>';
+// Allocate only an unclaimed interval; keep an unresolved draft when none exists.
+export function nextSectionInterval(records,endM){
+  if(!(Number.isFinite(endM)&&endM>0))return {startM:null,endM:null};
+  const ranges=records.map(r=>[r.startM,r.endM]).filter(([a,b])=>Number.isFinite(a)&&Number.isFinite(b)&&a>=0&&b>a&&b<=endM).sort((a,b)=>a[0]-b[0]);
+  let at=0;for(const [a,b] of ranges){if(a>at)return {startM:at,endM:a};at=Math.max(at,b);}
+  return at<endM?{startM:at,endM}:{startM:null,endM:null};
+}
 export function renderVariableSectionRegions(state,model,result){
   const input=state.spanInput??{},records=input.sectionOverrides??[],components=input.componentLoads??[];
   const base=result.row??{},catalog=catalogSpanRows(state.pipeCatalogRows??[]);
@@ -19,7 +26,7 @@ export function renderVariableSectionRegions(state,model,result){
     const db=r.geometrySource==='DB',endpointDb=r.geometrySource==='ENDPOINT_DB',sizes=[...new Set([...catalog.map(x=>x.nps),r.nps??input.nps])].filter(x=>x!=null).sort((a,b)=>a-b);
     const schedules=[...new Set([...catalog.filter(x=>x.nps===Number(r.nps??input.nps)).map(x=>x.schedule),r.schedule??input.schedule])].filter(x=>x!=null);
     return '<section class="span-section-record" data-section-record="'+i+'"><div class="span-region-head"><strong>Section '+(i+1)+'</strong>'+remove('section',i)+'</div>'+
-      group('Chainage and nominal geometry',[['Kind',s('kind',['PIPE','REDUCER'],'PIPE')],['Start m',f('startM')],['End m',f('endM')],['Geometry',s('geometrySource',r.kind==='REDUCER'?['EXPLICIT','ENDPOINT_DB']:['EXPLICIT','DB'],'EXPLICIT')],
+      (r.startM==null||r.endM==null?'<p class="span-warning">Enter the section start and end chainages.</p>':'')+group('Chainage and nominal geometry',[['Kind',s('kind',['PIPE','REDUCER'],'PIPE')],['Start m',f('startM')],['End m',f('endM')],['Geometry',s('geometrySource',r.kind==='REDUCER'?['EXPLICIT','ENDPOINT_DB']:['EXPLICIT','DB'],'EXPLICIT')],
       ...((db||endpointDb)?[['NPS',s('nps',sizes,r.nps??input.nps)],['Schedule',s('schedule',schedules,r.schedule??input.schedule)]]:[['OD mm',f('odMm',base.odMm)],['Wall mm',f('wallMm',base.thicknessMm)]]),
       ...(r.kind==='REDUCER'?[...(endpointDb?[['End NPS',s('endNps',sizes,r.endNps??r.nps??input.nps)],['End schedule',s('endSchedule',[...new Set([...catalog.filter(x=>x.nps===Number(r.endNps??r.nps??input.nps)).map(x=>x.schedule),r.endSchedule??r.schedule??input.schedule])],r.endSchedule??r.schedule??input.schedule)]]:[['End OD mm',f('endOdMm')],['End wall mm',f('endWallMm')]]),['Mesh cells',f('divisions','8')]]:[])])+
       '<details class="span-optional"><summary>Material and structural basis</summary>'+group('Material and structural basis',[['Material',s('material',['INHERIT','CS','SS'],'INHERIT')],['E basis',s('modulusBasis',['INHERIT','AUTO','USER_ENTERED','MATERIAL_TABLE'],'INHERIT')],['OPE temp °C',f('temperatureC','inherit')],['Install °C',f('installationTemperatureC','inherit')],['Expansion µm/m/°C',f('thermalExpansionMicroPerC','inherit curve')],['Test temp °C',f('hydrotestTemperatureC','inherit')],['Empty temp °C',f('emptyTemperatureC','inherit')],['Test E MPa',f('hydrotestModulusNmm2','inherit')],['Empty E MPa',f('emptyModulusNmm2','inherit')],['E MPa',f('youngsModulusNmm2','inherit')],['Metal g/cm³',f('steelDensityGcm3','inherit')],['CA mm',f('corrosionMm','inherit')],['Mill %',f('millTolerancePct','inherit')],['OPE allowable MPa',f('allowableStressNmm2','inherit')],['Test allowable MPa',f('hydrotestAllowableStressNmm2','inherit')],['Empty allowable MPa',f('emptyAllowableStressNmm2','inherit')]])+
@@ -74,10 +81,10 @@ export function bindVariableSectionEvents(host,state,actions){
     host.querySelectorAll('[data-'+kind+'-remove]').forEach(el=>el.addEventListener('click',()=>actions.updateSpanInput({[key(kind)]:rows(kind).filter((_,i)=>i!==Number(el.dataset[kind+'Remove']))})));
   }
   const addSection=kind=>{
-    const existing=rows('section'),a=existing.length?Math.max(...existing.map(r=>Number(r.endM)||0)):0;
+    const existing=rows('section');
     const end=String(input.continuousSpansCsv??'6,8,4').split(/[,\s]+/).map(Number).filter(n=>n>0).reduce((s,n)=>s+n,0)+Number(input.overhangM??2.2);
-    const b=a<end?end:a;
-    const r={kind,startM:a,endM:b,geometrySource:'EXPLICIT',nps:input.nps,schedule:input.schedule};
+    const interval=nextSectionInterval(existing,end);
+    const r={kind,...interval,geometrySource:'EXPLICIT',nps:input.nps,schedule:input.schedule};
     if(kind==='REDUCER'){r.odMm=base.odMm??Number(host.querySelector('#span-odMm')?.value);r.wallMm=base.thicknessMm??Number(host.querySelector('#span-thicknessMm')?.value);r.endOdMm=r.odMm;r.endWallMm=r.wallMm;r.divisions=8;}
     actions.updateSpanInput({sectionOverrides:[...existing,r]});
   };

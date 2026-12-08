@@ -20,7 +20,7 @@ export function createPipeSpanTrace(context) {
     traceStep('pipe-weight', 'Empty pipe weight', 'π/4 × (OD²-ID²) × ρmetal (g/cm³) × g / 1000', {
       odMm: row.odMm, idMm: row.odMm - 2 * row.thicknessMm, thicknessMm: row.thicknessMm, densityGcm3:constants.steelDensityGcm3,
     }, weights.pipeWeightNPerM, 'N/m'),
-    traceStep('insulation-weight', 'Insulation weight', 'π × (OD+tins) × tins × ρins × g / 10⁶', {
+    traceStep('insulation-weight', 'Potential insulation weight', 'π × (OD+tins) × tins × ρins × g / 10⁶', {
       odMm: row.odMm, insulationMm: row.insulationMm, densityKgM3: constants.insulationDensityKgM3,
     }, weights.insulationWeightNPerM, 'N/m'),
     traceStep('water-weight', 'Water weight', 'π/4 × ID² × ρwater × g / 10⁶', {

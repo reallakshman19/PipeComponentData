@@ -132,7 +132,7 @@ export function calculatePipeSpan(userInput = {}, baseConstants = PIPE_SPAN_CONS
   const fluidTrace=rounded.formulaTrace.find(x=>x.id==='fluid-weight');
   if(fluidTrace)fluidTrace.inputs={...fluidTrace.inputs,gravityCase:basis.loadCase,densityKgM3:basis.fluidDensityKgM3};
   rounded.formulaTrace.push({id:'case-modulus',label:'Active case elastic modulus',formula:basis.modulusSource,inputs:{temperatureC:basis.temperatureC,gravityCase:basis.loadCase},result:basis.E,unit:'MPa'},{id:'case-allowable',label:'Active case allowable bending stress',formula:basis.allowableSource,inputs:{temperatureC:basis.temperatureC,gravityCase:basis.loadCase},result:basis.allowableStressNmm2,unit:'MPa'});
-  rounded.formulaTrace.push({id:'gravity-total',label:'Active distributed gravity load',formula:'Metal + active insulation + active fluid + additional load',inputs:{additionalWeightNPerM:basis.addedWeight},result:weights.totalWeightNPerM,unit:'N/m'});
+  rounded.formulaTrace.push({id:'gravity-total',label:'Active distributed gravity load',formula:'Metal + active insulation + active fluid + additional load',inputs:{pipeWeightNPerM:weights.pipeWeightNPerM,activeInsulationWeightNPerM:weights.activeInsulationWeightNPerM,activeFluidWeightNPerM:weights.fluidWeightNPerM,additionalWeightNPerM:basis.addedWeight},result:weights.totalWeightNPerM,unit:'N/m'});
   const it=rounded.formulaTrace.find(x=>x.id==='moment-inertia');
   if(it){it.inputs={odMm:row.odMm,effectiveWallMm:basis.effectiveWallMm,idMm:row.odMm-2*basis.effectiveWallMm};it.label='Effective structural inertia';}
   return rounded;

@@ -11,7 +11,7 @@ export async function loadSpanComponentCatalog(state,root,onLoaded){
 }
 
 export function createPipeSpanActions(state,root,requestRender,defaults){
-  const keys=['continuousSpansCsv','overhangM','supportPositionsCsv','supportLayoutMode','supportOverrides'];
+  const keys=['continuousSpansCsv','overhangM','supportPositionsCsv','supportLayoutMode','supportOverrides','supportIdentityRecords','supportIdentitySequence','supportIdentityDraft','supportIdentityNotice'];
   const snapshot=()=>Object.fromEntries(keys.map(k=>[k,state.spanInput[k]]));
   const undo=[],redo=[];
   const resetHistory=()=>{undo.length=0;redo.length=0;};

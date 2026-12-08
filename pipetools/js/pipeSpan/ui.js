@@ -127,7 +127,7 @@ function resultCards(result) {
 
 function resultTable(result) {
   const rows = [
-    ['Pipe weight', result.pipeWeightNPerM, 'N/m'], ['Insulation weight', result.insulationWeightNPerM, 'N/m'],
+    ['Pipe weight', result.pipeWeightNPerM, 'N/m'], ['Active insulation weight', result.activeInsulationWeightNPerM, 'N/m'],
     ['Active fluid weight', result.fluidWeightNPerM, 'N/m'],['Active fluid density',result.engineering?.fluidDensityKgM3,'kg/m³'],['Case temperature',result.engineering?.temperatureC,'°C'],['Case allowable bending stress',result.constants.allowableStressNmm2,'MPa'], ['Total weight', result.totalWeightNPerM, 'N/m'],
     ['Effective structural wall',result.engineering?.effectiveWallMm,'mm'],['Applied modulus',result.engineering?.E,'MPa'],['Moment of inertia', result.momentOfInertiaCm4, 'cm4'], ['Continuous span', result.continuousDeflectionM, 'm'],
     ['Average span', result.averageDeflectionM, 'm'], ['Fixed span', result.fixedDeflectionM, 'm'],

@@ -47,6 +47,7 @@ export function solvePhysicalBeam(input={}){
     const x0=xs[i],x1=xs[i+1],L=x1-x0,mid=(x0+x1)/2;
     const matched=sections.filter(s=>mid>=s.startMm&&mid<s.endMm);
     if(matched.length>1)return unavailable('UNDEFINED','Overlapping section stiffness intervals.');
+    if(sections.length&&!matched.length)return unavailable('UNDEFINED','Explicit section stiffness is missing for part of the beam.');
     const EI=matched[0]?.EI_Nmm2??input.EI_Nmm2;
     if(!positive(EI))return unavailable('UNDEFINED','Physical EI is missing for part of the beam.');
     const q=-loads.filter(l=>l.chainageMm==null&&mid>=l.startMm&&mid<l.endMm).reduce((v,l)=>v+l.forceN/(l.endMm-l.startMm),0);
