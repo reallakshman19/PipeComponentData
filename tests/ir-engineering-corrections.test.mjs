@@ -159,7 +159,7 @@ test('AdapterGraph explicit host support splits the correct member and merges re
     supports:[{id:'SUP',restraint:{z:true},hostCandidates:[{segmentId:'S2',stationMm:500}]}]};
   const g=graphToCanonicalGeometry(graph);
   assert.equal(g.nodes.length,4);assert.equal(g.segments.length,3);assert.equal(g.sourceNodeMap.b,g.sourceNodeMap.c);
-  const support=g.nodes.find(n=>n.id==='SUP:HOST');near(support.x,1500);assert.equal(support.meta.sketcherSupport.restraint.z,true);
+  const support=g.nodes.find(n=>n.id===g.adapterMapping.supportNodes.SUP);near(support.x,1500);assert.equal(support.meta.sketcherSupport.restraint.z,true);
   graph.ports[1].connectsTo='TERMINAL';const unresolved=graphToCanonicalGeometry(graph);assert.notEqual(unresolved.sourceNodeMap.b,unresolved.sourceNodeMap.c);
 });
 test('tee branch is structurally connected and source mass allocated only once',()=>{
@@ -167,9 +167,9 @@ test('tee branch is structurally connected and source mass allocated only once',
     anchors:[{id:'a',point:[0,0,0]},{id:'b',point:[200,0,0]},{id:'c',point:[100,100,0]}],
     ports:[{id:'p3',componentId:'T',anchorId:'c',role:'TEE_BRANCH_OUT',connectsTo:'TERMINAL'}],
     segments:[{id:'S',componentId:'T',type:'TEE_MAIN_RUN',startAnchorId:'a',endAnchorId:'b'}],supports:[]};
-  const g=graphToCanonicalGeometry(graph);
+  graph.anchors[0].restraint='ANCHOR';const g=graphToCanonicalGeometry(graph,{componentOverrides:{T:{meta:{modulusMPa:200000,thermalStrain:0}}}});
   assert.equal(g.segments.length,3);assert.equal(g.nodes.length,4);
-  near(g.segments.reduce((a,s)=>a+s.meta.massKg,0),12);near(g.segments.find(s=>s.id==='T:BRANCH').diameter,60);
+  const r=solveSpatialFrameKernel(g,{accelerationMmS2:[0,0,0]});near(r.results.physicalOwnerResults['component:T'].dryKg,12);near(r.results.totalMassKg,12);near(g.segments.find(s=>s.meta.branch).diameter,60);
 });
 const arcBenchmark=()=>({unit:'mm',nodes:[{id:'A',x:1000,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:0,y:1000,z:0,restraint:'FREE',meta:{loads:{mz:1e6}}}],
   segments:[{id:'E',type:'ELBOW',startNodeId:'A',endNodeId:'B',diameter:100,thickness:5,meta:{arc:{centerMm:[0,0,0]},modulusMPa:200000,thermalStrain:0,massKg:7}}]});
@@ -187,12 +187,11 @@ test('tapered reducer exact metal volume and axial compliance convergence',()=>{
   const g={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:300,y:0,z:0,restraint:'FREE',meta:{loads:{x:100000}}}],
     segments:[{id:'R',type:'REDUCER',startNodeId:'A',endNodeId:'B',diameter:200,thickness:10,meta:{outletOdMm:100,outletWallMm:5,modulusMPa:200000,thermalStrain:0}}]};
   const expected=100000*300*2/(200000*Math.PI*10*190),mass=Math.PI*300/12*(200**2+200*100+100**2-180**2-180*90-90**2)*7850e-9;
-  let previous=Infinity;
-  for(const reducerSubdivisions of [4,8,16]){
-    const r=solveSpatialFrameKernel(g,{reducerSubdivisions,accelerationMmS2:[0,0,0]}),error=Math.abs(r.results.nodeResults.B.displacement[0]-expected);
-    assert.ok(error<previous);previous=error;near(r.results.totalMassKg,mass);
+  // The production force-based taper integrates compliance; create real subdivisions, not ignored legacy options.
+  for(const n of [1,4,8,16]){const nodes=Array.from({length:n+1},(_,i)=>({id:i===0?'A':i===n?'B':'N'+i,x:300*i/n,y:0,z:0,restraint:i===0?'ANCHOR':'FREE',...(i===n?{meta:{loads:{x:100000}}}:{})}));
+    const segments=Array.from({length:n},(_,i)=>({...g.segments[0],id:'R'+i,startNodeId:nodes[i].id,endNodeId:nodes[i+1].id,diameter:200-100*i/n,thickness:10-5*i/n,meta:{...g.segments[0].meta,outletOdMm:200-100*(i+1)/n,outletWallMm:10-5*(i+1)/n}}));
+    const r=solveSpatialFrameKernel({unit:'mm',nodes,segments},{accelerationMmS2:[0,0,0]});near(r.results.nodeResults.B.displacement[0],expected);near(r.results.totalMassKg,mass);
   }
-  assert.ok(previous/expected<.001);
 });
 const thermalRoutingState=()=>({units:'SI',globals:{ambientTemp:(70-32)*5/9},simpHeader:{temp:(300-32)*5/9,nps:'8',sch:'40.0',mat:'Carbon steels, C ≤ 0.3%',sa:300,startRestraint:'ANCHOR',endRestraint:'ANCHOR'},
   simpSegments:[{id:1,axis:'X',len:10}],pipeCatalogRows:[{id:'D',nps:'8',schedule:'40',odMm:219.1,wallMm:8.5}]});
@@ -300,17 +299,17 @@ test('opt-in legacy bend factors use actual established radius and preserve nomi
 });
 test('finite valve stiffness, rigid end kinematics and equilibrium',()=>{
   const axial=solveSpatialFrameKernel(contactModel({x:1000},null,{componentStiffness:{EA_N:1e7,EIy_Nmm2:2e10,EIz_Nmm2:3e10,GJ_Nmm2:4e10},rigidEndOffsetsMm:[100,200]},'VALVE'),noGravity);
-  near(axial.results.nodeResults.B.displacement[0],.07);near(axial.results.elementResults.P.flexibleLengthMm,700);
+  near(axial.results.nodeResults.B.displacement[0],.07);near(axial.results.componentResults.P.flexibleLengthMm,700);
   const bend=solveSpatialFrameKernel(contactModel({y:1000},null,{rigidEndOffsetsMm:[100,200]},'VALVE'),noGravity);
   near(bend.results.nodeResults.B.displacement[1],1000*(900**3-200**3)/(3*contactE*contactI));
   near(bend.results.nodeResults.A.reaction[5],-1e6,1e-5);
-  assert.throws(()=>solveSpatialFrameKernel(contactModel({},null,{rigidEndOffsetsMm:[600,400]},'VALVE'),noGravity),/positive flexible length/);
+  const invalid=contactModel({},null,{rigidEndOffsetsMm:[600,400]},'VALVE'),partial=solveSpatialFrameKernel(invalid,noGravity);assert.equal(partial.status,'PARTIAL');assert.ok(partial.warnings.some(w=>/positive flexible length/.test(w)));assert.deepEqual(invalid.segments[0].meta.rigidEndOffsetsMm,[600,400]);
 });
 test('eccentric body mass induces correct gravity wrench and section-force jump',()=>{
   const g=contactModel({},null,{massKg:100,massCenter:{positionFraction:.4,offsetLocalMm:[0,50,0]}},'VALVE');
   const r=solveSpatialFrameKernel(g,{accelerationMmS2:[0,0,-10000]});const a=r.results.nodeResults.A.reaction;
   near(r.results.totalMassKg,100);near(a[2],1000);near(a[3],50000);near(a[4],-400000);
-  const sections=r.results.elementResults.P.sectionRecovery.sections.filter(s=>Math.abs(s.positionMm-400)<1e-6);
+  const sections=r.results.componentResults.P.sectionRecovery.sections.filter(s=>Math.abs(s.positionMm-400)<1e-6);
   assert.equal(sections.length,2);near(Math.abs(sections[0].shearZN-sections[1].shearZN),1000);near(Math.abs(sections[0].torsionNmm-sections[1].torsionNmm),50000);
   g.segments[0].meta.rigidEndOffsetsMm=[100,200];g.segments[0].meta.massCenter.positionFraction=.05;
   const arm=solveSpatialFrameKernel(g,{accelerationMmS2:[0,0,-10000]});near(arm.results.nodeResults.A.reaction[4],-50000);near(arm.results.nodeResults.A.reaction[3],50000);near(arm.results.nodeResults.B.displacement[2],0);
@@ -451,7 +450,7 @@ test('multiple case nodal terms retain base loads and honor explicit add/replace
     {nodeId:'B',dof:'y',value:600,mode:'ADD'},{nodeId:'B',dof:'x',value:300,mode:'ADD'}]};
   const r=solveSpatialFrameKernel(g,settings);near(r.results.nodeResults.A.reaction[0],-500);near(r.results.nodeResults.A.reaction[1],-500);
   near(r.results.nodeResults.A.reaction[5],-500000);
-  assert.throws(()=>solveSpatialFrameKernel(g,{...settings,nodeLoadTerms:[{nodeId:'missing',dof:'x',value:1}]}),/target not found/);
+  const partial=solveSpatialFrameKernel(g,{...settings,nodeLoadTerms:[...settings.nodeLoadTerms,{nodeId:'missing',dof:'x',value:1}]});assert.equal(partial.status,'PARTIAL');assert.equal(partial.results.unappliedNodeLoadTerms[0].reason,'target not found');near(partial.results.nodeResults.A.reaction[0],-500);near(partial.results.nodeResults.A.reaction[5],-500000);
 });
 
 import {createEngineeringProject,readEngineeringProject,reviseEngineeringProject,editProjectGeometry,inspectEngineeringProject} from '../src/engine/project/engineeringProject.js';

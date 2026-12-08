@@ -320,8 +320,15 @@ test('IR B2 G2: independent reducer volume, first moment and subdivision-invaria
  const a=Math.PI*(ro*ro-ri*ri),b=2*Math.PI*(ro*doR-ri*diR),c=Math.PI*(doR*doR-diR*diR);
  const volume=L*(a+b/2+c/3),first=L*L*(a/2+b/3+c/4),g=stationModel({outletOdMm:50,outletWallMm:10,densityKgM3:7850});
  g.segments[0].type='REDUCER';
- for(const linearSolver of ['dense','sparse']){
- const r=solveSpatialFrameKernel(g,{linearSolver,accelerationMmS2:[0,0,-10000]});
- near(r.results.componentResults.P.massBreakdown.dryKg,volume*density);near(r.results.nodeResults.A.reaction[2],10*volume*density);near(r.results.nodeResults.A.reaction[4],-10*first*density);
- assert.ok(r.results.globalEquilibrium.every(v=>Math.abs(v)<1e-6));}
+ // Independent virtual-work quadrature for gravity deflection: M(x)=∫x^L q(s)(s-x) ds.
+ const Q0=t=>a*t+b*t*t/2+c*t*t*t/3,Q1=t=>a*t*t/2+b*t*t*t/3+c*t*t*t*t/4;
+ const fn=t=>{const m=10*density*L*L*((Q1(1)-Q1(t))-t*(Q0(1)-Q0(t))),I=Math.PI/4*((ro+doR*t)**4-(ri+diR*t)**4);return m*L*(1-t)/(200000*I)*L;};
+ const N=4096,expected=(fn(0)+fn(1)+Array.from({length:N-1},(_,i)=>(i%2===0?4:2)*fn((i+1)/N)).reduce((x,y)=>x+y,0))/(3*N);
+ for(const n of [1,2,4,8])for(const linearSolver of ['dense','sparse']){
+ const nodes=Array.from({length:n+1},(_,i)=>({id:i===0?'A':i===n?'B':'S'+i,x:L*i/n,y:0,z:0,restraint:i===0?'ANCHOR':'FREE'}));
+ const segments=Array.from({length:n},(_,i)=>{const od=100-50*i/n,wall=5+5*i/n;return {...g.segments[0],id:'P'+i,startNodeId:nodes[i].id,endNodeId:nodes[i+1].id,diameter:od,thickness:wall,meta:{...g.segments[0].meta,outletOdMm:100-50*(i+1)/n,outletWallMm:5+5*(i+1)/n,massOwnerId:'reducer:R'}};});
+ const r=solveSpatialFrameKernel({unit:'mm',nodes,segments},{linearSolver,accelerationMmS2:[0,0,-10000]});
+ near(r.results.physicalOwnerResults['reducer:R'].dryKg,volume*density);near(r.results.nodeResults.A.reaction[2],10*volume*density);near(r.results.nodeResults.A.reaction[4],-10*first*density);
+ near(r.results.nodeResults.B.displacement[2],-expected,1e-6);
+ assert.ok(r.results.globalEquilibrium.every(v=>Math.abs(v)<1e-5));}
 });
