@@ -35,7 +35,7 @@ const state = {
   tablePrefs: { showAllColumns: initialSettings.tableShowAllColumns, compact: initialSettings.tableCompact, layout: initialSettings.pipeSpecLayout },
   spanInput: { ...DEFAULT_SPAN_INPUT, ...initialSettings.pipeSpanDefaults },
   bundleState: createInitialBundleState(initialSettings),
-  search: null, dbIndex: null, dbFamilies: [], currentDbFamily: null,
+  search: null, dbLoadIssues: {}, dbIndex: null, dbFamilies: [], currentDbFamily: null,
   loadedComponent: null, loadingComponent: null, allRows: [], rows: [],
   selectedId: null, selectedRow: null,
   pipeCatalogRows: [], flangeCatalogRows: [], sectionCatalogLoaded: false,
@@ -124,7 +124,8 @@ const actions = {
   },
   handoffToBundle(row) {
     const handoff = toBundleHandoff(row);
-    if (!handoff.ok) return;
+    if (!handoff.ok) { state.handoffWarning = handoff.reason; requestRender(); return; }
+    state.handoffWarning = null;
     state.bundleState = hydrateBundleFromHandoff(state.bundleState, handoff);
     actions.setModule('2D Bundle Calc');
   },
@@ -222,7 +223,9 @@ async function setComponent(value, force = false) {
 }
 
 async function loadFamilyRows(component) {
-  return (await loadComponentRows(component, { root: DATA_ROOT, dbIndex: state.dbIndex })).rows;
+  const result = await loadComponentRows(component, { root: DATA_ROOT, dbIndex: state.dbIndex });
+  state.dbLoadIssues[component] = result.issues || [];
+  return result.rows;
 }
 
 function applyFilters() {

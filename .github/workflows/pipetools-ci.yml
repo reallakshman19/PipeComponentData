@@ -39,7 +39,7 @@ jobs:
         run: npm test
 
       - name: Run PipeTools Section Designer & Math Engine gates
-        run: node --test gates/pipetools-agent-15-section-designer.gate.test.js gates/pipetools-agent-26-engine-validation.gate.test.js
+        run: node --test gates/pipetools-agent-15-section-designer.gate.test.js gates/pipetools-agent-26-engine-validation.gate.test.js tests/ir-engineering-corrections.test.mjs
 
       - name: Validate generated PipeTools DB index
         run: node pipetools/data/sync-db-index.mjs
@@ -74,6 +74,8 @@ jobs:
           cp -R spl2-bundle/. _site/spl2-bundle/
           cp -R src/engine/. _site/src/engine/
           cp -R src/validation/. _site/src/validation/
+          mkdir -p _site/src/db
+          cp src/db/pipeGeometry.js _site/src/db/
           test -f _site/pipetools/index.html
           test -f _site/pipetools/data/db-index.json
           test -f _site/pipetools/data/dxf-symbol-offsets.json

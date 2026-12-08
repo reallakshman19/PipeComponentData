@@ -77,10 +77,10 @@ export function solvePhysicalBeam(input={}){
     reactions={};rotations={};
     for(const s of supports){
       const d=ids.get(s.chainageMm);
+      if(s.fixedRotation===true)rotations[s.siteId]=ku[d+1]-f[d+1];
       if(!active.has(s.siteId)){reactions[s.siteId]=0;continue;}
       if(s.stiffnessNPerMm!=null)reactions[s.siteId]=s.stiffnessNPerMm*(target(s)-u[d]);
       else reactions[s.siteId]=ku[d]-f[d]-supports.filter(t=>t!==s&&t.chainageMm===s.chainageMm&&active.has(t.siteId)&&t.stiffnessNPerMm!=null).reduce((v,t)=>v+t.stiffnessNPerMm*(target(t)-u[d]),0);
-      if(s.fixedRotation===true)rotations[s.siteId]=ku[d+1]-f[d+1];
     }
     const release=supports.filter(s=>active.has(s.siteId)&&!bilateral(s)&&reactions[s.siteId]<-tolN).sort((a,b)=>reactions[a.siteId]-reactions[b.siteId])[0];
     if(release){active.delete(release.siteId);continue;}

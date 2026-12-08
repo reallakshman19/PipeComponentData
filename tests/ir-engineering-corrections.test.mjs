@@ -4,7 +4,7 @@ import { solveContinuousSpanKernel } from '../src/engine/screening/continuousSpa
 import { resolveCatalogPipe } from '../src/engine/props/catalogBridge.js';
 import { calculatePipeSpan } from '../pipetools/js/pipeSpan/calculate.js';
 import { toPipeSpanHandoff, toBundleHandoff } from '../pipetools/js/handoff/pipeHandoff.js';
-import { createInitialBundleState, hydrateBundleFromHandoff } from '../pipetools/js/bundle/bundleState.js';
+import { createInitialBundleState, hydrateBundleFromHandoff, toggleBundleUnits } from '../pipetools/js/bundle/bundleState.js';
 import { convertOut, solveLoop } from '../pipetools/js/bundle/bundleMath.js';
 const near = (a,b,t=1e-6) => assert.ok(Math.abs(a-b)<=t, `${a} != ${b}`);
 const supports = [0,10000,20000].map((chainageMm,i)=>({siteId:String(i),chainageMm,twoWay:true}));
@@ -63,4 +63,27 @@ test('physical beam: springs and settlement',()=>{
   const r=solveContinuousSpanKernel({EI_Nmm2:1e12,supports:[{siteId:'A',chainageMm:0,twoWay:true,stiffnessNPerMm:1000},{siteId:'B',chainageMm:10000,twoWay:true,stiffnessNPerMm:2000,settlementMm:-2}],loads:[{chainageMm:5000,forceN:1000}]});
   assert.equal(r.status,'CALCULATED');near(r.reactionsBySiteId.A,500);near(r.reactionsBySiteId.B,500);
   near(r.supportDisplacementsMm.A,-0.5);near(r.supportDisplacementsMm.B,-2.25);
+});
+
+import { inspectPipeGeometry } from '../src/db/pipeGeometry.js';
+test('source bore is preserved and derived bore is separately calculated',()=>{
+  const row={odMm:559,wallMm:12.7,idMm:559,weightKgPerM:171.55};
+  const r=inspectPipeGeometry(row);
+  near(r.derivedBoreMm,533.6);near(r.sourceBoreMm,559);
+  assert.equal(row.idMm,559);assert.ok(r.warnings.length);
+});
+test('zero thermal expansion and hot modulus are physically meaningful',()=>{
+  const state=createInitialBundleState({bundleUnits:'SI'});
+  const r=solveLoop(state);
+  assert.equal(r.valid,true);
+  near(r.fhotDisplay/r.fxDisplay,r.hotModulusDisplay/r.ecDisplay);
+  near(r.utilization,Math.max(Math.abs(r.saDisplay),Math.abs(r.sbDisplay))/state.loop.stress,1e-5);
+  const zero=solveLoop({...state,loop:{...state.loop,temp:state.globals.ambientTemp}});
+  assert.equal(zero.valid,true);near(zero.fxDisplay,0);near(zero.governingStressDisplay,0);
+});
+test('units round trip preserves original calculation dimensions',()=>{
+  const state=createInitialBundleState({bundleUnits:'SI'});
+  state.loop.s=99.12345678;
+  const back=toggleBundleUnits(toggleBundleUnits(state,'Imperial'),'SI');
+  near(back.loop.s,state.loop.s,1e-10);
 });
