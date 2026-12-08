@@ -15,8 +15,8 @@ const isAnchor=n=>String(n?.restraint??n?.type??'').toUpperCase()==='ANCHOR';
 const explicitRestraint=n=>({...isAnchor(n)?Object.fromEntries(restraintKeys.map(k=>[k,true])):{},...n?.meta?.sketcherSupport?.restraint,...(typeof n?.restraint==='object'?n.restraint:{})});
 function adaptGraph(source,defaults){
  const scale=scaleFor(source.units?.coordinates??source.unit);
- const warnings=[],errors=[],nodes=new Map(),segments=[],anchorAliases={},componentMembers={},supportNodes={};
- const result=()=>({unit:'mm',nodes:[...nodes.values()],segments,adapterMapping:{anchorAliases,componentMembers,supportNodes},warnings,errors});
+ const warnings=[],errors=[],nodes=new Map(),segments=[],junctions=[],anchorAliases={},componentMembers={},supportNodes={};
+ const result=()=>({unit:'mm',nodes:[...nodes.values()],segments,junctions,adapterMapping:{anchorAliases,componentMembers,supportNodes},warnings,errors});
  if(!scale){errors.push('Unsupported coordinate unit '+source.units?.coordinates);return result();}
  const comp=new Map(source.components.map(c=>[c.id,c])),anchor=new Map(),ports=new Map((source.ports??[]).map(p=>[p.id,p]));
  for(const a of source.anchors??[]){const p=xyz(a.point);if(vec(p))anchor.set(a.id,{...a,p:p.map(v=>v*scale)});else errors.push('Invalid anchor coordinates: '+a.id);}
@@ -76,8 +76,11 @@ function adaptGraph(source,defaults){
     if(!(t>0&&t<1)){errors.push(c.id+': branch projection outside tee run; explicit junction required.');continue;}
     const junction=findCut(t),branchOd=numeric(props.meta.branchOdMm??c.derived?.dimensions?.branchOdMm),branchWall=numeric(props.meta.branchWallMm??c.derived?.dimensions?.branchWallMm);
     if(!(branchOd>0&&branchWall>0))warnings.push(c.id+': branch section not supplied; no run-size substitution.');
-    addMember(seg.id+':branch:'+p.id,junction,bn,{...props,diameter:branchOd,thickness:branchWall,meta:{...props.meta,od_mm:branchOd,wall_mm:branchWall,massKg:undefined,branch:true,arc:undefined}});
-    warnings.push(c.id+': tee junction projected to run centreline; local junction compliance and stress not represented.');
+    let branchStart=junction;
+    const compliance=props.meta.branchJunction;
+    if(compliance){const id=seg.id+':junction:'+p.id;branchStart=addNode(id+':branch-side',[junction.x,junction.y,junction.z],{sourceComponentId:c.id});junctions.push({...compliance,id,startNodeId:junction.id,endNodeId:branchStart.id,axis:compliance.axis??sub(bp,[junction.x,junction.y,junction.z]),planeNormal:compliance.planeNormal});}
+    addMember(seg.id+':branch:'+p.id,branchStart,bn,{...props,diameter:branchOd,thickness:branchWall,meta:{...props.meta,od_mm:branchOd,wall_mm:branchWall,massKg:undefined,branch:true,arc:undefined}});
+    warnings.push(c.id+': tee junction projected to run centreline; '+(compliance?'supplied joint stiffness used; local stress requires sourced influence coefficients.':'local junction compliance and stress not represented.'));
    }
   }
   for(const {s,h} of supportBySegment.get(seg.id)??[]){

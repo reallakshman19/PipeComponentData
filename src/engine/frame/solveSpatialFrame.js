@@ -1,3 +1,4 @@
+import {assembleJunctions,recoverJunctions} from './junctionMechanics.js';
 import { prepareComponentMesh,collectComponentResults } from './componentMesh.js';
 import { isRigid,rigidWeight,solveRigidReduced } from './rigidLinks.js';
 import { GRAVITY_MM_S2, UNIT_CONTRACTS } from '../units.js';
@@ -74,6 +75,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     els.push({ s, ix, T, kl, pl, L, sec: mech.sec, mass: mech.mass, E: mech.E, G: mech.G, strain: mech.strain, flex: mech.flex, materialBasis: mech.materialBasis, distributed: q });
   }
 
+  const junctions=assembleJunctions(geometry,index,K,useSparse,addSparse);warnings.push(...junctions.warnings);
   nodes.forEach((n, i) => {
     const meta = n.meta || {};
     const o = settings.nodeOverrides?.[n.id] || {};
@@ -102,7 +104,8 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
   const {u,free,reactions:supportReaction,residual:freeResidualMax,contact}=solved;
   fixed=solved.fixed;
   warnings.push(...contact.warnings);
-  const workDone=els.reduce((total,e)=>{const local=mv(e.T,e.ix.map(i=>u[i])),elastic=dot(local,mv(e.kl,local))/2;
+  const junctionResults=recoverJunctions(junctions.elements,u);
+  const workDone=Object.values(junctionResults).reduce((s,j)=>s+j.energyNmm,0)+els.reduce((total,e)=>{const local=mv(e.T,e.ix.map(i=>u[i])),elastic=dot(local,mv(e.kl,local))/2;
     const EA=e.kl[0][0]*e.L,thermal=EA*e.strain*(local[6]-local[0]),initial=EA*e.strain*e.strain*e.L/2;
     return total+elastic-thermal+initial;},0)+spring.reduce((s,k,i)=>s+k*u[i]*u[i]/2,0);
 
@@ -152,7 +155,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     warnings: [...new Set(warnings)],
     formulaIds: ['EULER_BERNOULLI_3D_12X12', 'SCALED_MIN_DEGREE_LDL', 'VON_MISES_SECTION_RECOVERY'],
     results: {
-      nodeResults, elementResults, totalMassKg: massKg,
+      nodeResults, elementResults,junctionResults,totalMassKg: massKg,
       freeResidualMax, globalEquilibrium: balance,
       pressureThrusts: thrust.records, contact,constraintReactions:solved.constraintReactions??{},rigidResults:Object.fromEntries(Object.entries(solved.rigidResults??{}).map(([id,r])=>[id,{...r,mass:rigidMass[id]}])),strainEnergyNmm:workDone,
       freeDof: free.length, totalDof: nd, solverStatistics: solved.statistics,

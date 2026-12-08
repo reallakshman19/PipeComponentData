@@ -42,7 +42,7 @@ jobs:
         run: node --test gates/pipetools-agent-15-section-designer.gate.test.js gates/pipetools-agent-26-engine-validation.gate.test.js
 
       - name: Run engineering foundation regression tests
-        run: node --test tests/engineering-foundation-a.test.mjs tests/engineering-foundation-b.test.mjs tests/engineering-foundation-c.test.mjs tests/engineering-foundation-d.test.mjs
+        run: node --test tests/engineering-foundation-a.test.mjs tests/engineering-foundation-b.test.mjs tests/engineering-foundation-c.test.mjs tests/engineering-foundation-d.test.mjs tests/engineering-foundation-e.test.mjs
       - name: Validate generated PipeTools DB index
         run: node pipetools/data/sync-db-index.mjs
 
