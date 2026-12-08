@@ -96,7 +96,7 @@ export function extractSpanDrawingModel(result = {}) {
   const totalLoadNPerM = finiteOrNull(result.totalWeightNPerM ?? result.pipeWeightNPerM, 0);
   const bearingLengthMm = finiteOrNull(input.bearingLengthMm ?? constants.bearingLengthMm, 1);
   const bearingWidthMm = finiteOrNull(result.bearingWidthMm ?? input.bearingBaseMmFor42In ?? constants.bearingBaseMmFor42In, 0.1);
-  const service = String(input.service ?? 'VAPOUR').toUpperCase() === 'WATER' ? 'WATER' : 'VAPOUR';
+  const service = input.gravityCase==='EMPTY'?'EMPTY':input.gravityCase==='HYDROTEST'?'HYDROTEST':String(input.service??'VAPOUR').toUpperCase()==='WATER'?'WATER':'VAPOUR';
   const insulation = String(input.insulation ?? 'BARE').toUpperCase() === 'INSULATED' ? 'INSULATED' : 'BARE';
   const material = String(input.material ?? 'CS').toUpperCase() === 'SS' ? 'SS' : 'CS';
   const npsText = finiteOrNull(input.nps ?? row.nps, 0);
@@ -112,6 +112,7 @@ export function extractSpanDrawingModel(result = {}) {
     insulation,
     odMm,
     wallMm,
+    effectiveWallMm:finiteOrNull(result.engineering?.effectiveWallMm,0.000001),
     idMm,
     insulationMm,
     governingSpanM,

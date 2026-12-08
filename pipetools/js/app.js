@@ -191,6 +191,7 @@ async function start() {
     setPipeSpecState: (next) => { pipeSpecState = next; },
     reducePipeSpecState, searchController, loadFamilyRows, applyFilters, syncStateFromPipeSpec, requestRender,
   });
+  if(['Pipe Span','Section Designer','3D Stress & Network','2D Bundle Calc'].includes(state.activeModule))void ensureSectionCatalogLoaded(state,DATA_ROOT,requestRender);
 }
 
 async function setComponent(value, force = false) {

@@ -38,7 +38,8 @@ export function renderContinuousSpanSection(state, pipeSpanResult) {
         <span class="chip">Solution: ${esc(res.status)} (${r.iterations ?? 0} iters)</span>
       </div>
     </div>
-    ${renderPhysicalBeamSvg(model,res,state.settings?.theme??'dark')}
+    <div class="pipe-span-physical-actions"><span>Actual calculated beam · independent vertical scales</span>${res.status==='CALCULATED'?'<button type="button" id="span-export-svg">Download engineering SVG</button>':''}</div>
+    <div class="pipe-span-physical-drawing">${renderPhysicalBeamSvg(model,res,state.settings?.theme??'dark')}</div>
     <table class="pipe-span-table"><thead><tr><th>Support</th><th>Chainage</th><th>Reaction (N)</th><th>Vertical displacement (mm)</th><th>State</th><th>Local bearing estimate (MPa)</th><th>Two-way</th><th>Fix rotation</th><th>Gap (mm)</th><th>Settlement (mm)</th><th>Spring (N/mm)</th></tr></thead><tbody>${rows}</tbody></table>
     ${linkedId?'<p class="muted">Linked line geometry is transferred as a snapshot. Rack anchor bays are not physical support spacing; enter actual supports here.</p>':''}
     <p class="muted">Positive displacement/settlement is upward. Blank spring stiffness means a rigid vertical restraint. Positive force is downward. Local bearing estimate uses actual compression reaction and legacy indentation formula, not shell-code compliance. S1 is a two-way vertical support unless its rotational restraint is selected.</p>
@@ -59,6 +60,12 @@ function supportInput(s,field,value,placeholder='') {
 
 export function bindContinuousSpanEvents(host, state, actions) {
   if (typeof host?.querySelector !== 'function') return;
+  host.querySelector('#span-export-svg')?.addEventListener('click',()=>{
+    const source=host.querySelector('.pipe-span-physical-drawing svg');if(!source)return;
+    const copy=source.cloneNode(true);copy.setAttribute('xmlns','http://www.w3.org/2000/svg');
+    const href=URL.createObjectURL(new Blob([copy.outerHTML],{type:'image/svg+xml'}));
+    const a=document.createElement('a');a.href=href;a.download='pipe-span-engineering.svg';a.click();setTimeout(()=>URL.revokeObjectURL(href),1000);
+  });
   host.querySelectorAll?.('[data-support-field]').forEach(el=>el.addEventListener('change',()=>{
     const id=el.dataset.supportId,field=el.dataset.supportField;
     const value=el.type==='checkbox'?el.checked:el.value===''&&field==='stiffnessNPerMm'?null:el.value===''?null:Number(el.value);

@@ -31,7 +31,7 @@ export function renderPipeElevation(model, c) {
     out.push(svgEl('rect', { x: xStart, y: yBot, width: xEnd - xStart, height: 10, fill: 'url(#psInsulHatch)', stroke: c.insul, 'stroke-width': 0.9, 'stroke-dasharray': '4 2' }));
   }
   out.push(svgEl('rect', { x: xStart, y: yTop, width: xEnd - xStart, height: 36, fill: c.pipeFill, stroke: c.pipeStroke, 'stroke-width': 1.7 }));
-  if (service === 'WATER') {
+  if (service === 'WATER' || service === 'HYDROTEST') {
     out.push(svgEl('rect', { x: xStart + 1, y: yTop + wallRatio, width: xEnd - xStart - 2, height: 36 - wallRatio * 2, fill: c.waterFill }));
   }
   out.push(svgEl('line', { x1: xStart + 2, y1: yTop + wallRatio, x2: xEnd - 2, y2: yTop + wallRatio, stroke: c.bore, 'stroke-width': 1, 'stroke-dasharray': '5 3' }));
@@ -106,18 +106,20 @@ export function renderSupportsAndDims(model, spanLabel, refLabel, c) {
 export function renderSectionAndTitleBlock(model, spanText, wallLabel, c) {
   const cx = 592;
   const cy = 128;
-  const rOd = 36;
+  const insulationRatio=model.insulation==='INSULATED'&&model.odMm>0?2*(model.insulationMm??0)/model.odMm:0;
+  const rOd=Math.min(36,50/(1+insulationRatio));
   const ring = model.odMm && model.wallMm ? model.wallMm / model.odMm * rOd * 2 : 7;
   const rId = rOd - ring;
   const out = [];
   out.push(svgEl('text', { x: 508, y: 30, fill: c.title, 'font-size': 10.5, 'font-weight': 700 }, 'SECTION A-A'));
   out.push(svgEl('text', { x: 508, y: 42, fill: c.sub, 'font-size': 8 }, 'PIPE SECTION · WALL TO SCALE'));
   if (model.insulation === 'INSULATED') {
-    out.push(svgEl('circle', { cx, cy, r: rOd + 9, fill: 'url(#psInsulHatch)', stroke: c.insul, 'stroke-width': 1, 'stroke-dasharray': '4 2' }));
+    out.push(svgEl('circle', { cx, cy, r: rOd*(1+insulationRatio), fill: 'url(#psInsulHatch)', stroke: c.insul, 'stroke-width': 1, 'stroke-dasharray': '4 2' }));
   }
   out.push(svgEl('circle', { cx, cy, r: rOd, fill: c.pipeFill, stroke: c.pipeStroke, 'stroke-width': 1.6 }));
   out.push(svgEl('circle', { cx, cy, r: rOd, fill: 'url(#psSteelHatch)', opacity: 0.75 }));
-  out.push(svgEl('circle', { cx, cy, r: rId, fill: model.service === 'WATER' ? c.waterFill : c.bg, stroke: c.pipeStroke, 'stroke-width': 1.1 }));
+  out.push(svgEl('circle', { cx, cy, r: rId, fill: ['WATER','HYDROTEST'].includes(model.service) ? c.waterFill : c.bg, stroke: c.pipeStroke, 'stroke-width': 1.1 }));
+  if(model.effectiveWallMm!=null&&model.wallMm!=null&&model.effectiveWallMm<model.wallMm&&model.odMm>0)out.push(svgEl('circle',{cx,cy,r:rOd*(1-2*model.effectiveWallMm/model.odMm),fill:'none',stroke:c.cut,'stroke-dasharray':'3 2','stroke-width':1}));
   out.push(svgEl('line', { x1: cx - 50, y1: cy, x2: cx + 50, y2: cy, stroke: c.center, 'stroke-width': 0.8, 'stroke-dasharray': '8 3 2 3' }));
   out.push(svgEl('line', { x1: cx, y1: cy - 48, x2: cx, y2: cy + 68, stroke: c.center, 'stroke-width': 0.8, 'stroke-dasharray': '8 3 2 3' }));
   out.push(dimChain(cx - rOd, 68, cx + rOd, `OD ${formatDimension(model.odMm, 'mm')}`, c));

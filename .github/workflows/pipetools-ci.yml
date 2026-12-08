@@ -98,3 +98,30 @@ jobs:
           test -f _site/spl2-bundle/spl2_master.html
           test -f _site/spl2-bundle/css/app.css
           test -f _site/spl2-bundle/js/spl2/spl2_master.js
+
+  browser-pipe-span:
+    name: Pipe Span Chromium engineering interaction
+    runs-on: windows-latest
+    env:
+      PIPE_SPAN_TEST_DIR: 'D:\pipe-span-ir'
+      PLAYWRIGHT_BROWSERS_PATH: 'D:\pipe-span-ir\browsers'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+      - name: Install browser test tooling
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force $env:PIPE_SPAN_TEST_DIR | Out-Null
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install chromium
+      - name: Exercise actual Pipe Span browser controls and SVG
+        run: node tests/pipe-span-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pipe-span-engineering-drawings
+          path: |
+            D:/pipe-span-ir/*.png
+            D:/pipe-span-ir/*.svg

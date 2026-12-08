@@ -1,4 +1,4 @@
-import {resolveSpanCatalogRow,resolveSpanEngineeringBasis} from './engineeringBasis.js';
+import {catalogSpanRows,resolveSpanCatalogRow,resolveSpanEngineeringBasis} from './engineeringBasis.js';
 import {
   DEFAULT_PIPE_SPAN_INPUT, FEED_REFERENCE_SPAN_M, PIPE_SPAN_CONSTANT_FIELDS,
   PIPE_SPAN_CONSTANTS, PIPE_SPAN_ROWS, QMS_REFERENCE,
@@ -129,6 +129,9 @@ export function calculatePipeSpan(userInput = {}, baseConstants = PIPE_SPAN_CONS
   rounded.warnings = [...basis.warnings,'Legacy span coefficients and reference tables have not been independently verified against the original workbook or current standard. Density, modulus and stress limits are editable assumptions.'];
   rounded.engineering = { ...basis, geometryBasis:input.customRow?'EXPLICIT_OR_TRANSFERRED':input.geometrySource==='DB'?row.geometryBasis:'LEGACY_REFERENCE', totalWeightNPerM:weights.totalWeightNPerM,momentOfInertiaMm4:mi*10000,sectionModulusMm3:mi*10000/(row.odMm/2),governingSpanM:governingSpan };
   rounded.formulaTrace = createRoundedTrace(row, constants, raw, input.beamMethod);
+  const fluidTrace=rounded.formulaTrace.find(x=>x.id==='fluid-weight');
+  if(fluidTrace)fluidTrace.inputs={...fluidTrace.inputs,gravityCase:basis.loadCase,densityKgM3:basis.loadCase==='EMPTY'?0:basis.loadCase==='HYDROTEST'?basis.testDensity:input.service==='WATER'?constants.waterDensityKgM3:constants.vapourDensityKgM3};
+  rounded.formulaTrace.push({id:'gravity-total',label:'Active distributed gravity load',formula:'Metal + active insulation + active fluid + additional load',inputs:{additionalWeightNPerM:basis.addedWeight},result:weights.totalWeightNPerM,unit:'N/m'});
   const it=rounded.formulaTrace.find(x=>x.id==='moment-inertia');
   if(it){it.inputs={odMm:row.odMm,effectiveWallMm:basis.effectiveWallMm,idMm:row.odMm-2*basis.effectiveWallMm};it.label='Effective structural inertia';}
   return rounded;
@@ -137,15 +140,15 @@ export function calculatePipeSpan(userInput = {}, baseConstants = PIPE_SPAN_CONS
 export function calculatePipeSpanDetailRows(userInput = {},assets={}) {
   const input = normalizePipeSpanInput(userInput);
   const constants = pipeSpanConstantsFromInput(input);
-  const matching = PIPE_SPAN_ROWS.filter((row) => scheduleKey(row.schedule) === scheduleKey(input.schedule));
-  const scheduleRows = matching;
+  const catalog=input.geometrySource==='DB'?catalogSpanRows(assets.pipeRows??[]):PIPE_SPAN_ROWS;
+  const scheduleRows=catalog.filter(row=>scheduleKey(row.schedule)===scheduleKey(input.schedule));
   if(calculatePipeSpan(input,undefined,assets).status!=='CALCULATED')return [];
   return scheduleRows.map((row) => {
-    const r = calculatePipeSpan({ ...input, customRow: null, geometrySource:'LEGACY', nps: row.nps, schedule: row.schedule, insulationThicknessMm:input.insulationThicknessMm }, constants);
+    const r = calculatePipeSpan({ ...input, customRow: null, nps: row.nps, schedule: row.schedule, insulationThicknessMm:input.insulationThicknessMm }, constants,assets);
     const feedM = FEED_REFERENCE_SPAN_M[row.nps] ?? null;
     const bsContinuous = Math.min(r.continuousDeflectionM, r.continuousStressM);
-    return { pipeSize: row.nps, pipeOdMm: row.odMm, schedule: row.schedule, thicknessMm: row.thicknessMm,
-      insulationMm: row.insulationMm, pipeWeightNPerM: r.pipeWeightNPerM,
+    return { pipeSize: row.nps, pipeOdMm: r.row.odMm, schedule: row.schedule, thicknessMm: r.row.thicknessMm,
+      status:r.status, source:r.row.source??r.engineering?.geometryBasis??null, insulationMm: r.row.insulationMm, pipeWeightNPerM: r.pipeWeightNPerM,
       insulationWeightNPerM: r.insulationWeightNPerM, waterWeightNPerM: r.waterWeightNPerM,
       bearingWidthMm: r.bearingWidthMm, momentOfInertiaCm4: r.momentOfInertiaCm4,
       indentationSpanM: r.indentationSpanM, simplyDeflectionM: r.simplyDeflectionM, simplyStressM: r.simplyStressM,

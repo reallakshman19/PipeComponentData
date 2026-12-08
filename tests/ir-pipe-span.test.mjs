@@ -122,3 +122,20 @@ test('actual bearing estimate uses signed support compression, not average span 
   assert.equal(supportBearingStressMPa(-R,r.row,r),0);
   assert.equal(supportBearingStressMPa(undefined,r.row,r),null);
 });
+
+test('overhang reactions and signed hogging diagram satisfy independent global statics',()=>{
+  const r=calculatePipeSpan(input),m=buildContinuousSpanModel({continuousSpansCsv:'4',overhangM:2},r),b=solvePhysicalBeam(m.solverInput),q=w/1000;
+  assert.equal(b.status,'CALCULATED');near(b.reactionsBySiteId['S1 (Anchor)'],1500*q,1e-6);near(b.reactionsBySiteId.S2,4500*q,1e-6);
+  const p=buildPhysicalPlot(m,b);near(p.extremes.momentNmm.min.momentNmm,-q*2000**2/2,1e-4);near(p.extremes.momentNmm.max.momentNmm,q*1500**2/2,1e-4);
+  near(b.forceResidualN,0,1e-6);near(b.unresolvedMomentNmm,0,1e-4);
+});
+test('released intermediate bearing has zero reaction and no fabricated support force in SVG',()=>{
+  const r=calculatePipeSpan(input),m=buildContinuousSpanModel({continuousSpansCsv:'4,4',overhangM:0,supportOverrides:{S2:{gapMm:100}}},r),b=solvePhysicalBeam(m.solverInput);
+  assert.equal(b.status,'CALCULATED');assert.ok(b.releasedSiteIds.includes('S2'));near(b.reactionsBySiteId.S2,0);
+  const drawing=renderPhysicalBeamSvg(m,b);assert.match(drawing,/data-support-id="S2" data-reaction-n="0" data-released="true"/);
+});
+test('DB detailed comparison uses exact DB geometry and actual insulation override',()=>{
+  const assets={pipeRows:[{id:'a',nps:'12',schedule:'40',odMm:323.8,wallMm:10.31},{id:'b',nps:'8',schedule:'40',odMm:219.1,wallMm:8.18}]};
+  const rows=calculatePipeSpanDetailRows({nps:12,schedule:'40',geometrySource:'DB',insulationThicknessMm:55,insulation:'INSULATED'},assets);
+  assert.equal(rows.length,2);near(rows.find(r=>r.pipeSize===12).thicknessMm,10.31);near(rows.find(r=>r.pipeSize===12).insulationMm,55);
+});

@@ -50,7 +50,7 @@ export function pipeSpanSvg(result = {}, options = {}) {
   const wallText = formatDimension(model.wallMm, 'mm');
 
   const labels = {
-    titleText: 'Pipe Span Engineering Sketch',
+    titleText: 'Pipe Span Engineering Sketch (spacing reference)',
     spanLabel: `Governing span ${spanText}`,
     refLabel: `Ref. ${refText}`,
     wallLabel: `Wall ${wallText}`,
