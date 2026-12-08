@@ -14,7 +14,7 @@ Prevent incorrect selection of nominal size, class, connection and subtype. Pres
 | Item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
 | R01 query and filtering | P0 | VALIDATED | 3 | 55 query oracles, source/index and dashboard parity; packaged browser passed |
-| R02 property resolver | P0 | IN_PROGRESS | 4 | wafer bolting omissions |
+| R02 property resolver | P0 | IMPLEMENTED | 4 | wafer bolting omissions |
 | R03 catalog health | P0 | NOT_STARTED | future | mismatched inventory scopes |
 | R04–R07 | P1/P0 | NOT_STARTED | future | audit register |
 
@@ -28,7 +28,7 @@ Prevent incorrect selection of nominal size, class, connection and subtype. Pres
 | ISS-005 | defect | P0 | IMPLEMENTED | duplicated search and dashboard predicates | Yes |
 | ISS-006 | defect | P1 | IMPLEMENTED | compound reducer selector exposes only large size | Yes |
 | ISS-007 | defect | P0 | IMPLEMENTED | index failure silently restricts search | Yes, warning |
-| ISS-008 | defect | P0 | ACCEPTED | inconsistent property units/coverage | R02 |
+| ISS-008 | defect | P0 | IMPLEMENTED | inconsistent property units/coverage | R02 |
 | ISS-009 | defect | P0 | DEFERRED | index coverage labelled source health, cache conflicts | R03 |
 | ISS-010 | defect | P0 | DEFERRED | handoff geometry not consumed by bundle | R06 |
 | IMP-001 | improvement | P1 | DEFERRED | family columns and native dimension semantics | R04/R05 |
@@ -63,3 +63,6 @@ RISK-001 remains investigating: rapid asynchronous manual/search races not expli
 
 ## Stage 4 — R02 engineering intent, before implementation
 Main unchanged; PR head dfc2b3bac6baf5ab0a85cda6c803902e35322e9f, all five exact-head workflows completed successfully (48145164642, 48145164427, 48145164494, 48145164486, 48145164381). Continue the same PR, not a parallel dependent branch. R02: one canonical fact constructor with raw value, formatted value, units, source row/column, basis, applicability; retain established native DXF slot keys and exact path attribution. Table and inspector must select active construction F2F/mass, not first non-null alternative; pitch diameter must never substitute for OD. Preserve every source-backed property (including nulls) in structured inspector and dock. Keep 43 existing drawing bindings and engineering source values intact. Add real catalog tests across 35 packs and actual browser selected-row witnesses. R03 cache/health, R04 expanded columns, R05 detailed drawing mapping, R06 solver handoff remain separate. No merge authorized.
+
+### R02 implementation and direct evidence
+Shared fact construction now records raw source value, display precision, units, applicability, basis, source row/column/cell. Table, inspector, specification dock and native SVG slot selection consume shared property logic. Actual 35 normalized pack direct inspection: 10,741 unique records, 59,579 property facts before projected reducer enrichment, 7,730 unavailable, zero raw-value or kg/mm mismatches. Gate RF 140 mm/6 kg, alternatives 151 mm/140 mm/11 mm/5 kg; wafer bolting 127 mm/14 mm/1/2 in, raw ID 48.41875; six-inch pipe 28.26 kg/m. First R02 CI ad1f145: core CI and DXF QA and source expansion passed; PipeTools CI failed obsolete helper-name assertion, browser 6/258 failed reducer provenance title label (CSV row changed to Source row), no collisions/clipping/hidden body. Corrected semantic tests and CSV provenance wording; new integrated tests pending. No source changes. Existing R01 tests retained.

@@ -111,7 +111,7 @@ export function formatWeightValue(value) {
 
 export function formatFact(fact) {
   if (!fact || fact.value == null || fact.value === '') return '—';
-  const val = cleanNumber(fact.value);
+  const val = fact.unit==='in' && typeof fact.value==='string' ? fact.value.replace(/^0\+/,'').replaceAll('+',' ') : cleanNumber(fact.value);
   return fact.unit ? `${val} ${fact.unit}` : String(val);
 }
 
@@ -169,7 +169,7 @@ export function primaryWeightFact(row={}) {
   if(family==='VALVE') {
     const end=String(row.endType??row.endConnection??'').toUpperCase().replace(/[\s_-]/g,'');
     const label=end==='FLANGED'?'RF/RTJ weight':['BW','BUTTWELD'].includes(end)?'BW weight':['WAFER','LUG'].includes(end)?'Wafer wt':null;
-    return facts.find(f=>f.label===label)??facts.find(f=>f.label==='Weight')??null;
+    return facts.find(f=>f.label===label&&f.applicability!=='ALTERNATIVE')??facts.find(f=>f.label==='Weight')??null;
   }
   return facts.find(f=>f.label==='Weight')??facts.find(f=>f.applicability!=='ALTERNATIVE')??null;
 }

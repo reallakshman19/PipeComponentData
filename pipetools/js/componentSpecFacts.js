@@ -17,7 +17,7 @@ export function componentPropertyFacts(row={}) {
   if(!fact)return;
   // Only collapse a genuinely identical repeated leaf; distinct engineering
   // paths (e.g. flange OD vs pipe OD) always remain separate.
-  if(result.some(f=>f.path.split('.').at(-1)===key&&f.rawValue===fact.rawValue&&f.unit===fact.unit&&f.sourceColumn===fact.sourceColumn&&f.basis===fact.basis))return;
+  if(result.some(f=>f.path.split('.').at(-1)===key&&f.rawValue===fact.rawValue&&f.unit===fact.unit&&f.sourceColumn===fact.sourceColumn&&f.basis===fact.basis&&f.source===fact.source&&f.sourceRowNumber===fact.sourceRowNumber&&f.sourceCell===fact.sourceCell))return;
   used.add(path);result.push(fact);
  }
  for(const [key,raw] of Object.entries(row))if(propertyUnit(key,raw)||known.has(key))add(key,key,raw);

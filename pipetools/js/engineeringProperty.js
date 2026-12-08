@@ -7,7 +7,7 @@ const labels={
  emptyPipeKgPerM:'Weight / m',pipeKgPerM:'Weight / m',kgPerM:'Weight / m',
  smallEndOdMm:'Small OD',largeEndOdMm:'Large OD',ringNo:'Ring no.',
  boltSizeUnc:'Bolt size UNC',boltDiaUnc:'Bolt dia UNC',boltCount:'Bolt count',
- boltDiaMm:'Bolt dia',boltLengthMm:'Bolt length',momentOfInertiaSource:'Moment of inertia (source)',
+ boltDiaMm:'Bolt dia',boltLengthMm:'Bolt length',boltSizeMetric:'Bolt size metric',momentOfInertiaSource:'Moment of inertia (source)',
  pitchDiaMm:'Pitch dia',odMm:'OD',outerDiaMm:'OD',flangeOdMm:'OD',innerDiaMm:'ID',idMm:'ID',
  };
 export const readPropertyPath=(row,path)=>String(path).split('.').reduce((o,k)=>o?.[k],row);
@@ -63,5 +63,5 @@ export function makePropertyFact(row,path,options={}) {
 }
 export function propertyTitle(fact) {
  return [fact.path,fact.basis,fact.applicability==='ALTERNATIVE'?'Alternative construction':'',fact.source,
-  fact.sourceRowNumber!=null?'Source row '+fact.sourceRowNumber:'',fact.sourceColumn,fact.sourceCell,fact.sourceIssue].filter(Boolean).join(' · ');
+  fact.sourceRowNumber!=null?(/\.csv$/i.test(fact.source??'')?'CSV row ':'Source row ')+fact.sourceRowNumber:'',fact.sourceColumn,fact.sourceCell,fact.sourceIssue].filter(Boolean).join(' · ');
 }
