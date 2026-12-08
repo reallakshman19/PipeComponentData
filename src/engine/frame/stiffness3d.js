@@ -69,7 +69,7 @@ export function localConsistentLoads(L, q, EA, strain) {
 
 export function resolveSegmentMechanics(seg, L, settings = {}) {
   const sec = sectionForSegment(seg, settings);
-  const mass = massForSegment(seg, L, settings);
+  const mass = massForSegment(seg, seg.meta?.physicalLengthMm??L, settings);
   const meta = seg.meta || {};
   const tOp = meta.tOperate ?? settings.tOperate ?? 70;
   const tInst = meta.tInstall ?? settings.tInstall ?? 70;

@@ -1,3 +1,4 @@
+import { prepareComponentMesh,collectComponentResults } from './componentMesh.js';
 import { solveSpatialContact } from './spatialContact.js';
 import { GRAVITY_MM_S2, UNIT_CONTRACTS } from '../units.js';
 import { addSparse, sparseMatrix } from './sparseLdl.js';
@@ -18,7 +19,7 @@ function normalizeMomentKeys(nodeLoads = {}, caseLoads = {}) {
   return { ...norm(nodeLoads), ...norm(caseLoads) };
 }
 
-export function solveSpatialFrameKernel(geometry, settings = {}) {
+function solvePreparedSpatialFrame(geometry, settings = {}) {
   const warnings = ['Linear elastic 3D Euler-Bernoulli members; contact/friction is axis-aligned single-increment only; no piping code stress checks.'];
   const nodes = geometry.nodes || [];
   const segments = geometry.segments || [];
@@ -115,7 +116,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
       sectionRecovery,
       nominalMaxEquivalentStressMPa: sectionRecovery.governing.nominalEquivalentStressMPa,
       governingPositionMm: sectionRecovery.governing.positionMm,
-      type: e.s.type, lengthMm: e.L, localEndForces: q,
+      id:e.s.id,type: e.s.type, lengthMm: e.L, localEndForces: q,
       areaMm2: e.sec.A, inertiaMm4: e.sec.I, mass: e.mass, E_MPa: e.E, G_MPa: e.G, strain: e.strain, materialBasis: e.materialBasis,
     }];
   }));
@@ -148,4 +149,13 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
       freeDof: free.length, totalDof: nd, solverStatistics: solved.statistics,
     },
   };
+}
+
+export function solveSpatialFrameKernel(geometry,settings={}){
+ const prepared=prepareComponentMesh(geometry,settings);
+ const out=solvePreparedSpatialFrame(prepared.geometry,settings);
+ out.warnings=[...new Set([...out.warnings,...prepared.warnings])];
+ out.results.componentResults=collectComponentResults(out.results,prepared.map);
+ out.results.componentMesh=prepared.map;
+ return out;
 }

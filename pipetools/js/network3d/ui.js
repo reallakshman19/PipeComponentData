@@ -46,7 +46,7 @@ export function renderNetwork3dStrip(host, state, actions) {
     </select></label>
     <label>Solver Kernel <select class="seg-select" id="n3d-solver">
       <option value="spatial-frame-3d" ${n3.solverId === 'spatial-frame-3d' ? 'selected' : ''}>6-DOF Spatial Frame FEA</option>
-      <option value="gc3d-cantilever" ${n3.solverId === 'gc3d-cantilever' ? 'selected' : ''}>3D Guided Cantilever + SIF</option>
+      <option value="gc3d-cantilever" ${n3.solverId === 'gc3d-cantilever' ? 'selected' : ''}>Thermal Frame Screening</option>
       <option value="branch-screening" ${n3.solverId === 'branch-screening' ? 'selected' : ''}>Branch / Tee Screening</option>
       <option value="simplified-2d" ${n3.solverId === 'simplified-2d' ? 'selected' : ''}>2D Planar Screening</option>
     </select></label>
@@ -108,7 +108,7 @@ function renderNetworkSvg(geom, res, allowPsi) {
   const vb = `${Math.min(...xs) - spanX * 0.14} ${Math.min(...ys) - spanY * 0.18} ${spanX * 1.28} ${spanY * 1.36}`;
   const u = Math.max(60, spanX * 0.015);
   const allowMPa = allowPsi * 0.00689476;
-  const feEls = res?.results?.elementResults || {};
+  const feEls = res?.results?.componentResults || res?.results?.elementResults || {};
   const gcLegs = Object.fromEntries((res?.results?.legResults || []).map((l) => [l.segmentId, l]));
 
   const linesHtml = segs.map((s) => {

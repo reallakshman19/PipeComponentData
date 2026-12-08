@@ -1,0 +1,60 @@
+import { cross,dot } from './stiffness3d.js';
+const vec=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
+const sub=(a,b)=>a.map((v,i)=>v-b[i]);
+const add=(a,b)=>a.map((v,i)=>v+b[i]);
+const mul=(a,s)=>a.map(v=>v*s);
+const norm=v=>Math.hypot(...v);
+const xyz=n=>[n.x,n.y,n.z];
+const point=(id,p,meta={})=>({id,x:p[0],y:p[1],z:p[2],restraint:'FREE',meta});
+export function prepareComponentMesh(geometry,settings={}){
+ const nodes=[...(geometry.nodes??[])],segments=[],map={},warnings=[];
+ const byId=new Map(nodes.map(n=>[n.id,n])),ids=new Set((geometry.segments??[]).map(s=>s.id));
+ const reserve=(id,set)=>{if(set.has(id))throw Error('Generated mesh ID conflicts with source ID: '+id);set.add(id);return id;};
+ const nodeIds=new Set(byId.keys());
+ for(const s of geometry.segments??[]){
+  const meta=s.meta??{},type=String(s.type??'PIPE').toUpperCase(),a=byId.get(s.startNodeId),b=byId.get(s.endNodeId);
+  if(!a||!b)throw Error('Missing endpoint for '+s.id);
+  const arc=meta.arc;
+  if(arc){
+   if(!['BEND','ELBOW','PIPE'].includes(type))throw Error('Arc geometry is not a bend on '+s.id);
+   if(!vec(arc.centerMm)||!vec(arc.normal)||!Number.isFinite(arc.sweepRad)||Math.abs(arc.sweepRad)<1e-8||Math.abs(arc.sweepRad)>=2*Math.PI)throw Error('Invalid circular arc on '+s.id);
+   const c=arc.centerMm,n=mul(arc.normal,1/norm(arc.normal)),u=sub(xyz(a),c),R=norm(u),v=cross(n,u);
+   if(!Number.isFinite(R)||!(R>0)||!vec(n)||Math.abs(dot(n,u))>1e-7*R)throw Error('Invalid arc plane on '+s.id);
+   const at=t=>add(c,add(mul(u,Math.cos(t*arc.sweepRad)),mul(v,Math.sin(t*arc.sweepRad))));
+   if(norm(sub(at(1),xyz(b)))>Math.max(1e-5,R*1e-7))throw Error('Arc end does not agree with centre, axis and sweep on '+s.id);
+   const maxAngle=meta.arcMaxAngleDeg??settings.arcMaxAngleDeg??5;
+   if(!Number.isFinite(maxAngle)||maxAngle<=0||maxAngle>45)throw Error('Arc mesh angle must be in (0,45] degrees.');
+   const count=Math.max(2,Math.ceil(Math.abs(arc.sweepRad)*180/Math.PI/maxAngle));
+   if(count>4096)throw Error('Arc mesh exceeds 4096 members; increase mesh angle.');
+   const factor=meta.bendingFlexibility??settings.bendingFlexibility??1;
+   const sif=meta.bendingStressFactor??settings.bendingStressFactors?.[type]??1;
+   if(meta.bendingFlexibility==null||meta.bendingStressFactor==null)warnings.push(s.id+': curved beam uses explicit/global stiffness and stress factors where provided; unity is nominal straight-section mechanics, not a code elbow factor.');
+   let prev=s.startNodeId;const children=[];
+   for(let i=1;i<=count;i++){
+    const next=i===count?s.endNodeId:reserve(s.id+'::arc-node:'+i,nodeIds);
+    if(i<count)nodes.push(point(next,at(i/count)));
+    const id=reserve(s.id+'::arc:'+i,ids);
+    const m={...meta,arc:undefined,bendingFlexibility:factor,bendingStressFactor:sif,physicalLengthMm:R*Math.abs(arc.sweepRad)/count};
+    if(meta.massKg!=null)m.massKg=meta.massKg/count;
+    segments.push({...s,id,startNodeId:prev,endNodeId:next,type:'PIPE',meta:m});
+    children.push(id);prev=next;
+   }
+   map[s.id]={children,kind:'CIRCULAR_ARC_MESH',radiusMm:R,sweepRad:arc.sweepRad,lengthMm:R*Math.abs(arc.sweepRad),meshAngleDeg:Math.abs(arc.sweepRad)*180/Math.PI/count};
+  }else{
+   if(['ELBOW','BEND','TEE','OLET','VALVE','FLANGE','RIGID'].includes(type)&&!meta.bendingFlexibility&&!meta.stiffnessFactor)warnings.push(s.id+': '+type+' represented by straight-member section stiffness; supply component geometry or sourced stiffness data.');
+   segments.push(s);map[s.id]={children:[s.id],kind:type==='REDUCER'?'TAPERED_MEMBER':'STRAIGHT_MEMBER'};
+  }
+ }
+ return {geometry:{...geometry,nodes,segments},map,warnings};
+}
+export function collectComponentResults(result,map){
+ const records={};
+ for(const [id,m] of Object.entries(map)){
+  const children=m.children.map(k=>result.elementResults[k]).filter(Boolean);
+  if(!children.length)continue;
+  const governing=children.reduce((a,b)=>b.nominalMaxEquivalentStressMPa>a.nominalMaxEquivalentStressMPa?b:a);
+  records[id]={...m,nominalMaxEquivalentStressMPa:governing.nominalMaxEquivalentStressMPa,governingMemberId:governing.id??m.children[children.indexOf(governing)],
+    lengthMm:m.lengthMm??children.reduce((s,e)=>s+e.lengthMm,0),massKg:children.reduce((s,e)=>s+e.mass.totalKg,0)};
+ }
+ return records;
+}
