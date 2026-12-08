@@ -78,3 +78,22 @@ export function toNozzleLoads(wrench, pointMm, orientation) {
     pointMm: shifted.pointMm,
   };
 }
+
+/** Pipe-on-equipment wrench at the selected physical member end.
+ * The end vector is the force acting ON the member; negate it and rotate from
+ * the member basis to global axes. Pressure membrane traction is not inserted.
+ */
+export function fromFrameMemberEnd(frame,geometry,memberId,end){
+  if(!frame||frame.status!=='CALCULATED'||frame.results?.contactConverged===false)throw Error('Complete frame member end unavailable.');
+  if(!['START','END'].includes(end))throw Error('Select START or END of a physical member.');
+  const source=geometry?.segments?.find(s=>s.id===memberId);
+  if(!source)throw Error('Source member not found: '+memberId);
+  const nodeId=end==='START'?source.startNodeId:source.endNodeId;
+  const node=geometry.nodes?.find(n=>n.id===nodeId);
+  const matches=Object.values(frame.results?.elementResults??{}).filter(e=>e.sourceMemberId===memberId&&(end==='START'?e.startNodeId:e.endNodeId)===nodeId);
+  if(matches.length!==1||!node)throw Error('Physical member-end mapping is ambiguous or unavailable: '+memberId);
+  const e=matches[0],v=e.localEndForces,i=end==='START'?0:6;
+  if(!isVec(v,12)||!Array.isArray(e.localAxes)||e.localAxes.length!==3)throw Error('Invalid local member wrench.');
+  const global=local=>[0,1,2].map(j=>-e.localAxes.reduce((sum,a,k)=>sum+a[j]*local[k],0));
+  return {forceN:global(v.slice(i,i+3)),momentNmm:global(v.slice(i+3,i+6)),pointMm:[node.x,node.y,node.z],source:'MEMBER_ON_EQUIPMENT',memberId,end,nodeId};
+}

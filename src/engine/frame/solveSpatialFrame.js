@@ -1,4 +1,4 @@
-import { pressureAtLoadFactor, pressureCombinedStress } from './pressureStress.js';
+import { pressureAtLoadFactor, recoverPressureCombined } from './pressureStress.js';
 import { resolveNodeContacts, solveContactSystem } from './contact3d.js';
 import { expandFittingGeometry } from '../adapters/fittingGeometry.js';
 import { GRAVITY_MM_S2, UNIT_CONTRACTS } from '../units.js';
@@ -36,6 +36,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
   const segments = geometry.segments || [];
   const index = new Map(nodes.map((n, i) => [n.id, i]));
   const thermalOnly=settings.loadCase==='THERMAL_ONLY';
+  for(const term of settings.nodeLoadTerms??[])if(!index.has(term.nodeId))throw Error('Case nodal load target not found: '+term.nodeId);
   const g = thermalOnly?[0,0,0]:(settings.accelerationMmS2 ?? [0, 0, -GRAVITY_MM_S2]);
   const nd = 6 * nodes.length;
   const useSparse = settings.linearSolver === 'sparse' || (settings.linearSolver !== 'dense' && nd >= (settings.sparseThresholdDof ?? 180));
@@ -80,6 +81,12 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
     const o = settings.nodeOverrides?.[n.id] || {};
     const r = restraintOf(n);
     const loads = thermalOnly?{}:normalizeMomentKeys(meta.loads, o.loads);
+    if(!thermalOnly)for(const term of settings.nodeLoadTerms??[]){
+      if(term.nodeId!==n.id)continue;
+      const key=({mx:'rx',my:'ry',mz:'rz'})[term.dof]??term.dof;
+      if(!DOF_KEYS.includes(key)||!Number.isFinite(term.value)||!['ADD','REPLACE'].includes(term.mode??'ADD'))throw Error('Invalid case nodal load term at '+n.id);
+      loads[key]=(term.mode??'ADD')==='REPLACE'?term.value:(loads[key]??0)+term.value;
+    }
     const springs = { ...(meta.springs || {}), ...(o.springs || {}) };
     const movement = { ...(meta.movement || {}), ...(o.movement || {}) };
     const nodeMass = o.massKg ?? meta.massKg ?? 0;
@@ -131,19 +138,19 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
     const load=memberLoads(m,g.map(v=>v*factors.m),strain+pressureStrain);
     const recovery=recoverElement(m,localU,load);
     const pressure=pressureAtLoadFactor(m.pressure,thermalOnly?0:factors.m);
-    const pressureSamples=recovery.sectionRecovery.sections.map(section=>({positionMm:section.positionMm,side:section.side,result:pressureCombinedStress(m.sec,section,pressure)})).filter(s=>s.result);
-    const pressurePeak=pressureSamples.reduce((a,b)=>!a||b.result.governing.vonMisesMPa>a.result.governing.vonMisesMPa?b:a,null);
+    const recoveryInput={lengthMm:m.Lc,offsetMm:m.a,endForces:recovery.coreForces,distributedLoad:load.q,pointLoads:load.points};
+    const pressurePeak=recoverPressureCombined(recoveryInput,m.sec,pressure);
     strainEnergyNmm+=recovery.energy;
     const sectionRecovery=recovery.sectionRecovery;
     return [e.s.id,{
       sectionRecovery,strainEnergyNmm:recovery.energy,thermalBasis:m.thermalBasis,
       nominalMaxEquivalentStressMPa:sectionRecovery.governing.nominalEquivalentStressMPa,
       intensifiedMaxEquivalentStressMPa:sectionRecovery.intensifiedGoverning.intensifiedEquivalentStressMPa,
-      governingPositionMm:sectionRecovery.governing.positionMm,type:e.s.meta?.originalFittingType??e.s.type,sourceMemberId:e.s.meta?.sourceMemberId??e.s.id,lengthMm:m.L,
+      governingPositionMm:sectionRecovery.governing.positionMm,type:e.s.meta?.originalFittingType??e.s.type,sourceMemberId:e.s.meta?.sourceMemberId??e.s.id,lengthMm:m.L,startNodeId:e.s.startNodeId,endNodeId:e.s.endNodeId,
       flexibleLengthMm:m.Lc,localEndForces:recovery.endForces,coreEndForces:recovery.coreForces,localAxes:m.R,
       rigidEndOffsetsMm:[m.a,m.b],fittingProperties:m.fitting,bodyStiffnessBasis:m.bodyStiffnessBasis,componentBasis:{sourceComponentId:e.s.meta?.sourceComponentId??null,sourcePipeId:e.s.meta?.sourcePipeId??null,catalogMassKg:e.s.meta?.catalogMassKg??null,dimensionProvenance:e.s.meta?.dimensionProvenance??null,usedBodyMassKg:m.mass.steelKg},
-      areaMm2:m.sec.A,inertiaMm4:m.sec.I,sectionModulusMm3:m.sec.Z,section:m.sec,mass:m.mass,E_MPa:m.E,G_MPa:m.G,strain,pressureStrain,pressure,pressureCombinedPeakSample:pressurePeak,
-      recoveryInput:{lengthMm:m.Lc,offsetMm:m.a,endForces:recovery.coreForces,distributedLoad:load.q,pointLoads:load.points},
+      areaMm2:m.sec.A,inertiaMm4:m.sec.I,sectionModulusMm3:m.sec.Z,section:m.sec,mass:m.mass,E_MPa:m.E,G_MPa:m.G,strain,pressureStrain,pressure,pressureCombinedPeak:pressurePeak,pressureCombinedPeakSample:pressurePeak,
+      recoveryInput,
     }];
   }));
 

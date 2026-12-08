@@ -1,3 +1,4 @@
+import { recoverMemberSections } from './memberRecovery.js';
 import { circularSection } from '../props/sectionProps.js';
 const finite=v=>typeof v==='number'&&Number.isFinite(v);
 const positive=v=>finite(v)&&v>0;
@@ -57,4 +58,27 @@ export function pressureCombinedStress(section,load,pressure){
     fibers.push({surface,fiber:sign,axialMPa,hoopMPa:p.hoopMPa,radialMPa:p.radialMPa,torsionMPa,vonMisesMPa:vm(axialMPa,p.hoopMPa,p.radialMPa,torsionMPa)});
   }
   return {fibers,governing:fibers.reduce((a,b)=>a.vonMisesMPa>=b.vonMisesMPa?a:b),basis:'CIRCULAR_CYLINDER_PLUS_FRAME_AXIAL_BENDING_TORSION'};
+}
+
+/** Recover pressure-combined VM extrema at each circular surface, including
+ * interior stations and point-load sides. With hoop h and radial r constant,
+ * VM²=(axial-(h+r)/2)²+3(h-r)²/4+3*tau². Within each distributed-load interval
+ * tau is constant. The indexed axial+bending extrema therefore supply all
+ * candidate maxima, without mesh sampling along an individual member. */
+export function recoverPressureCombined(input,section,pressure){
+  if(!pressure||pressure.axialMembraneMPa===null)return null;
+  const candidates=[];
+  for(const [surface,p] of [['INNER',pressure.stress.inner],['OUTER',pressure.stress.outer]]){
+    const radiusFactor=2*p.radiusMm/section.nominalOD;
+    const indexed={axial:1,inPlane:radiusFactor,outOfPlane:radiusFactor,torsion:radiusFactor,
+      axialOffsetN:(pressure.axialMembraneMPa-(p.hoopMPa+p.radialMPa)/2)*section.A};
+    const recovered=recoverMemberSections({...input,section,indexed});
+    // Indexed governing alone may differ when torsion jumps between intervals;
+    // evaluate every candidate extremum with the actual three-principal formula.
+    for(const x of recovered.sections){
+      const v=pressureCombinedStress(section,x,pressure);
+      for(const fiber of v.fibers.filter(f=>f.surface===surface))candidates.push({positionMm:x.positionMm+(input.offsetMm??0),side:x.side,result:{governing:fiber,basis:v.basis}});
+    }
+  }
+  return candidates.reduce((a,b)=>!a||b.result.governing.vonMisesMPa>a.result.governing.vonMisesMPa?b:a,null);
 }
