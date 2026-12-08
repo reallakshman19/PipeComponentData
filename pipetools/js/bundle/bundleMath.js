@@ -1,3 +1,4 @@
+import { interpolateMaterialTable, resolveExpansionTableKey, resolveMaterialThermalProps } from '../../../src/engine/props/materialProps.js';
 import { SPL2_DB } from '../../../spl2-bundle/js/spl2/spl2_database.js';
 import { calcLoopFromSpreadsheet } from '../../../spl2-bundle/js/spl2/spl2_loop_algo.js';
 
@@ -77,28 +78,8 @@ export function convertOut(val, type, isSI) {
   return num;
 }
 
-export function interpolateValue(table, matKey, targetTemp) {
-  if (!table?.values?.[matKey]) return null;
-  const temps = table.temperatures;
-  const vals = table.values[matKey];
-  for (let i = 0; i < temps.length - 1; i += 1) {
-    if (temps[i] <= targetTemp && temps[i + 1] >= targetTemp) {
-      const [t1, t2, v1, v2] = [temps[i], temps[i + 1], vals[i], vals[i + 1]];
-      if (targetTemp === t1 && Number.isFinite(v1)) return v1;
-      if (targetTemp === t2 && Number.isFinite(v2)) return v2;
-      if (!Number.isFinite(v1) || !Number.isFinite(v2)) return null;
-      return t2 === t1 ? v1 : v1 + ((targetTemp - t1) / (t2 - t1)) * (v2 - v1);
-    }
-  }
-  return null;
-}
-
-export function resolveExpansionKey(mat) {
-  const prefix = String(mat ?? '').substring(0, 10).toLowerCase();
-  return Object.keys(SPL2_DB.expansion.values).find((k) => k.toLowerCase().includes(prefix))
-    || null;
-}
-
+export function interpolateValue(table,matKey,targetTemp){return interpolateMaterialTable(table,matKey,targetTemp);}
+export function resolveExpansionKey(mat){return resolveExpansionTableKey(mat);}
 function resolveBundleSection(state, row) {
   const source = state.handoffSource;
   if (source && source.nps === row.nps && source.schedule === row.sch) {
@@ -167,8 +148,9 @@ export function solveRack(state) {
 
   const rows = state.rackRows.map((row, idx) => {
     const tempF = convertInp(Number(row.temp) || 70, 'temp', isSI);
-    const ec = interpolateValue(SPL2_DB.modulus, row.mat, tempF) || 29;
-    const expRate = interpolateValue(SPL2_DB.expansion, resolveExpansionKey(row.mat), tempF) || 0;
+    const mat = resolveMaterialThermalProps(row.mat,tempF,convertInp(state.globals.ambientTemp,'temp',isSI));
+    const ec=mat?.E_psi/1e6;
+    const expRate=mat?.expansionInPer100ft;
     const { dIn, tIn } = resolveBundleSection(idx === 0 ? state : { ...state, handoffSource: null }, row);
     const insulIn = convertInp(Number(row.insul) || 0, 'lenSm', isSI);
     const startAnch = convertInp(Number(row.startAnch) || 0, 'lenLg', isSI);
@@ -177,7 +159,7 @@ export function solveRack(state) {
     const guideDist = convertInp(Number(row.guideDist) || 40, 'lenLg', isSI);
     const loopWidth = convertInp(Number(row.loopWidth) || 10, 'lenLg', isSI);
     const loopDepth = convertInp(Number(row.loopDepth) || 15, 'lenLg', isSI);
-    if (dIn <= 0 || tIn <= 0 || spacing <= 0) return { id: row.id, valid: false, status: 'INVALID' };
+    if (!mat || dIn <= 0 || tIn <= 0 || 2*tIn>=dIn || spacing <= 0) return { id: row.id, valid: false, status: 'INVALID' };
 
     const rOut = dIn / 2;
     const rIn = rOut - tIn;
@@ -197,7 +179,7 @@ export function solveRack(state) {
 
     const gDist = guideDist > 0 ? guideDist : Math.abs(endAnch - startAnch) / 2;
     const res = calcLoopFromSpreadsheet(gDist * 2, gDist, loopDepth, loopWidth, dIn, tIn, ec, expRate, allowStress);
-    const stress = Math.max(res.Sa, res.Sb);
+    const stress = Math.max(Math.abs(res.Sa), Math.abs(res.Sb));
     const iIn4 = (Math.PI / 64) * (dIn ** 4 - (dIn - 2 * tIn) ** 4);
     const lIn = spacing * 12;
     const freq = lIn > 0 ? (cfgFreqC * Math.PI / 2) * Math.sqrt((ec * 1e6 * iIn4 * 386.4) / ((wOp / 12) * lIn ** 4)) : 0;
@@ -231,7 +213,7 @@ export function solveSimplified(state) {
   const tempF = convertInp(hdr.temp, 'temp', isSI);
   const sa = convertInp(hdr.sa, 'stress', isSI);
   const ec = interpolateValue(SPL2_DB.modulus, hdr.mat, tempF);
-  const exp100 = interpolateValue(SPL2_DB.expansion, resolveExpansionKey(hdr.mat), tempF);
+  const exp100 = resolveMaterialThermalProps(hdr.mat,tempF,convertInp(state.globals.ambientTemp,'temp',isSI))?.expansionInPer100ft;
   const { dIn, tIn } = resolveBundleSection(state, hdr);
 
   if (!(ec > 0) || !Number.isFinite(exp100) || dIn <= 0 || tIn <= 0 || 2 * tIn >= dIn || sa <= 0 || !state.simpSegments.length) {

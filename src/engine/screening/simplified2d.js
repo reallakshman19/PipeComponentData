@@ -50,11 +50,12 @@ export function solveSimplified2DKernel(input = {}, params = {}) {
   const tOp = readFinite(params.tOperate ?? params.tempF) ?? 300;
   const tInst = readFinite(params.tInstall ?? 70) ?? 70;
   const mat = resolveMaterialThermalProps(params.material || 'Carbon Steel', tOp, tInst);
-  const E_psi = readFinite(params.E_psi) ?? mat.E_psi;
+  const E_psi = readFinite(params.E_psi) ?? mat?.E_psi;
   const odIn = readFinite(params.od_in ?? (params.od_mm ? params.od_mm / 25.4 : 8.625));
   const saPsi = readFinite(params.Sa_psi ?? params.allowableStressPsi) ?? 20000;
-  const expRate = readFinite(params.expansionInPer100ft) ?? mat.expansionInPer100ft;
+  const expRate = readFinite(params.expansionInPer100ft) ?? mat?.expansionInPer100ft;
 
+  if(!(E_psi>0)||!Number.isFinite(expRate))return {status:'MISSING_DATA',warnings:['Material modulus or thermal expansion unavailable.'],results:{geometryType,stats:{}}};
   const genLeg = Math.max(len1, len2);
   const absLeg = Math.max(1e-6, len1 + len2 - genLeg);
   const deltaIn = (genLeg / 100) * expRate;

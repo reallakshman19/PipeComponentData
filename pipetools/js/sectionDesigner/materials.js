@@ -15,16 +15,13 @@ export const RACK_MODULUS_TABLES = Object.freeze(
 );
 
 export function normalizeMaterialName(material = '') {
-  const s = String(material ?? '').toLowerCase();
-  if (s.includes('stainless') || s.includes('austenitic') || s === 'ss') return 'Austenitic Stainless Steel 18 Cr 8 Ni';
-  if (s.includes('carbon') || s === 'cs' || s.includes('a106') || s.includes('a53')) return 'Carbon Steel';
-  return '';
+  return normalizeMaterialKey(material) || '';
 }
 
 export function resolveRackMaterialProps(line = {}) {
   const expOv = line.expansionInPer100ft ?? line.materialProps?.expansionInPer100ft;
   const modOv = line.modulusPsi ?? line.materialProps?.modulusPsi;
-  if (Number.isFinite(Number(expOv)) && Number.isFinite(Number(modOv)) && Number(modOv) > 0) {
+  if (expOv != null && modOv != null && Number.isFinite(Number(expOv)) && Number.isFinite(Number(modOv)) && Number(modOv) > 0) {
     return {
       material: String(line.material || 'explicit'), expansionInPer100ft: Number(expOv),
       expansionInPerFt: Number(expOv) / 100, modulusPsi: Number(modOv), warnings: [], missing: false, dataSource: 'explicit',
@@ -38,7 +35,7 @@ export function resolveRackMaterialProps(line = {}) {
   if (!res) return { material: key, missing: true, warnings: ['Invalid temperature.'], dataSource: 'missing' };
   return {
     material: res.materialKey, expansionInPer100ft: res.expansionInPer100ft,
-    expansionInPerFt: res.expansionInPer100ft / 100, modulusPsi: res.E_psi, warnings: [], missing: false, dataSource: 'asme-b31.3-table',
+    expansionInPerFt: res.expansionInPer100ft / 100, modulusPsi: res.E_psi, warnings: [], missing: false, dataSource: res.basis, modulusTableKey: res.modulusTableKey, expansionTableKey: res.expansionTableKey,
   };
 }
 

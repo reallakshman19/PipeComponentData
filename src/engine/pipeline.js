@@ -35,7 +35,7 @@ export function createEngineRunner(registry, validator) {
     const postCtx = {
       ...projected,
       result: out.results ?? out,
-      workDone: out.workDone,
+      workDone: out.strainEnergyNmm ?? out.workDone,
       liftoff: out.liftoff,
       loadScale: out.loadScale,
     };
@@ -54,6 +54,7 @@ export function createEngineRunner(registry, validator) {
       formulaIds: out.formulaIds || desc.formulaIds || [],
       formulaTrace: out.formulaTrace || [],
       residualMetrics: out.residualMetrics || null,
+      strainEnergyNmm:out.strainEnergyNmm??null,workDone:out.workDone??null,loadScale:out.loadScale??null,
       validation: { pre, post },
       warnings: out.warnings || [],
       diagnostics: out.diagnostics || [],

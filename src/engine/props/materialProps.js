@@ -1,49 +1,83 @@
 import { PSI_TO_MPA } from '../units.js';
+import { MATERIAL_MODULUS, MATERIAL_EXPANSION } from './materialCurves.js';
 
-export const B313_EXPANSION_IN_PER_100FT = Object.freeze({
-  'Carbon Steel': [[-20, -0.70], [70, 0.0], [100, 0.23], [150, 0.61], [200, 0.99], [250, 1.40], [300, 1.82], [350, 2.26], [400, 2.70], [450, 3.16], [500, 3.62], [550, 4.11], [600, 4.60], [650, 5.11], [700, 5.63], [750, 6.16], [800, 6.70]],
-  'Austenitic Stainless Steel 18 Cr 8 Ni': [[-20, -0.98], [70, 0.0], [100, 0.34], [150, 0.90], [200, 1.46], [250, 2.03], [300, 2.61], [350, 3.20], [400, 3.80], [450, 4.41], [500, 5.01], [550, 5.62], [600, 6.24], [650, 6.87], [700, 7.50], [750, 8.15], [800, 8.80]],
+const curveFor=(table,key,scale=1)=>table.temperatures.map((t,i)=>[t,table.values[key][i]===null?null:table.values[key][i]*scale]);
+export const B313_EXPANSION_IN_PER_100FT=Object.freeze({
+  'Carbon Steel':curveFor(MATERIAL_EXPANSION,'Carbon Steel Carbon-Moly-Low-Chrome (Through 3Cr-Mo)'),
+  'Austenitic Stainless Steel 18 Cr 8 Ni':curveFor(MATERIAL_EXPANSION,'Austenitic Stainless Steels 18Cr-8Ni')
 });
-
-export const B313_MODULUS_PSI = Object.freeze({
-  'Carbon Steel': [[-20, 29.5e6], [70, 29.5e6], [200, 28.8e6], [300, 28.3e6], [400, 27.7e6], [500, 27.3e6], [600, 26.7e6], [700, 25.5e6], [800, 24.2e6]],
-  'Austenitic Stainless Steel 18 Cr 8 Ni': [[-20, 28.3e6], [70, 28.3e6], [200, 27.6e6], [300, 27.0e6], [400, 26.5e6], [500, 25.8e6], [600, 25.3e6], [700, 24.8e6], [800, 24.1e6]],
+export const B313_MODULUS_PSI=Object.freeze({
+  'Carbon Steel':curveFor(MATERIAL_MODULUS,'Carbon steels, C ≤ 0.3%',1e6),
+  'Austenitic Stainless Steel 18 Cr 8 Ni':curveFor(MATERIAL_MODULUS,'Austenitic steels (TP304, 310, 316, 321, 347)',1e6)
 });
-
 export const B313_AMBIENT_EXPANSION_IN_PER_100FT = 0.00;
 export const B313_AMBIENT_TEMP_F = 70;
 
-export function normalizeMaterialKey(name = '') {
-  const s = String(name || '');
-  if (/stainless|austenitic|304|316|18\s*cr/i.test(s)) return 'Austenitic Stainless Steel 18 Cr 8 Ni';
-  return 'Carbon Steel';
+// Explicit compatibility names, not fuzzy grade inference. The material curves are
+// repository transcriptions: downstream reports carry the actual table keys.
+const CS='Carbon steels, C ≤ 0.3%';
+const SS='Austenitic steels (TP304, 310, 316, 321, 347)';
+const CEXP='Carbon Steel Carbon-Moly-Low-Chrome (Through 3Cr-Mo)';
+const SEXP='Austenitic Stainless Steels 18Cr-8Ni';
+const pairs=new Map([
+  [CS,CEXP],['Carbon steels, C > 0.3%',CEXP],['Carbon-moly steels',CEXP],
+  ['Cr-Mo steels, ½%-2%',CEXP],['Cr-Mo steels, 2¼%-3%',CEXP],
+  ['Cr-Mo steels, 5%-9%','5Cr-Mo Through 9Cr-Mo'],[SS,SEXP],
+  ['Chromium steels, Cr12%, 17%, 27%','12Cr,  17Cr,  27Cr'],
+  ['36% Ni steel (Invar)','Invar 36Ni'],['Gray cast iron','Gray Cast Iron'],
+  ['70Cu-30Ni (C71500)','70Cu-30Ni'],['Alloy 400 N04400','UNS N04400 67Ni-30Cu'],
+  ['Alloy N10675','UNS N10675'],['Alloy N06035','UNS N06035 Series Ni-Cr-Mo'],
+  ['Grades 1, 2, 3, and 7','Titanium Gr. 1,2,3,7, 11,12,16,17'],
+  ['Copper (C11000)','Copper and Copper Alloys'],
+]);
+const aliases=new Map([
+  ['carbon steel',CS],['cs',CS],['a106',CS],['a53',CS],['carbon steels, c <= 0.30%',CS],
+  ['austenitic stainless steel 18 cr 8 ni',SS],['austenitic stainless steel 18cr-8ni',SS],
+  ['ss',SS],['stainless steel',SS],['austenitic stainless steel',SS],
+  ['tp304',SS],['tp316',SS],['304',SS],['316',SS],
+]);
+export function resolveMaterialTableKey(name) {
+  if(typeof name!=='string'||!name.trim())return null;
+  const n=name.trim();
+  if(Object.hasOwn(MATERIAL_MODULUS.values,n))return n;
+  return aliases.get(n.toLowerCase())??null;
 }
-
-export function interpolateCurve(curve, tempF) {
-  if (!Array.isArray(curve) || !curve.length || !Number.isFinite(Number(tempF))) return null;
-  const t = Number(tempF);
-  if (t <= curve[0][0]) return curve[0][1];
-  for (let i = 0; i < curve.length - 1; i += 1) {
-    const [t1, v1] = curve[i];
-    const [t2, v2] = curve[i + 1];
-    if (t >= t1 && t <= t2) return t2 === t1 ? v1 : v1 + ((t - t1) / (t2 - t1)) * (v2 - v1);
+export function resolveExpansionTableKey(name) {
+  return pairs.get(resolveMaterialTableKey(name))??null;
+}
+export function normalizeMaterialKey(name='') {
+  const key=resolveMaterialTableKey(name);
+  return key===CS?'Carbon Steel':key===SS?'Austenitic Stainless Steel 18 Cr 8 Ni':key;
+}
+export function interpolateCurve(curve,tempF) {
+  if(!Array.isArray(curve)||!curve.length||typeof tempF!=='number'||!Number.isFinite(tempF))return null;
+  for(let i=0;i<curve.length;i++){
+    const [t,v]=curve[i];
+    if(tempF===t)return Number.isFinite(v)?v:null;
+    if(i+1===curve.length)break;
+    const [t2,v2]=curve[i+1];
+    if(tempF>t&&tempF<t2)return Number.isFinite(v)&&Number.isFinite(v2)?v+(tempF-t)*(v2-v)/(t2-t):null;
   }
-  return curve[curve.length - 1][1];
+  return null;
 }
-
-export function resolveMaterialThermalProps(material = 'Carbon Steel', tOperateF = 70, tInstallF = 70) {
-  const key = normalizeMaterialKey(material);
-  const eOp = interpolateCurve(B313_MODULUS_PSI[key], tOperateF);
-  const expOp = interpolateCurve(B313_EXPANSION_IN_PER_100FT[key], tOperateF);
-  const expInst = interpolateCurve(B313_EXPANSION_IN_PER_100FT[key], tInstallF);
-  if (eOp === null || expOp === null || expInst === null) return null;
-  const expansionInPer100ft = expOp - expInst;
-  return {
-    materialKey: key,
-    E_psi: eOp,
-    E_MPa: eOp * PSI_TO_MPA,
-    expansionInPer100ft,
-    thermalStrain: expansionInPer100ft / 1200,
-    basis: 'ASME_B31_3_TABLE_C1_C6',
-  };
+export function interpolateMaterialTable(table,key,tempF){
+  const row=table?.values?.[key];
+  if(!row)return null;
+  return interpolateCurve(table.temperatures.map((t,i)=>[t,row[i]]),tempF);
+}
+export function resolveMaterialThermalProps(material='Carbon Steel',tOperateF=70,tInstallF=70,overrides={}){
+  const modulusKey=resolveMaterialTableKey(material);
+  const expansionKey=overrides.expansionTableKey??resolveExpansionTableKey(material);
+  const opMod=interpolateMaterialTable(MATERIAL_MODULUS,modulusKey,tOperateF);
+  const refMod=interpolateMaterialTable(MATERIAL_MODULUS,modulusKey,tInstallF);
+  const expOp=interpolateMaterialTable(MATERIAL_EXPANSION,expansionKey,tOperateF);
+  const expInst=interpolateMaterialTable(MATERIAL_EXPANSION,expansionKey,tInstallF);
+  const E_psi=overrides.modulusPsi??(opMod===null?null:opMod*1e6);
+  const referenceE_psi=overrides.referenceModulusPsi??(refMod===null?null:refMod*1e6);
+  const expansionInPer100ft=overrides.expansionInPer100ft??(expOp===null||expInst===null?null:expOp-expInst);
+  if(!(Number.isFinite(E_psi)&&E_psi>0&&Number.isFinite(expansionInPer100ft)))return null;
+  return { materialKey:normalizeMaterialKey(material)??material, modulusTableKey:modulusKey,expansionTableKey:expansionKey,
+    E_psi,E_MPa:E_psi*PSI_TO_MPA,referenceE_psi,referenceE_MPa:referenceE_psi===null?null:referenceE_psi*PSI_TO_MPA,
+    expansionInPer100ft,thermalStrain:expansionInPer100ft/1200,tOperateF,tInstallF,
+    basis:Object.keys(overrides).length?'REPOSITORY_TABLE_WITH_EXPLICIT_OVERRIDE':'REPOSITORY_SPL2_MATERIAL_CURVES' };
 }

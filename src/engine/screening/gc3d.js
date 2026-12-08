@@ -14,8 +14,9 @@ export function solveGc3dKernel(payload = {}) {
   const tOp = p.tOperate ?? (p.deltaT_F ? p.deltaT_F + 70 : 300);
   const tInst = p.tInstall ?? 70;
   const mat = resolveMaterialThermalProps(p.material || 'Carbon Steel', tOp, tInst);
-  const E_psi = p.E_psi ?? mat.E_psi;
-  const expInPerFt = p.alpha_in_in_F != null ? p.alpha_in_in_F * (tOp - tInst) : (mat.expansionInPer100ft / 1200);
+  const E_psi = p.E_psi ?? mat?.E_psi;
+  const expInPerFt = p.alpha_in_in_F != null ? p.alpha_in_in_F * (tOp - tInst) : (mat?.expansionInPer100ft / 1200);
+  if(!(E_psi>0)||!Number.isFinite(expInPerFt))return {status:'MISSING_DATA',warnings:['Material modulus or thermal expansion unavailable; supply an explicit material basis.'],results:{legResults:[],nodeResults:[]}};
   const sc = p.Sc_psi ?? 20000;
   const sh = p.Sh_psi ?? 20000;
   const f = p.f ?? 1;

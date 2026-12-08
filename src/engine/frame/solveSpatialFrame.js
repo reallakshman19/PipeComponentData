@@ -63,7 +63,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
         else K[ix[i]][ix[j]] += kg[i][j];
       }
     }
-    els.push({ s, ix, T, kl, pl, L, sec: mech.sec, mass: mech.mass, E: mech.E, G: mech.G, strain: mech.strain, flex: mech.flex, distributed: q });
+    els.push({ s, ix, T, kl, pl, L, sec: mech.sec, mass: mech.mass, E: mech.E, G: mech.G, strain: mech.strain, flex: mech.flex, EA: mech.EA, thermalBasis: mech.thermalBasis, distributed: q });
   }
 
   nodes.forEach((n, i) => {
@@ -107,14 +107,21 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
     springs: spring.slice(6 * i, 6 * i + 6),
   }]));
 
+  let strainEnergyNmm=0;
   const elementResults = Object.fromEntries(els.map((e) => {
-    const q = mv(e.kl, mv(e.T, e.ix.map((i) => u[i]))).map((v, i) => v - e.pl[i]);
+    const localU=mv(e.T,e.ix.map(i=>u[i]));
+    const q=mv(e.kl,localU).map((v,i)=>v-e.pl[i]);
+    const bendingTorsionU=[...localU];bendingTorsionU[0]=bendingTorsionU[6]=0;
+    const axialEnergy=0.5*e.EA*e.L*((localU[6]-localU[0])/e.L-e.strain)**2;
+    const bendingTorsionEnergy=0.5*dot(bendingTorsionU,mv(e.kl,bendingTorsionU));
+    const elementStrainEnergyNmm=axialEnergy+bendingTorsionEnergy;
+    strainEnergyNmm+=elementStrainEnergyNmm;
     const sectionRecovery = recoverMemberSections({
       lengthMm: e.L, endForces: q, distributedLoad: e.distributed, section: e.sec,
       bendingStressFactor: e.s.meta?.bendingStressFactor ?? settings.bendingStressFactors?.[e.s.type] ?? 1,
     });
     return [e.s.id, {
-      sectionRecovery,
+      sectionRecovery, strainEnergyNmm:elementStrainEnergyNmm,thermalBasis:e.thermalBasis,
       nominalMaxEquivalentStressMPa: sectionRecovery.governing.nominalEquivalentStressMPa,
       governingPositionMm: sectionRecovery.governing.positionMm,
       type: e.s.type, lengthMm: e.L, localEndForces: q,
@@ -122,6 +129,8 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
     }];
   }));
 
+  const springEnergyNmm=0.5*spring.reduce((v,k,i)=>v+k*u[i]**2,0);
+  strainEnergyNmm+=springEnergyNmm;
   const balance = [0, 0, 0, 0, 0, 0];
   nodes.forEach((n, i) => {
     const f = mechanical.slice(6 * i, 6 * i + 3).map((v, j) => v + supportReaction[6 * i + j]);
@@ -138,13 +147,13 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
     engineeringLevel: 'LINEAR_ELASTIC_FRAME',
     unitSystem: UNIT_CONTRACTS.METRIC_FRAME,
     status: thrust.warnings.length ? 'PARTIAL' : 'CALCULATED',
-    workDone,
+    workDone, strainEnergyNmm,
     loadScale: Math.max(maxLoad, massKg * 9.81, 1),
     residualMetrics: { freeResidualMax, globalEquilibrium: balance },
     warnings: [...new Set(warnings)],
     formulaIds: ['EULER_BERNOULLI_3D_12X12', 'SCALED_MIN_DEGREE_LDL', 'VON_MISES_SECTION_RECOVERY'],
     results: {
-      nodeResults, elementResults, totalMassKg: massKg,
+      nodeResults, elementResults, totalMassKg: massKg, strainEnergyNmm,springEnergyNmm,externalNodalWorkNmm:workDone,
       freeResidualMax, globalEquilibrium: balance,
       pressureThrusts: thrust.records,
       freeDof: free.length, totalDof: nd, solverStatistics: solved.statistics,
