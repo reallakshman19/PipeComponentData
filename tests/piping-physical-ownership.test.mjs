@@ -239,3 +239,14 @@ test('IR D2 G2 pressure on tapered section retains mechanical result with explic
  const g=irOwnerFixture(1,()=>({massKg:0,outletOdMm:50,outletWallMm:4}));g.segments[0].type='REDUCER';
  const r=solveSpatialFrameKernel(g,{...settings,pressure:{internalMPa:2,axialBasis:'CLOSED_END_EXTENSION'}});assert.equal(r.status,'PARTIAL');assert.ok(r.warnings.some(w=>w.includes('tapered reducer unavailable')));
 });
+
+test('IR D1 actual Network owner edit and child edit remain separate',()=>{
+ const f=fixture('VALVE',{massKg:40});f.supports=[support('Q',500)];const g=graphToCanonicalGeometry(f),[a,b]=g.segments,before=JSON.stringify(g);
+ const x=applyNetworkComponents(g,{componentOverrides:{[a.id]:{massScope:'OWNER',massKg:60},[b.id]:{massScope:'CHILD',massKg:5}}}),r=solveSpatialFrameKernel(x,settings);
+ near(r.results.totalMassKg,35);near(r.results.nodeResults.A.reaction[2],350);near(r.results.nodeResults.A.reaction[4],-112500);assert.equal(JSON.stringify(g),before);
+});
+test('IR D1 dry child override does not duplicate rigid parent fluid',()=>{
+ const f=fixture('VALVE',{massKg:40,rigid:true,fluidMassKg:10,massCenterFraction:.5});f.supports=[support('Q',500)];const g=graphToCanonicalGeometry(f),[a,b]=g.segments;
+ const x=applyNetworkComponents(g,{componentOverrides:{[b.id]:{massScope:'CHILD',massKg:20}}}),r=solveSpatialFrameKernel(x,settings);
+ near(r.results.totalMassKg,50);near(r.results.nodeResults.A.reaction[2],500);
+});

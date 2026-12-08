@@ -97,6 +97,11 @@ try{
    // Exercise real browser quota, not an emulated localStorage exception.
    const recovery=await page.evaluate(async()=>{const {persistEngineeringSession}=await import('/pipetools/js/storage/sessionRestore.js'),{loadRecoverySession}=await import('/pipetools/js/storage/sessionRecovery.js');const text='x'.repeat(6*1024*1024);const state={activeModule:'2D Bundle Calc',network3d:{largeEngineeringInput:text}};const statuses=[];const saved=await persistEngineeringSession(state,{filters:{component:'PIPE'}},s=>statuses.push({persisted:s.persisted,pending:s.pending,medium:s.medium}));const stored=await loadRecoverySession();return {medium:saved.medium,persisted:saved.persisted,bytes:stored?.engineering?.network3d?.largeEngineeringInput?.length,statuses};});
    assert.equal(recovery.medium,'IndexedDB');assert.equal(recovery.persisted,true);assert.equal(recovery.bytes,6*1024*1024);console.log('D3 QUOTA '+JSON.stringify(recovery));
+   // Reload the actual app: the restored overflow input must survive its next autosave.
+   await page.reload();await page.locator('[data-module="2D Bundle Calc"]').waitFor({state:'attached'});
+   await page.locator('[data-module="2D Bundle Calc"]').click();
+   await page.waitForFunction(async()=>{const {loadRecoverySession}=await import('/pipetools/js/storage/sessionRecovery.js');const v=await loadRecoverySession();return v?.engineering?.network3d?.largeEngineeringInput?.length===6*1024*1024&&document.querySelector('#engineering-session-status')?.textContent.includes('Session saved in browser recovery storage');},null,{timeout:30000});
+   console.log('D3 QUOTA RELOAD '+JSON.stringify({viewport:viewport.width,bytes:6*1024*1024,status:'PASS'}));
   }finally{await ctx.close();}
  }
  assert.equal(report.length,8);assert.deepEqual(errors,[]);

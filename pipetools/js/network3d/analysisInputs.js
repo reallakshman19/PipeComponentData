@@ -22,7 +22,7 @@ export function applyNetworkComponents(geometry,n3={}){
  const owner=sharedOwnerPatches(geometry,n3.componentOverrides);
  return {...geometry,warnings:[...(geometry.warnings??[]),...owner.warnings],segments:(geometry.segments??[]).map(s=>{
   const original=s.meta??{},raw=n3.componentOverrides?.[s.id]??{};
-  const group=owner.patches.get(s.id),overrides=Object.fromEntries(Object.entries(raw).filter(([k,v])=>(k==='arc'||supplied(v))&&(!group||!ownerInputKeys.includes(k)||raw.massScope==='CHILD'&&['massKg','massKgPerM'].includes(k))));
+  const group=owner.patches.get(s.id),overrides=Object.fromEntries(Object.entries(raw).filter(([k,v])=>(k==='arc'||supplied(v))&&(!group||!ownerInputKeys.includes(k)||(raw.massScope??original.massScope)==='CHILD'&&['massKg','massKgPerM'].includes(k))));
   if(overrides.bendFactors){const fields=Object.fromEntries(Object.entries(overrides.bendFactors).filter(([,v])=>supplied(v)));overrides.bendFactors={...original.bendFactors,...fields};}
   const meta={...original,...overrides};
   const changedId=Object.hasOwn(overrides,'catalogRowId')&&overrides.catalogRowId!==original.catalogRowId;
@@ -44,7 +44,7 @@ export function applyNetworkComponents(geometry,n3={}){
    if(Object.hasOwn(p,'massKg')||Object.hasOwn(p,'massKgPerM')){delete spec.massKg;delete spec.massKgPerM;Object.assign(spec,{massBasis:'USER_OVERRIDE',massSource:null,massSourceRow:null,massWeightKey:null});}
    for(const [k,v] of Object.entries(p)){if(['catalogRowId','catalogWeightKey','massKg','massKgPerM'].includes(k))spec[k]=v;else meta[k]=v;}
    if(Object.hasOwn(p,'catalogRowId'))meta.catalogRowId=p.catalogRowId;if(Object.hasOwn(p,'catalogWeightKey'))meta.catalogWeightKey=p.catalogWeightKey;
-   if(Object.keys(p).some(k=>['catalogRowId','catalogWeightKey','massKg','massKgPerM'].includes(k))){if(raw.massScope!=='CHILD'){delete meta.massKg;delete meta.massKgPerM;}}meta.massOwnerSpec=spec;if(group.conflict)meta.ownerEditConflict=true;
+   if(Object.keys(p).some(k=>['catalogRowId','catalogWeightKey','massKg','massKgPerM'].includes(k))){if((raw.massScope??original.massScope)!=='CHILD'){delete meta.massKg;delete meta.massKgPerM;}}meta.massOwnerSpec=spec;if(group.conflict)meta.ownerEditConflict=true;
   }
   return {...s,material:meta.materialOverride??s.material,meta};
  })};
@@ -136,12 +136,13 @@ export function bindNetworkInputs(host,n3,geometry,actions){
  const patch=p=>actions.updateNetwork3d?.(p),value=el=>el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?null:Number(el.value)):el.value;
  const id=geometry.segments?.find(s=>s.id===n3.selectedComponentId)?.id??geometry.segments?.[0]?.id;
  const component=(key,v)=>{
-  const next={...n3.componentOverrides?.[id]};
+  const next={...n3.componentOverrides?.[id]},s=geometry.segments?.find(s=>s.id===id),owner=s?.meta?.massOwnerId;
+  if(owner&&['massKg','massKgPerM'].includes(key))next.massScope=next.massScope??s.meta.massScope??'OWNER';
   if(key==='catalogRowId'&&v!==next.catalogRowId)delete next.catalogWeightKey;
   if(key==='arc'||supplied(v))next[key]=v;else delete next[key];
   if(key==='massKg')delete next.massKgPerM;if(key==='massKgPerM')delete next.massKg;
-  const all={...n3.componentOverrides,[id]:next},s=geometry.segments?.find(s=>s.id===id),owner=s?.meta?.massOwnerId;
-  if(owner&&s.meta?.massOwnerSpec&&ownerInputKeys.includes(key)&&!(next.massScope==='CHILD'&&['massKg','massKgPerM'].includes(key)))for(const sibling of geometry.segments.filter(x=>x.id!==id&&x.meta?.massOwnerId===owner)){const o={...all[sibling.id]};if(o.massScope==='CHILD'&&['massKg','massKgPerM'].includes(key))continue;delete o[key];if(key==='catalogRowId')delete o.catalogWeightKey;if(key==='massKg')delete o.massKgPerM;if(key==='massKgPerM')delete o.massKg;all[sibling.id]=o;}
+  const all={...n3.componentOverrides,[id]:next};
+  if(owner&&s.meta?.massOwnerSpec&&ownerInputKeys.includes(key)&&!(next.massScope==='CHILD'&&['massKg','massKgPerM'].includes(key)))for(const sibling of geometry.segments.filter(x=>x.id!==id&&x.meta?.massOwnerId===owner)){const o={...all[sibling.id]};if((o.massScope??sibling.meta?.massScope)==='CHILD'&&['massKg','massKgPerM'].includes(key))continue;delete o[key];if(key==='catalogRowId')delete o.catalogWeightKey;if(key==='massKg')delete o.massKgPerM;if(key==='massKgPerM')delete o.massKg;all[sibling.id]=o;}
   patch({componentOverrides:all});
  };
  const bind=(attr,fn)=>host.querySelectorAll('['+attr+']').forEach(el=>el.addEventListener('change',()=>fn(el.getAttribute(attr),value(el),el)));

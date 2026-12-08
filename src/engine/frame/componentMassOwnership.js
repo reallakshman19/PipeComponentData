@@ -63,9 +63,12 @@ export function resolveOwnedMasses(members,nodes,settings={}){
   if(flexible&&explicit&&!chosen){incomplete=true;warnings.push(key+': COG across multiple physical source members is ambiguous; distributed mass retained with warning.');}
   list.forEach((s,i)=>{
    const f=ls[i]/total,meta={},override=s.meta?.massScope==='CHILD'&&(s.meta?.massKg!=null||s.meta?.massKgPerM!=null);
-   if(center&&!override){const a=xyz(nodes.get(s.startNodeId));meta.massCenter=undefined;meta.massCenterFraction=0;meta.massCenterOffsetMm=center.map((v,j)=>v-a[j]);
+   if(center){
+    if(!override){const a=xyz(nodes.get(s.startNodeId));meta.massCenter=undefined;meta.massCenterFraction=0;meta.massCenterOffsetMm=center.map((v,j)=>v-a[j]);}
+    // Dry child mass scope cannot transfer ownership of the parent's fluid or inertia.
     for(const k of ['fluidVolumeMm3','fluidMassKg'])if(Number.isFinite(owner.meta[k]))meta[k]=owner.meta[k]*f;
     if(Array.isArray(owner.meta.inertiaKgMm2))meta.inertiaKgMm2=owner.meta.inertiaKgMm2.map(v=>v*f);
+    if(override&&hasExplicitCenter(s.meta)&&(owner.meta.fluidMassKg>0||owner.meta.fluidVolumeMm3>0)){incomplete=true;warnings.push(s.id+': child dry COG and allocated fluid share use one resultant centre; separate fluid COG is not established.');}
    }
    if(flexible&&explicit&&!override){Object.assign(meta,{massCenter:undefined,massCenterFraction:undefined,massCenterOffsetMm:undefined,inertiaKgMm2:undefined});if(chosen===s){const [lo,hi]=s.meta.sourceInterval;Object.assign(meta,{massCenterFraction:(ownerCenter.fraction-lo)/(hi-lo),massCenterOffsetMm:ownerCenter.offset,inertiaKgMm2:ownerCenter.inertia});}}
    const mass=override?resolveComponentMass(s,settings.componentRows??[]):chosen?{...resolved,massKg:chosen===s?dry:0,massKgPerM:null}:{...resolved,massKg:resolved.massKg==null?null:resolved.massKg*f};
