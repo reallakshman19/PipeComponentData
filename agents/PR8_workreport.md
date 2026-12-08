@@ -13,11 +13,11 @@
 | Current HEAD | Documentation successor of 66a27503c02a8c2572dc7739f4ce5a1e83ddabe0 (test-only); exact SHA in Git history |
 | Stage | PS-C2-B2 physical source and result reconciliation |
 | Engineering | Pressure recovery regression and shared interface reconciliation |
-| Validation | 9eb93ad exact run 48118072834 job 147660804796: candidate 146/146, inherited 143/174, static Chromium 1/1, Windows Span success; 66a2750 test successor pending |
+| Validation | 66a2750 exact run 48118554674 job 147662539049: candidate 146/146, inherited 148/174, static Chromium 1/1; previous 9eb93ad Windows Span success. New warning-text/numerical assertion pending. |
 | Blocker | Full repo checkout unavailable in sandbox; complete branch reconciliation, integrated CI/browser and licensed project sources unverified |
 | Next action | Check 66a2750 actual subdivision and inherited-contract assertions; integrate remaining source/data and contact compatibility; 90 signed three-route comparisons outstanding; no merge |
 ### Handover in 60 seconds
-Owner-authorized contributor; prior producer exposure disclosed. PS-C2-A/B1 corrected pressure, shared beam/worker, load isolation, catalog census and exact rigid-end wrenches. PS-C2-B2 adds source station coverage, physical mass-owner ledger, imported mass provenance and unapplied load trace. Tested 9eb93ad: 146/146 candidate, 143/174 inherited, both Chromium jobs passed. 66a2750 updates six inherited contracts and explicitly meshes the taper; exact results pending. No source record mutated or discarded; no fabricated rigid section stress. Highest risk: remaining shared data and existing contact/restart compatibility; route comparison and physical ledger UI/export verification pending. No merge or completion claim.
+Owner-authorized contributor; prior producer exposure disclosed. PS-C2-A/B1 corrected pressure, shared beam/worker, load isolation, catalog census and exact rigid-end wrenches. PS-C2-B2 adds source station coverage, physical mass-owner ledger, imported mass provenance and unapplied load trace. Tested 9eb93ad: 146/146 candidate, 143/174 inherited, both Chromium jobs passed. 66a2750 native: 146/146, 148/174 inherited and 1/1 static Chromium. Five of six inherited contracts now pass; sixth failed warning wording only. Actual taper subdivision benchmark passes. No source record mutated or discarded; no fabricated rigid section stress. Highest risk: remaining shared data and existing contact/restart compatibility; route comparison and physical ledger UI/export verification pending. No merge or completion claim.
 ## 1. Mission and Engineering Intent
 Preserve physical load ownership across Rack, Network and Simplified Analysis. Reuse linear static solver; preserve advanced existing capabilities. No Pipe Span or structural steel work, no merge, no invented engineering properties.
 ## 2. Mission Status
@@ -223,7 +223,7 @@ Stage 2 exposed reviewer / authorized contributor. Current input cce1cd0, Main b
 | ISS-026 | Defect | P0 | VALIDATED | Imported dry mass without original provenance discarded; retain once, distinguish IMPORTED_UNVERIFIED, owner mass ledger; C3 | Yes |
 | ISS-027 | Defect | P0 | VALIDATED | Orphan/malformed nodal load terms silent or destructive; explicit unapplied trace and valid ordered terms retained; C4 | Yes |
 | ISS-028 | Defect | P1 | IMPLEMENTED | Legacy support/source ID and physical component recovery assertions reconciled with source mapping; 66a2750 native verification pending | Yes |
-| QST-002 | Question | P0 | INVESTIGATING | True reducer subdivision invariance: prior G2 checked dense/sparse only, not multiple meshes; extended 66a2750 | Yes |
+| QST-002 | Question | P0 | VALIDATED | 66a2750 native G2: true 1/2/4/8 mesh × dense/sparse with independent virtual-work reference PASS | Yes |
 | RISK-006 | Risk | P0 | INVESTIGATING | Existing contact/restart/operating tangent and shared material/catalog/loop handoff remaining; full route comparison not executed | Yes |
 | DEC-004 | Decision | P0 | ACCEPTED | Separate physical component/owner results from computational element map; source stations retain child-local axes and explicit rigid coverage, no false stress or duplicate elements. | Yes |
 
@@ -235,3 +235,6 @@ Stage 2 exposed reviewer / authorized contributor. Current input cce1cd0, Main b
 ### Next two tasks
 1. Reconcile 31 inherited failures from last executed native log against 66a2750 results. Fix remaining actual shared material/section handoff, result contracts, existing contact/operating case behaviour. Execute >=3 critical and >=2 general falsifiers per substantial batch.
 2. Verify six independent full-system benchmarks and 90 signed reaction comparisons across 3 routes × 5 load cases × 6 components; source-ledger export, save/reload and desktop/mobile interaction. Source/case identity correction preferred to additional solver methods. No merge.
+
+### Exact 66a2750 test successor reconciliation
+Actual native job 147662539049 (run 48118554674): **146/146 candidate; 148/174 inherited; static Chromium 1/1**. Actual 1/2/4/8 unequal-wall reducer meshes × dense/sparse all satisfy the independently derived volume, first moment, reaction and virtual-work deflection references in G2. Legacy axial taper 1/4/8/16 mesh assertion passes. Five of six revised inherited checks pass. Remaining test 47 failed only its expected diagnostic phrase (actual production uses 'positive flexible core', not 'positive flexible length'); corrected exact wording and strengthened the assertion to require elastic tip displacement and anchor moment with the invalid options retained unmodified in input. That final assertion is not yet executed. 26 inherited failures remain at last tested head. No production code changes after 7b12dc8. No merge.

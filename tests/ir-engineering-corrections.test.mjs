@@ -303,7 +303,7 @@ test('finite valve stiffness, rigid end kinematics and equilibrium',()=>{
   const bend=solveSpatialFrameKernel(contactModel({y:1000},null,{rigidEndOffsetsMm:[100,200]},'VALVE'),noGravity);
   near(bend.results.nodeResults.B.displacement[1],1000*(900**3-200**3)/(3*contactE*contactI));
   near(bend.results.nodeResults.A.reaction[5],-1e6,1e-5);
-  const invalid=contactModel({},null,{rigidEndOffsetsMm:[600,400]},'VALVE'),partial=solveSpatialFrameKernel(invalid,noGravity);assert.equal(partial.status,'PARTIAL');assert.ok(partial.warnings.some(w=>/positive flexible length/.test(w)));assert.deepEqual(invalid.segments[0].meta.rigidEndOffsetsMm,[600,400]);
+  const invalid=contactModel({y:1000},null,{rigidEndOffsetsMm:[600,400]},'VALVE'),partial=solveSpatialFrameKernel(invalid,noGravity);assert.equal(partial.status,'PARTIAL');assert.ok(partial.warnings.some(w=>/positive flexible core/.test(w)&&/original elastic length retained/.test(w)));near(partial.results.nodeResults.B.displacement[1],1000*1000**3/(3*contactE*contactI));near(partial.results.nodeResults.A.reaction[5],-1e6,1e-5);assert.deepEqual(invalid.segments[0].meta.rigidEndOffsetsMm,[600,400]);
 });
 test('eccentric body mass induces correct gravity wrench and section-force jump',()=>{
   const g=contactModel({},null,{massKg:100,massCenter:{positionFraction:.4,offsetLocalMm:[0,50,0]}},'VALVE');
