@@ -68,8 +68,14 @@ export function fromFrameMemberEnd(frame,geometry,memberId,end){
   const masterPoint=e.startPointMm??(master?[master.x,master.y,master.z]:null);
   const pointMm=[node.x,node.y,node.z];
   const w=translateWrench({pointMm:masterPoint,forceN:e.forceAtRootN,momentNmm:e.momentAtRootNmm},pointMm);
-  const sign=e.startNodeId===nodeId?1:-1;
-  return {forceN:w.forceN.map(v=>positiveZero(sign*v)),momentNmm:w.momentNmm.map(v=>positiveZero(sign*v)),pointMm,source:'MEMBER_ON_EQUIPMENT',memberId,end,nodeId,basis:'EXACT_RIGID_SUBTREE_CUT'};
+  const atMaster=e.startNodeId===nodeId,sign=atMaster?1:-1;
+  // Rigid-body gravity is assembled at the slave as a force plus COG
+  // moment. It contributes to the master cut, but is internal to this
+  // member, not an external wrench transmitted at its slave port.
+  const body=e.mass;
+  const forceN=w.forceN.map((v,i)=>positiveZero(sign*(v-(atMaster?0:body?.force?.[i]??0))));
+  const momentNmm=w.momentNmm.map((v,i)=>positiveZero(sign*(v-(atMaster?0:body?.moment?.[i]??0))));
+  return {forceN,momentNmm,pointMm,source:'MEMBER_ON_EQUIPMENT',memberId,end,nodeId,basis:'EXACT_RIGID_SUBTREE_CUT'};
  }
  const e=matches[0],v=e.localEndForces,i=end==='START'?0:6;
  if(!isVec(v,12)||!Array.isArray(e.localAxes)||e.localAxes.length!==3||!e.localAxes.every(a=>isVec(a,3)))throw Error('Invalid local member wrench.');

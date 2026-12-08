@@ -256,3 +256,14 @@ test('IR B5 G2: equipment retains actual vendor source and signed member load in
  const r=solveEquipmentProjectKernel({geometry:g,solvedFrames:{O:f},project:{connections:[{id:'E',loadSource:'MEMBER_END',memberId:'R',end:'START',pointMm:[1000,0,0],orientation:{radial:[1,0,0],longitudinal:[0,1,0]},allowables:{F_r:10000,F_l:10000,F_c:10000,M_r:1e7,M_l:1e7,M_c:1e7},allowableSource:'Independent benchmark input',interactionMethod:'max',combinations:[{id:'O',terms:[{frameCase:'O'}]}]}]}});
  const x=r.results.connections.E.records.O;assert.equal(x.allowableSource,'Independent benchmark input');near(x.local.F_l,1000);near(x.local.F_c,-500);near(x.local.M_r,30000);near(x.local.M_l,100000);near(x.local.M_c,200000);
 });
+
+test('IR B5 C4: rigid body gravity belongs to the member and not a fictitious external slave load',()=>{
+ const g=rigidCutModel();g.nodes[2].meta={};g.segments[1].meta={massKg:10,massCenterFraction:.5,massCenterOffsetMm:[0,50,0]};
+ const r=solveSpatialFrameKernel(g,{accelerationMmS2:[0,0,-10000]}),a=fromFrameMemberEnd(r,g,'R','START'),b=fromFrameMemberEnd(r,g,'R','END');
+ [0,0,-100].forEach((v,i)=>near(a.forceN[i],v));[-5000,10000,0].forEach((v,i)=>near(a.momentNmm[i],v));
+ [...b.forceN,...b.momentNmm].forEach(v=>near(v,0));
+ near(r.results.rigidResults.R.mass.totalKg,10);
+ const withLoad=rigidCutModel();withLoad.segments[1].meta=g.segments[1].meta;
+ const loaded=solveSpatialFrameKernel(withLoad,{accelerationMmS2:[0,0,-10000]}),e=fromFrameMemberEnd(loaded,withLoad,'R','END');
+ [0,-1000,500,-30000,0,0].forEach((v,i)=>near([...e.forceN,...e.momentNmm][i],v));
+});
