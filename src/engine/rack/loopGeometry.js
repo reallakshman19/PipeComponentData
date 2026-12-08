@@ -8,8 +8,8 @@ export function evaluateLoopGeometry({anchorFt,widthFt,heightFt,odIn,wallIn,modu
  const nodes=points.map((pos,i)=>({id:'N'+i,pos,type:i===0||i===points.length-1?'anchor':'free'}));
  const segments=points.slice(1).map((_,i)=>({id:'S'+i,startNode:'N'+i,endNode:'N'+(i+1)}));
  const r=solveGc3dKernel({unit:'ft',nodes,segments,includeSIF:false,params:{od_in:odIn,wt_in:wallIn,E_psi:modulusPsi,expansionInPer100ft,Sa_psi:allowablePsi,corrosionAllowance_in:corrosionIn,millTolerance_pct:millTolerance}});
- const stressPsi=r.results?.legResults?.length?Math.max(...r.results.legResults.map(l=>l.SE_psi)):null;
- return {status:stressPsi===null?r.status:stressPsi<=allowablePsi?'PASSED':'FAILED',stressPsi,ratio:stressPsi===null?null:stressPsi/allowablePsi,heightFt,widthFt,geometry:heightFt===0?'STRAIGHT':'U_LOOP',anchorReactions:r.results?.nodeResults?.filter((_,i)=>i===0||i===points.length-1).map(n=>({nodeId:n.nodeId,reaction:n.reaction})),warnings:[...(r.warnings||[]),'Nominal straight-member frame screening; elbow flexibility/SIF and actual support contact not included.']};
+ const stresses=(r.results?.legResults??[]).map(l=>l.SE_psi).filter(Number.isFinite),stressPsi=stresses.length?Math.max(...stresses):null;
+ return {status:r.status,stressPsi,ratio:r.results?.maxRatio??null,heightFt,widthFt,geometry:heightFt===0?'STRAIGHT':'U_LOOP',anchorReactions:r.results?.nodeResults?.filter((_,i)=>i===0||i===points.length-1).map(n=>({nodeId:n.nodeId,reaction:n.reaction})),warnings:[...(r.warnings||[]),'Nominal straight-member frame screening; elbow flexibility/SIF and actual support contact not included.']};
 }
 
 export function sizeLoopGeometry(input={},options={}){
@@ -18,13 +18,13 @@ export function sizeLoopGeometry(input={},options={}){
  if(!(maxHeight>0)||!Number.isFinite(maxHeight))return {status:'MISSING_DATA',stressPsi:null,heightFt:null,warnings:['Provide a positive maximum loop height.']};
  const run=h=>evaluateLoopGeometry({...input,heightFt:h});
  const straight=run(0);
- if(straight.stressPsi===null)return straight;
+ if(!Number.isFinite(straight.ratio))return straight;
  if(straight.ratio<=1)return {...straight,sizingMode:'STRAIGHT_SUFFICIENT',searchMaxFt:maxHeight};
  // Sample physical heights, then refine the first sampled crossing; not a global optimum guarantee.
  const samples=32;let prev=straight,best=straight;
  for(let i=1;i<=samples;i++){
    let cur=run(maxHeight*i/samples);
-   if(cur.stressPsi===null)continue;
+   if(!Number.isFinite(cur.ratio))continue;
    if(cur.ratio<best.ratio)best=cur;
    if(cur.ratio<=1){
       let lo=prev.heightFt,hi=cur.heightFt;

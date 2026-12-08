@@ -80,7 +80,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
     ? `<section class="bundle-card"><h4>Canonical / AdapterGraph JSON Input</h4><textarea id="n3d-json" style="width:100%;height:110px;font-family:monospace;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px">${esc(n3.customJson || JSON.stringify(SAMPLE_ORTHO_3D, null, 2))}</textarea></section>`
     : '';
 
-  const svg = renderNetworkSvg(geom, displayRes, state.sectionDesigner?.globalSettings?.allowableStressPsi ?? 20000);
+  const svg = renderNetworkSvg(geom, displayRes, n3.frameSettings?.screenAllowablePsi??state.sectionDesigner?.globalSettings?.allowableStressPsi);
   const preDiags = [...(appCheck.diagnostics || []), ...(res?.validation?.pre?.diagnostics || []), ...(res?.validation?.post?.diagnostics || []), ...(res?.diagnostics || [])];
   const diagRows = preDiags.map((d) => `<li><strong>[${esc(d.severity)}] ${esc(d.code)}</strong>: ${esc(d.message)}</li>`).join('');
   const elRows=solverId==='piping-load-cases'?renderNetworkCaseResults(res?.results):renderResultRows(displayRes);
@@ -135,7 +135,7 @@ function renderNetworkSvg(geom, res, allowPsi) {
     const [x1, y1] = proj(a.x, a.y, a.z);
     const [x2, y2] = proj(b.x, b.y, b.z);
     const stress=feEls[s.id]?.nominalMaxEquivalentStressMPa;
-    const ratio=Number.isFinite(stress)?stress/Math.max(1,allowMPa):gcLegs[s.id]?.ratio??null;
+    const ratio=Number.isFinite(stress)&&Number.isFinite(allowMPa)&&allowMPa>0&&res?.results?.thermalLoadBasis!=='MECHANICAL_ONLY_MISSING_THERMAL'?stress/allowMPa:gcLegs[s.id]?.ratio??null;
     const stroke = ratio===null?'#64748b':ratio >= 1 ? '#ef4444' : ratio >= 0.75 ? '#f59e0b' : '#10b981';
     return `<g><title>${escapeSvgText(`${s.id}: ${ratio===null?'Stress unavailable':'Ratio '+(ratio*100).toFixed(1)+'%'}`)}</title>${svgEl('line', { x1, y1, x2, y2, stroke, 'stroke-width': 2.6, 'vector-effect': 'non-scaling-stroke' })}</g>`;
   }).join('');
@@ -157,11 +157,11 @@ function renderResultRows(res) {
     return `<table class="bundle-table"><thead><tr><th>Segment</th><th>Nominal VM stress</th><th>Factor-intensified VM screen</th><th>Nominal critical pos</th><th>Length</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
   if (r.legResults?.length) {
-    const rows = r.legResults.map((l) => `<tr><td class="mono sky">${esc(l.segmentId)}</td><td class="mono">${l.axis}</td><td class="mono">${Number.isFinite(l.forceLbf)?l.forceLbf.toFixed(1):'—'} lbf</td><td class="mono">${Number.isFinite(l.SE_psi)?l.SE_psi.toFixed(0):'—'} psi</td><td class="mono">${(l.ratio * 100).toFixed(1)}%</td></tr>`).join('');
+    const rows = r.legResults.map((l) => `<tr><td class="mono sky">${esc(l.segmentId)}</td><td class="mono">${l.axis}</td><td class="mono">${Number.isFinite(l.forceLbf)?l.forceLbf.toFixed(1):'—'} lbf</td><td class="mono">${Number.isFinite(l.SE_psi)?l.SE_psi.toFixed(0):'—'} psi</td><td class="mono">${Number.isFinite(l.ratio)?(l.ratio*100).toFixed(1)+'%':'—'}</td></tr>`).join('');
     return `<table class="bundle-table"><thead><tr><th>Segment</th><th>Axis</th><th>Force</th><th>SE</th><th>Ratio</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
   if (r.stats) {
-    return `<p class="mono">Geometry: ${esc(r.geometryType)} | L_req=${Number(r.stats.Lreq || 0).toFixed(2)} ft | Ratio=${Number(r.stats.ratio || 0).toFixed(3)}</p>`;
+    return `<p class="mono">Geometry: ${esc(r.geometryType)} | L_req=${Number.isFinite(r.stats.Lreq)?r.stats.Lreq.toFixed(2):'—'} ft | Ratio=${Number.isFinite(r.stats.ratio)?r.stats.ratio.toFixed(3):'—'}</p>`;
   }
   return '<p class="muted">Select a compatible solver for this topology.</p>';
 }

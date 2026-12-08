@@ -2,7 +2,7 @@ import { solveGc3dKernel } from './gc3d.js';
 import { UNIT_CONTRACTS } from '../units.js';
 import { classifyGeometryApplicability } from '../../validation/qualificationRouter.js';
 import { readFinite } from '../../validation/preSolveChecks.js';
-import { resolveMaterialThermalProps } from '../props/materialProps.js';
+import { resolveMaterialProperties } from '../props/materialProps.js';
 
 export function solveSimplified2DKernel(input = {}, params = {}) {
   const app = classifyGeometryApplicability(input);
@@ -50,11 +50,11 @@ export function solveSimplified2DKernel(input = {}, params = {}) {
 
   const tOp = readFinite(params.tOperate ?? params.tempF) ?? 300;
   const tInst = readFinite(params.tInstall ?? 70) ?? 70;
-  const mat = resolveMaterialThermalProps(params.material || 'Carbon Steel', tOp, tInst, {
-    rangePolicy: params.materialRangePolicy, materialCurves: params.materialCurves,
+  const mat = resolveMaterialProperties(params.material || 'Carbon Steel', tOp, tInst, {
+    rangePolicy: params.materialRangePolicy,allowFamilyScreening:params.allowFamilyScreening, materialCurves: params.materialCurves,
     modulusPsi: params.E_psi, expansionInPer100ft: params.expansionInPer100ft,
   });
-  if (!mat) return { methodId: 'SIMPLIFIED_2D_' + geometryType, status: 'MISSING_DATA', warnings: ['Material properties unavailable; provide modulus and expansion data.'], results: { geometryType, stats: {} } };
+
   const E_psi = readFinite(params.E_psi) ?? mat.E_psi;
   const odIn = readFinite(params.od_in ?? (params.od_mm ? params.od_mm / 25.4 : 8.625));
   const saPsi = readFinite(params.Sa_psi ?? params.allowableStressPsi) ?? 20000;
@@ -62,13 +62,15 @@ export function solveSimplified2DKernel(input = {}, params = {}) {
 
   const genLeg = Math.max(len1, len2);
   const absLeg = Math.max(1e-6, len1 + len2 - genLeg);
-  const deltaIn = (genLeg / 100) * expRate;
-  const lReqFt = Math.sqrt(Math.max(0, (3 * E_psi * odIn * Math.abs(deltaIn)) / (144 * saPsi)));
+  const deltaIn = Number.isFinite(expRate)?(genLeg / 100) * expRate:null;
+  const lReqFt = [E_psi,odIn,deltaIn,saPsi].every(Number.isFinite)&&E_psi>0&&odIn>0&&saPsi>0?Math.sqrt(3*E_psi*odIn*Math.abs(deltaIn)/(144*saPsi)):null;
   const effAbs = geometryType === 'LOOP_OR_MULTI_LEG' ? absLeg + Math.min(len1, len2) : absLeg;
   const physical = solveGc3dKernel({...input,params:{...params,Sa_psi:saPsi}});
-  const sCalc=physical.results?.legResults?.length?Math.max(...physical.results.legResults.map(l=>l.SE_psi)):null;
-  const ratio = saPsi > 0 && sCalc !== null ? sCalc / saPsi : null;
-  const status = ratio === null ? physical.status : ratio <= 1 ? 'PASSED' : 'FAILED';
+  const stresses=(physical.results?.legResults??[]).map(l=>l.SE_psi).filter(Number.isFinite);
+  const sCalc=stresses.length?Math.max(...stresses):null;
+  const ratio=physical.results?.maxRatio??null;
+  const status=physical.status;
+
 
   return {
     methodId: `SIMPLIFIED_2D_${geometryType}`,
@@ -80,7 +82,7 @@ export function solveSimplified2DKernel(input = {}, params = {}) {
     formulaTrace: [
       { name: 'Thermal Growth', expression: 'delta_in = (L_gen / 100) * e', values: { genLeg, expRate, deltaIn } },
       { name: 'Guided Cantilever Length', expression: 'L_req = sqrt(3*E*D*delta / (144*Sa))', values: { E_psi, odIn, saPsi, lReqFt } },
-      { name: 'Frame nominal stress', expression: 'max(member nominal equivalent stress)', values: { effAbs, sCalc, ratio } },
+      { name: 'Frame stress screen', expression: 'max(available member stress screen)', values: { effAbs, sCalc, ratio } },
     ],
     results: {
       geometryType, plane,

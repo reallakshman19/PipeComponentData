@@ -2,7 +2,7 @@ import { solveSpatialFrameKernel } from '../frame/solveSpatialFrame.js';
 import { PSI_TO_MPA, N_PER_LBF } from '../units.js';
 import { UNIT_CONTRACTS } from '../units.js';
 import { circularSection } from '../props/sectionProps.js';
-import { resolveMaterialThermalProps } from '../props/materialProps.js';
+import { resolveMaterialThermalProps,resolveMaterialProperties } from '../props/materialProps.js';
 import { getSifData } from './sif.js';
 
 export function solveLegacyGc3dKernel(payload = {}) {
@@ -101,9 +101,8 @@ export function solveGc3dKernel(payload = {}) {
   if(!nodes.length||!edges.length||lookup.size!==nodes.length||nodes.some(n=>![n.x,n.y,n.z].every(Number.isFinite)))return empty('Invalid or empty route.');
   const adj=new Map(nodes.map(n=>[n.id,[]])),segments=[];
   const op=p.tOperate??(p.deltaT_F!=null?p.deltaT_F+70:300),inst=p.tInstall??70;
-  const mat=resolveMaterialThermalProps(p.material||'Carbon Steel',op,inst,{rangePolicy:p.materialRangePolicy,materialCurves:p.materialCurves,modulusPsi:p.E_psi,expansionInPer100ft:p.alpha_in_in_F!=null?p.alpha_in_in_F*(op-inst)*1200:p.expansionInPer100ft});
-  if(!mat)return empty('Material properties unavailable.');
-  warnings.push(...mat.warnings);
+  const materialOptions=(s={})=>({rangePolicy:s.meta?.materialRangePolicy??p.materialRangePolicy,allowFamilyScreening:s.meta?.allowFamilyScreening??p.allowFamilyScreening,materialCurves:s.meta?.materialCurves??p.materialCurves,modulusPsi:s.meta?.materialOptions?.modulusPsi??p.E_psi,expansionInPer100ft:s.meta?.materialOptions?.expansionInPer100ft??(p.alpha_in_in_F!=null?p.alpha_in_in_F*((s.meta?.tOperate??op)-(s.meta?.tInstall??inst))*1200:p.expansionInPer100ft)});
+  const mat=resolveMaterialProperties(p.material||'Carbon Steel',op,inst,materialOptions());
   for(const s of edges){
     const a=s.startNodeId??s.startNode,b=s.endNodeId??s.endNode,na=lookup.get(a),nb=lookup.get(b);
     if(!na||!nb||a===b||Math.hypot(nb.x-na.x,nb.y-na.y,nb.z-na.z)<=1e-8)return empty('Invalid segment: '+s.id);
@@ -113,21 +112,22 @@ export function solveGc3dKernel(payload = {}) {
     if(!rigid&&!circularSection({od,wall}))return empty('Missing or invalid pipe section: '+s.id);
     const fit=payload.includeSIF===false?{}:payload.fittingData?.[s.id]??{};
     if(payload.includeSIF!==false&&/ELBOW|BEND|TEE|OLET/i.test(s.compType??s.type??'')&&!payload.fittingData?.[s.id])warnings.push('Fitting '+s.id+' modeled as straight member; fitting mechanics unavailable.');
-    const m=s.material||s.meta?.tOperate!=null||s.meta?.tInstall!=null?resolveMaterialThermalProps(s.material??p.material??'Carbon Steel',s.meta?.tOperate??op,s.meta?.tInstall??inst,{rangePolicy:p.materialRangePolicy,materialCurves:s.meta?.materialCurves??p.materialCurves,modulusPsi:p.E_psi,expansionInPer100ft:p.expansionInPer100ft}):mat;
-    const E=s.meta?.modulusMPa??m?.E_MPa,strain=s.meta?.thermalStrain??m?.thermalStrain;
-    if(!rigid&&(!(E>0)||!Number.isFinite(strain)))return empty('Unavailable material properties on '+s.id);
-    warnings.push(...(m?.warnings??[]));
+    const m=s.material||s.meta?.tOperate!=null||s.meta?.tInstall!=null||s.meta?.materialCurves||s.meta?.materialOptions?resolveMaterialProperties(s.material??p.material??'Carbon Steel',s.meta?.tOperate??op,s.meta?.tInstall??inst,materialOptions(s)):mat;
+    const E=s.meta?.modulusMPa??m.E_MPa,strain=s.meta?.thermalStrain??m.thermalStrain;
+    if(!rigid&&!(E>0))return empty('Unavailable elastic modulus on '+s.id);
+    warnings.push(...m.warnings.filter(w=>!w.startsWith('Elastic modulus unavailable')&&!(Number.isFinite(strain)&&w.startsWith('Differential thermal expansion unavailable'))));
     adj.get(a).push(b);adj.get(b).push(a);
-    segments.push({id:s.id,startNodeId:a,endNodeId:b,type:s.type??s.compType??'PIPE',diameter:od,thickness:wall,material:s.material??p.material??'Carbon Steel',meta:{...s.meta,modulusMPa:E,thermalStrain:strain,corrosionMm:s.meta?.corrosionMm??(p.corrosionAllowance_in??0)*25.4,millTolerance:s.meta?.millTolerance??p.millTolerance_pct??0,bendingFlexibility:fit.k??s.meta?.bendingFlexibility??1,bendingStressFactor:Math.max(fit.i_i??s.meta?.bendingStressFactor??1,fit.i_o??s.meta?.bendingStressFactor??1)}});
+    segments.push({id:s.id,startNodeId:a,endNodeId:b,type:s.type??s.compType??'PIPE',diameter:od,thickness:wall,material:s.material??p.material??'Carbon Steel',meta:{...s.meta,thermalDerived:false,materialOptions:materialOptions(s),tOperate:s.meta?.tOperate??op,tInstall:s.meta?.tInstall??inst,modulusMPa:E,thermalStrain:strain,corrosionMm:s.meta?.corrosionMm??(p.corrosionAllowance_in??0)*25.4,millTolerance:s.meta?.millTolerance??p.millTolerance_pct??0,bendingFlexibility:fit.k??s.meta?.bendingFlexibility??1,bendingStressFactor:payload.includeSIF===false?1:Math.max(fit.i_i??s.meta?.bendingStressFactor??1,fit.i_o??s.meta?.bendingStressFactor??1),...(payload.includeSIF===false?{bendFactors:null,bendFactorMethod:null}:{})}});
   }
   if(new Set(segments.map(s=>s.id)).size!==segments.length)return empty('Duplicate segment IDs.');
+  const restraintPolicy=p.restraintPolicy??'ASSUME_ENDPOINT_ANCHORS';
   const explicit=source.some(n=>n.restraint!=null||n.type!=null||n.meta?.sketcherSupport?.restraint);
   const datumIds=[],seen=new Set();
   for(const root of nodes){
     if(seen.has(root.id))continue;
     const component=[],queue=[root.id];seen.add(root.id);
     while(queue.length){const id=queue.pop();component.push(lookup.get(id));for(const next of adj.get(id))if(!seen.has(next)){seen.add(next);queue.push(next);}}
-    if(!explicit){const ends=component.filter(n=>adj.get(n.id).length===1);for(const n of ends)n.restraint='ANCHOR';if(ends.length)warnings.push('Unspecified restraints: ends assumed anchored for screening.');}
+    if(!explicit&&restraintPolicy==='ASSUME_ENDPOINT_ANCHORS'){const ends=component.filter(n=>adj.get(n.id).length===1);for(const n of ends)n.restraint='ANCHOR';if(ends.length)warnings.push('Unspecified restraints: ends assumed anchored for screening.');}
     if(!component.some(n=>n.restraint==='ANCHOR'||Object.values(n.meta?.sketcherSupport?.restraint??{}).some(Boolean))){
       if(component.some(n=>!['FREE','NODE','ELBOW','BEND','TEE'].includes(n.restraint)))return empty('Explicit support restraint directions required.','UNDEFINED');
       component[0].restraint='ANCHOR';datumIds.push(component[0].id);
@@ -137,18 +137,21 @@ export function solveGc3dKernel(payload = {}) {
   if(payload.methodology==='2D_BUNDLE')warnings.push('Friction excluded from this thermal-only frame calculation.');
   let frame;try{frame=solveSpatialFrameKernel({unit:'mm',nodes,segments},{accelerationMmS2:[0,0,0],linearSolver:p.linearSolver,componentRows:payload.settings?.componentRows??[]});}catch(e){return empty(e.message,'UNDEFINED');}
   const sa=p.Sa_psi??(p.f??1)*(1.25*(p.Sc_psi??20000)+0.25*(p.Sh_psi??20000));
-  const ns=new Map(nodes.map(n=>[n.id,0]));
+  const thermalComplete=frame.results.thermalLoadBasis!=='MECHANICAL_ONLY_MISSING_THERMAL';
+  const ns=new Map(nodes.map(n=>[n.id,null]));
   const legResults=segments.map(s=>{
     const comp=frame.results.componentResults[s.id],a=lookup.get(s.startNodeId),b=lookup.get(s.endNodeId),d=[b.x-a.x,b.y-a.y,b.z-a.z],L=Math.hypot(...d);
     const children=(comp?.children??[s.id]).map(id=>frame.results.elementResults[id]).filter(Boolean);
-    const stress=Number.isFinite(comp?.nominalMaxEquivalentStressMPa)?comp.nominalMaxEquivalentStressMPa/PSI_TO_MPA:null;
-    if(stress!==null)for(const id of [s.startNodeId,s.endNodeId])ns.set(id,Math.max(ns.get(id),stress));
+    const nominal=comp?.nominalMaxEquivalentStressMPa,intensified=comp?.intensifiedMaxEquivalentStressMPa;
+    const chosen=payload.includeSIF===false?nominal:intensified;
+    const stress=Number.isFinite(chosen)?chosen/PSI_TO_MPA:null;
+    if(stress!==null)for(const id of [s.startNodeId,s.endNodeId])ns.set(id,Math.max(ns.get(id)??0,stress));
     const moment=children.length?Math.max(...children.map(e=>{const q=e.localEndForces;return Math.max(Math.hypot(q[4],q[5]),Math.hypot(q[10],q[11]));}))/(N_PER_LBF*25.4):null;
     const force=children.length?Math.max(...children.map(e=>{const q=e.localEndForces;return Math.max(Math.hypot(...q.slice(0,3)),Math.hypot(...q.slice(6,9)));}))/N_PER_LBF:null;
     const sec=s.diameter&&s.thickness?circularSection({od:s.diameter/25.4,wall:s.thickness/25.4,corrosion:s.meta.corrosionMm/25.4,millTolerance:s.meta.millTolerance}):null;
-    return {segmentId:s.id,axis:['X','Y','Z'][d.map(Math.abs).indexOf(Math.max(...d.map(Math.abs)))],direction:d.map(v=>v/L),lengthIn:(comp?.lengthMm??L)/25.4,deltaIn:Number.isFinite(s.meta.thermalStrain)?(comp?.lengthMm??L)*s.meta.thermalStrain/25.4:null,forceLbf:force,momentInLbf:moment,Sb_psi:sec&&moment!==null?moment/sec.sectionModulus:null,SE_psi:stress,ratio:sa>0&&stress!==null?stress/sa:null};
+    return {segmentId:s.id,axis:['X','Y','Z'][d.map(Math.abs).indexOf(Math.max(...d.map(Math.abs)))],direction:d.map(v=>v/L),lengthIn:(comp?.lengthMm??L)/25.4,deltaIn:Number.isFinite(s.meta.thermalStrain)?(comp?.lengthMm??L)*s.meta.thermalStrain/25.4:null,forceLbf:force,momentInLbf:moment,Sb_psi:sec&&moment!==null?moment/sec.sectionModulus:null,SE_psi:stress,nominalStressPsi:Number.isFinite(nominal)?nominal/PSI_TO_MPA:null,stressBasis:payload.includeSIF===false?'NOMINAL':'FACTOR_INTENSIFIED_SCREEN',ratio:thermalComplete&&sa>0&&stress!==null?stress/sa:null};
   });
-  const nodeResults=nodes.map(n=>({nodeId:n.id,combinedStressPsi:ns.get(n.id),allowablePsi:sa,ratio:sa>0?ns.get(n.id)/sa:null,displacementMm:frame.results.nodeResults[n.id].displacement,reaction:datumIds.includes(n.id)?null:frame.results.nodeResults[n.id].reaction}));
-  const criticalNode=nodeResults.reduce((a,b)=>!a||b.combinedStressPsi>a.combinedStressPsi?b:a,null),ratios=legResults.map(l=>l.ratio).filter(Number.isFinite),maxRatio=ratios.length?Math.max(...ratios):null,status=maxRatio===null?'PARTIAL':maxRatio>1?'FAILED':legResults.some(l=>l.ratio===null)||frame.status==='PARTIAL'?'PARTIAL':'PASSED';
-  return {methodId:'GC3D_FRAME_SCREENING',engineeringLevel:'SCREENING',unitSystem:UNIT_CONTRACTS.US_SCREENING,status,warnings:[...new Set([...warnings,...frame.warnings])],formulaIds:['EULER_BERNOULLI_3D_12X12','THERMAL_INITIAL_STRAIN'],results:{legResults,nodeResults,criticalNode,maxRatio,allowablePsi:sa,overallResult:status,frame,datumIds}};
+  const nodeResults=nodes.map(n=>({nodeId:n.id,combinedStressPsi:ns.get(n.id),allowablePsi:sa,ratio:thermalComplete&&sa>0&&ns.get(n.id)!==null?ns.get(n.id)/sa:null,displacementMm:frame.results.nodeResults[n.id].displacement,reaction:datumIds.includes(n.id)?null:frame.results.nodeResults[n.id].reaction}));
+  const criticalNode=nodeResults.reduce((a,b)=>b.combinedStressPsi!==null&&(!a||b.combinedStressPsi>a.combinedStressPsi)?b:a,null),ratios=legResults.map(l=>l.ratio).filter(Number.isFinite),maxRatio=ratios.length?Math.max(...ratios):null,status=maxRatio===null?'PARTIAL':maxRatio>1?'FAILED':legResults.some(l=>l.ratio===null)||frame.status==='PARTIAL'?'PARTIAL':'PASSED';
+  return {methodId:'GC3D_FRAME_SCREENING',engineeringLevel:'SCREENING',unitSystem:UNIT_CONTRACTS.US_SCREENING,status,warnings:[...new Set([...warnings,...frame.warnings])],formulaIds:['EULER_BERNOULLI_3D_12X12','THERMAL_INITIAL_STRAIN'],results:{legResults,nodeResults,criticalNode,maxRatio,allowablePsi:sa,overallResult:status,frame,datumIds,restraintPolicy,thermalComplete}};
 }
