@@ -91,9 +91,12 @@ function solveActiveBeam(stations, loads) {
 }
 
 export function solveContinuousSpanKernel(input={}){
- if(input.EI_Nmm2!=null||input.sections?.length)return solvePhysicalBeam(input);
- if(input.method!=='CLAPEYRON_LIFTOFF_V1'&&input.EINmm2!=null)return solveBeamContact(input);
- return solveLegacyContinuousSpanKernel(input);
+ // Main's physical solver owns EI_Nmm2 and settlement/spring inputs. The
+ // earlier shared contact contract uses EINmm2, including per-section values.
+ const sections=input.sections??[];
+ if(input.EI_Nmm2!=null||sections.some(s=>s.EI_Nmm2!=null))return solvePhysicalBeam(input);
+ if(input.method==='CLAPEYRON_LIFTOFF_V1')return solveLegacyContinuousSpanKernel(input);
+ return solveBeamContact(input);
 }
 export function solveLegacyContinuousSpanKernel(input = {}) {
   const stations = normalizeStations(input.supports || [], input.coincidentToleranceMm ?? 1);

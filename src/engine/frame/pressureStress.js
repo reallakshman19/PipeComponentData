@@ -1,3 +1,4 @@
+import {recoverMemberSections} from './memberRecovery.js';
 import {straightPipePressureDesign} from '../props/pressureDesign.js';
 import { circularSection } from '../props/sectionProps.js';
 const finite=v=>typeof v==='number'&&Number.isFinite(v);
@@ -76,4 +77,25 @@ export function memberPressure(seg,sec,E,poisson,settings){
   if(state.axialBasis==='CLOSED_END_EXTENSION'&&(settings.pressureSurfaces??[]).length)return {state:{...state,extensionStrain:0,axialMembraneMPa:null},incomplete:true,warnings:[...state.warnings,'Closed-end extension and explicit pressure surfaces may duplicate thrust; extension omitted, explicit forces retained.']};
   return {state,incomplete:state.axialMembraneMPa===null||state.externalMPa>state.internalMPa||state.axialBasis==='MEMBRANE_ONLY',warnings:state.warnings};
  }catch(e){return {state:null,incomplete:true,warnings:[e.message+'; mechanical forces retained.']};}
+}
+
+// At each circular surface VM²=(axial-(hoop+radial)/2)² +
+// 3(hoop-radial)²/4 + 3*torsion². Within each point-load interval torsion
+// is constant; the signed indexed section extrema supply the exact candidates.
+export function recoverPressureCombined(input,section,pressure){
+  if(!pressure||pressure.axialMembraneMPa===null||section.taper)return null;
+  let peak=null;
+  for(const [surface,p] of [['INNER',pressure.stress.inner],['OUTER',pressure.stress.outer]]){
+    const radiusFactor=2*p.radiusMm/section.nominalOD;
+    const indexed={axial:1,inPlane:radiusFactor,outOfPlane:radiusFactor,torsion:radiusFactor,
+      axialOffsetN:(pressure.axialMembraneMPa-(p.hoopMPa+p.radialMPa)/2)*section.A};
+    const recovered=recoverMemberSections({...input,section,indexed});
+    for(const x of recovered.sections){
+      const result=pressureCombinedStress(section,x,pressure);
+      for(const fiber of result.fibers.filter(f=>f.surface===surface)){
+        if(!peak||fiber.vonMisesMPa>peak.result.governing.vonMisesMPa)peak={positionMm:x.positionMm+(input.offsetMm??0),side:x.side,result:{governing:fiber,basis:result.basis}};
+      }
+    }
+  }
+  return peak;
 }

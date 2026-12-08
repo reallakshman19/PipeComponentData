@@ -158,9 +158,10 @@ const actions = {
   },
   ...createNetworkStressJobActions(state,requestRender),
   updateNetwork3d(patch) {
+    const sourceChanged=patch?.sourceMode!=null&&patch.sourceMode!==state.network3d?.sourceMode;
     state.network3d = reconcilePortablePatch(state.network3d,patch||{});
     persistSession();
-    requestRender();
+    requestRender(sourceChanged);
   },
   applySearchFacet(key, value, token) { searchController.applyFacet(key, value, token); },
   removeSearchFacet(key) { searchController.removeFacet(key); },
