@@ -1,3 +1,4 @@
+import {solveRackCaseSet,transferRackReactions} from './rackCases.js';
 import { clearanceModel,minimumClearance,rackEnvelopeWidth } from './clearance.js';
 import { MM_PER_FT, UNIT_CONTRACTS } from '../units.js';
 import { projectRackLineToCanonical } from '../adapters/rackToCanonical.js';
@@ -63,21 +64,7 @@ export function solveRackProjectKernel(project = {}, assets = {}) {
     if(g.compareColdState===true){try{coldFrameResults[id]=solveSpatialFrameKernel(model,{...settings,thermalEnabled:false});}catch(e){warnings.push(id+' cold: '+e.message);}}
     frameResults[id] = res;
     warnings.push(...(res.warnings ?? []).map(message => `${id}: ${message}`));
-    for (const n of model.nodes) {
-      const grp = n.meta?.rackGroup;
-      if (!grp) continue;
-      const r = res.results.nodeResults[n.id]?.reaction;
-      if (!r) continue;
-      const f = supportGroups[grp] ??= { id: grp, stationMm: n.x, elevationMm: n.z, forceN: [0, 0, 0], momentNmm: [0, 0, 0], contributors: [],pipeOnRackForceN:[0,0,0],pipeOnRackMomentNmm:[0,0,0] };
-      const y = n.y;
-      const transferred = [r[3] + y * r[2], r[4], r[5] - y * r[0]];
-      for (let i = 0; i < 3; i += 1) {
-        f.forceN[i] += r[i];
-        f.momentNmm[i] += transferred[i];
-        f.pipeOnRackForceN[i]-=r[i];f.pipeOnRackMomentNmm[i]-=transferred[i];
-      }
-      f.contributors.push({ lineId: id, nodeId: n.id, x_mm: n.x, y_mm: n.y, z_mm: n.z, reaction: r });
-    }
+    transferRackReactions(model,res,id,supportGroups);
   }
 
   const clearancePairs=[],ids=Object.keys(geometries),samples=g.clearanceSubdivisions??8;
@@ -98,6 +85,8 @@ export function solveRackProjectKernel(project = {}, assets = {}) {
   if(envelope.requiredCenteredWidthMm>layout.width_mm+1e-6)warnings.push('Conservative centered flange/insulation envelope requires '+envelope.requiredCenteredWidthMm.toFixed(1)+' mm versus legacy width '+layout.width_mm.toFixed(1)+' mm.');
   warnings.push('Clearance uses pipe/insulation centreline distances and sampled deformed curves, not swept motion or local flange collision. Flange station data are required for local flange checks.');
 
+  const caseSet=Array.isArray(g.rackCases)&&g.rackCases.length?solveRackCaseSet(geometries,{accelerationMmS2:g.accelerationMmS2??[0,0,-9806.65],...(g.frameSettings??{})},g.rackCases,{clearanceSubdivisions:samples}):null;
+  if(caseSet)warnings.push(...caseSet.warnings);
   const totalMassKg = Object.values(frameResults).reduce((s, r) => s + (r.results?.totalMassKg ?? 0), 0);
   const totalSupportForceN = Object.values(supportGroups).reduce((acc, grp) => acc.map((v, i) => v + grp.forceN[i]), [0, 0, 0]);
   const maxResidual = Math.max(0, ...Object.values(frameResults).map((r) => r.residualMetrics?.freeResidualMax ?? 0));
@@ -112,6 +101,6 @@ export function solveRackProjectKernel(project = {}, assets = {}) {
     warnings: [...new Set(warnings)],
     residualMetrics: { freeResidualMax: maxResidual },
     formulaIds: ['PIPERACK_LOOP_ORDER', 'EULER_BERNOULLI_3D_12X12', 'RACK_BENT_LOAD_TRANSFER'],
-    results: { layout,bayResults,geometries,frameResults,coldFrameResults,supportGroups,clearancePairs,envelope,failedLines,totalMassKg,totalSupportForceN },
+    results: { layout,bayResults,geometries,frameResults,coldFrameResults,supportGroups,clearancePairs,envelope,failedLines,totalMassKg,totalSupportForceN,caseSet },
   };
 }

@@ -58,3 +58,18 @@ test('native junction editor preserves source endpoint and split member ownershi
  const incomplete=applyJunctionEdits(g,{junctionEdits:[{id:'J',segmentId:'P',end:'END',stiffness:[null]}]});assert.equal(incomplete.nodes.length,2);assert.equal(incomplete.warnings.length,1);
  const cases=[{id:'A',settings:{thermalEnabled:false}},{id:'B',settings:{thermalEnabled:true}}],input=advancedSolverInput({historySteps:[{id:'S1',caseId:'B'},{id:'S2',caseId:'A'},{id:'S3',caseId:'B'}]},{cases},settings,g,'contact-history');assert.deepEqual(input.steps.map(s=>[s.id,s.settings.thermalEnabled]),[['S1',true],['S2',false],['S3',true]]);
 });
+
+import {solveRackCaseSet,transferRackReactions} from '../src/engine/rack/rackCases.js';
+test('rack case set preserves independent signed loads and hydrotest fluid mass',()=>{
+ const model={...g,nodes:g.nodes.map(n=>n.id==='A'?{...n,meta:{rackGroup:'A-T1'}}:n)};
+ const c=solveRackCaseSet({L1:model},settings,[{id:'OPE',settings:{nodeOverrides:{B:{loads:{x:1000}}}}},{id:'REV',settings:{nodeOverrides:{B:{loads:{x:-2000}}}}},{id:'HYD',category:'HYDROTEST',settings:{fluidDensityOverrideKgM3:1000}}]);
+ near(c.cases.OPE.supportGroups['A-T1'].pipeOnRackForceN[0],1000);near(c.cases.REV.supportGroups['A-T1'].pipeOnRackForceN[0],-2000);
+ near(c.supportEnvelope['A-T1'].force[0].value,-2000);assert.equal(c.supportEnvelope['A-T1'].force[0].caseId,'REV');
+ near(c.cases.HYD.totalMassKg-c.cases.OPE.totalMassKg,Math.PI*90**2/4*1000*1e-6);
+});
+test('support wrench shifts in all three dimensions to shared group datum',()=>{
+ const model={nodes:[{id:'N',x:10,y:20,z:30,meta:{rackGroup:'G'}}]},frame={results:{nodeResults:{N:{reaction:[100,200,300,0,0,0]}}}};
+ const groups={G:{id:'G',stationMm:0,elevationMm:0,forceN:[0,0,0],momentNmm:[0,0,0],pipeOnRackForceN:[0,0,0],pipeOnRackMomentNmm:[0,0,0],contributors:[]}};
+ transferRackReactions(model,frame,'L',groups);assert.deepEqual(groups.G.momentNmm,[0,0,0]);
+ frame.results.nodeResults.N.reaction=[0,0,100,0,0,0];transferRackReactions(model,frame,'L',groups);assert.deepEqual(groups.G.momentNmm,[2000,-1000,0]);
+});

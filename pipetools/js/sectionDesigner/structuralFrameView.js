@@ -99,6 +99,8 @@ export function renderStructural3dStage(sd, structRes) {
     <td class="mono">${(g.pipeOnRackMomentNmm??g.momentNmm.map(v=>-v)).map((v) => (v / 1000).toFixed(0)).join(' / ')}</td>
   </tr>`).join('');
 
+  const caseRows=Object.values(r.caseSet?.cases??{}).flatMap(c=>Object.entries(c.lineSummary).map(([id,l])=>`<tr><td>${esc(c.id)}</td><td>${esc(id)}</td><td>${esc(l.status)}</td><td>${Number.isFinite(l.massKg)?l.massKg.toFixed(1):'—'}</td><td>${Number.isFinite(l.peakNominalStressMPa)?l.peakNominalStressMPa.toFixed(2):'—'}</td><td>${Number.isFinite(l.firstFrequencyHz)?l.firstFrequencyHz.toFixed(3):'—'}</td></tr>`)).join('');
+  const envelopeRows=Object.values(r.caseSet?.supportEnvelope??{}).map(g=>`<tr><td>${esc(g.id)}</td><td>${g.force.map(v=>v?esc(v.value.toFixed(1)+' ('+v.caseId+')'):'—').join(' / ')}</td><td>${g.moment.map(v=>v?esc((v.value/1000).toFixed(1)+' ('+v.caseId+')'):'—').join(' / ')}</td></tr>`).join('');
   const clrRows = (r.clearancePairs || []).map((c) => {
     const low=Number.isFinite(c.minimumClearanceMm)&&c.minimumClearanceMm<c.requestedClearanceMm;
     return `<tr><td class="mono">${esc(c.a)} ↔ ${esc(c.b)}</td><td class="mono ${low ? 'fail' : 'ok'}">${Number.isFinite(c.minimumClearanceMm)?c.minimumClearanceMm.toFixed(1)+' mm':'—'}</td><td>${esc(c.governingState??'—')}</td><td class="mono">${c.requestedClearanceMm} mm</td></tr>`;
@@ -108,6 +110,7 @@ export function renderStructural3dStage(sd, structRes) {
     <div class="sd-struct-canvas">${svg}</div>
     <div class="sd-struct-tables">
       <div class="sd-struct-card"><h5>Pipe-on-rack loads (moments about each bent centreline)</h5><table class="sd-table"><thead><tr><th>Group</th><th>Sta(mm)</th><th>El(mm)</th><th>Fx / Fy / Fz (N)</th><th>Mx / My / Mz (N·m)</th></tr></thead><tbody>${supRows}</tbody></table></div>
+      ${caseRows?`<div class="sd-struct-card"><h5>Rack load cases</h5><table class="sd-table"><thead><tr><th>Case</th><th>Line</th><th>Status</th><th>Mass kg</th><th>Nominal MPa</th><th>First Hz</th></tr></thead><tbody>${caseRows}</tbody></table></div><div class="sd-struct-card"><h5>Component-wise governing support loads (case)</h5><table class="sd-table"><thead><tr><th>Group</th><th>Fx/Fy/Fz N</th><th>Mx/My/Mz Nm</th></tr></thead><tbody>${envelopeRows}</tbody></table></div>`:''}
       <div class="sd-struct-card"><h5>Static / displaced pipe clearance</h5><table class="sd-table"><thead><tr><th>Pair</th><th>Min Clear</th><th>State</th><th>Req Clear</th></tr></thead><tbody>${clrRows}</tbody></table></div>
     </div>
   </div>`;
