@@ -195,7 +195,9 @@ async function start() {
 async function setComponent(value, force = false) {
   const component = String(value ?? '').toUpperCase();
   if (!component) return;
-  if (!force && component === pipeSpecState.filters.component && component === state.loadedComponent && !state.search) return;
+  if (!force && component === pipeSpecState.filters.component && component === state.loadedComponent && !state.search && !state.loadingComponent) {
+    ++loadToken; const input=document.getElementById('global-search'); if(input)input.value=''; return;
+  }
   const token = ++loadToken;
   state.loadingComponent = component;
   state.search = null;

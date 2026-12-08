@@ -41,7 +41,7 @@ export function getDashboardCounts(rows = [], filters = {}) {
     facings: countBy(filterPipeSpecRows(rows, withoutKeys(filters, ['facing'])), (row) => row.facing),
     classes: countBy(filterPipeSpecRows(rows, withoutKeys(filters, ['classRating'])), (row) => row.classRating),
     schedules: countBy(filterPipeSpecRows(rows, withoutKeys(filters, ['schedule'])), (row) => row.schedule ?? row.largeSchedule ?? row.scheduleOrRating),
-    sizes: countBy(filterPipeSpecRows(rows, withoutKeys(filters, ['nps'])), rowSizeValue),
+    sizes: countBy(filterPipeSpecRows(rows, withoutKeys(filters, ['nps','dn'])), rowSizeValue),
   };
 }
 

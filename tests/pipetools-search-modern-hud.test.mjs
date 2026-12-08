@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 import { applySearchToRows, parseEngineeringSearch } from '../pipetools/js/search/search.js';
 import { mergeSearchQuery, removeFacetFromQuery } from '../pipetools/js/search/searchController.js';
+import { normalizeRows } from '../pipetools/js/loaders/rowNormalizer.js';
 import { filterPipeSpecRows, rowSizeValue } from '../pipetools/js/pipespecFilters.js';
 import { createInitialPipeSpecState, reducePipeSpecState } from '../pipetools/js/pipespecState.js';
 import { expandSearchIndexEntries } from '../pipetools/js/search/searchIndexLoader.js';
@@ -166,6 +167,19 @@ test('copyHelper, Spec Dock all-family rendering, and touch pinch scale math han
 test('PSDB-R01: real runtime catalog engineering queries and shared dashboard parity', async () => {
   const payload = JSON.parse(await readFile(path.join(repoRoot, 'pipetools/data/search-index.json'), 'utf8'));
   const rows = expandSearchIndexEntries(payload.entries);
+  // Independently load the real normalized packs in the same documented precedence as the catalog.
+  const db = JSON.parse(await readFile(path.join(repoRoot,'pipetools/data/db-index.json'),'utf8'));
+  const catalog = [];
+  for (const family of db.families) {
+    const unique = new Map();
+    for (const rel of family.repositoryPaths) {
+      const pack=JSON.parse(await readFile(path.join(repoRoot,rel),'utf8'));
+      for(const row of pack.rows) if(!unique.has(row.id))unique.set(row.id,row);
+    }
+    catalog.push(...normalizeRows([...unique.values()]));
+    assert.equal(unique.size,family.rowCount,family.family+' source-pack count');
+  }
+  assert.equal(catalog.length,rows.length);
   const c = (family, extra = () => true) => r => r.componentType === family && extra(r);
   const size = (nps) => r => r.nps === nps;
   const sub = (type) => r => r.subtype === type;
@@ -223,13 +237,16 @@ test('PSDB-R01: real runtime catalog engineering queries and shared dashboard pa
     ['FL',r=>r.componentType==='FLANGE'||c('VALVE',end('FLANGED'))(r)],
   ];
   const ids = values => values.map(r=>r.id).sort();
+  assert.deepEqual(ids(catalog),ids(rows),'catalog and search index IDs');
   for (const [query, oracle] of queries) {
     const result = applySearchToRows(query,rows,{disableFallback:true});
     assert.deepEqual(ids(result.rows),ids(rows.filter(oracle)),query);
+    assert.deepEqual(ids(applySearchToRows(query,catalog,{disableFallback:true}).rows),ids(result.rows),query+' normalized source/index parity');
     if (Object.keys(result.parsed.filters).length && !result.parsed.conflicting && !result.parsed.ambiguousComponents)
       assert.deepEqual(ids(result.rows),ids(filterPipeSpecRows(rows,result.parsed.filters)),query+' dashboard parity');
   }
   assert.equal(queries.length,55);
+  assert.equal(parseEngineeringSearch(mergeSearchQuery('LINE BLANK','classRating','150#')).filters.component,'LINE_BLANK');
   const partial=applySearchToRows('PIPE 8" QZXUNKNOWN',rows);
   assert.ok(partial.parsed.warnings.length&&partial.results.every(x=>x.matchType==='partial-query'));
   const next=reducePipeSpecState(createInitialPipeSpecState({filters:{component:'FLANGE'}}),{type:'SET_FACING',value:'RF'});

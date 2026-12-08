@@ -31,7 +31,7 @@ export function removeFacetFromQuery(currentQuery, facetKey) {
   }
   const tokens = [];
   if(parsed.ambiguousComponents?.length && facetKey!=='component')tokens.push('FL');
-  if (nextFilters.component) tokens.push(nextFilters.component);
+  if (nextFilters.component) tokens.push(queryTokenForFacet('component',nextFilters.component));
   for (const k of SUBTYPE_KEYS) {
     if (nextFilters[k]) tokens.push(queryTokenForFacet('subtype', nextFilters[k]));
   }
@@ -74,7 +74,7 @@ export function createSearchController(ctx) {
     const indexUnavailable = !indexRows.length;
     if (token !== getLoadToken()) return;
 
-    state.searchWarning = indexUnavailable ? 'Global search index unavailable; results limited to loaded catalog data.' : '';
+    state.searchWarning = indexUnavailable ? 'Global search index unavailable; results limited to the selected catalog family.' : '';
     const pool = indexRows.length ? indexRows : state.allRows;
     const globalRes = runPipeSpecSearch(query, pool, { disableFallback: indexRows.length > 0 });
     const targetComp = pickTargetComponent(globalRes, state.loadedComponent || getPipeSpecState().filters.component);
