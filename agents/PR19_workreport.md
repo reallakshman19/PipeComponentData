@@ -7,16 +7,16 @@
 | PR number | #19 |
 | Branch | fix/pipespec-svg-spec-dock |
 | Base commit | 36b565f4108424652d7f751683d4716f7578ed3d (PR 15; screenshot catalog matches 10,741 indexed rows) |
-| Current HEAD | Production commit 95b6d92baab9df74c956967132b9de0e95453ca0; latest report/verification commit is branch tip |
+| Current HEAD | Prior verified f58f283; S04 production candidate is branch tip |
 | PR status | Draft, stacked on #15; not merged |
-| Current stage | Stage 3 — engineering dimension geometry |
-| Last completed stage | Stage 1 RCA and production implementation |
+| Current stage | Stage 4 — native dimension semantics and connection compatibility |
+| Last completed stage | Stage 3 source-proportional section and browser verification |
 | Engineering status | Shared UI/property/slot corrections committed |
-| Validation status | Previous exact head 4f9e472 passed 11 tests and Windows Chromium; Stage 3 new code validation pending |
+| Validation status | Prior head 14/14 source tests and Windows browser passed; current head verification pending |
 | Current blocker | None for implementation; Windows browser unavailable in this session |
-| Exact next action | Run browser test and reconcile any failures; audit remaining DXF slots |
+| Exact next action | Run actual-catalog symbol matrix, reconcile measured text collisions and mapping availability |
 ### Handover in 60 seconds
-PR19 contains the actual shared workspace corrections on PR15. All nine normalized families were scanned through committed property-extraction code; 59,527 facts enumerated before follow-up identity refinements. Two support rows needed supportKind identity mapping, now added. Browser not yet run; do not claim no collision until geometry, dragging, zoom and viewport tests execute. Highest risk: repeated native dimension slot binding and responsive grid behavior. Next: execute Windows Chromium regression and reconcile with main/PR15.
+Prior exact head f58f283 passed source and Windows Chromium tests. S04 corrects tee run/branch mapping, valve height/handwheel labels, flange bore/weld diameter separation, unique explicit anchors and connection-aware symbol routing. Native-only drawing labels replace percentage-based overlay arrows; all source facts remain in dock. Source-matched geometry only; unsupported drawings show explicit availability. Highest risk: native label collisions and partial catalog symbol coverage. Next: execute real-row browser matrix and correct actual failures.
 ## 1. Mission and engineering intent
 Display traceable physical dimensions and identification for nine catalog families, avoid incorrect interpretation during piping design, preserve source units and explicit unavailable values. No changes to solver or database numbers. No fabricated dimensions or fallback geometry. Keep native original drawings and existing navigation.
 ## 2. Mission status
@@ -98,3 +98,16 @@ Three critical falsifiers: source ratio and dimension tip coordinates match ever
 
 ### Stage 3 actual source-model execution
 Production commit 228ad2b2584bd20a01cc9f3578066fcd62cc6131: directly executed exact section renderer against 489 real pipe rows (380 complete, 109 partial) and 220 flat ring gasket rows (220 complete annular geometries; all 220 have no source axial thickness). Zero invalid ratio/NaN/missing-bore fabrication results in the executed scan. Original reducer source upper/lower witness coordinates independently matched both source black body lines and the generated dimension geometry. Follow-up preserves Save View by versioning only the changed section view layouts: old CAD offsets are intentionally ignored, new user settings retained. No data files changed. Browser label collision assertions and numerical arrow-tip tests added; final-head run pending. Scope remains four corrected source symbols plus shared native typography; remaining 24 source symbols not yet individually geometrically audited.
+
+## 6. Stage 4 — native dimensions and compatibility
+Prior head f58f283ec0e8444b81b26ed95b4ee7c13e50ae4e: Windows run 48101203384, job 147600693195, 14/14 source tests and actual browser step passed; artifact 16187210253 (12 files); DXF QA 48101219790/48101219765 passed.
+| ID | Type | Priority | Status | Summary |
+|---|---|---|---|---|
+| ISS-013 | Defect | P0 | IMPLEMENTED | Ftbw6/7 top horizontal dimensions are both run C-E, not branch; native left vertical is branch C-E, new separate run OD uses original end-outline coordinates |
+| ISS-014 | Defect | P1 | IMPLEMENTED | Gate/globe/control/swing/wafer/butterfly existing dimensions populated where source fields exist; ball handle dimension remains unresolved |
+| ISS-015 | Defect | P0 | IMPLEMENTED | WN weld diameter vs SO bore now explicitly selected, no cross-fact substitution |
+| ISS-016 | Defect | P0 | IMPLEMENTED | Forged fitting and lug valve no longer routed to incompatible BW/wafer drawings when explicit connection exists |
+| ISS-017 | Defect | P1 | IMPLEMENTED | Anchored slot names unique; stop picking another nearby slot's text; preserve source label prefixes |
+| DEC-003 | Decision | P0 | ACCEPTED | Live original DXF geometry only carries mapped dimensions; unbound facts stay in source-backed dock instead of percentage overlay arrows; unsupported native drawing explicitly unavailable; existing support schematic retained |
+| RISK-003 | Risk | P1 | INVESTIGATING | Native text collision, partial source availability, ambiguous original ball valve handle and remaining source-specific dimensions |
+Source observations: Ftbw6 top arrow endpoints x7678/11585/15492, left vertical y13097..17008; run OD black end tangent at x7871 y14938..19080. Ftbw7 x9710/10803/11896, vertical y14371..15465; run OD x9764 y14886..16045. Valve source blue markers inspected on original 7 assets; added slots use existing CAD dimension scaffold, not estimated coordinates. Flange source properties are not interchangeable. No catalog values altered. No runtime qualification gates added. S04/05 actual browser and source corpus results pending.

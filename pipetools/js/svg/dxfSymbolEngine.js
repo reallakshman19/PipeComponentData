@@ -24,9 +24,10 @@ export async function mountDxfSymbolSvg(row, container) {
     if (result.status !== 'OK') {
       clearDimensionCallouts(container);
       clearDimensionCalloutDiagnostics(container);
-      const schematic = mountSchematicFallback(row, container);
+      const schematic = String(row.componentType || row.componentFamily).toUpperCase() === 'SUPPORT' ? mountSchematicFallback(row, container) : null;
       if (schematic) return schematic;
       renderSvgUnavailable(container, result.reason);
+      renderDimensionCalloutDiagnostics(row, {sourceCode:'No matching symbol',family:row.componentType}, container, []);
       return result;
     }
     const isSection = SECTION_SOURCE_CODES.has(result.sourceCode);
@@ -48,7 +49,7 @@ export async function mountDxfSymbolSvg(row, container) {
       tightenViewBox(svgNode);
     }
     const viewport = sourceViewport(svgNode);
-    viewport.__pipeToolsNativeOnly = isSection || ['Ftbw9','Ftbw10'].includes(result.sourceCode);
+    viewport.__pipeToolsNativeOnly = true; // All unbound DB facts belong in the separate specification dock, not on invented arrows.
     const mode = isSection ? 'source-dimensioned section' : 'inline';
     mountMetaAndViewport(container, viewport, metaNode(result, mode));
     viewport.__pipeToolsNativeSvgSlots = slotPopulation;
@@ -59,36 +60,14 @@ export async function mountDxfSymbolSvg(row, container) {
     scheduleStoredOffset(container, result);
     return { ...result, renderMode: isSection ? 'source-dimensioned-section' : 'inline', slotPopulation };
   } catch (error) {
-    if (result?.status === 'OK' && !SECTION_SOURCE_CODES.has(result.sourceCode)) return mountImageFallback(container, result, error.message, row);
+    // An unlabelled original can be opened via source link; never substitute an inaccurate schematic on render failure.
     clearDimensionCallouts(container);
     clearDimensionCalloutDiagnostics(container);
     const failed = { status: 'SVG_NOT_AVAILABLE', reason: error.message || 'DXF symbol lookup failed', symbol: null };
     renderSvgUnavailable(container, failed.reason);
+    renderDimensionCalloutDiagnostics(row, result?.symbol || {sourceCode:'No matching symbol',family:row.componentType}, container, []);
     return failed;
   }
-}
-
-async function mountImageFallback(container, result, reason, row) {
-  const img = new Image();
-  img.src = result.svgUrl;
-  img.alt = `${result.symbol.title} DXF symbol`;
-  img.loading = 'eager';
-  img.dataset.dxfSymbolImg = 'true';
-  img.className = 'dxf-symbol-img';
-  const viewport = sourceViewport(img);
-  viewport.__pipeToolsNativeOnly = ['Ftbw9','Ftbw10'].includes(result.sourceCode);
-  viewport.__pipeToolsNativeSvgSlots = { populatedLabels: [], suppressedOverlayLabels: [], populatedCount: 0, slots: [] };
-  attachSlotDiagnostics(viewport, viewport.__pipeToolsNativeSvgSlots);
-  mountMetaAndViewport(container, viewport, metaNode(result, 'file reference'));
-  img.onerror = () => {
-    clearDimensionCallouts(container);
-    clearDimensionCalloutDiagnostics(container);
-    renderSvgUnavailable(container, reason);
-  };
-  const callouts = renderDimensionCallouts(row, result.symbol, viewport, { suppressLabels: [] });
-  renderDimensionCalloutDiagnostics(row, result.symbol, container, callouts, { slotPopulation: viewport.__pipeToolsNativeSvgSlots });
-  scheduleStoredOffset(container, result);
-  return { ...result, renderMode: 'img', reason: `${result.reason}; inline parse unavailable, mounted SVG file reference` };
 }
 
 function removePlaceholderText(svg) {
@@ -131,7 +110,7 @@ function metaNode(result, mode = 'inline') {
   const meta = document.createElement('div');
   meta.className = 'source-svg-meta';
   meta.textContent = `DXF ${result.sourceCode} · ${result.symbol.family} · ${result.symbol.subtype || '—'} · ${mode}`;
-  if (SECTION_SOURCE_CODES.has(result.sourceCode) && result.svgUrl) {
+  if (result.svgUrl) {
     const link = document.createElement('a');
     link.href = result.svgUrl; link.target = '_blank'; link.rel = 'noopener noreferrer';
     link.textContent = 'Original DXF SVG'; link.className = 'original-source-svg-link';
@@ -256,14 +235,15 @@ function mountSchematicFallback(row, container) {
 function suppressCadColorDashPlaceholders(svg) {
   svg?.querySelectorAll?.('line').forEach((line) => {
     const stroke = String(line.getAttribute('stroke') || '').replace(/\s+/g, '').toLowerCase();
+    const isBlue = stroke === 'rgb(0,0,255)' || stroke === '#0000ff' || stroke === 'blue';
     const isYellow = stroke === 'rgb(255,255,0)' || stroke === '#ffff00' || stroke === 'yellow';
     const isMagenta = stroke === 'rgb(255,0,255)' || stroke === '#ff00ff' || stroke === 'magenta';
-    if (!isYellow && !isMagenta) return;
+    if (!isYellow && !isMagenta && !isBlue) return;
     const dx = Math.abs(Number(line.getAttribute('x2') || 0) - Number(line.getAttribute('x1') || 0));
     const dy = Math.abs(Number(line.getAttribute('y2') || 0) - Number(line.getAttribute('y1') || 0));
-    if ((isYellow && dy <= 15 && dx <= 900) || (isMagenta && Math.hypot(dx, dy) <= 250)) {
+    if ((isBlue && dy <= 15 && dx <= 900) || (isYellow && dy <= 15 && dx <= 900) || (isMagenta && Math.hypot(dx, dy) <= 250)) {
       line.setAttribute('display', 'none');
-      line.dataset.pipetoolsCadPlaceholder = isYellow ? 'yellow' : 'magenta';
+      line.dataset.pipetoolsCadPlaceholder = isBlue ? 'blue' : isYellow ? 'yellow' : 'magenta';
     }
   });
 }

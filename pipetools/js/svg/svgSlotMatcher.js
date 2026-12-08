@@ -128,10 +128,10 @@ function orderedSlotKeys(slotLabel, slot, row) {
   return [...new Set([
     ...facingPriority,
     ...stringList(slot.preferredValueKeys),
-    slotLabel,
+    ...(slot.strictValueKeys ? [] : [slotLabel,
     slot.semanticLabel,
     slot.displayLabel,
-    ...stringList(slot.suppressOverlayLabels),
+    ...stringList(slot.suppressOverlayLabels)]),
   ].map(normalizedKey).filter(Boolean))];
 }
 
@@ -191,7 +191,7 @@ export function normalizedKey(value) {
 }
 
 function findDirectNativeSlotCandidate(inventory, slotLabel, slot, usedNodes) {
-  const wanted = new Set([slotLabel, slot?.semanticLabel, slot?.displayLabel, ...stringList(slot?.labelText), ...stringList(slot?.suppressOverlayLabels)].map(normalizedKey).filter(Boolean));
+  const wanted = new Set((slot?.target?.valueAnchor ? [slot?.semanticLabel || slotLabel] : [slotLabel, slot?.semanticLabel, slot?.displayLabel, ...stringList(slot?.labelText), ...stringList(slot?.suppressOverlayLabels)]).map(normalizedKey).filter(Boolean));
   const candidates = inventory
     .filter((entry) => entry?.node && !usedNodes.has(entry.node))
     .map((entry) => {

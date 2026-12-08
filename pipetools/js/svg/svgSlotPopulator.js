@@ -74,7 +74,7 @@ export function populateSvgSlots(svgRoot, sourceCode, slotBinding, row = {}, opt
 
     const target = match.target;
     const before = target.text;
-    target.node.textContent = value;
+    target.node.textContent = (slot.displayPrefix || '') + value;
     markPopulatedNode(target.node, slotLabel, fact.path, match.confidence, slot, slotBinding, anchorInfo.defaultScaleFontSize);
     usedNodes.add(target.node);
 
@@ -88,7 +88,7 @@ export function populateSvgSlots(svgRoot, sourceCode, slotBinding, row = {}, opt
       confidence: roundConfidence(match.confidence),
       targetPath: target.path,
       targetTextBefore: before,
-      targetTextAfter: value,
+      targetTextAfter: target.node.textContent,
       matchedBy: match.matchedBy,
       reason: match.reason,
       nativeSlotKey: match.nativeSlotKey || '',

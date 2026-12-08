@@ -9,20 +9,258 @@
     "Face to Face": {
       "semanticLabel": "Face to Face",
       "displayLabel": "Face to Face",
-      "labelText": ["Face to Face", "Face-to-Face", "F2F", "Wafer F2F"],
-      "preferredValueKeys": ["F2F RF", "faceToFaceRfMm", "Face to Face", "faceToFaceMm", "F2F RTJ", "faceToFaceRtjMm"],
+      "labelText": [
+        "Face to Face",
+        "Face-to-Face",
+        "F2F",
+        "Wafer F2F"
+      ],
+      "preferredValueKeys": [
+        "F2F RF",
+        "faceToFaceRfMm",
+        "Face to Face",
+        "faceToFaceMm",
+        "F2F RTJ",
+        "faceToFaceRtjMm"
+      ],
       "format": "mm",
-      "suppressOverlayLabels": ["Face to Face", "Face-to-Face", "F2F", "F2F RF", "F2F RTJ", "Wafer F2F"],
+      "suppressOverlayLabels": [
+        "Face to Face",
+        "Face-to-Face",
+        "F2F",
+        "F2F RF",
+        "F2F RTJ",
+        "Wafer F2F"
+      ],
       "target": {
-        "targetBox": [12000, 17750, 14000, 18500],
-        "geometryBox": [12320, 17700, 13680, 17900],
-        "valueAnchor": { "x": 12998, "y": 17980, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 280 },
+        "targetBox": [
+          12000,
+          17750,
+          14000,
+          18500
+        ],
+        "geometryBox": [
+          12320,
+          17700,
+          13680,
+          17900
+        ],
+        "valueAnchor": {
+          "x": 12998,
+          "y": 17980,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 280
+        },
         "hideGeometryWhenMissing": true,
         "artifactBoxes": [
-          { "box": [12940, 18060, 13100, 18210], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD F2F dash placeholder" },
-          { "box": [12320, 17150, 13680, 17900], "when": "missing", "tags": ["line"], "strokeColors": ["rgb(0,255,0)"], "reason": "Hide F2F extension lines when DB fact missing" },
-          { "box": [7220, 11520, 10460, 17160], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,255,0)", "rgb(0,0,255)"], "reason": "Suppress non-F2F Height/stem scaffolds on valve canvas" },
-          { "box": [13240, 13640, 15540, 16380], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,255,0)", "rgb(0,0,255)"], "reason": "Suppress non-F2F OD scaffold on valve canvas" }
+          {
+            "box": [
+              12940,
+              18060,
+              13100,
+              18210
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)"
+            ],
+            "maxWidth": 200,
+            "reason": "Hide blue CAD F2F dash placeholder"
+          },
+          {
+            "box": [
+              12320,
+              17150,
+              13680,
+              17900
+            ],
+            "when": "missing",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,255,0)"
+            ],
+            "reason": "Hide F2F extension lines when DB fact missing"
+          },
+          {
+            "box": [
+              7220,
+              11520,
+              10460,
+              17160
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,255,0)",
+              "rgb(0,0,255)"
+            ],
+            "reason": "Suppress non-F2F Height/stem scaffolds on valve canvas"
+          },
+          {
+            "box": [
+              13240,
+              13640,
+              15540,
+              16380
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,255,0)",
+              "rgb(0,0,255)"
+            ],
+            "reason": "Suppress non-F2F OD scaffold on valve canvas"
+          }
+        ]
+      }
+    },
+    "Overall height": {
+      "semanticLabel": "Overall height",
+      "displayLabel": "Overall height",
+      "labelText": [
+        "Overall height"
+      ],
+      "preferredValueKeys": [
+        "overallHeightMm",
+        "dimensions.overallHeightMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "H ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Overall height"
+      ],
+      "target": {
+        "targetBox": [
+          9950,
+          14381,
+          11150,
+          14931
+        ],
+        "valueAnchor": {
+          "x": 10550,
+          "y": 14656,
+          "textAnchor": "start",
+          "dominantBaseline": "central",
+          "fontSize": 250
+        },
+        "artifactBoxes": [
+          {
+            "box": [
+              10354,
+              14648,
+              10407,
+              14664
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)",
+              "rgb(255,255,0)",
+              "rgb(255,0,255)"
+            ],
+            "maxWidth": 500,
+            "maxHeight": 80,
+            "reason": "Verified source dimension marker"
+          },
+          {
+            "box": [
+              10295,
+              12170,
+              10430,
+              17144
+            ],
+            "when": "missing",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,255,0)"
+            ],
+            "reason": "Remove unpopulated source dimension scaffold only"
+          }
+        ]
+      }
+    },
+    "ID": {
+      "semanticLabel": "ID",
+      "displayLabel": "ID",
+      "labelText": [
+        "ID"
+      ],
+      "preferredValueKeys": [
+        "innerDiaMm",
+        "dimensions.innerDiaMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "Ø ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "ID"
+      ],
+      "target": {
+        "targetBox": [
+          15020,
+          14738,
+          16220,
+          15288
+        ],
+        "valueAnchor": {
+          "x": 15620,
+          "y": 15013,
+          "textAnchor": "start",
+          "dominantBaseline": "central",
+          "fontSize": 250
+        },
+        "artifactBoxes": [
+          {
+            "box": [
+              15370,
+              15005,
+              15507,
+              15021
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)",
+              "rgb(255,255,0)",
+              "rgb(255,0,255)"
+            ],
+            "maxWidth": 500,
+            "maxHeight": 80,
+            "reason": "Verified source dimension marker"
+          },
+          {
+            "box": [
+              15310,
+              13675,
+              15450,
+              16350
+            ],
+            "when": "missing",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,255,0)"
+            ],
+            "reason": "Remove unpopulated source dimension scaffold only"
+          }
         ]
       }
     }

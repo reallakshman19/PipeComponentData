@@ -162,7 +162,7 @@ function renderSourceSvgPanel(row) {
       title.textContent = result.symbol?.title || itemLabel(row);
       kicker.textContent = `${result.sourceCode} · Schematic fallback · source row dimensions`;
     } else {
-      host.querySelector('[data-pipespec-source-svg-host]').textContent = `SVG not available: ${result.reason}`;
+      if (!host.querySelector('[data-pipespec-source-svg-host] .svg-unavailable')) host.querySelector('[data-pipespec-source-svg-host]').textContent = `SVG not available: ${result.reason}`;
       title.textContent = 'SVG not available';
       kicker.textContent = `${result.status} · ${result.reason}`;
     }
