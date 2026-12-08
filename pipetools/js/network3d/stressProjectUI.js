@@ -14,9 +14,9 @@ export function initialStressDraft(){return {enabled:false,profile:{sectionWallB
 export function getStressDraft(state){return state.network3d?.stressDrafts?.[networkEditScope(state)]??initialStressDraft();}
 const clean=o=>Object.fromEntries(Object.entries(o??{}).filter(([,v])=>v!==null&&v!==undefined&&v!==''));
 export function buildStressProject(draft,baseSettings={}){
-  const profile={...clean(draft.profile),indices:draft.profile.indices??{}};
+  const profile={...clean(draft.profile),indices:draft.profile?.indices??{}};
   const pressure=clean(draft.pressure);
-  const cases=draft.cases.map(c=>{
+  const cases=(draft.cases??[]).map(c=>{
     const settings={};
     if(c.internalMPa!=null)settings.pressure={internalMPa:c.internalMPa};
     if(c.operateF!=null)settings.caseOperateF=c.operateF;
@@ -35,7 +35,7 @@ export function buildStressProject(draft,baseSettings={}){
     stressBasis:profile,memberStressBasis:draft.memberProfiles??{},cases,loadHistory:draft.loadHistory??[],combinations:draft.combinations,equipment:{connections}};
 }
 export function renderStressProjectPanel(state,geom,baseSettings){
-  const d=getStressDraft(state),scope=networkEditScope(state),p=d.profile??{},pr=d.pressure??{};
+  const d={...initialStressDraft(),...getStressDraft(state)},scope=networkEditScope(state),p=d.profile??{},pr=d.pressure??{};
   const selected=geom.segments.find(s=>s.id===d.selectedMemberId)??geom.segments[0];
   const mp=d.memberProfiles?.[selected?.id]??{};
   const caseOpts=d.cases.map(c=>[c.id,c.id]);

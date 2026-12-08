@@ -14,7 +14,7 @@ export function renderProjectPanel(state,geom){
     ${n.projectMessage?`<p>${esc(n.projectMessage)}</p>`:''}
     ${p?`<label>Project name <input data-project-name value="${esc(p.name)}"></label> <span>Revision ${p.revision}</span>
     <button data-project-action="save">Export project file</button>
-    <p>Geometry, support/fitting overrides, stress/load history and equipment inputs are saved together. Results can be recalculated. Removing a node leaves affected member references visible for repair.</p>
+    <p>Geometry, support/fitting overrides, stress/load history and equipment inputs are saved together. Results can be recalculated. Removing a node leaves affected member references visible for repair. The member table edits base geometry; explicit overrides in the engineering editor retain precedence.</p>
     <h5>Nodes (mm)</h5><div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>ID</th><th>X</th><th>Y</th><th>Z</th><th>Restraint</th><th></th></tr></thead><tbody>${geom.nodes.map(n=>`<tr><td>${esc(n.id)}</td>${['x','y','z'].map(k=>`<td>${input('UPDATE_NODE',n.id,k,n[k])}</td>`).join('')}<td>${select('UPDATE_NODE',n.id,'restraint',n.restraint??'FREE',['FREE','ANCHOR'])}</td><td><button data-project-action="removeNode" data-id="${esc(n.id)}">Remove</button></td></tr>`).join('')}</tbody></table></div>
     <button data-project-action="addNode">Add node</button>
     <h5>Members</h5><div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>ID</th><th>Type</th><th>Start</th><th>End</th><th>OD mm</th><th>Wall mm</th><th>Material</th><th></th></tr></thead><tbody>${geom.segments.map(m=>`<tr><td>${esc(m.id)}</td><td>${select('UPDATE_MEMBER',m.id,'type',m.type,['PIPE','ELBOW','REDUCER','TEE','VALVE','FLANGE','GASKET'])}</td>
@@ -32,7 +32,7 @@ export function bindProjectPanel(host,state,geom,actions){
       const a=el.dataset.projectAction;
       if(a==='capture'){
         const id='P-'+(globalThis.crypto?.randomUUID?.()??Date.now().toString(36));
-        const next=createEngineeringProject({id,name:p?.name??'Engineering project',geometry:geom,settings:projectSettings(n),edits:getNetworkEngineeringEdits(state).edits,stressDraft:getStressDraft(state),source:{mode:n.sourceMode,sourceId:p?.id??state.sectionDesigner?.selectedLineId??null}});
+        const next=createEngineeringProject({id,name:p?.name??'Engineering project',geometry:geom,settings:{...projectSettings(n),solverId:n.solverId??'spatial-frame-3d'},edits:getNetworkEngineeringEdits(state).edits,stressDraft:getStressDraft(state),source:{mode:n.sourceMode,sourceId:p?.id??state.sectionDesigner?.selectedLineId??null}});
         publish({...projectStatePatch(next),projectMessage:'Editable project created.'});return;
       }
       if(a==='open'){host.querySelector('[data-project-file]')?.click();return;}

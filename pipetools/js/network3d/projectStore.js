@@ -5,7 +5,7 @@ const SETTING_KEYS=['solverId','loadCase','arcMaxAngleDeg','reducerSubdivisions'
 export const projectSettings=n=>Object.fromEntries(SETTING_KEYS.filter(k=>n[k]!==undefined).map(k=>[k,n[k]]));
 export function projectStatePatch(p){
   const scope=projectScope(p);
-  return {...p.settings,sourceMode:'engineeringProject',project:p,engineeringEdits:{[scope]:p.edits},stressDrafts:{[scope]:p.stressDraft},stressResults:{},projectStorageWarning:null};
+  return {...Object.fromEntries(SETTING_KEYS.map(k=>[k,undefined])),...p.settings,sourceMode:'engineeringProject',project:p,engineeringEdits:{[scope]:p.edits},stressDrafts:{[scope]:p.stressDraft},stressResults:{},projectStorageWarning:null};
 }
 export function restoreEngineeringProjectState(){
   try{const raw=globalThis.localStorage?.getItem(KEY);return raw?projectStatePatch(readEngineeringProject(raw)):{};}
