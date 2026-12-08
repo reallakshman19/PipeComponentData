@@ -5,7 +5,7 @@ const vec=a=>Array.isArray(a)&&a.length===3&&a.every(finite);
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
 export function requiresGeneralContact(nodes,settings){
  const c=settings.contacts??nodes.flatMap(n=>n.meta?.contacts??[]);
- return Boolean(settings.constraints?.length||c.some(x=>x.normal!=null));
+ return Boolean(settings.incrementalContact||settings.modalAnalysis||settings.constraints?.length||c.some(x=>x.normal!=null));
 }
 export function solveGeneralContact({K,rhs,fixed,spring,nodes,settings,useSparse,transform,dimension}){
  const nd=rhs.length,T=transform??Array.from({length:nd},(_,i)=>[[i,1]]),dim=dimension??nd,idx=new Map(nodes.map((n,i)=>[n.id,i]));
@@ -36,7 +36,7 @@ export function solveGeneralContact({K,rhs,fixed,spring,nodes,settings,useSparse
   const reactions=s.reactions.map((v,i)=>v+load[i]-rhs[i]),records=contacts.map(c=>{
    const u=s.u.slice(6*c.j,6*c.j+3),normal=c.active?s.multipliers.get(c.id+':n')??0:0;
    const friction=c.active?(c.mode==='STICK'?[0,1].map(k=>s.multipliers.get(c.id+':t'+k)??0):c.mode==='SLIP'?c.slip:[0,0]):[0,0];
-   return {id:c.sourceId,nodeId:c.nodeId,normal:c.n,mode:c.active?c.mode:'OPEN',active:c.active,normalReactionN:normal,clearanceMm:dot(u,c.n)+c.gap,frictionN:friction,frictionGlobalN:c.t[0].map((x,i)=>x*friction[0]+c.t[1][i]*friction[1]),frictionLimitN:c.mu*Math.max(0,normal),slipMm:c.t.map((t,k)=>dot(u,t)-c.ref[k])};
+   return {id:c.sourceId,nodeId:c.nodeId,normal:c.n,referenceDisplacementMm:c.t[0].map((v,i)=>v*c.ref[0]+c.t[1][i]*c.ref[1]),mode:c.active?c.mode:'OPEN',active:c.active,normalReactionN:normal,clearanceMm:dot(u,c.n)+c.gap,frictionN:friction,frictionGlobalN:c.t[0].map((x,i)=>x*friction[0]+c.t[1][i]*friction[1]),frictionLimitN:c.mu*Math.max(0,normal),slipMm:c.t.map((t,k)=>dot(u,t)-c.ref[k])};
   });
   const fullFixed=new Map(fixed);
   last={...s,reactions,fixed:fullFixed,records};

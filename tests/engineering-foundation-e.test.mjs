@@ -17,3 +17,15 @@ test('six DOF junction adds exact series compliance and recovers signed hotspot 
 test('coupled stiffness rejects nonsymmetric and indefinite inputs',()=>{
  const a=Array.from({length:6},(_,i)=>Array.from({length:6},(_,j)=>i===j?1:0));a[0][1]=2;assert.throws(()=>validateJunctionStiffness(a),/symmetric/);a[1][0]=2;assert.throws(()=>validateJunctionStiffness(a),/semidefinite/);
 });
+
+import {solveContactHistoryKernel} from '../src/engine/frame/contactHistory.js';
+test('load reversal retains sliding reference and accumulates friction dissipation',()=>{
+ const A=Math.PI*(100**2-90**2)/4,k=200000*A/1000;
+ const steps=[500,0,100,-500].map((x,i)=>({id:'S'+i,settings:{nodeOverrides:{B:{loads:{x,z:-1000}}}}}));
+ const r=solveContactHistoryKernel({geometry:g,baseSettings:{...settings,contacts:[{id:'C',nodeId:'B',axis:'z',frictionCoefficient:.2}]},steps});
+ assert.equal(r.status,'CALCULATED');const rows=r.results.steps;
+ for(const [i,force,u,mode] of [[0,-200,300/k,'SLIP'],[1,200,200/k,'SLIP'],[2,100,200/k,'STICK'],[3,200,-300/k,'SLIP']]){
+  near(rows[i].transitions[0].frictionGlobalN[0],force);near(rows[i].transitions[0].displacementMm[0],u);assert.equal(rows[i].transitions[0].to,mode);
+ }
+ near(r.results.totalDissipationNmm,200*(300+100+500)/k);
+});
