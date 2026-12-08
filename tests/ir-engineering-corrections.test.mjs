@@ -87,3 +87,15 @@ test('units round trip preserves original calculation dimensions',()=>{
   const back=toggleBundleUnits(toggleBundleUnits(state,'Imperial'),'SI');
   near(back.loop.s,state.loop.s,1e-10);
 });
+
+test('physical cantilever: rotation restraint and tip displacement',()=>{
+  const r=solveContinuousSpanKernel({EI_Nmm2:2e12,supports:[{siteId:'A',chainageMm:0,twoWay:true,fixedRotation:true}],loads:[{chainageMm:2000,forceN:1000}]});
+  assert.equal(r.status,'CALCULATED');near(r.reactionsBySiteId.A,1000);
+  near(r.rotationReactionsNmm.A,2000000);near(r.maxDisplacement.displacementMm,-1000*2000**3/(3*2e12));
+});
+test('physical beam: clearance remains open when downward travel is less than gap',()=>{
+  const r=solveContinuousSpanKernel({EI_Nmm2:1e12,supports:[{siteId:'A',chainageMm:0,twoWay:true},{siteId:'B',chainageMm:5000,gapMm:100},{siteId:'C',chainageMm:10000,twoWay:true}],loads:[{chainageMm:5000,forceN:1000}]});
+  assert.equal(r.status,'CALCULATED');assert.deepEqual(r.releasedSiteIds,['B']);
+  near(r.reactionsBySiteId.A,500);near(r.reactionsBySiteId.B,0);near(r.reactionsBySiteId.C,500);
+  near(r.supportDisplacementsMm.B,-1000*10000**3/(48*1e12));
+});
