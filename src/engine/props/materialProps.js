@@ -20,6 +20,20 @@ const finite = v => typeof v === 'number' ? (Number.isFinite(v) ? v : null) : ty
 const expansionKeys=new Map([
  ['Carbon steels, C ≤ 0.3%','Carbon Steel Carbon-Moly-Low-Chrome (Through 3Cr-Mo)'],['Carbon steels, C > 0.3%','Carbon Steel Carbon-Moly-Low-Chrome (Through 3Cr-Mo)'],['Carbon-moly steels','Carbon Steel Carbon-Moly-Low-Chrome (Through 3Cr-Mo)'],['Cr-Mo steels, ½%-2%','Carbon Steel Carbon-Moly-Low-Chrome (Through 3Cr-Mo)'],['Cr-Mo steels, 2¼%-3%','Carbon Steel Carbon-Moly-Low-Chrome (Through 3Cr-Mo)'],['Cr-Mo steels, 5%-9%','5Cr-Mo Through 9Cr-Mo'],['Austenitic steels (TP304, 310, 316, 321, 347)','Austenitic Stainless Steels 18Cr-8Ni'],['Chromium steels, Cr12%, 17%, 27%','12Cr,  17Cr,  27Cr'],['36% Ni steel (Invar)','Invar 36Ni'],['Gray cast iron','Gray Cast Iron'],['70Cu-30Ni (C71500)','70Cu-30Ni'],['Alloy 400 N04400','UNS N04400 67Ni-30Cu'],['Alloy N10675','UNS N10675'],['Alloy N06035','UNS N06035 Series Ni-Cr-Mo'],['Grades 1, 2, 3, and 7','Titanium Gr. 1,2,3,7, 11,12,16,17'],['Copper (C11000)','Copper and Copper Alloys']
 ]);
+// Table-key compatibility for the existing Main Pipe Span and engineering callers.
+// Explicit aliases only: never infer an exact alloy from an unknown designation.
+const repositoryAliases=new Map([
+ ['carbon steel','Carbon steels, C ≤ 0.3%'],['cs','Carbon steels, C ≤ 0.3%'],['a106','Carbon steels, C ≤ 0.3%'],['a53','Carbon steels, C ≤ 0.3%'],['carbon steels, c <= 0.30%','Carbon steels, C ≤ 0.3%'],
+ ...['austenitic stainless steel 18 cr 8 ni','austenitic stainless steel 18cr-8ni','ss','stainless steel','austenitic stainless steel','tp304','tp316','304','316'].map(k=>[k,'Austenitic steels (TP304, 310, 316, 321, 347)'])
+]);
+export function resolveMaterialTableKey(name){
+ if(typeof name!=='string'||!name.trim())return null;
+ const n=name.trim();
+ return Object.hasOwn(MATERIAL_MODULUS.values,n)?n:repositoryAliases.get(n.toLowerCase())??null;
+}
+export function resolveExpansionTableKey(name){
+ return expansionKeys.get(resolveMaterialTableKey(name))??null;
+}
 export const repositoryMaterialKeys=()=>Object.keys(MATERIAL_MODULUS.values);
 export function interpolateMaterialTable(table,key,t,scale=1){
  const row=table.values[key],ts=table.temperatures;if(!row||!Number.isFinite(t))return null;
