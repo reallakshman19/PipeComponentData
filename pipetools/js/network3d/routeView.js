@@ -35,7 +35,7 @@ export function renderRouteView(geom,res,allowPsi,n3={}){
   return svgEl('g',{'data-route-member-hit':s.id,style:'cursor:pointer'},'<title>'+esc(s.id+': '+(finite(stress)?stress.toFixed(2)+' MPa':'Stress unavailable')+(ratio===null?' · utilization unavailable':' · '+(ratio*100).toFixed(1)+'%'))+'</title>'+outline+svgEl('line',{x1,y1,x2,y2,stroke,'stroke-width':s.id===selectedMember?5:2.6,'vector-effect':'non-scaling-stroke'}));
  }).join('');
  const overlay=segments.map(s=>{const a=uMap.get(s.startNodeId),b=uMap.get(s.endNodeId);return a&&b?svgEl('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'#a78bfa','stroke-dasharray':'5 3','stroke-width':1.8,'vector-effect':'non-scaling-stroke','pointer-events':'none'}):'';}).join('');
- const dots=nodes.map(n=>{const [cx,cy]=p(n);return svgEl('g',{'data-route-node-hit':n.id,style:'cursor:'+(n3.sourceMode==='editableRoute'&&view!=='ISO'?'move':'pointer')+';touch-action:none'},svgEl('circle',{cx,cy,r:u*.35,fill:n.restraint==='ANCHOR'?'#ef4444':'#38bdf8',stroke:n.id===selectedNode?'#f8fafc':'none','stroke-width':3,'vector-effect':'non-scaling-stroke'})+svgEl('text',{x:cx+u*.45,y:cy-u*.3,fill:'#e2e8f0','font-size':u*.85},esc(n.id)));}).join('');
+ const dots=nodes.map(n=>{const [cx,cy]=p(n);return svgEl('g',{'data-route-node-hit':n.id,style:'cursor:'+(n3.sourceMode==='editableRoute'&&view!=='ISO'?'move':'pointer')+';touch-action:none'},svgEl('circle',{cx,cy,r:u*.35,'pointer-events':'all',fill:n.restraint==='ANCHOR'?'#ef4444':'#38bdf8',stroke:n.id===selectedNode?'#f8fafc':'none','stroke-width':3,'vector-effect':'non-scaling-stroke'})+svgEl('text',{x:cx+u*.45,y:cy-u*.3,fill:'#e2e8f0','font-size':u*.85,'pointer-events':'none'},esc(n.id)));}).join('');
  const svg=svgEl('svg',{id:'n3d-svg',class:'sd-section-svg',viewBox:vb,role:'img','aria-label':'Network stress and displacement map'},lines+overlay+dots);
  return controls+'<div style="background:#020617;border:1px solid var(--line);border-radius:10px;height:310px;overflow:hidden">'+(isUnsafeSvg(svg)?'<div class="sd-empty-canvas">Drawing unavailable.</div>':svg)+'</div>';
 }
@@ -46,13 +46,25 @@ export function bindRouteView(host,n3,geometry,actions){
  host.querySelector('[data-route-deform-scale]')?.addEventListener('change',e=>{const v=Number(e.target.value);if(e.target.value!==''&&finite(v)&&v>=0)patch({deformationScale:v});});
  host.querySelectorAll('[data-route-member-hit]').forEach(el=>el.addEventListener('click',()=>patch({selectedComponentId:el.dataset.routeMemberHit})));
  const svg=host.querySelector('#n3d-svg'),view=n3.routeView??'ISO';
- host.querySelectorAll('[data-route-node-hit]').forEach(el=>{
-  const id=el.dataset.routeNodeHit,n=geometry.nodes?.find(n=>n.id===id);
-  if(n3.sourceMode!=='editableRoute'||view==='ISO'||!n){el.addEventListener('click',()=>patch({selectedBoundaryNodeId:id}));return;}
-  let drag=null;const pos=e=>{const m=svg?.getScreenCTM();return m?new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse()):null;};
-  el.addEventListener('pointerdown',e=>{if(e.button!==0)return;const p=pos(e);if(!p)return;drag={p,x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId);e.preventDefault();});
-  el.addEventListener('pointermove',e=>{if(!drag)return;const p=pos(e);if(p)el.setAttribute('transform',`translate(${p.x-drag.p.x} ${p.y-drag.p.y})`);});
-  const end=e=>{if(!drag)return;const d=drag,p=pos(e);drag=null;el.removeAttribute('transform');if(e.type==='pointercancel')return;const changed=Math.hypot(e.clientX-d.x,e.clientY-d.y)>3,coords=changed&&p?moveInView(n,view,p.x-d.p.x,p.y-d.p.y):null;patch({...(coords?routeEditPatch(n3,{kind:'moveNode',id,value:coords}):{}),selectedBoundaryNodeId:id});};
-  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+ if(!svg)return;
+ const editable=n3.sourceMode==='editableRoute'&&view!=='ISO';
+ if(!editable){svg.querySelectorAll('[data-route-node-hit]').forEach(el=>el.addEventListener('click',()=>patch({selectedBoundaryNodeId:el.dataset.routeNodeHit})));return;}
+ let drag=null;
+ const pos=e=>{const m=svg.getScreenCTM();return m?new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse()):null;};
+ svg.addEventListener('pointerdown',e=>{
+  const el=e.target.closest?.('[data-route-node-hit]');if(!el||e.button!==0||drag)return;
+  const id=el.dataset.routeNodeHit,n=geometry.nodes?.find(n=>n.id===id),p=pos(e);if(!n||!p)return;
+  drag={el,id,n,p,x:e.clientX,y:e.clientY,pointer:e.pointerId};
+  // Capture on the stable SVG root, not a translated child hit target.
+  svg.setPointerCapture(e.pointerId);e.preventDefault();e.stopPropagation();
  });
+ svg.addEventListener('pointermove',e=>{if(!drag||drag.pointer!==e.pointerId)return;const p=pos(e);if(p)drag.el.setAttribute('transform',`translate(${p.x-drag.p.x} ${p.y-drag.p.y})`);});
+ const end=e=>{
+  if(!drag||drag.pointer!==e.pointerId)return;const d=drag,p=pos(e);drag=null;d.el.removeAttribute('transform');
+  if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId);
+  if(e.type==='pointercancel'||e.type==='lostpointercapture')return;
+  const coords=p&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>3?moveInView(d.n,view,p.x-d.p.x,p.y-d.p.y):null;
+  patch({...(coords?routeEditPatch(n3,{kind:'moveNode',id:d.id,value:coords}):{}),selectedBoundaryNodeId:d.id});
+ };
+ svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);svg.addEventListener('lostpointercapture',end);
 }
