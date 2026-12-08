@@ -144,7 +144,8 @@ export function solveGc3dKernel(payload = {}) {
     warnings.push('Rigid-body datum only, not a physical support: '+datumIds.join(', '));
   }
   if(payload.methodology==='2D_BUNDLE')warnings.push('Empirical friction multiplier excluded from this physical frame calculation.');
-  let frame;try{frame=solveSpatialFrameKernel({unit:'mm',nodes,segments,rigidLinks:payload.rigidLinks,junctions:payload.junctions,adapterMapping:payload.adapterMapping,warnings:payload.warnings,errors:payload.errors},{...staticSettings,accelerationMmS2:staticSettings.accelerationMmS2??[0,0,0],linearSolver:staticSettings.linearSolver??p.linearSolver,componentRows:staticSettings.componentRows??[],modalAnalysis:false,responseSpectrum:undefined});}catch(e){return empty(e.message,'UNDEFINED');}
+  const geometry={unit:'mm',nodes,segments,rigidLinks:payload.rigidLinks,junctions:payload.junctions,adapterMapping:payload.adapterMapping,warnings:payload.warnings,errors:payload.errors},frameSettings={...staticSettings,accelerationMmS2:staticSettings.accelerationMmS2??[0,0,0],linearSolver:staticSettings.linearSolver??p.linearSolver,componentRows:staticSettings.componentRows??[],modalAnalysis:false,responseSpectrum:undefined};
+  let frame;try{frame=solveSpatialFrameKernel(geometry,frameSettings);}catch(e){return empty(e.message,'UNDEFINED');}
   const sa=p.Sa_psi??(p.f??1)*(1.25*(p.Sc_psi??20000)+0.25*(p.Sh_psi??20000));
   const thermalComplete=frame.results.thermalLoadBasis!=='MECHANICAL_ONLY_MISSING_THERMAL';
   const ns=new Map(nodes.map(n=>[n.id,null]));
@@ -162,5 +163,5 @@ export function solveGc3dKernel(payload = {}) {
   });
   const nodeResults=nodes.map(n=>({nodeId:n.id,combinedStressPsi:ns.get(n.id),allowablePsi:sa,ratio:thermalComplete&&sa>0&&ns.get(n.id)!==null?ns.get(n.id)/sa:null,displacementMm:frame.results.nodeResults[n.id].displacement,reaction:datumIds.includes(n.id)?null:frame.results.nodeResults[n.id].reaction}));
   const criticalNode=nodeResults.reduce((a,b)=>b.combinedStressPsi!==null&&(!a||b.combinedStressPsi>a.combinedStressPsi)?b:a,null),ratios=legResults.map(l=>l.ratio).filter(Number.isFinite),maxRatio=ratios.length?Math.max(...ratios):null,status=maxRatio===null?'PARTIAL':maxRatio>1?'FAILED':legResults.some(l=>l.ratio===null)||frame.status==='PARTIAL'?'PARTIAL':'PASSED';
-  return {methodId:'GC3D_FRAME_SCREENING',engineeringLevel:'SCREENING',unitSystem:UNIT_CONTRACTS.US_SCREENING,status,warnings:[...new Set([...warnings,...frame.warnings])],formulaIds:['EULER_BERNOULLI_3D_12X12','THERMAL_INITIAL_STRAIN'],results:{legResults,nodeResults,criticalNode,maxRatio,allowablePsi:sa,overallResult:status,frame,datumIds,restraintPolicy,thermalComplete}};
+  return {methodId:'GC3D_FRAME_SCREENING',engineeringLevel:'SCREENING',unitSystem:UNIT_CONTRACTS.US_SCREENING,status,warnings:[...new Set([...warnings,...frame.warnings])],formulaIds:['EULER_BERNOULLI_3D_12X12','THERMAL_INITIAL_STRAIN'],results:{legResults,nodeResults,criticalNode,maxRatio,allowablePsi:sa,overallResult:status,frame,geometry,frameSettings,datumIds,restraintPolicy,thermalComplete}};
 }

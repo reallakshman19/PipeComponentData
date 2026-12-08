@@ -11,7 +11,8 @@ import {
 } from './bundleSubViews.js';
 import { buildLoopSyncFromSectionLine, renderScreening2dSubView } from './bundleEngineBridge.js';
 import {solveLinkedRackStatic} from './linkedRackStatic.js';
-import {bindEngineeringOutput} from '../network3d/engineeringOutput.js';
+import {standaloneEngineeringRecord} from './standaloneEngineeringRecord.js';
+import {bindEngineeringOutput,renderEngineeringOutput} from '../network3d/engineeringOutput.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
@@ -41,6 +42,7 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
   const solved = solveActiveTab(tab, bState);
   const assets={pipeRows:state.pipeCatalogRows??[],flangeRows:state.flangeCatalogRows??[]};
   let linked=null;if(tab==='screening2d'&&bState.screening2d?.mode==='RACK_LINKED_STATIC'){try{linked=solveLinkedRackStatic(state.sectionDesigner,bState.screening2d?.rackCaseId??'BASE',assets);}catch(e){linked={warnings:[e.message]};}}
+  const standalone=tab==='simp'?standaloneEngineeringRecord(bState,solved):null;
   pushDiagnostic(state.bundleState, tabMeta.label, solved);
 
   const navHtml = BUNDLE_SUBTABS.map((t) => `<button class="bundle-nav-btn ${t.id === tab ? 'active' : ''}" type="button" data-bundle-nav="${t.id}"><span>${esc(t.label)}</span></button>`).join('');
@@ -69,11 +71,12 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
           <button class="detail-icon-btn" type="button" data-bundle-unit-toggle="true">Switch to ${bState.units === 'SI' ? 'Imperial' : 'SI'}</button>
         </div>
       </header>
-      <div class="bundle-viewport">${banner}${renderSubViewBody(tab, bState, solved, state.sectionDesigner, assets, linked)}</div>
+      <div class="bundle-viewport">${banner}${renderSubViewBody(tab, bState, solved, state.sectionDesigner, assets, linked)}${standalone?renderEngineeringOutput(standalone.output):''}</div>
     </section>
   </div>`;
 
   bindBundleEvents(host, bState, actions, state.sectionDesigner,assets,linked);
+  if(standalone)bindEngineeringOutput(host,()=>standalone);
   void mountAndDrawBundleCanvases(tab, solved, state.settings?.theme ?? 'dark', (id, val) => {
     const converted = bState.units === 'SI' ? Number(convertOut(Number(val), 'lenLg', true).toFixed(3)) : Number(val);
     if (id === 'loop_inp_w') actions.updateBundleState?.((prev) => ({ ...prev, loop: { ...prev.loop, w: converted } }));

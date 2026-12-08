@@ -22,7 +22,7 @@ export function applyNetworkComponents(geometry,n3={}){
  const owner=sharedOwnerPatches(geometry,n3.componentOverrides);
  return {...geometry,warnings:[...(geometry.warnings??[]),...owner.warnings],segments:(geometry.segments??[]).map(s=>{
   const original=s.meta??{},raw=n3.componentOverrides?.[s.id]??{};
-  const group=owner.patches.get(s.id),overrides=Object.fromEntries(Object.entries(raw).filter(([k,v])=>(k==='arc'||supplied(v))&&(!group||!ownerInputKeys.includes(k))));
+  const group=owner.patches.get(s.id),overrides=Object.fromEntries(Object.entries(raw).filter(([k,v])=>(k==='arc'||supplied(v))&&(!group||!ownerInputKeys.includes(k)||raw.massScope==='CHILD'&&['massKg','massKgPerM'].includes(k))));
   if(overrides.bendFactors){const fields=Object.fromEntries(Object.entries(overrides.bendFactors).filter(([,v])=>supplied(v)));overrides.bendFactors={...original.bendFactors,...fields};}
   const meta={...original,...overrides};
   const changedId=Object.hasOwn(overrides,'catalogRowId')&&overrides.catalogRowId!==original.catalogRowId;
@@ -44,7 +44,7 @@ export function applyNetworkComponents(geometry,n3={}){
    if(Object.hasOwn(p,'massKg')||Object.hasOwn(p,'massKgPerM')){delete spec.massKg;delete spec.massKgPerM;Object.assign(spec,{massBasis:'USER_OVERRIDE',massSource:null,massSourceRow:null,massWeightKey:null});}
    for(const [k,v] of Object.entries(p)){if(['catalogRowId','catalogWeightKey','massKg','massKgPerM'].includes(k))spec[k]=v;else meta[k]=v;}
    if(Object.hasOwn(p,'catalogRowId'))meta.catalogRowId=p.catalogRowId;if(Object.hasOwn(p,'catalogWeightKey'))meta.catalogWeightKey=p.catalogWeightKey;
-   if(Object.keys(p).some(k=>['catalogRowId','catalogWeightKey','massKg','massKgPerM'].includes(k))){delete meta.massKg;delete meta.massKgPerM;}meta.massOwnerSpec=spec;if(group.conflict)meta.ownerEditConflict=true;
+   if(Object.keys(p).some(k=>['catalogRowId','catalogWeightKey','massKg','massKgPerM'].includes(k))){if(raw.massScope!=='CHILD'){delete meta.massKg;delete meta.massKgPerM;}}meta.massOwnerSpec=spec;if(group.conflict)meta.ownerEditConflict=true;
   }
   return {...s,material:meta.materialOverride??s.material,meta};
  })};
@@ -112,7 +112,8 @@ export function renderNetworkInputs(n3,geometry,catalogRows=[],catalogState=[]){
  <label>Weight field (if multiple)<input list="n3-catalog-weights" data-n3-component="catalogWeightKey" value="${esc(m.catalogWeightKey)}"></label><datalist id="n3-catalog-weights">${weights.map(([k,v])=>`<option value="${esc(k)}" label="${esc(v?.value??v)} ${k==="weightKgPerM"?"kg/m":"kg"}"></option>`).join('')}</datalist>
  <label>Material override<input data-n3-component="materialOverride" value="${esc(m.materialOverride??s?.material)}"></label>${fields('data-n3-component',[['modulusMPa','Elastic modulus MPa'],['thermalStrain','Differential thermal strain'],['poisson','Poisson ratio'],['densityKgM3','Material density kg/m³'],['fluidDensityKgM3','Fluid density kg/m³'],['tOperate','Operating °F'],['tInstall','Installation °F']],m)}
  ${sel('data-n3-component','rigid','Mechanical model',[['false','Elastic'],['true','Exact rigid link']],String(m.rigid===true||s?.type==='RIGID'))}
- ${fields('data-n3-component',[['massKg','Explicit mass (kg)'],['massCenterFraction','COG fraction from start'],['bendingFlexibility','Bending flexibility k'],['bendingStressFactor','Bending stress factor'],['outletOdMm','Reducer outlet OD (mm)'],['outletWallMm','Reducer outlet wall (mm)']],m)}
+ ${s?.meta?.massOwnerId?sel('data-n3-component','massScope','Mass ownership',[['OWNER','Physical component total'],['CHILD','This member only']],m.massScope??'OWNER'):''}
+ ${fields('data-n3-component',[['massKg','Explicit mass (kg)'],['massCenterFraction','COG fraction from start'],['bendingFlexibility','Bending flexibility k'],['bendingStressFactor','Bending stress factor'],['outletOdMm','Reducer outlet OD (mm)'],['outletWallMm','Reducer outlet wall (mm)']],{...m,massKg:m.massKg??(m.massScope!=='CHILD'?m.massOwnerSpec?.massKg:undefined)})}
  ${ninput('data-n3-setting','arcMaxAngleDeg','Max bend mesh angle (°)',n3.arcMaxAngleDeg??5)}
  ${fields('data-n3-cog',[['0','COG offset X (mm)'],['1','COG offset Y (mm)'],['2','COG offset Z (mm)']],m.massCenterOffsetMm??[0,0,0])}
  ${fields('data-n3-arm',[['0','Rigid inlet arm (mm)'],['1','Rigid outlet arm (mm)']],m.rigidEndOffsetsMm??[0,0])}
@@ -140,7 +141,7 @@ export function bindNetworkInputs(host,n3,geometry,actions){
   if(key==='arc'||supplied(v))next[key]=v;else delete next[key];
   if(key==='massKg')delete next.massKgPerM;if(key==='massKgPerM')delete next.massKg;
   const all={...n3.componentOverrides,[id]:next},s=geometry.segments?.find(s=>s.id===id),owner=s?.meta?.massOwnerId;
-  if(owner&&s.meta?.massOwnerSpec&&ownerInputKeys.includes(key))for(const sibling of geometry.segments.filter(x=>x.id!==id&&x.meta?.massOwnerId===owner)){const o={...all[sibling.id]};delete o[key];if(key==='catalogRowId')delete o.catalogWeightKey;if(key==='massKg')delete o.massKgPerM;if(key==='massKgPerM')delete o.massKg;all[sibling.id]=o;}
+  if(owner&&s.meta?.massOwnerSpec&&ownerInputKeys.includes(key)&&!(next.massScope==='CHILD'&&['massKg','massKgPerM'].includes(key)))for(const sibling of geometry.segments.filter(x=>x.id!==id&&x.meta?.massOwnerId===owner)){const o={...all[sibling.id]};if(o.massScope==='CHILD'&&['massKg','massKgPerM'].includes(key))continue;delete o[key];if(key==='catalogRowId')delete o.catalogWeightKey;if(key==='massKg')delete o.massKgPerM;if(key==='massKgPerM')delete o.massKg;all[sibling.id]=o;}
   patch({componentOverrides:all});
  };
  const bind=(attr,fn)=>host.querySelectorAll('['+attr+']').forEach(el=>el.addEventListener('change',()=>fn(el.getAttribute(attr),value(el),el)));

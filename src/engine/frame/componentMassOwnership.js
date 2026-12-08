@@ -17,11 +17,15 @@ export function ownerMassInput(list,representative){
  const spec=specs.length&&new Set(specs).size===1?specifications[0]:null;
  if(specifications.length&&!spec)warnings.push(id+': conflicting owner specifications; using geometric mass estimate where available.');
  if(spec)Object.assign(m,spec);
- const claims=list.filter(s=>s.meta?.massScope!=='CHILD'&&(s.meta?.massKg!=null||s.meta?.massKgPerM!=null));
+ const allClaims=list.filter(s=>s.meta?.massScope!=='CHILD'&&(s.meta?.massKg!=null||s.meta?.massKgPerM!=null));
+ const scoped=allClaims.filter(s=>s.meta?.massScope==='OWNER'),claims=scoped.length?scoped:allClaims;
+ if(scoped.length&&allClaims.some(s=>s.meta?.massScope!=='OWNER'))warnings.push(id+': explicit owner edit supersedes unscoped legacy inputs.');
  if(claims.length){
   const values=claims.map(s=>[s.meta.massKg??null,s.meta.massKgPerM??null]);
   const distinct=new Set(values.map(v=>JSON.stringify(v)));
-  if(!spec&&distinct.size===1&&values[0].filter(v=>v!==null).length===1){
+  if((!spec||scoped.length)&&distinct.size===1&&values[0].filter(v=>v!==null).length===1){
+   delete m.massKg;delete m.massKgPerM;
+   if(scoped.length)Object.assign(m,{massBasis:'USER_OVERRIDE',massSource:null,massSourceRow:null,massWeightKey:null});
    const [total,rate]=values[0];if(total!==null)m.massKg=total;else m.massKgPerM=rate;
    if(claims.some(s=>s.meta.massScope!=='OWNER'))warnings.push(id+': unscoped mass input interpreted once as physical owner mass; select owner or child scope to confirm.');
   }else if(spec&&distinct.size===1&&values[0][0]===(spec.massKg??null)&&values[0][1]===(spec.massKgPerM??null)){
@@ -37,7 +41,7 @@ export function resolveOwnedMasses(members,nodes,settings={}){
  for(const [key,list] of groups){
   if(list.length===1&&!list[0].meta?.massOwnerSpec){out.set(list[0].id,{mass:resolveComponentMass(list[0],settings.componentRows??[]),meta:{}});continue;}
   if(list.some(s=>s.meta?.ownerEditConflict)){incomplete=true;warnings.push(key+': conflicting physical owner edits, original mass basis retained.');}
-  const sorted=[...list].sort((a,b)=>Number(!!a.meta?.branch)-Number(!!b.meta?.branch)||String(a.id).localeCompare(String(b.id))),rep=sorted[0],parent=parentMember(rep),input=ownerMassInput(list,rep),owner={...parent,meta:input.meta};
+  const sorted=[...list].sort((a,b)=>Number(!!a.meta?.branch)-Number(!!b.meta?.branch)||String(a.id).localeCompare(String(b.id))),rep=sorted[0],parent=parentMember(rep),input=ownerMassInput(list,parent),owner={...parent,meta:input.meta};
   warnings.push(...input.warnings);incomplete ||= input.warnings.length>0;
   const resolved=resolveComponentMass(owner,settings.componentRows??[]),ls=list.map(s=>length(s,nodes)),total=ls.reduce((a,b)=>a+b,0);
   if(!(total>0&&Number.isFinite(total)))throw Error('Invalid physical owner length '+key);
@@ -58,13 +62,12 @@ export function resolveOwnedMasses(members,nodes,settings={}){
   }
   if(flexible&&explicit&&!chosen){incomplete=true;warnings.push(key+': COG across multiple physical source members is ambiguous; distributed mass retained with warning.');}
   list.forEach((s,i)=>{
-   const f=ls[i]/total,meta={};
-   if(center){const a=xyz(nodes.get(s.startNodeId));meta.massCenter=undefined;meta.massCenterFraction=0;meta.massCenterOffsetMm=center.map((v,j)=>v-a[j]);
+   const f=ls[i]/total,meta={},override=s.meta?.massScope==='CHILD'&&(s.meta?.massKg!=null||s.meta?.massKgPerM!=null);
+   if(center&&!override){const a=xyz(nodes.get(s.startNodeId));meta.massCenter=undefined;meta.massCenterFraction=0;meta.massCenterOffsetMm=center.map((v,j)=>v-a[j]);
     for(const k of ['fluidVolumeMm3','fluidMassKg'])if(Number.isFinite(owner.meta[k]))meta[k]=owner.meta[k]*f;
     if(Array.isArray(owner.meta.inertiaKgMm2))meta.inertiaKgMm2=owner.meta.inertiaKgMm2.map(v=>v*f);
    }
-   if(flexible&&explicit){Object.assign(meta,{massCenter:undefined,massCenterFraction:undefined,massCenterOffsetMm:undefined,inertiaKgMm2:undefined});if(chosen===s){const [lo,hi]=s.meta.sourceInterval;Object.assign(meta,{massCenterFraction:(ownerCenter.fraction-lo)/(hi-lo),massCenterOffsetMm:ownerCenter.offset,inertiaKgMm2:ownerCenter.inertia});}}
-   const override=s.meta?.massScope==='CHILD'&&(s.meta?.massKg!=null||s.meta?.massKgPerM!=null);
+   if(flexible&&explicit&&!override){Object.assign(meta,{massCenter:undefined,massCenterFraction:undefined,massCenterOffsetMm:undefined,inertiaKgMm2:undefined});if(chosen===s){const [lo,hi]=s.meta.sourceInterval;Object.assign(meta,{massCenterFraction:(ownerCenter.fraction-lo)/(hi-lo),massCenterOffsetMm:ownerCenter.offset,inertiaKgMm2:ownerCenter.inertia});}}
    const mass=override?resolveComponentMass(s,settings.componentRows??[]):chosen?{...resolved,massKg:chosen===s?dry:0,massKgPerM:null}:{...resolved,massKg:resolved.massKg==null?null:resolved.massKg*f};
    if(override)warnings.push(s.id+': explicit child mass overrides allocated owner share.');
    out.set(s.id,{mass,meta});

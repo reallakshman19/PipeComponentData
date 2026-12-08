@@ -398,3 +398,6 @@ Next: 1) D1 ownership + 3 critical/2 general falsifiers, 1/2/4/8/16 subdivisions
 
 ### D1 implementation successor
 ISS-045: scope-aware owner resolution, explicit child scope in member editor, legacy ambiguous totals applied once with PARTIAL warning; conflicting owner evidence retained in editable source. Five native regression cases appended to existing physical-ownership suite (C1–C3/G1–G2); native CI pending. No claim of executed validation yet.
+
+### D1/D3 integration successor
+Actual live Network analysisInputs scope selector and owner patch handling now distinguish child override from source total. Parent section reconstruction preserved, explicit OWNER edit supersedes legacy copies with warning. Standalone shared record exposes exact solved geometry/settings and signed result, excludes nonphysical thermal datum from reaction schedule; reuses common render/download/history without solve duplication. Two new source-level standalone regression cases, native CI pending. No full mixed-route coverage or storage recovery claim.

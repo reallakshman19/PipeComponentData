@@ -20,3 +20,11 @@ test('Differential thermal expansion and install temperatures survive unit toggl
  near(round.loop.installTemp,35);near(round.simpHeader.installTemp,30);near(round.rackRows[0].installTemp,40);
  assert.equal(initial.globals.rackAllowableStressPsi,20000);assert.equal(initial.globals.rackMinFrequencyHz,4);
 });
+
+import {solveSimplified} from '../pipetools/js/bundle/bundleMath.js';
+import {standaloneEngineeringRecord} from '../pipetools/js/bundle/standaloneEngineeringRecord.js';
+import {renderEngineeringOutput} from '../pipetools/js/network3d/engineeringOutput.js';
+import {signedReactionCsv} from '../src/engine/frame/staticResults.js';
+const standaloneFixture=(start='ANCHOR',end='ANCHOR')=>{const state=createInitialBundleState({bundleUnits:'Imperial'});return {...state,units:'Imperial',simpHeader:{...state.simpHeader,nps:'4',sch:'40',temp:300,installTemp:70,sa:30000,mat:'Carbon Steel',startRestraint:start,endRestraint:end,sectionRef:{id:'explicit-fixture',nps:4,schedule:'40',odMm:114.3,wallMm:6.02},materialProps:{E_psi:200000/.006894757293168,expansionInPer100ft:1.44,warnings:[]}},simpSegments:[{id:'S',axis:'X',len:6.561679790026247}]};};
+test('IR D3 C1 standalone exact frame geometry and signed pipe-on-support loads',()=>{const state=standaloneFixture(),solved=solveSimplified(state);assert.ok(solved.valid,solved.error);const record=standaloneEngineeringRecord(state,solved),A=Math.PI/4*(114.3**2-102.26**2),F=200000*A*.0012;assert.equal(record.details.result,solved.frame);assert.equal(record.details.geometry,solved.geometry);near(record.details.geometry.nodes[1].x,2000);const rows=record.output.reactions;assert.equal(rows.length,2);near(rows.find(r=>r.nodeId==='N0').forceN[0],-F);near(rows.find(r=>r.nodeId==='N1').forceN[0],F);assert.match(renderEngineeringOutput(record.output),/data-engineering-export="json"/);assert.match(signedReactionCsv(rows),/"THERMAL","N0"/);});
+test('IR D3 C2 standalone free expansion datum is not exported as a physical support',()=>{const state=standaloneFixture('FREE','FREE'),solved=solveSimplified(state);assert.ok(solved.valid,solved.error);const record=standaloneEngineeringRecord(state,solved);assert.ok(record.details.inputs.datumIds.length);assert.equal(record.output.reactions.length,0);});
