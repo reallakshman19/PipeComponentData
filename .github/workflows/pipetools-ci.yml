@@ -39,7 +39,7 @@ jobs:
         run: npm run pages:verify
 
       - name: Run additional Pipe Span engineering tests
-        run: node --test tests/ir-pipe-span.test.mjs tests/ir-pipe-span-variable.test.mjs tests/ir-pipe-span-workbench.test.mjs tests/ir-pipe-span-hand-proof.test.mjs tests/ir-pipe-span-workstation.test.mjs tests/ir-pipe-span-drawing-edit.test.mjs tests/ir-pipe-span-case-thermal.test.mjs tests/ir-pipe-span-axial-thermal.test.mjs tests/ir-pipe-span-persistent-geometry.test.mjs tests/ir-pipe-span-corrective.test.mjs
+        run: node --test tests/ir-pipe-span.test.mjs tests/ir-pipe-span-variable.test.mjs tests/ir-pipe-span-workbench.test.mjs tests/ir-pipe-span-hand-proof.test.mjs tests/ir-pipe-span-workstation.test.mjs tests/ir-pipe-span-drawing-edit.test.mjs tests/ir-pipe-span-case-thermal.test.mjs tests/ir-pipe-span-axial-thermal.test.mjs tests/ir-pipe-span-persistent-geometry.test.mjs tests/ir-pipe-span-corrective.test.mjs tests/ir-pipe-span-fit-source.test.mjs
 
   browser-pipe-span:
     name: Pipe Span Chromium engineering interaction

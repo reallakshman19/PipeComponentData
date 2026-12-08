@@ -8,10 +8,10 @@
 | Branch | fix/pipe-span-ir-c01 |
 | Base | 26cedaba72f3071fc494c4c5323b592c5b8403fa |
 | Previous production HEAD | 96ebdaaa1a1e383ecc400f120a03ee0ab4c46aa0 (report-only rename follows) |
-| Stage | 3 — Main reconciliation and integrated browser verification |
+| Stage | 4 — source/applicability reconciliation |
 | Last completed | Modular production implementation and direct module challenges |
 | Engineering | IMPLEMENTED for scoped changes; EI applicability still needs reconciliation |
-| Validation | f0ddac2a Windows Chromium passed; foundation stopped at inherited Pages assertion; reconciled Main 180a66e0; new exact-head CI pending |
+| Validation | 38459332: 4/4 workflows, 8/8 jobs, 132/132 tests, 75/75 native D-drive interactions. Source correction candidate: 25/25 direct numerical tests; final CI pending |
 | Current limitation | No authenticated full EI/QMS source; no independent live application replay |
 | Exact next action | Inspect exact latest CI logs and corrective browser proof; correct actual divergences |
 ### Handover in 60 seconds
@@ -53,3 +53,14 @@ Draft PR #25 assigned. Rename agents/PR_PENDING_workreport.md -> agents/PR25_wor
 ## Stage 3 — PS-C01-V / PS-C02 integration
 Old f0ddac2a: 4 workflows, 2 success/2 fail. Windows D-drive Chromium actual legacy UI passed, foundation and Node 20/22 CI failed at preexisting DB Phase 17 Pages regex before additional Pipe Span tests. Main advanced through merged PR24 (180a66e0). Reconciled all Main content and retained only the additional corrective test in the sole overlapping workflow. Merge commit 2f2572405869ee12d8a901c1eade3576258bdb8b, no Main write. New browser module enters all three regimes, tests flow conservation/local choice, advanced selection, density adoption/case isolation, save/reopen/3 native exports, 15 tabs x 5 viewport interactions; executed by existing browser job, not yet proven. No mocks or new gating infrastructure.
 | ISS-012 | Inherited Pages assertion mismatch | IMPLEMENTED by incorporating merged PR24; native verification pending |
+
+## Stage 4 — PS-C02 native completion and PS-C03 source reconciliation
+38459332 exact head verified via actions runs 48138020811/48138020608/48138020583/48138020709; eight jobs success. D:\pipe-span-ir\chromium-profile logs: CORRECTIVE_BROWSER_PROOF 75/75 interactions, five widths, all three regimes, case isolation, project reopen and 3 exports. Actual artifact 16203865784 downloaded; SHA256 2335e179a2fc95ed2e53e3aa4dcecc478e06fb6ca0f4c00f94bccc532529db0b matches metadata. Independent parse: 286 CSV data rows, nine modal frequencies equal JSON, 18 case-prefixed traces attributed correctly, saved and reopened report byte-identical. Five static hand samples repeated natively.
+Re-extracted original workbook sheet 13 (CRF-4-1 commit 00896fb92a603d122590348ec4df01ecaacd921a; blob d7d4c1a773fe1b2e9791f258b2b7a07e95bdc41e). Compared six standard branch formulas, two advanced and 12 absolute values; four small OD Fv values agree with cached worksheet cells. Valid gas/multiphase cached outputs reproduced; liquid cached output has selector/range inconsistency and conflicting flow inputs; do not use as oracle. No coefficient changes. Publicly indexed 2008 T2.2.3.3 / T2.2.4.1 corroborate longest effective span and f>1, f<=3; official publisher confirms edition Jan 2008 (https://www.energyinst.org/technical/publications/topics/asset-integrity/guidelines-for-the-avoidance-of-vibration-induced-fatigue-failure-in-process-pipework); authenticated full copy and QMS original not available. Not claiming code compliance. New actual source checks 25/25 passed using immutable production module bodies, independent Python-frozen reference values, not native CI yet.
+| ID | Finding | Resolution |
+|---|---|---|
+| ISS-013 | Default local zones can understate whole-line screen | Whole-line longest effective span default, explicit local assumption and advisory shorter-zone warning; historical blank basis now whole-line. No lateral-restraint proof inferred. |
+| ISS-014 | 1 Hz incorrectly admitted to advanced correlation | Strict >1 to <=3, direct factor domain check; preserve standard LOF. |
+| ISS-015 | Refined subset max omits unrefined rows | Applied governing LOF uses each row's valid refined or standard value; retain separate standard/refined maxima and explicit coverage. |
+| ISS-016 | Missing process conditions removed known geometry from FIT rows | Preserve declared geometry and status in output, no invented LOF. |
+All eleven Stage2 items reviewed: 01/03 physical identities tested including duplicate/remesh, 02 source snapshot and explicit approximation (grade-specific validity remains owner input), 04 modal comparison passed, 05/06/07 actual browser zones/flow/density passed within vertical screening scope, 08 source transcription tests completed; full authenticated EI/QMS applicability remains open, 09 incomplete envelope native passed, 10 native CSV/JSON identity/case parity verified, 11 75 actual interactions passed. Source correction is additional production work with native regression/browser replay pending. No merge. Reviewer is author for touched scope, SELF_REVIEW. Next exact-head CI and independent handover.

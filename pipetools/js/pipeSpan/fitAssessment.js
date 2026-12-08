@@ -16,14 +16,20 @@ export function resolveFitZones(model,result,settings={}){
      elasticSupportIds:active.filter(s=>s.stiffnessNPerMm!=null&&s.chainageMm>=start&&s.chainageMm<=end).map(s=>s.supportUid??s.siteId),bracketed:!!left&&!!right};
  }).filter(z=>positive(z.spanM));
  const longest=zones.reduce((m,z)=>Math.max(m,z.spanM),0);
- return zones.map(z=>({...z,assessmentSpanM:settings.assessmentBasis==='WHOLE_LINE'?longest:z.spanM,basis:settings.assessmentBasis==='WHOLE_LINE'?'WHOLE_LINE':'LOCAL_ZONE'}));
+ // Standard main-line screen uses the longest effective span. Local zones are an
+ // explicit engineering assumption, not automatic permission to reduce line LOF.
+ const wholeLine=settings.assessmentBasis!=='LOCAL_ZONE',unbracketed=zones.some(z=>!z.bracketed);
+ return zones.map(z=>({...z,assessmentSpanM:wholeLine?longest:z.spanM,basis:wholeLine?'WHOLE_LINE':'LOCAL_ZONE',
+   longestEffectiveSpanM:longest,wholeLineUnbracketed:wholeLine&&unbracketed,localShorter:!wholeLine&&z.spanM<longest}));
 }
 export function zoneClass(zone,section,settings={}){
  const nominal=fitSupportClass(section.odMm,zone.assessmentSpanM).category;
- const provisional=!zone.bracketed,automatic=provisional?'FLEXIBLE':nominal;
+ const unbracketed=!zone.bracketed||zone.wholeLineUnbracketed;
+ const provisional=unbracketed||zone.localShorter||zone.elasticSupportIds.length>0,automatic=unbracketed?'FLEXIBLE':nominal;
  const entered=settings.supportClass&&settings.supportClass!=='AUTO'?settings.supportClass:null;
  return {category:entered??automatic,nominal,automatic,provisional,
-   warnings:[...(provisional?['Unbracketed length: flexible screening estimate; confirm effective restraints and correlation applicability.']:[]),
+   warnings:[...(unbracketed?['Unbracketed length: flexible screening estimate; confirm effective restraints.']:[]),
+     ...(zone.localShorter?['Local assessment is shorter than the longest effective span; verify independent support arrangement before using reduced LOF.']:[]),
      ...(zone.elasticSupportIds.length?['Elastic contacts are not treated as rigid FIT span boundaries; review effective support arrangement.']:[]),
      ...(entered&&entered!==automatic?['Entered class differs from provisional gravity-plane classification.']:[])]};
 }
@@ -69,4 +75,14 @@ export function intersectFitSections(sections,zones){
  return sections.flatMap(s=>zones.filter(z=>s.startMm<z.endMm&&s.endMm>z.startMm).map(z=>({
    section:s,zone:z,startMm:Math.max(s.startMm,z.startMm),endMm:Math.min(s.endMm,z.endMm)
  })));
+}
+
+// The selected advanced correlation may apply to only part of the line. Preserve
+// all standard rows and take the maximum of the individually applicable results.
+export function summarizeFitRows(rows){
+ const calculated=rows.filter(x=>x.status==='CALCULATED'&&Number.isFinite(x.lof));
+ const max=(items,key)=>items.length?items.reduce((a,b)=>b[key]>a[key]?b:a):null;
+ const refined=calculated.filter(x=>Number.isFinite(x.refinedLof));
+ const applied=calculated.map(s=>({...s,appliedLof:Number.isFinite(s.refinedLof)?s.refinedLof:s.lof,appliedLofBasis:Number.isFinite(s.refinedLof)?'ADVANCED':'STANDARD'}));
+ return {governing:max(calculated,'lof'),governingRefined:max(refined,'refinedLof'),governingApplied:max(applied,'appliedLof'),coverage:{totalRows:rows.length,calculatedRows:calculated.length,refinedRows:refined.length,standardRows:calculated.length-refined.length},status:!calculated.length?'UNDEFINED':calculated.length===rows.length?'CALCULATED':'PARTIAL'};
 }

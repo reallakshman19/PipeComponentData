@@ -1,6 +1,6 @@
 import {analyzeModalConvergence} from './modalConvergence.js';
 import {calculateFIT,FIT_SOURCE} from './fitScreening.js';
-import {resolveFitZones,zoneClass,resolveFitFlow,resolveFitFrequency,intersectFitSections} from './fitAssessment.js';
+import {resolveFitZones,zoneClass,resolveFitFlow,resolveFitFrequency,intersectFitSections,summarizeFitRows} from './fitAssessment.js';
 export function analyzeSpanVibration(input,a){
  const caseName=input.gravityCase??'OPERATING',settings=input.fitCases?.[caseName]??{},mesh=Object.hasOwn(input,'frequencyElementsPerSpan')?input.frequencyElementsPerSpan:12;
  const tolerance=Object.hasOwn(input,'frequencyMeshTolerancePct')?input.frequencyMeshTolerancePct:.2;
@@ -19,17 +19,15 @@ export function analyzeSpanVibration(input,a){
    if(f.warning)localWarnings.push(f.warning);
    if(settings.phase==='MULTIPHASE'&&Number.isFinite(flow.mixtureDensity)&&Number.isFinite(structuralDensity)&&Math.abs(flow.mixtureDensity-structuralDensity)>1e-9*Math.max(1,structuralDensity))
      localWarnings.push('Homogeneous FIT density differs from structural in-situ density; both bases retained. Review hold-up or adopt homogeneous density in structural inputs.');
-   return {...result,sectionId:s.id,physicalUid:s.physicalUid??null,zoneId:z.id,startMm,endMm,assessment:z,flowBasis:flow.basis,
+   return {...result,odMm:s.odMm,wallMm:s.wallMm,spanM:z.assessmentSpanM,category:support.category,sectionId:s.id,physicalUid:s.physicalUid??null,zoneId:z.id,startMm,endMm,assessment:z,flowBasis:flow.basis,
      referenceM:flow.referenceM??null,referenceSectionId:flow.referenceSectionId??null,
      structuralDensityKgM3:structuralDensity,frequencyBasis:f.basis,frequencySource:f.source,
      automaticCategory:support.automatic,classificationProvisional:support.provisional,warnings:localWarnings};
  });
- const calculated=rows.filter(x=>x.status==='CALCULATED');
- const governing=calculated.length?calculated.reduce((a,b)=>b.lof>a.lof?b:a):null;
- const refinedRows=calculated.filter(x=>Number.isFinite(x.refinedLof)),governingRefined=refinedRows.length?refinedRows.reduce((a,b)=>b.refinedLof>a.refinedLof?b:a):null;
- const fit={governingRefined,status:!calculated.length?'UNDEFINED':calculated.length===rows.length?'CALCULATED':'PARTIAL',source:FIT_SOURCE,rows,zones,
+ for(const row of rows){row.appliedLof=row.status==='CALCULATED'?(row.refinedLof??row.lof):null;row.appliedLofBasis=row.status==='CALCULATED'?(Number.isFinite(row.refinedLof)?'ADVANCED':'STANDARD'):null;}
+ const fit={...summarizeFitRows(rows),source:FIT_SOURCE,rows,zones,
    flow:{basis:flow.basis,referenceM:flow.referenceM??null,massFlowKgHr:flow.settings.massFlowKgHr??null,mixtureDensityKgM3:flow.mixtureDensity??null},
-   governing,warnings:[...new Set([...warnings,...rows.flatMap(x=>x.warnings)])]};
+   warnings:[...new Set([...warnings,...rows.flatMap(x=>x.warnings)])]};
  if(!rows.length)fit.warnings.push('No resolved physical section for FIT.');
  return {caseName,frequency,fit};
 }

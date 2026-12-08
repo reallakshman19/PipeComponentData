@@ -20,10 +20,10 @@ function beam(end,supports,geometry=[[0,end,D,t]]){
  return {model:{endMm:end,supports,sections,components:[],solverInput},result:solvePhysicalBeam(solverInput)};
 }
 const input=(settings={},mesh=12)=>({gravityCase:'OPERATING',fitCases:{OPERATING:{phase:'LIQUID',velocityMps:5,...settings}},frequencyElementsPerSpan:mesh,frequencyMeshTolerancePct:.2});
-test('CF01 local FIT zones split one physical section; explicit whole-line alternative retained',()=>{
+test('CF01 local FIT zones split one physical section; whole-line default retained',()=>{
  const a=beam(12000,[pin('A',0),pin('B',2000),pin('C',12000)]);
- const v=analyzeSpanVibration(input(),a);assert.deepEqual(v.fit.rows.map(s=>[s.spanM,s.category]),[[2,'STIFF'],[10,'FLEXIBLE']]);
- const w=analyzeSpanVibration(input({assessmentBasis:'WHOLE_LINE'}),a);assert.ok(w.fit.rows.every(s=>s.spanM===10&&s.category==='FLEXIBLE'));
+ const v=analyzeSpanVibration(input({assessmentBasis:'LOCAL_ZONE'}),a);assert.deepEqual(v.fit.rows.map(s=>[s.spanM,s.category]),[[2,'STIFF'],[10,'FLEXIBLE']]);assert.ok(v.fit.rows[0].classificationProvisional);
+ const w=analyzeSpanVibration(input(),a);assert.ok(w.fit.rows.every(s=>s.spanM===10&&s.category==='FLEXIBLE'));
 });
 test('CF02 elastic contacts are not rigid FIT boundaries',()=>{
  const a=beam(2000,[pin('A',0,{stiffnessNPerMm:1}),pin('B',2000,{stiffnessNPerMm:1})]),v=analyzeSpanVibration(input(),a);
