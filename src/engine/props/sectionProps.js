@@ -1,3 +1,4 @@
+import { integrate01,taperedSectionAt,frustumAreaMean,frustumBoreMean } from '../frame/taperedMember.js';
 import { readFinite } from '../../validation/preSolveChecks.js';
 
 export function circularSection({ od, wall, corrosion = 0, millTolerance = 0 } = {}) {
@@ -29,19 +30,21 @@ export function sectionForSegment(seg = {}, settings = {}) {
   let A = a.area;
   let I = a.inertia;
   let Z = a.sectionModulus;
+  let taper=null;
   if (seg.type === 'REDUCER') {
     const b = circularSection({ od: meta.outletOdMm, wall: meta.outletWallMm, corrosion, millTolerance });
     if (!b) throw new Error(`Reducer outlet section missing for segment ${seg.id || '?'}`);
-    A = 2 / (1 / A + 1 / b.area);
-    I = 2 / (1 / I + 1 / b.inertia);
-    Z = Math.min(Z, b.sectionModulus);
+    taper={start:a,end:b};
+    A=1/integrate01(t=>1/taperedSectionAt(a,b,t).A);
+    I=1/integrate01(t=>1/taperedSectionAt(a,b,t).I);
+    Z=Math.min(Z,b.sectionModulus);
   }
   const factor = meta.stiffnessFactor ?? settings.componentFactors?.[seg.type] ?? 1;
   if (!(typeof factor === 'number' && Number.isFinite(factor) && factor > 0)) {
     throw new Error(`Invalid component stiffness factor on ${seg.id || '?'}`);
   }
   return {
-    A, I, Z, J: 2 * I, factor,
+    A, I, Z, J: 2 * I, factor,taper, recoveryArea:taper?Math.min(taper.start.area,taper.end.area):A,
     nominalOD: od, nominalWall: wall, effectiveWall: a.effectiveWall,
     nominalSection: circularSection({ od, wall }),
     effectiveSection: a,
@@ -61,8 +64,8 @@ export function massForSegment(seg = {}, lengthMm, settings = {}) {
   if (seg.type === 'REDUCER') {
     const end = circularSection({ od: meta.outletOdMm, wall: meta.outletWallMm });
     if (!end) throw new Error(`Missing reducer outlet mass section on ${seg.id || '?'}`);
-    area = (area + end.area) / 2;
-    bore = (bore + (Math.PI / 4) * (end.id ** 2)) / 2;
+    area=frustumAreaMean(nom,end);
+    bore=frustumBoreMean(nom,end);
   }
 
   const density = meta.densityKgM3 ?? settings.densityKgM3 ?? 7850;

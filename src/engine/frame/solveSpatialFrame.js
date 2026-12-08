@@ -45,10 +45,11 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
     const delta = [b.x - a.x, b.y - a.y, b.z - a.z];
     const L = Math.hypot(...delta);
     const mech = resolveSegmentMechanics(s, L, settings);
+    if(s.type==='REDUCER')warnings.push(s.id+': tapered stiffness integrated; uniform equivalent distributed mass loading and conservative minimum section stress envelope, not local shell stress.');
     warnings.push(...mech.materialWarnings.map(message => `${s.id}: ${message}`));
     const { R, T } = axesTransform3d(delta);
     const TT = transpose(T);
-    const kl = localStiffness3d(L, mech.EA, mech.EI, mech.GJ);
+    const kl = localStiffness3d(L, mech.EA, mech.EI, mech.GJ,mech.bending);
     const kg = matMul(matMul(TT, kl), T);
     massKg += mech.mass.totalKg;
 
@@ -107,7 +108,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
   const elementResults = Object.fromEntries(els.map((e) => {
     const q = mv(e.kl, mv(e.T, e.ix.map((i) => u[i]))).map((v, i) => v - e.pl[i]);
     const sectionRecovery = recoverMemberSections({
-      lengthMm: e.L, endForces: q, distributedLoad: e.distributed, section: e.sec,
+      lengthMm: e.L, endForces: q, distributedLoad: e.distributed, section: {...e.sec,A:e.sec.recoveryArea??e.sec.A},
       bendingStressFactor: e.s.meta?.bendingStressFactor ?? settings.bendingStressFactors?.[e.s.type] ?? 1,
     });
     return [e.s.id, {

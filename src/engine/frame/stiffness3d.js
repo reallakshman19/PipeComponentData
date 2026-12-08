@@ -1,3 +1,4 @@
+import { taperFlexibility,taperedBendingStiffness } from './taperedMember.js';
 import { massForSegment, sectionForSegment } from '../props/sectionProps.js';
 import { resolveMaterialThermalProps } from '../props/materialProps.js';
 
@@ -33,7 +34,7 @@ export function axesTransform3d(delta) {
   return { R, T };
 }
 
-export function localStiffness3d(L, EA, EI, GJ) {
+export function localStiffness3d(L, EA, EI, GJ, bending=null) {
   const k = matrix(12);
   for (const [i, j, v] of [[0, 6, EA / L], [3, 9, GJ / L]]) {
     k[i][i] += v; k[j][j] += v; k[i][j] -= v; k[j][i] -= v;
@@ -42,7 +43,7 @@ export function localStiffness3d(L, EA, EI, GJ) {
   const c = (6 * EI) / (L ** 2);
   const d = (4 * EI) / L;
   const e = (2 * EI) / L;
-  const kb = [[b, c, -b, c], [c, d, -c, e], [-b, -c, b, -c], [c, e, -c, d]];
+  const kb = bending?taperedBendingStiffness(L,bending):[[b, c, -b, c], [c, d, -c, e], [-b, -c, b, -c], [c, e, -c, d]];
   const planes = [[[1, 5, 7, 11], [1, 1, 1, 1]], [[2, 4, 8, 10], [1, -1, 1, -1]]];
   for (const [idx, sign] of planes) {
     for (let i = 0; i < 4; i += 1) {
@@ -84,8 +85,9 @@ export function resolveSegmentMechanics(seg, L, settings = {}) {
   if (!(E > 0) || !(G > 0) || !(flex > 0) || !Number.isFinite(strain)) {
     throw new Error(`Invalid or unavailable mechanical properties on segment ${seg.id || '?'} (material ${seg.material ?? 'Carbon Steel'}); supply modulus and thermal strain.`);
   }
-  const EA = E * sec.A * sec.factor;
+  const taper=sec.taper?taperFlexibility(sec.taper.start,sec.taper.end,L,E,G,sec.factor,flex):null;
+  const EA = taper?.EA??E * sec.A * sec.factor;
   const EI = (E * sec.I * sec.factor) / flex;
-  const GJ = G * sec.J * sec.factor;
-  return { sec, E, G, strain, flex, EA, EI, GJ, mass, materialWarnings: meta.materialWarnings ?? th?.warnings ?? [], materialBasis: meta.materialBasis ?? th?.basis ?? 'USER_OVERRIDE' };
+  const GJ = taper?.GJ??G * sec.J * sec.factor;
+  return { sec, E, G, strain, flex, EA, EI, GJ, bending:taper?.bending??null,mass, materialWarnings: meta.materialWarnings ?? th?.warnings ?? [], materialBasis: meta.materialBasis ?? th?.basis ?? 'USER_OVERRIDE' };
 }
