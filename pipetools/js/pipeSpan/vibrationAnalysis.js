@@ -16,7 +16,23 @@ export function analyzeSpanFrequency(input,model,result){
  const supports=model.supports.map(s=>({xM:s.chainageMm/1000,fixedRotation:s.fixedRotation===true,released:result.releasedSiteIds?.includes(s.siteId)??false,springNm:s.stiffnessNPerMm==null?null:s.stiffnessNPerMm*1000}));
  const maxCellM=Object.hasOwn(input,'modalCellM')?number(input.modalCellM):DEFAULT_MODAL_CELL_M;
  const resultModes=solveBeamModes({sections:cells,supports,pointMasses,maxCellM});
- return {...resultModes,caseName:input.gravityCase??'OPERATING',massBasis:{distributed:'Net declared gravity weight / 9.81; replacement footprint removed',point:'Explicit component masses only; applied point forces are not assumed masses',pointForceCount:model.pointLoads.length,componentMassKg:pointMasses.reduce((n,p)=>n+p.massKg,0)},warnings:['Vertical-plane linear elastic modes about the static contact state; no axial geometric stiffness, pressure/flow coupling, damping or 3D frequency claim.',...(model.pointLoads.length?['Applied point forces are not dynamic masses. Enter actual component mass separately if applicable.']:[])]};
+ const lateral=solveLateralModes(input,model,cells,pointMasses,maxCellM);
+ const lowestBendingHz=resultModes.modes[0]&&lateral.modes[0]?Math.min(resultModes.modes[0].frequencyHz,lateral.modes[0].frequencyHz):null;
+ return {...resultModes,lateral,lowestBendingHz,caseName:input.gravityCase??'OPERATING',massBasis:{distributed:'Net declared gravity weight / 9.81; replacement footprint removed',point:'Explicit component masses only; applied point forces are not assumed masses',pointForceCount:model.pointLoads.length,componentMassKg:pointMasses.reduce((n,p)=>n+p.massKg,0)},warnings:['Vertical-plane linear elastic modes about the static contact state; no axial geometric stiffness, pressure/flow coupling, damping or 3D frequency claim.',...(model.pointLoads.length?['Applied point forces are not dynamic masses. Enter actual component mass separately if applicable.']:[])]};
+}
+// Circular pipe sections use the same declared section EI in both uncoupled
+// bending planes. Lateral restraints are bilateral; vertical lift-off does not
+// imply guide disengagement. Declare the lateral contact condition explicitly.
+export function solveLateralModes(input,model,cells,pointMasses,maxCellM){
+ const unavailable=(status,reason)=>({status,reason,modes:[],plane:'LATERAL'});
+ if(input.lateralMode!=='DECLARED')return unavailable('NOT_REQUESTED','Declare lateral restraint conditions to calculate lateral modes.');
+ const supports=[];
+ for(const s of model.supports){
+  const mode=s.lateralRestraint,k=number(s.lateralSpringNPerMm);
+  if(!['FREE','RIGID','SPRING'].includes(mode)||mode==='SPRING'&&!(k>0))return unavailable('UNDEFINED',s.siteId+': declare lateral translation restraint and positive spring stiffness if applicable.');
+  supports.push({xM:s.chainageMm/1000,fixedRotation:s.lateralRotationFixed===true,released:mode==='FREE',springNm:mode==='SPRING'?k*1000:null});
+ }
+ return {...solveBeamModes({sections:cells,supports,pointMasses,maxCellM}),plane:'LATERAL',basis:'LATERAL_LINEAR_ELASTIC_DECLARED_CONTACT',restraints:supports,warnings:['Independent lateral bending plane, declared bilateral guide state; same circular-section EI and mass. No torsion, axial modes or 3D coupling.']};
 }
 export function analyzeSpanFIT(input,model,result,frequency){
  const empty=(status,reason)=>({status,reason,rows:[],governing:null,source:FIT_SOURCE});
@@ -25,8 +41,12 @@ export function analyzeSpanFIT(input,model,result,frequency){
  if(result.status!=='CALCULATED'||!model.sections.length)return empty('UNDEFINED','Resolve operating geometry and active support layout.');
  const sites=model.supports.filter(s=>!result.releasedSiteIds?.includes(s.siteId)).map(s=>s.chainageMm).sort((a,b)=>a-b);
  if(!sites.length)return empty('UNDEFINED','No active supports.');
- const L=Math.max(sites[0],model.endMm-sites.at(-1),...sites.slice(1).map((x,i)=>x-sites[i]))/1000;
- const f=input.fitFrequencyBasis==='MEASURED'?number(input.fitMeasuredHz):input.fitFrequencyBasis==='VERTICAL_ACCEPTED'?frequency.modes[0]?.frequencyHz??null:null;
+ const unsupported=xs=>xs.length?Math.max(xs[0],model.endMm-xs.at(-1),...xs.slice(1).map((x,i)=>x-xs[i]))/1000:null;
+ const verticalSpanM=unsupported(sites);
+ const lateralSites=model.supports.filter(s=>['RIGID','SPRING'].includes(s.lateralRestraint)).map(s=>s.chainageMm).sort((a,b)=>a-b);
+ const lateralSpanM=input.lateralMode==='DECLARED'&&frequency.lateral?.status==='CALCULATED'?unsupported(lateralSites):null;
+ const L=Math.max(verticalSpanM,lateralSpanM??0);
+ const f=input.fitFrequencyBasis==='MEASURED'?number(input.fitMeasuredHz):input.fitFrequencyBasis==='VERTICAL_ACCEPTED'?frequency.modes[0]?.frequencyHz??null:input.fitFrequencyBasis==='TWO_PLANE_ACCEPTED'&&frequency.status==='CALCULATED'&&frequency.lateral?.status==='CALCULATED'?frequency.lowestBendingHz:null;
  const rows=[];
  for(const s of model.sections){
   const samples=[[s.startMm,s.startCalculation],[ (s.startMm+s.endMm)/2,s.calculation],[s.endMm,s.endCalculation]];
@@ -38,10 +58,12 @@ export function analyzeSpanFIT(input,model,result,frequency){
  const valid=rows.filter(s=>s.status==='CALCULATED');
  const governing=valid.length?valid.reduce((a,b)=>b.lof>a.lof?b:a):null;
  const refined=valid.filter(s=>s.advancedLof!=null).reduce((a,b)=>!a||b.advancedLof>a.advancedLof?b:a,null);
- const warnings=['Span-based classification is a vertical-layout estimate. Confirm actual support arrangement in all directions; use explicit class when known. Nominal wall for workbook FIT basis; sampled reducer stations, not exact continuous extrema.','Advanced FIT requires a confirmed applicable fundamental frequency (1–3 Hz inclusive) and flexible standard LOF ≥1.'];
+ const warnings=['Span-based classification estimates support arrangement from vertical and available declared lateral unsupported lengths. Confirm actual arrangement; use explicit class when known. Nominal wall for workbook FIT basis; sampled reducer stations, not exact continuous extrema.','Advanced FIT requires a confirmed applicable fundamental frequency (1–3 Hz inclusive) and flexible standard LOF ≥1.'];
+ if(input.lateralMode==='DECLARED'&&lateralSpanM===null)warnings.push('Lateral restraint layout is incomplete or unresolved; automatic class uses vertical layout only.');
+ if(input.fitFrequencyBasis==='TWO_PLANE_ACCEPTED'&&f===null)warnings.push('Two-plane frequency basis unavailable; standard FIT retained.');
  if(input.fitPhase==='MULTIPHASE')warnings.push('Homogeneous mixture density used for FIT; set operating structural fluid density consistently for modal mass.');
  if(sites[0]>0||sites.at(-1)<model.endMm)warnings.push('Overhang included in unsupported-length estimate; confirm actual support arrangement.');
- if(model.supports.some(s=>s.stiffnessNPerMm!=null))warnings.push('Span classification alone does not capture spring flexibility; verify explicit class.');
+ if(model.supports.some(s=>s.stiffnessNPerMm!=null||s.lateralRestraint==='SPRING'))warnings.push('Span classification alone does not capture spring flexibility; verify explicit class.');
  if(valid.length!==rows.length)warnings.push('Some stations are outside the resolved screening basis; governing value covers valid samples only.');
- return {status:valid.length===rows.length?'CALCULATED':valid.length?'PARTIAL':'UNDEFINED',rows,governing,refined,spanM:L,frequencyBasis:input.fitFrequencyBasis??'STANDARD_ONLY',frequencyHz:f,source:FIT_SOURCE,warnings};
+ return {status:valid.length===rows.length?'CALCULATED':valid.length?'PARTIAL':'UNDEFINED',rows,governing,refined,spanM:L,verticalSpanM,lateralSpanM,frequencyBasis:input.fitFrequencyBasis??'STANDARD_ONLY',frequencyHz:f,source:FIT_SOURCE,warnings};
 }

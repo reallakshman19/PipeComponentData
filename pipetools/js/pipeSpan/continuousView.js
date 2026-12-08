@@ -66,7 +66,7 @@ export function bindContinuousSpanEvents(host, state, actions, analysis=null) {
   });
   host.querySelectorAll?.('[data-support-field]').forEach(el=>el.addEventListener('change',()=>{
     const id=el.dataset.supportId,field=el.dataset.supportField;
-    const value=el.type==='checkbox'?el.checked:el.value===''&&field==='stiffnessNPerMm'?null:el.value===''?null:Number(el.value);
+    const value=el.type==='checkbox'?el.checked:field==='lateralRestraint'?el.value:el.value===''?null:Number(el.value);
     const old=state.spanInput?.supportOverrides||{};
     actions.updateSpanInput({supportOverrides:{...old,[id]:{...old[id],[field]:value}}});
   }));
