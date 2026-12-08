@@ -1,6 +1,6 @@
 import { MM_PER_FT } from '../units.js';
 import { resolveCatalogPipe } from '../props/catalogBridge.js';
-import { resolveMaterialThermalProps } from '../props/materialProps.js';
+import { resolveMaterialProperties } from '../props/materialProps.js';
 
 const anchorRestraint = { x: true, y: true, z: true, rx: true, ry: true, rz: true };
 
@@ -15,12 +15,12 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
 
   const materialOptions={
     rangePolicy: line.materialRangePolicy ?? g.materialRangePolicy,
+    allowFamilyScreening:line.allowFamilyScreening??g.allowFamilyScreening,
     materialCurves: line.materialCurves ?? g.materialCurves?.[line.material],
     modulusPsi: line.modulusPsi ?? line.materialProps?.modulusPsi,
     expansionInPer100ft: line.expansionInPer100ft ?? line.materialProps?.expansionInPer100ft,
   };
-  const mat=resolveMaterialThermalProps(line.material||'Carbon Steel',line.tOperate??70,line.tInstall??g.tInstall??70,materialOptions);
-  if (!mat) return null;
+  const mat=resolveMaterialProperties(line.material||'Carbon Steel',line.tOperate??70,line.tInstall??g.tInstall??70,materialOptions);
 
   const startMm = Number(bay.startMm || 0);
   const spanMm = Number(bay.spanFt ?? g.anchorDistanceFt ?? 200) * MM_PER_FT;

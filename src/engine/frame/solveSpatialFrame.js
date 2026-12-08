@@ -40,7 +40,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
   const mechanical = zeros(nd);
   let fixed = new Map();
   const spring = zeros(nd);
-  const els = [],rigids=[],rigidMass={};let incompleteWind=false;
+  const els = [],rigids=[],rigidMass={};let incompleteWind=false;const missingThermalMembers=[];
   let massKg = 0;
 
   const thrust = resolvePressureThrusts(settings,index,3,settings.pressureGeometry??geometry);
@@ -59,7 +59,8 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
       [...m.force,...m.moment].forEach((v,j)=>{rhs[6*ib+j]+=v;mechanical[6*ib+j]+=v;});continue;
     }
     const mech = resolveSegmentMechanics(s, L, settings);
-    if(s.type==='REDUCER')warnings.push(s.id+': tapered stiffness integrated; uniform equivalent distributed mass loading and conservative minimum section stress envelope, not local shell stress.');
+    if(mech.missingThermal)missingThermalMembers.push(s.id);
+    if(s.type==='REDUCER')warnings.push(s.id+': tapered stiffness integrated; uniform equivalent distributed mass loading, local beam section stress (not shell stress).');
     warnings.push(...mech.materialWarnings.map(message => `${s.id}: ${message}`));
     const { R, T } = axesTransform3d(delta,s.meta?.localPlaneNormal);
     const TT = transpose(T);
@@ -82,9 +83,11 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
         else K[ix[i]][ix[j]] += kg[i][j];
       }
     }
-    els.push({ s, ix, T, kl, pl, L, sec: mech.sec, mass: mech.mass, E: mech.E, G: mech.G, strain: mech.strain, flex: mech.flex, materialBasis: mech.materialBasis, distributed: q });
+    els.push({ s, ix, T, kl, pl, L, sec: mech.sec, mass: mech.mass, E: mech.E, G: mech.G, strain: mech.strain, flex: mech.flex, materialBasis: mech.materialBasis,modulusBasis:mech.modulusBasis,expansionBasis:mech.expansionBasis,resolvedStrain:mech.resolvedStrain, distributed: q });
   }
 
+  // If any required strain is unknown, solve one explicitly mechanical-only state, not a fictitious mixed thermal state.
+  if(missingThermalMembers.length){warnings.push('Thermal loading omitted from entire mechanical-only solution; missing strain on '+missingThermalMembers.join(', '));for(const e of els){const next=localConsistentLoads(e.L,e.distributed,0,0),diff=mv(transpose(e.T),next.map((v,i)=>v-e.pl[i]));e.ix.forEach((d,i)=>rhs[d]+=diff[i]);e.pl=next;e.strain=0;}}
   const junctions=assembleJunctions(geometry,index,K,useSparse,addSparse);warnings.push(...junctions.warnings);
   nodes.forEach((n, i) => {
     const meta = n.meta || {};
@@ -133,7 +136,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
   const elementResults = Object.fromEntries(els.map((e) => {
     const q = mv(e.kl, mv(e.T, e.ix.map((i) => u[i]))).map((v, i) => v - e.pl[i]);
     const sectionRecovery = recoverMemberSections({
-      lengthMm: e.L, endForces: q, distributedLoad: e.distributed, section: {...e.sec,A:e.sec.recoveryArea??e.sec.A},
+      lengthMm: e.L, endForces: q, distributedLoad: e.distributed, section: {...e.sec,A:e.sec.recoveryArea??e.sec.A},taperSamples:settings.taperRecoverySamples??64,
       bendingStressFactor: e.s.meta?.bendingStressFactor ?? settings.bendingStressFactors?.[e.s.type] ?? 1,
       bendingFactors:e.s.meta?.bendFactors?{y:e.s.meta.bendFactors.sifOutOfPlane??e.s.meta.bendingStressFactor??1,z:e.s.meta.bendFactors.sifInPlane??e.s.meta.bendingStressFactor??1}:null,
     });
@@ -143,8 +146,8 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
       governingPositionMm: sectionRecovery.governing.positionMm,
       intensifiedMaxEquivalentStressMPa:sectionRecovery.governingIntensified.intensifiedEquivalentStressMPa,
       intensifiedGoverningPositionMm:sectionRecovery.governingIntensified.positionMm,
-      id:e.s.id,type: e.s.type, lengthMm: e.L, localEndForces: q,distributedLoad:e.distributed,recoverySection:{A:e.sec.recoveryArea??e.sec.A,Z:e.sec.Z,odMm:e.sec.nominalOD,wallMm:e.sec.effectiveWall,nominalWallMm:e.sec.nominalWall},
-      areaMm2: e.sec.A, inertiaMm4: e.sec.I, EI:e.kl[5][5]*e.L/4,EIy:e.kl[4][4]*e.L/4,EIz:e.kl[5][5]*e.L/4,mass: e.mass, E_MPa: e.E, G_MPa: e.G, strain: e.strain, materialBasis: e.materialBasis,
+      id:e.s.id,type: e.s.type, lengthMm: e.L, localEndForces: q,distributedLoad:e.distributed,recoverySection:{A:e.sec.recoveryArea??e.sec.A,Z:e.sec.Z,odMm:e.sec.nominalOD,wallMm:e.sec.effectiveWall,nominalWallMm:e.sec.nominalWall,taper:e.sec.taper},
+      areaMm2: e.sec.A, inertiaMm4: e.sec.I, EI:e.kl[5][5]*e.L/4,EIy:e.kl[4][4]*e.L/4,EIz:e.kl[5][5]*e.L/4,mass: e.mass, E_MPa: e.E, G_MPa: e.G, strain: e.strain, resolvedThermalStrain:e.resolvedStrain,materialBasis:e.materialBasis,modulusBasis:e.modulusBasis,expansionBasis:e.expansionBasis,
     }];
   }));
 
@@ -163,14 +166,14 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     methodId: 'SPATIAL_LINEAR_ELASTIC_FRAME',
     engineeringLevel: 'LINEAR_ELASTIC_FRAME',
     unitSystem: UNIT_CONTRACTS.METRIC_FRAME,
-    status: incompleteWind || thrust.warnings.length || !contact.converged || Object.values(rigidMass).some(m=>m.steelKg==null) ? 'PARTIAL' : 'CALCULATED',
+    status: missingThermalMembers.length || incompleteWind || thrust.warnings.length || !contact.converged || Object.values(rigidMass).some(m=>m.steelKg==null) ? 'PARTIAL' : 'CALCULATED',
     workDone,
     loadScale: Math.max(maxLoad, massKg * 9.81, 1),
     residualMetrics: { freeResidualMax, globalEquilibrium: balance },
     warnings: [...new Set(warnings)],
     formulaIds: ['EULER_BERNOULLI_3D_12X12', 'SCALED_MIN_DEGREE_LDL', 'VON_MISES_SECTION_RECOVERY'],
     results: {
-      nodeResults, elementResults,junctionResults,modal,spectrum,totalMassKg: massKg,
+      nodeResults, elementResults,junctionResults,modal,spectrum,totalMassKg: massKg,thermalLoadBasis:missingThermalMembers.length?'MECHANICAL_ONLY_MISSING_THERMAL':settings.thermalEnabled===false?'THERMAL_DISABLED':'THERMAL_INCLUDED',missingThermalMembers,
       freeResidualMax, globalEquilibrium: balance,
       pressureThrusts: thrust.records, contact,constraintReactions:solved.constraintReactions??{},rigidResults:Object.fromEntries(Object.entries(solved.rigidResults??{}).map(([id,r])=>[id,{...r,mass:rigidMass[id]}])),strainEnergyNmm:workDone,
       freeDof: free.length, totalDof: nd, solverStatistics: solved.statistics,

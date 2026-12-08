@@ -42,22 +42,23 @@ export function interpolateCurve(curve, tempF, rangePolicy = 'endpoint') {
 }
 
 // Direct differential expansion and operating modulus overrides take precedence.
-// User curves are accepted only as paired, ordered data with a stated source.
-export function resolveMaterialThermalProps(material = 'Carbon Steel', tOperateF = 70, tInstallF = 70, options = {}) {
+// Properties resolve independently; legacy consumers can request a complete pair.
+export function resolveMaterialProperties(material = 'Carbon Steel', tOperateF = 70, tInstallF = 70, options = {}) {
   const requestedMaterial = String(material ?? '');
   const key = normalizeMaterialKey(material);
   const op = finite(tOperateF), inst = finite(tInstallF);
-  if (op === null || inst === null) return null;
-  const custom = options.materialCurves;
-  const customValid = validCurve(custom?.expansion) && validCurve(custom?.modulusPsi)
-    && custom.modulusPsi.every(([, e]) => e > 0) && typeof custom.source === 'string' && custom.source.trim();
-  const familyAllowed=options.allowFamilyScreening!==false;
-  const expansionCurve = customValid ? custom.expansion : familyAllowed ? B313_EXPANSION_IN_PER_100FT[key] : null;
-  const modulusCurve = customValid ? custom.modulusPsi : familyAllowed ? B313_MODULUS_PSI[key] : null;
-  const policy = options.rangePolicy ?? 'endpoint';
   const warnings = [];
+  const custom = options.materialCurves;
+  const sourced=typeof custom?.source==='string'&&custom.source.trim();
+  const familyAllowed=options.allowFamilyScreening!==false;
+  const own=(k)=>custom?.[k]!=null;
+  const validExp=Boolean(sourced&&validCurve(custom?.expansion));
+  const validE=Boolean(sourced&&validCurve(custom?.modulusPsi)&&custom.modulusPsi.every(([,e])=>e>0));
+  const expansionCurve=own('expansion')?(validExp?custom.expansion:null):familyAllowed?B313_EXPANSION_IN_PER_100FT[key]:null;
+  const modulusCurve=own('modulusPsi')?(validE?custom.modulusPsi:null):familyAllowed?B313_MODULUS_PSI[key]:null;
+  const policy = options.rangePolicy ?? 'endpoint';
   const interpolate = (curve, t, label) => {
-    if (!validCurve(curve)) return null;
+    if (!validCurve(curve)||t===null) return null;
     const outside = t < curve[0][0] || t > curve.at(-1)[0];
     if (outside) warnings.push(`${requestedMaterial}: ${label} at ${t}°F outside ${curve[0][0]}…${curve.at(-1)[0]}°F; ${policy === 'endpoint' ? 'endpoint screening approximation' : 'property unavailable'}.`);
     return interpolateCurve(curve, t, policy);
@@ -65,22 +66,26 @@ export function resolveMaterialThermalProps(material = 'Carbon Steel', tOperateF
   const directE = finite(options.modulusPsi);
   const directExp = finite(options.expansionInPer100ft);
   const supplied=v=>v!==null&&v!==undefined&&v!=='';
-  if((supplied(options.modulusPsi)&&!(directE>0))||(supplied(options.expansionInPer100ft)&&directExp===null))return null;
-  const eOp = directE > 0 ? directE : interpolate(modulusCurve, op, 'operating modulus');
-  const expOp = directExp === null ? interpolate(expansionCurve, op, 'operating expansion') : null;
-  const expInst = directExp === null ? interpolate(expansionCurve, inst, 'installation expansion') : null;
-  const expansionInPer100ft = directExp ?? (expOp === null || expInst === null ? null : expOp - expInst);
-  if (!(eOp > 0) || expansionInPer100ft === null) return null;
-  if (!customValid && (directE <= 0 || directExp === null)) warnings.push(`Material ${requestedMaterial}: existing family screening table; exact grade/edition not independently established.`);
-  if (custom && !customValid) warnings.push('Invalid user curve pair or missing source; supplied curves not used.');
+  const hasE=supplied(options.modulusPsi),hasExp=supplied(options.expansionInPer100ft);
+  const eOp=hasE?(directE>0?directE:null):interpolate(modulusCurve,op,'operating modulus');
+  const expOp=hasExp?null:interpolate(expansionCurve,op,'operating expansion');
+  const expInst=hasExp?null:interpolate(expansionCurve,inst,'installation expansion');
+  const expansionInPer100ft=hasExp?directExp:expOp===null||expInst===null?null:expOp-expInst;
+  const basisFor=(v,explicit,valid)=>v===null?'UNAVAILABLE':explicit?'USER_OVERRIDE':valid?'USER_CURVES':'FAMILY_SCREENING';
+  const modulusBasis=basisFor(eOp,hasE,validE),expansionBasis=basisFor(expansionInPer100ft,hasExp,validExp);
+  if([modulusBasis,expansionBasis].includes('FAMILY_SCREENING'))warnings.push(`Material ${requestedMaterial}: existing family screening table; exact grade/edition not independently established.`);
+  if(eOp===null)warnings.push('Elastic modulus unavailable; supply a positive explicit value or sourced curve.');
+  if(expansionInPer100ft===null)warnings.push('Differential thermal expansion unavailable; supply explicit value or sourced curve.');
   const referenceE = finite(options.referenceModulusPsi) ?? interpolateCurve(modulusCurve, 70, 'unavailable');
   return {
     materialKey: key ?? requestedMaterial, requestedMaterial,
-    E_psi: eOp, E_MPa: eOp * PSI_TO_MPA,
+    E_psi: eOp, E_MPa: eOp===null?null:eOp * PSI_TO_MPA,
     referenceE_psi: referenceE > 0 ? referenceE : null,
-    expansionInPer100ft, thermalStrain: expansionInPer100ft / 1200,
-    basis: directE > 0 && directExp !== null ? 'USER_OVERRIDE' : customValid ? 'USER_CURVES' : 'ASME_B31_3_TABLE_C1_C6_SCREENING',
-    source: customValid ? custom.source : null,
+    expansionInPer100ft, thermalStrain: expansionInPer100ft===null?null:expansionInPer100ft / 1200,
+    basis:modulusBasis===expansionBasis?(modulusBasis==='FAMILY_SCREENING'?'ASME_B31_3_TABLE_C1_C6_SCREENING':modulusBasis):'MIXED',
+    modulusBasis,expansionBasis,source:validExp||validE?custom.source:null,
     warnings,
   };
 }
+
+export function resolveMaterialThermalProps(...args){const p=resolveMaterialProperties(...args);return p.E_MPa>0&&p.thermalStrain!==null?p:null;}

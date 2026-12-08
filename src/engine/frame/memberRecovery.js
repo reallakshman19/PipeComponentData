@@ -1,3 +1,4 @@
+import { taperedSectionAt } from './taperedMember.js';
 const poly = (c, t) => c.reduceRight((sum, v) => sum * t + v, 0);
 const deriv = (c) => c.slice(1).map((v, i) => v * (i + 1));
 const addPoly = (a, b) => Array.from({ length: Math.max(a.length, b.length) }, (_, i) => (a[i] ?? 0) + (b[i] ?? 0));
@@ -38,7 +39,7 @@ export function roots01(coeffs) {
   return [...new Set(out)].sort((a, b) => a - b);
 }
 
-export function recoverMemberSections({ lengthMm: L, endForces: f, distributedLoad: q, section: sec, bendingStressFactor = 1,bendingFactors=null }) {
+export function recoverMemberSections({ lengthMm: L, endForces: f, distributedLoad: q, section: sec, bendingStressFactor = 1,bendingFactors=null,taperSamples=64 }) {
   const iy=bendingFactors?.y??bendingStressFactor,iz=bendingFactors?.z??bendingStressFactor;
   if(![iy,iz].every(v=>Number.isFinite(v)&&v>0))throw Error('Invalid directional stress factors.');
   if (!(L > 0 && sec.A > 0 && sec.Z > 0 && Number.isFinite(bendingStressFactor) && bendingStressFactor > 0)) {
@@ -69,18 +70,24 @@ export function recoverMemberSections({ lengthMm: L, endForces: f, distributedLo
     const Mz = poly(mz, t);
     const bending = Math.hypot(My, Mz);
     const intensifiedBending=Math.hypot(iy*My,iz*Mz);
-    const normal=Math.abs(N)/sec.A+bending/sec.Z;
-    const intensifiedNormal=Math.abs(N)/sec.A+intensifiedBending/sec.Z;
-    const torsion = Math.abs(T) / (2 * sec.Z);
+    const local=sec.taper?taperedSectionAt(sec.taper.start,sec.taper.end,t):sec;
+    const normal=Math.abs(N)/local.A+bending/local.Z;
+    const intensifiedNormal=Math.abs(N)/local.A+intensifiedBending/local.Z;
+    const torsion = Math.abs(T) / (2 * local.Z);
     return {
-      positionMm: x, axialN: N, shearYN: Vy, shearZN: Vz, torsionNmm: T,
+      positionMm: x,sectionA:local.A,sectionZ:local.Z,axialN: N, shearYN: Vy, shearZN: Vz, torsionNmm: T,
       bendingYNmm: My, bendingZNmm: Mz, bendingResultantNmm:bending,intensifiedBendingNmm:intensifiedBending,
       nominalEquivalentStressMPa: Math.hypot(normal, Math.sqrt(3) * torsion),
       intensifiedEquivalentStressMPa: Math.hypot(intensifiedNormal, Math.sqrt(3) * torsion),
     };
   };
 
-  const sections = ts.map(sectionAt);
+  if(sec.taper){
+    if(!Number.isInteger(taperSamples)||taperSamples<2||taperSamples>4096)throw Error('Taper recovery sample count must be 2–4096.');
+    for(let i=1;i<taperSamples;i++)ts.push(i/taperSamples);
+    ts.sort((a,b)=>a-b);
+  }
+  const sections = [...new Set(ts)].map(sectionAt);
   const governing = sections.reduce((a, b) => (b.nominalEquivalentStressMPa > a.nominalEquivalentStressMPa ? b : a));
   const governingIntensified=sections.reduce((a,b)=>b.intensifiedEquivalentStressMPa>a.intensifiedEquivalentStressMPa?b:a);
   const maxBending = sections.reduce((a, b) => (b.bendingResultantNmm > a.bendingResultantNmm ? b : a));
@@ -89,6 +96,6 @@ export function recoverMemberSections({ lengthMm: L, endForces: f, distributedLo
     governing,governingIntensified,
     maxBending,
     stressBasis: 'Nominal extreme-fiber axial + biaxial bending + torsion; no pressure membrane stress.',
-    bendingStressFactor,bendingFactors:{y:iy,z:iz},
+    bendingStressFactor,bendingFactors:{y:iy,z:iz},taperSamples:sec.taper?taperSamples:null,
   };
 }

@@ -12,10 +12,11 @@ export function settingsFor(base,c){
 }
 function categoryStress(recovery,sec,category,p,axialBasis){
  const records=recovery.sections.map(s=>{
-  const axial=s.axialN/sec.A,bending=(s.intensifiedBendingNmm??recovery.bendingStressFactor*s.bendingResultantNmm)/sec.Z,torsion=s.torsionNmm/(2*sec.Z);
+  const A=s.sectionA??sec.A,Z=s.sectionZ??sec.Z;
+  const axial=s.axialN/A,bending=(s.intensifiedBendingNmm??recovery.bendingStressFactor*s.bendingResultantNmm)/Z,torsion=s.torsionNmm/(2*Z);
   if(category==='DISPLACEMENT_RANGE')return {positionMm:s.positionMm,stressMPa:Math.hypot(Math.abs(axial)+bending,2*torsion),axialRangeMPa:Math.abs(axial),bendingTorsionRangeMPa:Math.hypot(bending,2*torsion)};
   const pressureAxial=p&&axialBasis==='MEMBRANE'?p.axialClosedEndMPa:0;
-  const rawBending=s.bendingResultantNmm/sec.Z;
+  const rawBending=s.bendingResultantNmm/Z;
   const longitudinal=Math.abs(axial+pressureAxial)+bending;
   // Nominal longitudinal stress screen, not edition-specific piping-code equation.
   const stress=Math.hypot(longitudinal,2*torsion);
@@ -37,12 +38,12 @@ function pressureBasis(source,settings,c){
 function assessMember(member,source,settings,c,recovery=member.sectionRecovery){
  const sec=member.recoverySection,category=c.category??'OPERATING';
  const {P,axialBasis}=pressureBasis(source,settings,c);
- const membrane=finite(P)?pressureMembrane({pressureMPa:P,odMm:sec.odMm,wallMm:sec.wallMm}):null;
+ const membrane=finite(P)&&!sec.taper?pressureMembrane({pressureMPa:P,odMm:sec.odMm,wallMm:sec.wallMm}):null;
  const warnings=[];
  if(category!=='DISPLACEMENT_RANGE'&&P>0&&axialBasis==='MEMBRANE'&&(settings.pressureSurfaces??[]).length)warnings.push('Axial membrane addition plus explicit pressure surfaces: confirm the frame axial force does not already include closed-end pressure.');
  if(category!=='DISPLACEMENT_RANGE'&&P==null)warnings.push('Internal pressure not supplied; mechanical stress only.');
  if(category!=='DISPLACEMENT_RANGE'&&P!=null&&!membrane)warnings.push('Invalid pressure/section input; mechanical stress only.');
- if(category!=='DISPLACEMENT_RANGE'&&P>0&&source?.type==='REDUCER')warnings.push('Pressure membrane at the large/inlet section only; local reducer shell stresses unavailable.');
+ if(category!=='DISPLACEMENT_RANGE'&&P>0&&source?.type==='REDUCER')warnings.push('Reducer pressure shell stresses unavailable; mechanical local-section results retained.');
  if(category!=='DISPLACEMENT_RANGE'&&P>0&&!['MEMBRANE','ALREADY_IN_FRAME'].includes(axialBasis))warnings.push('Select pressure axial basis to avoid omitted or double-counted axial pressure load.');
  const availablePressure=category==='DISPLACEMENT_RANGE'||P===0||P==null||(membrane&&['MEMBRANE','ALREADY_IN_FRAME'].includes(axialBasis));
  const recovered=categoryStress(recovery,sec,category,availablePressure&&category!=='DISPLACEMENT_RANGE'?membrane:null,axialBasis);
@@ -80,10 +81,11 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
     const b=cold.results.elementResults[id];
     if(!b||a.lengthMm!==b.lengthMm||JSON.stringify(a.recoverySection)!==JSON.stringify(b.recoverySection))throw Error('Range requires identical member mesh and section at '+id);
     const endForces=a.localEndForces.map((v,i)=>v-b.localEndForces[i]),distributedLoad=a.distributedLoad.map((v,i)=>v-b.distributedLoad[i]);
-    const recovery=recoverMemberSections({lengthMm:a.lengthMm,endForces,distributedLoad,section:a.recoverySection,bendingStressFactor:a.sectionRecovery.bendingStressFactor,bendingFactors:a.sectionRecovery.bendingFactors});
+    const recovery=recoverMemberSections({lengthMm:a.lengthMm,endForces,distributedLoad,section:a.recoverySection,bendingStressFactor:a.sectionRecovery.bendingStressFactor,bendingFactors:a.sectionRecovery.bendingFactors,taperSamples:a.sectionRecovery.taperSamples??64});
     records[id]=assessMember(a,sourceFor(hot,id),{}, {...c,category:'DISPLACEMENT_RANGE'},recovery);
    }
    for(const [id,j] of Object.entries(hot.results.junctionResults??{})){const old=cold.results.junctionResults?.[id];if(!old)throw Error('Missing range junction '+id);const diffs=j.hotspots.map(h=>{const b=old.hotspots.find(x=>x.id===h.id);if(!b)throw Error('Missing junction hotspot '+h.id);return Math.abs(h.signedStressMPa-b.signedStressMPa);});const stress=diffs.length?Math.max(...diffs):null,allow=c.junctionAllowablesMPa?.[id];records['junction:'+id]={category:'DISPLACEMENT_RANGE',stressMPa:stress,allowableMPa:allow??null,ratio:finite(stress)&&finite(allow)&&allow>0?stress/allow:null,status:finite(stress)&&finite(allow)&&allow>0?(stress>allow?'FAILED':'CALCULATED'):'PARTIAL',warnings:['Signed hotspot range using supplied influence coefficients.']};}
+   if(hot.results.missingThermalMembers?.length||cold.results.missingThermalMembers?.length)for(const m of Object.values(records)){m.ratio=null;m.status='PARTIAL';m.warnings.push('Thermal endpoint incomplete: force difference only, not a complete displacement stress range.');}
    rangeResults[c.id]={id:c.id,from:c.from,to:c.to,status:Object.values(records).some(m=>m.status==='FAILED')?'FAILED':hot.status!=='CALCULATED'||cold.status!=='CALCULATED'||!Object.keys(records).length||Object.values(records).some(m=>m.status!=='CALCULATED')?'PARTIAL':'CALCULATED',members:records};
   }catch(e){rangeResults[c.id]={id:c.id,status:'UNDEFINED',warnings:[e.message]};}
  }
