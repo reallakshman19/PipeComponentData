@@ -280,7 +280,14 @@ test('IR C1 B6: independently derived fixed-end thermal restraint forces through
 test('IR C1 G1: standalone screening preserves rigid connection, signed loads and thermal source override',()=>{
  const geometry={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:1000,y:0,z:0,restraint:'FREE'},{id:'C',x:1200,y:0,z:0,restraint:'FREE',meta:{loads:{y:1000}}}],segments:[{id:'P',type:'PIPE',startNodeId:'A',endNodeId:'B',diameter:100,thickness:5,material:'Carbon Steel',meta:{tOperate:70,tInstall:70}}],rigidLinks:[{id:'arm',masterNodeId:'B',slaveNodeId:'C'}]};
  const res=solveGc3dKernel({geometry,params:{Sa_psi:1e9},settings:{caseOperateF:300,accelerationMmS2:[0,0,0]}}),f=res.results.frame;
- assert.ok(f?.results);ciNear(f.results.nodeResults.A.reaction[1],-1000);ciNear(f.results.nodeResults.A.reaction[5],-1200000);ciNear(f.results.elementResults.P.thermalStrain,1.82/1200);assert.equal(f.results.rigidLinkResults.length,1);
+ assert.ok(f?.results,JSON.stringify(res.warnings));ciNear(f.results.nodeResults.A.reaction[1],-1000);ciNear(f.results.nodeResults.A.reaction[5],-1200000);ciNear(f.results.elementResults.P.thermalStrain,1.82/1200);assert.equal(f.results.rigidLinkResults.length,1);
  const simple=solveStandaloneSimplified({units:'SI',globals:{ambientTemp:(70-32)*5/9},simpHeader:{temp:(300-32)*5/9,nps:'8',sch:'40',mat:'Carbon steels, C ≤ 0.3%',sa:300,startRestraint:'ANCHOR',endRestraint:'ANCHOR'},simpSegments:[{id:1,axis:'X',len:10}],pipeCatalogRows:[{id:'D',nps:'8',schedule:'40',odMm:219.1,wallMm:8.5}]});
  assert.equal(simple.valid,true);assert.ok(simple.frame.results);const A=Math.PI*(219.1**2-(219.1-17)**2)/4,F=28300000*.006894757293168*A*1.82/1200;ciNear(simple.signedReactions[0].reaction[0],F);ciNear(simple.signedReactions.at(-1).reaction[0],-F);
+});
+
+test('IR C1 G2: flexible junction connectivity and explicit thermal case factor survive standalone adapter',()=>{
+ const geom={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:1000,y:0,z:0,restraint:'FREE'},{id:'C',x:1000,y:0,z:0,restraint:'FREE'},{id:'D',x:2000,y:0,z:0,restraint:'FREE',meta:{loads:{x:1000}}}],segments:[{id:'P1',type:'PIPE',startNodeId:'A',endNodeId:'B',diameter:100,thickness:5,meta:{modulusMPa:200000,thermalStrain:.001}},{id:'P2',type:'PIPE',startNodeId:'C',endNodeId:'D',diameter:100,thickness:5,meta:{modulusMPa:200000,thermalStrain:.001}}],junctions:[{id:'J',startNodeId:'B',endNodeId:'C',axis:[1,0,0],stiffness:[5000,5000,5000,1e6,1e6,1e6],source:'Independent fixture'}]};
+ const before=JSON.stringify(geom),a=Math.PI*5*95;
+ for(const caseThermalFactor of [0,.5,1]){const r=solveGc3dKernel({geometry:geom,params:{Sa_psi:1e9},settings:{caseThermalFactor,accelerationMmS2:[0,0,0]}}),f=r.results.frame;assert.ok(f?.results,JSON.stringify(r.warnings));ciNear(f.results.nodeResults.A.reaction[0],-1000);ciNear(f.results.nodeResults.D.displacement[0],1000*2000/(200000*a)+.2+2*caseThermalFactor);ciNear(f.results.junctionResults.J.localWrench[0],1000);ciNear(r.results.legResults[0].deltaIn,caseThermalFactor/25.4);assert.ok(f.results.globalEquilibrium.every(v=>Math.abs(v)<1e-5));}
+ assert.equal(JSON.stringify(geom),before);
 });
