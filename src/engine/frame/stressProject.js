@@ -1,5 +1,5 @@
 import { solveEquipmentProjectKernel } from '../equipment/equipmentProject.js';
-import { solveSpatialFrameKernel } from './solveSpatialFrame.js';
+import { solveProjectCases } from './projectCases.js';
 import { recoverMemberSections } from './memberRecovery.js';
 import { circularSection } from '../props/sectionProps.js';
 import { pressureDesignThickness } from './pressureStress.js';
@@ -8,17 +8,6 @@ const finite=v=>typeof v==='number'&&Number.isFinite(v);
 const positive=v=>finite(v)&&v>0;
 const id=v=>typeof v==='string'&&v.trim().length>0;
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
-function mergeSettings(base={},patch={}){
-  const nodeOverrides={};
-  for(const k of new Set([...Object.keys(base.nodeOverrides??{}),...Object.keys(patch.nodeOverrides??{})])){
-    const a=base.nodeOverrides?.[k]??{},b=patch.nodeOverrides?.[k]??{};
-    nodeOverrides[k]={...a,...b};
-    for(const prop of ['loads','springs','movement','restraint'])nodeOverrides[k][prop]={...a[prop],...b[prop]};
-  }
-  const pressureOverrides={};
-  for(const k of new Set([...Object.keys(base.pressureOverrides??{}),...Object.keys(patch.pressureOverrides??{})]))pressureOverrides[k]={...base.pressureOverrides?.[k],...patch.pressureOverrides?.[k]};
-  return {...base,...patch,pressure:{...base.pressure,...patch.pressure},nodeOverrides,pressureOverrides};
-}
 function compatible(a,b){
   if(!a||!b||a.sourceMemberId!==b.sourceMemberId||a.recoveryInput.lengthMm!==b.recoveryInput.lengthMm||a.recoveryInput.offsetMm!==b.recoveryInput.offsetMm||
     JSON.stringify(a.localAxes)!==JSON.stringify(b.localAxes)||a.section.nominalOD!==b.section.nominalOD||a.section.nominalWall!==b.section.nominalWall||a.section.effectiveWall!==b.section.effectiveWall||a.areaMm2!==b.areaMm2||a.sectionModulusMm3!==b.sectionModulusMm3)throw Error('Member geometry/axes differ between load states; signed range unavailable.');
@@ -84,19 +73,7 @@ function checkFrame(frame){
   return frame.results.elementResults;
 }
 export function solveStressProjectKernel({geometry,project={}}={}){
-  const frames=Object.create(null),caseKinds=Object.create(null),combinations=Object.create(null),warnings=[];
-  for(const c of project.cases??[]){
-    if(!id(c?.id)||Object.hasOwn(frames,c.id)){warnings.push('Duplicate or missing case ID.');continue;}
-    const settings=mergeSettings(project.frameSettings,c.settings);
-    if(c.settings?.pressure)settings.casePressure={...c.settings.pressure,...c.settings.casePressure};
-    caseKinds[c.id]=c.kind;
-    if(c.kind==='SUSTAINED'||c.kind==='OCCASIONAL'){settings.loadCase='MECHANICAL_ONLY';settings.includeMovements=false;}
-    else if(c.kind==='OPERATING')settings.loadCase='OPERATING';
-    else if(c.kind==='THERMAL_ONLY')settings.loadCase='THERMAL_ONLY';
-    else{frames[c.id]={status:'UNDEFINED',warnings:['Unknown load case kind.']};continue;}
-    try{frames[c.id]=solveSpatialFrameKernel(geometry,settings);}catch(e){frames[c.id]={status:'UNDEFINED',warnings:[e.message]};}
-    if(frames[c.id].status!=='CALCULATED')warnings.push(c.id+': '+(frames[c.id].warnings??[]).join('; '));
-  }
+  const {frames,caseKinds,warnings}=solveProjectCases(geometry,project),combinations=Object.create(null);
   for(const c of project.combinations??[]){
     if(!id(c?.id)||Object.hasOwn(combinations,c.id)){warnings.push('Duplicate or missing combination ID.');continue;}
     const records=Object.create(null);
@@ -112,7 +89,10 @@ export function solveStressProjectKernel({geometry,project={}}={}){
         try{
           const p=getProfile(project,e,{...c,memberId:k}),pressure=e.pressure;
           let rec;
-          if(category==='SUSTAINED')rec=evaluate(e,e.recoveryInput,p,'SUSTAINED',p.hotAllowableMPa,pressureForce(e));
+          if(category==='SUSTAINED'){
+            rec=evaluate(e,e.recoveryInput,p,'SUSTAINED',p.hotAllowableMPa,pressureForce(e));
+            if(frames[c.caseId].results.sustainedBasis){rec.sustainedBasis=frames[c.caseId].results.sustainedBasis;rec.warnings=['Frozen operating tangent redistribution, not a complete code sustained evaluation.'];if(rec.status==='WITHIN_SCREEN')rec.status='PARTIAL';}
+          }
           if(category==='DISPLACEMENT'){
             const input=difference(e,b[k]);
             const allow=positive(p.displacementAllowableMPa)?p.displacementAllowableMPa:positive(p.coldAllowableMPa)&&positive(p.hotAllowableMPa)&&positive(p.stressRangeFactor)?p.stressRangeFactor*(1.25*p.coldAllowableMPa+.25*p.hotAllowableMPa):null;
@@ -151,6 +131,6 @@ export function solveStressProjectKernel({geometry,project={}}={}){
   const equipment=project.equipment?.connections?.length?solveEquipmentProjectKernel({geometry,project:{...project.equipment,requireAllowableSource:true},solvedFrames:frames}):null;
   const rows=Object.values(combinations);
   return {methodId:'INDEXED_PIPING_STRESS_SCREEN',engineeringLevel:'SCREENING',status:rows.some(c=>c.status==='EXCEEDS')||equipment?.status==='FAILED'?'FAILED':rows.length&&rows.every(c=>c.status==='WITHIN_SCREEN')&&(!equipment||equipment.status==='CALCULATED')?'CALCULATED':'PARTIAL',
-    warnings:[...warnings,'Explicit edition, indices and allowable basis required for meaningful comparisons. No licensed code tables or full code compliance asserted.','Independent nonlinear states are solved separately from installation; cyclic friction history and operating-support sustained redistribution are not inferred.'],
+    warnings:[...warnings,'Explicit edition, indices and allowable basis required for meaningful comparisons. No licensed code tables or full code compliance asserted.','Independent cases start at installation; HISTORY cases replay a shared constant-stiffness load path. Frozen operating tangent redistribution is an explicitly labelled incremental comparison.'],
     results:{frames,caseKinds,combinations,equipment:equipment?.results??null,equipmentStatus:equipment?.status??null}};
 }

@@ -10,7 +10,7 @@ const ids=['F_r','F_l','F_c','M_r','M_l','M_c'];
 const categories=['SUSTAINED','DISPLACEMENT','OCCASIONAL'];
 const keys=['axial','inPlane','outOfPlane','torsion'];
 const list=x=>x.map(v=>[v,v]);
-export function initialStressDraft(){return {enabled:false,profile:{sectionWallBasis:'FRAME_EFFECTIVE'},pressure:{axialBasis:'UNSPECIFIED'},cases:[{id:'S',kind:'SUSTAINED'},{id:'O',kind:'OPERATING'}],combinations:[{id:'SUS',category:'SUSTAINED',caseId:'S'},{id:'EXP',category:'DISPLACEMENT',caseId:'O',referenceCaseId:'S'}],memberProfiles:{},nozzles:[]};}
+export function initialStressDraft(){return {enabled:false,profile:{sectionWallBasis:'FRAME_EFFECTIVE'},pressure:{axialBasis:'UNSPECIFIED'},cases:[{id:'S',kind:'SUSTAINED'},{id:'O',kind:'OPERATING'}],combinations:[{id:'SUS',category:'SUSTAINED',caseId:'S'},{id:'EXP',category:'DISPLACEMENT',caseId:'O',referenceCaseId:'S'}],memberProfiles:{},nozzles:[],loadHistory:[]};}
 export function getStressDraft(state){return state.network3d?.stressDrafts?.[networkEditScope(state)]??initialStressDraft();}
 const clean=o=>Object.fromEntries(Object.entries(o??{}).filter(([,v])=>v!==null&&v!==undefined&&v!==''));
 export function buildStressProject(draft,baseSettings={}){
@@ -26,13 +26,13 @@ export function buildStressProject(draft,baseSettings={}){
       settings.nodeOverrides={[c.loadNode]:{loads:{...prev,[c.loadDof]:c.loadValue}}};
     }
     if(c.loadTerms?.length)settings.nodeLoadTerms=c.loadTerms.map(t=>({...t}));
-    return {id:c.id,kind:c.kind,settings};
+    return {id:c.id,kind:c.kind,stageId:c.stageId,operatingReferenceCaseId:c.operatingReferenceCaseId||undefined,settings:c.kind==='HISTORY'?{}:settings};
   });
   const connections=(draft.nozzles??[]).map(n=>({id:n.id,nodeId:n.nodeId,...(n.loadSource==='MEMBER_END'?{memberId:n.memberId,memberEnd:n.memberEnd??'START'}:{}),pointMm:[n.px,n.py,n.pz],orientation:{radial:[n.rx,n.ry,n.rz],longitudinal:[n.lx,n.ly,n.lz]},
     allowables:clean(n.allowables),allowableSource:n.allowableSource,interactionMethod:n.interactionMethod??'max',
     combinations:(n.caseIds??[]).filter(Boolean).map(id=>({id,terms:[{frameCase:id}]}))}));
   return {frameSettings:{...baseSettings,...(pressure.internalMPa!=null||pressure.externalMPa!=null?{pressure}:{}),caseInstallF:draft.installF??undefined},
-    stressBasis:profile,memberStressBasis:draft.memberProfiles??{},cases,combinations:draft.combinations,equipment:{connections}};
+    stressBasis:profile,memberStressBasis:draft.memberProfiles??{},cases,loadHistory:draft.loadHistory??[],combinations:draft.combinations,equipment:{connections}};
 }
 export function renderStressProjectPanel(state,geom,baseSettings){
   const d=getStressDraft(state),scope=networkEditScope(state),p=d.profile??{},pr=d.pressure??{};
@@ -43,9 +43,9 @@ export function renderStressProjectPanel(state,geom,baseSettings){
   const signature=JSON.stringify([d,geom,baseSettings]);
   const saved=state.network3d?.stressResults?.[scope],fresh=saved?.signature===signature;
   const results=fresh?saved.result:null;
-  const caseRows=d.cases.map((c,i)=>`<tr><td>${input('cases.'+i+'.id',c.id,'text')}</td><td>${select('cases.'+i+'.kind',list(['SUSTAINED','OPERATING','OCCASIONAL','THERMAL_ONLY']),c.kind)}</td>
+  const caseRows=d.cases.map((c,i)=>`<tr><td>${input('cases.'+i+'.id',c.id,'text')}</td><td>${select('cases.'+i+'.kind',list(['SUSTAINED','OPERATING','OCCASIONAL','THERMAL_ONLY','HISTORY']),c.kind)}</td>
   <td>${input('cases.'+i+'.operateF',c.operateF)}</td><td>${input('cases.'+i+'.thermalStrain',c.thermalStrain)}</td><td>${input('cases.'+i+'.internalMPa',c.internalMPa)}</td>
-  <td>${select('cases.'+i+'.loadNode',nodeOpts,c.loadNode??'')}</td><td>${select('cases.'+i+'.loadDof',list(['x','y','z','rx','ry','rz']),c.loadDof??'x')}</td><td>${input('cases.'+i+'.loadValue',c.loadValue)}</td><td><button data-stress-action="removeCase" data-index="${i}">Remove</button></td></tr>`).join('');
+  <td>${select('cases.'+i+'.loadNode',nodeOpts,c.loadNode??'')}</td><td>${select('cases.'+i+'.loadDof',list(['x','y','z','rx','ry','rz']),c.loadDof??'x')}</td><td>${input('cases.'+i+'.loadValue',c.loadValue)}</td><td>${select('cases.'+i+'.stageId',[['','None'],...(d.loadHistory??[]).map(s=>[s.id,s.id])],c.stageId??'')}</td><td>${select('cases.'+i+'.operatingReferenceCaseId',[['','None'],...caseOpts],c.operatingReferenceCaseId??'')}</td><td><button data-stress-action="removeCase" data-index="${i}">Remove</button></td></tr>`).join('');
   const combos=d.combinations.map((c,i)=>`<tr><td>${input('combinations.'+i+'.id',c.id,'text')}</td><td>${select('combinations.'+i+'.category',list(categories),c.category)}</td><td>${select('combinations.'+i+'.caseId',caseOpts,c.caseId)}</td><td>${select('combinations.'+i+'.referenceCaseId',[['','None'],...caseOpts],c.referenceCaseId??'')}</td><td><button data-stress-action="removeCombo" data-index="${i}">Remove</button></td></tr>`).join('');
   const indices=selected?categories.map(k=>`<tr><td>${k}</td>${keys.map(x=>`<td>${input('memberProfiles.'+selected.id+'.indices.'+k+'.'+x,mp.indices?.[k]?.[x])}</td>`).join('')}<td>${input('memberProfiles.'+selected.id+'.indices.'+k+'.source',mp.indices?.[k]?.source,'text')}</td></tr>`).join(''):'';
   const loadTerms=d.cases.map((c,i)=>`<h6>${esc(c.id)} additional load terms</h6><div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Node</th><th>DOF</th><th>Operation</th><th>N / N·mm</th><th></th></tr></thead><tbody>${(c.loadTerms??[]).map((t,j)=>`<tr><td>${select('cases.'+i+'.loadTerms.'+j+'.nodeId',nodeOpts,t.nodeId??'')}</td><td>${select('cases.'+i+'.loadTerms.'+j+'.dof',list(['x','y','z','rx','ry','rz']),t.dof??'x')}</td><td>${select('cases.'+i+'.loadTerms.'+j+'.mode',list(['ADD','REPLACE']),t.mode??'ADD')}</td><td>${input('cases.'+i+'.loadTerms.'+j+'.value',t.value)}</td><td><button data-stress-action="removeTerm" data-index="${i}" data-term="${j}">Remove</button></td></tr>`).join('')}</tbody></table></div><button data-stress-action="addTerm" data-index="${i}">Add nodal load term</button>`).join('');
@@ -73,7 +73,9 @@ export function renderStressProjectPanel(state,geom,baseSettings){
     ${named('profile.sectionWallBasis','Stress section',list(['FRAME_EFFECTIVE','NOMINAL_MINUS_CORROSION','NOMINAL']),p.sectionWallBasis??'FRAME_EFFECTIVE')}
     </div>
     <h5>Load states</h5><p class="muted">Temperature override uses shared material curves; explicit strain override uses existing elastic modulus. If both are set, temperature takes precedence. Case nodal load replaces the selected DOF value.</p>
-    <div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>ID</th><th>Kind</th><th>Temperature °F</th><th>Strain</th><th>Pressure MPa</th><th>Load node</th><th>DOF</th><th>N / N·mm</th><th></th></tr></thead><tbody>${caseRows}</tbody></table></div><button data-stress-action="addCase">Add load state</button>
+    <div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>ID</th><th>Kind</th><th>Temperature °F</th><th>Strain</th><th>Pressure MPa</th><th>Load node</th><th>DOF</th><th>N / N·mm</th><th>History stage</th><th>Operating reference</th><th></th></tr></thead><tbody>${caseRows}</tbody></table></div><button data-stress-action="addCase">Add load state</button>
+    <h5>Sequential load history (constant stiffness and fixed base load pattern)</h5><p>Mechanical factor ≥0; thermal factor may reverse. Each HISTORY case replays all earlier stages to its selected checkpoint. Operating reference on a sustained case freezes active support tangent constraints only.</p>
+    <table class="bundle-table"><thead><tr><th>Stage ID</th><th>Mechanical factor</th><th>Thermal factor</th><th>Steps</th><th></th></tr></thead><tbody>${(d.loadHistory??[]).map((h,i)=>`<tr><td>${input('loadHistory.'+i+'.id',h.id,'text')}</td><td>${input('loadHistory.'+i+'.m',h.m)}</td><td>${input('loadHistory.'+i+'.t',h.t)}</td><td>${input('loadHistory.'+i+'.steps',h.steps)}</td><td><button data-stress-action="removeStage" data-index="${i}">Remove</button></td></tr>`).join('')}</tbody></table><button data-stress-action="addStage">Add history stage</button>
     ${loadTerms}
     <h5>Stress combinations</h5><div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>ID</th><th>Category</th><th>Case</th><th>Reference</th><th></th></tr></thead><tbody>${combos}</tbody></table></div><button data-stress-action="addCombo">Add combination</button>
     ${selected?`<h5>Member-specific stress basis</h5>${named('selectedMemberId','Member',geom.segments.map(s=>[s.id,s.id+' · '+s.type]),selected.id)}
@@ -89,6 +91,7 @@ function renderStressResults(result){
   const equipment=Object.entries(result.results?.equipment?.connections??{}).flatMap(([id,c])=>Object.entries(c.records??{}).map(([k,r])=>`<tr><td>${esc(id+' / '+k)}</td>${ids.map(x=>`<td>${fmt(r.local?.[x])}</td>`).join('')}<td>${fmt(r.vendor?.ratio)}</td><td>${esc(r.status+' '+(r.diagnostic??''))}</td></tr>`)).join('');
   return `<h4>Calculated comparisons — ${esc(result.status)}</h4>${combos}${pressure?`<h5>Pressure stress components (circular section)</h5><div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Case/member</th><th>P MPa</th><th>Inner hoop MPa</th><th>Outer hoop MPa</th><th>Axial membrane MPa</th><th>Extension strain</th><th>Recovered combined VM MPa</th></tr></thead><tbody>${pressure}</tbody></table></div>`:''}
     ${equipment?`<h5>Equipment local nozzle loads</h5><div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Connection / case</th>${ids.map(x=>`<th>${x} (${x.startsWith('F')?'N':'N·mm'})</th>`).join('')}<th>Vendor ratio</th><th>Result</th></tr></thead><tbody>${equipment}</tbody></table></div>`:''}
+    ${Object.entries(result.results?.frames??{}).filter(([,f])=>f.results?.contactHistory?.checkpoints?.length).map(([id,f])=>`<h5>History — ${esc(id)}</h5><table class="bundle-table"><thead><tr><th>Checkpoint</th><th>Mechanical</th><th>Thermal</th><th>Contact states</th><th>Friction work estimate N·mm</th></tr></thead><tbody>${f.results.contactHistory.checkpoints.map(c=>`<tr><td>${esc(c.id)}</td><td>${fmt(c.mechanicalFactor)}</td><td>${fmt(c.thermalFactor)}</td><td>${esc(Object.entries(c.states).map(([k,v])=>k+': '+v).join(', '))}</td><td>${fmt(c.frictionWorkEstimateNmm)}</td></tr>`).join('')}</tbody></table>`).join('')}
     <ul>${(result.warnings??[]).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`;
 }
 export function bindStressProjectPanel(host,state,geom,baseSettings,actions){
@@ -117,6 +120,8 @@ export function bindStressProjectPanel(host,state,geom,baseSettings,actions){
     }
     if(a==='addCase'){let n=1;while(next.cases.some(c=>c.id==='CASE'+n))n++;next.cases.push({id:'CASE'+n,kind:'OCCASIONAL',loadDof:'x'});}
     if(a==='removeCase')next.cases.splice(i,1);
+    if(a==='addStage'){const list=next.loadHistory??=[];let n=1;while(list.some(s=>s.id==='H'+n))n++;list.push({id:'H'+n,m:1,t:0,steps:12});}
+    if(a==='removeStage')next.loadHistory.splice(i,1);
     if(a==='addTerm')(next.cases[i].loadTerms??=[]).push({dof:'x',mode:'ADD'});
     if(a==='removeTerm')next.cases[i].loadTerms.splice(Number(el.dataset.term),1);
     if(a==='addCombo'){let n=1;while(next.combinations.some(c=>c.id==='COMBO'+n))n++;next.combinations.push({id:'COMBO'+n,category:'OCCASIONAL',caseId:next.cases[0]?.id??'',referenceCaseId:next.cases[0]?.id??''});}

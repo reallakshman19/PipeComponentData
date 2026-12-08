@@ -38,12 +38,13 @@ export function renderNetworkEngineeringEditors(geom,edits){
   const dofRows=axes.map((k,i)=>`<tr><td>${k.toUpperCase()}</td><td><input type="checkbox" data-n3d-field="restraint.${k}" ${n.restraint[k]?'checked':''}></td>
     <td>${input('loads.'+k,n.loads[k],i<3?'aria-label="Force N"':'aria-label="Moment N mm"')}</td>
     <td>${input('springs.'+k,n.springs[k],'min="0"')}</td><td>${input('movement.'+k,n.movement[k])}</td></tr>`).join('');
-  const contactOptions=[['NONE','None / bilateral only'],...['x','y','z'].flatMap(k=>[['+'+k,'+'+k.toUpperCase()],['-'+k,'−'+k.toUpperCase()]])];
-  const cv=active?(c.normalSign===-1?'-':'+')+c.normalAxis:'NONE';
+  const contactOptions=[['NONE','None / bilateral only'],['INCLINED','Inclined normal'],...['x','y','z'].flatMap(k=>[['+'+k,'+'+k.toUpperCase()],['-'+k,'−'+k.toUpperCase()]])];
+  const cv=active?(c.normalVector?'INCLINED':(c.normalSign===-1?'-':'+')+c.normalAxis):'NONE';
   const center=m.massCenter,offsets=m.rigidEndOffsetsMm??[0,0];
   return `<section class="bundle-card"><h4>Node loads &amp; support editor</h4>
     <div class="bundle-inline-fields"><label>Node<select data-n3d-field="selectedNodeId">${opt(geom.nodes.map(n=>[n.id,n.id]),node.id)}</select></label>
     <label>Unilateral contact normal<select data-n3d-field="contact.mode">${opt(contactOptions,cv)}</select></label>
+    ${['x','y','z'].map((k,i)=>field('Inclined normal '+k,'contact.normalVector.'+i,c.normalVector?.[i])).join('')}
     ${field('Gap (mm)','contact.gapMm',c.gapMm??0,'min="0"')}
     ${field('Plane movement (mm, +normal)','contact.settlementMm',c.settlementMm??0)}
     ${field('Contact stiffness (N/mm; blank = rigid)','contact.normalStiffnessNPerMm',c.normalStiffnessNPerMm,'min="0"')}
@@ -87,8 +88,10 @@ export function bindNetworkEngineeringEditors(host,state,geom,actions){
       const o={...nodeMap[node.id]},c={...nodeCurrent.contact};
       if(key==='mode'){
         if(value==='NONE'){writeNode({...o,contact:{...c,enabled:false}});return;}
-        const axis=value.slice(1);writeNode({...o,contact:{...c,enabled:true,normalAxis:axis,normalSign:value[0]==='-'?-1:1},restraint:{...o.restraint,[axis]:false},movement:{...o.movement,[axis]:null}});return;
+        if(value==='INCLINED'){writeNode({...o,contact:{...c,enabled:true,normalVector:c.normalVector??[0,0,1]},restraint:{...o.restraint,x:false,y:false,z:false},movement:{...o.movement,x:null,y:null,z:null}});return;}
+        const axis=value.slice(1);writeNode({...o,contact:{...c,enabled:true,normalVector:null,normalAxis:axis,normalSign:value[0]==='-'?-1:1},restraint:{...o.restraint,[axis]:false},movement:{...o.movement,[axis]:null}});return;
       }
+      if(key==='normalVector'){const v=[...(c.normalVector??[0,0,1])];v[Number(index)]=value??0;writeNode({...o,contact:{...c,normalVector:v}});return;}
       writeNode({...o,contact:{...c,enabled:c.enabled??!!nodeCurrent.contact,[key]:value}});return;
     }
     if(['restraint','loads','springs','movement'].includes(group)){const o={...nodeMap[node.id]};writeNode({...o,[group]:{...o[group],[key]:value}});return;}
