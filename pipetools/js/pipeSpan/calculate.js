@@ -128,7 +128,7 @@ export function calculatePipeSpan(userInput = {}, baseConstants = PIPE_SPAN_CONS
   rounded.status = 'CALCULATED';
   rounded.warnings = [...basis.warnings,'Legacy span coefficients and reference tables have not been independently verified against the original workbook or current standard. Density, modulus and stress limits are editable assumptions.'];
   rounded.engineering = { ...basis, geometryBasis:input.customRow?'EXPLICIT_OR_TRANSFERRED':input.geometrySource==='DB'?row.geometryBasis:'LEGACY_REFERENCE', totalWeightNPerM:weights.totalWeightNPerM,momentOfInertiaMm4:mi*10000,sectionModulusMm3:mi*10000/(row.odMm/2),governingSpanM:governingSpan };
-  rounded.formulaTrace = createRoundedTrace(row, constants, raw, input.beamMethod);
+  rounded.formulaTrace = createRoundedTrace(row, constants, raw, input.beamMethod,basis.effectiveWallMm);
   const fluidTrace=rounded.formulaTrace.find(x=>x.id==='fluid-weight');
   if(fluidTrace)fluidTrace.inputs={...fluidTrace.inputs,gravityCase:basis.loadCase,densityKgM3:basis.fluidDensityKgM3};
   rounded.formulaTrace.push({id:'case-modulus',label:'Active case elastic modulus',formula:basis.modulusSource,inputs:{temperatureC:basis.temperatureC,gravityCase:basis.loadCase},result:basis.E,unit:'MPa'},{id:'case-allowable',label:'Active case allowable bending stress',formula:basis.allowableSource,inputs:{temperatureC:basis.temperatureC,gravityCase:basis.loadCase},result:basis.allowableStressNmm2,unit:'MPa'});
@@ -166,11 +166,11 @@ export function calculatePipeSpanDetailRows(userInput = {},assets={}) {
   });
 }
 
-function createRoundedTrace(row, constants, result, beamMethod) {
+function createRoundedTrace(row, constants, result, beamMethod,effectiveWallMm) {
   const weights = { pipeWeightNPerM: result.pipeWeightNPerM, insulationWeightNPerM: result.insulationWeightNPerM,
     waterWeightNPerM: result.waterWeightNPerM, fluidWeightNPerM:result.fluidWeightNPerM, totalWeightNPerM: result.totalWeightNPerM };
   const spans = Object.fromEntries(Object.entries(result).filter(([key]) => key.endsWith('M')));
-  return createPipeSpanTrace({ row, constants, weights, mi: result.momentOfInertiaCm4,
+  return createPipeSpanTrace({ row, constants, weights, effectiveWallMm,mi: result.momentOfInertiaCm4,
     spans, indentation: result.indentationSpanM, selectedMethodSpanM: result.selectedMethodSpanM,
     leastAllowableSpanM: result.leastAllowableSpanM, governingSpanM: result.governingSpanM, beamMethod });
 }

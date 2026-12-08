@@ -120,3 +120,30 @@ test('integration: frequency independent of FIT input, saved case ownership and 
  assert.equal(v.frequency.status,'CALCULATED');assert.equal(v.fit.status,'CALCULATED');assert.equal(cases[0].vibration.fit.status,'CALCULATED');assert.equal(cases[1].vibration.fit.status,'UNDEFINED');assert.equal(cases[1].vibration.frequency.status,'CALCULATED');
  const report=spanReportData(createSpanProject(input),a,cases);assert.match(spanCsv(report),/"FREQUENCY"/);assert.match(spanHtmlReport(report,a),/Natural frequency and FIT/);near(report.cases[0].vibration.frequency.modes[0].frequencyHz,v.frequency.modes[0].frequencyHz);
 });
+
+test('R05 critical: isolated midspan couple changes BMD but not shear across station',async()=>{
+ const {solvePhysicalBeam}=await import('../src/engine/screening/physicalBeam.js');
+ const input={supports:[{siteId:'A',chainageMm:0,twoWay:true},{siteId:'B',chainageMm:6000,twoWay:true}],sections:[{startMm:0,endMm:6000,EI_Nmm2:1e12}],loads:[{chainageMm:3000,momentNmm:1e6}]};
+ const r=solvePhysicalBeam(input),mid=r.memberResults.flatMap(e=>e.stations).filter(s=>s.chainageMm===3000);
+ assert.equal(r.status,'CALCULATED');near(r.reactionsBySiteId.A,1e6/6000);near(r.reactionsBySiteId.B,-1e6/6000);
+ near(mid[0].momentNmm,5e5);near(mid[1].momentNmm,-5e5);near(mid[0].shearN,mid[1].shearN);near(r.forceResidualN,0);near(r.unresolvedMomentNmm,0);
+ const reverse=solvePhysicalBeam({...input,loads:[{chainageMm:3000,momentNmm:-1e6}]});near(reverse.reactionsBySiteId.A,-r.reactionsBySiteId.A);
+ const combined=solvePhysicalBeam({...input,loads:[{chainageMm:3000,forceN:1000,momentNmm:1e6}]});near(combined.reactionsBySiteId.A,500+1e6/6000);near(combined.unresolvedMomentNmm,0);
+ assert.equal(solvePhysicalBeam({...input,loads:[{chainageMm:3000,momentNmm:NaN}]}).status,'UNDEFINED');
+});
+test('R05 critical: applied moment survives model, station inspection and exports',async()=>{
+ const {inspectSpanStation}=await import('../pipetools/js/pipeSpan/spanAnalysis.js');
+ const input={...vibrationInput,pointLoads:[{chainageM:3,momentNmm:1e6}]},a=analyzeSpan(input),baseA=analyzeSpan(vibrationInput);
+ assert.equal(a.result.status,'CALCULATED');near(a.result.totalForceN,baseA.result.totalForceN);near(a.result.totalAppliedMomentNmm,1e6);
+ const mid=inspectSpanStation(a,3000);near(mid[0].momentNmm-mid[1].momentNmm,1e6);
+ const report=spanReportData(createSpanProject(input),a,compareGravityCases(input,{},a,true));
+ assert.match(spanCsv(report),/"Applied moment"/);assert.match(spanHtmlReport(report,a),/Applied moment N·mm/);
+ assert.ok(report.engineeringTrace.some(t=>t.id==='beam-moment'));assert.ok(report.engineeringTrace.some(t=>t.id==='OPERATING-f1'));
+ assert.equal(analyzeSpan({...input,pointLoads:[{chainageM:3,forceN:null,momentNmm:null}]}).result.status,'UNDEFINED');
+});
+test('R05 general: all six sizing methods and effective wall indentation trace',()=>{
+ const b=calculatePipeSpan({...base,corrosionMm:1});
+ assert.equal(b.status,'CALCULATED');
+ for(const key of ['simply','continuous','civilContinuous','fixed','kellog','average'])for(const type of ['stress','deflection'])assert.ok(b.formulaTrace.some(x=>x.id===key+'-'+type&&Number.isFinite(x.result)));
+ near(b.formulaTrace.find(x=>x.id==='indentation').inputs.wallMm,b.engineering.effectiveWallMm);
+});

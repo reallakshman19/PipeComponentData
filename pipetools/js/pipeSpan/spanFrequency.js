@@ -50,7 +50,7 @@ export function solveSpanFrequency(model,staticResult,elementsPerSpan){
    if(staticResult.releasedSiteIds?.includes(s.siteId))continue;
    if(s.stiffnessNPerMm!=null)addSparse(K,d,d,s.stiffnessNPerMm*1000);else fixed.add(d);}
  const free=Array.from({length:nd},(_,i)=>i).filter(i=>!fixed.has(i)),modes=[],vectors=[],warnings=[];
- if(loads.some(l=>l.pointIndex!=null))warnings.push('Applied point forces are not inertial masses; enter physical components for attached mass.');
+ if(loads.some(l=>l.pointIndex!=null))warnings.push('Applied point forces and couples are not inertial masses; enter physical components for attached mass.');
  if(staticResult.releasedSiteIds?.length)warnings.push('Modal stiffness linearized about the solved lift-off contact state.');
  warnings.push('Gravity-plane linear bending frequencies; no axial prestress, fluid–structure coupling, damping or component rotary inertia.');
  try{

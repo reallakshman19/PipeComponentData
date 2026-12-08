@@ -68,7 +68,10 @@ export async function exerciseDrawingAndCaseEdits(page,workspace){
  await select('#span-gravityCase','HYDROTEST');assert.match(await $('[data-span-fit-status]').innerText(),/UNDEFINED/);assert.match(await $('[data-span-frequency-status]').innerText(),/CALCULATED/);
  await select('#span-gravityCase','OPERATING');assert.match(await $('[data-span-fit-status]').innerText(),/CALCULATED/);
  await page.screenshot({path:path.join(workspace,'actual-vibration-fit.png')});
- await mode('analysis');await editor('supports');
+ await mode('analysis');await editor('loads');await $('#span-point-add').click();await wait();await edit('[data-point-index="0"][data-point-field="chainageM"]',3);await edit('[data-point-index="0"][data-point-field="momentNmm"]',1000000);
+ assert.equal(await svg.locator('[data-point-moment]').count(),1);const momentReport=await saveReport('interactive-applied-moment.json');assert.equal(momentReport.result.totalAppliedMomentNmm,1000000);
+ assert.ok(momentReport.engineeringTrace.some(t=>t.id==='beam-moment'));await $('[data-point-delete="0"]').click();await wait();
+ await mode('report');assert.match(await $('#span-report-vibration-trace').innerText(),/OPERATING/);await mode('analysis');await editor('supports');
 
  // Independent UI route: reset explicit supports to declared automatic bays.
  await $('#span-support-auto').click();await wait();assert.equal(await $('#span-support-positions').inputValue(),'');

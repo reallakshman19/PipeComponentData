@@ -31,10 +31,10 @@ function renderDiagnostics(a,s,regions){
   return '<div class="span-result-grid">'+kv('Solution',r.status)+kv('Contact iterations',r.iterations??'—')+kv('Force residual (N)',Number.isFinite(r.forceResidualN)?r.forceResidualN.toExponential(3):'—')+kv('Moment residual (N·mm)',Number.isFinite(r.unresolvedMomentNmm)?r.unresolvedMomentNmm.toExponential(3):'—')+kv('Geometry basis',basis.engineering?.geometryBasis??'—')+kv('Modulus basis',basis.engineering?.modulusSource??'—')+'</div>'+
     (s.exceed?'<p class="span-warning">One or more selected bending / deflection / combined stress limits exceeded.</p>':'')+
     (notices.length?'<ul class="span-diagnostics">'+notices.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'')+
-    '<details class="span-optional"><summary>Calculation basis and sign conventions</summary><dl class="span-basis"><dt>Spacing basis</dt><dd>Legacy reference coefficients; original workbook and standard reconciliation pending.</dd><dt>Material / design basis</dt><dd>User-editable density, modulus and limits.</dd><dt>Local bearing</dt><dd>Legacy indentation estimate, not a shell-code check.</dd><dt>Sign</dt><dd>Force downward; displacement and settlement upward. Blank spring = rigid.</dd><dt>Sections / components</dt><dd>'+esc(regions.notes)+'</dd>'+(regions.linked?'<dt>Linked line</dt><dd>Geometry snapshot; actual supports must be entered.</dd>':'')+'</dl></details>';
+    '<details class="span-optional"><summary>Calculation basis and sign conventions</summary><dl class="span-basis"><dt>Spacing basis</dt><dd>Legacy reference coefficients; original workbook and standard reconciliation pending.</dd><dt>Material / design basis</dt><dd>User-editable density, modulus and limits.</dd><dt>Local bearing</dt><dd>Legacy indentation estimate, not a shell-code check.</dd><dt>Sign</dt><dd>Force downward; applied moment counterclockwise; displacement and settlement upward. Blank spring = rigid.</dd><dt>Sections / components</dt><dd>'+esc(regions.notes)+'</dd>'+(regions.linked?'<dt>Linked line</dt><dd>Geometry snapshot; actual supports must be entered.</dd>':'')+'</dl></details>';
 }
 export function renderSpanLayout(o){
-  const {state,input,result,analysis,regions:r,vibrationInputs='',toolbar,pipe,advanced,sizingCards,sizingResults,sketch,detail,trace,handoff}=o,s=spanSummary(analysis);
+  const {state,input,result,analysis,regions:r,vibrationInputs='',toolbar,pipe,advanced,sizingCards,sizingResults,sketch,detail,trace,physicalTrace='',handoff}=o,s=spanSummary(analysis);
   const status=!s.calculated?'Review input':s.exceed||s.bearing?'Limits exceeded':s.lifted?'Lift-off':s.alerts.length?'Review':'Calculated';
   const diagCount=s.alerts.length+(s.exceed?1:0)+(s.bearing?1:0)+(s.lifted?1:0);
   const diagnostics=renderDiagnostics(analysis,s,r);
@@ -45,8 +45,8 @@ export function renderSpanLayout(o){
     (s.exceed?'<div class="span-limit-strip" data-span-scope="physical" role="status">⚠ Selected bending / deflection / combined stress limit exceeded <button type="button" data-span-open-diagnostics>Details</button></div>':'')+
     '<div class="span-work-area" data-span-work-area><aside class="span-input-rail"><div class="span-region-head span-drawer-head"><h4>Inputs</h4><button type="button" id="span-input-toggle" aria-expanded="true">Collapse</button></div><div class="span-input-body">'+tabs('editor',editors)+handoff+
       panel('editor','pipe',pipe+'<div data-span-scope="physical">'+r.sections+'</div>')+panel('editor','supports',r.supportsEditor)+panel('editor','loads',r.loads)+panel('editor','advanced',advanced+'<div data-span-scope="physical">'+r.stiffness+'</div>')+
-    '</div></aside><main class="span-canvas" data-continuous-span="true">'+panel('mode','sizing','<div class="span-region-head"><h4>Span sizing</h4><button type="button" id="span-detail-toggle" aria-pressed="'+input.showDetailed+'">Schedule comparison</button></div>'+sizingCards+'<div class="span-sizing-sketch" data-span-sizing-drawing>'+sketch+'</div>'+sizingResults+detail)+panel('mode','analysis','<div data-span-drawing-slot="analysis"><div data-span-live-drawing>'+r.drawing+'</div></div>')+panel('mode','vibration',vibrationInputs+'<div id="span-vibration-results"></div>')+panel('mode','compare','<h4>Gravity cases</h4><div id="span-compare-content"></div>')+panel('mode','report','<h4>Calculation report</h4><div class="span-report-tools"><button type="button" data-span-report-action="span-export-report">↓ HTML</button><button type="button" data-span-report-action="span-export-csv">↓ CSV</button><button type="button" data-span-report-action="span-export-results">↓ JSON</button></div>'+sizingResults+'<h4>Formula trace</h4><div class="span-table-scroll">'+trace+'</div>'+diagnostics)+'</main></div>'+
-    '<section class="span-result-rail"><div class="span-region-head span-drawer-head"><h4>Results</h4><button type="button" id="span-results-toggle" aria-expanded="true">Collapse</button></div><div class="span-result-body">'+tabs('result',results)+panel('result','reactions',r.reactions)+panel('result','sections',r.sectionResults+r.componentResults)+panel('result','stress',r.stressResults)+panel('result','bearing',r.bearing)+panel('result','formula','<div class="span-table-scroll">'+trace+'</div>')+panel('result','diagnostics','<div data-span-scope="physical">'+diagnostics+'</div><div data-span-scope="sizing" hidden>'+sizingDiagnostics+'</div>')+'</div></section></div></section></div>';
+    '</div></aside><main class="span-canvas" data-continuous-span="true">'+panel('mode','sizing','<div class="span-region-head"><h4>Span sizing</h4><button type="button" id="span-detail-toggle" aria-pressed="'+input.showDetailed+'">Schedule comparison</button></div>'+sizingCards+'<div class="span-sizing-sketch" data-span-sizing-drawing>'+sketch+'</div>'+sizingResults+detail)+panel('mode','analysis','<div data-span-drawing-slot="analysis"><div data-span-live-drawing>'+r.drawing+'</div></div>')+panel('mode','vibration',vibrationInputs+'<div id="span-vibration-results"></div>')+panel('mode','compare','<h4>Gravity cases</h4><div id="span-compare-content"></div>')+panel('mode','report','<h4>Calculation report</h4><div class="span-report-tools"><button type="button" data-span-report-action="span-export-report">↓ HTML</button><button type="button" data-span-report-action="span-export-csv">↓ CSV</button><button type="button" data-span-report-action="span-export-results">↓ JSON</button></div>'+sizingResults+'<h4>Physical engineering results</h4>'+r.reactions+r.sectionResults+r.stressResults+r.bearing+'<h4>Formula trace — sizing</h4><div class="span-table-scroll">'+trace+'</div><h4>Formula trace — physical beam</h4><div class="span-table-scroll">'+physicalTrace+'</div><h4>Vibration and FIT — three cases</h4><div id="span-report-vibration-trace"></div>'+diagnostics)+'</main></div>'+
+    '<section class="span-result-rail"><div class="span-region-head span-drawer-head"><h4>Results</h4><button type="button" id="span-results-toggle" aria-expanded="true">Collapse</button></div><div class="span-result-body">'+tabs('result',results)+panel('result','reactions',r.reactions)+panel('result','sections',r.sectionResults+r.componentResults)+panel('result','stress',r.stressResults)+panel('result','bearing',r.bearing)+panel('result','formula','<div class="span-table-scroll" data-span-scope="sizing" hidden>'+trace+'</div><div class="span-table-scroll" data-span-scope="physical">'+physicalTrace+'</div>')+panel('result','diagnostics','<div data-span-scope="physical">'+diagnostics+'</div><div data-span-scope="sizing" hidden>'+sizingDiagnostics+'</div>')+'</div></section></div></section></div>';
 }
 const valid=(items,id)=>items.some(x=>x[0]===id);
 function controlKey(el){
@@ -54,6 +54,7 @@ function controlKey(el){
   for(const kind of ['section','component','point'])if(el.dataset[kind+'Field']!=null)return [kind,el.dataset[kind+'Index'],el.dataset[kind+'Field']].join(':');
   if(el.dataset.supportField)return ['support',el.dataset.supportId,el.dataset.supportField].join(':');
   if(el.dataset.spanEi!=null)return 'ei:'+el.dataset.spanEi;
+  if(el.dataset.fitField)return 'fit:'+el.dataset.fitField;
   return '';
 }
 export function captureSpanFocus(host,view){
@@ -62,7 +63,7 @@ export function captureSpanFocus(host,view){
   const key=controlKey(active);
   view.focus=key?{key,draft:active.dataset.spanDirty==='true'?active.value:undefined,start:active.selectionStart,end:active.selectionEnd}:null;
 }
-export function bindSpanLayout(host,view,analysis,renderCases,renderVibration=()=> ''){
+export function bindSpanLayout(host,view,analysis,renderCases,renderVibration=()=> '',renderReportTrace=()=> ''){
   const root=host.querySelector?.('[data-span-workstation]');if(!root)return;
   const $=sel=>root.querySelector(sel),all=sel=>[...root.querySelectorAll(sel)],on=(sel,event,fn)=>$(sel)?.addEventListener(event,fn);
   const mobile=()=>typeof matchMedia==='function'&&matchMedia('(max-width: 760px)').matches;
@@ -82,6 +83,7 @@ export function bindSpanLayout(host,view,analysis,renderCases,renderVibration=()
       }
     }
     if(kind==='mode'&&id==='vibration'){const p=$('#span-vibration-results');if(p&&!p.dataset.loaded){p.innerHTML=renderVibration();p.dataset.loaded='true';}}
+    if(kind==='mode'&&id==='report'){const p=$('#span-report-vibration-trace');if(p&&!p.dataset.loaded){p.innerHTML=renderReportTrace();p.dataset.loaded='true';}}
     if(kind==='mode'&&id==='compare'){const p=$('#span-compare-content');if(p&&!p.dataset.loaded){p.innerHTML=renderCases();p.dataset.loaded='true';}}
   };
   for(const [kind,items] of [['mode',modes],['editor',editors],['result',results]]){

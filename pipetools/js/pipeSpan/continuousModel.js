@@ -79,9 +79,10 @@ export function buildContinuousSpanModel(input={},result={},assets={}){
   }
   const pointLoads=Array.isArray(input.pointLoads)?input.pointLoads:[];
   for(const [i,p] of pointLoads.entries()){
-    const x=numeric(p.chainageM),f=numeric(p.forceN);
-    if(x===null||f===null||x<0||x*1000>endMm){warnings.push('Point load '+(i+1)+' must have a finite force and lie within the declared pipe length.');continue;}
-    loads.push({chainageMm:x*1000,forceN:f,pointIndex:i});
+    const x=numeric(p.chainageM),f=numeric(p.forceN),m=numeric(p.momentNmm);
+    const invalid=v=>v!=null&&v!==''&&numeric(v)===null;
+    if(x===null||(f===null&&m===null)||invalid(p.forceN)||invalid(p.momentNmm)||x<0||x*1000>endMm){warnings.push('Point load '+(i+1)+' requires a finite force or moment at a valid chainage.');continue;}
+    loads.push({chainageMm:x*1000,forceN:f??0,...(m!==null?{momentNmm:m}:{}),pointIndex:i});
   }
   const drawingSections=geometryValid?(warnings.length?buildDeclaredSpanGeometry(input,result,bays,endMm,assets):sections):[];
   const distributedKnown=geometryValid&&sections.length>0&&Math.abs(sections.reduce((n,s)=>n+s.endMm-s.startMm,0)-endMm)<1e-6&&component.errors.length===0;
