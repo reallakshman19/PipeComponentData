@@ -11,13 +11,24 @@ import {
 } from '../src/index.js';
 import { listJsFiles, readSourceFile } from './utils/sourceFiles.js';
 
-const FORBIDDEN = ['three', 'document.', 'window.', 'DOMParser', 'localStorage', "from 'zustand'", 'from "zustand"'];
+const FORBIDDEN_GLOBALS = ['document.', 'window.', 'DOMParser', 'localStorage'];
+// Match actual static/dynamic module specifiers, not ordinary English prose.
+function forbiddenDependencies(source) {
+  const hits=FORBIDDEN_GLOBALS.filter(token=>source.includes(token));
+  const pattern=/(?:\b(?:import|export)\s+(?:[\s\S]*?\bfrom\s*)?|\b(?:import|require)\s*\(\s*)['"](three|zustand)(?:\/[^'"]*)?['"]/g;
+  for(const match of source.matchAll(pattern))hits.push(match[1]);
+  return [...new Set(hits)];
+}
+test('dependency scan distinguishes prose from forbidden imports',()=>{
+  assert.deepEqual(forbiddenDependencies("throw Error('Acceleration needs three finite components.')"),[]);
+  for(const source of ["import * as T from 'three';","import('three/addons/foo.js')","export {x} from 'zustand';","require('three')","import 'three';"])assert.equal(forbiddenDependencies(source).length,1);
+});
 
 test('core source has no DOM, Three.js, localStorage, or zustand dependency', async () => {
   const hits = [];
   for (const file of await listJsFiles('src')) {
     const text = await readSourceFile(file);
-    for (const token of FORBIDDEN) if (text.includes(token)) hits.push(`${file}:${token}`);
+    for (const token of forbiddenDependencies(text)) hits.push(`${file}:${token}`);
   }
   assert.deepEqual(hits, []);
 });
