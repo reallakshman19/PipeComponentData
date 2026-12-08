@@ -40,7 +40,7 @@ export function renderPipeSpanMain(state, actionOrSvg, maybeSvg) {
   if (!target) return;
   const theme = state.settings?.theme ?? 'dark';
   target.innerHTML = layout(state, input, result, detailRows, pipeSpanSvg, theme);
-  bindPipeSpanInputs(target, actions, input);
+  bindPipeSpanInputs(target, actions, input, result.row);
   bindContinuousSpanEvents(target, state, actions);
 }
 
@@ -127,18 +127,18 @@ function traceTable(trace) {
   return `<table class="pipe-span-trace"><thead><tr><th>Step</th><th>Formula</th><th>Result</th></tr></thead><tbody>${trace.map((step) => `<tr><td>${esc(step.label)}</td><td>${esc(step.formula)}</td><td>${fmt(step.result, step.unit)}</td></tr>`).join('')}</tbody></table>`;
 }
 
-function bindPipeSpanInputs(host, actions, input) {
+function bindPipeSpanInputs(host, actions, input,row) {
   if (!host?.querySelector || typeof actions.updateSpanInput !== 'function') return;
   host.querySelector('#span-calc')?.addEventListener('click', () => actions.updateSpanInput(readSpanInputs(host, input, false)));
   host.querySelector('#span-detail-toggle')?.addEventListener('click', () => actions.updateSpanInput({ showDetailed: !input.showDetailed }));
   host.querySelector('#span-clear-handoff')?.addEventListener('click', () => actions.clearSpanHandoff?.());
   host.querySelectorAll('.pipe-span-inputs select, .pipe-span-inputs input').forEach((control) => control.addEventListener('change', () => {
     const resetCustom = control.id === 'span-nps' || control.id === 'span-schedule';
-    actions.updateSpanInput(readSpanInputs(host, input, resetCustom,control.id));
+    actions.updateSpanInput(readSpanInputs(host, input, resetCustom,control.id,row));
   }));
 }
 
-function readSpanInputs(host, input, resetCustom = false, changedId='') {
+function readSpanInputs(host, input, resetCustom = false, changedId='',row={}) {
   const value = id => host.querySelector(`#span-${id}`)?.value;
   const numeric = id => {const v=value(id);return v==null||v.trim()===''?null:Number(v);};
   const constants = Object.fromEntries(PIPE_SPAN_CONSTANT_FIELDS.map(({ key }) => [key,numeric(key)]));
@@ -148,7 +148,7 @@ function readSpanInputs(host, input, resetCustom = false, changedId='') {
   // The calculation API itself never silently substitutes another schedule.
   if(changedId==='span-nps'&&!getPipeSpanSchedules(nps).includes(schedule))schedule=getPipeSpanSchedules(nps)[0]??schedule;
   const geometryChanged=changedId==='span-odMm'||changedId==='span-thicknessMm';
-  const customRow=resetCustom?null:geometryChanged?{nps,schedule,odMm:numeric('odMm'),thicknessMm:numeric('thicknessMm'),insulationMm:input.customRow?.insulationMm??null}:input.customRow;
+  const customRow=resetCustom?null:geometryChanged?{nps,schedule,odMm:numeric('odMm'),thicknessMm:numeric('thicknessMm'),insulationMm:row.insulationMm??null}:input.customRow;
   return normalizePipeSpanInput({
     ...input, ...constants,customRow,
     handoffSource: resetCustom||geometryChanged?null:input.handoffSource,

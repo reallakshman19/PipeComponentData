@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {calculatePipeSpan,calculatePipeSpanDetailRows,normalizePipeSpanInput} from '../pipetools/js/pipeSpan/calculate.js';
+import {buildContinuousSpanModel,mapSectionLineToSpanPatch} from '../pipetools/js/pipeSpan/continuousModel.js';
+import {solvePhysicalBeam} from '../src/engine/screening/physicalBeam.js';
+
+const near=(a,b,tol=1e-8)=>assert.ok(Number.isFinite(a)&&Math.abs(a-b)<=tol,`${a} != ${b}`);
+const custom={nps:8,schedule:'CUSTOM',odMm:200,thicknessMm:10,insulationMm:40};
+const input={customRow:custom,service:'WATER',insulation:'INSULATED',steelDensityGcm3:7.85,waterDensityKgM3:1000,insulationDensityKgM3:150};
+const A=Math.PI/4*(200**2-180**2),I=Math.PI/64*(200**4-180**4),Z=I/100;
+const w=9.81*(A*.00785+Math.PI/4*180**2*.001+Math.PI/4*(280**2-200**2)*.00015);
+
+test('exact schedule identity and invalid custom geometry never substitute a legacy row',()=>{
+  const miss=calculatePipeSpan({nps:12,schedule:'Sch 40'});
+  assert.equal(miss.status,'UNDEFINED');assert.equal(miss.input.schedule,'Sch 40');
+  assert.equal(miss.governingSpanM,undefined);assert.equal(miss.row.odMm,null);
+  const wrong=calculatePipeSpan({customRow:{...custom,thicknessMm:0}});
+  assert.equal(wrong.status,'UNDEFINED');assert.equal(wrong.row.thicknessMm,0);
+  assert.equal(calculatePipeSpanDetailRows({nps:12,schedule:'Sch 40'}).length,0);
+  const std=calculatePipeSpan({nps:12,schedule:'STD'});
+  assert.equal(std.status,'CALCULATED');near(std.row.thicknessMm,9.53);
+});
+test('exact annulus, insulation and contents load; positive physical constants; explicit base override',()=>{
+  const r=calculatePipeSpan(input);
+  assert.equal(r.status,'CALCULATED');near(r.engineering.totalWeightNPerM,w);near(r.engineering.momentOfInertiaMm4,I);near(r.engineering.sectionModulusMm3,Z);
+  for(const [key,value] of [['youngsModulusNmm2',0],['steelDensityGcm3',-1],['allowableStressNmm2',''],['waterDensityKgM3',0]])assert.equal(calculatePipeSpan({...input,[key]:value}).status,'UNDEFINED');
+  const changed=calculatePipeSpan({customRow:custom},{youngsModulusNmm2:123456});
+  assert.equal(changed.constants.youngsModulusNmm2,123456);
+  const gas=calculatePipeSpan({...input,service:'VAPOUR',vapourDensityKgM3:40});
+  near(gas.engineering.totalWeightNPerM,w-9.81*Math.PI/4*180**2*.00096);
+});
+test('simply supported uniform load: analytical reactions, moment and displacement from unrounded section/load',()=>{
+  const r=calculatePipeSpan(input);
+  const m=buildContinuousSpanModel({continuousSpansCsv:'6',overhangM:0},r);
+  const result=solvePhysicalBeam(m.solverInput),L=6000,q=w/1000,EI=210000*I;
+  assert.equal(result.status,'CALCULATED');
+  near(result.reactionsBySiteId['S1 (Anchor)'],q*L/2,1e-6);
+  near(result.reactionsBySiteId.S2,q*L/2,1e-6);
+  near(Math.abs(result.maxMoment.momentNmm),q*L**2/8,1e-4);
+  near(result.maxDisplacement.displacementMm,-5*q*L**4/(384*EI),1e-8);
+  near(result.forceResidualN,0,1e-6);near(result.unresolvedMomentNmm,0,1e-4);
+});
+test('two equal continuous spans: middle reaction and hogging moment use physical beam equilibrium',()=>{
+  const r=calculatePipeSpan(input),L=4000,q=w/1000;
+  const m=buildContinuousSpanModel({continuousSpansCsv:'4,4',overhangM:0},r);
+  const b=solvePhysicalBeam(m.solverInput);assert.equal(b.status,'CALCULATED');
+  near(b.reactionsBySiteId['S1 (Anchor)'],3*q*L/8,1e-6);
+  near(b.reactionsBySiteId.S2,5*q*L/4,1e-6);
+  near(b.reactionsBySiteId.S3,3*q*L/8,1e-6);
+  near(Math.abs(b.maxMoment.momentNmm),q*L**2/8,1e-4);
+});
+test('falsifiers: no silent span removal, point load extension or blank stiffness substitution',()=>{
+  const r=calculatePipeSpan(input);
+  for(const settings of [{continuousSpansCsv:'6,-2,4'},{continuousSpansCsv:'6,abc,4'},{continuousSpansCsv:'6',overhangM:0,pointLoads:[{chainageM:6.1,forceN:100}]},{continuousSpansCsv:'6',overhangM:null},{continuousSpansCsv:'6',spanEIOverrides:{0:null}}]){
+    const b=buildContinuousSpanModel(settings,r);assert.equal(b.solverInput,null);assert.ok(b.warnings.length);
+  }
+});
+test('section transfer uses selected exact DB geometry, actual insulation, and never invents gravity bays',()=>{
+  const line={id:'L1',sizeNps:12,schedule:'40',material:'Carbon Steel',service:'Process-Liquid',insulationThk:57};
+  const patch=mapSectionLineToSpanPatch(line,{bays:[{spanFt:100}]},{pipeRows:[{id:'PIPE|12|40',nps:'12',schedule:'40',odMm:323.8,wallMm:10.31}]});
+  assert.equal(patch.customRow.thicknessMm,10.31);assert.equal(patch.insulationThicknessMm,57);
+  assert.equal(Object.hasOwn(patch,'continuousSpansCsv'),false);
+  const result=calculatePipeSpan(patch);assert.equal(result.status,'CALCULATED');assert.equal(result.row.thicknessMm,10.31);
+  const miss=mapSectionLineToSpanPatch(line,{}, {pipeRows:[]});assert.equal(calculatePipeSpan(miss).status,'UNDEFINED');
+});
