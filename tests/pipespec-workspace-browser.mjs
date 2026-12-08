@@ -16,6 +16,10 @@ const server=createServer(async(req,res)=>{
  try{
   const u=new URL(req.url,'http://localhost');
   if(mount&&!u.pathname.startsWith(mount+'/'))throw Error('outside project mount');
+  // The test harness is the sole checkout-only URL; runtime dependencies always come from the artifact.
+  if(mount&&u.pathname===mount+'/tests/pipespec-symbol-matrix.html'){
+   const bytes=await readFile(path.join(root,'tests/pipespec-symbol-matrix.html'));res.writeHead(200,{'Content-Type':'text/html'});res.end(bytes);return;
+  }
   let file=path.resolve(siteRoot,'.'+decodeURIComponent(u.pathname.slice(mount.length)));
   if(file!==siteRoot&&!file.startsWith(siteRoot+path.sep))throw Error('invalid path');
   if(u.pathname.endsWith('/'))file=path.join(file,'index.html');
