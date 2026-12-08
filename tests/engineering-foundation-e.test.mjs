@@ -207,3 +207,22 @@ test('PS-B2 actual frame signed reversal, eccentric nozzle and archive preserve 
  const reactions=reactionSchedule(geometry,frames),rec=calculationRecord({workspace:'TEST',geometry,inputs:def,result:frames,outputs:{reactions,row}});near(rec.outputs.row.wrench.forceN[2],-600);assert.match(signedReactionCsv(reactions),/HOT/);assert.deepEqual(Object.keys(staticFrameMap('spatial-frame-3d',frames.HOT,'HOT')),['HOT']);
  }
 });
+
+import {evaluateB313Member,B313_2022} from '../src/engine/frame/codeStress.js';
+test('PS-B2 independent straight pipe equation falsifiers: axial, bending, torsion, pressure and signed reversal',()=>{
+ const A=Math.PI*(100**2-90**2)/4,Z=Math.PI/32*(100**4-90**4)/100,E=200000,section={A,Z,odMm:100,wallMm:5,nominalWallMm:5};
+ const source={type:'PIPE',material:'TEST STEEL',meta:{tOperate:70,codeProperties:{material:'TEST STEEL',edition:B313_2022,internalAllowanceMm:0,externalAllowanceMm:0,sustainedAllowableMPa:100,rangeAllowableMPa:150,allowableSource:'analytical fixture, not code table',referenceModulusMPa:E}}};
+ const settings={codeEdition:B313_2022},member=(N,My,T)=>({type:'PIPE',lengthMm:1000,E_MPa:E,recoverySection:section,localEndForces:[-N,0,0,-T,-My,0,N,0,0,T,My,0],distributedLoad:[0,0,0]});
+ const sustained=(m,P=0)=>evaluateB313Member({member:m,source,settings,category:'SUSTAINED',pressureMPa:P,pressureAxialBasis:'MEMBRANE'});
+ near(sustained(member(10000,0,0)).stressMPa,10000/A);near(sustained(member(0,1000000,0)).stressMPa,1000000/Z);near(sustained(member(0,0,1000000)).stressMPa,1000000/Z);
+ const hot=member(10000,1000000,400000),cold=member(-10000,-1000000,-400000),diff=hot.localEndForces.map((v,i)=>v-cold.localEndForces[i]),snapshot=JSON.stringify([source,hot,cold]);
+ const combined=sustained(hot,2);near(combined.stressMPa,Math.hypot((10000+2*Math.PI*90**2/4)/A+1000000/Z,400000/Z));near(combined.ratio,combined.stressMPa/100);
+ const range=evaluateB313Member({member:hot,coldMember:cold,source,settings,category:'DISPLACEMENT_RANGE',endForces:diff,displacementOnly:true});near(range.stressMPa,Math.hypot(20000/A+2000000/Z,800000/Z));near(range.ratio,range.stressMPa/150);
+ const invalid=evaluateB313Member({member:hot,source:{...source,meta:{...source.meta,codeProperties:{...source.meta.codeProperties,allowableSource:''}}},settings,category:'SUSTAINED',pressureMPa:0});assert.equal(invalid.ratio,null);assert.equal(invalid.status,'PARTIAL');assert.ok(Number.isFinite(invalid.stressMPa));
+ const pressure=evaluateB313Member({member:hot,source,settings:{...settings,pressureSurfaces:[{id:'P'}]},category:'SUSTAINED',pressureMPa:2,pressureAxialBasis:'MEMBRANE'});assert.equal(pressure.ratio,null);assert.equal(pressure.status,'PARTIAL');assert.equal(JSON.stringify([source,hot,cold]),snapshot);
+});
+test('PS-B2 missing case equipment rows and open support zero loads are retained explicitly',()=>{
+ const geometry={nodes:[{id:'N',x:0,y:0,z:0}]},frame={status:'CALCULATED',results:{nodeResults:{N:{reaction:[0,0,0,0,0,0],contacts:[{id:'C',mode:'OPEN',active:false}],fixed:[]}}}};
+ const frames={OPEN:frame},rows=reactionSchedule(geometry,frames);assert.equal(rows.length,1);assert.deepEqual(rows[0].forceN,[0,0,0]);
+ const eq=equipmentSchedule(geometry,frames,[{id:'E',nodeId:'N'}],['OPEN','UNSOLVED']);assert.equal(eq.rows.length,2);assert.equal(eq.rows[1].wrench,null);assert.ok(eq.rows[1].warnings.length);
+});

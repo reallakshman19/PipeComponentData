@@ -48,12 +48,12 @@ export function rackScheduleCsv(rows=[]){
  return ['Case,Support,Station mm,Elevation mm,Status,Fx N,Fy N,Fz N,Mx Nm,My Nm,Mz Nm,Contributors',...rows.map(r=>[r.caseId,r.groupId,r.stationMm,r.elevationMm,r.status,...r.forceN,...r.momentNmm.map(v=>v/1000),r.contributors].map(cell).join(','))].join('\r\n');
 }
 
-export function equipmentSchedule(geometry,frames,definitions=[]){
+export function equipmentSchedule(geometry,frames,definitions=[],caseIds=Object.keys(frames)){
  const rows=[],warnings=[],ids=new Set();
  if(!Array.isArray(definitions))return {rows,warnings:['Equipment definitions must be an array.']};
  for(const d of definitions){
   if(!d?.id||ids.has(d.id)){warnings.push('Missing or duplicate equipment connection ID.');continue;}ids.add(d.id);
-  const groups=d.combinations??Object.keys(frames).map(caseId=>({id:caseId,terms:[{caseId,factor:1}]})),used=new Set();
+  const groups=d.combinations??caseIds.map(caseId=>({id:caseId,terms:[{caseId,factor:1}]})),used=new Set();
   if(!Array.isArray(groups)){warnings.push(d.id+': invalid combination list.');continue;}
   for(const c of groups){
    if(!c?.id||used.has(c.id)){warnings.push(d.id+': missing or duplicate combination ID.');continue;}used.add(c.id);

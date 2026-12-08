@@ -11,9 +11,9 @@
 | Current HEAD | PS-A contributor commit containing this report; exact SHA in Git history |
 | Stage | PS-B2 signed output, shared equipment and calculation archive |
 | Engineering | Common signed support/nozzle results and calculation snapshots wired in 3 workspaces; code scope retained |
-| Validation | Actual signed-output source functions executed on explicit equilibrium fixtures; native 3-route and browser NOT_RUN |
+| Validation | 5 independent code-equation numerical checks plus signed wrench/source checks passed; full native 3-route/browser NOT_RUN |
 | Blocker | Full repo checkout unavailable in sandbox; complete branch reconciliation, integrated CI/browser and licensed project sources unverified |
-| Next action | PS-B2 code/range numerical reconciliation and full exact-head validation; PS-C Main reconciliation |
+| Next action | PS-C reconcile remaining Main source/project architecture and execute native/Chromium CI, corrective programming |
 ### Handover in 60 seconds
 Owner-authorized contributor. PS-A mechanics, PS-B1 linked cases and PS-B2 signed output integrated. Core signed wrench tests passed. Three workspaces share support/nozzle tables and JSON/CSV calculation records. Linked Simplified consumes all source cases/ranges. Full native/browser validation and Main reconciliation remain outstanding.
 ## 1. Mission and Engineering Intent
@@ -116,3 +116,6 @@ ISS-017: open contacts omitted from reaction schedule and all-zero case factors 
 
 ## PS-B2 — three-workspace output integration
 Wired shared support/nozzle/stress range tables and download controls to Network, Rack selected line and linked Simplified. Network single selected rack case uses actual case ID. Linked Simplified computes all source cases/ranges to preserve cross-case equipment combinations; downloads recalculate current linked input. Rack editor exposes line-scoped equipment JSON; vendor sources and interaction methods expected. Code equation ratio displayed separately from nominal screen ratio. Range subtraction now requires matching local axes, node ownership, length and section. Added actual full-frame two-algorithm six-component reversal/nozzle/archive regression; NOT_RUN. Syntax/duplicate import checks performed. Limitations: UI not browser tested; no certified code scope expansion; Main project import/archive not implemented. No Pipe Span changes, no merge.
+
+## PS-B2 — independent equation benchmarks
+Executed actual codeStress, memberRecovery, taperedMember, distributedLoads, sectionProps, materialProps and bendFactors functions with independent hand equations on OD=100 mm, WT=5 mm, straight pipe, explicit test allowables 100/150 MPa (not licensed table). Sustained axial 10 kN = 6.701260761764014 MPa; bending 1e6 Nmm = 29.618832096194534 MPa; torsion 1e6 Nmm = 29.618832096194534 MPa; combined axial 10 kN, bending 1e6 Nmm, torsion 4e5 Nmm and pressure 2 MPa membrane = 46.38495880057774 MPa; signed reversal range = 76.40715096297052 MPa. All match independent calculations. Missing allowable source and ambiguous pressure ownership retain partial equation result, no utilization; source immutability passed. Added native regression. Range pressure/axial/surface basis mismatch now prevents displacement-only utilization but preserves the signed stress range and warning; not a new application gate. Unsolved cases retained as explicit equipment rows. Native suite and browser not run. Existing equation scope limited to implemented straight/bend sustained and displacement evaluation; no full code compliance, occasional or reducer/tee shell certification claimed. PS-C remaining Main reconciliation and exact-head integrated verification.
