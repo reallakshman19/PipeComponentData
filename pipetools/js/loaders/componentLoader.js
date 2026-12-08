@@ -16,11 +16,17 @@ export async function loadComponentRows(component, options = {}) {
   if (cached) return cached;
 
   try {
-    const loaded = await Promise.all(urls.map((url) => fetchPayload(url)));
-    const failed = loaded.find((item) => item.issue);
-    if (failed) return emptyRows(failed.issue);
-    const rows = normalizeRows(canonicalCatalogRows(loaded.flatMap((item) => item.rows)));
-    const metadata = { sources: loaded.map((item) => item.url), sourceCount: loaded.length, catalogSource: entry.source ?? 'fallback-catalog' };
+    const loaded = await Promise.all(urls.map(async url => {
+      try { return await fetchPayload(url); }
+      catch (cause) { return { url, issue: makeIssue('LOAD_EXCEPTION', cause.message, { url }) }; }
+    }));
+    const available = loaded.filter(item => !item.issue);
+    const issues = loaded.filter(item => item.issue).map(item => item.issue);
+    const rows = normalizeRows(canonicalCatalogRows(available.flatMap(item => item.rows)));
+    const metadata = { sources: available.map(item => item.url), sourceCount: available.length, expectedSourceCount: urls.length,
+      unavailableSources: loaded.filter(item => item.issue).map(item => item.url), catalogSource: entry.source ?? 'fallback-catalog' };
+    // Preserve usable records; do not cache incomplete catalogs or hide missing precedence sources.
+    if (issues.length) return { rows, metadata, issues };
     return writeCache(cacheKey, loadedRows(rows, metadata));
   } catch (cause) {
     return emptyRows(makeIssue('LOAD_EXCEPTION', cause.message, { urls }));
@@ -31,6 +37,7 @@ async function fetchPayload(url) {
   const response = await fetch(url);
   if (!response.ok) return { url, issue: makeIssue('LOAD_FAILED', `HTTP ${response.status}`, { url }) };
   const payload = await response.json();
-  return { url, rows: payload.rows ?? [], metadata: payload.metadata ?? payload.summary ?? {} };
+  if (!Array.isArray(payload?.rows)) return { url, issue: makeIssue('INVALID_PACK', 'Catalog rows array unavailable', { url }) };
+  return { url, rows: payload.rows, metadata: payload.metadata ?? payload.summary ?? {} };
 }
 

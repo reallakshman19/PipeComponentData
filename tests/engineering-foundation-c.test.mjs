@@ -101,3 +101,31 @@ test('two equal spans use physical deflection and moment coefficients',()=>{
  const cases=spanCases({odMm:200},100,{youngsModulusNmm2:200000,allowableDeflectionMm:5,allowableStressNmm2:100},1000);
  near(cases.twoSpanStressM,cases.simplyStressM);near(cases.continuousStressM/cases.twoSpanStressM,Math.sqrt(1.5));
 });
+
+
+test('IR pressure design rejects nonphysical bore and does not claim thick-wall capacity',()=>{
+ const base={pressureMPa:2,odMm:200,allowableMPa:100,qualityFactor:1,weldStrengthFactor:1,coefficientY:.4,corrosionMm:1,millTolerancePct:12.5,source:'supplied benchmark'};
+ const r=straightPipePressureDesign({...base,nominalWallMm:5});
+ near(r.requiredNominalMm,(400/201.6+1)/.875);near(r.pressureCapacityMPa,675/197.3);
+ assert.equal(r.status,'PASSED');
+ for(const wall of [0,-1,100,120,NaN]){const q=straightPipePressureDesign({...base,nominalWallMm:wall});assert.equal(q.status,'UNDEFINED');assert.equal(q.pressureCapacityMPa,null);}
+ const q=straightPipePressureDesign({...base,nominalWallMm:60});assert.equal(q.status,'PARTIAL');assert.equal(q.pressureCapacityMPa,null);
+ assert.equal(straightPipePressureDesign({...base,nominalWallMm:5,source:' '}).status,'PARTIAL');
+});
+test('IR incomplete component pack retains rows and retries missing source',async()=>{
+ const {loadComponentRows}=await import('../pipetools/js/loaders/componentLoader.js');
+ const {resetCache}=await import('../pipetools/js/loaders/cacheStore.js');
+ const original=globalThis.fetch;let missing=true;
+ const dbIndex={families:[{family:'PIPE',label:'Pipe',runtimeUrls:['./pack-a','./pack-b']}]};
+ resetCache();
+ try{
+  globalThis.fetch=async url=>url.endsWith('pack-b')&&missing?{ok:false,status:503}:{ok:true,json:async()=>({rows:[{id:url.endsWith('pack-b')?'B':'A',componentType:'PIPE'}]})};
+  const first=await loadComponentRows('PIPE',{dbIndex});assert.deepEqual(first.rows.map(r=>r.id),['A']);assert.equal(first.issues.length,1);assert.equal(first.metadata.expectedSourceCount,2);
+  missing=false;const second=await loadComponentRows('PIPE',{dbIndex});assert.deepEqual(second.rows.map(r=>r.id),['A','B']);assert.equal(second.issues.length,0);
+ }finally{globalThis.fetch=original;resetCache();}
+});
+test('IR selected pressure design with no factors remains explicitly requested',async()=>{
+ const {networkCaseSpec}=await import('../pipetools/js/network3d/analysisInputs.js');
+ const p=networkCaseSpec({cases:[{id:'P',pressureDesignEnabled:true}]},geom);
+ assert.deepEqual(p.cases[0].pressureDesign,{});
+});

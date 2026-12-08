@@ -234,7 +234,9 @@ async function setComponent(value, force = false) {
 }
 
 async function loadFamilyRows(component) {
-  return (await loadComponentRows(component, { root: DATA_ROOT, dbIndex: state.dbIndex })).rows;
+  const result=await loadComponentRows(component, { root: DATA_ROOT, dbIndex: state.dbIndex });
+  state.catalogIssuesByFamily={...state.catalogIssuesByFamily,[component]:result.issues??[]};
+  return result.rows;
 }
 
 function applyFilters() {

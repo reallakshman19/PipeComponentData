@@ -32,7 +32,7 @@ export function networkCaseSpec(n3={},geometry={}){
   if([row.ax,row.ay,row.az].some(finite))settings.accelerationMmS2=[row.ax??0,row.ay??0,row.az??-9806.65];
   if(finite(row.temperatureF))settings.tOperateOverrideF=row.temperatureF;
   if(finite(row.fluidDensity))settings.fluidDensityOverrideKgM3=row.fluidDensity;
-  return {id:row.id,category:row.category,pressureMPa:row.pressureMPa,pressureAxialBasis:row.pressureAxialBasis,allowableMPa:row.allowableMPa,settings,pressureDesign:row.pressureDesignEnabled?n3.pressureDesign:undefined};
+  return {id:row.id,category:row.category,pressureMPa:row.pressureMPa,pressureAxialBasis:row.pressureAxialBasis,allowableMPa:row.allowableMPa,settings,pressureDesign:row.pressureDesignEnabled?(n3.pressureDesign??{}):undefined};
  });
  const range=n3.range??{from:'SUS',to:'OPE'};
  return {geometry,baseSettings:networkFrameSettings(n3,geometry),cases,ranges:range.from&&range.to?[{id:'RANGE',...range}]:[]};
@@ -100,9 +100,9 @@ export function bindNetworkInputs(host,n3,geometry,actions){
  bind('data-n3-pressure',(k,v)=>patch({pressureDesign:{...n3.pressureDesign,[k]:v}}));
 }
 export function renderNetworkCaseResults(result){
- const rows=[...Object.values(result?.cases??{}),...Object.values(result?.ranges??{})].flatMap(c=>Object.entries(c.members??{}).map(([id,m])=>`<tr><td>${esc(c.id)}</td><td>${esc(id)}</td><td>${esc(m.category??'DISPLACEMENT_RANGE')}</td><td>${num(m.stressMPa)}</td><td>${num(m.allowableMPa)}</td><td>${num(m.ratio)}</td><td>${num(m.pressureDesign?.requiredNominalMm)}</td><td>${esc(m.status)}</td><td>${esc((m.warnings??[]).join('; '))}</td></tr>`));
+ const rows=[...Object.values(result?.cases??{}),...Object.values(result?.ranges??{})].flatMap(c=>Object.entries(c.members??{}).map(([id,m])=>`<tr><td>${esc(c.id)}</td><td>${esc(id)}</td><td>${esc(m.category??'DISPLACEMENT_RANGE')}</td><td>${num(m.stressMPa)}</td><td>${num(m.allowableMPa)}</td><td>${num(m.ratio)}</td><td>${num(m.pressureDesign?.requiredNominalMm)}</td><td>${num(m.pressureDesign?.pressureCapacityMPa)}</td><td>${esc(m.pressureDesign?.status??'—')}</td><td>${esc(m.status)}</td><td>${esc((m.warnings??[]).join('; '))}</td></tr>`));
  const warnings=[...Object.values(result?.cases??{}),...Object.values(result?.ranges??{})].flatMap(c=>(c.warnings??[]).map(w=>c.id+': '+w));
- return `<div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Case</th><th>Member</th><th>Category</th><th>Stress MPa</th><th>Allow MPa</th><th>Ratio</th><th>Required wall mm</th><th>Result</th><th>Basis warnings</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>${warnings.map(w=>`<p class="warn">${esc(w)}</p>`).join('')}`;
+ return `<div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Case</th><th>Member</th><th>Category</th><th>Stress MPa</th><th>Allow MPa</th><th>Ratio</th><th>Required wall mm</th><th>Capacity MPa</th><th>Pressure design</th><th>Result</th><th>Basis warnings</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>${warnings.map(w=>`<p class="warn">${esc(w)}</p>`).join('')}`;
 }
 export function renderSupportResults(result){
  const contacts=result?.contact?.records??[],rigids=Object.entries(result?.rigidResults??{});

@@ -50,6 +50,7 @@ function assessMember(member,source,settings,c,recovery=member.sectionRecovery){
  const ratio=finite(allow)&&allow>0?stress/allow:null;
  const straight=(source?.type??'PIPE')==='PIPE'&&!source?.meta?.arc;
  const design=straight&&c.pressureDesign?straightPipePressureDesign({...c.pressureDesign,pressureMPa:P,odMm:sec.odMm,nominalWallMm:sec.nominalWallMm}):null;
+ if(design){warnings.push(...(design.warnings??[]));if(design.missing?.length)warnings.push('Pressure-design inputs missing: '+design.missing.join(', '));}
  return {category,stressMPa:stress,allowableMPa:allow??null,ratio,positionMm:recovered.positionMm,membrane,pressureDesign:design,
   status:(ratio!=null&&ratio>1)||design?.status==='FAILED'?'FAILED':!availablePressure||ratio==null||warnings.length||(design&&['PARTIAL','MISSING_DATA','UNDEFINED'].includes(design.status))?'PARTIAL':'CALCULATED',warnings,details:recovered};
 }
@@ -64,7 +65,7 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
    const members=Object.fromEntries(Object.entries(frame.results.elementResults).map(([id,m])=>[id,assessMember(m,sourceFor(frame,id),settings,c)]));
    for(const id of Object.keys(frame.results.rigidResults??{}))members[id]={category:c.category,stressMPa:null,ratio:null,status:'PARTIAL',warnings:['Rigid component transmits forces; local body stress not computed.']};
    for(const [id,j] of Object.entries(frame.results.junctionResults??{})){const stress=j.peakAbsoluteHotspotMPa,allow=c.junctionAllowablesMPa?.[id];members['junction:'+id]={category:c.category,stressMPa:stress,allowableMPa:allow??null,ratio:finite(stress)&&finite(allow)&&allow>0?stress/allow:null,status:finite(stress)&&finite(allow)&&allow>0?(stress>allow?'FAILED':'CALCULATED'):'PARTIAL',warnings:['Supplied junction hotspot influence coefficients; not code stress equations.']};}
-   solved[c.id]={id:c.id,category:c.category??'OPERATING',status:Object.values(members).some(m=>m.status==='FAILED')?'FAILED':frame.status==='PARTIAL'||Object.values(members).some(m=>m.status==='PARTIAL')?'PARTIAL':'CALCULATED',frame,members};
+   solved[c.id]={id:c.id,category:c.category??'OPERATING',status:Object.values(members).some(m=>m.status==='FAILED')?'FAILED':frame.status!=='CALCULATED'||!Object.keys(members).length||Object.values(members).some(m=>m.status!=='CALCULATED')?'PARTIAL':'CALCULATED',frame,members};
   }catch(e){solved[c.id]={id:c.id,status:'UNDEFINED',warnings:[e.message]};}
  }
  for(const c of ranges){
@@ -72,6 +73,7 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
   try{
    const hot=solved[c.to]?.frame,cold=solved[c.from]?.frame;
    if(!hot||!cold)throw Error('Both solved endpoint states required.');
+   for(const key of ['elementResults','junctionResults']){const a=Object.keys(hot.results[key]??{}),b=Object.keys(cold.results[key]??{});if(a.length!==b.length||a.some(id=>!Object.hasOwn(cold.results[key]??{},id)))throw Error('Range requires identical endpoint member/junction ownership: '+key);}
    const records={};
    for(const [id,a] of Object.entries(hot.results.elementResults)){
     const b=cold.results.elementResults[id];
@@ -81,7 +83,7 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
     records[id]=assessMember(a,sourceFor(hot,id),{}, {...c,category:'DISPLACEMENT_RANGE'},recovery);
    }
    for(const [id,j] of Object.entries(hot.results.junctionResults??{})){const old=cold.results.junctionResults?.[id];if(!old)throw Error('Missing range junction '+id);const diffs=j.hotspots.map(h=>{const b=old.hotspots.find(x=>x.id===h.id);if(!b)throw Error('Missing junction hotspot '+h.id);return Math.abs(h.signedStressMPa-b.signedStressMPa);});const stress=diffs.length?Math.max(...diffs):null,allow=c.junctionAllowablesMPa?.[id];records['junction:'+id]={category:'DISPLACEMENT_RANGE',stressMPa:stress,allowableMPa:allow??null,ratio:finite(stress)&&finite(allow)&&allow>0?stress/allow:null,status:finite(stress)&&finite(allow)&&allow>0?(stress>allow?'FAILED':'CALCULATED'):'PARTIAL',warnings:['Signed hotspot range using supplied influence coefficients.']};}
-   rangeResults[c.id]={id:c.id,from:c.from,to:c.to,status:Object.values(records).some(m=>m.status==='FAILED')?'FAILED':hot.status==='PARTIAL'||cold.status==='PARTIAL'||Object.values(records).some(m=>m.status==='PARTIAL')?'PARTIAL':'CALCULATED',members:records};
+   rangeResults[c.id]={id:c.id,from:c.from,to:c.to,status:Object.values(records).some(m=>m.status==='FAILED')?'FAILED':hot.status!=='CALCULATED'||cold.status!=='CALCULATED'||!Object.keys(records).length||Object.values(records).some(m=>m.status!=='CALCULATED')?'PARTIAL':'CALCULATED',members:records};
   }catch(e){rangeResults[c.id]={id:c.id,status:'UNDEFINED',warnings:[e.message]};}
  }
  const all=[...Object.values(solved),...Object.values(rangeResults)];
