@@ -1,3 +1,4 @@
+import {normalizeMomentKeys} from './nodalLoads.js';
 import {evaluateResponseSpectrum} from './responseSpectrum.js';
 import {distributedWindLoad} from './windLoads.js';
 import {beamConsistentMass,addPointMass,solveFrameModes} from './modalAnalysis.js';
@@ -11,16 +12,6 @@ import { recoverMemberSections } from './memberRecovery.js';
 import { resolvePressureThrusts } from './pressureThrust.js';
 
 import {DOF_KEYS,modelRestraint as restraintOf} from './supportPresets.js';
-function normalizeMomentKeys(nodeLoads = {}, caseLoads = {}) {
-  const norm = (src) => {
-    const out = { ...(src || {}) };
-    for (const [m, r] of [['mx', 'rx'], ['my', 'ry'], ['mz', 'rz']]) {
-      if (Object.hasOwn(out, m)) { out[r] = out[r] ?? out[m]; delete out[m]; }
-    }
-    return out;
-  };
-  return { ...norm(nodeLoads), ...norm(caseLoads) };
-}
 
 function solvePreparedSpatialFrame(geometry, settings = {}) {
   const warnings = ['Linear elastic 3D Euler-Bernoulli members; contact/friction uses single-increment equilibrium only; no piping code stress checks.'];

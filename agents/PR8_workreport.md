@@ -32,3 +32,6 @@ Preserve physical load ownership across Rack, Network and Simplified Analysis. R
 | DEC-001 | Decision | P0 | ACCEPTED | Reuse existing solver; exclude steel and Span | Yes |
 ### ISS-001
 Stage 1; loadCases.js merges raw load keys before solveSpatialFrame.js normalizes mx/rx aliases. A case mx may be shadowed by inherited rx, including explicit zero. Normalize each layer before merging; alternative of changing final alias priority fails reverse ownership. Validate both alias directions, zero, signed moments, and immutable inputs. Closure pending.
+
+## Stage 3 — ISS-001 correction
+Five isolated source-function falsifiers passed (zero override, reverse alias, signed Y, inherited Z, same-layer canonical precedence); restraints and immutability checked. Original zero and signed Y override defects reproduced. Shared nodalLoads module used by case resolver and frame solver. Integrated cantilever reaction regression added, not yet executed. Current engineering status: IMPLEMENTED, CI pending. Next: exact-head CI and further predecessor audit.

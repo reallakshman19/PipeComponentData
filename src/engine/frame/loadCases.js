@@ -1,3 +1,4 @@
+import {normalizeMomentKeys} from './nodalLoads.js';
 import { reactionSchedule } from './staticResults.js';
 import { solveSpatialFrameKernel } from './solveSpatialFrame.js';
 import { evaluateB313Member } from './codeStress.js';
@@ -7,7 +8,7 @@ const finite=Number.isFinite;
 const max=(a,f)=>a.reduce((v,x)=>Math.max(v,f(x)),0);
 const pick=(a,b,k)=>b?.[k]??a?.[k];
 const mergeNodeOverrides=(base={},over={})=>Object.fromEntries([...new Set([...Object.keys(base),...Object.keys(over)])].map(id=>{
- const a=base[id]??{},b=over[id]??{};return [id,{...a,...b,loads:{...a.loads,...b.loads},restraint:{...a.restraint,...b.restraint},springs:{...a.springs,...b.springs},movement:{...a.movement,...b.movement}}];
+ const a=base[id]??{},b=over[id]??{};return [id,{...a,...b,loads:normalizeMomentKeys(a.loads,b.loads),restraint:{...a.restraint,...b.restraint},springs:{...a.springs,...b.springs},movement:{...a.movement,...b.movement}}];
 }));
 export function settingsFor(base,c){
  const out={...base,...c.settings,...(c.pressureMPa!=null?{pressureMPa:c.pressureMPa}:{}),nodeOverrides:mergeNodeOverrides(base.nodeOverrides,c.settings?.nodeOverrides)};
