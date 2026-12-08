@@ -1,5 +1,7 @@
 import { applyMemberCatalogSection } from '../props/catalogSection.js';
 import {resolveOwnedMasses} from './componentMassOwnership.js';
+import {compileStraightPhysicalMember,centerDefinition,hasExplicitCenter} from './physicalMemberMesh.js';
+import {massForSegment} from '../props/sectionProps.js';
 import {parentMember,sliceSection,sectionBasis} from '../adapters/memberPartition.js';
 import { weldingElbowFactors,B31J_ELBOW_METHOD } from '../props/bendFactors.js';
 import { cross,dot,resolveSegmentMechanics } from './stiffness3d.js';
@@ -11,11 +13,14 @@ const norm=v=>Math.hypot(...v);
 const xyz=n=>[n.x,n.y,n.z];
 const point=(id,p,meta={})=>({id,x:p[0],y:p[1],z:p[2],restraint:'FREE',meta});
 export function prepareComponentMesh(geometry,settings={}){
- const nodes=[...(geometry.nodes??[])],segments=[],sourceSegments=[],map={},warnings=[];
+ const nodes=(geometry.nodes??[]).map(n=>({...n,meta:{...n.meta}})),segments=[],sourceSegments=[],map={},warnings=[];
  let incompleteMass=false;
  const byId=new Map(nodes.map(n=>[n.id,n])),ids=new Set((geometry.segments??[]).map(s=>s.id));
  const reserve=(id,set)=>{if(set.has(id))throw Error('Generated mesh ID conflicts with source ID: '+id);set.add(id);return id;};
  const nodeIds=new Set(byId.keys());
+ const makeNode=(id,p)=>{reserve(id,nodeIds);const n=point(id,p);nodes.push(n);byId.set(id,n);return id;};
+ const makeMember=id=>reserve(id,ids);
+ const addMass=(id,m)=>{const n=byId.get(id);n.meta={...n.meta,componentPointMasses:[...(n.meta?.componentPointMasses??[]),m]};};
  const originals=(geometry.segments??[]).map(source=>{
   const member={...source,type:String(source.type??'PIPE').toUpperCase()},interval=member.meta?.sourceInterval;
   const resolved=applyMemberCatalogSection(interval&&member.meta?.useCatalogSection===true?parentMember(member):member,settings.componentRows??[]);
@@ -58,20 +63,26 @@ export function prepareComponentMesh(geometry,settings={}){
     if(!df.source?.trim())warnings.push(s.id+': directional bend factors are user inputs without recorded source/edition.');}
    const sif=meta.bendingStressFactor??settings.bendingStressFactors?.[type]??1;
    if(!df&&(meta.bendingFlexibility==null||meta.bendingStressFactor==null))warnings.push(s.id+': curved beam uses explicit/global stiffness and stress factors where provided; unity is nominal straight-section mechanics, not a code elbow factor.');
-   let prev=s.startNodeId;const children=[];
-   for(let i=1;i<=count;i++){
-    const next=i===count?s.endNodeId:reserve(s.id+'::arc-node:'+i,nodeIds);
-    if(i<count)nodes.push(point(next,at(i/count)));
-    const id=reserve(s.id+'::arc:'+i,ids);
-    const m={...meta,arc:undefined,localPlaneNormal:n,bendFactors:df,bendingFlexibility:factor,bendingStressFactor:sif,physicalLengthMm:R*Math.abs(arc.sweepRad)/count};
-    if(meta.massKg!=null)m.massKg=meta.massKg/count;
-    segments.push({...s,id,startNodeId:prev,endNodeId:next,type:'PIPE',meta:m});
-    children.push(id);prev=next;
+   const lengthMm=R*Math.abs(arc.sweepRad);
+   if(meta.rigidEndOffsetsMm?.some(v=>v!==0)){warnings.push(s.id+': rigid end offsets on curved members not represented; arc retained.');incompleteMass=true;}
+   let center=null;if(hasExplicitCenter(meta)){const f=meta.massCenter?.positionFraction??meta.massCenterFraction??settings.rigidMassCenterFraction??.5,tangent=mul(cross(n,sub(at(f),c)),Math.sign(arc.sweepRad));center=centerDefinition({...s,meta:{...meta,localPlaneNormal:n}},tangent,settings);}
+   const cuts=[...Array.from({length:count+1},(_,i)=>i/count),...(center?[center.fraction]:[])].sort((a,b)=>a-b).filter((t,i,a)=>i===0||t-a[i-1]>1e-12);
+   const nodesAt=cuts.map((t,i)=>i===0?s.startNodeId:i===cuts.length-1?s.endNodeId:makeNode(s.id+'::arc-node:'+i,at(t)));
+   const dry=center?massForSegment(s,lengthMm,settings).steelKg:0;
+   if(center)addMass(nodesAt[cuts.findIndex(t=>Math.abs(t-center.fraction)<=1e-12)],{id:s.id,massKg:dry,offsetMm:center.offset,inertiaKgMm2:center.inertia,source:mass.source,basis:mass.basis});
+   const children=[];
+   for(let i=1;i<cuts.length;i++){
+    const fraction=cuts[i]-cuts[i-1],id=makeMember(s.id+'::arc:'+i);
+    const m={...meta,arc:undefined,localPlaneNormal:n,bendFactors:df,bendingFlexibility:factor,bendingStressFactor:sif,physicalLengthMm:lengthMm*fraction,massCenter:undefined,massCenterFraction:undefined,massCenterOffsetMm:undefined,inertiaKgMm2:undefined};
+    if(center){m.massKg=0;delete m.massKgPerM;}else if(meta.massKg!=null)m.massKg=meta.massKg*fraction;
+    segments.push({...s,id,startNodeId:nodesAt[i-1],endNodeId:nodesAt[i],type:'PIPE',meta:m});children.push(id);
    }
-   map[s.id]={children,kind:'CIRCULAR_ARC_MESH',radiusMm:R,sweepRad:arc.sweepRad,lengthMm:R*Math.abs(arc.sweepRad),meshAngleDeg:Math.abs(arc.sweepRad)*180/Math.PI/count,directionalFactors:df??null};
+   map[s.id]={children,kind:'CIRCULAR_ARC_MESH',radiusMm:R,sweepRad:arc.sweepRad,lengthMm,pointMassKg:dry,meshAngleDeg:Math.abs(arc.sweepRad)*180/Math.PI/count,directionalFactors:df??null};
   }else{
    if(['ELBOW','BEND','TEE','OLET','VALVE','FLANGE'].includes(type)&&meta.rigid!==true&&!meta.bendingFlexibility&&!meta.stiffnessFactor)warnings.push(s.id+': '+type+' represented by straight-member section stiffness; supply component geometry or sourced stiffness data.');
-   segments.push(s);map[s.id]={children:[s.id],kind:type==='REDUCER'?'TAPERED_MEMBER':'STRAIGHT_MEMBER'};
+   const physical=compileStraightPhysicalMember(s,a,b,settings,makeNode,makeMember,addMass);
+   if(physical){segments.push(...physical.children);map[s.id]={...physical,children:physical.children.map(c=>c.id),kind:'PHYSICAL_STATION_MESH'};}
+   else{segments.push(s);map[s.id]={children:[s.id],kind:type==='REDUCER'?'TAPERED_MEMBER':'STRAIGHT_MEMBER'};}
   }
  }
  return {geometry:{...geometry,nodes,segments},pressureGeometry:{...geometry,segments:sourceSegments},map,warnings,incompleteMass};
@@ -80,11 +91,12 @@ export function collectComponentResults(result,map){
  const records={};
  for(const [id,m] of Object.entries(map)){
   const children=m.children.map(k=>result.elementResults[k]).filter(Boolean);
-  if(!children.length)continue;
+  const rigidChildren=m.children.map(k=>result.rigidResults?.[k]).filter(Boolean);
+  if(!children.length){if(rigidChildren.length)records[id]={...m,nominalMaxEquivalentStressMPa:null,massKg:rigidChildren.reduce((sum,r)=>sum+r.mass.totalKg,0)+(m.pointMassKg??0)};continue;}
   const governing=children.reduce((a,b)=>b.nominalMaxEquivalentStressMPa>a.nominalMaxEquivalentStressMPa?b:a);
   const intensified=children.reduce((a,b)=>b.intensifiedMaxEquivalentStressMPa>a.intensifiedMaxEquivalentStressMPa?b:a);
   records[id]={...m,sectionSource:children[0].sectionSource??null,intensifiedMaxEquivalentStressMPa:intensified.intensifiedMaxEquivalentStressMPa,intensifiedGoverningMemberId:intensified.id,nominalMaxEquivalentStressMPa:governing.nominalMaxEquivalentStressMPa,governingMemberId:governing.id??m.children[children.indexOf(governing)],
-    lengthMm:m.lengthMm??children.reduce((s,e)=>s+e.lengthMm,0),massKg:children.reduce((s,e)=>s+e.mass.totalKg,0),massBasis:children[0].mass.basis,massSource:children[0].mass.source,massSourceStatus:children[0].mass.sourceStatus??null,massSourceRow:children[0].mass.sourceRow??null,massWeightKey:children[0].mass.weightKey??null,catalogRowId:children[0].mass.catalogRowId??null};
+    lengthMm:m.lengthMm??children.reduce((s,e)=>s+e.lengthMm,0),massKg:children.reduce((s,e)=>s+e.mass.totalKg,0)+rigidChildren.reduce((s,r)=>s+r.mass.totalKg,0)+(m.pointMassKg??0),massBasis:children[0].mass.basis,massSource:children[0].mass.source,massSourceStatus:children[0].mass.sourceStatus??null,massSourceRow:children[0].mass.sourceRow??null,massWeightKey:children[0].mass.weightKey??null,catalogRowId:children[0].mass.catalogRowId??null};
  }
  return records;
 }

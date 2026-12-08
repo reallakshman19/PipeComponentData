@@ -91,13 +91,15 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     const springs = { ...(meta.springs || {}), ...(o.springs || {}) };
     const movement = { ...(meta.movement || {}), ...(o.movement || {}) };
     const nodeMass = o.massKg ?? meta.massKg ?? 0;
+    const pointMasses=meta.componentPointMasses??[],pointWrench=zeros(6);
+    for(const p of pointMasses){const force=g.map(v=>v*p.massKg/1000),moment=cross(p.offsetMm,force);if(![p.massKg,...p.offsetMm].every(Number.isFinite)||p.massKg<0)throw Error('Invalid physical point mass '+p.id);massKg+=p.massKg;[...force,...moment].forEach((v,j)=>pointWrench[j]+=v);if(M)addPointMass(M,6*i,p.massKg,p.inertiaKgMm2,p.offsetMm,true);}
     if(!Number.isFinite(nodeMass)||nodeMass<0)throw Error('Invalid nodal mass on '+n.id);
     massKg += nodeMass;
     if(M)addPointMass(M,6*i,nodeMass,o.inertiaKgMm2??meta.inertiaKgMm2??[0,0,0],[0,0,0],true);
 
     DOF_KEYS.forEach((key, j) => {
       const d = 6 * i + j;
-      const f = (loads[key] ?? 0) + (j < 3 ? (nodeMass * g[j]) / 1000 + (thrust.loads.get(n.id)?.[j] ?? 0) : (thrust.moments.get(n.id)?.[j-3]??0));
+      const f = pointWrench[j] + (loads[key] ?? 0) + (j < 3 ? (nodeMass * g[j]) / 1000 + (thrust.loads.get(n.id)?.[j] ?? 0) : (thrust.moments.get(n.id)?.[j-3]??0));
       rhs[d] += f;
       mechanical[d] += f;
       spring[d] = springs[key] ?? 0;
@@ -187,7 +189,7 @@ export function solveSpatialFrameKernel(geometry,settings={}){
  out.results.boundaryOwnerReactions=boundaryOwnerReactions(geometry.nodes??[],out.results.nodeResults,settings);
  if(geometry.adapterMapping)out.results.adapterMapping=geometry.adapterMapping;
  out.results.componentResults=collectComponentResults(out.results,prepared.map);
- for(const [id,r] of Object.entries(out.results.rigidResults??{}))out.results.componentResults[id]={kind:'EXACT_RIGID_LINK',children:[id],nominalMaxEquivalentStressMPa:null,massKg:r.mass.totalKg,massBasis:r.mass.basis,massSource:r.mass.source,massSourceRow:r.mass.sourceRow??null,massWeightKey:r.mass.weightKey??null,catalogRowId:r.mass.catalogRowId??null};
+ for(const [id,r] of Object.entries(out.results.rigidResults??{}))if(!r.mass.generatedRigidArm)out.results.componentResults[id]={kind:'EXACT_RIGID_LINK',children:[id],nominalMaxEquivalentStressMPa:null,massKg:r.mass.totalKg,massBasis:r.mass.basis,massSource:r.mass.source,massSourceRow:r.mass.sourceRow??null,massWeightKey:r.mass.weightKey??null,catalogRowId:r.mass.catalogRowId??null};
  out.results.componentMesh=prepared.map;
  return out;
 }

@@ -106,3 +106,31 @@ test('PS-A Main reconciliation: tangent-intersection elbow exact directed arc; i
  const a=canonicalImportedArc([150,0,0],[0,150,0],{intersection:[150,150,0],radius:150});near(a.sweepRad,Math.PI/2);near(a.centerMm[0],0);near(a.centerMm[1],0);
  assert.equal(canonicalImportedArc([150,0,0],[0,150,0],{intersection:[150,150,0],radius:200}),null);
 });
+
+test('PS-A-R2: exact end arms and eccentric dry COG preserve signed wrench in six families',()=>{
+ const S={...settings,fluidDensityKgM3:0,insulationMm:0};
+ for(const type of ['PIPE','FLANGE','VALVE','TEE','OLET','REDUCER'])for(const linearSolver of ['dense','sparse']){
+  const f=fixture(type,{massKg:20,massCenterFraction:.25,massCenterOffsetMm:[0,50,0],rigidEndOffsetsMm:[100,200]}),g=graphToCanonicalGeometry(f),before=JSON.stringify(g),r=solveSpatialFrameKernel(g,{...S,linearSolver});
+  near(r.results.totalMassKg,20);const R=r.results.nodeResults.A.reaction;near(R[2],200);near(R[3],10000);near(R[4],-50000);near(r.results.componentResults.S.massKg,20);near(r.results.componentMesh.S.flexibleLengthMm,700);assert.ok(r.results.globalEquilibrium.every(x=>Math.abs(x)<1e-5));assert.equal(JSON.stringify(g),before);
+ }
+});
+test('PS-A-R2: exact rigid end arms change elastic length, not physical port or thermal ownership',()=>{
+ const g=graphToCanonicalGeometry(fixture('PIPE',{massKg:0,rigidEndOffsetsMm:[100,200]})),E=200000,I=Math.PI/64*(100**4-90**4),F=1000,a=100,b=200,Lc=700;
+ for(const linearSolver of ['dense','sparse']){
+  const r=solveSpatialFrameKernel(g,{...settings,linearSolver,accelerationMmS2:[0,0,0],nodeOverrides:{B:{loads:{z:-F}}}});
+  near(r.results.nodeResults.B.displacement[2],-F*(Lc**3/3+b*Lc**2+b*b*Lc)/(E*I));near(r.results.nodeResults.A.reaction[4],-F*(a+Lc+b));
+  const hot=solveSpatialFrameKernel(g,{...settings,linearSolver,thermalEnabled:true,thermalStrain:.001,accelerationMmS2:[0,0,0]});near(hot.results.nodeResults.B.displacement[0],.7);
+ }
+});
+test('PS-A-R2: explicit component COG does not duplicate at support subdivisions',()=>{
+ for(const count of [1,2,4]){
+  const f=fixture('VALVE',{massKg:20,massCenterFraction:.25,massCenterOffsetMm:[0,50,0]});f.supports=Array.from({length:count-1},(_,i)=>support('Q'+i,1000*(i+1)/count));
+  const g=graphToCanonicalGeometry(f),r=solveSpatialFrameKernel(g,settings);near(r.results.totalMassKg,20);near(r.results.nodeResults.A.reaction[3],10000);near(r.results.nodeResults.A.reaction[4],-50000);
+ }
+});
+test('PS-A-R2: arc COG is physical station, invariant to mesh angle',()=>{
+ const g={unit:'mm',nodes:[{id:'A',x:150,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:0,y:150,z:0}],segments:[{id:'S',type:'ELBOW',startNodeId:'A',endNodeId:'B',diameter:100,thickness:5,material:'Carbon Steel',meta:{massKg:20,massCenterFraction:.3,arc:{centerMm:[0,0,0],normal:[0,0,1],sweepRad:Math.PI/2}}}]};
+ for(const arcMaxAngleDeg of [30,15,5]){
+  const r=solveSpatialFrameKernel(g,{...settings,arcMaxAngleDeg}),x=150*Math.cos(.3*Math.PI/2),y=150*Math.sin(.3*Math.PI/2),R=r.results.nodeResults.A.reaction;near(r.results.totalMassKg,20);near(R[2],200);near(R[3],200*y);near(R[4],-200*(x-150));near(r.results.componentResults.S.massKg,20);
+ }
+});

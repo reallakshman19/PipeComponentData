@@ -8,14 +8,15 @@ export const isRigid=s=>String(s.type??'').toUpperCase()==='RIGID'||s.meta?.rigi
 export function rigidWeight(s,a,b,g,settings){
  const meta=s.meta??{},warnings=[];
  const mass=meta.massKg??(Number.isFinite(meta.massKgPerM)?meta.massKgPerM*Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)/1000:null),fluidDensity=settings.fluidDensityOverrideKgM3??meta.fluidDensityKgM3??settings.fluidDensityKgM3??0;
+ const arm=meta.computedArmMass,ins=arm?.insKg??0;
  const fluid=meta.fluidVolumeMm3!=null?meta.fluidVolumeMm3*1e-9*fluidDensity:meta.fluidMassKg??0;
  if(mass==null)warnings.push(s.id+': rigid body mass unavailable; weight omitted.');
  if(fluidDensity>0&&meta.fluidVolumeMm3==null&&meta.fluidMassKg==null)warnings.push(s.id+': rigid body fluid volume unavailable; fluid weight omitted.');
  const fraction=meta.massCenterFraction??settings.rigidMassCenterFraction??.5,offset=meta.massCenterOffsetMm??[0,0,0];
  if(meta.massCenterFraction==null&&meta.massCenterOffsetMm==null)warnings.push(s.id+': COG assumed on centreline at configurable fraction '+fraction+'.');
  if(!finite(fraction)||fraction<0||fraction>1||!Array.isArray(offset)||offset.length!==3||!offset.every(finite)||![fluid,mass??0].every(v=>finite(v)&&v>=0))throw Error('Invalid rigid mass/COG on '+s.id);
- const total=(mass??0)+fluid,center=xyz(a).map((v,i)=>v+(xyz(b)[i]-v)*fraction+offset[i]),force=g.map(v=>v*total/1000),moment=cross(sub(center,xyz(b)),force);
- return {totalKg:total,steelKg:mass,fluidKg:fluid,centerMm:center,force,moment,basis:meta.massBasis??'UNAVAILABLE',source:meta.massSource??null,sourceRow:meta.massSourceRow??null,weightKey:meta.massWeightKey??null,catalogRowId:meta.catalogRowId??null,warnings};
+ const total=(mass??0)+fluid+ins,center=xyz(a).map((v,i)=>v+(xyz(b)[i]-v)*fraction+offset[i]),force=g.map(v=>v*total/1000),moment=cross(sub(center,xyz(b)),force);
+ return {totalKg:total,steelKg:mass,fluidKg:fluid,insKg:ins,generatedRigidArm:meta.generatedRigidArm===true,centerMm:center,force,moment,basis:meta.massBasis??'UNAVAILABLE',source:meta.massSource??null,sourceRow:meta.massSourceRow??null,weightKey:meta.massWeightKey??null,catalogRowId:meta.catalogRowId??null,warnings};
 }
 export function solveRigidReduced({K,rhs,fixed,spring,nodes,settings,useSparse,rigids,mechanical}){
  if(!rigids.length)return (requiresGeneralContact(nodes,settings)?solveGeneralContact:solveSpatialContact)({K,rhs,fixed,spring,nodes,settings,useSparse,mechanical});
