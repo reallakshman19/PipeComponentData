@@ -85,7 +85,7 @@ export function resolveSegmentMechanics(seg, L, settings = {}) {
   const missingThermal=settings.thermalEnabled!==false&&!Number.isFinite(resolvedStrain);
   const strain=settings.thermalEnabled===false||missingThermal?0:resolvedStrain;
   const flex = Number(meta.bendingFlexibility ?? settings.bendingFlexibility ?? 1);
-  if (!(E > 0) || !(G > 0) || !(flex > 0) || !Number.isFinite(poisson) || poisson<=-1 || poisson>=0.5) {
+  if (![E,G,flex].every(Number.isFinite) || !(E > 0) || !(G > 0) || !(flex > 0) || !Number.isFinite(poisson) || poisson<=-1 || poisson>=0.5) {
     throw new Error(`Invalid or unavailable mechanical properties on segment ${seg.id || '?'} (material ${seg.material ?? 'Carbon Steel'}); supply elastic/shear modulus and valid stiffness properties.`);
   }
   const taper=sec.taper?taperFlexibility(sec.taper.start,sec.taper.end,L,E,G,sec.factor,flex):null;

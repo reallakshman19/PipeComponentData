@@ -162,3 +162,11 @@ test('static case moment aliases preserve signed overrides, zero and input owner
  const effective=resolveMomentCaseSettings(base,c);assert.deepEqual(effective.nodeOverrides.B.loads,{rx:0,ry:-200,rz:300});assert.equal(effective.nodeOverrides.B.restraint.x,true);assert.equal(JSON.stringify([base,c]),snapshot);
  const f=solveSpatialFrameKernel(g,effective);near(f.results.nodeResults.A.reaction[3],0);near(f.results.nodeResults.A.reaction[4],200);near(f.results.nodeResults.A.reaction[5],-300);f.results.globalEquilibrium.forEach(v=>near(v,0,1e-6));
 });
+
+test('static mesh preserves explicit dry mass rate and zero in both solvers',()=>{
+ for(const linearSolver of ['dense','sparse'])for(const rate of [0,12]){
+ const model={...g,segments:[{...pipe,meta:{massKgPerM:rate}}]};const f=solveSpatialFrameKernel(model,{...settings,linearSolver,accelerationMmS2:[0,0,-10000]});near(f.results.totalMassKg,rate);near(f.results.nodeResults.A.reaction[2],rate*10);near(f.results.nodeResults.A.reaction[4],-rate*5000);}
+});
+test('static mesh canonicalizes reducer type and rejects infinite stiffness',()=>{
+ const model={...g,segments:[{...pipe,type:'reducer',meta:{outletOdMm:80,outletWallMm:4}}]};const f=solveSpatialFrameKernel(model,settings);assert.ok(f.results.elementResults.P.recoverySection.taper);assert.throws(()=>solveSpatialFrameKernel(g,{...settings,modulusMPa:Infinity}),/mechanical properties/);
+});

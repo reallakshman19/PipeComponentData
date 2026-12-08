@@ -23,6 +23,10 @@ export function resolveComponentMass(seg={},rows=[]){
    if(!finite(meta.massKg)||meta.massKg<0)throw Error('Invalid explicit component mass on '+seg.id);
    return {massKg:meta.massKg,basis:sourceOwned&&meta.massSource?meta.massBasis:'USER_OVERRIDE',source:sourceOwned?meta.massSource??null:null,sourceRow:sourceOwned?meta.massSourceRow??null:null,weightKey:sourceOwned?meta.massWeightKey??null:null,catalogRowId:id??null,warnings:mismatch(claimed)?['Catalog identity incompatible with '+seg.id+'; explicit user mass retained without catalog attribution.']:[]};
  }
+ if(meta.massKgPerM!=null&&!sourceOwned){
+  if(!finite(meta.massKgPerM)||meta.massKgPerM<0)throw Error('Invalid explicit mass per metre on '+seg.id);
+  return {massKg:null,massKgPerM:meta.massKgPerM,basis:'USER_OVERRIDE',source:null,catalogRowId:id??null,warnings:mismatch(claimed)?['Catalog identity incompatible; explicit user mass rate retained.']:[]};
+ }
  if(!id)return {massKg:null,basis:'GEOMETRIC_ESTIMATE',source:null,catalogRowId:null,warnings:[]};
  const matches=rows.filter(r=>r.id===id);
  if(matches.length!==1)return {massKg:null,basis:'UNAVAILABLE',catalogRowId:id,warnings:['Exact component mass row missing or ambiguous: '+id]};

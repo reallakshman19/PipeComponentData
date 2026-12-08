@@ -35,3 +35,6 @@ Stage 1; loadCases.js merges raw load keys before solveSpatialFrame.js normalize
 
 ## Stage 3 — ISS-001 correction
 Five isolated source-function falsifiers passed (zero override, reverse alias, signed Y, inherited Z, same-layer canonical precedence); restraints and immutability checked. Original zero and signed Y override defects reproduced. Shared nodalLoads module used by case resolver and frame solver. Integrated cantilever reaction regression added, not yet executed. Current engineering status: IMPLEMENTED, CI pending. Next: exact-head CI and further predecessor audit.
+
+## Stage 4 — Component mechanics
+ISS-002: explicit mass rate discarded during mesh preparation; corrected resolver precedence (explicit total remains first). Five isolated resolver checks passed. ISS-003: lower-case reducer bypasses taper; canonicalized mesh type. ISS-004: infinite stiffness accepted by positivity checks; finite checks added. Two integrated tests added; execution pending. All three findings IMPLEMENTED, not yet fully validated. Alternatives: preserve rate at mesh only (rejected: loses source ownership); case-insensitive checks throughout (rejected: duplicated normalization). Next: CI and arc/tee recovery audit.
