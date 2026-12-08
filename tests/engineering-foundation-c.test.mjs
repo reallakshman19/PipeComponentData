@@ -129,3 +129,33 @@ test('IR selected pressure design with no factors remains explicitly requested',
  const p=networkCaseSpec({cases:[{id:'P',pressureDesignEnabled:true}]},geom);
  assert.deepEqual(p.cases[0].pressureDesign,{});
 });
+
+// IR: independent geometry/property-ownership falsifiers. The test input is
+// synthetic; no code allowables or authenticated catalog values are invented.
+import { circularSection } from '../src/engine/props/sectionProps.js';
+test('IR: reducer insulation mass is invariant to member orientation',()=>{
+ const s={...pipe,type:'REDUCER',diameter:200,thickness:10,meta:{outletOdMm:100,outletWallMm:5,insulationMm:20,insulationDensityKgM3:100}};
+ const expected=Math.PI*3000*20*(150+20)*100/1e9;
+ const reversed={...s,diameter:100,thickness:5,meta:{...s.meta,outletOdMm:200,outletWallMm:10}};
+ near(massForSegment(s,3000).insKg,expected);near(massForSegment(reversed,3000).insKg,expected);
+ near(massForSegment({...s,type:'PIPE'},3000).insKg,Math.PI*3000*20*(200+20)*100/1e9);
+ assert.equal(circularSection({od:100,wall:60,millTolerance:25}),null);
+ assert.throws(()=>massForSegment(s,-1));
+});
+test('IR: blank component overrides inherit; identity switches discard source-owned mass',()=>{
+ const s={...pipe,type:'VALVE',meta:{catalogRowId:'VALVE|OLD',catalogWeightKey:'bodyKg',massKg:34,massBasis:'ENRICHED_SOURCE',massSource:'old.csv',outletWallMm:5,bendFactors:{sifInPlane:2,sifOutOfPlane:3}}};
+ const model={...geom,segments:[s]},apply=o=>applyNetworkComponents(model,{componentOverrides:{S:o}}).segments[0].meta;
+ assert.equal(apply({outletWallMm:null}).outletWallMm,5);
+ assert.deepEqual(apply({bendFactors:{sifInPlane:null}}).bendFactors,s.meta.bendFactors);
+ const changed=apply({catalogRowId:'VALVE|NEW'});assert.equal(changed.massKg,undefined);assert.equal(changed.massSource,undefined);assert.equal(changed.catalogWeightKey,undefined);
+ const zero=apply({catalogRowId:'VALVE|NEW',massKg:0});assert.equal(zero.massKg,0);assert.equal(zero.massBasis,'USER_OVERRIDE');assert.equal(zero.massSource,null);
+ assert.equal(apply({arc:null}).arc,null);
+});
+test('IR: incompatible source families never provide catalog mass; partial frame survives',()=>{
+ const rows=[{id:'FLANGE|X',componentType:'FLANGE',weights:{weightKg:{value:25,basis:'SOURCE_VALUE'}},source:'flange.csv',sourceRowNumber:3}];
+ const s={...pipe,type:'VALVE',meta:{catalogRowId:'FLANGE|X'}};
+ const incompatible=resolveComponentMass(s,rows);assert.equal(incompatible.massKg,null);assert.equal(incompatible.basis,'UNAVAILABLE');
+ const actual=solveSpatialFrameKernel({...geom,segments:[s]},{...settings,componentRows:rows});
+ assert.equal(actual.status,'PARTIAL');assert.equal(actual.results.componentResults.S.massBasis,'GEOMETRIC_ESTIMATE');assert.equal(actual.results.componentResults.S.massSourceStatus,'UNAVAILABLE');
+ const match=resolveComponentMass({...s,type:'FLANGE'},rows);near(match.massKg,25);assert.equal(match.sourceRow,3);assert.equal(match.weightKey,'weightKg');
+});

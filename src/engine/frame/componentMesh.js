@@ -9,13 +9,15 @@ const xyz=n=>[n.x,n.y,n.z];
 const point=(id,p,meta={})=>({id,x:p[0],y:p[1],z:p[2],restraint:'FREE',meta});
 export function prepareComponentMesh(geometry,settings={}){
  const nodes=[...(geometry.nodes??[])],segments=[],map={},warnings=[];
+ let incompleteMass=false;
  const byId=new Map(nodes.map(n=>[n.id,n])),ids=new Set((geometry.segments??[]).map(s=>s.id));
  const reserve=(id,set)=>{if(set.has(id))throw Error('Generated mesh ID conflicts with source ID: '+id);set.add(id);return id;};
  const nodeIds=new Set(byId.keys());
  for(const original of geometry.segments??[]){
   const mass=resolveComponentMass(original,settings.componentRows??[]);
   warnings.push(...mass.warnings);
-  const s={...original,meta:{...original.meta,massBasis:mass.basis,massSource:mass.source,catalogRowId:mass.catalogRowId, ...(mass.massKg!=null?{massKg:mass.massKg}:{})}};
+  incompleteMass ||= mass.basis==='UNAVAILABLE';
+  const s={...original,meta:{...original.meta,massBasis:mass.basis,massSource:mass.source,massSourceRow:mass.sourceRow??null,massWeightKey:mass.weightKey??null,catalogRowId:mass.catalogRowId,massKg:mass.massKg??undefined}};
   const meta=s.meta??{},type=String(s.type??'PIPE').toUpperCase(),a=byId.get(s.startNodeId),b=byId.get(s.endNodeId);
   if(!a||!b)throw Error('Missing endpoint for '+s.id);
   const arc=meta.arc;
@@ -52,7 +54,7 @@ export function prepareComponentMesh(geometry,settings={}){
    segments.push(s);map[s.id]={children:[s.id],kind:type==='REDUCER'?'TAPERED_MEMBER':'STRAIGHT_MEMBER'};
   }
  }
- return {geometry:{...geometry,nodes,segments},map,warnings};
+ return {geometry:{...geometry,nodes,segments},map,warnings,incompleteMass};
 }
 export function collectComponentResults(result,map){
  const records={};
@@ -61,7 +63,7 @@ export function collectComponentResults(result,map){
   if(!children.length)continue;
   const governing=children.reduce((a,b)=>b.nominalMaxEquivalentStressMPa>a.nominalMaxEquivalentStressMPa?b:a);
   records[id]={...m,nominalMaxEquivalentStressMPa:governing.nominalMaxEquivalentStressMPa,governingMemberId:governing.id??m.children[children.indexOf(governing)],
-    lengthMm:m.lengthMm??children.reduce((s,e)=>s+e.lengthMm,0),massKg:children.reduce((s,e)=>s+e.mass.totalKg,0),massBasis:children[0].mass.basis,massSource:children[0].mass.source};
+    lengthMm:m.lengthMm??children.reduce((s,e)=>s+e.lengthMm,0),massKg:children.reduce((s,e)=>s+e.mass.totalKg,0),massBasis:children[0].mass.basis,massSource:children[0].mass.source,massSourceStatus:children[0].mass.sourceStatus??null,massSourceRow:children[0].mass.sourceRow??null,massWeightKey:children[0].mass.weightKey??null,catalogRowId:children[0].mass.catalogRowId??null};
  }
  return records;
 }

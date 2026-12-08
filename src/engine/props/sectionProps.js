@@ -6,12 +6,13 @@ export function circularSection({ od, wall, corrosion = 0, millTolerance = 0 } =
   const tNom = readFinite(wall);
   const ca = readFinite(corrosion ?? 0);
   const mill = readFinite(millTolerance ?? 0);
-  if (!(dOut > 0) || !(tNom > 0) || ca === null || ca < 0 || mill === null || mill < 0 || mill >= 100) return null;
+  if (!(dOut > 0) || !(tNom > 0) || 2 * tNom >= dOut || ca === null || ca < 0 || mill === null || mill < 0 || mill >= 100) return null;
   const tEff = tNom * (1 - mill / 100) - ca;
   if (!(tEff > 0) || 2 * tEff >= dOut) return null;
   const id = dOut - 2 * tEff;
-  const area = (Math.PI / 4) * (dOut ** 2 - id ** 2);
-  const inertia = (Math.PI / 64) * (dOut ** 4 - id ** 4);
+  // Factored differences avoid subtracting nearly equal powers for thin sections.
+  const area = Math.PI * tEff * (dOut - tEff);
+  const inertia = Math.PI / 64 * (2 * tEff) * (dOut + id) * (dOut ** 2 + id ** 2);
   const sectionModulus = inertia / (dOut / 2);
   const meanRadius = (dOut - tEff) / 2;
   return { od: dOut, nominalWall: tNom, effectiveWall: tEff, id, area, inertia, polarInertia: 2 * inertia, sectionModulus, meanRadius };
@@ -61,11 +62,13 @@ export function massForSegment(seg = {}, lengthMm, settings = {}) {
 
   let area = nom.area;
   let bore = (Math.PI / 4) * (nom.id ** 2);
+  let meanOd = nom.od;
   if (seg.type === 'REDUCER') {
     const end = circularSection({ od: meta.outletOdMm, wall: meta.outletWallMm });
     if (!end) throw new Error(`Missing reducer outlet mass section on ${seg.id || '?'}`);
     area=frustumAreaMean(nom,end);
     bore=frustumBoreMean(nom,end);
+    meanOd=(nom.od+end.od)/2;
   }
 
   const density = meta.densityKgM3 ?? settings.densityKgM3 ?? 7850;
@@ -74,10 +77,13 @@ export function massForSegment(seg = {}, lengthMm, settings = {}) {
   const insDensity = meta.insulationDensityKgM3 ?? settings.insulationDensityKgM3 ?? 0;
   const explicit = meta.massKg;
   if (![density,fluidDensity,insMm,insDensity].every(v=>Number.isFinite(v)&&v>=0)|| (explicit!=null&&(!Number.isFinite(explicit)||explicit<0)))throw Error('Invalid mass basis on '+seg.id);
+  if (!Number.isFinite(lengthMm) || lengthMm < 0) throw Error('Invalid mass length on '+seg.id);
   const lenM = lengthMm / 1000;
   const steelKg = explicit ?? area * 1e-6 * lenM * density;
   const fluidKg = bore * 1e-6 * lenM * fluidDensity;
-  const insArea = Math.PI * ((od / 2 + insMm) ** 2 - (od / 2) ** 2);
+  // Constant radial thickness: cross-sectional annular area is linear in OD.
+  // Its axial mean is exact for a linearly tapered concentric annulus.
+  const insArea = Math.PI * insMm * (meanOd + insMm);
   const insKg = insMm > 0 ? insArea * 1e-6 * lenM * insDensity : 0;
-  return { steelKg, fluidKg, insKg, totalKg: steelKg + fluidKg + insKg,basis:meta.massBasis??(explicit!=null?'USER_OVERRIDE':'GEOMETRIC_ESTIMATE'),source:meta.massSource??null,catalogRowId:meta.catalogRowId??null };
+  return { steelKg, fluidKg, insKg, totalKg: steelKg + fluidKg + insKg,basis:meta.massBasis==='UNAVAILABLE'?'GEOMETRIC_ESTIMATE':meta.massBasis??(explicit!=null?'USER_OVERRIDE':'GEOMETRIC_ESTIMATE'),sourceStatus:meta.massBasis==='UNAVAILABLE'?'UNAVAILABLE':null,source:meta.massSource??null,catalogRowId:meta.catalogRowId??null,sourceRow:meta.massSourceRow??null,weightKey:meta.massWeightKey??null };
 }

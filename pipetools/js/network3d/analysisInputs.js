@@ -10,8 +10,24 @@ const caseTypes=['OPERATING','SUSTAINED','OCCASIONAL','HYDROTEST'];
 export function defaultNetworkCases(){
  return [{id:'OPE',category:'OPERATING',thermalEnabled:true,az:-9806.65},{id:'SUS',category:'SUSTAINED',thermalEnabled:false,az:-9806.65}];
 }
+// Empty ordinary inputs inherit the source property. Arc null is an explicit
+// geometry removal command, not a blank field. Preserve zero and false.
+const supplied=v=>v!==null&&v!==undefined&&v!=='';
 export function applyNetworkComponents(geometry,n3={}){
- return {...geometry,segments:(geometry.segments??[]).map(s=>({...s,meta:{...s.meta,...n3.componentOverrides?.[s.id]}}))};
+ return {...geometry,segments:(geometry.segments??[]).map(s=>{
+  const original=s.meta??{},raw=n3.componentOverrides?.[s.id]??{};
+  const overrides=Object.fromEntries(Object.entries(raw).filter(([k,v])=>k==='arc'||supplied(v)));
+  if(overrides.bendFactors){const fields=Object.fromEntries(Object.entries(overrides.bendFactors).filter(([,v])=>supplied(v)));overrides.bendFactors={...original.bendFactors,...fields};}
+  const meta={...original,...overrides};
+  const changedId=Object.hasOwn(overrides,'catalogRowId')&&overrides.catalogRowId!==original.catalogRowId;
+  const changedWeight=Object.hasOwn(overrides,'catalogWeightKey')&&overrides.catalogWeightKey!==original.catalogWeightKey;
+  if(changedId&&!Object.hasOwn(overrides,'catalogWeightKey'))delete meta.catalogWeightKey;
+  if((changedId||changedWeight)&&['ENRICHED_SOURCE','SOURCE_VALUE'].includes(original.massBasis)){
+   for(const key of ['massKg','massBasis','massSource','massSourceRow','massWeightKey'])delete meta[key];
+  }
+  if(Object.hasOwn(overrides,'massKg')){meta.massKg=overrides.massKg;meta.massBasis='USER_OVERRIDE';meta.massSource=null;meta.massSourceRow=null;meta.massWeightKey=null;}
+  return {...s,meta};
+ })};
 }
 export function networkFrameSettings(n3={},geometry={}){
  const base={...(n3.frameSettings??{}),arcMaxAngleDeg:n3.arcMaxAngleDeg??5};
@@ -78,11 +94,16 @@ export function renderNetworkInputs(n3,geometry){
 export function bindNetworkInputs(host,n3,geometry,actions){
  const patch=p=>actions.updateNetwork3d?.(p),value=el=>el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?null:Number(el.value)):el.value;
  const id=geometry.segments?.find(s=>s.id===n3.selectedComponentId)?.id??geometry.segments?.[0]?.id;
- const component=(key,v)=>patch({componentOverrides:{...n3.componentOverrides,[id]:{...n3.componentOverrides?.[id],[key]:v}}});
+ const component=(key,v)=>{
+  const next={...n3.componentOverrides?.[id]};
+  if(key==='catalogRowId'&&v!==next.catalogRowId)delete next.catalogWeightKey;
+  if(key==='arc'||supplied(v))next[key]=v;else delete next[key];
+  patch({componentOverrides:{...n3.componentOverrides,[id]:next}});
+ };
  const bind=(attr,fn)=>host.querySelectorAll('['+attr+']').forEach(el=>el.addEventListener('change',()=>fn(el.getAttribute(attr),value(el),el)));
  bind('data-n3-setting',(k,v)=>patch({[k]:v}));
  bind('data-n3-component',(k,v)=>component(k,k==='rigid'?v==='true':v));
- bind('data-n3-bend',(k,v)=>{const s=geometry.segments.find(s=>s.id===id),df={...s?.meta?.bendFactors};if(v==null||v==='')delete df[k];else df[k]=v;component('bendFactors',Object.keys(df).length?df:null);});
+ bind('data-n3-bend',(k,v)=>{const df={...n3.componentOverrides?.[id]?.bendFactors};if(v==null||v==='')delete df[k];else df[k]=v;component('bendFactors',Object.keys(df).length?df:null);});
  bind('data-n3-cog',(k,v)=>{const s=geometry.segments.find(s=>s.id===id);const a=[...(s?.meta?.massCenterOffsetMm??[0,0,0])];a[Number(k)]=v??0;component('massCenterOffsetMm',a);});
  bind('data-n3-arc',(k,v)=>patch({arcDrafts:{...n3.arcDrafts,[id]:{...n3.arcDrafts?.[id],[k]:v}}}));
  host.querySelector('[data-n3-apply-arc]')?.addEventListener('click',()=>{const a=Object.fromEntries([...host.querySelectorAll('[data-n3-arc]')].map(el=>[el.dataset.n3Arc,value(el)]));component('arc',{centerMm:[a.cx,a.cy,a.cz],normal:[a.nx,a.ny,a.nz],sweepRad:finite(a.sweepDeg)?a.sweepDeg*Math.PI/180:null});});

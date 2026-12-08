@@ -180,10 +180,10 @@ export function solveSpatialFrameKernel(geometry,settings={}){
  const prepared=prepareComponentMesh(geometry,settings);
  const out=solvePreparedSpatialFrame(prepared.geometry,{...settings,pressureGeometry:geometry});
  out.warnings=[...new Set([...out.warnings,...prepared.warnings,...(geometry.warnings??[]),...(geometry.errors??[])])];
- if(geometry.errors?.length)out.status='PARTIAL';
+ if(geometry.errors?.length||prepared.incompleteMass)out.status='PARTIAL';
  if(geometry.adapterMapping)out.results.adapterMapping=geometry.adapterMapping;
  out.results.componentResults=collectComponentResults(out.results,prepared.map);
- for(const [id,r] of Object.entries(out.results.rigidResults??{}))out.results.componentResults[id]={kind:'EXACT_RIGID_LINK',children:[id],nominalMaxEquivalentStressMPa:null,massKg:r.mass.totalKg,massBasis:r.mass.basis,massSource:r.mass.source};
+ for(const [id,r] of Object.entries(out.results.rigidResults??{}))out.results.componentResults[id]={kind:'EXACT_RIGID_LINK',children:[id],nominalMaxEquivalentStressMPa:null,massKg:r.mass.totalKg,massBasis:r.mass.basis,massSource:r.mass.source,massSourceRow:r.mass.sourceRow??null,massWeightKey:r.mass.weightKey??null,catalogRowId:r.mass.catalogRowId??null};
  out.results.componentMesh=prepared.map;
  return out;
 }
