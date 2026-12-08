@@ -42,20 +42,21 @@ export function resolveCatalogPipe(sizeNps, schedule = '40', assets = {}) {
   const sch = normalizeSchedule(schedule);
   const rows = Array.isArray(assets.pipeRows) ? assets.pipeRows : [];
   if (nps === null || !sch) return { missing: true, dataSource: 'MISSING_DATA', odMm: null, wallMm: null, OD: null, wallIn: null };
-  const exact = rows.find((r) => {
+  const candidates = rows.filter((r) => {
     const rn = parseNps(r.nps);
-    const od = readFinite(readTag(r.odMm ?? r.dimensions?.odMm));
-    const wt = readFinite(readTag(r.wallMm ?? r.dimensions?.wallMm));
-    return rn !== null && Math.abs(rn - nps) < 1e-6 && normalizeSchedule(r.schedule) === sch && od > 0 && wt > 0;
+    return rn !== null && Math.abs(rn - nps) < 1e-6 && normalizeSchedule(r.schedule) === sch;
   });
+  const exact=candidates[0];
   if (!exact) return { missing: true, dataSource: 'MISSING_DATA', odMm: null, wallMm: null, OD: null, wallIn: null };
   const odMm = readFinite(readTag(exact.odMm ?? exact.dimensions?.odMm));
   const wallMm = readFinite(readTag(exact.wallMm ?? exact.dimensions?.wallMm));
   const OD = odMm / 25.4;
   const wallIn = wallMm / 25.4;
   const sec = circularSection({ od: OD, wall: wallIn });
+  const conflicting=candidates.some(r=>{const d=readFinite(readTag(r.odMm??r.dimensions?.odMm)),t=readFinite(readTag(r.wallMm??r.dimensions?.wallMm));return d!==odMm||t!==wallMm;});
+  if(conflicting)return {missing:true,dataSource:'CONFLICTING_EXACT_RECORDS',sourceIds:candidates.map(r=>r.id),odMm:null,wallMm:null,OD:null,wallIn:null};
   if (!sec) return { missing: true, dataSource: 'INVALID_SECTION', odMm, wallMm, OD, wallIn, sourceId: exact.id ?? null, source: exact.source??exact.provenance?.source??null, schedule:exact.schedule, nps, weightKgPerM:readFinite(readTag(exact.weightKgPerM)), provenance:exact.provenance??null };
-  return { missing: false, dataSource: 'pipedata-db', odMm, wallMm, OD, wallIn, I: sec.inertia, Z: sec.sectionModulus, A: sec.area, r2: sec.meanRadius, sourceId: exact.id ?? null };
+  return { missing: false, dataSource: 'pipedata-db', odMm, wallMm, OD, wallIn, I: sec.inertia, Z: sec.sectionModulus, A: sec.area, r2: sec.meanRadius, sourceId: exact.id ?? null, source:exact.source??exact.provenance?.source??null,schedule:exact.schedule,nps,weightKgPerM:readFinite(readTag(exact.weightKgPerM)),provenance:exact.provenance??null };
 }
 
 export function resolveCatalogFlange(line = {}, assets = {}) {

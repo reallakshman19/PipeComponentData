@@ -13,7 +13,9 @@ export function renderLoopSubView(state, solved) {
   const npsOpts = opts(sortedNpsList(state.pipeCatalogRows), lp.nps);
   const schOpts = opts(scheduleListForNps(lp.nps,state.pipeCatalogRows), lp.sch);
   const matOpts = opts(materialList(), lp.mat, (m) => m.slice(0, 32));
-  return `<div class="bundle-grid-2">
+  return `
+    ${solved.valid?`<p class="muted">Section basis: ${esc(solved.sectionBasis??'')} ${esc(solved.sourceId??'')}</p>`:''}
+    ${(solved.warnings||[]).map(w=>`<p class="warn">${esc(w)}</p>`).join('')}<div class="bundle-grid-2">
     <section class="bundle-card">
       <div class="bundle-card-head"><h4>Loop Inputs</h4><button class="primary" type="button" id="loop_btn_run">Calculate Loop</button></div>
       <div class="bundle-form-grid">
@@ -178,6 +180,8 @@ export function renderConfigSubView(state) {
       <label>Friction Factor (μ)<input type="number" step="0.05" data-bundle-global="frictionFactor" id="global_inp_fric" value="${esc(g.frictionFactor)}"></label>
       <label>Design Factor<input type="number" step="0.05" data-bundle-global="designFactor" id="global_inp_sf" value="${esc(g.designFactor)}"></label>
       <label>Wind Force (${esc(u.wind)})<input type="number" step="any" data-bundle-global="windForce" id="global_inp_wind" value="${esc(g.windForce)}"></label>
+      <label>Rack allowable stress (psi)<input type="number" step="any" data-bundle-global="rackAllowableStressPsi" value="${esc(g.rackAllowableStressPsi??20000)}"></label>
+      <label>Rack minimum frequency (Hz)<input type="number" step="any" data-bundle-global="rackMinFrequencyHz" value="${esc(g.rackMinFrequencyHz??4)}"></label>
       <label>Natural Frequency Factor C<input type="number" step="0.05" data-bundle-global="freqFactorC" id="global_inp_freq_c" value="${esc(g.freqFactorC)}"></label>
     </div>
   </section>`;

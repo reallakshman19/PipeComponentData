@@ -88,12 +88,13 @@ export function resolveExpansionKey(mat){return resolveExpansionTableKey(mat);}
 function resolveBundleSection(state, row) {
   const source = state.handoffSource;
   if (source && source.nps === row.nps && source.schedule === row.sch) {
-    return { dIn: source.odMm / 25.4, tIn: source.wallMm / 25.4 };
+    return { dIn: source.odMm / 25.4, tIn: source.wallMm / 25.4,sourceId:source.id,basis:'SELECTED_DB_RECORD' };
   }
   const db=resolveCatalogPipe(row.nps,row.sch,{pipeRows:state.pipeCatalogRows});
-  if(!db.missing)return {dIn:db.OD,tIn:db.wallIn,sourceId:db.sourceId,source:db.source};
+  if(!db.missing)return {dIn:db.OD,tIn:db.wallIn,sourceId:db.sourceId,source:db.source,basis:'NORMALIZED_DB'};
+  if(db.dataSource==='INVALID_SECTION'||db.dataSource==='CONFLICTING_EXACT_RECORDS')return {dIn:0,tIn:0,basis:db.dataSource};
   return { dIn: (SPL2_DB.pipe_schedules[row.nps]?.od_in || 0) / 25.4,
-    tIn: (SPL2_DB.pipe_schedules[row.nps]?.schedules?.[row.sch] || 0) / 25.4 };
+    tIn: (SPL2_DB.pipe_schedules[row.nps]?.schedules?.[row.sch] || 0) / 25.4,basis:'LEGACY_SPL2_CATALOG' };
 }
 
 export function solveLoop(state) {
@@ -101,14 +102,9 @@ export function solveLoop(state) {
   const lp = state.loop;
   const tempF = convertInp(lp.temp, 'temp', isSI);
   const sa = convertInp(lp.stress, 'stress', isSI);
-  const ec = interpolateValue(SPL2_DB.modulus, lp.mat, tempF);
-  const installF = convertInp(state.globals.ambientTemp, 'temp', isSI);
-  const expKey = resolveExpansionKey(lp.mat);
-  const expOp = interpolateValue(SPL2_DB.expansion, expKey, tempF);
-  const expInstall = interpolateValue(SPL2_DB.expansion, expKey, installF);
-  const ecInstall = interpolateValue(SPL2_DB.modulus, lp.mat, installF);
-  const expRate = Number.isFinite(expOp) && Number.isFinite(expInstall) ? expOp - expInstall : NaN;
-  const { dIn, tIn } = resolveBundleSection(state, lp);
+  const installF=convertInp(lp.installTemp??state.globals.ambientTemp,'temp',isSI);
+  const mat=resolveMaterialThermalProps(lp.mat,tempF,installF),ec=mat?.E_psi/1e6,ecInstall=mat?.referenceE_psi/1e6,expRate=mat?.expansionInPer100ft;
+  const { dIn, tIn, basis,sourceId } = resolveBundleSection(state, lp);
   const S = convertInp(lp.s, 'lenLg', isSI);
   const G = convertInp(lp.g, 'lenLg', isSI);
   const H = convertInp(lp.h, 'lenLg', isSI);
@@ -123,7 +119,8 @@ export function solveLoop(state) {
   const governing = Math.max(Math.abs(res.Sa), Math.abs(res.Sb));
   return {
     valid: true,
-    isSI,
+    isSI, sectionBasis:basis,sourceId,materialBasis:mat,
+    warnings:basis==='LEGACY_SPL2_CATALOG'?['Legacy SPL2 pipe dimensions used; exact normalized DB row unavailable.']:[],
     ecDisplay: convertOut(ecInstall, 'mod', isSI), hotModulusDisplay: convertOut(ec, 'mod', isSI),
     expDisplay: convertOut(expRate, 'exp', isSI),
     odDisplay: convertOut(dIn, 'lenSm', isSI),
@@ -146,33 +143,33 @@ export function solveLoop(state) {
 export function solveRack(state) {
   const isSI = state.units === 'SI';
   const cfgFric = Number(state.globals.frictionFactor ?? 0.3);
-  const cfgWind = convertInp(Number(state.globals.windForce) || 30, 'wind', isSI);
-  const cfgFreqC = Number(state.globals.freqFactorC) || 2.45;
-  const insDensLbFt3 = convertInp(Number(state.globals.insulationDensity) || 8.112, 'dens', isSI);
-  const allowStress = 20000;
+  const cfgWind = convertInp(state.globals.windForce, 'wind', isSI);
+  const cfgFreqC = Number(state.globals.freqFactorC);
+  const insDensLbFt3 = convertInp(state.globals.insulationDensity, 'dens', isSI);
+  const allowStress=Number(state.globals.rackAllowableStressPsi??20000),minFrequency=Number(state.globals.rackMinFrequencyHz??4);
   let hasFailures = false;
   const pipesForCanvas = [];
 
   const rows = state.rackRows.map((row, idx) => {
-    const tempF = convertInp(Number(row.temp) || 70, 'temp', isSI);
+    const tempF=convertInp(row.temp,'temp',isSI);
     const mat = resolveMaterialThermalProps(row.mat,tempF,convertInp(state.globals.ambientTemp,'temp',isSI));
     const ec=mat?.E_psi/1e6;
     const expRate=mat?.expansionInPer100ft;
     const { dIn, tIn } = resolveBundleSection(idx === 0 ? state : { ...state, handoffSource: null }, row);
     const insulIn = convertInp(Number(row.insul) || 0, 'lenSm', isSI);
     const startAnch = convertInp(Number(row.startAnch) || 0, 'lenLg', isSI);
-    const endAnch = convertInp(Number(row.endAnch) || 100, 'lenLg', isSI);
-    const spacing = convertInp(Number(row.spacing) || 20, 'lenLg', isSI);
-    const guideDist = convertInp(Number(row.guideDist) || 40, 'lenLg', isSI);
-    const loopWidth = convertInp(Number(row.loopWidth) || 10, 'lenLg', isSI);
-    const loopDepth = convertInp(Number(row.loopDepth) || 15, 'lenLg', isSI);
-    if (!mat || dIn <= 0 || tIn <= 0 || 2*tIn>=dIn || spacing <= 0) return { id: row.id, valid: false, status: 'INVALID' };
+    const endAnch=convertInp(row.endAnch,'lenLg',isSI);
+    const spacing=convertInp(row.spacing,'lenLg',isSI);
+    const guideDist=convertInp(row.guideDist,'lenLg',isSI);
+    const loopWidth=convertInp(row.loopWidth,'lenLg',isSI);
+    const loopDepth=convertInp(row.loopDepth,'lenLg',isSI);
+    if (!mat || dIn <= 0 || tIn <= 0 || 2*tIn>=dIn || !(spacing>0&&endAnch>startAnch&&loopWidth>0&&loopDepth>0&&allowStress>0&&minFrequency>=0) || ![insulIn,cfgWind,cfgFric,cfgFreqC,insDensLbFt3,Number(row.sg)].every(v=>Number.isFinite(v)&&v>=0)) return { id: row.id, valid: false, status: 'INVALID' };
 
     const rOut = dIn / 2;
     const rIn = rOut - tIn;
     const wPipe = (Math.PI * (rOut ** 2 - rIn ** 2) / 144) * 490;
     const wCont = (Math.PI * rIn ** 2 / 144) * 62.4 * Number(row.sg ?? 1);
-    const wIns = (Math.PI * ((rOut + insulIn) ** 2 - rOut ** 2) / 144) * (insDensLbFt3 > 0 ? insDensLbFt3 : 12);
+    const wIns = (Math.PI * ((rOut + insulIn) ** 2 - rOut ** 2) / 144) * insDensLbFt3;
     const wHydro = (Math.PI * rIn ** 2 / 144) * 62.4;
     const wOp = wPipe + wIns + wCont;
     const noBents = Math.max(1, Math.ceil(Math.abs(endAnch - startAnch) / spacing));
@@ -190,7 +187,7 @@ export function solveRack(state) {
     const iIn4 = (Math.PI / 64) * (dIn ** 4 - (dIn - 2 * tIn) ** 4);
     const lIn = spacing * 12;
     const freq = lIn > 0 ? (cfgFreqC * Math.PI / 2) * Math.sqrt((ec * 1e6 * iIn4 * 386.4) / ((wOp / 12) * lIn ** 4)) : 0;
-    const status = freq >= 4 && stress < allowStress ? 'PASS' : 'FAIL';
+    const status = freq >= minFrequency && stress <= allowStress ? 'PASS' : 'FAIL';
     if (status === 'FAIL') hasFailures = true;
 
     pipesForCanvas.push({

@@ -24,6 +24,7 @@ export const DEFAULT_BUNDLE_DEFAULTS = Object.freeze({
   designFactor: 1.1,
   windForce: 715.13,
   freqFactorC: 2.45,
+  rackAllowableStressPsi:20000,rackMinFrequencyHz:4,
 });
 
 export const DEFAULT_SETTINGS = Object.freeze({

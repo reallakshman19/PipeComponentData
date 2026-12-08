@@ -124,7 +124,7 @@ export function calculatePipeSpanDetailRows(userInput = {}) {
 
 function isValidCustomRow(row) {
   return Boolean(row && Number.isFinite(Number(row.odMm)) && Number(row.odMm) > 0
-    && Number.isFinite(Number(row.thicknessMm)) && Number(row.thicknessMm) > 0);
+    && Number.isFinite(Number(row.thicknessMm)) && Number(row.thicknessMm) > 0 && 2*Number(row.thicknessMm)<Number(row.odMm));
 }
 
 function createRoundedTrace(row, constants, result, beamMethod) {
