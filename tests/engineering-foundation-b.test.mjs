@@ -29,3 +29,12 @@ test('variable EI and point load at final support conserve force and moment',()=
  const r=solveContinuousSpanKernel({supports:[{siteId:'A',chainageMm:0},{siteId:'B',chainageMm:1000},{siteId:'C',chainageMm:2500}],sections:[{startMm:0,endMm:1000,EINmm2:1e10},{startMm:1000,endMm:2500,EINmm2:2e10}],loads:[{startMm:0,endMm:2500,forceN:2500},{chainageMm:2500,forceN:400}],liftOff:false});
  assert.equal(r.status,'CALCULATED');near(r.forceResidualN,0,1e-5);near(r.unresolvedMomentNmm,0,1e-4);
 });
+
+import { evaluateLoopGeometry,sizeLoopGeometry } from '../src/engine/rack/loopGeometry.js';
+test('straight and U-loop frame mechanics are distinct; actual geometry sizes loop',()=>{
+ const p={anchorFt:100,widthFt:15,odIn:8.625,wallIn:.322,modulusPsi:28.3e6,expansionInPer100ft:1.82,allowablePsi:20000};
+ const straight=evaluateLoopGeometry({...p,heightFt:0});
+ near(straight.stressPsi,28.3e6*1.82/1200);
+ const u=evaluateLoopGeometry({...p,heightFt:20});assert.ok(u.stressPsi<straight.stressPsi);
+ const chosen=sizeLoopGeometry(p,{maxHeightFt:30});assert.equal(chosen.status,'PASSED');assert.ok(chosen.heightFt>0);assert.ok(chosen.ratio<=1);
+});

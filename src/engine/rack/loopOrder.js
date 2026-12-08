@@ -1,3 +1,4 @@
+import { sizeLoopGeometry } from './loopGeometry.js';
 import { worstStatus } from '../../validation/qualificationRouter.js';
 import { readFinite } from '../../validation/preSolveChecks.js';
 import { resolveCatalogPipe } from '../props/catalogBridge.js';
@@ -129,21 +130,26 @@ export function solvePipeRackKernel(lines = [], globalSettings = {}, methodology
     const rawW = hasW ? Number(ov.W_ft) : defaultW;
     const rawH = hasH ? Number(ov.H_ft) : (hasW ? Math.max((L_req_ft - rawW) / 2, 0) : defaultH);
     const invalidOv = (hasW && (!Number.isFinite(rawW) || rawW <= 0)) || (hasH && (!Number.isFinite(rawH) || rawH <= 0));
-    const W_ft = invalidOv ? defaultW : rawW;
-    const H_ft = invalidOv ? defaultH : rawH;
+    let W_ft = invalidOv ? defaultW : rawW;
+    let H_ft = invalidOv ? defaultH : rawH;
+    const useFrame = methodology === 'FRAME_GEOMETRY';
+    const physical = useFrame && line.status !== 'MISSING_DATA' ? sizeLoopGeometry({anchorFt:anchorDistanceFt,widthFt:W_ft,odIn:line.props.OD,wallIn:line.props.wallIn,modulusPsi:line.props.E,expansionInPer100ft:line.props.expansionInPer100ft,allowablePsi:readFinite(line.allowableStressPsi??globalSettings.allowableStressPsi??20000),corrosionIn:num(line.corrosionMm)/25.4,millTolerance:num(line.millTolerance)},{heightFt:hasH&&!invalidOv?rawH:undefined,maxHeightFt:globalSettings.maxLoopHeightFt??anchorDistanceFt}) : null;
+    if(physical?.heightFt!=null)H_ft=physical.heightFt;
+    if(physical)diagnostics.push({severity:'WARNING',code:'RACK_FRAME_SCREENING',lineId:line.id,message:`Line ${line.id}: nominal frame stress ${physical.stressPsi==null?'unavailable':physical.stressPsi.toFixed(1)+' psi'}, ${physical.sizingMode??physical.status}; elbow/contact details not modeled.`});
+    if(!useFrame&&H_ft===0&&Math.abs(line.deltaIn??0)>0)diagnostics.push({severity:'WARNING',code:'RACK_ZERO_DEPTH_SCREENING',lineId:line.id,message:`Line ${line.id}: zero-depth straight run is not a flexible U-loop; check Frame Geometry method.`});
     const effectiveLengthFt = 2 * H_ft + W_ft;
-    const isUnderRequired = !invalidOv && effectiveLengthFt + 1e-4 < L_req_ft;
+    const isUnderRequired = !invalidOv && (useFrame ? physical?.ratio>1 : effectiveLengthFt + 1e-4 < L_req_ft);
     if (invalidOv) diagnostics.push({ severity: 'ERROR', code: 'RACK_LOOP_OVERRIDE_INVALID', lineId: line.id, message: `Line ${line.id}: loop W/H override must be positive finite.` });
-    else if (isUnderRequired) diagnostics.push({ severity: 'WARNING', code: 'RACK_LOOP_UNDER_REQUIRED', lineId: line.id, message: `Line ${line.id}: 2*H+W (${effectiveLengthFt.toFixed(2)} ft) < L_req (${L_req_ft.toFixed(2)} ft).` });
+    else if (isUnderRequired && !useFrame) diagnostics.push({ severity: 'WARNING', code: 'RACK_LOOP_UNDER_REQUIRED', lineId: line.id, message: `Line ${line.id}: 2*H+W (${effectiveLengthFt.toFixed(2)} ft) < L_req (${L_req_ft.toFixed(2)} ft).` });
 
     const nps = num(line.sizeNps);
     const mistResult = evaluateMistBasic(line);
     if (mistResult?.diagnostics?.length) diagnostics.push(...mistResult.diagnostics);
-    const status = worstStatus([line.status, mistResult?.status, (invalidOv || isUnderRequired) ? 'NOT_QUALIFIED' : null]);
+    const status = worstStatus([line.status, mistResult?.status, physical?.status, (invalidOv || (!useFrame&&isUnderRequired)) ? 'NOT_QUALIFIED' : null]);
     return {
       ...line, lineId: line.id, NPS: line.sizeNps, nestingPosition: index + 1,
       dimensions: { W_ft, L_req_ft, H_ft, G1_ft: (nps * 4) / 12, G2_ft: (nps * 14) / 12, defaultW_ft: defaultW, defaultH_ft: defaultH, effectiveLengthFt, isOverridden: Boolean(!invalidOv && (hasW || hasH)), isUnderRequired },
-      mistResult, status, isQualified: status === 'PASSED',
+      mistResult, physical, status, isQualified: status === 'PASSED',
     };
   });
 
@@ -151,7 +157,7 @@ export function solvePipeRackKernel(lines = [], globalSettings = {}, methodology
   return {
     schemaVersion: 'piperack-result-v2', moduleId: 'piperack-expansion-loop', status: overall, isQualified: overall === 'PASSED',
     sortedLineIds: orderRes.sortedLineIds, lines: rackResults, warnings: orderRes.warnings || [], diagnostics,
-    methodologyUsed: methodology === '2D_BUNDLE' ? 'Simp. 2D Bundle (+Friction)' : 'Guided Cantilever Pipe Rack Screening',
+    methodologyUsed: methodology === 'FRAME_GEOMETRY' ? 'Fixed-anchor geometry frame screening' : methodology === '2D_BUNDLE' ? 'Simp. 2D Bundle (+Friction)' : 'Guided Cantilever Pipe Rack Screening',
     meta: { ...orderRes.summary, methodology, defaultSpacingFt },
   };
 }
