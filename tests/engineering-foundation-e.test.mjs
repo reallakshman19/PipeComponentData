@@ -296,8 +296,8 @@ import {capturePortableProject,openPortableProject} from '../pipetools/js/networ
 import {networkFrameSettings} from '../pipetools/js/network3d/analysisInputs.js';
 test('IR C2 C1 portable selected case does not contaminate source base',()=>{
  const base={thermalEnabled:false,accelerationMmS2:[0,0,0]},selected={...base,thermalEnabled:true,pressureSurfaces:[{id:'CAP',kind:'EFFECTIVE_AREA',nodeId:'B',normal:[1,0,0],effectiveAreaMm2:100,pressureMPa:2}]};
- const project=capturePortableProject({id:'C2',name:'C2',n3:{solverId:'piping-load-cases'},geometry:g,settings:selected,caseSpec:{baseSettings:base,cases:[{id:'BASE',settings:base},{id:'OPE',settings:selected}],ranges:[]},linked:true});
- const opened=openPortableProject(JSON.stringify(project));assert.equal(opened.frameSettings.thermalEnabled,false);assert.equal(opened.frameSettings.pressureSurfaces,undefined);assert.equal(opened.projectCaseSpec.cases[1].settings.pressureSurfaces[0].id,'CAP');
+ const project=capturePortableProject({id:'C2',name:'C2',n3:{solverId:'piping-load-cases'},geometry:g,settings:selected,caseSpec:{baseSettings:base,cases:[{id:'BASE',settings:base},{id:'OPE',settings:selected}],ranges:[]},linked:true,selectedCaseId:'OPE'});
+ const opened=openPortableProject(JSON.stringify(project));assert.equal(opened.displayCaseId,'OPE');assert.equal(opened.frameSettings.thermalEnabled,false);assert.equal(opened.frameSettings.pressureSurfaces,undefined);assert.equal(opened.projectCaseSpec.cases[1].settings.pressureSurfaces[0].id,'CAP');
 });
 test('IR C2 C2 canonical inclined normal survives portable/local input reconstruction and signed equilibrium',()=>{
  const contact={id:'inclined',nodeId:'B',normal:[0,1,1],frictionCoefficient:0},geometry={...g,nodes:g.nodes.map(n=>n.id==='B'?{...n,meta:{loads:{y:-1000,z:-1000}}}:n)},s=networkFrameSettings({contacts:[contact]},geometry);
@@ -307,4 +307,16 @@ test('IR C2 C2 canonical inclined normal survives portable/local input reconstru
 test('IR C2 G1 calculation record preserves explicit revision and selected case without changing signed data',()=>{
  const a=calculationRecord({workspace:'NETWORK_3D',sourceId:'P',projectRevision:0,selectedCaseId:'OPE',geometry:g,outputs:{reactions:[{forceN:[-100,0,100]}]}});
  assert.equal(a.projectRevision,0);assert.equal(a.selectedCaseId,'OPE');assert.deepEqual(JSON.parse(JSON.stringify(a)).outputs.reactions[0].forceN,[-100,0,100]);
+});
+
+test('IR C2 C3 actual portable capture/reopen retains selected single case and complete case set without pressure leakage',()=>{
+ const geometry={...g,nodes:g.nodes.map(n=>({...n,meta:{...n.meta}}))},base={...settings,thermalEnabled:false},selected={...base,pressureSurfaces:[{id:'CAP',kind:'EFFECTIVE_AREA',nodeId:'B',normal:[1,0,0],effectiveAreaMm2:100,pressureMPa:2}]};
+ const project=capturePortableProject({id:'portableC3',name:'C3',n3:{solverId:'spatial-frame-3d'},geometry,settings:selected,caseSpec:{baseSettings:base,cases:[{id:'BASE',settings:base},{id:'OPE',settings:selected}],ranges:[]},linked:true,selectedCaseId:'OPE'});
+ const opened=openPortableProject(JSON.stringify(project)),state={network3d:opened},input=prepareNetworkStaticInput(state),frame=runNetworkForeground(state,input).result;assert.equal(input.staticCaseId,'OPE');ciNear(frame.results.nodeResults.A.reaction[0],-200);
+ const both={network3d:{...opened,solverId:'piping-load-cases'}},bi=prepareNetworkStaticInput(both),frames=staticFrameMap(bi.solverId,runNetworkForeground(both,bi).result);ciNear(frames.BASE.results.nodeResults.A.reaction[0],0);ciNear(frames.OPE.results.nodeResults.A.reaction[0],-200);
+ const tampered={network3d:{...opened,projectCaseSpec:{...opened.projectCaseSpec,cases:opened.projectCaseSpec.cases.map(c=>c.id==='OPE'?{...c,settings:{...c.settings,pressureSurfaces:[{...c.settings.pressureSurfaces[0],pressureMPa:3}]}}:c)}}};const ti=prepareNetworkStaticInput(tampered);ciNear(runNetworkForeground(tampered,ti).result.results.nodeResults.A.reaction[0],-300);
+});
+test('IR C2 G2 selected rack source archive result does not silently change sign or case identity after JSON roundtrip',()=>{
+ const project=ciProject(),r=solveLinkedRackStatic(project,'OCC'),record=calculationRecord({workspace:'LINKED_SIMPLIFIED',sourceId:r.id,selectedCaseId:r.caseId,geometry:r.geometry,inputs:r.spec,result:r.result,outputs:r.output});
+ const received=JSON.parse(JSON.stringify(record)),row=received.outputs.reactions.find(x=>x.caseId==='OCC'&&x.nodeId===ciAnchor);assert.equal(received.selectedCaseId,'OCC');assert.equal(received.sourceId,'R');const expected=ciExpected('OCC').reaction.map(v=>-v);[...row.forceN,...row.momentNmm].forEach((v,i)=>ciNear(v,expected[i],1e-6));assert.ok(row.forceN[0]<0&&row.forceN[2]>0);
 });

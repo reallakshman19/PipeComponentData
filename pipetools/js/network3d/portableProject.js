@@ -1,12 +1,13 @@
 import {createEngineeringProject,readEngineeringProject,reviseEngineeringProject,inspectEngineeringProject} from '../../../src/engine/project/engineeringProject.js';
 // Reuse Main's schema. The active candidate network session owns editable inputs.
-export const portableFields=['solverId','executionMode','frameSettings','arcMaxAngleDeg','framePressureMPa','contacts','pressureSurfaces','componentOverrides','arcDrafts','junctionEdits','caseNodeOverrides','cases','range','pressureDesign','historySteps','wind','modalCount','modalMaxDof','modalAlgorithm','modalIterations','responseSpectrum','staticLoads','projectCaseSpec','projectCaseDraft','projectCatalogRows'];
+export const portableFields=['solverId','executionMode','frameSettings','arcMaxAngleDeg','framePressureMPa','contacts','pressureSurfaces','componentOverrides','arcDrafts','junctionEdits','caseNodeOverrides','cases','range','pressureDesign','historySteps','wind','modalCount','modalMaxDof','modalAlgorithm','modalIterations','responseSpectrum','staticLoads','displayCaseId','projectCaseSpec','projectCaseDraft','projectCatalogRows'];
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
 const pick=n=>Object.fromEntries(portableFields.filter(k=>n[k]!==undefined).map(k=>[k,n[k]]));
 export const clearPortableFields=()=>Object.fromEntries(portableFields.map(k=>[k,undefined]));
-export function capturePortableProject({id,name,n3={},geometry,settings={},caseSpec,rows=[],source,linked=false}){
+export function capturePortableProject({id,name,n3={},geometry,settings={},caseSpec,rows=[],source,linked=false,selectedCaseId}){
  const frameSettings={...(linked?caseSpec?.baseSettings??settings:settings)};delete frameSettings.componentRows;
  const snapshot=linked?{solverId:n3.solverId,executionMode:n3.executionMode,frameSettings,arcMaxAngleDeg:frameSettings.arcMaxAngleDeg,contacts:frameSettings.contacts,pressureSurfaces:frameSettings.pressureSurfaces,wind:frameSettings.wind,projectCaseSpec:{cases:(caseSpec?.cases??[]).map(c=>{const {componentRows,...settings}=c.settings??{};return {...c,settings};}),ranges:caseSpec?.ranges??[]}}:{...pick(n3),frameSettings};
+ if(selectedCaseId!=null)snapshot.displayCaseId=selectedCaseId;
  snapshot.projectCatalogRows=rows;
  if(linked){snapshot.componentOverrides={};snapshot.junctionEdits=[];snapshot.caseNodeOverrides={};}
  return createEngineeringProject({id,name,geometry,settings:{candidateNetwork:snapshot},source:{...source,contract:'candidate-network/v1'},edits:{},stressDraft:n3.portableProject?.stressDraft??{}});
@@ -24,7 +25,7 @@ export function openPortableProject(value){
   for(const k of compatible)if(project.settings[k]!==undefined){if(k==='arcMaxAngleDeg')snapshot[k]=project.settings[k];else snapshot.frameSettings[k]=project.settings[k];}
   notes.push('Main project opened as an editable route. Original solver-specific settings, edits and stress draft retained in the portable file; unsupported inputs not silently executed.');
  }
- return {...clearPortableFields(),...snapshot,sourceMode:'editableRoute',editableGeometry:project.geometry,portableProject:project,projectMessage:notes.join(' '),sourceEdits:{},selectedComponentId:null,selectedBoundaryNodeId:null,displayCaseId:undefined};
+ return {...clearPortableFields(),...snapshot,sourceMode:'editableRoute',editableGeometry:project.geometry,portableProject:project,projectMessage:notes.join(' '),sourceEdits:{},selectedComponentId:null,selectedBoundaryNodeId:null};
 }
 export function reconcilePortablePatch(previous,patch){
  const next={...previous,...patch};

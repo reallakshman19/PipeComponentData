@@ -72,8 +72,8 @@ try{
      const portable=page.locator('details[data-n3-section="portable-project"]');if(!await portable.evaluate(n=>n.open))await portable.locator('summary').click();
      await portable.locator('[data-portable-capture]').click();await page.locator('[data-portable-save]').waitFor({state:'visible'});
      const projectFile=path.join(work,label+'-project.json');await download(page,'[data-portable-save]',path.basename(projectFile));await page.locator('[data-portable-file]').setInputFiles(projectFile);
-     await page.locator('[data-portable-save]').waitFor({state:'visible'});await openRecord(page);
-     const reopened=JSON.parse(await download(page,'[data-engineering-export="json"]',label+'-portable-reopen.json'));assert.deepEqual(reopened.outputs.reactions,after.outputs.reactions);assert.ok(reopened.projectRevision!=null);
+     await page.locator('[data-portable-save]').waitFor({state:'visible'});await page.waitForFunction(()=>document.querySelector('#n3d-source')?.value==='editableRoute');await openRecord(page);
+     const reopened=JSON.parse(await download(page,'[data-engineering-export="json"]',label+'-portable-reopen.json'));assert.deepEqual(reopened.outputs.reactions,after.outputs.reactions);assert.ok(reopened.projectRevision!=null);assert.equal(reopened.selectedCaseId,'OPE');
      // Return to linked rack before later workspace interactions.
      await page.locator('#n3d-source').selectOption('sectionLine');
     }
