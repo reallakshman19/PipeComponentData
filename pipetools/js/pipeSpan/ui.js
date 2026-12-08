@@ -1,7 +1,7 @@
 import {effectiveSpanAssets} from './project.js';
 import {analyzeSpan} from './spanAnalysis.js';
 import {renderSpanWorkbench,bindSpanWorkbench,renderSpanCaseComparison} from './workbenchView.js';
-import {renderSpanLayout,bindSpanLayout,spanViewState} from './workstationLayout.js';
+import {renderSpanLayout,bindSpanLayout,spanViewState,captureSpanFocus} from './workstationLayout.js';
 import {catalogSpanRows} from './engineeringBasis.js';
 import {
   calculatePipeSpan, calculatePipeSpanDetailRows, getPipeSpanSchedules,
@@ -45,7 +45,8 @@ export function renderPipeSpanMain(state, actionOrSvg, maybeSvg) {
   const theme = state.settings?.theme ?? 'dark';
   const viewState={...state,pipeCatalogRows:assets.pipeRows,spanComponentRows:assets.componentRows};
   const regions=renderContinuousSpanRegions(viewState,result,analysis);
-  target.innerHTML=renderSpanLayout({view,state,input,result,analysis,regions,toolbar:renderSpanWorkbench(state),pipe:inputPanel(input,result.row,viewState.pipeCatalogRows??[]),advanced:advancedPanel(input),sizingCards:resultCards(result),sizingResults:resultTable(result),sketch:result.status==='CALCULATED'?pipeSpanSvg(result,{theme}):'<p class="span-empty">Check geometry.</p>',detail:detailRows.length?renderPipeSpanDetailTable(detailRows):'',trace:traceTable(result.formulaTrace),handoff:handoffBanner(input)});
+  captureSpanFocus(target,view);
+  target.innerHTML=renderSpanLayout({view,state,input,result,analysis,regions,toolbar:renderSpanWorkbench(state),pipe:inputPanel(input,result.row,viewState.pipeCatalogRows??[]),advanced:advancedPanel(input),sizingCards:resultCards(result),sizingResults:resultTable(result),sketch:result.status==='CALCULATED'?pipeSpanSvg(result,{theme}):'<p class="span-empty">Check geometry.</p>',detail:input.showDetailed?(detailRows.length?renderPipeSpanDetailTable(detailRows):'<p class="span-empty" data-span-detail-empty>No matching catalogue rows in the selected source.</p>'):'',trace:traceTable(result.formulaTrace),handoff:handoffBanner(input)});
   bindPipeSpanInputs(target,actions,input,result.row,assets);
   bindContinuousSpanEvents(target,viewState,actions);
   bindSpanWorkbench(target,state,actions,analysis,assets);

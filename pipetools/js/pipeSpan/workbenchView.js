@@ -27,7 +27,7 @@ export function bindSpanWorkbench(host,state,actions,analysis,assets){
   const meta=()=>({name:get('span-project-name').value,reference:get('span-project-reference').value});
   const project=()=>createSpanProject(state.spanInput,assets,meta());
   const report=()=>spanReportData(project(),analysis,compareGravityCases(state.spanInput,assets,analysis));
-  const on=(id,fn)=>get(id)?.addEventListener('click',async()=>{try{await fn();}catch(e){message.textContent=e.message;}});
+  const on=(id,fn)=>get(id)?.addEventListener('click',async e=>{const menu=e.currentTarget.closest('details');try{await fn();}catch(err){message.textContent=err.message;}finally{if(menu)menu.open=false;}});
   on('span-new-project',()=>actions.newSpanProject?.());
   on('span-save-file',()=>download('pipe-span.project.json',JSON.stringify(project(),null,2),'application/json'));
   on('span-open-file',()=>get('span-project-file').click());

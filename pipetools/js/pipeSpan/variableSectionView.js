@@ -30,15 +30,16 @@ export function renderVariableSectionRegions(state,model,result){
     const matches=(state.spanComponentRows??[]).filter(x=>x.componentType===(r.kind??'VALVE')&&componentMassOptions(x).length);
     const massOptions=componentMassOptions(matches.find(x=>x.id===r.sourceId)??{});
     const ids=[...new Set([r.sourceId??'',...matches.map(x=>x.id).filter(Boolean)])];
-    return tr([String(i+1),s('kind',['VALVE','FLANGE','FITTING','OTHER'],'VALVE'),txt('component',i,'label',r.label),f('chainageM'),s('massSource',['USER','DB'],'USER'),
-      r.massSource==='DB'?s('sourceId',ids,r.sourceId??'')+s('weightKey',['',...massOptions.map(o=>o.key)],r.weightKey??(massOptions.length===1?massOptions[0].key:''))+(massOptions.length?'<small>'+esc(massOptions.map(o=>o.key+' '+o.massKg+' kg').join(' · '))+'</small>':''):f('massKg'),s('massMode',['ADDITIONAL','REPLACE'],'ADDITIONAL'),r.massMode==='REPLACE'?f('lengthM')+'<small>Gross hydrotest kg</small>'+f('hydrotestMassKg')+'<small>Gross empty kg</small>'+f('emptyMassKg'):'—',remove('component',i)]);
+    const mass=r.massSource==='DB'?s('sourceId',ids,r.sourceId??'')+s('weightKey',['',...massOptions.map(o=>o.key)],r.weightKey??(massOptions.length===1?massOptions[0].key:''))+(massOptions.length?'<small>'+esc(massOptions.map(o=>o.key+' '+o.massKg+' kg').join(' · '))+'</small>':''):f('massKg');
+    return '<section class="span-section-record"><div class="span-region-head"><strong>Component '+(i+1)+'</strong>'+remove('component',i)+'</div>'+
+      group('Location and mass',[['Kind',s('kind',['VALVE','FLANGE','FITTING','OTHER'],'VALVE')],['Label',txt('component',i,'label',r.label)],['Chainage m',f('chainageM')],['Mass source',s('massSource',['USER','DB'],'USER')],['kg / exact record',mass],['Load ownership',s('massMode',['ADDITIONAL','REPLACE'],'ADDITIONAL')],...(r.massMode==='REPLACE'?[['Footprint m',f('lengthM')],['Gross hydrotest kg',f('hydrotestMassKg')],['Gross empty kg',f('emptyMassKg')]]:[])])+'</section>';
   });
   const resolved=model.sections.map(s=>tr([esc(s.id),fmt(s.startMm/1000),fmt(s.endMm/1000),esc(s.kind),fmt(s.odMm),fmt(s.wallMm),fmt(s.effectiveWallMm),fmt(s.weightNPerM),fmt(s.EI_Nmm2/1e12),fmt(s.sectionModulusMm3),esc(s.sourceId??s.geometryBasis),esc(s.material)]));
   const componentResults=model.components.map(c=>tr([esc(c.label),fmt(c.chainageMm/1000),fmt(c.massKg),fmt(c.forceN),fmt(c.removedN),fmt(c.netForceN),esc(c.source)]));
   return {
     sections:'<div class="span-region-head"><h4>Pipe sections</h4><button type="button" id="span-section-add">+ Section</button><button type="button" id="span-reducer-add">+ Reducer</button></div>'+sectionRows.join(''),
     components:'<div class="span-region-head"><h4>Components</h4><button type="button" id="span-component-add">+ Component</button><button type="button" id="span-component-catalog">Load catalogue</button></div><small>'+ (state.spanComponentRows?.length??0)+' records'+(state.spanComponentIssues?.length?' · '+state.spanComponentIssues.length+' source issues':'')+'</small>'+
-      table(['#','Kind','Label','Chainage m','Mass source','kg / exact record','Load ownership','Footprint m',''],compRows),
+      compRows.join(''),
     sectionResults:table(['ID','Start m','End m','Kind','OD mm','Nom. wall','Eff. wall','N/m','EI (10¹² N·mm²)','Z mm³','Geometry source','Material'],resolved),
     componentResults:componentResults.length?table(['Component','Chainage m','Mass kg','Gross N','Removed N','Net N','Source'],componentResults):'<p class="span-empty">No component loads.</p>',
     notes:'Sections inherit omitted properties. Replacement mass includes contents for each gravity case and removes gravity over its footprint; section stiffness is independent.'
