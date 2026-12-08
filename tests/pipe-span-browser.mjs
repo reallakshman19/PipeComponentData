@@ -29,8 +29,9 @@ try{
   await page.goto('http://127.0.0.1:'+server.address().port+'/pipetools/index.html?fresh=1');
   await page.locator('[data-module="Pipe Span"]').click();
   await drawing.waitFor({state:'visible',timeout:30000});
+  await page.waitForFunction(()=>Number(document.querySelector('#span-geometrySource')?.dataset.catalogCount)>0,null,{timeout:30000});
   await select('#span-geometrySource','DB');
-  await page.waitForFunction(()=>Number(document.querySelector('#span-geometrySource')?.dataset.catalogCount)>0&&Array.from(document.querySelectorAll('#span-nps option')).some(x=>x.value==='12'),null,{timeout:30000});
+  await page.waitForFunction(()=>document.querySelector('#span-geometrySource')?.value==='DB'&&Number(document.querySelector('#span-geometrySource')?.dataset.catalogCount)>0&&Array.from(document.querySelectorAll('#span-nps option')).some(x=>x.value==='12'),null,{timeout:30000});
   await select('#span-nps','12');
   await page.waitForFunction(()=>document.querySelector('#span-nps')?.value==='12'&&Array.from(document.querySelectorAll('#span-schedule option')).some(x=>x.value==='40'),null,{timeout:30000});
   await select('#span-schedule','40');
