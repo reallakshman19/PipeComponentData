@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="585.49044 -794.60534 599.50038 538.10663" preserveAspectRatio="xMidYMid meet" data-original-dxf="Ftsc5"><g data-source-body="true"><line x1="789.54375" y1="-740.55203" x2="789.54375" y2="-341.23328" stroke="#8baab8" stroke-width="0.65" vector-effect="non-scaling-stroke" fill="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="572.28356 -807.81222 745.97663 697.48404" preserveAspectRatio="xMidYMid meet" data-original-dxf="Ftsc5"><g data-source-body="true"><line x1="789.54375" y1="-740.55203" x2="789.54375" y2="-341.23328" stroke="#8baab8" stroke-width="0.65" vector-effect="non-scaling-stroke" fill="none"/>
 <line x1="679.54375" y1="-720.55203" x2="899.54375" y2="-730.55203" stroke="#8baab8" stroke-width="0.65" vector-effect="non-scaling-stroke" fill="none"/>
 <line x1="679.54375" y1="-700.55203" x2="899.54375" y2="-710.55203" stroke="#8baab8" stroke-width="0.65" vector-effect="non-scaling-stroke" fill="none"/>
 <line x1="679.54375" y1="-680.55203" x2="899.54375" y2="-690.55203" stroke="#8baab8" stroke-width="0.65" vector-effect="non-scaling-stroke" fill="none"/>
@@ -214,4 +214,21 @@
 <line x1="753.56783" y1="-404.02437" x2="726.23506" y2="-437.32945" stroke="#172535" stroke-width="1.25" vector-effect="non-scaling-stroke" fill="none"/>
 <line x1="726.23506" y1="-437.32945" x2="705.92497" y2="-475.32695" stroke="#172535" stroke-width="1.25" vector-effect="non-scaling-stroke" fill="none"/>
 <line x1="705.92497" y1="-475.32695" x2="693.41809" y2="-516.55663" stroke="#172535" stroke-width="1.25" vector-effect="non-scaling-stroke" fill="none"/>
-<line x1="693.41809" y1="-516.55663" x2="689.54375" y2="-570.55203" stroke="#172535" stroke-width="1.25" vector-effect="non-scaling-stroke" fill="none"/></g></svg>
+<line x1="693.41809" y1="-516.55663" x2="689.54375" y2="-570.55203" stroke="#172535" stroke-width="1.25" vector-effect="non-scaling-stroke" fill="none"/></g><g data-native-scaffold="Female C-E"><line x1="1140.9375" y1="-440.17703" x2="1251" y2="-440.17703" stroke="#166534" stroke-width="1.25" vector-effect="non-scaling-stroke" fill="none"/>
+<line x1="929.54375" y1="-740.55203" x2="1251" y2="-740.55203" stroke="#166534" stroke-width="1.25" vector-effect="non-scaling-stroke" fill="none"/>
+<line x1="1237.9375" y1="-440.17703" x2="1244.49375" y2="-463.88953" stroke="#166534" stroke-width="1.25" vector-effect="non-scaling-stroke" fill="none"/>
+<line x1="1237.9375" y1="-440.17703" x2="1231.38125" y2="-463.88953" stroke="#166534" stroke-width="1.25" vector-effect="non-scaling-stroke" fill="none"/>
+<line x1="1231.38125" y1="-463.88953" x2="1244.49375" y2="-463.88953" stroke="#166534" stroke-width="1.25" vector-effect="non-scaling-stroke" fill="none"/>
+<line x1="1237.9375" y1="-740.55203" x2="1231.38125" y2="-716.83953" stroke="#166534" stroke-width="1.25" vector-effect="non-scaling-stroke" fill="none"/>
+<line x1="1237.9375" y1="-740.55203" x2="1244.49375" y2="-716.83953" stroke="#166534" stroke-width="1.25" vector-effect="non-scaling-stroke" fill="none"/>
+<line x1="1244.49375" y1="-716.83953" x2="1231.38125" y2="-716.83953" stroke="#166534" stroke-width="1.25" vector-effect="non-scaling-stroke" fill="none"/>
+<line x1="1237.9375" y1="-716.83953" x2="1237.9375" y2="-610.36453" stroke="#166534" stroke-width="1.25" vector-effect="non-scaling-stroke" fill="none"/>
+<line x1="1237.9375" y1="-570.36453" x2="1237.9375" y2="-463.88953" stroke="#166534" stroke-width="1.25" vector-effect="non-scaling-stroke" fill="none"/></g><g data-native-scaffold="Male C-E"><line x1="789.54375" y1="-317.48379" x2="789.54375" y2="-177.58837" stroke="#166534" stroke-width="1.25" vector-effect="non-scaling-stroke" fill="none"/>
+<line x1="1130.9375" y1="-306.94771" x2="1130.9375" y2="-179.12827" stroke="#166534" stroke-width="1.25" vector-effect="non-scaling-stroke" fill="none"/>
+<line x1="813" y1="-200.21952" x2="1106.96875" y2="-200.21952" stroke="#166534" stroke-width="1.25" vector-effect="non-scaling-stroke" fill="none"/>
+<line x1="789.2875" y1="-200.21952" x2="813" y2="-193.66327" stroke="#166534" stroke-width="1.25" vector-effect="non-scaling-stroke" fill="none"/>
+<line x1="789.2875" y1="-200.21952" x2="813" y2="-206.77577" stroke="#166534" stroke-width="1.25" vector-effect="non-scaling-stroke" fill="none"/>
+<line x1="813" y1="-206.77577" x2="813" y2="-193.66327" stroke="#166534" stroke-width="1.25" vector-effect="non-scaling-stroke" fill="none"/>
+<line x1="1130.68125" y1="-200.21952" x2="1106.96875" y2="-206.77577" stroke="#166534" stroke-width="1.25" vector-effect="non-scaling-stroke" fill="none"/>
+<line x1="1130.68125" y1="-200.21952" x2="1106.96875" y2="-193.66327" stroke="#166534" stroke-width="1.25" vector-effect="non-scaling-stroke" fill="none"/>
+<line x1="1106.96875" y1="-193.66327" x2="1106.96875" y2="-206.77577" stroke="#166534" stroke-width="1.25" vector-effect="non-scaling-stroke" fill="none"/></g></svg>

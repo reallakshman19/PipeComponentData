@@ -60,6 +60,17 @@ try{
     const a=evidence.labels[i].box,b=evidence.labels[j].box;
     assert.ok(!intersects(a,b),'Pipe dimension texts overlap: '+evidence.labels[i].text+' / '+evidence.labels[j].text);
    }
+   const sizeControl=page.locator('[data-native-dimension-size]');
+   const geometrySignature=()=>page.locator('[data-engineering-section="Pipe1"]').evaluate(svg=>({
+    body:[...svg.querySelectorAll('circle,line,polygon')].map(n=>[n.tagName,n.getAttribute('x1'),n.getAttribute('y1'),n.getAttribute('x2'),n.getAttribute('y2'),n.getAttribute('cx'),n.getAttribute('cy'),n.getAttribute('r'),n.getAttribute('points')]),
+    labels:[...svg.querySelectorAll('text[data-pipetools-source-backed="true"]')].map(n=>[n.textContent,n.getAttribute('x'),n.getAttribute('y'),n.getAttribute('data-pipetools-fact-path')])
+   }));
+   const geometryBefore=await geometrySignature();
+   await sizeControl.selectOption('original');
+   await sizeControl.selectOption('20');
+   assert.deepEqual(await geometrySignature(),geometryBefore,'font preference must preserve engineering geometry and anchors');
+   assert.equal(await page.evaluate(()=>localStorage.getItem('pipetools.nativeDimensionSize.v1')),'20');
+   await sizeControl.selectOption('auto');
    await page.locator('[data-detail-action="svg-zoom-in"]').click();
    const savedScale=await page.locator('#source-svg-panel').getAttribute('data-svg-scale');
    assert.ok(Number(savedScale)>0);

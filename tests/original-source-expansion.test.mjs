@@ -51,7 +51,7 @@ test('15 actual DXFs reproduce exact committed linework and bindings',()=>{
   }
   lines+=src.length;
  }
- assert.equal(lines,2827);assert.equal(slots,23);console.log('ORIGINAL_DXF',lines,'BOUND_SLOTS',slots);
+ assert.equal(lines,2827);assert.equal(slots,25);console.log('ORIGINAL_DXF',lines,'BOUND_SLOTS',slots);
 });
 test('every real forged fitting and lug valve maps to its own source family; unknown reducers remain explicit',()=>{
  let expanded=0,unknown=0,total=0;const counts={};

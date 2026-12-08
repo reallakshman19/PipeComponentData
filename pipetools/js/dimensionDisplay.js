@@ -30,6 +30,8 @@ export function dimensionFacts(row = {}) {
     ['Bolt size', 'boltSizeMm', 'boltSize', 'isoBoltSizeMm', 'dimensions.boltSizeMm', 'dimensions.boltSize', 'bolting.boltSizeMm'],
     ['Paddle Length', 'paddleLengthMm', 'handleLengthMm', 'dimensions.paddleLengthMm', 'dimensions.handleLengthMm'],
     ['C-E', 'centerToEndMm', 'ctrToEndMm', 'dimensions.centerToEndMm'],
+    ['Female C-E', 'dimensions.femaleCenterToEndMm'],
+    ['Male C-E', 'dimensions.maleCenterToEndMm'],
     ['Dev. len', 'developedLengthMm', 'devLenMm', 'dimensions.developedLengthMm'],
     ['Over cap', 'overCapMm', 'overallCapMm', 'dimensions.overCapMm', 'dimensions.overallCapMm'],
     ['Over cap E1', 'overCapE1Mm', 'dimensions.overCapE1Mm'],
@@ -60,7 +62,14 @@ export function dimensionFacts(row = {}) {
     ['Mating bore', 'matingFlangeBoreMm', 'dimensions.matingFlangeBoreMm'],
     ['Center to Center', 'centerToCenterMm', 'dimensions.centerToCenterMm'],
   ];
-  return specs.map(([label, ...paths]) => makeFact(label, firstPathValue(row, paths), unitFor(label))).filter(Boolean);
+  return specs.map(([label, ...paths]) => {
+    const match = firstPathValue(row, paths);
+    // Existing normalized socket-weld packs use odMm for the original SocketDia column.
+    // Preserve the stored path for compatibility; never present a socket bore as body OD.
+    const sourceColumn = match && readPath(row, match.path)?.sourceColumn;
+    const display = label === 'OD' && row.endType === 'SOCKET_WELD' && sourceColumn === 'SocketDia' ? 'Socket dia' : label;
+    return makeFact(display, match, unitFor(display));
+  }).filter(Boolean);
 }
 
 export function weightFacts(row = {}) {

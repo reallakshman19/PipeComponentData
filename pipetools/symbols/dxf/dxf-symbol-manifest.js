@@ -701,9 +701,8 @@ globalThis.DXF_SYMBOL_MANIFEST = {
       "sourceRepositoryPath": "docs/Pipedata/Database/Ftsc/Ftsc5.dxf",
       "sourceBlob": "298f054a6bdebcf757e3fd818b1de57bb08abc21",
       "quality": "DXF_DERIVED",
-      "referenceOnly": true,
       "notes": [
-        "Original CAD body linework, not to scale for selected row. Unverified dimensions shown in DB panel only."
+        "Original CAD body linework, NTS. Female A and male J centre-to-end values bind to separate original DXF witness spans."
       ]
     },
     {

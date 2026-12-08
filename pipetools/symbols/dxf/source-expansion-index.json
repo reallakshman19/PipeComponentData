@@ -174,12 +174,55 @@
     "subtype": "STREET_ELBOW_90",
     "endType": "THREADED",
     "title": "Threaded street elbow",
-    "dimensions": [],
+    "dimensions": [
+      {
+        "label": "Female C-E",
+        "path": "dimensions.femaleCenterToEndMm",
+        "prefix": "A ",
+        "anchor": [
+          1256,
+          590.36
+        ],
+        "align": "start",
+        "region": [
+          928,
+          439,
+          1252,
+          742
+        ]
+      },
+      {
+        "label": "Male C-E",
+        "path": "dimensions.maleCenterToEndMm",
+        "prefix": "J ",
+        "anchor": [
+          960,
+          180
+        ],
+        "region": [
+          788,
+          177,
+          1132,
+          318
+        ]
+      }
+    ],
     "family": "FITTING",
     "sourceBlob": "298f054a6bdebcf757e3fd818b1de57bb08abc21",
     "bodyCount": 217,
     "sourceCount": 238,
-    "bindings": [],
+    "bindings": [
+      {
+        "label": "Female C-E",
+        "path": "dimensions.femaleCenterToEndMm",
+        "lines": 10
+      },
+      {
+        "label": "Male C-E",
+        "path": "dimensions.maleCenterToEndMm",
+        "lines": 9
+      }
+    ],
     "ignored": {}
   },
   {

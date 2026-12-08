@@ -1,0 +1,86 @@
+{
+  "version": "PipeToolsSvgSlotBinding.v2",
+  "sourceCode": "Ftsc5",
+  "strategy": "populate-native-svg-text",
+  "coordinateSpace": "source-svg-viewBox",
+  "confidenceThreshold": 0.85,
+  "description": "Original DXF coordinate bindings; unverified facts remain in specification panel.",
+  "slots": {
+    "Female C-E": {
+      "semanticLabel": "Female C-E",
+      "displayLabel": "Female C-E",
+      "labelText": [
+        "Female C-E"
+      ],
+      "preferredValueKeys": [
+        "dimensions.femaleCenterToEndMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "A ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Female C-E"
+      ],
+      "target": {
+        "targetBox": [
+          1191.79709375,
+          -611.7609687500001,
+          1320.20290625,
+          -568.95903125
+        ],
+        "valueAnchor": {
+          "x": 1256,
+          "y": -590.36,
+          "textAnchor": "start",
+          "dominantBaseline": "central",
+          "fontSize": 21
+        },
+        "geometryBox": [
+          928,
+          -742,
+          1252,
+          -439
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    },
+    "Male C-E": {
+      "semanticLabel": "Male C-E",
+      "displayLabel": "Male C-E",
+      "labelText": [
+        "Male C-E"
+      ],
+      "preferredValueKeys": [
+        "dimensions.maleCenterToEndMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "J ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Male C-E"
+      ],
+      "target": {
+        "targetBox": [
+          895.7970937499999,
+          -201.40096875000003,
+          1024.20290625,
+          -158.59903124999997
+        ],
+        "valueAnchor": {
+          "x": 960,
+          "y": -180,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 21
+        },
+        "geometryBox": [
+          788,
+          -318,
+          1132,
+          -177
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    }
+  }
+}
