@@ -86,6 +86,11 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
     },
   }));
 
+  const contact=line.supportContact??g.supportContact;
+  if(contact?.enabled===true)for(const n of nodes)if(n.restraint==='SUPPORT'){
+    n.meta.sketcherSupport.restraint={};
+    n.meta.contacts=[{axis:'z',sign:1,gapMm:contact.gapMm??0,frictionCoefficient:contact.frictionCoefficient??0}];
+  }
   const segments = [];
   for (let i = 1; i < nodes.length; i += 1) {
     segments.push({

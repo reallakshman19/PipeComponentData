@@ -24,3 +24,17 @@ test('planarity does not depend on global Cartesian orientation',()=>{
  assert.equal(classifyGeometryApplicability(g).isPlanar,true);
  assert.equal(classifyGeometryApplicability({...g,nodes:[...g.nodes,{id:'D',x:1,y:2,z:3}]}).isPlanar,false);
 });
+
+import {closestSegments,displacedMemberPoint,rackEnvelopeWidth,clearanceModel,minimumClearance} from '../src/engine/rack/clearance.js';
+test('true segment clearance rejects bounding-box false collision',()=>{
+ const h=closestSegments([0,0,0],[100,100,0],[0,100,10],[40,60,10]);
+ near(h.distanceMm,Math.sqrt(300));near(h.s,.5);near(h.t,1);
+ const c=closestSegments([0,0,0],[100,0,0],[50,-50,20],[50,50,20]);near(c.distanceMm,20);near(c.s,.5);near(c.t,.5);
+});
+test('operating clearance includes beam deflection and flange width respects rack centre',()=>{
+ const a={id:'A',x:0,y:0,z:0},b={id:'B',x:1000,y:0,z:0};
+ const p=displacedMemberPoint(a,b,[0,0,0,0,0,0],[0,0,0,0,0,0],.5,{EI:1e10,distributedLoad:[0,0,-1]});
+ near(Math.abs(p[2]),1000**4/(384*1e10));
+ const w=rackEnvelopeWidth([{id:'P',tier:1,x_mm:502.35,odMm:406.4,insulationThk:0,flangeOdMmResolved:650}],{gussetGap_mm:0});
+ near(w.requiredCenteredWidthMm,1654.7);
+});

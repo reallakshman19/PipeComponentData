@@ -1,18 +1,9 @@
+import { clearanceModel,minimumClearance,rackEnvelopeWidth } from './clearance.js';
 import { MM_PER_FT, UNIT_CONTRACTS } from '../units.js';
 import { projectRackLineToCanonical } from '../adapters/rackToCanonical.js';
 import { solveSpatialFrameKernel } from '../frame/solveSpatialFrame.js';
 import { solvePipeRackKernel } from './loopOrder.js';
 import { solveRackLayoutKernel } from './rackLayout.js';
-
-function segDist3D(a1, a2, b1, b2) {
-  let q = 0;
-  for (let i = 0; i < 3; i += 1) {
-    const lo = Math.max(Math.min(a1[i], a2[i]), Math.min(b1[i], b2[i]));
-    const hi = Math.min(Math.max(a1[i], a2[i]), Math.max(b1[i], b2[i]));
-    q += Math.max(0, lo - hi) ** 2;
-  }
-  return Math.sqrt(q);
-}
 
 export function solveRackProjectKernel(project = {}, assets = {}) {
   const lines = project.lines || [];
@@ -64,10 +55,12 @@ export function solveRackProjectKernel(project = {}, assets = {}) {
     startMm += baySpanFt * MM_PER_FT;
   }
 
-  const frameResults = {};
+  const frameResults = {},coldFrameResults={},failedLines=[];
   const supportGroups = {};
   for (const [id, model] of Object.entries(geometries)) {
-    const res = solveSpatialFrameKernel(model, { accelerationMmS2: g.accelerationMmS2 ?? [0, 0, -9806.65], ...(g.frameSettings || {}) });
+    const settings={accelerationMmS2:g.accelerationMmS2??[0,0,-9806.65],...(g.frameSettings||{})};
+    let res;try{res=solveSpatialFrameKernel(model,settings);}catch(e){failedLines.push(id);warnings.push(id+': '+e.message);continue;}
+    if(g.compareColdState===true){try{coldFrameResults[id]=solveSpatialFrameKernel(model,{...settings,thermalEnabled:false});}catch(e){warnings.push(id+' cold: '+e.message);}}
     frameResults[id] = res;
     warnings.push(...(res.warnings ?? []).map(message => `${id}: ${message}`));
     for (const n of model.nodes) {
@@ -75,43 +68,40 @@ export function solveRackProjectKernel(project = {}, assets = {}) {
       if (!grp) continue;
       const r = res.results.nodeResults[n.id]?.reaction;
       if (!r) continue;
-      const f = supportGroups[grp] ??= { id: grp, stationMm: n.x, elevationMm: n.z, forceN: [0, 0, 0], momentNmm: [0, 0, 0], contributors: [] };
+      const f = supportGroups[grp] ??= { id: grp, stationMm: n.x, elevationMm: n.z, forceN: [0, 0, 0], momentNmm: [0, 0, 0], contributors: [],pipeOnRackForceN:[0,0,0],pipeOnRackMomentNmm:[0,0,0] };
       const y = n.y;
       const transferred = [r[3] + y * r[2], r[4], r[5] - y * r[0]];
       for (let i = 0; i < 3; i += 1) {
         f.forceN[i] += r[i];
         f.momentNmm[i] += transferred[i];
+        f.pipeOnRackForceN[i]-=r[i];f.pipeOnRackMomentNmm[i]-=transferred[i];
       }
       f.contributors.push({ lineId: id, nodeId: n.id, x_mm: n.x, y_mm: n.y, z_mm: n.z, reaction: r });
     }
   }
 
-  const clearancePairs = [];
-  const ids = Object.keys(geometries);
-  for (let i = 0; i < ids.length; i += 1) {
-    for (let j = i + 1; j < ids.length; j += 1) {
-      const a = geometries[ids[i]];
-      const b = geometries[ids[j]];
-      const an = new Map(a.nodes.map((n) => [n.id, [n.x, n.y, n.z]]));
-      const bn = new Map(b.nodes.map((n) => [n.id, [n.x, n.y, n.z]]));
-      let minClear = Infinity;
-      let critical = null;
-      for (const sx of a.segments) {
-        for (const sy of b.segments) {
-          const d = segDist3D(an.get(sx.startNodeId), an.get(sx.endNodeId), bn.get(sy.startNodeId), bn.get(sy.endNodeId))
-            - (sx.meta.od_mm + sy.meta.od_mm) / 2 - (sx.meta.insulationMm || 0) - (sy.meta.insulationMm || 0);
-          if (d < minClear) { minClear = d; critical = [sx.id, sy.id]; }
-        }
-      }
-      clearancePairs.push({ a: ids[i], b: ids[j], minimumClearanceMm: minClear, criticalSegments: critical, requestedClearanceMm: clearance });
-      if (minClear < clearance) warnings.push(`${ids[i]}/${ids[j]}: 3D static clearance ${minClear.toFixed(0)}mm < ${clearance}mm.`);
-    }
+  const clearancePairs=[],ids=Object.keys(geometries),samples=g.clearanceSubdivisions??8;
+  if(!Number.isInteger(samples)||samples<1||samples>64)throw Error('Clearance subdivisions must be 1–64.');
+  const models=Object.fromEntries(ids.map(id=>[id,{static:clearanceModel(geometries[id]),operating:frameResults[id]?.status==='CALCULATED'?clearanceModel(geometries[id],frameResults[id],samples):null,cold:coldFrameResults[id]?.status==='CALCULATED'?clearanceModel(geometries[id],coldFrameResults[id],samples):null}]));
+  for(const [id,m] of Object.entries(models))for(const v of Object.values(m))if(v)warnings.push(...v.warnings.map(w=>id+': '+w));
+  for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){
+    const a=ids[i],b=ids[j],states={};
+    for(const key of ['static','operating','cold'])if(models[a][key]&&models[b][key])states[key]=minimumClearance(models[a][key],models[b][key]);
+    const valid=Object.entries(states).filter(([,v])=>v&&Number.isFinite(v.clearanceMm));
+    const governing=valid.reduce((best,x)=>!best||x[1].clearanceMm<best[1].clearanceMm?x:best,null);
+    const min=governing?.[1].clearanceMm??null;
+    clearancePairs.push({a,b,minimumClearanceMm:min,criticalSegments:governing?.[1].criticalSegments??null,governingState:governing?.[0]??null,states,requestedClearanceMm:clearance,basis:'SAMPLED_DEFORMED_CENTRELINE_PIPE_AND_INSULATION'});
+    if(min!==null&&min<clearance)warnings.push(a+'/'+b+': '+governing[0]+' clearance '+min.toFixed(1)+' mm < '+clearance+' mm.');
+    if(!states.operating)warnings.push(a+'/'+b+': operating displacement clearance unavailable.');
   }
+  const envelope=rackEnvelopeWidth(layout.layout,ss);
+  if(envelope.requiredCenteredWidthMm>layout.width_mm+1e-6)warnings.push('Conservative centered flange/insulation envelope requires '+envelope.requiredCenteredWidthMm.toFixed(1)+' mm versus legacy width '+layout.width_mm.toFixed(1)+' mm.');
+  warnings.push('Clearance uses pipe/insulation centreline distances and sampled deformed curves, not swept motion or local flange collision. Flange station data are required for local flange checks.');
 
   const totalMassKg = Object.values(frameResults).reduce((s, r) => s + (r.results?.totalMassKg ?? 0), 0);
   const totalSupportForceN = Object.values(supportGroups).reduce((acc, grp) => acc.map((v, i) => v + grp.forceN[i]), [0, 0, 0]);
   const maxResidual = Math.max(0, ...Object.values(frameResults).map((r) => r.residualMetrics?.freeResidualMax ?? 0));
-  const status = Object.keys(frameResults).length === lines.length && layout.status !== 'NOT_QUALIFIED' ? 'CALCULATED'
+  const status = Object.keys(frameResults).length === lines.length && !failedLines.length && Object.values(frameResults).every(r=>r.status==='CALCULATED') && layout.status !== 'NOT_QUALIFIED' ? 'CALCULATED'
     : Object.keys(frameResults).length ? 'PARTIAL' : 'UNDEFINED';
 
   return {
@@ -122,6 +112,6 @@ export function solveRackProjectKernel(project = {}, assets = {}) {
     warnings: [...new Set(warnings)],
     residualMetrics: { freeResidualMax: maxResidual },
     formulaIds: ['PIPERACK_LOOP_ORDER', 'EULER_BERNOULLI_3D_12X12', 'RACK_BENT_LOAD_TRANSFER'],
-    results: { layout, bayResults, geometries, frameResults, supportGroups, clearancePairs, totalMassKg, totalSupportForceN },
+    results: { layout,bayResults,geometries,frameResults,coldFrameResults,supportGroups,clearancePairs,envelope,failedLines,totalMassKg,totalSupportForceN },
   };
 }
