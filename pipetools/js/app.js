@@ -4,6 +4,7 @@ import { disposeBundleMain } from './bundle/bundleView.js';
 import { getDbFamilies, loadDbIndex } from './db/dbIndex.js';
 import { toBundleHandoff, toPipeSpanHandoff } from './handoff/pipeHandoff.js';
 import { loadComponentRows } from './loaders/componentLoader.js';
+import {loadSpanComponentCatalog} from './pipeSpan/componentCatalog.js';
 import { applySearchResultToState, runPipeSpecSearch } from './pipespecAdapters.js';
 import { filterPipeSpecRows } from './pipespecFilters.js';
 import { actionFromFilterKey, createInitialPipeSpecState, reducePipeSpecState, selectedRowForId } from './pipespecState.js';
@@ -97,12 +98,7 @@ const actions = {
   toggleTableCols() { state.tablePrefs.showAllColumns = !state.tablePrefs.showAllColumns; requestRender(); },
   toggleTableDensity() { state.tablePrefs.compact = !state.tablePrefs.compact; requestRender(); },
   setPipeSpecLayout(layout) { state.tablePrefs.layout = layout; requestRender(); },
-  async loadSpanComponentCatalog(){
-    if(state.spanComponentLoading)return;
-    state.spanComponentLoading=true;
-    try{const results=await Promise.all(['VALVE','FLANGE','FITTING'].map(component=>loadComponentRows(component,{root:DATA_ROOT,dbIndex:state.dbIndex})));state.spanComponentRows=results.flatMap(r=>r.rows??[]);}
-    finally{state.spanComponentLoading=false;requestRender();}
-  },
+  loadSpanComponentCatalog(){return loadSpanComponentCatalog(state,DATA_ROOT,requestRender);},
   updateSpanInput(next) {
     const merged = { ...state.spanInput, ...next };
     if (JSON.stringify(merged) === JSON.stringify(state.spanInput)) return;

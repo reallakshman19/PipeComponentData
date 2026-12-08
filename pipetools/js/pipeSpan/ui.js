@@ -92,7 +92,7 @@ function inputPanel(input,row,pipeRows) {
   return `<section class="pipe-span-card">
     <div class="pipe-span-detail-head"><h4>Inputs</h4><button class="primary" id="span-calc" type="button">Calculate Span</button></div>
     <div class="input-grid pipe-span-inputs">
-      <label>Geometry source<select id="span-geometrySource">${options(['LEGACY','DB'],input.geometrySource??'LEGACY')}</select></label>
+      <label>Geometry source<select id="span-geometrySource" data-catalog-count="${pipeRows.length}">${options(['LEGACY','DB'],input.geometrySource??'LEGACY')}</select></label>
       <label>NPS<select id="span-nps">${options(uniqueNps, input.nps, Number)}</select></label>
       <label>Schedule<select id="span-schedule">${options(schedules, input.schedule)}</select></label>
       <label>OD (mm)<input id="span-odMm" type="number" step="any" value="${esc(row.odMm)}"></label>

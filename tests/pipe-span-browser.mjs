@@ -29,8 +29,10 @@ try{
   await page.locator('[data-module="Pipe Span"]').click();
   await drawing.waitFor({state:'visible',timeout:30000});
   await select('#span-geometrySource','DB');
-  await page.waitForFunction(()=>Array.from(document.querySelectorAll('#span-nps option')).some(x=>x.value==='12'),null,{timeout:30000});
-  await select('#span-nps','12');await select('#span-schedule','40');
+  await page.waitForFunction(()=>Number(document.querySelector('#span-geometrySource')?.dataset.catalogCount)>0&&Array.from(document.querySelectorAll('#span-nps option')).some(x=>x.value==='12'),null,{timeout:30000});
+  await select('#span-nps','12');
+  await page.waitForFunction(()=>document.querySelector('#span-nps')?.value==='12'&&Array.from(document.querySelectorAll('#span-schedule option')).some(x=>x.value==='40'),null,{timeout:30000});
+  await select('#span-schedule','40');
   await page.waitForFunction(()=>Number(document.querySelector('#span-thicknessMm')?.value)===10.31);
   assert.equal(Number(await page.locator('#span-thicknessMm').inputValue()),10.31);
   await edit('#span-odMm',200);await edit('#span-thicknessMm',10);
@@ -75,4 +77,4 @@ try{
   await edit('#span-support-positions','0,6');await drawing.waitFor({state:'visible'});
   assert.deepEqual(errors,[]);
   console.log(JSON.stringify({status:'PASS',profile,checks:13,variableSections:true,componentLoads:true,independentSupports:true,weightNPerM:w,desktop:true,mobile:true,download:true,invalidGeometryNoStaleSvg:true}));
-}finally{await ctx.close();await new Promise(resolve=>server.close(resolve));}
+}catch(e){console.error('Pipe Span UI state',await page.evaluate(()=>({nps:document.querySelector('#span-nps')?.value,geometry:document.querySelector('#span-geometrySource')?.value,catalogCount:document.querySelector('#span-geometrySource')?.dataset.catalogCount,schedules:[...document.querySelectorAll('#span-schedule option')].map(x=>x.value),warning:[...document.querySelectorAll('.pipe-span-scroll .warn')].map(x=>x.textContent)})),errors);await page.screenshot({path:path.join(workspace,'pipe-span-failure.png'),fullPage:true}).catch(()=>{});throw e;}finally{await ctx.close();await new Promise(resolve=>server.close(resolve));}

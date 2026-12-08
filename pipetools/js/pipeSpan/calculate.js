@@ -37,7 +37,7 @@ export function normalizePipeSpanInput(userInput = {}, base = PIPE_SPAN_CONSTANT
   const nps = finiteInput(custom?.nps ?? input.nps);
   const schedule = String(custom?.schedule ?? input.schedule ?? '');
   const exact = PIPE_SPAN_ROWS.find(row => row.nps === nps && scheduleKey(row.schedule) === scheduleKey(schedule));
-  return { ...input, nps, schedule: custom ? schedule : exact?.schedule ?? schedule,
+  return { ...input, nps, schedule: custom ? schedule : input.geometrySource==='DB'?scheduleKey(schedule):exact?.schedule ?? schedule,
     customRow: custom ? { ...custom, nps, schedule } : null, showDetailed: Boolean(input.showDetailed) };
 }
 
