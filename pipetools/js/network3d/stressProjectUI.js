@@ -25,7 +25,7 @@ export function buildStressProject(draft,baseSettings={}){
       const prev=baseSettings.nodeOverrides?.[c.loadNode]?.loads??{};
       settings.nodeOverrides={[c.loadNode]:{loads:{...prev,[c.loadDof]:c.loadValue}}};
     }
-    if(c.loadTerms?.length)settings.nodeLoadTerms=c.loadTerms.filter(t=>t.nodeId&&t.dof&&Number.isFinite(t.value));
+    if(c.loadTerms?.length)settings.nodeLoadTerms=c.loadTerms.map(t=>({...t}));
     return {id:c.id,kind:c.kind,settings};
   });
   const connections=(draft.nozzles??[]).map(n=>({id:n.id,nodeId:n.nodeId,...(n.loadSource==='MEMBER_END'?{memberId:n.memberId,memberEnd:n.memberEnd??'START'}:{}),pointMm:[n.px,n.py,n.pz],orientation:{radial:[n.rx,n.ry,n.rz],longitudinal:[n.lx,n.ly,n.lz]},

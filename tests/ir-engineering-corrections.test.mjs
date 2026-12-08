@@ -424,3 +424,32 @@ test('stress project UI builds executable cases and leaves absent engineering da
   const html=renderStressProjectPanel(state,g,noGravity);assert.match(html,/Calculate stress project/);assert.match(html,/Member-specific stress basis/);assert.match(html,/Add nozzle connection/);
   const blank=buildStressProject(initialStressDraft(),noGravity);assert.equal(blank.frameSettings.pressure,undefined);assert.equal(blank.stressBasis.hotAllowableMPa,undefined);
 });
+
+import { recoverPressureCombined } from '../src/engine/frame/pressureStress.js';
+import { fromFrameMemberEnd } from '../src/engine/equipment/wrench3d.js';
+test('pressure plus simply supported distributed bending recovers the analytical interior maximum',()=>{
+  const L=1000,q=1,A=contactA,Z=contactI/50;
+  const p=cylinderPressureStress({odMm:100,wallMm:5,internalMPa:10});
+  const pressure={stress:p,axialMembraneMPa:p.closedEndAxialMPa};
+  const peak=recoverPressureCombined({lengthMm:L,offsetMm:0,endForces:[0,q*L/2,0,0,0,0,0,q*L/2,0,0,0,0],distributedLoad:[0,-q,0],pointLoads:[]},{A,Z,nominalOD:100},pressure);
+  const b=q*L*L/(8*Z)*.9,h=p.inner.hoopMPa,rad=p.inner.radialMPa;
+  near(peak.positionMm,500);assert.equal(peak.result.governing.surface,'INNER');
+  near(peak.result.governing.vonMisesMPa,Math.sqrt(b*b+.75*(h-rad)**2));
+});
+test('physical nozzle member-end extraction preserves signed local/global force and moment',()=>{
+  const g=pressureGeom();g.nodes[1].meta.loads={z:-1000};
+  const r=solveSpatialFrameKernel(g,{...noGravity,loadCase:'MECHANICAL_ONLY'});
+  const w=fromFrameMemberEnd(r,g,'P','START');
+  near(w.forceN[2],-1000);near(w.momentNmm[1],1e6);assert.deepEqual(w.pointMm,[0,0,0]);
+  const g2=arcBenchmark(),f=solveSpatialFrameKernel(g2,{...noGravity,arcMaxAngleDeg:5});
+  const arc=fromFrameMemberEnd(f,g2,'E','START');near(arc.momentNmm[2],1e6,.001);
+});
+test('multiple case nodal terms retain base loads and honor explicit add/replace order',()=>{
+  const g=pressureGeom();g.nodes[1].meta.loads={x:200,y:100};
+  const settings={...noGravity,loadCase:'MECHANICAL_ONLY',nodeLoadTerms:[
+    {nodeId:'B',dof:'y',value:400,mode:'ADD'},{nodeId:'B',dof:'y',value:-100,mode:'REPLACE'},
+    {nodeId:'B',dof:'y',value:600,mode:'ADD'},{nodeId:'B',dof:'x',value:300,mode:'ADD'}]};
+  const r=solveSpatialFrameKernel(g,settings);near(r.results.nodeResults.A.reaction[0],-500);near(r.results.nodeResults.A.reaction[1],-500);
+  near(r.results.nodeResults.A.reaction[5],-500000);
+  assert.throws(()=>solveSpatialFrameKernel(g,{...settings,nodeLoadTerms:[{nodeId:'missing',dof:'x',value:1}]}),/target not found/);
+});
