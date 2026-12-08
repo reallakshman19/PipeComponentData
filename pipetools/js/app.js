@@ -293,7 +293,6 @@ function render() {
   if (state.activeModule === 'PipeSpec DB') applyValveCanvasPolicy(state.selectedRow);
 }
 
-
 async function showFatal(error) {
   console.error(error);
   document.body.innerHTML = `<pre style="white-space:pre-wrap;color:#fee2e2;background:#111827;padding:24px;min-height:100vh">PipeTools failed to start\n\n${error?.stack || error?.message || error}</pre>`;

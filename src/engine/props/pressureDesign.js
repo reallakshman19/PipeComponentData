@@ -16,7 +16,7 @@ export function straightPipePressureDesign(input={}){
  const inverse=effective!=null&&effective>0&&D-2*Y*effective>0?2*S*E*W*effective/(D-2*Y*effective):null;
  const capacity=!invalidWall&&finite(inverse)&&effective<D/6&&inverse/(S*E)<=0.385?inverse:null;
  if(!invalidWall&&effective!==null&&capacity===null)warnings.push('Pressure capacity is outside the straight-pipe equation applicability; special consideration required.');
- return {status:invalidWall?'UNDEFINED':effective!==null&&effective<t?'FAILED':warnings.length?'PARTIAL':effective===null?'CALCULATED':'PASSED',pressureThicknessMm:t,requiredNominalMm:required,effectiveWallMm:effective,pressureCapacityMPa:capacity,utilization:finite(wall)&&wall>0?required/wall:null,warnings,formula:'t=P*D/[2*(S*E*W+P*Y)]',source:input.source??null};
+ return {status:invalidWall?'UNDEFINED':effective!==null&&effective<t?'FAILED':warnings.length?'PARTIAL':effective===null?'CALCULATED':'PASSED',pressureThicknessMm:t,requiredNominalMm:required,effectiveWallMm:invalidWall?null:effective,pressureCapacityMPa:capacity,utilization:!invalidWall&&finite(wall)&&wall>0?required/wall:null,warnings,formula:'t=P*D/[2*(S*E*W+P*Y)]',source:input.source??null};
 }
 export function pressureMembrane({pressureMPa:P,odMm:D,wallMm:t}={}){
  if(![P,D,t].every(finite)||P<0||D<=0||t<=0||2*t>=D)return null;
