@@ -32,7 +32,7 @@ export function renderPhysicalBeamSvg(model,result,theme='dark'){
   if(!p)return '<p class="muted">Physical diagram unavailable until the declared beam has a calculated solution.</p>';
   const light=theme==='light',fg=light?'#172033':'#dce7f4',muted=light?'#475569':'#9fb2c7',grid=light?'#cbd5e1':'#34465c',blue=light?'#0369a1':'#38bdf8',green=light?'#166534':'#86efac',red=light?'#b91c1c':'#fb7185',amber=light?'#92400e':'#fbbf24';
   const W=960,H=p.extremes.stressMPa?790:660,left=135,right=890,axis=120,x=z=>left+(right-left)*z/p.endMm;
-  const pieces=[svgEl('rect',{width:W,height:H,fill:light?'#fff':'#0b1421',stroke:grid}),label(18,24,'PIPE SPAN | ACTUAL BEAM RESPONSE',fg,{'font-size':16,'font-weight':700}),label(18,43,'Gravity plane · horizontal chainage to scale · force downward positive · displacement upward positive',muted)];
+  const pieces=[svgEl('rect',{'data-beam-background':'true',width:W,height:H,fill:light?'#fff':'#0b1421',stroke:grid}),label(18,24,'PIPE SPAN | ACTUAL BEAM RESPONSE',fg,{'font-size':16,'font-weight':700}),label(18,43,'Gravity plane · horizontal chainage to scale · force downward positive · displacement upward positive',muted)];
   const arrow=(xx,y1,y2,color)=>{
     const sign=Math.sign(y2-y1)||1;
     return line(xx,y1,xx,y2,color,{'stroke-width':1.5})+path('M '+(xx-4)+' '+(y2-sign*7)+' L '+xx+' '+y2+' L '+(xx+4)+' '+(y2-sign*7),color);
@@ -74,6 +74,7 @@ export function renderPhysicalBeamSvg(model,result,theme='dark'){
   if(last&&p.endMm>last.chainageMm){const xx=x(last.chainageMm);pieces.push(line(xx,231,right,231,grid),label((xx+right)/2,228,fmt((p.endMm-last.chainageMm)/1000)+' m OH',muted,{'text-anchor':'middle'}));}
   const panels=[['shearN','SFD','kN',1000,290,blue],['momentNmm','BMD','kN·m',1e6,420,red],['displacementMm','DEFLECTION','mm',1,550,green],['stressMPa','BENDING STRESS','MPa',1,680,amber]].filter(([k])=>p.extremes[k]);
   for(const [k,title,unit,div,y,col] of panels){
+    const panelStart=pieces.length;
     const {min,max}=p.extremes[k],scale=Math.max(Math.abs(min[k]),Math.abs(max[k]),1e-12),py=v=>y-42*v/scale;
     pieces.push(label(18,y-43,title,fg,{'font-weight':700}),label(18,y-25,'('+unit+')',muted),label(18,y+3,'0',muted),line(left,y,right,y,grid));
     for(const s of p.supports)pieces.push(line(x(s.chainageMm),y-47,x(s.chainageMm),y+47,grid,{'stroke-dasharray':'3 4'}));
@@ -88,7 +89,8 @@ export function renderPhysicalBeamSvg(model,result,theme='dark'){
       pieces.push(svgEl('circle',{cx:xx,cy:yy,r:3,fill:col,'data-extreme':which,'data-series':k,'data-value':pt[k],'data-chainage-mm':pt.chainageMm}));
     }
     pieces.push(label(left,y+60,'Min '+fmt(min[k]/div)+' @ '+fmt(min.chainageMm/1000)+' m · Max '+fmt(max[k]/div)+' @ '+fmt(max.chainageMm/1000)+' m',col));
+    pieces.push(svgEl('g',{'data-diagram-panel':k,'data-panel-y':y},pieces.splice(panelStart).join('')));
   }
-  pieces.push(label(left,H-19,'0 m',muted),label(right,H-19,fmt(p.endMm/1000)+' m',muted,{'text-anchor':'end'}),label(18,H-19,'Independent vertical scales',muted));
-  return svgCard(pieces.join(''),'Actual beam elevation, reactions, shear, moment and deflection','0 0 '+W+' '+H).replace('<svg ','<svg data-beam-end-mm="'+p.endMm+'" data-beam-left="'+left+'" data-beam-right="'+right+'" ');
+  pieces.push(svgEl('g',{'data-beam-footer':'true'},label(left,H-19,'0 m',muted)+label(right,H-19,fmt(p.endMm/1000)+' m',muted,{'text-anchor':'end'})+label(18,H-19,'Independent vertical scales',muted)));
+  return svgCard(pieces.join(''),'Actual beam elevation, reactions, shear, moment and deflection','0 0 '+W+' '+H).replace('<svg ','<svg data-full-height="'+H+'" data-beam-end-mm="'+p.endMm+'" data-beam-left="'+left+'" data-beam-right="'+right+'" ');
 }

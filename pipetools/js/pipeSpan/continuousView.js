@@ -1,67 +1,40 @@
-import {recoverSectionStress,recoverSupportBearing} from './variableSections.js';
-import {renderVariableSectionInputs,bindVariableSectionEvents} from './variableSectionView.js';
+import {renderVariableSectionRegions,bindVariableSectionEvents} from './variableSectionView.js';
 import { renderPhysicalBeamSvg } from '../svg/pipeSpanPhysical.js';
 import {analyzeSpan} from './spanAnalysis.js';
 import {renderDrawingTools} from './drawingTools.js';
-import { buildContinuousSpanModel, mapSectionLineToSpanPatch } from './continuousModel.js';
+import { mapSectionLineToSpanPatch } from './continuousModel.js';
 export { mapSectionLineToSpanPatch } from './continuousModel.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
-export function renderContinuousSpanSection(state, pipeSpanResult,analysis=analyzeSpan(state.spanInput,{pipeRows:state.pipeCatalogRows??[],componentRows:state.spanComponentRows??[]},pipeSpanResult)) {
-  const sdLines = state.sectionDesigner?.lines || [];
-  const linkedId = state.spanInput?.linkedSectionLineId || '';
-  const model=analysis.model;
-  const {spansCsv,overhangM,supports,sections,pointLoads,warnings}=model;
-  const res=analysis.result;
-  const r=res;
-  const stresses=recoverSectionStress(model,r),peak=stresses.peakStress,governing=stresses.peakUtilization;
-  const bendingMPa=peak?Math.abs(peak.stressMPa):null;
-  const absDeflectionMm=r.maxDisplacement?Math.abs(r.maxDisplacement.displacementMm):null;
-  const relSet = new Set(r.releasedSiteIds || []);
-  const rows = supports.map((s) => {
-    const val = r.reactionsBySiteId?.[s.siteId];
-    const displacement = r.supportDisplacementsMm?.[s.siteId];
-    const lifted = relSet.has(s.siteId);
-    const bearing=recoverSupportBearing(model,s,val);
-    return `<tr><td class="mono">${esc(s.siteId==='S1 (Anchor)'?'S1':s.siteId)}</td><td class="mono">${(s.chainageMm / 1000).toFixed(2)} m</td><td class="mono">${val != null ? val.toFixed(1) : '—'} N</td><td class="mono">${displacement != null ? displacement.toFixed(3) : '—'}</td><td><span class="chip">${lifted ? 'LIFT-OFF (0 N)' : val == null ? 'Not calculated' : s.twoWay ? '2-Way' : 'Bearing'}</span></td><td>${bearing==null?'—':bearing.stressMPa.toFixed(3)}${bearing&&bearing.stressMPa>bearing.allowableMPa?' ⚠':''}${bearing?.transition?' (worst adjacent side)':''}</td><td><input type="checkbox" data-support-id="${esc(s.siteId)}" data-support-field="twoWay" ${s.twoWay?'checked':''}></td><td><input type="checkbox" data-support-id="${esc(s.siteId)}" data-support-field="fixedRotation" ${s.fixedRotation?'checked':''}></td><td>${supportInput(s,'gapMm',s.gapMm??0)}</td><td>${supportInput(s,'settlementMm',s.settlementMm??0)}</td><td>${supportInput(s,'stiffnessNPerMm',s.stiffnessNPerMm??'','Rigid')}</td></tr>`;
-  }).join('');
-
-  const linkOpts = ['<option value="">Standalone Inputs</option>']
-    .concat(sdLines.map((l) => `<option value="${esc(l.id)}" ${linkedId === l.id ? 'selected' : ''}>Sync ${esc(l.id)} (${esc(l.sizeNps)}&quot; ${esc(l.service)})</option>`)).join('');
-
-  return `<section class="pipe-span-card" data-continuous-span="true">
-    <div class="pipe-span-detail-head">
-      <h4>Continuous Beam — Physical EI &amp; Lift-Off</h4>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <select id="span-section-sync" class="seg-select">${linkOpts}</select>
-        <label>Spans (m)<input id="span-cont-csv" type="text" value="${esc(spansCsv)}" style="width:100px" /></label>
-        <label>Overhang (m)<input id="span-cont-overhang" type="number" step="0.2" min="0" value="${esc(overhangM)}" style="width:70px" /></label>
-        <label>Support chainages (m; optional)<input id="span-support-positions" type="text" value="${esc(model.supportPositionsCsv)}" placeholder="Span endpoints" /></label>
-        <span class="chip">Solution: ${esc(res.status)} (${r.iterations ?? 0} iters)</span>
-      </div>
-    </div>
-    <div class="pipe-span-physical-actions"><span>Actual calculated beam · independent vertical scales</span>${res.status==='CALCULATED'?'<button type="button" id="span-export-svg">Download engineering SVG</button>':''}</div>
-    ${renderDrawingTools(model)}
-    <div class="pipe-span-physical-drawing">${renderPhysicalBeamSvg(model,res,state.settings?.theme??'dark')}</div>
-    <table class="pipe-span-table"><thead><tr><th>Support</th><th>Chainage</th><th>Reaction (N)</th><th>Vertical displacement (mm)</th><th>State</th><th>Local bearing estimate (MPa)</th><th>Two-way</th><th>Fix rotation</th><th>Gap (mm)</th><th>Settlement (mm)</th><th>Spring (N/mm)</th></tr></thead><tbody>${rows}</tbody></table>
-    ${linkedId?'<p class="muted">Linked line geometry is transferred as a snapshot. Rack anchor bays are not physical support spacing; enter actual supports here.</p>':''}
-    <p class="muted">Positive displacement/settlement is upward. Blank spring stiffness means a rigid vertical restraint. Positive force is downward. Local bearing estimate uses actual compression reaction and legacy indentation formula, not shell-code compliance. S1 is a two-way vertical support unless its rotational restraint is selected.</p>
-    ${renderVariableSectionInputs(state,model,pipeSpanResult)}
-    <details open><summary>Span stiffness and concentrated loads</summary>
-      <table class="pipe-span-table"><thead><tr><th>Span</th><th>EI multiplier</th></tr></thead><tbody>${model.bays.map((s,i)=>`<tr><td>${i+1}</td><td><input type="number" min="0.000001" step="any" data-span-ei="${i}" value="${esc(s.factor)}"></td></tr>`).join('')}</tbody></table>
-      <table class="pipe-span-table"><thead><tr><th>Chainage (m)</th><th>Force (N)</th><th></th></tr></thead><tbody>${pointLoads.map((p,i)=>`<tr><td><input type="number" step="any" data-point-index="${i}" data-point-field="chainageM" value="${esc(p.chainageM)}"></td><td><input type="number" step="any" data-point-index="${i}" data-point-field="forceN" value="${esc(p.forceN)}"></td><td><button type="button" data-point-delete="${i}">Remove</button></td></tr>`).join('')}</tbody></table>
-      <button type="button" id="span-point-add">Add point load</button>
-    </details>
-    ${r.maxMoment && r.maxDisplacement ? `<p>Peak bending moment: ${(r.maxMoment.momentNmm / 1e6).toFixed(3)} kN·m at ${(r.maxMoment.chainageMm/1000).toFixed(3)} m · Peak displacement: ${r.maxDisplacement.displacementMm.toFixed(3)} mm at ${(r.maxDisplacement.chainageMm/1000).toFixed(3)} m</p><p>Peak section bending stress: ${bendingMPa==null?'—':bendingMPa.toFixed(3)} MPa at ${peak?(peak.chainageMm/1000).toFixed(3):'—'} m · Governing local stress utilization: ${governing?(100*governing.utilization).toFixed(1)+'% ('+governing.sectionId+')':'—'} · Absolute displacement: ${absDeflectionMm.toFixed(3)} mm / ${pipeSpanResult.constants.allowableDeflectionMm} mm · Force imbalance: ${r.forceResidualN?.toExponential(2)??'—'} N · Moment imbalance: ${r.unresolvedMomentNmm?.toExponential(2)??'—'} N·mm</p>${(governing?.utilization??0)>1||absDeflectionMm>pipeSpanResult.constants.allowableDeflectionMm?'<p class="warn">One or more selected bending / deflection limits exceeded.</p>':''}` : ''}
-    ${(model.notices??[]).map(w=>`<p class="muted">${esc(w)}</p>`).join('')}
-    ${(warnings??[]).map(w=>`<p class="warn">${esc(w)}</p>`).join('')}
-    ${(r.warnings || []).map(w => `<p class="warn">${esc(w)}</p>`).join('')}
-  </section>`;
+const fmt=(v,d=3)=>Number.isFinite(v)?Number(v.toFixed(d)):'—';
+const table=(headers,rows)=>'<div class="span-table-scroll"><table class="pipe-span-table"><thead><tr>'+headers.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
+const tr=cells=>'<tr>'+cells.map(x=>'<td>'+x+'</td>').join('')+'</tr>';
+const kv=(k,v)=>'<div class="span-result-line"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>';
+export function renderContinuousSpanRegions(state, basis, analysis=analyzeSpan(state.spanInput,{pipeRows:state.pipeCatalogRows??[],componentRows:state.spanComponentRows??[]},basis)){
+  const {model,result:r,stress,supports}=analysis, {spansCsv,overhangM,pointLoads}=model;
+  const selected=state.spanInput?.linkedSectionLineId||'';
+  const linkOpts=['<option value="">Standalone</option>',...(state.sectionDesigner?.lines??[]).map(l=>'<option value="'+esc(l.id)+'" '+(selected===l.id?'selected':'')+'>Sync '+esc(l.id)+' ('+esc(l.sizeNps)+'&quot; '+esc(l.service)+')</option>')].join('');
+  const varRegions=renderVariableSectionRegions(state,model,basis);
+  const supportRows=supports.map((s,i)=>tr(['<button type="button" class="span-support-pick" data-span-support-pick="'+esc(s.siteId)+'">S'+(i+1)+'</button>',fmt(s.chainageMm/1000),s.released?'Lift-off':s.stiffnessNPerMm!=null?'Spring':s.twoWay?'2-way':'Bearing',fmt(s.reactionN==null?null:s.reactionN/1000)]));
+  const supportProperties=supports.map((s,i)=>'<section class="span-support-props" data-span-support-properties="'+esc(s.siteId)+'" hidden><h4>S'+(i+1)+' properties</h4><div class="span-fields"><label>Two-way <input type="checkbox" data-support-id="'+esc(s.siteId)+'" data-support-field="twoWay" '+(s.twoWay?'checked':'')+'></label><label>Fix rotation <input type="checkbox" data-support-id="'+esc(s.siteId)+'" data-support-field="fixedRotation" '+(s.fixedRotation?'checked':'')+'></label><label>Gap (mm)'+supportInput(s,'gapMm',s.gapMm??0)+'</label><label>Settlement (mm)'+supportInput(s,'settlementMm',s.settlementMm??0)+'</label><label>Spring (N/mm)'+supportInput(s,'stiffnessNPerMm',s.stiffnessNPerMm??'','Rigid')+'</label></div></section>').join('');
+  const supportsEditor='<div class="span-region-head"><h4>Support layout</h4></div><div class="span-fields"><label>Section line<select id="span-section-sync">'+linkOpts+'</select></label><label>Spans (m)<input id="span-cont-csv" value="'+esc(spansCsv)+'"></label><label>Overhang (m)<input id="span-cont-overhang" type="number" step="any" min="0" value="'+esc(overhangM)+'"></label><label>Support chainages (m)<input id="span-support-positions" value="'+esc(model.supportPositionsCsv)+'" placeholder="Span endpoints"></label></div>'+table(['ID','Position m','Type','R kN'],supportRows)+supportProperties+'<p class="span-small">Select a support to edit its properties.</p>';
+  const loads='<div class="span-region-head"><h4>Point forces</h4><button type="button" id="span-point-add">+ Force</button></div>'+table(['Chainage m','Force N',''],pointLoads.map((p,i)=>tr(['<input type="number" step="any" data-point-index="'+i+'" data-point-field="chainageM" value="'+esc(p.chainageM)+'">','<input type="number" step="any" data-point-index="'+i+'" data-point-field="forceN" value="'+esc(p.forceN)+'">','<button type="button" data-point-delete="'+i+'">Remove</button>'])))+varRegions.components;
+  const stiffness='<h4>Span stiffness multipliers</h4>'+table(['Span','EI multiplier'],model.bays.map((s,i)=>tr([i+1,'<input type="number" min="0.000001" step="any" data-span-ei="'+i+'" value="'+esc(s.factor)+'">'])));
+  const reactions=table(['Support','Chainage m','Reaction kN','Displacement mm','Contact'],supports.map((s,i)=>tr(['S'+(i+1),fmt(s.chainageMm/1000),fmt(s.reactionN==null?null:s.reactionN/1000),fmt(s.displacementMm),s.released?'Lift-off':s.reactionN==null?'Not calculated':'Active'])));
+  const bearing=table(['Support','Estimate MPa','Limit MPa','Contact side'],supports.map((s,i)=>tr(['S'+(i+1),fmt(s.bearing?.stressMPa),fmt(s.bearing?.allowableMPa),s.bearing?.transition?'Worst adjacent side':'—'])));
+  const peak=stress.peakStress,governing=stress.peakUtilization,def=r.maxDisplacement,exceeded=(governing?.utilization??0)>1||(Number.isFinite(def?.displacementMm)&&Math.abs(def.displacementMm)>basis.constants.allowableDeflectionMm);
+  const stressResults='<div class="span-result-grid">'+kv('Peak signed moment',fmt(r.maxMoment?.momentNmm==null?null:r.maxMoment.momentNmm/1e6)+' kN·m')+kv('Moment station',fmt(r.maxMoment?.chainageMm==null?null:r.maxMoment.chainageMm/1000)+' m')+kv('Peak section stress',fmt(peak?.stressMPa==null?null:Math.abs(peak.stressMPa))+' MPa')+kv('Governing section',governing?.sectionId??'—')+kv('Stress utilization',fmt(governing?.utilization==null?null:governing.utilization*100,1)+'%')+kv('Peak signed displacement',fmt(def?.displacementMm)+' mm')+kv('Displacement station',fmt(def?.chainageMm==null?null:def.chainageMm/1000)+' m')+'</div>';
+  const drawing='<div class="span-region-head"><h4>Engineering drawing</h4>'+ (r.status==='CALCULATED'?'<button type="button" id="span-export-svg" title="Download complete engineering SVG">↓ SVG</button>':'')+'</div>'+renderDrawingTools(model)+'<div class="pipe-span-physical-drawing">'+renderPhysicalBeamSvg(model,r,state.settings?.theme??'dark')+'</div>';
+  return {supportsEditor,loads,sections:varRegions.sections,stiffness,drawing,reactions,bearing,stressResults,sectionResults:varRegions.sectionResults,componentResults:varRegions.componentResults,exceeded,notes:varRegions.notes,linked:!!selected};
+}
+export function renderContinuousSpanSection(state,basis,analysis){
+  const p=renderContinuousSpanRegions(state,basis,analysis);
+  return '<section data-continuous-span="true">'+p.supportsEditor+p.drawing+p.reactions+p.sections+p.loads+p.stiffness+p.stressResults+p.sectionResults+p.bearing+'</section>';
 }
 
 function supportInput(s,field,value,placeholder='') {
-  return `<input type="number" step="any" data-support-id="${esc(s.siteId)}" data-support-field="${field}" value="${esc(value)}" placeholder="${esc(placeholder)}" style="width:95px">`;
+  return `<input type="number" step="any" data-support-id="${esc(s.siteId)}" data-support-field="${field}" value="${esc(value)}" placeholder="${esc(placeholder)}">`;
 }
 
 export function bindContinuousSpanEvents(host, state, actions) {
@@ -71,6 +44,8 @@ export function bindContinuousSpanEvents(host, state, actions) {
   host.querySelector('#span-export-svg')?.addEventListener('click',()=>{
     const source=host.querySelector('.pipe-span-physical-drawing svg');if(!source)return;
     const copy=source.cloneNode(true);copy.setAttribute('xmlns','http://www.w3.org/2000/svg');
+    const fullHeight=copy.dataset.fullHeight;
+    if(fullHeight){copy.setAttribute('viewBox','0 0 960 '+fullHeight);copy.querySelector('[data-beam-background]')?.setAttribute('height',fullHeight);copy.querySelectorAll('[data-diagram-panel],[data-beam-footer]').forEach(g=>{g.removeAttribute('transform');g.removeAttribute('style');});}
     const href=URL.createObjectURL(new Blob([copy.outerHTML],{type:'image/svg+xml'}));
     const a=document.createElement('a');a.href=href;a.download='pipe-span-engineering.svg';a.click();setTimeout(()=>URL.revokeObjectURL(href),1000);
   });

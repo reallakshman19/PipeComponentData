@@ -1,0 +1,15 @@
+{
+  "schema": "pipetools.pipe-span.validation/v1",
+  "testedCommit": "1b9d57736e4d6b84a80a0859ba1b87d51117fefc",
+  "run": 48062595156,
+  "nativeJob": 147464257586,
+  "browserJob": 147464258099,
+  "artifactId": 16169240119,
+  "originalSha256": "f610c2cbfc6c0ad69e993efaa69da1aa6cc051a21f9ac2be9fb92d73c7e4bff0",
+  "samples": 5,
+  "numericChecks": 56,
+  "nativeTests": 135,
+  "priorInteractions": 25,
+  "falsifiers": 5,
+  "scope": "Gravity-plane benchmark evidence for the tested revision; not a certificate of general compliance."
+}

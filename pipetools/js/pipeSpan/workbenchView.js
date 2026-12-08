@@ -9,15 +9,18 @@ const download=(name,content,type)=>{
   const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
 const caseTable=cases=>'<div style="overflow-x:auto"><table class="pipe-span-table"><thead><tr>'+['Case','Status','Gravity N','Peak |R| N','Moment kN·m','Deflection mm','Stress MPa','Utilization %','Released'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+cases.map(c=>'<tr data-span-case="'+c.name+'">'+[c.name,c.status,fmt(c.totalForceN),fmt(c.maxReactionN),fmt(c.maxMomentNmm==null?null:c.maxMomentNmm/1e6),fmt(c.maxDisplacementMm),fmt(c.peakStressMPa),fmt(c.utilization==null?null:c.utilization*100),c.releasedSiteIds.join(', ')||'—'].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+cases.flatMap(c=>c.warnings.map(w=>'<p class="warn">'+esc(c.name+': '+w)+'</p>')).join('')+'</div>';
-export function renderSpanWorkbench(state,analysis,assets){
-  const meta=state.spanProjectMetadata??{},show=state.spanInput?.showCaseComparison;
-  return '<section class="pipe-span-card"><h4>Pipe Span project &amp; calculation reports</h4><div class="pipe-span-drawing-tools"><label>Project name <input id="span-project-name" value="'+esc(meta.name??'Pipe Span project')+'"></label><label>Reference / revision <input id="span-project-reference" value="'+esc(meta.reference??'')+'"></label>'+
-    button('span-save-file','Save project JSON')+button('span-open-file','Open project JSON')+'<input type="file" id="span-project-file" accept=".json,application/json" hidden>'+button('span-save-browser','Save in browser')+button('span-restore-browser','Restore browser project')+
-    button('span-export-report','Report HTML')+button('span-export-csv','Results CSV')+button('span-export-results','Results JSON')+
-    button('span-case-compare',show?'Hide case comparison':'Compare gravity cases')+
-    (state.spanProjectAssets?button('span-use-live','Switch to live catalogue'):'')+'</div><p class="muted" id="span-source-mode">'+(state.spanProjectAssets?'Saved source snapshot · live catalogue changes are not applied automatically.':'Live catalogue · project files embed selected source records.')+'</p><p id="span-project-message" role="status"></p>'+
-    (show?caseTable(compareGravityCases(state.spanInput,assets,analysis)):'')+'</section>';
+export function renderSpanWorkbench(state){
+  const meta=state.spanProjectMetadata??{};
+  const tool=(id,label,title=label)=>'<button type="button" id="'+id+'" title="'+title+'" aria-label="'+title+'">'+label+'</button>';
+  return '<header class="span-toolbar"><strong class="span-title">Pipe Span</strong><div class="span-file-actions">'+
+    tool('span-new-project','New')+tool('span-open-file','Open')+tool('span-save-file','Save','Save project file')+'<input type="file" id="span-project-file" accept=".json,application/json" hidden>'+
+    '<details class="span-menu" id="span-export-menu"><summary>Export ▾</summary><div>'+tool('span-export-report','Report HTML')+tool('span-export-csv','Results CSV')+tool('span-export-results','Results JSON')+'</div></details>'+
+    '<details class="span-menu" id="span-project-menu"><summary aria-label="Project options" title="Project options">⋯</summary><div>'+tool('span-save-browser','Save in browser')+tool('span-restore-browser','Restore browser project')+(state.spanProjectAssets?tool('span-use-live','Switch to live catalogue'):'')+'</div></details></div>'+
+    '<span class="span-toolbar-spacer"></span><a class="span-proof-link" id="span-validation-download" href="./data/validation/pipe-span-proof.zip" download="pipe-span-validation.zip" title="Download 5 verified samples, 56 comparisons, screenshots and calculation reports (tested revision 1b9d5773)" aria-label="Download independent engineering validation proof"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6m-5 0v6L4.5 18a2 2 0 0 0 1.7 3h9.6M14 3v6l3 5M7 14h8m4 2v6m-3-3 3 3 3-3"/></svg><span>Validation</span></a>'+
+    '<button type="button" id="span-view-settings" title="Calculation inputs and advanced settings" aria-label="Advanced settings">⚙</button><button type="button" id="span-fullscreen" title="Expand workstation" aria-label="Expand workstation">⛶</button></header>'+
+    '<div class="span-project-strip"><label>Project <input id="span-project-name" value="'+esc(meta.name??'Pipe Span project')+'"></label><label>Rev / Ref <input id="span-project-reference" value="'+esc(meta.reference??'')+'"></label><label>Case <select id="span-gravityCase">'+['OPERATING','HYDROTEST','EMPTY'].map(v=>'<option '+(v===(state.spanInput?.gravityCase??'OPERATING')?'selected':'')+'>'+v+'</option>').join('')+'</select></label><span class="span-small" id="span-source-mode">'+(state.spanProjectAssets?'Saved source snapshot':'Live catalogue')+'</span><span class="span-small">SI · mm / kN</span><output id="span-project-message" role="status"></output></div>';
 }
+export function renderSpanCaseComparison(state,analysis,assets){return caseTable(compareGravityCases(state.spanInput,assets,analysis));}
 export function bindSpanWorkbench(host,state,actions,analysis,assets){
   const message=host.querySelector('#span-project-message'),get=id=>host.querySelector('#'+id);
   if(!message)return;
@@ -25,6 +28,7 @@ export function bindSpanWorkbench(host,state,actions,analysis,assets){
   const project=()=>createSpanProject(state.spanInput,assets,meta());
   const report=()=>spanReportData(project(),analysis,compareGravityCases(state.spanInput,assets,analysis));
   const on=(id,fn)=>get(id)?.addEventListener('click',async()=>{try{await fn();}catch(e){message.textContent=e.message;}});
+  on('span-new-project',()=>actions.newSpanProject?.());
   on('span-save-file',()=>download('pipe-span.project.json',JSON.stringify(project(),null,2),'application/json'));
   on('span-open-file',()=>get('span-project-file').click());
   get('span-project-file')?.addEventListener('change',async e=>{try{const file=e.target.files?.[0];if(file)actions.replaceSpanProject(parseSpanProject(await file.text()));}catch(e){message.textContent=e.message;}});
@@ -34,7 +38,6 @@ export function bindSpanWorkbench(host,state,actions,analysis,assets){
   on('span-export-report',()=>download('pipe-span-report.html',spanHtmlReport(report(),analysis),'text/html;charset=utf-8'));
   on('span-export-csv',()=>download('pipe-span-results.csv',spanCsv(report()),'text/csv;charset=utf-8'));
   on('span-export-results',()=>download('pipe-span-results.json',JSON.stringify(report(),null,2),'application/json'));
-  on('span-case-compare',()=>actions.updateSpanInput({showCaseComparison:!state.spanInput.showCaseComparison}));
   for(const id of ['span-project-name','span-project-reference'])get(id)?.addEventListener('change',()=>actions.setSpanMetadata(meta()));
   bindDrawingTools(host,state,actions,analysis);
 }

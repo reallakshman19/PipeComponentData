@@ -13,6 +13,7 @@ export async function loadSpanComponentCatalog(state,root,onLoaded){
 export function createPipeSpanActions(state,root,requestRender,defaults){
   return {
     loadSpanComponentCatalog:()=>loadSpanComponentCatalog(state,root,requestRender),
+    newSpanProject(){state.spanInput={...defaults,...state.settings.pipeSpanDefaults};state.spanProjectAssets=null;state.spanProjectMetadata={name:'Pipe Span project',reference:''};requestRender();},
     replaceSpanProject(p){applySpanProject(state,p);requestRender();},
     useLiveSpanSources(){state.spanProjectAssets=null;requestRender();},
     setSpanMetadata(p){state.spanProjectMetadata={...state.spanProjectMetadata,...p};},
