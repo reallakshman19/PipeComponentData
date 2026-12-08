@@ -170,3 +170,22 @@ test('static mesh preserves explicit dry mass rate and zero in both solvers',()=
 test('static mesh canonicalizes reducer type and rejects infinite stiffness',()=>{
  const model={...g,segments:[{...pipe,type:'reducer',meta:{outletOdMm:80,outletWallMm:4}}]};const f=solveSpatialFrameKernel(model,settings);assert.ok(f.results.elementResults.P.recoverySection.taper);assert.throws(()=>solveSpatialFrameKernel(g,{...settings,modulusMPa:Infinity}),/mechanical properties/);
 });
+
+import {rackLineCaseSpec,selectRackLineCase} from '../src/engine/rack/caseSelection.js';
+import {solveRackProjectKernel,resolveRackLineInput} from '../src/engine/rack/rackProject.js';
+import {solveLinkedRackStatic} from '../pipetools/js/bundle/linkedRackStatic.js';
+import {resolveNetwork3dGeometry} from '../pipetools/js/network3d/ui.js';
+import {createDefaultEngine} from '../src/engine/index.js';
+test('PS-B1 actual rack, Network registry and linked simplified routes share five cases and signed ranges',()=>{
+ const line={...staticRackLine,id:'R',material:'Carbon Steel'},assets={pipeRows:[],flangeRows:[]};
+ const project={selectedLineId:'R',lines:[line],structuralSettings:{numTiers:1},globalSettings:{anchorDistanceFt:20,bays:[{id:'B',spanFt:20,supportStationsFt:[]}],frameSettings:{modulusMPa:200000,shearModulusMPa:80000,thermalEnabled:false,accelerationMmS2:[0,0,-10000]},rackCases:[{id:'OPE',category:'OPERATING',settings:{thermalEnabled:true,thermalStrain:.001}},{id:'SUS',category:'SUSTAINED',pressureMPa:0,settings:{thermalEnabled:false}},{id:'OCC',category:'OCCASIONAL',settings:{accelerationMmS2:[1000,null,0]}},{id:'HYD',category:'HYDROTEST',settings:{fluidDensityOverrideKgM3:1000}}],rackRanges:[{id:'EXP',from:'SUS',to:'OPE',displacementOnly:true}]}};
+ const before=JSON.stringify(project),rack=solveRackProjectKernel(project,assets),engine=createDefaultEngine();
+ for(const c of ['BASE','OPE','SUS','OCC','HYD']){
+  const linked=solveLinkedRackStatic(project,c,assets),network=resolveNetwork3dGeometry({sectionDesigner:project,pipeCatalogRows:[],flangeCatalogRows:[],network3d:{sourceMode:'sectionLine',sourceRackCaseId:c}});
+  const n=engine.runSolver('spatial-frame-3d',{geometry:network.geom,settings:network.sourceSettings}),r=c==='BASE'?rack.results.frameResults.R:rack.results.caseSet.cases[c].frames.R;
+  assert.ok(r?.results&&linked.frame?.results&&n.results.nodeResults,c);assert.deepEqual(n.results.nodeResults,r.results.nodeResults);assert.deepEqual(linked.frame.results.nodeResults,r.results.nodeResults);assert.deepEqual(n.results.elementResults,r.results.elementResults);near(n.results.totalMassKg,r.results.totalMassKg);
+ }
+ const source=resolveRackLineInput(project,assets,'OPE'),multi=engine.runSolver('piping-load-cases',source.spec);
+ assert.deepEqual(multi.results.ranges.EXP,rack.results.caseSet.lineCalculations.R.results.ranges.EXP);
+ assert.equal(JSON.stringify(project),before);
+});

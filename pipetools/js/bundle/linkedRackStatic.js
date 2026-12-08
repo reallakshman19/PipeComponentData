@@ -1,15 +1,15 @@
-import {buildRackProjectGeometry} from '../../../src/engine/rack/rackProject.js';
-import {selectRackLineCase} from '../../../src/engine/rack/caseSelection.js';
-import {solveSpatialFrameKernel} from '../../../src/engine/frame/solveSpatialFrame.js';
+import {resolveRackLineInput} from '../../../src/engine/rack/rackProject.js';
+import {solvePipingLoadCasesKernel} from '../../../src/engine/frame/loadCases.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>Number.isFinite(v)?v.toFixed(3):'—';
 export function solveLinkedRackStatic(sd,caseId='BASE',assets={}){
- const id=sd.selectedLineId??sd.lines?.[0]?.id,project=buildRackProjectGeometry(sd,assets);
- const geom=project.geometries[id],selected=selectRackLineCase(sd,id,caseId,assets);
- const warnings=[...project.warnings,...selected.warnings];
- if(!geom)return {id,caseId:selected.caseId,geometry:null,frame:null,warnings:[...warnings,'Selected rack route unavailable.']};
- try{const frame=solveSpatialFrameKernel(geom,{...selected.settings,modalAnalysis:false,responseSpectrum:undefined});return {id,caseId:selected.caseId,geometry:geom,frame,warnings:[...warnings,...frame.warnings]};}
- catch(e){return {id,caseId:selected.caseId,geometry:geom,frame:null,warnings:[...warnings,e.message]};}
+ const source=resolveRackLineInput(sd,assets,caseId),{id,geometry,warnings}=source;
+ if(!geometry)return {...source,frame:null,warnings:[...warnings,source.error]};
+ const selected=source.spec.cases.find(c=>c.id===source.caseId);
+ // Solve the chosen case only, except when a requested range needs both endpoints.
+ const result=solvePipingLoadCasesKernel({geometry,baseSettings:source.spec.baseSettings,cases:[selected]});
+ const calculation=result.results.cases[source.caseId],frame=calculation?.frame??null;
+ return {...source,frame,calculation,warnings:[...new Set([...warnings,...(frame?.warnings??[]),...(calculation?.warnings??[])])]};
 }
 export function renderLinkedRackStatic(scr,sd,assets){
  let r;try{r=solveLinkedRackStatic(sd,scr.rackCaseId??'BASE',assets);}catch(e){r={warnings:[e.message]};}

@@ -9,10 +9,11 @@ const finite=Number.isFinite;
 const max=(a,f)=>a.reduce((v,x)=>Math.max(v,f(x)),0);
 const pick=(a,b,k)=>b?.[k]??a?.[k];
 const mergeNodeOverrides=(base={},over={})=>Object.fromEntries([...new Set([...Object.keys(base),...Object.keys(over)])].map(id=>{
- const a=base[id]??{},b=over[id]??{};return [id,{...a,...b,loads:normalizeMomentKeys(a.loads,b.loads),restraint:{...a.restraint,...b.restraint},springs:{...a.springs,...b.springs},movement:{...a.movement,...b.movement}}];
+ const a=base[id]??{},b=over[id]??{},defined=o=>Object.fromEntries(Object.entries(o??{}).filter(([,v])=>v!=null&&v!==''));return [id,{...a,...defined(b),loads:normalizeMomentKeys(defined(a.loads),defined(b.loads)),restraint:{...a.restraint,...defined(b.restraint)},springs:{...a.springs,...defined(b.springs)},movement:{...a.movement,...defined(b.movement)}}];
 }));
 export function settingsFor(base,c){
- const out={...base,...c.settings,...(c.pressureMPa!=null?{pressureMPa:c.pressureMPa}:{}),nodeOverrides:mergeNodeOverrides(base.nodeOverrides,c.settings?.nodeOverrides)};
+ const supplied=Object.fromEntries(Object.entries(c.settings??{}).filter(([,v])=>v!=null&&v!==''));
+ const out={...base,...supplied,...(c.pressureMPa!=null&&c.pressureMPa!==''?{pressureMPa:c.pressureMPa}:{}),...(c.pressureAxialBasis?{pressureAxialBasis:c.pressureAxialBasis}:{}),nodeOverrides:mergeNodeOverrides(base.nodeOverrides,supplied.nodeOverrides)};
  if(Array.isArray(c.settings?.accelerationMmS2))out.accelerationMmS2=[0,1,2].map(i=>c.settings.accelerationMmS2[i]??base.accelerationMmS2?.[i]??[0,0,-9806.65][i]);
  return out;
 }

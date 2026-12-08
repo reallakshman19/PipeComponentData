@@ -1,4 +1,4 @@
-import {rackBaseSettings} from './caseSelection.js';
+import {rackBaseSettings,selectRackLineCase,rackLineCaseSpec} from './caseSelection.js';
 import {mergeRackBoundary} from './supportOwnership.js';
 import {solveRackCaseSet,transferRackReactions} from './rackCases.js';
 import { clearanceModel,minimumClearance,rackEnvelopeWidth } from './clearance.js';
@@ -65,15 +65,22 @@ export function buildRackProjectGeometry(project = {}, assets = {}) {
   return {lines,g,ss,layout,warnings,clearance,bayResults,geometries};
 }
 
+// Single source resolver used by both linked workspaces, including selected-line fallback.
+export function resolveRackLineInput(project={},assets={},caseId='BASE'){
+ const line=project.lines?.find(l=>l.id===project.selectedLineId)??project.lines?.[0],id=line?.id;
+ const built=buildRackProjectGeometry(project,assets),geometry=built.geometries[id]??null,selected=selectRackLineCase(project,id,caseId,assets),spec=rackLineCaseSpec(project,id,geometry,assets);
+ return {id,geometry,settings:selected.settings,caseId:selected.caseId,definition:selected.definition,spec,warnings:[...new Set([...built.warnings,...selected.warnings,...spec.warnings])],error:geometry?null:built.warnings.join(' ')||'Selected rack line unavailable.'};
+}
 export function solveRackProjectKernel(project={},assets={}){
   const {lines,g,ss,layout,warnings,clearance,bayResults,geometries,invalid}=buildRackProjectGeometry(project,assets);
   if(invalid)return {methodId:'RACK_MULTI_BAY_SPATIAL_PROJECT',status:'UNDEFINED',warnings,results:{bayResults:[],frameResults:{},supportGroups:{},clearancePairs:[]}};
   const baseSettings=rackBaseSettings(g,assets);
+  const caseSet=(g.rackCases?.length||g.rackRanges?.length)?solveRackCaseSet(geometries,baseSettings,g.rackCases??[],{clearanceSubdivisions:g.clearanceSubdivisions??8,ranges:g.rackRanges??[]}):null;
   const frameResults = {},coldFrameResults={},failedLines=[];
   const supportGroups = {};
   for (const [id, model] of Object.entries(geometries)) {
     const settings=baseSettings;
-    let res;try{res=solveSpatialFrameKernel(model,settings);}catch(e){failedLines.push(id);warnings.push(id+': '+e.message);continue;}
+    let res;try{const base=caseSet?.lineCalculations?.[id]?.results?.cases?.BASE;res=base?base.frame:solveSpatialFrameKernel(model,settings);if(!res)throw Error(base?.warnings?.join('; ')||'Base frame unavailable.');}catch(e){failedLines.push(id);warnings.push(id+': '+e.message);continue;}
     if(g.compareColdState===true){try{coldFrameResults[id]=solveSpatialFrameKernel(model,{...settings,thermalEnabled:false});}catch(e){warnings.push(id+' cold: '+e.message);}}
     frameResults[id] = res;
     warnings.push(...(res.warnings ?? []).map(message => `${id}: ${message}`));
@@ -98,7 +105,6 @@ export function solveRackProjectKernel(project={},assets={}){
   if(envelope.requiredCenteredWidthMm>layout.width_mm+1e-6)warnings.push('Conservative centered flange/insulation envelope requires '+envelope.requiredCenteredWidthMm.toFixed(1)+' mm versus legacy width '+layout.width_mm.toFixed(1)+' mm.');
   warnings.push('Clearance uses pipe/insulation centreline distances and sampled deformed curves, not swept motion or local flange collision. Flange station data are required for local flange checks.');
 
-  const caseSet=Array.isArray(g.rackCases)&&g.rackCases.length?solveRackCaseSet(geometries,baseSettings,g.rackCases,{clearanceSubdivisions:samples}):null;
   if(caseSet)warnings.push(...caseSet.warnings);
   const totalMassKg = Object.values(frameResults).reduce((s, r) => s + (r.results?.totalMassKg ?? 0), 0);
   const totalSupportForceN = Object.values(supportGroups).reduce((acc, grp) => acc.map((v, i) => v + grp.forceN[i]), [0, 0, 0]);

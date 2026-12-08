@@ -54,7 +54,7 @@ export function networkCaseSpec(n3={},geometry={}){
  const rows=n3.cases??defaultNetworkCases();
  const cases=rows.map(row=>{
   const settings={thermalEnabled:row.thermalEnabled!==false,...(n3.caseNodeOverrides?.[row.id]?{nodeOverrides:n3.caseNodeOverrides[row.id]}:{})};
-  if([row.ax,row.ay,row.az].some(finite))settings.accelerationMmS2=[row.ax??0,row.ay??0,row.az??-9806.65];
+  if([row.ax,row.ay,row.az].some(finite))settings.accelerationMmS2=[row.ax??null,row.ay??null,row.az??null];
   if(finite(row.temperatureF))settings.tOperateOverrideF=row.temperatureF;
   if(finite(row.fluidDensity))settings.fluidDensityOverrideKgM3=row.fluidDensity;
   return {id:row.id,category:row.category,pressureMPa:row.pressureMPa,pressureAxialBasis:row.pressureAxialBasis,allowableMPa:row.allowableMPa,settings,pressureDesign:row.pressureDesignEnabled?(n3.pressureDesign??{}):undefined};

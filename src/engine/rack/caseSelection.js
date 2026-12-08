@@ -1,14 +1,33 @@
 import {GRAVITY_MM_S2} from '../units.js';
 import {settingsFor} from '../frame/loadCases.js';
+const defined=o=>Object.fromEntries(Object.entries(o??{}).filter(([,v])=>v!=null&&v!==''));
 export function rackBaseSettings(global={},assets={}){
- return {accelerationMmS2:global.accelerationMmS2??[0,0,-GRAVITY_MM_S2],componentRows:assets.componentRows??assets.pipeRows??[],...global.frameSettings};
+ return {accelerationMmS2:global.accelerationMmS2??[0,0,-GRAVITY_MM_S2],componentRows:assets.componentRows??assets.pipeRows??[],...defined(global.frameSettings)};
 }
 export function rackLineCaseSettings(base,c,lineId){
- return c?settingsFor(settingsFor(base,c),c.lineOverrides?.[lineId]??{}):base;
+ return c?settingsFor(settingsFor(base,c),c.lineOverrides?.[lineId]??{}):settingsFor(base,{});
+}
+// A rack case owns both its physical inputs and its stress-category metadata.
+// Local line overrides take precedence, without replacing unrelated settings.
+export function rackLineCaseDefinition(base,c,lineId){
+ const raw=c??{id:'BASE',category:'OPERATING'},local=raw.lineOverrides?.[lineId]??{};
+ const {lineOverrides,settings,...fields}=raw,{settings:localSettings,id:ignoredId,...overrides}=local;
+ const merged={...fields,...defined(overrides),id:raw.id,category:local.category??raw.category??'OPERATING'};
+ const resolved=rackLineCaseSettings(base,c,lineId);
+ // Explicit pressure and axial ownership must agree with the final merged settings.
+ if(resolved.pressureMPa!=null)merged.pressureMPa=resolved.pressureMPa;
+ if(resolved.pressureAxialBasis!=null)merged.pressureAxialBasis=resolved.pressureAxialBasis;
+ if(raw.pressureDesign||local.pressureDesign)merged.pressureDesign={...raw.pressureDesign,...defined(local.pressureDesign)};
+ return {...merged,settings:resolved};
+}
+export function rackLineCaseSpec(project,lineId,geometry,assets={}){
+ const global=project.globalSettings??{},base=rackBaseSettings(global,assets),warnings=[],seen=new Set(['BASE']),cases=[rackLineCaseDefinition(base,null,lineId)];
+ for(const c of global.rackCases??[]){if(!c?.id||seen.has(c.id)){warnings.push('Missing, reserved or duplicate rack case ID: '+(c?.id??'(blank)'));continue;}seen.add(c.id);cases.push(rackLineCaseDefinition(base,c,lineId));}
+ const ranges=[],rangeIds=new Set();
+ for(const range of global.rackRanges??[]){if(!range?.id||rangeIds.has(range.id)){warnings.push('Missing or duplicate rack range ID.');continue;}rangeIds.add(range.id);const local=range.lineOverrides?.[lineId]??{}, {lineOverrides,...fields}=range;ranges.push({...fields,...defined(local),id:range.id});}
+ return {geometry,baseSettings:base,cases,ranges,warnings};
 }
 export function selectRackLineCase(project,lineId,caseId='BASE',assets={}){
- const base=rackBaseSettings(project.globalSettings,assets);
- const cases=project.globalSettings?.rackCases??[];
- const chosen=caseId==='BASE'?null:cases.find(c=>c.id===caseId);
- return {settings:rackLineCaseSettings(base,chosen,lineId),caseId:chosen?.id??'BASE',warnings:caseId!=='BASE'&&!chosen?['Requested rack case '+caseId+' unavailable; displaying BASE instead.']:[]};
+ const spec=rackLineCaseSpec(project,lineId,null,assets),chosen=spec.cases.find(c=>c.id===caseId);
+ return {settings:(chosen??spec.cases[0]).settings,caseId:chosen?.id??'BASE',definition:chosen??spec.cases[0],warnings:[...spec.warnings,...(!chosen?['Requested rack case '+caseId+' unavailable; displaying BASE instead.']:[])]};
 }
