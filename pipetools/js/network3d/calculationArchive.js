@@ -28,7 +28,14 @@ async function transaction(mode,action){
 }
 export const saveCalculationRecord=record=>transaction('readwrite',store=>store.add(record));
 export const loadCalculationRecord=id=>transaction('readonly',store=>store.get(id));
-export const listCalculationRecords=projectId=>transaction('readonly',store=>store.index('projectId').getAll(projectId));
+export async function listCalculationRecords(projectId){
+  const db=await database();
+  return new Promise((resolve,reject)=>{
+    const rows=[],tx=db.transaction('runs','readonly'),req=tx.objectStore('runs').index('projectId').openCursor(projectId);
+    req.onsuccess=()=>{const cursor=req.result;if(!cursor)return;const {id,projectId,projectRevision,createdAt,result}=cursor.value;rows.push({id,projectId,projectRevision,createdAt,result:{status:result?.status}});cursor.continue();};
+    tx.oncomplete=()=>{db.close();resolve(rows);};tx.onerror=tx.onabort=()=>{db.close();reject(tx.error??req.error??Error('Calculation history read failed.'));};
+  });
+}
 export function downloadCalculationFile(name,content,type){
   const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }

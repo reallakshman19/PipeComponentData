@@ -635,3 +635,30 @@ test('worker client supersedes stale calculations and cancels computation',async
   const third=runStressCalculation({}, {},factory),thirdCheck=assert.rejects(third,/cancelled/);
   cancelStressCalculation();await thirdCheck;assert.equal(workers[2].terminated,true);
 });
+
+import {Worker as NodeWorker} from 'node:worker_threads';
+test('production stress worker executes in a real separate Node worker thread', {timeout:15000},async()=>{
+  const g=pressureGeom(true),project={frameSettings:noGravity,cases:[{id:'S',kind:'SUSTAINED'},{id:'O',kind:'OPERATING'}],combinations:[]};
+  const url=new URL('../pipetools/js/network3d/stressWorker.js',import.meta.url).href;
+  const bootstrap='const {parentPort}=require("node:worker_threads");globalThis.addEventListener=(type,listener)=>parentPort.on("message",data=>listener({data}));globalThis.postMessage=data=>parentPort.postMessage(data);import('+JSON.stringify(url)+').catch(e=>{throw e;});';
+  const factory=()=>{
+    const worker=new NodeWorker(bootstrap,{eval:true}),adapter={postMessage:m=>worker.postMessage(m),terminate:()=>worker.terminate()};
+    worker.on('message',data=>adapter.onmessage?.({data}));
+    worker.on('error',e=>adapter.onerror?.(e));
+    return adapter;
+  };
+  try{
+    const remote=await runStressCalculation(g,project,factory),local=solveStressProjectKernel({geometry:g,project});
+    assert.deepEqual(JSON.parse(JSON.stringify(remote)),JSON.parse(JSON.stringify(local)));
+  }finally{cancelStressCalculation();}
+});
+test('120-member sparse frame retains analytical axial displacement and root reaction',()=>{
+  const count=120,step=100;
+  const geometry={unit:'mm',nodes:Array.from({length:count+1},(_,i)=>({id:'N'+i,x:i*step,y:0,z:0,restraint:i?'FREE':'ANCHOR',...(i===count?{meta:{loads:{x:1000}}}:{})})),
+    segments:Array.from({length:count},(_,i)=>({id:'P'+i,type:'PIPE',startNodeId:'N'+i,endNodeId:'N'+(i+1),diameter:100,thickness:5,meta:{massKg:0,modulusMPa:contactE,thermalStrain:0}}))};
+  const start=performance.now(),r=solveSpatialFrameKernel(geometry,{...noGravity,linearSolver:'sparse'}),elapsedMs=performance.now()-start;
+  assert.equal(r.status,'CALCULATED');
+  near(r.results.nodeResults['N'+count].displacement[0],1000*count*step/(contactE*contactA),1e-6);
+  near(r.results.nodeResults.N0.reaction[0],-1000,1e-5);
+  console.log('IR R06 120-member benchmark',JSON.stringify({elapsedMs,totalDof:r.results.totalDof,tipMm:r.results.nodeResults['N'+count].displacement[0],rootN:r.results.nodeResults.N0.reaction[0],stats:r.results.solverStatistics}));
+});

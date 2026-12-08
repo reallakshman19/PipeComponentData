@@ -1,5 +1,5 @@
 import { runStressCalculation,cancelStressCalculation } from './stressWorkerClient.js';
-import { createCalculationRecord,stressRecordCsv,saveCalculationRecord,listCalculationRecords,downloadCalculationFile } from './calculationArchive.js';
+import { createCalculationRecord,stressRecordCsv,saveCalculationRecord,listCalculationRecords,loadCalculationRecord,downloadCalculationFile } from './calculationArchive.js';
 import { solveStressProjectKernel } from '../../../src/engine/frame/stressProject.js';
 import { networkEditScope } from './engineeringEditors.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -130,7 +130,7 @@ export function bindStressProjectPanel(host,state,geom,baseSettings,actions){
       runStressCalculation(geom,project).then(publishResult,e=>actions.failNetworkStressJob?.(scope,jobId,e.message+' Use local calculation if worker unavailable.'));return;
     }
     if(a==='history'){listCalculationRecords(scope.startsWith('project:')?scope.slice(8):scope).then(rows=>actions.publishNetworkCalculationHistory?.(scope,rows.sort((a,b)=>b.createdAt.localeCompare(a.createdAt))),e=>announce(e.message));return;}
-    if(a==='exportHistory'){const h=state.network3d?.calculationHistory?.[scope]?.[i];if(h)downloadCalculationFile(h.id+'.calculation.json',JSON.stringify(h,null,2),'application/json');return;}
+    if(a==='exportHistory'){const h=state.network3d?.calculationHistory?.[scope]?.[i];if(h)loadCalculationRecord(h.id).then(record=>{if(record)downloadCalculationFile(h.id+'.calculation.json',JSON.stringify(record,null,2),'application/json');else announce('Saved result not found.');},e=>announce(e.message));return;}
     if(['archive','exportRun','exportCsv'].includes(a)){
       const saved=state.network3d?.stressResults?.[scope];if(!saved||saved.signature!==signature)return;
       const record=createCalculationRecord({id:'RUN-'+(globalThis.crypto?.randomUUID?.()??Date.now()),projectId:saved.provenance?.projectId??scope,projectRevision:saved.provenance?.projectRevision??null,signature,geometry:geom,project,result:saved.result,createdAt:saved.provenance?.createdAt??new Date().toISOString()});

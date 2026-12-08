@@ -23,6 +23,7 @@ export function inspectEngineeringProject(p){
     const o=p.edits?.memberOverrides?.[m.id],od=o?.od_mm??m.meta?.pipe?.od_mm??m.meta?.od_mm??m.diameter,wall=o?.wall_mm??m.meta?.pipe?.wall_mm??m.meta?.wall_mm??m.thickness;
     if(!(finite(od)&&finite(wall)&&wall>0&&od>2*wall))note('MEMBER_SECTION','Physical OD / wall not established.',m.id);
   }
+  for(const l of p.edits?.rigidLinks??g.rigidLinks??[])if(l.enabled!==false&&(!nodes.has(l.masterNodeId)||!nodes.has(l.slaveNodeId)||l.masterNodeId===l.slaveNodeId))note('RIGID_LINK_REFERENCE','Rigid connection endpoints incomplete.',l.slaveNodeId);
   const draft=p.stressDraft??{},cases=new Set((draft.cases??[]).map(c=>c.id)),stages=new Set((draft.loadHistory??[]).map(c=>c.id));
   for(const c of draft.cases??[]){
     if(c.kind==='HISTORY'&&!stages.has(c.stageId))note('HISTORY_REFERENCE','Load case references missing history stage.',c.id);
