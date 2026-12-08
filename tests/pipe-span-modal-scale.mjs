@@ -13,7 +13,7 @@ for(const n of [100,500,1000]){
  const trials=[];
  for(let j=0;j<3;j++){
   const before=process.memoryUsage().heapUsed,start=performance.now(),a=solveBeamModes(input),elapsedMs=performance.now()-start;
-  trials.push({elapsedMs,heapDeltaBytes:process.memoryUsage().heapUsed-before,status:a.status,reason:a.reason,elements:a.elements??null,modes:a.modes.map(x=>({mode:x.mode,frequencyHz:x.frequencyHz,expectedHz:exact(x.mode),relativeError:Math.abs(x.frequencyHz-exact(x.mode))/exact(x.mode),residual:x.residual})),massKg:a.massKg??null});
+  trials.push({elapsedMs,heapDeltaBytes:process.memoryUsage().heapUsed-before,status:a.status,reason:a.reason,elements:a.elements??null,modes:a.modes.map(x=>({mode:x.mode,frequencyHz:x.frequencyHz,expectedHz:exact(x.mode),relativeError:Math.abs(x.frequencyHz-exact(x.mode))/exact(x.mode),residual:x.residual,inverseResidual:x.inverseResidual,energyMismatch:x.energyMismatch})),massKg:a.massKg??null});
  }
  const row={requestedElements:n,expectedMassKg:m*L,medianMs:trials.map(x=>x.elapsedMs).sort((a,b)=>a-b)[1],trials};
  results.push(row);console.log('MODAL_SCALE_PROOF '+JSON.stringify(row));

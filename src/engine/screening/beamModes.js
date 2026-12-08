@@ -1,7 +1,7 @@
 // SI Euler–Bernoulli consistent mass, transverse displacement and rotation.
 import {beamLocalStiffness} from './beamElement.js';
 const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),norm=a=>Math.sqrt(dot(a,a));
-const multiply=(A,x)=>A.map(row=>[...row].reduce((s,[j,v])=>s+v*x[j],0));
+const multiply=(A,x)=>A.map(row=>{let sum=0;for(const [j,v] of row)sum+=v*x[j];return sum;});
 const add=(A,i,j,x)=>A[i].set(j,(A[i].get(j)??0)+x);
 const matrix=n=>Array.from({length:n},()=>new Map());
 const mass=(L,m)=>[[156,22*L,54,-13*L],[22*L,4*L*L,13*L,-3*L*L],[54,13*L,156,-22*L],[-13*L,-3*L*L,-22*L,4*L*L]].map(row=>row.map(v=>v*m*L/420));
@@ -24,13 +24,17 @@ export function solveBeamModes({sections,supports,pointMasses=[],maxCellM,modeCo
  if(!(Number.isFinite(maxCellM)&&maxCellM>0)||!sections.length)return fail('Enter positive modal mesh length and resolved section mass/stiffness.');
  const cuts=[...new Set([...sections.flatMap(s=>[s.startM,s.endM]),...supports.map(s=>s.xM),...pointMasses.map(s=>s.xM)])].sort((a,b)=>a-b);
  if(cuts.length<2||cuts.some(x=>!Number.isFinite(x))||sections.some(s=>!(s.endM>s.startM&&s.EI_Nm2>0&&s.massKgM>=0))||pointMasses.some(p=>!(p.massKg>=0)))return fail('Invalid modal geometry or mass.');
+ const ordered=[...sections].sort((a,b)=>a.startM-b.startM);
+ if(ordered.some((s,i)=>i&&s.startM!==ordered[i-1].endM))return fail('Modal section coverage must be continuous and unambiguous.');
  const xs=[cuts[0]];
  for(let i=1;i<cuts.length;i++){const a=cuts[i-1],b=cuts[i],n=Math.ceil((b-a)/maxCellM);if(n+xs.length>5001)return fail('Modal mesh exceeds 5000 elements; increase the mesh length.');for(let j=1;j<=n;j++)xs.push(j===n?b:a+(b-a)*j/n);}
  const N=2*xs.length,K=matrix(N),M=matrix(N),ids=new Map(xs.map((x,i)=>[x,2*i])),fixed=new Set();let massKg=0;
+ const elements=[];let sectionIndex=0;
  for(let i=0;i<xs.length-1;i++){
-  const a=xs[i],b=xs[i+1],L=b-a,mid=(a+b)/2,match=sections.filter(s=>mid>=s.startM&&mid<s.endM);
-  if(match.length!==1)return fail('Modal section coverage must be continuous and unambiguous.');
-  const s=match[0],k=beamLocalStiffness(L,s.EI_Nm2),m=mass(L,s.massKgM);massKg+=L*s.massKgM;
+  const a=xs[i],b=xs[i+1],L=b-a,mid=(a+b)/2;
+  while(sectionIndex<ordered.length-1&&mid>=ordered[sectionIndex].endM)sectionIndex++;
+  const s=ordered[sectionIndex];if(!(mid>=s.startM&&mid<s.endM))return fail('Modal section coverage must be continuous and unambiguous.');
+  const k=beamLocalStiffness(L,s.EI_Nm2),m=mass(L,s.massKgM);massKg+=L*s.massKgM;elements.push({L,EI:s.EI_Nm2});
   for(let j=0;j<4;j++)for(let l=0;l<4;l++){add(K,2*i+j,2*i+l,k[j][l]);add(M,2*i+j,2*i+l,m[j][l]);}
  }
  for(const p of pointMasses){const i=ids.get(p.xM);add(M,i,i,p.massKg);massKg+=p.massKg;}
@@ -41,21 +45,28 @@ export function solveBeamModes({sections,supports,pointMasses=[],maxCellM,modeCo
  const kr=reduced(K),mr=reduced(M),modes=[],vectors=[];let solve;
  try{solve=factor(kr);}catch(e){return fail(e.message);}
  const orthogonal=v=>{for(let pass=0;pass<2;pass++)for(const p of vectors){const c=dot(p,multiply(mr,v));v=v.map((x,i)=>x-c*p[i]);}const q=dot(v,multiply(mr,v));return q>0?v.map(x=>x/Math.sqrt(q)):null;};
+ const full=v=>{const u=Array(N).fill(0);free.forEach((d,i)=>u[d]=v[i]);return u;};
+ // Evaluate bending energy in element-local deformational coordinates. This
+ // avoids subtracting nearly equal global stiffness products on fine meshes.
+ const energy=u=>{let q=0;for(let i=0;i<elements.length;i++){const {L,EI}=elements[i],slope=(u[2*i+2]-u[2*i])/L,a=u[2*i+1]-slope,b=u[2*i+3]-slope;q+=4*EI/L*(a*a+a*b+b*b);}for(const s of supports)if(!s.released&&s.springNm!=null)q+=s.springNm*u[ids.get(s.xM)]**2;return q;};
  for(let mode=0;mode<Math.min(modeCount,free.length);mode++){
-  let v=orthogonal(free.map((d,i)=>Math.sin((i+1)*1.618+(mode+1)*.71)+Math.cos((d+1)*.37*(mode+1)))),lambda=0,residual=Infinity;
+  let v=orthogonal(free.map((d,i)=>Math.sin((i+1)*1.618+(mode+1)*.71)+Math.cos((d+1)*.37*(mode+1)))),lambda=0,residual=Infinity,inverseResidual=Infinity,energyMismatch=Infinity;
   if(!v)break;
   for(let iter=0;iter<250;iter++){
    v=orthogonal(solve(multiply(mr,v)));if(!v)break;
-   const kv=multiply(kr,v),mv=multiply(mr,v);lambda=dot(v,kv);
-   residual=norm(kv.map((x,i)=>x-lambda*mv[i]))/(norm(kv)+Math.abs(lambda)*norm(mv));
-   if(residual<1e-7)break;
+   const mv=multiply(mr,v),z=solve(mv),mu=dot(v,multiply(mr,z));
+   if(!(mu>0))break;
+   const e=z.map((x,i)=>x-mu*v[i]);inverseResidual=Math.sqrt(Math.max(0,dot(e,multiply(mr,e))))/mu;
+   lambda=energy(full(v));energyMismatch=Math.abs(lambda*mu-1);
+   if(inverseResidual<1e-8&&energyMismatch<1e-5)break;
   }
-  if(!v||!(lambda>0)||!(residual<1e-6))break;
+  if(!v||!(lambda>0)||!(inverseResidual<1e-7)||!(energyMismatch<1e-5))break;
+  const kv=multiply(kr,v),mv=multiply(mr,v);residual=norm(kv.map((x,i)=>x-lambda*mv[i]))/(norm(kv)+Math.abs(lambda)*norm(mv));
   vectors.push(v);
-  const u=Array(N).fill(0);free.forEach((d,i)=>u[d]=v[i]);const points=[];
+  const u=full(v),points=[];
   for(let i=0;i<xs.length-1;i++){const L=xs[i+1]-xs[i];for(let j=0;j<4;j++){const t=j/4,z=(1-3*t*t+2*t**3)*u[2*i]+L*(t-2*t*t+t**3)*u[2*i+1]+(3*t*t-2*t**3)*u[2*i+2]+L*(-t*t+t**3)*u[2*i+3];points.push({xM:xs[i]+L*t,value:z});}}
   points.push({xM:xs.at(-1),value:u.at(-2)});const peak=Math.max(...points.map(p=>Math.abs(p.value)));
-  modes.push({mode:mode+1,frequencyHz:Math.sqrt(lambda)/(2*Math.PI),eigenvalue:lambda,residual,points:points.map(p=>({...p,value:p.value/peak}))});
+  modes.push({mode:mode+1,frequencyHz:Math.sqrt(lambda)/(2*Math.PI),eigenvalue:lambda,residual,inverseResidual,energyMismatch,points:points.map(p=>({...p,value:p.value/peak}))});
  }
- return {status:modes.length===modeCount?'CALCULATED':modes.length?'PARTIAL':'UNDEFINED',reason:modes.length===modeCount?null:'Not all requested eigenpairs converged; refine mesh or review restraints.',modes,massKg,elements:xs.length-1,maxCellM,basis:'VERTICAL_LINEAR_ELASTIC_ACTIVE_CONTACT'};
+ return {status:modes.length===modeCount?'CALCULATED':modes.length?'PARTIAL':'UNDEFINED',reason:modes.length===modeCount?null:'Not all requested eigenpairs converged in the inverse-mass norm and element energy; review mesh or restraints.',modes,massKg,elements:xs.length-1,maxCellM,basis:'VERTICAL_LINEAR_ELASTIC_ACTIVE_CONTACT'};
 }
