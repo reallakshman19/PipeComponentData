@@ -9,12 +9,12 @@
 | Base commit | 24341339dc90fd64ffead6f581d73abe2adb17d2 (PR17 stack) |
 | Current HEAD | 2b6a882712d97f5259c96603af04cf5da1b473f1 (validated engineering candidate; report-only update follows) |
 | PR status | Draft open, base PR17 branch |
-| Current stage | 6 — FIT-08 integrated validation |
-| Last completed stage | 5 — lateral and screening implementation |
+| Current stage | 7 — FIT-09/10 archive and measured performance |
+| Last completed stage | 6 — FIT-08 validated |
 | Engineering status | FIT-01–08 production implementation validated |
 | Validation status | 206/206 native, actual Windows Chromium PASS, 56/56 original numerical comparisons |
 | Current blocker | None |
-| Exact next action | Reconcile report-only CI and parent/child integration; no merge authorized |
+| Exact next action | Run modal scalability measurements, publish permanent benchmark archive and verify exact heads |
 ### Handover in 60 seconds
 PR18 implements corrected CRF FIT, first three vertical and three optional independently restrained lateral bending modes, explicit two-plane advanced basis, excitation separation and standard target-LOF flow estimate. Parent PR17 remains open, three workflows passed. Main d71ae50b unchanged. Candidate 2b6a8827 native 206/206 and Windows browser passed. No merge authorized. No inferred lateral fixity, no invented LOF or margin, no 3D fundamental, forced response or actual safe-flow claim. Remaining: final report-head CI, integrated release sequencing, permanent downloadable evidence update and large-model performance. Highest risk: using a two-plane screen as complete piping dynamics or allowable process envelope. Next action: reconcile final head and review parent/child before authorized merge.
 ## 1. Mission and Engineering Intent
@@ -62,3 +62,5 @@ Stage 5 continued: 17 new native cases and actual Chromium exercise added (two-p
 
 ## Stage 6 — FIT-08 integrated proof
 Exact candidate 2b6a882712d97f5259c96603af04cf5da1b473f1; PipeTools CI 48098165993, native job 147589875639 (206/206), Windows Chromium job 147589876240 PASS. 17 new native cases. Lateral pinned hand/actual 12.221024823990412/12.22102731449728 Hz, cantilever 4.353701337120149/4.353701449711521 Hz, fixed-fixed 27.70369163173365/27.70372064022561 Hz, springs 0.034172683032903634/0.03417257499421781 Hz. Vertical mode unchanged. 4.4 Hz excitation lateral separation hand/actual 1.063432222258886/1.0634296086505133 %. Liquid standard target .3 hand/actual velocity 3.7343295636516003 m/s, mass flow 342097.60614600056/342097.6061460005 kg/h; re-entry gives LOF .3. Actual browser verified missing lateral restraint, spring input, case isolation, JSON export and three modes per plane. 25 prior interaction checks, five geometry recovery scenarios, five hand projects/56 numeric comparisons retained. Compact header 97 px at 1920/1500/1280, toolbar 33 px. Critical falsifiers passed: missing/zero lateral spring, free lateral mechanism, ineligible advanced basis, invalid excitations, missing LOF target/phase, partial flow coverage. General falsifiers passed: static result and mode invariance, lateral support identity on Move, project roundtrip/case isolation. Evidence https://github.com/reallakshman19/PipeComponentData/actions/runs/48098165993/artifacts/16185205590. Both plane model remains uncoupled straight-pipe; no axial/torsional/prestress response, actual safe process limit, forced response or certified standard claim. No default target. Prior permanent validation archive unchanged. PR17 and PR18 remain unmerged. Report-only update follows.
+
+Stage 7: Main advanced to b62660275379df8610cbaad8f9bcd01942535b44 (65 paths). Compare against original base found zero overlap with 38 stack paths. Preserve exact Main blobs on both draft branches via two-parent commits; PR17 now 1e84e223b5a44a9c3f3eb0a0cb4b21cb1cf4f3e8. No merge into Main. Prior PR18 exact head b8ccdecc passed run 48098616187, 206 native and Windows. FIT-09/10 will retain historical proof, add actual validated numerical evidence and measure 100/500/1000 modal elements. No arbitrary performance threshold or new release gate.

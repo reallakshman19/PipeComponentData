@@ -11,6 +11,7 @@ export const COMPONENTS = [
   { key: 'FLANGE', label: 'Flange', count: 0 },
   { key: 'FITTING', label: 'Fitting', count: 0 },
   { key: 'GASKET', label: 'Gasket', count: 0 },
+  { key: 'LINE_BLANK', label: 'Line Blank', count: 0 },
   { key: 'SUPPORT', label: 'Support', count: 0 },
   { key: 'REDUCER', label: 'Reducer', count: 0 },
   { key: 'OLET', label: 'Olet', count: 0 },

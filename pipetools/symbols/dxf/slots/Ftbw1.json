@@ -29,8 +29,8 @@
       "format": "diameter-mm",
       "suppressOverlayLabels": ["OD"],
       "target": {
-        "targetBox": [5350, 14500, 6200, 15020],
-        "valueAnchor": { "x": 5650, "y": 14752, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 180 },
+        "targetBox": [4500, 14500, 6200, 15020],
+        "valueAnchor": { "x": 5460, "y": 14752, "textAnchor": "end", "dominantBaseline": "central", "fontSize": 180 },
         "artifactBoxes": [
           { "box": [5500, 14680, 5660, 14820], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD OD dash" }
         ]

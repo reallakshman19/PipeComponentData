@@ -14,9 +14,9 @@
       "format": "mm",
       "suppressOverlayLabels": ["Face to Face", "Face-to-Face", "F2F", "F2F RF", "F2F RTJ", "Wafer F2F"],
       "target": {
-        "targetBox": [12000, 17850, 14000, 18500],
+        "targetBox": [12000, 17750, 14000, 18500],
         "geometryBox": [12320, 17700, 13680, 17900],
-        "valueAnchor": { "x": 12998, "y": 18160, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 280 },
+        "valueAnchor": { "x": 12998, "y": 17980, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 280 },
         "hideGeometryWhenMissing": true,
         "artifactBoxes": [
           { "box": [12940, 18060, 13100, 18210], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD F2F dash placeholder" },

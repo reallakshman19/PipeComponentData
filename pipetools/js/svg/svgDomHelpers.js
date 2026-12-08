@@ -128,12 +128,13 @@ export function indexAmongSameTag(node) {
   return 1;
 }
 
-export function safeMeasureElement(node, measure) {
+export function safeMeasureElement(node, measure, root = null) {
   if (measure) {
     const box = normalizeBoxObject(measure(node));
     if (box) return box;
   }
-  if (typeof node?.getBBox === 'function') {
+  const canDomMeasure = root ? root.isConnected !== false : node?.isConnected !== false;
+  if (canDomMeasure && typeof node?.getBBox === 'function') {
     try {
       const box = normalizeBoxObject(node.getBBox());
       if (box) return box;
@@ -181,8 +182,10 @@ export function staticNodeBox(node, defaultTextFontSize = 100) {
 const FAST_PRIMITIVE_TAGS = new Set(['line', 'rect', 'circle', 'ellipse', 'polyline', 'polygon']);
 
 export function measureElementBox(node, root, measure, defaultTextFontSize = 100) {
-  const custom = measure ? safeMeasureElement(node, measure) : null;
-  const local = custom || (FAST_PRIMITIVE_TAGS.has(tagName(node)) ? (staticNodeBox(node, defaultTextFontSize) || safeMeasureElement(node, null)) : (safeMeasureElement(node, null) || staticNodeBox(node, defaultTextFontSize)));
+  const custom = measure ? safeMeasureElement(node, measure, root) : null;
+  const local = custom || (FAST_PRIMITIVE_TAGS.has(tagName(node))
+    ? (staticNodeBox(node, defaultTextFontSize) || safeMeasureElement(node, null, root))
+    : (safeMeasureElement(node, null, root) || staticNodeBox(node, defaultTextFontSize)));
   if (!local) return null;
   return transformBox(local, composedTransformMatrix(node, root)) || local;
 }

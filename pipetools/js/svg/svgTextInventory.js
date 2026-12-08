@@ -62,7 +62,7 @@ function entryForNode(node, root, measure) {
   const path = stableElementPath(node, root);
   const matrix = composedTransformMatrix(node, root);
   const measured = measure ? normalizeBoxObject(measure(node, { path, text })) : null;
-  const domBox = measured || safeDomBox(node);
+  const domBox = measured || safeDomBox(node, root);
   const localPoint = inheritedPoint(node);
   const localBox = domBox || fallbackBox(node, text, localPoint);
   const bbox = transformBox(localBox, matrix) || localBox;
@@ -86,7 +86,8 @@ function entryForNode(node, root, measure) {
   };
 }
 
-function safeDomBox(node) {
+function safeDomBox(node, root = null) {
+  if (root?.isConnected === false || node?.isConnected === false) return null;
   if (typeof node.getBBox !== 'function') return null;
   try {
     return normalizeBoxObject(node.getBBox());

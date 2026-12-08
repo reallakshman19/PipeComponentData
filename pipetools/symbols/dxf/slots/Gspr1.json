@@ -17,7 +17,8 @@
         "targetBox": [5460, 16200, 6200, 16750],
         "valueAnchor": { "x": 5747, "y": 16488, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 200 },
         "artifactBoxes": [
-          { "box": [5500, 16420, 6000, 16560], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 500, "reason": "Hide blue CAD Thickness dash" }
+          { "box": [5500, 16420, 6000, 16560], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 500, "reason": "Hide blue CAD Thickness dash" },
+          { "box": [5500, 16800, 6060, 16920], "when": "always", "tags": ["line"], "strokeColors": ["rgb(255,255,0)"], "maxWidth": 550, "reason": "Hide yellow CAD note dash" }
         ]
       }
     },
