@@ -157,7 +157,7 @@ export function reduceSectionDesignerState(state, action = {}) {
       });
       const logMsg = val === null
         ? `[OVERRIDE] Cleared ${action.id} ${dim} override.`
-        : `[OVERRIDE] Set ${action.id} ${dim} = ${val.toFixed(2)} ft${val <= 0 ? ' (INVALID <= 0)' : ''}.`;
+        : `[OVERRIDE] Set ${action.id} ${dim} = ${val.toFixed(2)} ft${(dim==='H_ft'?val<0:val<=0) ? ' (INVALID DIMENSION)' : ''}.`;
       return { ...s, lines: nextLines, loopResults: null, ...appendLog(s, logMsg) };
     }
     case 'CLEAR_LOOP_OVERRIDES': {

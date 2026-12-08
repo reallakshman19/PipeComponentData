@@ -31,9 +31,9 @@ export function renderLoopPlanBar(sd, loopResults, layoutResult) {
   const selEditor = sel ? `<div class="sd-loop-editor">
     <span class="sd-loop-sel-tag" style="border-color:${esc(sel.color || '#38bdf8')}">${esc(sel.id)} (#${esc(sel.nestingPosition)}${esc(linkedCoord)})</span>
     <label class="sd-inline-lbl">W (${esc(lenU)})<input id="sd-loop-input-W" type="number" step="0.1" min="0.05" class="sd-in-sm" data-loop-override-dim="W_ft" data-line-id="${esc(sel.id)}" value="${esc(wVal)}" /></label>
-    <label class="sd-inline-lbl">H (${esc(lenU)})<input id="sd-loop-input-H" type="number" step="0.1" min="0.05" class="sd-in-sm" data-loop-override-dim="H_ft" data-line-id="${esc(sel.id)}" value="${esc(hVal)}" /></label>
+    <label class="sd-inline-lbl">H (${esc(lenU)})<input id="sd-loop-input-H" type="number" step="0.1" min="0" class="sd-in-sm" data-loop-override-dim="H_ft" data-line-id="${esc(sel.id)}" value="${esc(hVal)}" /></label>
     <span class="sd-loop-meta">L<sub>req</sub>=${esc(lReqStr)} · ${esc(guideStr)}</span>
-    ${dim.isUnderRequired ? '<span class="sd-loop-warn" role="status">2H+W &lt; L<sub>req</sub></span>' : ''}
+    ${dim.H_ft==null?'<span class="sd-loop-warn">Height unavailable: enter 0 for straight or a positive depth.</span>':''}${dim.isUnderRequired ? '<span class="sd-loop-warn" role="status">2H+W &lt; L<sub>req</sub></span>' : ''}
     ${dim.isOverridden ? `<button type="button" class="sd-mini-btn" data-loop-reset-override="${esc(sel.id)}">Reset ${esc(sel.id)}</button>` : ''}
   </div>` : '';
 
