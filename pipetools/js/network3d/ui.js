@@ -1,3 +1,4 @@
+import { renderProjectPanel, bindProjectPanel } from './projectUI.js';
 import { renderStressProjectPanel, bindStressProjectPanel } from './stressProjectUI.js';
 import { getNetworkEngineeringEdits, applyNetworkMemberEdits, renderNetworkEngineeringEditors, bindNetworkEngineeringEditors, renderContactResults } from './engineeringEditors.js';
 import { createDefaultEngine, graphToCanonicalGeometry, projectRackLineToCanonical } from '../../../src/engine/index.js';
@@ -11,6 +12,7 @@ const proj = (x, y, z) => [(x - y) * 0.866, (x + y) * 0.43 - z * 0.85];
 
 export function resolveNetwork3dGeometry(state) {
   const n3 = state.network3d || { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '' };
+  if(n3.sourceMode==='engineeringProject')return {geom:n3.project?.geometry??{unit:'mm',nodes:[],segments:[]},error:n3.project?null:'Create or open an engineering project.'};
   if (n3.sourceMode === 'orthogonal3d') return { geom: SAMPLE_ORTHO_3D, error: null };
   if (n3.sourceMode === 'branchTee') return { geom: SAMPLE_BRANCH_TEE, error: null };
   if (n3.sourceMode === 'customJson') {
@@ -44,6 +46,7 @@ export function renderNetwork3dStrip(host, state, actions) {
       <option value="sectionLine" ${n3.sourceMode === 'sectionLine' ? 'selected' : ''}>Section Line (${esc(selId || sdLines[0]?.id || 'L1')})</option>
       <option value="orthogonal3d" ${n3.sourceMode === 'orthogonal3d' ? 'selected' : ''}>Sample: 3D Z-Rise Loop</option>
       <option value="branchTee" ${n3.sourceMode === 'branchTee' ? 'selected' : ''}>Sample: Branched Header + Tee</option>
+      <option value="engineeringProject" ${n3.sourceMode==='engineeringProject'?'selected':''}>Editable engineering project</option>
       <option value="customJson" ${n3.sourceMode === 'customJson' ? 'selected' : ''}>Import JSON / AdapterGraph</option>
     </select></label>
     <label>Solver Kernel <select class="seg-select" id="n3d-solver">
@@ -106,6 +109,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
       <div class="pipe-span-header-actions"><span class="chip">Method: ${esc(res?.methodId || solverId)}</span><span class="chip">Status: ${esc(res?.status || 'ERROR')}</span></div>
     </header>
     <div class="pipe-span-scroll">
+      ${renderProjectPanel(state,sourceGeom)}
       ${customEditor}
       ${solverId==='spatial-frame-3d'?renderNetworkEngineeringEditors(sourceGeom,edits):''}
       <div style="background:#020617;border:1px solid var(--line);border-radius:10px;height:310px;overflow:hidden">${svg}</div>
@@ -117,6 +121,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
     </div>
   </section></div>`;
 
+  bindProjectPanel(target,state,sourceGeom,actions);
   bindNetworkEngineeringEditors(target,state,sourceGeom,actions);
   if(solverId==='spatial-frame-3d')bindStressProjectPanel(target,state,applyNetworkMemberEdits(sourceGeom,edits),settings,actions);
   target.querySelector('#n3d-json')?.addEventListener('change',e=>actions.updateNetwork3d?.({customJson:e.target.value,engineeringEdits:{...n3.engineeringEdits,customJson:{}}}));

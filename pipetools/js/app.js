@@ -12,11 +12,11 @@ import { createSearchController } from './search/searchController.js';
 import { createInitialSectionDesignerState } from './sectionDesigner/state.js';
 import { applySectionDesignerAction, ensureSectionCatalogLoaded } from './sectionDesigner/ui.js';
 import { applyTheme, loadSettings, resetSettings as resetStoredSettings, saveSettings, toggleTheme as toggleStoredTheme } from './settings/settingsStore.js';
+import { restoreEngineeringProjectState, reconcileProjectPatch } from './network3d/projectStore.js';
 import { captureSessionSnapshot, restoreSessionOnBoot } from './storage/sessionRestore.js';
 import { updateUiScope } from './uiScopePatch.js';
 import { bindDelegatedCopyButtons } from './utils/copyHelper.js';
 import { applyValveCanvasPolicy } from './valveCanvasPolicy.js';
-
 const DATA_ROOT = '..';
 const DB_INDEX_URL = './data/db-index.json';
 const renderGuard = { active: false, queued: false, burst: 0 };
@@ -40,7 +40,7 @@ const state = {
   selectedId: null, selectedRow: null,
   pipeCatalogRows: [], flangeCatalogRows: [], sectionCatalogLoaded: false,
   sectionDesigner: createInitialSectionDesignerState('default'),
-  network3d: { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '' },
+  network3d: { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '', ...restoreEngineeringProjectState() },
 };
 function applyPrefsSnapshot(next, spanBase = state.spanInput) {
   applyTheme(next.theme);
@@ -150,7 +150,7 @@ const actions = {
     requestRender();
   },
   updateNetwork3d(patch) {
-    state.network3d = { ...state.network3d, ...(patch || {}) };
+    state.network3d = reconcileProjectPatch(state.network3d,patch||{});
     requestRender();
   },
   applySearchFacet(key, value, token) { searchController.applyFacet(key, value, token); },

@@ -7,6 +7,7 @@ const field=(label,name,value,attrs='')=>`<label>${esc(label)}${input(name,value
 const format=v=>Number.isFinite(v)?v.toFixed(6):'—';
 export function networkEditScope(state){
   const n=state.network3d??{};
+  if(n.sourceMode==='engineeringProject'&&n.project)return 'project:'+n.project.id;
   if(n.sourceMode==='sectionLine')return 'sectionLine:'+String(state.sectionDesigner?.selectedLineId??state.sectionDesigner?.lines?.[0]?.id??'');
   return n.sourceMode??'sectionLine';
 }
