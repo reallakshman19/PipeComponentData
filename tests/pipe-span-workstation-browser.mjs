@@ -12,7 +12,7 @@ export async function exerciseSpanWorkstation(page,workspace){
   const visible=async el=>{await el.waitFor({state:'visible',timeout:10000});assert.ok(await el.isVisible(),await el.toString());};
   const absentProse=async()=>assert.ok(!(await $('[data-span-workstation]').innerText()).includes(legacy));
   await mode('analysis').click();await visible(drawing);await absentProse();
-  await mode('sizing').click();await check('[data-span-mode="sizing"]','true');await visible($('#span-mode-sizing'));assert.ok(!(await drawing.isVisible()));
+  await mode('sizing').click();await check('[data-span-mode="sizing"]','true');await visible($('#span-mode-sizing'));await visible(drawing);assert.equal(await $('#span-mode-sizing .pipe-span-physical-drawing svg').count(),1);assert.equal(await drawing.count(),1);
   await $('#span-detail-toggle').click();await visible($('[data-span-detail-empty]'));
   await $('#span-detail-toggle').click();await page.waitForTimeout(120);
   const s=handSamples[0],sampleFile=path.join(workspace,'workstation-sample.project.json');
@@ -22,7 +22,9 @@ export async function exerciseSpanWorkstation(page,workspace){
   await $('#span-detail-toggle').click();await page.waitForTimeout(120);
   await mode('compare').click();assert.equal(await $('[data-span-case]').count(),3);await absentProse();
   await mode('report').click();await visible($('#span-mode-report'));await visible($('#span-mode-report .pipe-span-trace'));
-  await mode('analysis').click();
+  await mode('analysis').click();await visible(drawing);assert.equal(await $('#span-mode-analysis .pipe-span-physical-drawing svg').count(),1);
+  await drawing.locator('[data-span-target="span"]').first().press('Enter');await check('[data-span-editor="supports"]','true');assert.equal(await page.locator(':focus').getAttribute('data-span-bay-index'),'0');
+  await drawing.locator('[data-span-target="od"]').first().press('Enter');await check('[data-span-editor="pipe"]','true');assert.equal(await page.locator(':focus').getAttribute('id'),'span-odMm');
   await editor('advanced').click();await visible($('#span-youngsModulusNmm2'));const originalE=await $('#span-youngsModulusNmm2').inputValue();
   await $('#span-youngsModulusNmm2').fill(String(Number(originalE)*.9));await $('#span-youngsModulusNmm2').press('Tab');
   await page.waitForTimeout(180);await check('[data-span-editor="advanced"]','true');assert.equal(Number(await $('#span-youngsModulusNmm2').inputValue()),Number(originalE)*.9);
@@ -63,7 +65,9 @@ export async function exerciseSpanWorkstation(page,workspace){
     assert.equal(dims.metrics.length,5);
     assert.ok(dims.metrics.every(m=>Math.abs(m.top-dims.metrics[0].top)<2&&m.right<=dims.overview.right+1&&m.scroll<=m.client+2),JSON.stringify(dims));
     assert.ok(dims.controls.every(m=>m.left>=dims.toolbar.left-1&&m.right<=dims.toolbar.right+1&&m.top>=dims.toolbar.top-1&&m.bottom<=dims.toolbar.bottom+1),JSON.stringify(dims));
-    headerMetrics.push({width,headerHeight:dims.overview.bottom-dims.toolbar.top,toolbarHeight:dims.toolbar.height,overviewHeight:dims.overview.height});
+    const drawingBar=await verifyDrawingRow(page);
+    headerMetrics.push({width,headerHeight:dims.overview.bottom-dims.toolbar.top,toolbarHeight:dims.toolbar.height,overviewHeight:dims.overview.height,drawingBar});
+    await page.locator('.span-drawing-tools').evaluate(el=>el.scrollLeft=0);
     await page.screenshot({path:path.join(workspace,'compact-header-'+width+'.png')});
   }
   await page.setViewportSize({width:1500,height:1050});await page.waitForTimeout(100);
@@ -72,6 +76,7 @@ export async function exerciseSpanWorkstation(page,workspace){
   const pending=page.waitForEvent('download');await $('#span-validation-download').click();const dl=await pending;const file=path.join(workspace,'workstation-validation-proof.zip');await dl.saveAs(file);
   const bytes=await readFile(file);assert.equal(createHash('sha256').update(bytes).digest('hex'),'ce862d03fbf2a47dccf03f1e3d61c214784c31f74c282db6004f80d563d8efb3');
   await page.setViewportSize({width:420,height:900});await page.waitForTimeout(150);
+  const mobileDrawingBar=await verifyDrawingRow(page);console.log('SINGLE_DRAWING_ROW_MOBILE '+JSON.stringify(mobileDrawingBar));
   await $('[data-span-diagram="momentNmm"]').click();assert.equal(await drawing.getAttribute('viewBox'),'0 0 960 400');await $('#span-fit').click();
   const overflow=await page.evaluate(()=>({client:document.documentElement.clientWidth,width:document.documentElement.scrollWidth}));assert.ok(overflow.width<=overflow.client+2,JSON.stringify(overflow));
   await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:path.join(workspace,'workstation-mobile.png')});
@@ -81,4 +86,20 @@ export async function exerciseSpanWorkstation(page,workspace){
   await result('stress').click();await visible($('#span-result-stress'));await resultToggle.click();
   await page.setViewportSize({width:1500,height:1050});await page.waitForTimeout(150);await mode('analysis').click();await $('[data-span-diagram="all"]').click();await $('#span-fit').click();
   console.log('WORKSTATION_PROOF '+JSON.stringify({modes:4,editors:4,resultTabs:6,desktop:true,mobile:true,selection:true,retainedInput:true,diagrams:true,archiveBytes:bytes.length,archiveHash:'ce862d03fbf2a47dccf03f1e3d61c214784c31f74c282db6004f80d563d8efb3'}));
+}
+
+async function verifyDrawingRow(page){
+  const data=await page.locator('.span-drawing-tools').evaluate(bar=>{
+    const outer=bar.getBoundingClientRect(),controls=[...bar.querySelectorAll('button,input,select,output')].filter(el=>el.getClientRects().length);
+    const rects=controls.map(el=>{const r=el.getBoundingClientRect();return {id:el.id||el.dataset.spanDiagram,top:r.top,bottom:r.bottom,left:r.left,right:r.right};});
+    const old=bar.scrollLeft;bar.scrollLeft=bar.scrollWidth;const reach=bar.scrollLeft;bar.scrollLeft=old;
+    return {height:outer.height,client:bar.clientWidth,scroll:bar.scrollWidth,reach,top:outer.top,bottom:outer.bottom,rects,display:getComputedStyle(bar).flexWrap};
+  });
+  assert.equal(data.display,'nowrap');
+  assert.equal(data.rects.length,18,JSON.stringify(data));
+  assert.ok(data.height<=49,JSON.stringify(data));
+  assert.ok(data.rects.every(r=>r.top>=data.top-1&&r.bottom<=data.bottom+1),JSON.stringify(data));
+  assert.ok(Math.max(...data.rects.map(r=>(r.top+r.bottom)/2))-Math.min(...data.rects.map(r=>(r.top+r.bottom)/2))<=3,JSON.stringify(data));
+  assert.ok(data.reach>=data.scroll-data.client-2,JSON.stringify(data));
+  return {height:data.height,availableWidth:data.client,contentWidth:data.scroll,controls:data.rects.length,horizontalScroll:data.scroll>data.client};
 }

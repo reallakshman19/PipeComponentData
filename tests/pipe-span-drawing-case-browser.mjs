@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import {writeFile,readFile} from 'node:fs/promises';
+import path from 'node:path';
+import {handSamples} from './pipe-span-hand-fixtures.mjs';
+import {createSpanProject} from '../pipetools/js/pipeSpan/project.js';
+const near=(a,b,t=1e-7)=>assert.ok(Number.isFinite(a)&&Math.abs(a-b)<=t*Math.max(1,Math.abs(b)),a+' != '+b);
+export async function exerciseDrawingAndCaseEdits(page,workspace){
+ const $=s=>page.locator(s),svg=$('.pipe-span-physical-drawing svg'),wait=()=>page.waitForTimeout(130);
+ const edit=async(s,v)=>{await $(s).fill(String(v));await $(s).press('Tab');await wait();};
+ const select=async(s,v)=>{await $(s).selectOption(v);await wait();};
+ const mode=async v=>{$('[data-span-mode="'+v+'"]');await $('[data-span-mode="'+v+'"]').click();};
+ const editor=async v=>await $('[data-span-editor="'+v+'"]').click();
+ const input={...handSamples[2].input,componentLoads:[],continuousSpansCsv:'6',overhangM:0,supportPositionsCsv:'0,6',supportLayoutMode:'EXPLICIT',modulusBasis:'AUTO'};
+ const file=path.join(workspace,'interactive-geometry-case.project.json');
+ await writeFile(file,JSON.stringify(createSpanProject(input,{}, {name:'Drawing and thermal proof'})));
+ await $('#span-project-file').setInputFiles(file);await page.waitForFunction(()=>document.querySelector('#span-project-name')?.value==='Drawing and thermal proof');
+ await mode('analysis');await $('[data-span-diagram="all"]').click();await $('#span-fit').click();await editor('pipe');
+ const saveReport=async(name)=>{const menu=$('#span-export-menu');if(!(await menu.evaluate(el=>el.open)))await menu.locator('summary').click();const pending=page.waitForEvent('download');await $('#span-export-results').click();const result=path.join(workspace,name);await (await pending).saveAs(result);return JSON.parse(await readFile(result,'utf8'));};
+ const station=async x=>await edit('#span-inspect-chainage',x);
+ await $('#span-reducer-add').click();await wait();await edit('[data-section-index="0"][data-section-field="endOdMm"]',100);await edit('[data-section-index="0"][data-section-field="endWallMm"]',5);
+ const profile=svg.locator('[data-pipe-profile="true"]');
+ assert.equal(await profile.count(),1);assert.equal(await profile.getAttribute('data-start-od-mm'),'200');assert.equal(await profile.getAttribute('data-end-od-mm'),'100');
+ assert.equal(await svg.locator('[data-span-mesh-line="true"][visibility="hidden"]').count(),8);
+ await mode('sizing');assert.equal(await $('#span-mode-sizing .pipe-span-physical-drawing svg').count(),1);assert.equal(await profile.getAttribute('data-end-od-mm'),'100');
+ await mode('analysis');await svg.locator('text[data-span-target="reducer"]').click();assert.equal(await page.locator(':focus').getAttribute('data-section-field'),'endOdMm');
+ await edit('[data-section-index="0"][data-section-field="endOdMm"]',120);assert.equal(await profile.getAttribute('data-end-od-mm'),'120');
+ await svg.screenshot({path:path.join(workspace,'actual-reducer-edited.png')});
+ await $('[data-section-remove="0"]').click();await wait();await editor('supports');
+ const support=svg.locator('[data-support-id="S2"]');await support.locator('[data-span-support-hit]').click();assert.equal(await page.locator(':focus').getAttribute('data-span-support-position'),'1');
+ await select('#span-support-select','S2');await station(5);await $('#span-support-move').click();
+ assert.equal(await svg.locator('[data-span-move-preview]').count(),1);assert.equal(await $('#span-support-positions').inputValue(),'0,6');
+ await svg.screenshot({path:path.join(workspace,'support-move-preview.png')});
+ await $('#span-support-cancel').click();assert.equal(await svg.locator('[data-span-move-preview]').count(),0);assert.equal(await $('#span-support-positions').inputValue(),'0,6');
+ await $('#span-support-move').click();await $('#span-support-move').click();await wait();assert.equal(await $('#span-support-positions').inputValue(),'0,5');
+ await $('#span-support-undo').click();await wait();assert.equal(await $('#span-support-positions').inputValue(),'0,6');
+ await $('#span-support-redo').click();await wait();assert.equal(await $('#span-support-positions').inputValue(),'0,5');
+ await $('#span-support-undo').click();await wait();assert.equal(await $('#span-support-positions').inputValue(),'0,6');
+ await editor('pipe');await select('#span-service','CUSTOM');await edit('#span-customFluidDensityKgM3',850);await edit('#span-temperatureC',(400-32)/1.8);
+ const cases=$('details').filter({has:$('summary').filter({hasText:'Hydrotest / empty case properties'})});await cases.locator('summary').click();
+ await edit('#span-hydrotestTemperatureC',(70-32)/1.8);await edit('#span-emptyTemperatureC',(200-32)/1.8);await edit('#span-hydrotestAllowableStressNmm2',50);await edit('#span-emptyAllowableStressNmm2',60);
+ const A=Math.PI*(200**2-180**2)/4,I=Math.PI*(200**4-180**4)/64,Z=I/100,L=6000,g=9.81,fluidArea=Math.PI*180**2/4,psi=.006894757293168;
+ const rows=[];
+ for(const [name,rho,E,limit] of [['OPERATING',850,27.7e6*psi,40],['HYDROTEST',1000,29.5e6*psi,50],['EMPTY',0,28.8e6*psi,60]]){
+   await select('#span-gravityCase',name);
+   const q=(A*7850+fluidArea*rho)*g/1e9,expected={weight:q*L,stress:q*L*L/(8*Z),deflection:-5*q*L**4/(384*E*I)};
+   const report=await saveReport('interactive-'+name+'.json');assert.equal(report.status,'CALCULATED');near(report.basis.engineering.E,E);near(report.basis.engineering.fluidDensityKgM3,rho);near(report.basis.constants.allowableStressNmm2,limit);
+   near(report.result.totalForceN,expected.weight);near(Number(await svg.locator('[data-series="stressMPa"][data-extreme="max"]').getAttribute('data-value')),expected.stress);
+   near(Number(await svg.locator('[data-series="displacementMm"][data-extreme="min"]').getAttribute('data-value')),expected.deflection);
+   rows.push({name,E,rho,expected});
+ }
+ await select('#span-gravityCase','OPERATING');await editor('advanced');await select('#span-thermalAxialMode','RESTRAINTS');await edit('#span-installationTemperatureC',(70-32)/1.8);
+ await editor('supports');await select('#span-support-select','S1 (Anchor)');await $('[data-support-id="S1 (Anchor)"][data-support-field="axialFixed"]').check();await wait();await select('#span-support-select','S2');await $('[data-support-id="S2"][data-support-field="axialFixed"]').check();await wait();
+ const report=await saveReport('interactive-thermal-restraint.json'),thermal=report.thermal;
+ assert.equal(thermal.status,'CALCULATED');near(thermal.peakAxialStressMPa,-27.7e6*psi*2.7/1200);near(thermal.freeExpansionMm,13.5);near(thermal.forceResidualN,0);near(thermal.maxRestraintDisplacementMm,0);
+ await $('[data-span-result="stress"]').click();assert.match(await $('#span-result-stress').innerText(),/Axial thermal and combined normal stress/);
+ await page.screenshot({path:path.join(workspace,'actual-thermal-case.png')});
+ console.log('DRAWING_CASE_PROOF '+JSON.stringify({reducerBothModes:true,endpointEdit:true,movePreview:true,cancel:true,undo:true,redo:true,cases:rows,axialStressMPa:thermal.peakAxialStressMPa,combinedMPa:thermal.peakCombined.absoluteMPa,forceResidualN:thermal.forceResidualN}));
+}

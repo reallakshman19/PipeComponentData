@@ -26,11 +26,12 @@ export function momentOfInertiaCm4(row) {
   return pi * (pow(row.odMm, 4) - pow(idMm, 4)) / 64 / 10000;
 }
 
-export function activeWeightBreakdown(row, input, constants) {
+export function activeWeightBreakdown(row, input, constants,activeDensity=null) {
   const pipe = pipeWeightNPerM(row, constants);
   const insulation = insulationWeightNPerM(row, constants);
   const water = waterWeightNPerM(row, constants);
-  const fluid = input.service === 'WATER' ? water : pi * pipeInsideDiameterMm(row)**2 * constants.vapourDensityKgM3 * 9.81 / 4000000;
+  const density=activeDensity??(input.service==='CUSTOM'?input.customFluidDensityKgM3:input.service==='WATER'?constants.waterDensityKgM3:constants.vapourDensityKgM3);
+  const fluid = pi * pipeInsideDiameterMm(row)**2 * density * 9.81 / 4000000;
   return {
     fluidWeightNPerM: fluid,
     pipeWeightNPerM: pipe,

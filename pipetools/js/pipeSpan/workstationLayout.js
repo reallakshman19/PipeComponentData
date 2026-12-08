@@ -1,3 +1,4 @@
+import {bindDrawingSelection} from './drawingSelection.js';
 import {escapeSvgText as esc} from '../svg/safe.js';
 const views=new WeakMap();
 const modes=[['sizing','Span sizing'],['analysis','Beam analysis'],['compare','Case comparison'],['report','Calculation report']];
@@ -42,7 +43,7 @@ export function renderSpanLayout(o){
     (s.exceed?'<div class="span-limit-strip" role="status">⚠ Selected bending / deflection limit exceeded <button type="button" data-span-open-diagnostics>Details</button></div>':'')+
     '<div class="span-work-area" data-span-work-area><aside class="span-input-rail"><div class="span-region-head span-drawer-head"><h4>Inputs</h4><button type="button" id="span-input-toggle" aria-expanded="true">Collapse</button></div><div class="span-input-body">'+tabs('editor',editors)+handoff+
       panel('editor','pipe',pipe+r.sections)+panel('editor','supports',r.supportsEditor)+panel('editor','loads',r.loads)+panel('editor','advanced',advanced+r.stiffness)+
-    '</div></aside><main class="span-canvas" data-continuous-span="true">'+panel('mode','sizing','<div class="span-region-head"><h4>Span sizing</h4><button type="button" id="span-detail-toggle" aria-pressed="'+input.showDetailed+'">Schedule comparison</button></div>'+sizingCards+'<div class="span-sizing-sketch">'+sketch+'</div>'+sizingResults+detail)+panel('mode','analysis',r.drawing)+panel('mode','compare','<h4>Gravity cases</h4><div id="span-compare-content"></div>')+panel('mode','report','<h4>Calculation report</h4><div class="span-report-tools"><button type="button" data-span-report-action="span-export-report">↓ HTML</button><button type="button" data-span-report-action="span-export-csv">↓ CSV</button><button type="button" data-span-report-action="span-export-results">↓ JSON</button></div>'+sizingResults+'<h4>Formula trace</h4><div class="span-table-scroll">'+trace+'</div>'+diagnostics)+'</main></div>'+
+    '</div></aside><main class="span-canvas" data-continuous-span="true">'+panel('mode','sizing','<div class="span-region-head"><h4>Span sizing</h4><button type="button" id="span-detail-toggle" aria-pressed="'+input.showDetailed+'">Schedule comparison</button></div>'+ '<div data-span-drawing-slot="sizing"></div>'+sizingCards+'<details class="span-optional"><summary>Reference spacing sketch</summary><div class="span-sizing-sketch">'+sketch+'</div></details>'+sizingResults+detail)+panel('mode','analysis','<div data-span-drawing-slot="analysis"><div data-span-live-drawing>'+r.drawing+'</div></div>')+panel('mode','compare','<h4>Gravity cases</h4><div id="span-compare-content"></div>')+panel('mode','report','<h4>Calculation report</h4><div class="span-report-tools"><button type="button" data-span-report-action="span-export-report">↓ HTML</button><button type="button" data-span-report-action="span-export-csv">↓ CSV</button><button type="button" data-span-report-action="span-export-results">↓ JSON</button></div>'+sizingResults+'<h4>Formula trace</h4><div class="span-table-scroll">'+trace+'</div>'+diagnostics)+'</main></div>'+
     '<section class="span-result-rail"><div class="span-region-head span-drawer-head"><h4>Results</h4><button type="button" id="span-results-toggle" aria-expanded="true">Collapse</button></div><div class="span-result-body">'+tabs('result',results)+panel('result','reactions',r.reactions)+panel('result','sections',r.sectionResults+r.componentResults)+panel('result','stress',r.stressResults)+panel('result','bearing',r.bearing)+panel('result','formula','<div class="span-table-scroll">'+trace+'</div>')+panel('result','diagnostics',diagnostics)+'</div></section></div></section></div>';
 }
 const valid=(items,id)=>items.some(x=>x[0]===id);
@@ -68,6 +69,7 @@ export function bindSpanLayout(host,view,analysis,renderCases){
     view[kind]=id;
     for(const b of all('[data-span-'+kind+']')){const active=b.dataset['span'+kind[0].toUpperCase()+kind.slice(1)]===id;b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1;}
     for(const p of all('[data-span-'+kind+'-panel]'))p.hidden=p.getAttribute('data-span-'+kind+'-panel')!==id;
+    if(kind==='mode'&&['sizing','analysis'].includes(id)){const slot=$('[data-span-drawing-slot="'+id+'"]'),drawing=$('[data-span-live-drawing]');if(slot&&drawing&&drawing.parentElement!==slot)slot.append(drawing);}
     if(kind==='mode'&&id==='compare'){const p=$('#span-compare-content');if(p&&!p.dataset.loaded){p.innerHTML=renderCases();p.dataset.loaded='true';}}
   };
   for(const [kind,items] of [['mode',modes],['editor',editors],['result',results]]){
@@ -109,6 +111,11 @@ export function bindSpanLayout(host,view,analysis,renderCases){
   all('[data-span-support-pick]').forEach(b=>b.addEventListener('click',()=>{select.value=b.dataset.spanSupportPick;select.dispatchEvent(new Event('change',{bubbles:true}));}));
   if(chain){chain.value=Number.isFinite(view.station)?view.station:'';chain.dispatchEvent(new Event('input'));chain.addEventListener('input',()=>{view.station=chain.value===''?null:Number(chain.value);});}
   const svg=$('.pipe-span-physical-drawing svg'),viewport=$('.pipe-span-physical-drawing');
+  bindDrawingSelection(svg,analysis.model,{root,view,revealEditor:id=>reveal('editor',id,editors),revealResult:id=>reveal('result',id,results),syncSupport,inspect:x=>{chain.value=x/1000;chain.dispatchEvent(new Event('input'));}});
+  root.addEventListener('span-support-target',e=>{view.support=e.detail.siteId;view.station=e.detail.chainageMm/1000;});
+  on('#span-show-mesh','change',e=>{view.mesh=e.target.checked;svg?.querySelectorAll('[data-span-mesh-line]').forEach(x=>x.setAttribute('visibility',view.mesh?'visible':'hidden'));});
+  if($('#span-show-mesh'))$('#span-show-mesh').checked=!!view.mesh;
+  if(view.mesh)svg?.querySelectorAll('[data-span-mesh-line]').forEach(x=>x.setAttribute('visibility','visible'));
   let applyFit=()=>{};
   const chooseDiagram=id=>{
     if(!['all','shearN','momentNmm','displacementMm','stressMPa'].includes(id))return;

@@ -1,5 +1,6 @@
 import {proveFiveSamples} from './pipe-span-hand-browser.mjs';
 import {exerciseSpanWorkstation} from './pipe-span-workstation-browser.mjs';
+import {exerciseDrawingAndCaseEdits} from './pipe-span-drawing-case-browser.mjs';
 import {chromium} from 'playwright';
 import {createServer} from 'node:http';
 import {readFile,stat,mkdir} from 'node:fs/promises';
@@ -85,7 +86,7 @@ try{
   assert.equal(await page.locator('[data-span-case]').count(),3);
   await mode('analysis');await edit('#span-inspect-chainage',4);assert.match(await page.locator('#span-inspect-result').textContent(),/V .*kN/);
   await select('#span-support-select','S2');await edit('#span-inspect-chainage',5);
-  await page.locator('#span-support-move').click();await wait();assert.equal(await page.locator('#span-support-positions').inputValue(),'0,5');
+  await page.locator('#span-support-move').click();assert.equal(await drawing.locator('[data-span-move-preview]').count(),1);assert.equal(await page.locator('#span-support-positions').inputValue(),'0,6');await page.locator('#span-support-move').click();await wait();assert.equal(await page.locator('#span-support-positions').inputValue(),'0,5');
   await edit('#span-inspect-chainage',2);await page.locator('#span-support-add').click();await wait();assert.equal(await page.locator('#span-support-positions').inputValue(),'0,2,5');
   await select('#span-support-select','S2');await page.locator('#span-support-remove').click();await wait();assert.equal(await page.locator('#span-support-positions').inputValue(),'0,5');
   await drawing.locator('[data-support-id="S2"]').scrollIntoViewIfNeeded();
@@ -107,6 +108,7 @@ try{
   assert.match(await readFile(htmlFile,'utf8'),/PS-05 test line/);assert.match(await readFile(csvFile,'utf8'),/SECTION/);assert.equal(JSON.parse(await readFile(jsonFile,'utf8')).status,'CALCULATED');
   await page.screenshot({path:path.join(workspace,'pipe-span-workbench.png')});
   await exerciseSpanWorkstation(page,workspace);
+  await exerciseDrawingAndCaseEdits(page,workspace);
   const proof=await proveFiveSamples(page,workspace);
   assert.equal(proof.length,5);
   assert.deepEqual(errors,[]);

@@ -1,10 +1,11 @@
+import {resolveSpanCatalogRow} from './engineeringBasis.js';
 import {calculatePipeSpan} from './calculate.js';
 import {supportBearingStressMPa} from './engineeringBasis.js';
 
 export const spanNumeric=v=>v==null||v===''||typeof v==='boolean'?null:Number.isFinite(Number(v))?Number(v):null;
 const own=(o,k)=>Object.hasOwn(o??{},k);
 const within=(x,a,b)=>x>=a&&x<=b;
-const fields=['material','modulusBasis','temperatureC','youngsModulusNmm2','steelDensityGcm3','corrosionMm','millTolerancePct','service','insulation','insulationDensityKgM3','waterDensityKgM3','vapourDensityKgM3','testFluidDensityKgM3','additionalWeightNPerM','allowableStressNmm2','allowableDeflectionMm','allowableIndentationStressNmm2','bearingLengthMm','bearingBaseMmFor42In','bearingBaseOdMm'];
+const fields=['material','installationTemperatureC','thermalExpansionMicroPerC','modulusBasis','temperatureC','hydrotestTemperatureC','emptyTemperatureC','hydrotestModulusNmm2','emptyModulusNmm2','hydrotestAllowableStressNmm2','emptyAllowableStressNmm2','customFluidDensityKgM3','youngsModulusNmm2','steelDensityGcm3','corrosionMm','millTolerancePct','service','insulation','insulationDensityKgM3','waterDensityKgM3','vapourDensityKgM3','testFluidDensityKgM3','additionalWeightNPerM','allowableStressNmm2','allowableDeflectionMm','allowableIndentationStressNmm2','bearingLengthMm','bearingBaseMmFor42In','bearingBaseOdMm'];
 const lerp=(a,b,t)=>a+(b-a)*t;
 
 function sectionResult(record,base,assets,t=0){
@@ -44,7 +45,13 @@ function validateIntervals(records,endMm,errors){
 
 export function buildVariableSections(input,base,bays,endMm,assets={}){
   const errors=[],notices=[],sections=[],records=Array.isArray(input.sectionOverrides)?input.sectionOverrides:[];
-  const intervals=validateIntervals(records,endMm,errors);
+  const resolvedRecords=records.map((r,i)=>{
+    if(r.kind!=='REDUCER'||r.geometrySource!=='ENDPOINT_DB')return r;
+    const a=resolveSpanCatalogRow({nps:r.nps,schedule:r.schedule},assets.pipeRows??[]),b=resolveSpanCatalogRow({nps:r.endNps,schedule:r.endSchedule},assets.pipeRows??[]);
+    if(a.catalogMissing||b.catalogMissing){errors.push('Reducer '+(i+1)+': exact endpoint catalogue geometry unavailable.');return r;}
+    return {...r,geometrySource:'EXPLICIT',odMm:a.odMm,wallMm:a.thicknessMm,endOdMm:b.odMm,endWallMm:b.thicknessMm,endpointSourceIds:[a.sourceId,b.sourceId]};
+  });
+  const intervals=validateIntervals(resolvedRecords,endMm,errors);
   if(!base.engineering||!(endMm>0))return {sections,errors:[...errors,'Base pipe geometry and load basis are unavailable.'],notices};
   if(errors.length)return {sections,errors,notices};
   const cuts=new Set([0,endMm,...bays.flatMap(b=>[b.startMm,b.endMm])]);
@@ -74,7 +81,7 @@ export function buildVariableSections(input,base,bays,endMm,assets={}){
       odMm:rc.row.odMm,wallMm:rc.row.thicknessMm,effectiveWallMm:e.effectiveWallMm,insulationMm:rc.row.insulationMm,
       startOdMm:ra.row.odMm,endOdMm:rb.row.odMm,sectionModulusMm3:e.sectionModulusMm3,EI_Nmm2:e.E*e.momentOfInertiaMm4*factor,
       weightNPerM:weight,forceN:weight*(b-a)/1000,allowableStressMPa:rc.constants.allowableStressNmm2,
-      material:rc.input.material,sourceId:rc.row.sourceId??null,geometryBasis:e.geometryBasis,calculation:rc,startCalculation:ra,endCalculation:rb});
+      material:rc.input.material,sourceId:record?.endpointSourceIds?.filter(Boolean).join(' → ')||rc.row.sourceId||null,geometryBasis:record?.endpointSourceIds?'DB_ENDPOINTS':e.geometryBasis,calculation:rc,startCalculation:ra,endCalculation:rb});
   }
   if(intervals.some(r=>r.kind==='REDUCER'))notices.push('Concentric reducer: piecewise Euler–Bernoulli approximation, Simpson-integrated gravity mass; verify deflection/stress convergence by refining mesh. No local reducer SIF or shell stress.');
   if(bays.some(b=>b.factor!==1))notices.push('EI multipliers change stiffness only, not section modulus or weight. Enter actual section geometry for stress recovery.');
