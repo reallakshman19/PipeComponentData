@@ -1,5 +1,5 @@
 import {solvePipingLoadCasesKernel} from '../frame/loadCases.js';
-import {rackLineCaseDefinition} from './caseSelection.js';
+import {rackLineCaseSpec} from './caseSelection.js';
 import {clearanceModel,minimumClearance} from './clearance.js';
 const finite=Number.isFinite;
 function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
@@ -19,7 +19,7 @@ export function solveRackCaseSet(geometries,baseSettings,cases=[],opts={}){
  if(!Number.isInteger(samples)||samples<1||samples>64)throw Error('Clearance subdivisions must be 1–64.');
  const seen=new Set(['BASE']),unique=[];
  for(const c of cases){if(!c?.id||seen.has(c.id)){warnings.push('Missing, reserved or duplicate rack case ID.');continue;}seen.add(c.id);unique.push(c);}
- for(const id of ids){const definitions=[rackLineCaseDefinition(baseSettings,null,id),...unique.map(c=>rackLineCaseDefinition(baseSettings,c,id))];const ranges=(opts.ranges??[]).map(r=>{const {lineOverrides,...fields}=r;return {...fields,...(lineOverrides?.[id]??{}),id:r.id};});lineCalculations[id]=solvePipingLoadCasesKernel({geometry:geometries[id],baseSettings,cases:definitions,ranges});}
+ for(const id of ids){const spec=rackLineCaseSpec({globalSettings:{frameSettings:baseSettings,rackCases:unique,rackRanges:opts.ranges??[]}},id,geometries[id]);lineCalculations[id]=solvePipingLoadCasesKernel(spec);warnings.push(...spec.warnings,...lineCalculations[id].warnings.map(w=>id+': '+w));}
  for(const c of unique){
   const frames={},groups={},failedLines=[],lineSummary={},envelopes={},caseWarnings=[],memberAssessments={};
   for(const id of ids){

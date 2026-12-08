@@ -114,8 +114,8 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
       ${linked?`<section class="bundle-card" data-rack-linked-inputs><h4>Rack-owned engineering inputs</h4><p>Line ${esc(resolved.sourceLineId)} · Case ${esc(resolved.sourceCaseId)}. Geometry, catalog, restraints and loads inherited from Section Designer. Select Local Network overrides or Edit copy to change these inputs independently.</p></section>`:renderNetworkInputs(n3,geom,componentRows,networkCatalogState(state))}
       ${caseIds.length>1?`<label>Displayed static load case <select data-display-case>${caseIds.map(id=>`<option ${id===selectedCase?'selected':''}>${esc(id)}</option>`).join('')}</select></label>`:''}
       ${renderStaticLoads(n3,geom,frames)}
-      ${linked?'':renderAdvancedInputs(n3,geom,caseSpec.cases)}
-      ${linked?'':renderDynamicInputs(n3)}
+      ${linked&&solverId!=='contact-history'&&solverId!=='modal-frame-3d'&&solverId!=='response-spectrum-3d'?'':renderAdvancedInputs(n3,geom,caseSpec.cases)}
+      ${linked&&solverId!=='modal-frame-3d'&&solverId!=='response-spectrum-3d'?'':renderDynamicInputs(n3)}
       ${warningRows?'<div class="sd-alert-banner"><ul>'+warningRows+'</ul></div>':''}
       ${diagRows ? `<div class="sd-alert-banner"><ul>${diagRows}</ul></div>` : ''}
       <section class="bundle-card" data-static-result><h4>Calculated Stress / Reaction Output</h4>${run.pending?'<p class="muted" role="status">Calculating current input in background. Edit or change source to supersede the calculation.</p>':''}<div class="bundle-table-scroll">${elRows}</div>${renderSupportResults(displayRes?.results)}${renderBoundaryResults(displayRes?.results)}${renderAdvancedResults(displayRes?.results)}${renderDynamicResults(displayRes?.results)}${solverId==='contact-history'?renderAdvancedResults(res?.results):''}</section>

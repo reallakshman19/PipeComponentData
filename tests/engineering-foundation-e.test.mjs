@@ -171,10 +171,8 @@ test('static mesh canonicalizes reducer type and rejects infinite stiffness',()=
  const model={...g,segments:[{...pipe,type:'reducer',meta:{outletOdMm:80,outletWallMm:4}}]};const f=solveSpatialFrameKernel(model,settings);assert.ok(f.results.elementResults.P.recoverySection.taper);assert.throws(()=>solveSpatialFrameKernel(g,{...settings,modulusMPa:Infinity}),/mechanical properties/);
 });
 
-import {rackLineCaseSpec,selectRackLineCase} from '../src/engine/rack/caseSelection.js';
-import {solveRackProjectKernel,resolveRackLineInput} from '../src/engine/rack/rackProject.js';
-import {solveLinkedRackStatic} from '../pipetools/js/bundle/linkedRackStatic.js';
-import {resolveNetwork3dGeometry} from '../pipetools/js/network3d/ui.js';
+import {rackLineCaseSpec} from '../src/engine/rack/caseSelection.js';
+import {resolveRackLineInput} from '../src/engine/rack/rackProject.js';
 import {createDefaultEngine} from '../src/engine/index.js';
 test('PS-B1 actual rack, Network registry and linked simplified routes share five cases and signed ranges',()=>{
  const line={...staticRackLine,id:'R',material:'Carbon Steel'},assets={pipeRows:[],flangeRows:[]};
@@ -188,4 +186,11 @@ test('PS-B1 actual rack, Network registry and linked simplified routes share fiv
  const source=resolveRackLineInput(project,assets,'OPE'),multi=engine.runSolver('piping-load-cases',source.spec);
  assert.deepEqual(multi.results.ranges.EXP,rack.results.caseSet.lineCalculations.R.results.ranges.EXP);
  assert.equal(JSON.stringify(project),before);
+});
+
+import {solvePipingLoadCasesKernel} from '../src/engine/frame/loadCases.js';
+test('PS-B1 optional stress assessment cannot erase a valid case equilibrium',()=>{
+ const input={...g,segments:[{...pipe,meta:{massKg:0,codeProperties:{}}}]},baseSettings={...settings,thermalEnabled:false,nodeOverrides:{B:{loads:{z:-1000}}}};
+ const result=solvePipingLoadCasesKernel({geometry:input,baseSettings,cases:[{id:'SUS',category:'SUSTAINED',pressureMPa:0,allowableMPa:null}]});
+ const c=result.results.cases.SUS;assert.ok(c.frame);near(c.frame.results.nodeResults.A.reaction[2],1000);assert.equal(c.members.P.ratio,null);
 });
