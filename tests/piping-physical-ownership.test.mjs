@@ -159,3 +159,14 @@ test('PS-C1 portable project preserves actual geometry, explicit zero and case d
  const n=openPortableProject(JSON.stringify(p));assert.deepEqual(n.editableGeometry,JSON.parse(JSON.stringify(g)));assert.deepEqual(n.projectCaseSpec,spec);assert.equal(n.frameSettings.pressureMPa,0);assert.equal(n.frameSettings.thermalEnabled,false);
  const revised=reconcilePortablePatch(n,{editableGeometry:editRoute(n.editableGeometry,{kind:'moveNode',id:n.editableGeometry.nodes[0].id,value:{x:10}})});assert.equal(revised.portableProject.revision,1);assert.equal(portableExport(revised).geometry.nodes[0].x,10);assert.equal(reconcilePortablePatch(revised,{selectedComponentId:'S'}).portableProject.revision,1);
 });
+
+import {resolveMaterialProperties} from '../src/engine/props/materialProps.js';
+import {resolveCatalogPipe,parseNps} from '../src/engine/props/catalogBridge.js';
+test('PS-C1-R repository table rows and exact catalog identity preserve missing cells and overrides',()=>{
+ const p=resolveMaterialProperties('36% Ni steel (Invar)',200,70,{rangePolicy:'unavailable'});near(p.E_psi,21.5e6);assert.equal(p.modulusBasis,'REPOSITORY_TABLE_SCREENING');assert.equal(resolveMaterialProperties('36% Ni steel (Invar)',1500,70,{rangePolicy:'endpoint'}).E_psi,null);assert.equal(resolveMaterialProperties('Alloy 400 N04400',-400,70,{}).E_psi,null);near(resolveMaterialProperties('36% Ni steel (Invar)',200,70,{modulusPsi:22e6,expansionInPer100ft:0}).thermalStrain,0);
+ assert.equal(parseNps('1½'),1.5);assert.equal(resolveCatalogPipe(1.5,'40',{pipeRows:[{nps:1.5,schedule:'40',odMm:48.3,wallMm:3.68},{nps:1.5,schedule:'40',odMm:48.3,wallMm:null}]}).missing,true);
+});
+test('PS-C1-R explicit branch host and exact branch catalog connected without duplicate',()=>{
+ const graph={unit:'mm',components:[{id:'T',type:'TEE',normalized:{material:'Carbon Steel',branchNps:'1½',branchSchedule:'40'},derived:{dimensions:{odMm:100,wallMm:5}},anchorIds:['A','B','CP']}],anchors:[{id:'A',point:[0,0,0],restraint:'ANCHOR'},{id:'B',point:[1000,0,0]},{id:'CP',role:'CP',point:[400,0,0]},{id:'P',point:[500,200,0]}],segments:[{id:'RUN',componentId:'T',type:'TEE_MAIN_RUN',startAnchorId:'A',endAnchorId:'B'},{id:'BR-EXPLICIT',componentId:'T',startAnchorId:'CP',endAnchorId:'P'}],ports:[{id:'BR',componentId:'T',anchorId:'P',role:'BRANCH_OUT'}]};
+ const result=graphToCanonicalGeometry(graph,{assets:{pipeRows:[{id:'PIPE|B',nps:1.5,schedule:'40',odMm:48.3,wallMm:3.68}]},componentOverrides:{T:{odMm:120,wallMm:6,material:'TEST'}}});const branch=result.segments.find(s=>s.id==='BR-EXPLICIT');near(branch.diameter,48.3);near(branch.thickness,3.68);assert.equal(result.segments.filter(s=>s.endNodeId==='P').length,1);assert.equal(result.segments.filter(s=>!s.meta.branch&&[s.startNodeId,s.endNodeId].includes(branch.startNodeId)).length,2);
+});

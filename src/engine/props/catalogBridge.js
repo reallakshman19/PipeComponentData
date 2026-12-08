@@ -15,7 +15,7 @@ const readTag = (node) => (node && typeof node === 'object' && 'value' in node ?
 
 export function parseNps(raw) {
   if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null;
-  const clean = String(raw ?? '').replace(/["'\s]+/g, ' ').replace(/^0\+/, '').trim();
+  const clean = String(raw ?? '').replace(/([½¼¾⅛⅜⅝⅞])/g,(_,f)=>' '+({'½':'1/2','¼':'1/4','¾':'3/4','⅛':'1/8','⅜':'3/8','⅝':'5/8','⅞':'7/8'}[f])).replace(/["'\s]+/g, ' ').replace(/^0\+/, '').trim();
   if (!clean) return null;
   const direct = Number(clean);
   if (Number.isFinite(direct)) return direct;
@@ -45,9 +45,7 @@ export function resolveCatalogPipe(sizeNps, schedule = '40', assets = {}) {
   if (nps === null || !sch) return { missing: true, dataSource: 'MISSING_DATA', odMm: null, wallMm: null, OD: null, wallIn: null };
   const candidates = rows.filter((r) => {
     const rn = parseNps(r.nps);
-    const od = readFinite(readTag(r.odMm ?? r.dimensions?.odMm));
-    const wt = readFinite(readTag(r.wallMm ?? r.dimensions?.wallMm));
-    return rn !== null && Math.abs(rn - nps) < 1e-6 && normalizeSchedule(r.schedule) === sch && od > 0 && wt > 0;
+    return rn !== null && Math.abs(rn - nps) < 1e-6 && normalizeSchedule(r.schedule) === sch;
   });
   const exact=candidates[0];
   if (!exact) return { missing: true, dataSource: 'MISSING_DATA', odMm: null, wallMm: null, OD: null, wallIn: null };
@@ -59,7 +57,7 @@ export function resolveCatalogPipe(sizeNps, schedule = '40', assets = {}) {
   const wallIn = wallMm / 25.4;
   const sec = circularSection({ od: OD, wall: wallIn });
   if (!sec) return { missing: true, dataSource: 'INVALID_SECTION', odMm: null, wallMm: null, OD: null, wallIn: null };
-  return { schedule: normalizeSchedule(exact.schedule), source: exact.source ?? exact.provenance?.source ?? null, weightKgPerM: readFinite(readTag(exact.weightKgPerM)), missing: false, dataSource: 'pipedata-db', odMm, wallMm, OD, wallIn, I: sec.inertia, Z: sec.sectionModulus, A: sec.area, r2: sec.meanRadius, sourceId: exact.id ?? null };
+  return { schedule: normalizeSchedule(exact.schedule), source: exact.source ?? exact.provenance?.source ?? null, weightKgPerM: readFinite(readTag(exact.weightKgPerM)), missing: false, dataSource: 'pipedata-db', odMm, wallMm, OD, wallIn, I: sec.inertia, Z: sec.sectionModulus, A: sec.area, r2: sec.meanRadius, sourceId: exact.id ?? null,provenance:exact.provenance??null,nps };
 }
 
 // One explicit/catalog dimension precedence for rack sizing and physical geometry.

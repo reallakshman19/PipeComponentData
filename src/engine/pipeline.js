@@ -13,7 +13,9 @@ export function createEngineRunner(registry, validator) {
       });
     }
 
-    const projected = typeof desc.inputProjector === 'function' ? desc.inputProjector(rawInput, options) : rawInput;
+    let projected;
+    try{projected=typeof desc.inputProjector==='function'?desc.inputProjector(rawInput,options):rawInput;}
+    catch(error){return wrapSolverResult({moduleId:desc.moduleId||desc.id,methodId:desc.methodId||desc.id,status:SOLVER_STATUS.UNDEFINED,warnings:[error.message],diagnostics:[{code:'MODEL_PROJECTION_ERROR',severity:'WARNING',message:error.message}]});}
     const pre = validator.evaluate(desc.preRules || [], projected, desc.inlinePreChecks || []);
 
     if (pre.blocked && options.forceRun !== true) {
@@ -36,7 +38,7 @@ export function createEngineRunner(registry, validator) {
     const postCtx = {
       ...projected,
       result: out.results ?? out,
-      workDone: out.workDone,
+      workDone: out.strainEnergyNmm ?? out.workDone,
       liftoff: out.liftoff,
       loadScale: out.loadScale,
     };
@@ -55,6 +57,7 @@ export function createEngineRunner(registry, validator) {
       formulaIds: out.formulaIds || desc.formulaIds || [],
       formulaTrace: out.formulaTrace || [],
       residualMetrics: out.residualMetrics || null,
+      strainEnergyNmm:out.strainEnergyNmm??out.results?.strainEnergyNmm??null,workDone:out.workDone??null,loadScale:out.loadScale??null,
       validation: { pre, post },
       warnings: out.warnings || [],
       diagnostics: out.diagnostics || [],

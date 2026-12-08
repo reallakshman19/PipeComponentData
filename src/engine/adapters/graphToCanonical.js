@@ -35,7 +35,7 @@ function adaptGraph(source,defaults){
   if(x.localeCompare(y)>0)[x,y]=[y,x];parent.set(y,x);clusters.set(x,[...xs,...ys]);clusters.delete(y);
  };
  // Only declared reciprocal connections are joined; coincident unconnected terminals stay separate.
- for(const p of [...ports.values()].sort((a,b)=>String(a.id).localeCompare(String(b.id)))){const q=ports.get(p.connectsTo);if(!q)continue;
+ for(const p of [...ports.values()].sort((a,b)=>String(a.id).localeCompare(String(b.id)))){const q=ports.get(p.connectsTo);if(!q){if(p.connectsTo&&!['ENDPOINT','TERMINAL'].includes(p.connectsTo))warnings.push('Connected port not found: '+p.id+' → '+p.connectsTo);continue;}
   if(q.connectsTo!==p.id){warnings.push('Nonreciprocal port connection ignored: '+p.id);continue;}
   if(String(p.id).localeCompare(String(q.id))<0)connect(p.anchorId,q.anchorId);
  }
@@ -47,26 +47,32 @@ function adaptGraph(source,defaults){
   if(maxGap>0)warnings.push('Connected anchor coordinates reconciled to '+key+'; maximum shift '+maxGap+' mm.');
   if(nodes.has(key))return nodes.get(key);
   const n=addNode(key,p,{sourceAnchorIds:group.map(a=>a.id).sort(),sourceAnchorPointsMm:Object.fromEntries(group.map(a=>[a.id,[...a.p]]))});
-  for(const a of group.sort((x,y)=>String(x.id).localeCompare(String(y.id))))addBoundaryOwner(n,{id:a.id,kind:'ANCHOR',restraint:explicitRestraint(a),springs:a.meta?.springs,movement:a.meta?.movement,loads:a.meta?.loads,massKg:a.meta?.massKg,contacts:a.meta?.contacts},warnings);
+  for(const a of group.sort((x,y)=>String(x.id).localeCompare(String(y.id))))addBoundaryOwner(n,{id:a.id,kind:'ANCHOR',restraint:explicitRestraint(a),springs:a.meta?.springs,movement:a.meta?.movement,loads:a.meta?.loads,massKg:a.meta?.massKg,contacts:a.meta?.contacts??(a.meta?.contact?[a.meta.contact]:undefined)},warnings);
   return n;
  }
  function properties(c,seg){
-  const d=c.derived?.dimensions??{},n=c.normalized??{},m={...c.meta,...seg.meta},pipe=n.nps!=null&&String(n.schedule??'').trim()?resolveCatalogPipe(n.nps,n.schedule,defaults.assets??defaults):{missing:true};
-  const od=numeric(m.od_mm??d.odMm??d.largeEndOdMm??seg.diameter)??(!pipe.missing?pipe.odMm:defaults.odMm);
-  const wall=numeric(m.wall_mm??d.wallMm??seg.thickness)??(!pipe.missing?pipe.wallMm:defaults.wallMm);
-  const source=c.derived?.pipeData??{};
+  const d=c.derived?.dimensions??{},n=c.normalized??{},o=defaults.componentOverrides?.[c.id]??{},m={...c.meta,...seg.meta,...o.meta},pipe=n.nps!=null&&String(n.schedule??'').trim()?resolveCatalogPipe(n.nps,n.schedule,defaults.assets??defaults):{missing:true};
+  const od=numeric(o.odMm??o.meta?.od_mm??m.od_mm??d.odMm??d.largeEndOdMm??seg.diameter)??(!pipe.missing?pipe.odMm:defaults.odMm);
+  const wall=numeric(o.wallMm??o.meta?.wall_mm??m.wall_mm??d.wallMm??seg.thickness)??(!pipe.missing?pipe.wallMm:defaults.wallMm);
+  const branchPorts=(source.ports??[]).filter(p=>p.componentId===c.id&&String(p.role).includes('BRANCH'));
+  const isBranch=seg.type!=='TEE_MAIN_RUN'&&['TEE','OLET','WELDOLET','SOCKOLET'].includes(String(c.type).toUpperCase())&&branchPorts.some(p=>[seg.startAnchorId,seg.endAnchorId].includes(p.anchorId));
+  const branchCatalog=isBranch&&n.branchNps!=null&&String(n.branchSchedule??'').trim()?resolveCatalogPipe(n.branchNps,n.branchSchedule,defaults.assets??defaults):{missing:true};
+  const sectionOd=isBranch?(numeric(o.branchOdMm??m.branchOdMm??d.branchOdMm??seg.diameter)??(!branchCatalog.missing?branchCatalog.odMm:undefined)):od;
+  const sectionWall=isBranch?(numeric(o.branchWallMm??m.branchWallMm??d.branchWallMm??seg.thickness)??(!branchCatalog.missing?branchCatalog.wallMm:undefined)):wall;
+  const sourceData=c.derived?.pipeData??{};
   const segmentOwned=['massKg','massKgPerM','catalogRowId'].some(k=>Object.hasOwn(seg.meta??{},k)),massOwnerId=segmentOwned?'segment:'+seg.id:'component:'+c.id;
-  const meta={...m,sourceComponentId:c.id,sourceSegmentId:seg.id,massOwnerId,sourceAnchorIds:[seg.startAnchorId,seg.endAnchorId],catalogBasis:source,od_mm:od,wall_mm:wall};
+  const meta={...m,sourceComponentId:c.id,sourceSegmentId:seg.id,massOwnerId,sourceAnchorIds:[seg.startAnchorId,seg.endAnchorId],catalogBasis:sourceData,sourcePipeId:isBranch?(branchCatalog.missing?null:branchCatalog.sourceId??null):(pipe.missing?null:pipe.sourceId??null),dimensionProvenance:c.derived?.dimensionProvenance??{},od_mm:sectionOd,wall_mm:sectionWall,...(isBranch?{branch:true,useCatalogSection:false}:{})};
+  if(meta.pipe)meta.pipe={...meta.pipe,od_mm:sectionOd,wall_mm:sectionWall};
   const weight=numeric(d.weightKg);
-  if(weight!==undefined&&meta.massKg==null&&source.source){meta.massKg=weight;meta.massSource=source.source;meta.massBasis='ENRICHED_SOURCE';}
+  if(weight!==undefined&&meta.massKg==null&&sourceData.source){meta.massKg=weight;meta.massSource=sourceData.source;meta.massBasis='ENRICHED_SOURCE';}
   if(meta.densityKgM3==null&&numeric(d.materialDensityKgM3)!==undefined)meta.densityKgM3=numeric(d.materialDensityKgM3);
   const type=String(c.type??'PIPE').toUpperCase();
-  if(type==='REDUCER'){meta.outletOdMm=numeric(meta.outletOdMm??d.smallEndOdMm);meta.outletWallMm=numeric(meta.outletWallMm??d.smallEndWallMm);}
-  const material=c.normalized?.material??c.rawAttributes?.material??defaults.material;
+  if(type==='REDUCER'){meta.outletOdMm=numeric(o.outletOdMm??meta.outletOdMm??d.outletOdMm??d.smallEndOdMm);meta.outletWallMm=numeric(o.outletWallMm??meta.outletWallMm??d.outletWallMm??d.smallEndWallMm);}
+  const material=o.material??c.normalized?.material??c.rawAttributes?.material??defaults.material;
   if(!material)warnings.push(c.id+': material not supplied; existing frame family screening basis applies unless overridden.');
-  if(!(od>0&&wall>0&&2*wall<od)&&meta.rigid!==true&&type!=='RIGID')warnings.push(c.id+': pipe section unavailable; supply exact catalog or section dimensions.');
+  if(!(sectionOd>0&&sectionWall>0&&2*sectionWall<sectionOd)&&meta.rigid!==true&&type!=='RIGID')warnings.push(c.id+': pipe section unavailable; supply exact catalog or section dimensions.');
   if(!ownerSpecs.has(massOwnerId))ownerSpecs.set(massOwnerId,Object.fromEntries(['massKg','massKgPerM','catalogRowId','catalogWeightKey','massBasis','massSource','massSourceRow','massWeightKey'].filter(k=>meta[k]!=null).map(k=>[k,meta[k]])));
-  return {type,material,diameter:od,thickness:wall,meta};
+  return {type,material,diameter:sectionOd,thickness:sectionWall,meta};
  }
  const supportBySegment=new Map();
  for(const s of source.supports??[]){const candidates=s.hostCandidates??[];if(candidates.length!==1){warnings.push(s.id+': no unique support host; retained as unattached.');continue;}
@@ -99,14 +105,20 @@ function adaptGraph(source,defaults){
   if(['TEE','OLET','WELDOLET','SOCKOLET'].includes(props.type)&&seg.type==='TEE_MAIN_RUN'){
    const branches=(source.ports??[]).filter(p=>p.componentId===c.id&&String(p.role).includes('BRANCH'));
    for(const p of branches){const bn=useAnchor(p.anchorId);if(!bn)continue;
-    const bp=[bn.x,bn.y,bn.z],t=dot(sub(bp,pa),d)/(L*L);
+    const bp=[bn.x,bn.y,bn.z],cp=(c.anchorIds??[]).map(id=>anchor.get(id)).find(x=>x?.role==='CP'),projectedT=dot(sub(bp,pa),d)/(L*L),cpT=cp?dot(sub(cp.p,pa),d)/(L*L):null;
+    const cpOnRun=cp&&cpT>0&&cpT<1&&dist(cp.p,lerp(pa,pb,cpT))<=Math.max(tolerance,64*Number.EPSILON*L);
+    const t=cpOnRun?cpT:projectedT;if(cp&&!cpOnRun)warnings.push(c.id+': explicit branch centre is not on run; perpendicular projection retained with warning.');
     if(!(t>0&&t<1)){errors.push(c.id+': branch projection outside tee run; explicit junction required.');continue;}
-    const junction=findCut(t),branchOd=numeric(props.meta.branchOdMm??c.derived?.dimensions?.branchOdMm),branchWall=numeric(props.meta.branchWallMm??c.derived?.dimensions?.branchWallMm);
+    const explicit=(source.segments??[]).find(x=>x.id!==seg.id&&x.componentId===c.id&&[x.startAnchorId,x.endAnchorId].includes(p.anchorId));
+    const explicitHost=explicit&&useAnchor(explicit.startAnchorId===p.anchorId?explicit.endAnchorId:explicit.startAnchorId);
+    const hostPoint=explicitHost&&[explicitHost.x,explicitHost.y,explicitHost.z],hostT=hostPoint?dot(sub(hostPoint,pa),d)/(L*L):null;
+    if(explicit){if(hostT>0&&hostT<1&&dist(hostPoint,lerp(pa,pb,hostT))<=Math.max(tolerance,64*Number.EPSILON*L)){const prior=cuts.find(x=>Math.abs(x.t-hostT)*stationLength<1e-6);if(!prior)cuts.push({t:hostT,node:explicitHost});else if(prior.node.id!==explicitHost.id)warnings.push(c.id+': coincident explicit branch hosts have distinct IDs; connection requires reconciliation.');}else warnings.push(c.id+': explicit branch host is not on run; native branch kept distinct.');continue;}
+    const junction=findCut(t),o=defaults.componentOverrides?.[c.id]??{},n=c.normalized??{},catalog=n.branchNps!=null&&String(n.branchSchedule??'').trim()?resolveCatalogPipe(n.branchNps,n.branchSchedule,defaults.assets??defaults):{missing:true},branchOd=numeric(o.branchOdMm??props.meta.branchOdMm??c.derived?.dimensions?.branchOdMm)??(!catalog.missing?catalog.odMm:undefined),branchWall=numeric(o.branchWallMm??props.meta.branchWallMm??c.derived?.dimensions?.branchWallMm)??(!catalog.missing?catalog.wallMm:undefined);
     if(!(branchOd>0&&branchWall>0))warnings.push(c.id+': branch section not supplied; no run-size substitution.');
     let branchStart=junction;
     const compliance=props.meta.branchJunction;
     if(compliance){const id=seg.id+':junction:'+p.id;branchStart=addNode(id+':branch-side',[junction.x,junction.y,junction.z],{sourceComponentId:c.id});junctions.push({...compliance,id,startNodeId:junction.id,endNodeId:branchStart.id,axis:compliance.axis??sub(bp,[junction.x,junction.y,junction.z]),planeNormal:compliance.planeNormal});}
-    addMember(seg.id+':branch:'+p.id,branchStart,bn,{...props,diameter:branchOd,thickness:branchWall,meta:{...props.meta,od_mm:branchOd,wall_mm:branchWall,pipe:undefined,massKg:undefined,branch:true,arc:undefined,physicalLengthMm:undefined,useCatalogSection:false}});
+    addMember(seg.id+':branch:'+p.id,branchStart,bn,{...props,diameter:branchOd,thickness:branchWall,meta:{...props.meta,od_mm:branchOd,wall_mm:branchWall,pipe:undefined,massKg:undefined,branch:true,arc:undefined,physicalLengthMm:undefined,useCatalogSection:false,sourcePipeId:catalog.missing?null:catalog.sourceId??null}});
     warnings.push(c.id+': tee junction projected to run centreline; '+(compliance?'supplied joint stiffness used; local stress requires sourced influence coefficients.':'local junction compliance and stress not represented.'));
    }
   }

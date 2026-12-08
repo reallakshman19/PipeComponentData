@@ -1,4 +1,5 @@
 import { PSI_TO_MPA } from '../units.js';
+import { MATERIAL_MODULUS,MATERIAL_EXPANSION } from './materialCurves.js';
 
 export const B313_EXPANSION_IN_PER_100FT = Object.freeze({
   'Carbon Steel': [[-20, -0.70], [70, 0.0], [100, 0.23], [150, 0.61], [200, 0.99], [250, 1.40], [300, 1.82], [350, 2.26], [400, 2.70], [450, 3.16], [500, 3.62], [550, 4.11], [600, 4.60], [650, 5.11], [700, 5.63], [750, 6.16], [800, 6.70]],
@@ -15,8 +16,20 @@ export const B313_AMBIENT_TEMP_F = 70;
 
 const finite = v => typeof v === 'number' ? (Number.isFinite(v) ? v : null) : typeof v === 'string' && v.trim() && Number.isFinite(Number(v)) ? Number(v) : null;
 
+// Exact repository table labels; preserve null cells and do not infer grade.
+const expansionKeys=new Map([
+ ['Carbon steels, C ≤ 0.3%','Carbon Steel Carbon-Moly-Low-Chrome (Through 3Cr-Mo)'],['Carbon steels, C > 0.3%','Carbon Steel Carbon-Moly-Low-Chrome (Through 3Cr-Mo)'],['Carbon-moly steels','Carbon Steel Carbon-Moly-Low-Chrome (Through 3Cr-Mo)'],['Cr-Mo steels, ½%-2%','Carbon Steel Carbon-Moly-Low-Chrome (Through 3Cr-Mo)'],['Cr-Mo steels, 2¼%-3%','Carbon Steel Carbon-Moly-Low-Chrome (Through 3Cr-Mo)'],['Cr-Mo steels, 5%-9%','5Cr-Mo Through 9Cr-Mo'],['Austenitic steels (TP304, 310, 316, 321, 347)','Austenitic Stainless Steels 18Cr-8Ni'],['Chromium steels, Cr12%, 17%, 27%','12Cr,  17Cr,  27Cr'],['36% Ni steel (Invar)','Invar 36Ni'],['Gray cast iron','Gray Cast Iron'],['70Cu-30Ni (C71500)','70Cu-30Ni'],['Alloy 400 N04400','UNS N04400 67Ni-30Cu'],['Alloy N10675','UNS N10675'],['Alloy N06035','UNS N06035 Series Ni-Cr-Mo'],['Grades 1, 2, 3, and 7','Titanium Gr. 1,2,3,7, 11,12,16,17'],['Copper (C11000)','Copper and Copper Alloys']
+]);
+export const repositoryMaterialKeys=()=>Object.keys(MATERIAL_MODULUS.values);
+export function interpolateMaterialTable(table,key,t,scale=1){
+ const row=table.values[key],ts=table.temperatures;if(!row||!Number.isFinite(t))return null;
+ for(let i=0;i<ts.length;i++){if(t===ts[i])return Number.isFinite(row[i])?row[i]*scale:null;
+  if(t>ts[i]&&t<ts[i+1])return Number.isFinite(row[i])&&Number.isFinite(row[i+1])?(row[i]+(t-ts[i])*(row[i+1]-row[i])/(ts[i+1]-ts[i]))*scale:null;}
+ return null;
+}
 export function normalizeMaterialKey(name = '') {
   const s = String(name ?? '').trim();
+  if(Object.hasOwn(MATERIAL_MODULUS.values,s))return s;
   if (/^(?:cs|carbon steel(?:s.*)?|(?:astm\s*)?a(?:106|53)(?:\b.*)?|(?:astm\s*)?a333(?:\b.*)?)$/i.test(s)) return 'Carbon Steel';
   if (/^(?:ss|stainless steel|austenitic stainless steel(?:.*)?|(?:tp)?(?:304|316)L?|(?:astm\s*)?a312\s*(?:tp)?(?:304|316)L?|18\s*cr[- ]?8\s*ni)$/i.test(s)) return 'Austenitic Stainless Steel 18 Cr 8 Ni';
   return null;
@@ -50,7 +63,7 @@ export function resolveMaterialProperties(material = 'Carbon Steel', tOperateF =
   const warnings = [];
   const custom = options.materialCurves;
   const sourced=typeof custom?.source==='string'&&custom.source.trim();
-  const familyAllowed=options.allowFamilyScreening!==false;
+  const familyAllowed=options.allowFamilyScreening!==false,exact=familyAllowed&&Object.hasOwn(MATERIAL_MODULUS.values,key),expansionKey=options.expansionTableKey??expansionKeys.get(key);
   const own=(k)=>custom?.[k]!=null;
   const validExp=Boolean(sourced&&validCurve(custom?.expansion));
   const validE=Boolean(sourced&&validCurve(custom?.modulusPsi)&&custom.modulusPsi.every(([,e])=>e>0));
@@ -67,18 +80,20 @@ export function resolveMaterialProperties(material = 'Carbon Steel', tOperateF =
   const directExp = finite(options.expansionInPer100ft);
   const supplied=v=>v!==null&&v!==undefined&&v!=='';
   const hasE=supplied(options.modulusPsi),hasExp=supplied(options.expansionInPer100ft);
-  const eOp=hasE?(directE>0?directE:null):interpolate(modulusCurve,op,'operating modulus');
-  const expOp=hasExp?null:interpolate(expansionCurve,op,'operating expansion');
-  const expInst=hasExp?null:interpolate(expansionCurve,inst,'installation expansion');
+  const repoE=exact&&!own('modulusPsi'),repoExp=exact&&!own('expansion');
+  const eOp=hasE?(directE>0?directE:null):repoE?interpolateMaterialTable(MATERIAL_MODULUS,key,op,1e6):interpolate(modulusCurve,op,'operating modulus');
+  const expOp=hasExp?null:repoExp?interpolateMaterialTable(MATERIAL_EXPANSION,expansionKey,op):interpolate(expansionCurve,op,'operating expansion');
+  const expInst=hasExp?null:repoExp?interpolateMaterialTable(MATERIAL_EXPANSION,expansionKey,inst):interpolate(expansionCurve,inst,'installation expansion');
   const expansionInPer100ft=hasExp?directExp:expOp===null||expInst===null?null:expOp-expInst;
   const basisFor=(v,explicit,valid)=>v===null?'UNAVAILABLE':explicit?'USER_OVERRIDE':valid?'USER_CURVES':'FAMILY_SCREENING';
-  const modulusBasis=basisFor(eOp,hasE,validE),expansionBasis=basisFor(expansionInPer100ft,hasExp,validExp);
+  const modulusBasis=repoE&&!hasE&&eOp!==null?'REPOSITORY_TABLE_SCREENING':basisFor(eOp,hasE,validE),expansionBasis=repoExp&&!hasExp&&expansionInPer100ft!==null?'REPOSITORY_TABLE_SCREENING':basisFor(expansionInPer100ft,hasExp,validExp);
+  if(repoE||repoExp)warnings.push('Repository material transcription used only for screening; null cells and out-of-range values remain unavailable; code edition/source reconciliation outstanding.');
   if([modulusBasis,expansionBasis].includes('FAMILY_SCREENING'))warnings.push(`Material ${requestedMaterial}: existing family screening table; exact grade/edition not independently established.`);
   if(eOp===null)warnings.push('Elastic modulus unavailable; supply a positive explicit value or sourced curve.');
   if(expansionInPer100ft===null)warnings.push('Differential thermal expansion unavailable; supply explicit value or sourced curve.');
-  const referenceE = finite(options.referenceModulusPsi) ?? interpolateCurve(modulusCurve, 70, 'unavailable');
+  const referenceE = finite(options.referenceModulusPsi) ?? (repoE?interpolateMaterialTable(MATERIAL_MODULUS,key,inst,1e6):interpolateCurve(modulusCurve,70,'unavailable'));
   return {
-    materialKey: key ?? requestedMaterial, requestedMaterial,
+    materialKey: key ?? requestedMaterial, requestedMaterial,modulusTableKey:repoE?key:null,expansionTableKey:repoExp?expansionKey??null:null,
     E_psi: eOp, E_MPa: eOp===null?null:eOp * PSI_TO_MPA,
     referenceE_psi: referenceE > 0 ? referenceE : null,
     expansionInPer100ft, thermalStrain: expansionInPer100ft===null?null:expansionInPer100ft / 1200,
