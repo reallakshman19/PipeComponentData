@@ -18,7 +18,7 @@ export function createInitialBundleState(settings = {}) {
     frictionFactor: def.frictionFactor,
     designFactor: def.designFactor,
     windForce: isSI ? def.windForce : round(def.windForce / 4.88243, 2),
-    freqFactorC: def.freqFactorC,
+    freqFactorC: def.freqFactorC,rackAllowableStressPsi:def.rackAllowableStressPsi,rackMinFrequencyHz:def.rackMinFrequencyHz,
   };
 
   nextRackId = 1;
@@ -46,7 +46,7 @@ export function createInitialBundleState(settings = {}) {
       nps: '10',
       sch: 'STD',
       mat,
-      sa: isSI ? 206.8 : 30000,
+      sa: isSI ? 206.8 : 30000,startRestraint:'ANCHOR',endRestraint:'ANCHOR',
     },
     simpSegments: [
       createSimpSegment('X', isSI ? 3.048 : 10),
@@ -101,6 +101,7 @@ export function toggleBundleUnits(state, nextUnits) {
 
   const loop = {
     ...state.loop,
+    ...(state.loop.installTemp!=null?{installTemp:convertValue(state.loop.installTemp,'temp',toSI)}:{}),
     temp: convertValue(state.loop.temp, 'temp', toSI, 1),
     stress: convertValue(state.loop.stress, 'stress', toSI, toSI ? 1 : 0),
     s: convertValue(state.loop.s, 'lenLg', toSI, toSI ? 3 : 1),
@@ -111,6 +112,7 @@ export function toggleBundleUnits(state, nextUnits) {
 
   const rackRows = state.rackRows.map((row) => ({
     ...row,
+    ...(row.installTemp!=null?{installTemp:convertValue(row.installTemp,'temp',toSI)}:{}),
     temp: convertValue(row.temp, 'temp', toSI, 1),
     insul: convertValue(row.insul, 'lenSm', toSI, 1),
     startAnch: convertValue(row.startAnch, 'lenLg', toSI, toSI ? 3 : 1),
@@ -123,6 +125,7 @@ export function toggleBundleUnits(state, nextUnits) {
 
   const simpHeader = {
     ...state.simpHeader,
+    ...(state.simpHeader.installTemp!=null?{installTemp:convertValue(state.simpHeader.installTemp,'temp',toSI)}:{}),
     temp: convertValue(state.simpHeader.temp, 'temp', toSI, 1),
     sa: convertValue(state.simpHeader.sa, 'stress', toSI, toSI ? 1 : 0),
   };

@@ -20,14 +20,14 @@ export function normalizeMaterialName(material = '') {
 
 export function resolveRackMaterialProps(line = {}) {
   const res = resolveMaterialThermalProps(line.material, line.tOperate ?? 70, line.tInstall ?? 70, {
-    rangePolicy: line.materialRangePolicy, materialCurves: line.materialCurves,
+    rangePolicy: line.materialRangePolicy, materialCurves: line.materialCurves,allowFamilyScreening:line.allowFamilyScreening,referenceModulusPsi:line.referenceModulusPsi,
     modulusPsi: line.modulusPsi ?? line.materialProps?.modulusPsi,
     expansionInPer100ft: line.expansionInPer100ft ?? line.materialProps?.expansionInPer100ft,
   });
   if (!res) return { material: String(line.material ?? ''), missing: true, warnings: ['Material properties unavailable. Enter explicit data.'], dataSource: 'missing' };
   return { material: res.requestedMaterial, expansionInPer100ft: res.expansionInPer100ft,
     expansionInPerFt: res.expansionInPer100ft / 100, modulusPsi: res.E_psi,
-    warnings: res.warnings, missing: false, dataSource: res.basis === 'USER_OVERRIDE' ? 'explicit' : res.basis === 'USER_CURVES' ? 'user-curves' : 'asme-b31.3-table' };
+    warnings: res.warnings, missing: false, modulusTableKey:res.modulusTableKey,expansionTableKey:res.expansionTableKey,dataSource: res.basis === 'USER_OVERRIDE' ? 'explicit' : res.basis === 'USER_CURVES' ? 'user-curves' : res.basis };
 }
 
 export { interpolateCurve, normalizeMaterialKey };

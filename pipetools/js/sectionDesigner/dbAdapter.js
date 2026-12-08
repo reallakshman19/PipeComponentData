@@ -62,7 +62,7 @@ export function resolveRackPipeProps(sizeNps, schedule = '40', options = {}) {
     nominal_size: npsNum, schedule: exact.schedule, OD: exact.OD, t: exact.wallIn,
     Am: exact.A, I: exact.I, odMm: exact.odMm, wallMm: exact.wallMm,
     weightKgPerM: exact.weightKgPerM, sourceId: exact.sourceId,
-    source: exact.source ?? 'data/normalized/pipes', dataSource: exact.dataSource, missing: false, warnings: [],
+    source: exact.source??null,provenance:exact.provenance??null, dataSource: exact.dataSource, missing: false, warnings: [],
   };
 }
 
@@ -74,7 +74,7 @@ export function resolveRackFlangeProps(line = {}, options = {}) {
   if (explicitOdMm !== null && explicitOdMm > 0) {
     return { flangeOdMm: explicitOdMm, flgRadIn: explicitOdMm / 50.8, dataSource: 'explicit', missing: false, warnings: [] };
   }
-  const flange = resolveCatalogFlange({ ...line, allowFlangeRatioEstimate: Boolean(options.allowFlangeRatioEstimate) }, options);
+  const flange = resolveCatalogFlange({ ...line, allowFlangeRatioEstimate: options.allowFlangeRatioEstimate??line.allowFlangeRatioEstimate }, options);
   const cls = normalizeClassRating(line.flange || '150#');
   const label = `Flange NPS ${formatNpsText(line.sizeNps)} CL ${cls || '?'}`;
   return { ...flange,

@@ -12,7 +12,7 @@ const num = (v, d = 2) => (v!=null&&v!==''&&Number.isFinite(Number(v)) ? Number(
 
 export function buildLoopSyncFromSectionLine(line = {}, sdState = {}, isSI = true, assets={}) {
   const gs = sdState.globalSettings || {};
-  const lenConv = (ft) => (isSI ? Number((Number(ft || 0) * 0.3048).toFixed(3)) : Number(Number(ft || 0).toFixed(3)));
+  const lenConv=ft=>Number.isFinite(ft)?(isSI?ft*0.3048:ft):null;
   const npsStr = String(line.sizeNps ?? '10');
   const schOpts = scheduleListForNps(npsStr);
   const rawSch = String(line.schedule || 'STD');
@@ -32,12 +32,13 @@ export function buildLoopSyncFromSectionLine(line = {}, sdState = {}, isSI = tru
   return {
     linkedLineId: line.id,
     temp: isSI ? ((tOpF - 32) * 5) / 9 : tOpF,
+    installTemp:isSI?(materialLink.tInstallF-32)*5/9:materialLink.tInstallF,
     nps: transfer?.bundlePatch?.nps??npsStr,
     sch:transfer?.bundlePatch?.schedule??sch,
     mat:line.material??transfer?.bundlePatch?.material??mat,
     sectionRef:transfer?.ok?{...transfer.bundlePatch,id:pipe.sourceId,sectionBasis:pipe.sectionBasis}: {nps:npsStr,schedule:sch,odMm:null,wallMm:null,id:null,sectionBasis:'UNAVAILABLE'},
     materialProps,materialLink,
-    stress: isSI ? Number((saPsi * 0.00689476).toFixed(1)) : saPsi,
+    stress: isSI ? saPsi*0.006894757293168 : saPsi,
     s: lenConv(anchorFt),
     g: lenConv(Math.max(10, anchorFt * 0.25)),
     h: lenConv(hFt),

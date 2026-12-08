@@ -35,11 +35,11 @@ export function renderBundleInfo(host, state = {}, actions = {}) {
 
 export function renderBundleMain(state, actions = {}, host = document.getElementById('module-stage')) {
   if (!host || !state?.bundleState) return;
-  const bState = state.bundleState;
+  const bState = {...state.bundleState,pipeCatalogRows:state.pipeCatalogRows??[]};
   const tab = bState.activeSubTab || 'loop';
   const tabMeta = BUNDLE_SUBTABS.find((t) => t.id === tab) ?? BUNDLE_SUBTABS[0];
   const solved = solveActiveTab(tab, bState);
-  pushDiagnostic(bState, tabMeta.label, solved);
+  pushDiagnostic(state.bundleState, tabMeta.label, solved);
 
   const navHtml = BUNDLE_SUBTABS.map((t) => `<button class="bundle-nav-btn ${t.id === tab ? 'active' : ''}" type="button" data-bundle-nav="${t.id}"><span>${esc(t.label)}</span></button>`).join('');
   const sdLines = state.sectionDesigner?.lines || [];
@@ -108,7 +108,7 @@ function bindBundleEvents(host, bState, actions, sdState,assets) {
   host.querySelector('[data-bundle-sync-line]')?.addEventListener('change', (e) => {
     const line = (sdState?.lines || []).find((l) => l.id === e.target.value);
     if (!line) return;
-    actions.updateBundleState?.((prev)=>{const link=buildLoopSyncFromSectionLine(line,sdState,prev.units==='SI',assets);const target=prev.activeSubTab==='simp'?'simpHeader':'loop';return {...prev,activeSubTab:target==='simpHeader'?'simp':'loop',[target]:target==='simpHeader'?{...prev.simpHeader,nps:link.nps,sch:link.sch,mat:link.mat,temp:link.temp,sa:link.stress,sectionRef:link.sectionRef,materialLink:link.materialLink,linkedLineId:line.id}: {...prev.loop,...link}};});
+    actions.updateBundleState?.((prev)=>{const link=buildLoopSyncFromSectionLine(line,sdState,prev.units==='SI',assets);const target=prev.activeSubTab==='simp'?'simpHeader':'loop';return {...prev,activeSubTab:target==='simpHeader'?'simp':'loop',[target]:target==='simpHeader'?{...prev.simpHeader,nps:link.nps,sch:link.sch,mat:link.mat,temp:link.temp,installTemp:link.installTemp,sa:link.stress,sectionRef:link.sectionRef,materialLink:link.materialLink,linkedLineId:line.id}: {...prev.loop,...link}};});
   });
   host.querySelectorAll('[data-scr-field]').forEach((el) => el.addEventListener('change', () => {
     const val = el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?null:Number(el.value)):el.value;
@@ -133,10 +133,10 @@ function bindLoopInputs(host, actions) {
     const patch = {};
     host.querySelectorAll('[data-loop-field]').forEach((el) => {
       const k = el.dataset.loopField;
-      patch[k] = el.tagName === 'SELECT' ? el.value : Number(el.value);
+      patch[k] = el.tagName === 'SELECT' ? el.value : (el.value===''?null:Number(el.value));
     });
     actions.updateBundleState?.(prev=>{
-      if(patch.nps!==prev.loop.nps){const valid=scheduleListForNps(patch.nps);if(!valid.includes(patch.sch))patch.sch=valid[0]??patch.sch;}
+      if(patch.nps!==prev.loop.nps){const valid=scheduleListForNps(patch.nps,bState.pipeCatalogRows);if(!valid.includes(patch.sch))patch.sch=valid[0]??patch.sch;}
       const changed=patch.nps!==prev.loop.nps||patch.sch!==prev.loop.sch;
       return {...prev,loop:{...prev.loop,...patch,sectionRef:changed?null:prev.loop.sectionRef,materialProps:patch.mat!==prev.loop.mat||patch.temp!==prev.loop.temp?null:prev.loop.materialProps,materialLink:patch.mat!==prev.loop.mat?null:prev.loop.materialLink}};
     });
@@ -157,14 +157,14 @@ function bindRackInputs(host, bState, actions) {
   host.querySelectorAll('[data-rack-field]').forEach((el) => el.addEventListener('change', () => {
     const id = Number(el.closest('[data-rack-row-id]')?.dataset.rackRowId);
     const field = el.dataset.rackField;
-    const val = el.tagName === 'SELECT' ? el.value : Number(el.value);
+    const val = el.tagName === 'SELECT' ? el.value : (el.value===''?null:Number(el.value));
     actions.updateBundleState?.((prev) => ({
       ...prev,
       rackRows: prev.rackRows.map((row) => {
         if (row.id !== id) return row;
         const next = { ...row, [field]: val, sectionRef:['nps','sch'].includes(field)?null:row.sectionRef };
         if (field === 'nps') {
-          const valid = scheduleListForNps(val);
+          const valid = scheduleListForNps(val,bState.pipeCatalogRows);
           next.sch = valid.includes('STD') ? 'STD' : (valid[0] ?? row.sch);
         }
         return next;
@@ -181,11 +181,11 @@ function bindSimpInputs(host, bState, actions) {
   host.querySelector('#simp_btn_run')?.addEventListener('click', () => actions.updateBundleState?.((prev) => ({ ...prev })));
   host.querySelectorAll('[data-simp-field]').forEach((el) => el.addEventListener('change', () => {
     const field = el.dataset.simpField;
-    const val = el.tagName === 'SELECT' ? el.value : Number(el.value);
+    const val = el.tagName === 'SELECT' ? el.value : (el.value===''?null:Number(el.value));
     actions.updateBundleState?.((prev) => {
       const next = { ...prev.simpHeader, [field]: val,sectionRef:['nps','sch'].includes(field)?null:prev.simpHeader.sectionRef,materialLink:field==='mat'?null:prev.simpHeader.materialLink };
       if (field === 'nps') {
-        const valid = scheduleListForNps(val);
+        const valid = scheduleListForNps(val,bState.pipeCatalogRows);
         next.sch = valid.includes('STD') ? 'STD' : (valid[0] ?? next.sch);
       }
       return { ...prev, simpHeader: next };

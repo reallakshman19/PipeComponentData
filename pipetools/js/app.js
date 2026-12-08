@@ -133,7 +133,8 @@ const actions = {
   },
   handoffToBundle(row) {
     const handoff = toBundleHandoff(row);
-    if (!handoff.ok) return;
+    if (!handoff.ok) {state.handoffWarning=handoff.reason;requestRender();return;}
+    state.handoffWarning=null;
     state.bundleState = hydrateBundleFromHandoff(state.bundleState, handoff);
     persistSession();
     if(state.activeModule==='2D Bundle Calc')requestRender();else actions.setModule('2D Bundle Calc');
