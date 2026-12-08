@@ -1,3 +1,4 @@
+import { buildContactPath, solveFrozenContactConfiguration } from './contactPath.js';
 // Axis-aligned unilateral contact with incremental Coulomb stick/slip.
 const axes=['x','y','z'];
 const finite=x=>typeof x==='number'&&Number.isFinite(x);
@@ -125,13 +126,10 @@ function solveStep({rhs,mechanical,fixed,spring,contacts,solve,multiply},previou
   return {error:'Contact active-set iteration did not converge.',iterations:c.iterations};
 }
 export function solveContactSystem(problem,settings={}){
-  const c=controls(settings),stages=[];
-  if(c.path==='MECHANICAL_THEN_THERMAL'){
-    for(let i=1;i<=c.steps;i++)stages.push({m:i/c.steps,t:0});
-    for(let i=1;i<=c.steps;i++)stages.push({m:1,t:i/c.steps});
-  }else for(let i=1;i<=c.steps;i++)stages.push({m:i/c.steps,t:i/c.steps});
+  if(settings.frozenContactStates)return solveFrozenContactConfiguration(problem,settings.frozenContactStates);
+  const c=controls(settings),stages=buildContactPath(settings,c);
   let last=null,iterations=0,dissipation=0,accepted=0,attempts=0,failure=null;
-  const trace=[];
+  const trace=[],checkpoints=[];
   function advance(target,depth){
     const from=last?.target??{m:0,t:0};
     attempts++;
@@ -142,13 +140,16 @@ export function solveContactSystem(problem,settings={}){
     }
     failure=out.error;
     if(depth>=c.maxCuts)return false;
-    const mid={m:(from.m+target.m)/2,t:(from.t+target.t)/2};
+    const mid={m:(from.m+target.m)/2,t:(from.t+target.t)/2,stageId:target.stageId};
     return advance(mid,depth+1)&&advance(target,depth+1);
   }
   let converged=true;
-  for(const target of stages)if(!advance(target,0)){converged=false;break;}
+  for(const target of stages){
+    if(!advance(target,0)){converged=false;break;}
+    if(target.checkpoint)checkpoints.push({id:target.stageId,mechanicalFactor:target.m,thermalFactor:target.t,displacement:[...last.u],reaction:[...last.reactions],states:Object.fromEntries(last.records.map(r=>[r.nodeId,r.state])),frictionWorkEstimateNmm:dissipation});
+  }
   if(!last)throw Error('No stable contact equilibrium found: '+failure);
   return {...last,converged,contactHistory:{path:c.path,requestedSteps:stages.length,acceptedSteps:accepted,attempts,iterations,
-    frictionWorkEstimateNmm:dissipation,mechanicalFactor:last.target.m,thermalFactor:last.target.t,trace,
+    frictionWorkEstimateNmm:dissipation,mechanicalFactor:last.target.m,thermalFactor:last.target.t,trace,checkpoints,
     ...(converged?{}:{warning:failure})}};
 }

@@ -1,3 +1,5 @@
+import { prepareContactBasis } from './contactBasis.js';
+import { buildContactPath } from './contactPath.js';
 import { pressureAtLoadFactor, recoverPressureCombined } from './pressureStress.js';
 import { resolveNodeContacts, solveContactSystem } from './contact3d.js';
 import { expandFittingGeometry } from '../adapters/fittingGeometry.js';
@@ -106,28 +108,30 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
     });
   });
 
-  const tol=settings.pivotTolerance??1e-13;
-  const freeOf=f=>Array.from({length:nd},(_,i)=>i).filter(i=>!f.has(i));
-  const solve=(r,f,sp)=>useSparse?solveSparseSystem(K,r,freeOf(f),f,sp,{pivotTolerance:tol}):solveDenseScaled(K,r,freeOf(f),f,sp,tol);
-  const multiply=u=>useSparse?sparseMultiply(K,u):mv(K,u);
-  const contacts=resolveNodeContacts(nodes,settings,fixed);
-  const contact=contacts.length?solveContactSystem({rhs,mechanical,fixed,spring,contacts,solve,multiply},settings):null;
-  const solved=contact?.solved??solve(rhs,fixed,spring),u=solved.u;
-  const actualFixed=contact?.constraints??fixed,free=freeOf(actualFixed);
-  const factors=contact?.target??{m:1,t:1};
-  const applied=contact?.applied??rhs;
-  const physicalProduct=multiply(u),reaction=physicalProduct.map((v,i)=>v-applied[i]);
-  const supportReaction=contact?.reactions??reaction.map((v,i)=>fixed.has(i)?v:-spring[i]*u[i]);
-  const freeResidualMax=contact?.residual??free.reduce((m,i)=>Math.max(m,Math.abs(reaction[i]+spring[i]*u[i])),0);
-  const workDone=.5*dot(free.map(i=>u[i]),free.map(i=>applied[i]));
-  if(contact){warnings.push('Axis-aligned unilateral contact and incremental Coulomb friction; load sequence affects stick/slip. Small displacement only.');
+  const basis=prepareContactBasis(nodes,settings,fixed,spring),localK=basis.transform(K,useSparse);
+  const localRhs=basis.toLocal(rhs),localMechanical=basis.toLocal(mechanical);
+  const tol=settings.pivotTolerance??1e-13,freeOf=f=>Array.from({length:nd},(_,i)=>i).filter(i=>!f.has(i));
+  const solve=(r,f,sp)=>useSparse?solveSparseSystem(localK,r,freeOf(f),f,sp,{pivotTolerance:tol}):solveDenseScaled(localK,r,freeOf(f),f,sp,tol);
+  const multiply=u=>useSparse?sparseMultiply(localK,u):mv(localK,u);
+  const contacts=resolveNodeContacts(nodes,basis.settings,fixed);
+  const contact=contacts.length?solveContactSystem({rhs:localRhs,mechanical:localMechanical,fixed,spring,contacts,solve,multiply},settings):null;
+  const finalStage=settings.contactLoadStages?buildContactPath(settings,{steps:1,path:'PROPORTIONAL'}).at(-1):{m:1,t:1};
+  const factors=contact?.target??finalStage,applied=contact?.applied??localRhs.map((v,i)=>factors.m*localMechanical[i]+factors.t*(v-localMechanical[i]));
+  const actualFixed=contact?.constraints??new Map([...fixed].map(([d,v])=>[d,v*factors.t])),free=freeOf(actualFixed);
+  const solved=contact?.solved??solve(applied,actualFixed,spring),localU=solved.u,u=basis.toGlobal(localU);
+  const reaction=multiply(localU).map((v,i)=>v-applied[i]),localReaction=contact?.reactions??reaction.map((v,i)=>actualFixed.has(i)?v:-spring[i]*localU[i]);
+  const supportReaction=basis.toGlobal(localReaction);
+  const freeResidualMax=contact?.residual??free.reduce((m,i)=>Math.max(m,Math.abs(reaction[i]+spring[i]*localU[i])),0);
+  const workDone=.5*dot(free.map(i=>localU[i]),free.map(i=>applied[i]));
+  if(contact){contact.records=contact.records.map(basis.globalRecord);
+    if(contact.contactHistory.checkpoints)contact.contactHistory.checkpoints=contact.contactHistory.checkpoints.map(c=>({...c,displacement:basis.toGlobal(c.displacement),reaction:basis.toGlobal(c.reaction)}));
+    warnings.push(settings.frozenContactStates?'Operating tangent support configuration: bilateral incremental normal/stick constraints; no residual friction carried.':'Unilateral contact and incremental Coulomb friction; load sequence affects stick/slip. Small displacement only.');
     if(!contact.converged)warnings.push('Contact solve incomplete: last converged load stage retained; '+contact.contactHistory.warning);}
-
   const contactById=new Map((contact?.records??[]).map(c=>[c.nodeId,c]));
   const nodeResults = Object.fromEntries(nodes.map((n, i) => [n.id, {
     displacement: u.slice(6 * i, 6 * i + 6),
     reaction: supportReaction.slice(6 * i, 6 * i + 6),
-    fixed: DOF_KEYS.filter((_, j) => actualFixed.has(6 * i + j)),
+    fixed: DOF_KEYS.filter((_,j)=>actualFixed.has(6*i+j)&&(!basis.bases.has(i)||j>=3)),
     contact:contactById.get(n.id)??null,
     springs: spring.slice(6 * i, 6 * i + 6),
   }]));
@@ -178,7 +182,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
     warnings: [...new Set(warnings)],
     formulaIds: ['EULER_BERNOULLI_3D_12X12', 'SCALED_MIN_DEGREE_LDL', 'VON_MISES_SECTION_RECOVERY'],
     results: {
-      nodeResults, elementResults, totalMassKg: massKg,loadCase:settings.loadCase??'OPERATING', strainEnergyNmm,springEnergyNmm,externalNodalWorkNmm:workDone,contactResults:contact?Object.fromEntries(contact.records.map(c=>[c.nodeId,c])):{},contactHistory:contact?.contactHistory??null,contactConverged:contact?.converged??null,contactSpringEnergyNmm:contact?.springEnergy??0,
+      nodeResults, elementResults, totalMassKg: massKg,loadCase:settings.loadCase??'OPERATING', strainEnergyNmm,springEnergyNmm,externalNodalWorkNmm:workDone,contactResults:contact?Object.fromEntries(contact.records.map(c=>[c.nodeId,c])):{},contactHistory:contact?.contactHistory??null,contactConverged:contact?.converged??null,appliedLoadFactors:{mechanicalFactor:factors.m,thermalFactor:factors.t},contactSpringEnergyNmm:contact?.springEnergy??0,
       freeResidualMax, globalEquilibrium: balance,
       pressureThrusts: thrust.records,
       freeDof: free.length, totalDof: nd, solverStatistics: solved.statistics,
