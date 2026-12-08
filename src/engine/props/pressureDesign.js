@@ -11,7 +11,7 @@ export function straightPipePressureDesign(input={}){
  if(t>=D/6||P/(S*E*W)>0.385)warnings.push('Outside usual thin-wall straight-pipe equation applicability; use applicable thick-wall rules.');
  if(!input.source)warnings.push('Material allowable, factors and code edition are user-supplied; source not recorded.');
  const capacity=effective!=null&&effective>=0&&D-2*Y*effective>0?2*S*E*W*effective/(D-2*Y*effective):null;
- return {status:warnings.length?'PARTIAL':effective===null?'CALCULATED':effective>=t?'PASSED':'FAILED',pressureThicknessMm:t,requiredNominalMm:required,effectiveWallMm:effective,pressureCapacityMPa:capacity,utilization:finite(wall)&&wall>0?required/wall:null,warnings,formula:'t=P*D/[2*(S*E*W+P*Y)]',source:input.source??null};
+ return {status:effective!==null&&effective<t?'FAILED':warnings.length?'PARTIAL':effective===null?'CALCULATED':'PASSED',pressureThicknessMm:t,requiredNominalMm:required,effectiveWallMm:effective,pressureCapacityMPa:capacity,utilization:finite(wall)&&wall>0?required/wall:null,warnings,formula:'t=P*D/[2*(S*E*W+P*Y)]',source:input.source??null};
 }
 export function pressureMembrane({pressureMPa:P,odMm:D,wallMm:t}={}){
  if(![P,D,t].every(finite)||P<0||D<=0||t<=0||2*t>=D)return null;

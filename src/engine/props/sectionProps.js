@@ -79,5 +79,5 @@ export function massForSegment(seg = {}, lengthMm, settings = {}) {
   const fluidKg = bore * 1e-6 * lenM * fluidDensity;
   const insArea = Math.PI * ((od / 2 + insMm) ** 2 - (od / 2) ** 2);
   const insKg = insMm > 0 ? insArea * 1e-6 * lenM * insDensity : 0;
-  return { steelKg, fluidKg, insKg, totalKg: steelKg + fluidKg + insKg };
+  return { steelKg, fluidKg, insKg, totalKg: steelKg + fluidKg + insKg,basis:meta.massBasis??(explicit!=null?'USER_OVERRIDE':'GEOMETRIC_ESTIMATE'),source:meta.massSource??null,catalogRowId:meta.catalogRowId??null };
 }

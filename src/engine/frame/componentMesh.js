@@ -1,3 +1,4 @@
+import { resolveComponentMass } from '../props/componentMass.js';
 import { cross,dot } from './stiffness3d.js';
 const vec=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
@@ -11,7 +12,10 @@ export function prepareComponentMesh(geometry,settings={}){
  const byId=new Map(nodes.map(n=>[n.id,n])),ids=new Set((geometry.segments??[]).map(s=>s.id));
  const reserve=(id,set)=>{if(set.has(id))throw Error('Generated mesh ID conflicts with source ID: '+id);set.add(id);return id;};
  const nodeIds=new Set(byId.keys());
- for(const s of geometry.segments??[]){
+ for(const original of geometry.segments??[]){
+  const mass=resolveComponentMass(original,settings.componentRows??[]);
+  warnings.push(...mass.warnings);
+  const s={...original,meta:{...original.meta,massBasis:mass.basis,massSource:mass.source,catalogRowId:mass.catalogRowId, ...(mass.massKg!=null?{massKg:mass.massKg}:{})}};
   const meta=s.meta??{},type=String(s.type??'PIPE').toUpperCase(),a=byId.get(s.startNodeId),b=byId.get(s.endNodeId);
   if(!a||!b)throw Error('Missing endpoint for '+s.id);
   const arc=meta.arc;
@@ -54,7 +58,7 @@ export function collectComponentResults(result,map){
   if(!children.length)continue;
   const governing=children.reduce((a,b)=>b.nominalMaxEquivalentStressMPa>a.nominalMaxEquivalentStressMPa?b:a);
   records[id]={...m,nominalMaxEquivalentStressMPa:governing.nominalMaxEquivalentStressMPa,governingMemberId:governing.id??m.children[children.indexOf(governing)],
-    lengthMm:m.lengthMm??children.reduce((s,e)=>s+e.lengthMm,0),massKg:children.reduce((s,e)=>s+e.mass.totalKg,0)};
+    lengthMm:m.lengthMm??children.reduce((s,e)=>s+e.lengthMm,0),massKg:children.reduce((s,e)=>s+e.mass.totalKg,0),massBasis:children[0].mass.basis,massSource:children[0].mass.source};
  }
  return records;
 }

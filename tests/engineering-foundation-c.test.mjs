@@ -57,5 +57,16 @@ test('independent load cases and signed displacement ranges',()=>{
  ],ranges:[{id:'EXP',from:'COLD',to:'HOT',allowableMPa:250}]});
  near(result.results.cases.COLD.members.S.stressMPa,0);near(result.results.cases.HOT.members.S.stressMPa,200);
  near(result.results.ranges.EXP.members.S.details.axialRangeMPa,200);
- near(result.results.ranges.EXP.members.S.stressMPa,0); // bending/torsion-only range, axial range separately reported
+ near(result.results.ranges.EXP.members.S.stressMPa,200);near(result.results.ranges.EXP.members.S.details.bendingTorsionRangeMPa,0);
+});
+
+import fs from 'node:fs';
+import { resolveComponentMass } from '../src/engine/props/componentMass.js';
+test('catalog component mass uses exact source and does not guess missing variants',()=>{
+ const rows=JSON.parse(fs.readFileSync('data/normalized/valves.json','utf8')).rows;
+ const id='VALVE|BUTTERFLY_WAFER|WAFER|NPS10|CL150|NA';
+ const row=resolveComponentMass({id:'S',meta:{catalogRowId:id}},rows);near(row.massKg,34.09);assert.equal(row.basis,'SOURCE_VALUE');
+ assert.equal(resolveComponentMass({meta:{catalogRowId:'missing'}},rows).massKg,null);
+ const actual=solveSpatialFrameKernel({...geom,segments:[{...pipe,type:'VALVE',meta:{catalogRowId:id}}]},{...settings,componentRows:rows});
+ near(actual.results.totalMassKg,34.09);assert.equal(actual.results.componentResults.S.massBasis,'SOURCE_VALUE');
 });
