@@ -15,6 +15,7 @@ export function editRoute(geometry={},action={}){
  const g=copyEditableRoute(geometry),{kind,id,key,value}=action;
  if(kind==='addNode'){const n=nextId('N',g.nodes,g.nextNodeId);g.nextNodeId=n.next;g.nodes.push({id:n.id,x:null,y:null,z:null,restraint:'FREE'});}
  if(kind==='addMember'){const n=nextId('M',g.segments,g.nextMemberId);g.nextMemberId=n.next;g.segments.push({id:n.id,type:'PIPE',startNodeId:'',endNodeId:'',diameter:null,thickness:null,material:'',meta:{}});}
+ if(kind==='moveNode')g.nodes=g.nodes.map(n=>n.id===id?{...n,...Object.fromEntries(['x','y','z'].filter(k=>finite(value?.[k])).map(k=>[k,value[k]]))}:n);
  if(kind==='node')g.nodes=g.nodes.map(n=>{
   if(n.id!==id)return n;
   if(['x','y','z'].includes(key))return {...n,[key]:value};
@@ -51,7 +52,7 @@ export function routeEditPatch(n3,action){
  if(action.kind==='member'&&['type','diameter','thickness','material'].includes(action.key)){
   const m={...componentOverrides[action.id]};if(action.key==='material'){delete m.materialOverride;delete m.curveDraft;delete m.codeDraft;}else for(const k of ['catalogRowId','catalogWeightKey','useCatalogSection','arc','bendFactors','bendFactorMethod','rigid'])delete m[k];componentOverrides[action.id]=m;
  }
- return {editableGeometry,componentOverrides,arcDrafts:keep(n3.arcDrafts,members),contacts:n3.contacts?.filter(c=>nodes.has(c.nodeId)),pressureSurfaces:n3.pressureSurfaces?.filter(s=>(!s.nodeId||nodes.has(s.nodeId))&&(!s.segmentId||members.has(s.segmentId))),junctionEdits:n3.junctionEdits?.filter(j=>members.has(j.segmentId)),frameSettings:{...n3.frameSettings,nodeOverrides:keep(n3.frameSettings?.nodeOverrides,nodes)},caseNodeOverrides:Object.fromEntries(Object.entries(n3.caseNodeOverrides??{}).map(([id,v])=>[id,keep(v,nodes)]))};
+ return {editableGeometry,componentOverrides,staticLoads:n3.staticLoads&&nodes.has(n3.staticLoads.nodeId)?n3.staticLoads:undefined,arcDrafts:keep(n3.arcDrafts,members),contacts:n3.contacts?.filter(c=>nodes.has(c.nodeId)),pressureSurfaces:n3.pressureSurfaces?.filter(s=>(!s.nodeId||nodes.has(s.nodeId))&&(!s.segmentId||members.has(s.segmentId))),junctionEdits:n3.junctionEdits?.filter(j=>members.has(j.segmentId)),frameSettings:{...n3.frameSettings,nodeOverrides:keep(n3.frameSettings?.nodeOverrides,nodes)},caseNodeOverrides:Object.fromEntries(Object.entries(n3.caseNodeOverrides??{}).map(([id,v])=>[id,keep(v,nodes)]))};
 }
 // Preserve source-specific inputs independently when switching between route sources.
 export function switchRouteSource(n3,sourceMode,extra={}){
