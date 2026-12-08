@@ -9,60 +9,616 @@
     "Center to Center": {
       "semanticLabel": "Center to Center",
       "displayLabel": "Center to Center",
-      "labelText": ["Center to Center", "C-to-C"],
-      "preferredValueKeys": ["Center to Center", "centerToCenterMm", "dimensions.centerToCenterMm"],
+      "labelText": [
+        "Center to Center",
+        "C-to-C"
+      ],
+      "preferredValueKeys": [
+        "Center to Center",
+        "centerToCenterMm",
+        "dimensions.centerToCenterMm"
+      ],
       "format": "mm",
-      "suppressOverlayLabels": ["Center to Center"],
+      "suppressOverlayLabels": [
+        "Center to Center"
+      ],
       "target": {
-        "targetBox": [14800, 14800, 15700, 15350],
-        "valueAnchor": { "x": 15203, "y": 15077, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 240 },
+        "targetBox": [
+          10779,
+          9589,
+          11679,
+          10109
+        ],
+        "valueAnchor": {
+          "x": 11229,
+          "y": 9849,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 240
+        },
         "artifactBoxes": [
-          { "box": [15100, 15000, 15300, 18260], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD side dashes" }
+          {
+            "box": [
+              11089,
+              9769,
+              11369,
+              9929
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)"
+            ],
+            "maxWidth": 200,
+            "reason": "Hide source CAD dimension placeholder"
+          }
         ]
       }
     },
     "Outer Dia": {
       "semanticLabel": "Outer Dia",
       "displayLabel": "Outer Dia",
-      "labelText": ["Outer Dia", "OD"],
-      "preferredValueKeys": ["Outer dia", "outerDiaMm", "dimensions.outerDiaMm", "OD"],
+      "labelText": [
+        "Outer Dia",
+        "OD"
+      ],
+      "preferredValueKeys": [
+        "Outer dia",
+        "outerDiaMm",
+        "dimensions.outerDiaMm",
+        "OD"
+      ],
       "format": "diameter-mm",
-      "suppressOverlayLabels": ["Outer Dia", "OD"],
+      "suppressOverlayLabels": [
+        "Outer Dia",
+        "OD"
+      ],
       "target": {
-        "targetBox": [8900, 17050, 10150, 17560],
-        "valueAnchor": { "x": 9522, "y": 17307, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 240 },
+        "targetBox": [
+          9072,
+          17047,
+          9972,
+          17567
+        ],
+        "valueAnchor": {
+          "x": 9522,
+          "y": 17307,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 240
+        },
         "artifactBoxes": [
-          { "box": [9440, 17230, 13080, 18060], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD OD dashes" }
+          {
+            "box": [
+              9382,
+              17227,
+              9662,
+              17387
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)"
+            ],
+            "maxWidth": 200,
+            "reason": "Hide source CAD dimension placeholder"
+          }
         ]
       }
     },
     "Inner Dia": {
       "semanticLabel": "Inner Dia",
       "displayLabel": "Inner Dia",
-      "labelText": ["Inner Dia", "ID"],
-      "preferredValueKeys": ["Inner dia", "innerDiaMm", "dimensions.innerDiaMm", "ID"],
+      "labelText": [
+        "Inner Dia",
+        "ID"
+      ],
+      "preferredValueKeys": [
+        "Inner dia",
+        "innerDiaMm",
+        "dimensions.innerDiaMm",
+        "ID"
+      ],
       "format": "diameter-mm",
-      "suppressOverlayLabels": ["Inner Dia", "ID"],
+      "suppressOverlayLabels": [
+        "Inner Dia",
+        "ID"
+      ],
       "target": {
-        "targetBox": [8900, 13920, 10150, 14450],
-        "valueAnchor": { "x": 9545, "y": 14185, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 240 },
+        "targetBox": [
+          9101,
+          14604,
+          10001,
+          15124
+        ],
+        "valueAnchor": {
+          "x": 9551,
+          "y": 14864,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 240
+        },
         "artifactBoxes": [
-          { "box": [9460, 13440, 13120, 14920], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD ID dashes" }
+          {
+            "box": [
+              9411,
+              14784,
+              9691,
+              14944
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)"
+            ],
+            "maxWidth": 200,
+            "reason": "Hide source CAD dimension placeholder"
+          }
         ]
       }
     },
     "Thickness": {
       "semanticLabel": "Thickness",
       "displayLabel": "Thickness",
-      "labelText": ["Thickness", "Thk"],
-      "preferredValueKeys": ["Thickness", "thicknessMm", "dimensions.thicknessMm"],
+      "labelText": [
+        "Thickness",
+        "Thk"
+      ],
+      "preferredValueKeys": [
+        "Thickness",
+        "thicknessMm",
+        "dimensions.thicknessMm"
+      ],
       "format": "mm",
-      "suppressOverlayLabels": ["Thickness"],
+      "suppressOverlayLabels": [
+        "Thickness"
+      ],
       "target": {
-        "targetBox": [10600, 9600, 11850, 10100],
-        "valueAnchor": { "x": 11229, "y": 9849, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 240 },
+        "targetBox": [
+          14753,
+          14817,
+          15653,
+          15337
+        ],
+        "valueAnchor": {
+          "x": 15203,
+          "y": 15077,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 240
+        },
         "artifactBoxes": [
-          { "box": [11060, 9780, 11500, 19920], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD vertical thickness dashes" }
+          {
+            "box": [
+              15063,
+              14997,
+              15343,
+              15157
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)"
+            ],
+            "maxWidth": 200,
+            "reason": "Hide source CAD dimension placeholder"
+          }
+        ]
+      }
+    },
+    "Outer Dia upper left": {
+      "semanticLabel": "Outer Dia upper left",
+      "displayLabel": "Outer Dia upper left",
+      "labelText": [
+        "Outer Dia upper left"
+      ],
+      "preferredValueKeys": [
+        "Outer dia",
+        "outerDiaMm",
+        "dimensions.outerDiaMm",
+        "OD"
+      ],
+      "format": "diameter-mm",
+      "suppressOverlayLabels": [
+        "Outer Dia",
+        "OD"
+      ],
+      "target": {
+        "targetBox": [
+          9095,
+          13925,
+          9995,
+          14445
+        ],
+        "valueAnchor": {
+          "x": 9545,
+          "y": 14185,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 240
+        },
+        "artifactBoxes": [
+          {
+            "box": [
+              9405,
+              14105,
+              9685,
+              14265
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)"
+            ],
+            "maxWidth": 200,
+            "reason": "Hide source CAD dimension placeholder"
+          }
+        ]
+      }
+    },
+    "Outer Dia upper right": {
+      "semanticLabel": "Outer Dia upper right",
+      "displayLabel": "Outer Dia upper right",
+      "labelText": [
+        "Outer Dia upper right"
+      ],
+      "preferredValueKeys": [
+        "Outer dia",
+        "outerDiaMm",
+        "dimensions.outerDiaMm",
+        "OD"
+      ],
+      "format": "diameter-mm",
+      "suppressOverlayLabels": [
+        "Outer Dia",
+        "OD"
+      ],
+      "target": {
+        "targetBox": [
+          12600,
+          13911,
+          13500,
+          14431
+        ],
+        "valueAnchor": {
+          "x": 13050,
+          "y": 14171,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 240
+        },
+        "artifactBoxes": [
+          {
+            "box": [
+              12910,
+              14091,
+              13190,
+              14251
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)"
+            ],
+            "maxWidth": 200,
+            "reason": "Hide source CAD dimension placeholder"
+          }
+        ]
+      }
+    },
+    "Outer Dia lower right": {
+      "semanticLabel": "Outer Dia lower right",
+      "displayLabel": "Outer Dia lower right",
+      "labelText": [
+        "Outer Dia lower right"
+      ],
+      "preferredValueKeys": [
+        "Outer dia",
+        "outerDiaMm",
+        "dimensions.outerDiaMm",
+        "OD"
+      ],
+      "format": "diameter-mm",
+      "suppressOverlayLabels": [
+        "Outer Dia",
+        "OD"
+      ],
+      "target": {
+        "targetBox": [
+          12546,
+          17047,
+          13446,
+          17567
+        ],
+        "valueAnchor": {
+          "x": 12996,
+          "y": 17307,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 240
+        },
+        "artifactBoxes": [
+          {
+            "box": [
+              12856,
+              17227,
+              13136,
+              17387
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)"
+            ],
+            "maxWidth": 200,
+            "reason": "Hide source CAD dimension placeholder"
+          }
+        ]
+      }
+    },
+    "Inner Dia lower": {
+      "semanticLabel": "Inner Dia lower",
+      "displayLabel": "Inner Dia lower",
+      "labelText": [
+        "Inner Dia lower"
+      ],
+      "preferredValueKeys": [
+        "Inner dia",
+        "innerDiaMm",
+        "dimensions.innerDiaMm",
+        "ID"
+      ],
+      "format": "diameter-mm",
+      "suppressOverlayLabels": [
+        "Inner Dia",
+        "ID"
+      ],
+      "target": {
+        "targetBox": [
+          9067,
+          17726,
+          9967,
+          18246
+        ],
+        "valueAnchor": {
+          "x": 9517,
+          "y": 17986,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 240
+        },
+        "artifactBoxes": [
+          {
+            "box": [
+              9377,
+              17906,
+              9657,
+              18066
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)"
+            ],
+            "maxWidth": 200,
+            "reason": "Hide source CAD dimension placeholder"
+          }
+        ]
+      }
+    },
+    "Thickness lower": {
+      "semanticLabel": "Thickness lower",
+      "displayLabel": "Thickness lower",
+      "labelText": [
+        "Thickness lower"
+      ],
+      "preferredValueKeys": [
+        "Thickness",
+        "thicknessMm",
+        "dimensions.thicknessMm"
+      ],
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Thickness"
+      ],
+      "target": {
+        "targetBox": [
+          14753,
+          17929,
+          15653,
+          18449
+        ],
+        "valueAnchor": {
+          "x": 15203,
+          "y": 18189,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 240
+        },
+        "artifactBoxes": [
+          {
+            "box": [
+              15063,
+              18109,
+              15343,
+              18269
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)"
+            ],
+            "maxWidth": 200,
+            "reason": "Hide source CAD dimension placeholder"
+          }
+        ]
+      }
+    },
+    "Web thickness": {
+      "semanticLabel": "Web thickness",
+      "displayLabel": "Web thickness",
+      "labelText": [
+        "Web thickness"
+      ],
+      "preferredValueKeys": [
+        "Web thickness",
+        "webThicknessMm",
+        "dimensions.webThicknessMm"
+      ],
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Web thickness"
+      ],
+      "target": {
+        "targetBox": [
+          10952,
+          16498,
+          11852,
+          17018
+        ],
+        "valueAnchor": {
+          "x": 11402,
+          "y": 16758,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 240
+        },
+        "artifactBoxes": [
+          {
+            "box": [
+              11262,
+              16678,
+              11542,
+              16838
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)"
+            ],
+            "maxWidth": 200,
+            "reason": "Hide source CAD dimension placeholder"
+          }
+        ]
+      }
+    },
+    "Web thickness lower": {
+      "semanticLabel": "Web thickness lower",
+      "displayLabel": "Web thickness lower",
+      "labelText": [
+        "Web thickness lower"
+      ],
+      "preferredValueKeys": [
+        "Web thickness",
+        "webThicknessMm",
+        "dimensions.webThicknessMm"
+      ],
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Web thickness"
+      ],
+      "target": {
+        "targetBox": [
+          10952,
+          19589,
+          11852,
+          20109
+        ],
+        "valueAnchor": {
+          "x": 11402,
+          "y": 19849,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 240
+        },
+        "artifactBoxes": [
+          {
+            "box": [
+              11262,
+              19769,
+              11542,
+              19929
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)"
+            ],
+            "maxWidth": 200,
+            "reason": "Hide source CAD dimension placeholder"
+          }
+        ]
+      }
+    },
+    "Web width": {
+      "semanticLabel": "Web width",
+      "displayLabel": "Web width",
+      "labelText": [
+        "Web width"
+      ],
+      "preferredValueKeys": [
+        "Web width",
+        "webWidthMm",
+        "dimensions.webWidthMm"
+      ],
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Web width"
+      ],
+      "target": {
+        "targetBox": [
+          11019,
+          13238,
+          11919,
+          13758
+        ],
+        "valueAnchor": {
+          "x": 11469,
+          "y": 13498,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 240
+        },
+        "artifactBoxes": [
+          {
+            "box": [
+              11329,
+              13418,
+              11609,
+              13578
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)"
+            ],
+            "maxWidth": 200,
+            "reason": "Hide source CAD dimension placeholder"
+          }
         ]
       }
     }

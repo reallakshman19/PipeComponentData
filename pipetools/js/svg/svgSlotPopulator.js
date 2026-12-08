@@ -74,7 +74,7 @@ export function populateSvgSlots(svgRoot, sourceCode, slotBinding, row = {}, opt
 
     const target = match.target;
     const before = target.text;
-    target.node.textContent = value;
+    target.node.textContent = (slot.displayPrefix || '') + value;
     markPopulatedNode(target.node, slotLabel, fact.path, match.confidence, slot, slotBinding, anchorInfo.defaultScaleFontSize);
     usedNodes.add(target.node);
 
@@ -88,7 +88,7 @@ export function populateSvgSlots(svgRoot, sourceCode, slotBinding, row = {}, opt
       confidence: roundConfidence(match.confidence),
       targetPath: target.path,
       targetTextBefore: before,
-      targetTextAfter: value,
+      targetTextAfter: target.node.textContent,
       matchedBy: match.matchedBy,
       reason: match.reason,
       nativeSlotKey: match.nativeSlotKey || '',
@@ -213,7 +213,7 @@ function applyNativeSlotTextStyle(node, slot = {}, slotBinding = {}, scaleFontSi
   node.setAttribute('paint-order', 'stroke fill');
   node.setAttribute('stroke-linejoin', 'round');
   if (style.letterSpacing != null) node.setAttribute('letter-spacing', String(style.letterSpacing));
-  if (node.style?.setProperty && (slot?.target?.valueAnchor || Number.isFinite(explicitFont) && explicitFont > 0)) {
+  if (node.style?.setProperty) {
     node.style.setProperty('--pipetools-native-font-size', `${style.fontSize}px`);
     if (style.stroke !== false && style.stroke !== 'none') {
       node.style.setProperty('--pipetools-native-stroke-width', `${style.strokeWidth}px`);

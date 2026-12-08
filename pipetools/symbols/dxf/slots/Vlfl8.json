@@ -1,0 +1,48 @@
+{
+  "version": "PipeToolsSvgSlotBinding.v2",
+  "sourceCode": "Vlfl8",
+  "strategy": "populate-native-svg-text",
+  "coordinateSpace": "source-svg-viewBox",
+  "confidenceThreshold": 0.85,
+  "description": "Original DXF coordinate bindings; unverified facts remain in specification panel.",
+  "slots": {
+    "Face to Face": {
+      "semanticLabel": "Face to Face",
+      "displayLabel": "Face to Face",
+      "labelText": [
+        "Face to Face"
+      ],
+      "preferredValueKeys": [
+        "dimensions.faceToFaceMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "F-F ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Face to Face"
+      ],
+      "target": {
+        "targetBox": [
+          1151.4407768069896,
+          -267.1064077310035,
+          1353.9192231930106,
+          -199.6135922689965
+        ],
+        "valueAnchor": {
+          "x": 1252.68,
+          "y": -233.36,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 34
+        },
+        "geometryBox": [
+          1184,
+          -337,
+          1321,
+          -257
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    }
+  }
+}

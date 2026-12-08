@@ -1,0 +1,57 @@
+/* Drawing and HUD have separate clipping regions. */
+#pipespec-workspace .pipespec-splitter{display:none}
+@media(min-width:769px){
+ #pipespec-workspace:not([hidden]){grid-template-columns:minmax(0,var(--pipe-table-fr,1.02fr)) 8px minmax(0,var(--pipe-drawing-fr,1.42fr)) minmax(0,250px);gap:4px}
+ #pipespec-workspace.layout-focus-table{--pipe-table-fr:2fr;--pipe-drawing-fr:1fr}
+ #pipespec-workspace.layout-focus-svg{--pipe-table-fr:1fr;--pipe-drawing-fr:2fr}
+ #pipespec-workspace .pipespec-splitter{display:block;cursor:col-resize;touch-action:none;align-self:stretch;border-radius:4px;background:linear-gradient(90deg,transparent 35%,#8293a5 35% 65%,transparent 65%);min-height:40px}
+ #pipespec-workspace .pipespec-splitter:hover,#pipespec-workspace .pipespec-splitter:focus-visible{background:#4ba3ed;outline:none}
+ #pipespec-workspace .source-svg-panel{order:0;grid-column:auto}
+}
+@media(min-width:769px) and (max-width:1120px){
+ #pipespec-workspace:not([hidden]){grid-template-columns:minmax(0,var(--pipe-table-fr,1fr)) 8px minmax(0,var(--pipe-drawing-fr,1.4fr))}
+ #pipespec-workspace .inspector{grid-column:1/-1;position:static}
+}
+.source-svg-stage{container-type:inline-size}
+.source-svg-stage .source-svg-canvas{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:4px;place-items:stretch;min-width:0}
+.source-svg-stage .source-svg-canvas > [data-pipespec-source-svg-host]{grid-area:2/1;min-width:0;min-height:0;width:100%;height:100%;position:relative;overflow:hidden}
+.source-svg-stage .source-svg-canvas > .source-data-overlay{grid-area:1/1;position:relative;inset:auto;justify-self:end;align-self:start;max-width:100%;width:fit-content;min-width:0;max-height:none;margin:0;padding:5px 7px;box-sizing:border-box}
+.source-svg-stage .source-svg-canvas:has(>.source-data-overlay[open]){grid-template-columns:minmax(0,1fr) minmax(0,min(36%,220px));grid-template-rows:minmax(0,1fr)}
+.source-svg-stage .source-svg-canvas:has(>.source-data-overlay[open]) > [data-pipespec-source-svg-host]{grid-area:1/1}
+.source-svg-stage .source-svg-canvas > .source-data-overlay[open]{grid-area:1/2;width:100%;max-height:100%;overflow:auto}
+.source-svg-stage .source-data-overlay summary{white-space:normal;min-width:0;flex-wrap:wrap;gap:4px}
+.source-svg-stage .dimension-diagnostics-body{padding:3px;max-height:none;overflow:visible}
+.source-svg-stage .hud-spec-row{min-width:0;gap:3px;font-size:11px;overflow-wrap:anywhere}
+.source-svg-stage .hud-spec-row b,.source-svg-stage .hud-spec-row strong{white-space:normal}
+.spec-dock-identity{display:flex;flex-wrap:wrap;gap:4px 10px;flex-basis:100%;font-size:11px}
+.spec-dock-identity b{opacity:.75}
+@container(max-width:510px){
+ .source-svg-stage .source-svg-canvas:has(>.source-data-overlay[open]){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,38%)}
+ .source-svg-stage .source-svg-canvas > .source-data-overlay[open]{grid-area:2/1}
+}
+@media(max-width:768px){
+ .source-svg-stage .source-svg-canvas{height:auto;grid-template-rows:auto minmax(250px,auto)}
+ .source-svg-stage .source-svg-canvas:has(>.source-data-overlay[open]){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(250px,auto) auto}
+ .source-svg-stage .source-svg-canvas > .source-data-overlay[open]{grid-area:2/1;max-height:220px}
+}
+
+.source-svg-stage .source-svg-canvas:not(:has(>.source-data-overlay:not([hidden]))){grid-template-rows:minmax(0,1fr)}
+.source-svg-stage .source-svg-canvas:not(:has(>.source-data-overlay:not([hidden]))) > [data-pipespec-source-svg-host]{grid-area:1/1}
+.source-svg-stage .source-svg-canvas{touch-action:auto;cursor:default}
+.source-svg-stage [data-pipespec-source-svg-host]{touch-action:none;cursor:grab}
+.source-svg-stage [data-pipespec-source-svg-host][data-pan-active="true"]{cursor:grabbing}
+
+/* Native dimension typography respects source slot font sizes rather than a fixed 124-unit override. */
+.source-svg-stage .source-svg-viewport [data-pipetools-native-value="true"],.source-svg-stage .source-svg-viewport [data-pipetools-native-value="true"] *{font-size:var(--pipetools-native-font-size,124px)!important;stroke-width:var(--pipetools-native-stroke-width,2px)!important}
+.source-svg-stage .source-svg-viewport [data-dxf-symbol-svg] polygon[fill="rgb(0,255,0)"]{fill:#15803d}
+.original-source-svg-link{color:var(--blue);text-decoration:underline;text-underline-offset:2px}
+.source-svg-stage [data-engineering-section]{background:#fff}
+
+/* Do not let the closed HUD truncate wrapped text at narrow pane widths. */
+.source-svg-stage .dimension-diagnostics:not([open]){max-height:none}
+.source-svg-stage .dimension-diagnostics-section{max-height:none;overflow:visible}
+
+/* Source facts are independently traceable; allow their labels to wrap in narrow HUD. */
+.source-svg-stage .hud-spec-row{grid-template-columns:minmax(0,1fr) auto auto auto;align-items:start}
+.source-svg-stage .hud-spec-row b{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+.source-svg-stage .dimension-diagnostics-summary{white-space:normal}

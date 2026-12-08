@@ -20,6 +20,7 @@ export function dimensionFacts(row = {}) {
     ['Landing ID', 'landingIdMm', 'dimensions.landingIdMm'],
     ['Landing OD', 'landingOdMm', 'dimensions.landingOdMm'],
     ['Web width', 'webWidthMm', 'dimensions.webWidthMm'],
+    ['Web thickness', 'webThicknessMm', 'dimensions.webThicknessMm'],
     ['Width', 'widthMm', 'dimensions.widthMm'],
     ['RF dia', 'rfDiaMm', 'raisedFaceDiaMm', 'raisedFaceDiameterMm', 'dimensions.rfDiaMm', 'dimensions.raisedFaceDiaMm', 'dimensions.raisedFaceDiameterMm'],
     ['RF height', 'rfHeightMm', 'dimensions.rfHeightMm'],

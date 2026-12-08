@@ -26,7 +26,7 @@ export function renderDimensionCallouts(row, symbol, viewport, options = {}) {
   clearDimensionCallouts(viewport);
   const mode = getDimensionCalloutMode();
   viewport.dataset.dimensionCalloutMode = mode;
-  if (mode === 'off') return [];
+  if (mode === 'off' || viewport.__pipeToolsNativeOnly) return [];
   const hostEl = viewport.clientWidth ? viewport : viewport.parentElement;
   const boxW = Math.max(320, Math.round(hostEl?.clientWidth || 720));
   const boxH = Math.max(240, Math.round(hostEl?.clientHeight || 460));

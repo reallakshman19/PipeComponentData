@@ -1,0 +1,48 @@
+{
+  "version": "PipeToolsSvgSlotBinding.v2",
+  "sourceCode": "Ftsw7",
+  "strategy": "populate-native-svg-text",
+  "coordinateSpace": "source-svg-viewBox",
+  "confidenceThreshold": 0.85,
+  "description": "Original DXF coordinate bindings; unverified facts remain in specification panel.",
+  "slots": {
+    "Socket dia": {
+      "semanticLabel": "Socket dia",
+      "displayLabel": "Socket dia",
+      "labelText": [
+        "Socket dia"
+      ],
+      "preferredValueKeys": [
+        "dimensions.odMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "Ø ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Socket dia"
+      ],
+      "target": {
+        "targetBox": [
+          831.9100000000001,
+          -880.48,
+          905.4099999999999,
+          -855.98
+        ],
+        "valueAnchor": {
+          "x": 868.66,
+          "y": -868.23,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 12
+        },
+        "geometryBox": [
+          752,
+          -858,
+          985,
+          -767
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    }
+  }
+}
