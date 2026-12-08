@@ -66,6 +66,7 @@ export function convertValue(val, type, toSI, digits = 2) {
 }
 
 export function convertInp(val, type, isSI) {
+  if(val==null||val==='')return null;
   const num = Number(val);
   if (!isSI || !Number.isFinite(num)) return num;
   if (type === 'temp') return (num * 9) / 5 + 32;
@@ -78,6 +79,7 @@ export function convertInp(val, type, isSI) {
 }
 
 export function convertOut(val, type, isSI) {
+  if(val==null||val==='')return null;
   const num = Number(val);
   if (!Number.isFinite(num)) return num;
   if (type === 'mod') return isSI ? num * 6894.757 : num * 1000;
@@ -137,7 +139,7 @@ export function solveLoop(state) {
   const H = convertInp(lp.h, 'lenLg', isSI);
   const W = convertInp(lp.w, 'lenLg', isSI);
 
-  if (!ec || !Number.isFinite(expRate) || !(dIn>2*tIn&&tIn>0) || S <= 0 || (lp.model==='LEGACY_WORKBOOK'&&G<=0) || H < 0 || W <= 0 || sa <= 0) {
+  if (!ec || !Number.isFinite(expRate) || ![S,G,H,W,sa].every(Number.isFinite) || !(dIn>2*tIn&&tIn>0) || S <= 0 || (lp.model==='LEGACY_WORKBOOK'&&G<=0) || H < 0 || W <= 0 || sa <= 0) {
     return { valid: false, error: ['Positive geometry, material properties, stress, and loop spans are required.',...props.warnings].join(' ') };
   }
   const physical=lp.model!=='LEGACY_WORKBOOK';
@@ -172,9 +174,9 @@ export function solveLoop(state) {
 export function solveRack(state) {
   const isSI = state.units === 'SI';
   const cfgFric = Number(state.globals.frictionFactor ?? 0.3);
-  const cfgWind = convertInp(Number(state.globals.windForce), 'wind', isSI);
-  const cfgFreqC = Number(state.globals.freqFactorC);
-  const insDensLbFt3 = convertInp(Number(state.globals.insulationDensity), 'dens', isSI);
+  const cfgWind = convertInp(state.globals.windForce, 'wind', isSI);
+  const cfgFreqC = convertInp(state.globals.freqFactorC,'',false);
+  const insDensLbFt3 = convertInp(state.globals.insulationDensity, 'dens', isSI);
   const allowStress=Number(state.globals.rackAllowableStressPsi??20000),minFreq=Number(state.globals.rackMinFrequencyHz??4);
   let hasFailures = false;
   const pipesForCanvas = [];
@@ -197,8 +199,9 @@ export function solveRack(state) {
     const rIn = rOut - tIn;
     const wPipe = Number.isFinite(section.weightKgPerM)&&section.weightKgPerM>=0?section.weightKgPerM/1.48816394357:(Math.PI * (rOut ** 2 - rIn ** 2) / 144) * 490;
     const wCont = (Math.PI * rIn ** 2 / 144) * 62.4 * (row.sg??1);
-    const wIns = (Math.PI * ((rOut + insulIn) ** 2 - rOut ** 2) / 144) * insDensLbFt3;
+    const wIns = insulIn===0?0:Number.isFinite(insDensLbFt3)?(Math.PI*((rOut+insulIn)**2-rOut**2)/144)*insDensLbFt3:null;
     const wHydro = (Math.PI * rIn ** 2 / 144) * 62.4;
+    if(wIns===null){hasFailures=true;return {id:row.id,valid:false,status:'PARTIAL',warnings:['Insulation density unavailable; insulated operating weight not fabricated.']};}
     const wOp = wPipe + wIns + wCont;
     const noBents = Math.max(1, Math.ceil(Math.abs(endAnch - startAnch) / spacing));
     const deadBent = (wPipe + wIns) * spacing;
@@ -214,8 +217,8 @@ export function solveRack(state) {
     const stress=frame.stressPsi,force=stress==null?null:Math.max(...frame.anchorReactions.map(n=>Math.abs(n.reaction[0])))/N_PER_LBF;
     const iIn4 = (Math.PI / 64) * (dIn ** 4 - (dIn - 2 * tIn) ** 4);
     const lIn = spacing * 12;
-    const freq = lIn > 0 ? (cfgFreqC * Math.PI / 2) * Math.sqrt((ec * 1e6 * iIn4 * 386.4) / ((wOp / 12) * lIn ** 4)) : 0;
-    const status = stress==null?'INVALID':freq>=minFreq&&stress<=allowStress?'PASS':'FAIL';
+    const freq = lIn>0&&wOp>0&&Number.isFinite(cfgFreqC)?(cfgFreqC*Math.PI/2)*Math.sqrt((ec*1e6*iIn4*386.4)/((wOp/12)*lIn**4)):null;
+    const status = stress==null?'INVALID':freq==null?'PARTIAL':freq>=minFreq&&stress<=allowStress?'PASS':'FAIL';
     if (status !== 'PASS') hasFailures = true;
 
     pipesForCanvas.push({
@@ -231,7 +234,7 @@ export function solveRack(state) {
       noBents, expRate: convertOut(expRate, 'exp', isSI), deadBent: convertOut(deadBent, 'force', isSI),
       opBent: convertOut(opBent, 'force', isSI), hydroBent: convertOut(hydroBent, 'force', isSI),
       fricBent: convertOut(fricBent, 'force', isSI), fricAnch: convertOut(fricAnch, 'force', isSI),
-      windBent: convertOut(windBent, 'force', isSI), thermalDisp: convertOut(thermalDisp, 'lenSm', isSI),
+      windBent: Number.isFinite(cfgWind)?convertOut(windBent, 'force', isSI):null, thermalDisp: convertOut(thermalDisp, 'lenSm', isSI),
       force:force==null?null:convertOut(force,'force',isSI),stress:stress==null?null:convertOut(stress,'stress',isSI),freq,status,sectionBasis:section.basis,sourceId:section.sourceId,warnings:[...props.warnings,...section.warnings],
     };
   });

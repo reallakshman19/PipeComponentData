@@ -67,7 +67,9 @@ test('Agent 26: Sparse vs dense 3D FEA parity, branch routing, multi-bay rack, a
   assert.equal(sparse.status, 'CALCULATED');
   assert.ok(Math.abs(dense.results.nodeResults.A1.reaction[2] - sparse.results.nodeResults.A1.reaction[2]) < 1e-5);
 
-  const seCheck = verifyStrainEnergy({ workDone: sparse.workDone ?? 100, loadScale: 1000 });
+  assert.ok(Number.isFinite(sparse.strainEnergyNmm));
+  assert.ok(Number.isFinite(sparse.loadScale));
+  const seCheck = verifyStrainEnergy({ workDone: sparse.strainEnergyNmm, loadScale: sparse.loadScale });
   assert.equal(seCheck.passed, true);
 
   const appBranch = classifyGeometryApplicability(SAMPLE_BRANCH_TEE);

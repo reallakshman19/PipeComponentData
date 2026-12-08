@@ -55,7 +55,7 @@ export function renderDashboards(state, actions) {
   renderDbCoverageStrip(state.dbIndex);
   const issues=state.catalogIssuesByFamily?.[family?.family]??[];
   const notice=issues.length?`<div class="sd-alert-banner" role="status">Catalog incomplete: available records remain usable; source precedence may be incomplete. ${issues.map(i=>esc(i.context?.url??i.message)).join('; ')}</div>`:'';
-  host.innerHTML = `${notice}${renderSearchStrip(state)}${componentTypeStrip(state, family)}${configStrip(state, family)}`;
+  host.innerHTML = `${notice}${state.handoffWarning?`<p class="warn" role="status">${esc(state.handoffWarning)}</p>`:''}${renderSearchStrip(state)}${componentTypeStrip(state, family)}${configStrip(state, family)}`;
   bindSearchStripActions(host, actions);
   document.querySelectorAll('#dashboard-zone [data-card], #db-health-chip [data-card]').forEach((button) => {
     button.addEventListener('click', () => actions.setFilter(button.dataset.group, button.dataset.card));
@@ -205,7 +205,7 @@ function valueForFilter(row, key) {
 }
 function itemLabel(row) { return `${row.componentType ?? row.component ?? 'Component'}${subtypeOf(row) ? ` / ${subtypeOf(row)}` : ''}`; }
 function displayValue(key, value) { return key === 'classRating' ? `CL ${value}` : key === 'nps' ? displayNps(value) : prettyType(value); }
-function subtypeTitle(family) { return ({ VALVE: 'Valve Type', FLANGE: 'Flange Type', FITTING: 'Fitting Type', GASKET: 'Gasket Type', SUPPORT: 'Support Type', REDUCER: 'Reducer Type', OLET: 'Olet Type' }[family]) ?? 'Type'; }
+function subtypeTitle(family) { return ({ VALVE: 'Valve Type', FLANGE: 'Flange Type', FITTING: 'Fitting Type', GASKET: 'Gasket Type', LINE_BLANK:'Blank Type', SUPPORT: 'Support Type', REDUCER: 'Reducer Type', OLET: 'Olet Type' }[family]) ?? 'Type'; }
 function sortValues(a, b) {
   const [na, nb] = [parseNpsNumber(a), parseNpsNumber(b)];
   return Number.isFinite(na) && Number.isFinite(nb) ? na - nb : String(a).localeCompare(String(b));

@@ -138,7 +138,7 @@ function bindLoopInputs(host, actions) {
     actions.updateBundleState?.(prev=>{
       if(patch.nps!==prev.loop.nps){const valid=scheduleListForNps(patch.nps,bState.pipeCatalogRows);if(!valid.includes(patch.sch))patch.sch=valid[0]??patch.sch;}
       const changed=patch.nps!==prev.loop.nps||patch.sch!==prev.loop.sch;
-      return {...prev,loop:{...prev.loop,...patch,sectionRef:changed?null:prev.loop.sectionRef,materialProps:patch.mat!==prev.loop.mat||patch.temp!==prev.loop.temp?null:prev.loop.materialProps,materialLink:patch.mat!==prev.loop.mat?null:prev.loop.materialLink}};
+      return {...prev,loop:{...prev.loop,...patch,sectionRef:changed?null:prev.loop.sectionRef,materialProps:patch.mat!==prev.loop.mat||patch.temp!==prev.loop.temp||patch.installTemp!==prev.loop.installTemp?null:prev.loop.materialProps,materialLink:patch.mat!==prev.loop.mat?null:prev.loop.materialLink}};
     });
   };
   host.querySelector('#loop_btn_run')?.addEventListener('click', applyLoop);
@@ -183,7 +183,7 @@ function bindSimpInputs(host, bState, actions) {
     const field = el.dataset.simpField;
     const val = el.tagName === 'SELECT' ? el.value : (el.value===''?null:Number(el.value));
     actions.updateBundleState?.((prev) => {
-      const next = { ...prev.simpHeader, [field]: val,sectionRef:['nps','sch'].includes(field)?null:prev.simpHeader.sectionRef,materialLink:field==='mat'?null:prev.simpHeader.materialLink };
+      const next = { ...prev.simpHeader, [field]: val,sectionRef:['nps','sch'].includes(field)?null:prev.simpHeader.sectionRef,materialLink:field==='mat'?null:prev.simpHeader.materialLink,materialProps:['mat','temp','installTemp'].includes(field)?null:prev.simpHeader.materialProps };
       if (field === 'nps') {
         const valid = scheduleListForNps(val,bState.pipeCatalogRows);
         next.sch = valid.includes('STD') ? 'STD' : (valid[0] ?? next.sch);
@@ -211,7 +211,7 @@ function bindMiscActions(host, actions) {
     actions.updateBundleState?.((prev) => ({ ...prev, dbSubTab: btn.dataset.bundleDb }));
   }));
   host.querySelectorAll('[data-bundle-global]').forEach((el) => el.addEventListener('change', () => {
-    actions.updateBundleState?.((prev) => ({ ...prev, globals: { ...prev.globals, [el.dataset.bundleGlobal]: Number(el.value) } }));
+    actions.updateBundleState?.((prev) => ({ ...prev, globals: { ...prev.globals, [el.dataset.bundleGlobal]: el.value===''?null:Number(el.value) } }));
   }));
   host.querySelector('[data-bundle-clear-diag]')?.addEventListener('click', () => {
     actions.updateBundleState?.((prev) => ({ ...prev, diagnosticsLog: [] }));

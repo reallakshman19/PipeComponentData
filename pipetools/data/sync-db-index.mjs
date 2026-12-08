@@ -12,9 +12,9 @@ const SEARCH_INDEX_PATH = path.join(REPO_ROOT, 'pipetools/data/search-index.json
 
 const FAMILY_CONFIG = [
   family('PIPE', 'Pipe', /^pipes(?:[.-]|$)/, 'PROJECT_PIPE_TABLE', ['PIPE'], ['componentType', 'nps', 'dn', 'schedule'], ['id', 'nps', 'dn', 'schedule', 'standard', 'source', 'dataStatus'], ['componentType', 'nps', 'dn', 'schedule', 'dataStatus', 'materialFamily'], true),
-  family('VALVE', 'Valve', /^valves(?:[.-]|$)/, 'ASME B16.10', ['GATE', 'GLOBE', 'BALL', 'CONTROL', 'SWING_CHECK', 'WAFER_CHECK', 'BUTTERFLY_WAFER'], ['componentType', 'valveType', 'endType', 'nps', 'classRating', 'facing'], ['id', 'valveType', 'nps', 'dn', 'classRating', 'facing', 'standard', 'source', 'dataStatus'], ['componentType', 'valveType', 'subtype', 'endType', 'facing', 'classRating', 'nps', 'dn', 'dataStatus'], true),
-  family('FLANGE', 'Flange', /^flanges(?:[.-]|$)/, 'ASME B16.5', ['WN', 'SO', 'BLIND'], ['componentType', 'subtype', 'facing', 'nps', 'classRating'], ['id', 'subtype', 'nps', 'dn', 'classRating', 'facing', 'standard', 'source', 'dataStatus'], ['componentType', 'subtype', 'facing', 'classRating', 'nps', 'dataStatus'], true),
-  family('FITTING', 'Fitting', /^fittings(?:[.-]|$)/, 'ASME B16.9', ['ELBOW_90', 'ELBOW_45', 'TEE_STRAIGHT', 'TEE_REDUCING', 'CAP'], ['componentType', 'subtype', 'nps', 'schedule'], ['id', 'subtype', 'nps', 'dn', 'schedule', 'standard', 'source', 'dataStatus'], ['componentType', 'subtype', 'schedule', 'nps', 'dn', 'dataStatus'], true),
+  family('VALVE', 'Valve', /^valves(?:[.-]|$)/, 'ASME B16.10', ['GATE', 'GLOBE', 'BALL', 'CONTROL', 'SWING_CHECK', 'WAFER_CHECK', 'BUTTERFLY_WAFER', 'BUTTERFLY_LUG'], ['componentType', 'valveType', 'endType', 'nps', 'classRating', 'facing'], ['id', 'valveType', 'nps', 'dn', 'classRating', 'facing', 'standard', 'source', 'dataStatus'], ['componentType', 'valveType', 'subtype', 'endType', 'facing', 'classRating', 'nps', 'dn', 'dataStatus'], true),
+  family('FLANGE', 'Flange', /^flanges(?:[.-]|$)/, 'ASME B16.5 / B16.47', ['WN', 'SO', 'BLIND'], ['componentType', 'subtype', 'facing', 'nps', 'classRating'], ['id', 'subtype', 'nps', 'dn', 'classRating', 'facing', 'standard', 'source', 'dataStatus'], ['componentType', 'subtype', 'facing', 'classRating', 'nps', 'dataStatus'], true),
+  family('FITTING', 'Fitting', /^fittings(?:[.-]|$)/, 'ASME B16.9 / B16.11', ['ELBOW_90', 'ELBOW_45', 'TEE_STRAIGHT', 'TEE_REDUCING', 'CROSS', 'CAP', 'COUPLING', 'HALF_COUPLING', 'STREET_ELBOW_90'], ['componentType', 'subtype', 'endType', 'nps', 'schedule'], ['id', 'subtype', 'endType', 'nps', 'dn', 'schedule', 'standard', 'source', 'dataStatus'], ['componentType', 'subtype', 'endType', 'schedule', 'nps', 'dn', 'dataStatus'], true),
   family('GASKET', 'Gasket', /^gaskets(?:[.-]|$)/, 'ASME B16.20 / B16.21', ['FLAT_RING', 'RTJ', 'SPIRAL_WOUND'], ['componentType', 'subtype', 'facing', 'nps', 'classRating'], ['id', 'subtype', 'nps', 'classRating', 'facing', 'standard', 'source', 'dataStatus'], ['componentType', 'subtype', 'facing', 'classRating', 'nps', 'dataStatus'], true),
   family('SUPPORT', 'Support', /^supports(?:[.-]|$)/, 'PROJECT_SUPPORT_DEFAULTS', ['SHOE', 'GUIDE'], ['componentFamily', 'supportKind'], ['id', 'supportKind', 'attachmentRule', 'standard', 'source', 'dataStatus'], ['componentFamily', 'supportKind', 'attachmentRule', 'dataStatus'], false),
   family('REDUCER', 'Reducer', /^reducers(?:[.-]|$)/, 'ASME B16.9', ['CONCENTRIC', 'ECCENTRIC'], ['componentType', 'reducerType', 'largeNps', 'smallNps', 'largeSchedule'], ['id', 'reducerType', 'largeNps', 'smallNps', 'largeSchedule', 'standard', 'source', 'dataStatus'], ['componentType', 'subtype', 'schedule', 'nps', 'dataStatus'], true),
@@ -103,12 +103,13 @@ async function buildDbAndSearchIndexes() {
     const files = fileNames.filter((name) => config.pattern.test(name));
     if (!files.length) throw new Error(`No normalized packs found for ${config.family}`);
     files.forEach((name) => indexedFiles.add(name));
-    const packs = await Promise.all(files.map((name) => readPack(name)));
+    const runtimeFiles=config.family==='GASKET'&&files.includes('gaskets-expanded.json')?files.filter(name=>name!=='gaskets.json'):files;
+    const packs = await Promise.all(runtimeFiles.map((name) => readPack(name)));
     const rows = canonicalCatalogRows(packs.flatMap((pack) => pack.rows));
     for (const row of rows) searchEntries.push(compactSearchEntry(config.family, row));
     const sources = new Set(rows.map(sourceOfRow).filter(Boolean));
-    const repositoryPaths = files.map((name) => `data/normalized/${name}`);
-    const runtimeUrls = files.map((name) => `../data/normalized/${name}`);
+    const repositoryPaths = runtimeFiles.map((name) => `data/normalized/${name}`);
+    const runtimeUrls = runtimeFiles.map((name) => `../data/normalized/${name}`);
     const rowCount = rows.length;
     families.push({
       family: config.family,
