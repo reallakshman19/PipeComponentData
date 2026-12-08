@@ -16,7 +16,7 @@ export function prepareComponentMesh(geometry,settings={}){
  const reserve=(id,set)=>{if(set.has(id))throw Error('Generated mesh ID conflicts with source ID: '+id);set.add(id);return id;};
  const nodeIds=new Set(byId.keys());
  for(const source of geometry.segments??[]){
-  const resolved=applyMemberCatalogSection(source,settings.componentRows??[]),original=resolved.member;
+  const resolved=applyMemberCatalogSection({...source,type:String(source.type??'PIPE').toUpperCase()},settings.componentRows??[]),original=resolved.member;
   sourceSegments.push(original);warnings.push(...resolved.warnings);
   incompleteMass ||= original.meta?.useCatalogSection===true&&original.meta.sectionSource?.basis!=='CATALOG_PIPE_SECTION';
   const mass=resolveComponentMass(original,settings.componentRows??[]);

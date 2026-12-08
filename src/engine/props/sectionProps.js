@@ -1,4 +1,5 @@
 import { integrate01,taperedSectionAt,frustumAreaMean,frustumBoreMean } from '../frame/taperedMember.js';
+import {quadraticVariation} from '../frame/distributedLoads.js';
 import { readFinite } from '../../validation/preSolveChecks.js';
 
 export function circularSection({ od, wall, corrosion = 0, millTolerance = 0 } = {}) {
@@ -87,5 +88,13 @@ export function massForSegment(seg = {}, lengthMm, settings = {}) {
   // Its axial mean is exact for a linearly tapered concentric annulus.
   const insArea = Math.PI * insMm * (meanOd + insMm);
   const insKg = insMm > 0 ? insArea * 1e-6 * lenM * insDensity : 0;
-  return { steelKg, fluidKg, insKg, totalKg: steelKg + fluidKg + insKg,massKgPerM:rate??null,basis:meta.massBasis==='UNAVAILABLE'?'GEOMETRIC_ESTIMATE':meta.massBasis??(explicit!=null?'USER_OVERRIDE':'GEOMETRIC_ESTIMATE'),sourceStatus:meta.massBasis==='UNAVAILABLE'?'UNAVAILABLE':null,source:meta.massSource??null,catalogRowId:meta.catalogRowId??null,sourceRow:meta.massSourceRow??null,weightKey:meta.massWeightKey??null };
+  let massVariationKg=[0,0];
+  if(String(seg.type).toUpperCase()==='REDUCER'){
+    const end=circularSection({od:meta.outletOdMm,wall:meta.outletWallMm});
+    const profile=t=>{const od=nom.od+(end.od-nom.od)*t,id=nom.id+(end.id-nom.id)*t;
+      const dry=explicit!=null||rate!=null?steelKg:Math.PI/4*(od-id)*(od+id)*1e-6*lenM*density;
+      return dry+Math.PI/4*id*id*1e-6*lenM*fluidDensity+Math.PI*insMm*(od+insMm)*1e-6*lenM*insDensity;};
+    massVariationKg=quadraticVariation(profile(0),profile(.5),profile(1));
+  }
+  return { massVariationKg,steelKg, fluidKg, insKg, totalKg: steelKg + fluidKg + insKg,massKgPerM:rate??null,basis:meta.massBasis==='UNAVAILABLE'?'GEOMETRIC_ESTIMATE':meta.massBasis??(explicit!=null?'USER_OVERRIDE':'GEOMETRIC_ESTIMATE'),sourceStatus:meta.massBasis==='UNAVAILABLE'?'UNAVAILABLE':null,source:meta.massSource??null,catalogRowId:meta.catalogRowId??null,sourceRow:meta.massSourceRow??null,weightKey:meta.massWeightKey??null };
 }

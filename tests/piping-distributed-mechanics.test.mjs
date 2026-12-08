@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {consistentDistributedLoads,quadraticVariation,subtractVariation} from '../src/engine/frame/distributedLoads.js';
+import {solveSpatialFrameKernel} from '../src/engine/frame/solveSpatialFrame.js';
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7*Math.max(1,Math.abs(b)),a+' != '+b);
+test('quadratic distributed load preserves force and first moment',()=>{const p=consistentDistributedLoads(100,[0,0,-2],[[0,0],[0,0],[3,6]]);near(p[2]+p[8],-200);near(p[4]+p[10]-100*p[8],2500);assert.deepEqual(quadraticVariation(1,2,5),[0,4]);assert.deepEqual(subtractVariation([[1,2]],[[1,2]]),[[0,0],[0,0],[0,0]]);});
+test('reducer gravity centroid and signed section recovery in dense and sparse',()=>{const geometry={nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:1000,y:0,z:0}],segments:[{id:'R',type:'reducer',startNodeId:'A',endNodeId:'B',diameter:100,thickness:5,material:'Carbon Steel',meta:{outletOdMm:50,outletWallMm:2.5}}]};const k=Math.PI*475*7850e-6;for(const linearSolver of ['dense','sparse']){const r=solveSpatialFrameKernel(geometry,{linearSolver,modulusMPa:200000,thermalEnabled:false,accelerationMmS2:[0,0,-10000]});near(r.results.totalMassKg,k*7/12);near(r.results.nodeResults.A.reaction[2],10*k*7/12);near(r.results.nodeResults.A.reaction[4],-10000*k*11/48);const end=r.results.elementResults.R.sectionRecovery.sections.at(-1);near(end.shearZN,0);near(end.bendingYNmm,0);}});

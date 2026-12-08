@@ -38,3 +38,6 @@ Five isolated source-function falsifiers passed (zero override, reverse alias, s
 
 ## Stage 4 — Component mechanics
 ISS-002: explicit mass rate discarded during mesh preparation; corrected resolver precedence (explicit total remains first). Five isolated resolver checks passed. ISS-003: lower-case reducer bypasses taper; canonicalized mesh type. ISS-004: infinite stiffness accepted by positivity checks; finite checks added. Two integrated tests added; execution pending. All three findings IMPLEMENTED, not yet fully validated. Alternatives: preserve rate at mesh only (rejected: loses source ownership); case-insensitive checks throughout (rejected: duplicated normalization). Next: CI and arc/tee recovery audit.
+
+## Stage 5 — PS-A distributed mechanics
+ISS-005: reducer gravity and wind previously uniform, losing physical first moment. Quadratic mass profile and linear wind profile now propagate through consistent nodal loads, section recovery and signed case ranges. Cubic Hermite interpolation retained; tapered force-based exact displacement interpolation remains future work. ISS-006: canonical type now applied before catalog/pressure geometry; explicit user rate retained on incompatible catalog identity. Five isolated integration/variation checks passed; integrated dense/sparse regression pending. No new solver or application gate.

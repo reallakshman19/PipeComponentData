@@ -34,7 +34,7 @@ function sectionForCode(section,spec,range){
  return z&&a?{A:a.area,Z:z.sectionModulus,id:inner,basis:'NOMINAL_LESS_APPLICABLE_ALLOWANCES'}:null;
 }
 
-export function evaluateB313Member({member,source,settings={},category,pressureMPa,pressureAxialBasis,endForces,distributedLoad,coldMember,complete=true,displacementOnly=false}={}){
+export function evaluateB313Member({member,source,settings={},category,pressureMPa,pressureAxialBasis,endForces,distributedLoad,distributedVariation,coldMember,complete=true,displacementOnly=false}={}){
  const edition=settings.codeEdition;
  if(!edition||edition==='SCREENING')return null;
  const warnings=[],range=category==='DISPLACEMENT_RANGE',equation=range?'319.4.4 (17–18)':'320.2 (23a–d)';
@@ -72,8 +72,9 @@ export function evaluateB313Member({member,source,settings={},category,pressureM
    if(derived&&JSON.stringify(coldMember?.bendFactors)!==JSON.stringify(derived)){warnings.push('Endpoint bend factors differ; common displacement-range factor basis not established.');complete=false;}
    if(!displacementOnly){warnings.push('Endpoint force range not identified as displacement-only; equation value is a force-range screen.');complete=false;}
  }
+ const variation=(distributedVariation??member.distributedVariation)?.map((v,i)=>v.map(x=>i===0?x*ia:x));
  f[0]*=ia;q[0]*=ia;f[3]*=it;
- const recovered=recoverMemberSections({lengthMm:member.lengthMm,endForces:f,distributedLoad:q,section:sec,bendingFactors:{y:io,z:ii}});
+ const recovered=recoverMemberSections({lengthMm:member.lengthMm,endForces:f,distributedLoad:q,distributedVariation:variation,section:sec,bendingFactors:{y:io,z:ii}});
  const peak=recovered.sections.map(s=>{const Sa=s.axialN/sec.A,Sb=s.intensifiedBendingNmm/sec.Z,St=s.torsionNmm/(2*sec.Z);return {positionMm:s.positionMm,Sa,Sb,St,stressMPa:Math.hypot(Math.abs(Sa)+Sb,2*St)};}).reduce((a,b)=>b.stressMPa>a.stressMPa?b:a);
  const temperatureF=settings.tOperateOverrideF??source?.meta?.tOperate??settings.tOperate;
  const allow=resolveCodeAllowable({spec,material:source?.material,edition,temperatureF,category});
