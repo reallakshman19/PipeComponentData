@@ -56,7 +56,9 @@ export function buildContinuousSpanModel(input={},result={},assets={}){
   const sections=variable.sections;
   warnings.push(...variable.errors);notices.push(...variable.notices);
   for(const s of sections)loads.push({startMm:s.startMm,endMm:s.endMm,forceN:s.forceN,sectionId:s.id});
-  const component=buildComponentLoads(Array.isArray(input.componentLoads)?input.componentLoads:[],sections,endMm,assets);
+  const gravityCase=input.gravityCase??'OPERATING';
+  const records=(Array.isArray(input.componentLoads)?input.componentLoads:[]).map(c=>c.massMode==='REPLACE'&&!input.componentMassResolved&&gravityCase!=='OPERATING'?{...c,massKg:c[gravityCase==='HYDROTEST'?'hydrotestMassKg':'emptyMassKg']??null}:c);
+  const component=buildComponentLoads(records,sections,endMm,assets);
   loads.push(...component.loads);warnings.push(...component.errors);notices.push(...component.notices);
   for(const support of supports){
     const override=input.supportOverrides?.[support.siteId]??{};

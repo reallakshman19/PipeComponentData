@@ -1,20 +1,20 @@
 import {recoverSectionStress,recoverSupportBearing} from './variableSections.js';
 import {renderVariableSectionInputs,bindVariableSectionEvents} from './variableSectionView.js';
 import { renderPhysicalBeamSvg } from '../svg/pipeSpanPhysical.js';
-import { createDefaultEngine } from '../../../src/engine/index.js';
+import {analyzeSpan} from './spanAnalysis.js';
+import {renderDrawingTools} from './drawingTools.js';
 import { buildContinuousSpanModel, mapSectionLineToSpanPatch } from './continuousModel.js';
 export { mapSectionLineToSpanPatch } from './continuousModel.js';
 
-const engine = createDefaultEngine();
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
-export function renderContinuousSpanSection(state, pipeSpanResult) {
+export function renderContinuousSpanSection(state, pipeSpanResult,analysis=analyzeSpan(state.spanInput,{pipeRows:state.pipeCatalogRows??[],componentRows:state.spanComponentRows??[]},pipeSpanResult)) {
   const sdLines = state.sectionDesigner?.lines || [];
   const linkedId = state.spanInput?.linkedSectionLineId || '';
-  const model=buildContinuousSpanModel(state.spanInput,pipeSpanResult,{pipeRows:state.pipeCatalogRows??[],componentRows:state.spanComponentRows??[]});
+  const model=analysis.model;
   const {spansCsv,overhangM,supports,sections,pointLoads,warnings}=model;
-  const res=model.solverInput?engine.runSolver('continuous-span-lift-off',model.solverInput):{status:'UNDEFINED',results:{}};
-  const r = res.results || {};
+  const res=analysis.result;
+  const r=res;
   const stresses=recoverSectionStress(model,r),peak=stresses.peakStress,governing=stresses.peakUtilization;
   const bendingMPa=peak?Math.abs(peak.stressMPa):null;
   const absDeflectionMm=r.maxDisplacement?Math.abs(r.maxDisplacement.displacementMm):null;
@@ -42,6 +42,7 @@ export function renderContinuousSpanSection(state, pipeSpanResult) {
       </div>
     </div>
     <div class="pipe-span-physical-actions"><span>Actual calculated beam · independent vertical scales</span>${res.status==='CALCULATED'?'<button type="button" id="span-export-svg">Download engineering SVG</button>':''}</div>
+    ${renderDrawingTools(model)}
     <div class="pipe-span-physical-drawing">${renderPhysicalBeamSvg(model,res,state.settings?.theme??'dark')}</div>
     <table class="pipe-span-table"><thead><tr><th>Support</th><th>Chainage</th><th>Reaction (N)</th><th>Vertical displacement (mm)</th><th>State</th><th>Local bearing estimate (MPa)</th><th>Two-way</th><th>Fix rotation</th><th>Gap (mm)</th><th>Settlement (mm)</th><th>Spring (N/mm)</th></tr></thead><tbody>${rows}</tbody></table>
     ${linkedId?'<p class="muted">Linked line geometry is transferred as a snapshot. Rack anchor bays are not physical support spacing; enter actual supports here.</p>':''}

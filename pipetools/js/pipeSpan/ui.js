@@ -1,3 +1,6 @@
+import {effectiveSpanAssets} from './project.js';
+import {analyzeSpan} from './spanAnalysis.js';
+import {renderSpanWorkbench,bindSpanWorkbench} from './workbenchView.js';
 import {catalogSpanRows} from './engineeringBasis.js';
 import {
   calculatePipeSpan, calculatePipeSpanDetailRows, getPipeSpanSchedules,
@@ -24,9 +27,10 @@ export function renderPipeSpanMain(state, actionOrSvg, maybeSvg) {
   const actions = typeof actionOrSvg === 'object' && actionOrSvg ? actionOrSvg : {};
   const pipeSpanSvg = typeof maybeSvg === 'function' ? maybeSvg : typeof actionOrSvg === 'function' ? actionOrSvg : () => '';
   const input = normalizePipeSpanInput(state.spanInput);
-  const assets={pipeRows:state.pipeCatalogRows??[]};
+  const assets=effectiveSpanAssets(state);
   const result = calculatePipeSpan(input,undefined,assets);
   const detailRows = input.showDetailed ? calculatePipeSpanDetailRows(input,assets) : [];
+  const analysis=analyzeSpan(state.spanInput,assets,result);
   const stage = document.getElementById('module-stage');
   const target = stage && typeof stage.querySelector === 'function'
     ? stage
@@ -41,12 +45,14 @@ export function renderPipeSpanMain(state, actionOrSvg, maybeSvg) {
   if (inspectorEl) inspectorEl.innerHTML = '<p>Formula trace moved to the Pipe Span Formula Console.</p>';
   if (!target) return;
   const theme = state.settings?.theme ?? 'dark';
-  target.innerHTML = layout(state, input, result, detailRows, pipeSpanSvg, theme);
+  const viewState={...state,pipeCatalogRows:assets.pipeRows,spanComponentRows:assets.componentRows};
+  target.innerHTML = layout(viewState, input, result, detailRows, pipeSpanSvg, theme,analysis,assets);
   bindPipeSpanInputs(target, actions, input, result.row,assets);
-  bindContinuousSpanEvents(target, state, actions);
+  bindContinuousSpanEvents(target, viewState, actions);
+  bindSpanWorkbench(target,state,actions,analysis,assets);
 }
 
-function layout(state, input, result, detailRows, pipeSpanSvg, theme) {
+function layout(state, input, result, detailRows, pipeSpanSvg, theme,analysis,assets) {
   const banner = handoffBanner(input);
   const badge = `NPS ${result.input.nps} · ${result.input.schedule} · OD ${fmt(result.row.odMm,'mm')}`;
   return `<div class="pipe-span-shell no-calculator-rail">
@@ -60,6 +66,7 @@ function layout(state, input, result, detailRows, pipeSpanSvg, theme) {
         </div>
       </header>
       <div class="pipe-span-scroll">
+        ${renderSpanWorkbench(state,analysis,assets)}
         ${banner}
         ${(result.warnings??[]).map(w=>`<p class="warn">${esc(w)}</p>`).join('')}
         ${resultCards(result)}
@@ -68,7 +75,7 @@ function layout(state, input, result, detailRows, pipeSpanSvg, theme) {
           <aside class="pipe-span-sketch"><h4>Engineering Sketch</h4>${result.status==='CALCULATED'?pipeSpanSvg(result, { theme }):'<p class="muted">Engineering sketch awaits usable dimensions and inputs.</p>'}</aside>
         </div>
         ${detailRows.length ? renderPipeSpanDetailTable(detailRows) : ''}
-        ${renderContinuousSpanSection(state, result)}
+        ${renderContinuousSpanSection(state, result,analysis)}
         <footer class="pipe-span-console"><h4>Formula Console</h4>${traceTable(result.formulaTrace)}</footer>
       </div>
     </section>

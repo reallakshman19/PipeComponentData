@@ -40,7 +40,7 @@ export function renderPhysicalBeamSvg(model,result,theme='dark'){
   const maxOD=Math.max(1,...p.sections.map(s=>Math.max(s.startOdMm??s.odMm,s.endOdMm??s.odMm)));
   for(const s of p.sections){
     const a=x(s.startMm),b=x(s.endMm),h1=10*(s.startOdMm??s.odMm)/maxOD,h2=10*(s.endOdMm??s.odMm)/maxOD;
-    pieces.push(svgEl('g',{'data-section-id':s.id,'data-od-mm':s.odMm,'data-z-mm3':s.sectionModulusMm3},path('M '+a+' '+(axis-h1)+' L '+b+' '+(axis-h2)+' L '+b+' '+(axis+h2)+' L '+a+' '+(axis+h1)+' Z',fg,{'fill':grid})+(b-a>80?label((a+b)/2,axis-14,'Ø'+fmt(s.odMm,1)+' × '+fmt(s.wallMm,2),fg,{'text-anchor':'middle'}):'')));
+    pieces.push(svgEl('g',{'data-section-id':s.id,'data-start-mm':s.startMm,'data-end-mm':s.endMm,'data-od-mm':s.odMm,'data-z-mm3':s.sectionModulusMm3},path('M '+a+' '+(axis-h1)+' L '+b+' '+(axis-h2)+' L '+b+' '+(axis+h2)+' L '+a+' '+(axis+h1)+' Z',fg,{'fill':grid})+(b-a>80?label((a+b)/2,axis-14,'Ø'+fmt(s.odMm,1)+' × '+fmt(s.wallMm,2),fg,{'text-anchor':'middle'}):'')));
   }
   if(!p.sections.length)pieces.push(line(left,axis,right,axis,fg,{'stroke-width':3}));
   const distributed=p.loads.filter(l=>l.chainageMm==null),pointLoads=p.loads.filter(l=>l.chainageMm!=null);
@@ -65,7 +65,7 @@ export function renderPhysicalBeamSvg(model,result,theme='dark'){
     if(Number.isFinite(R)&&R!==0)symbol+=arrow(xx,R>0?179:148,R>0?148:179,color);
     symbol+=label(xx,194+(i%2)*14,'S'+(i+1)+' '+(rel?'OPEN':fmt(R/1000)+' kN'),color,{'text-anchor':'middle'});
     if(Number.isFinite(M)&&Math.abs(M)>1e-6)symbol+=label(xx,219,'M '+fmt(M/1e6)+' kN·m',color,{'text-anchor':'middle'});
-    pieces.push(svgEl('g',{'data-support-id':s.siteId,'data-reaction-n':Number.isFinite(R)?R:'','data-released':rel},symbol));
+    pieces.push(svgEl('g',{'data-support-id':s.siteId,'data-chainage-mm':s.chainageMm,'data-reaction-n':Number.isFinite(R)?R:'','data-released':rel},symbol));
     if(i>0){const px=x(p.supports[i-1].chainageMm);pieces.push(line(px,231,xx,231,grid),label((px+xx)/2,228,fmt((s.chainageMm-p.supports[i-1].chainageMm)/1000)+' m',muted,{'text-anchor':'middle'}));}
   });
   const first=p.supports[0];
@@ -90,5 +90,5 @@ export function renderPhysicalBeamSvg(model,result,theme='dark'){
     pieces.push(label(left,y+60,'Min '+fmt(min[k]/div)+' @ '+fmt(min.chainageMm/1000)+' m · Max '+fmt(max[k]/div)+' @ '+fmt(max.chainageMm/1000)+' m',col));
   }
   pieces.push(label(left,H-19,'0 m',muted),label(right,H-19,fmt(p.endMm/1000)+' m',muted,{'text-anchor':'end'}),label(18,H-19,'Independent vertical scales',muted));
-  return svgCard(pieces.join(''),'Actual beam elevation, reactions, shear, moment and deflection','0 0 '+W+' '+H);
+  return svgCard(pieces.join(''),'Actual beam elevation, reactions, shear, moment and deflection','0 0 '+W+' '+H).replace('<svg ','<svg data-beam-end-mm="'+p.endMm+'" data-beam-left="'+left+'" data-beam-right="'+right+'" ');
 }

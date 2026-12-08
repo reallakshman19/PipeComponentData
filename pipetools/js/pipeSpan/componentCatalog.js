@@ -1,3 +1,4 @@
+import {applySpanProject,effectiveSpanAssets,createSpanProject,saveSpanProject,readSpanProject} from './project.js';
 import {loadComponentRows} from '../loaders/componentLoader.js';
 export async function loadSpanComponentCatalog(state,root,onLoaded){
   if(state.spanComponentLoading)return;
@@ -12,6 +13,11 @@ export async function loadSpanComponentCatalog(state,root,onLoaded){
 export function createPipeSpanActions(state,root,requestRender,defaults){
   return {
     loadSpanComponentCatalog:()=>loadSpanComponentCatalog(state,root,requestRender),
+    replaceSpanProject(p){applySpanProject(state,p);requestRender();},
+    useLiveSpanSources(){state.spanProjectAssets=null;requestRender();},
+    setSpanMetadata(p){state.spanProjectMetadata={...state.spanProjectMetadata,...p};requestRender();},
+    saveSpanBrowser(){return saveSpanProject(createSpanProject(state.spanInput,effectiveSpanAssets(state),state.spanProjectMetadata));},
+    restoreSpanBrowser(){const p=readSpanProject();if(!p)return false;applySpanProject(state,p);requestRender();return true;},
     updateSpanInput(next){
       const merged={...state.spanInput,...next};
       if(JSON.stringify(merged)===JSON.stringify(state.spanInput))return;
