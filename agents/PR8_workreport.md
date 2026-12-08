@@ -1,0 +1,34 @@
+# PR 8 — Piping solver work report
+## 0. PR Mission Control
+| Field | Value |
+|---|---|
+| Mission | Correct shared piping static mechanics |
+| Source | Owner PS-01–06 instruction |
+| PR | 8, existing draft |
+| Branch | fix/engineering-foundation-batch-a |
+| Base | d8b1e1a55c3105e5cce4d67b020c247b55fc4c0e |
+| Reviewed HEAD | 6789672c416f1e473fdd9c1b0285c5856ed2464d |
+| Current HEAD | Report initialization commit (see git history) |
+| Stage | 1 recorded; 2 existing PR metadata reconciled |
+| Engineering | Investigating |
+| Validation | Latest numerical CI not yet observed |
+| Blocker | None for source investigation |
+| Next action | Correct moment alias ownership in case overrides and test |
+### Handover in 60 seconds
+Existing shared frame solver retained. Source inspection found case override alias precedence risk. No production change yet. Remaining geometry, properties, load and recovery audit. Do not assume numerical parity. Highest risk: incorrect signed loads. Next: reproduce and fix alias merging.
+## 1. Mission and Engineering Intent
+Preserve physical load ownership across Rack, Network and Simplified Analysis. Reuse linear static solver; preserve advanced existing capabilities. No Pipe Span or structural steel work, no merge, no invented engineering properties.
+## 2. Mission Status
+| Item | Priority | Status | Stage | Evidence |
+|---|---|---|---|---|
+| PS-01–02 geometry/properties | P0 | INVESTIGATING | 1 | frame source inventory |
+| PS-03 loads | P0 | INVESTIGATING | 1 | loadCases.js and solveSpatialFrame.js |
+| PS-04–06 solver/recovery | P0 | INVESTIGATING | 1 | memberRecovery.js and staticResults.js |
+## 3. Engineering Item Register
+| ID | Type | Priority | Status | Summary | Current PR? |
+|---|---|---|---|---|---|
+| ISS-001 | Defect | P0 | INVESTIGATING | Case moment alias may lose override to inherited rotational key | Yes |
+| RISK-001 | Risk | P0 | INVESTIGATING | Exact-head CI not observed | Yes |
+| DEC-001 | Decision | P0 | ACCEPTED | Reuse existing solver; exclude steel and Span | Yes |
+### ISS-001
+Stage 1; loadCases.js merges raw load keys before solveSpatialFrame.js normalizes mx/rx aliases. A case mx may be shadowed by inherited rx, including explicit zero. Normalize each layer before merging; alternative of changing final alias priority fails reverse ownership. Validate both alias directions, zero, signed moments, and immutable inputs. Closure pending.
