@@ -7,15 +7,25 @@ const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
 export function resolveNodeContacts(nodes,settings,fixed){
   const contacts=[];
   for(const [i,node] of nodes.entries()){
-    const spec=settings.nodeOverrides?.[node.id]?.contact??node.meta?.contact;
-    if(!spec||spec.enabled===false)continue;
-    const axis=axes.indexOf(spec.normalAxis),sign=spec.normalSign??1;
-    const gap=spec.gapMm??0,settlement=spec.settlementMm??0,mu=spec.frictionCoefficient??0,k=spec.normalStiffnessNPerMm??null;
-    if(axis<0||![1,-1].includes(sign)||!finite(gap)||gap<0||!finite(settlement)||!finite(mu)||mu<0||(k!==null&&(!finite(k)||k<=0)))throw Error('Invalid unilateral contact properties at '+node.id);
-    const normal=6*i+axis, tangents=axes.map((_,j)=>6*i+j).filter(d=>d!==normal&&!fixed.has(d));
-    if(fixed.has(normal))throw Error('Contact normal duplicates a prescribed restraint at '+node.id+'; remove the bilateral normal restraint.');
-    contacts.push({id:node.id,axis,sign,normal,tangents,gap,settlement,plane:settlement-gap,mu,k});
+    const override=settings.nodeOverrides?.[node.id]??{},single=override.contact??node.meta?.contact;
+    const multiple=(override.contacts??node.meta?.contacts??[]).filter(c=>c.enabled!==false);
+    const specs=[...(single&&single.enabled!==false?[single]:[]),...multiple];
+    if(specs.length>1&&specs.some(c=>c.normalVector||Number(c.frictionCoefficient??0)!==0))throw Error('Multiple stops at '+node.id+' currently require frictionless global-axis normals.');
+    const seen=new Set();
+    for(const [j,spec] of specs.entries()){
+      const axis=axes.indexOf(spec.normalAxis),sign=spec.normalSign??1;
+      const gap=spec.gapMm??0,settlement=spec.settlementMm??0,mu=spec.frictionCoefficient??0,k=spec.normalStiffnessNPerMm??null;
+      if(axis<0||![1,-1].includes(sign)||!finite(gap)||gap<0||!finite(settlement)||!finite(mu)||mu<0||(k!==null&&(!finite(k)||k<=0)))throw Error('Invalid unilateral contact properties at '+node.id);
+      const normal=6*i+axis,tangents=axes.map((_,j)=>6*i+j).filter(d=>d!==normal&&!fixed.has(d));
+      if(fixed.has(normal))throw Error('Contact normal duplicates a prescribed restraint at '+node.id+'; remove the bilateral normal restraint.');
+      const key=axis+':'+sign;if(seen.has(key))throw Error('Duplicate stop direction at '+node.id);seen.add(key);
+      const id=specs.length===1&&!multiple.length?node.id:node.id+':'+(spec.id??'stop'+(j+1));
+      contacts.push({id,nodeId:node.id,axis,sign,normal,tangents,gap,settlement,plane:settlement-gap,mu,k,multiple:specs.length>1});
+    }
+    const own=contacts.filter(p=>p.nodeId===node.id);
+    for(const p of own)for(const q of own)if(p.axis===q.axis&&p.sign===1&&q.sign===-1&&p.plane>=-q.plane)throw Error('Opposing stops need positive net clearance at '+node.id);
   }
+  if(new Set(contacts.map(c=>c.id)).size!==contacts.length)throw Error('Duplicate contact ID.');
   return contacts;
 }
 function controls(settings){
@@ -50,7 +60,7 @@ export function solveFrictionDisk(C,d,limit){
 function solveStep({rhs,mechanical,fixed,spring,contacts,solve,multiply},previous,target,c){
   const applied=targetLoads(rhs,mechanical,target.m,target.t);
   const baseFixed=new Map([...fixed].map(([d,v])=>[d,v*target.t]));
-  const states=contacts.map((p,i)=>({active:previous?previous.records[i].state!=='OPEN':true,
+  const states=contacts.map((p,i)=>({active:previous?previous.records[i].state!=='OPEN':!p.multiple,
     mode:p.mu>0&&p.tangents.length?'STICK':'BEARING',ref:p.tangents.map(d=>previous?.u[d]??0),force:p.tangents.map(()=>0)}));
   const complianceCache=new Map();
   for(let iteration=1;iteration<=c.iterations;iteration++){
@@ -99,7 +109,7 @@ function solveStep({rhs,mechanical,fixed,spring,contacts,solve,multiply},previou
       }
       const force=[0,0,0];
       if(s.active){force[p.axis]=p.sign*n;p.tangents.forEach((d,j)=>{force[d%6]=tangent[j];});}
-      return {nodeId:p.id,state:s.active?s.mode:'OPEN',normalReactionN:n,separationMm:separation,
+      return {nodeId:p.nodeId,contactId:p.id,state:s.active?s.mode:'OPEN',normalReactionN:n,separationMm:separation,
         normalAxis:axes[p.axis],normalSign:p.sign,frictionCoefficient:p.mu,frictionLimitN:limit,
         tangentialReactionN:norm(tangent),forceN:force,slipIncrementMm:slip,
         normalSpringEnergyNmm:s.active&&p.k!==null?.5*p.k*separation**2:0,
@@ -136,7 +146,7 @@ export function solveContactSystem(problem,settings={}){
     const out=solveStep(problem,last,target,c);iterations+=out.iterations;
     if(!out.error){
       last=out;accepted++;dissipation+=out.records.reduce((s,r)=>s+r.frictionWorkEstimateNmm,0);
-      trace.push({mechanicalFactor:target.m,thermalFactor:target.t,iterations:out.iterations,states:Object.fromEntries(out.records.map(r=>[r.nodeId,r.state]))});return true;
+      trace.push({mechanicalFactor:target.m,thermalFactor:target.t,iterations:out.iterations,states:Object.fromEntries(out.records.map(r=>[r.contactId??r.nodeId,r.state]))});return true;
     }
     failure=out.error;
     if(depth>=c.maxCuts)return false;
@@ -146,7 +156,7 @@ export function solveContactSystem(problem,settings={}){
   let converged=true;
   for(const target of stages){
     if(!advance(target,0)){converged=false;break;}
-    if(target.checkpoint)checkpoints.push({id:target.stageId,mechanicalFactor:target.m,thermalFactor:target.t,displacement:[...last.u],reaction:[...last.reactions],states:Object.fromEntries(last.records.map(r=>[r.nodeId,r.state])),frictionWorkEstimateNmm:dissipation});
+    if(target.checkpoint)checkpoints.push({id:target.stageId,mechanicalFactor:target.m,thermalFactor:target.t,displacement:[...last.u],reaction:[...last.reactions],states:Object.fromEntries(last.records.map(r=>[r.contactId??r.nodeId,r.state])),frictionWorkEstimateNmm:dissipation});
   }
   if(!last)throw Error('No stable contact equilibrium found: '+failure);
   return {...last,converged,contactHistory:{path:settings.contactLoadStages?'EXPLICIT_SEQUENCE':c.path,requestedSteps:stages.length,acceptedSteps:accepted,attempts,iterations,

@@ -1,3 +1,4 @@
+import { groupNodeContacts } from './contactResults.js';
 import { prepareRigidLinks } from './rigidLinks.js';
 import { createReusableFrameSolver } from './reusableFactor.js';
 import { prepareContactBasis } from './contactBasis.js';
@@ -133,7 +134,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
     if(contact.contactHistory.checkpoints)contact.contactHistory.checkpoints=contact.contactHistory.checkpoints.map(c=>({...c,displacement:rigid.expand(basis.toGlobal(c.displacement)),reaction:basis.toGlobal(c.reaction)}));
     warnings.push(settings.frozenContactStates?'Operating tangent support configuration: bilateral incremental normal/stick constraints; no residual friction carried.':'Unilateral contact and incremental Coulomb friction; load sequence affects stick/slip. Small displacement only.');
     if(!contact.converged)warnings.push('Contact solve incomplete: last converged load stage retained; '+contact.contactHistory.warning);}
-  const contactById=new Map((contact?.records??[]).map(c=>[c.nodeId,c]));
+  const contactById=groupNodeContacts(contact?.records);
   const nodeResults = Object.fromEntries(nodes.map((n, i) => [n.id, {
     displacement: u.slice(6 * i, 6 * i + 6),
     reaction: supportReaction.slice(6 * i, 6 * i + 6),
@@ -188,7 +189,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
     warnings: [...new Set(warnings)],
     formulaIds: ['EULER_BERNOULLI_3D_12X12', 'SCALED_MIN_DEGREE_LDL', 'VON_MISES_SECTION_RECOVERY'],
     results: {
-      nodeResults, elementResults, rigidLinkResults,totalMassKg: massKg,loadCase:settings.loadCase??'OPERATING', strainEnergyNmm,springEnergyNmm,externalNodalWorkNmm:workDone,contactResults:contact?Object.fromEntries(contact.records.map(c=>[c.nodeId,c])):{},contactHistory:contact?.contactHistory??null,contactConverged:contact?.converged??null,appliedLoadFactors:{mechanicalFactor:factors.m,thermalFactor:factors.t},contactSpringEnergyNmm:contact?.springEnergy??0,
+      nodeResults, elementResults, rigidLinkResults,totalMassKg: massKg,loadCase:settings.loadCase??'OPERATING', strainEnergyNmm,springEnergyNmm,externalNodalWorkNmm:workDone,contactResults:contact?Object.fromEntries(contact.records.map(c=>[c.contactId??c.nodeId,c])):{},contactHistory:contact?.contactHistory??null,contactConverged:contact?.converged??null,appliedLoadFactors:{mechanicalFactor:factors.m,thermalFactor:factors.t},contactSpringEnergyNmm:contact?.springEnergy??0,
       freeResidualMax, globalEquilibrium: balance,
       pressureThrusts: thrust.records.map(t=>({...t,forceN:t.forceN.map(v=>v*factors.m),loadFactor:factors.m})),
       freeDof: free.length, totalDof: nd, solverStatistics:{...solved.statistics,...linear.metrics},

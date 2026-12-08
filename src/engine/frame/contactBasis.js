@@ -5,6 +5,7 @@ export function prepareContactBasis(nodes,settings,fixed,spring){
   const bases=new Map(),overrides={...settings.nodeOverrides};
   for(const [i,n] of nodes.entries()){
     const spec=overrides[n.id]?.contact??n.meta?.contact;
+    if((overrides[n.id]?.contacts??n.meta?.contacts??[]).some(c=>c.enabled!==false&&c.normalVector))throw Error('Use single contact for an inclined normal at '+n.id);
     if(!spec||spec.enabled===false||spec.normalVector==null)continue;
     const v=spec.normalVector;
     if(!Array.isArray(v)||v.length!==3||!v.every(Number.isFinite))throw Error('Invalid inclined contact normal at '+n.id);

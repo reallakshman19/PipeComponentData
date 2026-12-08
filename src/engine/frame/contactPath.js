@@ -29,7 +29,7 @@ export function solveFrozenContactConfiguration({rhs,fixed,spring,contacts,solve
       force[p.axis]=p.k===null?reactions[p.normal]+spring[p.normal]*u[p.normal]:-p.k*u[p.normal];
       if(state==='STICK')for(const d of p.tangents)force[d%6]=reactions[d]+spring[d]*u[d];
     }
-    return {nodeId:p.id,state,forceN:force,normalReactionN:p.sign*force[p.axis],separationMm:p.sign*u[p.normal],
+    return {nodeId:p.nodeId,contactId:p.id,state,forceN:force,normalReactionN:p.sign*force[p.axis],separationMm:p.sign*u[p.normal],
       tangentialReactionN:Math.hypot(...p.tangents.map(d=>force[d%6])),frictionLimitN:null,normalAxis:['x','y','z'][p.axis],normalSign:p.sign,
       normalSpringEnergyNmm:p.k!==null&&state!=='OPEN'?.5*p.k*u[p.normal]**2:0};
   });

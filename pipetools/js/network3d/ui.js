@@ -156,7 +156,7 @@ function renderNetworkSvg(geom, res, allowPsi) {
 
   const nodesHtml = nodes.map((n) => {
     const [nx, ny] = proj(n.x, n.y, n.z);
-    const contact=res?.results?.contactResults?.[n.id];
+    const contact=res?.results?.nodeResults?.[n.id]?.contact??res?.results?.contactResults?.[n.id];
     const fill=contact?(contact.state==='OPEN'?'#f59e0b':contact.state==='SLIDE'?'#a78bfa':'#10b981'):n.restraint==='ANCHOR'?'#ef4444':n.type==='tee'?'#f59e0b':'#38bdf8';
     return `${svgEl('circle', { cx: nx, cy: ny, r: u * 0.28, fill })}${svgEl('text', { x: nx + u * 0.4, y: ny - u * 0.3, fill: '#e2e8f0', 'font-size': u * 0.85 }, escapeSvgText(n.id))}`;
   }).join('');
