@@ -111,7 +111,7 @@ export function bindSpanLayout(host,view,analysis,renderCases){
   all('[data-span-support-pick]').forEach(b=>b.addEventListener('click',()=>{select.value=b.dataset.spanSupportPick;select.dispatchEvent(new Event('change',{bubbles:true}));}));
   if(chain){chain.value=Number.isFinite(view.station)?view.station:'';chain.dispatchEvent(new Event('input'));chain.addEventListener('input',()=>{view.station=chain.value===''?null:Number(chain.value);});}
   const svg=$('.pipe-span-physical-drawing svg'),viewport=$('.pipe-span-physical-drawing');
-  bindDrawingSelection(svg,analysis.model,{root,revealEditor:id=>reveal('editor',id,editors),revealResult:id=>reveal('result',id,results),syncSupport,inspect:x=>{chain.value=x/1000;chain.dispatchEvent(new Event('input'));}});
+  bindDrawingSelection(svg,analysis.model,{root,view,revealEditor:id=>reveal('editor',id,editors),revealResult:id=>reveal('result',id,results),syncSupport,inspect:x=>{chain.value=x/1000;chain.dispatchEvent(new Event('input'));}});
   root.addEventListener('span-support-target',e=>{view.support=e.detail.siteId;view.station=e.detail.chainageMm/1000;});
   on('#span-show-mesh','change',e=>{view.mesh=e.target.checked;svg?.querySelectorAll('[data-span-mesh-line]').forEach(x=>x.setAttribute('visibility',view.mesh?'visible':'hidden'));});
   if($('#span-show-mesh'))$('#span-show-mesh').checked=!!view.mesh;

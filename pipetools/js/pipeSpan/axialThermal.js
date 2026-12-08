@@ -25,9 +25,12 @@ export function analyzeAxialThermal(input,model,gravity,stress){
   const mode=input.thermalAxialMode??'OFF';
   if(mode==='OFF')return off();
   if(!['FREE','RESTRAINTS'].includes(mode)||!model.sections.length||!(model.endMm>0))return undefinedResult(['Axial thermal response needs resolved straight-pipe geometry and a valid mode.']);
+  const ordered=[...model.sections].sort((a,b)=>a.startMm-b.startMm);
+  if(ordered[0].startMm!==0||ordered.at(-1).endMm!==model.endMm||ordered.some((s,i)=>!(s.endMm>s.startMm)||(i>0&&Math.abs(s.startMm-ordered[i-1].endMm)>1e-6)))return undefinedResult(['Axial thermal response requires continuous resolved geometry across the full pipe length.']);
   const fixed=mode==='RESTRAINTS'?model.supports.filter(s=>s.axialFixed===true).sort((a,b)=>a.chainageMm-b.chainageMm):[];
+  if(fixed.some((s,i)=>!Number.isFinite(s.chainageMm)||s.chainageMm<0||s.chainageMm>model.endMm||(i>0&&s.chainageMm<=fixed[i-1].chainageMm)))return undefinedResult(['Axial restraint chainages are invalid.']);
   const cells=[],warnings=[],errors=[];
-  for(const s of model.sections){
+  for(const s of ordered){
     const th=thermalSection(s);
     if(th.error){errors.push(th.error);continue;}
     const cuts=[s.startMm,...fixed.map(x=>x.chainageMm).filter(x=>x>s.startMm&&x<s.endMm),s.endMm];
@@ -66,6 +69,7 @@ export function analyzeAxialThermal(input,model,gravity,stress){
   const limit=finite(input.combinedNormalStressLimitMPa),combinedExceeds=limit>0&&peakCombined&&peakCombined.absoluteMPa>limit;
   if(mode==='RESTRAINTS'&&fixed.length<2)warnings.push('Fewer than two axial restraints: free axial expansion, zero thermal axial force.');
   if(cells.some(c=>c.axialForceN<0))warnings.push('Thermal compression: axial elastic estimate only; buckling and geometric-stiffness effects are not evaluated.');
+  if(limit!==null&&!(limit>0))warnings.push('Combined normal stress limit must be positive when entered.');
   if(combinedExceeds)warnings.push('Selected combined normal stress limit exceeded.');
   return {status:'CALCULATED',mode,originMm:origin,cells,reactions,peakAxialStressMPa:peakAxial.axialStressMPa,peakCombined,combinedLimitMPa:limit,combinedExceeds:!!combinedExceeds,freeExpansionMm:cells.reduce((n,c)=>n+c.freeExpansionMm,0),endDisplacementMm:cells.at(-1).endDisplacementMm,forceResidualN:reactions.reduce((n,s)=>n+s.axialReactionN,0),maxRestraintDisplacementMm:reactions.reduce((n,s)=>Math.max(n,Math.abs(s.displacementMm)),0),warnings};
 }

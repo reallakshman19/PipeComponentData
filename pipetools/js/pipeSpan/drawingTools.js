@@ -11,7 +11,7 @@ export function renderDrawingTools(model,calculated=false){
     tool('span-pan','Pan','Pan drawing',false)+tool('span-select-mode','Select','Select drawing support',true)+'</div>'+
     '<div class="span-tool-row" role="group" aria-label="Station and support controls"><label title="Station chainage in metres">m <input type="number" step="0.001" id="span-inspect-chainage" aria-label="Station (m)" value="0"></label>'+
     '<select id="span-support-select" title="Select support" aria-label="Select support"><option value="">Select support</option>'+model.supports.map(s=>'<option value="'+esc(s.siteId)+'">'+esc(s.siteId)+' @ '+num(s.chainageMm/1000)+' m</option>').join('')+'</select>'+
-    tool('span-support-add','+ S','Add support')+tool('span-support-move','Move','Move selected support to station')+tool('span-support-remove','− S','Remove selected support')+'</div>'+
+    tool('span-support-add','+ S','Add support')+tool('span-support-move','Move','Move selected support to station')+'<button type="button" id="span-support-cancel" hidden title="Cancel support move">Cancel</button>'+tool('span-support-remove','− S','Remove selected support')+'</div>'+
     '<div class="span-diagram-tabs" role="group" aria-label="Drawing diagrams">'+[['all','All','All diagrams'],['shearN','SFD','Shear force diagram'],['momentNmm','BMD','Bending moment diagram'],['displacementMm','Defl.','Deflection'],['stressMPa','Stress','Bending stress']].map(([id,label,title])=>'<button type="button" data-span-diagram="'+id+'" title="'+title+'" aria-label="'+title+'" aria-pressed="false">'+label+'</button>').join('')+'</div>'+
     (calculated?tool('span-export-svg','↓ SVG','Download complete engineering SVG'):'')+
     '<output id="span-inspect-result" aria-live="polite" tabindex="0" aria-label="Engineering station result"></output><p id="span-drawing-message" role="status"></p></div>';
@@ -25,9 +25,9 @@ export function bindDrawingTools(host,state,actions,a){
     output.title=output.textContent;
   };
   let moving=false;
-  const moveButton=host.querySelector('#span-support-move');
-  const setChain=x=>{chain.value=num(x/1000,6);chain.dispatchEvent(new Event('input'));write(x);if(moving&&svg)renderSupportMovePreview(svg,a.model,select.value,x);};
-  const setMoving=v=>{moving=v;moveButton?.setAttribute('aria-pressed',String(v));if(moveButton)moveButton.textContent=v?'Apply':'Move';if(!v)clearSupportMovePreview(svg);msg.textContent=v?'Move: choose target on drawing or enter chainage; Apply / Enter, Esc cancels.':'';msg.title=msg.textContent;};
+  const moveButton=host.querySelector('#span-support-move'),cancelButton=host.querySelector('#span-support-cancel');
+  const setChain=x=>{chain.value=num(x/1000,6);chain.dispatchEvent(new Event('input'));};
+  const setMoving=v=>{moving=v;moveButton?.setAttribute('aria-pressed',String(v));if(moveButton){moveButton.textContent=v?'Apply':'Move';moveButton.setAttribute('aria-label',v?'Apply support move':'Move selected support to station');}if(cancelButton)cancelButton.hidden=!v;if(!v)clearSupportMovePreview(svg);msg.textContent=v?'Move: choose target on drawing or enter chainage; Apply / Enter, Esc cancels.':'';msg.title=msg.textContent;};
   const change=(type,x=chain.value===''?NaN:Number(chain.value)*1000,siteId=select.value)=>{
     try{const patch=editSupportLayout(a.model,state.spanInput,{type,chainageMm:x,siteId});if(type!=='REMOVE'){const positions=patch.supportPositionsCsv.split(',').map(Number),i=positions.findIndex(p=>Math.abs(p-x/1000)<1e-9);host.querySelector('[data-span-workstation]')?.dispatchEvent(new CustomEvent('span-support-target',{bubbles:true,detail:{siteId:i===0?'S1 (Anchor)':'S'+(i+1),chainageMm:x}}));}setMoving(false);(actions.commitSpanSupportEdit??actions.updateSpanInput)(patch);}
     catch(e){msg.textContent=e.message;msg.title=e.message;msg.scrollIntoView?.({block:'nearest',inline:'nearest'});}
@@ -35,6 +35,7 @@ export function bindDrawingTools(host,state,actions,a){
   chain.addEventListener('input',()=>{const x=chain.value===''?NaN:Number(chain.value)*1000;write(x);if(moving&&svg)renderSupportMovePreview(svg,a.model,select.value,x);});
   select.addEventListener('change',()=>{if(moving)setMoving(false);const s=a.model.supports.find(s=>s.siteId===select.value);if(s)setChain(s.chainageMm);});
   moveButton?.addEventListener('click',()=>{if(moving){change('MOVE');return;}if(!select.value){msg.textContent='Select a support first.';return;}setMoving(true);if(svg)renderSupportMovePreview(svg,a.model,select.value,Number(chain.value)*1000);});
+  cancelButton?.addEventListener('click',()=>setMoving(false));
   host.querySelector('[data-span-workstation]')?.addEventListener('keydown',e=>{if(!moving)return;if(e.key==='Escape'){setMoving(false);e.preventDefault();}else if(e.key==='Enter'&&e.target===chain){change('MOVE');e.preventDefault();}});
   host.querySelector('#span-support-add')?.addEventListener('click',()=>change('ADD'));
   host.querySelector('#span-support-remove')?.addEventListener('click',()=>change('REMOVE'));
@@ -58,7 +59,7 @@ export function bindDrawingTools(host,state,actions,a){
   });
   svg.addEventListener('pointermove',e=>{if(drag?.pointer!==e.pointerId)return;if(Math.abs(e.clientX-drag.start)>4){const x=fromPointer(e);if(x!==null){setChain(x);renderSupportMovePreview(svg,a.model,drag.siteId,x);}}});
   svg.addEventListener('pointerup',e=>{
-    if(drag?.pointer===e.pointerId){const d=drag;drag=null;clearSupportMovePreview(svg);if(Math.abs(e.clientX-d.start)>4){const x=fromPointer(e);if(x!==null)change('MOVE',x,d.siteId);}svg.dispatchEvent(new CustomEvent('span-support-selected',{bubbles:true}));return;}
+    if(drag?.pointer===e.pointerId){const d=drag;drag=null;clearSupportMovePreview(svg);if(Math.abs(e.clientX-d.start)>4){const x=fromPointer(e);if(x!==null)change('MOVE',x,d.siteId);}else{const entity=[...svg.querySelectorAll('[data-support-id]')].find(g=>g.dataset.supportId===d.siteId);if(entity)svg.dispatchEvent(new CustomEvent('span-entity-focus',{detail:{entity}}));}svg.dispatchEvent(new CustomEvent('span-support-selected',{bubbles:true}));return;}
     const x=fromPointer(e);if(x!==null)setChain(x);
     if(!moving){const entity=e.target.closest?.('[data-span-target]');if(entity)svg.dispatchEvent(new CustomEvent('span-entity-focus',{detail:{entity}}));}
   });
