@@ -332,3 +332,59 @@ test('IR B2 G2: independent reducer volume, first moment and subdivision-invaria
  near(r.results.nodeResults.B.displacement[2],-expected,1e-6);
  assert.ok(r.results.globalEquilibrium.every(v=>Math.abs(v)<1e-5));}
 });
+
+import {toBundleHandoff} from '../pipetools/js/handoff/pipeHandoff.js';
+import {createInitialBundleState,hydrateBundleFromHandoff,toggleBundleUnits} from '../pipetools/js/bundle/bundleState.js';
+import {bundlePipeSection,solveLoop,solveSimplified,solveRack} from '../pipetools/js/bundle/bundleMath.js';
+import {resolveMaterialProperties} from '../src/engine/props/materialProps.js';
+import {renderContactResults} from '../pipetools/js/network3d/engineeringEditors.js';
+import {pressureDesignThickness} from '../src/engine/frame/pressureStress.js';
+const contactBench=(loads,contact,extra={})=>{const g=stationModel({massKg:0,...extra},loads);g.segments[0].type='PIPE';g.nodes[1].meta.contact=contact;return g;};
+const benchA=Math.PI*5*95,benchI=Math.PI/64*(100**4-90**4),benchAxialK=200000*benchA/1000,benchBendingK=3*200000*benchI/1000**3;
+test('IR B3 C1: support projection preserves signed normal, friction, open gap and compliant energy',()=>{
+ for(const contactLoadPath of ['SINGLE_INCREMENT','PROPORTIONAL'])for(const linearSolver of ['dense','sparse']){
+ const opt={accelerationMmS2:[0,0,0],contactLoadPath,linearSolver,contactLoadSteps:4};
+ const slide=solveSpatialFrameKernel(contactBench({x:1000,z:-1000},{normalAxis:'z',frictionCoefficient:.3}),opt),c=slide.results.contactResults.B;
+ assert.equal(slide.status,'CALCULATED');assert.equal(c.state,'SLIDE');near(c.forceN[0],-300);near(c.forceN[2],1000);near(slide.results.nodeResults.B.displacement[0],700/benchAxialK);near(slide.residualMetrics.contact.coneN,0);near(slide.residualMetrics.contact.slipDirectionN,0);
+ const lift=solveSpatialFrameKernel(contactBench({z:1000},{normalAxis:'z',gapMm:.2}),opt);assert.equal(lift.results.contactResults.B.state,'OPEN');near(lift.results.contactResults.B.separationMm,.2+1000/benchBendingK);
+ const spring=solveSpatialFrameKernel(contactBench({z:-1000},{normalAxis:'z',normalStiffnessNPerMm:500}),opt),u=1000/(benchBendingK+500);
+ near(spring.results.contactResults.B.forceN[2],500*u);near(spring.results.contactSpringEnergyNmm,250*u*u);near(spring.residualMetrics.contact.normalN,0);assert.match(renderContactResults(spring),/support contact results/);
+ }
+});
+test('IR B3 C2: inclined and multiple stop results preserve physical axes and distinct source identities',()=>{
+ const a=1000/Math.sqrt(2),g=contactBench({y:-a,z:-a},{normalVector:[0,1,1]});
+ const r=solveSpatialFrameKernel(g,{accelerationMmS2:[0,0,0]});near(r.results.contactResults.B.forceN[1],a);near(r.results.contactResults.B.forceN[2],a);near(r.results.contactResults.B.normalReactionN,1000);
+ delete g.nodes[1].meta.contact;g.nodes[1].meta.contacts=[{id:'positive',normalAxis:'y',normalSign:-1,gapMm:.2},{id:'negative',normalAxis:'y',gapMm:.2},{id:'bottom',normalAxis:'z',normalStiffnessNPerMm:500}];
+ for(const sign of [1,-1]){g.nodes[1].meta.loads={y:sign*1000,z:-1000};const f=solveSpatialFrameKernel(g,{accelerationMmS2:[0,0,0]});assert.equal(Object.keys(f.results.contactResults).length,3);near(f.results.nodeResults.B.displacement[1],sign*.2);near(f.results.contactResults['B:'+(sign===1?'positive':'negative')].forceN[1],-sign*(1000-.2*benchBendingK));near(f.results.contactResults['B:bottom'].forceN[2],500*1000/(500+benchBendingK));assert.ok(f.results.globalEquilibrium.every(v=>Math.abs(v)<1e-6));}
+});
+test('IR B3 C3: selected section dimensions and sourced dry mass survive all bundle routes and unit changes',()=>{
+ const row={id:'PIPE|EXACT',componentType:'PIPE',nps:'8',schedule:'40',odMm:219.1,wallMm:8.5,weightKgPerM:43.1,valueBasis:{weightKgPerM:'SOURCE_VALUE'},source:'Source row 42',sourceRow:42};
+ const base=createInitialBundleState({bundleUnits:'SI'}),before=JSON.stringify(base),handoff=toBundleHandoff(row),s=hydrateBundleFromHandoff(base,handoff);
+ assert.equal(s.loop.mat,base.loop.mat);assert.equal(s.simpHeader.mat,base.simpHeader.mat);assert.equal(s.rackRows[0].mat,base.rackRows[0].mat);
+ for(const x of [s.loop,s.simpHeader,s.rackRows[0]]){const p=bundlePipeSection(x,[]);near(p.wallMm,8.5);near(p.weightKgPerM,43.1);assert.equal(p.sourceId,row.id);assert.match(p.warnings[0],/material selection retained/);}
+ const loop=solveLoop(s),simp=solveSimplified(s),rack=solveRack(s);assert.equal(loop.valid,true);assert.equal(simp.valid,true);near(loop.wallDisplay,8.5);near(simp.wallDisplay,8.5);near(rack.rows[0].thk,8.5);near(rack.rows[0].pipeWt,43.1);
+ const imperial=toggleBundleUnits(s,'Imperial');near(solveSimplified(imperial).wallDisplay,8.5/25.4);
+ const named=hydrateBundleFromHandoff(base,toBundleHandoff({...row,material:'ASTM A106 Gr B'}));assert.equal(named.loop.mat,'ASTM A106 Gr B');assert.equal(named.loop.sectionRef.materialRaw,'ASTM A106 Gr B');assert.equal(named.loop.handoffMaterialWarning,null);
+ assert.equal(JSON.stringify(base),before);
+});
+test('IR B3 C4: explicit legacy loop modulus ratio and zero expansion are physical, not fixed 0.8',()=>{
+ const s=createInitialBundleState({bundleUnits:'SI'}),state={...s,loop:{...s.loop,model:'LEGACY_WORKBOOK',mat:'Carbon steels, C ≤ 0.3%',temp:(300-32)*5/9,installTemp:(70-32)*5/9}};
+ const r=solveLoop(state);assert.equal(r.valid,true);near(r.fhotDisplay/r.fxDisplay,28.3/29.5);near(r.utilization,Math.max(Math.abs(r.saDisplay),Math.abs(r.sbDisplay))/state.loop.stress);
+ const zero=solveLoop({...state,loop:{...state.loop,temp:state.loop.installTemp}});assert.equal(zero.valid,true);near(zero.fxDisplay,0);near(zero.governingStressDisplay,0);
+ const negative=solveLoop({...state,loop:{...state.loop,temp:state.loop.installTemp-10}});assert.ok(negative.governingStressDisplay>=0);
+});
+test('IR B3 G1: factor cache counters measure actual full load-path work and no mechanical result changes',()=>{
+ const g=contactBench({x:1000,y:200,z:-1000},{normalAxis:'z',frictionCoefficient:.3}),settings={accelerationMmS2:[0,0,0],contactLoadPath:'PROPORTIONAL',contactLoadSteps:12,linearSolver:'sparse'};
+ const a=solveSpatialFrameKernel(g,{...settings,factorizationCacheSize:0}),b=solveSpatialFrameKernel(g,{...settings,factorizationCacheSize:16});
+ assert.equal(a.status,'CALCULATED');assert.equal(b.status,'CALCULATED');a.results.nodeResults.B.displacement.forEach((v,i)=>near(v,b.results.nodeResults.B.displacement[i]));a.results.contactResults.B.forceN.forEach((v,i)=>near(v,b.results.contactResults.B.forceN[i]));
+ assert.ok(a.results.solverStatistics.factorizations>b.results.solverStatistics.factorizations);assert.ok(b.results.solverStatistics.reusedFactorizations>0);assert.equal(a.results.solverStatistics.linearSolves,b.results.solverStatistics.linearSolves);
+ console.log('B3 actual factor counts',JSON.stringify([a.results.solverStatistics,b.results.solverStatistics]));
+});
+test('IR B3 G2: kinematic link results preserve translated signed wrench and physical residuals',()=>{
+ const g=contactBench({},null);g.nodes.push({id:'C',x:1200,y:0,z:0,restraint:'FREE',meta:{loads:{y:1000,rx:30000}}});g.rigidLinks=[{id:'link',masterNodeId:'B',slaveNodeId:'C'}];
+ for(const linearSolver of ['dense','sparse']){const r=solveSpatialFrameKernel(g,{accelerationMmS2:[0,0,0],linearSolver}),k=r.results.rigidLinkResults[0];assert.equal(k.id,'link');near(k.masterWrench[1],1000);near(k.masterWrench[3],30000);near(k.masterWrench[5],200000);near(k.slaveWrench[1],-1000);near(k.slaveWrench[3],-30000);near(k.slaveWrench[5],0);near(k.translationResidualMm,0);near(k.rotationResidualRad,0);near(r.results.nodeResults.A.reaction[5],-1200000);}
+});
+test('IR B3 G3: pressure aliases preserve explicitly supplied canonical factors and reject missing allowance',()=>{
+ const data={pressureMPa:10,odMm:100,allowableMPa:120,qualityFactor:1,weldStrengthFactor:1,coefficientY:.4,corrosionMm:1,millTolerancePct:12.5,nominalWallMm:5},r=pressureDesignThickness(data);
+ near(r.pressureWallMm,1000/248);near(r.requiredNominalMm,(1000/248+1)/.875);assert.equal(r.status,'EXCEEDS');assert.equal(pressureDesignThickness({...data,corrosionMm:undefined}),null);
+});
