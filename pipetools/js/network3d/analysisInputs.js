@@ -13,6 +13,8 @@ export function defaultNetworkCases(){
 // Empty ordinary inputs inherit the source property. Arc null is an explicit
 // geometry removal command, not a blank field. Preserve zero and false.
 const supplied=v=>v!==null&&v!==undefined&&v!=='';
+// Each nonblank line is an explicit temperature,value record; malformed input remains invalid, never silently dropped.
+export function parseMaterialCurve(text){return String(text??'').trim().split(/\r?\n/).filter(l=>l.trim()).map(l=>l.trim().split(/[,;\s]+/).map(v=>v.trim()===''?NaN:Number(v)));}
 export function applyNetworkComponents(geometry,n3={}){
  return {...geometry,segments:(geometry.segments??[]).map(s=>{
   const original=s.meta??{},raw=n3.componentOverrides?.[s.id]??{};
@@ -29,6 +31,7 @@ export function applyNetworkComponents(geometry,n3={}){
   if(Object.hasOwn(overrides,'modulusMPa'))meta.explicitModulusOverride=true;
   if(Object.hasOwn(overrides,'thermalStrain'))meta.explicitStrainOverride=true;
   if(meta.materialOverride&&meta.materialOverride!==s.material&&!Object.hasOwn(overrides,'materialCurves')){delete meta.materialCurves;delete meta.materialOptions;}
+  if(overrides.curveDraft){const draft=overrides.curveDraft;const curves={...meta.materialCurves,...(draft.source!==undefined?{source:draft.source}:{})};for(const key of ['modulusPsi','expansion'])if(Object.hasOwn(draft,key)){if(draft[key].trim())curves[key]=parseMaterialCurve(draft[key]);else delete curves[key];}meta.materialCurves=curves;}
   return {...s,material:meta.materialOverride??s.material,meta};
  })};
 }
@@ -75,6 +78,8 @@ export function renderNetworkInputs(n3,geometry,catalogRows=[]){
  const contactRows=contacts.map((c,i)=>`<tr data-n3-contact-row="${i}"><td><select data-n3-contact="nodeId">${opt(['',...nodes],c.nodeId)}</select></td><td><select data-n3-contact="axis">${opt(['x','y','z','CUSTOM'],c.axis)}</select></td><td><select data-n3-contact="sign">${opt([['1','Positive'],['-1','Negative']],String(c.sign))}</select></td><td><input type="number" step="any" min="0" data-n3-contact="gapMm" value="${esc(c.gapMm)}"></td><td><input type="number" step="any" min="0" data-n3-contact="frictionCoefficient" value="${esc(c.frictionCoefficient)}"></td><td>${c.axis==='CUSTOM'?['nx','ny','nz'].map((k,j)=>`<input type="number" step="any" data-n3-contact="${k}" placeholder="${'XYZ'[j]}" value="${esc(c[k]??c.normal?.[j])}">`).join(''):'—'}</td><td><button type="button" data-n3-remove-contact="${i}">Remove</button></td></tr>`).join('');
  const caseRows=cases.map((c,i)=>`<tr data-n3-case-row="${i}"><td>${esc(c.id)}</td><td><select data-n3-case="category">${opt(caseTypes,c.category)}</select></td><td><input type="checkbox" data-n3-case="thermalEnabled" ${c.thermalEnabled!==false?'checked':''}></td>${[['temperatureF','°F'],['fluidDensity','kg/m³'],['pressureMPa','MPa'],['allowableMPa','MPa'],['ax','mm/s²'],['ay','mm/s²'],['az','mm/s²']].map(([key])=>`<td><input type="number" step="any" data-n3-case="${key}" value="${esc(c[key])}"></td>`).join('')}<td><select data-n3-case="pressureAxialBasis">${opt([['','Not specified'],['MEMBRANE','Add membrane axial'],['ALREADY_IN_FRAME','Already in frame']],c.pressureAxialBasis??'')}</select></td><td><input type="checkbox" data-n3-case="pressureDesignEnabled" ${c.pressureDesignEnabled?'checked':''}></td><td><button type="button" data-n3-remove-case="${i}">Remove</button></td></tr>`).join('');
  const arc=m.arc??{},df=m.bendFactors??{};
+ const curveDraft=n3.componentOverrides?.[s?.id]?.curveDraft??{},curves=m.materialCurves??m.materialOptions?.materialCurves??{};
+ const curveText=k=>curveDraft[k]??(Array.isArray(curves[k])?curves[k].map(row=>row.join(', ')).join('\n'):'');
  const fs=n3.frameSettings??{},family=['ELBOW','BEND','TEE'].includes(s?.type)?'FITTING':s?.type;
  const matching=catalogRows.filter(r=>String(r.id??'').split('|')[0]===family);
  const selectedRow=matching.find(r=>r.id===m.catalogRowId);
@@ -90,6 +95,7 @@ export function renderNetworkInputs(n3,geometry,catalogRows=[]){
  ${ninput('data-n3-setting','arcMaxAngleDeg','Max bend mesh angle (°)',n3.arcMaxAngleDeg??5)}
  ${fields('data-n3-cog',[['0','COG offset X (mm)'],['1','COG offset Y (mm)'],['2','COG offset Z (mm)']],m.massCenterOffsetMm??[0,0,0])}
  </div><p class="muted">Blank values use model/source properties. No catalog mass or component factors are manufactured.</p>
+ <h4>Material temperature curves (optional, per component)</h4><label>Source / edition / grade<input data-n3-curve="source" value="${esc(curveDraft.source??curves.source)}"></label><div class="bundle-form-grid"><label>Modulus: °F, psi — one pair per line<textarea rows="4" data-n3-curve="modulusPsi">${esc(curveText('modulusPsi'))}</textarea></label><label>Expansion: °F, in/100 ft — one pair per line<textarea rows="4" data-n3-curve="expansion">${esc(curveText('expansion'))}</textarea></label></div><p class="muted">Supply either or both curves. Temperatures strictly increasing; use the same reference for all expansion values. Missing or invalid data is reported independently.</p>
  <div class="bundle-form-grid">${fields('data-n3-arc',[['cx','Arc centre X (mm)'],['cy','Arc centre Y (mm)'],['cz','Arc centre Z (mm)'],['nx','Arc normal X'],['ny','Arc normal Y'],['nz','Arc normal Z'],['sweepDeg','Signed sweep (°)']],arcValues)}</div>
  <div class="bundle-form-grid">${fields('data-n3-bend',[['flexibilityInPlane','In-plane k'],['flexibilityOutOfPlane','Out-of-plane k'],['sifInPlane','In-plane SIF'],['sifOutOfPlane','Out-of-plane SIF']],df)}<label>Factor source / edition<input data-n3-bend="source" value="${esc(df.source)}"></label></div><button type="button" data-n3-apply-arc>Apply circular arc</button> <button type="button" data-n3-clear-arc>Clear arc</button>
  </details><details class="bundle-card" data-n3-section="contact"><summary><strong>Unilateral support and friction</strong></summary><div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Node</th><th>Normal axis</th><th>Reaction direction</th><th>Gap mm</th><th>μ</th><th>Custom normal X/Y/Z</th><th></th></tr></thead><tbody>${contactRows}</tbody></table></div>
@@ -114,6 +120,7 @@ export function bindNetworkInputs(host,n3,geometry,actions){
  bind('data-n3-setting',(k,v)=>patch({[k]:v}));
  bind('data-n3-frame',(k,v)=>{const fs={...n3.frameSettings};if(supplied(v))fs[k]=k==='allowFamilyScreening'?v==='true':v;else delete fs[k];patch({frameSettings:fs});});
  bind('data-n3-component',(k,v)=>component(k,k==='rigid'?v==='true':v));
+ bind('data-n3-curve',(k,v)=>{const prior=n3.componentOverrides?.[id]?.curveDraft??{};component('curveDraft',{...prior,[k]:v});});
  bind('data-n3-bend',(k,v)=>{const df={...n3.componentOverrides?.[id]?.bendFactors};if(v==null||v==='')delete df[k];else df[k]=v;component('bendFactors',Object.keys(df).length?df:null);});
  bind('data-n3-cog',(k,v)=>{const s=geometry.segments.find(s=>s.id===id);const a=[...(s?.meta?.massCenterOffsetMm??[0,0,0])];a[Number(k)]=v??0;component('massCenterOffsetMm',a);});
  bind('data-n3-arc',(k,v)=>patch({arcDrafts:{...n3.arcDrafts,[id]:{...n3.arcDrafts?.[id],[k]:v}}}));

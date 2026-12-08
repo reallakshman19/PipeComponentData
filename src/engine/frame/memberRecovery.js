@@ -86,6 +86,13 @@ export function recoverMemberSections({ lengthMm: L, endForces: f, distributedLo
     if(!Number.isInteger(taperSamples)||taperSamples<2||taperSamples>4096)throw Error('Taper recovery sample count must be 2–4096.');
     for(let i=1;i<taperSamples;i++)ts.push(i/taperSamples);
     ts.sort((a,b)=>a-b);
+    // Refine bracketed peaks for both stress measures; this is a numerical beam screen, not shell analysis.
+    const grid=[...new Set(ts)],samples=grid.map(sectionAt);
+    for(const k of ['nominalEquivalentStressMPa','intensifiedEquivalentStressMPa'])for(let i=1;i<grid.length-1;i++){
+      if(samples[i][k]<samples[i-1][k]||samples[i][k]<samples[i+1][k]||(samples[i][k]===samples[i-1][k]&&samples[i][k]===samples[i+1][k]))continue;
+      let a=grid[i-1],b=grid[i+1];for(let j=0;j<32;j++){const u=a+(b-a)/3,v=b-(b-a)/3;if(sectionAt(u)[k]<sectionAt(v)[k])a=u;else b=v;}ts.push((a+b)/2);
+    }
+    ts.sort((a,b)=>a-b);
   }
   const sections = [...new Set(ts)].map(sectionAt);
   const governing = sections.reduce((a, b) => (b.nominalEquivalentStressMPa > a.nominalEquivalentStressMPa ? b : a));
@@ -95,7 +102,7 @@ export function recoverMemberSections({ lengthMm: L, endForces: f, distributedLo
     sections,
     governing,governingIntensified,
     maxBending,
-    stressBasis: 'Nominal extreme-fiber axial + biaxial bending + torsion; no pressure membrane stress.',
+    stressBasis: sec.taper?'Local tapered beam section; sampled/refined axial + biaxial bending + torsion; no shell or pressure membrane stress.':'Nominal extreme-fiber axial + biaxial bending + torsion; no pressure membrane stress.',
     bendingStressFactor,bendingFactors:{y:iy,z:iz},taperSamples:sec.taper?taperSamples:null,
   };
 }
