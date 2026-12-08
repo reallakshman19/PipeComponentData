@@ -9,11 +9,11 @@
 | Base | d8b1e1a55c3105e5cce4d67b020c247b55fc4c0e |
 | Reviewed HEAD | 981575621cebf9c1e96fca6e8b1f7b90328a643a |
 | Current HEAD | PS-A contributor commit containing this report; exact SHA in Git history |
-| Stage | PS-C1 portable project and history consolidation |
+| Stage | PS-C1-R adapter/material, result contract and rigid/nozzle compatibility |
 | Engineering | Main portable schema/history adapted to candidate solver; full branch integration remains open |
-| Validation | 5 independent code-equation numerical checks plus signed wrench/source checks passed; full native 3-route/browser NOT_RUN |
+| Validation | 14 exact-head adapter/material checks and source rigid/wrench checks; native solver/browser NOT_RUN |
 | Blocker | Full repo checkout unavailable in sandbox; complete branch reconciliation, integrated CI/browser and licensed project sources unverified |
-| Next action | Reconcile imported physical-owner edits and remaining overlapping Main modules; execute native CI/browser |
+| Next action | PS-C1-R remaining overlap dispositions and full native regression; no merge |
 ### Handover in 60 seconds
 Owner-authorized contributor. PS-A mechanics, PS-B1 linked cases and PS-B2 signed output integrated. Core signed wrench tests passed. Three workspaces share support/nozzle tables and JSON/CSV calculation records. Linked Simplified consumes all source cases/ranges. Full native/browser validation and Main reconciliation remain outstanding.
 ## 1. Mission and Engineering Intent
@@ -128,3 +128,6 @@ ISS-018: child edits could be ignored or counted in addition to shared dry total
 
 ## PS-C1-R — overlapping engine/adapter reconciliation
 Main d71ae50becf6a83f0ff45f1c6c063732af60ffb9 vs candidate 08e5e8f578d3dc429fd9ae177e838db7a5ac01ac. Selected Main exact material transcription rows, explicit component dimensions, branch catalog identity, legacy singular anchor contacts and result metadata; retain candidate physical ownership, arc mesh, pressure/range and flexible-member recovery. Exact named repository table rows explicitly labelled screening, null cells/no extrapolation; existing family curves unchanged. Adapter explicit CP on run owns branch station, exact branch NPS/schedule lookup; explicit branch member uses branch dimensions and its host becomes the run cut where geometrically compatible. Invalid CP/host receives warning. Catalog Unicode fractions and incomplete/conflicting exact rows no longer silently skipped. Main projection exception handling and energy/load-scale result contract integrated. Existing pre-solve restraint recognition corrected (not new rules). Twelve source-function checks passed on first proposed implementation before publication tool-call limit; explicit branch host connection strengthened in published implementation and native regression added; final exact source test still required. Full 39 overlap dispositions and Main integration remain unfinished. No Span edits or merge.
+
+### PS-C1-R exact published source verification and rigid/nozzle compatibility
+Actual 5889d848 source execution passed 14 checks: branch override dimensions, exact branch row, oblique CP at 400 mm, source immutable, explicit branch uniqueness and both incident run members sharing CP, explicit branch dimensions, Unicode NPS, incomplete/conflicting exact rows, repository exact modulus (Invar at 200°F 21.5e6 psi / 148237.281803112 MPa), no extrapolation, null table gap, explicit zero expansion, and result metadata. Main's 47 modulus rows preserved. Additional standalone rigid links normalize into existing exact reduction without added mass; invalid duplicate/cyclic/missing optional links warn and are omitted. Member-end wrench recovery uses the actual boundary child and local axes (never substitutes support reaction). Rigid-arm boundary member-end recovery remains unavailable and warns. Executed normalization (1 valid / 3 invalid / 1 disabled), two signed six-component rotated end checks and missing end rejection; full native dense/sparse rigid cantilever regression added, not run. Shared equipment schedule and equipment project consume member-end input and existing frames. Pre-solve recognition uses actual support presets. No new admission gate or Pipe Span changes. Full Main merge/reconciliation not complete.

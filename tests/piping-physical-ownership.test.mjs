@@ -170,3 +170,10 @@ test('PS-C1-R explicit branch host and exact branch catalog connected without du
  const graph={unit:'mm',components:[{id:'T',type:'TEE',normalized:{material:'Carbon Steel',branchNps:'1½',branchSchedule:'40'},derived:{dimensions:{odMm:100,wallMm:5}},anchorIds:['A','B','CP']}],anchors:[{id:'A',point:[0,0,0],restraint:'ANCHOR'},{id:'B',point:[1000,0,0]},{id:'CP',role:'CP',point:[400,0,0]},{id:'P',point:[500,200,0]}],segments:[{id:'RUN',componentId:'T',type:'TEE_MAIN_RUN',startAnchorId:'A',endAnchorId:'B'},{id:'BR-EXPLICIT',componentId:'T',startAnchorId:'CP',endAnchorId:'P'}],ports:[{id:'BR',componentId:'T',anchorId:'P',role:'BRANCH_OUT'}]};
  const result=graphToCanonicalGeometry(graph,{assets:{pipeRows:[{id:'PIPE|B',nps:1.5,schedule:'40',odMm:48.3,wallMm:3.68}]},componentOverrides:{T:{odMm:120,wallMm:6,material:'TEST'}}});const branch=result.segments.find(s=>s.id==='BR-EXPLICIT');near(branch.diameter,48.3);near(branch.thickness,3.68);assert.equal(result.segments.filter(s=>s.endNodeId==='P').length,1);assert.equal(result.segments.filter(s=>!s.meta.branch&&[s.startNodeId,s.endNodeId].includes(branch.startNodeId)).length,2);
 });
+
+import {appendExplicitRigidLinks} from '../src/engine/frame/rigidLinks.js';
+import {fromFrameMemberEnd} from '../src/engine/equipment/wrench3d.js';
+test('PS-C1-R explicit zero-mass rigid connector transfers eccentric load with exact constraints',()=>{
+ const g=graphToCanonicalGeometry(fixture('PIPE',{massKg:0}));g.nodes.push({id:'C',x:1200,y:0,z:0});g.rigidLinks=[{id:'L',masterNodeId:'B',slaveNodeId:'C'}];
+ for(const linearSolver of ['dense','sparse']){const r=solveSpatialFrameKernel(g,{...settings,accelerationMmS2:[0,0,0],linearSolver,nodeOverrides:{C:{loads:{z:-1000}}}});near(r.results.nodeResults.A.reaction[2],1000);near(r.results.nodeResults.A.reaction[4],-1200000);near(r.results.totalMassKg,0);assert.equal(r.results.rigidResults.L.kinematicOnly,true);near(r.results.rigidResults.L.momentAtRootNmm[1],200000);const w=fromFrameMemberEnd(r,g,'S','START');near(w.forceN[2],-1000);near(w.momentNmm[1],1200000);}
+});

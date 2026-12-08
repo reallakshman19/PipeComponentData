@@ -5,7 +5,7 @@ import {distributedWindLoad} from './windLoads.js';
 import {beamConsistentMass,addPointMass,solveFrameModes} from './modalAnalysis.js';
 import {assembleJunctions,recoverJunctions} from './junctionMechanics.js';
 import { prepareComponentMesh,collectComponentResults } from './componentMesh.js';
-import { isRigid,rigidWeight,solveRigidReduced } from './rigidLinks.js';
+import { isRigid,rigidWeight,solveRigidReduced,appendExplicitRigidLinks } from './rigidLinks.js';
 import { GRAVITY_MM_S2, UNIT_CONTRACTS } from '../units.js';
 import { addSparse, sparseMatrix } from './sparseLdl.js';
 import { axesTransform3d, cross, dot, localConsistentLoads, localStiffness3d, matMul, matrix, mv, resolveSegmentMechanics, transpose, zeros } from './stiffness3d.js';
@@ -111,7 +111,8 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     });
   });
 
-  const solved=solveRigidReduced({K,rhs,fixed,spring,nodes,settings,useSparse,rigids,mechanical});
+  const explicit=appendExplicitRigidLinks(rigids,nodes,settings.rigidLinks??geometry.rigidLinks??[]);warnings.push(...explicit.warnings);
+  const solved=solveRigidReduced({K,rhs,fixed,spring,nodes,settings,useSparse,rigids:explicit.links,mechanical});
   const {u,free,reactions:supportReaction,residual:freeResidualMax,contact}=solved;
   fixed=solved.fixed;
   warnings.push(...contact.warnings);
@@ -166,7 +167,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     methodId: 'SPATIAL_LINEAR_ELASTIC_FRAME',
     engineeringLevel: 'LINEAR_ELASTIC_FRAME',
     unitSystem: UNIT_CONTRACTS.METRIC_FRAME,
-    status: missingThermalMembers.length || incompleteWind || thrust.warnings.length || !contact.converged || Object.values(rigidMass).some(m=>m.steelKg==null) ? 'PARTIAL' : 'CALCULATED',
+    status: explicit.warnings.length || missingThermalMembers.length || incompleteWind || thrust.warnings.length || !contact.converged || Object.values(rigidMass).some(m=>m.steelKg==null) ? 'PARTIAL' : 'CALCULATED',
     workDone,
     loadScale: Math.max(maxLoad, massKg * 9.81, 1),
     residualMetrics: { freeResidualMax, globalEquilibrium: balance },
@@ -175,7 +176,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     results: {
       nodeResults, elementResults,junctionResults,modal,spectrum,totalMassKg: massKg,thermalLoadBasis:missingThermalMembers.length?'MECHANICAL_ONLY_MISSING_THERMAL':settings.thermalEnabled===false?'THERMAL_DISABLED':'THERMAL_INCLUDED',missingThermalMembers,
       freeResidualMax, globalEquilibrium: balance,
-      pressureThrusts: thrust.records, contact,constraintReactions:solved.constraintReactions??{},rigidResults:Object.fromEntries(Object.entries(solved.rigidResults??{}).map(([id,r])=>[id,{...r,mass:rigidMass[id]}])),strainEnergyNmm:workDone,
+      pressureThrusts: thrust.records, contact,constraintReactions:solved.constraintReactions??{},rigidResults:Object.fromEntries(Object.entries(solved.rigidResults??{}).map(([id,r])=>[id,{...r,mass:rigidMass[id]??null,kinematicOnly:!Object.hasOwn(rigidMass,id)}])),strainEnergyNmm:workDone,
       freeDof: free.length, totalDof: nd, solverStatistics: solved.statistics,
     },
   };
@@ -189,7 +190,7 @@ export function solveSpatialFrameKernel(geometry,settings={}){
  out.results.boundaryOwnerReactions=boundaryOwnerReactions(geometry.nodes??[],out.results.nodeResults,settings);
  if(geometry.adapterMapping)out.results.adapterMapping=geometry.adapterMapping;
  out.results.componentResults=collectComponentResults(out.results,prepared.map);
- for(const [id,r] of Object.entries(out.results.rigidResults??{}))if(!r.mass.generatedRigidArm)out.results.componentResults[id]={kind:'EXACT_RIGID_LINK',children:[id],nominalMaxEquivalentStressMPa:null,massKg:r.mass.totalKg,massBasis:r.mass.basis,massSource:r.mass.source,massSourceRow:r.mass.sourceRow??null,massWeightKey:r.mass.weightKey??null,catalogRowId:r.mass.catalogRowId??null};
+ for(const [id,r] of Object.entries(out.results.rigidResults??{}))if(r.mass&&!r.mass.generatedRigidArm)out.results.componentResults[id]={kind:'EXACT_RIGID_LINK',children:[id],nominalMaxEquivalentStressMPa:null,massKg:r.mass.totalKg,massBasis:r.mass.basis,massSource:r.mass.source,massSourceRow:r.mass.sourceRow??null,massWeightKey:r.mass.weightKey??null,catalogRowId:r.mass.catalogRowId??null};
  out.results.componentMesh=prepared.map;
  return out;
 }

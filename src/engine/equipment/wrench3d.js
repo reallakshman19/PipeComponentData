@@ -47,6 +47,21 @@ export function fromFrameReaction(frameResult, geometry, nodeId) {
   };
 }
 
+// Recover the pipe-on-connection wrench at the physical source port. Do not
+// use a support reaction where several members share that connection.
+export function fromFrameMemberEnd(frame,geometry,memberId,end){
+ if(!['START','END'].includes(end))throw Error('Select START or END of the physical member.');
+ const source=geometry?.segments?.find(s=>s.id===memberId);
+ if(!source)throw Error('Source member not found: '+memberId);
+ const nodeId=end==='START'?source.startNodeId:source.endNodeId,node=geometry.nodes?.find(n=>n.id===nodeId),ids=frame?.results?.componentMesh?.[memberId]?.children??[memberId];
+ const children=ids.map(id=>frame?.results?.elementResults?.[id]).filter(Boolean),matches=children.filter(e=>(end==='START'?e.startNodeId:e.endNodeId)===nodeId);
+ if(matches.length!==1||!node)throw Error('Physical member end unavailable or ambiguous (including an end with rigid arms): '+memberId);
+ const e=matches[0],v=e.localEndForces,i=end==='START'?0:6;
+ if(!isVec(v,12)||!Array.isArray(e.localAxes)||e.localAxes.length!==3||!e.localAxes.every(a=>isVec(a,3)))throw Error('Invalid local member wrench.');
+ const global=local=>[0,1,2].map(j=>-e.localAxes.reduce((sum,a,k)=>sum+a[j]*local[k],0));
+ return {forceN:global(v.slice(i,i+3)),momentNmm:global(v.slice(i+3,i+6)),pointMm:[node.x,node.y,node.z],source:'MEMBER_ON_EQUIPMENT',memberId,end,nodeId};
+}
+
 export function combineWrenches(terms = [], pointMm) {
   if (!Array.isArray(terms) || !terms.length) throw new Error('Load combination terms cannot be empty.');
   const forceN = [0, 0, 0];

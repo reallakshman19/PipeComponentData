@@ -2,11 +2,11 @@ import { settingsFor } from '../frame/loadCases.js';
 import { NMM_PER_INLBF, N_PER_LBF, PSI_TO_MPA, UNIT_CONTRACTS } from '../units.js';
 import { resolveFlangePressureBasis } from '../props/catalogBridge.js';
 import { solveSpatialFrameKernel } from '../frame/solveSpatialFrame.js';
-import { combineWrenches, fromFrameReaction, toNozzleLoads } from './wrench3d.js';
+import { combineWrenches, fromFrameReaction, fromFrameMemberEnd, toNozzleLoads } from './wrench3d.js';
 import { flangeScreen, mistShell, vendorInteraction } from './nozzleEval.js';
 
-export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {} } = {}) {
-  const frames = Object.create(null);
+export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {}, solvedFrames = {} } = {}) {
+  const frames = Object.assign(Object.create(null),solvedFrames);
   const connections = Object.create(null);
   const warnings = [];
   const baseSettings = { componentRows:assets.componentRows??[],...(project.frameSettings || {}) };
@@ -34,14 +34,14 @@ export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {
         const point = conn.pointMm;
         const terms = (combo.terms || []).map((t) => ({
           factor: t.factor ?? 1,
-          wrench: t.frameCase ? fromFrameReaction(frames[t.frameCase], geometry, conn.nodeId) : t.wrench,
+          wrench: t.frameCase ? (conn.loadSource==='MEMBER_END'?fromFrameMemberEnd(frames[t.frameCase],geometry,conn.memberId,conn.end):fromFrameReaction(frames[t.frameCase], geometry, conn.nodeId)) : t.wrench,
         }));
         const nonlinear=(combo.terms??[]).filter(t=>t.frameCase&&frames[t.frameCase]?.results?.contact?.records?.length);
         const nonlinearCombination=nonlinear.length>0&&(combo.terms??[]).length>1&&combo.mode!=='STATE_RANGE';
         if(nonlinearCombination)warnings.push(conn.id+'/'+combo.id+': arithmetic combination of independently solved contact states is not a static equilibrium load case.');
         const wrench = combineWrenches(terms, point);
         const local = toNozzleLoads(wrench, point, conn.orientation);
-        const vendor = vendorInteraction(local, conn.allowables, combo.interactionMethod ?? conn.interactionMethod ?? 'max');
+        const vendor = vendorInteraction(local, combo.allowables??conn.allowables, combo.interactionMethod ?? conn.interactionMethod ?? 'max');
         const imp = { F_r: local.F_r / N_PER_LBF, M_l: local.M_l / NMM_PER_INLBF, M_c: local.M_c / NMM_PER_INLBF };
         const sh = conn.shell;
         const mist = sh ? mistShell({

@@ -1,4 +1,4 @@
-import {combineWrenches,fromFrameReaction,toNozzleLoads} from '../equipment/wrench3d.js';
+import {combineWrenches,fromFrameReaction,fromFrameMemberEnd,toNozzleLoads} from '../equipment/wrench3d.js';
 import {vendorInteraction} from '../equipment/nozzleEval.js';
 
 const finite=Number.isFinite;
@@ -16,14 +16,15 @@ export function reactionSchedule(geometry,frames={}){
 }
 // Signed arithmetic of available support wrenches; never combine scalar stress peaks.
 // A result can be useful without being a newly solved equilibrium state.
-export function evaluateReactionCombination({geometry,frames={},nodeId,terms=[],pointMm,orientation,allowables,interactionMethod='max'}={}){
- const n=geometry?.nodes?.find(n=>n.id===nodeId),point=pointMm??(n?[n.x,n.y,n.z]:null);
+export function evaluateReactionCombination({geometry,frames={},nodeId,memberId,end,loadSource,terms=[],pointMm,orientation,allowables,interactionMethod='max'}={}){
+ const member=loadSource==='MEMBER_END'?geometry?.segments?.find(s=>s.id===memberId):null,selectedNode=member?(end==='START'?member.startNodeId:member.endNodeId):nodeId;
+ const n=geometry?.nodes?.find(n=>n.id===selectedNode),point=pointMm??(n?[n.x,n.y,n.z]:null);
  const warnings=[],used=[];
  if(!n||!Array.isArray(terms)||!terms.length)return {status:'UNDEFINED',warnings:['Select a node and at least one load-case term.'],wrench:null};
  for(const t of terms){
   if(!finite(t.factor)){warnings.push('Invalid factor for '+t.caseId);continue;}
   // An explicit zero factor remains a valid zero wrench on an existing connection.
-  try{const frame=frames[t.caseId],wrench=fromFrameReaction(frame,geometry,nodeId);
+  try{const frame=frames[t.caseId],wrench=loadSource==='MEMBER_END'?fromFrameMemberEnd(frame,geometry,memberId,end):fromFrameReaction(frame,geometry,nodeId);
    if(frame.status!=='CALCULATED')warnings.push(t.caseId+': partial frame result.');
    used.push({factor:t.factor,wrench,caseId:t.caseId});
   }catch(e){warnings.push(t.caseId+': '+e.message);}
@@ -35,7 +36,7 @@ export function evaluateReactionCombination({geometry,frames={},nodeId,terms=[],
  if(orientation)try{local=toNozzleLoads(wrench,point,orientation);vendor=vendorInteraction(local,allowables,interactionMethod);}catch(e){warnings.push(e.message);}
  if(orientation&&vendor?.missing?.length)warnings.push('Missing vendor allowable components: '+vendor.missing.join(', '));
  const status=vendor?.status==='EXCEEDS'?'FAILED':warnings.length||orientation&&(!vendor||vendor.status!=='WITHIN')?'PARTIAL':'CALCULATED';
- return {status,warnings,wrench,local,vendor,terms:used.map(t=>({caseId:t.caseId,factor:t.factor})),basis:'SIGNED_SUPPORT_WRENCH_ARITHMETIC'};
+ return {status,warnings,wrench,local,vendor,terms:used.map(t=>({caseId:t.caseId,factor:t.factor})),basis:loadSource==='MEMBER_END'?'SIGNED_MEMBER_END_WRENCH_ARITHMETIC':'SIGNED_SUPPORT_WRENCH_ARITHMETIC'};
 }
 export function rackScheduleRows(result={}){
  const rows=[],append=(caseId,groups,status)=>{for(const g of Object.values(groups??{}))rows.push({caseId,groupId:g.id,stationMm:g.stationMm,elevationMm:g.elevationMm,status,forceN:g.pipeOnRackForceN??g.forceN.map(v=>-v),momentNmm:g.pipeOnRackMomentNmm??g.momentNmm.map(v=>-v),contributors:g.contributors?.length??0});};
@@ -57,12 +58,12 @@ export function equipmentSchedule(geometry,frames,definitions=[],caseIds=Object.
   if(!Array.isArray(groups)){warnings.push(d.id+': invalid combination list.');continue;}
   for(const c of groups){
    if(!c?.id||used.has(c.id)){warnings.push(d.id+': missing or duplicate combination ID.');continue;}used.add(c.id);
-   try{const result=evaluateReactionCombination({geometry,frames,nodeId:d.nodeId,terms:c.terms,pointMm:d.pointMm,orientation:d.orientation,allowables:d.allowables,interactionMethod:d.interactionMethod});
+   try{const result=evaluateReactionCombination({geometry,frames,nodeId:d.nodeId,memberId:d.memberId,end:d.end,loadSource:d.loadSource,terms:c.terms,pointMm:d.pointMm,orientation:d.orientation,allowables:d.allowables,interactionMethod:d.interactionMethod});
     const w=[...result.warnings];let status=result.status;
     if(!d.orientation){w.push('No local nozzle orientation supplied; global wrench only.');if(status==='CALCULATED')status='PARTIAL';}
     if(!String(d.allowableSource??'').trim()&&result.vendor){w.push('Vendor allowable source unspecified; numerical interaction only.');if(status==='CALCULATED')status='PARTIAL';}
     if(!d.interactionMethod&&result.vendor){w.push('Interaction method unspecified; maximum component ratio shown only.');if(status==='CALCULATED')status='PARTIAL';}
-    rows.push({...result,id:d.id,combinationId:c.id,nodeId:d.nodeId,allowableSource:d.allowableSource??null,status,warnings:w});
+    rows.push({...result,id:d.id,combinationId:c.id,nodeId:d.nodeId,allowableSource:d.allowableSource??null,loadSource:d.loadSource??'NODE_REACTION',memberId:d.memberId??null,end:d.end??null,status,warnings:w});
    }catch(e){rows.push({id:d.id,combinationId:c.id,nodeId:d.nodeId,status:'PARTIAL',wrench:null,warnings:[e.message]});}
   }
  }return {rows,warnings};

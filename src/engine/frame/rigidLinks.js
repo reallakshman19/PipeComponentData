@@ -19,6 +19,23 @@ export function rigidWeight(s,a,b,g,settings){
  const total=(mass??0)+fluid+ins,center=xyz(a).map((v,i)=>v+(xyz(b)[i]-v)*fraction+offset[i]),force=g.map(v=>v*total/1000),moment=cross(sub(center,xyz(b)),force);
  return {totalKg:total,steelKg:mass,fluidKg:fluid,insKg:ins,generatedRigidArm:meta.generatedRigidArm===true,centerMm:center,force,moment,basis:meta.massBasis??'UNAVAILABLE',source:meta.massSource??null,sourceRow:meta.massSourceRow??null,weightKey:meta.massWeightKey??null,catalogRowId:meta.catalogRowId??null,warnings};
 }
+// Standalone kinematic connectors carry no added physical mass. Keep actual
+// member rigid arms; reject only the offending optional duplicate/cycle.
+export function appendExplicitRigidLinks(existing,nodes,definitions=[]){
+ const links=[...existing],warnings=[],nodeIds=new Set(nodes.map(n=>n.id)),parents=new Map(existing.map(s=>[s.endNodeId,s.startNodeId])),ids=new Set(existing.map(s=>s.id));
+ if(!Array.isArray(definitions))return {links,warnings:['Invalid rigid link list; physical members retained.']};
+ for(const d of definitions){
+  if(d?.enabled===false)continue;
+  const a=d?.masterNodeId,b=d?.slaveNodeId,id=d?.id??('rigid:'+a+':'+b);
+  let reason;
+  if(!nodeIds.has(a)||!nodeIds.has(b)||a===b)reason='missing or identical endpoints';
+  else if(ids.has(id)||parents.has(b))reason='duplicate ID or dependent-node owner';
+  else {const visited=new Set([b]);let p=a;while(p!=null){if(visited.has(p)){reason='cyclic dependency';break;}visited.add(p);p=parents.get(p);}}
+  if(reason){warnings.push(id+': optional rigid link omitted ('+reason+'); remaining model retained.');continue;}
+  parents.set(b,a);ids.add(id);links.push({id,startNodeId:a,endNodeId:b,meta:{explicitKinematicLink:true}});
+ }
+ return {links,warnings};
+}
 export function solveRigidReduced({K,rhs,fixed,spring,nodes,settings,useSparse,rigids,mechanical}){
  if(!rigids.length)return (requiresGeneralContact(nodes,settings)?solveGeneralContact:solveSpatialContact)({K,rhs,fixed,spring,nodes,settings,useSparse,mechanical});
  const idx=new Map(nodes.map((n,i)=>[n.id,i])),parents=new Map(),children=new Map();
