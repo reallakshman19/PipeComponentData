@@ -1,6 +1,7 @@
 import {proveFiveSamples} from './pipe-span-hand-browser.mjs';
 import {exerciseSpanWorkstation} from './pipe-span-workstation-browser.mjs';
 import {exerciseDrawingAndCaseEdits} from './pipe-span-drawing-case-browser.mjs';
+import {exercisePersistentGeometry} from './pipe-span-persistent-geometry-browser.mjs';
 import {chromium} from 'playwright';
 import {createServer} from 'node:http';
 import {readFile,stat,mkdir} from 'node:fs/promises';
@@ -109,6 +110,7 @@ try{
   await page.screenshot({path:path.join(workspace,'pipe-span-workbench.png')});
   await exerciseSpanWorkstation(page,workspace);
   await exerciseDrawingAndCaseEdits(page,workspace);
+  await exercisePersistentGeometry(page,workspace);
   const proof=await proveFiveSamples(page,workspace);
   assert.equal(proof.length,5);
   assert.deepEqual(errors,[]);

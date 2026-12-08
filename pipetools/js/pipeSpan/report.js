@@ -8,7 +8,7 @@ export function spanReportData(project,a,cases=[]){
   const {basis,model,result:r,stress,supports,warnings,thermal}=a;
   return {schema:'pipetools.pipe-span.report/v1',project,method:r.method??'PHYSICAL_EULER_BERNOULLI_BEAM',status:r.status,
     basis:{row:basis.row,constants:basis.constants,engineering:basis.engineering,formulaTrace:basis.formulaTrace,spacingM:basis.governingSpanM??null},
-    lengthMm:model.endMm,sections:model.sections.map(({calculation,startCalculation,endCalculation,...s})=>({...s,sectionBasis:calculation.engineering,constants:calculation.constants})),
+    lengthMm:model.geometryValid===false?null:model.endMm,declaredGeometry:(model.drawingSections??[]).map(({calculation,startCalculation,endCalculation,...s})=>({id:s.id,recordIndex:s.recordIndex,kind:s.kind,startMm:s.startMm,endMm:s.endMm,startOdMm:s.startOdMm,endOdMm:s.endOdMm,startWallMm:startCalculation?.row?.thicknessMm??s.wallMm,endWallMm:endCalculation?.row?.thicknessMm??s.wallMm,geometryBasis:s.geometryBasis,unknownGeometry:!!s.unknownGeometry})),sections:model.sections.map(({calculation,startCalculation,endCalculation,...s})=>({...s,sectionBasis:calculation.engineering,constants:calculation.constants})),
     supports,components:model.components,loads:model.solverInput?.loads??[],result:r,stress,thermal,cases,warnings};
 }
 export function spanCsv(report){

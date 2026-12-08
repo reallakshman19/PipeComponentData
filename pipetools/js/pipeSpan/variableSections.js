@@ -98,18 +98,20 @@ export function buildComponentLoads(records,sections,endMm,assets={}){
       const length=spanNumeric(r.lengthM),a=(x-length/2)*1000,b=(x+length/2)*1000;
       if(r.massSource==='DB'||!(length>0)||a<0||b>endMm||replacements.some(z=>a<z.b&&b>z.a)){errors.push('Component '+(i+1)+': replacement requires explicit gross operating mass and non-overlapping footprint inside pipe.');continue;}
       replacements.push({a,b});
+      let covered=0;
       for(const s of sections){
         const lo=Math.max(a,s.startMm),hi=Math.min(b,s.endMm);
         if(hi<=lo)continue;
         const forceN=-s.weightNPerM*(hi-lo)/1000;
         loads.push({startMm:lo,endMm:hi,forceN,componentIndex:i,kind:'REMOVED_PIPE'});
-        removedN-=forceN;
+        removedN-=forceN;covered+=hi-lo;
       }
+      if(Math.abs(covered-(b-a))>1e-6){removedN=null;errors.push('Component '+(i+1)+': removed pipe gravity unavailable; gross mass retained.');}
       notices.push('Component '+(i+1)+': gross operating mass replaces distributed gravity over its footprint; beam stiffness remains assigned section stiffness.');
     }else if(r.massSource==='DB')notices.push('Component '+(i+1)+': catalogue component-only mass is added; contents/overlap adjustments must be entered explicitly.');
     const forceN=mass*9.81;
     loads.push({chainageMm:x*1000,forceN,componentIndex:i,kind,label:r.label||kind});
-    components.push({index:i,kind,chainageMm:x*1000,massKg:mass,forceN,removedN,netForceN:forceN-removedN,source,mode,label:r.label||kind});
+    components.push({index:i,kind,chainageMm:x*1000,massKg:mass,forceN,removedN,netForceN:removedN===null?null:forceN-removedN,source,mode,label:r.label||kind});
   }
   return {loads,components,errors,notices};
 }

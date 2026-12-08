@@ -4,7 +4,7 @@ import {spanNumeric as number,sectionInput,resolveReducerEndpoints} from './sect
 // Geometry projection is independent of E, load, corrosion and the solve.
 // Never send these display-only records to either numerical solver.
 export function buildDeclaredSpanGeometry(input,base,bays,endMm,assets={}){
-  if(!(endMm>0))return [];
+  if(!(endMm>0)||!base.row||!base.input)return [];
   const records=resolveReducerEndpoints(Array.isArray(input.sectionOverrides)?input.sectionOverrides:[],assets,[]);
   const intervals=records.map((r,i)=>({...r,index:i,startMm:number(r.startM)===null?null:number(r.startM)*1000,endMm:number(r.endM)===null?null:number(r.endM)*1000}));
   const located=intervals.filter(r=>r.startMm!==null&&r.endMm!==null&&r.endMm>r.startMm);
@@ -31,7 +31,7 @@ export function buildDeclaredSpanGeometry(input,base,bays,endMm,assets={}){
     out.push({id:'GEO'+i,recordIndex,kind,startMm:a,endMm:b,odMm:D,wallMm:t,insulationMm:rc.row.insulationMm,
       startOdMm:ra.row.odMm,endOdMm:rb.row.odMm,geometryBasis:r?.endpointSourceIds?'DB_ENDPOINTS':r?.geometrySource==='ENDPOINT_DB'?'DB_ENDPOINTS':rc.row.geometryBasis,
       calculation:rc,startCalculation:ra,endCalculation:rb,
-      unknownGeometry:invalid||!(ra.row.odMm>0&&rb.row.odMm>0),displayOnly:true});
+      unknownGeometry:!!invalid||!(ra.row.odMm>0&&rb.row.odMm>0),displayOnly:true});
   }
   return out;
 }

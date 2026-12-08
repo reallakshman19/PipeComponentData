@@ -27,7 +27,7 @@ export function buildContinuousSpanModel(input={},result={},assets={}){
   const overhangM=Object.hasOwn(input,'overhangM')?numeric(input.overhangM):2.2;
   const tokens=spansCsv.trim().split(/[,\s]+/).filter(Boolean);
   const spans=tokens.map(numeric),warnings=[];
-  const geometryValid=spans.length>0&&spans.every(v=>v!==null&&v>0)&&overhangM!==null&&overhangM>=0;
+  const geometryValid=spans.length>0&&spans.every(v=>v!==null&&v>0)&&overhangM!==null&&overhangM>=0&&Number.isFinite((spans.reduce((n,x)=>n+x,0)+overhangM)*1000);
   if(!geometryValid)warnings.push('Enter positive span lengths and a nonnegative overhang; invalid entries are retained.');
   let supports=[{siteId:'S1 (Anchor)',chainageMm:0,twoWay:true}];
   const bays=[],loads=[],notices=[];
@@ -76,7 +76,7 @@ export function buildContinuousSpanModel(input={},result={},assets={}){
     loads.push({chainageMm:x*1000,forceN:f,pointIndex:i});
   }
   const drawingSections=geometryValid?(warnings.length?buildDeclaredSpanGeometry(input,result,bays,endMm,assets):sections):[];
-  const distributedKnown=geometryValid&&sections.length>0&&sections.reduce((n,s)=>n+s.endMm-s.startMm,0)===endMm&&component.errors.length===0;
+  const distributedKnown=geometryValid&&sections.length>0&&Math.abs(sections.reduce((n,s)=>n+s.endMm-s.startMm,0)-endMm)<1e-6&&component.errors.length===0;
   const drawingLoads=loads.filter(l=>Number.isFinite(l.forceN)&&(l.chainageMm!=null||distributedKnown));
   const unknownPoints=declaredUnknownPoints(input,drawingLoads,endMm);
   const displayWarning=result.warnings?.find(w=>/Enter (operating|hydrotest) fluid density/.test(w))??result.warnings?.[0]??warnings[0];

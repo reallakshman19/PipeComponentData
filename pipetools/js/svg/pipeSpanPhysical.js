@@ -55,7 +55,7 @@ export function renderPhysicalBeamSvg(model,result,theme='dark'){
   }
   pointLoads.forEach((l,i)=>{
     const xx=x(l.chainageMm),positive=l.forceN>=0,yy=positive?54:183;
-    pieces.push(svgEl('g',{'data-point-load':i,'data-force-n':l.forceN,'data-component-kind':l.kind??'',...target(l.componentIndex!=null?'component':'point',{ 'data-record-index':l.componentIndex??l.pointIndex??0,'data-chainage-mm':l.chainageMm})},arrow(xx,yy,positive?110:130,red)+label(xx,yy+(positive?-4:12),(l.label?l.label+' ':'')+fmt(l.forceN,1)+' N',red,{'text-anchor':'middle'})));
+    pieces.push(svgEl('g',{'data-point-load':i,'data-force-n':l.forceN,'data-component-kind':l.kind??'',...target(l.componentIndex!=null?'component':'point',{ 'data-record-index':l.componentIndex??l.pointIndex??0,'data-chainage-mm':l.chainageMm})},arrow(xx,yy,positive?110:130,red)+label(xx,yy+(positive?-4:12),(l.label?l.label+' ':'')+(!calculated&&l.componentIndex!=null&&model.components?.find(c=>c.index===l.componentIndex)?.mode==='REPLACE'?'gross ':'')+fmt(l.forceN,1)+' N',red,{'text-anchor':'middle'})));
   });
   if(!calculated&&scalable)for(const l of model.unknownPoints??[]){const xx=x(l.chainageMm);pieces.push(svgEl('g',{'data-load-undefined':'point',...target(l.componentIndex!=null?'component':'point',{'data-record-index':l.componentIndex??l.pointIndex,'data-chainage-mm':l.chainageMm})},svgEl('circle',{cx:xx,cy:91,r:5,fill:'none',stroke:amber,'stroke-dasharray':'2 2'})+label(xx,79,l.label+' · load undefined',amber,{'text-anchor':'middle'})));}
   p.supports.forEach((s,i)=>{
@@ -92,7 +92,7 @@ export function renderPhysicalBeamSvg(model,result,theme='dark'){
     pieces.push(label(left,y+60,'Min '+fmt(min[k]/div)+' @ '+fmt(min.chainageMm/1000)+' m · Max '+fmt(max[k]/div)+' @ '+fmt(max.chainageMm/1000)+' m',col));
     pieces.push(svgEl('g',{'data-diagram-panel':k,'data-panel-y':y},pieces.splice(panelStart).join('')));
   }
-  if(!calculated){const message=(model.displayWarning??model.warnings?.[0]??'Review calculation inputs.');pieces.push(label(18,263,message,amber,{'data-span-geometry-warning':'true','font-size':12}));}
+  if(!calculated){const message=model.displayWarning??model.warnings?.[0]??result.warnings?.[0]??'Review calculation inputs.';const brief=message.length>112?message.slice(0,109)+'…':message;pieces.push(svgEl('g',{'data-span-geometry-warning':'true'},svgEl('title',{},escapeSvgText(message))+label(18,263,brief,amber,{'font-size':12})));}
   pieces.push(svgEl('g',{'data-beam-footer':'true'},(scalable?label(left,H-19,'0 m',muted)+label(right,H-19,fmt(p.endMm/1000)+' m',muted,{'text-anchor':'end'}):'')+label(18,H-19,calculated?'Independent vertical scales':'Numerical diagrams unavailable',muted)));
   return svgCard(pieces.join(''),calculated?'Actual beam elevation, reactions, shear, moment and deflection':'Declared pipe geometry; numerical response unavailable','0 0 '+W+' '+H).replace('<svg ','<svg data-solution="'+(calculated?'CALCULATED':'UNDEFINED')+'" data-geometry-scaled="'+scalable+'" data-full-height="'+H+'" data-beam-end-mm="'+(scalable?p.endMm:'')+'" data-beam-left="'+left+'" data-beam-right="'+right+'" ');
 }
