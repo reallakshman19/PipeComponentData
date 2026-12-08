@@ -71,13 +71,12 @@ export function bindSpanLayout(host,view,analysis,renderCases){
     for(const b of all('[data-span-'+kind+']')){const active=b.dataset['span'+kind[0].toUpperCase()+kind.slice(1)]===id;b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1;}
     for(const p of all('[data-span-'+kind+'-panel]'))p.hidden=p.getAttribute('data-span-'+kind+'-panel')!==id;
     if(kind==='mode'&&['sizing','analysis'].includes(id)){const slot=$('[data-span-drawing-slot="'+id+'"]'),drawing=$('[data-span-live-drawing]');if(slot&&drawing&&drawing.parentElement!==slot)slot.append(drawing);}
-    if(kind==='mode'&&id==='fit'){toggle('editor','advanced',editors);}
     if(kind==='mode'&&id==='compare'){const p=$('#span-compare-content');if(p&&!p.dataset.loaded){p.innerHTML=renderCases();p.dataset.loaded='true';}}
   };
   for(const [kind,items] of [['mode',modes],['editor',editors],['result',results]]){
     for(const b of all('[data-span-'+kind+']')){
       const id=b.getAttribute('data-span-'+kind);
-      b.addEventListener('click',()=>toggle(kind,id,items));
+      b.addEventListener('click',()=>{toggle(kind,id,items);if(kind==='mode'&&id==='fit')toggle('editor','advanced',editors);});
       b.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const i=items.findIndex(x=>x[0]===id),n=e.key==='Home'?0:e.key==='End'?items.length-1:(i+(e.key==='ArrowRight'?1:items.length-1))%items.length;toggle(kind,items[n][0],items);$('[data-span-'+kind+'="'+items[n][0]+'"]')?.focus();});
     }
     toggle(kind,view[kind],items);
