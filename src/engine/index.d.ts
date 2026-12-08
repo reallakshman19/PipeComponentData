@@ -43,3 +43,5 @@ export function resolveFlangePressureBasis(spec?: unknown, assets?: unknown): Re
 export function solvePipingLoadCasesKernel(spec?:unknown):Record<string,unknown>;
 export function straightPipePressureDesign(spec?:unknown):Record<string,unknown>;
 export function pressureMembrane(spec?:unknown):Record<string,unknown>|null;
+
+export function resolveComponentMass(segment?:unknown,rows?:unknown[]):Record<string,unknown>;

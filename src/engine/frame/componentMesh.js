@@ -45,7 +45,7 @@ export function prepareComponentMesh(geometry,settings={}){
    }
    map[s.id]={children,kind:'CIRCULAR_ARC_MESH',radiusMm:R,sweepRad:arc.sweepRad,lengthMm:R*Math.abs(arc.sweepRad),meshAngleDeg:Math.abs(arc.sweepRad)*180/Math.PI/count};
   }else{
-   if(['ELBOW','BEND','TEE','OLET','VALVE','FLANGE','RIGID'].includes(type)&&!meta.bendingFlexibility&&!meta.stiffnessFactor)warnings.push(s.id+': '+type+' represented by straight-member section stiffness; supply component geometry or sourced stiffness data.');
+   if(['ELBOW','BEND','TEE','OLET','VALVE','FLANGE'].includes(type)&&meta.rigid!==true&&!meta.bendingFlexibility&&!meta.stiffnessFactor)warnings.push(s.id+': '+type+' represented by straight-member section stiffness; supply component geometry or sourced stiffness data.');
    segments.push(s);map[s.id]={children:[s.id],kind:type==='REDUCER'?'TAPERED_MEMBER':'STRAIGHT_MEMBER'};
   }
  }

@@ -61,6 +61,7 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
   try{
    const settings=settingsFor(baseSettings,c),frame=solveSpatialFrameKernel(geometry,settings);
    const members=Object.fromEntries(Object.entries(frame.results.elementResults).map(([id,m])=>[id,assessMember(m,sourceFor(frame,id),settings,c)]));
+   for(const id of Object.keys(frame.results.rigidResults??{}))members[id]={category:c.category,stressMPa:null,ratio:null,status:'PARTIAL',warnings:['Rigid component transmits forces; local body stress not computed.']};
    solved[c.id]={id:c.id,category:c.category??'OPERATING',status:Object.values(members).some(m=>m.status==='FAILED')?'FAILED':frame.status==='PARTIAL'||Object.values(members).some(m=>m.status==='PARTIAL')?'PARTIAL':'CALCULATED',frame,members};
   }catch(e){solved[c.id]={id:c.id,status:'UNDEFINED',warnings:[e.message]};}
  }

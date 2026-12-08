@@ -70,3 +70,17 @@ test('catalog component mass uses exact source and does not guess missing varian
  const actual=solveSpatialFrameKernel({...geom,segments:[{...pipe,type:'VALVE',meta:{catalogRowId:id}}]},{...settings,componentRows:rows});
  near(actual.results.totalMassKg,34.09);assert.equal(actual.results.componentResults.S.massBasis,'SOURCE_VALUE');
 });
+
+test('rigid valve link transfers force and eccentric moment without penalty stiffness',()=>{
+ const g={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:1000,y:0,z:0},{id:'C',x:2000,y:0,z:0}],segments:[{...pipe,endNodeId:'B'},{id:'V',type:'VALVE',startNodeId:'B',endNodeId:'C',meta:{rigid:true,massKg:0,massCenterFraction:.5}}]};
+ const res=solveSpatialFrameKernel(g,{...settings,nodeOverrides:{C:{loads:{z:-1000}}}});
+ near(res.results.nodeResults.A.reaction[2],1000);near(res.results.nodeResults.A.reaction[4],-2000000);
+ const u=res.results.nodeResults.B.displacement,v=res.results.nodeResults.C.displacement;
+ near(v[2],u[2]-1000*u[4]);near(v[4],u[4]);near(res.results.rigidResults.V.forceAtRootN[2],-1000);near(res.results.rigidResults.V.momentAtRootNmm[1],1000000);
+ assert.equal(res.results.solverStatistics.reducedDof,12);
+});
+test('rigid component known off-axis COG transfers exact gravity wrench',()=>{
+ const g={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:1000,y:0,z:0}],segments:[{id:'V',type:'RIGID',startNodeId:'A',endNodeId:'B',meta:{massKg:100,massCenterFraction:.25,massCenterOffsetMm:[0,100,0]}}]};
+ const res=solveSpatialFrameKernel(g,{accelerationMmS2:[0,0,-10000]});
+ const r=res.results.nodeResults.A.reaction;near(r[2],1000);near(r[3],100000);near(r[4],-250000);near(res.results.totalMassKg,100);
+});
