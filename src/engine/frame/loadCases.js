@@ -12,7 +12,7 @@ export function settingsFor(base,c){
 }
 function categoryStress(recovery,sec,category,p,axialBasis){
  const records=recovery.sections.map(s=>{
-  const axial=s.axialN/sec.A,bending=recovery.bendingStressFactor*s.bendingResultantNmm/sec.Z,torsion=s.torsionNmm/(2*sec.Z);
+  const axial=s.axialN/sec.A,bending=(s.intensifiedBendingNmm??recovery.bendingStressFactor*s.bendingResultantNmm)/sec.Z,torsion=s.torsionNmm/(2*sec.Z);
   if(category==='DISPLACEMENT_RANGE')return {positionMm:s.positionMm,stressMPa:Math.hypot(Math.abs(axial)+bending,2*torsion),axialRangeMPa:Math.abs(axial),bendingTorsionRangeMPa:Math.hypot(bending,2*torsion)};
   const pressureAxial=p&&axialBasis==='MEMBRANE'?p.axialClosedEndMPa:0;
   const longitudinal=Math.abs(axial+pressureAxial)+bending;
@@ -76,7 +76,7 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
     const b=cold.results.elementResults[id];
     if(!b||a.lengthMm!==b.lengthMm||JSON.stringify(a.recoverySection)!==JSON.stringify(b.recoverySection))throw Error('Range requires identical member mesh and section at '+id);
     const endForces=a.localEndForces.map((v,i)=>v-b.localEndForces[i]),distributedLoad=a.distributedLoad.map((v,i)=>v-b.distributedLoad[i]);
-    const recovery=recoverMemberSections({lengthMm:a.lengthMm,endForces,distributedLoad,section:a.recoverySection,bendingStressFactor:a.sectionRecovery.bendingStressFactor});
+    const recovery=recoverMemberSections({lengthMm:a.lengthMm,endForces,distributedLoad,section:a.recoverySection,bendingStressFactor:a.sectionRecovery.bendingStressFactor,bendingFactors:a.sectionRecovery.bendingFactors});
     records[id]=assessMember(a,sourceFor(hot,id),{}, {...c,category:'DISPLACEMENT_RANGE'},recovery);
    }
    rangeResults[c.id]={id:c.id,from:c.from,to:c.to,status:Object.values(records).some(m=>m.status==='FAILED')?'FAILED':hot.status==='PARTIAL'||cold.status==='PARTIAL'||Object.values(records).some(m=>m.status==='PARTIAL')?'PARTIAL':'CALCULATED',members:records};

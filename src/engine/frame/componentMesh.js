@@ -31,19 +31,22 @@ export function prepareComponentMesh(geometry,settings={}){
    const count=Math.max(2,Math.ceil(Math.abs(arc.sweepRad)*180/Math.PI/maxAngle));
    if(count>4096)throw Error('Arc mesh exceeds 4096 members; increase mesh angle.');
    const factor=meta.bendingFlexibility??settings.bendingFlexibility??1;
+   const df=meta.bendFactors;
+   if(df){if(![df.flexibilityInPlane??factor,df.flexibilityOutOfPlane??factor,df.sifInPlane??1,df.sifOutOfPlane??1].every(v=>Number.isFinite(v)&&v>0))throw Error('Invalid directional bend factors on '+s.id);
+    if(!df.source?.trim())warnings.push(s.id+': directional bend factors are user inputs without recorded source/edition.');}
    const sif=meta.bendingStressFactor??settings.bendingStressFactors?.[type]??1;
-   if(meta.bendingFlexibility==null||meta.bendingStressFactor==null)warnings.push(s.id+': curved beam uses explicit/global stiffness and stress factors where provided; unity is nominal straight-section mechanics, not a code elbow factor.');
+   if(!df&&(meta.bendingFlexibility==null||meta.bendingStressFactor==null))warnings.push(s.id+': curved beam uses explicit/global stiffness and stress factors where provided; unity is nominal straight-section mechanics, not a code elbow factor.');
    let prev=s.startNodeId;const children=[];
    for(let i=1;i<=count;i++){
     const next=i===count?s.endNodeId:reserve(s.id+'::arc-node:'+i,nodeIds);
     if(i<count)nodes.push(point(next,at(i/count)));
     const id=reserve(s.id+'::arc:'+i,ids);
-    const m={...meta,arc:undefined,bendingFlexibility:factor,bendingStressFactor:sif,physicalLengthMm:R*Math.abs(arc.sweepRad)/count};
+    const m={...meta,arc:undefined,localPlaneNormal:n,bendFactors:df,bendingFlexibility:factor,bendingStressFactor:sif,physicalLengthMm:R*Math.abs(arc.sweepRad)/count};
     if(meta.massKg!=null)m.massKg=meta.massKg/count;
     segments.push({...s,id,startNodeId:prev,endNodeId:next,type:'PIPE',meta:m});
     children.push(id);prev=next;
    }
-   map[s.id]={children,kind:'CIRCULAR_ARC_MESH',radiusMm:R,sweepRad:arc.sweepRad,lengthMm:R*Math.abs(arc.sweepRad),meshAngleDeg:Math.abs(arc.sweepRad)*180/Math.PI/count};
+   map[s.id]={children,kind:'CIRCULAR_ARC_MESH',radiusMm:R,sweepRad:arc.sweepRad,lengthMm:R*Math.abs(arc.sweepRad),meshAngleDeg:Math.abs(arc.sweepRad)*180/Math.PI/count,directionalFactors:df??null};
   }else{
    if(['ELBOW','BEND','TEE','OLET','VALVE','FLANGE'].includes(type)&&meta.rigid!==true&&!meta.bendingFlexibility&&!meta.stiffnessFactor)warnings.push(s.id+': '+type+' represented by straight-member section stiffness; supply component geometry or sourced stiffness data.');
    segments.push(s);map[s.id]={children:[s.id],kind:type==='REDUCER'?'TAPERED_MEMBER':'STRAIGHT_MEMBER'};

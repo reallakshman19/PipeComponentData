@@ -5,7 +5,7 @@ export function resolveComponentMass(seg={},rows=[]){
  const meta=seg.meta??{},id=meta.catalogRowId;
  if(meta.massKg!=null){
    if(!finite(meta.massKg)||meta.massKg<0)throw Error('Invalid explicit component mass on '+seg.id);
-   return {massKg:meta.massKg,basis:'USER_OVERRIDE',source:meta.massSource??null,catalogRowId:id??null,warnings:[]};
+   return {massKg:meta.massKg,basis:meta.massBasis==='ENRICHED_SOURCE'&&meta.massSource?'ENRICHED_SOURCE':'USER_OVERRIDE',source:meta.massSource??null,catalogRowId:id??null,warnings:[]};
  }
  if(!id)return {massKg:null,basis:'GEOMETRIC_ESTIMATE',source:null,catalogRowId:null,warnings:[]};
  const matches=rows.filter(r=>r.id===id);

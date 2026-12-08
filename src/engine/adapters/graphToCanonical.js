@@ -39,7 +39,7 @@ function adaptGraph(source,defaults){
   return n;
  }
  function properties(c,seg){
-  const d=c.derived?.dimensions??{},n=c.normalized??{},m={...c.meta,...seg.meta},pipe=resolveCatalogPipe(n.nps,n.schedule,defaults.assets??defaults);
+  const d=c.derived?.dimensions??{},n=c.normalized??{},m={...c.meta,...seg.meta},pipe=n.nps!=null&&String(n.schedule??'').trim()?resolveCatalogPipe(n.nps,n.schedule,defaults.assets??defaults):{missing:true};
   const od=numeric(m.od_mm??d.odMm??d.largeEndOdMm??seg.diameter)??(!pipe.missing?pipe.odMm:defaults.odMm);
   const wall=numeric(m.wall_mm??d.wallMm??seg.thickness)??(!pipe.missing?pipe.wallMm:defaults.wallMm);
   const source=c.derived?.pipeData??{};

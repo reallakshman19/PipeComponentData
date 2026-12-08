@@ -38,19 +38,22 @@ export function roots01(coeffs) {
   return [...new Set(out)].sort((a, b) => a - b);
 }
 
-export function recoverMemberSections({ lengthMm: L, endForces: f, distributedLoad: q, section: sec, bendingStressFactor = 1 }) {
+export function recoverMemberSections({ lengthMm: L, endForces: f, distributedLoad: q, section: sec, bendingStressFactor = 1,bendingFactors=null }) {
+  const iy=bendingFactors?.y??bendingStressFactor,iz=bendingFactors?.z??bendingStressFactor;
+  if(![iy,iz].every(v=>Number.isFinite(v)&&v>0))throw Error('Invalid directional stress factors.');
   if (!(L > 0 && sec.A > 0 && sec.Z > 0 && Number.isFinite(bendingStressFactor) && bendingStressFactor > 0)) {
     throw new Error('Invalid section recovery inputs.');
   }
   const n = [-f[0], -q[0] * L];
   const my = [-f[4], -f[2] * L, -(q[2] * L * L) / 2];
   const mz = [-f[5], f[1] * L, (q[1] * L * L) / 2];
-  const b2 = addPoly(mulPoly(my, my), mulPoly(mz, mz));
+  const rawB2=addPoly(mulPoly(my,my),mulPoly(mz,mz));
+  const b2=addPoly(mulPoly(my,my).map(v=>v*iy*iy),mulPoly(mz,mz).map(v=>v*iz*iz));
   const halfSlope = deriv(b2).map((v) => v / 2);
-  const slope = (n[1] * sec.Z) / (sec.A * bendingStressFactor);
+  const slope = (n[1] * sec.Z) / sec.A;
   const stationary = addPoly(mulPoly(halfSlope, halfSlope), b2.map((v) => -slope * slope * v));
 
-  const ts = [0, 1, ...roots01(n), ...roots01(deriv(my)), ...roots01(deriv(mz)), ...roots01(halfSlope), ...roots01(stationary)]
+  const ts = [0, 1, ...roots01(n), ...roots01(deriv(my)), ...roots01(deriv(mz)), ...roots01(halfSlope), ...roots01(deriv(rawB2)), ...roots01(stationary)]
     .sort((a, b) => a - b)
     .filter((t, i, arr) => i === 0 || Math.abs(t - arr[i - 1]) > 1e-9);
 
@@ -63,11 +66,12 @@ export function recoverMemberSections({ lengthMm: L, endForces: f, distributedLo
     const My = poly(my, t);
     const Mz = poly(mz, t);
     const bending = Math.hypot(My, Mz);
-    const normal = Math.abs(N) / sec.A + (bendingStressFactor * bending) / sec.Z;
+    const intensifiedBending=Math.hypot(iy*My,iz*Mz);
+    const normal=Math.abs(N)/sec.A+intensifiedBending/sec.Z;
     const torsion = Math.abs(T) / (2 * sec.Z);
     return {
       positionMm: x, axialN: N, shearYN: Vy, shearZN: Vz, torsionNmm: T,
-      bendingYNmm: My, bendingZNmm: Mz, bendingResultantNmm: bending,
+      bendingYNmm: My, bendingZNmm: Mz, bendingResultantNmm:bending,intensifiedBendingNmm:intensifiedBending,
       nominalEquivalentStressMPa: Math.hypot(normal, Math.sqrt(3) * torsion),
     };
   };
@@ -80,6 +84,6 @@ export function recoverMemberSections({ lengthMm: L, endForces: f, distributedLo
     governing,
     maxBending,
     stressBasis: 'Nominal extreme-fiber axial + biaxial bending + torsion; no pressure membrane stress.',
-    bendingStressFactor,
+    bendingStressFactor,bendingFactors:{y:iy,z:iz},
   };
 }

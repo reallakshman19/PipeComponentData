@@ -52,9 +52,9 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     const mech = resolveSegmentMechanics(s, L, settings);
     if(s.type==='REDUCER')warnings.push(s.id+': tapered stiffness integrated; uniform equivalent distributed mass loading and conservative minimum section stress envelope, not local shell stress.');
     warnings.push(...mech.materialWarnings.map(message => `${s.id}: ${message}`));
-    const { R, T } = axesTransform3d(delta);
+    const { R, T } = axesTransform3d(delta,s.meta?.localPlaneNormal);
     const TT = transpose(T);
-    const kl = localStiffness3d(L, mech.EA, mech.EI, mech.GJ,mech.bending);
+    const kl = localStiffness3d(L, mech.EA, mech.EI, mech.GJ,mech.bending,mech.directional);
     const kg = matMul(matMul(TT, kl), T);
     massKg += mech.mass.totalKg;
 
@@ -119,13 +119,14 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     const sectionRecovery = recoverMemberSections({
       lengthMm: e.L, endForces: q, distributedLoad: e.distributed, section: {...e.sec,A:e.sec.recoveryArea??e.sec.A},
       bendingStressFactor: e.s.meta?.bendingStressFactor ?? settings.bendingStressFactors?.[e.s.type] ?? 1,
+      bendingFactors:e.s.meta?.bendFactors?{y:e.s.meta.bendFactors.sifOutOfPlane??e.s.meta.bendingStressFactor??1,z:e.s.meta.bendFactors.sifInPlane??e.s.meta.bendingStressFactor??1}:null,
     });
     return [e.s.id, {
       sectionRecovery,
       nominalMaxEquivalentStressMPa: sectionRecovery.governing.nominalEquivalentStressMPa,
       governingPositionMm: sectionRecovery.governing.positionMm,
       id:e.s.id,type: e.s.type, lengthMm: e.L, localEndForces: q,distributedLoad:e.distributed,recoverySection:{A:e.sec.recoveryArea??e.sec.A,Z:e.sec.Z,odMm:e.sec.nominalOD,wallMm:e.sec.effectiveWall,nominalWallMm:e.sec.nominalWall},
-      areaMm2: e.sec.A, inertiaMm4: e.sec.I, EI:e.kl[5][5]*e.L/4,mass: e.mass, E_MPa: e.E, G_MPa: e.G, strain: e.strain, materialBasis: e.materialBasis,
+      areaMm2: e.sec.A, inertiaMm4: e.sec.I, EI:e.kl[5][5]*e.L/4,EIy:e.kl[4][4]*e.L/4,EIz:e.kl[5][5]*e.L/4,mass: e.mass, E_MPa: e.E, G_MPa: e.G, strain: e.strain, materialBasis: e.materialBasis,
     }];
   }));
 

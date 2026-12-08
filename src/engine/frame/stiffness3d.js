@@ -19,9 +19,10 @@ const unitVec = (v) => {
   return v.map((x) => x / n);
 };
 
-export function axesTransform3d(delta) {
+export function axesTransform3d(delta,planeNormal=null) {
   const x = unitVec(delta);
-  const ref = Math.abs(x[2]) < 0.95 ? [0, 0, 1] : [0, 1, 0];
+  const ref = planeNormal??(Math.abs(x[2]) < 0.95 ? [0, 0, 1] : [0, 1, 0]);
+  if(!Array.isArray(ref)||ref.length!==3||!ref.every(Number.isFinite)||Math.hypot(...cross(ref,x))<1e-10)throw Error('Invalid local member plane normal.');
   const y = unitVec(cross(ref, x));
   const z = cross(x, y);
   const R = [x, y, z];
@@ -34,21 +35,16 @@ export function axesTransform3d(delta) {
   return { R, T };
 }
 
-export function localStiffness3d(L, EA, EI, GJ, bending=null) {
+export function localStiffness3d(L, EA, EI, GJ, bending=null, directional=null) {
   const k = matrix(12);
   for (const [i, j, v] of [[0, 6, EA / L], [3, 9, GJ / L]]) {
     k[i][i] += v; k[j][j] += v; k[i][j] -= v; k[j][i] -= v;
   }
-  const b = (12 * EI) / (L ** 3);
-  const c = (6 * EI) / (L ** 2);
-  const d = (4 * EI) / L;
-  const e = (2 * EI) / L;
-  const kb = bending?taperedBendingStiffness(L,bending):[[b, c, -b, c], [c, d, -c, e], [-b, -c, b, -c], [c, e, -c, d]];
-  const planes = [[[1, 5, 7, 11], [1, 1, 1, 1]], [[2, 4, 8, 10], [1, -1, 1, -1]]];
-  for (const [idx, sign] of planes) {
-    for (let i = 0; i < 4; i += 1) {
-      for (let j = 0; j < 4; j += 1) k[idx[i]][idx[j]] += kb[i][j] * sign[i] * sign[j];
-    }
+  const planes = [[[1,5,7,11],[1,1,1,1],directional?.EIz??EI],[[2,4,8,10],[1,-1,1,-1],directional?.EIy??EI]];
+  for(const [idx,sign,D] of planes){
+    const b=12*D/L**3,c=6*D/L**2,d=4*D/L,e=2*D/L;
+    const kb=bending?taperedBendingStiffness(L,bending):[[b,c,-b,c],[c,d,-c,e],[-b,-c,b,-c],[c,e,-c,d]];
+    for(let i=0;i<4;i++)for(let j=0;j<4;j++)k[idx[i]][idx[j]]+=kb[i][j]*sign[i]*sign[j];
   }
   return k;
 }
@@ -90,5 +86,12 @@ export function resolveSegmentMechanics(seg, L, settings = {}) {
   const EA = taper?.EA??E * sec.A * sec.factor;
   const EI = (E * sec.I * sec.factor) / flex;
   const GJ = taper?.GJ??G * sec.J * sec.factor;
-  return { sec, E, G, strain, flex, EA, EI, GJ, bending:taper?.bending??null,mass, materialWarnings: [...(recompute?th?.warnings??[]:meta.materialWarnings??th?.warnings??[]),...(recompute&&meta.materialOptions?.expansionInPer100ft!=null?['Explicit differential expansion override retained across case temperature change.']:[])], materialBasis: (recompute?th?.basis:meta.materialBasis) ?? th?.basis ?? 'USER_OVERRIDE' };
+  const df=meta.bendFactors??null;
+  let directional=null;
+  if(df){
+    const ki=df.flexibilityInPlane??flex,ko=df.flexibilityOutOfPlane??flex;
+    if(![ki,ko].every(v=>Number.isFinite(v)&&v>0)||!meta.localPlaneNormal||taper)throw Error('Directional bend flexibility requires a bend plane and positive factors on '+seg.id);
+    directional={EIz:E*sec.I*sec.factor/ki,EIy:E*sec.I*sec.factor/ko};
+  }
+  return { sec, E, G, strain, flex, EA, EI, GJ, directional,bending:taper?.bending??null,mass, materialWarnings: [...(recompute?th?.warnings??[]:meta.materialWarnings??th?.warnings??[]),...(recompute&&meta.materialOptions?.expansionInPer100ft!=null?['Explicit differential expansion override retained across case temperature change.']:[])], materialBasis: (recompute?th?.basis:meta.materialBasis) ?? th?.basis ?? 'USER_OVERRIDE' };
 }

@@ -75,3 +75,23 @@ test('multi-point equality and dependent spring preserve physical reactions',()=
  const r=solveSpatialFrameKernel(g,{accelerationMmS2:[0,0,0],modulusMPa:200000,thermalStrain:0,constraints:[{id:'oblique',terms:[{nodeId:'B',dof:'y',coefficient:1},{nodeId:'B',dof:'z',coefficient:1}],value:0}],nodeOverrides:{B:{loads:{y:-500,z:-500}}}});
  near(r.results.nodeResults.B.reaction[1],500);near(r.results.nodeResults.B.reaction[2],500);near(r.results.nodeResults.B.displacement[1]+r.results.nodeResults.B.displacement[2],0);
 });
+
+import {localStiffness3d,axesTransform3d} from '../src/engine/frame/stiffness3d.js';
+import {recoverMemberSections} from '../src/engine/frame/memberRecovery.js';
+test('directional bend compliance and stress factor use local plane axes',()=>{
+ const L=1000,EI=1e10,k=localStiffness3d(L,1e8,EI,1e10,null,{EIz:EI/2,EIy:EI/4});
+ near(k[1][1],12*(EI/2)/L**3);near(k[2][2],12*(EI/4)/L**3);
+ const axis=axesTransform3d([1,1,0],[0,0,1]);near(axis.R[2][2],1);
+ const f=Array(12).fill(0);f[4]=-1000;f[5]=-2000;
+ const q=recoverMemberSections({lengthMm:L,endForces:f,distributedLoad:[0,0,0],section:{A:100,Z:100},bendingFactors:{y:3,z:2}});
+ near(q.governing.intensifiedBendingNmm,5000);near(q.governing.nominalEquivalentStressMPa,50);
+});
+test('directional factor orientation is invariant under spatial rotation',()=>{
+ const a={unit:'mm',nodes:[{id:'A',x:1000,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:0,y:1000,z:0}],segments:[{id:'E',type:'ELBOW',startNodeId:'A',endNodeId:'B',diameter:100,thickness:5,material:'Carbon Steel',meta:{arc:{centerMm:[0,0,0],normal:[0,0,1],sweepRad:Math.PI/2},bendFactors:{flexibilityInPlane:2,flexibilityOutOfPlane:4,sifInPlane:1.5,sifOutOfPlane:2,source:'explicit benchmark factors'}}}]};
+ const settings={accelerationMmS2:[0,0,0],modulusMPa:200000,thermalStrain:0,arcMaxAngleDeg:5,nodeOverrides:{B:{loads:{x:1000}}}};
+ const base=solveSpatialFrameKernel(a,settings);
+ const rot=p=>[p[2],p[0],p[1]],b={...a,nodes:a.nodes.map(n=>{const [x,y,z]=rot([n.x,n.y,n.z]);return {...n,x,y,z};}),segments:a.segments.map(s=>({...s,meta:{...s.meta,arc:{...s.meta.arc,normal:rot(s.meta.arc.normal)}}}))};
+ const rotated=solveSpatialFrameKernel(b,{...settings,nodeOverrides:{B:{loads:{y:1000}}}});
+ near(base.results.componentResults.E.nominalMaxEquivalentStressMPa,rotated.results.componentResults.E.nominalMaxEquivalentStressMPa);
+ near(base.results.nodeResults.B.displacement[0],rotated.results.nodeResults.B.displacement[1]);
+});
