@@ -15,7 +15,7 @@ export function computeAutoSourceSvgOffset(container) {
   viewport.style.setProperty('transform', 'none', 'important');
   void viewport.offsetWidth;
 
-  const canvasRect = canvas.getBoundingClientRect();
+  const canvasRect = container.getBoundingClientRect();
   const target = viewport.querySelector?.('[data-dxf-symbol-svg], img.dxf-symbol-img') || viewport;
   const targetRect = target.getBoundingClientRect();
 

@@ -4,8 +4,7 @@ import { copyIconButtonHtml, extractRawNumericValue } from '../utils/copyHelper.
 import { requiredCalloutLabels } from './dimensionCalloutTemplates.js';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-const MAX_SHOWN = 12;
-const MAX_MISSING = 4;
+import { componentPropertyFacts } from '../componentSpecFacts.js';
 const CLEANUP_ONLY_SLOT_LABELS = new Set(['outside radius']);
 
 export function renderDimensionCalloutDiagnostics(row, symbol, container, callouts = [], options = {}) {
@@ -37,7 +36,7 @@ export function clearDimensionCalloutDiagnostics(scope = document) {
 }
 
 export function buildDimensionCalloutDiagnosticModel(row = {}, symbol = {}, callouts = [], options = {}) {
-  const facts = factMap([...dimensionFacts(row), ...weightFacts(row)]);
+  const facts = factMap(componentPropertyFacts(row).filter(f=>f.value != null));
   const required = requiredCalloutLabels(symbol);
   const renderedLabels = new Set(callouts.map((callout) => callout.label).filter(Boolean));
   const native = nativeSlotDiagnostics(options.slotPopulation, { facts, required });
@@ -55,11 +54,11 @@ export function buildDimensionCalloutDiagnosticModel(row = {}, symbol = {}, call
   }
   const missing = required
     .filter((label) => !facts.has(label) && !nativeByLabel.has(label))
-    .slice(0, MAX_MISSING);
+    ;
   return {
     sourceCode: symbol?.sourceCode || symbol?.code || 'DXF',
     family: symbol?.family || 'UNKNOWN',
-    shown: unified.slice(0, MAX_SHOWN),
+    shown: unified,
     missing,
     totalFacts: facts.size,
     renderedCount: callouts.length,
@@ -110,7 +109,7 @@ function diagnosticHtml(model) {
       }).join('')
     : '<span class="muted">No source-backed DB dimensions.</span>';
   const missing = model.missing.length
-    ? `<div class="dimension-diagnostics-missing"><b>Unmapped</b>${model.missing.map((label) => `<span class="missing-chip">${esc(label)}</span>`).join('')}</div>`
+    ? `<div class="dimension-diagnostics-missing"><b>Expected dimension not found</b>${model.missing.map((label) => `<span class="missing-chip">${esc(label)}</span>`).join('')}</div>`
     : `<div class="dimension-diagnostics-missing"><span class="ok-chip">${model.nativeCount + model.renderedCount} on drawing · ${model.totalFacts} DB specs</span></div>`;
   const summaryStats = `${model.sourceCode} · ${model.nativeCount + model.renderedCount} mapped · ${model.totalFacts} DB`;
   return `<summary><span class="hud-dot" aria-hidden="true"></span><strong>Specs &amp; Callouts</strong><span class="dimension-diagnostics-summary">${esc(summaryStats)}</span></summary>

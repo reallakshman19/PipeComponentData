@@ -3,7 +3,7 @@ import { loadSpecDockOpen, saveSpecDockOpen } from './storage/hudStateStore.js';
 import { copyIconButtonHtml, extractRawNumericValue } from './utils/copyHelper.js';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-const VALVE_F2F_RE = /^(?:F2F RF|F2F RTJ|BW length|C-E)$/i;
+import { componentIdentityFacts, componentPropertyFacts } from './componentSpecFacts.js';
 const DOCK_VERSION = 'spec-dock-modern-v2';
 
 export function applyValveCanvasPolicy(row, scope = document) {
@@ -29,10 +29,9 @@ export function applyValveCanvasPolicy(row, scope = document) {
 export function renderSpecDockHtml(row) {
   if (!row) return '';
   const comp = componentName(row);
-  const allDims = dimensionFacts(row);
+  const identity = componentIdentityFacts(row);
   const weights = weightFacts(row);
-  const filteredDims = isValveRow(row) ? allDims.filter((f) => f?.label && !VALVE_F2F_RE.test(f.label)) : allDims;
-  const facts = [...filteredDims, ...weights];
+  const facts = componentPropertyFacts(row);
   const primaryWeight = weights[0] ? formatFact(weights[0]) : null;
   const openAttr = loadSpecDockOpen() ? ' open' : '';
   const countText = `${facts.length} DB spec${facts.length === 1 ? '' : 's'}`;
@@ -43,9 +42,9 @@ export function renderSpecDockHtml(row) {
 
   const pillsHtml = facts.length
     ? facts.map((fact) => {
-        const formatted = formatFact(fact);
-        const copyBtn = copyIconButtonHtml({ value: formatted, rawValue: extractRawNumericValue(formatted), label: fact.label, compact: true });
-        return `<span class="spec-pill-card"><b>${esc(fact.label)}</b><em>${esc(formatted)}</em>${copyBtn}</span>`;
+        const formatted = fact.value == null ? 'Unavailable' : formatFact(fact);
+        const copyBtn = fact.value == null ? '' : copyIconButtonHtml({ value: formatted, rawValue: String(fact.value), label: fact.label, compact: true });
+        return `<span class="spec-pill-card" title="${esc([fact.path,fact.basis].filter(Boolean).join(" · "))}"><b>${esc(fact.label)}</b><em>${esc(formatted)}</em>${fact.basis === "PROJECT_DEFAULT" ? "<small>Project default</small>" : ""}${copyBtn}</span>`;
       }).join('')
     : '<span class="spec-pill-empty">No source-backed specs on this selected row.</span>';
 
@@ -54,6 +53,7 @@ export function renderSpecDockHtml(row) {
       <span class="spec-dock-title">${esc(comp)} DB Values</span>
       <span class="spec-dock-count">${esc(countText)}</span>
       ${weightSummary}
+      <span class="spec-dock-identity">${identity.map(f => `<span><b>${esc(f.label)}</b> ${esc(f.value)}</span>`).join("")}</span>
     </summary>
     <div class="spec-dock-grid">${pillsHtml}</div>
   </details>`;

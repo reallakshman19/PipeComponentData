@@ -67,7 +67,7 @@ function initSourceViewport() {
 }
 
 function bindSourcePan() {
-  const canvas = document.querySelector('.source-svg-canvas');
+  const canvas = document.querySelector('[data-pipespec-source-svg-host]');
   if (!canvas || canvas.dataset.panBound === 'true') return;
   canvas.dataset.panBound = 'true';
   ensureSourceCoordinateReadout(canvas);
@@ -129,7 +129,7 @@ function resetSvg(host) {
   if (code) { clearSourceSvgOffset(code); clearLastSvgView(code); }
   const container = document.querySelector('[data-pipespec-source-svg-host]');
   const offset = container ? (computeAutoSourceSvgOffset(container) || { scale: FIT_SCALE, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y }) : { scale: FIT_SCALE, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y };
-  setViewport({ scale: offset.scale, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y });
+  setViewport(offset);
   setStatus(host, `Reset view · ${Math.round(offset.scale * 100)}% centered`);
 }
 
@@ -201,14 +201,14 @@ function toPx(value, axis) {
   if (text.endsWith('vw')) return window.innerWidth * number / 100;
   if (text.endsWith('vh')) return window.innerHeight * number / 100;
   if (text.endsWith('%')) {
-    const canvas = document.querySelector('.source-svg-canvas');
+    const canvas = document.querySelector('[data-pipespec-source-svg-host]');
     const size = axis === 'x' ? canvas?.clientWidth : canvas?.clientHeight;
     return (size ?? 0) * number / 100;
   }
   return number;
 }
 
-function ensureSourceCoordinateReadout(canvas = document.querySelector('.source-svg-canvas')) {
+function ensureSourceCoordinateReadout(canvas = document.querySelector('[data-pipespec-source-svg-host]')) {
   const host = document.querySelector('#source-svg-panel [data-source-svg-footer]') || canvas;
   if (!host) return null;
   let readout = host.querySelector('[data-source-svg-coordinates]');
@@ -223,7 +223,7 @@ function ensureSourceCoordinateReadout(canvas = document.querySelector('.source-
 }
 
 function updateSourceCoordinateReadout(event) {
-  const canvas = document.querySelector('.source-svg-canvas');
+  const canvas = document.querySelector('[data-pipespec-source-svg-host]');
   const readout = ensureSourceCoordinateReadout(canvas);
   if (!canvas || !readout) return;
   const rect = canvas.getBoundingClientRect();

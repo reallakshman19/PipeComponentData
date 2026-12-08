@@ -171,8 +171,7 @@ function persistSession() {
 start().catch((error) => showFatal(error));
 
 async function start() {
-  const guard = (e) => { if (e.target?.closest?.('.dimension-diagnostics,[data-dimension-diagnostics]')) e.stopPropagation(); };
-  ['pointerdown', 'mousedown', 'click', 'touchstart'].forEach((t) => document.addEventListener(t, guard, true));
+
   bindDelegatedCopyButtons(document);
   document.getElementById('theme-toggle-btn')?.addEventListener('click', () => actions.toggleTheme());
   state.dbIndex = await loadDbIndex({ url: DB_INDEX_URL });

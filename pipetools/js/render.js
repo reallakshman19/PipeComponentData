@@ -162,7 +162,7 @@ function renderSourceSvgPanel(row) {
       title.textContent = result.symbol?.title || itemLabel(row);
       kicker.textContent = `${result.sourceCode} · Schematic fallback · source row dimensions`;
     } else {
-      clearSourceSvgPanel(`SVG not available: ${result.reason}`);
+      host.querySelector('[data-pipespec-source-svg-host]').textContent = `SVG not available: ${result.reason}`;
       title.textContent = 'SVG not available';
       kicker.textContent = `${result.status} · ${result.reason}`;
     }
@@ -172,7 +172,7 @@ function renderSourceSvgPanel(row) {
 }
 
 function sourceDataOverlay(row) {
-  const facts = [...dimensionFacts(row).slice(0, 6), ...weightFacts(row).slice(0, 2)];
+  const facts = [...dimensionFacts(row), ...weightFacts(row)];
   const openAttr = loadSpecsHudOpen() ? ' open' : '';
   if (!facts.length) return `<details class="source-data-overlay pending"${openAttr}><summary>DB specs (0) ▸</summary><span>No source-backed dimensions on this selected row.</span></details>`;
   const html = facts.map((fact) => {

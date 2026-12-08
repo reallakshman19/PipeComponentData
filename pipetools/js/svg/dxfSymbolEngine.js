@@ -140,7 +140,7 @@ function renderSvgUnavailable(container, reason) {
 
 function applyPanelOffset(container, offset, sourceCode) {
   const panel = container.closest?.('#source-svg-panel');
-  if (!panel || !offset) return;
+  if (!panel || !offset || !container.isConnected) return;
   panel.dataset.currentSourceCode = sourceCode || '';
   panel.dataset.svgScale = String(offset.scale);
   panel.dataset.svgPanX = String(offset.panX);
@@ -157,7 +157,20 @@ function applyPanelOffset(container, offset, sourceCode) {
   }
 }
 
+let drawingResizeObserver;
 function scheduleStoredOffset(container, result) {
+  drawingResizeObserver?.disconnect();
+  if (typeof ResizeObserver === 'function') {
+    let previous = null;
+    drawingResizeObserver = new ResizeObserver(([entry]) => {
+      const {width,height} = entry.contentRect;
+      if (!container.isConnected || width < 2 || height < 2) return;
+      const size = width + ':' + height;
+      if (previous && previous !== size) applyPanelOffset(container, computeAutoSourceSvgOffset(container), result.sourceCode);
+      previous = size;
+    });
+    drawingResizeObserver.observe(container);
+  }
   const panel = container.closest?.('#source-svg-panel');
   if (panel) panel.dataset.currentSourceCode = result.sourceCode || '';
   let ran = false;
