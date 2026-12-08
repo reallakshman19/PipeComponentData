@@ -2,36 +2,36 @@
 ## 0. PR Mission Control
 | Field | Value |
 |---|---|
-| Mission | One physically traceable shared static piping solver for Rack/Section Designer, Network 3D, Simplified and linked Rack |
-| Source | Owner PS-01–06 instruction, existing PR8 OnBoard IR Stage 2 |
-| PR | 8, existing draft |
+| Mission | Physically traceable shared static piping solver for Rack/Section Designer, Network 3D, Simplified and linked Rack |
+| Source issue/task | Owner PS-01–06, existing PR8 OnBoard IR Stage 2 |
+| PR number | 8, existing draft |
 | Branch | fix/engineering-foundation-batch-a |
-| Base | d8b1e1a55c3105e5cce4d67b020c247b55fc4c0e |
-| Reviewed production HEAD | 905f027f4932fe987eeaaeec54f204d6563d6eed (last tested); 5a1b1985cad6aa066df7bde6f2d92444322b9e4e standalone loop caller successor |
+| Base commit | d8b1e1a55c3105e5cce4d67b020c247b55fc4c0e |
+| Reviewed production HEAD | 4418327a90e35fde804e4cc5911e71dbaab5f17d |
 | Main at reconciliation | b62660275379df8610cbaad8f9bcd01942535b44 |
 | PR status | OPEN DRAFT, unmerged |
-| Current HEAD | Report-only successor of 5a1b198; exact SHA in Git history |
-| Stage | PS-C2-B3 shared handoff, existing contact/result reconciliation |
-| Last completed stage | B2: physical source stations, mass ownership, load trace |
-| Engineering status | B3 integrated corrections validated through 905f027; standalone caller follow-up implemented |
-| Validation | 905f027 exact run 48120966050 job 147671115691: 157/157 candidate, 163/174 inherited, 11/11 B3 falsifiers, static Chromium 1/1, Windows Span success. 5a1b198 run 48121487929 pending. |
-| Current limitation | No local D: checkout; native GitHub Actions evidence used. 11 inherited failures, existing restart/frozen operating tangent and three-route parity still outstanding. |
-| Exact next action | Reconcile exact final CI; finish remaining actual source/operating-case defects and execute six full-system benchmarks + 90 signed route comparisons; no merge. |
+| Current HEAD | Report-only successor of 4418327; exact SHA in Git history |
+| Current stage | PS-C2-B4 completed within validated scope; C integrated verification outstanding |
+| Last completed stage | B4 operating-state/restart and source reconciliation |
+| Engineering status | VALIDATED B4; full three-route engineering equivalence IN_PROGRESS |
+| Validation status | 4418327 native run 48124392374 job 147683354155 success: 208/208 inherited, 164/164 candidate, 6/6 B4 falsifiers, static Chromium 1/1; Windows Chromium success. |
+| Current blocker | No user workflow gate. Local D: unavailable; actual native Actions used. Cross-application benchmarks and dedicated archive/mobile checks remain unexecuted; sliding friction tangent unavailable. |
+| Exact next action | C1: exercise actual three route entrypoints with six independent physical benchmarks and 90 signed reaction comparisons; C2: correct any demonstrated integration divergence and verify archive/reload/UI. No merge. |
 
 ### Handover in 60 seconds
-Owner-authorized exposed contributor; no independent-blind acceptance. A/B1/B2 corrected pressure, source geometry/mass, shared beam and worker dispatch, source stations, rigid-end wrenches and valid ordered load terms. B3 restored signed contact/rigid results, actual factor accounting, selected database section/dry mass handoff, temperature-specific legacy loop ratio, stable biaxial Coulomb updates and actual history endpoint recovery. Exact 905f027 native: candidate 157/157, inherited 163/174, eleven B3 falsifiers and both Chromium jobs pass. Uncached 60 sparse factorizations vs cached 2 with 58 actual reuses, equal 60 linear solves. Standalone SPL2 loop UI caller follow-up 5a1b198 with additional G5 pending; original legacy file reduced from 1166 to 1095 lines, remains existing debt, new module 23 lines. Highest risk: existing restart/frozen operating tangent, source ambiguity/contract reconciliation and route integration not yet proved. Do not assume 90 comparisons, mobile workflows or ledger archive/export tested. No merge.
+Owner-authorized exposed contributor; not blind independent acceptance. Prior A/B1/B2/B3 consolidated source mass/geometry, signed pressure and section forces, physical rigid wrenches, support-result projection, Coulomb convergence, actual history endpoint and material handoffs. B4 restores serialized restart using prior contact displacement and prepared geometry/support signature, member case overrides, forward-reference frozen normal/stick operating redistribution, classical opt-in bend screening and source integrity. Latest exact production native 4418327: 208/208 inherited, 164/164 candidate, all six B4 falsifiers pass. The inherited run has all 174 previously named tests plus 34 Span tests; no Span production edits. No new nonlinear solver. Frozen sliding case retains normal tangent only and returns PARTIAL; no coupled sliding tangent claim. Incompatible restart and invalid draft geometry retain usable independent results with warnings, source untouched. Full six-system benchmarks and 90 signed reaction comparisons are not executed. Highest remaining risk is actual route adapters/settings/ownership divergence and archive/mobile integration. No merge.
 
 ## 1. Mission and Engineering Intent
 Preserve physical load ownership across Rack, Network and Simplified Analysis. Reuse linear static solver; preserve advanced existing capabilities. No Pipe Span or structural steel work, no merge, no invented engineering properties.
 ## 2. Mission Status
-| Item | Priority | Status | Stage | Evidence |
+| Work item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
-| PS-01–02 geometry/properties | P0 | IN_PROGRESS | A/B2/B3 | Actual source station, source dry mass, exact geometry and handoff tests pass; remaining material/catalog ambiguity |
-| PS-03 loads | P0 | VALIDATED | A/B2/B3 | Ordered terms, signed pressure, history endpoint and half-load rigid/pressure cases pass |
-| PS-04–06 solver/recovery | P0 | IN_PROGRESS | B1/B2/B3 | 157/157 candidate; contact and rigid reaction projection, 11 B3 falsifiers; restart/operating tangent unresolved |
-| Standalone legacy loop caller | P1 | IMPLEMENTED | B3 | 5a1b198, G5 pending |
-| Full three-route verification | P0 | NOT_STARTED | C | 6 independent full-system benchmarks, 90 signed comparisons not yet executed |
-| UI/archive/mobile interoperability | P1 | IN_PROGRESS | C | Native static browser passed; dedicated mobile, ledger archive and 3-route UI checks not run |
+| PS-01–02 geometry/properties | P0 | VALIDATED | A/B2/B3/B4 | Source station, mass ledger, material/catalog handoff, restart identity/section conflicts and classical bend tests |
+| PS-03 loads | P0 | VALIDATED | A/B2/B3/B4 | Ordered load terms, signed pressure, achieved load factors, new stiffness/load continuation and case overrides |
+| PS-04–06 solver/recovery | P0 | VALIDATED | B1–B4 | 164/164 candidate, 208/208 inherited; six B4 falsifiers; frozen sliding normal-only scope documented |
+| Standalone legacy loop caller | P1 | VALIDATED | B3 | G5 executed, installation/operating modulus and differential expansion |
+| Full three-route verification | P0 | NOT_STARTED | C1 | 6 independent full-system benchmarks, 90 signed comparisons not yet executed |
+| UI/archive/mobile interoperability | P1 | IN_PROGRESS | C2 | Native static browser passed; dedicated mobile, ledger archive and 3-route interaction not run |
 ## 3. Engineering Item Register
 | ID | Type | Priority | Status | Summary | Current PR? |
 |---|---|---|---|---|---|
@@ -266,3 +266,29 @@ Exact B2 head b1ce605, native run 48118900676/job 147663795701: candidate 146/14
 
 ## PS-C2-B4 — operating-state/restart and geometry reconciliation
 Exact start 9d298d1 native 158/158 candidate, 163/174 inherited, static + Windows Chromium success, general CI/DXF/Source Expansion success. Existing project operating tangent substituted independent cold equilibrium; restart contract absent; legacy explicit bend model ignored; member case overrides not applied. Reuse existing linear constrained stiffness, restore source identity checkpoint and measured state, retain warnings for unavailable sliding tangent and mismatched restart. Invalid geometry excluded only from calculation and remains in source. Native tests pending; no merge.
+
+### B4 living register and closure
+| ID | Type | Priority | Status | Summary | Current PR? |
+|---|---|---|---|---|---|
+| ISS-033 | Defect | P0 | VALIDATED | Operating reference previously substituted cold equilibrium. Defer sustained reference until operating state solved; open/normal/stick frozen tangent with zero offsets and signed incremental reactions. C2, inherited #66. | Yes |
+| ISS-034 | Defect | P0 | VALIDATED | Serialized restart and member-specific stiffness/load overrides missing. Match prepared geometry and support identity, restore tangential displacement, new complete load vector; mismatch independently calculated with warning. C1/G1/G3, inherited #76. | Yes |
+| ISS-035 | Defect | P1 | VALIDATED | Explicit classical bend screening ignored; apply actual radius and nominal geometry, preserve separate nominal and intensified factors. C3, inherited #46. | Yes |
+| ISS-036 | Defect | P0 | VALIDATED | Implicit temperature endpoint extrapolation and arbitrary weight/provenance selection on equal-geometry duplicate catalog records. Strict unavailable unless endpoint explicitly selected; same dimensions survive without conflicting source mass. G2 and existing material test. | Yes |
+| ISS-037 | Defect | P1 | VALIDATED | Invalid draft geometry reached singular factorization without diagnosis. Invalid coordinates omitted only from calculation; explicit source omissions and immutable project. G1 and inherited #68. | Yes |
+| DEC-005 | Decision | P0 | ACCEPTED | Retain numerical physical expectations when reconciling legacy result contracts; distinguish family/table provenance, explicit legacy vs physical loop, ambiguous section IDs, incomplete pressure allowances and warnings for invalid link cycle. | Yes |
+| DEBT-007 | Debt | P1 | ACCEPTED | Existing 731-line inherited monolithic test file; new B4 production modules <=197 lines, candidate test file 490 lines. | Yes |
+| RISK-008 | Risk | P0 | INVESTIGATING | Frozen sliding contact only normal tangent; coupled sliding friction tangent not established; PARTIAL warning. Checkpoint is discrete displacement-reference approximation, not continuous contact event integration. | Yes |
+| RISK-009 | Risk | P0 | INVESTIGATING | Actual three-route parity and source ledger/archive/mobile verification outstanding. | Yes |
+
+### B4 execution evidence
+- Start 9d298d1, run 48121650295/job 147673554326: 158/158 candidate, 163/174 inherited, static and Windows Chromium pass; general CI/DXF/Source Expansion success.
+- 8d9cf9f + 5f90f09: actual run 48124063465/job 147682178127: 208/208 inherited, 162/163 candidate, 5/5 new falsifiers pass. The one candidate failure concerned implicit endpoint extrapolation previously expected by an inherited material family test. Preserve its quantitative endpoint approximation only on explicit selection and separately assert unavailable by default.
+- 4418327: actual run 48124392374/job 147683354155 SUCCESS, 208/208 inherited, 164/164 candidate, six B4 falsifiers, static Chromium 1/1; Windows Chromium success. Compared raw subtest names against start: no removed names; 34 extra named Span tests in native log. No Span production changes.
+- C1 dense/sparse checkpoint: changed E 200000→100000 MPa, normal 1000→2000 N, signed reverse friction +600 N, displacement 1200/298451.302091=0.004020756 mm, anchor Fx=-600 N. Prior state/geometry immutable; actual incremental friction work checked.
+- C2 forward operating reference and cold/operating/frozen support differentiation: axial stiffness 298451.302091 N/mm, open-state sustained displacement -100000/K=-0.335063 mm, zero bearing reaction; compliant normal tangent stiffness 500 N/mm and independent response 1000/(1012.869106+500) mm. Signed balance; unilateral residual metrics explicitly unavailable for bilateral tangent.
+- C3 R=150 mm, OD100/wall5, h=5*150/47.5^2, k=1.65/h, pure applied moment 1e6 Nmm, independently derived M*R*pi/2*k/(E*I), dense/sparse and total 7 kg pass.
+- G1 changed geometry rejects stale checkpoint with warning, invalid draft node excluded from solve only, source unchanged, signed equilibrium independent. G2 conflicting weight at identical OD219.1/wall8.5 returns dimensions with null mass/provenance and candidate IDs irrespective of row order, strict thermal bounds and separate family/table basis. G3 actual source grade case override/custom curve E=20e6 psi at 300F, inherited thermal strain .001, force 1000 N and analytical displacement; original material/source unmodified.
+- Native tests are contributor self-review, prior producer exposure disclosed; independent acceptance not claimed. No merge.
+### Next two tasks
+1. PS-C2-C1: six independent full-system benchmarks; 3 actual route entrypoints × 5 load cases × 6 signed reaction components = 90 comparisons. Verify source ID, restraint/section/load/temperature/units consistency, not direct invocation of one kernel three times.
+2. PS-C2-C2: fix demonstrated route divergences; one end-to-end roundtrip per route (3) including UI/export/archive/reload, desktop and mobile browser (6 route/viewport combinations); >=3 critical + >=2 general falsifiers. Prefer actual user-route/source verification to additional standalone solver enhancements. No merge.
