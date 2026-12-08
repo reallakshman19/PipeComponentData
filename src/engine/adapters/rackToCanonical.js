@@ -86,7 +86,7 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
       endNodeId: nodes[i].id,
       type: 'PIPE',
       material: mat.materialKey,
-      diameter: Number(line.sizeNps || 6) * 25.4,
+      diameter: pipe.odMm,
       thickness: pipe.wallMm,
       meta: { ...props },
     });

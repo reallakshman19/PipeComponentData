@@ -6,8 +6,8 @@ const BUNDLE_NPS_BY_VALUE = new Map([
 ]);
 
 const SPAN_SCHED_MAP = new Map([
-  ['40', 'Sch 40'], ['40S', 'Sch 40'], ['SCH 40', 'Sch 40'], ['SCH40', 'Sch 40'],
-  ['80', 'Sch 80'], ['80S', 'Sch 80'], ['SCH 80', 'Sch 80'], ['SCH80', 'Sch 80'],
+  ['40', 'Sch 40'], ['SCH 40', 'Sch 40'], ['SCH40', 'Sch 40'],
+  ['80', 'Sch 80'], ['SCH 80', 'Sch 80'], ['SCH80', 'Sch 80'],
   ['STD', 'STD'], ['XS', 'XS'], ['10S', '10S'],
 ]);
 
@@ -72,12 +72,12 @@ export function toPipeSpanHandoff(row) {
       nps: exactRow ? exactRow.nps : fallbackNps,
       schedule: exactRow ? exactRow.schedule : fallbackSched,
       material: base.material,
-      customRow: exactRow ? null : {
+      customRow: {
         nps: base.npsNum,
-        schedule: base.scheduleRaw,
+        schedule: exactRow?.schedule ?? base.scheduleRaw,
         odMm: base.odMm,
         thicknessMm: base.wallMm,
-        insulationMm: defaultInsulationMm(base.npsNum),
+        insulationMm: exactRow?.insulationMm ?? defaultInsulationMm(base.npsNum),
         sourceId: base.sourceId,
       },
       handoffSource: {
@@ -98,10 +98,7 @@ export function toBundleHandoff(row) {
 
   const npsKey = BUNDLE_NPS_BY_VALUE.get(base.npsNum) ?? String(base.npsNum);
   const entry = SPL2_DB.pipe_schedules[npsKey];
-  if (!entry) return fail(`NPS ${base.npsRaw} is outside the 2D Bundle Calc schedule table.`);
-
-  const schKey = matchBundleSchedule(entry.schedules, base.scheduleRaw);
-  if (!schKey) return fail(`Schedule ${base.scheduleRaw} is not available for NPS ${npsKey} in 2D Bundle Calc.`);
+  const schKey = matchBundleSchedule(entry?.schedules, base.scheduleRaw) ?? base.scheduleRaw;
 
   const matKeys = Object.keys(SPL2_DB.modulus.values);
   const matKey = base.material === 'SS'
@@ -131,12 +128,12 @@ function matchBundleSchedule(schedules = {}, raw) {
   const keys = Object.keys(schedules);
   if (!keys.length) return null;
   const upper = String(raw ?? '').trim().toUpperCase().replace(/^SCH\s*/, '');
-  const candidates = [upper, `${upper}.0`, upper.replace(/S$/, 'S'), upper === '40' ? 'STD' : '', upper === '80' ? 'XS' : ''].filter(Boolean);
+  const candidates = [upper, `${upper}.0`];
   for (const candidate of candidates) {
     const found = keys.find((k) => k.toUpperCase() === candidate);
     if (found) return found;
   }
-  return keys.includes('STD') ? 'STD' : keys[0];
+  return null;
 }
 
 function closestCatalogNps(rows, target) {

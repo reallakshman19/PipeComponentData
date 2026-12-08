@@ -96,9 +96,10 @@ export function checkSpatialModelPrereqs(geometry = {}, settings = {}) {
 
   const hasRestraint = nodes.some((n) => {
     const o = settings.nodeOverrides?.[n.id] || {};
-    const r = o.restraint || n.meta?.sketcherSupport?.restraint || (n.restraint === 'ANCHOR' ? { x: true } : {});
+    const r={...(n.restraint==='ANCHOR'?Object.fromEntries(['x','y','z','rx','ry','rz'].map(k=>[k,true])):{}),...n.meta?.sketcherSupport?.restraint,...o.restraint};
     const sp = { ...n.meta?.springs, ...o.springs };
-    return Object.values(r).some((v) => v === true) || Object.values(sp).some((v) => isPos(v));
+    const contact=o.contact??n.meta?.contact;
+    return Object.values(r).some(v=>v===true)||Object.values(sp).some(v=>isPos(v))||Boolean(contact&&contact.enabled!==false)||(o.contacts??n.meta?.contacts??[]).some(c=>c.enabled!==false)||Object.values({...n.meta?.movement,...o.movement}).some(isFiniteNum);
   });
   if (!hasRestraint) {
     diags.push(createDiagnostic({

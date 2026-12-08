@@ -7,7 +7,7 @@ export function circularSection({ od, wall, corrosion = 0, millTolerance = 0 } =
   const mill = readFinite(millTolerance ?? 0);
   if (!(dOut > 0) || !(tNom > 0) || ca === null || ca < 0 || mill === null || mill < 0 || mill >= 100) return null;
   const tEff = tNom * (1 - mill / 100) - ca;
-  if (!(tEff > 0) || 2 * tEff >= dOut) return null;
+  if (2*tNom>=dOut || !(tEff > 0) || 2 * tEff >= dOut) return null;
   const id = dOut - 2 * tEff;
   const area = (Math.PI / 4) * (dOut ** 2 - id ** 2);
   const inertia = (Math.PI / 64) * (dOut ** 4 - id ** 4);
@@ -70,7 +70,10 @@ export function massForSegment(seg = {}, lengthMm, settings = {}) {
   const insMm = meta.insulationMm ?? settings.insulationMm ?? 0;
   const insDensity = meta.insulationDensityKgM3 ?? settings.insulationDensityKgM3 ?? 0;
   const explicit = meta.massKg;
-  const lenM = lengthMm / 1000;
+  if(![density,fluidDensity,insMm,insDensity].every(v=>Number.isFinite(v)&&v>=0)|| (explicit!=null&&!(Number.isFinite(explicit)&&explicit>=0)))throw Error('Invalid component mass or density.');
+  const lenM = (meta.massLengthMm ?? lengthMm) / 1000;
+  area=meta.exactMassAreaMm2??area;
+  bore=meta.exactFluidAreaMm2??bore;
   const steelKg = explicit ?? area * 1e-6 * lenM * density;
   const fluidKg = bore * 1e-6 * lenM * fluidDensity;
   const insArea = Math.PI * ((od / 2 + insMm) ** 2 - (od / 2) ** 2);

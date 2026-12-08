@@ -26,6 +26,7 @@ export const DEFAULT_SPAN_INPUT = {
   beamMethod: 'CONTINUOUS', showDetailed: false,
   insulationDensityKgM3: 150,
   waterDensityKgM3: 1000,
+  vapourDensityKgM3:0, steelDensityGcm3:7.85, bearingBaseOdMm:1067,
   youngsModulusNmm2: 210000,
   allowableDeflectionMm: 10,
   allowableStressNmm2: 40,

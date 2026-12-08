@@ -5,15 +5,17 @@ const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '
 const num = (v, digits = 2) => Number.isFinite(Number(v)) ? Number(v).toFixed(digits) : '—';
 const intFmt = (v) => Number.isFinite(Number(v)) ? Math.round(Number(v)).toLocaleString() : '—';
 const kv = (label, value, id = '') => `<div class="bundle-kv-row"><span>${esc(label)}</span><strong${id ? ` id="${esc(id)}"` : ''}>${esc(value)}</strong></div>`;
-const opts = (list, sel, labelFn = (x) => x) => list.map((v) => `<option value="${esc(v)}" ${String(v) === String(sel) ? 'selected' : ''}>${esc(labelFn(v))}</option>`).join('');
+const opts = (list, sel, labelFn = (x) => x) => ([...list,...(sel!=null&&!list.some(v=>String(v)===String(sel))?[sel]:[])]).map((v) => `<option value="${esc(v)}" ${String(v) === String(sel) ? 'selected' : ''} >${esc(list.some(x=>String(x)===String(v))?labelFn(v):String(v)+' (selected)')}</option>`).join('');
 
 export function renderLoopSubView(state, solved) {
   const u = unitLabels(state.units);
   const lp = state.loop;
-  const npsOpts = opts(sortedNpsList(), lp.nps);
-  const schOpts = opts(scheduleListForNps(lp.nps), lp.sch);
+  const npsOpts = opts(sortedNpsList(state.pipeCatalogRows), lp.nps);
+  const schOpts = opts(scheduleListForNps(lp.nps,state.pipeCatalogRows), lp.sch);
   const matOpts = opts(materialList(), lp.mat, (m) => m.slice(0, 32));
-  return `<div class="bundle-grid-2">
+  return `
+    ${solved.valid?`<p class="muted">Section basis: ${esc(solved.sectionBasis??'')} ${esc(solved.sourceId??'')}</p>`:''}
+    ${(solved.warnings||[]).map(w=>`<p class="warn">${esc(w)}</p>`).join('')}<div class="bundle-grid-2">
     <section class="bundle-card">
       <div class="bundle-card-head"><h4>Loop Inputs</h4><button class="primary" type="button" id="loop_btn_run">Calculate Loop</button></div>
       <div class="bundle-form-grid">
@@ -39,14 +41,14 @@ export function renderLoopSubView(state, solved) {
       <span class="bundle-status-pill ${solved.valid && solved.status === 'PASS' ? 'pass' : 'fail'}" id="loop_out_status">${esc(solved.valid ? solved.status : 'INVALID')}</span></div>
     ${solved.valid ? `<div class="bundle-kv-cols">
       <div>${kv(`Young's Modulus Ec (${u.mod})`, num(solved.ecDisplay, 2), 'loop_out_ec')}${kv(`Expansion (${u.exp})`, num(solved.expDisplay, 3), 'loop_out_exp')}${kv(`Pipe OD (${u.lenSm})`, num(solved.odDisplay, 2), 'loop_out_d')}${kv(`Wall Thickness (${u.lenSm})`, num(solved.wallDisplay, 2), 'loop_out_t')}${kv(`Moment of Inertia (${u.inertia})`, intFmt(solved.inertiaDisplay), 'loop_out_i')}${kv('In-Plane SIF (β)', num(solved.beta, 2), 'loop_out_beta')}${kv(`Total Loop Length (${u.lenLg})`, num(solved.totalLengthDisplay, 2), 'loop_out_l')}</div>
-      <div>${kv(`Net Expansion Δs (${u.lenSm})`, num(solved.netExpDisplay, 2), 'loop_out_ds')}${kv(`Anchor Force Fx (${u.force})`, intFmt(solved.fxDisplay), 'loop_out_fx')}${kv(`Hot Anchor Force (${u.force})`, intFmt(solved.fhotDisplay), 'loop_out_fhot')}${kv(`Guide Force Fz (${u.force})`, intFmt(solved.fzDisplay), 'loop_out_fz')}${kv(`Stress @ Elbow A (${u.stress})`, num(solved.saDisplay, 1), 'loop_out_stress_a')}${kv(`Stress @ Elbow B (${u.stress})`, num(solved.sbDisplay, 1), 'loop_out_stress_b')}</div>
+      <div>${kv(`Net Expansion Δs (${u.lenSm})`, num(solved.netExpDisplay, 2), 'loop_out_ds')}${kv(`Reference Force Fx (${u.force})`, intFmt(solved.fxDisplay), 'loop_out_fx')}${kv(`Operating Anchor Force (${u.force})`, intFmt(solved.fhotDisplay), 'loop_out_fhot')}${kv(`Guide Force Fz (${u.force})`, intFmt(solved.fzDisplay), 'loop_out_fz')}${kv(`Stress @ Elbow A (${u.stress})`, num(solved.saDisplay, 1), 'loop_out_stress_a')}${kv(`Stress @ Elbow B (${u.stress})`, num(solved.sbDisplay, 1), 'loop_out_stress_b')}${kv(`Governing stress (${u.stress})`, num(solved.governingStressDisplay, 3), 'loop_out_governing')}${kv('Utilization', num(solved.utilization, 5), 'loop_out_utilization')}</div>
     </div>` : `<p class="warn">${esc(solved.error)}</p>`}
   </section>`;
 }
 
 export function renderRackSubView(state, solved) {
   const u = unitLabels(state.units);
-  const npsList = sortedNpsList();
+  const npsList = sortedNpsList(state.pipeCatalogRows);
   const mats = materialList();
   const matrixRows = state.rackRows.map((row, idx) => {
     const out = solved.rows[idx] ?? {};
@@ -55,7 +57,7 @@ export function renderRackSubView(state, solved) {
       <td><input type="number" step="any" data-rack-field="temp" value="${esc(row.temp)}" style="width:72px"></td>
       <td><select data-rack-field="mat" style="max-width:140px">${opts(mats, row.mat, (m) => m.slice(0, 22))}</select></td>
       <td><select data-rack-field="nps">${opts(npsList, row.nps)}</select></td>
-      <td><select data-rack-field="sch">${opts(scheduleListForNps(row.nps), row.sch)}</select></td>
+      <td><select data-rack-field="sch">${opts(scheduleListForNps(row.nps,state.pipeCatalogRows), row.sch)}</select></td>
       <td>${num(out.od, 1)}</td><td>${num(out.thk, 2)}</td>
       <td><input type="number" step="0.05" data-rack-field="sg" value="${esc(row.sg)}" style="width:62px"></td>
       <td><input type="number" step="any" data-rack-field="insul" value="${esc(row.insul)}" style="width:66px"></td>
@@ -106,7 +108,7 @@ export function renderSimpSubView(state, solved) {
       <td><select data-simp-seg-field="axis">${axes.map(([val, lbl]) => `<option value="${val}" ${seg.axis === val ? 'selected' : ''}>${lbl}</option>`).join('')}</select></td>
       <td><input type="number" step="any" data-simp-seg-field="len" value="${esc(seg.len)}" style="width:82px"></td>
       <td>${solved.valid ? num(out.expDisplay, 2) : '—'}</td><td>${solved.valid ? intFmt(out.momentDisplay) : '—'}</td><td>${solved.valid ? num(out.stressDisplay, 1) : '—'}</td>
-      <td><span class="bundle-status-pill ${out.status === 'PASS' ? 'pass' : 'fail'}">${esc(out.status ?? '—')}</span></td>
+      <td><span class="bundle-status-pill ${out.status === 'WITHIN SCREEN' ? 'pass' : 'fail'}">${esc(out.status ?? '—')}</span></td>
       <td><button class="detail-icon-btn" type="button" data-simp-del="${seg.id}">✕</button></td>
     </tr>`;
   }).join('');
@@ -114,8 +116,8 @@ export function renderSimpSubView(state, solved) {
   return `<div class="bundle-grid-2">
     <section class="bundle-canvas-wrap"><div class="bundle-canvas-bar"><span>3D Isometric Routing Schematic</span><button class="detail-icon-btn" type="button" data-canvas-reset="canvas-simp-3d">Reset View</button></div><canvas id="canvas-simp-3d"></canvas></section>
     <section class="bundle-card">
-      <div class="bundle-card-head"><h4>ASME B31.3 Flexibility Summary</h4><span class="bundle-status-pill ${solved.valid && solved.pass ? 'pass' : 'fail'}" id="simp_out_status">${esc(solved.valid ? solved.status : 'INVALID')}</span></div>
-      ${solved.valid ? `<div>${kv(`System OD (${u.lenSm})`, num(solved.odDisplay, 2), 'simp_out_d')}${kv(`System I (${u.inertia})`, intFmt(solved.inertiaDisplay), 'simp_out_i')}${kv(`Total Δx (${u.lenSm})`, num(solved.dxDisplay, 2), 'simp_out_dx')}${kv(`Total Δy (${u.lenSm})`, num(solved.dyDisplay, 2), 'simp_out_dy')}${kv(`Total Δz (${u.lenSm})`, num(solved.dzDisplay, 2), 'simp_out_dz')}${kv('Flexibility Metric (U)', num(solved.flexU, 1), 'simp_out_u')}${kv(`Max Stress (${u.stress})`, num(solved.maxStressDisplay, 1), 'simp_out_max_se')}${kv(`Max Force (${u.force})`, intFmt(solved.maxForceDisplay), 'simp_out_max_fr')}</div>` : `<p class="warn">${esc(solved.error)}</p>`}
+      <div class="bundle-card-head"><h4>Connected Frame — Thermal Load Case</h4><span class="bundle-status-pill ${solved.valid && solved.pass ? 'pass' : 'fail'}" id="simp_out_status">${esc(solved.valid ? solved.status : 'INVALID')}</span></div>
+      ${solved.valid ? `<div>${kv(`System OD (${u.lenSm})`, num(solved.odDisplay, 2), 'simp_out_d')}${kv(`System I (${u.inertia})`, intFmt(solved.inertiaDisplay), 'simp_out_i')}${kv(`Free thermal Δx (${u.lenSm})`, num(solved.dxDisplay, 2), 'simp_out_dx')}${kv(`Free thermal Δy (${u.lenSm})`, num(solved.dyDisplay, 2), 'simp_out_dy')}${kv(`Free thermal Δz (${u.lenSm})`, num(solved.dzDisplay, 2), 'simp_out_dz')}${kv('Nominal stress utilization', num(solved.utilization, 5), 'simp_out_u')}${kv(`Max Stress (${u.stress})`, num(solved.maxStressDisplay, 1), 'simp_out_max_se')}${kv(`Max Force (${u.force})`, intFmt(solved.maxForceDisplay), 'simp_out_max_fr')}</div>` : `<p class="warn">${esc(solved.error)}</p>`}
     </section>
   </div>
   <section class="bundle-card">
@@ -123,10 +125,14 @@ export function renderSimpSubView(state, solved) {
     <div class="bundle-inline-fields">
       <label>Temp (${esc(u.temp)})<input type="number" step="any" data-simp-field="temp" id="simp_inp_temp" value="${esc(h.temp)}"></label>
       <label>Material<select data-simp-field="mat" id="simp_inp_mat">${opts(materialList(), h.mat, (m) => m.slice(0, 28))}</select></label>
-      <label>NPS<select data-simp-field="nps" id="simp_inp_nps">${opts(sortedNpsList(), h.nps)}</select></label>
-      <label>Schedule<select data-simp-field="sch" id="simp_inp_sch">${opts(scheduleListForNps(h.nps), h.sch)}</select></label>
-      <label>Max Stress (${esc(u.stress)})<input type="number" step="any" data-simp-field="sa" id="simp_inp_sa" value="${esc(h.sa)}"></label>
+      <label>NPS<select data-simp-field="nps" id="simp_inp_nps">${opts(sortedNpsList(state.pipeCatalogRows), h.nps)}</select></label>
+      <label>Schedule<select data-simp-field="sch" id="simp_inp_sch">${opts(scheduleListForNps(h.nps,state.pipeCatalogRows), h.sch)}</select></label>
+      <label>Start restraint<select data-simp-field="startRestraint">${opts(['ANCHOR','FREE'],h.startRestraint??'ANCHOR')}</select></label>
+      <label>End restraint<select data-simp-field="endRestraint">${opts(['ANCHOR','FREE'],h.endRestraint??'ANCHOR')}</select></label>
+      <label>Nominal stress limit (${esc(u.stress)})<input type="number" step="any" data-simp-field="sa" id="simp_inp_sa" value="${esc(h.sa)}"></label>
     </div>
+    ${(solved.warnings||[]).map(w=>`<p class="warn">${esc(w)}</p>`).join('')}
+    ${solved.valid?`<p>Actual end displacement (${esc(u.lenSm)}): ${solved.actualEndDisplacement.map(x=>num(x,3)).join(' / ')}</p>`:''}
     <div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th class="sticky-col">Seg</th><th>Axis</th><th>Length (${esc(u.lenLg)})</th><th>Exp (${esc(u.lenSm)})</th><th>Moment (${esc(u.moment)})</th><th>Stress (${esc(u.stress)})</th><th>Status</th><th>Del</th></tr></thead><tbody>${legRows}</tbody></table></div>
   </section>`;
 }
@@ -136,7 +142,7 @@ export function renderDbSubView(state) {
   let tableHtml = '';
   if (active === 'db-sch') {
     const schedules = ['10S', 'STD', '40.0', 'XS', '80.0', '160.0', 'XXS'];
-    const rows = sortedNpsList().slice(0, 32).map((nps) => {
+    const rows = sortedNpsList(state.pipeCatalogRows).slice(0, 32).map((nps) => {
       const entry = SPL2_DB.pipe_schedules[nps];
       return `<tr><td class="sticky-col">${esc(nps)}</td><td>${num(entry.od_in, 2)}</td>${schedules.map((s) => `<td>${entry.schedules?.[s] != null ? num(entry.schedules[s], 2) : '—'}</td>`).join('')}</tr>`;
     }).join('');
@@ -174,6 +180,8 @@ export function renderConfigSubView(state) {
       <label>Friction Factor (μ)<input type="number" step="0.05" data-bundle-global="frictionFactor" id="global_inp_fric" value="${esc(g.frictionFactor)}"></label>
       <label>Design Factor<input type="number" step="0.05" data-bundle-global="designFactor" id="global_inp_sf" value="${esc(g.designFactor)}"></label>
       <label>Wind Force (${esc(u.wind)})<input type="number" step="any" data-bundle-global="windForce" id="global_inp_wind" value="${esc(g.windForce)}"></label>
+      <label>Rack allowable stress (psi)<input type="number" step="any" data-bundle-global="rackAllowableStressPsi" value="${esc(g.rackAllowableStressPsi??20000)}"></label>
+      <label>Rack minimum frequency (Hz)<input type="number" step="any" data-bundle-global="rackMinFrequencyHz" value="${esc(g.rackMinFrequencyHz??4)}"></label>
       <label>Natural Frequency Factor C<input type="number" step="0.05" data-bundle-global="freqFactorC" id="global_inp_freq_c" value="${esc(g.freqFactorC)}"></label>
     </div>
   </section>`;

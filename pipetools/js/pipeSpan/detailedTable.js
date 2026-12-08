@@ -5,7 +5,7 @@ const pct = (value) => value == null || !Number.isFinite(Number(value)) ? '—' 
 const size = (value) => Number(value) === 0.75 ? '3/4' : Number(value) === 1.5 ? '1 1/2' : String(value).padEnd(5, ' ');
 
 const COLUMNS = Object.freeze([
-  ['Pipe Size', (r) => size(r.pipeSize)], ['Pipe OD', (r) => num(r.pipeOdMm, 1)], ['Sch', (r) => r.schedule],
+  ['Pipe Size', (r) => size(r.pipeSize)], ['Basis / status', (r) => [r.source,r.status].filter(Boolean).join(' · ')], ['Pipe OD', (r) => num(r.pipeOdMm, 1)], ['Sch', (r) => r.schedule],
   ['Thk<br>mm', (r) => num(r.thicknessMm, 2)], ['Ins. Thk<br>mm', (r) => num(r.insulationMm, 2)],
   ['Pipe Wt<br>N/m', (r) => num(r.pipeWeightNPerM, 2)], ['Ins. Wt<br>N/m', (r) => num(r.insulationWeightNPerM, 2)],
   ['Water Wt<br>N/m', (r) => num(r.waterWeightNPerM, 2)], ['Bearing width<br>mm', (r) => num(r.bearingWidthMm, 2)],
@@ -30,7 +30,7 @@ const COLUMNS = Object.freeze([
 
 export function renderPipeSpanDetailTable(rows) {
   return `<section class="pipe-span-card pipe-span-detail-card">
-    <div class="pipe-span-detail-head"><h4>Detailed View</h4><span>${rows.length} rows · workbook-style method comparison</span></div>
+    <div class="pipe-span-detail-head"><h4>Detailed View</h4><span>${rows.length} rows · same-schedule catalog comparison (not the selected custom section)</span></div>
     <div class="pipe-span-detail-scroll"><table class="pipe-span-table pipe-span-detail-table">
       <thead><tr>${COLUMNS.map(([label]) => `<th>${label}</th>`).join('')}</tr></thead>
       <tbody>${rows.map((row) => `<tr>${COLUMNS.map(([, pick]) => `<td>${esc(pick(row))}</td>`).join('')}</tr>`).join('')}</tbody>

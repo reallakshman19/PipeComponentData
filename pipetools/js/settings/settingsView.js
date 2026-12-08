@@ -119,7 +119,7 @@ function bindSettingsEvents(host, actions, offsetsPayload) {
       patch[k] = el.value === 'true' ? true : el.value === 'false' ? false : el.value;
     });
     host.querySelectorAll('[data-span-default]').forEach((el) => {
-      patch.pipeSpanDefaults[el.dataset.spanDefault] = Number(el.value);
+      if(el.value.trim()!=='')patch.pipeSpanDefaults[el.dataset.spanDefault] = Number(el.value);
     });
     host.querySelectorAll('[data-bundle-default]').forEach((el) => {
       patch.bundleDefaults[el.dataset.bundleDefault] = Number(el.value);

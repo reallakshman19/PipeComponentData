@@ -37,7 +37,7 @@ jobs:
 
       - name: Run PipeTools Section Designer & Math Engine gates
         shell: bash
-        run: node --test gates/pipetools-agent-15-section-designer.gate.test.js gates/pipetools-agent-26-engine-validation.gate.test.js
+        run: node --test gates/pipetools-agent-15-section-designer.gate.test.js gates/pipetools-agent-26-engine-validation.gate.test.js tests/ir-engineering-corrections.test.mjs
 
       - name: Validate generated PipeTools DB index
         shell: bash
@@ -81,6 +81,8 @@ jobs:
           cp -R spl2-bundle/. _site/spl2-bundle/
           cp -R src/engine/. _site/src/engine/
           cp -R src/validation/. _site/src/validation/
+          mkdir -p _site/src/db
+          cp src/db/pipeGeometry.js _site/src/db/
           cp data/indexes/component-search.index.json _site/data/indexes/
           cp data/normalized/*.json _site/data/normalized/
           cp data/search/component-aliases.json _site/data/search/

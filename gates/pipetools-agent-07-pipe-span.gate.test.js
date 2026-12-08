@@ -43,8 +43,9 @@ test('native pipe span catalog exposes Excel schedule data and source name', () 
 
 test('calculation model matches uploaded Excel sample sheets', () => {
   for (const item of PIPE_SPAN_VALIDATION_CASES) {
-    const result = calculatePipeSpan(item.input);
-    for (const [key, expected] of Object.entries(item.expected)) near(result[key], expected);
+    // Historical workbook coefficients describe fixed-end behaviour, not the finite two-span beam.
+    const result = calculatePipeSpan({ ...item.input, beamMethod: 'FIXED' });
+    for (const [key, expected] of Object.entries(item.expected)) near(result[key.replace(/^continuous/, 'fixed')], expected);
   }
 });
 

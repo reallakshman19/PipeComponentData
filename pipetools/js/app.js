@@ -4,6 +4,7 @@ import { disposeBundleMain } from './bundle/bundleView.js';
 import { getDbFamilies, loadDbIndex } from './db/dbIndex.js';
 import { toBundleHandoff, toPipeSpanHandoff } from './handoff/pipeHandoff.js';
 import { loadComponentRows } from './loaders/componentLoader.js';
+import {createPipeSpanActions} from './pipeSpan/componentCatalog.js';
 import { applySearchResultToState, runPipeSpecSearch } from './pipespecAdapters.js';
 import { filterPipeSpecRows } from './pipespecFilters.js';
 import { actionFromFilterKey, createInitialPipeSpecState, reducePipeSpecState, selectedRowForId } from './pipespecState.js';
@@ -12,11 +13,12 @@ import { createSearchController } from './search/searchController.js';
 import { createInitialSectionDesignerState } from './sectionDesigner/state.js';
 import { applySectionDesignerAction, ensureSectionCatalogLoaded } from './sectionDesigner/ui.js';
 import { applyTheme, loadSettings, resetSettings as resetStoredSettings, saveSettings, toggleTheme as toggleStoredTheme } from './settings/settingsStore.js';
+import { createNetworkStressJobActions } from './network3d/stressJobActions.js';
+import { restoreEngineeringProjectState } from './network3d/projectStore.js';
 import { captureSessionSnapshot, restoreSessionOnBoot } from './storage/sessionRestore.js';
 import { updateUiScope } from './uiScopePatch.js';
 import { bindDelegatedCopyButtons } from './utils/copyHelper.js';
 import { applyValveCanvasPolicy } from './valveCanvasPolicy.js';
-
 const DATA_ROOT = '..';
 const DB_INDEX_URL = './data/db-index.json';
 const renderGuard = { active: false, queued: false, burst: 0 };
@@ -35,14 +37,13 @@ const state = {
   tablePrefs: { showAllColumns: initialSettings.tableShowAllColumns, compact: initialSettings.tableCompact, layout: initialSettings.pipeSpecLayout },
   spanInput: { ...DEFAULT_SPAN_INPUT, ...initialSettings.pipeSpanDefaults },
   bundleState: createInitialBundleState(initialSettings),
-  search: null, dbIndex: null, dbFamilies: [], currentDbFamily: null,
+  search: null, dbLoadIssues: {}, dbIndex: null, dbFamilies: [], currentDbFamily: null,
   loadedComponent: null, loadingComponent: null, allRows: [], rows: [],
   selectedId: null, selectedRow: null,
-  pipeCatalogRows: [], flangeCatalogRows: [], sectionCatalogLoaded: false,
+  pipeCatalogRows: [], flangeCatalogRows: [], sectionCatalogLoaded: false,spanComponentRows:[],spanComponentLoading:false,
   sectionDesigner: createInitialSectionDesignerState('default'),
-  network3d: { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '' },
+  network3d: { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '', ...restoreEngineeringProjectState() },
 };
-
 function applyPrefsSnapshot(next, spanBase = state.spanInput) {
   applyTheme(next.theme);
   state.settings = next;
@@ -57,7 +58,7 @@ const actions = {
     state.activeModule = name;
     syncStateFromPipeSpec();
     persistSession();
-    if (name === 'Section Designer' || name === '3D Stress & Network') void ensureSectionCatalogLoaded(state, DATA_ROOT, requestRender);
+    if (name === 'Section Designer' || name === '3D Stress & Network' || name === '2D Bundle Calc' || name === 'Pipe Span') void ensureSectionCatalogLoaded(state, DATA_ROOT, requestRender);
     requestRender();
   },
   setFilter(key, value) {
@@ -97,16 +98,7 @@ const actions = {
   toggleTableCols() { state.tablePrefs.showAllColumns = !state.tablePrefs.showAllColumns; requestRender(); },
   toggleTableDensity() { state.tablePrefs.compact = !state.tablePrefs.compact; requestRender(); },
   setPipeSpecLayout(layout) { state.tablePrefs.layout = layout; requestRender(); },
-  updateSpanInput(next) {
-    const merged = { ...state.spanInput, ...next };
-    if (JSON.stringify(merged) === JSON.stringify(state.spanInput)) return;
-    state.spanInput = merged;
-    requestRender();
-  },
-  clearSpanHandoff() {
-    state.spanInput = { ...DEFAULT_SPAN_INPUT, ...state.settings.pipeSpanDefaults };
-    requestRender();
-  },
+  ...createPipeSpanActions(state,DATA_ROOT,requestRender,DEFAULT_SPAN_INPUT),
   updateBundleState(updater) {
     state.bundleState = typeof updater === 'function' ? updater(state.bundleState) : { ...state.bundleState, ...updater };
     requestRender();
@@ -124,7 +116,8 @@ const actions = {
   },
   handoffToBundle(row) {
     const handoff = toBundleHandoff(row);
-    if (!handoff.ok) return;
+    if (!handoff.ok) { state.handoffWarning = handoff.reason; requestRender(); return; }
+    state.handoffWarning = null;
     state.bundleState = hydrateBundleFromHandoff(state.bundleState, handoff);
     actions.setModule('2D Bundle Calc');
   },
@@ -149,10 +142,7 @@ const actions = {
     state.sectionDesigner = applySectionDesignerAction(state, action);
     requestRender();
   },
-  updateNetwork3d(patch) {
-    state.network3d = { ...state.network3d, ...(patch || {}) };
-    requestRender();
-  },
+  ...createNetworkStressJobActions(state,requestRender),
   applySearchFacet(key, value, token) { searchController.applyFacet(key, value, token); },
   removeSearchFacet(key) { searchController.removeFacet(key); },
   clearSearchOnly() { void searchController.executeSearch('', false); },
@@ -193,6 +183,7 @@ async function start() {
     setPipeSpecState: (next) => { pipeSpecState = next; },
     reducePipeSpecState, searchController, loadFamilyRows, applyFilters, syncStateFromPipeSpec, requestRender,
   });
+  if(['Pipe Span','Section Designer','3D Stress & Network','2D Bundle Calc'].includes(state.activeModule))void ensureSectionCatalogLoaded(state,DATA_ROOT,requestRender);
 }
 
 async function setComponent(value, force = false) {
@@ -222,7 +213,9 @@ async function setComponent(value, force = false) {
 }
 
 async function loadFamilyRows(component) {
-  return (await loadComponentRows(component, { root: DATA_ROOT, dbIndex: state.dbIndex })).rows;
+  const result = await loadComponentRows(component, { root: DATA_ROOT, dbIndex: state.dbIndex });
+  state.dbLoadIssues[component] = result.issues || [];
+  return result.rows;
 }
 
 function applyFilters() {

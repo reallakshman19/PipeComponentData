@@ -53,7 +53,9 @@ export function renderDashboards(state, actions) {
   }
   const family = currentFamily(state);
   renderDbCoverageStrip(state.dbIndex);
-  host.innerHTML = `${renderSearchStrip(state)}${componentTypeStrip(state, family)}${configStrip(state, family)}`;
+  const issues = state.dbLoadIssues?.[state.filters.component] || [];
+  const warning = [...issues.map(i=>i.message), state.handoffWarning].filter(Boolean).map(w=>`<p class="warn" role="status">${esc(w)}</p>`).join('');
+  host.innerHTML = `${warning}${renderSearchStrip(state)}${componentTypeStrip(state, family)}${configStrip(state, family)}`;
   bindSearchStripActions(host, actions);
   document.querySelectorAll('#dashboard-zone [data-card], #db-health-chip [data-card]').forEach((button) => {
     button.addEventListener('click', () => actions.setFilter(button.dataset.group, button.dataset.card));

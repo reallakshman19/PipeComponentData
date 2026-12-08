@@ -18,7 +18,7 @@ export function createInitialBundleState(settings = {}) {
     frictionFactor: def.frictionFactor,
     designFactor: def.designFactor,
     windForce: isSI ? def.windForce : round(def.windForce / 4.88243, 2),
-    freqFactorC: def.freqFactorC,
+    freqFactorC: def.freqFactorC,rackAllowableStressPsi:def.rackAllowableStressPsi,rackMinFrequencyHz:def.rackMinFrequencyHz,
   };
 
   nextRackId = 1;
@@ -42,6 +42,7 @@ export function createInitialBundleState(settings = {}) {
     },
     rackRows: [createRackRow({ units, mat })],
     simpHeader: {
+      startRestraint:'ANCHOR',endRestraint:'ANCHOR',
       temp: isSI ? 104.4 : 220,
       nps: '10',
       sch: 'STD',
@@ -102,6 +103,7 @@ export function toggleBundleUnits(state, nextUnits) {
   const loop = {
     ...state.loop,
     temp: convertValue(state.loop.temp, 'temp', toSI, 1),
+    ...(state.loop.installTemp!=null?{installTemp:convertValue(state.loop.installTemp,'temp',toSI)}:{}),
     stress: convertValue(state.loop.stress, 'stress', toSI, toSI ? 1 : 0),
     s: convertValue(state.loop.s, 'lenLg', toSI, toSI ? 3 : 1),
     g: convertValue(state.loop.g, 'lenLg', toSI, toSI ? 3 : 1),

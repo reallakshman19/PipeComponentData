@@ -1,11 +1,11 @@
 import { NMM_PER_INLBF, N_PER_LBF, PSI_TO_MPA, UNIT_CONTRACTS } from '../units.js';
 import { resolveFlangePressureBasis } from '../props/catalogBridge.js';
 import { solveSpatialFrameKernel } from '../frame/solveSpatialFrame.js';
-import { combineWrenches, fromFrameReaction, toNozzleLoads } from './wrench3d.js';
+import { combineWrenches, fromFrameReaction, fromFrameMemberEnd, toNozzleLoads } from './wrench3d.js';
 import { flangeScreen, mistShell, vendorInteraction } from './nozzleEval.js';
 
-export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {} } = {}) {
-  const frames = Object.create(null);
+export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {}, solvedFrames = {} } = {}) {
+  const frames = Object.assign(Object.create(null),solvedFrames);
   const connections = Object.create(null);
   const warnings = [];
   const baseSettings = { ...(project.frameSettings || {}) };
@@ -15,7 +15,7 @@ export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {
       warnings.push('Duplicate or missing frame case ID.');
       continue;
     }
-    frames[c.id] = solveSpatialFrameKernel(geometry, { ...baseSettings, ...(c.settings || {}) });
+    try{frames[c.id]=solveSpatialFrameKernel(geometry,{...baseSettings,...c.settings});}catch(e){frames[c.id]={status:'UNDEFINED',warnings:[e.message]};warnings.push(c.id+': '+e.message);}
   }
 
   for (const conn of (project.connections || [])) {
@@ -24,18 +24,21 @@ export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {
       continue;
     }
     const records = Object.create(null);
-    connections[conn.id] = { id: conn.id, nodeId: conn.nodeId, records };
+    connections[conn.id] = { id: conn.id, nodeId: conn.nodeId,memberId:conn.memberId??null,memberEnd:conn.memberEnd??null,records };
     for (const combo of (conn.combinations || [])) {
       try {
         if (!combo?.id || Object.hasOwn(records, combo.id)) throw new Error('Duplicate or missing combination ID.');
         const point = conn.pointMm;
         const terms = (combo.terms || []).map((t) => ({
           factor: t.factor ?? 1,
-          wrench: t.frameCase ? fromFrameReaction(frames[t.frameCase], geometry, conn.nodeId) : t.wrench,
+          wrench:t.frameCase?(conn.memberId?fromFrameMemberEnd(frames[t.frameCase],geometry,conn.memberId,conn.memberEnd):fromFrameReaction(frames[t.frameCase],geometry,conn.nodeId)):t.wrench,
         }));
+        const referenced=(combo.terms??[]).filter(t=>t.frameCase);
+        const nonlinear=referenced.some(t=>frames[t.frameCase]?.results?.contactHistory);
+        if(nonlinear&&(referenced.length>1||referenced.some(t=>(t.factor??1)!==1))&&combo.purpose!=='SIGNED_RANGE')throw Error('Nonlinear operating loads must come from a solved combined case, not reaction superposition. Use SIGNED_RANGE only for differences.');
         const wrench = combineWrenches(terms, point);
         const local = toNozzleLoads(wrench, point, conn.orientation);
-        const vendor = vendorInteraction(local, conn.allowables, combo.interactionMethod ?? conn.interactionMethod ?? 'max');
+        const vendor = vendorInteraction(local, combo.allowables??conn.allowables, combo.interactionMethod ?? conn.interactionMethod ?? 'max');
         const imp = { F_r: local.F_r / N_PER_LBF, M_l: local.M_l / NMM_PER_INLBF, M_c: local.M_c / NMM_PER_INLBF };
         const sh = conn.shell;
         const mist = sh ? mistShell({
@@ -62,9 +65,10 @@ export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {
         const incomplete = Object.entries(checks)
           .filter(([, ck]) => ['UNDEFINED', 'PARTIAL'].includes(ck.status) || (ck.missing?.length ?? 0) > 0)
           .map(([k]) => k);
+        if(project.requireAllowableSource&&!String(combo.allowableSource??conn.allowableSource??'').trim())incomplete.push('vendorAllowableSource');
         const anyExceed = vendor.status === 'EXCEEDS' || mist?.status === 'EXCEEDS' || flange?.legacyStatus === 'EXCEEDS' || flange?.equivalentPressureStatus === 'EXCEEDS';
         records[combo.id] = {
-          id: combo.id,
+          id: combo.id,loadBasis:'STRUCTURAL_WRENCH_ONLY; PRESSURE MEMBRANE TRACTION NOT ADDED',allowableSource:combo.allowableSource??conn.allowableSource??null,combinationPurpose:combo.purpose??'PHYSICAL_LOAD',
           status: anyExceed ? 'FAILED' : incomplete.length ? 'PARTIAL' : 'CALCULATED',
           checks, incomplete, wrench, local, vendor, mist, flange, flangeBasis: basis,
         };

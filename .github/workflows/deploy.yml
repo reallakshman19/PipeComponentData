@@ -78,6 +78,8 @@ jobs:
           cp -R spl2-bundle/. _site/spl2-bundle/
           cp -R src/engine/. _site/src/engine/
           cp -R src/validation/. _site/src/validation/
+          mkdir -p _site/src/db
+          cp src/db/pipeGeometry.js _site/src/db/
           cp data/indexes/component-search.index.json _site/data/indexes/
           cp data/normalized/*.json _site/data/normalized/
           cp data/search/component-aliases.json _site/data/search/
@@ -94,6 +96,7 @@ jobs:
           test -f _site/pipetools/data/search-index.json
           test -f _site/pipetools/data/dxf-symbol-offsets.json
           test -f _site/pipetools/js/app.js
+          test -f _site/src/db/pipeGeometry.js
           test -f _site/pipetools/js/mobileViewBridge.js
           test -f _site/pipetools/js/storage/hudStateStore.js
           test -f _site/pipetools/js/utils/copyHelper.js

@@ -33,11 +33,11 @@ export function renderBundleInfo(host, state = {}, actions = {}) {
 
 export function renderBundleMain(state, actions = {}, host = document.getElementById('module-stage')) {
   if (!host || !state?.bundleState) return;
-  const bState = state.bundleState;
+  const bState = {...state.bundleState,pipeCatalogRows:state.pipeCatalogRows||[]};
   const tab = bState.activeSubTab || 'loop';
   const tabMeta = BUNDLE_SUBTABS.find((t) => t.id === tab) ?? BUNDLE_SUBTABS[0];
   const solved = solveActiveTab(tab, bState);
-  pushDiagnostic(bState, tabMeta.label, solved);
+  pushDiagnostic(state.bundleState, tabMeta.label, solved);
 
   const navHtml = BUNDLE_SUBTABS.map((t) => `<button class="bundle-nav-btn ${t.id === tab ? 'active' : ''}" type="button" data-bundle-nav="${t.id}"><span>${esc(t.label)}</span></button>`).join('');
   const sdLines = state.sectionDesigner?.lines || [];
@@ -136,10 +136,6 @@ function bindLoopInputs(host, actions) {
       const k = el.dataset.loopField;
       patch[k] = el.tagName === 'SELECT' ? el.value : Number(el.value);
     });
-    if (patch.nps) {
-      const valid = scheduleListForNps(patch.nps);
-      if (valid.length && !valid.includes(patch.sch)) patch.sch = valid.includes('STD') ? 'STD' : valid[0];
-    }
     actions.updateBundleState?.((prev) => ({ ...prev, loop: { ...prev.loop, ...patch } }));
   };
   host.querySelector('#loop_btn_run')?.addEventListener('click', applyLoop);
@@ -164,10 +160,6 @@ function bindRackInputs(host, bState, actions) {
       rackRows: prev.rackRows.map((row) => {
         if (row.id !== id) return row;
         const next = { ...row, [field]: val };
-        if (field === 'nps') {
-          const valid = scheduleListForNps(val);
-          next.sch = valid.includes('STD') ? 'STD' : (valid[0] ?? row.sch);
-        }
         return next;
       }),
     }));
@@ -185,10 +177,6 @@ function bindSimpInputs(host, bState, actions) {
     const val = el.tagName === 'SELECT' ? el.value : Number(el.value);
     actions.updateBundleState?.((prev) => {
       const next = { ...prev.simpHeader, [field]: val };
-      if (field === 'nps') {
-        const valid = scheduleListForNps(val);
-        next.sch = valid.includes('STD') ? 'STD' : (valid[0] ?? next.sch);
-      }
       return { ...prev, simpHeader: next };
     });
   }));
