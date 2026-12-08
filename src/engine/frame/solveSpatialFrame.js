@@ -156,7 +156,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     engineeringLevel: 'LINEAR_ELASTIC_FRAME',
     unitSystem: UNIT_CONTRACTS.METRIC_FRAME,
     status: explicit.warnings.length || missingThermalMembers.length || incompleteWind || incompletePressure || thrust.warnings.length || !contact.converged || Object.values(rigidMass).some(m=>m.steelKg==null) ? 'PARTIAL' : 'CALCULATED',
-    workDone,
+    workDone, strainEnergyNmm:workDone,
     loadScale: Math.max(maxLoad, massKg * 9.81, 1),
     residualMetrics: { freeResidualMax, globalEquilibrium: balance },
     warnings: [...new Set(warnings)],
@@ -171,6 +171,11 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
 }
 
 export function solveSpatialFrameKernel(geometry,settings={}){
+ // Preserve explicit factor overrides, but honour the existing direct load-case contract.
+ // This is input normalization, not a new analysis method.
+ settings={...settings,
+  caseMechanicalFactor:settings.caseMechanicalFactor??(settings.loadCase==='THERMAL_ONLY'?0:1),
+  caseThermalFactor:settings.caseThermalFactor??(settings.loadCase==='MECHANICAL_ONLY'?0:1)};
  const prepared=prepareComponentMesh(geometry,settings);
  const out=solvePreparedSpatialFrame(prepared.geometry,{...settings,pressureGeometry:prepared.pressureGeometry});
  out.warnings=[...new Set([...out.warnings,...prepared.warnings,...(geometry.warnings??[]),...(geometry.errors??[])])];

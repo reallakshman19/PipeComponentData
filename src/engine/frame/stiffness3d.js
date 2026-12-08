@@ -91,9 +91,9 @@ export function resolveSegmentMechanics(seg, L, settings = {}) {
     throw new Error(`Invalid or unavailable mechanical properties on segment ${seg.id || '?'} (material ${seg.material ?? 'Carbon Steel'}); supply elastic/shear modulus and valid stiffness properties.`);
   }
   const taper=sec.taper?taperFlexibility(sec.taper.start,sec.taper.end,L,E,G,sec.factor,flex):null;
-  const EA = taper?.EA??E * sec.A * sec.factor;
+  let EA = taper?.EA??E * sec.A * sec.factor;
   const EI = (E * sec.I * sec.factor) / flex;
-  const GJ = taper?.GJ??G * sec.J * sec.factor;
+  let GJ = taper?.GJ??G * sec.J * sec.factor;
   const df=meta.bendFactors??null;
   let directional=null;
   if(df){
@@ -101,8 +101,19 @@ export function resolveSegmentMechanics(seg, L, settings = {}) {
     if(![ki,ko].every(v=>Number.isFinite(v)&&v>0)||!meta.localPlaneNormal||taper)throw Error('Directional bend flexibility requires a bend plane and positive factors on '+seg.id);
     directional={EIz:E*sec.I*sec.factor/ki,EIy:E*sec.I*sec.factor/ko};
   }
+  // Finite body stiffness is an explicit source input, not a surrogate for a rigid link.
+  const body=meta.componentStiffness,bodyWarnings=[];
+  if(body!=null){
+    const keys=['EA_N','EIy_Nmm2','EIz_Nmm2','GJ_Nmm2'];
+    if(taper)bodyWarnings.push('Explicit constant component stiffness cannot replace variable tapered-section stiffness; tapered mechanics retained.');
+    else if(typeof body!=='object'||keys.some(k=>body[k]!=null&&(!Number.isFinite(body[k])||body[k]<=0)))bodyWarnings.push('Invalid explicit component stiffness; nominal section mechanics retained for this calculation.');
+    else {
+      EA=body.EA_N??EA;GJ=body.GJ_Nmm2??GJ;
+      directional={EIy:body.EIy_Nmm2??directional?.EIy??EI,EIz:body.EIz_Nmm2??directional?.EIz??EI};
+    }
+  }
   const modulusBasis=settings.comparisonModulusMPa!=null?'COMMON_REFERENCE_MODULUS':supplied(explicitE)?'USER_OVERRIDE':th.modulusBasis;
   const expansionBasis=settings.thermalEnabled===false?'DISABLED':missingThermal?'UNAVAILABLE':supplied(explicitStrain)?'USER_OVERRIDE':th.expansionBasis;
   const materialWarnings=th.warnings.filter(w=>!(supplied(explicitE)&&w.startsWith('Elastic modulus unavailable'))&&!((supplied(explicitStrain)&&!missingThermal||settings.thermalEnabled===false)&&w.startsWith('Differential thermal expansion unavailable')));
-  return {sec,E,G,strain,pressure,pressureStrain,thermalStrain,pressureIncomplete:pressureResult.incomplete,pressureWarnings:pressureResult.warnings,missingThermal,resolvedStrain:missingThermal?null:resolvedStrain,flex,EA,EI,GJ,directional,bending:taper?.bending??null,mass,materialWarnings,materialBasis:modulusBasis===expansionBasis?modulusBasis:'MIXED',modulusBasis,expansionBasis};
+  return {sec,E,G,strain,pressure,pressureStrain,thermalStrain,pressureIncomplete:pressureResult.incomplete,pressureWarnings:pressureResult.warnings,missingThermal,resolvedStrain:missingThermal?null:resolvedStrain,flex,EA,EI,GJ,directional,bending:taper?.bending??null,mass,materialWarnings:[...materialWarnings,...bodyWarnings],materialBasis:modulusBasis===expansionBasis?modulusBasis:'MIXED',modulusBasis,expansionBasis};
 }

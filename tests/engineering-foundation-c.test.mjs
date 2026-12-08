@@ -99,7 +99,8 @@ test('two equal spans use physical deflection and moment coefficients',()=>{
  const t=(1+Math.sqrt(33))/16,c=t/48-t**3/16+t**4/24;
  near(r.maxDeflectionMm,c*1000**4/1e10);
  const cases=spanCases({odMm:200},100,{youngsModulusNmm2:200000,allowableDeflectionMm:5,allowableStressNmm2:100},1000);
- near(cases.twoSpanStressM,cases.simplyStressM);near(cases.continuousStressM/cases.twoSpanStressM,Math.sqrt(1.5));
+ // Two equal uniformly loaded spans and a simply supported span have |M|max=wL²/8. Fixed ends use wL²/12.
+ near(cases.continuousStressM,cases.simplyStressM);near(cases.fixedStressM/cases.continuousStressM,Math.sqrt(1.5));
 });
 
 
@@ -187,4 +188,36 @@ test('IR static: rack and span keep exact source geometry and source dry mass di
 
 test('Network projection inherits omitted axes from the source and preserves explicit zero',()=>{
  const p=networkCaseSpec({cases:[{id:'O',az:0,ay:12}],range:{from:'',to:''}},geom,{accelerationMmS2:[100,200,-9000]});assert.deepEqual(p.cases[0].settings.accelerationMmS2,[100,12,0]);
+});
+
+
+// Independent direct-route mechanics: no dependence on producer fixture values.
+test('IR C2: direct static case factors isolate imposed thermal, force and pressure inputs',()=>{
+ const A=Math.PI*(100**2-90**2)/4,E=200000,L=1000,F=1000,eps=.001;
+ const model={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:L,y:0,z:0,restraint:'FREE',meta:{loads:{x:F}}}],segments:[{id:'P',type:'PIPE',startNodeId:'A',endNodeId:'B',diameter:100,thickness:5,meta:{modulusMPa:E,shearModulusMPa:80000,thermalStrain:eps}}]};
+ const base={accelerationMmS2:[0,0,0]},before=JSON.stringify(model);
+ for(const linearSolver of ['dense','sparse']){
+  const mech=solveSpatialFrameKernel(model,{...base,linearSolver,loadCase:'MECHANICAL_ONLY'}),therm=solveSpatialFrameKernel(model,{...base,linearSolver,loadCase:'THERMAL_ONLY'}),both=solveSpatialFrameKernel(model,{...base,linearSolver});
+  near(mech.results.nodeResults.B.displacement[0],F*L/(E*A));near(therm.results.nodeResults.B.displacement[0],eps*L);near(both.results.nodeResults.B.displacement[0],F*L/(E*A)+eps*L);
+  near(mech.results.nodeResults.A.reaction[0],-F);near(therm.results.nodeResults.A.reaction[0],0);
+  near(mech.strainEnergyNmm,F*F*L/(2*E*A));near(therm.strainEnergyNmm,0);
+  const fixed=solveSpatialFrameKernel({...model,nodes:[model.nodes[0],{...model.nodes[1],restraint:'ANCHOR',meta:{}}]},{...base,linearSolver,loadCase:'THERMAL_ONLY'});
+  near(fixed.results.nodeResults.A.reaction[0],E*A*eps);near(fixed.results.nodeResults.B.reaction[0],-E*A*eps);
+  near(fixed.strainEnergyNmm,E*A*eps*eps*L/2);
+  const closed={internalMPa:10,externalMPa:0,axialBasis:'CLOSED_END_EXTENSION'},pressure=solveSpatialFrameKernel({...model,nodes:[model.nodes[0],{...model.nodes[1],meta:{}}]},{...base,linearSolver,loadCase:'MECHANICAL_ONLY',pressure:closed});
+  near(pressure.results.nodeResults.B.displacement[0],L*.4*10*45**2/(50**2-45**2)/E);
+ }
+ assert.equal(JSON.stringify(model),before);
+});
+test('IR C2: legacy directional body and finite axial stiffness are actually used',()=>{
+ const A=Math.PI*(100**2-90**2)/4,I=Math.PI*(100**4-90**4)/64,E=200000,L=1000,F=1000;
+ const nodes=[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:L,y:0,z:0,restraint:'FREE',meta:{loads:{x:F,y:F}}}];
+ const m={id:'P',type:'VALVE',startNodeId:'A',endNodeId:'B',diameter:100,thickness:5,meta:{modulusMPa:E,shearModulusMPa:80000,thermalStrain:0,componentStiffness:{EA_N:1e7,EIy_Nmm2:2e10,EIz_Nmm2:3e10,GJ_Nmm2:4e10}}};
+ const opt={accelerationMmS2:[0,0,0]},r=solveSpatialFrameKernel({unit:'mm',nodes,segments:[m]},opt);
+ near(r.results.nodeResults.B.displacement[0],F*L/1e7);near(r.results.nodeResults.B.displacement[1],F*L**3/(3*3e10));
+ near(r.results.nodeResults.A.reaction[0],-F);near(r.results.nodeResults.A.reaction[5],-F*L);
+ const legacy={...m,type:'ELBOW',meta:{modulusMPa:E,shearModulusMPa:80000,thermalStrain:0,localZDirection:[0,0,1],fittingProperties:{inPlaneFlexibility:3,outOfPlaneFlexibility:2,inPlaneSif:4,outOfPlaneSif:5}}};
+ const bend=solveSpatialFrameKernel({unit:'mm',nodes,segments:[legacy]},opt);
+ near(bend.results.nodeResults.B.displacement[1],3*F*L**3/(3*E*I));
+ near(bend.results.elementResults.P.sectionRecovery.governingIntensified.intensifiedEquivalentStressMPa,F/A+4*F*L/(I/50));
 });

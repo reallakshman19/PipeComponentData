@@ -11,15 +11,29 @@ const index = JSON.parse(fs.readFileSync(new URL('../pipetools/data/db-index.jso
 const raw = family => index.families.find(f => f.family === family).repositoryPaths.flatMap(p =>
   JSON.parse(fs.readFileSync(new URL('../' + p, import.meta.url))).rows);
 test('runtime catalog counts and duplicate precedence reconcile all packs', () => {
-  let count = 0;
+  // Reconstruct membership from the committed normalized directory, independently of the index.
+  const names=fs.readdirSync(new URL('../data/normalized/',import.meta.url)).filter(n=>n.endsWith('.json')).sort();
+  const prefixes={PIPE:'pipes',VALVE:'valves',FLANGE:'flanges',FITTING:'fittings',GASKET:'gaskets',LINE_BLANK:'lineblanks',SUPPORT:'supports',REDUCER:'reducers',OLET:'olets'};
+  assert.deepEqual(index.families.map(f=>f.family).sort(),Object.keys(prefixes).sort());
+  const owned=new Set(),all=new Set(),details=[];
   for (const f of index.families) {
-    const input = raw(f.family), rows = canonicalCatalogRows(input);
-    assert.equal(rows.length, f.rowCount);
-    const expected = new Map(input.map(row => [row.id, row]));
-    for (const row of rows) assert.equal(row, expected.get(row.id));
-    count += rows.length;
+    const files=names.filter(n=>new RegExp('^'+prefixes[f.family]+'(?:[.-]|$)').test(n));
+    for(const n of files)owned.add(n);
+    // Main's expanded gasket pack replaces, rather than combines with, the legacy pack.
+    const selected=f.family==='GASKET'&&files.includes('gaskets-expanded.json')?files.filter(n=>n!=='gaskets.json'):files;
+    const paths=selected.map(n=>'data/normalized/'+n);
+    assert.deepEqual(f.repositoryPaths,paths,f.family+' pack membership');
+    const input=paths.flatMap(p=>JSON.parse(fs.readFileSync(new URL('../'+p,import.meta.url))).rows);
+    assert.ok(input.every(row=>typeof row.id==='string'&&row.id.length>0),f.family+' explicit identities');
+    const expected=new Map(input.map(row=>[row.id,row])),rows=canonicalCatalogRows(input);
+    assert.equal(rows.length,expected.size);assert.equal(rows.length,f.rowCount);
+    assert.deepEqual(rows.map(row=>row.id),[...expected.keys()]);
+    for(const row of rows){assert.equal(row,expected.get(row.id));assert.ok(!all.has(row.id),'Cross-family ID collision '+row.id);all.add(row.id);}
+    details.push({family:f.family,packs:paths.length,raw:input.length,canonical:expected.size,duplicates:input.length-expected.size});
   }
-  assert.equal(count, 8749);
+  assert.deepEqual([...owned].sort(),names,'Every normalized pack is accounted for');
+  assert.equal(all.size,details.reduce((sum,f)=>sum+f.canonical,0));
+  console.log('Canonical source census: '+JSON.stringify(details)+' total='+all.size);
 });
 test('NPS16 schedule identity matches actual DB in engine and UI', () => {
   const assets = { pipeRows: canonicalCatalogRows(raw('PIPE')) };

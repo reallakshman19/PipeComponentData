@@ -12,6 +12,24 @@ const mul=(a,s)=>a.map(v=>v*s);
 const norm=v=>Math.hypot(...v);
 const xyz=n=>[n.x,n.y,n.z];
 const point=(id,p,meta={})=>({id,x:p[0],y:p[1],z:p[2],restraint:'FREE',meta});
+// Main stored center-only bends as minor arcs. Derive the unique oriented
+// minor-arc plane for that specific legacy contract; never override explicit arcs.
+function normalizePhysicalInput(member,a,b,warnings){
+ const meta={...member.meta},legacy=meta.fittingProperties;
+ if(!meta.localPlaneNormal&&meta.localZDirection)meta.localPlaneNormal=meta.localZDirection;
+ if(!meta.bendFactors&&legacy&&['inPlaneFlexibility','outOfPlaneFlexibility','inPlaneSif','outOfPlaneSif'].some(k=>legacy[k]!=null)){
+  meta.bendFactors={flexibilityInPlane:legacy.inPlaneFlexibility,flexibilityOutOfPlane:legacy.outOfPlaneFlexibility,sifInPlane:legacy.inPlaneSif,sifOutOfPlane:legacy.outOfPlaneSif,source:legacy.source??null};
+ }
+ const arc=meta.arc;
+ if(arc&&arc.normal==null&&arc.sweepRad==null&&vec(arc.centerMm)&&a&&b){
+  const u=sub(xyz(a),arc.centerMm),v=sub(xyz(b),arc.centerMm),R=norm(u),N=cross(u,v),n=norm(N);
+  if(R>0&&Math.abs(norm(v)-R)<=Math.max(1e-5,R*1e-7)&&n>1e-10*R*R){
+   meta.arc={...arc,normal:mul(N,1/n),sweepRad:Math.atan2(n,dot(u,v))};
+   warnings.push(member.id+': center-only legacy bend interpreted as the minor arc, matching Main convention.');
+  }
+ }
+ return {...member,meta};
+}
 export function prepareComponentMesh(geometry,settings={}){
  const nodes=(geometry.nodes??[]).map(n=>({...n,meta:{...n.meta}})),segments=[],sourceSegments=[],map={},warnings=[];
  let incompleteMass=false;
@@ -25,7 +43,8 @@ export function prepareComponentMesh(geometry,settings={}){
   const member={...source,type:String(source.type??'PIPE').toUpperCase()},interval=member.meta?.sourceInterval;
   const resolved=applyMemberCatalogSection(interval&&member.meta?.useCatalogSection===true?parentMember(member):member,settings.componentRows??[]);
   const parent=interval&&member.meta?.useCatalogSection===true?{...resolved.member,meta:{...resolved.member.meta,sourceSection:sectionBasis(resolved.member)}}:resolved.member;
-  const original=interval&&member.meta?.useCatalogSection===true?sliceSection(parent,...interval):parent;
+  const sectioned=interval&&member.meta?.useCatalogSection===true?sliceSection(parent,...interval):parent;
+  const original=normalizePhysicalInput(sectioned,byId.get(sectioned.startNodeId),byId.get(sectioned.endNodeId),warnings);
   sourceSegments.push(original);warnings.push(...resolved.warnings);
   const a=byId.get(original.startNodeId),b=byId.get(original.endNodeId),safe=a&&b?sanitizePhysicalOptions(original,a,b,settings):{member:original,warnings:[],partial:false};
   warnings.push(...safe.warnings);incompleteMass ||= safe.partial;
