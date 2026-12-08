@@ -37,7 +37,7 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
   const leftSup = startMm + Math.min(spanMm * 0.1, Math.max(500, (x1 - startMm) / 2));
   const rightSup = startMm + spanMm - Math.min(spanMm * 0.1, Math.max(500, (startMm + spanMm - x2) / 2));
 
-  const rawPts = Math.abs(hMm) >= 1
+  let rawPts = Math.abs(hMm) >= 1
     ? [
       [startMm, baseX, 'ANCHOR', `A-${Math.round(startMm)}`],
       [leftSup, baseX, 'SUPPORT', `S-${Math.round(leftSup)}`],
@@ -54,6 +54,25 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
       [rightSup, baseX, 'SUPPORT', `S-${Math.round(rightSup)}`],
       [startMm + spanMm, baseX, 'ANCHOR', `A-${Math.round(startMm + spanMm)}`],
     ];
+  const warnings=[];
+  const stations=bay.supportStationsFt??g.supportStationsFt;
+  if(Array.isArray(stations)){
+    rawPts=rawPts.filter(p=>p[2]!=='SUPPORT');
+    const valid=[];
+    for(const v of stations){
+      if(!Number.isFinite(v)||v<=0||v*MM_PER_FT>=spanMm){warnings.push('Support station '+v+' ft is outside the open bay interval; not applied.');continue;}
+      const x=startMm+v*MM_PER_FT;
+      if(!valid.some(s=>Math.abs(s-x)<1e-6))valid.push(x);
+    }
+    for(const x of valid.sort((a,b)=>a-b)){
+      const tag='S-'+Number(x.toFixed(6));
+      const at=rawPts.findIndex(p=>Math.abs(p[0]-x)<1e-6&&Math.abs(p[1]-baseX)<1e-6);
+      if(at>=0){rawPts[at]=[x,baseX,'SUPPORT',tag];continue;}
+      const i=rawPts.findIndex((p,i)=>i>0&&Math.abs(p[1]-baseX)<1e-6&&Math.abs(rawPts[i-1][1]-baseX)<1e-6&&x>rawPts[i-1][0]&&x<p[0]);
+      if(i<0){warnings.push('Support station '+((x-startMm)/MM_PER_FT)+' ft does not intersect the baseline pipe route; not applied.');continue;}
+      rawPts.splice(i,0,[x,baseX,'SUPPORT',tag]);
+    }
+  }else warnings.push('Legacy generated support positions; supply actual bay support stations for physical rack load schedules.');
   const pts = rawPts.filter((p, i) => i === 0 || Math.hypot(p[0] - rawPts[i - 1][0], p[1] - rawPts[i - 1][1]) >= 1e-3);
 
   const props = {
@@ -105,5 +124,5 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
     });
   }
 
-  return { unit: 'mm', nodes, segments, baySpanMm: spanMm, startMm, endMm: startMm + spanMm };
+  return { unit: 'mm', nodes, segments, baySpanMm: spanMm, startMm, endMm: startMm + spanMm,warnings };
 }

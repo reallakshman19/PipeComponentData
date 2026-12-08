@@ -29,10 +29,12 @@ export function solveRackProjectKernel(project = {}, assets = {}) {
   for (const bay of bays) {
     const baySpanFt = Number(bay.spanFt);
     const loopRes = solvePipeRackKernel(lines, { ...g, anchorDistanceFt: baySpanFt }, g.methodology ?? 'GUIDED_CANTILEVER', {}, assets);
+    warnings.push(...(loopRes.diagnostics??[]).map(d=>d.message));
     const bayLines = [];
     for (const item of loopRes.lines) {
       const pos = layout.layout.find((p) => p.id === item.id && !p.isFutureSlot);
       if (!pos){warnings.push(item.id+' / '+bay.id+': no rack position; bay geometry unavailable.');continue;}
+      if(!Number.isFinite(item.dimensions.H_ft)||!Number.isFinite(item.dimensions.W_ft)){warnings.push(item.id+' / '+bay.id+': loop geometry unresolved; enter explicit height (zero for straight run) and width.');continue;}
       const wMm = item.dimensions.W_ft * MM_PER_FT;
       const hMm = item.dimensions.H_ft * MM_PER_FT;
       const geom = projectRackLineToCanonical(item, {
@@ -41,8 +43,9 @@ export function solveRackProjectKernel(project = {}, assets = {}) {
         globalSettings: g, assets,
       });
       if (!geom){warnings.push(item.id+' / '+bay.id+': pipe section unavailable; bay geometry not generated.');continue;}
+      warnings.push(...(geom.warnings??[]).map(w=>item.id+' / '+bay.id+': '+w));
       bayLines.push({ id: item.id, bayId: bay.id, tier: pos.tier, widthMm: wMm, heightMm: hMm, baselineMm: pos.x_mm, elevationMm: pos.y_mm, requiredLengthFt: item.dimensions.L_req_ft });
-      const target = geometries[item.id] ??= { unit: 'mm', nodes: [], segments: [] };
+      const target = geometries[item.id] ??= { unit: 'mm', nodes: [], segments: [],warnings:[] };target.warnings.push(...(geom.warnings??[]));
       const existingEnd = target.nodes.at(-1);
       if (!existingEnd) {
         target.nodes.push(...geom.nodes);
@@ -92,7 +95,7 @@ export function solveRackProjectKernel(project = {}, assets = {}) {
   const totalMassKg = Object.values(frameResults).reduce((s, r) => s + (r.results?.totalMassKg ?? 0), 0);
   const totalSupportForceN = Object.values(supportGroups).reduce((acc, grp) => acc.map((v, i) => v + grp.forceN[i]), [0, 0, 0]);
   const maxResidual = Math.max(0, ...Object.values(frameResults).map((r) => r.residualMetrics?.freeResidualMax ?? 0));
-  const status = Object.keys(frameResults).length === lines.length && !failedLines.length && Object.values(frameResults).every(r=>r.status==='CALCULATED') && !Object.values(geometries).some(g=>g.discontinuous) && bayResults.every(b=>b.lines.length===lines.length) && layout.status !== 'NOT_QUALIFIED' ? 'CALCULATED'
+  const status = Object.keys(frameResults).length === lines.length && !failedLines.length && Object.values(frameResults).every(r=>r.status==='CALCULATED') && !Object.values(geometries).some(g=>g.discontinuous||g.warnings?.some(w=>w.startsWith('Support station'))) && bayResults.every(b=>b.lines.length===lines.length) && layout.status !== 'NOT_QUALIFIED' ? 'CALCULATED'
     : Object.keys(frameResults).length ? 'PARTIAL' : 'UNDEFINED';
 
   return {
