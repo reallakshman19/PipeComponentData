@@ -1,5 +1,6 @@
 import {effectiveSpanAssets} from './project.js';
-import {analyzeSpan} from './spanAnalysis.js';
+import {renderVibrationInputs,renderVibrationResults,bindVibrationInputs} from './vibrationView.js';
+import {compareGravityCases,analyzeSpan} from './spanAnalysis.js';
 import {renderSpanWorkbench,bindSpanWorkbench,renderSpanCaseComparison} from './workbenchView.js';
 import {renderSpanLayout,bindSpanLayout,spanViewState,captureSpanFocus} from './workstationLayout.js';
 import {MATERIAL_MODULUS} from '../../../src/engine/props/materialCurves.js';
@@ -46,12 +47,15 @@ export function renderPipeSpanMain(state, actionOrSvg, maybeSvg) {
   const theme = state.settings?.theme ?? 'dark';
   const viewState={...state,pipeCatalogRows:assets.pipeRows,spanComponentRows:assets.componentRows};
   const regions=renderContinuousSpanRegions(viewState,result,analysis);
+  let caseCache;
+  const getCases=()=>caseCache??(caseCache=compareGravityCases(state.spanInput,assets,analysis,true));
   captureSpanFocus(target,view);
-  target.innerHTML=renderSpanLayout({view,state,input,result,analysis,regions,toolbar:renderSpanWorkbench(state),pipe:inputPanel(input,result.row,viewState.pipeCatalogRows??[]),advanced:advancedPanel(input),sizingCards:resultCards(result),sizingResults:resultTable(result),sketch:result.status==='CALCULATED'?pipeSpanSvg(result,{theme}):'<p class="span-empty">Check geometry.</p>',detail:input.showDetailed?(detailRows.length?renderPipeSpanDetailTable(detailRows):'<p class="span-empty" data-span-detail-empty>No matching catalogue rows in the selected source.</p>'):'',trace:traceTable(result.formulaTrace),handoff:handoffBanner(input)});
+  target.innerHTML=renderSpanLayout({view,state,input,result,analysis,regions,vibrationInputs:renderVibrationInputs(input),toolbar:renderSpanWorkbench(state),pipe:inputPanel(input,result.row,viewState.pipeCatalogRows??[]),advanced:advancedPanel(input),sizingCards:resultCards(result),sizingResults:resultTable(result),sketch:result.status==='CALCULATED'?pipeSpanSvg(result,{theme}):'<p class="span-empty">Check geometry.</p>',detail:input.showDetailed?(detailRows.length?renderPipeSpanDetailTable(detailRows):'<p class="span-empty" data-span-detail-empty>No matching catalogue rows in the selected source.</p>'):'',trace:traceTable(result.formulaTrace),handoff:handoffBanner(input)});
   bindPipeSpanInputs(target,actions,input,result.row,assets);
   bindContinuousSpanEvents(target,viewState,actions,analysis);
-  bindSpanWorkbench(target,state,actions,analysis,assets);
-  bindSpanLayout(target,view,analysis,()=>renderSpanCaseComparison(state,analysis,assets));
+  bindVibrationInputs(target,input,actions);
+  bindSpanWorkbench(target,state,actions,analysis,assets,getCases);
+  bindSpanLayout(target,view,analysis,()=>renderSpanCaseComparison(state,analysis,assets,getCases()),()=>renderVibrationResults(getCases().find(c=>c.name===(input.gravityCase??'OPERATING')).vibration));
 }
 
 function handoffBanner(input) {

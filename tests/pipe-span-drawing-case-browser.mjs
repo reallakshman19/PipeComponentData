@@ -61,6 +61,13 @@ export async function exerciseDrawingAndCaseEdits(page,workspace){
  await $('[data-span-result="bearing"]').click();assert.match(await $('#span-result-bearing').innerText(),/200/);assert.match(await $('#span-result-bearing').innerText(),/25/);
  await mode('compare');assert.match(await $('#span-compare-content').innerText(),/Governing case envelope/);assert.match(await $('#span-compare-content').innerText(),/HYDROTEST/);
  const envelopeReport=await saveReport('interactive-envelope.json');assert.equal(envelopeReport.envelope.governing.length,11);assert.equal(envelopeReport.supports[1].bearing.lengthMm,200);
+ await mode('vibration');assert.match(await $('[data-span-frequency-status]').innerText(),/CALCULATED/);assert.match(await $('[data-span-fit-status]').innerText(),/UNDEFINED/);
+ await select('[data-fit-field="phase"]','LIQUID');await edit('[data-fit-field="velocityMps"]',3);
+ assert.match(await $('[data-span-fit-status]').innerText(),/CALCULATED/);assert.equal(await $('#span-mode-vibration svg:visible').count(),1);assert.equal(await svg.isVisible(),false);
+ const vib=await saveReport('interactive-vibration.json');assert.equal(vib.cases[0].vibration.frequency.modes.length,3);assert.ok(vib.cases[0].vibration.fit.governing.lof>0);
+ await select('#span-gravityCase','HYDROTEST');assert.match(await $('[data-span-fit-status]').innerText(),/UNDEFINED/);assert.match(await $('[data-span-frequency-status]').innerText(),/CALCULATED/);
+ await select('#span-gravityCase','OPERATING');assert.match(await $('[data-span-fit-status]').innerText(),/CALCULATED/);
+ await page.screenshot({path:path.join(workspace,'actual-vibration-fit.png')});
  await mode('analysis');await editor('supports');
 
  // Independent UI route: reset explicit supports to declared automatic bays.

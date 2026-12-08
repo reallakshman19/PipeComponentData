@@ -1,3 +1,4 @@
+import {analyzeSpanVibration} from './spanVibration.js';
 import {caseResponse} from './caseEnvelope.js';
 import {analyzeAxialThermal} from './axialThermal.js';
 import {calculatePipeSpan} from './calculate.js';
@@ -18,14 +19,14 @@ export function analyzeSpan(input,assets={},base=null){
     bearing:recoverSupportBearing(model,s,result.reactionsBySiteId?.[s.siteId])}));
   return {basis,model,result,stress,supports,thermal,warnings:[...new Set([...(basis.warnings??[]),...model.warnings,...model.notices,...(result.warnings??[]),...thermal.warnings,...supports.flatMap(s=>s.bearing?.warning?[s.siteId+': '+s.bearing.warning]:[])])]};
 }
-export function compareGravityCases(input,assets={},current=null){
+export function compareGravityCases(input,assets={},current=null,includeVibration=false){
   const currentCase=input.gravityCase??'OPERATING';
   return GRAVITY_CASES.map(name=>{
     const a=name===currentCase&&current?current:analyzeSpan({...input,gravityCase:name},assets);
     const {result:r,stress,supports}=a;
     const maxReaction=supports.filter(s=>Number.isFinite(s.reactionN)).reduce((m,s)=>Math.max(m,Math.abs(s.reactionN)),0);
     const governingSection=a.model.sections.find(s=>s.id===stress.peakUtilization?.sectionId);
-    return {name,status:r.status,response:caseResponse(a),supports:supports.map(({siteId,supportUid,chainageMm,reactionN,rotationReactionNmm,axialReactionN,released})=>({siteId,supportUid,chainageMm,reactionN,rotationReactionNmm,axialReactionN,released})),governingSection:governingSection?{id:governingSection.id,E_MPa:governingSection.calculation.engineering.E,allowableStressMPa:governingSection.allowableStressMPa,material:governingSection.material,sourceId:governingSection.sourceId}:null,temperatureC:a.basis.engineering?.temperatureC??null,E_MPa:a.basis.engineering?.E??null,fluidDensityKgM3:a.basis.engineering?.fluidDensityKgM3??null,allowableStressMPa:a.basis.engineering?.allowableStressNmm2??null,allowableSource:a.basis.engineering?.allowableSource??null,totalForceN:r.totalForceN??null,maxReactionN:r.status==='CALCULATED'?maxReaction:null,
+    return {name,status:r.status,...(includeVibration?{vibration:analyzeSpanVibration({...input,gravityCase:name},a)}:{}),response:caseResponse(a),supports:supports.map(({siteId,supportUid,chainageMm,reactionN,rotationReactionNmm,axialReactionN,released})=>({siteId,supportUid,chainageMm,reactionN,rotationReactionNmm,axialReactionN,released})),governingSection:governingSection?{id:governingSection.id,E_MPa:governingSection.calculation.engineering.E,allowableStressMPa:governingSection.allowableStressMPa,material:governingSection.material,sourceId:governingSection.sourceId}:null,temperatureC:a.basis.engineering?.temperatureC??null,E_MPa:a.basis.engineering?.E??null,fluidDensityKgM3:a.basis.engineering?.fluidDensityKgM3??null,allowableStressMPa:a.basis.engineering?.allowableStressNmm2??null,allowableSource:a.basis.engineering?.allowableSource??null,totalForceN:r.totalForceN??null,maxReactionN:r.status==='CALCULATED'?maxReaction:null,
       maxMomentNmm:r.maxMoment?.momentNmm??null,maxDisplacementMm:r.maxDisplacement?.displacementMm??null,
       peakStressMPa:stress.peakStress?.stressMPa??null,utilization:stress.peakUtilization?.utilization??null,
       releasedSiteIds:r.releasedSiteIds??[],thermalStatus:a.thermal.status,thermalAxialStressMPa:a.thermal.peakAxialStressMPa??null,combinedNormalStressMPa:a.thermal.peakCombined?.absoluteMPa??null,warnings:a.warnings};
