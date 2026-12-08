@@ -98,10 +98,7 @@ export function toBundleHandoff(row) {
 
   const npsKey = BUNDLE_NPS_BY_VALUE.get(base.npsNum) ?? String(base.npsNum);
   const entry = SPL2_DB.pipe_schedules[npsKey];
-  if (!entry) return fail(`NPS ${base.npsRaw} is outside the 2D Bundle Calc schedule table.`);
-
-  const schKey = matchBundleSchedule(entry.schedules, base.scheduleRaw);
-  if (!schKey) return fail(`Schedule ${base.scheduleRaw} is not available for NPS ${npsKey} in 2D Bundle Calc.`);
+  const schKey = matchBundleSchedule(entry?.schedules, base.scheduleRaw) ?? base.scheduleRaw;
 
   const matKeys = Object.keys(SPL2_DB.modulus.values);
   const matKey = base.material === 'SS'

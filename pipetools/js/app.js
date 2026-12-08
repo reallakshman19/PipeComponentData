@@ -56,7 +56,7 @@ const actions = {
     state.activeModule = name;
     syncStateFromPipeSpec();
     persistSession();
-    if (name === 'Section Designer' || name === '3D Stress & Network') void ensureSectionCatalogLoaded(state, DATA_ROOT, requestRender);
+    if (name === 'Section Designer' || name === '3D Stress & Network' || name === '2D Bundle Calc') void ensureSectionCatalogLoaded(state, DATA_ROOT, requestRender);
     requestRender();
   },
   setFilter(key, value) {

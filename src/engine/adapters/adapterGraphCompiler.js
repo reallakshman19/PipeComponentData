@@ -11,7 +11,8 @@ const idSort=(a,b)=>String(a.id).localeCompare(String(b.id));
 function pointOf(a){return pointOk(a?.point)?a.point:null;}
 function dimensions(c,defaults,branch=false){
   const d=c.derived?.dimensions??{},n=c.normalized??{},o=defaults.componentOverrides?.[c.id]??{};
-  const p=resolveCatalogPipe(branch?n.branchNps:n.nps,branch?n.branchSchedule:n.schedule,defaults.assets??defaults);
+  const schedule=branch?n.branchSchedule:n.schedule;
+  const p=schedule!=null?resolveCatalogPipe(branch?n.branchNps:n.nps,schedule,defaults.assets??defaults):{};
   const od=branch?(o.branchOdMm??d.branchOdMm??p.odMm):(o.odMm??d.odMm??p.odMm??defaults.odMm);
   const wall=branch?(o.branchWallMm??d.branchWallMm??p.wallMm):(o.wallMm??d.wallMm??p.wallMm??defaults.wallMm);
   const meta={...(o.meta??{}),od_mm:od,wall_mm:wall,sourceComponentId:c.id,sourcePipeId:p.sourceId??null,dimensionProvenance:c.derived?.dimensionProvenance??{},...(finite(d.weightKg)?{massKg:d.weightKg}:{})};
@@ -99,7 +100,12 @@ export function compileAdapterGraph(source,defaults={}){
     segments.splice(segments.indexOf(run),1);
     add(run.id+':A',run.startNodeId,junction,c,splitProps);add(run.id+':B',junction,run.endNodeId,c,splitProps);
     if(junction!==branchNode){const p=dimensions(c,defaults,true);delete p.meta.massKg;add(c.id+':BRANCH',junction,branchNode,c,p);}
-    if(finite(run.meta.massKg))nodes.get(junction).meta.massKg=run.meta.massKg;
+    if(finite(run.meta.massKg)){
+      const children=segments.filter(s=>s.meta.sourceComponentId===c.id);
+      const length=s=>{const a=nodes.get(s.startNodeId),b=nodes.get(s.endNodeId);return dist([a.x,a.y,a.z],[b.x,b.y,b.z]);};
+      const total=children.reduce((sum,s)=>sum+length(s),0);
+      for(const child of children)child.meta.massKg=run.meta.massKg*length(child)/total;
+    }
   }
   // Apply explicitly defined support restraints at their resolved host stations.
   const attachments=new Map();

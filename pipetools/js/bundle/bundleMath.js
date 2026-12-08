@@ -1,3 +1,5 @@
+import { resolveCatalogPipe, parseNps, normalizeSchedule } from '../../../src/engine/props/catalogBridge.js';
+import { solveSpatialFrameKernel } from '../../../src/engine/frame/solveSpatialFrame.js';
 import { interpolateMaterialTable, resolveExpansionTableKey, resolveMaterialThermalProps } from '../../../src/engine/props/materialProps.js';
 import { SPL2_DB } from '../../../spl2-bundle/js/spl2/spl2_database.js';
 import { calcLoopFromSpreadsheet } from '../../../spl2-bundle/js/spl2/spl2_loop_algo.js';
@@ -15,13 +17,16 @@ export const UNIT_MAP = Object.freeze({
   }),
 });
 
-export function sortedNpsList() {
-  return Object.keys(SPL2_DB.pipe_schedules)
-    .sort((a, b) => npsFloat(a) - npsFloat(b));
+export function sortedNpsList(rows=[]){
+  const bySize=new Map(Object.keys(SPL2_DB.pipe_schedules).map(k=>[parseNps(k),k]));
+  for(const r of rows){const n=parseNps(r.nps);if(n>0&&!bySize.has(n))bySize.set(n,String(r.nps));}
+  return [...bySize.entries()].sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 }
 
-export function scheduleListForNps(nps) {
-  return Object.keys(SPL2_DB.pipe_schedules[nps]?.schedules || {});
+export function scheduleListForNps(nps,rows=[]){
+  const keys=Object.keys(SPL2_DB.pipe_schedules[nps]?.schedules||{}),map=new Map(keys.map(k=>[normalizeSchedule(k),k]));
+  for(const r of rows)if(parseNps(r.nps)===parseNps(nps)&&r.schedule&&!map.has(normalizeSchedule(r.schedule)))map.set(normalizeSchedule(r.schedule),String(r.schedule));
+  return [...map.values()];
 }
 
 export function materialList() {
@@ -85,6 +90,8 @@ function resolveBundleSection(state, row) {
   if (source && source.nps === row.nps && source.schedule === row.sch) {
     return { dIn: source.odMm / 25.4, tIn: source.wallMm / 25.4 };
   }
+  const db=resolveCatalogPipe(row.nps,row.sch,{pipeRows:state.pipeCatalogRows});
+  if(!db.missing)return {dIn:db.OD,tIn:db.wallIn,sourceId:db.sourceId,source:db.source};
   return { dIn: (SPL2_DB.pipe_schedules[row.nps]?.od_in || 0) / 25.4,
     tIn: (SPL2_DB.pipe_schedules[row.nps]?.schedules?.[row.sch] || 0) / 25.4 };
 }
@@ -207,68 +214,40 @@ export function solveRack(state) {
   return { valid: rows.some((r) => r.valid), rows, globalStatus: rows.length === 0 ? '-' : hasFailures || rows.some((r) => !r.valid) ? 'FAIL' : 'PASS', pipesForCanvas };
 }
 
-export function solveSimplified(state) {
-  const isSI = state.units === 'SI';
-  const hdr = state.simpHeader;
-  const tempF = convertInp(hdr.temp, 'temp', isSI);
-  const sa = convertInp(hdr.sa, 'stress', isSI);
-  const ec = interpolateValue(SPL2_DB.modulus, hdr.mat, tempF);
-  const exp100 = resolveMaterialThermalProps(hdr.mat,tempF,convertInp(state.globals.ambientTemp,'temp',isSI))?.expansionInPer100ft;
-  const { dIn, tIn } = resolveBundleSection(state, hdr);
-
-  if (!(ec > 0) || !Number.isFinite(exp100) || dIn <= 0 || tIn <= 0 || 2 * tIn >= dIn || sa <= 0 || !state.simpSegments.length) {
-    return { valid: false, error: 'Valid pipe schedule, temperature, allowable stress, and routing legs are required.' };
+export function solveSimplified(state){
+  const isSI=state.units==='SI',hdr=state.simpHeader,tempF=convertInp(hdr.temp,'temp',isSI),installF=convertInp(state.globals.ambientTemp,'temp',isSI),sa=convertInp(hdr.sa,'stress',isSI);
+  const mat=resolveMaterialThermalProps(hdr.mat,tempF,installF),{dIn,tIn}=resolveBundleSection(state,hdr);
+  if(!mat||!(dIn>2*tIn&&tIn>0&&sa>0)||!state.simpSegments.length)return {valid:false,error:'Physical section, material, allowable and routing are required.'};
+  const restraint=v=>v==='FREE'?'FREE':'ANCHOR';
+  const nodes=[{id:'N0',x:0,y:0,z:0,restraint:restraint(hdr.startRestraint)}],segments=[],canvasSegments=[];
+  let p=[0,0,0],totalLengthFt=0;
+  for(const [i,seg] of state.simpSegments.entries()){
+    const len=convertInp(seg.len,'lenLg',isSI),axis=String(seg.axis),k='XYZ'.indexOf(axis.replace(/^-/,'')),sign=axis.startsWith('-')?-1:1;
+    if(!(Number.isFinite(len)&&len>0&&k>=0&&/^-?[XYZ]$/.test(axis)))return {valid:false,error:'Every routing leg needs a signed Cartesian axis and positive length.'};
+    const next=[...p];next[k]+=sign*len*304.8;totalLengthFt+=len;
+    nodes.push({id:'N'+(i+1),x:next[0],y:next[1],z:next[2],restraint:i===state.simpSegments.length-1?restraint(hdr.endRestraint):'FREE'});
+    segments.push({id:String(seg.id),type:'PIPE',startNodeId:'N'+i,endNodeId:'N'+(i+1),diameter:dIn*25.4,thickness:tIn*25.4,material:hdr.mat,meta:{modulusMPa:mat.E_MPa,thermalStrain:mat.thermalStrain}});
+    canvasSegments.push({axis:axis.replace('-',''),len:sign*len});p=next;
   }
-
-  const iIn4 = (Math.PI / 64) * (dIn ** 4 - (dIn - 2 * tIn) ** 4);
-  const zIn3 = iIn4 / (dIn / 2);
-  const alpha = exp100 / 100;
-  let lx = 0; let ly = 0; let lz = 0;
-  const canvasSegments = [];
-  const legPrep = state.simpSegments.map((seg) => {
-    const len = convertInp(Number(seg.len) || 0, 'lenLg', isSI);
-    if (seg.axis.includes('X')) lx += len;
-    if (seg.axis.includes('Y')) ly += len;
-    if (seg.axis.includes('Z')) lz += len;
-    canvasSegments.push({ axis: seg.axis.replace('-', ''), len: seg.axis.includes('-') ? -len : len });
-    return { id: seg.id, axis: seg.axis, len, expContrib: len * alpha };
+  let result;
+  try{result=solveSpatialFrameKernel({unit:'mm',nodes,segments},{loadCase:'THERMAL_ONLY'});}catch(e){return {valid:false,error:e.message,canvasSegments};}
+  const els=result.results.elementResults,nodesOut=result.results.nodeResults,ratioMPa=sa*0.006894757293168;
+  const rows=state.simpSegments.map(seg=>{
+    const e=els[String(seg.id)],peak=e.sectionRecovery.governing,stress=peak.nominalEquivalentStressMPa;
+    return {id:seg.id,expDisplay:convertOut(convertInp(seg.len,'lenLg',isSI)*mat.expansionInPer100ft/100,'lenSm',isSI),
+      momentDisplay:isSI?peak.bendingResultantNmm/1000:peak.bendingResultantNmm/(4.4482216152605*304.8),
+      stressDisplay:isSI?stress:stress/0.006894757293168,status:stress<=ratioMPa?'WITHIN SCREEN':'EXCEEDS SCREEN'};
   });
-
-  const L = lx + ly + lz;
-  if (L <= 0) return { valid: false, error: 'Total routing length must be greater than zero.' };
-  const [dx, dy, dz] = [lx * alpha, ly * alpha, lz * alpha];
-  const dTotal = Math.hypot(dx, dy, dz);
-  const flexU = dTotal > 0 ? L / dTotal : 0;
-  const sysFactor = (0.016 * dIn * dTotal) / (L ** 2);
-  const maxStress = ec * 1e6 * sysFactor;
-  const maxMomentInLb = maxStress * zIn3;
-  const maxForceLb = maxMomentInLb / ((L / legPrep.length) * 12);
-
-  let anyFail = false;
-  const rows = legPrep.map((leg) => {
-    const ratio = leg.len > 0 ? (L / legPrep.length) / leg.len : 1;
-    const rowStress = maxStress * ratio;
-    const rowMoment = (rowStress * zIn3) / 12;
-    const status = rowStress <= sa ? 'PASS' : 'FAIL';
-    if (status === 'FAIL') anyFail = true;
-    return {
-      id: leg.id, expDisplay: convertOut(leg.expContrib, 'lenSm', isSI),
-      momentDisplay: convertOut(rowMoment, 'moment', isSI),
-      stressDisplay: convertOut(rowStress, 'stress', isSI), status,
-    };
-  });
-
-  const pass = !anyFail && sysFactor <= 0.03 && maxStress <= sa;
-  return {
-    valid: true, isSI, odDisplay: convertOut(dIn, 'lenSm', isSI), wallDisplay: convertOut(tIn, 'lenSm', isSI),
-    ecDisplay: convertOut(ec, 'mod', isSI), expDisplay: convertOut(exp100, 'exp', isSI),
-    inertiaDisplay: convertOut(iIn4, 'inertia', isSI),
-    dxDisplay: convertOut(dx, 'lenSm', isSI), dyDisplay: convertOut(dy, 'lenSm', isSI), dzDisplay: convertOut(dz, 'lenSm', isSI),
-    flexU, sysFactor, maxStressDisplay: convertOut(maxStress, 'stress', isSI),
-    maxForceDisplay: convertOut(maxForceLb, 'force', isSI),
-    rows, status: pass ? 'SYSTEM PASS - FLEXIBLE' : 'SYSTEM FAIL - EXCEEDS LIMITS', pass,
-    canvasSegments, rawDx: dx, rawDy: dy, rawDz: dz,
-  };
+  const maxStress=Math.max(...Object.values(els).map(e=>e.nominalMaxEquivalentStressMPa)),maxForce=Math.max(...Object.values(nodesOut).map(n=>Math.hypot(...n.reaction.slice(0,3))));
+  const [dx,dy,dz]=p.map(v=>v*mat.thermalStrain/25.4),actualEnd=nodesOut[nodes.at(-1).id].displacement.slice(0,3);
+  const pass=maxStress<=ratioMPa;
+  return {valid:true,isSI,odDisplay:convertOut(dIn,'lenSm',isSI),wallDisplay:convertOut(tIn,'lenSm',isSI),ecDisplay:convertOut(mat.E_psi/1e6,'mod',isSI),expDisplay:convertOut(mat.expansionInPer100ft,'exp',isSI),
+    inertiaDisplay:convertOut(Math.PI/64*(dIn**4-(dIn-2*tIn)**4),'inertia',isSI),
+    dxDisplay:convertOut(dx,'lenSm',isSI),dyDisplay:convertOut(dy,'lenSm',isSI),dzDisplay:convertOut(dz,'lenSm',isSI),
+    actualEndDisplacement:actualEnd.map(v=>isSI?v:v/25.4),flexU:null,sysFactor:maxStress/ratioMPa,utilization:maxStress/ratioMPa,
+    maxStressDisplay:isSI?maxStress:maxStress/0.006894757293168,maxForceDisplay:isSI?maxForce:maxForce/4.4482216152605,
+    rows,status:pass?'WITHIN NOMINAL STRESS SCREEN':'EXCEEDS NOMINAL STRESS SCREEN',pass,canvasSegments,rawDx:dx,rawDy:dy,rawDz:dz,
+    structuralResult:result.results,source:'CONNECTED_THERMAL_FRAME',warnings:['Linear elastic, straight centreline segments; nominal thermal stress comparison, not ASME B31.3 displacement stress range.']};
 }
 
 function npsFloat(v) {

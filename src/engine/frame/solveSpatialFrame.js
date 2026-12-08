@@ -6,7 +6,7 @@ import { recoverMemberSections } from './memberRecovery.js';
 import { resolvePressureThrusts } from './pressureThrust.js';
 
 const DOF_KEYS = ['x', 'y', 'z', 'rx', 'ry', 'rz'];
-const restraintOf = (n) => n.meta?.sketcherSupport?.restraint ?? (n.restraint === 'ANCHOR' ? Object.fromEntries(DOF_KEYS.map((k) => [k, true])) : {});
+const restraintOf = n=>({...((n.restraint==='ANCHOR')?Object.fromEntries(DOF_KEYS.map(k=>[k,true])):{}),...n.meta?.sketcherSupport?.restraint});
 function normalizeMomentKeys(nodeLoads = {}, caseLoads = {}) {
   const norm = (src) => {
     const out = { ...(src || {}) };

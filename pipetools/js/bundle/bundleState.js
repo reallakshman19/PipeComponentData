@@ -42,6 +42,7 @@ export function createInitialBundleState(settings = {}) {
     },
     rackRows: [createRackRow({ units, mat })],
     simpHeader: {
+      startRestraint:'ANCHOR',endRestraint:'ANCHOR',
       temp: isSI ? 104.4 : 220,
       nps: '10',
       sch: 'STD',

@@ -14,7 +14,7 @@ const readTag = (node) => (node && typeof node === 'object' && 'value' in node ?
 
 export function parseNps(raw) {
   if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null;
-  const clean = String(raw ?? '').replace(/["'\s]+/g, ' ').replace(/^0\+/, '').trim();
+  const clean = String(raw ?? '').replace(/([½¼¾⅛⅜⅝⅞])/g, (_,f)=>' '+({'½':'1/2','¼':'1/4','¾':'3/4','⅛':'1/8','⅜':'3/8','⅝':'5/8','⅞':'7/8'}[f])).replace(/["'\s]+/g, ' ').replace(/^0\+/, '').trim();
   if (!clean) return null;
   const direct = Number(clean);
   if (Number.isFinite(direct)) return direct;
@@ -29,7 +29,7 @@ export function parseNps(raw) {
 
 export function normalizeSchedule(sch = '40') {
   const s = String(sch ?? '40').trim().toUpperCase().replace(/^SCH(?:EDULE)?[\s.-]*/i, '');
-  return SCH_ALIAS.get(s) || s;
+  return SCH_ALIAS.get(s) || (/^\d+\.0+$/.test(s)?String(Number(s)):s);
 }
 
 export function normalizeClass(cls = '150#') {
@@ -54,7 +54,7 @@ export function resolveCatalogPipe(sizeNps, schedule = '40', assets = {}) {
   const OD = odMm / 25.4;
   const wallIn = wallMm / 25.4;
   const sec = circularSection({ od: OD, wall: wallIn });
-  if (!sec) return { missing: true, dataSource: 'INVALID_SECTION', odMm, wallMm, OD, wallIn, sourceId: exact.id ?? null };
+  if (!sec) return { missing: true, dataSource: 'INVALID_SECTION', odMm, wallMm, OD, wallIn, sourceId: exact.id ?? null, source: exact.source??exact.provenance?.source??null, schedule:exact.schedule, nps, weightKgPerM:readFinite(readTag(exact.weightKgPerM)), provenance:exact.provenance??null };
   return { missing: false, dataSource: 'pipedata-db', odMm, wallMm, OD, wallIn, I: sec.inertia, Z: sec.sectionModulus, A: sec.area, r2: sec.meanRadius, sourceId: exact.id ?? null };
 }
 
