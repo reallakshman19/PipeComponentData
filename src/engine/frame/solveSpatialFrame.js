@@ -1,3 +1,5 @@
+import {evaluateResponseSpectrum} from './responseSpectrum.js';
+import {distributedWindLoad} from './windLoads.js';
 import {beamConsistentMass,addPointMass,solveFrameModes} from './modalAnalysis.js';
 import {assembleJunctions,recoverJunctions} from './junctionMechanics.js';
 import { prepareComponentMesh,collectComponentResults } from './componentMesh.js';
@@ -38,7 +40,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
   const mechanical = zeros(nd);
   let fixed = new Map();
   const spring = zeros(nd);
-  const els = [],rigids=[],rigidMass={};
+  const els = [],rigids=[],rigidMass={};let incompleteWind=false;
   let massKg = 0;
 
   const thrust = resolvePressureThrusts(settings,index,3,settings.pressureGeometry??geometry);
@@ -52,6 +54,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     const delta = [b.x - a.x, b.y - a.y, b.z - a.z];
     const L = Math.hypot(...delta);
     if(isRigid(s)){
+      if((s.meta?.wind??settings.wind)?.enabled!==false&&(s.meta?.wind??settings.wind)){warnings.push(s.id+': rigid component wind area and COG loads not represented.');incompleteWind=true;}
       const m=rigidWeight(s,a,b,g,settings);if(M){addPointMass(M,6*ib,m.totalKg,s.meta?.inertiaKgMm2??[0,0,0],m.centerMm.map((v,i)=>v-[b.x,b.y,b.z][i]),true);if(m.totalKg>0&&!s.meta?.inertiaKgMm2)warnings.push(s.id+': rigid COG point mass only; rotational inertia unavailable.');}rigids.push(s);rigidMass[s.id]=m;massKg+=m.totalKg;warnings.push(...m.warnings);
       [...m.force,...m.moment].forEach((v,j)=>{rhs[6*ib+j]+=v;mechanical[6*ib+j]+=v;});continue;
     }
@@ -64,7 +67,8 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     const kg = matMul(matMul(TT, kl), T);
     massKg += mech.mass.totalKg;
 
-    const q = mv(R, g.map((v) => (v * mech.mass.totalKg) / (1000 * L)));
+    const wind=distributedWindLoad(s,delta,settings);warnings.push(...wind.warnings);incompleteWind ||= wind.incomplete===true;
+    const q = mv(R, g.map((v,i) => (v * mech.mass.totalKg) / (1000 * L)+wind.globalNPerMm[i]));
     const pl = localConsistentLoads(L, q, mech.EA, mech.strain);
     const pg = mv(TT, pl);
     const pm = mv(TT, localConsistentLoads(L, q, 0, 0));
@@ -112,6 +116,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
   fixed=solved.fixed;
   warnings.push(...contact.warnings);
   const modal=modalOptions?(M&&solved.modalBasis?solveFrameModes({K,M,spring,useSparse,massSparse:true,basis:solved.modalBasis,nodes,contact,options:modalOptions}):{status:'PARTIAL',modes:[],warnings:['Modal physical DOF limit exceeded or constraint basis unavailable; static solution retained.']}):null;
+  const spectrum=settings.responseSpectrum?evaluateResponseSpectrum({modal,nodes,elements:els,spectrum:settings.responseSpectrum}):null;
   const junctionResults=recoverJunctions(junctions.elements,u);
   const workDone=Object.values(junctionResults).reduce((s,j)=>s+j.energyNmm,0)+els.reduce((total,e)=>{const local=mv(e.T,e.ix.map(i=>u[i])),elastic=dot(local,mv(e.kl,local))/2;
     const EA=e.kl[0][0]*e.L,thermal=EA*e.strain*(local[6]-local[0]),initial=EA*e.strain*e.strain*e.L/2;
@@ -156,14 +161,14 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     methodId: 'SPATIAL_LINEAR_ELASTIC_FRAME',
     engineeringLevel: 'LINEAR_ELASTIC_FRAME',
     unitSystem: UNIT_CONTRACTS.METRIC_FRAME,
-    status: thrust.warnings.length || !contact.converged || Object.values(rigidMass).some(m=>m.steelKg==null) ? 'PARTIAL' : 'CALCULATED',
+    status: incompleteWind || thrust.warnings.length || !contact.converged || Object.values(rigidMass).some(m=>m.steelKg==null) ? 'PARTIAL' : 'CALCULATED',
     workDone,
     loadScale: Math.max(maxLoad, massKg * 9.81, 1),
     residualMetrics: { freeResidualMax, globalEquilibrium: balance },
     warnings: [...new Set(warnings)],
     formulaIds: ['EULER_BERNOULLI_3D_12X12', 'SCALED_MIN_DEGREE_LDL', 'VON_MISES_SECTION_RECOVERY'],
     results: {
-      nodeResults, elementResults,junctionResults,modal,totalMassKg: massKg,
+      nodeResults, elementResults,junctionResults,modal,spectrum,totalMassKg: massKg,
       freeResidualMax, globalEquilibrium: balance,
       pressureThrusts: thrust.records, contact,constraintReactions:solved.constraintReactions??{},rigidResults:Object.fromEntries(Object.entries(solved.rigidResults??{}).map(([id,r])=>[id,{...r,mass:rigidMass[id]}])),strainEnergyNmm:workDone,
       freeDof: free.length, totalDof: nd, solverStatistics: solved.statistics,

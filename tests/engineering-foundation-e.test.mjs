@@ -94,3 +94,20 @@ test('sparse modal subspace matches dense frequencies and scales beyond dense cr
  const large=solveSpatialFrameKernel(make(100),{...settings,linearSolver:'sparse',modalAnalysis:{count:2,maxDof:180}}).results.modal;
  assert.equal(large.algorithm,'SPARSE_SHIFT_INVERT_SUBSPACE');assert.equal(large.status,'CALCULATED');assert.equal(large.freeDof,200);near(large.modes[0].frequencyHz,dense.modes[0].frequencyHz,.002);
 });
+
+import {spectrumAcceleration,modalCorrelation,combineModalComponents} from '../src/engine/frame/responseSpectrum.js';
+test('response spectrum uses explicit interpolation, modal participation and no extrapolation',()=>{
+ const nodes=[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:1000,y:0,z:0,meta:{sketcherSupport:{restraint:{y:true,z:true,rx:true,ry:true,rz:true}}}}],model={...g,nodes};
+ const points=[{periodSec:0,accelerationMmS2:1000},{periodSec:1,accelerationMmS2:1000}];
+ const r=solveSpatialFrameKernel(model,{...settings,modalAnalysis:{count:1},responseSpectrum:{axis:'X',method:'SRSS',points,source:'analytic constant acceleration'}});
+ const m=r.results.modal.modes[0],s=r.results.spectrum;
+ assert.equal(s.status,'CALCULATED');near(s.nodeDisplacement.B[0],Math.abs(m.participation[0].factor*m.shapeScale*m.shape.B[0]*1000/m.eigenvalue));
+ near(s.memberEndForce.P.absoluteLocalEndForce[6],200000*Math.PI*(100**2-90**2)/4/1000*s.nodeDisplacement.B[0]);
+ assert.equal(spectrumAcceleration(points,2),null);near(modalCorrelation(5,5,.05),1);near(combineModalComponents([[3],[4]],[[1,0],[0,1]])[0],5);
+});
+test('explicit wind crossflow produces analytical distributed cantilever wrench',()=>{
+ const r=solveSpatialFrameKernel(g,{...settings,wind:{pressurePa:1000,dragCoefficient:1,direction:[0,1,0],source:'analytic benchmark'}});
+ near(r.results.nodeResults.A.reaction[1],-100);near(r.results.nodeResults.A.reaction[5],-50000);
+ const axial=solveSpatialFrameKernel(g,{...settings,wind:{pressurePa:1000,dragCoefficient:1,direction:[1,0,0],source:'analytic benchmark'}});
+ near(axial.results.nodeResults.A.reaction[0],0);near(axial.results.nodeResults.A.reaction[1],0);
+});

@@ -100,5 +100,5 @@ function formatMode(lambda,q,residual,index,basis,nodes,M,massSparse,mass=1,ordi
  const physical=basis.map(r=>r.reduce((s,[j,a])=>s+a*q[j],0)),maxU=nodes.reduce((m,_,j)=>Math.max(m,norm(physical.slice(6*j,6*j+3))),0),multiply=v=>massSparse?sparseMultiply(M,v):mv(M,v);
  const modalMass=dot(physical,multiply(physical)),participation=[0,1,2].map(axis=>{const influence=physical.map((_,j)=>j%6===axis?1:0),gamma=dot(physical,multiply(influence))/modalMass;return {factor:gamma,effectiveMassKg:gamma*gamma*modalMass*1000};});
  const frequencyHz=Math.sqrt(lambda)/(2*Math.PI);
- return {mode:ordinal+1,eigenvalue:lambda,frequencyHz,periodSec:1/frequencyHz,residual,massNormalized:modalMass,participation,shape:Object.fromEntries(nodes.map((node,j)=>[node.id,physical.slice(6*j,6*j+6).map(x=>maxU>0?x/maxU:x)]))};
+ return {mode:ordinal+1,eigenvalue:lambda,frequencyHz,periodSec:1/frequencyHz,residual,massNormalized:modalMass,shapeScale:maxU>0?maxU:1,participation,shape:Object.fromEntries(nodes.map((node,j)=>[node.id,physical.slice(6*j,6*j+6).map(x=>maxU>0?x/maxU:x)]))};
 }
