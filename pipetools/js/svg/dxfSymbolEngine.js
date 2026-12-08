@@ -188,13 +188,9 @@ function scheduleStoredOffset(container, result) {
   const apply = async () => {
     if (ran || !container.isConnected) return;
     ran = true;
-    const lastView = SECTION_SOURCE_CODES.has(result.sourceCode) ? null : loadLastSvgView(result.sourceCode);
+    const lastView = loadLastSvgView(result.sourceCode);
     if (lastView) {
       applyPanelOffset(container, lastView, result.sourceCode);
-      return;
-    }
-    if (SECTION_SOURCE_CODES.has(result.sourceCode)) {
-      applyPanelOffset(container, computeAutoSourceSvgOffset(container), result.sourceCode);
       return;
     }
     const stored = await loadSourceSvgOffset(result.sourceCode);

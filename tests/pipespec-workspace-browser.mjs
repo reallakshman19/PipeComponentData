@@ -55,8 +55,27 @@ try{
    });
    assert.ok(evidence.outer===null||evidence.outer>0);
    assert.ok(evidence.labels.length||evidence.outer===null);
+   for(let i=0;i<evidence.labels.length;i++)for(let j=i+1;j<evidence.labels.length;j++){
+    const a=evidence.labels[i].box,b=evidence.labels[j].box;
+    assert.ok(!intersects(a,b),'Pipe dimension texts overlap: '+evidence.labels[i].text+' / '+evidence.labels[j].text);
+   }
+   await page.locator('[data-detail-action="svg-zoom-in"]').click();
+   const savedScale=await page.locator('#source-svg-panel').getAttribute('data-svg-scale');
+   assert.ok(Number(savedScale)>0);
+   const storage=await page.evaluate(()=>JSON.parse(localStorage.getItem('pipetools.dxf.lastSvgView.v1'))?.views?.Pipe1);
+   assert.equal(storage?.viewVersion,'source-section-v1');
+   assert.equal(String(storage.scale),savedScale);
+   await page.locator('[data-detail-action="svg-fit"]').click();
    results.push({context:'pipe-dimension-geometry',...evidence});
    await page.screenshot({path:path.join(out,'PIPE-dimensions-fit.png')});
+  }
+  if(family==='GASKET'){
+   const section=page.locator('[data-engineering-section="Gflt1"]');
+   if(await section.count()){
+    const labels=await section.locator('[data-section-fact]').allTextContents();
+    assert.ok(labels.some(x=>x.startsWith('OD Ø'))&&labels.some(x=>x.startsWith('ID Ø')));
+    results.push({context:'flat-gasket-native-dimensions',labels});
+   }
   }
   await page.locator('[data-detail-action="svg-zoom-in"]').click();
   await checkSeparation(page,'zoom:'+family);

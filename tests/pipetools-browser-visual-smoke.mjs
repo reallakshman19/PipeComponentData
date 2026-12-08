@@ -251,7 +251,7 @@ test('headless browser visual QA across all 28 DXF fixture cards and live PipeTo
     assert.ok(appState.svgHeight >= 350, `Expected generous SVG drawing height, got ${appState.svgHeight}px`);
     assert.ok(appState.svgHeight <= appState.canvasHeight + 2, `SVG leaked outside canvas (${appState.svgHeight} > ${appState.canvasHeight})`);
     assert.ok(appState.svgScale >= 0.85, `Expected auto-fit scale >= 0.85 (not 0.28 shrink bug), got ${appState.svgScale}`);
-    assert.ok(appState.viewBoxMinX > 5000, `Expected tight DXF viewBox minX > 5000 (not 0,0 BoundingBox poison), got ${appState.viewBoxMinX}`);
+    assert.equal(appState.viewBoxMinX, 0, 'Pipe is now rendered on the explicit source-proportional section viewBox');
     assert.ok(appState.compOverflowPx <= 2, `Expected no component strip horizontal scrollbar overflow, got ${appState.compOverflowPx}px`);
     assert.ok(appState.filterOverflowPx <= 2, `Expected no filter strip horizontal scrollbar overflow, got ${appState.filterOverflowPx}px`);
     assert.ok(appState.openBtnClippedPx <= 0, `Expected source-svg Open toolbar button inside panel bounds, got +${appState.openBtnClippedPx}px`);

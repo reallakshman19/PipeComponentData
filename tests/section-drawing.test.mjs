@@ -30,6 +30,20 @@ for(const [family,code] of [['PIPE','Pipe1'],['GASKET','Gflt1']])test(family+' a
    assert.equal(m.thicknessValid,should,row.id);
    assert.equal(markup.includes('data-section-dimension="Wall / Thk"'),should,row.id);
   }
+  if(m.outer){
+   const odGroup=markup.match(/<g data-dimension-segment="true" data-section-dimension="OD">([\s\S]*?)<\/g>/)?.[1];
+   assert.ok(odGroup,row.id+' missing OD dimension');
+   const tips=[...odGroup.matchAll(/<polygon points="([\d.-]+),([\d.-]+)/g)].map(a=>[Number(a[1]),Number(a[2])]);
+   assert.equal(tips.length,2);
+   assert.ok(Math.abs(tips[1][0]-tips[0][0]-2*m.radius)<1e-5,row.id+' OD tips');
+  }
+  if(m.inner){
+   const idGroup=markup.match(/<g data-dimension-segment="true" data-section-dimension="ID">([\s\S]*?)<\/g>/)?.[1];
+   assert.ok(idGroup,row.id+' missing ID dimension');
+   const tips=[...idGroup.matchAll(/<polygon points="([\d.-]+),([\d.-]+)/g)].map(a=>[Number(a[1]),Number(a[2])]);
+   assert.equal(tips.length,2);
+   assert.ok(Math.abs((tips[1][0]-tips[0][0])/(2*m.radius)-id/od)<1e-7,row.id+' ID tips');
+  }
   assert.doesNotMatch(markup,/NaN|Infinity|undefined/);
  }
  console.log(family,records.length,'complete',complete,'partial',partial);
