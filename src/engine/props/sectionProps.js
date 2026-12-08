@@ -66,10 +66,11 @@ export function massForSegment(seg = {}, lengthMm, settings = {}) {
   }
 
   const density = meta.densityKgM3 ?? settings.densityKgM3 ?? 7850;
-  const fluidDensity = meta.fluidDensityKgM3 ?? settings.fluidDensityKgM3 ?? 0;
+  const fluidDensity = settings.fluidDensityOverrideKgM3 ?? meta.fluidDensityKgM3 ?? settings.fluidDensityKgM3 ?? 0;
   const insMm = meta.insulationMm ?? settings.insulationMm ?? 0;
   const insDensity = meta.insulationDensityKgM3 ?? settings.insulationDensityKgM3 ?? 0;
   const explicit = meta.massKg;
+  if (![density,fluidDensity,insMm,insDensity].every(v=>Number.isFinite(v)&&v>=0)|| (explicit!=null&&(!Number.isFinite(explicit)||explicit<0)))throw Error('Invalid mass basis on '+seg.id);
   const lenM = lengthMm / 1000;
   const steelKg = explicit ?? area * 1e-6 * lenM * density;
   const fluidKg = bore * 1e-6 * lenM * fluidDensity;

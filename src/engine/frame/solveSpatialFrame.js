@@ -1,5 +1,6 @@
+import { solveSpatialContact } from './spatialContact.js';
 import { GRAVITY_MM_S2, UNIT_CONTRACTS } from '../units.js';
-import { addSparse, solveDenseScaled, solveSparseSystem, sparseMatrix, sparseMultiply } from './sparseLdl.js';
+import { addSparse, sparseMatrix } from './sparseLdl.js';
 import { axesTransform3d, cross, dot, localConsistentLoads, localStiffness3d, matMul, matrix, mv, resolveSegmentMechanics, transpose, zeros } from './stiffness3d.js';
 import { recoverMemberSections } from './memberRecovery.js';
 import { resolvePressureThrusts } from './pressureThrust.js';
@@ -18,7 +19,7 @@ function normalizeMomentKeys(nodeLoads = {}, caseLoads = {}) {
 }
 
 export function solveSpatialFrameKernel(geometry, settings = {}) {
-  const warnings = ['Linear elastic 3D Euler-Bernoulli frame; bilateral supports, no friction/contact or code stress checks.'];
+  const warnings = ['Linear elastic 3D Euler-Bernoulli members; contact/friction is axis-aligned single-increment only; no piping code stress checks.'];
   const nodes = geometry.nodes || [];
   const segments = geometry.segments || [];
   const index = new Map(nodes.map((n, i) => [n.id, i]));
@@ -28,7 +29,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
   const K = useSparse ? sparseMatrix(nd) : matrix(nd);
   const rhs = zeros(nd);
   const mechanical = zeros(nd);
-  const fixed = new Map();
+  let fixed = new Map();
   const spring = zeros(nd);
   const els = [];
   let massKg = 0;
@@ -71,7 +72,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
     const meta = n.meta || {};
     const o = settings.nodeOverrides?.[n.id] || {};
     const r = restraintOf(n);
-    const loads = normalizeMomentKeys(meta.loads, o.loads);
+    const loads = normalizeMomentKeys(settings.includeNodeLoads===false?{}:meta.loads, o.loads);
     const springs = { ...(meta.springs || {}), ...(o.springs || {}) };
     const movement = { ...(meta.movement || {}), ...(o.movement || {}) };
     const nodeMass = o.massKg ?? meta.massKg ?? 0;
@@ -83,22 +84,17 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
       rhs[d] += f;
       mechanical[d] += f;
       spring[d] = springs[key] ?? 0;
+      if(!Number.isFinite(spring[d])||spring[d]<0||!Number.isFinite(f))throw Error('Invalid nodal load or spring on '+n.id);
       if ((o.restraint?.[key] ?? r[key]) === true || movement[key] !== undefined) {
         fixed.set(d, movement[key] ?? 0);
       }
     });
   });
 
-  const free = Array.from({ length: nd }, (_, i) => i).filter((i) => !fixed.has(i));
-  const tol = settings.pivotTolerance ?? 1e-13;
-  const solved = useSparse
-    ? solveSparseSystem(K, rhs, free, fixed, spring, { pivotTolerance: tol })
-    : solveDenseScaled(K, rhs, free, fixed, spring, tol);
-  const u = solved.u;
-  const physicalProduct = useSparse ? sparseMultiply(K, u) : mv(K, u);
-  const reaction = physicalProduct.map((v, i) => v - rhs[i]);
-  const supportReaction = reaction.map((v, i) => (fixed.has(i) ? v : -spring[i] * u[i]));
-  const freeResidualMax = free.reduce((m, i) => Math.max(m, Math.abs(reaction[i] + spring[i] * u[i])), 0);
+  const solved=solveSpatialContact({K,rhs,fixed,spring,nodes,settings,useSparse});
+  const {u,free,reactions:supportReaction,residual:freeResidualMax,contact}=solved;
+  fixed=solved.fixed;
+  warnings.push(...contact.warnings);
   const workDone = 0.5 * dot(free.map((i) => u[i]), free.map((i) => rhs[i]));
 
   const nodeResults = Object.fromEntries(nodes.map((n, i) => [n.id, {
@@ -138,7 +134,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
     methodId: 'SPATIAL_LINEAR_ELASTIC_FRAME',
     engineeringLevel: 'LINEAR_ELASTIC_FRAME',
     unitSystem: UNIT_CONTRACTS.METRIC_FRAME,
-    status: thrust.warnings.length ? 'PARTIAL' : 'CALCULATED',
+    status: thrust.warnings.length || !contact.converged ? 'PARTIAL' : 'CALCULATED',
     workDone,
     loadScale: Math.max(maxLoad, massKg * 9.81, 1),
     residualMetrics: { freeResidualMax, globalEquilibrium: balance },
@@ -147,7 +143,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
     results: {
       nodeResults, elementResults, totalMassKg: massKg,
       freeResidualMax, globalEquilibrium: balance,
-      pressureThrusts: thrust.records,
+      pressureThrusts: thrust.records, contact,
       freeDof: free.length, totalDof: nd, solverStatistics: solved.statistics,
     },
   };
