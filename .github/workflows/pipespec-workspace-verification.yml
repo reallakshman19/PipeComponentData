@@ -1,7 +1,14 @@
 name: PipeSpec workspace regression
 on:
+  pull_request:
+    paths:
+      - 'pipetools/**'
+      - 'data/normalized/**'
+      - 'docs/Pipedata/**'
+      - 'tests/**'
+      - '.github/workflows/pipespec-workspace-verification.yml'
   push:
-    branches: ['fix/pipespec-svg-spec-dock']
+    branches: [main, 'fix/pipespec-svg-spec-dock']
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,7 +24,7 @@ jobs:
         with:
           node-version: 22
       - name: Check all committed catalog rows and dimension anchors
-        run: node --test tests/pipespec-spec-workspace.test.mjs tests/section-drawing.test.mjs tests/native-dimension-semantics.test.mjs tests/original-source-expansion.test.mjs
+        run: node --test tests/pipespec-spec-workspace.test.mjs tests/section-drawing.test.mjs tests/native-dimension-semantics.test.mjs tests/original-source-expansion.test.mjs tests/native-dimension-layout.test.mjs
       - name: Install real Chromium tooling
         if: always()
         run: |

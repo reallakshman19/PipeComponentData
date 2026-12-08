@@ -9,6 +9,7 @@ import { computeVisibleSvgBBox } from './svgGeometryInventory.js';
 import { populateSvgSlots, slotDiagnosticsSummary } from './svgSlotPopulator.js';
 import { renderSectionDrawing } from './sectionDrawing.js';
 import { includeNativeLabelBounds } from './nativeLabelBounds.js';
+import { refreshNativeDimensionLayout } from './nativeDimensionLayout.js';
 import { addSourceBoundDimensions } from './sourceBoundDimensions.js';
 import { renderSvgPreview } from './inspector.js';
 import { hasSvgRenderer, resolveSvgKey } from './registry.js';
@@ -60,6 +61,7 @@ export async function mountDxfSymbolSvg(row, container) {
     attachSlotDiagnostics(viewport, slotPopulation);
     const callouts = renderDimensionCallouts(row, result.symbol, viewport, { suppressLabels: slotPopulation.suppressedOverlayLabels });
     renderDimensionCalloutDiagnostics(row, result.symbol, container, callouts, { slotPopulation });
+    refreshNativeDimensionLayout(container);
     scheduleStoredOffset(container, result);
     return { ...result, renderMode: isSection ? 'source-dimensioned-section' : 'inline', slotPopulation };
   } catch (error) {
@@ -153,13 +155,18 @@ function applyPanelOffset(container, offset, sourceCode) {
 let drawingResizeObserver;
 function scheduleStoredOffset(container, result) {
   drawingResizeObserver?.disconnect();
+  const mountedViewport=container.querySelector('.source-svg-viewport');
+  const isCurrent=()=>container.isConnected&&container.contains(mountedViewport);
   if (typeof ResizeObserver === 'function') {
     let previous = null;
     drawingResizeObserver = new ResizeObserver(([entry]) => {
       const {width,height} = entry.contentRect;
-      if (!container.isConnected || width < 2 || height < 2) return;
+      if (!isCurrent() || width < 2 || height < 2) return;
       const size = width + ':' + height;
-      if (previous && previous !== size) applyPanelOffset(container, computeAutoSourceSvgOffset(container), result.sourceCode);
+      if (previous !== size) {
+        if(previous)applyPanelOffset(container, computeAutoSourceSvgOffset(container), result.sourceCode);
+        refreshNativeDimensionLayout(container);
+      }
       previous = size;
     });
     drawingResizeObserver.observe(container);
@@ -168,17 +175,20 @@ function scheduleStoredOffset(container, result) {
   if (panel) panel.dataset.currentSourceCode = result.sourceCode || '';
   let ran = false;
   const apply = async () => {
-    if (ran || !container.isConnected) return;
+    if (ran || !isCurrent()) return;
     ran = true;
     const lastView = loadLastSvgView(result.sourceCode);
     if (lastView) {
       applyPanelOffset(container, lastView, result.sourceCode);
+      refreshNativeDimensionLayout(container);
       return;
     }
     const stored = await loadSourceSvgOffset(result.sourceCode);
+    if(!isCurrent())return;
     const measured = stored?.source === 'built-in-default' ? computeAutoSourceSvgOffset(container) : null;
     const offset = measured || stored;
     if (offset) applyPanelOffset(container, offset, result.sourceCode);
+    refreshNativeDimensionLayout(container);
   };
   setTimeout(apply, 60);
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(apply));

@@ -21,7 +21,8 @@ test('real tee records keep run and branch C-E independent',()=>{
   const code=selectDxfSymbol(manifest,row)?.sourceCode;if(!['Ftbw6','Ftbw7'].includes(code))continue;
   const run=unwrap(row.dimensions?.centerToEndMm),branch=unwrap(row.dimensions?.branchCenterToEndMm);
   const left=pick(row,code,'Center to End'),right=pick(row,code,'Run C to E right'),vertical=pick(row,code,'Branch C to E');
-  assert.equal(left?.value??null,right?.value??null,row.id);
+  assert.equal(left?.value??null,run==null?null:Math.round(run*1000)/1000,row.id);
+  assert.equal(right?.value??null,run==null?null:Math.round(run*1000)/1000,row.id);
   assert.equal(vertical?.value??null,branch==null?null:Math.round(branch*1000)/1000,row.id);
   if(run!=null&&branch!=null&&run!==branch)unequal++;
   cases++;
@@ -72,4 +73,18 @@ test('all actual WN/SO rows preserve distinct weld-diameter and bore source path
   else if(code==='Flan2'){const f=pick(row,code,'Bore');if(f){assert.match(f.path,/(?:soBoreMm|boreMm)$/);count++;}}
  }
  assert.ok(count>0);console.log('FLANGE_STRICT_REAL',count);
+});
+
+// A different physical source field must be rejected even if the matcher reports success.
+test('independent tee source oracle rejects a swapped run/branch association on a real unequal row',()=>{
+ const row=allRows('FITTING').find(r=>r.dimensions?.centerToEndMm?.value!=null&&r.dimensions?.branchCenterToEndMm?.value!=null&&r.dimensions.centerToEndMm.value!==r.dimensions.branchCenterToEndMm.value&&['Ftbw6','Ftbw7'].includes(selectDxfSymbol(manifest,r)?.sourceCode));
+ assert.ok(row,'real unequal tee');
+ const code=selectDxfSymbol(manifest,row).sourceCode,slot=binding(code).slots['Branch C to E'];
+ const expected=Math.round(row.dimensions.branchCenterToEndMm.value*1000)/1000;
+ const correct=factForSlot(factList(row),'Branch C to E',slot,row);
+ assert.equal(correct.value,expected);
+ const swapped={...slot,strictValueKeys:true,preferredValueKeys:['dimensions.centerToEndMm']};
+ const wrong=factForSlot(factList(row),'Branch C to E',swapped,row);
+ assert.ok(wrong,'mutation must reach matcher');assert.throws(()=>assert.equal(wrong.value,expected));
+ console.log('TEE_SWAPPED_PATH_REJECTED',row.id,correct.value,wrong.value);
 });

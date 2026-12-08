@@ -1,3 +1,4 @@
+import { refreshNativeDimensionLayout } from './svg/nativeDimensionLayout.js';
 import { refreshDimensionCallouts } from './svg/dimensionCallouts.js';
 import { cycleDimensionCalloutMode, dimensionCalloutModeLabel, getDimensionCalloutMode } from './svg/dimensionCalloutModeStore.js';
 import { computeAutoSourceSvgOffset } from './svg/sourceSvgAutoFit.js';
@@ -120,6 +121,7 @@ function fitSvg(host) {
   if (!sourceTarget() || !container) return setStatus(host, 'Centre SVG not ready');
   const offset = computeAutoSourceSvgOffset(container) || { scale: FIT_SCALE, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y, source: 'manual-fit-fallback' };
   setViewport(offset);
+  refreshNativeDimensionLayout(container);
   persistActiveSvgView();
   setStatus(host, `Centre SVG auto-fit · ${offsetStatusText(sourcePanel()?.dataset.currentSourceCode, offset)}`);
 }
@@ -130,6 +132,7 @@ function resetSvg(host) {
   const container = document.querySelector('[data-pipespec-source-svg-host]');
   const offset = container ? (computeAutoSourceSvgOffset(container) || { scale: FIT_SCALE, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y }) : { scale: FIT_SCALE, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y };
   setViewport(offset);
+  refreshNativeDimensionLayout(container);
   setStatus(host, `Reset view · ${Math.round(offset.scale * 100)}% centered`);
 }
 

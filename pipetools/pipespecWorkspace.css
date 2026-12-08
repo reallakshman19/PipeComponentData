@@ -55,3 +55,7 @@
 .source-svg-stage .hud-spec-row{grid-template-columns:minmax(0,1fr) auto auto auto;align-items:start}
 .source-svg-stage .hud-spec-row b{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
 .source-svg-stage .dimension-diagnostics-summary{white-space:normal}
+
+.native-text-control{display:inline-flex;gap:3px;align-items:center;font-size:11px;white-space:nowrap}
+.native-text-control select{font:inherit;color:inherit;background:var(--panel,#fff);border:1px solid #94a3b8;border-radius:5px;max-width:80px;padding:3px}
+.native-text-layout-status{font-size:11px;overflow-wrap:anywhere;color:inherit}

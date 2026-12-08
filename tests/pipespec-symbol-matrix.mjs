@@ -8,6 +8,7 @@ import {validateSvgSlotBinding} from '../pipetools/js/svg/svgSlotBindingNormaliz
 const read=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url),'utf8'));
 const manifest=read('pipetools/symbols/dxf/dxf-symbol-manifest.json');
 const index=read('pipetools/data/db-index.json');
+export function visualDefects(m){return [...(m.collisions.length?['collision']:[]),...(m.clipped.length?['clipping']:[]),...(m.hiddenBodyLines?['hidden body']:[])];}
 function cases(){
  const rows=new Map();for(const family of index.families)for(const p of family.repositoryPaths)for(const row of read(p).rows)rows.set(row.id,row);
  const byCode=new Map(),unmapped={};
@@ -39,6 +40,7 @@ export async function runSymbolMatrix(browser,origin,out){
    for(const item of selected){
     const r=await page.evaluate(async({row,code})=>{
      const {mountDxfSymbolSvg}=await import('/pipetools/js/svg/dxfSymbolEngine.js');
+     const {refreshNativeDimensionLayout}=await import('/pipetools/js/svg/nativeDimensionLayout.js');
      const panel=document.querySelector('#source-svg-panel');
      const host=panel.querySelector('[data-pipespec-source-svg-host]');
      host.replaceChildren();panel.querySelector('.source-data-overlay')?.remove();
@@ -46,6 +48,7 @@ export async function runSymbolMatrix(browser,origin,out){
      const result=await mountDxfSymbolSvg(row,host);
      const hud=panel.querySelector('.source-data-overlay');if(hud)hud.open=true;
      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+     const typography=refreshNativeDimensionLayout(host);
      const svg=host.querySelector('[data-dxf-symbol-svg]');
      const rect=node=>node?.getBoundingClientRect().toJSON()||null;
      const labels=[...(svg?.querySelectorAll('[data-pipetools-source-backed="true"]')||[])].filter(n=>n.tagName.toLowerCase()==='text'&&getComputedStyle(n).display!=='none').map(n=>({text:n.textContent,slot:n.getAttribute('data-pipetools-slot')||n.dataset.sectionFact,path:n.getAttribute('data-pipetools-fact-path'),rect:rect(n)}));
@@ -58,7 +61,7 @@ export async function runSymbolMatrix(browser,origin,out){
      const hiddenBodyLines=sourceBody?[...sourceBody.querySelectorAll('line')].filter(n=>getComputedStyle(n).display==='none').length:null;
      const overlap=!!(h&&d&&Math.min(h.right,d.right)-Math.max(h.left,d.left)>1&&Math.min(h.bottom,d.bottom)-Math.max(h.top,d.top)>1);
      const pathValue=p=>{let v=p?.split('.').reduce((o,k)=>o?.[k],row);return v&&typeof v==='object'?v.value:v;};
-     return {status:result.status,sourceCode:result.sourceCode,hasSvg:!!svg,labels,collisions:hits,clipped,smallestTextPx,bodyLines,hiddenBodyLines,overlap,unbound:host.querySelectorAll('.dimension-callout-layer').length,slots:result.slotPopulation?.slots?.map(s=>({slot:s.slot,status:s.status,path:s.factPath,value:s.displayValue,raw:pathValue(s.factPath)}))||[]};
+     return {typography,status:result.status,sourceCode:result.sourceCode,hasSvg:!!svg,labels,collisions:hits,clipped,smallestTextPx,bodyLines,hiddenBodyLines,overlap,unbound:host.querySelectorAll('.dimension-callout-layer').length,slots:result.slotPopulation?.slots?.map(s=>({slot:s.slot,status:s.status,path:s.factPath,value:s.displayValue,raw:pathValue(s.factPath)}))||[]};
     },{row:item.row,code:item.code});
     const key=width+':'+item.code+':'+item.variant;
     // The two source-proportional section renderers have their own independently tested geometry contracts.
@@ -66,6 +69,8 @@ export async function runSymbolMatrix(browser,origin,out){
     r.missingExpected=missingExpected;
     if(missingExpected.length)failures.push(key+':missing mapped source slots');
     measurements.push({key,rowId:item.row.id,...r});
+    for(const defect of visualDefects(r))failures.push(key+':'+defect);
+    if(r.typography?.afterMin!=null&&r.typography.afterMin+0.1<r.typography.beforeMin)failures.push(key+':text shrunk');
     if(r.status!=='OK'||r.sourceCode!==item.code||!r.hasSvg||r.overlap||r.unbound||r.slots.some(s=>s.status==='populated'&&(s.raw===null||s.raw===undefined)))failures.push(key);
     if(r.collisions.length||r.clipped.length||r.hiddenBodyLines||missingExpected.length||failures.includes(key))await page.screenshot({path:path.join(out,'matrix-'+key.replace(/:/g,'-')+'.png')});
    }
@@ -75,6 +80,12 @@ export async function runSymbolMatrix(browser,origin,out){
   await context.close();
  }
  const collisions=measurements.filter(m=>m.collisions.length);
+ const seed=measurements.find(m=>m.labels.length>=2&&m.bodyLines>0);
+ assert.ok(seed,'real observation available for checker negative controls');
+ assert.deepEqual(visualDefects({...seed,collisions:[[seed.labels[0].slot,seed.labels[1].slot]],clipped:[],hiddenBodyLines:0}),['collision']);
+ assert.deepEqual(visualDefects({...seed,collisions:[],clipped:[seed.labels[0].slot],hiddenBodyLines:0}),['clipping']);
+ assert.deepEqual(visualDefects({...seed,collisions:[],clipped:[],hiddenBodyLines:1}),['hidden body']);
+ console.log('VISUAL_NEGATIVE_CONTROLS',3,'adaptiveCases',measurements.filter(m=>m.typography?.improved>0).length,'limitedCases',measurements.filter(m=>m.typography?.limited>0).length);
  console.log('NATIVE_MATRIX',JSON.stringify({rows,unrepresented,unmapped,cases:measurements.length,failures:failures.length,collisions:collisions.length,clipped:measurements.filter(m=>m.clipped.length).length,hiddenBody:measurements.filter(m=>m.hiddenBodyLines).length,smallestTextPx:Math.min(...measurements.map(m=>m.smallestTextPx).filter(v=>v!=null))}));
  assert.deepEqual(failures,[],'native source mapping / HUD / missing source invariants');
  return {cases:measurements.length,collisions:collisions.length,unrepresented};
