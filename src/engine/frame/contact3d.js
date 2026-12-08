@@ -27,11 +27,31 @@ function controls(settings){
   return c;
 }
 function targetLoads(rhs,mechanical,m,t){return rhs.map((v,i)=>m*mechanical[i]+t*(v-mechanical[i]));}
+// Minimize 1/2 f^T C f + d^T f inside the Coulomb disk.
+// C is the actual condensed tangential compliance of the current frame.
+// The positive multiplier makes the sliding force antiparallel to slip.
+export function solveFrictionDisk(C,d,limit){
+  if(!d.length||limit<=0)return {force:d.map(()=>0),stick:false};
+  const n=d.length;
+  function candidate(lambda){
+    if(n===1)return [-d[0]/(C[0][0]+lambda)];
+    const a=C[0][0]+lambda,b=(C[0][1]+C[1][0])/2,e=C[1][1]+lambda,det=a*e-b*b;
+    if(!(det>0))throw Error('Tangential compliance is not positive definite.');
+    return [(-e*d[0]+b*d[1])/det,(b*d[0]-a*d[1])/det];
+  }
+  const trial=candidate(0);
+  if(norm(trial)<=limit)return {force:trial,stick:true};
+  let lo=0,hi=Math.max(...C.map((r,i)=>r[i]),norm(d)/limit,Number.EPSILON);
+  while(norm(candidate(hi))>limit)hi*=2;
+  for(let i=0;i<64;i++){const mid=(lo+hi)/2;if(norm(candidate(mid))>limit)lo=mid;else hi=mid;}
+  return {force:candidate(hi),stick:false};
+}
 function solveStep({rhs,mechanical,fixed,spring,contacts,solve,multiply},previous,target,c){
   const applied=targetLoads(rhs,mechanical,target.m,target.t);
   const baseFixed=new Map([...fixed].map(([d,v])=>[d,v*target.t]));
   const states=contacts.map((p,i)=>({active:previous?previous.records[i].state!=='OPEN':true,
     mode:p.mu>0&&p.tangents.length?'STICK':'BEARING',ref:p.tangents.map(d=>previous?.u[d]??0),force:p.tangents.map(()=>0)}));
+  const complianceCache=new Map();
   for(let iteration=1;iteration<=c.iterations;iteration++){
     const loads=[...applied],constraints=new Map(baseFixed),stiffness=[...spring];
     contacts.forEach((p,i)=>{
@@ -44,6 +64,7 @@ function solveStep({rhs,mechanical,fixed,spring,contacts,solve,multiply},previou
     let solved;
     try{solved=solve(loads,constraints,stiffness);}catch(e){return {error:e.message,iterations:iteration};}
     const u=solved.u,product=multiply(u);
+    const assembledModes=states.map(x=>x.active?x.mode:'OPEN').join('|');
     const ground=product.map((v,i)=>v-applied[i]+spring[i]*u[i]);
     let changed=false;
     const records=contacts.map((p,i)=>{
@@ -58,16 +79,21 @@ function solveStep({rhs,mechanical,fixed,spring,contacts,solve,multiply},previou
       }else if(s.active&&s.mode==='STICK'&&norm(tangent)>limit+c.forceTol){
         s.mode='SLIDE';s.force=tangent.map(v=>limit*v/norm(tangent));changed=true;
       }else if(s.active&&s.mode==='SLIDE'){
-        const slipLen=norm(slip);
-        if(slipLen<=c.dispTol&&norm(tangent)>limit+c.forceTol){
-          s.mode='STICK';changed=true;
-        }else if(slipLen>c.dispTol){
-          const desired=slip.map(v=>-limit*v/slipLen);
-          if(dot(s.force,slip)>c.forceTol*slipLen&&norm(s.force)>c.forceTol){
-            s.mode='STICK';changed=true;
-          }else if(norm(desired.map((v,j)=>v-s.force[j]))>c.forceTol){
-            s.force=s.force.map((v,j)=>v+c.relaxation*(desired[j]-v));changed=true;
-          }
+        const key=assembledModes+':'+i;
+        let C=complianceCache.get(key);
+        if(!C){
+          const zeroConstraints=new Map([...constraints].map(([d])=>[d,0]));
+          const columns=p.tangents.map(d=>{const f=Array(u.length).fill(0);f[d]=1;const delta=solve(f,zeroConstraints,stiffness).u;return p.tangents.map(j=>delta[j]);});
+          C=p.tangents.map((_,j)=>columns.map(col=>col[j]));complianceCache.set(key,C);
+        }
+        const d=slip.map((v,j)=>v-dot(C[j],s.force));
+        const disk=solveFrictionDisk(C,d,limit);
+        if(disk.stick){s.mode='STICK';changed=true;}
+        else if(norm(disk.force.map((v,j)=>v-s.force[j]))>c.forceTol/2){
+          // Full correction is exact for a single sliding contact at fixed normal
+          // load; relax coupled contact iterations to limit active-set oscillation.
+          const relax=contacts.length===1?1:c.relaxation;
+          s.force=s.force.map((v,j)=>v+relax*(disk.force[j]-v));changed=true;
         }
       }
       const force=[0,0,0];
