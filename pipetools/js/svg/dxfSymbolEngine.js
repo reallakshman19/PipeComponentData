@@ -8,6 +8,7 @@ import { suppressSvgSlotArtifacts } from './svgSlotArtifactCleanup.js';
 import { computeVisibleSvgBBox } from './svgGeometryInventory.js';
 import { populateSvgSlots, slotDiagnosticsSummary } from './svgSlotPopulator.js';
 import { renderSectionDrawing } from './sectionDrawing.js';
+import { includeNativeLabelBounds } from './nativeLabelBounds.js';
 import { addSourceBoundDimensions } from './sourceBoundDimensions.js';
 import { renderSvgPreview } from './inspector.js';
 import { hasSvgRenderer, resolveSvgKey } from './registry.js';
@@ -53,6 +54,7 @@ export async function mountDxfSymbolSvg(row, container) {
     viewport.__pipeToolsNativeOnly = true; // All unbound DB facts belong in the separate specification dock, not on invented arrows.
     const mode = isSection ? 'source-dimensioned section' : result.symbol.referenceOnly ? 'reference drawing · NTS' : 'source dimensions · NTS';
     mountMetaAndViewport(container, viewport, metaNode(result, mode));
+    includeNativeLabelBounds(svgNode);
     viewport.__pipeToolsNativeSvgSlots = slotPopulation;
     viewport.__pipeToolsSuppressedOverlayLabels = slotPopulation.suppressedOverlayLabels;
     attachSlotDiagnostics(viewport, slotPopulation);
@@ -185,7 +187,7 @@ function scheduleStoredOffset(container, result) {
 function tightenViewBox(svg) {
   const box = sourceContentBox(svg);
   if (!box) return;
-  const pad = Math.max(450, Math.max(box.width, box.height) * 0.055);
+  const pad = Math.max(box.width, box.height) * 0.055;
   const r = (v) => Math.round(Number(v) * 1000) / 1000;
   svg.setAttribute('viewBox', `${r(box.x - pad)} ${r(box.y - pad)} ${r(box.width + pad * 2)} ${r(box.height + pad * 2)}`);
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');

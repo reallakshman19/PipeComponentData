@@ -50,3 +50,8 @@
 /* Do not let the closed HUD truncate wrapped text at narrow pane widths. */
 .source-svg-stage .dimension-diagnostics:not([open]){max-height:none}
 .source-svg-stage .dimension-diagnostics-section{max-height:none;overflow:visible}
+
+/* Source facts are independently traceable; allow their labels to wrap in narrow HUD. */
+.source-svg-stage .hud-spec-row{grid-template-columns:minmax(0,1fr) auto auto auto;align-items:start}
+.source-svg-stage .hud-spec-row b{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+.source-svg-stage .dimension-diagnostics-summary{white-space:normal}
