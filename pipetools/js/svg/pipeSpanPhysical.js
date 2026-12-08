@@ -17,10 +17,11 @@ export function samplePhysicalBeam(member,segments=32){
 }
 export function buildPhysicalPlot(model,result){
   const r=result.results??result;
-  const members=(r.memberResults??[]).map(m=>samplePhysicalBeam(m)).filter(m=>m.length);
+  const members=(r.memberResults??[]).map(m=>{const section=(model.sections??[]).find(s=>(m.startMm+m.endMm)/2>=s.startMm&&(m.startMm+m.endMm)/2<s.endMm);return samplePhysicalBeam(m).map(p=>({...p,stressMPa:section?.sectionModulusMm3>0?p.momentNmm/section.sectionModulusMm3:null}));}).filter(m=>m.length);
   if(result.status!=='CALCULATED'||!members.length||!(model.endMm>0))return null;
   const points=members.flat(),extremes={};
-  for(const k of ['shearN','momentNmm','displacementMm']){
+  for(const k of ['shearN','momentNmm','displacementMm','stressMPa']){
+    if(!points.every(p=>Number.isFinite(p[k])))continue;
     extremes[k]={min:points.reduce((a,b)=>b[k]<a[k]?b:a),max:points.reduce((a,b)=>b[k]>a[k]?b:a)};
   }
   return {members,extremes,supports:model.supports??[],sections:model.sections??[],components:model.components??[],loads:model.solverInput?.loads??[],endMm:model.endMm,
@@ -30,7 +31,7 @@ export function renderPhysicalBeamSvg(model,result,theme='dark'){
   const p=buildPhysicalPlot(model,result);
   if(!p)return '<p class="muted">Physical diagram unavailable until the declared beam has a calculated solution.</p>';
   const light=theme==='light',fg=light?'#172033':'#dce7f4',muted=light?'#475569':'#9fb2c7',grid=light?'#cbd5e1':'#34465c',blue=light?'#0369a1':'#38bdf8',green=light?'#166534':'#86efac',red=light?'#b91c1c':'#fb7185',amber=light?'#92400e':'#fbbf24';
-  const W=960,H=660,left=135,right=890,axis=120,x=z=>left+(right-left)*z/p.endMm;
+  const W=960,H=p.extremes.stressMPa?790:660,left=135,right=890,axis=120,x=z=>left+(right-left)*z/p.endMm;
   const pieces=[svgEl('rect',{width:W,height:H,fill:light?'#fff':'#0b1421',stroke:grid}),label(18,24,'PIPE SPAN | ACTUAL BEAM RESPONSE',fg,{'font-size':16,'font-weight':700}),label(18,43,'Gravity plane · horizontal chainage to scale · force downward positive · displacement upward positive',muted)];
   const arrow=(xx,y1,y2,color)=>{
     const sign=Math.sign(y2-y1)||1;
@@ -42,7 +43,9 @@ export function renderPhysicalBeamSvg(model,result,theme='dark'){
     pieces.push(svgEl('g',{'data-section-id':s.id,'data-od-mm':s.odMm,'data-z-mm3':s.sectionModulusMm3},path('M '+a+' '+(axis-h1)+' L '+b+' '+(axis-h2)+' L '+b+' '+(axis+h2)+' L '+a+' '+(axis+h1)+' Z',fg,{'fill':grid})+(b-a>80?label((a+b)/2,axis-14,'Ø'+fmt(s.odMm,1)+' × '+fmt(s.wallMm,2),fg,{'text-anchor':'middle'}):'')));
   }
   if(!p.sections.length)pieces.push(line(left,axis,right,axis,fg,{'stroke-width':3}));
-  const uLoads=p.loads.filter(l=>l.chainageMm==null),pointLoads=p.loads.filter(l=>l.chainageMm!=null);
+  const distributed=p.loads.filter(l=>l.chainageMm==null),pointLoads=p.loads.filter(l=>l.chainageMm!=null);
+  const cuts=[...new Set(distributed.flatMap(l=>[l.startMm,l.endMm]))].sort((a,b)=>a-b);
+  const uLoads=cuts.slice(1).map((b,i)=>{const a=cuts[i],mid=(a+b)/2;return {startMm:a,endMm:b,forceN:distributed.filter(l=>mid>=l.startMm&&mid<l.endMm).reduce((sum,l)=>sum+l.forceN/(l.endMm-l.startMm)*(b-a),0)};});
   for(const ld of uLoads){
     if(!(ld.endMm>ld.startMm)||!Number.isFinite(ld.forceN)||ld.forceN===0)continue;
     const a=x(ld.startMm),b=x(ld.endMm),n=Math.max(1,Math.min(12,Math.floor((b-a)/36)));
@@ -69,7 +72,7 @@ export function renderPhysicalBeamSvg(model,result,theme='dark'){
   if(first&&first.chainageMm>0){const xx=x(first.chainageMm);pieces.push(line(left,231,xx,231,grid),label((left+xx)/2,228,fmt(first.chainageMm/1000)+' m OH',muted,{'text-anchor':'middle'}));}
   const last=p.supports.at(-1);
   if(last&&p.endMm>last.chainageMm){const xx=x(last.chainageMm);pieces.push(line(xx,231,right,231,grid),label((xx+right)/2,228,fmt((p.endMm-last.chainageMm)/1000)+' m OH',muted,{'text-anchor':'middle'}));}
-  const panels=[['shearN','SFD','kN',1000,290,blue],['momentNmm','BMD','kN·m',1e6,420,red],['displacementMm','DEFLECTION','mm',1,550,green]];
+  const panels=[['shearN','SFD','kN',1000,290,blue],['momentNmm','BMD','kN·m',1e6,420,red],['displacementMm','DEFLECTION','mm',1,550,green],['stressMPa','BENDING STRESS','MPa',1,680,amber]].filter(([k])=>p.extremes[k]);
   for(const [k,title,unit,div,y,col] of panels){
     const {min,max}=p.extremes[k],scale=Math.max(Math.abs(min[k]),Math.abs(max[k]),1e-12),py=v=>y-42*v/scale;
     pieces.push(label(18,y-43,title,fg,{'font-weight':700}),label(18,y-25,'('+unit+')',muted),label(18,y+3,'0',muted),line(left,y,right,y,grid));
@@ -86,6 +89,6 @@ export function renderPhysicalBeamSvg(model,result,theme='dark'){
     }
     pieces.push(label(left,y+60,'Min '+fmt(min[k]/div)+' @ '+fmt(min.chainageMm/1000)+' m · Max '+fmt(max[k]/div)+' @ '+fmt(max.chainageMm/1000)+' m',col));
   }
-  pieces.push(label(left,641,'0 m',muted),label(right,641,fmt(p.endMm/1000)+' m',muted,{'text-anchor':'end'}),label(18,641,'Independent vertical scales',muted));
+  pieces.push(label(left,H-19,'0 m',muted),label(right,H-19,fmt(p.endMm/1000)+' m',muted,{'text-anchor':'end'}),label(18,H-19,'Independent vertical scales',muted));
   return svgCard(pieces.join(''),'Actual beam elevation, reactions, shear, moment and deflection','0 0 '+W+' '+H);
 }

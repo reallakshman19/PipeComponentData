@@ -43,7 +43,7 @@ export function buildContinuousSpanModel(input={},result={},assets={}){
       chain=end;
       supports.push({siteId:'S'+(i+2),chainageMm:chain,twoWay:false});
     }
-    if(overhangM>0)bays.push({startMm:chain,endMm:chain+overhangM*1000,factor:1});
+    if(overhangM>0){const factor=Object.hasOwn(input.spanEIOverrides??{},spans.length)?numeric(input.spanEIOverrides[spans.length]):1;if(!(factor>0))warnings.push('Overhang requires positive EI multiplier.');bays.push({startMm:chain,endMm:chain+overhangM*1000,factor});}
   }
   const endMm=chain+(overhangM??0)*1000;
   const supportPositionsCsv=String(input.supportPositionsCsv??'');

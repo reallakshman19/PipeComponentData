@@ -1,4 +1,5 @@
 import {catalogSpanRows} from './engineeringBasis.js';
+import {componentMassOptions} from './variableSections.js';
 import {escapeSvgText as esc} from '../svg/safe.js';
 const options=(values,selected)=>values.map(v=>'<option value="'+esc(v)+'" '+(String(v)===String(selected)?'selected':'')+'>'+esc(v)+'</option>').join('');
 const fmt=v=>Number.isFinite(v)?Number(v.toFixed(4)):'—';
@@ -25,17 +26,18 @@ export function renderVariableSectionInputs(state,model,result){
   });
   const compRows=components.map((r,i)=>{
     const f=k=>field('component',i,k,r[k]),s=(k,values,value)=>select('component',i,k,values,r[k]??value);
-    const matches=(state.spanComponentRows??[]).filter(x=>x.componentType===(r.kind??'VALVE'));
+    const matches=(state.spanComponentRows??[]).filter(x=>x.componentType===(r.kind??'VALVE')&&componentMassOptions(x).length);
+    const massOptions=componentMassOptions(matches.find(x=>x.id===r.sourceId)??{});
     const ids=[...new Set([r.sourceId??'',...matches.map(x=>x.id).filter(Boolean)])];
     return tr([String(i+1),s('kind',['VALVE','FLANGE','FITTING','OTHER'],'VALVE'),txt('component',i,'label',r.label),f('chainageM'),s('massSource',['USER','DB'],'USER'),
-      r.massSource==='DB'?s('sourceId',ids,r.sourceId??''):f('massKg'),s('massMode',['ADDITIONAL','REPLACE'],'ADDITIONAL'),r.massMode==='REPLACE'?f('lengthM'):'—',remove('component',i)]);
+      r.massSource==='DB'?s('sourceId',ids,r.sourceId??'')+s('weightKey',['',...massOptions.map(o=>o.key)],r.weightKey??(massOptions.length===1?massOptions[0].key:''))+(massOptions.length?'<small>'+esc(massOptions.map(o=>o.key+' '+o.massKg+' kg').join(' · '))+'</small>':''):f('massKg'),s('massMode',['ADDITIONAL','REPLACE'],'ADDITIONAL'),r.massMode==='REPLACE'?f('lengthM'):'—',remove('component',i)]);
   });
   const resolved=model.sections.map(s=>tr([esc(s.id),fmt(s.startMm/1000),fmt(s.endMm/1000),esc(s.kind),fmt(s.odMm),fmt(s.wallMm),fmt(s.effectiveWallMm),fmt(s.weightNPerM),fmt(s.EI_Nmm2/1e12),fmt(s.sectionModulusMm3),esc(s.sourceId??s.geometryBasis),esc(s.material)]));
   const componentResults=model.components.map(c=>tr([esc(c.label),fmt(c.chainageMm/1000),fmt(c.massKg),fmt(c.forceN),fmt(c.removedN),fmt(c.netForceN),esc(c.source)]));
   return '<section class="pipe-span-variable"><h4>Variable pipe sections and components</h4><p class="muted">Intervals are independent of supports. Unspecified lengths use base pipe. Blank optional properties inherit base; reducer endpoints are explicit. Component replacement requires gross operating mass including contents, and removes baseline gravity over the footprint. Stiffness is assigned separately by pipe section.</p>'+
     '<button type="button" id="span-section-add">Add section</button> <button type="button" id="span-reducer-add">Add concentric reducer</button>'+
     table(['#','Kind','Start m','End m','Geometry','NPS','Schedule','OD mm','Wall mm','End OD mm','End wall mm','Mesh cells','Material','E basis','Temp °C','E MPa','Metal g/cm³','CA mm','Mill %','Fluid','Insulation','Ins. mm','Ins. kg/m³','Water kg/m³','Gas kg/m³','Extra N/m','Allowable MPa',''],sectionRows)+
-    '<h4>Component gravity loads</h4><button type="button" id="span-component-add">Add component</button> <button type="button" id="span-component-catalog">Load valve / flange / fitting catalogue</button>'+
+    '<h4>Component gravity loads</h4><button type="button" id="span-component-add">Add component</button> <button type="button" id="span-component-catalog">Load valve / flange / fitting catalogue</button> <span class="muted">'+(state.spanComponentRows?.length??0)+' loaded records</span>'+
     table(['#','Kind','Label','Chainage m','Mass source','kg / exact record','Load ownership','Footprint m',''],compRows)+
     '<h4>Resolved analysis sections</h4>'+table(['ID','Start m','End m','Kind','OD mm','Nom. wall','Eff. wall','N/m','EI (10¹² N·mm²)','Z mm³','Geometry source','Material'],resolved)+
     (componentResults.length?'<h4>Component load accounting</h4>'+table(['Component','Chainage m','Mass kg','Gross N','Removed N','Net N','Source'],componentResults):'')+'</section>';
@@ -49,8 +51,9 @@ export function bindVariableSectionEvents(host,state,actions){
       if(j!==i)return r;
       const next={...r};
       if(value==='INHERIT'||(value===null&&kind==='section'&&!['startM','endM','endOdMm','endWallMm'].includes(field)))delete next[field];else next[field]=value;
-      if(field==='kind'&&kind==='section'&&value==='REDUCER'){next.geometrySource='EXPLICIT';next.endOdMm??=next.odMm??base.odMm??null;next.endWallMm??=next.wallMm??base.thicknessMm??null;}
-      if(field==='kind'&&kind==='component')next.sourceId='';
+      if(field==='kind'&&kind==='section'&&value==='REDUCER'){next.geometrySource='EXPLICIT';next.odMm??=base.odMm??Number(host.querySelector('#span-odMm')?.value);next.wallMm??=base.thicknessMm??Number(host.querySelector('#span-thicknessMm')?.value);next.endOdMm??=next.odMm;next.endWallMm??=next.wallMm;}
+      if(field==='kind'&&kind==='component'){next.sourceId='';delete next.weightKey;}
+      if(field==='sourceId'&&kind==='component')delete next.weightKey;
       return next;
     });
     actions.updateSpanInput({[key(kind)]:list});

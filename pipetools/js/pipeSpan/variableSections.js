@@ -14,6 +14,7 @@ function sectionResult(record,base,assets,t=0){
   const nps=own(record,'nps')?record.nps:base.input.nps;
   const schedule=own(record,'schedule')?record.schedule:base.input.schedule;
   const insulationMm=own(record,'insulationMm')?record.insulationMm:base.row.insulationMm;
+  if(record.modulusBasis==='USER_ENTERED'&&!own(record,'youngsModulusNmm2'))patch.youngsModulusNmm2=base.engineering.E;
   const customRow=source==='DB'?null:{nps,schedule,
     odMm:type==='REDUCER'?lerp(spanNumeric(record.odMm),spanNumeric(record.endOdMm),t):own(record,'odMm')?record.odMm:base.row.odMm,
     thicknessMm:type==='REDUCER'?lerp(spanNumeric(record.wallMm),spanNumeric(record.endWallMm),t):own(record,'wallMm')?record.wallMm:base.row.thicknessMm,
@@ -58,7 +59,7 @@ export function buildVariableSections(input,base,bays,endMm,assets={}){
   for(let i=1;i<sorted.length;i++){
     const a=sorted[i-1],b=sorted[i],mid=(a+b)/2,record=intervals.find(r=>mid>=r.startMm&&mid<r.endMm);
     const bay=bays.find(r=>mid>=r.startMm&&mid<r.endMm);
-    const factor=bay?.factor??1;
+    const factor=bay?bay.factor:1;
     if(!(Number.isFinite(factor)&&factor>0)){errors.push('Invalid EI multiplier in interval '+(i)+'.');continue;}
     const fraction=x=>record?(x-record.startMm)/(record.endMm-record.startMm):0;
     const rc=sectionResult(record,base,assets,fraction(mid));
@@ -73,7 +74,7 @@ export function buildVariableSections(input,base,bays,endMm,assets={}){
       odMm:rc.row.odMm,wallMm:rc.row.thicknessMm,effectiveWallMm:e.effectiveWallMm,insulationMm:rc.row.insulationMm,
       startOdMm:ra.row.odMm,endOdMm:rb.row.odMm,sectionModulusMm3:e.sectionModulusMm3,EI_Nmm2:e.E*e.momentOfInertiaMm4*factor,
       weightNPerM:weight,forceN:weight*(b-a)/1000,allowableStressMPa:rc.constants.allowableStressNmm2,
-      material:rc.input.material,sourceId:rc.row.sourceId??null,geometryBasis:e.geometryBasis,calculation:rc});
+      material:rc.input.material,sourceId:rc.row.sourceId??null,geometryBasis:e.geometryBasis,calculation:rc,startCalculation:ra,endCalculation:rb});
   }
   if(intervals.some(r=>r.kind==='REDUCER'))notices.push('Concentric reducer: piecewise Euler–Bernoulli approximation, Simpson-integrated gravity mass; verify deflection/stress convergence by refining mesh. No local reducer SIF or shell stress.');
   if(bays.some(b=>b.factor!==1))notices.push('EI multipliers change stiffness only, not section modulus or weight. Enter actual section geometry for stress recovery.');
@@ -81,13 +82,22 @@ export function buildVariableSections(input,base,bays,endMm,assets={}){
 }
 
 const tag=v=>v&&typeof v==='object'&&own(v,'value')?v.value:v;
+export function componentMassOptions(row){
+  const options=[];
+  const add=(key,value,basis)=>{const n=spanNumeric(tag(value));if(n>0&&basis==='SOURCE_VALUE')options.push({key,massKg:n});};
+  add('weightKg',row.weightKg,row.weightKg?.basis??row.valueBasis?.weightKg);
+  add('dimensions.weightKg',row.dimensions?.weightKg,row.dimensions?.weightKg?.basis??row.valueBasis?.weightKg);
+  for(const [k,val] of Object.entries(row.weights??{}))if(/kg$/i.test(k))add('weights.'+k,val,val?.basis??row.valueBasis?.[k]);
+  return options;
+}
 function sourceMass(record,assets){
   if(record.massSource!=='DB')return {mass:spanNumeric(record.massKg),source:'USER_ENTERED'};
   const rows=(assets.componentRows??[]).filter(r=>r.id===record.sourceId&&String(r.componentType).toUpperCase()===record.kind);
-  const values=rows.map(r=>spanNumeric(tag(r.weightKg??r.dimensions?.weightKg)));
-  if(!values.length||values.some(x=>!(x>0)||x!==values[0]))return {mass:null,source:'UNAVAILABLE_OR_CONFLICTING'};
-  // Catalogue weight is a component-only mass, not operating contents or attached flanges.
-  return {mass:values[0],source:rows[0].source??rows[0].id};
+  const options=rows.map(componentMassOptions);
+  const key=record.weightKey??(options[0]?.length===1?options[0][0].key:null);
+  const values=options.map(opts=>opts.find(o=>o.key===key)?.massKg);
+  if(!key||!values.length||values.some(x=>!(x>0)||x!==values[0]))return {mass:null,source:'UNAVAILABLE_OR_CONFLICTING'};
+  return {mass:values[0],source:(rows[0].source??rows[0].id)+' · '+key};
 }
 export function buildComponentLoads(records,sections,endMm,assets={}){
   const errors=[],notices=[],loads=[],components=[],replacements=[];
@@ -133,7 +143,7 @@ export function recoverSupportBearing(model,support,reactionN){
   if(!Number.isFinite(reactionN))return null;
   const adjacent=model.sections.filter(s=>within(support.chainageMm,s.startMm,s.endMm));
   if(!adjacent.length)return null;
-  const values=adjacent.map(s=>({sectionId:s.id,stressMPa:supportBearingStressMPa(reactionN,s.calculation.row,s.calculation),allowableMPa:s.calculation.constants.allowableIndentationStressNmm2}));
+  const values=adjacent.map(s=>{const c=support.chainageMm===s.startMm?s.startCalculation:support.chainageMm===s.endMm?s.endCalculation:s.calculation;return {sectionId:s.id,stressMPa:supportBearingStressMPa(reactionN,c.row,c),allowableMPa:c.constants.allowableIndentationStressNmm2};});
   // At a diameter/material transition the contact-side geometry is not known.
   // Report both sides and use the worst utilization as an explicitly conservative screen.
   const worst=values.reduce((a,b)=>b.stressMPa/b.allowableMPa>a.stressMPa/a.allowableMPa?b:a);

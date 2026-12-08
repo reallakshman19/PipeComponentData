@@ -55,6 +55,24 @@ try{
   await edit('#span-cont-csv','6,-2,4');await page.waitForFunction(()=>!document.querySelector('.pipe-span-physical-drawing svg'));
   assert.equal(await page.locator('#span-cont-csv').inputValue(),'6,-2,4');
   await edit('#span-cont-csv','6');await drawing.waitFor({state:'visible'});
+  await page.locator('#span-section-add').click();await wait();
+  await edit('[data-section-index="0"][data-section-field="startM"]',3);
+  await edit('[data-section-index="0"][data-section-field="odMm"]',100);
+  await edit('[data-section-index="0"][data-section-field="wallMm"]',5);
+  await drawing.waitFor({state:'visible'});
+  assert.equal(await drawing.locator('[data-section-id][data-od-mm="100"]').count(),1);
+  await page.locator('#span-component-add').click();await wait();
+  await edit('[data-component-index="0"][data-component-field="chainageM"]',4);
+  await edit('[data-component-index="0"][data-component-field="massKg"]',100);
+  await drawing.waitFor({state:'visible'});
+  assert.equal(await drawing.locator('[data-component-kind="VALVE"][data-force-n="981"]').count(),1);
+  assert.ok(await drawing.locator('[data-series="stressMPa"]').count()>0);
+  await drawing.screenshot({path:path.join(workspace,'pipe-span-variable.png')});
+  const dl2=page.waitForEvent('download');await page.locator('#span-export-svg').click();await (await dl2).saveAs(path.join(workspace,'pipe-span-variable.svg'));
+  await edit('#span-support-positions','1,5');await drawing.waitFor({state:'visible'});
+  assert.equal(await drawing.locator('[data-support-id]').count(),2);
+  await edit('#span-support-positions','5,1');await page.waitForFunction(()=>!document.querySelector('.pipe-span-physical-drawing svg'));
+  await edit('#span-support-positions','0,6');await drawing.waitFor({state:'visible'});
   assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({status:'PASS',profile,checks:8,weightNPerM:w,desktop:true,mobile:true,download:true,invalidGeometryNoStaleSvg:true}));
+  console.log(JSON.stringify({status:'PASS',profile,checks:13,variableSections:true,componentLoads:true,independentSupports:true,weightNPerM:w,desktop:true,mobile:true,download:true,invalidGeometryNoStaleSvg:true}));
 }finally{await ctx.close();await new Promise(resolve=>server.close(resolve));}
