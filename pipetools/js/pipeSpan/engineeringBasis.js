@@ -54,9 +54,11 @@ export function resolveSpanEngineeringBasis(input,constants,row){
   return {errors,warnings,effectiveWallMm:effective,nominalWallMm:row.thicknessMm,corrosionMm:corrosion,millTolerancePct:mill,E,modulusSource,temperatureC:temperature,temperatureKey,loadCase,testDensity,fluidDensityKgM3:fluidDensity,allowableStressNmm2:allowable,allowableSource,addedWeight,materialProperties:{grade:input.materialGrade||null,referenceFamily:input.material,curveKey,propertySource:input.materialPropertySource||null,densityGcm3:constants.steelDensityGcm3,densityBasis:'USER_ENTERED',allowableMPa:allowable,allowableBasis:allowableSource}};
 }
 // Inverse of legacy indentation relation: compression only, not shell code compliance.
-export function supportBearingStressMPa(reactionN,row,result){
+export function supportBearingStressMPa(reactionN,row,result,contact={}){
   if(!Number.isFinite(reactionN)||!result.engineering)return null;
   if(reactionN<=0)return 0;
-  const t=result.engineering.effectiveWallMm,c=result.constants,b=c.bearingBaseMmFor42In*row.odMm/c.bearingBaseOdMm;
-  return .644*reactionN*Math.sqrt(row.odMm/2*t)/((c.bearingLengthMm+b)*t*t);
+  const t=result.engineering.effectiveWallMm,c=result.constants;
+  const length=contact.lengthMm??c.bearingLengthMm,b=contact.widthMm??c.bearingBaseMmFor42In*row.odMm/c.bearingBaseOdMm;
+  if(!(Number.isFinite(length)&&length>0&&Number.isFinite(b)&&b>0))return null;
+  return .644*reactionN*Math.sqrt(row.odMm/2*t)/((length+b)*t*t);
 }

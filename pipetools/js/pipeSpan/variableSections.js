@@ -136,9 +136,16 @@ export function recoverSupportBearing(model,support,reactionN){
   if(!Number.isFinite(reactionN))return null;
   const adjacent=model.sections.filter(s=>within(support.chainageMm,s.startMm,s.endMm));
   if(!adjacent.length)return null;
-  const values=adjacent.map(s=>{const c=support.chainageMm===s.startMm?s.startCalculation:support.chainageMm===s.endMm?s.endCalculation:s.calculation;return {sectionId:s.id,stressMPa:supportBearingStressMPa(reactionN,c.row,c),allowableMPa:c.constants.allowableIndentationStressNmm2};});
+  const specified=['bearingLengthMm','bearingWidthMm','bearingAllowableMPa'].filter(k=>support[k]!=null);
+  if(specified.some(k=>!(Number.isFinite(support[k])&&support[k]>0)))return {stressMPa:null,allowableMPa:null,utilization:null,warning:'Enter positive support-specific bearing dimensions and allowable stress.'};
+  const values=adjacent.map(s=>{const c=support.chainageMm===s.startMm?s.startCalculation:support.chainageMm===s.endMm?s.endCalculation:s.calculation;
+    const lengthMm=support.bearingLengthMm??c.constants.bearingLengthMm,widthMm=support.bearingWidthMm??c.constants.bearingBaseMmFor42In*c.row.odMm/c.constants.bearingBaseOdMm;
+    const allowableMPa=support.bearingAllowableMPa??c.constants.allowableIndentationStressNmm2,stressMPa=supportBearingStressMPa(reactionN,c.row,c,{lengthMm,widthMm});
+    return {sectionId:s.id,stressMPa,allowableMPa,utilization:Number.isFinite(stressMPa)&&allowableMPa>0?stressMPa/allowableMPa:null,lengthMm,widthMm,lengthBasis:support.bearingLengthMm!=null?'SUPPORT':'SECTION_REFERENCE',widthBasis:support.bearingWidthMm!=null?'SUPPORT':'OD_SCALED_REFERENCE',allowableBasis:support.bearingAllowableMPa!=null?'SUPPORT':'SECTION_REFERENCE'};});
   // At a diameter/material transition the contact-side geometry is not known.
   // Report both sides and use the worst utilization as an explicitly conservative screen.
-  const worst=values.reduce((a,b)=>b.stressMPa/b.allowableMPa>a.stressMPa/a.allowableMPa?b:a);
+  const valid=values.filter(v=>Number.isFinite(v.utilization));
+  if(!valid.length)return {stressMPa:null,allowableMPa:null,utilization:null,adjacent:values,warning:'Bearing estimate unavailable for the declared contact.'};
+  const worst=valid.reduce((a,b)=>b.utilization>a.utilization?b:a);
   return {...worst,adjacent:values,transition:adjacent.length>1&&adjacent.some(s=>s.odMm!==adjacent[0].odMm||s.effectiveWallMm!==adjacent[0].effectiveWallMm)};
 }

@@ -1,5 +1,6 @@
 import {escapeSvgText as esc} from '../svg/safe.js';
 import {createSpanProject,parseSpanProject} from './project.js';
+import {gravityCaseEnvelope} from './caseEnvelope.js';
 import {compareGravityCases} from './spanAnalysis.js';
 import {spanReportData,spanCsv,spanHtmlReport} from './report.js';
 import {bindDrawingTools} from './drawingTools.js';
@@ -7,7 +8,7 @@ const fmt=(n,d=3)=>Number.isFinite(n)?Number(n.toFixed(d)):'—';
 const download=(name,content,type)=>{
   const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
-const caseTable=cases=>'<div style="overflow-x:auto"><table class="pipe-span-table"><thead><tr>'+['Case','Status','Temp °C','Density kg/m³','Base E MPa','Base allowable MPa','Gravity N','Peak |R| N','Moment kN·m','Deflection mm','Stress MPa','Utilization %','Thermal axial MPa','Combined MPa','Released'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+cases.map(c=>'<tr data-span-case="'+c.name+'">'+[c.name,c.status,fmt(c.temperatureC),fmt(c.fluidDensityKgM3),fmt(c.E_MPa),fmt(c.allowableStressMPa),fmt(c.totalForceN),fmt(c.maxReactionN),fmt(c.maxMomentNmm==null?null:c.maxMomentNmm/1e6),fmt(c.maxDisplacementMm),fmt(c.peakStressMPa),fmt(c.utilization==null?null:c.utilization*100),fmt(c.thermalAxialStressMPa),fmt(c.combinedNormalStressMPa),c.releasedSiteIds.join(', ')||'—'].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+cases.flatMap(c=>c.warnings.filter(w=>!w.startsWith('Legacy span coefficients and reference tables have not been independently verified')).map(w=>'<p class="warn">'+esc(c.name+': '+w)+'</p>')).join('')+'</div>';
+const caseTable=cases=>'<div style="overflow-x:auto"><table class="pipe-span-table"><thead><tr>'+['Case','Status','Temp °C','Density kg/m³','Base E MPa','Base allowable MPa','Gravity N','Peak |R| N','Moment kN·m','Deflection mm','Stress MPa','Utilization %','Governing section','Local E MPa','Local allowable MPa','Thermal axial MPa','Combined MPa','Released'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+cases.map(c=>'<tr data-span-case="'+c.name+'">'+[c.name,c.status,fmt(c.temperatureC),fmt(c.fluidDensityKgM3),fmt(c.E_MPa),fmt(c.allowableStressMPa),fmt(c.totalForceN),fmt(c.maxReactionN),fmt(c.maxMomentNmm==null?null:c.maxMomentNmm/1e6),fmt(c.maxDisplacementMm),fmt(c.peakStressMPa),fmt(c.utilization==null?null:c.utilization*100),c.governingSection?.id??'—',fmt(c.governingSection?.E_MPa),fmt(c.governingSection?.allowableStressMPa),fmt(c.thermalAxialStressMPa),fmt(c.combinedNormalStressMPa),c.releasedSiteIds.join(', ')||'—'].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+cases.flatMap(c=>c.warnings.filter(w=>!w.startsWith('Legacy span coefficients and reference tables have not been independently verified')).map(w=>'<p class="warn">'+esc(c.name+': '+w)+'</p>')).join('')+'</div>';
 export function renderSpanWorkbench(state){
   const meta=state.spanProjectMetadata??{};
   const tool=(id,label,title=label)=>'<button type="button" id="'+id+'" title="'+title+'" aria-label="'+title+'">'+label+'</button>';
@@ -20,7 +21,13 @@ export function renderSpanWorkbench(state){
     '<button type="button" id="span-view-settings" title="Calculation inputs and advanced settings" aria-label="Advanced settings">⚙</button><button type="button" id="span-fullscreen" title="Expand workstation" aria-label="Expand workstation">⛶</button></div></header>';
 
 }
-export function renderSpanCaseComparison(state,analysis,assets){return caseTable(compareGravityCases(state.spanInput,assets,analysis));}
+function envelopeTable(e){
+ const display=(g,unit)=>g==null?'—':fmt(unit==='N·mm'?g.value/1e6:unit==='N'?g.value/1000:unit==='ratio'?g.value*100:g.value);
+ const units=u=>u==='N·mm'?'kN·m':u==='N'?'kN':u==='ratio'?'%':u;
+ const rows=e.governing.map(({label,unit,governing:g})=>[label,display(g,unit),units(unit),g?.case??'—',fmt(g?.chainageMm==null?null:g.chainageMm/1000),g?.supportId??g?.sectionId??'—']);
+ return '<h4>Governing case envelope</h4><p class="span-small">'+esc(e.status==='PARTIAL'?'Partial envelope — unresolved cases: '+[...new Set([...e.unavailableCases,...e.thermalUnavailableCases])].join(', '):'Extrema across calculated gravity cases; absent signed responses shown as —.')+'</p><div class="span-table-scroll"><table class="pipe-span-table"><thead><tr>'+['Quantity','Signed value','Unit','Case','Chainage m','Support / section'].map(s=>'<th>'+esc(s)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+(e.liftOff.length?'<h4>Lift-off by case</h4>'+e.liftOff.map(s=>'<p class="span-warning">'+esc(s.case+' · '+s.siteId+' · '+fmt(s.chainageMm/1000)+' m')+'</p>').join(''):'');
+}
+export function renderSpanCaseComparison(state,analysis,assets){const cases=compareGravityCases(state.spanInput,assets,analysis);return caseTable(cases)+envelopeTable(gravityCaseEnvelope(cases));}
 export function bindSpanWorkbench(host,state,actions,analysis,assets){
   if(!host?.querySelector)return;
   const message=host.querySelector('#span-project-message'),get=id=>host.querySelector('#'+id);

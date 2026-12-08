@@ -72,7 +72,7 @@ export function buildContinuousSpanModel(input={},result={},assets={}){
   for(const support of supports){
     const override=input.supportOverrides?.[support.siteId]??{};
     // Do not let a stale override change node identity or chainage.
-    for(const key of ['twoWay','fixedRotation','gapMm','settlementMm','stiffnessNPerMm','axialFixed'])if(Object.hasOwn(override,key))support[key]=override[key];
+    for(const key of ['twoWay','fixedRotation','gapMm','settlementMm','stiffnessNPerMm','axialFixed','bearingLengthMm','bearingWidthMm','bearingAllowableMPa'])if(Object.hasOwn(override,key))support[key]=override[key];
     if((Object.hasOwn(support,'gapMm')&&!(Number.isFinite(support.gapMm)&&support.gapMm>=0))||
       (Object.hasOwn(support,'settlementMm')&&!Number.isFinite(support.settlementMm))||
       (support.stiffnessNPerMm!=null&&!(Number.isFinite(support.stiffnessNPerMm)&&support.stiffnessNPerMm>0)))warnings.push('Invalid restraint input at '+support.siteId+'.');

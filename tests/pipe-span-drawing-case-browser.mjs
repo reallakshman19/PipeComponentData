@@ -54,6 +54,15 @@ export async function exerciseDrawingAndCaseEdits(page,workspace){
  assert.equal(thermal.status,'CALCULATED');near(thermal.peakAxialStressMPa,-27.7e6*psi*2.7/1200);near(thermal.freeExpansionMm,13.5);near(thermal.forceResidualN,0);near(thermal.maxRestraintDisplacementMm,0);
  await $('[data-span-result="stress"]').click();assert.match(await $('#span-result-stress').innerText(),/Axial thermal and combined normal stress/);
  await page.screenshot({path:path.join(workspace,'actual-thermal-case.png')});
+ await editor('advanced');await edit('#span-combinedNormalStressLimitMPa',10);assert.equal(await $('#span-diagnostic-shortcut').getAttribute('data-limits-exceeded'),'true');
+ await editor('supports');await select('#span-support-select','S2');await $('[data-support-id="S2"][data-support-field="fixedRotation"]').check();await wait();
+ await edit('[data-support-id="S2"][data-support-field="bearingLengthMm"]',200);await edit('[data-support-id="S2"][data-support-field="bearingWidthMm"]',25);
+ await $('[data-span-result="reactions"]').click();assert.match(await $('#span-result-reactions').innerText(),/Restraint moment/);
+ await $('[data-span-result="bearing"]').click();assert.match(await $('#span-result-bearing').innerText(),/200/);assert.match(await $('#span-result-bearing').innerText(),/25/);
+ await mode('compare');assert.match(await $('#span-compare-content').innerText(),/Governing case envelope/);assert.match(await $('#span-compare-content').innerText(),/HYDROTEST/);
+ const envelopeReport=await saveReport('interactive-envelope.json');assert.equal(envelopeReport.envelope.governing.length,11);assert.equal(envelopeReport.supports[1].bearing.lengthMm,200);
+ await mode('analysis');await editor('supports');
+
  // Independent UI route: reset explicit supports to declared automatic bays.
  await $('#span-support-auto').click();await wait();assert.equal(await $('#span-support-positions').inputValue(),'');
  await edit('#span-cont-csv','3,3');assert.equal(await svg.locator('[data-support-id]').count(),3);
