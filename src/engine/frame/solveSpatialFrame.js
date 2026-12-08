@@ -3,7 +3,7 @@ import { expandFittingGeometry } from '../adapters/fittingGeometry.js';
 import { GRAVITY_MM_S2, UNIT_CONTRACTS } from '../units.js';
 import { addSparse, solveDenseScaled, solveSparseSystem, sparseMatrix, sparseMultiply } from './sparseLdl.js';
 import { axesTransform3d, cross, dot, localConsistentLoads, localStiffness3d, matMul, matrix, mv, resolveSegmentMechanics, transpose, zeros } from './stiffness3d.js';
-import { recoverMemberSections } from './memberRecovery.js';
+import { createMemberModel, memberLoads, recoverElement } from './memberAssembly.js';
 import { resolvePressureThrusts } from './pressureThrust.js';
 
 const DOF_KEYS = ['x', 'y', 'z', 'rx', 'ry', 'rz'];
@@ -46,18 +46,9 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
     const a = nodes[ia];
     const b = nodes[ib];
     const delta = [b.x - a.x, b.y - a.y, b.z - a.z];
-    const L = Math.hypot(...delta);
-    const mech = resolveSegmentMechanics(s, L, settings);
-    const { R, T } = axesTransform3d(delta);
-    const TT = transpose(T);
-    const kl = localStiffness3d(L, mech.EA, mech.EI, mech.GJ);
-    const kg = matMul(matMul(TT, kl), T);
-    massKg += mech.mass.totalKg;
-
-    const q = mv(R, g.map((v) => (v * mech.mass.totalKg) / (1000 * L)));
-    const pl = localConsistentLoads(L, q, mech.EA, mech.strain);
-    const pg = mv(TT, pl);
-    const pm = mv(TT, localConsistentLoads(L, q, 0, 0));
+    const model=createMemberModel(s,delta,settings),{kl,T,TT}=model;
+    const kg=matMul(matMul(TT,kl),T);massKg+=model.mass.totalKg;warnings.push(...model.warnings);
+    const load=memberLoads(model,g,model.strain),pg=mv(TT,load.local),pm=mv(TT,memberLoads(model,g,0).local);
     const ix = [...Array.from({ length: 6 }, (_, i) => 6 * ia + i), ...Array.from({ length: 6 }, (_, i) => 6 * ib + i)];
     for (let i = 0; i < 12; i += 1) {
       rhs[ix[i]] += pg[i];
@@ -67,7 +58,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
         else K[ix[i]][ix[j]] += kg[i][j];
       }
     }
-    els.push({ s, ix, T, kl, pl, L, sec: mech.sec, mass: mech.mass, E: mech.E, G: mech.G, strain: mech.strain, flex: mech.flex, EA: mech.EA, thermalBasis: mech.thermalBasis, distributed: q });
+    els.push({s,ix,T,model});
   }
 
   nodes.forEach((n, i) => {
@@ -119,25 +110,18 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
 
   let strainEnergyNmm=0;
   const elementResults = Object.fromEntries(els.map((e) => {
-    const localU=mv(e.T,e.ix.map(i=>u[i]));
-    const distributed=e.distributed.map(v=>v*factors.m),strain=e.strain*factors.t;
-    const appliedElement=localConsistentLoads(e.L,distributed,e.EA,strain);
-    const q=mv(e.kl,localU).map((v,i)=>v-appliedElement[i]);
-    const bendingTorsionU=[...localU];bendingTorsionU[0]=bendingTorsionU[6]=0;
-    const axialEnergy=0.5*e.EA*e.L*((localU[6]-localU[0])/e.L-strain)**2;
-    const bendingTorsionEnergy=0.5*dot(bendingTorsionU,mv(e.kl,bendingTorsionU));
-    const elementStrainEnergyNmm=axialEnergy+bendingTorsionEnergy;
-    strainEnergyNmm+=elementStrainEnergyNmm;
-    const sectionRecovery = recoverMemberSections({
-      lengthMm: e.L, endForces: q, distributedLoad: distributed, section: e.sec,
-      bendingStressFactor: e.s.meta?.bendingStressFactor ?? settings.bendingStressFactors?.[e.s.type] ?? 1,
-    });
-    return [e.s.id, {
-      sectionRecovery, strainEnergyNmm:elementStrainEnergyNmm,thermalBasis:e.thermalBasis,
-      nominalMaxEquivalentStressMPa: sectionRecovery.governing.nominalEquivalentStressMPa,
-      governingPositionMm: sectionRecovery.governing.positionMm,
-      type: e.s.type, sourceMemberId:e.s.meta?.sourceMemberId??e.s.id, lengthMm: e.L, localEndForces: q,
-      areaMm2: e.sec.A, inertiaMm4: e.sec.I, mass: e.mass, E_MPa: e.E, G_MPa: e.G, strain,
+    const m=e.model,localU=mv(e.T,e.ix.map(i=>u[i])),strain=m.strain*factors.t;
+    const recovery=recoverElement(m,localU,memberLoads(m,g.map(v=>v*factors.m),strain));
+    strainEnergyNmm+=recovery.energy;
+    const sectionRecovery=recovery.sectionRecovery;
+    return [e.s.id,{
+      sectionRecovery,strainEnergyNmm:recovery.energy,thermalBasis:m.thermalBasis,
+      nominalMaxEquivalentStressMPa:sectionRecovery.governing.nominalEquivalentStressMPa,
+      intensifiedMaxEquivalentStressMPa:sectionRecovery.intensifiedGoverning.intensifiedEquivalentStressMPa,
+      governingPositionMm:sectionRecovery.governing.positionMm,type:e.s.type,sourceMemberId:e.s.meta?.sourceMemberId??e.s.id,lengthMm:m.L,
+      flexibleLengthMm:m.Lc,localEndForces:recovery.endForces,coreEndForces:recovery.coreForces,localAxes:m.R,
+      rigidEndOffsetsMm:[m.a,m.b],fittingProperties:m.fitting,bodyStiffnessBasis:m.bodyStiffnessBasis,
+      areaMm2:m.sec.A,inertiaMm4:m.sec.I,mass:m.mass,E_MPa:m.E,G_MPa:m.G,strain,
     }];
   }));
 

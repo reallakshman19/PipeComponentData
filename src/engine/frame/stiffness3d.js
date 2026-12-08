@@ -1,3 +1,4 @@
+import { resolveFittingMechanics, resolveBodyStiffness } from './fittingMechanics.js';
 import { massForSegment, sectionForSegment } from '../props/sectionProps.js';
 import { cToF } from '../units.js';
 import { resolveMaterialThermalProps } from '../props/materialProps.js';
@@ -19,9 +20,10 @@ const unitVec = (v) => {
   return v.map((x) => x / n);
 };
 
-export function axesTransform3d(delta) {
+export function axesTransform3d(delta,localZDirection=null) {
   const x = unitVec(delta);
-  const ref = Math.abs(x[2]) < 0.95 ? [0, 0, 1] : [0, 1, 0];
+  const ref=localZDirection??(Math.abs(x[2])<0.95?[0,0,1]:[0,1,0]);
+  if(!Array.isArray(ref)||ref.length!==3||!ref.every(Number.isFinite))throw Error('Invalid local member orientation.');
   const y = unitVec(cross(ref, x));
   const z = cross(x, y);
   const R = [x, y, z];
@@ -34,21 +36,16 @@ export function axesTransform3d(delta) {
   return { R, T };
 }
 
-export function localStiffness3d(L, EA, EI, GJ) {
-  const k = matrix(12);
-  for (const [i, j, v] of [[0, 6, EA / L], [3, 9, GJ / L]]) {
-    k[i][i] += v; k[j][j] += v; k[i][j] -= v; k[j][i] -= v;
+export function localStiffness3d(L,EA,EIy,GJ,EIz=EIy){
+  const k=matrix(12);
+  for(const [i,j,v] of [[0,6,EA/L],[3,9,GJ/L]]){
+    k[i][i]+=v;k[j][j]+=v;k[i][j]-=v;k[j][i]-=v;
   }
-  const b = (12 * EI) / (L ** 3);
-  const c = (6 * EI) / (L ** 2);
-  const d = (4 * EI) / L;
-  const e = (2 * EI) / L;
-  const kb = [[b, c, -b, c], [c, d, -c, e], [-b, -c, b, -c], [c, e, -c, d]];
-  const planes = [[[1, 5, 7, 11], [1, 1, 1, 1]], [[2, 4, 8, 10], [1, -1, 1, -1]]];
-  for (const [idx, sign] of planes) {
-    for (let i = 0; i < 4; i += 1) {
-      for (let j = 0; j < 4; j += 1) k[idx[i]][idx[j]] += kb[i][j] * sign[i] * sign[j];
-    }
+  const planes=[[[1,5,7,11],[1,1,1,1],EIz],[[2,4,8,10],[1,-1,1,-1],EIy]];
+  for(const [idx,sign,EI] of planes){
+    const b=12*EI/L**3,c=6*EI/L**2,d=4*EI/L,e=2*EI/L;
+    const kb=[[b,c,-b,c],[c,d,-c,e],[-b,-c,b,-c],[c,e,-c,d]];
+    for(let i=0;i<4;i++)for(let j=0;j<4;j++)k[idx[i]][idx[j]]+=kb[i][j]*sign[i]*sign[j];
   }
   return k;
 }
@@ -78,12 +75,11 @@ export function resolveSegmentMechanics(seg, L, settings = {}) {
   const poisson = Number(meta.poisson ?? settings.poisson ?? 0.3);
   const G = Number(meta.shearModulusMPa ?? settings.shearModulusMPa ?? (E / (2 * (1 + poisson))));
   const strain = settings.loadCase==='MECHANICAL_ONLY'?0:(meta.thermalStrain ?? settings.thermalStrain ?? th?.thermalStrain);
-  const flex = Number(meta.bendingFlexibility ?? settings.bendingFlexibility ?? 1);
+  const fitting=resolveFittingMechanics(seg,sec,settings);
+  const flex=fitting.inPlaneFlexibility;
   if (!(E > 0) || !(G > 0) || !(flex > 0) || !Number.isFinite(strain)) {
     throw new Error(`Invalid mechanical properties on segment ${seg.id || '?'}`);
   }
-  const EA = E * sec.A * sec.factor;
-  const EI = (E * sec.I * sec.factor) / flex;
-  const GJ = G * sec.J * sec.factor;
-  return { sec, E, G, strain, flex, EA, EI, GJ, mass, thermalBasis:{tOperateF:tOp,tInstallF:tInst,material:seg.material??settings.material??'Carbon Steel',modulusBasis:meta.modulusMPa!=null||settings.modulusMPa!=null?'EXPLICIT':th?.basis,expansionBasis:meta.thermalStrain!=null||settings.thermalStrain!=null?'EXPLICIT':th?.basis,modulusTableKey:th?.modulusTableKey,expansionTableKey:th?.expansionTableKey} };
+  const body=resolveBodyStiffness(seg,settings,{EA:E*sec.A*sec.factor,EIy:E*sec.I*sec.factor/fitting.outOfPlaneFlexibility,EIz:E*sec.I*sec.factor/fitting.inPlaneFlexibility,GJ:G*sec.J*sec.factor/fitting.torsionalFlexibility});
+  return { sec,E,G,strain,flex,EA:body.EA,EI:body.EIz,EIy:body.EIy,EIz:body.EIz,GJ:body.GJ,bodyStiffnessBasis:body.basis,fitting,mass, thermalBasis:{tOperateF:tOp,tInstallF:tInst,material:seg.material??settings.material??'Carbon Steel',modulusBasis:meta.modulusMPa!=null||settings.modulusMPa!=null?'EXPLICIT':th?.basis,expansionBasis:meta.thermalStrain!=null||settings.thermalStrain!=null?'EXPLICIT':th?.basis,modulusTableKey:th?.modulusTableKey,expansionTableKey:th?.expansionTableKey} };
 }

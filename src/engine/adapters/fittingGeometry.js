@@ -25,7 +25,7 @@ export function expandFittingGeometry(geometry,settings={}){
     const a=byId.get(s.startNodeId),b=byId.get(s.endNodeId),m=s.meta??{};
     if(!a||!b||m.discretizedFitting){segments.push(s);continue;}
     const p=coord(a),q=coord(b);
-    let points=[],count=0,developedLength=null,kind=null;
+    let points=[],count=0,developedLength=null,kind=null,arcNormal=null,arcRadius=null;
     if(['ELBOW','BEND','ARC'].includes(s.type)){
       const arc=m.arc;
       if(!arc||!point(arc.centerMm)){warn(s,'BEND_CHORD_ONLY','Bend geometry not specified; nominal straight chord, no ovalization model.');segments.push(s);continue;}
@@ -38,8 +38,8 @@ export function expandFittingGeometry(geometry,settings={}){
       count=Math.max(2,Math.ceil(Math.abs(angle)*180/Math.PI/maxAngle));
       if(count>720)throw Error('Arc subdivision exceeds 720 elements; adjust angular increment.');
       for(let i=1;i<count;i++){const t=angle*i/count;points.push(add(arc.centerMm,scale(add(scale(x,Math.cos(t)),scale(y,Math.sin(t))),r)));}
-      developedLength=r*Math.abs(angle);kind='ARC';
-      warn(s,'BEND_FRAME_APPROXIMATION','Curved centreline represented by converging straight frame elements; shell ovalization and code SIF require separate properties.');
+      developedLength=r*Math.abs(angle);kind='ARC';arcNormal=axis;arcRadius=r;
+      warn(s,'BEND_FRAME_APPROXIMATION','Curved centreline represented by converging straight frame elements; shell ovalization and code SIF require explicit or screening flexibility properties.');
     }else if(s.type==='REDUCER'){
       const od=m.pipe?.od_mm??m.od_mm??s.diameter,wall=m.pipe?.wall_mm??m.wall_mm??s.thickness;
       if(![od,wall,m.outletOdMm,m.outletWallMm].every(positive)||2*wall>=od||2*m.outletWallMm>=m.outletOdMm){segments.push(s);continue;}
@@ -53,6 +53,8 @@ export function expandFittingGeometry(geometry,settings={}){
     for(let i=0;i<count;i++){
       const child={...s,id:`${s.id}:F${i+1}`,startNodeId:ids[i],endNodeId:ids[i+1],meta:{...m,sourceMemberId:s.id,discretizedFitting:kind,massLengthMm:developedLength/count}};
       if(Number.isFinite(m.massKg))child.meta.massKg=m.massKg/count;
+      if(kind==='ARC'){child.meta.localZDirection=arcNormal;child.meta.bendRadiusMm=arcRadius;}
+      if(m.massCenter||m.rigidEndOffsetsMm)throw Error('Rigid end offsets or a single component CG require an undiscretized straight body: '+s.id);
       if(kind==='TAPER'){
         const od=m.pipe?.od_mm??m.od_mm??s.diameter,wt=m.pipe?.wall_mm??m.wall_mm??s.thickness;
         const at=t=>[od+(m.outletOdMm-od)*t,wt+(m.outletWallMm-wt)*t];
