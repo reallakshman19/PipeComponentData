@@ -10,16 +10,16 @@
 | Reviewed production HEAD | 28f6491420fce04cce69afdb8fee07671d27aa14 |
 | Main at reconciliation | b62660275379df8610cbaad8f9bcd01942535b44 |
 | PR status | OPEN DRAFT, unmerged |
-| Current HEAD | Report-only successor of 28f6491, exact SHA in Git history |
-| Current stage | C2 linked route interoperability VALIDATED; D exposed skeptical review and independent onboarding |
+| Current HEAD | Stage D1 planning successor of ce9e9eb, exact SHA in Git history |
+| Current stage | D1–D3 authorized corrective implementation; D1 in progress |
 | Last completed stage | C2: three linked route archive, reload, export, mobile viewport and worker checks |
 | Engineering status | Validated bounded static linked routes, 90 signed reactions, 90 tip DOFs, 6 browser combinations; exposed IR cache defect corrected and native-validated |
 | Validation status | b1d894b native 208/208 inherited, 173/173 candidate, Windows 6/6 C2 combinations, two worker and two portable rounds. 28f6491 run 48132989333/job 147713865828: 208/208 inherited, 174/174 candidate, static Chromium 1/1, actual catalog negative passes. Final cache successor Windows Chromium 6/6 route/viewport passes, both worker and portable rounds. |
 | Current limitation | No distinct independent reviewer principal available in this session. Owner approval and licensed code/actual owner model not supplied; no claimed code certification. Standalone Simplified signed-record UI not yet wired, frozen sliding coupled tangent partial, storage quota handling and diverse topology route benchmarks remain review items. |
-| Exact next action | Distinct authorized reviewer receives cold Stage-1 brief only, then exact frozen candidate/producer evidence after native Stage-1 return. Reconcile review findings on PR8; no merge. |
+| Exact next action | Reconcile explicit parent vs child mass ownership; execute negative controls; then wire standalone outputs and persistence. No merge. |
 
 ### Handover in 60 seconds
-This is the same owner-authorized exposed contributor, not an independent-blind witness. Original exposed Stage-1 return #7519129215 and Stage-2 #7519552299 remain native historical records. A/B/C1 established actual six analytical states, 90 signed reactions plus 90 tip DOFs and 30 alternate single-case reactions. C2 verified actual three linked workspaces × desktop 1440 and mobile 412 Chromium on D: with real downloads, IndexedDB, reload, signed rows, workers and portable project. Source base/selected case and revision retained; linked export no recompute; selected rack record scoped; canonical normal preserved. b1d894b exact native 173/173 candidate +208/208 inherited and C2 6/6. D-01 exposed skeptical challenge used actual normalized pipe row 1 kg/m and deliberate 2 kg/m case-only perturbation: original cache key collision proved; 28f6491 fixes both cache paths, native negative confirms independent mass 1→2 kg and reaction 10→20 N, BASE unchanged, external in-place 1→3 kg invalidates and yields 30 N. Latest 174/174 candidate +208/208 inherited, static Chromium passes. Final cache successor Windows Chromium 6/6 route/viewport passes, both worker and portable rounds. Do not assume arbitrary topology equivalence, actual device testing, standalone signed archive UI, licensed code compliance or independent acceptance. Highest next risk: independent challenge of owner source model/loads and actual artifact; no merge.
+Owner authorized D1–D3 after Stage 2 return #7528241623. Candidate ce9e9eb: 6/6 original oracle families executed via connector harness, 124 comparison records; reducer, rigid eccentric mass and mixed topology kernel supported. Surviving C02: copied 40 kg child overrides under one owner produce 80 kg, balanced but wrong. Main advanced to 180a66e; do not claim latest-main compatibility. D1 correct ownership semantics; D2 pressure/junction and mixed-model checks; D3 standalone signed output and durable persistence. No production changes yet in this stage; no merge or Pipe Span development. Prior exposure disclosed.
 
 ## 1. Mission and Engineering Intent
 Preserve physical load ownership across Rack, Network and Simplified Analysis. Reuse linear static solver; preserve advanced existing capabilities. No Pipe Span or structural steel work, no merge, no invented engineering properties.
@@ -381,3 +381,17 @@ Existing task PR8; original source baseline d8b1e1a55c3105e5cce4d67b020c247b55fc
 ### Next two tasks
 1. Distinct reviewer Stage1: original baseline, 3-level source reconstruction, at least 3 critical + 2 general independent falsifiers and one surviving-error hypothesis, native return to PR8. Prefer a genuinely new principal to further self-certification.
 2. Stage2: after Stage1 return, compare exact frozen head and five workflows, inspect 6 browser combinations, 90 signed reactions and independent mixed-topology/actual-source negative controls; reconcile ISS-044, RISK-010/011 and remaining limits in same PR. No merge.
+
+
+## Stage D1–D3 — Owner-authorized successor corrective work (2026-12-09 Muscat)
+Reference: [Stage 2 return](https://github.com/reallakshman19/PipeComponentData/pull/8#issuecomment-7528241623). Preserve frozen B01–B06 expectations; no duplicate solver, no new gates. Stage D1 initial findings and intended implementation recorded before production edits.
+
+| ID | Priority | Status | Intent |
+|---|---|---|---|
+| ISS-045 | P0 | IN_PROGRESS | Distinguish shared owner mass total from intentional child allocations; ambiguous copied totals must not double gravity. Preserve source inputs and warn; distinct explicitly child-scoped masses remain valid. |
+| ISS-044 | P1 | ACCEPTED | Reuse common signed output, archive and JSON/CSV on standalone Simplified route. |
+| RISK-010 | P1 | ACCEPTED | Report real save outcome, preserve last durable revision and recover large sessions. |
+| RISK-011 | P0 | INVESTIGATING | Original six kernel benchmarks supported at scope; actual mixed route/browser replay remains incomplete. |
+| DEC-008 | P0 | ACCEPTED | Do not deduplicate equal independent child loads; resolve owner-level identity and explicit scope. Unknown conflicting totals use meaningful partial basis with visible warning. |
+
+Next: 1) D1 ownership + 3 critical/2 general falsifiers, 1/2/4/8/16 subdivisions; 2) D2/D3 common result wiring and persistence, actual CI/browser evidence where available. No merge.
