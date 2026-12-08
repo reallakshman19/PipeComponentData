@@ -15,7 +15,7 @@ export function resolveNetwork3dGeometry(state) {
   if (n3.sourceMode === 'customJson') {
     try {
       const parsed = JSON.parse(n3.customJson || '{}');
-      return { geom: graphToCanonicalGeometry(parsed), error: null };
+      return { geom: graphToCanonicalGeometry(parsed,{assets:{pipeRows:state.pipeCatalogRows??[]}}), error: null };
     } catch (e) {
       return { geom: { unit: 'mm', nodes: [], segments: [] }, error: `Invalid JSON: ${e.message}` };
     }

@@ -23,8 +23,8 @@ import { circularSection } from './props/sectionProps.js';
 
 export function registerBuiltinSolvers(registry) {
   registry.registerSolvers([
-    { id: 'spatial-frame-3d', domain: 'STRUCTURAL_3D', engineeringLevel: 'LINEAR_ELASTIC_FRAME', preRules: ['REQUIRE_UNITS_MM', 'FINITE_NODES_SEGMENTS'], postRules: ['CHECK_FREE_RESIDUAL', 'CHECK_STRAIN_ENERGY_PSD'], inputProjector: (i) => ({ geometry: graphToCanonicalGeometry(i.geometry ?? i), settings: i.settings || {} }), solve: (ctx,opts) => solveSpatialFrameKernel(ctx.geometry,{...ctx.settings,componentRows:ctx.settings.componentRows??opts?.assets?.componentRows??[]}) },
-    { id:'piping-load-cases',domain:'PIPING',engineeringLevel:'SCREENING',inputProjector:i=>({...i,geometry:graphToCanonicalGeometry(i.geometry??i)}),solve:(ctx,opts)=>solvePipingLoadCasesKernel({...ctx,baseSettings:{...ctx.baseSettings,componentRows:ctx.baseSettings?.componentRows??opts?.assets?.componentRows??[]}}) },
+    { id: 'spatial-frame-3d', domain: 'STRUCTURAL_3D', engineeringLevel: 'LINEAR_ELASTIC_FRAME', preRules: ['REQUIRE_UNITS_MM', 'FINITE_NODES_SEGMENTS'], postRules: ['CHECK_FREE_RESIDUAL', 'CHECK_STRAIN_ENERGY_PSD'], inputProjector: (i,opts) => ({ geometry: graphToCanonicalGeometry(i.geometry ?? i,{assets:opts?.assets}), settings: i.settings || {} }), solve: (ctx,opts) => solveSpatialFrameKernel(ctx.geometry,{...ctx.settings,componentRows:ctx.settings.componentRows??opts?.assets?.componentRows??[]}) },
+    { id:'piping-load-cases',domain:'PIPING',engineeringLevel:'SCREENING',inputProjector:(i,opts)=>({...i,geometry:graphToCanonicalGeometry(i.geometry??i,{assets:opts?.assets})}),solve:(ctx,opts)=>solvePipingLoadCasesKernel({...ctx,baseSettings:{...ctx.baseSettings,componentRows:ctx.baseSettings?.componentRows??opts?.assets?.componentRows??[]}}) },
     { id:'straight-pipe-pressure-design',domain:'PRESSURE',engineeringLevel:'SCREENING',solve:ctx=>{const r=straightPipePressureDesign(ctx);return {methodId:'STRAIGHT_PIPE_PRESSURE_DESIGN',status:r.status,results:r,warnings:r.warnings??[]};} },
     { id: 'gc3d-cantilever', domain: 'SCREENING_3D', engineeringLevel: 'SCREENING', solve: (ctx) => solveGc3dKernel(ctx) },
     { id: 'branch-screening', domain: 'SCREENING_3D', engineeringLevel: 'SCREENING', solve: (ctx) => solveBranchScreeningKernel(ctx) },
@@ -34,7 +34,7 @@ export function registerBuiltinSolvers(registry) {
     { id: 'rack-loop-order', domain: 'PIPERACK', engineeringLevel: 'DESIGN_AID', solve: (ctx, opts) => solvePipeRackKernel(ctx.lines, ctx.globalSettings, ctx.globalSettings?.methodology, ctx.globalInputs, opts?.assets ?? ctx.assets) },
     { id: 'rack-section-layout', domain: 'PIPERACK', engineeringLevel: 'DESIGN_AID', solve: (ctx, opts) => solveRackLayoutKernel(ctx.lines, ctx.globalSettings, ctx.structuralSettings, opts?.assets ?? ctx.assets) },
     { id: 'rack-project-loads', domain: 'PIPERACK_3D', engineeringLevel: 'LINEAR_ELASTIC_FRAME', solve: (ctx, opts) => solveRackProjectKernel(ctx, opts?.assets ?? ctx.assets) },
-    { id: 'equipment-loads', domain: 'EQUIPMENT', engineeringLevel: 'SCREENING', solve: (ctx, opts) => solveEquipmentProjectKernel({ geometry: graphToCanonicalGeometry(ctx.geometry), project: ctx.project ?? ctx, assets: opts?.assets ?? ctx.assets }) },
+    { id: 'equipment-loads', domain: 'EQUIPMENT', engineeringLevel: 'SCREENING', solve: (ctx, opts) => solveEquipmentProjectKernel({ geometry: graphToCanonicalGeometry(ctx.geometry,{assets:opts?.assets}), project: ctx.project ?? ctx, assets: opts?.assets ?? ctx.assets }) },
   ]);
   return registry;
 }
