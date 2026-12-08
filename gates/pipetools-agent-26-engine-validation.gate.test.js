@@ -1,3 +1,4 @@
+import { forbiddenDependencies } from './utils/dependencyChecks.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,12 +32,14 @@ test('Agent 26: core engine/validation files stay < 200 lines and zero DOM/frame
     const src = fs.readFileSync(file, 'utf8');
     const lines = src.split(/\r?\n/).length;
     assert.ok(lines < 200, `${file} has ${lines} lines (strict limit < 200)`);
-    assert.doesNotMatch(src, /document\.|window\.|DOMParser|localStorage|\bthree\b|\bzustand\b|\breact\b|from\s+['"](?:three|zustand|react)/i, `${file} leaks UI/DOM global`);
+    assert.deepEqual(forbiddenDependencies(src), [], `${file} leaks UI/DOM global`);
   }
   for (const file of walk('pipetools/js')) {
     const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/).length;
     assert.ok(lines <= 300, `${file} has ${lines} lines (PipeTools limit <= 300)`);
-    assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /<iframe|from ['"]three|zustand/i, `${file} has forbidden runtime`);
+    const src=fs.readFileSync(file,'utf8');
+    assert.doesNotMatch(src,/<iframe/i,`${file} has forbidden iframe runtime`);
+    assert.deepEqual(forbiddenDependencies(src,{core:false}),[],`${file} has forbidden runtime dependency`);
   }
 });
 
