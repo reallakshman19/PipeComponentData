@@ -105,6 +105,13 @@ function inputPanel(input,row,pipeRows) {
 function advancedPanel(input){
   const constants=PIPE_SPAN_CONSTANT_FIELDS.filter(f=>!['allowableStressNmm2','allowableDeflectionMm','waterDensityKgM3','vapourDensityKgM3'].includes(f.key)).map(f=>inputNumber(f,input[f.key])).join('');
   return `<section class="span-pipe-inputs"><h4>Material and load properties</h4><div class="span-fields pipe-span-inputs">
+      <h4 class="span-field-heading">Axial thermal expansion</h4>
+      <label>Axial thermal mode<select id="span-thermalAxialMode">${options(['OFF','FREE','RESTRAINTS'],input.thermalAxialMode??'OFF')}</select></label>
+      <label>Installation temperature (°C)<input id="span-installationTemperatureC" type="number" step="any" value="${esc(input.installationTemperatureC??'')}"></label>
+      <label>Manual expansion (µm/m/°C)<input id="span-thermalExpansionMicroPerC" type="number" step="any" value="${esc(input.thermalExpansionMicroPerC??'')}" placeholder="Material curve"></label>
+      <label>Combined normal stress limit (MPa)<input id="span-combinedNormalStressLimitMPa" type="number" step="any" value="${esc(input.combinedNormalStressLimitMPa??'')}" placeholder="Optional"></label>
+      <p class="span-small span-field-heading">Select axial fixity independently in Supports. Elastic axial estimate; no buckling or beam-column coupling.</p>
+      <h4 class="span-field-heading">Other properties</h4>
       <label>Additional distributed weight (N/m)<input id="span-additionalWeightNPerM" type="number" step="any" value="${esc(Object.hasOwn(input,'additionalWeightNPerM')?input.additionalWeightNPerM:0)}"></label>
       ${constants}
     </div></section>`;
@@ -159,7 +166,7 @@ function readSpanInputs(host, input, resetCustom = false, changedId='',row={},as
   const geometryChanged=changedId==='span-odMm'||changedId==='span-thicknessMm';
   const customRow=resetCustom?null:geometryChanged?{nps,schedule,odMm:numeric('odMm'),thicknessMm:numeric('thicknessMm'),insulationMm:row.insulationMm??null}:input.customRow;
   return normalizePipeSpanInput({
-    ...input, ...constants,customRow,geometrySource,modulusBasis:value('modulusBasis'),temperatureC:numeric('temperatureC'),fluidName:value('fluidName'),customFluidDensityKgM3:numeric('customFluidDensityKgM3'),hydrotestTemperatureC:numeric('hydrotestTemperatureC'),emptyTemperatureC:numeric('emptyTemperatureC'),hydrotestModulusNmm2:numeric('hydrotestModulusNmm2'),emptyModulusNmm2:numeric('emptyModulusNmm2'),hydrotestAllowableStressNmm2:numeric('hydrotestAllowableStressNmm2'),emptyAllowableStressNmm2:numeric('emptyAllowableStressNmm2'),corrosionMm:numeric('corrosionMm'),millTolerancePct:numeric('millTolerancePct'),gravityCase:value('gravityCase'),testFluidDensityKgM3:numeric('testFluidDensityKgM3'),additionalWeightNPerM:numeric('additionalWeightNPerM'),
+    ...input, ...constants,customRow,geometrySource,modulusBasis:value('modulusBasis'),temperatureC:numeric('temperatureC'),fluidName:value('fluidName'),thermalAxialMode:value('thermalAxialMode'),installationTemperatureC:numeric('installationTemperatureC'),thermalExpansionMicroPerC:numeric('thermalExpansionMicroPerC'),combinedNormalStressLimitMPa:numeric('combinedNormalStressLimitMPa'),customFluidDensityKgM3:numeric('customFluidDensityKgM3'),hydrotestTemperatureC:numeric('hydrotestTemperatureC'),emptyTemperatureC:numeric('emptyTemperatureC'),hydrotestModulusNmm2:numeric('hydrotestModulusNmm2'),emptyModulusNmm2:numeric('emptyModulusNmm2'),hydrotestAllowableStressNmm2:numeric('hydrotestAllowableStressNmm2'),emptyAllowableStressNmm2:numeric('emptyAllowableStressNmm2'),corrosionMm:numeric('corrosionMm'),millTolerancePct:numeric('millTolerancePct'),gravityCase:value('gravityCase'),testFluidDensityKgM3:numeric('testFluidDensityKgM3'),additionalWeightNPerM:numeric('additionalWeightNPerM'),
     handoffSource: resetCustom||geometryChanged?null:input.handoffSource,
     insulationThicknessMm:resetCustom?null:numeric('insulationThicknessMm'),
     nps, schedule, service: value('service'),

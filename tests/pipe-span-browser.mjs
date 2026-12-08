@@ -1,5 +1,6 @@
 import {proveFiveSamples} from './pipe-span-hand-browser.mjs';
 import {exerciseSpanWorkstation} from './pipe-span-workstation-browser.mjs';
+import {exerciseDrawingAndCaseEdits} from './pipe-span-drawing-case-browser.mjs';
 import {chromium} from 'playwright';
 import {createServer} from 'node:http';
 import {readFile,stat,mkdir} from 'node:fs/promises';
@@ -107,6 +108,7 @@ try{
   assert.match(await readFile(htmlFile,'utf8'),/PS-05 test line/);assert.match(await readFile(csvFile,'utf8'),/SECTION/);assert.equal(JSON.parse(await readFile(jsonFile,'utf8')).status,'CALCULATED');
   await page.screenshot({path:path.join(workspace,'pipe-span-workbench.png')});
   await exerciseSpanWorkstation(page,workspace);
+  await exerciseDrawingAndCaseEdits(page,workspace);
   const proof=await proveFiveSamples(page,workspace);
   assert.equal(proof.length,5);
   assert.deepEqual(errors,[]);
