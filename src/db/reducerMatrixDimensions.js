@@ -11,13 +11,17 @@ export function projectReducerMatrixRow(row) {
   const large = Object.hasOwn(matrix, row.largeNps) ? matrix[row.largeNps] : null;
   const small = Object.hasOwn(matrix, row.smallNps) ? matrix[row.smallNps] : null;
   const identityMatches = !!large && large[0] === row.sourceRowNumber;
-  const value = identityMatches && small?.[2] != null &&
-    (large[2] == null || small[2] < large[2]) ? small[2] : null;
+  const value = identityMatches ? small?.[2] ?? null : null;
+  const sourceIssue = !identityMatches ? 'SOURCE_ROW_MISMATCH'
+    : !small ? 'SOURCE_SIZE_ABSENT'
+    : value == null ? 'SOURCE_CELL_UNAVAILABLE'
+    : large[2] != null && value >= large[2] ? 'NON_REDUCING_END_DIAMETERS' : null;
   const smallEndOdMm = {
     value, unit: 'mm', basis: value == null ? 'UNAVAILABLE' : 'SOURCE_VALUE',
     sourceColumn: `od [row=${row.smallNps},left-half]`,
     sourceRowNumber: identityMatches ? small?.[0] ?? null : null,
-    sourceCell: identityMatches ? small?.[1] ?? null : null
+    sourceCell: identityMatches ? small?.[1] ?? null : null,
+    ...(sourceIssue ? {sourceIssue} : {})
   };
   return {...row, dimensions: {...row.dimensions, smallEndOdMm}};
 }

@@ -52,7 +52,7 @@ export function buildDimensionCalloutDiagnosticModel(row = {}, symbol = {}, call
     if (seen.has(fact.path)) continue;
     const label = labelCounts.get(fact.label)>1 ? fact.label+' ('+fact.path.split('.').at(-1)+')' : fact.label;
     const tag = nativePaths.has(fact.path) ? 'SVG' : renderedLabels.has(fact.label) ? 'Callout' : 'DB';
-    unified.push({ label, value: formatFact(fact), path: fact.path || 'row', source: tag === 'SVG' ? 'native SVG' : tag === 'Callout' ? 'callout overlay' : 'DB spec', sourceColumn:fact.sourceColumn, sourceRowNumber:fact.sourceRowNumber, tag });
+    unified.push({ label, value: formatFact(fact), path: fact.path || 'row', source: tag === 'SVG' ? 'native SVG' : tag === 'Callout' ? 'callout overlay' : 'DB spec', sourceColumn:fact.sourceColumn, sourceRowNumber:fact.sourceRowNumber, sourceCell:fact.sourceCell, sourceIssue:fact.sourceIssue, tag });
     seen.add(fact.path);
   }
   for (const slot of native.populatedSlots) {
@@ -61,12 +61,19 @@ export function buildDimensionCalloutDiagnosticModel(row = {}, symbol = {}, call
     seen.add(slot.path);
   }
   const missing = required.filter((label) => !facts.has(label) && !nativeByLabel.has(label));
-  if (row.componentType === 'REDUCER' && !facts.has('Small OD')) missing.push('Small OD (source unavailable)');
+  const warnings = [];
+  if (row.componentType === 'REDUCER') {
+    const small = row.dimensions?.smallEndOdMm;
+    if (!facts.has('Small OD')) missing.push('Small OD (source unavailable'+(small?.sourceCell ? ': '+small.sourceCell : '')+')');
+    if (small?.sourceIssue === 'NON_REDUCING_END_DIAMETERS') warnings.push('Source small OD '+small.value+' mm is not less than large OD '+row.dimensions?.largeEndOdMm?.value+' mm; review reducer geometry.');
+    if (row.reducerType === 'UNKNOWN') warnings.push('Reducer geometry type is not specified in the source matrix.');
+  }
   return {
     sourceCode: symbol?.sourceCode || symbol?.code || 'DXF',
     family: symbol?.family || 'UNKNOWN',
     shown: unified,
     missing,
+    warnings,
     totalFacts: properties.length,
     mappedFactCount: properties.filter(f=>nativePaths.has(f.path)).length,
     dbOnlyCount: properties.filter(f=>!nativePaths.has(f.path)&&!renderedLabels.has(f.label)).length,
@@ -125,6 +132,7 @@ function diagnosticHtml(model) {
     <div class="dimension-diagnostics-body">
       <div class="dimension-diagnostics-section">${shown}</div>
       ${missing}
+      ${(model.warnings||[]).map(w=>`<div class="dimension-diagnostics-missing" role="status"><span class="missing-chip">${esc(w)}</span></div>`).join('')}
     </div>`;
 }
 

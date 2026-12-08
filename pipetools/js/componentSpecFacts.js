@@ -5,7 +5,7 @@ const read=(row,path)=>path.split('.').reduce((o,k)=>o?.[k],row);
 const valueOf=v=>v&&typeof v==='object'&&'value' in v?v.value:v;
 const unitOf=k=>/KgPerM$/i.test(k)?'kg/m':/Kg$/i.test(k)?'kg':/Mm$/i.test(k)?'mm':/Deg$/i.test(k)?'deg':'';
 const labelOf=k=>known[k]||k.replace(/(?:KgPerM|Kg|Mm|Deg)$/i,'').replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/^./,x=>x.toUpperCase());
-function provenanceOf(row,path){const raw=read(row,path);return {sourceColumn:raw?.sourceColumn||'',sourceRowNumber:raw?.sourceRowNumber??row.sourceRowNumber??row.provenance?.sourceRow??null};}
+function provenanceOf(row,path){const raw=read(row,path);return {sourceColumn:raw?.sourceColumn||'',sourceRowNumber:raw && Object.hasOwn(raw,'sourceRowNumber')?raw.sourceRowNumber:row.sourceRowNumber??row.provenance?.sourceRow??null,sourceCell:raw?.sourceCell??null,sourceIssue:raw?.sourceIssue??null};}
 function basisOf(row,path){const raw=read(row,path);return raw?.basis||raw?.valueBasis||row.valueBasis?.[path]||row.valueBasis?.[path.split('.').at(-1)]||'';}
 export function componentIdentityFacts(row={}){
  return ids.flatMap(([label,path])=>{let v=valueOf(read(row,path));if(v==null||v==='')return [];if(/NPS/.test(label))v=String(v).replace(/^0\+/,'').replace('+',' ');return [{label,path,value:v,unit:''}];});

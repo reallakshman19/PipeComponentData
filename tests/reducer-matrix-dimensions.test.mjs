@@ -21,7 +21,7 @@ function rawAt(source,nps){
  return {row:i+1,raw:lines[i].split(',')[2].trim()};
 }
 function num(raw){const v=Number(raw);return raw&&Number.isFinite(v)&&v>0?v:null;}
-function expected(row){const s=rawAt(row.source,row.smallNps),l=rawAt(row.source,row.largeNps);assert.equal(l?.row,row.sourceRowNumber,row.id);const small=num(s?.raw),large=num(l?.raw);return {value:small!=null&&(large==null||small<large)?small:null,sourceRow:s?.row??null,raw:s?.raw??null};}
+function expected(row){const s=rawAt(row.source,row.smallNps),l=rawAt(row.source,row.largeNps);assert.equal(l?.row,row.sourceRowNumber,row.id);const small=num(s?.raw),large=num(l?.raw);return {value:small,sourceRow:s?.row??null,raw:s?.raw??null};}
 test('all 17 committed source matrices reproduce compact table; raw CSV cells and row numbers agree',()=>{
  assert.equal(sources.size,17);let cells=0;
  for(const [path,table] of Object.entries(REDUCER_MATRIX_OD)){
@@ -75,4 +75,20 @@ test('live row normalizer and specification model expose small OD with distinct 
  assert.equal(dimensionFacts(row).find(f=>f.label==='Large OD').value,168);
  const hud=buildDimensionCalloutDiagnosticModel(row,{family:'REDUCER',sourceCode:'Ftbw9'});
  const item=hud.shown.find(f=>f.path==='dimensions.smallEndOdMm');assert.equal(item.tag,'DB');assert.equal(item.value,'114 mm');assert.equal(item.sourceRowNumber,fact.sourceRowNumber);
+});
+
+test('two real equal-end STD source rows retain 965 mm raw value and explicit geometry warning',()=>{
+ const equal=unique.filter(r=>r.largeNps==='38'&&r.smallNps==='38'&&r.largeSchedule==='STD');
+ assert.equal(equal.length,2);
+ for(const r of equal){
+  const row=normalizePipeSpecRow(r),small=row.dimensions.smallEndOdMm;
+  assert.equal(small.value,965);assert.equal(small.basis,'SOURCE_VALUE');
+  assert.equal(small.sourceIssue,'NON_REDUCING_END_DIAMETERS');
+  assert.equal(row.dimensions.largeEndOdMm.value,965);
+  const hud=buildDimensionCalloutDiagnosticModel(row,{family:'REDUCER'});
+  assert.ok(hud.warnings.some(w=>w.includes('965 mm is not less than large OD 965 mm')));
+  assert.equal(hud.shown.find(f=>f.path==='dimensions.smallEndOdMm').value,'965 mm');
+ }
+ const unknown=normalizePipeSpecRow(unique.find(r=>r.reducerType==='UNKNOWN'));
+ assert.ok(buildDimensionCalloutDiagnosticModel(unknown,{family:'REDUCER'}).warnings.some(w=>w.includes('geometry type is not specified')));
 });
