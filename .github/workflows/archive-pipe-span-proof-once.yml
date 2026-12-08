@@ -1,0 +1,47 @@
+name: Archive verified Pipe Span evidence once
+on:
+  push:
+    branches: [work/pipe-span-proof-archive]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: work/pipe-span-proof-archive
+      - name: Retrieve exact verified original and preserve permanently
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p pipetools/data/validation
+          gh api repos/${{ github.repository }}/actions/artifacts/16169240119/zip > /tmp/verified-original.zip
+          echo 'f610c2cbfc6c0ad69e993efaa69da1aa6cc051a21f9ac2be9fb92d73c7e4bff0  /tmp/verified-original.zip' | sha256sum --check
+          python3 - <<'PY'
+          import zipfile, json, pathlib
+          root=pathlib.Path('pipetools/data/validation')
+          with zipfile.ZipFile('/tmp/verified-original.zip') as source, zipfile.ZipFile(root/'pipe-span-proof.zip','w',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as dest:
+              assert source.testzip() is None
+              comparisons=json.loads(source.read('five-hand-calculation-comparison.json'))
+              assert len(comparisons)==5 and sum(len(x['checks']) for x in comparisons)==56
+              for member in source.infolist():
+                  dest.writestr(member.filename,source.read(member))
+              dest.write('docs/IR-pipe-span-five-hand-calculations.md','hand-calculations.md')
+              dest.write(str(root/'pipe-span-proof.json'),'manifest.json')
+              dest.write(str(root/'native-verification.txt'),'native-verification.txt')
+              dest.write(str(root/'chromium-verification.txt'),'chromium-verification.txt')
+          with zipfile.ZipFile(root/'pipe-span-proof.zip') as result:
+              assert result.testzip() is None
+              print('Archive members',len(result.namelist()))
+          PY
+          sha256sum pipetools/data/validation/pipe-span-proof.zip
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add pipetools/data/validation
+          git rm .github/workflows/archive-pipe-span-proof-once.yml
+          git commit -m 'Preserve original verified Pipe Span evidence as immutable downloadable archive'
+          git push origin HEAD:work/pipe-span-proof-archive
