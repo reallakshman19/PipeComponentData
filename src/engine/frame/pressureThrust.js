@@ -41,7 +41,7 @@ export function resolvePressureThrusts(settings={},nodeIndex=new Map(),dims=3,ge
    if(s.kind==='CLOSED_END'){
     const p=portData(s,geometry);target=p.nodeId;force=mul(p.normal,P*p.areaMm2);moment=[0,0,0];detail=p;keys=[s.segmentId+':'+s.end];
     if(s.nodeId!=null&&s.nodeId!==target)throw Error('Closed-end node does not match selected port.');
-    const degree=geometry.segments?.filter(e=>e.startNodeId===target||e.endNodeId===target).length;
+    const degree=geometry.segments?.filter(e=>e.startNodeId===target||e.endNodeId===target).length+(geometry.junctions??[]).filter(j=>j.startNodeId===target||j.endNodeId===target).length;
     if(degree!==1&&s.allowInternalBoundary!==true)throw Error('Closed-end port is not a terminal; explicit internal pressure boundary confirmation required.');
    }else if(s.kind==='EFFECTIVE_AREA'){
     target=s.nodeId;const normal=unit(s.normal);

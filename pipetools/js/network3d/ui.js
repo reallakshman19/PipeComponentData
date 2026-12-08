@@ -1,3 +1,4 @@
+import {renderDynamicInputs,bindDynamicInputs,renderDynamicResults} from './dynamicInputs.js';
 import {applyJunctionEdits,advancedSolverInput,renderAdvancedInputs,bindAdvancedInputs,renderAdvancedResults} from './advancedInputs.js';
 import {renderBoundaryResults} from './boundaryInputs.js';
 import { applyNetworkComponents,networkFrameSettings,networkCaseSpec,networkCatalogRows,renderNetworkInputs,bindNetworkInputs,renderNetworkCaseResults,renderSupportResults } from './analysisInputs.js';
@@ -49,6 +50,7 @@ export function renderNetwork3dStrip(host, state, actions) {
     </select></label>
     <label>Solver Kernel <select class="seg-select" id="n3d-solver">
       <option value="spatial-frame-3d" ${n3.solverId === 'spatial-frame-3d' ? 'selected' : ''}>6-DOF Spatial Frame FEA</option>
+      <option value="response-spectrum-3d" ${n3.solverId==='response-spectrum-3d'?'selected':''}>Response spectrum</option>
       <option value="modal-frame-3d" ${n3.solverId==='modal-frame-3d'?'selected':''}>Modal analysis</option>
       <option value="contact-history" ${n3.solverId==='contact-history'?'selected':''}>Contact history</option>
       <option value="piping-load-cases" ${n3.solverId==='piping-load-cases'?'selected':''}>Piping load cases</option>
@@ -94,16 +96,18 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
       ${customEditor}
       ${renderNetworkInputs(n3,geom)}
       ${renderAdvancedInputs(n3,geom,caseSpec.cases)}
+      ${renderDynamicInputs(n3)}
       <div style="background:#020617;border:1px solid var(--line);border-radius:10px;height:310px;overflow:hidden">${svg}</div>
       ${warningRows?'<div class="sd-alert-banner"><ul>'+warningRows+'</ul></div>':''}
       ${diagRows ? `<div class="sd-alert-banner"><ul>${diagRows}</ul></div>` : ''}
-      <section class="bundle-card"><h4>Calculated Stress / Reaction Output</h4><div class="bundle-table-scroll">${elRows}</div>${renderSupportResults(displayRes?.results)}${renderBoundaryResults(displayRes?.results)}${renderAdvancedResults(displayRes?.results)}${solverId==='contact-history'?renderAdvancedResults(res?.results):''}</section>
+      <section class="bundle-card"><h4>Calculated Stress / Reaction Output</h4><div class="bundle-table-scroll">${elRows}</div>${renderSupportResults(displayRes?.results)}${renderBoundaryResults(displayRes?.results)}${renderAdvancedResults(displayRes?.results)}${renderDynamicResults(displayRes?.results)}${solverId==='contact-history'?renderAdvancedResults(res?.results):''}</section>
     </div>
   </section></div>`;
 
   target.querySelectorAll('details[data-n3-section]').forEach(el=>{el.open=expanded.includes(el.dataset.n3Section);});
   bindNetworkInputs(target,n3,geom,actions);
   bindAdvancedInputs(target,n3,actions);
+  bindDynamicInputs(target,n3,actions);
   target.querySelector('#n3d-json')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ customJson: e.target.value }));
 }
 

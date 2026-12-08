@@ -111,3 +111,12 @@ test('explicit wind crossflow produces analytical distributed cantilever wrench'
  const axial=solveSpatialFrameKernel(g,{...settings,wind:{pressurePa:1000,dragCoefficient:1,direction:[1,0,0],source:'analytic benchmark'}});
  near(axial.results.nodeResults.A.reaction[0],0);near(axial.results.nodeResults.A.reaction[1],0);
 });
+
+import {renderDynamicInputs,renderDynamicResults} from '../pipetools/js/network3d/dynamicInputs.js';
+test('wind and spectrum UI projects explicit inputs without JSON or invented curve',()=>{
+ const n={wind:{enabled:true,pressurePa:1000,dragCoefficient:.9,direction:[0,1,0]},responseSpectrum:{axis:'Z',method:'CQC',dampingRatio:.05,points:[{periodSec:0,accelerationMmS2:1000},{periodSec:1,accelerationMmS2:500}]}};
+ const spec=advancedSolverInput(n,{cases:[]},settings,g,'response-spectrum-3d');
+ assert.equal(spec.settings.wind.pressurePa,1000);assert.equal(spec.settings.responseSpectrum.axis,'Z');assert.equal(spec.settings.responseSpectrum.points[0].periodSec,0);
+ assert.ok(renderDynamicInputs(n).includes('Pseudo-acceleration'));assert.ok(renderDynamicResults({spectrum:{status:'PARTIAL'}}).includes('Missing-mass correction'));
+ const blank=advancedSolverInput({},{cases:[]},settings,g,'response-spectrum-3d');assert.equal(blank.settings.responseSpectrum.points,undefined);
+});

@@ -27,12 +27,13 @@ export function applyJunctionEdits(geometry,n3={}){
  return {...geometry,nodes,segments,junctions,warnings};
 }
 export function advancedSolverInput(n3,caseSpec,settings,geometry,solverId){
+ if(n3.wind)settings={...settings,wind:n3.wind.enabled===true?n3.wind:{enabled:false}};
  if(solverId==='piping-load-cases')return {...caseSpec,baseSettings:settings};
  if(solverId==='contact-history'){
   const steps=(n3.historySteps??[]).map((s,i)=>{const c=caseSpec.cases.find(c=>c.id===s.caseId);return c?{...c,id:s.id??'STEP'+(i+1)}:{id:s.id??'STEP'+(i+1),unresolvedCaseId:s.caseId??''};});
   return {geometry,baseSettings:settings,steps};
  }
- if(solverId==='modal-frame-3d'||solverId==='response-spectrum-3d')return {geometry,settings:{...settings,modalAnalysis:{count:n3.modalCount??6,maxDof:n3.modalMaxDof??180,algorithm:n3.modalAlgorithm??'auto',maxIterations:n3.modalIterations??100},...(solverId==='response-spectrum-3d'?{responseSpectrum:n3.responseSpectrum??{}}:{})}};
+ if(solverId==='modal-frame-3d'||solverId==='response-spectrum-3d')return {geometry,settings:{...settings,modalAnalysis:{count:n3.modalCount??6,maxDof:n3.modalMaxDof??180,algorithm:n3.modalAlgorithm??'auto',maxIterations:n3.modalIterations??100},...(solverId==='response-spectrum-3d'?{responseSpectrum:{axis:'X',method:'SRSS',...n3.responseSpectrum}}:{})}};
  return {geometry,unit:'mm',nodes:geometry.nodes,segments:geometry.segments,settings};
 }
 export function renderAdvancedInputs(n3,geometry,cases){
