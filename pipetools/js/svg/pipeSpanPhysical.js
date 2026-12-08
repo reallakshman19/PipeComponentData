@@ -47,7 +47,7 @@ export function renderPhysicalBeamSvg(model,result,theme='dark'){
     if(!(ld.endMm>ld.startMm)||!Number.isFinite(ld.forceN)||ld.forceN===0)continue;
     const a=x(ld.startMm),b=x(ld.endMm),n=Math.max(1,Math.min(12,Math.floor((b-a)/36)));
     const positive=ld.forceN>0,top=positive?70:153,end=positive?112:128;
-    pieces.push(svgEl('g',target('distributed',{'data-chainage-mm':(ld.startMm+ld.endMm)/2}),line(a,top,b,top,muted,{'stroke-width':3})));
+    pieces.push(svgEl('g',target('distributed',{'data-chainage-mm':(ld.startMm+ld.endMm)/2,'data-record-index':p.sections.find(s=>(ld.startMm+ld.endMm)/2>=s.startMm&&(ld.startMm+ld.endMm)/2<s.endMm)?.recordIndex??'base'}),line(a,top,b,top,muted,{'stroke-width':3})));
     for(let j=0;j<=n;j++)pieces.push(arrow(a+(b-a)*(j+.5)/(n+1),top,end,muted));
     if(b-a>70)pieces.push(label((a+b)/2,top-7,fmt(ld.forceN/(ld.endMm-ld.startMm)*1000,1)+' N/m',muted,{'text-anchor':'middle'}));
   }
@@ -59,7 +59,7 @@ export function renderPhysicalBeamSvg(model,result,theme='dark'){
     const xx=x(s.chainageMm),rel=p.released.has(s.siteId),R=p.reactions[s.siteId],M=p.rotationReactions[s.siteId],color=rel?amber:green;
     let symbol=rel?path('M '+(xx-8)+' 136 L '+xx+' 126 L '+(xx+8)+' 136 Z',color,{'stroke-dasharray':'3 3'}):s.fixedRotation?line(xx,108,xx,145,color,{'stroke-width':5}):s.stiffnessNPerMm!=null?path('M '+xx+' 124 l -5 4 l 10 4 l -10 4 l 10 4 l -5 4',color):path('M '+(xx-9)+' 142 L '+xx+' 124 L '+(xx+9)+' 142 Z',color);
     symbol+=line(xx-12,145,xx+12,145,color);
-    if(Number.isFinite(R)&&R!==0)symbol+=arrow(xx,R>0?179:148,R>0?148:179,color);
+    if(Number.isFinite(R)&&R!==0)symbol+=svgEl('g',target('reaction',{'data-site-id':s.siteId}),arrow(xx,R>0?179:148,R>0?148:179,color));
     symbol+=label(xx,194+(i%2)*14,'S'+(i+1)+' '+(rel?'OPEN':fmt(R/1000)+' kN'),color,{'text-anchor':'middle',...target('reaction',{'data-site-id':s.siteId})});
     if(Number.isFinite(M)&&Math.abs(M)>1e-6)symbol+=label(xx,219,'M '+fmt(M/1e6)+' kN·m',color,{'text-anchor':'middle'});
     pieces.push(svgEl('g',{'data-support-id':s.siteId,'data-reaction-n':Number.isFinite(R)?R:'','data-released':rel,'data-chainage-mm':s.chainageMm,...target('support',{'data-site-id':s.siteId})},symbol));

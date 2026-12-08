@@ -20,23 +20,33 @@ export function resolveSpanEngineeringBasis(input,constants,row){
   if(corrosion===null||corrosion<0||mill===null||mill<0||mill>=100)errors.push('Corrosion must be nonnegative and mill tolerance must be 0 to less than 100%.');
   const effective=row.thicknessMm>0&&corrosion!==null&&mill!==null?row.thicknessMm*(1-mill/100)-corrosion:null;
   if(!(effective>0&&2*effective<row.odMm))errors.push('Effective structural wall is not positive.');
-  let E=constants.youngsModulusNmm2,modulusSource='USER_ENTERED';
-  if(input.modulusBasis==='MATERIAL_TABLE'){
-    const key=resolveMaterialTableKey(input.material),temp=number(input.temperatureC);
-    const val=temp===null?null:interpolateMaterialTable(MATERIAL_MODULUS,key,temp*1.8+32);
-    E=val===null?null:val*1e6*PSI_TO_MPA;
-    modulusSource=key?'Repository SPL2 modulus curve: '+key:'Unknown material curve';
-    if(!(E>0))errors.push('Material modulus unavailable at selected temperature. Use an explicit modulus or change temperature.');
-    else warnings.push('Repository SPL2 modulus curve: verify source edition and material applicability.');
-  }
-  if(!(E>0))errors.push('Elastic modulus must be positive.');
   const loadCase=input.gravityCase??'OPERATING';
   if(!['OPERATING','HYDROTEST','EMPTY'].includes(loadCase))errors.push('Unknown gravity load case.');
   const testDensity=Object.hasOwn(input,'testFluidDensityKgM3')?number(input.testFluidDensityKgM3):1000;
-  if(loadCase==='HYDROTEST'&&!(testDensity>0))errors.push('Hydrotest fluid density must be positive.');
+  const fluidDensity=loadCase==='EMPTY'?0:loadCase==='HYDROTEST'?testDensity:input.service==='CUSTOM'?number(input.customFluidDensityKgM3):input.service==='WATER'?constants.waterDensityKgM3:constants.vapourDensityKgM3;
+  if(!Number.isFinite(fluidDensity)||fluidDensity<0||(loadCase!=='EMPTY'&&(loadCase==='HYDROTEST'||input.service==='CUSTOM'||input.service==='WATER')&&fluidDensity<=0))errors.push('Enter a positive density for the active fluid case.');
+  const temperatureKey=loadCase==='HYDROTEST'?'hydrotestTemperatureC':loadCase==='EMPTY'?'emptyTemperatureC':'temperatureC';
+  const temperature=number(input[temperatureKey]),mode=input.modulusBasis??'AUTO';
+  let E=constants.youngsModulusNmm2,modulusSource='USER_ENTERED';
+  const manualKey=loadCase==='HYDROTEST'?'hydrotestModulusNmm2':loadCase==='EMPTY'?'emptyModulusNmm2':null;
+  if(manualKey&&input[manualKey]!=null&&input[manualKey]!==''){E=number(input[manualKey]);modulusSource='USER_ENTERED_CASE';}
+  else if(mode==='MATERIAL_TABLE'||(mode==='AUTO'&&temperature!==null)){
+    const key=resolveMaterialTableKey(input.material),val=temperature===null?null:interpolateMaterialTable(MATERIAL_MODULUS,key,temperature*1.8+32);
+    E=val===null?null:val*1e6*PSI_TO_MPA;
+    modulusSource=key?'Repository SPL2 modulus curve: '+key:'Unknown material curve';
+    if(!(E>0))errors.push('Material modulus unavailable at selected case temperature. Enter a case temperature within the source curve or use manual E.');
+    else warnings.push('Repository SPL2 modulus curve: verify source edition and material applicability.');
+  }else if(mode==='USER_ENTERED'&&temperature!==null)warnings.push('Manual elastic modulus selected; temperature does not change E.');
+  else if(mode==='AUTO'&&temperature===null&&number(input.temperatureC)!==null&&loadCase!=='OPERATING')warnings.push('Case temperature not entered; using displayed manual modulus for this case.');
+  if(!['AUTO','USER_ENTERED','MATERIAL_TABLE'].includes(mode))errors.push('Unknown elastic modulus basis.');
+  if(!(E>0))errors.push('Elastic modulus must be positive.');
+  const allowableKey=loadCase==='HYDROTEST'?'hydrotestAllowableStressNmm2':loadCase==='EMPTY'?'emptyAllowableStressNmm2':'allowableStressNmm2';
+  const allowable=allowableKey==='allowableStressNmm2'||input[allowableKey]==null||input[allowableKey]===''?constants.allowableStressNmm2:number(input[allowableKey]);
+  const allowableSource=allowableKey!=='allowableStressNmm2'&&input[allowableKey]!=null&&input[allowableKey]!==''?'USER_ENTERED_CASE':allowableKey==='allowableStressNmm2'?'USER_ENTERED_OPERATING':'INHERITED_OPERATING_LIMIT';
+  if(!(allowable>0))errors.push('Selected case allowable bending stress must be positive.');
   const addedWeight=Object.hasOwn(input,'additionalWeightNPerM')?number(input.additionalWeightNPerM):0;
   if(addedWeight===null||addedWeight<0)errors.push('Additional distributed weight must be nonnegative.');
-  return {errors,warnings,effectiveWallMm:effective,nominalWallMm:row.thicknessMm,corrosionMm:corrosion,millTolerancePct:mill,E,modulusSource,loadCase,testDensity,addedWeight};
+  return {errors,warnings,effectiveWallMm:effective,nominalWallMm:row.thicknessMm,corrosionMm:corrosion,millTolerancePct:mill,E,modulusSource,temperatureC:temperature,temperatureKey,loadCase,testDensity,fluidDensityKgM3:fluidDensity,allowableStressNmm2:allowable,allowableSource,addedWeight};
 }
 // Inverse of legacy indentation relation: compression only, not shell code compliance.
 export function supportBearingStressMPa(reactionN,row,result){

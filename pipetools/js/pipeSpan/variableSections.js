@@ -5,7 +5,7 @@ import {supportBearingStressMPa} from './engineeringBasis.js';
 export const spanNumeric=v=>v==null||v===''||typeof v==='boolean'?null:Number.isFinite(Number(v))?Number(v):null;
 const own=(o,k)=>Object.hasOwn(o??{},k);
 const within=(x,a,b)=>x>=a&&x<=b;
-const fields=['material','modulusBasis','temperatureC','youngsModulusNmm2','steelDensityGcm3','corrosionMm','millTolerancePct','service','insulation','insulationDensityKgM3','waterDensityKgM3','vapourDensityKgM3','testFluidDensityKgM3','additionalWeightNPerM','allowableStressNmm2','allowableDeflectionMm','allowableIndentationStressNmm2','bearingLengthMm','bearingBaseMmFor42In','bearingBaseOdMm'];
+const fields=['material','modulusBasis','temperatureC','hydrotestTemperatureC','emptyTemperatureC','hydrotestModulusNmm2','emptyModulusNmm2','hydrotestAllowableStressNmm2','emptyAllowableStressNmm2','customFluidDensityKgM3','youngsModulusNmm2','steelDensityGcm3','corrosionMm','millTolerancePct','service','insulation','insulationDensityKgM3','waterDensityKgM3','vapourDensityKgM3','testFluidDensityKgM3','additionalWeightNPerM','allowableStressNmm2','allowableDeflectionMm','allowableIndentationStressNmm2','bearingLengthMm','bearingBaseMmFor42In','bearingBaseOdMm'];
 const lerp=(a,b,t)=>a+(b-a)*t;
 
 function sectionResult(record,base,assets,t=0){

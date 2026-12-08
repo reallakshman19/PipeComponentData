@@ -26,10 +26,10 @@ export function bindDrawingTools(host,state,actions,a){
   };
   let moving=false;
   const moveButton=host.querySelector('#span-support-move');
-  const setChain=x=>{chain.value=num(x/1000,6);write(x);if(moving&&svg)renderSupportMovePreview(svg,a.model,select.value,x);};
-  const setMoving=v=>{moving=v;moveButton?.setAttribute('aria-pressed',String(v));if(moveButton)moveButton.textContent=v?'Apply':'Move';if(!v)clearSupportMovePreview(svg);msg.textContent=v?'Move: choose target on drawing or enter chainage; Apply / Enter, Esc cancels.':'';};
+  const setChain=x=>{chain.value=num(x/1000,6);chain.dispatchEvent(new Event('input'));write(x);if(moving&&svg)renderSupportMovePreview(svg,a.model,select.value,x);};
+  const setMoving=v=>{moving=v;moveButton?.setAttribute('aria-pressed',String(v));if(moveButton)moveButton.textContent=v?'Apply':'Move';if(!v)clearSupportMovePreview(svg);msg.textContent=v?'Move: choose target on drawing or enter chainage; Apply / Enter, Esc cancels.':'';msg.title=msg.textContent;};
   const change=(type,x=chain.value===''?NaN:Number(chain.value)*1000,siteId=select.value)=>{
-    try{const patch=editSupportLayout(a.model,state.spanInput,{type,chainageMm:x,siteId});if(type!=='REMOVE'){const positions=patch.supportPositionsCsv.split(',').map(Number),i=positions.findIndex(p=>Math.abs(p-x/1000)<1e-9);host.dispatchEvent(new CustomEvent('span-support-target',{bubbles:true,detail:{siteId:i===0?'S1 (Anchor)':'S'+(i+1),chainageMm:x}}));}setMoving(false);(actions.commitSpanSupportEdit??actions.updateSpanInput)(patch);}
+    try{const patch=editSupportLayout(a.model,state.spanInput,{type,chainageMm:x,siteId});if(type!=='REMOVE'){const positions=patch.supportPositionsCsv.split(',').map(Number),i=positions.findIndex(p=>Math.abs(p-x/1000)<1e-9);host.querySelector('[data-span-workstation]')?.dispatchEvent(new CustomEvent('span-support-target',{bubbles:true,detail:{siteId:i===0?'S1 (Anchor)':'S'+(i+1),chainageMm:x}}));}setMoving(false);(actions.commitSpanSupportEdit??actions.updateSpanInput)(patch);}
     catch(e){msg.textContent=e.message;msg.title=e.message;msg.scrollIntoView?.({block:'nearest',inline:'nearest'});}
   };
   chain.addEventListener('input',()=>{const x=chain.value===''?NaN:Number(chain.value)*1000;write(x);if(moving&&svg)renderSupportMovePreview(svg,a.model,select.value,x);});

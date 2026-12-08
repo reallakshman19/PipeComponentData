@@ -70,9 +70,9 @@ function checkSpanBasis(input,constants) {
     const v=constants[key];
     if(!Number.isFinite(v) || (nonnegative.has(key)?v<0:v<=0)) errors.push(label+' must be '+(nonnegative.has(key)?'nonnegative':'positive')+'.');
   }
-  if(input.service==='WATER'&&!(constants.waterDensityKgM3>0))errors.push('Water service requires a positive fluid density.');
+  if((input.gravityCase??'OPERATING')==='OPERATING'&&input.service==='WATER'&&!(constants.waterDensityKgM3>0))errors.push('Water service requires a positive fluid density.');
   if(input.insulation==='INSULATED'&&!(constants.insulationDensityKgM3>0))errors.push('Insulated service requires a positive insulation density.');
-  if(!['WATER','VAPOUR'].includes(input.service)||!['BARE','INSULATED'].includes(input.insulation)||!['SIMPLY','CONTINUOUS','FIXED','AVERAGE'].includes(input.beamMethod))errors.push('Unknown service, insulation or beam method.');
+  if(!['WATER','VAPOUR','CUSTOM'].includes(input.service)||!['BARE','INSULATED'].includes(input.insulation)||!['SIMPLY','CONTINUOUS','FIXED','AVERAGE'].includes(input.beamMethod))errors.push('Unknown service, insulation or beam method.');
   return errors;
 }
 
@@ -83,6 +83,7 @@ function qmsKey(input, rack = false) {
 }
 
 export function qmsReference(input) {
+  if(input.service==='CUSTOM')return {supportStandardMm:null,rackSpanMm:null,selectedMm:null};
   const materialRows = QMS_REFERENCE[input.material] ?? [];
   const ref = materialRows.find((item) => Number(item.nps) === Number(input.nps));
   if (!ref) return { supportStandardMm: null, rackSpanMm: null, selectedMm: null };
@@ -97,15 +98,14 @@ export function calculatePipeSpan(userInput = {}, baseConstants = PIPE_SPAN_CONS
   const {row,errors}=resolveSpanRow(input,assets);
   const basis=resolveSpanEngineeringBasis(input,constants,row);
   constants.youngsModulusNmm2=basis.E;
+  constants.allowableStressNmm2=basis.allowableStressNmm2;
   errors.push(...basis.errors);
   errors.push(...checkSpanBasis(input,constants));
   if(errors.length)return {status:'UNDEFINED',input,row,constants,warnings:errors,formulaTrace:[],engineering:null};
   // Bare service needs no insulation geometry for the active load.
   if(row.insulationMm===null)row.insulationMm=0;
-  const weights = activeWeightBreakdown(row, input, constants);
-  const fluid=basis.loadCase==='EMPTY'?0:basis.loadCase==='HYDROTEST'?Math.PI*(row.odMm-2*row.thicknessMm)**2*basis.testDensity*9.81/4000000:weights.fluidWeightNPerM;
-  weights.totalWeightNPerM+=fluid-weights.fluidWeightNPerM+basis.addedWeight;
-  weights.fluidWeightNPerM=fluid;
+  const weights = activeWeightBreakdown(row, input, constants,basis.fluidDensityKgM3);
+  weights.totalWeightNPerM+=basis.addedWeight;
   const structuralRow={...row,thicknessMm:basis.effectiveWallMm};
   const mi=momentOfInertiaCm4(structuralRow);
   const indentation=indentationSpanM(structuralRow,weights.totalWeightNPerM,constants);
@@ -130,7 +130,8 @@ export function calculatePipeSpan(userInput = {}, baseConstants = PIPE_SPAN_CONS
   rounded.engineering = { ...basis, geometryBasis:input.customRow?'EXPLICIT_OR_TRANSFERRED':input.geometrySource==='DB'?row.geometryBasis:'LEGACY_REFERENCE', totalWeightNPerM:weights.totalWeightNPerM,momentOfInertiaMm4:mi*10000,sectionModulusMm3:mi*10000/(row.odMm/2),governingSpanM:governingSpan };
   rounded.formulaTrace = createRoundedTrace(row, constants, raw, input.beamMethod);
   const fluidTrace=rounded.formulaTrace.find(x=>x.id==='fluid-weight');
-  if(fluidTrace)fluidTrace.inputs={...fluidTrace.inputs,gravityCase:basis.loadCase,densityKgM3:basis.loadCase==='EMPTY'?0:basis.loadCase==='HYDROTEST'?basis.testDensity:input.service==='WATER'?constants.waterDensityKgM3:constants.vapourDensityKgM3};
+  if(fluidTrace)fluidTrace.inputs={...fluidTrace.inputs,gravityCase:basis.loadCase,densityKgM3:basis.fluidDensityKgM3};
+  rounded.formulaTrace.push({id:'case-modulus',label:'Active case elastic modulus',formula:basis.modulusSource,inputs:{temperatureC:basis.temperatureC,gravityCase:basis.loadCase},result:basis.E,unit:'MPa'},{id:'case-allowable',label:'Active case allowable bending stress',formula:basis.allowableSource,inputs:{temperatureC:basis.temperatureC,gravityCase:basis.loadCase},result:basis.allowableStressNmm2,unit:'MPa'});
   rounded.formulaTrace.push({id:'gravity-total',label:'Active distributed gravity load',formula:'Metal + active insulation + active fluid + additional load',inputs:{additionalWeightNPerM:basis.addedWeight},result:weights.totalWeightNPerM,unit:'N/m'});
   const it=rounded.formulaTrace.find(x=>x.id==='moment-inertia');
   if(it){it.inputs={odMm:row.odMm,effectiveWallMm:basis.effectiveWallMm,idMm:row.odMm-2*basis.effectiveWallMm};it.label='Effective structural inertia';}

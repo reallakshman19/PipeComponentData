@@ -79,20 +79,32 @@ function inputPanel(input,row,pipeRows) {
       <label>Corrosion allowance (mm)<input id="span-corrosionMm" type="number" step="any" value="${esc(Object.hasOwn(input,'corrosionMm')?input.corrosionMm:0)}"></label>
       <label>Mill tolerance (%)<input id="span-millTolerancePct" type="number" step="any" value="${esc(Object.hasOwn(input,'millTolerancePct')?input.millTolerancePct:0)}"></label>
       <h4 class="span-field-heading">Service</h4><label>Insulation thickness (mm)<input id="span-insulationThicknessMm" type="number" step="any" placeholder="${esc(row.insulationMm??'Enter thickness')}" value="${esc(input.insulationThicknessMm??'')}"></label>
-      <label>Service<select id="span-service">${options(['VAPOUR', 'WATER'], input.service)}</select></label>
+      <label>Service<select id="span-service">${options(['VAPOUR', 'WATER','CUSTOM'], input.service)}</select></label>
+      <label ${input.service==='CUSTOM'?'':'hidden'}>Fluid name<input id="span-fluidName" value="${esc(input.fluidName??'')}"></label>
+      <label ${input.service==='CUSTOM'?'':'hidden'}>Operating density (kg/m³)<input id="span-customFluidDensityKgM3" type="number" min="0" step="any" value="${esc(input.customFluidDensityKgM3??'')}"></label>
+      <label ${input.service==='WATER'?'':'hidden'}>Operating water density (kg/m³)<input id="span-waterDensityKgM3" type="number" min="0" step="any" value="${esc(input.waterDensityKgM3)}"></label>
+      <label ${input.service==='VAPOUR'?'':'hidden'}>Operating gas density (kg/m³)<input id="span-vapourDensityKgM3" type="number" min="0" step="any" value="${esc(input.vapourDensityKgM3)}"></label>
       <label>Insulation<select id="span-insulation">${options(['BARE', 'INSULATED'], input.insulation)}</select></label>
       <label>Reference material<select id="span-material">${options(['CS', 'SS'], input.material)}</select></label>
       <label>Operating temperature (°C)<input id="span-temperatureC" type="number" step="any" value="${esc(input.temperatureC??'')}"></label>
+      <label>Elastic modulus basis<select id="span-modulusBasis">${options(['AUTO','MATERIAL_TABLE','USER_ENTERED'],input.modulusBasis??'AUTO')}</select></label>
+      <details class="span-optional span-field-heading"><summary>Hydrotest / empty case properties</summary><div class="span-fields">
+      <label>Hydrotest fluid density (kg/m³)<input id="span-testFluidDensityKgM3" type="number" step="any" value="${esc(Object.hasOwn(input,'testFluidDensityKgM3')?input.testFluidDensityKgM3:1000)}"></label>
+      <label>Hydrotest temperature (°C)<input id="span-hydrotestTemperatureC" type="number" step="any" value="${esc(input.hydrotestTemperatureC??'')}" placeholder="Enter temperature"></label>
+      <label>Empty temperature (°C)<input id="span-emptyTemperatureC" type="number" step="any" value="${esc(input.emptyTemperatureC??'')}" placeholder="Enter temperature"></label>
+      <label>Hydrotest manual E (MPa)<input id="span-hydrotestModulusNmm2" type="number" step="any" value="${esc(input.hydrotestModulusNmm2??'')}" placeholder="Case basis"></label>
+      <label>Empty manual E (MPa)<input id="span-emptyModulusNmm2" type="number" step="any" value="${esc(input.emptyModulusNmm2??'')}" placeholder="Case basis"></label>
+      <label>Hydrotest allowable (MPa)<input id="span-hydrotestAllowableStressNmm2" type="number" step="any" value="${esc(input.hydrotestAllowableStressNmm2??'')}" placeholder="Inherit OPE"></label>
+      <label>Empty allowable (MPa)<input id="span-emptyAllowableStressNmm2" type="number" step="any" value="${esc(input.emptyAllowableStressNmm2??'')}" placeholder="Inherit OPE"></label>
+      </div></details>
       <h4 class="span-field-heading">Design limits</h4>${limits}
       <label>Spacing method<select id="span-beamMethod">${options(['CONTINUOUS', 'AVERAGE', 'FIXED', 'SIMPLY'], input.beamMethod)}</select></label>
     </div>
   </section>`;
 }
 function advancedPanel(input){
-  const constants=PIPE_SPAN_CONSTANT_FIELDS.filter(f=>!['allowableStressNmm2','allowableDeflectionMm'].includes(f.key)).map(f=>inputNumber(f,input[f.key])).join('');
+  const constants=PIPE_SPAN_CONSTANT_FIELDS.filter(f=>!['allowableStressNmm2','allowableDeflectionMm','waterDensityKgM3','vapourDensityKgM3'].includes(f.key)).map(f=>inputNumber(f,input[f.key])).join('');
   return `<section class="span-pipe-inputs"><h4>Material and load properties</h4><div class="span-fields pipe-span-inputs">
-      <label>Elastic modulus basis<select id="span-modulusBasis">${options(['USER_ENTERED','MATERIAL_TABLE'],input.modulusBasis??'USER_ENTERED')}</select></label>
-      <label>Hydrotest fluid density (kg/m³)<input id="span-testFluidDensityKgM3" type="number" step="any" value="${esc(Object.hasOwn(input,'testFluidDensityKgM3')?input.testFluidDensityKgM3:1000)}"></label>
       <label>Additional distributed weight (N/m)<input id="span-additionalWeightNPerM" type="number" step="any" value="${esc(Object.hasOwn(input,'additionalWeightNPerM')?input.additionalWeightNPerM:0)}"></label>
       ${constants}
     </div></section>`;
@@ -109,7 +121,7 @@ function resultCards(result) {
 function resultTable(result) {
   const rows = [
     ['Pipe weight', result.pipeWeightNPerM, 'N/m'], ['Insulation weight', result.insulationWeightNPerM, 'N/m'],
-    ['Active fluid weight', result.fluidWeightNPerM, 'N/m'], ['Total weight', result.totalWeightNPerM, 'N/m'],
+    ['Active fluid weight', result.fluidWeightNPerM, 'N/m'],['Active fluid density',result.engineering?.fluidDensityKgM3,'kg/m³'],['Case temperature',result.engineering?.temperatureC,'°C'],['Case allowable bending stress',result.constants.allowableStressNmm2,'MPa'], ['Total weight', result.totalWeightNPerM, 'N/m'],
     ['Effective structural wall',result.engineering?.effectiveWallMm,'mm'],['Applied modulus',result.engineering?.E,'MPa'],['Moment of inertia', result.momentOfInertiaCm4, 'cm4'], ['Continuous span', result.continuousDeflectionM, 'm'],
     ['Average span', result.averageDeflectionM, 'm'], ['Fixed span', result.fixedDeflectionM, 'm'],
     ['Simply supported span', result.simplyDeflectionM, 'm'], ['Indentation span', result.indentationSpanM, 'm'],
@@ -147,7 +159,7 @@ function readSpanInputs(host, input, resetCustom = false, changedId='',row={},as
   const geometryChanged=changedId==='span-odMm'||changedId==='span-thicknessMm';
   const customRow=resetCustom?null:geometryChanged?{nps,schedule,odMm:numeric('odMm'),thicknessMm:numeric('thicknessMm'),insulationMm:row.insulationMm??null}:input.customRow;
   return normalizePipeSpanInput({
-    ...input, ...constants,customRow,geometrySource,modulusBasis:value('modulusBasis'),temperatureC:numeric('temperatureC'),corrosionMm:numeric('corrosionMm'),millTolerancePct:numeric('millTolerancePct'),gravityCase:value('gravityCase'),testFluidDensityKgM3:numeric('testFluidDensityKgM3'),additionalWeightNPerM:numeric('additionalWeightNPerM'),
+    ...input, ...constants,customRow,geometrySource,modulusBasis:value('modulusBasis'),temperatureC:numeric('temperatureC'),fluidName:value('fluidName'),customFluidDensityKgM3:numeric('customFluidDensityKgM3'),hydrotestTemperatureC:numeric('hydrotestTemperatureC'),emptyTemperatureC:numeric('emptyTemperatureC'),hydrotestModulusNmm2:numeric('hydrotestModulusNmm2'),emptyModulusNmm2:numeric('emptyModulusNmm2'),hydrotestAllowableStressNmm2:numeric('hydrotestAllowableStressNmm2'),emptyAllowableStressNmm2:numeric('emptyAllowableStressNmm2'),corrosionMm:numeric('corrosionMm'),millTolerancePct:numeric('millTolerancePct'),gravityCase:value('gravityCase'),testFluidDensityKgM3:numeric('testFluidDensityKgM3'),additionalWeightNPerM:numeric('additionalWeightNPerM'),
     handoffSource: resetCustom||geometryChanged?null:input.handoffSource,
     insulationThicknessMm:resetCustom?null:numeric('insulationThicknessMm'),
     nps, schedule, service: value('service'),

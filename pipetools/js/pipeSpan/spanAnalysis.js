@@ -19,7 +19,7 @@ export function compareGravityCases(input,assets={},current=null){
     const a=name===currentCase&&current?current:analyzeSpan({...input,gravityCase:name},assets);
     const {result:r,stress,supports}=a;
     const maxReaction=supports.filter(s=>Number.isFinite(s.reactionN)).reduce((m,s)=>Math.max(m,Math.abs(s.reactionN)),0);
-    return {name,status:r.status,totalForceN:r.totalForceN??null,maxReactionN:r.status==='CALCULATED'?maxReaction:null,
+    return {name,status:r.status,temperatureC:a.basis.engineering?.temperatureC??null,E_MPa:a.basis.engineering?.E??null,fluidDensityKgM3:a.basis.engineering?.fluidDensityKgM3??null,allowableStressMPa:a.basis.engineering?.allowableStressNmm2??null,allowableSource:a.basis.engineering?.allowableSource??null,totalForceN:r.totalForceN??null,maxReactionN:r.status==='CALCULATED'?maxReaction:null,
       maxMomentNmm:r.maxMoment?.momentNmm??null,maxDisplacementMm:r.maxDisplacement?.displacementMm??null,
       peakStressMPa:stress.peakStress?.stressMPa??null,utilization:stress.peakUtilization?.utilization??null,
       releasedSiteIds:r.releasedSiteIds??[],warnings:r.status==='CALCULATED'?[]:a.warnings};
