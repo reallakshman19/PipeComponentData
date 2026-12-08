@@ -8,9 +8,10 @@ import {createSpanProject,parseSpanProject} from '../pipetools/js/pipeSpan/proje
 import {spanReportData,spanCsv,spanHtmlReport} from '../pipetools/js/pipeSpan/report.js';
 const near=(a,b,t=1e-6)=>assert.ok(Number.isFinite(a)&&Math.abs(a-b)<=t*Math.max(Math.abs(b),1e-9),a+' != '+b);
 const screen=(D,t,L,density,input,frequency=null)=>screenFIT({D,t,L,density,input:{fitSupportClass:'AUTO',...input},frequency});
-test('CRF gas C column — exact cached workbook parity',()=>{
+test('CRF gas C column — correct bore and retain exact workbook Fv parity',()=>{
  const a=screen(168.3,21.9456,4,5,{fitPhase:'GAS',fitFlowBasis:'MASS_KGH',fitFlowValue:20000,fitGasViscosityPaS:2e-5});
- assert.equal(a.cls,'STIFF');near(a.velocityMps,91.440789671632203);near(a.Fv,96734.966217077148);near(a.lof,.061119733747772478);assert.equal(a.advancedLof,null);console.log('FIT_HAND_PROOF '+JSON.stringify({case:'CRF gas',lof:a.lof,Fv:a.Fv,expected:.061119733747772478}));
+ assert.equal(a.cls,'STIFF');const bore=168.3-2*21.9456,velocity=(20000/5)/3600/(Math.PI*(bore/1000)**2/4),expected=5*velocity**2*Math.sqrt(2e-5/.001)/96734.966217077148;
+ near(bore,124.4088);near(a.velocityMps,velocity);near(a.Fv,96734.966217077148);near(a.lof,expected);assert.equal(a.advancedLof,null);console.log('FIT_HAND_PROOF '+JSON.stringify({case:'CRF gas corrected bore',bore,workbookBore:124.3838,lof:a.lof,Fv:a.Fv,expected,originalWorkbook:.061119733747772478}));
 });
 test('CRF liquid G column — correct medium-stiff equation, no 4 Hz advanced result',()=>{
  const a=screen(406.4,7.9248,10,965.96,{fitPhase:'LIQUID',fitFlowBasis:'VELOCITY',fitFlowValue:4.2},4);
