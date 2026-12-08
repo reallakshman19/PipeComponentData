@@ -119,9 +119,8 @@ export async function loadDxfSymbolManifest() {
 export async function resolveDxfSymbolForComponent(row) {
   await loadDxfSymbolManifest();
   if (!row || typeof row !== 'object') return { status: 'SVG_NOT_AVAILABLE', reason: 'No component row supplied', symbol: null };
-  const matches = symbols.filter((symbol) => lookupMatches(row, symbol.dbLookup));
-  if (!matches.length) return { status: 'SVG_NOT_AVAILABLE', reason: 'No DXF manifest mapping matched this DB row', symbol: null, row };
-  const symbol = matches.sort((a, b) => scoreSymbol(b, row) - scoreSymbol(a, row))[0];
+  const symbol = selectDxfSymbol({symbols},row);
+  if (!symbol) return { status: 'SVG_NOT_AVAILABLE', reason: 'No DXF manifest mapping matched this DB row', symbol: null, row };
   const svgUrl = new URL(symbol.svg, manifestUrl).href;
   return { status: 'OK', reason: 'Matched DXF manifest dbLookup fields', symbol, svgUrl, sourceCode: symbol.sourceCode, row };
 }
@@ -170,6 +169,22 @@ function lookupMatches(row, lookup) {
   return entries.length > 0 && entries.every(([key, expected]) => norm(semanticValue(row, key)) === norm(expected));
 }
 
+export function sourceConnectionMatches(symbol,row){
+ const raw=String(semanticValue(row,'endType')||'').trim().toUpperCase();
+ const end=raw==='BUTT_WELD'||raw==='BUTTWELD'?'BW':raw;
+ if(symbol.family==='FITTING'){
+  // Old BW rows have no endType, but their committed source folder proves the connection.
+  const source=String(row.source||'');
+  const actual=end||(/\/Ftbw\//i.test(source)?'BW':/\/Ftsc\//i.test(source)?'THREADED':/\/Ftsw\//i.test(source)?'SOCKET_WELD':'');
+  if(actual && symbol.endType && actual!==String(symbol.endType).toUpperCase())return false;
+ }
+ if(symbol.sourceCode==='Vlfl7' && end && end!=='WAFER')return false;
+ if(symbol.sourceCode==='FLAP1' && /SERIES[_ ]?A/i.test(String(row.standard||'')))return false;
+ return true;
+}
+export function selectDxfSymbol(manifest,row){
+ return (manifest.symbols||[]).map(normalizeSymbol).filter(s=>lookupMatches(row,s.dbLookup)&&sourceConnectionMatches(s,row)).sort((a,b)=>scoreSymbol(b,row)-scoreSymbol(a,row))[0]||null;
+}
 function scoreSymbol(symbol, row) {
   const lookupWeight = Object.keys(symbol.dbLookup || {}).length * 10;
   const fieldWeight = ['facing', 'endType', 'classRating', 'nps'].reduce((score, key) => {

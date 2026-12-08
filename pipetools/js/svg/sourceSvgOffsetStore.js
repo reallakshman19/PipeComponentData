@@ -6,13 +6,17 @@ export const DEFAULT_SOURCE_SVG_OFFSET = Object.freeze({ panX: '0px', panY: '0px
 
 let committedOffsetsPromise = null;
 
+const SECTION_VIEW_VERSION = 'source-section-v1';
+function viewVersion(code) { return ['Pipe1','Gflt1'].includes(code) ? SECTION_VIEW_VERSION : null; }
+function compatibleView(code,entry) { return Boolean(entry) && (!viewVersion(code) || entry.viewVersion === viewVersion(code)); }
+
 export async function loadSourceSvgOffset(sourceCode) {
   const code = normalizeCode(sourceCode);
   if (!code) return normalizeOffset(DEFAULT_SOURCE_SVG_OFFSET);
   const local = readLocalOffsets();
-  if (local.offsets?.[code]) return normalizeOffset(local.offsets[code]);
+  if (compatibleView(code, local.offsets?.[code])) return normalizeOffset(local.offsets[code]);
   const committed = await readCommittedOffsets();
-  return normalizeOffset(committed.offsets?.[code] || DEFAULT_SOURCE_SVG_OFFSET);
+  return normalizeOffset(compatibleView(code, committed.offsets?.[code]) ? committed.offsets[code] : DEFAULT_SOURCE_SVG_OFFSET);
 }
 
 export function saveSourceSvgOffset(sourceCode, viewport) {
@@ -25,7 +29,8 @@ export function saveSourceSvgOffset(sourceCode, viewport) {
     panY: viewport.panY,
     scale: viewport.scale,
     updatedAt: new Date().toISOString(),
-    source: 'browser-fix-button'
+    source: 'browser-fix-button',
+    viewVersion: viewVersion(code)
   });
   writeLocalOffsets(store);
   return store.offsets[code];
@@ -48,7 +53,7 @@ export function loadLastSvgView(sourceCode) {
     const raw = globalThis.localStorage?.getItem(LAST_VIEW_STORAGE_KEY);
     const parsed = raw ? JSON.parse(raw) : null;
     const entry = parsed?.views?.[code];
-    if (!entry || !Number.isFinite(Number(entry.scale)) || Number(entry.scale) <= 0) return null;
+    if (!compatibleView(code,entry) || !Number.isFinite(Number(entry.scale)) || Number(entry.scale) <= 0) return null;
     return normalizeOffset({ ...entry, source: entry.source || 'last-session-view' });
   } catch {
     return null;
@@ -65,6 +70,7 @@ export function saveLastSvgView(sourceCode, viewport = {}) {
     scale,
     updatedAt: new Date().toISOString(),
     source: viewport.source || 'last-session-view',
+    viewVersion: viewVersion(code),
   });
   try {
     const raw = globalThis.localStorage?.getItem(LAST_VIEW_STORAGE_KEY);
@@ -145,6 +151,7 @@ function normalizeOffset(offset) {
     panY: String(offset.panY ?? DEFAULT_SOURCE_SVG_OFFSET.panY),
     scale: Number.isFinite(scale) && scale > 0 ? scale : DEFAULT_SOURCE_SVG_OFFSET.scale,
     updatedAt: offset.updatedAt || null,
-    source: offset.source || 'unknown'
+    source: offset.source || 'unknown',
+    ...(offset.viewVersion ? {viewVersion:offset.viewVersion} : {})
   };
 }

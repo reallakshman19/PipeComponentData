@@ -1,0 +1,141 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile,mkdir,writeFile} from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {chromium} from 'playwright';
+import {runSymbolMatrix} from './pipespec-symbol-matrix.mjs';
+const root=fileURLToPath(new URL('../',import.meta.url));
+const out=process.env.PIPESPEC_TEST_DIR || path.join(root,'artifacts','pipespec-workspace');
+await mkdir(out,{recursive:true});
+const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.svg':'image/svg+xml','.css':'text/css','.png':'image/png'};
+const server=createServer(async(req,res)=>{
+ try{
+  const u=new URL(req.url,'http://localhost');
+  let file=path.resolve(root,'.'+decodeURIComponent(u.pathname));
+  if(!file.startsWith(path.resolve(root)+path.sep))throw Error('invalid path');
+  if(u.pathname.endsWith('/'))file=path.join(file,'index.html');
+  res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});res.end(await readFile(file));
+ }catch{res.end();}
+});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const browser=await chromium.launch({headless:true});
+const results=[];
+const origin='http://127.0.0.1:'+server.address().port;
+function intersects(a,b){return Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x)>1&&Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y)>1;}
+async function checkSeparation(page,context){
+ const host=page.locator('[data-pipespec-source-svg-host]');
+ const hud=page.locator('.source-data-overlay').first();
+ await host.waitFor({state:'visible'});await hud.waitFor({state:'visible'});
+ if(!await hud.evaluate(el=>el.open))await hud.locator('summary').click();
+ await page.waitForTimeout(250);
+ const a=await host.boundingBox(),b=await hud.boundingBox();
+ assert.ok(a&&b&&a.width>1&&a.height>1,context+' drawing bounds');
+ assert.ok(!intersects(a,b),context+' drawing and HUD intersect');
+ assert.equal(await host.evaluate(el=>getComputedStyle(el).overflow),'hidden');
+ results.push({context,host:a,hud:b});
+}
+try{
+ const context=await browser.newContext({viewport:{width:1440,height:900}});
+ const page=await context.newPage();
+ await page.goto(origin+'/pipetools/index.html');
+ await page.locator('[data-pipespec-source-svg-host]').waitFor();
+ const families=['PIPE','VALVE','FLANGE','FITTING','GASKET','LINE_BLANK','SUPPORT','REDUCER','OLET'];
+ for(const family of families){
+  await page.locator('.card-btn[data-group="component"][data-card="'+family+'"]').click();
+  await page.waitForFunction(f=>document.querySelector('.spec-dock-title')?.textContent.startsWith(f),family);
+  await page.waitForFunction(()=>!!document.querySelector('[data-pipespec-source-svg-host] svg, [data-pipespec-source-svg-host] img, [data-pipespec-source-svg-host] .svg-unavailable'));
+  await checkSeparation(page,'desktop:'+family);
+  if(family==='PIPE'){
+   await page.locator('[data-engineering-section="Pipe1"]').waitFor();
+   await page.locator('[data-detail-action="svg-fit"]').click();
+   const evidence=await page.locator('[data-engineering-section="Pipe1"]').evaluate(svg=>{
+    const outer=svg.querySelector('[data-section-outer]'),inner=svg.querySelector('[data-section-inner]');
+    const labels=[...svg.querySelectorAll('[data-section-fact]')].map(n=>({fact:n.dataset.sectionFact,text:n.textContent,box:n.getBoundingClientRect().toJSON()}));
+    return {outer:outer&&Number(outer.getAttribute('r')),inner:inner&&Number(inner.getAttribute('r')),labels,viewBox:svg.getAttribute('viewBox')};
+   });
+   assert.ok(evidence.outer===null||evidence.outer>0);
+   assert.ok(evidence.labels.length||evidence.outer===null);
+   for(let i=0;i<evidence.labels.length;i++)for(let j=i+1;j<evidence.labels.length;j++){
+    const a=evidence.labels[i].box,b=evidence.labels[j].box;
+    assert.ok(!intersects(a,b),'Pipe dimension texts overlap: '+evidence.labels[i].text+' / '+evidence.labels[j].text);
+   }
+   const sizeControl=page.locator('[data-native-dimension-size]');
+   const geometrySignature=()=>page.locator('[data-engineering-section="Pipe1"]').evaluate(svg=>({
+    body:[...svg.querySelectorAll('circle,line,polygon')].map(n=>[n.tagName,n.getAttribute('x1'),n.getAttribute('y1'),n.getAttribute('x2'),n.getAttribute('y2'),n.getAttribute('cx'),n.getAttribute('cy'),n.getAttribute('r'),n.getAttribute('points')]),
+    labels:[...svg.querySelectorAll('text[data-pipetools-source-backed="true"]')].map(n=>[n.textContent,n.getAttribute('x'),n.getAttribute('y'),n.getAttribute('data-pipetools-fact-path')])
+   }));
+   const geometryBefore=await geometrySignature();
+   await sizeControl.selectOption('original');
+   await sizeControl.selectOption('20');
+   assert.deepEqual(await geometrySignature(),geometryBefore,'font preference must preserve engineering geometry and anchors');
+   assert.equal(await page.evaluate(()=>localStorage.getItem('pipetools.nativeDimensionSize.v1')),'20');
+   await sizeControl.selectOption('auto');
+   await page.locator('[data-detail-action="svg-zoom-in"]').click();
+   const savedScale=await page.locator('#source-svg-panel').getAttribute('data-svg-scale');
+   assert.ok(Number(savedScale)>0);
+   const storage=await page.evaluate(()=>JSON.parse(localStorage.getItem('pipetools.dxf.lastSvgView.v1'))?.views?.Pipe1);
+   assert.equal(storage?.viewVersion,'source-section-v1');
+   assert.equal(String(storage.scale),savedScale);
+   await page.locator('[data-detail-action="svg-fit"]').click();
+   results.push({context:'pipe-dimension-geometry',...evidence});
+   await page.screenshot({path:path.join(out,'PIPE-dimensions-fit.png')});
+  }
+  if(family==='GASKET'){
+   const section=page.locator('[data-engineering-section="Gflt1"]');
+   if(await section.count()){
+    const labels=await section.locator('[data-section-fact]').allTextContents();
+    assert.ok(labels.some(x=>x.startsWith('OD Ø'))&&labels.some(x=>x.startsWith('ID Ø')));
+    results.push({context:'flat-gasket-native-dimensions',labels});
+   }
+  }
+  await page.locator('[data-detail-action="svg-zoom-in"]').click();
+  await checkSeparation(page,'zoom:'+family);
+  await page.screenshot({path:path.join(out,family+'.png')});
+ }
+ const splitter=page.locator('.pipespec-splitter');
+ const table=page.locator('#pipespec-workspace .table-panel');
+ const before=await table.boundingBox();
+ const bar=await splitter.boundingBox();assert.ok(bar);
+ await page.mouse.move(bar.x+bar.width/2,bar.y+bar.height/2);await page.mouse.down();await page.mouse.move(bar.x+65,bar.y+bar.height/2,{steps:5});await page.mouse.up();
+ const after=await table.boundingBox();assert.ok(after.width>before.width+15,'drag does not resize table');
+ await splitter.focus();await page.keyboard.press('ArrowLeft');
+ const keyboard=await table.boundingBox();assert.ok(keyboard.width<after.width,'keyboard resize');
+ await page.reload();await page.locator('[data-pipespec-source-svg-host]').waitFor();
+ const restored=await table.boundingBox();assert.ok(Math.abs(restored.width-keyboard.width)<5,'split ratio did not persist');
+ await page.setViewportSize({width:1024,height:768});await checkSeparation(page,'tablet');
+ await page.setViewportSize({width:390,height:844});
+ const drawingTab=page.locator('[data-mobile-pane-btn="drawing"]');if(await drawingTab.isVisible())await drawingTab.click();
+ await checkSeparation(page,'mobile');
+ const mobileHost=page.locator('[data-pipespec-source-svg-host]'),mobileHud=page.locator('.source-data-overlay').first();
+ const mobilePanel=page.locator('#source-svg-panel');
+ const typography=await mobileHost.locator('[data-dxf-symbol-svg]').evaluate(svg=>JSON.parse(svg.dataset.nativeTextLayout));
+ const toolbarPx=await page.locator('[data-native-dimension-size]').evaluate(n=>parseFloat(getComputedStyle(n).fontSize));
+ assert.equal(typography.targetPx,toolbarPx,'actual mobile toolbar and algorithm target');
+ const openHost=await mobileHost.boundingBox();
+ const hudBox=await mobileHud.boundingBox(),panelBox=await mobilePanel.boundingBox();
+ assert.ok(hudBox.y>=openHost.y+openHost.height-1,'mobile HUD below drawing');
+ assert.ok(hudBox.y+hudBox.height<=panelBox.y+panelBox.height+2,'mobile HUD not clipped by panel');
+ await page.locator('[data-detail-action="svg-zoom-in"]').click();
+ const manualScale=await mobilePanel.getAttribute('data-svg-scale');
+ await mobileHud.locator('summary').click();await page.waitForTimeout(250);
+ const closedHost=await mobileHost.boundingBox();
+ assert.ok(Math.abs(openHost.height-closedHost.height)<2,'HUD toggle changed mobile drawing height');
+ assert.equal(await mobilePanel.getAttribute('data-svg-scale'),manualScale,'HUD toggle reset manual zoom');
+ await page.setViewportSize({width:420,height:844});await page.waitForTimeout(250);
+ assert.equal(await mobilePanel.getAttribute('data-svg-scale'),manualScale,'resize reset manual zoom');
+ await page.locator('[data-detail-action="svg-fit"]').click();
+ assert.equal(await mobilePanel.getAttribute('data-svg-view-mode'),'auto');
+ await page.setViewportSize({width:390,height:844});await page.waitForTimeout(250);
+ assert.equal(await mobilePanel.getAttribute('data-svg-view-mode'),'auto');
+ results.push({context:'mobile-adaptive',typography,toolbarPx,openHost,closedHost,manualScale});
+ await mobileHud.locator('summary').click();
+ await checkSeparation(page,'mobile-restored');
+ assert.equal(await splitter.isVisible(),false);
+ await page.screenshot({path:path.join(out,'mobile.png'),fullPage:true});
+ await context.close();
+ await runSymbolMatrix(browser,origin,out);
+}finally{
+ await writeFile(path.join(out,'layout-results.json'),JSON.stringify(results,null,2));
+ await browser.close();server.close();
+}

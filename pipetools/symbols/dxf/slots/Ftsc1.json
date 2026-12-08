@@ -1,0 +1,86 @@
+{
+  "version": "PipeToolsSvgSlotBinding.v2",
+  "sourceCode": "Ftsc1",
+  "strategy": "populate-native-svg-text",
+  "coordinateSpace": "source-svg-viewBox",
+  "confidenceThreshold": 0.85,
+  "description": "Original DXF coordinate bindings; unverified facts remain in specification panel.",
+  "slots": {
+    "OD": {
+      "semanticLabel": "OD",
+      "displayLabel": "OD",
+      "labelText": [
+        "OD"
+      ],
+      "preferredValueKeys": [
+        "dimensions.odMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "Ø ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "OD"
+      ],
+      "target": {
+        "targetBox": [
+          715.635,
+          -272.955,
+          865.365,
+          -223.045
+        ],
+        "valueAnchor": {
+          "x": 790.5,
+          "y": -248,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 25
+        },
+        "geometryBox": [
+          638,
+          -358,
+          942,
+          -210
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    },
+    "Center to End": {
+      "semanticLabel": "Center to End",
+      "displayLabel": "Center to End",
+      "labelText": [
+        "Center to End"
+      ],
+      "preferredValueKeys": [
+        "dimensions.centerToEndMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "A ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Center to End"
+      ],
+      "target": {
+        "targetBox": [
+          864.135,
+          -960.955,
+          1013.865,
+          -911.045
+        ],
+        "valueAnchor": {
+          "x": 939,
+          "y": -936,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 25
+        },
+        "geometryBox": [
+          788,
+          -926,
+          1092,
+          -804
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    }
+  }
+}

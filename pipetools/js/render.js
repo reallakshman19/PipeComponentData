@@ -162,17 +162,17 @@ function renderSourceSvgPanel(row) {
       title.textContent = result.symbol?.title || itemLabel(row);
       kicker.textContent = `${result.sourceCode} · Schematic fallback · source row dimensions`;
     } else {
-      clearSourceSvgPanel(`SVG not available: ${result.reason}`);
+      if (!host.querySelector('[data-pipespec-source-svg-host] .svg-unavailable')) host.querySelector('[data-pipespec-source-svg-host]').textContent = `SVG not available: ${result.reason}`;
       title.textContent = 'SVG not available';
       kicker.textContent = `${result.status} · ${result.reason}`;
     }
   }).catch((error) => {
-    if (host.querySelector('[data-row-id]')?.dataset.rowId === rowId) host.innerHTML = `<div class="source-svg-stage"><div class="source-svg-canvas"><div class="svg-unavailable"><strong>SVG_NOT_AVAILABLE</strong><br>${esc(error.message)}</div>${sourceDataOverlay(row)}</div><div class="source-svg-footer" data-source-svg-footer="true"></div></div>`;
+    if (host.querySelector('[data-row-id]')?.dataset.rowId === rowId) host.querySelector('[data-pipespec-source-svg-host]').textContent = 'SVG not available: ' + error.message;
   });
 }
 
 function sourceDataOverlay(row) {
-  const facts = [...dimensionFacts(row).slice(0, 6), ...weightFacts(row).slice(0, 2)];
+  const facts = [...dimensionFacts(row), ...weightFacts(row)];
   const openAttr = loadSpecsHudOpen() ? ' open' : '';
   if (!facts.length) return `<details class="source-data-overlay pending"${openAttr}><summary>DB specs (0) ▸</summary><span>No source-backed dimensions on this selected row.</span></details>`;
   const html = facts.map((fact) => {

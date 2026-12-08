@@ -65,7 +65,7 @@ test('Pipe1 ID dimension geometry is tied to the inner circumference', async () 
   assert.match(alignerText, /const RIGHT_ID_X = CENTER_X \+ INNER_RADIUS/);
   assert.match(alignerText, /setLine\(leftExtension, LEFT_ID_X, CENTER_Y, LEFT_ID_X, ID_DIMENSION_Y\)/);
   assert.match(alignerText, /setLine\(rightExtension, RIGHT_ID_X, CENTER_Y, RIGHT_ID_X, ID_DIMENSION_Y\)/);
-  assert.match(engineText, /alignPipe1IdGeometry\(buildPipe1NativeDrawing\(document\)\)/);
+  assert.match(engineText, /renderSectionDrawing\(row, result\.sourceCode\)/);
   assert.match(slotText, /left inner-circumference arrow corner/);
 });
 

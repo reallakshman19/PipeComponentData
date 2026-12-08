@@ -111,6 +111,8 @@ function normalizeSlotSpec(label, rawSlot, errors) {
     ...(purpose ? { purpose } : {}),
     labelText,
     preferredValueKeys,
+    ...(rawSlot.strictValueKeys === true ? {strictValueKeys:true} : {}),
+    ...(typeof rawSlot.displayPrefix === 'string' ? {displayPrefix:rawSlot.displayPrefix} : {}),
     format,
     target,
     suppressOverlayLabels,

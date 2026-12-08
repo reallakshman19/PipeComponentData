@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="./sectionDesigner.css" />
   <link rel="stylesheet" href="./mobileWorkbench.css" />
   <link rel="stylesheet" href="./pipeSpanWorkstation.css" />
+  <link rel="stylesheet" href="./pipespecWorkspace.css" />
 </head>
 <body>
   <div class="app-shell">
@@ -60,6 +61,7 @@
           <div class="table-frame" id="table-frame"></div>
         </article>
 
+        <div class="pipespec-splitter" role="separator" tabindex="0" aria-label="Resize database table" aria-orientation="vertical" aria-valuemin="20" aria-valuemax="80"></div>
         <article class="panel source-svg-panel" id="source-svg-panel">
           <div class="panel-head source-svg-head">
             <div>
@@ -72,6 +74,7 @@
               <button class="detail-icon-btn" type="button" data-detail-action="svg-zoom-in" title="Zoom in">+</button>
               <button class="detail-icon-btn" type="button" data-detail-action="svg-pan-home" title="Reset pan and zoom">Reset</button>
               <button class="detail-icon-btn" type="button" data-detail-action="svg-callout-mode" title="Cycle dimension callout density"><span>Callouts: Full</span></button>
+              <label class="native-text-control" title="Preferred dimension text height; existing geometry and anchors are retained">Text <select data-native-dimension-size aria-label="Preferred dimension text size"><option value="auto">Auto</option><option value="original">Original</option><option value="12">12 px</option><option value="16">16 px</option><option value="20">20 px</option></select></label>
               <button class="detail-icon-btn primary-tool" type="button" data-detail-action="svg-fix-offset" title="Save current pan and zoom as default for this symbol">Save View</button>
               <button class="detail-icon-btn" type="button" data-detail-action="open-svg-preview" title="Open SVG in new window">Open</button>
             </div>
@@ -96,5 +99,6 @@
   <script type="module" src="./js/app.js?v=unified-workbench-v1"></script>
   <script type="module" src="./js/uiScopePatch.js?v=unified-workbench-v1"></script>
   <script type="module" src="./js/valveCalloutPolicy.js?v=valve-f2f-only-original-svg-v1"></script>
+  <script type="module" src="./js/pipespecSplitter.js"></script>
 </body>
 </html>

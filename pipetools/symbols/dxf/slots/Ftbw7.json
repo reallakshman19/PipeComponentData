@@ -4,51 +4,247 @@
   "strategy": "populate-native-svg-text",
   "coordinateSpace": "source-svg-viewBox",
   "confidenceThreshold": 0.85,
-  "description": "ASME B16.9 BW Reducing Tee (ftbw7.svg): Center-to-End, Branch C-to-E, and OD native slots.",
+  "description": "ASME B16.9 BW Reducing Tee (ftbw7.svg): Center-to-End, Branch C-to-E, and OD native slots.; both top arrows are run C-E; left native vertical arrow is branch C-E; added separate run OD witness tied to CAD outline.",
   "slots": {
-    "OD": {
-      "semanticLabel": "OD",
-      "displayLabel": "OD",
-      "labelText": ["OD", "Run OD"],
-      "preferredValueKeys": ["OD", "odMm", "dimensions.odMm"],
-      "format": "diameter-mm",
-      "suppressOverlayLabels": ["OD"],
-      "target": {
-        "targetBox": [8800, 14650, 9600, 15150],
-        "valueAnchor": { "x": 9228, "y": 14904, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 140 },
-        "artifactBoxes": [
-          { "box": [9120, 14840, 9340, 14970], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 250, "reason": "Hide blue CAD OD dash" }
-        ]
-      }
-    },
     "Center to End": {
       "semanticLabel": "Center to End",
       "displayLabel": "Center to End",
-      "labelText": ["Center to End", "C", "Ctr to E"],
-      "preferredValueKeys": ["Center to End", "centerToEndMm", "dimensions.centerToEndMm"],
+      "labelText": [
+        "Center to End",
+        "C",
+        "Ctr to E"
+      ],
+      "preferredValueKeys": [
+        "centerToEndMm",
+        "dimensions.centerToEndMm"
+      ],
       "format": "mm",
-      "suppressOverlayLabels": ["Center to End"],
+      "suppressOverlayLabels": [
+        "Center to End"
+      ],
       "target": {
-        "targetBox": [9800, 13400, 10750, 13800],
-        "valueAnchor": { "x": 10298, "y": 13651, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 140 },
+        "targetBox": [
+          9800,
+          13400,
+          10750,
+          13800
+        ],
+        "valueAnchor": {
+          "x": 10298,
+          "y": 13651,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 140
+        },
         "artifactBoxes": [
-          { "box": [10240, 13590, 10360, 13720], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 150, "reason": "Hide blue CAD C-to-E dash" }
+          {
+            "box": [
+              10240,
+              13590,
+              10360,
+              13720
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)"
+            ],
+            "maxWidth": 150,
+            "reason": "Hide blue CAD C-to-E dash"
+          },
+          {
+            "box": [
+              9700,
+              13712,
+              10812,
+              13780
+            ],
+            "when": "missing",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,255,0)"
+            ],
+            "reason": "Hide unpopulated source dimension"
+          }
+        ]
+      },
+      "strictValueKeys": true,
+      "displayPrefix": "C "
+    },
+    "Run C to E right": {
+      "semanticLabel": "Run C to E right",
+      "displayLabel": "Run C to E right",
+      "labelText": [
+        "Run C to E right"
+      ],
+      "preferredValueKeys": [
+        "centerToEndMm",
+        "dimensions.centerToEndMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "C ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Run C to E right"
+      ],
+      "target": {
+        "targetBox": [
+          10757,
+          13496,
+          11957,
+          13804
+        ],
+        "valueAnchor": {
+          "x": 11357,
+          "y": 13650,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 140
+        },
+        "artifactBoxes": [
+          {
+            "box": [
+              11341,
+              13642,
+              11372,
+              13658
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)",
+              "rgb(255,255,0)",
+              "rgb(255,0,255)"
+            ],
+            "maxWidth": 500,
+            "maxHeight": 80,
+            "reason": "Verified source dimension marker"
+          },
+          {
+            "box": [
+              10793,
+              13712,
+              11905,
+              13780
+            ],
+            "when": "missing",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,255,0)"
+            ],
+            "reason": "Hide unpopulated source dimension"
+          }
         ]
       }
     },
     "Branch C to E": {
       "semanticLabel": "Branch C to E",
       "displayLabel": "Branch C to E",
-      "labelText": ["Branch C to E", "M", "Branch"],
-      "preferredValueKeys": ["Branch C to E", "branchCenterToEndMm", "dimensions.branchCenterToEndMm", "Center to End", "centerToEndMm"],
+      "labelText": [
+        "Branch C to E"
+      ],
+      "preferredValueKeys": [
+        "branchCenterToEndMm",
+        "dimensions.branchCenterToEndMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "M ",
       "format": "mm",
-      "suppressOverlayLabels": ["Branch C to E"],
+      "suppressOverlayLabels": [
+        "Branch C to E"
+      ],
       "target": {
-        "targetBox": [10850, 13400, 11850, 13800],
-        "valueAnchor": { "x": 11357, "y": 13650, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 140 },
+        "targetBox": [
+          8475,
+          14750,
+          9675,
+          15058
+        ],
+        "valueAnchor": {
+          "x": 9075,
+          "y": 14904,
+          "textAnchor": "end",
+          "dominantBaseline": "central",
+          "fontSize": 140
+        },
         "artifactBoxes": [
-          { "box": [11300, 13590, 11420, 13720], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 150, "reason": "Hide blue CAD Branch dash" }
+          {
+            "box": [
+              9149,
+              14896,
+              9306,
+              14912
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)",
+              "rgb(255,255,0)",
+              "rgb(255,0,255)"
+            ],
+            "maxWidth": 500,
+            "maxHeight": 80,
+            "reason": "Verified source dimension marker"
+          },
+          {
+            "box": [
+              9125,
+              14360,
+              9190,
+              15475
+            ],
+            "when": "missing",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,255,0)"
+            ],
+            "reason": "Hide unpopulated source dimension"
+          }
         ]
+      }
+    },
+    "OD": {
+      "semanticLabel": "OD",
+      "displayLabel": "OD",
+      "labelText": [
+        "OD"
+      ],
+      "preferredValueKeys": [
+        "odMm",
+        "dimensions.odMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "Ø ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "OD"
+      ],
+      "target": {
+        "targetBox": [
+          8710,
+          15312,
+          9910,
+          15620
+        ],
+        "valueAnchor": {
+          "x": 9310,
+          "y": 15466,
+          "textAnchor": "end",
+          "dominantBaseline": "central",
+          "fontSize": 140
+        }
       }
     }
   }

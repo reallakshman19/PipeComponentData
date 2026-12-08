@@ -4,51 +4,272 @@
   "strategy": "populate-native-svg-text",
   "coordinateSpace": "source-svg-viewBox",
   "confidenceThreshold": 0.85,
-  "description": "ASME B16.20 Spiral Wound Gasket (Gspr1.svg): non-fabricated slot binding and blue dash cleanup.",
+  "description": "Original spiral wound gasket radial boundary witnesses: bore, landing ID, landing OD, outer diameter and axial thickness. Distinct strict source paths.",
   "slots": {
     "Thickness": {
       "semanticLabel": "Thickness",
       "displayLabel": "Thickness",
-      "labelText": ["Thickness", "Thk"],
-      "preferredValueKeys": ["Thickness", "thicknessMm", "dimensions.thicknessMm"],
+      "labelText": [
+        "Thickness",
+        "Thk"
+      ],
+      "preferredValueKeys": [
+        "dimensions.thicknessMm"
+      ],
       "format": "mm",
-      "suppressOverlayLabels": ["Thickness"],
+      "suppressOverlayLabels": [
+        "Thickness"
+      ],
       "target": {
-        "targetBox": [5460, 16200, 6200, 16750],
-        "valueAnchor": { "x": 5747, "y": 16488, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 200 },
+        "targetBox": [
+          5460,
+          16200,
+          6200,
+          16750
+        ],
+        "valueAnchor": {
+          "x": 5747,
+          "y": 16488,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 200
+        },
         "artifactBoxes": [
-          { "box": [5500, 16420, 6000, 16560], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 500, "reason": "Hide blue CAD Thickness dash" },
-          { "box": [5500, 16800, 6060, 16920], "when": "always", "tags": ["line"], "strokeColors": ["rgb(255,255,0)"], "maxWidth": 550, "reason": "Hide yellow CAD note dash" }
+          {
+            "box": [
+              5500,
+              16420,
+              6000,
+              16560
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)"
+            ],
+            "maxWidth": 500,
+            "reason": "Hide blue CAD Thickness dash"
+          },
+          {
+            "box": [
+              5500,
+              16800,
+              6060,
+              16920
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(255,255,0)"
+            ],
+            "maxWidth": 550,
+            "reason": "Hide yellow CAD note dash"
+          }
         ]
-      }
+      },
+      "strictValueKeys": true
     },
     "Inner Dia": {
       "semanticLabel": "Inner Dia",
       "displayLabel": "Inner Dia",
-      "labelText": ["Inner Dia", "ID"],
-      "preferredValueKeys": ["Inner dia", "innerDiaMm", "dimensions.innerDiaMm"],
+      "labelText": [
+        "Inner Dia",
+        "ID"
+      ],
+      "preferredValueKeys": [
+        "dimensions.innerDiaMm"
+      ],
       "format": "diameter-mm",
-      "suppressOverlayLabels": ["Inner Dia", "ID"],
+      "suppressOverlayLabels": [
+        "Inner Dia",
+        "ID"
+      ],
       "target": {
-        "targetBox": [12800, 16260, 14050, 16760],
-        "valueAnchor": { "x": 13415, "y": 16511, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 220 },
+        "targetBox": [
+          12800,
+          16260,
+          14050,
+          16760
+        ],
+        "valueAnchor": {
+          "x": 13415,
+          "y": 16511,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 220
+        },
         "artifactBoxes": [
-          { "box": [13150, 16440, 13720, 16580], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 550, "reason": "Hide blue CAD Inner Dia dash" }
+          {
+            "box": [
+              13150,
+              16440,
+              13720,
+              16580
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)"
+            ],
+            "maxWidth": 550,
+            "reason": "Hide blue CAD Inner Dia dash"
+          }
         ]
-      }
+      },
+      "strictValueKeys": true
     },
     "Outer Dia": {
       "semanticLabel": "Outer Dia",
       "displayLabel": "Outer Dia",
-      "labelText": ["Outer Dia", "OD"],
-      "preferredValueKeys": ["Outer dia", "outerDiaMm", "dimensions.outerDiaMm"],
+      "labelText": [
+        "Outer Dia",
+        "OD"
+      ],
+      "preferredValueKeys": [
+        "dimensions.outerDiaMm"
+      ],
       "format": "diameter-mm",
-      "suppressOverlayLabels": ["Outer Dia", "OD"],
+      "suppressOverlayLabels": [
+        "Outer Dia",
+        "OD"
+      ],
       "target": {
-        "targetBox": [12800, 18500, 14050, 19000],
-        "valueAnchor": { "x": 13434, "y": 18743, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 220 },
+        "targetBox": [
+          12800,
+          18500,
+          14050,
+          19000
+        ],
+        "valueAnchor": {
+          "x": 13434,
+          "y": 18743,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 220
+        },
         "artifactBoxes": [
-          { "box": [13150, 17140, 13720, 18820], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 550, "reason": "Hide blue CAD Outer Dia & intermediate gasket dashes" }
+          {
+            "box": [
+              13150,
+              18650,
+              13720,
+              18820
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)"
+            ],
+            "maxWidth": 550,
+            "reason": "Hide original blue OD dash"
+          }
+        ]
+      },
+      "strictValueKeys": true
+    },
+    "Landing ID": {
+      "semanticLabel": "Landing ID",
+      "displayLabel": "Landing ID",
+      "labelText": [
+        "Landing ID"
+      ],
+      "preferredValueKeys": [
+        "dimensions.landingIdMm"
+      ],
+      "strictValueKeys": true,
+      "format": "diameter-mm",
+      "suppressOverlayLabels": [
+        "Landing ID"
+      ],
+      "target": {
+        "targetBox": [
+          12771,
+          16967,
+          14071,
+          17467
+        ],
+        "valueAnchor": {
+          "x": 13421,
+          "y": 17217,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 220
+        },
+        "artifactBoxes": [
+          {
+            "box": [
+              13121,
+              17137,
+              13721,
+              17297
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)"
+            ],
+            "maxWidth": 550,
+            "reason": "Hide original blue Landing ID dash"
+          }
+        ]
+      }
+    },
+    "Landing OD": {
+      "semanticLabel": "Landing OD",
+      "displayLabel": "Landing OD",
+      "labelText": [
+        "Landing OD"
+      ],
+      "preferredValueKeys": [
+        "dimensions.landingOdMm"
+      ],
+      "strictValueKeys": true,
+      "format": "diameter-mm",
+      "suppressOverlayLabels": [
+        "Landing OD"
+      ],
+      "target": {
+        "targetBox": [
+          12800,
+          17764,
+          14100,
+          18264
+        ],
+        "valueAnchor": {
+          "x": 13450,
+          "y": 18014,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 220
+        },
+        "artifactBoxes": [
+          {
+            "box": [
+              13150,
+              17934,
+              13750,
+              18094
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)"
+            ],
+            "maxWidth": 550,
+            "reason": "Hide original blue Landing OD dash"
+          }
         ]
       }
     }

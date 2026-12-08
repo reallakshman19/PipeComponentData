@@ -4,25 +4,263 @@
   "strategy": "populate-native-svg-text",
   "coordinateSpace": "source-svg-viewBox",
   "confidenceThreshold": 0.85,
-  "description": "Original DXF Flanged Globe Valve (vlfl2.svg): Face-to-Face native slot on canvas; Height and Handwheel Dia suppressed on canvas.",
+  "description": "Original DXF Flanged Globe Valve (vlfl2.svg): Face-to-Face native slot on canvas; restored native source-backed Height, HW dia dimensions.",
   "slots": {
     "Face to Face": {
       "semanticLabel": "Face to Face",
       "displayLabel": "Face to Face",
-      "labelText": ["Face to Face", "Face-to-Face", "F2F", "F2F RF"],
-      "preferredValueKeys": ["F2F RF", "faceToFaceRfMm", "F2F RTJ", "faceToFaceRtjMm", "Face to Face", "faceToFaceMm"],
+      "labelText": [
+        "Face to Face",
+        "Face-to-Face",
+        "F2F",
+        "F2F RF"
+      ],
+      "preferredValueKeys": [
+        "F2F RF",
+        "faceToFaceRfMm",
+        "F2F RTJ",
+        "faceToFaceRtjMm",
+        "Face to Face",
+        "faceToFaceMm"
+      ],
       "format": "mm",
-      "suppressOverlayLabels": ["Face to Face", "Face-to-Face", "F2F", "F2F RF", "F2F RTJ", "BW length"],
+      "suppressOverlayLabels": [
+        "Face to Face",
+        "Face-to-Face",
+        "F2F",
+        "F2F RF",
+        "F2F RTJ",
+        "BW length"
+      ],
       "target": {
-        "targetBox": [8400, 19050, 10900, 19850],
-        "geometryBox": [7150, 19620, 12100, 19880],
-        "valueAnchor": { "x": 9650, "y": 19430, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 340 },
+        "targetBox": [
+          8400,
+          19050,
+          10900,
+          19850
+        ],
+        "geometryBox": [
+          7150,
+          19620,
+          12100,
+          19880
+        ],
+        "valueAnchor": {
+          "x": 9650,
+          "y": 19430,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 340
+        },
         "hideGeometryWhenMissing": true,
         "artifactBoxes": [
-          { "box": [9570, 19390, 9730, 19510], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 250, "reason": "Hide blue CAD F2F dash placeholder" },
-          { "box": [7150, 18820, 12100, 19880], "when": "missing", "tags": ["line"], "strokeColors": ["rgb(0,255,0)"], "reason": "Hide F2F extension lines when DB fact missing" },
-          { "box": [7680, 9750, 11540, 10980], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,255,0)", "rgb(0,0,255)"], "reason": "Suppress non-F2F Handwheel Dia scaffold on valve canvas" },
-          { "box": [9800, 10620, 14220, 17100], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,255,0)", "rgb(0,0,255)"], "reason": "Suppress non-F2F Height scaffold on valve canvas" }
+          {
+            "box": [
+              9570,
+              19390,
+              9730,
+              19510
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)"
+            ],
+            "maxWidth": 250,
+            "reason": "Hide blue CAD F2F dash placeholder"
+          },
+          {
+            "box": [
+              7150,
+              18820,
+              12100,
+              19880
+            ],
+            "when": "missing",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,255,0)"
+            ],
+            "reason": "Hide F2F extension lines when DB fact missing"
+          }
+        ]
+      }
+    },
+    "Height": {
+      "semanticLabel": "Height",
+      "displayLabel": "Height",
+      "labelText": [
+        "Height"
+      ],
+      "preferredValueKeys": [
+        "heightMm",
+        "dimensions.heightMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "H ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Height"
+      ],
+      "target": {
+        "targetBox": [
+          13680,
+          13518,
+          14880,
+          14200
+        ],
+        "valueAnchor": {
+          "x": 14280,
+          "y": 13859,
+          "textAnchor": "start",
+          "dominantBaseline": "central",
+          "fontSize": 310
+        },
+        "artifactBoxes": [
+          {
+            "box": [
+              14030,
+              13851,
+              14125,
+              13867
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)",
+              "rgb(255,255,0)",
+              "rgb(255,0,255)"
+            ],
+            "maxWidth": 500,
+            "maxHeight": 80,
+            "reason": "Verified source dimension marker"
+          },
+          {
+            "box": [
+              13965,
+              10665,
+              14115,
+              17055
+            ],
+            "when": "missing",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,255,0)"
+            ],
+            "reason": "Remove unpopulated source dimension scaffold only"
+          },
+          {
+            "box": [
+              9800,
+              10620,
+              14220,
+              17100
+            ],
+            "when": "missing",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,255,0)",
+              "rgb(0,0,255)"
+            ],
+            "reason": "Hide original dimension scaffold only when Height is unavailable"
+          }
+        ]
+      }
+    },
+    "HW dia": {
+      "semanticLabel": "HW dia",
+      "displayLabel": "HW dia",
+      "labelText": [
+        "HW dia"
+      ],
+      "preferredValueKeys": [
+        "handwheelDiaMm",
+        "dimensions.handwheelDiaMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "Ø ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "HW dia"
+      ],
+      "target": {
+        "targetBox": [
+          9019,
+          9440,
+          10219,
+          10100
+        ],
+        "valueAnchor": {
+          "x": 9619,
+          "y": 9770,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 300
+        },
+        "artifactBoxes": [
+          {
+            "box": [
+              9605,
+              9841,
+              9712,
+              9857
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)",
+              "rgb(255,255,0)",
+              "rgb(255,0,255)"
+            ],
+            "maxWidth": 500,
+            "maxHeight": 80,
+            "reason": "Verified source dimension marker"
+          },
+          {
+            "box": [
+              7730,
+              9990,
+              11490,
+              10150
+            ],
+            "when": "missing",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,255,0)"
+            ],
+            "reason": "Remove unpopulated source dimension scaffold only"
+          },
+          {
+            "box": [
+              7680,
+              9750,
+              11540,
+              10980
+            ],
+            "when": "missing",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,255,0)",
+              "rgb(0,0,255)"
+            ],
+            "reason": "Hide original dimension scaffold only when HW dia is unavailable"
+          }
         ]
       }
     }
