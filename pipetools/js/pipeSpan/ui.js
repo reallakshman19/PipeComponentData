@@ -94,7 +94,7 @@ function inputPanel(input) {
       <label>Schedule<select id="span-schedule">${options(schedules, input.schedule)}</select></label>
       <label>Service<select id="span-service">${options(['VAPOUR', 'WATER'], input.service)}</select></label>
       <label>Insulation<select id="span-insulation">${options(['BARE', 'INSULATED'], input.insulation)}</select></label>
-      <label>Material<select id="span-material">${options(['CS', 'SS'], input.material)}</select></label>
+      <label>Material<select id="span-material">${options([...new Set(['CS','SS',input.material])], input.material)}</select></label>
       <label>Method<select id="span-beamMethod">${options(['CONTINUOUS', 'AVERAGE', 'FIXED', 'SIMPLY'], input.beamMethod)}</select></label>
       ${constantInputs}
     </div>

@@ -1,9 +1,10 @@
+import { resolveCatalogPipe } from '../../../src/engine/props/catalogBridge.js';
 import { createDefaultEngine } from '../../../src/engine/index.js';
 
 const engine = createDefaultEngine();
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
-export function mapSectionLineToSpanPatch(line = {}, globalSettings = {}) {
+export function mapSectionLineToSpanPatch(line = {}, globalSettings = {}, assets={}) {
   const matShort = /stainless|austenitic|18\s*cr/i.test(line.material || '') ? 'SS' : 'CS';
   const svc = /water|liquid|condensate/i.test(line.service || '') ? 'WATER' : 'VAPOUR';
   const ins = Number(line.insulationThk || 0) > 0 ? 'INSULATED' : 'BARE';
@@ -11,7 +12,10 @@ export function mapSectionLineToSpanPatch(line = {}, globalSettings = {}) {
   const bays = Array.isArray(globalSettings.bays) && globalSettings.bays.length
     ? globalSettings.bays.map((b) => Math.max(2, Number(b.spanFt || 200) * 0.3048 * 0.1).toFixed(1))
     : ['6', '8', '4'];
+  const pipe=resolveCatalogPipe(line.sizeNps,line.schedule,assets);
+  const customRow=!pipe.missing?{nps:Number(line.sizeNps),schedule:String(line.schedule),odMm:pipe.odMm,thicknessMm:pipe.wallMm,insulationMm:line.insulationThk??0,sourceId:pipe.sourceId}:null;
   return {
+    customRow,handoffSource:customRow?{id:pipe.sourceId,nps:line.sizeNps,schedule:line.schedule,odMm:pipe.odMm,wallMm:pipe.wallMm}:null,
     nps: Number(line.sizeNps) || 8,
     schedule: sch,
     material: matShort,
@@ -78,7 +82,7 @@ export function bindContinuousSpanEvents(host, state, actions) {
     if (!id) { actions.updateSpanInput({ linkedSectionLineId: '' }); return; }
     const line = (state.sectionDesigner?.lines || []).find((l) => l.id === id);
     if (!line) return;
-    actions.updateSpanInput(mapSectionLineToSpanPatch(line, state.sectionDesigner?.globalSettings));
+    actions.updateSpanInput(mapSectionLineToSpanPatch(line, state.sectionDesigner?.globalSettings,{pipeRows:state.pipeCatalogRows}));
   });
   host.querySelector('#span-cont-csv')?.addEventListener('change', (e) => {
     actions.updateSpanInput({ continuousSpansCsv: e.target.value });

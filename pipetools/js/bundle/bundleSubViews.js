@@ -5,7 +5,7 @@ const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '
 const num = (v, digits = 2) => Number.isFinite(Number(v)) ? Number(v).toFixed(digits) : '—';
 const intFmt = (v) => Number.isFinite(Number(v)) ? Math.round(Number(v)).toLocaleString() : '—';
 const kv = (label, value, id = '') => `<div class="bundle-kv-row"><span>${esc(label)}</span><strong${id ? ` id="${esc(id)}"` : ''}>${esc(value)}</strong></div>`;
-const opts = (list, sel, labelFn = (x) => x) => list.map((v) => `<option value="${esc(v)}" ${String(v) === String(sel) ? 'selected' : ''}>${esc(labelFn(v))}</option>`).join('');
+const opts = (list, sel, labelFn = (x) => x) => [...new Set([...list,...(sel!=null&&sel!==''?[sel]:[])])].map((v) => `<option value="${esc(v)}" ${String(v) === String(sel) ? 'selected' : ''}>${esc(labelFn(v))}</option>`).join('');
 
 export function renderLoopSubView(state, solved) {
   const u = unitLabels(state.units);

@@ -138,15 +138,16 @@ export function toggleBundleUnits(state, nextUnits) {
 export function hydrateBundleFromHandoff(state, handoff) {
   if (!handoff?.ok || !handoff.bundlePatch) return state;
   const { nps, schedule, material } = handoff.bundlePatch;
+  const sectionRef={...handoff.bundlePatch,id:handoff.sourceId};
   const rackRows = state.rackRows.length
-    ? state.rackRows.map((row, idx) => idx === 0 ? { ...row, nps, sch: schedule, mat: material } : row)
-    : [createRackRow({ units: state.units, nps, sch: schedule, mat: material })];
+    ? state.rackRows.map((row, idx) => idx === 0 ? { ...row, nps, sch: schedule, mat: material, sectionRef } : row)
+    : [createRackRow({ units: state.units, nps, sch: schedule, mat: material, sectionRef })];
   return {
     ...state,
-    loop: { ...state.loop, nps, sch: schedule, mat: material },
-    simpHeader: { ...state.simpHeader, nps, sch: schedule, mat: material },
+    loop: { ...state.loop, nps, sch: schedule, mat: material, sectionRef },
+    simpHeader: { ...state.simpHeader, nps, sch: schedule, mat: material, sectionRef },
     rackRows,
-    handoffSource: { id: handoff.sourceId, nps, schedule, odMm: handoff.bundlePatch.odMm, wallMm: handoff.bundlePatch.wallMm },
+    handoffSource: sectionRef,
   };
 }
 

@@ -23,6 +23,14 @@ export function scheduleListForNps(nps) {
   return Object.keys(SPL2_DB.pipe_schedules[nps]?.schedules || {});
 }
 
+export function bundlePipeSection(row={}) {
+  const ref=row.sectionRef;
+  const active=ref&&String(ref.nps)===String(row.nps)&&String(ref.schedule)===String(row.sch);
+  const odMm=active?ref.odMm:SPL2_DB.pipe_schedules[row.nps]?.od_in;
+  const wallMm=active?ref.wallMm:SPL2_DB.pipe_schedules[row.nps]?.schedules?.[row.sch];
+  return {odMm,wallMm,sourceId:active?ref.id:null};
+}
+
 export function materialList() {
   return Object.keys(SPL2_DB.modulus.values);
 }
@@ -36,6 +44,7 @@ export function unitLabels(units = 'SI') {
 }
 
 export function convertValue(val, type, toSI, digits = 2) {
+  if(val==null||val==='')return val;
   const num = Number(val);
   if (!Number.isFinite(num)) return val;
   let next = num;
@@ -45,7 +54,7 @@ export function convertValue(val, type, toSI, digits = 2) {
   else if (type === 'lenSm') next = toSI ? num * 25.4 : num / 25.4;
   else if (type === 'dens') next = toSI ? num * 16.0185 : num / 16.0185;
   else if (type === 'wind') next = toSI ? num * 4.88243 : num / 4.88243;
-  return Number(next.toFixed(digits));
+  return next; // retain precision; rendering owns rounding
 }
 
 export function convertInp(val, type, isSI) {
@@ -94,7 +103,7 @@ export function interpolateValue(table, matKey, targetTemp) {
 export function resolveExpansionKey(mat) {
   const prefix = String(mat ?? '').substring(0, 10).toLowerCase();
   return Object.keys(SPL2_DB.expansion.values).find((k) => k.toLowerCase().includes(prefix))
-    || 'Austenitic Stainless Steels 18Cr-8Ni';
+    || null;
 }
 
 export function solveLoop(state) {
@@ -104,14 +113,14 @@ export function solveLoop(state) {
   const sa = convertInp(lp.stress, 'stress', isSI);
   const ec = interpolateValue(SPL2_DB.modulus, lp.mat, tempF);
   const expRate = interpolateValue(SPL2_DB.expansion, resolveExpansionKey(lp.mat), tempF);
-  const dIn = (SPL2_DB.pipe_schedules[lp.nps]?.od_in || 0) / 25.4;
-  const tIn = (SPL2_DB.pipe_schedules[lp.nps]?.schedules?.[lp.sch] || 0) / 25.4;
+  const section=bundlePipeSection(lp);
+  const dIn=section.odMm/25.4,tIn=section.wallMm/25.4;
   const S = convertInp(lp.s, 'lenLg', isSI);
   const G = convertInp(lp.g, 'lenLg', isSI);
   const H = convertInp(lp.h, 'lenLg', isSI);
   const W = convertInp(lp.w, 'lenLg', isSI);
 
-  if (!ec || !expRate || dIn <= 0 || tIn <= 0 || S <= 0 || G <= 0 || H <= 0 || W <= 0 || sa <= 0) {
+  if (!ec || !Number.isFinite(expRate) || !(dIn>2*tIn&&tIn>0) || S <= 0 || G <= 0 || H <= 0 || W <= 0 || sa <= 0) {
     return { valid: false, error: 'Positive geometry, temperature, stress, and loop spans are required.' };
   }
   const res = calcLoopFromSpreadsheet(S, G, H, W, dIn, tIn, ec, expRate, sa);
@@ -148,10 +157,10 @@ export function solveRack(state) {
 
   const rows = state.rackRows.map((row, idx) => {
     const tempF = convertInp(Number(row.temp) || 70, 'temp', isSI);
-    const ec = interpolateValue(SPL2_DB.modulus, row.mat, tempF) || 29;
-    const expRate = interpolateValue(SPL2_DB.expansion, resolveExpansionKey(row.mat), tempF) || 0;
-    const dIn = (SPL2_DB.pipe_schedules[row.nps]?.od_in || 0) / 25.4;
-    const tIn = (SPL2_DB.pipe_schedules[row.nps]?.schedules?.[row.sch] || 0) / 25.4;
+    const ec = interpolateValue(SPL2_DB.modulus, row.mat, tempF);
+    const expRate = interpolateValue(SPL2_DB.expansion, resolveExpansionKey(row.mat), tempF);
+    const section=bundlePipeSection(row);
+    const dIn=section.odMm/25.4,tIn=section.wallMm/25.4;
     const insulIn = convertInp(Number(row.insul) || 0, 'lenSm', isSI);
     const startAnch = convertInp(Number(row.startAnch) || 0, 'lenLg', isSI);
     const endAnch = convertInp(Number(row.endAnch) || 100, 'lenLg', isSI);
@@ -159,7 +168,7 @@ export function solveRack(state) {
     const guideDist = convertInp(Number(row.guideDist) || 40, 'lenLg', isSI);
     const loopWidth = convertInp(Number(row.loopWidth) || 10, 'lenLg', isSI);
     const loopDepth = convertInp(Number(row.loopDepth) || 15, 'lenLg', isSI);
-    if (dIn <= 0 || tIn <= 0 || spacing <= 0) return { id: row.id, valid: false, status: 'INVALID' };
+    if (!(dIn>2*tIn&&tIn>0) || spacing <= 0 || !(ec>0)||!Number.isFinite(expRate)) {hasFailures=true;return { id: row.id, valid: false, status: 'INVALID' };}
 
     const rOut = dIn / 2;
     const rIn = rOut - tIn;
@@ -214,10 +223,10 @@ export function solveSimplified(state) {
   const sa = convertInp(hdr.sa, 'stress', isSI);
   const ec = interpolateValue(SPL2_DB.modulus, hdr.mat, tempF);
   const exp100 = interpolateValue(SPL2_DB.expansion, resolveExpansionKey(hdr.mat), tempF);
-  const dIn = (SPL2_DB.pipe_schedules[hdr.nps]?.od_in || 0) / 25.4;
-  const tIn = (SPL2_DB.pipe_schedules[hdr.nps]?.schedules?.[hdr.sch] || 0) / 25.4;
+  const section=bundlePipeSection(hdr);
+  const dIn=section.odMm/25.4,tIn=section.wallMm/25.4;
 
-  if (!ec || !exp100 || dIn <= 0 || tIn <= 0 || sa <= 0 || !state.simpSegments.length) {
+  if (!ec || !Number.isFinite(exp100) || !(dIn>2*tIn&&tIn>0) || sa <= 0 || !state.simpSegments.length) {
     return { valid: false, error: 'Valid pipe schedule, temperature, allowable stress, and routing legs are required.' };
   }
 

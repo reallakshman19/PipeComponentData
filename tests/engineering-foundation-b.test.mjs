@@ -38,3 +38,15 @@ test('straight and U-loop frame mechanics are distinct; actual geometry sizes lo
  const u=evaluateLoopGeometry({...p,heightFt:20});assert.ok(u.stressPsi<straight.stressPsi);
  const chosen=sizeLoopGeometry(p,{maxHeightFt:30});assert.equal(chosen.status,'PASSED');assert.ok(chosen.heightFt>0);assert.ok(chosen.ratio<=1);
 });
+
+import { toPipeSpanHandoff,toBundleHandoff } from '../pipetools/js/handoff/pipeHandoff.js';
+import { hydrateBundleFromHandoff,createInitialBundleState,toggleBundleUnits } from '../pipetools/js/bundle/bundleState.js';
+import { bundlePipeSection } from '../pipetools/js/bundle/bundleMath.js';
+test('actual transferred pipe dimensions remain authoritative in all bundle submodules',()=>{
+ const row={id:'PIPE|NPS16|SCH80',componentType:'PIPE',nps:'16',schedule:'80',odMm:406.4,wallMm:21.44,materialFamily:'CS'};
+ const span=toPipeSpanHandoff(row);assert.equal(span.spanPatch.nps,16);assert.equal(span.spanPatch.schedule,'Sch 80');assert.equal(span.spanPatch.customRow.thicknessMm,21.44);
+ const b=hydrateBundleFromHandoff(createInitialBundleState(),toBundleHandoff(row));
+ for(const part of [b.loop,b.simpHeader,b.rackRows[0]])near(bundlePipeSection(part).wallMm,21.44);
+ let roundtrip=b;for(let i=0;i<20;i++)roundtrip=toggleBundleUnits(toggleBundleUnits(roundtrip,'Imperial'),'SI');
+ near(roundtrip.loop.s,b.loop.s);near(roundtrip.loop.stress,b.loop.stress);
+});

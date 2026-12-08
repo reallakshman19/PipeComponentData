@@ -62,7 +62,7 @@ function qmsKey(input, rack = false) {
 }
 
 export function qmsReference(input) {
-  const materialRows = QMS_REFERENCE[input.material] ?? QMS_REFERENCE.CS;
+  const materialRows = QMS_REFERENCE[input.material] ?? [];
   const ref = materialRows.find((item) => Number(item.nps) === Number(input.nps));
   if (!ref) return { supportStandardMm: null, rackSpanMm: null, selectedMm: null };
   const supportStandardMm = ref[qmsKey(input, false)] ?? null;
@@ -124,7 +124,7 @@ export function calculatePipeSpanDetailRows(userInput = {}) {
 
 function isValidCustomRow(row) {
   return Boolean(row && Number.isFinite(Number(row.odMm)) && Number(row.odMm) > 0
-    && Number.isFinite(Number(row.thicknessMm)) && Number(row.thicknessMm) > 0);
+    && Number.isFinite(Number(row.thicknessMm)) && Number(row.thicknessMm) > 0 && Number(row.thicknessMm)*2<Number(row.odMm));
 }
 
 function createRoundedTrace(row, constants, result, beamMethod) {

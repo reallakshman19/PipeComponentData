@@ -120,7 +120,7 @@ function bindBundleEvents(host, bState, actions, sdState) {
   });
   host.querySelector('[data-bundle-unit-select]')?.addEventListener('change', (e) => actions.setBundleUnits?.(e.target.value));
   host.querySelector('[data-bundle-clear-handoff]')?.addEventListener('click', () => {
-    actions.updateBundleState?.((prev) => ({ ...prev, handoffSource: null }));
+    actions.updateBundleState?.((prev) => ({ ...prev, handoffSource:null,loop:{...prev.loop,sectionRef:null},simpHeader:{...prev.simpHeader,sectionRef:null},rackRows:prev.rackRows.map(row=>({...row,sectionRef:null})) }));
   });
 
   bindLoopInputs(host, actions);
@@ -136,11 +136,11 @@ function bindLoopInputs(host, actions) {
       const k = el.dataset.loopField;
       patch[k] = el.tagName === 'SELECT' ? el.value : Number(el.value);
     });
-    if (patch.nps) {
-      const valid = scheduleListForNps(patch.nps);
-      if (valid.length && !valid.includes(patch.sch)) patch.sch = valid.includes('STD') ? 'STD' : valid[0];
-    }
-    actions.updateBundleState?.((prev) => ({ ...prev, loop: { ...prev.loop, ...patch } }));
+    actions.updateBundleState?.(prev=>{
+      if(patch.nps!==prev.loop.nps){const valid=scheduleListForNps(patch.nps);if(!valid.includes(patch.sch))patch.sch=valid[0]??patch.sch;}
+      const changed=patch.nps!==prev.loop.nps||patch.sch!==prev.loop.sch;
+      return {...prev,loop:{...prev.loop,...patch,sectionRef:changed?null:prev.loop.sectionRef}};
+    });
   };
   host.querySelector('#loop_btn_run')?.addEventListener('click', applyLoop);
   host.querySelectorAll('[data-loop-field]').forEach((el) => el.addEventListener('change', applyLoop));
@@ -163,7 +163,7 @@ function bindRackInputs(host, bState, actions) {
       ...prev,
       rackRows: prev.rackRows.map((row) => {
         if (row.id !== id) return row;
-        const next = { ...row, [field]: val };
+        const next = { ...row, [field]: val, sectionRef:['nps','sch'].includes(field)?null:row.sectionRef };
         if (field === 'nps') {
           const valid = scheduleListForNps(val);
           next.sch = valid.includes('STD') ? 'STD' : (valid[0] ?? row.sch);
@@ -184,7 +184,7 @@ function bindSimpInputs(host, bState, actions) {
     const field = el.dataset.simpField;
     const val = el.tagName === 'SELECT' ? el.value : Number(el.value);
     actions.updateBundleState?.((prev) => {
-      const next = { ...prev.simpHeader, [field]: val };
+      const next = { ...prev.simpHeader, [field]: val,sectionRef:['nps','sch'].includes(field)?null:prev.simpHeader.sectionRef };
       if (field === 'nps') {
         const valid = scheduleListForNps(val);
         next.sch = valid.includes('STD') ? 'STD' : (valid[0] ?? next.sch);
