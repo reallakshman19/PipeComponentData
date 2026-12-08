@@ -25,5 +25,5 @@ export function resolveComponentMass(seg={},rows=[]){
  const selected=meta.catalogWeightKey?entries.find(([k])=>k===meta.catalogWeightKey):entries.length===1?entries[0]:null;
  if(!selected)return {massKg:null,basis:'UNAVAILABLE',catalogRowId:id,availableWeightKeys:entries.map(([k])=>k),warnings:['Component weight missing or multiple variants; select an exact source weight field: '+id]};
  const [weightKey,leaf]=selected;
- return {massKg:value(leaf),basis:'SOURCE_VALUE',catalogRowId:id,weightKey,source:row.source??row.provenance?.source??null,sourceRow:row.sourceRow??row.sourceRowNumber??row.provenance?.sourceRow??null,warnings:[]};
+ return {massKg:value(leaf),basis:'SOURCE_VALUE',catalogRowId:id,weightKey,source:row.source??row.provenance?.source??null,sourceRow:row.sourceRow??row.sourceRowNumber??row.provenance?.sourceRow??null,warnings:row.catalogIdentityConflict?['Catalog identity has conflicting source fields; documented later-pack row retained: '+id]:[]};
 }

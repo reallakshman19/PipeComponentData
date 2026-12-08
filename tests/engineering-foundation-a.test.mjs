@@ -87,3 +87,6 @@ test('IR: conflicting exact pipe rows do not silently pick dimensions',()=>{cons
 
 import {resolveMaterialProperties} from '../src/engine/props/materialProps.js';
 test('IR: independent material curves retain available modulus without thermal data',()=>{const p=resolveMaterialProperties('Custom',100,0,{allowFamilyScreening:false,materialCurves:{source:'analytical benchmark',modulusPsi:[[0,30000000],[200,28000000]]}});assert.equal(p.E_psi,29000000);assert.equal(p.thermalStrain,null);assert.equal(p.modulusBasis,'USER_CURVES');assert.equal(p.expansionBasis,'UNAVAILABLE');});
+
+import {catalogIdentityConflicts} from '../src/db/runtimeCatalog.js';
+test('IR: source identity conflicts retain later-pack precedence and disclose differing engineering fields',()=>{const rows=[{id:'PIPE|A',source:'old.csv',dimensions:{odMm:{value:60.3},wallMm:{value:3.91}}},{id:'PIPE|A',source:'new.csv',dimensions:{odMm:{value:60.3},wallMm:{value:4}},weights:{massKg:{value:2}}}];const c=catalogIdentityConflicts(rows);assert.equal(c.length,1);assert.deepEqual(c[0].differences,[{field:'dimensions.wallMm',previous:3.91,selected:4,previousSource:'old.csv',selectedSource:'new.csv'}]);assert.equal(canonicalCatalogRows(rows)[0],rows[1]);});

@@ -53,6 +53,7 @@ export function evaluateB313Member({member,source,settings={},category,pressureM
  if(!factors.every(v=>finite(v)&&v>=1))return unavailable('Four applicable axial, in-plane, out-of-plane and torsional indices are required.');
  if((bend||keys.some(k=>supplied(spec[prefix+k])))&&(!String(spec.factorSource??'').trim()||spec.edition!==edition))return unavailable('Supplied component indices require a source and matching edition.');
  if(straight&&factors[1]!==factors[2])return unavailable('Straight section requires equal directional indices unless a defined component plane is modeled.');
+ if(bend){const k=source.meta.bendFactors;if(!String(k?.source??'').trim()||![k.flexibilityInPlane,k.flexibilityOutOfPlane].every(v=>finite(v)&&v>=1)){warnings.push('Bend flexibility basis incomplete; equation computed from available frame forces only.');complete=false;}}
  const [ia,ii,io,it]=factors;
  const f=[...(endForces??member.localEndForces)],q=[...(distributedLoad??member.distributedLoad)];
  if(f.length!==12||q.length!==3||![...f,...q].every(finite))return unavailable('Member force result unavailable.');

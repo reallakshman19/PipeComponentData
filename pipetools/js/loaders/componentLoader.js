@@ -2,7 +2,7 @@ import { buildComponentUrls, getComponentEntry } from './catalogLoader.js';
 import { readCache, writeCache } from './cacheStore.js';
 import { loadedRows, emptyRows, makeIssue } from './resultState.js';
 import { normalizeRows } from './rowNormalizer.js';
-import { canonicalCatalogRows } from '../../../src/db/runtimeCatalog.js';
+import { canonicalCatalogRows,catalogIdentityConflicts } from '../../../src/db/runtimeCatalog.js';
 
 export async function loadComponentRows(component, options = {}) {
   const root = options.root ?? '..';
@@ -22,8 +22,9 @@ export async function loadComponentRows(component, options = {}) {
     }));
     const available = loaded.filter(item => !item.issue);
     const issues = loaded.filter(item => item.issue).map(item => item.issue);
-    const rows = normalizeRows(canonicalCatalogRows(available.flatMap(item => item.rows)));
-    const metadata = { sources: available.map(item => item.url), sourceCount: available.length, expectedSourceCount: urls.length,
+    const raw=available.flatMap(item=>item.rows),identityConflicts=catalogIdentityConflicts(raw),byId=new Map(identityConflicts.map(x=>[x.id,x]));
+    const rows=normalizeRows(canonicalCatalogRows(raw)).map(row=>byId.has(row.id)?{...row,catalogIdentityConflict:byId.get(row.id)}:row);
+    const metadata = { identityConflicts,sources: available.map(item => item.url), sourceCount: available.length, expectedSourceCount: urls.length,
       unavailableSources: loaded.filter(item => item.issue).map(item => item.url), catalogSource: entry.source ?? 'fallback-catalog' };
     // Preserve usable records; do not cache incomplete catalogs or hide missing precedence sources.
     if (issues.length) return { rows, metadata, issues };

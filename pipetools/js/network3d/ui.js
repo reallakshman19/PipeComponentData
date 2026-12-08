@@ -1,7 +1,7 @@
 import {renderDynamicInputs,bindDynamicInputs,renderDynamicResults} from './dynamicInputs.js';
 import {applyJunctionEdits,advancedSolverInput,renderAdvancedInputs,bindAdvancedInputs,renderAdvancedResults} from './advancedInputs.js';
 import {renderBoundaryResults} from './boundaryInputs.js';
-import { applyNetworkComponents,networkFrameSettings,networkCaseSpec,networkCatalogRows,renderNetworkInputs,bindNetworkInputs,renderNetworkCaseResults,renderSupportResults } from './analysisInputs.js';
+import { applyNetworkComponents,networkFrameSettings,networkCaseSpec,networkCatalogRows,networkCatalogState,retryNetworkCatalog,renderNetworkInputs,bindNetworkInputs,renderNetworkCaseResults,renderSupportResults } from './analysisInputs.js';
 import { createDefaultEngine, graphToCanonicalGeometry, projectRackLineToCanonical } from '../../../src/engine/index.js';
 import { classifyGeometryApplicability } from '../../../src/validation/index.js';
 import { escapeSvgText, isUnsafeSvg, svgEl } from '../svg/safe.js';
@@ -94,7 +94,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
     </header>
     <div class="pipe-span-scroll">
       ${customEditor}
-      ${renderNetworkInputs(n3,geom,componentRows)}
+      ${renderNetworkInputs(n3,geom,componentRows,networkCatalogState(state))}
       ${renderAdvancedInputs(n3,geom,caseSpec.cases)}
       ${renderDynamicInputs(n3)}
       <div style="background:#020617;border:1px solid var(--line);border-radius:10px;height:310px;overflow:hidden">${svg}</div>
@@ -106,6 +106,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
 
   target.querySelectorAll('details[data-n3-section]').forEach(el=>{el.open=expanded.includes(el.dataset.n3Section);});
   bindNetworkInputs(target,n3,geom,actions);
+  target.querySelector('[data-n3-retry-catalog]')?.addEventListener('click',()=>{retryNetworkCatalog(state);actions.rerender?.();});
   bindAdvancedInputs(target,n3,actions);
   bindDynamicInputs(target,n3,actions);
   target.querySelector('#n3d-json')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ customJson: e.target.value }));
