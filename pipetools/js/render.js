@@ -53,7 +53,9 @@ export function renderDashboards(state, actions) {
   }
   const family = currentFamily(state);
   renderDbCoverageStrip(state.dbIndex);
-  host.innerHTML = `${renderSearchStrip(state)}${componentTypeStrip(state, family)}${configStrip(state, family)}`;
+  const issues=state.catalogIssuesByFamily?.[family?.family]??[];
+  const notice=issues.length?`<div class="sd-alert-banner" role="status">Catalog incomplete: available records remain usable; source precedence may be incomplete. ${issues.map(i=>esc(i.context?.url??i.message)).join('; ')}</div>`:'';
+  host.innerHTML = `${notice}${renderSearchStrip(state)}${componentTypeStrip(state, family)}${configStrip(state, family)}`;
   bindSearchStripActions(host, actions);
   document.querySelectorAll('#dashboard-zone [data-card], #db-health-chip [data-card]').forEach((button) => {
     button.addEventListener('click', () => actions.setFilter(button.dataset.group, button.dataset.card));

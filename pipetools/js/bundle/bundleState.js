@@ -138,18 +138,35 @@ export function toggleBundleUnits(state, nextUnits) {
 export function hydrateBundleFromHandoff(state, handoff) {
   if (!handoff?.ok || !handoff.bundlePatch) return state;
   const { nps, schedule, material } = handoff.bundlePatch;
+  const sectionRef={...handoff.bundlePatch,id:handoff.sourceId};
   const rackRows = state.rackRows.length
-    ? state.rackRows.map((row, idx) => idx === 0 ? { ...row, nps, sch: schedule, mat: material } : row)
-    : [createRackRow({ units: state.units, nps, sch: schedule, mat: material })];
+    ? state.rackRows.map((row, idx) => idx === 0 ? { ...row, nps, sch: schedule, mat: material, sectionRef } : row)
+    : [createRackRow({ units: state.units, nps, sch: schedule, mat: material, sectionRef })];
   return {
     ...state,
-    loop: { ...state.loop, nps, sch: schedule, mat: material },
-    simpHeader: { ...state.simpHeader, nps, sch: schedule, mat: material },
+    loop: { ...state.loop, nps, sch: schedule, mat: material, sectionRef },
+    simpHeader: { ...state.simpHeader, nps, sch: schedule, mat: material, sectionRef },
     rackRows,
-    handoffSource: { id: handoff.sourceId, nps, schedule, odMm: handoff.bundlePatch.odMm, wallMm: handoff.bundlePatch.wallMm },
+    handoffSource: sectionRef,
   };
 }
 
 function round(value, digits) {
   return Number.isFinite(value) ? Number(value.toFixed(digits)) : value;
+}
+
+export function reconcileBundleIds(state={}){
+ nextRackId=1+Math.max(0,...(state.rackRows??[]).map(r=>Number.isFinite(Number(r.id))?Number(r.id):0));
+ nextSimpId=1+Math.max(0,...(state.simpSegments??[]).map(r=>Number.isFinite(Number(r.id))?Number(r.id):0));
+}
+export function applyBundleDefaults(state,settings,patch={}){
+ const next=toggleBundleUnits(state,settings.bundleUnits);
+ const changed=patch.bundleDefaults??{};
+ const units=next.units;
+ const globals={...next.globals};
+ const types={insulationDensity:'dens',ambientTemp:'temp',windForce:'wind'};
+ for(const key of Object.keys(changed))if(Object.hasOwn(settings.bundleDefaults,key)){
+  const value=settings.bundleDefaults[key];globals[key]=units==='Imperial'&&types[key]?convertValue(value,types[key],false):value;
+ }
+ return {...next,globals};
 }

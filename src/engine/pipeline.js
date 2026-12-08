@@ -31,7 +31,8 @@ export function createEngineRunner(registry, validator) {
       });
     }
 
-    const out = desc.solve(projected, options) || {};
+    let out;
+    try { out=desc.solve(projected,options)||{}; } catch(err){return wrapSolverResult({moduleId:desc.moduleId||desc.id,methodId:desc.methodId||desc.id,status:SOLVER_STATUS.UNDEFINED,warnings:[err.message],results:{},validation:{pre,post:{ok:false,blocked:false,diagnostics:[]}}});}
     const postCtx = {
       ...projected,
       result: out.results ?? out,

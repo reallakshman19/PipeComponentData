@@ -1,3 +1,7 @@
+import { resolveCatalogPipe } from '../../../src/engine/props/catalogBridge.js';
+import { toBundleHandoff } from '../handoff/pipeHandoff.js';
+import { circularSection } from '../../../src/engine/props/sectionProps.js';
+import { resolveMaterialThermalProps } from '../../../src/engine/props/materialProps.js';
 import { createDefaultEngine } from '../../../src/engine/index.js';
 import { scheduleListForNps } from './bundleMath.js';
 
@@ -5,13 +9,16 @@ const engine = createDefaultEngine();
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 const num = (v, d = 2) => (Number.isFinite(Number(v)) ? Number(v).toFixed(d) : '—');
 
-export function buildLoopSyncFromSectionLine(line = {}, sdState = {}, isSI = true) {
+export function buildLoopSyncFromSectionLine(line = {}, sdState = {}, isSI = true, assets={}) {
   const gs = sdState.globalSettings || {};
   const lenConv = (ft) => (isSI ? Number((Number(ft || 0) * 0.3048).toFixed(3)) : Number(Number(ft || 0).toFixed(3)));
   const npsStr = String(line.sizeNps ?? '10');
   const schOpts = scheduleListForNps(npsStr);
   const rawSch = String(line.schedule || 'STD');
-  const sch = schOpts.includes(rawSch) ? rawSch : schOpts.includes(`${rawSch}.0`) ? `${rawSch}.0` : (schOpts[0] || 'STD');
+  const sch = schOpts.includes(rawSch) ? rawSch : schOpts.includes(`${rawSch}.0`) ? `${rawSch}.0` : rawSch;
+  const pipe=resolveCatalogPipe(line.sizeNps,line.schedule,assets);
+  const transfer=!pipe.missing?toBundleHandoff({componentType:'PIPE',id:pipe.sourceId,nps:line.sizeNps,schedule:line.schedule,odMm:pipe.odMm,wallMm:pipe.wallMm,material:line.material,source:pipe.source}):null;
+  const materialProps=resolveMaterialThermalProps(line.material??'Carbon Steel',line.tOperate??220,line.tInstall??gs.tInstall??70,{modulusPsi:line.modulusPsi,expansionInPer100ft:line.expansionInPer100ft,materialCurves:line.materialCurves,rangePolicy:line.materialRangePolicy});
   const mat = /stainless|austenitic|18\s*cr/i.test(line.material || '')
     ? 'Austenitic Stainless Steel 18Cr-8Ni'
     : 'Carbon steels, C <= 0.30%';
@@ -23,9 +30,11 @@ export function buildLoopSyncFromSectionLine(line = {}, sdState = {}, isSI = tru
   return {
     linkedLineId: line.id,
     temp: isSI ? Number((((tOpF - 32) * 5) / 9).toFixed(1)) : tOpF,
-    nps: npsStr,
-    sch,
-    mat,
+    nps: transfer?.bundlePatch?.nps??npsStr,
+    sch:transfer?.bundlePatch?.schedule??sch,
+    mat:transfer?.bundlePatch?.material??mat,
+    sectionRef:transfer?.ok?{...transfer.bundlePatch,id:transfer.sourceId}:null,
+    materialProps,
     stress: isSI ? Number((saPsi * 0.00689476).toFixed(1)) : saPsi,
     s: lenConv(anchorFt),
     g: lenConv(Math.max(10, anchorFt * 0.25)),
@@ -35,17 +44,20 @@ export function buildLoopSyncFromSectionLine(line = {}, sdState = {}, isSI = tru
 }
 
 export function renderScreening2dSubView(bState, sdState = {}) {
-  const scr = bState.screening2d || {
+  const scr = {
     mode: 'L_SHAPE', legA_ft: 20, legB_ft: 40, offset_ft: 10, load_lbf: 500,
-    w_lbf_ft: 40, pointA_ft: 12, tOperateF: 300, odIn: 8.625, wtIn: 0.322, material: 'Carbon Steel', allowablePsi: 20000,
+    w_lbf_ft: 40, pointA_ft: 12, tOperateF: 300, odIn: 8.625, wtIn: 0.322, material: 'Carbon Steel', allowablePsi: 20000, ...(bState.screening2d||{}),
   };
   const mode = scr.mode || 'L_SHAPE';
-  const matInfo = engine.runSolver('math-2d', { calculationType: 'GC_BASIC_12EI', inputs: { deltaX: 1.5, L: Math.max(12, scr.legB_ft * 12), E: 28.3e6, I: 72.5, OD: scr.odIn } });
+  const sec=circularSection({od:scr.odIn,wall:scr.wtIn});
+  const mat=resolveMaterialThermalProps(scr.material,scr.tOperateF,70);
+  const E=mat?.E_psi,I=sec?.inertia,Z=sec?.sectionModulus;
+  const matInfo=null;
   let res = null;
   if (mode === 'CANTILEVER_END_LOAD') {
-    res = engine.runSolver('math-2d', { calculationType: 'CANTILEVER_END_LOAD', inputs: { P: scr.load_lbf, L: scr.legB_ft * 12, E: 28.3e6, I: 72.5, Z: 16.8 } });
+    res = engine.runSolver('math-2d', { calculationType: 'CANTILEVER_END_LOAD', inputs: { P: scr.load_lbf, L: scr.legB_ft * 12, E,I,Z } });
   } else if (mode === 'SIMPLE_SPAN_DISTRIBUTED') {
-    res = engine.runSolver('math-2d', { calculationType: 'SIMPLE_SPAN_DISTRIBUTED', inputs: { w: scr.w_lbf_ft / 12, L: scr.legB_ft * 12, E: 28.3e6, I: 72.5, Z: 16.8 } });
+    res = engine.runSolver('math-2d', { calculationType: 'SIMPLE_SPAN_DISTRIBUTED', inputs: { w: scr.w_lbf_ft / 12, L: scr.legB_ft * 12, E,I,Z } });
   } else {
     const A = Number(scr.legA_ft || 20);
     const B = Number(scr.legB_ft || 40);
@@ -57,7 +69,7 @@ export function renderScreening2dSubView(bState, sdState = {}) {
       : [{ id: 'S1', startNode: 'N1', endNode: 'N2' }, { id: 'S2', startNode: 'N2', endNode: 'N3' }];
     res = engine.runSolver('simplified-2d', {
       geometry: { unit: 'ft', nodes, segments },
-      params: { tOperate: scr.tOperateF, material: scr.material, od_in: scr.odIn, Sa_psi: scr.allowablePsi },
+      params: { tOperate: scr.tOperateF, material: scr.material, od_in: scr.odIn, wt_in:scr.wtIn, Sa_psi: scr.allowablePsi },
     });
   }
   const trace = res?.formulaTrace || matInfo?.formulaTrace || [];
@@ -81,6 +93,7 @@ export function renderScreening2dSubView(bState, sdState = {}) {
       <label>Leg B / Span (ft)<input type="number" step="1" data-scr-field="legB_ft" value="${esc(scr.legB_ft)}" /></label>
       <label>Operate Temp (°F)<input type="number" step="10" data-scr-field="tOperateF" value="${esc(scr.tOperateF)}" /></label>
       <label>Pipe OD (in)<input type="number" step="0.1" data-scr-field="odIn" value="${esc(scr.odIn)}" /></label>
+      <label>Wall (in)<input type="number" step="0.001" data-scr-field="wtIn" value="${esc(scr.wtIn)}" /></label>
       <label>Allow Stress (psi)<input type="number" step="500" data-scr-field="allowablePsi" value="${esc(scr.allowablePsi)}" /></label>
       <label>Point Load P (lbf)<input type="number" step="50" data-scr-field="load_lbf" value="${esc(scr.load_lbf)}" /></label>
       <label>Dist Load w (lbf/ft)<input type="number" step="5" data-scr-field="w_lbf_ft" value="${esc(scr.w_lbf_ft)}" /></label>

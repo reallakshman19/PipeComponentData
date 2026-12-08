@@ -15,31 +15,19 @@ export const RACK_MODULUS_TABLES = Object.freeze(
 );
 
 export function normalizeMaterialName(material = '') {
-  const s = String(material ?? '').toLowerCase();
-  if (s.includes('stainless') || s.includes('austenitic') || s === 'ss') return 'Austenitic Stainless Steel 18 Cr 8 Ni';
-  if (s.includes('carbon') || s === 'cs' || s.includes('a106') || s.includes('a53')) return 'Carbon Steel';
-  return '';
+  return normalizeMaterialKey(material) ?? '';
 }
 
 export function resolveRackMaterialProps(line = {}) {
-  const expOv = line.expansionInPer100ft ?? line.materialProps?.expansionInPer100ft;
-  const modOv = line.modulusPsi ?? line.materialProps?.modulusPsi;
-  if (Number.isFinite(Number(expOv)) && Number.isFinite(Number(modOv)) && Number(modOv) > 0) {
-    return {
-      material: String(line.material || 'explicit'), expansionInPer100ft: Number(expOv),
-      expansionInPerFt: Number(expOv) / 100, modulusPsi: Number(modOv), warnings: [], missing: false, dataSource: 'explicit',
-    };
-  }
-  const key = normalizeMaterialName(line.material);
-  if (!key) {
-    return { material: String(line.material || ''), expansionInPer100ft: null, expansionInPerFt: null, modulusPsi: null, warnings: [`Material '${line.material}' missing from ASME B31.3 table.`], missing: true, dataSource: 'missing' };
-  }
-  const res = resolveMaterialThermalProps(key, line.tOperate ?? 70, line.tInstall ?? 70);
-  if (!res) return { material: key, missing: true, warnings: ['Invalid temperature.'], dataSource: 'missing' };
-  return {
-    material: res.materialKey, expansionInPer100ft: res.expansionInPer100ft,
-    expansionInPerFt: res.expansionInPer100ft / 100, modulusPsi: res.E_psi, warnings: [], missing: false, dataSource: 'asme-b31.3-table',
-  };
+  const res = resolveMaterialThermalProps(line.material, line.tOperate ?? 70, line.tInstall ?? 70, {
+    rangePolicy: line.materialRangePolicy, materialCurves: line.materialCurves,
+    modulusPsi: line.modulusPsi ?? line.materialProps?.modulusPsi,
+    expansionInPer100ft: line.expansionInPer100ft ?? line.materialProps?.expansionInPer100ft,
+  });
+  if (!res) return { material: String(line.material ?? ''), missing: true, warnings: ['Material properties unavailable. Enter explicit data.'], dataSource: 'missing' };
+  return { material: res.requestedMaterial, expansionInPer100ft: res.expansionInPer100ft,
+    expansionInPerFt: res.expansionInPer100ft / 100, modulusPsi: res.E_psi,
+    warnings: res.warnings, missing: false, dataSource: res.basis === 'USER_OVERRIDE' ? 'explicit' : res.basis === 'USER_CURVES' ? 'user-curves' : 'asme-b31.3-table' };
 }
 
 export { interpolateCurve, normalizeMaterialKey };

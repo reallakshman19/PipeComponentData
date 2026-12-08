@@ -98,9 +98,9 @@ export function checkSpatialModelPrereqs(geometry = {}, settings = {}) {
     const o = settings.nodeOverrides?.[n.id] || {};
     const r = o.restraint || n.meta?.sketcherSupport?.restraint || (n.restraint === 'ANCHOR' ? { x: true } : {});
     const sp = { ...n.meta?.springs, ...o.springs };
-    return Object.values(r).some((v) => v === true) || Object.values(sp).some((v) => isPos(v));
+    return Object.values(r).some((v) => v === true) || Object.values(sp).some((v) => isPos(v)) || Boolean(n.meta?.contacts?.length) || Boolean(settings.contacts?.some(c=>c.nodeId===n.id));
   });
-  if (!hasRestraint) {
+  if (!hasRestraint && !settings.constraints?.length) {
     diags.push(createDiagnostic({
       code: 'UNRESTRAINED_MECHANISM',
       severity: SEVERITY.ERROR,

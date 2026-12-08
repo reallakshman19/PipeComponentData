@@ -39,6 +39,9 @@ export function buildRackMarkdownReport(state, layoutResult) {
       linesOut.push(`| ${l.id} | ${formatUnit(unit, 'shortLength', l.deltaIn, 2)} | ${numeric(l.loopOrder, 0).toFixed(1)} | #${l.nestingPosition} | ${formatUnit(unit, 'length', l.dimensions.W_ft, 2)} | ${formatUnit(unit, 'length', l.dimensions.H_ft, 2)} | ${formatUnit(unit, 'length', l.dimensions.L_req_ft, 2)} |`);
     }
   }
+  const physical=state.loopResults?.lines?.filter(l=>l.physical)??[];
+  if(physical.length){linesOut.push('', '## Nominal frame loop sizing','| Line | Stress (psi) | Ratio | Sizing |','|---|---:|---:|---|');for(const l of physical)linesOut.push(`| ${l.id} | ${l.physical.stressPsi?.toFixed(3)??'—'} | ${l.physical.ratio?.toFixed(4)??'—'} | ${l.physical.sizingMode??l.physical.status} |`);}
+  if(state.loopResults?.diagnostics?.length)linesOut.push('', '## Loop calculation diagnostics',...state.loopResults.diagnostics.map(d=>`- [${d.severity}] ${d.code}: ${d.message}`));
   if (layoutResult?.diagnostics?.length) {
     linesOut.push('', '## Diagnostics', ...layoutResult.diagnostics.map((d) => `- **[${d.severity}] ${d.code}**: ${d.message}`));
   }

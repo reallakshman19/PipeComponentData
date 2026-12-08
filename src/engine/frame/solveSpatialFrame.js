@@ -1,5 +1,11 @@
+import {evaluateResponseSpectrum} from './responseSpectrum.js';
+import {distributedWindLoad} from './windLoads.js';
+import {beamConsistentMass,addPointMass,solveFrameModes} from './modalAnalysis.js';
+import {assembleJunctions,recoverJunctions} from './junctionMechanics.js';
+import { prepareComponentMesh,collectComponentResults } from './componentMesh.js';
+import { isRigid,rigidWeight,solveRigidReduced } from './rigidLinks.js';
 import { GRAVITY_MM_S2, UNIT_CONTRACTS } from '../units.js';
-import { addSparse, solveDenseScaled, solveSparseSystem, sparseMatrix, sparseMultiply } from './sparseLdl.js';
+import { addSparse, sparseMatrix } from './sparseLdl.js';
 import { axesTransform3d, cross, dot, localConsistentLoads, localStiffness3d, matMul, matrix, mv, resolveSegmentMechanics, transpose, zeros } from './stiffness3d.js';
 import { recoverMemberSections } from './memberRecovery.js';
 import { resolvePressureThrusts } from './pressureThrust.js';
@@ -17,23 +23,27 @@ function normalizeMomentKeys(nodeLoads = {}, caseLoads = {}) {
   return { ...norm(nodeLoads), ...norm(caseLoads) };
 }
 
-export function solveSpatialFrameKernel(geometry, settings = {}) {
-  const warnings = ['Linear elastic 3D Euler-Bernoulli frame; bilateral supports, no friction/contact or code stress checks.'];
+function solvePreparedSpatialFrame(geometry, settings = {}) {
+  const warnings = ['Linear elastic 3D Euler-Bernoulli members; contact/friction uses single-increment equilibrium only; no piping code stress checks.'];
   const nodes = geometry.nodes || [];
   const segments = geometry.segments || [];
   const index = new Map(nodes.map((n, i) => [n.id, i]));
   const g = settings.accelerationMmS2 ?? [0, 0, -GRAVITY_MM_S2];
+  if(!Array.isArray(g)||g.length!==3||!g.every(Number.isFinite))throw Error('Acceleration needs three finite signed components.');
   const nd = 6 * nodes.length;
   const useSparse = settings.linearSolver === 'sparse' || (settings.linearSolver !== 'dense' && nd >= (settings.sparseThresholdDof ?? 180));
   const K = useSparse ? sparseMatrix(nd) : matrix(nd);
+  const modalOptions=settings.modalAnalysis===true?{}:settings.modalAnalysis;
+  const modalPhysicalLimit=modalOptions?.maxPhysicalDof??Infinity;
+  const M=modalOptions&&nd<=modalPhysicalLimit?sparseMatrix(nd):null;
   const rhs = zeros(nd);
   const mechanical = zeros(nd);
-  const fixed = new Map();
+  let fixed = new Map();
   const spring = zeros(nd);
-  const els = [];
+  const els = [],rigids=[],rigidMass={};let incompleteWind=false;
   let massKg = 0;
 
-  const thrust = resolvePressureThrusts(settings, index, 3);
+  const thrust = resolvePressureThrusts(settings,index,3,settings.pressureGeometry??geometry);
   warnings.push(...thrust.warnings);
 
   for (const s of segments) {
@@ -43,18 +53,27 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
     const b = nodes[ib];
     const delta = [b.x - a.x, b.y - a.y, b.z - a.z];
     const L = Math.hypot(...delta);
+    if(isRigid(s)){
+      if((s.meta?.wind??settings.wind)?.enabled!==false&&(s.meta?.wind??settings.wind)){warnings.push(s.id+': rigid component wind area and COG loads not represented.');incompleteWind=true;}
+      const m=rigidWeight(s,a,b,g,settings);if(M){addPointMass(M,6*ib,m.totalKg,s.meta?.inertiaKgMm2??[0,0,0],m.centerMm.map((v,i)=>v-[b.x,b.y,b.z][i]),true);if(m.totalKg>0&&!s.meta?.inertiaKgMm2)warnings.push(s.id+': rigid COG point mass only; rotational inertia unavailable.');}rigids.push(s);rigidMass[s.id]=m;massKg+=m.totalKg;warnings.push(...m.warnings);
+      [...m.force,...m.moment].forEach((v,j)=>{rhs[6*ib+j]+=v;mechanical[6*ib+j]+=v;});continue;
+    }
     const mech = resolveSegmentMechanics(s, L, settings);
-    const { R, T } = axesTransform3d(delta);
+    if(s.type==='REDUCER')warnings.push(s.id+': tapered stiffness integrated; uniform equivalent distributed mass loading and conservative minimum section stress envelope, not local shell stress.');
+    warnings.push(...mech.materialWarnings.map(message => `${s.id}: ${message}`));
+    const { R, T } = axesTransform3d(delta,s.meta?.localPlaneNormal);
     const TT = transpose(T);
-    const kl = localStiffness3d(L, mech.EA, mech.EI, mech.GJ);
+    const kl = localStiffness3d(L, mech.EA, mech.EI, mech.GJ,mech.bending,mech.directional);
     const kg = matMul(matMul(TT, kl), T);
     massKg += mech.mass.totalKg;
 
-    const q = mv(R, g.map((v) => (v * mech.mass.totalKg) / (1000 * L)));
+    const wind=distributedWindLoad(s,delta,settings);warnings.push(...wind.warnings);incompleteWind ||= wind.incomplete===true;
+    const q = mv(R, g.map((v,i) => (v * mech.mass.totalKg) / (1000 * L)+wind.globalNPerMm[i]));
     const pl = localConsistentLoads(L, q, mech.EA, mech.strain);
     const pg = mv(TT, pl);
     const pm = mv(TT, localConsistentLoads(L, q, 0, 0));
     const ix = [...Array.from({ length: 6 }, (_, i) => 6 * ia + i), ...Array.from({ length: 6 }, (_, i) => 6 * ib + i)];
+    if(M){const nom=mech.sec.nominalSection,ml=beamConsistentMass(L,mech.mass.totalKg,nom.polarInertia/nom.area),mg=matMul(matMul(TT,ml),T);for(let i=0;i<12;i++)for(let j=0;j<12;j++)addSparse(M,ix[i],ix[j],mg[i][j]);if(s.type==='REDUCER')warnings.push(s.id+': modal mass uses uniformly distributed equivalent tapered mass.');}
     for (let i = 0; i < 12; i += 1) {
       rhs[ix[i]] += pg[i];
       mechanical[ix[i]] += pm[i];
@@ -63,62 +82,67 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
         else K[ix[i]][ix[j]] += kg[i][j];
       }
     }
-    els.push({ s, ix, T, kl, pl, L, sec: mech.sec, mass: mech.mass, E: mech.E, G: mech.G, strain: mech.strain, flex: mech.flex, distributed: q });
+    els.push({ s, ix, T, kl, pl, L, sec: mech.sec, mass: mech.mass, E: mech.E, G: mech.G, strain: mech.strain, flex: mech.flex, materialBasis: mech.materialBasis, distributed: q });
   }
 
+  const junctions=assembleJunctions(geometry,index,K,useSparse,addSparse);warnings.push(...junctions.warnings);
   nodes.forEach((n, i) => {
     const meta = n.meta || {};
     const o = settings.nodeOverrides?.[n.id] || {};
     const r = restraintOf(n);
-    const loads = normalizeMomentKeys(meta.loads, o.loads);
+    const loads = normalizeMomentKeys(settings.includeNodeLoads===false?{}:meta.loads, o.loads);
     const springs = { ...(meta.springs || {}), ...(o.springs || {}) };
     const movement = { ...(meta.movement || {}), ...(o.movement || {}) };
     const nodeMass = o.massKg ?? meta.massKg ?? 0;
+    if(!Number.isFinite(nodeMass)||nodeMass<0)throw Error('Invalid nodal mass on '+n.id);
     massKg += nodeMass;
+    if(M)addPointMass(M,6*i,nodeMass,o.inertiaKgMm2??meta.inertiaKgMm2??[0,0,0],[0,0,0],true);
 
     DOF_KEYS.forEach((key, j) => {
       const d = 6 * i + j;
-      const f = (loads[key] ?? 0) + (j < 3 ? (nodeMass * g[j]) / 1000 + (thrust.loads.get(n.id)?.[j] ?? 0) : 0);
+      const f = (loads[key] ?? 0) + (j < 3 ? (nodeMass * g[j]) / 1000 + (thrust.loads.get(n.id)?.[j] ?? 0) : (thrust.moments.get(n.id)?.[j-3]??0));
       rhs[d] += f;
       mechanical[d] += f;
       spring[d] = springs[key] ?? 0;
+      if(!Number.isFinite(spring[d])||spring[d]<0||!Number.isFinite(f))throw Error('Invalid nodal load or spring on '+n.id);
       if ((o.restraint?.[key] ?? r[key]) === true || movement[key] !== undefined) {
         fixed.set(d, movement[key] ?? 0);
       }
     });
   });
 
-  const free = Array.from({ length: nd }, (_, i) => i).filter((i) => !fixed.has(i));
-  const tol = settings.pivotTolerance ?? 1e-13;
-  const solved = useSparse
-    ? solveSparseSystem(K, rhs, free, fixed, spring, { pivotTolerance: tol })
-    : solveDenseScaled(K, rhs, free, fixed, spring, tol);
-  const u = solved.u;
-  const physicalProduct = useSparse ? sparseMultiply(K, u) : mv(K, u);
-  const reaction = physicalProduct.map((v, i) => v - rhs[i]);
-  const supportReaction = reaction.map((v, i) => (fixed.has(i) ? v : -spring[i] * u[i]));
-  const freeResidualMax = free.reduce((m, i) => Math.max(m, Math.abs(reaction[i] + spring[i] * u[i])), 0);
-  const workDone = 0.5 * dot(free.map((i) => u[i]), free.map((i) => rhs[i]));
+  const solved=solveRigidReduced({K,rhs,fixed,spring,nodes,settings,useSparse,rigids});
+  const {u,free,reactions:supportReaction,residual:freeResidualMax,contact}=solved;
+  fixed=solved.fixed;
+  warnings.push(...contact.warnings);
+  const modal=modalOptions?(M&&solved.modalBasis?solveFrameModes({K,M,spring,useSparse,massSparse:true,basis:solved.modalBasis,nodes,contact,options:modalOptions}):{status:'PARTIAL',modes:[],warnings:['Modal physical DOF limit exceeded or constraint basis unavailable; static solution retained.']}):null;
+  const spectrum=settings.responseSpectrum?evaluateResponseSpectrum({modal,nodes,elements:els,spectrum:settings.responseSpectrum}):null;
+  const junctionResults=recoverJunctions(junctions.elements,u);
+  const workDone=Object.values(junctionResults).reduce((s,j)=>s+j.energyNmm,0)+els.reduce((total,e)=>{const local=mv(e.T,e.ix.map(i=>u[i])),elastic=dot(local,mv(e.kl,local))/2;
+    const EA=e.kl[0][0]*e.L,thermal=EA*e.strain*(local[6]-local[0]),initial=EA*e.strain*e.strain*e.L/2;
+    return total+elastic-thermal+initial;},0)+spring.reduce((s,k,i)=>s+k*u[i]*u[i]/2,0);
 
   const nodeResults = Object.fromEntries(nodes.map((n, i) => [n.id, {
     displacement: u.slice(6 * i, 6 * i + 6),
     reaction: supportReaction.slice(6 * i, 6 * i + 6),
     fixed: DOF_KEYS.filter((_, j) => fixed.has(6 * i + j)),
     springs: spring.slice(6 * i, 6 * i + 6),
+    contacts:contact.records.filter(c=>c.nodeId===n.id),
   }]));
 
   const elementResults = Object.fromEntries(els.map((e) => {
     const q = mv(e.kl, mv(e.T, e.ix.map((i) => u[i]))).map((v, i) => v - e.pl[i]);
     const sectionRecovery = recoverMemberSections({
-      lengthMm: e.L, endForces: q, distributedLoad: e.distributed, section: e.sec,
+      lengthMm: e.L, endForces: q, distributedLoad: e.distributed, section: {...e.sec,A:e.sec.recoveryArea??e.sec.A},
       bendingStressFactor: e.s.meta?.bendingStressFactor ?? settings.bendingStressFactors?.[e.s.type] ?? 1,
+      bendingFactors:e.s.meta?.bendFactors?{y:e.s.meta.bendFactors.sifOutOfPlane??e.s.meta.bendingStressFactor??1,z:e.s.meta.bendFactors.sifInPlane??e.s.meta.bendingStressFactor??1}:null,
     });
     return [e.s.id, {
       sectionRecovery,
       nominalMaxEquivalentStressMPa: sectionRecovery.governing.nominalEquivalentStressMPa,
       governingPositionMm: sectionRecovery.governing.positionMm,
-      type: e.s.type, lengthMm: e.L, localEndForces: q,
-      areaMm2: e.sec.A, inertiaMm4: e.sec.I, mass: e.mass, E_MPa: e.E, G_MPa: e.G, strain: e.strain,
+      id:e.s.id,type: e.s.type, lengthMm: e.L, localEndForces: q,distributedLoad:e.distributed,recoverySection:{A:e.sec.recoveryArea??e.sec.A,Z:e.sec.Z,odMm:e.sec.nominalOD,wallMm:e.sec.effectiveWall,nominalWallMm:e.sec.nominalWall},
+      areaMm2: e.sec.A, inertiaMm4: e.sec.I, EI:e.kl[5][5]*e.L/4,EIy:e.kl[4][4]*e.L/4,EIz:e.kl[5][5]*e.L/4,mass: e.mass, E_MPa: e.E, G_MPa: e.G, strain: e.strain, materialBasis: e.materialBasis,
     }];
   }));
 
@@ -137,17 +161,29 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
     methodId: 'SPATIAL_LINEAR_ELASTIC_FRAME',
     engineeringLevel: 'LINEAR_ELASTIC_FRAME',
     unitSystem: UNIT_CONTRACTS.METRIC_FRAME,
-    status: thrust.warnings.length ? 'PARTIAL' : 'CALCULATED',
+    status: incompleteWind || thrust.warnings.length || !contact.converged || Object.values(rigidMass).some(m=>m.steelKg==null) ? 'PARTIAL' : 'CALCULATED',
     workDone,
     loadScale: Math.max(maxLoad, massKg * 9.81, 1),
     residualMetrics: { freeResidualMax, globalEquilibrium: balance },
     warnings: [...new Set(warnings)],
     formulaIds: ['EULER_BERNOULLI_3D_12X12', 'SCALED_MIN_DEGREE_LDL', 'VON_MISES_SECTION_RECOVERY'],
     results: {
-      nodeResults, elementResults, totalMassKg: massKg,
+      nodeResults, elementResults,junctionResults,modal,spectrum,totalMassKg: massKg,
       freeResidualMax, globalEquilibrium: balance,
-      pressureThrusts: thrust.records,
+      pressureThrusts: thrust.records, contact,constraintReactions:solved.constraintReactions??{},rigidResults:Object.fromEntries(Object.entries(solved.rigidResults??{}).map(([id,r])=>[id,{...r,mass:rigidMass[id]}])),strainEnergyNmm:workDone,
       freeDof: free.length, totalDof: nd, solverStatistics: solved.statistics,
     },
   };
+}
+
+export function solveSpatialFrameKernel(geometry,settings={}){
+ const prepared=prepareComponentMesh(geometry,settings);
+ const out=solvePreparedSpatialFrame(prepared.geometry,{...settings,pressureGeometry:geometry});
+ out.warnings=[...new Set([...out.warnings,...prepared.warnings,...(geometry.warnings??[]),...(geometry.errors??[])])];
+ if(geometry.errors?.length)out.status='PARTIAL';
+ if(geometry.adapterMapping)out.results.adapterMapping=geometry.adapterMapping;
+ out.results.componentResults=collectComponentResults(out.results,prepared.map);
+ for(const [id,r] of Object.entries(out.results.rigidResults??{}))out.results.componentResults[id]={kind:'EXACT_RIGID_LINK',children:[id],nominalMaxEquivalentStressMPa:null,massKg:r.mass.totalKg,massBasis:r.mass.basis,massSource:r.mass.source};
+ out.results.componentMesh=prepared.map;
+ return out;
 }

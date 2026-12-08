@@ -1,0 +1,131 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { solveSpatialFrameKernel } from '../src/engine/frame/solveSpatialFrame.js';
+const near=(a,b,t=1e-7)=>assert.ok(Number.isFinite(a)&&Math.abs(a-b)<=t*Math.max(1,Math.abs(b)),a+' != '+b);
+const pipe={id:'S',type:'PIPE',startNodeId:'A',endNodeId:'B',diameter:219.1,thickness:8.18,material:'Carbon Steel'};
+const geom={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:3000,y:0,z:0}],segments:[pipe]};
+const settings={accelerationMmS2:[0,0,0],modulusMPa:200000,thermalStrain:0};
+test('spatial contact: active compression, lift-off, and Coulomb friction',()=>{
+ const run=(z,x,mu)=>solveSpatialFrameKernel(geom,{...settings,nodeOverrides:{B:{loads:{z,x}}},contacts:[{nodeId:'B',axis:'z',gapMm:0,frictionCoefficient:mu}]});
+ const down=run(-1000,100,0.2);near(down.results.contact.records[0].normalReactionN,1000);near(down.results.contact.records[0].frictionN[0],-100);near(down.results.nodeResults.B.displacement[0],0);
+ const sliding=run(-1000,500,0.2);near(sliding.results.contact.records[0].frictionN[0],-200);assert.equal(sliding.results.contact.records[0].mode,'SLIP');assert.ok(sliding.results.contact.converged);
+ const up=run(1000,0,0.2);near(up.results.contact.records[0].normalReactionN,0);assert.ok(up.results.contact.records[0].clearanceMm>0);
+ for(const res of [down,sliding,up])for(const v of res.results.globalEquilibrium)near(v,0,1e-5);
+});
+
+import { sectionForSegment,massForSegment } from '../src/engine/props/sectionProps.js';
+test('tapered reducer exact frustum mass and axial compliance',()=>{
+ const s={...pipe,type:'REDUCER',diameter:200,thickness:10,meta:{outletOdMm:100,outletWallMm:5}};
+ const L=3000,E=200000,P=1000,area1=Math.PI/4*(200**2-180**2),area2=area1/4;
+ const g={...geom,segments:[s]};
+ const res=solveSpatialFrameKernel(g,{...settings,nodeOverrides:{B:{loads:{x:P}}}});
+ near(res.results.nodeResults.B.displacement[0],P*L/(E*Math.sqrt(area1*area2)));
+ near(massForSegment(s,L,settings).steelKg,((area1+Math.sqrt(area1*area2)+area2)/3)*.003*7.85);
+ const uniform={...s,meta:{outletOdMm:200,outletWallMm:10}};
+ const t=solveSpatialFrameKernel({...geom,segments:[uniform]},{...settings,nodeOverrides:{B:{loads:{z:-1000}}}});
+ const plain=solveSpatialFrameKernel({...geom,segments:[{...uniform,type:'PIPE'}]},{...settings,nodeOverrides:{B:{loads:{z:-1000}}}});
+ near(t.results.nodeResults.B.displacement[2],plain.results.nodeResults.B.displacement[2]);
+});
+
+test('circular arc beam mesh converges to curved cantilever compliance',()=>{
+ const R=1000,E=200000,P=1000,OD=100,wall=5,A=Math.PI/4*(OD**2-(OD-2*wall)**2),I=Math.PI/64*(OD**4-(OD-2*wall)**4);
+ const arc={unit:'mm',nodes:[{id:'A',x:R,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:0,y:R,z:0}],segments:[{...pipe,type:'ELBOW',diameter:OD,thickness:wall,meta:{arc:{centerMm:[0,0,0],normal:[0,0,1],sweepRad:Math.PI/2},bendingFlexibility:1,bendingStressFactor:1}}]};
+ const expected=P*(R**3*(3*Math.PI/4-2)/(E*I)+R*Math.PI/4/(E*A));
+ const run=angle=>solveSpatialFrameKernel(arc,{...settings,arcMaxAngleDeg:angle,nodeOverrides:{B:{loads:{x:P}}}});
+ const coarse=run(15),fine=run(2);
+ assert.ok(Math.abs(fine.results.nodeResults.B.displacement[0]-expected)<Math.abs(coarse.results.nodeResults.B.displacement[0]-expected));
+ near(fine.results.nodeResults.B.displacement[0],expected,0.002);
+ near(fine.results.componentResults.S.lengthMm,R*Math.PI/2);
+ near(fine.results.componentResults.S.massKg,A*R*Math.PI/2*7850e-9);
+});
+
+import { solvePipingLoadCasesKernel } from '../src/engine/frame/loadCases.js';
+import { straightPipePressureDesign,pressureMembrane } from '../src/engine/props/pressureDesign.js';
+test('pressure equation and Lame stress reproduce closed-form thick cylinder',()=>{
+ const p=pressureMembrane({pressureMPa:2,odMm:200,wallMm:10});
+ near(p.axialClosedEndMPa,2*90**2/(100**2-90**2));
+ near(p.hoopInnerMPa,2*(100**2+90**2)/(100**2-90**2));
+ const d=straightPipePressureDesign({pressureMPa:2,odMm:200,allowableMPa:100,qualityFactor:1,weldStrengthFactor:1,coefficientY:.4,corrosionMm:1,millTolerancePct:12.5,nominalWallMm:5,source:'explicit test input'});
+ near(d.requiredNominalMm,(400/201.6+1)/.875);assert.equal(d.status,'PASSED');
+ assert.equal(straightPipePressureDesign({pressureMPa:2,odMm:200}).status,'MISSING_DATA');
+});
+test('independent load cases and signed displacement ranges',()=>{
+ const g={...geom,nodes:[geom.nodes[0],{...geom.nodes[1],restraint:'ANCHOR'}]};
+ const result=solvePipingLoadCasesKernel({geometry:g,baseSettings:{...settings,thermalStrain:.001},cases:[
+  {id:'COLD',category:'SUSTAINED',pressureMPa:0,allowableMPa:250,settings:{thermalEnabled:false}},
+  {id:'HOT',category:'OPERATING',pressureMPa:0,allowableMPa:250},
+ ],ranges:[{id:'EXP',from:'COLD',to:'HOT',allowableMPa:250}]});
+ near(result.results.cases.COLD.members.S.stressMPa,0);near(result.results.cases.HOT.members.S.stressMPa,200);
+ near(result.results.ranges.EXP.members.S.details.axialRangeMPa,200);
+ near(result.results.ranges.EXP.members.S.stressMPa,200);near(result.results.ranges.EXP.members.S.details.bendingTorsionRangeMPa,0);
+});
+
+import fs from 'node:fs';
+import { resolveComponentMass } from '../src/engine/props/componentMass.js';
+test('catalog component mass uses exact source and does not guess missing variants',()=>{
+ const rows=JSON.parse(fs.readFileSync('data/normalized/valves.json','utf8')).rows;
+ const id='VALVE|BUTTERFLY_WAFER|WAFER|NPS10|CL150|NA';
+ const row=resolveComponentMass({id:'S',meta:{catalogRowId:id}},rows);near(row.massKg,34.09);assert.equal(row.basis,'SOURCE_VALUE');
+ assert.equal(resolveComponentMass({meta:{catalogRowId:'missing'}},rows).massKg,null);
+ const actual=solveSpatialFrameKernel({...geom,segments:[{...pipe,type:'VALVE',meta:{catalogRowId:id}}]},{...settings,componentRows:rows});
+ near(actual.results.totalMassKg,34.09);assert.equal(actual.results.componentResults.S.massBasis,'SOURCE_VALUE');
+});
+
+test('rigid valve link transfers force and eccentric moment without penalty stiffness',()=>{
+ const g={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:1000,y:0,z:0},{id:'C',x:2000,y:0,z:0}],segments:[{...pipe,endNodeId:'B'},{id:'V',type:'VALVE',startNodeId:'B',endNodeId:'C',meta:{rigid:true,massKg:0,massCenterFraction:.5}}]};
+ const res=solveSpatialFrameKernel(g,{...settings,nodeOverrides:{C:{loads:{z:-1000}}}});
+ near(res.results.nodeResults.A.reaction[2],1000);near(res.results.nodeResults.A.reaction[4],-2000000);
+ const u=res.results.nodeResults.B.displacement,v=res.results.nodeResults.C.displacement;
+ near(v[2],u[2]-1000*u[4]);near(v[4],u[4]);near(res.results.rigidResults.V.forceAtRootN[2],-1000);near(res.results.rigidResults.V.momentAtRootNmm[1],1000000);
+ assert.equal(res.results.solverStatistics.reducedDof,12);
+});
+test('rigid component known off-axis COG transfers exact gravity wrench',()=>{
+ const g={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:1000,y:0,z:0}],segments:[{id:'V',type:'RIGID',startNodeId:'A',endNodeId:'B',meta:{massKg:100,massCenterFraction:.25,massCenterOffsetMm:[0,100,0]}}]};
+ const res=solveSpatialFrameKernel(g,{accelerationMmS2:[0,0,-10000]});
+ const r=res.results.nodeResults.A.reaction;near(r[2],1000);near(r[3],100000);near(r[4],-250000);near(res.results.totalMassKg,100);
+});
+
+import { networkCaseSpec,applyNetworkComponents } from '../pipetools/js/network3d/analysisInputs.js';
+test('UI case projection preserves explicit zeros and support settings',()=>{
+ const g=applyNetworkComponents(geom,{componentOverrides:{S:{massKg:0,bendingStressFactor:1.5}}});
+ const p=networkCaseSpec({contacts:[{nodeId:'B',axis:'z',sign:1,gapMm:0,frictionCoefficient:0}],cases:[{id:'OPE',category:'OPERATING',thermalEnabled:true,pressureMPa:0,fluidDensity:0,temperatureF:0,az:0}],range:{from:'',to:''}},g);
+ assert.equal(p.geometry.segments[0].meta.massKg,0);assert.equal(p.cases[0].settings.fluidDensityOverrideKgM3,0);assert.equal(p.cases[0].settings.tOperateOverrideF,0);assert.deepEqual(p.cases[0].settings.accelerationMmS2,[0,0,0]);assert.equal(p.baseSettings.nodeOverrides.B.restraint.z,false);
+});
+
+import { solveContinuousSpanKernel } from '../src/engine/screening/continuousSpan.js';
+import { spanCases } from '../pipetools/js/pipeSpan/spans.js';
+test('two equal spans use physical deflection and moment coefficients',()=>{
+ const r=solveContinuousSpanKernel({supports:[0,1000,2000].map((x,i)=>({siteId:'S'+i,chainageMm:x})),loads:[{startMm:0,endMm:2000,forceN:2000}],EINmm2:1e10});
+ const t=(1+Math.sqrt(33))/16,c=t/48-t**3/16+t**4/24;
+ near(r.maxDeflectionMm,c*1000**4/1e10);
+ const cases=spanCases({odMm:200},100,{youngsModulusNmm2:200000,allowableDeflectionMm:5,allowableStressNmm2:100},1000);
+ near(cases.twoSpanStressM,cases.simplyStressM);near(cases.continuousStressM/cases.twoSpanStressM,Math.sqrt(1.5));
+});
+
+
+test('IR pressure design rejects nonphysical bore and does not claim thick-wall capacity',()=>{
+ const base={pressureMPa:2,odMm:200,allowableMPa:100,qualityFactor:1,weldStrengthFactor:1,coefficientY:.4,corrosionMm:1,millTolerancePct:12.5,source:'supplied benchmark'};
+ const r=straightPipePressureDesign({...base,nominalWallMm:5});
+ near(r.requiredNominalMm,(400/201.6+1)/.875);near(r.pressureCapacityMPa,675/197.3);
+ assert.equal(r.status,'PASSED');
+ for(const wall of [0,-1,100,120,NaN]){const q=straightPipePressureDesign({...base,nominalWallMm:wall});assert.equal(q.status,'UNDEFINED');assert.equal(q.pressureCapacityMPa,null);}
+ const q=straightPipePressureDesign({...base,nominalWallMm:60});assert.equal(q.status,'PARTIAL');assert.equal(q.pressureCapacityMPa,null);
+ assert.equal(straightPipePressureDesign({...base,nominalWallMm:5,source:' '}).status,'PARTIAL');
+});
+test('IR incomplete component pack retains rows and retries missing source',async()=>{
+ const {loadComponentRows}=await import('../pipetools/js/loaders/componentLoader.js');
+ const {resetCache}=await import('../pipetools/js/loaders/cacheStore.js');
+ const original=globalThis.fetch;let missing=true;
+ const dbIndex={families:[{family:'PIPE',label:'Pipe',runtimeUrls:['./pack-a','./pack-b']}]};
+ resetCache();
+ try{
+  globalThis.fetch=async url=>url.endsWith('pack-b')&&missing?{ok:false,status:503}:{ok:true,json:async()=>({rows:[{id:url.endsWith('pack-b')?'B':'A',componentType:'PIPE'}]})};
+  const first=await loadComponentRows('PIPE',{dbIndex});assert.deepEqual(first.rows.map(r=>r.id),['A']);assert.equal(first.issues.length,1);assert.equal(first.metadata.expectedSourceCount,2);
+  missing=false;const second=await loadComponentRows('PIPE',{dbIndex});assert.deepEqual(second.rows.map(r=>r.id),['A','B']);assert.equal(second.issues.length,0);
+ }finally{globalThis.fetch=original;resetCache();}
+});
+test('IR selected pressure design with no factors remains explicitly requested',async()=>{
+ const {networkCaseSpec}=await import('../pipetools/js/network3d/analysisInputs.js');
+ const p=networkCaseSpec({cases:[{id:'P',pressureDesignEnabled:true}]},geom);
+ assert.deepEqual(p.cases[0].pressureDesign,{});
+});

@@ -1,3 +1,7 @@
+import {renderDynamicInputs,bindDynamicInputs,renderDynamicResults} from './dynamicInputs.js';
+import {applyJunctionEdits,advancedSolverInput,renderAdvancedInputs,bindAdvancedInputs,renderAdvancedResults} from './advancedInputs.js';
+import {renderBoundaryResults} from './boundaryInputs.js';
+import { applyNetworkComponents,networkFrameSettings,networkCaseSpec,networkCatalogRows,renderNetworkInputs,bindNetworkInputs,renderNetworkCaseResults,renderSupportResults } from './analysisInputs.js';
 import { createDefaultEngine, graphToCanonicalGeometry, projectRackLineToCanonical } from '../../../src/engine/index.js';
 import { classifyGeometryApplicability } from '../../../src/validation/index.js';
 import { escapeSvgText, isUnsafeSvg, svgEl } from '../svg/safe.js';
@@ -14,7 +18,7 @@ export function resolveNetwork3dGeometry(state) {
   if (n3.sourceMode === 'customJson') {
     try {
       const parsed = JSON.parse(n3.customJson || '{}');
-      return { geom: graphToCanonicalGeometry(parsed), error: null };
+      return { geom: graphToCanonicalGeometry(parsed,{assets:{pipeRows:state.pipeCatalogRows??[]}}), error: null };
     } catch (e) {
       return { geom: { unit: 'mm', nodes: [], segments: [] }, error: `Invalid JSON: ${e.message}` };
     }
@@ -27,7 +31,7 @@ export function resolveNetwork3dGeometry(state) {
   const geom = line ? projectRackLineToCanonical(line, {
     globalSettings: sd.globalSettings,
     widthMm: (dim?.W_ft ?? 10) * 304.8,
-    heightMm: Math.max(1500, (dim?.H_ft ?? 10) * 304.8),
+    heightMm: (dim?.H_ft ?? 10) * 304.8,
     assets,
   }) : null;
   return { geom: geom || { unit: 'mm', nodes: [], segments: [] }, error: line ? null : 'Add or select a line in Section Designer.' };
@@ -46,39 +50,43 @@ export function renderNetwork3dStrip(host, state, actions) {
     </select></label>
     <label>Solver Kernel <select class="seg-select" id="n3d-solver">
       <option value="spatial-frame-3d" ${n3.solverId === 'spatial-frame-3d' ? 'selected' : ''}>6-DOF Spatial Frame FEA</option>
-      <option value="gc3d-cantilever" ${n3.solverId === 'gc3d-cantilever' ? 'selected' : ''}>3D Guided Cantilever + SIF</option>
+      <option value="response-spectrum-3d" ${n3.solverId==='response-spectrum-3d'?'selected':''}>Response spectrum</option>
+      <option value="modal-frame-3d" ${n3.solverId==='modal-frame-3d'?'selected':''}>Modal analysis</option>
+      <option value="contact-history" ${n3.solverId==='contact-history'?'selected':''}>Contact history</option>
+      <option value="piping-load-cases" ${n3.solverId==='piping-load-cases'?'selected':''}>Piping load cases</option>
+      <option value="gc3d-cantilever" ${n3.solverId === 'gc3d-cantilever' ? 'selected' : ''}>Thermal Frame Screening</option>
       <option value="branch-screening" ${n3.solverId === 'branch-screening' ? 'selected' : ''}>Branch / Tee Screening</option>
       <option value="simplified-2d" ${n3.solverId === 'simplified-2d' ? 'selected' : ''}>2D Planar Screening</option>
     </select></label>
     <span class="chip">Shared src/engine + src/validation</span>
   </div></section>`;
-  host.querySelector('#n3d-source')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ sourceMode: e.target.value }));
+  host.querySelector('#n3d-source')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ sourceMode:e.target.value,selectedComponentId:null,contacts:undefined,componentOverrides:{},arcDrafts:{},pressureSurfaces:[],frameSettings:{},caseNodeOverrides:{},selectedBoundaryNodeId:null,junctionEdits:[],historySteps:[] }));
   host.querySelector('#n3d-solver')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ solverId: e.target.value }));
 }
 
 export function renderNetwork3dMain(state, actions, target = document.getElementById('module-stage') || document.getElementById('table-frame')) {
   if (!target) return;
   const n3 = state.network3d || { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '' };
-  const { geom, error } = resolveNetwork3dGeometry(state);
+  const resolved=resolveNetwork3dGeometry(state),error=resolved.error,geom=applyJunctionEdits(applyNetworkComponents(resolved.geom,n3),n3);
   const appCheck = classifyGeometryApplicability(geom);
   const solverId = n3.solverId || 'spatial-frame-3d';
-  const res = !error ? engine.runSolver(solverId, {
-    geometry: geom,
-    unit: 'mm',
-    nodes: geom.nodes,
-    segments: geom.segments,
-    params: { tOperate: state.sectionDesigner?.lines?.[0]?.tOperate ?? 300 },
-  }) : null;
+  const componentRows=networkCatalogRows(state,geom,actions.rerender);
+  const settings={...networkFrameSettings(n3,geom),componentRows};
+  const caseSpec=networkCaseSpec(n3,geom),input=advancedSolverInput(n3,caseSpec,settings,geom,solverId);
+  const res=!error?engine.runSolver(solverId,{...input,params:{tOperate:state.sectionDesigner?.lines?.[0]?.tOperate??300}},{assets:{componentRows}}):null;
+  const displayRes=solverId==='piping-load-cases'?Object.values(res?.results?.cases??{}).find(c=>c.frame)?.frame:solverId==='contact-history'?[...(res?.results?.steps??[])].reverse().find(s=>s.frame)?.frame:res;
 
   const customEditor = n3.sourceMode === 'customJson'
     ? `<section class="bundle-card"><h4>Canonical / AdapterGraph JSON Input</h4><textarea id="n3d-json" style="width:100%;height:110px;font-family:monospace;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px">${esc(n3.customJson || JSON.stringify(SAMPLE_ORTHO_3D, null, 2))}</textarea></section>`
     : '';
 
-  const svg = renderNetworkSvg(geom, res, state.sectionDesigner?.globalSettings?.allowableStressPsi ?? 20000);
+  const svg = renderNetworkSvg(geom, displayRes, state.sectionDesigner?.globalSettings?.allowableStressPsi ?? 20000);
   const preDiags = [...(appCheck.diagnostics || []), ...(res?.validation?.pre?.diagnostics || []), ...(res?.validation?.post?.diagnostics || []), ...(res?.diagnostics || [])];
   const diagRows = preDiags.map((d) => `<li><strong>[${esc(d.severity)}] ${esc(d.code)}</strong>: ${esc(d.message)}</li>`).join('');
-  const elRows = renderResultRows(res);
+  const elRows=solverId==='piping-load-cases'?renderNetworkCaseResults(res?.results):renderResultRows(displayRes);
+  const warningRows=[...(res?.warnings??[]),...(displayRes===res?[]:displayRes?.warnings??[])].map(w=>'<li>'+esc(w)+'</li>').join('');
 
+  const expanded=[...target.querySelectorAll('details[data-n3-section]')].filter(e=>e.open).map(e=>e.dataset.n3Section);
   target.innerHTML = `<div class="pipe-span-shell no-calculator-rail"><section class="pipe-span-main">
     <header class="pipe-span-header">
       <div><h3>3D Stress &amp; Network</h3><p>Topology class: <strong>${esc(appCheck.topologyClass)}</strong> · Eligible solvers: ${esc(appCheck.eligibleSolvers.join(', ') || 'none')}</p></div>
@@ -86,12 +94,20 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
     </header>
     <div class="pipe-span-scroll">
       ${customEditor}
+      ${renderNetworkInputs(n3,geom)}
+      ${renderAdvancedInputs(n3,geom,caseSpec.cases)}
+      ${renderDynamicInputs(n3)}
       <div style="background:#020617;border:1px solid var(--line);border-radius:10px;height:310px;overflow:hidden">${svg}</div>
+      ${warningRows?'<div class="sd-alert-banner"><ul>'+warningRows+'</ul></div>':''}
       ${diagRows ? `<div class="sd-alert-banner"><ul>${diagRows}</ul></div>` : ''}
-      <section class="bundle-card"><h4>Calculated Stress / Reaction Output</h4><div class="bundle-table-scroll">${elRows}</div></section>
+      <section class="bundle-card"><h4>Calculated Stress / Reaction Output</h4><div class="bundle-table-scroll">${elRows}</div>${renderSupportResults(displayRes?.results)}${renderBoundaryResults(displayRes?.results)}${renderAdvancedResults(displayRes?.results)}${renderDynamicResults(displayRes?.results)}${solverId==='contact-history'?renderAdvancedResults(res?.results):''}</section>
     </div>
   </section></div>`;
 
+  target.querySelectorAll('details[data-n3-section]').forEach(el=>{el.open=expanded.includes(el.dataset.n3Section);});
+  bindNetworkInputs(target,n3,geom,actions);
+  bindAdvancedInputs(target,n3,actions);
+  bindDynamicInputs(target,n3,actions);
   target.querySelector('#n3d-json')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ customJson: e.target.value }));
 }
 
@@ -108,7 +124,7 @@ function renderNetworkSvg(geom, res, allowPsi) {
   const vb = `${Math.min(...xs) - spanX * 0.14} ${Math.min(...ys) - spanY * 0.18} ${spanX * 1.28} ${spanY * 1.36}`;
   const u = Math.max(60, spanX * 0.015);
   const allowMPa = allowPsi * 0.00689476;
-  const feEls = res?.results?.elementResults || {};
+  const feEls = res?.results?.componentResults || res?.results?.elementResults || {};
   const gcLegs = Object.fromEntries((res?.results?.legResults || []).map((l) => [l.segmentId, l]));
 
   const linesHtml = segs.map((s) => {
@@ -117,9 +133,10 @@ function renderNetworkSvg(geom, res, allowPsi) {
     if (!a || !b) return '';
     const [x1, y1] = proj(a.x, a.y, a.z);
     const [x2, y2] = proj(b.x, b.y, b.z);
-    const ratio = feEls[s.id] ? feEls[s.id].nominalMaxEquivalentStressMPa / Math.max(1, allowMPa) : gcLegs[s.id]?.ratio ?? 0;
-    const stroke = ratio >= 1 ? '#ef4444' : ratio >= 0.75 ? '#f59e0b' : '#10b981';
-    return `<g><title>${escapeSvgText(`${s.id}: Ratio ${(ratio * 100).toFixed(1)}%`)}</title>${svgEl('line', { x1, y1, x2, y2, stroke, 'stroke-width': 2.6, 'vector-effect': 'non-scaling-stroke' })}</g>`;
+    const stress=feEls[s.id]?.nominalMaxEquivalentStressMPa;
+    const ratio=Number.isFinite(stress)?stress/Math.max(1,allowMPa):gcLegs[s.id]?.ratio??null;
+    const stroke = ratio===null?'#64748b':ratio >= 1 ? '#ef4444' : ratio >= 0.75 ? '#f59e0b' : '#10b981';
+    return `<g><title>${escapeSvgText(`${s.id}: ${ratio===null?'Stress unavailable':'Ratio '+(ratio*100).toFixed(1)+'%'}`)}</title>${svgEl('line', { x1, y1, x2, y2, stroke, 'stroke-width': 2.6, 'vector-effect': 'non-scaling-stroke' })}</g>`;
   }).join('');
 
   const nodesHtml = nodes.map((n) => {
@@ -139,7 +156,7 @@ function renderResultRows(res) {
     return `<table class="bundle-table"><thead><tr><th>Segment</th><th>Peak VM Stress</th><th>Critical Pos</th><th>Length</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
   if (r.legResults?.length) {
-    const rows = r.legResults.map((l) => `<tr><td class="mono sky">${esc(l.segmentId)}</td><td class="mono">${l.axis}</td><td class="mono">${l.forceLbf.toFixed(1)} lbf</td><td class="mono">${l.SE_psi.toFixed(0)} psi</td><td class="mono">${(l.ratio * 100).toFixed(1)}%</td></tr>`).join('');
+    const rows = r.legResults.map((l) => `<tr><td class="mono sky">${esc(l.segmentId)}</td><td class="mono">${l.axis}</td><td class="mono">${Number.isFinite(l.forceLbf)?l.forceLbf.toFixed(1):'—'} lbf</td><td class="mono">${Number.isFinite(l.SE_psi)?l.SE_psi.toFixed(0):'—'} psi</td><td class="mono">${(l.ratio * 100).toFixed(1)}%</td></tr>`).join('');
     return `<table class="bundle-table"><thead><tr><th>Segment</th><th>Axis</th><th>Force</th><th>SE</th><th>Ratio</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
   if (r.stats) {
