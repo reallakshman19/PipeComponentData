@@ -1,5 +1,6 @@
 import { applyMemberCatalogSection } from '../props/catalogSection.js';
-import { resolveComponentMass } from '../props/componentMass.js';
+import {resolveOwnedMasses} from './componentMassOwnership.js';
+import {parentMember,sliceSection} from '../adapters/memberPartition.js';
 import { weldingElbowFactors,B31J_ELBOW_METHOD } from '../props/bendFactors.js';
 import { cross,dot,resolveSegmentMechanics } from './stiffness3d.js';
 const vec=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
@@ -15,14 +16,19 @@ export function prepareComponentMesh(geometry,settings={}){
  const byId=new Map(nodes.map(n=>[n.id,n])),ids=new Set((geometry.segments??[]).map(s=>s.id));
  const reserve=(id,set)=>{if(set.has(id))throw Error('Generated mesh ID conflicts with source ID: '+id);set.add(id);return id;};
  const nodeIds=new Set(byId.keys());
- for(const source of geometry.segments??[]){
-  const resolved=applyMemberCatalogSection({...source,type:String(source.type??'PIPE').toUpperCase()},settings.componentRows??[]),original=resolved.member;
+ const originals=(geometry.segments??[]).map(source=>{
+  const member={...source,type:String(source.type??'PIPE').toUpperCase()},interval=member.meta?.sourceInterval;
+  const resolved=applyMemberCatalogSection(interval&&member.meta?.useCatalogSection===true?parentMember(member):member,settings.componentRows??[]);
+  const original=interval&&member.meta?.useCatalogSection===true?sliceSection(resolved.member,...interval):resolved.member;
   sourceSegments.push(original);warnings.push(...resolved.warnings);
-  incompleteMass ||= original.meta?.useCatalogSection===true&&original.meta.sectionSource?.basis!=='CATALOG_PIPE_SECTION';
-  const mass=resolveComponentMass(original,settings.componentRows??[]);
+  incompleteMass ||= original.meta?.useCatalogSection===true&&original.meta.sectionSource?.basis!=='CATALOG_PIPE_SECTION';return original;
+ });
+ const owned=resolveOwnedMasses(originals,byId,settings);warnings.push(...owned.warnings);
+ for(const original of originals){
+  const {mass,meta:ownedMeta}=owned.byMember.get(original.id);
   warnings.push(...mass.warnings);
   incompleteMass ||= mass.basis==='UNAVAILABLE';
-  const s={...original,type:String(original.type??'PIPE').toUpperCase(),meta:{...original.meta,massBasis:mass.basis,massSource:mass.source,massSourceRow:mass.sourceRow??null,massWeightKey:mass.weightKey??null,catalogRowId:mass.catalogRowId,massKg:mass.massKg??undefined,massKgPerM:mass.massKgPerM??undefined}};
+  const s={...original,type:String(original.type??'PIPE').toUpperCase(),meta:{...original.meta,...ownedMeta,massBasis:mass.basis,massSource:mass.source,massSourceRow:mass.sourceRow??null,massWeightKey:mass.weightKey??null,catalogRowId:mass.catalogRowId,massKg:mass.massKg??undefined,massKgPerM:mass.massKgPerM??undefined}};
   const meta=s.meta??{},type=String(s.type??'PIPE').toUpperCase(),a=byId.get(s.startNodeId),b=byId.get(s.endNodeId);
   if(!a||!b)throw Error('Missing endpoint for '+s.id);
   const arc=meta.arc;

@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {graphToCanonicalGeometry} from '../src/engine/adapters/graphToCanonical.js';
+import {prepareComponentMesh} from '../src/engine/frame/componentMesh.js';
+import {solveSpatialFrameKernel} from '../src/engine/frame/solveSpatialFrame.js';
+import {resolvePressureThrusts} from '../src/engine/frame/pressureThrust.js';
+const near=(a,b,t=1e-7)=>assert.ok(Math.abs(a-b)<=t*Math.max(1,Math.abs(b)),a+' != '+b);
+const settings={thermalEnabled:false,modulusMPa:200000,shearModulusMPa:80000,accelerationMmS2:[0,0,-10000],densityKgM3:7850};
+const fixture=(type='REDUCER',meta={})=>({unit:'mm',components:[{id:'C',type,normalized:{material:'Carbon Steel'},derived:{dimensions:{odMm:100,wallMm:5,smallEndOdMm:50,smallEndWallMm:10}},meta}],anchors:[{id:'A',point:[0,0,0],restraint:'ANCHOR'},{id:'B',point:[1000,0,0]}],ports:[],segments:[{id:'S',componentId:'C',startAnchorId:'A',endAnchorId:'B'}],supports:[]});
+const support=(id,stationMm,extra={})=>({id,hostCandidates:[{segmentId:'S',stationMm}],...extra});
+const reducerMass=11.919726126495274,firstMoment=5805.728673680887;
+test('PS-A reducer volume and first moment across 1, 2, 4 subdivisions and dense/sparse',()=>{
+ for(const n of [1,2,4]){
+  const f=fixture();f.supports=Array.from({length:n-1},(_,i)=>support('Q'+i,1000*(i+1)/n));
+  const before=JSON.stringify(f),g=graphToCanonicalGeometry(f);assert.equal(JSON.stringify(f),before);assert.equal(g.segments.length,n);
+  for(let i=0;i<n;i++){near(g.segments[i].diameter,100-50*i/n);near(g.segments[i].meta.outletOdMm,100-50*(i+1)/n);near(g.segments[i].thickness,5+5*i/n);}
+  for(const linearSolver of ['dense','sparse']){
+   const r=solveSpatialFrameKernel(g,{...settings,linearSolver});
+   near(r.results.totalMassKg,reducerMass);near(r.results.nodeResults.A.reaction[2],10*reducerMass);near(r.results.nodeResults.A.reaction[4],-10*firstMoment);assert.ok(r.results.globalEquilibrium.every(x=>Math.abs(x)<1e-5));
+  }
+ }
+});
+test('PS-A parallel supports: analytic displacement and signed owner reactions independent of input order',()=>{
+ const f=fixture('PIPE',{massKg:0});f.supports=[support('K1',1000,{springs:{z:100}}),support('K2',1000,{springs:{z:200}})];f.anchors[1].meta={loads:{z:-1000}};
+ const answer=[];for(const supports of [f.supports,[...f.supports].reverse()]){
+  const g=graphToCanonicalGeometry({...f,supports});assert.equal(g.nodes.find(n=>n.id==='B').meta.springs.z,300);
+  const r=solveSpatialFrameKernel(g,{...settings,accelerationMmS2:[0,0,0]});
+  const d=r.results.nodeResults.B.displacement[2],k=3*200000*Math.PI/64*(100**4-90**4)/1000**3;
+  near(d,-1000/(k+300));const w=r.results.boundaryOwnerReactions.B;near(w.owners.find(o=>o.id==='K1').reaction[2],-100*d);near(w.owners.find(o=>o.id==='K2').reaction[2],-200*d);near(w.unallocatedReaction[2],0);answer.push(d);
+ }near(answer[0],answer[1]);
+});
+test('PS-A exact catalog mass is not duplicated by computational split; zero retained',()=>{
+ const f=fixture('VALVE',{catalogRowId:'VALVE|GATE|SYNTHETIC'}),rows=[{id:'VALVE|GATE|SYNTHETIC',componentType:'VALVE',weights:{weightKg:{value:20,basis:'SOURCE_VALUE'}},source:'synthetic exact catalog input'}];
+ for(const n of [1,2,4]){
+  f.supports=Array.from({length:n-1},(_,i)=>support('Q'+i,1000*(i+1)/n));
+  const g=graphToCanonicalGeometry(f),p=prepareComponentMesh(g,{componentRows:rows});
+  near(p.geometry.segments.reduce((a,s)=>a+s.meta.massKg,0),20);assert.ok(p.geometry.segments.every(s=>s.meta.massBasis==='SOURCE_VALUE'&&s.meta.massSource===rows[0].source));
+  const r=solveSpatialFrameKernel(g,{...settings,componentRows:rows});near(r.results.totalMassKg,20);near(r.results.nodeResults.A.reaction[2],200);near(r.results.nodeResults.A.reaction[4],-100000);
+ }
+ f.components[0].meta.massKg=0;const p=prepareComponentMesh(graphToCanonicalGeometry(f),{componentRows:rows});assert.ok(p.geometry.segments.every(s=>s.meta.massKg===0));
+});
+test('PS-A connected mismatch preserves native coordinates; explicit tolerance and immutability',()=>{
+ const f=fixture('PIPE');f.components.push({...f.components[0],id:'D'});f.anchors.push({id:'X',point:[1400,0,0]},{id:'Y',point:[2000,0,0]});f.segments.push({id:'S2',componentId:'D',startAnchorId:'X',endAnchorId:'Y'});f.ports=[{id:'p',anchorId:'B',connectsTo:'q'},{id:'q',anchorId:'X',connectsTo:'p'}];
+ const before=JSON.stringify(f),g=graphToCanonicalGeometry(f);assert.equal(g.nodes.length,4);assert.equal(g.nodes.find(n=>n.id==='X').x,1400);assert.equal(g.adapterMapping.unresolvedConnections[0].gapMm,400);assert.equal(JSON.stringify(f),before);
+ f.anchors.find(n=>n.id==='X').point[0]=1000.5;assert.equal(graphToCanonicalGeometry(f,{connectionToleranceMm:1}).nodes.length,3);assert.equal(graphToCanonicalGeometry(f,{connectionToleranceMm:0}).nodes.length,4);
+});
+test('PS-A original pressure port and computational alias have one owner',()=>{
+ const f=fixture();f.supports=[support('Q',500)];const g=graphToCanonicalGeometry(f),p=prepareComponentMesh(g,settings),index=new Map(g.nodes.map((n,i)=>[n.id,i]));
+ const v=resolvePressureThrusts({pressureMPa:2,pressureSurfaces:[{id:'p',kind:'CLOSED_END',segmentId:'S',end:'END'},{id:'duplicate',kind:'CLOSED_END',segmentId:'S:part:2',end:'END'}]},index,3,p.pressureGeometry);
+ near(v.loads.get('B')[0],2*Math.PI*30**2/4);assert.equal(v.records.length,1);assert.ok(v.warnings.some(x=>x.includes('duplicate omitted')));
+});

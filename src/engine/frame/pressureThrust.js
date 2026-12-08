@@ -4,7 +4,8 @@ const xyz=n=>[n.x,n.y,n.z],sub=(a,b)=>a.map((v,i)=>v-b[i]),add=(a,b)=>a.map((v,i
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const unit=v=>vec(v)&&Math.hypot(...v)>0?mul(v,1/Math.hypot(...v)):null;
 function portData(spec,geometry){
- const s=geometry.segments?.find(x=>x.id===spec.segmentId);
+ const childId=geometry.adapterMapping?.segmentPorts?.[spec.segmentId]?.[spec.end]??spec.segmentId;
+ const s=geometry.segments?.find(x=>x.id===childId);
  if(!s||!['START','END'].includes(spec.end))throw Error('Select an existing segment and START or END.');
  const a=geometry.nodes?.find(x=>x.id===s.startNodeId),b=geometry.nodes?.find(x=>x.id===s.endNodeId),end=spec.end==='END',node=end?b:a;
  if(!a||!b)throw Error('Pressure port endpoints missing.');
@@ -18,7 +19,7 @@ function portData(spec,geometry){
  const bore=spec.boreMm??(finite(od)&&finite(wt)?od-2*wt:null);
  const area=spec.effectiveAreaMm2??(finite(bore)&&bore>0?Math.PI*bore*bore/4:null);
  if(!(finite(area)&&area>0))throw Error('Positive nominal bore or effective pressure area required.');
- return {nodeId:node.id,pointMm:xyz(node),normal,areaMm2:area,basis:spec.effectiveAreaMm2!=null?'EXPLICIT_EFFECTIVE_AREA':spec.boreMm!=null?'EXPLICIT_BORE':'NOMINAL_PIPE_BORE'};
+ return {nodeId:node.id,portKey:s.id+':'+spec.end,pointMm:xyz(node),normal,areaMm2:area,basis:spec.effectiveAreaMm2!=null?'EXPLICIT_EFFECTIVE_AREA':spec.boreMm!=null?'EXPLICIT_BORE':'NOMINAL_PIPE_BORE'};
 }
 export function resolvePressureThrusts(settings={},nodeIndex=new Map(),dims=3,geometry={}){
  const loads=new Map(),moments=new Map(),records=[],warnings=[],ids=new Set(),claimedPorts=new Set();
@@ -39,7 +40,7 @@ export function resolvePressureThrusts(settings={},nodeIndex=new Map(),dims=3,ge
    if(!finite(P)||P<0)throw Error('Nonnegative pressure in MPa required.');
    let target,force,moment,detail,keys=[];
    if(s.kind==='CLOSED_END'){
-    const p=portData(s,geometry);target=p.nodeId;force=mul(p.normal,P*p.areaMm2);moment=[0,0,0];detail=p;keys=[s.segmentId+':'+s.end];
+    const p=portData(s,geometry);target=p.nodeId;force=mul(p.normal,P*p.areaMm2);moment=[0,0,0];detail=p;keys=[p.portKey];
     if(s.nodeId!=null&&s.nodeId!==target)throw Error('Closed-end node does not match selected port.');
     const degree=geometry.segments?.filter(e=>e.startNodeId===target||e.endNodeId===target).length+(geometry.junctions??[]).filter(j=>j.startNodeId===target||j.endNodeId===target).length;
     if(degree!==1&&s.allowInternalBoundary!==true)throw Error('Closed-end port is not a terminal; explicit internal pressure boundary confirmation required.');
@@ -55,7 +56,7 @@ export function resolvePressureThrusts(settings={},nodeIndex=new Map(),dims=3,ge
      const p=portData(port,geometry),pressure=port.pressureMPa??P;
      if(!finite(pressure)||pressure<0)throw Error('Invalid control-volume port pressure.');
      const f=mul(p.normal,-pressure*p.areaMm2);
-     force=add(force,f);moment=add(moment,cross(sub(p.pointMm,xyz(node)),f));detail.push({...p,pressureMPa:pressure,forceN:f});keys.push(port.segmentId+':'+port.end);
+     force=add(force,f);moment=add(moment,cross(sub(p.pointMm,xyz(node)),f));detail.push({...p,pressureMPa:pressure,forceN:f});keys.push(p.portKey);
     }
    }else throw Error('Unknown pressure surface kind.');
    if(!nodeIndex.has(target))throw Error('Target node is missing.');

@@ -1,4 +1,6 @@
 import { resolveCatalogPipe } from '../props/catalogBridge.js';
+import {partitionMember} from './memberPartition.js';
+import {addBoundaryOwner} from './boundaryOwnership.js';
 const finite=Number.isFinite;
 const xyz=p=>Array.isArray(p)?p:[p?.x,p?.y,p?.z];
 const vec=p=>Array.isArray(p)&&p.length===3&&p.every(finite);
@@ -15,18 +17,26 @@ const isAnchor=n=>String(n?.restraint??n?.type??'').toUpperCase()==='ANCHOR';
 const explicitRestraint=n=>({...isAnchor(n)?Object.fromEntries(restraintKeys.map(k=>[k,true])):{},...n?.meta?.sketcherSupport?.restraint,...(typeof n?.restraint==='object'?n.restraint:{})});
 function adaptGraph(source,defaults){
  const scale=scaleFor(source.units?.coordinates??source.unit);
- const warnings=[],errors=[],nodes=new Map(),segments=[],junctions=[],anchorAliases={},componentMembers={},supportNodes={};
- const result=()=>({unit:'mm',nodes:[...nodes.values()],segments,junctions,adapterMapping:{anchorAliases,componentMembers,supportNodes},warnings,errors});
+ const warnings=[],errors=[],nodes=new Map(),segments=[],junctions=[],anchorAliases={},componentMembers={},supportNodes={},segmentPorts={},unresolvedConnections=[],ownerSpecs=new Map();
+ const result=()=>({unit:'mm',nodes:[...nodes.values()],segments,junctions,adapterMapping:{anchorAliases,componentMembers,supportNodes,segmentPorts,unresolvedConnections},warnings,errors});
  if(!scale){errors.push('Unsupported coordinate unit '+source.units?.coordinates);return result();}
  const comp=new Map(source.components.map(c=>[c.id,c])),anchor=new Map(),ports=new Map((source.ports??[]).map(p=>[p.id,p]));
  for(const a of source.anchors??[]){const p=xyz(a.point);if(vec(p))anchor.set(a.id,{...a,p:p.map(v=>v*scale)});else errors.push('Invalid anchor coordinates: '+a.id);}
  const parent=new Map([...anchor.keys()].map(k=>[k,k]));
+ const requestedTolerance=defaults.connectionToleranceMm??source.adapter?.connectivity?.toleranceMm??source.connectionToleranceMm;
+ const tolerance=finite(requestedTolerance)&&requestedTolerance>=0?requestedTolerance:0;
+ if(requestedTolerance!=null&&tolerance!==requestedTolerance)warnings.push('Invalid connection tolerance; exact coincidence only.');
+ const clusters=new Map([...anchor.keys()].map(k=>[k,[k]]));
  function root(k){if(!parent.has(k))return null;let r=k;while(parent.get(r)!==r)r=parent.get(r);while(parent.get(k)!==k){const n=parent.get(k);parent.set(k,r);k=n;}return r;}
- const connect=(a,b)=>{let x=root(a),y=root(b);if(x===null||y===null){errors.push('Missing connected anchor: '+a+' / '+b);return;}if(x!==y){if(x.localeCompare(y)>0)[x,y]=[y,x];parent.set(y,x);}};
+ const connect=(a,b)=>{let x=root(a),y=root(b);if(x===null||y===null){errors.push('Missing connected anchor: '+a+' / '+b);return;}if(x===y)return;
+  const xs=clusters.get(x),ys=clusters.get(y),gap=Math.max(...xs.flatMap(i=>ys.map(j=>dist(anchor.get(i).p,anchor.get(j).p))));
+  if(gap>tolerance){unresolvedConnections.push({anchorIds:[a,b],gapMm:dist(anchor.get(a).p,anchor.get(b).p),clusterGapMm:gap,toleranceMm:tolerance});warnings.push('Connected ports '+a+' / '+b+' exceed physical tolerance; native coordinates kept distinct.');return;}
+  if(x.localeCompare(y)>0)[x,y]=[y,x];parent.set(y,x);clusters.set(x,[...xs,...ys]);clusters.delete(y);
+ };
  // Only declared reciprocal connections are joined; coincident unconnected terminals stay separate.
- for(const p of ports.values()){const q=ports.get(p.connectsTo);if(!q)continue;
+ for(const p of [...ports.values()].sort((a,b)=>String(a.id).localeCompare(String(b.id)))){const q=ports.get(p.connectsTo);if(!q)continue;
   if(q.connectsTo!==p.id){warnings.push('Nonreciprocal port connection ignored: '+p.id);continue;}
-  connect(p.anchorId,q.anchorId);
+  if(String(p.id).localeCompare(String(q.id))<0)connect(p.anchorId,q.anchorId);
  }
  const groups=new Map();
  for(const a of anchor.values()){const id=root(a.id);if(!groups.has(id))groups.set(id,[]);groups.get(id).push(a);anchorAliases[a.id]=id;}
@@ -34,8 +44,9 @@ function adaptGraph(source,defaults){
  function useAnchor(id){const key=anchorAliases[id],group=groups.get(key);if(!group?.length)return null;
   const p=anchor.get(key).p,maxGap=Math.max(...group.map(a=>dist(p,a.p)));
   if(maxGap>0)warnings.push('Connected anchor coordinates reconciled to '+key+'; maximum shift '+maxGap+' mm.');
-  const n=addNode(key,p,{sourceAnchorIds:group.map(a=>a.id).sort()});
-  const restraint=Object.assign({},...group.map(explicitRestraint));if(Object.keys(restraint).length)n.meta.sketcherSupport={restraint};
+  if(nodes.has(key))return nodes.get(key);
+  const n=addNode(key,p,{sourceAnchorIds:group.map(a=>a.id).sort(),sourceAnchorPointsMm:Object.fromEntries(group.map(a=>[a.id,[...a.p]]))});
+  for(const a of group.sort((x,y)=>String(x.id).localeCompare(String(y.id))))addBoundaryOwner(n,{id:a.id,kind:'ANCHOR',restraint:explicitRestraint(a),springs:a.meta?.springs,movement:a.meta?.movement,loads:a.meta?.loads,massKg:a.meta?.massKg,contacts:a.meta?.contacts},warnings);
   return n;
  }
  function properties(c,seg){
@@ -43,7 +54,8 @@ function adaptGraph(source,defaults){
   const od=numeric(m.od_mm??d.odMm??d.largeEndOdMm??seg.diameter)??(!pipe.missing?pipe.odMm:defaults.odMm);
   const wall=numeric(m.wall_mm??d.wallMm??seg.thickness)??(!pipe.missing?pipe.wallMm:defaults.wallMm);
   const source=c.derived?.pipeData??{};
-  const meta={...m,sourceComponentId:c.id,sourceSegmentId:seg.id,sourceAnchorIds:[seg.startAnchorId,seg.endAnchorId],catalogBasis:source,od_mm:od,wall_mm:wall};
+  const segmentOwned=['massKg','massKgPerM','catalogRowId'].some(k=>Object.hasOwn(seg.meta??{},k)),massOwnerId=segmentOwned?'segment:'+seg.id:'component:'+c.id;
+  const meta={...m,sourceComponentId:c.id,sourceSegmentId:seg.id,massOwnerId,sourceAnchorIds:[seg.startAnchorId,seg.endAnchorId],catalogBasis:source,od_mm:od,wall_mm:wall};
   const weight=numeric(d.weightKg);
   if(weight!==undefined&&meta.massKg==null&&source.source){meta.massKg=weight;meta.massSource=source.source;meta.massBasis='ENRICHED_SOURCE';}
   if(meta.densityKgM3==null&&numeric(d.materialDensityKgM3)!==undefined)meta.densityKgM3=numeric(d.materialDensityKgM3);
@@ -52,6 +64,7 @@ function adaptGraph(source,defaults){
   const material=c.normalized?.material??c.rawAttributes?.material??defaults.material;
   if(!material)warnings.push(c.id+': material not supplied; existing frame family screening basis applies unless overridden.');
   if(!(od>0&&wall>0&&2*wall<od)&&meta.rigid!==true&&type!=='RIGID')warnings.push(c.id+': pipe section unavailable; supply exact catalog or section dimensions.');
+  if(!ownerSpecs.has(massOwnerId))ownerSpecs.set(massOwnerId,Object.fromEntries(['massKg','massKgPerM','catalogRowId','catalogWeightKey','massBasis','massSource','massSourceRow','massWeightKey'].filter(k=>meta[k]!=null).map(k=>[k,meta[k]])));
   return {type,material,diameter:od,thickness:wall,meta};
  }
  const supportBySegment=new Map();
@@ -68,7 +81,13 @@ function adaptGraph(source,defaults){
   const pa=[a.x,a.y,a.z],pb=[b.x,b.y,b.z],L=dist(pa,pb),d=sub(pb,pa);
   if(!(L>0)){errors.push('Zero-length member '+seg.id);continue;}
   const props=properties(c,seg),cuts=[{t:0,node:a},{t:1,node:b}];
-  const findCut=t=>{const old=cuts.find(x=>Math.abs(x.t-t)*L<1e-6);if(old)return old.node;const n=addNode(seg.id+':station:'+t.toPrecision(12),lerp(pa,pb,t),{sourceSegmentId:seg.id,stationMm:t*L});cuts.push({t,node:n});return n;};
+  props.meta.sourceStartNodeId=a.id;props.meta.sourceEndNodeId=b.id;
+  const arc=props.meta.arc;let at=t=>lerp(pa,pb,t),stationLength=L;
+  if(arc&&vec(arc.centerMm)&&vec(arc.normal)&&Math.hypot(...arc.normal)>0&&finite(arc.sweepRad)){
+   const axis=arc.normal.map(v=>v/Math.hypot(...arc.normal)),u=sub(pa,arc.centerMm),v=[axis[1]*u[2]-axis[2]*u[1],axis[2]*u[0]-axis[0]*u[2],axis[0]*u[1]-axis[1]*u[0]];
+   at=t=>arc.centerMm.map((q,i)=>q+u[i]*Math.cos(t*arc.sweepRad)+v[i]*Math.sin(t*arc.sweepRad));stationLength=Math.hypot(...u)*Math.abs(arc.sweepRad);props.meta.physicalLengthMm=stationLength;
+  }
+  const findCut=t=>{const old=cuts.find(x=>Math.abs(x.t-t)*stationLength<1e-6);if(old)return old.node;const n=addNode(seg.id+':station:'+t.toPrecision(12),at(t),{sourceSegmentId:seg.id,stationMm:t*stationLength});cuts.push({t,node:n});return n;};
   if(props.type==='TEE'&&seg.type==='TEE_MAIN_RUN'){
    const branches=(source.ports??[]).filter(p=>p.componentId===c.id&&String(p.role).includes('BRANCH'));
    for(const p of branches){const bn=useAnchor(p.anchorId);if(!bn)continue;
@@ -79,27 +98,29 @@ function adaptGraph(source,defaults){
     let branchStart=junction;
     const compliance=props.meta.branchJunction;
     if(compliance){const id=seg.id+':junction:'+p.id;branchStart=addNode(id+':branch-side',[junction.x,junction.y,junction.z],{sourceComponentId:c.id});junctions.push({...compliance,id,startNodeId:junction.id,endNodeId:branchStart.id,axis:compliance.axis??sub(bp,[junction.x,junction.y,junction.z]),planeNormal:compliance.planeNormal});}
-    addMember(seg.id+':branch:'+p.id,branchStart,bn,{...props,diameter:branchOd,thickness:branchWall,meta:{...props.meta,od_mm:branchOd,wall_mm:branchWall,massKg:undefined,branch:true,arc:undefined}});
+    addMember(seg.id+':branch:'+p.id,branchStart,bn,{...props,diameter:branchOd,thickness:branchWall,meta:{...props.meta,od_mm:branchOd,wall_mm:branchWall,pipe:undefined,massKg:undefined,branch:true,arc:undefined,physicalLengthMm:undefined,useCatalogSection:false}});
     warnings.push(c.id+': tee junction projected to run centreline; '+(compliance?'supplied joint stiffness used; local stress requires sourced influence coefficients.':'local junction compliance and stress not represented.'));
    }
   }
   for(const {s,h} of supportBySegment.get(seg.id)??[]){
    const station=numeric(h.stationMm);
-   if(station===undefined||station< -1e-6||station>L+1e-6){warnings.push(s.id+': invalid host station; support not applied.');continue;}
-   const n=findCut(clamp(station/L));supportNodes[s.id]=n.id;
-   const r=s.restraint??{},meta=n.meta;
-   meta.supportIds=[...(meta.supportIds??[]),s.id];
-   meta.sketcherSupport={...meta.sketcherSupport,restraint:{...meta.sketcherSupport?.restraint,...r}};
-   if(s.springs)meta.springs={...meta.springs,...s.springs};
-   if(s.contacts)meta.contacts=[...(meta.contacts??[]),...s.contacts];
-   if(!Object.values(r).some(Boolean)&&!s.springs&&!s.contacts)warnings.push(s.id+': geometric attachment retained; restraint directions not provided.');
+   if(station===undefined||station< -1e-6||station>stationLength+1e-6){warnings.push(s.id+': invalid host station; support not applied.');continue;}
+   const n=findCut(clamp(station/stationLength));supportNodes[s.id]=n.id;
+   const o=defaults.supportOverrides?.[s.id]??{},r=o.restraint??s.restraint??{},springs=o.springs??s.springs,contact=o.contact??s.contact,contacts=o.contacts??s.contacts??(contact?[contact]:undefined);
+   n.meta.supportIds=[...new Set([...(n.meta.supportIds??[]),s.id])].sort();
+   addBoundaryOwner(n,{id:s.id,kind:'SUPPORT',restraint:r,springs,movement:o.movement??s.movement,contacts},warnings);
+   if(!Object.values(r).some(Boolean)&&!springs&&!contacts)warnings.push(s.id+': geometric attachment retained; restraint directions not provided.');
   }
   cuts.sort((a,b)=>a.t-b.t);
-  for(let i=1;i<cuts.length;i++){const x=cuts[i-1],y=cuts[i],fraction=y.t-x.t,meta={...props.meta};
-   if(cuts.length>2&&meta.massKg!=null)meta.massKg*=fraction;
-   addMember(cuts.length===2?seg.id:seg.id+':part:'+i,x.node,y.node,{...props,meta});
+  const childIds=[];
+  for(let i=1;i<cuts.length;i++){const x=cuts[i-1],y=cuts[i],id=cuts.length===2?seg.id:seg.id+':part:'+i;
+   addMember(id,x.node,y.node,cuts.length===2?props:partitionMember(props,x.t,y.t));childIds.push(id);
   }
+  segmentPorts[seg.id]={START:childIds[0],END:childIds.at(-1)};
  }
+ const groupsByOwner=new Map();
+ for(const s of segments){const id=s.meta.massOwnerId;if(!groupsByOwner.has(id))groupsByOwner.set(id,[]);groupsByOwner.get(id).push(s);}
+ for(const [id,members] of groupsByOwner)if(members.length>1){const spec=ownerSpecs.get(id)??{};for(const s of members){s.meta={...s.meta,massOwnerSpec:{...spec}};delete s.meta.massKg;delete s.meta.massKgPerM;}}
  return result();
 }
 export function graphToCanonicalGeometry(source={},defaults={}){

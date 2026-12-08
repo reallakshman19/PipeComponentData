@@ -8,12 +8,12 @@
 | Branch | fix/engineering-foundation-batch-a |
 | Base | d8b1e1a55c3105e5cce4d67b020c247b55fc4c0e |
 | Reviewed HEAD | 981575621cebf9c1e96fca6e8b1f7b90328a643a |
-| Current HEAD | Documentation-only commit containing this report; engineering evidence bound to reviewed HEAD above |
-| Stage | OnBoard IR Stage 1 + bounded Stage 2 posted; production correction not authorized |
-| Engineering | Four confirmed source-function defects; partial helper support; integrated acceptance unverified |
-| Validation | Exact reviewed head: 0 workflow runs, 0 check runs; Node/browser and full three-route verification NOT_RUN |
+| Current HEAD | PS-A contributor commit containing this report; exact SHA in Git history |
+| Stage | PS-A contributor implementation; integrated execution pending |
+| Engineering | ISS-007–010 corrected in source; isolated checks passed; integrated acceptance unverified |
+| Validation | Source-function falsifiers executed; integrated tests wired into existing CI; Node/browser NOT_RUN |
 | Blocker | Full dependency execution exceeded tool call limit; Windows D: Chromium and licensed Owner input not available; read-only engineering role |
-| Next action | Owner authorization for consolidated PS-A/PS-B; reconcile 73 Main-only commits before engineering edits |
+| Next action | Reconcile exact-head CI and distinct Main architecture; complete PS-A convergence and PS-B |
 ### Handover in 60 seconds
 Existing shared frame solver retained. Stage 1 and Stage 2 native receipts below. Four new confirmed defects: tapered split COG, coincident support spring ownership, duplicate catalog component mass, and coordinate mutation at mismatched connected ports. Main diverged 73 commits behind / 65 ahead at reviewed candidate. No production changes by this reviewer. Exact-head CI and integrated execution unverified. Next: authorized consolidated PS-A then PS-B; preserve Main advances and current advanced functions.
 ## 1. Mission and Engineering Intent
@@ -60,3 +60,18 @@ ISS-005: reducer gravity and wind previously uniform, losing physical first mome
 **Existing ISS-001–006 reconciliation:** ISS-001 moment aliases and explicit zero passed isolated source check; ISS-002 zero explicit mass rate passed resolver check; ISS-003/004 uppercase and finite stiffness source inspected, runtime NOT_RUN; ISS-005 isolated polynomial F=-200 N / My=2500 Nmm passed and frustum formula correct unsplit; ISS-007 disproves split invariance; ISS-006 partial, ISS-009 disproves complete source mass ownership. Reciprocal connected/unconnected incidence (3 vs 4 nodes), explicit pressure port duplicate omission, and nozzle translation (Fz=-1000 N, My=800000 Nmm) passed isolated source functions. No full kernel run: dependency retrieval exceeded tool call cap. No Node suite, full UI/browser, mesh convergence, or owner-source run. Exact-head Actions and check-run count 0; combined status pending, no statuses. Prior CI not accepted as current evidence.
 
 **Next two substantial actions, after Owner authorization:** PS-A consolidate ISS-007–010 and all affected predecessor mechanics, preserve six component families, test both dense/sparse and ≥3 discretizations with signed force/moment balance, 3 critical + 2 general falsifiers; before code edits reconcile current Main vs PR and preserve advances. PS-B reconcile all three actual application routes, five load categories, six reaction components, stress equation/allowable applicability and four CI workflows; Windows D:\\ Chromium if available. These outrank micro-fixes or a rewrite because all four failures share physical ownership and canonical projection. No merge authorized. Status: Stage 1/2 native return POSTED; production correction awaiting separate Owner authority; reviewer evidence is scoped and not Owner acceptance.
+
+
+## PS-A contributor cycle — physical ownership (2026-12-08)
+Owner authorized continuation after review; CONTRIBUTOR, post-change checks SELF_REVIEW. Prior head 15474cae8fe8318974e297e022b02f7998d13ea6; Main at start 59c6e57baf415574d351fb21525ddd22d5e92d8f, 77 Main-only / 66 candidate-only commits. Main uses adapterGraphCompiler and memberAssembly/contactPath. Adopted configurable connection tolerance principle; retained richer candidate mass/support/pressure/tapered/dynamic logic. Full Main reconciliation, arc derivation, rigid end offsets, worker and path-contact integration remain open.
+
+| ID | Status | Evidence |
+|---|---|---|
+| ISS-007 | IMPLEMENTED; isolated validated | 1/2/4 taper subdivisions each 11.9197261265 kg and first moment 5805.72867368 kg mm; catalog section before slicing. |
+| ISS-008 | IMPLEMENTED; isolated validated | 100+200 N/mm both input orders; individual signed spring reactions; redundant ideal/contact shares null. Conflicting movement yields partial model warning. |
+| ISS-009 | IMPLEMENTED; isolated validated | 1/2/4 children retain catalog total 20 kg; explicit zero retained. Rigid parent COG implementation, integrated rigid case NOT_RUN. Uniform developed-length allocation retained; detailed flexible body COG open. |
+| ISS-010 | IMPLEMENTED; isolated validated | 400 mm gap preserves endpoints, explicit 0 vs 1 mm tolerance tested; source coordinates and mismatch mapping retained. |
+| IMP-001 | IMPLEMENTED; isolated validated | Original pressure alias and child alias share port ownership; 30 mm bore at 2 MPa gives 1413.716694 N. |
+| RISK-002/003 | INVESTIGATING | Three-app integration and code stress scope remain open. |
+
+3 critical + 2 general falsifiers executed on edited standalone JS functions (explicit synthetic sections; no unused catalog lookup invoked), including reducer first moment, parallel ownership, catalog duplication, immutability, input order, gap, explicit zero, pressure duplicate. 5 integrated Node test groups added to existing PipeTools CI plus previously unwired distributed mechanics test. Integrated full solver/browser NOT_RUN: sandbox git DNS unavailable. No new application gate. Stage 1/2 comments remain immutable. No merge. Next (1) exact-head CI, integrate Main's different compiler/frame/worker and verify 2 algorithms x 3+ meshes with displacement/stress convergence; (2) PS-B 3 actual routes x 5 case categories x 6 reaction components; code equation/allowable limits.

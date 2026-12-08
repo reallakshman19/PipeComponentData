@@ -13,6 +13,7 @@ import { recoverMemberSections } from './memberRecovery.js';
 import { resolvePressureThrusts } from './pressureThrust.js';
 
 import {DOF_KEYS,modelRestraint as restraintOf} from './supportPresets.js';
+import {boundaryOwnerReactions} from '../adapters/boundaryOwnership.js';
 
 function solvePreparedSpatialFrame(geometry, settings = {}) {
   const warnings = ['Linear elastic 3D Euler-Bernoulli members; contact/friction uses single-increment equilibrium only; no piping code stress checks.'];
@@ -179,7 +180,8 @@ export function solveSpatialFrameKernel(geometry,settings={}){
  const prepared=prepareComponentMesh(geometry,settings);
  const out=solvePreparedSpatialFrame(prepared.geometry,{...settings,pressureGeometry:prepared.pressureGeometry});
  out.warnings=[...new Set([...out.warnings,...prepared.warnings,...(geometry.warnings??[]),...(geometry.errors??[])])];
- if(geometry.errors?.length||prepared.incompleteMass)out.status='PARTIAL';
+ if(geometry.errors?.length||geometry.adapterMapping?.unresolvedConnections?.length||geometry.nodes?.some(n=>n.meta?.incompleteBoundary)||prepared.incompleteMass)out.status='PARTIAL';
+ out.results.boundaryOwnerReactions=boundaryOwnerReactions(geometry.nodes??[],out.results.nodeResults,settings);
  if(geometry.adapterMapping)out.results.adapterMapping=geometry.adapterMapping;
  out.results.componentResults=collectComponentResults(out.results,prepared.map);
  for(const [id,r] of Object.entries(out.results.rigidResults??{}))out.results.componentResults[id]={kind:'EXACT_RIGID_LINK',children:[id],nominalMaxEquivalentStressMPa:null,massKg:r.mass.totalKg,massBasis:r.mass.basis,massSource:r.mass.source,massSourceRow:r.mass.sourceRow??null,massWeightKey:r.mass.weightKey??null,catalogRowId:r.mass.catalogRowId??null};
