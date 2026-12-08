@@ -54,15 +54,15 @@ export function bindRouteView(host,n3,geometry,actions){
  svg.addEventListener('pointerdown',e=>{
   const el=e.target.closest?.('[data-route-node-hit]');if(!el||e.button!==0||drag)return;
   const id=el.dataset.routeNodeHit,n=geometry.nodes?.find(n=>n.id===id),p=pos(e);if(!n||!p)return;
-  drag={el,id,n,p,x:e.clientX,y:e.clientY,pointer:e.pointerId};
+  drag={el,id,n,p,x:e.clientX,y:e.clientY,pointer:e.pointerId};svg.dataset.routeDragging='true';
   // Capture on the stable SVG root, not a translated child hit target.
   svg.setPointerCapture(e.pointerId);e.preventDefault();e.stopPropagation();
  });
  svg.addEventListener('pointermove',e=>{if(!drag||drag.pointer!==e.pointerId)return;const p=pos(e);if(p)drag.el.setAttribute('transform',`translate(${p.x-drag.p.x} ${p.y-drag.p.y})`);});
  const end=e=>{
-  if(!drag||drag.pointer!==e.pointerId)return;const d=drag,p=pos(e);drag=null;d.el.removeAttribute('transform');
+  if(!drag||drag.pointer!==e.pointerId)return;const d=drag,p=pos(e);drag=null;delete svg.dataset.routeDragging;d.el.removeAttribute('transform');
   if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId);
-  if(e.type==='pointercancel'||e.type==='lostpointercapture')return;
+  if(e.type==='pointercancel'||e.type==='lostpointercapture'){actions.rerender?.();return;}
   const coords=p&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>3?moveInView(d.n,view,p.x-d.p.x,p.y-d.p.y):null;
   patch({...(coords?routeEditPatch(n3,{kind:'moveNode',id:d.id,value:coords}):{}),selectedBoundaryNodeId:d.id});
  };

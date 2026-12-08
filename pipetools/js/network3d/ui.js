@@ -72,6 +72,8 @@ export function renderNetwork3dStrip(host, state, actions) {
 
 export function renderNetwork3dMain(state, actions, target = document.getElementById('module-stage') || document.getElementById('table-frame')) {
   if (!target) return;
+  // A catalog completion or unrelated UI render must not destroy an active pointer gesture.
+  if(target.querySelector('#n3d-svg[data-route-dragging="true"]'))return;
   const n3 = state.network3d || { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '' };
   const resolved=resolveNetwork3dGeometry(state),error=resolved.error,geom=applyJunctionEdits(applyNetworkComponents(resolved.geom,n3),n3);
   const appCheck = classifyGeometryApplicability(geom);
@@ -95,19 +97,21 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   const warningRows=[...(res?.warnings??[]),...(displayRes===res?[]:displayRes?.warnings??[])].map(w=>'<li>'+esc(w)+'</li>').join('');
 
   const expanded=[...target.querySelectorAll('details[data-n3-section]')].filter(e=>e.open).map(e=>e.dataset.n3Section);
+  const previousScroll=target.querySelector('[data-static-workspace-scroll]');
+  const scrollTop=previousScroll?.scrollTop??0,scrollLeft=previousScroll?.scrollLeft??0;
   target.innerHTML = `<div class="pipe-span-shell no-calculator-rail"><section class="pipe-span-main">
     <header class="pipe-span-header">
       <div><h3>3D Stress &amp; Network</h3><p>Topology class: <strong>${esc(appCheck.topologyClass)}</strong> · Eligible solvers: ${esc(appCheck.eligibleSolvers.join(', ') || 'none')}</p></div>
       <div class="pipe-span-header-actions" data-static-solve-reused="${run.reused}" data-static-solve-ms="${run.elapsedMs.toFixed(3)}"><span class="chip">Method: ${esc(res?.methodId || solverId)}</span><span class="chip">Status: ${esc(res?.status || 'ERROR')}</span></div>
     </header>
-    <div class="pipe-span-scroll">
+    <div class="pipe-span-scroll" data-static-workspace-scroll>
+      ${svg}
       ${customEditor}${n3.sourceMode==='editableRoute'?renderRouteEditor(n3):''}${error?'<p class="muted">'+esc(error)+'</p>':''}
       ${renderNetworkInputs(n3,geom,componentRows,networkCatalogState(state))}
       ${caseIds.length>1?`<label>Displayed static load case <select data-display-case>${caseIds.map(id=>`<option ${id===selectedCase?'selected':''}>${esc(id)}</option>`).join('')}</select></label>`:''}
       ${renderStaticLoads(n3,geom,frames)}
       ${renderAdvancedInputs(n3,geom,caseSpec.cases)}
       ${renderDynamicInputs(n3)}
-      ${svg}
       ${warningRows?'<div class="sd-alert-banner"><ul>'+warningRows+'</ul></div>':''}
       ${diagRows ? `<div class="sd-alert-banner"><ul>${diagRows}</ul></div>` : ''}
       <section class="bundle-card"><h4>Calculated Stress / Reaction Output</h4><div class="bundle-table-scroll">${elRows}</div>${renderSupportResults(displayRes?.results)}${renderBoundaryResults(displayRes?.results)}${renderAdvancedResults(displayRes?.results)}${renderDynamicResults(displayRes?.results)}${solverId==='contact-history'?renderAdvancedResults(res?.results):''}</section>
@@ -115,6 +119,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   </section></div>`;
 
   target.querySelectorAll('details[data-n3-section]').forEach(el=>{el.open=expanded.includes(el.dataset.n3Section)||el.dataset.n3Section==='route-editor';});
+  const nextScroll=target.querySelector('[data-static-workspace-scroll]');if(nextScroll){nextScroll.scrollTop=scrollTop;nextScroll.scrollLeft=scrollLeft;}
   bindRouteEditor(target,n3,actions);bindRouteView(target,n3,displayGeometry,actions);
   bindNetworkInputs(target,n3,geom,actions);
   bindStaticLoads(target,n3,actions);target.querySelector('[data-display-case]')?.addEventListener('change',e=>actions.updateNetwork3d?.({displayCaseId:e.target.value}));

@@ -33,12 +33,15 @@ test('Actual Chromium: basic static workspace route edit, support selection, vie
   await change(sel,String(x0+100));
   await until('Number(document.querySelector('+JSON.stringify(sel)+')?.value)==='+String(x0+100),'edited coordinate');
   // Direct pointer drag is exercised through actual Chromium input events.
+  await cdp('Page.bringToFront');
   const hit=await until(`(()=>{const g=document.querySelector('[data-route-node-hit="'+${JSON.stringify(node)}+'"]');const circle=g?.querySelector('circle');if(!circle)return null;circle.scrollIntoView({block:'center',inline:'center',behavior:'instant'});const b=circle.getBoundingClientRect(),x=b.x+b.width/2,y=b.y+b.height/2;return document.elementFromPoint(x,y)?.closest('[data-route-node-hit]')===g?{x,y}:null;})()`,'visible node pointer hit target');
   assert.ok(hit);
-  await evalPage(`(()=>{window.__staticDragEvents=[];for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'])document.addEventListener(type,e=>{if(window.__staticDragEvents.length<30)window.__staticDragEvents.push({type,target:e.target.closest?.('[data-route-node-hit]')?.dataset.routeNodeHit??e.target.id,clientX:e.clientX,clientY:e.clientY});},true);})()`);
-  await cdp('Input.dispatchMouseEvent',{type:'mousePressed',x:hit.x,y:hit.y,button:'left',buttons:1,clickCount:1});
-  await cdp('Input.dispatchMouseEvent',{type:'mouseMoved',x:hit.x+20,y:hit.y,button:'left',buttons:1});
-  await cdp('Input.dispatchMouseEvent',{type:'mouseReleased',x:hit.x+20,y:hit.y,button:'left',buttons:0,clickCount:1});
+  await evalPage(`(()=>{window.__staticDragEvents=[];for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'])document.addEventListener(type,e=>{if(window.__staticDragEvents.length<30)window.__staticDragEvents.push({type,target:e.target.closest?.('[data-route-node-hit]')?.dataset.routeNodeHit??e.target.id,tag:e.target.tagName,cls:String(e.target.getAttribute?.('class')??''),clientX:e.clientX,clientY:e.clientY,scroll:document.querySelector('[data-static-workspace-scroll]')?.scrollTop});},true);})()`);
+  const stable=await until(`(()=>{const g=document.querySelector('[data-route-node-hit="'+${JSON.stringify(node)}+'"]'),b=g?.querySelector('circle')?.getBoundingClientRect();if(!b)return null;const x=b.x+b.width/2,y=b.y+b.height/2;return document.elementFromPoint(x,y)?.closest('[data-route-node-hit]')===g?{x,y}:null;})()`,'stable visible pointer target after rendering');
+  console.log('Target before pointer input: '+JSON.stringify(stable));
+  await cdp('Input.dispatchMouseEvent',{type:'mousePressed',x:stable.x,y:stable.y,button:'left',buttons:1,clickCount:1});
+  await cdp('Input.dispatchMouseEvent',{type:'mouseMoved',x:stable.x+20,y:stable.y,button:'left',buttons:1});
+  await cdp('Input.dispatchMouseEvent',{type:'mouseReleased',x:stable.x+20,y:stable.y,button:'left',buttons:0,clickCount:1});
   try{await until('Number.isFinite(Number(document.querySelector('+JSON.stringify(sel)+')?.value))&&Number(document.querySelector('+JSON.stringify(sel)+')?.value)!=='+String(x0+100),'graphical node movement');}catch(e){console.log('Pointer diagnostic: '+JSON.stringify(await evalPage('window.__staticDragEvents')));console.log('Page errors: '+JSON.stringify(browser.errors));throw e;}
   console.log('Pointer diagnostic: '+JSON.stringify(await evalPage('window.__staticDragEvents')));
   const xSaved=await evalPage('Number(document.querySelector('+JSON.stringify(sel)+').value)');
