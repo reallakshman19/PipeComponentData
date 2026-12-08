@@ -1,8 +1,7 @@
 import {projectContactResults,projectRigidLinkResults} from './supportResultProjection.js';
 import {physicalOwnerLedger} from './physicalResultProjection.js';
-import {partitionNodeLoadTerms} from './nodalLoads.js';
 import {memberDistributedLoads} from './memberDistributedLoads.js';
-import {normalizeMomentKeys} from './nodalLoads.js';
+import {normalizeMomentKeys,partitionNodeLoadTerms,applyNodeLoadTerms} from './nodalLoads.js';
 import {evaluateResponseSpectrum} from './responseSpectrum.js';
 import {distributedWindLoad} from './windLoads.js';
 import {beamConsistentMass,addPointMass,solveFrameModes} from './modalAnalysis.js';
@@ -13,7 +12,6 @@ import { GRAVITY_MM_S2, UNIT_CONTRACTS } from '../units.js';
 import { addSparse, sparseMatrix } from './sparseLdl.js';
 import { axesTransform3d, cross, dot, localConsistentLoads, localStiffness3d, matMul, matrix, mv, resolveSegmentMechanics, transpose, zeros } from './stiffness3d.js';
 import { recoverFrameMembers } from './frameMemberResults.js';
-import {applyNodeLoadTerms} from './nodalLoads.js';
 import { resolvePressureThrusts } from './pressureThrust.js';
 
 import {DOF_KEYS,modelRestraint as restraintOf} from './supportPresets.js';

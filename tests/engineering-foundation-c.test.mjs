@@ -376,7 +376,7 @@ test('IR B3 C4: explicit legacy loop modulus ratio and zero expansion are physic
 test('IR B3 G1: factor cache counters measure actual full load-path work and no mechanical result changes',()=>{
  const g=contactBench({x:1000,y:200,z:-1000},{normalAxis:'z',frictionCoefficient:.3}),settings={accelerationMmS2:[0,0,0],contactLoadPath:'PROPORTIONAL',contactLoadSteps:12,linearSolver:'sparse'};
  const a=solveSpatialFrameKernel(g,{...settings,factorizationCacheSize:0}),b=solveSpatialFrameKernel(g,{...settings,factorizationCacheSize:16});
- assert.equal(a.status,'CALCULATED');assert.equal(b.status,'CALCULATED');a.results.nodeResults.B.displacement.forEach((v,i)=>near(v,b.results.nodeResults.B.displacement[i]));a.results.contactResults.B.forceN.forEach((v,i)=>near(v,b.results.contactResults.B.forceN[i]));
+ assert.equal(a.status,'CALCULATED',JSON.stringify(a.warnings));assert.equal(b.status,'CALCULATED',JSON.stringify(b.warnings));a.results.nodeResults.B.displacement.forEach((v,i)=>near(v,b.results.nodeResults.B.displacement[i]));a.results.contactResults.B.forceN.forEach((v,i)=>near(v,b.results.contactResults.B.forceN[i]));
  assert.ok(a.results.solverStatistics.factorizations>b.results.solverStatistics.factorizations);assert.ok(b.results.solverStatistics.reusedFactorizations>0);assert.equal(a.results.solverStatistics.linearSolves,b.results.solverStatistics.linearSolves);
  console.log('B3 actual factor counts',JSON.stringify([a.results.solverStatistics,b.results.solverStatistics]));
 });
@@ -387,4 +387,19 @@ test('IR B3 G2: kinematic link results preserve translated signed wrench and phy
 test('IR B3 G3: pressure aliases preserve explicitly supplied canonical factors and reject missing allowance',()=>{
  const data={pressureMPa:10,odMm:100,allowableMPa:120,qualityFactor:1,weldStrengthFactor:1,coefficientY:.4,corrosionMm:1,millTolerancePct:12.5,nominalWallMm:5},r=pressureDesignThickness(data);
  near(r.pressureWallMm,1000/248);near(r.requiredNominalMm,(1000/248+1)/.875);assert.equal(r.status,'EXCEEDS');assert.equal(pressureDesignThickness({...data,corrosionMm:undefined}),null);
+});
+
+test('IR B3 C5: anisotropic Coulomb force is antiparallel to slip in both single-step and incremental paths',()=>{
+ const g=contactBench({x:1000,y:200,z:-1000},{normalAxis:'z',frictionCoefficient:.3});
+ let lo=0,hi=10;
+ const force=lambda=>[-1000/(1+lambda*benchAxialK),-200/(1+lambda*benchBendingK)];
+ for(let i=0;i<100;i++){const m=(lo+hi)/2;if(Math.hypot(...force(m))>300)lo=m;else hi=m;}
+ const expected=force(hi);
+ for(const contactLoadPath of ['SINGLE_INCREMENT','PROPORTIONAL'])for(const linearSolver of ['dense','sparse']){
+  const r=solveSpatialFrameKernel(g,{accelerationMmS2:[0,0,0],contactLoadPath,contactLoadSteps:4,linearSolver});assert.equal(r.status,'CALCULATED',JSON.stringify(r.warnings));
+  const c=r.results.contactResults.B,u=r.results.nodeResults.B.displacement;
+  near(c.forceN[0],expected[0],1e-6);near(c.forceN[1],expected[1],1e-6);near(Math.hypot(c.forceN[0],c.forceN[1]),300);near(c.forceN[2],1000);
+  near(benchAxialK*u[0],1000+c.forceN[0]);near(benchBendingK*u[1],200+c.forceN[1]);near(r.residualMetrics.contact.slipDirectionN,0,1e-5);
+  assert.ok(r.results.globalEquilibrium.every(v=>Math.abs(v)<1e-5));
+ }
 });

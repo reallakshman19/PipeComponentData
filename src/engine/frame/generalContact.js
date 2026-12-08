@@ -1,3 +1,4 @@
+import {solveCoulombDisk} from './coulombDisk.js';
 import {solveLinearConstraints} from './constraintElimination.js';
 import {cross,dot} from './stiffness3d.js';
 import {resolveContactSpecs,requiresGeneralSpecs} from './contactSpecs.js';
@@ -34,8 +35,9 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
    if(c.mode==='STICK')for(let k=0;k<2;k++)constraints.push({id:c.id+':t'+k,row:c.tangentRows[k],value:c.ref[k]});
    if(c.mode==='SLIP')for(let k=0;k<2;k++)for(const [d,v] of c.tangentRows[k])load[d]+=v*c.slip[k];
   }
+  const linear=(rhs,returnBasis=false)=>{const result=solveLinearConstraints({K,rhs,spring,useSparse,transform:T,dimension:dim,constraints,elasticRows,pivotTolerance:settings.pivotTolerance??1e-13,returnBasis,factorCache,factorCacheSize:cacheSize});for(const key of Object.keys(stats))stats[key]+=result.statistics?.stepCounts?.[key]??0;return result;};
   let s;
-  try{s=solveLinearConstraints({K,rhs:load,spring,useSparse,transform:T,dimension:dim,constraints,elasticRows,pivotTolerance:settings.pivotTolerance??1e-13,returnBasis:Boolean(settings.modalAnalysis),factorCache,factorCacheSize:cacheSize});}
+  try{s=linear(load,Boolean(settings.modalAnalysis));}
   catch(e){
    failure=e.message;
    if(!last&&/singular|unrestrained|zero-stiffness|ill-conditioned/i.test(failure)){
@@ -45,7 +47,6 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
    if(last){warnings.push('Contact active set incompatible: '+failure+'; last equilibrium retained.');break;}
    throw e;
   }
-  for(const key of Object.keys(stats))stats[key]+=s.statistics?.stepCounts?.[key]??0;
   const reactions=s.reactions.map((v,i)=>v+load[i]-rhs[i]),records=contacts.map(c=>{
    const u=s.u.slice(6*c.j,6*c.j+3),normal=c.active?(c.stiffness==null?s.multipliers.get(c.id+':n'):s.elasticReactions.get(c.id+':n'))??0:0;
    const friction=c.active?(c.mode==='STICK'?[0,1].map(k=>s.multipliers.get(c.id+':t'+k)??0):c.mode==='SLIP'?c.slip:[0,0]):[0,0];
@@ -60,7 +61,20 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
   for(let i=0;i<contacts.length;i++){
    const c=contacts[i],q=records[i];if(!c.active||!c.mu)continue;
    if(c.mode==='STICK'&&norm(q.frictionN)>q.frictionLimitN+tolN){c.mode='SLIP';c.slip=mul(q.frictionN,q.frictionLimitN/norm(q.frictionN));changed=true;}
-   else if(c.mode==='SLIP'){const mag=norm(q.slipMm);if(mag<=tolU){c.mode='STICK';changed=true;continue;}const next=mul(q.slipMm,-q.frictionLimitN/mag);if(norm(sub(next,c.slip))>tolN){c.slip=next;changed=true;}}
+   else if(c.mode==='SLIP'){
+    const mag=norm(q.slipMm);if(mag<=tolU){c.mode='STICK';changed=true;continue;}
+    const target=mul(q.slipMm,-q.frictionLimitN/mag);if(norm(sub(target,c.slip))<=tolN)continue;
+    // Measure local 2x2 tangent compliance by two solves on the unchanged active set.
+    // This avoids oscillation of the old friction direction iteration on anisotropic pipes.
+    const scale=Math.max(1,q.frictionLimitN),columns=c.tangentRows.map(row=>{
+      const perturb=[...load];for(const [d,v] of row)perturb[d]+=scale*v;
+      const trial=linear(perturb);
+      return c.tangentRows.map(t=>t.reduce((a,[d,v])=>a+v*(trial.u[d]-s.u[d]),0)/scale);
+    });
+    const next=solveCoulombDisk(q.slipMm,c.slip,columns,q.frictionLimitN,tolN);
+    if(next.stick)c.mode='STICK';else c.slip=next.force;
+    changed=true;break;
+   }
   }
   if(!changed){converged=true;break;}
  }

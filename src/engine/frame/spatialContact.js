@@ -1,3 +1,4 @@
+import {solveCoulombDisk} from './coulombDisk.js';
 import { solveDenseScaled,solveSparseSystem,sparseMultiply } from './sparseLdl.js';
 import { mv } from './stiffness3d.js';
 import {createReusableFrameSolver} from './reusableFactor.js';
@@ -58,12 +59,15 @@ export function solveSpatialContact({K,rhs,fixed,spring,nodes,settings,useSparse
     }else if(c.mode==='SLIP'){
       const mag=norm(q.slipMm);
       if(mag<=tolU){c.mode='STICK';changed=true;continue;}
-      const next=q.slipMm.map(v=>-q.frictionLimitN*v/mag);
-      if(norm(next.map((v,j)=>v-c.slip[j]))>tolN){c.slip=next;changed=true;}
+      const target=q.slipMm.map(v=>-q.frictionLimitN*v/mag);
+      if(norm(target.map((v,j)=>v-c.slip[j]))<=tolN)continue;
+      const scale=Math.max(1,q.frictionLimitN),columns=c.t.map(d=>{if(fixed.has(d))return [0,0];const perturb=[...load];perturb[d]+=scale;const trial=engine.solve(perturb,fx,spring);return c.t.map(j=>fixed.has(j)?0:(trial.u[j]-u[j])/scale);});
+      const next=solveCoulombDisk(q.slipMm,c.slip,columns,q.frictionLimitN,tolN);
+      if(next.stick)c.mode='STICK';else c.slip=next.force;changed=true;break;
     }
   }
   if(!changed){converged=true;break;}
  }
  if(!last||error)throw Error('No stable spatial contact equilibrium: '+(error??'no solution'));
- return {...last,contact:{converged,iterations,records:last.records,model:'AXIS_ALIGNED_SINGLE_INCREMENT_COULOMB',warnings:converged?[]:['Contact iteration did not converge; last equilibrium iterate retained, not a converged contact result.']}};
+ return {...last,statistics:{...last.statistics,...engine.metrics},contact:{converged,iterations,records:last.records,model:'AXIS_ALIGNED_SINGLE_INCREMENT_COULOMB',warnings:converged?[]:['Contact iteration did not converge; last equilibrium iterate retained, not a converged contact result.']}};
 }
