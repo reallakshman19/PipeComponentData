@@ -2,7 +2,6 @@ import { sparseMatrix, addSparse, solveSparseSystem, sparseMultiply } from '../f
 
 const positive = v => Number.isFinite(v) && v > 0;
 const unique = values => [...new Set(values)].sort((a,b)=>a-b);
-const dot = (a,b) => a.reduce((s,v,i)=>s+v*b[i],0);
 const localK = (L,EI) => [[12,6*L,-12,6*L],[6*L,4*L*L,-6*L,2*L*L],[-12,-6*L,12,-6*L],[6*L,2*L*L,-6*L,4*L*L]].map(row=>row.map(v=>v*EI/L**3));
 function rootsInInterval(c, L) {
   // Recursively isolate roots using derivative turning points (polynomial coefficients ascending).
@@ -10,7 +9,7 @@ function rootsInInterval(c, L) {
   if(c.length===1)return [];
   if(c.length===2){const x=-c[0]/c[1];return x>0 && x<L?[x]:[];}
   const evaluate=x=>c.reduceRight((v,k)=>v*x+k,0);
-  const cuts=[0,...rootsInInterval(c.slice(1).map((v,i)=>v*(i+1)),L];
+  const cuts=[0,...rootsInInterval(c.slice(1).map((v,i)=>v*(i+1)),L),L];
   const out=[];
   for(let j=1;j<cuts.length;j++){
     let a=cuts[j-1],b=cuts[j],fa=evaluate(a),fb=evaluate(b);
