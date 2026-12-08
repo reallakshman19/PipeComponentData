@@ -49,7 +49,7 @@ test('Agent 26: beam methods render distinct engineering support assemblies and 
   assert.match(svgs.CONTINUOUS, /data-span-code="BC-C3"/);
   assert.match(svgs.CONTINUOUS, /S2 \(INT\)/);
   assert.match(svgs.CONTINUOUS, /S3/);
-  assert.match(svgs.CONTINUOUS, /Multi-Bay/);
+  assert.match(svgs.CONTINUOUS, /Two Bays/);
 
   assert.match(svgs.AVERAGE, /data-span-method="AVERAGE"/);
   assert.match(svgs.AVERAGE, /data-span-code="BC-A2"/);

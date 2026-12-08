@@ -67,7 +67,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
     unit: 'mm',
     nodes: geom.nodes,
     segments: geom.segments,
-    params: { tOperate: state.sectionDesigner?.lines?.[0]?.tOperate ?? 300 },
+    params: { tOperate: (state.sectionDesigner?.lines?.find((l) => l.id === state.sectionDesigner?.selectedLineId) ?? state.sectionDesigner?.lines?.[0])?.tOperate ?? 300 },
   }) : null;
 
   const customEditor = n3.sourceMode === 'customJson'
@@ -117,9 +117,9 @@ function renderNetworkSvg(geom, res, allowPsi) {
     if (!a || !b) return '';
     const [x1, y1] = proj(a.x, a.y, a.z);
     const [x2, y2] = proj(b.x, b.y, b.z);
-    const ratio = feEls[s.id] ? feEls[s.id].nominalMaxEquivalentStressMPa / Math.max(1, allowMPa) : gcLegs[s.id]?.ratio ?? 0;
-    const stroke = ratio >= 1 ? '#ef4444' : ratio >= 0.75 ? '#f59e0b' : '#10b981';
-    return `<g><title>${escapeSvgText(`${s.id}: Ratio ${(ratio * 100).toFixed(1)}%`)}</title>${svgEl('line', { x1, y1, x2, y2, stroke, 'stroke-width': 2.6, 'vector-effect': 'non-scaling-stroke' })}</g>`;
+    const ratio = feEls[s.id] ? feEls[s.id].nominalMaxEquivalentStressMPa / Math.max(1, allowMPa) : gcLegs[s.id]?.ratio ?? null;
+    const stroke = !Number.isFinite(ratio) ? '#94a3b8' : ratio >= 1 ? '#ef4444' : ratio >= 0.75 ? '#f59e0b' : '#10b981';
+    return `<g><title>${escapeSvgText(`${s.id}: ${Number.isFinite(ratio) ? `Ratio ${(ratio * 100).toFixed(1)}%` : 'Not calculated'}`)}</title>${svgEl('line', { x1, y1, x2, y2, stroke, 'stroke-width': 2.6, 'vector-effect': 'non-scaling-stroke' })}</g>`;
   }).join('');
 
   const nodesHtml = nodes.map((n) => {

@@ -29,10 +29,10 @@ export function createPipeSpanTrace(context) {
     traceStep('moment-inertia', 'Moment of inertia', 'π/64 × (OD⁴-ID⁴)', {
       odMm: row.odMm, idMm: row.odMm - 2 * row.thicknessMm,
     }, mi, 'cm4'),
-    traceStep('continuous-stress', 'Continuous beam stress span', '√(240 × S × I / (OD × w))', {
+    traceStep('continuous-stress', 'Continuous beam stress span', '√(160 × S × I / (OD × w))', {
       stressNmm2: constants.allowableStressNmm2, miCm4: mi, odMm: row.odMm, weightNPerM: weights.totalWeightNPerM,
     }, spans.continuousStressM, 'm'),
-    traceStep('continuous-deflection', 'Continuous beam deflection span', '⁴√(384 × E × I × δ / (w × 100000))', {
+    traceStep('continuous-deflection', 'Continuous beam deflection span', '⁴√(184.63396370639438 × E × I × δ / (w × 100000))', {
       youngsModulusNmm2: constants.youngsModulusNmm2, miCm4: mi, deflectionMm: constants.allowableDeflectionMm,
       weightNPerM: weights.totalWeightNPerM,
     }, spans.continuousDeflectionM, 'm'),

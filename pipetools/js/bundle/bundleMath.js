@@ -71,7 +71,7 @@ export function convertOut(val, type, isSI) {
   if (type === 'stress') return num / 145.038;
   if (type === 'force') return num * 4.44822;
   if (type === 'moment') return num * 1.35582;
-  if (type === 'weight') return num / 1.48816;
+  if (type === 'weight') return num * 1.48816394357;
   if (type === 'exp') return num * 0.833333;
   if (type === 'inertia') return num * 416231.42;
   return num;
@@ -97,6 +97,15 @@ export function resolveExpansionKey(mat) {
     || 'Austenitic Stainless Steels 18Cr-8Ni';
 }
 
+function resolveBundleSection(state, row) {
+  const source = state.handoffSource;
+  if (source && source.nps === row.nps && source.schedule === row.sch) {
+    return { dIn: source.odMm / 25.4, tIn: source.wallMm / 25.4 };
+  }
+  return { dIn: (SPL2_DB.pipe_schedules[row.nps]?.od_in || 0) / 25.4,
+    tIn: (SPL2_DB.pipe_schedules[row.nps]?.schedules?.[row.sch] || 0) / 25.4 };
+}
+
 export function solveLoop(state) {
   const isSI = state.units === 'SI';
   const lp = state.loop;
@@ -104,14 +113,13 @@ export function solveLoop(state) {
   const sa = convertInp(lp.stress, 'stress', isSI);
   const ec = interpolateValue(SPL2_DB.modulus, lp.mat, tempF);
   const expRate = interpolateValue(SPL2_DB.expansion, resolveExpansionKey(lp.mat), tempF);
-  const dIn = (SPL2_DB.pipe_schedules[lp.nps]?.od_in || 0) / 25.4;
-  const tIn = (SPL2_DB.pipe_schedules[lp.nps]?.schedules?.[lp.sch] || 0) / 25.4;
+  const { dIn, tIn } = resolveBundleSection(state, lp);
   const S = convertInp(lp.s, 'lenLg', isSI);
   const G = convertInp(lp.g, 'lenLg', isSI);
   const H = convertInp(lp.h, 'lenLg', isSI);
   const W = convertInp(lp.w, 'lenLg', isSI);
 
-  if (!ec || !expRate || dIn <= 0 || tIn <= 0 || S <= 0 || G <= 0 || H <= 0 || W <= 0 || sa <= 0) {
+  if (!(ec > 0) || !Number.isFinite(expRate) || dIn <= 0 || tIn <= 0 || 2 * tIn >= dIn || S <= 0 || G <= 0 || H <= 0 || W <= 0 || sa <= 0) {
     return { valid: false, error: 'Positive geometry, temperature, stress, and loop spans are required.' };
   }
   const res = calcLoopFromSpreadsheet(S, G, H, W, dIn, tIn, ec, expRate, sa);
@@ -131,6 +139,7 @@ export function solveLoop(state) {
     fzDisplay: convertOut(res.Fz, 'force', isSI),
     saDisplay: convertOut(res.Sa, 'stress', isSI),
     sbDisplay: convertOut(res.Sb, 'stress', isSI),
+    governingStressDisplay: convertOut(res.max_stress, 'stress', isSI), utilization: res.max_stress / sa,
     status: res.status,
     canvasDims: { s: S, g: G, h: H, w: W, specs: { nps: lp.nps, sch: lp.sch, tempF: Math.round(tempF), mat: lp.mat } },
   };
@@ -138,7 +147,7 @@ export function solveLoop(state) {
 
 export function solveRack(state) {
   const isSI = state.units === 'SI';
-  const cfgFric = Number(state.globals.frictionFactor) || 0.3;
+  const cfgFric = Number(state.globals.frictionFactor ?? 0.3);
   const cfgWind = convertInp(Number(state.globals.windForce) || 30, 'wind', isSI);
   const cfgFreqC = Number(state.globals.freqFactorC) || 2.45;
   const insDensLbFt3 = convertInp(Number(state.globals.insulationDensity) || 8.112, 'dens', isSI);
@@ -150,8 +159,7 @@ export function solveRack(state) {
     const tempF = convertInp(Number(row.temp) || 70, 'temp', isSI);
     const ec = interpolateValue(SPL2_DB.modulus, row.mat, tempF) || 29;
     const expRate = interpolateValue(SPL2_DB.expansion, resolveExpansionKey(row.mat), tempF) || 0;
-    const dIn = (SPL2_DB.pipe_schedules[row.nps]?.od_in || 0) / 25.4;
-    const tIn = (SPL2_DB.pipe_schedules[row.nps]?.schedules?.[row.sch] || 0) / 25.4;
+    const { dIn, tIn } = resolveBundleSection(idx === 0 ? state : { ...state, handoffSource: null }, row);
     const insulIn = convertInp(Number(row.insul) || 0, 'lenSm', isSI);
     const startAnch = convertInp(Number(row.startAnch) || 0, 'lenLg', isSI);
     const endAnch = convertInp(Number(row.endAnch) || 100, 'lenLg', isSI);
@@ -164,7 +172,7 @@ export function solveRack(state) {
     const rOut = dIn / 2;
     const rIn = rOut - tIn;
     const wPipe = (Math.PI * (rOut ** 2 - rIn ** 2) / 144) * 490;
-    const wCont = (Math.PI * rIn ** 2 / 144) * 62.4 * (Number(row.sg) || 1);
+    const wCont = (Math.PI * rIn ** 2 / 144) * 62.4 * Number(row.sg ?? 1);
     const wIns = (Math.PI * ((rOut + insulIn) ** 2 - rOut ** 2) / 144) * (insDensLbFt3 > 0 ? insDensLbFt3 : 12);
     const wHydro = (Math.PI * rIn ** 2 / 144) * 62.4;
     const wOp = wPipe + wIns + wCont;
@@ -174,7 +182,7 @@ export function solveRack(state) {
     const hydroBent = (wPipe + wIns + wHydro) * spacing;
     const fricBent = opBent * cfgFric;
     const fricAnch = fricBent * noBents;
-    const windBent = (dIn / 12) * spacing * cfgWind;
+    const windBent = ((dIn + 2 * insulIn) / 12) * spacing * cfgWind;
     const thermalDisp = (Math.abs(endAnch - startAnch) / 100) * expRate;
 
     const gDist = guideDist > 0 ? guideDist : Math.abs(endAnch - startAnch) / 2;
@@ -204,7 +212,7 @@ export function solveRack(state) {
     };
   });
 
-  return { valid: rows.some((r) => r.valid), rows, globalStatus: rows.length === 0 ? '-' : hasFailures ? 'FAIL' : 'PASS', pipesForCanvas };
+  return { valid: rows.some((r) => r.valid), rows, globalStatus: rows.length === 0 ? '-' : hasFailures || rows.some((r) => !r.valid) ? 'FAIL' : 'PASS', pipesForCanvas };
 }
 
 export function solveSimplified(state) {
@@ -214,10 +222,9 @@ export function solveSimplified(state) {
   const sa = convertInp(hdr.sa, 'stress', isSI);
   const ec = interpolateValue(SPL2_DB.modulus, hdr.mat, tempF);
   const exp100 = interpolateValue(SPL2_DB.expansion, resolveExpansionKey(hdr.mat), tempF);
-  const dIn = (SPL2_DB.pipe_schedules[hdr.nps]?.od_in || 0) / 25.4;
-  const tIn = (SPL2_DB.pipe_schedules[hdr.nps]?.schedules?.[hdr.sch] || 0) / 25.4;
+  const { dIn, tIn } = resolveBundleSection(state, hdr);
 
-  if (!ec || !exp100 || dIn <= 0 || tIn <= 0 || sa <= 0 || !state.simpSegments.length) {
+  if (!(ec > 0) || !Number.isFinite(exp100) || dIn <= 0 || tIn <= 0 || 2 * tIn >= dIn || sa <= 0 || !state.simpSegments.length) {
     return { valid: false, error: 'Valid pipe schedule, temperature, allowable stress, and routing legs are required.' };
   }
 
@@ -248,7 +255,7 @@ export function solveSimplified(state) {
   let anyFail = false;
   const rows = legPrep.map((leg) => {
     const ratio = leg.len > 0 ? (L / legPrep.length) / leg.len : 1;
-    const rowStress = Math.min(maxStress * ratio, maxStress * 1.5);
+    const rowStress = maxStress * ratio;
     const rowMoment = (rowStress * zIn3) / 12;
     const status = rowStress <= sa ? 'PASS' : 'FAIL';
     if (status === 'FAIL') anyFail = true;

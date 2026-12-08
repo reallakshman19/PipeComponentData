@@ -34,7 +34,7 @@ function overhangMoments(loads, xFirst, xLast) {
       rLeft += f;
       m0 -= f * (xFirst - (ld.startMm + e) / 2);
     }
-    if (c > xLast && ld.chainageMm !== undefined) { rRight += ld.forceN; mEnd -= ld.forceN * (c - xLast); }
+    if (c >= xLast && ld.chainageMm !== undefined) { rRight += ld.forceN; mEnd -= ld.forceN * (c - xLast); }
     else if (ld.endMm !== undefined && ld.endMm > xLast) {
       const s = Math.max(xLast, ld.startMm);
       const f = ld.forceN * ((ld.endMm - s) / Math.max(1e-9, ld.endMm - ld.startMm));
@@ -70,7 +70,7 @@ function solveActiveBeam(stations, loads) {
       a[k] = spans[k].L;
       b[k] = 2 * (spans[k].L + spans[k + 1].L);
       c[k] = spans[k + 1].L;
-      rhs[k] = -(spans[k].sixAbL + spans[k + 1].sixAaL);
+      rhs[k] = -(spans[k].sixAaL + spans[k + 1].sixAbL);
       if (k === 0) rhs[k] -= spans[k].L * ov.m0;
       if (k === interior - 1) rhs[k] -= spans[k + 1].L * ov.mEnd;
     }
@@ -125,6 +125,7 @@ export function solveContinuousSpanKernel(input = {}) {
     break;
   }
 
+  if (!converged) solved = solveActiveBeam(stations.filter((_, i) => active[i]), loads);
   const activeIds = stations.map((_, i) => i).filter((i) => active[i]);
   const reactionsBySiteId = {};
   const releasedSiteIds = [];

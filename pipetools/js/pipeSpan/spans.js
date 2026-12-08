@@ -30,8 +30,8 @@ export function stressSpanM(factor, row, weightNPerM, constants, momentOfInertia
 export function spanCases(row, weightNPerM, constants, momentOfInertiaCm4) {
   const simplyDeflectionM = deflectionSpanM(76.8, row, weightNPerM, constants, momentOfInertiaCm4);
   const simplyStressM = stressSpanM(160, row, weightNPerM, constants, momentOfInertiaCm4);
-  const continuousDeflectionM = deflectionSpanM(384, row, weightNPerM, constants, momentOfInertiaCm4);
-  const continuousStressM = stressSpanM(240, row, weightNPerM, constants, momentOfInertiaCm4);
+  const continuousDeflectionM = deflectionSpanM(184.63396370639438, row, weightNPerM, constants, momentOfInertiaCm4);
+  const continuousStressM = stressSpanM(160, row, weightNPerM, constants, momentOfInertiaCm4);
   const civilContinuousDeflectionM = deflectionSpanM(192, row, weightNPerM, constants, momentOfInertiaCm4);
   const civilContinuousStressM = stressSpanM(160, row, weightNPerM, constants, momentOfInertiaCm4);
   const fixedDeflectionM = deflectionSpanM(384, row, weightNPerM, constants, momentOfInertiaCm4);
