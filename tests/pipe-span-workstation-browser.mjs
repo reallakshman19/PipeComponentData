@@ -21,7 +21,7 @@ export async function exerciseSpanWorkstation(page,workspace){
   await $('#span-detail-toggle').click();await visible($('#span-mode-sizing .pipe-span-detail-table'));
   await $('#span-detail-toggle').click();await page.waitForTimeout(120);
   await mode('compare').click();assert.equal(await $('[data-span-case]').count(),3);await absentProse();
-  await mode('report').click();await visible($('#span-mode-report'));await visible($('#span-mode-report .pipe-span-trace'));
+  await mode('report').click();await visible($('#span-mode-report'));const traces=$('#span-mode-report .pipe-span-trace');assert.equal(await traces.count(),3);for(let i=0;i<3;i++)await visible(traces.nth(i));assert.match(await traces.nth(0).innerText(),/Indentation span/);assert.match(await traces.nth(1).innerText(),/Moment equilibrium/);assert.match(await traces.nth(2).innerText(),/Mode 1/);
   await mode('analysis').click();await visible(drawing);assert.equal(await $('#span-mode-analysis .pipe-span-physical-drawing svg').count(),1);assert.equal(await $('#span-mode-analysis svg:visible').count(),1);assert.equal(await $('#span-mode-sizing .span-sizing-sketch svg').isVisible(),false);await visible(editor('supports'));await visible(result('reactions'));assert.match(await $('.span-kpis:visible').innerText(),/Peak bending stress/);
   await drawing.locator('[data-span-target="reaction"]').first().press('Enter');await check('[data-span-result="reactions"]','true');assert.ok(await page.locator(':focus').getAttribute('data-span-reaction-index')!==null);
   await drawing.locator('[data-span-target="span"]').first().press('Enter');await check('[data-span-editor="supports"]','true');assert.equal(await page.locator(':focus').getAttribute('data-span-bay-index'),'0');
