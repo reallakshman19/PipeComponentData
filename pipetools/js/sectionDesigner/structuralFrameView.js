@@ -62,7 +62,7 @@ export function renderStructural3dStage(sd, structRes) {
   const vb = `${minX - padX} ${minY - padY} ${spanX + padX * 2} ${spanY + padY * 2}`;
   const u = Math.max(80, spanX * 0.014);
 
-  const stressAllow = Number(sd.globalSettings?.allowableStressPsi ?? 20000) * 0.00689476;
+  const stressAllow = Number(sd.globalSettings?.allowableStressPsi) * 0.00689476;
   const segParts = [];
   const nodeParts = [];
 
@@ -79,9 +79,9 @@ export function renderStructural3dStage(sd, structRes) {
       const [x1, y1] = proj(a.x, a.y, a.z);
       const [x2, y2] = proj(b.x, b.y, b.z);
       const st=elRes[seg.id]?.nominalMaxEquivalentStressMPa??null;
-      const ratio=Number.isFinite(st)&&stressAllow>0?st/stressAllow:null;
+      const ratio=Number.isFinite(st)&&stressAllow>0&&fr?.results?.thermalLoadBasis!=='MECHANICAL_ONLY_MISSING_THERMAL'?st/stressAllow:null;
       const color = ratio===null?'#64748b':ratio >= 1 ? '#ef4444' : ratio >= 0.75 ? '#f59e0b' : isSel ? '#38bdf8' : '#10b981';
-      segParts.push(`<g data-struct-line="${escapeSvgText(lineId)}" style="cursor:pointer"><title>${escapeSvgText(`${lineId} ${seg.id} | Max VM Stress: ${st===null?'unavailable':st.toFixed(1)+' MPa ('+(ratio*100).toFixed(0)+'%)'} | Eq OK: ${eq.passed}`)}</title>${svgEl('line', { x1, y1, x2, y2, stroke: color, 'stroke-width': isSel ? 3.2 : 2, 'vector-effect': 'non-scaling-stroke' })}</g>`);
+      segParts.push(`<g data-struct-line="${escapeSvgText(lineId)}" style="cursor:pointer"><title>${escapeSvgText(`${lineId} ${seg.id} | Max VM Stress: ${st===null?'unavailable':st.toFixed(1)+' MPa'+(ratio===null?' (utilization unavailable)':' ('+(ratio*100).toFixed(0)+'%)')} | Eq OK: ${eq.passed}`)}</title>${svgEl('line', { x1, y1, x2, y2, stroke: color, 'stroke-width': isSel ? 3.2 : 2, 'vector-effect': 'non-scaling-stroke' })}</g>`);
     }
     for (const n of (model.nodes || [])) {
       if (n.restraint === 'FREE') continue;

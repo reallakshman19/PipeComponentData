@@ -1,3 +1,4 @@
+import {copyEditableRoute,routeIssues,renderRouteEditor,bindRouteEditor} from './geometryEditor.js';
 import {renderDynamicInputs,bindDynamicInputs,renderDynamicResults} from './dynamicInputs.js';
 import {applyJunctionEdits,advancedSolverInput,renderAdvancedInputs,bindAdvancedInputs,renderAdvancedResults} from './advancedInputs.js';
 import {renderBoundaryResults} from './boundaryInputs.js';
@@ -13,6 +14,7 @@ const proj = (x, y, z) => [(x - y) * 0.866, (x + y) * 0.43 - z * 0.85];
 
 export function resolveNetwork3dGeometry(state) {
   const n3 = state.network3d || { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '' };
+  if(n3.sourceMode==='editableRoute'){const geom=n3.editableGeometry??{unit:'mm',nodes:[],segments:[]};const issues=routeIssues(geom);return {geom,error:issues.length?issues.join(' '):null};}
   if (n3.sourceMode === 'orthogonal3d') return { geom: SAMPLE_ORTHO_3D, error: null };
   if (n3.sourceMode === 'branchTee') return { geom: SAMPLE_BRANCH_TEE, error: null };
   if (n3.sourceMode === 'customJson') {
@@ -30,11 +32,11 @@ export function resolveNetwork3dGeometry(state) {
   const dim = loops?.results?.lines?.[0]?.dimensions;
   const geom = line ? projectRackLineToCanonical(line, {
     globalSettings: sd.globalSettings,
-    widthMm: (dim?.W_ft ?? 10) * 304.8,
-    heightMm: (dim?.H_ft ?? 10) * 304.8,
+    widthMm: dim?.W_ft!=null?dim.W_ft*304.8:undefined,
+    heightMm: dim?.H_ft!=null?dim.H_ft*304.8:undefined,
     assets,
   }) : null;
-  return { geom: geom || { unit: 'mm', nodes: [], segments: [] }, error: line ? null : 'Add or select a line in Section Designer.' };
+  return { geom: geom || { unit: 'mm', nodes: [], segments: [] }, error: !line?'Add or select a line in Section Designer.':!geom?'Selected line geometry or pipe dimensions unavailable.':null };
 }
 
 export function renderNetwork3dStrip(host, state, actions) {
@@ -46,6 +48,7 @@ export function renderNetwork3dStrip(host, state, actions) {
       <option value="sectionLine" ${n3.sourceMode === 'sectionLine' ? 'selected' : ''}>Section Line (${esc(selId || sdLines[0]?.id || 'L1')})</option>
       <option value="orthogonal3d" ${n3.sourceMode === 'orthogonal3d' ? 'selected' : ''}>Sample: 3D Z-Rise Loop</option>
       <option value="branchTee" ${n3.sourceMode === 'branchTee' ? 'selected' : ''}>Sample: Branched Header + Tee</option>
+      <option value="editableRoute" ${n3.sourceMode==='editableRoute'?'selected':''}>Editable 3D route</option>
       <option value="customJson" ${n3.sourceMode === 'customJson' ? 'selected' : ''}>Import JSON / AdapterGraph</option>
     </select></label>
     <label>Solver Kernel <select class="seg-select" id="n3d-solver">
@@ -58,9 +61,10 @@ export function renderNetwork3dStrip(host, state, actions) {
       <option value="branch-screening" ${n3.solverId === 'branch-screening' ? 'selected' : ''}>Branch / Tee Screening</option>
       <option value="simplified-2d" ${n3.solverId === 'simplified-2d' ? 'selected' : ''}>2D Planar Screening</option>
     </select></label>
-    <span class="chip">Shared src/engine + src/validation</span>
+    <button type="button" id="n3d-copy-route">Edit copy of current route</button><span class="chip">Shared static 3D engine</span>
   </div></section>`;
   host.querySelector('#n3d-source')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ sourceMode:e.target.value,selectedComponentId:null,contacts:undefined,componentOverrides:{},arcDrafts:{},pressureSurfaces:[],caseNodeOverrides:{},selectedBoundaryNodeId:null,junctionEdits:[],historySteps:[] }));
+  host.querySelector('#n3d-copy-route')?.addEventListener('click',()=>{const {geom}=resolveNetwork3dGeometry(state);actions.updateNetwork3d?.({sourceMode:'editableRoute',editableGeometry:copyEditableRoute(geom)});});
   host.querySelector('#n3d-solver')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ solverId: e.target.value }));
 }
 
@@ -80,7 +84,8 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
     ? `<section class="bundle-card"><h4>Canonical / AdapterGraph JSON Input</h4><textarea id="n3d-json" style="width:100%;height:110px;font-family:monospace;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px">${esc(n3.customJson || JSON.stringify(SAMPLE_ORTHO_3D, null, 2))}</textarea></section>`
     : '';
 
-  const svg = renderNetworkSvg(geom, displayRes, n3.frameSettings?.screenAllowablePsi??state.sectionDesigner?.globalSettings?.allowableStressPsi);
+  const displayGeometry={...geom,nodes:(geom.nodes??[]).filter(n=>[n.x,n.y,n.z].every(Number.isFinite))};
+  const svg = renderNetworkSvg(displayGeometry, displayRes, n3.frameSettings?.screenAllowablePsi??state.sectionDesigner?.globalSettings?.allowableStressPsi);
   const preDiags = [...(appCheck.diagnostics || []), ...(res?.validation?.pre?.diagnostics || []), ...(res?.validation?.post?.diagnostics || []), ...(res?.diagnostics || [])];
   const diagRows = preDiags.map((d) => `<li><strong>[${esc(d.severity)}] ${esc(d.code)}</strong>: ${esc(d.message)}</li>`).join('');
   const elRows=solverId==='piping-load-cases'?renderNetworkCaseResults(res?.results):renderResultRows(displayRes);
@@ -93,7 +98,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
       <div class="pipe-span-header-actions"><span class="chip">Method: ${esc(res?.methodId || solverId)}</span><span class="chip">Status: ${esc(res?.status || 'ERROR')}</span></div>
     </header>
     <div class="pipe-span-scroll">
-      ${customEditor}
+      ${customEditor}${n3.sourceMode==='editableRoute'?renderRouteEditor(n3):''}${error?'<p class="muted">'+esc(error)+'</p>':''}
       ${renderNetworkInputs(n3,geom,componentRows,networkCatalogState(state))}
       ${renderAdvancedInputs(n3,geom,caseSpec.cases)}
       ${renderDynamicInputs(n3)}
@@ -104,7 +109,8 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
     </div>
   </section></div>`;
 
-  target.querySelectorAll('details[data-n3-section]').forEach(el=>{el.open=expanded.includes(el.dataset.n3Section);});
+  target.querySelectorAll('details[data-n3-section]').forEach(el=>{el.open=expanded.includes(el.dataset.n3Section)||el.dataset.n3Section==='route-editor';});
+  bindRouteEditor(target,n3,actions);
   bindNetworkInputs(target,n3,geom,actions);
   target.querySelector('[data-n3-retry-catalog]')?.addEventListener('click',()=>{retryNetworkCatalog(state);actions.rerender?.();});
   bindAdvancedInputs(target,n3,actions);

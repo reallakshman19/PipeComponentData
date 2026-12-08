@@ -32,7 +32,7 @@ export function solveRackProjectKernel(project = {}, assets = {}) {
     const bayLines = [];
     for (const item of loopRes.lines) {
       const pos = layout.layout.find((p) => p.id === item.id && !p.isFutureSlot);
-      if (!pos) continue;
+      if (!pos){warnings.push(item.id+' / '+bay.id+': no rack position; bay geometry unavailable.');continue;}
       const wMm = item.dimensions.W_ft * MM_PER_FT;
       const hMm = item.dimensions.H_ft * MM_PER_FT;
       const geom = projectRackLineToCanonical(item, {
@@ -40,7 +40,7 @@ export function solveRackProjectKernel(project = {}, assets = {}) {
         x_mm: pos.x_mm, y_mm: pos.y_mm, widthMm: wMm, heightMm: hMm,
         globalSettings: g, assets,
       });
-      if (!geom) continue;
+      if (!geom){warnings.push(item.id+' / '+bay.id+': pipe section unavailable; bay geometry not generated.');continue;}
       bayLines.push({ id: item.id, bayId: bay.id, tier: pos.tier, widthMm: wMm, heightMm: hMm, baselineMm: pos.x_mm, elevationMm: pos.y_mm, requiredLengthFt: item.dimensions.L_req_ft });
       const target = geometries[item.id] ??= { unit: 'mm', nodes: [], segments: [] };
       const existingEnd = target.nodes.at(-1);
@@ -48,8 +48,9 @@ export function solveRackProjectKernel(project = {}, assets = {}) {
         target.nodes.push(...geom.nodes);
         target.segments.push(...geom.segments);
       } else {
-        target.nodes.push(...geom.nodes.slice(1));
-        target.segments.push({ ...geom.segments[0], startNodeId: existingEnd.id }, ...geom.segments.slice(1));
+        const first=geom.nodes[0],gap=Math.hypot(first.x-existingEnd.x,first.y-existingEnd.y,first.z-existingEnd.z);
+        if(gap>1e-6){warnings.push(item.id+' / '+bay.id+': noncontiguous bay; kept as separate anchored span, no fabricated connecting member.');target.nodes.push(...geom.nodes);target.segments.push(...geom.segments);target.discontinuous=true;}
+        else{target.nodes.push(...geom.nodes.slice(1));target.segments.push({ ...geom.segments[0], startNodeId: existingEnd.id }, ...geom.segments.slice(1));}
       }
     }
     bayResults.push({ id: bay.id, spanFt: baySpanFt, startMm, endMm: startMm + baySpanFt * MM_PER_FT, lines: bayLines, sortedLineIds: loopRes.sortedLineIds });
@@ -90,7 +91,7 @@ export function solveRackProjectKernel(project = {}, assets = {}) {
   const totalMassKg = Object.values(frameResults).reduce((s, r) => s + (r.results?.totalMassKg ?? 0), 0);
   const totalSupportForceN = Object.values(supportGroups).reduce((acc, grp) => acc.map((v, i) => v + grp.forceN[i]), [0, 0, 0]);
   const maxResidual = Math.max(0, ...Object.values(frameResults).map((r) => r.residualMetrics?.freeResidualMax ?? 0));
-  const status = Object.keys(frameResults).length === lines.length && !failedLines.length && Object.values(frameResults).every(r=>r.status==='CALCULATED') && layout.status !== 'NOT_QUALIFIED' ? 'CALCULATED'
+  const status = Object.keys(frameResults).length === lines.length && !failedLines.length && Object.values(frameResults).every(r=>r.status==='CALCULATED') && !Object.values(geometries).some(g=>g.discontinuous) && bayResults.every(b=>b.lines.length===lines.length) && layout.status !== 'NOT_QUALIFIED' ? 'CALCULATED'
     : Object.keys(frameResults).length ? 'PARTIAL' : 'UNDEFINED';
 
   return {
