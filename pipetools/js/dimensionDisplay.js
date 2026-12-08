@@ -39,6 +39,7 @@ export function dimensionFacts(row = {}) {
     ['Angle', 'angleDeg', 'dimensions.angleDeg'],
     ['Radius', 'radiusMm', 'dimensions.radiusMm'],
     ['Large OD', 'largeEndOdMm', 'dimensions.largeEndOdMm'],
+    ['Small OD', 'smallEndOdMm', 'dimensions.smallEndOdMm'],
     ['Overall length', 'overallLengthMm', 'dimensions.overallLengthMm'],
     ['Height A', 'heightAMm', 'dimensions.heightAMm'],
     ['Hole', 'holeMm', 'dimensions.holeMm'],

@@ -52,7 +52,7 @@ export function buildDimensionCalloutDiagnosticModel(row = {}, symbol = {}, call
     if (seen.has(fact.path)) continue;
     const label = labelCounts.get(fact.label)>1 ? fact.label+' ('+fact.path.split('.').at(-1)+')' : fact.label;
     const tag = nativePaths.has(fact.path) ? 'SVG' : renderedLabels.has(fact.label) ? 'Callout' : 'DB';
-    unified.push({ label, value: formatFact(fact), path: fact.path || 'row', source: tag === 'SVG' ? 'native SVG' : tag === 'Callout' ? 'callout overlay' : 'DB spec', tag });
+    unified.push({ label, value: formatFact(fact), path: fact.path || 'row', source: tag === 'SVG' ? 'native SVG' : tag === 'Callout' ? 'callout overlay' : 'DB spec', sourceColumn:fact.sourceColumn, sourceRowNumber:fact.sourceRowNumber, tag });
     seen.add(fact.path);
   }
   for (const slot of native.populatedSlots) {
@@ -60,9 +60,8 @@ export function buildDimensionCalloutDiagnosticModel(row = {}, symbol = {}, call
     unified.push({ label: slot.label, value: slot.value, path: slot.path, source: 'native SVG', tag: 'SVG' });
     seen.add(slot.path);
   }
-  const missing = required
-    .filter((label) => !facts.has(label) && !nativeByLabel.has(label))
-    ;
+  const missing = required.filter((label) => !facts.has(label) && !nativeByLabel.has(label));
+  if (row.componentType === 'REDUCER' && !facts.has('Small OD')) missing.push('Small OD (source unavailable)');
   return {
     sourceCode: symbol?.sourceCode || symbol?.code || 'DXF',
     family: symbol?.family || 'UNKNOWN',
@@ -115,7 +114,7 @@ function diagnosticHtml(model) {
   const shown = model.shown.length
     ? model.shown.map((item) => {
         const copyBtn = copyIconButtonHtml({ value: item.value, rawValue: extractRawNumericValue(item.value), label: item.label, compact: true });
-        return `<span class="hud-spec-row" title="${esc(item.path)}"><b>${esc(item.label)}</b><strong>${esc(item.value)}</strong><em class="hud-tag hud-tag-${esc(String(item.tag || 'DB').toLowerCase())}">${esc(item.tag || 'DB')}</em>${copyBtn}</span>`;
+        return `<span class="hud-spec-row" data-fact-path="${esc(item.path)}" title="${esc([item.path,item.sourceColumn,item.sourceRowNumber!=null?'CSV row '+item.sourceRowNumber:''].filter(Boolean).join(' · '))}"><b>${esc(item.label)}</b><strong>${esc(item.value)}</strong><em class="hud-tag hud-tag-${esc(String(item.tag || 'DB').toLowerCase())}">${esc(item.tag || 'DB')}</em>${copyBtn}</span>`;
       }).join('')
     : '<span class="muted">No source-backed DB dimensions.</span>';
   const missing = model.missing.length

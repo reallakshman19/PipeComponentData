@@ -5,13 +5,14 @@ import path from 'node:path';
 import {selectDxfSymbol} from '../pipetools/js/svg/dxfManifestLookup.js';
 import {factForSlot,factList} from '../pipetools/js/svg/svgSlotMatcher.js';
 import {validateSvgSlotBinding} from '../pipetools/js/svg/svgSlotBindingNormalize.js';
+import {projectReducerMatrixRow} from '../src/db/reducerMatrixDimensions.js';
 const read=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url),'utf8'));
 const manifest=read('pipetools/symbols/dxf/dxf-symbol-manifest.json');
 const index=read('pipetools/data/db-index.json');
 const toolbarMarkup=readFileSync(new URL('../pipetools/index.html',import.meta.url),'utf8').match(/<label class="native-text-control"[\s\S]*?<\/label>/)[0];
 export function visualDefects(m){return [...(m.collisions.length?['collision']:[]),...(m.clipped.length?['clipping']:[]),...(m.hiddenBodyLines?['hidden body']:[])];}
 function cases(){
- const rows=new Map();for(const family of index.families)for(const p of family.repositoryPaths)for(const row of read(p).rows)rows.set(row.id,row);
+ const rows=new Map();for(const family of index.families)for(const p of family.repositoryPaths)for(const row of read(p).rows)rows.set(row.id,projectReducerMatrixRow(row));
  const byCode=new Map(),unmapped={};
  const binds=new Map(manifest.symbols.map(s=>{if(s.referenceOnly)return [s.sourceCode,{}];const v=validateSvgSlotBinding(read('pipetools/symbols/dxf/slots/'+s.sourceCode+'.json'));assert.ok(v.ok,s.sourceCode+': '+v.errors.join('; '));return [s.sourceCode,v.binding.slots];}));
  for(const row of rows.values()){
@@ -54,6 +55,8 @@ export async function runSymbolMatrix(browser,origin,out){
      await new Promise(r=>setTimeout(r,140));
      const typography=refreshNativeDimensionLayout(host);
      const svg=host.querySelector('[data-dxf-symbol-svg]');
+     const smallOdHud=hud?.querySelector('[data-fact-path="dimensions.smallEndOdMm"]');
+     const smallOdEvidence=smallOdHud?{text:smallOdHud.textContent,title:smallOdHud.title}:null;
      const toolbarPx=parseFloat(getComputedStyle(panel.querySelector('[data-native-dimension-size]')).fontSize);
      const rect=node=>node?.getBoundingClientRect().toJSON()||null;
      const labels=[...(svg?.querySelectorAll('[data-pipetools-source-backed="true"]')||[])].filter(n=>n.tagName.toLowerCase()==='text'&&getComputedStyle(n).display!=='none').map(n=>({text:n.textContent,slot:n.getAttribute('data-pipetools-slot')||n.dataset.sectionFact,path:n.getAttribute('data-pipetools-fact-path'),rect:rect(n)}));
@@ -66,7 +69,7 @@ export async function runSymbolMatrix(browser,origin,out){
      const hiddenBodyLines=sourceBody?[...sourceBody.querySelectorAll('line')].filter(n=>getComputedStyle(n).display==='none').length:null;
      const overlap=!!(h&&d&&Math.min(h.right,d.right)-Math.max(h.left,d.left)>1&&Math.min(h.bottom,d.bottom)-Math.max(h.top,d.top)>1);
      const pathValue=p=>{let v=p?.split('.').reduce((o,k)=>o?.[k],row);return v&&typeof v==='object'?v.value:v;};
-     return {typography,toolbarPx,status:result.status,sourceCode:result.sourceCode,hasSvg:!!svg,labels,collisions:hits,clipped,smallestTextPx,bodyLines,hiddenBodyLines,overlap,unbound:host.querySelectorAll('.dimension-callout-layer').length,slots:result.slotPopulation?.slots?.map(s=>({slot:s.slot,status:s.status,path:s.factPath,value:s.displayValue,raw:pathValue(s.factPath)}))||[]};
+     return {typography,toolbarPx,smallOdEvidence,status:result.status,sourceCode:result.sourceCode,hasSvg:!!svg,labels,collisions:hits,clipped,smallestTextPx,bodyLines,hiddenBodyLines,overlap,unbound:host.querySelectorAll('.dimension-callout-layer').length,slots:result.slotPopulation?.slots?.map(s=>({slot:s.slot,status:s.status,path:s.factPath,value:s.displayValue,raw:pathValue(s.factPath)}))||[]};
     },{row:item.row,code:item.code});
     const key=width+':'+item.code+':'+item.variant;
     // The two source-proportional section renderers have their own independently tested geometry contracts.
@@ -74,6 +77,8 @@ export async function runSymbolMatrix(browser,origin,out){
     r.missingExpected=missingExpected;
     if(missingExpected.length)failures.push(key+':missing mapped source slots');
     measurements.push({key,rowId:item.row.id,...r});
+    const small=item.row.dimensions?.smallEndOdMm;
+    if(small?.value!=null&&(!r.smallOdEvidence?.text.includes(String(small.value)+' mm')||!r.smallOdEvidence?.title.includes('CSV row '+small.sourceRowNumber)))failures.push(key+':small OD source HUD mismatch');
     if(r.typography?.targetPx!==r.toolbarPx)failures.push(key+':toolbar target mismatch');
     for(const defect of visualDefects(r))failures.push(key+':'+defect);
     if(r.typography?.afterMin!=null&&r.typography.afterMin+0.1<r.typography.beforeMin)failures.push(key+':text shrunk');
