@@ -71,8 +71,8 @@ export function resolveSegmentMechanics(seg, L, settings = {}) {
   const sec = sectionForSegment(seg, settings);
   const mass = massForSegment(seg, seg.meta?.physicalLengthMm??L, settings);
   const meta = seg.meta || {};
-  const tOp = meta.tOperate ?? settings.tOperate ?? 70;
-  const tInst = meta.tInstall ?? settings.tInstall ?? 70;
+  const tOp = settings.tOperateOverrideF ?? meta.tOperate ?? settings.tOperate ?? 70;
+  const tInst = settings.tInstallOverrideF ?? meta.tInstall ?? settings.tInstall ?? 70;
   const th = resolveMaterialThermalProps(seg.material || 'Carbon Steel', tOp, tInst, {
     rangePolicy: meta.materialRangePolicy ?? settings.materialRangePolicy,
     materialCurves: meta.materialCurves ?? settings.materialCurves?.[seg.material],

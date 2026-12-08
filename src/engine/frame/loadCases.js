@@ -1,0 +1,83 @@
+import { solveSpatialFrameKernel } from './solveSpatialFrame.js';
+import { recoverMemberSections } from './memberRecovery.js';
+import { pressureMembrane,straightPipePressureDesign } from '../props/pressureDesign.js';
+const finite=Number.isFinite;
+const max=(a,f)=>a.reduce((v,x)=>Math.max(v,f(x)),0);
+const pick=(a,b,k)=>b?.[k]??a?.[k];
+const mergeNodeOverrides=(base={},over={})=>Object.fromEntries([...new Set([...Object.keys(base),...Object.keys(over)])].map(id=>{
+ const a=base[id]??{},b=over[id]??{};return [id,{...a,...b,loads:{...a.loads,...b.loads},restraint:{...a.restraint,...b.restraint},springs:{...a.springs,...b.springs},movement:{...a.movement,...b.movement}}];
+}));
+function settingsFor(base,c){
+ return {...base,...c.settings,nodeOverrides:mergeNodeOverrides(base.nodeOverrides,c.settings?.nodeOverrides)};
+}
+function categoryStress(recovery,sec,category,p,axialBasis){
+ const records=recovery.sections.map(s=>{
+  const axial=s.axialN/sec.A,bending=recovery.bendingStressFactor*s.bendingResultantNmm/sec.Z,torsion=s.torsionNmm/(2*sec.Z);
+  if(category==='DISPLACEMENT_RANGE')return {positionMm:s.positionMm,stressMPa:Math.hypot(bending,2*torsion),axialRangeMPa:Math.abs(axial)};
+  const pressureAxial=p&&axialBasis==='MEMBRANE'?p.axialClosedEndMPa:0;
+  const longitudinal=Math.abs(axial+pressureAxial)+bending;
+  // Nominal longitudinal stress screen, not edition-specific piping-code equation.
+  const stress=Math.hypot(longitudinal,2*torsion);
+  let vm=null;
+  if(p){
+   const innerB=bending*p.innerRadiusMm/p.outerRadiusMm,innerT=torsion*p.innerRadiusMm/p.outerRadiusMm;
+   const vmAt=(z,h,r,t)=>Math.sqrt(((z-h)**2+(h-r)**2+(r-z)**2)/2+3*t*t);
+   vm=Math.max(...[-1,1].flatMap(sign=>[vmAt(axial+pressureAxial+sign*bending,p.hoopOuterMPa,0,torsion),vmAt(axial+pressureAxial+sign*innerB,p.hoopInnerMPa,p.radialInnerMPa,innerT)]));
+  }
+  return {positionMm:s.positionMm,stressMPa:stress,nominalPressureCombinedVMMPa:vm,longitudinalMPa:longitudinal};
+ });
+ return records.reduce((a,b)=>!a||b.stressMPa>a.stressMPa?b:a,null);
+}
+function pressureBasis(source,settings,c){
+ const P=c.pressureMPa??settings.pressureMPa??source?.meta?.pressureMPa;
+ return {P,axialBasis:c.pressureAxialBasis??settings.pressureAxialBasis??source?.meta?.pressureAxialBasis};
+}
+function assessMember(member,source,settings,c,recovery=member.sectionRecovery){
+ const sec=member.recoverySection,category=c.category??'OPERATING';
+ const {P,axialBasis}=pressureBasis(source,settings,c);
+ const membrane=finite(P)?pressureMembrane({pressureMPa:P,odMm:sec.odMm,wallMm:sec.wallMm}):null;
+ const warnings=[];
+ if(category!=='DISPLACEMENT_RANGE'&&P==null)warnings.push('Internal pressure not supplied; mechanical stress only.');
+ if(category!=='DISPLACEMENT_RANGE'&&P>0&&!['MEMBRANE','ALREADY_IN_FRAME'].includes(axialBasis))warnings.push('Select pressure axial basis to avoid omitted or double-counted axial pressure load.');
+ const availablePressure=category==='DISPLACEMENT_RANGE'||P===0||P==null||(membrane&&['MEMBRANE','ALREADY_IN_FRAME'].includes(axialBasis));
+ const recovered=categoryStress(recovery,sec,category,availablePressure&&category!=='DISPLACEMENT_RANGE'?membrane:null,axialBasis);
+ const allow=source?.meta?.allowablesMPa?.[category]??c.allowableMPa;
+ const stress=category==='OPERATING'||category==='HYDROTEST'?recovered.nominalPressureCombinedVMMPa??recovered.stressMPa:recovered.stressMPa;
+ const ratio=finite(allow)&&allow>0?stress/allow:null;
+ const straight=(source?.type??'PIPE')==='PIPE'&&!source?.meta?.arc;
+ const design=straight&&c.pressureDesign?straightPipePressureDesign({...c.pressureDesign,pressureMPa:P,odMm:sec.odMm,nominalWallMm:sec.nominalWallMm}):null;
+ return {category,stressMPa:stress,allowableMPa:allow??null,ratio,positionMm:recovered.positionMm,membrane,pressureDesign:design,
+  status:ratio!=null&&ratio>1?'FAILED':!availablePressure||ratio==null||warnings.length?'PARTIAL':'CALCULATED',warnings,details:recovered};
+}
+export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSettings={}}={}){
+ const solved=Object.create(null),rangeResults=Object.create(null),warnings=[];
+ const sources=new Map((geometry?.segments??[]).map(s=>[s.id,s]));
+ const sourceFor=(frame,id)=>sources.get(id)??sources.get(Object.keys(frame.results.componentMesh??{}).find(k=>frame.results.componentMesh[k].children.includes(id)));
+ for(const c of cases){
+  if(!c?.id||Object.hasOwn(solved,c.id)){warnings.push('Duplicate or missing case ID.');continue;}
+  try{
+   const settings=settingsFor(baseSettings,c),frame=solveSpatialFrameKernel(geometry,settings);
+   const members=Object.fromEntries(Object.entries(frame.results.elementResults).map(([id,m])=>[id,assessMember(m,sourceFor(frame,id),settings,c)]));
+   solved[c.id]={id:c.id,category:c.category??'OPERATING',status:frame.status==='PARTIAL'||Object.values(members).some(m=>m.status==='PARTIAL')?'PARTIAL':Object.values(members).some(m=>m.status==='FAILED')?'FAILED':'CALCULATED',frame,members};
+  }catch(e){solved[c.id]={id:c.id,status:'UNDEFINED',warnings:[e.message]};}
+ }
+ for(const c of ranges){
+  if(!c?.id||Object.hasOwn(rangeResults,c.id)){warnings.push('Duplicate or missing range ID.');continue;}
+  try{
+   const hot=solved[c.to]?.frame,cold=solved[c.from]?.frame;
+   if(!hot||!cold)throw Error('Both solved endpoint states required.');
+   const records={};
+   for(const [id,a] of Object.entries(hot.results.elementResults)){
+    const b=cold.results.elementResults[id];
+    if(!b||a.lengthMm!==b.lengthMm||JSON.stringify(a.recoverySection)!==JSON.stringify(b.recoverySection))throw Error('Range requires identical member mesh and section at '+id);
+    const endForces=a.localEndForces.map((v,i)=>v-b.localEndForces[i]),distributedLoad=a.distributedLoad.map((v,i)=>v-b.distributedLoad[i]);
+    const recovery=recoverMemberSections({lengthMm:a.lengthMm,endForces,distributedLoad,section:a.recoverySection,bendingStressFactor:a.sectionRecovery.bendingStressFactor});
+    records[id]=assessMember(a,sourceFor(hot,id),{}, {...c,category:'DISPLACEMENT_RANGE'},recovery);
+   }
+   rangeResults[c.id]={id:c.id,from:c.from,to:c.to,status:Object.values(records).some(m=>m.status==='FAILED')?'FAILED':hot.status==='PARTIAL'||cold.status==='PARTIAL'||Object.values(records).some(m=>m.status==='PARTIAL')?'PARTIAL':'CALCULATED',members:records};
+  }catch(e){rangeResults[c.id]={id:c.id,status:'UNDEFINED',warnings:[e.message]};}
+ }
+ const all=[...Object.values(solved),...Object.values(rangeResults)];
+ const status=all.some(c=>c.status==='FAILED')?'FAILED':!all.length?'UNDEFINED':all.every(c=>c.status==='CALCULATED')?'CALCULATED':'PARTIAL';
+ return {methodId:'PIPING_LOAD_CASES',engineeringLevel:'SCREENING',status,warnings:[...warnings,'Independent equilibrium per load case; signed member-force ranges, not scalar stress subtraction. Nominal longitudinal/pressure screens are not edition-specific piping code compliance.'],results:{cases:solved,ranges:rangeResults}};
+}

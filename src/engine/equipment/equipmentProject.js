@@ -15,8 +15,9 @@ export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {
       warnings.push('Duplicate or missing frame case ID.');
       continue;
     }
-    frames[c.id] = solveSpatialFrameKernel(geometry, { ...baseSettings, ...(c.settings || {}) });
-    warnings.push(...(frames[c.id].warnings ?? []).map(message => `${c.id}: ${message}`));
+    try{frames[c.id] = solveSpatialFrameKernel(geometry, { ...baseSettings, ...(c.settings || {}) });
+      warnings.push(...(frames[c.id].warnings ?? []).map(message => `${c.id}: ${message}`));}
+    catch(e){frames[c.id]={status:'UNDEFINED',warnings:[e.message]};warnings.push(c.id+': '+e.message);}
   }
 
   for (const conn of (project.connections || [])) {

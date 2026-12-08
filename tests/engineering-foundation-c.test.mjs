@@ -38,3 +38,24 @@ test('circular arc beam mesh converges to curved cantilever compliance',()=>{
  near(fine.results.componentResults.S.lengthMm,R*Math.PI/2);
  near(fine.results.componentResults.S.massKg,A*R*Math.PI/2*7850e-9);
 });
+
+import { solvePipingLoadCasesKernel } from '../src/engine/frame/loadCases.js';
+import { straightPipePressureDesign,pressureMembrane } from '../src/engine/props/pressureDesign.js';
+test('pressure equation and Lame stress reproduce closed-form thick cylinder',()=>{
+ const p=pressureMembrane({pressureMPa:2,odMm:200,wallMm:10});
+ near(p.axialClosedEndMPa,2*90**2/(100**2-90**2));
+ near(p.hoopInnerMPa,2*(100**2+90**2)/(100**2-90**2));
+ const d=straightPipePressureDesign({pressureMPa:2,odMm:200,allowableMPa:100,qualityFactor:1,weldStrengthFactor:1,coefficientY:.4,corrosionMm:1,millTolerancePct:12.5,nominalWallMm:5,source:'explicit test input'});
+ near(d.requiredNominalMm,(400/201.6+1)/.875);assert.equal(d.status,'PASSED');
+ assert.equal(straightPipePressureDesign({pressureMPa:2,odMm:200}).status,'MISSING_DATA');
+});
+test('independent load cases and signed displacement ranges',()=>{
+ const g={...geom,nodes:[geom.nodes[0],{...geom.nodes[1],restraint:'ANCHOR'}]};
+ const result=solvePipingLoadCasesKernel({geometry:g,baseSettings:{...settings,thermalStrain:.001},cases:[
+  {id:'COLD',category:'SUSTAINED',pressureMPa:0,allowableMPa:250,settings:{thermalEnabled:false}},
+  {id:'HOT',category:'OPERATING',pressureMPa:0,allowableMPa:250},
+ ],ranges:[{id:'EXP',from:'COLD',to:'HOT',allowableMPa:250}]});
+ near(result.results.cases.COLD.members.S.stressMPa,0);near(result.results.cases.HOT.members.S.stressMPa,200);
+ near(result.results.ranges.EXP.members.S.details.axialRangeMPa,200);
+ near(result.results.ranges.EXP.members.S.stressMPa,0); // bending/torsion-only range, axial range separately reported
+});

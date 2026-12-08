@@ -39,3 +39,7 @@ export function resolveMaterialThermalProps(material?: string, tOperateF?: numbe
 export function resolveCatalogPipe(sizeNps: unknown, schedule: unknown, assets?: unknown): Record<string, unknown>;
 export function resolveCatalogFlange(line?: unknown, assets?: unknown): Record<string, unknown>;
 export function resolveFlangePressureBasis(spec?: unknown, assets?: unknown): Record<string, unknown>;
+
+export function solvePipingLoadCasesKernel(spec?:unknown):Record<string,unknown>;
+export function straightPipePressureDesign(spec?:unknown):Record<string,unknown>;
+export function pressureMembrane(spec?:unknown):Record<string,unknown>|null;
