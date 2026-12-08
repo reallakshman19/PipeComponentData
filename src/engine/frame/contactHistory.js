@@ -10,6 +10,7 @@ export function solveContactHistoryKernel({geometry,baseSettings={},steps=[]}={}
  const records=[],seen=new Set();let state=new Map(),totalDissipationNmm=0,previous=null;
  for(const step of steps){
   if(!step?.id||seen.has(step.id)){warnings.push('Missing or duplicate history step ID.');continue;}seen.add(step.id);
+  if(Object.hasOwn(step,'unresolvedCaseId')){records.push({id:step.id,status:'UNDEFINED',warnings:['Load history case is not selected or no longer exists: '+step.unresolvedCaseId]});break;}
   const settings=settingsFor(baseSettings,step),contacts=contactsOf(geometry,settings),specById=new Map();
   try{
    const mapped=contacts.map((c,i)=>{

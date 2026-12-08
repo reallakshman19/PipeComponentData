@@ -24,6 +24,7 @@ export function solveRackCaseSet(geometries,baseSettings,cases=[],opts={}){
    const model=geometries[id];
    try{
     const global=settingsFor(baseSettings,c),local=settingsFor(global,c.lineOverrides?.[id]??{});
+    if(local.accelerationMmS2){const base=baseSettings.accelerationMmS2??[0,0,-9806.65];local.accelerationMmS2=local.accelerationMmS2.map((v,i)=>v??base[i]);}
     const frame=solveSpatialFrameKernel(model,local);
     frames[id]=frame;transferRackReactions(model,frame,id,groups);
     caseWarnings.push(...frame.warnings.map(w=>id+': '+w));

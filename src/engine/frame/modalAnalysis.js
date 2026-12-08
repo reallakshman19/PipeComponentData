@@ -56,7 +56,7 @@ function condenseMassless(K,M){
 export function solveFrameModes({K,M,spring,useSparse,basis,nodes,contact,options={}}){
  const warnings=['Linearized modes about the solved restraint/contact state; no geometric prestress, pressure stiffening, fluid-acoustic modes or dynamic friction tangent.'];
  try{
-  const n=Math.max(0,...basis.flatMap(r=>r.map(([i])=>i+1)));
+  const n=basis.reduce((n,row)=>row.reduce((m,[i])=>Math.max(m,i+1),n),0);
   const maxDof=options.maxDof??180,count=options.count??6;
   if(!Number.isInteger(count)||count<1||!Number.isInteger(maxDof)||maxDof<1)throw Error('Invalid modal settings.');
   if(n===0)throw Error('No unconstrained modal coordinates.');

@@ -6,17 +6,20 @@ const select=(attr,items,v)=>`<select ${attr}>${options(items,v)}</select>`;
 const inp=(attr,v)=>`<input type="number" step="any" ${attr} value="${esc(v)}">`;
 const finite=Number.isFinite;
 export function applyJunctionEdits(geometry,n3={}){
+ const usedPorts=new Set();
  const nodes=[...(geometry.nodes??[])],segments=(geometry.segments??[]).map(s=>({...s})),junctions=[...(geometry.junctions??[])],warnings=[...(geometry.warnings??[])];
  for(const j of n3.junctionEdits??[]){
   const s=segments.find(s=>s.id===j.segmentId),id=j.id;
   const K=j.stiffness,diagonal=Array.isArray(K)&&K.length===6&&K.every(finite);
   if(!s||!['START','END'].includes(j.end)||!diagonal){warnings.push(id+': incomplete junction input; original connection retained.');continue;}
+  const port=j.segmentId+':'+j.end;
+  if(usedPorts.has(port)){warnings.push(id+': duplicate junction at the same member port; first complete definition retained.');continue;}
   const end=j.end==='START'?'startNodeId':'endNodeId',other=j.end==='START'?'endNodeId':'startNodeId',a=nodes.find(n=>n.id===s[end]),b=nodes.find(n=>n.id===s[other]),nodeId=id+':member-side';
   if(!a||!b||nodes.some(n=>n.id===nodeId)||junctions.some(x=>x.id===id)){warnings.push(id+': junction endpoint or ID conflict; original connection retained.');continue;}
   const axis=[b.x-a.x,b.y-a.y,b.z-a.z];
   if(!(Math.hypot(...axis)>0)){warnings.push(id+': zero member direction; original connection retained.');continue;}
   nodes.push({id:nodeId,x:a.x,y:a.y,z:a.z,restraint:'FREE',meta:{sourceJunctionId:id}});
-  s[end]=nodeId;
+  s[end]=nodeId;usedPorts.add(port);
   const hotspot=j.hotspotCoefficients;
   junctions.push({id,startNodeId:a.id,endNodeId:nodeId,axis,stiffness:K,source:j.source,hotspots:Array.isArray(hotspot)&&hotspot.length===6&&hotspot.every(finite)?[{id:'H1',stressCoefficients:hotspot,source:j.source}]:[]});
   if(hotspot?.some(finite)&&!(hotspot.length===6&&hotspot.every(finite)))warnings.push(id+': incomplete hotspot coefficients; local stress unavailable.');
@@ -26,7 +29,7 @@ export function applyJunctionEdits(geometry,n3={}){
 export function advancedSolverInput(n3,caseSpec,settings,geometry,solverId){
  if(solverId==='piping-load-cases')return {...caseSpec,baseSettings:settings};
  if(solverId==='contact-history'){
-  const steps=(n3.historySteps??[]).map((s,i)=>{const c=caseSpec.cases.find(c=>c.id===s.caseId);return c?{...c,id:s.id??'STEP'+(i+1)}:null;}).filter(Boolean);
+  const steps=(n3.historySteps??[]).map((s,i)=>{const c=caseSpec.cases.find(c=>c.id===s.caseId);return c?{...c,id:s.id??'STEP'+(i+1)}:{id:s.id??'STEP'+(i+1),unresolvedCaseId:s.caseId??''};});
   return {geometry,baseSettings:settings,steps};
  }
  if(solverId==='modal-frame-3d')return {geometry,settings:{...settings,modalAnalysis:{count:n3.modalCount??6,maxDof:n3.modalMaxDof??180}}};

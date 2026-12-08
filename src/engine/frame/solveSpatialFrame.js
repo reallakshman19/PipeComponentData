@@ -27,6 +27,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
   const segments = geometry.segments || [];
   const index = new Map(nodes.map((n, i) => [n.id, i]));
   const g = settings.accelerationMmS2 ?? [0, 0, -GRAVITY_MM_S2];
+  if(!Array.isArray(g)||g.length!==3||!g.every(Number.isFinite))throw Error('Acceleration needs three finite signed components.');
   const nd = 6 * nodes.length;
   const useSparse = settings.linearSolver === 'sparse' || (settings.linearSolver !== 'dense' && nd >= (settings.sparseThresholdDof ?? 180));
   const K = useSparse ? sparseMatrix(nd) : matrix(nd);

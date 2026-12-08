@@ -73,3 +73,15 @@ test('support wrench shifts in all three dimensions to shared group datum',()=>{
  transferRackReactions(model,frame,'L',groups);assert.deepEqual(groups.G.momentNmm,[0,0,0]);
  frame.results.nodeResults.N.reaction=[0,0,100,0,0,0];transferRackReactions(model,frame,'L',groups);assert.deepEqual(groups.G.momentNmm,[2000,-1000,0]);
 });
+
+import {updateRackCase} from '../pipetools/js/sectionDesigner/rackCaseInputs.js';
+test('rack case UI keeps zero acceleration and fluid density explicit',()=>{
+ let c={id:'H',category:'HYDROTEST',settings:{}};
+ c=updateRackCase(c,'az',0,[0,0,-9806.65]);c=updateRackCase(c,'fluidDensityOverrideKgM3',0);
+ assert.deepEqual(c.settings.accelerationMmS2,[0,0,0]);assert.equal(c.settings.fluidDensityOverrideKgM3,0);
+ c=updateRackCase(c,'az',null);assert.equal(c.settings.accelerationMmS2[2],null);
+});
+test('missing ordered history case retains preceding solution and does not jump over step',()=>{
+ const spec=advancedSolverInput({historySteps:[{id:'S1',caseId:'C'},{id:'S2',caseId:'missing'},{id:'S3',caseId:'C'}]},{cases:[{id:'C',settings:{thermalEnabled:false}}]},settings,g,'contact-history');
+ const r=solveContactHistoryKernel(spec);assert.equal(r.status,'PARTIAL');assert.equal(r.results.steps.length,2);assert.equal(r.results.lastConvergedStep,'S1');
+});
