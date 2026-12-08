@@ -1,3 +1,4 @@
+import { renderStressProjectPanel, bindStressProjectPanel } from './stressProjectUI.js';
 import { getNetworkEngineeringEdits, applyNetworkMemberEdits, renderNetworkEngineeringEditors, bindNetworkEngineeringEditors, renderContactResults } from './engineeringEditors.js';
 import { createDefaultEngine, graphToCanonicalGeometry, projectRackLineToCanonical } from '../../../src/engine/index.js';
 import { classifyGeometryApplicability } from '../../../src/validation/index.js';
@@ -111,11 +112,13 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
       ${diagRows ? `<div class="sd-alert-banner"><ul>${diagRows}</ul></div>` : ''}
       <section class="bundle-card"><h4>Calculated Stress / Reaction Output — nominal structural comparison</h4><div class="bundle-table-scroll">${elRows}</div></section>
       ${renderContactResults(res)}
+      ${solverId==='spatial-frame-3d'?renderStressProjectPanel(state,applyNetworkMemberEdits(sourceGeom,edits),settings):''}
       ${renderNodeResults(res)}
     </div>
   </section></div>`;
 
   bindNetworkEngineeringEditors(target,state,sourceGeom,actions);
+  if(solverId==='spatial-frame-3d')bindStressProjectPanel(target,state,applyNetworkMemberEdits(sourceGeom,edits),settings,actions);
   target.querySelector('#n3d-json')?.addEventListener('change',e=>actions.updateNetwork3d?.({customJson:e.target.value,engineeringEdits:{...n3.engineeringEdits,customJson:{}}}));
 }
 

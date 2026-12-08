@@ -1,0 +1,123 @@
+import { solveStressProjectKernel } from '../../../src/engine/frame/stressProject.js';
+import { networkEditScope } from './engineeringEditors.js';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=v=>Number.isFinite(v)?v.toFixed(4):'—';
+const select=(name,list,value)=>`<select data-stress-field="${esc(name)}">${list.map(([v,l])=>`<option value="${esc(v)}" ${v===value?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
+const input=(name,value,type='number')=>`<input data-stress-field="${esc(name)}" type="${type}" ${type==='number'?'step="any"':''} value="${esc(value)}">`;
+const field=(label,name,value,type)=>`<label>${esc(label)}${input(name,value,type)}</label>`;
+const named=(name,label,items,value)=>`<label>${esc(label)}${select(name,items,value)}</label>`;
+const ids=['F_r','F_l','F_c','M_r','M_l','M_c'];
+const categories=['SUSTAINED','DISPLACEMENT','OCCASIONAL'];
+const keys=['axial','inPlane','outOfPlane','torsion'];
+const list=x=>x.map(v=>[v,v]);
+export function initialStressDraft(){return {enabled:false,profile:{sectionWallBasis:'FRAME_EFFECTIVE'},pressure:{axialBasis:'UNSPECIFIED'},cases:[{id:'S',kind:'SUSTAINED'},{id:'O',kind:'OPERATING'}],combinations:[{id:'SUS',category:'SUSTAINED',caseId:'S'},{id:'EXP',category:'DISPLACEMENT',caseId:'O',referenceCaseId:'S'}],memberProfiles:{},nozzles:[]};}
+export function getStressDraft(state){return state.network3d?.stressDrafts?.[networkEditScope(state)]??initialStressDraft();}
+const clean=o=>Object.fromEntries(Object.entries(o??{}).filter(([,v])=>v!==null&&v!==undefined&&v!==''));
+export function buildStressProject(draft,baseSettings={}){
+  const profile={...clean(draft.profile),indices:draft.profile.indices??{}};
+  const pressure=clean(draft.pressure);
+  const cases=draft.cases.map(c=>{
+    const settings={};
+    if(c.internalMPa!=null)settings.pressure={internalMPa:c.internalMPa};
+    if(c.operateF!=null)settings.caseOperateF=c.operateF;
+    if(c.thermalStrain!=null)settings.caseThermalStrain=c.thermalStrain;
+    if(c.loadNode&&c.loadDof&&Number.isFinite(c.loadValue)){
+      const prev=baseSettings.nodeOverrides?.[c.loadNode]?.loads??{};
+      settings.nodeOverrides={[c.loadNode]:{loads:{...prev,[c.loadDof]:c.loadValue}}};
+    }
+    return {id:c.id,kind:c.kind,settings};
+  });
+  const connections=(draft.nozzles??[]).map(n=>({id:n.id,nodeId:n.nodeId,pointMm:[n.px,n.py,n.pz],orientation:{radial:[n.rx,n.ry,n.rz],longitudinal:[n.lx,n.ly,n.lz]},
+    allowables:clean(n.allowables),allowableSource:n.allowableSource,interactionMethod:n.interactionMethod??'max',
+    combinations:(n.caseIds??[]).filter(Boolean).map(id=>({id,terms:[{frameCase:id}]}))}));
+  return {frameSettings:{...baseSettings,...(pressure.internalMPa!=null||pressure.externalMPa!=null?{pressure}:{}),caseInstallF:draft.installF??undefined},
+    stressBasis:profile,memberStressBasis:draft.memberProfiles??{},cases,combinations:draft.combinations,equipment:{connections}};
+}
+export function renderStressProjectPanel(state,geom,baseSettings){
+  const d=getStressDraft(state),scope=networkEditScope(state),p=d.profile??{},pr=d.pressure??{};
+  const selected=geom.segments.find(s=>s.id===d.selectedMemberId)??geom.segments[0];
+  const mp=d.memberProfiles?.[selected?.id]??{};
+  const caseOpts=d.cases.map(c=>[c.id,c.id]);
+  const nodeOpts=[['','Select node'],...geom.nodes.map(n=>[n.id,n.id])];
+  const signature=JSON.stringify([d,geom,baseSettings]);
+  const saved=state.network3d?.stressResults?.[scope],fresh=saved?.signature===signature;
+  const results=fresh?saved.result:null;
+  const caseRows=d.cases.map((c,i)=>`<tr><td>${input('cases.'+i+'.id',c.id,'text')}</td><td>${select('cases.'+i+'.kind',list(['SUSTAINED','OPERATING','OCCASIONAL','THERMAL_ONLY']),c.kind)}</td>
+  <td>${input('cases.'+i+'.operateF',c.operateF)}</td><td>${input('cases.'+i+'.thermalStrain',c.thermalStrain)}</td><td>${input('cases.'+i+'.internalMPa',c.internalMPa)}</td>
+  <td>${select('cases.'+i+'.loadNode',nodeOpts,c.loadNode??'')}</td><td>${select('cases.'+i+'.loadDof',list(['x','y','z','rx','ry','rz']),c.loadDof??'x')}</td><td>${input('cases.'+i+'.loadValue',c.loadValue)}</td><td><button data-stress-action="removeCase" data-index="${i}">Remove</button></td></tr>`).join('');
+  const combos=d.combinations.map((c,i)=>`<tr><td>${input('combinations.'+i+'.id',c.id,'text')}</td><td>${select('combinations.'+i+'.category',list(categories),c.category)}</td><td>${select('combinations.'+i+'.caseId',caseOpts,c.caseId)}</td><td>${select('combinations.'+i+'.referenceCaseId',[['','None'],...caseOpts],c.referenceCaseId??'')}</td><td><button data-stress-action="removeCombo" data-index="${i}">Remove</button></td></tr>`).join('');
+  const indices=selected?categories.map(k=>`<tr><td>${k}</td>${keys.map(x=>`<td>${input('memberProfiles.'+selected.id+'.indices.'+k+'.'+x,mp.indices?.[k]?.[x])}</td>`).join('')}<td>${input('memberProfiles.'+selected.id+'.indices.'+k+'.source',mp.indices?.[k]?.source,'text')}</td></tr>`).join(''):'';
+  const nozzleRows=d.nozzles.map((n,i)=>`<section class="bundle-card"><h5>Nozzle connection ${i+1}</h5><div class="bundle-inline-fields">
+    ${field('Connection ID','nozzles.'+i+'.id',n.id,'text')}${named('nozzles.'+i+'.nodeId','Frame node',nodeOpts,n.nodeId??'')}
+    ${['px','py','pz'].map((k,j)=>field('Nozzle point '+['X','Y','Z'][j]+' (mm)','nozzles.'+i+'.'+k,n[k])).join('')}
+    ${['rx','ry','rz','lx','ly','lz'].map(k=>field(k[0]==='r'?'Radial '+k[1].toUpperCase():'Longitudinal '+k[1].toUpperCase(),'nozzles.'+i+'.'+k,n[k])).join('')}
+    ${field('Vendor allowable source','nozzles.'+i+'.allowableSource',n.allowableSource,'text')}
+    ${named('nozzles.'+i+'.interactionMethod','Interaction',list(['max','linear','srss']),n.interactionMethod??'max')}
+    ${ids.map(k=>field(k+(k.startsWith('F')?' (N)':' (N·mm)'),'nozzles.'+i+'.allowables.'+k,n.allowables?.[k])).join('')}
+    </div><p>Physical loads from selected solved cases:</p>${caseOpts.map(([id])=>`<label><input type="checkbox" data-stress-nozzle-case="${i}" value="${esc(id)}" ${n.caseIds?.includes(id)?'checked':''}> ${esc(id)}</label>`).join(' ')}
+    <button data-stress-action="removeNozzle" data-index="${i}">Remove connection</button></section>`).join('');
+  return `<section class="bundle-card"><h4>Pressure &amp; piping stress project</h4>
+    <label><input type="checkbox" data-stress-field="enabled" ${d.enabled?'checked':''}> Enable stress/load-case editor</label>
+    ${!d.enabled?'':`<p class="muted">Explicit engineering comparison. No licensed allowable or B31J factor table is supplied. Blank values remain unspecified. Full load cases are solved independently; cyclic friction history and automatic code compliance are not asserted.</p>
+    <div class="bundle-inline-fields">${field('Internal pressure (MPa)','pressure.internalMPa',pr.internalMPa)}${field('External pressure (MPa)','pressure.externalMPa',pr.externalMPa)}
+    ${named('pressure.axialBasis','Pressure axial basis',list(['UNSPECIFIED','MEMBRANE_ONLY','CLOSED_END_EXTENSION','AXIAL_INCLUDED_IN_FRAME','OPEN_END']),pr.axialBasis)}
+    ${field('Installation temperature (°F)','installF',d.installF)}
+    ${field('Code / edition','profile.codeEdition',p.codeEdition,'text')}${field('Allowable source','profile.source',p.source,'text')}
+    ${field('Hot allowable (MPa)','profile.hotAllowableMPa',p.hotAllowableMPa)}${field('Cold allowable (MPa)','profile.coldAllowableMPa',p.coldAllowableMPa)}
+    ${field('Range factor f','profile.stressRangeFactor',p.stressRangeFactor)}${field('Explicit range allowable (MPa)','profile.displacementAllowableMPa',p.displacementAllowableMPa)}
+    ${field('Occasional factor','profile.occasionalFactor',p.occasionalFactor)}${field('Explicit occasional allowable (MPa)','profile.occasionalAllowableMPa',p.occasionalAllowableMPa)}
+    ${field('Weld efficiency E','profile.weldEfficiency',p.weldEfficiency)}${field('Weld reduction W','profile.weldReduction',p.weldReduction)}${field('Pressure coefficient Y','profile.y',p.y)}
+    ${field('Corrosion (mm)','profile.corrosionMm',p.corrosionMm)}${field('Mill tolerance (%)','profile.millTolerancePct',p.millTolerancePct)}
+    ${named('profile.sectionWallBasis','Stress section',list(['FRAME_EFFECTIVE','NOMINAL_MINUS_CORROSION','NOMINAL']),p.sectionWallBasis??'FRAME_EFFECTIVE')}
+    </div>
+    <h5>Load states</h5><p class="muted">Temperature override uses shared material curves; explicit strain override uses existing elastic modulus. If both are set, temperature takes precedence. Case nodal load replaces the selected DOF value.</p>
+    <div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>ID</th><th>Kind</th><th>Temperature °F</th><th>Strain</th><th>Pressure MPa</th><th>Load node</th><th>DOF</th><th>N / N·mm</th><th></th></tr></thead><tbody>${caseRows}</tbody></table></div><button data-stress-action="addCase">Add load state</button>
+    <h5>Stress combinations</h5><div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>ID</th><th>Category</th><th>Case</th><th>Reference</th><th></th></tr></thead><tbody>${combos}</tbody></table></div><button data-stress-action="addCombo">Add combination</button>
+    ${selected?`<h5>Member-specific stress basis</h5>${named('selectedMemberId','Member',geom.segments.map(s=>[s.id,s.id+' · '+s.type]),selected.id)}
+    <div class="bundle-inline-fields">${field('Member hot allowable MPa','memberProfiles.'+selected.id+'.hotAllowableMPa',mp.hotAllowableMPa)}${field('Member cold allowable MPa','memberProfiles.'+selected.id+'.coldAllowableMPa',mp.coldAllowableMPa)}${field('Member allowable source','memberProfiles.'+selected.id+'.source',mp.source,'text')}</div>
+    <table class="bundle-table"><thead><tr><th>Category</th><th>Axial</th><th>In-plane</th><th>Out-of-plane</th><th>Torsion</th><th>Index source</th></tr></thead><tbody>${indices}</tbody></table>`:''}
+    <h5>Equipment nozzle loads</h5>${nozzleRows}<button data-stress-action="addNozzle">Add nozzle connection</button>
+    <p><button data-stress-action="calculate">Calculate stress project</button> ${saved&&!fresh?'Inputs changed — calculate updated cases.':''}</p>${renderStressResults(results)}`}</section>`;
+}
+function renderStressResults(result){
+  if(!result)return '';
+  const combos=Object.entries(result.results?.combinations??{}).map(([id,c])=>`<h5>${esc(id)} — ${esc(c.status)}</h5>${c.diagnostic?`<p>${esc(c.diagnostic)}</p>`:''}<div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Member</th><th>Stress MPa</th><th>Allowable MPa</th><th>Ratio</th><th>Required nominal wall mm</th><th>Pressure wall status</th><th>Basis / missing inputs</th></tr></thead><tbody>${Object.entries(c.records??{}).map(([k,r])=>`<tr><td>${esc(k)}</td><td>${fmt(r.stressMPa)}</td><td>${fmt(r.allowableMPa)}</td><td>${fmt(r.ratio)}</td><td>${fmt(r.pressureDesign?.requiredNominalMm)}</td><td>${esc(r.pressureDesign?.status??'—')}</td><td>${esc([r.status,r.pressureBasis,r.diagnostic,...(r.missing??[]),...(r.warnings??[])].filter(Boolean).join('; '))}</td></tr>`).join('')}</tbody></table></div>`).join('');
+  const pressure=Object.entries(result.results?.frames??{}).flatMap(([id,f])=>Object.entries(f.results?.elementResults??{}).filter(([,e])=>e.pressure).map(([k,e])=>`<tr><td>${esc(id+' / '+k)}</td><td>${fmt(e.pressure.internalMPa)}</td><td>${fmt(e.pressure.stress.inner.hoopMPa)}</td><td>${fmt(e.pressure.stress.outer.hoopMPa)}</td><td>${fmt(e.pressure.axialMembraneMPa)}</td><td>${fmt(e.pressureStrain)}</td><td>${fmt(e.pressureCombinedPeakSample?.result.governing.vonMisesMPa)}</td></tr>`)).join('');
+  const equipment=Object.entries(result.results?.equipment?.connections??{}).flatMap(([id,c])=>Object.entries(c.records??{}).map(([k,r])=>`<tr><td>${esc(id+' / '+k)}</td>${ids.map(x=>`<td>${fmt(r.local?.[x])}</td>`).join('')}<td>${fmt(r.vendor?.ratio)}</td><td>${esc(r.status+' '+(r.diagnostic??''))}</td></tr>`)).join('');
+  return `<h4>Calculated comparisons — ${esc(result.status)}</h4>${combos}${pressure?`<h5>Pressure stress components (circular section)</h5><div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Case/member</th><th>P MPa</th><th>Inner hoop MPa</th><th>Outer hoop MPa</th><th>Axial membrane MPa</th><th>Extension strain</th><th>Sampled combined VM MPa</th></tr></thead><tbody>${pressure}</tbody></table></div>`:''}
+    ${equipment?`<h5>Equipment local nozzle loads</h5><div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Connection / case</th>${ids.map(x=>`<th>${x} (${x.startsWith('F')?'N':'N·mm'})</th>`).join('')}<th>Vendor ratio</th><th>Result</th></tr></thead><tbody>${equipment}</tbody></table></div>`:''}
+    <ul>${(result.warnings??[]).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`;
+}
+export function bindStressProjectPanel(host,state,geom,baseSettings,actions){
+  const scope=networkEditScope(state),d=getStressDraft(state),publish=next=>actions.updateNetwork3d?.({stressDrafts:{...state.network3d?.stressDrafts,[scope]:next}});
+  host.querySelectorAll('[data-stress-field]').forEach(el=>el.addEventListener('change',()=>{
+    const next=JSON.parse(JSON.stringify(d)),path=el.dataset.stressField.split('.');
+    const v=el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?null:Number(el.value)):el.value;
+    let o=next;
+    // Member IDs may contain dots: use the selected source ID as a single map key.
+    if(path[0]==='memberProfiles'){
+      const selected=geom.segments.find(s=>s.id===d.selectedMemberId)??geom.segments[0];
+      const prefix='memberProfiles.'+selected.id+'.';
+      path.splice(0,path.length,'memberProfiles',selected.id,...el.dataset.stressField.slice(prefix.length).split('.'));
+    }
+    for(const key of path.slice(0,-1)){o[key]??={};o=o[key];}
+    o[path.at(-1)]=v;publish(next);
+  }));
+  host.querySelectorAll('[data-stress-nozzle-case]').forEach(el=>el.addEventListener('change',()=>{
+    const next=JSON.parse(JSON.stringify(d)),n=next.nozzles[Number(el.dataset.stressNozzleCase)],set=new Set(n.caseIds??[]);if(el.checked)set.add(el.value);else set.delete(el.value);n.caseIds=[...set];publish(next);
+  }));
+  host.querySelectorAll('[data-stress-action]').forEach(el=>el.addEventListener('click',()=>{
+    const a=el.dataset.stressAction,i=Number(el.dataset.index),next=JSON.parse(JSON.stringify(d));
+    if(a==='calculate'){
+      let result;try{result=solveStressProjectKernel({geometry:geom,project:buildStressProject(d,baseSettings)});}catch(e){result={status:'UNDEFINED',warnings:[e.message],results:{}};}
+      actions.updateNetwork3d?.({stressResults:{...state.network3d?.stressResults,[scope]:{signature:JSON.stringify([d,geom,baseSettings]),result}}});return;
+    }
+    if(a==='addCase'){let n=1;while(next.cases.some(c=>c.id==='CASE'+n))n++;next.cases.push({id:'CASE'+n,kind:'OCCASIONAL',loadDof:'x'});}
+    if(a==='removeCase')next.cases.splice(i,1);
+    if(a==='addCombo'){let n=1;while(next.combinations.some(c=>c.id==='COMBO'+n))n++;next.combinations.push({id:'COMBO'+n,category:'OCCASIONAL',caseId:next.cases[0]?.id??'',referenceCaseId:next.cases[0]?.id??''});}
+    if(a==='removeCombo')next.combinations.splice(i,1);
+    if(a==='addNozzle'){let n=1;while(next.nozzles.some(c=>c.id==='NZ'+n))n++;next.nozzles.push({id:'NZ'+n,allowables:{},caseIds:[]});}
+    if(a==='removeNozzle')next.nozzles.splice(i,1);
+    publish(next);
+  }));
+}

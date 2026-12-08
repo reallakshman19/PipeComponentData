@@ -73,7 +73,8 @@ function pressureForce(e){
 }
 function getProfile(project,e,combo){
   const p=project.stressBasis??{},s=project.memberStressBasis?.[e.sourceMemberId]??{},m=project.memberStressBasis?.[combo.memberId]??{},c=combo.stressBasis??{};
-  const result={...p,...s,...m,...c};
+  const present=o=>Object.fromEntries(Object.entries(o).filter(([,v])=>v!=null&&v!==''));
+  const result={...present(p),...present(s),...present(m),...present(c)};
   result.indices={};
   for(const k of ['SUSTAINED','DISPLACEMENT','OCCASIONAL'])result.indices[k]={...p.indices?.[k],...s.indices?.[k],...m.indices?.[k],...c.indices?.[k]};
   return result;
