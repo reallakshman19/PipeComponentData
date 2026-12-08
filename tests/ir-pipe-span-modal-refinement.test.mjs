@@ -18,3 +18,8 @@ test('general: input order does not alter physical modes or mass',()=>{
 test('general: uniform stiffness and mass scaling preserves modes',()=>{
  const a=base(100),b=solveBeamModes(a);a.sections=a.sections.map(s=>({...s,EI_Nm2:s.EI_Nm2*4,massKgM:s.massKgM*4}));const c=solveBeamModes(a);assert.equal(c.status,'CALCULATED');for(let i=0;i<3;i++)assert.ok(Math.abs(c.modes[i].frequencyHz/b.modes[i].frequencyHz-1)<1e-7);
 });
+
+test('critical: actual 200 mm water pipe at 1000 elements retains modes independently of EI and mass scaling',()=>{
+ const D=.2,d=.18,E=210e9,actualEI=E*Math.PI*(D**4-d**4)/64,actualMass=Math.PI*(D**2-d**2)/4*7850+Math.PI*d*d/4*1000;
+ const input=base(1000);input.sections=input.sections.map(s=>({...s,EI_Nm2:actualEI,massKgM:actualMass}));const a=solveBeamModes(input);assert.equal(a.status,'CALCULATED',a.reason);assert.equal(a.elements,1000);for(const x of a.modes){assert.ok(Math.abs(x.frequencyHz/(x.mode*x.mode*Math.PI/(2*L*L)*Math.sqrt(actualEI/actualMass))-1)<1e-5);assert.ok(x.inverseResidual<1e-7&&x.energyMismatch<1e-8);}
+});
