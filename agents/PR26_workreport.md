@@ -3,9 +3,9 @@
 ## 0. PR Mission Control
 | Mission | Source task | PR | Branch | Base | Status | Stage | Next action |
 |---|---|---|---|---|---|---|---|
-| Exact engineering selection | PipeSpec DB audit | 26 | fix/pipespec-r01-engineering-query | 180a66e0189f2a41dcffec7ec379c4bdce7880be | OPEN | 2 | Execute candidate CI and reconcile failures |
+| Exact engineering selection | PipeSpec DB audit | 26 | fix/pipespec-r01-engineering-query | 180a66e0189f2a41dcffec7ec379c4bdce7880be | OPEN | 2 | R02 property resolver; R03 catalog health |
 
-Handover in 60 seconds: R01 production implementation committed on PR #26; 55 independent catalog query oracles and 114 direct assertions passed against all 10,741 index rows on cbc6f3e9. Latest production candidate 75ff1b20ec79fb5543137f526fd85c22186aee8e adds source-pack parity test and facet/state corrections. Browser and Node CI not yet executed on candidate. Source data and other calculators untouched. Highest risk: source/index parity and actual UI interaction. Next action: inspect exact-head CI; correct failures on this PR. Do not assume deployment or merge.
+Handover in 60 seconds: R01 production implementation committed on PR #26; 55 independent catalog query oracles and 114 direct assertions passed against all 10,741 index rows on cbc6f3e9. Latest production candidate 75ff1b20ec79fb5543137f526fd85c22186aee8e adds source-pack parity test and facet/state corrections. Browser and Node CI completed successfully on the integrated candidate; see Stage 3 below. Source data and other calculators untouched. Highest risk: source/index parity and actual UI interaction. Next action: inspect exact-head CI; correct failures on this PR. Do not assume deployment or merge.
 
 ## 1. Mission and engineering intent
 Prevent incorrect selection of nominal size, class, connection and subtype. Preserve native drawings and normalized data; no invented values, mocks or new qualification infrastructure. Search and dashboard must agree. Retain existing documented shorthand where safe.
@@ -13,7 +13,7 @@ Prevent incorrect selection of nominal size, class, connection and subtype. Pres
 ## 2. Mission status
 | Item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
-| R01 query and filtering | P0 | IMPLEMENTED | 2 | 114 direct assertions passed; full CI pending |
+| R01 query and filtering | P0 | VALIDATED | 3 | 55 query oracles, source/index and dashboard parity; packaged browser passed |
 | R02 property resolver | P0 | NOT_STARTED | future | wafer bolting omissions |
 | R03 catalog health | P0 | NOT_STARTED | future | mismatched inventory scopes |
 | R04–R07 | P1/P0 | NOT_STARTED | future | audit register |
@@ -45,3 +45,18 @@ Current stage: candidate CI verification; last completed stage: implementation a
 
 ## Detailed closure evidence
 ISS-001/002: parser consumes explicit numeric roles before alias matching; unknown-only results 0; partial queries warn. ISS-003/005: shared predicate and facing applicability; RF state retained. ISS-004: exact subtype aliases; 60 half couplings and 222 line blanks resolved in committed index. ISS-006: pair-preserving row size key and fractional matching. ISS-007: visible selected-family warning; complete global index recovery belongs to R03. RISK-001: manual actions cancel pending debounce and reconcile token; browser races require further verification. Alternatives rejected: isolated regex patches and duplicated predicates; these would leave inconsistent selection semantics.
+
+## Stage 3 — CI reconciliation, 2026-12-08
+PR open, mergeable, not merged. Main 180a66e0189f2a41dcffec7ec379c4bdce7880be; tested PR head 483be0ad64bbb30fafbea31b4ef4a57fe0c9f82a (5 ahead, 0 behind); actual checkout a873adca1ee7710aecdaf6b2aa4e22e83fab39e1 (synthetic PR merge). Production SHA 75ff1b20ec79fb5543137f526fd85c22186aee8e differs from tested head only by workreport rename/update. This subsequent report commit is documentation only and is not itself tested.
+
+- CI 48141212882: Node 20 and 22 each 377 passed, 0 failed; coverage map success.
+- PipeTools CI 48141213174: suites 228, 109, 26, 122 passed, zero failed; R01 test 103 passed. Pipe Span actual D-drive browser 25 checks passed.
+- DXF QA 48141213040: 43 manifest entries and 43 SVG files validated.
+- Packaged Windows Chromium 48141212932: 48 source tests passed; D:\\pipespec-workspace; native matrix 258 cases, zero failures/collisions/clipping/hidden body. Six search assertions and RF active-card assertion are awaited before the native matrix in the tested script; job completed. Evidence artifact 16205001085 uploaded, not independently unpacked in this review.
+- Source Expansion Wave 1 48141212990: workflow success (job logs not inspected).
+
+### Falsifier evidence
+Critical: (1) explicit DN/NPS conflict and impossible schedule/class return no rows; (2) unknown-only query returns zero and partial query warns; (3) 55 exact query ID sets match source-derived predicates and normalized source/index query results; all applicable nonconflicting, nonambiguous structured dashboard comparisons passed. DB index contains 35 packs, 9 families, 10,741 unique IDs. General: (4) packaged browser expected counts 18,18,0,60,222,1 and RF active state; (5) existing Node suites and 258 native symbol cases pass. RF browser assertion checks active state, not every displayed row; separate Node assertion verifies RF row IDs. No new independent execution in this review; evidence is exact checkout logs plus inspected test source.
+
+### Remaining findings / next action
+RISK-001 remains investigating: rapid asynchronous manual/search races not explicitly stress-tested. Existing catalog audit reports 2,534 missing expectations, 8 geometry inconsistencies, 2 unmapped SUPPORT and 6 REDUCER rows; mobile text minimum ~10px vs 13px target. These are not evidence of an R01 regression; retain for R02/R03 and later drawing work, without source substitutions. R02: resolve wafer bolting and property units/coverage across 9 families with source provenance and negative cases; preferable to adding guessed defaults. R03: reconcile 35 packs / 10,741 records, missing expectations, inventory scopes and cache conflict behavior; preferable to hiding warnings or rewriting the index blindly. No production fix justified by passing R01 logs; no other tabs changed in this reconciliation. No merge or deployment.
