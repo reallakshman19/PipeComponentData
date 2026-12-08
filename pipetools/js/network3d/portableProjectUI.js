@@ -1,0 +1,21 @@
+import {capturePortableProject,openPortableProject,portableExport,updateProjectCases} from './portableProject.js';
+import {downloadCalculationFile} from './calculationArchive.js';
+import {reviseEngineeringProject} from '../../../src/engine/project/engineeringProject.js';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export function renderPortableProject(n3){
+ const p=n3.sourceMode==='editableRoute'?n3.portableProject:null;
+ return `<details class="bundle-card" data-n3-section="portable-project"><summary><strong>Engineering project</strong></summary><button type="button" data-portable-capture>Create editable project from source</button> <button type="button" data-portable-open>Open project JSON</button><input type="file" accept=".json,application/json" data-portable-file hidden>${p?`<label>Project name <input data-portable-name value="${esc(p.name)}"></label> Revision ${esc(p.revision)} <button type="button" data-portable-save>Export project JSON</button><p>Catalog: ${Array.isArray(n3.projectCatalogRows)?n3.projectCatalogRows.length+' captured rows':'live'}.</p><button type="button" data-portable-refresh-catalog>Use live catalog explicitly</button>${n3.projectCaseSpec?`<label>Explicit case definitions and ranges (JSON) <textarea rows="8" data-portable-cases style="width:100%">${esc(n3.projectCaseDraft??JSON.stringify(n3.projectCaseSpec,null,2))}</textarea></label><p>These case definitions own the case settings. Edit here or switch to local case editor.</p><button type="button" data-portable-local-cases>Use local case editor</button>`:''}`:''}${n3.projectMessage?'<p class="muted" role="status">'+esc(n3.projectMessage)+'</p>':''}</details>`;
+}
+export function bindPortableProject(host,n3,context,actions){
+ const publish=patch=>actions.updateNetwork3d?.(patch),message=e=>publish({projectMessage:e.message});
+ host.querySelector('[data-portable-capture]')?.addEventListener('click',()=>{try{
+  const id='P-'+globalThis.crypto.randomUUID(),p=capturePortableProject({id,name:'Engineering project',n3,...context});publish(openPortableProject(p));
+ }catch(e){message(e);}});
+ host.querySelector('[data-portable-open]')?.addEventListener('click',()=>host.querySelector('[data-portable-file]')?.click());
+ host.querySelector('[data-portable-file]')?.addEventListener('change',async e=>{try{const file=e.target.files?.[0];if(file)publish(openPortableProject(await file.text()));}catch(err){message(err);}});
+ host.querySelector('[data-portable-save]')?.addEventListener('click',()=>{try{const p=portableExport(n3);downloadCalculationFile(String(p.name??p.id).replace(/[^a-zA-Z0-9_-]+/g,'_')+'.engineering.json',JSON.stringify(p,null,2),'application/json');}catch(err){message(err);}});
+ host.querySelector('[data-portable-name]')?.addEventListener('change',e=>{try{publish({portableProject:reviseEngineeringProject(n3.portableProject,{name:e.target.value})});}catch(err){message(err);}});
+ host.querySelector('[data-portable-cases]')?.addEventListener('change',e=>publish(updateProjectCases(n3,e.target.value)));
+ host.querySelector('[data-portable-local-cases]')?.addEventListener('click',()=>publish({projectCaseSpec:undefined,projectCaseDraft:undefined,projectMessage:'Local case editor selected; captured source definitions no longer drive the calculation.'}));
+ host.querySelector('[data-portable-refresh-catalog]')?.addEventListener('click',()=>publish({projectCatalogRows:undefined,projectMessage:'Live catalog selected; capture a new project to freeze newly resolved rows.'}));
+}

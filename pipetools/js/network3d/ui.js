@@ -1,4 +1,5 @@
 import {createStaticSolveCache} from './solveCache.js';
+import {renderPortableProject,bindPortableProject} from './portableProjectUI.js';
 import {createBackgroundSolveCache} from './backgroundSolveCache.js';
 import {renderRouteView,bindRouteView} from './routeView.js';
 import {staticFrameMap,renderStaticLoads,bindStaticLoads} from './staticLoads.js';
@@ -67,7 +68,7 @@ export function renderNetwork3dStrip(host, state, actions) {
   host.querySelector('#n3d-rack-input-mode')?.addEventListener('change',e=>actions.updateNetwork3d?.({rackInputMode:e.target.value}));
   host.querySelector('#n3d-rack-case')?.addEventListener('change',e=>actions.updateNetwork3d?.({sourceRackCaseId:e.target.value}));
   host.querySelector('#n3d-source')?.addEventListener('change', (e) => actions.updateNetwork3d?.(switchRouteSource(n3,e.target.value)));
-  host.querySelector('#n3d-copy-route')?.addEventListener('click',()=>{const {geom,sourceSettings}=resolveNetwork3dGeometry(state);const shared=n3.sourceMode==='sectionLine'&&n3.rackInputMode!=='local';const next=switchRouteSource(n3,'editableRoute',{editableGeometry:copyEditableRoute(shared?geom:applyJunctionEdits(applyNetworkComponents(geom,n3),n3))});actions.updateNetwork3d?.({...next,frameSettings:shared?sourceSettings:settingsFor(sourceSettings??{},{settings:networkFrameSettings(n3,geom)}),...(shared?{componentOverrides:{},junctionEdits:[],contacts:sourceSettings?.contacts,pressureSurfaces:sourceSettings?.pressureSurfaces??[],wind:sourceSettings?.wind}: {})});});
+  host.querySelector('#n3d-copy-route')?.addEventListener('click',()=>{const {geom,sourceSettings}=resolveNetwork3dGeometry(state);const shared=n3.sourceMode==='sectionLine'&&n3.rackInputMode!=='local';const next=switchRouteSource(n3,'editableRoute',{editableGeometry:copyEditableRoute(shared?geom:applyJunctionEdits(applyNetworkComponents(geom,n3),n3)),portableProject:undefined,projectCatalogRows:undefined,projectCaseSpec:undefined,projectCaseDraft:undefined,projectMessage:undefined});actions.updateNetwork3d?.({...next,frameSettings:shared?sourceSettings:settingsFor(sourceSettings??{},{settings:networkFrameSettings(n3,geom)}),...(shared?{componentOverrides:{},junctionEdits:[],contacts:sourceSettings?.contacts,pressureSurfaces:sourceSettings?.pressureSurfaces??[],wind:sourceSettings?.wind}: {})});});
   host.querySelector('#n3d-execution')?.addEventListener('change',e=>actions.updateNetwork3d?.({executionMode:e.target.value}));
   host.querySelector('#n3d-solver')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ solverId: e.target.value }));
 }
@@ -80,7 +81,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   const resolved=resolveNetwork3dGeometry(state),error=resolved.error,linked=Boolean(resolved.sourceSpec)&&n3.rackInputMode!=='local',geom=linked?resolved.geom:applyJunctionEdits(applyNetworkComponents(resolved.geom,n3),n3);
   const appCheck = classifyGeometryApplicability(geom);
   const solverId = n3.solverId || 'spatial-frame-3d';
-  const componentRows=linked?(resolved.sourceSettings.componentRows??[]):networkCatalogRows(state,geom,actions.rerender);
+  const componentRows=linked?(resolved.sourceSettings.componentRows??[]):n3.sourceMode==='editableRoute'&&Array.isArray(n3.projectCatalogRows)?n3.projectCatalogRows:networkCatalogRows(state,geom,actions.rerender);
   const settings=linked?resolved.sourceSettings:settingsFor(resolved.sourceSettings??{},{settings:{...networkFrameSettings(n3,geom),componentRows}});
   const caseSpec=linked?resolved.sourceSpec:networkCaseSpec(n3,geom);
   const input=linked&&solverId==='piping-load-cases'?caseSpec:advancedSolverInput(linked?{...n3,wind:undefined}:n3,caseSpec,settings,geom,solverId);
@@ -112,7 +113,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
     </header>
     <div class="pipe-span-scroll" data-static-workspace-scroll>
       ${svg}
-      ${customEditor}${n3.sourceMode==='editableRoute'?renderRouteEditor(n3):''}${error?'<p class="muted">'+esc(error)+'</p>':''}
+      ${renderPortableProject(n3)}${customEditor}${n3.sourceMode==='editableRoute'?renderRouteEditor(n3):''}${error?'<p class="muted">'+esc(error)+'</p>':''}
       ${linked?`<section class="bundle-card" data-rack-linked-inputs><h4>Rack-owned engineering inputs</h4><p>Line ${esc(resolved.sourceLineId)} · Case ${esc(resolved.sourceCaseId)}. Geometry, catalog, restraints and loads inherited from Section Designer. Select Local Network overrides or Edit copy to change these inputs independently.</p></section>`:renderNetworkInputs(n3,geom,componentRows,networkCatalogState(state))}
       ${caseIds.length>1?`<label>Displayed static load case <select data-display-case>${caseIds.map(id=>`<option ${id===selectedCase?'selected':''}>${esc(id)}</option>`).join('')}</select></label>`:''}
       ${renderStaticLoads(n3,geom,frames)}${Object.keys(frames).length?renderEngineeringOutput(engineering):''}
@@ -126,9 +127,10 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
 
   target.querySelectorAll('details[data-n3-section]').forEach(el=>{el.open=expanded.includes(el.dataset.n3Section)||el.dataset.n3Section==='route-editor';});
   const nextScroll=target.querySelector('[data-static-workspace-scroll]');if(nextScroll){nextScroll.scrollTop=scrollTop;nextScroll.scrollLeft=scrollLeft;}
+  bindPortableProject(target,n3,{geometry:resolved.geom,settings,caseSpec,rows:componentRows,linked,source:{mode:n3.sourceMode,sourceId:resolved.sourceLineId}},actions);
   bindRouteEditor(target,n3,actions);bindRouteView(target,n3,displayGeometry,actions);
   bindNetworkInputs(target,n3,geom,actions);
-  bindEngineeringOutput(target,()=>({details:{workspace:'NETWORK_3D',sourceId:resolved.sourceLineId,geometry:geom,inputs:{solverId,payload,componentRows},result:res,warnings:[...(resolved.sourceWarnings??[]),...(res?.warnings??[])]},output:engineering}));
+  bindEngineeringOutput(target,()=>({details:{workspace:'NETWORK_3D',sourceId:(n3.sourceMode==='editableRoute'?n3.portableProject?.id:undefined)??resolved.sourceLineId,projectRevision:n3.sourceMode==='editableRoute'?n3.portableProject?.revision:undefined,geometry:geom,inputs:{solverId,payload,componentRows},result:res,warnings:[...(resolved.sourceWarnings??[]),...(res?.warnings??[])]},output:engineering}));
   bindStaticLoads(target,n3,actions);target.querySelector('[data-display-case]')?.addEventListener('change',e=>actions.updateNetwork3d?.({displayCaseId:e.target.value}));
   target.querySelector('[data-n3-retry-catalog]')?.addEventListener('click',()=>{retryNetworkCatalog(state);actions.rerender?.();});
   bindAdvancedInputs(target,n3,actions);

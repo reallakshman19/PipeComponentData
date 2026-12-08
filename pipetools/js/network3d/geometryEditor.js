@@ -1,3 +1,4 @@
+import {portableFields} from './portableProject.js';
 import {supportPreset,supportKind,SUPPORT_PRESETS} from '../../../src/engine/frame/supportPresets.js';
 // Editable canonical geometry. Source samples and imported routes remain unchanged.
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -56,12 +57,13 @@ export function routeEditPatch(n3,action){
 }
 // Preserve source-specific inputs independently when switching between route sources.
 export function switchRouteSource(n3,sourceMode,extra={}){
- const keys=['componentOverrides','arcDrafts','contacts','pressureSurfaces','caseNodeOverrides','selectedComponentId','selectedBoundaryNodeId','junctionEdits','historySteps','staticLoads','displayCaseId'];
+ const keys=[...new Set([...portableFields.filter(k=>!['solverId','executionMode'].includes(k)),'portableProject','projectMessage','selectedComponentId','selectedBoundaryNodeId','displayCaseId'])];
  const current=Object.fromEntries(keys.map(k=>[k,n3[k]]));current.nodeOverrides=n3.frameSettings?.nodeOverrides;
  const sourceEdits={...n3.sourceEdits,[n3.sourceMode??'sectionLine']:current};
  const saved=sourceEdits[sourceMode]??{},defaults={componentOverrides:{},arcDrafts:{},contacts:undefined,pressureSurfaces:[],caseNodeOverrides:{},selectedComponentId:null,selectedBoundaryNodeId:null,junctionEdits:[],historySteps:[],staticLoads:undefined,displayCaseId:undefined};
  const incoming=extra.editableGeometry?current:saved;
- return {...defaults,...Object.fromEntries(keys.filter(k=>Object.hasOwn(incoming,k)).map(k=>[k,incoming[k]])),frameSettings:{...n3.frameSettings,nodeOverrides:incoming.nodeOverrides??{}},sourceMode,sourceEdits,...extra};
+ for(const key of keys)if(!Object.hasOwn(defaults,key))defaults[key]=undefined;
+ return {...defaults,...Object.fromEntries(keys.filter(k=>Object.hasOwn(incoming,k)).map(k=>[k,incoming[k]])),frameSettings:{...(incoming.frameSettings??n3.frameSettings),nodeOverrides:incoming.nodeOverrides??{}},sourceMode,sourceEdits,...extra};
 }
 export function renderRouteEditor(n3){
  const g=n3.editableGeometry??{nodes:[],segments:[]},nodeIds=['',...g.nodes.map(n=>n.id)];

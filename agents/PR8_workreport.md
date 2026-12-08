@@ -9,11 +9,11 @@
 | Base | d8b1e1a55c3105e5cce4d67b020c247b55fc4c0e |
 | Reviewed HEAD | 981575621cebf9c1e96fca6e8b1f7b90328a643a |
 | Current HEAD | PS-A contributor commit containing this report; exact SHA in Git history |
-| Stage | PS-B2 signed output, shared equipment and calculation archive |
-| Engineering | Common signed support/nozzle results and calculation snapshots wired in 3 workspaces; code scope retained |
+| Stage | PS-C1 portable project and history consolidation |
+| Engineering | Main portable schema/history adapted to candidate solver; full branch integration remains open |
 | Validation | 5 independent code-equation numerical checks plus signed wrench/source checks passed; full native 3-route/browser NOT_RUN |
 | Blocker | Full repo checkout unavailable in sandbox; complete branch reconciliation, integrated CI/browser and licensed project sources unverified |
-| Next action | PS-C reconcile remaining Main source/project architecture and execute native/Chromium CI, corrective programming |
+| Next action | Reconcile imported physical-owner edits and remaining overlapping Main modules; execute native CI/browser |
 ### Handover in 60 seconds
 Owner-authorized contributor. PS-A mechanics, PS-B1 linked cases and PS-B2 signed output integrated. Core signed wrench tests passed. Three workspaces share support/nozzle tables and JSON/CSV calculation records. Linked Simplified consumes all source cases/ranges. Full native/browser validation and Main reconciliation remain outstanding.
 ## 1. Mission and Engineering Intent
@@ -119,3 +119,6 @@ Wired shared support/nozzle/stress range tables and download controls to Network
 
 ## PS-B2 — independent equation benchmarks
 Executed actual codeStress, memberRecovery, taperedMember, distributedLoads, sectionProps, materialProps and bendFactors functions with independent hand equations on OD=100 mm, WT=5 mm, straight pipe, explicit test allowables 100/150 MPa (not licensed table). Sustained axial 10 kN = 6.701260761764014 MPa; bending 1e6 Nmm = 29.618832096194534 MPa; torsion 1e6 Nmm = 29.618832096194534 MPa; combined axial 10 kN, bending 1e6 Nmm, torsion 4e5 Nmm and pressure 2 MPa membrane = 46.38495880057774 MPa; signed reversal range = 76.40715096297052 MPa. All match independent calculations. Missing allowable source and ambiguous pressure ownership retain partial equation result, no utilization; source immutability passed. Added native regression. Range pressure/axial/surface basis mismatch now prevents displacement-only utilization but preserves the signed stress range and warning; not a new application gate. Unsolved cases retained as explicit equipment rows. Native suite and browser not run. Existing equation scope limited to implemented straight/bend sustained and displacement evaluation; no full code compliance, occasional or reducer/tee shell certification claimed. PS-C remaining Main reconciliation and exact-head integrated verification.
+
+## PS-C1 — Main project/persistence reconciliation
+Exact tree comparison at Main d71ae50becf6a83f0ff45f1c6c063732af60ffb9 and candidate e0d0f8655cf86a7ae3ca44b14ecd086018cb082d: 94 Main-only paths, 83 candidate-only, 39 overlaps. Main portable schema and IndexedDB archive reused unchanged; candidate adapter captures exact geometry, compatible settings, case/range definitions and catalog rows; explicit live catalog choice. Active input persistence uses existing engineeringSession; no second local active project store. Main legacy files retain untranslatable stress draft/settings with explicit warning; not claiming full solver cross-version compatibility. Shared archive UI uses Main's IndexedDB transaction implementation, JSON/CSV remain usable on storage failure. Executed 9 source-level groups: geometry, zero/false, cases/ranges, catalog/local override isolation, revision, view-only edit, invalid case draft, source immutability, legacy preservation and reserved property rejection. Actual browser file/IDB behavior not yet run. No merge or unrelated Pipe Span changes.

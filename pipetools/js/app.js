@@ -1,4 +1,5 @@
 import {disposeNetwork3d} from './network3d/ui.js';
+import {reconcilePortablePatch} from './network3d/portableProject.js';
 import { updateTopbarChips } from './topbarState.js';
 import { DEFAULT_SPAN_INPUT, DISABLED_MODULES, MODULES } from './data.js';
 import { createInitialBundleState, hydrateBundleFromHandoff, toggleBundleUnits, applyBundleDefaults } from './bundle/bundleState.js';
@@ -162,7 +163,7 @@ const actions = {
     requestRender();
   },
   updateNetwork3d(patch) {
-    state.network3d = { ...state.network3d, ...(patch || {}) };
+    state.network3d = reconcilePortablePatch(state.network3d,patch||{});
     persistSession();
     requestRender();
   },

@@ -51,6 +51,7 @@ export function networkFrameSettings(n3={},geometry={}){
  return base;
 }
 export function networkCaseSpec(n3={},geometry={}){
+ if(n3.sourceMode==='editableRoute'&&n3.projectCaseSpec)return {geometry,baseSettings:networkFrameSettings(n3,geometry),cases:n3.projectCaseSpec.cases,ranges:n3.projectCaseSpec.ranges};
  const rows=n3.cases??defaultNetworkCases();
  const cases=rows.map(row=>{
   const settings={thermalEnabled:row.thermalEnabled!==false,...(n3.caseNodeOverrides?.[row.id]?{nodeOverrides:n3.caseNodeOverrides[row.id]}:{})};
