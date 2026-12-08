@@ -26,11 +26,11 @@ export function applyNetworkComponents(geometry,n3={}){
    for(const key of ['massKg','massBasis','massSource','massSourceRow','massWeightKey'])delete meta[key];
   }
   if(Object.hasOwn(overrides,'massKg')){meta.massKg=overrides.massKg;meta.massBasis='USER_OVERRIDE';meta.massSource=null;meta.massSourceRow=null;meta.massWeightKey=null;}
-  return {...s,meta};
+  return {...s,material:meta.materialOverride??s.material,meta};
  })};
 }
 export function networkFrameSettings(n3={},geometry={}){
- const base={...(n3.frameSettings??{}),arcMaxAngleDeg:n3.arcMaxAngleDeg??5};
+ const base={...Object.fromEntries(Object.entries(n3.frameSettings??{}).filter(([,v])=>supplied(v))),arcMaxAngleDeg:n3.arcMaxAngleDeg??5};
  if(n3.pressureSurfaces)base.pressureSurfaces=n3.pressureSurfaces.filter(s=>s.segmentId||s.kind!=='CLOSED_END');
  if(finite(n3.framePressureMPa))base.pressureMPa=n3.framePressureMPa;
  const contacts=n3.contacts?.filter(c=>c.nodeId&&(geometry.nodes??[]).some(n=>n.id===c.nodeId)).map(c=>c.axis==='CUSTOM'?{...c,normal:c.normal??[c.nx??null,c.ny??null,c.nz??null]}:{...c,normal:undefined});
@@ -57,24 +57,31 @@ const cache=new WeakMap();
 export function networkCatalogRows(state,geometry,rerender){
  let c=cache.get(state);if(!c){c=new Map();cache.set(state,c);}
  const allowed=new Set(['PIPE','VALVE','FLANGE','FITTING','REDUCER','OLET','GASKET','SUPPORT']);
- for(const family of new Set((geometry.segments??[]).map(s=>s.meta?.catalogRowId?.split('|')[0]).filter(f=>allowed.has(f)))){
+ const selected=geometry.segments?.find(s=>s.id===state.network3d?.selectedComponentId)??geometry.segments?.[0];
+ const familyFor=s=>['ELBOW','BEND','TEE'].includes(s?.type)?'FITTING':s?.type;
+ for(const family of new Set([...(geometry.segments??[]).map(s=>s.meta?.catalogRowId?.split('|')[0]),familyFor(selected)].filter(f=>allowed.has(f)))){
   if(c.has(family))continue;
   c.set(family,{rows:[],loading:true});
   void loadComponentRows(family,{root:'..',dbIndex:state.dbIndex}).then(r=>{c.set(family,{rows:r.rows??[]});rerender?.();}).catch(e=>{c.set(family,{rows:[],error:e.message});rerender?.();});
  }
  return [...c.values()].flatMap(x=>x.rows);
 }
-export function renderNetworkInputs(n3,geometry){
+export function renderNetworkInputs(n3,geometry,catalogRows=[]){
  const nodes=(geometry.nodes??[]).map(n=>n.id),segs=(geometry.segments??[]),id=n3.selectedComponentId??segs[0]?.id,s=segs.find(x=>x.id===id)??segs[0],m=s?.meta??{},contacts=n3.contacts??[],cases=n3.cases??defaultNetworkCases(),range=n3.range??{from:'SUS',to:'OPE'};
  const fields=(attr,items,obj)=>items.map(([key,label])=>ninput(attr,key,label,obj[key])).join('');
  const contactRows=contacts.map((c,i)=>`<tr data-n3-contact-row="${i}"><td><select data-n3-contact="nodeId">${opt(['',...nodes],c.nodeId)}</select></td><td><select data-n3-contact="axis">${opt(['x','y','z','CUSTOM'],c.axis)}</select></td><td><select data-n3-contact="sign">${opt([['1','Positive'],['-1','Negative']],String(c.sign))}</select></td><td><input type="number" step="any" min="0" data-n3-contact="gapMm" value="${esc(c.gapMm)}"></td><td><input type="number" step="any" min="0" data-n3-contact="frictionCoefficient" value="${esc(c.frictionCoefficient)}"></td><td>${c.axis==='CUSTOM'?['nx','ny','nz'].map((k,j)=>`<input type="number" step="any" data-n3-contact="${k}" placeholder="${'XYZ'[j]}" value="${esc(c[k]??c.normal?.[j])}">`).join(''):'—'}</td><td><button type="button" data-n3-remove-contact="${i}">Remove</button></td></tr>`).join('');
  const caseRows=cases.map((c,i)=>`<tr data-n3-case-row="${i}"><td>${esc(c.id)}</td><td><select data-n3-case="category">${opt(caseTypes,c.category)}</select></td><td><input type="checkbox" data-n3-case="thermalEnabled" ${c.thermalEnabled!==false?'checked':''}></td>${[['temperatureF','°F'],['fluidDensity','kg/m³'],['pressureMPa','MPa'],['allowableMPa','MPa'],['ax','mm/s²'],['ay','mm/s²'],['az','mm/s²']].map(([key])=>`<td><input type="number" step="any" data-n3-case="${key}" value="${esc(c[key])}"></td>`).join('')}<td><select data-n3-case="pressureAxialBasis">${opt([['','Not specified'],['MEMBRANE','Add membrane axial'],['ALREADY_IN_FRAME','Already in frame']],c.pressureAxialBasis??'')}</select></td><td><input type="checkbox" data-n3-case="pressureDesignEnabled" ${c.pressureDesignEnabled?'checked':''}></td><td><button type="button" data-n3-remove-case="${i}">Remove</button></td></tr>`).join('');
  const arc=m.arc??{},df=m.bendFactors??{};
+ const fs=n3.frameSettings??{},family=['ELBOW','BEND','TEE'].includes(s?.type)?'FITTING':s?.type;
+ const matching=catalogRows.filter(r=>String(r.id??'').split('|')[0]===family);
+ const selectedRow=matching.find(r=>r.id===m.catalogRowId);
+ const weights=Object.entries({...selectedRow?.weights,...(selectedRow?.weightKg!=null?{weightKg:selectedRow.weightKg}:{})}).filter(([k])=>/Kg$/.test(k));
  const arcValues={cx:arc.centerMm?.[0],cy:arc.centerMm?.[1],cz:arc.centerMm?.[2],nx:arc.normal?.[0],ny:arc.normal?.[1],nz:arc.normal?.[2],sweepDeg:finite(arc.sweepRad)?arc.sweepRad*180/Math.PI:null,...n3.arcDrafts?.[s?.id]};
- return `<details class="bundle-card" data-n3-section="components"><summary><strong>Components — geometry, mass and stiffness</strong></summary>
+ return `<details class="bundle-card" data-n3-section="engineering-settings"><summary><strong>Engineering settings — project defaults</strong></summary><div class="bundle-form-grid"><label>Default material (if unspecified)<input data-n3-frame="defaultMaterial" value="${esc(fs.defaultMaterial??'Carbon Steel')}"></label>${sel('data-n3-frame','allowFamilyScreening','Family screening',[['true','Allow (screening only)'],['false','Use explicit/source properties only']],String(fs.allowFamilyScreening!==false))}${sel('data-n3-frame','materialRangePolicy','Outside temperature table',[['endpoint','Endpoint screening'],['unavailable','Unavailable']],fs.materialRangePolicy??'endpoint')}${fields('data-n3-frame',[['tOperate','Operating °F'],['tInstall','Installation °F'],['modulusMPa','Elastic modulus MPa'],['thermalStrain','Differential thermal strain'],['poisson','Poisson ratio'],['densityKgM3','Material density kg/m³'],['fluidDensityKgM3','Fluid density kg/m³'],['insulationMm','Insulation mm'],['insulationDensityKgM3','Insulation density kg/m³'],['corrosionMm','Corrosion mm'],['millTolerance','Mill tolerance %'],['sparseThresholdDof','Sparse solver crossover DOF']],{tOperate:70,tInstall:70,poisson:0.3,densityKgM3:7850,fluidDensityKgM3:0,insulationMm:0,insulationDensityKgM3:0,corrosionMm:0,millTolerance:0,sparseThresholdDof:180,...fs})}</div><p class="muted">Component inputs take precedence unless an explicit load-case override applies. Family properties are screening data, not verified grade allowables.</p></details><details class="bundle-card" data-n3-section="components"><summary><strong>Components — geometry, mass and stiffness</strong></summary>
  <div class="bundle-form-grid">${sel('data-n3-setting','selectedComponentId','Component',segs.map(s=>s.id),s?.id)}
- <label>Catalog row ID<input data-n3-component="catalogRowId" value="${esc(m.catalogRowId)}"></label>
- <label>Weight field (if multiple)<input data-n3-component="catalogWeightKey" value="${esc(m.catalogWeightKey)}"></label>
+ <label>Catalog row ID<input list="n3-catalog-rows" data-n3-component="catalogRowId" value="${esc(m.catalogRowId)}"></label><datalist id="n3-catalog-rows">${matching.map(r=>`<option value="${esc(r.id)}"></option>`).join('')}</datalist>
+ <label>Weight field (if multiple)<input list="n3-catalog-weights" data-n3-component="catalogWeightKey" value="${esc(m.catalogWeightKey)}"></label><datalist id="n3-catalog-weights">${weights.map(([k,v])=>`<option value="${esc(k)}" label="${esc(v?.value??v)} kg"></option>`).join('')}</datalist>
+ <label>Material override<input data-n3-component="materialOverride" value="${esc(m.materialOverride??s?.material)}"></label>${fields('data-n3-component',[['modulusMPa','Elastic modulus MPa'],['thermalStrain','Differential thermal strain'],['poisson','Poisson ratio'],['densityKgM3','Material density kg/m³'],['fluidDensityKgM3','Fluid density kg/m³'],['tOperate','Operating °F'],['tInstall','Installation °F']],m)}
  ${sel('data-n3-component','rigid','Mechanical model',[['false','Elastic'],['true','Exact rigid link']],String(m.rigid===true||s?.type==='RIGID'))}
  ${fields('data-n3-component',[['massKg','Explicit mass (kg)'],['massCenterFraction','COG fraction from start'],['bendingFlexibility','Bending flexibility k'],['bendingStressFactor','Bending stress factor'],['outletOdMm','Reducer outlet OD (mm)'],['outletWallMm','Reducer outlet wall (mm)']],m)}
  ${ninput('data-n3-setting','arcMaxAngleDeg','Max bend mesh angle (°)',n3.arcMaxAngleDeg??5)}
@@ -102,6 +109,7 @@ export function bindNetworkInputs(host,n3,geometry,actions){
  };
  const bind=(attr,fn)=>host.querySelectorAll('['+attr+']').forEach(el=>el.addEventListener('change',()=>fn(el.getAttribute(attr),value(el),el)));
  bind('data-n3-setting',(k,v)=>patch({[k]:v}));
+ bind('data-n3-frame',(k,v)=>{const fs={...n3.frameSettings};if(supplied(v))fs[k]=k==='allowFamilyScreening'?v==='true':v;else delete fs[k];patch({frameSettings:fs});});
  bind('data-n3-component',(k,v)=>component(k,k==='rigid'?v==='true':v));
  bind('data-n3-bend',(k,v)=>{const df={...n3.componentOverrides?.[id]?.bendFactors};if(v==null||v==='')delete df[k];else df[k]=v;component('bendFactors',Object.keys(df).length?df:null);});
  bind('data-n3-cog',(k,v)=>{const s=geometry.segments.find(s=>s.id===id);const a=[...(s?.meta?.massCenterOffsetMm??[0,0,0])];a[Number(k)]=v??0;component('massCenterOffsetMm',a);});

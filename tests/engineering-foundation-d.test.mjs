@@ -84,7 +84,7 @@ test('directional bend compliance and stress factor use local plane axes',()=>{
  const axis=axesTransform3d([1,1,0],[0,0,1]);near(axis.R[2][2],1);
  const f=Array(12).fill(0);f[4]=-1000;f[5]=-2000;
  const q=recoverMemberSections({lengthMm:L,endForces:f,distributedLoad:[0,0,0],section:{A:100,Z:100},bendingFactors:{y:3,z:2}});
- near(q.governing.intensifiedBendingNmm,5000);near(q.governing.nominalEquivalentStressMPa,50);
+ near(q.governingIntensified.intensifiedBendingNmm,5000);near(q.governing.nominalEquivalentStressMPa,Math.sqrt(5)*10);near(q.governingIntensified.intensifiedEquivalentStressMPa,50);
 });
 test('directional factor orientation is invariant under spatial rotation',()=>{
  const a={unit:'mm',nodes:[{id:'A',x:1000,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:0,y:1000,z:0}],segments:[{id:'E',type:'ELBOW',startNodeId:'A',endNodeId:'B',diameter:100,thickness:5,material:'Carbon Steel',meta:{arc:{centerMm:[0,0,0],normal:[0,0,1],sweepRad:Math.PI/2},bendFactors:{flexibilityInPlane:2,flexibilityOutOfPlane:4,sifInPlane:1.5,sifOutOfPlane:2,source:'explicit benchmark factors'}}}]};
@@ -106,3 +106,5 @@ test('native boundary editor preserves zero values, explicit free DOF and case o
  assert.deepEqual(p.baseSettings.contacts[0].normal,[0,1,1]);assert.equal(p.baseSettings.pressureSurfaces[0].end,'END');
  assert.ok(renderNetworkInputs(n,g).includes('Closed-end pressure boundaries'));
 });
+
+test('IR: nominal stress independent of supplied directional factors',()=>{const f=Array(12).fill(0);f[0]=-500;f[3]=-1000;f[4]=-1000;f[5]=-2000;const input={lengthMm:1000,endForces:f,distributedLoad:[0,0,0],section:{A:100,Z:100}};const a=recoverMemberSections(input),b=recoverMemberSections({...input,bendingFactors:{y:3,z:2}});near(a.governing.nominalEquivalentStressMPa,b.governing.nominalEquivalentStressMPa);near(b.governing.nominalEquivalentStressMPa,Math.hypot(5+Math.sqrt(500),Math.sqrt(3)*5));near(b.governingIntensified.intensifiedEquivalentStressMPa,Math.hypot(55,Math.sqrt(3)*5));});

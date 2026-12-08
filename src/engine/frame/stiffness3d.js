@@ -70,8 +70,9 @@ export function resolveSegmentMechanics(seg, L, settings = {}) {
   const tOp = settings.tOperateOverrideF ?? meta.tOperate ?? settings.tOperate ?? 70;
   const tInst = settings.tInstallOverrideF ?? meta.tInstall ?? settings.tInstall ?? 70;
   const recompute=meta.thermalDerived&&(settings.tOperateOverrideF!=null||settings.tInstallOverrideF!=null);
-  const th = resolveMaterialThermalProps(seg.material || 'Carbon Steel', tOp, tInst, {
+  const th = resolveMaterialThermalProps(seg.material || settings.defaultMaterial || 'Carbon Steel', tOp, tInst, {
     rangePolicy: meta.materialRangePolicy ?? settings.materialRangePolicy,
+    allowFamilyScreening:meta.allowFamilyScreening??settings.allowFamilyScreening,
     materialCurves: meta.materialCurves ?? settings.materialCurves?.[seg.material],...meta.materialOptions,
   });
   const E = recompute?th?.E_MPa:meta.modulusMPa != null && meta.modulusMPa !== '' && Number.isFinite(Number(meta.modulusMPa)) ? Number(meta.modulusMPa) : (settings.modulusMPa ?? th?.E_MPa);
@@ -79,7 +80,7 @@ export function resolveSegmentMechanics(seg, L, settings = {}) {
   const G = Number(meta.shearModulusMPa ?? settings.shearModulusMPa ?? (E / (2 * (1 + poisson))));
   const strain = settings.thermalEnabled===false?0:recompute?th?.thermalStrain:meta.thermalStrain != null && meta.thermalStrain !== '' && Number.isFinite(Number(meta.thermalStrain)) ? Number(meta.thermalStrain) : (settings.thermalStrain ?? th?.thermalStrain);
   const flex = Number(meta.bendingFlexibility ?? settings.bendingFlexibility ?? 1);
-  if (!(E > 0) || !(G > 0) || !(flex > 0) || !Number.isFinite(strain)) {
+  if (!(E > 0) || !(G > 0) || !(flex > 0) || !Number.isFinite(strain) || !Number.isFinite(poisson) || poisson<=-1 || poisson>=0.5) {
     throw new Error(`Invalid or unavailable mechanical properties on segment ${seg.id || '?'} (material ${seg.material ?? 'Carbon Steel'}); supply modulus and thermal strain.`);
   }
   const taper=sec.taper?taperFlexibility(sec.taper.start,sec.taper.end,L,E,G,sec.factor,flex):null;

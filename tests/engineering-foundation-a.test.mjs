@@ -81,3 +81,6 @@ test('flange rating requires source-backed group or explicitly selected screenin
   assert.equal(resolveFlangePressureBasis({class:'300',materialGroup:'test-group',temperatureF:500},assets).ratingPsi,null);
   assert.equal(resolveFlangePressureBasis({ratingPsi:450}).ratingPsi,450);
 });
+
+test('IR: explicit material screening choice and invalid overrides do not silently substitute',()=>{assert.equal(resolveMaterialThermalProps('Carbon Steel',300,70,{allowFamilyScreening:false}),null);assert.equal(resolveMaterialThermalProps('Carbon Steel',300,70,{modulusPsi:0}),null);assert.equal(resolveMaterialThermalProps('Carbon Steel',300,70,{expansionInPer100ft:'bad'}),null);const r=resolveMaterialThermalProps('Custom',300,70,{allowFamilyScreening:false,modulusPsi:29000000,expansionInPer100ft:0});assert.equal(r.thermalStrain,0);assert.equal(r.basis,'USER_OVERRIDE');});
+test('IR: conflicting exact pipe rows do not silently pick dimensions',()=>{const a={id:'PIPE|A',nps:'2',schedule:'40',odMm:60.3,wallMm:3.91};const b={...a,id:'PIPE|B',wallMm:4};const r=resolveCatalogPipe(2,'40',{pipeRows:[a,b]});assert.equal(r.dataSource,'AMBIGUOUS_SECTION');assert.equal(r.wallMm,null);});

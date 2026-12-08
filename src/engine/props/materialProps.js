@@ -51,8 +51,9 @@ export function resolveMaterialThermalProps(material = 'Carbon Steel', tOperateF
   const custom = options.materialCurves;
   const customValid = validCurve(custom?.expansion) && validCurve(custom?.modulusPsi)
     && custom.modulusPsi.every(([, e]) => e > 0) && typeof custom.source === 'string' && custom.source.trim();
-  const expansionCurve = customValid ? custom.expansion : B313_EXPANSION_IN_PER_100FT[key];
-  const modulusCurve = customValid ? custom.modulusPsi : B313_MODULUS_PSI[key];
+  const familyAllowed=options.allowFamilyScreening!==false;
+  const expansionCurve = customValid ? custom.expansion : familyAllowed ? B313_EXPANSION_IN_PER_100FT[key] : null;
+  const modulusCurve = customValid ? custom.modulusPsi : familyAllowed ? B313_MODULUS_PSI[key] : null;
   const policy = options.rangePolicy ?? 'endpoint';
   const warnings = [];
   const interpolate = (curve, t, label) => {
@@ -63,6 +64,8 @@ export function resolveMaterialThermalProps(material = 'Carbon Steel', tOperateF
   };
   const directE = finite(options.modulusPsi);
   const directExp = finite(options.expansionInPer100ft);
+  const supplied=v=>v!==null&&v!==undefined&&v!=='';
+  if((supplied(options.modulusPsi)&&!(directE>0))||(supplied(options.expansionInPer100ft)&&directExp===null))return null;
   const eOp = directE > 0 ? directE : interpolate(modulusCurve, op, 'operating modulus');
   const expOp = directExp === null ? interpolate(expansionCurve, op, 'operating expansion') : null;
   const expInst = directExp === null ? interpolate(expansionCurve, inst, 'installation expansion') : null;

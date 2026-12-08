@@ -53,7 +53,9 @@ export function recoverMemberSections({ lengthMm: L, endForces: f, distributedLo
   const slope = (n[1] * sec.Z) / sec.A;
   const stationary = addPoly(mulPoly(halfSlope, halfSlope), b2.map((v) => -slope * slope * v));
 
-  const ts = [0, 1, ...roots01(n), ...roots01(deriv(my)), ...roots01(deriv(mz)), ...roots01(halfSlope), ...roots01(deriv(rawB2)), ...roots01(stationary)]
+  const rawSlope=deriv(rawB2).map(v=>v/2);
+  const rawStationary=addPoly(mulPoly(rawSlope,rawSlope),rawB2.map(v=>-slope*slope*v));
+  const ts = [0, 1, ...roots01(n), ...roots01(deriv(my)), ...roots01(deriv(mz)), ...roots01(halfSlope), ...roots01(deriv(rawB2)), ...roots01(stationary),...roots01(rawStationary)]
     .sort((a, b) => a - b)
     .filter((t, i, arr) => i === 0 || Math.abs(t - arr[i - 1]) > 1e-9);
 
@@ -67,21 +69,24 @@ export function recoverMemberSections({ lengthMm: L, endForces: f, distributedLo
     const Mz = poly(mz, t);
     const bending = Math.hypot(My, Mz);
     const intensifiedBending=Math.hypot(iy*My,iz*Mz);
-    const normal=Math.abs(N)/sec.A+intensifiedBending/sec.Z;
+    const normal=Math.abs(N)/sec.A+bending/sec.Z;
+    const intensifiedNormal=Math.abs(N)/sec.A+intensifiedBending/sec.Z;
     const torsion = Math.abs(T) / (2 * sec.Z);
     return {
       positionMm: x, axialN: N, shearYN: Vy, shearZN: Vz, torsionNmm: T,
       bendingYNmm: My, bendingZNmm: Mz, bendingResultantNmm:bending,intensifiedBendingNmm:intensifiedBending,
       nominalEquivalentStressMPa: Math.hypot(normal, Math.sqrt(3) * torsion),
+      intensifiedEquivalentStressMPa: Math.hypot(intensifiedNormal, Math.sqrt(3) * torsion),
     };
   };
 
   const sections = ts.map(sectionAt);
   const governing = sections.reduce((a, b) => (b.nominalEquivalentStressMPa > a.nominalEquivalentStressMPa ? b : a));
+  const governingIntensified=sections.reduce((a,b)=>b.intensifiedEquivalentStressMPa>a.intensifiedEquivalentStressMPa?b:a);
   const maxBending = sections.reduce((a, b) => (b.bendingResultantNmm > a.bendingResultantNmm ? b : a));
   return {
     sections,
-    governing,
+    governing,governingIntensified,
     maxBending,
     stressBasis: 'Nominal extreme-fiber axial + biaxial bending + torsion; no pressure membrane stress.',
     bendingStressFactor,bendingFactors:{y:iy,z:iz},

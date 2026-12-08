@@ -60,7 +60,7 @@ export function renderNetwork3dStrip(host, state, actions) {
     </select></label>
     <span class="chip">Shared src/engine + src/validation</span>
   </div></section>`;
-  host.querySelector('#n3d-source')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ sourceMode:e.target.value,selectedComponentId:null,contacts:undefined,componentOverrides:{},arcDrafts:{},pressureSurfaces:[],frameSettings:{},caseNodeOverrides:{},selectedBoundaryNodeId:null,junctionEdits:[],historySteps:[] }));
+  host.querySelector('#n3d-source')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ sourceMode:e.target.value,selectedComponentId:null,contacts:undefined,componentOverrides:{},arcDrafts:{},pressureSurfaces:[],caseNodeOverrides:{},selectedBoundaryNodeId:null,junctionEdits:[],historySteps:[] }));
   host.querySelector('#n3d-solver')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ solverId: e.target.value }));
 }
 
@@ -94,7 +94,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
     </header>
     <div class="pipe-span-scroll">
       ${customEditor}
-      ${renderNetworkInputs(n3,geom)}
+      ${renderNetworkInputs(n3,geom,componentRows)}
       ${renderAdvancedInputs(n3,geom,caseSpec.cases)}
       ${renderDynamicInputs(n3)}
       <div style="background:#020617;border:1px solid var(--line);border-radius:10px;height:310px;overflow:hidden">${svg}</div>
@@ -152,8 +152,8 @@ function renderNetworkSvg(geom, res, allowPsi) {
 function renderResultRows(res) {
   const r = res?.results || {};
   if (r.elementResults) {
-    const rows = Object.entries(r.elementResults).map(([id, e]) => `<tr><td class="mono sky">${esc(id)}</td><td class="mono">${e.nominalMaxEquivalentStressMPa.toFixed(2)} MPa</td><td class="mono">${e.governingPositionMm.toFixed(0)} mm</td><td class="mono">${(e.lengthMm / 1000).toFixed(2)} m</td></tr>`).join('');
-    return `<table class="bundle-table"><thead><tr><th>Segment</th><th>Peak VM Stress</th><th>Critical Pos</th><th>Length</th></tr></thead><tbody>${rows}</tbody></table>`;
+    const rows = Object.entries(r.elementResults).map(([id, e]) => `<tr><td class="mono sky">${esc(id)}</td><td class="mono">${e.nominalMaxEquivalentStressMPa.toFixed(2)} MPa</td><td class="mono">${Number.isFinite(e.intensifiedMaxEquivalentStressMPa)?e.intensifiedMaxEquivalentStressMPa.toFixed(2)+' MPa':'—'}</td><td class="mono">${e.governingPositionMm.toFixed(0)} mm</td><td class="mono">${(e.lengthMm / 1000).toFixed(2)} m</td></tr>`).join('');
+    return `<table class="bundle-table"><thead><tr><th>Segment</th><th>Nominal VM stress</th><th>Factor-intensified VM screen</th><th>Nominal critical pos</th><th>Length</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
   if (r.legResults?.length) {
     const rows = r.legResults.map((l) => `<tr><td class="mono sky">${esc(l.segmentId)}</td><td class="mono">${l.axis}</td><td class="mono">${Number.isFinite(l.forceLbf)?l.forceLbf.toFixed(1):'—'} lbf</td><td class="mono">${Number.isFinite(l.SE_psi)?l.SE_psi.toFixed(0):'—'} psi</td><td class="mono">${(l.ratio * 100).toFixed(1)}%</td></tr>`).join('');

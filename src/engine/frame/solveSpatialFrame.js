@@ -141,6 +141,8 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
       sectionRecovery,
       nominalMaxEquivalentStressMPa: sectionRecovery.governing.nominalEquivalentStressMPa,
       governingPositionMm: sectionRecovery.governing.positionMm,
+      intensifiedMaxEquivalentStressMPa:sectionRecovery.governingIntensified.intensifiedEquivalentStressMPa,
+      intensifiedGoverningPositionMm:sectionRecovery.governingIntensified.positionMm,
       id:e.s.id,type: e.s.type, lengthMm: e.L, localEndForces: q,distributedLoad:e.distributed,recoverySection:{A:e.sec.recoveryArea??e.sec.A,Z:e.sec.Z,odMm:e.sec.nominalOD,wallMm:e.sec.effectiveWall,nominalWallMm:e.sec.nominalWall},
       areaMm2: e.sec.A, inertiaMm4: e.sec.I, EI:e.kl[5][5]*e.L/4,EIy:e.kl[4][4]*e.L/4,EIz:e.kl[5][5]*e.L/4,mass: e.mass, E_MPa: e.E, G_MPa: e.G, strain: e.strain, materialBasis: e.materialBasis,
     }];

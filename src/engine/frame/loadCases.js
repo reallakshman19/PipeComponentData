@@ -15,18 +15,19 @@ function categoryStress(recovery,sec,category,p,axialBasis){
   const axial=s.axialN/sec.A,bending=(s.intensifiedBendingNmm??recovery.bendingStressFactor*s.bendingResultantNmm)/sec.Z,torsion=s.torsionNmm/(2*sec.Z);
   if(category==='DISPLACEMENT_RANGE')return {positionMm:s.positionMm,stressMPa:Math.hypot(Math.abs(axial)+bending,2*torsion),axialRangeMPa:Math.abs(axial),bendingTorsionRangeMPa:Math.hypot(bending,2*torsion)};
   const pressureAxial=p&&axialBasis==='MEMBRANE'?p.axialClosedEndMPa:0;
+  const rawBending=s.bendingResultantNmm/sec.Z;
   const longitudinal=Math.abs(axial+pressureAxial)+bending;
   // Nominal longitudinal stress screen, not edition-specific piping-code equation.
   const stress=Math.hypot(longitudinal,2*torsion);
   let vm=null;
   if(p){
-   const innerB=bending*p.innerRadiusMm/p.outerRadiusMm,innerT=torsion*p.innerRadiusMm/p.outerRadiusMm;
+   const innerB=rawBending*p.innerRadiusMm/p.outerRadiusMm,innerT=torsion*p.innerRadiusMm/p.outerRadiusMm;
    const vmAt=(z,h,r,t)=>Math.sqrt(((z-h)**2+(h-r)**2+(r-z)**2)/2+3*t*t);
-   vm=Math.max(...[-1,1].flatMap(sign=>[vmAt(axial+pressureAxial+sign*bending,p.hoopOuterMPa,0,torsion),vmAt(axial+pressureAxial+sign*innerB,p.hoopInnerMPa,p.radialInnerMPa,innerT)]));
+   vm=Math.max(...[-1,1].flatMap(sign=>[vmAt(axial+pressureAxial+sign*rawBending,p.hoopOuterMPa,0,torsion),vmAt(axial+pressureAxial+sign*innerB,p.hoopInnerMPa,p.radialInnerMPa,innerT)]));
   }
-  return {positionMm:s.positionMm,stressMPa:stress,nominalPressureCombinedVMMPa:vm,longitudinalMPa:longitudinal};
+  return {positionMm:s.positionMm,stressMPa:stress,nominalPressureCombinedVMMPa:vm,nominalMechanicalVMMPa:s.nominalEquivalentStressMPa,longitudinalMPa:longitudinal};
  });
- const metric=x=>['OPERATING','HYDROTEST'].includes(category)?x.nominalPressureCombinedVMMPa??x.stressMPa:x.stressMPa;
+ const metric=x=>['OPERATING','HYDROTEST'].includes(category)?x.nominalPressureCombinedVMMPa??x.nominalMechanicalVMMPa:x.stressMPa;
  return records.reduce((a,b)=>!a||metric(b)>metric(a)?b:a,null);
 }
 function pressureBasis(source,settings,c){
@@ -46,7 +47,7 @@ function assessMember(member,source,settings,c,recovery=member.sectionRecovery){
  const availablePressure=category==='DISPLACEMENT_RANGE'||P===0||P==null||(membrane&&['MEMBRANE','ALREADY_IN_FRAME'].includes(axialBasis));
  const recovered=categoryStress(recovery,sec,category,availablePressure&&category!=='DISPLACEMENT_RANGE'?membrane:null,axialBasis);
  const allow=source?.meta?.allowablesMPa?.[category]??c.allowableMPa;
- const stress=category==='OPERATING'||category==='HYDROTEST'?recovered.nominalPressureCombinedVMMPa??recovered.stressMPa:recovered.stressMPa;
+ const stress=category==='OPERATING'||category==='HYDROTEST'?recovered.nominalPressureCombinedVMMPa??recovered.nominalMechanicalVMMPa:recovered.stressMPa;
  const ratio=finite(allow)&&allow>0?stress/allow:null;
  const straight=(source?.type??'PIPE')==='PIPE'&&!source?.meta?.arc;
  const design=straight&&c.pressureDesign?straightPipePressureDesign({...c.pressureDesign,pressureMPa:P,odMm:sec.odMm,nominalWallMm:sec.nominalWallMm}):null;
