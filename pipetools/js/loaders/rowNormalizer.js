@@ -1,6 +1,7 @@
-import { inspectPipeGeometry } from '../../../src/db/pipeGeometry.js';
+import { projectPipeEngineeringRow } from '../../../src/db/pipeGeometry.js';
 export function normalizePipeSpecRow(row) {
   const componentType = String(row.componentType ?? row.component ?? row.componentFamily ?? row.family ?? '').toUpperCase();
+  if (componentType === 'PIPE') row = projectPipeEngineeringRow(row);
   const subtype = row.subtype ?? row.valveType ?? row.flangeType ?? row.fittingType
     ?? row.reducerType ?? row.oletType ?? row.supportType ?? row.supportKind ?? row.type ?? null;
   const type = row.valveType ?? row.type ?? subtype ?? componentType ?? row.componentFamily;
@@ -8,7 +9,6 @@ export function normalizePipeSpecRow(row) {
   return {
     ...row,
     componentType,
-    ...(componentType === 'PIPE' ? { engineeringGeometry: inspectPipeGeometry(row) } : {}),
     subtype,
     valveType: row.valveType ?? row.type ?? subtype ?? null,
     type,

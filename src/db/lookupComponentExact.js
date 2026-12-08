@@ -1,3 +1,4 @@
+import { projectPipeEngineeringRow } from './pipeGeometry.js';
 import { componentSearch, SEARCH_MODE } from './componentSearch.js';
 
 export const LOOKUP_STATUS = Object.freeze({
@@ -36,8 +37,8 @@ export function lookupComponentExact(query, assets = {}, options = {}) {
   }
 
   const match = search.results[0];
-  const row = findCatalogRow(match.entry, catalogs);
-  if (!row) {
+  const sourceRow = findCatalogRow(match.entry, catalogs);
+  if (!sourceRow) {
     return {
       ok: false,
       status: LOOKUP_STATUS.CATALOG_ROW_MISSING,
@@ -50,6 +51,7 @@ export function lookupComponentExact(query, assets = {}, options = {}) {
     };
   }
 
+  const row = String(sourceRow.componentType ?? match.entry.family ?? '').toUpperCase() === 'PIPE' ? projectPipeEngineeringRow(sourceRow) : sourceRow;
   return {
     ok: true,
     status: LOOKUP_STATUS.FOUND,
@@ -59,7 +61,7 @@ export function lookupComponentExact(query, assets = {}, options = {}) {
     dataStatus: row.dataStatus ?? match.entry.dataStatus ?? null,
     entry: match.entry,
     row,
-    provenance: row.provenance ?? rowProvenance(row),
+    provenance: sourceRow.provenance ?? rowProvenance(sourceRow),
     audit: rowAudit(row, match.entry),
     diagnostics: [],
     noFallbackPolicy: index.noFallbackPolicy ?? null,
@@ -96,7 +98,8 @@ function rowAudit(row, entry) {
     indexSource: entry.source,
     source: provenance.source ?? row.source ?? null,
     datasetVersion: provenance.datasetVersion ?? row.datasetVersion ?? null,
-    dataStatus: provenance.dataStatus ?? row.dataStatus ?? entry.dataStatus ?? null,
+    dataStatus: row.dataStatus ?? provenance.dataStatus ?? entry.dataStatus ?? null,
+    ...(row.sourceDataStatus !== undefined ? { sourceDataStatus: row.sourceDataStatus } : {}),
     sourceRowNumber: provenance.sourceRowNumber ?? row.sourceRowNumber ?? row.sourceRow ?? null,
   };
 }

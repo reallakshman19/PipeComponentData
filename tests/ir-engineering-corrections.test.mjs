@@ -694,3 +694,37 @@ test('case-specific external pressure preserves explicit zero and does not overw
   near(r.results.frames.S.results.elementResults.P.pressure.externalMPa,0);
   near(r.results.frames.O.results.elementResults.P.pressure.externalMPa,5);
 });
+
+import { readFileSync as irReadFileSync } from 'node:fs';
+import { projectPipeEngineeringRow } from '../src/db/pipeGeometry.js';
+import { normalizePipeSpecRow as irNormalizePipeSpecRow } from '../pipetools/js/loaders/rowNormalizer.js';
+import { lookupPipeScheduleRecord as irLookupPipeScheduleRecord } from '../src/db/pipeScheduleCatalog.js';
+import { normalizeStagingRow as irNormalizeStagingRow } from '../src/normalize/normalizeStagingRows.js';
+test('source-backed zero-wall pipe rows remain visible but are not engineering READY',()=>{
+  const raw=JSON.parse(irReadFileSync(new URL('../data/normalized/pipes.json',import.meta.url),'utf8'));
+  for (const [nps,schedule] of [['22','40S'],['30','40S'],['30','80S']]) {
+    const source=raw.rows.find(r=>String(r.nps)===nps&&r.schedule===schedule);
+    assert.ok(source);
+    const before=JSON.stringify(source);
+    assert.equal(source.dataStatus,'READY');
+    assert.equal(source.wallMm,0);
+    for (const row of [projectPipeEngineeringRow(source),irNormalizePipeSpecRow(source),irLookupPipeScheduleRecord({rows:[source]},{nps,schedule}).row]) {
+      assert.equal(row.sourceDataStatus,'READY');
+      assert.equal(row.dataStatus,'PARTIAL');
+      assert.equal(row.engineeringGeometry.derivedBoreMm,null);
+      assert.equal(row.wallMm,0);
+    }
+    assert.equal(JSON.stringify(source),before);
+  }
+  const source=raw.rows.find(r=>String(r.nps)==='22'&&r.schedule==='80S');
+  const row=projectPipeEngineeringRow(source);
+  assert.equal(row.dataStatus,'PARTIAL'); assert.equal(row.idMm,559);
+  near(row.engineeringGeometry.derivedBoreMm,533.6);
+  const good=raw.rows.find(r=>String(r.nps)==='12'&&r.schedule==='40');
+  assert.equal(projectPipeEngineeringRow(good).dataStatus,'READY');
+});
+test('staging normalization does not derive a bore from zero wall',()=>{
+  const row=irNormalizeStagingRow({sourceId:'synthetic-zero-wall',sourceRowNumber:1,inferred:{family:'PIPE'},raw:{od:'559',wall:'0',nps:'22',schedule:'40S',weight:'0'}});
+  assert.equal(row.dimensions.wallMm.value,0);
+  assert.equal(row.dimensions.idMm.value,null);
+});

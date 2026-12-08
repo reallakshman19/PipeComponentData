@@ -1,3 +1,4 @@
+import { inspectPipeGeometry } from '../db/pipeGeometry.js';
 import { derivedValue, numericSource, sourceValue, toFiniteNumber, unavailable } from './valueBasis.js';
 import { makeNormalizedRow, NORMALIZATION_DATASET_VERSION } from './rowEnvelope.js';
 
@@ -27,9 +28,9 @@ function normalizePipe(row, options) {
     dimensions: {
       odMm: numericSource(od, 'mm'),
       wallMm: numericSource(wall, 'mm'),
-      idMm: odNumber !== null && wallNumber !== null
+      idMm: inspectPipeGeometry({ odMm: odNumber, wallMm: wallNumber }).valid
         ? derivedValue(roundDimension(odNumber - 2 * wallNumber), 'OD - 2 * WALL', { odMm: odNumber, wallMm: wallNumber }, 'mm')
-        : unavailable('PIPE_ID_REQUIRES_OD_AND_WALL'),
+        : unavailable('PIPE_ID_REQUIRES_POSITIVE_OD_AND_WALL'),
     },
     weights: { weightKgPerM: numericSource(raw(row, ['weight', 'kg/m', 'wt']), 'kg/m') },
     provenance: provenance(row, options, 'ASME B36.10'),
