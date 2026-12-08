@@ -82,12 +82,18 @@ try{
   await page.locator('#span-support-move').click();await wait();assert.equal(await page.locator('#span-support-positions').inputValue(),'0,5');
   await edit('#span-inspect-chainage',2);await page.locator('#span-support-add').click();await wait();assert.equal(await page.locator('#span-support-positions').inputValue(),'0,2,5');
   await select('#span-support-select','S2');await page.locator('#span-support-remove').click();await wait();assert.equal(await page.locator('#span-support-positions').inputValue(),'0,5');
+  await drawing.locator('[data-support-id="S2"]').scrollIntoViewIfNeeded();
+  const dragPoints=await drawing.evaluate(svg=>{const x=m=>Number(svg.dataset.beamLeft)+(Number(svg.dataset.beamRight)-Number(svg.dataset.beamLeft))*m*1000/Number(svg.dataset.beamEndMm);const t=m=>new DOMPoint(x(m),145).matrixTransform(svg.getScreenCTM());return [t(5).toJSON(),t(4.5).toJSON()];});
+  await page.mouse.move(dragPoints[0].x,dragPoints[0].y);await page.mouse.down();await page.mouse.move(dragPoints[1].x,dragPoints[1].y,{steps:8});await page.mouse.up();await wait();
+  assert.ok(Math.abs(Number((await page.locator('#span-support-positions').inputValue()).split(',')[1])-4.5)<.002);
+  await edit('#span-support-positions','0,5');
   await select('#span-drawing-zoom','2');assert.match(await drawing.locator('..').getAttribute('style'),/200%/);
   await edit('#span-project-name','PS-05 test line');await edit('#span-project-reference','Rev 05');
   const save=async(id,name)=>{const dl=page.waitForEvent('download');await page.locator(id).click();const file=path.join(workspace,name);await (await dl).saveAs(file);return file;};
   const projectFile=await save('#span-save-file','pipe-span.project.json');
   const saved=JSON.parse(await readFile(projectFile,'utf8'));assert.equal(saved.metadata.reference,'Rev 05');assert.equal(saved.input.supportPositionsCsv,'0,5');
   await page.locator('#span-save-browser').click();await wait();assert.match(await page.locator('#span-project-message').textContent(),/saved in browser/);
+  await page.reload();await page.locator('[data-module="Pipe Span"]').click();await page.locator('#span-restore-browser').waitFor();
   await edit('#span-support-positions','0,6');await page.locator('#span-restore-browser').click();await wait();assert.equal(await page.locator('#span-support-positions').inputValue(),'0,5');
   await edit('#span-support-positions','0,6');await page.locator('#span-project-file').setInputFiles(projectFile);await wait();assert.equal(await page.locator('#span-support-positions').inputValue(),'0,5');
   assert.match(await page.locator('#span-source-mode').textContent(),/Saved source snapshot/);
@@ -95,5 +101,5 @@ try{
   assert.match(await readFile(htmlFile,'utf8'),/PS-05 test line/);assert.match(await readFile(csvFile,'utf8'),/SECTION/);assert.equal(JSON.parse(await readFile(jsonFile,'utf8')).status,'CALCULATED');
   await page.screenshot({path:path.join(workspace,'pipe-span-workbench.png')});
   assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({status:'PASS',profile,checks:23,projectRoundtrip:true,caseComparison:true,supportEditing:true,reportExports:true,variableSections:true,componentLoads:true,independentSupports:true,weightNPerM:w,desktop:true,mobile:true,download:true,invalidGeometryNoStaleSvg:true}));
+  console.log(JSON.stringify({status:'PASS',profile,checks:25,dragSupport:true,browserReload:true,projectRoundtrip:true,caseComparison:true,supportEditing:true,reportExports:true,variableSections:true,componentLoads:true,independentSupports:true,weightNPerM:w,desktop:true,mobile:true,download:true,invalidGeometryNoStaleSvg:true}));
 }catch(e){console.error('Pipe Span UI state',await page.evaluate(()=>({nps:document.querySelector('#span-nps')?.value,geometry:document.querySelector('#span-geometrySource')?.value,catalogCount:document.querySelector('#span-geometrySource')?.dataset.catalogCount,schedules:[...document.querySelectorAll('#span-schedule option')].map(x=>x.value),warning:[...document.querySelectorAll('.pipe-span-scroll .warn')].map(x=>x.textContent)})),errors);await page.screenshot({path:path.join(workspace,'pipe-span-failure.png'),fullPage:true}).catch(()=>{});throw e;}finally{await ctx.close();await new Promise(resolve=>server.close(resolve));}

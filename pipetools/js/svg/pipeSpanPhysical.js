@@ -65,7 +65,7 @@ export function renderPhysicalBeamSvg(model,result,theme='dark'){
     if(Number.isFinite(R)&&R!==0)symbol+=arrow(xx,R>0?179:148,R>0?148:179,color);
     symbol+=label(xx,194+(i%2)*14,'S'+(i+1)+' '+(rel?'OPEN':fmt(R/1000)+' kN'),color,{'text-anchor':'middle'});
     if(Number.isFinite(M)&&Math.abs(M)>1e-6)symbol+=label(xx,219,'M '+fmt(M/1e6)+' kN·m',color,{'text-anchor':'middle'});
-    pieces.push(svgEl('g',{'data-support-id':s.siteId,'data-chainage-mm':s.chainageMm,'data-reaction-n':Number.isFinite(R)?R:'','data-released':rel},symbol));
+    pieces.push(svgEl('g',{'data-support-id':s.siteId,'data-reaction-n':Number.isFinite(R)?R:'','data-released':rel,'data-chainage-mm':s.chainageMm},symbol));
     if(i>0){const px=x(p.supports[i-1].chainageMm);pieces.push(line(px,231,xx,231,grid),label((px+xx)/2,228,fmt((s.chainageMm-p.supports[i-1].chainageMm)/1000)+' m',muted,{'text-anchor':'middle'}));}
   });
   const first=p.supports[0];
