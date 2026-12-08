@@ -65,39 +65,8 @@ jobs:
       - name: Audit DXF callout coverage
         run: node pipetools/symbols/dxf/audit-dxf-callout-coverage.mjs --check
 
-      - name: Verify static artifact layout
-        shell: bash
-        run: |
-          rm -rf _site
-          mkdir -p _site/pipetools _site/spl2-bundle _site/src/engine _site/src/validation
-          cp -R pipetools/. _site/pipetools/
-          cp -R spl2-bundle/. _site/spl2-bundle/
-          cp -R src/engine/. _site/src/engine/
-          cp -R src/validation/. _site/src/validation/
-          mkdir -p _site/src/db
-          cp src/db/pipeGeometry.js _site/src/db/
-          test -f _site/pipetools/index.html
-          test -f _site/pipetools/data/db-index.json
-          test -f _site/pipetools/data/dxf-symbol-offsets.json
-          test -f _site/pipetools/symbols/dxf/slots/Pipe1.json
-          test -f _site/pipetools/symbols/dxf/slots/Flan1.json
-          test -f _site/pipetools/symbols/dxf/slots/Flan3.json
-          test -f _site/pipetools/vendor/pipespec-svg/svg-engine.js
-          test -f _site/pipetools/pipeSpanDetail.css
-          test -f _site/pipetools/sectionDesigner.css
-          test -f _site/pipetools/js/app.js
-          test -f _site/pipetools/js/search/search.js
-          test -f _site/pipetools/js/svg/inspector.js
-          test -f _site/pipetools/js/svg/pipeSpecSvgAdapter.js
-          test -f _site/pipetools/js/svg/pipeSpecSvgEngine.js
-          test -f _site/pipetools/js/pipeSpan/calculate.js
-          test -f _site/pipetools/js/pipeSpan/detailedTable.js
-          test -f _site/pipetools/js/sectionDesigner/ui.js
-          test -f _site/pipetools/js/sectionDesigner/layoutSolver.js
-          test -f _site/pipetools/js/sectionDesigner/sectionSvg.js
-          test -f _site/spl2-bundle/spl2_master.html
-          test -f _site/spl2-bundle/css/app.css
-          test -f _site/spl2-bundle/js/spl2/spl2_master.js
+      - name: Build and verify shared static Pages artifact
+        run: node --experimental-vm-modules scripts/build-pages.mjs _site
 
   browser-pipe-span:
     name: Pipe Span Chromium engineering interaction

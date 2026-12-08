@@ -8,7 +8,13 @@
     "data/search/component-aliases.json",
     "data/normalized/*.json",
     "data/exports/*.json",
-    "data/audit/*.json"
+    "data/audit/*.json",
+    "pipetools",
+    "spl2-bundle",
+    "src/engine",
+    "src/validation",
+    "src/db/pipeGeometry.js",
+    "favicon.svg"
   ],
   "requiredPublishedArtifacts": [
     "studio/index.html",
@@ -20,12 +26,53 @@
     "data/exports/downstream-consumer-contract.json",
     "data/audit/dataset-version-manifest.json",
     "data/audit/db-coverage-dashboard.json",
-    "data/audit/source-use-policy.json"
+    "data/audit/source-use-policy.json",
+    "index.html",
+    "favicon.svg",
+    "pipetools/index.html",
+    "pipetools/js/app.js",
+    "pipetools/js/uiScopePatch.js",
+    "pipetools/pipetools.css",
+    "pipetools/mobileWorkbench.css",
+    "pipetools/calloutModes.css",
+    "pipetools/data/db-index.json",
+    "pipetools/data/search-index.json",
+    "pipetools/data/dxf-symbol-offsets.json",
+    "pipetools/symbols/dxf/slots/Pipe1.json",
+    "pipetools/symbols/dxf/slots/Flan1.json",
+    "pipetools/symbols/dxf/slots/Flan3.json",
+    "pipetools/vendor/pipespec-svg/svg-engine.js",
+    "pipetools/pipeSpanDetail.css",
+    "pipetools/sectionDesigner.css",
+    "pipetools/js/search/search.js",
+    "pipetools/js/svg/inspector.js",
+    "pipetools/js/svg/auditGeneral.js",
+    "pipetools/js/svg/pipeSpecSvgAdapter.js",
+    "pipetools/js/svg/pipeSpecSvgEngine.js",
+    "pipetools/js/pipeSpan/calculate.js",
+    "pipetools/js/pipeSpan/detailedTable.js",
+    "pipetools/js/sectionDesigner/ui.js",
+    "pipetools/js/sectionDesigner/layoutSolver.js",
+    "pipetools/js/sectionDesigner/sectionSvg.js",
+    "pipetools/js/mobileViewBridge.js",
+    "pipetools/js/storage/hudStateStore.js",
+    "pipetools/js/utils/copyHelper.js",
+    "pipetools/js/search/searchController.js",
+    "pipetools/js/svg/touchZoomHelper.js",
+    "spl2-bundle/spl2_master.html",
+    "spl2-bundle/css/app.css",
+    "spl2-bundle/js/spl2/spl2_master.js",
+    "data/normalized/valves.json",
+    "data/exports/db-export-manifest.json",
+    "src/db/pipeGeometry.js",
+    "src/db/reducerMatrixDimensions.js",
+    "src/db/reducerMatrixOd.generated.js"
   ],
   "forbiddenPublishedPaths": [
     "docs/Pipedata/Database"
   ],
   "cachePolicy": {
     "cacheBustStudioCssAndJs": true
-  }
+  },
+  "runtimeDependencyPolicy": "Resolve relative browser ES module dependencies recursively from the published JavaScript, including literal dynamic imports; copy only required missing src/ modules; preserve the raw source exclusion."
 }
