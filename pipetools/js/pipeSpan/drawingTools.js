@@ -39,12 +39,12 @@ export function bindDrawingTools(host,state,actions,a){
     const g=e.target.closest?.('[data-support-id]');
     if(!g||e.button!==0)return;
     const s=a.model.supports.find(s=>s.siteId===g.dataset.supportId);if(!s)return;
-    select.value=s.siteId;select.dispatchEvent(new Event('change',{bubbles:true}));setChain(s.chainageMm);
+    select.value=s.siteId;select.dispatchEvent(new CustomEvent('change',{bubbles:true,detail:{drag:true}}));setChain(s.chainageMm);
     drag={siteId:s.siteId,start:e.clientX,pointer:e.pointerId};svg.setPointerCapture(e.pointerId);e.preventDefault();
   });
   svg.addEventListener('pointermove',e=>{if(drag?.pointer!==e.pointerId)return;if(Math.abs(e.clientX-drag.start)>4){const x=fromPointer(e);if(x!==null)setChain(x);}});
   svg.addEventListener('pointerup',e=>{
-    if(drag?.pointer===e.pointerId){const d=drag;drag=null;if(Math.abs(e.clientX-d.start)>4){const x=fromPointer(e);if(x!==null)change('MOVE',x,d.siteId);}return;}
+    if(drag?.pointer===e.pointerId){const d=drag;drag=null;if(Math.abs(e.clientX-d.start)>4){const x=fromPointer(e);if(x!==null)change('MOVE',x,d.siteId);}svg.dispatchEvent(new CustomEvent('span-support-selected',{bubbles:true}));return;}
     const x=fromPointer(e);if(x!==null)setChain(x);
   });
   svg.addEventListener('pointercancel',()=>{drag=null;});

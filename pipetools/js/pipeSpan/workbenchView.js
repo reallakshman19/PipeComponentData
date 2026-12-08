@@ -4,11 +4,10 @@ import {compareGravityCases} from './spanAnalysis.js';
 import {spanReportData,spanCsv,spanHtmlReport} from './report.js';
 import {bindDrawingTools} from './drawingTools.js';
 const fmt=(n,d=3)=>Number.isFinite(n)?Number(n.toFixed(d)):'—';
-const button=(id,label)=>'<button type="button" id="'+id+'">'+label+'</button>';
 const download=(name,content,type)=>{
   const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
-const caseTable=cases=>'<div style="overflow-x:auto"><table class="pipe-span-table"><thead><tr>'+['Case','Status','Gravity N','Peak |R| N','Moment kN·m','Deflection mm','Stress MPa','Utilization %','Released'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+cases.map(c=>'<tr data-span-case="'+c.name+'">'+[c.name,c.status,fmt(c.totalForceN),fmt(c.maxReactionN),fmt(c.maxMomentNmm==null?null:c.maxMomentNmm/1e6),fmt(c.maxDisplacementMm),fmt(c.peakStressMPa),fmt(c.utilization==null?null:c.utilization*100),c.releasedSiteIds.join(', ')||'—'].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+cases.flatMap(c=>c.warnings.map(w=>'<p class="warn">'+esc(c.name+': '+w)+'</p>')).join('')+'</div>';
+const caseTable=cases=>'<div style="overflow-x:auto"><table class="pipe-span-table"><thead><tr>'+['Case','Status','Gravity N','Peak |R| N','Moment kN·m','Deflection mm','Stress MPa','Utilization %','Released'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+cases.map(c=>'<tr data-span-case="'+c.name+'">'+[c.name,c.status,fmt(c.totalForceN),fmt(c.maxReactionN),fmt(c.maxMomentNmm==null?null:c.maxMomentNmm/1e6),fmt(c.maxDisplacementMm),fmt(c.peakStressMPa),fmt(c.utilization==null?null:c.utilization*100),c.releasedSiteIds.join(', ')||'—'].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+cases.flatMap(c=>c.warnings.filter(w=>!w.startsWith('Legacy span coefficients and reference tables have not been independently verified')).map(w=>'<p class="warn">'+esc(c.name+': '+w)+'</p>')).join('')+'</div>';
 export function renderSpanWorkbench(state){
   const meta=state.spanProjectMetadata??{};
   const tool=(id,label,title=label)=>'<button type="button" id="'+id+'" title="'+title+'" aria-label="'+title+'">'+label+'</button>';
@@ -22,6 +21,7 @@ export function renderSpanWorkbench(state){
 }
 export function renderSpanCaseComparison(state,analysis,assets){return caseTable(compareGravityCases(state.spanInput,assets,analysis));}
 export function bindSpanWorkbench(host,state,actions,analysis,assets){
+  if(!host?.querySelector)return;
   const message=host.querySelector('#span-project-message'),get=id=>host.querySelector('#'+id);
   if(!message)return;
   const meta=()=>({name:get('span-project-name').value,reference:get('span-project-reference').value});

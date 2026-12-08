@@ -21,8 +21,9 @@
 .span-project-strip input { width:clamp(85px,15vw,220px); }
 .span-project-strip #span-project-reference { width:90px; }
 .span-workstation input:not([type=checkbox]),.span-workstation select { min-width:0; max-width:100%; width:100%; padding:6px 7px; border:1px solid var(--line); border-radius:5px; background:var(--input-bg); color:var(--text); font:inherit; box-sizing:border-box; }
-.span-project-strip input:not([type=checkbox]) { width:clamp(85px,15vw,220px); }
-.span-project-strip select,.span-tool-row select { width:auto; }
+.span-workstation .span-project-strip input:not([type=checkbox]) { width:clamp(85px,15vw,220px); }
+.span-workstation .span-project-strip #span-project-reference { width:90px; }
+.span-workstation .span-project-strip select,.span-workstation .span-tool-row select { width:auto; }
 .span-project-strip #span-project-message { font-size:11px; color:var(--blue); }
 .span-tabs { display:flex; gap:3px; overflow-x:auto; scrollbar-width:thin; padding:4px; border-bottom:1px solid var(--line); }
 .span-tabs button { flex:0 0 auto; border-color:transparent; background:transparent; padding:7px 9px; }
@@ -43,6 +44,13 @@ html[data-theme=dark] .span-status.span-attention strong,html[data-theme=dark] .
 .span-input-body,.span-result-body { min-width:0; }
 .span-input-body [data-span-editor-panel],.span-result-body [data-span-result-panel] { padding:8px; }
 .span-canvas { padding:8px; overflow:hidden; }
+.span-canvas [data-span-mode-panel] { min-width:0; }
+.span-input-rail [data-span-editor-panel] { min-width:0; overflow-x:hidden; }
+.span-input-rail [data-span-editor-panel]>div[style*="overflow-x"] { max-width:100%; }
+.span-workstation .span-sizing-sketch { min-width:0; }
+.span-workstation .span-mode-tabs { position:relative; z-index:1; }
+.span-workstation .span-toolbar { position:relative; z-index:3; }
+.span-workstation .span-menu:not([open])>div { display:none; }
 .span-region-head { justify-content:space-between; margin:0 0 6px; }
 .span-region-head h4,.span-canvas h4,.span-input-body h4 { font-size:12px; font-weight:700; margin:0; }
 .span-drawer-head { padding:6px 8px; margin:0; border-bottom:1px solid var(--line); }
@@ -65,7 +73,7 @@ html[data-theme=dark] .span-status.span-attention strong,html[data-theme=dark] .
 .span-support-pick { width:100%; }
 .span-drawing-tools { display:grid; gap:5px; margin-bottom:5px; }
 .span-tool-row { justify-content:flex-start; }
-.span-tool-row input#span-inspect-chainage { width:80px; }
+.span-workstation .span-tool-row input#span-inspect-chainage { width:80px; }
 .span-diagram-tabs { display:flex; flex-wrap:wrap; gap:4px; }
 .span-drawing-tools output { min-height:18px; color:var(--muted); font-size:11px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .span-drawing-tools p:empty { display:none; }

@@ -7,7 +7,7 @@ const legacy=/^Legacy span coefficients and reference tables have not been indep
 const basisNote=/^Repository SPL2 modulus curve:/;
 const fmt=(n,d=3)=>Number.isFinite(n)?n.toFixed(d):'—';
 export function spanViewState(state){
-  if(!views.has(state))views.set(state,{mode:'analysis',editor:'pipe',result:'reactions',inputCollapsed:false,mobileInputs:false,mobileResults:false,diagram:null,zoom:'1',fit:false,pan:false,support:'',station:0,details:new Set(),scroll:{}});
+  if(!views.has(state))views.set(state,{mode:'analysis',editor:'pipe',result:'reactions',inputCollapsed:false,mobileInputs:false,mobileResults:false,diagram:null,diagramExplicit:false,zoom:'1',fit:false,pan:false,support:'',station:0,details:new Set(),scroll:{}});
   return views.get(state);
 }
 const tabs=(name,items)=>'<div class="span-tabs span-'+name+'-tabs" role="tablist" aria-label="'+name+'">'+items.map(([id,label])=>'<button type="button" role="tab" data-span-'+name+'="'+id+'" '+(id==='compare'&&name==='mode'?'id="span-case-compare" ':'')+'aria-selected="false" aria-controls="span-'+name+'-'+id+'">'+label+'</button>').join('')+'</div>';
@@ -33,7 +33,7 @@ function renderDiagnostics(a,s,regions){
     '<details class="span-optional"><summary>Calculation basis and sign conventions</summary><dl class="span-basis"><dt>Spacing basis</dt><dd>Legacy reference coefficients; original workbook and standard reconciliation pending.</dd><dt>Material / design basis</dt><dd>User-editable density, modulus and limits.</dd><dt>Local bearing</dt><dd>Legacy indentation estimate, not a shell-code check.</dd><dt>Sign</dt><dd>Force downward; displacement and settlement upward. Blank spring = rigid.</dd><dt>Sections / components</dt><dd>'+esc(regions.notes)+'</dd>'+(regions.linked?'<dt>Linked line</dt><dd>Geometry snapshot; actual supports must be entered.</dd>':'')+'</dl></details>';
 }
 export function renderSpanLayout(o){
-  const {state,input,result,analysis,regions:r,toolbar,pipe,sizingCards,sizingResults,sketch,detail,trace,handoff}=o,s=spanSummary(analysis);
+  const {state,input,result,analysis,regions:r,toolbar,pipe,advanced,sizingCards,sizingResults,sketch,detail,trace,handoff}=o,s=spanSummary(analysis);
   const status=!s.calculated?'Review input':s.exceed||s.bearing?'Limits exceeded':s.lifted?'Lift-off':s.alerts.length?'Review':'Calculated';
   const diagCount=s.alerts.length+(s.exceed?1:0)+(s.bearing?1:0)+(s.lifted?1:0);
   const diagnostics=renderDiagnostics(analysis,s,r);
@@ -42,7 +42,7 @@ export function renderSpanLayout(o){
     '<button type="button" id="span-diagnostic-shortcut" class="span-status '+(!s.calculated||s.exceed||s.bearing||s.lifted||s.alerts.length?'span-attention':'')+'" data-span-solution="'+esc(s.status)+'" data-limits-exceeded="'+s.exceed+'"><span>Beam status</span><strong>'+esc(status)+'</strong><small>'+diagCount+' diagnostics</small></button></div>'+
     (s.exceed?'<div class="span-limit-strip" role="status">⚠ Selected bending / deflection limit exceeded <button type="button" data-span-open-diagnostics>Details</button></div>':'')+
     '<div class="span-work-area" data-span-work-area><aside class="span-input-rail"><div class="span-region-head span-drawer-head"><h4>Inputs</h4><button type="button" id="span-input-toggle" aria-expanded="true">Collapse</button></div><div class="span-input-body">'+tabs('editor',editors)+handoff+
-      panel('editor','pipe',pipe+r.sections)+panel('editor','supports',r.supportsEditor)+panel('editor','loads',r.loads)+panel('editor','advanced',r.stiffness+'<div class="span-small">Other material and load properties are in Pipe → Material and load properties.</div>')+
+      panel('editor','pipe',pipe+r.sections)+panel('editor','supports',r.supportsEditor)+panel('editor','loads',r.loads)+panel('editor','advanced',advanced+r.stiffness)+
     '</div></aside><main class="span-canvas" data-continuous-span="true">'+panel('mode','sizing','<div class="span-region-head"><h4>Span sizing</h4><button type="button" id="span-detail-toggle" aria-pressed="'+input.showDetailed+'">Schedule comparison</button></div>'+sizingCards+'<div class="span-sizing-sketch">'+sketch+'</div>'+sizingResults+detail)+panel('mode','analysis',r.drawing)+panel('mode','compare','<h4>Gravity cases</h4><div id="span-compare-content"></div>')+panel('mode','report','<h4>Calculation report</h4><div class="span-report-tools"><button type="button" data-span-report-action="span-export-report">↓ HTML</button><button type="button" data-span-report-action="span-export-csv">↓ CSV</button><button type="button" data-span-report-action="span-export-results">↓ JSON</button></div>'+sizingResults+'<h4>Formula trace</h4><div class="span-table-scroll">'+trace+'</div>'+diagnostics)+'</main></div>'+
     '<section class="span-result-rail"><div class="span-region-head span-drawer-head"><h4>Results</h4><button type="button" id="span-results-toggle" aria-expanded="true">Collapse</button></div><div class="span-result-body">'+tabs('result',results)+panel('result','reactions',r.reactions)+panel('result','sections',r.sectionResults+r.componentResults)+panel('result','stress',r.stressResults)+panel('result','bearing',r.bearing)+panel('result','formula','<div class="span-table-scroll">'+trace+'</div>')+panel('result','diagnostics',diagnostics)+'</div></section></div></section></div>';
 }
@@ -91,10 +91,11 @@ export function bindSpanLayout(host,view,analysis,renderCases){
     for(const g of all('.pipe-span-physical-drawing svg [data-support-id]'))g.classList.toggle('span-selected-support',g.dataset.supportId===view.support);
     if(revealEditor&&validId)reveal('editor','supports',editors);
   };
-  syncSupport(view.support||analysis.model.supports[0]?.siteId);
-  on('#span-support-select','change',()=>{syncSupport(select.value,true);view.station=Number(chain.value);});
+  syncSupport(analysis.model.supports.some(s=>s.siteId===view.support)?view.support:analysis.model.supports[0]?.siteId);
+  on('#span-support-select','change',e=>{syncSupport(select.value,!e.detail?.drag);view.station=Number(chain.value);});
+  root.addEventListener('span-support-selected',()=>{if(view.support)reveal('editor','supports',editors);});
   all('[data-span-support-pick]').forEach(b=>b.addEventListener('click',()=>{select.value=b.dataset.spanSupportPick;select.dispatchEvent(new Event('change',{bubbles:true}));}));
-  if(chain){chain.value=Number.isFinite(view.station)?view.station:0;chain.dispatchEvent(new Event('input'));chain.addEventListener('input',()=>{view.station=chain.value===''?null:Number(chain.value);});}
+  if(chain){chain.value=Number.isFinite(view.station)?view.station:'';chain.dispatchEvent(new Event('input'));chain.addEventListener('input',()=>{view.station=chain.value===''?null:Number(chain.value);});}
   const svg=$('.pipe-span-physical-drawing svg'),viewport=$('.pipe-span-physical-drawing');
   const chooseDiagram=id=>{
     if(!['all','shearN','momentNmm','displacementMm','stressMPa'].includes(id))return;
@@ -105,8 +106,8 @@ export function bindSpanLayout(host,view,analysis,renderCases){
     svg.setAttribute('viewBox','0 0 960 '+height);svg.querySelector('[data-beam-background]')?.setAttribute('height',height);
     const foot=svg.querySelector('[data-beam-footer]');if(foot)id==='all'?foot.removeAttribute('transform'):foot.setAttribute('transform','translate(0 '+(height-full)+')');
   };
-  chooseDiagram(view.diagram??(mobile()?'momentNmm':'all'));
-  all('[data-span-diagram]').forEach(b=>b.addEventListener('click',()=>chooseDiagram(b.dataset.spanDiagram)));
+  chooseDiagram(view.diagramExplicit?view.diagram:(mobile()?'momentNmm':'all'));
+  all('[data-span-diagram]').forEach(b=>b.addEventListener('click',()=>{view.diagramExplicit=true;chooseDiagram(b.dataset.spanDiagram);}));
   const zoom=$('#span-drawing-zoom'),card=svg?.closest('.svg-card'),levels=['1','1.5','2','3'];
   const setZoom=(v,fit=false)=>{view.zoom=v;view.fit=fit;if(zoom)zoom.value=v;if(card){card.style.width=Number(v)*100+'%';card.style.minWidth=fit?'0':640*Number(v)+'px';}if(fit&&viewport)viewport.scrollLeft=0;};
   setZoom(view.zoom,view.fit);on('#span-drawing-zoom','change',()=>setZoom(zoom.value));on('#span-fit','click',()=>setZoom('1',true));on('#span-zoom-in','click',()=>setZoom(levels[Math.min(3,levels.indexOf(view.zoom)+1)]));on('#span-zoom-out','click',()=>setZoom(levels[Math.max(0,levels.indexOf(view.zoom)-1)]));
@@ -122,5 +123,7 @@ export function bindSpanLayout(host,view,analysis,renderCases){
   }
   // Preserve expanded input sections and scroll on engineering rerenders; no solver invocation for UI-only navigation.
   all('.span-optional').forEach((el,i)=>{const key=el.closest('[data-span-editor-panel]')?.dataset.spanEditorPanel+':'+i;el.open=view.details.has(key);el.addEventListener('toggle',()=>{el.open?view.details.add(key):view.details.delete(key);});});
+  let wasMobile=mobile();const responsive=()=>{const next=mobile();if(next===wasMobile)return;wasMobile=next;syncDrawers();if(!view.diagramExplicit)chooseDiagram(next?'momentNmm':'all');};
+  if(typeof ResizeObserver==='function'){view.resizeObserver?.disconnect();view.resizeObserver=new ResizeObserver(responsive);view.resizeObserver.observe(root);}
   const sc=$('.span-scroll');if(sc){sc.scrollTop=view.scroll.main??0;sc.addEventListener('scroll',()=>{view.scroll.main=sc.scrollTop;},{passive:true});}
 }

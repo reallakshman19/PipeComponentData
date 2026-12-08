@@ -45,7 +45,7 @@ export function renderPipeSpanMain(state, actionOrSvg, maybeSvg) {
   const theme = state.settings?.theme ?? 'dark';
   const viewState={...state,pipeCatalogRows:assets.pipeRows,spanComponentRows:assets.componentRows};
   const regions=renderContinuousSpanRegions(viewState,result,analysis);
-  target.innerHTML=renderSpanLayout({view,state,input,result,analysis,regions,toolbar:renderSpanWorkbench(state),pipe:inputPanel(input,result.row,viewState.pipeCatalogRows??[]),sizingCards:resultCards(result),sizingResults:resultTable(result),sketch:result.status==='CALCULATED'?pipeSpanSvg(result,{theme}):'<p class="span-empty">Check geometry.</p>',detail:detailRows.length?renderPipeSpanDetailTable(detailRows):'',trace:traceTable(result.formulaTrace),handoff:handoffBanner(input)});
+  target.innerHTML=renderSpanLayout({view,state,input,result,analysis,regions,toolbar:renderSpanWorkbench(state),pipe:inputPanel(input,result.row,viewState.pipeCatalogRows??[]),advanced:advancedPanel(input),sizingCards:resultCards(result),sizingResults:resultTable(result),sketch:result.status==='CALCULATED'?pipeSpanSvg(result,{theme}):'<p class="span-empty">Check geometry.</p>',detail:detailRows.length?renderPipeSpanDetailTable(detailRows):'',trace:traceTable(result.formulaTrace),handoff:handoffBanner(input)});
   bindPipeSpanInputs(target,actions,input,result.row,assets);
   bindContinuousSpanEvents(target,viewState,actions);
   bindSpanWorkbench(target,state,actions,analysis,assets);
@@ -66,13 +66,13 @@ function inputPanel(input,row,pipeRows) {
   const baseScheds=available.filter(r=>r.nps===input.nps).map(r=>r.schedule);
   const schedules = baseScheds.includes(input.schedule) ? baseScheds : [...baseScheds, input.schedule];
   const limits=PIPE_SPAN_CONSTANT_FIELDS.filter(f=>['allowableStressNmm2','allowableDeflectionMm'].includes(f.key)).map(f=>inputNumber(f,input[f.key])).join('');
-  const constantInputs=PIPE_SPAN_CONSTANT_FIELDS.filter(f=>!['allowableStressNmm2','allowableDeflectionMm'].includes(f.key)).map(f=>inputNumber(f,input[f.key])).join('');
   return `<section class="span-pipe-inputs">
     <div class="span-region-head"><h4>Geometry</h4><button id="span-calc" type="button">Recalculate</button></div>
     <div class="span-fields pipe-span-inputs">
       <label>Geometry source<select id="span-geometrySource" data-catalog-count="${pipeRows.length}">${options(['LEGACY','DB'],input.geometrySource??'LEGACY')}</select></label>
       <label>NPS<select id="span-nps">${options(uniqueNps, input.nps, Number)}</select></label>
       <label>Schedule<select id="span-schedule">${options(schedules, input.schedule)}</select></label>
+      ${input.customRow?'<span class="span-small span-field-heading">Manual / transferred geometry</span>':''}
       <label>OD (mm)<input id="span-odMm" type="number" step="any" value="${esc(row.odMm)}"></label>
       <label>Wall (mm)<input id="span-thicknessMm" type="number" step="any" value="${esc(row.thicknessMm)}"></label>
       <label>Corrosion allowance (mm)<input id="span-corrosionMm" type="number" step="any" value="${esc(Object.hasOwn(input,'corrosionMm')?input.corrosionMm:0)}"></label>
@@ -84,12 +84,17 @@ function inputPanel(input,row,pipeRows) {
       <label>Operating temperature (°C)<input id="span-temperatureC" type="number" step="any" value="${esc(input.temperatureC??'')}"></label>
       <h4 class="span-field-heading">Design limits</h4>${limits}
       <label>Spacing method<select id="span-beamMethod">${options(['CONTINUOUS', 'AVERAGE', 'FIXED', 'SIMPLY'], input.beamMethod)}</select></label>
-      <details class="span-optional span-field-heading"><summary>Material and load properties</summary><div class="span-fields"><label>Elastic modulus basis<select id="span-modulusBasis">${options(['USER_ENTERED','MATERIAL_TABLE'],input.modulusBasis??'USER_ENTERED')}</select></label>
-      <label>Hydrotest fluid density (kg/m³)<input id="span-testFluidDensityKgM3" type="number" step="any" value="${esc(Object.hasOwn(input,'testFluidDensityKgM3')?input.testFluidDensityKgM3:1000)}"></label>
-      <label>Additional distributed weight (N/m)<input id="span-additionalWeightNPerM" type="number" step="any" value="${esc(Object.hasOwn(input,'additionalWeightNPerM')?input.additionalWeightNPerM:0)}"></label>
-      ${constantInputs}</div></details>
     </div>
   </section>`;
+}
+function advancedPanel(input){
+  const constants=PIPE_SPAN_CONSTANT_FIELDS.filter(f=>!['allowableStressNmm2','allowableDeflectionMm'].includes(f.key)).map(f=>inputNumber(f,input[f.key])).join('');
+  return `<section class="span-pipe-inputs"><h4>Material and load properties</h4><div class="span-fields pipe-span-inputs">
+      <label>Elastic modulus basis<select id="span-modulusBasis">${options(['USER_ENTERED','MATERIAL_TABLE'],input.modulusBasis??'USER_ENTERED')}</select></label>
+      <label>Hydrotest fluid density (kg/m³)<input id="span-testFluidDensityKgM3" type="number" step="any" value="${esc(Object.hasOwn(input,'testFluidDensityKgM3')?input.testFluidDensityKgM3:1000)}"></label>
+      <label>Additional distributed weight (N/m)<input id="span-additionalWeightNPerM" type="number" step="any" value="${esc(Object.hasOwn(input,'additionalWeightNPerM')?input.additionalWeightNPerM:0)}"></label>
+      ${constants}
+    </div></section>`;
 }
 
 function inputNumber(field, value) {

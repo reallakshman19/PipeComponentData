@@ -45,7 +45,7 @@ export function bindContinuousSpanEvents(host, state, actions) {
     const source=host.querySelector('.pipe-span-physical-drawing svg');if(!source)return;
     const copy=source.cloneNode(true);copy.setAttribute('xmlns','http://www.w3.org/2000/svg');
     const fullHeight=copy.dataset.fullHeight;
-    if(fullHeight){copy.setAttribute('viewBox','0 0 960 '+fullHeight);copy.querySelector('[data-beam-background]')?.setAttribute('height',fullHeight);copy.querySelectorAll('[data-diagram-panel],[data-beam-footer]').forEach(g=>{g.removeAttribute('transform');g.removeAttribute('style');});}
+    if(fullHeight){copy.setAttribute('viewBox','0 0 960 '+fullHeight);copy.querySelector('[data-beam-background]')?.setAttribute('height',fullHeight);copy.querySelectorAll('[data-diagram-panel],[data-beam-footer]').forEach(g=>{g.removeAttribute('transform');g.removeAttribute('style');});copy.querySelectorAll('.span-selected-support').forEach(g=>g.classList.remove('span-selected-support'));}
     const href=URL.createObjectURL(new Blob([copy.outerHTML],{type:'image/svg+xml'}));
     const a=document.createElement('a');a.href=href;a.download='pipe-span-engineering.svg';a.click();setTimeout(()=>URL.revokeObjectURL(href),1000);
   });
