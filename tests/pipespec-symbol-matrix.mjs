@@ -43,8 +43,8 @@ export async function runSymbolMatrix(browser,origin,out){
    await page.locator('[data-matrix-toolbar]').evaluate((n,markup)=>n.innerHTML=markup,toolbarMarkup);
    for(const item of selected){
     const r=await page.evaluate(async({row,code})=>{
-     const {mountDxfSymbolSvg}=await import('/pipetools/js/svg/dxfSymbolEngine.js');
-     const {refreshNativeDimensionLayout}=await import('/pipetools/js/svg/nativeDimensionLayout.js');
+     const {mountDxfSymbolSvg}=await import(new URL('js/svg/dxfSymbolEngine.js',document.baseURI).href);
+     const {refreshNativeDimensionLayout}=await import(new URL('js/svg/nativeDimensionLayout.js',document.baseURI).href);
      const panel=document.querySelector('#source-svg-panel');
      const host=panel.querySelector('[data-pipespec-source-svg-host]');
      host.replaceChildren();panel.querySelector('.source-data-overlay')?.remove();

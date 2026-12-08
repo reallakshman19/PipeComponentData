@@ -6,22 +6,30 @@ import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {runSymbolMatrix} from './pipespec-symbol-matrix.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
+const siteRoot=path.resolve(root,process.env.PIPESPEC_SITE_ROOT||'.');
+const mount=process.env.PIPESPEC_SITE_ROOT?'/PipeComponentData':'';
+const failedRequests=[];
 const out=process.env.PIPESPEC_TEST_DIR || path.join(root,'artifacts','pipespec-workspace');
 await mkdir(out,{recursive:true});
 const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.svg':'image/svg+xml','.css':'text/css','.png':'image/png'};
 const server=createServer(async(req,res)=>{
  try{
   const u=new URL(req.url,'http://localhost');
-  let file=path.resolve(root,'.'+decodeURIComponent(u.pathname));
-  if(!file.startsWith(path.resolve(root)+path.sep))throw Error('invalid path');
+  if(mount&&!u.pathname.startsWith(mount+'/'))throw Error('outside project mount');
+  // The test harness is the sole checkout-only URL; runtime dependencies always come from the artifact.
+  if(mount&&u.pathname===mount+'/tests/pipespec-symbol-matrix.html'){
+   const bytes=await readFile(path.join(root,'tests/pipespec-symbol-matrix.html'));res.writeHead(200,{'Content-Type':'text/html'});res.end(bytes);return;
+  }
+  let file=path.resolve(siteRoot,'.'+decodeURIComponent(u.pathname.slice(mount.length)));
+  if(file!==siteRoot&&!file.startsWith(siteRoot+path.sep))throw Error('invalid path');
   if(u.pathname.endsWith('/'))file=path.join(file,'index.html');
-  res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});res.end(await readFile(file));
- }catch{res.end();}
+  const bytes=await readFile(file);res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});res.end(bytes);
+ }catch{failedRequests.push(req.url);res.writeHead(404);res.end('Not Found');}
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const browser=await chromium.launch({headless:true});
 const results=[];
-const origin='http://127.0.0.1:'+server.address().port;
+const origin='http://127.0.0.1:'+server.address().port+mount;
 function intersects(a,b){return Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x)>1&&Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y)>1;}
 async function checkSeparation(page,context){
  const host=page.locator('[data-pipespec-source-svg-host]');
@@ -38,7 +46,14 @@ async function checkSeparation(page,context){
 try{
  const context=await browser.newContext({viewport:{width:1440,height:900}});
  const page=await context.newPage();
+ const pageErrors=[];
+ page.on('pageerror',error=>pageErrors.push(error.message));
  await page.goto(origin+'/pipetools/index.html');
+ if(mount){
+  for(const asset of ['/src/db/reducerMatrixDimensions.js','/src/db/reducerMatrixOd.generated.js','/favicon.svg']){
+   const response=await context.request.get(origin+asset);assert.equal(response.status(),200,asset);
+  }
+ }
  await page.locator('[data-pipespec-source-svg-host]').waitFor();
  const families=['PIPE','VALVE','FLANGE','FITTING','GASKET','LINE_BLANK','SUPPORT','REDUCER','OLET'];
  for(const family of families){
@@ -133,8 +148,24 @@ try{
  await checkSeparation(page,'mobile-restored');
  assert.equal(await splitter.isVisible(),false);
  await page.screenshot({path:path.join(out,'mobile.png'),fullPage:true});
+ assert.deepEqual(pageErrors, [], 'PipeTools runtime exceptions');
+ if(mount){
+  for(const entry of ['/studio/index.html','/spl2-bundle/spl2_master.html']){
+   const probe=await context.newPage(),errors=[];
+   probe.on('pageerror',error=>errors.push(error.message));
+   const response=await probe.goto(origin+entry);
+   assert.equal(response.status(),200,entry);
+   if(entry.startsWith('/studio'))await probe.locator('#category-tabs button').first().waitFor({state:'attached'});
+   else await probe.waitForFunction(()=>document.readyState==='complete');
+   const icon=await probe.locator('link[rel="icon"]').getAttribute('href');
+   assert.equal((await context.request.get(new URL(icon,probe.url()).href)).status(),200,entry+' favicon');
+   assert.deepEqual(errors,[],entry+' runtime exceptions');
+   await probe.close();
+  }
+ }
  await context.close();
  await runSymbolMatrix(browser,origin,out);
+ assert.deepEqual(failedRequests, [], 'Unexpected artifact requests: '+failedRequests.join(', '));
 }finally{
  await writeFile(path.join(out,'layout-results.json'),JSON.stringify(results,null,2));
  await browser.close();server.close();

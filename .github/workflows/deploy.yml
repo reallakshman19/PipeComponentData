@@ -68,65 +68,8 @@ jobs:
           node pipetools/symbols/dxf/audit-svg-slot-coverage.mjs --check
           node pipetools/symbols/dxf/audit-dxf-callout-coverage.mjs --check
 
-      - name: Build static Pages artifact
-        shell: bash
-        run: |
-          rm -rf _site
-          mkdir -p _site/studio _site/pipetools _site/spl2-bundle _site/src/engine _site/src/validation _site/data/indexes _site/data/normalized _site/data/search _site/data/audit _site/data/exports
-          cp -R studio/. _site/studio/
-          cp -R pipetools/. _site/pipetools/
-          cp -R spl2-bundle/. _site/spl2-bundle/
-          cp -R src/engine/. _site/src/engine/
-          cp -R src/validation/. _site/src/validation/
-          mkdir -p _site/src/db
-          cp src/db/pipeGeometry.js _site/src/db/
-          cp data/indexes/component-search.index.json _site/data/indexes/
-          cp data/normalized/*.json _site/data/normalized/
-          cp data/search/component-aliases.json _site/data/search/
-          cp data/audit/*.json _site/data/audit/
-          cp data/exports/*.json _site/data/exports/
-          touch _site/.nojekyll
-
-          test -f _site/studio/index.html
-          test -f _site/pipetools/index.html
-          test -f _site/pipetools/pipetools.css
-          test -f _site/pipetools/mobileWorkbench.css
-          test -f _site/pipetools/calloutModes.css
-          test -f _site/pipetools/data/db-index.json
-          test -f _site/pipetools/data/search-index.json
-          test -f _site/pipetools/data/dxf-symbol-offsets.json
-          test -f _site/pipetools/js/app.js
-          test -f _site/src/db/pipeGeometry.js
-          test -f _site/pipetools/js/mobileViewBridge.js
-          test -f _site/pipetools/js/storage/hudStateStore.js
-          test -f _site/pipetools/js/utils/copyHelper.js
-          test -f _site/pipetools/js/search/searchController.js
-          test -f _site/pipetools/js/svg/touchZoomHelper.js
-          test -f _site/spl2-bundle/spl2_master.html
-          test -f _site/data/indexes/component-search.index.json
-          test -f _site/data/normalized/valves.json
-
-          if [ -d _site/docs/Pipedata/Database ]; then
-            echo "ERROR: Raw source database tree must not be published to Pages"
-            exit 1
-          fi
-
-          cat > _site/index.html << 'EOF'
-          <!doctype html>
-          <html lang="en">
-          <head>
-            <meta charset="utf-8" />
-            <meta name="viewport" content="width=device-width, initial-scale=1" />
-            <meta http-equiv="refresh" content="0; url=./pipetools/" />
-            <title>PipeTools Suite</title>
-          </head>
-          <body style="font-family:system-ui,sans-serif;padding:24px;background:#0b1120;color:#e2e8f0">
-            <h1>PipeTools Suite</h1>
-            <p><a href="./pipetools/" style="color:#60a5fa">Open PipeTools Suite</a></p>
-            <p><a href="./studio/" style="color:#60a5fa">Open Pipe Component Studio</a></p>
-          </body>
-          </html>
-          EOF
+      - name: Build and verify shared static Pages artifact
+        run: node --experimental-vm-modules scripts/build-pages.mjs _site
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
