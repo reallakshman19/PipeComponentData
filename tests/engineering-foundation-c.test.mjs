@@ -434,3 +434,48 @@ test('IR B3 G5: standalone loop caller uses installation modulus and differentia
  assert.equal(calculateLegacyLoopInputs({...s,material:'Unknown alloy'}).valid,false);
  const family=resolveMaterialProperties('Carbon Steel',300,200,{rangePolicy:'unavailable'});near(family.referenceE_psi,28.8e6);
 });
+
+import {solveStressProjectKernel} from '../src/engine/frame/stressProject.js';
+import {resolveCatalogPipe} from '../src/engine/props/catalogBridge.js';
+test('IR B4 C1: serialized restart applies new stiffness and complete loads to actual prior displacement',()=>{
+ const g=contactBench({z:-1000},{normalAxis:'z',frictionCoefficient:.3},{thermalStrain:.001}),opt={accelerationMmS2:[0,0,0],contactLoadPath:'MECHANICAL_THEN_THERMAL',contactLoadSteps:4};
+ const before=JSON.stringify(g);
+ for(const linearSolver of ['dense','sparse']){
+ const hot=solveSpatialFrameKernel(g,{...opt,linearSolver}),cp=JSON.parse(JSON.stringify(hot.results.restartCheckpoint)),raw=JSON.stringify(cp);
+ const cold=solveSpatialFrameKernel(g,{...opt,linearSolver,contactRestart:cp,memberCaseOverrides:{P:{modulusMPa:100000,thermalStrain:0}},nodeLoadTerms:[{nodeId:'B',dof:'z',mode:'ADD',value:-1000}]});
+ assert.equal(cold.status,'CALCULATED',JSON.stringify(cold.warnings));assert.equal(cold.results.contactHistory.path,'DISCRETE_CONTINUATION');near(cold.results.elementResults.P.E_MPa,100000);near(cold.results.elementResults.P.thermalStrain,0);near(cold.results.contactResults.B.forceN[0],600);near(cold.results.contactResults.B.forceN[2],2000);near(cold.results.nodeResults.B.displacement[0],1200/benchAxialK);near(cold.results.nodeResults.A.reaction[0],-600);
+ near(cold.results.contactHistory.incrementalFrictionWorkEstimateNmm,600*(1-300/benchAxialK-1200/benchAxialK));assert.equal(JSON.stringify(cp),raw);assert.ok(cold.results.globalEquilibrium.every(v=>Math.abs(v)<1e-6));
+ }assert.equal(JSON.stringify(g),before);
+});
+test('IR B4 C2: frozen operating tangent uses forward reference, open and active normal states, no unilateral reactivation',()=>{
+ const g=contactBench({z:-100000},{normalAxis:'z',gapMm:.1},{thermalStrain:.001});g.nodes[1].x=0;g.nodes[1].z=1000;
+ const opt={accelerationMmS2:[0,0,0],contactLoadPath:'PROPORTIONAL',contactLoadSteps:4};
+ for(const linearSolver of ['dense','sparse']){
+ const r=solveStressProjectKernel({geometry:g,project:{frameSettings:{...opt,linearSolver},cases:[{id:'S',kind:'SUSTAINED',operatingReferenceCaseId:'O'},{id:'C',kind:'SUSTAINED'},{id:'O',kind:'OPERATING'}],combinations:[]}}).results.frames;
+ assert.equal(r.O.results.contactResults.B.state,'OPEN');assert.equal(r.C.results.contactResults.B.state,'BEARING');assert.equal(r.S.results.sustainedBasis.method,'FROZEN_OPERATING_TANGENT');near(r.S.results.nodeResults.B.displacement[2],-100000/benchAxialK);near(r.S.results.contactResults.B.normalReactionN,0);assert.equal(r.S.results.contactResults.B.resultBasis,'FROZEN_OPERATING_TANGENT');
+ assert.equal(r.S.residualMetrics.contact.penetrationMm,null);assert.ok(r.S.results.globalEquilibrium.every(v=>Math.abs(v)<1e-5));
+ }
+ const horizontal=contactBench({z:-1000},{normalAxis:'z',normalStiffnessNPerMm:500,gapMm:.1});
+ const f=solveStressProjectKernel({geometry:horizontal,project:{frameSettings:opt,cases:[{id:'S',kind:'SUSTAINED',operatingReferenceCaseId:'O'},{id:'O',kind:'OPERATING'}],combinations:[]}}).results.frames.S;
+ near(f.results.nodeResults.B.displacement[2],-1000/(benchBendingK+500));near(f.results.contactResults.B.normalReactionN,500*1000/(benchBendingK+500));
+});
+test('IR B4 C3: explicit classical bend screening uses actual bend radius and independently derived pure-moment rotation',()=>{
+ const R=150,g=contactBench({rz:1e6},null,{massKg:7,arc:{centerMm:[0,0,0]}});g.nodes[0].x=R;g.nodes[1].x=0;g.nodes[1].y=R;g.segments[0].type='ELBOW';
+ const h=5*R/47.5**2,k=Math.max(1,1.65/h),expected=1e6*R*Math.PI/2/(200000*benchI)*k;
+ for(const linearSolver of ['dense','sparse']){
+ const r=solveSpatialFrameKernel(g,{accelerationMmS2:[0,0,0],linearSolver,bendFlexibilityModel:'CLASSICAL_SCREENING',arcMaxAngleDeg:2.5});near(r.results.nodeResults.B.displacement[5],expected,.0002);near(r.results.nodeResults.A.reaction[5],-1e6);near(r.results.totalMassKg,7);
+ for(const e of Object.values(r.results.elementResults)){near(e.fittingProperties.characteristicH,h);near(e.fittingProperties.inPlaneFlexibility,k);assert.equal(e.fittingProperties.basis,'LEGACY_UNPRESSURIZED_BEND_SCREENING');}
+ } 
+});
+test('IR B4 G1: incompatible restart identity and invalid draft geometry retain independent valid model without mutation',()=>{
+ const g=contactBench({z:-1000},{normalAxis:'z',frictionCoefficient:.3},{thermalStrain:.001}),opt={accelerationMmS2:[0,0,0],contactLoadPath:'PROPORTIONAL',contactLoadSteps:4};
+ const hot=solveSpatialFrameKernel(g,opt),cp=JSON.parse(JSON.stringify(hot.results.restartCheckpoint));
+ const changed={...g,nodes:g.nodes.map(n=>n.id==='B'?{...n,x:1100}:n).concat([{id:'draft',x:null,y:null,z:null,restraint:'FREE'}])},before=JSON.stringify(changed);
+ const r=solveSpatialFrameKernel(changed,{...opt,contactRestart:cp});assert.equal(r.status,'PARTIAL');assert.ok(r.warnings.some(w=>/checkpoint does not match/.test(w)));assert.deepEqual(r.results.omittedGeometry.nodeIds,['draft']);near(r.results.nodeResults.B.displacement[0],1.1-330/benchAxialK);near(r.results.contactResults.B.forceN[0],-300);assert.equal(JSON.stringify(changed),before);
+});
+test('IR B4 G2: catalog dimensions survive duplicate source weights without arbitrary mass or provenance selection',()=>{
+ const a={id:'a',nps:'8',schedule:'40',odMm:219.1,wallMm:8.5,weightKgPerM:43.1,source:'table A'},b={...a,id:'b',weightKgPerM:44.1,source:'table B'};
+ for(const rows of [[a,b],[b,a]]){const r=resolveCatalogPipe(8,'40',{pipeRows:rows});assert.equal(r.missing,false);near(r.odMm,219.1);near(r.wallMm,8.5);assert.equal(r.weightKgPerM,null);assert.equal(r.sourceId,null);assert.equal(r.source,null);assert.equal(r.candidateIds.length,2);assert.ok(r.warnings.some(w=>/Conflicting exact dry weight/.test(w)));}
+ const m=resolveMaterialProperties('Carbon Steel',2000,70);assert.equal(m.E_psi,null);assert.equal(m.thermalStrain,null);
+ const c=resolveMaterialProperties('Carbon Steel',300,70),exact=resolveMaterialProperties('Carbon steels, C ≤ 0.3%',300,70);near(c.E_psi,exact.E_psi);assert.notEqual(c.modulusBasis,exact.modulusBasis);
+});

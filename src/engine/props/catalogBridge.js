@@ -57,7 +57,9 @@ export function resolveCatalogPipe(sizeNps, schedule = '40', assets = {}) {
   const wallIn = wallMm / 25.4;
   const sec = circularSection({ od: OD, wall: wallIn });
   if (!sec) return { missing: true, dataSource: 'INVALID_SECTION', odMm: null, wallMm: null, OD: null, wallIn: null };
-  return { schedule: normalizeSchedule(exact.schedule), source: exact.source ?? exact.provenance?.source ?? null, weightKgPerM: readFinite(readTag(exact.weightKgPerM)), missing: false, dataSource: 'pipedata-db', odMm, wallMm, OD, wallIn, I: sec.inertia, Z: sec.sectionModulus, A: sec.area, r2: sec.meanRadius, sourceId: exact.id ?? null,provenance:exact.provenance??null,nps };
+  const candidateIds=candidates.map(r=>r.id??null),weightValues=candidates.map(r=>readFinite(readTag(r.weightKgPerM))),sameWeight=weightValues.every(v=>v===weightValues[0]),uniqueSource=candidates.length===1;
+  const warnings=[...(uniqueSource?[]:['Multiple exact dimension records; source identity not unique.']),...(sameWeight?[]:['Conflicting exact dry weight values; catalog dry weight unavailable.'])];
+  return { schedule: normalizeSchedule(exact.schedule), source: uniqueSource?exact.source ?? exact.provenance?.source ?? null:null, weightKgPerM: sameWeight?weightValues[0]:null,candidateIds,warnings, missing: false, dataSource: 'pipedata-db', odMm, wallMm, OD, wallIn, I: sec.inertia, Z: sec.sectionModulus, A: sec.area, r2: sec.meanRadius, sourceId: uniqueSource?exact.id ?? null:null,provenance:uniqueSource?exact.provenance??null:null,nps };
 }
 
 // One explicit/catalog dimension precedence for rack sizing and physical geometry.

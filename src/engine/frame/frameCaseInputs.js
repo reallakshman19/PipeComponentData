@@ -19,13 +19,14 @@ export function prepareFrameCase(geometry,settings){
 }
 function contactKey(c){return [c.id,c.nodeId,c.normal,c.gapMm,c.settlementMm,c.normalStiffnessNPerMm,c.frictionCoefficient];}
 function contactSignature(geometry,settings,specs){
- const nodes=sorted((geometry.nodes??[]).map(n=>{const o=settings.nodeOverrides?.[n.id]??{},fixed={...modelRestraint(n),...o.restraint},springs={...n.meta?.springs,...o.springs},movement={...n.meta?.movement,...o.movement};return [n.id,xyz(n),DOF_KEYS.map(k=>[Boolean(fixed[k]||Object.hasOwn(movement,k)),springs[k]??0])];}));
+ const nodes=sorted((geometry.nodes??[]).map(n=>{const o=settings.nodeOverrides?.[n.id]??{},fixed={...modelRestraint(n),...o.restraint},springs={...n.meta?.springs,...o.springs},movement={...n.meta?.movement,...o.movement};return [n.id,xyz(n),DOF_KEYS.map(k=>[Boolean(fixed[k]||(settings.includeMovements!==false&&movement[k]!=null)),springs[k]??0])];}));
  const members=sorted((geometry.segments??[]).map(s=>[s.id,s.startNodeId,s.endNodeId,s.type,s.diameter,s.thickness,s.meta?.arc??null,s.meta?.outletOdMm??null,s.meta?.outletWallMm??null,s.meta?.rigid===true]));
- const links=sorted((settings.rigidLinks??geometry.rigidLinks??[]).filter(x=>x.enabled!==false).map(x=>[x.id??'',x.masterNodeId,x.slaveNodeId]));
+ const definitions=settings.rigidLinks??geometry.rigidLinks??[],links=Array.isArray(definitions)?sorted(definitions.filter(x=>x?.enabled!==false&&x!=null).map(x=>[x.id??'',x.masterNodeId,x.slaveNodeId])):definitions;
  return JSON.stringify([nodes,members,links,sorted(specs.map(contactKey)),settings.constraints??[]]);
 }
 export function prepareContactContinuation(geometry,settings){
  const specs=resolveContactSpecs(geometry.nodes??[],settings),signature=contactSignature(geometry,settings,specs),checkpoint=settings.contactRestart,warnings=[];
+ if(settings.frozenContactStates&&specs.some(c=>!['OPEN','NORMAL','STICK','SLIP'].includes(settings.frozenContactStates[c.id]))){warnings.push('Frozen contact state does not cover all current supports; independent calculation retained.');return {settings:{...settings,frozenContactStates:undefined},specs,signature,warnings};}
  if(!checkpoint)return {settings,specs,signature,warnings};
  const rows=Array.isArray(checkpoint.records)?checkpoint.records:[],byId=new Map(rows.map(x=>[x.id,x]));
  const valid=checkpoint.version===1&&checkpoint.signature===signature&&rows.length===specs.length&&byId.size===rows.length&&specs.every(c=>{const x=byId.get(c.id);return x?.nodeId===c.nodeId&&['NORMAL','STICK','SLIP','OPEN'].includes(x.mode)&&Array.isArray(x.displacementMm)&&x.displacementMm.length===3&&x.displacementMm.every(finite);});

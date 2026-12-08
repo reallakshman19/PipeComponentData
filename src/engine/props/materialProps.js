@@ -83,7 +83,7 @@ export function resolveMaterialProperties(material = 'Carbon Steel', tOperateF =
   const validE=Boolean(sourced&&validCurve(custom?.modulusPsi)&&custom.modulusPsi.every(([,e])=>e>0));
   const expansionCurve=own('expansion')?(validExp?custom.expansion:null):familyAllowed?B313_EXPANSION_IN_PER_100FT[key]:null;
   const modulusCurve=own('modulusPsi')?(validE?custom.modulusPsi:null):familyAllowed?B313_MODULUS_PSI[key]:null;
-  const policy = options.rangePolicy ?? 'endpoint';
+  const policy = options.rangePolicy ?? 'unavailable';
   const interpolate = (curve, t, label) => {
     if (!validCurve(curve)||t===null) return null;
     const outside = t < curve[0][0] || t > curve.at(-1)[0];
