@@ -1,3 +1,4 @@
+import { renderPhysicalBeamSvg } from '../svg/pipeSpanPhysical.js';
 import { createDefaultEngine } from '../../../src/engine/index.js';
 import { buildContinuousSpanModel, mapSectionLineToSpanPatch } from './continuousModel.js';
 export { mapSectionLineToSpanPatch } from './continuousModel.js';
@@ -35,6 +36,7 @@ export function renderContinuousSpanSection(state, pipeSpanResult) {
         <span class="chip">Solution: ${esc(res.status)} (${r.iterations ?? 0} iters)</span>
       </div>
     </div>
+    ${renderPhysicalBeamSvg(model,res,state.settings?.theme??'dark')}
     <table class="pipe-span-table"><thead><tr><th>Support</th><th>Chainage</th><th>Reaction (N)</th><th>Vertical displacement (mm)</th><th>State</th><th>Two-way</th><th>Fix rotation</th><th>Gap (mm)</th><th>Settlement (mm)</th><th>Spring (N/mm)</th></tr></thead><tbody>${rows}</tbody></table>
     ${linkedId?'<p class="muted">Linked line geometry is transferred as a snapshot. Rack anchor bays are not physical support spacing; enter actual supports here.</p>':''}
     <p class="muted">Positive displacement/settlement is upward. Blank spring stiffness means a rigid vertical restraint. Positive force is downward. S1 is a two-way vertical support unless its rotational restraint is selected.</p>

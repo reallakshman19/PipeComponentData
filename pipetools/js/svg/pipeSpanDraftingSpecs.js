@@ -40,7 +40,7 @@ const METHOD_SPECS = Object.freeze({
     code: 'BC-A2',
     title: 'Semi-Restrained (L.C. Peng Avg)',
     mechanics: 'Kδ=128 · Kσ=200 · M≈wL²/10',
-    endMomentLabel: 'Partial rotational restraint kθ',
+    endMomentLabel: 'Empirical comparison; no solved rotational stiffness',
     supportKind: 'semi-fixed',
     endStyle: 'square',
     spanCount: 1,

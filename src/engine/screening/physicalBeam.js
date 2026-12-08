@@ -30,7 +30,7 @@ function recover(el,u){
   const c=q/(24*EI);
   const xs=unique([0,L,...rootsInInterval([t0,2*a,3*b,4*c],L),...rootsInInterval([6*b,24*c],L)]);
   const stations=xs.map(x=>({chainageMm:x0+x,displacementMm:v0+t0*x+a*x*x+b*x**3+c*x**4,rotationRad:t0+2*a*x+3*b*x*x+4*c*x**3,momentNmm:EI*(2*a+6*b*x+12*c*x*x),shearN:EI*(6*b+24*c*x)}));
-  return {startMm:x0,endMm:x1,EI_Nmm2:EI,loadNPerMm:-q,stations};
+  return {startMm:x0,endMm:x1,EI_Nmm2:EI,loadNPerMm:-q,stations,displacementPolynomial:[v0,t0,a,b,c]};
 }
 export function solvePhysicalBeam(input={}){
   const supports=input.supports||[],loads=input.loads||[],sections=input.sections||[];

@@ -21,7 +21,7 @@ export function renderPipeElevation(model, c) {
   const isCont = spec.spanCount === 2;
   const xStart = spec.endStyle === 'clamp' ? 94 : isCont ? 48 : 70;
   const xEnd = spec.endStyle === 'clamp' ? 414 : isCont ? 460 : 438;
-  const wallRatio = model.odMm && model.wallMm ? clamp(Math.round((model.wallMm / model.odMm) * 36), 5, 8) : 6;
+  const wallRatio = model.odMm && model.wallMm ? model.wallMm / model.odMm * 36 : 6;
   const yTop = 132;
   const yBot = 168;
   const out = [];
@@ -107,11 +107,11 @@ export function renderSectionAndTitleBlock(model, spanText, wallLabel, c) {
   const cx = 592;
   const cy = 128;
   const rOd = 36;
-  const ring = model.odMm && model.wallMm ? clamp(Math.round((model.wallMm / model.odMm) * rOd * 2), 6, 11) : 7;
+  const ring = model.odMm && model.wallMm ? model.wallMm / model.odMm * rOd * 2 : 7;
   const rId = rOd - ring;
   const out = [];
   out.push(svgEl('text', { x: 508, y: 30, fill: c.title, 'font-size': 10.5, 'font-weight': 700 }, 'SECTION A-A'));
-  out.push(svgEl('text', { x: 508, y: 42, fill: c.sub, 'font-size': 8 }, 'PIPE CROSS-SECTION & BEARING'));
+  out.push(svgEl('text', { x: 508, y: 42, fill: c.sub, 'font-size': 8 }, 'PIPE SECTION · WALL TO SCALE'));
   if (model.insulation === 'INSULATED') {
     out.push(svgEl('circle', { cx, cy, r: rOd + 9, fill: 'url(#psInsulHatch)', stroke: c.insul, 'stroke-width': 1, 'stroke-dasharray': '4 2' }));
   }

@@ -63,3 +63,27 @@ test('section transfer uses selected exact DB geometry, actual insulation, and n
   const result=calculatePipeSpan(patch);assert.equal(result.status,'CALCULATED');assert.equal(result.row.thicknessMm,10.31);
   const miss=mapSectionLineToSpanPatch(line,{}, {pipeRows:[]});assert.equal(calculatePipeSpan(miss).status,'UNDEFINED');
 });
+
+import {samplePhysicalBeam,buildPhysicalPlot,renderPhysicalBeamSvg} from '../pipetools/js/svg/pipeSpanPhysical.js';
+test('engineering SVG recovers exact signed shear moment and displacement from the physical solver',()=>{
+  const r=calculatePipeSpan(input),m=buildContinuousSpanModel({continuousSpansCsv:'6',overhangM:0},r),b=solvePhysicalBeam(m.solverInput);
+  const plot=buildPhysicalPlot(m,b),q=w/1000,L=6000,EI=210000*I;
+  assert.ok(plot);near(plot.extremes.shearN.max.shearN,q*L/2,1e-6);near(plot.extremes.shearN.min.shearN,-q*L/2,1e-6);
+  near(plot.extremes.momentNmm.max.momentNmm,q*L**2/8,1e-4);
+  near(plot.extremes.displacementMm.min.displacementMm,-5*q*L**4/(384*EI),1e-8);
+  const svg=renderPhysicalBeamSvg(m,b);assert.match(svg,/ACTUAL BEAM RESPONSE/);assert.match(svg,/data-series="shearN"/);assert.match(svg,/data-series="momentNmm"/);assert.match(svg,/data-series="displacementMm"/);
+  assert.doesNotMatch(svg,/NaN|Infinity/);
+});
+test('concentrated force creates correct signed shear discontinuity in plotted beam',()=>{
+  const r=calculatePipeSpan(input),m=buildContinuousSpanModel({continuousSpansCsv:'6',overhangM:0,pointLoads:[{chainageM:2,forceN:1000}]},r),b=solvePhysicalBeam(m.solverInput);
+  const plot=buildPhysicalPlot(m,b);
+  near(plot.members[0].at(-1).shearN-plot.members[1][0].shearN,1000,1e-6);
+  near(plot.members[0].at(-1).momentNmm,plot.members[1][0].momentNmm,1e-5);
+  near(plot.members[0].at(-1).displacementMm,plot.members[1][0].displacementMm);
+  assert.match(renderPhysicalBeamSvg(m,b),/data-force-n="1000"/);
+});
+test('physical diagram must not display stale or fabricated curves for undefined solve',()=>{
+  const r=calculatePipeSpan(input),m=buildContinuousSpanModel({continuousSpansCsv:'6',overhangM:0},r),b=solvePhysicalBeam(m.solverInput);
+  assert.equal(buildPhysicalPlot(m,{...b,status:'UNDEFINED'}),null);
+  assert.doesNotMatch(renderPhysicalBeamSvg(m,{...b,status:'UNDEFINED'}),/data-series=/);
+});
