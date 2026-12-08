@@ -1,3 +1,4 @@
+import {renderLinkedRackStatic} from './linkedRackStatic.js';
 import { resolveRackLineSection } from '../../../src/engine/props/catalogBridge.js';
 import { toBundleHandoff } from '../handoff/pipeHandoff.js';
 import { circularSection } from '../../../src/engine/props/sectionProps.js';
@@ -44,12 +45,13 @@ export function buildLoopSyncFromSectionLine(line = {}, sdState = {}, isSI = tru
   };
 }
 
-export function renderScreening2dSubView(bState, sdState = {}) {
+export function renderScreening2dSubView(bState, sdState = {},assets={}) {
   const scr = {
     mode: 'L_SHAPE', legA_ft: 20, legB_ft: 40, offset_ft: 10, load_lbf: 500,
     w_lbf_ft: 40, pointA_ft: 12, tOperateF: 300, odIn: 8.625, wtIn: 0.322, material: 'Carbon Steel', allowablePsi: 20000,includeGravity:false,restraintPolicy:'ASSUME_ENDPOINT_ANCHORS',tInstallF:70, ...(bState.screening2d||{}),
   };
   const mode = scr.mode || 'L_SHAPE';
+  if(mode==='RACK_LINKED_STATIC')return renderLinkedRackStatic(scr,sdState,assets);
   const sec=circularSection({od:scr.odIn,wall:scr.wtIn});
   const mat=resolveMaterialProperties(scr.material,scr.tOperateF,scr.tInstallF,{modulusPsi:scr.modulusPsi,expansionInPer100ft:scr.expansionInPer100ft,allowFamilyScreening:scr.allowFamilyScreening});
   const E=mat?.E_psi,I=sec?.inertia,Z=sec?.sectionModulus;
@@ -85,6 +87,7 @@ export function renderScreening2dSubView(bState, sdState = {}) {
     </div>
     <div class="bundle-form-grid">
       <label>Calculation Method<select data-scr-field="mode">
+        <option value="RACK_LINKED_STATIC">Linked rack static case</option>
         <option value="L_SHAPE" ${mode === 'L_SHAPE' ? 'selected' : ''}>L-Shape Thermal Bend</option>
         <option value="Z_SHAPE" ${mode === 'Z_SHAPE' ? 'selected' : ''}>Z-Shape Expansion Offset</option>
         <option value="CANTILEVER_END_LOAD" ${mode === 'CANTILEVER_END_LOAD' ? 'selected' : ''}>Cantilever End Load</option>

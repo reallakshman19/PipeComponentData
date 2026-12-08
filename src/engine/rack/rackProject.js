@@ -1,3 +1,4 @@
+import {rackBaseSettings} from './caseSelection.js';
 import {mergeRackBoundary} from './supportOwnership.js';
 import {solveRackCaseSet,transferRackReactions} from './rackCases.js';
 import { clearanceModel,minimumClearance,rackEnvelopeWidth } from './clearance.js';
@@ -67,11 +68,11 @@ export function buildRackProjectGeometry(project = {}, assets = {}) {
 export function solveRackProjectKernel(project={},assets={}){
   const {lines,g,ss,layout,warnings,clearance,bayResults,geometries,invalid}=buildRackProjectGeometry(project,assets);
   if(invalid)return {methodId:'RACK_MULTI_BAY_SPATIAL_PROJECT',status:'UNDEFINED',warnings,results:{bayResults:[],frameResults:{},supportGroups:{},clearancePairs:[]}};
-  const componentRows=assets.componentRows??assets.pipeRows??[];
+  const baseSettings=rackBaseSettings(g,assets);
   const frameResults = {},coldFrameResults={},failedLines=[];
   const supportGroups = {};
   for (const [id, model] of Object.entries(geometries)) {
-    const settings={accelerationMmS2:g.accelerationMmS2??[0,0,-9806.65],componentRows,...(g.frameSettings||{})};
+    const settings=baseSettings;
     let res;try{res=solveSpatialFrameKernel(model,settings);}catch(e){failedLines.push(id);warnings.push(id+': '+e.message);continue;}
     if(g.compareColdState===true){try{coldFrameResults[id]=solveSpatialFrameKernel(model,{...settings,thermalEnabled:false});}catch(e){warnings.push(id+' cold: '+e.message);}}
     frameResults[id] = res;
@@ -97,7 +98,7 @@ export function solveRackProjectKernel(project={},assets={}){
   if(envelope.requiredCenteredWidthMm>layout.width_mm+1e-6)warnings.push('Conservative centered flange/insulation envelope requires '+envelope.requiredCenteredWidthMm.toFixed(1)+' mm versus legacy width '+layout.width_mm.toFixed(1)+' mm.');
   warnings.push('Clearance uses pipe/insulation centreline distances and sampled deformed curves, not swept motion or local flange collision. Flange station data are required for local flange checks.');
 
-  const caseSet=Array.isArray(g.rackCases)&&g.rackCases.length?solveRackCaseSet(geometries,{accelerationMmS2:g.accelerationMmS2??[0,0,-9806.65],componentRows,...(g.frameSettings??{})},g.rackCases,{clearanceSubdivisions:samples}):null;
+  const caseSet=Array.isArray(g.rackCases)&&g.rackCases.length?solveRackCaseSet(geometries,baseSettings,g.rackCases,{clearanceSubdivisions:samples}):null;
   if(caseSet)warnings.push(...caseSet.warnings);
   const totalMassKg = Object.values(frameResults).reduce((s, r) => s + (r.results?.totalMassKg ?? 0), 0);
   const totalSupportForceN = Object.values(supportGroups).reduce((acc, grp) => acc.map((v, i) => v + grp.forceN[i]), [0, 0, 0]);

@@ -10,7 +10,9 @@ const mergeNodeOverrides=(base={},over={})=>Object.fromEntries([...new Set([...O
  const a=base[id]??{},b=over[id]??{};return [id,{...a,...b,loads:{...a.loads,...b.loads},restraint:{...a.restraint,...b.restraint},springs:{...a.springs,...b.springs},movement:{...a.movement,...b.movement}}];
 }));
 export function settingsFor(base,c){
- return {...base,...c.settings,...(c.pressureMPa!=null?{pressureMPa:c.pressureMPa}:{}),nodeOverrides:mergeNodeOverrides(base.nodeOverrides,c.settings?.nodeOverrides)};
+ const out={...base,...c.settings,...(c.pressureMPa!=null?{pressureMPa:c.pressureMPa}:{}),nodeOverrides:mergeNodeOverrides(base.nodeOverrides,c.settings?.nodeOverrides)};
+ if(Array.isArray(c.settings?.accelerationMmS2))out.accelerationMmS2=[0,1,2].map(i=>c.settings.accelerationMmS2[i]??base.accelerationMmS2?.[i]??[0,0,-9806.65][i]);
+ return out;
 }
 function categoryStress(recovery,sec,category,p,axialBasis){
  const records=recovery.sections.map(s=>{

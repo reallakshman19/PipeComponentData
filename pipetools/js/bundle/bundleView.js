@@ -65,7 +65,7 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
           <button class="detail-icon-btn" type="button" data-bundle-unit-toggle="true">Switch to ${bState.units === 'SI' ? 'Imperial' : 'SI'}</button>
         </div>
       </header>
-      <div class="bundle-viewport">${banner}${renderSubViewBody(tab, bState, solved, state.sectionDesigner)}</div>
+      <div class="bundle-viewport">${banner}${renderSubViewBody(tab, bState, solved, state.sectionDesigner, {pipeRows:state.pipeCatalogRows??[],flangeRows:state.flangeCatalogRows??[]})}</div>
     </section>
   </div>`;
 
@@ -88,11 +88,11 @@ function solveActiveTab(tab, bState) {
   return { valid: true };
 }
 
-function renderSubViewBody(tab, bState, solved, sdState) {
+function renderSubViewBody(tab, bState, solved, sdState,assets) {
   if (tab === 'loop') return renderLoopSubView(bState, solved);
   if (tab === 'rack') return renderRackSubView(bState, solved);
   if (tab === 'simp') return renderSimpSubView(bState, solved);
-  if (tab === 'screening2d') return renderScreening2dSubView(bState, sdState);
+  if (tab === 'screening2d') return renderScreening2dSubView(bState, sdState,assets);
   if (tab === 'db') return renderDbSubView(bState);
   if (tab === 'config') return renderConfigSubView(bState);
   return renderDebugSubView(bState);

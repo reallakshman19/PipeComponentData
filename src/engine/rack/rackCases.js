@@ -1,5 +1,5 @@
 import {solveSpatialFrameKernel} from '../frame/solveSpatialFrame.js';
-import {settingsFor} from '../frame/loadCases.js';
+import {rackLineCaseSettings} from './caseSelection.js';
 import {clearanceModel,minimumClearance} from './clearance.js';
 const finite=Number.isFinite;
 function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
@@ -23,8 +23,7 @@ export function solveRackCaseSet(geometries,baseSettings,cases=[],opts={}){
   for(const id of ids){
    const model=geometries[id];
    try{
-    const global=settingsFor(baseSettings,c),local=settingsFor(global,c.lineOverrides?.[id]??{});
-    if(local.accelerationMmS2){const base=baseSettings.accelerationMmS2??[0,0,-9806.65];local.accelerationMmS2=local.accelerationMmS2.map((v,i)=>v??base[i]);}
+    const local=rackLineCaseSettings(baseSettings,c,id);
     const frame=solveSpatialFrameKernel(model,local);
     frames[id]=frame;transferRackReactions(model,frame,id,groups);
     caseWarnings.push(...frame.warnings.map(w=>id+': '+w));
