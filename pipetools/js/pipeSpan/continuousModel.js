@@ -1,3 +1,4 @@
+import {normalizeIdentities,identityNotice} from './physicalIdentity.js';
 import {buildDeclaredSpanGeometry,declaredUnknownPoints} from './declaredGeometry.js';
 import {buildVariableSections,buildComponentLoads} from './variableSections.js';
 import { resolveRackPipeProps,parseNpsValue } from '../sectionDesigner/dbAdapter.js';
@@ -57,16 +58,18 @@ export function buildContinuousSpanModel(input={},result={},assets={}){
   }
   if(input.supportIdentityNotice)notices.push(input.supportIdentityNotice);
   if(input.sectionEditNotice)notices.push(input.sectionEditNotice);
-  for(const [i,support] of supports.entries()){
+  const supportIds=normalizeIdentities(supports.map((support,i)=>{
     const identity=input.supportIdentityRecords?.find(q=>q.siteId===support.siteId&&Math.abs(q.chainageMm-support.chainageMm)<1e-6);
-    support.supportUid=identity?.uid??'support-'+(i+1);
-  }
+    return {uid:identity?.uid??(input.supportIdentityRecords?.length?null:'support-'+(i+1))};
+  }),'support','uid',input.supportIdentitySequence);
+  if(supportIds.repairs.length)notices.push(identityNotice(supportIds.repairs));
+  supports.forEach((support,i)=>{support.supportUid=supportIds.rows[i].uid;});
   const variable=geometryValid?buildVariableSections(input,result,bays,endMm,assets):{sections:[],errors:[],notices:[]};
   const sections=variable.sections;
   warnings.push(...variable.errors);notices.push(...variable.notices);
   for(const s of sections)loads.push({startMm:s.startMm,endMm:s.endMm,forceN:s.forceN,sectionId:s.id});
   const gravityCase=input.gravityCase??'OPERATING';
-  const records=(Array.isArray(input.componentLoads)?input.componentLoads:[]).map(c=>c.massMode==='REPLACE'&&gravityCase!=='OPERATING'?{...c,massKg:c[gravityCase==='HYDROTEST'?'hydrotestMassKg':'emptyMassKg']??null}:c);
+  const records=normalizeIdentities(Array.isArray(input.componentLoads)?input.componentLoads:[],'component').rows.map(c=>c.massMode==='REPLACE'&&gravityCase!=='OPERATING'?{...c,massKg:c[gravityCase==='HYDROTEST'?'hydrotestMassKg':'emptyMassKg']??null}:c);
   const component=buildComponentLoads(records,sections,endMm,assets);
   loads.push(...component.loads);warnings.push(...component.errors);notices.push(...component.notices);
   for(const support of supports){

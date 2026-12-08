@@ -1,3 +1,4 @@
+import {normalizeIdentities,identityNotice} from './physicalIdentity.js';
 import {spanNumeric,sectionInput,resolveReducerEndpoints} from './sectionGeometryInput.js';
 import {calculatePipeSpan} from './calculate.js';
 import {resolveComponentStiffness} from './componentStiffness.js';
@@ -31,10 +32,14 @@ function validateIntervals(records,endMm,errors){
 
 export function buildVariableSections(input,base,bays,endMm,assets={}){
   const errors=[],notices=[],sections=[],records=Array.isArray(input.sectionOverrides)?input.sectionOverrides:[];
-  const resolvedRecords=resolveReducerEndpoints(records,assets,errors);
+  const physical=normalizeIdentities(records,'section');
+  if(physical.repairs.length)notices.push(identityNotice(physical.repairs));
+  const resolvedRecords=resolveReducerEndpoints(physical.rows,assets,errors);
   const intervals=validateIntervals(resolvedRecords,endMm,errors);
   if(!base.engineering||!(endMm>0))return {sections,errors:[...errors,'Base pipe geometry and load basis are unavailable.'],notices};
-  const stiffness=resolveComponentStiffness(input.componentLoads,endMm);
+  const componentRecords=normalizeIdentities(input.componentLoads??[],'component');
+  if(componentRecords.repairs.length)notices.push(identityNotice(componentRecords.repairs));
+  const stiffness=resolveComponentStiffness(componentRecords.rows,endMm);
   errors.push(...stiffness.errors);notices.push(...stiffness.notices);
   if(errors.length)return {sections,errors,notices};
   const cuts=new Set([0,endMm,...bays.flatMap(b=>[b.startMm,b.endMm]),...stiffness.zones.flatMap(z=>[z.startMm,z.endMm])]);
@@ -60,10 +65,10 @@ export function buildVariableSections(input,base,bays,endMm,assets={}){
     // Linear D and wall yield quadratic annular areas; Simpson integrates weight
     // exactly over each taper cell. Constant EI/Z and uniform cell load are approximations.
     const weight=(ra.engineering.totalWeightNPerM+4*e.totalWeightNPerM+rb.engineering.totalWeightNPerM)/6;
-    sections.push({id:'SEG'+i,recordIndex:record?.index??null,kind:record?.kind??'PIPE',startMm:a,endMm:b,factor,
+    sections.push({id:'SEG'+i,physicalUid:record?.physicalUid??'BASE_PIPE',recordIndex:record?.index??null,kind:record?.kind??'PIPE',startMm:a,endMm:b,factor,
       odMm:rc.row.odMm,wallMm:rc.row.thicknessMm,effectiveWallMm:e.effectiveWallMm,insulationMm:rc.row.insulationMm,
       startOdMm:ra.row.odMm,endOdMm:rb.row.odMm,sectionModulusMm3:e.sectionModulusMm3,EI_Nmm2:componentZone?.EI_Nmm2??e.E*e.momentOfInertiaMm4*factor,
-      stiffnessBasis:componentZone?'COMPONENT_USER_EI':'PIPE_SECTION',stiffnessSource:componentZone?.source??null,stiffnessComponentIndex:componentZone?.componentIndex??null,
+      stiffnessBasis:componentZone?'COMPONENT_USER_EI':'PIPE_SECTION',stiffnessSource:componentZone?.source??null,stiffnessComponentIndex:componentZone?.componentIndex??null,stiffnessComponentUid:componentZone?componentRecords.rows[componentZone.componentIndex]?.physicalUid??null:null,
       weightNPerM:weight,forceN:weight*(b-a)/1000,allowableStressMPa:rc.constants.allowableStressNmm2,
       material:rc.input.material,sourceId:record?.endpointSourceIds?.filter(Boolean).join(' → ')||rc.row.sourceId||null,geometryBasis:record?.endpointSourceIds?'DB_ENDPOINTS':e.geometryBasis,calculation:rc,startCalculation:ra,endCalculation:rb});
   }
@@ -92,7 +97,7 @@ function sourceMass(record,assets){
 }
 export function buildComponentLoads(records,sections,endMm,assets={}){
   const errors=[],notices=[],loads=[],components=[],replacements=[];
-  for(const [i,r] of (records??[]).entries()){
+  for(const [i,r] of normalizeIdentities(records??[],'component').rows.entries()){
     const x=spanNumeric(r.chainageM),{mass,source}=sourceMass(r,assets),mode=r.massMode??'ADDITIONAL',kind=r.kind??'VALVE';
     if(!['VALVE','FLANGE','FITTING','OTHER'].includes(kind)||x===null||x<0||x*1000>endMm||!(mass>0)||!['ADDITIONAL','REPLACE'].includes(mode)){
       errors.push('Component '+(i+1)+': valid chainage, kind, mass and load ownership required.');continue;
@@ -107,15 +112,15 @@ export function buildComponentLoads(records,sections,endMm,assets={}){
         const lo=Math.max(a,s.startMm),hi=Math.min(b,s.endMm);
         if(hi<=lo)continue;
         const forceN=-s.weightNPerM*(hi-lo)/1000;
-        loads.push({startMm:lo,endMm:hi,forceN,componentIndex:i,kind:'REMOVED_PIPE'});
+        loads.push({startMm:lo,endMm:hi,forceN,componentIndex:i,componentUid:r.physicalUid,kind:'REMOVED_PIPE'});
         removedN-=forceN;covered+=hi-lo;
       }
       if(Math.abs(covered-(b-a))>1e-6){removedN=null;errors.push('Component '+(i+1)+': removed pipe gravity unavailable; gross mass retained.');}
       notices.push('Component '+(i+1)+': gross operating mass replaces distributed gravity over its footprint; beam stiffness remains assigned section stiffness.');
     }else if(r.massSource==='DB')notices.push('Component '+(i+1)+': catalogue component-only mass is added; contents/overlap adjustments must be entered explicitly.');
     const forceN=mass*9.81;
-    loads.push({chainageMm:x*1000,forceN,componentIndex:i,kind,label:r.label||kind});
-    components.push({index:i,kind,chainageMm:x*1000,massKg:mass,forceN,removedN,netForceN:removedN===null?null:forceN-removedN,source,mode,label:r.label||kind});
+    loads.push({chainageMm:x*1000,forceN,componentIndex:i,componentUid:r.physicalUid,kind,label:r.label||kind});
+    components.push({index:i,physicalUid:r.physicalUid,kind,chainageMm:x*1000,massKg:mass,forceN,removedN,netForceN:removedN===null?null:forceN-removedN,source,mode,label:r.label||kind});
   }
   return {loads,components,errors,notices};
 }
@@ -126,7 +131,7 @@ export function recoverSectionStress(model,result){
     if(!s||!(s.sectionModulusMm3>0))continue;
     for(const point of el.stations??[]){
       const stressMPa=point.momentNmm/s.sectionModulusMm3;
-      all.push({...point,sectionId:s.id,stressMPa,stressBasis:s.stiffnessBasis==='COMPONENT_USER_EI'?'NOMINAL_PIPE_SCREEN':'PIPE_SECTION',allowableMPa:s.allowableStressMPa,utilization:Math.abs(stressMPa)/s.allowableStressMPa});
+      all.push({...point,sectionId:s.id,physicalUid:s.physicalUid,stressMPa,stressBasis:s.stiffnessBasis==='COMPONENT_USER_EI'?'NOMINAL_PIPE_SCREEN':'PIPE_SECTION',allowableMPa:s.allowableStressMPa,utilization:Math.abs(stressMPa)/s.allowableStressMPa});
     }
   }
   const extreme=k=>all.length?all.reduce((a,b)=>Math.abs(b[k])>Math.abs(a[k])?b:a):null;

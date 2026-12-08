@@ -16,7 +16,7 @@ function extreme(points,key,mode,sign=0){
  if(!valid.length)return null;
  const score=x=>mode==='abs'?Math.abs(x[key]):mode==='min'?-x[key]:x[key];
  const p=valid.reduce((a,b)=>score(b)>score(a)?b:a);
- return {value:p[key],chainageMm:p.chainageMm??null,sectionId:p.sectionId??null,supportId:p.siteId??null,supportUid:p.supportUid??null};
+ return {value:p[key],chainageMm:p.chainageMm??null,sectionId:p.sectionId??null,supportId:p.siteId??null,supportUid:p.supportUid??null,physicalUid:p.physicalUid??null};
 }
 export function caseResponse(a){
  const {result:r,stress,supports,thermal}=a;
@@ -31,14 +31,29 @@ export function caseResponse(a){
  combinedStress:thermal.peakCombined?extreme([thermal.peakCombined],'absoluteMPa','max'):null,
  bearingUtilization:extreme(contact,'bearingUtilization','max')};
 }
+// Null signed extrema can be valid absence; missing applicable quantities are unknown.
+export function caseResponseCoverage(a){
+ const {result:r,stress,supports,thermal}=a;
+ const solved=r.status==='CALCULATED',unknown='UNKNOWN',known='CALCULATED',na='NOT_APPLICABLE';
+ const coverage=Object.fromEntries(ENVELOPE_FIELDS.map(([key])=>[key,solved?known:unknown]));
+ const contact=supports.filter(s=>Number.isFinite(s.reactionN)&&s.reactionN>0);
+ coverage.bearingUtilization=!solved?unknown:!contact.length?na:contact.some(s=>!finite(s.bearing?.utilization)||s.bearing?.adjacent?.some(x=>!finite(x.utilization)))?unknown:known;
+ coverage.rotationReaction=!supports.some(s=>s.fixedRotation)?na:solved?known:unknown;
+ coverage.axialReaction=thermal.status==='OFF'||!supports.some(s=>s.axialFixed)?na:thermal.status==='CALCULATED'?known:unknown;
+ coverage.combinedStress=thermal.status==='OFF'?na:thermal.status==='CALCULATED'&&finite(thermal.peakCombined?.absoluteMPa)?known:unknown;
+ coverage.bendingUtilization=solved&&stress.stations?.length&&stress.stations.every(s=>finite(s.utilization))?known:unknown;
+ return coverage;
+}
 export function gravityCaseEnvelope(cases=[]){
  const unavailableCases=cases.filter(c=>c.status!=='CALCULATED').map(c=>c.name);
  const thermalUnavailableCases=cases.filter(c=>c.thermalStatus==='UNDEFINED').map(c=>c.name);
  const governing=ENVELOPE_FIELDS.map(([key,label,unit,mode])=>{
    const rows=cases.filter(c=>c.response?.[key]&&finite(c.response[key].value)).map(c=>({case:c.name,...c.response[key]}));
    const score=x=>mode==='abs'?Math.abs(x.value):mode==='min'?-x.value:x.value;
-   return {key,label,unit,governing:rows.length?rows.reduce((a,b)=>score(b)>score(a)?b:a):null};
+   const coverage=cases.map(c=>({case:c.name,status:c.responseCoverage?.[key]??(c.status!=='CALCULATED'?'UNKNOWN':c.response?.[key]?'CALCULATED':key==='bearingUtilization'?'UNKNOWN':'NOT_APPLICABLE')}));
+   const unknownCases=coverage.filter(x=>x.status==='UNKNOWN').map(x=>x.case);
+   return {key,label,unit,coverage,unknownCases,status:unknownCases.length?'PARTIAL':coverage.every(x=>x.status==='NOT_APPLICABLE')?'NOT_APPLICABLE':'AVAILABLE',governing:rows.length?rows.reduce((a,b)=>score(b)>score(a)?b:a):null};
  });
- return {status:!cases.length?'UNAVAILABLE':unavailableCases.length||thermalUnavailableCases.length?'PARTIAL':'AVAILABLE',unavailableCases,thermalUnavailableCases,governing,
+ return {status:!cases.length?'UNAVAILABLE':unavailableCases.length||thermalUnavailableCases.length||governing.some(g=>g.status==='PARTIAL')?'PARTIAL':'AVAILABLE',unavailableCases,thermalUnavailableCases,governing,
  liftOff:cases.flatMap(c=>(c.releasedSiteIds??[]).map(siteId=>({case:c.name,siteId,supportUid:c.supports?.find(s=>s.siteId===siteId)?.supportUid??null,chainageMm:c.supports?.find(s=>s.siteId===siteId)?.chainageMm??null})))};
 }

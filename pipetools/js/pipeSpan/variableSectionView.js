@@ -1,3 +1,4 @@
+import {normalizeIdentities,newPhysicalUid} from './physicalIdentity.js';
 import {MATERIAL_MODULUS} from '../../../src/engine/props/materialCurves.js';
 import {catalogSpanRows} from './engineeringBasis.js';
 import {componentMassOptions} from './variableSections.js';
@@ -70,7 +71,8 @@ export function renderVariableSectionInputs(state,model,result){
 }
 export function bindVariableSectionEvents(host,state,actions,model){
   const input=state.spanInput??{},base=input.customRow??{};
-  const rows=kind=>kind==='section'?(input.sectionOverrides??[]):(input.componentLoads??[]);
+  const collections={section:normalizeIdentities(input.sectionOverrides??[],'section').rows,component:normalizeIdentities(input.componentLoads??[],'component').rows};
+  const rows=kind=>collections[kind];
   const key=kind=>kind==='section'?'sectionOverrides':'componentLoads';
   const change=(kind,i,field,value)=>{
     const list=rows(kind).map((r,j)=>{
@@ -92,17 +94,17 @@ export function bindVariableSectionEvents(host,state,actions,model){
     }));
     host.querySelectorAll('[data-'+kind+'-remove]').forEach(el=>el.addEventListener('click',()=>actions.updateSpanInput({[key(kind)]:rows(kind).filter((_,i)=>i!==Number(el.dataset[kind+'Remove']))})));
   }
-  host.querySelectorAll('[data-span-split-reducer]').forEach(el=>el.addEventListener('click',()=>{const next=splitPipeForReducer(rows('section'),Number(el.dataset.spanSplitReducer),model?.endMm/1000);if(next.records!==rows('section'))actions.updateSpanInput({sectionOverrides:next.records,sectionEditNotice:next.message});else {const msg=host.querySelector('#span-drawing-message');if(msg)msg.textContent=next.message;}}));
+  host.querySelectorAll('[data-span-split-reducer]').forEach(el=>el.addEventListener('click',()=>{const next=splitPipeForReducer(rows('section'),Number(el.dataset.spanSplitReducer),model?.endMm/1000);if(next.records!==rows('section'))actions.updateSpanInput({sectionOverrides:normalizeIdentities(next.records,'section').rows,sectionEditNotice:next.message});else {const msg=host.querySelector('#span-drawing-message');if(msg)msg.textContent=next.message;}}));
   const addSection=kind=>{
     const existing=rows('section');
     const end=model?.geometryValid?model.endMm/1000:NaN;
     const interval=nextSectionInterval(existing,end);
-    const r={kind,...interval,geometrySource:'EXPLICIT',nps:input.nps,schedule:input.schedule};
+    const r={physicalUid:newPhysicalUid('section'),kind,...interval,geometrySource:'EXPLICIT',nps:input.nps,schedule:input.schedule};
     if(kind==='REDUCER'){r.odMm=base.odMm??Number(host.querySelector('#span-odMm')?.value);r.wallMm=base.thicknessMm??Number(host.querySelector('#span-thicknessMm')?.value);r.endOdMm=r.odMm;r.endWallMm=r.wallMm;r.divisions=8;}
     actions.updateSpanInput({sectionOverrides:[...existing,r]});
   };
   host.querySelector('#span-section-add')?.addEventListener('click',()=>addSection('PIPE'));
   host.querySelector('#span-reducer-add')?.addEventListener('click',()=>addSection('REDUCER'));
-  host.querySelector('#span-component-add')?.addEventListener('click',()=>actions.updateSpanInput({componentLoads:[...rows('component'),{kind:'VALVE',chainageM:0,massSource:'USER',massKg:null,massMode:'ADDITIONAL'}]}));
+  host.querySelector('#span-component-add')?.addEventListener('click',()=>actions.updateSpanInput({componentLoads:[...rows('component'),{physicalUid:newPhysicalUid('component'),kind:'VALVE',chainageM:0,massSource:'USER',massKg:null,massMode:'ADDITIONAL'}]}));
   host.querySelector('#span-component-catalog')?.addEventListener('click',()=>actions.loadSpanComponentCatalog?.());
 }

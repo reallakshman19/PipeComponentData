@@ -1,19 +1,22 @@
+import {normalizeIdentities,identityNotice} from './physicalIdentity.js';
 // Keep stable engineering identity separate from the legacy solver/display siteId.
 const id=i=>i===0?'S1 (Anchor)':'S'+(i+1);
 const validPositions=(xs,end)=>xs.every((x,i)=>Number.isFinite(x)&&x>=0&&x<=end&&(!i||x>xs[i-1]));
 const uidFor=(s,i,input)=>s.supportUid??input.supportIdentityRecords?.find(q=>q.siteId===s.siteId&&q.chainageMm===s.chainageMm)?.uid??'support-'+(i+1);
-function previous(model,input){
+function previousRaw(model,input){
   const stored=input.supportIdentityRecords;
   const current=model.supports.map((s,i)=>({siteId:s.siteId,x:s.chainageMm,uid:uidFor(s,i,input),props:{twoWay:s.twoWay,...(input.supportOverrides?.[s.siteId]??{})}}));
   if(!validPositions(current.map(s=>s.x),model.endMm)&&Array.isArray(stored))return stored.map(s=>({siteId:s.siteId,x:s.chainageMm,uid:s.uid,props:{...(input.supportOverrides?.[s.siteId]??{})}}));
   if(input.supportIdentityDraft&&Array.isArray(stored))return stored.map(s=>({siteId:s.siteId,x:s.chainageMm,uid:s.uid,props:{...(input.supportOverrides?.[s.siteId]??{})}}));
   return current;
 }
+function previous(model,input){return normalizeIdentities(previousRaw(model,input),'support','uid',input.supportIdentitySequence).rows;}
 function emit(list,input,extra={}){
   let seq=Math.max(Number(input.supportIdentitySequence)||0,...list.map(s=>Number(/^support-(\d+)$/.exec(s.uid??'')?.[1])||0),...(input.supportIdentityRecords??[]).map(s=>Number(/^support-(\d+)$/.exec(s.uid??'')?.[1])||0));
-  const supportIdentityRecords=list.map((s,i)=>({siteId:id(i),uid:s.uid??'support-'+(++seq),chainageMm:s.x}));
+  const normalized=normalizeIdentities(list,'support','uid',seq);seq=normalized.sequence;
+  const supportIdentityRecords=normalized.rows.map((s,i)=>({siteId:id(i),uid:s.uid,chainageMm:s.x}));
   const supportOverrides=Object.fromEntries(list.map((s,i)=>[id(i),s.props]));
-  return {supportLayoutMode:'EXPLICIT',supportPositionsCsv:list.map(s=>String(s.x/1000)).join(','),supportOverrides,supportIdentityRecords,supportIdentitySequence:seq,supportIdentityDraft:false,supportIdentityNotice:'',...extra};
+  return {supportLayoutMode:'EXPLICIT',supportPositionsCsv:list.map(s=>String(s.x/1000)).join(','),supportOverrides,supportIdentityRecords,supportIdentitySequence:seq,supportIdentityDraft:false,supportIdentityNotice:identityNotice(normalized.repairs)||input.supportIdentityNotice||'',...extra};
 }
 export function editSupportLayout(model,input,edit){
   const list=previous(model,input),x=edit.chainageMm,index=list.findIndex(s=>s.siteId===edit.siteId);

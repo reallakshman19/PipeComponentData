@@ -1,3 +1,4 @@
+import {normalizeProjectIdentities} from './physicalIdentity.js';
 import {normalizePipeSpanInput} from './calculate.js';
 import {parseNps,normalizeSchedule} from '../../../src/engine/props/catalogBridge.js';
 export const PROJECT_SCHEMA='pipetools.pipe-span/v1';
@@ -17,7 +18,7 @@ export function createSpanProject(input,assets={},metadata={}){
   const ids=new Set((complete.componentLoads??[]).filter(c=>c.massSource==='DB').map(c=>c.kind+'|'+c.sourceId));
   // Retain every matching record, including conflicting source records. Never
   // reduce an ambiguous selection into a seemingly valid one when reopening.
-  return clone({schema:PROJECT_SCHEMA,metadata:{name:String(metadata.name??'Pipe Span project'),reference:String(metadata.reference??'')},input:complete,
+  return clone({schema:PROJECT_SCHEMA,metadata:{name:String(metadata.name??'Pipe Span project'),reference:String(metadata.reference??'')},input:normalizeProjectIdentities(complete),
     assets:{pipeRows:(assets.pipeRows??[]).filter(r=>selected.has(pipeKey(r.nps,r.schedule))),componentRows:(assets.componentRows??[]).filter(r=>ids.has(r.componentType+'|'+r.id))}});
 }
 export function parseSpanProject(text){
@@ -27,7 +28,7 @@ export function parseSpanProject(text){
   for(const k of ['supportOverrides','spanEIOverrides','customRow','fitCases'])if(p.input[k]!=null&&!object(p.input[k]))throw Error('Invalid project object: '+k);
   if(p.input.supportOverrides&&Object.values(p.input.supportOverrides).some(x=>!object(x)))throw Error('Invalid support properties.');
   if([...p.assets.pipeRows,...p.assets.componentRows].some(r=>!object(r)))throw Error('Invalid saved source records.');
-  return {schema:PROJECT_SCHEMA,input:p.input,assets:p.assets,metadata:{name:String(p.metadata?.name??'Pipe Span project'),reference:String(p.metadata?.reference??'')}};
+  return {schema:PROJECT_SCHEMA,input:normalizeProjectIdentities(p.input),assets:p.assets,metadata:{name:String(p.metadata?.name??'Pipe Span project'),reference:String(p.metadata?.reference??'')}};
 }
 export function saveSpanProject(project,storage=globalThis.localStorage){
   try{storage.setItem(STORAGE_KEY,JSON.stringify(project));return {ok:true};}
