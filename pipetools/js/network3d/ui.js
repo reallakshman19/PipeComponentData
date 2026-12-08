@@ -1,3 +1,4 @@
+import { getNetworkEngineeringEdits, applyNetworkMemberEdits, renderNetworkEngineeringEditors, bindNetworkEngineeringEditors, renderContactResults } from './engineeringEditors.js';
 import { createDefaultEngine, graphToCanonicalGeometry, projectRackLineToCanonical } from '../../../src/engine/index.js';
 import { classifyGeometryApplicability } from '../../../src/validation/index.js';
 import { escapeSvgText, isUnsafeSvg, svgEl } from '../svg/safe.js';
@@ -14,7 +15,7 @@ export function resolveNetwork3dGeometry(state) {
   if (n3.sourceMode === 'customJson') {
     try {
       const parsed = JSON.parse(n3.customJson || JSON.stringify(SAMPLE_ORTHO_3D));
-      return { geom: graphToCanonicalGeometry(parsed,{assets:{pipeRows:state.pipeCatalogRows||[],flangeRows:state.flangeCatalogRows||[]},arcMaxAngleDeg:n3.arcMaxAngleDeg??10,reducerSubdivisions:n3.reducerSubdivisions??8}), error: null };
+      return { geom: graphToCanonicalGeometry(parsed,{assets:{pipeRows:state.pipeCatalogRows||[],flangeRows:state.flangeCatalogRows||[]},arcMaxAngleDeg:n3.arcMaxAngleDeg??10,reducerSubdivisions:n3.reducerSubdivisions??8,deferFittingExpansion:true}), error: null };
     } catch (e) {
       return { geom: { unit: 'mm', nodes: [], segments: [] }, error: `Invalid JSON: ${e.message}` };
     }
@@ -53,18 +54,31 @@ export function renderNetwork3dStrip(host, state, actions) {
     <label>Load case <select class="seg-select" id="n3d-load-case">${['OPERATING','THERMAL_ONLY','MECHANICAL_ONLY'].map(k=>`<option value="${k}" ${(n3.loadCase??'OPERATING')===k?'selected':''}>${k.replaceAll('_',' ')}</option>`).join('')}</select></label>
     <label>Arc increment (°) <input id="n3d-arc-angle" type="number" min="0.25" max="90" step="1" value="${esc(n3.arcMaxAngleDeg??10)}" style="width:75px"></label>
     <label>Reducer divisions <input id="n3d-reducer-count" type="number" min="1" max="256" step="1" value="${esc(n3.reducerSubdivisions??8)}" style="width:75px"></label>
+    <label>Bend factors <select id="n3d-bend-basis"><option value="EXPLICIT_ONLY" ${(n3.bendFlexibilityModel??'EXPLICIT_ONLY')==='EXPLICIT_ONLY'?'selected':''}>Explicit / nominal</option><option value="CLASSICAL_SCREENING" ${n3.bendFlexibilityModel==='CLASSICAL_SCREENING'?'selected':''}>Legacy unflanged screening</option></select></label>
+    <label>Contact path <select id="n3d-contact-path"><option value="MECHANICAL_THEN_THERMAL" ${(n3.contactLoadPath??'MECHANICAL_THEN_THERMAL')==='MECHANICAL_THEN_THERMAL'?'selected':''}>Mechanical then thermal</option><option value="PROPORTIONAL" ${n3.contactLoadPath==='PROPORTIONAL'?'selected':''}>Proportional</option></select></label>
+    <label>Steps / phase <input id="n3d-contact-steps" type="number" min="1" max="1000" value="${esc(n3.contactLoadSteps??12)}" style="width:65px"></label>
+    <label>Max iterations <input id="n3d-contact-iterations" type="number" min="1" max="1000" value="${esc(n3.contactMaxIterations??100)}" style="width:65px"></label>
+    <label>Force tolerance (N) <input id="n3d-contact-ftol" type="number" min="0" step="any" value="${esc(n3.contactForceToleranceN??1e-5)}"></label>
+    <label>Displacement tolerance (mm) <input id="n3d-contact-dtol" type="number" min="0" step="any" value="${esc(n3.contactDisplacementToleranceMm??1e-7)}"></label>
+    <label>Relaxation <input id="n3d-contact-relax" type="number" min="0" max="1" step="any" value="${esc(n3.contactRelaxation??.5)}"></label>
+    <label>Max step cuts <input id="n3d-contact-cuts" type="number" min="0" max="12" step="1" value="${esc(n3.contactMaxStepCuts??6)}"></label>
   </div></section>`;
   host.querySelector('#n3d-source')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ sourceMode: e.target.value }));
   host.querySelector('#n3d-solver')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ solverId: e.target.value }));
   host.querySelector('#n3d-load-case')?.addEventListener('change',e=>actions.updateNetwork3d?.({loadCase:e.target.value}));
   host.querySelector('#n3d-arc-angle')?.addEventListener('change',e=>actions.updateNetwork3d?.({arcMaxAngleDeg:Number(e.target.value)}));
   host.querySelector('#n3d-reducer-count')?.addEventListener('change',e=>actions.updateNetwork3d?.({reducerSubdivisions:Number(e.target.value)}));
+  for(const [id,key] of [['bend-basis','bendFlexibilityModel'],['contact-path','contactLoadPath'],['contact-steps','contactLoadSteps'],['contact-iterations','contactMaxIterations'],['contact-ftol','contactForceToleranceN'],['contact-dtol','contactDisplacementToleranceMm'],['contact-relax','contactRelaxation'],['contact-cuts','contactMaxStepCuts']])host.querySelector('#n3d-'+id)?.addEventListener('change',e=>actions.updateNetwork3d?.({[key]:e.target.tagName==='SELECT'?e.target.value:Number(e.target.value)}));
 }
 
 export function renderNetwork3dMain(state, actions, target = document.getElementById('module-stage') || document.getElementById('table-frame')) {
   if (!target) return;
   const n3 = state.network3d || { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '' };
-  const { geom, error } = resolveNetwork3dGeometry(state);
+  const {geom:sourceGeom,error:sourceError}=resolveNetwork3dGeometry(state);
+  const {edits}=getNetworkEngineeringEdits(state);
+  const settings={loadCase:n3.loadCase??'OPERATING',arcMaxAngleDeg:n3.arcMaxAngleDeg??10,reducerSubdivisions:n3.reducerSubdivisions??8,bendFlexibilityModel:n3.bendFlexibilityModel,contactLoadPath:n3.contactLoadPath,contactLoadSteps:n3.contactLoadSteps,contactMaxIterations:n3.contactMaxIterations,contactForceToleranceN:n3.contactForceToleranceN,contactDisplacementToleranceMm:n3.contactDisplacementToleranceMm,contactRelaxation:n3.contactRelaxation,contactMaxStepCuts:n3.contactMaxStepCuts,nodeOverrides:edits.nodeOverrides};
+  let geom=sourceGeom,error=sourceError;
+  if(!error)try{geom=graphToCanonicalGeometry(applyNetworkMemberEdits(sourceGeom,edits),settings);}catch(e){error=e.message;}
   const appCheck = classifyGeometryApplicability(geom);
   const solverId = n3.solverId || 'spatial-frame-3d';
   const res = !error ? engine.runSolver(solverId, {
@@ -72,7 +86,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
     unit: 'mm',
     nodes: geom.nodes,
     segments: geom.segments,
-    settings:{loadCase:n3.loadCase??'OPERATING',arcMaxAngleDeg:n3.arcMaxAngleDeg??10,reducerSubdivisions:n3.reducerSubdivisions??8},
+    settings,
     params: { tOperate: (state.sectionDesigner?.lines?.find((l) => l.id === state.sectionDesigner?.selectedLineId) ?? state.sectionDesigner?.lines?.[0])?.tOperate ?? 300 },
   }) : null;
 
@@ -92,14 +106,17 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
     </header>
     <div class="pipe-span-scroll">
       ${customEditor}
+      ${solverId==='spatial-frame-3d'?renderNetworkEngineeringEditors(sourceGeom,edits):''}
       <div style="background:#020617;border:1px solid var(--line);border-radius:10px;height:310px;overflow:hidden">${svg}</div>
       ${diagRows ? `<div class="sd-alert-banner"><ul>${diagRows}</ul></div>` : ''}
       <section class="bundle-card"><h4>Calculated Stress / Reaction Output — nominal structural comparison</h4><div class="bundle-table-scroll">${elRows}</div></section>
+      ${renderContactResults(res)}
       ${renderNodeResults(res)}
     </div>
   </section></div>`;
 
-  target.querySelector('#n3d-json')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ customJson: e.target.value }));
+  bindNetworkEngineeringEditors(target,state,sourceGeom,actions);
+  target.querySelector('#n3d-json')?.addEventListener('change',e=>actions.updateNetwork3d?.({customJson:e.target.value,engineeringEdits:{...n3.engineeringEdits,customJson:{}}}));
 }
 
 function renderNetworkSvg(geom, res, allowPsi) {
@@ -131,7 +148,8 @@ function renderNetworkSvg(geom, res, allowPsi) {
 
   const nodesHtml = nodes.map((n) => {
     const [nx, ny] = proj(n.x, n.y, n.z);
-    const fill = n.restraint === 'ANCHOR' ? '#ef4444' : n.type === 'tee' ? '#f59e0b' : '#38bdf8';
+    const contact=res?.results?.contactResults?.[n.id];
+    const fill=contact?(contact.state==='OPEN'?'#f59e0b':contact.state==='SLIDE'?'#a78bfa':'#10b981'):n.restraint==='ANCHOR'?'#ef4444':n.type==='tee'?'#f59e0b':'#38bdf8';
     return `${svgEl('circle', { cx: nx, cy: ny, r: u * 0.28, fill })}${svgEl('text', { x: nx + u * 0.4, y: ny - u * 0.3, fill: '#e2e8f0', 'font-size': u * 0.85 }, escapeSvgText(n.id))}`;
   }).join('');
 
@@ -142,8 +160,8 @@ function renderNetworkSvg(geom, res, allowPsi) {
 function renderResultRows(res) {
   const r = res?.results || {};
   if (r.elementResults) {
-    const rows = Object.entries(r.elementResults).map(([id, e]) => `<tr><td class="mono sky">${esc(id)}</td><td class="mono">${e.nominalMaxEquivalentStressMPa.toFixed(2)} MPa</td><td class="mono">${e.governingPositionMm.toFixed(0)} mm</td><td class="mono">${(e.lengthMm / 1000).toFixed(2)} m</td></tr>`).join('');
-    return `<table class="bundle-table"><thead><tr><th>Segment</th><th>Nominal VM Stress</th><th>Critical Pos</th><th>Length</th></tr></thead><tbody>${rows}</tbody></table>`;
+    const rows = Object.entries(r.elementResults).map(([id, e]) => `<tr><td class="mono sky">${esc(id)}</td><td class="mono">${e.nominalMaxEquivalentStressMPa.toFixed(2)} MPa</td><td class="mono">${Number.isFinite(e.intensifiedMaxEquivalentStressMPa)?e.intensifiedMaxEquivalentStressMPa.toFixed(2):'—'} MPa</td><td>${esc(e.fittingProperties?.basis??'')}</td><td class="mono">${e.governingPositionMm.toFixed(0)} mm</td><td class="mono">${(e.lengthMm / 1000).toFixed(2)} m</td></tr>`).join('');
+    return `<table class="bundle-table"><thead><tr><th>Segment</th><th>Nominal VM Stress</th><th>Intensified comparison</th><th>Fitting basis</th><th>Critical Pos</th><th>Length</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
   if (r.legResults?.length) {
     const rows = r.legResults.map((l) => `<tr><td class="mono sky">${esc(l.segmentId)}</td><td class="mono">${l.axis}</td><td class="mono">${l.forceLbf.toFixed(1)} lbf</td><td class="mono">${l.SE_psi.toFixed(0)} psi</td><td class="mono">${Number.isFinite(l.ratio)?(l.ratio*100).toFixed(1)+'%':'—'}</td></tr>`).join('');
@@ -159,7 +177,7 @@ function renderNodeResults(res){
   const r=res?.results;
   if(!r?.nodeResults)return '';
   const fmt=v=>Number.isFinite(v)?v.toFixed(3):'—';
-  const rows=Object.entries(r.nodeResults).filter(([,n])=>n.fixed?.length||n.springs?.some(v=>v>0)).map(([id,n])=>`<tr><td>${esc(id)}</td>${n.reaction.slice(0,3).map(v=>`<td>${fmt(v)}</td>`).join('')}${n.reaction.slice(3).map(v=>`<td>${fmt(v/1000)}</td>`).join('')}</tr>`).join('');
+  const rows=Object.entries(r.nodeResults).filter(([,n])=>n.fixed?.length||n.springs?.some(v=>v>0)||n.contact).map(([id,n])=>`<tr><td>${esc(id)}</td>${n.reaction.slice(0,3).map(v=>`<td>${fmt(v)}</td>`).join('')}${n.reaction.slice(3).map(v=>`<td>${fmt(v/1000)}</td>`).join('')}</tr>`).join('');
   const displacements=Object.entries(r.nodeResults).map(([id,n])=>`<tr><td>${esc(id)}</td>${n.displacement.slice(0,3).map(v=>`<td>${fmt(v)}</td>`).join('')}${n.displacement.slice(3).map(v=>`<td>${fmt(v)}</td>`).join('')}</tr>`).join('');
   return `<section class="bundle-card"><h4>Support reactions</h4><p>Case: ${esc(r.loadCase)} · FE strain energy: ${fmt(r.strainEnergyNmm)} N·mm</p><div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Node</th><th>Fx (N)</th><th>Fy (N)</th><th>Fz (N)</th><th>Mx (N·m)</th><th>My (N·m)</th><th>Mz (N·m)</th></tr></thead><tbody>${rows}</tbody></table></div></section>
   <section class="bundle-card"><h4>Node displacements and rotations</h4><div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Node</th><th>Ux (mm)</th><th>Uy (mm)</th><th>Uz (mm)</th><th>Rx (rad)</th><th>Ry (rad)</th><th>Rz (rad)</th></tr></thead><tbody>${displacements}</tbody></table></div></section>`;

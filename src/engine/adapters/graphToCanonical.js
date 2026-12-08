@@ -1,8 +1,9 @@
 import { compileAdapterGraph } from './adapterGraphCompiler.js';
 import { expandFittingGeometry } from './fittingGeometry.js';
 export function graphToCanonicalGeometry(source = {}, defaults = {}) {
+  const finish=g=>defaults.deferFittingExpansion?g:expandFittingGeometry(g,defaults);
   if (source?.unit === 'mm' && Array.isArray(source.nodes) && Array.isArray(source.segments)) {
-    return expandFittingGeometry(source,defaults);
+    return finish(source);
   }
 
   if (source?.nodes && !Array.isArray(source.nodes) && Array.isArray(source.segments)) {
@@ -29,10 +30,10 @@ export function graphToCanonicalGeometry(source = {}, defaults = {}) {
         wall_mm: s.meta?.wall_mm ?? (s.wt_in ? s.wt_in * 25.4 : defaults.wallMm),
       },
     }));
-    return expandFittingGeometry({ unit: 'mm', nodes, segments },defaults);
+    return finish({unit:'mm',nodes,segments});
   }
 
-  if (Array.isArray(source?.components) && Array.isArray(source?.segments)) return expandFittingGeometry(compileAdapterGraph(source,defaults),defaults);
+  if (Array.isArray(source?.components) && Array.isArray(source?.segments)) return finish(compileAdapterGraph(source,defaults));
 
   return { unit: 'mm', nodes: [], segments: [] };
 }

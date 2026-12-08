@@ -2,7 +2,7 @@ import { resolveNodeContacts, solveContactSystem } from './contact3d.js';
 import { expandFittingGeometry } from '../adapters/fittingGeometry.js';
 import { GRAVITY_MM_S2, UNIT_CONTRACTS } from '../units.js';
 import { addSparse, solveDenseScaled, solveSparseSystem, sparseMatrix, sparseMultiply } from './sparseLdl.js';
-import { axesTransform3d, cross, dot, localConsistentLoads, localStiffness3d, matMul, matrix, mv, resolveSegmentMechanics, transpose, zeros } from './stiffness3d.js';
+import { cross, dot, matMul, matrix, mv, zeros } from './stiffness3d.js';
 import { createMemberModel, memberLoads, recoverElement } from './memberAssembly.js';
 import { resolvePressureThrusts } from './pressureThrust.js';
 
@@ -69,6 +69,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
     const springs = { ...(meta.springs || {}), ...(o.springs || {}) };
     const movement = { ...(meta.movement || {}), ...(o.movement || {}) };
     const nodeMass = o.massKg ?? meta.massKg ?? 0;
+    if(!Number.isFinite(nodeMass)||nodeMass<0)throw Error('Invalid nodal mass at '+n.id);
     massKg += nodeMass;
 
     DOF_KEYS.forEach((key, j) => {
@@ -77,7 +78,8 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
       rhs[d] += f;
       mechanical[d] += f;
       spring[d] = springs[key] ?? 0;
-      if ((o.restraint?.[key] ?? r[key]) === true || movement[key] !== undefined) {
+      if(!Number.isFinite(f)||!Number.isFinite(spring[d])||spring[d]<0||(movement[key]!=null&&!Number.isFinite(movement[key])))throw Error('Invalid load, spring or displacement at '+n.id+' '+key);
+      if ((o.restraint?.[key] ?? r[key]) === true || movement[key] != null) {
         fixed.set(d, movement[key] ?? 0);
       }
     });
@@ -100,11 +102,12 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
   if(contact){warnings.push('Axis-aligned unilateral contact and incremental Coulomb friction; load sequence affects stick/slip. Small displacement only.');
     if(!contact.converged)warnings.push('Contact solve incomplete: last converged load stage retained; '+contact.contactHistory.warning);}
 
+  const contactById=new Map((contact?.records??[]).map(c=>[c.nodeId,c]));
   const nodeResults = Object.fromEntries(nodes.map((n, i) => [n.id, {
     displacement: u.slice(6 * i, 6 * i + 6),
     reaction: supportReaction.slice(6 * i, 6 * i + 6),
     fixed: DOF_KEYS.filter((_, j) => actualFixed.has(6 * i + j)),
-    contact:contact?.records.find(c=>c.nodeId===n.id)??null,
+    contact:contactById.get(n.id)??null,
     springs: spring.slice(6 * i, 6 * i + 6),
   }]));
 

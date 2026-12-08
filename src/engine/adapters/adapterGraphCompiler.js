@@ -15,7 +15,7 @@ function dimensions(c,defaults,branch=false){
   const p=schedule!=null?resolveCatalogPipe(branch?n.branchNps:n.nps,schedule,defaults.assets??defaults):{};
   const od=branch?(o.branchOdMm??d.branchOdMm??p.odMm):(o.odMm??d.odMm??p.odMm??defaults.odMm);
   const wall=branch?(o.branchWallMm??d.branchWallMm??p.wallMm):(o.wallMm??d.wallMm??p.wallMm??defaults.wallMm);
-  const meta={...(o.meta??{}),od_mm:od,wall_mm:wall,sourceComponentId:c.id,sourcePipeId:p.sourceId??null,dimensionProvenance:c.derived?.dimensionProvenance??{},...(finite(d.weightKg)?{massKg:d.weightKg}:{})};
+  const meta={od_mm:od,wall_mm:wall,sourceComponentId:c.id,sourcePipeId:p.sourceId??null,dimensionProvenance:c.derived?.dimensionProvenance??{},...(finite(d.weightKg)?{massKg:d.weightKg,catalogMassKg:d.weightKg}:{}),...(o.meta??{})};
   const outOd=o.outletOdMm??d.outletOdMm??d.smallEndOdMm;
   const outWall=o.outletWallMm??d.outletWallMm??d.smallEndWallMm;
   if(outOd!=null)meta.outletOdMm=outOd;
@@ -44,10 +44,13 @@ export function compileAdapterGraph(source,defaults={}){
   const nodes=new Map(),segments=[],sourceSegments=new Map();
   function nodeFor(id){const a=anchors.get(id),p=pointOf(a);if(!p)return null;const k=root(id);
     if(!nodes.has(k)){const q=pointOf(anchors.get(k));nodes.set(k,{id:k,x:q[0],y:q[1],z:q[2],restraint:'FREE',meta:{sourceAnchorIds:[]}});}
-    const n=nodes.get(k);if(!n.meta.sourceAnchorIds.includes(id))n.meta.sourceAnchorIds.push(id);
+    const n=nodes.get(k);if(n.meta.sourceAnchorIds.includes(id))return k;n.meta.sourceAnchorIds.push(id);
     const restraint=a.restraint??a.meta?.sketcherSupport?.restraint;
     if(a.type==='ANCHOR'||a.restraint==='ANCHOR')n.restraint='ANCHOR';
     if(restraint&&typeof restraint==='object')n.meta.sketcherSupport={restraint:{...n.meta.sketcherSupport?.restraint,...restraint}};
+    for(const field of ['loads','springs','movement'])if(a.meta?.[field])n.meta[field]={...n.meta[field],...a.meta[field]};
+    if(a.meta?.contact){if(n.meta.contact)warn('MULTIPLE_CONTACTS_AT_NODE','Merged port anchors contain multiple contact definitions.',id);else n.meta.contact=a.meta.contact;}
+    if(finite(a.meta?.massKg))n.meta.massKg=(n.meta.massKg??0)+a.meta.massKg;
     return k;
   }
   function add(id,a,b,c,props,extra={}){
