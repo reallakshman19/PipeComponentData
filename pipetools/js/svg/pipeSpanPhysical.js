@@ -59,6 +59,7 @@ export function renderPhysicalBeamSvg(model,result,theme='dark'){
     const xx=x(s.chainageMm),rel=p.released.has(s.siteId),R=p.reactions[s.siteId],M=p.rotationReactions[s.siteId],color=rel?amber:green;
     let symbol=rel?path('M '+(xx-8)+' 136 L '+xx+' 126 L '+(xx+8)+' 136 Z',color,{'stroke-dasharray':'3 3'}):s.fixedRotation?line(xx,108,xx,145,color,{'stroke-width':5}):s.stiffnessNPerMm!=null?path('M '+xx+' 124 l -5 4 l 10 4 l -10 4 l 10 4 l -5 4',color):path('M '+(xx-9)+' 142 L '+xx+' 124 L '+(xx+9)+' 142 Z',color);
     symbol+=line(xx-12,145,xx+12,145,color);
+    symbol+=svgEl('rect',{'data-span-support-hit':'true',x:xx-12,y:122,width:24,height:24,fill:'transparent','pointer-events':'all'});
     if(Number.isFinite(R)&&R!==0)symbol+=svgEl('g',target('reaction',{'data-site-id':s.siteId}),arrow(xx,R>0?179:148,R>0?148:179,color));
     symbol+=label(xx,194+(i%2)*14,'S'+(i+1)+' '+(rel?'OPEN':fmt(R/1000)+' kN'),color,{'text-anchor':'middle',...target('reaction',{'data-site-id':s.siteId})});
     if(Number.isFinite(M)&&Math.abs(M)>1e-6)symbol+=label(xx,219,'M '+fmt(M/1e6)+' kN·m',color,{'text-anchor':'middle'});

@@ -26,7 +26,7 @@ export async function exerciseDrawingAndCaseEdits(page,workspace){
  await edit('[data-section-index="0"][data-section-field="endOdMm"]',120);assert.equal(await profile.getAttribute('data-end-od-mm'),'120');
  await svg.screenshot({path:path.join(workspace,'actual-reducer-edited.png')});
  await $('[data-section-remove="0"]').click();await wait();await editor('supports');
- const support=svg.locator('[data-support-id="S2"]');await support.locator('line').first().click();assert.equal(await page.locator(':focus').getAttribute('data-span-support-position'),'1');
+ const support=svg.locator('[data-support-id="S2"]');await support.locator('[data-span-support-hit]').click();assert.equal(await page.locator(':focus').getAttribute('data-span-support-position'),'1');
  await select('#span-support-select','S2');await station(5);await $('#span-support-move').click();
  assert.equal(await svg.locator('[data-span-move-preview]').count(),1);assert.equal(await $('#span-support-positions').inputValue(),'0,6');
  await svg.screenshot({path:path.join(workspace,'support-move-preview.png')});
