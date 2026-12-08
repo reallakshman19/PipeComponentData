@@ -61,18 +61,19 @@ export function networkFrameSettings(n3={},geometry={}){
  }
  return base;
 }
-export function networkCaseSpec(n3={},geometry={}){
- if(n3.sourceMode==='editableRoute'&&n3.projectCaseSpec)return {geometry,baseSettings:networkFrameSettings(n3,geometry),cases:n3.projectCaseSpec.cases,ranges:n3.projectCaseSpec.ranges};
+export function networkCaseSpec(n3={},geometry={},inheritedSettings={}){
+ const baseSettings=networkFrameSettings(n3,geometry),baseAcceleration=baseSettings.accelerationMmS2??inheritedSettings.accelerationMmS2??[0,0,-9806.65];
+ if(n3.sourceMode==='editableRoute'&&n3.projectCaseSpec)return {geometry,baseSettings,cases:n3.projectCaseSpec.cases,ranges:n3.projectCaseSpec.ranges};
  const rows=n3.cases??defaultNetworkCases();
  const cases=rows.map(row=>{
   const settings={thermalEnabled:row.thermalEnabled!==false,...(n3.caseNodeOverrides?.[row.id]?{nodeOverrides:n3.caseNodeOverrides[row.id]}:{})};
-  if([row.ax,row.ay,row.az].some(finite))settings.accelerationMmS2=[row.ax??null,row.ay??null,row.az??null];
+  if([row.ax,row.ay,row.az].some(finite))settings.accelerationMmS2=[row.ax,row.ay,row.az].map((v,i)=>v??baseAcceleration[i]);
   if(finite(row.temperatureF))settings.tOperateOverrideF=row.temperatureF;
   if(finite(row.fluidDensity))settings.fluidDensityOverrideKgM3=row.fluidDensity;
   return {id:row.id,category:row.category,pressureMPa:row.pressureMPa,pressureAxialBasis:row.pressureAxialBasis,allowableMPa:row.allowableMPa,settings,pressureDesign:row.pressureDesignEnabled?(n3.pressureDesign??{}):undefined};
  });
  const range=n3.range??{from:'SUS',to:'OPE'};
- return {geometry,baseSettings:networkFrameSettings(n3,geometry),cases,ranges:range.from&&range.to?[{id:'RANGE',...range}]:[]};
+ return {geometry,baseSettings,cases,ranges:range.from&&range.to?[{id:'RANGE',...range}]:[]};
 }
 const cache=new WeakMap();
 export function networkCatalogState(state){return [...(cache.get(state)??new Map())].map(([family,r])=>({family,loading:r.loading===true,issues:r.issues??[],conflicts:r.conflicts??0}));}

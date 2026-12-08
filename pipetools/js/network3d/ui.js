@@ -83,7 +83,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   const solverId = n3.solverId || 'spatial-frame-3d';
   const componentRows=linked?(resolved.sourceSettings.componentRows??[]):n3.sourceMode==='editableRoute'&&Array.isArray(n3.projectCatalogRows)?n3.projectCatalogRows:networkCatalogRows(state,geom,actions.rerender);
   const settings=linked?resolved.sourceSettings:settingsFor(resolved.sourceSettings??{},{settings:{...networkFrameSettings(n3,geom),componentRows}});
-  const caseSpec=linked?resolved.sourceSpec:networkCaseSpec(n3,geom);
+  const caseSpec=linked?resolved.sourceSpec:networkCaseSpec(n3,geom,resolved.sourceSettings??{});
   const input=linked&&solverId==='piping-load-cases'?caseSpec:advancedSolverInput(linked?{...n3,wind:undefined}:n3,caseSpec,settings,geom,solverId);
   const payload={...input,params:{tOperate:settings.tOperateOverrideF??geom.segments?.[0]?.meta?.tOperate??300}};
   if(error||n3.executionMode!=='worker')background.dispose(state);

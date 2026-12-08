@@ -1,3 +1,4 @@
+const positiveZero=v=>v===0?0:v;
 const finite = (x) => typeof x === 'number' && Number.isFinite(x);
 const isVec = (v, n) => Array.isArray(v) && v.length === n && v.every(finite);
 const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
@@ -39,8 +40,8 @@ export function fromFrameReaction(frameResult, geometry, nodeId) {
     throw new Error(`Node ${nodeId} is not a restrained equipment connection.`);
   }
   return {
-    forceN: r.reaction.slice(0, 3).map((v) => -v),
-    momentNmm: r.reaction.slice(3).map((v) => -v),
+    forceN: r.reaction.slice(0, 3).map(v=>positiveZero(-v)),
+    momentNmm: r.reaction.slice(3).map(v=>positiveZero(-v)),
     pointMm: [n.x, n.y, n.z],
     source: 'PIPE_ON_EQUIPMENT',
     nodeId,
@@ -58,7 +59,7 @@ export function fromFrameMemberEnd(frame,geometry,memberId,end){
  if(matches.length!==1||!node)throw Error('Physical member end unavailable or ambiguous (including an end with rigid arms): '+memberId);
  const e=matches[0],v=e.localEndForces,i=end==='START'?0:6;
  if(!isVec(v,12)||!Array.isArray(e.localAxes)||e.localAxes.length!==3||!e.localAxes.every(a=>isVec(a,3)))throw Error('Invalid local member wrench.');
- const global=local=>[0,1,2].map(j=>-e.localAxes.reduce((sum,a,k)=>sum+a[j]*local[k],0));
+ const global=local=>[0,1,2].map(j=>positiveZero(-e.localAxes.reduce((sum,a,k)=>sum+a[j]*local[k],0)));
  return {forceN:global(v.slice(i,i+3)),momentNmm:global(v.slice(i+3,i+6)),pointMm:[node.x,node.y,node.z],source:'MEMBER_ON_EQUIPMENT',memberId,end,nodeId};
 }
 
