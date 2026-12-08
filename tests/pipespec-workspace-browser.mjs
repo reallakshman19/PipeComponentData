@@ -45,6 +45,19 @@ try{
   await page.waitForFunction(f=>document.querySelector('.spec-dock-title')?.textContent.startsWith(f),family);
   await page.waitForFunction(()=>!!document.querySelector('[data-pipespec-source-svg-host] svg, [data-pipespec-source-svg-host] img, [data-pipespec-source-svg-host] .svg-unavailable'));
   await checkSeparation(page,'desktop:'+family);
+  if(family==='PIPE'){
+   await page.locator('[data-engineering-section="Pipe1"]').waitFor();
+   await page.locator('[data-detail-action="svg-fit"]').click();
+   const evidence=await page.locator('[data-engineering-section="Pipe1"]').evaluate(svg=>{
+    const outer=svg.querySelector('[data-section-outer]'),inner=svg.querySelector('[data-section-inner]');
+    const labels=[...svg.querySelectorAll('[data-section-fact]')].map(n=>({fact:n.dataset.sectionFact,text:n.textContent,box:n.getBoundingClientRect().toJSON()}));
+    return {outer:outer&&Number(outer.getAttribute('r')),inner:inner&&Number(inner.getAttribute('r')),labels,viewBox:svg.getAttribute('viewBox')};
+   });
+   assert.ok(evidence.outer===null||evidence.outer>0);
+   assert.ok(evidence.labels.length||evidence.outer===null);
+   results.push({context:'pipe-dimension-geometry',...evidence});
+   await page.screenshot({path:path.join(out,'PIPE-dimensions-fit.png')});
+  }
   await page.locator('[data-detail-action="svg-zoom-in"]').click();
   await checkSeparation(page,'zoom:'+family);
   await page.screenshot({path:path.join(out,family+'.png')});

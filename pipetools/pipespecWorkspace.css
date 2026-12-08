@@ -40,3 +40,9 @@
 .source-svg-stage .source-svg-canvas{touch-action:auto;cursor:default}
 .source-svg-stage [data-pipespec-source-svg-host]{touch-action:none;cursor:grab}
 .source-svg-stage [data-pipespec-source-svg-host][data-pan-active="true"]{cursor:grabbing}
+
+/* Native dimension typography respects source slot font sizes rather than a fixed 124-unit override. */
+.source-svg-stage .source-svg-viewport [data-pipetools-native-value="true"],.source-svg-stage .source-svg-viewport [data-pipetools-native-value="true"] *{font-size:var(--pipetools-native-font-size,124px)!important;stroke-width:var(--pipetools-native-stroke-width,2px)!important}
+.source-svg-stage .source-svg-viewport [data-dxf-symbol-svg] polygon[fill="rgb(0,255,0)"]{fill:#15803d}
+.original-source-svg-link{color:var(--blue);text-decoration:underline;text-underline-offset:2px}
+.source-svg-stage [data-engineering-section]{background:#fff}

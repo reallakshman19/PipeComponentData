@@ -9,10 +9,10 @@
 | Base commit | 36b565f4108424652d7f751683d4716f7578ed3d (PR 15; screenshot catalog matches 10,741 indexed rows) |
 | Current HEAD | Production commit 95b6d92baab9df74c956967132b9de0e95453ca0; latest report/verification commit is branch tip |
 | PR status | Draft, stacked on #15; not merged |
-| Current stage | Stage 2 — implementation and verification |
+| Current stage | Stage 3 — engineering dimension geometry |
 | Last completed stage | Stage 1 RCA and production implementation |
 | Engineering status | Shared UI/property/slot corrections committed |
-| Validation status | Real normalized catalog scanned 10,741/10,741; browser pending |
+| Validation status | Previous exact head 4f9e472 passed 11 tests and Windows Chromium; Stage 3 new code validation pending |
 | Current blocker | None for implementation; Windows browser unavailable in this session |
 | Exact next action | Run browser test and reconcile any failures; audit remaining DXF slots |
 ### Handover in 60 seconds
@@ -78,3 +78,20 @@ No production data values changed. Existing support defaults identified, not int
 
 ### Verification execution
 Two DXF Symbol Library QA workflows completed successfully on e1c4d2b773f8a5bc7a9b0f762615192def3bc442; neither proves layout. Added separate non-required real Chromium regression workflow on Windows D: with nine families, zoom/fit, drag, keyboard, persistence and mobile/tablet separation; exact current head results still pending.
+
+## 5. Stage 3 — dimension engineering (owner follow-up)
+### Reconciled prior head
+4f9e472575db95b77943132060b03cc58bc848b2: PipeSpec workspace regression run 48097901568 job 147588932604 passed all 11 source tests and actual Chromium interaction; 11 evidence files uploaded, artifact 16184935811. Two DXF QA runs 48097912782 and 48097912983 succeeded. This evidence is for the prior head only.
+### Additional engineering items
+| ID | Type | Priority | Status | Summary |
+|---|---|---|---|---|
+| ISS-009 | Defect | P0 | IMPLEMENTED | Pipe1 used fixed outer radius 720 and inner radius 515 for every selected OD/schedule; now draws actual selected OD:ID ratio |
+| ISS-010 | Defect | P1 | IMPLEMENTED | Flat gasket assembly sketch does not express selected annular proportions; accurate plan view and original source link |
+| ISS-011 | Defect | P0 | IMPLEMENTED | Concentric reducer large OD lacked native dimension; witness from actual CAD body (7534,12918 and 7534,17233), not arbitrary template |
+| ISS-012 | Defect | P1 | IMPLEMENTED | Fixed CSS 124-unit native label override ignored slot font attributes; source slot typography honored |
+| DEC-002 | Decision | P0 | ACCEPTED | Pipe and flat gasket drawings use exact source dimensions; partial rows render only known geometry. No invented bore. Weight stays a DB property. Original DXF link retained. Generic unbound arrows suppressed on the four corrected symbols only; other symbol mappings await full native review. |
+| RISK-002 | Risk | P1 | INVESTIGATING | Native label readability across remaining 24 symbols and real viewport text collisions |
+### Actual source inspection
+All five pipe packs read and de-duplicated: 489 rows, 476 positive OD, 384 positive ID, 380 physically valid OD+ID, 381 positive wall, zero OD/ID/wall conflicts among positive wall and valid OD/ID using existing 0.100001 mm tolerance. Partial records are explicit rather than filled with fabricated bore geometry. Ftbw9 source green length arrows y=11787; black large-end outside straight outline y=12918 and 17233 at x=7534. New witness placement is source-coordinate anchored.
+### Implementation and proof plan
+Three critical falsifiers: source ratio and dimension tip coordinates match every available pipe/flat gasket record; no bore/physical thickness fabricated on missing/invalid source; concentric reducer new witness begins at verified CAD endpoints and is omitted without source OD. Two general: exact native value labels remain legible/non-overlapping at actual fit; all nine family switching and divider/zoom/mobile regression remains successful. Stage 3 final-head Windows Chromium pending.

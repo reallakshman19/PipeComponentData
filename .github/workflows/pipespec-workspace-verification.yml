@@ -17,7 +17,7 @@ jobs:
         with:
           node-version: 22
       - name: Check all committed catalog rows and dimension anchors
-        run: node --test tests/pipespec-spec-workspace.test.mjs
+        run: node --test tests/pipespec-spec-workspace.test.mjs tests/section-drawing.test.mjs
       - name: Install real Chromium tooling
         if: always()
         run: |
