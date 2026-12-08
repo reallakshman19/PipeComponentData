@@ -1,3 +1,4 @@
+import { solvePhysicalBeam } from './physicalBeam.js';
 import { solveTridiagonal, spanEndSlopeTerms } from './beamStatics.js';
 
 export const CONTINUOUS_SPAN_METHODS = Object.freeze({
@@ -89,6 +90,7 @@ function solveActiveBeam(stations, loads) {
 }
 
 export function solveContinuousSpanKernel(input = {}) {
+  if (input.EI_Nmm2 != null || input.sections?.length) return solvePhysicalBeam(input);
   const stations = normalizeStations(input.supports || [], input.coincidentToleranceMm ?? 1);
   const loads = (input.loads || []).filter((l) => Number.isFinite(Number(l.forceN)));
   const totalForceN = loads.reduce((s, l) => s + l.forceN, 0);

@@ -38,3 +38,29 @@ test('selected DB dimensions survive both calculator handoffs',()=>{
   near(solveLoop(s).wallDisplay,8.5);
 });
 test('SI mass per length conversion',()=>near(convertOut(100,'weight',true),148.816394357));
+
+test('physical beam: simply supported UDL has exact interior deflection',()=>{
+  const r=solveContinuousSpanKernel({supports:supports.slice(0,2),EI_Nmm2:2e12,loads:[{startMm:0,endMm:10000,forceN:10000}]});
+  assert.equal(r.status,'CALCULATED');
+  near(r.reactionsBySiteId[0],5000); near(r.reactionsBySiteId[1],5000);
+  near(r.maxDisplacement.displacementMm,-5*10000**4/(384*2e12),1e-5);
+  near(Math.abs(r.maxMoment.momentNmm),10000**2/8,1e-4);
+});
+test('physical beam: variable EI asymmetric continuous compatibility',()=>{
+  const r=solveContinuousSpanKernel({supports,sections:[{startMm:0,endMm:10000,EI_Nmm2:2e12},{startMm:10000,endMm:20000,EI_Nmm2:1e12}],loads:[{chainageMm:2000,forceN:1000}]});
+  assert.equal(r.status,'CALCULATED');
+  for(const [i,v] of [768,264,-32].entries())near(r.reactionsBySiteId[i],v,1e-5);
+});
+test('physical beam: unilateral overhang contact, gap and equilibrium',()=>{
+  const r=solveContinuousSpanKernel({EI_Nmm2:1e12,supports:[{siteId:'S1',chainageMm:0,twoWay:true},{siteId:'S2',chainageMm:12000},{siteId:'S3',chainageMm:14000}],loads:[{startMm:0,endMm:22000,forceN:22000}]});
+  assert.equal(r.status,'CALCULATED');assert.deepEqual(r.releasedSiteIds,['S2']);
+  near(r.reactionsBySiteId.S1,4714.285714,1e-5);
+  near(r.reactionsBySiteId.S3,17285.714286,1e-5);
+  assert.ok(r.supportDisplacementsMm.S2>0);
+  near(r.forceResidualN,0,1e-5);near(r.unresolvedMomentNmm,0,1e-3);
+});
+test('physical beam: springs and settlement',()=>{
+  const r=solveContinuousSpanKernel({EI_Nmm2:1e12,supports:[{siteId:'A',chainageMm:0,twoWay:true,stiffnessNPerMm:1000},{siteId:'B',chainageMm:10000,twoWay:true,stiffnessNPerMm:2000,settlementMm:-2}],loads:[{chainageMm:5000,forceN:1000}]});
+  assert.equal(r.status,'CALCULATED');near(r.reactionsBySiteId.A,500);near(r.reactionsBySiteId.B,500);
+  near(r.supportDisplacementsMm.A,-0.5);near(r.supportDisplacementsMm.B,-2.25);
+});
