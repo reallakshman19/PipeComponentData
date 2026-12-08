@@ -54,6 +54,29 @@ function cssSpecs(code) {
   return [...code.matchAll(/\burl\(\s*(?:(['"])(.*?)\1|([^'")\s]+))\s*\)/gi)]
     .map(m => ({ spec: m[2] ?? m[3], module: false }));
 }
+function catalogResources(dest, missing) {
+  const refs = new Set();
+  const expect = (owner, target) => {
+    if (!target) return;
+    refs.add(target);
+    if (!existsSync(path.join(dest, target)) || !statSync(path.join(dest, target)).isFile()) missing.add(owner + ' -> ' + target);
+  };
+  const read = rel => {
+    expect('runtime manifest', rel);
+    return existsSync(path.join(dest, rel)) ? JSON.parse(readFileSync(path.join(dest, rel), 'utf8')) : null;
+  };
+  const dbPath = 'pipetools/data/db-index.json';
+  for (const family of read(dbPath)?.families || []) {
+    for (const target of family.repositoryPaths || []) expect(dbPath, target);
+    for (const url of family.runtimeUrls || []) expect(dbPath, resolveLocal('pipetools/index.html', url));
+  }
+  const symbolPath = 'pipetools/symbols/dxf/dxf-symbol-manifest.json';
+  for (const symbol of read(symbolPath)?.symbols || []) {
+    expect(symbolPath, resolveLocal('pipetools/symbols/dxf/index.html', symbol.svg));
+    if (!symbol.referenceOnly) expect(symbolPath, 'pipetools/symbols/dxf/slots/' + symbol.sourceCode + '.json');
+  }
+  return refs.size;
+}
 export function auditPages(dest, { complete = false } = {}) {
   const initial = files(dest);
   // Scan shipped browser JS, not repository-only Node tooling copied with legacy folders.
@@ -96,8 +119,9 @@ export function auditPages(dest, { complete = false } = {}) {
   for (const rel of contract.forbiddenPublishedPaths) {
     if (existsSync(path.join(dest, rel))) missing.add('Raw source database tree must not be published: ' + rel);
   }
+  const catalogAssets = catalogResources(dest, missing);
   if (missing.size) throw Error('Pages artifact audit:\n' + [...missing].sort().join('\n'));
-  return { files: files(dest).length, scanned: seen.size, edges, copied: [...copied].sort() };
+  return { files: files(dest).length, scanned: seen.size, edges, catalogAssets, copied: [...copied].sort() };
 }
 export function buildPages(dest) {
   const resolved = path.resolve(dest);

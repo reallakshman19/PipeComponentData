@@ -32,7 +32,12 @@ test('DB Phase 35: actual artifact resolves dependencies and excludes raw source
     assert.ok(report.scanned > 0 && report.edges > 0);
     for (const rel of contract.requiredPublishedArtifacts) assert.ok(fs.existsSync(path.join(dir, rel)), rel);
     for (const rel of contract.forbiddenPublishedPaths) assert.equal(fs.existsSync(path.join(dir, rel)), false);
-    for (const rel of ['src/db/reducerMatrixDimensions.js', 'src/db/reducerMatrixOd.generated.js', 'favicon.svg']) {
+    const db = JSON.parse(fs.readFileSync(path.join(dir, 'pipetools/data/db-index.json'), 'utf8'));
+    const symbols = JSON.parse(fs.readFileSync(path.join(dir, 'pipetools/symbols/dxf/dxf-symbol-manifest.json'), 'utf8'));
+    const missingPack = db.families[0].repositoryPaths[0];
+    const missingSvg = 'pipetools/symbols/dxf/' + symbols.symbols[0].svg;
+    assert.ok(report.catalogAssets >= 5);
+    for (const rel of ['src/db/reducerMatrixDimensions.js', 'src/db/reducerMatrixOd.generated.js', 'favicon.svg', missingPack, missingSvg]) {
       const file = path.join(dir, rel), bytes = fs.readFileSync(file);
       assert.deepEqual(bytes, fs.readFileSync(rel));
       fs.rmSync(file);

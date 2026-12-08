@@ -46,6 +46,8 @@ async function checkSeparation(page,context){
 try{
  const context=await browser.newContext({viewport:{width:1440,height:900}});
  const page=await context.newPage();
+ const pageErrors=[];
+ page.on('pageerror',error=>pageErrors.push(error.message));
  await page.goto(origin+'/pipetools/index.html');
  if(mount){
   for(const asset of ['/src/db/reducerMatrixDimensions.js','/src/db/reducerMatrixOd.generated.js','/favicon.svg']){
@@ -146,6 +148,21 @@ try{
  await checkSeparation(page,'mobile-restored');
  assert.equal(await splitter.isVisible(),false);
  await page.screenshot({path:path.join(out,'mobile.png'),fullPage:true});
+ assert.deepEqual(pageErrors, [], 'PipeTools runtime exceptions');
+ if(mount){
+  for(const entry of ['/studio/index.html','/spl2-bundle/spl2_master.html']){
+   const probe=await context.newPage(),errors=[];
+   probe.on('pageerror',error=>errors.push(error.message));
+   const response=await probe.goto(origin+entry);
+   assert.equal(response.status(),200,entry);
+   if(entry.startsWith('/studio'))await probe.locator('#category-tabs button').first().waitFor({state:'attached'});
+   else await probe.waitForFunction(()=>document.readyState==='complete');
+   const icon=await probe.locator('link[rel="icon"]').getAttribute('href');
+   assert.equal((await context.request.get(new URL(icon,probe.url()).href)).status(),200,entry+' favicon');
+   assert.deepEqual(errors,[],entry+' runtime exceptions');
+   await probe.close();
+  }
+ }
  await context.close();
  await runSymbolMatrix(browser,origin,out);
  assert.deepEqual(failedRequests, [], 'Unexpected artifact requests: '+failedRequests.join(', '));
