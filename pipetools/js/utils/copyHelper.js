@@ -4,21 +4,38 @@ const COPY_ICON = '<svg class="copy-icon-svg" viewBox="0 0 16 16" aria-hidden="t
 
 export async function writeClipboardText(text) {
   const payload = String(text ?? '');
+  const syncCopied = copySyncExecCommand(payload);
   if (globalThis.navigator?.clipboard?.writeText) {
     try {
       await globalThis.navigator.clipboard.writeText(payload);
       return;
-    } catch { /* fallback to execCommand copy below */ }
+    } catch (error) {
+      if (syncCopied) return;
+      throw error;
+    }
   }
+  if (!syncCopied) throw new Error('clipboard unavailable');
+}
+
+function copySyncExecCommand(payload) {
   const doc = globalThis.document;
-  if (!doc?.body) throw new Error('clipboard unavailable');
+  if (!doc?.body || typeof doc.execCommand !== 'function') return false;
+  const active = doc.activeElement;
   const ta = Object.assign(doc.createElement('textarea'), { value: payload, readOnly: true });
-  ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+  ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0;pointer-events:none';
   doc.body.appendChild(ta);
   ta.select();
-  const ok = doc.execCommand?.('copy');
+  let ok = false;
+  try {
+    ok = Boolean(doc.execCommand('copy'));
+  } catch {
+    ok = false;
+  }
   ta.remove();
-  if (!ok) throw new Error('clipboard unavailable');
+  if (active && typeof active.focus === 'function' && doc.contains?.(active)) {
+    active.focus({ preventScroll: true });
+  }
+  return ok;
 }
 
 export function extractRawNumericValue(formatted) {
@@ -63,4 +80,8 @@ async function performCopyFeedback(btn, text, isRaw) {
     const timer = setTimeout(() => {
       delete btn.dataset.copied;
     }, 1200);
-    btn.datas
+    btn.dataset.copyTimer = String(timer);
+  } catch {
+    btn.dataset.copied = 'error';
+  }
+}

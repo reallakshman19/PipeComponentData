@@ -45,12 +45,14 @@ function assignNumericFilters(parsed, tokens, normalized) {
     if (explicitNps) parsed.filters.nps = explicitNps[1];
   }
 
-  const cls = normalized.match(/\b(?:CL|CLASS)\s*(150|300|400|600|900|1500|2500)\b/) ||
-    normalized.match(/\b(150|300|400|600|900|1500|2500)\s*(?:#|LB)\b/);
-  if (cls) parsed.filters.classRating = cls[1];
-
-  const oletCls = normalized.match(/\b(?:CL|CLASS)?\s*(3000|6000)\s*(?:#|LB)?\b/);
+  const oletCls = normalized.match(/\b(?:CL|CLASS)?\s*(3000|6000)(?=\s*(?:#|LB\b)|\b)/);
   if (oletCls) parsed.filters.schedule = oletCls[1];
+
+  const anyCls = normalized.match(/\b(?:CL|CLASS)\s*(\d+)\b/) || normalized.match(/\b(\d+)\s*(?:#|LB\b)/);
+  if (anyCls && !oletCls) parsed.filters.classRating = anyCls[1];
+
+  const anySch = !parsed.filters.schedule && normalized.match(/\b(?:SCH|SCHEDULE)\s*([0-9]+[A-Z]*)\b/);
+  if (anySch) parsed.filters.schedule = anySch[1];
 
   if (!parsed.filters.nps) {
     const skipAngle = new Set([

@@ -18,7 +18,7 @@ export function applyInferenceRules(parsed) {
   if (next.filters.component === 'FLANGE' && next.filters.endType === 'FLANGED') {
     delete next.filters.endType;
   }
-  if (next.filters.facing && !next.filters.endType && next.filters.component !== 'GASKET' && next.filters.component !== 'FLANGE') {
+  if (next.filters.facing && !next.filters.endType && next.filters.component === 'VALVE') {
     next.filters.endType = 'FLANGED';
   }
   if (next.filters.facing && next.filters.component === 'VALVE' && next.filters.endType && next.filters.endType !== 'FLANGED') {

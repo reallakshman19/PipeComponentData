@@ -705,6 +705,165 @@ test('headless browser visual QA across all 28 DXF fixture cards and live PipeTo
     assert.equal(tabRes.result.value.lightThemeActive, true);
     assert.equal(tabRes.result.value.darkThemeRestored, true);
     assert.equal(tabRes.result.value.handoffToSpanOk, true);
+
+    // Modern HUD, dynamic multi-facet search, single-row SVG toolbar, copy buttons & reload persistence (Desktop)
+    await cdp('Browser.grantPermissions', { permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] }).catch(() => {});
+    const originRes = await cdp('Runtime.evaluate', { returnByValue: true, expression: 'location.origin' });
+    const appOrigin = originRes.result.value;
+    await cdp('Page.navigate', { url: `${appOrigin}/pipetools/index.html` });
+    await cdp('Runtime.evaluate', { expression: 'localStorage.clear()' });
+    await cdp('Page.reload', { ignoreCache: true });
+    await cdp('Runtime.evaluate', {
+      awaitPromise: true,
+      expression: `(async () => {
+        for (let i = 0; i < 60; i++) {
+          if (document.querySelector('#source-svg-panel [data-dxf-symbol-svg]') && document.querySelector('[data-spec-dock] [data-copy-value]')) break;
+          await new Promise((r) => setTimeout(r, 150));
+        }
+      })()`,
+    });
+    await cdp('Page.bringToFront');
+
+    const desktopModRes = await cdp('Runtime.evaluate', {
+      awaitPromise: true,
+      userGesture: true,
+      returnByValue: true,
+      expression: `(async () => {
+        const fitBtn = document.querySelector('[data-detail-action="svg-fit"]');
+        const openBtn = document.querySelector('[data-detail-action="open-svg-preview"]');
+        const openSameRow = Boolean(fitBtn && openBtn && Math.abs(fitBtn.getBoundingClientRect().top - openBtn.getBoundingClientRect().top) <= 4);
+
+        const copyBtn = document.querySelector('[data-spec-dock] [data-copy-value]');
+        copyBtn?.click();
+        await new Promise((r) => setTimeout(r, 120));
+        const copyPulseWorked = copyBtn?.dataset.copied === 'true';
+
+        // Search "8\\" valve" -> expect dynamic subtype facet buttons including BALL, click BALL
+        const input = document.getElementById('global-search');
+        const go = document.getElementById('search-go-btn');
+        input.value = '8" valve';
+        go.click();
+        let hasBallFacet = false;
+        for (let i = 0; i < 40; i++) {
+          await new Promise((r) => setTimeout(r, 120));
+          if (document.querySelector('[data-facet-key="subtype"][data-facet-value="BALL"]')) {
+            hasBallFacet = true;
+            break;
+          }
+        }
+        document.querySelector('[data-facet-key="subtype"][data-facet-value="BALL"]')?.click();
+        await new Promise((r) => setTimeout(r, 250));
+        const clickedBallQuery = input.value;
+
+        // Search "ball 300#" -> expect dynamic clickable size pills including 8"
+        input.value = 'ball 300#';
+        go.click();
+        let hasSizeFacet = false;
+        for (let i = 0; i < 40; i++) {
+          await new Promise((r) => setTimeout(r, 120));
+          if (document.querySelector('[data-facet-key="nps"]')) {
+            hasSizeFacet = true;
+            break;
+          }
+        }
+        document.querySelector('[data-clear-search]')?.click();
+        await new Promise((r) => setTimeout(r, 250));
+        for (let i = 0; i < 40; i++) {
+          if (document.querySelector('#source-svg-panel [data-dxf-symbol-svg]')) break;
+          await new Promise((r) => setTimeout(r, 120));
+        }
+
+        // Open Spec HUD & zoom in twice so reload persistence can be verified
+        const hud = document.querySelector('.source-data-overlay');
+        if (hud && !hud.open) hud.querySelector('summary')?.click();
+        const zoomIn = document.querySelector('[data-detail-action="svg-zoom-in"]');
+        zoomIn?.click();
+        zoomIn?.click();
+        await new Promise((r) => setTimeout(r, 150));
+        const savedScale = Number(document.getElementById('source-svg-panel')?.dataset.svgScale || 0);
+        return { openSameRow, copyPulseWorked, hasBallFacet, clickedBallQuery, hasSizeFacet, savedScale };
+      })()`,
+    });
+    assert.equal(desktopModRes.result.value.openSameRow, true, 'Expected Open button to stay on single toolbar row alongside Fit');
+    assert.equal(desktopModRes.result.value.copyPulseWorked, true, 'Expected click-to-copy button to confirm copy pulse');
+    assert.equal(desktopModRes.result.value.hasBallFacet, true, 'Expected 8" valve search to render Ball dynamic button');
+    assert.match(desktopModRes.result.value.clickedBallQuery, /BALL/i);
+    assert.equal(desktopModRes.result.value.hasSizeFacet, true, 'Expected ball 300# search to render clickable size facet buttons');
+    assert.ok(desktopModRes.result.value.savedScale > 1.05, 'Expected zoomed scale > 1.05 before reload');
+
+    // Reload page in same context -> verify SVG zoom & Spec HUD open state persist!
+    await cdp('Page.reload', { ignoreCache: true });
+    const persistRes = await cdp('Runtime.evaluate', {
+      awaitPromise: true,
+      returnByValue: true,
+      expression: `(async () => {
+        for (let i = 0; i < 60; i++) {
+          if (document.querySelector('#source-svg-panel [data-dxf-symbol-svg]') && Number(document.getElementById('source-svg-panel')?.dataset.svgScale || 0) > 1.05) break;
+          await new Promise((r) => setTimeout(r, 150));
+        }
+        return {
+          persistedScale: Number(document.getElementById('source-svg-panel')?.dataset.svgScale || 0),
+          hudOpenPersisted: Boolean(document.querySelector('.source-data-overlay')?.open),
+        };
+      })()`,
+    });
+    assert.ok(persistRes.result.value.persistedScale > 1.05, `Expected persisted zoom > 1.05 after reload, got ${persistRes.result.value.persistedScale}`);
+    assert.equal(persistRes.result.value.hudOpenPersisted, true, 'Expected Spec HUD open state to persist across reload');
+
+    // Dedicated Mobile UI Verification (390x844 touch viewport)
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await cdp('Emulation.setTouchEmulationEnabled', { enabled: true });
+    await cdp('Page.navigate', { url: `${appOrigin}/pipetools/index.html?fresh=1` });
+    const mobileRes = await cdp('Runtime.evaluate', {
+      awaitPromise: true,
+      returnByValue: true,
+      expression: `(async () => {
+        localStorage.removeItem('pipetools.mobile.pane.v1');
+        location.reload();
+        await new Promise((r) => setTimeout(r, 80));
+        return 'reloading';
+      })()`,
+    }).catch(() => null);
+    void mobileRes;
+    await new Promise((r) => setTimeout(r, 900));
+    const mobileCheck = await cdp('Runtime.evaluate', {
+      awaitPromise: true,
+      returnByValue: true,
+      expression: `(async () => {
+        for (let i = 0; i < 60; i++) {
+          if (document.querySelector('#table-frame tr[data-row-id]') && document.querySelector('#source-svg-panel [data-dxf-symbol-svg]')) break;
+          await new Promise((r) => setTimeout(r, 150));
+        }
+        const barVisible = getComputedStyle(document.getElementById('mobile-workbench-bar')).display !== 'none';
+        const listOverflow = document.documentElement.scrollWidth - 390;
+        const firstRow = document.querySelector('#table-frame tr[data-row-id]');
+        firstRow?.click();
+        await new Promise((r) => setTimeout(r, 200));
+        const switchedToDrawing = document.querySelector('.app-shell')?.dataset.mobilePane === 'drawing';
+        const svgVisible = getComputedStyle(document.getElementById('source-svg-panel')).display !== 'none';
+        const drawingOverflow = document.documentElement.scrollWidth - 390;
+        document.querySelector('[data-mobile-pane-btn="details"]')?.click();
+        await new Promise((r) => setTimeout(r, 150));
+        const detailsOverflow = document.documentElement.scrollWidth - 390;
+        document.querySelector('[data-module="Pipe Span"]')?.click();
+        await new Promise((r) => setTimeout(r, 200));
+        const spanOverflow = document.documentElement.scrollWidth - 390;
+        document.querySelector('[data-module="Settings"]')?.click();
+        await new Promise((r) => setTimeout(r, 150));
+        const settingsOverflow = document.documentElement.scrollWidth - 390;
+        return { barVisible, listOverflow, switchedToDrawing, svgVisible, drawingOverflow, detailsOverflow, spanOverflow, settingsOverflow };
+      })()`,
+    });
+    assert.equal(mobileCheck.result.value.barVisible, true, 'Expected mobile pane switcher visible at 390px');
+    assert.equal(mobileCheck.result.value.switchedToDrawing, true, 'Expected tapping row in mobile List pane to auto-switch to Drawing');
+    assert.equal(mobileCheck.result.value.svgVisible, true, 'Expected Drawing panel visible on mobile after row tap');
+    assert.ok(mobileCheck.result.value.listOverflow <= 2, `Mobile List overflow ${mobileCheck.result.value.listOverflow}`);
+    assert.ok(mobileCheck.result.value.drawingOverflow <= 2, `Mobile Drawing overflow ${mobileCheck.result.value.drawingOverflow}`);
+    assert.ok(mobileCheck.result.value.detailsOverflow <= 2, `Mobile Details overflow ${mobileCheck.result.value.detailsOverflow}`);
+    assert.ok(mobileCheck.result.value.spanOverflow <= 2, `Mobile Pipe Span overflow ${mobileCheck.result.value.spanOverflow}`);
+    assert.ok(mobileCheck.result.value.settingsOverflow <= 2, `Mobile Settings overflow ${mobileCheck.result.value.settingsOverflow}`);
+    await cdp('Emulation.setTouchEmulationEnabled', { enabled: false });
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   } finally {
     await close();
     server.close();
