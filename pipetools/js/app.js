@@ -1,3 +1,4 @@
+import {disposeNetwork3d} from './network3d/ui.js';
 import { updateTopbarChips } from './topbarState.js';
 import { DEFAULT_SPAN_INPUT, DISABLED_MODULES, MODULES } from './data.js';
 import { createInitialBundleState, hydrateBundleFromHandoff, toggleBundleUnits, applyBundleDefaults } from './bundle/bundleState.js';
@@ -55,6 +56,7 @@ const actions = {
   setModule(name) {
     if (!name || disabledModules.has(name) || state.activeModule === name) return;
     if (state.activeModule === '2D Bundle Calc') disposeBundleMain();
+    if (state.activeModule === '3D Stress & Network') disposeNetwork3d(state);
     state.activeModule = name;
     syncStateFromPipeSpec();
     persistSession();

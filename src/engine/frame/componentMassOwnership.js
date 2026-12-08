@@ -19,7 +19,7 @@ export function resolveOwnedMasses(members,nodes,settings={}){
   const rigid=list.every(s=>(s.type==='RIGID'||s.meta?.rigid===true)&&s.meta?.sourceSegmentId===rep.meta?.sourceSegmentId);
   const a=nodes.get(rep.meta?.sourceStartNodeId),b=nodes.get(rep.meta?.sourceEndNodeId);let center=null;
   if(rigid&&a&&b){
-   const f=owner.meta.massCenterFraction??settings.rigidMassCenterFraction??.5,off=owner.meta.massCenterOffsetMm??[0,0,0];
+   const suppliedCenter=centerDefinition(owner,xyz(b).map((v,i)=>v-xyz(a)[i]),settings),f=suppliedCenter?.fraction??settings.rigidMassCenterFraction??.5,off=suppliedCenter?.offset??[0,0,0];
    if(!Number.isFinite(f)||f<0||f>1||!Array.isArray(off)||off.length!==3||!off.every(Number.isFinite))throw Error('Invalid rigid owner COG '+key);
    center=xyz(a).map((v,i)=>v+(xyz(b)[i]-v)*f+off[i]);
   }
@@ -32,7 +32,7 @@ export function resolveOwnedMasses(members,nodes,settings={}){
   if(flexible&&explicit&&!chosen)warnings.push(key+': COG across multiple physical source members is ambiguous; distributed mass retained with warning.');
   list.forEach((s,i)=>{
    const f=ls[i]/total,meta={};
-   if(center){const a=xyz(nodes.get(s.startNodeId));meta.massCenterFraction=0;meta.massCenterOffsetMm=center.map((v,j)=>v-a[j]);
+   if(center){const a=xyz(nodes.get(s.startNodeId));meta.massCenter=undefined;meta.massCenterFraction=0;meta.massCenterOffsetMm=center.map((v,j)=>v-a[j]);
     for(const k of ['fluidVolumeMm3','fluidMassKg'])if(Number.isFinite(owner.meta[k]))meta[k]=owner.meta[k]*f;
     if(Array.isArray(owner.meta.inertiaKgMm2))meta.inertiaKgMm2=owner.meta.inertiaKgMm2.map(v=>v*f);
    }

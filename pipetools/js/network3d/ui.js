@@ -1,4 +1,5 @@
 import {createStaticSolveCache} from './solveCache.js';
+import {createBackgroundSolveCache} from './backgroundSolveCache.js';
 import {renderRouteView,bindRouteView} from './routeView.js';
 import {staticFrameMap,renderStaticLoads,bindStaticLoads} from './staticLoads.js';
 import {copyEditableRoute,routeIssues,renderRouteEditor,bindRouteEditor,switchRouteSource} from './geometryEditor.js';
@@ -15,7 +16,8 @@ import { SAMPLE_BRANCH_TEE, SAMPLE_ORTHO_3D } from './samples.js';
 
 const engine = createDefaultEngine();
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-const solveCached=createStaticSolveCache(engine.runSolver);
+const solveCached=createStaticSolveCache(engine.runSolver),background=createBackgroundSolveCache(solveCached);
+export function disposeNetwork3d(state){background.dispose(state);}
 
 export function resolveNetwork3dGeometry(state) {
   const n3 = state.network3d || { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '' };
@@ -64,11 +66,12 @@ export function renderNetwork3dStrip(host, state, actions) {
       <option value="branch-screening" ${n3.solverId === 'branch-screening' ? 'selected' : ''}>Branch / Tee Screening</option>
       <option value="simplified-2d" ${n3.solverId === 'simplified-2d' ? 'selected' : ''}>2D Planar Screening</option>
     </select></label>
-    <button type="button" id="n3d-copy-route">Edit copy of current route</button><span class="chip">Shared static 3D engine</span>
+    <label>Calculation execution <select class="seg-select" id="n3d-execution"><option value="foreground" ${(n3.executionMode??'foreground')==='foreground'?'selected':''}>Foreground</option><option value="worker" ${n3.executionMode==='worker'?'selected':''}>Background worker</option></select></label><button type="button" id="n3d-copy-route">Edit copy of current route</button><span class="chip">Shared static 3D engine</span>
   </div></section>`;
   host.querySelector('#n3d-rack-case')?.addEventListener('change',e=>actions.updateNetwork3d?.({sourceRackCaseId:e.target.value}));
   host.querySelector('#n3d-source')?.addEventListener('change', (e) => actions.updateNetwork3d?.(switchRouteSource(n3,e.target.value)));
   host.querySelector('#n3d-copy-route')?.addEventListener('click',()=>{const {geom,sourceSettings}=resolveNetwork3dGeometry(state);const next=switchRouteSource(n3,'editableRoute',{editableGeometry:copyEditableRoute(geom)});actions.updateNetwork3d?.({...next,frameSettings:settingsFor(sourceSettings??{},{settings:next.frameSettings})});});
+  host.querySelector('#n3d-execution')?.addEventListener('change',e=>actions.updateNetwork3d?.({executionMode:e.target.value}));
   host.querySelector('#n3d-solver')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ solverId: e.target.value }));
 }
 
@@ -83,7 +86,9 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   const componentRows=networkCatalogRows(state,geom,actions.rerender);
   const settings=settingsFor(resolved.sourceSettings??{},{settings:{...networkFrameSettings(n3,geom),componentRows}});
   const caseSpec=networkCaseSpec(n3,geom),input=advancedSolverInput(n3,caseSpec,settings,geom,solverId);
-  const run=!error?solveCached(state,solverId,{...input,params:{tOperate:settings.tOperateOverrideF??geom.segments?.[0]?.meta?.tOperate??300}},componentRows):{result:null,reused:false,elapsedMs:0},res=run.result;
+  const payload={...input,params:{tOperate:settings.tOperateOverrideF??geom.segments?.[0]?.meta?.tOperate??300}};
+  if(error||n3.executionMode!=='worker')background.dispose(state);
+  const run=error?{result:null,reused:false,elapsedMs:0,execution:'none'}:n3.executionMode==='worker'?background.run(state,solverId,payload,componentRows,actions.rerender):{...solveCached(state,solverId,payload,componentRows),execution:'foreground'},res=run.result;
   const frames=staticFrameMap(solverId,res),caseIds=Object.keys(frames),selectedCase=caseIds.includes(n3.displayCaseId)?n3.displayCaseId:caseIds[0];
   const displayRes=solverId==='piping-load-cases'?frames[selectedCase]:solverId==='contact-history'?[...(res?.results?.steps??[])].reverse().find(s=>s.frame)?.frame:res;
 
@@ -96,7 +101,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   const preDiags = [...(appCheck.diagnostics || []), ...(res?.validation?.pre?.diagnostics || []), ...(res?.validation?.post?.diagnostics || []), ...(res?.diagnostics || [])];
   const diagRows = preDiags.map((d) => `<li><strong>[${esc(d.severity)}] ${esc(d.code)}</strong>: ${esc(d.message)}</li>`).join('');
   const elRows=solverId==='piping-load-cases'?renderNetworkCaseResults(res?.results):renderResultRows(displayRes);
-  const warningRows=[...(resolved.geom.warnings??[]),...(res?.warnings??[]),...(displayRes===res?[]:displayRes?.warnings??[])].map(w=>'<li>'+esc(w)+'</li>').join('');
+  const warningRows=[...(run.warning?[run.warning]:[]),...(resolved.geom.warnings??[]),...(res?.warnings??[]),...(displayRes===res?[]:displayRes?.warnings??[])].map(w=>'<li>'+esc(w)+'</li>').join('');
 
   const expanded=[...target.querySelectorAll('details[data-n3-section]')].filter(e=>e.open).map(e=>e.dataset.n3Section);
   const previousScroll=target.querySelector('[data-static-workspace-scroll]');
@@ -104,7 +109,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   target.innerHTML = `<div class="pipe-span-shell no-calculator-rail"><section class="pipe-span-main">
     <header class="pipe-span-header">
       <div><h3>3D Stress &amp; Network</h3><p>Topology class: <strong>${esc(appCheck.topologyClass)}</strong> · Eligible solvers: ${esc(appCheck.eligibleSolvers.join(', ') || 'none')}</p></div>
-      <div class="pipe-span-header-actions" data-static-solve-reused="${run.reused}" data-static-solve-ms="${run.elapsedMs.toFixed(3)}"><span class="chip">Method: ${esc(res?.methodId || solverId)}</span><span class="chip">Status: ${esc(res?.status || 'ERROR')}</span></div>
+      <div class="pipe-span-header-actions" data-static-solve-reused="${run.reused}" data-static-solve-ms="${run.elapsedMs.toFixed(3)}" data-static-execution="${esc(run.execution)}" data-static-pending="${Boolean(run.pending)}"><span class="chip">Method: ${esc(res?.methodId || solverId)}</span><span class="chip">Status: ${esc(run.pending?'CALCULATING':res?.status||'ERROR')}</span></div>
     </header>
     <div class="pipe-span-scroll" data-static-workspace-scroll>
       ${svg}
@@ -116,7 +121,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
       ${renderDynamicInputs(n3)}
       ${warningRows?'<div class="sd-alert-banner"><ul>'+warningRows+'</ul></div>':''}
       ${diagRows ? `<div class="sd-alert-banner"><ul>${diagRows}</ul></div>` : ''}
-      <section class="bundle-card"><h4>Calculated Stress / Reaction Output</h4><div class="bundle-table-scroll">${elRows}</div>${renderSupportResults(displayRes?.results)}${renderBoundaryResults(displayRes?.results)}${renderAdvancedResults(displayRes?.results)}${renderDynamicResults(displayRes?.results)}${solverId==='contact-history'?renderAdvancedResults(res?.results):''}</section>
+      <section class="bundle-card" data-static-result><h4>Calculated Stress / Reaction Output</h4>${run.pending?'<p class="muted" role="status">Calculating current input in background. Edit or change source to supersede the calculation.</p>':''}<div class="bundle-table-scroll">${elRows}</div>${renderSupportResults(displayRes?.results)}${renderBoundaryResults(displayRes?.results)}${renderAdvancedResults(displayRes?.results)}${renderDynamicResults(displayRes?.results)}${solverId==='contact-history'?renderAdvancedResults(res?.results):''}</section>
     </div>
   </section></div>`;
 

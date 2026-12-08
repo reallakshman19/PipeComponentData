@@ -2,6 +2,7 @@ import {requiresGeneralContact,solveGeneralContact} from './generalContact.js';
 import { addSparse,sparseMatrix,sparseMultiply } from './sparseLdl.js';
 import { cross,dot,matrix,mv } from './stiffness3d.js';
 import { solveSpatialContact } from './spatialContact.js';
+import {centerDefinition} from './physicalMemberMesh.js';
 const xyz=n=>[n.x,n.y,n.z],sub=(a,b)=>a.map((v,i)=>v-b[i]),add=(a,b)=>a.map((v,i)=>v+b[i]);
 const finite=Number.isFinite;
 export const isRigid=s=>String(s.type??'').toUpperCase()==='RIGID'||s.meta?.rigid===true;
@@ -12,8 +13,8 @@ export function rigidWeight(s,a,b,g,settings){
  const fluid=meta.fluidVolumeMm3!=null?meta.fluidVolumeMm3*1e-9*fluidDensity:meta.fluidMassKg??0;
  if(mass==null)warnings.push(s.id+': rigid body mass unavailable; weight omitted.');
  if(fluidDensity>0&&meta.fluidVolumeMm3==null&&meta.fluidMassKg==null)warnings.push(s.id+': rigid body fluid volume unavailable; fluid weight omitted.');
- const fraction=meta.massCenterFraction??settings.rigidMassCenterFraction??.5,offset=meta.massCenterOffsetMm??[0,0,0];
- if(meta.massCenterFraction==null&&meta.massCenterOffsetMm==null)warnings.push(s.id+': COG assumed on centreline at configurable fraction '+fraction+'.');
+ const suppliedCenter=centerDefinition(s,sub(xyz(b),xyz(a)),settings),fraction=suppliedCenter?.fraction??settings.rigidMassCenterFraction??.5,offset=suppliedCenter?.offset??[0,0,0];
+ if(!suppliedCenter)warnings.push(s.id+': COG assumed on centreline at configurable fraction '+fraction+'.');
  if(!finite(fraction)||fraction<0||fraction>1||!Array.isArray(offset)||offset.length!==3||!offset.every(finite)||![fluid,mass??0].every(v=>finite(v)&&v>=0))throw Error('Invalid rigid mass/COG on '+s.id);
  const total=(mass??0)+fluid+ins,center=xyz(a).map((v,i)=>v+(xyz(b)[i]-v)*fraction+offset[i]),force=g.map(v=>v*total/1000),moment=cross(sub(center,xyz(b)),force);
  return {totalKg:total,steelKg:mass,fluidKg:fluid,insKg:ins,generatedRigidArm:meta.generatedRigidArm===true,centerMm:center,force,moment,basis:meta.massBasis??'UNAVAILABLE',source:meta.massSource??null,sourceRow:meta.massSourceRow??null,weightKey:meta.massWeightKey??null,catalogRowId:meta.catalogRowId??null,warnings};
