@@ -21,7 +21,7 @@ function mergeSettings(base={},patch={}){
 }
 function compatible(a,b){
   if(!a||!b||a.sourceMemberId!==b.sourceMemberId||a.recoveryInput.lengthMm!==b.recoveryInput.lengthMm||a.recoveryInput.offsetMm!==b.recoveryInput.offsetMm||
-    JSON.stringify(a.localAxes)!==JSON.stringify(b.localAxes)||a.section.nominalOD!==b.section.nominalOD||a.section.nominalWall!==b.section.nominalWall)throw Error('Member geometry/axes differ between load states; signed range unavailable.');
+    JSON.stringify(a.localAxes)!==JSON.stringify(b.localAxes)||a.section.nominalOD!==b.section.nominalOD||a.section.nominalWall!==b.section.nominalWall||a.section.effectiveWall!==b.section.effectiveWall||a.areaMm2!==b.areaMm2||a.sectionModulusMm3!==b.sectionModulusMm3)throw Error('Member geometry/axes differ between load states; signed range unavailable.');
 }
 function difference(a,b){
   compatible(a,b);const x=a.recoveryInput,y=b.recoveryInput;
@@ -84,10 +84,12 @@ function checkFrame(frame){
   return frame.results.elementResults;
 }
 export function solveStressProjectKernel({geometry,project={}}={}){
-  const frames=Object.create(null),combinations=Object.create(null),warnings=[];
+  const frames=Object.create(null),caseKinds=Object.create(null),combinations=Object.create(null),warnings=[];
   for(const c of project.cases??[]){
     if(!id(c?.id)||Object.hasOwn(frames,c.id)){warnings.push('Duplicate or missing case ID.');continue;}
     const settings=mergeSettings(project.frameSettings,c.settings);
+    if(c.settings?.pressure)settings.casePressure={...c.settings.pressure,...c.settings.casePressure};
+    caseKinds[c.id]=c.kind;
     if(c.kind==='SUSTAINED'||c.kind==='OCCASIONAL'){settings.loadCase='MECHANICAL_ONLY';settings.includeMovements=false;}
     else if(c.kind==='OPERATING')settings.loadCase='OPERATING';
     else if(c.kind==='THERMAL_ONLY')settings.loadCase='THERMAL_ONLY';
@@ -102,6 +104,8 @@ export function solveStressProjectKernel({geometry,project={}}={}){
       const a=checkFrame(frames[c.caseId]),b=c.referenceCaseId?checkFrame(frames[c.referenceCaseId]):null;
       const category=c.category;
       if(!['SUSTAINED','DISPLACEMENT','OCCASIONAL'].includes(category))throw Error('Unknown stress combination category.');
+      if(category==='SUSTAINED'&&caseKinds[c.caseId]!=='SUSTAINED')throw Error('Select a sustained load state for sustained evaluation.');
+      if(category==='OCCASIONAL'&&(caseKinds[c.caseId]!=='OCCASIONAL'||caseKinds[c.referenceCaseId]!=='SUSTAINED'))throw Error('Occasional evaluation needs a combined occasional state and a sustained reference.');
       if(category!=='SUSTAINED'&&!b)throw Error('A reference solved load state is required.');
       if(b&&(Object.keys(a).length!==Object.keys(b).length||Object.keys(a).some(k=>!Object.hasOwn(b,k))))throw Error('Case meshes differ.');
       for(const [k,e] of Object.entries(a)){
@@ -114,7 +118,7 @@ export function solveStressProjectKernel({geometry,project={}}={}){
             const allow=positive(p.displacementAllowableMPa)?p.displacementAllowableMPa:positive(p.coldAllowableMPa)&&positive(p.hotAllowableMPa)&&positive(p.stressRangeFactor)?p.stressRangeFactor*(1.25*p.coldAllowableMPa+.25*p.hotAllowableMPa):null;
             rec=evaluate(e,input,p,'DISPLACEMENT',allow,0);
             rec.allowableBasis=positive(p.displacementAllowableMPa)?'EXPLICIT_RANGE_ALLOWABLE':'BASIC_RANGE_EXPRESSION_NO_SUSTAINED_MARGIN';
-            if(e.pressure?.internalMPa!==b[k].pressure?.internalMPa||e.pressure?.externalMPa!==b[k].pressure?.externalMPa){rec.warnings=['Pressure changes between states; force range includes pressure extension but local membrane fatigue range is not included.'];if(rec.status==='WITHIN_SCREEN')rec.status='PARTIAL';}
+            if(e.pressure?.internalMPa!==b[k].pressure?.internalMPa||e.pressure?.externalMPa!==b[k].pressure?.externalMPa||e.pressure?.axialBasis!==b[k].pressure?.axialBasis){rec.warnings=['Pressure changes between states; force range includes pressure extension but local membrane fatigue range is not included.'];if(rec.status==='WITHIN_SCREEN')rec.status='PARTIAL';}
           }
           if(category==='OCCASIONAL'){
             const allow=positive(p.occasionalAllowableMPa)?p.occasionalAllowableMPa:positive(p.hotAllowableMPa)&&positive(p.occasionalFactor)?p.hotAllowableMPa*p.occasionalFactor:null;
@@ -124,11 +128,11 @@ export function solveStressProjectKernel({geometry,project={}}={}){
             const missing=[...new Set([...sustained.missing,...extra.missing])];
             const ratio=sum!=null&&positive(allow)?sum/allow:null;
             rec={status:ratio!=null&&ratio>1?'EXCEEDS':ratio===null||missing.length?'PARTIAL':'WITHIN_SCREEN',stressMPa:sum,ratio,allowableMPa:allow??null,missing,sustained,increment:extra,basis:'CONSERVATIVE_SUM_OF_MEMBER_MAXIMA'};
-            if(e.pressure?.internalMPa!==b[k].pressure?.internalMPa||e.pressure?.externalMPa!==b[k].pressure?.externalMPa){rec.warnings=['Noncoincident pressure basis; occasional membrane increment not included.'];if(rec.status==='WITHIN_SCREEN')rec.status='PARTIAL';}
+            if(e.pressure?.internalMPa!==b[k].pressure?.internalMPa||e.pressure?.externalMPa!==b[k].pressure?.externalMPa||e.pressure?.axialBasis!==b[k].pressure?.axialBasis){rec.warnings=['Noncoincident pressure basis; occasional membrane increment not included.'];if(rec.status==='WITHIN_SCREEN')rec.status='PARTIAL';}
           }
           if(pressure&&e.type==='PIPE'){
-            rec.pressureDesign=pressureDesignThickness({pressureMPa:pressure.internalMPa,odMm:e.section.nominalOD,nominalWallMm:e.section.nominalWall,allowableMPa:p.hotAllowableMPa,
-              weldEfficiency:p.weldEfficiency,weldReduction:p.weldReduction,y:p.y,corrosionMm:p.corrosionMm,millTolerancePct:p.millTolerancePct});
+            rec.pressureDesign=finite(p.corrosionMm)&&finite(p.millTolerancePct)?pressureDesignThickness({pressureMPa:pressure.internalMPa,odMm:e.section.nominalOD,nominalWallMm:e.section.nominalWall,allowableMPa:p.hotAllowableMPa,
+              weldEfficiency:p.weldEfficiency,weldReduction:p.weldReduction,y:p.y,corrosionMm:p.corrosionMm,millTolerancePct:p.millTolerancePct}):null;
             if(!rec.pressureDesign){rec.missing=[...(rec.missing??[]),'pressureDesignInputs'];if(rec.status==='WITHIN_SCREEN')rec.status='PARTIAL';}
             else if(rec.pressureDesign.status==='PARTIAL'&&rec.status==='WITHIN_SCREEN')rec.status='PARTIAL';
           }
@@ -144,9 +148,9 @@ export function solveStressProjectKernel({geometry,project={}}={}){
       combinations[c.id]={category,caseId:c.caseId,referenceCaseId:c.referenceCaseId??null,records,status:all.some(r=>r.status==='EXCEEDS'||r.pressureDesign?.status==='EXCEEDS')?'EXCEEDS':all.length&&all.every(r=>r.status==='WITHIN_SCREEN')?'WITHIN_SCREEN':'PARTIAL'};
     }catch(e){combinations[c.id]={category:c.category,status:'UNDEFINED',records,diagnostic:e.message};warnings.push(c.id+': '+e.message);}
   }
-  const equipment=project.equipment?.connections?.length?solveEquipmentProjectKernel({geometry,project:project.equipment,solvedFrames:frames}):null;
+  const equipment=project.equipment?.connections?.length?solveEquipmentProjectKernel({geometry,project:{...project.equipment,requireAllowableSource:true},solvedFrames:frames}):null;
   const rows=Object.values(combinations);
   return {methodId:'INDEXED_PIPING_STRESS_SCREEN',engineeringLevel:'SCREENING',status:rows.some(c=>c.status==='EXCEEDS')||equipment?.status==='FAILED'?'FAILED':rows.length&&rows.every(c=>c.status==='WITHIN_SCREEN')&&(!equipment||equipment.status==='CALCULATED')?'CALCULATED':'PARTIAL',
     warnings:[...warnings,'Explicit edition, indices and allowable basis required for meaningful comparisons. No licensed code tables or full code compliance asserted.','Independent nonlinear states are solved separately from installation; cyclic friction history and operating-support sustained redistribution are not inferred.'],
-    results:{frames,combinations,equipment:equipment?.results??null,equipmentStatus:equipment?.status??null}};
+    results:{frames,caseKinds,combinations,equipment:equipment?.results??null,equipmentStatus:equipment?.status??null}};
 }

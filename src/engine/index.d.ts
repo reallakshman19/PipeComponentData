@@ -23,6 +23,7 @@ export function createDefaultEngine(options?: { validator?: unknown }): EngineIn
 export function createSolverRegistry(): EngineInstance['registry'];
 export function graphToCanonicalGeometry(source?: unknown, defaults?: unknown): Record<string, unknown>;
 export function projectRackLineToCanonical(line?: unknown, opts?: unknown): Record<string, unknown> | null;
+export function solveStressProjectKernel(spec: {geometry: unknown; project?: unknown}): Record<string, unknown>;
 export function solveSpatialFrameKernel(geometry: unknown, settings?: unknown): Record<string, unknown>;
 export function solveSimplified2DKernel(input?: unknown, params?: unknown): Record<string, unknown>;
 export function solveGc3dKernel(payload?: unknown): Record<string, unknown>;

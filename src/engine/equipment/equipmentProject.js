@@ -65,6 +65,7 @@ export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {
         const incomplete = Object.entries(checks)
           .filter(([, ck]) => ['UNDEFINED', 'PARTIAL'].includes(ck.status) || (ck.missing?.length ?? 0) > 0)
           .map(([k]) => k);
+        if(project.requireAllowableSource&&!String(combo.allowableSource??conn.allowableSource??'').trim())incomplete.push('vendorAllowableSource');
         const anyExceed = vendor.status === 'EXCEEDS' || mist?.status === 'EXCEEDS' || flange?.legacyStatus === 'EXCEEDS' || flange?.equivalentPressureStatus === 'EXCEEDS';
         records[combo.id] = {
           id: combo.id,allowableSource:combo.allowableSource??conn.allowableSource??null,combinationPurpose:combo.purpose??'PHYSICAL_LOAD',

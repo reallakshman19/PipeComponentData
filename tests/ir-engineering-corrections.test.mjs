@@ -324,3 +324,102 @@ test('source scoped UI edits retain imported source, render editable fields and 
   const r=createDefaultEngine().runSolver('spatial-frame-3d',{geometry:edited,settings:{...noGravity,nodeOverrides:edits.nodeOverrides}});
   assert.equal(r.status,'CALCULATED');near(r.results.contactResults.B.normalReactionN,1000);assert.match(renderContactResults(r),/Nonlinear support contact results/);
 });
+
+import { cylinderPressureStress, pressureDesignThickness } from '../src/engine/frame/pressureStress.js';
+import { solveStressProjectKernel } from '../src/engine/frame/stressProject.js';
+import { solveEquipmentProjectKernel } from '../src/engine/equipment/equipmentProject.js';
+import { buildStressProject, initialStressDraft, renderStressProjectPanel } from '../pipetools/js/network3d/stressProjectUI.js';
+const pressureProfile={source:'Independent reference inputs',codeEdition:'B31.3-2024 comparison',hotAllowableMPa:120,coldAllowableMPa:140,stressRangeFactor:1,occasionalFactor:1.33,weldEfficiency:1,weldReduction:1,y:.4,corrosionMm:0,millTolerancePct:0};
+const closedPressure={internalMPa:10,externalMPa:0,axialBasis:'CLOSED_END_EXTENSION'};
+const pressureGeom=(fixed=false)=>{const g=contactModel({},null,{thermalStrain:.001});if(fixed)g.nodes[1].restraint='ANCHOR';return g;};
+const projectPressure=(geometry,cases,combinations,extra={})=>solveStressProjectKernel({geometry,project:{frameSettings:{...noGravity,pressure:closedPressure},stressBasis:pressureProfile,cases,combinations,...extra}});
+test('Lamé pressure stress satisfies both radial boundaries and axial closed-end equilibrium',()=>{
+  const r=cylinderPressureStress({odMm:100,wallMm:5,internalMPa:10,externalMPa:0});
+  near(r.inner.radialMPa,-10);near(r.outer.radialMPa,0);near(r.inner.hoopMPa,10*(50**2+45**2)/(50**2-45**2));
+  near(r.outer.hoopMPa,20*45**2/(50**2-45**2));near(r.closedEndForceN,10*Math.PI*45**2);
+  const equal=cylinderPressureStress({odMm:100,wallMm:5,internalMPa:5,externalMPa:5});
+  near(equal.inner.hoopMPa,-5);near(equal.outer.radialMPa,-5);near(equal.closedEndAxialMPa,-5);
+  assert.equal(cylinderPressureStress({odMm:100,wallMm:50,internalMPa:10}),null);
+});
+test('straight pipe design thickness applies corrosion and mill allowance once',()=>{
+  const r=pressureDesignThickness({pressureMPa:10,odMm:100,allowableMPa:120,weldEfficiency:1,weldReduction:1,y:.4,corrosionMm:1,millTolerancePct:12.5,nominalWallMm:5});
+  near(r.pressureWallMm,1000/248);near(r.requiredNominalMm,(1000/248+1)/.875);assert.equal(r.status,'EXCEEDS');
+  assert.equal(pressureDesignThickness({pressureMPa:10,odMm:100,allowableMPa:120,weldEfficiency:1,weldReduction:1}),null);
+  assert.equal(pressureDesignThickness({pressureMPa:100,odMm:100,allowableMPa:120,weldEfficiency:1,weldReduction:1,y:.4,nominalWallMm:25}).status,'PARTIAL');
+});
+test('closed-end pressure extension gives correct free and restrained longitudinal stress without double-counted thrust',()=>{
+  const settings={...noGravity,loadCase:'MECHANICAL_ONLY',pressure:closedPressure};
+  const axial=10*45**2/(50**2-45**2),strain=.4*axial/contactE;
+  const free=solveSpatialFrameKernel(pressureGeom(),settings);
+  near(free.results.nodeResults.B.displacement[0],1000*strain);near(free.results.elementResults.P.sectionRecovery.governing.axialN,0);
+  near(free.results.elementResults.P.pressureCombinedPeakSample.result.governing.axialMPa,axial);
+  const fixed=solveSpatialFrameKernel(pressureGeom(true),settings);
+  near(fixed.results.nodeResults.A.reaction[0],.4*axial*contactA);
+  near(fixed.results.elementResults.P.pressureCombinedPeakSample.result.governing.axialMPa,.6*axial);
+  assert.ok(fixed.results.globalEquilibrium.every(v=>Math.abs(v)<1e-6));
+  const thermal=solveSpatialFrameKernel(pressureGeom(true),{...settings,loadCase:'THERMAL_ONLY'});
+  near(thermal.results.elementResults.P.pressureStrain,0);near(thermal.results.elementResults.P.pressure.internalMPa,0);
+});
+test('actual hot and sustained solutions produce signed thermal force range and pressure longitudinal contribution',()=>{
+  const r=projectPressure(pressureGeom(true),[{id:'S',kind:'SUSTAINED'},{id:'O',kind:'OPERATING'}],
+    [{id:'S',category:'SUSTAINED',caseId:'S'},{id:'D',category:'DISPLACEMENT',caseId:'O',referenceCaseId:'S'}]);
+  const s=r.results.combinations.S.records.P,d=r.results.combinations.D.records.P;
+  near(s.stressMPa,.6*10*45**2/(50**2-45**2));near(d.stressMPa,200);near(d.allowableMPa,205);near(d.ratio,200/205);
+});
+test('opposite bending states double the force range even when both equivalent stress maxima are equal',()=>{
+  const g=pressureGeom();g.segments[0].meta.thermalStrain=0;
+  const cases=[{id:'P',kind:'OPERATING',settings:{nodeOverrides:{B:{loads:{y:1000}}}}},{id:'N',kind:'OPERATING',settings:{nodeOverrides:{B:{loads:{y:-1000}}}}}];
+  const r=projectPressure(g,cases,[{id:'D',category:'DISPLACEMENT',caseId:'P',referenceCaseId:'N'}]);
+  const a=r.results.frames.P.results.elementResults.P,b=r.results.frames.N.results.elementResults.P;
+  near(a.nominalMaxEquivalentStressMPa,b.nominalMaxEquivalentStressMPa);
+  near(r.results.combinations.D.records.P.stressMPa,2000*1000/(contactI/50));
+});
+test('occasional load uses a combined physical state and conservative sustained plus increment envelope',()=>{
+  const g=pressureGeom();
+  const cases=[{id:'S',kind:'SUSTAINED'},{id:'C',kind:'OCCASIONAL',settings:{nodeOverrides:{B:{loads:{y:1000}}}}}];
+  const r=projectPressure(g,cases,[{id:'OCC',category:'OCCASIONAL',caseId:'C',referenceCaseId:'S'}]);
+  const o=r.results.combinations.OCC.records.P;
+  near(o.sustained.stressMPa,10*45**2/(50**2-45**2));near(o.increment.stressMPa,1000*1000/(contactI/50));
+  near(o.stressMPa,o.sustained.stressMPa+o.increment.stressMPa);near(o.allowableMPa,120*1.33);
+  assert.equal(o.basis,'CONSERVATIVE_SUM_OF_MEMBER_MAXIMA');
+});
+test('fitting stress indices require explicit separate categories and source, not inherited nominal unity',()=>{
+  const g=pressureGeom();g.segments[0].type='TEE';
+  const cases=[{id:'S',kind:'SUSTAINED',settings:{nodeOverrides:{B:{loads:{y:1000}}}}}];
+  const combos=[{id:'S',category:'SUSTAINED',caseId:'S'}];
+  const missing=projectPressure(g,cases,combos).results.combinations.S.records.P;
+  assert.equal(missing.status,'PARTIAL');assert.equal(missing.stressMPa,null);
+  const r=projectPressure(g,cases,combos,{memberStressBasis:{P:{indices:{SUSTAINED:{axial:1,inPlane:2,outOfPlane:3,torsion:1.2,source:'Specified test factors'}}}}});
+  near(r.results.combinations.S.records.P.stressMPa,10*45**2/(50**2-45**2)+2000*1000/(contactI/50));
+});
+test('unknown pressure, missing factors, changed pressure and incorrect case category remain explicit',()=>{
+  const g=pressureGeom(true),cases=[{id:'S',kind:'SUSTAINED'},{id:'O',kind:'OPERATING',settings:{pressure:{internalMPa:20}}}];
+  const r=projectPressure(g,cases,[{id:'D',category:'DISPLACEMENT',caseId:'O',referenceCaseId:'S'},{id:'BAD',category:'SUSTAINED',caseId:'O'}]);
+  assert.ok(r.results.combinations.D.records.P.warnings.some(w=>w.includes('Pressure changes')));assert.equal(r.results.combinations.BAD.status,'UNDEFINED');
+  const missing=projectPressure(g,[{id:'S',kind:'SUSTAINED'}],[{id:'S',category:'SUSTAINED',caseId:'S'}],{frameSettings:noGravity});
+  assert.equal(missing.results.combinations.S.records.P.status,'PARTIAL');
+});
+test('equipment nozzle uses solved case, opposite reaction sign and actual reference-point translation',()=>{
+  const g=pressureGeom();g.segments[0].meta.thermalStrain=0;
+  const r=projectPressure(g,[{id:'S',kind:'SUSTAINED',settings:{nodeOverrides:{B:{loads:{z:-1000}}}}}],[{id:'S',category:'SUSTAINED',caseId:'S'}],
+    {equipment:{connections:[{id:'NZ',nodeId:'A',pointMm:[0,100,0],orientation:{radial:[0,0,1],longitudinal:[1,0,0]},
+      allowables:{F_r:2000,F_l:2000,F_c:2000,M_r:2e6,M_l:2e6,M_c:2e6},allowableSource:'Test source',combinations:[{id:'S',terms:[{frameCase:'S'}]}]}]}});
+  const n=r.results.equipment.connections.NZ.records.S;
+  near(n.local.F_r,-1000);near(n.local.M_l,100000);near(n.local.M_c,-1000000);near(n.vendor.ratio,.5);
+  assert.equal(n.allowableSource,'Test source');
+});
+test('equipment does not use partial nonlinear load stage as a full physical load',()=>{
+  const g=contactModel({z:-1000},{normalAxis:'z',frictionCoefficient:.3},{thermalStrain:.001});
+  const p=solveSpatialFrameKernel(g,{...noGravity,contactLoadPath:'MECHANICAL_THEN_THERMAL',contactMaxIterations:1,contactMaxStepCuts:0});
+  const r=solveEquipmentProjectKernel({geometry:g,solvedFrames:{P:p},project:{connections:[{id:'NZ',nodeId:'A',pointMm:[0,0,0],orientation:{radial:[1,0,0],longitudinal:[0,1,0]},combinations:[{id:'P',terms:[{frameCase:'P'}]}]}]}});
+  assert.equal(r.results.connections.NZ.records.P.status,'UNDEFINED');
+});
+test('stress project UI builds executable cases and leaves absent engineering data unspecified',()=>{
+  const draft=initialStressDraft();draft.enabled=true;draft.profile=pressureProfile;draft.pressure=closedPressure;
+  const state={network3d:{sourceMode:'customJson',stressDrafts:{customJson:draft}}};
+  const g=pressureGeom(true),p=buildStressProject(draft,noGravity);
+  assert.equal(p.frameSettings.pressure.internalMPa,10);assert.equal(p.cases.length,2);
+  const r=solveStressProjectKernel({geometry:g,project:p});near(r.results.combinations.EXP.records.P.stressMPa,200);
+  const html=renderStressProjectPanel(state,g,noGravity);assert.match(html,/Calculate stress project/);assert.match(html,/Member-specific stress basis/);assert.match(html,/Add nozzle connection/);
+  const blank=buildStressProject(initialStressDraft(),noGravity);assert.equal(blank.frameSettings.pressure,undefined);assert.equal(blank.stressBasis.hotAllowableMPa,undefined);
+});
