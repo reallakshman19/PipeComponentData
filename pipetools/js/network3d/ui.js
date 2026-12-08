@@ -1,4 +1,4 @@
-import {copyEditableRoute,routeIssues,renderRouteEditor,bindRouteEditor} from './geometryEditor.js';
+import {copyEditableRoute,routeIssues,renderRouteEditor,bindRouteEditor,switchRouteSource} from './geometryEditor.js';
 import {renderDynamicInputs,bindDynamicInputs,renderDynamicResults} from './dynamicInputs.js';
 import {applyJunctionEdits,advancedSolverInput,renderAdvancedInputs,bindAdvancedInputs,renderAdvancedResults} from './advancedInputs.js';
 import {renderBoundaryResults} from './boundaryInputs.js';
@@ -63,8 +63,8 @@ export function renderNetwork3dStrip(host, state, actions) {
     </select></label>
     <button type="button" id="n3d-copy-route">Edit copy of current route</button><span class="chip">Shared static 3D engine</span>
   </div></section>`;
-  host.querySelector('#n3d-source')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ sourceMode:e.target.value,selectedComponentId:null,contacts:undefined,componentOverrides:{},arcDrafts:{},pressureSurfaces:[],caseNodeOverrides:{},selectedBoundaryNodeId:null,junctionEdits:[],historySteps:[] }));
-  host.querySelector('#n3d-copy-route')?.addEventListener('click',()=>{const {geom}=resolveNetwork3dGeometry(state);actions.updateNetwork3d?.({sourceMode:'editableRoute',editableGeometry:copyEditableRoute(geom)});});
+  host.querySelector('#n3d-source')?.addEventListener('change', (e) => actions.updateNetwork3d?.(switchRouteSource(n3,e.target.value)));
+  host.querySelector('#n3d-copy-route')?.addEventListener('click',()=>{const {geom}=resolveNetwork3dGeometry(state);actions.updateNetwork3d?.(switchRouteSource(n3,'editableRoute',{editableGeometry:copyEditableRoute(geom)}));});
   host.querySelector('#n3d-solver')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ solverId: e.target.value }));
 }
 

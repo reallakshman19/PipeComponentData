@@ -33,7 +33,7 @@ export function editRoute(geometry={},action={}){
  if(kind==='removeMember')g.segments=g.segments.filter(s=>s.id!==id);
  if(kind==='removeNode'){g.nodes=g.nodes.filter(n=>n.id!==id);g.segments=g.segments.filter(s=>s.startNodeId!==id&&s.endNodeId!==id);g.junctions=(g.junctions??[]).filter(j=>j.startNodeId!==id&&j.endNodeId!==id);}
  // Mapping and diagnostics belonged to the imported graph, not this edited projection.
- delete g.adapterMapping;delete g.errors;delete g.warnings;
+ delete g.adapterMapping;delete g.errors; // Preserve source warnings for traceability.
  return g;
 }
 export function routeIssues(g){
@@ -51,6 +51,15 @@ export function routeEditPatch(n3,action){
   const m={...componentOverrides[action.id]};if(action.key==='material'){delete m.materialOverride;delete m.curveDraft;delete m.codeDraft;}else for(const k of ['catalogRowId','catalogWeightKey','arc','bendFactors','bendFactorMethod','rigid'])delete m[k];componentOverrides[action.id]=m;
  }
  return {editableGeometry,componentOverrides,arcDrafts:keep(n3.arcDrafts,members),contacts:n3.contacts?.filter(c=>nodes.has(c.nodeId)),pressureSurfaces:n3.pressureSurfaces?.filter(s=>(!s.nodeId||nodes.has(s.nodeId))&&(!s.segmentId||members.has(s.segmentId))),junctionEdits:n3.junctionEdits?.filter(j=>members.has(j.segmentId)),frameSettings:{...n3.frameSettings,nodeOverrides:keep(n3.frameSettings?.nodeOverrides,nodes)},caseNodeOverrides:Object.fromEntries(Object.entries(n3.caseNodeOverrides??{}).map(([id,v])=>[id,keep(v,nodes)]))};
+}
+// Preserve source-specific inputs independently when switching between route sources.
+export function switchRouteSource(n3,sourceMode,extra={}){
+ const keys=['componentOverrides','arcDrafts','contacts','pressureSurfaces','caseNodeOverrides','selectedComponentId','selectedBoundaryNodeId','junctionEdits','historySteps'];
+ const current=Object.fromEntries(keys.map(k=>[k,n3[k]]));current.nodeOverrides=n3.frameSettings?.nodeOverrides;
+ const sourceEdits={...n3.sourceEdits,[n3.sourceMode??'sectionLine']:current};
+ const saved=sourceEdits[sourceMode]??{},defaults={componentOverrides:{},arcDrafts:{},contacts:undefined,pressureSurfaces:[],caseNodeOverrides:{},selectedComponentId:null,selectedBoundaryNodeId:null,junctionEdits:[],historySteps:[]};
+ const incoming=extra.editableGeometry?current:saved;
+ return {...defaults,...Object.fromEntries(keys.filter(k=>Object.hasOwn(incoming,k)).map(k=>[k,incoming[k]])),frameSettings:{...n3.frameSettings,nodeOverrides:incoming.nodeOverrides??{}},sourceMode,sourceEdits,...extra};
 }
 export function renderRouteEditor(n3){
  const g=n3.editableGeometry??{nodes:[],segments:[]},nodeIds=['',...g.nodes.map(n=>n.id)];
