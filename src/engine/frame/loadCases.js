@@ -7,7 +7,7 @@ const pick=(a,b,k)=>b?.[k]??a?.[k];
 const mergeNodeOverrides=(base={},over={})=>Object.fromEntries([...new Set([...Object.keys(base),...Object.keys(over)])].map(id=>{
  const a=base[id]??{},b=over[id]??{};return [id,{...a,...b,loads:{...a.loads,...b.loads},restraint:{...a.restraint,...b.restraint},springs:{...a.springs,...b.springs},movement:{...a.movement,...b.movement}}];
 }));
-function settingsFor(base,c){
+export function settingsFor(base,c){
  return {...base,...c.settings,nodeOverrides:mergeNodeOverrides(base.nodeOverrides,c.settings?.nodeOverrides)};
 }
 function categoryStress(recovery,sec,category,p,axialBasis){

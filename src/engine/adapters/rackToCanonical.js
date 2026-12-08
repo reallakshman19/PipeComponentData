@@ -13,12 +13,13 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
     : resolveCatalogPipe(line.sizeNps, line.schedule, assets);
   if (pipe.missing) return null;
 
-  const mat = resolveMaterialThermalProps(line.material || 'Carbon Steel', line.tOperate ?? 70, line.tInstall ?? g.tInstall ?? 70, {
+  const materialOptions={
     rangePolicy: line.materialRangePolicy ?? g.materialRangePolicy,
     materialCurves: line.materialCurves ?? g.materialCurves?.[line.material],
     modulusPsi: line.modulusPsi ?? line.materialProps?.modulusPsi,
     expansionInPer100ft: line.expansionInPer100ft ?? line.materialProps?.expansionInPer100ft,
-  });
+  };
+  const mat=resolveMaterialThermalProps(line.material||'Carbon Steel',line.tOperate??70,line.tInstall??g.tInstall??70,materialOptions);
   if (!mat) return null;
 
   const startMm = Number(bay.startMm || 0);
@@ -62,7 +63,7 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
     wall_mm: pipe.wallMm,
     corrosionMm: line.corrosionMm ?? 0,
     millTolerance: line.millTolerance ?? 0,
-    thermalStrain: mat.thermalStrain,
+    thermalStrain: mat.thermalStrain,thermalDerived:true,materialOptions,tOperate:line.tOperate??70,tInstall:line.tInstall??g.tInstall??70,
     materialBasis: mat.basis,
     materialWarnings: mat.warnings,
     modulusMPa: mat.E_MPa,

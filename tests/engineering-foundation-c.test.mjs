@@ -84,3 +84,10 @@ test('rigid component known off-axis COG transfers exact gravity wrench',()=>{
  const res=solveSpatialFrameKernel(g,{accelerationMmS2:[0,0,-10000]});
  const r=res.results.nodeResults.A.reaction;near(r[2],1000);near(r[3],100000);near(r[4],-250000);near(res.results.totalMassKg,100);
 });
+
+import { networkCaseSpec,applyNetworkComponents } from '../pipetools/js/network3d/analysisInputs.js';
+test('UI case projection preserves explicit zeros and support settings',()=>{
+ const g=applyNetworkComponents(geom,{componentOverrides:{S:{massKg:0,bendingStressFactor:1.5}}});
+ const p=networkCaseSpec({contacts:[{nodeId:'B',axis:'z',sign:1,gapMm:0,frictionCoefficient:0}],cases:[{id:'OPE',category:'OPERATING',thermalEnabled:true,pressureMPa:0,fluidDensity:0,temperatureF:0,az:0}],range:{from:'',to:''}},g);
+ assert.equal(p.geometry.segments[0].meta.massKg,0);assert.equal(p.cases[0].settings.fluidDensityOverrideKgM3,0);assert.equal(p.cases[0].settings.tOperateOverrideF,0);assert.deepEqual(p.cases[0].settings.accelerationMmS2,[0,0,0]);assert.equal(p.baseSettings.nodeOverrides.B.restraint.z,false);
+});

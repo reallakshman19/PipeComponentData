@@ -73,14 +73,15 @@ export function resolveSegmentMechanics(seg, L, settings = {}) {
   const meta = seg.meta || {};
   const tOp = settings.tOperateOverrideF ?? meta.tOperate ?? settings.tOperate ?? 70;
   const tInst = settings.tInstallOverrideF ?? meta.tInstall ?? settings.tInstall ?? 70;
+  const recompute=meta.thermalDerived&&(settings.tOperateOverrideF!=null||settings.tInstallOverrideF!=null);
   const th = resolveMaterialThermalProps(seg.material || 'Carbon Steel', tOp, tInst, {
     rangePolicy: meta.materialRangePolicy ?? settings.materialRangePolicy,
-    materialCurves: meta.materialCurves ?? settings.materialCurves?.[seg.material],
+    materialCurves: meta.materialCurves ?? settings.materialCurves?.[seg.material],...meta.materialOptions,
   });
-  const E = meta.modulusMPa != null && meta.modulusMPa !== '' && Number.isFinite(Number(meta.modulusMPa)) ? Number(meta.modulusMPa) : (settings.modulusMPa ?? th?.E_MPa);
+  const E = recompute?th?.E_MPa:meta.modulusMPa != null && meta.modulusMPa !== '' && Number.isFinite(Number(meta.modulusMPa)) ? Number(meta.modulusMPa) : (settings.modulusMPa ?? th?.E_MPa);
   const poisson = Number(meta.poisson ?? settings.poisson ?? 0.3);
   const G = Number(meta.shearModulusMPa ?? settings.shearModulusMPa ?? (E / (2 * (1 + poisson))));
-  const strain = settings.thermalEnabled===false?0:meta.thermalStrain != null && meta.thermalStrain !== '' && Number.isFinite(Number(meta.thermalStrain)) ? Number(meta.thermalStrain) : (settings.thermalStrain ?? th?.thermalStrain);
+  const strain = settings.thermalEnabled===false?0:recompute?th?.thermalStrain:meta.thermalStrain != null && meta.thermalStrain !== '' && Number.isFinite(Number(meta.thermalStrain)) ? Number(meta.thermalStrain) : (settings.thermalStrain ?? th?.thermalStrain);
   const flex = Number(meta.bendingFlexibility ?? settings.bendingFlexibility ?? 1);
   if (!(E > 0) || !(G > 0) || !(flex > 0) || !Number.isFinite(strain)) {
     throw new Error(`Invalid or unavailable mechanical properties on segment ${seg.id || '?'} (material ${seg.material ?? 'Carbon Steel'}); supply modulus and thermal strain.`);
@@ -89,5 +90,5 @@ export function resolveSegmentMechanics(seg, L, settings = {}) {
   const EA = taper?.EA??E * sec.A * sec.factor;
   const EI = (E * sec.I * sec.factor) / flex;
   const GJ = taper?.GJ??G * sec.J * sec.factor;
-  return { sec, E, G, strain, flex, EA, EI, GJ, bending:taper?.bending??null,mass, materialWarnings: meta.materialWarnings ?? th?.warnings ?? [], materialBasis: meta.materialBasis ?? th?.basis ?? 'USER_OVERRIDE' };
+  return { sec, E, G, strain, flex, EA, EI, GJ, bending:taper?.bending??null,mass, materialWarnings: [...(recompute?th?.warnings??[]:meta.materialWarnings??th?.warnings??[]),...(recompute&&meta.materialOptions?.expansionInPer100ft!=null?['Explicit differential expansion override retained across case temperature change.']:[])], materialBasis: (recompute?th?.basis:meta.materialBasis) ?? th?.basis ?? 'USER_OVERRIDE' };
 }
