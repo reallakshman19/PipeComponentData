@@ -42,7 +42,6 @@ const state = {
   sectionDesigner: createInitialSectionDesignerState('default'),
   network3d: { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '' },
 };
-
 function applyPrefsSnapshot(next, spanBase = state.spanInput) {
   applyTheme(next.theme);
   state.settings = next;
