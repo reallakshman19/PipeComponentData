@@ -67,6 +67,7 @@ export function renderNetwork3dStrip(host, state, actions) {
     <label>Force tolerance (N) <input id="n3d-contact-ftol" type="number" min="0" step="any" value="${esc(n3.contactForceToleranceN??1e-5)}"></label>
     <label>Displacement tolerance (mm) <input id="n3d-contact-dtol" type="number" min="0" step="any" value="${esc(n3.contactDisplacementToleranceMm??1e-7)}"></label>
     <label>Relaxation <input id="n3d-contact-relax" type="number" min="0" max="1" step="any" value="${esc(n3.contactRelaxation??.5)}"></label>
+    <label>Factor cache entries <input id="n3d-factor-cache" type="number" min="0" max="256" step="1" value="${esc(n3.factorizationCacheSize??16)}" title="0 disables reuse"></label>
     <label>Max step cuts <input id="n3d-contact-cuts" type="number" min="0" max="12" step="1" value="${esc(n3.contactMaxStepCuts??6)}"></label>
   </div></section>`;
   host.querySelector('#n3d-source')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ sourceMode: e.target.value }));
@@ -74,7 +75,7 @@ export function renderNetwork3dStrip(host, state, actions) {
   host.querySelector('#n3d-load-case')?.addEventListener('change',e=>actions.updateNetwork3d?.({loadCase:e.target.value}));
   host.querySelector('#n3d-arc-angle')?.addEventListener('change',e=>actions.updateNetwork3d?.({arcMaxAngleDeg:Number(e.target.value)}));
   host.querySelector('#n3d-reducer-count')?.addEventListener('change',e=>actions.updateNetwork3d?.({reducerSubdivisions:Number(e.target.value)}));
-  for(const [id,key] of [['bend-basis','bendFlexibilityModel'],['contact-path','contactLoadPath'],['contact-steps','contactLoadSteps'],['contact-iterations','contactMaxIterations'],['contact-ftol','contactForceToleranceN'],['contact-dtol','contactDisplacementToleranceMm'],['contact-relax','contactRelaxation'],['contact-cuts','contactMaxStepCuts']])host.querySelector('#n3d-'+id)?.addEventListener('change',e=>actions.updateNetwork3d?.({[key]:e.target.tagName==='SELECT'?e.target.value:Number(e.target.value)}));
+  for(const [id,key] of [['bend-basis','bendFlexibilityModel'],['contact-path','contactLoadPath'],['contact-steps','contactLoadSteps'],['contact-iterations','contactMaxIterations'],['contact-ftol','contactForceToleranceN'],['contact-dtol','contactDisplacementToleranceMm'],['contact-relax','contactRelaxation'],['contact-cuts','contactMaxStepCuts'],['factor-cache','factorizationCacheSize']])host.querySelector('#n3d-'+id)?.addEventListener('change',e=>actions.updateNetwork3d?.({[key]:e.target.tagName==='SELECT'?e.target.value:Number(e.target.value)}));
 }
 
 export function renderNetwork3dMain(state, actions, target = document.getElementById('module-stage') || document.getElementById('table-frame')) {
@@ -82,12 +83,12 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   const n3 = state.network3d || { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '' };
   const {geom:sourceGeom,error:sourceError}=resolveNetwork3dGeometry(state);
   const {edits}=getNetworkEngineeringEdits(state);
-  const settings={loadCase:n3.loadCase??'OPERATING',arcMaxAngleDeg:n3.arcMaxAngleDeg??10,reducerSubdivisions:n3.reducerSubdivisions??8,bendFlexibilityModel:n3.bendFlexibilityModel,contactLoadPath:n3.contactLoadPath,contactLoadSteps:n3.contactLoadSteps,contactMaxIterations:n3.contactMaxIterations,contactForceToleranceN:n3.contactForceToleranceN,contactDisplacementToleranceMm:n3.contactDisplacementToleranceMm,contactRelaxation:n3.contactRelaxation,contactMaxStepCuts:n3.contactMaxStepCuts,nodeOverrides:edits.nodeOverrides,rigidLinks:edits.rigidLinks??sourceGeom.rigidLinks};
+  const settings={loadCase:n3.loadCase??'OPERATING',arcMaxAngleDeg:n3.arcMaxAngleDeg??10,reducerSubdivisions:n3.reducerSubdivisions??8,bendFlexibilityModel:n3.bendFlexibilityModel,contactLoadPath:n3.contactLoadPath,contactLoadSteps:n3.contactLoadSteps,contactMaxIterations:n3.contactMaxIterations,contactForceToleranceN:n3.contactForceToleranceN,contactDisplacementToleranceMm:n3.contactDisplacementToleranceMm,contactRelaxation:n3.contactRelaxation,contactMaxStepCuts:n3.contactMaxStepCuts,factorizationCacheSize:n3.factorizationCacheSize,nodeOverrides:edits.nodeOverrides,rigidLinks:edits.rigidLinks??sourceGeom.rigidLinks};
   let geom=sourceGeom,error=sourceError;
   if(!error)try{geom=graphToCanonicalGeometry(applyNetworkMemberEdits(sourceGeom,edits),settings);}catch(e){error=e.message;}
   const appCheck = classifyGeometryApplicability(geom);
   const solverId = n3.solverId || 'spatial-frame-3d';
-  const previewSignature=JSON.stringify([solverId,geom,settings,state.sectionDesigner?.lines?.find(l=>l.id===state.sectionDesigner?.selectedLineId)?.tOperate]);
+  const previewSignature=JSON.stringify([solverId,geom,settings,(state.sectionDesigner?.lines?.find(l=>l.id===state.sectionDesigner?.selectedLineId)??state.sectionDesigner?.lines?.[0])?.tOperate]);
   const res = !error ? lastPreview?.signature===previewSignature?lastPreview.result:engine.runSolver(solverId, {
     geometry: geom,
     unit: 'mm',

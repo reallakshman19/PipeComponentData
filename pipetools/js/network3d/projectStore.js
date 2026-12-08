@@ -1,7 +1,7 @@
 import { readEngineeringProject,reviseEngineeringProject } from '../../../src/engine/project/engineeringProject.js';
 const KEY='pipetools.engineering-project.active.v1';
 export const projectScope=p=>'project:'+p.id;
-const SETTING_KEYS=['solverId','loadCase','arcMaxAngleDeg','reducerSubdivisions','bendFlexibilityModel','contactLoadPath','contactLoadSteps','contactMaxIterations','contactForceToleranceN','contactDisplacementToleranceMm','contactRelaxation','contactMaxStepCuts'];
+const SETTING_KEYS=['solverId','loadCase','arcMaxAngleDeg','reducerSubdivisions','bendFlexibilityModel','contactLoadPath','contactLoadSteps','contactMaxIterations','contactForceToleranceN','contactDisplacementToleranceMm','contactRelaxation','contactMaxStepCuts','factorizationCacheSize'];
 export const projectSettings=n=>Object.fromEntries(SETTING_KEYS.filter(k=>n[k]!==undefined).map(k=>[k,n[k]]));
 export function projectStatePatch(p){
   const scope=projectScope(p);

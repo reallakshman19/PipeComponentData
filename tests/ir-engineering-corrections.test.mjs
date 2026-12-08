@@ -621,3 +621,17 @@ test('immutable calculation records retain snapshots, quote CSV and ignore stale
   actions.completeNetworkStressJob('scope',old,{signature:'old'});assert.equal(state.network3d.stressResults,undefined);
   actions.completeNetworkStressJob('scope',latest,{signature:'new'});assert.equal(state.network3d.stressResults.scope.signature,'new');
 });
+
+import {runStressCalculation,cancelStressCalculation} from '../pipetools/js/network3d/stressWorkerClient.js';
+test('worker client supersedes stale calculations and cancels computation',async()=>{
+  const workers=[],factory=()=>{const w={terminated:false,postMessage(m){this.message=m;},terminate(){this.terminated=true;}};workers.push(w);return w;};
+  const first=runStressCalculation({}, {},factory);
+  const firstCheck=assert.rejects(first,/cancelled/);
+  const second=runStressCalculation({}, {},factory);
+  await firstCheck;assert.equal(workers[0].terminated,true);
+  workers[0].onmessage({data:{id:workers[0].message.id,result:{wrong:true}}});
+  workers[1].onmessage({data:{id:workers[1].message.id,result:{status:'CALCULATED'}}});
+  assert.deepEqual(await second,{status:'CALCULATED'});assert.equal(workers[1].terminated,true);
+  const third=runStressCalculation({}, {},factory),thirdCheck=assert.rejects(third,/cancelled/);
+  cancelStressCalculation();await thirdCheck;assert.equal(workers[2].terminated,true);
+});

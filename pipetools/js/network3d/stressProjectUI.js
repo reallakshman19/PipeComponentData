@@ -62,7 +62,7 @@ export function renderStressProjectPanel(state,geom,baseSettings){
     <button data-stress-action="removeNozzle" data-index="${i}">Remove connection</button></section>`).join('');
   return `<section class="bundle-card"><h4>Pressure &amp; piping stress project</h4>
     <label><input type="checkbox" data-stress-field="enabled" ${d.enabled?'checked':''}> Enable stress/load-case editor</label>
-    ${!d.enabled?'':`<p class="muted">Explicit engineering comparison. No licensed allowable or B31J factor table is supplied. Blank values remain unspecified. Full load cases are solved independently; cyclic friction history and automatic code compliance are not asserted.</p>
+    ${!d.enabled?'':`<p class="muted">Explicit engineering comparison. No licensed allowable or B31J factor table is supplied. Blank values remain unspecified. Independent cases, explicit scaled histories and discrete continuation cases are available. Automatic code compliance is not asserted.</p>
     <div class="bundle-inline-fields">${field('Internal pressure (MPa)','pressure.internalMPa',pr.internalMPa)}${field('External pressure (MPa)','pressure.externalMPa',pr.externalMPa)}
     ${named('pressure.axialBasis','Pressure axial basis',list(['UNSPECIFIED','MEMBRANE_ONLY','CLOSED_END_EXTENSION','AXIAL_INCLUDED_IN_FRAME','OPEN_END']),pr.axialBasis)}
     ${field('Installation temperature (°F)','installF',d.installF)}
@@ -100,7 +100,7 @@ function renderStressResults(result){
     <ul>${(result.warnings??[]).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`;
 }
 export function bindStressProjectPanel(host,state,geom,baseSettings,actions){
-  const scope=networkEditScope(state),d=getStressDraft(state),publish=next=>actions.updateNetwork3d?.({stressDrafts:{...state.network3d?.stressDrafts,[scope]:next}});
+  const scope=networkEditScope(state),d={...initialStressDraft(),...getStressDraft(state)},publish=next=>actions.updateNetwork3d?.({stressDrafts:{...state.network3d?.stressDrafts,[scope]:next}});
   host.querySelectorAll('[data-stress-field]').forEach(el=>el.addEventListener('change',()=>{
     const next=JSON.parse(JSON.stringify(d)),path=el.dataset.stressField.split('.');
     const v=el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?null:Number(el.value)):el.value;
@@ -124,7 +124,8 @@ export function bindStressProjectPanel(host,state,geom,baseSettings,actions){
     const announce=message=>actions.publishNetworkStressJob?.(scope,{message});
     if(a==='calculate'||a==='calculateLocal'){
       const jobId=actions.beginNetworkStressJob?.(scope,signature)??signature;
-      const publishResult=result=>actions.completeNetworkStressJob?.(scope,jobId,{signature,result});
+      const provenance={projectId:scope.startsWith('project:')?scope.slice(8):scope,projectRevision:scope.startsWith('project:')?state.network3d?.project?.revision??null:null,createdAt:new Date().toISOString()};
+      const publishResult=result=>actions.completeNetworkStressJob?.(scope,jobId,{signature,result,provenance});
       if(a==='calculateLocal'){cancelStressCalculation();try{publishResult(solveStressProjectKernel({geometry:geom,project}));}catch(e){publishResult({status:'UNDEFINED',warnings:[e.message],results:{}});}return;}
       runStressCalculation(geom,project).then(publishResult,e=>actions.failNetworkStressJob?.(scope,jobId,e.message+' Use local calculation if worker unavailable.'));return;
     }
@@ -132,7 +133,7 @@ export function bindStressProjectPanel(host,state,geom,baseSettings,actions){
     if(a==='exportHistory'){const h=state.network3d?.calculationHistory?.[scope]?.[i];if(h)downloadCalculationFile(h.id+'.calculation.json',JSON.stringify(h,null,2),'application/json');return;}
     if(['archive','exportRun','exportCsv'].includes(a)){
       const saved=state.network3d?.stressResults?.[scope];if(!saved||saved.signature!==signature)return;
-      const record=createCalculationRecord({id:'RUN-'+(globalThis.crypto?.randomUUID?.()??Date.now()),projectId:scope.startsWith('project:')?scope.slice(8):scope,projectRevision:scope.startsWith('project:')?state.network3d?.project?.revision??null:null,signature,geometry:geom,project,result:saved.result,createdAt:new Date().toISOString()});
+      const record=createCalculationRecord({id:'RUN-'+(globalThis.crypto?.randomUUID?.()??Date.now()),projectId:saved.provenance?.projectId??scope,projectRevision:saved.provenance?.projectRevision??null,signature,geometry:geom,project,result:saved.result,createdAt:saved.provenance?.createdAt??new Date().toISOString()});
       if(a==='exportRun')downloadCalculationFile(record.id+'.calculation.json',JSON.stringify(record,null,2),'application/json');
       if(a==='exportCsv')downloadCalculationFile(record.id+'.stress.csv',stressRecordCsv(record),'text/csv;charset=utf-8');
       if(a==='archive')saveCalculationRecord(record).then(()=>announce('Calculation saved in history.'),e=>announce(e.message+' Export remains available.'));

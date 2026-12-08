@@ -13,7 +13,7 @@ import { createInitialSectionDesignerState } from './sectionDesigner/state.js';
 import { applySectionDesignerAction, ensureSectionCatalogLoaded } from './sectionDesigner/ui.js';
 import { applyTheme, loadSettings, resetSettings as resetStoredSettings, saveSettings, toggleTheme as toggleStoredTheme } from './settings/settingsStore.js';
 import { createNetworkStressJobActions } from './network3d/stressJobActions.js';
-import { restoreEngineeringProjectState, reconcileProjectPatch } from './network3d/projectStore.js';
+import { restoreEngineeringProjectState } from './network3d/projectStore.js';
 import { captureSessionSnapshot, restoreSessionOnBoot } from './storage/sessionRestore.js';
 import { updateUiScope } from './uiScopePatch.js';
 import { bindDelegatedCopyButtons } from './utils/copyHelper.js';
@@ -151,10 +151,6 @@ const actions = {
     requestRender();
   },
   ...createNetworkStressJobActions(state,requestRender),
-  updateNetwork3d(patch) {
-    state.network3d = reconcileProjectPatch(state.network3d,patch||{});
-    requestRender();
-  },
   applySearchFacet(key, value, token) { searchController.applyFacet(key, value, token); },
   removeSearchFacet(key) { searchController.removeFacet(key); },
   clearSearchOnly() { void searchController.executeSearch('', false); },
