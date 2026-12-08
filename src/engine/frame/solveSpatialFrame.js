@@ -1,3 +1,4 @@
+import { contactRestartSignature, readContactRestart, writeContactRestart } from './contactRestart.js';
 import { groupNodeContacts } from './contactResults.js';
 import { prepareRigidLinks } from './rigidLinks.js';
 import { createReusableFrameSolver } from './reusableFactor.js';
@@ -54,10 +55,8 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
   const spring = zeros(nd);
   const els = [];
   let massKg = 0;
-
   const thrust = thermalOnly?{warnings:[],loads:new Map(),records:[]}:resolvePressureThrusts(settings, index, 3);
   warnings.push(...thrust.warnings);
-
   for (const s of segments) {
     const ia = index.get(s.startNodeId);
     const ib = index.get(s.endNodeId);
@@ -82,7 +81,6 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
     }
     els.push({s,ix,T,model,pStrain});
   }
-
   nodes.forEach((n, i) => {
     const meta = n.meta || {};
     const o = settings.nodeOverrides?.[n.id] || {};
@@ -112,7 +110,6 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
       }
     });
   });
-
   const rigid=prepareRigidLinks(nodes,settings.rigidLinks??geometry.rigidLinks,fixed,spring,settings);
   const basis=prepareContactBasis(nodes,settings,fixed,spring),localK=basis.transform(rigid.transform(K,useSparse),useSparse);
   const localRhs=basis.toLocal(rigid.reduce(rhs)),localMechanical=basis.toLocal(rigid.reduce(mechanical));
@@ -120,7 +117,9 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
   const linear=createReusableFrameSolver(localK,{sparse:useSparse,pivotTolerance:tol,cacheSize:settings.factorizationCacheSize??16}),solve=linear.solve;
   const multiply=u=>useSparse?sparseMultiply(localK,u):mv(localK,u);
   const contacts=resolveNodeContacts(nodes,basis.settings,fixed);
-  const contact=contacts.length?solveContactSystem({rhs:localRhs,mechanical:localMechanical,fixed,spring,contacts,solve,multiply},settings):null;
+  const restartSignature=contacts.length?contactRestartSignature(nodes,segments,settings.rigidLinks??geometry.rigidLinks,contacts,fixed,spring,basis.bases):null;
+  const seed=readContactRestart(settings.contactRestart,restartSignature,contacts,nd);
+  const contact=contacts.length?solveContactSystem({rhs:localRhs,mechanical:localMechanical,fixed,spring,contacts,solve,multiply},{...settings,contactRestartSeed:seed}):null;
   const finalStage=settings.contactLoadStages?buildContactPath(settings,{steps:1,path:'PROPORTIONAL'}).at(-1):{m:1,t:1};
   const factors=contact?.target??finalStage,applied=contact?.applied??localRhs.map((v,i)=>factors.m*localMechanical[i]+factors.t*(v-localMechanical[i]));
   const actualFixed=contact?.constraints??new Map([...fixed].map(([d,v])=>[d,v*factors.t])),free=freeOf(actualFixed);
@@ -130,6 +129,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
   const rigidLinkResults=rigid.records(u,(useSparse?sparseMultiply(K,u):mv(K,u)).map((v,i)=>v-factors.m*mechanical[i]-factors.t*(rhs[i]-mechanical[i])));
   const freeResidualMax=contact?.residual??free.reduce((m,i)=>Math.max(m,Math.abs(reaction[i]+spring[i]*localU[i])),0);
   const workDone=.5*dot(free.map(i=>localU[i]),free.map(i=>applied[i]));
+  const restartCheckpoint=writeContactRestart(contact,restartSignature,localU);
   if(contact){contact.records=contact.records.map(basis.globalRecord);
     if(contact.contactHistory.checkpoints)contact.contactHistory.checkpoints=contact.contactHistory.checkpoints.map(c=>({...c,displacement:rigid.expand(basis.toGlobal(c.displacement)),reaction:basis.toGlobal(c.reaction)}));
     warnings.push(settings.frozenContactStates?'Operating tangent support configuration: bilateral incremental normal/stick constraints; no residual friction carried.':'Unilateral contact and incremental Coulomb friction; load sequence affects stick/slip. Small displacement only.');
@@ -189,7 +189,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
     warnings: [...new Set(warnings)],
     formulaIds: ['EULER_BERNOULLI_3D_12X12', 'SCALED_MIN_DEGREE_LDL', 'VON_MISES_SECTION_RECOVERY'],
     results: {
-      nodeResults, elementResults, rigidLinkResults,totalMassKg: massKg,loadCase:settings.loadCase??'OPERATING', strainEnergyNmm,springEnergyNmm,externalNodalWorkNmm:workDone,contactResults:contact?Object.fromEntries(contact.records.map(c=>[c.contactId??c.nodeId,c])):{},contactHistory:contact?.contactHistory??null,contactConverged:contact?.converged??null,appliedLoadFactors:{mechanicalFactor:factors.m,thermalFactor:factors.t},contactSpringEnergyNmm:contact?.springEnergy??0,
+      nodeResults, elementResults, rigidLinkResults,restartCheckpoint,totalMassKg: massKg,loadCase:settings.loadCase??'OPERATING', strainEnergyNmm,springEnergyNmm,externalNodalWorkNmm:workDone,contactResults:contact?Object.fromEntries(contact.records.map(c=>[c.contactId??c.nodeId,c])):{},contactHistory:contact?.contactHistory??null,contactConverged:contact?.converged??null,appliedLoadFactors:{mechanicalFactor:factors.m,thermalFactor:factors.t},contactSpringEnergyNmm:contact?.springEnergy??0,
       freeResidualMax, globalEquilibrium: balance,
       pressureThrusts: thrust.records.map(t=>({...t,forceN:t.forceN.map(v=>v*factors.m),loadFactor:factors.m})),
       freeDof: free.length, totalDof: nd, solverStatistics:{...solved.statistics,...linear.metrics},

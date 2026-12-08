@@ -137,19 +137,21 @@ function solveStep({rhs,mechanical,fixed,spring,contacts,solve,multiply},previou
 }
 export function solveContactSystem(problem,settings={}){
   if(settings.frozenContactStates)return solveFrozenContactConfiguration(problem,settings.frozenContactStates);
-  const c=controls(settings),stages=buildContactPath(settings,c);
-  let last=null,iterations=0,dissipation=0,accepted=0,attempts=0,failure=null;
+  const c=controls(settings),seed=settings.contactRestartSeed??null;
+  if(seed&&settings.contactLoadStages)throw Error('Restart stages use full new load vectors; do not combine with scaled history.');
+  const stages=seed?[{m:1,t:1,stageId:'CONTINUED',checkpoint:true}]:buildContactPath(settings,c);
+  let last=null,iterations=0,dissipation=seed?.frictionWorkEstimateNmm??0,accepted=0,attempts=0,failure=null;
   const trace=[],checkpoints=[];
   function advance(target,depth){
     const from=last?.target??{m:0,t:0};
     attempts++;
-    const out=solveStep(problem,last,target,c);iterations+=out.iterations;
+    const out=solveStep(problem,last??seed,target,c);iterations+=out.iterations;
     if(!out.error){
       last=out;accepted++;dissipation+=out.records.reduce((s,r)=>s+r.frictionWorkEstimateNmm,0);
       trace.push({mechanicalFactor:target.m,thermalFactor:target.t,iterations:out.iterations,states:Object.fromEntries(out.records.map(r=>[r.contactId??r.nodeId,r.state]))});return true;
     }
     failure=out.error;
-    if(depth>=c.maxCuts)return false;
+    if(seed||depth>=c.maxCuts)return false;
     const mid={m:(from.m+target.m)/2,t:(from.t+target.t)/2,stageId:target.stageId};
     return advance(mid,depth+1)&&advance(target,depth+1);
   }
@@ -159,7 +161,7 @@ export function solveContactSystem(problem,settings={}){
     if(target.checkpoint)checkpoints.push({id:target.stageId,mechanicalFactor:target.m,thermalFactor:target.t,displacement:[...last.u],reaction:[...last.reactions],states:Object.fromEntries(last.records.map(r=>[r.contactId??r.nodeId,r.state])),frictionWorkEstimateNmm:dissipation});
   }
   if(!last)throw Error('No stable contact equilibrium found: '+failure);
-  return {...last,converged,contactHistory:{path:settings.contactLoadStages?'EXPLICIT_SEQUENCE':c.path,requestedSteps:stages.length,acceptedSteps:accepted,attempts,iterations,
+  return {...last,converged,contactHistory:{path:seed?'DISCRETE_CONTINUATION':settings.contactLoadStages?'EXPLICIT_SEQUENCE':c.path,requestedSteps:stages.length,acceptedSteps:accepted,attempts,iterations,
     frictionWorkEstimateNmm:dissipation,mechanicalFactor:last.target.m,thermalFactor:last.target.t,trace,checkpoints,
     ...(converged?{}:{warning:failure})}};
 }

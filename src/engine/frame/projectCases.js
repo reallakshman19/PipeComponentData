@@ -33,7 +33,14 @@ export function solveProjectCases(geometry,project){
         if(c.kind!=='SUSTAINED')throw Error('Operating tangent reference is only for sustained redistribution.');
         frames[c.id]={status:'DEFERRED'};continue;
       }
+      if(c.continueFromCaseId){
+        if(c.kind!=='OPERATING')throw Error('Discrete continuation requires an operating case.');
+        const previous=frames[c.continueFromCaseId];
+        if(!full(previous)||!previous.results.restartCheckpoint)throw Error('Earlier complete nonlinear contact checkpoint required.');
+        settings.contactRestart=previous.results.restartCheckpoint;settings.contactLoadStages=undefined;
+      }
       frames[c.id]=solveSpatialFrameKernel(geometry,settings);
+      if(c.continueFromCaseId){frames[c.id].results.continuationBasis={previousCaseId:c.continueFromCaseId,method:'DISCRETE_NEW_STIFFNESS_AND_LOAD_VECTOR'};frames[c.id].warnings.push('Discrete continuation uses current stiffness and complete new load vector; intermediate path is not interpolated.');}
     }catch(e){frames[c.id]={status:'UNDEFINED',warnings:[e.message]};}
     if(!full(frames[c.id]))warnings.push(c.id+': '+(frames[c.id].warnings??[]).join('; '));
   }

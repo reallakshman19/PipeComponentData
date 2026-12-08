@@ -26,6 +26,7 @@ export function inspectEngineeringProject(p){
   const draft=p.stressDraft??{},cases=new Set((draft.cases??[]).map(c=>c.id)),stages=new Set((draft.loadHistory??[]).map(c=>c.id));
   for(const c of draft.cases??[]){
     if(c.kind==='HISTORY'&&!stages.has(c.stageId))note('HISTORY_REFERENCE','Load case references missing history stage.',c.id);
+    if(c.continueFromCaseId&&!cases.has(c.continueFromCaseId))note('CONTINUATION_REFERENCE','Continuation case missing.',c.id);
     if(c.operatingReferenceCaseId&&!cases.has(c.operatingReferenceCaseId))note('OPERATING_REFERENCE','Sustained reference case missing.',c.id);
     for(const t of [c,...(c.loadTerms??[])]){const n=t.nodeId??t.loadNode;if(n&&!nodes.has(n))note('LOAD_NODE','Load target node missing.',c.id);}
   }
