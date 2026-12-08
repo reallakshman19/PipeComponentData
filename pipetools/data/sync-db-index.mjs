@@ -7,6 +7,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '../..');
 const NORMALIZED_DIR = path.join(REPO_ROOT, 'data/normalized');
 const INDEX_PATH = path.join(REPO_ROOT, 'pipetools/data/db-index.json');
+const SEARCH_INDEX_PATH = path.join(REPO_ROOT, 'pipetools/data/search-index.json');
 
 const FAMILY_CONFIG = [
   family('PIPE', 'Pipe', /^pipes(?:[.-]|$)/, 'PROJECT_PIPE_TABLE', ['PIPE'], ['componentType', 'nps', 'dn', 'schedule'], ['id', 'nps', 'dn', 'schedule', 'standard', 'source', 'dataStatus'], ['componentType', 'nps', 'dn', 'schedule', 'dataStatus', 'materialFamily'], true),
@@ -24,33 +25,39 @@ function family(familyKey, label, pattern, standard, subtypes, keyFields, search
 }
 
 const mode = process.argv.includes('--write') ? 'write' : 'check';
-const index = await buildDbIndex();
+const { index, searchIndex } = await buildDbAndSearchIndexes();
 const serialized = `${JSON.stringify(index, null, 2)}\n`;
+const serializedSearch = `${JSON.stringify(searchIndex)}\n`;
 
 if (mode === 'write') {
   await writeFile(INDEX_PATH, serialized, 'utf8');
-  console.log(`Wrote ${path.relative(REPO_ROOT, INDEX_PATH)} with ${index.families.length} families.`);
+  await writeFile(SEARCH_INDEX_PATH, serializedSearch, 'utf8');
+  console.log(`Wrote ${path.relative(REPO_ROOT, INDEX_PATH)} (${index.families.length} families) and ${path.relative(REPO_ROOT, SEARCH_INDEX_PATH)} (${searchIndex.rowCount} rows).`);
 } else {
-  const currentText = await readFile(INDEX_PATH, 'utf8');
-  const current = parseCurrentIndex(currentText);
-  if (!sameIndex(current, index)) {
-    console.error('PipeTools DB index is stale. Run: node pipetools/data/sync-db-index.mjs --write');
+  const current = parseCurrentIndex(await readFile(INDEX_PATH, 'utf8'), INDEX_PATH);
+  const currentSearch = parseCurrentIndex(await readFile(SEARCH_INDEX_PATH, 'utf8').catch(() => ''), SEARCH_INDEX_PATH);
+  if (!sameIndex(current, index) || !sameSearchIndex(currentSearch, searchIndex)) {
+    console.error('PipeTools DB or search index is stale. Run: node pipetools/data/sync-db-index.mjs --write');
     process.exit(1);
   }
-  console.log(`PipeTools DB index is synchronized: ${index.families.length} families, ${index.families.reduce((sum, item) => sum + item.rowCount, 0)} rows.`);
+  console.log(`PipeTools DB index is synchronized: ${index.families.length} families, ${searchIndex.rowCount} unique searchable rows.`);
 }
 
-function parseCurrentIndex(text) {
+function parseCurrentIndex(text, targetPath = INDEX_PATH) {
   try {
     return JSON.parse(text);
   } catch (error) {
-    console.error(`Cannot parse ${path.relative(REPO_ROOT, INDEX_PATH)}: ${error.message}`);
+    console.error(`Cannot parse ${path.relative(REPO_ROOT, targetPath)}: ${error.message}`);
     process.exit(1);
   }
 }
 
 function sameIndex(left, right) {
   return stableStringify(materialRuntimeIndex(left)) === stableStringify(materialRuntimeIndex(right));
+}
+
+function sameSearchIndex(left, right) {
+  return Boolean(left && left.schema === right.schema && Number(left.rowCount) === Number(right.rowCount) && stableStringify(left.entries ?? []) === stableStringify(right.entries ?? []));
 }
 
 function materialRuntimeIndex(index = {}) {
@@ -85,10 +92,11 @@ function stableStringify(value) {
   return JSON.stringify(value);
 }
 
-async function buildDbIndex() {
+async function buildDbAndSearchIndexes() {
   const fileNames = (await readdir(NORMALIZED_DIR)).filter((name) => name.endsWith('.json')).sort();
   const families = [];
   const indexedFiles = new Set();
+  const searchEntries = [];
 
   for (const config of FAMILY_CONFIG) {
     const files = fileNames.filter((name) => config.pattern.test(name));
@@ -100,6 +108,7 @@ async function buildDbIndex() {
       for (const row of pack.rows) byId.set(row?.id || Symbol(), row);
     }
     const rows = [...byId.values()];
+    for (const row of rows) searchEntries.push(compactSearchEntry(config.family, row));
     const sources = new Set(rows.map(sourceOfRow).filter(Boolean));
     const repositoryPaths = files.map((name) => `data/normalized/${name}`);
     const runtimeUrls = files.map((name) => `../data/normalized/${name}`);
@@ -131,7 +140,7 @@ async function buildDbIndex() {
     throw new Error(`Unindexed normalized packs: ${unindexed.map((name) => `data/normalized/${name}`).join(', ')}`);
   }
 
-  return {
+  const index = {
     schema: 'pipetools-db-index/v3',
     generatedBy: 'pipetools/data/sync-db-index.mjs',
     policy: {
@@ -143,6 +152,31 @@ async function buildDbIndex() {
     },
     families,
   };
+  searchEntries.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+  const searchIndex = { schema: 'pipetools-search-index/v1', generatedBy: 'pipetools/data/sync-db-index.mjs', rowCount: searchEntries.length, entries: searchEntries };
+  return { index, searchIndex };
+}
+
+function compactSearchEntry(family, row = {}) {
+  const sub = row.subtype ?? row.valveType ?? row.flangeType ?? row.fittingType ?? row.reducerType ?? row.oletType ?? row.supportKind ?? row.type ?? null;
+  const end = row.endType ?? row.endConnection ?? null;
+  const sch = row.schedule ?? row.largeSchedule ?? row.scheduleOrRating ?? null;
+  const nps = row.nps != null ? String(row.nps) : (row.largeNps && row.smallNps ? `${row.largeNps}x${row.smallNps}` : null);
+  const entry = { id: row.id, c: family };
+  if (sub) entry.sub = String(sub).toUpperCase();
+  if (end) entry.end = String(end).toUpperCase();
+  if (row.facing) entry.fac = String(row.facing).toUpperCase();
+  if (row.classRating != null) entry.cls = String(row.classRating);
+  if (nps) entry.nps = nps;
+  if (row.largeNps != null) entry.lnps = String(row.largeNps);
+  if (row.smallNps != null) entry.snps = String(row.smallNps);
+  if (row.dn != null) entry.dn = Number(row.dn);
+  if (sch != null) entry.sch = String(sch).toUpperCase();
+  const std = row.standard ?? row.provenance?.standard;
+  if (std) entry.std = String(std);
+  const st = row.dataStatus ?? row.status ?? row.provenance?.dataStatus;
+  if (st) entry.st = String(st);
+  return entry;
 }
 
 function sourceOfRow(row = {}) {

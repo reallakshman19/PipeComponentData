@@ -1,4 +1,6 @@
 import { dimensionFacts, formatFact, weightFacts } from '../dimensionDisplay.js';
+import { loadSpecsHudOpen, saveSpecsHudOpen } from '../storage/hudStateStore.js';
+import { copyIconButtonHtml, extractRawNumericValue } from '../utils/copyHelper.js';
 import { requiredCalloutLabels } from './dimensionCalloutTemplates.js';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -16,8 +18,14 @@ export function renderDimensionCalloutDiagnostics(row, symbol, container, callou
   panel.className = `source-data-overlay dimension-diagnostics ${model.missing.length ? 'has-missing' : 'complete'}`;
   panel.dataset.dimensionDiagnostics = 'true';
   panel.dataset.collapsedByDefault = 'true';
-  panel.open = options.openDiagnostics === true;
+  panel.open = options.openDiagnostics !== undefined ? options.openDiagnostics === true : loadSpecsHudOpen();
   panel.innerHTML = diagnosticHtml(model);
+  if (panel.dataset.hudToggleBound !== 'true') {
+    panel.dataset.hudToggleBound = 'true';
+    panel.addEventListener('toggle', () => {
+      if (options.openDiagnostics === undefined) saveSpecsHudOpen(panel.open);
+    });
+  }
   if (!panel.parentElement) canvas.append(panel);
 }
 
@@ -96,7 +104,10 @@ function isHiddenNativeCleanupSlot(slot, { facts, required }) {
 
 function diagnosticHtml(model) {
   const shown = model.shown.length
-    ? model.shown.map((item) => `<span title="${esc(item.path || item.label)}"><b>${esc(item.label)}</b><strong>${esc(item.value)}</strong><em class="hud-tag hud-tag-${esc(String(item.tag || 'DB').toLowerCase())}">${esc(item.tag || 'DB')}</em></span>`).join('')
+    ? model.shown.map((item) => {
+        const copyBtn = copyIconButtonHtml({ value: item.value, rawValue: extractRawNumericValue(item.value), label: item.label, compact: true });
+        return `<span class="hud-spec-row"><b>${esc(item.label)}</b><strong>${esc(item.value)}</strong><em class="hud-tag hud-tag-${esc(String(item.tag || 'DB').toLowerCase())}">${esc(item.tag || 'DB')}</em>${copyBtn}</span>`;
+      }).join('')
     : '<span class="muted">No source-backed DB dimensions.</span>';
   const missing = model.missing.length
     ? `<div class="dimension-diagnostics-missing"><b>Unmapped</b>${model.missing.map((label) => `<span class="missing-chip">${esc(label)}</span>`).join('')}</div>`

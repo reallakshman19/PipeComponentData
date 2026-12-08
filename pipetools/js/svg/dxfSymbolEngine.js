@@ -2,7 +2,7 @@ import { renderDimensionCallouts, clearDimensionCallouts } from './dimensionCall
 import { renderDimensionCalloutDiagnostics, clearDimensionCalloutDiagnostics } from './dimensionCalloutDiagnostics.js';
 import { fetchDxfSvgNode, getDxfSymbolKey, loadDxfSymbolManifest, resolveDxfSymbolForComponent } from './dxfManifestLookup.js';
 import { computeAutoSourceSvgOffset } from './sourceSvgAutoFit.js';
-import { loadSourceSvgOffset, offsetStatusText } from './sourceSvgOffsetStore.js';
+import { loadLastSvgView, loadSourceSvgOffset, offsetStatusText } from './sourceSvgOffsetStore.js';
 import { loadSvgSlotBinding } from './svgSlotBindingStore.js';
 import { suppressSvgSlotArtifacts } from './svgSlotArtifactCleanup.js';
 import { computeVisibleSvgBBox } from './svgGeometryInventory.js';
@@ -164,6 +164,11 @@ function scheduleStoredOffset(container, result) {
   const apply = async () => {
     if (ran || !container.isConnected) return;
     ran = true;
+    const lastView = loadLastSvgView(result.sourceCode);
+    if (lastView) {
+      applyPanelOffset(container, lastView, result.sourceCode);
+      return;
+    }
     if (result.sourceCode === PIPE1_SOURCE_CODE) {
       applyPanelOffset(container, computeAutoSourceSvgOffset(container), result.sourceCode);
       return;

@@ -16,18 +16,18 @@ export function filterPipeSpecRows(rows = [], filters = {}) {
 
 export function rowMatchesFilters(row = {}, filters = {}) {
   if (filters.component && !same(row.componentType ?? row.component ?? row.componentFamily ?? row.family, filters.component)) return false;
-  if (filters.subtype && !same(getRowSubtype(row), filters.subtype)) return false;
-  if (filters.valveType && !same(row.valveType, filters.valveType)) return false;
-  if (filters.flangeType && !same(row.flangeType, filters.flangeType)) return false;
-  if (filters.fittingType && !same(row.fittingType, filters.fittingType)) return false;
-  if (filters.reducerType && !same(row.reducerType, filters.reducerType)) return false;
-  if (filters.oletType && !same(row.oletType, filters.oletType)) return false;
+  if (filters.subtype && !matchSubtype(getRowSubtype(row), filters.subtype)) return false;
+  if (filters.valveType && !matchValve(row.valveType ?? getRowSubtype(row), filters.valveType)) return false;
+  if (filters.flangeType && !same(row.flangeType ?? getRowSubtype(row), filters.flangeType)) return false;
+  if (filters.fittingType && !matchFitting(row.fittingType ?? getRowSubtype(row), filters.fittingType)) return false;
+  if (filters.reducerType && !same(row.reducerType ?? getRowSubtype(row), filters.reducerType)) return false;
+  if (filters.oletType && !same(row.oletType ?? getRowSubtype(row), filters.oletType)) return false;
   if (filters.endType && !same(row.endType ?? row.endConnection, filters.endType)) return false;
   if (filters.facing && !same(row.facing, filters.facing)) return false;
   if (filters.classRating && !same(row.classRating, stripClass(filters.classRating))) return false;
-  if (filters.nps && !same(row.nps ?? row.largeNps, filters.nps)) return false;
+  if (filters.nps && !matchNpsFilter(row, filters.nps)) return false;
   if (filters.dn && !same(row.dn, filters.dn)) return false;
-  if (filters.schedule && !same(row.schedule ?? row.largeSchedule ?? row.scheduleOrRating, filters.schedule)) return false;
+  if (filters.schedule && !matchScheduleFilter(row, filters.schedule)) return false;
   return true;
 }
 
@@ -38,7 +38,8 @@ export function getDashboardCounts(rows = [], filters = {}) {
     endTypes: countBy(filterPipeSpecRows(rows, withoutKeys(filters, ['endType'])), (row) => row.endType ?? row.endConnection),
     facings: countBy(filterPipeSpecRows(rows, withoutKeys(filters, ['facing'])), (row) => row.facing),
     classes: countBy(filterPipeSpecRows(rows, withoutKeys(filters, ['classRating'])), (row) => row.classRating),
-    sizes: countBy(filterPipeSpecRows(rows, withoutKeys(filters, ['nps'])), (row) => row.nps ?? row.largeNps),
+    schedules: countBy(filterPipeSpecRows(rows, withoutKeys(filters, ['schedule'])), (row) => row.schedule ?? row.largeSchedule ?? row.scheduleOrRating),
+    sizes: countBy(filterPipeSpecRows(rows, withoutKeys(filters, ['nps'])), rowSizeValue),
   };
 }
 
@@ -63,6 +64,46 @@ export function toDashboardFilterPatch(filters = {}) {
 
 function stripClass(value) {
   return String(value ?? '').toUpperCase().replace(/^CL\s*/, '');
+}
+
+function rowSizeValue(row = {}) {
+  if (row.nps) return row.nps;
+  if (row.largeNps && row.smallNps) return `${row.largeNps}x${row.smallNps}`;
+  return row.largeNps ?? null;
+}
+
+function matchSubtype(actual, expected) {
+  return matchValve(actual, expected) || matchFitting(actual, expected);
+}
+
+function matchValve(actual, expected) {
+  if (same(actual, expected)) return true;
+  return same(expected, 'CHECK') && (same(actual, 'SWING_CHECK') || same(actual, 'WAFER_CHECK'));
+}
+
+function matchFitting(actual, expected) {
+  if (same(actual, expected)) return true;
+  if (same(expected, 'ELBOW_90_LR') && same(actual, 'ELBOW_90')) return true;
+  return same(expected, 'TEE') && (same(actual, 'TEE_STRAIGHT') || same(actual, 'TEE_REDUCING'));
+}
+
+function matchNpsFilter(row, expected) {
+  const exp = norm(expected);
+  if (same(row.nps, exp)) return true;
+  if (row.largeNps && row.smallNps && same(`${row.largeNps}x${row.smallNps}`, exp)) return true;
+  return !exp.includes('X') && same(row.largeNps, exp);
+}
+
+function canonSchedule(value) {
+  const s = norm(value);
+  if (s === 'SCHSTD') return 'STD';
+  if (s === 'SCHXS') return 'XS';
+  if (s === 'SCHXXS') return 'XXS';
+  return s.replace(/^SCH\s*/, '');
+}
+
+function matchScheduleFilter(row, expected) {
+  return canonSchedule(row.schedule ?? row.largeSchedule ?? row.scheduleOrRating) === canonSchedule(expected);
 }
 
 function withoutKeys(source, keys) {

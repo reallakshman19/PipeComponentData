@@ -7,10 +7,14 @@ import { renderSectionDesignerMain, renderSectionDesignerStrip } from './section
 import { renderNetwork3dMain, renderNetwork3dStrip } from './network3d/ui.js';
 import { renderReportsMain, renderReportsStrip } from './reports/ui.js';
 import { bindPipeSpecDetailActions } from './pipespecDetailActions.js';
-import { getDashboardCounts } from './pipespecFilters.js';
+import { initMobileViewBridge, syncMobileChromeState } from './mobileViewBridge.js';
+import { filterPipeSpecRows, getDashboardCounts } from './pipespecFilters.js';
 import { renderPipeSpecInspector } from './pipespecInspector.js';
 import { displayNps, highlightSelectedTableRow, prettyType, renderPipeSpecTablePanel, subtypeOf } from './pipespecTableView.js';
+import { bindSearchStripActions, buildQuickSizePillsHtml, renderSearchStrip } from './search/searchStripView.js';
 import { renderSettingsMain } from './settings/settingsView.js';
+import { loadSpecsHudOpen } from './storage/hudStateStore.js';
+import { copyIconButtonHtml, extractRawNumericValue } from './utils/copyHelper.js';
 import { iconSvg, pipeSpanSvg } from './svg.js';
 import { mountDxfSymbolSvg } from './svg/dxfSymbolEngine.js';
 import { hasPipeSpecSvgSupport } from './svg/pipeSpecSvgAdapter.js';
@@ -34,6 +38,8 @@ export function renderTabs(state, onSelect) {
 }
 
 export function renderDashboards(state, actions) {
+  initMobileViewBridge(document);
+  syncMobileChromeState(state, document);
   const host = document.getElementById('dashboard-zone');
   if (!host) return;
   if (state.activeModule === 'Pipe Span') return renderPipeSpanInputs(host);
@@ -47,7 +53,8 @@ export function renderDashboards(state, actions) {
   }
   const family = currentFamily(state);
   renderDbCoverageStrip(state.dbIndex);
-  host.innerHTML = `${searchStrip(state)}${componentTypeStrip(state, family)}${configStrip(state, family)}`;
+  host.innerHTML = `${renderSearchStrip(state)}${componentTypeStrip(state, family)}${configStrip(state, family)}`;
+  bindSearchStripActions(host, actions);
   document.querySelectorAll('#dashboard-zone [data-card], #db-health-chip [data-card]').forEach((button) => {
     button.addEventListener('click', () => actions.setFilter(button.dataset.group, button.dataset.card));
   });
@@ -100,14 +107,6 @@ function componentTypeStrip(state, family) {
   </div></section>`;
 }
 
-function searchStrip(state) {
-  if (!state.search) return '';
-  const chips = state.search.chips.map((chip) => `<span class="chip">${esc(chip.label)}: ${esc(chip.value)}</span>`).join('');
-  return `<section class="strip search-strip"><div class="strip-title">Search</div><div class="segment-row">
-    <span class="chip">${esc(state.search.query)}</span>${chips}<span class="chip">${esc(state.search.matchType)}</span>
-  </div></section>`;
-}
-
 function configStrip(state, family) {
   const fields = [['End', 'endType'], ['Facing', 'facing'], ['Class', 'classRating'], ['Schedule', 'schedule'], ['Size', 'nps']]
     .filter(([, key]) => family?.availableFilters?.includes(key));
@@ -119,10 +118,11 @@ function configStrip(state, family) {
 
 function filterGroup(state, label, key) {
   const selected = state.filters[key];
-  const values = fieldValues(state.allRows, key);
+  const scopedRows = key === 'nps' ? filterPipeSpecRows(state.allRows, { ...state.filters, nps: null }) : state.allRows;
+  const values = fieldValues(scopedRows.length ? scopedRows : state.allRows, key);
   if (key === 'nps') {
     const options = values.map((value) => `<option value="${esc(value)}" ${String(selected) === String(value) ? 'selected' : ''}>NPS ${esc(displayValue(key, value))}</option>`).join('');
-    return `<span class="segment-label">${label}</span><select class="seg-select" data-group="${key}" aria-label="Filter by ${label}"><option value="" ${!selected ? 'selected' : ''}>All (${values.length})</option>${options}</select>`;
+    return `<span class="segment-label">${label}</span><select class="seg-select" data-group="${key}" aria-label="Filter by ${label}"><option value="" ${!selected ? 'selected' : ''}>All (${values.length})</option>${options}</select>${buildQuickSizePillsHtml(values, selected, (v) => displayValue(key, v))}`;
   }
   const all = `<button class="seg-btn ${!selected ? 'active' : ''}" data-group="${key}" data-card="">All</button>`;
   const buttons = values.map((value) => `<button class="seg-btn ${String(selected) === String(value) ? 'active' : ''}" data-group="${key}" data-card="${esc(value)}">${esc(displayValue(key, value))}</button>`).join('');
@@ -143,6 +143,8 @@ function renderSourceSvgPanel(row) {
   const kicker = document.getElementById('source-svg-kicker');
   const host = document.getElementById('source-svg-body');
   if (!title || !kicker || !host) return;
+  const panel = document.getElementById('source-svg-panel');
+  if (panel) delete panel.dataset.currentSourceCode;
   title.textContent = row ? itemLabel(row) : 'Centre Canvas';
   kicker.textContent = row ? 'DXF manifest lookup · DB dimensions overlay' : 'Source SVG';
   if (!row) return clearSourceSvgPanel('Select a row to preview its DXF-derived source SVG.');
@@ -169,9 +171,13 @@ function renderSourceSvgPanel(row) {
 
 function sourceDataOverlay(row) {
   const facts = [...dimensionFacts(row).slice(0, 6), ...weightFacts(row).slice(0, 2)];
-  if (!facts.length) return '<details class="source-data-overlay pending"><summary>DB specs (0) ▸</summary><span>No source-backed dimensions on this selected row.</span></details>';
-  const html = facts.map((fact) => `<span><b>${esc(fact.label)}</b>${esc(formatFact(fact))}</span>`).join('');
-  return `<details class="source-data-overlay"><summary>DB specs (${facts.length}) ▸</summary>${html}</details>`;
+  const openAttr = loadSpecsHudOpen() ? ' open' : '';
+  if (!facts.length) return `<details class="source-data-overlay pending"${openAttr}><summary>DB specs (0) ▸</summary><span>No source-backed dimensions on this selected row.</span></details>`;
+  const html = facts.map((fact) => {
+    const val = formatFact(fact);
+    return `<span><b>${esc(fact.label)}</b><strong>${esc(val)}</strong>${copyIconButtonHtml({ value: val, rawValue: extractRawNumericValue(val), label: fact.label, compact: true })}</span>`;
+  }).join('');
+  return `<details class="source-data-overlay"${openAttr}><summary>DB specs (${facts.length}) ▸</summary>${html}</details>`;
 }
 
 function clearSourceSvgPanel(message) {

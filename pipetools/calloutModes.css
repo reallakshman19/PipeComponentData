@@ -16,7 +16,7 @@
 }
 
 .source-svg-tools [data-detail-action="svg-callout-mode"] {
-  min-width: 104px;
+  min-width: auto;
   justify-content: center;
 }
 
@@ -144,9 +144,9 @@
   align-items: center;
 }
 
-.dimension-diagnostics-section span {
+.dimension-diagnostics-section span.hud-spec-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: 6px;
   padding: 4px 7px;
@@ -156,6 +156,17 @@
   color: #f1f5f9;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
+}
+
+.dimension-diagnostics-section .copy-spec-btn {
+  border-color: rgba(148,163,184,.28);
+  background: rgba(15,23,42,.72);
+  color: #93c5fd;
+}
+
+.dimension-diagnostics-section .copy-spec-btn:hover {
+  border-color: #38bdf8;
+  color: #f8fafc;
 }
 
 .dimension-diagnostics-missing span {

@@ -1,6 +1,7 @@
 import { dimensionFacts, firstDimensionText, firstWeightText, formatFact, weightFacts } from './dimensionDisplay.js';
 import { normalizePipeHandoff } from './handoff/pipeHandoff.js';
 import { getPipeSpecSvgKey, toPipeSpecSvgRow } from './svg/pipeSpecSvgEngine.js';
+import { copyIconButtonHtml, extractRawNumericValue } from './utils/copyHelper.js';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
@@ -43,8 +44,8 @@ function detailMetadata(row, svgRow, svgKey) {
     ${kv('End / Facing', `${row.endType ?? row.endConnection ?? svgRow.endType ?? '—'} ${row.facing ?? svgRow.facing ?? ''}`.trim())}
     ${kv('Size', `NPS ${row.nps ?? row.largeNps ?? '—'} / DN ${row.dn ?? '—'}`)}
     ${kv('Class', classText(row, svgRow))}
-    ${kv('Primary Dim.', firstDimensionText(row))}
-    ${kv('Weight', firstWeightText(row))}
+    ${kv('Primary Dim.', firstDimensionText(row), true)}
+    ${kv('Weight', firstWeightText(row), true)}
     ${kv('Source', shortSource(row.source))}
     ${kv('Status', row.dataStatus ?? row.provenance?.dataStatus ?? '—')}
     ${kv('Standard', row.standard ?? svgRow.standard ?? '—')}
@@ -72,7 +73,7 @@ function classText(row, svgRow) {
 
 function factRows(title, facts) {
   if (!facts.length) return kv(title, 'No source-backed values in row');
-  return `${sectionHeader(title)}${facts.map((fact) => kv(fact.label, formatFact(fact))).join('')}`;
+  return `${sectionHeader(title)}${facts.map((fact) => kv(fact.label, formatFact(fact), true)).join('')}`;
 }
 
 function sectionHeader(title) {
@@ -83,6 +84,8 @@ function shortSource(source) {
   return source ? String(source).split('/').pop() : '—';
 }
 
-function kv(label, value) {
-  return `<div class="detail-row"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`;
+function kv(label, value, copyable = false) {
+  const clean = String(value ?? '');
+  const copyBtn = copyable ? copyIconButtonHtml({ value: clean, rawValue: extractRawNumericValue(clean), label, compact: true }) : '';
+  return `<div class="detail-row"><span>${esc(label)}</span><strong class="detail-value-wrap">${esc(clean)}${copyBtn}</strong></div>`;
 }

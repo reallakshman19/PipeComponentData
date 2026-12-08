@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="./pipeSpanDetail.css" />
   <link rel="stylesheet" href="./bundleWorkbench.css" />
   <link rel="stylesheet" href="./sectionDesigner.css" />
+  <link rel="stylesheet" href="./mobileWorkbench.css" />
 </head>
 <body>
   <div class="app-shell">
@@ -38,6 +39,14 @@
 
     <main class="workspace">
       <section class="dashboard-zone" id="dashboard-zone"></section>
+      <div class="mobile-workbench-bar" id="mobile-workbench-bar" aria-label="Mobile view switcher">
+        <button type="button" class="mobile-filters-toggle" data-mobile-filters-toggle="true" aria-expanded="false">Filters ▾</button>
+        <div class="mobile-pane-bar" role="tablist" aria-label="Workspace panes">
+          <button type="button" class="mobile-pane-btn active" role="tab" data-mobile-pane-btn="list" aria-selected="true">List</button>
+          <button type="button" class="mobile-pane-btn" role="tab" data-mobile-pane-btn="drawing" aria-selected="false">Drawing</button>
+          <button type="button" class="mobile-pane-btn" role="tab" data-mobile-pane-btn="details" aria-selected="false">Details</button>
+        </div>
+      </div>
       <section class="result-grid" id="pipespec-workspace">
         <article class="panel table-panel">
           <div class="panel-head">

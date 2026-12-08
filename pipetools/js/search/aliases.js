@@ -4,62 +4,111 @@ export const ALIASES = {
     PIPE: ['PIPE', 'PIPES'],
     FLANGE: ['FLANGE', 'FLANGES', 'FLG', 'FL'],
     FITTING: ['FITTING', 'FITTINGS', 'FIT'],
-    GASKET: ['GASKET', 'GASKETS'],
-    SUPPORT: ['SUPPORT', 'SUPPORTS'],
+    GASKET: ['GASKET', 'GASKETS', 'GSK'],
+    SUPPORT: ['SUPPORT', 'SUPPORTS', 'SUP'],
+    REDUCER: ['REDUCER', 'REDUCERS', 'RED'],
+    OLET: ['OLET', 'OLETS', 'BRANCH FITTING'],
   },
   valveType: {
-    GATE: ['GATE', 'GTV', 'GV'],
-    GLOBE: ['GLOBE', 'GLV'],
-    CHECK: ['CHECK', 'NRV', 'NON RETURN', 'NONRETURN'],
-    BALL: ['BALL', 'BV'],
-    BUTTERFLY: ['BUTTERFLY', 'BFV'],
-    PLUG: ['PLUG'],
+    SWING_CHECK: ['SWING CHECK', 'SWING_CHECK', 'SWING'],
+    WAFER_CHECK: ['WAFER CHECK', 'WAFER_CHECK', 'DUAL PLATE'],
+    BUTTERFLY_WAFER: ['BUTTERFLY WAFER', 'BUTTERFLY_WAFER', 'BUTTERFLY', 'BFV'],
+    CONTROL: ['CONTROL VALVE', 'CONTROL', 'CTRL', 'CV'],
+    GATE: ['GATE VALVE', 'GATE', 'GTV', 'GV'],
+    GLOBE: ['GLOBE VALVE', 'GLOBE', 'GLV'],
+    CHECK: ['CHECK VALVE', 'CHECK', 'NRV', 'NON RETURN', 'NONRETURN'],
+    BALL: ['BALL VALVE', 'BALL', 'BV'],
+    PLUG: ['PLUG VALVE', 'PLUG'],
   },
   flangeType: {
-    WN: ['WN', 'WELD NECK', 'WELDNECK'],
-    SO: ['SO', 'SLIP ON', 'SLIPON'],
-    BLIND: ['BLIND', 'BL'],
-    LJ: ['LJ', 'LAP JOINT'],
+    WN: ['WELD NECK', 'WELDING NECK', 'WELDNECK', 'WNRF', 'WN'],
+    SO: ['SLIP ON', 'SLIPON', 'SORF', 'SO'],
+    BLIND: ['BLIND FLANGE', 'BLIND', 'BLRF', 'BL'],
+    LJ: ['LAP JOINT', 'LJ'],
   },
   fittingType: {
-    ELBOW_90_LR: ['ELBOW 90 LR', '90 LR', '90ELBOW', '90 ELBOW', 'EL90LR'],
-    ELBOW_90: ['ELBOW 90', '90E', '90 ELBOW'],
-    ELBOW_45: ['ELBOW 45', '45E', '45 ELBOW'],
-    TEE: ['TEE', 'EQUAL TEE'],
-    REDUCER: ['REDUCER', 'RED'],
-    CAP: ['CAP'],
+    ELBOW_90_LR: ['ELBOW 90 LR', '90 LR', '90ELBOW', '90 ELBOW LR', 'EL90LR'],
+    ELBOW_90: ['ELBOW 90', '90E', '90 ELBOW', '90 DEG ELBOW', 'LR ELBOW', '90DEG'],
+    ELBOW_45: ['ELBOW 45', '45E', '45 ELBOW', '45 DEG ELBOW', '45DEG'],
+    TEE_REDUCING: ['REDUCING TEE', 'TEE REDUCING', 'RED TEE'],
+    TEE_STRAIGHT: ['EQUAL TEE', 'STRAIGHT TEE', 'TEE STRAIGHT'],
+    TEE: ['TEE'],
+    REDUCER: ['REDUCER'],
+    CAP: ['END CAP', 'PIPE CAP', 'CAP'],
+  },
+  reducerType: {
+    CONCENTRIC: ['CONCENTRIC REDUCER', 'CONCENTRIC', 'CONC', 'CON'],
+    ECCENTRIC: ['ECCENTRIC REDUCER', 'ECCENTRIC', 'ECC'],
+  },
+  oletType: {
+    WELDOLET: ['WELDOLET', 'WOL'],
+    SOCKOLET: ['SOCKOLET', 'SOL'],
+    THREDOLET: ['THREDOLET', 'TOL', 'THREADOLET'],
+    ELBOLET: ['ELBOLET', 'EOL'],
+  },
+  gasketType: {
+    SPIRAL_WOUND: ['SPIRAL WOUND', 'SPIRAL', 'SWG'],
+    FLAT_RING: ['FLAT RING', 'RING GASKET', 'FLAT'],
+  },
+  supportKind: {
+    SHOE: ['PIPE SHOE', 'SHOE'],
+    GUIDE: ['PIPE GUIDE', 'GUIDE'],
   },
   endType: {
-    FLANGED: ['FLANGED', 'FLANGE', 'FLG', 'FL'],
+    FLANGED: ['FLANGED', 'FLG', 'FL'],
+    WAFER: ['WAFER'],
     'BUTT-WELD': ['BUTT WELD', 'BUTTWELD', 'BW', 'B W', 'B/W'],
     'SOCKET-WELD': ['SOCKET WELD', 'SOCKETWELD', 'SW', 'S W', 'S/W'],
     THREADED: ['THREADED', 'THREAD', 'THD', 'NPT', 'SCRD'],
   },
   facing: {
-    RF: ['RF', 'RAISED FACE'],
-    RTJ: ['RTJ', 'RING TYPE JOINT', 'RING JOINT'],
-    FF: ['FF', 'FLAT FACE'],
+    RF: ['RAISED FACE', 'RF'],
+    RTJ: ['RING TYPE JOINT', 'RING JOINT', 'RTJ'],
+    FF: ['FLAT FACE', 'FF'],
   },
   classRating: {
-    150: ['150', '150#', 'CL150', 'CL 150', 'CLASS150', 'CLASS 150', '150LB'],
-    300: ['300', '300#', 'CL300', 'CL 300', 'CLASS300', 'CLASS 300', '300LB'],
-    600: ['600', '600#', 'CL600', 'CL 600', 'CLASS600', 'CLASS 600', '600LB'],
-    900: ['900', '900#', 'CL900', 'CL 900', 'CLASS900', 'CLASS 900', '900LB'],
-    1500: ['1500', '1500#', 'CL1500', 'CL 1500', 'CLASS1500', 'CLASS 1500', '1500LB'],
-    2500: ['2500', '2500#', 'CL2500', 'CL 2500', 'CLASS2500', '2500LB'],
+    150: ['CLASS 150', 'CLASS150', 'CL 150', 'CL150', '150#', '150LB', '150'],
+    300: ['CLASS 300', 'CLASS300', 'CL 300', 'CL300', '300#', '300LB', '300'],
+    400: ['CLASS 400', 'CLASS400', 'CL 400', 'CL400', '400#', '400LB', '400'],
+    600: ['CLASS 600', 'CLASS600', 'CL 600', 'CL600', '600#', '600LB', '600'],
+    900: ['CLASS 900', 'CLASS900', 'CL 900', 'CL900', '900#', '900LB', '900'],
+    1500: ['CLASS 1500', 'CLASS1500', 'CL 1500', 'CL1500', '1500#', '1500LB', '1500'],
+    2500: ['CLASS 2500', 'CLASS2500', 'CL 2500', 'CL2500', '2500#', '2500LB', '2500'],
   },
   schedule: {
-    SCH40: ['SCH40', 'SCH 40', 'SCHEDULE 40', 'STD'],
-    SCH80: ['SCH80', 'SCH 80', 'SCHEDULE 80', 'XS'],
-    SCH160: ['SCH160', 'SCH 160', 'SCHEDULE 160'],
-    XXS: ['XXS', 'DOUBLE EXTRA STRONG'],
+    '5S': ['SCH 5S', 'SCH5S', '5S'],
+    '10S': ['SCH 10S', 'SCH10S', '10S'],
+    '40S': ['SCH 40S', 'SCH40S', '40S'],
+    '80S': ['SCH 80S', 'SCH80S', '80S'],
+    SCH5: ['SCHEDULE 5', 'SCH 5', 'SCH5'],
+    SCH10: ['SCHEDULE 10', 'SCH 10', 'SCH10'],
+    SCH20: ['SCHEDULE 20', 'SCH 20', 'SCH20'],
+    SCH30: ['SCHEDULE 30', 'SCH 30', 'SCH30'],
+    SCH40: ['SCHEDULE 40', 'SCH 40', 'SCH40'],
+    SCH60: ['SCHEDULE 60', 'SCH 60', 'SCH60'],
+    SCH80: ['SCHEDULE 80', 'SCH 80', 'SCH80'],
+    SCH100: ['SCHEDULE 100', 'SCH 100', 'SCH100'],
+    SCH120: ['SCHEDULE 120', 'SCH 120', 'SCH120'],
+    SCH140: ['SCHEDULE 140', 'SCH 140', 'SCH140'],
+    SCH160: ['SCHEDULE 160', 'SCH 160', 'SCH160'],
+    STD: ['STANDARD', 'SCHSTD', 'SCH STD', 'STD'],
+    XS: ['EXTRA STRONG', 'SCHXS', 'SCH XS', 'XS'],
+    XXS: ['DOUBLE EXTRA STRONG', 'SCHXXS', 'SCH XXS', 'XXS'],
+    3000: ['CLASS 3000', 'CL 3000', '3000#', '3000LB', '3000'],
+    6000: ['CLASS 6000', 'CL 6000', '6000#', '6000LB', '6000'],
   },
 };
 
 export function findCanonical(groupName, query) {
   const group = ALIASES[groupName] ?? {};
   const padded = ` ${query} `;
-  return Object.entries(group).find(([, aliases]) =>
-    aliases.some((alias) => padded.includes(` ${alias} `))
-  )?.[0];
+  let best = null;
+  for (const [canonical, aliases] of Object.entries(group)) {
+    for (const alias of aliases) {
+      if (padded.includes(` ${alias} `) && (!best || alias.length > best.len)) {
+        best = { canonical, len: alias.length };
+      }
+    }
+  }
+  return best?.canonical;
 }

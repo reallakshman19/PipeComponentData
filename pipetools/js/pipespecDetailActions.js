@@ -1,7 +1,9 @@
 import { refreshDimensionCallouts } from './svg/dimensionCallouts.js';
 import { cycleDimensionCalloutMode, dimensionCalloutModeLabel, getDimensionCalloutMode } from './svg/dimensionCalloutModeStore.js';
 import { computeAutoSourceSvgOffset } from './svg/sourceSvgAutoFit.js';
-import { clearSourceSvgOffset, exportSourceSvgOffsetsPayload, offsetStatusText, saveSourceSvgOffset } from './svg/sourceSvgOffsetStore.js';
+import { clearLastSvgView, clearSourceSvgOffset, exportSourceSvgOffsetsPayload, loadLastSvgView, offsetStatusText, saveLastSvgView, saveSourceSvgOffset } from './svg/sourceSvgOffsetStore.js';
+import { bindTouchPinchZoom } from './svg/touchZoomHelper.js';
+import { writeClipboardText } from './utils/copyHelper.js';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const FIT_SCALE = 0.96;
@@ -49,7 +51,7 @@ function selectTab({ button, host }, tab) {
 
 async function copyJson({ button, host, payload }) {
   try {
-    await writeClipboard(payload);
+    await writeClipboardText(payload);
     setStatus(host, 'Copied row JSON');
     pulseButton(button, 'Copied');
   } catch (error) {
@@ -61,7 +63,7 @@ function initSourceViewport() {
   const panel = sourcePanel();
   if (!panel) return;
   ensureSourceCoordinateReadout();
-  setViewport({ scale: FIT_SCALE, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y });
+  setViewport(loadLastSvgView(panel.dataset.currentSourceCode) || { scale: FIT_SCALE, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y });
 }
 
 function bindSourcePan() {
@@ -80,10 +82,7 @@ function bindSourcePan() {
     event.preventDefault();
   });
   canvas.addEventListener('pointermove', (event) => {
-    if (!drag || event.pointerId !== drag.id) {
-      updateSourceCoordinateReadout(event);
-      return;
-    }
+    if (!drag || event.pointerId !== drag.id || canvas.dataset.pinchActive === 'true') { updateSourceCoordinateReadout(event); return; }
     const view = readViewport();
     setViewport({ scale: view.scale, panX: `${drag.panX + event.clientX - drag.x}px`, panY: `${drag.panY + event.clientY - drag.y}px` });
     updateSourceCoordinateReadout(event);
@@ -93,15 +92,16 @@ function bindSourcePan() {
     canvas.releasePointerCapture?.(event.pointerId);
     delete canvas.dataset.panActive;
     drag = null;
+    persistActiveSvgView();
     updateSourceCoordinateReadout(event);
   };
   canvas.addEventListener('pointerup', end);
   canvas.addEventListener('pointercancel', end);
+  bindTouchPinchZoom(canvas, { readViewport, setViewport, onPinchEnd: persistActiveSvgView, minScale: MIN_SCALE, maxScale: MAX_SCALE });
   canvas.addEventListener('wheel', (event) => {
     if (!sourceTarget()) return;
     event.preventDefault();
-    const step = event.deltaY < 0 ? 0.12 : -0.12;
-    zoomSvg(sourcePanel(), step);
+    zoomSvg(sourcePanel(), event.deltaY < 0 ? 0.12 : -0.12);
   }, { passive: false });
   updateSourceCoordinateReadout();
 }
@@ -111,6 +111,7 @@ function zoomSvg(host, delta) {
   const view = readViewport();
   const next = Math.round(Math.min(MAX_SCALE, Math.max(MIN_SCALE, view.scale + delta)) * 100) / 100;
   setViewport({ ...view, scale: next });
+  persistActiveSvgView();
   setStatus(host, `Centre SVG zoom ${Math.round(next * 100)}% · drag to pan`);
 }
 
@@ -119,12 +120,13 @@ function fitSvg(host) {
   if (!sourceTarget() || !container) return setStatus(host, 'Centre SVG not ready');
   const offset = computeAutoSourceSvgOffset(container) || { scale: FIT_SCALE, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y, source: 'manual-fit-fallback' };
   setViewport(offset);
+  persistActiveSvgView();
   setStatus(host, `Centre SVG auto-fit · ${offsetStatusText(sourcePanel()?.dataset.currentSourceCode, offset)}`);
 }
 
 function resetSvg(host) {
   const code = sourcePanel()?.dataset.currentSourceCode;
-  if (code) clearSourceSvgOffset(code);
+  if (code) { clearSourceSvgOffset(code); clearLastSvgView(code); }
   const container = document.querySelector('[data-pipespec-source-svg-host]');
   const offset = container ? (computeAutoSourceSvgOffset(container) || { scale: FIT_SCALE, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y }) : { scale: FIT_SCALE, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y };
   setViewport({ scale: offset.scale, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y });
@@ -135,11 +137,13 @@ async function fixSvgOffset({ host }) {
   const panel = sourcePanel();
   const sourceCode = panel?.dataset.currentSourceCode;
   if (!sourceCode || !sourceTarget()) return setStatus(host, 'DXF symbol not ready for offset fix');
-  const saved = saveSourceSvgOffset(sourceCode, readViewport());
+  const view = readViewport();
+  const saved = saveSourceSvgOffset(sourceCode, view);
+  saveLastSvgView(sourceCode, view);
   const payload = JSON.stringify(exportSourceSvgOffsetsPayload(), null, 2);
   let exportStatus = 'offset JSON copied';
   try {
-    await writeClipboard(payload);
+    await writeClipboardText(payload);
   } catch {
     downloadOffsetsJson(payload);
     exportStatus = 'offset JSON downloaded';
@@ -277,17 +281,9 @@ const sourcePanel = () => document.getElementById('source-svg-panel');
 const sourceTarget = () => document.querySelector('[data-pipespec-source-svg-host] .source-svg-viewport, [data-pipespec-source-svg-host] [data-dxf-symbol-svg], [data-pipespec-source-svg-host] img.dxf-symbol-img');
 const sourceSvg = () => document.querySelector('[data-pipespec-source-svg-host] [data-dxf-symbol-svg], [data-pipespec-source-svg-host] svg');
 
-async function writeClipboard(text) {
-  if (globalThis.navigator?.clipboard?.writeText) return globalThis.navigator.clipboard.writeText(text);
-  const doc = globalThis.document;
-  if (!doc?.body) throw new Error('clipboard unavailable');
-  const ta = Object.assign(doc.createElement('textarea'), { value: text, readOnly: true });
-  ta.style.cssText = 'position:fixed;opacity:0';
-  doc.body.appendChild(ta);
-  ta.select();
-  const ok = doc.execCommand?.('copy');
-  ta.remove();
-  if (!ok) throw new Error('clipboard unavailable');
+function persistActiveSvgView() {
+  const code = sourcePanel()?.dataset.currentSourceCode;
+  if (code) saveLastSvgView(code, readViewport());
 }
 const previewHtml = (svg) => `<!doctype html><html><head><meta charset="utf-8"><title>PipeSpec SVG Preview</title><style>body{margin:0;background:#0b1120;color:#e5f0ff;font:14px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}.wrap{background:#f8fafc;border-radius:18px;padding:18px;width:min(94vw,1080px);height:min(90vh,860px);display:grid;place-items:center}svg{width:100%;height:100%;max-height:100%;transform:none!important}svg [stroke="rgb(0,255,0)"]{stroke:#15803d;vector-effect:non-scaling-stroke;stroke-width:1.4px}svg [stroke="rgb(0,255,255)"]{stroke:#0284c7;vector-effect:non-scaling-stroke;stroke-width:1px}svg [stroke="rgb(15,15,15)"]{vector-effect:non-scaling-stroke;stroke-width:1.8px}</style></head><body><div class="wrap">${svg}</div></body></html>`;
 function pulseButton(button, label) {

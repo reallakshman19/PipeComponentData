@@ -1,4 +1,6 @@
 import { formatDimensionValue, formatWeightValue, valueFromPaths } from './dimensionDisplay.js';
+import { notifyMobileRowSelected } from './mobileViewBridge.js';
+import { copyIconButtonHtml, extractRawNumericValue } from './utils/copyHelper.js';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -80,8 +82,12 @@ function bindDelegatedTableHandlers(frame, ctx) {
   if (frame.dataset.delegatedBound === 'true') return;
   frame.dataset.delegatedBound = 'true';
   frame.addEventListener('click', (event) => {
+    if (event.target?.closest?.('[data-copy-value]')) return;
     const row = event.target?.closest?.('tr[data-row-id]');
-    if (row && frame.__pipeTableCtx?.actions?.selectRow) frame.__pipeTableCtx.actions.selectRow(row.dataset.rowId);
+    if (row && frame.__pipeTableCtx?.actions?.selectRow) {
+      frame.__pipeTableCtx.actions.selectRow(row.dataset.rowId);
+      notifyMobileRowSelected();
+    }
   });
   frame.addEventListener('scroll', () => {
     const c = frame.__pipeTableCtx;
@@ -120,6 +126,10 @@ function cellHtml(row, field) {
   if (field === 'dataStatus') {
     const cls = val === 'READY' ? 'status' : val === 'PARTIAL' ? 'warn' : '';
     return `<td class="${cls}">${esc(val)}</td>`;
+  }
+  if (field === 'weight') {
+    const copyBtn = copyIconButtonHtml({ value: val, rawValue: extractRawNumericValue(val), label: 'Weight', compact: true });
+    return `<td><span class="cell-copy-wrap">${esc(val)}${copyBtn}</span></td>`;
   }
   return `<td>${esc(val)}</td>`;
 }

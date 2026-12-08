@@ -8,10 +8,13 @@ import { applySearchResultToState, runPipeSpecSearch } from './pipespecAdapters.
 import { filterPipeSpecRows } from './pipespecFilters.js';
 import { actionFromFilterKey, createInitialPipeSpecState, reducePipeSpecState, selectedRowForId } from './pipespecState.js';
 import { renderDashboards, renderMain, renderSelectionPanels, renderTabs } from './render.js?v=unified-workbench-v1';
+import { createSearchController } from './search/searchController.js';
 import { createInitialSectionDesignerState } from './sectionDesigner/state.js';
 import { applySectionDesignerAction, ensureSectionCatalogLoaded } from './sectionDesigner/ui.js';
 import { applyTheme, loadSettings, resetSettings as resetStoredSettings, saveSettings, toggleTheme as toggleStoredTheme } from './settings/settingsStore.js';
+import { captureSessionSnapshot, restoreSessionOnBoot } from './storage/sessionRestore.js';
 import { updateUiScope } from './uiScopePatch.js';
+import { bindDelegatedCopyButtons } from './utils/copyHelper.js';
 import { applyValveCanvasPolicy } from './valveCanvasPolicy.js';
 
 const DATA_ROOT = '..';
@@ -53,6 +56,7 @@ const actions = {
     if (state.activeModule === '2D Bundle Calc') disposeBundleMain();
     state.activeModule = name;
     syncStateFromPipeSpec();
+    persistSession();
     if (name === 'Section Designer' || name === '3D Stress & Network') void ensureSectionCatalogLoaded(state, DATA_ROOT, requestRender);
     requestRender();
   },
@@ -63,6 +67,7 @@ const actions = {
     if (JSON.stringify(pipeSpecState.filters) === before && !pipeSpecState.selectedRowId) return;
     state.search = null;
     applyFilters();
+    persistSession();
     requestRender();
   },
   clearFilters() {
@@ -74,12 +79,14 @@ const actions = {
     if (state.loadedComponent !== comp) { void setComponent(comp, true); return; }
     state.search = null;
     applyFilters();
+    persistSession();
     requestRender();
   },
   selectRow(id) {
     if (pipeSpecState.selectedRowId === id) return;
     pipeSpecState = reducePipeSpecState(pipeSpecState, { type: 'SELECT_ROW', value: id });
     syncStateFromPipeSpec();
+    persistSession();
     if (state.activeModule === 'PipeSpec DB' && document.querySelector('#table-frame tbody')) {
       renderSelectionPanels(state, actions);
       applyValveCanvasPolicy(state.selectedRow);
@@ -146,21 +153,46 @@ const actions = {
     state.network3d = { ...state.network3d, ...(patch || {}) };
     requestRender();
   },
+  applySearchFacet(key, value, token) { searchController.applyFacet(key, value, token); },
+  removeSearchFacet(key) { searchController.removeFacet(key); },
+  clearSearchOnly() { void searchController.executeSearch('', false); },
 };
+
+const searchController = createSearchController({
+  state,
+  getPipeSpecState: () => pipeSpecState,
+  setPipeSpecState: (next) => { pipeSpecState = next; },
+  getLoadToken: () => loadToken,
+  bumpLoadToken: () => ++loadToken,
+  runPipeSpecSearch,
+  applySearchResultToState,
+  reducePipeSpecState,
+  applyFilters,
+  loadFamilyRows,
+  syncStateFromPipeSpec,
+  requestRender,
+  persistSession,
+});
+
+function persistSession() {
+  captureSessionSnapshot(state, pipeSpecState);
+}
 
 start().catch((error) => showFatal(error));
 
 async function start() {
   const guard = (e) => { if (e.target?.closest?.('.dimension-diagnostics,[data-dimension-diagnostics]')) e.stopPropagation(); };
   ['pointerdown', 'mousedown', 'click', 'touchstart'].forEach((t) => document.addEventListener(t, guard, true));
+  bindDelegatedCopyButtons(document);
   document.getElementById('theme-toggle-btn')?.addEventListener('click', () => actions.toggleTheme());
   state.dbIndex = await loadDbIndex({ url: DB_INDEX_URL });
   state.dbFamilies = getDbFamilies(state.dbIndex);
-  state.allRows = await loadFamilyRows(pipeSpecState.filters.component);
-  state.loadedComponent = pipeSpecState.filters.component;
-  applyFilters();
-  bindSearch();
-  requestRender();
+  await restoreSessionOnBoot({
+    state, disabledModules, createInitialPipeSpecState,
+    getPipeSpecState: () => pipeSpecState,
+    setPipeSpecState: (next) => { pipeSpecState = next; },
+    reducePipeSpecState, searchController, loadFamilyRows, applyFilters, syncStateFromPipeSpec, requestRender,
+  });
 }
 
 async function setComponent(value, force = false) {
@@ -185,6 +217,7 @@ async function setComponent(value, force = false) {
   state.loadedComponent = component;
   state.allRows = rows;
   applyFilters();
+  persistSession();
   requestRender();
 }
 
@@ -205,7 +238,11 @@ function applyFilters() {
 function syncStateFromPipeSpec() {
   state.filters = { ...pipeSpecState.filters, valveType: pipeSpecState.filters.subtype };
   state.search = pipeSpecState.searchQuery ? {
-    query: pipeSpecState.searchQuery, chips: pipeSpecState.searchChips, matchType: pipeSpecState.matchType ?? 'none',
+    query: pipeSpecState.searchQuery,
+    chips: pipeSpecState.searchChips,
+    facets: pipeSpecState.searchFacets,
+    globalCount: pipeSpecState.globalCount,
+    matchType: pipeSpecState.matchType ?? 'none',
   } : null;
   state.selectedId = pipeSpecState.selectedRowId;
   state.selectedRow = selectedRowForId(state.rows, pipeSpecState.selectedRowId);
@@ -252,41 +289,6 @@ function updateTopbarChips() {
   }
   const themeLbl = document.querySelector('#theme-toggle-btn [data-theme-label]');
   if (themeLbl) themeLbl.textContent = state.settings?.theme === 'light' ? 'Light' : 'Dark';
-}
-
-function bindSearch() {
-  const input = document.getElementById('global-search');
-  const goBtn = document.getElementById('search-go-btn');
-  if (!input) return;
-  const runSearch = async (switchTab = false) => {
-    const query = input.value.trim();
-    const token = ++loadToken;
-    if (!query) {
-      pipeSpecState = reducePipeSpecState(pipeSpecState, { type: 'CLEAR_SEARCH' });
-      applyFilters();
-    } else {
-      const probe = runPipeSpecSearch(query, []);
-      const targetComp = probe.parsed?.filters?.component;
-      if (targetComp && targetComp !== state.loadedComponent) {
-        const rows = await loadFamilyRows(targetComp);
-        if (token !== loadToken) return;
-        state.allRows = rows;
-        state.loadedComponent = targetComp;
-        pipeSpecState = reducePipeSpecState(pipeSpecState, { type: 'SET_COMPONENT', value: targetComp });
-      }
-      const res = runPipeSpecSearch(query, state.allRows);
-      pipeSpecState = applySearchResultToState(pipeSpecState, res);
-      if (!pipeSpecState.selectedRowId && res.rows[0]) pipeSpecState = reducePipeSpecState(pipeSpecState, { type: 'SELECT_ROW', value: res.rows[0].id });
-      state.rows = res.rows;
-      syncStateFromPipeSpec();
-    }
-    if (switchTab && state.activeModule !== 'PipeSpec DB') state.activeModule = 'PipeSpec DB';
-    requestRender();
-  };
-  let timer;
-  input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { void runSearch(false); }, 140); });
-  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { clearTimeout(timer); void runSearch(true); } });
-  goBtn?.addEventListener('click', () => { clearTimeout(timer); void runSearch(true); });
 }
 
 async function showFatal(error) {
