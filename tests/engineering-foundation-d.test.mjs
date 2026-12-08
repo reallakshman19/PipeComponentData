@@ -58,3 +58,20 @@ test('pressure control volume reducer resultant is area difference',()=>{
  near(q.loads.get('A')[0],2*Math.PI*(180**2-90**2)/4);
  near(q.moments.get('A')[1],0);
 });
+
+test('arbitrary contact normal and exact dependent rigid support agree with equilibrium',()=>{
+ const g={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:1000,y:0,z:0}],segments:[{id:'P',type:'PIPE',startNodeId:'A',endNodeId:'B',diameter:100,thickness:5,material:'Carbon Steel'}]};
+ const n=[0,1/Math.SQRT2,1/Math.SQRT2],settings={accelerationMmS2:[0,0,0],modulusMPa:200000,thermalStrain:0,contacts:[{nodeId:'B',normal:n,frictionCoefficient:.2}],nodeOverrides:{B:{loads:{x:500,y:-1000*n[1],z:-1000*n[2]}}}};
+ for(const linearSolver of ['dense','sparse']){
+  const r=solveSpatialFrameKernel(g,{...settings,linearSolver}),c=r.results.contact.records[0];near(c.normalReactionN,1000);near(c.frictionGlobalN[0],-200);near(c.clearanceMm,0);assert.ok(r.results.contact.converged);
+  for(const v of r.results.globalEquilibrium)near(v,0,1e-5);
+ }
+ const rigid={...g,nodes:[...g.nodes,{id:'C',x:2000,y:0,z:0}],segments:[...g.segments,{id:'R',type:'RIGID',startNodeId:'B',endNodeId:'C',meta:{massKg:0,massCenterFraction:.5}}]};
+ const r=solveSpatialFrameKernel(rigid,{accelerationMmS2:[0,0,0],modulusMPa:200000,thermalStrain:0,nodeOverrides:{C:{restraint:{z:true},loads:{z:-1000}}}});
+ near(r.results.nodeResults.C.displacement[2],0);near(r.results.nodeResults.C.reaction[2],1000);near(r.results.nodeResults.A.reaction[2],0);
+});
+test('multi-point equality and dependent spring preserve physical reactions',()=>{
+ const g={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:1000,y:0,z:0}],segments:[{id:'P',type:'PIPE',startNodeId:'A',endNodeId:'B',diameter:100,thickness:5,material:'Carbon Steel'}]};
+ const r=solveSpatialFrameKernel(g,{accelerationMmS2:[0,0,0],modulusMPa:200000,thermalStrain:0,constraints:[{id:'oblique',terms:[{nodeId:'B',dof:'y',coefficient:1},{nodeId:'B',dof:'z',coefficient:1}],value:0}],nodeOverrides:{B:{loads:{y:-500,z:-500}}}});
+ near(r.results.nodeResults.B.reaction[1],500);near(r.results.nodeResults.B.reaction[2],500);near(r.results.nodeResults.B.displacement[1]+r.results.nodeResults.B.displacement[2],0);
+});

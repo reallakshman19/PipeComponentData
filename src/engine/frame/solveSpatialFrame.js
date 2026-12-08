@@ -20,7 +20,7 @@ function normalizeMomentKeys(nodeLoads = {}, caseLoads = {}) {
 }
 
 function solvePreparedSpatialFrame(geometry, settings = {}) {
-  const warnings = ['Linear elastic 3D Euler-Bernoulli members; contact/friction is axis-aligned single-increment only; no piping code stress checks.'];
+  const warnings = ['Linear elastic 3D Euler-Bernoulli members; contact/friction uses single-increment equilibrium only; no piping code stress checks.'];
   const nodes = geometry.nodes || [];
   const segments = geometry.segments || [];
   const index = new Map(nodes.map((n, i) => [n.id, i]));
@@ -111,6 +111,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     reaction: supportReaction.slice(6 * i, 6 * i + 6),
     fixed: DOF_KEYS.filter((_, j) => fixed.has(6 * i + j)),
     springs: spring.slice(6 * i, 6 * i + 6),
+    contacts:contact.records.filter(c=>c.nodeId===n.id),
   }]));
 
   const elementResults = Object.fromEntries(els.map((e) => {
@@ -152,7 +153,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     results: {
       nodeResults, elementResults, totalMassKg: massKg,
       freeResidualMax, globalEquilibrium: balance,
-      pressureThrusts: thrust.records, contact,rigidResults:Object.fromEntries(Object.entries(solved.rigidResults??{}).map(([id,r])=>[id,{...r,mass:rigidMass[id]}])),strainEnergyNmm:workDone,
+      pressureThrusts: thrust.records, contact,constraintReactions:solved.constraintReactions??{},rigidResults:Object.fromEntries(Object.entries(solved.rigidResults??{}).map(([id,r])=>[id,{...r,mass:rigidMass[id]}])),strainEnergyNmm:workDone,
       freeDof: free.length, totalDof: nd, solverStatistics: solved.statistics,
     },
   };
