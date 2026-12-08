@@ -3,7 +3,7 @@
 ## 0. PR Mission Control
 | Mission | Source task | PR | Branch | Base | Status | Stage | Next action |
 |---|---|---|---|---|---|---|---|
-| Exact engineering selection | PipeSpec DB audit | 26 | fix/pipespec-r01-engineering-query | 180a66e0189f2a41dcffec7ec379c4bdce7880be | OPEN | 2 | R02 property resolver; R03 catalog health |
+| Exact engineering selection | PipeSpec DB audit | 26 | fix/pipespec-r01-engineering-query | 180a66e0189f2a41dcffec7ec379c4bdce7880be | OPEN | 4 | Implement R02 shared property interpretation |
 
 Handover in 60 seconds: R01 production implementation committed on PR #26; 55 independent catalog query oracles and 114 direct assertions passed against all 10,741 index rows on cbc6f3e9. Latest production candidate 75ff1b20ec79fb5543137f526fd85c22186aee8e adds source-pack parity test and facet/state corrections. Browser and Node CI completed successfully on the integrated candidate; see Stage 3 below. Source data and other calculators untouched. Highest risk: source/index parity and actual UI interaction. Next action: inspect exact-head CI; correct failures on this PR. Do not assume deployment or merge.
 
@@ -14,7 +14,7 @@ Prevent incorrect selection of nominal size, class, connection and subtype. Pres
 | Item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
 | R01 query and filtering | P0 | VALIDATED | 3 | 55 query oracles, source/index and dashboard parity; packaged browser passed |
-| R02 property resolver | P0 | NOT_STARTED | future | wafer bolting omissions |
+| R02 property resolver | P0 | IN_PROGRESS | 4 | wafer bolting omissions |
 | R03 catalog health | P0 | NOT_STARTED | future | mismatched inventory scopes |
 | R04–R07 | P1/P0 | NOT_STARTED | future | audit register |
 
@@ -28,7 +28,7 @@ Prevent incorrect selection of nominal size, class, connection and subtype. Pres
 | ISS-005 | defect | P0 | IMPLEMENTED | duplicated search and dashboard predicates | Yes |
 | ISS-006 | defect | P1 | IMPLEMENTED | compound reducer selector exposes only large size | Yes |
 | ISS-007 | defect | P0 | IMPLEMENTED | index failure silently restricts search | Yes, warning |
-| ISS-008 | defect | P0 | DEFERRED | inconsistent property units/coverage | R02 |
+| ISS-008 | defect | P0 | ACCEPTED | inconsistent property units/coverage | R02 |
 | ISS-009 | defect | P0 | DEFERRED | index coverage labelled source health, cache conflicts | R03 |
 | ISS-010 | defect | P0 | DEFERRED | handoff geometry not consumed by bundle | R06 |
 | IMP-001 | improvement | P1 | DEFERRED | family columns and native dimension semantics | R04/R05 |
@@ -60,3 +60,6 @@ Critical: (1) explicit DN/NPS conflict and impossible schedule/class return no r
 
 ### Remaining findings / next action
 RISK-001 remains investigating: rapid asynchronous manual/search races not explicitly stress-tested. Existing catalog audit reports 2,534 missing expectations, 8 geometry inconsistencies, 2 unmapped SUPPORT and 6 REDUCER rows; mobile text minimum ~10px vs 13px target. These are not evidence of an R01 regression; retain for R02/R03 and later drawing work, without source substitutions. R02: resolve wafer bolting and property units/coverage across 9 families with source provenance and negative cases; preferable to adding guessed defaults. R03: reconcile 35 packs / 10,741 records, missing expectations, inventory scopes and cache conflict behavior; preferable to hiding warnings or rewriting the index blindly. No production fix justified by passing R01 logs; no other tabs changed in this reconciliation. No merge or deployment.
+
+## Stage 4 — R02 engineering intent, before implementation
+Main unchanged; PR head dfc2b3bac6baf5ab0a85cda6c803902e35322e9f, all five exact-head workflows completed successfully (48145164642, 48145164427, 48145164494, 48145164486, 48145164381). Continue the same PR, not a parallel dependent branch. R02: one canonical fact constructor with raw value, formatted value, units, source row/column, basis, applicability; retain established native DXF slot keys and exact path attribution. Table and inspector must select active construction F2F/mass, not first non-null alternative; pitch diameter must never substitute for OD. Preserve every source-backed property (including nulls) in structured inspector and dock. Keep 43 existing drawing bindings and engineering source values intact. Add real catalog tests across 35 packs and actual browser selected-row witnesses. R03 cache/health, R04 expanded columns, R05 detailed drawing mapping, R06 solver handoff remain separate. No merge authorized.
