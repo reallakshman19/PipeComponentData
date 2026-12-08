@@ -1,6 +1,7 @@
 export function applyInferenceRules(parsed) {
   const next = { ...parsed, filters: { ...parsed.filters } };
-  if (next.filters.valveType) next.filters.component = 'VALVE';
+  if (next.filters.lineBlankType) { next.filters.component = 'LINE_BLANK'; next.filters.subtype = next.filters.lineBlankType; delete next.filters.lineBlankType; }
+  else if (next.filters.valveType) next.filters.component = 'VALVE';
   else if (next.filters.flangeType) next.filters.component = 'FLANGE';
   else if (next.filters.fittingType) next.filters.component = 'FITTING';
   else if (next.filters.reducerType) next.filters.component = 'REDUCER';
@@ -18,10 +19,10 @@ export function applyInferenceRules(parsed) {
   if (next.filters.component === 'FLANGE' && next.filters.endType === 'FLANGED') {
     delete next.filters.endType;
   }
-  if (next.filters.facing && !next.filters.endType && next.filters.component === 'VALVE') {
+  if (next.filters.facing && next.filters.facing !== 'NA' && !next.filters.endType && next.filters.component === 'VALVE') {
     next.filters.endType = 'FLANGED';
   }
-  if (next.filters.facing && next.filters.component === 'VALVE' && next.filters.endType && next.filters.endType !== 'FLANGED') {
+  if (next.filters.facing && next.filters.facing !== 'NA' && next.filters.component === 'VALVE' && next.filters.endType && next.filters.endType !== 'FLANGED') {
     next.warnings = [...next.warnings, 'Facing ignored because end type is not flanged'];
     delete next.filters.facing;
   }

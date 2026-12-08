@@ -1,6 +1,8 @@
+import { rowSizeValue } from '../pipespecFilters.js';
+
 const FAMILY_LABELS = {
   PIPE: 'Pipe', VALVE: 'Valve', FLANGE: 'Flange', FITTING: 'Fitting',
-  GASKET: 'Gasket', SUPPORT: 'Support', REDUCER: 'Reducer', OLET: 'Olet',
+  GASKET: 'Gasket', LINE_BLANK: 'Line Blank', SUPPORT: 'Support', REDUCER: 'Reducer', OLET: 'Olet',
 };
 
 export function buildDynamicSearchFacets(rows = [], parsedFilters = {}, options = {}) {
@@ -29,7 +31,7 @@ export function buildDynamicSearchFacets(rows = [], parsedFilters = {}, options 
   if (facings.length > 1 && !parsedFilters.facing) {
     groups.push({ key: 'facing', label: 'Facing', items: facings.map((it) => ({ ...it, display: it.value })) });
   }
-  const sizes = countFacet(rows, (r) => rowSizeKey(r)).sort(sortSizeFacet);
+  const sizes = countFacet(rows, (r) => rowSizeValue(r)).sort(sortSizeFacet);
   const showSizes = Boolean(!parsedFilters.nps && sizes.length > 0 && (sizes.length <= 42 || parsedFilters.subtype || parsedFilters.valveType || parsedFilters.flangeType || parsedFilters.fittingType || parsedFilters.reducerType || parsedFilters.oletType || parsedFilters.classRating || parsedFilters.schedule || options.alwaysShowSizes));
   if (showSizes) {
     groups.push({ key: 'nps', label: 'Sizes', items: sizes.map((it) => ({ ...it, display: formatNpsDisplay(it.value) })) });
@@ -57,7 +59,7 @@ export function queryTokenForFacet(key, value) {
 }
 
 function hasSubtypeFilter(f = {}) {
-  return Boolean(f.subtype || f.valveType || f.flangeType || f.fittingType || f.reducerType || f.oletType || f.supportKind);
+  return Boolean(f.subtype || f.valveType || f.flangeType || f.fittingType || f.reducerType || f.oletType || f.gasketType || f.supportKind);
 }
 function rowSizeKey(r) {
   if (r.nps) return String(r.nps);

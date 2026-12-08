@@ -2,7 +2,7 @@ const norm = (value) => String(value ?? '').trim().toUpperCase();
 const same = (a, b) => norm(a) === norm(b);
 
 export function isFacingApplicable(filters = {}) {
-  return !filters.facing || same(filters.endType, 'FLANGED');
+  return !filters.facing || !same(filters.component, 'VALVE') || !filters.endType || same(filters.endType, 'FLANGED') || same(filters.facing, 'NA');
 }
 
 export function getRowSubtype(row = {}) {
@@ -22,11 +22,13 @@ export function rowMatchesFilters(row = {}, filters = {}) {
   if (filters.fittingType && !matchFitting(row.fittingType ?? getRowSubtype(row), filters.fittingType)) return false;
   if (filters.reducerType && !same(row.reducerType ?? getRowSubtype(row), filters.reducerType)) return false;
   if (filters.oletType && !same(row.oletType ?? getRowSubtype(row), filters.oletType)) return false;
-  if (filters.endType && !same(row.endType ?? row.endConnection, filters.endType)) return false;
+  if (filters.gasketType && !same(getRowSubtype(row), filters.gasketType)) return false;
+  if (filters.supportKind && !same(getRowSubtype(row), filters.supportKind)) return false;
+  if (filters.endType && !same(canonEnd(row.endType ?? row.endConnection), canonEnd(filters.endType))) return false;
   if (filters.facing && !same(row.facing, filters.facing)) return false;
   if (filters.classRating && !same(row.classRating, stripClass(filters.classRating))) return false;
   if (filters.nps && !matchNpsFilter(row, filters.nps)) return false;
-  if (filters.dn && !same(row.dn, filters.dn)) return false;
+  if (filters.dn && (row.dn == null || Number(row.dn) !== Number(filters.dn))) return false;
   if (filters.schedule && !matchScheduleFilter(row, filters.schedule)) return false;
   return true;
 }
@@ -49,7 +51,7 @@ export function getSelectedPipeSpecRow(rows = [], selectedRowId) {
 
 export function toDashboardFilterPatch(filters = {}) {
   const subtype = filters.subtype ?? filters.valveType ?? filters.flangeType ?? filters.fittingType
-    ?? filters.reducerType ?? filters.oletType ?? null;
+    ?? filters.reducerType ?? filters.oletType ?? filters.gasketType ?? filters.supportKind ?? null;
   return {
     component: filters.component ?? null,
     subtype,
@@ -66,9 +68,9 @@ function stripClass(value) {
   return String(value ?? '').toUpperCase().replace(/^CL\s*/, '');
 }
 
-function rowSizeValue(row = {}) {
-  if (row.nps) return row.nps;
+export function rowSizeValue(row = {}) {
   if (row.largeNps && row.smallNps) return `${row.largeNps}x${row.smallNps}`;
+  if (row.nps) return row.nps;
   return row.largeNps ?? null;
 }
 
@@ -88,11 +90,23 @@ function matchFitting(actual, expected) {
   return same(expected, 'TEE') && (same(actual, 'TEE_STRAIGHT') || same(actual, 'TEE_REDUCING'));
 }
 
+function canonEnd(value) {
+  const s=norm(value).replace(/[\s_-]/g,'');
+  return ({BW:'BUTTWELD',SW:'SOCKETWELD',FLG:'FLANGED',FL:'FLANGED'})[s]||s;
+}
+function npsPart(value) {
+  const s=String(value??'').replace(/["']/g,'').replace(/^\s+|\s+$/g,'');
+  const mixed=/^(\d+)[+\s-](\d+)\/(\d+)$/.exec(s);
+  const frac=/^(\d+)\/(\d+)$/.exec(s);
+  if(mixed&&Number(mixed[3]))return Number(mixed[1])+Number(mixed[2])/Number(mixed[3]);
+  if(frac&&Number(frac[2]))return Number(frac[1])/Number(frac[2]);
+  return /^\d+(?:\.\d+)?$/.test(s)?Number(s):null;
+}
 function matchNpsFilter(row, expected) {
-  const exp = norm(expected);
-  if (same(row.nps, exp)) return true;
-  if (row.largeNps && row.smallNps && same(`${row.largeNps}x${row.smallNps}`, exp)) return true;
-  return !exp.includes('X') && same(row.largeNps, exp);
+  const parts=String(expected).split(/[x×]/i).map(npsPart);
+  if(parts.some(v=>v==null))return false;
+  if(parts.length===2)return npsPart(row.largeNps)===parts[0]&&npsPart(row.smallNps)===parts[1];
+  return parts.length===1&&(npsPart(row.nps)===parts[0]||npsPart(row.largeNps)===parts[0]);
 }
 
 function canonSchedule(value) {

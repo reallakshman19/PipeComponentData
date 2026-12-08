@@ -1,73 +1,75 @@
-import { findCanonical } from './aliases.js';
+import { findCanonicalMatch } from './aliases.js';
 import { applyInferenceRules } from './inference.js';
 import { normalizeQuery, tokenizeQuery } from './normalize.js';
 
-const CLASS_VALUES = new Set(['150', '300', '400', '600', '900', '1500', '2500']);
-const RATING_SCH_VALUES = new Set(['3000', '6000']);
-const SIZE_TOKEN_RE = /^(?:\d+(?:\.\d+)?|\d+\+\d+\/\d+|\d+(?:\+\d+\/\d+)?x\d+(?:\+\d+\/\d+)?)$/;
+const SIZE = String.raw`(?:\d+\+\d+\/\d+|\d+(?:\.\d+)?)`;
+const TYPE_FAMILIES = { valveType:'VALVE', flangeType:'FLANGE', fittingType:'FITTING', reducerType:'REDUCER', oletType:'OLET', gasketType:'GASKET', supportKind:'SUPPORT', lineBlankType:'LINE_BLANK' };
+const CLASS_VALUES = new Set(['150','300','400','600','900','1500','2500','3000','6000']);
 
 export function parseEngineeringSearch(query) {
   const normalized = normalizeQuery(query);
-  const tokens = tokenizeQuery(query);
-  let parsed = { raw: String(query ?? ''), normalized, filters: {}, tokens, warnings: [], unmatched: [] };
-  assignAliasFilters(parsed);
-  assignNumericFilters(parsed, tokens, normalized);
-  parsed = applyInferenceRules(parsed);
-  parsed.unmatched = collectUnmatched(tokens, parsed.filters);
-  return parsed;
-}
+  let parsed = { raw: String(query ?? ''), normalized, filters: {}, tokens: tokenizeQuery(query), warnings: [], unmatched: [] };
+  let remaining = normalized;
+  const consume = (re, fn) => { remaining = remaining.replace(re, (...args) => { fn(...args); return ' '; }).replace(/\s+/g,' ').trim(); };
+  const set = (key, value) => {
+    if (parsed.filters[key] != null && String(parsed.filters[key]) !== String(value)) {
+      parsed.warnings.push('Conflicting '+key+' values: '+parsed.filters[key]+' / '+value);
+      parsed.conflicting = true;
+    } else parsed.filters[key] = value;
+  };
+  // Explicit numeric roles are consumed before any bare numeric alias can see them.
+  consume(/\bDN\s*(\d+)\b/g, (_,v)=>set('dn', Number(v)));
+  consume(new RegExp('\\b(?:NPS\\s*)?('+SIZE+')"?x('+SIZE+')"?','g'), (_,a,b)=>set('nps', a+'x'+b));
+  consume(new RegExp('\\bNPS\\s*('+SIZE+')"?|\\b('+SIZE+')\\s*(?:"|INCH\\b|IN\\b)','g'), (_,a,b)=>set('nps',a||b));
+  consume(/\b(?:SCH|SCHEDULE)\s*([0-9]+[A-Z]*|XXS|XS|STD)\b/g, (_,v)=>set('schedule',v));
+  const ratings=[];
+  consume(/\b(?:CLASS|CL)\s*(\d+)\b|\b(\d+)\s*(?:#|LB\b)/g, (_,a,b)=>ratings.push(a||b));
 
-function assignAliasFilters(parsed) {
-  const fields = ['component', 'valveType', 'flangeType', 'fittingType', 'reducerType', 'oletType', 'gasketType', 'supportKind', 'endType', 'facing', 'classRating', 'schedule'];
-  for (const field of fields) {
-    const value = findCanonical(field, parsed.normalized);
-    if (value) parsed.filters[field] = value;
-  }
-  const hasTokenFl = parsed.tokens.includes('FL');
-  const explicitOther = /\b(?:FLANGE|FLANGED|FLG|VALVE|PIPE|FITTING|REDUCER|OLET|GASKET|SUPPORT|GATE|GLOBE|BALL|CONTROL|CHECK|WN|SO|BLIND)\b/.test(parsed.normalized);
-  if (hasTokenFl && !explicitOther) {
-    delete parsed.filters.component;
-    delete parsed.filters.endType;
-    parsed.ambiguousComponents = ['VALVE', 'FLANGE'];
-  }
-}
-
-function assignNumericFilters(parsed, tokens, normalized) {
-  const dn = normalized.match(/\bDN\s*(\d+)\b/);
-  if (dn) parsed.filters.dn = Number(dn[1]);
-
-  const compound = normalized.match(/\b(\d+(?:\+\d+\/\d+)?)"?x(\d+(?:\+\d+\/\d+)?)(?:"|\b)/);
-  if (compound) {
-    parsed.filters.nps = `${compound[1]}x${compound[2]}`;
-  } else {
-    const explicitNps = normalized.match(/\bNPS\s*(\d+(?:\+\d+\/\d+|\.\d+)?)\b/) ||
-      normalized.match(/\b(\d+(?:\+\d+\/\d+|\.\d+)?)\s*(?:"|IN|INCH)/);
-    if (explicitNps) parsed.filters.nps = explicitNps[1];
-  }
-
-  const oletCls = normalized.match(/\b(?:CL|CLASS)?\s*(3000|6000)(?=\s*(?:#|LB\b)|\b)/);
-  if (oletCls) parsed.filters.schedule = oletCls[1];
-
-  const anyCls = normalized.match(/\b(?:CL|CLASS)\s*(\d+)\b/) || normalized.match(/\b(\d+)\s*(?:#|LB\b)/);
-  if (anyCls && !oletCls) parsed.filters.classRating = anyCls[1];
-
-  const anySch = !parsed.filters.schedule && normalized.match(/\b(?:SCH|SCHEDULE)\s*([0-9]+[A-Z]*)\b/);
-  if (anySch) parsed.filters.schedule = anySch[1];
-
-  if (!parsed.filters.nps) {
-    const skipAngle = new Set([
-      ...(parsed.filters.fittingType?.includes('90') ? ['90'] : []),
-      ...(parsed.filters.fittingType?.includes('45') ? ['45'] : []),
-    ]);
-    const size = tokens.find((t) => SIZE_TOKEN_RE.test(t) && !CLASS_VALUES.has(t) && !RATING_SCH_VALUES.has(t) && !skipAngle.has(t));
-    if (size) parsed.filters.nps = size;
-  }
-}
-
-function collectUnmatched(tokens, filters) {
-  const used = new Set(Object.values(filters).map(String));
-  return tokens.filter((t) => {
-    const bare = t.replace(/"$/, '');
-    return !used.has(t) && !used.has(bare) && !CLASS_VALUES.has(bare) && !RATING_SCH_VALUES.has(bare) && !/^DN\d+$/.test(t);
+  const match = (field, text=remaining) => findCanonicalMatch(field,text);
+  const remove = alias => {
+    if (!alias) return;
+    const escaped=alias.replace(/[.*+?^$(){}|[\]\\]/g,'\\$&');
+    remaining=(' '+remaining+' ').replace(new RegExp(' '+escaped+' ','g'),' ').trim();
+  };
+  const comp = match('component');
+  const typeCandidates=Object.entries(TYPE_FAMILIES).flatMap(([key,family])=>{
+    const m=match(key);return m?[{...m,key,family}]:[];
   });
+  // Explicit family wins except short FL/FLG, which may describe a valve end.
+  const explicit=comp && !['FL','FLG'].includes(comp.alias);
+  const eligible=typeCandidates.filter(m=>!explicit||m.family===comp.canonical||(comp.canonical==='FITTING'&&m.family==='REDUCER'));
+  const type=eligible.sort((a,b)=>b.len-a.len)[0];
+  if(type){
+    set(type.key,type.canonical);set('component',type.family);remove(type.alias);
+  }
+  if(comp){
+    if(!type && comp.alias==='FL'){
+      parsed.ambiguousComponents=['VALVE','FLANGE'];
+      remove(comp.alias);
+    }else if(!type || explicit || type.family==='FLANGE'){
+      if(!type)set('component',comp.canonical);
+      remove(comp.alias);
+    }
+  }
+  if(parsed.filters.component==='FITTING' && parsed.filters.fittingType==='REDUCER'){
+    delete parsed.filters.fittingType;parsed.filters.component='REDUCER';
+  }
+  for(const field of ['endType','facing','schedule']){
+    const m=match(field);if(m){set(field,m.canonical);remove(m.alias);}
+  }
+  // Bare ratings preserve the established shorthand. DN and NPS were already consumed.
+  for(const token of remaining.split(' '))if(CLASS_VALUES.has(token)){ratings.push(token);remove(token);}
+  for(const rating of ratings){
+    if(['3000','6000'].includes(rating) && (!parsed.filters.component || ['OLET','FITTING'].includes(parsed.filters.component))){
+      set('schedule',rating);
+    }else set('classRating',rating);
+  }
+  if(!parsed.filters.nps){
+    const bare=remaining.split(' ').find(t=>new RegExp('^'+SIZE+'$').test(t));
+    if(bare){set('nps',bare);remove(bare);}
+  }
+  parsed=applyInferenceRules(parsed);
+  parsed.unmatched=remaining.split(' ').filter(Boolean);
+  if(parsed.unmatched.length && Object.keys(parsed.filters).length)parsed.warnings.push('Uninterpreted query text: '+parsed.unmatched.join(' '));
+  return parsed;
 }

@@ -2,16 +2,12 @@ import { parseEngineeringSearch } from './parser.js';
 import { queryTokenForFacet } from './searchFacets.js';
 import { loadRuntimeSearchIndex } from './searchIndexLoader.js';
 
-const COMP_WORD_RE = /\b(?:VALVE|VALVES|VLV|PIPE|PIPES|FLANGE|FLANGES|FLG|FITTING|FITTINGS|FIT|GASKET|GASKETS|GSK|SUPPORT|SUPPORTS|SUP|REDUCER|REDUCERS|RED|OLET|OLETS)\b/gi;
 const SUBTYPE_KEYS = ['subtype', 'valveType', 'flangeType', 'fittingType', 'reducerType', 'oletType', 'gasketType', 'supportKind'];
 
 export function mergeSearchQuery(currentQuery, facetKey, facetToken) {
   let base = String(currentQuery ?? '').trim();
   if (!base) return String(facetToken ?? '').trim();
-  if (facetKey === 'component') {
-    base = base.replace(COMP_WORD_RE, '').replace(/\s+/g, ' ').trim();
-    return base ? `${facetToken} ${base}`.trim() : String(facetToken ?? '').trim();
-  }
+  base = removeFacetFromQuery(base, facetKey);
   const cleanTok = String(facetToken ?? '').trim();
   if (!cleanTok) return base;
   return `${base} ${cleanTok}`.replace(/\s+/g, ' ').trim();
@@ -33,7 +29,7 @@ export function removeFacetFromQuery(currentQuery, facetKey) {
   }
   const tokens = [];
   if (nextFilters.component) tokens.push(nextFilters.component);
-  for (const k of SUBTYPE_KEYS.slice(1)) {
+  for (const k of SUBTYPE_KEYS) {
     if (nextFilters[k]) tokens.push(queryTokenForFacet('subtype', nextFilters[k]));
   }
   if (nextFilters.endType) tokens.push(nextFilters.endType);
@@ -46,6 +42,7 @@ export function removeFacetFromQuery(currentQuery, facetKey) {
 }
 
 export function createSearchController(ctx) {
+  let timer;
   const { state, getPipeSpecState, setPipeSpecState, getLoadToken, bumpLoadToken, runPipeSpecSearch, applySearchResultToState, reducePipeSpecState, applyFilters, loadFamilyRows, syncStateFromPipeSpec, requestRender, persistSession } = ctx;
 
   async function executeSearch(rawQuery, switchTab = false) {
@@ -64,17 +61,20 @@ export function createSearchController(ctx) {
     }
 
     const indexRows = await loadRuntimeSearchIndex().catch(() => []);
+    const indexUnavailable = !indexRows.length;
     if (token !== getLoadToken()) return;
 
+    state.searchWarning = indexUnavailable ? 'Global search index unavailable; results limited to loaded catalog data.' : '';
     const pool = indexRows.length ? indexRows : state.allRows;
     const globalRes = runPipeSpecSearch(query, pool, { disableFallback: indexRows.length > 0 });
     const targetComp = pickTargetComponent(globalRes, state.loadedComponent);
 
-    if (targetComp && targetComp !== state.loadedComponent) {
+    if (targetComp && (targetComp !== state.loadedComponent || state.loadingComponent)) {
       const rows = await loadFamilyRows(targetComp);
       if (token !== getLoadToken()) return;
       state.allRows = rows;
       state.loadedComponent = targetComp;
+      state.loadingComponent = null;
       setPipeSpecState(reducePipeSpecState(getPipeSpecState(), { type: 'SET_COMPONENT', value: targetComp }));
     }
 
@@ -89,6 +89,10 @@ export function createSearchController(ctx) {
       globalCount: globalRes.rows.length,
     };
 
+    if (indexUnavailable && targetComp) {
+      mergedRes.globalCount = familyRes.rows.length;
+      mergedRes.facets = familyRes.facets;
+    }
     let nextSpec = applySearchResultToState(getPipeSpecState(), mergedRes);
     if (!nextSpec.selectedRowId && familyRes.rows[0]) {
       nextSpec = reducePipeSpecState(nextSpec, { type: 'SELECT_ROW', value: familyRes.rows[0].id });
@@ -105,7 +109,6 @@ export function createSearchController(ctx) {
     const input = document.getElementById('global-search');
     const goBtn = document.getElementById('search-go-btn');
     if (!input) return;
-    let timer;
     input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { void executeSearch(input.value, false); }, 130); });
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { clearTimeout(timer); void executeSearch(input.value, true); } });
     goBtn?.addEventListener('click', () => { clearTimeout(timer); void executeSearch(input.value, true); });
@@ -123,7 +126,7 @@ export function createSearchController(ctx) {
     void executeSearch(next, false);
   }
 
-  return { executeSearch, bindInput, applyFacet, removeFacet };
+  return { executeSearch, bindInput, applyFacet, removeFacet, cancelPending: () => clearTimeout(timer) };
 }
 
 function pickTargetComponent(globalRes, loadedComponent) {

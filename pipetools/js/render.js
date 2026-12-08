@@ -8,7 +8,7 @@ import { renderNetwork3dMain, renderNetwork3dStrip } from './network3d/ui.js';
 import { renderReportsMain, renderReportsStrip } from './reports/ui.js';
 import { bindPipeSpecDetailActions } from './pipespecDetailActions.js';
 import { initMobileViewBridge, syncMobileChromeState } from './mobileViewBridge.js';
-import { filterPipeSpecRows, getDashboardCounts } from './pipespecFilters.js';
+import { filterPipeSpecRows, getDashboardCounts, rowSizeValue } from './pipespecFilters.js';
 import { renderPipeSpecInspector } from './pipespecInspector.js';
 import { displayNps, highlightSelectedTableRow, prettyType, renderPipeSpecTablePanel, subtypeOf } from './pipespecTableView.js';
 import { bindSearchStripActions, buildQuickSizePillsHtml, renderSearchStrip } from './search/searchStripView.js';
@@ -113,14 +113,14 @@ function configStrip(state, family) {
   const fields = [['End', 'endType'], ['Facing', 'facing'], ['Class', 'classRating'], ['Schedule', 'schedule'], ['Size', 'nps']]
     .filter(([, key]) => family?.availableFilters?.includes(key));
   const html = fields.map(([label, key]) => filterGroup(state, label, key)).join('');
-  const hasFilter = Boolean(state.filters.subtype || state.filters.endType || state.filters.facing || state.filters.classRating || state.filters.nps || state.filters.schedule);
+  const hasFilter = Boolean(state.filters.subtype || state.filters.endType || state.filters.facing || state.filters.classRating || state.filters.nps || state.filters.dn || state.filters.schedule);
   const clearBtn = hasFilter ? '<button class="seg-btn" type="button" data-clear-filters="true">Clear filters</button>' : '';
   return html ? `<section class="strip filter-strip"><div class="strip-title">Filters</div><div class="segment-row">${html}${clearBtn}</div></section>` : '';
 }
 
 function filterGroup(state, label, key) {
   const selected = state.filters[key];
-  const scopedRows = key === 'nps' ? filterPipeSpecRows(state.allRows, { ...state.filters, nps: null }) : state.allRows;
+  const scopedRows = key === 'nps' ? filterPipeSpecRows(state.allRows, { ...state.filters, nps: null, dn: null }) : state.allRows;
   const values = fieldValues(scopedRows.length ? scopedRows : state.allRows, key);
   if (key === 'nps') {
     const options = values.map((value) => `<option value="${esc(value)}" ${String(selected) === String(value) ? 'selected' : ''}>NPS ${esc(displayValue(key, value))}</option>`).join('');
@@ -199,12 +199,12 @@ function fieldValues(rows, key) { return [...new Set(rows.map((row) => valueForF
 function valueForFilter(row, key) {
   if (key === 'subtype') return subtypeOf(row);
   if (key === 'endType') return row.endType ?? row.endConnection;
-  if (key === 'nps') return row.nps ?? row.largeNps;
+  if (key === 'nps') return rowSizeValue(row);
   if (key === 'schedule') return row.schedule ?? row.largeSchedule ?? row.scheduleOrRating;
   return row[key];
 }
 function itemLabel(row) { return `${row.componentType ?? row.component ?? 'Component'}${subtypeOf(row) ? ` / ${subtypeOf(row)}` : ''}`; }
-function displayValue(key, value) { return key === 'classRating' ? `CL ${value}` : key === 'nps' ? displayNps(value) : prettyType(value); }
+function displayValue(key, value) { return key === 'classRating' ? `CL ${value}` : key === 'nps' ? String(value).split('x').map(displayNps).join(' × ') : prettyType(value); }
 function subtypeTitle(family) { return ({ VALVE: 'Valve Type', FLANGE: 'Flange Type', FITTING: 'Fitting Type', GASKET: 'Gasket Type', LINE_BLANK: 'Blank Type', SUPPORT: 'Support Type', REDUCER: 'Reducer Type', OLET: 'Olet Type' }[family]) ?? 'Type'; }
 function sortValues(a, b) {
   const [na, nb] = [parseNpsNumber(a), parseNpsNumber(b)];
