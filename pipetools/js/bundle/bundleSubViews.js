@@ -55,7 +55,7 @@ export function renderRackSubView(state, solved) {
     return `<tr data-rack-row-id="${row.id}">
       <td class="sticky-col">${idx + 1}</td>
       <td><input type="number" step="any" data-rack-field="temp" value="${esc(row.temp)}" style="width:72px"></td>
-      <td><select data-rack-field="mat" style="max-width:140px">${opts(mats, row.mat, (m) => m.slice(0, 22))}</select></td>
+      <td><select data-rack-field="mat" style="max-width:140px">${opts([...new Set([...mats,row.mat])], row.mat, (m) => m.slice(0, 22))}</select></td>
       <td><select data-rack-field="nps">${opts(npsList, row.nps)}</select></td>
       <td><select data-rack-field="sch">${opts(scheduleListForNps(row.nps,state.pipeCatalogRows), row.sch)}</select></td>
       <td>${num(out.od, 1)}</td><td>${num(out.thk, 2)}</td>

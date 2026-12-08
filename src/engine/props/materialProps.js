@@ -105,7 +105,7 @@ export function resolveMaterialProperties(material = 'Carbon Steel', tOperateF =
   if([modulusBasis,expansionBasis].includes('FAMILY_SCREENING'))warnings.push(`Material ${requestedMaterial}: existing family screening table; exact grade/edition not independently established.`);
   if(eOp===null)warnings.push('Elastic modulus unavailable; supply a positive explicit value or sourced curve.');
   if(expansionInPer100ft===null)warnings.push('Differential thermal expansion unavailable; supply explicit value or sourced curve.');
-  const referenceE = finite(options.referenceModulusPsi) ?? (repoE?interpolateMaterialTable(MATERIAL_MODULUS,key,inst,1e6):interpolateCurve(modulusCurve,70,'unavailable'));
+  const referenceE = finite(options.referenceModulusPsi) ?? (repoE?interpolateMaterialTable(MATERIAL_MODULUS,key,inst,1e6):inst===null?null:interpolateCurve(modulusCurve,inst,'unavailable'));
   return {
     materialKey: key ?? requestedMaterial, requestedMaterial,modulusTableKey:repoE?key:null,expansionTableKey:repoExp?expansionKey??null:null,
     E_psi: eOp, E_MPa: eOp===null?null:eOp * PSI_TO_MPA,

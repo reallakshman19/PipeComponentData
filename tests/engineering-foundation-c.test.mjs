@@ -425,3 +425,12 @@ test('IR B3 G4: half mechanical endpoint scales rigid weight, pressure state and
  assert.equal(r.status,'CALCULATED');near(r.results.caseMechanicalFactor,.5);near(r.results.caseThermalFactor,0);near(r.results.elementResults.P.pressure.internalMPa,5);near(r.results.rigidResults.R.mass.force[2],-50);near(r.results.totalMassKg,10);
  near(r.results.rigidResults.R.forceAtRootN[2],-50);near(r.results.rigidResults.R.momentAtRootNmm[1],5000);near(r.results.elementResults.P.thermalStrain,0);assert.ok(r.results.globalEquilibrium.every(v=>Math.abs(v)<1e-5));
 });
+
+import {calculateLegacyLoopInputs} from '../spl2-bundle/js/spl2/spl2_loop_view.js';
+test('IR B3 G5: standalone loop caller uses installation modulus and differential expansion with no fixed hot ratio',()=>{
+ const s={material:'Carbon steels, C ≤ 0.3%',tempF:300,installF:200,nps:'10',schedule:'STD',S:325,G:80,H:25,W:15,SA:27000};
+ const r=calculateLegacyLoopInputs(s);assert.equal(r.valid,true);near(r.props.referenceE_psi,28.8e6);near(r.props.expansionInPer100ft,1.82-.99);near(r.result.Fhot/r.result.Fx,28.3/28.8);
+ const zero=calculateLegacyLoopInputs({...s,tempF:200});assert.equal(zero.valid,true);near(zero.result.Fx,0);near(zero.result.Fhot,0);
+ assert.equal(calculateLegacyLoopInputs({...s,material:'Unknown alloy'}).valid,false);
+ const family=resolveMaterialProperties('Carbon Steel',300,200,{rangePolicy:'unavailable'});near(family.referenceE_psi,28.8e6);
+});

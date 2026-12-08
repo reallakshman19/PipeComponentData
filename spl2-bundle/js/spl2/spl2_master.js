@@ -1,3 +1,4 @@
+import {renderLegacyLoop} from './spl2_loop_view.js';
 import { SPL2_DB } from './spl2_database.js';
 import { calcLoopFromSpreadsheet } from './spl2_loop_algo.js';
 import { RackSectionCanvas, RackPlanCanvas } from './spl2_rack_canvas.js';
@@ -417,79 +418,7 @@ function convertOut(val, type, isSI) {
 /* ============================
    LOOP CALCULATIONS
 ============================ */
-function calculateLoop() {
-    const isSI = !!(document.getElementById('global_inp_units') && document.getElementById('global_inp_units').value === 'SI');
-
-    const rawTemp = parseFloat(document.getElementById('loop_inp_temp').value);
-    const tempF = convertInp(rawTemp, 'temp', isSI);
-    const nps = document.getElementById('loop_inp_nps').value;
-    const sch = document.getElementById('loop_inp_sch').value;
-    const mat = document.getElementById('loop_inp_mat').value;
-
-    const rawSA = parseFloat(document.getElementById('loop_inp_stress').value) || 27000;
-    const SA = convertInp(rawSA, 'stress', isSI);
-
-    const ec = interpolateValue(SPL2_DB.modulus, mat, tempF);
-    document.getElementById('loop_out_ec').textContent = ec ? convertOut(ec, 'mod', isSI).toFixed(2) : 'NO DATA';
-
-    const expMatKey = Object.keys(SPL2_DB.expansion.values).find(k => k.toLowerCase().includes(mat.substring(0, 10).toLowerCase())) || "Austenitic Stainless Steels 18Cr-8Ni";
-    const exp_rate = interpolateValue(SPL2_DB.expansion, expMatKey, tempF); // in/100ft
-    document.getElementById('loop_out_exp').textContent = exp_rate ? convertOut(exp_rate, 'exp', isSI).toFixed(3) : 'NO DATA';
-
-    const d_mm = SPL2_DB.pipe_schedules[nps]?.od_in || 0;
-    const d_in = d_mm / 25.4;
-    document.getElementById('loop_out_d').textContent = convertOut(d_in, 'lenSm', isSI).toFixed(3);
-
-    const t_mm = SPL2_DB.pipe_schedules[nps]?.schedules[sch] || 0;
-    const t_in = t_mm / 25.4;
-    document.getElementById('loop_out_t').textContent = convertOut(t_in, 'lenSm', isSI).toFixed(3);
-
-    if (!ec || !exp_rate || !d_in || !t_in) return;
-
-    const d_inner = d_in - (2 * t_in);
-    const I = (Math.PI / 64) * (Math.pow(d_in, 4) - Math.pow(d_inner, 4));
-    document.getElementById('loop_out_i').textContent = convertOut(I, 'inertia', isSI).toFixed(2);
-
-    const r_in = d_in * 1.5; // Bend radius 1.5D
-    const rawS = parseFloat(document.getElementById('loop_inp_s').value) || 0;
-    const rawG = parseFloat(document.getElementById('loop_inp_g').value) || 0;
-    const rawH = parseFloat(document.getElementById('loop_inp_h').value) || 0;
-    const rawW = parseFloat(document.getElementById('loop_inp_w').value) || 0;
-
-    const S = convertInp(rawS, 'lenLg', isSI);
-    const G = convertInp(rawG, 'lenLg', isSI);
-    const H = convertInp(rawH, 'lenLg', isSI);
-    const W = convertInp(rawW, 'lenLg', isSI);
-
-    // Update canvas if exists
-    if (window.loopCanvas) window.loopCanvas.updateDims(S, G, H, W, { nps, sch, tempF, mat });
-
-    // Exact Excel Logic Integration
-    const E_msi = ec || 29.0;
-    const e_100ft = exp_rate || 0;
-    const res = calcLoopFromSpreadsheet(S, G, H, W, d_in, t_in, E_msi, e_100ft, SA);
-
-    document.getElementById('loop_out_beta').textContent = res.beta.toFixed(2);
-    document.getElementById('loop_out_l').textContent = convertOut(res.L_total, 'lenLg', isSI).toFixed(2);
-    document.getElementById('loop_out_ds').textContent = convertOut(res.delta_Lx, 'lenSm', isSI).toFixed(2);
-
-    document.getElementById('loop_out_fx').textContent = convertOut(res.Fx, 'force', isSI).toLocaleString(undefined, { maximumFractionDigits: 0 });
-    document.getElementById('loop_out_fhot').textContent = convertOut(res.Fhot, 'force', isSI).toLocaleString(undefined, { maximumFractionDigits: 0 });
-    document.getElementById('loop_out_fz').textContent = convertOut(res.Fz, 'force', isSI).toLocaleString(undefined, { maximumFractionDigits: 0 });
-
-    document.getElementById('loop_out_stress_a').textContent = convertOut(res.Sa, 'stress', isSI).toLocaleString(undefined, { maximumFractionDigits: 0 });
-    document.getElementById('loop_out_stress_b').textContent = convertOut(res.Sb, 'stress', isSI).toLocaleString(undefined, { maximumFractionDigits: 0 });
-
-    const statusEl = document.getElementById('loop_out_status');
-    if (res.status === "PASS") {
-        statusEl.textContent = 'PASS';
-        statusEl.style.color = 'var(--green-ok)';
-    } else {
-        statusEl.textContent = 'FAIL';
-        statusEl.style.color = 'var(--red-error)';
-    }
-}
-
+function calculateLoop() { renderLegacyLoop({document,window,convertInp,convertOut}); }
 
 /* ============================
    PIPE RACK LOAD
