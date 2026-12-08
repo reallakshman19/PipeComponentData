@@ -33,6 +33,7 @@ export function translateWrench(w, pointMm) {
 
 export function fromFrameReaction(frameResult, geometry, nodeId) {
   if(!frameResult||frameResult.status&&frameResult.status!=='CALCULATED'||frameResult.results?.contactConverged===false)throw Error('Complete frame reaction unavailable for requested full-load state.');
+  if(frameResult?.results?.sustainedBasis?.method==='FROZEN_OPERATING_TANGENT')throw Error('Incremental frozen support results are not physical nozzle operating reactions.');
   const n = geometry?.nodes?.find((node) => node.id === nodeId);
   const r = frameResult?.nodeResults?.[nodeId] ?? frameResult?.results?.nodeResults?.[nodeId];
   if (!n || !isVec(r?.reaction, 6)) throw new Error(`Spatial reaction unavailable at ${nodeId}.`);
@@ -85,6 +86,7 @@ export function toNozzleLoads(wrench, pointMm, orientation) {
  */
 export function fromFrameMemberEnd(frame,geometry,memberId,end){
   if(!frame||frame.status!=='CALCULATED'||frame.results?.contactConverged===false)throw Error('Complete frame member end unavailable.');
+  if(frame?.results?.sustainedBasis?.method==='FROZEN_OPERATING_TANGENT')throw Error('Incremental frozen support results are not physical nozzle member-end loads.');
   if(!['START','END'].includes(end))throw Error('Select START or END of a physical member.');
   const source=geometry?.segments?.find(s=>s.id===memberId);
   if(!source)throw Error('Source member not found: '+memberId);

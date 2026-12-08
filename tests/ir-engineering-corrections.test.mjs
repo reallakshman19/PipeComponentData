@@ -524,3 +524,14 @@ test('project storage failure preserves in-memory inputs and subsequent save rou
   const html=renderProjectPanel({network3d:next},next.project.geometry);
   assert.match(html,/Export project file/);assert.match(html,/Add node/);assert.match(html,/Add member/);
 });
+
+test('optional common reference modulus reanalysis retains physical load states and uses explicit comparison source',()=>{
+  const g=pressureGeom(true);
+  const r=projectPressure(g,[{id:'S',kind:'SUSTAINED'},{id:'O',kind:'OPERATING'}],
+    [{id:'D',category:'DISPLACEMENT',caseId:'O',referenceCaseId:'S',referenceModulusMPa:180000,referenceModulusSource:'Independent comparison input'}]);
+  near(r.results.frames.O.results.elementResults.P.E_MPa,200000);
+  near(r.results.referenceAnalyses.D.frames.O.results.elementResults.P.E_MPa,180000);
+  near(r.results.combinations.D.records.P.stressMPa,180);
+  assert.equal(r.results.combinations.D.records.P.referenceModulusBasis.method,'COMMON_MODULUS_REANALYSIS');
+  assert.equal(r.results.combinations.D.records.P.status,'PARTIAL');
+});

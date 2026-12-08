@@ -186,7 +186,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
     results: {
       nodeResults, elementResults, totalMassKg: massKg,loadCase:settings.loadCase??'OPERATING', strainEnergyNmm,springEnergyNmm,externalNodalWorkNmm:workDone,contactResults:contact?Object.fromEntries(contact.records.map(c=>[c.nodeId,c])):{},contactHistory:contact?.contactHistory??null,contactConverged:contact?.converged??null,appliedLoadFactors:{mechanicalFactor:factors.m,thermalFactor:factors.t},contactSpringEnergyNmm:contact?.springEnergy??0,
       freeResidualMax, globalEquilibrium: balance,
-      pressureThrusts: thrust.records,
+      pressureThrusts: thrust.records.map(t=>({...t,forceN:t.forceN.map(v=>v*factors.m),loadFactor:factors.m})),
       freeDof: free.length, totalDof: nd, solverStatistics: solved.statistics,
     },
   };

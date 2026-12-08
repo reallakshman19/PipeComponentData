@@ -72,9 +72,10 @@ export function resolveSegmentMechanics(seg, L, settings = {}) {
   const tOp=meta.tOperateF??(meta.tOperateC!=null?cToF(meta.tOperateC):meta.tOperate)??settings.tOperateF??(settings.tOperateC!=null?cToF(settings.tOperateC):settings.tOperate)??70;
   const tInst=meta.tInstallF??(meta.tInstallC!=null?cToF(meta.tInstallC):meta.tInstall)??settings.tInstallF??(settings.tInstallC!=null?cToF(settings.tInstallC):settings.tInstall)??70;
   const th = resolveMaterialThermalProps(seg.material || settings.material || 'Carbon Steel', tOp, tInst);
-  const E = meta.modulusMPa ?? settings.modulusMPa ?? th?.E_MPa;
+  const referenceE=settings.comparisonModulusMPa;
+  const E = referenceE ?? meta.modulusMPa ?? settings.modulusMPa ?? th?.E_MPa;
   const poisson = Number(meta.poisson ?? settings.poisson ?? 0.3);
-  const G = Number(meta.shearModulusMPa ?? settings.shearModulusMPa ?? (E / (2 * (1 + poisson))));
+  const G = Number(referenceE!=null?E/(2*(1+poisson)):meta.shearModulusMPa ?? settings.shearModulusMPa ?? (E / (2 * (1 + poisson))));
   const strain = settings.loadCase==='MECHANICAL_ONLY'?0:(meta.thermalStrain ?? settings.thermalStrain ?? th?.thermalStrain);
   const fitting=resolveFittingMechanics(seg,sec,settings);
   const flex=fitting.inPlaneFlexibility;
@@ -83,5 +84,5 @@ export function resolveSegmentMechanics(seg, L, settings = {}) {
   }
   const pressure=resolvePressureState(seg,sec,E,poisson,settings);
   const body=resolveBodyStiffness(seg,settings,{EA:E*sec.A*sec.factor,EIy:E*sec.I*sec.factor/fitting.outOfPlaneFlexibility,EIz:E*sec.I*sec.factor/fitting.inPlaneFlexibility,GJ:G*sec.J*sec.factor/fitting.torsionalFlexibility});
-  return { sec,E,G,strain,flex,EA:body.EA,EI:body.EIz,EIy:body.EIy,EIz:body.EIz,GJ:body.GJ,bodyStiffnessBasis:body.basis,fitting,mass,pressure, thermalBasis:{tOperateF:tOp,tInstallF:tInst,material:seg.material??settings.material??'Carbon Steel',modulusBasis:meta.modulusMPa!=null||settings.modulusMPa!=null?'EXPLICIT':th?.basis,expansionBasis:meta.thermalStrain!=null||settings.thermalStrain!=null?'EXPLICIT':th?.basis,modulusTableKey:th?.modulusTableKey,expansionTableKey:th?.expansionTableKey} };
+  return { sec,E,G,strain,flex,EA:body.EA,EI:body.EIz,EIy:body.EIy,EIz:body.EIz,GJ:body.GJ,bodyStiffnessBasis:body.basis,fitting,mass,pressure, thermalBasis:{tOperateF:tOp,tInstallF:tInst,material:seg.material??settings.material??'Carbon Steel',modulusBasis:referenceE!=null?'EXPLICIT_REFERENCE_REANALYSIS':meta.modulusMPa!=null||settings.modulusMPa!=null?'EXPLICIT':th?.basis,expansionBasis:meta.thermalStrain!=null||settings.thermalStrain!=null?'EXPLICIT':th?.basis,modulusTableKey:th?.modulusTableKey,expansionTableKey:th?.expansionTableKey} };
 }

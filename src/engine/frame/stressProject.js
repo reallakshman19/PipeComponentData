@@ -73,12 +73,19 @@ function checkFrame(frame){
   return frame.results.elementResults;
 }
 export function solveStressProjectKernel({geometry,project={}}={}){
-  const {frames,caseKinds,warnings}=solveProjectCases(geometry,project),combinations=Object.create(null);
+  const {frames,caseKinds,warnings}=solveProjectCases(geometry,project),combinations=Object.create(null),referenceAnalyses=Object.create(null);
   for(const c of project.combinations??[]){
     if(!id(c?.id)||Object.hasOwn(combinations,c.id)){warnings.push('Duplicate or missing combination ID.');continue;}
     const records=Object.create(null);
     try{
-      const a=checkFrame(frames[c.caseId]),b=c.referenceCaseId?checkFrame(frames[c.referenceCaseId]):null;
+      let comparisonFrames=frames;
+      if(c.referenceModulusMPa!=null){
+        if(c.category!=='DISPLACEMENT'||!positive(c.referenceModulusMPa)||!id(c.referenceModulusSource))throw Error('Reference modulus reanalysis requires displacement category, positive modulus and explicit source.');
+        const basis={...project,frameSettings:{...project.frameSettings,comparisonModulusMPa:c.referenceModulusMPa},cases:project.cases.map(k=>({...k,settings:{...k.settings,...(k.kind==='HISTORY'?{}:{comparisonModulusMPa:c.referenceModulusMPa})}}))};
+        const ref=solveProjectCases(geometry,basis);comparisonFrames=ref.frames;
+        referenceAnalyses[c.id]={modulusMPa:c.referenceModulusMPa,source:c.referenceModulusSource,frames:ref.frames,warnings:ref.warnings};
+      }
+      const a=checkFrame(comparisonFrames[c.caseId]),b=c.referenceCaseId?checkFrame(comparisonFrames[c.referenceCaseId]):null;
       const category=c.category;
       if(!['SUSTAINED','DISPLACEMENT','OCCASIONAL'].includes(category))throw Error('Unknown stress combination category.');
       if(category==='SUSTAINED'&&caseKinds[c.caseId]!=='SUSTAINED')throw Error('Select a sustained load state for sustained evaluation.');
@@ -98,7 +105,8 @@ export function solveStressProjectKernel({geometry,project={}}={}){
             const allow=positive(p.displacementAllowableMPa)?p.displacementAllowableMPa:positive(p.coldAllowableMPa)&&positive(p.hotAllowableMPa)&&positive(p.stressRangeFactor)?p.stressRangeFactor*(1.25*p.coldAllowableMPa+.25*p.hotAllowableMPa):null;
             rec=evaluate(e,input,p,'DISPLACEMENT',allow,0);
             rec.allowableBasis=positive(p.displacementAllowableMPa)?'EXPLICIT_RANGE_ALLOWABLE':'BASIC_RANGE_EXPRESSION_NO_SUSTAINED_MARGIN';
-            if(e.pressure?.internalMPa!==b[k].pressure?.internalMPa||e.pressure?.externalMPa!==b[k].pressure?.externalMPa||e.pressure?.axialBasis!==b[k].pressure?.axialBasis){rec.warnings=['Pressure changes between states; force range includes pressure extension but local membrane fatigue range is not included.'];if(rec.status==='WITHIN_SCREEN')rec.status='PARTIAL';}
+            if(c.referenceModulusMPa!=null){rec.referenceModulusBasis={modulusMPa:c.referenceModulusMPa,source:c.referenceModulusSource,method:'COMMON_MODULUS_REANALYSIS'};rec.warnings=['Uniform reference modulus reanalysis of both load states; explicit component body stiffness remains unchanged. Not a code-edition modulus correction.'];if(rec.status==='WITHIN_SCREEN')rec.status='PARTIAL';}
+            if(e.pressure?.internalMPa!==b[k].pressure?.internalMPa||e.pressure?.externalMPa!==b[k].pressure?.externalMPa||e.pressure?.axialBasis!==b[k].pressure?.axialBasis){rec.warnings=[...(rec.warnings??[]),'Pressure changes between states; force range includes pressure extension but local membrane fatigue range is not included.'];if(rec.status==='WITHIN_SCREEN')rec.status='PARTIAL';}
           }
           if(category==='OCCASIONAL'){
             const allow=positive(p.occasionalAllowableMPa)?p.occasionalAllowableMPa:positive(p.hotAllowableMPa)&&positive(p.occasionalFactor)?p.hotAllowableMPa*p.occasionalFactor:null;
@@ -132,5 +140,5 @@ export function solveStressProjectKernel({geometry,project={}}={}){
   const rows=Object.values(combinations);
   return {methodId:'INDEXED_PIPING_STRESS_SCREEN',engineeringLevel:'SCREENING',status:rows.some(c=>c.status==='EXCEEDS')||equipment?.status==='FAILED'?'FAILED':rows.length&&rows.every(c=>c.status==='WITHIN_SCREEN')&&(!equipment||equipment.status==='CALCULATED')?'CALCULATED':'PARTIAL',
     warnings:[...warnings,'Explicit edition, indices and allowable basis required for meaningful comparisons. No licensed code tables or full code compliance asserted.','Independent cases start at installation; HISTORY cases replay a shared constant-stiffness load path. Frozen operating tangent redistribution is an explicitly labelled incremental comparison.'],
-    results:{frames,caseKinds,combinations,equipment:equipment?.results??null,equipmentStatus:equipment?.status??null}};
+    results:{frames,caseKinds,combinations,referenceAnalyses,equipment:equipment?.results??null,equipmentStatus:equipment?.status??null}};
 }

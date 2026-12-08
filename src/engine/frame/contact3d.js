@@ -149,7 +149,7 @@ export function solveContactSystem(problem,settings={}){
     if(target.checkpoint)checkpoints.push({id:target.stageId,mechanicalFactor:target.m,thermalFactor:target.t,displacement:[...last.u],reaction:[...last.reactions],states:Object.fromEntries(last.records.map(r=>[r.nodeId,r.state])),frictionWorkEstimateNmm:dissipation});
   }
   if(!last)throw Error('No stable contact equilibrium found: '+failure);
-  return {...last,converged,contactHistory:{path:c.path,requestedSteps:stages.length,acceptedSteps:accepted,attempts,iterations,
+  return {...last,converged,contactHistory:{path:settings.contactLoadStages?'EXPLICIT_SEQUENCE':c.path,requestedSteps:stages.length,acceptedSteps:accepted,attempts,iterations,
     frictionWorkEstimateNmm:dissipation,mechanicalFactor:last.target.m,thermalFactor:last.target.t,trace,checkpoints,
     ...(converged?{}:{warning:failure})}};
 }
