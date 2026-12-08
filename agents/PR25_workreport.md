@@ -7,13 +7,13 @@
 | PR | #25, draft open |
 | Branch | fix/pipe-span-ir-c01 |
 | Base | 26cedaba72f3071fc494c4c5323b592c5b8403fa |
-| Current production HEAD | 96ebdaaa1a1e383ecc400f120a03ee0ab4c46aa0 (report-only rename follows) |
-| Stage | 2 — draft created, verification |
+| Previous production HEAD | 96ebdaaa1a1e383ecc400f120a03ee0ab4c46aa0 (report-only rename follows) |
+| Stage | 3 — Main reconciliation and integrated browser verification |
 | Last completed | Modular production implementation and direct module challenges |
 | Engineering | IMPLEMENTED for scoped changes; EI applicability still needs reconciliation |
-| Validation | 11/11 direct challenges on dd3ec982; final exact-head native CI pending |
+| Validation | f0ddac2a Windows Chromium passed; foundation stopped at inherited Pages assertion; reconciled Main 180a66e0; new exact-head CI pending |
 | Current limitation | No authenticated full EI/QMS source; no independent live application replay |
-| Exact next action | Reconcile exact PR head CI, fix genuine regressions, then integrated PS-C02 |
+| Exact next action | Inspect exact latest CI logs and corrective browser proof; correct actual divergences |
 ### Handover in 60 seconds
 Owner authorized correction after Stage 2. Four production/test commits; no static/modal kernel replacement; no merge. Direct module validation passed six critical and five general falsifiers. Final test/trace commit awaits native CI. Do not equate local effective gravity-plane zones to proven EI applicability or global bending mode to full 3D frequency. Highest risk: unverified lateral restraints and source applicability; full browser validation outstanding.
 ## 1. Mission and engineering intent
@@ -50,3 +50,6 @@ Direct JS execution of actual immutable retrieved functions at dd3ec982: 11/11 i
 Local effective zones vs blanket global bay: retain explicit whole-line alternative; never infer finite spring as rigid. Global mode vs local pinned formula: explicit chosen representative source, no false mode association. Modal comparison vs replace kernel: retain solver, show selected/comparison frequencies and advisory target. Material snapshot retains original tables, not independent standard validation. Full original EI boundary and absolute correlation benchmarks deferred until authenticated source available, proceed with warnings.
 ## Stage 2
 Draft PR #25 assigned. Rename agents/PR_PENDING_workreport.md -> agents/PR25_workreport.md; current production HEAD 96ebdaaa1a1e383ecc400f120a03ee0ab4c46aa0. Report-only head distinct. Next: exact-head CI reconciliation and PS-C02 integrated verification. No merge.
+## Stage 3 — PS-C01-V / PS-C02 integration
+Old f0ddac2a: 4 workflows, 2 success/2 fail. Windows D-drive Chromium actual legacy UI passed, foundation and Node 20/22 CI failed at preexisting DB Phase 17 Pages regex before additional Pipe Span tests. Main advanced through merged PR24 (180a66e0). Reconciled all Main content and retained only the additional corrective test in the sole overlapping workflow. Merge commit 2f2572405869ee12d8a901c1eade3576258bdb8b, no Main write. New browser module enters all three regimes, tests flow conservation/local choice, advanced selection, density adoption/case isolation, save/reopen/3 native exports, 15 tabs x 5 viewport interactions; executed by existing browser job, not yet proven. No mocks or new gating infrastructure.
+| ISS-012 | Inherited Pages assertion mismatch | IMPLEMENTED by incorporating merged PR24; native verification pending |

@@ -1,3 +1,4 @@
+import {exerciseCorrectiveFit} from './pipe-span-corrective-browser.mjs';
 import {proveFiveSamples} from './pipe-span-hand-browser.mjs';
 import {exerciseSpanWorkstation} from './pipe-span-workstation-browser.mjs';
 import {exerciseDrawingAndCaseEdits} from './pipe-span-drawing-case-browser.mjs';
@@ -111,6 +112,7 @@ try{
   await exerciseSpanWorkstation(page,workspace);
   await exerciseDrawingAndCaseEdits(page,workspace);
   await exercisePersistentGeometry(page,workspace);
+  await exerciseCorrectiveFit(page,workspace);
   const proof=await proveFiveSamples(page,workspace);
   assert.equal(proof.length,5);
   assert.deepEqual(errors,[]);
