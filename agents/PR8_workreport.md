@@ -2,30 +2,36 @@
 ## 0. PR Mission Control
 | Field | Value |
 |---|---|
-| Mission | Correct shared piping static mechanics |
-| Source | Owner PS-01–06 instruction |
+| Mission | One physically traceable shared static piping solver for Rack/Section Designer, Network 3D, Simplified and linked Rack |
+| Source | Owner PS-01–06 instruction, existing PR8 OnBoard IR Stage 2 |
 | PR | 8, existing draft |
 | Branch | fix/engineering-foundation-batch-a |
 | Base | d8b1e1a55c3105e5cce4d67b020c247b55fc4c0e |
-| Reviewed production HEAD | 7b12dc8a80ae5c709b7dbc00ffaf380f01a9efa4 |
+| Reviewed production HEAD | 905f027f4932fe987eeaaeec54f204d6563d6eed (last tested); 5a1b1985cad6aa066df7bde6f2d92444322b9e4e standalone loop caller successor |
 | Main at reconciliation | b62660275379df8610cbaad8f9bcd01942535b44 |
 | PR status | OPEN DRAFT, unmerged |
-| Current HEAD | Documentation successor of 66a27503c02a8c2572dc7739f4ce5a1e83ddabe0 (test-only); exact SHA in Git history |
-| Stage | PS-C2-B2 physical source and result reconciliation |
-| Engineering | Pressure recovery regression and shared interface reconciliation |
-| Validation | 66a2750 exact run 48118554674 job 147662539049: candidate 146/146, inherited 148/174, static Chromium 1/1; previous 9eb93ad Windows Span success. New warning-text/numerical assertion pending. |
-| Blocker | Full repo checkout unavailable in sandbox; complete branch reconciliation, integrated CI/browser and licensed project sources unverified |
-| Next action | Check 66a2750 actual subdivision and inherited-contract assertions; integrate remaining source/data and contact compatibility; 90 signed three-route comparisons outstanding; no merge |
+| Current HEAD | Report-only successor of 5a1b198; exact SHA in Git history |
+| Stage | PS-C2-B3 shared handoff, existing contact/result reconciliation |
+| Last completed stage | B2: physical source stations, mass ownership, load trace |
+| Engineering status | B3 integrated corrections validated through 905f027; standalone caller follow-up implemented |
+| Validation | 905f027 exact run 48120966050 job 147671115691: 157/157 candidate, 163/174 inherited, 11/11 B3 falsifiers, static Chromium 1/1, Windows Span success. 5a1b198 run 48121487929 pending. |
+| Current limitation | No local D: checkout; native GitHub Actions evidence used. 11 inherited failures, existing restart/frozen operating tangent and three-route parity still outstanding. |
+| Exact next action | Reconcile exact final CI; finish remaining actual source/operating-case defects and execute six full-system benchmarks + 90 signed route comparisons; no merge. |
+
 ### Handover in 60 seconds
-Owner-authorized contributor; prior producer exposure disclosed. PS-C2-A/B1 corrected pressure, shared beam/worker, load isolation, catalog census and exact rigid-end wrenches. PS-C2-B2 adds source station coverage, physical mass-owner ledger, imported mass provenance and unapplied load trace. Tested 9eb93ad: 146/146 candidate, 143/174 inherited, both Chromium jobs passed. 66a2750 native: 146/146, 148/174 inherited and 1/1 static Chromium. Five of six inherited contracts now pass; sixth failed warning wording only. Actual taper subdivision benchmark passes. No source record mutated or discarded; no fabricated rigid section stress. Highest risk: remaining shared data and existing contact/restart compatibility; route comparison and physical ledger UI/export verification pending. No merge or completion claim.
+Owner-authorized exposed contributor; no independent-blind acceptance. A/B1/B2 corrected pressure, source geometry/mass, shared beam and worker dispatch, source stations, rigid-end wrenches and valid ordered load terms. B3 restored signed contact/rigid results, actual factor accounting, selected database section/dry mass handoff, temperature-specific legacy loop ratio, stable biaxial Coulomb updates and actual history endpoint recovery. Exact 905f027 native: candidate 157/157, inherited 163/174, eleven B3 falsifiers and both Chromium jobs pass. Uncached 60 sparse factorizations vs cached 2 with 58 actual reuses, equal 60 linear solves. Standalone SPL2 loop UI caller follow-up 5a1b198 with additional G5 pending; original legacy file reduced from 1166 to 1095 lines, remains existing debt, new module 23 lines. Highest risk: existing restart/frozen operating tangent, source ambiguity/contract reconciliation and route integration not yet proved. Do not assume 90 comparisons, mobile workflows or ledger archive/export tested. No merge.
+
 ## 1. Mission and Engineering Intent
 Preserve physical load ownership across Rack, Network and Simplified Analysis. Reuse linear static solver; preserve advanced existing capabilities. No Pipe Span or structural steel work, no merge, no invented engineering properties.
 ## 2. Mission Status
 | Item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
-| PS-01–02 geometry/properties | P0 | IMPLEMENTED | PS-A | ISS-007/009/010 source tests passed; native/CI pending |
-| PS-03 loads | P0 | IMPLEMENTED | PS-A | ISS-008, pressure alias and force-based tapered loading; integration pending |
-| PS-04–06 solver/recovery | P0 | IN_PROGRESS | PS-A/PS-B | 6 dense/sparse matrix executions passed; 3-route parity and code coverage open |
+| PS-01–02 geometry/properties | P0 | IN_PROGRESS | A/B2/B3 | Actual source station, source dry mass, exact geometry and handoff tests pass; remaining material/catalog ambiguity |
+| PS-03 loads | P0 | VALIDATED | A/B2/B3 | Ordered terms, signed pressure, history endpoint and half-load rigid/pressure cases pass |
+| PS-04–06 solver/recovery | P0 | IN_PROGRESS | B1/B2/B3 | 157/157 candidate; contact and rigid reaction projection, 11 B3 falsifiers; restart/operating tangent unresolved |
+| Standalone legacy loop caller | P1 | IMPLEMENTED | B3 | 5a1b198, G5 pending |
+| Full three-route verification | P0 | NOT_STARTED | C | 6 independent full-system benchmarks, 90 signed comparisons not yet executed |
+| UI/archive/mobile interoperability | P1 | IN_PROGRESS | C | Native static browser passed; dedicated mobile, ledger archive and 3-route UI checks not run |
 ## 3. Engineering Item Register
 | ID | Type | Priority | Status | Summary | Current PR? |
 |---|---|---|---|---|---|
@@ -248,9 +254,11 @@ Exact B2 head b1ce605, native run 48118900676/job 147663795701: candidate 146/14
 - 02c94c2 production + be3b0d7 tests: 158/174 inherited, 152/153 candidate; genuine anisotropic biaxial convergence failure and strict preexisting 200-line check identified.
 - 8b282b6 corrects the existing active-set Coulomb direction update using measured local tangent compliance (no new structural solver). Native run 48120618682 job 147669869928: 161/174 inherited, 154/154 candidate, static + Windows Chromium success. 12-step sparse benchmark: uncached 60 actual factorizations/60 solves; cached 2 factorizations/58 reuses/60 solves; same forces/displacements. Independent friction solution Fx=-225.645051886 N, Fy=-197.697522803 N, normal +1000 N, slip dx=.002594577215 mm, dy=.002273222851 mm. All eight B3 falsifiers pass.
 - 905f027 recovers actual accepted history load factors, eliminates forced full-load endpoint and direct full-target fallback. Member distributed loads, thermal/pressure strain, pressure records, rigid mass wrench and global equilibrium aligned. Native run 48120966050 job 147671115691: **163/174 inherited, 157/157 candidate, all 11 B3 falsifiers, static Chromium 1/1**; Windows job 147671116248 success. Real failed-increment, cyclic hot-cold and half-load rigid/pressure falsifiers pass. 14 inherited failures reconciled since B2 start; 11 remaining. 
-- Standalone legacy SPL2 caller also used former fixed-ratio routine; extract its loop view into a new 28-line module, pass actual installation/operating properties and show unavailable values explicitly, keep selected imported grade in rack UI. Correct family/custom reference modulus evaluation at supplied installation temperature. Additional G5 native check pending.
+- Standalone legacy SPL2 caller also used former fixed-ratio routine; extract its loop view into a new 23-line module, pass actual installation/operating properties and show unavailable values explicitly, keep selected imported grade in rack UI. Correct family/custom reference modulus evaluation at supplied installation temperature. Additional G5 native check pending.
 - ISS-029 VALIDATED: missing signed support result map/residuals, actual global contact forces, distinct stops and exact rigid-link result contract.
 - ISS-030 VALIDATED: anisotropic friction iteration nonconvergence and incorrect factorization accounting, 8b282b6.
 - ISS-031 VALIDATED: incorrect full-load substitution after incomplete history and appended endpoint, 905f027.
 - ISS-032 VALIDATED (bundle path): database section handoff discarded source dry rate/material; legacy 0.8 hot-force multiplier. 02c94c2; C3/C4. Standalone caller follow-up IMPLEMENTED, exact verification pending.
 - RISK-007 OPEN: 11 inherited failures at last native run: 23,27,28,36,46,49,51,66,68,74,76. Distinguish legitimate old contracts from engineering gaps: frozen operating tangent, restart checkpoint, legacy bend-factor option, material/source ambiguity, invalid project geometry diagnostics. Cross-route 90 signed comparisons and dedicated mobile/UI/ledger archive checks outstanding. No merge, no new nonlinear/modal methods. Owner-authorized exposed contributor self-review.
+
+**Next two tasks (current):** (1) PS-C2-B4: reconcile 11 outstanding inherited contracts/defects, prioritize source and existing operating/restart semantics, at least 3 critical + 2 general falsifiers; do not fabricate unsupported analysis or add gates. (2) PS-C2-C: six independent full-system benchmarks, 90 signed reaction comparisons (3 routes × 5 cases × 6 components), actual UI/DB/computation checks. Prefer shared source and operating-state correction over a new nonlinear/modal/parallel solver. Status IN_PROGRESS, no merge.
