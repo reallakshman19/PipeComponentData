@@ -48,10 +48,10 @@ test('all actual fitting and valve records select compatible source connection',
   if(raw==='LUG')assert.notEqual(s.sourceCode,'Vlfl7',row.id);
   checked++;
  }
- assert.ok(checked>0&&unmapped>0);console.log('CONNECTION_REAL',checked,'UNMAPPED',unmapped);
+ assert.equal(unmapped,0);assert.ok(checked>0);console.log('CONNECTION_REAL',checked,'UNMAPPED',unmapped);
 });
-test('all 28 native binding documents validate and strict valve source values do not borrow aliases',()=>{
- for(const s of manifest.symbols)binding(s.sourceCode);
+test('all mapped native binding documents validate and strict valve source values do not borrow aliases',()=>{
+ for(const s of manifest.symbols)if(!s.referenceOnly)binding(s.sourceCode);
  let checked=0;
  for(const row of allRows('VALVE')){
   const code=selectDxfSymbol(manifest,row)?.sourceCode;

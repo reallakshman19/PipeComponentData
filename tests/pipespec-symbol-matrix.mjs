@@ -11,7 +11,7 @@ const index=read('pipetools/data/db-index.json');
 function cases(){
  const rows=new Map();for(const family of index.families)for(const p of family.repositoryPaths)for(const row of read(p).rows)rows.set(row.id,row);
  const byCode=new Map(),unmapped={};
- const binds=new Map(manifest.symbols.map(s=>{const v=validateSvgSlotBinding(read('pipetools/symbols/dxf/slots/'+s.sourceCode+'.json'));assert.ok(v.ok,s.sourceCode+': '+v.errors.join('; '));return [s.sourceCode,v.binding.slots];}));
+ const binds=new Map(manifest.symbols.map(s=>{if(s.referenceOnly)return [s.sourceCode,{}];const v=validateSvgSlotBinding(read('pipetools/symbols/dxf/slots/'+s.sourceCode+'.json'));assert.ok(v.ok,s.sourceCode+': '+v.errors.join('; '));return [s.sourceCode,v.binding.slots];}));
  for(const row of rows.values()){
   const code=selectDxfSymbol(manifest,row)?.sourceCode;
   if(!code){const family=row.componentType||row.componentFamily;unmapped[family]=(unmapped[family]||0)+1;continue;}

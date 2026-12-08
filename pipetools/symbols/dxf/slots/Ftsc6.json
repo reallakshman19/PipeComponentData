@@ -1,0 +1,86 @@
+{
+  "version": "PipeToolsSvgSlotBinding.v2",
+  "sourceCode": "Ftsc6",
+  "strategy": "populate-native-svg-text",
+  "coordinateSpace": "source-svg-viewBox",
+  "confidenceThreshold": 0.85,
+  "description": "Original DXF coordinate bindings; unverified facts remain in specification panel.",
+  "slots": {
+    "OD": {
+      "semanticLabel": "OD",
+      "displayLabel": "OD",
+      "labelText": [
+        "OD"
+      ],
+      "preferredValueKeys": [
+        "dimensions.odMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "Ø ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "OD"
+      ],
+      "target": {
+        "targetBox": [
+          826.40884375,
+          -307.69371874999996,
+          940.67115625,
+          -269.60628125
+        ],
+        "valueAnchor": {
+          "x": 883.54,
+          "y": -288.65,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 19
+        },
+        "geometryBox": [
+          732,
+          -400,
+          1035,
+          -252
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    },
+    "Length": {
+      "semanticLabel": "Length",
+      "displayLabel": "Length",
+      "labelText": [
+        "Length"
+      ],
+      "preferredValueKeys": [
+        "dimensions.centerToEndMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "L ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Length"
+      ],
+      "target": {
+        "targetBox": [
+          1122.86884375,
+          -612.41371875,
+          1237.13115625,
+          -574.32628125
+        ],
+        "valueAnchor": {
+          "x": 1180,
+          "y": -593.37,
+          "textAnchor": "start",
+          "dominantBaseline": "central",
+          "fontSize": 19
+        },
+        "geometryBox": [
+          1022,
+          -799,
+          1179,
+          -388
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    }
+  }
+}

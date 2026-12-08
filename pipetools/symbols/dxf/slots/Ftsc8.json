@@ -1,0 +1,124 @@
+{
+  "version": "PipeToolsSvgSlotBinding.v2",
+  "sourceCode": "Ftsc8",
+  "strategy": "populate-native-svg-text",
+  "coordinateSpace": "source-svg-viewBox",
+  "confidenceThreshold": 0.85,
+  "description": "Original DXF coordinate bindings; unverified facts remain in specification panel.",
+  "slots": {
+    "OD": {
+      "semanticLabel": "OD",
+      "displayLabel": "OD",
+      "labelText": [
+        "OD"
+      ],
+      "preferredValueKeys": [
+        "dimensions.odMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "Ø ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "OD"
+      ],
+      "target": {
+        "targetBox": [
+          837.9857499999999,
+          -415.89475,
+          929.09425,
+          -385.52524999999997
+        ],
+        "valueAnchor": {
+          "x": 883.54,
+          "y": -400.71,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 15
+        },
+        "geometryBox": [
+          732,
+          -493,
+          1035,
+          -364
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    },
+    "Length": {
+      "semanticLabel": "Length",
+      "displayLabel": "Length",
+      "labelText": [
+        "Length"
+      ],
+      "preferredValueKeys": [
+        "dimensions.centerToEndMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "L ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Length"
+      ],
+      "target": {
+        "targetBox": [
+          1124.44575,
+          -608.55475,
+          1215.55425,
+          -578.18525
+        ],
+        "valueAnchor": {
+          "x": 1170,
+          "y": -593.37,
+          "textAnchor": "start",
+          "dominantBaseline": "central",
+          "fontSize": 15
+        },
+        "geometryBox": [
+          1032,
+          -697,
+          1169,
+          -490
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    },
+    "Thickness": {
+      "semanticLabel": "Thickness",
+      "displayLabel": "Thickness",
+      "labelText": [
+        "Thickness"
+      ],
+      "preferredValueKeys": [
+        "dimensions.thicknessMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "t ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Thickness"
+      ],
+      "target": {
+        "targetBox": [
+          860.44575,
+          -778.02475,
+          951.55425,
+          -747.65525
+        ],
+        "valueAnchor": {
+          "x": 906,
+          "y": -762.84,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 15
+        },
+        "geometryBox": [
+          898,
+          -746,
+          914,
+          -619
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    }
+  }
+}

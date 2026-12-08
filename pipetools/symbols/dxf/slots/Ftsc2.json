@@ -1,0 +1,124 @@
+{
+  "version": "PipeToolsSvgSlotBinding.v2",
+  "sourceCode": "Ftsc2",
+  "strategy": "populate-native-svg-text",
+  "coordinateSpace": "source-svg-viewBox",
+  "confidenceThreshold": 0.85,
+  "description": "Original DXF coordinate bindings; unverified facts remain in specification panel.",
+  "slots": {
+    "Run C-E left": {
+      "semanticLabel": "Run C-E left",
+      "displayLabel": "Run C-E left",
+      "labelText": [
+        "Run C-E left"
+      ],
+      "preferredValueKeys": [
+        "dimensions.centerToEndMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "A ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Run C-E left"
+      ],
+      "target": {
+        "targetBox": [
+          658.0043125,
+          -915.3085625,
+          809.0756875,
+          -864.9514375
+        ],
+        "valueAnchor": {
+          "x": 733.54,
+          "y": -890.13,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 25
+        },
+        "geometryBox": [
+          582,
+          -880,
+          885,
+          -732
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    },
+    "Run C-E right": {
+      "semanticLabel": "Run C-E right",
+      "displayLabel": "Run C-E right",
+      "labelText": [
+        "Run C-E right"
+      ],
+      "preferredValueKeys": [
+        "dimensions.centerToEndMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "A ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Run C-E right"
+      ],
+      "target": {
+        "targetBox": [
+          958.0043125,
+          -915.3085625,
+          1109.0756875,
+          -864.9514375
+        ],
+        "valueAnchor": {
+          "x": 1033.54,
+          "y": -890.13,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 25
+        },
+        "geometryBox": [
+          882,
+          -880,
+          1185,
+          -732
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    },
+    "OD": {
+      "semanticLabel": "OD",
+      "displayLabel": "OD",
+      "labelText": [
+        "OD"
+      ],
+      "preferredValueKeys": [
+        "dimensions.odMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "Ø ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "OD"
+      ],
+      "target": {
+        "targetBox": [
+          808.0043125,
+          -216.4585625,
+          959.0756875,
+          -166.1014375
+        ],
+        "valueAnchor": {
+          "x": 883.54,
+          "y": -191.28,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 25
+        },
+        "geometryBox": [
+          732,
+          -305,
+          1035,
+          -159
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    }
+  }
+}

@@ -38,7 +38,7 @@ export async function mountDxfSymbolSvg(row, container) {
       if (!svgNode) throw Error('Source-dimensioned section could not be constructed');
       slotPopulation = section.slotPopulation;
     } else {
-      const slotPromise = loadSvgSlotBinding(result.sourceCode);
+      const slotPromise = result.symbol.referenceOnly ? Promise.resolve(null) : loadSvgSlotBinding(result.sourceCode);
       svgNode = await fetchDxfSvgNode(result.svgUrl);
       const slotBinding = await slotPromise;
       slotPopulation = populateSvgSlots(svgNode, result.sourceCode, slotBinding, row);
@@ -46,12 +46,12 @@ export async function mountDxfSymbolSvg(row, container) {
       removePlaceholderText(svgNode);
       suppressCadColorDashPlaceholders(svgNode);
       addSourceBoundDimensions(svgNode, result.sourceCode, slotPopulation);
-      tightenViewBox(svgNode);
+      if (!svgNode.hasAttribute('data-original-dxf')) tightenViewBox(svgNode);
     }
     if (!container.isConnected) return {...result,renderMode:'superseded',slotPopulation};
     const viewport = sourceViewport(svgNode);
     viewport.__pipeToolsNativeOnly = true; // All unbound DB facts belong in the separate specification dock, not on invented arrows.
-    const mode = isSection ? 'source-dimensioned section' : 'inline';
+    const mode = isSection ? 'source-dimensioned section' : result.symbol.referenceOnly ? 'reference drawing · NTS' : 'source dimensions · NTS';
     mountMetaAndViewport(container, viewport, metaNode(result, mode));
     viewport.__pipeToolsNativeSvgSlots = slotPopulation;
     viewport.__pipeToolsSuppressedOverlayLabels = slotPopulation.suppressedOverlayLabels;

@@ -609,6 +609,366 @@ globalThis.DXF_SYMBOL_MANIFEST = {
         "Rendered from converted SVG; not from hand-drawn JavaScript primitives."
       ],
       "facing": null
+    },
+    {
+      "id": "FITTING_ELBOW_90_THREADED",
+      "sourceCode": "Ftsc1",
+      "svg": "symbols/Ftsc1.svg",
+      "title": "Threaded 90° elbow",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "ELBOW_90",
+      "endType": "THREADED",
+      "standard": "ASME B16.11",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "ELBOW_90",
+        "endType": "THREADED"
+      },
+      "sourceDxf": "Ftsc1.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftsc/Ftsc1.dxf",
+      "sourceBlob": "e90a2e6f9640d359983981fda6afce89fc34f7a1",
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "notes": [
+        "Original CAD body linework, not to scale for selected row. Unverified dimensions shown in DB panel only."
+      ]
+    },
+    {
+      "id": "FITTING_TEE_STRAIGHT_THREADED",
+      "sourceCode": "Ftsc2",
+      "svg": "symbols/Ftsc2.svg",
+      "title": "Threaded tee",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "TEE_STRAIGHT",
+      "endType": "THREADED",
+      "standard": "ASME B16.11",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "TEE_STRAIGHT",
+        "endType": "THREADED"
+      },
+      "sourceDxf": "Ftsc2.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftsc/Ftsc2.dxf",
+      "sourceBlob": "cf78ef606ce77ea922fcef3e64e8910898f07058",
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "notes": [
+        "Original CAD body linework, not to scale for selected row. Unverified dimensions shown in DB panel only."
+      ]
+    },
+    {
+      "id": "FITTING_ELBOW_45_THREADED",
+      "sourceCode": "Ftsc4",
+      "svg": "symbols/Ftsc4.svg",
+      "title": "Threaded 45° elbow",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "ELBOW_45",
+      "endType": "THREADED",
+      "standard": "ASME B16.11",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "ELBOW_45",
+        "endType": "THREADED"
+      },
+      "sourceDxf": "Ftsc4.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftsc/Ftsc4.dxf",
+      "sourceBlob": "a205c3b5b97351ae246bcb609a7a1b7adf9f93ec",
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "notes": [
+        "Original CAD body linework, not to scale for selected row. Unverified dimensions shown in DB panel only."
+      ]
+    },
+    {
+      "id": "FITTING_STREET_ELBOW_90_THREADED",
+      "sourceCode": "Ftsc5",
+      "svg": "symbols/Ftsc5.svg",
+      "title": "Threaded street elbow",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "STREET_ELBOW_90",
+      "endType": "THREADED",
+      "standard": "ASME B16.11",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "STREET_ELBOW_90",
+        "endType": "THREADED"
+      },
+      "sourceDxf": "Ftsc5.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftsc/Ftsc5.dxf",
+      "sourceBlob": "298f054a6bdebcf757e3fd818b1de57bb08abc21",
+      "quality": "DXF_DERIVED",
+      "referenceOnly": true,
+      "notes": [
+        "Original CAD body linework, not to scale for selected row. Unverified dimensions shown in DB panel only."
+      ]
+    },
+    {
+      "id": "FITTING_COUPLING_THREADED",
+      "sourceCode": "Ftsc6",
+      "svg": "symbols/Ftsc6.svg",
+      "title": "Threaded coupling",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "COUPLING",
+      "endType": "THREADED",
+      "standard": "ASME B16.11",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "COUPLING",
+        "endType": "THREADED"
+      },
+      "sourceDxf": "Ftsc6.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftsc/Ftsc6.dxf",
+      "sourceBlob": "1606d0a2dd3f150535c1b4053306d2913c094f6f",
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "notes": [
+        "Original CAD body linework, not to scale for selected row. Unverified dimensions shown in DB panel only."
+      ]
+    },
+    {
+      "id": "FITTING_HALF_COUPLING_THREADED",
+      "sourceCode": "Ftsc7",
+      "svg": "symbols/Ftsc7.svg",
+      "title": "Threaded half coupling",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "HALF_COUPLING",
+      "endType": "THREADED",
+      "standard": "ASME B16.11",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "HALF_COUPLING",
+        "endType": "THREADED"
+      },
+      "sourceDxf": "Ftsc7.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftsc/Ftsc7.dxf",
+      "sourceBlob": "db9933c4d3f84f06dfce612538b19c8cdad77cb9",
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "notes": [
+        "Original CAD body linework, not to scale for selected row. Unverified dimensions shown in DB panel only."
+      ]
+    },
+    {
+      "id": "FITTING_CAP_THREADED",
+      "sourceCode": "Ftsc8",
+      "svg": "symbols/Ftsc8.svg",
+      "title": "Threaded cap",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "CAP",
+      "endType": "THREADED",
+      "standard": "ASME B16.11",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "CAP",
+        "endType": "THREADED"
+      },
+      "sourceDxf": "Ftsc8.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftsc/Ftsc8.dxf",
+      "sourceBlob": "3593fd47b3a40d72453961d6f30f74aff656dd97",
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "notes": [
+        "Original CAD body linework, not to scale for selected row. Unverified dimensions shown in DB panel only."
+      ]
+    },
+    {
+      "id": "FITTING_ELBOW_90_SOCKET_WELD",
+      "sourceCode": "Ftsw1",
+      "svg": "symbols/Ftsw1.svg",
+      "title": "Socket-weld 90° elbow",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "ELBOW_90",
+      "endType": "SOCKET_WELD",
+      "standard": "ASME B16.11",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "ELBOW_90",
+        "endType": "SOCKET_WELD"
+      },
+      "sourceDxf": "ftsw1.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftsw/ftsw1.dxf",
+      "sourceBlob": "45f2fa8a33a8e88bd9e4509e80692b40f7cad604",
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "notes": [
+        "Original CAD body linework, not to scale for selected row. Unverified dimensions shown in DB panel only."
+      ]
+    },
+    {
+      "id": "FITTING_ELBOW_45_SOCKET_WELD",
+      "sourceCode": "Ftsw2",
+      "svg": "symbols/Ftsw2.svg",
+      "title": "Socket-weld 45° elbow",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "ELBOW_45",
+      "endType": "SOCKET_WELD",
+      "standard": "ASME B16.11",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "ELBOW_45",
+        "endType": "SOCKET_WELD"
+      },
+      "sourceDxf": "ftsw2.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftsw/ftsw2.dxf",
+      "sourceBlob": "e85a0e071e200c10782c1dd3279da862755476c6",
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "notes": [
+        "Original CAD body linework, not to scale for selected row. Unverified dimensions shown in DB panel only."
+      ]
+    },
+    {
+      "id": "FITTING_TEE_STRAIGHT_SOCKET_WELD",
+      "sourceCode": "Ftsw3",
+      "svg": "symbols/Ftsw3.svg",
+      "title": "Socket-weld tee",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "TEE_STRAIGHT",
+      "endType": "SOCKET_WELD",
+      "standard": "ASME B16.11",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "TEE_STRAIGHT",
+        "endType": "SOCKET_WELD"
+      },
+      "sourceDxf": "ftsw3.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftsw/ftsw3.dxf",
+      "sourceBlob": "d98d8cb77a03176a32e953fd7905439a31049d57",
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "notes": [
+        "Original CAD body linework, not to scale for selected row. Unverified dimensions shown in DB panel only."
+      ]
+    },
+    {
+      "id": "FITTING_CROSS_SOCKET_WELD",
+      "sourceCode": "Ftsw4",
+      "svg": "symbols/Ftsw4.svg",
+      "title": "Socket-weld cross",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "CROSS",
+      "endType": "SOCKET_WELD",
+      "standard": "ASME B16.11",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "CROSS",
+        "endType": "SOCKET_WELD"
+      },
+      "sourceDxf": "ftsw4.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftsw/ftsw4.dxf",
+      "sourceBlob": "d1f8b0f700cfd7ad0ed401a8d7a0fa1055f725c7",
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "notes": [
+        "Original CAD body linework, not to scale for selected row. Unverified dimensions shown in DB panel only."
+      ]
+    },
+    {
+      "id": "FITTING_COUPLING_SOCKET_WELD",
+      "sourceCode": "Ftsw5",
+      "svg": "symbols/Ftsw5.svg",
+      "title": "Socket-weld coupling",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "COUPLING",
+      "endType": "SOCKET_WELD",
+      "standard": "ASME B16.11",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "COUPLING",
+        "endType": "SOCKET_WELD"
+      },
+      "sourceDxf": "ftsw5.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftsw/ftsw5.dxf",
+      "sourceBlob": "bcec1b3fd5e5b324ffb383634442f8c6c25dc159",
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "notes": [
+        "Original CAD body linework, not to scale for selected row. Unverified dimensions shown in DB panel only."
+      ]
+    },
+    {
+      "id": "FITTING_HALF_COUPLING_SOCKET_WELD",
+      "sourceCode": "Ftsw6",
+      "svg": "symbols/Ftsw6.svg",
+      "title": "Socket-weld half coupling",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "HALF_COUPLING",
+      "endType": "SOCKET_WELD",
+      "standard": "ASME B16.11",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "HALF_COUPLING",
+        "endType": "SOCKET_WELD"
+      },
+      "sourceDxf": "ftsw6.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftsw/ftsw6.dxf",
+      "sourceBlob": "91027dd17746d306fc053c02d24cbc4010f8c451",
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "notes": [
+        "Original CAD body linework, not to scale for selected row. Unverified dimensions shown in DB panel only."
+      ]
+    },
+    {
+      "id": "FITTING_CAP_SOCKET_WELD",
+      "sourceCode": "Ftsw7",
+      "svg": "symbols/Ftsw7.svg",
+      "title": "Socket-weld cap",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "CAP",
+      "endType": "SOCKET_WELD",
+      "standard": "ASME B16.11",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "CAP",
+        "endType": "SOCKET_WELD"
+      },
+      "sourceDxf": "ftsw7.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftsw/ftsw7.dxf",
+      "sourceBlob": "11379935d6c0b1963c714e2bb063c5d222dbe78e",
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "notes": [
+        "Original CAD body linework, not to scale for selected row. Unverified dimensions shown in DB panel only."
+      ]
+    },
+    {
+      "id": "VALVE_BUTTERFLY_LUG_LUG",
+      "sourceCode": "Vlfl8",
+      "svg": "symbols/Vlfl8.svg",
+      "title": "Lug butterfly valve",
+      "family": "VALVE",
+      "componentType": "VALVE",
+      "subtype": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "standard": "ASME B16.10",
+      "dbLookup": {
+        "componentType": "VALVE",
+        "valveType": "BUTTERFLY_LUG",
+        "endType": "LUG"
+      },
+      "sourceDxf": "vlfl8.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Vlfl/vlfl8.dxf",
+      "sourceBlob": "0fc4f32a2cbecf70be97113002e617d5db25f77c",
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "notes": [
+        "Original CAD body linework, not to scale for selected row. Unverified dimensions shown in DB panel only."
+      ]
     }
   ]
 };

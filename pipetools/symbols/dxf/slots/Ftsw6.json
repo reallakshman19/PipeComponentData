@@ -1,0 +1,86 @@
+{
+  "version": "PipeToolsSvgSlotBinding.v2",
+  "sourceCode": "Ftsw6",
+  "strategy": "populate-native-svg-text",
+  "coordinateSpace": "source-svg-viewBox",
+  "confidenceThreshold": 0.85,
+  "description": "Original DXF coordinate bindings; unverified facts remain in specification panel.",
+  "slots": {
+    "Socket dia": {
+      "semanticLabel": "Socket dia",
+      "displayLabel": "Socket dia",
+      "labelText": [
+        "Socket dia"
+      ],
+      "preferredValueKeys": [
+        "dimensions.odMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "Ø ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Socket dia"
+      ],
+      "target": {
+        "targetBox": [
+          782.43415625,
+          -856.69528125,
+          878.04584375,
+          -824.82471875
+        ],
+        "valueAnchor": {
+          "x": 830.24,
+          "y": -840.76,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 16
+        },
+        "geometryBox": [
+          714,
+          -830,
+          947,
+          -740
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    },
+    "Bore": {
+      "semanticLabel": "Bore",
+      "displayLabel": "Bore",
+      "labelText": [
+        "Bore"
+      ],
+      "preferredValueKeys": [
+        "dimensions.boreMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "Ø ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Bore"
+      ],
+      "target": {
+        "targetBox": [
+          782.43415625,
+          -417.68528125,
+          878.04584375,
+          -385.81471875
+        ],
+        "valueAnchor": {
+          "x": 830.24,
+          "y": -401.75,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 16
+        },
+        "geometryBox": [
+          729,
+          -453,
+          932,
+          -373
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    }
+  }
+}

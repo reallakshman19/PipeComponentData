@@ -1,0 +1,706 @@
+[
+  {
+    "code": "Ftsc1",
+    "source": "docs/Pipedata/Database/Ftsc/Ftsc1.dxf",
+    "subtype": "ELBOW_90",
+    "endType": "THREADED",
+    "title": "Threaded 90° elbow",
+    "dimensions": [
+      {
+        "label": "OD",
+        "path": "dimensions.odMm",
+        "prefix": "Ø ",
+        "anchor": [
+          790.5,
+          248
+        ],
+        "region": [
+          638,
+          210,
+          942,
+          358
+        ]
+      },
+      {
+        "label": "Center to End",
+        "path": "dimensions.centerToEndMm",
+        "prefix": "A ",
+        "anchor": [
+          939,
+          936
+        ],
+        "region": [
+          788,
+          804,
+          1092,
+          926
+        ]
+      }
+    ],
+    "family": "FITTING",
+    "sourceBlob": "e90a2e6f9640d359983981fda6afce89fc34f7a1",
+    "bodyCount": 213,
+    "sourceCount": 265,
+    "bindings": [
+      {
+        "label": "OD",
+        "path": "dimensions.odMm",
+        "lines": 9
+      },
+      {
+        "label": "Center to End",
+        "path": "dimensions.centerToEndMm",
+        "lines": 8
+      }
+    ],
+    "ignored": {}
+  },
+  {
+    "code": "Ftsc2",
+    "source": "docs/Pipedata/Database/Ftsc/Ftsc2.dxf",
+    "subtype": "TEE_STRAIGHT",
+    "endType": "THREADED",
+    "title": "Threaded tee",
+    "dimensions": [
+      {
+        "label": "Run C-E left",
+        "path": "dimensions.centerToEndMm",
+        "prefix": "A ",
+        "anchor": [
+          733.54,
+          890.13
+        ],
+        "region": [
+          582,
+          732,
+          885,
+          880
+        ]
+      },
+      {
+        "label": "Run C-E right",
+        "path": "dimensions.centerToEndMm",
+        "prefix": "A ",
+        "anchor": [
+          1033.54,
+          890.13
+        ],
+        "region": [
+          882,
+          732,
+          1185,
+          880
+        ]
+      },
+      {
+        "label": "OD",
+        "path": "dimensions.odMm",
+        "prefix": "Ø ",
+        "anchor": [
+          883.54,
+          191.28
+        ],
+        "region": [
+          732,
+          159,
+          1035,
+          305
+        ]
+      }
+    ],
+    "family": "FITTING",
+    "sourceBlob": "cf78ef606ce77ea922fcef3e64e8910898f07058",
+    "bodyCount": 312,
+    "sourceCount": 373,
+    "bindings": [
+      {
+        "label": "Run C-E left",
+        "path": "dimensions.centerToEndMm",
+        "lines": 9
+      },
+      {
+        "label": "Run C-E right",
+        "path": "dimensions.centerToEndMm",
+        "lines": 11
+      },
+      {
+        "label": "OD",
+        "path": "dimensions.odMm",
+        "lines": 9
+      }
+    ],
+    "ignored": {}
+  },
+  {
+    "code": "Ftsc4",
+    "source": "docs/Pipedata/Database/Ftsc/Ftsc4.dxf",
+    "subtype": "ELBOW_45",
+    "endType": "THREADED",
+    "title": "Threaded 45° elbow",
+    "dimensions": [
+      {
+        "label": "OD",
+        "path": "dimensions.odMm",
+        "prefix": "Ø ",
+        "anchor": [
+          605,
+          487.66
+        ],
+        "align": "end",
+        "region": [
+          603,
+          380,
+          875,
+          595
+        ]
+      }
+    ],
+    "family": "FITTING",
+    "sourceBlob": "a205c3b5b97351ae246bcb609a7a1b7adf9f93ec",
+    "bodyCount": 194,
+    "sourceCount": 238,
+    "bindings": [
+      {
+        "label": "OD",
+        "path": "dimensions.odMm",
+        "lines": 10
+      }
+    ],
+    "ignored": {}
+  },
+  {
+    "code": "Ftsc5",
+    "source": "docs/Pipedata/Database/Ftsc/Ftsc5.dxf",
+    "subtype": "STREET_ELBOW_90",
+    "endType": "THREADED",
+    "title": "Threaded street elbow",
+    "dimensions": [],
+    "family": "FITTING",
+    "sourceBlob": "298f054a6bdebcf757e3fd818b1de57bb08abc21",
+    "bodyCount": 217,
+    "sourceCount": 238,
+    "bindings": [],
+    "ignored": {}
+  },
+  {
+    "code": "Ftsc6",
+    "source": "docs/Pipedata/Database/Ftsc/Ftsc6.dxf",
+    "subtype": "COUPLING",
+    "endType": "THREADED",
+    "title": "Threaded coupling",
+    "dimensions": [
+      {
+        "label": "OD",
+        "path": "dimensions.odMm",
+        "prefix": "Ø ",
+        "anchor": [
+          883.54,
+          288.65
+        ],
+        "region": [
+          732,
+          252,
+          1035,
+          400
+        ]
+      },
+      {
+        "label": "Length",
+        "path": "dimensions.centerToEndMm",
+        "prefix": "L ",
+        "anchor": [
+          1180,
+          593.37
+        ],
+        "align": "start",
+        "region": [
+          1022,
+          388,
+          1179,
+          799
+        ]
+      }
+    ],
+    "family": "FITTING",
+    "sourceBlob": "1606d0a2dd3f150535c1b4053306d2913c094f6f",
+    "bodyCount": 195,
+    "sourceCount": 216,
+    "bindings": [
+      {
+        "label": "OD",
+        "path": "dimensions.odMm",
+        "lines": 9
+      },
+      {
+        "label": "Length",
+        "path": "dimensions.centerToEndMm",
+        "lines": 10
+      }
+    ],
+    "ignored": {}
+  },
+  {
+    "code": "Ftsc7",
+    "source": "docs/Pipedata/Database/Ftsc/Ftsc7.dxf",
+    "subtype": "HALF_COUPLING",
+    "endType": "THREADED",
+    "title": "Threaded half coupling",
+    "dimensions": [
+      {
+        "label": "OD",
+        "path": "dimensions.odMm",
+        "prefix": "Ø ",
+        "anchor": [
+          883.54,
+          400.71
+        ],
+        "region": [
+          732,
+          364,
+          1035,
+          503
+        ]
+      },
+      {
+        "label": "Length",
+        "path": "dimensions.centerToEndMm",
+        "prefix": "L ",
+        "anchor": [
+          1170,
+          593.37
+        ],
+        "align": "start",
+        "region": [
+          1022,
+          490,
+          1169,
+          697
+        ]
+      }
+    ],
+    "family": "FITTING",
+    "sourceBlob": "db9933c4d3f84f06dfce612538b19c8cdad77cb9",
+    "bodyCount": 106,
+    "sourceCount": 127,
+    "bindings": [
+      {
+        "label": "OD",
+        "path": "dimensions.odMm",
+        "lines": 9
+      },
+      {
+        "label": "Length",
+        "path": "dimensions.centerToEndMm",
+        "lines": 10
+      }
+    ],
+    "ignored": {}
+  },
+  {
+    "code": "Ftsc8",
+    "source": "docs/Pipedata/Database/Ftsc/Ftsc8.dxf",
+    "subtype": "CAP",
+    "endType": "THREADED",
+    "title": "Threaded cap",
+    "dimensions": [
+      {
+        "label": "OD",
+        "path": "dimensions.odMm",
+        "prefix": "Ø ",
+        "anchor": [
+          883.54,
+          400.71
+        ],
+        "region": [
+          732,
+          364,
+          1035,
+          493
+        ]
+      },
+      {
+        "label": "Length",
+        "path": "dimensions.centerToEndMm",
+        "prefix": "L ",
+        "anchor": [
+          1170,
+          593.37
+        ],
+        "align": "start",
+        "region": [
+          1032,
+          490,
+          1169,
+          697
+        ]
+      },
+      {
+        "label": "Thickness",
+        "path": "dimensions.thicknessMm",
+        "prefix": "t ",
+        "anchor": [
+          906,
+          762.84
+        ],
+        "region": [
+          898,
+          619,
+          914,
+          746
+        ]
+      }
+    ],
+    "family": "FITTING",
+    "sourceBlob": "3593fd47b3a40d72453961d6f30f74aff656dd97",
+    "bodyCount": 123,
+    "sourceCount": 154,
+    "bindings": [
+      {
+        "label": "OD",
+        "path": "dimensions.odMm",
+        "lines": 9
+      },
+      {
+        "label": "Length",
+        "path": "dimensions.centerToEndMm",
+        "lines": 10
+      },
+      {
+        "label": "Thickness",
+        "path": "dimensions.thicknessMm",
+        "lines": 9
+      }
+    ],
+    "ignored": {}
+  },
+  {
+    "code": "Ftsw1",
+    "source": "docs/Pipedata/Database/Ftsw/ftsw1.dxf",
+    "subtype": "ELBOW_90",
+    "endType": "SOCKET_WELD",
+    "title": "Socket-weld 90° elbow",
+    "dimensions": [
+      {
+        "label": "Socket dia",
+        "path": "dimensions.odMm",
+        "prefix": "Ø ",
+        "anchor": [
+          789.5,
+          248.5
+        ],
+        "region": [
+          673,
+          211,
+          905,
+          345
+        ]
+      }
+    ],
+    "family": "FITTING",
+    "sourceBlob": "45f2fa8a33a8e88bd9e4509e80692b40f7cad604",
+    "bodyCount": 144,
+    "sourceCount": 216,
+    "bindings": [
+      {
+        "label": "Socket dia",
+        "path": "dimensions.odMm",
+        "lines": 9
+      }
+    ],
+    "ignored": {}
+  },
+  {
+    "code": "Ftsw2",
+    "source": "docs/Pipedata/Database/Ftsw/ftsw2.dxf",
+    "subtype": "ELBOW_45",
+    "endType": "SOCKET_WELD",
+    "title": "Socket-weld 45° elbow",
+    "dimensions": [
+      {
+        "label": "Socket dia",
+        "path": "dimensions.odMm",
+        "prefix": "Ø ",
+        "anchor": [
+          883.5,
+          282.09
+        ],
+        "region": [
+          767,
+          244,
+          998,
+          379
+        ]
+      }
+    ],
+    "family": "FITTING",
+    "sourceBlob": "e85a0e071e200c10782c1dd3279da862755476c6",
+    "bodyCount": 94,
+    "sourceCount": 168,
+    "bindings": [
+      {
+        "label": "Socket dia",
+        "path": "dimensions.odMm",
+        "lines": 9
+      }
+    ],
+    "ignored": {}
+  },
+  {
+    "code": "Ftsw3",
+    "source": "docs/Pipedata/Database/Ftsw/ftsw3.dxf",
+    "subtype": "TEE_STRAIGHT",
+    "endType": "SOCKET_WELD",
+    "title": "Socket-weld tee",
+    "dimensions": [
+      {
+        "label": "Socket dia",
+        "path": "dimensions.odMm",
+        "prefix": "Ø ",
+        "anchor": [
+          883.5,
+          270.5
+        ],
+        "region": [
+          767,
+          233,
+          999,
+          367
+        ]
+      }
+    ],
+    "family": "FITTING",
+    "sourceBlob": "d98d8cb77a03176a32e953fd7905439a31049d57",
+    "bodyCount": 186,
+    "sourceCount": 265,
+    "bindings": [
+      {
+        "label": "Socket dia",
+        "path": "dimensions.odMm",
+        "lines": 9
+      }
+    ],
+    "ignored": {}
+  },
+  {
+    "code": "Ftsw4",
+    "source": "docs/Pipedata/Database/Ftsw/ftsw4.dxf",
+    "subtype": "CROSS",
+    "endType": "SOCKET_WELD",
+    "title": "Socket-weld cross",
+    "dimensions": [
+      {
+        "label": "Socket dia",
+        "path": "dimensions.odMm",
+        "prefix": "Ø ",
+        "anchor": [
+          883.5,
+          270.5
+        ],
+        "region": [
+          767,
+          233,
+          999,
+          367
+        ]
+      }
+    ],
+    "family": "FITTING",
+    "sourceBlob": "d1f8b0f700cfd7ad0ed401a8d7a0fa1055f725c7",
+    "bodyCount": 217,
+    "sourceCount": 276,
+    "bindings": [
+      {
+        "label": "Socket dia",
+        "path": "dimensions.odMm",
+        "lines": 9
+      }
+    ],
+    "ignored": {}
+  },
+  {
+    "code": "Ftsw5",
+    "source": "docs/Pipedata/Database/Ftsw/ftsw5.dxf",
+    "subtype": "COUPLING",
+    "endType": "SOCKET_WELD",
+    "title": "Socket-weld coupling",
+    "dimensions": [
+      {
+        "label": "Socket dia",
+        "path": "dimensions.odMm",
+        "prefix": "Ø ",
+        "anchor": [
+          830.24,
+          840.76
+        ],
+        "region": [
+          714,
+          740,
+          947,
+          830
+        ]
+      },
+      {
+        "label": "Bore",
+        "path": "dimensions.boreMm",
+        "prefix": "Ø ",
+        "anchor": [
+          830.24,
+          451.75
+        ],
+        "region": [
+          729,
+          423,
+          932,
+          578
+        ]
+      }
+    ],
+    "family": "FITTING",
+    "sourceBlob": "bcec1b3fd5e5b324ffb383634442f8c6c25dc159",
+    "bodyCount": 80,
+    "sourceCount": 132,
+    "bindings": [
+      {
+        "label": "Socket dia",
+        "path": "dimensions.odMm",
+        "lines": 9
+      },
+      {
+        "label": "Bore",
+        "path": "dimensions.boreMm",
+        "lines": 9
+      }
+    ],
+    "ignored": {}
+  },
+  {
+    "code": "Ftsw6",
+    "source": "docs/Pipedata/Database/Ftsw/ftsw6.dxf",
+    "subtype": "HALF_COUPLING",
+    "endType": "SOCKET_WELD",
+    "title": "Socket-weld half coupling",
+    "family": "FITTING",
+    "dimensions": [
+      {
+        "label": "Socket dia",
+        "path": "dimensions.odMm",
+        "prefix": "Ø ",
+        "anchor": [
+          830.24,
+          840.76
+        ],
+        "region": [
+          714,
+          740,
+          947,
+          830
+        ]
+      },
+      {
+        "label": "Bore",
+        "path": "dimensions.boreMm",
+        "prefix": "Ø ",
+        "anchor": [
+          830.24,
+          401.75
+        ],
+        "region": [
+          729,
+          373,
+          932,
+          453
+        ]
+      }
+    ],
+    "sourceBlob": "91027dd17746d306fc053c02d24cbc4010f8c451",
+    "bodyCount": 82,
+    "sourceCount": 134,
+    "bindings": [
+      {
+        "label": "Socket dia",
+        "path": "dimensions.odMm",
+        "lines": 9
+      },
+      {
+        "label": "Bore",
+        "path": "dimensions.boreMm",
+        "lines": 9
+      }
+    ],
+    "ignored": {}
+  },
+  {
+    "code": "Ftsw7",
+    "source": "docs/Pipedata/Database/Ftsw/ftsw7.dxf",
+    "subtype": "CAP",
+    "endType": "SOCKET_WELD",
+    "title": "Socket-weld cap",
+    "family": "FITTING",
+    "dimensions": [
+      {
+        "label": "Socket dia",
+        "path": "dimensions.odMm",
+        "prefix": "Ø ",
+        "anchor": [
+          868.66,
+          868.23
+        ],
+        "region": [
+          752,
+          767,
+          985,
+          858
+        ]
+      }
+    ],
+    "sourceBlob": "11379935d6c0b1963c714e2bb063c5d222dbe78e",
+    "bodyCount": 74,
+    "sourceCount": 111,
+    "bindings": [
+      {
+        "label": "Socket dia",
+        "path": "dimensions.odMm",
+        "lines": 9
+      }
+    ],
+    "ignored": {}
+  },
+  {
+    "code": "Vlfl8",
+    "source": "docs/Pipedata/Database/Vlfl/vlfl8.dxf",
+    "subtype": "BUTTERFLY_LUG",
+    "endType": "LUG",
+    "title": "Lug butterfly valve",
+    "family": "VALVE",
+    "dimensions": [
+      {
+        "label": "Face to Face",
+        "path": "dimensions.faceToFaceMm",
+        "prefix": "F-F ",
+        "anchor": [
+          1252.68,
+          233.36
+        ],
+        "region": [
+          1184,
+          257,
+          1321,
+          337
+        ]
+      }
+    ],
+    "sourceBlob": "0fc4f32a2cbecf70be97113002e617d5db25f77c",
+    "bodyCount": 590,
+    "sourceCount": 650,
+    "bindings": [
+      {
+        "label": "Face to Face",
+        "path": "dimensions.faceToFaceMm",
+        "lines": 10
+      }
+    ],
+    "ignored": {
+      "VIEWPORT": 2
+    }
+  }
+]

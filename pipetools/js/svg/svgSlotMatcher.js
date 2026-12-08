@@ -66,6 +66,12 @@ export function cleanupSlotPlaceholders(inventory, slotLabel, slot, usedNodes) {
 
 export function hideMissingSlotGeometry(svgRoot, slotLabel, slot, options = {}, hiddenNodes = new Set()) {
   const target = slot?.target || {};
+  if (svgRoot?.hasAttribute?.('data-original-dxf')) {
+    const group = [...svgRoot.querySelectorAll('[data-native-scaffold]')].find(n=>n.getAttribute('data-native-scaffold')===slotLabel);
+    if (!group) return [];
+    group.setAttribute('display','none');
+    return [{path:stableElementPath(group,svgRoot),node:group}];
+  }
   if (target.hideGeometryWhenMissing !== true) return [];
   const box = normalizedBox(target.geometryBox) || null;
   if (!box || !svgRoot?.querySelectorAll) return [];
