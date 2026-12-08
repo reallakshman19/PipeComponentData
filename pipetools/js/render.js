@@ -1,7 +1,8 @@
 import { COMPONENTS, DISABLED_MODULES } from './data.js';
 import { renderBundleInfo, renderBundleMain } from './bundle/bundleView.js';
 import { renderDbCoverageStrip } from './db/dbCoverage.js';
-import { dimensionFacts, formatFact, weightFacts } from './dimensionDisplay.js';
+import { formatFact } from './dimensionDisplay.js';
+import { componentPropertyFacts } from './componentSpecFacts.js';
 import { renderPipeSpanInputs, renderPipeSpanMain } from './pipeSpan/ui.js';
 import { renderSectionDesignerMain, renderSectionDesignerStrip } from './sectionDesigner/ui.js';
 import { renderNetwork3dMain, renderNetwork3dStrip } from './network3d/ui.js';
@@ -172,12 +173,12 @@ function renderSourceSvgPanel(row) {
 }
 
 function sourceDataOverlay(row) {
-  const facts = [...dimensionFacts(row), ...weightFacts(row)];
+  const facts = componentPropertyFacts(row).filter(f=>f.available);
   const openAttr = loadSpecsHudOpen() ? ' open' : '';
   if (!facts.length) return `<details class="source-data-overlay pending"${openAttr}><summary>DB specs (0) ▸</summary><span>No source-backed dimensions on this selected row.</span></details>`;
   const html = facts.map((fact) => {
     const val = formatFact(fact);
-    return `<span><b>${esc(fact.label)}</b><strong>${esc(val)}</strong>${copyIconButtonHtml({ value: val, rawValue: extractRawNumericValue(val), label: fact.label, compact: true })}</span>`;
+    return `<span><b>${esc(fact.label)}</b><strong>${esc(val)}</strong>${copyIconButtonHtml({ value: val, rawValue: fact.rawValue, label: fact.label, compact: true })}</span>`;
   }).join('');
   return `<details class="source-data-overlay"${openAttr}><summary>DB specs (${facts.length}) ▸</summary>${html}</details>`;
 }

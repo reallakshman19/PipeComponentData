@@ -1,3 +1,5 @@
+import { makePropertyFact, readPropertyPath, unwrapProperty } from './engineeringProperty.js';
+
 export function valueFromPaths(row = {}, ...paths) {
   const match = firstPathValue(row, paths);
   return match ? match.value : null;
@@ -5,7 +7,8 @@ export function valueFromPaths(row = {}, ...paths) {
 
 export function dimensionFacts(row = {}) {
   const specs = [
-    ['F2F RF', 'faceToFaceRfMm', 'faceToFaceMm', 'dimensions.faceToFaceRfMm', 'dimensions.faceToFaceMm'],
+    ['F2F RF', 'faceToFaceRfMm', 'dimensions.faceToFaceRfMm'],
+    ['F2F', 'faceToFaceMm', 'dimensions.faceToFaceMm'],
     ['F2F RTJ', 'faceToFaceRtjMm', 'dimensions.faceToFaceRtjMm'],
     ['BW length', 'buttWeldLengthMm', 'dimensions.buttWeldLengthMm'],
     ['Height', 'heightMm', 'dimensions.heightMm'],
@@ -27,6 +30,9 @@ export function dimensionFacts(row = {}) {
     ['Raised Face', 'raisedFaceMm', 'raisedFaceHeightMm', 'dimensions.raisedFaceMm', 'dimensions.raisedFaceHeightMm'],
     ['PCD', 'pcdMm', 'boltCircleMm', 'dimensions.pcdMm', 'dimensions.boltCircleMm'],
     ['Bolt count', 'boltCount', 'dimensions.boltCount', 'bolting.boltCount'],
+    ['Bolt length', 'boltLengthMm', 'dimensions.boltLengthMm', 'bolting.boltLengthMm'],
+    ['Bolt dia', 'boltDiaMm', 'dimensions.boltDiaMm', 'bolting.boltDiaMm'],
+    ['Bolt dia UNC', 'boltDiaUnc', 'dimensions.boltDiaUnc', 'bolting.boltDiaUnc'],
     ['Bolt size', 'boltSizeMm', 'boltSize', 'isoBoltSizeMm', 'dimensions.boltSizeMm', 'dimensions.boltSize', 'bolting.boltSizeMm'],
     ['Paddle Length', 'paddleLengthMm', 'handleLengthMm', 'dimensions.paddleLengthMm', 'dimensions.handleLengthMm'],
     ['C-E', 'centerToEndMm', 'ctrToEndMm', 'dimensions.centerToEndMm'],
@@ -69,7 +75,7 @@ export function dimensionFacts(row = {}) {
     // Preserve the stored path for compatibility; never present a socket bore as body OD.
     const sourceColumn = match && readPath(row, match.path)?.sourceColumn;
     const display = label === 'OD' && row.endType === 'SOCKET_WELD' && sourceColumn === 'SocketDia' ? 'Socket dia' : label;
-    return makeFact(display, match, unitFor(display));
+    return match ? makePropertyFact(row, match.path, { label: display }) : null;
   }).filter(Boolean);
 }
 
@@ -80,17 +86,18 @@ export function weightFacts(row = {}) {
     ['BW weight', 'buttWeldKg', 'weights.buttWeldKg'],
     ['Wafer wt', 'waferKg', 'weights.waferKg'],
     ['Weight / m', 'weightKgPerM', 'weights.weightKgPerM', 'weights.kgPerM', 'weights.emptyPipeKgPerM', 'weights.pipeKgPerM'],
+    ['Water-filled weight / m', 'weightWithWaterKgPerM', 'weights.weightWithWaterKgPerM'],
   ];
-  return specs.map(([label, ...paths]) => makeFact(label, firstPathValue(row, paths), label === 'Weight / m' ? 'kg/m' : 'kg')).filter(Boolean);
+  return specs.map(([label, ...paths]) => { const match=firstPathValue(row,paths); return match ? makePropertyFact(row,match.path,{label,category:'weight',unit:label.includes('/ m')?'kg/m':'kg'}) : null; }).filter(Boolean);
 }
 
 export function firstDimensionText(row = {}) {
-  const fact = dimensionFacts(row)[0];
+  const fact = primaryDimensionFact(row);
   return fact ? `${fact.label} ${formatFact(fact)}` : '—';
 }
 
 export function firstWeightText(row = {}) {
-  const fact = weightFacts(row)[0];
+  const fact = primaryWeightFact(row);
   return fact ? formatFact(fact) : '—';
 }
 
@@ -108,17 +115,6 @@ export function formatFact(fact) {
   return fact.unit ? `${val} ${fact.unit}` : String(val);
 }
 
-function makeFact(label, match, unit) {
-  if (!match || match.value == null || match.value === '') return null;
-  return { label, value: cleanNumber(match.value), unit, path: match.path };
-}
-
-function unitFor(label) {
-  if (label === 'Bolt count') return 'bolts';
-  if (label === 'Angle') return 'deg';
-  return 'mm';
-}
-
 function firstPathValue(row, paths = []) {
   for (const path of paths) {
     const value = unwrap(readPath(row, path));
@@ -127,16 +123,9 @@ function firstPathValue(row, paths = []) {
   return null;
 }
 
-function readPath(row, path) {
-  let value = row;
-  for (const part of String(path).split('.')) value = value?.[part];
-  return value;
-}
+const readPath = readPropertyPath;
 
-function unwrap(value) {
-  if (value && typeof value === 'object' && 'value' in value) return value.value;
-  return value;
-}
+const unwrap = unwrapProperty;
 
 function cleanNumber(value) {
   if (typeof value === 'number' && Number.isFinite(value)) {
@@ -147,4 +136,40 @@ function cleanNumber(value) {
 
 function formatValue(value, unit) {
   return value == null || value === '' ? '—' : `${cleanNumber(value)} ${unit}`;
+}
+
+
+// Path selection is deliberately explicit: an unavailable active construction
+// must not borrow a dimension or mass from a different construction.
+export function factFromPaths(row, paths, options = {}) {
+  for (const path of paths) {
+    const fact=makePropertyFact(row,path,options);
+    if(fact?.available) return fact;
+  }
+  return null;
+}
+const pathsFor = (keys, container='dimensions') => keys.flatMap(k=>[k,container+'.'+k]);
+export function activeFaceToFaceFact(row={}) {
+  const end=String(row.endType??row.endConnection??'').toUpperCase().replace(/[\s_-]/g,'');
+  const facing=String(row.facing??'').toUpperCase();
+  const generic=pathsFor(['faceToFaceMm']);
+  if(end==='FLANGED' && facing==='RF')return factFromPaths(row,pathsFor(['faceToFaceRfMm']),{label:'F2F RF'})??factFromPaths(row,generic,{label:'F2F'});
+  if(end==='FLANGED' && facing==='RTJ')return factFromPaths(row,pathsFor(['faceToFaceRtjMm']),{label:'F2F RTJ'})??factFromPaths(row,generic,{label:'F2F'});
+  if(['BW','BUTTWELD'].includes(end))return factFromPaths(row,pathsFor(['buttWeldLengthMm']),{label:'BW length'})??factFromPaths(row,generic,{label:'F2F'});
+  return factFromPaths(row,generic,{label:'F2F'});
+}
+export function primaryDimensionFact(row={}) {
+  if(String(row.componentType??row.component??'').toUpperCase()==='VALVE') return activeFaceToFaceFact(row);
+  return dimensionFacts(row).find(f=>f.applicability!=='ALTERNATIVE')??null;
+}
+export function primaryWeightFact(row={}) {
+  const family=String(row.componentType??row.component??'').toUpperCase();
+  const facts=weightFacts(row);
+  if(family==='PIPE') return facts.find(f=>f.label==='Weight / m')??null;
+  if(family==='VALVE') {
+    const end=String(row.endType??row.endConnection??'').toUpperCase().replace(/[\s_-]/g,'');
+    const label=end==='FLANGED'?'RF/RTJ weight':['BW','BUTTWELD'].includes(end)?'BW weight':['WAFER','LUG'].includes(end)?'Wafer wt':null;
+    return facts.find(f=>f.label===label)??facts.find(f=>f.label==='Weight')??null;
+  }
+  return facts.find(f=>f.label==='Weight')??facts.find(f=>f.applicability!=='ALTERNATIVE')??null;
 }

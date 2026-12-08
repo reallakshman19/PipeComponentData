@@ -1,4 +1,5 @@
-import { formatDimensionValue, formatWeightValue, valueFromPaths } from './dimensionDisplay.js';
+import { activeFaceToFaceFact, primaryWeightFact, factFromPaths, formatFact } from './dimensionDisplay.js';
+import { propertyTitle } from './engineeringProperty.js';
 import { notifyMobileRowSelected } from './mobileViewBridge.js';
 import { copyIconButtonHtml, extractRawNumericValue } from './utils/copyHelper.js';
 
@@ -123,14 +124,15 @@ function rowHtml(row, fields, selectedId) {
 }
 
 function cellHtml(row, field) {
-  const val = cellValue(row, field);
-  const labelAttr = `data-field-label="${esc(fieldLabel(field))}"`;
+  const fact=tablePropertyFact(row,field);
+  const val = fact?formatFact(fact):cellValue(row, field);
+  const labelAttr = `data-field-label="${esc(fieldLabel(field))}"${fact?` data-fact-path="${esc(fact.path)}" title="${esc(propertyTitle(fact))}"`:``}`;
   if (field === 'dataStatus') {
     const cls = val === 'READY' ? 'status' : val === 'PARTIAL' ? 'warn' : '';
     return `<td ${labelAttr} class="${cls}">${esc(val)}</td>`;
   }
   if (field === 'weight') {
-    const copyBtn = copyIconButtonHtml({ value: val, rawValue: extractRawNumericValue(val), label: 'Weight', compact: true });
+    const copyBtn = copyIconButtonHtml({ value: val, rawValue: fact?.rawValue ?? extractRawNumericValue(val), label: 'Weight', compact: true });
     return `<td ${labelAttr} class="td-copy"><span class="cell-copy-wrap">${esc(val)}${copyBtn}</span></td>`;
   }
   return `<td ${labelAttr}>${esc(val)}</td>`;
@@ -147,14 +149,7 @@ function cellValue(row, field) {
     return `NPS ${displayNps(row.nps ?? row.largeNps ?? '—')} / DN ${row.dn ?? '—'}`;
   }
   if (field === 'source') return row.source ? String(row.source).split('/').pop() : '—';
-  if (field === 'f2f') return dim(row, 'faceToFaceRfMm', 'faceToFaceMm', 'dimensions.faceToFaceRfMm', 'dimensions.faceToFaceMm', 'dimensions.faceToFaceRtjMm', 'dimensions.buttWeldLengthMm');
-  if (field === 'height') return dim(row, 'heightMm', 'overallHeightMm', 'dimensions.heightMm', 'dimensions.overallHeightMm');
-  if (field === 'weight') return weight(row, 'weightKg', 'rfRtjKg', 'waferKg', 'weightKgPerM', 'weights.weightKg', 'weights.rfRtjKg', 'weights.waferKg', 'weights.weightKgPerM', 'weights.emptyPipeKgPerM');
-  if (field === 'od' || field === 'flangeOd' || field === 'outerDia') return dim(row, 'odMm', 'flangeOdMm', 'outerDiaMm', 'pitchDiaMm', 'dimensions.odMm', 'dimensions.flangeOdMm', 'dimensions.outerDiaMm', 'dimensions.pitchDiaMm');
-  if (field === 'innerDia') return dim(row, 'innerDiaMm', 'idMm', 'dimensions.innerDiaMm', 'dimensions.idMm');
-  if (field === 'thickness') return dim(row, 'thicknessMm', 'wallMm', 'flangeThicknessMm', 'blindThickMm', 'dimensions.thicknessMm', 'dimensions.wallMm', 'dimensions.flangeThicknessMm', 'dimensions.blindThickMm');
-  if (field === 'centerToEnd') return dim(row, 'centerToEndMm', 'ctrToEndMm', 'dimensions.centerToEndMm');
-  if (field === 'developedLength') return dim(row, 'developedLengthMm', 'devLenMm', 'dimensions.developedLengthMm');
+  if (PROPERTY_FIELDS.has(field)) return '—';
   if (field === 'material') return row.materialFamily ?? row.material ?? '—';
   if (field === 'largeNps' || field === 'smallNps') return displayNps(row[field]);
   if (field === 'schedule') return row.schedule ?? row.largeSchedule ?? row.scheduleOrRating ?? '—';
@@ -162,8 +157,23 @@ function cellValue(row, field) {
   return fmt(row[field]);
 }
 
-function dim(row, ...paths) { return formatDimensionValue(valueFromPaths(row, ...paths)); }
-function weight(row, ...paths) { return formatWeightValue(valueFromPaths(row, ...paths)); }
+const dimKeys={
+ height:['heightMm','overallHeightMm'],od:['odMm','outerDiaMm'],flangeOd:['flangeOdMm','flangeOuterDiameterMm','outerDiaMm'],
+ outerDia:['outerDiaMm','outerDiameterMm','odMm'],innerDia:['innerDiaMm','innerDiameterMm','idMm'],
+ thickness:['thicknessMm','wallMm','flangeThicknessMm','blindThicknessMm','blindThickMm','lineBlankThicknessMm'],
+ centerToEnd:['centerToEndMm','ctrToEndMm'],developedLength:['developedLengthMm','devLenMm'],
+};
+const PROPERTY_FIELDS=new Set(['f2f','weight',...Object.keys(dimKeys)]);
+export function tablePropertyFact(row,field) {
+ if(field==='f2f')return activeFaceToFaceFact(row);
+ if(field==='weight')return primaryWeightFact(row);
+ const keys=dimKeys[field];
+ if(!keys)return null;
+ const fact=factFromPaths(row,keys.flatMap(k=>[k,'dimensions.'+k]));
+ // SocketDia in legacy forged packs is a bore, not outside diameter.
+ if(['od','outerDia','flangeOd'].includes(field)&&fact?.sourceColumn==='SocketDia')return null;
+ return fact;
+}
 function fieldLabel(field) {
   return ({
     valveType: 'Type', endFacing: 'End / Face', npsDn: 'NPS / DN', f2f: 'F2F', od: 'OD', flangeOd: 'O.D.',
