@@ -6,7 +6,8 @@ import {renderDynamicInputs,bindDynamicInputs,renderDynamicResults} from './dyna
 import {applyJunctionEdits,advancedSolverInput,renderAdvancedInputs,bindAdvancedInputs,renderAdvancedResults} from './advancedInputs.js';
 import {renderBoundaryResults} from './boundaryInputs.js';
 import { applyNetworkComponents,networkFrameSettings,networkCaseSpec,networkCatalogRows,networkCatalogState,retryNetworkCatalog,renderNetworkInputs,bindNetworkInputs,renderNetworkCaseResults,renderSupportResults } from './analysisInputs.js';
-import { createDefaultEngine, graphToCanonicalGeometry, projectRackLineToCanonical } from '../../../src/engine/index.js';
+import {buildRackProjectGeometry} from '../../../src/engine/rack/rackProject.js';
+import { createDefaultEngine, graphToCanonicalGeometry } from '../../../src/engine/index.js';
 import { classifyGeometryApplicability } from '../../../src/validation/index.js';
 import { SAMPLE_BRANCH_TEE, SAMPLE_ORTHO_3D } from './samples.js';
 
@@ -30,15 +31,12 @@ export function resolveNetwork3dGeometry(state) {
   const sd = state.sectionDesigner;
   const line = sd?.lines?.find((l) => l.id === sd.selectedLineId) || sd?.lines?.[0];
   const assets = { pipeRows: state.pipeCatalogRows || [], flangeRows: state.flangeCatalogRows || [] };
-  const loops = line ? engine.runSolver('rack-loop-order', { lines: [line], globalSettings: sd.globalSettings }, { assets }) : null;
-  const dim = loops?.results?.lines?.[0]?.dimensions;
-  const geom = line ? projectRackLineToCanonical(line, {
-    globalSettings: sd.globalSettings,
-    widthMm: dim?.W_ft!=null?dim.W_ft*304.8:undefined,
-    heightMm: dim?.H_ft!=null?dim.H_ft*304.8:undefined,
-    assets,
-  }) : null;
-  return { geom: geom || { unit: 'mm', nodes: [], segments: [] }, error: !line?'Add or select a line in Section Designer.':!geom?'Selected line geometry or pipe dimensions unavailable.':null };
+  if(!line)return {geom:{unit:'mm',nodes:[],segments:[]},error:'Add or select a line in Section Designer.'};
+  try{
+    const project=buildRackProjectGeometry({lines:sd.lines,globalSettings:sd.globalSettings,structuralSettings:sd.structuralSettings},assets);
+    const geom=project.geometries[line.id];
+    return {geom:geom?{...geom,warnings:[...new Set([...(geom.warnings??[]),...project.warnings])]}:{unit:'mm',nodes:[],segments:[]},error:geom?null:project.warnings.join(' ')||'Selected rack line geometry unavailable.',sourceSettings:{...(sd.globalSettings.accelerationMmS2?{accelerationMmS2:sd.globalSettings.accelerationMmS2}:{}),...sd.globalSettings.frameSettings}};
+  }catch(e){return {geom:{unit:'mm',nodes:[],segments:[]},error:e.message};}
 }
 
 export function renderNetwork3dStrip(host, state, actions) {
@@ -66,7 +64,7 @@ export function renderNetwork3dStrip(host, state, actions) {
     <button type="button" id="n3d-copy-route">Edit copy of current route</button><span class="chip">Shared static 3D engine</span>
   </div></section>`;
   host.querySelector('#n3d-source')?.addEventListener('change', (e) => actions.updateNetwork3d?.(switchRouteSource(n3,e.target.value)));
-  host.querySelector('#n3d-copy-route')?.addEventListener('click',()=>{const {geom}=resolveNetwork3dGeometry(state);actions.updateNetwork3d?.(switchRouteSource(n3,'editableRoute',{editableGeometry:copyEditableRoute(geom)}));});
+  host.querySelector('#n3d-copy-route')?.addEventListener('click',()=>{const {geom,sourceSettings}=resolveNetwork3dGeometry(state);const next=switchRouteSource(n3,'editableRoute',{editableGeometry:copyEditableRoute(geom)});actions.updateNetwork3d?.({...next,frameSettings:{...sourceSettings,...next.frameSettings}});});
   host.querySelector('#n3d-solver')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ solverId: e.target.value }));
 }
 
@@ -79,9 +77,9 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   const appCheck = classifyGeometryApplicability(geom);
   const solverId = n3.solverId || 'spatial-frame-3d';
   const componentRows=networkCatalogRows(state,geom,actions.rerender);
-  const settings={...networkFrameSettings(n3,geom),componentRows};
+  const settings={...resolved.sourceSettings,...networkFrameSettings(n3,geom),componentRows};
   const caseSpec=networkCaseSpec(n3,geom),input=advancedSolverInput(n3,caseSpec,settings,geom,solverId);
-  const run=!error?solveCached(state,solverId,{...input,params:{tOperate:state.sectionDesigner?.lines?.[0]?.tOperate??300}},componentRows):{result:null,reused:false,elapsedMs:0},res=run.result;
+  const run=!error?solveCached(state,solverId,{...input,params:{tOperate:settings.tOperateOverrideF??geom.segments?.[0]?.meta?.tOperate??300}},componentRows):{result:null,reused:false,elapsedMs:0},res=run.result;
   const frames=staticFrameMap(solverId,res),caseIds=Object.keys(frames),selectedCase=caseIds.includes(n3.displayCaseId)?n3.displayCaseId:caseIds[0];
   const displayRes=solverId==='piping-load-cases'?frames[selectedCase]:solverId==='contact-history'?[...(res?.results?.steps??[])].reverse().find(s=>s.frame)?.frame:res;
 

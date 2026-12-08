@@ -6,7 +6,7 @@ import { solveSpatialFrameKernel } from '../frame/solveSpatialFrame.js';
 import { solvePipeRackKernel } from './loopOrder.js';
 import { solveRackLayoutKernel } from './rackLayout.js';
 
-export function solveRackProjectKernel(project = {}, assets = {}) {
+export function buildRackProjectGeometry(project = {}, assets = {}) {
   const lines = project.lines || [];
   const g = project.globalSettings || {};
   const ss = project.structuralSettings || {};
@@ -15,7 +15,7 @@ export function solveRackProjectKernel(project = {}, assets = {}) {
     : [{ id: 'B1', spanFt: g.anchorDistanceFt ?? 200, centerFraction: 0.5 }];
 
   if (!lines.length || bays.some((b) => !(Number(b.spanFt) > 0))) {
-    return { methodId: 'RACK_MULTI_BAY_SPATIAL_PROJECT', status: 'UNDEFINED', warnings: ['Rack needs >=1 line and positive bay spans.'], results: { bayResults: [], frameResults: {}, supportGroups: {}, clearancePairs: [] } };
+    return {lines,g,ss,bayResults:[],geometries:{},warnings:['Rack needs >=1 line and positive bay spans.'],invalid:true};
   }
 
   const maxSpan = Math.max(...bays.map((b) => Number(b.spanFt)));
@@ -60,6 +60,12 @@ export function solveRackProjectKernel(project = {}, assets = {}) {
     startMm += baySpanFt * MM_PER_FT;
   }
 
+  return {lines,g,ss,layout,warnings,clearance,bayResults,geometries};
+}
+
+export function solveRackProjectKernel(project={},assets={}){
+  const {lines,g,ss,layout,warnings,clearance,bayResults,geometries,invalid}=buildRackProjectGeometry(project,assets);
+  if(invalid)return {methodId:'RACK_MULTI_BAY_SPATIAL_PROJECT',status:'UNDEFINED',warnings,results:{bayResults:[],frameResults:{},supportGroups:{},clearancePairs:[]}};
   const componentRows=assets.componentRows??assets.pipeRows??[];
   const frameResults = {},coldFrameResults={},failedLines=[];
   const supportGroups = {};

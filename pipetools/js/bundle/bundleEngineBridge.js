@@ -7,7 +7,7 @@ import { scheduleListForNps } from './bundleMath.js';
 
 const engine = createDefaultEngine();
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-const num = (v, d = 2) => (Number.isFinite(Number(v)) ? Number(v).toFixed(d) : '—');
+const num = (v, d = 2) => (v!=null&&v!==''&&Number.isFinite(Number(v)) ? Number(v).toFixed(d) : '—');
 
 export function buildLoopSyncFromSectionLine(line = {}, sdState = {}, isSI = true, assets={}) {
   const gs = sdState.globalSettings || {};
@@ -47,7 +47,7 @@ export function buildLoopSyncFromSectionLine(line = {}, sdState = {}, isSI = tru
 export function renderScreening2dSubView(bState, sdState = {}) {
   const scr = {
     mode: 'L_SHAPE', legA_ft: 20, legB_ft: 40, offset_ft: 10, load_lbf: 500,
-    w_lbf_ft: 40, pointA_ft: 12, tOperateF: 300, odIn: 8.625, wtIn: 0.322, material: 'Carbon Steel', allowablePsi: 20000,restraintPolicy:'ASSUME_ENDPOINT_ANCHORS',tInstallF:70, ...(bState.screening2d||{}),
+    w_lbf_ft: 40, pointA_ft: 12, tOperateF: 300, odIn: 8.625, wtIn: 0.322, material: 'Carbon Steel', allowablePsi: 20000,includeGravity:false,restraintPolicy:'ASSUME_ENDPOINT_ANCHORS',tInstallF:70, ...(bState.screening2d||{}),
   };
   const mode = scr.mode || 'L_SHAPE';
   const sec=circularSection({od:scr.odIn,wall:scr.wtIn});
@@ -69,7 +69,7 @@ export function renderScreening2dSubView(bState, sdState = {}) {
       ? [{ id: 'S1', startNode: 'N1', endNode: 'N2' }, { id: 'S2', startNode: 'N2', endNode: 'N3' }, { id: 'S3', startNode: 'N3', endNode: 'N4' }]
       : [{ id: 'S1', startNode: 'N1', endNode: 'N2' }, { id: 'S2', startNode: 'N2', endNode: 'N3' }];
     res = engine.runSolver('simplified-2d', {
-      geometry: { unit: 'ft', nodes, segments },
+      geometry: { unit: 'ft', nodes, segments },settings:{accelerationMmS2:scr.includeGravity?[0,0,-9806.65]:[0,0,0]},
       params: { tOperate: scr.tOperateF,tInstall:scr.tInstallF,restraintPolicy:scr.restraintPolicy, material: scr.material,E_psi:scr.modulusPsi,expansionInPer100ft:scr.expansionInPer100ft,allowFamilyScreening:scr.allowFamilyScreening, od_in: scr.odIn, wt_in:scr.wtIn, Sa_psi: scr.allowablePsi },
     });
   }
@@ -92,7 +92,7 @@ export function renderScreening2dSubView(bState, sdState = {}) {
       </select></label>
       <label>Leg A (ft)<input type="number" step="1" data-scr-field="legA_ft" value="${esc(scr.legA_ft)}" /></label>
       <label>Leg B / Span (ft)<input type="number" step="1" data-scr-field="legB_ft" value="${esc(scr.legB_ft)}" /></label>
-      <label>Thermal end condition<select data-scr-field="restraintPolicy"><option value="ASSUME_ENDPOINT_ANCHORS" ${scr.restraintPolicy==='ASSUME_ENDPOINT_ANCHORS'?'selected':''}>Both ends anchored</option><option value="FREE_EXPANSION" ${scr.restraintPolicy==='FREE_EXPANSION'?'selected':''}>Free thermal expansion</option></select></label><label>Install Temp (°F)<input type="number" step="1" data-scr-field="tInstallF" value="${esc(scr.tInstallF)}" /></label>
+      <label><input type="checkbox" data-scr-field="includeGravity" ${scr.includeGravity?'checked':''}>Include pipe self-weight in frame screen</label><label>Thermal end condition<select data-scr-field="restraintPolicy"><option value="ASSUME_ENDPOINT_ANCHORS" ${scr.restraintPolicy==='ASSUME_ENDPOINT_ANCHORS'?'selected':''}>Both ends anchored</option><option value="FREE_EXPANSION" ${scr.restraintPolicy==='FREE_EXPANSION'?'selected':''}>Free thermal expansion</option></select></label><label>Install Temp (°F)<input type="number" step="1" data-scr-field="tInstallF" value="${esc(scr.tInstallF)}" /></label>
       <label>Operate Temp (°F)<input type="number" step="10" data-scr-field="tOperateF" value="${esc(scr.tOperateF)}" /></label>
       <label>Material<input data-scr-field="material" type="text" value="${esc(scr.material)}"></label><label>Elastic modulus override (psi)<input type="number" data-scr-field="modulusPsi" value="${esc(scr.modulusPsi)}"></label><label>Differential expansion override (in/100ft)<input type="number" step="any" data-scr-field="expansionInPer100ft" value="${esc(scr.expansionInPer100ft)}"></label><label><input type="checkbox" data-scr-field="allowFamilyScreening" ${scr.allowFamilyScreening!==false?'checked':''}>Allow family screening</label>
       <label>Pipe OD (in)<input type="number" step="0.1" data-scr-field="odIn" value="${esc(scr.odIn)}" /></label>
