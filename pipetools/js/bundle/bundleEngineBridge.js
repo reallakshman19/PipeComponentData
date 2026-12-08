@@ -1,7 +1,7 @@
-import { resolveCatalogPipe } from '../../../src/engine/props/catalogBridge.js';
+import { resolveRackLineSection } from '../../../src/engine/props/catalogBridge.js';
 import { toBundleHandoff } from '../handoff/pipeHandoff.js';
 import { circularSection } from '../../../src/engine/props/sectionProps.js';
-import { resolveMaterialThermalProps } from '../../../src/engine/props/materialProps.js';
+import { resolveMaterialProperties } from '../../../src/engine/props/materialProps.js';
 import { createDefaultEngine } from '../../../src/engine/index.js';
 import { scheduleListForNps } from './bundleMath.js';
 
@@ -16,9 +16,10 @@ export function buildLoopSyncFromSectionLine(line = {}, sdState = {}, isSI = tru
   const schOpts = scheduleListForNps(npsStr);
   const rawSch = String(line.schedule || 'STD');
   const sch = schOpts.includes(rawSch) ? rawSch : schOpts.includes(`${rawSch}.0`) ? `${rawSch}.0` : rawSch;
-  const pipe=resolveCatalogPipe(line.sizeNps,line.schedule,assets);
+  const pipe=resolveRackLineSection(line,assets);
   const transfer=!pipe.missing?toBundleHandoff({componentType:'PIPE',id:pipe.sourceId,nps:line.sizeNps,schedule:line.schedule,odMm:pipe.odMm,wallMm:pipe.wallMm,material:line.material,source:pipe.source}):null;
-  const materialProps=resolveMaterialThermalProps(line.material??'Carbon Steel',line.tOperate??220,line.tInstall??gs.tInstall??70,{modulusPsi:line.modulusPsi,expansionInPer100ft:line.expansionInPer100ft,materialCurves:line.materialCurves,rangePolicy:line.materialRangePolicy});
+  const materialLink={material:line.material??'Carbon Steel',tOperateF:line.tOperate??220,tInstallF:line.tInstall??gs.tInstall??70,options:{modulusPsi:line.modulusPsi??line.materialProps?.modulusPsi,expansionInPer100ft:line.expansionInPer100ft??line.materialProps?.expansionInPer100ft,materialCurves:line.materialCurves??gs.materialCurves?.[line.material],rangePolicy:line.materialRangePolicy??gs.materialRangePolicy,allowFamilyScreening:line.allowFamilyScreening??gs.allowFamilyScreening}};
+  const materialProps=resolveMaterialProperties(materialLink.material,materialLink.tOperateF,materialLink.tInstallF,materialLink.options);
   const mat = /stainless|austenitic|18\s*cr/i.test(line.material || '')
     ? 'Austenitic Stainless Steel 18Cr-8Ni'
     : 'Carbon steels, C <= 0.30%';
@@ -33,8 +34,8 @@ export function buildLoopSyncFromSectionLine(line = {}, sdState = {}, isSI = tru
     nps: transfer?.bundlePatch?.nps??npsStr,
     sch:transfer?.bundlePatch?.schedule??sch,
     mat:transfer?.bundlePatch?.material??mat,
-    sectionRef:transfer?.ok?{...transfer.bundlePatch,id:transfer.sourceId}:null,
-    materialProps,
+    sectionRef:transfer?.ok?{...transfer.bundlePatch,id:pipe.sourceId,sectionBasis:pipe.sectionBasis}: {nps:npsStr,schedule:sch,odMm:null,wallMm:null,id:null,sectionBasis:'UNAVAILABLE'},
+    materialProps,materialLink,
     stress: isSI ? Number((saPsi * 0.00689476).toFixed(1)) : saPsi,
     s: lenConv(anchorFt),
     g: lenConv(Math.max(10, anchorFt * 0.25)),
@@ -50,7 +51,7 @@ export function renderScreening2dSubView(bState, sdState = {}) {
   };
   const mode = scr.mode || 'L_SHAPE';
   const sec=circularSection({od:scr.odIn,wall:scr.wtIn});
-  const mat=resolveMaterialThermalProps(scr.material,scr.tOperateF,scr.tInstallF);
+  const mat=resolveMaterialProperties(scr.material,scr.tOperateF,scr.tInstallF,{modulusPsi:scr.modulusPsi,expansionInPer100ft:scr.expansionInPer100ft,allowFamilyScreening:scr.allowFamilyScreening});
   const E=mat?.E_psi,I=sec?.inertia,Z=sec?.sectionModulus;
   const matInfo=null;
   let res = null;
@@ -69,7 +70,7 @@ export function renderScreening2dSubView(bState, sdState = {}) {
       : [{ id: 'S1', startNode: 'N1', endNode: 'N2' }, { id: 'S2', startNode: 'N2', endNode: 'N3' }];
     res = engine.runSolver('simplified-2d', {
       geometry: { unit: 'ft', nodes, segments },
-      params: { tOperate: scr.tOperateF,tInstall:scr.tInstallF,restraintPolicy:scr.restraintPolicy, material: scr.material, od_in: scr.odIn, wt_in:scr.wtIn, Sa_psi: scr.allowablePsi },
+      params: { tOperate: scr.tOperateF,tInstall:scr.tInstallF,restraintPolicy:scr.restraintPolicy, material: scr.material,E_psi:scr.modulusPsi,expansionInPer100ft:scr.expansionInPer100ft,allowFamilyScreening:scr.allowFamilyScreening, od_in: scr.odIn, wt_in:scr.wtIn, Sa_psi: scr.allowablePsi },
     });
   }
   const trace = res?.formulaTrace || matInfo?.formulaTrace || [];
@@ -93,6 +94,7 @@ export function renderScreening2dSubView(bState, sdState = {}) {
       <label>Leg B / Span (ft)<input type="number" step="1" data-scr-field="legB_ft" value="${esc(scr.legB_ft)}" /></label>
       <label>Thermal end condition<select data-scr-field="restraintPolicy"><option value="ASSUME_ENDPOINT_ANCHORS" ${scr.restraintPolicy==='ASSUME_ENDPOINT_ANCHORS'?'selected':''}>Both ends anchored</option><option value="FREE_EXPANSION" ${scr.restraintPolicy==='FREE_EXPANSION'?'selected':''}>Free thermal expansion</option></select></label><label>Install Temp (°F)<input type="number" step="1" data-scr-field="tInstallF" value="${esc(scr.tInstallF)}" /></label>
       <label>Operate Temp (°F)<input type="number" step="10" data-scr-field="tOperateF" value="${esc(scr.tOperateF)}" /></label>
+      <label>Material<input data-scr-field="material" type="text" value="${esc(scr.material)}"></label><label>Elastic modulus override (psi)<input type="number" data-scr-field="modulusPsi" value="${esc(scr.modulusPsi)}"></label><label>Differential expansion override (in/100ft)<input type="number" step="any" data-scr-field="expansionInPer100ft" value="${esc(scr.expansionInPer100ft)}"></label><label><input type="checkbox" data-scr-field="allowFamilyScreening" ${scr.allowFamilyScreening!==false?'checked':''}>Allow family screening</label>
       <label>Pipe OD (in)<input type="number" step="0.1" data-scr-field="odIn" value="${esc(scr.odIn)}" /></label>
       <label>Wall (in)<input type="number" step="0.001" data-scr-field="wtIn" value="${esc(scr.wtIn)}" /></label>
       <label>Allow Stress (psi)<input type="number" step="500" data-scr-field="allowablePsi" value="${esc(scr.allowablePsi)}" /></label>

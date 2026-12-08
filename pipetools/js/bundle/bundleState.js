@@ -64,7 +64,7 @@ export function createRackRow(opts = {}) {
   return {
     id: nextRackId++,
     temp: isSI ? 104.4 : 220,
-    mat,
+    mat,sectionRef:opts.sectionRef??null,
     nps: opts.nps ?? '10',
     sch: opts.sch ?? 'STD',
     sg: 1.0,
@@ -144,8 +144,8 @@ export function hydrateBundleFromHandoff(state, handoff) {
     : [createRackRow({ units: state.units, nps, sch: schedule, mat: material, sectionRef })];
   return {
     ...state,
-    loop: { ...state.loop, nps, sch: schedule, mat: material, sectionRef },
-    simpHeader: { ...state.simpHeader, nps, sch: schedule, mat: material, sectionRef },
+    loop: { ...state.loop, nps, sch: schedule, mat: material, sectionRef,materialLink:null,materialProps:null },
+    simpHeader: { ...state.simpHeader, nps, sch: schedule, mat: material, sectionRef,materialLink:null,materialProps:null },
     rackRows,
     handoffSource: sectionRef,
   };

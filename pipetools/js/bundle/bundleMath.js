@@ -1,3 +1,4 @@
+import {resolveMaterialProperties} from '../../../src/engine/props/materialProps.js';
 import { solveGc3dKernel } from '../../../src/engine/screening/gc3d.js';
 import { evaluateLoopGeometry } from '../../../src/engine/rack/loopGeometry.js';
 import { N_PER_LBF } from '../../../src/engine/units.js';
@@ -109,13 +110,22 @@ export function resolveExpansionKey(mat) {
     || null;
 }
 
+// Linked engineering properties are evaluated at the current temperature, rather than
+// silently replacing unavailable exact-grade properties with a workbook family.
+export function resolveBundleMaterial(row,tempF){
+ const link=row.materialLink;
+ if(link){const options={...link.options},changed=Math.abs(tempF-link.tOperateF)>1e-6;
+  if(changed){if(options.modulusPsi!=null)options.modulusPsi=options.materialCurves?.modulusPsi?undefined:0;if(options.expansionInPer100ft!=null){if(options.materialCurves?.expansion)delete options.expansionInPer100ft;else options.expansionInPer100ft='unavailable';}}
+  const p=resolveMaterialProperties(link.material,tempF,link.tInstallF,options);return {ec:p.E_psi===null?null:p.E_psi/1e6,exp:p.expansionInPer100ft,warnings:[...p.warnings,...(changed?['Linked temperature changed; constant supplied properties require a matching temperature or sourced curve.']:[])]};}
+ if(row.materialProps)return {ec:row.materialProps.E_psi==null?null:row.materialProps.E_psi/1e6,exp:row.materialProps.expansionInPer100ft,warnings:row.materialProps.warnings??[]};
+ return {ec:interpolateValue(SPL2_DB.modulus,row.mat,tempF),exp:interpolateValue(SPL2_DB.expansion,resolveExpansionKey(row.mat),tempF),warnings:[]};
+}
 export function solveLoop(state) {
   const isSI = state.units === 'SI';
   const lp = state.loop;
   const tempF = convertInp(lp.temp, 'temp', isSI);
   const sa = convertInp(lp.stress, 'stress', isSI);
-  const ec = lp.materialProps?.E_psi!=null?lp.materialProps.E_psi/1e6:interpolateValue(SPL2_DB.modulus, lp.mat, tempF);
-  const expRate = lp.materialProps?.expansionInPer100ft??interpolateValue(SPL2_DB.expansion, resolveExpansionKey(lp.mat), tempF);
+  const props=resolveBundleMaterial(lp,tempF),ec=props.ec,expRate=props.exp;
   const section=bundlePipeSection(lp);
   const dIn=section.odMm/25.4,tIn=section.wallMm/25.4;
   const S = convertInp(lp.s, 'lenLg', isSI);
@@ -124,14 +134,14 @@ export function solveLoop(state) {
   const W = convertInp(lp.w, 'lenLg', isSI);
 
   if (!ec || !Number.isFinite(expRate) || !(dIn>2*tIn&&tIn>0) || S <= 0 || (lp.model==='LEGACY_WORKBOOK'&&G<=0) || H < 0 || W <= 0 || sa <= 0) {
-    return { valid: false, error: 'Positive geometry, temperature, stress, and loop spans are required.' };
+    return { valid: false, error: ['Positive geometry, material properties, stress, and loop spans are required.',...props.warnings].join(' ') };
   }
   const physical=lp.model!=='LEGACY_WORKBOOK';
   if(physical){
     const frame=evaluateLoopGeometry({anchorFt:S,widthFt:W,heightFt:H,odIn:dIn,wallIn:tIn,modulusPsi:ec*1e6,expansionInPer100ft:expRate,allowablePsi:sa});
     if(frame.stressPsi==null)return {valid:false,error:frame.warnings?.join('; ')??'Invalid geometry.'};
     const I=Math.PI/64*(dIn**4-(dIn-2*tIn)**4),force=Math.max(...frame.anchorReactions.map(n=>Math.abs(n.reaction[0])))/N_PER_LBF;
-    return {valid:true,isSI,physical:true,ecDisplay:convertOut(ec,'mod',isSI),expDisplay:convertOut(expRate,'exp',isSI),odDisplay:convertOut(dIn,'lenSm',isSI),wallDisplay:convertOut(tIn,'lenSm',isSI),inertiaDisplay:convertOut(I,'inertia',isSI),beta:null,totalLengthDisplay:convertOut(S+2*H,'lenLg',isSI),netExpDisplay:convertOut(expRate*S/100,'lenSm',isSI),fxDisplay:convertOut(force,'force',isSI),fhotDisplay:null,fzDisplay:null,saDisplay:convertOut(frame.stressPsi,'stress',isSI),sbDisplay:null,status:frame.status==='PASSED'?'PASS':'FAIL',warnings:[...frame.warnings,'Guide distance is not applied in fixed-anchor nominal frame mode.'],canvasDims:{s:S,g:G,h:H,w:W,specs:{nps:lp.nps,sch:lp.sch,tempF:Math.round(tempF),mat:lp.mat}}};
+    return {valid:true,isSI,physical:true,ecDisplay:convertOut(ec,'mod',isSI),expDisplay:convertOut(expRate,'exp',isSI),odDisplay:convertOut(dIn,'lenSm',isSI),wallDisplay:convertOut(tIn,'lenSm',isSI),inertiaDisplay:convertOut(I,'inertia',isSI),beta:null,totalLengthDisplay:convertOut(S+2*H,'lenLg',isSI),netExpDisplay:convertOut(expRate*S/100,'lenSm',isSI),fxDisplay:convertOut(force,'force',isSI),fhotDisplay:null,fzDisplay:null,saDisplay:convertOut(frame.stressPsi,'stress',isSI),sbDisplay:null,status:frame.status==='PASSED'?'PASS':'FAIL',warnings:[...props.warnings,...frame.warnings,'Guide distance is not applied in fixed-anchor nominal frame mode.'],canvasDims:{s:S,g:G,h:H,w:W,specs:{nps:lp.nps,sch:lp.sch,tempF:Math.round(tempF),mat:lp.mat}}};
   }
   const res = calcLoopFromSpreadsheet(S, G, H, W, dIn, tIn, ec, expRate, sa);
   return {
@@ -228,9 +238,9 @@ export function solveRack(state) {
 
 export function solveSimplified(state){
  const isSI=state.units==='SI',h=state.simpHeader,tempF=convertInp(h.temp,'temp',isSI),sa=convertInp(h.sa,'stress',isSI);
- const ec=interpolateValue(SPL2_DB.modulus,h.mat,tempF),exp100=interpolateValue(SPL2_DB.expansion,resolveExpansionKey(h.mat),tempF);
+ const props=resolveBundleMaterial(h,tempF),ec=props.ec,exp100=props.exp;
  const section=bundlePipeSection(h),d=section.odMm/25.4,t=section.wallMm/25.4;
- if(!(ec>0&&d>2*t&&t>0&&sa>0)||!Number.isFinite(exp100)||!state.simpSegments.length)return {valid:false,error:'Valid material, pipe section, allowable and route required.'};
+ if(!(ec>0&&d>2*t&&t>0&&sa>0)||!Number.isFinite(exp100)||!state.simpSegments.length)return {valid:false,error:['Valid material, pipe section, allowable and route required.',...props.warnings].join(' ')};
  const nodes=[{id:'N0',pos:[0,0,0],type:'anchor'}],segments=[],canvasSegments=[],expVector=[0,0,0];let total=0;
  for(const [i,seg] of state.simpSegments.entries()){
   const len=convertInp(seg.len,'lenLg',isSI),axis='XYZ'.indexOf(seg.axis.replace('-','')),sign=seg.axis.startsWith('-')?-1:1;
@@ -243,7 +253,7 @@ export function solveSimplified(state){
  if(!frame.results?.legResults?.length)return {valid:false,error:frame.warnings?.join('; ')??'Frame unavailable.'};
  const rows=frame.results.legResults.map(l=>({id:l.segmentId,expDisplay:convertOut(l.deltaIn,'lenSm',isSI),momentDisplay:convertOut(l.momentInLbf/12,'moment',isSI),stressDisplay:convertOut(l.SE_psi,'stress',isSI),status:l.ratio<=1?'PASS':'FAIL'}));
  const [dx,dy,dz]=expVector,mag=Math.hypot(...expVector),maxStress=Math.max(...frame.results.legResults.map(l=>l.SE_psi)),force=Math.max(...frame.results.legResults.map(l=>l.forceLbf)),pass=frame.status==='PASSED';
- return {valid:true,isSI,odDisplay:convertOut(d,'lenSm',isSI),wallDisplay:convertOut(t,'lenSm',isSI),ecDisplay:convertOut(ec,'mod',isSI),expDisplay:convertOut(exp100,'exp',isSI),inertiaDisplay:convertOut(Math.PI/64*(d**4-(d-2*t)**4),'inertia',isSI),dxDisplay:convertOut(dx,'lenSm',isSI),dyDisplay:convertOut(dy,'lenSm',isSI),dzDisplay:convertOut(dz,'lenSm',isSI),flexU:mag>0?total/mag:null,maxStressDisplay:convertOut(maxStress,'stress',isSI),maxForceDisplay:convertOut(force,'force',isSI),rows,status:pass?'NOMINAL FRAME PASS':'NOMINAL FRAME EXCEEDS LIMIT',pass,canvasSegments,rawDx:dx,rawDy:dy,rawDz:dz,warnings:frame.warnings};
+ return {valid:true,isSI,odDisplay:convertOut(d,'lenSm',isSI),wallDisplay:convertOut(t,'lenSm',isSI),ecDisplay:convertOut(ec,'mod',isSI),expDisplay:convertOut(exp100,'exp',isSI),inertiaDisplay:convertOut(Math.PI/64*(d**4-(d-2*t)**4),'inertia',isSI),dxDisplay:convertOut(dx,'lenSm',isSI),dyDisplay:convertOut(dy,'lenSm',isSI),dzDisplay:convertOut(dz,'lenSm',isSI),flexU:mag>0?total/mag:null,maxStressDisplay:convertOut(maxStress,'stress',isSI),maxForceDisplay:convertOut(force,'force',isSI),rows,status:pass?'NOMINAL FRAME PASS':'NOMINAL FRAME EXCEEDS LIMIT',pass,canvasSegments,rawDx:dx,rawDy:dy,rawDz:dz,warnings:[...props.warnings,...frame.warnings]};
 }
 
 function npsFloat(v) {

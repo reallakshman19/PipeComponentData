@@ -12,7 +12,7 @@ export function renderLoopSubView(state, solved) {
   const lp = state.loop;
   const npsOpts = opts(sortedNpsList(), lp.nps);
   const schOpts = opts(scheduleListForNps(lp.nps), lp.sch);
-  const matOpts = opts(materialList(), lp.mat, (m) => m.slice(0, 32));
+  const matOpts = opts([...new Set([...materialList(),lp.mat])], lp.mat, (m) => m.slice(0, 32));
   return `<div class="bundle-grid-2">
     <section class="bundle-card">
       <div class="bundle-card-head"><h4>Loop Inputs</h4><button class="primary" type="button" id="loop_btn_run">Calculate Loop</button></div>
@@ -125,9 +125,9 @@ export function renderSimpSubView(state, solved) {
     <div class="bundle-card-head"><h4>3D Routing Segments</h4><div class="source-svg-tools"><button class="detail-icon-btn" type="button" id="simp_btn_add_seg">+ Add Segment</button><button class="primary" type="button" id="simp_btn_run">Analyze</button></div></div>
     <div class="bundle-inline-fields">
       <label>Temp (${esc(u.temp)})<input type="number" step="any" data-simp-field="temp" id="simp_inp_temp" value="${esc(h.temp)}"></label>
-      <label>Material<select data-simp-field="mat" id="simp_inp_mat">${opts(materialList(), h.mat, (m) => m.slice(0, 28))}</select></label>
-      <label>NPS<select data-simp-field="nps" id="simp_inp_nps">${opts(sortedNpsList(), h.nps)}</select></label>
-      <label>Schedule<select data-simp-field="sch" id="simp_inp_sch">${opts(scheduleListForNps(h.nps), h.sch)}</select></label>
+      <label>Material<select data-simp-field="mat" id="simp_inp_mat">${opts([...new Set([...materialList(),h.mat])], h.mat, (m) => m.slice(0, 28))}</select></label>
+      <label>NPS<select data-simp-field="nps" id="simp_inp_nps">${opts([...new Set([...sortedNpsList(),h.nps])], h.nps)}</select></label>
+      <label>Schedule<select data-simp-field="sch" id="simp_inp_sch">${opts([...new Set([...scheduleListForNps(h.nps),h.sch])], h.sch)}</select></label>
       <label>Max Stress (${esc(u.stress)})<input type="number" step="any" data-simp-field="sa" id="simp_inp_sa" value="${esc(h.sa)}"></label>
     </div>
     <div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th class="sticky-col">Seg</th><th>Axis</th><th>Length (${esc(u.lenLg)})</th><th>Exp (${esc(u.lenSm)})</th><th>Moment (${esc(u.moment)})</th><th>Stress (${esc(u.stress)})</th><th>Status</th><th>Del</th></tr></thead><tbody>${legRows}</tbody></table></div>
