@@ -2,36 +2,37 @@
 ## 0. PR Mission Control
 | Field | Value |
 |---|---|
-| Mission | Physically traceable shared static piping solver for Rack/Section Designer, Network 3D, Simplified and linked Rack |
-| Source issue/task | Owner PS-01–06, existing PR8 OnBoard IR Stage 2 |
+| Mission | Physically traceable basic shared static piping solver, Rack/Section Designer, Network 3D, Simplified/linked Rack |
+| Source issue/task | Owner PS-01–06, original PR8 OnBoard IR Stage 1/2 |
 | PR number | 8, existing draft |
 | Branch | fix/engineering-foundation-batch-a |
 | Base commit | d8b1e1a55c3105e5cce4d67b020c247b55fc4c0e |
-| Reviewed production HEAD | 4c322d8fcb6b892a41bddf4d6c4984cc0a288f01 |
+| Reviewed production HEAD | 28f6491420fce04cce69afdb8fee07671d27aa14 |
 | Main at reconciliation | b62660275379df8610cbaad8f9bcd01942535b44 |
 | PR status | OPEN DRAFT, unmerged |
-| Current HEAD | Report-only successor of 4c322d8; exact SHA in Git history |
-| Current stage | PS-C2-C1 completed within tested linked/static scope; C2 interoperability |
-| Last completed stage | C1 actual route parity and analytical statics |
-| Engineering status | VALIDATED: six analytical benchmark states, actual three-route input/dispatch and signed reactions; standalone rigid/junction adapter corrected |
-| Validation status | 4c322d8 native run 48128070317 job 147696414784: 208/208 inherited, 168/168 candidate, static Chromium 1/1, 90/90 signed reactions + 90/90 tip DOFs; Windows Chromium success. |
-| Current limitation | No local D: access. Browser interaction and mobile/archive roundtrips for each route not yet executed; frozen sliding coupled friction tangent remains partial. |
-| Exact next action | C2: actual browser, archive, export and reload through all three routes; fix observed divergences and run 3 critical + 2 general falsifiers. Then final independent review/owner disposition. No merge. |
+| Current HEAD | Report-only successor of 28f6491, exact SHA in Git history |
+| Current stage | C2 linked route interoperability VALIDATED; D exposed skeptical review and independent onboarding |
+| Last completed stage | C2: three linked route archive, reload, export, mobile viewport and worker checks |
+| Engineering status | Validated bounded static linked routes, 90 signed reactions, 90 tip DOFs, 6 browser combinations; exposed IR cache defect corrected and native-validated |
+| Validation status | b1d894b native 208/208 inherited, 173/173 candidate, Windows 6/6 C2 combinations, two worker and two portable rounds. 28f6491 run 48132989333/job 147713865828: 208/208 inherited, 174/174 candidate, static Chromium 1/1, actual catalog negative passes. Final cache successor Windows Chromium 6/6 route/viewport passes, both worker and portable rounds. |
+| Current limitation | No distinct independent reviewer principal available in this session. Owner approval and licensed code/actual owner model not supplied; no claimed code certification. Standalone Simplified signed-record UI not yet wired, frozen sliding coupled tangent partial, storage quota handling and diverse topology route benchmarks remain review items. |
+| Exact next action | Distinct authorized reviewer receives cold Stage-1 brief only, then exact frozen candidate/producer evidence after native Stage-1 return. Reconcile review findings on PR8; no merge. |
 
 ### Handover in 60 seconds
-Owner-authorized exposed contributor, not blind independent acceptance. A/B1–B4 consolidated physical source ownership, stiffness, signed section recovery, pressure, contact, actual load history, restart and member case overrides. C1 now uses actual Rack project solve, Network UI shared preparation/registry/cache foreground path, and linked Simplified solve for five independently derived load cases; 90 signed six-component reaction comparisons + 90 displacement/rotation comparisons passed, and an additional 30 alternate Network single-case reaction checks passed. Sixth fixed-end thermal restraint benchmark across the three routes passed. Actual first native run revealed a separate standalone Simplified rigid connectivity defect; second revision 4c322d8 preserves explicit rigid and junction connections and actual recovered strain. 168/168 candidate and 208/208 inherited native tests, static Chromium success; Windows Chromium success. The six benchmark states cover a straight cantilever under five load cases plus a fixed-end thermal model, not six distinct topology families; earlier component-specific tests supplement this. Do not assume dedicated interactive browser, archive/reload, mobile, worker or full-model engineering parity for arbitrary topologies has been demonstrated. Highest risk is UI/archive/source case roundtrip. No merge.
+This is the same owner-authorized exposed contributor, not an independent-blind witness. Original exposed Stage-1 return #7519129215 and Stage-2 #7519552299 remain native historical records. A/B/C1 established actual six analytical states, 90 signed reactions plus 90 tip DOFs and 30 alternate single-case reactions. C2 verified actual three linked workspaces × desktop 1440 and mobile 412 Chromium on D: with real downloads, IndexedDB, reload, signed rows, workers and portable project. Source base/selected case and revision retained; linked export no recompute; selected rack record scoped; canonical normal preserved. b1d894b exact native 173/173 candidate +208/208 inherited and C2 6/6. D-01 exposed skeptical challenge used actual normalized pipe row 1 kg/m and deliberate 2 kg/m case-only perturbation: original cache key collision proved; 28f6491 fixes both cache paths, native negative confirms independent mass 1→2 kg and reaction 10→20 N, BASE unchanged, external in-place 1→3 kg invalidates and yields 30 N. Latest 174/174 candidate +208/208 inherited, static Chromium passes. Final cache successor Windows Chromium 6/6 route/viewport passes, both worker and portable rounds. Do not assume arbitrary topology equivalence, actual device testing, standalone signed archive UI, licensed code compliance or independent acceptance. Highest next risk: independent challenge of owner source model/loads and actual artifact; no merge.
 
 ## 1. Mission and Engineering Intent
 Preserve physical load ownership across Rack, Network and Simplified Analysis. Reuse linear static solver; preserve advanced existing capabilities. No Pipe Span or structural steel work, no merge, no invented engineering properties.
 ## 2. Mission Status
 | Work item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
-| PS-01–02 geometry/properties | P0 | VALIDATED | A/B2/B3/B4/C1 | Source geometry/mass ledger, property precedence and cross-route mass/section comparisons |
-| PS-03 loads | P0 | VALIDATED | A/B2/B3/B4/C1 | Signed five-case forces and moments, thermal/pressure/acceleration, actual case overrides |
-| PS-04–06 solver/recovery | P0 | VALIDATED | B1–B4/C1 | 168/168 candidate, 208/208 inherited; frozen sliding normal-only scope |
-| Standalone legacy loop caller | P1 | VALIDATED | B3 | Installation/operating modulus and differential expansion |
-| Three-route linked static verification | P0 | VALIDATED | C1 | 6 analytical benchmark states, 90/90 reactions, 90/90 displacements and rotations, 30 alternate Network checks |
-| UI/archive/mobile interoperability | P1 | IN_PROGRESS | C2 | Native static browser passed; dedicated 3-route interactive archive/reload and mobile checks outstanding |
+| PS-01–02 geometry/properties | P0 | VALIDATED | A–C1/D | Source owner, geometry/mass ledger, property precedence, real catalog cache invalidation |
+| PS-03 loads | P0 | VALIDATED | A–C1 | Six analytical states, 90 signed reaction and 90 tip DOFs |
+| PS-04–06 solver/recovery | P0 | VALIDATED | B1–D | 174/174 candidate, 208/208 inherited; frozen sliding tangent partial |
+| Linked UI, archive/export/reload | P0 | VALIDATED | C2 | 6/6 native Windows Chromium combinations at b1d894b; two worker and two portable project rounds, five C2 falsifiers |
+| Catalog stale cache | P0 | VALIDATED | D-01 | Actual source row negative detected and corrected; 28f6491 exact native 1→2/3 kg with signed reaction 10→20/30 N |
+| Standalone signed archive UI | P1 | INVESTIGATING | D | Output available in bundleMath.js, standalone render and binding missing |
+| Independent acceptance | P0 | NOT_STARTED | D | Exposed self-review performed; cold brief prepared; separate recipient not yet identified/received |
 ## 3. Engineering Item Register
 | ID | Type | Priority | Status | Summary | Current PR? |
 |---|---|---|---|---|---|
@@ -345,3 +346,38 @@ B4/C1 exact report head 8af1930 all five workflows success. C2 inspect actual ar
 
 ### Exposed OnBoard IR review negative control (D-01)
 At b1d894b actual production solverInputKey omitted every componentRows field. Read actual normalized PIPE|NPS0+1/2|SCH10, Database/Pipe/PIPE10.csv sourceRow 5, 1 kg/m. Executed original key function using a deliberate 2 kg/m case-only perturbation (not an approved source edit): keys equal, external refs equal. Thus distinct physical inputs could hit same foreground/worker cache. Correct key to encode external catalog contents once and retain nested case-only catalogs. Native end-to-end source mass/reaction and negative control tests pending at successor. No change to source row. Prior producer exposure: SELF_REVIEW, no independent verdict.
+
+### C2 and D — native evidence and engineering item register
+| ID | Type | Priority | Status | Evidence / consequence | Current PR? |
+|---|---|---|---|---|---|
+| ISS-040 | Defect | P0 | VALIDATED | Portable capture selected operating case contaminated base. 3b834ac/b1d894b isolate base and actual selected single/multi-case, C1/C3 and native portable reopen. | Yes |
+| ISS-041 | Defect | P0 | VALIDATED | Imported canonical inclined normal erased; preserve and exercise actual signed support force C2. | Yes |
+| ISS-042 | Defect | P1 | VALIDATED | Linked archive recomputed and rack record mismatched geometry/result scope; reuse displayed solved linked result, selected line and case/revision identity. G1/G2 and native browser records. | Yes |
+| ISS-043 | Defect | P0 | VALIDATED | Foreground/worker key previously erased nested catalog contents, permitting stale physical mass/reactions; source negative control and 28f6491 native test. | Yes |
+| ISS-044 | Defect | P1 | INVESTIGATING | Standalone Simplified 3D tab has signed frame in bundleMath.js but renderSimpSubView and bindBundleEvents do not render/bind shared engineering record for that mode; linked route succeeds. Source inspection only; standalone archive/browser NOT_RUN. | Yes |
+| RISK-010 | Risk | P1 | INVESTIGATING | hudStateStore.js saveSessionState catches storage quota exceptions and returns payload without user-visible warning; large/quota/reload negative control NOT_RUN. | Yes |
+| RISK-011 | Risk | P0 | INVESTIGATING | Full topology parity for multi-bay unequal reducers, branch tees, eccentric rigid fittings, pressure/support offsets; current six states are one straight cantilever family plus fixed-end thermal. Isolated component tests executed, all-three actual mixed topology route test NOT_RUN. | Yes |
+| RISK-008 | Risk | P0 | ACCEPTED | Existing sliding operating support tangent normal only; partial warning, restart is discrete reference, not continuous event integration. No high-fidelity/modal expansion requested. | Yes |
+| DEC-007 | Decision | P0 | ACCEPTED | Exposed contributor review is SELF_REVIEW, not independent acceptance; preserve prior native Stage1/2 and send cold-only assignment to different reviewer. | Yes |
+
+### C2 executed evidence
+- Start 8af1930 exact all five workflows successful. 3b834ac corrects six record/case/normal ownership issues; da7e3a6 adds actual Windows diagnostic in existing workflow with continue-on-error, no new release gate.
+- da7e3a6 actual job 147710072683: 208/208 inherited and 171/171 candidate; actual job 147710073253: 6/6 route/viewport passes, real downloaded JSON/CSV and IndexedDB save/list/reopen, two Network worker plus two portable reopen passes.
+- b1d894b exact job 147711679433: 208/208 inherited, 173/173 candidate, five C2 falsifiers (3 critical, 2 general), static Chromium 1/1. Actual Windows job 147711680193: 6/6, worker 2/2, portable reopen 2/2 with selected OPE. Real viewport 1440×1000 and mobile emulation 412×915. D:\pipe-span-ir diagnostic artifacts; no local machine access. Source model L=6096 mm, 114.3×6.02 mm, actual dry mass 97.996197913 kg. BASE exported pipe-on-support [1000,-200,300,40000,-1878800,-1159200] (N,Nmm), OPE [1000,-200,-679.961979130903,40000,1108124.112390992,-1159200]. Each 6 browser combinations independently verifies 12 signed components and actual downloaded CSV parity, archive and session reload; no mocked storage. Two actual Network worker runs agree, two actual portable file downloads/reopens. C3 perturbs pressure 2→3 MPa and measures -200→-300 N while BASE remains zero.
+- D-01 28f6491 actual job 147713865828: 208/208 inherited, 174/174 candidate, static Chromium 1/1. Original cache key function executed on actual normalized source record plus deliberate altered source input; key collision observed. Current native real engine/registry/cache negative test proves BASE source dry mass 1 kg, OPE altered 2 kg, reactions 10/20 N; external source row perturbation 3 kg gives 30 N without reusing stale result. Original source immutable; altered rows are negative controls only, not approved catalog data. External catalog contents serialized once; case-specific rows remain in key. Final cache successor Windows Chromium 6/6 route/viewport passes, both worker and portable rounds.
+
+## OnBoard IR D — exposed reviewer findings (not independent acceptance)
+Methodology read: Common/skills/agent-work/onboard-ir SKILL.md, PROTOCOL.md, METHODOLOGY.md, CHECKLIST.md, templates STAGE1_COLD_PROMPT, STAGE2_SOLUTION_PROMPT, FINDINGS_REPORT and independent-review/SKILL.md. Original baseline d8b1e1a (source code); original exposed Stage1 https://github.com/reallakshman19/PipeComponentData/pull/8#issuecomment-7519129215 and Stage2 https://github.com/reallakshman19/PipeComponentData/pull/8#issuecomment-7519552299. Reviewer authored later code and has prior producer exposure; no independent witness or authority. No original licensed standard tables or owner private model received. Source record PIPE10.csv normalized pack row 5 inspected; raw source CSV and owner authority not independently re-established. Candidate production 28f6491420fce04cce69afdb8fee07671d27aa14; CI exact candidate logs above. 
+| Level / claim | Evidence class | Verdict / remaining falsifier | Owner action |
+|---|---|---|---|
+| L1 linked workspace/export/archive parity | TEST_EXECUTED at b1d894b; native downloads/IndexedDB | SUPPORTED for six combos; final cache successor browser success; standalone signed UI CONTRADICTED by source inspection, no actual browser proof for standalone | Separate reviewer inspect actual user route; correct missing standalone display if within owner scope |
+| L2 source/data cache integrity | SOURCE_INSPECTED + original function executed + native negative after correction | CONTRADICTED original key; SUPPORTED corrected case/external contents at 28f6491. Larger catalog performance and storage quota UNKNOWN/NOT_RUN | Independent source identity, field provenance, persisted record/tampering, quota and large-catalog timing |
+| L3 physical computation | TEST_EXECUTED six analytical states, 90 signed reactions, 90 tip DOFs, component benchmarks | SUPPORTED within tested basic static scope; UNKNOWN for mixed complex route and actual owner model; no B31.3 edition compliance claim; frozen sliding tangent partial | Reviewer derive new mixed topology oracle, challenge negative controls and compare actual source→product |
+| Independence / release | Native prior review returns and actual contributor authorship | Distinct independent review NOT_RUN; no GO/merge credential | Owner appoints distinct reviewer, receives Stage1 then Stage2, reconcile in same PR |
+
+### Cold reviewer handoff — Stage 1 only, deliver separately from this report
+Existing task PR8; original source baseline d8b1e1a55c3105e5cce4d67b020c247b55fc4c0e, authoritative Owner purpose PS-01–06: basic 3D static piping model and source-owned section/material/mass/loading, signed 6-DOF forces/moments, interoperable Rack/Network/Simplified; no Pipe Span or structural steel expansion, no new nonlinear/modal or high-fidelity scope, no mock/no nonconfigurable invented defaults, preserve editable source and warn for unavailable optional assessments. Read OnBoard IR protocol and Stage1 template. Before opening PR candidate, producer report, tests or claims: independently derive source rules, inspect baseline and actual original inputs, name source authority and unknowns; three levels UI/data/technical, minimum three critical/two general adversarial cases incl actual topology, source ownership and export signs. Return dated source-first Stage1 and exposure to owner/native PR8 without reading candidate thread; if exposure occurred disclose. READ_ONLY; no merge/production change without separate owner authority. Private owner sources NOT_RECEIVED unless actually provided. After recorded Stage1 only, Owner supplies current exact candidate, producer report, CI and Stage2 template for adversarial comparison. This report is Stage2 material, not for cold reviewer before Stage1.
+
+### Next two tasks
+1. Distinct reviewer Stage1: original baseline, 3-level source reconstruction, at least 3 critical + 2 general independent falsifiers and one surviving-error hypothesis, native return to PR8. Prefer a genuinely new principal to further self-certification.
+2. Stage2: after Stage1 return, compare exact frozen head and five workflows, inspect 6 browser combinations, 90 signed reactions and independent mixed-topology/actual-source negative controls; reconcile ISS-044, RISK-010/011 and remaining limits in same PR. No merge.
