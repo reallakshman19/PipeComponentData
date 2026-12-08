@@ -1,4 +1,5 @@
 import { solveSpatialFrameKernel } from './solveSpatialFrame.js';
+import { evaluateB313Member } from './codeStress.js';
 import { recoverMemberSections } from './memberRecovery.js';
 import { pressureMembrane,straightPipePressureDesign } from '../props/pressureDesign.js';
 const finite=Number.isFinite;
@@ -65,6 +66,7 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
   try{
    const settings=settingsFor(baseSettings,c),frame=solveSpatialFrameKernel(geometry,settings);
    const members=Object.fromEntries(Object.entries(frame.results.elementResults).map(([id,m])=>[id,assessMember(m,sourceFor(frame,id),settings,c)]));
+   for(const [id,m] of Object.entries(members)){const source=sourceFor(frame,id),p=pressureBasis(source,settings,c);const code=evaluateB313Member({member:frame.results.elementResults[id],source,settings,category:c.category,pressureMPa:p.P,pressureAxialBasis:p.axialBasis,complete:frame.status==='CALCULATED'&&Object.values(frame.results.elementResults).every(x=>x.strain===0)});if(code){m.codeStress=code;if(code.status==='FAILED')m.status='FAILED';else if(code.status==='PARTIAL'&&m.status!=='FAILED')m.status='PARTIAL';}}
    if(frame.results.missingThermalMembers?.length)for(const m of Object.values(members)){m.ratio=null;m.status=m.pressureDesign?.status==='FAILED'?'FAILED':'PARTIAL';m.warnings.push('Mechanical-only stress; requested thermal load unavailable.');}
    for(const id of Object.keys(frame.results.rigidResults??{}))members[id]={category:c.category,stressMPa:null,ratio:null,status:'PARTIAL',warnings:['Rigid component transmits forces; local body stress not computed.']};
    for(const [id,j] of Object.entries(frame.results.junctionResults??{})){const stress=j.peakAbsoluteHotspotMPa,allow=c.junctionAllowablesMPa?.[id];members['junction:'+id]={category:c.category,stressMPa:stress,allowableMPa:allow??null,ratio:finite(stress)&&finite(allow)&&allow>0?stress/allow:null,status:finite(stress)&&finite(allow)&&allow>0?(stress>allow?'FAILED':'CALCULATED'):'PARTIAL',warnings:['Supplied junction hotspot influence coefficients; not code stress equations.']};}
@@ -83,7 +85,8 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
     if(!b||a.lengthMm!==b.lengthMm||JSON.stringify(a.recoverySection)!==JSON.stringify(b.recoverySection))throw Error('Range requires identical member mesh and section at '+id);
     const endForces=a.localEndForces.map((v,i)=>v-b.localEndForces[i]),distributedLoad=a.distributedLoad.map((v,i)=>v-b.distributedLoad[i]);
     const recovery=recoverMemberSections({lengthMm:a.lengthMm,endForces,distributedLoad,section:a.recoverySection,bendingStressFactor:a.sectionRecovery.bendingStressFactor,bendingFactors:a.sectionRecovery.bendingFactors,taperSamples:a.sectionRecovery.taperSamples??64});
-    records[id]=assessMember(a,sourceFor(hot,id),{}, {...c,category:'DISPLACEMENT_RANGE'},recovery);
+    const source=sourceFor(hot,id);records[id]=assessMember(a,source,{}, {...c,category:'DISPLACEMENT_RANGE'},recovery);
+    const code=evaluateB313Member({member:a,coldMember:b,source,settings:baseSettings,category:'DISPLACEMENT_RANGE',endForces,distributedLoad,complete:hot.status==='CALCULATED'&&cold.status==='CALCULATED',displacementOnly:c.displacementOnly===true});if(code){records[id].codeStress=code;if(code.status==='FAILED')records[id].status='FAILED';else if(code.status==='PARTIAL'&&records[id].status!=='FAILED')records[id].status='PARTIAL';}
    }
    for(const [id,j] of Object.entries(hot.results.junctionResults??{})){const old=cold.results.junctionResults?.[id];if(!old)throw Error('Missing range junction '+id);const diffs=j.hotspots.map(h=>{const b=old.hotspots.find(x=>x.id===h.id);if(!b)throw Error('Missing junction hotspot '+h.id);return Math.abs(h.signedStressMPa-b.signedStressMPa);});const stress=diffs.length?Math.max(...diffs):null,allow=c.junctionAllowablesMPa?.[id];records['junction:'+id]={category:'DISPLACEMENT_RANGE',stressMPa:stress,allowableMPa:allow??null,ratio:finite(stress)&&finite(allow)&&allow>0?stress/allow:null,status:finite(stress)&&finite(allow)&&allow>0?(stress>allow?'FAILED':'CALCULATED'):'PARTIAL',warnings:['Signed hotspot range using supplied influence coefficients.']};}
    if(hot.results.missingThermalMembers?.length||cold.results.missingThermalMembers?.length)for(const m of Object.values(records)){m.ratio=null;m.status='PARTIAL';m.warnings.push('Thermal endpoint incomplete: force difference only, not a complete displacement stress range.');}
