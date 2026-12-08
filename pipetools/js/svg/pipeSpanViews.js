@@ -61,7 +61,7 @@ export function renderUdlAndCurve(model, loadLabel, c) {
   const arrows = arrowXs.map((ax) => svgEl('line', { x1: ax, y1: 84, x2: ax, y2: 112, stroke: c.load, 'stroke-width': 1.25, 'marker-end': 'url(#psLoadArrow)' })).join('');
   const label = svgEl('text', { x: 254, y: 74, 'text-anchor': 'middle', fill: c.load, 'font-size': 9.8, 'font-weight': 700 }, loadLabel);
   const curve = elasticDeflectionCurve(spec.curveKind, c);
-  return bar + arrows + label + curve;
+  return bar + arrows + label + curve + svgEl('text', {x:254,y:233,'text-anchor':'middle','font-size':8,fill:c.sub}, 'Schematic deflection · not a solved response');
 }
 
 export function renderSupportsAndDims(model, spanLabel, refLabel, c) {

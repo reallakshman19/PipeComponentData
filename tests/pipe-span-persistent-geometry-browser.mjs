@@ -20,7 +20,7 @@ export async function exercisePersistentGeometry(page,workspace){
  await $('[data-span-diagram="momentNmm"]').click();assert.equal(await drawing.getAttribute('viewBox'),'0 0 960 310');
  await drawing.screenshot({path:path.join(workspace,'geometry-density-blank.png')});
  const pending=page.waitForEvent('download');await $('#span-export-svg').click();const exported=path.join(workspace,'geometry-density-blank.svg');await (await pending).saveAs(exported);const bytes=await readFile(exported,'utf8');assert.match(bytes,/DECLARED GEOMETRY/);assert.doesNotMatch(bytes,/data-series=/);
- await mode('sizing');assert.equal(await $('#span-mode-sizing .pipe-span-physical-drawing svg').count(),1);await mode('analysis');
+ await mode('sizing');assert.equal(await $('#span-mode-sizing .pipe-span-physical-drawing svg').count(),0);assert.equal(await drawing.isVisible(),false);assert.match(await $('#span-mode-sizing').innerText(),/Check geometry/);await mode('analysis');await check();
  await editor('supports');await select('#span-support-select','S2');await edit('#span-inspect-chainage',5);await $('#span-support-move').click();assert.equal(await drawing.locator('[data-span-move-preview]').count(),1);
  await $('#span-support-move').click();await wait();assert.equal(await $('#span-support-positions').inputValue(),'0,5');await check();
  await $('#span-support-undo').click();await wait();assert.equal(await $('#span-support-positions').inputValue(),'0,6');

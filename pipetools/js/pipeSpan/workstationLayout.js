@@ -38,13 +38,15 @@ export function renderSpanLayout(o){
   const status=!s.calculated?'Review input':s.exceed||s.bearing?'Limits exceeded':s.lifted?'Lift-off':s.alerts.length?'Review':'Calculated';
   const diagCount=s.alerts.length+(s.exceed?1:0)+(s.bearing?1:0)+(s.lifted?1:0);
   const diagnostics=renderDiagnostics(analysis,s,r);
-  return '<div class="pipe-span-shell span-workstation no-calculator-rail" data-span-workstation><section class="pipe-span-main">'+toolbar+'<div class="span-overview-row" data-span-overview-row>'+tabs('mode',modes)+'<div class="span-kpis">'+metric('Allowable base span',fmt(result.governingSpanM),'m',input.beamMethod)+metric('Longest support bay',fmt(s.longest),'m')+metric('Peak bending stress',fmt(s.stress,2),'MPa',Number.isFinite(s.util)?fmt(s.util*100,1)+'% utilization':'')+metric('Peak deflection',fmt(s.deflection),'mm', 'Limit '+fmt(result.constants.allowableDeflectionMm,1)+' mm')+
-    '<button type="button" id="span-diagnostic-shortcut" class="span-status '+(!s.calculated||s.exceed||s.bearing||s.lifted||s.alerts.length?'span-attention':'')+'" data-span-solution="'+esc(s.status)+'" data-limits-exceeded="'+s.exceed+'"><span>Beam status</span><strong>'+esc(status)+'</strong><small>'+diagCount+' diagnostics</small></button></div></div><div class="pipe-span-scroll span-scroll">'+
-    (s.exceed?'<div class="span-limit-strip" role="status">⚠ Selected bending / deflection limit exceeded <button type="button" data-span-open-diagnostics>Details</button></div>':'')+
+  const sizingDiagnostics='<div class="span-result-grid">'+kv('Sizing status',result.status)+kv('Geometry basis',result.engineering?.geometryBasis??'—')+kv('Modulus basis',result.engineering?.modulusSource??'—')+'</div>'+((result.warnings??[]).filter(w=>!legacy.test(w)).map(w=>'<p class="span-warning">'+esc(w)+'</p>').join(''));
+  const sizingKpis='<div class="span-kpis" data-span-scope="sizing" hidden>'+metric('Allowable spacing',fmt(result.governingSpanM),'m',input.beamMethod)+metric('Minimum across methods',fmt(result.leastAllowableSpanM),'m')+metric('Reference spacing',fmt(result.qmsReferenceM),'m')+metric('Active weight',fmt(result.totalWeightNPerM),'N/m')+'<button type="button" class="span-status" data-span-open-diagnostics><span>Sizing status</span><strong>'+esc(result.status==='CALCULATED'?'Calculated':'Review input')+'</strong></button></div>';
+  return '<div class="pipe-span-shell span-workstation no-calculator-rail" data-span-workstation><section class="pipe-span-main">'+toolbar+'<div class="span-overview-row" data-span-overview-row>'+tabs('mode',modes)+'<div class="span-kpis" data-span-scope="physical">'+metric('Allowable base span',fmt(result.governingSpanM),'m',input.beamMethod)+metric('Longest support bay',fmt(s.longest),'m')+metric('Peak bending stress',fmt(s.stress,2),'MPa',Number.isFinite(s.util)?fmt(s.util*100,1)+'% utilization':'')+metric('Peak deflection',fmt(s.deflection),'mm', 'Limit '+fmt(result.constants.allowableDeflectionMm,1)+' mm')+
+    '<button type="button" id="span-diagnostic-shortcut" class="span-status '+(!s.calculated||s.exceed||s.bearing||s.lifted||s.alerts.length?'span-attention':'')+'" data-span-solution="'+esc(s.status)+'" data-limits-exceeded="'+s.exceed+'"><span>Beam status</span><strong>'+esc(status)+'</strong><small>'+diagCount+' diagnostics</small></button></div>'+sizingKpis+'</div><div class="pipe-span-scroll span-scroll">'+
+    (s.exceed?'<div class="span-limit-strip" data-span-scope="physical" role="status">⚠ Selected bending / deflection limit exceeded <button type="button" data-span-open-diagnostics>Details</button></div>':'')+
     '<div class="span-work-area" data-span-work-area><aside class="span-input-rail"><div class="span-region-head span-drawer-head"><h4>Inputs</h4><button type="button" id="span-input-toggle" aria-expanded="true">Collapse</button></div><div class="span-input-body">'+tabs('editor',editors)+handoff+
-      panel('editor','pipe',pipe+r.sections)+panel('editor','supports',r.supportsEditor)+panel('editor','loads',r.loads)+panel('editor','advanced',advanced+r.stiffness)+
-    '</div></aside><main class="span-canvas" data-continuous-span="true">'+panel('mode','sizing','<div class="span-region-head"><h4>Span sizing</h4><button type="button" id="span-detail-toggle" aria-pressed="'+input.showDetailed+'">Schedule comparison</button></div>'+ '<div data-span-drawing-slot="sizing"></div>'+sizingCards+'<details class="span-optional"><summary>Reference spacing sketch</summary><div class="span-sizing-sketch">'+sketch+'</div></details>'+sizingResults+detail)+panel('mode','analysis','<div data-span-drawing-slot="analysis"><div data-span-live-drawing>'+r.drawing+'</div></div>')+panel('mode','compare','<h4>Gravity cases</h4><div id="span-compare-content"></div>')+panel('mode','report','<h4>Calculation report</h4><div class="span-report-tools"><button type="button" data-span-report-action="span-export-report">↓ HTML</button><button type="button" data-span-report-action="span-export-csv">↓ CSV</button><button type="button" data-span-report-action="span-export-results">↓ JSON</button></div>'+sizingResults+'<h4>Formula trace</h4><div class="span-table-scroll">'+trace+'</div>'+diagnostics)+'</main></div>'+
-    '<section class="span-result-rail"><div class="span-region-head span-drawer-head"><h4>Results</h4><button type="button" id="span-results-toggle" aria-expanded="true">Collapse</button></div><div class="span-result-body">'+tabs('result',results)+panel('result','reactions',r.reactions)+panel('result','sections',r.sectionResults+r.componentResults)+panel('result','stress',r.stressResults)+panel('result','bearing',r.bearing)+panel('result','formula','<div class="span-table-scroll">'+trace+'</div>')+panel('result','diagnostics',diagnostics)+'</div></section></div></section></div>';
+      panel('editor','pipe',pipe+'<div data-span-scope="physical">'+r.sections+'</div>')+panel('editor','supports',r.supportsEditor)+panel('editor','loads',r.loads)+panel('editor','advanced',advanced+'<div data-span-scope="physical">'+r.stiffness+'</div>')+
+    '</div></aside><main class="span-canvas" data-continuous-span="true">'+panel('mode','sizing','<div class="span-region-head"><h4>Span sizing</h4><button type="button" id="span-detail-toggle" aria-pressed="'+input.showDetailed+'">Schedule comparison</button></div>'+sizingCards+'<div class="span-sizing-sketch" data-span-sizing-drawing>'+sketch+'</div>'+sizingResults+detail)+panel('mode','analysis','<div data-span-drawing-slot="analysis"><div data-span-live-drawing>'+r.drawing+'</div></div>')+panel('mode','compare','<h4>Gravity cases</h4><div id="span-compare-content"></div>')+panel('mode','report','<h4>Calculation report</h4><div class="span-report-tools"><button type="button" data-span-report-action="span-export-report">↓ HTML</button><button type="button" data-span-report-action="span-export-csv">↓ CSV</button><button type="button" data-span-report-action="span-export-results">↓ JSON</button></div>'+sizingResults+'<h4>Formula trace</h4><div class="span-table-scroll">'+trace+'</div>'+diagnostics)+'</main></div>'+
+    '<section class="span-result-rail"><div class="span-region-head span-drawer-head"><h4>Results</h4><button type="button" id="span-results-toggle" aria-expanded="true">Collapse</button></div><div class="span-result-body">'+tabs('result',results)+panel('result','reactions',r.reactions)+panel('result','sections',r.sectionResults+r.componentResults)+panel('result','stress',r.stressResults)+panel('result','bearing',r.bearing)+panel('result','formula','<div class="span-table-scroll">'+trace+'</div>')+panel('result','diagnostics','<div data-span-scope="physical">'+diagnostics+'</div><div data-span-scope="sizing" hidden>'+sizingDiagnostics+'</div>')+'</div></section></div></section></div>';
 }
 const valid=(items,id)=>items.some(x=>x[0]===id);
 function controlKey(el){
@@ -64,19 +66,28 @@ export function bindSpanLayout(host,view,analysis,renderCases){
   const root=host.querySelector?.('[data-span-workstation]');if(!root)return;
   const $=sel=>root.querySelector(sel),all=sel=>[...root.querySelectorAll(sel)],on=(sel,event,fn)=>$(sel)?.addEventListener(event,fn);
   const mobile=()=>typeof matchMedia==='function'&&matchMedia('(max-width: 760px)').matches;
+  const allowed=(kind,id)=>view.mode!=='sizing'||kind==='mode'||(kind==='editor'?['pipe','advanced']:['formula','diagnostics']).includes(id);
   const toggle=(kind,id,items)=>{
-    if(!valid(items,id))return;
+    if(!valid(items,id)||!allowed(kind,id))return;
     view[kind]=id;
     for(const b of all('[data-span-'+kind+']')){const active=b.dataset['span'+kind[0].toUpperCase()+kind.slice(1)]===id;b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1;}
     for(const p of all('[data-span-'+kind+'-panel]'))p.hidden=p.getAttribute('data-span-'+kind+'-panel')!==id;
-    if(kind==='mode'&&['sizing','analysis'].includes(id)){const slot=$('[data-span-drawing-slot="'+id+'"]'),drawing=$('[data-span-live-drawing]');if(slot&&drawing&&drawing.parentElement!==slot)slot.append(drawing);}
+    if(kind==='mode'){
+      root.dataset.activeMode=id;
+      for(const el of all('[data-span-scope]'))el.hidden=el.dataset.spanScope==='sizing'?id!=='sizing':id==='sizing';
+      for(const [group,entries] of [['editor',editors],['result',results]]){
+        for(const b of all('[data-span-'+group+']'))b.hidden=!allowed(group,b.getAttribute('data-span-'+group));
+        if(!allowed(group,view[group]))view[group]=group==='editor'?'pipe':'formula';
+        toggle(group,view[group],entries);
+      }
+    }
     if(kind==='mode'&&id==='compare'){const p=$('#span-compare-content');if(p&&!p.dataset.loaded){p.innerHTML=renderCases();p.dataset.loaded='true';}}
   };
   for(const [kind,items] of [['mode',modes],['editor',editors],['result',results]]){
     for(const b of all('[data-span-'+kind+']')){
       const id=b.getAttribute('data-span-'+kind);
       b.addEventListener('click',()=>toggle(kind,id,items));
-      b.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const i=items.findIndex(x=>x[0]===id),n=e.key==='Home'?0:e.key==='End'?items.length-1:(i+(e.key==='ArrowRight'?1:items.length-1))%items.length;toggle(kind,items[n][0],items);$('[data-span-'+kind+'="'+items[n][0]+'"]')?.focus();});
+      b.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const active=items.filter(x=>allowed(kind,x[0])),i=active.findIndex(x=>x[0]===id),n=e.key==='Home'?0:e.key==='End'?active.length-1:(i+(e.key==='ArrowRight'?1:active.length-1))%active.length;toggle(kind,active[n][0],items);$('[data-span-'+kind+'="'+active[n][0]+'"]')?.focus();});
     }
     toggle(kind,view[kind],items);
   }
@@ -127,10 +138,10 @@ export function bindSpanLayout(host,view,analysis,renderCases){
     const foot=svg.querySelector('[data-beam-footer]');if(foot)id==='all'?foot.removeAttribute('transform'):foot.setAttribute('transform','translate(0 '+(height-full)+')');
     applyFit();
   };
-  chooseDiagram(view.diagramExplicit?view.diagram:(mobile()?'momentNmm':'all'));
+  chooseDiagram(view.diagram??'momentNmm');
   all('[data-span-diagram]').forEach(b=>b.addEventListener('click',()=>{view.diagramExplicit=true;chooseDiagram(b.dataset.spanDiagram);}));
   const zoom=$('#span-drawing-zoom'),card=svg?.closest('.svg-card'),levels=['1','1.5','2','3'];
-  applyFit=()=>{if(!view.fit||!card||!viewport)return;const width=viewport.clientWidth,height=viewport.clientHeight,ratio=960/(Number(svg.getAttribute('viewBox')?.split(' ').at(-1))||790);card.style.minWidth='0';card.style.width=(!mobile()&&width>0&&height>0?Math.max(1,Math.min(width,height*ratio)-2)+'px':'100%');};
+  applyFit=()=>{if(!view.fit||!card||!viewport)return;card.style.minWidth='0';card.style.width='100%';};
   const setZoom=(v,fit=false)=>{view.zoom=v;view.fit=fit;if(zoom)zoom.value=v;if(card){card.style.width=Number(v)*100+'%';card.style.minWidth=fit?'0':640*Number(v)+'px';}if(fit&&viewport){viewport.scrollLeft=0;viewport.scrollTop=0;applyFit();}};
   setZoom(view.zoom,view.fit);on('#span-drawing-zoom','change',()=>setZoom(zoom.value));on('#span-fit','click',()=>setZoom('1',true));on('#span-zoom-in','click',()=>setZoom(levels[Math.min(3,levels.indexOf(view.zoom)+1)]));on('#span-zoom-out','click',()=>setZoom(levels[Math.max(0,levels.indexOf(view.zoom)-1)]));
   const setPan=v=>{view.pan=v;$('#span-pan')?.setAttribute('aria-pressed',String(v));$('#span-select-mode')?.setAttribute('aria-pressed',String(!v));if(viewport)viewport.dataset.pan=String(v);};
@@ -145,7 +156,7 @@ export function bindSpanLayout(host,view,analysis,renderCases){
   }
   // Preserve expanded input sections and scroll on engineering rerenders; no solver invocation for UI-only navigation.
   all('.span-optional').forEach((el,i)=>{const key=el.closest('[data-span-editor-panel]')?.dataset.spanEditorPanel+':'+i;el.open=view.details.has(key);el.addEventListener('toggle',()=>{el.open?view.details.add(key):view.details.delete(key);});});
-  let wasMobile=mobile();const responsive=()=>{const next=mobile();if(next===wasMobile)return;wasMobile=next;syncDrawers();if(!view.diagramExplicit)chooseDiagram(next?'momentNmm':'all');};
+  let wasMobile=mobile();const responsive=()=>{const next=mobile();if(next===wasMobile)return;wasMobile=next;syncDrawers();if(!view.diagramExplicit)chooseDiagram('momentNmm');};
   if(typeof ResizeObserver==='function'){view.resizeObserver?.disconnect();const observer=new ResizeObserver(()=>{if(!root.isConnected){observer.disconnect();return;}responsive();applyFit();});view.resizeObserver=observer;observer.observe(root);if(viewport)observer.observe(viewport);}
   for(const [key,sel] of [['main','.span-scroll'],['input','.span-input-body'],['results','.span-result-body']]){const sc=$(sel);if(sc){sc.scrollTop=view.scroll[key]??0;sc.addEventListener('scroll',()=>{view.scroll[key]=sc.scrollTop;},{passive:true});}}
   for(const control of all('input:not([type=file]),select')){control.addEventListener('input',()=>{control.dataset.spanDirty='true';});control.addEventListener('change',()=>{delete control.dataset.spanDirty;});}

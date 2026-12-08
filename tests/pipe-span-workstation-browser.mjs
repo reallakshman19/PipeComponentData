@@ -12,7 +12,7 @@ export async function exerciseSpanWorkstation(page,workspace){
   const visible=async el=>{await el.waitFor({state:'visible',timeout:10000});assert.ok(await el.isVisible(),await el.toString());};
   const absentProse=async()=>assert.ok(!(await $('[data-span-workstation]').innerText()).includes(legacy));
   await mode('analysis').click();await visible(drawing);await absentProse();
-  await mode('sizing').click();await check('[data-span-mode="sizing"]','true');await visible($('#span-mode-sizing'));await visible(drawing);assert.equal(await $('#span-mode-sizing .pipe-span-physical-drawing svg').count(),1);assert.equal(await drawing.count(),1);
+  await mode('sizing').click();await check('[data-span-mode="sizing"]','true');await visible($('#span-mode-sizing'));await visible($('#span-mode-sizing .span-sizing-sketch svg'));assert.equal(await $('#span-mode-sizing svg:visible').count(),1);assert.equal(await drawing.count(),1);assert.equal(await drawing.isVisible(),false);assert.equal(await $('#span-support-move').isVisible(),false);assert.equal(await editor('supports').isVisible(),false);assert.equal(await editor('loads').isVisible(),false);assert.equal(await result('reactions').isVisible(),false);assert.equal(await result('formula').getAttribute('aria-selected'),'true');assert.match(await $('.span-kpis:visible').innerText(),/Allowable spacing/);assert.doesNotMatch(await $('.span-kpis:visible').innerText(),/Peak bending stress/);
   await $('#span-detail-toggle').click();await visible($('[data-span-detail-empty]'));
   await $('#span-detail-toggle').click();await page.waitForTimeout(120);
   const s=handSamples[0],sampleFile=path.join(workspace,'workstation-sample.project.json');
@@ -22,7 +22,8 @@ export async function exerciseSpanWorkstation(page,workspace){
   await $('#span-detail-toggle').click();await page.waitForTimeout(120);
   await mode('compare').click();assert.equal(await $('[data-span-case]').count(),3);await absentProse();
   await mode('report').click();await visible($('#span-mode-report'));await visible($('#span-mode-report .pipe-span-trace'));
-  await mode('analysis').click();await visible(drawing);assert.equal(await $('#span-mode-analysis .pipe-span-physical-drawing svg').count(),1);
+  await mode('analysis').click();await visible(drawing);assert.equal(await $('#span-mode-analysis .pipe-span-physical-drawing svg').count(),1);assert.equal(await $('#span-mode-analysis svg:visible').count(),1);assert.equal(await $('#span-mode-sizing .span-sizing-sketch svg').isVisible(),false);await visible(editor('supports'));await visible(result('reactions'));assert.match(await $('.span-kpis:visible').innerText(),/Peak bending stress/);
+  await drawing.locator('[data-span-target="reaction"]').first().press('Enter');await check('[data-span-result="reactions"]','true');assert.ok(await page.locator(':focus').getAttribute('data-span-reaction-index')!==null);
   await drawing.locator('[data-span-target="span"]').first().press('Enter');await check('[data-span-editor="supports"]','true');assert.equal(await page.locator(':focus').getAttribute('data-span-bay-index'),'0');
   await drawing.locator('[data-span-target="od"]').first().press('Enter');await check('[data-span-editor="pipe"]','true');assert.equal(await page.locator(':focus').getAttribute('id'),'span-odMm');
   await editor('advanced').click();await visible($('#span-youngsModulusNmm2'));const originalE=await $('#span-youngsModulusNmm2').inputValue();
@@ -44,7 +45,7 @@ export async function exerciseSpanWorkstation(page,workspace){
   assert.equal(await drawing.locator('[data-diagram-panel="shearN"]').evaluate(el=>el.style.display),'none');
   const expectedMoment=await drawing.locator('[data-series="momentNmm"][data-extreme="max"]').getAttribute('data-value');
   await $('[data-span-diagram="all"]').click();assert.equal(await drawing.getAttribute('viewBox'),'0 0 960 790');assert.equal(await drawing.locator('[data-series="momentNmm"][data-extreme="max"]').getAttribute('data-value'),expectedMoment);
-  await $('#span-fit').click();assert.equal(await drawing.locator('..').evaluate(e=>e.style.minWidth),'0px');
+  await $('#span-fit').click();assert.equal(await drawing.locator('..').evaluate(e=>e.style.minWidth),'0px');assert.equal(await drawing.locator('..').evaluate(e=>e.style.width),'100%');
   await $('#span-zoom-in').click();assert.equal(await $('#span-drawing-zoom').inputValue(),'1.5');
   await $('#span-pan').click();assert.equal(await $('.pipe-span-physical-drawing').getAttribute('data-pan'),'true');
   await $('#span-select-mode').click();assert.equal(await $('.pipe-span-physical-drawing').getAttribute('data-pan'),'false');
@@ -54,7 +55,7 @@ export async function exerciseSpanWorkstation(page,workspace){
   for(const width of [1920,1500,1280]){
     await page.setViewportSize({width,height:1050});await page.waitForTimeout(120);
     const dims=await page.evaluate(()=>{
-      const toolbar=document.querySelector('.span-toolbar'),overview=document.querySelector('.span-overview-row'),project=document.querySelector('.span-project-strip'),tabs=document.querySelector('.span-mode-tabs'),kpis=document.querySelector('.span-kpis');
+      const toolbar=document.querySelector('.span-toolbar'),overview=document.querySelector('.span-overview-row'),project=document.querySelector('.span-project-strip'),tabs=document.querySelector('.span-mode-tabs'),kpis=document.querySelector('.span-kpis:not([hidden])');
       const rect=e=>{const r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height,left:r.left,right:r.right,client:e.clientWidth,scroll:e.scrollWidth};};
       return {toolbar:rect(toolbar),overview:rect(overview),project:rect(project),tabs:rect(tabs),kpis:rect(kpis),metrics:[...kpis.children].map(rect),controls:[...toolbar.querySelectorAll('button,input:not([type=file]),select,a')].filter(x=>x.getClientRects().length).map(rect)};
     });
@@ -85,6 +86,8 @@ export async function exerciseSpanWorkstation(page,workspace){
   const resultToggle=$('#span-results-toggle');if(await resultToggle.getAttribute('aria-expanded')==='false')await resultToggle.click();
   await result('stress').click();await visible($('#span-result-stress'));await resultToggle.click();
   await page.setViewportSize({width:1500,height:1050});await page.waitForTimeout(150);await mode('analysis').click();await $('[data-span-diagram="all"]').click();await $('#span-fit').click();
+  for(const [width,height] of [[1920,1050],[1500,1050],[1280,900],[420,900],[360,800]]){await page.setViewportSize({width,height});await mode('sizing').click();await visible($('#span-mode-sizing .span-sizing-sketch svg'));assert.equal(await $('#span-mode-sizing svg:visible').count(),1);assert.equal(await drawing.isVisible(),false);await mode('analysis').click();await visible(drawing);assert.equal(await $('#span-mode-analysis svg:visible').count(),1);assert.equal(await $('.span-sizing-sketch svg').isVisible(),false);const ratio=await drawing.evaluate(el=>el.parentElement.getBoundingClientRect().width/el.closest('.pipe-span-physical-drawing').clientWidth);if(width>760)assert.ok(ratio>=.95, String(ratio));}
+  await page.setViewportSize({width:1500,height:1050});
   console.log('WORKSTATION_PROOF '+JSON.stringify({modes:4,editors:4,resultTabs:6,desktop:true,mobile:true,selection:true,retainedInput:true,diagrams:true,archiveBytes:bytes.length,archiveHash:'ce862d03fbf2a47dccf03f1e3d61c214784c31f74c282db6004f80d563d8efb3'}));
 }
 

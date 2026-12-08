@@ -105,12 +105,12 @@ function inputPanel(input,row,pipeRows) {
 function advancedPanel(input){
   const constants=PIPE_SPAN_CONSTANT_FIELDS.filter(f=>!['allowableStressNmm2','allowableDeflectionMm','waterDensityKgM3','vapourDensityKgM3'].includes(f.key)).map(f=>inputNumber(f,input[f.key])).join('');
   return `<section class="span-pipe-inputs"><h4>Material and load properties</h4><div class="span-fields pipe-span-inputs">
-      <h4 class="span-field-heading">Axial thermal expansion</h4>
-      <label>Axial thermal mode<select id="span-thermalAxialMode">${options(['OFF','FREE','RESTRAINTS'],input.thermalAxialMode??'OFF')}</select></label>
-      <label>Installation temperature (°C)<input id="span-installationTemperatureC" type="number" step="any" value="${esc(input.installationTemperatureC??'')}"></label>
-      <label>Manual expansion (µm/m/°C)<input id="span-thermalExpansionMicroPerC" type="number" step="any" value="${esc(input.thermalExpansionMicroPerC??'')}" placeholder="Material curve"></label>
-      <label>Combined normal stress limit (MPa)<input id="span-combinedNormalStressLimitMPa" type="number" step="any" value="${esc(input.combinedNormalStressLimitMPa??'')}" placeholder="Optional"></label>
-      <p class="span-small span-field-heading">Select axial fixity independently in Supports. Elastic axial estimate; no buckling or beam-column coupling.</p>
+      <h4 class="span-field-heading" data-span-scope="physical">Axial thermal expansion</h4>
+      <label data-span-scope="physical">Axial thermal mode<select id="span-thermalAxialMode">${options(['OFF','FREE','RESTRAINTS'],input.thermalAxialMode??'OFF')}</select></label>
+      <label data-span-scope="physical">Installation temperature (°C)<input id="span-installationTemperatureC" type="number" step="any" value="${esc(input.installationTemperatureC??'')}"></label>
+      <label data-span-scope="physical">Manual expansion (µm/m/°C)<input id="span-thermalExpansionMicroPerC" type="number" step="any" value="${esc(input.thermalExpansionMicroPerC??'')}" placeholder="Material curve"></label>
+      <label data-span-scope="physical">Combined normal stress limit (MPa)<input id="span-combinedNormalStressLimitMPa" type="number" step="any" value="${esc(input.combinedNormalStressLimitMPa??'')}" placeholder="Optional"></label>
+      <p class="span-small span-field-heading" data-span-scope="physical">Select axial fixity independently in Supports. Elastic axial estimate; no buckling or beam-column coupling.</p>
       <h4 class="span-field-heading">Other properties</h4>
       <label>Additional distributed weight (N/m)<input id="span-additionalWeightNPerM" type="number" step="any" value="${esc(Object.hasOwn(input,'additionalWeightNPerM')?input.additionalWeightNPerM:0)}"></label>
       ${constants}
@@ -122,7 +122,7 @@ function inputNumber(field, value) {
 }
 
 function resultCards(result) {
-  return `<section class="pipe-span-cards"><div>${kv('Selected method span', fmt(result.selectedMethodSpanM, 'm'))}</div><div>${kv('Least allowable span', fmt(result.leastAllowableSpanM, 'm'))}</div><div>${kv('Governing span', fmt(result.governingSpanM, 'm'))}</div><div>${kv('Ref. span', fmt(result.qmsReferenceM, 'm'))}</div></section>`;
+  return `<section class="pipe-span-cards"><div>${kv('Selected method limit', fmt(result.selectedMethodSpanM, 'm'))}</div><div>${kv('Minimum across methods', fmt(result.leastAllowableSpanM, 'm'))}</div><div>${kv('Allowable support spacing', fmt(result.governingSpanM, 'm'))}</div><div>${kv('Reference spacing', fmt(result.qmsReferenceM, 'm'))}</div></section>`;
 }
 
 function resultTable(result) {
@@ -132,7 +132,7 @@ function resultTable(result) {
     ['Effective structural wall',result.engineering?.effectiveWallMm,'mm'],['Applied modulus',result.engineering?.E,'MPa'],['Moment of inertia', result.momentOfInertiaCm4, 'cm4'], ['Continuous span', result.continuousDeflectionM, 'm'],
     ['Average span', result.averageDeflectionM, 'm'], ['Fixed span', result.fixedDeflectionM, 'm'],
     ['Simply supported span', result.simplyDeflectionM, 'm'], ['Indentation span', result.indentationSpanM, 'm'],
-    ['Governing span', result.governingSpanM, 'm', true],
+    ['Allowable support spacing', result.governingSpanM, 'm', true],
   ];
   return `<section class="pipe-span-card"><h4>Results</h4><p class="muted">Geometry: ${esc(result.engineering?.geometryBasis??'—')} · ${esc(result.row.source??result.row.sourceId??'')} · Modulus: ${esc(result.engineering?.modulusSource??'—')}</p><table class="pipe-span-table"><thead><tr><th>Output</th><th>Value</th><th>Unit</th></tr></thead><tbody>${rows.map((r) => `<tr class="${r[3] ? 'pipe-span-row-governing' : ''}"><td>${esc(r[0])}</td><td>${fmt(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></section>`;
 }

@@ -21,7 +21,7 @@ export async function exerciseDrawingAndCaseEdits(page,workspace){
  const profile=svg.locator('[data-pipe-profile="true"]');
  assert.equal(await profile.count(),1);assert.equal(await profile.getAttribute('data-start-od-mm'),'200');assert.equal(await profile.getAttribute('data-end-od-mm'),'100');
  assert.equal(await svg.locator('[data-span-mesh-line="true"][visibility="hidden"]').count(),8);
- await mode('sizing');assert.equal(await $('#span-mode-sizing .pipe-span-physical-drawing svg').count(),1);assert.equal(await profile.getAttribute('data-end-od-mm'),'100');
+ await mode('sizing');assert.equal(await $('#span-mode-sizing .pipe-span-physical-drawing svg').count(),0);assert.equal(await $('#span-mode-sizing .span-sizing-sketch svg:visible').count(),1);assert.equal(await svg.isVisible(),false);assert.equal(await profile.getAttribute('data-end-od-mm'),'100');
  await mode('analysis');await svg.locator('text[data-span-target="reducer"]').click();assert.equal(await page.locator(':focus').getAttribute('data-section-field'),'endOdMm');
  await edit('[data-section-index="0"][data-section-field="endOdMm"]',120);assert.equal(await profile.getAttribute('data-end-od-mm'),'120');
  await svg.screenshot({path:path.join(workspace,'actual-reducer-edited.png')});
