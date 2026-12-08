@@ -2,6 +2,7 @@ import { buildComponentUrls, getComponentEntry } from './catalogLoader.js';
 import { readCache, writeCache } from './cacheStore.js';
 import { loadedRows, emptyRows, makeIssue } from './resultState.js';
 import { normalizeRows } from './rowNormalizer.js';
+import { canonicalCatalogRows } from '../../../src/db/runtimeCatalog.js';
 
 export async function loadComponentRows(component, options = {}) {
   const root = options.root ?? '..';
@@ -18,7 +19,7 @@ export async function loadComponentRows(component, options = {}) {
     const loaded = await Promise.all(urls.map((url) => fetchPayload(url)));
     const failed = loaded.find((item) => item.issue);
     if (failed) return emptyRows(failed.issue);
-    const rows = normalizeRows(dedupeRows(loaded.flatMap((item) => item.rows)));
+    const rows = normalizeRows(canonicalCatalogRows(loaded.flatMap((item) => item.rows)));
     const metadata = { sources: loaded.map((item) => item.url), sourceCount: loaded.length, catalogSource: entry.source ?? 'fallback-catalog' };
     return writeCache(cacheKey, loadedRows(rows, metadata));
   } catch (cause) {
@@ -33,11 +34,3 @@ async function fetchPayload(url) {
   return { url, rows: payload.rows ?? [], metadata: payload.metadata ?? payload.summary ?? {} };
 }
 
-function dedupeRows(rows) {
-  const seen = new Map();
-  for (const row of rows) {
-    const id = row.id ?? JSON.stringify(row);
-    if (!seen.has(id)) seen.set(id, row);
-  }
-  return [...seen.values()];
-}

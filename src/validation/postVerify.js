@@ -1,11 +1,18 @@
 import { createDiagnostic, SEVERITY } from './ruleEngine.js';
 
-export function verifyEquilibrium({ globalEquilibrium = [], freeResidualMax = 0, totalLoadScale = 1, relTol = 1e-4 } = {}) {
+export function verifyEquilibrium({ globalEquilibrium, freeResidualMax, totalLoadScale = 1, relTol = 1e-4 } = {}) {
   const diags = [];
-  const scale = Math.max(1, Number(totalLoadScale) || 1);
-  const fNorm = Math.max(...globalEquilibrium.slice(0, 3).map((v) => Math.abs(v || 0)), 0);
-  const mNorm = Math.max(...globalEquilibrium.slice(3, 6).map((v) => Math.abs(v || 0)), 0);
-  const freeRel = Number(freeResidualMax || 0) / scale;
+  if (!Array.isArray(globalEquilibrium) || globalEquilibrium.length !== 6
+      || !globalEquilibrium.every(Number.isFinite) || !Number.isFinite(freeResidualMax)
+      || freeResidualMax < 0 || !Number.isFinite(totalLoadScale) || totalLoadScale <= 0) {
+    return { passed: false, freeRel: null, forceBalanceN: null, momentBalanceNmm: null,
+      diagnostics: [createDiagnostic({ code: 'POST_RESIDUAL_INVALID', severity: SEVERITY.ERROR,
+        message: 'Equilibrium verification requires six finite components and a finite residual/load scale.' })] };
+  }
+  const scale = Math.max(1, totalLoadScale);
+  const fNorm = Math.max(...globalEquilibrium.slice(0, 3).map(Math.abs), 0);
+  const mNorm = Math.max(...globalEquilibrium.slice(3, 6).map(Math.abs), 0);
+  const freeRel = freeResidualMax / scale;
   const fRel = fNorm / scale;
   const mRel = mNorm / Math.max(1, scale * 1000);
 
@@ -53,6 +60,10 @@ export function verifyLiftOffKkt({ reactionsBySiteId = {}, releasedSiteIds = [],
   const released = new Set(releasedSiteIds);
   const diags = [];
   for (const [siteId, r] of Object.entries(reactionsBySiteId)) {
+    if (!Number.isFinite(r)) {
+      diags.push(createDiagnostic({ code: 'POST_SUPPORT_REACTION_INVALID', severity: SEVERITY.ERROR, entityId: siteId, message: 'Support reaction is missing or non-finite.' }));
+      continue;
+    }
     if (twoWay.has(siteId)) continue;
     if (!released.has(siteId) && r < -tolN) {
       diags.push(createDiagnostic({

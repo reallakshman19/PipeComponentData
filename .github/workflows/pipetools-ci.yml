@@ -41,6 +41,8 @@ jobs:
       - name: Run PipeTools Section Designer & Math Engine gates
         run: node --test gates/pipetools-agent-15-section-designer.gate.test.js gates/pipetools-agent-26-engine-validation.gate.test.js
 
+      - name: Run engineering foundation regression tests
+        run: node --test tests/engineering-foundation-a.test.mjs
       - name: Validate generated PipeTools DB index
         run: node pipetools/data/sync-db-index.mjs
 

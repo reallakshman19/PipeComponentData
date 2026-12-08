@@ -1,4 +1,5 @@
 import { readFiniteNumber } from './units.js';
+import { resolveCatalogPipe, normalizeSchedule } from '../../../src/engine/props/catalogBridge.js';
 
 const FLANGE_OD_NPS_RATIO = Object.freeze({ 150: 1.5, 300: 1.75, 400: 1.85, 600: 2.0, 900: 2.0, 1500: 2.0, 2500: 2.25 });
 
@@ -23,7 +24,7 @@ export function formatNpsText(raw) {
 }
 
 export function normalizeScheduleToken(raw = '40') {
-  return String(raw ?? '40').trim().toUpperCase().replace(/^SCH(?:EDULE)?\s*/i, '');
+  return normalizeSchedule(raw);
 }
 
 export function normalizeClassRating(raw = '150#') {
@@ -73,32 +74,19 @@ export function resolveRackPipeProps(sizeNps, schedule = '40', options = {}) {
 
   const npsNum = parseNpsValue(sizeNps);
   const schToken = normalizeScheduleToken(schedule);
-  const rows = Array.isArray(options.pipeRows) ? options.pipeRows : [];
-  const exact = npsNum === null ? null : rows.find((row) => {
-    const rowNps = parseNpsValue(row.nps);
-    const rowSch = normalizeScheduleToken(row.schedule);
-    return rowNps !== null && Math.abs(rowNps - npsNum) < 1e-6 && rowSch === schToken
-      && readFiniteNumber(row.odMm) > 0 && readFiniteNumber(row.wallMm) > 0;
-  });
-
-  if (!exact) {
+  const exact = resolveCatalogPipe(sizeNps, schedule, options);
+  if (exact.missing) {
     return {
       nominal_size: npsNum ?? 0, schedule: schToken, OD: null, t: null, Am: null, I: null,
       odMm: null, wallMm: null, sourceId: null, source: null, dataSource: 'missing',
       missing: true, warnings: [`Pipe NPS ${formatNpsText(sizeNps)} Sch ${schToken} not found in normalized PIPE DB.`],
     };
   }
-
-  const odIn = Number(exact.odMm) / 25.4;
-  const wallIn = Number(exact.wallMm) / 25.4;
-  const section = circularSection({ od: odIn, wall: wallIn });
   return {
-    nominal_size: npsNum, schedule: exact.schedule, OD: odIn, t: wallIn,
-    Am: section?.area ?? null, I: section?.inertia ?? null,
-    odMm: Number(exact.odMm), wallMm: Number(exact.wallMm),
-    weightKgPerM: readFiniteNumber(exact.weightKgPerM),
-    sourceId: exact.id ?? null, source: exact.source ?? 'data/normalized/pipes',
-    dataSource: 'pipedata-db', missing: !section, warnings: [],
+    nominal_size: npsNum, schedule: exact.schedule, OD: exact.OD, t: exact.wallIn,
+    Am: exact.A, I: exact.I, odMm: exact.odMm, wallMm: exact.wallMm,
+    weightKgPerM: exact.weightKgPerM, sourceId: exact.sourceId,
+    source: exact.source ?? 'data/normalized/pipes', dataSource: exact.dataSource, missing: false, warnings: [],
   };
 }
 

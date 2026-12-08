@@ -9,7 +9,7 @@ export const B165_RATINGS_PSI = Object.freeze({
 });
 
 const FLANGE_RATIO = Object.freeze({ 150: 1.5, 300: 1.75, 400: 1.85, 600: 2.0, 900: 2.0, 1500: 2.0, 2500: 2.25 });
-const SCH_ALIAS = new Map([['STD', '40'], ['STANDARD', '40'], ['XS', '80'], ['XH', '80']]);
+const SCH_ALIAS = new Map([['STANDARD', 'STD'], ['XH', 'XS']]);
 const readTag = (node) => (node && typeof node === 'object' && 'value' in node ? node.value : node);
 
 export function parseNps(raw) {
@@ -29,7 +29,7 @@ export function parseNps(raw) {
 
 export function normalizeSchedule(sch = '40') {
   const s = String(sch ?? '40').trim().toUpperCase().replace(/^SCH(?:EDULE)?[\s.-]*/i, '');
-  return SCH_ALIAS.get(s) || s;
+  return SCH_ALIAS.get(s) || s.replace(/^(\d+)\.0+$/, '$1');
 }
 
 export function normalizeClass(cls = '150#') {
@@ -54,7 +54,8 @@ export function resolveCatalogPipe(sizeNps, schedule = '40', assets = {}) {
   const OD = odMm / 25.4;
   const wallIn = wallMm / 25.4;
   const sec = circularSection({ od: OD, wall: wallIn });
-  return { missing: false, dataSource: 'pipedata-db', odMm, wallMm, OD, wallIn, I: sec.inertia, Z: sec.sectionModulus, A: sec.area, r2: sec.meanRadius, sourceId: exact.id ?? null };
+  if (!sec) return { missing: true, dataSource: 'INVALID_SECTION', odMm: null, wallMm: null, OD: null, wallIn: null };
+  return { schedule: normalizeSchedule(exact.schedule), source: exact.source ?? exact.provenance?.source ?? null, weightKgPerM: readFinite(readTag(exact.weightKgPerM)), missing: false, dataSource: 'pipedata-db', odMm, wallMm, OD, wallIn, I: sec.inertia, Z: sec.sectionModulus, A: sec.area, r2: sec.meanRadius, sourceId: exact.id ?? null };
 }
 
 export function resolveCatalogFlange(line = {}, assets = {}) {
