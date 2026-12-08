@@ -405,7 +405,8 @@ test('equipment nozzle uses solved case, opposite reaction sign and actual refer
     {equipment:{connections:[{id:'NZ',nodeId:'A',pointMm:[0,100,0],orientation:{radial:[0,0,1],longitudinal:[1,0,0]},
       allowables:{F_r:2000,F_l:2000,F_c:2000,M_r:2e6,M_l:2e6,M_c:2e6},allowableSource:'Test source',combinations:[{id:'S',terms:[{frameCase:'S'}]}]}]}});
   const n=r.results.equipment.connections.NZ.records.S;
-  near(n.local.F_r,-1000);near(n.local.M_l,100000);near(n.local.M_c,-1000000);near(n.vendor.ratio,.5);
+  near(n.local.F_r,-1000);near(n.local.M_l,100000);// Pipe-on-equipment moment = r x F = +Y for r=+X and F=-Z.
+  near(n.local.M_c,1000000);near(n.vendor.ratio,.5);
   assert.equal(n.allowableSource,'Test source');
 });
 test('equipment does not use partial nonlinear load stage as a full physical load',()=>{
