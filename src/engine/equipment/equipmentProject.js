@@ -34,7 +34,7 @@ export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {
         const point = conn.pointMm;
         const terms = (combo.terms || []).map((t) => ({
           factor: t.factor ?? 1,
-          wrench: t.frameCase ? (conn.loadSource==='MEMBER_END'?fromFrameMemberEnd(frames[t.frameCase],geometry,conn.memberId,conn.end):fromFrameReaction(frames[t.frameCase], geometry, conn.nodeId)) : t.wrench,
+          wrench: t.frameCase ? ((conn.loadSource==='MEMBER_END'||conn.memberId)?fromFrameMemberEnd(frames[t.frameCase],geometry,conn.memberId,conn.end??conn.memberEnd):fromFrameReaction(frames[t.frameCase], geometry, conn.nodeId)) : t.wrench,
         }));
         const nonlinear=(combo.terms??[]).filter(t=>t.frameCase&&frames[t.frameCase]?.results?.contact?.records?.length);
         const nonlinearCombination=nonlinear.length>0&&(combo.terms??[]).length>1&&combo.mode!=='STATE_RANGE';
@@ -69,6 +69,7 @@ export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {
         const incomplete = Object.entries(checks)
           .filter(([, ck]) => ['UNDEFINED', 'PARTIAL'].includes(ck.status) || (ck.missing?.length ?? 0) > 0)
           .map(([k]) => k);
+        if(project.requireAllowableSource&&!String(conn.allowableSource??'').trim())incomplete.push('ALLOWABLE_SOURCE');
         if(nonlinearCombination)incomplete.push('NONLINEAR_STATE_COMBINATION');
         if((combo.terms??[]).some(t=>t.frameCase&&frames[t.frameCase]?.status!=='CALCULATED'))incomplete.push('PARTIAL_FRAME_SOURCE');
         const anyExceed = vendor.status === 'EXCEEDS' || mist?.status === 'EXCEEDS' || flange?.legacyStatus === 'EXCEEDS' || flange?.equivalentPressureStatus === 'EXCEEDS';

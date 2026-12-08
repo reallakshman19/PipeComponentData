@@ -40,8 +40,9 @@ export function roots01(coeffs) {
   return [...new Set(out)].sort((a, b) => a - b);
 }
 
-export function recoverMemberSections({ lengthMm: L, endForces: f, distributedLoad: q, distributedVariation, section: sec, bendingStressFactor = 1,bendingFactors=null,taperSamples=64 }) {
+export function recoverMemberSections({ lengthMm: L, endForces: f, distributedLoad: q, distributedVariation, section: sec, bendingStressFactor = 1,bendingFactors=null,taperSamples=64,indexed=null }) {
   const iy=bendingFactors?.y??bendingStressFactor,iz=bendingFactors?.z??bendingStressFactor;
+  const ia=indexed?.axial??1,it=indexed?.torsion??1,ii=indexed?.inPlane??iz,io=indexed?.outOfPlane??iy,offset=indexed?.axialOffsetN??0;if(![ia,it,ii,io,offset].every(Number.isFinite)||[ia,it,ii,io].some(x=>x<=0))throw Error('Invalid indexed stress factors.');
   if(![iy,iz].every(v=>Number.isFinite(v)&&v>0))throw Error('Invalid directional stress factors.');
   if (!(L > 0 && sec.A > 0 && sec.Z > 0 && Number.isFinite(bendingStressFactor) && bendingStressFactor > 0)) {
     throw new Error('Invalid section recovery inputs.');
@@ -58,7 +59,8 @@ export function recoverMemberSections({ lengthMm: L, endForces: f, distributedLo
 
   const rawSlope=deriv(rawB2).map(v=>v/2);
   const rawStationary=addPoly(mulPoly(rawSlope,rawSlope),mulPoly(rawB2,mulPoly(slope,slope)).map(v=>-v));
-  const ts = [0, 1, ...roots01(n), ...roots01(deriv(my)), ...roots01(deriv(mz)), ...roots01(halfSlope), ...roots01(deriv(rawB2)), ...roots01(stationary),...roots01(rawStationary)]
+  const shifted=n.map((v,i)=>ia*(v+(i===0?offset:0))),idxB2=addPoly(mulPoly(my,my).map(v=>v*io*io),mulPoly(mz,mz).map(v=>v*ii*ii)),idxSlope=deriv(idxB2).map(v=>v/2),idxAxialSlope=deriv(shifted).map(v=>v*sec.Z/sec.A),idxStationary=addPoly(mulPoly(idxSlope,idxSlope),mulPoly(idxB2,mulPoly(idxAxialSlope,idxAxialSlope)).map(v=>-v));
+  const ts = [0, 1, ...roots01(n),...(indexed?[...roots01(shifted),...roots01(idxSlope),...roots01(idxStationary)]:[]), ...roots01(deriv(my)), ...roots01(deriv(mz)), ...roots01(halfSlope), ...roots01(deriv(rawB2)), ...roots01(stationary),...roots01(rawStationary)]
     .sort((a, b) => a - b)
     .filter((t, i, arr) => i === 0 || Math.abs(t - arr[i - 1]) > 1e-9);
 
@@ -76,8 +78,9 @@ export function recoverMemberSections({ lengthMm: L, endForces: f, distributedLo
     const normal=Math.abs(N)/local.A+bending/local.Z;
     const intensifiedNormal=Math.abs(N)/local.A+intensifiedBending/local.Z;
     const torsion = Math.abs(T) / (2 * local.Z);
+    const indexedAxialMPa=ia*(N+offset)/local.A,indexedBendingMPa=Math.hypot(io*My,ii*Mz)/local.Z,indexedTorsionMPa=it*T/(2*local.Z);
     return {
-      positionMm: x,sectionA:local.A,sectionZ:local.Z,axialN: N, shearYN: Vy, shearZN: Vz, torsionNmm: T,
+      ...(indexed?{indexedAxialMPa,indexedBendingMPa,indexedTorsionMPa,indexedStressMPa:Math.hypot(Math.abs(indexedAxialMPa)+indexedBendingMPa,2*indexedTorsionMPa)}:{}),positionMm: x,sectionA:local.A,sectionZ:local.Z,axialN: N, shearYN: Vy, shearZN: Vz, torsionNmm: T,
       bendingYNmm: My, bendingZNmm: Mz, bendingResultantNmm:bending,intensifiedBendingNmm:intensifiedBending,
       nominalEquivalentStressMPa: Math.hypot(normal, Math.sqrt(3) * torsion),
       intensifiedEquivalentStressMPa: Math.hypot(intensifiedNormal, Math.sqrt(3) * torsion),
@@ -90,7 +93,7 @@ export function recoverMemberSections({ lengthMm: L, endForces: f, distributedLo
     ts.sort((a,b)=>a-b);
     // Refine bracketed peaks for both stress measures; this is a numerical beam screen, not shell analysis.
     const grid=[...new Set(ts)],samples=grid.map(sectionAt);
-    for(const k of ['nominalEquivalentStressMPa','intensifiedEquivalentStressMPa'])for(let i=1;i<grid.length-1;i++){
+    for(const k of ['nominalEquivalentStressMPa','intensifiedEquivalentStressMPa',...(indexed?['indexedStressMPa']:[])])for(let i=1;i<grid.length-1;i++){
       if(samples[i][k]<samples[i-1][k]||samples[i][k]<samples[i+1][k]||(samples[i][k]===samples[i-1][k]&&samples[i][k]===samples[i+1][k]))continue;
       let a=grid[i-1],b=grid[i+1];for(let j=0;j<32;j++){const u=a+(b-a)/3,v=b-(b-a)/3;if(sectionAt(u)[k]<sectionAt(v)[k])a=u;else b=v;}ts.push((a+b)/2);
     }
@@ -102,7 +105,7 @@ export function recoverMemberSections({ lengthMm: L, endForces: f, distributedLo
   const maxBending = sections.reduce((a, b) => (b.bendingResultantNmm > a.bendingResultantNmm ? b : a));
   return {
     sections,
-    governing,governingIntensified,
+    governing,governingIntensified,...(indexed?{indexedGoverning:sections.reduce((a,b)=>b.indexedStressMPa>a.indexedStressMPa?b:a)}:{}),
     maxBending,
     stressBasis: sec.taper?'Local tapered beam section; sampled/refined axial + biaxial bending + torsion; no shell or pressure membrane stress.':'Nominal extreme-fiber axial + biaxial bending + torsion; no pressure membrane stress.',
     bendingStressFactor,bendingFactors:{y:iy,z:iz},taperSamples:sec.taper?taperSamples:null,
