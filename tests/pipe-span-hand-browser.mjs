@@ -21,6 +21,14 @@ export async function proveFiveSamples(page,workspace){
     for(const k of ['shearN','momentNmm','displacementMm','stressMPa'])for(const side of ['min','max'])actual.push(Number(await drawing.locator('[data-series="'+k+'"][data-extreme="'+side+'"]').getAttribute('data-value')));
     const checks=expectedChecks(s).map((c,i)=>({...c,actual:actual[i],error:actual[i]-c.expected}));
     for(const c of checks)close(c.actual,c.expected,c.unit);
+    const base=s.parts[0].s,q=base.w/1000;
+    const Lstress=Math.sqrt(8*40*base.Z/q)/1000,Ldef=(384*base.EI*10/(5*q))**.25/1000;
+    const bearing=67*(100+16.5*base.D/1067)*base.te**2/(.644*base.w*Math.sqrt(base.D*base.te/2));
+    assert.ok(Math.abs(report.basis.spacingM-Math.min(Lstress,Ldef,bearing))<=.00050001);
+    if(s.id==='HC05'){
+      assert.ok(report.stress.peakUtilization.utilization>1);assert.ok(Math.abs(report.result.maxDisplacement.displacementMm)>10);
+      assert.match(await page.locator('[data-continuous-span]').textContent(),/One or more selected bending \/ deflection limits exceeded/);
+    }
     assert.equal(report.supports.length,s.reactions.length);
     report.supports.forEach((p,i)=>close(p.reactionN,s.reactions[i],'N'));
     await drawing.screenshot({path:path.join(workspace,s.id+'.png')});
