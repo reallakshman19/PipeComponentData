@@ -49,3 +49,19 @@ test('PS-A original pressure port and computational alias have one owner',()=>{
  const v=resolvePressureThrusts({pressureMPa:2,pressureSurfaces:[{id:'p',kind:'CLOSED_END',segmentId:'S',end:'END'},{id:'duplicate',kind:'CLOSED_END',segmentId:'S:part:2',end:'END'}]},index,3,p.pressureGeometry);
  near(v.loads.get('B')[0],2*Math.PI*30**2/4);assert.equal(v.records.length,1);assert.ok(v.warnings.some(x=>x.includes('duplicate omitted')));
 });
+
+test('PS-A tapered load interpolation: displacement and stress agree with independent virtual work on 3 meshes',()=>{
+ const L=1000,E=200000,scale=-10*7850e-9*Math.PI/4,coef=[1900,800,-1100].map(v=>v*scale);
+ const od=t=>100-50*t,id=t=>90-60*t,I=t=>Math.PI/64*(od(t)**4-id(t)**4);
+ const M=t=>L*L*coef.reduce((s,v,j)=>s+v*((1-t**(j+2))/(j+2)-t*(1-t**(j+1))/(j+1)),0);
+ const simpson=(f,N=20000)=>{let s=f(0)+f(1);for(let j=1;j<N;j++)s+=(j%2?4:2)*f(j/N);return s/(3*N);};
+ const d=L*L*simpson(t=>(1-t)*M(t)/(E*I(t))),rot=-L*simpson(t=>M(t)/(E*I(t))),stress=Math.max(...Array.from({length:20001},(_,j)=>Math.abs(M(j/20000))*od(j/20000)/(2*I(j/20000))));
+ for(const n of [1,2,4]){
+  const f=fixture();f.supports=Array.from({length:n-1},(_,i)=>support('Q'+i,L*(i+1)/n));
+  const g=graphToCanonicalGeometry(f);
+  for(const linearSolver of ['dense','sparse']){
+   const r=solveSpatialFrameKernel(g,{...settings,linearSolver,taperRecoverySamples:256}),u=r.results.nodeResults.B.displacement;
+   near(u[2],d,1e-7);near(u[4],rot,1e-7);near(Math.max(...Object.values(r.results.elementResults).map(m=>m.nominalMaxEquivalentStressMPa)),stress,1e-5);
+  }
+ }
+});

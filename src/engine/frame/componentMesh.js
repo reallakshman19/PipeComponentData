@@ -1,6 +1,6 @@
 import { applyMemberCatalogSection } from '../props/catalogSection.js';
 import {resolveOwnedMasses} from './componentMassOwnership.js';
-import {parentMember,sliceSection} from '../adapters/memberPartition.js';
+import {parentMember,sliceSection,sectionBasis} from '../adapters/memberPartition.js';
 import { weldingElbowFactors,B31J_ELBOW_METHOD } from '../props/bendFactors.js';
 import { cross,dot,resolveSegmentMechanics } from './stiffness3d.js';
 const vec=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
@@ -19,7 +19,8 @@ export function prepareComponentMesh(geometry,settings={}){
  const originals=(geometry.segments??[]).map(source=>{
   const member={...source,type:String(source.type??'PIPE').toUpperCase()},interval=member.meta?.sourceInterval;
   const resolved=applyMemberCatalogSection(interval&&member.meta?.useCatalogSection===true?parentMember(member):member,settings.componentRows??[]);
-  const original=interval&&member.meta?.useCatalogSection===true?sliceSection(resolved.member,...interval):resolved.member;
+  const parent=interval&&member.meta?.useCatalogSection===true?{...resolved.member,meta:{...resolved.member.meta,sourceSection:sectionBasis(resolved.member)}}:resolved.member;
+  const original=interval&&member.meta?.useCatalogSection===true?sliceSection(parent,...interval):parent;
   sourceSegments.push(original);warnings.push(...resolved.warnings);
   incompleteMass ||= original.meta?.useCatalogSection===true&&original.meta.sectionSource?.basis!=='CATALOG_PIPE_SECTION';return original;
  });

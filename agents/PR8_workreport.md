@@ -10,20 +10,20 @@
 | Reviewed HEAD | 981575621cebf9c1e96fca6e8b1f7b90328a643a |
 | Current HEAD | PS-A contributor commit containing this report; exact SHA in Git history |
 | Stage | PS-A contributor implementation; integrated execution pending |
-| Engineering | ISS-007–010 corrected in source; isolated checks passed; integrated acceptance unverified |
-| Validation | Source-function falsifiers executed; integrated tests wired into existing CI; Node/browser NOT_RUN |
-| Blocker | Full dependency execution exceeded tool call limit; Windows D: Chromium and licensed Owner input not available; read-only engineering role |
+| Engineering | Physical ownership and force-based tapered distributed loading implemented; standalone matrix verification executed |
+| Validation | Six dense/sparse 1/2/4 subdivision matrix runs plus standalone ownership checks; full Node/browser NOT_RUN |
+| Blocker | Full repo checkout unavailable in sandbox; complete branch reconciliation, integrated CI/browser and licensed project sources unverified |
 | Next action | Reconcile exact-head CI and distinct Main architecture; complete PS-A convergence and PS-B |
 ### Handover in 60 seconds
-Existing shared frame solver retained. Stage 1 and Stage 2 native receipts below. Four new confirmed defects: tapered split COG, coincident support spring ownership, duplicate catalog component mass, and coordinate mutation at mismatched connected ports. Main diverged 73 commits behind / 65 ahead at reviewed candidate. No production changes by this reviewer. Exact-head CI and integrated execution unverified. Next: authorized consolidated PS-A then PS-B; preserve Main advances and current advanced functions.
+Owner authorized contributor role. Four reviewed physical ownership defects corrected in source; tapered loads now use matching integrated flexibility. Numerical matrix checks passed on 1/2/4 elements in dense/sparse modes; full Node/browser/CI unverified. Current Main has a distinct compiler, member assembly, contact path and worker architecture not yet fully reconciled. Highest risk: actual full application parity and Main integration. Next: exact-head workflow evidence and branch integration, then PS-B.
 ## 1. Mission and Engineering Intent
 Preserve physical load ownership across Rack, Network and Simplified Analysis. Reuse linear static solver; preserve advanced existing capabilities. No Pipe Span or structural steel work, no merge, no invented engineering properties.
 ## 2. Mission Status
 | Item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
-| PS-01–02 geometry/properties | P0 | CONTRADICTED on reviewed split/ownership cases | IR Stage 2 | ISS-007/009/010 |
-| PS-03 loads | P0 | CONTRADICTED on parallel spring ownership; bounded alias/pressure helpers supported | IR Stage 2 | ISS-008, Stage 2 comment |
-| PS-04–06 solver/recovery | P0 | PARTIAL / NOT_RUN integrated | IR Stage 2 | wrench/polynomial source checks; RISK-002/003 |
+| PS-01–02 geometry/properties | P0 | IMPLEMENTED | PS-A | ISS-007/009/010 source tests passed; native/CI pending |
+| PS-03 loads | P0 | IMPLEMENTED | PS-A | ISS-008, pressure alias and force-based tapered loading; integration pending |
+| PS-04–06 solver/recovery | P0 | IN_PROGRESS | PS-A/PS-B | 6 dense/sparse matrix executions passed; 3-route parity and code coverage open |
 ## 3. Engineering Item Register
 | ID | Type | Priority | Status | Summary | Current PR? |
 |---|---|---|---|---|---|
@@ -75,3 +75,6 @@ Owner authorized continuation after review; CONTRIBUTOR, post-change checks SELF
 | RISK-002/003 | INVESTIGATING | Three-app integration and code stress scope remain open. |
 
 3 critical + 2 general falsifiers executed on edited standalone JS functions (explicit synthetic sections; no unused catalog lookup invoked), including reducer first moment, parallel ownership, catalog duplication, immutability, input order, gap, explicit zero, pressure duplicate. 5 integrated Node test groups added to existing PipeTools CI plus previously unwired distributed mechanics test. Integrated full solver/browser NOT_RUN: sandbox git DNS unavailable. No new application gate. Stage 1/2 comments remain immutable. No merge. Next (1) exact-head CI, integrate Main's different compiler/frame/worker and verify 2 algorithms x 3+ meshes with displacement/stress convergence; (2) PS-B 3 actual routes x 5 case categories x 6 reaction components; code equation/allowable limits.
+
+## PS-A — compatible tapered distributed-load interpolation
+ISS-011 confirmed source defect: tapered stiffness used integrated flexibility but distributed loads used constant-section cubic Hermite interpolation; force/moment conservation alone did not prove compatible deformation. Implemented force-based particular axial force and bending moment plus integrated compatibility using the same section flexibility. Thermal-missing fallback reuses exact mechanical nodal load. Corrected catalog-resolved parent-section lineage and exposed configurable connection tolerance in actual Network JSON UI. Existing constant-section load path retained. Independent Simpson virtual-work reference (20,000 intervals) and actual candidate stiffness/recovery/dense/sparse source functions assembled on 1, 2, 4 elements, 6 solves: {"displacement":-0.053333482472200044,"rotation":0.00007690272174815048,"force":119.19726126495343,"moment":-58057.286736808885,"stress":1.7195890278181645}. Observed [{"n":1,"algorithm":"dense","displacement":-0.05333348247219998,"rotation":0.00007690272174815052,"force":119.19726126495274,"moment":-58057.28673680888,"stress":1.7195890278181643},{"n":1,"algorithm":"sparse","displacement":-0.05333348247219998,"rotation":0.00007690272174815053,"force":119.19726126495274,"moment":-58057.28673680887,"stress":1.719589027818164},{"n":2,"algorithm":"dense","displacement":-0.05333348247219986,"rotation":0.00007690272174815034,"force":119.19726126495263,"moment":-58057.286736808746,"stress":1.7195890278181605},{"n":2,"algorithm":"sparse","displacement":-0.0533334824721999,"rotation":0.00007690272174815045,"force":119.19726126495263,"moment":-58057.28673680877,"stress":1.7195890278181611},{"n":4,"algorithm":"dense","displacement":-0.053333482472199094,"rotation":0.00007690272174814908,"force":119.1972612649518,"moment":-58057.28673680815,"stress":1.7195890278181427},{"n":4,"algorithm":"sparse","displacement":-0.053333482472199815,"rotation":0.00007690272174815014,"force":119.19726126495283,"moment":-58057.28673680885,"stress":1.7195890278181634}]. Constant-section limit also passed. This is executed local matrix assembly and actual source functions, not full browser or Node test suite. Added actual full-kernel regression against independent oracle; no new CI gate. New UI behavior NOT_RUN. Remaining: Main integration, flexible-body COG, multiple contact ownership, catalog owner edits and PS-B. No merge.

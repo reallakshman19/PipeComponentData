@@ -1,4 +1,4 @@
-import {consistentDistributedLoads} from './distributedLoads.js';
+import {memberDistributedLoads} from './memberDistributedLoads.js';
 import {normalizeMomentKeys} from './nodalLoads.js';
 import {evaluateResponseSpectrum} from './responseSpectrum.js';
 import {distributedWindLoad} from './windLoads.js';
@@ -52,7 +52,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     }
     const mech = resolveSegmentMechanics(s, L, settings);
     if(mech.missingThermal)missingThermalMembers.push(s.id);
-    if(s.type==='REDUCER')warnings.push(s.id+': tapered stiffness integrated; quadratic gravity loading with consistent nodal forces; tapered interpolation uses cubic beam shape functions, local beam section stress (not shell stress).');
+    if(s.type==='REDUCER')warnings.push(s.id+': tapered stiffness and nonuniform loading integrated using force-based section flexibility; local beam section stress (not shell stress).');
     warnings.push(...mech.materialWarnings.map(message => `${s.id}: ${message}`));
     const { R, T } = axesTransform3d(delta,s.meta?.localPlaneNormal);
     const TT = transpose(T);
@@ -63,7 +63,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     const wind=distributedWindLoad(s,delta,settings);warnings.push(...wind.warnings);incompleteWind ||= wind.incomplete===true;
     const q = mv(R, g.map((v,i) => (v * mech.mass.totalKg) / (1000 * L)+wind.globalNPerMm[i]));
     const variation=[0,1,2].map(i=>mech.mass.massVariationKg.map((v,j)=>mv(R,g)[i]*v/(1000*L)+(j===0?mv(R,wind.globalVariationNPerMm??[0,0,0])[i]:0)));
-    const distributed=consistentDistributedLoads(L,q,variation);
+    const distributed=memberDistributedLoads(L,q,variation,mech);
     const pl=distributed.map((v,i)=>v+(i===0?-mech.EA*mech.strain:i===6?mech.EA*mech.strain:0));
     const pg = mv(TT, pl);
     const pm = mv(TT, distributed);
@@ -77,11 +77,11 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
         else K[ix[i]][ix[j]] += kg[i][j];
       }
     }
-    els.push({ s, ix, T, kl, pl, L, sec: mech.sec, mass: mech.mass, E: mech.E, G: mech.G, strain: mech.strain, flex: mech.flex, materialBasis: mech.materialBasis,modulusBasis:mech.modulusBasis,expansionBasis:mech.expansionBasis,resolvedStrain:mech.resolvedStrain, distributed: q,variation });
+    els.push({ s, ix, T, kl, pl, L, sec: mech.sec, mass: mech.mass, E: mech.E, G: mech.G, strain: mech.strain, flex: mech.flex, materialBasis: mech.materialBasis,modulusBasis:mech.modulusBasis,expansionBasis:mech.expansionBasis,resolvedStrain:mech.resolvedStrain, distributed: q,variation,distributedNodal:distributed });
   }
 
   // If any required strain is unknown, solve one explicitly mechanical-only state, not a fictitious mixed thermal state.
-  if(missingThermalMembers.length){warnings.push('Thermal loading omitted from entire mechanical-only solution; missing strain on '+missingThermalMembers.join(', '));for(const e of els){const next=consistentDistributedLoads(e.L,e.distributed,e.variation),diff=mv(transpose(e.T),next.map((v,i)=>v-e.pl[i]));e.ix.forEach((d,i)=>rhs[d]+=diff[i]);e.pl=next;e.strain=0;}}
+  if(missingThermalMembers.length){warnings.push('Thermal loading omitted from entire mechanical-only solution; missing strain on '+missingThermalMembers.join(', '));for(const e of els){const next=e.distributedNodal,diff=mv(transpose(e.T),next.map((v,i)=>v-e.pl[i]));e.ix.forEach((d,i)=>rhs[d]+=diff[i]);e.pl=next;e.strain=0;}}
   const junctions=assembleJunctions(geometry,index,K,useSparse,addSparse);warnings.push(...junctions.warnings);
   nodes.forEach((n, i) => {
     const meta = n.meta || {};
