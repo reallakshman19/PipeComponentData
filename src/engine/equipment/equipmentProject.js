@@ -4,8 +4,8 @@ import { solveSpatialFrameKernel } from '../frame/solveSpatialFrame.js';
 import { combineWrenches, fromFrameReaction, toNozzleLoads } from './wrench3d.js';
 import { flangeScreen, mistShell, vendorInteraction } from './nozzleEval.js';
 
-export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {} } = {}) {
-  const frames = Object.create(null);
+export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {}, solvedFrames = {} } = {}) {
+  const frames = Object.assign(Object.create(null),solvedFrames);
   const connections = Object.create(null);
   const warnings = [];
   const baseSettings = { ...(project.frameSettings || {}) };
@@ -15,7 +15,7 @@ export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {
       warnings.push('Duplicate or missing frame case ID.');
       continue;
     }
-    frames[c.id] = solveSpatialFrameKernel(geometry, { ...baseSettings, ...(c.settings || {}) });
+    try{frames[c.id]=solveSpatialFrameKernel(geometry,{...baseSettings,...c.settings});}catch(e){frames[c.id]={status:'UNDEFINED',warnings:[e.message]};warnings.push(c.id+': '+e.message);}
   }
 
   for (const conn of (project.connections || [])) {
@@ -33,9 +33,12 @@ export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {
           factor: t.factor ?? 1,
           wrench: t.frameCase ? fromFrameReaction(frames[t.frameCase], geometry, conn.nodeId) : t.wrench,
         }));
+        const referenced=(combo.terms??[]).filter(t=>t.frameCase);
+        const nonlinear=referenced.some(t=>frames[t.frameCase]?.results?.contactHistory);
+        if(nonlinear&&(referenced.length>1||referenced.some(t=>(t.factor??1)!==1))&&combo.purpose!=='SIGNED_RANGE')throw Error('Nonlinear operating loads must come from a solved combined case, not reaction superposition. Use SIGNED_RANGE only for differences.');
         const wrench = combineWrenches(terms, point);
         const local = toNozzleLoads(wrench, point, conn.orientation);
-        const vendor = vendorInteraction(local, conn.allowables, combo.interactionMethod ?? conn.interactionMethod ?? 'max');
+        const vendor = vendorInteraction(local, combo.allowables??conn.allowables, combo.interactionMethod ?? conn.interactionMethod ?? 'max');
         const imp = { F_r: local.F_r / N_PER_LBF, M_l: local.M_l / NMM_PER_INLBF, M_c: local.M_c / NMM_PER_INLBF };
         const sh = conn.shell;
         const mist = sh ? mistShell({
@@ -64,7 +67,7 @@ export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {
           .map(([k]) => k);
         const anyExceed = vendor.status === 'EXCEEDS' || mist?.status === 'EXCEEDS' || flange?.legacyStatus === 'EXCEEDS' || flange?.equivalentPressureStatus === 'EXCEEDS';
         records[combo.id] = {
-          id: combo.id,
+          id: combo.id,allowableSource:combo.allowableSource??conn.allowableSource??null,combinationPurpose:combo.purpose??'PHYSICAL_LOAD',
           status: anyExceed ? 'FAILED' : incomplete.length ? 'PARTIAL' : 'CALCULATED',
           checks, incomplete, wrench, local, vendor, mist, flange, flangeBasis: basis,
         };

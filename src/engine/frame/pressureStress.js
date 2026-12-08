@@ -23,7 +23,7 @@ export function pressureDesignThickness({pressureMPa,odMm,allowableMPa,weldEffic
   return {pressureWallMm,requiredNominalMm,nominalWallMm:nominalWallMm??null,ratio,status:warnings.length||ratio===null?'PARTIAL':ratio>1?'EXCEEDS':'WITHIN',warnings,basis:'STRAIGHT_PIPE_INTERNAL_PRESSURE_EQUATION'};
 }
 export function resolvePressureState(seg,sec,E,poisson,settings={}){
-  const p={...settings.pressure,...seg.meta?.pressure,...settings.pressureOverrides?.[seg.id]};
+  const p={...settings.pressure,...seg.meta?.pressure,...settings.pressureOverrides?.[seg.meta?.sourceMemberId??seg.id],...settings.pressureOverrides?.[seg.id]};
   if(p.internalMPa==null&&p.externalMPa==null)return null;
   const mode=p.axialBasis??'UNSPECIFIED';
   if(!['UNSPECIFIED','MEMBRANE_ONLY','CLOSED_END_EXTENSION','AXIAL_INCLUDED_IN_FRAME','OPEN_END'].includes(mode))throw Error('Unknown pressure axial basis on '+seg.id);

@@ -21,6 +21,15 @@ function normalizeMomentKeys(nodeLoads = {}, caseLoads = {}) {
 }
 
 export function solveSpatialFrameKernel(geometry, settings = {}) {
+  geometry={...geometry,segments:(geometry.segments??[]).map(s=>{
+    const sourceId=s.meta?.sourceMemberId??s.id,o={...settings.memberCaseOverrides?.[sourceId],...settings.memberCaseOverrides?.[s.id]};
+    const meta={...s.meta};
+    for(const k of ['tOperateF','tInstallF','modulusMPa','thermalStrain'])if(Object.hasOwn(o,k))meta[k]=o[k];
+    if(settings.caseThermalStrain!=null)meta.thermalStrain=settings.caseThermalStrain;
+    if(settings.caseOperateF!=null){meta.tOperateF=settings.caseOperateF;delete meta.thermalStrain;delete meta.modulusMPa;}
+    if(settings.caseInstallF!=null)meta.tInstallF=settings.caseInstallF;
+    return {...s,meta};
+  })};
   geometry=expandFittingGeometry(geometry,settings);
   const warnings = [...(geometry.diagnostics??[]).map(d=>d.message),'Small-displacement 3D Euler-Bernoulli frame; nominal stress, not a piping-code stress check.'];
   const nodes = geometry.nodes || [];
@@ -130,7 +139,7 @@ export function solveSpatialFrameKernel(geometry, settings = {}) {
       sectionRecovery,strainEnergyNmm:recovery.energy,thermalBasis:m.thermalBasis,
       nominalMaxEquivalentStressMPa:sectionRecovery.governing.nominalEquivalentStressMPa,
       intensifiedMaxEquivalentStressMPa:sectionRecovery.intensifiedGoverning.intensifiedEquivalentStressMPa,
-      governingPositionMm:sectionRecovery.governing.positionMm,type:e.s.type,sourceMemberId:e.s.meta?.sourceMemberId??e.s.id,lengthMm:m.L,
+      governingPositionMm:sectionRecovery.governing.positionMm,type:e.s.meta?.originalFittingType??e.s.type,sourceMemberId:e.s.meta?.sourceMemberId??e.s.id,lengthMm:m.L,
       flexibleLengthMm:m.Lc,localEndForces:recovery.endForces,coreEndForces:recovery.coreForces,localAxes:m.R,
       rigidEndOffsetsMm:[m.a,m.b],fittingProperties:m.fitting,bodyStiffnessBasis:m.bodyStiffnessBasis,componentBasis:{sourceComponentId:e.s.meta?.sourceComponentId??null,sourcePipeId:e.s.meta?.sourcePipeId??null,catalogMassKg:e.s.meta?.catalogMassKg??null,dimensionProvenance:e.s.meta?.dimensionProvenance??null,usedBodyMassKg:m.mass.steelKg},
       areaMm2:m.sec.A,inertiaMm4:m.sec.I,sectionModulusMm3:m.sec.Z,section:m.sec,mass:m.mass,E_MPa:m.E,G_MPa:m.G,strain,pressureStrain,pressure,pressureCombinedPeakSample:pressurePeak,

@@ -32,10 +32,11 @@ export function translateWrench(w, pointMm) {
 }
 
 export function fromFrameReaction(frameResult, geometry, nodeId) {
+  if(!frameResult||frameResult.status&&frameResult.status!=='CALCULATED'||frameResult.results?.contactConverged===false)throw Error('Complete frame reaction unavailable for requested full-load state.');
   const n = geometry?.nodes?.find((node) => node.id === nodeId);
   const r = frameResult?.nodeResults?.[nodeId] ?? frameResult?.results?.nodeResults?.[nodeId];
   if (!n || !isVec(r?.reaction, 6)) throw new Error(`Spatial reaction unavailable at ${nodeId}.`);
-  if (!r.fixed?.length && !r.springs?.some((x) => x > 0)) {
+  if (!r.fixed?.length && !r.springs?.some((x) => x > 0) && !r.contact) {
     throw new Error(`Node ${nodeId} is not a restrained equipment connection.`);
   }
   return {
@@ -43,6 +44,7 @@ export function fromFrameReaction(frameResult, geometry, nodeId) {
     momentNmm: r.reaction.slice(3).map((v) => -v),
     pointMm: [n.x, n.y, n.z],
     source: 'PIPE_ON_EQUIPMENT',
+    contactState:r.contact?.state??null,
     nodeId,
   };
 }
