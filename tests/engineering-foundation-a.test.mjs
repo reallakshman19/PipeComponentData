@@ -66,3 +66,18 @@ test('user material curves interpolate on an explicit source basis', () => {
   assert.equal(r.expansionInPer100ft,1);
   assert.equal(r.E_psi,29000000);
 });
+
+import { resolveFlangePressureBasis } from '../src/engine/props/catalogBridge.js';
+test('flange rating requires source-backed group or explicitly selected screening data', () => {
+  assert.equal(resolveFlangePressureBasis({class:'300',temperatureF:1000,allowScreeningTable:true}).ratingPsi,null);
+  assert.equal(resolveFlangePressureBasis({class:'300',allowScreeningTable:true}).ratingPsi,null);
+  const generic = resolveFlangePressureBasis({class:'300',temperatureF:200,allowScreeningTable:true});
+  assert.equal(generic.ratingSource,'ASME_B16_5_SCREENING_TABLE');
+  assert.ok(generic.warnings.length);
+  const assets = {flangeRatingTables:{'test-group':{'300#':{source:'user-supplied test basis',curve:[[100,500],[300,300]]}}}};
+  const group = resolveFlangePressureBasis({class:'300',materialGroup:'test-group',temperatureF:200},assets);
+  assert.equal(group.ratingPsi,400);
+  assert.equal(group.ratingSource,'MATERIAL_GROUP_TABLE');
+  assert.equal(resolveFlangePressureBasis({class:'300',materialGroup:'test-group',temperatureF:500},assets).ratingPsi,null);
+  assert.equal(resolveFlangePressureBasis({ratingPsi:450}).ratingPsi,450);
+});

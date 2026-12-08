@@ -82,7 +82,7 @@ export function resolveSegmentMechanics(seg, L, settings = {}) {
   const strain = meta.thermalStrain != null && meta.thermalStrain !== '' && Number.isFinite(Number(meta.thermalStrain)) ? Number(meta.thermalStrain) : (settings.thermalStrain ?? th?.thermalStrain);
   const flex = Number(meta.bendingFlexibility ?? settings.bendingFlexibility ?? 1);
   if (!(E > 0) || !(G > 0) || !(flex > 0) || !Number.isFinite(strain)) {
-    throw new Error(`Invalid mechanical properties on segment ${seg.id || '?'}`);
+    throw new Error(`Invalid or unavailable mechanical properties on segment ${seg.id || '?'} (material ${seg.material ?? 'Carbon Steel'}); supply modulus and thermal strain.`);
   }
   const EA = E * sec.A * sec.factor;
   const EI = (E * sec.I * sec.factor) / flex;

@@ -69,6 +69,7 @@ export function solveRackProjectKernel(project = {}, assets = {}) {
   for (const [id, model] of Object.entries(geometries)) {
     const res = solveSpatialFrameKernel(model, { accelerationMmS2: g.accelerationMmS2 ?? [0, 0, -9806.65], ...(g.frameSettings || {}) });
     frameResults[id] = res;
+    warnings.push(...(res.warnings ?? []).map(message => `${id}: ${message}`));
     for (const n of model.nodes) {
       const grp = n.meta?.rackGroup;
       if (!grp) continue;

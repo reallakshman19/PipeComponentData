@@ -1,6 +1,7 @@
 import { PSI_TO_MPA } from '../units.js';
 import { readFinite } from '../../validation/preSolveChecks.js';
 import { circularSection } from './sectionProps.js';
+import { interpolateCurve, validCurve } from './materialProps.js';
 
 export const B165_RATINGS_PSI = Object.freeze({
   '150#': [[-20, 285], [100, 285], [200, 260], [300, 230], [400, 200], [500, 170], [600, 140], [700, 110], [800, 80]],
@@ -88,27 +89,27 @@ export function resolveFlangePressureBasis(spec = {}, assets = {}) {
   const userPsi = readFinite(spec.ratingPsi);
   const userGasketMm = readFinite(spec.gasketDiameterMm);
   const cls = `${normalizeClass(spec.class || '150') || '150'}#`;
+  const group = typeof spec.materialGroup === 'string' ? spec.materialGroup.trim() : '';
+  const custom = assets.flangeRatingTables?.[group]?.[cls];
   const table = B165_RATINGS_PSI[cls];
+  const warnings = [];
   let ratingPsi = userPsi > 0 ? userPsi : null;
   let ratingSource = ratingPsi !== null ? 'USER_OVERRIDE' : 'UNAVAILABLE';
-  if (ratingPsi === null && spec.allowScreeningTable === true && table) {
-    const temp = readFinite(spec.temperatureF) ?? 100;
-    ratingPsi = interpCurve(table, temp);
+  if (ratingPsi === null && group && custom && validCurve(custom.curve) && custom.curve.every(([, p]) => p > 0)
+      && typeof custom.source === 'string' && custom.source.trim()) {
+    ratingPsi = interpolateCurve(custom.curve, readFinite(spec.temperatureF), 'unavailable');
+    ratingSource = ratingPsi > 0 ? 'MATERIAL_GROUP_TABLE' : 'UNAVAILABLE';
+    if (ratingPsi === null) warnings.push('Temperature missing or outside supplied material-group pressure-rating table.');
+  } else if (ratingPsi === null && spec.allowScreeningTable === true && table) {
+    const temp = readFinite(spec.temperatureF);
+    ratingPsi = interpolateCurve(table, temp, 'unavailable');
     ratingSource = ratingPsi > 0 ? 'ASME_B16_5_SCREENING_TABLE' : 'UNAVAILABLE';
+    warnings.push('Generic class screening table is not a material-group-specific pressure rating.');
+    if (ratingPsi === null) warnings.push('Temperature missing or outside pressure-rating table; no endpoint rating substituted.');
   }
+  if (ratingPsi === null && !warnings.length) warnings.push('Pressure rating unavailable; provide a source-backed material-group table or explicit rating.');
   const gasketGIn = userGasketMm > 0 ? userGasketMm / 25.4 : readFinite(spec.gasketGIn);
   const gasketSource = gasketGIn > 0 ? (userGasketMm > 0 ? 'USER_OVERRIDE' : 'SPEC_INPUT') : 'UNAVAILABLE';
-  return { ratingPsi, gasketGIn, ratingSource, gasketSource, ratingMPa: ratingPsi ? ratingPsi * PSI_TO_MPA : null };
+  return { ratingPsi, gasketGIn, ratingSource, gasketSource, materialGroup: group || null, source: ratingSource === 'MATERIAL_GROUP_TABLE' ? custom.source : null, warnings, ratingMPa: ratingPsi ? ratingPsi * PSI_TO_MPA : null };
 }
 
-function interpCurve(curve, t) {
-  if (t <= curve[0][0]) return curve[0][1];
-  for (let i = 0; i < curve.length - 1; i += 1) {
-    if (t >= curve[i][0] && t <= curve[i + 1][0]) {
-      const [x1, y1] = curve[i];
-      const [x2, y2] = curve[i + 1];
-      return x2 === x1 ? y1 : y1 + ((t - x1) / (x2 - x1)) * (y2 - y1);
-    }
-  }
-  return curve[curve.length - 1][1];
-}

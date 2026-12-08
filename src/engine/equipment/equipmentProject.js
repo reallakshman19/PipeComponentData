@@ -16,6 +16,7 @@ export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {
       continue;
     }
     frames[c.id] = solveSpatialFrameKernel(geometry, { ...baseSettings, ...(c.settings || {}) });
+    warnings.push(...(frames[c.id].warnings ?? []).map(message => `${c.id}: ${message}`));
   }
 
   for (const conn of (project.connections || [])) {
@@ -44,6 +45,7 @@ export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {
         }) : null;
         const fs = conn.flange;
         const basis = fs ? resolveFlangePressureBasis({ ...fs, ...combo.flange }, assets) : null;
+        warnings.push(...(basis?.warnings ?? []).map(message => `${conn.id}/${combo.id}: ${message}`));
         const flange = fs ? flangeScreen({
           ...imp,
           G: basis.gasketGIn,
