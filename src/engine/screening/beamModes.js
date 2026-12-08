@@ -49,12 +49,16 @@ export function solveBeamModes({sections,supports,pointMasses=[],maxCellM,modeCo
  // Evaluate bending energy in element-local deformational coordinates. This
  // avoids subtracting nearly equal global stiffness products on fine meshes.
  const energy=u=>{let q=0;for(let i=0;i<elements.length;i++){const {L,EI}=elements[i],slope=(u[2*i+2]-u[2*i])/L,a=u[2*i+1]-slope,b=u[2*i+3]-slope;q+=4*EI/L*(a*a+a*b+b*b);}for(const s of supports)if(!s.released&&s.springNm!=null)q+=s.springNm*u[ids.get(s.xM)]**2;return q;};
+ // Local-force action, followed by residual correction using the existing
+ // band factor. Direct assembled products lose precision for fine beam meshes.
+ const stiffnessAction=v=>{const u=full(v),f=Array(N).fill(0);for(let i=0;i<elements.length;i++){const {L,EI}=elements[i],j=2*i,slope=(u[j+2]-u[j])/L,a=u[j+1]-slope,b=u[j+3]-slope,p=EI/L*(4*a+2*b),q=EI/L*(2*a+4*b),V=(p+q)/L;f[j]+=V;f[j+1]+=p;f[j+2]-=V;f[j+3]+=q;}for(const s of supports)if(!s.released&&s.springNm!=null)f[ids.get(s.xM)]+=s.springNm*u[ids.get(s.xM)];return free.map(i=>f[i]);};
+ const refinedSolve=b=>{let x=solve(b);for(let j=0;j<2;j++){const ax=stiffnessAction(x),e=b.map((v,i)=>v-ax[i]),dx=solve(e);x=x.map((v,i)=>v+dx[i]);}return x;};
  for(let mode=0;mode<Math.min(modeCount,free.length);mode++){
   let v=orthogonal(free.map((d,i)=>Math.sin((i+1)*1.618+(mode+1)*.71)+Math.cos((d+1)*.37*(mode+1)))),lambda=0,residual=Infinity,inverseResidual=Infinity,energyMismatch=Infinity;
   if(!v)break;
   for(let iter=0;iter<250;iter++){
-   v=orthogonal(solve(multiply(mr,v)));if(!v)break;
-   const mv=multiply(mr,v),z=solve(mv),mu=dot(v,multiply(mr,z));
+   v=orthogonal(refinedSolve(multiply(mr,v)));if(!v)break;
+   const mv=multiply(mr,v),z=refinedSolve(mv),mu=dot(v,multiply(mr,z));
    if(!(mu>0))break;
    const e=z.map((x,i)=>x-mu*v[i]);inverseResidual=Math.sqrt(Math.max(0,dot(e,multiply(mr,e))))/mu;
    // Tight convergence in the deflated subspace prevents earlier mode errors

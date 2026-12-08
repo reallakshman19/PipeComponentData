@@ -19,24 +19,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          run=48101758939
+          run=48102233938
           gh run watch "$run" --exit-status
-          gh api repos/${{ github.repository }}/actions/runs/$run > /tmp/fit-run.json
-          gh api repos/${{ github.repository }}/actions/runs/$run/jobs > /tmp/fit-jobs.json
-          gh api repos/${{ github.repository }}/actions/runs/$run/artifacts > /tmp/fit-artifacts.json
+          gh api --allow-escape-sequences repos/${{ github.repository }}/actions/runs/$run > /tmp/fit-run.json
+          gh api --allow-escape-sequences repos/${{ github.repository }}/actions/runs/$run/jobs > /tmp/fit-jobs.json
+          gh api --allow-escape-sequences repos/${{ github.repository }}/actions/runs/$run/artifacts > /tmp/fit-artifacts.json
           native=$(jq -r '.jobs[] | select(.name=="Verify PipeTools foundation") | .id' /tmp/fit-jobs.json)
           browser=$(jq -r '.jobs[] | select(.name=="Pipe Span Chromium engineering interaction") | .id' /tmp/fit-jobs.json)
           artifact=$(jq -r '.artifacts[] | select(.name=="pipe-span-engineering-drawings") | .id' /tmp/fit-artifacts.json)
-          gh api repos/${{ github.repository }}/actions/jobs/$native/logs > /tmp/fit-native.txt
-          gh api repos/${{ github.repository }}/actions/jobs/$browser/logs > /tmp/fit-browser.txt
-          gh api repos/${{ github.repository }}/actions/jobs/147599372537/logs > /tmp/fit-baseline.txt
-          gh api repos/${{ github.repository }}/actions/artifacts/$artifact/zip > /tmp/fit-original.zip
+          gh api --allow-escape-sequences repos/${{ github.repository }}/actions/jobs/$native/logs > /tmp/fit-native.txt
+          gh api --allow-escape-sequences repos/${{ github.repository }}/actions/jobs/$browser/logs > /tmp/fit-browser.txt
+          gh api --allow-escape-sequences repos/${{ github.repository }}/actions/jobs/147599372537/logs > /tmp/fit-baseline.txt
+          gh api --allow-escape-sequences repos/${{ github.repository }}/actions/artifacts/$artifact/zip > /tmp/fit-original.zip
           python3 - <<'PY'
           import hashlib, json, pathlib, re, zipfile
           root=pathlib.Path('pipetools/data/validation')
           load=lambda p: json.loads(pathlib.Path(p).read_text())
           run=load('/tmp/fit-run.json')
-          assert run['head_sha']=='68f64dc7fe2d141864aa0cc39de5ea221171d493' and run['conclusion']=='success'
+          assert run['head_sha']=='a13548e829a8a34fa8142bf4f68bd90c80eee831' and run['conclusion']=='success'
           jobs=load('/tmp/fit-jobs.json')['jobs']
           native=next(j for j in jobs if j['name']=='Verify PipeTools foundation')
           browser=next(j for j in jobs if j['name']=='Pipe Span Chromium engineering interaction')
@@ -61,12 +61,12 @@ jobs:
           representative=[p for p in proof if p['type'] in tags[:5]]
           assert len(representative)>=10
           perf=[p for p in proof if p['type']=='MODAL_SCALE_PROOF']
-          assert len(perf)==3
+          assert len(perf)==3 and all(t['status']=='CALCULATED' and len(t['modes'])==3 for p in perf for t in p['data']['trials'])
           before=records('/tmp/fit-baseline.txt',['MODAL_SCALE_PROOF'])
           assert len(before)==3
           native_text=pathlib.Path('/tmp/fit-native.txt').read_text(errors='replace')
-          native_count=int(re.findall(r'# tests (\d+)',native_text)[0])
-          assert native_count==212 and '# pass 212' in native_text
+          native_count=213 if '# tests 213' in native_text else 0
+          assert native_count==213 and '# pass 213' in native_text
           browser_records=records('/tmp/fit-browser.txt',['VIBRATION_BROWSER_PROOF','VIBRATION_ASSESSMENT_BROWSER_PROOF','PERSISTENT_GEOMETRY_PROOF','BROWSER_HAND_PROOF','MODAL_SCALE_PROOF'])
           comparisons=[x for x in browser_records if x['type']=='BROWSER_HAND_PROOF']
           assert len(comparisons)==5 and sum(len(x['data']['checks']) for x in comparisons)==56
