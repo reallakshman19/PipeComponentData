@@ -56,7 +56,21 @@ export function fromFrameMemberEnd(frame,geometry,memberId,end){
  if(!source)throw Error('Source member not found: '+memberId);
  const nodeId=end==='START'?source.startNodeId:source.endNodeId,node=geometry.nodes?.find(n=>n.id===nodeId),ids=frame?.results?.componentMesh?.[memberId]?.children??[memberId];
  const children=ids.map(id=>frame?.results?.elementResults?.[id]).filter(Boolean),matches=children.filter(e=>(end==='START'?e.startNodeId:e.endNodeId)===nodeId);
- if(matches.length!==1||!node)throw Error('Physical member end unavailable or ambiguous (including an end with rigid arms): '+memberId);
+ const rigidEnds=ids.map(id=>frame?.results?.rigidResults?.[id]).filter(e=>e&&(e.startNodeId===nodeId||e.endNodeId===nodeId));
+ if(!node||matches.length+rigidEnds.length!==1)throw Error('Physical member end unavailable or ambiguous: '+memberId);
+ if(rigidEnds.length){
+  // Exact constraint cut: the dependent subtree resultant is the load
+  // transmitted to the master by the rigid member. The slave end is the
+  // opposite wrench translated from the master reference point.
+  const e=rigidEnds[0],master=geometry.nodes?.find(n=>n.id===e.startNodeId);
+  // Generated arm masters may be internal mesh nodes. Their coordinates are
+  // carried by the solved constraint result, not guessed from the source.
+  const masterPoint=e.startPointMm??(master?[master.x,master.y,master.z]:null);
+  const pointMm=[node.x,node.y,node.z];
+  const w=translateWrench({pointMm:masterPoint,forceN:e.forceAtRootN,momentNmm:e.momentAtRootNmm},pointMm);
+  const sign=e.startNodeId===nodeId?1:-1;
+  return {forceN:w.forceN.map(v=>positiveZero(sign*v)),momentNmm:w.momentNmm.map(v=>positiveZero(sign*v)),pointMm,source:'MEMBER_ON_EQUIPMENT',memberId,end,nodeId,basis:'EXACT_RIGID_SUBTREE_CUT'};
+ }
  const e=matches[0],v=e.localEndForces,i=end==='START'?0:6;
  if(!isVec(v,12)||!Array.isArray(e.localAxes)||e.localAxes.length!==3||!e.localAxes.every(a=>isVec(a,3)))throw Error('Invalid local member wrench.');
  const global=local=>[0,1,2].map(j=>positiveZero(-e.localAxes.reduce((sum,a,k)=>sum+a[j]*local[k],0)));

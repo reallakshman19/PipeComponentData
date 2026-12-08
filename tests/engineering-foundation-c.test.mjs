@@ -221,3 +221,38 @@ test('IR C2: legacy directional body and finite axial stiffness are actually use
  near(bend.results.nodeResults.B.displacement[1],3*F*L**3/(3*E*I));
  near(bend.results.elementResults.P.sectionRecovery.governingIntensified.intensifiedEquivalentStressMPa,F/A+4*F*L/(I/50));
 });
+
+import {fromFrameMemberEnd,translateWrench,fromFrameReaction} from '../src/engine/equipment/wrench3d.js';
+import {solveEquipmentProjectKernel} from '../src/engine/equipment/equipmentProject.js';
+const rigidCutModel=()=>({unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:1000,y:0,z:0,restraint:'FREE'},{id:'C',x:1200,y:0,z:0,restraint:'FREE',meta:{loads:{y:1000,z:-500,rx:30000}}}],segments:[{id:'P',type:'PIPE',startNodeId:'A',endNodeId:'B',diameter:100,thickness:5,meta:{modulusMPa:200000,shearModulusMPa:80000,thermalStrain:0}},{id:'R',type:'RIGID',startNodeId:'B',endNodeId:'C',meta:{massKg:0}}]});
+test('IR B5 C1: rigid physical member delivers signed six-component wrenches at both ends',()=>{
+ const g=rigidCutModel(),r=solveSpatialFrameKernel(g,{accelerationMmS2:[0,0,0]}),master=fromFrameMemberEnd(r,g,'R','START'),slave=fromFrameMemberEnd(r,g,'R','END');
+ const expM=[30000,100000,200000],expF=[0,1000,-500];
+ expF.forEach((v,i)=>{near(master.forceN[i],v);near(slave.forceN[i],-v);});
+ expM.forEach((v,i)=>near(master.momentNmm[i],v));
+ [30000,0,0].forEach((v,i)=>near(slave.momentNmm[i],-v));
+ const root=fromFrameReaction(r,g,'A');
+ [30000,600000,1200000].forEach((v,i)=>near(root.momentNmm[i],v));
+});
+test('IR B5 C2: generated reversed rigid arm recovers source end without support reaction substitution',()=>{
+ const g=rigidCutModel();g.segments=[{...g.segments[0],endNodeId:'C',meta:{...g.segments[0].meta,rigidEndOffsetsMm:[100,200]}}];g.nodes.splice(1,1);
+ const r=solveSpatialFrameKernel(g,{accelerationMmS2:[0,0,0]}),a=fromFrameMemberEnd(r,g,'P','START'),b=fromFrameMemberEnd(r,g,'P','END');
+ [0,1000,-500].forEach((v,i)=>{near(a.forceN[i],v);near(b.forceN[i],-v);});
+ [30000,600000,1200000].forEach((v,i)=>near(a.momentNmm[i],v));
+ [30000,0,0].forEach((v,i)=>near(b.momentNmm[i],-v));
+});
+test('IR B5 C3: rigid cut shifted to common reference point balances all signed components',()=>{
+ const g=rigidCutModel(),r=solveSpatialFrameKernel(g,{accelerationMmS2:[0,0,0]}),a=fromFrameMemberEnd(r,g,'R','START'),b=translateWrench(fromFrameMemberEnd(r,g,'R','END'),a.pointMm);
+ [...a.forceN,...a.momentNmm].forEach((v,i)=>near(v+[...b.forceN,...b.momentNmm][i],0));
+ assert.ok(r.results.globalEquilibrium.every(v=>Math.abs(v)<1e-5));
+});
+test('IR B5 G1: dense sparse source rigid ends and physical input remain invariant',()=>{
+ const g=rigidCutModel(),before=JSON.stringify(g),options={accelerationMmS2:[0,0,0]},a=solveSpatialFrameKernel(g,{...options,linearSolver:'dense'}),b=solveSpatialFrameKernel(g,{...options,linearSolver:'sparse'});
+ for(const end of ['START','END']){const x=fromFrameMemberEnd(a,g,'R',end),y=fromFrameMemberEnd(b,g,'R',end);[...x.forceN,...x.momentNmm].forEach((v,i)=>near(v,[...y.forceN,...y.momentNmm][i]));}
+ assert.equal(JSON.stringify(g),before);
+});
+test('IR B5 G2: equipment retains actual vendor source and signed member load in solved case',()=>{
+ const g=rigidCutModel(),f=solveSpatialFrameKernel(g,{accelerationMmS2:[0,0,0]});
+ const r=solveEquipmentProjectKernel({geometry:g,solvedFrames:{O:f},project:{connections:[{id:'E',loadSource:'MEMBER_END',memberId:'R',end:'START',pointMm:[1000,0,0],orientation:{radial:[1,0,0],longitudinal:[0,1,0]},allowables:{F_r:10000,F_l:10000,F_c:10000,M_r:1e7,M_l:1e7,M_c:1e7},allowableSource:'Independent benchmark input',interactionMethod:'max',combinations:[{id:'O',terms:[{frameCase:'O'}]}]}]}});
+ const x=r.results.connections.E.records.O;assert.equal(x.allowableSource,'Independent benchmark input');near(x.local.F_l,1000);near(x.local.F_c,-500);near(x.local.M_r,30000);near(x.local.M_l,100000);near(x.local.M_c,200000);
+});

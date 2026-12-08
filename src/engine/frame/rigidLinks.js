@@ -53,7 +53,7 @@ export function solveRigidReduced({K,rhs,fixed,spring,nodes,settings,useSparse,r
  for(const s of rigids){
   const a=idx.get(s.startNodeId),b=idx.get(s.endNodeId),queue=[b];let force=[0,0,0],moment=[0,0,0];
   while(queue.length){const i=queue.pop(),f=unbalanced.slice(6*i,6*i+3),m=unbalanced.slice(6*i+3,6*i+6);force=add(force,f);moment=add(moment,add(m,cross(sub(xyz(nodes[i]),xyz(nodes[a])),f)));queue.push(...(children.get(i)??[]));}
-  rigidResults[s.id]={startNodeId:s.startNodeId,endNodeId:s.endNodeId,forceAtRootN:force,momentAtRootNmm:moment,nominalMaxEquivalentStressMPa:null,basis:'RIGID_SUBTREE_RESULTANT_AT_START'};
+  rigidResults[s.id]={startNodeId:s.startNodeId,endNodeId:s.endNodeId,startPointMm:xyz(nodes[a]),endPointMm:xyz(nodes[b]),forceAtRootN:force,momentAtRootNmm:moment,nominalMaxEquivalentStressMPa:null,basis:'RIGID_SUBTREE_RESULTANT_AT_START'};
  }
  return {...sol,u,reactions,fixed:fullFixed,free:sol.free,rigidResults,statistics:{...sol.statistics,physicalDof:rhs.length,reducedDof:nr}};
 }

@@ -32,6 +32,7 @@ export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {
       try {
         if (!combo?.id || Object.hasOwn(records, combo.id)) throw new Error('Duplicate or missing combination ID.');
         const point = conn.pointMm;
+        for(const t of combo.terms??[]){if(t.frameCase&&(t.factor??1)!==0&&frames[t.frameCase]?.results?.contact?.converged===false)throw Error(t.frameCase+': nonconverged contact iterate cannot represent the requested full-case equipment load; partial frame remains available.');}
         const terms = (combo.terms || []).map((t) => ({
           factor: t.factor ?? 1,
           wrench: t.frameCase ? ((conn.loadSource==='MEMBER_END'||conn.memberId)?fromFrameMemberEnd(frames[t.frameCase],geometry,conn.memberId,conn.end??conn.memberEnd):fromFrameReaction(frames[t.frameCase], geometry, conn.nodeId)) : t.wrench,
@@ -76,7 +77,7 @@ export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {
         records[combo.id] = {
           id: combo.id,
           status: anyExceed ? 'FAILED' : incomplete.length ? 'PARTIAL' : 'CALCULATED',
-          checks, incomplete, wrench, local, vendor, mist, flange, flangeBasis: basis,combinationMode:combo.mode??'SIGNED_COMBINATION',
+          checks, incomplete, wrench, local, vendor, mist, flange, flangeBasis: basis,allowableSource:combo.allowableSource??conn.allowableSource??null,interactionMethod:combo.interactionMethod??conn.interactionMethod??'max',combinationMode:combo.mode??'SIGNED_COMBINATION',
         };
       } catch (err) {
         if (combo?.id && !Object.hasOwn(records, combo.id)) {

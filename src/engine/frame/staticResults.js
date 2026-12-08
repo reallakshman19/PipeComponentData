@@ -24,7 +24,7 @@ export function evaluateReactionCombination({geometry,frames={},nodeId,memberId,
  for(const t of terms){
   if(!finite(t.factor)){warnings.push('Invalid factor for '+t.caseId);continue;}
   // An explicit zero factor remains a valid zero wrench on an existing connection.
-  try{const frame=frames[t.caseId],wrench=loadSource==='MEMBER_END'?fromFrameMemberEnd(frame,geometry,memberId,end):fromFrameReaction(frame,geometry,nodeId);
+  try{const frame=frames[t.caseId];if(t.factor!==0&&frame?.results?.contact?.converged===false)throw Error('Nonconverged contact iterate is not the requested full-case wrench.');const wrench=loadSource==='MEMBER_END'?fromFrameMemberEnd(frame,geometry,memberId,end):fromFrameReaction(frame,geometry,nodeId);
    if(frame.status!=='CALCULATED')warnings.push(t.caseId+': partial frame result.');
    used.push({factor:t.factor,wrench,caseId:t.caseId});
   }catch(e){warnings.push(t.caseId+': '+e.message);}
