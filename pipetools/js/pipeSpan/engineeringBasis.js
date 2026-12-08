@@ -24,7 +24,7 @@ export function resolveSpanEngineeringBasis(input,constants,row){
   if(!['OPERATING','HYDROTEST','EMPTY'].includes(loadCase))errors.push('Unknown gravity load case.');
   const testDensity=Object.hasOwn(input,'testFluidDensityKgM3')?number(input.testFluidDensityKgM3):1000;
   const fluidDensity=loadCase==='EMPTY'?0:loadCase==='HYDROTEST'?testDensity:input.service==='CUSTOM'?number(input.customFluidDensityKgM3):input.service==='WATER'?constants.waterDensityKgM3:constants.vapourDensityKgM3;
-  if(!Number.isFinite(fluidDensity)||fluidDensity<0||(loadCase!=='EMPTY'&&(loadCase==='HYDROTEST'||input.service==='CUSTOM'||input.service==='WATER')&&fluidDensity<=0))errors.push('Enter a positive density for the active fluid case.');
+  if(!Number.isFinite(fluidDensity)||fluidDensity<0||(loadCase!=='EMPTY'&&(loadCase==='HYDROTEST'||input.service==='CUSTOM'||input.service==='WATER')&&fluidDensity<=0))errors.push(loadCase==='OPERATING'?'Enter operating fluid density (positive kg/m³).':loadCase==='HYDROTEST'?'Enter hydrotest fluid density (positive kg/m³).':'Enter a valid fluid density for the active case.');
   const temperatureKey=loadCase==='HYDROTEST'?'hydrotestTemperatureC':loadCase==='EMPTY'?'emptyTemperatureC':'temperatureC';
   const temperature=number(input[temperatureKey]),mode=input.modulusBasis??'AUTO';
   let E=constants.youngsModulusNmm2,modulusSource='USER_ENTERED';

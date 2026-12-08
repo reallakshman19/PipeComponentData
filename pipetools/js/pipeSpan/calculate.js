@@ -50,7 +50,7 @@ export function getPipeSpanRow(nps, schedule = null) {
   return match;
 }
 
-function resolveSpanRow(input,assets) {
+export function resolveSpanRow(input,assets={}) {
   const legacy=PIPE_SPAN_ROWS.find(row=>row.nps===input.nps&&scheduleKey(row.schedule)===scheduleKey(input.schedule));
   const source=input.customRow??(input.geometrySource==='DB'?resolveSpanCatalogRow(input,assets.pipeRows??[],legacy):legacy);
   const row = source ? { ...source, odMm:finiteInput(source.odMm), thicknessMm:finiteInput(source.thicknessMm),

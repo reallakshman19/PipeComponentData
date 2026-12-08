@@ -1,3 +1,4 @@
+import {buildDeclaredSpanGeometry,declaredUnknownPoints} from './declaredGeometry.js';
 import {buildVariableSections,buildComponentLoads} from './variableSections.js';
 import { resolveRackPipeProps,parseNpsValue } from '../sectionDesigner/dbAdapter.js';
 
@@ -50,7 +51,7 @@ export function buildContinuousSpanModel(input={},result={},assets={}){
   if(supportPositionsCsv.trim()||input.supportLayoutMode==='EXPLICIT'){
     const positions=supportPositionsCsv.trim()?supportPositionsCsv.trim().split(/[,\s]+/).map(numeric):[];
     if(positions.some((x,i)=>x===null||x<0||x*1000>endMm||(i>0&&x<=positions[i-1])))warnings.push('Support chainages must be strictly increasing and inside declared pipe length.');
-    else supports=positions.map((x,i)=>({siteId:i?'S'+(i+1):'S1 (Anchor)',chainageMm:x*1000,twoWay:i===0}));
+    supports=positions.map((x,i)=>({siteId:i?'S'+(i+1):'S1 (Anchor)',chainageMm:x===null?null:x*1000,twoWay:i===0})).filter(s=>Number.isFinite(s.chainageMm)&&s.chainageMm>=0&&s.chainageMm<=endMm);
   }
   const variable=geometryValid?buildVariableSections(input,result,bays,endMm,assets):{sections:[],errors:[],notices:[]};
   const sections=variable.sections;
@@ -74,6 +75,11 @@ export function buildContinuousSpanModel(input={},result={},assets={}){
     if(x===null||f===null||x<0||x*1000>endMm){warnings.push('Point load '+(i+1)+' must have a finite force and lie within the declared pipe length.');continue;}
     loads.push({chainageMm:x*1000,forceN:f,pointIndex:i});
   }
-  return {spansCsv,overhangM,supportPositionsCsv,supports,bays,sections,pointLoads,components:component.components,warnings,notices,endMm,
+  const drawingSections=geometryValid?(warnings.length?buildDeclaredSpanGeometry(input,result,bays,endMm,assets):sections):[];
+  const distributedKnown=geometryValid&&sections.length>0&&sections.reduce((n,s)=>n+s.endMm-s.startMm,0)===endMm&&component.errors.length===0;
+  const drawingLoads=loads.filter(l=>Number.isFinite(l.forceN)&&(l.chainageMm!=null||distributedKnown));
+  const unknownPoints=declaredUnknownPoints(input,drawingLoads,endMm);
+  const displayWarning=result.warnings?.find(w=>/Enter (operating|hydrotest) fluid density/.test(w))??result.warnings?.[0]??warnings[0];
+  return {spansCsv,overhangM,supportPositionsCsv,supports,bays,sections,drawingSections,drawingLoads,unknownPoints,distributedKnown,geometryValid,displayWarning,pointLoads,components:component.components,warnings,notices,endMm,
     solverInput:warnings.length?null:{supports,loads,liftOff:true,EI_Nmm2,sections:sections.map(({startMm,endMm,EI_Nmm2})=>({startMm,endMm,EI_Nmm2}))}};
 }

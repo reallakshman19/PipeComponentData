@@ -29,17 +29,19 @@ export function buildPhysicalPlot(model,result){
     reactions:r.reactionsBySiteId??{},rotationReactions:r.rotationReactionsNmm??{},released:new Set(r.releasedSiteIds??[])};
 }
 export function renderPhysicalBeamSvg(model,result,theme='dark'){
-  const p=buildPhysicalPlot(model,result);
-  if(!p)return '<p class="muted">Physical diagram unavailable until the declared beam has a calculated solution.</p>';
+  const solved=buildPhysicalPlot(model,result),calculated=!!solved;
+  const scalable=model.geometryValid!==false&&Number.isFinite(model.endMm)&&model.endMm>0;
+  const p=solved??{members:[],extremes:{},supports:scalable?(model.supports??[]).filter(s=>Number.isFinite(s.chainageMm)&&s.chainageMm>=0&&s.chainageMm<=model.endMm).sort((a,b)=>a.chainageMm-b.chainageMm):[],sections:scalable?model.drawingSections??model.sections??[]:[],loads:scalable?model.drawingLoads??model.solverInput?.loads??[]:[],endMm:scalable?model.endMm:null,reactions:{},rotationReactions:{},released:new Set()};
   const light=theme==='light',fg=light?'#172033':'#dce7f4',muted=light?'#475569':'#9fb2c7',grid=light?'#cbd5e1':'#34465c',blue=light?'#0369a1':'#38bdf8',green=light?'#166534':'#86efac',red=light?'#b91c1c':'#fb7185',amber=light?'#92400e':'#fbbf24';
-  const W=960,H=p.extremes.stressMPa?790:660,left=135,right=890,axis=120,x=z=>left+(right-left)*z/p.endMm;
-  const pieces=[svgEl('rect',{'data-beam-background':'true',width:W,height:H,fill:light?'#fff':'#0b1421',stroke:grid}),label(18,24,'PIPE SPAN | ACTUAL BEAM RESPONSE',fg,{'font-size':16,'font-weight':700}),label(18,43,'Gravity plane · horizontal chainage to scale · force downward positive · displacement upward positive',muted)];
+  const W=960,H=calculated?(p.extremes.stressMPa?790:660):310,left=135,right=890,axis=120,x=z=>left+(right-left)*z/p.endMm;
+  const pieces=[svgEl('rect',{'data-beam-background':'true',width:W,height:H,fill:light?'#fff':'#0b1421',stroke:grid}),label(18,24,calculated?'PIPE SPAN | ACTUAL BEAM RESPONSE':'PIPE SPAN | DECLARED GEOMETRY',fg,{'font-size':16,'font-weight':700}),label(18,43,calculated?'Gravity plane · horizontal chainage to scale · force downward positive · displacement upward positive':scalable?'Geometry only · reactions and response not calculated':'Chainage undefined · enter valid span lengths and overhang',muted)];
   const arrow=(xx,y1,y2,color)=>{
     const sign=Math.sign(y2-y1)||1;
     return line(xx,y1,xx,y2,color,{'stroke-width':1.5})+path('M '+(xx-4)+' '+(y2-sign*7)+' L '+xx+' '+y2+' L '+(xx+4)+' '+(y2-sign*7),color);
   };
   pieces.push(renderActualPipeGeometry(p.sections,x,axis,{fg,grid,blue,muted}));
-  if(!p.sections.length)pieces.push(line(left,axis,right,axis,fg,{'stroke-width':3}));
+  if(!p.sections.length&&scalable)pieces.push(line(left,axis,right,axis,muted,{'stroke-width':2,'stroke-dasharray':'5 4'}));
+  if(!calculated&&scalable&&!model.distributedKnown)pieces.push(label((left+right)/2,65,'Distributed load undefined',amber,{'data-load-undefined':'distributed','text-anchor':'middle',...target('distributed',{'data-chainage-mm':p.endMm/2,'data-record-index':'base'})}));
   const distributed=p.loads.filter(l=>l.chainageMm==null),pointLoads=p.loads.filter(l=>l.chainageMm!=null);
   const cuts=[...new Set(distributed.flatMap(l=>[l.startMm,l.endMm]))].sort((a,b)=>a-b);
   const uLoads=cuts.slice(1).map((b,i)=>{const a=cuts[i],mid=(a+b)/2;return {startMm:a,endMm:b,forceN:distributed.filter(l=>mid>=l.startMm&&mid<l.endMm).reduce((sum,l)=>sum+l.forceN/(l.endMm-l.startMm)*(b-a),0)};});
@@ -55,16 +57,17 @@ export function renderPhysicalBeamSvg(model,result,theme='dark'){
     const xx=x(l.chainageMm),positive=l.forceN>=0,yy=positive?54:183;
     pieces.push(svgEl('g',{'data-point-load':i,'data-force-n':l.forceN,'data-component-kind':l.kind??'',...target(l.componentIndex!=null?'component':'point',{ 'data-record-index':l.componentIndex??l.pointIndex??0,'data-chainage-mm':l.chainageMm})},arrow(xx,yy,positive?110:130,red)+label(xx,yy+(positive?-4:12),(l.label?l.label+' ':'')+fmt(l.forceN,1)+' N',red,{'text-anchor':'middle'})));
   });
+  if(!calculated&&scalable)for(const l of model.unknownPoints??[]){const xx=x(l.chainageMm);pieces.push(svgEl('g',{'data-load-undefined':'point',...target(l.componentIndex!=null?'component':'point',{'data-record-index':l.componentIndex??l.pointIndex,'data-chainage-mm':l.chainageMm})},svgEl('circle',{cx:xx,cy:91,r:5,fill:'none',stroke:amber,'stroke-dasharray':'2 2'})+label(xx,79,l.label+' · load undefined',amber,{'text-anchor':'middle'})));}
   p.supports.forEach((s,i)=>{
     const xx=x(s.chainageMm),rel=p.released.has(s.siteId),R=p.reactions[s.siteId],M=p.rotationReactions[s.siteId],color=rel?amber:green;
     let symbol=rel?path('M '+(xx-8)+' 136 L '+xx+' 126 L '+(xx+8)+' 136 Z',color,{'stroke-dasharray':'3 3'}):s.fixedRotation?line(xx,108,xx,145,color,{'stroke-width':5}):s.stiffnessNPerMm!=null?path('M '+xx+' 124 l -5 4 l 10 4 l -10 4 l 10 4 l -5 4',color):path('M '+(xx-9)+' 142 L '+xx+' 124 L '+(xx+9)+' 142 Z',color);
     symbol+=line(xx-12,145,xx+12,145,color);
     symbol+=svgEl('rect',{'data-span-support-hit':'true',x:xx-12,y:122,width:24,height:24,fill:'transparent','pointer-events':'all'});
     if(Number.isFinite(R)&&R!==0)symbol+=svgEl('g',target('reaction',{'data-site-id':s.siteId}),arrow(xx,R>0?179:148,R>0?148:179,color));
-    symbol+=label(xx,194+(i%2)*14,'S'+(i+1)+' '+(rel?'OPEN':fmt(R/1000)+' kN'),color,{'text-anchor':'middle',...target('reaction',{'data-site-id':s.siteId})});
+    symbol+=label(xx,194+(i%2)*14,(calculated?'S'+(i+1):s.siteId.split(' ')[0])+' '+(rel?'OPEN':Number.isFinite(R)?fmt(R/1000)+' kN':'R —'),color,{'text-anchor':'middle',...target('reaction',{'data-site-id':s.siteId})});
     if(Number.isFinite(M)&&Math.abs(M)>1e-6)symbol+=label(xx,219,'M '+fmt(M/1e6)+' kN·m',color,{'text-anchor':'middle'});
     pieces.push(svgEl('g',{'data-support-id':s.siteId,'data-reaction-n':Number.isFinite(R)?R:'','data-released':rel,'data-chainage-mm':s.chainageMm,...target('support',{'data-site-id':s.siteId})},symbol));
-    if(i>0){const px=x(p.supports[i-1].chainageMm);pieces.push(renderSpanDimension(px,xx,fmt((s.chainageMm-p.supports[i-1].chainageMm)/1000)+' m','span',{'data-bay-index':i-1},{grid,muted}));}
+    if(i>0&&(calculated||model.supports.every((s,j)=>j===0||s.chainageMm>model.supports[j-1].chainageMm))){const px=x(p.supports[i-1].chainageMm);pieces.push(renderSpanDimension(px,xx,fmt((s.chainageMm-p.supports[i-1].chainageMm)/1000)+' m','span',{'data-bay-index':i-1},{grid,muted}));}
   });
   const first=p.supports[0];
   if(first&&first.chainageMm>0){const xx=x(first.chainageMm);pieces.push(renderSpanDimension(left,xx,fmt(first.chainageMm/1000)+' m OH','left-overhang',{}, {grid,muted}));}
@@ -89,6 +92,7 @@ export function renderPhysicalBeamSvg(model,result,theme='dark'){
     pieces.push(label(left,y+60,'Min '+fmt(min[k]/div)+' @ '+fmt(min.chainageMm/1000)+' m · Max '+fmt(max[k]/div)+' @ '+fmt(max.chainageMm/1000)+' m',col));
     pieces.push(svgEl('g',{'data-diagram-panel':k,'data-panel-y':y},pieces.splice(panelStart).join('')));
   }
-  pieces.push(svgEl('g',{'data-beam-footer':'true'},label(left,H-19,'0 m',muted)+label(right,H-19,fmt(p.endMm/1000)+' m',muted,{'text-anchor':'end'})+label(18,H-19,'Independent vertical scales',muted)));
-  return svgCard(pieces.join(''),'Actual beam elevation, reactions, shear, moment and deflection','0 0 '+W+' '+H).replace('<svg ','<svg data-full-height="'+H+'" data-beam-end-mm="'+p.endMm+'" data-beam-left="'+left+'" data-beam-right="'+right+'" ');
+  if(!calculated){const message=(model.displayWarning??model.warnings?.[0]??'Review calculation inputs.');pieces.push(label(18,263,message,amber,{'data-span-geometry-warning':'true','font-size':12}));}
+  pieces.push(svgEl('g',{'data-beam-footer':'true'},(scalable?label(left,H-19,'0 m',muted)+label(right,H-19,fmt(p.endMm/1000)+' m',muted,{'text-anchor':'end'}):'')+label(18,H-19,calculated?'Independent vertical scales':'Numerical diagrams unavailable',muted)));
+  return svgCard(pieces.join(''),calculated?'Actual beam elevation, reactions, shear, moment and deflection':'Declared pipe geometry; numerical response unavailable','0 0 '+W+' '+H).replace('<svg ','<svg data-solution="'+(calculated?'CALCULATED':'UNDEFINED')+'" data-geometry-scaled="'+scalable+'" data-full-height="'+H+'" data-beam-end-mm="'+(scalable?p.endMm:'')+'" data-beam-left="'+left+'" data-beam-right="'+right+'" ');
 }

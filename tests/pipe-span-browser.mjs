@@ -61,9 +61,9 @@ try{
   await page.screenshot({path:path.join(workspace,'pipe-span-mobile.png')});
   const scrollable=await page.locator('.pipe-span-physical-drawing').evaluate(el=>({w:el.clientWidth,scroll:el.scrollWidth}));assert.ok(scrollable.scroll>=scrollable.w);
   await page.setViewportSize({width:1500,height:1050});
-  await edit('#span-cont-csv','6,-2,4');await page.waitForFunction(()=>!document.querySelector('.pipe-span-physical-drawing svg'));
+  await edit('#span-cont-csv','6,-2,4');await page.waitForFunction(()=>document.querySelector('.pipe-span-physical-drawing svg')?.dataset.solution==='UNDEFINED');assert.equal(await drawing.locator('[data-series]').count(),0);assert.equal(await drawing.getAttribute('data-geometry-scaled'),'false');
   assert.equal(await page.locator('#span-cont-csv').inputValue(),'6,-2,4');
-  await edit('#span-cont-csv','6');await drawing.waitFor({state:'visible'});
+  await edit('#span-cont-csv','6');await page.waitForFunction(()=>document.querySelector('.pipe-span-physical-drawing svg')?.dataset.solution==='CALCULATED');
   await editor('pipe');await page.locator('#span-section-add').click();await wait();
   await edit('[data-section-index="0"][data-section-field="startM"]',3);
   await edit('[data-section-index="0"][data-section-field="odMm"]',100);
@@ -80,8 +80,8 @@ try{
   const dl2=page.waitForEvent('download');await page.locator('#span-export-svg').click();await (await dl2).saveAs(path.join(workspace,'pipe-span-variable.svg'));
   await editor('supports');await edit('#span-support-positions','1,5');await drawing.waitFor({state:'visible'});
   assert.equal(await drawing.locator('[data-support-id]').count(),2);
-  await edit('#span-support-positions','5,1');await page.waitForFunction(()=>!document.querySelector('.pipe-span-physical-drawing svg'));
-  await edit('#span-support-positions','0,6');await drawing.waitFor({state:'visible'});
+  await edit('#span-support-positions','5,1');await page.waitForFunction(()=>document.querySelector('.pipe-span-physical-drawing svg')?.dataset.solution==='UNDEFINED');assert.equal(await drawing.locator('[data-series]').count(),0);assert.equal(await drawing.locator('[data-support-id]').count(),2);
+  await edit('#span-support-positions','0,6');await page.waitForFunction(()=>document.querySelector('.pipe-span-physical-drawing svg')?.dataset.solution==='CALCULATED');
   await page.locator('#span-case-compare').click();await wait();
   assert.equal(await page.locator('[data-span-case]').count(),3);
   await mode('analysis');await edit('#span-inspect-chainage',4);assert.match(await page.locator('#span-inspect-result').textContent(),/V .*kN/);
