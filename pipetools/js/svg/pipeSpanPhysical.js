@@ -23,7 +23,7 @@ export function buildPhysicalPlot(model,result){
   for(const k of ['shearN','momentNmm','displacementMm']){
     extremes[k]={min:points.reduce((a,b)=>b[k]<a[k]?b:a),max:points.reduce((a,b)=>b[k]>a[k]?b:a)};
   }
-  return {members,extremes,supports:model.supports??[],loads:model.solverInput?.loads??[],endMm:model.endMm,
+  return {members,extremes,supports:model.supports??[],sections:model.sections??[],components:model.components??[],loads:model.solverInput?.loads??[],endMm:model.endMm,
     reactions:r.reactionsBySiteId??{},rotationReactions:r.rotationReactionsNmm??{},released:new Set(r.releasedSiteIds??[])};
 }
 export function renderPhysicalBeamSvg(model,result,theme='dark'){
@@ -36,7 +36,12 @@ export function renderPhysicalBeamSvg(model,result,theme='dark'){
     const sign=Math.sign(y2-y1)||1;
     return line(xx,y1,xx,y2,color,{'stroke-width':1.5})+path('M '+(xx-4)+' '+(y2-sign*7)+' L '+xx+' '+y2+' L '+(xx+4)+' '+(y2-sign*7),color);
   };
-  pieces.push(line(left,axis,right,axis,fg,{'stroke-width':3}));
+  const maxOD=Math.max(1,...p.sections.map(s=>Math.max(s.startOdMm??s.odMm,s.endOdMm??s.odMm)));
+  for(const s of p.sections){
+    const a=x(s.startMm),b=x(s.endMm),h1=10*(s.startOdMm??s.odMm)/maxOD,h2=10*(s.endOdMm??s.odMm)/maxOD;
+    pieces.push(svgEl('g',{'data-section-id':s.id,'data-od-mm':s.odMm,'data-z-mm3':s.sectionModulusMm3},path('M '+a+' '+(axis-h1)+' L '+b+' '+(axis-h2)+' L '+b+' '+(axis+h2)+' L '+a+' '+(axis+h1)+' Z',fg,{'fill':grid})+(b-a>80?label((a+b)/2,axis-14,'Ø'+fmt(s.odMm,1)+' × '+fmt(s.wallMm,2),fg,{'text-anchor':'middle'}):'')));
+  }
+  if(!p.sections.length)pieces.push(line(left,axis,right,axis,fg,{'stroke-width':3}));
   const uLoads=p.loads.filter(l=>l.chainageMm==null),pointLoads=p.loads.filter(l=>l.chainageMm!=null);
   for(const ld of uLoads){
     if(!(ld.endMm>ld.startMm)||!Number.isFinite(ld.forceN)||ld.forceN===0)continue;
@@ -48,7 +53,7 @@ export function renderPhysicalBeamSvg(model,result,theme='dark'){
   }
   pointLoads.forEach((l,i)=>{
     const xx=x(l.chainageMm),positive=l.forceN>=0,yy=positive?54:183;
-    pieces.push(svgEl('g',{'data-point-load':i,'data-force-n':l.forceN},arrow(xx,yy,positive?110:130,red)+label(xx,yy+(positive?-4:12),fmt(l.forceN,1)+' N',red,{'text-anchor':'middle'})));
+    pieces.push(svgEl('g',{'data-point-load':i,'data-force-n':l.forceN,'data-component-kind':l.kind??''},arrow(xx,yy,positive?110:130,red)+label(xx,yy+(positive?-4:12),(l.label?l.label+' ':'')+fmt(l.forceN,1)+' N',red,{'text-anchor':'middle'})));
   });
   p.supports.forEach((s,i)=>{
     const xx=x(s.chainageMm),rel=p.released.has(s.siteId),R=p.reactions[s.siteId],M=p.rotationReactions[s.siteId],color=rel?amber:green;
@@ -60,6 +65,8 @@ export function renderPhysicalBeamSvg(model,result,theme='dark'){
     pieces.push(svgEl('g',{'data-support-id':s.siteId,'data-reaction-n':Number.isFinite(R)?R:'','data-released':rel},symbol));
     if(i>0){const px=x(p.supports[i-1].chainageMm);pieces.push(line(px,231,xx,231,grid),label((px+xx)/2,228,fmt((s.chainageMm-p.supports[i-1].chainageMm)/1000)+' m',muted,{'text-anchor':'middle'}));}
   });
+  const first=p.supports[0];
+  if(first&&first.chainageMm>0){const xx=x(first.chainageMm);pieces.push(line(left,231,xx,231,grid),label((left+xx)/2,228,fmt(first.chainageMm/1000)+' m OH',muted,{'text-anchor':'middle'}));}
   const last=p.supports.at(-1);
   if(last&&p.endMm>last.chainageMm){const xx=x(last.chainageMm);pieces.push(line(xx,231,right,231,grid),label((xx+right)/2,228,fmt((p.endMm-last.chainageMm)/1000)+' m OH',muted,{'text-anchor':'middle'}));}
   const panels=[['shearN','SFD','kN',1000,290,blue],['momentNmm','BMD','kN·m',1e6,420,red],['displacementMm','DEFLECTION','mm',1,550,green]];

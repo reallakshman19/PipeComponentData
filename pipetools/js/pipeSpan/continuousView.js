@@ -1,4 +1,5 @@
-import {supportBearingStressMPa} from './engineeringBasis.js';
+import {recoverSectionStress,recoverSupportBearing} from './variableSections.js';
+import {renderVariableSectionInputs,bindVariableSectionEvents} from './variableSectionView.js';
 import { renderPhysicalBeamSvg } from '../svg/pipeSpanPhysical.js';
 import { createDefaultEngine } from '../../../src/engine/index.js';
 import { buildContinuousSpanModel, mapSectionLineToSpanPatch } from './continuousModel.js';
@@ -10,19 +11,20 @@ const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '
 export function renderContinuousSpanSection(state, pipeSpanResult) {
   const sdLines = state.sectionDesigner?.lines || [];
   const linkedId = state.spanInput?.linkedSectionLineId || '';
-  const model=buildContinuousSpanModel(state.spanInput,pipeSpanResult);
+  const model=buildContinuousSpanModel(state.spanInput,pipeSpanResult,{pipeRows:state.pipeCatalogRows??[],componentRows:state.spanComponentRows??[]});
   const {spansCsv,overhangM,supports,sections,pointLoads,warnings}=model;
   const res=model.solverInput?engine.runSolver('continuous-span-lift-off',model.solverInput):{status:'UNDEFINED',results:{}};
   const r = res.results || {};
-  const bendingMPa=r.maxMoment&&pipeSpanResult.engineering?Math.abs(r.maxMoment.momentNmm)/pipeSpanResult.engineering.sectionModulusMm3:null;
+  const stresses=recoverSectionStress(model,r),peak=stresses.peakStress,governing=stresses.peakUtilization;
+  const bendingMPa=peak?Math.abs(peak.stressMPa):null;
   const absDeflectionMm=r.maxDisplacement?Math.abs(r.maxDisplacement.displacementMm):null;
   const relSet = new Set(r.releasedSiteIds || []);
   const rows = supports.map((s) => {
     const val = r.reactionsBySiteId?.[s.siteId];
     const displacement = r.supportDisplacementsMm?.[s.siteId];
     const lifted = relSet.has(s.siteId);
-    const bearing=supportBearingStressMPa(val,pipeSpanResult.row,pipeSpanResult);
-    return `<tr><td class="mono">${esc(s.siteId==='S1 (Anchor)'?'S1':s.siteId)}</td><td class="mono">${(s.chainageMm / 1000).toFixed(2)} m</td><td class="mono">${val != null ? val.toFixed(1) : '—'} N</td><td class="mono">${displacement != null ? displacement.toFixed(3) : '—'}</td><td><span class="chip">${lifted ? 'LIFT-OFF (0 N)' : val == null ? 'Not calculated' : s.twoWay ? '2-Way' : 'Bearing'}</span></td><td>${bearing==null?'—':bearing.toFixed(3)}${bearing>pipeSpanResult.constants.allowableIndentationStressNmm2?' ⚠':''}</td><td><input type="checkbox" data-support-id="${esc(s.siteId)}" data-support-field="twoWay" ${s.twoWay?'checked':''}></td><td><input type="checkbox" data-support-id="${esc(s.siteId)}" data-support-field="fixedRotation" ${s.fixedRotation?'checked':''}></td><td>${supportInput(s,'gapMm',s.gapMm??0)}</td><td>${supportInput(s,'settlementMm',s.settlementMm??0)}</td><td>${supportInput(s,'stiffnessNPerMm',s.stiffnessNPerMm??'','Rigid')}</td></tr>`;
+    const bearing=recoverSupportBearing(model,s,val);
+    return `<tr><td class="mono">${esc(s.siteId==='S1 (Anchor)'?'S1':s.siteId)}</td><td class="mono">${(s.chainageMm / 1000).toFixed(2)} m</td><td class="mono">${val != null ? val.toFixed(1) : '—'} N</td><td class="mono">${displacement != null ? displacement.toFixed(3) : '—'}</td><td><span class="chip">${lifted ? 'LIFT-OFF (0 N)' : val == null ? 'Not calculated' : s.twoWay ? '2-Way' : 'Bearing'}</span></td><td>${bearing==null?'—':bearing.stressMPa.toFixed(3)}${bearing&&bearing.stressMPa>bearing.allowableMPa?' ⚠':''}${bearing?.transition?' (worst adjacent side)':''}</td><td><input type="checkbox" data-support-id="${esc(s.siteId)}" data-support-field="twoWay" ${s.twoWay?'checked':''}></td><td><input type="checkbox" data-support-id="${esc(s.siteId)}" data-support-field="fixedRotation" ${s.fixedRotation?'checked':''}></td><td>${supportInput(s,'gapMm',s.gapMm??0)}</td><td>${supportInput(s,'settlementMm',s.settlementMm??0)}</td><td>${supportInput(s,'stiffnessNPerMm',s.stiffnessNPerMm??'','Rigid')}</td></tr>`;
   }).join('');
 
   const linkOpts = ['<option value="">Standalone Inputs</option>']
@@ -35,6 +37,7 @@ export function renderContinuousSpanSection(state, pipeSpanResult) {
         <select id="span-section-sync" class="seg-select">${linkOpts}</select>
         <label>Spans (m)<input id="span-cont-csv" type="text" value="${esc(spansCsv)}" style="width:100px" /></label>
         <label>Overhang (m)<input id="span-cont-overhang" type="number" step="0.2" min="0" value="${esc(overhangM)}" style="width:70px" /></label>
+        <label>Support chainages (m; optional)<input id="span-support-positions" type="text" value="${esc(model.supportPositionsCsv)}" placeholder="Span endpoints" /></label>
         <span class="chip">Solution: ${esc(res.status)} (${r.iterations ?? 0} iters)</span>
       </div>
     </div>
@@ -43,12 +46,14 @@ export function renderContinuousSpanSection(state, pipeSpanResult) {
     <table class="pipe-span-table"><thead><tr><th>Support</th><th>Chainage</th><th>Reaction (N)</th><th>Vertical displacement (mm)</th><th>State</th><th>Local bearing estimate (MPa)</th><th>Two-way</th><th>Fix rotation</th><th>Gap (mm)</th><th>Settlement (mm)</th><th>Spring (N/mm)</th></tr></thead><tbody>${rows}</tbody></table>
     ${linkedId?'<p class="muted">Linked line geometry is transferred as a snapshot. Rack anchor bays are not physical support spacing; enter actual supports here.</p>':''}
     <p class="muted">Positive displacement/settlement is upward. Blank spring stiffness means a rigid vertical restraint. Positive force is downward. Local bearing estimate uses actual compression reaction and legacy indentation formula, not shell-code compliance. S1 is a two-way vertical support unless its rotational restraint is selected.</p>
-    <details><summary>Span stiffness and concentrated loads</summary>
-      <table class="pipe-span-table"><thead><tr><th>Span</th><th>EI multiplier</th></tr></thead><tbody>${sections.map((s,i)=>`<tr><td>${i+1}</td><td><input type="number" min="0.000001" step="any" data-span-ei="${i}" value="${esc(s.factor)}"></td></tr>`).join('')}</tbody></table>
+    ${renderVariableSectionInputs(state,model,pipeSpanResult)}
+    <details open><summary>Span stiffness and concentrated loads</summary>
+      <table class="pipe-span-table"><thead><tr><th>Span</th><th>EI multiplier</th></tr></thead><tbody>${model.bays.map((s,i)=>`<tr><td>${i+1}</td><td><input type="number" min="0.000001" step="any" data-span-ei="${i}" value="${esc(s.factor)}"></td></tr>`).join('')}</tbody></table>
       <table class="pipe-span-table"><thead><tr><th>Chainage (m)</th><th>Force (N)</th><th></th></tr></thead><tbody>${pointLoads.map((p,i)=>`<tr><td><input type="number" step="any" data-point-index="${i}" data-point-field="chainageM" value="${esc(p.chainageM)}"></td><td><input type="number" step="any" data-point-index="${i}" data-point-field="forceN" value="${esc(p.forceN)}"></td><td><button type="button" data-point-delete="${i}">Remove</button></td></tr>`).join('')}</tbody></table>
       <button type="button" id="span-point-add">Add point load</button>
     </details>
-    ${r.maxMoment && r.maxDisplacement ? `<p>Peak bending moment: ${(r.maxMoment.momentNmm / 1e6).toFixed(3)} kN·m at ${(r.maxMoment.chainageMm/1000).toFixed(3)} m · Peak displacement: ${r.maxDisplacement.displacementMm.toFixed(3)} mm at ${(r.maxDisplacement.chainageMm/1000).toFixed(3)} m</p><p>Nominal bending stress: ${bendingMPa.toFixed(3)} MPa / ${pipeSpanResult.constants.allowableStressNmm2} MPa · Absolute displacement: ${absDeflectionMm.toFixed(3)} mm / ${pipeSpanResult.constants.allowableDeflectionMm} mm · Force imbalance: ${r.forceResidualN?.toExponential(2)??'—'} N · Moment imbalance: ${r.unresolvedMomentNmm?.toExponential(2)??'—'} N·mm</p>${bendingMPa>pipeSpanResult.constants.allowableStressNmm2||absDeflectionMm>pipeSpanResult.constants.allowableDeflectionMm?'<p class="warn">One or more selected bending / deflection limits exceeded.</p>':''}` : ''}
+    ${r.maxMoment && r.maxDisplacement ? `<p>Peak bending moment: ${(r.maxMoment.momentNmm / 1e6).toFixed(3)} kN·m at ${(r.maxMoment.chainageMm/1000).toFixed(3)} m · Peak displacement: ${r.maxDisplacement.displacementMm.toFixed(3)} mm at ${(r.maxDisplacement.chainageMm/1000).toFixed(3)} m</p><p>Nominal bending stress: ${bendingMPa==null?'—':bendingMPa.toFixed(3)} MPa at ${peak?(peak.chainageMm/1000).toFixed(3):'—'} m · Governing local stress utilization: ${governing?(100*governing.utilization).toFixed(1)+'% ('+governing.sectionId+')':'—'} · Absolute displacement: ${absDeflectionMm.toFixed(3)} mm / ${pipeSpanResult.constants.allowableDeflectionMm} mm · Force imbalance: ${r.forceResidualN?.toExponential(2)??'—'} N · Moment imbalance: ${r.unresolvedMomentNmm?.toExponential(2)??'—'} N·mm</p>${(governing?.utilization??0)>1||absDeflectionMm>pipeSpanResult.constants.allowableDeflectionMm?'<p class="warn">One or more selected bending / deflection limits exceeded.</p>':''}` : ''}
+    ${(model.notices??[]).map(w=>`<p class="muted">${esc(w)}</p>`).join('')}
     ${(warnings??[]).map(w=>`<p class="warn">${esc(w)}</p>`).join('')}
     ${(r.warnings || []).map(w => `<p class="warn">${esc(w)}</p>`).join('')}
   </section>`;
@@ -60,6 +65,8 @@ function supportInput(s,field,value,placeholder='') {
 
 export function bindContinuousSpanEvents(host, state, actions) {
   if (typeof host?.querySelector !== 'function') return;
+  bindVariableSectionEvents(host,state,actions);
+  host.querySelector('#span-support-positions')?.addEventListener('change',e=>actions.updateSpanInput({supportPositionsCsv:e.target.value}));
   host.querySelector('#span-export-svg')?.addEventListener('click',()=>{
     const source=host.querySelector('.pipe-span-physical-drawing svg');if(!source)return;
     const copy=source.cloneNode(true);copy.setAttribute('xmlns','http://www.w3.org/2000/svg');

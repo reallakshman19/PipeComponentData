@@ -1,3 +1,4 @@
+import {buildVariableSections,buildComponentLoads} from './variableSections.js';
 import { resolveRackPipeProps,parseNpsValue } from '../sectionDesigner/dbAdapter.js';
 
 const numeric=v=>v==null||v===''||typeof v==='boolean'?null:Number.isFinite(Number(v))?Number(v):null;
@@ -20,15 +21,15 @@ export function mapSectionLineToSpanPatch(line={},globalSettings={},assets={}){
     customRow:{nps,schedule,odMm,thicknessMm,insulationMm,sourceId:db?.sourceId??null}};
 }
 
-export function buildContinuousSpanModel(input={},result={}){
+export function buildContinuousSpanModel(input={},result={},assets={}){
   const spansCsv=String(input.continuousSpansCsv??'6,8,4');
   const overhangM=Object.hasOwn(input,'overhangM')?numeric(input.overhangM):2.2;
   const tokens=spansCsv.trim().split(/[,\s]+/).filter(Boolean);
   const spans=tokens.map(numeric),warnings=[];
   const geometryValid=spans.length>0&&spans.every(v=>v!==null&&v>0)&&overhangM!==null&&overhangM>=0;
   if(!geometryValid)warnings.push('Enter positive span lengths and a nonnegative overhang; invalid entries are retained.');
-  const supports=[{siteId:'S1 (Anchor)',chainageMm:0,twoWay:true}];
-  const sections=[],loads=[];
+  let supports=[{siteId:'S1 (Anchor)',chainageMm:0,twoWay:true}];
+  const bays=[],loads=[],notices=[];
   const exact=result.engineering;
   const EI_Nmm2=exact?result.constants.youngsModulusNmm2*exact.momentOfInertiaMm4:null;
   if(!(EI_Nmm2>0)||!Number.isFinite(exact?.totalWeightNPerM))warnings.push('Physical beam requires usable section, load and elastic modulus.');
@@ -38,14 +39,25 @@ export function buildContinuousSpanModel(input={},result={}){
       const end=chain+spans[i]*1000;
       const factor=Object.hasOwn(input.spanEIOverrides??{},i)?numeric(input.spanEIOverrides[i]):1;
       if(!(factor>0))warnings.push('Span '+(i+1)+' requires positive EI multiplier.');
-      sections.push({startMm:chain,endMm:end,factor,EI_Nmm2:EI_Nmm2*factor});
-      loads.push({startMm:chain,endMm:end,forceN:exact?.totalWeightNPerM*spans[i]});
+      bays.push({startMm:chain,endMm:end,factor});
       chain=end;
       supports.push({siteId:'S'+(i+2),chainageMm:chain,twoWay:false});
     }
-    if(overhangM>0)loads.push({startMm:chain,endMm:chain+overhangM*1000,forceN:exact?.totalWeightNPerM*overhangM});
+    if(overhangM>0)bays.push({startMm:chain,endMm:chain+overhangM*1000,factor:1});
   }
   const endMm=chain+(overhangM??0)*1000;
+  const supportPositionsCsv=String(input.supportPositionsCsv??'');
+  if(supportPositionsCsv.trim()){
+    const positions=supportPositionsCsv.trim().split(/[,\s]+/).map(numeric);
+    if(positions.some((x,i)=>x===null||x<0||x*1000>endMm||(i>0&&x<=positions[i-1])))warnings.push('Support chainages must be strictly increasing and inside declared pipe length.');
+    else supports=positions.map((x,i)=>({siteId:i?'S'+(i+1):'S1 (Anchor)',chainageMm:x*1000,twoWay:i===0}));
+  }
+  const variable=geometryValid?buildVariableSections(input,result,bays,endMm,assets):{sections:[],errors:[],notices:[]};
+  const sections=variable.sections;
+  warnings.push(...variable.errors);notices.push(...variable.notices);
+  for(const s of sections)loads.push({startMm:s.startMm,endMm:s.endMm,forceN:s.forceN,sectionId:s.id});
+  const component=buildComponentLoads(Array.isArray(input.componentLoads)?input.componentLoads:[],sections,endMm,assets);
+  loads.push(...component.loads);warnings.push(...component.errors);notices.push(...component.notices);
   for(const support of supports){
     const override=input.supportOverrides?.[support.siteId]??{};
     // Do not let a stale override change node identity or chainage.
@@ -60,6 +72,6 @@ export function buildContinuousSpanModel(input={},result={}){
     if(x===null||f===null||x<0||x*1000>endMm){warnings.push('Point load '+(i+1)+' must have a finite force and lie within the declared pipe length.');continue;}
     loads.push({chainageMm:x*1000,forceN:f});
   }
-  return {spansCsv,overhangM,supports,sections,pointLoads,warnings,endMm,
+  return {spansCsv,overhangM,supportPositionsCsv,supports,bays,sections,pointLoads,components:component.components,warnings,notices,endMm,
     solverInput:warnings.length?null:{supports,loads,liftOff:true,EI_Nmm2,sections:sections.map(({startMm,endMm,EI_Nmm2})=>({startMm,endMm,EI_Nmm2}))}};
 }
