@@ -42,17 +42,29 @@ test('variable exact DB section uses actual schedule and rejects conflicting ide
   const {m}=run(p,assets);close(m.sections[1].wallMm,10.31);assert.equal(m.sections[1].sourceId,'p40');
   for(const rows of [[],[...assets.pipeRows,{id:'conflict',nps:'12',schedule:'40',odMm:323.8,wallMm:9.53}]])assert.equal(buildContinuousSpanModel({continuousSpansCsv:'6',overhangM:0,...p},base,{pipeRows:rows}).solverInput,null);
 });
-test('linear concentric reducer mass matches independent frustum volumes across mesh refinements',()=>{
+test('linear concentric reducer mass and deflection match independent frustum and curvature references at every mesh',()=>{
   const frustum=(a,b,L)=>Math.PI*L*(a*a+a*b+b*b)/12;
   const expected=9.81*(7850*(frustum(.2,.1,6)-frustum(.18,.09,6))+1000*frustum(.18,.09,6));
-  const values=[];
-  for(const divisions of [4,8,16,32]){
-    const {m,b}=run({sectionOverrides:[{kind:'REDUCER',startM:0,endM:6,odMm:200,wallMm:10,endOdMm:100,endWallMm:5,divisions}]});
-    close(m.sections.reduce((x,s)=>x+s.forceN,0),expected);values.push(b.maxDisplacement.displacementMm);
-    assert.equal(m.sections.length,divisions);
+  // Closed-form force equilibrium, then independent composite Simpson integration
+  // of M(x)/EI(x). No calls to production element integration or recovery.
+  const L=6000,h=-.5,q=w1/1000,E=210000;
+  const R1=q*L*(.5+h/3+h*h/12),R2=q*L*(.5+2*h/3+h*h/4);
+  const curvature=x=>{const D=200*(1+h*x/L),M=R1*x-q*(x*x/2+h*x**3/(3*L)+h*h*x**4/(12*L*L));return M/(E*I(D,D/20));};
+  function simpson(f,b,n){let sum=f(0)+f(b);for(let i=1;i<n;i++)sum+=(i%2?4:2)*f(i*b/n);return sum*b/(3*n);}
+  function reference(n){
+    const slope=-simpson(x=>(L-x)*curvature(x),L,n)/L;
+    let a=0,b=L;for(let i=0;i<45;i++){const m=(a+b)/2;if(slope+simpson(curvature,m,n)<0)a=m;else b=m;}
+    const x=(a+b)/2;return {x,v:slope*x+simpson(t=>(x-t)*curvature(t),x,n)};
   }
-  assert.ok(Math.abs(values[3]-values[2])<Math.abs(values[2]-values[1]));assert.ok(Math.abs(values[3]-values[2])/Math.abs(values[3])<0.01);
-  console.log('Reducer convergence mm',values);
+  const coarse=reference(4096),fine=reference(8192);close(coarse.v,fine.v,1e-10);close(coarse.x,fine.x,1e-9);
+  const values=[];
+  for(const divisions of [1,4,8,16,32]){
+    const {m,b}=run({sectionOverrides:[{kind:'REDUCER',startM:0,endM:6,odMm:200,wallMm:10,endOdMm:100,endWallMm:5,divisions}]});
+    close(m.sections.reduce((x,s)=>x+s.forceN,0),expected);close(b.reactionsBySiteId['S1 (Anchor)'],R1);close(b.reactionsBySiteId.S2,R2);
+    close(b.maxDisplacement.displacementMm,fine.v,1e-7);close(b.maxDisplacement.chainageMm,fine.x,1e-7);
+    values.push({divisions,deflectionMm:b.maxDisplacement.displacementMm,stationMm:b.maxDisplacement.chainageMm});assert.equal(m.sections.length,divisions);
+  }
+  console.log('REDUCER_REFERENCE_PROOF '+JSON.stringify({reference:fine,values,R1,R2}));
 });
 test('invalid and overlapping section intervals retain input, never silently choose one',()=>{
   for(const records of [[{...step,startM:7}],[step,{startM:4,endM:5}],[{kind:'REDUCER',startM:0,endM:6,odMm:200,wallMm:10,endOdMm:100,endWallMm:60}],[{startM:0,endM:1,wallMm:0}]]){
