@@ -267,3 +267,39 @@ test('S06 C2 reversed signed reaction fails despite identical magnitude',()=>{co
 test('S06 C3 missing and nonfinite values fail individual rows without hiding later checks',()=>{const r=runBenchmarkSuite([{id:'missing',run:()=>({valid:2,nan:NaN}),assertions:[{path:'missing',expected:0},{extract:()=>{throw Error('missing reference');},expected:0},{path:'nan',expected:0},{path:'valid',expected:2}]}]);assert.equal(r.cases[0].passedCount,1);assert.equal(r.cases[0].totalCount,4);assert.equal(r.cases[0].rows[1].extractionError,'missing reference');});
 test('S06 G1 numerical tolerance and workspace survive report export',()=>{const r=runBenchmarkSuite([{id:'detail',reference:'hand calculation',inputs:{L:1000},run:()=>({f:10}),assertions:[{path:'f',expected:10,unit:'N',workspace:'rack',kind:'SIGNED_REACTION',absTol:1e-6,relTol:1e-7}]}]);const q=JSON.parse(JSON.stringify(r)).cases[0];assert.equal(q.inputs.L,1000);assert.equal(q.reference,'hand calculation');assert.equal(q.rows[0].unit,'N');assert.equal(q.rows[0].workspace,'rack');assert.equal(q.rows[0].absTol,1e-6);});
 test('S06 G2 original four Reports groups remain alongside physical input evidence',()=>{const b=runBuiltInEngineBenchmarks();assert.equal(b.cases.length,16);assert.ok(b.cases.some(c=>c.id==='BM-03-CLAPEYRON-LIFTOFF'));assert.ok(b.cases.some(c=>c.id==='B12'));assert.ok(b.cases.filter(c=>c.scope==='PHYSICAL_STATIC').every(c=>c.inputs?.geometry?.nodes?.length));});
+
+import {inspectPhysicalProject} from '../src/validation/projectDiagnostics.js';
+import {activeProjectKey,runActiveProjectValidation} from '../pipetools/js/reports/activeProjectValidation.js';
+import {editRoute} from '../pipetools/js/network3d/geometryEditor.js';
+function authoredValidationState(){
+ const sd=createInitialSectionDesignerState(),line=sd.lines[0],geometry={unit:'mm',nodes:[],segments:[]};
+ let g=editRoute(geometry,{kind:'addNode'});g=editRoute(g,{kind:'addNode'});
+ for(const [id,x] of [['N1',0],['N2',2000]]){for(const [key,value] of [['x',x],['y',0],['z',0],['restraint',id==='N1'?'ANCHOR':'FREE']])g=editRoute(g,{kind:'node',id,key,value});}
+ g=editRoute(g,{kind:'node',id:'N1',key:'rackGroup',value:'G1'});g=editRoute(g,{kind:'addMember'});
+ for(const [key,value] of [['startNodeId','N1'],['endNodeId','N2'],['diameter',114.3],['thickness',6.02],['material','Carbon Steel']])g=editRoute(g,{kind:'member',id:'M1',key,value});
+ g.segments[0].meta={...g.segments[0].meta,modulusMPa:200000,explicitModulusOverride:true,poisson:.3,thermalStrain:0,explicitStrainOverride:true,massKg:20,fluidDensityKgM3:0,insulationMm:0};
+ const settings={accelerationMmS2:[0,0,-10000],thermalEnabled:false,nodeOverrides:{N2:{loads:{x:1000,z:-1000}}},componentRows:[]};
+ line.physicalRoute=captureRackPhysicalRoute({geom:g,settings,staticCaseId:'BASE'},'BASE');
+ return {sectionDesigner:{...sd,lines:[line],selectedLineId:line.id},network3d:{sourceMode:'sectionLine',rackInputMode:'physical',sourceRackCaseId:'BASE',solverId:'spatial-frame-3d'},bundleState:{screening2d:{mode:'RACK_LINKED_STATIC',rackCaseId:'BASE'}},pipeCatalogRows:[],flangeCatalogRows:[]};
+}
+test('S07 C1 ordinary authored route gives independent signed support reactions in all three active project reports',()=>{
+ const s=authoredValidationState(),before=JSON.stringify(s),v=runActiveProjectValidation(s,1,'2026-12-09');assert.equal(v.workspaces.length,3);assert.equal(JSON.stringify(s),before);
+ for(const w of v.workspaces){assert.equal(w.rows.length,12);near(w.reactions.N1.reaction[0],-1000,'axial');near(w.reactions.N1.reaction[2],1200,'vertical');near(w.reactions.N1.reaction[4],-2200000,'moment');assert.equal(w.rows.find(r=>r.id==='EQUILIBRIUM').status,'PASS');assert.equal(w.rows.find(r=>r.id==='MASS').status,'PASS');}
+});
+test('S07 C2 ordinary edit, explicit zero, save/reopen invalidates previous report and updates signed reaction',()=>{
+ const s=authoredValidationState(),key=activeProjectKey(s),id=s.sectionDesigner.selectedLineId,view=rackPhysicalEditorView(s),patch=updateBoundaryField(view,'N2','BASE','loads','x',0),edited=applyRackPhysicalEditorPatch(s,id,patch);s.sectionDesigner=edited.sectionDesigner;
+ assert.notEqual(activeProjectKey(s),key);const snap=JSON.parse(JSON.stringify(engineeringSnapshot(s))),reopened={sectionDesigner:createInitialSectionDesignerState(),network3d:{},bundleState:s.bundleState};restoreEngineeringSnapshot(reopened,snap);const v=runActiveProjectValidation(reopened,2,'2026-12-09');
+ for(const w of v.workspaces){near(w.reactions.N1.reaction[0],0,'cleared x');near(w.reactions.N1.reaction[2],1200,'unrelated gravity and z');assert.equal(w.revision,1);}
+});
+test('S07 C3 invalid authored endpoint and missing catalog are visible, absent solve cannot pass equilibrium',()=>{
+ const s=authoredValidationState(),line=s.sectionDesigner.lines[0];line.physicalRoute.geometry.segments[0].endNodeId='MISSING';line.physicalRoute.geometry.segments[0].meta.catalogRowId='PIPE|MISSING';
+ const g=line.physicalRoute.geometry,v=inspectPhysicalProject({geometry:g,settings:line.physicalRoute.settings,error:'Unsolved invalid route'});
+ assert.equal(v.rows.find(r=>r.id==='GEOMETRY').status,'WARNING');assert.equal(v.rows.find(r=>r.id==='CATALOG').status,'WARNING');assert.equal(v.rows.find(r=>r.id==='EQUILIBRIUM').status,'NOT_RUN');assert.notEqual(v.status,'PASS');
+});
+test('S07 G1 active report detects missing fluid/insulation, incomplete pressure draft and unmapped reactions',()=>{
+ const s=authoredValidationState(),line=s.sectionDesigner.lines[0],m=line.physicalRoute.geometry.segments[0].meta;delete m.fluidDensityKgM3;delete m.insulationMm;delete line.physicalRoute.geometry.nodes[0].meta.rackGroup;line.physicalRoute.settings.pressureSurfaces=[{id:'draft',kind:'CLOSED_END',segmentId:'',end:'END'}];line.physicalRoute.editorInputs={};
+ const v=runActiveProjectValidation(s,3,'2026-12-09');for(const w of v.workspaces){assert.equal(w.rows.find(r=>r.id==='MASS').status,'WARNING');assert.equal(w.rows.find(r=>r.id==='PRESSURE').status,'WARNING');assert.equal(w.rows.find(r=>r.id==='RACK_TRANSFER').status,'WARNING');}
+});
+test('S07 G2 report keeps sample and unsupported method distinguishable, no invented active static result',()=>{
+ const s=authoredValidationState();s.network3d={sourceMode:'orthogonal3d',solverId:'modal-frame-3d'};const v=runActiveProjectValidation(s,4,'2026-12-09'),n=v.workspaces.find(w=>w.workspace==='NETWORK_3D');assert.equal(n.sourceKind,'SAMPLE_OR_LOCAL');assert.equal(n.rows.find(r=>r.id==='EQUILIBRIUM').status,'NOT_RUN');assert.deepEqual(n.reactions,{});
+});

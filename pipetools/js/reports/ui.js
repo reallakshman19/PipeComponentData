@@ -4,9 +4,11 @@ import { triggerFileDownload } from '../sectionDesigner/exports.js';
 import {legacyBenchmarkSpecs} from './legacyBenchmarkSuite.js';
 import {staticBenchmarkSpecs} from './staticBenchmarkSuite.js';
 import {benchmarkSummary,renderBenchmarkDetails} from './benchmarkDetails.js';
+import {activeProjectKey,runActiveProjectValidation} from './activeProjectValidation.js';
+import {renderProjectValidation} from './projectValidationView.js';
 
 const engine = createDefaultEngine();
-const latestReports=new WeakMap();
+const latestReports=new WeakMap(),latestProjects=new WeakMap();
 let validationSequence=0;
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
@@ -27,6 +29,8 @@ export function renderReportsMain(state, target = document.getElementById('modul
   let bench=(!rerun&&latestReports.get(state));
   if(!bench){bench={...runBuiltInEngineBenchmarks(),runId:++validationSequence,runAt:new Date().toISOString()};latestReports.set(state,bench);}
   const summary=benchmarkSummary(bench);
+  if(rerun){const report=runActiveProjectValidation(state,bench.runId,bench.runAt);latestProjects.set(state,{report,key:activeProjectKey(state)});}
+  const active=latestProjects.get(state),stale=Boolean(active&&active.key!==activeProjectKey(state));
   const solvers = engine.registry.listSolvers();
   const sd = state.sectionDesigner;
 
@@ -53,6 +57,7 @@ export function renderReportsMain(state, target = document.getElementById('modul
         <p data-validation-summary data-validation-run="${bench.runId}" data-validation-status="${esc(bench.status)}">${summary.physical} physical configurations · ${summary.signed.passed}/${summary.signed.total} signed reaction checks · ${summary.passed}/${summary.total} total assertions. Built-in references, not approval of the currently edited project.</p><p class="muted">Last run: ${esc(bench.runAt)}</p>
         <div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Benchmark ID</th><th>Verification Scope</th><th>Result</th><th>Assertions</th></tr></thead><tbody>${benchRows}</tbody></table></div>
       </section>
+      ${renderProjectValidation(active?.report,stale)}
       <section data-validation-details>${renderBenchmarkDetails(bench)}</section>
       <section class="bundle-card">
         <div class="bundle-card-head"><h4>Registered Modular Solvers (${solvers.length})</h4></div>
@@ -63,6 +68,6 @@ export function renderReportsMain(state, target = document.getElementById('modul
 
   target.querySelector('#rep-run-validation')?.addEventListener('click',()=>renderReportsMain(state,target,true));
   target.querySelector('#rep-dl-json')?.addEventListener('click', () => {
-    triggerFileDownload('pipetools-unified-report.json', JSON.stringify({ benchmarkReport: bench, scope:'BUILT_IN_REFERENCE_BENCHMARKS',summary, rackLines: sd?.lines || [], globalSettings: sd?.globalSettings || {} }, null, 2), 'application/json');
+    triggerFileDownload('pipetools-unified-report.json', JSON.stringify({ benchmarkReport: bench, scope:'REFERENCE_AND_SELECTED_PROJECT',summary,activeProjectValidation:active?.report??null,activeProjectStale:stale, rackLines: sd?.lines || [], globalSettings: sd?.globalSettings || {} }, null, 2), 'application/json');
   });
 }

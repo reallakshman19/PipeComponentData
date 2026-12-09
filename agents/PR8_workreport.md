@@ -11,7 +11,7 @@
 | Main at reconciliation | 9422355d947ee552fdc33111f974080c7bbb8a39 |
 | PR status | OPEN DRAFT, unmerged |
 | Current HEAD | S05A catalog authority; exact SHA in Git history |
-| Current stage | S06A — physical benchmarks and existing Reports validation integration |
+| Current stage | S06B/S07 — actual authored input and active project advisory validation |
 | Last completed stage | S01/S03 245/245 native, S02 source implementation; S02 native 248/250 |
 | Engineering status | Shared physical compiler and direct rack-owned editor implemented; common static case policy, pressure recovery, explicit unknown mass presentation |
 | Validation status | S05A PR native passed; S05B PR/push 264/265 due injected FROZEN field in unchanged case definitions; Linux Chromium 1/1 both. Corrected production preservation; current exact CI pending. |
@@ -605,3 +605,6 @@ User authorized extending existing validation. Existing Reports runner had four 
 S06A browser verification wired to existing Windows Playwright run, actual Reports tab, Run validation rerun sequence and JSON download (desktop/mobile), 12 physical cases and 288 signed reactions, exact same report run ID. Added visible run time and sequence without replacing existing export. No assertion relaxed.
 
 S06A initial candidate 5877363: native 273/276; three inherited anchoredSpans scale checks (100, 1000, 10000 members) failed from moved fixture helper `g` not imported, not a numerical failure. Export/import original g and base helpers without changing the fixture formulas or assertions. New physical suite C1 and other S06 falsifiers passed on initial native run. Recheck exact successor including actual browser button/export.
+
+### S07 — selected actual project validation
+Owner authorized continuation. Existing S06 button/export passed 512/512 checks at 181f950 on desktop/mobile PR and push; later push expanded app test stopped after 28/48 (PR 48/48). Implement twelve diagnostic groups in existing Reports, using actual selected rack case, Network method/source and linked case; independently distinguish physical inputs, warnings, unavailable results and signed outputs. No substitute static solve for non-static method. Record immutable per-run inputs, source identity, revision, reactions, staleness and JSON export. Five actual authoring/negative tests added. S06B full catalog UI lifecycle and exact CI pending. No merge.
