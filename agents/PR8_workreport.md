@@ -11,7 +11,7 @@
 | Main at reconciliation | 9422355d947ee552fdc33111f974080c7bbb8a39 |
 | PR status | OPEN DRAFT, unmerged |
 | Current HEAD | Test synchronization / documentation successor of validated production 16ced711; exact SHA in Git history |
-| Current stage | E07–E08 production end-to-end push validated; parallel PR replay synchronization |
+| Current stage | E09 UI lifecycle correction — repeated native failure |
 | Last completed stage | M4 actual Windows six-family/four-workspace/two-viewport matrix and live catalog/worker validation |
 | Engineering status | E07–E08 production implemented and end-to-end push validated; no new solver |
 | Validation status | 16ced711: 232/232 native, 24/24 native route comparisons, 48/48 Windows push records, 2/2 spring, named-case and worker tests, live 9842-row catalog, 3/3 scale; parallel PR early UI assertion corrected |
@@ -510,3 +510,6 @@ fb8b071: exact Ubuntu PR job 148029349605 native 232/232 (18 new E07/E08 tests) 
 
 ### M4 actual Windows return and synchronized replay
 Exact production 16ced711 push [job 148030931661](https://github.com/reallakshman19/PipeComponentData/actions/runs/48223971329/job/148030931661): 48/48 E07 APP receipts; six per workspace per viewport 1440 and 412; all eight routes of prior diagnostic also ran. E07 SPRING 2/2, E07 CASE EDIT 2/2, E08 WORKER 2/2 (only latest notification, force and restart -1000 N). E08 CATALOG live 9842 rows (FITTING 4384, FLANGE 898, OLET 140, PIPE 489, REDUCER 3208, VALVE 723); no issues, selection invariant, explicit refresh same total. Artifact 16247720040. Parallel PR 148030948034: former Linked timeout resolved, 4/4 B1 desktop exports and spring passed, then immediate x input read '' vs 1000 after selecting case/node. Exact push passed same edits at both viewport sizes. Test now waits for actual B/BENCH and rendered 1000 value before performing unchanged explicit-zero assertion and export. No numerical tolerance or qualification changed, no production change in synchronization successor. Repeat exact CI scheduled. No merge.
+
+### E09 repeat verification — ISS-068 (P0, IN_PROGRESS)
+Exact abbdc77 six workflow badges green; both Ubuntu jobs 232/232; both Windows expanded diagnostics actually exit 1 after 28/48 receipts (all desktop, B1 mobile four routes). Logs 148032345681 and 148032328259 show record NETWORK_3D, open=false, href=#, empty status after mobile named-case edit. Root cause: network render collects expanded panels from immediately preceding DOM; worker-pending DOM omits engineering record, so subsequent render forgets the prior open state. Shared review tabs likewise replace markup without persistent disclosure state. Correct centrally at rendered workspace lifecycle, scope state to module/subtab, merge only present panel observations including explicit close, restore after pending result returns. Never render obsolete engineering record. Retain original export assertion; add actual browser falsifiers for disappearance/reappearance, explicit close, workspace isolation, edited revision and unchanged cold case. No new gate; no merge.
