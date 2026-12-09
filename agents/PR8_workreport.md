@@ -14,7 +14,7 @@
 | Current stage | S05 — catalog authority and input lifecycle |
 | Last completed stage | S01/S03 245/245 native, S02 source implementation; S02 native 248/250 |
 | Engineering status | Shared physical compiler and direct rack-owned editor implemented; common static case policy, pressure recovery, explicit unknown mass presentation |
-| Validation status | 1dba662 both native 257/257; Windows PR 48/48 + 6 disclosures; push timed out after 4/48. S05A native/browser pending. |
+| Validation status | S05A PR native passed; S05B PR/push 264/265 due injected FROZEN field in unchanged case definitions; Linux Chromium 1/1 both. Corrected production preservation; current exact CI pending. |
 | Current limitation | Separate independent reviewer acceptance not received. Captured legacy moment display/clear and wholesale common-map removal confirmed at source functions; full UI reproduction for wholesale deletion not run. 10k branched local values pass; absolute global moment residual assertion failed. No shell/code compliance or exact solid/swept claim. |
 | Exact next action | Reconcile exact-head native/browser logs; actual-input creation/editing across four workspaces; independent physical benchmarks. No merge. |
 
@@ -595,3 +595,6 @@ Implemented live/frozen selector in actual rack owner editor; all linked Rack, N
 
 ### S05C — explicit component data lifecycle
 ISS-S10: clearing an inherited catalog identity restored the old row; switching source total to rate retained total mass. Implemented centralized editor patch and compiler property semantics: explicit clears for catalog/weight/mass, zero preserved, total/rate mutually exclusive, ordinary geometry blank retains inheritance, shared owner edits propagate to children while explicit child mass stays separate. Exposed dry kg/m control. Four new regressions including six component kinds and shared owner. Prior S05A native pass, S05B integrated native failure under inspection; exact final replay pending. No new gates, no merge.
+
+### S05D — preserve portable case identity and refresh authority
+S05B 264/265 in PR and push: PS-C1 strict case roundtrip failed from unconditional catalogAuthority field insertion. Corrected capture to change only explicitly LIVE cases; no test relaxation. Portable refresh now passes unchanged case spec explicitly, so separate case snapshots remain frozen while common rows inherit live authority. Targeted cache invalidation removes stale completed pack when forced refresh starts, and retry bypasses cache. Two new controls. Exact current native/browser pending. No merge.

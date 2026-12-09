@@ -13,7 +13,7 @@ export function capturePortableProject({id,name,n3={},geometry,settings={},caseS
  const snapshot=linked?{solverId:n3.solverId,executionMode:n3.executionMode,frameSettings,arcMaxAngleDeg:frameSettings.arcMaxAngleDeg,contacts:frameSettings.contacts,pressureSurfaces:frameSettings.pressureSurfaces,wind:frameSettings.wind,projectCaseSpec:{cases:(caseSpec?.cases??[]).map(c=>{const {componentRows,...settings}=c.settings??{};return {...c,settings:{...settings,...(Array.isArray(componentRows)&&JSON.stringify(componentRows)!==JSON.stringify(rows)?{componentRows}:{})}};}),ranges:caseSpec?.ranges??[]}}:{...pick(n3),frameSettings};
  if(selectedCaseId!=null)snapshot.displayCaseId=selectedCaseId;
  snapshot.projectCatalogRows=rows;
- if(snapshot.projectCaseSpec)snapshot.projectCaseSpec={...snapshot.projectCaseSpec,cases:snapshot.projectCaseSpec.cases.map(c=>({...c,settings:{...c.settings,catalogAuthority:'FROZEN'}}))};
+ if(snapshot.projectCaseSpec)snapshot.projectCaseSpec={...snapshot.projectCaseSpec,cases:snapshot.projectCaseSpec.cases.map(c=>isLiveCatalog(c.settings)?{...c,settings:{...c.settings,catalogAuthority:'FROZEN'}}:c)};
  if(linked){snapshot.componentOverrides={};snapshot.junctionEdits=[];snapshot.caseNodeOverrides={};}
  return createEngineeringProject({id,name,geometry,settings:{candidateNetwork:snapshot},source:{...source,contract:'candidate-network/v1'},edits:{},stressDraft:n3.portableProject?.stressDraft??{}});
 }
@@ -50,4 +50,12 @@ export function updateProjectCases(n3,text){
  try{const parsed=JSON.parse(text);if(!object(parsed)||!Array.isArray(parsed.cases)||!Array.isArray(parsed.ranges)||![...parsed.cases,...parsed.ranges].every(object))throw Error('Expected cases and ranges arrays.');
  return {projectCaseSpec:parsed,projectCaseDraft:undefined,projectMessage:''};}
  catch(e){return {projectCaseDraft:text,projectMessage:'Case edit not applied: '+e.message+'; previous explicit case definitions retained.'};}
+}
+
+// Explicit refresh affects common catalog authority, not separate case snapshots.
+export function portableCatalogRefreshPatch(n3){
+ const frameSettings={...n3.frameSettings,catalogAuthority:'LIVE'};delete frameSettings.componentRows;
+ const projectCaseSpec=n3.projectCaseSpec;
+ // Keep source case records byte-for-byte; common rows/authority resolve at execution.
+ return {frameSettings,projectCatalogRows:undefined,...(projectCaseSpec?{projectCaseSpec}:{}),projectMessage:'Live common catalog selected; separate case snapshots retained. Capture a new project to freeze newly resolved rows.'};
 }

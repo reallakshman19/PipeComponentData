@@ -1,5 +1,5 @@
 import { buildComponentUrls, getComponentEntry } from './catalogLoader.js';
-import { readCache, writeCache } from './cacheStore.js';
+import { readCache, writeCache, invalidateCache } from './cacheStore.js';
 import { loadedRows, emptyRows, makeIssue } from './resultState.js';
 import { normalizeRows } from './rowNormalizer.js';
 import { canonicalCatalogRows,catalogIdentityConflicts } from '../../../src/db/runtimeCatalog.js';
@@ -14,6 +14,8 @@ export async function loadComponentRows(component, options = {}) {
   const urls = buildComponentUrls(root, entry.key, dbIndex);
   const cacheKey = urls.join('|');
   if(pending.has(cacheKey)&&!options.forceRefresh)return pending.get(cacheKey);
+  // A refresh that returns partial/error data must never resurrect an older completed cache.
+  if(options.forceRefresh)invalidateCache(cacheKey);
   const cached = options.forceRefresh?null:readCache(cacheKey);
   if (cached) return cached;
   const token={};authority.set(cacheKey,token);const task=loadRows(urls,entry,cacheKey,token,options.forceRefresh===true);pending.set(cacheKey,task);

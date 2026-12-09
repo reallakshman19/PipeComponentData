@@ -246,3 +246,14 @@ test('S05 G7 six component kinds use exact current source family and never retai
   const out=compileS05({segments:[s]},{componentOverrides:{M:{catalogRowId:null}}}).segments[0];assert.equal(out.meta.catalogRowId,undefined);assert.equal(resolveS05Mass(out,[source]).basis,'GEOMETRIC_ESTIMATE');
  }
 });
+
+import {portableCatalogRefreshPatch} from '../pipetools/js/network3d/portableProject.js';
+import {readCache,writeCache,invalidateCache} from '../pipetools/js/loaders/cacheStore.js';
+test('S05 G8 refreshing portable common source preserves separate case definitions and explicit pressure zero',()=>{
+ const {route}=s05State(),spec={cases:[{id:'COMMON',settingsBasis:'RESOLVED',settings:{pressureMPa:0}},{id:'SEPARATE',settingsBasis:'RESOLVED',settings:{componentRows:[s05Row(10)],catalogAuthority:'FROZEN',pressureMPa:0}}],ranges:[]};
+ const p=capturePortableProject({id:'S05-REFRESH',name:'Refresh',geometry:route.geometry,settings:route.settings,caseSpec:spec,rows:[s05Row(15)],linked:true}),n=openPortableProject(p),next=reconcilePortablePatch(n,portableCatalogRefreshPatch(n));
+ assert.deepEqual(next.projectCaseSpec,n.projectCaseSpec);assert.equal(next.projectCatalogRows,undefined);assert.equal(next.frameSettings.catalogAuthority,'LIVE');assert.equal(next.projectCaseSpec.cases[1].settings.catalogAuthority,'FROZEN');assert.equal(next.projectCaseSpec.cases[0].settings.pressureMPa,0);
+});
+test('S05 G9 invalidating one source cache never changes unrelated family entries',()=>{
+ const a='S05::PIPE',b='S05::VALVE';writeCache(a,[s05Row(10)]);writeCache(b,[{id:'VALVE|A'}]);invalidateCache(a);assert.equal(readCache(a),null);assert.deepEqual(readCache(b),[{id:'VALVE|A'}]);invalidateCache(b);
+});

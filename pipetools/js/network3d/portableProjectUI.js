@@ -1,4 +1,4 @@
-import {capturePortableProject,openPortableProject,portableExport,updateProjectCases} from './portableProject.js';
+import {capturePortableProject,openPortableProject,portableExport,updateProjectCases,portableCatalogRefreshPatch} from './portableProject.js';
 import {downloadCalculationFile} from './calculationArchive.js';
 import {reviseEngineeringProject} from '../../../src/engine/project/engineeringProject.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -17,5 +17,5 @@ export function bindPortableProject(host,n3,context,actions){
  host.querySelector('[data-portable-name]')?.addEventListener('change',e=>{try{publish({portableProject:reviseEngineeringProject(n3.portableProject,{name:e.target.value})});}catch(err){message(err);}});
  host.querySelector('[data-portable-cases]')?.addEventListener('change',e=>publish(updateProjectCases(n3,e.target.value)));
  host.querySelector('[data-portable-local-cases]')?.addEventListener('click',()=>publish({projectCaseSpec:undefined,projectCaseDraft:undefined,projectMessage:'Local case editor selected; captured source definitions no longer drive the calculation.'}));
- host.querySelector('[data-portable-refresh-catalog]')?.addEventListener('click',()=>{context.refreshCatalog?.();const frameSettings={...n3.frameSettings,catalogAuthority:'LIVE'};delete frameSettings.componentRows;publish({projectCatalogRows:undefined,frameSettings,projectMessage:'Live common catalog selected; explicitly separate case snapshots retained. Capture a new project to freeze newly resolved common rows.'});});
+ host.querySelector('[data-portable-refresh-catalog]')?.addEventListener('click',()=>{context.refreshCatalog?.();publish(portableCatalogRefreshPatch(n3));});
 }

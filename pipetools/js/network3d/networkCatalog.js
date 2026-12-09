@@ -10,7 +10,7 @@ export function requiredCatalogFamilies(geometry){
 }
 const cache=new WeakMap();
 export function networkCatalogState(state){const c=cache.get(state);return (c?.active??[]).map(f=>{const r=c.entries.get(f);return {family:f,loading:r?.loading===true,issues:r?.issues??[],conflicts:r?.conflicts??0};});}
-export function retryNetworkCatalog(state,all=false){let c=cache.get(state);if(!c&&all){c={entries:new Map(),active:[]};cache.set(state,c);}if(c&&all)c.forceNext=true;if(c)for(const [key,r] of c.entries)if(all||!r.loading&&r.issues?.length)c.entries.set(key,{...r,rows:[],retry:true,force:all});}
+export function retryNetworkCatalog(state,all=false){let c=cache.get(state);if(!c&&all){c={entries:new Map(),active:[]};cache.set(state,c);}if(c&&all)c.forceNext=true;if(c)for(const [key,r] of c.entries)if(all||!r.loading&&r.issues?.length)c.entries.set(key,{...r,rows:[],retry:true,force:true});}
 export function networkCatalogRows(state,geometry,rerender){
  let c=cache.get(state);if(!c){c={entries:new Map(),active:[]};cache.set(state,c);}
  const families=requiredCatalogFamilies(geometry);c.active=families;
