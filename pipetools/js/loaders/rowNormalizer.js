@@ -1,6 +1,8 @@
+import { projectCatalogIdentity } from '../catalogIdentity.js';
 import { projectPipeEngineeringRow } from '../../../src/db/pipeGeometry.js';
 import { projectReducerMatrixRow } from '../../../src/db/reducerMatrixDimensions.js';
 export function normalizePipeSpecRow(row) {
+  row = projectCatalogIdentity(row);
   const componentType = String(row.componentType ?? row.component ?? row.componentFamily ?? row.family ?? '').toUpperCase();
   if (componentType === 'PIPE') row = projectPipeEngineeringRow(row);
   if (componentType === 'REDUCER') row = projectReducerMatrixRow(row);

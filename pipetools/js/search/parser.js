@@ -4,7 +4,7 @@ import { normalizeQuery, tokenizeQuery } from './normalize.js';
 
 const SIZE = String.raw`(?:\d+\+\d+\/\d+|\d+(?:\.\d+)?)`;
 const TYPE_FAMILIES = { valveType:'VALVE', flangeType:'FLANGE', fittingType:'FITTING', reducerType:'REDUCER', oletType:'OLET', gasketType:'GASKET', supportKind:'SUPPORT', lineBlankType:'LINE_BLANK' };
-const CLASS_VALUES = new Set(['150','300','400','600','900','1500','2500','3000','6000']);
+const CLASS_VALUES = new Set(['150','300','400','600','900','1500','2500','2000','3000','6000','9000']);
 
 export function parseEngineeringSearch(query) {
   const normalized = normalizeQuery(query);
@@ -64,7 +64,7 @@ export function parseEngineeringSearch(query) {
   // Bare ratings preserve the established shorthand. DN and NPS were already consumed.
   for(const token of remaining.split(' '))if(CLASS_VALUES.has(token)){ratings.push(token);remove(token);}
   for(const rating of ratings){
-    if(['3000','6000'].includes(rating) && (!parsed.filters.component || ['OLET','FITTING'].includes(parsed.filters.component))){
+    if(['2000','3000','6000','9000'].includes(rating) && (!parsed.filters.component || ['OLET','FITTING'].includes(parsed.filters.component))){
       set('schedule',rating);
     }else set('classRating',rating);
   }

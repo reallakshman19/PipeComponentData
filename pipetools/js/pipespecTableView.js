@@ -1,3 +1,4 @@
+import { catalogRating, catalogSchedule } from './catalogIdentity.js';
 import { activeFaceToFaceFact, primaryWeightFact, factFromPaths, formatFact } from './dimensionDisplay.js';
 import { propertyTitle } from './engineeringProperty.js';
 import { notifyMobileRowSelected } from './mobileViewBridge.js';
@@ -12,7 +13,7 @@ export const TABLE_COLUMNS = {
   PIPE: ['npsDn', 'schedule', 'od', 'thickness', 'material', 'standard', 'dataStatus', 'source'],
   VALVE: ['valveType', 'endFacing', 'npsDn', 'classRating', 'f2f', 'height', 'weight', 'source', 'dataStatus'],
   FLANGE: ['subtype', 'facing', 'npsDn', 'classRating', 'flangeOd', 'thickness', 'weight', 'source', 'dataStatus'],
-  FITTING: ['subtype', 'npsDn', 'schedule', 'centerToEnd', 'developedLength', 'weight', 'source', 'dataStatus'],
+  FITTING: ['subtype', 'endType', 'npsDn', 'schedule', 'centerToEnd', 'developedLength', 'weight', 'source', 'dataStatus'],
   GASKET: ['subtype', 'facing', 'npsDn', 'classRating', 'outerDia', 'innerDia', 'thickness', 'source', 'dataStatus'],
   LINE_BLANK: ['subtype', 'facing', 'npsDn', 'classRating', 'outerDia', 'thickness', 'weight', 'source', 'dataStatus'],
   SUPPORT: ['supportKind', 'attachmentRule', 'standard', 'source', 'dataStatus'],
@@ -152,7 +153,7 @@ function cellValue(row, field) {
   if (PROPERTY_FIELDS.has(field)) return '—';
   if (field === 'material') return row.materialFamily ?? row.material ?? '—';
   if (field === 'largeNps' || field === 'smallNps') return displayNps(row[field]);
-  if (field === 'schedule') return row.schedule ?? row.largeSchedule ?? row.scheduleOrRating ?? '—';
+  if (field === 'schedule') return catalogRating(row) ? `Class ${catalogRating(row)}` : catalogSchedule(row) ?? '—';
   if (field === 'branchNps') return displayNps(row.branchNps ?? row.smallNps ?? row.nps ?? '—');
   return fmt(row[field]);
 }
@@ -178,7 +179,7 @@ function fieldLabel(field) {
   return ({
     valveType: 'Type', endFacing: 'End / Face', npsDn: 'NPS / DN', f2f: 'F2F', od: 'OD', flangeOd: 'O.D.',
     centerToEnd: 'C-E', developedLength: 'Dev. Len', largeNps: 'Large NPS', smallNps: 'Small NPS', branchNps: 'Branch NPS',
-    dataStatus: 'Status',
+    dataStatus: 'Status', schedule: 'Schedule / Rating', endType:'End',
   }[field]) ?? prettyType(field);
 }
 function infoBadge(text) {

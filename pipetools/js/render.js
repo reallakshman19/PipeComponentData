@@ -10,7 +10,7 @@ import { renderNetwork3dMain, renderNetwork3dStrip } from './network3d/ui.js';
 import { renderReportsMain, renderReportsStrip } from './reports/ui.js';
 import { bindPipeSpecDetailActions } from './pipespecDetailActions.js';
 import { initMobileViewBridge, syncMobileChromeState } from './mobileViewBridge.js';
-import { filterPipeSpecRows, getDashboardCounts, rowSizeValue, sameNpsValue } from './pipespecFilters.js';
+import { catalogFacet, sameNpsValue } from './pipespecFilters.js';
 import { renderPipeSpecInspector } from './pipespecInspector.js';
 import { displayNps, highlightSelectedTableRow, prettyType, renderPipeSpecTablePanel, subtypeOf } from './pipespecTableView.js';
 import { bindSearchStripActions, buildQuickSizePillsHtml, renderSearchStrip } from './search/searchStripView.js';
@@ -106,9 +106,10 @@ export function renderSelectionPanels(state, actions) {
 }
 
 function componentTypeStrip(state, family) {
-  const counts = getDashboardCounts(state.allRows, state.filters);
+  const types = catalogFacet(state.allRows, state.filters, 'subtype');
   const componentCards = families(state).map((item) => card(item.family, item.label, item.rowCount ?? 0, state.filters.component === item.family, 'component', item.svgSupported)).join('');
-  const typeChips = family?.subtypes?.length ? family.subtypes.map((type) => subtypeChip(type, `${prettyType(type)} ${counts.subtypes?.[type] ?? ''}`, state.filters.subtype === type)).join('') : '<span class="type-empty">Select a component</span>';
+  const typeValues = types.length ? types : (family?.subtypes ?? []).map(value=>({value,count:0}));
+  const typeChips = typeValues.length ? subtypeChip('', 'All', !state.filters.subtype)+typeValues.map(({value,count}) => subtypeChip(value, `${prettyType(value)} (${count})`, state.filters.subtype === value)).join('') : '<span class="type-empty">Select a component</span>';
   return `<section class="strip component-strip component-type-strip"><div class="strip-title">Components</div><div class="component-type-layout">
     <div class="component-group" aria-label="Components">${componentCards}</div>
     <div class="type-group" aria-label="${esc(subtypeTitle(family?.family))}"><span class="type-label">Type</span>${typeChips}</div>
@@ -116,24 +117,28 @@ function componentTypeStrip(state, family) {
 }
 
 function configStrip(state, family) {
-  const fields = [['End', 'endType'], ['Facing', 'facing'], ['Class', 'classRating'], ['Schedule', 'schedule'], ['Size', 'nps']]
-    .filter(([, key]) => family?.availableFilters?.includes(key));
+  const fields = [['End', 'endType'], ['Facing', 'facing'], ['Class', 'classRating'], ['Rating', 'pressureRating'], ['Schedule', 'schedule'], ['Size', 'nps'], ['DN','dn'], ['Standard','standard'], ['Material','materialFamily'], ['Ring','ringNo'], ['Attachment','attachmentRule'], ['Status','dataStatus']]
+    .filter(([, key]) => catalogFacet(state.allRows,state.filters,key).length || state.filters[key]);
   const html = fields.map(([label, key]) => filterGroup(state, label, key)).join('');
-  const hasFilter = Boolean(state.filters.subtype || state.filters.endType || state.filters.facing || state.filters.classRating || state.filters.nps || state.filters.dn || state.filters.schedule);
+  const hasFilter = Object.entries(state.filters).some(([key,value])=> !['component','valveType'].includes(key)&&Boolean(value));
   const clearBtn = hasFilter ? '<button class="seg-btn" type="button" data-clear-filters="true">Clear filters</button>' : '';
   return html ? `<section class="strip filter-strip"><div class="strip-title">Filters</div><div class="segment-row">${html}${clearBtn}</div></section>` : '';
 }
 
 function filterGroup(state, label, key) {
   const selected = state.filters[key];
-  const scopedRows = key === 'nps' ? filterPipeSpecRows(state.allRows, { ...state.filters, nps: null, dn: null }) : state.allRows;
-  const values = fieldValues(scopedRows.length ? scopedRows : state.allRows, key);
+  const items = catalogFacet(state.allRows,state.filters,key).sort((a,b)=>sortValues(a.value,b.value));
+  const values = items.map(item=>item.value);
   if (key === 'nps') {
     const options = values.map((value) => `<option value="${esc(value)}" ${sameNpsValue(selected,value) ? 'selected' : ''}>NPS ${esc(displayValue(key, value))}</option>`).join('');
     return `<span class="segment-label">${label}</span><select class="seg-select" data-group="${key}" aria-label="Filter by ${label}"><option value="" ${!selected ? 'selected' : ''}>All (${values.length})</option>${options}</select>${buildQuickSizePillsHtml(values, selected, (v) => displayValue(key, v))}`;
   }
   const all = `<button class="seg-btn ${!selected ? 'active' : ''}" data-group="${key}" data-card="">All</button>`;
-  const buttons = values.map((value) => `<button class="seg-btn ${String(selected) === String(value) ? 'active' : ''}" data-group="${key}" data-card="${esc(value)}">${esc(displayValue(key, value))}</button>`).join('');
+  if (['dn','standard','ringNo'].includes(key)) {
+    const options=items.map(({value,count})=>`<option value="${esc(value)}" ${String(selected)===value?'selected':''}>${esc(displayValue(key,value))} (${count})</option>`).join('');
+    return `<span class="segment-label">${label}</span><select class="seg-select" data-group="${key}" aria-label="Filter by ${label}"><option value="">All</option>${options}</select>`;
+  }
+  const buttons = items.map(({value,count}) => `<button class="seg-btn ${String(selected) === String(value) ? 'active' : ''}" data-group="${key}" data-card="${esc(value)}" title="${count} matching records">${esc(displayValue(key, value))}</button>`).join('');
   return `<span class="segment-label">${label}</span>${all}${buttons}`;
 }
 
@@ -201,16 +206,8 @@ function families(state) {
   return state.dbFamilies?.length ? state.dbFamilies : COMPONENTS.map((item) => ({ family: item.key, label: item.label, rowCount: item.count ?? 0, svgSupported: item.svgSupported }));
 }
 
-function fieldValues(rows, key) { return [...new Set(rows.map((row) => valueForFilter(row, key)).filter((v) => v != null && v !== ''))].sort(sortValues); }
-function valueForFilter(row, key) {
-  if (key === 'subtype') return subtypeOf(row);
-  if (key === 'endType') return row.endType ?? row.endConnection;
-  if (key === 'nps') return rowSizeValue(row);
-  if (key === 'schedule') return row.schedule ?? row.largeSchedule ?? row.scheduleOrRating;
-  return row[key];
-}
 function itemLabel(row) { return `${row.componentType ?? row.component ?? 'Component'}${subtypeOf(row) ? ` / ${subtypeOf(row)}` : ''}`; }
-function displayValue(key, value) { return key === 'classRating' ? `CL ${value}` : key === 'nps' ? String(value).split('x').map(displayNps).join(' × ') : prettyType(value); }
+function displayValue(key, value) { return key === 'classRating' ? `CL ${value}` : key === 'pressureRating' ? `Class ${value}` : key === 'nps' ? String(value).split('x').map(displayNps).join(' × ') : key === 'endType' ? ({BUTTWELD:'Buttweld',SOCKET_WELD:'Socket weld',THREADED:'Threaded'}[value]??prettyType(value)) : prettyType(value); }
 function subtypeTitle(family) { return ({ VALVE: 'Valve Type', FLANGE: 'Flange Type', FITTING: 'Fitting Type', GASKET: 'Gasket Type', LINE_BLANK:'Blank Type', SUPPORT: 'Support Type', REDUCER: 'Reducer Type', OLET: 'Olet Type' }[family]) ?? 'Type'; }
 function sortValues(a, b) {
   const [na, nb] = [parseNpsNumber(a), parseNpsNumber(b)];
