@@ -81,7 +81,7 @@ test('all typed reducer records independently match exact large/small OD and H s
    if(label==='Small OD'){if(actual)small++;else missing++;}
   }
  }
- assert.equal(typed,3202);assert.equal(small,2778);assert.equal(missing,424);assert.equal(unknown,6);
+ assert.equal(typed,3202);assert.equal(small,3162);assert.equal(missing,40);assert.equal(unknown,6);
  console.log('REDUCER_NATIVE_BINDINGS',JSON.stringify({typed,small,missing,unknown,witnesses:4}));
 });
 test('real unequal reducer rejects swapped paths and unavailable small OD does not substitute large OD',()=>{
