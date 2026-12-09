@@ -67,7 +67,7 @@ export function switchRouteSource(n3,sourceMode,extra={}){
  const saved=sourceEdits[sourceMode]??{},defaults={componentOverrides:{},arcDrafts:{},contacts:undefined,pressureSurfaces:[],caseNodeOverrides:{},selectedComponentId:null,selectedBoundaryNodeId:null,junctionEdits:[],historySteps:[],staticLoads:undefined,displayCaseId:undefined};
  const incoming=extra.editableGeometry?current:saved;
  for(const key of keys)if(!Object.hasOwn(defaults,key))defaults[key]=undefined;
- return {...defaults,...Object.fromEntries(keys.filter(k=>Object.hasOwn(incoming,k)).map(k=>[k,incoming[k]])),frameSettings:{...(incoming.frameSettings??n3.frameSettings),nodeOverrides:incoming.nodeOverrides??{}},sourceMode,sourceEdits,...extra};
+ return {...defaults,...Object.fromEntries(keys.filter(k=>Object.hasOwn(incoming,k)).map(k=>[k,incoming[k]])),frameSettings:{...(incoming.frameSettings??{}),nodeOverrides:incoming.nodeOverrides??{}},sourceMode,sourceEdits,...extra};
 }
 export function renderRouteEditor(n3,view=null){
  const g=n3.editableGeometry??{nodes:[],segments:[]},nodeIds=['',...g.nodes.map(n=>n.id)];
