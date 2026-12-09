@@ -10,16 +10,16 @@
 | Reviewed production HEAD | 16ced71164a9a247123c73b4160dc296392e8996 |
 | Main at reconciliation | 9422355d947ee552fdc33111f974080c7bbb8a39 |
 | PR status | OPEN DRAFT, unmerged |
-| Current HEAD | Documentation-only successor of 16ced711; exact SHA in Git history |
-| Current stage | E07–E08 M4 actual browser replay and export verification |
-| Last completed stage | E07–E08 M1–M3 implementation; M4 native numerical validation |
-| Engineering status | Spring candidate re-solve, resolved case ownership, all-family catalog, shared worker, sampled displacement, indexed sparse solver and explicit shared review modes implemented |
-| Validation status | 232/232 native on fb8b071 and 16ced711; 18/18 new tests, 24/24 native route comparisons, 3/3 scale benchmarks; Windows expanded replay outstanding |
-| Current limitation | Network owns arbitrary topology; shared reviewers read-only. Vendor spring selection, exact solid/swept clearance and shell/code compliance not claimed. Linked download timeout reproduced; export correction awaiting exact browser receipt. |
-| Exact next action | Inspect actual Windows jobs 148030948034/148030931661, 48 route receipts, two spring/edit/worker receipts and six-family live catalog. Correct any diagnostic failure. No merge. |
+| Current HEAD | Test synchronization / documentation successor of validated production 16ced711; exact SHA in Git history |
+| Current stage | E07–E08 production end-to-end push validated; parallel PR replay synchronization |
+| Last completed stage | M4 actual Windows six-family/four-workspace/two-viewport matrix and live catalog/worker validation |
+| Engineering status | E07–E08 production implemented and end-to-end push validated; no new solver |
+| Validation status | 16ced711: 232/232 native, 24/24 native route comparisons, 48/48 Windows push records, 2/2 spring, named-case and worker tests, live 9842-row catalog, 3/3 scale; parallel PR early UI assertion corrected |
+| Current limitation | Network owns arbitrary topology; Rack/Bundle read-only shared review. Vendor spring selection, exact solid/swept clearance and shell/code compliance not claimed. Parallel PR replay needs repeat; independent reviewer acceptance outstanding. |
+| Exact next action | Check synchronized PR and push replay receipts; independent OnBoard IR Stage 2 three-level review. No merge. |
 
 ### Handover in 60 seconds
-E07–E08 implemented at production 16ced711. 232/232 native regressions (15 critical and three general additions), all six frozen independent benchmark families across four native workspace identities (24 comparisons), three candidate spring rates, three clearance states, 100/1000/10000 full frames with 60,006 DOFs at largest scale. Earlier expanded actual browser replay passed B1 Network/Rack/Standalone and spring UI but failed fourth Linked download, despite non-gating job success. Native anchor and precise bound workspace identity correction committed; actual Windows logs pending. Do not count 48 browser receipts until observed. Main 9422355 unchanged, draft mergeable, no merge. Contributor self-review exposure disclosed; separate independent acceptance outstanding. Network edits arbitrary topology; Rack/Bundle read same revision. Next: verify browser matrix, then OnBoard IR independent review.
+E07–E08 production 16ced711 validated on exact push: 232/232 native tests, 24/24 native comparisons and 48/48 actual Windows Chromium signed/mass/displacement benchmark records (six models, four workspaces, two viewports), 2/2 spring, named case edits and worker supersession/cancellation, live catalog 9842 rows across six families and refresh invariant, three full sparse frame sizes up to 60,006 DOFs. Linked download failure corrected and all four desktop exports passed on both runs. Parallel PR stopped at immediate boundary-field assertion before scheduled rerender, while exact push completed. Test synchronization successor preserves assertion and physical expected value; repeat CI pending. No merge, Main 9422355. Independent acceptance outstanding; Network edits arbitrary geometry, Rack/Bundle review same revision.
 
 ## 1. Mission and Engineering Intent
 Preserve physical load ownership across Rack, Network and Simplified Analysis. Reuse linear static solver; preserve advanced existing capabilities. No Pipe Span or structural steel work, no merge, no invented engineering properties.
@@ -38,8 +38,8 @@ Preserve physical load ownership across Rack, Network and Simplified Analysis. R
 | E05 physical clearance | P1 | VALIDATED | E05 | Arc, taper, body envelope, solved geometry, indexed capsule parity |
 | E06 pressure extension screen | P1 | VALIDATED | E06 | Five pressure falsifiers; local-cylinder approximation only |
 | E07 spring re-solve / resolved case / deformed path | P0 | VALIDATED | M1–M2 native | Three rates, exact zero and ownership, analytical midpoint, three clearance states |
-| E08 catalog / worker / sparse lifecycle | P0 | IMPLEMENTED | M2–M3 | Native all-family plan, cache falsifiers, 3 full frame benchmarks; actual cancellation/catalog diagnostic pending |
-| E07–E08 browser application parity | P0 | IN_PROGRESS | M4 | 24/24 native comparisons; earlier actual 3/48 before Linked export timeout; corrected replay in CI |
+| E08 catalog / worker / sparse lifecycle | P0 | VALIDATED | M2–M4 push | Live 9842 rows, 2 worker receipts, 3 full frame benchmarks |
+| E07–E08 browser application parity | P0 | VALIDATED | M4 push | 48/48 actual; parallel PR synchronization correction and repeat outstanding |
 ## 3. Engineering Item Register
 | ID | Type | Priority | Status | Summary | Current PR? |
 |---|---|---|---|---|---|
@@ -47,13 +47,14 @@ Preserve physical load ownership across Rack, Network and Simplified Analysis. R
 | RISK-001 | Risk | P0 | INVESTIGATING | Exact-head CI not observed | Yes |
 | DEC-001 | Decision | P0 | ACCEPTED | Reuse existing solver; exclude steel and Span | Yes |
 | ISS-059 | Defect | P0 | VALIDATED | Captured boundary edit ownership, explicit zero and unchanged cases | Yes |
-| ISS-060 | Defect | P0 | IMPLEMENTED | Model-wide catalog ownership, live refresh verification pending | Yes |
-| ISS-061 | Defect | P0 | IMPLEMENTED | Shared worker lifecycle, native parity and actual cancellation pending | Yes |
+| ISS-060 | Defect | P0 | VALIDATED | 9842 live rows six families, refresh/selection invariant | Yes |
+| ISS-061 | Defect | P0 | VALIDATED | Actual shared reuse and two worker cancellation/restart receipts | Yes |
 | ISS-062 | Defect | P1 | VALIDATED | Beam midpoint overlay analytical comparison | Yes |
 | IMP-063 | Improvement | P0 | VALIDATED | Three candidate rates re-equilibrated; no vendor spring claim | Yes |
-| IMP-064 | Improvement | P0 | IN_PROGRESS | Six frozen benchmark families, 24 native comparisons; 48 browser receipts outstanding | Yes |
+| IMP-064 | Improvement | P0 | VALIDATED | Six frozen benchmark families, 24 native and 48 actual browser records | Yes |
 | IMP-065 | Improvement | P1 | VALIDATED | Indexed sparse queue and 3 actual full-frame scale runs | Yes |
-| ISS-066 | Defect | P0 | IMPLEMENTED | Linked native download correction, actual receipt pending | Yes |
+| ISS-066 | Defect | P0 | VALIDATED | Native download and exact identity: all 48 push, Linked passes both jobs | Yes |
+| ISS-067 | Test defect | P1 | IMPLEMENTED | Parallel PR immediate boundary-field assertion before scheduled render; synchronize actual selected controls/value and repeat | Yes |
 ### ISS-001
 Stage 1; loadCases.js merges raw load keys before solveSpatialFrame.js normalizes mx/rx aliases. A case mx may be shadowed by inherited rx, including explicit zero. Normalize each layer before merging; alternative of changing final alias priority fails reverse ownership. Validate both alias directions, zero, signed moments, and immutable inputs. Closure pending.
 
@@ -506,3 +507,6 @@ fb8b071: exact Ubuntu PR job 148029349605 native 232/232 (18 new E07/E08 tests) 
 
 ### M4 exact production native return
 16ced711 exact push Ubuntu 148030931885: 232/232 regression, all 18 additions; PR Ubuntu 148030948316 completed success. Push scales 62.45/567.77/2594.83 ms, largest 144.997 MB measured heap; fixed-fixed bay geometry, not universal arbitrary topology performance. PR run 48223976406 and push 48223971329 Windows diagnostics in progress. No claim of 48 browser passes, actual log receipts required. Next 1: 48 matrix receipts, two viewport spring studies, named-case edits and worker supersession/cancellation, six-family live catalog; prefer actual UI parity to another isolated numerical test. Next 2: independent OnBoard IR Stage 2 challenge against six models and three application levels (UI, source database, computation), 3 critical + 2 general falsifiers, repeat scale benchmark on two independent geometries. Prefer independent validation to adding unnecessary physics. No merge.
+
+### M4 actual Windows return and synchronized replay
+Exact production 16ced711 push [job 148030931661](https://github.com/reallakshman19/PipeComponentData/actions/runs/48223971329/job/148030931661): 48/48 E07 APP receipts; six per workspace per viewport 1440 and 412; all eight routes of prior diagnostic also ran. E07 SPRING 2/2, E07 CASE EDIT 2/2, E08 WORKER 2/2 (only latest notification, force and restart -1000 N). E08 CATALOG live 9842 rows (FITTING 4384, FLANGE 898, OLET 140, PIPE 489, REDUCER 3208, VALVE 723); no issues, selection invariant, explicit refresh same total. Artifact 16247720040. Parallel PR 148030948034: former Linked timeout resolved, 4/4 B1 desktop exports and spring passed, then immediate x input read '' vs 1000 after selecting case/node. Exact push passed same edits at both viewport sizes. Test now waits for actual B/BENCH and rendered 1000 value before performing unchanged explicit-zero assertion and export. No numerical tolerance or qualification changed, no production change in synchronization successor. Repeat exact CI scheduled. No merge.

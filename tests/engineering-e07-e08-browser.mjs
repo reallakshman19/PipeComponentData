@@ -25,7 +25,8 @@ try{for(const viewport of [{width:1440,height:1000},{width:412,height:915}]){
   if(b.id==='B1'){
    await navigate(page,'3D Stress & Network');await page.locator('[data-static-pending="false"]').waitFor({timeout:60000});
    const boundary=page.locator('details[data-n3-section="boundaries"]');if(!await boundary.evaluate(n=>n.open))await boundary.locator('summary').click();
-   await boundary.locator('[data-n3-boundary-node]').selectOption('B');await boundary.locator('[data-n3-boundary-case]').selectOption('BENCH');
+   await boundary.locator('[data-n3-boundary-node]').selectOption('B');await page.waitForFunction(()=>document.querySelector('[data-n3-boundary-node]')?.value==='B'&&document.querySelector('[data-n3-boundary-case]')?.isConnected);
+   await boundary.locator('[data-n3-boundary-case]').selectOption('BENCH');await page.waitForFunction(()=>document.querySelector('[data-n3-boundary-node]')?.value==='B'&&document.querySelector('[data-n3-boundary-case]')?.value==='BENCH'&&document.querySelector('[data-n3-load="x"]')?.value==='1000',null,{timeout:30000});
    const x=boundary.locator('[data-n3-load="x"]');assert.equal(await x.inputValue(),'1000');await x.fill('0');await x.press('Tab');
    await page.waitForFunction(()=>document.querySelector('[data-static-execution]')?.dataset.staticPending==='false'&&document.querySelector('[data-n3-load="x"]')?.value==='0',null,{timeout:60000});
    const changed=await record(page,'E07-case-edit-'+viewport.width);assert.ok(changed.projectRevision>0);near(changed.result.results.cases.BENCH.frame.results.nodeResults.A.reaction[0],0,'edited x');near(changed.result.results.cases.BENCH.frame.results.nodeResults.A.reaction[1],-2000,'untouched y');assert.equal(changed.result.results.cases.COLD.effectiveSettings.nodeOverrides.B.loads.z,-1000);console.log('E07 CASE EDIT '+viewport.width+' PASS');
