@@ -13,6 +13,8 @@ import { refreshNativeDimensionLayout } from './nativeDimensionLayout.js';
 import { addSourceBoundDimensions } from './sourceBoundDimensions.js';
 import { renderSvgPreview } from './inspector.js';
 import { hasSvgRenderer, resolveSvgKey } from './registry.js';
+import { attachSelectedDrawingIdentity } from './selectedDrawingIdentity.js';
+const mountOwners = new WeakMap();
 
 const SECTION_SOURCE_CODES = new Set(['Pipe1', 'Gflt1']);
 
@@ -20,9 +22,14 @@ export { getDxfSymbolKey, loadDxfSymbolManifest, resolveDxfSymbolForComponent };
 
 export async function mountDxfSymbolSvg(row, container) {
   if (!container) return { status: 'SVG_NOT_AVAILABLE', reason: 'No SVG host supplied', symbol: null };
+  const owner = {};
+  mountOwners.set(container, owner);
+  const current = () => container.isConnected && mountOwners.get(container) === owner;
+  const superseded = () => ({status:'SUPERSEDED',renderMode:'superseded',symbol:null});
   let result;
   try {
     result = await resolveDxfSymbolForComponent(row);
+    if (!current()) return superseded();
     if (result.status !== 'OK') {
       clearDimensionCallouts(container);
       clearDimensionCalloutDiagnostics(container);
@@ -50,12 +57,13 @@ export async function mountDxfSymbolSvg(row, container) {
       addSourceBoundDimensions(svgNode, result.sourceCode, slotPopulation);
       if (!svgNode.hasAttribute('data-original-dxf')) tightenViewBox(svgNode);
     }
-    if (!container.isConnected) return {...result,renderMode:'superseded',slotPopulation};
+    if (!current()) return superseded();
     const viewport = sourceViewport(svgNode);
     viewport.__pipeToolsNativeOnly = true; // All unbound DB facts belong in the separate specification dock, not on invented arrows.
     const mode = isSection ? 'source-dimensioned section' : result.symbol.referenceOnly ? 'reference drawing · NTS' : 'source dimensions · NTS';
     mountMetaAndViewport(container, viewport, metaNode(result, mode));
     includeNativeLabelBounds(svgNode);
+    attachSelectedDrawingIdentity(svgNode,row,mode);
     const sheet=svgNode.viewBox?.baseVal;
     if(sheet?.width>0&&sheet?.height>0)container.style.setProperty('--native-drawing-aspect',sheet.width+' / '+sheet.height);
     else container.style.removeProperty('--native-drawing-aspect');
@@ -68,6 +76,7 @@ export async function mountDxfSymbolSvg(row, container) {
     scheduleStoredOffset(container, result);
     return { ...result, renderMode: isSection ? 'source-dimensioned-section' : 'inline', slotPopulation };
   } catch (error) {
+    if (!current()) return superseded();
     // An unlabelled original can be opened via source link; never substitute an inaccurate schematic on render failure.
     clearDimensionCallouts(container);
     clearDimensionCalloutDiagnostics(container);
@@ -243,6 +252,7 @@ function mountSchematicFallback(row, container) {
   const svg = wrap.querySelector?.('svg');
   if (!svg) return null;
   svg.classList?.add('pipespec-schematic-svg');
+  attachSelectedDrawingIdentity(svg,row,'Schematic · NTS');
   const meta = document.createElement('div');
   meta.className = 'source-svg-meta';
   meta.textContent = `Schematic SVG · ${row.componentType || 'COMPONENT'} · ${row.subtype || key}`;
