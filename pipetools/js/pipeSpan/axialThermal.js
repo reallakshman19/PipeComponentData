@@ -1,4 +1,5 @@
-import {geometryAt} from './sectionRecovery.js';
+import {geometryAt,recoverCombinedTaperStations} from './sectionRecovery.js';
+import {axialCompliance,sectionAreaAt} from './sectionProperties.js';
 import {interpolateMaterialTable} from '../../../src/engine/props/materialProps.js';
 import {spanMaterialCurveKey} from './engineeringBasis.js';
 import {materialTable} from './materialSnapshot.js';
@@ -22,7 +23,7 @@ function thermalSection(s){
 }
 // Straight, linear-elastic axial compatibility only. No assumed axial restraint,
 // friction, pressure thrust, geometric-stiffness coupling or buckling solution.
-// Each reducer cell uses its actual effective midpoint area, as for gravity EI.
+// Axial compliance integrates the linear effective annulus; gravity EI remains piecewise constant.
 export function analyzeAxialThermal(input,model,gravity,stress){
   const mode=input.thermalAxialMode??'OFF';
   if(mode==='OFF')return off();
@@ -38,7 +39,10 @@ export function analyzeAxialThermal(input,model,gravity,stress){
     const cuts=[s.startMm,...fixed.map(x=>x.chainageMm).filter(x=>x>s.startMm&&x<s.endMm),s.endMm];
     for(let i=1;i<cuts.length;i++){
       const startMm=cuts[i-1],endMm=cuts[i],L=endMm-startMm;
-      cells.push({sectionId:s.id,startMm,endMm,...th,freeExpansionMm:th.strain*L,complianceMmPerN:L/th.EA_N,axialForceN:0});
+      const compliance=axialCompliance(s,startMm,endMm,th.E_MPa);
+      if(!(compliance>0&&Number.isFinite(compliance))){errors.push(s.id+': axial interval compliance unavailable.');continue;}
+      const areaStartMm2=sectionAreaAt(s,startMm),areaEndMm2=sectionAreaAt(s,endMm),areaMm2=Math.min(areaStartMm2,areaEndMm2);
+      cells.push({sectionId:s.id,startMm,endMm,...th,areaMm2,EA_N:th.E_MPa*areaMm2,areaStartMm2,areaEndMm2,axialStressStationMm:areaStartMm2<=areaEndMm2?startMm:endMm,complianceBasis:'INTEGRATED_LINEAR_ANNULUS',freeExpansionMm:th.strain*L,complianceMmPerN:compliance,axialForceN:0});
     }
   }
   if(errors.length)return undefinedResult(errors);
@@ -58,13 +62,18 @@ export function analyzeAxialThermal(input,model,gravity,stress){
     for(const c of cells){
       const s=model.sections.find(s=>s.id===c.sectionId);
       const stations=stress.stations.filter(p=>p.sectionId===c.sectionId&&p.chainageMm>=c.startMm&&p.chainageMm<=c.endMm);
+      if(s.kind==='REDUCER')for(const el of gravity.memberResults){
+        if((el.startMm+el.endMm)/2<s.startMm||(el.startMm+el.endMm)/2>=s.endMm)continue;
+        const lo=Math.max(c.startMm,el.startMm),hi=Math.min(c.endMm,el.endMm);
+        stations.push(...recoverCombinedTaperStations(s,el,lo,hi,c.axialForceN));
+      }
       for(const x of [c.startMm,c.endMm]){
         const el=gravity.memberResults.find(e=>x>=e.startMm&&x<=e.endMm&&(e.startMm+e.endMm)/2>=s.startMm&&(e.startMm+e.endMm)/2<s.endMm);
         if(el){const p=el.displacementPolynomial,z=x-el.startMm;stations.push({chainageMm:x,stressMPa:el.EI_Nmm2*(2*p[2]+6*p[3]*z+12*p[4]*z*z)/(s.kind==='REDUCER'?geometryAt(s,x).Z_mm3:s.sectionModulusMm3)});}
       }
       for(const st of stations){
-        const top=c.axialStressMPa+st.stressMPa,bottom=c.axialStressMPa-st.stressMPa,value=Math.max(Math.abs(top),Math.abs(bottom));
-        if(!peakCombined||value>peakCombined.absoluteMPa)peakCombined={sectionId:c.sectionId,chainageMm:st.chainageMm,topMPa:top,bottomMPa:bottom,absoluteMPa:value,axialMPa:c.axialStressMPa,bendingMPa:st.stressMPa};
+        const axialMPa=c.axialForceN/sectionAreaAt(s,st.chainageMm),top=axialMPa+st.stressMPa,bottom=axialMPa-st.stressMPa,value=Math.max(Math.abs(top),Math.abs(bottom));
+        if(!peakCombined||value>peakCombined.absoluteMPa)peakCombined={sectionId:c.sectionId,chainageMm:st.chainageMm,topMPa:top,bottomMPa:bottom,absoluteMPa:value,axialMPa,bendingMPa:st.stressMPa};
       }
     }
   }
@@ -73,5 +82,5 @@ export function analyzeAxialThermal(input,model,gravity,stress){
   if(cells.some(c=>c.axialForceN<0))warnings.push('Thermal compression: axial elastic estimate only; buckling and geometric-stiffness effects are not evaluated.');
   if(limit!==null&&!(limit>0))warnings.push('Combined normal stress limit must be positive when entered.');
   if(combinedExceeds)warnings.push('Selected combined normal stress limit exceeded.');
-  return {status:'CALCULATED',mode,originMm:origin,cells,reactions,peakAxialStressMPa:peakAxial.axialStressMPa,peakCombined,combinedLimitMPa:limit,combinedExceeds:!!combinedExceeds,freeExpansionMm:cells.reduce((n,c)=>n+c.freeExpansionMm,0),endDisplacementMm:cells.at(-1).endDisplacementMm,forceResidualN:reactions.reduce((n,s)=>n+s.axialReactionN,0),maxRestraintDisplacementMm:reactions.reduce((n,s)=>Math.max(n,Math.abs(s.displacementMm)),0),warnings};
+  return {status:'CALCULATED',mode,originMm:origin,cells,reactions,peakAxialStressMPa:peakAxial.axialStressMPa,peakAxialStationMm:peakAxial.axialStressStationMm,peakCombined,combinedLimitMPa:limit,combinedExceeds:!!combinedExceeds,freeExpansionMm:cells.reduce((n,c)=>n+c.freeExpansionMm,0),endDisplacementMm:cells.at(-1).endDisplacementMm,forceResidualN:reactions.reduce((n,s)=>n+s.axialReactionN,0),maxRestraintDisplacementMm:reactions.reduce((n,s)=>Math.max(n,Math.abs(s.displacementMm)),0),warnings};
 }

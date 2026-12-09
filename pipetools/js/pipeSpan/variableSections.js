@@ -1,3 +1,4 @@
+import {integrateSectionWeight,contactSectionAt} from './sectionProperties.js';
 import {geometryAt,recoverTaperStations} from './sectionRecovery.js';
 import {normalizeIdentities,identityNotice} from './physicalIdentity.js';
 import {spanNumeric,sectionInput,resolveReducerEndpoints} from './sectionGeometryInput.js';
@@ -65,13 +66,13 @@ export function buildVariableSections(input,base,bays,endMm,assets={}){
     const e=rc.engineering,componentZone=stiffness.zones.find(z=>mid>=z.startMm&&mid<z.endMm);
     // Linear D and wall yield quadratic annular areas; Simpson integrates weight
     // exactly over each taper cell. Constant EI and uniform cell load are approximations; stress uses station geometry.
-    const weight=(ra.engineering.totalWeightNPerM+4*e.totalWeightNPerM+rb.engineering.totalWeightNPerM)/6;
-    sections.push({id:'SEG'+i,physicalUid:record?.physicalUid??'BASE_PIPE',recordIndex:record?.index??null,kind:record?.kind??'PIPE',startMm:a,endMm:b,factor,
+    const section={id:'SEG'+i,physicalUid:record?.physicalUid??'BASE_PIPE',recordIndex:record?.index??null,kind:record?.kind??'PIPE',startMm:a,endMm:b,factor,
       odMm:rc.row.odMm,wallMm:rc.row.thicknessMm,effectiveWallMm:e.effectiveWallMm,insulationMm:rc.row.insulationMm,
       startOdMm:ra.row.odMm,endOdMm:rb.row.odMm,sectionModulusMm3:e.sectionModulusMm3,EI_Nmm2:componentZone?.EI_Nmm2??e.E*e.momentOfInertiaMm4*factor,
       stiffnessBasis:componentZone?'COMPONENT_USER_EI':'PIPE_SECTION',stiffnessSource:componentZone?.source??null,stiffnessComponentIndex:componentZone?.componentIndex??null,stiffnessComponentUid:componentZone?componentRecords.rows[componentZone.componentIndex]?.physicalUid??null:null,
-      weightNPerM:weight,forceN:weight*(b-a)/1000,allowableStressMPa:rc.constants.allowableStressNmm2,
-      material:rc.input.material,sourceId:record?.endpointSourceIds?.filter(Boolean).join(' → ')||rc.row.sourceId||null,geometryBasis:record?.endpointSourceIds?'DB_ENDPOINTS':e.geometryBasis,calculation:rc,startCalculation:ra,endCalculation:rb});
+      allowableStressMPa:rc.constants.allowableStressNmm2,
+      material:rc.input.material,sourceId:record?.endpointSourceIds?.filter(Boolean).join(' → ')||rc.row.sourceId||null,geometryBasis:record?.endpointSourceIds?'DB_ENDPOINTS':e.geometryBasis,calculation:rc,startCalculation:ra,endCalculation:rb};
+    section.forceN=integrateSectionWeight(section,a,b);section.weightNPerM=section.forceN*1000/(b-a);sections.push(section);
   }
   if(intervals.some(r=>r.kind==='REDUCER'))notices.push('Concentric reducer: piecewise Euler–Bernoulli approximation, Simpson-integrated gravity mass; stress recovered at nominal taper critical stations; verify beam deflection/moment convergence by refining mesh. No local reducer SIF or shell stress.');
   if(bays.some(b=>b.factor!==1))notices.push('EI multipliers change stiffness only, not section modulus or weight. Enter actual section geometry for stress recovery.');
@@ -112,7 +113,7 @@ export function buildComponentLoads(records,sections,endMm,assets={}){
       for(const s of sections){
         const lo=Math.max(a,s.startMm),hi=Math.min(b,s.endMm);
         if(hi<=lo)continue;
-        const forceN=-s.weightNPerM*(hi-lo)/1000;
+        const forceN=-integrateSectionWeight(s,lo,hi);
         loads.push({startMm:lo,endMm:hi,forceN,componentIndex:i,componentUid:r.physicalUid,kind:'REMOVED_PIPE'});
         removedN-=forceN;covered+=hi-lo;
       }
@@ -145,14 +146,14 @@ export function recoverSupportBearing(model,support,reactionN){
   if(!adjacent.length)return null;
   const specified=['bearingLengthMm','bearingWidthMm','bearingAllowableMPa'].filter(k=>support[k]!=null);
   if(specified.some(k=>!(Number.isFinite(support[k])&&support[k]>0)))return {stressMPa:null,allowableMPa:null,utilization:null,warning:'Enter positive support-specific bearing dimensions and allowable stress.'};
-  const values=adjacent.map(s=>{const c=support.chainageMm===s.startMm?s.startCalculation:support.chainageMm===s.endMm?s.endCalculation:s.calculation;
+  const values=adjacent.map(s=>{const c=contactSectionAt(s,support.chainageMm);
     const lengthMm=support.bearingLengthMm??c.constants.bearingLengthMm,widthMm=support.bearingWidthMm??c.constants.bearingBaseMmFor42In*c.row.odMm/c.constants.bearingBaseOdMm;
     const allowableMPa=support.bearingAllowableMPa??c.constants.allowableIndentationStressNmm2,stressMPa=supportBearingStressMPa(reactionN,c.row,c,{lengthMm,widthMm});
-    return {sectionId:s.id,stressMPa,allowableMPa,utilization:Number.isFinite(stressMPa)&&allowableMPa>0?stressMPa/allowableMPa:null,lengthMm,widthMm,lengthBasis:support.bearingLengthMm!=null?'SUPPORT':'SECTION_REFERENCE',widthBasis:support.bearingWidthMm!=null?'SUPPORT':'OD_SCALED_REFERENCE',allowableBasis:support.bearingAllowableMPa!=null?'SUPPORT':'SECTION_REFERENCE'};});
+    return {sectionId:s.id,odMm:c.row.odMm,wallMm:c.row.thicknessMm,effectiveWallMm:c.engineering.effectiveWallMm,stressMPa,allowableMPa,utilization:Number.isFinite(stressMPa)&&allowableMPa>0?stressMPa/allowableMPa:null,lengthMm,widthMm,lengthBasis:support.bearingLengthMm!=null?'SUPPORT':'SECTION_REFERENCE',widthBasis:support.bearingWidthMm!=null?'SUPPORT':'OD_SCALED_REFERENCE',allowableBasis:support.bearingAllowableMPa!=null?'SUPPORT':'SECTION_REFERENCE'};});
   // At a diameter/material transition the contact-side geometry is not known.
   // Report both sides and use the worst utilization as an explicitly conservative screen.
   const valid=values.filter(v=>Number.isFinite(v.utilization));
   if(!valid.length)return {stressMPa:null,allowableMPa:null,utilization:null,adjacent:values,warning:'Bearing estimate unavailable for the declared contact.'};
   const worst=valid.reduce((a,b)=>b.utilization>a.utilization?b:a);
-  return {...worst,adjacent:values,transition:adjacent.length>1&&adjacent.some(s=>s.odMm!==adjacent[0].odMm||s.effectiveWallMm!==adjacent[0].effectiveWallMm)};
+  return {...worst,adjacent:values,transition:values.length>1&&values.some(s=>Math.abs(s.odMm-values[0].odMm)>1e-8||Math.abs(s.effectiveWallMm-values[0].effectiveWallMm)>1e-8)};
 }

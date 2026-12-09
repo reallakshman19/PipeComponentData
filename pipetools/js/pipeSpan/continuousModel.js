@@ -1,3 +1,4 @@
+import {sectionGravityLoads} from './sectionProperties.js';
 import {rackLineSource} from './rackSpanExchange.js';
 import {resolveDistributedLoads} from './distributedLoads.js';
 import {resolveMaterialTableKey} from '../../../src/engine/props/materialProps.js';
@@ -72,10 +73,10 @@ export function buildContinuousSpanModel(input={},result={},assets={}){
   const variable=geometryValid?buildVariableSections(input,result,bays,endMm,assets):{sections:[],errors:[],notices:[]};
   const sections=variable.sections;
   warnings.push(...variable.errors);notices.push(...variable.notices);
-  for(const s of sections)loads.push({startMm:s.startMm,endMm:s.endMm,forceN:s.forceN,massKg:s.forceN/9.81,massOwnership:'PIPE_AND_ATTACHED_WEIGHT',sectionId:s.id});
   const gravityCase=input.gravityCase??'OPERATING';
   const records=normalizeIdentities(Array.isArray(input.componentLoads)?input.componentLoads:[],'component').rows.map(c=>c.massMode==='REPLACE'&&gravityCase!=='OPERATING'?{...c,massKg:c[gravityCase==='HYDROTEST'?'hydrotestMassKg':'emptyMassKg']??null}:c);
   const component=buildComponentLoads(records,sections,endMm,assets);
+  loads.push(...sectionGravityLoads(sections,component.loads));
   loads.push(...component.loads.map(l=>l.chainageMm==null?{...l,massKg:l.forceN/9.81,massOwnership:'REMOVED_PIPE_MASS'}:l));warnings.push(...component.errors);notices.push(...component.notices);
   const distributed=resolveDistributedLoads(input.distributedLoads??[],endMm,gravityCase);
   loads.push(...distributed.loads);notices.push(...distributed.warnings);

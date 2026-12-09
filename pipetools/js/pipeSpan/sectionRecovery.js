@@ -47,3 +47,16 @@ export function fitStationPositions(s,lo,hi,spanM){
  if(a!==b)for(const D of ds){const t=(D-a)/(b-a);if(t>0&&t<1){const x=lo+(hi-lo)*t,eps=Math.max(1e-8,(hi-lo)*1e-9);points.push(x,Math.max(lo,x-eps),Math.min(hi,x+eps));}}
  return [...new Set(points)].sort((a,b)=>a-b);
 }
+
+// Exact critical stations of N/A(x) +/- M(x)/Z(x) for the solved quadratic
+// moment field, restricted to the axial cell and beam member intersection.
+export function recoverCombinedTaperStations(s,el,lo,hi,N){
+ if(!(hi>lo)||s.kind!=='REDUCER')return [];
+ const a=geometryAt(s,lo),b=geometryAt(s,hi),D=[a.odMm,b.odMm-a.odMm],di=[a.odMm-2*a.effectiveWallMm,b.odMm-2*b.effectiveWallMm-(a.odMm-2*a.effectiveWallMm)];
+ const add=(a,b)=>Array.from({length:Math.max(a.length,b.length)},(_,i)=>(a[i]??0)+(b[i]??0));
+ const scale=(a,k)=>a.map(v=>v*k),den=sub(power4(D),power4(di)),L=hi-lo,z=lo-el.startMm,p=el.displacementPolynomial;
+ const moment=scale([2*p[2]+6*p[3]*z+12*p[4]*z*z,(6*p[3]+24*p[4]*z)*L,12*p[4]*L*L],el.EI_Nmm2);
+ const axial=scale(add(mul(D,D),mul(di,di)),4*N/Math.PI),bend=scale(mul(moment,D),32/Math.PI);
+ const ts=[0,1];for(const sign of [-1,1]){const num=add(axial,scale(bend,sign));ts.push(...roots01(sub(mul(derivative(num),den),mul(num,derivative(den)))));}
+ return [...new Set(ts)].sort((a,b)=>a-b).map(t=>{const chainageMm=lo+t*L,g=geometryAt(s,chainageMm);return {chainageMm,stressMPa:evalPoly(moment,t)/g.Z_mm3};});
+}
