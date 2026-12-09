@@ -15,11 +15,18 @@ const checks={
  NOZZLE_ALLOWABLE:r=>text(r.equipmentIdentity)&&text(r.connectionIdentity)&&['max','linear','srss'].includes(r.interactionMethod)&&object(r.allowables)&&loads.every(k=>limit(r.allowables[k])),
  PIPE_SECTION:r=>text(r.identity)&&section(r)
 };
-export function validateAuxiliaryData(data){
- if(!object(data)||!text(data.revision)||!Array.isArray(data.records))return ['Expected auxiliaryData with revision and records array'];
- const seen=new Set(),issues=[];for(const r of data.records){if(!object(r)||!text(r.id)||seen.has(r.id)||!text(r.source)||!text(r.locator)||!Object.hasOwn(checks,r.family)||!checks[r.family](r))issues.push('Invalid or duplicate auxiliary record '+String(r?.id??''));if(r?.id)seen.add(r.id);}return issues;
+function inspectAuxiliaryData(data){
+ const records=new Map(),issues=[],counts=new Map();
+ if(!object(data)||!text(data.revision)||!Array.isArray(data.records))return {records,issues:['Expected auxiliaryData with revision and records array']};
+ for(const r of data.records)if(text(r?.id))counts.set(r.id,(counts.get(r.id)??0)+1);
+ for(const r of data.records){
+  if(!object(r)||!text(r.id)||counts.get(r.id)!==1||!text(r.source)||!text(r.locator)||!Object.hasOwn(checks,r.family)||!checks[r.family](r)){issues.push('Invalid or duplicate auxiliary record '+String(r?.id??''));continue;}
+  records.set(r.id,r);
+ }
+ return {records,issues};
 }
-export function auxiliaryIndex(data){if(!data)return {records:new Map(),issues:[]};const issues=validateAuxiliaryData(data);return {records:new Map(issues.length?[]:data.records.map(r=>[r.id,r])),issues};}
+export function validateAuxiliaryData(data){return inspectAuxiliaryData(data).issues;}
+export function auxiliaryIndex(data){return data?inspectAuxiliaryData(data):{records:new Map(),issues:[]};}
 const stamp=(r,revision)=>({id:r.id,family:r.family,source:r.source,locator:r.locator,revision});
 function select(index,id,family,warn){if(!present(id))return null;const r=index.records.get(id);if(!r||r.family!==family){warn('Exact '+family+' source '+id+' unavailable or wrong family; explicit/known inputs retained.');return null;}return r;}
 function dims(s){const m=s.meta??{};return {odMm:m.pipe?.od_mm??m.od_mm??s.diameter,wallMm:m.pipe?.wall_mm??m.wall_mm??s.thickness};}

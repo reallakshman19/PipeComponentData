@@ -1,3 +1,4 @@
+import {formatKnownValue} from '../../../src/engine/frame/resultMeaning.js';
 import {staticMethodOptions,staticMethodDescription} from '../common/analysisMethodView.js';
 import {rackLineCaseSpec} from '../../../src/engine/rack/caseSelection.js';
 import {SUPPORT_PRESETS} from '../../../src/engine/frame/supportPresets.js';
@@ -29,9 +30,11 @@ export function renderStructural3dToolbar(sd, structRes) {
     : [{ id: 'B1', spanFt: sd.globalSettings?.anchorDistanceFt ?? 200, centerFraction: 0.5 }];
   const r = structRes?.results || {};
   const bayChips = bays.map((b, idx) => `<label class="sd-inline-lbl">${esc(b.id)} Span(ft)<input type="number" min="10" step="10" class="sd-in-xs" data-sd-bay-span="${idx}" value="${esc(b.spanFt)}" /></label>${bays.length > 1 ? `<button type="button" class="sd-mini-btn" data-sd-bay-del="${idx}" title="Remove bay">×</button>` : ''}`).join('');
-  const massTxt = Number.isFinite(r.totalMassKg) ? `${r.totalMassKg.toFixed(0)} kg` : '—';
-  const fzTxt = Array.isArray(r.totalSupportForceN) ? `${r.totalSupportForceN[2].toFixed(0)} N` : '—';
-  const resMax = structRes?.residualMetrics?.freeResidualMax ?? 0;
+  const meaning=r.resultMeaning;
+  const massTxt=formatKnownValue(meaning?.mass.knownMassKg??r.totalMassKg,meaning?.mass.state,'kg');
+  const fzTxt=formatKnownValue(meaning?.support.knownForceN?.[2]??r.totalSupportForceN?.[2],meaning?.support.state,'N');
+  const resMax=meaning?.residual.value??structRes?.residualMetrics?.freeResidualMax;
+  const residualTxt=Number.isFinite(resMax)?resMax.toExponential(2)+(meaning?.residual.state==='COMPLETE'?'':' (available lines only)'):'Unavailable';
   return `<div class="sd-loop-bar">
     <label>Analysis method <select data-rack-static-method>${staticMethodOptions(sd.globalSettings?.frameSettings?.staticAnalysisMethod)}</select></label><p class="muted">${staticMethodDescription(sd.globalSettings?.frameSettings?.staticAnalysisMethod)}${Object.keys(r.frameResults??{}).length?' · Solved lines: '+esc([...new Set(Object.values(r.frameResults).map(f=>f.methodId))].join(' / ')):''}</p>
     <span class="chip">Flange envelope: ${Number.isFinite(r.envelope?.requiredCenteredWidthMm)?r.envelope.requiredCenteredWidthMm.toFixed(0)+' mm':'—'}</span>
@@ -40,7 +43,7 @@ export function renderStructural3dToolbar(sd, structRes) {
     ${bays.map((b,i)=>`<label class="sd-inline-lbl">${esc(b.id)} support stations (ft from bay start)<input data-rack-stations="${i}" value="${esc(Array.isArray(b.supportStationsFt)?(b.supportStationsFt.length?b.supportStationsFt.join(', '):'none'):'')}" placeholder="Legacy generated" title="Comma-separated offsets; type none for no interior supports" /></label>`).join('')}<span class="muted">Use actual support offsets; blank retains legacy generation, none removes interior supports.</span>
     <button type="button" class="sd-mini-btn" data-sd-action="add-bay">+ Bay</button>
     <div class="sd-loop-editor">
-      <span class="sd-loop-meta">Total Mass: <strong>${esc(massTxt)}</strong> · Vertical Reaction ΣR<sub>z</sub>: <strong>${esc(fzTxt)}</strong> · Max Free Residual: <strong>${resMax.toExponential(2)}</strong></span>
+      <span class="sd-loop-meta">Physical mass: <strong>${esc(massTxt)}</strong> · Mapped vertical reaction ΣR<sub>z</sub>: <strong>${esc(fzTxt)}</strong> · Max Free Residual: <strong>${esc(residualTxt)}</strong></span>
     </div>
   </div>`;
 }
@@ -109,7 +112,7 @@ export function renderStructural3dStage(sd, structRes) {
     <td class="mono">${(g.pipeOnRackMomentNmm??g.momentNmm.map(v=>-v)).map((v) => (v / 1000).toFixed(0)).join(' / ')}</td>
   </tr>`).join('');
 
-  const caseRows=Object.values(r.caseSet?.cases??{}).flatMap(c=>Object.entries(c.lineSummary).map(([id,l])=>`<tr><td>${esc(c.id)}</td><td>${esc(id)}</td><td>${esc(l.status)}</td><td>${Number.isFinite(l.massKg)?l.massKg.toFixed(1):'—'}</td><td>${Number.isFinite(l.peakNominalStressMPa)?l.peakNominalStressMPa.toFixed(2):'—'}</td><td>${Number.isFinite(l.firstFrequencyHz)?l.firstFrequencyHz.toFixed(3):'—'}</td></tr>`)).join('');
+  const caseRows=Object.values(r.caseSet?.cases??{}).flatMap(c=>Object.entries(c.lineSummary).map(([id,l])=>`<tr><td>${esc(c.id)}</td><td>${esc(id)}</td><td>${esc(l.status)}</td><td>${esc(formatKnownValue(l.massCoverage?.knownMassKg??l.massKg,l.massCoverage?.state,'kg',1))}</td><td>${Number.isFinite(l.peakNominalStressMPa)?l.peakNominalStressMPa.toFixed(2):'—'}</td><td>${Number.isFinite(l.firstFrequencyHz)?l.firstFrequencyHz.toFixed(3):'—'}</td></tr>`)).join('');
   const envelopeRows=Object.values(r.caseSet?.supportEnvelope??{}).map(g=>`<tr><td>${esc(g.id)}</td><td>${g.force.map(v=>v?esc(v.value.toFixed(1)+' ('+v.caseId+')'):'—').join(' / ')}</td><td>${g.moment.map(v=>v?esc((v.value/1000).toFixed(1)+' ('+v.caseId+')'):'—').join(' / ')}</td></tr>`).join('');
   const signedRows=(r.signedSupportExtrema??[]).flatMap(g=>Object.entries(g.axes).flatMap(([axis,v])=>['min','max'].flatMap(k=>{const e=v[k];return e?[`<tr><td>${esc(g.id)}</td><td>${axis} ${k}</td><td>${e.value.toFixed(3)}</td><td>${esc(e.case.caseId)}</td><td>${e.case.forceN.map(x=>x.toFixed(2)).join(' / ')}</td><td>${e.case.momentNmm.map(x=>x.toFixed(2)).join(' / ')}</td></tr>`]:[];}))).join('');
   const caseClearanceRows=(r.caseSet?.clearanceEnvelope??[]).map(p=>`<tr><td>${esc(p.a)} / ${esc(p.b)}</td><td>${esc(p.caseId)}</td><td>${p.minimumClearanceMm.toFixed(2)}</td></tr>`).join('');

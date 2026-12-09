@@ -21,5 +21,5 @@ export function physicalRange(definition,cases,sources=[],baseSettings={}){
   let codeStress=null;try{codeStress=source?physicalCodeAssessment({record:h,coldRecord:c,source,settings,coldSettings:cases[definition.from]?.effectiveSettings,category:'DISPLACEMENT_RANGE',definition,complete:a.status==='CALCULATED'&&b.status==='CALCULATED'&&!a.results.missingThermalMembers?.length&&!b.results.missingThermalMembers?.length}):null;}catch(e){warnings.push(id+': optional code range assessment unavailable: '+e.message);}
   records[id]={stations,stressMPa:peak.length?Math.max(...peak):null,ratio:null,codeStress,status:codeStress?.status??'PARTIAL',basis:'SAMPLED_SIGNED_FORCE_RANGE_NOMINAL_VM'};
  }
- return {id:definition.id,from:definition.from,to:definition.to,status:'PARTIAL',members:records,warnings:[...warnings,'Nominal range and optional edition-specific equation are separate; numerical extrema are not certified bounds.']};
+ return {id:definition.id,from:definition.from,to:definition.to,status:Object.values(records).some(m=>m.status==='FAILED')?'FAILED':'PARTIAL',members:records,warnings:[...warnings,'Nominal range and optional edition-specific equation are separate; numerical extrema are not certified bounds.']};
 }

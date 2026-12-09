@@ -1,4 +1,5 @@
 // Canonical project adapter. No call to frame assembly or mesh generation.
+import {physicalMassCoverage,summarizeAssessments} from '../frame/resultMeaning.js';
 import {solveFlexibility} from './solveFlexibility.js';
 import {physicalPath,physicalSection} from './physicalMember.js';
 import {add,sub,scale,cross,finite} from './vector.js';
@@ -82,7 +83,7 @@ export function compileCanonicalFlexibility(geometry,settings={}){
    if(fluid===null&&input.fluid.value!==0)warn(s.id,'Rigid fluid mass unavailable; known loads only.');
    if(input.thickness.value!==0)warn(s.id,'Rigid insulation mass unavailable unless separately represented.');
    const total=(dry??0)+(fluid??0);if(!Number.isFinite(total)||total<0)throw Error(s.id+': invalid rigid mass');
-   mass={steelKg:dry,fluidKg:fluid,insKg:null,totalKg:total};
+   mass={steelKg:dry,fluidKg:fluid??(input.fluid.value===0?0:null),insKg:input.thickness.value===0?0:null,totalKg:total};
    const f=center?.fraction??settings.rigidMassCenterFraction??.5,offset=center?.offset??[0,0,0];
    if(!center)warn(s.id,'Rigid COG fraction '+f+' is a configurable screening assumption.');
    const force=scale(g,total/1000);p.pointLoads=[{stationMm:L*f,forceN:force,momentNmm:cross(offset,force)}];
@@ -130,14 +131,16 @@ export function solveCanonicalFlexibility(geometry,settings={}){
   const junctionResults=Object.fromEntries(compiled.junctions.map(j=>{const a=out.results.nodeResults[j.startNodeId],b=out.results.nodeResults[j.endNodeId],link=compiled.project.members.find(m=>m.id==='@junction:'+j.id),d=[...sub(b.displacement,a.displacement),...sub(b.rotation,a.rotation)],R=link.junction.R;const local=[...R.map(r=>r.reduce((sum,v,i)=>sum+v*d[i],0)),...R.map(r=>r.reduce((sum,v,i)=>sum+v*d[i+3],0))];delete out.results.memberResults[link.id];return [j.id,recoverJunctionState(j,local)];}));
   const localComponentEnds=recoverLocalComponentEnds(compiled.sourceSegments,out.results.memberResults,'PHYSICAL',settings);warnings.push(...localComponentEnds.warnings);
   for(const n of compiled.project.nodes){const result=out.results.nodeResults[n.id];result.fixed=Object.entries(n.supports).filter(([,s])=>s.stiffness==null).map(([k])=>k);result.springs=DOF_KEYS.map(k=>n.supports[k]?.stiffness??0);result.auxiliarySupport=n.auxiliarySupport??null;}
-  return {...out,status:warnings.length?'PARTIAL':out.status,warnings,results:{...out.results,junctionResults,localComponentEnds:localComponentEnds.records,inputRecords:compiled.records,physicalProject:compiled.project,pressureActions:compiled.pressureActions,thermalLoadBasis:compiled.thermalLoadBasis,missingThermalMembers:compiled.missingThermalMembers,totalMassKg:Object.values(compiled.records).reduce((a,m)=>a+m.mass.totalKg,0)+compiled.project.nodes.reduce((a,n)=>a+n.totalMassKg,0)}};
+  const totalMassKg=Object.values(compiled.records).reduce((a,m)=>a+m.mass.totalKg,0)+compiled.project.nodes.reduce((a,n)=>a+n.totalMassKg,0);
+  const massCoverage=physicalMassCoverage(compiled.records,totalMassKg);
+  return {...out,status:warnings.length?'PARTIAL':out.status,warnings,results:{...out.results,junctionResults,localComponentEnds:localComponentEnds.records,inputRecords:compiled.records,physicalProject:compiled.project,pressureActions:compiled.pressureActions,thermalLoadBasis:compiled.thermalLoadBasis,missingThermalMembers:compiled.missingThermalMembers,totalMassKg,massCoverage}};
  }catch(e){return {methodId:'PHYSICAL_FORCE_FLEXIBILITY_3D',status:'UNDEFINED',warnings:[e.message],results:{}};}
 }
 export function solveFlexibilityCases({geometry,baseSettings={},cases=[],ranges=[]}={}){
  const definitions=cases.length?cases:[{id:'BASE',settings:baseSettings,settingsBasis:'RESOLVED'}],results=Object.create(null),warnings=[];
  for(const c of definitions){if(!c.id||Object.hasOwn(results,c.id)){warnings.push('Missing or duplicate case ID.');continue;}const effectiveSettings=settingsFor(baseSettings,c),frame=solveCanonicalFlexibility(geometry,effectiveSettings);let members={};try{members=physicalCaseAssessments(frame,geometry.segments??[],effectiveSettings,c);}catch(e){frame.warnings.push('Optional code assessment: '+e.message);frame.status=frame.results?.nodeResults?'PARTIAL':frame.status;}if(frame.results)frame.results.codeAssessments=members;results[c.id]={id:c.id,category:c.category??'OPERATING',status:Object.values(members).some(m=>m.status==='FAILED')?'FAILED':Object.values(members).some(m=>m.status==='PARTIAL')?'PARTIAL':frame.status,effectiveSettings,frame,members,warnings:frame.warnings};}
- const frames=Object.values(results).map(c=>c.frame),status=frames.length&&frames.every(f=>f.status==='CALCULATED')?'CALCULATED':frames.some(f=>f.results?.nodeResults)?'PARTIAL':'UNDEFINED';
  const rangeResults=Object.fromEntries(ranges.filter(c=>c?.id).map(c=>[c.id,physicalRange(c,results,geometry.segments??[],baseSettings)]));
  const byCase=Object.fromEntries(Object.entries(results).map(([id,c])=>[id,c.frame]));
- return {methodId:'PHYSICAL_FORCE_FLEXIBILITY_CASES',status:status==='CALCULATED'&&Object.keys(rangeResults).length?'PARTIAL':status,warnings,results:{cases:results,ranges:rangeResults,reactionSchedule:reactionSchedule(geometry,byCase),equipment:equipmentSchedule(geometry,byCase,baseSettings.nozzleDefinitions??[],Object.keys(byCase),baseSettings.auxiliaryData)}};
+ const assessment=summarizeAssessments(results,rangeResults);
+ return {methodId:'PHYSICAL_FORCE_FLEXIBILITY_CASES',status:assessment.status,warnings,results:{cases:results,ranges:rangeResults,assessment,reactionSchedule:reactionSchedule(geometry,byCase),equipment:equipmentSchedule(geometry,byCase,baseSettings.nozzleDefinitions??[],Object.keys(byCase),baseSettings.auxiliaryData)}};
 }

@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {physicalMassCoverage,frameMassCoverage,summarizeRackResults,summarizeAssessments,formatKnownValue} from '../src/engine/frame/resultMeaning.js';
+import {solveCanonicalFlexibility} from '../src/engine/flexibility/canonicalProject.js';
+import {solveSpatialFrameKernel} from '../src/engine/frame/solveSpatialFrame.js';
+import {transferRackReactions} from '../src/engine/rack/rackCases.js';
+const geometry={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR',meta:{rackGroup:'G'}},{id:'B',x:1000,y:0,z:0,restraint:'FREE'}],segments:[{id:'P',type:'PIPE',startNodeId:'A',endNodeId:'B',diameter:100,thickness:5,material:'Explicit',meta:{}}]};
+const settings={modulusMPa:200000,shearModulusMPa:80000,poisson:.25,thermalEnabled:false,fluidDensityKgM3:0,insulationMm:0,accelerationMmS2:[0,0,-10000],pressureMPa:0,pressureAxialBasis:'ALREADY_IN_FRAME'};
+for(const [name,solve] of [['physical',solveCanonicalFlexibility],['frame',solveSpatialFrameKernel]])test('E7 '+name+' actual solver distinguishes unknown from explicit zero',()=>{
+ const unknown=solve(geometry,settings),zero=solve(geometry,{...settings,densityKgM3:0}),known=solve(geometry,{...settings,densityKgM3:7850});
+ for(const f of [unknown,zero,known])assert.ok(f.results.nodeResults,JSON.stringify(f.warnings));
+ assert.notEqual(frameMassCoverage(unknown).state,'COMPLETE');
+ assert.equal(frameMassCoverage(zero).state,'COMPLETE');assert.equal(frameMassCoverage(zero).knownMassKg,0);
+ assert.equal(frameMassCoverage(known).state,'COMPLETE');assert.ok(frameMassCoverage(known).knownMassKg>0);
+ const groups=transferRackReactions(geometry,known,'L',{}),r=summarizeRackResults(['L','absent'],{L:geometry},{L:known},groups);
+ assert.equal(r.mass.state,'PARTIAL_KNOWN');assert.equal(r.mass.knownMassKg,known.results.totalMassKg);assert.equal(r.support.state,'PARTIAL_KNOWN');
+});
+test('E7 missing mass, group and residual are not numeric zero',()=>{const r=summarizeRackResults(['L'],{}, {},{});assert.equal(r.mass.knownMassKg,null);assert.equal(r.support.knownForceN,null);assert.equal(r.residual.value,null);assert.equal(formatKnownValue(null,'UNAVAILABLE','kg'),'Unavailable');assert.notEqual(formatKnownValue(0,'PARTIAL_KNOWN','kg'),formatKnownValue(0,'COMPLETE','kg'));});
+test('E7 code failure survives solved numerical frame and range',()=>{const frame={status:'CALCULATED',results:{nodeResults:{A:{}}}},cases={C:{id:'C',status:'CALCULATED',frame,members:{P:{codeStress:{status:'CALCULATED'}}}}},ranges={R:{id:'R',status:'FAILED',members:{P:{codeStress:{status:'FAILED'}}}}};const r=summarizeAssessments(cases,ranges);assert.equal(r.status,'FAILED');assert.equal(r.numericalStatus,'CALCULATED');assert.equal(r.codeStatus,'FAILED');assert.deepEqual(r.failedIds,['R']);});
+test('E7 missing code assessment does not become pass',()=>{assert.equal(summarizeAssessments({C:{id:'C',status:'CALCULATED',frame:{status:'CALCULATED',results:{nodeResults:{}}}}}).codeStatus,'NOT_ASSESSED');});
+test('E7 invalid reaction never fabricates a support group',()=>{assert.deepEqual(transferRackReactions(geometry,{results:{nodeResults:{A:{reaction:[0,0,NaN,0,0,0]}}}},'L',{}),{});});
