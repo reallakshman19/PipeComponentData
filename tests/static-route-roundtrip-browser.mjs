@@ -21,23 +21,24 @@ const assertRows=(record,workspace,caseId)=>{
  return rows.map(r=>({caseId:r.caseId,nodeId:r.nodeId,forceN:r.forceN,momentNmm:r.momentNmm}));
 };
 async function download(page,selector,name){
- const promise=page.waitForEvent('download',{timeout:20000});await page.locator(selector).click();const d=await promise;const dest=path.join(work,name);await d.saveAs(dest);return readFile(dest,'utf8');
+ const [d]=await Promise.all([page.waitForEvent('download',{timeout:20000}),page.locator(selector).click()]);const dest=path.join(work,name);await d.saveAs(dest);return readFile(dest,'utf8');
 }
-async function openRecord(page){
- const el=page.locator('details[data-n3-section="engineering-record"]');await el.waitFor({state:'visible',timeout:30000});
+async function openRecord(page,workspace,sourceId,revision){
+ const selector='details[data-n3-section="engineering-record"]'+(workspace?'[data-record-workspace="'+workspace+'"]':'')+(sourceId?'[data-record-source="'+sourceId+'"]':'')+(revision!=null?'[data-record-revision="'+revision+'"]':'');
+ const el=page.locator(selector);await el.waitFor({state:'visible',timeout:30000});
  if(!await el.evaluate(n=>n.open))await el.locator('summary').click();
  await el.locator('[data-engineering-export="json"]').waitFor({state:'visible'});return el;
 }
 async function handoffAndReview(page,before,label,viewport){
- await openRecord(page);await page.locator('[data-engineering-project-handoff]').click();
- await page.waitForFunction(()=>document.querySelector('#n3d-source')?.value==='editableRoute'&&!!document.querySelector('[data-engineering-export="json"]'),null,{timeout:30000});
- await openRecord(page);const captured=JSON.parse(await download(page,'[data-engineering-export="json"]',label+'-handoff.json'));
+ const beforePanel=await openRecord(page,before.workspace,before.sourceId,before.projectRevision);await beforePanel.locator('[data-engineering-project-handoff]').click();
+ await page.waitForFunction(old=>{const r=document.querySelector('[data-record-workspace="NETWORK_3D"]');return document.querySelector('#n3d-source')?.value==='editableRoute'&&r?.dataset.recordSource?.startsWith('P-')&&r.dataset.recordSource!==old&&r.dataset.recordRevision!=='';},before.sourceId,{timeout:30000});
+ await openRecord(page,'NETWORK_3D');const captured=JSON.parse(await download(page,'[data-record-workspace="NETWORK_3D"] [data-engineering-export="json"]',label+'-handoff.json'));
  assert.ok(captured.projectRevision!=null);assert.equal(captured.selectedCaseId,before.selectedCaseId);
  const compare=(a,b)=>{assert.equal(a.length,b.length);for(const row of a){const x=b.find(v=>v.caseId===row.caseId&&v.nodeId===row.nodeId);assert.ok(x);[...x.forceN,...x.momentNmm].forEach((v,i)=>near(v,[...row.forceN,...row.momentNmm][i],label+' handoff '+i));}};
  compare(before.outputs.reactions,captured.outputs.reactions);
  for(const [module,selector,workspace] of [['Section Designer','[data-sd-center-tab="sharedProject"]','RACK_SHARED_PROJECT'],['2D Bundle Calc','[data-bundle-nav="project"]','BUNDLE_SHARED_PROJECT']]){
-  await page.locator('[data-module="'+module+'"]').click();await page.locator(selector).click();await openRecord(page);
-  const reviewed=JSON.parse(await download(page,'[data-engineering-export="json"]',label+'-'+workspace+'.json'));assert.equal(reviewed.workspace,workspace);assert.equal(reviewed.sourceId,captured.sourceId);assert.equal(reviewed.projectRevision,captured.projectRevision);compare(captured.outputs.reactions,reviewed.outputs.reactions);
+  await page.locator('[data-module="'+module+'"]').click();await page.locator(selector).click();await openRecord(page,workspace,captured.sourceId,captured.projectRevision);
+  const reviewed=JSON.parse(await download(page,'[data-record-workspace="'+workspace+'"] [data-engineering-export="json"]',label+'-'+workspace+'.json'));assert.equal(reviewed.workspace,workspace);assert.equal(reviewed.sourceId,captured.sourceId);assert.equal(reviewed.projectRevision,captured.projectRevision);compare(captured.outputs.reactions,reviewed.outputs.reactions);
  }
  handoffs.push({source:before.workspace,viewport,project:captured.sourceId,revision:captured.projectRevision,status:'PASS'});console.log('E01 HANDOFF '+JSON.stringify(handoffs.at(-1)));
 }
@@ -66,12 +67,12 @@ try{
     if(route.workspace==='PIPE_RACK')await page.locator('[data-sd-center-tab="structural3d"]').click();
     if(route.workspace==='NETWORK_3D'){await page.locator('#n3d-source').waitFor();await page.locator('#n3d-source').selectOption('sectionLine');await page.locator('#n3d-rack-case').selectOption('OPE');await page.locator('#n3d-solver').selectOption('piping-load-cases');}
     if(route.workspace==='LINKED_SIMPLIFIED'){await page.locator('[data-bundle-nav="screening2d"]').click();await page.locator('[data-scr-field="mode"]').selectOption('RACK_LINKED_STATIC');await page.locator('[data-scr-field="rackCaseId"]').selectOption('OPE');}
-    let panel=await openRecord(page);
+    let panel=await openRecord(page,route.workspace);
     const before=JSON.parse(await download(page,'[data-engineering-export="json"]',label+'.json')),rows=assertRows(before,route.workspace,route.caseId);
     const extremes=before.outputs.supportExtrema.find(g=>g.id===anchor);assert.ok(extremes);near(extremes.axes.Fz.min.value,expected.OPE[2],label+' minimum');near(extremes.axes.Fz.max.value,expected.BASE[2],label+' maximum');
-    const massPanel=page.locator('[data-n3-section="mass-schedule"]');await massPanel.locator('summary').click();await massPanel.locator('[data-mass-case]').selectOption('OPE');const massCsv=await download(page,'[data-engineering-export="mass-schedule"]',label+'-mass.csv');assert.match(massCsv,/Developed length mm/);near(before.outputs.massCases.OPE.deltaKg,0,label+' mass audit');near(before.outputs.massCases.OPE.knownMassKg,mass,label+' operating mass');
+    const massPanel=page.locator('[data-n3-section="mass-schedule"]');if(!await massPanel.evaluate(n=>n.open))await massPanel.locator('summary').click();await massPanel.locator('[data-mass-case]').selectOption('OPE');const massCsv=await download(page,'[data-engineering-export="mass-schedule"]',label+'-mass.csv');assert.match(massCsv,/Developed length mm/);near(before.outputs.massCases.OPE.deltaKg,0,label+' mass audit');near(before.outputs.massCases.OPE.knownMassKg,mass,label+' operating mass');
     const ext=await download(page,'[data-engineering-export="support-extrema"]',label+'-extrema.csv');assert.match(ext,/Simultaneous|Fx N/);
-    const stations=page.locator('[data-n3-section="station-results"]');await stations.locator('summary').click();await stations.locator('[data-station-case]').selectOption('OPE');await stations.locator('[data-station-quantity]').selectOption('bendingYNmm');await stations.locator('[data-station-chart] svg').waitFor({state:'visible'});assert.ok(before.outputs.stationCases.OPE.members.length);
+    const stations=page.locator('[data-n3-section="station-results"]');if(!await stations.evaluate(n=>n.open))await stations.locator('summary').click();await stations.locator('[data-station-case]').selectOption('OPE');await stations.locator('[data-station-quantity]').selectOption('bendingYNmm');await stations.locator('[data-station-chart] svg').waitFor({state:'visible'});assert.ok(before.outputs.stationCases.OPE.members.length);
     const csv=await download(page,'[data-engineering-export="csv"]',label+'.csv');assert.match(csv,/"BASE","R-B-N0"/);assert.match(csv,/"OPE","R-B-N0"/);
     for(const row of rows){const line=csv.split(/\r?\n/).find(l=>l.startsWith('"'+row.caseId+'","'+anchor+'"'));assert.ok(line);const cells=line.split(',');[...row.forceN,...row.momentNmm].forEach((v,i)=>near(Number(cells[6+i]),v,label+' CSV '+i));}
     await panel.locator('[data-engineering-archive="save"]').click();
@@ -100,10 +101,10 @@ try{
    }
    // Actual standalone route, downloads and history on both viewports.
    await page.locator('[data-module="2D Bundle Calc"]').click();await page.locator('[data-bundle-nav="simp"]').click();
-   const panel=await openRecord(page),label='STANDALONE_SIMPLIFIED-'+viewport.width;
+   const panel=await openRecord(page,'STANDALONE_SIMPLIFIED'),label='STANDALONE_SIMPLIFIED-'+viewport.width;
    const before=JSON.parse(await download(page,'[data-engineering-export="json"]',label+'.json'));
-   const massPanel=page.locator('[data-n3-section="mass-schedule"]');await massPanel.locator('summary').click();const massCsv=await download(page,'[data-engineering-export="mass-schedule"]',label+'-mass.csv');assert.match(massCsv,/"THERMAL"/);near(before.outputs.massCases.THERMAL.deltaKg,0,label+' mass audit');
-   const extrema=await download(page,'[data-engineering-export="support-extrema"]',label+'-extrema.csv');assert.match(extrema,/"THERMAL"/);const stationPanel=page.locator('[data-n3-section="station-results"]');await stationPanel.locator('summary').click();await stationPanel.locator('[data-station-quantity]').selectOption('axialN');await stationPanel.locator('[data-station-chart] svg').waitFor({state:'visible'});
+   const massPanel=page.locator('[data-n3-section="mass-schedule"]');if(!await massPanel.evaluate(n=>n.open))await massPanel.locator('summary').click();const massCsv=await download(page,'[data-engineering-export="mass-schedule"]',label+'-mass.csv');assert.match(massCsv,/"THERMAL"/);near(before.outputs.massCases.THERMAL.deltaKg,0,label+' mass audit');
+   const extrema=await download(page,'[data-engineering-export="support-extrema"]',label+'-extrema.csv');assert.match(extrema,/"THERMAL"/);const stationPanel=page.locator('[data-n3-section="station-results"]');if(!await stationPanel.evaluate(n=>n.open))await stationPanel.locator('summary').click();await stationPanel.locator('[data-station-quantity]').selectOption('axialN');await stationPanel.locator('[data-station-chart] svg').waitFor({state:'visible'});
    assert.equal(before.workspace,'STANDALONE_SIMPLIFIED');assert.equal(before.selectedCaseId,'THERMAL');assert.ok(before.geometry.segments.length);assert.ok(before.outputs.reactions.length);
    for(const row of before.outputs.reactions){const reaction=before.result.results.nodeResults[row.nodeId].reaction;[...row.forceN,...row.momentNmm].forEach((v,i)=>near(v,-reaction[i],label+' signed '+i));}
    const csv=await download(page,'[data-engineering-export="csv"]',label+'.csv');assert.match(csv,/"THERMAL"/);
@@ -121,7 +122,7 @@ try{
     if(route.workspace==='PIPE_RACK')await page.locator('[data-sd-center-tab="structural3d"]').click();
     if(route.workspace==='NETWORK_3D'){await page.locator('#n3d-source').selectOption('sectionLine');await page.locator('#n3d-rack-case').selectOption('OPE');await page.locator('#n3d-solver').selectOption('piping-load-cases');}
     if(route.workspace==='LINKED_SIMPLIFIED'){await page.locator('[data-bundle-nav="screening2d"]').click();await page.locator('[data-scr-field="mode"]').selectOption('RACK_LINKED_STATIC');await page.locator('[data-scr-field="rackCaseId"]').selectOption('OPE');}
-    await openRecord(page);const label=route.workspace+'-'+viewport.width,source=JSON.parse(await download(page,'[data-engineering-export="json"]',label+'-source.json'));assertRows(source,route.workspace,route.caseId);await handoffAndReview(page,source,label,viewport.width);
+    await openRecord(page,route.workspace);const label=route.workspace+'-'+viewport.width,source=JSON.parse(await download(page,'[data-engineering-export="json"]',label+'-source.json'));assertRows(source,route.workspace,route.caseId);await handoffAndReview(page,source,label,viewport.width);
    }
    // Exercise real browser quota, not an emulated localStorage exception.
    const recovery=await page.evaluate(async()=>{const {persistEngineeringSession}=await import('/pipetools/js/storage/sessionRestore.js'),{loadRecoverySession}=await import('/pipetools/js/storage/sessionRecovery.js');const text='x'.repeat(6*1024*1024);const state={activeModule:'2D Bundle Calc',network3d:{largeEngineeringInput:text}};const statuses=[];const saved=await persistEngineeringSession(state,{filters:{component:'PIPE'}},s=>statuses.push({persisted:s.persisted,pending:s.pending,medium:s.medium}));const stored=await loadRecoverySession();return {medium:saved.medium,persisted:saved.persisted,bytes:stored?.engineering?.network3d?.largeEngineeringInput?.length,statuses};});
