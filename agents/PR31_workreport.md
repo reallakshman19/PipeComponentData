@@ -12,7 +12,7 @@
 | Current stage | 12 — E3-B/C linear junction and endpoint mechanics |
 | Last completed stage | 11 — E3-A exact babfb16, 4/4 workflows |
 | Engineering | B/C integrated, D active-render implementation, E1 exact material-source registry wired to both kernels |
-| Validation | E3-A 4/4 workflows; E3-B/C new regression matrix pending |
+| Validation | E3-A 4/4; E3-B/C isolated 21/21 on 2d0d7a0; integrated CI pending |
 | Current blocker | None; advisory D paired baseline timeout and source-grade expansion not yet validated |
 | Exact next action | Verify both-kernel junction and local endpoint results; reconcile unsupported releases and automatic rule coverage |
 ### Handover in 60 seconds
@@ -96,3 +96,5 @@ Stage 11 correction: 8/8 actual isolated production functions from 4cee1a3 execu
 
 ## Stage 12 — E3-B and E3-C
 Intent recorded before production edits: reuse the frame junction validator and coordinate basis, exact zero-length compliance link in force method, preserve sparse and dense equilibrium and motion; no fake short element. Local component indices act at actual endpoints and do not alter member stiffness. ISS-014 junction ignored in physical method: implement SPD 6DOF links, shared recovery; semidefinite releases remain explicit reference-solver capability. ISS-015 reducer/weld/flange end section stress ownership: local endpoint screen on recovered section forces and actual A/Z, no automatic code claims. Tests cover hand compliance, coupling, three tee orientations, sign, dense/sparse parity, no artificial stiffness, local endpoint factors and unchanged reactions. No material expansion, no merge.
+
+Stage 12 follow-up: actual isolated production modules of 2d0d7a0 executed 21/21 checks (12 exact joint loads/orientations rooted and dense force algorithms, one coupled redundant sparse/dense and hand reference, eight local stress formula cases). Coupled joint displacement x=0.063829787234 mm, y=0.017021276596 mm, support reaction x=-31.914893617 N. Browser UI correction: reuse existing junction editor in physical Properties, paged joint/local endpoint results, reference engineering tables and JSON outputs, tangent-aware authoring. Full actual paired kernel regression, browser and semidefinite-release support pending. No new code factors claimed.

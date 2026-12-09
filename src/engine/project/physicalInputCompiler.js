@@ -1,4 +1,5 @@
 import {applyComponentPropertyEdits,isOwnershipEdit,ownershipFields} from './componentPropertyEdits.js';
+import {cross,dot,norm,scale,sub} from '../flexibility/vector.js';
 import {sharedOwnerPatches,ownerInputKeys} from './physicalOwnerEdits.js';
 // Physical source compilation is independent of workspace presentation.
 const supplied=v=>v!==null&&v!==undefined&&v!=='';
@@ -51,12 +52,13 @@ export function applyJunctionEdits(geometry,n3={}){
   if(usedPorts.has(port)){warnings.push(id+': duplicate junction at the same member port; first complete definition retained.');continue;}
   const end=j.end==='START'?'startNodeId':'endNodeId',other=j.end==='START'?'endNodeId':'startNodeId',a=nodes.find(n=>n.id===s[end]),b=nodes.find(n=>n.id===s[other]),nodeId=id+':member-side';
   if(!a||!b||nodes.some(n=>n.id===nodeId)||junctions.some(x=>x.id===id)){warnings.push(id+': junction endpoint or ID conflict; original connection retained.');continue;}
-  const axis=[b.x-a.x,b.y-a.y,b.z-a.z];
+  let axis=[b.x-a.x,b.y-a.y,b.z-a.z];const arc=s.meta?.arc;let planeNormal=s.meta?.localPlaneNormal;
+  if(arc?.centerMm?.length===3&&arc?.normal?.length===3&&[...arc.centerMm,...arc.normal,arc.sweepRad].every(finite)&&norm(arc.normal)>0&&arc.sweepRad!==0){const n=scale(arc.normal,1/norm(arc.normal)),rad=sub([a.x,a.y,a.z],arc.centerMm);if(Math.abs(dot(n,rad))<=1e-7*norm(rad)){axis=scale(cross(n,rad),Math.sign(arc.sweepRad)*(j.end==='START'?1:-1));planeNormal=n;}}
   if(!(Math.hypot(...axis)>0)){warnings.push(id+': zero member direction; original connection retained.');continue;}
   nodes.push({id:nodeId,x:a.x,y:a.y,z:a.z,restraint:'FREE',meta:{sourceJunctionId:id}});
   s[end]=nodeId;usedPorts.add(port);
   const hotspot=j.hotspotCoefficients;
-  junctions.push({id,startNodeId:a.id,endNodeId:nodeId,axis,stiffness:K,source:j.source,hotspots:Array.isArray(hotspot)&&hotspot.length===6&&hotspot.every(finite)?[{id:'H1',stressCoefficients:hotspot,source:j.source}]:[]});
+  junctions.push({id,startNodeId:a.id,endNodeId:nodeId,axis,planeNormal,stiffness:K,source:j.source,hotspots:Array.isArray(hotspot)&&hotspot.length===6&&hotspot.every(finite)?[{id:'H1',stressCoefficients:hotspot,source:j.source}]:[]});
   if(hotspot?.some(finite)&&!(hotspot.length===6&&hotspot.every(finite)))warnings.push(id+': incomplete hotspot coefficients; local stress unavailable.');
  }
  return {...geometry,nodes,segments,junctions,warnings};
