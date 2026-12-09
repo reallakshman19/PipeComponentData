@@ -69,6 +69,7 @@ try{
     let panel=await openRecord(page);
     const before=JSON.parse(await download(page,'[data-engineering-export="json"]',label+'.json')),rows=assertRows(before,route.workspace,route.caseId);
     const extremes=before.outputs.supportExtrema.find(g=>g.id===anchor);assert.ok(extremes);near(extremes.axes.Fz.min.value,expected.OPE[2],label+' minimum');near(extremes.axes.Fz.max.value,expected.BASE[2],label+' maximum');
+    const massPanel=page.locator('[data-n3-section="mass-schedule"]');await massPanel.locator('summary').click();await massPanel.locator('[data-mass-case]').selectOption('OPE');const massCsv=await download(page,'[data-engineering-export="mass-schedule"]',label+'-mass.csv');assert.match(massCsv,/Developed length mm/);near(before.outputs.massCases.OPE.deltaKg,0,label+' mass audit');near(before.outputs.massCases.OPE.knownMassKg,mass,label+' operating mass');
     const ext=await download(page,'[data-engineering-export="support-extrema"]',label+'-extrema.csv');assert.match(ext,/Simultaneous|Fx N/);
     const stations=page.locator('[data-n3-section="station-results"]');await stations.locator('summary').click();await stations.locator('[data-station-case]').selectOption('OPE');await stations.locator('[data-station-quantity]').selectOption('bendingYNmm');await stations.locator('[data-station-chart] svg').waitFor({state:'visible'});assert.ok(before.outputs.stationCases.OPE.members.length);
     const csv=await download(page,'[data-engineering-export="csv"]',label+'.csv');assert.match(csv,/"BASE","R-B-N0"/);assert.match(csv,/"OPE","R-B-N0"/);
@@ -101,6 +102,7 @@ try{
    await page.locator('[data-module="2D Bundle Calc"]').click();await page.locator('[data-bundle-nav="simp"]').click();
    const panel=await openRecord(page),label='STANDALONE_SIMPLIFIED-'+viewport.width;
    const before=JSON.parse(await download(page,'[data-engineering-export="json"]',label+'.json'));
+   const massPanel=page.locator('[data-n3-section="mass-schedule"]');await massPanel.locator('summary').click();const massCsv=await download(page,'[data-engineering-export="mass-schedule"]',label+'-mass.csv');assert.match(massCsv,/"THERMAL"/);near(before.outputs.massCases.THERMAL.deltaKg,0,label+' mass audit');
    const extrema=await download(page,'[data-engineering-export="support-extrema"]',label+'-extrema.csv');assert.match(extrema,/"THERMAL"/);const stationPanel=page.locator('[data-n3-section="station-results"]');await stationPanel.locator('summary').click();await stationPanel.locator('[data-station-quantity]').selectOption('axialN');await stationPanel.locator('[data-station-chart] svg').waitFor({state:'visible'});
    assert.equal(before.workspace,'STANDALONE_SIMPLIFIED');assert.equal(before.selectedCaseId,'THERMAL');assert.ok(before.geometry.segments.length);assert.ok(before.outputs.reactions.length);
    for(const row of before.outputs.reactions){const reaction=before.result.results.nodeResults[row.nodeId].reaction;[...row.forceN,...row.momentNmm].forEach((v,i)=>near(v,-reaction[i],label+' signed '+i));}

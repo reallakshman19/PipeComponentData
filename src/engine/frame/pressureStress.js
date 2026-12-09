@@ -75,7 +75,7 @@ export function memberPressure(seg,sec,E,poisson,settings){
   if(sec.taper&&(seg.meta?.taperPressureModel??settings.taperPressureModel)!=='LOCAL_CYLINDER_SCREEN')return {state:null,incomplete:true,warnings:['Pressure extension on tapered reducer unavailable without selected local-cylinder screen; mechanical forces retained.']};
   const original=sec.taper?taperPressureScreen(seg,sec,E,poisson,settings,cylinderPressureStress):resolvePressureState(seg,sec,E,poisson,settings),state=pressureAtLoadFactor(original,settings.caseMechanicalFactor??1);
   if(!state)return {state:null,incomplete:false,warnings:[]};
-  if(state.axialBasis==='CLOSED_END_EXTENSION'&&(settings.pressureSurfaces??[]).length)return {state:{...state,extensionStrain:0,axialMembraneMPa:null},incomplete:true,warnings:[...state.warnings,'Closed-end extension and explicit pressure surfaces may duplicate thrust; extension omitted, explicit forces retained.']};
+  if(state.axialBasis==='CLOSED_END_EXTENSION'&&((settings.pressureSurfaces??[]).length||(settings.pressureThrusts??[]).length))return {state:{...state,extensionStrain:0,axialMembraneMPa:null},incomplete:true,warnings:[...state.warnings,'Closed-end extension and explicit pressure surfaces or thrust vectors may duplicate thrust; extension omitted, explicit forces retained.']};
   return {state,incomplete:state.axialMembraneMPa===null||state.externalMPa>state.internalMPa||state.axialBasis==='MEMBRANE_ONLY',warnings:state.warnings};
  }catch(e){return {state:null,incomplete:true,warnings:[e.message+'; mechanical forces retained.']};}
 }

@@ -29,7 +29,7 @@ export function clearanceModel(geometry,frame=null,subdivisions=8,sourceBasis=nu
  const samples=Number.isInteger(subdivisions)&&subdivisions>0?subdivisions:8;
  const addPiece=(id,at,t0,t1,radius,error=0)=>{const a=at(t0),b=at(t1);if(a?.every(finite)&&b?.every(finite))pieces.push({a,b,radius:radius(t0,t1)+error,id,t0,t1,geometryErrorMm:error});else warnings.push(id+': displacement envelope unavailable.');};
  for(const s of geometry.segments??[]){const a=nodes.get(s.startNodeId),b=nodes.get(s.endNodeId),m=s.meta??{},p=basis[s.id]??{},od=p.odMm??m.pipe?.od_mm??m.od_mm??s.diameter,outlet=p.outletOdMm??(s.type==='REDUCER'?m.outletOdMm:null)??od,ins=p.insulationMm??m.insulationMm??0,body=p.envelopeOdMm??m.envelopeOdMm??m.flangeOdMm??null;
-  if(!a||!b||![od,outlet,ins].every(finite)||od<=0||outlet<=0||ins<0){warnings.push(s.id+': envelope unavailable.');continue;}
+  if(!a||!b||![...xyz(a),...xyz(b),od,outlet,ins].every(finite)||od<=0||outlet<=0||ins<0){warnings.push(s.id+': envelope unavailable.');continue;}
   if(['VALVE','FLANGE','TEE','OLET'].includes(s.type)&&!(finite(body)&&body>0))warnings.push(s.id+': component body envelope unavailable; pipe section only.');
   const radius=(lo,hi)=>Math.max((od+(outlet-od)*lo)/2+ins,(od+(outlet-od)*hi)/2+ins,finite(body)&&body>0?body/2+ins:0);
   const requestedArc=p.arc??m.arc,arc=circularCenterline(xyz(a),xyz(b),requestedArc);
