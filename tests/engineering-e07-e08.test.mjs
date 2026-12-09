@@ -10,6 +10,7 @@ import {sharedProjectReview} from '../pipetools/js/project/sharedProjectReview.j
 import {updateBoundaryField} from '../pipetools/js/network3d/boundaryInputs.js';
 import {ALL_CASES} from '../pipetools/js/network3d/projectCaseEdits.js';
 import {requiredCatalogFamilies} from '../pipetools/js/network3d/networkCatalog.js';
+import {clearanceModel,minimumClearance} from '../src/engine/rack/clearance.js';
 import {displacedPath} from '../pipetools/js/network3d/physicalPath.js';
 import {degreeQueue} from '../src/engine/frame/degreeQueue.js';
 import {solverInputKey,createStaticSolveCache} from '../pipetools/js/network3d/solveCache.js';
@@ -26,9 +27,9 @@ test('E07 C2 candidate springs re-equilibrate both load states at three actual r
  assert.equal(r.records.length,3);for(const x of r.records){near(x.coldLoad,-1000*x.rate/(k+x.rate),'cold');near(x.hotLoad,-1200*x.rate/(k+x.rate),'hot');near(x.travel,-200/(k+x.rate),'travel');near(x.variabilityPct,100/6,'variation');near(x.limitMargin,25-100/6,'margin');assert.equal(x.status,'CALCULATED');for(const c of Object.values(x.caseResults))c.equilibrium.forEach(v=>near(v,0,'balance',1e-6,1e-5));}assert.equal(JSON.stringify(spec),before);
 });
 test('E07 C3 captured base/named case edits apply without changing untouched loads or duplicating terms',()=>{
- const p=benchmarkProject(benchmarks[0]);p.settings.candidateNetwork.projectCaseSpec.cases[0].settings.nodeLoadTerms=[{nodeId:'B',dof:'x',mode:'ADD',value:100}];
+ const frozen=JSON.stringify(benchmarks[0]),p=benchmarkProject(benchmarks[0]);p.settings.candidateNetwork.projectCaseSpec.cases[0].settings.nodeLoadTerms=[{nodeId:'B',dof:'x',mode:'ADD',value:100}];
  let n=openPortableProject(p);n=reconcilePortablePatch(n,updateBoundaryField(n,'B','BENCH','loads','x',0));n=reconcilePortablePatch(n,updateBoundaryField(n,'B',ALL_CASES,'springs','z',200));n=reconcilePortablePatch(n,{frameSettings:{...n.frameSettings,caseMechanicalFactor:.5}});
- const state={network3d:n},r=runNetworkForeground(state,prepareNetworkStaticInput(state)).result.results.cases;near(r.BENCH.frame.results.nodeResults.A.reaction[0],-50,'single additive');assert.equal(r.COLD.effectiveSettings.nodeOverrides.B.loads.z,-1000);assert.equal(r.HOT.effectiveSettings.nodeOverrides.B.springs.z,200);assert.equal(r.BENCH.effectiveSettings.nodeOverrides.B.loads.x,0);assert.equal(r.BENCH.effectiveSettings.caseMechanicalFactor,.5);assert.deepEqual(openPortableProject(portableExport(n)).projectCaseSpec,n.projectCaseSpec);
+ const state={network3d:n},r=runNetworkForeground(state,prepareNetworkStaticInput(state)).result.results.cases;near(r.BENCH.frame.results.nodeResults.A.reaction[0],-50,'single additive');assert.equal(r.COLD.effectiveSettings.nodeOverrides.B.loads.z,-1000);assert.equal(r.HOT.effectiveSettings.nodeOverrides.B.springs.z,200);assert.equal(r.BENCH.effectiveSettings.nodeOverrides.B.loads.x,0);assert.equal(r.BENCH.effectiveSettings.caseMechanicalFactor,.5);assert.deepEqual(openPortableProject(portableExport(n)).projectCaseSpec,n.projectCaseSpec);assert.equal(JSON.stringify(benchmarks[0]),frozen);
 });
 test('E07 C4 sampled beam overlay matches midpoint analytical displacement, not endpoint chord',()=>{
  const b=benchmarks[0],f=solveSpatialFrameKernel(b.geometry,{...b.baseSettings,nodeOverrides:{B:{loads:{z:-1000}}}}),p=displacedPath(b.geometry.segments[0],f,1,8),I=Math.PI*(114.3**4-(114.3-2*6.02)**4)/64;
@@ -55,4 +56,9 @@ for(const count of [100,1000,10000])test('E08 C3 actual sparse full-frame scale 
  const {geometry,settings,expected}=anchoredSpans(count),start=performance.now(),f=solveSpatialFrameKernel(geometry,settings),elapsedMs=performance.now()-start;
  near(f.results.totalMassKg,expected.mass,'mass',1e-6);near(f.results.nodeResults.N5.displacement[2],expected.mid,'fixed-fixed UDL',1e-6);near(f.results.nodeResults.N15.displacement[2],expected.mid,'adjacent bay',1e-6);near(f.results.globalEquilibrium[2],0,'balance',1e-6,1e-3);assert.equal(Object.keys(f.results.elementResults).length,count);
  console.log('E08 SCALE '+JSON.stringify({elements:count,dof:f.results.totalDof,elapsedMs,heapMB:process.memoryUsage().heapUsed/1048576,stats:f.results.solverStatistics,massKg:f.results.totalMassKg,midMm:f.results.nodeResults.N5.displacement[2]}));
+});
+
+test('E07 C5 three physical clearance states follow independent end-load displacement',()=>{
+ const b=benchmarks[0],obstacle={unit:'mm',nodes:[{id:'X',x:2000,y:300,z:-100},{id:'Y',x:2000,y:300,z:100}],segments:[{id:'O',startNodeId:'X',endNodeId:'Y',type:'PIPE',diameter:20,thickness:2}]},fixed=clearanceModel(obstacle),I=Math.PI*(114.3**4-(114.3-2*6.02)**4)/64,k=3*200000*I/2000**3;
+ for(const [id,F] of [['COLD',0],['HOT',2000],['HYDRO',3000]]){const f=solveSpatialFrameKernel(b.geometry,{...b.baseSettings,nodeOverrides:{B:{loads:{y:F}}}}),r=minimumClearance(clearanceModel(b.geometry,f,32),fixed);near(r.clearanceMm,300-F/k-114.3/2-10,id+' clearance',1e-6);near(r.fractions[0],1,id+' governing station');}
 });

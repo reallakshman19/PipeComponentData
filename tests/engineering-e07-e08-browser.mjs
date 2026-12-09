@@ -21,6 +21,15 @@ try{for(const viewport of [{width:1440,height:1000},{width:412,height:915}]){
   if(b.id==='B1'){const panel=page.locator('details[data-n3-section="support-engineering"]');if(!await panel.evaluate(n=>n.open))await panel.locator('summary').click();await panel.locator('[data-spring-node]').selectOption(JSON.stringify(['B','z']));await panel.locator('[data-spring-cold]').selectOption('COLD');await panel.locator('[data-spring-hot]').selectOption('HOT');await panel.locator('[data-spring-rates]').fill('25,100,400');await panel.locator('[data-spring-target]').fill('500');await panel.locator('[data-spring-limit]').fill('25');await panel.locator('[data-spring-resolve]').click();await panel.locator('[data-spring-candidates] tbody tr').first().waitFor({state:'visible',timeout:30000});assert.equal(await panel.locator('[data-spring-candidates] tbody tr').count(),3);assert.match(await panel.locator('[data-spring-candidates]').textContent(),/CALCULATED/);console.log('E07 SPRING '+viewport.width+' PASS');}
   await navigate(page,'Section Designer');await page.locator('[data-sd-center-tab="sharedProject"]').click();await page.locator('[data-shared-pending="false"][data-shared-execution="worker"]').waitFor({timeout:60000});assert.equal(await page.locator('[data-shared-reused]').getAttribute('data-shared-reused'),'true');await check(page,b,'RACK_SHARED_PROJECT',viewport.width);
   await navigate(page,'2D Bundle Calc');for(const [tab,workspace] of [['simp','STANDALONE_SHARED_PROJECT'],['screening2d','LINKED_SHARED_PROJECT']]){await page.locator('[data-bundle-nav="'+tab+'"]').click();const control=page.locator('[data-bundle-shared-review]');if((await control.textContent()).includes('Review shared'))await control.click();await page.locator('[data-shared-pending="false"][data-shared-execution="worker"]').waitFor({timeout:60000});await check(page,b,workspace,viewport.width);}
+
+  if(b.id==='B1'){
+   await navigate(page,'3D Stress & Network');await page.locator('[data-static-pending="false"]').waitFor({timeout:60000});
+   const boundary=page.locator('details[data-n3-section="boundaries"]');if(!await boundary.evaluate(n=>n.open))await boundary.locator('summary').click();
+   await boundary.locator('[data-n3-boundary-node]').selectOption('B');await boundary.locator('[data-n3-boundary-case]').selectOption('BENCH');
+   const x=boundary.locator('[data-n3-load="x"]');assert.equal(await x.inputValue(),'1000');await x.fill('0');await x.press('Tab');
+   await page.waitForFunction(()=>document.querySelector('[data-static-execution]')?.dataset.staticPending==='false'&&document.querySelector('[data-n3-load="x"]')?.value==='0',null,{timeout:60000});
+   const changed=await record(page,'E07-case-edit-'+viewport.width);assert.ok(changed.projectRevision>0);near(changed.result.results.cases.BENCH.frame.results.nodeResults.A.reaction[0],0,'edited x');near(changed.result.results.cases.BENCH.frame.results.nodeResults.A.reaction[1],-2000,'untouched y');assert.equal(changed.result.results.cases.COLD.effectiveSettings.nodeOverrides.B.loads.z,-1000);console.log('E07 CASE EDIT '+viewport.width+' PASS');
+  }
  }
  // Direct actual worker cancellation/obsolete result test, using a real large model.
  const small=benchmarkProject(benchmarks[0]),large=anchoredSpans(1000);
@@ -29,5 +38,16 @@ try{for(const viewport of [{width:1440,height:1000},{width:412,height:915}]){
  const latest=await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('worker timeout')),60000);const notify=()=>{const r=cache.run(owner,'spatial-frame-3d',p,[],notify);if(!r.pending){clearTimeout(timer);hits.push('latest');resolve(r);}};cache.run(owner,'spatial-frame-3d',p,[],notify);});
  cache.run(owner,'spatial-frame-3d',large,[],()=>hits.push('cancelled'));cache.cancelPending(owner);
  const again=await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('worker timeout')),60000);const notify=()=>{const r=cache.run(owner,'spatial-frame-3d',p,[],notify);if(!r.pending){clearTimeout(timer);resolve(r);}};cache.run(owner,'spatial-frame-3d',p,[],notify);});cache.dispose(owner);return {hits,execution:latest.execution,force:latest.result.results.nodeResults.A.reaction[0],again:again.result.results.nodeResults.A.reaction[0]};},{small,large});assert.deepEqual(w.hits,['latest']);assert.equal(w.execution,'worker');near(w.force,-1000,'latest');near(w.again,-1000,'restart');console.log('E08 WORKER '+JSON.stringify({viewport:viewport.width,...w}));
+ 
+ if(viewport.width===1440){
+  const catalog=await page.evaluate(async geometry=>{
+   const {networkCatalogRows,networkCatalogState,retryNetworkCatalog}=await import('/pipetools/js/network3d/networkCatalog.js'),state={dbIndex:await (await fetch('/pipetools/data/db-index.json')).json(),network3d:{selectedComponentId:'P'}};
+   const load=()=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('catalog load timeout')),60000);const tick=()=>{const rows=networkCatalogRows(state,geometry,tick),s=networkCatalogState(state);if(s.length&&s.every(x=>!x.loading)){clearTimeout(timer);resolve({rows,s});}};tick();});
+   const a=await load();state.network3d.selectedComponentId='V';const b=await load();retryNetworkCatalog(state,true);const c=await load();
+   return {families:c.s.map(x=>x.family),issues:c.s.flatMap(x=>x.issues),counts:c.s.map(x=>[x.family,c.rows.filter(r=>String(r.id).startsWith(x.family+'|')).length]),same:a.rows.length===b.rows.length&&a.rows.every((r,i)=>r===b.rows[i]),before:a.rows.length,after:c.rows.length};
+  },{...benchmarks[5].geometry,segments:[...benchmarks[5].geometry.segments,{id:'OLET-CATALOG',type:'OLET'}]});
+  assert.deepEqual(catalog.families,['FITTING','FLANGE','OLET','PIPE','REDUCER','VALVE']);assert.deepEqual(catalog.issues,[]);assert.equal(catalog.same,true);assert.ok(catalog.counts.every(([,n])=>n>0));assert.equal(catalog.before,catalog.after);console.log('E08 CATALOG '+JSON.stringify(catalog));
+ }
+
  }finally{await ctx.close();}
 }assert.equal(report.length,48);assert.deepEqual(errors,[]);}finally{await writeFile(path.join(work,'E07-E08-browser.json'),JSON.stringify({report,errors},null,2));await browser.close();await new Promise(resolve=>server.close(resolve));}
