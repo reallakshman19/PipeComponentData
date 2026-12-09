@@ -7,16 +7,16 @@
 | PR | #31 (draft) |
 | Branch | feat/ued-r02-common-engineering |
 | Base commit | 6e9de9e3e7330028288466fd85c1d2057c077a03 |
-| Current HEAD | 1b1989b + E1 source registry successor |
+| Current HEAD | ea03b0c tested production + evidence-only successor |
 | PR status | IN_PROGRESS |
 | Current stage | 8 — R02-E1 engineering data authority |
-| Last completed stage | 6 — C2 validated matrix/lifecycle/consumer UI |
-| Engineering | Common member and bounded fitting resolution integrated; wider source expansion pending |
-| Validation | 1b1989b 413/413 native, all workflows green, E08 worker fixed; D paired benchmark timeout; E1 pending |
-| Current blocker | None for engineering progress; advisory: unrelated DB manifest regression on advanced Main |
-| Exact next action | Verify final native and actual 36-run/6 lifecycle/3 consumer UI Windows benchmark; then R02-D |
+| Last completed stage | 8 — E1 native verified; D browser remains open |
+| Engineering | B/C integrated, D active-render implementation, E1 exact material-source registry wired to both kernels |
+| Validation | ea03b0c 435/435 engineering incl 22/22 E1; 232/232 DB; D and E1 browser pending |
+| Current blocker | None; advisory D paired baseline timeout and source-grade expansion not yet validated |
+| Exact next action | Check actual D paired benchmark on ea03b0c; E2 independently sourced grade data |
 ### Handover in 60 seconds
-B1 verified a471042 (4/4 workflows, 109/109 foundation, 381/381 engineering, actual Chromium). B2 now implemented at 005a292: one bounded fitting resolver shared by both solvers, pressure/attachment/geometry checks, separate compliance and bending-factor recovery, numerical extrema, UI source and export. Actual native 9/9 B2 and 390/390 engineering. New browser test pending. Main advanced from 6e9de9e to ab32baf and introduced valves-ball-expanded; 3 old DB manifest assertions expect 33 files not 34 (PR31 has no DB file changes). Preserve catalog work, no blind edits to unrelated tests. Highest remaining engineering risk: complete project snapshots, legacy adapters and wider fitting/grade data; no claim universal B31J/B31.3 or nonlinear. Next check real Windows B2 result, continue R02-C common method/worker policy.
+PR31 remains draft. B1/B2/C1/C2 real engineering/Chromium verified at 3ca0c02 (410/410 native, 36/36 execution matrix, 6/6 lifecycle, 3/3 additional consumer UI); prior DB regression resolved. D candidate 1b1989b all 4 workflows, 413/413 native, E08 worker restart PASS both widths, but new paired D diagnostic timed out awaiting baseline export. D is implemented, performance targets unproved. E1 production ea03b0c now 435/435 engineering including all 22 E1 native tests, 44 isolated production source/interpolation assertions, actual two-kernel thermal/gravity analytical test. Original material table values unchanged: 69 rows/2725 cells, 1566 numeric,1159 null. Exact source registry import in Network Properties, source E/G/nu/density/expansion wired in shared common member/mass resolver. Strength/allowable stored, not yet used in code stress. No new authenticated grade numerical data. Full shared DB screen, other-consumer registry editing, immutable project snapshots and source acquisition still unfinished. Highest risk: claiming source-grade compliance before authentic source verification and applicability. Next inspect D paired actual logs and E2 source acquisition. No merge or nonlinear work.
 ## 1. Mission and Engineering Intent
 Unify section, material, elastic, thermal and mass basis before numerical assembly; retain independent solver mathematics and known physical loads. Preserve source component identity, explicit overrides, missing data warnings and old records. Do not fabricate grade values, replace kernel, introduce qualification gates or duplicate a material database. B1 common physical property boundary; B2 automatic shared fitting rule; C common method/execution; D UI; E sourced data; F integrated verification. Owner roadmap: https://docs.google.com/document/d/1802IgNm8MbNf6uQR9Ah2Q29txeMP4iJtfb4yxD3gfdI/edit
 ## 2. Mission Status
@@ -24,21 +24,24 @@ Unify section, material, elastic, thermal and mass basis before numerical assemb
 |---|---|---|---|---|
 | R02-A historical/call path audit | Critical | DONE | 1 | Drive audit, 12 topology probes |
 | R02-B1 material/section/mass | Critical | VALIDATED | 3 | exact a471042 all 4 workflows and actual logs |
-| R02-B2 fitting rule | Critical | IMPLEMENTED | 4 | 9/9 native; 390/390 regression; actual browser pending |
-| R02-C1 analysis method | High | IMPLEMENTED | 5 | 48/48 actual consumer dispatch; 99/99 isolated assertions |
-| R02-C2/D/E/F | High | NOT_STARTED | 5 | agreed R02 roadmap |
+| R02-B2 fitting rule | Critical | VALIDATED | 4 | actual B2 worker/export/inspector PASS; 9 native cases |
+| R02-C1 analysis method | High | VALIDATED | 5 | 48/48 actual consumer dispatch; Windows Auto export PASS |
+| R02-C2 execution | High | VALIDATED | 6 | 36/36 actual matrix, 6/6 races, 3/3 consumer UI |
+| R02-D rendering | High | IMPLEMENTED | 7 | 413/413 native; paired browser timeout, retry pending |
+| R02-E1 source authority | Critical | IMPLEMENTED | 8 | 22/22 native E1, 435/435 engineering, 44 isolated assertions |
+| R02-E2/F expansion/reconciliation | Critical | NOT_STARTED | 8 | source acquisition and integrated UI/engineering |
 ## 3. Engineering Item Register
 | ID | Type | Severity | Status | Summary | Current PR? |
 |---|---|---|---|---|---|
 | ISS-001 | defect | Critical | VALIDATED | Common known mass policy; actual B1 benchmarks | yes |
 | ISS-002 | defect | Critical | VALIDATED | Shared bounded material/section/pressure member resolver | yes |
-| ISS-003 | defect | Critical | IMPLEMENTED | Shared bounded fitting factors and stress recovery; 9/9 native | yes |
-| ISS-004 | defect | High | IMPLEMENTED | Common Auto/explicit/inherited dispatch verified across four consumers | yes |
+| ISS-003 | defect | Critical | VALIDATED | Shared bounded fitting resolution, actual browser passed | yes |
+| ISS-004 | defect | High | VALIDATED | Common method dispatch verified across 4 consumers | yes |
 | RISK-001 | risk | High | INVESTIGATING | Legacy FEA assumptions and test expectations | yes |
 | RISK-002 | risk | High | ACCEPTED | PR11 has 72 divergent files; PR29 separate data | no |
 | QST-001 | question | High | DEFERRED | Authorized grade and edition source data availability | E |
 | DEC-001 | decision | Critical | ACCEPTED | Reuse shared helpers; no new solver, no nonlinear | yes |
-| ISS-005 | defect | High | DEFERRED | Main advanced: 3 DB export manifest assertions mismatch ball valve addendum (34 vs 33); catalog reconciliation separate | no |
+| ISS-005 | defect | High | VALIDATED | Main DB manifest mismatch resolved; 232/232 tests | no |
 | RISK-003 | risk | High | ACCEPTED | No full immutable project snapshot or archived replay established yet | yes |
 ## 4. Stage history
 Stage 1: baseline 6e9de9e3e7330028288466fd85c1d2057c077a03; initial findings recorded before production modifications. Original Main pending report retained in base history and restored in Stage 2.
@@ -76,3 +79,5 @@ Stage 7: 3ca0c02 exact C2 verified four workflows, native 232/232,109/109,26/26,
 Stage 7 follow-up: stable SVG DOM retained on tab-only physical-key/frame/view-equivalent renders; regenerate on physical/view/case/selection changes. Shared datalist endpoint source avoids per-member replicated thousand-node selects in paged large editable routes. Warning rows paginated and disclosure/scroll per tab restored. Native 3 paging/active-section/large-editor tests and actual paired 60 baseline+60 candidate Chromium view matrix registered against exact 3ca0c02. Tests use real worker result, full export and signed reaction, 3 widths ×4 sizes ×5 tabs; compare DOM rows/elements and measured tab latency; test off-page search and page selection. No performance target claim until logs. Existing diagnostic immediate cache-hit fix retains assertions. No new gate or mock.
 
 Stage 8: exact D 1b1989b native 413/413, 4/4 workflows, actual E08 restart both widths and C2/non-FEA workstation passed. Paired D benchmark timed out waiting for export in baseline, no paired performance claim. Added actual geometry readiness, catalog loading wait and exact failure context. E1 versioned material source registry, exact identity incl spec edition/form/condition, source declarations and property locator, canonical units, temperature/null/thickness checks, explicit reference expansion; unchanged legacy source inventory. Shared material resolver consumes exact E/exp, G/nu and mass density with existing explicit override precedence; no fabricated grade values. User-authorized JSON registry project import in Network Properties, embedded frameSettings for portable project; source trace in results. Basic allowable/strength stored only; not automatically code stress. 22 native tests registered incl actual two-kernel gravity/thermal benchmark and 14 malformed controls. No new published standard dataset or grade claims. D/E1 final native/browser pending; no merge.
+
+Stage 8 actual native evidence: ea03b0cc453fd22dca4f18f9f4ef2bdccdffc6ae, https://github.com/reallakshman19/PipeComponentData/actions/runs/48331000519/job/148399132307 . 232/232 DB, 109/109 foundation, 26/26, 380/380, 435/435 engineering, 1/1. All 22 new E1 cases pass. Actual independent isolated production registry/material resolver assertions 44/44. Critical falsifiers: no alias across identities, null gap/out-of-domain and thickness applicability unavailable, actual FEA/non-FEA agree on 190000 MPa E, 76000 MPa G, .25 nu, .001 differential expansion at 185F versus 70F and 7900 kg/m3 density, 11.788826432595698 kg dry mass for 100x5x1000 mm pipe, 117.88826432595698 N support gravity and 1 mm tip extension. General: malformed source/units/reference/edition rejected; explicit overrides and zero retained; registry JSON roundtrip and unchanged cells. Legacy inventory 47x21 (458 numeric/529 null,12 empty rows), 22x79 (1108 numeric/630 null). D benchmark previous actual timeout awaiting baseline export; E08 PASS both widths. R02-D test now waits actual member count and catalog loading, logs status/warnings on failure; no measured rendering improvement claimed. E1 registry is project-level not central shared catalog UI; no published grade data added, source declarations are not independent proof. E2 source acquisition and grade coverage, then fitting/property integration. Current E1 production 11 files +137/-19. Actual Windows job 148399132825 running; no merge.
