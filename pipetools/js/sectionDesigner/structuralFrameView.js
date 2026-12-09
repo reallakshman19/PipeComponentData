@@ -32,7 +32,7 @@ export function renderStructural3dToolbar(sd, structRes) {
   const fzTxt = Array.isArray(r.totalSupportForceN) ? `${r.totalSupportForceN[2].toFixed(0)} N` : '—';
   const resMax = structRes?.residualMetrics?.freeResidualMax ?? 0;
   return `<div class="sd-loop-bar">
-    <span class="chip">3D Euler-Bernoulli FEA</span>
+    <label>Static analysis method <select data-rack-static-method><option value="piping-load-cases" ${sd.globalSettings?.frameSettings?.staticAnalysisMethod!=='physical-flexibility-cases'?'selected':''}>FEA reference</option><option value="physical-flexibility-cases" ${sd.globalSettings?.frameSettings?.staticAnalysisMethod==='physical-flexibility-cases'?'selected':''}>Physical force/flexibility (non-FEA)</option></select></label>
     <span class="chip">Flange envelope: ${Number.isFinite(r.envelope?.requiredCenteredWidthMm)?r.envelope.requiredCenteredWidthMm.toFixed(0)+' mm':'—'}</span>
     ${bayChips}
     ${bays.map((b,i)=>['start','end'].map(end=>`<label>${esc(b.id)} ${end} <select data-rack-end="${end}" data-rack-end-index="${i}"><option value="">Legacy anchor</option>${SUPPORT_PRESETS.map(p=>`<option ${b[end+'Preset']===p?'selected':''}>${p}</option>`).join('')}</select></label>`).join('')).join('')}<span class="muted">Adjacent bays share one node; explicit end restraints replace legacy assumptions.</span>
@@ -76,7 +76,7 @@ export function renderStructural3dStage(sd, structRes) {
 
   for (const [lineId, model] of Object.entries(geoms)) {
     const fRes = frames[lineId];
-    const elRes = fRes?.results?.elementResults || {};
+    const elRes = fRes?.results?.elementResults || fRes?.results?.memberResults || {};
     const nodeMap = new Map((model.nodes || []).map((n) => [n.id, n]));
     const isSel = lineId === selId;
     const eq = verifyEquilibrium({ globalEquilibrium: fRes?.results?.globalEquilibrium, freeResidualMax: fRes?.results?.freeResidualMax, totalLoadScale: fRes?.loadScale });
@@ -86,10 +86,10 @@ export function renderStructural3dStage(sd, structRes) {
       if (!a || !b) continue;
       const [x1, y1] = proj(a.x, a.y, a.z);
       const [x2, y2] = proj(b.x, b.y, b.z);
-      const st=elRes[seg.id]?.nominalMaxEquivalentStressMPa??null;
+      const st=elRes[seg.id]?.nominalMaxEquivalentStressMPa??elRes[seg.id]?.sampledNominalVMMPa??null;
       const ratio=Number.isFinite(st)&&stressAllow>0&&fRes?.results?.thermalLoadBasis!=='MECHANICAL_ONLY_MISSING_THERMAL'?st/stressAllow:null;
       const color = ratio===null?'#64748b':ratio >= 1 ? '#ef4444' : ratio >= 0.75 ? '#f59e0b' : isSel ? '#38bdf8' : '#10b981';
-      segParts.push(`<g data-struct-line="${escapeSvgText(lineId)}" style="cursor:pointer"><title>${escapeSvgText(`${lineId} ${seg.id} | Max VM Stress: ${st===null?'unavailable':st.toFixed(1)+' MPa'+(ratio===null?' (utilization unavailable)':' ('+(ratio*100).toFixed(0)+'%)')} | Eq OK: ${eq.passed}`)}</title>${svgEl('line', { x1, y1, x2, y2, stroke: color, 'stroke-width': isSel ? 3.2 : 2, 'vector-effect': 'non-scaling-stroke' })}</g>`);
+      segParts.push(`<g data-struct-line="${escapeSvgText(lineId)}" style="cursor:pointer"><title>${escapeSvgText(`${lineId} ${seg.id} | Nominal VM Stress: ${st===null?'unavailable':st.toFixed(1)+' MPa'+(ratio===null?' (utilization unavailable)':' ('+(ratio*100).toFixed(0)+'%)')} | Eq OK: ${eq.passed}`)}</title>${svgEl('line', { x1, y1, x2, y2, stroke: color, 'stroke-width': isSel ? 3.2 : 2, 'vector-effect': 'non-scaling-stroke' })}</g>`);
     }
     for (const n of (model.nodes || [])) {
       if (n.restraint === 'FREE') continue;
@@ -130,6 +130,7 @@ export function renderStructural3dStage(sd, structRes) {
 }
 
 export function bindStructural3dInteractions(root, sd, onDispatch,structRes,actions) {
+  root.querySelector('[data-rack-static-method]')?.addEventListener('change',e=>onDispatch({type:'UPDATE_GLOBAL',key:'frameSettings',value:{...sd.globalSettings?.frameSettings,staticAnalysisMethod:e.target.value}}));
   root.querySelectorAll('[data-rack-end]').forEach(el=>el.addEventListener('change',()=>{const g=sd.globalSettings??{},bays=g.bays?.length?g.bays:[{id:'B1',spanFt:g.anchorDistanceFt??200,centerFraction:.5}],i=Number(el.dataset.rackEndIndex),key=el.dataset.rackEnd+'Preset';onDispatch({type:'UPDATE_GLOBAL',key:'bays',value:bays.map((b,j)=>{if(j!==i)return b;const v={...b};if(el.value)v[key]=el.value;else delete v[key];return v;})});}));
   root.querySelectorAll('[data-rack-stations]').forEach(el=>el.addEventListener('change',()=>{const g=sd.globalSettings??{},bays=g.bays?.length?g.bays:[{id:'B1',spanFt:g.anchorDistanceFt??200,centerFraction:.5}],i=Number(el.dataset.rackStations),raw=el.value.trim();const next=bays.map((b,j)=>{if(j!==i)return b;const v={...b};if(!raw)delete v.supportStationsFt;else v.supportStationsFt=raw.toLowerCase()==='none'?[]:raw.split(/[,\s]+/).map(x=>x.trim()===''?NaN:Number(x));return v;});onDispatch({type:'UPDATE_GLOBAL',key:'bays',value:next});}));
   root.querySelector('[data-rack-download-schedule]')?.addEventListener('click',()=>{const csv=rackScheduleCsv(rackScheduleRows({...structRes?.results,status:structRes?.status}));const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='rack-support-loads.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});

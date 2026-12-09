@@ -1,12 +1,12 @@
 import {supportExtrema} from '../frame/supportExtrema.js';
-import {solvePipingLoadCasesKernel} from '../frame/loadCases.js';
+import {solveCommonCases} from '../flexibility/staticDispatch.js';
 import {rackLineCaseSpec} from './caseSelection.js';
 import {clearanceModel,minimumClearance} from './clearance.js';
 const finite=Number.isFinite;
 function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
 export function transferRackReactions(model,frame,lineId,groups={}){
  for(const n of model.nodes){
-  const id=n.meta?.rackGroup,r=frame.results.nodeResults[n.id]?.reaction;
+  const id=n.meta?.rackGroup,r=frame.results?.nodeResults?.[n.id]?.reaction;
   if(!id||!r)continue;
   const g=groups[id]??={id,stationMm:n.x,elevationMm:n.z,forceN:[0,0,0],momentNmm:[0,0,0],pipeOnRackForceN:[0,0,0],pipeOnRackMomentNmm:[0,0,0],contributors:[]};
   const shift=cross([n.x-g.stationMm,n.y,n.z-g.elevationMm],r.slice(0,3));
@@ -20,21 +20,21 @@ export function solveRackCaseSet(geometries,baseSettings,cases=[],opts={}){
  if(!Number.isInteger(samples)||samples<1||samples>64)throw Error('Clearance subdivisions must be 1–64.');
  const seen=new Set(['BASE']),unique=[];
  for(const c of cases){if(!c?.id||seen.has(c.id)){warnings.push('Missing, reserved or duplicate rack case ID.');continue;}seen.add(c.id);unique.push(c);}
- for(const id of ids){const spec=rackLineCaseSpec({...opts.project,globalSettings:{...opts.project?.globalSettings,frameSettings:baseSettings,rackCases:unique,rackRanges:opts.ranges??[],rackNozzlesJson:opts.nozzlesJson}},id,geometries[id],opts.assets);lineCalculations[id]=solvePipingLoadCasesKernel(spec);warnings.push(...spec.warnings,...lineCalculations[id].warnings.map(w=>id+': '+w));}
+ for(const id of ids){const spec=rackLineCaseSpec({...opts.project,globalSettings:{...opts.project?.globalSettings,frameSettings:baseSettings,rackCases:unique,rackRanges:opts.ranges??[],rackNozzlesJson:opts.nozzlesJson}},id,geometries[id],opts.assets);lineCalculations[id]=solveCommonCases(spec);warnings.push(...spec.warnings,...lineCalculations[id].warnings.map(w=>id+': '+w));}
  for(const c of unique){
   const frames={},groups={},failedLines=[],lineSummary={},envelopes={},caseWarnings=[],memberAssessments={};
   for(const id of ids){
    const model=geometries[id];
    try{
     const calculation=lineCalculations[id].results.cases[c.id],frame=calculation?.frame;
-    if(!frame)throw Error(calculation?.warnings?.join('; ')||'Case equilibrium unavailable.');
+    if(!frame?.results?.nodeResults)throw Error(calculation?.warnings?.join('; ')||'Case equilibrium unavailable.');
     memberAssessments[id]=calculation.members;
     frames[id]=frame;transferRackReactions(model,frame,id,groups);
     caseWarnings.push(...frame.warnings.map(w=>id+': '+w));
     const components=Object.values(frame.results.componentResults??{}).filter(x=>finite(x.nominalMaxEquivalentStressMPa));
     const peak=components.length?Math.max(...components.map(x=>x.nominalMaxEquivalentStressMPa)):null;
     lineSummary[id]={status:frame.status,massKg:frame.results.totalMassKg,peakNominalStressMPa:peak,firstFrequencyHz:frame.results.modal?.modes?.[0]?.frequencyHz??null};
-    if(frame.status==='CALCULATED'){envelopes[id]=clearanceModel(model,frame,samples);caseWarnings.push(...envelopes[id].warnings.map(w=>id+': '+w));}
+    if(frame.status==='CALCULATED'&&frame.methodId!=='PHYSICAL_FORCE_FLEXIBILITY_3D'){envelopes[id]=clearanceModel(model,frame,samples);caseWarnings.push(...envelopes[id].warnings.map(w=>id+': '+w));}
    }catch(e){failedLines.push(id);caseWarnings.push(id+': '+e.message);}
   }
   const pairs=[];

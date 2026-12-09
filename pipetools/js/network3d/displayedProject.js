@@ -10,7 +10,7 @@ export function displayedEngineeringProject({id,details,spec}){
  const cases=spec.cases.map(c=>{const {componentRows,...settings}=c.settings??{};return {...c,settings:{...settings,...(Array.isArray(componentRows)&&JSON.stringify(componentRows)!==JSON.stringify(rows)?{componentRows}:{})}};});
  const datumIds=[...new Set([...(details.inputs?.datumIds??[]),...(geometry.nodes??[]).filter(n=>n.meta?.analysisDatum===true).map(n=>n.id)])],g=clone(geometry);
  for(const n of g.nodes)if(datumIds.includes(n.id))n.meta={...n.meta,analysisDatum:true};
- return createEngineeringProject({id,name:workspace+' '+(sourceId??'model'),geometry:g,source:{workspace,sourceId:sourceId??null,revision:details.projectRevision??null,datumIds,contract:'candidate-network/v1'},settings:{candidateNetwork:{solverId:'piping-load-cases',frameSettings:baseSettings,projectCatalogRows:rows,projectCaseSpec:{cases,ranges:spec.ranges??[]},displayCaseId:selectedCaseId??cases[0].id}},edits:{}});
+ return createEngineeringProject({id,name:workspace+' '+(sourceId??'model'),geometry:g,source:{workspace,sourceId:sourceId??null,revision:details.projectRevision??null,datumIds,contract:'candidate-network/v1'},settings:{candidateNetwork:{solverId:baseSettings.staticAnalysisMethod==='physical-flexibility-cases'||['PHYSICAL_FORCE_FLEXIBILITY_3D','PHYSICAL_FORCE_FLEXIBILITY_CASES','RACK_MULTI_BAY_PHYSICAL_FLEXIBILITY'].includes(details.result?.methodId)?'physical-flexibility-cases':'piping-load-cases',frameSettings:baseSettings,projectCatalogRows:rows,projectCaseSpec:{cases,ranges:spec.ranges??[]},displayCaseId:selectedCaseId??cases[0].id}},edits:{}});
 }
 export function displayedCaseSpec(details,sourceSpec){
  const result=details.result,records=result?.results?.cases;

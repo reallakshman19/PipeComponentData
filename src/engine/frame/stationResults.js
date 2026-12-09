@@ -7,6 +7,7 @@ export const stationQuantities=[
  ['nominalEquivalentStressMPa','Nominal stress','MPa'],['intensifiedEquivalentStressMPa','Intensified stress','MPa']];
 export function stationMembers(frame){
  const r=frame?.results??{};
+ if(r.memberResults)return Object.entries(r.memberResults).map(([id,m])=>({id,lengthMm:m.lengthMm,coverage:[],sections:m.stations.map(s=>({...s,positionMm:s.stationMm,nominalEquivalentStressMPa:s.nominalEquivalentStressMPa})),governingPositionMm:null}));
  return Object.entries(r.componentResults??r.elementResults??{}).map(([id,m])=>({id,lengthMm:m.lengthMm,coverage:m.stationCoverage??[],sections:m.sectionRecovery?.sections??[],governingPositionMm:m.governingPositionMm??null})).filter(m=>m.sections.length);
 }
 export function stationSeries(member,key){
@@ -16,5 +17,5 @@ export function stationSeries(member,key){
  return [...groups.entries()].map(([childId,points])=>({childId,points:points.sort((a,b)=>a.positionMm-b.positionMm)}));
 }
 export function nodalMotion(frame,geometry,exclude=[]){
- return (geometry?.nodes??[]).filter(n=>!exclude.includes(n.id)).flatMap(n=>{const d=frame?.results?.nodeResults?.[n.id]?.displacement;return Array.isArray(d)&&d.length===6&&d.every(finite)?[{nodeId:n.id,pointMm:[n.x,n.y,n.z],translationMm:d.slice(0,3),rotationRad:d.slice(3)}]:[];});
+ return (geometry?.nodes??[]).filter(n=>!exclude.includes(n.id)).flatMap(n=>{const nr=frame?.results?.nodeResults?.[n.id],d=nr?.displacement?.length===3&&nr.rotation?.length===3?[...nr.displacement,...nr.rotation]:nr?.displacement;return Array.isArray(d)&&d.length===6&&d.every(finite)?[{nodeId:n.id,pointMm:[n.x,n.y,n.z],translationMm:d.slice(0,3),rotationRad:d.slice(3)}]:[];});
 }

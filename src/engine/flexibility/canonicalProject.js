@@ -16,6 +16,7 @@ import {centerDefinition} from '../frame/physicalMemberMesh.js';
 import {memberPressure,pressureCombinedStress} from '../frame/pressureStress.js';
 import {resolvePressureThrusts} from '../frame/pressureThrust.js';
 import {pressureActionOwnership} from '../frame/pressureActionOwnership.js';
+import {reactionSchedule,equipmentSchedule} from '../frame/staticResults.js';
 import {settingsFor} from '../frame/caseExecution.js';
 const xyz=n=>[n.x,n.y,n.z],present=v=>v!==undefined&&v!==null&&v!=='',positive=v=>Number.isFinite(v)&&v>0;
 const unique=a=>[...new Set(a)];
@@ -134,6 +135,8 @@ export function solveCanonicalFlexibility(geometry,settings={}){
   if(!out.results)return {...out,warnings,results:{inputRecords:compiled.records,physicalProject:compiled.project}};
   for(const m of compiled.project.members){const result=out.results.memberResults[m.id],record=compiled.records[m.id];if(!result||!record)continue;
    result.input=record;
+   if(!m.rigid)for(const row of result.stations){const s=physicalSection(m,row.stationMm/result.lengthMm),torsion=s.OD?row.torsionNmm*s.OD/(2*s.J):null;row.nominalEquivalentStressMPa=Number.isFinite(torsion)&&Number.isFinite(row.nominalBendingMPa)?Math.hypot(Math.abs(row.nominalAxialMPa)+row.nominalBendingMPa,Math.sqrt(3)*torsion):null;}
+   const stress=result.stations.map(s=>s.nominalEquivalentStressMPa).filter(Number.isFinite);result.sampledNominalVMMPa=stress.length?Math.max(...stress):null;
    if(record.pressure&&!m.rigid&&!m.section.end)for(const row of result.stations){const s=physicalSection(m,row.stationMm/result.lengthMm);row.pressureCombined=pressureCombinedStress({A:s.A,Z:s.I/(s.OD/2),nominalOD:s.OD},{axialN:row.axialN,torsionNmm:row.torsionNmm,bendingResultantNmm:row.bendingNmm},record.pressure);}
   }
   for(const n of compiled.project.nodes){const result=out.results.nodeResults[n.id];result.fixed=Object.entries(n.supports).filter(([,s])=>s.stiffness==null).map(([k])=>k);result.springs=DOF_KEYS.map(k=>n.supports[k]?.stiffness??0);}
@@ -142,7 +145,8 @@ export function solveCanonicalFlexibility(geometry,settings={}){
 }
 export function solveFlexibilityCases({geometry,baseSettings={},cases=[]}={}){
  const definitions=cases.length?cases:[{id:'BASE',settings:baseSettings,settingsBasis:'RESOLVED'}],results=Object.create(null),warnings=[];
- for(const c of definitions){if(!c.id||Object.hasOwn(results,c.id)){warnings.push('Missing or duplicate case ID.');continue;}const frame=solveCanonicalFlexibility(geometry,settingsFor(baseSettings,c));results[c.id]={id:c.id,category:c.category??'OPERATING',frame};}
+ for(const c of definitions){if(!c.id||Object.hasOwn(results,c.id)){warnings.push('Missing or duplicate case ID.');continue;}const effectiveSettings=settingsFor(baseSettings,c),frame=solveCanonicalFlexibility(geometry,effectiveSettings);results[c.id]={id:c.id,category:c.category??'OPERATING',status:frame.status,effectiveSettings,frame,warnings:frame.warnings};}
  const frames=Object.values(results).map(c=>c.frame),status=frames.length&&frames.every(f=>f.status==='CALCULATED')?'CALCULATED':frames.some(f=>f.results?.nodeResults)?'PARTIAL':'UNDEFINED';
- return {methodId:'PHYSICAL_FORCE_FLEXIBILITY_CASES',status,warnings,results:{cases:results}};
+ const byCase=Object.fromEntries(Object.entries(results).map(([id,c])=>[id,c.frame]));
+ return {methodId:'PHYSICAL_FORCE_FLEXIBILITY_CASES',status,warnings,results:{cases:results,reactionSchedule:reactionSchedule(geometry,byCase),equipment:equipmentSchedule(geometry,byCase,baseSettings.nozzleDefinitions??[])}};
 }
