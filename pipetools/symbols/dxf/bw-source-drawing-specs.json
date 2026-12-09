@@ -1,0 +1,291 @@
+[
+  {
+    "code": "Ftbw3",
+    "source": "ftbw3",
+    "subtype": "RETURN_180_LR",
+    "title": "BW long-radius 180° return",
+    "ignoreEntityTypes": [
+      "POINT"
+    ],
+    "dimensions": [
+      {
+        "label": "Center to End",
+        "path": "dimensions.centerToEndMm",
+        "region": [
+          530,
+          360,
+          1195,
+          390
+        ],
+        "anchor": [
+          704,
+          394
+        ],
+        "prefix": "C-E "
+      },
+      {
+        "label": "Source Total",
+        "path": "dimensions.sourceTotalMm",
+        "region": [
+          530,
+          215,
+          1195,
+          240
+        ],
+        "anchor": [
+          864,
+          258
+        ],
+        "prefix": "Total "
+      },
+      {
+        "label": "Flat to Back",
+        "path": "dimensions.flatToBackMm",
+        "region": [
+          1350,
+          440,
+          1389,
+          905
+        ],
+        "anchor": [
+          1368,
+          672
+        ],
+        "prefix": ""
+      }
+    ]
+  },
+  {
+    "code": "Ftbw4",
+    "source": "ftbw4",
+    "subtype": "ELBOW_90_SR",
+    "title": "BW short-radius 90° elbow",
+    "dimensions": [
+      {
+        "label": "Center to End",
+        "path": "dimensions.centerToEndMm",
+        "region": [
+          802,
+          838,
+          1070,
+          860
+        ],
+        "anchor": [
+          940,
+          869
+        ],
+        "prefix": "C-E "
+      },
+      {
+        "label": "Other Center to End",
+        "path": "dimensions.centerToEndMm",
+        "region": [
+          550,
+          333,
+          570,
+          597
+        ],
+        "anchor": [
+          560,
+          469
+        ],
+        "prefix": ""
+      }
+    ]
+  },
+  {
+    "code": "Ftbw5",
+    "source": "ftbw5",
+    "subtype": "RETURN_180_SR",
+    "title": "BW short-radius 180° return",
+    "dimensions": [
+      {
+        "label": "Center to End",
+        "path": "dimensions.centerToEndMm",
+        "region": [
+          603,
+          360,
+          1128,
+          390
+        ],
+        "anchor": [
+          742,
+          394
+        ],
+        "prefix": "C-E "
+      },
+      {
+        "label": "Source Total",
+        "path": "dimensions.sourceTotalMm",
+        "region": [
+          603,
+          215,
+          1128,
+          240
+        ],
+        "anchor": [
+          863,
+          246
+        ],
+        "prefix": "Total "
+      },
+      {
+        "label": "Flat to Back",
+        "path": "dimensions.flatToBackMm",
+        "region": [
+          1350,
+          440,
+          1389,
+          835
+        ],
+        "anchor": [
+          1368,
+          638
+        ],
+        "prefix": ""
+      }
+    ]
+  },
+  {
+    "code": "Ftbw11",
+    "source": "ftbw11",
+    "subtype": "STUB_END_SHORT",
+    "title": "BW short pattern stub end",
+    "ignoreEntityTypes": [
+      "TEXT"
+    ],
+    "dimensions": [
+      {
+        "label": "Stub Length",
+        "path": "dimensions.overallLengthMm",
+        "region": [
+          758,
+          293,
+          1133,
+          312
+        ],
+        "anchor": [
+          945,
+          324
+        ],
+        "prefix": "L "
+      },
+      {
+        "label": "Lap OD",
+        "path": "dimensions.lapOdMm",
+        "region": [
+          596,
+          490,
+          617,
+          898
+        ],
+        "anchor": [
+          606,
+          694
+        ],
+        "prefix": "Ø"
+      },
+      {
+        "label": "End OD",
+        "path": "dimensions.odMm",
+        "region": [
+          1264,
+          575,
+          1283,
+          813
+        ],
+        "anchor": [
+          1274,
+          696
+        ],
+        "prefix": "Ø"
+      },
+      {
+        "label": "Lap Radius",
+        "path": "dimensions.lapRadiusMm",
+        "region": [
+          790,
+          815,
+          908,
+          880
+        ],
+        "anchor": [
+          880,
+          898
+        ],
+        "prefix": "R "
+      }
+    ]
+  },
+  {
+    "code": "Ftbw11Long",
+    "source": "ftbw11",
+    "subtype": "STUB_END_LONG",
+    "title": "BW long pattern stub end",
+    "ignoreEntityTypes": [
+      "TEXT"
+    ],
+    "dimensions": [
+      {
+        "label": "Stub Length",
+        "path": "dimensions.overallLengthMm",
+        "region": [
+          758,
+          293,
+          1133,
+          312
+        ],
+        "anchor": [
+          945,
+          324
+        ],
+        "prefix": "L "
+      },
+      {
+        "label": "Lap OD",
+        "path": "dimensions.lapOdMm",
+        "region": [
+          596,
+          490,
+          617,
+          898
+        ],
+        "anchor": [
+          606,
+          694
+        ],
+        "prefix": "Ø"
+      },
+      {
+        "label": "End OD",
+        "path": "dimensions.odMm",
+        "region": [
+          1264,
+          575,
+          1283,
+          813
+        ],
+        "anchor": [
+          1274,
+          696
+        ],
+        "prefix": "Ø"
+      },
+      {
+        "label": "Lap Radius",
+        "path": "dimensions.lapRadiusMm",
+        "region": [
+          790,
+          815,
+          908,
+          880
+        ],
+        "anchor": [
+          880,
+          898
+        ],
+        "prefix": "R "
+      }
+    ]
+  }
+]

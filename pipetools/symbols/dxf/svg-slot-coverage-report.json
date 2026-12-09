@@ -1,12 +1,17 @@
 {
   "schema": "PipeToolsSvgSlotCoverage.v2",
-  "manifestSymbols": 28,
-  "slotBindingFiles": 10,
-  "v2SlotFiles": 10,
+  "manifestSymbols": 33,
+  "slotBindingFiles": 15,
+  "v2SlotFiles": 15,
   "v1LegacyFiles": 0,
   "slotBackedSourceCodes": [
     "Flan1",
     "Flan3",
+    "Ftbw11",
+    "Ftbw11Long",
+    "Ftbw3",
+    "Ftbw4",
+    "Ftbw5",
     "Pipe1",
     "Vlfl1",
     "Vlfl2",
@@ -36,6 +41,6 @@
     "Wbol4",
     "Wbol7"
   ],
-  "slotCount": 25,
+  "slotCount": 41,
   "invalidSlotFiles": 0
 }

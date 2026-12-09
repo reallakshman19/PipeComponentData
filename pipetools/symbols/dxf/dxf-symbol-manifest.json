@@ -967,6 +967,121 @@
       "notes": [
         "Original CAD body linework, not to scale for selected row. Unverified dimensions shown in DB panel only."
       ]
+    },
+    {
+      "id": "FITTING_RETURN_180_LR_BW",
+      "sourceCode": "Ftbw3",
+      "svg": "symbols/Ftbw3.svg",
+      "title": "BW long-radius 180° return",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "RETURN_180_LR",
+      "endType": "BW",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "RETURN_180_LR",
+        "endType": "BUTTWELD"
+      },
+      "sourceDxf": "ftbw3.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftbw/ftbw3.dxf",
+      "sourceBlob": "80d77ffad6f8a503f1aac5742f753d388a9e243a",
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "notes": [
+        "Original CAD profile, NTS. Strict source-bound dimensions only. Short and long stub patterns share original profile, not row lengths."
+      ]
+    },
+    {
+      "id": "FITTING_ELBOW_90_SR_BW",
+      "sourceCode": "Ftbw4",
+      "svg": "symbols/Ftbw4.svg",
+      "title": "BW short-radius 90° elbow",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "ELBOW_90_SR",
+      "endType": "BW",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "ELBOW_90_SR",
+        "endType": "BUTTWELD"
+      },
+      "sourceDxf": "ftbw4.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftbw/ftbw4.dxf",
+      "sourceBlob": "21c5b1b35f43e8a383ecaf47865761d00d50425e",
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "notes": [
+        "Original CAD profile, NTS. Strict source-bound dimensions only. Short and long stub patterns share original profile, not row lengths."
+      ]
+    },
+    {
+      "id": "FITTING_RETURN_180_SR_BW",
+      "sourceCode": "Ftbw5",
+      "svg": "symbols/Ftbw5.svg",
+      "title": "BW short-radius 180° return",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "RETURN_180_SR",
+      "endType": "BW",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "RETURN_180_SR",
+        "endType": "BUTTWELD"
+      },
+      "sourceDxf": "ftbw5.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftbw/ftbw5.dxf",
+      "sourceBlob": "9ff07ddae13ae2259eb22075b3af8785ad2450a8",
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "notes": [
+        "Original CAD profile, NTS. Strict source-bound dimensions only. Short and long stub patterns share original profile, not row lengths."
+      ]
+    },
+    {
+      "id": "FITTING_STUB_END_SHORT_BW",
+      "sourceCode": "Ftbw11",
+      "svg": "symbols/Ftbw11.svg",
+      "title": "BW short pattern stub end",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "STUB_END_SHORT",
+      "endType": "BW",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "STUB_END_SHORT",
+        "endType": "BUTTWELD"
+      },
+      "sourceDxf": "ftbw11.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftbw/ftbw11.dxf",
+      "sourceBlob": "dcb03be8979452b73103ef50679dddd397d22777",
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "notes": [
+        "Original CAD profile, NTS. Strict source-bound dimensions only. Short and long stub patterns share original profile, not row lengths."
+      ]
+    },
+    {
+      "id": "FITTING_STUB_END_LONG_BW",
+      "sourceCode": "Ftbw11Long",
+      "svg": "symbols/Ftbw11Long.svg",
+      "title": "BW long pattern stub end",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "STUB_END_LONG",
+      "endType": "BW",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "STUB_END_LONG",
+        "endType": "BUTTWELD"
+      },
+      "sourceDxf": "ftbw11.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftbw/ftbw11.dxf",
+      "sourceBlob": "dcb03be8979452b73103ef50679dddd397d22777",
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "notes": [
+        "Original CAD profile, NTS. Strict source-bound dimensions only. Short and long stub patterns share original profile, not row lengths."
+      ]
     }
   ]
 }
