@@ -6,6 +6,7 @@ import {add,sub,scale,dot,cross,norm,zeros,matrix,finite} from './vector.js';
 import {physicalPath,physicalSection,sectionWrench,complianceDot,distributedWrench} from './physicalMember.js';
 const AXES=["x","y","z","rx","ry","rz"];
 import {quadrature,memberRecord,memberIncrement} from './recovery.js';
+import {jointDot} from './junctionCompliance.js';
 import {solveRootedForest} from './rootedForest.js';
 import {solveAnchoredRedundants} from './anchoredRedundants.js';
 
@@ -54,7 +55,7 @@ function compileProject(project,tol){
   const q=m.q??[0,0,0],strain=m.thermalStrain??0;
   if(!finite(q,3)||!Number.isFinite(strain))throw Error(m.id+": invalid load or thermal strain");
   if(m.rigid===true&&strain!==0)throw Error(m.id+": rigid member thermal strain unsupported");
-  if(m.rigid!==true){physicalSection(m,0);physicalSection(m,1);}
+  if(m.rigid!==true&&!m.junction){physicalSection(m,0);physicalSection(m,1);}
   const points=m.pointLoads??[],variation=m.qVariation;
   if(!Array.isArray(points)||points.some(l=>!Number.isFinite(l.stationMm)||l.stationMm<0||l.stationMm>path.L||!finite(l.forceN,3)||!finite(l.momentNmm,3)))throw Error(m.id+': invalid physical point load');
   if(variation&&(!Array.isArray(variation)||variation.length!==3||variation.some(v=>!finite(v,2))||m.arc))throw Error(m.id+': invalid straight distributed variation');
@@ -93,6 +94,7 @@ function complementary(c,part,basis,gradientOnly=false){
   if(el.m.rigid===true)continue;
   const {i,a,path,q,strain,m,points,variation}=el;
   const wp=wrenchFrom(part,i,c.Lref),wb=basis.map(v=>wrenchFrom(v,i,c.Lref));
+  if(m.junction){for(let j=0;j<k;j++){g[j]+=jointDot(m.junction,wb[j],wp);if(H)for(let l=0;l<=j;l++)H[j][l]+=jointDot(m.junction,wb[j],wb[l]);}continue;}
   const cuts=[...new Set([0,path.L,...points.map(p=>p.stationMm)])].sort((a,b)=>a-b);
   for(let cut=1;cut<cuts.length;cut++)quadrature(cuts[cut]-cuts[cut-1],(x,w)=>{const s=x+cuts[cut-1];
    const t=path.tangent(s),prop=physicalSection(m,s/path.L),p=sectionWrench(path,q,a,wp,s,points,variation);

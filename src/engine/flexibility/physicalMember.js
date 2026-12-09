@@ -1,5 +1,6 @@
 import {add,sub,scale,dot,cross,norm,finite} from './vector.js';
 export function physicalPath(member,a,b,tol){
+ if(member.junction){if(norm(sub(a,b))>1e-6)throw Error(member.id+': junction endpoints must coincide');return {L:0,point:()=>[0,0,0],tangent:()=>member.junction.R[0],integral:()=>[0,0,0]};}
  if(member.arc){
   const {center,normal,sweepRad}=member.arc;
   if(!finite(center,3)||!finite(normal,3)||!Number.isFinite(sweepRad)||Math.abs(sweepRad)<=tol||Math.abs(sweepRad)>2*Math.PI+tol)throw Error(member.id+": invalid arc");

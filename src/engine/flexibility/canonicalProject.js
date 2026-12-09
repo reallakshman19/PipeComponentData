@@ -18,6 +18,9 @@ import {pressureActionOwnership} from '../frame/pressureActionOwnership.js';
 import {reactionSchedule,equipmentSchedule} from '../frame/staticResults.js';
 import {physicalExtrema} from './physicalExtrema.js';
 import {physicalRange} from './physicalRange.js';
+import {compileJoint} from './junctionCompliance.js';
+import {recoverJunctionState} from '../frame/junctionMechanics.js';
+import {recoverLocalComponentEnds} from '../project/localComponentStress.js';
 import {settingsFor} from '../frame/caseExecution.js';
 const xyz=n=>[n.x,n.y,n.z],present=v=>v!==undefined&&v!==null&&v!=='',positive=v=>Number.isFinite(v)&&v>0;
 const unique=a=>[...new Set(a)];
@@ -102,9 +105,11 @@ export function compileCanonicalFlexibility(geometry,settings={}){
  const thermalLoadBasis=missingThermalMembers.length?'MECHANICAL_ONLY_MISSING_THERMAL':settings.thermalEnabled===false?'THERMAL_DISABLED':'THERMAL_INCLUDED';
  for(const link of settings.rigidLinks??geometry.rigidLinks??[]){if(link.enabled===false)continue;members.push({id:link.id??'rigid:'+link.masterNodeId+':'+link.slaveNodeId,a:link.masterNodeId,b:link.slaveNodeId,rigid:true});}
  if(settings.contacts?.length)warnings.push('Unilateral contact/friction not solved by this static linear method; no fictitious bearing restraints added.');
- if(geometry.junctions?.length||settings.constraints?.length)warnings.push('Explicit joint/constraint mechanics not represented; inspect resulting connectivity.');
+ const junctions=[];
+ for(const j of original.junctions??[]){const a=sourceNodes.get(j.startNodeId),b=sourceNodes.get(j.endNodeId);if(!j.id||!a||!b||a.id===b.id)throw Error('Invalid junction identity or endpoint');const joint=compileJoint(j,xyz(a),xyz(b),settings.flexibilityOptions?.relativeTolerance);const id='@junction:'+j.id;if(members.some(m=>m.id===id)||junctions.some(x=>x.id===j.id))throw Error('Duplicate junction '+j.id);members.push({id,a:a.id,b:b.id,junction:joint});junctions.push(j);if(!j.source)warnings.push(j.id+': supplied junction stiffness has no source reference.');}
+ if(settings.constraints?.length)warnings.push('Explicit general constraint mechanics not represented by physical force method.');
  if(settings.wind||segments.some(s=>s.meta?.wind))warnings.push('Wind load not compiled by this method; apply explicit nodal loads.');
- return {project:{units:'N-mm-MPa',nodes,members},records,warnings:unique(warnings),pressureActions:thrust.records,thermalLoadBasis,missingThermalMembers};
+ return {project:{units:'N-mm-MPa',nodes,members},records,junctions,sourceSegments:segments,warnings:unique(warnings),pressureActions:thrust.records,thermalLoadBasis,missingThermalMembers};
 }
 export function solveCanonicalFlexibility(geometry,settings={}){
  try{
@@ -121,8 +126,10 @@ export function solveCanonicalFlexibility(geometry,settings={}){
    const stress=result.stations.map(s=>s.nominalEquivalentStressMPa).filter(Number.isFinite);result.sampledNominalVMMPa=stress.length?Math.max(...stress):null;
    if(record.pressure&&!m.rigid&&!m.section.end)for(const row of result.stations){const s=physicalSection(m,row.stationMm/result.lengthMm);row.pressureCombined=pressureCombinedStress({A:s.A,Z:s.I/(s.OD/2),nominalOD:s.OD},{axialN:row.axialN,torsionNmm:row.torsionNmm,bendingResultantNmm:row.bendingNmm},record.pressure);}
   }
+  const junctionResults=Object.fromEntries(compiled.junctions.map(j=>{const a=out.results.nodeResults[j.startNodeId],b=out.results.nodeResults[j.endNodeId],link=compiled.project.members.find(m=>m.id==='@junction:'+j.id),d=[...sub(b.displacement,a.displacement),...sub(b.rotation,a.rotation)],R=link.junction.R;const local=[...R.map(r=>r.reduce((sum,v,i)=>sum+v*d[i],0)),...R.map(r=>r.reduce((sum,v,i)=>sum+v*d[i+3],0))];delete out.results.memberResults[link.id];return [j.id,recoverJunctionState(j,local)];}));
+  const localComponentEnds=recoverLocalComponentEnds(compiled.sourceSegments,out.results.memberResults,'PHYSICAL',settings);warnings.push(...localComponentEnds.warnings);
   for(const n of compiled.project.nodes){const result=out.results.nodeResults[n.id];result.fixed=Object.entries(n.supports).filter(([,s])=>s.stiffness==null).map(([k])=>k);result.springs=DOF_KEYS.map(k=>n.supports[k]?.stiffness??0);}
-  return {...out,status:warnings.length?'PARTIAL':out.status,warnings,results:{...out.results,inputRecords:compiled.records,physicalProject:compiled.project,pressureActions:compiled.pressureActions,thermalLoadBasis:compiled.thermalLoadBasis,missingThermalMembers:compiled.missingThermalMembers,totalMassKg:Object.values(compiled.records).reduce((a,m)=>a+m.mass.totalKg,0)+compiled.project.nodes.reduce((a,n)=>a+n.totalMassKg,0)}};
+  return {...out,status:warnings.length?'PARTIAL':out.status,warnings,results:{...out.results,junctionResults,localComponentEnds:localComponentEnds.records,inputRecords:compiled.records,physicalProject:compiled.project,pressureActions:compiled.pressureActions,thermalLoadBasis:compiled.thermalLoadBasis,missingThermalMembers:compiled.missingThermalMembers,totalMassKg:Object.values(compiled.records).reduce((a,m)=>a+m.mass.totalKg,0)+compiled.project.nodes.reduce((a,n)=>a+n.totalMassKg,0)}};
  }catch(e){return {methodId:'PHYSICAL_FORCE_FLEXIBILITY_3D',status:'UNDEFINED',warnings:[e.message],results:{}};}
 }
 export function solveFlexibilityCases({geometry,baseSettings={},cases=[],ranges=[]}={}){

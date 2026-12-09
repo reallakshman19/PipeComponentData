@@ -1,3 +1,4 @@
+import {recoverLocalComponentEnds} from '../project/localComponentStress.js';
 import {collectAppliedMassProperties} from './appliedMassProperties.js';
 import {physicalOwnerLedger} from './physicalResultProjection.js';
 import {collectComponentResults} from './componentMesh.js';
@@ -12,6 +13,7 @@ export function projectFrameResults(out,prepared,geometry,settings){
  out.results.componentResults=collectComponentResults(out.results,prepared.map);
  for(const [id,r] of Object.entries(out.results.rigidResults??{}))if(r.mass&&!r.mass.generatedRigidArm)out.results.componentResults[id]={...out.results.componentResults[id],kind:'EXACT_RIGID_LINK',children:[id],nominalMaxEquivalentStressMPa:null,massKg:r.mass.totalKg,massBasis:r.mass.basis,massSource:r.mass.source,massSourceRow:r.mass.sourceRow??null,massWeightKey:r.mass.weightKey??null,catalogRowId:r.mass.catalogRowId??null};
  out.results.physicalOwnerResults=physicalOwnerLedger(geometry.segments??[],out.results.componentResults);
+ const local=recoverLocalComponentEnds(prepared.pressureGeometry.segments,out.results.componentResults,'FRAME',settings);out.results.localComponentEnds=local.records;out.warnings.push(...local.warnings);if(local.warnings.length)out.status='PARTIAL';
  out.results.componentMesh=prepared.map;
  out.results.massProperties=collectAppliedMassProperties(prepared,out.results,settings,geometry);
  out.warnings.push(...out.results.massProperties.warnings);
