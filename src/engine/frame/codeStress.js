@@ -14,8 +14,9 @@ const supplied=v=>v!==null&&v!==undefined&&v!=='';
 export function resolveCodeAllowable({spec={},material,edition,temperatureF,category}={}){
  const missing=reason=>({valueMPa:null,basis:'UNAVAILABLE',source:null,warning:reason});
  if(!identity(material)||identity(spec.material)!==identity(material)||spec.edition!==edition||!String(spec.allowableSource??'').trim())return missing('Allowable source must identify the exact material/product form and selected code edition.');
- const explicit=category==='DISPLACEMENT_RANGE'?spec.rangeAllowableMPa:spec.sustainedAllowableMPa;
+ const explicit=category==='DISPLACEMENT_RANGE'?spec.rangeAllowableMPa:category==='OCCASIONAL'?spec.occasionalAllowableMPa:spec.sustainedAllowableMPa;
  if(supplied(explicit))return positive(explicit)?{valueMPa:explicit,basis:'USER_SUPPLIED_CATEGORY_ALLOWABLE',source:spec.allowableSource}:missing('Invalid explicit category allowable.');
+ if(category==='OCCASIONAL')return missing('Provide applicable occasional allowable including duration/event basis; basic hot allowable alone is insufficient.');
  if(category==='DISPLACEMENT_RANGE')return missing('Provide the applicable displacement range allowable (including fatigue factor); basic hot allowable is not a range allowable.');
  if(!validCurve(spec.allowableCurveMPa)||!spec.allowableCurveMPa.every(([,v])=>positive(v)))return missing('Basic allowable curve missing or invalid.');
  const valueMPa=interpolateCurve(spec.allowableCurveMPa,temperatureF,'unavailable');
@@ -34,14 +35,15 @@ function sectionForCode(section,spec,range){
  return z&&a?{A:a.area,Z:z.sectionModulus,id:inner,basis:'NOMINAL_LESS_APPLICABLE_ALLOWANCES'}:null;
 }
 
-export function evaluateB313Member({member,source,settings={},category,pressureMPa,pressureAxialBasis,endForces,distributedLoad,distributedVariation,coldMember,complete=true,displacementOnly=false}={}){
+export function evaluateB313Member({member,source,settings={},category,pressureMPa,pressureAxialBasis,endForces,distributedLoad,distributedVariation,coldMember,complete=true,displacementOnly=false,recoverPeak,occasionalIncludesSustained=false}={}){
  const edition=settings.codeEdition;
  if(!edition||edition==='SCREENING')return null;
- const warnings=[],range=category==='DISPLACEMENT_RANGE',equation=range?'319.4.4 (17–18)':'320.2 (23a–d)';
+ const warnings=[],range=category==='DISPLACEMENT_RANGE',equation=range?'319.4.4 (17–18)':category==='OCCASIONAL'?'302.3.6(a), 320.2 (23a–d)':'320.2 (23a–d)';
  const out={edition,equation,stressMPa:null,allowableMPa:null,ratio:null,positionMm:null,status:'PARTIAL',warnings};
  const unavailable=w=>{warnings.push(w);return out;};
  if(edition!==B313_2022)return unavailable('Selected edition has no implemented equation evaluator.');
- if(!range&&category!=='SUSTAINED')return null;
+ if(!range&&!['SUSTAINED','OCCASIONAL'].includes(category))return null;
+ if(category==='OCCASIONAL'&&!occasionalIncludesSustained){warnings.push('Occasional state not declared as combined sustained plus occasional loading.');complete=false;}
  const spec=source?.meta?.codeProperties??{},type=String(source?.type??member.type??'').toUpperCase();
  const bend=Boolean(source?.meta?.arc)&&['PIPE','ELBOW','BEND'].includes(type);
  const straight=type==='PIPE'&&!source?.meta?.arc;
@@ -58,12 +60,13 @@ export function evaluateB313Member({member,source,settings={},category,pressureM
  if(straight&&factors[1]!==factors[2])return unavailable('Straight section requires equal directional indices unless a defined component plane is modeled.');
  if(bend){const k=member.bendFactors??source.meta.bendFactors;if(!String(k?.source??'').trim()||![k.flexibilityInPlane,k.flexibilityOutOfPlane].every(v=>finite(v)&&v>=1)){warnings.push('Bend flexibility basis incomplete; equation computed from available frame forces only.');complete=false;}}
  const [ia,ii,io,it]=factors;
- const f=[...(endForces??member.localEndForces)],q=[...(distributedLoad??member.distributedLoad)];
- if(f.length!==12||q.length!==3||![...f,...q].every(finite))return unavailable('Member force result unavailable.');
+ const f=[...(endForces??member.localEndForces??[])],q=[...(distributedLoad??member.distributedLoad??[])];
+ let axialOffsetN=0;
+ if(!recoverPeak&&(f.length!==12||q.length!==3||![...f,...q].every(finite)))return unavailable('Member force result unavailable.');
  if(!range){
    if(!finite(pressureMPa)||pressureMPa<0){warnings.push('Internal pressure unavailable; equation uses available mechanical forces only.');complete=false;}
    else if(pressureMPa>0){
-     if(pressureAxialBasis==='MEMBRANE'){f[0]-=pressureMPa*Math.PI*sec.id**2/4;if((settings.pressureSurfaces??[]).length){warnings.push('Check axial pressure ownership: explicit pressure surfaces also present.');complete=false;}}
+     if(pressureAxialBasis==='MEMBRANE'){axialOffsetN=pressureMPa*Math.PI*sec.id**2/4;if(!recoverPeak)f[0]-=axialOffsetN;if((settings.pressureSurfaces??[]).length){warnings.push('Check axial pressure ownership: explicit pressure surfaces also present.');complete=false;}}
      else if(pressureAxialBasis!=='ALREADY_IN_FRAME'){warnings.push('Longitudinal pressure force ownership unspecified.');complete=false;}
    }
  }else{
@@ -72,10 +75,14 @@ export function evaluateB313Member({member,source,settings={},category,pressureM
    if(derived&&JSON.stringify(coldMember?.bendFactors)!==JSON.stringify(derived)){warnings.push('Endpoint bend factors differ; common displacement-range factor basis not established.');complete=false;}
    if(!displacementOnly){warnings.push('Endpoint force range not identified as displacement-only; equation value is a force-range screen.');complete=false;}
  }
+ let peak;
+ if(recoverPeak){peak=recoverPeak({section:sec,factors:{axial:ia,inPlane:ii,outOfPlane:io,torsion:it},axialOffsetN});if(!peak||!finite(peak.stressMPa))return unavailable('Physical section stress recovery unavailable.');}
+ else{
  const variation=(distributedVariation??member.distributedVariation)?.map((v,i)=>v.map(x=>i===0?x*ia:x));
  f[0]*=ia;q[0]*=ia;f[3]*=it;
  const recovered=recoverMemberSections({lengthMm:member.lengthMm,endForces:f,distributedLoad:q,distributedVariation:variation,section:sec,bendingFactors:{y:io,z:ii}});
- const peak=recovered.sections.map(s=>{const Sa=s.axialN/sec.A,Sb=s.intensifiedBendingNmm/sec.Z,St=s.torsionNmm/(2*sec.Z);return {positionMm:s.positionMm,Sa,Sb,St,stressMPa:Math.hypot(Math.abs(Sa)+Sb,2*St)};}).reduce((a,b)=>b.stressMPa>a.stressMPa?b:a);
+ peak=recovered.sections.map(s=>{const Sa=s.axialN/sec.A,Sb=s.intensifiedBendingNmm/sec.Z,St=s.torsionNmm/(2*sec.Z);return {positionMm:s.positionMm,Sa,Sb,St,stressMPa:Math.hypot(Math.abs(Sa)+Sb,2*St)};}).reduce((a,b)=>b.stressMPa>a.stressMPa?b:a);
+ }
  const temperatureF=settings.tOperateOverrideF??source?.meta?.tOperate??settings.tOperate;
  const allow=resolveCodeAllowable({spec,material:source?.material,edition,temperatureF,category});
  if(allow.warning)warnings.push(allow.warning);

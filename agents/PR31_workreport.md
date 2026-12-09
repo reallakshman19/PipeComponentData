@@ -7,16 +7,16 @@
 | PR | #31 (draft) |
 | Branch | feat/ued-r02-common-engineering |
 | Base commit | 6e9de9e3e7330028288466fd85c1d2057c077a03 |
-| Current HEAD | E3-D released-junction candidate (this commit) |
+| Current HEAD | E3-D/E4 candidate (this commit) |
 | PR status | IN_PROGRESS |
-| Current stage | 13 — E3-D exact release mechanics; E4 shared code assessment next |
+| Current stage | 13 — E3-D/E4 releases and shared code assessment |
 | Last completed stage | 12 — E3-B/C exact 44fb3f5 530/530 native, 4/4 workflows |
 | Engineering | B/C integrated, D active-render implementation, E1 exact material-source registry wired to both kernels |
 | Validation | Baseline 530/530, 28/28 E3-B/C, 4/4 CI; new release tests pending |
 | Current blocker | None; advisory D paired baseline timeout and source-grade expansion not yet validated |
 | Exact next action | Verify reduced force basis and implement E4 shared code assessment |
 ### Handover in 60 seconds
-ASME-only material sourcing unchanged. E3-A babfb16 4/4 workflows. E3-B implements exact coincident-node positive definite 6DOF junction compliance in all physical force algorithms, shared stiffness validation and common junction recovery. Semidefinite releases remain unsupported by force equilibrium basis; use existing explicit reference solver; no artificial stiffness. E3-C sourced local endpoint indices with actual inlet/outlet section and separate stress screen, both kernels; no automatic ASME tee/weld/reducer/flange coefficients claimed. Candidate native and browser CI pending. No merge or nonlinear.
+ASME-only materials unchanged. E3-B/C exact 44fb3f5 all 4 CI, 530/530, 28/28 added cases. E3-D exact rank-reduced wrench equilibrium for semidefinite junctions uses dense force path only for releases; SPD sparse preserved. E4 common B31.3-2022 equation and section/allowable handling used by physical and frame solvers; sustained, occasional combined state with explicit allowable, displacement range, pressure thickness. Physical numerical search not certified bound. Automatic new fitting coefficients not fabricated; authorized geometry-specific matching remains separate. Candidate CI pending. No nonlinear or merge.
 ## 1. Mission and Engineering Intent
 Unify section, material, elastic, thermal and mass basis before numerical assembly; retain independent solver mathematics and known physical loads. Preserve source component identity, explicit overrides, missing data warnings and old records. Do not fabricate grade values, replace kernel, introduce qualification gates or duplicate a material database. B1 common physical property boundary; B2 automatic shared fitting rule; C common method/execution; D UI; E sourced data; F integrated verification. Owner roadmap: https://docs.google.com/document/d/1802IgNm8MbNf6uQR9Ah2Q29txeMP4iJtfb4yxD3gfdI/edit
 ## 2. Mission Status
@@ -101,3 +101,5 @@ Stage 12 follow-up: actual isolated production modules of 2d0d7a0 executed 21/21
 
 ## Stage 13 — E3-D
 Baseline 44fb3f50be7167b3d2fdefca2f4bb60bf0a2a261 all 4 workflows successful; native actual job 148447350733 530/530, all 28 E3-B/C tests pass, browser job 148447351223 successful. Intent before production edit: replace release rejection with exact allowable wrench subspace; retain sparse SPD paths and use dense reduced-force path only for released systems. No fictitious stiffness; rank-deficient equilibrium is a physical mechanism, not an application gate. ISS-016 singular stiffness support: principal independent stiffness columns, complementary energy in transmitted directions and recovery of free motions through equilibrium multiplier. E4 common code calculation next. No material expansion, merge or nonlinear.
+
+E4: ISS-017 physical case path lacked code evaluator. Shared existing B31.3-2022 stress equations, explicit occasional combined sustained/event declaration and allowable, physical signed section force numerical search, pressure design helper, case/range output and UI. No assumed occasional multiplier, no unsupported component code claims. Candidate regression tests pending. Numerical extrema not certified; load/pressure and 70F E basis warnings retain calculation. No material acquisition.

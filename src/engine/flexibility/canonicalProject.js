@@ -17,6 +17,7 @@ import {resolvePressureThrusts} from '../frame/pressureThrust.js';
 import {pressureActionOwnership} from '../frame/pressureActionOwnership.js';
 import {reactionSchedule,equipmentSchedule} from '../frame/staticResults.js';
 import {physicalExtrema} from './physicalExtrema.js';
+import {physicalCaseAssessments} from './physicalCodeAssessment.js';
 import {physicalRange} from './physicalRange.js';
 import {compileJoint} from './junctionCompliance.js';
 import {recoverJunctionState} from '../frame/junctionMechanics.js';
@@ -134,9 +135,9 @@ export function solveCanonicalFlexibility(geometry,settings={}){
 }
 export function solveFlexibilityCases({geometry,baseSettings={},cases=[],ranges=[]}={}){
  const definitions=cases.length?cases:[{id:'BASE',settings:baseSettings,settingsBasis:'RESOLVED'}],results=Object.create(null),warnings=[];
- for(const c of definitions){if(!c.id||Object.hasOwn(results,c.id)){warnings.push('Missing or duplicate case ID.');continue;}const effectiveSettings=settingsFor(baseSettings,c),frame=solveCanonicalFlexibility(geometry,effectiveSettings);results[c.id]={id:c.id,category:c.category??'OPERATING',status:frame.status,effectiveSettings,frame,warnings:frame.warnings};}
+ for(const c of definitions){if(!c.id||Object.hasOwn(results,c.id)){warnings.push('Missing or duplicate case ID.');continue;}const effectiveSettings=settingsFor(baseSettings,c),frame=solveCanonicalFlexibility(geometry,effectiveSettings);const members=physicalCaseAssessments(frame,geometry.segments??[],effectiveSettings,c);if(frame.results)frame.results.codeAssessments=members;results[c.id]={id:c.id,category:c.category??'OPERATING',status:Object.values(members).some(m=>m.status==='FAILED')?'FAILED':Object.values(members).some(m=>m.status==='PARTIAL')?'PARTIAL':frame.status,effectiveSettings,frame,members,warnings:frame.warnings};}
  const frames=Object.values(results).map(c=>c.frame),status=frames.length&&frames.every(f=>f.status==='CALCULATED')?'CALCULATED':frames.some(f=>f.results?.nodeResults)?'PARTIAL':'UNDEFINED';
- const rangeResults=Object.fromEntries(ranges.filter(c=>c?.id).map(c=>[c.id,physicalRange(c,results)]));
+ const rangeResults=Object.fromEntries(ranges.filter(c=>c?.id).map(c=>[c.id,physicalRange(c,results,geometry.segments??[],baseSettings)]));
  const byCase=Object.fromEntries(Object.entries(results).map(([id,c])=>[id,c.frame]));
  return {methodId:'PHYSICAL_FORCE_FLEXIBILITY_CASES',status:status==='CALCULATED'&&Object.keys(rangeResults).length?'PARTIAL':status,warnings,results:{cases:results,ranges:rangeResults,reactionSchedule:reactionSchedule(geometry,byCase),equipment:equipmentSchedule(geometry,byCase,baseSettings.nozzleDefinitions??[])}};
 }

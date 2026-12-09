@@ -66,7 +66,7 @@ export function renderFlexibilityWorkstation(state,actions,target,input,runStati
  target.querySelectorAll('[data-flex-inputs] [data-n3-section]').forEach(el=>{if(el.tagName==='DETAILS')el.open=true;});
  bindPaging(target,view,()=>actions.rerender?.());restoreView(target,view,tab);
  // Keep advanced numerical and unsupported code controls out of the primary editor.
- target.querySelectorAll('[data-flex-inputs] [data-n3-frame]').forEach(el=>{if(['sparseThresholdDof','taperRecoverySamples','factorCacheSize','contactLoadSteps','contactMaxStepCuts','codeEdition'].includes(el.dataset.n3Frame))el.closest('label')?.setAttribute('hidden','');if(el.dataset.n3Frame==='poisson'&&!el.value)el.placeholder='0.3 (screening; editable)';});
+ target.querySelectorAll('[data-flex-inputs] [data-n3-frame]').forEach(el=>{if(['sparseThresholdDof','taperRecoverySamples','factorCacheSize','contactLoadSteps','contactMaxStepCuts'].includes(el.dataset.n3Frame))el.closest('label')?.setAttribute('hidden','');if(el.dataset.n3Frame==='poisson'&&!el.value)el.placeholder='0.3 (screening; editable)';});
  target.querySelectorAll('[data-flex-inputs] [data-n3-setting="arcMaxAngleDeg"]').forEach(el=>el.closest('label')?.setAttribute('hidden',''));
  target.querySelectorAll('[data-flex-tab]').forEach(el=>el.addEventListener('click',()=>actions.updateNetwork3d?.({flexibilityTab:el.dataset.flexTab})));
  target.querySelectorAll('[data-flex-member]').forEach(el=>el.addEventListener('click',()=>actions.updateNetwork3d?.({selectedComponentId:el.dataset.flexMember})));
