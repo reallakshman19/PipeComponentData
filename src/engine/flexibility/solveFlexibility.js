@@ -118,7 +118,7 @@ export function solveFlexibility(project,options={}){
   const tol=options.relativeTolerance??1e-10;
   if(!Number.isFinite(tol)||tol<=0||tol>=1)throw Error("Invalid relative tolerance");
   const c=compileProject(project,tol);
-  if(options.algorithm!=='DENSE_FORCE_METHOD'){const tree=solveRootedForest(c,tol);if(tree)return tree;const sparse=solveAnchoredRedundants(c,tol);if(sparse)return sparse;}
+  if(options.algorithm!=='DENSE_FORCE_METHOD'){const tree=solveRootedForest(c,tol);if(tree)return tree;return solveAnchoredRedundants(c,tol);}
   const {B,d}=equilibrium(c),e=eliminate(B,d,tol);
   if(e.inconsistent)return unavailable("Applied loads cannot be equilibrated by physical supports",{equilibriumRank:e.rank});
   if(e.rank<B.length)return unavailable("Mechanism or unconstrained rigid-body motion; no unique displacement",{equilibriumRank:e.rank});
