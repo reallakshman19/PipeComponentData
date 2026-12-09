@@ -8,17 +8,17 @@
 | PR | #29 (draft) |
 | Branch | fix/pipespec-catalog-filter-reconciliation |
 | Base | 5cb45b05d069c20254480c3d189f69eaf96468df |
-| Current HEAD | Latest branch HEAD; see Git history (prior production 87530f8) |
+| Current HEAD | Tested production head 805df70639b5afc674b1b2f1537ef5479dc5fd54; report-only successor |
 | PR status | Open draft |
-| Stage | 4 — source falsifiers and CI/browser |
+| Stage | 4 — CI/browser completed |
 | Last completed | Stage 3 implementation; Stage 2 report renamed |
 | Engineering | 9 families, 10,741 canonical records reconciled |
-| Validation | Targeted exact candidate JS evaluated with real packs and compact index; Node/Chromium CI in progress |
+| Validation | 5/5 workflows; 9/9 jobs; 62/62 source tests; 258 browser cases, zero failures |
 | Current blocker | None; original source expansion separate |
-| Exact next action | Inspect candidate CI results; resolve regressions, then DB-B |
+| Exact next action | DB-B inventory and physical source reconciliation |
 
 ### Handover in 60 seconds
-3,898 BW fitting rows lack end metadata; 2,050 reducing tees have combined NPS; 489 pipes lack subtype; six UNKNOWN reducers are not in index selector; 35 RF lug valves lose facing. Distinguish forged rating from wall schedule without changing source values or IDs. Existing source coverage is incomplete. Do not claim all raw sources promoted or browser verified. Highest risk: search and table diverge. Shared projection, real-data tests and Chromium subtype traversal now implemented. Pending CI; DB-B source promotion remains.
+3,898 BW fitting rows lack end metadata; 2,050 reducing tees have combined NPS; 489 pipes lack subtype; six UNKNOWN reducers are not in index selector; 35 RF lug valves lose facing. Distinguish forged rating from wall schedule without changing source values or IDs. Existing source coverage is incomplete. Do not claim all raw sources promoted or browser verified. Highest risk: search and table diverge. Shared projection, real-data tests and Chromium subtype traversal now implemented. Final production candidate CI passed; DB-B source promotion remains.
 
 ## 1. Mission and engineering intent
 Make dimensions and weights retrievable under the correct physical component identity. Preserve raw values, provenance and row IDs. No fabricated values, mocks, new gates or solver edits. Explicit non-goals: full raw source expansion (DB-B), merge, numerical requalification of source tables.
@@ -30,7 +30,7 @@ Make dimensions and weights retrievable under the correct physical component ide
 | Classification and paired size | P0 | VALIDATED | 4 | 3,898 BW; 2,050 tees; 489 pipe |
 | Dynamic facets and facing | P0 | IMPLEMENTED | 3 | 6 unknown reducers; 35 lug |
 | Ratings and search parity | P1 | VALIDATED | 4 | mixed schedule/rating |
-| Real data and browser | P0 | IN_PROGRESS | 4 | existing workflow |
+| Real data and browser | P0 | VALIDATED | 4 | 62/62 source tests; 258 browser cases |
 | Source promotion | P1 | DEFERRED | 1 | DB-B, 914 raw CSVs |
 
 ## 3. Engineering item register
@@ -45,7 +45,7 @@ Make dimensions and weights retrievable under the correct physical component ide
 | ISS-007 | gap | P1 | DEFERRED | missing raw source component variants | DB-B |
 | ISS-008 | defect | P1 | IMPLEMENTED | non-contextual facets | yes |
 | ISS-009 | debt | P2 | DEFERRED | older coverage ledger inconsistent | DB-B |
-| RISK-001 | risk | P0 | INVESTIGATING | runtime/search divergence, real browser coverage | yes |
+| RISK-001 | risk | P0 | VALIDATED | runtime/search divergence, real browser coverage | yes |
 | DEC-001 | decision | P0 | ACCEPTED | project classification at shared read boundary; leave immutable source packs and compact index format intact | yes |
 
 ## 4. Implementation stages
@@ -53,3 +53,6 @@ Stage 1 findings and intent; Stage 2 rename report after PR creation; Stage 3 pr
 
 ## 5. Stage 2/3/4 evidence and current status
 PR #29 created; report renamed to agents/PR29_workreport.md. Production commit 5edf94b, real-data and browser test commit cf9fdd7, reducer source preservation assertion 87530f8. Exact candidate JS declarations evaluated with real repository packs and compact index in a V8 isolate (not full Node/Chromium): BW 3898/3898 local and global, SW 252, threaded 234; reducing tee exact pair 2050/2050 and run size 2050/2050, zero unexpected reversed pairs; reducer UNKNOWN 6, compact Pipe 489, compact RF Lug 35; Fitting/Reducer 7592 identity records with zero parity mismatch; forged rating totals 48/177/177/84 for 2000/3000/6000/9000. No raw dimension changes. CI started on prior candidate; final candidate CI pending. Added RF Lug search inference correction. Local git checkout unavailable (DNS); existing Windows D: CI executes real Chromium. No new operational gates. No merge. DB-B remains: all 914 original CSVs; identify unrepresented types, physical source values and downstream coverage.
+
+## 6. Final production candidate CI — 2026-12-09
+Head 805df70639b5afc674b1b2f1537ef5479dc5fd54; tested PR merge ref 5f0f566136a1ab06e38f49d2666a4c544e796ba0 against base 5cb45b05d069c20254480c3d189f69eaf96468df. All five workflows and nine jobs succeeded: DXF 48271404283, CI 48271404572, source expansion 48271404158, workspace 48271404266, PipeTools 48271404423. Windows D:\pipespec-workspace job 148189919872: 62/62 Node tests, zero failed/skipped; Chromium 134, 258 native matrix cases, zero failures/collisions/clipping/hidden bodies; 10,741 rows, no unrepresented types, eight unmapped native records (2 support, 6 reducer). Three visual negative controls; 52 adaptive cases, 15 typography-limited cases (minimum ~10px). Source diagnostics: 2,534 missing expected slots, eight geometry inconsistencies, 424 typed reducers missing small OD; no full physical source certification. One high-severity npm audit warning in browser tooling, identity not established; Node action deprecation warnings. Artifact: https://github.com/reallakshman19/PipeComponentData/actions/runs/48271404266/artifacts/16267948410 (13 files; upload verified, contents not independently inspected). No merge or production edits. Next: DB-B inventory 914 CSVs, then reconcile 8 geometry inconsistencies and 424 missing reducer small OD records against sources, retaining unresolved values. This report-only successor is not itself the tested SHA.
