@@ -10,10 +10,29 @@ const {server,port}=await startStaticServer(),base='http://127.0.0.1:'+port+'/pi
 async function record(page,label,workspace){const selector='details[data-n3-section="engineering-record"][data-record-workspace'+(workspace?'="'+workspace+'"':'')+']',panel=page.locator(selector);await panel.waitFor({state:'visible',timeout:60000});if(!await panel.evaluate(n=>n.open))await panel.locator('summary').click();try{const [d]=await Promise.all([page.waitForEvent('download',{timeout:30000}),panel.locator('[data-engineering-export="json"]').click()]);const p=path.join(work,label+'.json');await d.saveAs(p);return JSON.parse(await readFile(p,'utf8'));}catch(e){console.error('E07 EXPORT DIAGNOSTIC '+JSON.stringify(await page.evaluate(()=>({active:document.querySelector('[data-bundle-active]')?.dataset.bundleActive,workspace:document.querySelector('[data-shared-workspace]')?.dataset.sharedWorkspace,record:document.querySelector('[data-record-workspace]')?.dataset.recordWorkspace,status:document.querySelector('[data-engineering-export-status]')?.textContent,href:document.querySelector('[data-engineering-export="json"]')?.getAttribute('href'),open:document.querySelector('[data-record-workspace]')?.open}))));throw e;}}
 async function check(page,b,workspace,viewport){const r=await record(page,b.id+'-'+workspace+'-'+viewport,workspace);assert.equal(r.workspace,workspace);assert.equal(r.sourceId,'IR-'+b.id);assert.equal(r.projectRevision,0);assert.equal(r.selectedCaseId,'BENCH');assertBenchmark(b,r.result.results.cases.BENCH.frame);assert.ok(r.outputs.massCases.BENCH);report.push({benchmark:b.id,workspace,viewport,revision:r.projectRevision,status:'PASS'});console.log('E07 APP '+JSON.stringify(report.at(-1)));return r;}
 async function navigate(page,name){await page.locator('[data-module="'+name+'"]').click();}
+async function validateReportsButton(page,viewport){
+ await navigate(page,'Reports');const summary=page.locator('[data-validation-summary]');
+ await summary.waitFor({state:'attached',timeout:60000});
+ const previous=Number(await summary.getAttribute('data-validation-run'));
+ await page.locator('#rep-run-validation').click();
+ await page.waitForFunction(old=>Number(document.querySelector('[data-validation-summary]')?.dataset.validationRun)>old,previous,{timeout:60000});
+ assert.equal(await summary.getAttribute('data-validation-status'),'PASSED');
+ assert.match(await summary.textContent(),/12 physical configurations.*288\/288 signed reaction checks/);
+ const detail=page.locator('[data-benchmark-detail="B10"]');await detail.locator('summary').click();
+ assert.match(await detail.textContent(),/Closed-end pressure thrust/);
+ assert.equal(await detail.locator('[data-benchmark-assertion="SIGNED_REACTION"]').count(),18);
+ const pending=page.waitForEvent('download',{timeout:30000});await page.locator('#rep-dl-json').click();const d=await pending,p=path.join(work,'S06-validation-'+viewport+'.json');await d.saveAs(p);
+ const exported=JSON.parse(await readFile(p,'utf8'));assert.equal(exported.benchmarkReport.status,'PASSED');assert.equal(exported.benchmarkReport.runId,Number(await summary.getAttribute('data-validation-run')));
+ assert.deepEqual(exported.summary.signed,{passed:288,total:288});assert.equal(exported.summary.physical,12);assert.equal(exported.benchmarkReport.cases.length,16);
+ const physical=exported.benchmarkReport.cases.filter(c=>c.scope==='PHYSICAL_STATIC');assert.ok(physical.every(c=>c.inputs?.geometry?.segments?.length&&c.rows.every(r=>r.passed)));
+ console.log('S06 VALIDATION BUTTON '+JSON.stringify({viewport,runId:exported.benchmarkReport.runId,...exported.summary,status:'PASS'}));
+}
+
 try{for(const viewport of [{width:1440,height:1000},{width:412,height:915}]){
  const ctx=await browser.newContext({viewport,acceptDownloads:true,isMobile:viewport.width<500,hasTouch:viewport.width<500});const page=await ctx.newPage();page.on('pageerror',e=>{errors.push(e.message);console.error('E07 PAGEERROR '+e.stack);});
  try{
  await page.goto(base+'?fresh=1');await page.locator('[data-module="3D Stress & Network"]').waitFor({state:'attached'});
+ await validateReportsButton(page,viewport.width);
  for(const b of benchmarks){
   await navigate(page,'3D Stress & Network');const file=page.locator('[data-portable-file]');await file.waitFor({state:'attached'});await file.setInputFiles({name:b.id+'.engineering.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(benchmarkProject(b)))});
   await page.waitForFunction(id=>document.querySelector('#n3d-source')?.value==='editableRoute'&&document.querySelector('[data-static-execution]')?.dataset.staticExecution==='worker'&&document.querySelector('[data-static-execution]')?.dataset.staticPending==='false'&&document.querySelector('[data-portable-name]')?.value==='Independent '+id,b.id,{timeout:60000});

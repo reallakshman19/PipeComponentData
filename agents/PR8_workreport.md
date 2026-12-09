@@ -601,3 +601,5 @@ S05B 264/265 in PR and push: PS-C1 strict case roundtrip failed from uncondition
 
 ### S06A — existing validation button and physical benchmark suite
 User authorized extending existing validation. Existing Reports runner had four groups and no per-assertion values in UI. Reused same runner, moved six existing independent reference fixtures to shared DOM-free source (test re-export retained), six added explicit closed-form/statics configurations. Actual rack physical project, Network linked input/engine, Simplified linked static solver, signed reactions, selected displacement/stress/mass and ledger. Existing four groups retained; reference, tolerances, errors, source inputs, path warnings, live rerun and existing JSON download. Pipe Span proof untouched. Five new native falsifiers. Exact CI pending. No new gates, no merge.
+
+S06A browser verification wired to existing Windows Playwright run, actual Reports tab, Run validation rerun sequence and JSON download (desktop/mobile), 12 physical cases and 288 signed reactions, exact same report run ID. Added visible run time and sequence without replacing existing export. No assertion relaxed.

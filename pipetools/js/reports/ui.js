@@ -7,6 +7,7 @@ import {benchmarkSummary,renderBenchmarkDetails} from './benchmarkDetails.js';
 
 const engine = createDefaultEngine();
 const latestReports=new WeakMap();
+let validationSequence=0;
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
 export function runBuiltInEngineBenchmarks() {
@@ -23,7 +24,8 @@ export function renderReportsStrip(host) {
 
 export function renderReportsMain(state, target = document.getElementById('module-stage') || document.getElementById('table-frame'),rerun=false) {
   if (!target) return;
-  const bench=(!rerun&&latestReports.get(state))||runBuiltInEngineBenchmarks();latestReports.set(state,bench);
+  let bench=(!rerun&&latestReports.get(state));
+  if(!bench){bench={...runBuiltInEngineBenchmarks(),runId:++validationSequence,runAt:new Date().toISOString()};latestReports.set(state,bench);}
   const summary=benchmarkSummary(bench);
   const solvers = engine.registry.listSolvers();
   const sd = state.sectionDesigner;
@@ -48,7 +50,7 @@ export function renderReportsMain(state, target = document.getElementById('modul
     <div class="pipe-span-scroll">
       <section class="bundle-card">
         <div class="bundle-card-head"><h4>Live Solver Benchmark Suite</h4><span class="bundle-status-pill ${bench.status === 'PASSED' ? 'pass' : 'fail'}">${bench.passed}/${bench.total} ${esc(bench.status)}</span></div>
-        <p data-validation-summary>${summary.physical} physical configurations · ${summary.signed.passed}/${summary.signed.total} signed reaction checks · ${summary.passed}/${summary.total} total assertions. Built-in references, not approval of the currently edited project.</p>
+        <p data-validation-summary data-validation-run="${bench.runId}" data-validation-status="${esc(bench.status)}">${summary.physical} physical configurations · ${summary.signed.passed}/${summary.signed.total} signed reaction checks · ${summary.passed}/${summary.total} total assertions. Built-in references, not approval of the currently edited project.</p><p class="muted">Last run: ${esc(bench.runAt)}</p>
         <div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Benchmark ID</th><th>Verification Scope</th><th>Result</th><th>Assertions</th></tr></thead><tbody>${benchRows}</tbody></table></div>
       </section>
       <section data-validation-details>${renderBenchmarkDetails(bench)}</section>
