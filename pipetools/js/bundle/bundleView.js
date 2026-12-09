@@ -59,7 +59,7 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
         <button class="detail-icon-btn" type="button" data-bundle-clear-handoff="true">Clear Handoff</button></div>`
     : '';
 
-  host.innerHTML = `<div class="bundle-shell" data-bundle-inline="true">
+  host.innerHTML = `<div class="bundle-shell" data-bundle-inline="true" data-bundle-active="${esc(tab)}">
     <aside class="bundle-rail">
       <div class="bundle-rail-head"><p class="eyebrow">Inline Engine</p><h3>${esc(SPL2_BUNDLE.label)}</h3></div>
       <nav class="bundle-rail-nav" aria-label="2D Bundle sub-modules">${navHtml}</nav>
