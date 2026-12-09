@@ -1,23 +1,24 @@
 // Main's terminate-on-supersession model, scoped to an individual workspace.
-import {solverInputKey,sameCatalogRows} from './solveCache.js';
+import {solverInputKey} from './solveCache.js';
 export function createBackgroundSolveCache(syncSolve){
  const work=new WeakMap();let sequence=0;
  function dispose(owner){const job=work.get(owner);if(job?.worker)job.worker.terminate();work.delete(owner);}
+ function cancelPending(owner){if(work.get(owner)?.pending)dispose(owner);}
  function run(owner,method,payload,rows=[],notify){
   const key=solverInputKey(method,payload,rows),old=work.get(owner);
-  if(old?.key===key&&sameCatalogRows(old.rows,rows)){
-   if(old.pending)return {result:null,reused:true,pending:true,elapsedMs:0,execution:'worker'};
+  if(old?.key===key){
+   if(old.pending){old.notify=notify;return {result:null,reused:true,pending:true,elapsedMs:0,execution:'worker'};}
    if(old.error){const fallback=syncSolve(owner,method,payload,rows);return {...fallback,execution:'fallback',warning:'Background calculation failed: '+old.error+'; same engine executed on the main thread.'};}
    return {result:old.result,reused:true,pending:false,elapsedMs:old.elapsedMs,execution:'worker'};
   }
   dispose(owner);
-  const job={id:++sequence,key,rows:[...rows],pending:true,worker:null};
+  const job={id:++sequence,key,pending:true,worker:null,notify};
   work.set(owner,job);
   function finish(error,data){
    if(work.get(owner)!==job)return;
    job.worker?.terminate();job.worker=null;job.pending=false;
    if(error)job.error=error;else{job.result=data.result;job.elapsedMs=data.elapsedMs;}
-   notify?.();
+   job.notify?.();
   }
   try{
    job.worker=new Worker(new URL('./networkSolveWorker.js',import.meta.url),{type:'module'});
@@ -31,5 +32,5 @@ export function createBackgroundSolveCache(syncSolve){
    return {...syncSolve(owner,method,payload,rows),execution:'fallback',warning:'Background calculation unavailable: '+e.message+'; same engine executed on the main thread.'};
   }
  }
- return {run,dispose};
+ return {run,dispose,cancelPending};
 }

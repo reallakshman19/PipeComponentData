@@ -16,6 +16,7 @@ export function projectFrameResults(out,prepared,geometry,settings){
  out.results.massProperties=collectAppliedMassProperties(prepared,out.results,settings,geometry);
  out.warnings.push(...out.results.massProperties.warnings);
  out.results.clearanceBasis=Object.fromEntries(prepared.pressureGeometry.segments.map(s=>[s.id,{odMm:s.meta?.pipe?.od_mm??s.meta?.od_mm??s.diameter,outletOdMm:s.type==='REDUCER'?s.meta?.outletOdMm:null,insulationMm:s.meta?.insulationMm??settings.insulationMm??0,envelopeOdMm:s.meta?.envelopeOdMm??s.meta?.flangeOdMm??null,arc:s.meta?.arc??null}]));
- for(const [id,entry] of Object.entries(prepared.map))for(const child of entry.children){const e=out.results.elementResults[child];if(e){e.sourceMemberId=id;e.sourceType=geometry.segments?.find(s=>s.id===id)?.type??e.type;}}
+ const sourceTypes=new Map((geometry.segments??[]).map(s=>[s.id,s.type]));
+ for(const [id,entry] of Object.entries(prepared.map))for(const child of entry.children){const e=out.results.elementResults[child];if(e){e.sourceMemberId=id;e.sourceType=sourceTypes.get(id)??e.type;}}
  return out;
 }

@@ -57,18 +57,18 @@ function assessMember(member,source,settings,c,recovery=member.sectionRecovery){
 export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSettings={}}={}){
  const solved=Object.create(null),rangeResults=Object.create(null),warnings=[];
  const sources=new Map((geometry?.segments??[]).map(s=>[s.id,s]));
- const sourceFor=(frame,id)=>sources.get(id)??sources.get(Object.keys(frame.results.componentMesh??{}).find(k=>frame.results.componentMesh[k].children.includes(id)));
+ const sourceMaps=new WeakMap();const sourceFor=(frame,id)=>{if(sources.has(id))return sources.get(id);let map=sourceMaps.get(frame);if(!map){map=new Map();for(const [key,m] of Object.entries(frame.results.componentMesh??{}))for(const child of m.children)map.set(child,sources.get(key));sourceMaps.set(frame,map);}return map.get(id);};
  for(const c of cases){
   if(!c?.id||Object.hasOwn(solved,c.id)){warnings.push('Duplicate or missing case ID.');continue;}
   try{
    const settings=settingsFor(baseSettings,c),frame=executeStaticCase(geometry,settings);
-   const members={},assessmentWarnings=[];
+   const members={},assessmentWarnings=[],thermalZero=Object.values(frame.results.elementResults??{}).every(x=>(x.thermalStrain??x.strain)===0);
    // The static equilibrium remains available even when an optional code/allowable
    // calculation cannot be assessed. Do not replace it with a fictitious result.
    for(const [id,member] of Object.entries(frame.results.elementResults??{})){
     const source=sourceFor(frame,id);let m;
     try{m=assessMember(member,source,settings,c);}catch(e){const warning=id+': stress assessment unavailable: '+e.message;m={category:c.category??'OPERATING',status:'PARTIAL',stressMPa:null,ratio:null,warnings:[warning]};assessmentWarnings.push(warning);}
-    try{const p=pressureBasis(source,settings,c),code=evaluateB313Member({member,source,settings,category:c.category,pressureMPa:p.P,pressureAxialBasis:p.axialBasis,complete:frame.status==='CALCULATED'&&Object.values(frame.results.elementResults).every(x=>(x.thermalStrain??x.strain)===0)});if(code){m.codeStress=code;if(code.status==='FAILED')m.status='FAILED';else if(code.status==='PARTIAL'&&m.status!=='FAILED')m.status='PARTIAL';}}catch(e){const warning=id+': code assessment unavailable: '+e.message;m.warnings.push(warning);assessmentWarnings.push(warning);if(m.status!=='FAILED')m.status='PARTIAL';}
+    try{const p=pressureBasis(source,settings,c),code=evaluateB313Member({member,source,settings,category:c.category,pressureMPa:p.P,pressureAxialBasis:p.axialBasis,complete:frame.status==='CALCULATED'&&thermalZero});if(code){m.codeStress=code;if(code.status==='FAILED')m.status='FAILED';else if(code.status==='PARTIAL'&&m.status!=='FAILED')m.status='PARTIAL';}}catch(e){const warning=id+': code assessment unavailable: '+e.message;m.warnings.push(warning);assessmentWarnings.push(warning);if(m.status!=='FAILED')m.status='PARTIAL';}
     members[id]=m;
    }
    if(frame.results.missingThermalMembers?.length)for(const m of Object.values(members)){m.mechanicalScreenRatio=m.ratio;m.ratio=null;m.status=m.status==='FAILED'||m.pressureDesign?.status==='FAILED'?'FAILED':'PARTIAL';m.warnings.push('Mechanical-only stress; requested thermal load unavailable.');}

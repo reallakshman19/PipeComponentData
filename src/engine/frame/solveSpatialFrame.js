@@ -21,7 +21,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
   const nodes = geometry.nodes || [];
   const segments = geometry.segments || [];
   const index = new Map(nodes.map((n, i) => [n.id, i]));
-  const loadTerms=partitionNodeLoadTerms(settings.nodeLoadTerms??[],index);
+  const loadTerms=partitionNodeLoadTerms(settings.nodeLoadTerms??[],index),termsByNode=new Map();for(const t of loadTerms.terms){if(!termsByNode.has(t.nodeId))termsByNode.set(t.nodeId,[]);termsByNode.get(t.nodeId).push(t);}
   warnings.push(...loadTerms.warnings);
   const mf=settings.caseMechanicalFactor??1,tf=settings.caseThermalFactor??1;
   if(!Number.isFinite(mf)||mf<0||!Number.isFinite(tf))throw Error('Invalid load factors.');
@@ -91,7 +91,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     const meta = n.meta || {};
     const o = settings.nodeOverrides?.[n.id] || {};
     const r = restraintOf(n);
-    const loads=applyNodeLoadTerms(normalizeMomentKeys(settings.includeNodeLoads===false?{}:meta.loads,o.loads),n.id,loadTerms.terms);
+    const loads=applyNodeLoadTerms(normalizeMomentKeys(settings.includeNodeLoads===false?{}:meta.loads,o.loads),n.id,termsByNode.get(n.id)??[]);
     const springs = { ...(meta.springs || {}), ...(o.springs || {}) };
     const movement = settings.includeMovements===false?{}:{ ...(meta.movement || {}), ...(o.movement || {}) };
     const nodeMass = o.massKg ?? meta.massKg ?? 0;
@@ -131,12 +131,13 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
   const workDone=contact.records.reduce((sum,c)=>sum+(c.normalSpringEnergyNmm??0),0)+Object.values(junctionResults).reduce((s,j)=>s+j.energyNmm,0)+els.reduce((total,e)=>{const local=mv(e.T,e.ix.map(i=>u[i])),elastic=dot(local,mv(e.kl,local))/2;
     const EA=e.kl[0][0]*e.L,thermal=EA*e.strain*(local[6]-local[0]),initial=EA*e.strain*e.strain*e.L/2;
     return total+elastic-thermal+initial;},0)+spring.reduce((s,k,i)=>s+k*u[i]*u[i]/2,0);
+  const contactsByNode=new Map();for(const c of contact.records){if(!contactsByNode.has(c.nodeId))contactsByNode.set(c.nodeId,[]);contactsByNode.get(c.nodeId).push(c);}
   const nodeResults = Object.fromEntries(nodes.map((n, i) => [n.id, {
     pointMm:[n.x,n.y,n.z],displacement: u.slice(6 * i, 6 * i + 6),
     reaction: supportReaction.slice(6 * i, 6 * i + 6),
     fixed: DOF_KEYS.filter((_, j) => fixed.has(6 * i + j)),
     springs: spring.slice(6 * i, 6 * i + 6),
-    contacts:contact.records.filter(c=>c.nodeId===n.id),
+    contacts:contactsByNode.get(n.id)??[],
   }]));
 
   const elementResults=recoverFrameMembers(els,u,settings);

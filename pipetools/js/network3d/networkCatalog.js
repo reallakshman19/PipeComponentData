@@ -1,0 +1,28 @@
+import {loadComponentRows} from '../loaders/componentLoader.js';
+import {buildComponentUrls} from '../loaders/catalogLoader.js';
+const allowed=new Set(['PIPE','VALVE','FLANGE','FITTING','REDUCER','OLET','GASKET','SUPPORT']);
+export function requiredCatalogFamilies(geometry){
+ const families=new Set();
+ for(const s of geometry.segments??[]){const t=String(s.type??'').toUpperCase(),m=s.meta??{},family=['ELBOW','BEND','TEE','ARC'].includes(t)?'FITTING':t;
+  for(const f of [family,m.catalogRowId?.split('|')[0],m.massOwnerSpec?.catalogRowId?.split('|')[0],...((m.useCatalogSection===true||['REDUCER','ELBOW','BEND','ARC'].includes(t))?['PIPE']:[])])if(allowed.has(f))families.add(f);
+ }
+ return [...families].sort();
+}
+const cache=new WeakMap();
+export function networkCatalogState(state){const c=cache.get(state);return (c?.active??[]).map(f=>{const r=c.entries.get(f);return {family:f,loading:r?.loading===true,issues:r?.issues??[],conflicts:r?.conflicts??0};});}
+export function retryNetworkCatalog(state,all=false){const c=cache.get(state);if(c)for(const [key,r] of c.entries)if(all||!r.loading&&r.issues?.length)c.entries.set(key,{...r,retry:true,force:all});}
+export function networkCatalogRows(state,geometry,rerender){
+ let c=cache.get(state);if(!c){c={entries:new Map(),active:[]};cache.set(state,c);}
+ const families=requiredCatalogFamilies(geometry);c.active=families;
+ for(const family of families){
+  const signature=JSON.stringify(buildComponentUrls('..',family,state.dbIndex)),previous=c.entries.get(family);
+  if(previous?.signature===signature&&!previous.retry)continue;
+  const same=previous?.signature===signature,entry={signature,rows:same?previous.rows:[],loading:true,retry:false};
+  c.entries.set(family,entry);
+  void loadComponentRows(family,{root:'..',dbIndex:state.dbIndex,forceRefresh:previous?.force===true}).then(r=>{
+   if(c.entries.get(family)!==entry)return;
+   c.entries.set(family,{signature,rows:r.rows??[],issues:r.issues??[],conflicts:r.metadata?.identityConflicts?.length??0});if(c.active.includes(family))rerender?.();
+  }).catch(e=>{if(c.entries.get(family)!==entry)return;c.entries.set(family,{signature,rows:entry.rows,issues:[{message:e.message}]});if(c.active.includes(family))rerender?.();});
+ }
+ return families.flatMap(f=>c.entries.get(f)?.rows??[]);
+}

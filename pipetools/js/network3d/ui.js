@@ -20,7 +20,8 @@ import { SAMPLE_BRANCH_TEE, SAMPLE_ORTHO_3D } from './samples.js';
 const engine = createDefaultEngine();
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 const solveCached=createStaticSolveCache(engine.runSolver),background=createBackgroundSolveCache(solveCached);
-export function disposeNetwork3d(state){background.dispose(state);cancelStressCalculation();}
+export function disposeNetwork3d(state){background.cancelPending(state);cancelStressCalculation();}
+export function cancelNetworkPending(state){background.cancelPending(state);}
 
 export function resolveNetwork3dGeometry(state) {
   const n3 = state.network3d || { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '' };
@@ -91,14 +92,18 @@ export function prepareNetworkStaticInput(state,rerender){
 }
 export function runNetworkForeground(state,input){return input.error?{result:null,reused:false,elapsedMs:0,execution:'none'}:{...solveCached(state,input.solverId,input.payload,input.componentRows),execution:'foreground'};}
 
+export function runNetworkStatic(state,input,notify){
+ if(input.error||input.n3?.executionMode!=='worker'||typeof notify!=='function'){background.cancelPending(state);return runNetworkForeground(state,input);}
+ return background.run(state,input.solverId,input.payload,input.componentRows,notify);
+}
+
 export function renderNetwork3dMain(state, actions, target = document.getElementById('module-stage') || document.getElementById('table-frame')) {
   if (!target) return;
   // A catalog completion or unrelated UI render must not destroy an active pointer gesture.
   if(target.querySelector('#n3d-svg[data-route-dragging="true"]'))return;
   const {n3,resolved,error,linked,geom,solverId,componentRows,settings,caseSpec,payload,staticCaseId}=prepareNetworkStaticInput(state,actions.rerender);
   const appCheck=classifyGeometryApplicability(geom);
-  if(error||n3.executionMode!=='worker')background.dispose(state);
-  const run=error?{result:null,reused:false,elapsedMs:0,execution:'none'}:n3.executionMode==='worker'?background.run(state,solverId,payload,componentRows,actions.rerender):runNetworkForeground(state,{error,solverId,payload,componentRows}),res=run.result;
+  const run=runNetworkStatic(state,{n3,error,solverId,payload,componentRows},actions.rerender),res=run.result;
   const frames=staticFrameMap(solverId,res,staticCaseId),caseIds=Object.keys(frames),selectedCase=caseIds.includes(n3.displayCaseId)?n3.displayCaseId:caseIds.includes(resolved.sourceCaseId)?resolved.sourceCaseId:caseIds[0];
   const displayRes=solverId==='piping-load-cases'?frames[selectedCase]:solverId==='contact-history'?[...(res?.results?.steps??[])].reverse().find(s=>s.frame)?.frame:res;
 
@@ -139,7 +144,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   target.querySelectorAll('details[data-n3-section]').forEach(el=>{el.open=expanded.includes(el.dataset.n3Section)||el.dataset.n3Section==='route-editor';});
   const nextScroll=target.querySelector('[data-static-workspace-scroll]');if(nextScroll){nextScroll.scrollTop=scrollTop;nextScroll.scrollLeft=scrollLeft;}
   if(!error&&geom.segments?.length)bindStressProjectPanel(target,state,geom,settings,actions);
-  bindPortableProject(target,n3,{geometry:resolved.geom,settings,caseSpec,rows:componentRows,linked,selectedCaseId:selectedCase??staticCaseId,source:{mode:n3.sourceMode,sourceId:resolved.sourceLineId}},actions);
+  bindPortableProject(target,n3,{geometry:resolved.geom,settings,caseSpec,rows:componentRows,refreshCatalog:()=>retryNetworkCatalog(state,true),linked,selectedCaseId:selectedCase??staticCaseId,source:{mode:n3.sourceMode,sourceId:resolved.sourceLineId}},actions);
   bindRouteEditor(target,n3,actions);bindRouteView(target,n3,displayGeometry,actions);
   bindNetworkInputs(target,n3,geom,actions);
   bindEngineeringOutput(target,()=>({details:{workspace:'NETWORK_3D',sourceId:(n3.sourceMode==='editableRoute'?n3.portableProject?.id:undefined)??resolved.sourceLineId,projectRevision:n3.sourceMode==='editableRoute'?n3.portableProject?.revision:undefined,selectedCaseId:selectedCase??null,geometry:geom,inputs:{solverId,payload,componentRows},result:res,warnings:[...(resolved.sourceWarnings??[]),...(res?.warnings??[])]},output:engineering,projectSpec:solverId==='piping-load-cases'?payload:solverId==='spatial-frame-3d'?{baseSettings:payload.settings}:null}),actions);

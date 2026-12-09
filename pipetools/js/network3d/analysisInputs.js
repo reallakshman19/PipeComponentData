@@ -2,7 +2,7 @@ import {sharedOwnerPatches,ownerInputKeys} from './physicalOwnerEdits.js';
 import {resolveMemberCatalogSection} from '../../../src/engine/props/catalogSection.js';
 import {catalogRowMatchesMember} from '../../../src/engine/props/componentMass.js';
 import {renderBoundaryInputs,bindBoundaryInputs} from './boundaryInputs.js';
-import { loadComponentRows } from '../loaders/componentLoader.js';
+export {networkCatalogRows,networkCatalogState,retryNetworkCatalog} from './networkCatalog.js';
 const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=v=>Number.isFinite(v)?v.toFixed(3):'—';
 const finite=v=>typeof v==='number'&&Number.isFinite(v);
@@ -74,21 +74,6 @@ export function networkCaseSpec(n3={},geometry={},inheritedSettings={}){
  });
  const range=n3.range??{from:'SUS',to:'OPE'};
  return {geometry,baseSettings,cases,ranges:range.from&&range.to?[{id:'RANGE',...range}]:[]};
-}
-const cache=new WeakMap();
-export function networkCatalogState(state){return [...(cache.get(state)??new Map())].map(([family,r])=>({family,loading:r.loading===true,issues:r.issues??[],conflicts:r.conflicts??0}));}
-export function retryNetworkCatalog(state){const c=cache.get(state);if(c)for(const [key,r] of c)if(!r.loading&&r.issues?.length)c.set(key,{...r,retry:true});}
-export function networkCatalogRows(state,geometry,rerender){
- let c=cache.get(state);if(!c){c=new Map();cache.set(state,c);}
- const allowed=new Set(['PIPE','VALVE','FLANGE','FITTING','REDUCER','OLET','GASKET','SUPPORT']);
- const selected=geometry.segments?.find(s=>s.id===state.network3d?.selectedComponentId)??geometry.segments?.[0];
- const familyFor=s=>['ELBOW','BEND','TEE'].includes(s?.type)?'FITTING':s?.type;
- for(const family of new Set([...(geometry.segments??[]).map(s=>s.meta?.catalogRowId?.split('|')[0]),familyFor(selected),...((geometry.segments??[]).some(s=>s.meta?.useCatalogSection===true)||['REDUCER','ELBOW','BEND'].includes(selected?.type)?['PIPE']:[])].filter(f=>allowed.has(f)))){
-  const previous=c.get(family);if(previous&&!previous.retry)continue;
-  c.set(family,{...previous,rows:previous?.rows??[],loading:true,retry:false});
-  void loadComponentRows(family,{root:'..',dbIndex:state.dbIndex}).then(r=>{c.set(family,{rows:r.rows??[],issues:r.issues??[],conflicts:r.metadata?.identityConflicts?.length??0});rerender?.();}).catch(e=>{c.set(family,{rows:previous?.rows??[],issues:[{message:e.message}]});rerender?.();});
- }
- return [...c.values()].flatMap(x=>x.rows);
 }
 export function renderNetworkInputs(n3,geometry,catalogRows=[],catalogState=[]){
  const nodes=(geometry.nodes??[]).map(n=>n.id),segs=(geometry.segments??[]),id=n3.selectedComponentId??segs[0]?.id,s=segs.find(x=>x.id===id)??segs[0],m=s?.meta??{},contacts=n3.contacts??[],cases=n3.cases??defaultNetworkCases(),range=n3.range??{from:'SUS',to:'OPE'};
