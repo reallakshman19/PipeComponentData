@@ -3,14 +3,14 @@
   "policy": "Direct canonical runtime row provenance; case-only and legacy Database/ aliases resolved; a referenced file is not evidence of complete cell coverage; unit name hints are not proof of equivalence.",
   "summary": {
     "csvFiles": 914,
-    "runtimeRows": 11684,
-    "linkedRows": 11682,
+    "runtimeRows": 12651,
+    "linkedRows": 12649,
     "unresolvedRows": 2,
     "projectDefaultRows": 2,
-    "referencedFiles": 262,
+    "referencedFiles": 313,
     "alternateUnitCandidates": 374,
     "unreferencedAuxiliary": 9,
-    "unreferencedComponent": 269
+    "unreferencedComponent": 218
   },
   "folders": {
     "Blnu": {
@@ -124,11 +124,11 @@
     "Ftbw": {
       "sourceFamily": "FITTING",
       "files": 330,
-      "referencedFiles": 109,
+      "referencedFiles": 160,
       "alternateUnitCandidates": 160,
       "unreferencedAuxiliary": 0,
-      "unreferencedComponent": 61,
-      "runtimeRows": 7232
+      "unreferencedComponent": 10,
+      "runtimeRows": 8199
     },
     "Ftsc": {
       "sourceFamily": "FITTING",
@@ -2860,189 +2860,223 @@
     {
       "path": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow10.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow100.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow10S.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow120.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow140.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow160.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow20.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow30.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow40.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow40S.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow5S.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow60.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow80.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow80S.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 13,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 13
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbowSTD.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbowXS.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbowXXS.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 13,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 13
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow_Imperial_10.csv",
@@ -4592,189 +4626,223 @@
     {
       "path": "docs/Pipedata/Database/Ftbw/Return10.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 21,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 21
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/Return100.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 21,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 21
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/Return10S.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 21,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 21
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/Return120.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 21,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 21
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/Return140.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 21,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 21
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/Return160.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 21,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 21
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/Return20.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 21,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 21
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/Return30.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 21,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 21
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/Return40.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 21,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 21
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/Return40S.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 21,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 21
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/Return5S.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 21,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 21
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/Return60.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 21,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 21
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/Return80.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 21,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 21
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/Return80S.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 15,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 15
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/ReturnSTD.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 21,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 21
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/ReturnXS.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 21,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 21
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/ReturnXXS.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 15,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 15
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/Return_Imperial_10.csv",
@@ -4966,189 +5034,223 @@
     {
       "path": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn10.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn100.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn10S.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn120.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn140.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn160.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn20.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn30.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn40.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn40S.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn5S.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn60.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn80.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn80S.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 13,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 13
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/ShortRadiusReturnSTD.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/ShortRadiusReturnXS.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 19
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/ShortRadiusReturnXXS.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 13,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 13
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn_Imperial_10.csv",

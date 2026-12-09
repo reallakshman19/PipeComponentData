@@ -117,6 +117,10 @@ export function prettyType(value) {
 }
 
 const SOURCE_SUBTYPE_COLUMNS={
+ ELBOW_90_SR:['subtype','npsDn','schedule','centerToEnd','od','weight','source','dataStatus'],
+ RETURN_180_LR:['subtype','npsDn','schedule','centerToEnd','od','weight','flatToBack','sourceTotal','source','dataStatus'],
+ RETURN_180_SR:['subtype','npsDn','schedule','centerToEnd','od','weight','flatToBack','sourceTotal','source','dataStatus'],
+ RETURN_180:['subtype','npsDn','schedule','centerToEnd','od','weight','flatToBack','sourceTotal','source','dataStatus'],
  STUB_END_SHORT:['subtype','npsDn','schedule','overallLength','od','weight','lapOd','minEndOd','maxEndOd','lapRadius','source','dataStatus'],
  STUB_END_LONG:['subtype','npsDn','schedule','overallLength','od','weight','lapOd','minEndOd','maxEndOd','lapRadius','source','dataStatus'],
  STUB_END:['subtype','npsDn','schedule','overallLength','od','weight','lapOd','minEndOd','maxEndOd','lapRadius','source','dataStatus'],
@@ -170,6 +174,7 @@ function cellValue(row, field) {
 }
 
 const dimKeys={
+ flatToBack:['flatToBackMm'],sourceTotal:['sourceTotalMm'],
  lapOd:['lapOdMm'],minEndOd:['minEndOdMm'],maxEndOd:['maxEndOdMm'],lapRadius:['lapRadiusMm'],
  overallLength:['overallLengthMm'],largeOd:['largeEndOdMm'],smallOd:['smallEndOdMm'],largeWall:['largeWallMm'],smallWall:['smallWallMm'],
  closedLength:['closedLengthMm'],shortLength:['shortLengthMm'],minLongLength:['minLongLengthMm'],maxLongLength:['maxLongLengthMm'],

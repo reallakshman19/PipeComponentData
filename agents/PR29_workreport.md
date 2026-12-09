@@ -6,14 +6,14 @@
 | PR | #29 (draft) |
 | Branch | fix/pipespec-catalog-filter-reconciliation |
 | Base | 5cb45b05d069c20254480c3d189f69eaf96468df |
-| Current HEAD | DB-B2A stub-end candidate; exact SHA recorded by Git |
+| Current HEAD | DB-B2A.2 elbow/return candidate; exact SHA recorded by Git |
 | PR status | Open draft |
 | Stage | 7 — DB-B2A buttweld source expansion |
 | Last completed | DB-B2A.1 stub ends validated |
-| Engineering | 9 families, 11,684 canonical records; 126 additional source-backed stub ends |
-| Validation | 9f31a1e: 5/5 workflows, 74/74 tests, 258/258 browser cases |
+| Engineering | 9 families, 12,651 canonical records; 967 new elbow/return records |
+| Validation | Stub-end CI 5/5, 74/74 tests, 258/258 browser cases; DB-B2A.2 source facts verified in V8; CI pending |
 | Current blocker | None operational; CI evidence pending |
-| Exact next action | Import 51 schedule-specific elbow and return tables, then reconcile 10 reference tables |
+| Exact next action | Verify elbow/return CI; reconcile 10 Ftbw reference tables, then 75 forged/valve/auxiliary candidates |
 
 ### Handover in 60 seconds
 3,898 BW fitting rows lack end metadata; 2,050 reducing tees have combined NPS; 489 pipes lack subtype; six UNKNOWN reducers are not in index selector; 35 RF lug valves lose facing. Distinguish forged rating from wall schedule without changing source values or IDs. Existing source coverage is incomplete. Do not claim all raw sources promoted or browser verified. Highest risk: search and table diverge. Shared projection, real-data tests and Chromium subtype traversal now implemented. Final production candidate CI passed; DB-B source promotion remains.
@@ -82,3 +82,6 @@ Exact f524e21be2cd0c088a824b55f942960b278fb56a: five workflows successful; Windo
 
 ## 15. DB-B2A.1 CI closure and DB-B2A.2 intent
 Exact 9f31a1e98bc4e75aef4c013319df061c4ada26bc: 5 workflows successful. Windows job 148294810793 run 48301534435: 74/74 source tests, 258 browser cases, no collisions/clipping/hidden bodies; 126 stub ends, 882 facts, 11684 catalog rows. Owner authorized next. Import 51 explicit schedule tables in three distinct subtypes: ELBOW_90_SR, RETURN_180_LR, RETURN_180_SR. Preserve raw OD, center-to-end, flat-to-back and total as separate named source dimensions; unlabeled elbow column is not radius or wall. Do not assign governing standard or mass from another schedule. Retain inconsistent source cells with warnings; no generic drawing. Ten reference-only candidates remain for separate reconciliation. No merge.
+
+## 16. DB-B2A.2 elbow and return source expansion
+51 original schedule-specific tables parsed: 311 short radius 90 elbows, 345 long radius 180 returns, 311 short radius 180 returns; 967 distinct records. 4042 numeric facts and 171 unavailable facts checked against original CSV row/column in V8; no inferred wall, radius, developed length or standard. Original unlabeled elbow column retained as raw provenance. Return total kept under its own source role, not renamed to developed length. Source geometry convention warnings remain advisory. Index totals 12651 rows, 6045 fittings, 4991 BW; referenced files 313, unreferenced component candidates 218. Three modular packs, reproducible generator, search aliases and exact subtype-specific table fields; no substitute drawing. Native drawing work now includes 967 additional identities. Node/browser CI pending; no merge. DB-B2A.3 remaining ten reference tables; DB-B2B 75 candidates.

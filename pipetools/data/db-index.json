@@ -227,27 +227,36 @@
         "SWAGE_NIPPLE",
         "NIPPLE",
         "STUB_END_SHORT",
-        "STUB_END_LONG"
+        "STUB_END_LONG",
+        "ELBOW_90_SR",
+        "RETURN_180_LR",
+        "RETURN_180_SR"
       ],
       "standard": "ASME B16.9 / B16.11",
       "repositoryPaths": [
+        "data/normalized/fittings-bw-elbow-sr-expanded.json",
+        "data/normalized/fittings-bw-return-lr-expanded.json",
+        "data/normalized/fittings-bw-return-sr-expanded.json",
         "data/normalized/fittings-forged-expanded.json",
         "data/normalized/fittings-stub-end-expanded.json",
         "data/normalized/fittings-swage-nipple-expanded.json",
         "data/normalized/fittings.json"
       ],
       "runtimeUrls": [
+        "../data/normalized/fittings-bw-elbow-sr-expanded.json",
+        "../data/normalized/fittings-bw-return-lr-expanded.json",
+        "../data/normalized/fittings-bw-return-sr-expanded.json",
         "../data/normalized/fittings-forged-expanded.json",
         "../data/normalized/fittings-stub-end-expanded.json",
         "../data/normalized/fittings-swage-nipple-expanded.json",
         "../data/normalized/fittings.json"
       ],
-      "repositoryPath": "data/normalized/fittings-forged-expanded.json",
-      "runtimeUrl": "../data/normalized/fittings-forged-expanded.json",
-      "rowCount": 5078,
-      "sourceRowCount": 5078,
-      "sourceFileCount": 135,
-      "sourcePackCount": 4,
+      "repositoryPath": "data/normalized/fittings-bw-elbow-sr-expanded.json",
+      "runtimeUrl": "../data/normalized/fittings-bw-elbow-sr-expanded.json",
+      "rowCount": 6045,
+      "sourceRowCount": 6045,
+      "sourceFileCount": 186,
+      "sourcePackCount": 7,
       "keyFields": [
         "componentType",
         "subtype",
@@ -277,7 +286,7 @@
       ],
       "svgSupported": true,
       "notes": [
-        "Generated from 4 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
+        "Generated from 7 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
       ]
     },
     {

@@ -69,10 +69,14 @@ try{
  await search('QZXUNKNOWN',0);
  await search('HALF COUPLING',60);
  await search('SPECTACLE BLIND',222);
- await search('FITTING BW',4024);
+ await search('FITTING BW',4991);
  await search('SWAGE NIPPLE',508);
  await search('FITTING NIPPLE',60);
  await search('STUB END',126);
+ await search('SHORT RADIUS ELBOW',311);
+ await search('LONG RADIUS RETURN',345);
+ await search('SHORT RADIUS RETURN',311);
+ await search('RETURN',656);
  await search('SHORT STUB END SCH 40S',21);
  await search('LONG STUB END SCH 40S',21);
  await search('PADDLE BLANK',110);
@@ -118,13 +122,13 @@ try{
   results.push({context:'all-subtypes:'+family,types:typeButtons});
   if(family==='FITTING'){
    await page.locator('[data-group="endType"][data-card="BUTTWELD"]').click();
-   await page.waitForFunction(()=>document.querySelector('#table-count')?.textContent.startsWith('160/4024'));
+   await page.waitForFunction(()=>document.querySelector('#table-count')?.textContent.startsWith('160/4991'));
    await page.locator('[data-group="subtype"][data-card="TEE_REDUCING"]').click();
    await page.waitForFunction(()=>document.querySelector('#table-count')?.textContent.startsWith('160/2050'));
    await page.locator('select[data-group="nps"]').selectOption('0+1/2x0+1/4');
    await page.waitForFunction(()=>document.querySelectorAll('#table-frame tr[data-row-id]').length>0&&document.querySelector('#table-count')?.textContent.includes('rows'));
    await page.locator('[data-clear-filters]').click();
-   await page.waitForFunction(()=>document.querySelector('#table-count')?.textContent.startsWith('160/5078'));
+   await page.waitForFunction(()=>document.querySelector('#table-count')?.textContent.startsWith('160/6045'));
   }
   if(family==='VALVE'){
    await page.locator('[data-group="subtype"][data-card="BUTTERFLY_LUG"]').click();
