@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {benchmarks,benchmarkSpec,benchmarkProject,anchoredSpans} from './fixtures/static-engineering-benchmarks.mjs';
+import {near,assertBenchmark} from './fixtures/static-benchmark-assertions.mjs';
+import {solveSpatialFrameKernel} from '../src/engine/frame/solveSpatialFrame.js';
+import {solveSpringCandidates} from '../src/engine/frame/springCandidates.js';
+import {openPortableProject,reconcilePortablePatch,portableExport} from '../pipetools/js/network3d/portableProject.js';
+import {prepareNetworkStaticInput,runNetworkForeground} from '../pipetools/js/network3d/ui.js';
+import {sharedProjectReview} from '../pipetools/js/project/sharedProjectReview.js';
+import {updateBoundaryField} from '../pipetools/js/network3d/boundaryInputs.js';
+import {ALL_CASES} from '../pipetools/js/network3d/projectCaseEdits.js';
+import {requiredCatalogFamilies} from '../pipetools/js/network3d/networkCatalog.js';
+import {displacedPath} from '../pipetools/js/network3d/physicalPath.js';
+import {degreeQueue} from '../src/engine/frame/degreeQueue.js';
+import {solverInputKey,createStaticSolveCache} from '../pipetools/js/network3d/solveCache.js';
+import {createDefaultEngine} from '../src/engine/index.js';
+for(const b of benchmarks)test('E07 C1 '+b.id+' independent oracle across Network and three shared review identities',()=>{
+ const state={network3d:openPortableProject(benchmarkProject(b))},input=prepareNetworkStaticInput(state),result=runNetworkForeground(state,input).result;
+ const r=assertBenchmark(b,result.results.cases.BENCH.frame),original=JSON.stringify(state.network3d.portableProject);
+ for(const workspace of ['RACK_SHARED_PROJECT','STANDALONE_SHARED_PROJECT','LINKED_SHARED_PROJECT']){const review=sharedProjectReview(state,{},workspace);assert.equal(review.details.workspace,workspace);assert.equal(review.details.projectRevision,0);assert.equal(review.details.sourceId,'IR-'+b.id);assertBenchmark(b,review.details.result.results.cases.BENCH.frame);assert.deepEqual(review.output.reactions,result.results.reactionSchedule);}
+ assert.equal(JSON.stringify(state.network3d.portableProject),original);assert.ok(r.componentResults);
+});
+test('E07 C2 candidate springs re-equilibrate both load states at three actual rates',()=>{
+ const b=benchmarks[0],spec=benchmarkSpec(b),before=JSON.stringify(spec),rates=[25,100,400],r=solveSpringCandidates({geometry:b.geometry,spec,nodeId:'B',dof:'z',coldCaseId:'COLD',hotCaseId:'HOT',rates,designHotLoad:500,allowableVariabilityPct:25});
+ const I=Math.PI*(114.3**4-(114.3-2*6.02)**4)/64,k=3*200000*I/2000**3;
+ assert.equal(r.records.length,3);for(const x of r.records){near(x.coldLoad,-1000*x.rate/(k+x.rate),'cold');near(x.hotLoad,-1200*x.rate/(k+x.rate),'hot');near(x.travel,-200/(k+x.rate),'travel');near(x.variabilityPct,100/6,'variation');near(x.limitMargin,25-100/6,'margin');assert.equal(x.status,'CALCULATED');for(const c of Object.values(x.caseResults))c.equilibrium.forEach(v=>near(v,0,'balance',1e-6,1e-5));}assert.equal(JSON.stringify(spec),before);
+});
+test('E07 C3 captured base/named case edits apply without changing untouched loads or duplicating terms',()=>{
+ const p=benchmarkProject(benchmarks[0]);p.settings.candidateNetwork.projectCaseSpec.cases[0].settings.nodeLoadTerms=[{nodeId:'B',dof:'x',mode:'ADD',value:100}];
+ let n=openPortableProject(p);n=reconcilePortablePatch(n,updateBoundaryField(n,'B','BENCH','loads','x',0));n=reconcilePortablePatch(n,updateBoundaryField(n,'B',ALL_CASES,'springs','z',200));n=reconcilePortablePatch(n,{frameSettings:{...n.frameSettings,caseMechanicalFactor:.5}});
+ const state={network3d:n},r=runNetworkForeground(state,prepareNetworkStaticInput(state)).result.results.cases;near(r.BENCH.frame.results.nodeResults.A.reaction[0],-50,'single additive');assert.equal(r.COLD.effectiveSettings.nodeOverrides.B.loads.z,-1000);assert.equal(r.HOT.effectiveSettings.nodeOverrides.B.springs.z,200);assert.equal(r.BENCH.effectiveSettings.nodeOverrides.B.loads.x,0);assert.equal(r.BENCH.effectiveSettings.caseMechanicalFactor,.5);assert.deepEqual(openPortableProject(portableExport(n)).projectCaseSpec,n.projectCaseSpec);
+});
+test('E07 C4 sampled beam overlay matches midpoint analytical displacement, not endpoint chord',()=>{
+ const b=benchmarks[0],f=solveSpatialFrameKernel(b.geometry,{...b.baseSettings,nodeOverrides:{B:{loads:{z:-1000}}}}),p=displacedPath(b.geometry.segments[0],f,1,8),I=Math.PI*(114.3**4-(114.3-2*6.02)**4)/64;
+ assert.equal(p.length,9);near(p[4][2],-1000*1000**2*(3*2000-1000)/(6*200000*I),'midspan');near(p[8][2],f.results.nodeResults.B.displacement[2],'end');
+});
+test('E07 G1 invalid spring candidates, unavailable cases, and frozen supports never report a false selection',()=>{
+ const b=benchmarks[0],spec=benchmarkSpec(b),r=solveSpringCandidates({geometry:b.geometry,spec,nodeId:'B',dof:'z',coldCaseId:'COLD',hotCaseId:'HOT',rates:[0,-1,NaN,100]});assert.deepEqual(r.records.slice(0,3).map(x=>x.status),['UNAVAILABLE','UNAVAILABLE','UNAVAILABLE']);assert.equal(r.status,'PARTIAL');
+ assert.equal(solveSpringCandidates({geometry:b.geometry,spec,nodeId:'B',dof:'z',coldCaseId:'COLD',hotCaseId:'MISSING',rates:[100]}).status,'UNAVAILABLE');
+});
+test('E08 C1 catalog requirements include all model and owner families and are selection/order invariant',()=>{
+ const g=benchmarks[5].geometry,expected=['FITTING','FLANGE','PIPE','REDUCER','VALVE'];assert.deepEqual(requiredCatalogFamilies(g),expected);assert.deepEqual(requiredCatalogFamilies({...g,segments:[...g.segments].reverse()}),expected);
+ const x={segments:[...g.segments,{id:'O',type:'OLET'},{id:'S',type:'PIPE',meta:{massOwnerSpec:{catalogRowId:'SUPPORT|X'}}}]};assert.deepEqual(requiredCatalogFamilies(x),['FITTING','FLANGE','OLET','PIPE','REDUCER','SUPPORT','VALVE']);
+});
+test('E08 C2 degree queue exactly reproduces ordered minimum selection under simultaneous fill changes',()=>{
+ const rows=Array.from({length:128},(_,i)=>new Map([[i,1]])),q=degreeQueue(rows),active=new Set(rows.map((_,i)=>i));for(let step=0;active.size;step++){const want=[...active].sort((a,b)=>rows[a].size-rows[b].size||a-b)[0],got=q.pop();assert.equal(got,want);active.delete(got);const changed=[...active].filter((i,j)=>(i+step+j)%7===0);for(const i of changed){if((i+step)%2)rows[i].set(128+step,1);else if(rows[i].size>1)rows[i].delete([...rows[i].keys()].at(-1));}for(const i of changed)q.update(i);}
+});
+test('E08 G2 physical cache reuses equivalent copies and rejects changed values/nonfinite collisions',()=>{
+ const b=benchmarks[0],payload={geometry:b.geometry,settings:b.baseSettings},cache=createStaticSolveCache(createDefaultEngine().runSolver),owner={};assert.equal(cache(owner,'spatial-frame-3d',payload,[]).reused,false);assert.equal(cache(owner,'spatial-frame-3d',structuredClone(payload),[]).reused,true);assert.notEqual(solverInputKey('x',{v:NaN}),solverInputKey('x',{v:null}));const modified=structuredClone(payload);modified.settings.nodeOverrides.B.loads.x=0;assert.equal(cache(owner,'spatial-frame-3d',modified,[]).reused,false);
+});
+test('E08 G3 stale case node override is reported while remaining physical model calculates',()=>{
+ const b=benchmarks[0],f=solveSpatialFrameKernel(b.geometry,{...b.baseSettings,nodeOverrides:{...b.baseSettings.nodeOverrides,REMOVED:{loads:{x:1000}}}});assert.equal(f.status,'PARTIAL');assert.ok(f.warnings.some(w=>w.includes('REMOVED: case node override target unavailable')));near(f.results.nodeResults.A.reaction[0],-1000,'remaining load');
+});
+for(const count of [100,1000,10000])test('E08 C3 actual sparse full-frame scale '+count+' elements',()=>{
+ const {geometry,settings,expected}=anchoredSpans(count),start=performance.now(),f=solveSpatialFrameKernel(geometry,settings),elapsedMs=performance.now()-start;
+ near(f.results.totalMassKg,expected.mass,'mass',1e-6);near(f.results.nodeResults.N5.displacement[2],expected.mid,'fixed-fixed UDL',1e-6);near(f.results.nodeResults.N15.displacement[2],expected.mid,'adjacent bay',1e-6);near(f.results.globalEquilibrium[2],0,'balance',1e-6,1e-3);assert.equal(Object.keys(f.results.elementResults).length,count);
+ console.log('E08 SCALE '+JSON.stringify({elements:count,dof:f.results.totalDof,elapsedMs,heapMB:process.memoryUsage().heapUsed/1048576,stats:f.results.solverStatistics,massKg:f.results.totalMassKg,midMm:f.results.nodeResults.N5.displacement[2]}));
+});

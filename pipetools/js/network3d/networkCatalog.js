@@ -10,7 +10,7 @@ export function requiredCatalogFamilies(geometry){
 }
 const cache=new WeakMap();
 export function networkCatalogState(state){const c=cache.get(state);return (c?.active??[]).map(f=>{const r=c.entries.get(f);return {family:f,loading:r?.loading===true,issues:r?.issues??[],conflicts:r?.conflicts??0};});}
-export function retryNetworkCatalog(state,all=false){const c=cache.get(state);if(c)for(const [key,r] of c.entries)if(all||!r.loading&&r.issues?.length)c.entries.set(key,{...r,retry:true,force:all});}
+export function retryNetworkCatalog(state,all=false){let c=cache.get(state);if(!c&&all){c={entries:new Map(),active:[]};cache.set(state,c);}if(c&&all)c.forceNext=true;if(c)for(const [key,r] of c.entries)if(all||!r.loading&&r.issues?.length)c.entries.set(key,{...r,retry:true,force:all});}
 export function networkCatalogRows(state,geometry,rerender){
  let c=cache.get(state);if(!c){c={entries:new Map(),active:[]};cache.set(state,c);}
  const families=requiredCatalogFamilies(geometry);c.active=families;
@@ -19,10 +19,11 @@ export function networkCatalogRows(state,geometry,rerender){
   if(previous?.signature===signature&&!previous.retry)continue;
   const same=previous?.signature===signature,entry={signature,rows:same?previous.rows:[],loading:true,retry:false};
   c.entries.set(family,entry);
-  void loadComponentRows(family,{root:'..',dbIndex:state.dbIndex,forceRefresh:previous?.force===true}).then(r=>{
+  void loadComponentRows(family,{root:'..',dbIndex:state.dbIndex,forceRefresh:c.forceNext===true||previous?.force===true}).then(r=>{
    if(c.entries.get(family)!==entry)return;
    c.entries.set(family,{signature,rows:r.rows??[],issues:r.issues??[],conflicts:r.metadata?.identityConflicts?.length??0});if(c.active.includes(family))rerender?.();
   }).catch(e=>{if(c.entries.get(family)!==entry)return;c.entries.set(family,{signature,rows:entry.rows,issues:[{message:e.message}]});if(c.active.includes(family))rerender?.();});
  }
+ c.forceNext=false;
  return families.flatMap(f=>c.entries.get(f)?.rows??[]);
 }

@@ -10,13 +10,13 @@ export function solveSpringCandidates({geometry,spec,nodeId,dof,coldCaseId,hotCa
  if(!geometry?.nodes?.some(n=>n.id===nodeId)||!DOF_KEYS.includes(dof)||coldCaseId===hotCaseId||cases.some(c=>!c))return {status:'UNAVAILABLE',records,warnings:['Select a physical node, DOF and two different available independent cases.']};
  for(const rate of rates??[]){
   if(!finite(rate)||rate<=0){records.push({rate,status:'UNAVAILABLE',warnings:['Enter a positive finite candidate stiffness.']});continue;}
-  const frames={},settingsByCase={},notes=[];
+  const frames={},notes=[];
   for(const c of cases)try{
    const s=settingsFor(spec.baseSettings,c);
    if(s.contactRestart||s.frozenContactStates||s.incrementalContact||s.modalAnalysis||s.responseSpectrum)throw Error('History-dependent or dynamic case cannot be replayed as an independent spring design case.');
    const prior=s.nodeOverrides?.[nodeId]??{};
    const next={...s,nodeOverrides:{...s.nodeOverrides,[nodeId]:{...prior,springs:{...prior.springs,[dof]:rate}}}};
-   settingsByCase[c.id]=next;const f=executeStaticCase(geometry,next);
+   const f=executeStaticCase(geometry,next);
    if(f.results?.nodeResults?.[nodeId]?.fixed?.includes(dof))notes.push(c.id+': candidate DOF also has a prescribed restraint; spring motion is constrained.');
    frames[c.id]=f;
   }catch(e){notes.push(c.id+': '+e.message);}

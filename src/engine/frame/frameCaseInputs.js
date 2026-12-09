@@ -8,6 +8,7 @@ export function prepareFrameCase(geometry,settings){
  const omitted=(geometry.segments??[]).filter(s=>bad.has(s.startNodeId)||bad.has(s.endNodeId));
  for(const n of invalidNodes)warnings.push(n.id+': finite coordinates unavailable; node omitted from calculation only, source retained.');
  for(const s of omitted)warnings.push(s.id+': member omitted from calculation because an endpoint has no finite coordinates.');
+ const nodeIds=new Set((geometry.nodes??[]).filter(n=>!bad.has(n.id)).map(n=>n.id));for(const id of Object.keys(settings.nodeOverrides??{}))if(!nodeIds.has(id))warnings.push(id+': case node override target unavailable; source input retained.');
  const used=new Set(),segments=(geometry.segments??[]).filter(s=>!bad.has(s.startNodeId)&&!bad.has(s.endNodeId)).map(s=>{
   const sourceId=s.meta?.sourceMemberId??s.id,over={...settings.memberCaseOverrides?.[sourceId],...settings.memberCaseOverrides?.[s.id]},meta={...s.meta};
   for(const key of [sourceId,s.id])if(settings.memberCaseOverrides?.[key])used.add(key);
