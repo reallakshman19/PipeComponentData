@@ -77,7 +77,7 @@ export function buildContinuousSpanModel(input={},result={},assets={}){
   const records=normalizeIdentities(Array.isArray(input.componentLoads)?input.componentLoads:[],'component').rows.map(c=>c.massMode==='REPLACE'&&gravityCase!=='OPERATING'?{...c,massKg:c[gravityCase==='HYDROTEST'?'hydrotestMassKg':'emptyMassKg']??null}:c);
   const component=buildComponentLoads(records,sections,endMm,assets);
   loads.push(...sectionGravityLoads(sections,component.loads));
-  loads.push(...component.loads.map(l=>l.chainageMm==null?{...l,massKg:l.forceN/9.81,massOwnership:'REMOVED_PIPE_MASS'}:l));warnings.push(...component.errors);notices.push(...component.notices);
+  loads.push(...component.loads);warnings.push(...component.errors);notices.push(...component.notices);
   const distributed=resolveDistributedLoads(input.distributedLoads??[],endMm,gravityCase);
   loads.push(...distributed.loads);notices.push(...distributed.warnings);
   for(const support of supports){
@@ -101,5 +101,5 @@ export function buildContinuousSpanModel(input={},result={},assets={}){
   const unknownPoints=declaredUnknownPoints(input,drawingLoads,endMm);
   const displayWarning=result.warnings?.find(w=>/Enter (operating|hydrotest) fluid density/.test(w))??result.warnings?.[0]??warnings[0];
   return {spansCsv,overhangM,supportPositionsCsv,supports,bays,sections,drawingSections,drawingLoads,unknownPoints,distributedKnown,geometryValid,displayWarning,pointLoads,distributedLoads:distributed.rows,distributedLoadWarnings:distributed.warnings,components:component.components,warnings,notices,endMm,
-    solverInput:warnings.length?null:{supports,loads,liftOff:true,EI_Nmm2,sections:sections.map(({startMm,endMm,EI_Nmm2})=>({startMm,endMm,EI_Nmm2}))}};
+    solverInput:warnings.length?null:{supports,loads,liftOff:true,EI_Nmm2,sections:sections.map(s=>({startMm:s.startMm,endMm:s.endMm,EI_Nmm2:s.EI_Nmm2,...(s.kind==='REDUCER'&&s.stiffnessBasis!=='COMPONENT_USER_EI'?{EIProfile:{od0Mm:s.startCalculation.row.odMm,od1Mm:s.endCalculation.row.odMm,wall0Mm:s.startCalculation.engineering.effectiveWallMm,wall1Mm:s.endCalculation.engineering.effectiveWallMm,modulusNmm2:s.calculation.engineering.E*s.factor}}:{})}))}};
 }

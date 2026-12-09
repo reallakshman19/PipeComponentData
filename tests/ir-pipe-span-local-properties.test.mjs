@@ -33,8 +33,9 @@ test('CF nonproportional wall and interior axial restraints: independent midpoin
  const cell=a.thermal.cells.find(c=>c.startMm===1000);near(cell.axialForceN,-eps*4000/c,1e-8);near(cell.axialStressMPa,cell.axialForceN/A(5000));near(a.thermal.maxRestraintDisplacementMm,0);
 });
 test('CF combined taper extrema versus dense direct stress recovery on actual solved moment field',()=>{
- const a=analyzeSpan(taper(.5,1)),N=a.thermal.cells[0].axialForceN;let max=0;
- for(const e of a.result.memberResults){const p=e.displacementPolynomial;for(let k=0;k<=20000;k++){const z=(e.endMm-e.startMm)*k/20000,x=e.startMm+z,D=200-100*x/L,t=D/20,A=Math.PI*t*(D-t),Z=Math.PI/32*(D**4-(D-2*t)**4)/D,M=e.EI_Nmm2*(2*p[2]+6*p[3]*z+12*p[4]*z*z);max=Math.max(max,Math.abs(N/A)+Math.abs(M/Z));}}
+ const a=analyzeSpan(taper(.5,1)),N=a.thermal.cells[0].axialForceN,q=q0(1000)/1000,h=-.5,RA=q*L*(.5+h/3+h*h/12);let max=0;
+ // Independent simply supported equilibrium oracle, not the production recovery polynomial.
+ for(let k=0;k<=20000;k++){const x=L*k/20000,D=200-100*x/L,t=D/20,A=Math.PI*t*(D-t),Z=Math.PI/32*(D**4-(D-2*t)**4)/D,M=RA*x-q*(x*x/2+h*x**3/(3*L)+h*h*x**4/(12*L*L));max=Math.max(max,Math.abs(N/A)+Math.abs(M/Z));}
  near(a.thermal.peakCombined.absoluteMPa,max,1e-7);
 });
 test('GF full-length and uniform weight controls; replacement footprint mass mesh invariant',()=>{

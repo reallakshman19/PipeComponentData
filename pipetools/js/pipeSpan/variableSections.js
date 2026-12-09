@@ -1,4 +1,5 @@
 import {integrateSectionWeight,contactSectionAt} from './sectionProperties.js';
+import {ledgerInterval,replacementOwners} from './massLedger.js';
 import {geometryAt,recoverTaperStations} from './sectionRecovery.js';
 import {normalizeIdentities,identityNotice} from './physicalIdentity.js';
 import {spanNumeric,sectionInput,resolveReducerEndpoints} from './sectionGeometryInput.js';
@@ -65,7 +66,8 @@ export function buildVariableSections(input,base,bays,endMm,assets={}){
     if([ra,rc,rb].some(r=>!r.engineering)){errors.push('Section '+(record?record.index+1:'base')+': '+[ra,rc,rb].find(r=>!r.engineering).warnings.join(' '));continue;}
     const e=rc.engineering,componentZone=stiffness.zones.find(z=>mid>=z.startMm&&mid<z.endMm);
     // Linear D and wall yield quadratic annular areas; Simpson integrates weight
-    // exactly over each taper cell. Constant EI and uniform cell load are approximations; stress uses station geometry.
+    // exactly over each taper cell. Midpoint EI is a display/reference value;
+    // the solver receives the full serializable local EI and owner profiles.
     const section={id:'SEG'+i,physicalUid:record?.physicalUid??'BASE_PIPE',recordIndex:record?.index??null,kind:record?.kind??'PIPE',startMm:a,endMm:b,factor,
       odMm:rc.row.odMm,wallMm:rc.row.thicknessMm,effectiveWallMm:e.effectiveWallMm,insulationMm:rc.row.insulationMm,
       startOdMm:ra.row.odMm,endOdMm:rb.row.odMm,sectionModulusMm3:e.sectionModulusMm3,EI_Nmm2:componentZone?.EI_Nmm2??e.E*e.momentOfInertiaMm4*factor,
@@ -74,7 +76,7 @@ export function buildVariableSections(input,base,bays,endMm,assets={}){
       material:rc.input.material,sourceId:record?.endpointSourceIds?.filter(Boolean).join(' → ')||rc.row.sourceId||null,geometryBasis:record?.endpointSourceIds?'DB_ENDPOINTS':e.geometryBasis,calculation:rc,startCalculation:ra,endCalculation:rb};
     section.forceN=integrateSectionWeight(section,a,b);section.weightNPerM=section.forceN*1000/(b-a);sections.push(section);
   }
-  if(intervals.some(r=>r.kind==='REDUCER'))notices.push('Concentric reducer: piecewise Euler–Bernoulli approximation, Simpson-integrated gravity mass; stress recovered at nominal taper critical stations; verify beam deflection/moment convergence by refining mesh. No local reducer SIF or shell stress.');
+  if(intervals.some(r=>r.kind==='REDUCER'))notices.push('Concentric reducer: equilibrium-based Euler–Bernoulli bending with integrated local stiffness and spatial gravity/mass; modal mesh convergence remains advisory. Stress is nominal at local taper stations, not a reducer SIF or shell stress.');
   if(bays.some(b=>b.factor!==1))notices.push('EI multipliers change stiffness only, not section modulus or weight. Enter actual section geometry for stress recovery.');
   return {sections,errors,notices};
 }
@@ -104,25 +106,28 @@ export function buildComponentLoads(records,sections,endMm,assets={}){
     if(!['VALVE','FLANGE','FITTING','OTHER'].includes(kind)||x===null||x<0||x*1000>endMm||!(mass>0)||!['ADDITIONAL','REPLACE'].includes(mode)){
       errors.push('Component '+(i+1)+': valid chainage, kind, mass and load ownership required.');continue;
     }
-    let removedN=0;
+    let removedN=0,removedByOwner={},ownership=null;
     if(mode==='REPLACE'){
       const length=spanNumeric(r.lengthM),a=(x-length/2)*1000,b=(x+length/2)*1000;
       if(r.massSource==='DB'||!(length>0)||a<0||b>endMm||replacements.some(z=>a<z.b&&b>z.a)){errors.push('Component '+(i+1)+': replacement requires explicit gross operating mass and non-overlapping footprint inside pipe.');continue;}
       replacements.push({a,b});
+      ownership=replacementOwners(r);
       let covered=0;
       for(const s of sections){
         const lo=Math.max(a,s.startMm),hi=Math.min(b,s.endMm);
         if(hi<=lo)continue;
-        const forceN=-integrateSectionWeight(s,lo,hi);
-        loads.push({startMm:lo,endMm:hi,forceN,componentIndex:i,componentUid:r.physicalUid,kind:'REMOVED_PIPE'});
-        removedN-=forceN;covered+=hi-lo;
+        const removed=ledgerInterval(s,lo,hi,ownership.owners,-1);
+        loads.push({...removed,componentIndex:i,componentUid:r.physicalUid,kind:'REMOVED_PIPE',massOwnership:'REMOVED_PIPE_MASS'});
+        for(const e of removed.ownerProfiles)removedByOwner[e.owner]=(removedByOwner[e.owner]??0)-e.forceN;
+        removedN-=removed.forceN;covered+=hi-lo;
       }
       if(Math.abs(covered-(b-a))>1e-6){removedN=null;errors.push('Component '+(i+1)+': removed pipe gravity unavailable; gross mass retained.');}
-      notices.push('Component '+(i+1)+': gross operating mass replaces distributed gravity over its footprint; beam stiffness remains assigned section stiffness.');
+      if(ownership.unresolved.length)notices.push('Component '+(i+1)+': legacy optional mass ownership is unconfirmed. Insulation and additional weight are retained where not explicitly replaced. Confirm both controls in Components; results are provisional.');
+      notices.push('Component '+(i+1)+': gross case mass replaces the declared owners over its footprint; beam stiffness remains assigned section stiffness.');
     }else if(r.massSource==='DB')notices.push('Component '+(i+1)+': catalogue component-only mass is added; contents/overlap adjustments must be entered explicitly.');
     const forceN=mass*9.81;
-    loads.push({chainageMm:x*1000,forceN,componentIndex:i,componentUid:r.physicalUid,kind,label:r.label||kind});
-    components.push({index:i,physicalUid:r.physicalUid,kind,chainageMm:x*1000,massKg:mass,forceN,removedN,netForceN:removedN===null?null:forceN-removedN,source,mode,label:r.label||kind});
+    loads.push({chainageMm:x*1000,forceN,massKg:mass,massOwnership:mode==='REPLACE'?'GROSS_REPLACEMENT_COMPONENT':'ATTACHED_COMPONENT',componentIndex:i,componentUid:r.physicalUid,physicalUid:r.physicalUid,kind,label:r.label||kind});
+    components.push({index:i,physicalUid:r.physicalUid,kind,chainageMm:x*1000,massKg:mass,forceN,removedN,netForceN:removedN===null?null:forceN-removedN,source,mode,ownership,removedByOwner,label:r.label||kind});
   }
   return {loads,components,errors,notices};
 }

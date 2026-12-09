@@ -1,4 +1,5 @@
-// Nominal station recovery for the solved piecewise-constant EI beam.
+import {memberMomentPolynomial,memberStation} from '../../../src/engine/screening/beamIntervals.js';
+// Nominal station recovery from the solved equilibrium moment field.
 const lerp=(a,b,t)=>a+(b-a)*t;
 export function geometryAt(s,x){
  const t=(x-s.startMm)/(s.endMm-s.startMm),a=s.startCalculation,b=s.endCalculation;
@@ -27,14 +28,14 @@ function roots01(a){
 }
 const power4=a=>mul(mul(a,a),mul(a,a));
 export function recoverTaperStations(s,el){
- const L=el.endMm-el.startMm,p=el.displacementPolynomial;
- if(!(L>0)||!p||s.kind!=='REDUCER')return [];
+ const L=el.endMm-el.startMm;
+ if(!(L>0)||(!el.displacementPolynomial&&!el.momentPolynomialNmm)||s.kind!=='REDUCER')return [];
  const a=geometryAt(s,el.startMm),b=geometryAt(s,el.endMm),D=[a.odMm,b.odMm-a.odMm];
  const inner=[a.odMm-2*a.effectiveWallMm,b.odMm-2*b.effectiveWallMm-(a.odMm-2*a.effectiveWallMm)];
- const den=sub(power4(D),power4(inner)),moment=[2*p[2],6*p[3]*L,12*p[4]*L*L],num=mul(moment,D);
+ const den=sub(power4(D),power4(inner)),moment=memberMomentPolynomial(el),num=mul(moment,D);
  return [0,...roots01(sub(mul(derivative(num),den),mul(num,derivative(den)))),1].map(t=>{
- const x=t*L,chainageMm=el.startMm+x,g=geometryAt(s,chainageMm),momentNmm=el.EI_Nmm2*evalPoly(moment,t);
- return {chainageMm,momentNmm,shearN:el.EI_Nmm2*(6*p[3]+24*p[4]*x),displacementMm:evalPoly(p,x),stressMPa:momentNmm/g.Z_mm3,sectionModulusMm3:g.Z_mm3,stationBasis:'TAPER_NOMINAL_CRITICAL'};});
+ const chainageMm=el.startMm+t*L,g=geometryAt(s,chainageMm),station=memberStation(el,chainageMm);
+ return {...station,stressMPa:station.momentNmm/g.Z_mm3,sectionModulusMm3:g.Z_mm3,stationBasis:'TAPER_NOMINAL_CRITICAL'};});
 }
 // Sample endpoints, interior and applicability/class boundaries. Not an
 // analytic maximum or a local reducer-turbulence calculation.
@@ -48,14 +49,14 @@ export function fitStationPositions(s,lo,hi,spanM){
  return [...new Set(points)].sort((a,b)=>a-b);
 }
 
-// Exact critical stations of N/A(x) +/- M(x)/Z(x) for the solved quadratic
+// Critical stations of N/A(x) +/- M(x)/Z(x) for the solved equilibrium
 // moment field, restricted to the axial cell and beam member intersection.
 export function recoverCombinedTaperStations(s,el,lo,hi,N){
  if(!(hi>lo)||s.kind!=='REDUCER')return [];
  const a=geometryAt(s,lo),b=geometryAt(s,hi),D=[a.odMm,b.odMm-a.odMm],di=[a.odMm-2*a.effectiveWallMm,b.odMm-2*b.effectiveWallMm-(a.odMm-2*a.effectiveWallMm)];
  const add=(a,b)=>Array.from({length:Math.max(a.length,b.length)},(_,i)=>(a[i]??0)+(b[i]??0));
- const scale=(a,k)=>a.map(v=>v*k),den=sub(power4(D),power4(di)),L=hi-lo,z=lo-el.startMm,p=el.displacementPolynomial;
- const moment=scale([2*p[2]+6*p[3]*z+12*p[4]*z*z,(6*p[3]+24*p[4]*z)*L,12*p[4]*L*L],el.EI_Nmm2);
+ const scale=(a,k)=>a.map(v=>v*k),den=sub(power4(D),power4(di)),L=hi-lo;
+ const moment=memberMomentPolynomial(el,lo,hi);
  const axial=scale(add(mul(D,D),mul(di,di)),4*N/Math.PI),bend=scale(mul(moment,D),32/Math.PI);
  const ts=[0,1];for(const sign of [-1,1]){const num=add(axial,scale(bend,sign));ts.push(...roots01(sub(mul(derivative(num),den),mul(num,derivative(den)))));}
  return [...new Set(ts)].sort((a,b)=>a-b).map(t=>{const chainageMm=lo+t*L,g=geometryAt(s,chainageMm);return {chainageMm,stressMPa:evalPoly(moment,t)/g.Z_mm3};});

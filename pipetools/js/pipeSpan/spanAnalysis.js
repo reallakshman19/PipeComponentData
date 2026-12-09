@@ -1,3 +1,4 @@
+import {memberStation} from '../../../src/engine/screening/beamIntervals.js';
 import {withMaterialAudit} from './materialSnapshot.js';
 import {analyzeCompressionStability} from './stabilityScreen.js';
 import {geometryAt} from './sectionRecovery.js';
@@ -39,12 +40,11 @@ export function compareGravityCases(input,assets={},current=null,includeVibratio
 }
 export function inspectSpanStation(analysis,chainageMm){
   if(analysis.result.status!=='CALCULATED'||!Number.isFinite(chainageMm)||chainageMm<0||chainageMm>analysis.model.endMm)return [];
-  const poly=(c,x)=>c.reduceRight((v,k)=>v*x+k,0);
   return analysis.result.memberResults.filter(e=>chainageMm>=e.startMm&&chainageMm<=e.endMm).map(e=>{
-    const c=e.displacementPolynomial,x=chainageMm-e.startMm,mid=(e.startMm+e.endMm)/2;
+    const mid=(e.startMm+e.endMm)/2,station=memberStation(e,chainageMm);
     const s=analysis.model.sections.find(s=>mid>=s.startMm&&mid<s.endMm);
-    const momentNmm=e.EI_Nmm2*poly([2*c[2],6*c[3],12*c[4]],x);
+    const {momentNmm,shearN,displacementMm}=station;
     return {sectionId:s?.id??null,side:chainageMm===e.startMm?'RIGHT':chainageMm===e.endMm?'LEFT':'INTERIOR',chainageMm,
-      shearN:e.EI_Nmm2*poly([6*c[3],24*c[4]],x),momentNmm,displacementMm:poly(c,x),stressMPa:s?.sectionModulusMm3>0?momentNmm/(s.kind==='REDUCER'?geometryAt(s,chainageMm).Z_mm3:s.sectionModulusMm3):null};
+      shearN,momentNmm,displacementMm,stressMPa:s?.sectionModulusMm3>0?momentNmm/(s.kind==='REDUCER'?geometryAt(s,chainageMm).Z_mm3:s.sectionModulusMm3):null};
   });
 }

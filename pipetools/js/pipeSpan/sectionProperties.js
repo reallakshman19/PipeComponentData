@@ -1,4 +1,5 @@
 import {geometryAt} from './sectionRecovery.js';
+import {ledgerInterval} from './massLedger.js';
 // Positive linear effective wall and mean diameter make A(x)=pi*t(x)*(D(x)-t(x)).
 export function sectionAreaAt(s,x){
  const g=geometryAt(s,x);return Math.PI*g.effectiveWallMm*(g.odMm-g.effectiveWallMm);
@@ -23,14 +24,12 @@ export function sectionWeightAt(s,x){
 export function integrateSectionWeight(s,lo,hi){
  return (hi-lo)/6000*(sectionWeightAt(s,lo)+4*sectionWeightAt(s,(lo+hi)/2)+sectionWeightAt(s,hi));
 }
-// Partition the positive load at removed-pipe boundaries. The negative load
-// then cancels exactly the matching uniform cell representation in both
-// static and modal assembly, while exact integrated totals are preserved.
+// Partition at removal boundaries; preserve each owner's actual spatial profile.
 export function sectionGravityLoads(sections,removedLoads){
  return sections.flatMap(s=>{
   const cuts=[...new Set([s.startMm,s.endMm,...removedLoads.filter(l=>l.kind==='REMOVED_PIPE'&&l.startMm<s.endMm&&l.endMm>s.startMm).flatMap(l=>[Math.max(s.startMm,l.startMm),Math.min(s.endMm,l.endMm)])])].sort((a,b)=>a-b);
-  return cuts.slice(1).map((endMm,i)=>{const startMm=cuts[i],forceN=integrateSectionWeight(s,startMm,endMm);
-   return {startMm,endMm,forceN,massKg:forceN/9.81,massOwnership:'PIPE_AND_ATTACHED_WEIGHT',sectionId:s.id};});
+  return cuts.slice(1).map((endMm,i)=>{const startMm=cuts[i];
+   return {...ledgerInterval(s,startMm,endMm),massOwnership:'PIPE_AND_ATTACHED_WEIGHT'};});
  });
 }
 export function contactSectionAt(s,x){

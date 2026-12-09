@@ -7,15 +7,15 @@
 | PR | #25, draft open |
 | Branch | fix/pipe-span-ir-c01 |
 | Base | 9422355d947ee552fdc33111f974080c7bbb8a39 |
-| Previous production HEAD | 96ebdaaa1a1e383ecc400f120a03ee0ab4c46aa0 (report-only rename follows) |
-| Stage | 8 — Consolidated PS-E04 / final reconciliation |
-| Last completed | PS-E03 exact-head closure 49b2337 |
-| Engineering | IMPLEMENTED for scoped changes; EI applicability still needs reconciliation |
-| Validation | 38459332: 4/4 workflows, 8/8 jobs, 132/132 tests, 75/75 native D-drive interactions. Source correction candidate: 25/25 direct numerical tests; final CI pending |
-| Current limitation | No authenticated full EI/QMS source; no independent live application replay |
-| Exact next action | Verify the single consolidated E11–E12 candidate end to end |
+| Previous production HEAD | 7b4068f1a7f8b1bccd383244174e944bb32b542d |
+| Stage | 10 — IR-C03/C04 owner-authorized corrective revision |
+| Last completed | IR-C01 exact-head CI, exposed review |
+| Engineering | IMPLEMENTED for C03 core and consumer correction; native replay pending |
+| Validation | 7b4068f historical 4/4 workflows, 8/8 jobs, 246 tests. C03 direct ledger 15 and static/modal 12 plus combined 20 direct comparisons; new native suite/browser pending |
+| Current limitation | Full new-head CI/browser and application replay not yet executed; authenticated EI/QMS source unavailable |
+| Exact next action | Inspect exact new-head workflows/jobs, reconcile failures and actual browser/worker/report evidence, no merge |
 ### Handover in 60 seconds
-Owner authorized correction after Stage 2. Four production/test commits; no static/modal kernel replacement; no merge. Direct module validation passed six critical and five general falsifiers. Final test/trace commit awaits native CI. Do not equate local effective gravity-plane zones to proven EI applicability or global bending mode to full 3D frequency. Highest risk: unverified lateral restraints and source applicability; full browser validation outstanding.
+Owner authorized IR-C03/C04 in PR25, no merge. Corrective candidate changes load ownership, shared spatial interval profile, equilibrium flexibility/static recovery, consistent modal assembly, inspection/stress/trace/export, catalogue cache and controls. Previous candidate 7b4068f; historical CI 4/4 workflows and 246 tests. Direct actual source modules: 15 owner interval cases, 12 static/modal taper cases, 20 combined recovery comparisons; Python independently integrated curvature and static equilibrium and 96-element Hermite frequency. Native integration/browser/worker replay pending; do not claim PASS or independent certification. Highest remaining risk: application and regression interactions across source selection, export, contact and dynamic consumers. Exact next: run and inspect new-head native CI and actual D-drive browser artifacts; fix substantive discrepancies in PR25. No merge.
 ## 1. Mission and engineering intent
 Keep verified beam/mass kernels, separate physical identifiers from mesh, use reference velocity for conserved mass flow, make advanced representative frequency and structural multiphase density explicit, preserve source snapshots, show mesh convergence and missing envelope coverage without restricting useful editing/calculation/export. No mocks, new qualification infrastructure or merge gates. Scope Pipe Span only. No high-fidelity 3D/modal or fatigue response.
 ## 2. Mission status
@@ -108,3 +108,32 @@ Owner directed one revision, module by module, end to end. Baseline 49b2337248e3
 
 ## Stage 9 — IR-C01 shared local section correction
 Owner authorized after exposed review 7540019759; intent 7540128965 before coding. Baseline f86afbf, Main 9422355. ISS-031 exact integrated linear annular axial compliance, peak N/A at governing endpoint, combined stress stationary roots for actual solved moment polynomial. ISS-032 integrate actual footprint gravity, split base load at removed-pipe boundaries, matching static/inertial cancellation. ISS-033 contact station OD/wall/effective geometry, preserve step-side checks. Shared sectionProperties module and trace/export changes. Original 28 review configurations plus nonproportional/combined stress, mesh/roundtrip controls and three-case browser proof. Piecewise uniform gravity and constant cell EI remain approximations; no local shell/SIF certification. No gates, no merge. Exact-head CI pending.
+
+## Stage 10 — IR-C03/C04 initial technical findings and intended stages
+Owner authorization received; review is exposed and corrective author is SELF_REVIEW. Existing PR25 only; baseline 7b4068f1a7f8b1bccd383244174e944bb32b542d; integration base 9422355d947ee552fdc33111f974080c7bbb8a39. No merge. Stage 2 prompt https://docs.google.com/document/d/13YlqugJDDCgXZct09wU1oAwyJwKiV-gD/edit. C01 owner ledger and UI, C02 common serializable profile integration, C03 static, C04 modal, C05 recovery, C06 source/cache, C07 integration; C04 validation follows. Retain constant-section uniform-load fast path; choose equilibrium-based flexibility for variable section/load instead of solely increasing mesh or replacing sparse contact solver. Use same homogeneous interpolation for modal mass; polynomial equilibrium moment, integrated curvature, exact force centroid. Existing user reducer mesh remains explicit. Add migration warning for ambiguous optional owner records, configurable in component UI. Preserve exact axial compliance; no new gates/mocks. Native CI and browser evidence must be exact-head.
+| ID | Type | Priority | Status | Finding / intended resolution |
+|---|---|---|---|---|
+| ISS-031 | Defect | High | VALIDATED | Retain axial compliance; reconcile combined recovery |
+| ISS-032 | Defect | Critical | IN_PROGRESS | Separate metal, contents, insulation, additional weight; only remove declared owners |
+| ISS-033 | Defect | High | VALIDATED | Keep local bearing and transition checks |
+| ISS-034 | Defect | Critical | IN_PROGRESS | Integrate actual spatial load/EI/mass, consistent recovery |
+| RISK-035 | Risk | High | INVESTIGATING | Catalogue source ownership and stale callbacks |
+| QST-036 | Question | High | DEFERRED | Authenticated EI/legacy correlation unavailable |
+| DEC-037 | Decision | High | ACCEPTED | Shared equilibrium-based element instead of duplicate solver or arbitrary mesh refinement |
+
+### Stage 10 — Consolidated IR-C03 implementation and IR-C04 execution state
+| Work | Priority | Status | Stage | Evidence |
+|---|---|---|---|---|
+| C01 owner ledger | Critical | IMPLEMENTED | 10 | 15 direct spatial ledger checks; explicit migration and selection |
+| C02 interval profiles | Critical | IMPLEMENTED | 10 | exact force/centroid, serializable local geometry |
+| C03 static | Critical | IMPLEMENTED | 10 | 12 direct taper cases and independent statics/curvature |
+| C04 modal | Critical | IMPLEMENTED | 10 | same homogeneous interpolation/stiffness, consistent mass, explicit centroid |
+| C05 recovery | High | IMPLEMENTED | 10 | combined polynomial roots, inspector and thermal consumers |
+| C06 cache | High | IMPLEMENTED | 10 | normalized selected-source content and owned snapshots; native mutation test pending |
+| C07 consumers | High | IMPLEMENTED | 10 | controls/trace/CSV/HTML/JSON; existing project, worker, rack path retained; native integration pending |
+| IR-C04 regression | High | IN_PROGRESS | 10 | native test and browser additions in existing workflow; full replay pending |
+
+ISS-032: canonical signed owner entries in positive/removed intervals; nominal metal, contents, insulation, extra weight are unrounded; only explicitly selected optional owners removed. Legacy ambiguous optional owners retained provisionally with visible warning and UNCONFIRMED/RETAIN/REPLACE controls. Per-case gross component mass and source preserved. Ledger test input 400→200 mm OD / 20→10 mm wall, 6 m, 2 m footprint, 100 N/m extra, 50 N/m insulation, fluid density 1000/1200/0 and five meshes. Direct new ledger 15/15, max force absolute difference 1.82e−12 N, first-moment difference 5.46e−12 N m. Reference fixture initially omitted bore area /4; corrected independent fixture before accepting results. Full analyzeSpan/worker/browser owner replay pending.
+ISS-034: serializable quadratic gravity/mass density and local EI; actual force and first moment integrated. Existing sparse contact solution retained; force-based end-moment flexibility with adaptive 8/16-point Gauss integration, exact polynomial equilibrium, integrated curvature and homogeneous modal shape. Uniform legacy fast path retained. Constant EI component zone stays explicit. Direct actual new static/modal functions executed with actual sparse solver, no mocks; modal mesh 32. Direct results (one cell; invariant to 2/4/8 cells within roundoff): ratio 1.5 RA 6777.753986 N RB 5201.532129 N deflection 0.839331812 mm f1 19.453855515 Hz; 2 RA 6029.048604 N RB 3901.149097 N deflection 1.140330778 mm f1 16.812789739 Hz; 4 RA 5053.761330 N RB 2393.886946 N deflection 2.462686174 mm f1 11.795659898 Hz. Independent Python SI statics/curvature references agree in reported precision; 96-element 6-point Hermite FE modal f1 19.453855354/16.812787664/11.795661306 Hz. 192-element scaled eigen numerical sensitivity remains several 1e−5 Hz; use physically meaningful relative tolerance 1e−5 rather than arbitrary exact equality. Moment residual max about 1.52e−6 Nmm across 12 direct cases; reference actual first moment, not cell midpoint. No high-fidelity or axial prestress claim. Extreme geometry outside study still needs convergence review; quadrature bounded by depth and comparison, modal mass uses 16-point integration in each user/mesh interval. 
+ISS-031/C05: retain exact axial compliance; use equilibrium moment polynomial for nominal taper extrema and combined roots, integrate curvature for inspector and stress stations. 20 direct stress comparisons against dense 100001-station reference on generated actual moment fields; those samples governed endpoints (coverage limitation). New native test uses independent statics and thermal load shifting bending-only x≈4177.74 mm to combined x≈4939.44 mm. Old test updated to independent statics, not relaxed. ISS-033 bearing geometry and transition algorithm preserved; additional tests cover corrosion/uplift/invalid/step sides.
+RISK-035: compare normalized selected pipe/component source contents (including duplicates and active detail schedule) with array identities, clone owned catalogue/material inputs once on cache invalidation; stale lazy callbacks keep old snapshot. Native mutation test added. No material authenticity change. C07: owner rows traced in UI and export, source UID/case, point inertial mass distinct; project and worker serialize new plain records. Browser ownership toggle and reopen added to existing D-drive Chromium job. Direct standalone source wrappers only, not native application replay. No full worker/browsing or test count claimed. No new workflow/gate. Final candidate is the commit containing this report; previous production HEAD above. Review role SELF_REVIEW. No merge authorized.
