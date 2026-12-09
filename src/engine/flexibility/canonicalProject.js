@@ -143,10 +143,11 @@ export function solveCanonicalFlexibility(geometry,settings={}){
   return {...out,status:warnings.length?'PARTIAL':out.status,warnings,results:{...out.results,inputRecords:compiled.records,physicalProject:compiled.project,pressureActions:compiled.pressureActions,totalMassKg:Object.values(compiled.records).reduce((a,m)=>a+m.mass.totalKg,0)+compiled.project.nodes.reduce((a,n)=>a+n.totalMassKg,0)}};
  }catch(e){return {methodId:'PHYSICAL_FORCE_FLEXIBILITY_3D',status:'UNDEFINED',warnings:[e.message],results:{}};}
 }
-export function solveFlexibilityCases({geometry,baseSettings={},cases=[]}={}){
+export function solveFlexibilityCases({geometry,baseSettings={},cases=[],ranges=[]}={}){
  const definitions=cases.length?cases:[{id:'BASE',settings:baseSettings,settingsBasis:'RESOLVED'}],results=Object.create(null),warnings=[];
  for(const c of definitions){if(!c.id||Object.hasOwn(results,c.id)){warnings.push('Missing or duplicate case ID.');continue;}const effectiveSettings=settingsFor(baseSettings,c),frame=solveCanonicalFlexibility(geometry,effectiveSettings);results[c.id]={id:c.id,category:c.category??'OPERATING',status:frame.status,effectiveSettings,frame,warnings:frame.warnings};}
  const frames=Object.values(results).map(c=>c.frame),status=frames.length&&frames.every(f=>f.status==='CALCULATED')?'CALCULATED':frames.some(f=>f.results?.nodeResults)?'PARTIAL':'UNDEFINED';
+ if(ranges.length)warnings.push('Displacement-range stress evaluation is not yet available in the non-FEA method; independent signed case results retained.');
  const byCase=Object.fromEntries(Object.entries(results).map(([id,c])=>[id,c.frame]));
  return {methodId:'PHYSICAL_FORCE_FLEXIBILITY_CASES',status,warnings,results:{cases:results,reactionSchedule:reactionSchedule(geometry,byCase),equipment:equipmentSchedule(geometry,byCase,baseSettings.nozzleDefinitions??[])}};
 }

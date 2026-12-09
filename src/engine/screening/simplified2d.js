@@ -78,7 +78,7 @@ export function solveSimplified2DKernel(input = {}, params = {}) {
     unitSystem: UNIT_CONTRACTS.US_SCREENING,
     status,
     warnings:[...mat.warnings,...(physical.warnings||[])],
-    formulaIds: ['B31_3_THERMAL_EXPANSION', 'GUIDED_CANTILEVER_LREQ', 'EULER_BERNOULLI_3D_12X12'],
+    formulaIds: ['B31_3_THERMAL_EXPANSION', 'GUIDED_CANTILEVER_LREQ', physical.results?.frame?.methodId==='PHYSICAL_FORCE_FLEXIBILITY_3D'?'PHYSICAL_FORCE_FLEXIBILITY_3D':'EULER_BERNOULLI_3D_12X12'],
     formulaTrace: [
       { name: 'Thermal Growth', expression: 'delta_in = (L_gen / 100) * e', values: { genLeg, expRate, deltaIn } },
       { name: 'Guided Cantilever Length', expression: 'L_req = sqrt(3*E*D*delta / (144*Sa))', values: { E_psi, odIn, saPsi, lReqFt } },
