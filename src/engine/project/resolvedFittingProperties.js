@@ -4,14 +4,22 @@ import {resolveMemberConstitutive} from './resolvedMemberProperties.js';
 import {sub,dot,norm,finite,cross,scale,add} from '../flexibility/vector.js';
 const positive=v=>Number.isFinite(v)&&v>0,xyz=n=>[n.x,n.y,n.z];
 const fittingTypes=new Set(['ELBOW','BEND','ARC','TEE','OLET','REDUCER','FLANGE','VALVE']);
+function portDirection(s,a,b,end){
+ const arc=s.meta?.arc,d=sub(xyz(b),xyz(a));
+ if(!arc){const L=norm(d);return L>0?{direction:scale(d,1/L),lengthMm:L}:null;}
+ if(!finite(arc.centerMm,3)||!finite(arc.normal,3)||!positive(norm(arc.normal))||!Number.isFinite(arc.sweepRad)||!positive(Math.abs(arc.sweepRad)))return null;
+ const n=scale(arc.normal,1/norm(arc.normal)),u=sub(xyz(a),arc.centerMm),R=norm(u),t=cross(n,u);
+ if(!positive(R)||!positive(norm(t))||Math.abs(dot(n,u))>R*1e-7)return null;
+ return {direction:scale(t,Math.sign(arc.sweepRad)*(end==='START'?1:-1)/norm(t)),lengthMm:R*Math.abs(arc.sweepRad)};
+}
 export function fittingContext(geometry,settings={}){
  const rigidNodes=new Set();
  const byNode=new Map((geometry.nodes??[]).map(n=>[n.id,n])),ports=new Map();
- for(const s of geometry.segments??[]){for(const [node,other,end] of [[s.startNodeId,s.endNodeId,'START'],[s.endNodeId,s.startNodeId,'END']]){const a=byNode.get(node),b=byNode.get(other);if(!a||!b)continue;const d=sub(xyz(b),xyz(a)),L=norm(d);if(!(L>0))continue;const arr=ports.get(node)??[];arr.push({memberId:s.id,end,type:String(s.type??'PIPE').toUpperCase(),direction:scale(d,1/L),odMm:s.meta?.pipe?.od_mm??s.meta?.od_mm??s.diameter??null,wallMm:s.meta?.pipe?.wall_mm??s.meta?.wall_mm??s.thickness??null,lengthMm:L});ports.set(node,arr);}}
+ for(const s of geometry.segments??[]){for(const [node,other,end] of [[s.startNodeId,s.endNodeId,'START'],[s.endNodeId,s.startNodeId,'END']]){const a=byNode.get(node),b=byNode.get(other);if(!a||!b)continue;const p=portDirection(s,a,b,end),arr=ports.get(node)??[],outlet=end==='END'&&String(s.type).toUpperCase()==='REDUCER';arr.push({memberId:s.id,end,type:String(s.type??'PIPE').toUpperCase(),direction:p?.direction??null,odMm:outlet?s.meta?.outletOdMm??null:s.meta?.pipe?.od_mm??s.meta?.od_mm??s.diameter??null,wallMm:outlet?s.meta?.outletWallMm??null:s.meta?.pipe?.wall_mm??s.meta?.wall_mm??s.thickness??null,lengthMm:p?.lengthMm??null});ports.set(node,arr);}}
  for(const s of geometry.segments??[])if(['FLANGE','RIGID'].includes(String(s.type).toUpperCase())||s.meta?.rigid===true){rigidNodes.add(s.startNodeId);rigidNodes.add(s.endNodeId);}
  for(const l of settings.rigidLinks??geometry.rigidLinks??[])if(l.enabled!==false){rigidNodes.add(l.masterNodeId);rigidNodes.add(l.slaveNodeId);}
  const branches=new Map();
- for(const [node,legs] of ports){if(legs.length<3)continue;
+ for(const [node,raw] of ports){if(raw.length<3)continue;const legs=[...raw].sort((a,b)=>String(a.memberId).localeCompare(String(b.memberId)));if(legs.some(p=>!p.direction)){branches.set(node,{nodeId:node,status:'UNRESOLVED_PORTS',ports:legs});continue;}
   let run=null;const opposing=[];
   for(let i=0;i<legs.length;i++)for(let j=i+1;j<legs.length;j++)if(dot(legs[i].direction,legs[j].direction)<-1+1e-8)opposing.push([i,j]);
   if(legs.length===3&&opposing.length===1)run=opposing[0];

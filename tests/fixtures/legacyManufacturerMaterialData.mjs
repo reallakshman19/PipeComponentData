@@ -1,7 +1,7 @@
 // Public manufacturer product guidance, not an ASTM/ASME code table or certificate.
 // Deliberate opt-in: no substitution of these identities for generic material names.
 // Metric source values; exact conversion of source °C to °F and mean alpha to reference strain.
-import {ENGINEERING_DATA_SCHEMA} from './engineeringData.js';
+import {ENGINEERING_DATA_SCHEMA} from '../../src/engine/props/engineeringData.js';
 const base='https://www.alleima.com/en/technical-center/material-datasheets/tube-and-pipe-seamless/';
 const temp=c=>c*1.8+32;
 const rows=[

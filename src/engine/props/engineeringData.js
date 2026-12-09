@@ -3,6 +3,12 @@ import {MATERIAL_MODULUS,MATERIAL_EXPANSION} from './materialCurves.js';
 export const ENGINEERING_DATA_SCHEMA='engineering-material-data/v1';
 export const PROPERTY_UNITS=Object.freeze({elasticModulus:'MPa',shearModulus:'MPa',poisson:'1',density:'kg/m3',expansion:'strain',yieldStrength:'MPa',ultimateStrength:'MPa',basicAllowable:'MPa'});
 const text=v=>typeof v==='string'&&v.trim().length>0,finite=Number.isFinite;
+// This is a declared source filter, not an authentication of a code table.
+export function asmeMaterialSelections(data){
+ const sources=new Map((data?.sources??[]).map(s=>[s.id,s]));
+ const asme=s=>s&&s.accessBasis!=='REPOSITORY_UNRECONCILED'&&text(s.edition)&&text(s.reference)&&(/^ASME\s+(?:B31(?:\.\d+|J)|BPVC|Section\s+II|SA[-\s]?\d+|SB[-\s]?\d+)/i.test(s.title??'')||(s.authority==='ASME'&&text(s.standard)&&/^ASME\s+/i.test(s.standard)));
+ return (data?.materials??[]).filter(m=>!m.manufacturer&&m.properties&&Object.keys(m.properties).length>0&&Object.values(m.properties).every(p=>text(p?.locator)&&asme(sources.get(p.sourceId))));
+}
 export function repositoryInventory(){
  const tables=[['modulus',MATERIAL_MODULUS,'million psi'],['expansion',MATERIAL_EXPANSION,'in/100 ft']].map(([property,table,unit])=>{
   const rows=Object.entries(table.values).map(([label,values])=>({label,property,unit,temperaturesF:table.temperatures,values,numeric:values.filter(finite).length,nulls:values.filter(v=>v===null).length,basis:'REPOSITORY_SCREENING_UNRECONCILED',source:'src/engine/props/materialCurves.js',edition:null}));

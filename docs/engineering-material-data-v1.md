@@ -20,3 +20,5 @@ R2 is additive, exact IDs end in |R2; saved R1 records stay unchanged. Four E cu
 
 ## Owner material policy — stage 11
 New material authority is ASME only (identified standard/edition and table locator). Manufacturer collection no longer offered by production UI; historical imported manufacturer records remain in archived project snapshots and are not ASME values. No further manufacturer data acquisition. Explicit user inputs remain distinguishable from code properties; existing repository family data remain unreconciled screening, not certified ASME tables. No redistribution of restricted standard tables.
+
+Stage 11 corrective scope: only ASME-declared source records with edition and per-property locators are offered in new material selection. Other imported values may be retained as manual/historical project data; no automatic authentication or code compliance claim. Historical supplier collection is a regression fixture only, not a production library. No further material sourcing planned.

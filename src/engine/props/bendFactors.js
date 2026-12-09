@@ -24,5 +24,5 @@ export function weldingElbowFactors({odMm,wallMm,bendRadiusMm,sweepRad,pressureC
   divisorI+=3.25*(pressureMPa/modulusMPa)*(r/wallMm)**(5/2)*(bendRadiusMm/r)**(2/3);
  }
  const k=Math.max(1,(option==='NOTE3_130'?1.3:1.65)/h/divisorK*(rigidEnds?rigidCorrection.k:1)),ii=Math.max(1,0.9/h**(2/3)/divisorI*(rigidEnds?rigidCorrection.i:1)),io=Math.max(1,0.75/h**(2/3)/divisorI*(rigidEnds?rigidCorrection.i:1));
- return {factors:{method,flexibilityOption:option,rigidEnds,rigidCorrection:rigidEnds?{...rigidCorrection}:null,source:'ASME B31J-2017 Table 1-1 Sketch 1.1; Bentley AutoPIPE welding elbow documentation',h,flexibilityInPlane:k,flexibilityOutOfPlane:k,sifInPlane:ii,sifOutOfPlane:io,sifAxial:1,sifTorsion:1,pressureCorrection,pressureMPa:pressureCorrection==='YES'?pressureMPa:null,modulusMPa:pressureCorrection==='YES'?modulusMPa:null},warnings:[]};
+ return {factors:{method,flexibilityOption:option,rigidEnds,rigidCorrection:rigidEnds?{...rigidCorrection}:null,source:'ASME B31J-2017 Table 1-1 Sketch 1.1; Bentley AutoPIPE welding elbow documentation'+(rigidEnds?'; user-supplied correction: '+rigidCorrection.source:''),h,flexibilityInPlane:k,flexibilityOutOfPlane:k,sifInPlane:ii,sifOutOfPlane:io,sifAxial:1,sifTorsion:1,pressureCorrection,pressureMPa:pressureCorrection==='YES'?pressureMPa:null,modulusMPa:pressureCorrection==='YES'?modulusMPa:null},warnings:[]};
 }

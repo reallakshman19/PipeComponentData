@@ -7,12 +7,12 @@
 | PR | #31 (draft) |
 | Branch | feat/ued-r02-common-engineering |
 | Base commit | 6e9de9e3e7330028288466fd85c1d2057c077a03 |
-| Current HEAD | E3-A candidate (this commit) |
+| Current HEAD | E3-A corrective candidate (this commit) |
 | PR status | IN_PROGRESS |
 | Current stage | 11 — E3-A fitting mechanics and ASME-only material policy |
 | Last completed stage | 9 — E2 exact 963917b, 482/482, 4/4 workflows |
 | Engineering | B/C integrated, D active-render implementation, E1 exact material-source registry wired to both kernels |
-| Validation | E3-A new actual-kernel tests authored; candidate CI pending |
+| Validation | 8/8 isolated production factor/topology assertions on 4cee1a3; exact successor CI pending |
 | Current blocker | None; advisory D paired baseline timeout and source-grade expansion not yet validated |
 | Exact next action | Verify E3-A; E3-B branch local stiffness and hotspot ownership |
 ### Handover in 60 seconds
@@ -91,3 +91,5 @@ Intent recorded before implementation: source-first, preserve saved identities, 
 
 ## Stage 11 — E3-A owner scope change and fitting implementation
 DEC-010: ASME-only material authority. Stop public manufacturer source expansion; remove built-in manufacturer import from active UI. Saved user project records retained for historical replay and not offered as ASME selections; source claims remain declarations. No deletion of historic project inputs. ISS-012: automatic 90° elbow rule lacked D/t domain and rigid-end correction path. E3-A shared code uses explicit 1.65/h or Note 3 1.3/h, actual end attachment count, user-supplied edition-specific SIF and flexibility correction for attached ends, independent pressure and SIF factors; no assumed correction c. ISS-013: common actual branch topology inventory distinguishes run and branch ports from connectivity and actual direction; does not apply local branch compliance without valid localized model. No invented tee/reducer coefficients. Existing explicit junction stiffness remains usable. New regression tests authored, candidate CI pending. E3-B localized three-port branch mechanics; E3-C tapered reducer endpoint recovery and weld/flange factors. No merge/no nonlinear/no new qualification infrastructure.
+
+Stage 11 correction: 8/8 actual isolated production functions from 4cee1a3 executed (Note3 k independent of i; missing rigid source, wrong end count, independent k/i correction; D/t boundary; three-port mapping; cross rejection; reversal). Standard k 4.96375, Note3 k 3.9108333333, i_in 1.8755406441. Successor uses arc tangents, deterministic port order and reducer outlet dimensions, exposes ASME-declared material records only in new selector, supplier collection moved into historical test fixture (no production import); legacy replay preserved. Existing non-FEA solver does not solve explicit junction springs yet, hence E3-B must implement localized shared linear stiffness and recovery, not merely another database. Candidate native and D: browser verification pending.

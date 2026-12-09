@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {manufacturerMaterialRegistry,legacyManufacturerMaterialRegistry,materialExpansionCoverage,addManufacturerRegistry} from '../src/engine/props/manufacturerMaterialData.js';
+import {manufacturerMaterialRegistry,legacyManufacturerMaterialRegistry,materialExpansionCoverage,addManufacturerRegistry} from './fixtures/legacyManufacturerMaterialData.mjs';
 import {validateEngineeringData,resolveSourceProperty} from '../src/engine/props/engineeringData.js';
 import {resolveMaterialProperties} from '../src/engine/props/materialProps.js';
 import {solveCanonicalFlexibility} from '../src/engine/flexibility/canonicalProject.js';
