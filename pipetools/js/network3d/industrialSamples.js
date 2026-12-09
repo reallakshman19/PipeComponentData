@@ -24,7 +24,7 @@ function loopRoute(){
  const nodes=[node('A',0,0,0,'ANCHOR'),node('B',3000,0,0),node('C',3000,2000,0),node('D',3000,2000,1500,'ANCHOR'),node('E',0,2000,1500),node('F',0,0,1500),node('J',3000,0,0)];
  const segments=[pipe('M1','A','B'),pipe('M2','J','C'),pipe('M3','C','D'),pipe('M4','D','E'),pipe('M5','E','F'),pipe('M6','F','A')];
  const junctions=[{id:'J1',startNodeId:'B',endNodeId:'J',axis:[0,1,0],planeNormal:[0,0,1],stiffness:[100000,100000,100000,0,100000000,100000000],source:'Analytical linear spring benchmark; released local torsion'}];
- return {geometry:{unit:'mm',nodes,segments,junctions,warnings:['Analytical closed non-planar loop with one released direction; not a certified fitting or multi-loop scalability benchmark.']},movementNode:'D',loadNode:'E',terminals:[],nozzles:[],title:'Closed spatial loop — explicit linear release'};
+ return {geometry:{unit:'mm',nodes,segments,junctions,warnings:['Analytical closed non-planar loop with one released direction; not a certified fitting or multi-loop scalability benchmark. Pressure case is membrane screening without terminal thrust.']},movementNode:'D',loadNode:'E',terminals:[],nozzles:[],title:'Closed spatial loop — explicit linear release'};
 }
 export const industrialSampleIds=['process','rack','loop'];
 const builders={process:processRoute,rack:rackRoute,loop:loopRoute};
@@ -37,7 +37,7 @@ export function industrialSample(id,projectId){
   caseRecord('DRY','SUSTAINED',{}),
   caseRecord('FILLED','SUSTAINED',{fluidDensityKgM3:1000}),
   caseRecord('HOT','OPERATING',{fluidDensityKgM3:1000,thermalEnabled:true,thermalStrain:.00096,tOperate:150}),
-  caseRecord('PRESSURE','OPERATING',{fluidDensityKgM3:1000,pressureMPa:2,pressureSurfaces:surfaces}),
+  caseRecord('PRESSURE','OPERATING',{fluidDensityKgM3:1000,pressureMPa:2,pressureAxialBasis:surfaces.length?'ALREADY_IN_FRAME':'MEMBRANE',pressureSurfaces:surfaces}),
   caseRecord('OCC','OCCASIONAL',{fluidDensityKgM3:1000,nodeOverrides:{[f.loadNode]:{loads:{y:1000}}},occasionalIncludesSustained:true}),
   caseRecord('MOVEMENT','OPERATING',{fluidDensityKgM3:1000,nodeOverrides:{[f.movementNode]:{movement:{x:1}}}})
  ];
