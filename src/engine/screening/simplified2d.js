@@ -1,7 +1,8 @@
+import { solveGc3dKernel } from './gc3d.js';
 import { UNIT_CONTRACTS } from '../units.js';
 import { classifyGeometryApplicability } from '../../validation/qualificationRouter.js';
 import { readFinite } from '../../validation/preSolveChecks.js';
-import { resolveMaterialThermalProps } from '../props/materialProps.js';
+import { resolveMaterialProperties } from '../props/materialProps.js';
 
 export function solveSimplified2DKernel(input = {}, params = {}) {
   const app = classifyGeometryApplicability(input);
@@ -49,37 +50,44 @@ export function solveSimplified2DKernel(input = {}, params = {}) {
 
   const tOp = readFinite(params.tOperate ?? params.tempF) ?? 300;
   const tInst = readFinite(params.tInstall ?? 70) ?? 70;
-  const mat = resolveMaterialThermalProps(params.material || 'Carbon Steel', tOp, tInst);
-  const E_psi = readFinite(params.E_psi) ?? mat?.E_psi;
+  const mat = resolveMaterialProperties(params.material || 'Carbon Steel', tOp, tInst, {
+    rangePolicy: params.materialRangePolicy,allowFamilyScreening:params.allowFamilyScreening, materialCurves: params.materialCurves,
+    modulusPsi: params.E_psi, expansionInPer100ft: params.expansionInPer100ft,
+  });
+
+  const E_psi = readFinite(params.E_psi) ?? mat.E_psi;
   const odIn = readFinite(params.od_in ?? (params.od_mm ? params.od_mm / 25.4 : 8.625));
   const saPsi = readFinite(params.Sa_psi ?? params.allowableStressPsi) ?? 20000;
-  const expRate = readFinite(params.expansionInPer100ft) ?? mat?.expansionInPer100ft;
+  const expRate = readFinite(params.expansionInPer100ft) ?? mat.expansionInPer100ft;
 
-  if(!(E_psi>0)||!Number.isFinite(expRate))return {status:'MISSING_DATA',warnings:['Material modulus or thermal expansion unavailable.'],results:{geometryType,stats:{}}};
   const genLeg = Math.max(len1, len2);
   const absLeg = Math.max(1e-6, len1 + len2 - genLeg);
-  const deltaIn = (genLeg / 100) * expRate;
-  const lReqFt = Math.sqrt(Math.max(0, (3 * E_psi * odIn * Math.abs(deltaIn)) / (144 * saPsi)));
+  const deltaIn = Number.isFinite(expRate)?(genLeg / 100) * expRate:null;
+  const lReqFt = [E_psi,odIn,deltaIn,saPsi].every(Number.isFinite)&&E_psi>0&&odIn>0&&saPsi>0?Math.sqrt(3*E_psi*odIn*Math.abs(deltaIn)/(144*saPsi)):null;
   const effAbs = geometryType === 'LOOP_OR_MULTI_LEG' ? absLeg + Math.min(len1, len2) : absLeg;
-  const sCalc = effAbs > 0 ? (3 * E_psi * odIn * Math.abs(deltaIn)) / (144 * (effAbs ** 2)) : 0;
-  const ratio = saPsi > 0 ? sCalc / saPsi : 0;
-  const status = geometryType === 'STRAIGHT_RUN' ? 'SCREENING_ONLY' : (ratio <= 1 ? 'PASSED' : 'FAILED');
+  const physical = solveGc3dKernel({...input,params:{...params,Sa_psi:saPsi}});
+  const stresses=(physical.results?.legResults??[]).map(l=>l.SE_psi).filter(Number.isFinite);
+  const sCalc=stresses.length?Math.max(...stresses):null;
+  const ratio=physical.results?.maxRatio??null;
+  const status=physical.status;
+
 
   return {
     methodId: `SIMPLIFIED_2D_${geometryType}`,
     engineeringLevel: 'SCREENING',
     unitSystem: UNIT_CONTRACTS.US_SCREENING,
     status,
-    formulaIds: ['B31_3_THERMAL_EXPANSION', 'GUIDED_CANTILEVER_LREQ', 'CANTILEVER_STRESS_APPROX'],
+    warnings:[...mat.warnings,...(physical.warnings||[])],
+    formulaIds: ['B31_3_THERMAL_EXPANSION', 'GUIDED_CANTILEVER_LREQ', 'EULER_BERNOULLI_3D_12X12'],
     formulaTrace: [
       { name: 'Thermal Growth', expression: 'delta_in = (L_gen / 100) * e', values: { genLeg, expRate, deltaIn } },
       { name: 'Guided Cantilever Length', expression: 'L_req = sqrt(3*E*D*delta / (144*Sa))', values: { E_psi, odIn, saPsi, lReqFt } },
-      { name: 'Screening Stress', expression: 'S_calc = 3*E*D*delta / (144*L_abs^2)', values: { effAbs, sCalc, ratio } },
+      { name: 'Frame stress screen', expression: 'max(available member stress screen)', values: { effAbs, sCalc, ratio } },
     ],
     results: {
       geometryType, plane,
       stats: { Lreq: lReqFt, Scalc: sCalc, Sa: saPsi, ratio, genLeg, absLeg: effAbs, dx: deltaIn },
-      segmentCount: segs.length,
+      segmentCount: segs.length,physical:physical.results,
     },
   };
 }

@@ -1,7 +1,8 @@
+import { sizeLoopGeometry } from './loopGeometry.js';
 import { worstStatus } from '../../validation/qualificationRouter.js';
 import { readFinite } from '../../validation/preSolveChecks.js';
-import { resolveCatalogPipe } from '../props/catalogBridge.js';
-import { resolveMaterialThermalProps } from '../props/materialProps.js';
+import { resolveRackLineSection } from '../props/catalogBridge.js';
+import { resolveMaterialProperties } from '../props/materialProps.js';
 import { circularSection } from '../props/sectionProps.js';
 
 const num = (v, fb = 0) => (Number.isFinite(Number(v)) ? Number(v) : fb);
@@ -54,23 +55,29 @@ export function solveRackLoopOrderKernel(lines = [], globalSettings = {}, method
       corrosionMm: raw.corrosionMm ?? globalSettings.corrosionMm ?? 0,
       millTolerance: raw.millTolerance ?? globalSettings.millTolerance ?? 0,
     };
-    const mat = resolveMaterialThermalProps(line.material, line.tOperate, line.tInstall);
-    const dbPipe = resolveCatalogPipe(line.sizeNps, line.schedule, assets);
-    const odIn = readFinite(line.OD ?? line.pipeProps?.OD) ?? dbPipe.OD;
-    const tIn = readFinite(line.t ?? line.pipeProps?.t) ?? dbPipe.wallIn;
+    const mat = resolveMaterialProperties(line.material, line.tOperate, line.tInstall, {
+      allowFamilyScreening:line.allowFamilyScreening??globalSettings.allowFamilyScreening,
+      rangePolicy: line.materialRangePolicy ?? globalSettings.materialRangePolicy,
+      materialCurves: line.materialCurves ?? globalSettings.materialCurves?.[line.material],
+      modulusPsi: line.modulusPsi ?? line.materialProps?.modulusPsi,
+      expansionInPer100ft: line.expansionInPer100ft ?? line.materialProps?.expansionInPer100ft,
+    });
+    for (const message of mat?.warnings ?? []) diagnostics.push({ severity: 'WARNING', code: 'MATERIAL_PROPERTY_BASIS', lineId: line.id, message });
+    const dbPipe=resolveRackLineSection(line,assets);
+    const odIn=dbPipe.OD,tIn=dbPipe.wallIn;
     const sec = odIn > 0 && tIn > 0 ? circularSection({ od: odIn, wall: tIn, corrosion: num(line.corrosionMm) / 25.4, millTolerance: num(line.millTolerance) }) : null;
     const I = readFinite(line.I ?? line.pipeProps?.I) ?? sec?.inertia;
     const lenFt = readFinite(line.expansionLengthFt ?? (line.expansionLengthFactor == null ? expLenFt : anchorDistanceFt * line.expansionLengthFactor));
     const allow = readFinite(line.allowableStressPsi ?? allowablePsi);
 
-    const valid = Boolean(mat && sec && odIn > 0 && I > 0 && lenFt > 0 && allow > 0);
-    const status = valid ? 'PASSED' : 'MISSING_DATA';
+    const valid = Boolean(mat.E_MPa>0&&Number.isFinite(mat.expansionInPer100ft)&&sec&&odIn>0&&I>0&&lenFt>0&&allow>0);
+    const status = valid ? 'PASSED' : sec?'PARTIAL':'MISSING_DATA';
     if (!valid) diagnostics.push({ lineId: line.id, severity: 'ERROR', code: 'RACK_PIPE_MISSING', message: `Line ${line.id} missing DB/material/section sizing properties.` });
     lineStatuses.push(status);
 
-    const eFt = mat ? mat.expansionInPer100ft / 100 : 0;
-    const deltaIn = valid ? lenFt * eFt : null;
-    const loopOrder = valid ? I * Math.abs(deltaIn) : null;
+    const eFt = Number.isFinite(mat.expansionInPer100ft)?mat.expansionInPer100ft/100:null;
+    const deltaIn = eFt!==null&&lenFt>0?lenFt*eFt:null;
+    const loopOrder = I>0&&deltaIn!==null?I*Math.abs(deltaIn):null;
     const L_req_ft = valid ? Math.sqrt(Math.max((3 * mat.E_psi * odIn * Math.abs(deltaIn)) / (144 * allow), 0)) * mult : null;
 
     return {
@@ -79,7 +86,7 @@ export function solveRackLoopOrderKernel(lines = [], globalSettings = {}, method
         e: eFt, expansionInPer100ft: mat?.expansionInPer100ft ?? null, E: mat?.E_psi ?? null,
         OD: odIn ?? 0, I: I ?? 0, wallIn: tIn, effectiveWallIn: sec?.effectiveWall ?? null,
         odMm: odIn ? odIn * 25.4 : null, wallMm: tIn ? tIn * 25.4 : null,
-        material: mat?.materialKey ?? line.material, pipeDataSource: dbPipe.missing ? 'explicit' : 'pipedata-db',
+        material: line.material, materialBasis: mat?.basis ?? null, referenceE: mat?.referenceE_psi ?? null, pipeSourceId: dbPipe.sourceId ?? null, pipeDataSource: dbPipe.missing?'missing':dbPipe.sectionBasis==='CATALOG_SECTION'?'pipedata-db':'explicit',
       },
       delta: deltaIn, deltaIn, loopOrder, L_req_ft,
       lineResult: { lineId: line.id, NPS: line.sizeNps, schedule: line.schedule || '40', material: mat?.materialKey, delta: deltaIn, loopOrder, L_req_ft, status },
@@ -94,7 +101,7 @@ export function solveRackLoopOrderKernel(lines = [], globalSettings = {}, method
   return {
     methodId: 'PIPERACK_LOOP_ORDER', status, isQualified: status === 'PASSED',
     sortedLineIds: processed.map((l) => l.id), lineResults: processed.map((l) => l.lineResult),
-    lines: processed, warnings: [], diagnostics,
+    lines: processed, warnings: diagnostics.filter(d => d.severity === 'WARNING'), diagnostics,
     summary: { lineCount: processed.length, anchorDistanceFt, expansionLengthFt: expLenFt, expansionLengthFactor: factor, allowableStressPsi: allowablePsi, methodology, loopLengthMultiplier: mult, maxL_req_ft: Math.max(0, ...processed.map((i) => num(i.L_req_ft))) },
   };
 }
@@ -115,29 +122,34 @@ export function solvePipeRackKernel(lines = [], globalSettings = {}, methodology
 
   const rackResults = orderRes.lines.map((line, index) => {
     const defaultW = defaultSpacingFt + 2 * (orderRes.lines.length - 1 - index) * defaultSpacingFt;
-    const L_req_ft = num(line.L_req_ft);
-    const defaultH = Math.max((L_req_ft - defaultW) / 2, 0);
+    const L_req_ft = line.L_req_ft;
+    const defaultH = Number.isFinite(L_req_ft)?Math.max((L_req_ft-defaultW)/2,0):null;
     const ov = line.loopOverrides || {};
     const hasW = ov.W_ft !== undefined && ov.W_ft !== null;
     const hasH = ov.H_ft !== undefined && ov.H_ft !== null;
     const rawW = hasW ? Number(ov.W_ft) : defaultW;
-    const rawH = hasH ? Number(ov.H_ft) : (hasW ? Math.max((L_req_ft - rawW) / 2, 0) : defaultH);
-    const invalidOv = (hasW && (!Number.isFinite(rawW) || rawW <= 0)) || (hasH && (!Number.isFinite(rawH) || rawH <= 0));
-    const W_ft = invalidOv ? defaultW : rawW;
-    const H_ft = invalidOv ? defaultH : rawH;
-    const effectiveLengthFt = 2 * H_ft + W_ft;
-    const isUnderRequired = !invalidOv && effectiveLengthFt + 1e-4 < L_req_ft;
-    if (invalidOv) diagnostics.push({ severity: 'ERROR', code: 'RACK_LOOP_OVERRIDE_INVALID', lineId: line.id, message: `Line ${line.id}: loop W/H override must be positive finite.` });
-    else if (isUnderRequired) diagnostics.push({ severity: 'WARNING', code: 'RACK_LOOP_UNDER_REQUIRED', lineId: line.id, message: `Line ${line.id}: 2*H+W (${effectiveLengthFt.toFixed(2)} ft) < L_req (${L_req_ft.toFixed(2)} ft).` });
+    const rawH = hasH ? Number(ov.H_ft) : (hasW&&Number.isFinite(L_req_ft)?Math.max((L_req_ft-rawW)/2,0):defaultH);
+    const invalidOv = (hasW && (!Number.isFinite(rawW) || rawW <= 0)) || (hasH && (!Number.isFinite(rawH) || rawH < 0));
+    let W_ft = invalidOv ? defaultW : rawW;
+    let H_ft = invalidOv ? defaultH : rawH;
+    const useFrame = methodology === 'FRAME_GEOMETRY';
+    const physical = useFrame && line.status === 'PASSED' ? sizeLoopGeometry({anchorFt:anchorDistanceFt,widthFt:W_ft,odIn:line.props.OD,wallIn:line.props.wallIn,modulusPsi:line.props.E,expansionInPer100ft:line.props.expansionInPer100ft,allowablePsi:readFinite(line.allowableStressPsi??globalSettings.allowableStressPsi??20000),corrosionIn:num(line.corrosionMm)/25.4,millTolerance:num(line.millTolerance)},{heightFt:hasH&&!invalidOv?rawH:undefined,maxHeightFt:globalSettings.maxLoopHeightFt??anchorDistanceFt}) : null;
+    if(physical?.heightFt!=null)H_ft=physical.heightFt;
+    if(physical)diagnostics.push({severity:'WARNING',code:'RACK_FRAME_SCREENING',lineId:line.id,message:`Line ${line.id}: nominal frame stress ${physical.stressPsi==null?'unavailable':physical.stressPsi.toFixed(1)+' psi'}, ${physical.sizingMode??physical.status}; elbow/contact details not modeled.`});
+    if(!useFrame&&H_ft===0&&Math.abs(line.deltaIn??0)>0)diagnostics.push({severity:'WARNING',code:'RACK_ZERO_DEPTH_SCREENING',lineId:line.id,message:`Line ${line.id}: zero-depth straight run is not a flexible U-loop; check Frame Geometry method.`});
+    const effectiveLengthFt = H_ft===null?null:2*H_ft+W_ft;
+    const isUnderRequired = !invalidOv && (useFrame ? physical?.ratio>1 : Number.isFinite(effectiveLengthFt)&&Number.isFinite(L_req_ft)&&effectiveLengthFt+1e-4<L_req_ft);
+    if (invalidOv) diagnostics.push({ severity: 'ERROR', code: 'RACK_LOOP_OVERRIDE_INVALID', lineId: line.id, message: `Line ${line.id}: loop width must be positive and height nonnegative, both finite.` });
+    else if (isUnderRequired && !useFrame) diagnostics.push({ severity: 'WARNING', code: 'RACK_LOOP_UNDER_REQUIRED', lineId: line.id, message: `Line ${line.id}: 2*H+W (${effectiveLengthFt.toFixed(2)} ft) < L_req (${L_req_ft.toFixed(2)} ft).` });
 
     const nps = num(line.sizeNps);
     const mistResult = evaluateMistBasic(line);
     if (mistResult?.diagnostics?.length) diagnostics.push(...mistResult.diagnostics);
-    const status = worstStatus([line.status, mistResult?.status, (invalidOv || isUnderRequired) ? 'NOT_QUALIFIED' : null]);
+    const status = worstStatus([line.status, mistResult?.status, physical?.status, (invalidOv || (!useFrame&&isUnderRequired)) ? 'NOT_QUALIFIED' : null]);
     return {
       ...line, lineId: line.id, NPS: line.sizeNps, nestingPosition: index + 1,
       dimensions: { W_ft, L_req_ft, H_ft, G1_ft: (nps * 4) / 12, G2_ft: (nps * 14) / 12, defaultW_ft: defaultW, defaultH_ft: defaultH, effectiveLengthFt, isOverridden: Boolean(!invalidOv && (hasW || hasH)), isUnderRequired },
-      mistResult, status, isQualified: status === 'PASSED',
+      mistResult, physical, status, isQualified: status === 'PASSED',
     };
   });
 
@@ -145,7 +157,7 @@ export function solvePipeRackKernel(lines = [], globalSettings = {}, methodology
   return {
     schemaVersion: 'piperack-result-v2', moduleId: 'piperack-expansion-loop', status: overall, isQualified: overall === 'PASSED',
     sortedLineIds: orderRes.sortedLineIds, lines: rackResults, warnings: orderRes.warnings || [], diagnostics,
-    methodologyUsed: methodology === '2D_BUNDLE' ? 'Simp. 2D Bundle (+Friction)' : 'Guided Cantilever Pipe Rack Screening',
+    methodologyUsed: methodology === 'FRAME_GEOMETRY' ? 'Fixed-anchor geometry frame screening' : methodology === '2D_BUNDLE' ? 'Simp. 2D Bundle (+Friction)' : 'Guided Cantilever Pipe Rack Screening',
     meta: { ...orderRes.summary, methodology, defaultSpacingFt },
   };
 }

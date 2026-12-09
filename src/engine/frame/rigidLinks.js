@@ -1,50 +1,62 @@
-import { addSparse,sparseMatrix } from './sparseLdl.js';
-import { cross } from './stiffness3d.js';
-// Exact infinitesimal rigid-body kinematics: u_slave=u_root+theta_root x r.
-// Condense slave variables before factorization; never add artificial stiffness.
-export function prepareRigidLinks(nodes,links,fixed,spring,settings){
-  const byId=new Map(nodes.map((n,i)=>[n.id,i])),parents=new Map(),nd=nodes.length*6;
-  for(const l of links??[]){
-    if(l.enabled===false)continue;
-    const m=byId.get(l.masterNodeId),s=byId.get(l.slaveNodeId);
-    if(m==null||s==null||m===s||parents.has(s))throw Error('Invalid or duplicate rigid slave: '+l.slaveNodeId);
-    parents.set(s,m);
-  }
-  const mapping=Array.from({length:nd},(_,i)=>[[i,1]]),roots=new Map(),dummy=new Set();
-  for(const [slave] of parents){
-    let root=slave;const visited=new Set();
-    while(parents.has(root)){if(visited.has(root))throw Error('Rigid link cycle.');visited.add(root);root=parents.get(root);}
-    roots.set(slave,root);
-    const n=nodes[slave],m=nodes[root],o=settings.nodeOverrides?.[n.id]??{},spec=o.contact??n.meta?.contact;
-    if(Array.from({length:6},(_,j)=>6*slave+j).some(d=>fixed.has(d)||spring[d]!==0)||spec&&spec.enabled!==false||(o.contacts??n.meta?.contacts??[]).some(c=>c.enabled!==false))throw Error('Rigid slave '+n.id+' cannot own ground restraints; use the master or a separate flexible connection.');
-    const [x,y,z]=[n.x-m.x,n.y-m.y,n.z-m.z],a=6*root,b=6*slave;
-    mapping[b]=[[a,1],[a+4,z],[a+5,-y]];
-    mapping[b+1]=[[a+1,1],[a+3,-z],[a+5,x]];
-    mapping[b+2]=[[a+2,1],[a+3,y],[a+4,-x]];
-    for(let j=3;j<6;j++)mapping[b+j]=[[a+j,1]];
-    for(let j=0;j<6;j++){mapping[b+j]=mapping[b+j].filter(([,v])=>v!==0);dummy.add(b+j);fixed.set(b+j,0);}
-  }
-  function reduce(v){if(!parents.size)return v;const out=Array(nd).fill(0);mapping.forEach((row,i)=>row.forEach(([j,w])=>out[j]+=w*v[i]));return out;}
-  function expand(v){return parents.size?mapping.map(row=>row.reduce((s,[j,w])=>s+w*v[j],0)):v;}
-  function transform(K,sparse){
-    if(!parents.size)return K;
-    const out=sparse?sparseMatrix(nd):Array.from({length:nd},()=>Array(nd).fill(0));
-    K.forEach((row,i)=>{for(const [j,v] of row.entries())if(v!==0)for(const [a,x] of mapping[i])for(const [b,y] of mapping[j]){if(sparse)addSparse(out,a,b,v*x*y);else out[a][b]+=v*x*y;}});
-    return out;
-  }
-  function records(u,physicalResidual){
-    const subtree=new Map([...parents].map(([s])=>[s,physicalResidual.slice(6*s,6*s+6)]));
-    const depth=i=>{let d=0;while(parents.has(i)){d++;i=parents.get(i);}return d;};
-    const ordered=[...parents.keys()].sort((a,b)=>depth(b)-depth(a)),out=[];
-    for(const s of ordered){
-      const m=parents.get(s),a=nodes[m],b=nodes[s],r=[b.x-a.x,b.y-a.y,b.z-a.z],w=subtree.get(s),F=w.slice(0,3),M=w.slice(3),arm=cross(r,F);
-      const masterWrench=[...F.map(v=>-v),...M.map((v,i)=>-v-arm[i])];
-      if(subtree.has(m)){const p=subtree.get(m);for(let j=0;j<6;j++)p[j]-=masterWrench[j];}
-      const um=u.slice(6*m,6*m+6),us=u.slice(6*s,6*s+6),shift=cross(um.slice(3),r);
-      const residual=Math.max(...us.map((v,j)=>Math.abs(v-um[j]-(j<3?shift[j]:0))));
-      out.push({masterNodeId:a.id,slaveNodeId:b.id,slaveWrench:w,masterWrench,kinematicResidual:residual});
-    }
-    return out;
-  }
-  return {reduce,expand,transform,records,dummy,roots};
+import {resolveMassInputs,massInputIssues} from '../props/massInputBasis.js';
+import {requiresGeneralContact,solveGeneralContact} from './generalContact.js';
+import { addSparse,sparseMatrix,sparseMultiply } from './sparseLdl.js';
+import { cross,dot,matrix,mv } from './stiffness3d.js';
+import { solveSpatialContact } from './spatialContact.js';
+import {centerDefinition} from './physicalMemberMesh.js';
+const xyz=n=>[n.x,n.y,n.z],sub=(a,b)=>a.map((v,i)=>v-b[i]),add=(a,b)=>a.map((v,i)=>v+b[i]);
+const finite=Number.isFinite;
+export const isRigid=s=>String(s.type??'').toUpperCase()==='RIGID'||s.meta?.rigid===true;
+export function rigidWeight(s,a,b,g,settings){
+ const meta=s.meta??{},warnings=[];
+ const inputBasis=resolveMassInputs(meta,settings),mass=meta.massKg??(Number.isFinite(meta.massKgPerM)?meta.massKgPerM*Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)/1000:null),fluidDensity=inputBasis.fluid.value??0;
+ const arm=meta.computedArmMass,ins=arm?.insKg??0;
+ const fluid=meta.fluidVolumeMm3!=null?meta.fluidVolumeMm3*1e-9*fluidDensity:meta.fluidMassKg??0;
+ if(mass==null)warnings.push(s.id+': rigid body mass unavailable; weight omitted.');
+ if(fluidDensity>0&&meta.fluidVolumeMm3==null&&meta.fluidMassKg==null)warnings.push(s.id+': rigid body fluid volume unavailable; fluid weight omitted.');
+ const suppliedCenter=centerDefinition(s,sub(xyz(b),xyz(a)),settings),fraction=suppliedCenter?.fraction??settings.rigidMassCenterFraction??.5,offset=suppliedCenter?.offset??[0,0,0];
+ if(!suppliedCenter)warnings.push(s.id+': COG assumed on centreline at configurable fraction '+fraction+'.');
+ if(!finite(fraction)||fraction<0||fraction>1||!Array.isArray(offset)||offset.length!==3||!offset.every(finite)||![fluid,mass??0].every(v=>finite(v)&&v>=0))throw Error('Invalid rigid mass/COG on '+s.id);
+ const total=(mass??0)+fluid+ins,center=xyz(a).map((v,i)=>v+(xyz(b)[i]-v)*fraction+offset[i]),force=g.map(v=>v*total/1000),moment=cross(sub(center,xyz(b)),force);
+ const inputIssues=arm?.inputIssues??massInputIssues(inputBasis,{explicitDry:true,explicitFluid:meta.fluidMassKg!=null&&meta.fluidVolumeMm3==null,explicitInsulation:false});
+ return {inputBasis,inputIssues,totalKg:total,steelKg:mass,fluidKg:fluid,insKg:ins,generatedRigidArm:meta.generatedRigidArm===true,centerMm:center,force,moment,basis:meta.massBasis??'UNAVAILABLE',source:meta.massSource??null,sourceRow:meta.massSourceRow??null,weightKey:meta.massWeightKey??null,catalogRowId:meta.catalogRowId??null,warnings};
+}
+// Standalone kinematic connectors carry no added physical mass. Keep actual
+// member rigid arms; reject only the offending optional duplicate/cycle.
+export function appendExplicitRigidLinks(existing,nodes,definitions=[]){
+ const links=[...existing],warnings=[],nodeIds=new Set(nodes.map(n=>n.id)),parents=new Map(existing.map(s=>[s.endNodeId,s.startNodeId])),ids=new Set(existing.map(s=>s.id));
+ if(!Array.isArray(definitions))return {links,warnings:['Invalid rigid link list; physical members retained.']};
+ for(const d of definitions){
+  if(d?.enabled===false)continue;
+  const a=d?.masterNodeId,b=d?.slaveNodeId,id=d?.id??('rigid:'+a+':'+b);
+  let reason;
+  if(!nodeIds.has(a)||!nodeIds.has(b)||a===b)reason='missing or identical endpoints';
+  else if(ids.has(id)||parents.has(b))reason='duplicate ID or dependent-node owner';
+  else {const visited=new Set([b]);let p=a;while(p!=null){if(visited.has(p)){reason='cyclic dependency';break;}visited.add(p);p=parents.get(p);}}
+  if(reason){warnings.push(id+': optional rigid link omitted ('+reason+'); remaining model retained.');continue;}
+  parents.set(b,a);ids.add(id);links.push({id,startNodeId:a,endNodeId:b,meta:{explicitKinematicLink:true}});
+ }
+ return {links,warnings};
+}
+export function solveRigidReduced({K,rhs,fixed,spring,nodes,settings,useSparse,rigids,mechanical}){
+ if(!rigids.length)return (requiresGeneralContact(nodes,settings)?solveGeneralContact:solveSpatialContact)({K,rhs,fixed,spring,nodes,settings,useSparse,mechanical});
+ const idx=new Map(nodes.map((n,i)=>[n.id,i])),parents=new Map(),children=new Map();
+ for(const s of rigids){const a=idx.get(s.startNodeId),b=idx.get(s.endNodeId);if(a===b||parents.has(b))throw Error('Rigid links must form a directed acyclic tree with one parent per dependent node.');parents.set(b,a);if(!children.has(a))children.set(a,[]);children.get(a).push(b);}
+ const rootOf=i=>{const visited=new Set();while(parents.has(i)){if(visited.has(i))throw Error('Cyclic rigid link ownership.');visited.add(i);i=parents.get(i);}return i;};
+ const roots=nodes.map((_,i)=>i).filter(i=>!parents.has(i)),rootIndex=new Map(roots.map((i,k)=>[i,k]));
+ const rowMap=nodes.flatMap((node,i)=>{
+   const root=rootOf(i),k=rootIndex.get(root)*6,r=sub(xyz(node),xyz(nodes[root]));
+   return [[[k,1],[k+4,r[2]],[k+5,-r[1]]],[[k+1,1],[k+3,-r[2]],[k+5,r[0]]],[[k+2,1],[k+3,r[1]],[k+4,-r[0]]],[[k+3,1]],[[k+4,1]],[[k+5,1]]].map(row=>row.filter(([,v])=>v!==0));
+ });
+ const nr=roots.length*6;
+ const sol=solveGeneralContact({K,rhs,fixed,spring,nodes,settings,useSparse,mechanical,transform:rowMap,dimension:nr});
+ const {u,reactions,fixed:fullFixed}=sol;
+ const hm=sol.contact.history?.mechanicalFactor??1,ht=sol.contact.history?.thermalFactor??1,mech=mechanical??rhs;
+ const physical=useSparse?sparseMultiply(K,u):mv(K,u),unbalanced=rhs.map((v,i)=>hm*mech[i]+ht*(v-mech[i])-physical[i]+reactions[i]),rigidResults={};
+ for(const s of rigids){
+  const a=idx.get(s.startNodeId),b=idx.get(s.endNodeId),queue=[b];let force=[0,0,0],moment=[0,0,0];
+  while(queue.length){const i=queue.pop(),f=unbalanced.slice(6*i,6*i+3),m=unbalanced.slice(6*i+3,6*i+6);force=add(force,f);moment=add(moment,add(m,cross(sub(xyz(nodes[i]),xyz(nodes[a])),f)));queue.push(...(children.get(i)??[]));}
+  rigidResults[s.id]={startNodeId:s.startNodeId,endNodeId:s.endNodeId,startPointMm:xyz(nodes[a]),endPointMm:xyz(nodes[b]),forceAtRootN:force,momentAtRootNmm:moment,nominalMaxEquivalentStressMPa:null,basis:'RIGID_SUBTREE_RESULTANT_AT_START'};
+ }
+ return {...sol,u,reactions,fixed:fullFixed,free:sol.free,rigidResults,statistics:{...sol.statistics,physicalDof:rhs.length,reducedDof:nr}};
 }

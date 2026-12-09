@@ -1,3 +1,4 @@
+const positiveZero=v=>v===0?0:v;
 const finite = (x) => typeof x === 'number' && Number.isFinite(x);
 const isVec = (v, n) => Array.isArray(v) && v.length === n && v.every(finite);
 const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
@@ -32,22 +33,54 @@ export function translateWrench(w, pointMm) {
 }
 
 export function fromFrameReaction(frameResult, geometry, nodeId) {
-  if(!frameResult||frameResult.status&&frameResult.status!=='CALCULATED'||frameResult.results?.contactConverged===false)throw Error('Complete frame reaction unavailable for requested full-load state.');
-  if(frameResult?.results?.sustainedBasis?.method==='FROZEN_OPERATING_TANGENT')throw Error('Incremental frozen support results are not physical nozzle operating reactions.');
   const n = geometry?.nodes?.find((node) => node.id === nodeId);
   const r = frameResult?.nodeResults?.[nodeId] ?? frameResult?.results?.nodeResults?.[nodeId];
   if (!n || !isVec(r?.reaction, 6)) throw new Error(`Spatial reaction unavailable at ${nodeId}.`);
-  if (!r.fixed?.length && !r.springs?.some((x) => x > 0) && !r.contact) {
+  if (!r.fixed?.length && !r.springs?.some((x) => x > 0) && !r.contacts?.length && !r.reaction.some(x=>Math.abs(x)>1e-8)) {
     throw new Error(`Node ${nodeId} is not a restrained equipment connection.`);
   }
   return {
-    forceN: r.reaction.slice(0, 3).map((v) => -v),
-    momentNmm: r.reaction.slice(3).map((v) => -v),
+    forceN: r.reaction.slice(0, 3).map(v=>positiveZero(-v)),
+    momentNmm: r.reaction.slice(3).map(v=>positiveZero(-v)),
     pointMm: [n.x, n.y, n.z],
     source: 'PIPE_ON_EQUIPMENT',
-    contactState:r.contact?.state??null,
     nodeId,
   };
+}
+
+// Recover the pipe-on-connection wrench at the physical source port. Do not
+// use a support reaction where several members share that connection.
+export function fromFrameMemberEnd(frame,geometry,memberId,end){
+ if(!['START','END'].includes(end))throw Error('Select START or END of the physical member.');
+ const source=geometry?.segments?.find(s=>s.id===memberId);
+ if(!source)throw Error('Source member not found: '+memberId);
+ const nodeId=end==='START'?source.startNodeId:source.endNodeId,node=geometry.nodes?.find(n=>n.id===nodeId),ids=frame?.results?.componentMesh?.[memberId]?.children??[memberId];
+ const children=ids.map(id=>frame?.results?.elementResults?.[id]).filter(Boolean),matches=children.filter(e=>(end==='START'?e.startNodeId:e.endNodeId)===nodeId);
+ const rigidEnds=ids.map(id=>frame?.results?.rigidResults?.[id]).filter(e=>e&&(e.startNodeId===nodeId||e.endNodeId===nodeId));
+ if(!node||matches.length+rigidEnds.length!==1)throw Error('Physical member end unavailable or ambiguous: '+memberId);
+ if(rigidEnds.length){
+  // Exact constraint cut: the dependent subtree resultant is the load
+  // transmitted to the master by the rigid member. The slave end is the
+  // opposite wrench translated from the master reference point.
+  const e=rigidEnds[0],master=geometry.nodes?.find(n=>n.id===e.startNodeId);
+  // Generated arm masters may be internal mesh nodes. Their coordinates are
+  // carried by the solved constraint result, not guessed from the source.
+  const masterPoint=e.startPointMm??(master?[master.x,master.y,master.z]:null);
+  const pointMm=[node.x,node.y,node.z];
+  const w=translateWrench({pointMm:masterPoint,forceN:e.forceAtRootN,momentNmm:e.momentAtRootNmm},pointMm);
+  const atMaster=e.startNodeId===nodeId,sign=atMaster?1:-1;
+  // Rigid-body gravity is assembled at the slave as a force plus COG
+  // moment. It contributes to the master cut, but is internal to this
+  // member, not an external wrench transmitted at its slave port.
+  const body=e.mass;
+  const forceN=w.forceN.map((v,i)=>positiveZero(sign*(v-(atMaster?0:body?.force?.[i]??0))));
+  const momentNmm=w.momentNmm.map((v,i)=>positiveZero(sign*(v-(atMaster?0:body?.moment?.[i]??0))));
+  return {forceN,momentNmm,pointMm,source:'MEMBER_ON_EQUIPMENT',memberId,end,nodeId,basis:'EXACT_RIGID_SUBTREE_CUT'};
+ }
+ const e=matches[0],v=e.localEndForces,i=end==='START'?0:6;
+ if(!isVec(v,12)||!Array.isArray(e.localAxes)||e.localAxes.length!==3||!e.localAxes.every(a=>isVec(a,3)))throw Error('Invalid local member wrench.');
+ const global=local=>[0,1,2].map(j=>positiveZero(-e.localAxes.reduce((sum,a,k)=>sum+a[j]*local[k],0)));
+ return {forceN:global(v.slice(i,i+3)),momentNmm:global(v.slice(i+3,i+6)),pointMm:[node.x,node.y,node.z],source:'MEMBER_ON_EQUIPMENT',memberId,end,nodeId};
 }
 
 export function combineWrenches(terms = [], pointMm) {
@@ -78,24 +111,4 @@ export function toNozzleLoads(wrench, pointMm, orientation) {
     M_r: m[0], M_l: m[1], M_c: m[2],
     pointMm: shifted.pointMm,
   };
-}
-
-/** Pipe-on-equipment wrench at the selected physical member end.
- * The end vector is the force acting ON the member; negate it and rotate from
- * the member basis to global axes. Pressure membrane traction is not inserted.
- */
-export function fromFrameMemberEnd(frame,geometry,memberId,end){
-  if(!frame||frame.status!=='CALCULATED'||frame.results?.contactConverged===false)throw Error('Complete frame member end unavailable.');
-  if(frame?.results?.sustainedBasis?.method==='FROZEN_OPERATING_TANGENT')throw Error('Incremental frozen support results are not physical nozzle member-end loads.');
-  if(!['START','END'].includes(end))throw Error('Select START or END of a physical member.');
-  const source=geometry?.segments?.find(s=>s.id===memberId);
-  if(!source)throw Error('Source member not found: '+memberId);
-  const nodeId=end==='START'?source.startNodeId:source.endNodeId;
-  const node=geometry.nodes?.find(n=>n.id===nodeId);
-  const matches=Object.values(frame.results?.elementResults??{}).filter(e=>e.sourceMemberId===memberId&&(end==='START'?e.startNodeId:e.endNodeId)===nodeId);
-  if(matches.length!==1||!node)throw Error('Physical member-end mapping is ambiguous or unavailable: '+memberId);
-  const e=matches[0],v=e.localEndForces,i=end==='START'?0:6;
-  if(!isVec(v,12)||!Array.isArray(e.localAxes)||e.localAxes.length!==3)throw Error('Invalid local member wrench.');
-  const global=local=>[0,1,2].map(j=>-e.localAxes.reduce((sum,a,k)=>sum+a[j]*local[k],0));
-  return {forceN:global(v.slice(i,i+3)),momentNmm:global(v.slice(i+3,i+6)),pointMm:[node.x,node.y,node.z],source:'MEMBER_ON_EQUIPMENT',memberId,end,nodeId};
 }

@@ -1,3 +1,4 @@
+import {solveBeamContact} from './beamContact.js';
 import { solvePhysicalBeam } from './physicalBeam.js';
 import { solveTridiagonal, spanEndSlopeTerms } from './beamStatics.js';
 
@@ -89,8 +90,15 @@ function solveActiveBeam(stations, loads) {
   return { reactions, moments, singleOverturn: 0 };
 }
 
-export function solveContinuousSpanKernel(input = {}) {
-  if (input.EI_Nmm2 != null || input.sections?.length) return solvePhysicalBeam(input);
+export function solveContinuousSpanKernel(input={}){
+ // Main's physical solver owns EI_Nmm2 and settlement/spring inputs. The
+ // earlier shared contact contract uses EINmm2, including per-section values.
+ const sections=input.sections??[];
+ if(input.EI_Nmm2!=null||sections.some(s=>s.EI_Nmm2!=null))return solvePhysicalBeam(input);
+ if(input.method==='CLAPEYRON_LIFTOFF_V1')return solveLegacyContinuousSpanKernel(input);
+ return solveBeamContact(input);
+}
+export function solveLegacyContinuousSpanKernel(input = {}) {
   const stations = normalizeStations(input.supports || [], input.coincidentToleranceMm ?? 1);
   const loads = (input.loads || []).filter((l) => Number.isFinite(Number(l.forceN)));
   const totalForceN = loads.reduce((s, l) => s + l.forceN, 0);

@@ -127,7 +127,7 @@ export function calculatePipeSpan(userInput = {}, baseConstants = PIPE_SPAN_CONS
     [key, typeof value === 'number' ? round(value) : value]));
   rounded.input = input;
   rounded.status = 'CALCULATED';
-  rounded.warnings = [...basis.warnings,'Legacy span coefficients and reference tables have not been independently verified against the original workbook or current standard. Density, modulus and stress limits are editable assumptions.'];
+  rounded.warnings = [...basis.warnings,...(weights.pipeWeightWarning?[weights.pipeWeightWarning]:[]),'Legacy span coefficients and reference tables have not been independently verified against the original workbook or current standard. Density, modulus and stress limits are editable assumptions.'];
   rounded.engineering = { ...basis, geometryBasis:input.customRow?'EXPLICIT_OR_TRANSFERRED':input.geometrySource==='DB'?row.geometryBasis:'LEGACY_REFERENCE', totalWeightNPerM:weights.totalWeightNPerM,weightOwnersNPerM:{PIPE_METAL:weights.pipeWeightNPerM,CONTENTS:weights.fluidWeightNPerM,INSULATION:weights.activeInsulationWeightNPerM,ADDITIONAL_WEIGHT:basis.addedWeight},momentOfInertiaMm4:mi*10000,sectionModulusMm3:mi*10000/(row.odMm/2),governingSpanM:governingSpan };
   rounded.formulaTrace = createRoundedTrace(row, constants, raw, input.beamMethod,basis.effectiveWallMm);
   const fluidTrace=rounded.formulaTrace.find(x=>x.id==='fluid-weight');
@@ -169,7 +169,7 @@ export function calculatePipeSpanDetailRows(userInput = {},assets={}) {
 
 function createRoundedTrace(row, constants, result, beamMethod,effectiveWallMm) {
   const weights = { pipeWeightNPerM: result.pipeWeightNPerM, insulationWeightNPerM: result.insulationWeightNPerM,
-    waterWeightNPerM: result.waterWeightNPerM, fluidWeightNPerM:result.fluidWeightNPerM, totalWeightNPerM: result.totalWeightNPerM };
+    waterWeightNPerM: result.waterWeightNPerM, fluidWeightNPerM:result.fluidWeightNPerM, totalWeightNPerM: result.totalWeightNPerM,pipeWeightBasis:result.pipeWeightBasis,pipeWeightSourceId:result.pipeWeightSourceId };
   const spans = Object.fromEntries(Object.entries(result).filter(([key]) => key.endsWith('M')));
   return createPipeSpanTrace({ row, constants, weights, effectiveWallMm,mi: result.momentOfInertiaCm4,
     spans, indentation: result.indentationSpanM, selectedMethodSpanM: result.selectedMethodSpanM,

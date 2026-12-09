@@ -27,13 +27,17 @@ export function solveRackLayoutKernel(lines = [], globalSettings = {}, structSet
   const spacingBreakdowns = [];
 
   const processed = (Array.isArray(lines) ? lines : []).map((line, inputIndex) => {
-    const resolved = solveRackLoopOrderKernel([line], { ...globalSettings, anchorDistanceFt: runLengthFt }, globalSettings.methodology ?? 'GUIDED_CANTILEVER', {}, assets).lines[0];
+    const lineResult = solveRackLoopOrderKernel([line], { ...globalSettings, anchorDistanceFt: runLengthFt }, globalSettings.methodology ?? 'GUIDED_CANTILEVER', {}, assets);
+    diagnostics.push(...(lineResult.diagnostics || []).filter(d => d.severity === 'WARNING'));
+    warnings.push(...(lineResult.warnings || []));
+    const resolved = lineResult.lines[0];
     const flange = resolveCatalogFlange({ ...line, allowFlangeRatioEstimate: Boolean(globalSettings.allowFlangeRatioEstimate) }, assets);
-    const pipeMissing = !resolved || resolved.status === 'MISSING_DATA' || !(resolved.props?.OD > 0);
+    const pipeMissing = !resolved || !(resolved.props?.OD > 0&&resolved.props?.wallIn>0&&2*resolved.props.wallIn<resolved.props.OD);
     if (pipeMissing) {
       diagnostics.push({ severity: 'ERROR', code: 'RACK_PIPE_MISSING', lineId: line.id, message: `Line ${line.id}: NPS ${line.sizeNps}" Sch ${line.schedule || '40'} missing in PIPE DB.` });
       return null;
     }
+    if(!Number.isFinite(resolved.deltaIn)){const msg=`Line ${line.id}: thermal expansion unavailable; spacing is a static geometric estimate without bowing allowance.`;warnings.push({lineId:line.id,severity:'warn',code:'RACK_THERMAL_SPACING_UNAVAILABLE',message:msg});diagnostics.push({severity:'WARNING',lineId:line.id,code:'RACK_THERMAL_SPACING_UNAVAILABLE',message:msg});}
     if (flange.missing) {
       const msg = `Line ${line.id}: Flange ${line.sizeNps}" ${line.flange} missing in FLANGE DB.`;
       warnings.push({ lineId: line.id, severity: 'error', code: 'RACK_FLANGE_MISSING', message: msg });
@@ -42,7 +46,7 @@ export function solveRackLayoutKernel(lines = [], globalSettings = {}, structSet
       warnings.push({ lineId: line.id, severity: 'warn', code: 'RACK_FLANGE_ESTIMATE', message: `Line ${line.id}: Flange OD estimated (${Math.round(flange.flangeOdMm)}mm).` });
     }
     return {
-      ...line, inputIndex, delta_in: resolved.deltaIn ?? 0, I: num(resolved.props.I, 1),
+      ...line, inputIndex, delta_in: resolved.deltaIn, I: resolved.props.I??null,
       loopOrder: line.loop_order != null ? num(line.loop_order) : (resolved.loopOrder ?? 0),
       tier: getSmartTier(line, numTiers), OD_in: resolved.props.OD,
       odMm: resolved.props.odMm ?? resolved.props.OD * 25.4,

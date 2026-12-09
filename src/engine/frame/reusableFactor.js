@@ -1,3 +1,4 @@
+import {degreeQueue} from './degreeQueue.js';
 import { sparseMatrix,addSparse } from './sparseLdl.js';
 // Factorization is independent of RHS and prescribed displacement values.
 function sparseFactor(K,free,spring,tol){
@@ -6,11 +7,10 @@ function sparseFactor(K,free,spring,tol){
   if(scale.some(v=>!(v>0)))throw Error('Unrestrained or zero-stiffness DOF.');
   const a=sparseMatrix(n);
   free.forEach((i,k)=>{for(const [j,v] of K[i])if(index.has(j))addSparse(a,k,index.get(j),v/scale[k]/scale[index.get(j)]);addSparse(a,k,k,spring[i]/scale[k]**2);});
-  const active=new Set(free.map((_,i)=>i)),steps=[];
+  const active=degreeQueue(a),steps=[];
   let entries=a.reduce((s,r)=>s+r.size,0),peak=entries;
   while(active.size){
-    let p=-1,degree=Infinity;
-    for(const i of active)if(a[i].size<degree){p=i;degree=a[i].size;if(degree===1)break;}
+    const p=active.pop();
     const pivot=a[p].get(p)??0;if(!Number.isFinite(pivot)||pivot<=tol)throw Error('Singular or ill-conditioned frame: check physical supports.');
     const neighbors=[...a[p]].filter(([j])=>j!==p&&active.has(j));
     const factors=neighbors.map(([j,v])=>[j,v/pivot]);steps.push({p,pivot,neighbors,factors});
@@ -18,7 +18,7 @@ function sparseFactor(K,free,spring,tol){
       if(a[i].delete(p))entries--;
       for(const [j,v] of neighbors){const had=a[i].has(j);addSparse(a,i,j,-l*v);entries+=Number(a[i].has(j))-Number(had);}
     }
-    entries-=a[p].size;a[p].clear();active.delete(p);peak=Math.max(peak,entries);
+    entries-=a[p].size;a[p].clear();for(const [i] of neighbors)active.update(i);peak=Math.max(peak,entries);
   }
   return {scale,solve(b){
     const x=Array(n).fill(0);

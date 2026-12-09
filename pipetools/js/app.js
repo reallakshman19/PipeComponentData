@@ -1,10 +1,16 @@
+import {createRackPhysicalEditorActions} from './network3d/rackPhysicalEditor.js';
+import {createPipeSpanActions} from './pipeSpan/componentCatalog.js';
+import {createNetworkStressJobActions} from './network3d/stressJobActions.js';
+import {createRenderScheduler} from './renderScheduler.js';
+import {disposeNetwork3d,cancelNetworkPending} from './network3d/ui.js';
+import {reconcilePortablePatch} from './network3d/portableProject.js';
+import { updateTopbarChips } from './topbarState.js';
 import { DEFAULT_SPAN_INPUT, DISABLED_MODULES, MODULES } from './data.js';
-import { createInitialBundleState, hydrateBundleFromHandoff, toggleBundleUnits } from './bundle/bundleState.js';
+import { createInitialBundleState, hydrateBundleFromHandoff, toggleBundleUnits, applyBundleDefaults } from './bundle/bundleState.js';
 import { disposeBundleMain } from './bundle/bundleView.js';
 import { getDbFamilies, loadDbIndex } from './db/dbIndex.js';
 import { toBundleHandoff, toPipeSpanHandoff } from './handoff/pipeHandoff.js';
 import { loadComponentRows } from './loaders/componentLoader.js';
-import {createPipeSpanActions} from './pipeSpan/componentCatalog.js';
 import { applySearchResultToState, runPipeSpecSearch } from './pipespecAdapters.js';
 import { filterPipeSpecRows } from './pipespecFilters.js';
 import { actionFromFilterKey, createInitialPipeSpecState, reducePipeSpecState, selectedRowForId } from './pipespecState.js';
@@ -13,15 +19,15 @@ import { createSearchController } from './search/searchController.js';
 import { createInitialSectionDesignerState } from './sectionDesigner/state.js';
 import { applySectionDesignerAction, ensureSectionCatalogLoaded } from './sectionDesigner/ui.js';
 import { applyTheme, loadSettings, resetSettings as resetStoredSettings, saveSettings, toggleTheme as toggleStoredTheme } from './settings/settingsStore.js';
-import { createNetworkStressJobActions } from './network3d/stressJobActions.js';
-import { restoreEngineeringProjectState } from './network3d/projectStore.js';
-import { captureSessionSnapshot, restoreSessionOnBoot } from './storage/sessionRestore.js';
+import { persistEngineeringSession, restoreSessionOnBoot } from './storage/sessionRestore.js';
 import { updateUiScope } from './uiScopePatch.js';
 import { bindDelegatedCopyButtons } from './utils/copyHelper.js';
 import { applyValveCanvasPolicy } from './valveCanvasPolicy.js';
+
+const requestRender=createRenderScheduler(render);
 const DATA_ROOT = '..';
 const DB_INDEX_URL = './data/db-index.json';
-const renderGuard = { active: false, queued: false, burst: 0 };
+
 const disabledModules = new Set(DISABLED_MODULES);
 const initialSettings = loadSettings();
 applyTheme(initialSettings.theme);
@@ -37,13 +43,14 @@ const state = {
   tablePrefs: { showAllColumns: initialSettings.tableShowAllColumns, compact: initialSettings.tableCompact, layout: initialSettings.pipeSpecLayout },
   spanInput: { ...DEFAULT_SPAN_INPUT, ...initialSettings.pipeSpanDefaults },
   bundleState: createInitialBundleState(initialSettings),
-  search: null, dbLoadIssues: {}, dbIndex: null, dbFamilies: [], currentDbFamily: null,
+  search: null, dbIndex: null, dbFamilies: [], currentDbFamily: null,
   loadedComponent: null, loadingComponent: null, allRows: [], rows: [],
   selectedId: null, selectedRow: null,
   pipeCatalogRows: [], flangeCatalogRows: [], sectionCatalogLoaded: false,spanComponentRows:[],spanComponentLoading:false,
   sectionDesigner: createInitialSectionDesignerState('default'),
-  network3d: { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '', ...restoreEngineeringProjectState() },
+  network3d: { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '' },
 };
+
 function applyPrefsSnapshot(next, spanBase = state.spanInput) {
   applyTheme(next.theme);
   state.settings = next;
@@ -55,10 +62,11 @@ const actions = {
   setModule(name) {
     if (!name || disabledModules.has(name) || state.activeModule === name) return;
     if (state.activeModule === '2D Bundle Calc') disposeBundleMain();
+    if (state.activeModule === '3D Stress & Network') disposeNetwork3d(state);else cancelNetworkPending(state);
     state.activeModule = name;
     syncStateFromPipeSpec();
     persistSession();
-    if (name === 'Section Designer' || name === '3D Stress & Network' || name === '2D Bundle Calc' || name === 'Pipe Span') void ensureSectionCatalogLoaded(state, DATA_ROOT, requestRender);
+    if (['Section Designer','3D Stress & Network','2D Bundle Calc','Pipe Span'].includes(name)) void ensureSectionCatalogLoaded(state, DATA_ROOT, requestRender);
     requestRender();
   },
   setFilter(key, value) {
@@ -105,28 +113,32 @@ const actions = {
   toggleTableCols() { state.tablePrefs.showAllColumns = !state.tablePrefs.showAllColumns; requestRender(); },
   toggleTableDensity() { state.tablePrefs.compact = !state.tablePrefs.compact; requestRender(); },
   setPipeSpecLayout(layout) { state.tablePrefs.layout = layout; requestRender(); },
-  ...createPipeSpanActions(state,DATA_ROOT,requestRender,DEFAULT_SPAN_INPUT,name=>actions.setModule(name)),
+  ...createPipeSpanActions(state,DATA_ROOT,()=>{persistSession();requestRender();},DEFAULT_SPAN_INPUT,name=>actions.setModule(name)),
   updateBundleState(updater) {
     state.bundleState = typeof updater === 'function' ? updater(state.bundleState) : { ...state.bundleState, ...updater };
+    persistSession();
     requestRender();
   },
   setBundleUnits(units) {
     state.bundleState = toggleBundleUnits(state.bundleState, units);
     state.settings = saveSettings({ bundleUnits: state.bundleState.units });
+    persistSession();
     requestRender();
   },
   handoffToPipeSpan(row) {
     const handoff = toPipeSpanHandoff(row);
     if (!handoff.ok) return;
     state.spanInput = { ...state.spanInput, ...handoff.spanPatch };
-    actions.setModule('Pipe Span');
+    persistSession();
+    if(state.activeModule==='Pipe Span')requestRender();else actions.setModule('Pipe Span');
   },
   handoffToBundle(row) {
     const handoff = toBundleHandoff(row);
-    if (!handoff.ok) { state.handoffWarning = handoff.reason; requestRender(); return; }
-    state.handoffWarning = null;
+    if (!handoff.ok) {state.handoffWarning=handoff.reason;requestRender();return;}
+    state.handoffWarning=null;
     state.bundleState = hydrateBundleFromHandoff(state.bundleState, handoff);
-    actions.setModule('2D Bundle Calc');
+    persistSession();
+    if(state.activeModule==='2D Bundle Calc')requestRender();else actions.setModule('2D Bundle Calc');
   },
   toggleTheme() {
     state.settings = toggleStoredTheme();
@@ -135,21 +147,32 @@ const actions = {
   updateSettings(patch) {
     const next = saveSettings(patch);
     applyPrefsSnapshot(next);
-    state.bundleState = toggleBundleUnits({ ...state.bundleState, globals: { ...state.bundleState.globals, ...next.bundleDefaults } }, next.bundleUnits);
+    state.bundleState = applyBundleDefaults(state.bundleState,next,patch);
+    persistSession();
     requestRender();
   },
   resetSettings() {
     const fresh = resetStoredSettings();
     applyPrefsSnapshot(fresh, DEFAULT_SPAN_INPUT);
     state.bundleState = createInitialBundleState(fresh);
+    persistSession();
     requestRender();
   },
   rerender() { requestRender(); },
   updateSectionDesigner(action) {
     state.sectionDesigner = applySectionDesignerAction(state, action);
+    persistSession();
     requestRender();
   },
   ...createNetworkStressJobActions(state,requestRender),
+  ...createRackPhysicalEditorActions(state,persistSession,requestRender),
+  updateNetwork3d(patch) {
+    const sourceChanged=patch?.sourceMode!=null&&patch.sourceMode!==state.network3d?.sourceMode;
+    if(sourceChanged)cancelNetworkPending(state);
+    state.network3d = reconcilePortablePatch(state.network3d,patch||{});
+    persistSession();
+    requestRender(sourceChanged);
+  },
   applySearchFacet(key, value, token) { searchController.applyFacet(key, value, token); },
   removeSearchFacet(key) { searchController.removeFacet(key); },
   clearSearchOnly() { void searchController.executeSearch('', false); },
@@ -171,8 +194,17 @@ const searchController = createSearchController({
   persistSession,
 });
 
+let sessionSequence=0;
 function persistSession() {
-  captureSessionSnapshot(state, pipeSpecState);
+  const sequence=++sessionSequence;
+  void persistEngineeringSession(state,pipeSpecState,status=>{if(sequence!==sessionSequence)return;showSessionPersistence(status);});
+}
+function showSessionPersistence(status){
+  let box=document.getElementById('engineering-session-status');
+  if(!status.message){box?.remove();return;}
+  if(!box){box=document.createElement('div');box.id='engineering-session-status';box.setAttribute('role','status');box.style.cssText='position:fixed;bottom:8px;right:8px;z-index:1000;max-width:min(90vw,440px);padding:8px;background:var(--surface,#253044);color:var(--text,#fff);border:1px solid currentColor;border-radius:6px';document.body.append(box);}
+  box.replaceChildren(document.createTextNode(status.message));
+  if(!status.persisted&&!status.pending){const button=document.createElement('button');button.textContent='Download recovery JSON';button.onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(status.payload)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='pipetools-session-recovery.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};box.append(' ',button);}
 }
 
 start().catch((error) => showFatal(error));
@@ -189,7 +221,7 @@ async function start() {
     setPipeSpecState: (next) => { pipeSpecState = next; },
     reducePipeSpecState, searchController, loadFamilyRows, applyFilters, syncStateFromPipeSpec, requestRender,
   });
-  if(['Pipe Span','Section Designer','3D Stress & Network','2D Bundle Calc'].includes(state.activeModule))void ensureSectionCatalogLoaded(state,DATA_ROOT,requestRender);
+  if (['Section Designer','3D Stress & Network','2D Bundle Calc','Pipe Span'].includes(state.activeModule)) void ensureSectionCatalogLoaded(state,DATA_ROOT,requestRender);
 }
 
 async function setComponent(value, force = false) {
@@ -221,8 +253,8 @@ async function setComponent(value, force = false) {
 }
 
 async function loadFamilyRows(component) {
-  const result = await loadComponentRows(component, { root: DATA_ROOT, dbIndex: state.dbIndex });
-  state.dbLoadIssues[component] = result.issues || [];
+  const result=await loadComponentRows(component, { root: DATA_ROOT, dbIndex: state.dbIndex });
+  state.catalogIssuesByFamily={...state.catalogIssuesByFamily,[component]:result.issues??[]};
   return result.rows;
 }
 
@@ -249,47 +281,15 @@ function syncStateFromPipeSpec() {
   state.selectedRow = selectedRowForId(state.rows, pipeSpecState.selectedRowId);
 }
 
-function requestRender() {
-  renderGuard.burst += 1;
-  if (renderGuard.active) { renderGuard.queued = true; return; }
-  renderGuard.active = true;
-  const burst = renderGuard.burst;
-  let flushed = false;
-  const flush = () => {
-    if (flushed) return;
-    flushed = true;
-    clearTimeout(fallbackTimer);
-    renderGuard.queued = false;
-    renderGuard.burst = 0;
-    try { render(); } finally {
-      renderGuard.active = false;
-      if (renderGuard.queued || renderGuard.burst > burst) requestRender();
-    }
-  };
-  const fallbackTimer = setTimeout(flush, 50);
-  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(flush);
-}
 
 function render() {
   applyTheme(state.settings?.theme ?? 'dark');
-  updateTopbarChips();
+  updateTopbarChips(state);
   renderTabs(state, actions.setModule);
   renderDashboards(state, actions);
   updateUiScope();
   renderMain(state, actions);
   if (state.activeModule === 'PipeSpec DB') applyValveCanvasPolicy(state.selectedRow);
-}
-
-function updateTopbarChips() {
-  const unitEl = document.getElementById('unit-system-chip');
-  if (unitEl) {
-    if (state.activeModule === '2D Bundle Calc') unitEl.textContent = state.bundleState.units === 'Imperial' ? 'in / ft / lbs' : 'mm / m / N';
-    else if (state.activeModule === 'Pipe Span') unitEl.textContent = 'mm / m / N';
-    else if (state.activeModule === 'Section Designer') unitEl.textContent = state.sectionDesigner.globalSettings.unitSystem === 'imperial' ? 'in / ft / °F' : 'mm / m / °C';
-    else unitEl.textContent = 'mm / kg';
-  }
-  const themeLbl = document.querySelector('#theme-toggle-btn [data-theme-label]');
-  if (themeLbl) themeLbl.textContent = state.settings?.theme === 'light' ? 'Light' : 'Dark';
 }
 
 async function showFatal(error) {

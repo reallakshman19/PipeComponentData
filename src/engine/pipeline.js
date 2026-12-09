@@ -15,7 +15,7 @@ export function createEngineRunner(registry, validator) {
 
     let projected;
     try{projected=typeof desc.inputProjector==='function'?desc.inputProjector(rawInput,options):rawInput;}
-    catch(error){return wrapSolverResult({moduleId:desc.id,methodId:desc.id,status:SOLVER_STATUS.UNDEFINED,warnings:[error.message],diagnostics:[{code:'MODEL_PROJECTION_ERROR',severity:'WARNING',message:error.message}]});}
+    catch(error){return wrapSolverResult({moduleId:desc.moduleId||desc.id,methodId:desc.methodId||desc.id,status:SOLVER_STATUS.UNDEFINED,warnings:[error.message],diagnostics:[{code:'MODEL_PROJECTION_ERROR',severity:'WARNING',message:error.message}]});}
     const pre = validator.evaluate(desc.preRules || [], projected, desc.inlinePreChecks || []);
 
     if (pre.blocked && options.forceRun !== true) {
@@ -34,8 +34,7 @@ export function createEngineRunner(registry, validator) {
     }
 
     let out;
-    try { out=desc.solve(projected,options)||{}; }
-    catch(error){out={status:SOLVER_STATUS.UNDEFINED,results:{},warnings:[error.message],diagnostics:[{code:'SOLVER_INPUT_OR_NUMERICAL_ERROR',severity:'WARNING',message:error.message}]};}
+    try { out=desc.solve(projected,options)||{}; } catch(err){return wrapSolverResult({moduleId:desc.moduleId||desc.id,methodId:desc.methodId||desc.id,status:SOLVER_STATUS.UNDEFINED,warnings:[err.message],results:{},validation:{pre,post:{ok:false,blocked:false,diagnostics:[]}}});}
     const postCtx = {
       ...projected,
       result: out.results ?? out,
@@ -58,7 +57,7 @@ export function createEngineRunner(registry, validator) {
       formulaIds: out.formulaIds || desc.formulaIds || [],
       formulaTrace: out.formulaTrace || [],
       residualMetrics: out.residualMetrics || null,
-      strainEnergyNmm:out.strainEnergyNmm??null,workDone:out.workDone??null,loadScale:out.loadScale??null,
+      strainEnergyNmm:out.strainEnergyNmm??out.results?.strainEnergyNmm??null,workDone:out.workDone??null,loadScale:out.loadScale??null,
       validation: { pre, post },
       warnings: out.warnings || [],
       diagnostics: out.diagnostics || [],

@@ -2,6 +2,7 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { canonicalCatalogRows } from '../../src/db/runtimeCatalog.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '../..');
@@ -103,15 +104,9 @@ async function buildDbAndSearchIndexes() {
     const files = fileNames.filter((name) => config.pattern.test(name));
     if (!files.length) throw new Error(`No normalized packs found for ${config.family}`);
     files.forEach((name) => indexedFiles.add(name));
-    const runtimeFiles = config.family === 'GASKET' && files.includes('gaskets-expanded.json')
-      ? files.filter((name) => name !== 'gaskets.json')
-      : files;
+    const runtimeFiles=config.family==='GASKET'&&files.includes('gaskets-expanded.json')?files.filter(name=>name!=='gaskets.json'):files;
     const packs = await Promise.all(runtimeFiles.map((name) => readPack(name)));
-    const byId = new Map();
-    for (const pack of packs) {
-      for (const row of pack.rows) byId.set(row?.id || Symbol(), row);
-    }
-    const rows = [...byId.values()];
+    const rows = canonicalCatalogRows(packs.flatMap((pack) => pack.rows));
     for (const row of rows) searchEntries.push(compactSearchEntry(config.family, row));
     const sources = new Set(rows.map(sourceOfRow).filter(Boolean));
     const repositoryPaths = runtimeFiles.map((name) => `data/normalized/${name}`);

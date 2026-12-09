@@ -1,3 +1,6 @@
+import {resolveMassInputs,massInputIssues} from './massInputBasis.js';
+import { integrate01,taperedSectionAt,frustumAreaMean,frustumBoreMean } from '../frame/taperedMember.js';
+import {quadraticVariation} from '../frame/distributedLoads.js';
 import { readFinite } from '../../validation/preSolveChecks.js';
 
 export function circularSection({ od, wall, corrosion = 0, millTolerance = 0 } = {}) {
@@ -5,12 +8,13 @@ export function circularSection({ od, wall, corrosion = 0, millTolerance = 0 } =
   const tNom = readFinite(wall);
   const ca = readFinite(corrosion ?? 0);
   const mill = readFinite(millTolerance ?? 0);
-  if (!(dOut > 0) || !(tNom > 0) || ca === null || ca < 0 || mill === null || mill < 0 || mill >= 100) return null;
+  if (!(dOut > 0) || !(tNom > 0) || 2 * tNom >= dOut || ca === null || ca < 0 || mill === null || mill < 0 || mill >= 100) return null;
   const tEff = tNom * (1 - mill / 100) - ca;
-  if (2*tNom>=dOut || !(tEff > 0) || 2 * tEff >= dOut) return null;
+  if (!(tEff > 0) || 2 * tEff >= dOut) return null;
   const id = dOut - 2 * tEff;
-  const area = (Math.PI / 4) * (dOut ** 2 - id ** 2);
-  const inertia = (Math.PI / 64) * (dOut ** 4 - id ** 4);
+  // Factored differences avoid subtracting nearly equal powers for thin sections.
+  const area = Math.PI * tEff * (dOut - tEff);
+  const inertia = Math.PI / 64 * (2 * tEff) * (dOut + id) * (dOut ** 2 + id ** 2);
   const sectionModulus = inertia / (dOut / 2);
   const meanRadius = (dOut - tEff) / 2;
   return { od: dOut, nominalWall: tNom, effectiveWall: tEff, id, area, inertia, polarInertia: 2 * inertia, sectionModulus, meanRadius };
@@ -29,19 +33,21 @@ export function sectionForSegment(seg = {}, settings = {}) {
   let A = a.area;
   let I = a.inertia;
   let Z = a.sectionModulus;
+  let taper=null;
   if (seg.type === 'REDUCER') {
     const b = circularSection({ od: meta.outletOdMm, wall: meta.outletWallMm, corrosion, millTolerance });
     if (!b) throw new Error(`Reducer outlet section missing for segment ${seg.id || '?'}`);
-    A = 2 / (1 / A + 1 / b.area);
-    I = 2 / (1 / I + 1 / b.inertia);
-    Z = Math.min(Z, b.sectionModulus);
+    taper={start:a,end:b};
+    A=1/integrate01(t=>1/taperedSectionAt(a,b,t).A);
+    I=1/integrate01(t=>1/taperedSectionAt(a,b,t).I);
+    Z=Math.min(Z,b.sectionModulus);
   }
   const factor = meta.stiffnessFactor ?? settings.componentFactors?.[seg.type] ?? 1;
   if (!(typeof factor === 'number' && Number.isFinite(factor) && factor > 0)) {
     throw new Error(`Invalid component stiffness factor on ${seg.id || '?'}`);
   }
   return {
-    A, I, Z, J: 2 * I, factor,
+    A, I, Z, J: 2 * I, factor,taper, recoveryArea:taper?Math.min(taper.start.area,taper.end.area):A,
     nominalOD: od, nominalWall: wall, effectiveWall: a.effectiveWall,
     nominalSection: circularSection({ od, wall }),
     effectiveSection: a,
@@ -58,25 +64,43 @@ export function massForSegment(seg = {}, lengthMm, settings = {}) {
 
   let area = nom.area;
   let bore = (Math.PI / 4) * (nom.id ** 2);
+  let meanOd = nom.od;
   if (seg.type === 'REDUCER') {
     const end = circularSection({ od: meta.outletOdMm, wall: meta.outletWallMm });
     if (!end) throw new Error(`Missing reducer outlet mass section on ${seg.id || '?'}`);
-    area = (area + end.area) / 2;
-    bore = (bore + (Math.PI / 4) * (end.id ** 2)) / 2;
+    area=frustumAreaMean(nom,end);
+    bore=frustumBoreMean(nom,end);
+    meanOd=(nom.od+end.od)/2;
   }
 
-  const density = meta.densityKgM3 ?? settings.densityKgM3 ?? 7850;
-  const fluidDensity = meta.fluidDensityKgM3 ?? settings.fluidDensityKgM3 ?? 0;
-  const insMm = meta.insulationMm ?? settings.insulationMm ?? 0;
-  const insDensity = meta.insulationDensityKgM3 ?? settings.insulationDensityKgM3 ?? 0;
+  const inputBasis=resolveMassInputs(meta,settings);
+  // The existing configurable steel-density screening value is retained for
+  // compatibility, explicitly identified as assumed. Unknown fluid/insulation
+  // contributions are omitted from the known applied load, not certified zero.
+  const density = inputBasis.density.value ?? 7850;
+  const fluidDensity = inputBasis.fluid.value ?? 0;
+  const insMm = inputBasis.thickness.value ?? 0;
+  const insDensity = inputBasis.insulation.value ?? 0;
   const explicit = meta.massKg;
-  if(![density,fluidDensity,insMm,insDensity].every(v=>Number.isFinite(v)&&v>=0)|| (explicit!=null&&!(Number.isFinite(explicit)&&explicit>=0)))throw Error('Invalid component mass or density.');
-  const lenM = (meta.massLengthMm ?? lengthMm) / 1000;
-  area=meta.exactMassAreaMm2??area;
-  bore=meta.exactFluidAreaMm2??bore;
-  const steelKg = explicit ?? area * 1e-6 * lenM * density;
+  const rate=meta.massKgPerM;
+  if(rate!=null&&(!Number.isFinite(rate)||rate<0))throw Error('Invalid mass per metre on '+seg.id);
+  if (![density,fluidDensity,insMm,insDensity].every(v=>Number.isFinite(v)&&v>=0)|| (explicit!=null&&(!Number.isFinite(explicit)||explicit<0)))throw Error('Invalid mass basis on '+seg.id);
+  if (!Number.isFinite(lengthMm) || lengthMm < 0) throw Error('Invalid mass length on '+seg.id);
+  const lenM = lengthMm / 1000;
+  const steelKg = explicit ?? (rate!=null?rate*lenM:area * 1e-6 * lenM * density);
   const fluidKg = bore * 1e-6 * lenM * fluidDensity;
-  const insArea = Math.PI * ((od / 2 + insMm) ** 2 - (od / 2) ** 2);
+  // Constant radial thickness: cross-sectional annular area is linear in OD.
+  // Its axial mean is exact for a linearly tapered concentric annulus.
+  const insArea = Math.PI * insMm * (meanOd + insMm);
   const insKg = insMm > 0 ? insArea * 1e-6 * lenM * insDensity : 0;
-  return { steelKg, fluidKg, insKg, totalKg: steelKg + fluidKg + insKg };
+  let massVariationKg=[0,0];
+  if(String(seg.type).toUpperCase()==='REDUCER'){
+    const end=circularSection({od:meta.outletOdMm,wall:meta.outletWallMm});
+    const profile=t=>{const od=nom.od+(end.od-nom.od)*t,id=nom.id+(end.id-nom.id)*t;
+      const dry=explicit!=null||rate!=null?steelKg:Math.PI/4*(od-id)*(od+id)*1e-6*lenM*density;
+      return dry+Math.PI/4*id*id*1e-6*lenM*fluidDensity+Math.PI*insMm*(od+insMm)*1e-6*lenM*insDensity;};
+    massVariationKg=quadraticVariation(profile(0),profile(.5),profile(1));
+  }
+  const inputIssues=massInputIssues(inputBasis,{explicitDry:explicit!=null||rate!=null});
+  return { inputBasis,inputIssues,massVariationKg,steelKg, fluidKg, insKg, totalKg: steelKg + fluidKg + insKg,massKgPerM:rate??null,basis:meta.massBasis==='UNAVAILABLE'?'GEOMETRIC_ESTIMATE':meta.massBasis??(explicit!=null?'USER_OVERRIDE':'GEOMETRIC_ESTIMATE'),sourceStatus:meta.massBasis==='UNAVAILABLE'?'UNAVAILABLE':null,source:meta.massSource??null,catalogRowId:meta.catalogRowId??null,sourceRow:meta.massSourceRow??null,weightKey:meta.massWeightKey??null };
 }

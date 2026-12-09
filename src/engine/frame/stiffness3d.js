@@ -1,8 +1,6 @@
-import { resolvePressureState } from './pressureStress.js';
-import { resolveFittingMechanics, resolveBodyStiffness } from './fittingMechanics.js';
+import { taperFlexibility,taperedBendingStiffness } from './taperedMember.js';
 import { massForSegment, sectionForSegment } from '../props/sectionProps.js';
-import { cToF } from '../units.js';
-import { resolveMaterialThermalProps } from '../props/materialProps.js';
+import { resolveMaterialProperties } from '../props/materialProps.js';
 
 export const zeros = (n) => Array(n).fill(0);
 export const matrix = (n) => Array.from({ length: n }, () => zeros(n));
@@ -21,10 +19,10 @@ const unitVec = (v) => {
   return v.map((x) => x / n);
 };
 
-export function axesTransform3d(delta,localZDirection=null) {
+export function axesTransform3d(delta,planeNormal=null) {
   const x = unitVec(delta);
-  const ref=localZDirection??(Math.abs(x[2])<0.95?[0,0,1]:[0,1,0]);
-  if(!Array.isArray(ref)||ref.length!==3||!ref.every(Number.isFinite))throw Error('Invalid local member orientation.');
+  const ref = planeNormal??(Math.abs(x[2]) < 0.95 ? [0, 0, 1] : [0, 1, 0]);
+  if(!Array.isArray(ref)||ref.length!==3||!ref.every(Number.isFinite)||Math.hypot(...cross(ref,x))<1e-10)throw Error('Invalid local member plane normal.');
   const y = unitVec(cross(ref, x));
   const z = cross(x, y);
   const R = [x, y, z];
@@ -37,15 +35,15 @@ export function axesTransform3d(delta,localZDirection=null) {
   return { R, T };
 }
 
-export function localStiffness3d(L,EA,EIy,GJ,EIz=EIy){
-  const k=matrix(12);
-  for(const [i,j,v] of [[0,6,EA/L],[3,9,GJ/L]]){
-    k[i][i]+=v;k[j][j]+=v;k[i][j]-=v;k[j][i]-=v;
+export function localStiffness3d(L, EA, EI, GJ, bending=null, directional=null) {
+  const k = matrix(12);
+  for (const [i, j, v] of [[0, 6, EA / L], [3, 9, GJ / L]]) {
+    k[i][i] += v; k[j][j] += v; k[i][j] -= v; k[j][i] -= v;
   }
-  const planes=[[[1,5,7,11],[1,1,1,1],EIz],[[2,4,8,10],[1,-1,1,-1],EIy]];
-  for(const [idx,sign,EI] of planes){
-    const b=12*EI/L**3,c=6*EI/L**2,d=4*EI/L,e=2*EI/L;
-    const kb=[[b,c,-b,c],[c,d,-c,e],[-b,-c,b,-c],[c,e,-c,d]];
+  const planes = [[[1,5,7,11],[1,1,1,1],directional?.EIz??EI],[[2,4,8,10],[1,-1,1,-1],directional?.EIy??EI]];
+  for(const [idx,sign,D] of planes){
+    const b=12*D/L**3,c=6*D/L**2,d=4*D/L,e=2*D/L;
+    const kb=bending?taperedBendingStiffness(L,bending):[[b,c,-b,c],[c,d,-c,e],[-b,-c,b,-c],[c,e,-c,d]];
     for(let i=0;i<4;i++)for(let j=0;j<4;j++)k[idx[i]][idx[j]]+=kb[i][j]*sign[i]*sign[j];
   }
   return k;
@@ -65,24 +63,57 @@ export function localConsistentLoads(L, q, EA, strain) {
   return pl;
 }
 
+import {memberPressure} from './pressureStress.js';
 export function resolveSegmentMechanics(seg, L, settings = {}) {
   const sec = sectionForSegment(seg, settings);
-  const mass = massForSegment(seg, L, settings);
+  const mass = massForSegment(seg, seg.meta?.physicalLengthMm??L, settings);
   const meta = seg.meta || {};
-  const tOp=meta.tOperateF??(meta.tOperateC!=null?cToF(meta.tOperateC):meta.tOperate)??settings.tOperateF??(settings.tOperateC!=null?cToF(settings.tOperateC):settings.tOperate)??70;
-  const tInst=meta.tInstallF??(meta.tInstallC!=null?cToF(meta.tInstallC):meta.tInstall)??settings.tInstallF??(settings.tInstallC!=null?cToF(settings.tInstallC):settings.tInstall)??70;
-  const th = resolveMaterialThermalProps(seg.material || settings.material || 'Carbon Steel', tOp, tInst);
-  const referenceE=settings.comparisonModulusMPa;
-  const E = referenceE ?? meta.modulusMPa ?? settings.modulusMPa ?? th?.E_MPa;
+  const tOp = settings.caseOperateF ?? settings.tOperateOverrideF ?? meta.tOperate ?? settings.tOperate ?? 70;
+  const tInst = settings.caseInstallF ?? settings.tInstallOverrideF ?? meta.tInstall ?? settings.tInstall ?? 70;
+  const th = resolveMaterialProperties(seg.material || settings.defaultMaterial || 'Carbon Steel', tOp, tInst, {
+    ...meta.materialOptions,
+    rangePolicy: meta.materialRangePolicy ?? settings.materialRangePolicy ?? meta.materialOptions?.rangePolicy,
+    allowFamilyScreening:meta.allowFamilyScreening??settings.allowFamilyScreening??meta.materialOptions?.allowFamilyScreening,
+    materialCurves: meta.materialCurves ?? settings.materialCurves?.[seg.material]??meta.materialOptions?.materialCurves,
+  });
+  const supplied=v=>v!==null&&v!==undefined&&v!=='';
+  const explicitE=meta.thermalDerived&&!meta.explicitModulusOverride?settings.modulusMPa:supplied(meta.modulusMPa)?meta.modulusMPa:settings.modulusMPa;
+  const explicitStrain=meta.thermalDerived&&!meta.explicitStrainOverride?settings.thermalStrain:supplied(meta.thermalStrain)?meta.thermalStrain:settings.thermalStrain;
+  const E=settings.comparisonModulusMPa??(supplied(explicitE)?Number(explicitE):th.E_MPa);
   const poisson = Number(meta.poisson ?? settings.poisson ?? 0.3);
-  const G = Number(referenceE!=null?E/(2*(1+poisson)):meta.shearModulusMPa ?? settings.shearModulusMPa ?? (E / (2 * (1 + poisson))));
-  const strain = settings.loadCase==='MECHANICAL_ONLY'?0:(meta.thermalStrain ?? settings.thermalStrain ?? th?.thermalStrain);
-  const fitting=resolveFittingMechanics(seg,sec,settings);
-  const flex=fitting.inPlaneFlexibility;
-  if (!(E > 0) || !(G > 0) || !(flex > 0) || !Number.isFinite(strain)) {
-    throw new Error(`Invalid mechanical properties on segment ${seg.id || '?'}`);
+  const G = Number(meta.shearModulusMPa ?? settings.shearModulusMPa ?? (E / (2 * (1 + poisson))));
+  const resolvedStrain=supplied(settings.caseThermalStrain)?Number(settings.caseThermalStrain):supplied(explicitStrain)?Number(explicitStrain):th.thermalStrain;
+  const missingThermal=settings.thermalEnabled!==false&&(settings.caseThermalFactor??1)!==0&&!Number.isFinite(resolvedStrain);
+  const thermalStrain=settings.thermalEnabled===false||missingThermal||(settings.caseThermalFactor??1)===0?0:resolvedStrain*(settings.caseThermalFactor??1);
+  const pressureResult=memberPressure(seg,sec,E,poisson,settings),pressure=pressureResult.state,pressureStrain=pressure?.extensionStrain??0,strain=thermalStrain+pressureStrain;
+  const flex = Number(meta.bendingFlexibility ?? settings.bendingFlexibility ?? 1);
+  if (![E,G,flex].every(Number.isFinite) || !(E > 0) || !(G > 0) || !(flex > 0) || !Number.isFinite(poisson) || poisson<=-1 || poisson>=0.5) {
+    throw new Error(`Invalid or unavailable mechanical properties on segment ${seg.id || '?'} (material ${seg.material ?? 'Carbon Steel'}); supply elastic/shear modulus and valid stiffness properties.`);
   }
-  const pressure=resolvePressureState(seg,sec,E,poisson,settings);
-  const body=resolveBodyStiffness(seg,settings,{EA:E*sec.A*sec.factor,EIy:E*sec.I*sec.factor/fitting.outOfPlaneFlexibility,EIz:E*sec.I*sec.factor/fitting.inPlaneFlexibility,GJ:G*sec.J*sec.factor/fitting.torsionalFlexibility});
-  return { sec,E,G,strain,flex,EA:body.EA,EI:body.EIz,EIy:body.EIy,EIz:body.EIz,GJ:body.GJ,bodyStiffnessBasis:body.basis,fitting,mass,pressure, thermalBasis:{tOperateF:tOp,tInstallF:tInst,material:seg.material??settings.material??'Carbon Steel',modulusBasis:referenceE!=null?'EXPLICIT_REFERENCE_REANALYSIS':meta.modulusMPa!=null||settings.modulusMPa!=null?'EXPLICIT':th?.basis,expansionBasis:meta.thermalStrain!=null||settings.thermalStrain!=null?'EXPLICIT':th?.basis,modulusTableKey:th?.modulusTableKey,expansionTableKey:th?.expansionTableKey} };
+  const taper=sec.taper?taperFlexibility(sec.taper.start,sec.taper.end,L,E,G,sec.factor,flex):null;
+  let EA = taper?.EA??E * sec.A * sec.factor;
+  const EI = (E * sec.I * sec.factor) / flex;
+  let GJ = taper?.GJ??G * sec.J * sec.factor;
+  const df=meta.bendFactors??null;
+  let directional=null;
+  if(df){
+    const ki=df.flexibilityInPlane??flex,ko=df.flexibilityOutOfPlane??flex;
+    if(![ki,ko].every(v=>Number.isFinite(v)&&v>0)||!meta.localPlaneNormal||taper)throw Error('Directional bend flexibility requires a bend plane and positive factors on '+seg.id);
+    directional={EIz:E*sec.I*sec.factor/ki,EIy:E*sec.I*sec.factor/ko};
+  }
+  // Finite body stiffness is an explicit source input, not a surrogate for a rigid link.
+  const body=meta.componentStiffness,bodyWarnings=[];
+  if(body!=null){
+    const keys=['EA_N','EIy_Nmm2','EIz_Nmm2','GJ_Nmm2'];
+    if(taper)bodyWarnings.push('Explicit constant component stiffness cannot replace variable tapered-section stiffness; tapered mechanics retained.');
+    else if(typeof body!=='object'||keys.some(k=>body[k]!=null&&(!Number.isFinite(body[k])||body[k]<=0)))bodyWarnings.push('Invalid explicit component stiffness; nominal section mechanics retained for this calculation.');
+    else {
+      EA=body.EA_N??EA;GJ=body.GJ_Nmm2??GJ;
+      directional={EIy:body.EIy_Nmm2??directional?.EIy??EI,EIz:body.EIz_Nmm2??directional?.EIz??EI};
+    }
+  }
+  const modulusBasis=settings.comparisonModulusMPa!=null?'COMMON_REFERENCE_MODULUS':supplied(explicitE)?'USER_OVERRIDE':th.modulusBasis;
+  const expansionBasis=settings.thermalEnabled===false?'DISABLED':missingThermal?'UNAVAILABLE':supplied(explicitStrain)?'USER_OVERRIDE':th.expansionBasis;
+  const materialWarnings=th.warnings.filter(w=>!(supplied(explicitE)&&w.startsWith('Elastic modulus unavailable'))&&!((supplied(explicitStrain)&&!missingThermal||settings.thermalEnabled===false)&&w.startsWith('Differential thermal expansion unavailable')));
+  return {sec,E,G,strain,pressure,pressureStrain,thermalStrain,pressureIncomplete:pressureResult.incomplete,pressureWarnings:pressureResult.warnings,missingThermal,resolvedStrain:missingThermal?null:resolvedStrain,flex,EA,EI,GJ,directional,bending:taper?.bending??null,mass,materialWarnings:[...materialWarnings,...bodyWarnings],materialBasis:modulusBasis===expansionBasis?modulusBasis:'MIXED',modulusBasis,expansionBasis};
 }

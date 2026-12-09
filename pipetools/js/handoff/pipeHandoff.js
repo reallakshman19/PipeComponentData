@@ -1,3 +1,4 @@
+import { resolveComponentMass } from '../../../src/engine/props/componentMass.js';
 import { SPL2_DB } from '../../../spl2-bundle/js/spl2/spl2_database.js';
 import { getPipeSpanSchedules, listPipeSpanRows } from '../pipeSpan/calculate.js';
 
@@ -6,8 +7,8 @@ const BUNDLE_NPS_BY_VALUE = new Map([
 ]);
 
 const SPAN_SCHED_MAP = new Map([
-  ['40', 'Sch 40'], ['SCH 40', 'Sch 40'], ['SCH40', 'Sch 40'],
-  ['80', 'Sch 80'], ['SCH 80', 'Sch 80'], ['SCH80', 'Sch 80'],
+  ['40', 'Sch 40'], ['40S', '40S'], ['SCH 40', 'Sch 40'], ['SCH40', 'Sch 40'],
+  ['80', 'Sch 80'], ['80S', '80S'], ['SCH 80', 'Sch 80'], ['SCH80', 'Sch 80'],
   ['STD', 'STD'], ['XS', 'XS'], ['10S', '10S'],
 ]);
 
@@ -37,11 +38,13 @@ export function normalizePipeHandoff(row) {
   if (wallMm * 2 >= odMm) return fail('Selected PIPE row wall thickness exceeds pipe radius.');
 
   const scheduleRaw = String(row.schedule ?? row.scheduleOrRating ?? '').trim();
-  const materialRaw = String(row.materialFamily ?? row.material ?? 'CS').trim().toUpperCase();
-  const material = materialRaw.includes('SS') ? 'SS' : 'CS';
+  const materialRaw = String(row.material ?? row.materialFamily ?? '').trim();
+  const material = /^(CS|CARBON STEEL)/i.test(materialRaw) ? 'CS' : /^(SS|STAINLESS|AUSTENITIC|TP304|TP316)/i.test(materialRaw) ? 'SS' : null;
 
+  const dry=resolveComponentMass({id:'handoff',type:'PIPE',diameter:odMm,thickness:wallMm,meta:{catalogRowId:row.id}},[row]);
   return {
     ok: true,
+    dryWeightKgPerM:dry.massKgPerM??null,
     sourceId: String(row.id ?? `PIPE|NPS${npsNum}|${scheduleRaw || 'STD'}`),
     npsRaw: String(row.nps ?? npsNum),
     npsNum,
@@ -49,7 +52,7 @@ export function normalizePipeHandoff(row) {
     scheduleRaw: scheduleRaw || 'STD',
     odMm,
     wallMm,
-    material,
+    material, materialRaw, standard:row.standard??null, source:row.source??null, sourceRow:row.sourceRow??null,
   };
 }
 
@@ -59,7 +62,7 @@ export function toPipeSpanHandoff(row) {
 
   const spanSched = mapScheduleToPipeSpan(base.scheduleRaw);
   const catalogRows = listPipeSpanRows();
-  const exactRow = catalogRows.find((item) => Number(item.nps) === base.npsNum && item.schedule === spanSched) || null;
+  const exactRow = catalogRows.find(item => Number(item.nps)===base.npsNum && item.schedule===spanSched && item.odMm===base.odMm && item.thicknessMm===base.wallMm) || null;
   const fallbackNps = closestCatalogNps(catalogRows, base.npsNum);
   const fallbackSched = getPipeSpanSchedules(fallbackNps)[0] || 'Sch 40';
 
@@ -69,15 +72,15 @@ export function toPipeSpanHandoff(row) {
     sourceId: base.sourceId,
     exactCatalogMatch: Boolean(exactRow),
     spanPatch: {
-      nps: exactRow ? exactRow.nps : fallbackNps,
-      schedule: exactRow ? exactRow.schedule : fallbackSched,
-      material: base.material,
+      nps: base.npsNum,
+      schedule: spanSched,
+      material: base.material ?? 'UNSPECIFIED',
       customRow: {
         nps: base.npsNum,
-        schedule: exactRow?.schedule ?? base.scheduleRaw,
+        schedule: spanSched,
         odMm: base.odMm,
         thicknessMm: base.wallMm,
-        insulationMm: exactRow?.insulationMm ?? defaultInsulationMm(base.npsNum),
+        insulationMm: exactRow?.insulationMm??defaultInsulationMm(base.npsNum),
         sourceId: base.sourceId,
       },
       handoffSource: {
@@ -86,7 +89,7 @@ export function toPipeSpanHandoff(row) {
         schedule: base.scheduleRaw,
         odMm: base.odMm,
         wallMm: base.wallMm,
-        exactMatch: Boolean(exactRow),
+        dryWeightKgPerM:base.dryWeightKgPerM,exactMatch: Boolean(exactRow), material:base.materialRaw, standard:base.standard,source:base.source,sourceRow:base.sourceRow,
       },
     },
   };
@@ -100,10 +103,6 @@ export function toBundleHandoff(row) {
   const entry = SPL2_DB.pipe_schedules[npsKey];
   const schKey = matchBundleSchedule(entry?.schedules, base.scheduleRaw) ?? base.scheduleRaw;
 
-  const matKeys = Object.keys(SPL2_DB.modulus.values);
-  const matKey = base.material === 'SS'
-    ? matKeys.find((k) => k.includes('Austenitic')) ?? matKeys[0]
-    : matKeys.find((k) => k.includes('Carbon steels, C ≤')) ?? matKeys[0];
 
   return {
     ok: true,
@@ -112,9 +111,10 @@ export function toBundleHandoff(row) {
     bundlePatch: {
       nps: npsKey,
       schedule: schKey,
-      material: matKey,
+      material: base.materialRaw || null, materialRaw:base.materialRaw, sourceSchedule:base.scheduleRaw, standard:base.standard,source:base.source,sourceRow:base.sourceRow,
       odMm: base.odMm,
       wallMm: base.wallMm,
+      dryWeightKgPerM:base.dryWeightKgPerM,sectionBasis:'SELECTED_DB_RECORD',
     },
   };
 }
@@ -128,7 +128,7 @@ function matchBundleSchedule(schedules = {}, raw) {
   const keys = Object.keys(schedules);
   if (!keys.length) return null;
   const upper = String(raw ?? '').trim().toUpperCase().replace(/^SCH\s*/, '');
-  const candidates = [upper, `${upper}.0`];
+  const candidates = [upper, `${upper}.0`].filter(Boolean);
   for (const candidate of candidates) {
     const found = keys.find((k) => k.toUpperCase() === candidate);
     if (found) return found;

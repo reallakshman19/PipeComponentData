@@ -1,5 +1,6 @@
 import { solveEquipmentProjectKernel } from '../equipment/equipmentProject.js';
 import { solveProjectCases } from './projectCases.js';
+import {subtractVariation} from './distributedLoads.js';
 import { recoverMemberSections } from './memberRecovery.js';
 import { circularSection } from '../props/sectionProps.js';
 import { pressureDesignThickness } from './pressureStress.js';
@@ -19,11 +20,11 @@ function difference(a,b){
     const z=points.get(q.positionMm)??{positionMm:q.positionMm,forceN:[0,0,0],momentNmm:[0,0,0]};
     for(let i=0;i<3;i++){z.forceN[i]+=sign*q.forceN[i];z.momentNmm[i]+=sign*q.momentNmm[i];}points.set(q.positionMm,z);
   }
-  return {...x,endForces:sub(x.endForces,y.endForces),distributedLoad:sub(x.distributedLoad,y.distributedLoad),pointLoads:[...points.values()]};
+  return {...x,endForces:sub(x.endForces,y.endForces),distributedLoad:sub(x.distributedLoad,y.distributedLoad),distributedVariation:subtractVariation(x.distributedVariation,y.distributedVariation),pointLoads:[...points.values()]};
 }
 function indicesFor(e,profile,category){
   const p=profile.indices?.[category]??{};
-  const straight=e.type==='PIPE';
+  const straight=e.type==='PIPE'&&!e.bendFactors&&e.sourceType!=='ELBOW'&&e.sourceType!=='BEND';
   const keys=['axial','inPlane','outOfPlane','torsion'];
   const indices=Object.fromEntries(keys.map(k=>[k,p[k]??(straight?1:null)]));
   const missing=keys.filter(k=>!positive(indices[k]));
@@ -31,7 +32,8 @@ function indicesFor(e,profile,category){
 }
 function sectionBasis(e,profile){
   const method=profile.sectionWallBasis??'FRAME_EFFECTIVE';
-  if(method==='FRAME_EFFECTIVE')return {A:e.areaMm2,Z:e.sectionModulusMm3,wall:e.section.effectiveWall,basis:method};
+  if(e.section.taper&&method!=='FRAME_EFFECTIVE')throw Error('Alternative tapered recovery section unavailable.');
+  if(method==='FRAME_EFFECTIVE')return {A:e.areaMm2,Z:e.sectionModulusMm3,wall:e.section.effectiveWall,taper:e.section.taper,basis:method};
   if(method==='NOMINAL_MINUS_CORROSION'){
     if(!finite(profile.corrosionMm)||profile.corrosionMm<0)throw Error('Explicit corrosion required for nominal-minus-corrosion stress section.');
     const s=circularSection({od:e.section.nominalOD,wall:e.section.nominalWall,corrosion:profile.corrosionMm});
@@ -48,9 +50,9 @@ function evaluate(e,input,profile,category,allowable,pressureForceN=0){
   if(!id(profile.codeEdition))missing.push('codeEdition');
   if(!id(basis.basis)||basis.basis==='UNSPECIFIED'||(!basis.source&&e.type!=='PIPE'))missing.push('indexSource');
   if(pressureForceN===null)missing.push('pressureAxialBasis');
-  if(basis.missing.length||pressureForceN===null)return {status:'PARTIAL',stressMPa:null,ratio:null,allowableMPa:allowable??null,missing,indices:basis,section};
-  const recovery=recoverMemberSections({...input,section,indexed:{...basis.indices,axialOffsetN:pressureForceN}});
-  const peak=recovery.indexedGoverning,stressMPa=peak.indexedStressMPa,ratio=positive(allowable)?stressMPa/allowable:null;
+  if(basis.missing.length)return {status:'PARTIAL',stressMPa:null,ratio:null,allowableMPa:allowable??null,missing,indices:basis,section};
+  const recovery=recoverMemberSections({...input,section,indexed:{...basis.indices,axialOffsetN:pressureForceN??0}});
+  const peak=recovery.indexedGoverning,stressMPa=peak.indexedStressMPa,ratio=!missing.length&&positive(allowable)?stressMPa/allowable:null;
   return {status:ratio!=null&&ratio>1?'EXCEEDS':missing.length?'PARTIAL':'WITHIN_SCREEN',stressMPa,ratio,allowableMPa:allowable??null,
     positionMm:peak.positionMm+input.offsetMm,components:{axialMPa:peak.indexedAxialMPa,bendingMPa:peak.indexedBendingMPa,torsionMPa:peak.indexedTorsionMPa},
     indices:basis,section,pressureForceN,missing,source:profile.source??null,codeEdition:profile.codeEdition??null};
@@ -69,7 +71,7 @@ function getProfile(project,e,combo){
   return result;
 }
 function checkFrame(frame){
-  if(!frame||frame.status!=='CALCULATED'||frame.results?.contactConverged===false)throw Error('Complete solved load state unavailable; partial contact/load stage not used for full-load comparison.');
+  if(!frame?.results?.elementResults)throw Error('Solved member forces unavailable.');
   return frame.results.elementResults;
 }
 export function solveStressProjectKernel({geometry,project={}}={}){
@@ -86,7 +88,7 @@ export function solveStressProjectKernel({geometry,project={}}={}){
         referenceAnalyses[c.id]={modulusMPa:c.referenceModulusMPa,source:c.referenceModulusSource,frames:ref.frames,warnings:ref.warnings};
       }
       const a=checkFrame(comparisonFrames[c.caseId]),b=c.referenceCaseId?checkFrame(comparisonFrames[c.referenceCaseId]):null;
-      const category=c.category;
+      const category=c.category,complete=comparisonFrames[c.caseId]?.status==='CALCULATED'&&(!c.referenceCaseId||comparisonFrames[c.referenceCaseId]?.status==='CALCULATED');
       if(!['SUSTAINED','DISPLACEMENT','OCCASIONAL'].includes(category))throw Error('Unknown stress combination category.');
       if(category==='SUSTAINED'&&caseKinds[c.caseId]!=='SUSTAINED')throw Error('Select a sustained load state for sustained evaluation.');
       if(category==='OCCASIONAL'&&(caseKinds[c.caseId]!=='OCCASIONAL'||caseKinds[c.referenceCaseId]!=='SUSTAINED'))throw Error('Occasional evaluation needs a combined occasional state and a sustained reference.');
@@ -98,7 +100,7 @@ export function solveStressProjectKernel({geometry,project={}}={}){
           let rec;
           if(category==='SUSTAINED'){
             rec=evaluate(e,e.recoveryInput,p,'SUSTAINED',p.hotAllowableMPa,pressureForce(e));
-            if(frames[c.caseId].results.sustainedBasis){rec.sustainedBasis=frames[c.caseId].results.sustainedBasis;rec.warnings=['Frozen operating tangent redistribution, not a complete code sustained evaluation.'];if(rec.status==='WITHIN_SCREEN')rec.status='PARTIAL';}
+            if(frames[c.caseId].results.sustainedBasis){rec.sustainedBasis=frames[c.caseId].results.sustainedBasis;rec.warnings=['Requested operating tangent redistribution unavailable; independent sustained screen only.'];if(rec.status==='WITHIN_SCREEN')rec.status='PARTIAL';}
           }
           if(category==='DISPLACEMENT'){
             const input=difference(e,b[k]);
@@ -120,7 +122,7 @@ export function solveStressProjectKernel({geometry,project={}}={}){
           }
           if(pressure&&e.type==='PIPE'){
             rec.pressureDesign=finite(p.corrosionMm)&&finite(p.millTolerancePct)?pressureDesignThickness({pressureMPa:pressure.internalMPa,odMm:e.section.nominalOD,nominalWallMm:e.section.nominalWall,allowableMPa:p.hotAllowableMPa,
-              weldEfficiency:p.weldEfficiency,weldReduction:p.weldReduction,y:p.y,corrosionMm:p.corrosionMm,millTolerancePct:p.millTolerancePct}):null;
+              weldEfficiency:p.weldEfficiency,weldReduction:p.weldReduction,y:p.y,corrosionMm:p.corrosionMm,millTolerancePct:p.millTolerancePct,source:p.source}):null;
             if(!rec.pressureDesign){rec.missing=[...(rec.missing??[]),'pressureDesignInputs'];if(rec.status==='WITHIN_SCREEN')rec.status='PARTIAL';}
             else if(rec.pressureDesign.status==='PARTIAL'&&rec.status==='WITHIN_SCREEN')rec.status='PARTIAL';
           }
@@ -129,7 +131,8 @@ export function solveStressProjectKernel({geometry,project={}}={}){
               rec.warnings=[...(rec.warnings??[]),...pressure.warnings];if(rec.status==='WITHIN_SCREEN')rec.status='PARTIAL';
             }
           }
-          records[k]={...rec,sourceMemberId:e.sourceMemberId,type:e.type};
+          if(!complete){rec.ratio=null;rec.status='PARTIAL';rec.warnings=[...(rec.warnings??[]),'Partial equilibrium: numerical stress screen retained without complete utilization.'];}
+          records[k]={...rec,sourceMemberId:e.sourceMemberId,type:e.sourceType??e.type};
         }catch(err){records[k]={status:'UNDEFINED',diagnostic:err.message};}
       }
       const all=Object.values(records);

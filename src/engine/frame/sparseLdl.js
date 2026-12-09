@@ -1,3 +1,4 @@
+import {degreeQueue} from './degreeQueue.js';
 export function sparseMatrix(n) {
   return Array.from({ length: n }, () => new Map());
 }
@@ -73,18 +74,13 @@ export function solveSparseSystem(rows, rhs, free, fixed, springs, { pivotTolera
     return f / d[k];
   });
 
-  const active = new Set(free.map((_, i) => i));
+  const active = degreeQueue(a);
   const steps = [];
   let entries = a.reduce((s, r) => s + r.size, 0);
   let peak = entries;
 
   while (active.size) {
-    let p = -1;
-    let degree = Infinity;
-    for (const i of active) {
-      const count = a[i].size;
-      if (count < degree) { degree = count; p = i; if (count === 1) break; }
-    }
+    const p = active.pop();
     const pivot = a[p].get(p) ?? 0;
     if (!Number.isFinite(pivot) || pivot <= pivotTolerance) {
       throw new Error('Singular or ill-conditioned frame: check physical supports.');
@@ -103,7 +99,7 @@ export function solveSparseSystem(rows, rhs, free, fixed, springs, { pivotTolera
     }
     entries -= a[p].size;
     a[p].clear();
-    active.delete(p);
+    for(const [i] of neighbors)active.update(i);
     peak = Math.max(peak, entries);
   }
 

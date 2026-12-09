@@ -1,0 +1,29 @@
+const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num=(v,d=4)=>Number.isFinite(v)?v.toFixed(d):'—';
+const input=(attr,v)=>`<input type="number" step="any" ${attr} value="${esc(v)}">`;
+const select=(attr,items,value)=>`<select ${attr}>${items.map(([id,label])=>`<option value="${esc(id)}" ${id===value?'selected':''}>${esc(label)}</option>`).join('')}</select>`;
+export function renderDynamicInputs(n3){
+ const w=n3.wind??{},s=n3.responseSpectrum??{},points=s.points??[];
+ return `<details class="bundle-card" data-n3-section="dynamics"><summary><strong>Wind and response spectrum</strong></summary>
+ <h4>Static crossflow wind</h4><p class="muted">Enter project wind pressure and drag coefficient; direction is global. This is a cylinder crossflow model, not automatic code wind pressure or shielding.</p><div class="bundle-form-grid"><label><input type="checkbox" data-n3-wind="enabled" ${w.enabled===true?'checked':''}> Include wind</label><label>Pressure Pa ${input('data-n3-wind="pressurePa"',w.pressurePa)}</label><label>Drag coefficient ${input('data-n3-wind="dragCoefficient"',w.dragCoefficient)}</label>${['X','Y','Z'].map((k,i)=>`<label>Direction ${k} ${input('data-n3-wind-dir="'+i+'"',w.direction?.[i])}</label>`).join('')}<label>Source <input data-n3-wind="source" value="${esc(w.source)}"></label></div>
+ <h4>Directional response spectrum</h4><p class="muted">Select Response spectrum as the solver. Supply pseudo-spectral acceleration in mm/s² against period in seconds. No extrapolation; values outside the entered curve remain unavailable. SRSS and equal-damping CQC combine modal response components, not simultaneous signed load vectors.</p>
+ <div class="bundle-form-grid"><label>Direction ${select('data-n3-spectrum="axis"',[['X','X'],['Y','Y'],['Z','Z']],s.axis??'X')}</label><label>Modal combination ${select('data-n3-spectrum="method"',[['SRSS','SRSS'],['CQC','CQC']],s.method??'SRSS')}</label><label>Damping ratio (CQC) ${input('data-n3-spectrum="dampingRatio"',s.dampingRatio)}</label><label>Source / edition <input data-n3-spectrum="source" value="${esc(s.source)}"></label></div>
+ <table class="bundle-table"><thead><tr><th>Period s</th><th>Pseudo-acceleration mm/s²</th><th></th></tr></thead><tbody>${points.map((p,i)=>`<tr data-n3-spectrum-row="${i}"><td>${input('data-n3-spectrum-point="periodSec"',p.periodSec)}</td><td>${input('data-n3-spectrum-point="accelerationMmS2"',p.accelerationMmS2)}</td><td><button type="button" data-n3-spectrum-remove="${i}">Remove</button></td></tr>`).join('')}</tbody></table><button type="button" data-n3-spectrum-add>Add ordinate</button></details>`;
+}
+export function bindDynamicInputs(host,n3,actions){
+ const patch=p=>actions.updateNetwork3d?.(p),w=n3.wind??{},s=n3.responseSpectrum??{},points=s.points??[],v=el=>el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?null:Number(el.value)):el.value;
+ host.querySelectorAll('[data-n3-wind]').forEach(el=>el.addEventListener('change',()=>patch({wind:{...w,[el.dataset.n3Wind]:v(el)}})));
+ host.querySelectorAll('[data-n3-wind-dir]').forEach(el=>el.addEventListener('change',()=>{const a=Array.from({length:3},(_,i)=>w.direction?.[i]??null);a[Number(el.dataset.n3WindDir)]=v(el);patch({wind:{...w,direction:a}});}));
+ host.querySelectorAll('[data-n3-spectrum]').forEach(el=>el.addEventListener('change',()=>patch({responseSpectrum:{...s,[el.dataset.n3Spectrum]:v(el)}})));
+ host.querySelectorAll('[data-n3-spectrum-point]').forEach(el=>el.addEventListener('change',()=>{const i=Number(el.closest('[data-n3-spectrum-row]').dataset.n3SpectrumRow);patch({responseSpectrum:{...s,points:points.map((p,j)=>i===j?{...p,[el.dataset.n3SpectrumPoint]:v(el)}:p)}});}));
+ host.querySelector('[data-n3-spectrum-add]')?.addEventListener('click',()=>patch({responseSpectrum:{...s,points:[...points,{periodSec:null,accelerationMmS2:null}]}}));
+ host.querySelectorAll('[data-n3-spectrum-remove]').forEach(el=>el.addEventListener('click',()=>patch({responseSpectrum:{...s,points:points.filter((_,i)=>i!==Number(el.dataset.n3SpectrumRemove))}})));
+}
+export function renderDynamicResults(result){
+ const s=result?.spectrum;if(!s)return '';
+ const nodes=Object.entries(s.nodeDisplacement??{}),members=Object.entries(s.memberEndForce??{}),modes=s.coveredModes??[];
+ return `<h4>Directional spectrum — ${esc(s.axis??'—')} / ${esc(s.method??'—')} / ${esc(s.status)}</h4><p>Covered effective modal mass: ${num(s.effectiveMassKg)} kg (total model mass ${num(result.totalMassKg)} kg). Missing-mass correction is not applied.</p>
+ <div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Mode</th><th>Period s</th><th>Sa mm/s²</th><th>Effective kg</th></tr></thead><tbody>${modes.map(m=>`<tr><td>${m.mode}</td><td>${num(m.periodSec,6)}</td><td>${num(m.accelerationMmS2)}</td><td>${num(m.effectiveMassKg)}</td></tr>`).join('')}</tbody></table></div>
+ <h4>Absolute peak nodal relative displacements</h4><div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Node</th><th>Ux/Uy/Uz mm</th><th>Rx/Ry/Rz rad</th></tr></thead><tbody>${nodes.map(([id,v])=>`<tr><td>${esc(id)}</td><td>${v.slice(0,3).map(x=>num(x)).join(' / ')}</td><td>${v.slice(3).map(x=>num(x,7)).join(' / ')}</td></tr>`).join('')}</tbody></table></div>
+ <h4>Absolute modal member end-force components</h4><div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Member</th><th>Start force N</th><th>Start moment Nmm</th><th>End force N</th><th>End moment Nmm</th></tr></thead><tbody>${members.map(([id,r])=>`<tr><td>${esc(id)}</td>${[0,3,6,9].map(i=>`<td>${r.absoluteLocalEndForce.slice(i,i+3).map(x=>num(x)).join(' / ')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${(s.warnings??[]).map(w=>`<p class="muted">${esc(w)}</p>`).join('')}`;
+}

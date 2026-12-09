@@ -27,7 +27,11 @@ export function momentOfInertiaCm4(row) {
 }
 
 export function activeWeightBreakdown(row, input, constants,activeDensity=null) {
-  const pipe = pipeWeightNPerM(row, constants);
+  const src=input.handoffSource,requested=input.pipeWeightBasis==='CATALOG';
+  const matched=src&&Number(src.nps)===Number(row.nps)&&src.odMm===row.odMm&&src.wallMm===row.thicknessMm&&(!row.sourceId||row.sourceId===src.id)&&
+    Number.isFinite(src.dryWeightKgPerM)&&src.dryWeightKgPerM>=0;
+  const useSource=requested&&matched;
+  const pipe = useSource?src.dryWeightKgPerM*9.81:pipeWeightNPerM(row, constants);
   const insulation = insulationWeightNPerM(row, constants);
   const water = waterWeightNPerM(row, constants);
   const density=activeDensity??(input.service==='CUSTOM'?input.customFluidDensityKgM3:input.service==='WATER'?constants.waterDensityKgM3:constants.vapourDensityKgM3);
@@ -35,6 +39,9 @@ export function activeWeightBreakdown(row, input, constants,activeDensity=null) 
   return {
     fluidWeightNPerM: fluid,
     pipeWeightNPerM: pipe,
+    pipeWeightBasis:useSource?'CATALOG':'GEOMETRIC_DENSITY',
+    pipeWeightSourceId:useSource?src.id:null,
+    pipeWeightWarning:requested&&!useSource?'Exact source dry mass not applicable to the active section; configured geometric density used.':null,
     insulationWeightNPerM: insulation,
     activeInsulationWeightNPerM:input.insulation==='INSULATED'?insulation:0,
     waterWeightNPerM: water,

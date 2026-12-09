@@ -1,25 +1,30 @@
-import { circularSection as sharedCircularSection } from '../../../src/engine/props/sectionProps.js';
-import { parseNps, normalizeSchedule, resolveCatalogPipe, resolveCatalogFlange } from '../../../src/engine/props/catalogBridge.js';
 import { readFiniteNumber } from './units.js';
+import { circularSection as coreSection } from '../../../src/engine/props/sectionProps.js';
+import { resolveCatalogPipe, resolveCatalogFlange, normalizeSchedule,parseNps } from '../../../src/engine/props/catalogBridge.js';
 
 const FLANGE_OD_NPS_RATIO = Object.freeze({ 150: 1.5, 300: 1.75, 400: 1.85, 600: 2.0, 900: 2.0, 1500: 2.0, 2500: 2.25 });
 
-export const parseNpsValue=parseNps;
+export function parseNpsValue(raw) { return parseNps(raw); }
+
 export function formatNpsText(raw) {
   const text = String(raw ?? '').trim().replace(/^0\+/, '').replaceAll('+', ' ');
   return text || '—';
 }
 
-export const normalizeScheduleToken=normalizeSchedule;
+export function normalizeScheduleToken(raw = '40') {
+  return normalizeSchedule(raw);
+}
+
 export function normalizeClassRating(raw = '150#') {
   const match = /(\d+)/.exec(String(raw ?? ''));
   return match ? match[1] : '';
 }
 
-export function circularSection(input={}){
-  const sec=sharedCircularSection(input);
-  return sec?{...sec,radiusOfGyration:Math.sqrt(sec.inertia/sec.area)}:null;
+export function circularSection(input={}) {
+ const sec=coreSection(input);
+ return sec?{...sec,radiusOfGyration:Math.sqrt(sec.inertia/sec.area)}:null;
 }
+
 export function estimateFlangeRadiusIn(nps, rating) {
   const size = Math.max(parseNpsValue(nps) ?? 0, 0);
   const cls = Number(normalizeClassRating(rating) || 150);
@@ -43,19 +48,40 @@ export function resolveRackPipeProps(sizeNps, schedule = '40', options = {}) {
     }
   }
 
-  const resolved=resolveCatalogPipe(sizeNps,schedule,options);
-  const npsNum=parseNpsValue(sizeNps),schToken=normalizeScheduleToken(schedule);
-  return {...resolved,nominal_size:npsNum??0,schedule:resolved.schedule??schToken,
-    t:resolved.wallIn,Am:resolved.A??null,
-    dataSource:resolved.missing?'missing':resolved.dataSource,
-    warnings:resolved.missing?[`Pipe NPS ${formatNpsText(sizeNps)} Sch ${schToken} has no usable exact section.`]:[]};
+  const npsNum = parseNpsValue(sizeNps);
+  const schToken = normalizeScheduleToken(schedule);
+  const exact = resolveCatalogPipe(sizeNps, schedule, options);
+  if (exact.missing) {
+    return {
+      nominal_size: npsNum ?? 0, schedule: schToken, OD: null, t: null, Am: null, I: null,
+      odMm: null, wallMm: null, sourceId: null, source: null, dataSource: 'missing',
+      missing: true, warnings: [`Pipe NPS ${formatNpsText(sizeNps)} Sch ${schToken} not found in normalized PIPE DB.`],
+    };
+  }
+  return {
+    nominal_size: npsNum, schedule: exact.schedule, OD: exact.OD, t: exact.wallIn,
+    Am: exact.A, I: exact.I, odMm: exact.odMm, wallMm: exact.wallMm,
+    weightKgPerM: exact.weightKgPerM, sourceId: exact.sourceId,
+    source: exact.source??null,provenance:exact.provenance??null, dataSource: exact.dataSource, missing: false, warnings: [],
+  };
 }
 
-export function resolveRackFlangeProps(line={},options={}){
-  const r=resolveCatalogFlange({...line,allowFlangeRatioEstimate:options.allowFlangeRatioEstimate??line.allowFlangeRatioEstimate},options);
-  const estimated=r.dataSource==='ESTIMATE_B16_5_RATIO';
-  return {...r,dataSource:estimated?'ratio-estimate':r.missing?'missing':r.dataSource,
-    warnings:r.missing?[`Flange NPS ${formatNpsText(line.sizeNps)} CL ${normalizeClassRating(line.flange)} has no source-backed OD.`]:estimated?['Screening flange ratio estimate used.']:[]};
+export function resolveRackFlangeProps(line = {}, options = {}) {
+  if (line.hasFlange === false) {
+    return { flangeOdMm: 0, flgRadIn: 0, dataSource: 'none', missing: false, warnings: [] };
+  }
+  const explicitOdMm = readFiniteNumber(line.flangeOdMm);
+  if (explicitOdMm !== null && explicitOdMm > 0) {
+    return { flangeOdMm: explicitOdMm, flgRadIn: explicitOdMm / 50.8, dataSource: 'explicit', missing: false, warnings: [] };
+  }
+  const flange = resolveCatalogFlange({ ...line, allowFlangeRatioEstimate: options.allowFlangeRatioEstimate??line.allowFlangeRatioEstimate }, options);
+  const cls = normalizeClassRating(line.flange || '150#');
+  const label = `Flange NPS ${formatNpsText(line.sizeNps)} CL ${cls || '?'}`;
+  return { ...flange,
+    dataSource: flange.missing ? 'missing' : flange.dataSource === 'ESTIMATE_B16_5_RATIO' ? 'ratio-estimate' : flange.dataSource,
+    warnings: flange.missing ? [`${label} has no source-backed OD in FLANGE DB.`]
+      : flange.dataSource === 'ESTIMATE_B16_5_RATIO' ? [`${label}: screening ratio estimate used.`] : [],
+  };
 }
 
 export function listAvailablePipeNps(pipeRows = []) {

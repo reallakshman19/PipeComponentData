@@ -1,3 +1,4 @@
+import {engineeringViewScope,preserveEngineeringPanels} from './engineeringPanelState.js';
 import { COMPONENTS, DISABLED_MODULES } from './data.js';
 import { renderBundleInfo, renderBundleMain } from './bundle/bundleView.js';
 import { renderDbCoverageStrip } from './db/dbCoverage.js';
@@ -54,9 +55,9 @@ export function renderDashboards(state, actions) {
   }
   const family = currentFamily(state);
   renderDbCoverageStrip(state.dbIndex);
-  const issues = state.dbLoadIssues?.[state.filters.component] || [];
-  const warning = [...issues.map(i=>i.message), state.handoffWarning].filter(Boolean).map(w=>`<p class="warn" role="status">${esc(w)}</p>`).join('');
-  host.innerHTML = `${warning}${renderSearchStrip(state)}${componentTypeStrip(state, family)}${configStrip(state, family)}`;
+  const issues=state.catalogIssuesByFamily?.[family?.family]??[];
+  const notice=issues.length?`<div class="sd-alert-banner" role="status">Catalog incomplete: available records remain usable; source precedence may be incomplete. ${issues.map(i=>esc(i.context?.url??i.message)).join('; ')}</div>`:'';
+  host.innerHTML = `${notice}${state.handoffWarning?`<p class="warn" role="status">${esc(state.handoffWarning)}</p>`:''}${renderSearchStrip(state)}${componentTypeStrip(state, family)}${configStrip(state, family)}`;
   bindSearchStripActions(host, actions);
   document.querySelectorAll('#dashboard-zone [data-card], #db-health-chip [data-card]').forEach((button) => {
     button.addEventListener('click', () => actions.setFilter(button.dataset.group, button.dataset.card));
@@ -68,6 +69,10 @@ export function renderDashboards(state, actions) {
 }
 
 export function renderMain(state, actions) {
+  const host=document.getElementById('module-stage')??document.getElementById('table-frame');
+  return preserveEngineeringPanels(state,host,engineeringViewScope(state),()=>drawMain(state,actions));
+}
+function drawMain(state, actions) {
   if (state.activeModule === 'Pipe Span') return renderPipeSpanMain(state, actions, pipeSpanSvg);
   if (state.activeModule === 'Section Designer') return renderSectionDesignerMain(state, actions);
   if (state.activeModule === '3D Stress & Network') return renderNetwork3dMain(state, actions);
@@ -206,7 +211,7 @@ function valueForFilter(row, key) {
 }
 function itemLabel(row) { return `${row.componentType ?? row.component ?? 'Component'}${subtypeOf(row) ? ` / ${subtypeOf(row)}` : ''}`; }
 function displayValue(key, value) { return key === 'classRating' ? `CL ${value}` : key === 'nps' ? String(value).split('x').map(displayNps).join(' × ') : prettyType(value); }
-function subtypeTitle(family) { return ({ VALVE: 'Valve Type', FLANGE: 'Flange Type', FITTING: 'Fitting Type', GASKET: 'Gasket Type', LINE_BLANK: 'Blank Type', SUPPORT: 'Support Type', REDUCER: 'Reducer Type', OLET: 'Olet Type' }[family]) ?? 'Type'; }
+function subtypeTitle(family) { return ({ VALVE: 'Valve Type', FLANGE: 'Flange Type', FITTING: 'Fitting Type', GASKET: 'Gasket Type', LINE_BLANK:'Blank Type', SUPPORT: 'Support Type', REDUCER: 'Reducer Type', OLET: 'Olet Type' }[family]) ?? 'Type'; }
 function sortValues(a, b) {
   const [na, nb] = [parseNpsNumber(a), parseNpsNumber(b)];
   return Number.isFinite(na) && Number.isFinite(nb) ? na - nb : String(a).localeCompare(String(b));

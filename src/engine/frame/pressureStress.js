@@ -1,4 +1,6 @@
-import { recoverMemberSections } from './memberRecovery.js';
+import {taperPressureScreen} from './taperPressureScreen.js';
+import {recoverMemberSections} from './memberRecovery.js';
+import {straightPipePressureDesign} from '../props/pressureDesign.js';
 import { circularSection } from '../props/sectionProps.js';
 const finite=v=>typeof v==='number'&&Number.isFinite(v);
 const positive=v=>finite(v)&&v>0;
@@ -13,18 +15,15 @@ export function cylinderPressureStress({odMm,wallMm,internalMPa,externalMPa=0}={
   return {inner:at(a),outer:at(b),closedEndAxialMPa:A,closedEndForceN:A*s.area,metalAreaMm2:s.area,
     netPressureMPa:pi-po,basis:'LAME_CIRCULAR_CYLINDER'};
 }
-export function pressureDesignThickness({pressureMPa,odMm,allowableMPa,weldEfficiency,weldReduction,y,corrosionMm=0,millTolerancePct=0,nominalWallMm}={}){
-  if(![pressureMPa,corrosionMm,millTolerancePct].every(v=>finite(v)&&v>=0)||![odMm,allowableMPa,weldEfficiency,weldReduction].every(positive)||weldEfficiency>1||weldReduction>1||!finite(y)||y<0||millTolerancePct>=100)return null;
-  const product=allowableMPa*weldEfficiency*weldReduction,den=2*(product+pressureMPa*y);
-  const pressureWallMm=pressureMPa*odMm/den,requiredNominalMm=(pressureWallMm+corrosionMm)/(1-millTolerancePct/100);
-  // Equation scope check: thin-wall straight pipe, no external-pressure stability or branch reinforcement.
-  const warnings=[];
-  if(pressureWallMm>=odMm/6||pressureMPa/product>.385)warnings.push('Outside ordinary straight-pipe pressure equation applicability; special analysis required.');
-  const ratio=positive(nominalWallMm)?requiredNominalMm/nominalWallMm:null;
-  return {pressureWallMm,requiredNominalMm,nominalWallMm:nominalWallMm??null,ratio,status:warnings.length||ratio===null?'PARTIAL':ratio>1?'EXCEEDS':'WITHIN',warnings,basis:'STRAIGHT_PIPE_INTERNAL_PRESSURE_EQUATION'};
+// Compatibility alias: one pressure-design equation implementation, not two.
+export function pressureDesignThickness(input={}){
+ const {weldEfficiency,weldReduction,y,...other}=input;
+ const r=straightPipePressureDesign({...other,qualityFactor:weldEfficiency??other.qualityFactor,weldStrengthFactor:weldReduction??other.weldStrengthFactor,coefficientY:y??other.coefficientY});
+ if(r.requiredNominalMm==null)return null;
+ return {...r,pressureWallMm:r.pressureThicknessMm,ratio:r.utilization,status:r.status==='FAILED'?'EXCEEDS':r.status==='PASSED'?'WITHIN':'PARTIAL',basis:'STRAIGHT_PIPE_INTERNAL_PRESSURE_EQUATION'};
 }
 export function resolvePressureState(seg,sec,E,poisson,settings={}){
-  const p={...settings.pressure,...seg.meta?.pressure,...settings.casePressure,...settings.pressureOverrides?.[seg.meta?.sourceMemberId??seg.id],...settings.pressureOverrides?.[seg.id]};
+  const p={...settings.pressure,...seg.meta?.pressure,...settings.pressureOverrides?.[seg.meta?.sourceMemberId??seg.id],...settings.pressureOverrides?.[seg.id],...settings.casePressure};
   if(p.internalMPa==null&&p.externalMPa==null)return null;
   const mode=p.axialBasis??'UNSPECIFIED';
   if(!['UNSPECIFIED','MEMBRANE_ONLY','CLOSED_END_EXTENSION','AXIAL_INCLUDED_IN_FRAME','OPEN_END'].includes(mode))throw Error('Unknown pressure axial basis on '+seg.id);
@@ -51,7 +50,7 @@ export function resolvePressureState(seg,sec,E,poisson,settings={}){
 export function pressureAtLoadFactor(p,factor){
   if(!p)return null;
   const scale=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,k==='radiusMm'?v:v*factor]));
-  return {...p,internalMPa:p.internalMPa*factor,externalMPa:p.externalMPa*factor,axialMembraneMPa:p.axialMembraneMPa===null?null:p.axialMembraneMPa*factor,extensionStrain:p.extensionStrain*factor,
+  return {...p,internalMPa:p.internalMPa*factor,externalMPa:p.externalMPa*factor,axialMembraneMPa:p.axialMembraneMPa===null?null:p.axialMembraneMPa*factor,extensionStrain:p.extensionStrain*factor,...(finite(p.meanClosedEndAxialMPa)?{meanClosedEndAxialMPa:p.meanClosedEndAxialMPa*factor}:{}),
     stress:{...p.stress,inner:scale(p.stress.inner),outer:scale(p.stress.outer),closedEndAxialMPa:p.stress.closedEndAxialMPa*factor,closedEndForceN:p.stress.closedEndForceN*factor,netPressureMPa:p.stress.netPressureMPa*factor}};
 }
 export function pressureCombinedStress(section,load,pressure){
@@ -67,25 +66,44 @@ export function pressureCombinedStress(section,load,pressure){
   return {fibers,governing:fibers.reduce((a,b)=>a.vonMisesMPa>=b.vonMisesMPa?a:b),basis:'CIRCULAR_CYLINDER_PLUS_FRAME_AXIAL_BENDING_TORSION'};
 }
 
-/** Recover pressure-combined VM extrema at each circular surface, including
- * interior stations and point-load sides. With hoop h and radial r constant,
- * VM²=(axial-(h+r)/2)²+3(h-r)²/4+3*tau². Within each distributed-load interval
- * tau is constant. The indexed axial+bending extrema therefore supply all
- * candidate maxima, without mesh sampling along an individual member. */
+
+// Optional pressure data never stops the mechanical solve. Preserve the requested basis and diagnostic.
+export function memberPressure(seg,sec,E,poisson,settings){
+ try{
+  const requested=settings.pressure||settings.casePressure||seg.meta?.pressure||settings.pressureOverrides?.[seg.id]||settings.pressureOverrides?.[seg.meta?.sourceMemberId];
+  if(!requested)return {state:null,incomplete:false,warnings:[]};
+  if(sec.taper&&(seg.meta?.taperPressureModel??settings.taperPressureModel)!=='LOCAL_CYLINDER_SCREEN')return {state:null,incomplete:true,warnings:['Pressure extension on tapered reducer unavailable without selected local-cylinder screen; mechanical forces retained.']};
+  const original=sec.taper?taperPressureScreen(seg,sec,E,poisson,settings,cylinderPressureStress):resolvePressureState(seg,sec,E,poisson,settings);
+  const evidence=settings.pressureActionOwnership?.[seg.id]??settings.pressureActionOwnership?.[seg.meta?.sourceMemberId];
+  let resolved=original;
+  if(original&&['CLOSED_END_EXTENSION','MEMBRANE_ONLY'].includes(original.axialBasis)&&evidence){
+   if(evidence.basis==='VERIFIED_STRAIGHT_TERMINAL_ACTION'&&!sec.taper){resolved={...original,requestedAxialBasis:original.axialBasis,axialBasis:'AXIAL_INCLUDED_IN_FRAME',axialMembraneMPa:0,extensionStrain:-2*poisson*original.stress.closedEndAxialMPa/E,actionOwnership:evidence,warnings:[...original.warnings.filter(w=>!w.startsWith('Pressure membrane stress only')),'Verified terminal pressure action supplies axial force; transverse Poisson strain only.']};}
+   else resolved={...original,extensionStrain:0,axialMembraneMPa:null,actionOwnership:evidence,warnings:[...original.warnings,'Closed-end membrane or extension and connected explicit pressure actions may duplicate thrust; combined axial recovery unavailable until member ownership is specified. Explicit forces retained.']};
+  }
+  const state=pressureAtLoadFactor(resolved,settings.caseMechanicalFactor??1);
+  if(!state)return {state:null,incomplete:false,warnings:[]};
+  // A disconnected pressure circuit is not changed by actions on another circuit.
+  return {state,incomplete:state.axialMembraneMPa===null||state.externalMPa>state.internalMPa||state.axialBasis==='MEMBRANE_ONLY',warnings:state.warnings};
+ }catch(e){return {state:null,incomplete:true,warnings:[e.message+'; mechanical forces retained.']};}
+}
+
+// At each circular surface VM²=(axial-(hoop+radial)/2)² +
+// 3(hoop-radial)²/4 + 3*torsion². Within each point-load interval torsion
+// is constant; the signed indexed section extrema supply the exact candidates.
 export function recoverPressureCombined(input,section,pressure){
-  if(!pressure||pressure.axialMembraneMPa===null)return null;
-  const candidates=[];
+  if(!pressure||pressure.axialMembraneMPa===null||section.taper)return null;
+  let peak=null;
   for(const [surface,p] of [['INNER',pressure.stress.inner],['OUTER',pressure.stress.outer]]){
     const radiusFactor=2*p.radiusMm/section.nominalOD;
     const indexed={axial:1,inPlane:radiusFactor,outOfPlane:radiusFactor,torsion:radiusFactor,
       axialOffsetN:(pressure.axialMembraneMPa-(p.hoopMPa+p.radialMPa)/2)*section.A};
     const recovered=recoverMemberSections({...input,section,indexed});
-    // Indexed governing alone may differ when torsion jumps between intervals;
-    // evaluate every candidate extremum with the actual three-principal formula.
     for(const x of recovered.sections){
-      const v=pressureCombinedStress(section,x,pressure);
-      for(const fiber of v.fibers.filter(f=>f.surface===surface))candidates.push({positionMm:x.positionMm+(input.offsetMm??0),side:x.side,result:{governing:fiber,basis:v.basis}});
+      const result=pressureCombinedStress(section,x,pressure);
+      for(const fiber of result.fibers.filter(f=>f.surface===surface)){
+        if(!peak||fiber.vonMisesMPa>peak.result.governing.vonMisesMPa)peak={positionMm:x.positionMm+(input.offsetMm??0),side:x.side,result:{governing:fiber,basis:result.basis}};
+      }
     }
   }
-  return candidates.reduce((a,b)=>!a||b.result.governing.vonMisesMPa>a.result.governing.vonMisesMPa?b:a,null);
+  return peak;
 }

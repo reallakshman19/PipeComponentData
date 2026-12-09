@@ -2,25 +2,24 @@ import { SPL2_DB } from '../../../spl2-bundle/js/spl2/spl2_database.js';
 import { materialList, scheduleListForNps, sortedNpsList, unitLabels } from './bundleMath.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-const num = (v, digits = 2) => Number.isFinite(Number(v)) ? Number(v).toFixed(digits) : '—';
-const intFmt = (v) => Number.isFinite(Number(v)) ? Math.round(Number(v)).toLocaleString() : '—';
+const num = (v, digits = 2) => v!=null&&v!==''&&Number.isFinite(Number(v)) ? Number(v).toFixed(digits) : '—';
+const intFmt = (v) => v!=null&&v!==''&&Number.isFinite(Number(v)) ? Math.round(Number(v)).toLocaleString() : '—';
 const kv = (label, value, id = '') => `<div class="bundle-kv-row"><span>${esc(label)}</span><strong${id ? ` id="${esc(id)}"` : ''}>${esc(value)}</strong></div>`;
-const opts = (list, sel, labelFn = (x) => x) => ([...list,...(sel!=null&&!list.some(v=>String(v)===String(sel))?[sel]:[])]).map((v) => `<option value="${esc(v)}" ${String(v) === String(sel) ? 'selected' : ''} >${esc(list.some(x=>String(x)===String(v))?labelFn(v):String(v)+' (selected)')}</option>`).join('');
+const opts = (list, sel, labelFn = (x) => x) => [...new Set([...list,...(sel!=null&&sel!==''?[sel]:[])])].map((v) => `<option value="${esc(v)}" ${String(v) === String(sel) ? 'selected' : ''}>${esc(labelFn(v))}</option>`).join('');
 
 export function renderLoopSubView(state, solved) {
   const u = unitLabels(state.units);
   const lp = state.loop;
   const npsOpts = opts(sortedNpsList(state.pipeCatalogRows), lp.nps);
   const schOpts = opts(scheduleListForNps(lp.nps,state.pipeCatalogRows), lp.sch);
-  const matOpts = opts(materialList(), lp.mat, (m) => m.slice(0, 32));
-  return `
-    ${solved.valid?`<p class="muted">Section basis: ${esc(solved.sectionBasis??'')} ${esc(solved.sourceId??'')}</p>`:''}
-    ${(solved.warnings||[]).map(w=>`<p class="warn">${esc(w)}</p>`).join('')}<div class="bundle-grid-2">
+  const matOpts = opts([...new Set([...materialList(),lp.mat])], lp.mat, (m) => m.slice(0, 32));
+  return `<div class="bundle-grid-2">
     <section class="bundle-card">
       <div class="bundle-card-head"><h4>Loop Inputs</h4><button class="primary" type="button" id="loop_btn_run">Calculate Loop</button></div>
       <div class="bundle-form-grid">
+        <label>Calculation model<select data-loop-field="model">${opts(['FRAME_GEOMETRY','LEGACY_WORKBOOK'],lp.model??'FRAME_GEOMETRY')}</select></label>
         <label>Temperature (${esc(u.temp)})<input type="number" step="any" data-loop-field="temp" id="loop_inp_temp" value="${esc(lp.temp)}"></label>
-        <label>NPS (${esc(u.lenSm)})<select data-loop-field="nps" id="loop_inp_nps">${npsOpts}</select></label>
+        <label>Install temperature (${esc(u.temp)})<input type="number" step="any" data-loop-field="installTemp" value="${esc(lp.installTemp??state.globals.ambientTemp)}"></label><label>NPS (${esc(u.lenSm)})<select data-loop-field="nps" id="loop_inp_nps">${npsOpts}</select></label>
         <label>Schedule<select data-loop-field="sch" id="loop_inp_sch">${schOpts}</select></label>
         <label>Material<select data-loop-field="mat" id="loop_inp_mat">${matOpts}</select></label>
         <label>Allowable Stress (${esc(u.stress)})<input type="number" step="any" data-loop-field="stress" id="loop_inp_stress" value="${esc(lp.stress)}"></label>
@@ -37,12 +36,13 @@ export function renderLoopSubView(state, solved) {
     </section>
   </div>
   <section class="bundle-card">
-    <div class="bundle-card-head"><h4>Results / Output</h4>
+    <div class="bundle-card-head"><h4>Results / Output — ${solved.physical?'nominal frame':'legacy workbook'}</h4>
       <span class="bundle-status-pill ${solved.valid && solved.status === 'PASS' ? 'pass' : 'fail'}" id="loop_out_status">${esc(solved.valid ? solved.status : 'INVALID')}</span></div>
     ${solved.valid ? `<div class="bundle-kv-cols">
       <div>${kv(`Young's Modulus Ec (${u.mod})`, num(solved.ecDisplay, 2), 'loop_out_ec')}${kv(`Expansion (${u.exp})`, num(solved.expDisplay, 3), 'loop_out_exp')}${kv(`Pipe OD (${u.lenSm})`, num(solved.odDisplay, 2), 'loop_out_d')}${kv(`Wall Thickness (${u.lenSm})`, num(solved.wallDisplay, 2), 'loop_out_t')}${kv(`Moment of Inertia (${u.inertia})`, intFmt(solved.inertiaDisplay), 'loop_out_i')}${kv('In-Plane SIF (β)', num(solved.beta, 2), 'loop_out_beta')}${kv(`Total Loop Length (${u.lenLg})`, num(solved.totalLengthDisplay, 2), 'loop_out_l')}</div>
-      <div>${kv(`Net Expansion Δs (${u.lenSm})`, num(solved.netExpDisplay, 2), 'loop_out_ds')}${kv(`Reference Force Fx (${u.force})`, intFmt(solved.fxDisplay), 'loop_out_fx')}${kv(`Operating Anchor Force (${u.force})`, intFmt(solved.fhotDisplay), 'loop_out_fhot')}${kv(`Guide Force Fz (${u.force})`, intFmt(solved.fzDisplay), 'loop_out_fz')}${kv(`Stress @ Elbow A (${u.stress})`, num(solved.saDisplay, 1), 'loop_out_stress_a')}${kv(`Stress @ Elbow B (${u.stress})`, num(solved.sbDisplay, 1), 'loop_out_stress_b')}${kv(`Governing stress (${u.stress})`, num(solved.governingStressDisplay, 3), 'loop_out_governing')}${kv('Utilization', num(solved.utilization, 5), 'loop_out_utilization')}</div>
+      <div>${kv(`Net Expansion Δs (${u.lenSm})`, num(solved.netExpDisplay, 2), 'loop_out_ds')}${kv(`Anchor Force Fx (${u.force})`, intFmt(solved.fxDisplay), 'loop_out_fx')}${kv(`Hot Anchor Force (${u.force})`, intFmt(solved.fhotDisplay), 'loop_out_fhot')}${kv(`Guide Force Fz (${u.force})`, intFmt(solved.fzDisplay), 'loop_out_fz')}${kv(`${solved.physical?'Peak nominal stress':'Stress @ Elbow A'} (${u.stress})`, num(solved.saDisplay, 1), 'loop_out_stress_a')}${kv(`Stress @ Elbow B (${u.stress})`, num(solved.sbDisplay, 1), 'loop_out_stress_b')}</div>
     </div>` : `<p class="warn">${esc(solved.error)}</p>`}
+    ${(solved.warnings??[]).map(w=>`<p class="muted">${esc(w)}</p>`).join('')}
   </section>`;
 }
 
@@ -55,7 +55,7 @@ export function renderRackSubView(state, solved) {
     return `<tr data-rack-row-id="${row.id}">
       <td class="sticky-col">${idx + 1}</td>
       <td><input type="number" step="any" data-rack-field="temp" value="${esc(row.temp)}" style="width:72px"></td>
-      <td><select data-rack-field="mat" style="max-width:140px">${opts(mats, row.mat, (m) => m.slice(0, 22))}</select></td>
+      <td><select data-rack-field="mat" style="max-width:140px">${opts([...new Set([...mats,row.mat])], row.mat, (m) => m.slice(0, 22))}</select></td>
       <td><select data-rack-field="nps">${opts(npsList, row.nps)}</select></td>
       <td><select data-rack-field="sch">${opts(scheduleListForNps(row.nps,state.pipeCatalogRows), row.sch)}</select></td>
       <td>${num(out.od, 1)}</td><td>${num(out.thk, 2)}</td>
@@ -92,7 +92,8 @@ export function renderRackSubView(state, solved) {
     <div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th class="sticky-col">Line</th><th>Temp (${esc(u.temp)})</th><th>Material</th><th>NPS</th><th>Sch</th><th>OD (${esc(u.lenSm)})</th><th>Thk (${esc(u.lenSm)})</th><th>SG</th><th>Insul (${esc(u.lenSm)})</th><th>Pipe Wt (${esc(u.weight)})</th><th>Op @ Bent (${esc(u.force)})</th><th>Start (${esc(u.lenLg)})</th><th>End (${esc(u.lenLg)})</th><th>Spacing (${esc(u.lenLg)})</th><th>Bents</th><th>Loop W (${esc(u.lenLg)})</th><th>Loop D (${esc(u.lenLg)})</th><th>Guide (${esc(u.lenLg)})</th><th>Del</th></tr></thead><tbody>${matrixRows}</tbody></table></div>
   </section>
   <section class="bundle-card">
-    <div class="bundle-card-head"><h4>Table B: Anchor Loads, Forces & Span Stresses</h4><span class="bundle-status-pill ${solved.globalStatus === 'PASS' ? 'pass' : 'fail'}" id="rack_out_status">${esc(solved.globalStatus)}</span></div>
+    <div class="bundle-card-head"><h4>Table B: Frame thermal stress + empirical load/frequency estimates</h4><span class="bundle-status-pill ${solved.globalStatus === 'PASS' ? 'pass' : 'fail'}" id="rack_out_status">${esc(solved.globalStatus)}</span></div>
+    <div class="bundle-form-grid"><label>Rack allowable stress (psi)<input type="number" step="any" data-bundle-global="rackAllowableStressPsi" value="${esc(state.globals.rackAllowableStressPsi)}"></label><label>Minimum estimated frequency (Hz)<input type="number" step="any" data-bundle-global="rackMinFrequencyHz" value="${esc(state.globals.rackMinFrequencyHz)}"></label></div><p class="muted">Thermal frame uses fixed anchors and nominal straight sections. Support loads, friction, wind and frequency are legacy screening estimates, not a coupled operating solution.</p>
     <div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th class="sticky-col">Line</th><th>Dead (${esc(u.force)})</th><th>Op (${esc(u.force)})</th><th>Hydro (${esc(u.force)})</th><th>Fric/Bent (${esc(u.force)})</th><th>Fric/Anch (${esc(u.force)})</th><th>Wind (${esc(u.force)})</th><th>Δs (${esc(u.lenSm)})</th><th>Force (${esc(u.force)})</th><th>Stress (${esc(u.stress)})</th><th>Freq (Hz)</th><th>Status</th></tr></thead><tbody>${outRows}</tbody></table></div>
   </section>`;
 }
@@ -108,7 +109,7 @@ export function renderSimpSubView(state, solved) {
       <td><select data-simp-seg-field="axis">${axes.map(([val, lbl]) => `<option value="${val}" ${seg.axis === val ? 'selected' : ''}>${lbl}</option>`).join('')}</select></td>
       <td><input type="number" step="any" data-simp-seg-field="len" value="${esc(seg.len)}" style="width:82px"></td>
       <td>${solved.valid ? num(out.expDisplay, 2) : '—'}</td><td>${solved.valid ? intFmt(out.momentDisplay) : '—'}</td><td>${solved.valid ? num(out.stressDisplay, 1) : '—'}</td>
-      <td><span class="bundle-status-pill ${out.status === 'WITHIN SCREEN' ? 'pass' : 'fail'}">${esc(out.status ?? '—')}</span></td>
+      <td><span class="bundle-status-pill ${out.status === 'PASS' ? 'pass' : 'fail'}">${esc(out.status ?? '—')}</span></td>
       <td><button class="detail-icon-btn" type="button" data-simp-del="${seg.id}">✕</button></td>
     </tr>`;
   }).join('');
@@ -116,23 +117,19 @@ export function renderSimpSubView(state, solved) {
   return `<div class="bundle-grid-2">
     <section class="bundle-canvas-wrap"><div class="bundle-canvas-bar"><span>3D Isometric Routing Schematic</span><button class="detail-icon-btn" type="button" data-canvas-reset="canvas-simp-3d">Reset View</button></div><canvas id="canvas-simp-3d"></canvas></section>
     <section class="bundle-card">
-      <div class="bundle-card-head"><h4>Connected Frame — Thermal Load Case</h4><span class="bundle-status-pill ${solved.valid && solved.pass ? 'pass' : 'fail'}" id="simp_out_status">${esc(solved.valid ? solved.status : 'INVALID')}</span></div>
-      ${solved.valid ? `<div>${kv(`System OD (${u.lenSm})`, num(solved.odDisplay, 2), 'simp_out_d')}${kv(`System I (${u.inertia})`, intFmt(solved.inertiaDisplay), 'simp_out_i')}${kv(`Free thermal Δx (${u.lenSm})`, num(solved.dxDisplay, 2), 'simp_out_dx')}${kv(`Free thermal Δy (${u.lenSm})`, num(solved.dyDisplay, 2), 'simp_out_dy')}${kv(`Free thermal Δz (${u.lenSm})`, num(solved.dzDisplay, 2), 'simp_out_dz')}${kv('Nominal stress utilization', num(solved.utilization, 5), 'simp_out_u')}${kv(`Max Stress (${u.stress})`, num(solved.maxStressDisplay, 1), 'simp_out_max_se')}${kv(`Max Force (${u.force})`, intFmt(solved.maxForceDisplay), 'simp_out_max_fr')}</div>` : `<p class="warn">${esc(solved.error)}</p>`}
+      <div class="bundle-card-head"><h4>Connected Frame — nominal thermal analysis</h4><span class="bundle-status-pill ${solved.valid && solved.pass ? 'pass' : 'fail'}" id="simp_out_status">${esc(solved.valid ? solved.status : 'INVALID')}</span></div>
+      ${solved.valid?`<p>Section basis: ${esc(solved.sectionBasis)} ${esc(solved.sourceId??'')} · Actual end displacement (${esc(u.lenSm)}): ${solved.actualEndDisplacement?.map(v=>num(v,3)).join(' / ')??'—'}</p>`:''}${solved.valid ? `<div>${kv(`System OD (${u.lenSm})`, num(solved.odDisplay, 2), 'simp_out_d')}${kv(`System I (${u.inertia})`, intFmt(solved.inertiaDisplay), 'simp_out_i')}${kv(`Free thermal Δx (${u.lenSm})`, num(solved.dxDisplay, 2), 'simp_out_dx')}${kv(`Free thermal Δy (${u.lenSm})`, num(solved.dyDisplay, 2), 'simp_out_dy')}${kv(`Free thermal Δz (${u.lenSm})`, num(solved.dzDisplay, 2), 'simp_out_dz')}${kv('Flexibility Metric (U)', num(solved.flexU, 1), 'simp_out_u')}${kv(`Max Stress (${u.stress})`, num(solved.maxStressDisplay, 1), 'simp_out_max_se')}${kv(`Max Force (${u.force})`, intFmt(solved.maxForceDisplay), 'simp_out_max_fr')}</div>` : `<p class="warn">${esc(solved.error)}</p>`}
     </section>
   </div>
   <section class="bundle-card">
     <div class="bundle-card-head"><h4>3D Routing Segments</h4><div class="source-svg-tools"><button class="detail-icon-btn" type="button" id="simp_btn_add_seg">+ Add Segment</button><button class="primary" type="button" id="simp_btn_run">Analyze</button></div></div>
     <div class="bundle-inline-fields">
       <label>Temp (${esc(u.temp)})<input type="number" step="any" data-simp-field="temp" id="simp_inp_temp" value="${esc(h.temp)}"></label>
-      <label>Material<select data-simp-field="mat" id="simp_inp_mat">${opts(materialList(), h.mat, (m) => m.slice(0, 28))}</select></label>
-      <label>NPS<select data-simp-field="nps" id="simp_inp_nps">${opts(sortedNpsList(state.pipeCatalogRows), h.nps)}</select></label>
-      <label>Schedule<select data-simp-field="sch" id="simp_inp_sch">${opts(scheduleListForNps(h.nps,state.pipeCatalogRows), h.sch)}</select></label>
-      <label>Start restraint<select data-simp-field="startRestraint">${opts(['ANCHOR','FREE'],h.startRestraint??'ANCHOR')}</select></label>
-      <label>End restraint<select data-simp-field="endRestraint">${opts(['ANCHOR','FREE'],h.endRestraint??'ANCHOR')}</select></label>
-      <label>Nominal stress limit (${esc(u.stress)})<input type="number" step="any" data-simp-field="sa" id="simp_inp_sa" value="${esc(h.sa)}"></label>
+      <label>Material<select data-simp-field="mat" id="simp_inp_mat">${opts([...new Set([...materialList(),h.mat])], h.mat, (m) => m.slice(0, 28))}</select></label>
+      <label>Install temperature (${esc(u.temp)})<input type="number" step="any" data-simp-field="installTemp" value="${esc(h.installTemp??state.globals.ambientTemp)}"></label><label>Start restraint<select data-simp-field="startRestraint">${opts(['ANCHOR','FREE'],h.startRestraint??'ANCHOR')}</select></label><label>End restraint<select data-simp-field="endRestraint">${opts(['ANCHOR','FREE'],h.endRestraint??'ANCHOR')}</select></label><label>NPS<select data-simp-field="nps" id="simp_inp_nps">${opts([...new Set([...sortedNpsList(state.pipeCatalogRows),h.nps])], h.nps)}</select></label>
+      <label>Schedule<select data-simp-field="sch" id="simp_inp_sch">${opts([...new Set([...scheduleListForNps(h.nps,state.pipeCatalogRows),h.sch])], h.sch)}</select></label>
+      <label>Max Stress (${esc(u.stress)})<input type="number" step="any" data-simp-field="sa" id="simp_inp_sa" value="${esc(h.sa)}"></label>
     </div>
-    ${(solved.warnings||[]).map(w=>`<p class="warn">${esc(w)}</p>`).join('')}
-    ${solved.valid?`<p>Actual end displacement (${esc(u.lenSm)}): ${solved.actualEndDisplacement.map(x=>num(x,3)).join(' / ')}</p>`:''}
     <div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th class="sticky-col">Seg</th><th>Axis</th><th>Length (${esc(u.lenLg)})</th><th>Exp (${esc(u.lenSm)})</th><th>Moment (${esc(u.moment)})</th><th>Stress (${esc(u.stress)})</th><th>Status</th><th>Del</th></tr></thead><tbody>${legRows}</tbody></table></div>
   </section>`;
 }
@@ -180,8 +177,6 @@ export function renderConfigSubView(state) {
       <label>Friction Factor (μ)<input type="number" step="0.05" data-bundle-global="frictionFactor" id="global_inp_fric" value="${esc(g.frictionFactor)}"></label>
       <label>Design Factor<input type="number" step="0.05" data-bundle-global="designFactor" id="global_inp_sf" value="${esc(g.designFactor)}"></label>
       <label>Wind Force (${esc(u.wind)})<input type="number" step="any" data-bundle-global="windForce" id="global_inp_wind" value="${esc(g.windForce)}"></label>
-      <label>Rack allowable stress (psi)<input type="number" step="any" data-bundle-global="rackAllowableStressPsi" value="${esc(g.rackAllowableStressPsi??20000)}"></label>
-      <label>Rack minimum frequency (Hz)<input type="number" step="any" data-bundle-global="rackMinFrequencyHz" value="${esc(g.rackMinFrequencyHz??4)}"></label>
       <label>Natural Frequency Factor C<input type="number" step="0.05" data-bundle-global="freqFactorC" id="global_inp_freq_c" value="${esc(g.freqFactorC)}"></label>
     </div>
   </section>`;

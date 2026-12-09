@@ -1,3 +1,5 @@
+import {rackCatalogAssets} from '../project/rackCatalogAssets.js';
+import {sharedProjectReview,bindSharedProjectReview} from '../project/sharedProjectReview.js';
 import { loadComponentRows } from '../loaders/componentLoader.js';
 import { RACK_PRESETS } from './defaults.js';
 import { solvePipeRack } from './loopOrder.js';
@@ -39,11 +41,13 @@ export function renderSectionDesignerStrip(host, state, actions) {
       </label>
       <label class="sd-inline-lbl">Method
         <select class="seg-select" data-sd-global="methodology" data-type="string">
-          <option value="GUIDED_CANTILEVER" ${sd.globalSettings.methodology !== '2D_BUNDLE' ? 'selected' : ''}>Guided Cantilever</option>
-          <option value="2D_BUNDLE" ${sd.globalSettings.methodology === '2D_BUNDLE' ? 'selected' : ''}>2D Bundle (+Friction)</option>
+          <option value="GUIDED_CANTILEVER" ${sd.globalSettings.methodology === 'GUIDED_CANTILEVER' ? 'selected' : ''}>Guided Cantilever (legacy estimate)</option>
+          <option value="2D_BUNDLE" ${sd.globalSettings.methodology === '2D_BUNDLE' ? 'selected' : ''}>2D Bundle (legacy estimate)</option>
+          <option value="FRAME_GEOMETRY" ${sd.globalSettings.methodology === 'FRAME_GEOMETRY' ? 'selected' : ''}>Frame Geometry (nominal)</option>
         </select>
       </label>
       <label class="sd-inline-lbl">Anchor (${esc(lenU)})<input type="number" class="sd-strip-num" data-sd-global="anchorDistanceFt" data-type="unit-length" value="${esc(displayNumber(unit, 'length', sd.globalSettings.anchorDistanceFt, 1))}" /></label>
+      ${sd.globalSettings.methodology==='FRAME_GEOMETRY'? `<label class="sd-inline-lbl">Max depth (${esc(lenU)})<input type="number" min="0.1" data-sd-global="maxLoopHeightFt" data-type="unit-length" value="${esc(displayNumber(unit,'length',sd.globalSettings.maxLoopHeightFt??sd.globalSettings.anchorDistanceFt,1))}" /></label>`:''}
       <label class="sd-inline-lbl">Step (${esc(lenU)})<input type="number" step="0.1" class="sd-strip-num" data-sd-global="defaultSpacingFt" data-type="unit-length" value="${esc(displayNumber(unit, 'length', sd.globalSettings.defaultSpacingFt, 2))}" /></label>
       <label class="sd-inline-lbl">S<sub>allow</sub> (${esc(pressU)})<input type="number" class="sd-strip-num" data-sd-global="allowableStressPsi" data-type="unit-pressure" value="${esc(displayNumber(unit, 'pressure', sd.globalSettings.allowableStressPsi, 1))}" /></label>
       <label class="sd-inline-lbl">Factor
@@ -73,7 +77,7 @@ export function renderSectionDesignerMain(state, actions) {
     if (target) target.innerHTML = '<div class="sd-empty-canvas">Loading normalized PIPE &amp; FLANGE DB catalogs…</div>';
     return;
   }
-  const dbOptions = { pipeRows: state.pipeCatalogRows || [], flangeRows: state.flangeCatalogRows || [] };
+  const dbOptions = rackCatalogAssets(state,actions.rerender);
   let layoutResult = null;
   let layoutError = null;
   try {
@@ -91,13 +95,14 @@ export function renderSectionDesignerMain(state, actions) {
     : 'Configuration error';
   if (countEl) countEl.textContent = `${sd.lines.length} lines`;
   if (!target) return;
-  const validTabs = new Set(['section', 'loopPlan', 'structural3d']);
+  const validTabs = new Set(['section', 'loopPlan', 'structural3d','sharedProject']);
   const centerTab = validTabs.has(sd.ui?.centerTab) ? sd.ui.centerTab : 'section';
   const effectiveLoops = sd.loopResults ?? safeLoopResults(sd, dbOptions);
   const viewState = effectiveLoops && !sd.loopResults ? { ...sd, loopResults: effectiveLoops } : sd;
+  const review=centerTab==='sharedProject'?sharedProjectReview(state,actions,'RACK_SHARED_PROJECT'):null;
   const structRes = centerTab === 'structural3d' ? solveSectionStructural3d(sd, dbOptions) : null;
   const measureActive = centerTab === 'section' && Boolean(sd.ui?.measureMode);
-  const canvasSvg = centerTab === 'loopPlan'
+  const canvasSvg = review?review.html:centerTab === 'loopPlan'
     ? renderLoopPlanSvg(effectiveLoops, layoutResult, sd)
     : centerTab === 'structural3d'
       ? renderStructural3dStage(sd, structRes)
@@ -110,6 +115,8 @@ export function renderSectionDesignerMain(state, actions) {
     ? `<div class="sd-alert-banner" role="alert"><strong>${esc(diagStatus)}</strong><ul>${activeDiags.map((d) => `<li>${esc(d.message)}</li>`).join('')}</ul></div>`
     : '';
   const selectedFact = selectedLineFactBar(sd.selectedLineId, layoutResult);
+  const actualLine=sd.lines.find(l=>l.id===sd.selectedLineId&&l.physicalRoute);
+  const actualBanner=actualLine?'<div class="sd-alert-banner"><strong>Actual physical route: '+esc(actualLine.id)+'</strong> · '+esc(actualLine.physicalRoute.geometry?.nodes?.length??0)+' nodes / '+esc(actualLine.physicalRoute.geometry?.segments?.length??0)+' members. Structural and linked analysis use captured global route and BASE state; section/loop layout remains schematic. <button type="button" data-sd-edit-physical>Edit actual route / engineering inputs</button> <button type="button" data-sd-clear-physical>Return to schematic route</button></div>':'';
   const subBar = centerTab === 'loopPlan'
     ? renderLoopPlanBar(sd, effectiveLoops, layoutResult)
     : centerTab === 'structural3d'
@@ -130,13 +137,14 @@ export function renderSectionDesignerMain(state, actions) {
           <button type="button" role="tab" aria-selected="${centerTab === 'section'}" class="sd-center-tab ${centerTab === 'section' ? 'active' : ''}" data-sd-center-tab="section">Section View (Y-Z Plane)</button>
           <button type="button" role="tab" aria-selected="${centerTab === 'loopPlan'}" class="sd-center-tab ${centerTab === 'loopPlan' ? 'active' : ''}" data-sd-center-tab="loopPlan">Loop (Plan View)</button>
           <button type="button" role="tab" aria-selected="${centerTab === 'structural3d'}" class="sd-center-tab ${centerTab === 'structural3d' ? 'active' : ''}" data-sd-center-tab="structural3d">Structural &amp; 3D Frame</button>
+          <button type="button" role="tab" aria-selected="${centerTab==='sharedProject'}" class="sd-center-tab ${centerTab==='sharedProject'?'active':''}" data-sd-center-tab="sharedProject">Shared Project</button>
         </div>
         <span class="chip">${esc(diagStatus)}</span>
         ${selectedFact}
         <div class="sd-toolbar-tools">${measureBtn}${zoomBtns}</div>
       </div>
       ${subBar}
-      ${diagBanner}
+      ${diagBanner}${actualBanner}
       <div id="sd-canvas-stage" class="sd-canvas-stage ${measureActive ? 'measure-cursor' : ''}">${canvasSvg}</div>
       ${renderBottomSplit(viewState, layoutResult)}
     </div>
@@ -146,14 +154,16 @@ export function renderSectionDesignerMain(state, actions) {
   const workbench = target.querySelector?.('.sd-workbench');
   if (workbench) {
     bindDockEvents(workbench, sd, dbOptions, actions, layoutResult);
+    workbench.querySelector('[data-sd-edit-physical]')?.addEventListener('click',()=>{actions.updateNetwork3d({sourceMode:'sectionLine',rackInputMode:'physical',sourceRackCaseId:'BASE',displayCaseId:'BASE'});actions.setModule?.('3D Stress & Network');});
+    workbench.querySelector('[data-sd-clear-physical]')?.addEventListener('click',()=>actions.updateSectionDesigner({type:'UPDATE_LINE',id:sd.selectedLineId,key:'physicalRoute',value:null}));
     bindSectionCanvasInteractions(workbench, {
       state: sd, layoutResult, viewport,
       onDispatch: (action) => actions.updateSectionDesigner(action),
     });
-    if (centerTab === 'loopPlan') {
+    if(review){bindSharedProjectReview(workbench,review,actions);} else if (centerTab === 'loopPlan') {
       bindLoopPlanInteractions(workbench, { state: sd, viewport: loopViewport, onDispatch: (a) => actions.updateSectionDesigner(a) });
     } else if (centerTab === 'structural3d') {
-      bindStructural3dInteractions(workbench, sd, (a) => actions.updateSectionDesigner(a));
+      bindStructural3dInteractions(workbench, sd, (a) => actions.updateSectionDesigner(a),structRes,actions);
     }
   }
 }

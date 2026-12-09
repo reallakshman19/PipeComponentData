@@ -16,3 +16,5 @@ export function resetCache() {
 export function listCacheKeys() {
   return [...store.keys()];
 }
+
+export function invalidateCache(key) { store.delete(key); }

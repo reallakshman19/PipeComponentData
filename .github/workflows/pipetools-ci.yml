@@ -7,6 +7,7 @@ on:
   push:
     branches:
       - 'feature/pipetools-*'
+      - 'fix/engineering-foundation-batch-a'
       - 'revert-manual-anchors-and-add-svg-slots'
   workflow_dispatch:
 
@@ -41,6 +42,16 @@ jobs:
       - name: Run additional Pipe Span engineering tests
         run: node --test tests/ir-pipe-span.test.mjs tests/ir-pipe-span-variable.test.mjs tests/ir-pipe-span-workbench.test.mjs tests/ir-pipe-span-hand-proof.test.mjs tests/ir-pipe-span-workstation.test.mjs tests/ir-pipe-span-drawing-edit.test.mjs tests/ir-pipe-span-case-thermal.test.mjs tests/ir-pipe-span-axial-thermal.test.mjs tests/ir-pipe-span-persistent-geometry.test.mjs tests/ir-pipe-span-corrective.test.mjs tests/ir-pipe-span-fit-source.test.mjs tests/ir-pipe-span-enhancement.test.mjs tests/ir-pipe-span-design.test.mjs tests/ir-pipe-span-worker-source.test.mjs tests/ir-pipe-span-revision.test.mjs tests/ir-pipe-span-local-properties.test.mjs tests/ir-pipe-span-owner-equilibrium.test.mjs tests/ir-pipe-span-recovery-parity.test.mjs tests/ir-pipe-span-station-owner.test.mjs
 
+      - name: Run engineering foundation regression tests
+        if: ${{ !cancelled() }}
+        run: node --test tests/engineering-foundation-a.test.mjs tests/engineering-foundation-b.test.mjs tests/engineering-foundation-c.test.mjs tests/engineering-foundation-d.test.mjs tests/engineering-foundation-e.test.mjs tests/piping-distributed-mechanics.test.mjs tests/piping-physical-ownership.test.mjs tests/bundle-reconciliation.test.mjs tests/stress-project-reconciliation.test.mjs tests/engineering-project-handoff.test.mjs tests/engineering-mass-clearance-pressure.test.mjs tests/engineering-e07-e08.test.mjs
+      - name: Static workspace Chromium diagnostic (non-gating)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 4
+        run: node --experimental-websocket --test tests/static-workspace-browser.mjs
+
+
   browser-pipe-span:
     name: Pipe Span Chromium engineering interaction
     runs-on: windows-latest
@@ -60,6 +71,21 @@ jobs:
           npx playwright install chromium
       - name: Exercise actual Pipe Span browser controls and SVG
         run: node tests/pipe-span-browser.mjs
+      - name: Four-route archive and worker Chromium diagnostic (non-gating)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 6
+        run: node tests/static-route-roundtrip-browser.mjs
+      - name: Six-family shared project and worker diagnostic (non-gating)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 8
+        run: node tests/engineering-e07-e08-browser.mjs
+      - name: Actual authored project validation Chromium diagnostic (non-gating)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 8
+        run: node tests/active-project-validation-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

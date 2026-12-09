@@ -1,7 +1,7 @@
 import { runStressCalculation,cancelStressCalculation } from './stressWorkerClient.js';
 import { createCalculationRecord,stressRecordCsv,saveCalculationRecord,listCalculationRecords,loadCalculationRecord,downloadCalculationFile } from './calculationArchive.js';
 import { solveStressProjectKernel } from '../../../src/engine/frame/stressProject.js';
-import { networkEditScope } from './engineeringEditors.js';
+import {networkEditScope} from './stressScope.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=v=>Number.isFinite(v)?v.toFixed(4):'—';
 const select=(name,list,value)=>`<select data-stress-field="${esc(name)}">${list.map(([v,l])=>`<option value="${esc(v)}" ${v===value?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
@@ -13,7 +13,7 @@ const categories=['SUSTAINED','DISPLACEMENT','OCCASIONAL'];
 const keys=['axial','inPlane','outOfPlane','torsion'];
 const list=x=>x.map(v=>[v,v]);
 export function initialStressDraft(){return {enabled:false,profile:{sectionWallBasis:'FRAME_EFFECTIVE'},pressure:{axialBasis:'UNSPECIFIED'},cases:[{id:'S',kind:'SUSTAINED'},{id:'O',kind:'OPERATING'}],combinations:[{id:'SUS',category:'SUSTAINED',caseId:'S'},{id:'EXP',category:'DISPLACEMENT',caseId:'O',referenceCaseId:'S'}],memberProfiles:{},nozzles:[],loadHistory:[]};}
-export function getStressDraft(state){return state.network3d?.stressDrafts?.[networkEditScope(state)]??initialStressDraft();}
+export function getStressDraft(state){return state.network3d?.stressDrafts?.[networkEditScope(state)]??(state.network3d?.sourceMode==='editableRoute'&&Object.keys(state.network3d.portableProject?.stressDraft??{}).length?state.network3d.portableProject.stressDraft:initialStressDraft());}
 const clean=o=>Object.fromEntries(Object.entries(o??{}).filter(([,v])=>v!==null&&v!==undefined&&v!==''));
 export function buildStressProject(draft,baseSettings={}){
   const profile={...clean(draft.profile),indices:draft.profile?.indices??{}};
@@ -31,7 +31,7 @@ export function buildStressProject(draft,baseSettings={}){
     if(c.loadTerms?.length)settings.nodeLoadTerms=c.loadTerms.map(t=>({...t}));
     return {id:c.id,kind:c.kind,stageId:c.stageId,continueFromCaseId:c.continueFromCaseId||undefined,operatingReferenceCaseId:c.operatingReferenceCaseId||undefined,settings:c.kind==='HISTORY'?{}:settings};
   });
-  const connections=(draft.nozzles??[]).map(n=>({id:n.id,nodeId:n.nodeId,...(n.loadSource==='MEMBER_END'?{memberId:n.memberId,memberEnd:n.memberEnd??'START'}:{}),pointMm:[n.px,n.py,n.pz],orientation:{radial:[n.rx,n.ry,n.rz],longitudinal:[n.lx,n.ly,n.lz]},
+  const connections=(draft.nozzles??[]).map(n=>({id:n.id,nodeId:n.nodeId,...(n.loadSource==='MEMBER_END'?{loadSource:'MEMBER_END',memberId:n.memberId,memberEnd:n.memberEnd??'START'}:{}),pointMm:[n.px,n.py,n.pz],orientation:{radial:[n.rx,n.ry,n.rz],longitudinal:[n.lx,n.ly,n.lz]},
     allowables:clean(n.allowables),allowableSource:n.allowableSource,interactionMethod:n.interactionMethod??'max',
     combinations:(n.caseIds??[]).filter(Boolean).map(id=>({id,terms:[{frameCase:id}]}))}));
   return {frameSettings:{...baseSettings,...(pressure.internalMPa!=null||pressure.externalMPa!=null?{pressure}:{}),caseInstallF:draft.installF??undefined},
@@ -63,7 +63,7 @@ export function renderStressProjectPanel(state,geom,baseSettings){
     <button data-stress-action="removeNozzle" data-index="${i}">Remove connection</button></section>`).join('');
   return `<section class="bundle-card"><h4>Pressure &amp; piping stress project</h4>
     <label><input type="checkbox" data-stress-field="enabled" ${d.enabled?'checked':''}> Enable stress/load-case editor</label>
-    ${!d.enabled?'':`<p class="muted">Explicit engineering comparison. No licensed allowable or B31J factor table is supplied. Blank values remain unspecified. Independent cases, explicit scaled histories and discrete continuation cases are available. Automatic code compliance is not asserted.</p>
+    ${!d.enabled?'':`<p class="muted">Independent load cases, scaled histories and displacement-referenced continuation. Frozen operating tangent redistribution remains an independent sustained screen with warning; source-backed stress factors and allowables remain editable.</p>
     <div class="bundle-inline-fields">${field('Internal pressure (MPa)','pressure.internalMPa',pr.internalMPa)}${field('External pressure (MPa)','pressure.externalMPa',pr.externalMPa)}
     ${named('pressure.axialBasis','Pressure axial basis',list(['UNSPECIFIED','MEMBRANE_ONLY','CLOSED_END_EXTENSION','AXIAL_INCLUDED_IN_FRAME','OPEN_END']),pr.axialBasis)}
     <p class="muted">Open end: no automatic end thrust; transverse Poisson strain is included. Frame-owned axial: supply axial thrust through frame loads; transverse strain only is added. Closed end: automatic axial membrane and pressure strain; do not also add the same end thrust. Membrane only: no pressure strain solved. Enter zero explicitly for a known unpressurized side.</p>
@@ -126,7 +126,7 @@ export function bindStressProjectPanel(host,state,geom,baseSettings,actions){
     const announce=message=>actions.publishNetworkStressJob?.(scope,{message});
     if(a==='calculate'||a==='calculateLocal'){
       const jobId=actions.beginNetworkStressJob?.(scope,signature)??signature;
-      const provenance={projectId:scope.startsWith('project:')?scope.slice(8):scope,projectRevision:scope.startsWith('project:')?state.network3d?.project?.revision??null:null,createdAt:new Date().toISOString()};
+      const provenance={projectId:scope.startsWith('project:')?scope.slice(8):scope,projectRevision:scope.startsWith('project:')?state.network3d?.portableProject?.revision??null:null,createdAt:new Date().toISOString()};
       const publishResult=result=>actions.completeNetworkStressJob?.(scope,jobId,{signature,result,provenance});
       if(a==='calculateLocal'){cancelStressCalculation();try{publishResult(solveStressProjectKernel({geometry:geom,project}));}catch(e){publishResult({status:'UNDEFINED',warnings:[e.message],results:{}});}return;}
       runStressCalculation(geom,project).then(publishResult,e=>actions.failNetworkStressJob?.(scope,jobId,e.message+' Use local calculation if worker unavailable.'));return;

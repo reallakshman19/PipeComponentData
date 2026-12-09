@@ -1,4 +1,5 @@
 import { createDiagnostic, SEVERITY } from './ruleEngine.js';
+import {modelRestraint} from '../engine/frame/supportPresets.js';
 
 export const isFiniteNum = (v) => typeof v === 'number' && Number.isFinite(v);
 export const isPos = (v) => isFiniteNum(v) && v > 0;
@@ -96,12 +97,11 @@ export function checkSpatialModelPrereqs(geometry = {}, settings = {}) {
 
   const hasRestraint = nodes.some((n) => {
     const o = settings.nodeOverrides?.[n.id] || {};
-    const r={...(n.restraint==='ANCHOR'?Object.fromEntries(['x','y','z','rx','ry','rz'].map(k=>[k,true])):{}),...n.meta?.sketcherSupport?.restraint,...o.restraint};
+    const r={...modelRestraint(n),...o.restraint};
     const sp = { ...n.meta?.springs, ...o.springs };
-    const contact=o.contact??n.meta?.contact;
-    return Object.values(r).some(v=>v===true)||Object.values(sp).some(v=>isPos(v))||Boolean(contact&&contact.enabled!==false)||(o.contacts??n.meta?.contacts??[]).some(c=>c.enabled!==false)||Object.values({...n.meta?.movement,...o.movement}).some(isFiniteNum);
+    return Object.values(r).some((v) => v === true) || Object.values(sp).some((v) => isPos(v)) || Boolean((o.contact??n.meta?.contact)&& (o.contact??n.meta?.contact).enabled!==false) || Boolean((o.contacts??n.meta?.contacts??[]).some(c=>c.enabled!==false)) || Boolean(settings.contacts?.some(c=>c.nodeId===n.id&&c.enabled!==false)) || Object.values({...n.meta?.movement,...o.movement}).some(isFiniteNum);
   });
-  if (!hasRestraint) {
+  if (!hasRestraint && !settings.constraints?.length) {
     diags.push(createDiagnostic({
       code: 'UNRESTRAINED_MECHANISM',
       severity: SEVERITY.ERROR,

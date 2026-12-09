@@ -42,12 +42,11 @@ export function createInitialBundleState(settings = {}) {
     },
     rackRows: [createRackRow({ units, mat })],
     simpHeader: {
-      startRestraint:'ANCHOR',endRestraint:'ANCHOR',
       temp: isSI ? 104.4 : 220,
       nps: '10',
       sch: 'STD',
       mat,
-      sa: isSI ? 206.8 : 30000,
+      sa: isSI ? 206.8 : 30000,startRestraint:'ANCHOR',endRestraint:'ANCHOR',
     },
     simpSegments: [
       createSimpSegment('X', isSI ? 3.048 : 10),
@@ -65,7 +64,7 @@ export function createRackRow(opts = {}) {
   return {
     id: nextRackId++,
     temp: isSI ? 104.4 : 220,
-    mat,
+    mat,sectionRef:opts.sectionRef??null,
     nps: opts.nps ?? '10',
     sch: opts.sch ?? 'STD',
     sg: 1.0,
@@ -102,8 +101,8 @@ export function toggleBundleUnits(state, nextUnits) {
 
   const loop = {
     ...state.loop,
-    temp: convertValue(state.loop.temp, 'temp', toSI, 1),
     ...(state.loop.installTemp!=null?{installTemp:convertValue(state.loop.installTemp,'temp',toSI)}:{}),
+    temp: convertValue(state.loop.temp, 'temp', toSI, 1),
     stress: convertValue(state.loop.stress, 'stress', toSI, toSI ? 1 : 0),
     s: convertValue(state.loop.s, 'lenLg', toSI, toSI ? 3 : 1),
     g: convertValue(state.loop.g, 'lenLg', toSI, toSI ? 3 : 1),
@@ -113,6 +112,7 @@ export function toggleBundleUnits(state, nextUnits) {
 
   const rackRows = state.rackRows.map((row) => ({
     ...row,
+    ...(row.installTemp!=null?{installTemp:convertValue(row.installTemp,'temp',toSI)}:{}),
     temp: convertValue(row.temp, 'temp', toSI, 1),
     insul: convertValue(row.insul, 'lenSm', toSI, 1),
     startAnch: convertValue(row.startAnch, 'lenLg', toSI, toSI ? 3 : 1),
@@ -125,6 +125,7 @@ export function toggleBundleUnits(state, nextUnits) {
 
   const simpHeader = {
     ...state.simpHeader,
+    ...(state.simpHeader.installTemp!=null?{installTemp:convertValue(state.simpHeader.installTemp,'temp',toSI)}:{}),
     temp: convertValue(state.simpHeader.temp, 'temp', toSI, 1),
     sa: convertValue(state.simpHeader.sa, 'stress', toSI, toSI ? 1 : 0),
   };
@@ -140,18 +141,36 @@ export function toggleBundleUnits(state, nextUnits) {
 export function hydrateBundleFromHandoff(state, handoff) {
   if (!handoff?.ok || !handoff.bundlePatch) return state;
   const { nps, schedule, material } = handoff.bundlePatch;
+  const sectionRef={...handoff.bundlePatch,id:handoff.sourceId};
+  const update=row=>({...row,nps,sch:schedule,mat:material??row.mat,sectionRef,materialLink:material?null:row.materialLink,materialProps:material?null:row.materialProps,handoffMaterialWarning:material?null:'Selected database pipe has no material designation; receiving calculator material selection retained.'});
   const rackRows = state.rackRows.length
-    ? state.rackRows.map((row, idx) => idx === 0 ? { ...row, nps, sch: schedule, mat: material } : row)
-    : [createRackRow({ units: state.units, nps, sch: schedule, mat: material })];
+    ? state.rackRows.map((row, idx) => idx === 0 ? update(row) : row)
+    : [update(createRackRow({ units: state.units, mat:state.loop.mat }))];
   return {
     ...state,
-    loop: { ...state.loop, nps, sch: schedule, mat: material },
-    simpHeader: { ...state.simpHeader, nps, sch: schedule, mat: material },
+    loop: update(state.loop),
+    simpHeader: update(state.simpHeader),
     rackRows,
-    handoffSource: { id: handoff.sourceId, nps, schedule, odMm: handoff.bundlePatch.odMm, wallMm: handoff.bundlePatch.wallMm },
+    handoffSource: sectionRef,
   };
 }
 
 function round(value, digits) {
   return Number.isFinite(value) ? Number(value.toFixed(digits)) : value;
+}
+
+export function reconcileBundleIds(state={}){
+ nextRackId=1+Math.max(0,...(state.rackRows??[]).map(r=>Number.isFinite(Number(r.id))?Number(r.id):0));
+ nextSimpId=1+Math.max(0,...(state.simpSegments??[]).map(r=>Number.isFinite(Number(r.id))?Number(r.id):0));
+}
+export function applyBundleDefaults(state,settings,patch={}){
+ const next=toggleBundleUnits(state,settings.bundleUnits);
+ const changed=patch.bundleDefaults??{};
+ const units=next.units;
+ const globals={...next.globals};
+ const types={insulationDensity:'dens',ambientTemp:'temp',windForce:'wind'};
+ for(const key of Object.keys(changed))if(Object.hasOwn(settings.bundleDefaults,key)){
+  const value=settings.bundleDefaults[key];globals[key]=units==='Imperial'&&types[key]?convertValue(value,types[key],false):value;
+ }
+ return {...next,globals};
 }

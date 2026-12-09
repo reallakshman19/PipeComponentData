@@ -15,28 +15,19 @@ export const RACK_MODULUS_TABLES = Object.freeze(
 );
 
 export function normalizeMaterialName(material = '') {
-  return normalizeMaterialKey(material) || '';
+  return normalizeMaterialKey(material) ?? '';
 }
 
 export function resolveRackMaterialProps(line = {}) {
-  const expOv = line.expansionInPer100ft ?? line.materialProps?.expansionInPer100ft;
-  const modOv = line.modulusPsi ?? line.materialProps?.modulusPsi;
-  if (expOv != null && modOv != null && Number.isFinite(Number(expOv)) && Number.isFinite(Number(modOv)) && Number(modOv) > 0) {
-    return {
-      material: String(line.material || 'explicit'), expansionInPer100ft: Number(expOv),
-      expansionInPerFt: Number(expOv) / 100, modulusPsi: Number(modOv), warnings: [], missing: false, dataSource: 'explicit',
-    };
-  }
-  const key = normalizeMaterialName(line.material);
-  if (!key) {
-    return { material: String(line.material || ''), expansionInPer100ft: null, expansionInPerFt: null, modulusPsi: null, warnings: [`Material '${line.material}' missing from ASME B31.3 table.`], missing: true, dataSource: 'missing' };
-  }
-  const res = resolveMaterialThermalProps(key, line.tOperate ?? 70, line.tInstall ?? 70);
-  if (!res) return { material: key, missing: true, warnings: ['Invalid temperature.'], dataSource: 'missing' };
-  return {
-    material: res.materialKey, expansionInPer100ft: res.expansionInPer100ft,
-    expansionInPerFt: res.expansionInPer100ft / 100, modulusPsi: res.E_psi, warnings: [], missing: false, dataSource: res.basis, modulusTableKey: res.modulusTableKey, expansionTableKey: res.expansionTableKey,
-  };
+  const res = resolveMaterialThermalProps(line.material, line.tOperate ?? 70, line.tInstall ?? 70, {
+    rangePolicy: line.materialRangePolicy, materialCurves: line.materialCurves,allowFamilyScreening:line.allowFamilyScreening,referenceModulusPsi:line.referenceModulusPsi,
+    modulusPsi: line.modulusPsi ?? line.materialProps?.modulusPsi,
+    expansionInPer100ft: line.expansionInPer100ft ?? line.materialProps?.expansionInPer100ft,
+  });
+  if (!res) return { material: String(line.material ?? ''), missing: true, warnings: ['Material properties unavailable. Enter explicit data.'], dataSource: 'missing' };
+  return { material: res.requestedMaterial, expansionInPer100ft: res.expansionInPer100ft,
+    expansionInPerFt: res.expansionInPer100ft / 100, modulusPsi: res.E_psi,
+    warnings: res.warnings, missing: false, modulusTableKey:res.modulusTableKey,expansionTableKey:res.expansionTableKey,dataSource: res.basis === 'USER_OVERRIDE' ? 'explicit' : res.basis === 'USER_CURVES' ? 'user-curves' : res.basis };
 }
 
 export { interpolateCurve, normalizeMaterialKey };

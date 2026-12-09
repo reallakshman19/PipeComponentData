@@ -1,3 +1,9 @@
+import {rackLineCaseSpec} from '../../../src/engine/rack/caseSelection.js';
+import {SUPPORT_PRESETS} from '../../../src/engine/frame/supportPresets.js';
+import {rackScheduleRows,rackScheduleCsv} from '../../../src/engine/frame/staticResults.js';
+import {renderRackCaseInputs,bindRackCaseInputs} from './rackCaseInputs.js';
+import {supportExtremaCsv} from '../../../src/engine/frame/supportExtrema.js';
+import {engineeringOutput,renderEngineeringOutput,bindEngineeringOutput} from '../network3d/engineeringOutput.js';
 import { createDefaultEngine } from '../../../src/engine/index.js';
 import { verifyEquilibrium } from '../../../src/validation/index.js';
 import { escapeSvgText, isUnsafeSvg, svgEl } from '../svg/safe.js';
@@ -27,7 +33,10 @@ export function renderStructural3dToolbar(sd, structRes) {
   const resMax = structRes?.residualMetrics?.freeResidualMax ?? 0;
   return `<div class="sd-loop-bar">
     <span class="chip">3D Euler-Bernoulli FEA</span>
+    <span class="chip">Flange envelope: ${Number.isFinite(r.envelope?.requiredCenteredWidthMm)?r.envelope.requiredCenteredWidthMm.toFixed(0)+' mm':'—'}</span>
     ${bayChips}
+    ${bays.map((b,i)=>['start','end'].map(end=>`<label>${esc(b.id)} ${end} <select data-rack-end="${end}" data-rack-end-index="${i}"><option value="">Legacy anchor</option>${SUPPORT_PRESETS.map(p=>`<option ${b[end+'Preset']===p?'selected':''}>${p}</option>`).join('')}</select></label>`).join('')).join('')}<span class="muted">Adjacent bays share one node; explicit end restraints replace legacy assumptions.</span>
+    ${bays.map((b,i)=>`<label class="sd-inline-lbl">${esc(b.id)} support stations (ft from bay start)<input data-rack-stations="${i}" value="${esc(Array.isArray(b.supportStationsFt)?(b.supportStationsFt.length?b.supportStationsFt.join(', '):'none'):'')}" placeholder="Legacy generated" title="Comma-separated offsets; type none for no interior supports" /></label>`).join('')}<span class="muted">Use actual support offsets; blank retains legacy generation, none removes interior supports.</span>
     <button type="button" class="sd-mini-btn" data-sd-action="add-bay">+ Bay</button>
     <div class="sd-loop-editor">
       <span class="sd-loop-meta">Total Mass: <strong>${esc(massTxt)}</strong> · Vertical Reaction ΣR<sub>z</sub>: <strong>${esc(fzTxt)}</strong> · Max Free Residual: <strong>${resMax.toExponential(2)}</strong></span>
@@ -35,6 +44,7 @@ export function renderStructural3dToolbar(sd, structRes) {
   </div>`;
 }
 
+function selectedEngineering(sd,structRes){const r=structRes?.results??{},id=sd.lines?.find(l=>l.id===sd.selectedLineId)?.id??sd.lines?.[0]?.id,geometry=r.geometries?.[id],calculation=r.caseSet?.lineCalculations?.[id];const frames=calculation?Object.fromEntries(Object.entries(calculation.results.cases).filter(([,c])=>c.frame).map(([id,c])=>[id,c.frame])):r.frameResults?.[id]?{BASE:r.frameResults[id]}:{};return {id,geometry,calculation,frame:r.frameResults?.[id],output:engineeringOutput(geometry,frames,(r.baseSettings?.nozzleDefinitions??[]).filter(d=>d.lineId==null||d.lineId===id),calculation)};}
 export function renderStructural3dStage(sd, structRes) {
   const r = structRes?.results || {};
   const geoms = r.geometries || {};
@@ -60,7 +70,7 @@ export function renderStructural3dStage(sd, structRes) {
   const vb = `${minX - padX} ${minY - padY} ${spanX + padX * 2} ${spanY + padY * 2}`;
   const u = Math.max(80, spanX * 0.014);
 
-  const stressAllow = Number(sd.globalSettings?.allowableStressPsi ?? 20000) * 0.00689476;
+  const stressAllow = Number(sd.globalSettings?.allowableStressPsi) * 0.00689476;
   const segParts = [];
   const nodeParts = [];
 
@@ -76,10 +86,10 @@ export function renderStructural3dStage(sd, structRes) {
       if (!a || !b) continue;
       const [x1, y1] = proj(a.x, a.y, a.z);
       const [x2, y2] = proj(b.x, b.y, b.z);
-      const st = elRes[seg.id]?.nominalMaxEquivalentStressMPa ?? 0;
-      const ratio = stressAllow > 0 ? st / stressAllow : 0;
-      const color = ratio >= 1 ? '#ef4444' : ratio >= 0.75 ? '#f59e0b' : isSel ? '#38bdf8' : '#10b981';
-      segParts.push(`<g data-struct-line="${escapeSvgText(lineId)}" style="cursor:pointer"><title>${escapeSvgText(`${lineId} ${seg.id} | Max VM Stress: ${st.toFixed(1)} MPa (${(ratio * 100).toFixed(0)}%) | Eq OK: ${eq.passed}`)}</title>${svgEl('line', { x1, y1, x2, y2, stroke: color, 'stroke-width': isSel ? 3.2 : 2, 'vector-effect': 'non-scaling-stroke' })}</g>`);
+      const st=elRes[seg.id]?.nominalMaxEquivalentStressMPa??null;
+      const ratio=Number.isFinite(st)&&stressAllow>0&&fRes?.results?.thermalLoadBasis!=='MECHANICAL_ONLY_MISSING_THERMAL'?st/stressAllow:null;
+      const color = ratio===null?'#64748b':ratio >= 1 ? '#ef4444' : ratio >= 0.75 ? '#f59e0b' : isSel ? '#38bdf8' : '#10b981';
+      segParts.push(`<g data-struct-line="${escapeSvgText(lineId)}" style="cursor:pointer"><title>${escapeSvgText(`${lineId} ${seg.id} | Max VM Stress: ${st===null?'unavailable':st.toFixed(1)+' MPa'+(ratio===null?' (utilization unavailable)':' ('+(ratio*100).toFixed(0)+'%)')} | Eq OK: ${eq.passed}`)}</title>${svgEl('line', { x1, y1, x2, y2, stroke: color, 'stroke-width': isSel ? 3.2 : 2, 'vector-effect': 'non-scaling-stroke' })}</g>`);
     }
     for (const n of (model.nodes || [])) {
       if (n.restraint === 'FREE') continue;
@@ -92,27 +102,40 @@ export function renderStructural3dStage(sd, structRes) {
   const svg = `<svg id="sd-structural-svg" class="sd-section-svg" viewBox="${vb}" role="img" aria-label="3D Structural Frame Stress Map">${segParts.join('')}${nodeParts.join('')}</svg>`;
   if (isUnsafeSvg(svg)) return '<div class="sd-empty-canvas">Unsafe SVG blocked.</div>';
 
-  const supRows = Object.values(r.supportGroups || {}).slice(0, 12).map((g) => `<tr>
+  const supRows = Object.values(r.supportGroups || {}).map((g) => `<tr>
     <td class="mono sky">${esc(g.id)}</td><td class="mono">${Math.round(g.stationMm)}</td><td class="mono">${Math.round(g.elevationMm)}</td>
-    <td class="mono">${g.forceN.map((v) => v.toFixed(0)).join(' / ')}</td>
-    <td class="mono">${g.momentNmm.map((v) => (v / 1000).toFixed(0)).join(' / ')}</td>
+    <td class="mono">${(g.pipeOnRackForceN??g.forceN.map(v=>-v)).map((v) => v.toFixed(0)).join(' / ')}</td>
+    <td class="mono">${(g.pipeOnRackMomentNmm??g.momentNmm.map(v=>-v)).map((v) => (v / 1000).toFixed(0)).join(' / ')}</td>
   </tr>`).join('');
 
-  const clrRows = (r.clearancePairs || []).slice(0, 10).map((c) => {
-    const low = c.minimumClearanceMm < c.requestedClearanceMm;
-    return `<tr><td class="mono">${esc(c.a)} ↔ ${esc(c.b)}</td><td class="mono ${low ? 'fail' : 'ok'}">${c.minimumClearanceMm.toFixed(0)} mm</td><td class="mono">${c.requestedClearanceMm} mm</td></tr>`;
+  const caseRows=Object.values(r.caseSet?.cases??{}).flatMap(c=>Object.entries(c.lineSummary).map(([id,l])=>`<tr><td>${esc(c.id)}</td><td>${esc(id)}</td><td>${esc(l.status)}</td><td>${Number.isFinite(l.massKg)?l.massKg.toFixed(1):'—'}</td><td>${Number.isFinite(l.peakNominalStressMPa)?l.peakNominalStressMPa.toFixed(2):'—'}</td><td>${Number.isFinite(l.firstFrequencyHz)?l.firstFrequencyHz.toFixed(3):'—'}</td></tr>`)).join('');
+  const envelopeRows=Object.values(r.caseSet?.supportEnvelope??{}).map(g=>`<tr><td>${esc(g.id)}</td><td>${g.force.map(v=>v?esc(v.value.toFixed(1)+' ('+v.caseId+')'):'—').join(' / ')}</td><td>${g.moment.map(v=>v?esc((v.value/1000).toFixed(1)+' ('+v.caseId+')'):'—').join(' / ')}</td></tr>`).join('');
+  const signedRows=(r.signedSupportExtrema??[]).flatMap(g=>Object.entries(g.axes).flatMap(([axis,v])=>['min','max'].flatMap(k=>{const e=v[k];return e?[`<tr><td>${esc(g.id)}</td><td>${axis} ${k}</td><td>${e.value.toFixed(3)}</td><td>${esc(e.case.caseId)}</td><td>${e.case.forceN.map(x=>x.toFixed(2)).join(' / ')}</td><td>${e.case.momentNmm.map(x=>x.toFixed(2)).join(' / ')}</td></tr>`]:[];}))).join('');
+  const caseClearanceRows=(r.caseSet?.clearanceEnvelope??[]).map(p=>`<tr><td>${esc(p.a)} / ${esc(p.b)}</td><td>${esc(p.caseId)}</td><td>${p.minimumClearanceMm.toFixed(2)}</td></tr>`).join('');
+  const clrRows = (r.clearancePairs || []).map((c) => {
+    const low=Number.isFinite(c.minimumClearanceMm)&&c.minimumClearanceMm<c.requestedClearanceMm;
+    return `<tr><td class="mono">${esc(c.a)} ↔ ${esc(c.b)}</td><td class="mono ${low ? 'fail' : 'ok'}">${Number.isFinite(c.minimumClearanceMm)?c.minimumClearanceMm.toFixed(1)+' mm':'—'}</td><td>${esc(c.governingState??'—')}</td><td class="mono">${c.requestedClearanceMm} mm</td></tr>`;
   }).join('');
 
   return `<div class="sd-struct-split">
     <div class="sd-struct-canvas">${svg}</div>
-    <div class="sd-struct-tables">
-      <div class="sd-struct-card"><h5>Steel Bent Reactions (Datum X=0)</h5><table class="sd-table"><thead><tr><th>Group</th><th>Sta(mm)</th><th>El(mm)</th><th>Fx / Fy / Fz (N)</th><th>Mx / My / Mz (N·m)</th></tr></thead><tbody>${supRows}</tbody></table></div>
-      <div class="sd-struct-card"><h5>3D Static Pipe Clearances</h5><table class="sd-table"><thead><tr><th>Pair</th><th>Min Clear</th><th>Req Clear</th></tr></thead><tbody>${clrRows}</tbody></table></div>
+    <div class="sd-struct-tables">${renderRackCaseInputs(sd)}${renderEngineeringOutput(selectedEngineering(sd,structRes).output)}
+      <div class="sd-struct-card"><h5>Pipe-on-rack loads (moments about each bent centreline)</h5><button type="button" data-rack-download-schedule>Export signed load schedule CSV</button><table class="sd-table"><thead><tr><th>Group</th><th>Sta(mm)</th><th>El(mm)</th><th>Fx / Fy / Fz (N)</th><th>Mx / My / Mz (N·m)</th></tr></thead><tbody>${supRows}</tbody></table></div>
+      ${caseRows?`<div class="sd-struct-card"><h5>Rack load cases</h5><table class="sd-table"><thead><tr><th>Case</th><th>Line</th><th>Status</th><th>Mass kg</th><th>Nominal MPa</th><th>First Hz</th></tr></thead><tbody>${caseRows}</tbody></table></div><div class="sd-struct-card"><h5>Component-wise governing support loads (case)</h5><table class="sd-table"><thead><tr><th>Group</th><th>Fx/Fy/Fz N</th><th>Mx/My/Mz Nm</th></tr></thead><tbody>${envelopeRows}</tbody></table></div>`:''}
+      ${signedRows?`<details class="sd-struct-card"><summary>Signed rack extrema — actual simultaneous case vectors</summary><button type="button" data-rack-extrema-export>Export extrema CSV</button><div class="bundle-table-scroll"><table class="sd-table"><thead><tr><th>Group</th><th>Axis</th><th>Value N/Nmm</th><th>Case</th><th>Force N</th><th>Moment Nmm</th></tr></thead><tbody>${signedRows}</tbody></table></div></details>`:''}
+      ${caseClearanceRows?`<div class="sd-struct-card"><h5>Governing case clearance</h5><table class="sd-table"><thead><tr><th>Pair</th><th>Case</th><th>Gap mm</th></tr></thead><tbody>${caseClearanceRows}</tbody></table></div>`:''}
+      <div class="sd-struct-card"><h5>Static / displaced pipe clearance</h5><table class="sd-table"><thead><tr><th>Pair</th><th>Min Clear</th><th>State</th><th>Req Clear</th></tr></thead><tbody>${clrRows}</tbody></table></div>
     </div>
   </div>`;
 }
 
-export function bindStructural3dInteractions(root, sd, onDispatch) {
+export function bindStructural3dInteractions(root, sd, onDispatch,structRes,actions) {
+  root.querySelectorAll('[data-rack-end]').forEach(el=>el.addEventListener('change',()=>{const g=sd.globalSettings??{},bays=g.bays?.length?g.bays:[{id:'B1',spanFt:g.anchorDistanceFt??200,centerFraction:.5}],i=Number(el.dataset.rackEndIndex),key=el.dataset.rackEnd+'Preset';onDispatch({type:'UPDATE_GLOBAL',key:'bays',value:bays.map((b,j)=>{if(j!==i)return b;const v={...b};if(el.value)v[key]=el.value;else delete v[key];return v;})});}));
+  root.querySelectorAll('[data-rack-stations]').forEach(el=>el.addEventListener('change',()=>{const g=sd.globalSettings??{},bays=g.bays?.length?g.bays:[{id:'B1',spanFt:g.anchorDistanceFt??200,centerFraction:.5}],i=Number(el.dataset.rackStations),raw=el.value.trim();const next=bays.map((b,j)=>{if(j!==i)return b;const v={...b};if(!raw)delete v.supportStationsFt;else v.supportStationsFt=raw.toLowerCase()==='none'?[]:raw.split(/[,\s]+/).map(x=>x.trim()===''?NaN:Number(x));return v;});onDispatch({type:'UPDATE_GLOBAL',key:'bays',value:next});}));
+  root.querySelector('[data-rack-download-schedule]')?.addEventListener('click',()=>{const csv=rackScheduleCsv(rackScheduleRows({...structRes?.results,status:structRes?.status}));const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='rack-support-loads.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+  root.querySelector('[data-rack-extrema-export]')?.addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([supportExtremaCsv(structRes?.results?.signedSupportExtrema)],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='rack-support-extrema.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+  bindEngineeringOutput(root,()=>{const {id,geometry,output,calculation,frame}=selectedEngineering(sd,structRes);return {details:{workspace:'PIPE_RACK',sourceId:id,selectedCaseId:'BASE',geometry,inputs:{project:sd,baseSettings:structRes?.results?.baseSettings},result:calculation??frame,warnings:structRes?.warnings??[]},output,projectSpec:rackLineCaseSpec({...sd,globalSettings:{...sd.globalSettings,frameSettings:structRes?.results?.baseSettings}},id,geometry)};},actions);
+  bindRackCaseInputs(root,sd,onDispatch);
   root.querySelector('[data-sd-action="add-bay"]')?.addEventListener('click', () => onDispatch({ type: 'ADD_BAY' }));
   root.querySelectorAll('[data-sd-bay-span]').forEach((inp) => inp.addEventListener('change', () => {
     onDispatch({ type: 'UPDATE_BAY', index: Number(inp.dataset.sdBaySpan), spanFt: Number(inp.value) });

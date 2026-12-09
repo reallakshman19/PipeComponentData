@@ -79,7 +79,10 @@ function renderLineEditor(line, npsOptions, pipeRows, unit, tempUnit) {
     <label>NPS${npsSelect}</label>
     <label>Schedule<select data-sd-line-field="${esc(line.id)}" data-field="schedule">${effectiveSchs.map((s) => `<option value="${esc(s)}" ${String(s) === String(line.schedule) ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></label>
     <label>Service<select data-sd-line-field="${esc(line.id)}" data-field="service">${SERVICE_OPTIONS.map((s) => `<option value="${esc(s)}" ${s === line.service ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></label>
-    <label>Material<select data-sd-line-field="${esc(line.id)}" data-field="material">${MATERIAL_OPTIONS.map((m) => `<option value="${esc(m.value)}" ${m.value === line.material ? 'selected' : ''}>${esc(m.label)}</option>`).join('')}</select></label>
+    <label>Material<input list="sd-material-families" data-sd-line-field="${esc(line.id)}" data-field="material" value="${esc(line.material)}" /><datalist id="sd-material-families">${MATERIAL_OPTIONS.map(m => `<option value="${esc(m.value)}">${esc(m.label)}</option>`).join('')}</datalist></label>
+    <label>E override (psi)<input type="number" min="0" placeholder="Material table" data-sd-line-field="${esc(line.id)}" data-field="modulusPsi" data-type="nullable-number" value="${esc(line.modulusPsi ?? '')}" /></label>
+    <label>Expansion override (in/100 ft)<input type="number" step="0.01" placeholder="Differential expansion" data-sd-line-field="${esc(line.id)}" data-field="expansionInPer100ft" data-type="nullable-number" value="${esc(line.expansionInPer100ft ?? '')}" /></label>
+    <label>Outside table range<select data-sd-line-field="${esc(line.id)}" data-field="materialRangePolicy"><option value="endpoint" ${line.materialRangePolicy !== 'unavailable' ? 'selected' : ''}>Endpoint estimate + warning</option><option value="unavailable" ${line.materialRangePolicy === 'unavailable' ? 'selected' : ''}>Use explicit data only</option></select></label>
     <label>T<sub>op</sub> (${esc(tempUnit)})<input type="number" data-sd-line-field="${esc(line.id)}" data-field="tOperate" data-type="unit-temp" value="${esc(displayNumber(unit, 'temp', line.tOperate, 1))}" /></label>
     <label>T<sub>inst</sub> (${esc(tempUnit)})<input type="number" data-sd-line-field="${esc(line.id)}" data-field="tInstall" data-type="unit-temp" value="${esc(displayNumber(unit, 'temp', line.tInstall ?? 70, 1))}" /></label>
     <label>Insul (mm)<input type="number" min="0" data-sd-line-field="${esc(line.id)}" data-field="insulationThk" data-type="number" value="${esc(line.insulationThk || 0)}" /></label>
@@ -118,6 +121,8 @@ function renderMiscConfig(state, struct, clearance) {
         <option value="envelope" ${struct.spacingMethod === 'envelope' ? 'selected' : ''}>Envelope</option>
       </select>
     </div>
+    <label>Rack support preset <select data-sd-global="supportPreset" data-type="string">${['VERTICAL','GUIDE_X','GUIDE_Y','GUIDE_Z','PIN','ANCHOR','FREE'].map(k=>`<option ${k===(state.globalSettings.supportPreset??'VERTICAL')?'selected':''}>${k}</option>`).join('')}</select></label>
+    <label class="sd-chk"><input type="checkbox" data-sd-global="useCatalogPipeWeight" data-type="bool" ${state.globalSettings.useCatalogPipeWeight ? 'checked' : ''} />Use exact catalog dry pipe weight (kg/m) in 3D static analysis</label>
     <label class="sd-chk"><input type="checkbox" data-sd-global="allowFlangeRatioEstimate" data-type="bool" ${state.globalSettings.allowFlangeRatioEstimate ? 'checked' : ''} />Use B16.5 ratio est. if DB missing</label>
   </div>`;
 }

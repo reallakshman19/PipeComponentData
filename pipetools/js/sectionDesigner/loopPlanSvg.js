@@ -40,7 +40,7 @@ export function buildLoopPlanScene(loopResults, sectionLayout = null, sdState = 
     const dim = res.dimensions || {};
     const W_ft = Math.max(0.5, numeric(dim.W_ft, 2.5));
     const H_ft = Math.max(0, numeric(dim.H_ft, 0));
-    const L_req_ft = Math.max(0, numeric(dim.L_req_ft, 0));
+    const L_req_ft = Number.isFinite(dim.L_req_ft)?Math.max(0,dim.L_req_ft):null;
     const G1_ft = Math.max(0, numeric(dim.G1_ft, 0));
     const G2_ft = Math.max(0, numeric(dim.G2_ft, 0));
     const dirSign = src.loopDir === 'South' ? 1 : -1;
@@ -59,7 +59,7 @@ export function buildLoopPlanScene(loopResults, sectionLayout = null, sdState = 
       nestingPosition: res.nestingPosition ?? idx + 1,
       W_ft,
       H_ft,
-      L_req_ft,
+      geometryUnresolved:!Number.isFinite(dim.H_ft),L_req_ft,
       G1_ft,
       G2_ft,
       isOverridden: Boolean(dim.isOverridden),
@@ -189,7 +189,7 @@ function buildTrackSvg(t, scene, selectedId, u, placedApex, placedLegs, tagY) {
   const sy = t.baseY * yScale;
   const ay = t.apexY * yScale;
   const tagSlotY = tagY ?? sy;
-  const strokeColor = t.isUnderRequired || overWide ? '#ef4444' : t.color;
+  const strokeColor = t.geometryUnresolved?'#f59e0b':t.isUnderRequired || overWide ? '#ef4444' : t.color;
   const path = `M ${-halfAnchor} ${sy} L ${-drawHalfW} ${sy} L ${-drawHalfW} ${ay} L ${drawHalfW} ${ay} L ${drawHalfW} ${sy} L ${halfAnchor} ${sy}`;
   const parts = [];
 
@@ -204,7 +204,7 @@ function buildTrackSvg(t, scene, selectedId, u, placedApex, placedLegs, tagY) {
     'stroke-linejoin': 'round',
     'vector-effect': 'non-scaling-stroke',
   };
-  if (t.isUnderRequired) pathAttrs['stroke-dasharray'] = '6 3';
+  if (t.isUnderRequired||t.geometryUnresolved) pathAttrs['stroke-dasharray'] = '6 3';
   parts.push(svgEl('path', pathAttrs));
 
   [-halfAnchor, halfAnchor].forEach((ax) => {
@@ -232,7 +232,7 @@ function buildTrackSvg(t, scene, selectedId, u, placedApex, placedLegs, tagY) {
   parts.push(svgEl('text', { x: tagLeft + idW / 2, y: tagSlotY + u * 0.2, fill: isSel ? '#fef08a' : '#e2e8f0', 'font-size': u * 0.6, 'font-weight': 700, 'text-anchor': 'middle' }, escapeSvgText(idLabel)));
 
   const lenU = getUnitLabel(unit, 'length');
-  const wStr = `${t.id} W=${displayNumber(unit, 'length', t.W_ft, 2)}${lenU}${t.isOverridden ? '*' : ''}`;
+  const wStr = `${t.id} ${t.geometryUnresolved?'H unavailable · ':''}W=${displayNumber(unit, 'length', t.W_ft, 2)}${lenU}${t.isOverridden ? '*' : ''}`;
   let wY = ay + t.dirSign * u * 1.1;
   while (placedApex.some((p) => Math.abs(p - wY) < u * 1.45)) wY += t.dirSign * u * 1.48;
   placedApex.push(wY);
@@ -257,6 +257,6 @@ function buildTrackSvg(t, scene, selectedId, u, placedApex, placedLegs, tagY) {
     </g>`);
   }
 
-  const tip = `${t.id}: ${t.sizeNps}" ${t.service} | Tier ${t.tier} (+${(t.elevMm / 1000).toFixed(2)}m) | X=${Math.round(t.xMm)}mm | W=${displayNumber(unit, 'length', t.W_ft, 2)}${lenU} H=${displayNumber(unit, 'length', t.H_ft, 2)}${lenU} Lreq=${displayNumber(unit, 'length', t.L_req_ft, 2)}${lenU} G1=${displayNumber(unit, 'length', t.G1_ft, 2)}${lenU} G2=${displayNumber(unit, 'length', t.G2_ft, 2)}${lenU}`;
+  const tip = `${t.id}: ${t.sizeNps}" ${t.service} | Tier ${t.tier} (+${(t.elevMm / 1000).toFixed(2)}m) | X=${Math.round(t.xMm)}mm | W=${displayNumber(unit, 'length', t.W_ft, 2)}${lenU} H=${t.geometryUnresolved?'unavailable':displayNumber(unit, 'length', t.H_ft, 2)+lenU} Lreq=${displayNumber(unit, 'length', t.L_req_ft, 2)}${lenU} G1=${displayNumber(unit, 'length', t.G1_ft, 2)}${lenU} G2=${displayNumber(unit, 'length', t.G2_ft, 2)}${lenU}`;
   return `<g class="sd-loop-track" data-loop-line-id="${escapeSvgText(t.id)}" style="cursor:pointer"><title>${escapeSvgText(tip)}</title>${parts.join('')}</g>`;
 }
