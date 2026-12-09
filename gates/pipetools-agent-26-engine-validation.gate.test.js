@@ -78,8 +78,10 @@ test('Agent 26: Sparse vs dense 3D FEA parity, branch routing, multi-bay rack, a
   const brRes = engine.runSolver('branch-screening', SAMPLE_BRANCH_TEE);
   assert.ok(brRes.results.junctionNodeIds.includes('TEE1'));
 
+  // Preserve the original explicit comparison basis; density is a benchmark input, not a solver fallback.
+  const benchmarkLines=RACK_PRESETS.sixLine.lines.map(line=>({...line,densityKgM3:7850}));
   const multiBay = engine.runSolver('rack-project-loads', {
-    lines: RACK_PRESETS.sixLine.lines,
+    lines: benchmarkLines,
     globalSettings: { ...RACK_PRESETS.sixLine.globalSettings, bays: [{ id: 'B1', spanFt: 120 }, { id: 'B2', spanFt: 160 }] },
     structuralSettings: RACK_PRESETS.sixLine.structuralSettings,
   }, { assets: dbOptions });
@@ -88,7 +90,7 @@ test('Agent 26: Sparse vs dense 3D FEA parity, branch routing, multi-bay rack, a
   assert.ok(Object.keys(multiBay.results.supportGroups).length >= 2);
   assert.ok(multiBay.results.clearancePairs.length >= 10);
 
-  const sdState = { lines: RACK_PRESETS.sixLine.lines, globalSettings: RACK_PRESETS.sixLine.globalSettings, structuralSettings: RACK_PRESETS.sixLine.structuralSettings, selectedLineId: 'L1' };
+  const sdState = { lines: benchmarkLines, globalSettings: RACK_PRESETS.sixLine.globalSettings, structuralSettings: RACK_PRESETS.sixLine.structuralSettings, selectedLineId: 'L1' };
   const s3d = solveSectionStructural3d(sdState, dbOptions);
   assert.equal(s3d.status, 'CALCULATED');
   assert.equal(buildLoopSyncFromSectionLine(sdState.lines[0], sdState, true).linkedLineId, 'L1');
