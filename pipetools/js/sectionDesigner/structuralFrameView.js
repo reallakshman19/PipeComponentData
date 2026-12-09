@@ -33,7 +33,7 @@ export function renderStructural3dToolbar(sd, structRes) {
   const fzTxt = Array.isArray(r.totalSupportForceN) ? `${r.totalSupportForceN[2].toFixed(0)} N` : '—';
   const resMax = structRes?.residualMetrics?.freeResidualMax ?? 0;
   return `<div class="sd-loop-bar">
-    <label>Analysis method <select data-rack-static-method>${staticMethodOptions(sd.globalSettings?.frameSettings?.staticAnalysisMethod)}</select></label><p class="muted">${staticMethodDescription(sd.globalSettings?.frameSettings?.staticAnalysisMethod)}</p>
+    <label>Analysis method <select data-rack-static-method>${staticMethodOptions(sd.globalSettings?.frameSettings?.staticAnalysisMethod)}</select></label><p class="muted">${staticMethodDescription(sd.globalSettings?.frameSettings?.staticAnalysisMethod)}${Object.keys(r.frameResults??{}).length?' · Solved lines: '+esc([...new Set(Object.values(r.frameResults).map(f=>f.methodId))].join(' / ')):''}</p>
     <span class="chip">Flange envelope: ${Number.isFinite(r.envelope?.requiredCenteredWidthMm)?r.envelope.requiredCenteredWidthMm.toFixed(0)+' mm':'—'}</span>
     ${bayChips}
     ${bays.map((b,i)=>['start','end'].map(end=>`<label>${esc(b.id)} ${end} <select data-rack-end="${end}" data-rack-end-index="${i}"><option value="">Legacy anchor</option>${SUPPORT_PRESETS.map(p=>`<option ${b[end+'Preset']===p?'selected':''}>${p}</option>`).join('')}</select></label>`).join('')).join('')}<span class="muted">Adjacent bays share one node; explicit end restraints replace legacy assumptions.</span>

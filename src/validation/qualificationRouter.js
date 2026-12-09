@@ -58,7 +58,7 @@ export function classifyGeometryApplicability(geometry = {}) {
   }
 
   const pts = nodes.map((n) => (Array.isArray(n.pos) ? n.pos : [Number(n.x || 0), Number(n.y || 0), Number(n.z || 0)]));
-  const byId=new Map(nodes.map((n,i)=>[n.id,pts[i]])),adj=new Map(nodes.map(n=>[n.id,[]]));
+  const adj=new Map(nodes.map(n=>[n.id,[]]));
   let edges=0,invalidEdges=0,arcCount=0;
   for(const s of segments){const a=s.startNodeId??s.startNode,b=s.endNodeId??s.endNode;if(!adj.has(a)||!adj.has(b)||a===b){invalidEdges++;continue;}edges++;adj.get(a).push(b);adj.get(b).push(a);
    const arc=s.meta?.arc;if(arc&&Array.isArray(arc.centerMm)&&arc.centerMm.length===3&&arc.centerMm.every(Number.isFinite)){arcCount++;if(geometry.unit==='mm')pts.push(arc.centerMm);}

@@ -7,12 +7,12 @@
 | PR | #31 (draft) |
 | Branch | feat/ued-r02-common-engineering |
 | Base commit | 6e9de9e3e7330028288466fd85c1d2057c077a03 |
-| Current HEAD | 9b1602f + C1 method integration candidate |
+| Current HEAD | 3c75f2b + C1 static-policy trace successor |
 | PR status | IN_PROGRESS |
 | Current stage | 5 — R02-C1 common analysis method |
 | Last completed stage | 3 — B1 validated |
 | Engineering | Common member and bounded fitting resolution integrated; wider source expansion pending |
-| Validation | B2 390/390 native; browser factor source assertion failed; C1 candidate pending |
+| Validation | 3c75f2b native 405/405, 48/48 consumer dispatch; isolated 99/99 topology/policy; actual browser pending; 3 DB failures |
 | Current blocker | None for engineering progress; advisory: unrelated DB manifest regression on advanced Main |
 | Exact next action | Verify actual C1 consumer dispatch, browser Auto and B2 source display; then C2 |
 ### Handover in 60 seconds
@@ -25,14 +25,15 @@ Unify section, material, elastic, thermal and mass basis before numerical assemb
 | R02-A historical/call path audit | Critical | DONE | 1 | Drive audit, 12 topology probes |
 | R02-B1 material/section/mass | Critical | VALIDATED | 3 | exact a471042 all 4 workflows and actual logs |
 | R02-B2 fitting rule | Critical | IMPLEMENTED | 4 | 9/9 native; 390/390 regression; actual browser pending |
-| R02-C/D/E/F | High | NOT_STARTED | 1 | agreed R02 roadmap |
+| R02-C1 analysis method | High | IMPLEMENTED | 5 | 48/48 actual consumer dispatch; 99/99 isolated assertions |
+| R02-C2/D/E/F | High | NOT_STARTED | 5 | agreed R02 roadmap |
 ## 3. Engineering Item Register
 | ID | Type | Severity | Status | Summary | Current PR? |
 |---|---|---|---|---|---|
 | ISS-001 | defect | Critical | VALIDATED | Common known mass policy; actual B1 benchmarks | yes |
 | ISS-002 | defect | Critical | VALIDATED | Shared bounded material/section/pressure member resolver | yes |
 | ISS-003 | defect | Critical | IMPLEMENTED | Shared bounded fitting factors and stress recovery; 9/9 native | yes |
-| ISS-004 | defect | High | ACCEPTED | Classifier omits physical method | yes C |
+| ISS-004 | defect | High | IMPLEMENTED | Common Auto/explicit/inherited dispatch verified across four consumers | yes |
 | RISK-001 | risk | High | INVESTIGATING | Legacy FEA assumptions and test expectations | yes |
 | RISK-002 | risk | High | ACCEPTED | PR11 has 72 divergent files; PR29 separate data | no |
 | QST-001 | question | High | DEFERRED | Authorized grade and edition source data availability | E |
@@ -57,3 +58,5 @@ Stage 4 follow-up: 36bca063 first fitting candidate extended to preserve missing
 Stage 4 native evidence: tested production head 005a2922357bd0a15d6d210616a6d21cf1484b34, https://github.com/reallakshman19/PipeComponentData/actions/runs/48316346976/job/148346673408 . All 390/390 engineering and 9/9 new B2 cases. Prior 36bca063 389/389 and 8/8. Analytical elbow 100 mm OD, 5 mm wall, R150 mm, 100000 Nmm pure in-plane end moment, E200000 MPa: h=.332409972299169, k=4.96375, i_i=1.8755406440937974, i_o=1.562950536744831; nominal VM 2.961883209619454 MPa, intensified 5.555132342700275 MPa, tip rotation .0003464088397790055 rad. Falsifiers: actual two solver same rule + closed form, k-only changes compliance, SIF-only leaves forces/motion unchanged, unknown pressure/angle/attachment/plane cannot invent factors, JSON replay restores same intensified stress, k-only no SIF remains unavailable. Native workflow fails three unrelated DB Phase 13 cases 59–61 in 225/228 group; same in Node 20/22 CI (https://github.com/reallakshman19/PipeComponentData/actions/runs/48316346996). Main advanced to ab32baf011cda3fba94f80a7882dfbea7e781350; compare original base shows new valves-ball-expanded.json and manifest +5 lines. No database files in B2 diff. Existing manifest expected list/count stale (34 vs 33). Not a fitting regression; no unrelated edits. Browser pending at receipt. B2 incremental production changes 13 files +147/-61 incl tests/report. Next R02-C1 one analysis intent policy with 48 checks; R02-C2 common execution coordinator 36 performance +6 races; wider material/fitting sources and immutable snapshots remain R02-E/F. No merge.
 
 Stage 5: B2 actual Windows failed line 49 source display assertion despite numerical export passing. Scope inspector test to actual visible property cells and wait for render; do not treat green wrapper as pass. C1 common analysisMethod.js owns explicit/Auto/inherited selection, static dispatch and actual Network registry routing; legacy unspecified method remains reference, user-configurable Auto in all three editable surfaces, linked owner inherited. Classifier adds connectivity/cycles/arc count, physical method eligibility, narrows 2D advisory for disconnected/cyclic/curved routes. Auto is linear-static; unsupported physics warnings, no hidden FEA/nonlinear. 12 actual scenarios × 4 consumers, three additional policy tests, real Windows Auto worker/export checks registered. New project legacy default unchanged deliberately for archive/UI compatibility; Auto explicitly suggested, no silent switch. Native/browser pending; Main DB manifest issue unchanged. No merge.
+
+Stage 5 native evidence: 3c75f2b09e92c52aa0377fb215371266504116b7 actual 405/405 engineering (12 four-consumer tests = 48 method dispatch checks; 3 topology/policy tests), https://github.com/reallakshman19/PipeComponentData/actions/runs/48319001425/job/148356066311 ; isolated retrieved production classifier and policy 99/99 across 12 topology cases and four intent variants. Critical: auto routes physical, linked respects owner, explicit archived reference retains reference; general: cycles/disconnected/arcs recognized, advanced unsupported physics advisory only. Main DB Phase13 3 inherited failures remain. Follow-up explicitly labels resolved static fallback for unrecognized stored advanced method, keeps Network advanced choice, exposes actual solved rack line methods and recommendation in UI, fourth policy negative test. Existing defaults unchanged; actual browser pending. Do not imply full support stability assessment in classifier; actual solver determines equilibrium. No nonlinear work, no merge. R02-C2 next.
