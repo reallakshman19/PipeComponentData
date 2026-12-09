@@ -1,4 +1,5 @@
 import {resolveMassInputs,massInputIssues} from './massInputBasis.js';
+import {memberSourceProperty} from './engineeringData.js';
 import { integrate01,taperedSectionAt,frustumAreaMean,frustumBoreMean } from '../frame/taperedMember.js';
 import {quadraticVariation} from '../frame/distributedLoads.js';
 import { readFinite } from '../../validation/preSolveChecks.js';
@@ -74,6 +75,7 @@ export function massForSegment(seg = {}, lengthMm, settings = {}) {
   }
 
   const inputBasis=resolveMassInputs(meta,settings);
+  if(inputBasis.density.value===null){const source=memberSourceProperty(seg,settings,'density');if(source)inputBasis.density={value:source.value,basis:'DECLARED_EXACT_SOURCE',source};}
   // Known applied mass only: unknown density is not a steel-density estimate.
   // The user may supply a project or member density through existing Properties.
   const density = inputBasis.density.value ?? 0;

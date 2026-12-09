@@ -7,12 +7,12 @@
 | PR | #31 (draft) |
 | Branch | feat/ued-r02-common-engineering |
 | Base commit | 6e9de9e3e7330028288466fd85c1d2057c077a03 |
-| Current HEAD | 3ca0c02 + R02-D active-render candidate |
+| Current HEAD | 1b1989b + E1 source registry successor |
 | PR status | IN_PROGRESS |
-| Current stage | 7 — R02-D workstation rendering |
+| Current stage | 8 — R02-E1 engineering data authority |
 | Last completed stage | 6 — C2 validated matrix/lifecycle/consumer UI |
 | Engineering | Common member and bounded fitting resolution integrated; wider source expansion pending |
-| Validation | 3ca0c02 4/4 workflows, 410/410 engineering, 36/36 execution, 6/6 lifecycle, 3/3 consumer UI; E08 immediate cache test timeout corrected, D pending |
+| Validation | 1b1989b 413/413 native, all workflows green, E08 worker fixed; D paired benchmark timeout; E1 pending |
 | Current blocker | None for engineering progress; advisory: unrelated DB manifest regression on advanced Main |
 | Exact next action | Verify final native and actual 36-run/6 lifecycle/3 consumer UI Windows benchmark; then R02-D |
 ### Handover in 60 seconds
@@ -74,3 +74,5 @@ Stage 6 latest native evidence: exact 0b662e57ffaf017d8f0c62b709048e4248fd8618, 
 Stage 7: 3ca0c02 exact C2 verified four workflows, native 232/232,109/109,26/26,380/380,410/410; actual Windows 36 execution cases, six lifecycle, three other consumer UI PASS; E08 diagnostic timed out because restart immediately reused completed small revision and test only awaited callback. Correct test for immediate cached return (no altered numerical assertions). C2 measured cold worker 676.8 ms vs 30.5 ms foreground 10 members/1 case; 1000/10 cases foreground 3197.5 ms, Auto worker 3966.5 ms, worker startup/transfer real overhead. D active sections only, paginated searchable component/node tree, result tables and editable route pages, view-only state/scroll/search/disclosure preservation, delegated SVG selection and iterative bounds. Full source geometry/engineering solve/export unchanged. 50-row configurable view default, 25/50/100/200 choices; no data truncation. Browser matrix and native tests follow; no performance claim until measured. No merge.
 
 Stage 7 follow-up: stable SVG DOM retained on tab-only physical-key/frame/view-equivalent renders; regenerate on physical/view/case/selection changes. Shared datalist endpoint source avoids per-member replicated thousand-node selects in paged large editable routes. Warning rows paginated and disclosure/scroll per tab restored. Native 3 paging/active-section/large-editor tests and actual paired 60 baseline+60 candidate Chromium view matrix registered against exact 3ca0c02. Tests use real worker result, full export and signed reaction, 3 widths ×4 sizes ×5 tabs; compare DOM rows/elements and measured tab latency; test off-page search and page selection. No performance target claim until logs. Existing diagnostic immediate cache-hit fix retains assertions. No new gate or mock.
+
+Stage 8: exact D 1b1989b native 413/413, 4/4 workflows, actual E08 restart both widths and C2/non-FEA workstation passed. Paired D benchmark timed out waiting for export in baseline, no paired performance claim. Added actual geometry readiness, catalog loading wait and exact failure context. E1 versioned material source registry, exact identity incl spec edition/form/condition, source declarations and property locator, canonical units, temperature/null/thickness checks, explicit reference expansion; unchanged legacy source inventory. Shared material resolver consumes exact E/exp, G/nu and mass density with existing explicit override precedence; no fabricated grade values. User-authorized JSON registry project import in Network Properties, embedded frameSettings for portable project; source trace in results. Basic allowable/strength stored only; not automatically code stress. 22 native tests registered incl actual two-kernel gravity/thermal benchmark and 14 malformed controls. No new published standard dataset or grade claims. D/E1 final native/browser pending; no merge.
