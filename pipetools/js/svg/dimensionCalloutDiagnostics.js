@@ -15,7 +15,7 @@ export function renderDimensionCalloutDiagnostics(row, symbol, container, callou
   clearDimensionCalloutDiagnostics(canvas);
   const model = buildDimensionCalloutDiagnosticModel(row, symbol, callouts, options);
   const panel = legacyOverlay || document.createElement('details');
-  panel.className = `source-data-overlay dimension-diagnostics ${model.missing.length ? 'has-missing' : 'complete'}`;
+  panel.className = `source-data-overlay dimension-diagnostics ${model.missing.length || model.missingActive.length || model.warnings.length ? 'has-missing' : 'complete'}`;
   panel.dataset.dimensionDiagnostics = 'true';
   panel.dataset.collapsedByDefault = 'true';
   panel.open = options.openDiagnostics !== undefined ? options.openDiagnostics === true : loadSpecsHudOpen();
@@ -37,7 +37,9 @@ export function clearDimensionCalloutDiagnostics(scope = document) {
 }
 
 export function buildDimensionCalloutDiagnosticModel(row = {}, symbol = {}, callouts = [], options = {}) {
-  const properties = componentPropertyFacts(row).filter(f=>f.value != null);
+  const allProperties = componentPropertyFacts(row);
+  const properties = allProperties.filter(f=>f.available);
+  const missingActive = allProperties.filter(f=>!f.available&&f.applicability!=='ALTERNATIVE');
   const facts = factMap(properties);
   const nativePaths = new Set();
   const required = symbol.referenceOnly?[]:requiredCalloutLabels(symbol);
@@ -82,6 +84,9 @@ export function buildDimensionCalloutDiagnosticModel(row = {}, symbol = {}, call
     missing,
     warnings,
     totalFacts: properties.length,
+    missingActive: missingActive.map(f=>({label:f.label,path:f.path,source:propertyTitle(f)})),
+    availableActiveDimensions: properties.filter(f=>f.category==='dimension'&&f.applicability!=='ALTERNATIVE').length,
+    mappedActiveDimensions: properties.filter(f=>f.category==='dimension'&&f.applicability!=='ALTERNATIVE'&&(nativePaths.has(f.path)||renderedPaths.has(f.path))).length,
     mappedFactCount: properties.filter(f=>nativePaths.has(f.path)).length,
     dbOnlyCount: properties.filter(f=>!nativePaths.has(f.path)&&!renderedPaths.has(f.path)).length,
     renderedCount: callouts.length,
@@ -132,11 +137,13 @@ function diagnosticHtml(model) {
   const missing = model.missing.length
     ? `<div class="dimension-diagnostics-missing"><b>Source dimensions unavailable</b>${model.missing.map((label) => `<span class="missing-chip">${esc(label)}</span>`).join('')}</div>`
     : `<div class="dimension-diagnostics-missing"><span class="ok-chip">${model.mappedFactCount} distinct DB facts on drawing · ${model.dbOnlyCount} DB-only</span></div>`;
-  const summaryStats = `${model.sourceCode} · ${model.mappedFactCount} mapped · ${model.totalFacts} DB${model.warnings?.length?' · Review geometry':''}`;
+  const summaryStats = `${model.sourceCode} · ${model.mappedFactCount} mapped · ${model.totalFacts} DB · ${model.missingActive.length} unavailable${model.warnings?.length?' · Review geometry':''}`;
   return `<summary><span class="hud-dot" aria-hidden="true"></span><strong>Specs &amp; Callouts</strong><span class="dimension-diagnostics-summary">${esc(summaryStats)}</span></summary>
     <div class="dimension-diagnostics-body">
       <div class="dimension-diagnostics-section">${shown}</div>
       ${missing}
+      <div class="dimension-diagnostics-missing"><b>Available active dimension facts on drawing: ${model.mappedActiveDimensions}/${model.availableActiveDimensions}</b></div>
+      ${model.missingActive.length?`<div class="dimension-diagnostics-missing"><b>Unavailable stored fields (non-alternative)</b>${model.missingActive.map(f=>`<span class="missing-chip" title="${esc(f.source)}">${esc(f.label)}</span>`).join('')}</div>`:''}
       ${(model.warnings||[]).map(w=>`<div class="dimension-diagnostics-missing" role="status"><span class="missing-chip">${esc(w)}</span></div>`).join('')}
     </div>`;
 }
