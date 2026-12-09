@@ -7,19 +7,19 @@
 | PR number | 8, existing draft |
 | Branch | fix/engineering-foundation-batch-a |
 | Base commit | d8b1e1a55c3105e5cce4d67b020c247b55fc4c0e |
-| Reviewed production HEAD | fcec11aa393b138da66e097bd01b97b13f5a61fc |
-| Main at reconciliation | b62660275379df8610cbaad8f9bcd01942535b44 |
+| Reviewed production HEAD | 12008e925a53a1d6fb7a17a3e9d8ae292bf147f0 |
+| Main at reconciliation | 9422355d947ee552fdc33111f974080c7bbb8a39 |
 | PR status | OPEN DRAFT, unmerged |
-| Current HEAD | Documentation-only successor of fcec11a; exact SHA in Git history |
-| Current stage | E01–E03 completion authorized; implementation plan recorded |
-| Last completed stage | C2: three linked route archive, reload, export, mobile viewport and worker checks |
-| Engineering status | Shared case inputs, physical route/station view and signed support extrema implemented; no new solver |
-| Validation status | fcec11a: native 194/194 regression tests, six new falsifiers, eight Windows browser configurations, two 6 MiB overflow reloads; Main Pages verification passed |
-| Current limitation | Full revisioned arbitrary topology across four editing routes, support sizing/travel design, curved continuous deflection interpolation and expanded independent mixed route coverage remain; no piping-code compliance claim |
-| Exact next action | Complete E01–E03 remaining project handoffs and support engineering; then E04–E06 mass/COG, clearance and pressure work. No merge. |
+| Current HEAD | Documentation-only successor of 12008e9; exact SHA in Git history |
+| Current stage | E01–E06 implemented and validated within stated scope |
+| Last completed stage | E04–E06: applied mass/COG/MTO, physical clearance, optional tapered pressure extension |
+| Engineering status | Shared project handoffs and support study; solver-owned mass audit, physical envelope clearance and optional taper pressure extension implemented |
+| Validation status | 12008e9: 214/214 native regression, 20/20 additional falsifiers, 8/8 Windows configurations, 8/8 handoffs, 16 revision-matched reviews, 2/2 overflow reloads; Pages verification passed |
+| Current limitation | Network owns arbitrary topology editing; Rack/Bundle shared review; independent static transfer only. Spring candidate needs re-solve, capsule clearance not exact solid/swept collision, taper pressure not shell stress or code certification. Expanded mixed-route matrix outstanding. |
+| Exact next action | E07: full mixed-model application parity and spring candidate re-solve; E08: shared property/worker lifecycle and scalability. Independent IR review recommended. No merge. |
 
 ### Handover in 60 seconds
-E01–E03 first implementation slice validated at fcec11a. Main 9422355 reconciled on PR branch 4d7233e; 175 Main-only file paths and seven shared-file changes preserved; GitHub reports mergeable, not merged. Main Pages build and Pipe Span tests passed; inherited corrupt local-storage cleanup corrected. Shared case resolver/execution preserves explicit zero and nested pressure/member terms. Eight force/moment/stress station quantities and six nodal DOFs, circular route and solved mesh display; signed support extrema with actual simultaneous case vectors and common CSV/JSON, rack aggregate BASE included. Native 194/194, four critical/two general new tests, eight actual Windows route/viewport records, two overflow reloads. Remaining: full arbitrary revisioned project interchange/editing across workspaces, spring support sizing/travel, finer continuous deformation visualizations and mixed-topology tests. Proceed with warning; no merge. Prior implementation and self-review exposure disclosed.
+E01–E06 production revision 12008e9 validated: 214/214 native engineering regression; 20/20 additional falsifiers (13 critical, 7 general), actual Windows D:\\pipe-span-ir Chromium 8/8 source configurations and handoffs, 16 shared review checks, 2/2 6 MiB reloads. Main reconciled at 9422355. No merge. Shared resolved case ownership prevents duplicate rack additions; common signed results, support cold/hot travel and rate study, solver-owned mass/COG/MTO, physical cold/displaced clearance, opt-in local-cylinder reducer pressure extension. Network is arbitrary-topology editor; Rack/Bundle review same revision. No claim of full cross-route editing, exact solid clearance, spring vendor selection, or shell/code compliance. Next: expanded mixed-model route parity and spring re-solve, then shared property and worker lifecycle. Contributor self-review exposure disclosed; independent acceptance not yet performed.
 
 ## 1. Mission and Engineering Intent
 Preserve physical load ownership across Rack, Network and Simplified Analysis. Reuse linear static solver; preserve advanced existing capabilities. No Pipe Span or structural steel work, no merge, no invented engineering properties.
@@ -31,8 +31,12 @@ Preserve physical load ownership across Rack, Network and Simplified Analysis. R
 | PS-04–06 solver/recovery | P0 | VALIDATED | B1–D | 174/174 candidate, 208/208 inherited; frozen sliding tangent partial |
 | Linked UI, archive/export/reload | P0 | VALIDATED | C2 | 6/6 native Windows Chromium combinations at b1d894b; two worker and two portable project rounds, five C2 falsifiers |
 | Catalog stale cache | P0 | VALIDATED | D-01 | Actual source row negative detected and corrected; 28f6491 exact native 1→2/3 kg with signed reaction 10→20/30 N |
-| Standalone signed archive UI | P1 | INVESTIGATING | D | Output available in bundleMath.js, standalone render and binding missing |
-| Independent acceptance | P0 | NOT_STARTED | D | Exposed self-review performed; cold brief prepared; separate recipient not yet identified/received |
+| Standalone signed archive UI | P1 | VALIDATED | D/E01 | Native browser 8/8 route configurations including standalone at 12008e9 |
+| Independent acceptance | P0 | NOT_STARTED | E06 | Contributor self-review and analytical falsifiers completed; separate reviewer acceptance not claimed |
+| E01–E03 common project / support study | P0 | VALIDATED | E03 | 6 new tests, eight handoffs and 16 shared reviews |
+| E04 mass / COG / MTO | P0 | VALIDATED | E04 | Three explicit fluid states, six physical families, signed equilibrium, CSV |
+| E05 physical clearance | P1 | VALIDATED | E05 | Arc, taper, body envelope, solved geometry, indexed capsule parity |
+| E06 pressure extension screen | P1 | VALIDATED | E06 | Five pressure falsifiers; local-cylinder approximation only |
 ## 3. Engineering Item Register
 | ID | Type | Priority | Status | Summary | Current PR? |
 |---|---|---|---|---|---|
@@ -451,3 +455,22 @@ Cold geometry uses explicit circular arcs with sagitta-inflated capsule bounds, 
 
 ### E04–E06 native validation successor
 Extracted frame projection into its own module after repository <200-line engine check caught 202-line solver (existing check retained). Added 14 native benchmark/falsifier families for three fluids and gravity balance, taper/rigid/nodal mass first moment, six physical families and subdivided ownership, curved/local-body/solved clearance, 128×128 exact-index parity, unknown mass, five pressure cases, and five support families. Existing browser checks extended to actual mass/MTO CSV and mass reconciliation in four routes/two viewports. Explicit pressure-thrust vectors also suppress conflicting closed-end extension. Native results pending. No merge.
+
+### E01–E06 native validation return — 2026-12-09
+Exact production HEAD `12008e925a53a1d6fb7a17a3e9d8ae292bf147f0`. Pull-request [PipeTools run 48214395417](https://github.com/reallakshman19/PipeComponentData/actions/runs/48214395417) and push [run 48214387431](https://github.com/reallakshman19/PipeComponentData/actions/runs/48214387431) completed SUCCESS. [Ubuntu 147998399712](https://github.com/reallakshman19/PipeComponentData/actions/runs/48214395417/job/147998399712): 214/214 native tests, all 14 new E04–E06 tests (9 critical, 5 general including five support families); previous six handoff/support tests remain passing. [Windows 147998399434](https://github.com/reallakshman19/PipeComponentData/actions/runs/48214395417/job/147998399434): actual non-gating diagnostic SUCCESS, eight route receipts and eight E01 HANDOFF PASS receipts across 1440/412 viewports, mass/MTO assertions before route receipts, 16 shared project review comparisons, two 6 MiB recovery reload receipts. Push logs independently confirm same counts. Main Pages verification and existing Pipe Span tests passed. All exact production run conclusions observed: Source Expansion Wave 1 48214395266 completed/success; DXF Symbol Library QA 48214395373 completed/success; CI 48214395327 completed/success; PipeTools CI 48214395417 completed/success; PipeSpec workspace regression 48214395259 completed/success; PipeTools CI 48214387431 completed/success. PR mergeable=true; current base 9422355d947ee552fdc33111f974080c7bbb8a39. No merge.
+
+| ID | Type | Status | Closure / remaining scope |
+|---|---|---|---|
+| IMP-049 | Improvement | VALIDATED | Resolved rack case marker: 100+30+20=150 N, signed anchor -150 N; no duplicate inheritance. |
+| IMP-050 | Improvement | VALIDATED | Four static source handoffs, two review routes, exact revision; no arbitrary geometry reverse conversion. |
+| IMP-051 | Improvement | VALIDATED | Actual support states, five families, linear spring travel/rate study; vendor and iterative re-solve deferred. |
+| IMP-052 | Improvement | VALIDATED | Solver-applied physical owner ledger, three explicit fluid states, six component families, eccentric first moment, common MTO CSV. |
+| IMP-053 | Improvement | VALIDATED | Explicit arc sagitta envelope, local taper and flange radius, solved displacement and spatial index versus 16,384 pairs. |
+| IMP-054 | Improvement | VALIDATED | Optional local-cylinder taper pressure strain/flexibility, factor/ownership checks; shell stress partial. |
+| ISS-055 | Defect | DONE | E04/E05 interim commits violated existing engine <200-line rule (202 lines). Extracted projectFrameResults.js, solver 188 lines; no rule relaxed, exact production Pages and regressions green. |
+| RISK-011 | Risk | IN_PROGRESS | Original six mixed benchmark families not yet replayed in all applicable application routes. |
+| RISK-056 | Risk | ACCEPTED | Capsule clearance conservative cold, sampled displaced; exact solid/swept collision not claimed. Explicit body envelopes required. |
+| DEC-057 | Decision | ACCEPTED | Preserve existing Network editor and common read-only review, no replacement solver or fabricated physical properties. |
+| DEBT-058 | Debt | DEFERRED | Spring design candidate re-solve, richer shared property lifecycle and worker cancellation/performance. |
+
+Next 1: six independent benchmark families x four applicable routes (up to 24 comparisons), three clearance states, three candidate spring rates and five support families, preserve revision identity. Prefer application parity over more isolated kernel tests. Next 2: property ownership/worker lifecycle for six families and four workspaces; 100/1,000/10,000 element performance and obsolete-result cancellation. Prefer reuse to another solver. At least three critical and two general falsifiers per batch. No merge.
