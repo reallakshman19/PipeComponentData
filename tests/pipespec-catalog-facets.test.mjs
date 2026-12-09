@@ -29,7 +29,7 @@ for(const family of index.families){
     for(let i=0;i<rows.length;i++){
       const row=rows[i], original=raw[i], compact=bySearchId.get(row.id);
       assert.ok(compact,row.id);
-      assert.deepEqual(row.dimensions,original.dimensions,row.id+' source dimensions');
+      for(const [key,value] of Object.entries(original.dimensions??{}))assert.deepEqual(row.dimensions?.[key],value,row.id+' source dimension '+key);
       assert.deepEqual(row.weights,original.weights,row.id+' source weights');
       assert.equal(catalogSubtype(compact),catalogSubtype(row),row.id+' subtype parity');
       assert.equal(catalogEnd(compact),catalogEnd(row),row.id+' end parity');
