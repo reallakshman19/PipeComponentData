@@ -1,4 +1,4 @@
-import {inspectMaterialSnapshot} from './materialSnapshot.js';
+import {materialAuditFor} from './materialSnapshot.js';
 import {catalogSpanRows,resolveSpanCatalogRow,resolveSpanEngineeringBasis} from './engineeringBasis.js';
 import {
   DEFAULT_PIPE_SPAN_INPUT, FEED_REFERENCE_SPAN_M, PIPE_SPAN_CONSTANT_FIELDS,
@@ -94,7 +94,7 @@ export function qmsReference(input) {
 }
 
 export function calculatePipeSpan(userInput = {}, baseConstants = PIPE_SPAN_CONSTANTS, assets={}) {
-  const input = normalizePipeSpanInput({...userInput,materialCurveSnapshot:assets.materialCurves??null,materialSnapshotAudit:assets.materialSnapshotAudit??inspectMaterialSnapshot(assets.materialCurves)},baseConstants);
+  const input = normalizePipeSpanInput({...userInput,materialCurveSnapshot:assets.materialCurves??null,materialSnapshotAudit:materialAuditFor(assets)},baseConstants);
   const constants = pipeSpanConstantsFromInput(input, baseConstants);
   const {row,errors}=resolveSpanRow(input,assets);
   const basis=resolveSpanEngineeringBasis(input,constants,row);

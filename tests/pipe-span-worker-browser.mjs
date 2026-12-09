@@ -11,13 +11,13 @@ export async function exerciseSpanWorker(page,workspace){
   const {startSpanStudy}=await import('./js/pipeSpan/studyClient.js'),{runStudyTasks}=await import('./js/pipeSpan/studyTasks.js');
   const proof=[];
   for(const n of [10,50,100]){
-   const task={kind:'DESIGN',input,assets:{},settings:{...settings,maxAlternatives:n}},results=[];let ticks=0;
+   const task={kind:'DESIGN',input,assets:{},settings:{...settings,maxAlternatives:n-1}},results=[];let ticks=0;
    const t0=performance.now(),timer=setInterval(()=>ticks++,10);
    const j=startSpanStudy(task,{onResult:item=>results.push(item.result)});const done=await j.promise;clearInterval(timer);
    const workerMs=performance.now()-t0,t1=performance.now(),direct=[...runStudyTasks(task)].map(x=>x.result),directMs=performance.now()-t1;
    proof.push({n,mode:done.mode,count:results.length,cases:results.length*3,parity:JSON.stringify(results)===JSON.stringify(direct),workerMs,directMs,heartbeatTicks:ticks});
   }
-  let count=0;const task={kind:'DESIGN',input,assets:{},settings:{...settings,maxAlternatives:100}};
+  let count=0;const task={kind:'DESIGN',input,assets:{},settings:{...settings,maxAlternatives:99}};
   let j;j=startSpanStudy(task,{onResult:()=>{count++;if(count===2)j.cancel();}});const cancelled=await j.promise;await new Promise(r=>setTimeout(r,100));return {proof,cancelled,count};
  },{input,settings});
  for(const p of perf.proof){assert.equal(p.mode,'WORKER');assert.equal(p.count,p.n);assert.equal(p.parity,true);assert.ok(p.heartbeatTicks>0);}

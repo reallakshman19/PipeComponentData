@@ -1,4 +1,4 @@
-import {inspectMaterialSnapshot} from './materialSnapshot.js';
+import {withMaterialAudit} from './materialSnapshot.js';
 import {analyzeCompressionStability} from './stabilityScreen.js';
 import {geometryAt} from './sectionRecovery.js';
 import {analyzeSpanVibration} from './spanVibration.js';
@@ -10,7 +10,7 @@ import {recoverSectionStress,recoverSupportBearing} from './variableSections.js'
 import {solvePhysicalBeam} from '../../../src/engine/screening/physicalBeam.js';
 export const GRAVITY_CASES=['OPERATING','HYDROTEST','EMPTY'];
 export function analyzeSpan(input,assets={},base=null){
-  const audited={...assets,materialSnapshotAudit:inspectMaterialSnapshot(assets.materialCurves)};
+  const audited=withMaterialAudit(assets);
   const basis=base??calculatePipeSpan(input,undefined,audited);
   const model=buildContinuousSpanModel(input,basis,audited);
   const result=model.solverInput?solvePhysicalBeam(model.solverInput):{status:'UNDEFINED',warnings:[],reactionsBySiteId:{}};

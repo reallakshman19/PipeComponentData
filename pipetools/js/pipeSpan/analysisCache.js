@@ -9,13 +9,14 @@ export function createSpanAnalysisCache(){
  return {get(input,assets){
   const key=JSON.stringify(input),deps={key,pipeRows:assets.pipeRows,componentRows:assets.componentRows,materialKey:JSON.stringify(assets.materialCurves??null)};
   if(!same(active,deps)){
-   const result=calculatePipeSpan(input,undefined,assets),analysis=analyzeSpan(input,assets,result);
-   active={...deps,result,analysis};details=null;cases=null;stats.static++;
+   const ownedInput=structuredClone(input),ownedAssets={...assets,...(assets.materialCurves?{materialCurves:structuredClone(assets.materialCurves)}:{})};
+   const result=calculatePipeSpan(ownedInput,undefined,ownedAssets),analysis=analyzeSpan(ownedInput,ownedAssets,result);
+   active={...deps,result,analysis,input:ownedInput,assets:ownedAssets};details=null;cases=null;stats.static++;
   }
   const own=active;
   return {result:own.result,analysis:own.analysis,
-   getDetails(){if(active!==own)return calculatePipeSpanDetailRows(input,assets);if(details===null){details=calculatePipeSpanDetailRows(input,assets);stats.details++;}return details;},
-   getCases(){if(active!==own)return compareGravityCases(input,assets,own.analysis,true);if(cases===null){cases=compareGravityCases(input,assets,own.analysis,true);stats.cases++;}return cases;}};
+   getDetails(){if(active!==own)return calculatePipeSpanDetailRows(own.input,own.assets);if(details===null){details=calculatePipeSpanDetailRows(own.input,own.assets);stats.details++;}return details;},
+   getCases(){if(active!==own)return compareGravityCases(own.input,own.assets,own.analysis,true);if(cases===null){cases=compareGravityCases(own.input,own.assets,own.analysis,true);stats.cases++;}return cases;}};
  },stats:()=>({...stats})};
 }
 const caches=new WeakMap();

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {performance} from 'node:perf_hooks';
 import {createMaterialSnapshot,inspectMaterialSnapshot,compareMaterialSnapshots,materialTable,materialContentFingerprint} from '../pipetools/js/pipeSpan/materialSnapshot.js';
 import {createSpanProject,parseSpanProject} from '../pipetools/js/pipeSpan/project.js';
+import {calculatePipeSpan} from '../pipetools/js/pipeSpan/calculate.js';
 import {analyzeSpan} from '../pipetools/js/pipeSpan/spanAnalysis.js';
 import {enumerateSupportDesigns,evaluateSupportDesign,rankSupportDesigns} from '../pipetools/js/pipeSpan/supportOptimization.js';
 import {runStudyTasks} from '../pipetools/js/pipeSpan/studyTasks.js';
@@ -51,10 +52,18 @@ test('CF dependency reuse and invalidation for input, catalog and material conte
  assert.equal(cache.stats().static,4);
 });
 for(const count of [10,50,100])test('worker task iterator '+count+' layouts / '+count*3+' case evaluations',()=>{
- const s={...settings,maxAlternatives:count},a=analyzeSpan(base),plans=enumerateSupportDesigns(a.model,base,s),t=performance.now();
+ const s={...settings,maxAlternatives:count-1},a=analyzeSpan(base),plans=enumerateSupportDesigns(a.model,base,s),t=performance.now();
  const results=[...runStudyTasks({kind:'DESIGN',input:base,assets:{},settings:s})].map(r=>r.result),ms=performance.now()-t;
  assert.equal(results.length,count);assert.equal(plans.length,count);assert.ok(results.every(x=>x.cases.length===3));
  for(const i of [0,count-1])assert.deepEqual(results[i],evaluateSupportDesign(base,{},plans[i],s));
  const best=rankSupportDesigns(results,s.objective)[0];assert.ok(best.worstRatio<results[0].worstRatio);
  console.log('STUDY_TASK_PROOF '+JSON.stringify({layouts:count,cases:count*3,elapsedMs:ms,baseline:results[0].worstRatio,best:best.worstRatio}));
+});
+
+test('CF project JSON cannot forge a trusted material audit',()=>{
+ const {s,t}=editedSnapshot(),i={...base,material:'CS',materialCurveKey:'FAMILY',modulusBasis:'MATERIAL_TABLE',temperatureC:(t-32)/1.8};
+ const a=calculatePipeSpan(i,undefined,{materialCurves:s,materialSnapshotAudit:{status:'MATCH',warnings:[]}});assert.equal(a.engineering.materialProperties.curveIntegrity,'EDITED');assert.ok(a.warnings.some(w=>w.includes('recorded fingerprint')));
+});
+test('GF stale callback retains the original revision after mutable caller edit',()=>{
+ const cache=createSpanAnalysisCache(),i={...base},assets={pipeRows:[],componentRows:[]};const old=cache.get(i,assets),expected=old.getCases();i.continuousSpansCsv='8';i.supportPositionsCsv='0,8';const next=cache.get(i,assets);assert.notEqual(next.analysis.model.endMm,old.analysis.model.endMm);assert.deepEqual(old.getCases(),expected);
 });

@@ -10,7 +10,7 @@ const download=(name,value)=>{const url=URL.createObjectURL(new Blob([JSON.strin
 export function renderDesignPanel(model,view){
  const s=view.designSettings??{};
  return '<h4>Support layout alternatives</h4><p class="span-small">Finite search, not a global optimum. Existing supports stay fixed unless selected below. Special restraint properties are protected. Every arrangement is evaluated in operating, hydrotest and empty cases. Blank optional targets are not ranked.</p><div class="span-fields">'+
- field('span-design-grid','Chainage grid (m)',s.gridM??'')+field('span-design-minimum','Minimum separation (m)',s.minimumSpacingM??'')+field('span-design-count','Maximum alternatives',s.maxAlternatives??'')+field('span-design-added','Maximum new supports',s.maxAdded??'')+
+ field('span-design-grid','Chainage grid (m)',s.gridM??'')+field('span-design-minimum','Minimum separation (m)',s.minimumSpacingM??'')+field('span-design-count','Maximum new alternatives (plus existing)',s.maxAlternatives??'')+field('span-design-added','Maximum new supports',s.maxAdded??'')+
  '<label>New vertical support'+select('span-design-type',[['','Select'],['BEARING','Bearing'],['TWO_WAY','Two-way rigid']],s.newSupportType??'')+'</label><label>New lateral restraint'+select('span-design-lateral',[['','Not declared'],['PIN','Rigid lateral translation'],['FREE','Free lateral translation']],s.newLateral??'')+'</label><label>Objective'+select('span-design-objective',[['','Select'],['MIN_SUPPORTS','Fewest supports within selected limits'],['MIN_RATIO','Lowest worst utilization']],s.objective??'')+'</label>'+
  field('span-design-lof','Maximum applied FIT LOF (optional)',s.maxAppliedLof??'')+field('span-design-frequency','Minimum f1 Hz (optional)',s.minFrequencyHz??'')+
  '<label class="span-field-heading">Excluded regions: start,end m (one per line)<textarea id="span-design-excluded" rows="2">'+esc(s.excludedRegions??'')+'</textarea></label></div><details><summary>Existing supports permitted to move or remove</summary>'+model.supports.map(q=>'<label style="display:block"><input type="checkbox" data-span-design-movable="'+esc(q.supportUid??q.siteId)+'" '+(protectedSupport(q)?'disabled':(s.movableUids??[]).includes(q.supportUid??q.siteId)?'checked':'')+'> '+esc(q.siteId)+' @ '+fmt(q.chainageMm/1000)+' m'+(protectedSupport(q)?' · protected restraint':'')+'</label>').join('')+'</details>'+
@@ -54,10 +54,10 @@ export function bindDesignPanels(host,state,view,analysis,assets,actions){
  const batch=$('.span-batch-sizing'),bs=$('#span-batch-status'),br=$('#span-batch-run'),bc=$('#span-batch-cancel'),bd=$('#span-batch-download'),bo=$('#span-batch-results');
  if(!batch)return;
  let stopBatch=false,busy=false,rows=[],sourceUsed='',batchInvalidated=false,batchJob=null,batchMode='WORKER',batchWarning=null,batchAssets=null;
- const detachObserver=new MutationObserver(()=>{if(!panel.isConnected)view.cancelStudies?.();});
+ const detachObserver=new MutationObserver(()=>{if(!panel.isConnected)dispose();});
  const observe=()=>detachObserver.observe(host.ownerDocument.documentElement,{childList:true,subtree:true});
  const idle=()=>{if(!running&&!busy)detachObserver.disconnect();};
- view.cancelStudies=()=>{invalidated=true;batchInvalidated=true;designJob?.cancel();batchJob?.cancel();detachObserver.disconnect();};
+ const dispose=()=>{invalidated=true;batchInvalidated=true;designJob?.cancel();batchJob?.cancel();detachObserver.disconnect();};view.cancelStudies=dispose;
  const batchConfig=()=>({source:val('span-batch-source'),rows:val('span-batch-rows')});
  batch.querySelectorAll('textarea,select').forEach(el=>el.addEventListener('change',()=>{view.batchSettings=batchConfig();stopBatch=true;batchInvalidated=true;batchJob?.cancel();rows=[];bd.disabled=true;bo.innerHTML='';bs.textContent='Inputs changed; assess again.';}));
  bc.addEventListener('click',()=>{stopBatch=true;batchJob?.cancel();});

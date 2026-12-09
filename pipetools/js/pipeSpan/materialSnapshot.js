@@ -76,3 +76,9 @@ export function compareMaterialSnapshots(saved,requested,temperaturesC=[]){
  }
  return {...audit,currentBlob:MATERIAL_CURVE_BLOB,currentFingerprint:liveFingerprint,curves,properties};
 }
+
+// Only an in-process calculation transaction can carry a reusable audit.
+// JSON project fields cannot impersonate this private Symbol.
+const auditKey=Symbol('material audit');
+export function withMaterialAudit(assets){return {...assets,[auditKey]:inspectMaterialSnapshot(assets.materialCurves)};}
+export function materialAuditFor(assets){return assets[auditKey]??inspectMaterialSnapshot(assets.materialCurves);}
