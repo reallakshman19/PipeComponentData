@@ -6,14 +6,14 @@
 | PR | #29 (draft) |
 | Branch | fix/pipespec-catalog-filter-reconciliation |
 | Base | 5cb45b05d069c20254480c3d189f69eaf96468df |
-| Current HEAD | DB-C corrective successor of b55a37d (exact SHA recorded by Git); validation pending |
+| Current HEAD | f524e21 — DB-C validated; DB-B2A starting |
 | PR status | Open draft |
-| Stage | 6 — DB-C corrective validation |
+| Stage | 7 — DB-B2A buttweld source expansion |
 | Last completed | DB-B1 validated; DB-C implemented, corrective tests committed |
 | Engineering | 9 families, 11,558 canonical records; 817 source-backed additions |
-| Validation | b55a37d: 4/5 workflows, 8/9 jobs, 67/69 workspace tests; corrected candidate pending |
+| Validation | DB-C 5/5 workflows, 69/69 source tests, 258/258 browser cases |
 | Current blocker | None operational; CI evidence pending |
-| Exact next action | Verify corrective SHA source and packaged Chromium; then DB-B2 139 candidates |
+| Exact next action | Expand explicit stub-end short/long variants, then 51 elbow/return matrices |
 
 ### Handover in 60 seconds
 3,898 BW fitting rows lack end metadata; 2,050 reducing tees have combined NPS; 489 pipes lack subtype; six UNKNOWN reducers are not in index selector; 35 RF lug valves lose facing. Distinguish forged rating from wall schedule without changing source values or IDs. Existing source coverage is incomplete. Do not claim all raw sources promoted or browser verified. Highest risk: search and table diverge. Shared projection, real-data tests and Chromium subtype traversal now implemented. Final production candidate CI passed; DB-B source promotion remains.
@@ -73,3 +73,6 @@ ISS-010: 17 raw matrices inspected. Four schedules (20/60/100/140), 44 size cell
 
 ## 12. DB-C corrective validation (2026-12-09)
 Candidate b55a37d520e9348c479039c299b8a845394c7bab: 4/5 workflows, 8/9 jobs, 67/69 source tests. Workspace run 48291755950 job 148260753318: step 4 source tests failed, step 5 build skipped, step 6 install passed, step 7 browser failed module 404. ISS-011 confirmed inherited exact raw-vs-projected assertion for recovered large OD. Replace only this narrowly identified case with an independent original CSV row, NPS, DN, column and exact fact-object comparison; all other original dimensions and weights retain strict deep equality. ISS-012 missing generated right-table import corrected; add exact canonical recovery counters 384 small, 304 large, 3162 typed mapped, 40 unavailable, 32 DN conflicts, and immutable identities/weights/lengths. ISS-013 CI build now executes independently of source-test failure, browser requires a successful build and real Chromium installation; no application gates or fallback artifacts. Re-executed exact generator logic in V8 with all 17 original CSV contents; byte-identical generated module confirmed (not native Node test). Current corrective SHA requires fresh actual CI. DB-B2 remains 139 candidates. PR remains draft, no merge.
+
+## 13. DB-C verification and DB-B2A intent
+Exact f524e21be2cd0c088a824b55f942960b278fb56a: five workflows successful; Windows workspace 48298413553 job 148283858997 logs 69/69 tests, 384 small/304 large OD recovered, 3162 typed mapped/40 unavailable, 32 DN conflicts, 258 browser cases zero failures/collisions/clipping/hidden bodies; 1846 missing slots and eight geometry inconsistencies. DB-B2A: 64 Ftbw candidates include 3 stub-end tables, 51 schedule-specific elbow/return tables and 10 reference-coded tables. First implement short/long stub ends using actual source columns and distinct identities; no substitute SVG. StubEnd5S uses 'od' while 10S/40S use 'do'; source values and column positions retained. Other candidate groups remain pending. No merge.
