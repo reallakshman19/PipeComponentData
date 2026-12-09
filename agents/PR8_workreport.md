@@ -11,12 +11,12 @@
 | Main at reconciliation | b62660275379df8610cbaad8f9bcd01942535b44 |
 | PR status | OPEN DRAFT, unmerged |
 | Current HEAD | D1/D3 final reconciliation successor of 6b3748b; exact SHA in Git history |
-| Current stage | D1–D3 implemented; native exact production revision validated; final source ownership/overflow reload checks pending |
+| Current stage | E01–E03 authorized; Stage 1 source inspection and integration plan |
 | Last completed stage | C2: three linked route archive, reload, export, mobile viewport and worker checks |
 | Engineering status | D1 duplicate owner mass corrected for five subdivisions, D2 pressure/junction supported, D3 standalone and overflow write native-validated |
 | Validation status | 6b3748b native run 48184070214: 186/186 candidate, static Chromium 1/1, Windows 8/8 actual route/viewport roundtrips, two 6 MiB IndexedDB overflow writes. 10/10 independent-expectation harness falsifiers. Final successor CI pending. |
 | Current limitation | Mixed arbitrary topology across four app routes not established; taper pressure extension, frozen sliding tangent and owner model/code-source evidence remain limited; latest Main reconciliation and final native successor pending. |
-| Exact next action | Verify final owner UI and overflow reload successor native CI; reconcile current Main and mixed topology application entrypoints. No merge. |
+| Exact next action | Reconcile latest Main by three-way tree merge, preserving Pages/Span development; unify static case execution and build signed station/support views. |
 
 ### Handover in 60 seconds
 Owner-authorized D1–D3 corrective implementation is in existing PR8. C02 40→80 kg defect corrected: 40 kg and -200 Nm at 1/2/4/8/16 subdivisions; explicitly child-scoped equal masses retained. D2 independent pressure -12723.450 N, displacement .017052632 mm, junction .2 mm, 1000 N and 100 Nmm; 10/10 connector kernel falsifiers. Native 6b3748b run 48184070214: 186/186 candidate, 8/8 actual Windows route/viewport records, standalone JSON/CSV/archive/reload, 2/2 6 MiB overflow writes. Final successor addresses dry scope vs fluid allocation and adds overflow reload test. Current Main still needs reconciliation and physically applicable mixed topology route tests. No merge, no Pipe Span development. Contributor self-review of corrections; no blind independence claim.
@@ -408,3 +408,16 @@ D2 five new physical falsifiers: closed-end pressure thrust with transverse Pois
 ### D1–D3 native evidence and final follow-up
 - [Run 48184070214](https://github.com/reallakshman19/PipeComponentData/actions/runs/48184070214) at 6b3748b: [Ubuntu job 147894354736](https://github.com/reallakshman19/PipeComponentData/actions/runs/48184070214/job/147894354736) 186/186 candidate, static Chromium 1/1; [Windows job 147894355093](https://github.com/reallakshman19/PipeComponentData/actions/runs/48184070214/job/147894355093) actual 8/8 records, 2/2 standalone history, 2/2 IndexedDB quota writes 6,291,456 bytes. Actual CI logs inspected. Independent-expectation connector harness 45 modules, 10/10 D1/D2 falsifiers; 5 subdivision checks 40 kg each, signed reaction -200000 Nmm. Pressure -12723.450247 N and .017052631579 mm; flexible junction .2 mm, 1000 N, 100 Nmm. No merge.
 - Final source review: explicit dry child scope must not alter parent rigid fluid/inertia allocation. Corrected this and ensure actual UI mass entry uses visible scope selection. Two added real Network projection tests and actual browser overflow reload check (not just IndexedDB write). Native successor pending. RISK-011 mixed arbitrary topology and latest Main integration remain; no claim of 24 route benchmark completion. ISS-045 VALIDATED for 6b3748b tested scope; ISS-044 VALIDATED; RISK-010 partially validated for write, reload successor pending.
+
+
+## E01–E03 enhancement stage — authorized 2026-12-09
+Initial inspection at 17053c8; 188/188 native tests, 8/8 browser routes, 2/2 overflow reloads confirmed. Main 9422355, merge base b626602. Three-way trees: 175 Main-only paths, 138 PR-only, seven both-changed paths. Preserve Main Pages pipeline and Pipe Span changes; reconcile only overlaps. No Main write or PR merge.
+
+| ID | Status | Engineering intent |
+|---|---|---|
+| IMP-046 | IN_PROGRESS | Common case executor for project and load-case assessment, retain independent vs history semantics and source settings. |
+| IMP-047 | ACCEPTED | Station-resolved force, moment, stress and displacement views using recovered solver data and actual arc paths. |
+| IMP-048 | ACCEPTED | Signed support extrema and simultaneous governing case vectors; preserve force/moment reference points and contact state. |
+| RISK-012 | INVESTIGATING | Main integration; new Pages workflow must retain engineering regression and browser checks. |
+
+Validation: original regression suite, targeted ≥3 critical and ≥2 general falsifiers, native browser diagnostics. No new solver or gates. Prefer common data adapters rather than replacement of established workspaces. Full cross-workspace arbitrary model editing and spring sizing remain follow-up if not implemented in this batch.
