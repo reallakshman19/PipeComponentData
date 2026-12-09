@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {REDUCER_MATRIX_OD} from '../src/db/reducerMatrixOd.generated.js';
+import {REDUCER_MATRIX_OD,REDUCER_MATRIX_RIGHT_OD} from '../src/db/reducerMatrixOd.generated.js';
 import {projectReducerMatrixRow,resolveReducerOd} from '../src/db/reducerMatrixDimensions.js';
 import {normalizePipeSpecRow} from '../pipetools/js/loaders/rowNormalizer.js';
 import {dimensionFacts} from '../pipetools/js/dimensionDisplay.js';
@@ -68,7 +68,29 @@ test('every stored reducer record obtains only the same-source small OD, with ex
  }
  const uniqueAvailable=unique.filter(r=>projectReducerMatrixRow(r).dimensions.smallEndOdMm.value!=null).length;
  assert.equal(uniqueAvailable,3168);
- console.log('REDUCER_SOURCE_RECOVERY',JSON.stringify({stored:rows.length,unique:unique.length,available,missing,uniqueAvailable,uniqueMissing:unique.length-uniqueAvailable}));
+ let smallRecovered=0,largeRecovered=0,typedAvailable=0,typedMissing=0,conflictingSmall=0;
+ for(const r of unique){
+  const result=projectReducerMatrixRow(r),small=result.dimensions.smallEndOdMm,large=result.dimensions.largeEndOdMm;
+  const sourceSmall=rawAt(r.source,r.smallNps),sourceLarge=rawAt(r.source,r.largeNps);
+  if(num(sourceSmall?.raw)==null&&small.value!=null){
+   assert.equal(sourceSmall.rightNps,r.smallNps);assert.equal(sourceSmall.leftDn,sourceSmall.rightDn);
+   assert.equal(small.value,num(sourceSmall.rightRaw));assert.match(small.sourceColumn,/right-half/);smallRecovered++;
+  }
+  if(r.dimensions.largeEndOdMm?.value==null&&large?.value!=null){
+   assert.equal(sourceLarge.rightNps,r.largeNps);assert.equal(sourceLarge.leftDn,sourceLarge.rightDn);
+   assert.equal(large.value,num(sourceLarge.rightRaw));assert.match(large.sourceColumn,/right-half/);largeRecovered++;
+  }
+  if(r.reducerType!=='UNKNOWN'){if(small.value==null)typedMissing++;else typedAvailable++;}
+  if(sourceSmall&&num(sourceSmall.raw)==null&&num(sourceSmall.rightRaw)!=null&&sourceSmall.leftDn!==sourceSmall.rightDn){
+   assert.equal(small.value,null);assert.equal(small.sourceIssue,'SOURCE_OD_IDENTITY_CONFLICT');
+   assert.equal(small.alternateSourceCell,sourceSmall.rightRaw);conflictingSmall++;
+  }
+  assert.equal(result.id,r.id);assert.deepEqual(result.weights,r.weights);
+  assert.deepEqual(result.dimensions.overallLengthMm,r.dimensions.overallLengthMm);
+ }
+ assert.equal(smallRecovered,384);assert.equal(largeRecovered,304);
+ assert.equal(typedAvailable,3162);assert.equal(typedMissing,40);assert.equal(conflictingSmall,32);
+ console.log('REDUCER_SOURCE_RECOVERY',JSON.stringify({stored:rows.length,unique:unique.length,available,missing,uniqueAvailable,uniqueMissing:unique.length-uniqueAvailable,smallRecovered,largeRecovered,typedAvailable,typedMissing,conflictingSmall}));
 });
 test('six untyped Schedule 80 reducers retain original IDs, unknown geometry, lengths and weights',()=>{
  const unknown=unique.filter(r=>r.reducerType==='UNKNOWN');

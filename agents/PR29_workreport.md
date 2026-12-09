@@ -1,4 +1,4 @@
-| Current HEAD | Tested production head 12912089; report-only successor |n Control
+# PR Mission Control
 | Field | Value |
 |---|---|
 | Mission | Restore source-backed discoverability for every PipeSpec tab/type |
@@ -6,14 +6,14 @@
 | PR | #29 (draft) |
 | Branch | fix/pipespec-catalog-filter-reconciliation |
 | Base | 5cb45b05d069c20254480c3d189f69eaf96468df |
-| Current HEAD | DB-B1 candidate a7d7fdc8; follow-up inventory and native assertion correction in latest commit |
+| Current HEAD | DB-C corrective successor of b55a37d (exact SHA recorded by Git); validation pending |
 | PR status | Open draft |
-| Stage | 5 — DB-B source inventory and initial promotion |
-| Last completed | Stage 3 implementation; Stage 2 report renamed |
+| Stage | 6 — DB-C corrective validation |
+| Last completed | DB-B1 validated; DB-C implemented, corrective tests committed |
 | Engineering | 9 families, 11,558 canonical records; 817 source-backed additions |
-| Validation | DB-B1 5/5 workflows, 9/9 jobs, 68/68 workspace tests; 258 native cases |
-| Current blocker | None; original source expansion separate |
-| Exact next action | DB-B2 audit 112 fitting and 26 valve candidates; native coverage for 810 rows |
+| Validation | b55a37d: 4/5 workflows, 8/9 jobs, 67/69 workspace tests; corrected candidate pending |
+| Current blocker | None operational; CI evidence pending |
+| Exact next action | Verify corrective SHA source and packaged Chromium; then DB-B2 139 candidates |
 
 ### Handover in 60 seconds
 3,898 BW fitting rows lack end metadata; 2,050 reducing tees have combined NPS; 489 pipes lack subtype; six UNKNOWN reducers are not in index selector; 35 RF lug valves lose facing. Distinguish forged rating from wall schedule without changing source values or IDs. Existing source coverage is incomplete. Do not claim all raw sources promoted or browser verified. Highest risk: search and table diverge. Shared projection, real-data tests and Chromium subtype traversal now implemented. Final production candidate CI passed; DB-B source promotion remains.
@@ -70,3 +70,6 @@ Owner authorized continuation on PR29. Reconcile 112 fitting component candidate
 
 ## 11. DB-C reducer matrix correction
 ISS-010: 17 raw matrices inspected. Four schedules (20/60/100/140), 44 size cells have explicit same-file right-half OD with matching NPS/DN; four NPS5 cells have conflicting DN125/130 and are not recovered. Production projection uses same-file exact row/size/DN only where left OD unavailable; existing populated values, identities, weights and lengths unchanged. V8 executed production projection on 3,208 unique rows: 384 small OD recoveries, 304 large OD recoveries, 40 typed small OD unavailable, 32 conflicting small-OD identities, 2 non-reducing geometry warnings; 0 changed IDs/weights/lengths. Tests updated with raw matrix scanner and negative controls; full native CI pending. DB-B2 sampled 14 raw files, confirms distinct BW return/elbow/stub, forged matrix, small-bore valve and reference layouts; full production expansion remains. No merge.
+
+## 12. DB-C corrective validation (2026-12-09)
+Candidate b55a37d520e9348c479039c299b8a845394c7bab: 4/5 workflows, 8/9 jobs, 67/69 source tests. Workspace run 48291755950 job 148260753318: step 4 source tests failed, step 5 build skipped, step 6 install passed, step 7 browser failed module 404. ISS-011 confirmed inherited exact raw-vs-projected assertion for recovered large OD. Replace only this narrowly identified case with an independent original CSV row, NPS, DN, column and exact fact-object comparison; all other original dimensions and weights retain strict deep equality. ISS-012 missing generated right-table import corrected; add exact canonical recovery counters 384 small, 304 large, 3162 typed mapped, 40 unavailable, 32 DN conflicts, and immutable identities/weights/lengths. ISS-013 CI build now executes independently of source-test failure, browser requires a successful build and real Chromium installation; no application gates or fallback artifacts. Re-executed exact generator logic in V8 with all 17 original CSV contents; byte-identical generated module confirmed (not native Node test). Current corrective SHA requires fresh actual CI. DB-B2 remains 139 candidates. PR remains draft, no merge.

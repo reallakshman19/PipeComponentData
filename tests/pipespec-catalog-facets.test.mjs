@@ -12,6 +12,25 @@ const index=read('pipetools/data/db-index.json');
 const search=expandSearchIndexEntries(read('pipetools/data/search-index.json').entries);
 const bySearchId=new Map(search.map(r=>[r.id,r]));
 const catalogs=new Map();
+const sourceCache=new Map();
+// Independent read of original CSV, not the generated OD lookup or projection.
+function assertSourceDimension(row,original,key,value){
+ const actual=row.dimensions?.[key];
+ if(original.componentType!=='REDUCER'||key!=='largeEndOdMm'||value?.value!=null||actual?.value==null){
+  assert.deepEqual(actual,value,row.id+' source dimension '+key);return;
+ }
+ const path=original.source;
+ assert.match(path,/^docs\/Pipedata\/Database\/Ftbw\/Reducers[^/]+\.csv$/);
+ if(!sourceCache.has(path))sourceCache.set(path,readFileSync(new URL('../'+path,import.meta.url),'utf8').replace(/^\uFEFF/,'').split(/\r?\n/).map(l=>l.split(',').map(c=>c.trim())));
+ const rows=sourceCache.get(path),header=rows[1],c=rows[original.sourceRowNumber-1];
+ const right=header.findIndex((v,i)=>i>2&&v==='od'&&header[i-2]==='Size'&&header[i-1]==='nb');
+ assert.ok(right>2,row.id+' right OD column');assert.ok(c,row.id+' source row');
+ assert.equal(c[0],original.largeNps);assert.equal(c[right-2],original.largeNps);
+ assert.ok(c[1]);assert.equal(c[1],c[right-1]);
+ assert.ok(!/^\d+(?:\.\d+)?$/.test(c[2])||Number(c[2])<=0,row.id+' original OD unavailable');
+ assert.match(c[right],/^\d+(?:\.\d+)?$/);assert.ok(Number(c[right])>0);
+ assert.deepEqual(actual,{value:Number(c[right]),unit:'mm',basis:'SOURCE_VALUE',sourceColumn:'od [row='+original.largeNps+',right-half]',sourceRowNumber:original.sourceRowNumber,sourceCell:c[right],leftSourceCell:c[2]},row.id+' recovered exact source dimension');
+}
 for(const family of index.families){
   const raw=[...new Map(family.repositoryPaths.flatMap(p=>read(p).rows).map(r=>[r.id,r])).values()];
   const rows=raw.map(normalizePipeSpecRow);
@@ -29,7 +48,7 @@ for(const family of index.families){
     for(let i=0;i<rows.length;i++){
       const row=rows[i], original=raw[i], compact=bySearchId.get(row.id);
       assert.ok(compact,row.id);
-      for(const [key,value] of Object.entries(original.dimensions??{}))assert.deepEqual(row.dimensions?.[key],value,row.id+' source dimension '+key);
+      for(const [key,value] of Object.entries(original.dimensions??{}))assertSourceDimension(row,original,key,value);
       assert.deepEqual(row.weights,original.weights,row.id+' source weights');
       assert.equal(catalogSubtype(compact),catalogSubtype(row),row.id+' subtype parity');
       assert.equal(catalogEnd(compact),catalogEnd(row),row.id+' end parity');
