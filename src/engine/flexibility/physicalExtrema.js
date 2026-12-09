@@ -14,8 +14,9 @@ export function physicalExtrema(record,options={}){
  for(const cut of cuts){for(const side of ['LEFT','RIGHT']){const p=at(cut,side);for(const k of QUANTITIES)accept(k,p);}}
  for(let j=1;j<cuts.length;j++){const a=cuts[j-1],b=cuts[j],samples=Array.from({length:steps+1},(_,i)=>at(a+(b-a)*i/steps,i===steps?'LEFT':'RIGHT'));
   for(const k of QUANTITIES){for(const p of samples)accept(k,p);for(let i=1;i<steps;i++){const l=samples[i-1][k],v=samples[i][k],r=samples[i+1][k];if(![l,v,r].every(Number.isFinite))continue;
-   if(v>=l&&v>=r&&(v>l||v>r))accept(k,optimize(k,samples[i-1].stationMm,samples[i+1].stationMm,1));
-   if(v<=l&&v<=r&&(v<l||v<r))accept(k,optimize(k,samples[i-1].stationMm,samples[i+1].stationMm,-1));
+   const eps=64*Number.EPSILON*Math.max(1,Math.abs(l),Math.abs(v),Math.abs(r));
+   if(v>=l&&v>=r&&Math.max(v-l,v-r)>eps)accept(k,optimize(k,samples[i-1].stationMm,samples[i+1].stationMm,1));
+   if(v<=l&&v<=r&&Math.max(l-v,r-v)>eps)accept(k,optimize(k,samples[i-1].stationMm,samples[i+1].stationMm,-1));
   }}
  }
  return {basis:'NUMERICAL_CONTINUOUS_SECTION_SEARCH',certifiedBound:false,intervalsPerLoadRegion:steps,stationTolerance:tol,evaluations:cache.size,quantities};
