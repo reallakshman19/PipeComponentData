@@ -1,5 +1,6 @@
 import {modelRestraint,DOF_KEYS} from '../frame/supportPresets.js';
-import { solveSpatialFrameKernel } from '../frame/solveSpatialFrame.js';
+import {solveCommonStatic,isPhysicalMethod} from '../flexibility/staticDispatch.js';
+import {projectPhysicalScreening} from './physicalScreening.js';
 import { PSI_TO_MPA, N_PER_LBF } from '../units.js';
 import { UNIT_CONTRACTS } from '../units.js';
 import { circularSection } from '../props/sectionProps.js';
@@ -135,7 +136,7 @@ export function solveGc3dKernel(payload = {}) {
     if(!explicit&&restraintPolicy==='ASSUME_ENDPOINT_ANCHORS'){const ends=component.filter(n=>adj.get(n.id).length===1);for(const n of ends)n.restraint='ANCHOR';if(ends.length)warnings.push('Unspecified restraints: ends assumed anchored for screening.');}
     if(!component.some(n=>DOF_KEYS.some(k=>(staticSettings.nodeOverrides?.[n.id]?.restraint?.[k]??modelRestraint(n)[k])===true||staticSettings.nodeOverrides?.[n.id]?.movement?.[k]!=null||n.meta?.movement?.[k]!=null||(staticSettings.nodeOverrides?.[n.id]?.springs?.[k]??n.meta?.springs?.[k]??0)>0))){
       if(component.some(n=>!['FREE','NODE','ELBOW','BEND','TEE'].includes(n.restraint)))return empty('Explicit support restraint directions required.','UNDEFINED');
-      component[0].restraint='ANCHOR';datumIds.push(component[0].id);
+      component[0].restraint='ANCHOR';datumIds.push(component[0].id);if(isPhysicalMethod(staticSettings))component[0].meta={...component[0].meta,analysisDatum:true};
     }
   }
   if(datumIds.length){
@@ -145,8 +146,9 @@ export function solveGc3dKernel(payload = {}) {
   }
   if(payload.methodology==='2D_BUNDLE')warnings.push('Empirical friction multiplier excluded from this physical frame calculation.');
   const geometry={unit:'mm',nodes,segments,rigidLinks:payload.rigidLinks,junctions:payload.junctions,adapterMapping:payload.adapterMapping,warnings:payload.warnings,errors:payload.errors},frameSettings={...staticSettings,accelerationMmS2:staticSettings.accelerationMmS2??[0,0,0],linearSolver:staticSettings.linearSolver??p.linearSolver,componentRows:staticSettings.componentRows??[],modalAnalysis:false,responseSpectrum:undefined};
-  let frame;try{frame=solveSpatialFrameKernel(geometry,frameSettings);}catch(e){return empty(e.message,'UNDEFINED');}
+  let frame;try{frame=solveCommonStatic(geometry,frameSettings);}catch(e){return empty(e.message,'UNDEFINED');}
   const sa=p.Sa_psi??(p.f??1)*(1.25*(p.Sc_psi??20000)+0.25*(p.Sh_psi??20000));
+  if(isPhysicalMethod(frameSettings))return projectPhysicalScreening({frame,geometry,frameSettings,datumIds,restraintPolicy,allowablePsi:sa,warnings});
   const thermalComplete=frame.results.thermalLoadBasis!=='MECHANICAL_ONLY_MISSING_THERMAL';
   const ns=new Map(nodes.map(n=>[n.id,null]));
   const legResults=segments.map(s=>{

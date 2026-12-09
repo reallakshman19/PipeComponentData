@@ -63,6 +63,7 @@ export function renderNetwork3dStrip(host, state, actions) {
     </select></label>
     ${n3.sourceMode==='sectionLine'?`<label>Rack inputs <select id="n3d-rack-input-mode"><option value="linked" ${(n3.rackInputMode??'linked')==='linked'?'selected':''}>Inherit rack case</option><option value="local" ${n3.rackInputMode==='local'?'selected':''}>Local Network overrides</option>${actual?'<option value="physical" '+(n3.rackInputMode==='physical'?'selected':'')+'>Edit rack physical inputs directly</option>':''}</select></label><label>Rack source load case <select id="n3d-rack-case">${['BASE',...(state.sectionDesigner?.globalSettings?.rackCases??[]).map(c=>c.id)].map(id=>`<option value="${esc(id)}" ${id===(n3.sourceRackCaseId??'BASE')?'selected':''}>${esc(id)}</option>`).join('')}</select></label>`:''}
     <button type="button" id="n3d-flex-workstation">Physical piping workstation (non-FEA)</button><label>Analysis method <select class="seg-select" id="n3d-solver">
+      <option value="inherit-rack-static" ${n3.solverId==='inherit-rack-static'?'selected':''}>Inherit rack static method</option>
       <option value="physical-flexibility-cases" ${n3.solverId==='physical-flexibility-cases'?'selected':''}>Physical force/flexibility (non-FEA)</option>
       <option value="spatial-frame-3d" ${n3.solverId === 'spatial-frame-3d' ? 'selected' : ''}>6-DOF Spatial Frame FEA</option>
       <option value="response-spectrum-3d" ${n3.solverId==='response-spectrum-3d'?'selected':''}>Response spectrum</option>
@@ -99,7 +100,7 @@ export function prepareNetworkStaticInput(state,rerender){
   const resolved=resolveNetwork3dGeometry(state,rerender),error=resolved.error,linked=Boolean(resolved.sourceSpec)&&raw.rackInputMode!=='local';
   const n3=linked&&raw.rackInputMode==='physical'?rackPhysicalEditorView(state,resolved.sourceLineId)??raw:raw;
   const geom=linked?resolved.geom:applyJunctionEdits(applyNetworkComponents(resolved.geom,n3),n3);
-  const solverId = n3.solverId || 'spatial-frame-3d';
+  const solverId = n3.solverId==='inherit-rack-static'?(resolved.sourceSettings?.staticAnalysisMethod==='physical-flexibility-cases'?'physical-flexibility-cases':'piping-load-cases'):n3.solverId || 'spatial-frame-3d';
   const componentRows=linked?(resolved.sourceSettings.componentRows??[]):n3.sourceMode==='editableRoute'&&Array.isArray(n3.projectCatalogRows)&&!isLiveCatalog(n3.frameSettings)?n3.projectCatalogRows:networkCatalogRows(state,geom,rerender);
   const baseSettings=linked?resolved.sourceSettings:settingsFor(resolved.sourceSettings??{},{settings:{...networkFrameSettings(n3,geom),componentRows}});
   const caseSpec=linked?resolved.sourceSpec:{...networkCaseSpec(n3,geom,resolved.sourceSettings??{}),baseSettings};

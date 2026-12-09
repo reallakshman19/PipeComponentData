@@ -27,6 +27,8 @@ export function rackPhysicalLineSettings(line,base={}){
  const physical=line?.physicalRoute;
  if(physical?.schema!=='rack-physical-route/v1')return base;
  const raw=clone(physical.settings??{});
+ // Explicit rack project method owns all line calculations; archived line data retains other settings.
+ if(base.staticAnalysisMethod!=null)raw.staticAnalysisMethod=base.staticAnalysisMethod;
  if(!physical.editorInputs)return applyCatalogAuthority({...base,...raw},base.componentRows);
  // Keep raw support/pressure drafts in the owner, resolve only for execution.
  const resolved=networkFrameSettings({frameSettings:raw,arcMaxAngleDeg:raw.arcMaxAngleDeg,contacts:raw.contacts,pressureSurfaces:raw.pressureSurfaces,framePressureMPa:raw.pressureMPa},physical.geometry);
