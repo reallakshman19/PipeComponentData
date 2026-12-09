@@ -87,10 +87,10 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
     materialBasis: mat.basis,
     materialWarnings: mat.warnings,
     modulusMPa: mat.E_MPa,
-    fluidDensityKgM3: line.fluidDensityKgM3 ?? g.fluidDensityKgM3 ?? 0,
-    densityKgM3: line.densityKgM3 ?? g.densityKgM3 ?? 7850,
-    insulationMm: line.insulationThk ?? 0,
-    insulationDensityKgM3: line.insulationDensityKgM3 ?? g.insulationDensityKgM3 ?? 120,
+    fluidDensityKgM3: line.fluidDensityKgM3 ?? g.fluidDensityKgM3,
+    densityKgM3: line.densityKgM3 ?? g.densityKgM3,
+    insulationMm: line.insulationThk,
+    insulationDensityKgM3: line.insulationDensityKgM3 ?? g.insulationDensityKgM3,
   };
 
   const prefix = `${line.id}-${bay.id || 'B1'}`;

@@ -30,8 +30,8 @@ function categoryStress(recovery,sec,category,p,axialBasis){
  return records.reduce((a,b)=>!a||metric(b)>metric(a)?b:a,null);
 }
 function pressureBasis(source,settings,c){
- const P=c.pressureMPa??settings.pressureMPa??source?.meta?.pressureMPa;
- return {P,axialBasis:c.pressureAxialBasis??settings.pressureAxialBasis??source?.meta?.pressureAxialBasis};
+ const P=settings.pressureMPa??c.pressureMPa??source?.meta?.pressureMPa;
+ return {P,axialBasis:settings.pressureAxialBasis??c.pressureAxialBasis??source?.meta?.pressureAxialBasis};
 }
 function assessMember(member,source,settings,c,recovery=member.sectionRecovery){
  const sec=member.recoverySection,category=c.category??'OPERATING';

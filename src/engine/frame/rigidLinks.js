@@ -1,3 +1,4 @@
+import {resolveMassInputs,massInputIssues} from '../props/massInputBasis.js';
 import {requiresGeneralContact,solveGeneralContact} from './generalContact.js';
 import { addSparse,sparseMatrix,sparseMultiply } from './sparseLdl.js';
 import { cross,dot,matrix,mv } from './stiffness3d.js';
@@ -8,7 +9,7 @@ const finite=Number.isFinite;
 export const isRigid=s=>String(s.type??'').toUpperCase()==='RIGID'||s.meta?.rigid===true;
 export function rigidWeight(s,a,b,g,settings){
  const meta=s.meta??{},warnings=[];
- const mass=meta.massKg??(Number.isFinite(meta.massKgPerM)?meta.massKgPerM*Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)/1000:null),fluidDensity=settings.fluidDensityOverrideKgM3??meta.fluidDensityKgM3??settings.fluidDensityKgM3??0;
+ const inputBasis=resolveMassInputs(meta,settings),mass=meta.massKg??(Number.isFinite(meta.massKgPerM)?meta.massKgPerM*Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)/1000:null),fluidDensity=inputBasis.fluid.value??0;
  const arm=meta.computedArmMass,ins=arm?.insKg??0;
  const fluid=meta.fluidVolumeMm3!=null?meta.fluidVolumeMm3*1e-9*fluidDensity:meta.fluidMassKg??0;
  if(mass==null)warnings.push(s.id+': rigid body mass unavailable; weight omitted.');
@@ -17,7 +18,8 @@ export function rigidWeight(s,a,b,g,settings){
  if(!suppliedCenter)warnings.push(s.id+': COG assumed on centreline at configurable fraction '+fraction+'.');
  if(!finite(fraction)||fraction<0||fraction>1||!Array.isArray(offset)||offset.length!==3||!offset.every(finite)||![fluid,mass??0].every(v=>finite(v)&&v>=0))throw Error('Invalid rigid mass/COG on '+s.id);
  const total=(mass??0)+fluid+ins,center=xyz(a).map((v,i)=>v+(xyz(b)[i]-v)*fraction+offset[i]),force=g.map(v=>v*total/1000),moment=cross(sub(center,xyz(b)),force);
- return {totalKg:total,steelKg:mass,fluidKg:fluid,insKg:ins,generatedRigidArm:meta.generatedRigidArm===true,centerMm:center,force,moment,basis:meta.massBasis??'UNAVAILABLE',source:meta.massSource??null,sourceRow:meta.massSourceRow??null,weightKey:meta.massWeightKey??null,catalogRowId:meta.catalogRowId??null,warnings};
+ const inputIssues=arm?.inputIssues??massInputIssues(inputBasis,{explicitDry:true,explicitFluid:meta.fluidMassKg!=null&&meta.fluidVolumeMm3==null,explicitInsulation:false});
+ return {inputBasis,inputIssues,totalKg:total,steelKg:mass,fluidKg:fluid,insKg:ins,generatedRigidArm:meta.generatedRigidArm===true,centerMm:center,force,moment,basis:meta.massBasis??'UNAVAILABLE',source:meta.massSource??null,sourceRow:meta.massSourceRow??null,weightKey:meta.massWeightKey??null,catalogRowId:meta.catalogRowId??null,warnings};
 }
 // Standalone kinematic connectors carry no added physical mass. Keep actual
 // member rigid arms; reject only the offending optional duplicate/cycle.
