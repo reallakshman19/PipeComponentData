@@ -1,3 +1,5 @@
+import {analyzeSpanVibration} from './spanVibration.js';
+import {caseResponse} from './caseEnvelope.js';
 import {analyzeAxialThermal} from './axialThermal.js';
 import {calculatePipeSpan} from './calculate.js';
 import {buildContinuousSpanModel} from './continuousModel.js';
@@ -9,22 +11,25 @@ export function analyzeSpan(input,assets={},base=null){
   const model=buildContinuousSpanModel(input,basis,assets);
   const result=model.solverInput?solvePhysicalBeam(model.solverInput):{status:'UNDEFINED',warnings:[],reactionsBySiteId:{}};
   const stress=recoverSectionStress(model,result);
+  const thermal=analyzeAxialThermal(input,model,result,stress);
   const supports=model.supports.map(s=>({...s,reactionN:result.reactionsBySiteId?.[s.siteId]??null,
+    rotationReactionNmm:result.status==='CALCULATED'?(result.rotationReactionsNmm?.[s.siteId]??0):null,
+    axialReactionN:thermal.status==='CALCULATED'?(thermal.reactions.find(x=>x.siteId===s.siteId)?.axialReactionN??0):null,
     displacementMm:result.supportDisplacementsMm?.[s.siteId]??null,released:result.releasedSiteIds?.includes(s.siteId)??null,
     bearing:recoverSupportBearing(model,s,result.reactionsBySiteId?.[s.siteId])}));
-  const thermal=analyzeAxialThermal(input,model,result,stress);
-  return {basis,model,result,stress,supports,thermal,warnings:[...new Set([...(basis.warnings??[]),...model.warnings,...model.notices,...(result.warnings??[]),...thermal.warnings])]};
+  return {basis,model,result,stress,supports,thermal,warnings:[...new Set([...(basis.warnings??[]),...model.warnings,...model.notices,...(result.warnings??[]),...thermal.warnings,...supports.flatMap(s=>s.bearing?.warning?[s.siteId+': '+s.bearing.warning]:[])])]};
 }
-export function compareGravityCases(input,assets={},current=null){
+export function compareGravityCases(input,assets={},current=null,includeVibration=false){
   const currentCase=input.gravityCase??'OPERATING';
   return GRAVITY_CASES.map(name=>{
     const a=name===currentCase&&current?current:analyzeSpan({...input,gravityCase:name},assets);
     const {result:r,stress,supports}=a;
     const maxReaction=supports.filter(s=>Number.isFinite(s.reactionN)).reduce((m,s)=>Math.max(m,Math.abs(s.reactionN)),0);
-    return {name,status:r.status,temperatureC:a.basis.engineering?.temperatureC??null,E_MPa:a.basis.engineering?.E??null,fluidDensityKgM3:a.basis.engineering?.fluidDensityKgM3??null,allowableStressMPa:a.basis.engineering?.allowableStressNmm2??null,allowableSource:a.basis.engineering?.allowableSource??null,totalForceN:r.totalForceN??null,maxReactionN:r.status==='CALCULATED'?maxReaction:null,
+    const governingSection=a.model.sections.find(s=>s.id===stress.peakUtilization?.sectionId);
+    return {name,status:r.status,...(includeVibration?{vibration:analyzeSpanVibration({...input,gravityCase:name},a)}:{}),response:caseResponse(a),supports:supports.map(({siteId,supportUid,chainageMm,reactionN,rotationReactionNmm,axialReactionN,released})=>({siteId,supportUid,chainageMm,reactionN,rotationReactionNmm,axialReactionN,released})),governingSection:governingSection?{id:governingSection.id,E_MPa:governingSection.calculation.engineering.E,allowableStressMPa:governingSection.allowableStressMPa,material:governingSection.material,sourceId:governingSection.sourceId}:null,temperatureC:a.basis.engineering?.temperatureC??null,E_MPa:a.basis.engineering?.E??null,fluidDensityKgM3:a.basis.engineering?.fluidDensityKgM3??null,allowableStressMPa:a.basis.engineering?.allowableStressNmm2??null,allowableSource:a.basis.engineering?.allowableSource??null,totalForceN:r.totalForceN??null,maxReactionN:r.status==='CALCULATED'?maxReaction:null,
       maxMomentNmm:r.maxMoment?.momentNmm??null,maxDisplacementMm:r.maxDisplacement?.displacementMm??null,
       peakStressMPa:stress.peakStress?.stressMPa??null,utilization:stress.peakUtilization?.utilization??null,
-      releasedSiteIds:r.releasedSiteIds??[],thermalStatus:a.thermal.status,thermalAxialStressMPa:a.thermal.peakAxialStressMPa??null,combinedNormalStressMPa:a.thermal.peakCombined?.absoluteMPa??null,warnings:r.status==='CALCULATED'?a.thermal.warnings:a.warnings};
+      releasedSiteIds:r.releasedSiteIds??[],thermalStatus:a.thermal.status,thermalAxialStressMPa:a.thermal.peakAxialStressMPa??null,combinedNormalStressMPa:a.thermal.peakCombined?.absoluteMPa??null,warnings:a.warnings};
   });
 }
 export function inspectSpanStation(analysis,chainageMm){

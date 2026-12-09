@@ -8085,17 +8085,19 @@
       "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_3000_Millimetres.csv",
       "sourceRowNumber": 3,
       "datasetVersion": "pipedata-db/2026.06.dbphase89",
-      "dataStatus": "PARTIAL",
+      "dataStatus": "READY",
       "dimensions": {
-        "odMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Diameter"
+        "femaleCenterToEndMm": {
+          "value": 22,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "FMCtrToEnd",
+          "unit": "mm"
         },
-        "centerToEndMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Length"
+        "maleCenterToEndMm": {
+          "value": 32,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "MCtrToEnd",
+          "unit": "mm"
         }
       },
       "weights": {
@@ -8110,7 +8112,7 @@
         "standard": "ASME B16.11",
         "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_3000_Millimetres.csv",
         "datasetVersion": "pipedata-db/2026.06.dbphase89",
-        "dataStatus": "PARTIAL",
+        "dataStatus": "READY",
         "sourceRowNumber": 3
       }
     },
@@ -8127,17 +8129,19 @@
       "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_3000_Millimetres.csv",
       "sourceRowNumber": 4,
       "datasetVersion": "pipedata-db/2026.06.dbphase89",
-      "dataStatus": "PARTIAL",
+      "dataStatus": "READY",
       "dimensions": {
-        "odMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Diameter"
+        "femaleCenterToEndMm": {
+          "value": 25,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "FMCtrToEnd",
+          "unit": "mm"
         },
-        "centerToEndMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Length"
+        "maleCenterToEndMm": {
+          "value": 38,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "MCtrToEnd",
+          "unit": "mm"
         }
       },
       "weights": {
@@ -8152,7 +8156,7 @@
         "standard": "ASME B16.11",
         "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_3000_Millimetres.csv",
         "datasetVersion": "pipedata-db/2026.06.dbphase89",
-        "dataStatus": "PARTIAL",
+        "dataStatus": "READY",
         "sourceRowNumber": 4
       }
     },
@@ -8169,17 +8173,19 @@
       "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_3000_Millimetres.csv",
       "sourceRowNumber": 5,
       "datasetVersion": "pipedata-db/2026.06.dbphase89",
-      "dataStatus": "PARTIAL",
+      "dataStatus": "READY",
       "dimensions": {
-        "odMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Diameter"
+        "femaleCenterToEndMm": {
+          "value": 28,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "FMCtrToEnd",
+          "unit": "mm"
         },
-        "centerToEndMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Length"
+        "maleCenterToEndMm": {
+          "value": 41,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "MCtrToEnd",
+          "unit": "mm"
         }
       },
       "weights": {
@@ -8194,7 +8200,7 @@
         "standard": "ASME B16.11",
         "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_3000_Millimetres.csv",
         "datasetVersion": "pipedata-db/2026.06.dbphase89",
-        "dataStatus": "PARTIAL",
+        "dataStatus": "READY",
         "sourceRowNumber": 5
       }
     },
@@ -8211,17 +8217,19 @@
       "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_3000_Millimetres.csv",
       "sourceRowNumber": 6,
       "datasetVersion": "pipedata-db/2026.06.dbphase89",
-      "dataStatus": "PARTIAL",
+      "dataStatus": "READY",
       "dimensions": {
-        "odMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Diameter"
+        "femaleCenterToEndMm": {
+          "value": 35,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "FMCtrToEnd",
+          "unit": "mm"
         },
-        "centerToEndMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Length"
+        "maleCenterToEndMm": {
+          "value": 48,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "MCtrToEnd",
+          "unit": "mm"
         }
       },
       "weights": {
@@ -8236,7 +8244,7 @@
         "standard": "ASME B16.11",
         "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_3000_Millimetres.csv",
         "datasetVersion": "pipedata-db/2026.06.dbphase89",
-        "dataStatus": "PARTIAL",
+        "dataStatus": "READY",
         "sourceRowNumber": 6
       }
     },
@@ -8253,17 +8261,19 @@
       "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_3000_Millimetres.csv",
       "sourceRowNumber": 7,
       "datasetVersion": "pipedata-db/2026.06.dbphase89",
-      "dataStatus": "PARTIAL",
+      "dataStatus": "READY",
       "dimensions": {
-        "odMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Diameter"
+        "femaleCenterToEndMm": {
+          "value": 44,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "FMCtrToEnd",
+          "unit": "mm"
         },
-        "centerToEndMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Length"
+        "maleCenterToEndMm": {
+          "value": 57,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "MCtrToEnd",
+          "unit": "mm"
         }
       },
       "weights": {
@@ -8278,7 +8288,7 @@
         "standard": "ASME B16.11",
         "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_3000_Millimetres.csv",
         "datasetVersion": "pipedata-db/2026.06.dbphase89",
-        "dataStatus": "PARTIAL",
+        "dataStatus": "READY",
         "sourceRowNumber": 7
       }
     },
@@ -8295,17 +8305,19 @@
       "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_3000_Millimetres.csv",
       "sourceRowNumber": 8,
       "datasetVersion": "pipedata-db/2026.06.dbphase89",
-      "dataStatus": "PARTIAL",
+      "dataStatus": "READY",
       "dimensions": {
-        "odMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Diameter"
+        "femaleCenterToEndMm": {
+          "value": 51,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "FMCtrToEnd",
+          "unit": "mm"
         },
-        "centerToEndMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Length"
+        "maleCenterToEndMm": {
+          "value": 66,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "MCtrToEnd",
+          "unit": "mm"
         }
       },
       "weights": {
@@ -8320,7 +8332,7 @@
         "standard": "ASME B16.11",
         "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_3000_Millimetres.csv",
         "datasetVersion": "pipedata-db/2026.06.dbphase89",
-        "dataStatus": "PARTIAL",
+        "dataStatus": "READY",
         "sourceRowNumber": 8
       }
     },
@@ -8337,17 +8349,19 @@
       "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_3000_Millimetres.csv",
       "sourceRowNumber": 9,
       "datasetVersion": "pipedata-db/2026.06.dbphase89",
-      "dataStatus": "PARTIAL",
+      "dataStatus": "READY",
       "dimensions": {
-        "odMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Diameter"
+        "femaleCenterToEndMm": {
+          "value": 54,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "FMCtrToEnd",
+          "unit": "mm"
         },
-        "centerToEndMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Length"
+        "maleCenterToEndMm": {
+          "value": 71,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "MCtrToEnd",
+          "unit": "mm"
         }
       },
       "weights": {
@@ -8362,7 +8376,7 @@
         "standard": "ASME B16.11",
         "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_3000_Millimetres.csv",
         "datasetVersion": "pipedata-db/2026.06.dbphase89",
-        "dataStatus": "PARTIAL",
+        "dataStatus": "READY",
         "sourceRowNumber": 9
       }
     },
@@ -8379,17 +8393,19 @@
       "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_3000_Millimetres.csv",
       "sourceRowNumber": 10,
       "datasetVersion": "pipedata-db/2026.06.dbphase89",
-      "dataStatus": "PARTIAL",
+      "dataStatus": "READY",
       "dimensions": {
-        "odMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Diameter"
+        "femaleCenterToEndMm": {
+          "value": 64,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "FMCtrToEnd",
+          "unit": "mm"
         },
-        "centerToEndMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Length"
+        "maleCenterToEndMm": {
+          "value": 84,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "MCtrToEnd",
+          "unit": "mm"
         }
       },
       "weights": {
@@ -8404,7 +8420,7 @@
         "standard": "ASME B16.11",
         "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_3000_Millimetres.csv",
         "datasetVersion": "pipedata-db/2026.06.dbphase89",
-        "dataStatus": "PARTIAL",
+        "dataStatus": "READY",
         "sourceRowNumber": 10
       }
     },
@@ -8421,17 +8437,19 @@
       "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_3000_Millimetres.csv",
       "sourceRowNumber": 11,
       "datasetVersion": "pipedata-db/2026.06.dbphase89",
-      "dataStatus": "PARTIAL",
+      "dataStatus": "READY",
       "dimensions": {
-        "odMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Diameter"
+        "femaleCenterToEndMm": {
+          "value": 83,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "FMCtrToEnd",
+          "unit": "mm"
         },
-        "centerToEndMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Length"
+        "maleCenterToEndMm": {
+          "value": 105,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "MCtrToEnd",
+          "unit": "mm"
         }
       },
       "weights": {
@@ -8446,7 +8464,7 @@
         "standard": "ASME B16.11",
         "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_3000_Millimetres.csv",
         "datasetVersion": "pipedata-db/2026.06.dbphase89",
-        "dataStatus": "PARTIAL",
+        "dataStatus": "READY",
         "sourceRowNumber": 11
       }
     },
@@ -8463,17 +8481,19 @@
       "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_6000_Millimetres.csv",
       "sourceRowNumber": 3,
       "datasetVersion": "pipedata-db/2026.06.dbphase89",
-      "dataStatus": "PARTIAL",
+      "dataStatus": "READY",
       "dimensions": {
-        "odMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Diameter"
+        "femaleCenterToEndMm": {
+          "value": 22,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A - FMCtrToEnd",
+          "unit": "mm"
         },
-        "centerToEndMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Length"
+        "maleCenterToEndMm": {
+          "value": 32,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "J - MCtrToEnd",
+          "unit": "mm"
         }
       },
       "weights": {
@@ -8488,7 +8508,7 @@
         "standard": "ASME B16.11",
         "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_6000_Millimetres.csv",
         "datasetVersion": "pipedata-db/2026.06.dbphase89",
-        "dataStatus": "PARTIAL",
+        "dataStatus": "READY",
         "sourceRowNumber": 3
       }
     },
@@ -8505,17 +8525,19 @@
       "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_6000_Millimetres.csv",
       "sourceRowNumber": 4,
       "datasetVersion": "pipedata-db/2026.06.dbphase89",
-      "dataStatus": "PARTIAL",
+      "dataStatus": "READY",
       "dimensions": {
-        "odMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Diameter"
+        "femaleCenterToEndMm": {
+          "value": 25,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A - FMCtrToEnd",
+          "unit": "mm"
         },
-        "centerToEndMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Length"
+        "maleCenterToEndMm": {
+          "value": 38,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "J - MCtrToEnd",
+          "unit": "mm"
         }
       },
       "weights": {
@@ -8530,7 +8552,7 @@
         "standard": "ASME B16.11",
         "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_6000_Millimetres.csv",
         "datasetVersion": "pipedata-db/2026.06.dbphase89",
-        "dataStatus": "PARTIAL",
+        "dataStatus": "READY",
         "sourceRowNumber": 4
       }
     },
@@ -8547,17 +8569,19 @@
       "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_6000_Millimetres.csv",
       "sourceRowNumber": 5,
       "datasetVersion": "pipedata-db/2026.06.dbphase89",
-      "dataStatus": "PARTIAL",
+      "dataStatus": "READY",
       "dimensions": {
-        "odMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Diameter"
+        "femaleCenterToEndMm": {
+          "value": 28,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A - FMCtrToEnd",
+          "unit": "mm"
         },
-        "centerToEndMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Length"
+        "maleCenterToEndMm": {
+          "value": 41,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "J - MCtrToEnd",
+          "unit": "mm"
         }
       },
       "weights": {
@@ -8572,7 +8596,7 @@
         "standard": "ASME B16.11",
         "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_6000_Millimetres.csv",
         "datasetVersion": "pipedata-db/2026.06.dbphase89",
-        "dataStatus": "PARTIAL",
+        "dataStatus": "READY",
         "sourceRowNumber": 5
       }
     },
@@ -8589,17 +8613,19 @@
       "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_6000_Millimetres.csv",
       "sourceRowNumber": 6,
       "datasetVersion": "pipedata-db/2026.06.dbphase89",
-      "dataStatus": "PARTIAL",
+      "dataStatus": "READY",
       "dimensions": {
-        "odMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Diameter"
+        "femaleCenterToEndMm": {
+          "value": 35,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A - FMCtrToEnd",
+          "unit": "mm"
         },
-        "centerToEndMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Length"
+        "maleCenterToEndMm": {
+          "value": 48,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "J - MCtrToEnd",
+          "unit": "mm"
         }
       },
       "weights": {
@@ -8614,7 +8640,7 @@
         "standard": "ASME B16.11",
         "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_6000_Millimetres.csv",
         "datasetVersion": "pipedata-db/2026.06.dbphase89",
-        "dataStatus": "PARTIAL",
+        "dataStatus": "READY",
         "sourceRowNumber": 6
       }
     },
@@ -8631,17 +8657,19 @@
       "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_6000_Millimetres.csv",
       "sourceRowNumber": 7,
       "datasetVersion": "pipedata-db/2026.06.dbphase89",
-      "dataStatus": "PARTIAL",
+      "dataStatus": "READY",
       "dimensions": {
-        "odMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Diameter"
+        "femaleCenterToEndMm": {
+          "value": 44,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A - FMCtrToEnd",
+          "unit": "mm"
         },
-        "centerToEndMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Length"
+        "maleCenterToEndMm": {
+          "value": 57,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "J - MCtrToEnd",
+          "unit": "mm"
         }
       },
       "weights": {
@@ -8656,7 +8684,7 @@
         "standard": "ASME B16.11",
         "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_6000_Millimetres.csv",
         "datasetVersion": "pipedata-db/2026.06.dbphase89",
-        "dataStatus": "PARTIAL",
+        "dataStatus": "READY",
         "sourceRowNumber": 7
       }
     },
@@ -8673,17 +8701,19 @@
       "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_6000_Millimetres.csv",
       "sourceRowNumber": 8,
       "datasetVersion": "pipedata-db/2026.06.dbphase89",
-      "dataStatus": "PARTIAL",
+      "dataStatus": "READY",
       "dimensions": {
-        "odMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Diameter"
+        "femaleCenterToEndMm": {
+          "value": 51,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A - FMCtrToEnd",
+          "unit": "mm"
         },
-        "centerToEndMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Length"
+        "maleCenterToEndMm": {
+          "value": 66,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "J - MCtrToEnd",
+          "unit": "mm"
         }
       },
       "weights": {
@@ -8698,7 +8728,7 @@
         "standard": "ASME B16.11",
         "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_6000_Millimetres.csv",
         "datasetVersion": "pipedata-db/2026.06.dbphase89",
-        "dataStatus": "PARTIAL",
+        "dataStatus": "READY",
         "sourceRowNumber": 8
       }
     },
@@ -8715,17 +8745,19 @@
       "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_6000_Millimetres.csv",
       "sourceRowNumber": 9,
       "datasetVersion": "pipedata-db/2026.06.dbphase89",
-      "dataStatus": "PARTIAL",
+      "dataStatus": "READY",
       "dimensions": {
-        "odMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Diameter"
+        "femaleCenterToEndMm": {
+          "value": 54,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A - FMCtrToEnd",
+          "unit": "mm"
         },
-        "centerToEndMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Length"
+        "maleCenterToEndMm": {
+          "value": 71,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "J - MCtrToEnd",
+          "unit": "mm"
         }
       },
       "weights": {
@@ -8740,7 +8772,7 @@
         "standard": "ASME B16.11",
         "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_6000_Millimetres.csv",
         "datasetVersion": "pipedata-db/2026.06.dbphase89",
-        "dataStatus": "PARTIAL",
+        "dataStatus": "READY",
         "sourceRowNumber": 9
       }
     },
@@ -8757,17 +8789,19 @@
       "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_6000_Millimetres.csv",
       "sourceRowNumber": 10,
       "datasetVersion": "pipedata-db/2026.06.dbphase89",
-      "dataStatus": "PARTIAL",
+      "dataStatus": "READY",
       "dimensions": {
-        "odMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Diameter"
+        "femaleCenterToEndMm": {
+          "value": 64,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A - FMCtrToEnd",
+          "unit": "mm"
         },
-        "centerToEndMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Length"
+        "maleCenterToEndMm": {
+          "value": 84,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "J - MCtrToEnd",
+          "unit": "mm"
         }
       },
       "weights": {
@@ -8782,7 +8816,7 @@
         "standard": "ASME B16.11",
         "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_6000_Millimetres.csv",
         "datasetVersion": "pipedata-db/2026.06.dbphase89",
-        "dataStatus": "PARTIAL",
+        "dataStatus": "READY",
         "sourceRowNumber": 10
       }
     },
@@ -8799,17 +8833,19 @@
       "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_6000_Millimetres.csv",
       "sourceRowNumber": 11,
       "datasetVersion": "pipedata-db/2026.06.dbphase89",
-      "dataStatus": "PARTIAL",
+      "dataStatus": "READY",
       "dimensions": {
-        "odMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Diameter"
+        "femaleCenterToEndMm": {
+          "value": 83,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A - FMCtrToEnd",
+          "unit": "mm"
         },
-        "centerToEndMm": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "Length"
+        "maleCenterToEndMm": {
+          "value": 105,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "J - MCtrToEnd",
+          "unit": "mm"
         }
       },
       "weights": {
@@ -8824,7 +8860,7 @@
         "standard": "ASME B16.11",
         "source": "docs/Pipedata/Database/Ftsc/Ftsc5_Threaded_90deg_Street_Elbow_6000_Millimetres.csv",
         "datasetVersion": "pipedata-db/2026.06.dbphase89",
-        "dataStatus": "PARTIAL",
+        "dataStatus": "READY",
         "sourceRowNumber": 11
       }
     },

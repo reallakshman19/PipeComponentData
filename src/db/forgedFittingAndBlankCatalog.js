@@ -39,7 +39,12 @@ export function parseFtscCsv(text, source) {
     const wt = num(raw.WT) ?? num(raw.Kg);
     const thk = num(raw.G) ?? num(raw.Thickness);
     const thdLen = num(raw.B);
-    if (ce === null && od === null && wt === null) return null;
+    const street = found[1] === 'STREET_ELBOW_90';
+    const femaleColumn = Object.hasOwn(raw, 'FMCtrToEnd') ? 'FMCtrToEnd' : 'A - FMCtrToEnd';
+    const maleColumn = Object.hasOwn(raw, 'MCtrToEnd') ? 'MCtrToEnd' : 'J - MCtrToEnd';
+    const female = street ? num(raw[femaleColumn]) : null;
+    const male = street ? num(raw[maleColumn]) : null;
+    if (ce === null && od === null && wt === null && female === null && male === null) return null;
     return makeForgedFittingRow({
       subtype: found[1],
       endType: 'THREADED',
@@ -49,8 +54,13 @@ export function parseFtscCsv(text, source) {
       source,
       sourceRowNumber: idx + 3,
       dimensions: {
-        odMm: tagged(od, raw.H ? 'H' : 'Diameter', 'mm'),
-        centerToEndMm: tagged(ce, raw.A ? 'A' : 'Length', 'mm'),
+        ...(street ? {
+          femaleCenterToEndMm: tagged(female, femaleColumn, 'mm'),
+          maleCenterToEndMm: tagged(male, maleColumn, 'mm'),
+        } : {
+          odMm: tagged(od, raw.H ? 'H' : 'Diameter', 'mm'),
+          centerToEndMm: tagged(ce, raw.A ? 'A' : 'Length', 'mm'),
+        }),
         ...(thk !== null && { thicknessMm: tagged(thk, raw.G ? 'G' : 'Thickness', 'mm') }),
         ...(thdLen !== null && { threadLengthMm: tagged(thdLen, 'B', 'mm') }),
       },
@@ -149,7 +159,10 @@ export function parseLineBlankCsv(text, source) {
 
 function makeForgedFittingRow(d) {
   const ds = 'pipedata-db/2026.06.dbphase89';
-  const dataStatus = d.dimensions.centerToEndMm.value !== null && d.weights.weightKg.value !== null ? 'READY' : 'PARTIAL';
+  const lengthComplete = d.subtype === 'STREET_ELBOW_90'
+    ? d.dimensions.femaleCenterToEndMm?.value != null && d.dimensions.maleCenterToEndMm?.value != null
+    : d.dimensions.centerToEndMm?.value != null;
+  const dataStatus = lengthComplete && d.weights.weightKg.value !== null ? 'READY' : 'PARTIAL';
   return {
     id: `FITTING|${d.subtype}|${d.endType}|NPS${d.nps}|CL${d.schedule}|METRIC`,
     componentType: 'FITTING',

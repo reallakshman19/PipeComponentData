@@ -1,4 +1,4 @@
-import { dimensionFacts, formatFact, weightFacts } from '../dimensionDisplay.js';
+import { dimensionFacts, formatFact, weightFacts, activeFaceToFaceFact } from '../dimensionDisplay.js';
 import { boxIntersectsObject, distance, pointInsideBox } from './svgBoxMath.js';
 import { hasNonRenderedAncestor, measureElementBox, safeQueryAll, stableElementPath, stringAttr, tagName } from './svgDomHelpers.js';
 import { normalizeSvgText } from './svgTextInventory.js';
@@ -66,6 +66,12 @@ export function cleanupSlotPlaceholders(inventory, slotLabel, slot, usedNodes) {
 
 export function hideMissingSlotGeometry(svgRoot, slotLabel, slot, options = {}, hiddenNodes = new Set()) {
   const target = slot?.target || {};
+  if (svgRoot?.hasAttribute?.('data-original-dxf')) {
+    const group = [...svgRoot.querySelectorAll('[data-native-scaffold]')].find(n=>n.getAttribute('data-native-scaffold')===slotLabel);
+    if (!group) return [];
+    group.setAttribute('display','none');
+    return [{path:stableElementPath(group,svgRoot),node:group}];
+  }
   if (target.hideGeometryWhenMissing !== true) return [];
   const box = normalizedBox(target.geometryBox) || null;
   if (!box || !svgRoot?.querySelectorAll) return [];
@@ -104,6 +110,12 @@ export function factList(row) {
 }
 
 export function factForSlot(facts, slotLabel, slot, row = null) {
+  if(row && String(row.componentType??row.component??'').toUpperCase()==='VALVE' && isF2FSlot(slotLabel,slot)) {
+    const active=activeFaceToFaceFact(row);
+    if(active)return facts.find(f=>f.path===active.path)??null;
+    // Do not substitute an alternative construction; existing non-F2F slots are unaffected.
+    if(row.endType??row.endConnection)return null;
+  }
   const candidates = orderedSlotKeys(slotLabel, slot, row);
   const blocked = blockedFactKeysForRow(slotLabel, slot, row);
   for (const key of candidates) {
@@ -128,10 +140,10 @@ function orderedSlotKeys(slotLabel, slot, row) {
   return [...new Set([
     ...facingPriority,
     ...stringList(slot.preferredValueKeys),
-    slotLabel,
+    ...(slot.strictValueKeys ? [] : [slotLabel,
     slot.semanticLabel,
     slot.displayLabel,
-    ...stringList(slot.suppressOverlayLabels),
+    ...stringList(slot.suppressOverlayLabels)]),
   ].map(normalizedKey).filter(Boolean))];
 }
 
@@ -191,7 +203,7 @@ export function normalizedKey(value) {
 }
 
 function findDirectNativeSlotCandidate(inventory, slotLabel, slot, usedNodes) {
-  const wanted = new Set([slotLabel, slot?.semanticLabel, slot?.displayLabel, ...stringList(slot?.labelText), ...stringList(slot?.suppressOverlayLabels)].map(normalizedKey).filter(Boolean));
+  const wanted = new Set((slot?.target?.valueAnchor ? [slot?.semanticLabel || slotLabel] : [slotLabel, slot?.semanticLabel, slot?.displayLabel, ...stringList(slot?.labelText), ...stringList(slot?.suppressOverlayLabels)]).map(normalizedKey).filter(Boolean));
   const candidates = inventory
     .filter((entry) => entry?.node && !usedNodes.has(entry.node))
     .map((entry) => {

@@ -1,0 +1,48 @@
+{
+  "version": "PipeToolsSvgSlotBinding.v2",
+  "sourceCode": "Ftsc4",
+  "strategy": "populate-native-svg-text",
+  "coordinateSpace": "source-svg-viewBox",
+  "confidenceThreshold": 0.85,
+  "description": "Original DXF coordinate bindings; unverified facts remain in specification panel.",
+  "slots": {
+    "OD": {
+      "semanticLabel": "OD",
+      "displayLabel": "OD",
+      "labelText": [
+        "OD"
+      ],
+      "preferredValueKeys": [
+        "dimensions.odMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "Ø ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "OD"
+      ],
+      "target": {
+        "targetBox": [
+          550.2989375,
+          -505.89368750000006,
+          659.7010625,
+          -469.4263125
+        ],
+        "valueAnchor": {
+          "x": 605,
+          "y": -487.66,
+          "textAnchor": "end",
+          "dominantBaseline": "central",
+          "fontSize": 18
+        },
+        "geometryBox": [
+          603,
+          -595,
+          875,
+          -380
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    }
+  }
+}

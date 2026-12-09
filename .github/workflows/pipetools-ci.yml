@@ -36,11 +36,11 @@ jobs:
             npm install
           fi
 
-      - name: Run repository verification
-        run: npm test
+      - name: Verify repository and build identical Pages artifact
+        run: npm run pages:verify
 
-      - name: Run PipeTools Section Designer & Math Engine gates
-        run: node --test gates/pipetools-agent-15-section-designer.gate.test.js gates/pipetools-agent-26-engine-validation.gate.test.js tests/ir-engineering-corrections.test.mjs tests/ir-pipe-span.test.mjs tests/ir-pipe-span-variable.test.mjs tests/ir-pipe-span-workbench.test.mjs tests/ir-pipe-span-hand-proof.test.mjs tests/ir-pipe-span-workstation.test.mjs tests/ir-pipe-span-drawing-edit.test.mjs tests/ir-pipe-span-case-thermal.test.mjs tests/ir-pipe-span-axial-thermal.test.mjs
+      - name: Run additional Pipe Span engineering tests
+        run: node --test tests/ir-pipe-span.test.mjs tests/ir-pipe-span-variable.test.mjs tests/ir-pipe-span-workbench.test.mjs tests/ir-pipe-span-hand-proof.test.mjs tests/ir-pipe-span-workstation.test.mjs tests/ir-pipe-span-drawing-edit.test.mjs tests/ir-pipe-span-case-thermal.test.mjs tests/ir-pipe-span-axial-thermal.test.mjs tests/ir-pipe-span-persistent-geometry.test.mjs
 
       - name: Run engineering foundation regression tests
         if: ${{ !cancelled() }}
@@ -51,63 +51,6 @@ jobs:
         timeout-minutes: 4
         run: node --experimental-websocket --test tests/static-workspace-browser.mjs
 
-      - name: Validate generated PipeTools DB index
-        run: node pipetools/data/sync-db-index.mjs
-
-      - name: Validate DXF symbols
-        run: node pipetools/symbols/dxf/validate-dxf-symbols.mjs
-
-      - name: Run DXF behavior tests
-        run: node --test tests/pipetools-dxf-behavior.test.mjs
-
-      - name: Run SVG slot binding tests
-        run: node --test tests/pipetools-svg-slot-binding.test.mjs tests/pipetools-pipe1-outside-radius-suppression.test.mjs
-
-      - name: Validate DXF offset defaults
-        run: node pipetools/symbols/dxf/validate-dxf-offsets.mjs
-
-      - name: Validate SVG slot bindings
-        run: node pipetools/symbols/dxf/validate-svg-slots.mjs
-
-      - name: Audit SVG slot binding coverage
-        run: node pipetools/symbols/dxf/audit-svg-slot-coverage.mjs --check
-
-      - name: Audit DXF callout coverage
-        run: node pipetools/symbols/dxf/audit-dxf-callout-coverage.mjs --check
-
-      - name: Verify static artifact layout
-        shell: bash
-        run: |
-          rm -rf _site
-          mkdir -p _site/pipetools _site/spl2-bundle _site/src/engine _site/src/validation
-          cp -R pipetools/. _site/pipetools/
-          cp -R spl2-bundle/. _site/spl2-bundle/
-          cp -R src/engine/. _site/src/engine/
-          cp -R src/validation/. _site/src/validation/
-          mkdir -p _site/src/db
-          cp -R src/db/. _site/src/db/
-          test -f _site/pipetools/index.html
-          test -f _site/pipetools/data/db-index.json
-          test -f _site/pipetools/data/dxf-symbol-offsets.json
-          test -f _site/pipetools/symbols/dxf/slots/Pipe1.json
-          test -f _site/pipetools/symbols/dxf/slots/Flan1.json
-          test -f _site/pipetools/symbols/dxf/slots/Flan3.json
-          test -f _site/pipetools/vendor/pipespec-svg/svg-engine.js
-          test -f _site/pipetools/pipeSpanDetail.css
-          test -f _site/pipetools/sectionDesigner.css
-          test -f _site/pipetools/js/app.js
-          test -f _site/pipetools/js/search/search.js
-          test -f _site/pipetools/js/svg/inspector.js
-          test -f _site/pipetools/js/svg/pipeSpecSvgAdapter.js
-          test -f _site/pipetools/js/svg/pipeSpecSvgEngine.js
-          test -f _site/pipetools/js/pipeSpan/calculate.js
-          test -f _site/pipetools/js/pipeSpan/detailedTable.js
-          test -f _site/pipetools/js/sectionDesigner/ui.js
-          test -f _site/pipetools/js/sectionDesigner/layoutSolver.js
-          test -f _site/pipetools/js/sectionDesigner/sectionSvg.js
-          test -f _site/spl2-bundle/spl2_master.html
-          test -f _site/spl2-bundle/css/app.css
-          test -f _site/spl2-bundle/js/spl2/spl2_master.js
 
   browser-pipe-span:
     name: Pipe Span Chromium engineering interaction
@@ -128,7 +71,7 @@ jobs:
           npx playwright install chromium
       - name: Exercise actual Pipe Span browser controls and SVG
         run: node tests/pipe-span-browser.mjs
-      - name: Three-route archive and worker Chromium diagnostic (non-gating)
+      - name: Four-route archive and worker Chromium diagnostic (non-gating)
         if: ${{ !cancelled() }}
         continue-on-error: true
         timeout-minutes: 6

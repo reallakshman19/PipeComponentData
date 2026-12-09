@@ -29,7 +29,7 @@ export async function proveFiveSamples(page,workspace){
     if(s.id==='HC05'){
       assert.ok(report.stress.peakUtilization.utilization>1);assert.ok(Math.abs(report.result.maxDisplacement.displacementMm)>10);
       assert.equal(await page.locator('#span-diagnostic-shortcut').getAttribute('data-limits-exceeded'),'true');
-      assert.match(await page.locator('.span-limit-strip').innerText(),/Selected bending \/ deflection limit exceeded/);
+      assert.match(await page.locator('.span-limit-strip').innerText(),/Selected bending \/ deflection \/ combined stress limit exceeded/);
     }
     assert.equal(report.supports.length,s.reactions.length);
     report.supports.forEach((p,i)=>close(p.reactionN,s.reactions[i],'N'));

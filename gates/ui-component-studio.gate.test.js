@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
+import { withPagesArtifact, assertPublishedCopy, assertForbiddenAbsent } from './utils/pagesArtifact.js';
 import { createComponentStudioModel } from '../src/index.js';
 import { componentSearch, SEARCH_MODE } from '../src/db/componentSearch.js';
 
@@ -117,11 +118,18 @@ test('UI Studio: static shell exposes selector, canvas data, and bottom catalog 
   assert.doesNotMatch(html, /fonts\.googleapis|fonts\.gstatic/);
 });
 
-test('UI Studio: Pages artifact workflow publishes minimal JSON and blocks raw DB tree', () => {
-  const workflow = fs.readFileSync('.github/workflows/pages.yml', 'utf8');
-  assert.match(workflow, /cp data\/normalized\/\*\.json _site\/data\/normalized\//);
-  assert.match(workflow, /cp data\/audit\/\*\.json _site\/data\/audit\//);
-  assert.match(workflow, /Raw source database tree must not be published to Pages/);
+test('UI Studio: actual Pages artifact publishes UI and normalized/audit JSON without raw source', () => {
+  withPagesArtifact((dir) => {
+    for (const rel of ['studio/index.html', 'studio/studio.css', 'studio/component-studio-app.js',
+      'data/indexes/component-search.index.json', 'data/search/component-aliases.json',
+      'data/exports/integration-contract.manifest.json']) assertPublishedCopy(dir, rel);
+    for (const folder of ['data/normalized', 'data/audit']) {
+      const expected = fs.readdirSync(folder).filter(name => name.endsWith('.json')).sort();
+      assert.deepEqual(fs.readdirSync(dir + '/' + folder).sort(), expected, folder);
+      for (const name of expected) assertPublishedCopy(dir, folder + '/' + name);
+    }
+    assertForbiddenAbsent(dir);
+  });
 });
 
 test('UI Studio: browser smoke gate is wired without new dependencies', () => {

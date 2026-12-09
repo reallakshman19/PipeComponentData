@@ -1,4 +1,6 @@
-import { dimensionFacts, firstDimensionText, firstWeightText, formatFact, weightFacts } from './dimensionDisplay.js';
+import { primaryDimensionFact, primaryWeightFact, formatFact } from './dimensionDisplay.js';
+import { componentPropertyFacts } from './componentSpecFacts.js';
+import { propertyTitle } from './engineeringProperty.js';
 import { normalizePipeHandoff } from './handoff/pipeHandoff.js';
 import { getPipeSpecSvgKey, toPipeSpecSvgRow } from './svg/pipeSpecSvgEngine.js';
 import { copyIconButtonHtml, extractRawNumericValue } from './utils/copyHelper.js';
@@ -38,22 +40,28 @@ function handoffBar(row) {
 }
 
 function detailMetadata(row, svgRow, svgKey) {
+  const facts=componentPropertyFacts(row), primary=primaryDimensionFact(row), mass=primaryWeightFact(row);
+  const active=facts.filter(f=>f.applicability!=='ALTERNATIVE'), alternative=facts.filter(f=>f.applicability==='ALTERNATIVE');
   return `<section class="detail-metadata details-grid" data-detail-metadata="true" data-inspector-panel="details">
     ${kv('Item', itemLabel(row))}
     ${kv('SVG Route', svgKey)}
     ${kv('End / Facing', `${row.endType ?? row.endConnection ?? svgRow.endType ?? '—'} ${row.facing ?? svgRow.facing ?? ''}`.trim())}
-    ${kv('Size', `NPS ${row.nps ?? row.largeNps ?? '—'} / DN ${row.dn ?? '—'}`)}
+    ${kv('Size', `NPS ${sizeText(row)} / DN ${row.dn ?? '—'}`)}
     ${kv('Class', classText(row, svgRow))}
-    ${kv('Primary Dim.', firstDimensionText(row), true)}
-    ${kv('Weight', firstWeightText(row), true)}
-    ${kv('Source', shortSource(row.source))}
+    ${kv('Primary Dim.', primary ? primary.label+' '+formatFact(primary) : '—', true, primary)}
+    ${kv('Weight', formatFact(mass), true, mass)}
+    ${kv('Source', shortSource(row.source??row.provenance?.source))}
+    ${kv('Source row', row.sourceRowNumber??row.sourceRow??row.provenance?.sourceRowNumber??row.provenance?.sourceRow??'—')}
     ${kv('Status', row.dataStatus ?? row.provenance?.dataStatus ?? '—')}
     ${row.engineeringGeometry ? kv('Derived bore (mm)', row.engineeringGeometry.derivedBoreMm ?? 'Unavailable') + row.engineeringGeometry.warnings.map(w => kv('Engineering warning', w)).join('') : ''}
     ${kv('Standard', row.standard ?? svgRow.standard ?? '—')}
-    ${factRows('Dimensions', dimensionFacts(row))}
-    ${factRows('Weights', weightFacts(row))}
+    ${factRows('Dimensions', active.filter(f=>f.category!=='weight'))}
+    ${factRows('Weights', active.filter(f=>f.category==='weight'))}
+    ${alternative.length?factRows('Alternative construction',alternative):''}
   </section>`;
 }
+
+function sizeText(row) { return [row.largeNps??row.nps??'—',row.smallNps].filter(v=>v!=null).map(v=>String(v).replace(/^0\+/,'').replaceAll('+',' ')).join(' × '); }
 
 function jsonPanel(row) {
   return `<section class="detail-json-panel" data-detail-json="true" data-inspector-panel="json" hidden>
@@ -74,7 +82,7 @@ function classText(row, svgRow) {
 
 function factRows(title, facts) {
   if (!facts.length) return kv(title, 'No source-backed values in row');
-  return `${sectionHeader(title)}${facts.map((fact) => kv(fact.label, formatFact(fact), true)).join('')}`;
+  return `${sectionHeader(title)}${facts.map((fact) => kv(fact.label, fact.available?formatFact(fact):'Unavailable', fact.available, fact)).join('')}`;
 }
 
 function sectionHeader(title) {
@@ -85,8 +93,8 @@ function shortSource(source) {
   return source ? String(source).split('/').pop() : '—';
 }
 
-function kv(label, value, copyable = false) {
+function kv(label, value, copyable = false, fact = null) {
   const clean = String(value ?? '');
-  const copyBtn = copyable ? copyIconButtonHtml({ value: clean, rawValue: extractRawNumericValue(clean), label, compact: true }) : '';
-  return `<div class="detail-row"><span>${esc(label)}</span><strong class="detail-value-wrap">${esc(clean)}${copyBtn}</strong></div>`;
+  const copyBtn = copyable ? copyIconButtonHtml({ value: clean, rawValue: fact?.rawValue ?? extractRawNumericValue(clean), label, compact: true }) : '';
+  return `<div class="detail-row"${fact?` data-fact-path="${esc(fact.path)}" title="${esc(propertyTitle(fact))}"`:``}><span>${esc(label)}</span><strong class="detail-value-wrap">${esc(clean)}${copyBtn}</strong></div>`;
 }

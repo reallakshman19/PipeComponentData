@@ -43,6 +43,7 @@ export function activeWeightBreakdown(row, input, constants,activeDensity=null) 
     pipeWeightSourceId:useSource?src.id:null,
     pipeWeightWarning:requested&&!useSource?'Exact source dry mass not applicable to the active section; configured geometric density used.':null,
     insulationWeightNPerM: insulation,
+    activeInsulationWeightNPerM:input.insulation==='INSULATED'?insulation:0,
     waterWeightNPerM: water,
     totalWeightNPerM: pipe +
       (input.insulation === 'INSULATED' ? insulation : 0) +

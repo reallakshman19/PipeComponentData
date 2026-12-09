@@ -110,11 +110,11 @@ function cleanupPreviousAnchoredNodes(svgRoot, keyName) {
 }
 
 function hasSlotTextCandidate(inventory, slotLabel, slot) {
-  const wanted = new Set([slotLabel, slot.semanticLabel, slot.displayLabel, ...(slot.labelText || [])].map(normalizedKey).filter(Boolean));
+  const wanted = new Set([slot.semanticLabel || slotLabel].map(normalizedKey));
   return inventory.some((entry) => {
     const slotKey = stringAttr(entry?.node, 'data-pipetools-slot-key') || entry?.node?.dataset?.pipetoolsSlotKey;
     if (slotKey && wanted.has(normalizedKey(slotKey))) return true;
-    return entry?.center && slot?.target?.targetBox && pointInsideBox(entry.center, slot.target.targetBox, 0);
+    return false; // Explicit coordinate anchors own a unique text node; never borrow another slot's placeholder.
   });
 }
 

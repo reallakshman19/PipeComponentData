@@ -1,0 +1,60 @@
+name: PipeSpec workspace regression
+on:
+  pull_request:
+    paths:
+      - 'pipetools/**'
+      - 'data/normalized/**'
+      - 'docs/Pipedata/**'
+      - 'tests/**'
+      - 'scripts/build-pages.mjs'
+      - 'scripts/pages-public-policy.mjs'
+      - 'package.json'
+      - 'studio/**'
+      - 'spl2-bundle/**'
+      - 'data/exports/**'
+      - 'data/audit/**'
+      - 'data/indexes/**'
+      - 'data/search/**'
+      - 'src/**'
+      - 'favicon.svg'
+      - 'data/audit/pages-artifact-contract.json'
+      - '.github/workflows/deploy.yml'
+      - '.github/workflows/pages.yml'
+      - '.github/workflows/pipespec-workspace-verification.yml'
+  push:
+    branches: [main, 'fix/pipespec-svg-spec-dock']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-and-browser:
+    runs-on: windows-latest
+    env:
+      PIPESPEC_TEST_DIR: 'D:\pipespec-workspace'
+      PLAYWRIGHT_BROWSERS_PATH: 'D:\pipespec-workspace\browsers'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check all committed catalog rows and dimension anchors
+        run: node --test tests/pipespec-spec-workspace.test.mjs tests/section-drawing.test.mjs tests/native-dimension-semantics.test.mjs tests/original-source-expansion.test.mjs tests/native-dimension-layout.test.mjs tests/street-elbow-source.test.mjs tests/reducer-matrix-dimensions.test.mjs tests/reducer-native-witnesses.test.mjs tests/gasket-native-landings.test.mjs
+      - name: Build exact Pages artifact
+        run: npm run pages:build
+      - name: Install real Chromium tooling
+        if: always()
+        run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install chromium
+      - name: Exercise packaged PipeSpec workspace at project URL
+        if: always()
+        env:
+          PIPESPEC_SITE_ROOT: '_site'
+        run: node tests/pipespec-workspace-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pipespec-workspace-evidence
+          path: |
+            D:/pipespec-workspace/*.png
+            D:/pipespec-workspace/*.json

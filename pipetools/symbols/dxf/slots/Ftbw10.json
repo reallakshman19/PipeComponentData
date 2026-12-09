@@ -4,36 +4,137 @@
   "strategy": "populate-native-svg-text",
   "coordinateSpace": "source-svg-viewBox",
   "confidenceThreshold": 0.85,
-  "description": "ASME B16.9 BW Eccentric Reducer (ftbw10.svg): Overall Length H and Large OD native slots.",
+  "description": "ASME B16.9 BW eccentric reducer: length H and two source-profile-bound outer diameters; obsolete centreline-offset scaffold suppressed.",
   "slots": {
     "Overall length": {
       "semanticLabel": "Overall length",
       "displayLabel": "Length H",
-      "labelText": ["Overall length", "Length H", "H"],
-      "preferredValueKeys": ["Overall length", "Length H", "overallLengthMm", "dimensions.overallLengthMm"],
+      "labelText": [
+        "Overall length",
+        "Length H",
+        "H"
+      ],
+      "preferredValueKeys": [
+        "dimensions.overallLengthMm"
+      ],
       "format": "mm",
-      "suppressOverlayLabels": ["Overall length", "Length H"],
+      "suppressOverlayLabels": [
+        "Overall length",
+        "Length H"
+      ],
       "target": {
-        "targetBox": [10900, 11400, 12800, 12020],
-        "valueAnchor": { "x": 11832, "y": 11725, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 250 },
+        "targetBox": [
+          10900,
+          11400,
+          12800,
+          12020
+        ],
+        "valueAnchor": {
+          "x": 11832,
+          "y": 11725,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 250
+        },
         "artifactBoxes": [
-          { "box": [11550, 11650, 12120, 11800], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 550, "reason": "Hide blue CAD Length H dash" }
+          {
+            "box": [
+              11550,
+              11650,
+              12120,
+              11800
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)"
+            ],
+            "maxWidth": 550,
+            "reason": "Hide blue CAD Length H dash"
+          }
         ]
-      }
+      },
+      "strictValueKeys": true
     },
     "Large OD": {
       "semanticLabel": "Large OD",
       "displayLabel": "Large OD",
-      "labelText": ["Large OD", "OD", "Large end OD"],
-      "preferredValueKeys": ["Large OD", "largeEndOdMm", "dimensions.largeEndOdMm", "OD", "odMm"],
+      "labelText": [
+        "Large OD"
+      ],
+      "preferredValueKeys": [
+        "dimensions.largeEndOdMm"
+      ],
+      "strictValueKeys": true,
       "format": "diameter-mm",
-      "suppressOverlayLabels": ["Large OD", "OD"],
+      "suppressOverlayLabels": [
+        "Large OD"
+      ],
       "target": {
-        "targetBox": [5350, 15900, 6150, 16550],
-        "valueAnchor": { "x": 5652, "y": 16217, "textAnchor": "middle", "dominantBaseline": "central", "fontSize": 240 },
+        "targetBox": [
+          5510,
+          15124,
+          7310,
+          15924
+        ],
+        "valueAnchor": {
+          "x": 6410,
+          "y": 15524,
+          "textAnchor": "end",
+          "dominantBaseline": "central",
+          "fontSize": 250
+        },
         "artifactBoxes": [
-          { "box": [5560, 16150, 5750, 16290], "when": "always", "tags": ["line"], "strokeColors": ["rgb(0,0,255)"], "maxWidth": 200, "reason": "Hide blue CAD Large OD dash" }
+          {
+            "box": [
+              5560,
+              16150,
+              5750,
+              16290
+            ],
+            "when": "always",
+            "tags": [
+              "line"
+            ],
+            "strokeColors": [
+              "rgb(0,0,255)"
+            ],
+            "maxWidth": 200,
+            "reason": "Hide obsolete blue CAD offset dash"
+          }
         ]
+      }
+    },
+    "Small OD": {
+      "semanticLabel": "Small OD",
+      "displayLabel": "Small OD",
+      "labelText": [
+        "Small OD"
+      ],
+      "preferredValueKeys": [
+        "dimensions.smallEndOdMm"
+      ],
+      "strictValueKeys": true,
+      "format": "diameter-mm",
+      "suppressOverlayLabels": [
+        "Small OD"
+      ],
+      "target": {
+        "targetBox": [
+          14900,
+          16601,
+          16700,
+          17401
+        ],
+        "valueAnchor": {
+          "x": 15800,
+          "y": 17001,
+          "textAnchor": "start",
+          "dominantBaseline": "central",
+          "fontSize": 240
+        }
       }
     }
   }

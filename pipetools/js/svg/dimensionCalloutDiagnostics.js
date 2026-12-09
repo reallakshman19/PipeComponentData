@@ -4,12 +4,12 @@ import { copyIconButtonHtml, extractRawNumericValue } from '../utils/copyHelper.
 import { requiredCalloutLabels } from './dimensionCalloutTemplates.js';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-const MAX_SHOWN = 12;
-const MAX_MISSING = 4;
+import { componentPropertyFacts } from '../componentSpecFacts.js';
+import { propertyTitle } from '../engineeringProperty.js';
 const CLEANUP_ONLY_SLOT_LABELS = new Set(['outside radius']);
 
 export function renderDimensionCalloutDiagnostics(row, symbol, container, callouts = [], options = {}) {
-  const canvas = container?.closest?.('.source-svg-canvas') || container?.querySelector?.('.source-svg-canvas') || document.querySelector('.source-svg-canvas');
+  const canvas = container ? (container.closest?.('.source-svg-canvas') || container.querySelector?.('.source-svg-canvas')) : document.querySelector('.source-svg-canvas');
   if (!canvas) return;
   const legacyOverlay = canvas.querySelector('.source-data-overlay:not([data-dimension-diagnostics])');
   clearDimensionCalloutDiagnostics(canvas);
@@ -37,31 +37,53 @@ export function clearDimensionCalloutDiagnostics(scope = document) {
 }
 
 export function buildDimensionCalloutDiagnosticModel(row = {}, symbol = {}, callouts = [], options = {}) {
-  const facts = factMap([...dimensionFacts(row), ...weightFacts(row)]);
+  const properties = componentPropertyFacts(row).filter(f=>f.value != null);
+  const facts = factMap(properties);
+  const nativePaths = new Set();
   const required = requiredCalloutLabels(symbol);
-  const renderedLabels = new Set(callouts.map((callout) => callout.label).filter(Boolean));
+  const renderedPaths = new Set(callouts.map((callout) => callout.factPath).filter(Boolean));
   const native = nativeSlotDiagnostics(options.slotPopulation, { facts, required });
   const nativeByLabel = new Set(native.populatedSlots.flatMap((slot) => [slot.label, slot.factLabel].filter(Boolean)));
+  for (const slot of native.populatedSlots) nativePaths.add(slot.path);
   const unified = [];
   const seen = new Set();
-  for (const [label, fact] of facts.entries()) {
-    const tag = nativeByLabel.has(label) ? 'SVG' : renderedLabels.has(label) ? 'Callout' : 'DB';
-    unified.push({ label, value: formatFact(fact), path: fact.path || 'row', source: tag === 'SVG' ? 'native SVG' : tag === 'Callout' ? 'callout overlay' : 'DB spec', tag });
-    seen.add(label);
+  const labelCounts = new Map();
+  for (const fact of properties) labelCounts.set(fact.label,(labelCounts.get(fact.label)||0)+1);
+  for (const fact of properties) {
+    if (seen.has(fact.path)) continue;
+    const label = labelCounts.get(fact.label)>1 ? fact.label+' ('+fact.path.split('.').at(-1)+')' : fact.label;
+    const tag = nativePaths.has(fact.path) ? 'SVG' : renderedPaths.has(fact.path) ? 'Callout' : 'DB';
+    unified.push({ label, value: formatFact(fact), path: fact.path || 'row', source: tag === 'SVG' ? 'native SVG' : tag === 'Callout' ? 'callout overlay' : 'DB spec', rawValue:fact.rawValue, applicability:fact.applicability, provenanceTitle:propertyTitle(fact), sourceColumn:fact.sourceColumn, sourceRowNumber:fact.sourceRowNumber, sourceCell:fact.sourceCell, sourceIssue:fact.sourceIssue, tag });
+    seen.add(fact.path);
   }
   for (const slot of native.populatedSlots) {
-    if (seen.has(slot.label) || seen.has(slot.factLabel)) continue;
+    if (seen.has(slot.path)) continue;
     unified.push({ label: slot.label, value: slot.value, path: slot.path, source: 'native SVG', tag: 'SVG' });
+    seen.add(slot.path);
   }
-  const missing = required
-    .filter((label) => !facts.has(label) && !nativeByLabel.has(label))
-    .slice(0, MAX_MISSING);
+  const hasNativeContract=Array.isArray(options.slotPopulation?.slots)&&options.slotPopulation.slots.length>0;
+  const missing=hasNativeContract?[]:required.filter(label=>!facts.has(label)&&!nativeByLabel.has(label));
+  const warnings=[];
+  for(const slot of native.failedSlots){
+    if(slot.sourceFactAvailable===true||['TARGET_UNAVAILABLE','GEOMETRY_INCONSISTENT'].includes(slot.reasonCode)){
+      warnings.push(slot.slot+': source value retained in DB; '+(slot.reasonCode==='GEOMETRY_INCONSISTENT'?'geometry inconsistent':'drawing target unavailable'));
+    }else missing.push(slot.slot+' (source unavailable)');
+  }
+  if (row.componentType === 'REDUCER') {
+    const small = row.dimensions?.smallEndOdMm;
+    if (!facts.has('Small OD')&&!missing.some(s=>s.startsWith('Small OD'))) missing.push('Small OD (source unavailable'+(small?.sourceCell ? ': '+small.sourceCell : '')+')');
+    if (small?.sourceIssue === 'NON_REDUCING_END_DIAMETERS') warnings.push('Source small OD '+small.value+' mm is not less than large OD '+row.dimensions?.largeEndOdMm?.value+' mm; review reducer geometry.');
+    if (row.reducerType === 'UNKNOWN') warnings.push('Reducer geometry type is not specified in the source matrix.');
+  }
   return {
     sourceCode: symbol?.sourceCode || symbol?.code || 'DXF',
     family: symbol?.family || 'UNKNOWN',
-    shown: unified.slice(0, MAX_SHOWN),
+    shown: unified,
     missing,
-    totalFacts: facts.size,
+    warnings,
+    totalFacts: properties.length,
+    mappedFactCount: properties.filter(f=>nativePaths.has(f.path)).length,
+    dbOnlyCount: properties.filter(f=>!nativePaths.has(f.path)&&!renderedPaths.has(f.path)).length,
     renderedCount: callouts.length,
     nativeCount: native.populatedSlots.length,
     failedNativeCount: native.failedSlots.length,
@@ -96,27 +118,26 @@ function isHiddenNativeCleanupSlot(slot, { facts, required }) {
   const labels = [slot.slot, slot.factLabel].filter(Boolean);
   const isRequired = labels.some((label) => required.includes(label));
   const hasFact = labels.some((label) => facts.has(label));
-  const hiddenCount = Number(slot.hiddenGeometryCount || 0) + Number(slot.hiddenArtifactCount || 0);
-  const reason = String(slot.reason || slot.purpose || '').toLowerCase();
-  const cleanupOnlyLabel = labels.some((label) => CLEANUP_ONLY_SLOT_LABELS.has(String(label).trim().toLowerCase()));
-  return !isRequired && !hasFact && (hiddenCount > 0 || reason.includes('cleanup') || cleanupOnlyLabel);
+  const cleanupOnlyLabel = labels.some(label=>CLEANUP_ONLY_SLOT_LABELS.has(String(label).trim().toLowerCase()));
+  return !isRequired&&!hasFact&&slot.sourceFactAvailable!==true&&(slot.reasonCode==='CLEANUP_ONLY'||slot.purpose==='cleanup-unbacked-native-dimension'||cleanupOnlyLabel);
 }
 
 function diagnosticHtml(model) {
   const shown = model.shown.length
     ? model.shown.map((item) => {
-        const copyBtn = copyIconButtonHtml({ value: item.value, rawValue: extractRawNumericValue(item.value), label: item.label, compact: true });
-        return `<span class="hud-spec-row"><b>${esc(item.label)}</b><strong>${esc(item.value)}</strong><em class="hud-tag hud-tag-${esc(String(item.tag || 'DB').toLowerCase())}">${esc(item.tag || 'DB')}</em>${copyBtn}</span>`;
+        const copyBtn = copyIconButtonHtml({ value: item.value, rawValue: item.rawValue ?? extractRawNumericValue(item.value), label: item.label, compact: true });
+        return `<span class="hud-spec-row" data-fact-path="${esc(item.path)}" title="${esc(item.provenanceTitle??item.path)}"><b>${esc(item.label)}${item.applicability==='ALTERNATIVE'?' (Alt.)':''}</b><strong>${esc(item.value)}</strong><em class="hud-tag hud-tag-${esc(String(item.tag || 'DB').toLowerCase())}">${esc(item.tag || 'DB')}</em>${copyBtn}</span>`;
       }).join('')
     : '<span class="muted">No source-backed DB dimensions.</span>';
   const missing = model.missing.length
-    ? `<div class="dimension-diagnostics-missing"><b>Unmapped</b>${model.missing.map((label) => `<span class="missing-chip">${esc(label)}</span>`).join('')}</div>`
-    : `<div class="dimension-diagnostics-missing"><span class="ok-chip">${model.nativeCount + model.renderedCount} on drawing · ${model.totalFacts} DB specs</span></div>`;
-  const summaryStats = `${model.sourceCode} · ${model.nativeCount + model.renderedCount} mapped · ${model.totalFacts} DB`;
+    ? `<div class="dimension-diagnostics-missing"><b>Source dimensions unavailable</b>${model.missing.map((label) => `<span class="missing-chip">${esc(label)}</span>`).join('')}</div>`
+    : `<div class="dimension-diagnostics-missing"><span class="ok-chip">${model.mappedFactCount} distinct DB facts on drawing · ${model.dbOnlyCount} DB-only</span></div>`;
+  const summaryStats = `${model.sourceCode} · ${model.mappedFactCount} mapped · ${model.totalFacts} DB${model.warnings?.length?' · Review geometry':''}`;
   return `<summary><span class="hud-dot" aria-hidden="true"></span><strong>Specs &amp; Callouts</strong><span class="dimension-diagnostics-summary">${esc(summaryStats)}</span></summary>
     <div class="dimension-diagnostics-body">
       <div class="dimension-diagnostics-section">${shown}</div>
       ${missing}
+      ${(model.warnings||[]).map(w=>`<div class="dimension-diagnostics-missing" role="status"><span class="missing-chip">${esc(w)}</span></div>`).join('')}
     </div>`;
 }
 

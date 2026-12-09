@@ -171,11 +171,44 @@ test('Flan1 Bolt size native slot cleans yellow CAD underlines and unattached ba
     { componentType: 'FLANGE', flangeOdMm: 180, boltSizeMm: 27, weights: { weightKg: 5.9 } },
     { sourceCode: 'Flan1', family: 'FLANGE' },
     [],
-    { slotPopulation: { slots: [{ slot: 'Flange OD', factLabel: 'OD', status: 'populated', displayValue: 'Ø 180 mm' }] } }
+    { slotPopulation: { slots: [
+      { slot: 'Flange OD', factLabel: 'OD', factPath: 'flangeOdMm', status: 'populated', displayValue: '180 mm' },
+      { slot: 'PCD', status: 'not-populated', sourceFactAvailable: false, reasonCode: 'SOURCE_UNAVAILABLE' },
+    ] } }
   );
   assert.equal(model.nativeCount, 1);
-  assert.ok(model.shown.some((item) => item.label === 'OD' && item.tag === 'SVG'));
-  assert.ok(model.shown.some((item) => item.label === 'Weight' && item.tag === 'DB'));
-  assert.ok(model.missing.includes('PCD'));
+  assert.equal(model.mappedFactCount, 1);
+  assert.deepEqual(model.shown.filter((item) => item.tag === 'SVG').map(({ label, path, value }) => ({ label, path, value })),
+    [{ label: 'OD', path: 'flangeOdMm', value: '180 mm' }]);
+  assert.ok(model.shown.some((item) => item.label === 'Weight' && item.path === 'weights.weightKg' && item.tag === 'DB'));
+  assert.ok(model.shown.some((item) => item.label === 'Bolt size' && item.path === 'boltSizeMm' && item.tag === 'DB'));
+  assert.deepEqual(model.missing, ['PCD (source unavailable)']);
+  assert.equal(model.dbOnlyCount, 2);
+  assert.equal(model.failedNativeCount, 1);
+
+  // A source-backed PCD with an unavailable drawing target remains visible in DB.
+  const targetUnavailable = buildDimensionCalloutDiagnosticModel(
+    { componentType: 'FLANGE', flangeOdMm: 180, pcdMm: 140 },
+    { sourceCode: 'Flan1', family: 'FLANGE' }, [],
+    { slotPopulation: { slots: [
+      { slot: 'Flange OD', factLabel: 'OD', factPath: 'flangeOdMm', status: 'populated', displayValue: '180 mm' },
+      { slot: 'PCD', status: 'not-populated', sourceFactAvailable: true, expectedFactPath: 'pcdMm', reasonCode: 'TARGET_UNAVAILABLE' },
+    ] } }
+  );
+  assert.ok(targetUnavailable.shown.some((item) => item.path === 'pcdMm' && item.tag === 'DB' && item.value === '140 mm'));
+  assert.deepEqual(targetUnavailable.missing, []);
+  assert.ok(targetUnavailable.warnings.some((warning) => warning.includes('PCD') && warning.includes('drawing target unavailable')));
+
+  // Label equality must not attach a different source field to the native drawing.
+  const distinctPaths = buildDimensionCalloutDiagnosticModel(
+    { componentType: 'FLANGE', odMm: 100, flangeOdMm: 180 },
+    { sourceCode: 'Flan1', family: 'FLANGE' }, [],
+    { slotPopulation: { slots: [
+      { slot: 'Flange OD', factLabel: 'OD', factPath: 'flangeOdMm', status: 'populated', displayValue: '180 mm' },
+    ] } }
+  );
+  assert.ok(distinctPaths.shown.some((item) => item.path === 'odMm' && item.tag === 'DB' && item.value === '100 mm'));
+  assert.ok(distinctPaths.shown.some((item) => item.path === 'flangeOdMm' && item.tag === 'SVG' && item.value === '180 mm'));
+  assert.equal(distinctPaths.mappedFactCount, 1);
   assert.ok(typeof populateSvgSlots === 'function' && typeof suppressSvgSlotArtifacts === 'function' && typeof renderDimensionCalloutDiagnostics === 'function');
 });

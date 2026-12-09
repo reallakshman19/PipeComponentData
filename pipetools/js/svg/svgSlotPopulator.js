@@ -53,13 +53,13 @@ export function populateSvgSlots(svgRoot, sourceCode, slotBinding, row = {}, opt
       const hidden = hideMissingSlotGeometry(svgRoot, slotLabel, slot, options, hiddenGeometryNodes);
       cleanedPlaceholderPaths.push(...cleaned.map((entry) => entry.path));
       hiddenGeometryPaths.push(...hidden.map((entry) => entry.path));
-      slots.push(notPopulated(sourceCode, slotLabel, 0, 'no source-backed DB fact', {}, cleaned, hidden));
+      slots.push({...notPopulated(sourceCode, slotLabel, 0, 'no source-backed DB fact', {}, cleaned, hidden),purpose:slot.purpose||'',sourceFactAvailable:false,reasonCode:slot.purpose==='cleanup-unbacked-native-dimension'?'CLEANUP_ONLY':'SOURCE_UNAVAILABLE'});
       continue;
     }
 
     if (!inventory.length) {
       missingLabels.push(slotLabel);
-      slots.push(notPopulated(sourceCode, slotLabel, 0, 'no SVG text inventory entries'));
+      slots.push({...notPopulated(sourceCode, slotLabel, 0, 'no SVG text inventory entries'),sourceFactAvailable:true,expectedFactPath:fact.path,reasonCode:'TARGET_UNAVAILABLE'});
       continue;
     }
 
@@ -68,13 +68,13 @@ export function populateSvgSlots(svgRoot, sourceCode, slotBinding, row = {}, opt
       missingLabels.push(slotLabel);
       const confidence = match?.confidence ?? 0;
       const reason = match?.reason || `confidence ${confidence.toFixed(2)} below threshold ${threshold}`;
-      slots.push(notPopulated(sourceCode, slotLabel, confidence, reason, match, [], []));
+      slots.push({...notPopulated(sourceCode, slotLabel, confidence, reason, match, [], []),sourceFactAvailable:true,expectedFactPath:fact.path,reasonCode:'TARGET_UNAVAILABLE'});
       continue;
     }
 
     const target = match.target;
     const before = target.text;
-    target.node.textContent = value;
+    target.node.textContent = (slot.displayPrefix || '') + value;
     markPopulatedNode(target.node, slotLabel, fact.path, match.confidence, slot, slotBinding, anchorInfo.defaultScaleFontSize);
     usedNodes.add(target.node);
 
@@ -88,7 +88,7 @@ export function populateSvgSlots(svgRoot, sourceCode, slotBinding, row = {}, opt
       confidence: roundConfidence(match.confidence),
       targetPath: target.path,
       targetTextBefore: before,
-      targetTextAfter: value,
+      targetTextAfter: target.node.textContent,
       matchedBy: match.matchedBy,
       reason: match.reason,
       nativeSlotKey: match.nativeSlotKey || '',
@@ -153,6 +153,10 @@ export function slotDiagnosticsSummary(slotPopulation) {
       status: slot.status,
       confidence: slot.confidence,
       reason: slot.reason,
+      reasonCode: slot.reasonCode || '',
+      sourceFactAvailable: slot.sourceFactAvailable,
+      expectedFactPath: slot.expectedFactPath || '',
+      purpose: slot.purpose || '',
       matchedBy: slot.matchedBy || [],
       nativeSlotKey: slot.nativeSlotKey || '',
       targetPath: slot.targetPath || '',
@@ -213,7 +217,7 @@ function applyNativeSlotTextStyle(node, slot = {}, slotBinding = {}, scaleFontSi
   node.setAttribute('paint-order', 'stroke fill');
   node.setAttribute('stroke-linejoin', 'round');
   if (style.letterSpacing != null) node.setAttribute('letter-spacing', String(style.letterSpacing));
-  if (node.style?.setProperty && (slot?.target?.valueAnchor || Number.isFinite(explicitFont) && explicitFont > 0)) {
+  if (node.style?.setProperty) {
     node.style.setProperty('--pipetools-native-font-size', `${style.fontSize}px`);
     if (style.stroke !== false && style.stroke !== 'none') {
       node.style.setProperty('--pipetools-native-stroke-width', `${style.strokeWidth}px`);

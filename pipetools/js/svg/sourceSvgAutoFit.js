@@ -1,4 +1,3 @@
-const AUTO_FIT_PADDING = 10;
 const AUTO_FIT_MIN_SCALE = 0.28;
 const AUTO_FIT_MAX_SCALE = 1.0;
 const AUTO_FIT_FALLBACK = Object.freeze({ panX: '0px', panY: '0px', scale: 0.96, source: 'auto-fit-fallback' });
@@ -15,7 +14,7 @@ export function computeAutoSourceSvgOffset(container) {
   viewport.style.setProperty('transform', 'none', 'important');
   void viewport.offsetWidth;
 
-  const canvasRect = canvas.getBoundingClientRect();
+  const canvasRect = container.getBoundingClientRect();
   const target = viewport.querySelector?.('[data-dxf-symbol-svg], img.dxf-symbol-img') || viewport;
   const targetRect = target.getBoundingClientRect();
 
@@ -26,8 +25,9 @@ export function computeAutoSourceSvgOffset(container) {
 
   if (!usableRect(canvasRect) || !usableRect(targetRect)) return { ...AUTO_FIT_FALLBACK };
 
-  const availableWidth = Math.max(canvasRect.width - AUTO_FIT_PADDING * 2, canvasRect.width * 0.55);
-  const availableHeight = Math.max(canvasRect.height - AUTO_FIT_PADDING * 2, canvasRect.height * 0.55);
+  // The SVG already occupies the padded CSS viewport. Do not deduct that margin a second time.
+  const availableWidth = canvasRect.width;
+  const availableHeight = canvasRect.height;
   const scale = clamp(Math.min(availableWidth / targetRect.width, availableHeight / targetRect.height), AUTO_FIT_MIN_SCALE, AUTO_FIT_MAX_SCALE);
   let panX = Math.round((canvasRect.left + canvasRect.width / 2) - (targetRect.left + targetRect.width / 2));
   let panY = Math.round((canvasRect.top + canvasRect.height / 2) - (targetRect.top + targetRect.height / 2));

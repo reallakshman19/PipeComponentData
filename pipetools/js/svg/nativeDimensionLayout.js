@@ -1,0 +1,116 @@
+// Adapt the existing source text only. Source coordinates, paths and CAD geometry are immutable.
+// Measurements are made with the view transform suspended, so manual pan/zoom remains independent.
+const sourceSelector='text[data-pipetools-source-backed="true"]';
+const staticSelector='text[data-pipetools-native-static-label="true"]';
+const originalStyles=new WeakMap();
+const panelBindings=new WeakSet();
+const storageKey='pipetools.nativeDimensionSize.v1';
+const modeValid=v=>v==='auto'||v==='original'||['12','16','20'].includes(v);
+const rect=n=>n.getBoundingClientRect();
+export function overlapArea(a,b){
+ return Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
+}
+export function outsideArea(a,b){return Math.max(0,a.width*a.height-overlapArea(a,b));}
+function fitsEnvelope(before,after,obstacles,bounds){
+ if(!(after.width>0&&after.height>=before.height-.01))return false;
+ // Subpixel tolerance is a rendering measurement tolerance, not a physical dimension.
+ if(outsideArea(after,bounds)>outsideArea(before,bounds)+.25)return false;
+ return obstacles.every(other=>overlapArea(after,other)<=overlapArea(before,other)+.25);
+}
+export function permitsGrowth(before,after,obstacles,bounds){
+ return after.height>before.height&&fitsEnvelope(before,after,obstacles,bounds);
+}
+// Rasterized glyph height is quantized: a proportional size estimate may remain a pixel short.
+// Search the measured safe interval, including plateaus, for the smallest size attaining the target.
+export function measuredFontGrowth(font,before,target,obstacles,bounds,measure){
+ if(!(font>0&&before.height>0&&target>before.height))return font;
+ const upper=font*(target+2)/before.height;
+ let low=font,high=upper,best=font,bestHeight=before.height;
+ let attained=null;
+ for(let i=0;i<10;i++){
+  const candidate=i===0?upper:(low+high)/2;
+  const box=measure(candidate);
+  if(!fitsEnvelope(before,box,obstacles,bounds)){high=candidate;continue;}
+  if(box.height>bestHeight+.01){best=candidate;bestHeight=box.height;}
+  if(box.height>=target-.25){attained=candidate;high=candidate;}
+  else low=candidate;
+ }
+ return attained??best;
+}
+function snapshot(n){
+ if(!originalStyles.has(n))originalStyles.set(n,{
+  font:n.style.getPropertyValue('font-size'),priority:n.style.getPropertyPriority('font-size'),
+  variable:n.style.getPropertyValue('--pipetools-native-font-size'),variablePriority:n.style.getPropertyPriority('--pipetools-native-font-size')
+ });
+ return originalStyles.get(n);
+}
+function restore(n){
+ const s=snapshot(n);
+ for(const [key,value,priority] of [['font-size',s.font,s.priority],['--pipetools-native-font-size',s.variable,s.variablePriority]]){
+  if(value)n.style.setProperty(key,value,priority);else n.style.removeProperty(key);
+ }
+}
+function size(n,v){
+ n.style.setProperty('font-size',v+'px','important');
+ n.style.setProperty('--pipetools-native-font-size',v+'px');
+}
+function mode(panel){
+ const control=panel?.querySelector('[data-native-dimension-size]');
+ if(!control)return 'auto';
+ if(!panelBindings.has(control)){
+  panelBindings.add(control);
+  try{const saved=localStorage.getItem(storageKey);if(modeValid(saved))control.value=saved;}catch{}
+  control.addEventListener('change',()=>{
+   try{localStorage.setItem(storageKey,control.value);}catch{}
+   refreshNativeDimensionLayout(panel.querySelector('[data-pipespec-source-svg-host]'));
+  });
+ }
+ return modeValid(control.value)?control.value:'auto';
+}
+function status(host,summary){
+ const footer=host.closest('#source-svg-panel')?.querySelector('[data-source-svg-footer]');
+ if(!footer)return;
+ let note=footer.querySelector('.native-text-layout-status');
+ if(!note){note=document.createElement('div');note.className='native-text-layout-status';note.setAttribute('role','status');footer.append(note);}
+ note.textContent=summary.total?summary.limited?summary.limited+' / '+summary.total+' labels space-limited · zoom or Open for detail':summary.total+' dimension labels · '+(summary.mode==='original'?'original size':'preferred size fitted'):'';
+}
+export function refreshNativeDimensionLayout(host){
+ const viewport=host?.querySelector('.source-svg-viewport');
+ const svg=viewport?.querySelector('[data-dxf-symbol-svg]');
+ if(!svg?.isConnected)return null;
+ const panel=host.closest('#source-svg-panel'),choice=mode(panel);
+ const labels=[...svg.querySelectorAll(sourceSelector)].filter(n=>getComputedStyle(n).display!=='none');
+ labels.forEach(restore);
+ const saved=['transform','transition'].map(k=>[k,viewport.style.getPropertyValue(k),viewport.style.getPropertyPriority(k)]);
+ viewport.style.setProperty('transition','none','important');
+ viewport.style.setProperty('transform','none','important');
+ const summary={mode:choice,total:labels.length,improved:0,limited:0,targetPx:null,beforeMin:null,afterMin:null};
+ try{
+  const bounds=rect(svg); // The SVG viewport, not the larger host, is the actual clipping boundary.
+  if(!(bounds.width>1&&bounds.height>1))return null;
+  const uiFont=parseFloat(getComputedStyle(panel?.querySelector('[data-native-dimension-size]')||host).fontSize);
+  const target=choice==='original'?null:choice==='auto'?uiFont:Number(choice);
+  summary.targetPx=Number.isFinite(target)&&target>0?target:null;
+  const original=labels.map(n=>({n,r:rect(n),font:parseFloat(getComputedStyle(n).fontSize)}));
+  const heights=original.map(x=>x.r.height).filter(x=>x>0);
+  summary.beforeMin=heights.length?Math.min(...heights):null;
+  // The smallest current text receives first access to spare space.
+  const statics=[...svg.querySelectorAll(staticSelector)].filter(n=>!labels.includes(n)&&getComputedStyle(n).display!=='none').map(rect);
+  const current=new Map(original.map(x=>[x.n,x.r]));
+  for(const {n,r,font} of original.sort((a,b)=>a.r.height-b.r.height)){
+   if(!summary.targetPx||!(r.height>0&&font>0)||r.height>=target)continue;
+   const others=[...current].filter(([key])=>key!==n).map(([,value])=>value).concat(statics);
+   const fitted=measuredFontGrowth(font,r,target,others,bounds,value=>{size(n,value);return rect(n);});
+   if(fitted>font){size(n,fitted);current.set(n,rect(n));summary.improved++;}
+   else restore(n);
+  }
+  const final=labels.map(n=>rect(n).height).filter(x=>x>0);
+  summary.afterMin=final.length?Math.min(...final):null;
+  summary.limited=summary.targetPx?final.filter(h=>h+0.5<target).length:0;
+  svg.dataset.nativeTextLayout=JSON.stringify(summary);
+  status(host,summary);
+  return summary;
+ }finally{
+  for(const [key,value,priority] of saved){if(value)viewport.style.setProperty(key,value,priority);else viewport.style.removeProperty(key);}
+ }
+}
