@@ -38,5 +38,15 @@ try{
  assert.ok(general.diagnostics.relativeEquilibriumResidual<1e-8);assert.ok(general.diagnostics.compatibilityResidualScaledMm<1e-6);
  assert.ok(await page.getByText('Continuous section extrema — numerical search',{exact:true}).isVisible());
  console.log('N09_WORKSTATION PASS '+JSON.stringify(general.diagnostics));
+ // R02-B2 — real imported curved elbow, worker and export; property source visible.
+ await page.locator('[data-flex-tab="Model"]').click();
+ const elbow={...g,nodes:[{id:'A',x:150,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:0,y:150,z:0,restraint:'FREE',meta:{loads:{rz:100000}}}],segments:[{...g.segments[0],id:'E',type:'ELBOW',meta:{...g.segments[0].meta,arc:{centerMm:[0,0,0],normal:[0,0,1],sweepRad:Math.PI/2},bendFactorMethod:'B31J2017_UNFLANGED_90',bendPressureCorrection:'NO'}}]};
+ await page.locator('[data-flex-import]').fill(JSON.stringify(elbow));await page.locator('[data-flex-import]').press('Tab');
+ await page.locator('[data-flex-calculate]').click();await page.locator('[data-flex-export]:enabled').waitFor({state:'visible',timeout:60000});
+ const [d4]=await Promise.all([page.waitForEvent('download'),page.locator('[data-flex-export]').click()]);const ep=path.join(work,'non-fea-workstation-elbow.json');await d4.saveAs(ep);
+ const e=JSON.parse(await readFile(ep,'utf8')).frame.results,fac=e.inputRecords.E.fitting.factors;
+ assert.equal(fac.method,'B31J2017_UNFLANGED_90');assert.ok(fac.flexibilityInPlane>1);assert.ok(e.memberResults.E.intensifiedMaxEquivalentStressMPa>e.memberResults.E.nominalMaxEquivalentStressMPa);
+ await page.locator('[data-flex-tab="Properties"]').click();assert.ok(await page.getByText('Factor source',{exact:true}).isVisible());assert.ok(await page.getByText(fac.source,{exact:true}).isVisible());
+ console.log('R02_B2_WORKSTATION PASS '+JSON.stringify({factors:fac,nominal:e.memberResults.E.nominalMaxEquivalentStressMPa,intensified:e.memberResults.E.intensifiedMaxEquivalentStressMPa}));
  assert.deepEqual(errors,[]);await page.screenshot({path:path.join(work,'non-fea-workstation.png'),fullPage:true});await writeFile(path.join(work,'non-fea-workstation-receipt.json'),JSON.stringify({status:'PASS',method:report.frame.methodId,tabs:5,staleResultCleared:true,workerRecalculated:true,pointerHit:true,generalPartialRestraints:true,errors},null,2));console.log('NON_FEA_WORKSTATION PASS');
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

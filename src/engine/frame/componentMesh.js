@@ -3,8 +3,8 @@ import {projectPhysicalSections} from './physicalResultProjection.js';
 import {resolveOwnedMasses} from './componentMassOwnership.js';
 import {compileStraightPhysicalMember,centerDefinition,hasExplicitCenter,sanitizePhysicalOptions} from './physicalMemberMesh.js';
 import {massForSegment} from '../props/sectionProps.js';
-import { weldingElbowFactors,B31J_ELBOW_METHOD } from '../props/bendFactors.js';
-import { cross,dot,resolveSegmentMechanics } from './stiffness3d.js';
+import {fittingContext,resolveFittingProperties,applyFittingResolution} from '../project/resolvedFittingProperties.js';
+import { cross,dot } from './stiffness3d.js';
 const vec=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
 const add=(a,b)=>a.map((v,i)=>v+b[i]);
@@ -23,20 +23,20 @@ export function prepareComponentMesh(geometry,settings={}){
  const addMass=(id,m)=>{const n=byId.get(id);n.meta={...n.meta,componentPointMasses:[...(n.meta?.componentPointMasses??[]),m]};};
  const originals=(geometry.segments??[]).map(source=>{
   const resolved=resolveSourceMember(source,settings,byId),original=resolved.member;
-  if(original.meta.bendFactors&&!original.meta.arc&&!original.meta.localPlaneNormal){warnings.push(original.id+': directional fitting factors retained in source but not applied without a defined bend plane; nominal section analysis retained.');original.meta={...original.meta,bendFactors:undefined};incompleteMass=true;}
   sourceSegments.push(original);warnings.push(...resolved.warnings);
   const a=byId.get(original.startNodeId),b=byId.get(original.endNodeId),safe=a&&b?sanitizePhysicalOptions(original,a,b,settings):{member:original,warnings:[],partial:false};
   warnings.push(...safe.warnings);incompleteMass ||= safe.partial;
   incompleteMass ||= original.meta?.useCatalogSection===true&&original.meta.sectionSource?.basis!=='CATALOG_PIPE_SECTION';return safe.member;
  });
- const owned=resolveOwnedMasses(originals,byId,settings);warnings.push(...owned.warnings);incompleteMass ||= owned.incomplete===true;
+ const context=fittingContext({...geometry,segments:originals},settings),owned=resolveOwnedMasses(originals,byId,settings);warnings.push(...owned.warnings);incompleteMass ||= owned.incomplete===true;
  for(const original of originals){
   const entry=owned.byMember.get(original.id),{mass}=entry;
   warnings.push(...mass.warnings);
   incompleteMass ||= mass.basis==='UNAVAILABLE';
-  const s=applyOwnedMemberMass(original,entry);
-  const meta=s.meta??{},type=String(s.type??'PIPE').toUpperCase(),a=byId.get(s.startNodeId),b=byId.get(s.endNodeId);
-  if(!a||!b)throw Error('Missing endpoint for '+s.id);
+  const source=applyOwnedMemberMass(original,entry),a=byId.get(source.startNodeId),b=byId.get(source.endNodeId);
+  if(!a||!b)throw Error('Missing endpoint for '+source.id);
+  const fitting=resolveFittingProperties(source,a,b,settings,context),s=applyFittingResolution(source,fitting),meta=s.meta,type=s.type;
+  warnings.push(...fitting.warnings.map(w=>s.id+': '+w));
   const arc=meta.arc;
   if(arc){
    if(!['BEND','ELBOW','PIPE'].includes(type))throw Error('Arc geometry is not a bend on '+s.id);
@@ -49,25 +49,7 @@ export function prepareComponentMesh(geometry,settings={}){
    if(!Number.isFinite(maxAngle)||maxAngle<=0||maxAngle>45)throw Error('Arc mesh angle must be in (0,45] degrees.');
    const count=Math.max(2,Math.ceil(Math.abs(arc.sweepRad)*180/Math.PI/maxAngle));
    if(count>4096)throw Error('Arc mesh exceeds 4096 members; increase mesh angle.');
-   const factor=meta.bendingFlexibility??settings.bendingFlexibility??1;
-   let df=meta.bendFactors;
-   if(!df&&meta.bendFactorMethod==null&&settings.bendFlexibilityModel==='CLASSICAL_SCREENING'){
-    const od=meta.pipe?.od_mm??meta.od_mm??s.diameter,wall=meta.pipe?.wall_mm??meta.wall_mm??s.thickness,h=wall*R/((od-wall)/2)**2;
-    if(Number.isFinite(h)&&h>0&&od>2*wall&&wall>0&&R>od/2){const flex=Math.max(1,1.65/h);df={method:'LEGACY_UNPRESSURIZED_BEND_SCREENING',source:'Explicit classical unpressurized bend screening; no code compliance claim',h,flexibilityInPlane:flex,flexibilityOutOfPlane:flex,sifInPlane:Math.max(1,.9/h**(2/3)),sifOutOfPlane:Math.max(1,.75/h**(2/3))};}
-    else {warnings.push(s.id+': classical bend screening unavailable for supplied section/radius; nominal factors retained.');incompleteMass=true;}
-   }
-   if(meta.bendFactorMethod===B31J_ELBOW_METHOD){
-    const attached=(geometry.segments??[]).some(other=>other.id!==s.id&&[other.startNodeId,other.endNodeId].some(id=>id===s.startNodeId||id===s.endNodeId)&&(['FLANGE','RIGID'].includes(String(other.type).toUpperCase())||other.meta?.rigid===true));
-    let result;
-    if(attached)result={factors:null,warnings:['Unflanged bend method is not applicable to a directly attached flange or rigid link.']};
-    else {const pressure=settings.pressureMPa??meta.pressureMPa;let E=null;try{if(meta.bendPressureCorrection==='YES')E=resolveSegmentMechanics({...s,meta:{...meta,bendFactors:null}},R*Math.abs(arc.sweepRad),settings).E;}catch(error){warnings.push(s.id+': '+error.message);}
-     result=weldingElbowFactors({odMm:meta.pipe?.od_mm??meta.od_mm??s.diameter,wallMm:meta.pipe?.wall_mm??meta.wall_mm??s.thickness,bendRadiusMm:R,sweepRad:arc.sweepRad,pressureCorrection:meta.bendPressureCorrection,pressureMPa:pressure,modulusMPa:E});}
-    warnings.push(...result.warnings.map(w=>s.id+': '+w));if(result.factors)df=result.factors;else warnings.push(s.id+': automatic bend factors unavailable; supplied or nominal frame factors retained.');
-   }
-   if(df){if(![df.flexibilityInPlane??factor,df.flexibilityOutOfPlane??factor,df.sifInPlane??1,df.sifOutOfPlane??1].every(v=>Number.isFinite(v)&&v>0))throw Error('Invalid directional bend factors on '+s.id);
-    if(!df.source?.trim())warnings.push(s.id+': directional bend factors are user inputs without recorded source/edition.');}
-   const sif=meta.bendingStressFactor??settings.bendingStressFactors?.[type]??1;
-   if(!df&&(meta.bendingFlexibility==null||meta.bendingStressFactor==null))warnings.push(s.id+': curved beam uses explicit/global stiffness and stress factors where provided; unity is nominal straight-section mechanics, not a code elbow factor.');
+   const factor=fitting.scalarFlexibility,df=fitting.factors??undefined,sif=fitting.scalarSif;
    const lengthMm=R*Math.abs(arc.sweepRad);
    if(meta.rigidEndOffsetsMm?.some(v=>v!==0)){warnings.push(s.id+': rigid end offsets on curved members not represented; arc retained.');incompleteMass=true;}
    let center=null;if(hasExplicitCenter(meta)){const f=meta.massCenter?.positionFraction??meta.massCenterFraction??settings.rigidMassCenterFraction??.5,tangent=mul(cross(n,sub(at(f),c)),Math.sign(arc.sweepRad));center=centerDefinition({...s,meta:{...meta,localPlaneNormal:n}},tangent,settings);}
@@ -82,12 +64,12 @@ export function prepareComponentMesh(geometry,settings={}){
     if(center){m.massKg=0;m.dryMassUnavailable=centerMass?.dryMassKnown===false;delete m.massKgPerM;}else if(meta.massKg!=null)m.massKg=meta.massKg*fraction;
     segments.push({...s,id,startNodeId:nodesAt[i-1],endNodeId:nodesAt[i],type:'PIPE',meta:m});children.push(id);stations.push({childId:id,startMm:lengthMm*cuts[i-1],endMm:lengthMm*cuts[i],reversed:false,kind:'ELASTIC'});
    }
-   map[s.id]={children,stations,kind:'CIRCULAR_ARC_MESH',radiusMm:R,sweepRad:arc.sweepRad,lengthMm,pointMassKg:dry,meshAngleDeg:Math.abs(arc.sweepRad)*180/Math.PI/count,directionalFactors:df??null};
+   map[s.id]={children,stations,kind:'CIRCULAR_ARC_MESH',radiusMm:R,sweepRad:arc.sweepRad,lengthMm,pointMassKg:dry,meshAngleDeg:Math.abs(arc.sweepRad)*180/Math.PI/count,directionalFactors:df??null,fittingResolution:fitting};
   }else{
-   if(['ELBOW','BEND','TEE','OLET','VALVE','FLANGE'].includes(type)&&meta.rigid!==true&&!meta.bendingFlexibility&&!meta.stiffnessFactor)warnings.push(s.id+': '+type+' represented by straight-member section stiffness; supply component geometry or sourced stiffness data.');
+   if(['ELBOW','BEND','TEE','OLET','VALVE','FLANGE'].includes(type)&&meta.rigid!==true&&!original.meta?.bendingFlexibility&&!original.meta?.stiffnessFactor)warnings.push(s.id+': '+type+' represented by straight-member section stiffness; supply component geometry or sourced stiffness data.');
    const physical=compileStraightPhysicalMember(s,a,b,settings,makeNode,makeMember,addMass);
-   if(physical){segments.push(...physical.children);map[s.id]={...physical,children:physical.children.map(c=>c.id),kind:'PHYSICAL_STATION_MESH'};}
-   else{const L=meta.physicalLengthMm??norm(sub(xyz(b),xyz(a)));segments.push(s);map[s.id]={children:[s.id],lengthMm:L,stations:[{childId:s.id,startMm:0,endMm:L,reversed:false,kind:meta.rigid===true||type==='RIGID'?'RIGID':'ELASTIC'}],kind:type==='REDUCER'?'TAPERED_MEMBER':'STRAIGHT_MEMBER'};}
+   if(physical){segments.push(...physical.children);map[s.id]={...physical,children:physical.children.map(c=>c.id),kind:'PHYSICAL_STATION_MESH',fittingResolution:fitting};}
+   else{const L=meta.physicalLengthMm??norm(sub(xyz(b),xyz(a)));segments.push(s);map[s.id]={children:[s.id],lengthMm:L,stations:[{childId:s.id,startMm:0,endMm:L,reversed:false,kind:meta.rigid===true||type==='RIGID'?'RIGID':'ELASTIC'}],kind:type==='REDUCER'?'TAPERED_MEMBER':'STRAIGHT_MEMBER',fittingResolution:fitting};}
   }
  }
  return {geometry:{...geometry,nodes,segments},pressureGeometry:{...geometry,segments:sourceSegments},map,warnings,incompleteMass};

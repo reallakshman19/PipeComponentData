@@ -5,6 +5,7 @@ import {add,sub,scale,cross,finite} from './vector.js';
 import {resolveSourceMember,applyOwnedMemberMass} from '../project/resolvedSourceMember.js';
 import {massForSegment} from '../props/sectionProps.js';
 import {resolveMemberConstitutive} from '../project/resolvedMemberProperties.js';
+import {fittingContext,resolveFittingProperties} from '../project/resolvedFittingProperties.js';
 import {resolveMassInputs} from '../props/massInputBasis.js';
 import {resolveOwnedMasses} from '../frame/componentMassOwnership.js';
 import {modelRestraint,DOF_KEYS} from '../frame/supportPresets.js';
@@ -57,7 +58,7 @@ export function compileCanonicalFlexibility(geometry,settings={}){
  if(settings.accelerationMmS2==null)warnings.push('Gravity convention [0,0,-9806.65] mm/s²; editable in Properties/Loads.');
  const g=scale(rawG,mf),original=source.geometry,sourceNodes=new Map(original.nodes.map(n=>[n.id,n]));
  const segments=original.segments.map(s=>{const r=resolveSourceMember(s,settings,sourceNodes);r.warnings.forEach(v=>warn(s.id,v));return r.member;}),model={...original,segments};
- const owned=resolveOwnedMasses(segments,sourceNodes,settings);warnings.push(...owned.warnings);
+ const context=fittingContext(model,settings),owned=resolveOwnedMasses(segments,sourceNodes,settings);warnings.push(...owned.warnings);
  const thrust=resolvePressureThrusts(settings,sourceNodes,3,model);
  warnings.push(...thrust.warnings);settings={...settings,pressureActionOwnership:pressureActionOwnership(model,thrust.records,settings)};
  const terms=partitionNodeLoadTerms(settings.nodeLoadTerms??[],sourceNodes);warnings.push(...terms.warnings);
@@ -69,7 +70,7 @@ export function compileCanonicalFlexibility(geometry,settings={}){
   const delta=sub(xyz(b),xyz(a)),rigid=s.type==='RIGID'||m.rigid===true,arc=m.arc?{center:m.arc.centerMm,normal:m.arc.normal,sweepRad:m.arc.sweepRad}:undefined;
   const p={id:s.id,a:a.id,b:b.id,rigid,...(arc?{arc}:{})},path=physicalPath(p,xyz(a),xyz(b),1e-8),L=path.L;
   const center=centerDefinition(s,arc?path.tangent(0):delta,settings);
-  let mass,mech=null;
+  let mass,mech=null,fitting=null;
   if(rigid){
    const input=resolveMassInputs(m,settings),dry=m.massKg??(present(m.massKgPerM)?m.massKgPerM*L/1000:null);
    const fluid=m.fluidMassKg??(present(m.fluidVolumeMm3)&&input.fluid.value!==null?m.fluidVolumeMm3*1e-9*input.fluid.value:null);
@@ -82,8 +83,10 @@ export function compileCanonicalFlexibility(geometry,settings={}){
    if(!center)warn(s.id,'Rigid COG fraction '+f+' is a configurable screening assumption.');
    const force=scale(g,total/1000);p.pointLoads=[{stationMm:L*f,forceN:force,momentNmm:cross(offset,force)}];
   }else{
-   mech=mechanicalProperties(s,settings,warn);thermal.set(s.id,mech);Object.assign(p,{section:mech.section,thermalStrain:mech.thermalStrain,bendFlexibility:m.bendingFlexibility??settings.bendingFlexibility,bodyStiffness:m.componentStiffness});
-   if(m.bendFactors){const df=m.bendFactors,n=arc?.normal??m.localPlaneNormal;if(finite(n,3)&&positive(df.flexibilityInPlane)&&positive(df.flexibilityOutOfPlane))p.directionalBending={normal:n,inPlane:df.flexibilityInPlane,outOfPlane:df.flexibilityOutOfPlane};else warn(s.id,'Incomplete directional bend factors; nominal isotropic flexibility retained.');}
+   mech=mechanicalProperties(s,settings,warn);thermal.set(s.id,mech);
+   fitting=resolveFittingProperties(s,a,b,settings,context);fitting.warnings.forEach(v=>warn(s.id,v));
+   Object.assign(p,{section:mech.section,thermalStrain:mech.thermalStrain,bendFlexibility:fitting.scalarFlexibility,bodyStiffness:m.componentStiffness,stressFactors:fitting.stressFactors,stressPlaneNormal:fitting.planeNormal});
+   if(fitting.factors)p.directionalBending={normal:fitting.planeNormal,inPlane:fitting.factors.flexibilityInPlane,outOfPlane:fitting.factors.flexibilityOutOfPlane};
    if(['ELBOW','BEND','ARC'].includes(s.type)&&!arc)warn(s.id,'No actual arc geometry; source chord used as nominal screening.');
    if(['TEE','OLET'].includes(s.type)&&!m.componentStiffness)warn(s.id,'Junction local flexibility unavailable; connected centerline mechanics only.');
    mass=massInput(s,L,settings,warn);const pointDry=center?mass.knownDryKg:0;
@@ -92,7 +95,7 @@ export function compileCanonicalFlexibility(geometry,settings={}){
    if(center){const force=scale(g,pointDry/1000);p.pointLoads=[{stationMm:center.fraction*L,forceN:force,momentNmm:cross(center.offset,force)}];if(mass.massVariationKg?.some(v=>v!==0))warn(s.id,'Variable section plus explicit dry COG: remaining distributed mass treated as uniform.');}
    if(m.rigidEndOffsetsMm?.some(v=>v>0))warn(s.id,'Rigid end-arm compliance correction not yet applied.');
   }
-  massSource.warnings?.forEach(v=>warn(s.id,v));members.push(p);records[s.id]={type:s.type,lengthMm:L,material:mech?.materialBasis??null,section:mech?.section??null,pressure:mech?.pressure??null,mass:{...mass,basis:massSource.basis,source:massSource.source,catalogRowId:massSource.catalogRowId},loads:{q:p.q??[0,0,0],pointLoads:p.pointLoads??[],thermalStrain:p.thermalStrain??0}};
+  massSource.warnings?.forEach(v=>warn(s.id,v));members.push(p);records[s.id]={type:s.type,lengthMm:L,material:mech?.materialBasis??null,section:mech?.section??null,pressure:mech?.pressure??null,fitting,mass:{...mass,basis:massSource.basis,source:massSource.source,catalogRowId:massSource.catalogRowId},loads:{q:p.q??[0,0,0],pointLoads:p.pointLoads??[],thermalStrain:p.thermalStrain??0}};
  }
  const missingThermalMembers=[...thermal].filter(([,v])=>v.missingThermal).map(([id])=>id);
  if(missingThermalMembers.length){warnings.push('Thermal loading omitted from entire mechanical-only solution; missing strain on '+missingThermalMembers.join(', '));for(const p of members){const m=thermal.get(p.id);if(!m)continue;p.thermalStrain=m.pressureStrain;records[p.id].loads.thermalStrain=m.pressureStrain;}}
@@ -111,6 +114,9 @@ export function solveCanonicalFlexibility(geometry,settings={}){
   for(const m of compiled.project.members){const result=out.results.memberResults[m.id],record=compiled.records[m.id];if(!result||!record)continue;
    result.input=record;
    result.extrema=physicalExtrema(result,settings.flexibilityOptions);
+   result.nominalMaxEquivalentStressMPa=result.extrema?.quantities.nominalEquivalentStressMPa.max?.value??null;
+   result.intensifiedMaxEquivalentStressMPa=result.extrema?.quantities.intensifiedEquivalentStressMPa.max?.value??null;
+   result.intensifiedStressBasis=record.fitting?.stressFactors?'DIRECTIONAL_BENDING_FACTOR_SCREEN':null;
    if(!m.rigid)for(const row of result.stations){const s=physicalSection(m,row.stationMm/result.lengthMm),torsion=s.OD?row.torsionNmm*s.OD/(2*s.J):null;row.nominalEquivalentStressMPa=Number.isFinite(torsion)&&Number.isFinite(row.nominalBendingMPa)?Math.hypot(Math.abs(row.nominalAxialMPa)+row.nominalBendingMPa,Math.sqrt(3)*torsion):null;}
    const stress=result.stations.map(s=>s.nominalEquivalentStressMPa).filter(Number.isFinite);result.sampledNominalVMMPa=stress.length?Math.max(...stress):null;
    if(record.pressure&&!m.rigid&&!m.section.end)for(const row of result.stations){const s=physicalSection(m,row.stationMm/result.lengthMm);row.pressureCombined=pressureCombinedStress({A:s.A,Z:s.I/(s.OD/2),nominalOD:s.OD},{axialN:row.axialN,torsionNmm:row.torsionNmm,bendingResultantNmm:row.bendingNmm},record.pressure);}
