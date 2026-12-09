@@ -24,7 +24,7 @@ export function spanSummary(a){
   const bearing=supports.some(s=>s.bearing&&s.bearing.stressMPa>s.bearing.allowableMPa);
   const lifted=r.releasedSiteIds?.length??0;
   const alerts=[...new Set(a.warnings??[])].filter(w=>!legacy.test(w)&&!basisNote.test(w));
-  return {longest:bays.length?Math.max(...bays):null,stress:Number.isFinite(peakStress)?Math.abs(peakStress):null,deflection:Number.isFinite(def)?Math.abs(def):null,exceed,bearing,lifted,alerts,calculated:r.status==='CALCULATED',status:r.status,util};
+  return {longest:bays.length?Math.max(...bays):null,stress:Number.isFinite(peakStress)?Math.abs(peakStress):null,deflection:Number.isFinite(def)?Math.abs(def):null,exceed,bearing,lifted,alerts,calculated:r.status==='CALCULATED',status:r.status,loadPartial:a.loadCoverage?.status==='PARTIAL',util};
 }
 function renderDiagnostics(a,s,regions){
   const {basis,model,result:r}=a;
@@ -36,7 +36,7 @@ function renderDiagnostics(a,s,regions){
 }
 export function renderSpanLayout(o){
   const {state,input,result,analysis,regions:r,vibrationInputs='',toolbar,pipe,advanced,sizingCards,sizingResults,sketch,detail,trace,physicalTrace='',handoff,designPanel='',batchPanel='',revisionPanel='',governingPanel=''}=o,s=spanSummary(analysis);
-  const status=!s.calculated?'Review input':s.exceed||s.bearing?'Limits exceeded':s.lifted?'Lift-off':s.alerts.length?'Review':'Calculated';
+  const status=!s.calculated?'Review input':s.exceed||s.bearing?'Limits exceeded':s.lifted?'Lift-off':s.loadPartial?'Partial loads':s.alerts.length?'Review':'Calculated';
   const diagCount=s.alerts.length+(s.exceed?1:0)+(s.bearing?1:0)+(s.lifted?1:0);
   const diagnostics=renderDiagnostics(analysis,s,r);
   const sizingDiagnostics='<div class="span-result-grid">'+kv('Sizing status',result.status)+kv('Geometry basis',result.engineering?.geometryBasis??'—')+kv('Modulus basis',result.engineering?.modulusSource??'—')+'</div>'+((result.warnings??[]).filter(w=>!legacy.test(w)).map(w=>'<p class="span-warning">'+esc(w)+'</p>').join(''));

@@ -1,5 +1,5 @@
 import {memberStation,signedLoadBands,evaluatePoly} from '../../../src/engine/screening/beamIntervals.js';
-import {geometryAt,recoverTaperStations} from '../pipeSpan/sectionRecovery.js';
+import {recoverTaperStations,recoverSectionStation} from '../pipeSpan/sectionRecovery.js';
 import {renderActualPipeGeometry,renderSpanDimension,target} from './pipeSpanGeometry.js';
 import { svgEl,svgCard,escapeSvgText } from './safe.js';
 const fmt=(v,d=3)=>Number.isFinite(v)?Number(v.toFixed(d)).toString():'—';
@@ -27,7 +27,7 @@ export function buildPhysicalPlot(model,result){
     const n=Math.max(2,Math.ceil(32*(m.endMm-m.startMm)/model.endMm));
     const stations=new Map(samplePhysicalBeam(m,n).map(p=>[p.chainageMm,p]));
     if(section)for(const p of recoverTaperStations(section,m))stations.set(p.chainageMm,p);
-    return [...stations.values()].sort((a,b)=>a.chainageMm-b.chainageMm).map(p=>({...p,stressMPa:section?.sectionModulusMm3>0?p.momentNmm/(section.kind==='REDUCER'?geometryAt(section,p.chainageMm).Z_mm3:section.sectionModulusMm3):null}));
+    return [...stations.values()].sort((a,b)=>a.chainageMm-b.chainageMm).map(p=>recoverSectionStation(section,m,p.chainageMm,p));
   }).filter(m=>m.length);
   if(result.status!=='CALCULATED'||!members.length||!(model.endMm>0))return null;
   const points=members.flat(),extremes={};
@@ -44,7 +44,7 @@ export function renderPhysicalBeamSvg(model,result,theme='dark'){
   const p=solved??{members:[],extremes:{},supports:scalable?(model.supports??[]).filter(s=>Number.isFinite(s.chainageMm)&&s.chainageMm>=0&&s.chainageMm<=model.endMm).sort((a,b)=>a.chainageMm-b.chainageMm):[],sections:scalable?model.drawingSections??model.sections??[]:[],loads:scalable?model.drawingLoads??model.solverInput?.loads??[]:[],endMm:scalable?model.endMm:null,reactions:{},rotationReactions:{},released:new Set()};
   const light=theme==='light',fg=light?'#172033':'#dce7f4',muted=light?'#475569':'#9fb2c7',grid=light?'#cbd5e1':'#34465c',blue=light?'#0369a1':'#38bdf8',green=light?'#166534':'#86efac',red=light?'#b91c1c':'#fb7185',amber=light?'#92400e':'#fbbf24';
   const W=960,H=calculated?(p.extremes.stressMPa?790:660):310,left=135,right=890,axis=120,x=z=>left+(right-left)*z/p.endMm;
-  const pieces=[svgEl('rect',{'data-beam-background':'true',width:W,height:H,fill:light?'#fff':'#0b1421',stroke:grid}),label(18,24,calculated?'PIPE SPAN | ACTUAL BEAM RESPONSE':'PIPE SPAN | DECLARED GEOMETRY',fg,{'font-size':16,'font-weight':700}),label(18,43,calculated?'Gravity plane · horizontal chainage to scale · force downward positive · displacement upward positive':scalable?'Geometry only · reactions and response not calculated':'Chainage undefined · enter valid span lengths and overhang',muted)];
+  const pieces=[svgEl('rect',{'data-beam-background':'true',width:W,height:H,fill:light?'#fff':'#0b1421',stroke:grid}),label(18,24,calculated?'PIPE SPAN | ACTUAL BEAM RESPONSE':'PIPE SPAN | DECLARED GEOMETRY',fg,{'font-size':16,'font-weight':700}),label(18,43,calculated?(model.distributedLoadWarnings?.length?'PARTIAL LOADS · calculated actions only · downward force positive':'Gravity plane · horizontal chainage to scale · force downward positive · displacement upward positive'):scalable?'Geometry only · reactions and response not calculated':'Chainage undefined · enter valid span lengths and overhang',muted)];
   const arrow=(xx,y1,y2,color)=>{
     const sign=Math.sign(y2-y1)||1;
     return line(xx,y1,xx,y2,color,{'stroke-width':1.5})+path('M '+(xx-4)+' '+(y2-sign*7)+' L '+xx+' '+y2+' L '+(xx+4)+' '+(y2-sign*7),color);
@@ -59,10 +59,11 @@ export function renderPhysicalBeamSvg(model,result,theme='dark'){
     const a=x(ld.startMm),b=x(ld.endMm),n=Math.max(1,Math.min(12,Math.floor((b-a)/36))),positive=ld.sign>0,end=positive?112:128;
     const top=t=>end-(positive?1:-1)*40*Math.abs(evaluatePoly(ld.forceDensityNPerMm,t))/loadScale;
     const mid=(ld.startMm+ld.endMm)/2,curve=Array.from({length:17},(_,j)=>{const t=j/16;return (j?'L':'M')+' '+(a+(b-a)*t)+' '+top(t);}).join(' ');
-    let body=path(curve,muted,{'stroke-width':2});
+    const contributors=distributed.filter(l=>l.startMm<ld.endMm&&l.endMm>ld.startMm&&l.kind==='DISTRIBUTED_USER'),uids=[...new Set(contributors.map(l=>l.physicalUid).filter(Boolean))];
+    let body=svgEl('title',{},escapeSvgText(contributors.length?'User load contributors: '+contributors.map(l=>l.label||l.physicalUid).join(', ')+'; net density includes pipe and other actions':'Net distributed gravity/section load'))+path(curve,muted,{'stroke-width':2});
     for(let j=0;j<n;j++){const t=(j+.5)/n;body+=arrow(a+(b-a)*t,top(t),end,muted);}
     if(b-a>70){const min=ld.minNPerMm*1000,max=ld.maxNPerMm*1000,caption=Math.abs(max-min)<=1e-9*Math.max(1,Math.abs(max),Math.abs(min))?fmt((min+max)/2,1)+' N/m':fmt(min,1)+' to '+fmt(max,1)+' N/m';body+=label((a+b)/2,positive?64:169,caption,muted,{'text-anchor':'middle'});}
-    pieces.push(svgEl('g',{'data-load-band':'true','data-load-sign':ld.sign,'data-load-start-mm':ld.startMm,'data-load-end-mm':ld.endMm,'data-load-force-n':ld.forceN,'data-load-first-moment-nmm':ld.firstMomentNmm,'data-load-density-start-n-per-m':evaluatePoly(ld.forceDensityNPerMm,0)*1000,'data-load-density-end-n-per-m':evaluatePoly(ld.forceDensityNPerMm,1)*1000,...target('distributed',{'data-chainage-mm':mid,'data-record-index':p.sections.find(s=>mid>=s.startMm&&mid<s.endMm)?.recordIndex??'base'})},body));
+    pieces.push(svgEl('g',{'data-load-band':'true','data-load-uids':JSON.stringify(uids),'data-load-sign':ld.sign,'data-load-start-mm':ld.startMm,'data-load-end-mm':ld.endMm,'data-load-force-n':ld.forceN,'data-load-first-moment-nmm':ld.firstMomentNmm,'data-load-density-start-n-per-m':evaluatePoly(ld.forceDensityNPerMm,0)*1000,'data-load-density-end-n-per-m':evaluatePoly(ld.forceDensityNPerMm,1)*1000,...target('distributed',{'data-chainage-mm':mid,'data-record-index':p.sections.find(s=>mid>=s.startMm&&mid<s.endMm)?.recordIndex??'base'})},body));
   }
   pointLoads.forEach((l,i)=>{
     const xx=x(l.chainageMm),positive=l.forceN>=0,yy=positive?54:183;
@@ -100,7 +101,7 @@ export function renderPhysicalBeamSvg(model,result,theme='dark'){
     }
     for(const [which,pt] of [['min',min],['max',max]]){
       const xx=x(pt.chainageMm),yy=py(pt[k]);
-      pieces.push(svgEl('circle',{cx:xx,cy:yy,r:3,fill:col,'data-extreme':which,'data-series':k,'data-value':pt[k],'data-chainage-mm':pt.chainageMm,...target('extreme',{'data-curve':k})}));
+      pieces.push(svgEl('circle',{cx:xx,cy:yy,r:3,fill:col,'data-extreme':which,'data-series':k,'data-value':pt[k],'data-chainage-mm':pt.chainageMm,'data-station-side':pt.side??'','data-member-start-mm':pt.memberStartMm??'','data-member-end-mm':pt.memberEndMm??'',...target('extreme',{'data-curve':k})}));
     }
     pieces.push(label(left,y+60,'Min '+fmt(min[k]/div)+' @ '+fmt(min.chainageMm/1000)+' m · Max '+fmt(max[k]/div)+' @ '+fmt(max.chainageMm/1000)+' m',col));
     pieces.push(svgEl('g',{'data-diagram-panel':k,'data-panel-y':y},pieces.splice(panelStart).join('')));

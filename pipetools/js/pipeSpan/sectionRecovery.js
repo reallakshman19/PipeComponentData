@@ -61,3 +61,13 @@ export function recoverCombinedTaperStations(s,el,lo,hi,N){
  const ts=[0,1];for(const sign of [-1,1]){const num=add(axial,scale(bend,sign));ts.push(...roots01(sub(mul(derivative(num),den),mul(num,derivative(den)))));}
  return [...new Set(ts)].sort((a,b)=>a-b).map(t=>{const chainageMm=lo+t*L,g=geometryAt(s,chainageMm);return {chainageMm,stressMPa:evalPoly(moment,t)/g.Z_mm3};});
 }
+
+// One-sided identity belongs to a physical section and actual solved interval.
+export function memberStationIdentity(section,member,x){
+ return {sectionId:section?.id??null,physicalUid:section?.physicalUid??null,memberStartMm:member.startMm,memberEndMm:member.endMm,side:x===member.endMm?'LEFT':x===member.startMm?'RIGHT':'INTERIOR'};
+}
+export function recoverSectionStation(section,member,x,point=memberStation(member,x)){
+ const z=section?.sectionModulusMm3>0?(section.kind==='REDUCER'?geometryAt(section,x).Z_mm3:section.sectionModulusMm3):null;
+ const stressMPa=z>0?point.momentNmm/z:null,allowableMPa=section?.allowableStressMPa??null;
+ return {...point,...memberStationIdentity(section,member,x),stressMPa,sectionModulusMm3:z,stressBasis:section?.stiffnessBasis==='COMPONENT_USER_EI'?'NOMINAL_PIPE_SCREEN':'PIPE_SECTION',allowableMPa,utilization:Number.isFinite(stressMPa)&&allowableMPa>0?Math.abs(stressMPa)/allowableMPa:null};
+}

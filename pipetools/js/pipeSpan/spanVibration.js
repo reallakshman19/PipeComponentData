@@ -1,3 +1,4 @@
+import {distributedLoadCoverage,withLoadCoverage} from './loadCoverage.js';
 import {geometryAt,fitStationPositions} from './sectionRecovery.js';
 import {analyzeModalConvergence} from './modalConvergence.js';
 import {calculateFIT,FIT_SOURCE} from './fitScreening.js';
@@ -31,5 +32,7 @@ export function analyzeSpanVibration(input,a){
    flow:{basis:flow.basis,referenceM:flow.referenceM??null,massFlowKgHr:flow.settings.massFlowKgHr??null,mixtureDensityKgM3:flow.mixtureDensity??null},
    warnings:[...new Set([...warnings,...rows.flatMap(x=>x.warnings)])]};
  if(!rows.length)fit.warnings.push('No resolved physical section for FIT.');
- return {caseName,frequency,fit};
+ const loadCoverage=distributedLoadCoverage(a.model);
+ if(loadCoverage.status==='PARTIAL'){frequency.status=withLoadCoverage(frequency.status,a.model);fit.status=withLoadCoverage(fit.status,a.model);const notice='Partial distributed-load coverage: frequency/contact and FIT support basis may change when omitted inputs are resolved.';frequency.warnings.push(notice);fit.warnings.push(notice);}
+ return {caseName,frequency,fit,loadCoverage};
 }

@@ -1,6 +1,6 @@
 import {integrateSectionWeight,contactSectionAt} from './sectionProperties.js';
 import {ledgerInterval,replacementOwners} from './massLedger.js';
-import {geometryAt,recoverTaperStations} from './sectionRecovery.js';
+import {geometryAt,recoverTaperStations,recoverSectionStation} from './sectionRecovery.js';
 import {normalizeIdentities,identityNotice} from './physicalIdentity.js';
 import {spanNumeric,sectionInput,resolveReducerEndpoints} from './sectionGeometryInput.js';
 import {calculatePipeSpan} from './calculate.js';
@@ -136,13 +136,10 @@ export function recoverSectionStress(model,result){
   for(const el of result.memberResults??[]){
     const mid=(el.startMm+el.endMm)/2,s=model.sections.find(q=>mid>=q.startMm&&mid<q.endMm);
     if(!s||!(s.sectionModulusMm3>0))continue;
-    for(const point of [...(el.stations??[]),...recoverTaperStations(s,el)]){
-      const z=s.kind==='REDUCER'?geometryAt(s,point.chainageMm).Z_mm3:s.sectionModulusMm3;
-      const stressMPa=point.momentNmm/z;
-      all.push({...point,sectionId:s.id,physicalUid:s.physicalUid,stressMPa,stressBasis:s.stiffnessBasis==='COMPONENT_USER_EI'?'NOMINAL_PIPE_SCREEN':'PIPE_SECTION',allowableMPa:s.allowableStressMPa,utilization:Math.abs(stressMPa)/s.allowableStressMPa});
-    }
+    const points=new Map([...(el.stations??[]),...recoverTaperStations(s,el)].map(p=>[p.chainageMm,p]));
+    for(const point of [...points.values()].sort((a,b)=>a.chainageMm-b.chainageMm))all.push(recoverSectionStation(s,el,point.chainageMm,point));
   }
-  const extreme=k=>all.length?all.reduce((a,b)=>Math.abs(b[k])>Math.abs(a[k])?b:a):null;
+  const extreme=k=>all.filter(x=>Number.isFinite(x[k])).reduce((a,b)=>!a||Math.abs(b[k])>Math.abs(a[k])?b:a,null);
   return {stations:all,peakStress:extreme('stressMPa'),peakUtilization:extreme('utilization')};
 }
 export function recoverSupportBearing(model,support,reactionN){

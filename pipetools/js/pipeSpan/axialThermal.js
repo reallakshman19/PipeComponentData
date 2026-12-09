@@ -1,5 +1,4 @@
-import {memberStation} from '../../../src/engine/screening/beamIntervals.js';
-import {geometryAt,recoverCombinedTaperStations} from './sectionRecovery.js';
+import {recoverCombinedTaperStations,recoverSectionStation} from './sectionRecovery.js';
 import {axialCompliance,sectionAreaAt} from './sectionProperties.js';
 import {interpolateMaterialTable} from '../../../src/engine/props/materialProps.js';
 import {spanMaterialCurveKey} from './engineeringBasis.js';
@@ -62,19 +61,20 @@ export function analyzeAxialThermal(input,model,gravity,stress){
   if(gravity.status==='CALCULATED'){
     for(const c of cells){
       const s=model.sections.find(s=>s.id===c.sectionId);
-      const stations=stress.stations.filter(p=>p.sectionId===c.sectionId&&p.chainageMm>=c.startMm&&p.chainageMm<=c.endMm);
-      if(s.kind==='REDUCER')for(const el of gravity.memberResults){
-        if((el.startMm+el.endMm)/2<s.startMm||(el.startMm+el.endMm)/2>=s.endMm)continue;
+      // Combine only inside a positive-length member/axial-cell intersection.
+      for(const el of gravity.memberResults??[]){
+        const mid=(el.startMm+el.endMm)/2;
+        if(mid<s.startMm||mid>=s.endMm)continue;
         const lo=Math.max(c.startMm,el.startMm),hi=Math.min(c.endMm,el.endMm);
-        stations.push(...recoverCombinedTaperStations(s,el,lo,hi,c.axialForceN));
-      }
-      for(const x of [c.startMm,c.endMm]){
-        const el=gravity.memberResults.find(e=>x>=e.startMm&&x<=e.endMm&&(e.startMm+e.endMm)/2>=s.startMm&&(e.startMm+e.endMm)/2<s.endMm);
-        if(el)stations.push({chainageMm:x,stressMPa:memberStation(el,x).momentNmm/(s.kind==='REDUCER'?geometryAt(s,x).Z_mm3:s.sectionModulusMm3)});
-      }
-      for(const st of stations){
-        const axialMPa=c.axialForceN/sectionAreaAt(s,st.chainageMm),top=axialMPa+st.stressMPa,bottom=axialMPa-st.stressMPa,value=Math.max(Math.abs(top),Math.abs(bottom));
-        if(!peakCombined||value>peakCombined.absoluteMPa)peakCombined={sectionId:c.sectionId,chainageMm:st.chainageMm,topMPa:top,bottomMPa:bottom,absoluteMPa:value,axialMPa,bendingMPa:st.stressMPa};
+        if(!(hi>lo))continue;
+        const points=new Set([lo,hi,...(el.stations??[]).map(p=>p.chainageMm).filter(x=>x>lo&&x<hi)]);
+        if(s.kind==='REDUCER')for(const p of recoverCombinedTaperStations(s,el,lo,hi,c.axialForceN))points.add(p.chainageMm);
+        for(const x of points){
+          const st=recoverSectionStation(s,el,x),axialMPa=c.axialForceN/sectionAreaAt(s,x);
+          if(!Number.isFinite(st.stressMPa)||!Number.isFinite(axialMPa))continue;
+          const top=axialMPa+st.stressMPa,bottom=axialMPa-st.stressMPa,value=Math.max(Math.abs(top),Math.abs(bottom));
+          if(!peakCombined||value>peakCombined.absoluteMPa)peakCombined={sectionId:st.sectionId,physicalUid:st.physicalUid,chainageMm:x,side:st.side,memberStartMm:st.memberStartMm,memberEndMm:st.memberEndMm,axialCellStartMm:c.startMm,axialCellEndMm:c.endMm,axialSide:x===c.endMm?'LEFT':x===c.startMm?'RIGHT':'INTERIOR',topMPa:top,bottomMPa:bottom,absoluteMPa:value,axialMPa,bendingMPa:st.stressMPa};
+        }
       }
     }
   }

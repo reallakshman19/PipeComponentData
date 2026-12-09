@@ -1,3 +1,4 @@
+import {exerciseStationOwnership} from './pipe-span-station-owner-browser.mjs';
 import {exerciseRecoveryParity} from './pipe-span-recovery-browser.mjs';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -45,4 +46,5 @@ export async function exerciseEngineeringEnhancements(page,workspace){
  console.log('MASS_OWNER_BROWSER_PROOF '+JSON.stringify({retained:retain.result.totalForceN,replaced:replace.result.totalForceN,massDelta:op(retain).vibration.frequency.totalMassKg-op(replace).vibration.frequency.totalMassKg,reopened:true}));
  const evidence={taperEndpoint:op(initial).vibration.fit.governing,compression:op(initial).stability.governing,externalMass:op(force).vibration.frequency.totalMassKg,attachedMass:op(attached).vibration.frequency.totalMassKg,staticDelta:400,reopened:true};console.log('ENHANCEMENT_BROWSER_PROOF '+JSON.stringify(evidence));await writeFile(path.join(workspace,'enhancement-browser-proof.json'),JSON.stringify(evidence));
  await exerciseRecoveryParity(page,workspace);
+ await exerciseStationOwnership(page,workspace);
 }
