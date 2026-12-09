@@ -19,11 +19,11 @@ function portData(spec,geometry){
  const bore=spec.boreMm??(finite(od)&&finite(wt)?od-2*wt:null);
  const area=spec.effectiveAreaMm2??(finite(bore)&&bore>0?Math.PI*bore*bore/4:null);
  if(!(finite(area)&&area>0))throw Error('Positive nominal bore or effective pressure area required.');
- return {nodeId:node.id,portKey:s.id+':'+spec.end,pointMm:xyz(node),normal,areaMm2:area,basis:spec.effectiveAreaMm2!=null?'EXPLICIT_EFFECTIVE_AREA':spec.boreMm!=null?'EXPLICIT_BORE':'NOMINAL_PIPE_BORE'};
+ return {nodeId:node.id,sourceSegmentId:s.id,portKey:s.id+':'+spec.end,pointMm:xyz(node),normal,areaMm2:area,basis:spec.effectiveAreaMm2!=null?'EXPLICIT_EFFECTIVE_AREA':spec.boreMm!=null?'EXPLICIT_BORE':'NOMINAL_PIPE_BORE'};
 }
 export function resolvePressureThrusts(settings={},nodeIndex=new Map(),dims=3,geometry={}){
  const factor=settings.caseMechanicalFactor??1,loads=new Map(),moments=new Map(),records=[],warnings=[],ids=new Set(),claimedPorts=new Set();
- // Geometry-defined actions take precedence over equivalent legacy vectors.
+ // Only a physical action identity or a repeated physical port establishes duplication.
  const vectors=[],surfaces=[];
  const actionId=v=>typeof v==='string'&&v.trim()?v.trim():null;
  const near=(a,b)=>a.length===b.length&&a.every((v,i)=>Math.abs(v-b[i])<=1e-9*Math.max(1,Math.abs(v),Math.abs(b[i])));
@@ -33,7 +33,10 @@ export function resolvePressureThrusts(settings={},nodeIndex=new Map(),dims=3,ge
   const same=x=>x.nodeId===record.nodeId&&near(x.forceN,record.forceN)&&near(x.momentNmm,record.momentNmm);
   if(prior){warnings.push('Pressure action '+owner+': '+(same(prior)?'duplicate representation':'conflicting representation')+'; first geometry-defined action retained.');return;}
   const equivalent=(byNode.get(record.nodeId)??[]).find(x=>same(x)&&(!owner||!actionId(x.actionId)));
-  if(equivalent){warnings.push('Pressure action at '+record.nodeId+': equivalent unowned wrench omitted provisionally; assign distinct physical action IDs if independent.');return;}
+  if(equivalent)warnings.push('Pressure action at '+record.nodeId+': equal wrench has no shared physical action ID; both contributions retained. Confirm independent actions or assign a common ID.');
+  const keys=record.portKeys??[];
+  if(keys.some(k=>claimedPorts.has(k))){warnings.push('Pressure surface '+record.id+': pressure port already used; duplicate omitted.');return;}
+  keys.forEach(k=>claimedPorts.add(k));
   if(owner)owners.set(owner,record);
   if(!byNode.has(record.nodeId))byNode.set(record.nodeId,[]);
   byNode.get(record.nodeId).push(record);
@@ -76,8 +79,8 @@ export function resolvePressureThrusts(settings={},nodeIndex=new Map(),dims=3,ge
     }
    }else throw Error('Unknown pressure surface kind.');
    if(!nodeIndex.has(target))throw Error('Target node is missing.');
-   if(new Set(keys).size!==keys.length||keys.some(k=>claimedPorts.has(k)))throw Error('Pressure port already used by another surface; duplicate omitted.');
-   keys.forEach(k=>claimedPorts.add(k));surfaces.push({id:s.id,actionId:actionId(s.actionId),kind:s.kind,nodeId:target,pressureMPa:P,forceN:force,momentNmm:moment,detail});
+   if(new Set(keys).size!==keys.length)throw Error('Pressure port repeated within surface; duplicate omitted.');
+   surfaces.push({id:s.id,actionId:actionId(s.actionId),kind:s.kind,nodeId:target,pressureMPa:P,requestedPressureMPa:s.pressureMPa??settings.pressureMPa,forceN:force,momentNmm:moment,detail,portKeys:keys});
   }catch(e){warnings.push('Pressure surface '+(s?.id??'?')+': '+e.message);}
  }
  surfaces.forEach(apply);vectors.forEach(apply);

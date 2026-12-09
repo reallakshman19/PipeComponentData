@@ -73,9 +73,16 @@ export function memberPressure(seg,sec,E,poisson,settings){
   const requested=settings.pressure||settings.casePressure||seg.meta?.pressure||settings.pressureOverrides?.[seg.id]||settings.pressureOverrides?.[seg.meta?.sourceMemberId];
   if(!requested)return {state:null,incomplete:false,warnings:[]};
   if(sec.taper&&(seg.meta?.taperPressureModel??settings.taperPressureModel)!=='LOCAL_CYLINDER_SCREEN')return {state:null,incomplete:true,warnings:['Pressure extension on tapered reducer unavailable without selected local-cylinder screen; mechanical forces retained.']};
-  const original=sec.taper?taperPressureScreen(seg,sec,E,poisson,settings,cylinderPressureStress):resolvePressureState(seg,sec,E,poisson,settings),state=pressureAtLoadFactor(original,settings.caseMechanicalFactor??1);
+  const original=sec.taper?taperPressureScreen(seg,sec,E,poisson,settings,cylinderPressureStress):resolvePressureState(seg,sec,E,poisson,settings);
+  const evidence=settings.pressureActionOwnership?.[seg.id]??settings.pressureActionOwnership?.[seg.meta?.sourceMemberId];
+  let resolved=original;
+  if(original&&['CLOSED_END_EXTENSION','MEMBRANE_ONLY'].includes(original.axialBasis)&&evidence){
+   if(evidence.basis==='VERIFIED_STRAIGHT_TERMINAL_ACTION'&&!sec.taper){resolved={...original,requestedAxialBasis:original.axialBasis,axialBasis:'AXIAL_INCLUDED_IN_FRAME',axialMembraneMPa:0,extensionStrain:-2*poisson*original.stress.closedEndAxialMPa/E,actionOwnership:evidence,warnings:[...original.warnings.filter(w=>!w.startsWith('Pressure membrane stress only')),'Verified terminal pressure action supplies axial force; transverse Poisson strain only.']};}
+   else resolved={...original,extensionStrain:0,axialMembraneMPa:null,actionOwnership:evidence,warnings:[...original.warnings,'Closed-end membrane or extension and connected explicit pressure actions may duplicate thrust; combined axial recovery unavailable until member ownership is specified. Explicit forces retained.']};
+  }
+  const state=pressureAtLoadFactor(resolved,settings.caseMechanicalFactor??1);
   if(!state)return {state:null,incomplete:false,warnings:[]};
-  if(state.axialBasis==='CLOSED_END_EXTENSION'&&((settings.pressureSurfaces??[]).length||(settings.pressureThrusts??[]).length))return {state:{...state,extensionStrain:0,axialMembraneMPa:null},incomplete:true,warnings:[...state.warnings,'Closed-end extension and explicit pressure surfaces or thrust vectors may duplicate thrust; extension omitted, explicit forces retained.']};
+  // A disconnected pressure circuit is not changed by actions on another circuit.
   return {state,incomplete:state.axialMembraneMPa===null||state.externalMPa>state.internalMPa||state.axialBasis==='MEMBRANE_ONLY',warnings:state.warnings};
  }catch(e){return {state:null,incomplete:true,warnings:[e.message+'; mechanical forces retained.']};}
 }

@@ -32,7 +32,7 @@ export function componentPropertyPatch(geometry,overrides={},id,key,value){
  if(owner&&mass)next.massScope=next.massScope??s.meta.massScope??'OWNER';
  if(key==='catalogRowId')delete next.catalogWeightKey;
  if(key==='arc'||isOwnershipField(key)||present(value))next[key]=isOwnershipField(key)&&!present(value)?null:value;else delete next[key];
- if(mass&&present(value))delete next[key==='massKg'?'massKgPerM':'massKg'];
+ if(mass&&present(value))next[key==='massKg'?'massKgPerM':'massKg']=null;
  const all={...overrides,[id]:next};
  const shared=owner&&s.meta?.massOwnerSpec&&['catalogRowId','catalogWeightKey','massKg','massKgPerM','massCenter','massCenterFraction','massCenterOffsetMm','inertiaKgMm2','rigidEndOffsetsMm'].includes(key)&&!(mass&&next.massScope==='CHILD');
  if(shared)for(const sibling of geometry.segments.filter(x=>x.id!==id&&x.meta?.massOwnerId===owner)){

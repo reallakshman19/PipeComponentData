@@ -79,8 +79,8 @@ import {projectBoundaryMap,patchProjectBoundary,reconcileResolvedCaseEdits} from
 const ownedGeometry={nodes:[{id:'A',x:0,y:0,z:0},{id:'B',x:1000,y:0,z:0}],segments:[{id:'P',type:'PIPE',startNodeId:'A',endNodeId:'B',diameter:114.3,thickness:6.02}]};
 const ownedForce=2*Math.PI/4*(114.3-2*6.02)**2,ownedCap={id:'CAP',kind:'CLOSED_END',segmentId:'P',end:'END'},ownedVector={nodeId:'B',forceN:[ownedForce,0,0]};
 const ownedSolve=s=>resolvePressureThrusts({pressureMPa:2,...s},new Map([['A',0],['B',1]]),3,ownedGeometry);
-test('S03 C1 geometry and alternate vector are one physical pressure action',()=>{const r=ownedSolve({pressureSurfaces:[ownedCap],pressureThrusts:[ownedVector]});near(r.loads.get('B')[0],ownedForce,'one thrust');assert.equal(r.records.length,1);assert.ok(r.warnings.length);});
-test('S03 C2 equal legacy effective areas are ambiguous, one provisional action',()=>{const a={kind:'EFFECTIVE_AREA',nodeId:'B',normal:[1,0,0],effectiveAreaMm2:ownedForce/2};const r=ownedSolve({pressureSurfaces:[{...a,id:'one'},{...a,id:'two'}]});near(r.loads.get('B')[0],ownedForce,'one area');assert.ok(r.warnings.length);});
+test('S03 C1 geometry and alternate vector are one physical pressure action',()=>{const r=ownedSolve({pressureSurfaces:[{...ownedCap,actionId:'CAP'}],pressureThrusts:[{...ownedVector,actionId:'CAP'}]});near(r.loads.get('B')[0],ownedForce,'one thrust');assert.equal(r.records.length,1);assert.ok(r.warnings.length);});
+test('S03 C2 equal legacy effective areas are ambiguous, distinct contributions retained',()=>{const a={kind:'EFFECTIVE_AREA',nodeId:'B',normal:[1,0,0],effectiveAreaMm2:ownedForce/2};const r=ownedSolve({pressureSurfaces:[{...a,id:'one'},{...a,id:'two'}]});near(r.loads.get('B')[0],2*ownedForce,'two independently declared areas');assert.ok(r.warnings.length);});
 test('S03 C3 case pressure resolves consistently including archived snapshots',()=>{const c=settingsFor({pressureMPa:1},{settingsBasis:'RESOLVED',pressureMPa:3,settings:{pressureMPa:2,pressure:{internalMPa:2,externalMPa:0}}});assert.equal(c.pressureMPa,3);assert.equal(c.casePressure.internalMPa,3);});
 test('S01 C4 missing inputs distinguished from known zero',()=>{const s=ownedGeometry.segments[0],m=massForSegment(s,6000,{insulationMm:50});assert.ok(m.inputIssues.includes('FLUID_DENSITY_UNKNOWN'));assert.ok(m.inputIssues.includes('INSULATION_DENSITY_UNKNOWN'));const z=massForSegment(s,6000,{densityKgM3:7850,fluidDensityKgM3:0,insulationMm:0});assert.deepEqual(z.inputIssues,[]);assert.equal(z.fluidKg,0);});
 test('S03 G1 distinct physical pressure actions at same point are both retained',()=>{const r=ownedSolve({pressureSurfaces:[{...ownedCap,actionId:'cap'}],pressureThrusts:[{...ownedVector,actionId:'independent'}]});near(r.loads.get('B')[0],2*ownedForce,'two actions');assert.equal(r.records.length,2);});
@@ -314,4 +314,30 @@ test('S07 G3 actual assembled force and moment audit closes in each authored wor
  for(const w of v.workspaces){const q=w.rows.find(r=>r.id==='EQUILIBRIUM');assert.equal(q.status,'PASS');assert.equal(q.values.dimensionedChecks.length,6);assert.ok(q.values.dimensionedChecks.every(c=>c.passed));assert.equal(q.values.wrench.basis,'ACTUAL_ASSEMBLED_MECHANICAL_AND_SUPPORT_WRENCH_AT_GLOBAL_ORIGIN');}
  const n=[{x:0,y:0,z:0},{x:2000,y:0,z:0}],a=auditGlobalWrench(n,[0,0,0,0,0,0,0,0,-1000,0,0,0],[0,0,1000,0,-2000000,0,0,0,0,0,0,0]);
  assert.deepEqual(a.forceResidualN,[0,0,0]);assert.deepEqual(a.momentResidualNmm,[0,0,0]);assert.equal(a.momentScaleNmm[1],4000000);
+});
+
+import {pressureActionOwnership} from '../src/engine/frame/pressureActionOwnership.js';
+test('S09A C1 closed terminal ownership recovers axial stress, VM and Poisson displacement once',()=>{
+ const g={...ownedGeometry,unit:'mm',nodes:[{...ownedGeometry.nodes[0],restraint:'ANCHOR'},ownedGeometry.nodes[1]],segments:ownedGeometry.segments.map(s=>({...s,material:'Carbon Steel',meta:{modulusMPa:200000,thermalStrain:0,poisson:.3,densityKgM3:7850,fluidDensityKgM3:0,insulationMm:0}}))};
+ const A=Math.PI/4*(114.3**2-(114.3-2*6.02)**2),sigma=ownedForce/A,vm=Math.sqrt(3)*2*114.3**2/(114.3**2-(114.3-2*6.02)**2);
+ for(const axialBasis of ['MEMBRANE_ONLY','CLOSED_END_EXTENSION','AXIAL_INCLUDED_IN_FRAME']){
+ const s={accelerationMmS2:[0,0,0],pressureMPa:2,thermalEnabled:false,pressure:{internalMPa:2,externalMPa:0,axialBasis},pressureSurfaces:[ownedCap]},f=solveSpatialFrameKernel(g,s),p=f.results.elementResults.P.pressureCombinedPeak.result.governing;
+ near(p.axialMPa,sigma,'axial once');near(p.vonMisesMPa,vm,'VM');near(f.results.nodeResults.B.displacement[0],1000*.4*sigma/200000,'extension');near(f.results.nodeResults.A.reaction[0],-ownedForce,'thrust');
+ }
+});
+test('S09A C2 equal unowned explicit vectors are retained; common physical ID deduplicates',()=>{
+ const vectors=[{nodeId:'B',forceN:[1000,0,0]},{nodeId:'B',forceN:[1000,0,0]}];const a=ownedSolve({pressureThrusts:vectors}),b=ownedSolve({pressureThrusts:vectors.map(v=>({...v,actionId:'same'}))});near(a.loads.get('B')[0],2000,'separate actions');near(b.loads.get('B')[0],1000,'shared action');assert.ok(a.warnings.some(x=>x.includes('both contributions retained')));
+});
+test('S09A C3 both replacement mass directions clear the superseded inherited value',()=>{
+ for(const [original,key,value] of [[{massKg:20},'massKgPerM',7],[{massKgPerM:20},'massKg',0]]){const g={segments:[{id:'P',meta:{...original,massBasis:'USER_OVERRIDE'}}]};let p=componentPropertyPatch(g,{},'P',key,value);p=componentPropertyPatch(g,p,'P',key,null);const m=compileS05(g,{componentOverrides:p}).segments[0].meta;assert.equal(m.massKg,undefined);assert.equal(m.massKgPerM,undefined);}
+});
+test('S09A C4 capture live route strips stale source-owned mass but retains user zero',()=>{
+ const {route}=s05State(),g={...route.geometry,segments:route.geometry.segments.map(s=>({...s,meta:{...s.meta,massKg:60,massBasis:'SOURCE_VALUE',massSource:'prior'}}))},settings={...route.settings,catalogAuthority:'LIVE',componentRows:[s05Row(15)]};
+ const a=captureRackPhysicalRoute({geom:g,settings},'BASE');assert.equal(a.settings.catalogAuthority,'FROZEN');assert.equal(resolveS05Mass(a.geometry.segments[0],a.settings.componentRows).massKgPerM,15);
+ const b=captureRackPhysicalRoute({geom:{...g,segments:g.segments.map(s=>({...s,meta:{...s.meta,massKg:0,massBasis:'USER_OVERRIDE'}}))},settings},'BASE');assert.equal(resolveS05Mass(b.geometry.segments[0],b.settings.componentRows).massKg,0);
+});
+test('S09A G1 independent disconnected pressure circuit unaffected; branch ownership not inferred',()=>{
+ const g={...ownedGeometry,nodes:[...ownedGeometry.nodes,{id:'C',x:0,y:100,z:0},{id:'D',x:1000,y:100,z:0},{id:'E',x:500,y:500,z:0}],segments:[...ownedGeometry.segments,{...ownedGeometry.segments[0],id:'Q',startNodeId:'C',endNodeId:'D'}]},settings={pressureMPa:2,pressure:{internalMPa:2,axialBasis:'MEMBRANE_ONLY'}};
+ const a=ownedSolve({pressureSurfaces:[ownedCap]}),own=pressureActionOwnership(g,a.records,settings);assert.equal(own.P.basis,'VERIFIED_STRAIGHT_TERMINAL_ACTION');assert.equal(own.Q,undefined);
+ const branched={...g,segments:[...g.segments,{...g.segments[0],id:'R',startNodeId:'A',endNodeId:'E'}]};assert.equal(pressureActionOwnership(branched,a.records,settings).P.basis,'AMBIGUOUS_CONNECTED_PRESSURE_ACTION');
 });

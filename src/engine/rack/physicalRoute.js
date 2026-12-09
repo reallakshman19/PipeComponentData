@@ -1,4 +1,4 @@
-import {applyCatalogAuthority} from '../project/catalogAuthority.js';
+import {applyCatalogAuthority,isLiveCatalog,liveCatalogMember} from '../project/catalogAuthority.js';
 import {compilePhysicalGeometry,networkFrameSettings} from '../project/physicalInputCompiler.js';
 // One actual physical route per rack line, expressed in global XYZ mm.
  // Clone plain engineering records without altering explicit zero or unknown values.
@@ -8,6 +8,7 @@ export function captureRackPhysicalRoute(input,caseId){
  if(caseId&&input.caseSpec?.cases?.some(c=>c.id===caseId)&&input.staticCaseId!==caseId)
   throw Error('Selected case must be resolved before capture.');
  if(Array.isArray(input.componentRows))settings.componentRows=clone(input.componentRows);
+ if(isLiveCatalog(settings))geometry.segments=(geometry.segments??[]).map(s=>liveCatalogMember(s,settings));
  if(Array.isArray(settings.componentRows))settings.catalogAuthority='FROZEN';
  return {schema:'rack-physical-route/v1',sourceCaseId:caseId??input.staticCaseId??'BASE',geometry,settings};
 }

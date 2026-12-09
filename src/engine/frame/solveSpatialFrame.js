@@ -1,4 +1,5 @@
 import {auditGlobalWrench} from './wrenchAudit.js';
+import {pressureActionOwnership} from './pressureActionOwnership.js';
 import {prepareFrameCase,prepareContactContinuation,finishFrameCase} from './frameCaseInputs.js';
 import {recoverAchievedLoadStage} from './achievedLoadStage.js';
 import {projectContactResults,projectRigidLinkResults} from './supportResultProjection.js';
@@ -42,6 +43,8 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
   let massKg = 0;
   const thrust = resolvePressureThrusts(settings,index,3,settings.pressureGeometry??geometry);
   warnings.push(...thrust.warnings);
+  const pressureOwnership=pressureActionOwnership(settings.pressureGeometry??geometry,thrust.records,settings,settings.physicalMeshMap);
+  const memberSettings={...settings,pressureActionOwnership:pressureOwnership};
 
   for (const s of segments) {
     const ia = index.get(s.startNodeId);
@@ -55,7 +58,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
       const m=rigidWeight(s,a,b,g,settings);if(M){addPointMass(M,6*ib,m.totalKg,s.meta?.inertiaKgMm2??[0,0,0],m.centerMm.map((v,i)=>v-[b.x,b.y,b.z][i]),true);if(m.totalKg>0&&!s.meta?.inertiaKgMm2)warnings.push(s.id+': rigid COG point mass only; rotational inertia unavailable.');}rigids.push(s);rigidMass[s.id]=m;massKg+=m.totalKg;warnings.push(...m.warnings);
       [...m.force,...m.moment].forEach((v,j)=>{rhs[6*ib+j]+=v;mechanical[6*ib+j]+=v;});continue;
     }
-    const mech = resolveSegmentMechanics(s, L, settings);
+    const mech = resolveSegmentMechanics(s, L, memberSettings);
     if(mech.missingThermal)missingThermalMembers.push(s.id);
     if(s.type==='REDUCER')warnings.push(s.id+': tapered stiffness and nonuniform loading integrated using force-based section flexibility; local beam section stress (not shell stress).');
     warnings.push(...mech.materialWarnings.map(message => `${s.id}: ${message}`),...mech.pressureWarnings.map(w=>s.id+': '+w));incompletePressure ||= mech.pressureIncomplete;
@@ -184,7 +187,7 @@ export function solveSpatialFrameKernel(geometry,settings={}){
   caseMechanicalFactor:settings.caseMechanicalFactor??(settings.loadCase==='THERMAL_ONLY'?0:1),
   caseThermalFactor:settings.caseThermalFactor??(settings.loadCase==='MECHANICAL_ONLY'?0:1)};
  const source=prepareFrameCase(geometry,settings),prepared=prepareComponentMesh(source.geometry,settings),continuation=prepareContactContinuation(prepared.geometry,settings);
- const out=solvePreparedSpatialFrame(prepared.geometry,{...continuation.settings,pressureGeometry:prepared.pressureGeometry});
+ const out=solvePreparedSpatialFrame(prepared.geometry,{...continuation.settings,pressureGeometry:prepared.pressureGeometry,physicalMeshMap:prepared.map});
  projectFrameResults(out,prepared,geometry,settings);
  return finishFrameCase(out,source,continuation);
 }
