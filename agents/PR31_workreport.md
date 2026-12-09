@@ -7,16 +7,16 @@
 | PR | #31 (draft) |
 | Branch | feat/ued-r02-common-engineering |
 | Base commit | 6e9de9e3e7330028288466fd85c1d2057c077a03 |
-| Current HEAD | a471042 + B2 fitting integration successor |
+| Current HEAD | 005a292 tested production revision + evidence-only successor |
 | PR status | IN_PROGRESS |
 | Current stage | 4 — R02-B2 common fitting resolution |
 | Last completed stage | 3 — B1 validated |
 | Engineering | Common member and bounded fitting resolution integrated; wider source expansion pending |
-| Validation | a471042 4/4 workflows; 109/109 foundation, 381/381 engineering, Windows actual PASS; B2 native/browser pending |
-| Current blocker | None for coding; exact-grade source coverage remains separate |
-| Exact next action | Check B2 native two-kernel and actual worker/browser evidence; continue R02-C |
+| Validation | 005a292 native 390/390, B2 9/9; browser pending; 3 inherited DB export manifest checks fail |
+| Current blocker | None for engineering progress; advisory: unrelated DB manifest regression on advanced Main |
+| Exact next action | Inspect exact browser evidence; R02-C shared method and execution ownership |
 ### Handover in 60 seconds
-PR30 merged, PR11 and PR29 remain open and untouched. Main has separate FEA and non-FEA material/section/mass property resolution. Missing density gives 16.07549 kg/m in legacy helper vs zero known applied dry kg in physical adapter. Selected B31J fitting rule runs only in FEA mesh path; B2 follows B1. Network bypasses common dispatch; Auto must not silently select FEA. Do not assume archived settings or grade values are authenticated. Highest risk: altering legacy numerical results without identifying assumptions. Next: shared material and mass policy, explicit compatibility and source traces, actual native tests. No nonlinear work, no merge without approval. Existing unrelated pending workreport on Main will be restored when this report is renamed.
+B1 verified a471042 (4/4 workflows, 109/109 foundation, 381/381 engineering, actual Chromium). B2 now implemented at 005a292: one bounded fitting resolver shared by both solvers, pressure/attachment/geometry checks, separate compliance and bending-factor recovery, numerical extrema, UI source and export. Actual native 9/9 B2 and 390/390 engineering. New browser test pending. Main advanced from 6e9de9e to ab32baf and introduced valves-ball-expanded; 3 old DB manifest assertions expect 33 files not 34 (PR31 has no DB file changes). Preserve catalog work, no blind edits to unrelated tests. Highest remaining engineering risk: complete project snapshots, legacy adapters and wider fitting/grade data; no claim universal B31J/B31.3 or nonlinear. Next check real Windows B2 result, continue R02-C common method/worker policy.
 ## 1. Mission and Engineering Intent
 Unify section, material, elastic, thermal and mass basis before numerical assembly; retain independent solver mathematics and known physical loads. Preserve source component identity, explicit overrides, missing data warnings and old records. Do not fabricate grade values, replace kernel, introduce qualification gates or duplicate a material database. B1 common physical property boundary; B2 automatic shared fitting rule; C common method/execution; D UI; E sourced data; F integrated verification. Owner roadmap: https://docs.google.com/document/d/1802IgNm8MbNf6uQR9Ah2Q29txeMP4iJtfb4yxD3gfdI/edit
 ## 2. Mission Status
@@ -24,19 +24,21 @@ Unify section, material, elastic, thermal and mass basis before numerical assemb
 |---|---|---|---|---|
 | R02-A historical/call path audit | Critical | DONE | 1 | Drive audit, 12 topology probes |
 | R02-B1 material/section/mass | Critical | VALIDATED | 3 | exact a471042 all 4 workflows and actual logs |
-| R02-B2 fitting rule | Critical | IMPLEMENTED | 4 | shared source fitting resolution and stress-only recovery; CI pending |
+| R02-B2 fitting rule | Critical | IMPLEMENTED | 4 | 9/9 native; 390/390 regression; actual browser pending |
 | R02-C/D/E/F | High | NOT_STARTED | 1 | agreed R02 roadmap |
 ## 3. Engineering Item Register
 | ID | Type | Severity | Status | Summary | Current PR? |
 |---|---|---|---|---|---|
-| ISS-001 | defect | Critical | ACCEPTED | Separate mass policy gives different applied gravity | yes |
-| ISS-002 | defect | Critical | ACCEPTED | Material/temperature/override/pressure resolution divergence | yes |
-| ISS-003 | defect | Critical | ACCEPTED | Automatic fitting factors bypass physical compiler | yes B2 |
+| ISS-001 | defect | Critical | VALIDATED | Common known mass policy; actual B1 benchmarks | yes |
+| ISS-002 | defect | Critical | VALIDATED | Shared bounded material/section/pressure member resolver | yes |
+| ISS-003 | defect | Critical | IMPLEMENTED | Shared bounded fitting factors and stress recovery; 9/9 native | yes |
 | ISS-004 | defect | High | ACCEPTED | Classifier omits physical method | yes C |
 | RISK-001 | risk | High | INVESTIGATING | Legacy FEA assumptions and test expectations | yes |
 | RISK-002 | risk | High | ACCEPTED | PR11 has 72 divergent files; PR29 separate data | no |
 | QST-001 | question | High | DEFERRED | Authorized grade and edition source data availability | E |
 | DEC-001 | decision | Critical | ACCEPTED | Reuse shared helpers; no new solver, no nonlinear | yes |
+| ISS-005 | defect | High | DEFERRED | Main advanced: 3 DB export manifest assertions mismatch ball valve addendum (34 vs 33); catalog reconciliation separate | no |
+| RISK-003 | risk | High | ACCEPTED | No full immutable project snapshot or archived replay established yet | yes |
 ## 4. Stage history
 Stage 1: baseline 6e9de9e3e7330028288466fd85c1d2057c077a03; initial findings recorded before production modifications. Original Main pending report retained in base history and restored in Stage 2.
 
@@ -51,3 +53,5 @@ Stage 3 validation follow-up: exact 92e3859 native 381/381 engineering, 10/10 ne
 Stage 4: exact B1 a471042 all four workflows, 109/109 foundation, 381/381 engineering, Windows N09 and NON_FEA_WORKSTATION PASS. B2 extracts existing automatic B31J-2017 unflanged 90-degree and explicit classical screening into common resolvedFittingProperties; case pressure, actual geometry and attached rigid/flange context checked, explicit factors preserved and unavailable rule inputs not fabricated. Non-FEA directional stress recovery uses independent bending SIF only; numerical intensified extrema and source inspector/export wired, legacy FEA screening outputs retained, trace identifies nominal fallback. Eight B2 native test families and actual worker/browser test registered. No local junction flexibility, code allowable or new data authority claimed; no nonlinear work. Legacy guided cantilever approximate path retained separately, no new formula. Final CI pending.
 
 Stage 4 follow-up: 36bca063 first fitting candidate extended to preserve missing directional SIF independently of supplied flexibility, with resolvedFittingStressMPa separate from legacy FEA nominal/factor screen. Simplified GC3D no longer stamps absent scalar SIF/flexibility as explicitly supplied unity in the live adapter. Ninth B2 test tests compliance-only input. Legacy guided-cantilever remains explicitly legacy. No inferred grade allowable, no new standard formula; exact candidate CI pending.
+
+Stage 4 native evidence: tested production head 005a2922357bd0a15d6d210616a6d21cf1484b34, https://github.com/reallakshman19/PipeComponentData/actions/runs/48316346976/job/148346673408 . All 390/390 engineering and 9/9 new B2 cases. Prior 36bca063 389/389 and 8/8. Analytical elbow 100 mm OD, 5 mm wall, R150 mm, 100000 Nmm pure in-plane end moment, E200000 MPa: h=.332409972299169, k=4.96375, i_i=1.8755406440937974, i_o=1.562950536744831; nominal VM 2.961883209619454 MPa, intensified 5.555132342700275 MPa, tip rotation .0003464088397790055 rad. Falsifiers: actual two solver same rule + closed form, k-only changes compliance, SIF-only leaves forces/motion unchanged, unknown pressure/angle/attachment/plane cannot invent factors, JSON replay restores same intensified stress, k-only no SIF remains unavailable. Native workflow fails three unrelated DB Phase 13 cases 59–61 in 225/228 group; same in Node 20/22 CI (https://github.com/reallakshman19/PipeComponentData/actions/runs/48316346996). Main advanced to ab32baf011cda3fba94f80a7882dfbea7e781350; compare original base shows new valves-ball-expanded.json and manifest +5 lines. No database files in B2 diff. Existing manifest expected list/count stale (34 vs 33). Not a fitting regression; no unrelated edits. Browser pending at receipt. B2 incremental production changes 13 files +147/-61 incl tests/report. Next R02-C1 one analysis intent policy with 48 checks; R02-C2 common execution coordinator 36 performance +6 races; wider material/fitting sources and immutable snapshots remain R02-E/F. No merge.
