@@ -7,12 +7,12 @@
 | PR | #31 (draft) |
 | Branch | feat/ued-r02-common-engineering |
 | Base commit | 6e9de9e3e7330028288466fd85c1d2057c077a03 |
-| Current HEAD | E3-D/E4 final corrective candidate (this commit) |
+| Current HEAD | E6 sparse-release candidate (this commit) |
 | PR status | IN_PROGRESS |
-| Current stage | 13 — E3-D/E4 releases and shared code assessment |
-| Last completed stage | 12 — E3-B/C exact 44fb3f5 530/530 native, 4/4 workflows |
+| Current stage | 14 — E5/E6 auxiliary data ownership and sparse release performance |
+| Last completed stage | 13 — 71cd331 native 561/561, browser pending at audit |
 | Engineering | B/C integrated, D active-render implementation, E1 exact material-source registry wired to both kernels |
-| Validation | E3-D 12/12 release/matching tests on actual intermediate CI; E4 8/16 initial failure, correction CI pending |
+| Validation | 561/561 native baseline; sparse released candidate unverified |
 | Current blocker | None; advisory D paired baseline timeout and source-grade expansion not yet validated |
 | Exact next action | Inspect actual native and Windows logs for latest candidate, then E5 load database and E6 performance |
 ### Handover in 60 seconds
@@ -109,3 +109,6 @@ Stage 13 follow-up: actual native 9292dbd log job 148452981337 535/535, three re
 Stage 13 E4 first actual native job 148454238519: 543/551, all eight sustained/occasional stress values and allowables calculated but ratios null. Cause traced to physical solver treating zero-pressure unconditional axial ownership advisory as partial. Correct common pressure authority: when both pressures zero no thrust or strain exists, ownership warning and incomplete membrane flag inappropriate; nonzero pressure unchanged. Added regression for zero/positive pressure, improved failure context. Latest candidate CI pending; no suppressed genuine missing source/loads.
 
 Additional E4 correction: source allowable identity and temperature now use effective solved property trace rather than archived base material when case overrides apply. Preserve unknown pressure axial basis rather than manufacture membrane ownership. Malformed optional ASME fitting rule import returns diagnostic, not failed solve. Two negative regressions registered. Previous b478bfd native job 148456078144 verified all seven exact matching tests and release cases; remaining 8 ratio failures precede zero pressure correction. No claim of full ASME compliance or automated tee stiffness formulas. Current E3-D/E4 native/Windows CI pending.
+
+## Stage 14 — E5/E6
+Initial findings before implementation: baseline 71cd331 native job 148457702615 561/561. Auxiliary source ownership currently scattered across mass inputs, component rows, support and nozzle records; structural rack presently transfers loads, not full steel-frame analysis. E6 released junctions allocate dense equilibrium and dense transformation matrices across connected route. Replace those with sparse equilibrium elimination and transpose recovery while preserving explicit dense reference and other solver paths. Complementary redundant space may still be dense; no scalability claim for loop-heavy released networks without measured results. E5 exact source references and explicit precedence; no fabricated material or auxiliary values. No nonlinear, merge or qualification infrastructure.
