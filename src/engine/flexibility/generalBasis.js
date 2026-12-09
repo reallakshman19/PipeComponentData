@@ -42,13 +42,15 @@ export function generalBasis(c,tol){
  for(const e of chords)acc[e.bi]=add(acc[e.bi],loads[e.i]);
  for(let j=order.length-1;j>=roots.length;j--){const i=order[j],p=parent.get(i),[w,v]=transfer(i,p.e,acc[i],loads[p.e.i]);partW[p.e.i]=w;acc[p.i]=add(acc[p.i],v);}
  function put(map,i,v){map.set(i,add(map.get(i)??zeros(6),v));}
- function trace(i,w,ws){while(parent.get(i)){const p=parent.get(i),[a,v]=transfer(i,p.e,w,zeros(6));put(ws,p.e.i,a);i=p.i;w=v;}return w;}
+ const depth=new Map(roots.map(i=>[i,0]));for(const i of order.slice(roots.length))depth.set(i,depth.get(parent.get(i).i)+1);
+ function ancestor(a,b){while(depth.get(a)>depth.get(b))a=parent.get(a).i;while(depth.get(b)>depth.get(a))b=parent.get(b).i;while(a!==b){a=parent.get(a).i;b=parent.get(b).i;}return a;}
+ function trace(i,w,ws,stop){while(i!==stop&&parent.get(i)){const p=parent.get(i),[a,v]=transfer(i,p.e,w,zeros(6));put(ws,p.e.i,a);i=p.i;w=v;}return w;}
  function balance(g,w,ws,rs){const x=solveSix(g.A,scale(normalize(w,g.L),-1),tol);
   g.piv.forEach(({s},j)=>{if(x[j]===0)return;const v=scale(unit(s.d,g.L),x[j]);rs.set(s.index,(rs.get(s.index)??0)+v[s.d]);trace(s.i,v,ws);});
  }
  for(const g of groups){const ws=new Map(),rs=new Map();balance(g,acc[g.root],ws,rs);for(const [i,v] of ws)partW[i]=add(partW[i],v);for(const [i,v] of rs)partR[i]=v;}
  function column(ws,rs){for(const [i,w] of ws)if(w.some(v=>v!==0))wm[i].set(k,w);for(const [i,v] of rs)if(v!==0)rm[i].set(k,v);k++;}
- for(const e of chords)for(let d=0;d<6;d++){const w=unit(d,Lref),ws=new Map([[e.i,w]]),rs=new Map(),v=add(trace(e.ai,w,ws),trace(e.bi,oppositeEnd(e,w,zeros(6)),ws));balance(component.get(e.ai),v,ws,rs);column(ws,rs);}
+ for(const e of chords)for(let d=0;d<6;d++){const w=unit(d,Lref),ws=new Map([[e.i,w]]),rs=new Map(),stop=ancestor(e.ai,e.bi);trace(e.ai,w,ws,stop);trace(e.bi,oppositeEnd(e,w,zeros(6)),ws,stop);column(ws,rs);}
  for(const g of groups)for(const s of g.ss){if(g.pivotSet.has(s.index))continue;const w=unit(s.d,Lref),ws=new Map(),rs=new Map([[s.index,w[s.d]]]);balance(g,trace(s.i,w,ws),ws,rs);column(ws,rs);}
  function correctMotions(nodeResults,reactions){
   for(const g of groups){const b=g.piv.map(({s})=>{const n=nodeResults[nodes[s.i].id],u=s.d<3?n.displacement[s.d]:n.rotation[s.d-3],target=s.value-(s.stiffness===undefined?0:reactions[s.index]/s.stiffness);return (target-u)*(s.d<3?1:g.L);});
