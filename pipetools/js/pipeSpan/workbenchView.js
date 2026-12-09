@@ -1,3 +1,4 @@
+import {createRackSpanStudy} from './rackSpanExchange.js';
 import {escapeSvgText as esc} from '../svg/safe.js';
 import {createSpanProject,parseSpanProject} from './project.js';
 import {gravityCaseEnvelope} from './caseEnvelope.js';
@@ -36,6 +37,7 @@ export function bindSpanWorkbench(host,state,actions,analysis,assets,getCases=()
   const project=()=>createSpanProject(state.spanInput,assets,meta());
   const report=()=>spanReportData(project(),analysis,getCases());
   const on=(id,fn)=>get(id)?.addEventListener('click',async e=>{const menu=e.currentTarget.closest('details');try{await fn();}catch(err){message.textContent=err.message;}finally{if(menu)menu.open=false;}});
+  on('span-send-rack',()=>{const id=state.spanInput.linkedSectionLineId,line=(state.sectionDesigner?.lines??[]).find(l=>l.id===id);if(!line)throw Error('Select an existing Section Designer line.');const study=createRackSpanStudy(state.spanInput,assets,meta(),getCases(),analysis.model);actions.updateSectionDesigner({type:'UPDATE_LINE',id,key:'pipeSpanStudy',value:study});actions.setModule('Section Designer');});
   on('span-new-project',()=>actions.newSpanProject?.());
   on('span-save-file',()=>download('pipe-span.project.json',JSON.stringify(project(),null,2),'application/json'));
   on('span-open-file',()=>get('span-project-file').click());

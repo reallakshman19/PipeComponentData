@@ -1,3 +1,4 @@
+import {bindGoverningControls} from './governingLocation.js';
 import {renderDesignPanel,renderBatchPanel,bindDesignPanels} from './designView.js';
 import {physicalSpanTrace,vibrationTrace} from './engineeringTrace.js';
 import {effectiveSpanAssets} from './project.js';
@@ -59,6 +60,7 @@ export function renderPipeSpanMain(state, actionOrSvg, maybeSvg) {
   bindSpanWorkbench(target,state,actions,analysis,assets,getCases);
   bindDesignPanels(target,state,view,analysis,assets,actions);
   bindSpanLayout(target,view,analysis,()=>renderSpanCaseComparison(state,analysis,assets,getCases()),()=>renderVibrationResults(getCases().find(c=>c.name===(input.gravityCase??'OPERATING')).vibration),()=>traceTable(vibrationTrace(getCases())));
+  bindGoverningControls(target,analysis,view,()=>getCases().find(c=>c.name===(input.gravityCase??'OPERATING'))?.vibration);
 }
 
 function handoffBanner(input) {

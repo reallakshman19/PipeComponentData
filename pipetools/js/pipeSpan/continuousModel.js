@@ -1,3 +1,4 @@
+import {rackLineSource} from './rackSpanExchange.js';
 import {resolveDistributedLoads} from './distributedLoads.js';
 import {resolveMaterialTableKey} from '../../../src/engine/props/materialProps.js';
 import {normalizeIdentities,identityNotice} from './physicalIdentity.js';
@@ -22,9 +23,10 @@ export function mapSectionLineToSpanPatch(line={},globalSettings={},assets={}){
   const density=numeric(line.fluidDensityKgM3);
   const service=/^(water|fresh water)$/i.test(fluidName)&&density===null?'WATER':'CUSTOM';
   const curveKey=resolveMaterialTableKey(line.material??'');
+  const rackSource=rackLineSource(line,globalSettings),temp=x=>x==null?null:(x-32)*5/9;
   return {nps,schedule,material:/stainless|austenitic|18\s*cr/i.test(line.material||'')?'SS':'CS',
     service,fluidName,materialGrade:String(line.material??''),materialCurveKey:curveKey??'FAMILY',materialFamilyApproximate:!curveKey,materialPropertySource:'',customFluidDensityKgM3:service==='CUSTOM'?density:null,insulation:insulationMm>0?'INSULATED':'BARE',
-    linkedSectionLineId:line.id,handoffSource:null,insulationThicknessMm:insulationMm,
+    linkedSectionLineId:line.id,rackLineSource:rackSource,temperatureC:temp(rackSource.operatingF),installationTemperatureC:temp(rackSource.installationF),handoffSource:null,insulationThicknessMm:insulationMm,
     customRow:{nps,schedule,odMm,thicknessMm,insulationMm,sourceId:db?.sourceId??null}};
 }
 
