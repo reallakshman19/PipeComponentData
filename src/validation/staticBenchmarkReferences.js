@@ -4,8 +4,8 @@
 export const node=(id,x,y=0,z=0,extra={})=>({id,x,y,z,restraint:id==='A'?'ANCHOR':'FREE',...extra});
 const meta={modulusMPa:200000,shearModulusMPa:200000/2.6,thermalStrain:0,explicitModulusOverride:true,explicitStrainOverride:true,densityKgM3:7850,fluidDensityKgM3:1000,insulationMm:0};
 export const member=(id,a,b,diameter=114.3,thickness=6.02,type='PIPE',extra={})=>({id,startNodeId:a,endNodeId:b,diameter,thickness,type,material:'Carbon Steel',meta:{...meta,...extra}});
-const g=(nodes,segments)=>({unit:'mm',nodes,segments});
-const base={accelerationMmS2:[0,0,-9806.65],thermalEnabled:true,linearSolver:'sparse',arcMaxAngleDeg:1,componentRows:[]};
+export const g=(nodes,segments)=>({unit:'mm',nodes,segments});
+export const base={accelerationMmS2:[0,0,-9806.65],thermalEnabled:true,linearSolver:'sparse',arcMaxAngleDeg:1,componentRows:[]};
 const b=(id,geometry,settings,expected)=>({id,geometry,baseSettings:{...base,...settings},expected});
 const b1=b('B1',g([node('A',0),node('B',2000)],[member('P','A','B')]),{accelerationMmS2:[0,0,0],nodeOverrides:{B:{loads:{x:1000,y:2000,z:-3000,rx:400000,ry:500000,rz:-600000}}}},{mass:48.57696977,anchor:[-1000,-2000,3000,-400000,-6500000,-3400000],tip:'B',motion:[.004883209861,6.864817411,-14.947586298,.001727276639,.011625900454,.004650360182],stress:['P',139.8965188357]});
 const b2=b('B2',g([node('A',0),node('B',2000,0,0,{restraint:'ANCHOR'})],[member('P','A','B')]),{accelerationMmS2:[0,0,0],caseThermalStrain:.0012},{mass:48.57696977,anchor:[491480.003576,0,0,0,0,0],tip:'B',motion:[0,0,0,0,0,0],stress:['P',240]});

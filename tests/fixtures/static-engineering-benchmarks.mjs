@@ -1,4 +1,4 @@
-import {benchmarks,node,member} from '../../src/validation/staticBenchmarkReferences.js';
+import {benchmarks,node,member,g,base} from '../../src/validation/staticBenchmarkReferences.js';
 export {benchmarks,node,member};
 export function benchmarkSpec(b){
  const cases=[{id:'BENCH',category:'OPERATING',settingsBasis:'RESOLVED',settings:b.baseSettings}];
