@@ -105,7 +105,7 @@ const actions = {
   toggleTableCols() { state.tablePrefs.showAllColumns = !state.tablePrefs.showAllColumns; requestRender(); },
   toggleTableDensity() { state.tablePrefs.compact = !state.tablePrefs.compact; requestRender(); },
   setPipeSpecLayout(layout) { state.tablePrefs.layout = layout; requestRender(); },
-  ...createPipeSpanActions(state,DATA_ROOT,requestRender,DEFAULT_SPAN_INPUT),
+  ...createPipeSpanActions(state,DATA_ROOT,requestRender,DEFAULT_SPAN_INPUT,name=>actions.setModule(name)),
   updateBundleState(updater) {
     state.bundleState = typeof updater === 'function' ? updater(state.bundleState) : { ...state.bundleState, ...updater };
     requestRender();

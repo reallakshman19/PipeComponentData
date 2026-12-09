@@ -1,3 +1,4 @@
+import {renderLineSpanStudy} from './spanStudyView.js';
 import { FLANGE_CLASS_OPTIONS, MATERIAL_OPTIONS, SERVICE_OPTIONS } from './defaults.js';
 import { listAvailablePipeNps, listSchedulesForNps, parseNpsValue } from './dbAdapter.js';
 import { displayNumber, esc, getUnitLabel } from './units.js';
@@ -56,6 +57,7 @@ function renderPipeCards(state, pipeRows, unit) {
           <option value="South" ${line.loopDir === 'South' ? 'selected' : ''}>South</option>
         </select>
       </div>
+      ${renderLineSpanStudy(line,state.globalSettings)}
       ${isEdit ? renderLineEditor(line, npsOptions, pipeRows, unit, tempUnit) : ''}
     </article>`;
   }).join('');

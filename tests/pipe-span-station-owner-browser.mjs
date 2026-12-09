@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import {writeFile,readFile} from 'node:fs/promises';
+import {createSpanProject} from '../pipetools/js/pipeSpan/project.js';
+import {handSamples} from './pipe-span-hand-fixtures.mjs';
+const near=(a,b,t=1e-6)=>assert.ok(Number.isFinite(a)&&Math.abs(a-b)<=t*Math.max(1,Math.abs(b)),a+' != '+b);
+export async function exerciseStationOwnership(page,workspace){
+ const $=s=>page.locator(s),drawing=$('.pipe-span-physical-drawing svg'),old=page.viewportSize();
+ const input={...handSamples[2].input,componentLoads:[],pointLoads:[{chainageM:3,forceN:0,momentNmm:2000000}],continuousSpansCsv:'6',overhangM:0,supportPositionsCsv:'0,3,6',supportLayoutMode:'EXPLICIT',supportOverrides:{'S1 (Anchor)':{twoWay:true,axialFixed:true},S2:{twoWay:true,axialFixed:true},S3:{twoWay:true}},thermalAxialMode:'RESTRAINTS',installationTemperatureC:0,temperatureC:50,thermalExpansionMicroPerC:10,youngsModulusNmm2:200000,modulusBasis:'USER_ENTERED',combinedNormalStressLimitMPa:105,frequencyElementsPerSpan:8,distributedLoads:[]};
+ const load=async(i,name)=>{const f=path.join(workspace,name+'.project.json');await writeFile(f,JSON.stringify(createSpanProject(i,{}, {name})));await $('#span-project-file').setInputFiles(f);await page.waitForFunction(n=>document.querySelector('#span-project-name')?.value===n,name);await $('[data-span-mode="analysis"]').click();await page.waitForFunction(()=>document.querySelector('.pipe-span-physical-drawing svg')?.dataset.solution==='CALCULATED');};
+ const save=async(id,name)=>{if(id!=='#span-export-svg'){const menu=$('#span-export-menu');if(!(await menu.evaluate(e=>e.open)))await menu.locator('summary').click();}const dl=page.waitForEvent('download');await $(id).click();const f=path.join(workspace,name);await (await dl).saveAs(f);return readFile(f,'utf8');};
+ await load(input,'IR C08 section face');const r=JSON.parse(await save('#span-export-results','station-owner.json')),v=r.thermal.peakCombined;near(v.absoluteMPa,103.34018346017218);near(v.chainageMm,1594.9470047991874);assert.equal(r.thermal.combinedExceeds,false);
+ const at=r.stress.stations.filter(s=>s.chainageMm===3000);assert.equal(at.length,2);assert.deepEqual(new Set(at.map(s=>s.side)),new Set(['LEFT','RIGHT']));near(at.find(s=>s.side==='LEFT').momentNmm-at.find(s=>s.side==='RIGHT').momentNmm,2000000);
+ const csv=await save('#span-export-csv','station-owner.csv'),html=await save('#span-export-report','station-owner.html'),svg=await save('#span-export-svg','station-owner.svg');assert.match(csv,/"Side","Member start mm","Member end mm"/);assert.match(html,/Recovered stations \(one-sided\)/);assert.match(svg,/data-station-side=/);
+ await load({...input,distributedLoads:[{physicalUid:'D-1',startM:0,endM:4,forceNPerM:100,caseName:'ALL',ownership:'EXTERNAL_FORCE'},{physicalUid:'D-2',startM:2,endM:6,forceNPerM:-50,caseName:'ALL',ownership:'EXTERNAL_FORCE'},{physicalUid:'D-3',startM:1,endM:2,forceNPerM:1000,caseName:'OPERATING',ownership:''}]},'IR C08 partial load');
+ const partial=JSON.parse(await save('#span-export-results','station-owner-partial.json'));assert.equal(partial.status,'CALCULATED');assert.equal(partial.loadCoverage.status,'PARTIAL');assert.equal(partial.envelope.status,'PARTIAL');assert.equal(partial.cases[1].loadCoverage.status,'COMPLETE');assert.equal(partial.cases[2].loadCoverage.status,'COMPLETE');
+ const bands=drawing.locator('[data-load-uids]'),list=await bands.evaluateAll(es=>es.map(e=>JSON.parse(e.dataset.loadUids)));const one=list.findIndex(u=>u.length===1&&u[0]==='D-1'),many=list.findIndex(u=>u.length===2);assert.ok(one>=0&&many>=0);
+ await bands.nth(one).focus();await bands.nth(one).press('Enter');assert.equal(await $('[data-distributed-index="0"][data-distributed-field="forceNPerM"]').evaluate(e=>e===document.activeElement),true);
+ await bands.nth(many).focus();await bands.nth(many).press('Enter');assert.match(await $('#span-drawing-message').innerText(),/Overlapping load contributors/);
+ const widths=[];for(const width of [360,420,768,1280,1920]){await page.setViewportSize({width,height:900});await drawing.waitFor({state:'visible'});assert.match(await drawing.textContent(),/PARTIAL LOADS/);await page.screenshot({path:path.join(workspace,'station-owner-'+width+'.png')});widths.push(width);}
+ if(old)await page.setViewportSize(old);
+ console.log('STATION_OWNER_BROWSER_PROOF '+JSON.stringify({combined:v.absoluteMPa,station:v.chainageMm,faces:at.map(x=>({side:x.side,M:x.momentNmm})),coverage:partial.cases.map(c=>({case:c.name,status:c.loadCoverage.status})),widths,formats:4,contributorFocus:true}));
+}
