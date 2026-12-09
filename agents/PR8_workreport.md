@@ -582,3 +582,7 @@ ISS-S07: a7fa761 native 248/250 on PR and push; S02 C3/G1 failed strict map equa
 IMP-S08: direct rack-owned Network edits update authored geometry, component/junction overlays, raw base inputs and revision on one line; presentation stays in Network. Partial pressure drafts retained, compiled only for execution. Named rack cases edited in Rack; shared review accepts rack-owned line. Mass schedule exposes unavailable contributions and exports input issues. Five new ordinary tests plus two S04A tests; native/browser replay pending. No new gates, no merge.
 
 S04B native PR 257/257 passed, including all seven new S04A/B assertions and repaired S02 C3/G1. Existing 300-line checks found app.js 305 lines; extracted action into dedicated editor module, preserving behavior and all existing checks. No changes to validation thresholds. Recheck exact successor.
+
+
+### S04 modularity correction — action extraction reconciliation
+The intermediate 1bfbe298 extraction contained shifted string offsets, producing invalid syntax. Restored the exact 9c516ca action body in its dedicated factory and replaced only that method in app.js before renaming the import. Both changed modules parsed in isolated JS; the real factory applied zero pressure to the rack owner, persisted once and rendered once. app.js 299 lines. No numerical assertions or CI limits changed. Exact successor CI to be reconciled. No merge.

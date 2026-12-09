@@ -35,12 +35,12 @@ export function applyRackPhysicalEditorPatch(state,lineId,patch={}){
 
 export function createRackPhysicalEditorActions(state,persistSession,requestRender){
  return {
-),
   updateRackPhysicalEditor(lineId,patch) {
     const edited=applyRackPhysicalEditorPatch(state,lineId,patch);
     state.sectionDesigner=edited.sectionDesigner;
     state.network3d={...state.network3d,...edited.networkPatch};
     persistSession();
     requestRender();
-   };
+  },
+ };
 }

@@ -164,8 +164,8 @@ const actions = {
     persistSession();
     requestRender();
   },
-  ...createNetworkStressJobActions(state,requestRender  ...createRackPhysicalEditorActions(state,persistSession,requestRender),
-},
+  ...createNetworkStressJobActions(state,requestRender),
+  ...createRackPhysicalEditorActions(state,persistSession,requestRender),
   updateNetwork3d(patch) {
     const sourceChanged=patch?.sourceMode!=null&&patch.sourceMode!==state.network3d?.sourceMode;
     if(sourceChanged)cancelNetworkPending(state);
