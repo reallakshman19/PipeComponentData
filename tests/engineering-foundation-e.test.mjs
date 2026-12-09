@@ -337,7 +337,7 @@ test('IR D critical negative: actual catalog row edits invalidate nested and ext
  assert.equal(after.reused,false);ciNear(before.result.results.nodeResults.A.reaction[2],10);ciNear(after.result.results.nodeResults.A.reaction[2],30);assert.equal(JSON.stringify(row),source);
 });
 
-import {settingsFor,solvePipingLoadCasesKernel} from '../src/engine/frame/loadCases.js';
+import {settingsFor} from '../src/engine/frame/loadCases.js';
 import {solveProjectCases} from '../src/engine/frame/projectCases.js';
 import {supportExtrema,supportExtremaCsv} from '../src/engine/frame/supportExtrema.js';
 import {stationMembers,stationSeries,nodalMotion} from '../src/engine/frame/stationResults.js';

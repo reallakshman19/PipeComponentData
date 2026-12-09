@@ -427,3 +427,5 @@ Main integrated by three-way merge 4d7233e (175 Main-only paths, seven shared pa
 
 ### E01–E03 engineering verification follow-up
 First merged Main CI revealed inherited corrupt-local-storage cleanup regression (run 48209432874, test 101); restored cleanup without losing IndexedDB recovery. E02 now draws explicit circular centerline and solved child mesh overlay, records node coordinates in frame output. E03 rack-wide extrema include BASE and preserve simultaneous case vectors, reject comparison of different moment reference points (unavailable advisory). Six native falsifier families (four critical, two general) added to existing suite; eight browser route diagnostics extended for station and extrema export. Results pending. No merge to Main.
+
+First E01–E03 candidate regression run failed to load engineering-foundation-e due to duplicate named import in appended test. Removed duplicate import; native tests unchanged in engineering expectations. Main Pages verification and existing Pipe Span tests passed on d3d2a50; awaiting successor native proof.
