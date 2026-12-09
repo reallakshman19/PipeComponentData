@@ -197,3 +197,24 @@ test('S05 G2 refrozen rows survive save/reopen, never revive old mass',()=>{
  const snap=JSON.parse(JSON.stringify(engineeringSnapshot(state))),restored={sectionDesigner:createInitialSectionDesignerState(),network3d:{}};restoreEngineeringSnapshot(restored,snap);const physical=restored.sectionDesigner.lines[0].physicalRoute;assert.equal(physical.settings.catalogAuthority,'FROZEN');assert.equal(physical.settings.componentRows[0].weightKgPerM.value,15);assert.equal(physical.geometry.segments[0].meta.catalogRowId,s05Id);assert.equal(physical.geometry.segments[0].meta.massKg,undefined);
  near(solveRackProjectKernel(restored.sectionDesigner,{componentRows:[s05Row(100)]}).results.frameResults[line.id].results.nodeResults.A.reaction[2],300,'refrozen 30 kg');
 });
+
+import {rackCatalogAssets} from '../pipetools/js/project/rackCatalogAssets.js';
+import {capturePortableProject} from '../pipetools/js/network3d/portableProject.js';
+test('S05 G3 frozen rack view never replaces owner rows with unrelated live pipe list',()=>{
+ const {state,route}=s05State();state.pipeCatalogRows=[s05Row(100)];
+ const assets=rackCatalogAssets(state);assert.equal(assets.componentRows,undefined);
+ const input=prepareNetworkStaticInput(state);assert.equal(input.componentRows[0].weightKgPerM.value,10);assert.equal(input.settings.catalogAuthority,'FROZEN');
+ near(runNetworkForeground(state,input).result.results.nodeResults.A.reaction[2],200,'frozen network reaction');
+ assert.equal(route.settings.componentRows[0].weightKgPerM.value,10);
+});
+test('S05 G4 portable live capture freezes current rows and strips obsolete embedded mass',()=>{
+ const {route}=s05State(),settings={...route.settings,catalogAuthority:'LIVE',componentRows:[s05Row(15)]};
+ const p=capturePortableProject({id:'S05-CAPTURE',name:'Refreeze',geometry:route.geometry,settings,rows:[s05Row(15)]}),n=openPortableProject(p);
+ assert.equal(n.frameSettings.catalogAuthority,'FROZEN');assert.equal(n.editableGeometry.segments[0].meta.massKg,undefined);assert.equal(n.projectCatalogRows[0].weightKgPerM.value,15);
+ const state={network3d:n},input=prepareNetworkStaticInput(state);near(runNetworkForeground(state,input).result.results.nodeResults.A.reaction[2],300,'portable refreeze');
+});
+test('S05 G5 resolved common case inherits live authority without erasing separate case snapshot',()=>{
+ const base={catalogAuthority:'LIVE',componentRows:[s05Row(15)]};
+ const common=settingsFor(base,{settingsBasis:'RESOLVED',settings:{catalogAuthority:'FROZEN'}}),separate=settingsFor(base,{settingsBasis:'RESOLVED',settings:{catalogAuthority:'FROZEN',componentRows:[s05Row(10)]}});
+ assert.equal(common.catalogAuthority,'LIVE');assert.equal(common.componentRows[0].weightKgPerM.value,15);assert.equal(separate.catalogAuthority,'FROZEN');assert.equal(separate.componentRows[0].weightKgPerM.value,10);
+});

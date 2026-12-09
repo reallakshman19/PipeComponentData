@@ -589,3 +589,6 @@ The intermediate 1bfbe298 extraction contained shifted string offsets, producing
 
 ### S05A — physical catalog authority
 ISS-S09: captured rack row array could continue supplying stale source mass after new catalog selection. Explicit live/frozen ownership, common live named-case rows, source mass invalidation before mesh, frozen snapshot immutability and source refresh cache invalidation. Five numerical/lifecycle assertions added. S05B UI/acquisition integration and identity clearing next. No merge.
+
+### S05B — application catalog authority
+Implemented live/frozen selector in actual rack owner editor; all linked Rack, Network and Simplified views use one catalog acquisition path. Live rows never persisted to owner. Portable capture freezes the actual current catalog; resolved common cases inherit live authority, explicit separate case rows retained. Added three lifecycle regressions. UI choice deliberately explicit; no automatic replacement of frozen engineering inputs. Exact integrated replay pending. No merge.

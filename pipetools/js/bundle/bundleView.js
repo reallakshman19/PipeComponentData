@@ -1,3 +1,4 @@
+import {rackCatalogAssets} from '../project/rackCatalogAssets.js';
 import { BUNDLE_SUBTABS, SPL2_BUNDLE, bundleSummary } from './bundleConfig.js';
 import {
   adjustRackPlanZoom, clearBundleCanvases, mountAndDrawBundleCanvases, resetBundleCanvas,
@@ -42,7 +43,7 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
   const tabMeta = BUNDLE_SUBTABS.find((t) => t.id === tab) ?? BUNDLE_SUBTABS[0];
   const reviewMode=tab==='project'||(['simp','screening2d'].includes(tab)&&bState.sharedProjectViews?.[tab]===true);
   const solved = reviewMode?{valid:true}:solveActiveTab(tab, bState);
-  const assets={pipeRows:state.pipeCatalogRows??[],flangeRows:state.flangeCatalogRows??[]};
+  const assets=rackCatalogAssets(state,actions.rerender);
   let linked=null;if(!reviewMode&&tab==='screening2d'&&bState.screening2d?.mode==='RACK_LINKED_STATIC'){try{linked=solveLinkedRackStatic(state.sectionDesigner,bState.screening2d?.rackCaseId??'BASE',assets);}catch(e){linked={warnings:[e.message]};}}
   const review=reviewMode?sharedProjectReview(state,actions,tab==='simp'?'STANDALONE_SHARED_PROJECT':tab==='screening2d'?'LINKED_SHARED_PROJECT':'BUNDLE_SHARED_PROJECT'):null;
   const standalone=tab==='simp'&&!reviewMode?standaloneEngineeringRecord(bState,solved):null;

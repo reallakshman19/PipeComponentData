@@ -1,3 +1,4 @@
+import {rackCatalogAssets} from '../project/rackCatalogAssets.js';
 import {sharedProjectReview,bindSharedProjectReview} from '../project/sharedProjectReview.js';
 import { loadComponentRows } from '../loaders/componentLoader.js';
 import { RACK_PRESETS } from './defaults.js';
@@ -76,7 +77,7 @@ export function renderSectionDesignerMain(state, actions) {
     if (target) target.innerHTML = '<div class="sd-empty-canvas">Loading normalized PIPE &amp; FLANGE DB catalogs…</div>';
     return;
   }
-  const dbOptions = { pipeRows: state.pipeCatalogRows || [], flangeRows: state.flangeCatalogRows || [] };
+  const dbOptions = rackCatalogAssets(state,actions.rerender);
   let layoutResult = null;
   let layoutError = null;
   try {

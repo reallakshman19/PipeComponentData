@@ -21,7 +21,7 @@ function resolveCasePressure(out,c){
 }
 export function mergeCaseInputs(base={},c={}){
  // Resolved case snapshots own their full effective input. Never re-add base loads.
- if(c.settingsBasis==='RESOLVED')return resolveCasePressure({...c.settings,...(c.settings?.componentRows===undefined&&base.componentRows!==undefined?{componentRows:base.componentRows}:{})},c);
+ if(c.settingsBasis==='RESOLVED')return resolveCasePressure({...c.settings,...(c.settings?.componentRows===undefined&&base.componentRows!==undefined?{componentRows:base.componentRows,...(base.catalogAuthority?{catalogAuthority:base.catalogAuthority}:{})}:{})},c);
  const supplied=Object.fromEntries(Object.entries(c.settings??{}).filter(([,v])=>v!=null&&v!==''));
  const memberCaseOverrides=Object.fromEntries([...new Set([...Object.keys(base.memberCaseOverrides??{}),...Object.keys(supplied.memberCaseOverrides??{})])].map(id=>[id,{...base.memberCaseOverrides?.[id],...supplied.memberCaseOverrides?.[id]}]));
  const out={...base,...supplied,memberCaseOverrides,...(c.pressureMPa!=null&&c.pressureMPa!==''?{pressureMPa:c.pressureMPa}:{}),...(c.pressureAxialBasis?{pressureAxialBasis:c.pressureAxialBasis}:{}),nodeOverrides:mergeNodeOverrides(base.nodeOverrides,supplied.nodeOverrides)};

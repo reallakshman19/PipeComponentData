@@ -23,6 +23,7 @@ export function applyRackPhysicalEditorPatch(state,lineId,patch={}){
  if(!physical)return {sectionDesigner:state.sectionDesigner,networkPatch};
  const next={...view,...patch};
  const settings=clone(has(patch,'frameSettings')?next.frameSettings??{}:route.settings??{});
+ if(settings.catalogAuthority==='LIVE')delete settings.componentRows;
  for(const k of settingKeys.slice(1))if(has(patch,k)){
   const key=k==='framePressureMPa'?'pressureMPa':k,value=patch[k];
   if(value===undefined||value===null||value==='')delete settings[key];else settings[key]=clone(value);
