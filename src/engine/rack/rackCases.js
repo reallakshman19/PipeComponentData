@@ -34,7 +34,7 @@ export function solveRackCaseSet(geometries,baseSettings,cases=[],opts={}){
     const components=Object.values(frame.results.componentResults??{}).filter(x=>finite(x.nominalMaxEquivalentStressMPa));
     const peak=components.length?Math.max(...components.map(x=>x.nominalMaxEquivalentStressMPa)):null;
     lineSummary[id]={status:frame.status,massKg:frame.results.totalMassKg,peakNominalStressMPa:peak,firstFrequencyHz:frame.results.modal?.modes?.[0]?.frequencyHz??null};
-    if(frame.status==='CALCULATED')envelopes[id]=clearanceModel(model,frame,samples);
+    if(frame.status==='CALCULATED'){envelopes[id]=clearanceModel(model,frame,samples);caseWarnings.push(...envelopes[id].warnings.map(w=>id+': '+w));}
    }catch(e){failedLines.push(id);caseWarnings.push(id+': '+e.message);}
   }
   const pairs=[];

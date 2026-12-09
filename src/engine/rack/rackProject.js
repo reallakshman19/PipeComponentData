@@ -91,7 +91,7 @@ export function solveRackProjectKernel(project={},assets={}){
 
   const clearancePairs=[],ids=Object.keys(geometries),samples=g.clearanceSubdivisions??8;
   if(!Number.isInteger(samples)||samples<1||samples>64)throw Error('Clearance subdivisions must be 1–64.');
-  const models=Object.fromEntries(ids.map(id=>[id,{static:clearanceModel(geometries[id]),operating:frameResults[id]?.status==='CALCULATED'?clearanceModel(geometries[id],frameResults[id],samples):null,cold:coldFrameResults[id]?.status==='CALCULATED'?clearanceModel(geometries[id],coldFrameResults[id],samples):null}]));
+  const models=Object.fromEntries(ids.map(id=>[id,{static:clearanceModel(geometries[id],null,samples,frameResults[id]?.results?.clearanceBasis),operating:frameResults[id]?.status==='CALCULATED'?clearanceModel(geometries[id],frameResults[id],samples):null,cold:coldFrameResults[id]?.status==='CALCULATED'?clearanceModel(geometries[id],coldFrameResults[id],samples):null}]));
   for(const [id,m] of Object.entries(models))for(const v of Object.values(m))if(v)warnings.push(...v.warnings.map(w=>id+': '+w));
   for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){
     const a=ids[i],b=ids[j],states={};
@@ -99,13 +99,13 @@ export function solveRackProjectKernel(project={},assets={}){
     const valid=Object.entries(states).filter(([,v])=>v&&Number.isFinite(v.clearanceMm));
     const governing=valid.reduce((best,x)=>!best||x[1].clearanceMm<best[1].clearanceMm?x:best,null);
     const min=governing?.[1].clearanceMm??null;
-    clearancePairs.push({a,b,minimumClearanceMm:min,criticalSegments:governing?.[1].criticalSegments??null,governingState:governing?.[0]??null,states,requestedClearanceMm:clearance,basis:'SAMPLED_DEFORMED_CENTRELINE_PIPE_AND_INSULATION'});
+    clearancePairs.push({a,b,minimumClearanceMm:min,criticalSegments:governing?.[1].criticalSegments??null,governingState:governing?.[0]??null,states,requestedClearanceMm:clearance,basis:'PHYSICAL_ARC_CAPSULE_AND_SAMPLED_SOLVED_MESH_ENVELOPES'});
     if(min!==null&&min<clearance)warnings.push(a+'/'+b+': '+governing[0]+' clearance '+min.toFixed(1)+' mm < '+clearance+' mm.');
     if(!states.operating)warnings.push(a+'/'+b+': operating displacement clearance unavailable.');
   }
   const envelope=rackEnvelopeWidth(layout.layout,ss);
   if(envelope.requiredCenteredWidthMm>layout.width_mm+1e-6)warnings.push('Conservative centered flange/insulation envelope requires '+envelope.requiredCenteredWidthMm.toFixed(1)+' mm versus legacy width '+layout.width_mm.toFixed(1)+' mm.');
-  warnings.push('Clearance uses pipe/insulation centreline distances and sampled deformed curves, not swept motion or local flange collision. Flange station data are required for local flange checks.');
+  warnings.push('Clearance uses physical arc, tapered pipe/insulation and explicit body envelope capsules; displaced positions sampled from solved mesh. Not a swept-motion or detailed solid collision check. Body envelopes require source dimensions.');
 
   if(caseSet)warnings.push(...caseSet.warnings);
   const totalMassKg = Object.values(frameResults).reduce((s, r) => s + (r.results?.totalMassKg ?? 0), 0);

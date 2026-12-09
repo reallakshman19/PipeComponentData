@@ -1,3 +1,5 @@
+import {circularCenterline} from '../frame/circularCenterline.js';
+import {indexedClearance} from './clearanceIndex.js';
 import { axesTransform3d,cross,dot,mv,transpose } from '../frame/stiffness3d.js';
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,s)=>a.map(v=>v*s),clamp=t=>Math.max(0,Math.min(1,t)),xyz=n=>[n.x,n.y,n.z];
 const finite=Number.isFinite;
@@ -16,32 +18,44 @@ export function displacedMemberPoint(a,b,ua,ub,t,member){
  const u0=ua.slice(0,3),u1=ub.slice(0,3),x0=dot(u0,e),x1=dot(u1,e),v0=sub(u0,mul(e,x0)),v1=sub(u1,mul(e,x1)),r0=cross(ua.slice(3),e),r1=cross(ub.slice(3),e);
  const h00=2*t**3-3*t*t+1,h10=t**3-2*t*t+t,h01=-2*t**3+3*t*t,h11=t**3-t*t;
  let du=add(mul(e,x0+(x1-x0)*t),add(add(mul(v0,h00),mul(v1,h01)),add(mul(r0,L*h10),mul(r1,L*h11))));
- if(member?.EI>0&&Array.isArray(member.distributedLoad)){
-  const {R}=axesTransform3d(d),q=mv(transpose(R),[0,member.distributedLoad[1],member.distributedLoad[2]]);
-  du=add(du,mul(q,L**4*t*t*(1-t)**2/(24*member.EI)));
+ if(member?.EI>0&&Array.isArray(member.distributedLoad)&&!member.section?.taper&&!member.distributedVariation?.some(v=>v.some(x=>x!==0))){
+  const R=member.localAxes??axesTransform3d(d).R,q=mv(transpose(R),[0,member.distributedLoad[1]/(member.EIz??member.EI),member.distributedLoad[2]/(member.EIy??member.EI)]);
+  du=add(du,mul(q,L**4*t*t*(1-t)**2/24));
  }
  return add(add(pa,mul(d,t)),du);
 }
-export function clearanceModel(geometry,frame=null,subdivisions=8){
- const nodes=new Map((geometry.nodes??[]).map(n=>[n.id,n])),pieces=[],warnings=[];
- for(const s of geometry.segments??[]){
-  const a=nodes.get(s.startNodeId),b=nodes.get(s.endNodeId),od=s.meta?.od_mm??s.diameter,ins=s.meta?.insulationMm??0;
-  if(!a||!b||!(od>0)||!finite(ins)||ins<0){warnings.push(s.id+': envelope unavailable.');continue;}
-  const radius=od/2+ins,member=frame?.results?.elementResults?.[s.id],ua=frame?.results?.nodeResults?.[a.id]?.displacement,ub=frame?.results?.nodeResults?.[b.id]?.displacement;
-  const point=t=>frame?displacedMemberPoint(a,b,ua,ub,t,member):add(xyz(a),mul(sub(xyz(b),xyz(a)),t));
-  const n=frame?subdivisions:1;
-  for(let i=0;i<n;i++){const p=point(i/n),q=point((i+1)/n);if(p&&q)pieces.push({a:p,b:q,radius,id:s.id,t0:i/n,t1:(i+1)/n});else warnings.push(s.id+': displacement envelope unavailable.');}
+export function clearanceModel(geometry,frame=null,subdivisions=8,sourceBasis=null){
+ const nodes=new Map((geometry.nodes??[]).map(n=>[n.id,n])),pieces=[],warnings=[],r=frame?.results??{},basis=sourceBasis??r.clearanceBasis??{};
+ const samples=Number.isInteger(subdivisions)&&subdivisions>0?subdivisions:8;
+ const addPiece=(id,at,t0,t1,radius,error=0)=>{const a=at(t0),b=at(t1);if(a?.every(finite)&&b?.every(finite))pieces.push({a,b,radius:radius(t0,t1)+error,id,t0,t1,geometryErrorMm:error});else warnings.push(id+': displacement envelope unavailable.');};
+ for(const s of geometry.segments??[]){const a=nodes.get(s.startNodeId),b=nodes.get(s.endNodeId),m=s.meta??{},p=basis[s.id]??{},od=p.odMm??m.pipe?.od_mm??m.od_mm??s.diameter,outlet=p.outletOdMm??(s.type==='REDUCER'?m.outletOdMm:null)??od,ins=p.insulationMm??m.insulationMm??0,body=p.envelopeOdMm??m.envelopeOdMm??m.flangeOdMm??null;
+  if(!a||!b||![od,outlet,ins].every(finite)||od<=0||outlet<=0||ins<0){warnings.push(s.id+': envelope unavailable.');continue;}
+  if(['VALVE','FLANGE','TEE','OLET'].includes(s.type)&&!(finite(body)&&body>0))warnings.push(s.id+': component body envelope unavailable; pipe section only.');
+  const radius=(lo,hi)=>Math.max((od+(outlet-od)*lo)/2+ins,(od+(outlet-od)*hi)/2+ins,finite(body)&&body>0?body/2+ins:0);
+  const requestedArc=p.arc??m.arc,arc=circularCenterline(xyz(a),xyz(b),requestedArc);
+  if(requestedArc&&!arc)warnings.push(s.id+': invalid arc envelope; endpoint chord retained with warning.');
+  if(!frame){
+   const count=arc?Math.max(2,Math.ceil(Math.abs(arc.sweepRad)/(Math.PI/2)*samples)):od!==outlet?samples:1,at=arc?arc.at:t=>add(xyz(a),mul(sub(xyz(b),xyz(a)),t));
+   for(let i=0;i<count;i++){const lo=i/count,hi=(i+1)/count;addPiece(s.id,at,lo,hi,radius,arc?.sagitta(lo,hi)??0);}continue;
+  }
+  const map=r.componentMesh?.[s.id],stations=map?.stations??[{childId:s.id,startMm:0,endMm:1,reversed:false}],L=map?.lengthMm??1;
+  let drawn=0;for(const st of stations){
+   const elastic=r.elementResults?.[st.childId],rigid=r.rigidResults?.[st.childId],record=elastic??rigid;
+   if(!record)continue;
+   const na=r.nodeResults?.[record.startNodeId],nb=r.nodeResults?.[record.endNodeId],pa=na?.pointMm??(nodes.has(record.startNodeId)?xyz(nodes.get(record.startNodeId)):null),pb=nb?.pointMm??(nodes.has(record.endNodeId)?xyz(nodes.get(record.endNodeId)):null);
+   if(!pa||!pb||!na?.displacement||!nb?.displacement)continue;
+   const start=st.startMm/L,end=st.endMm/L;if(!(end>start))continue;
+   const point=t=>{const local=st.reversed?1-(t-start)/(end-start):(t-start)/(end-start);if(rigid)return add(add(pa,mul(sub(pb,pa),local)),add(mul(na.displacement.slice(0,3),1-local),mul(nb.displacement.slice(0,3),local)));
+    return displacedMemberPoint({x:pa[0],y:pa[1],z:pa[2]},{x:pb[0],y:pb[1],z:pb[2]},na.displacement,nb.displacement,local,elastic);};
+   const count=rigid?1:Math.max(2,Math.ceil(samples*(end-start)));
+   for(let i=0;i<count;i++){const lo=start+(end-start)*i/count,hi=start+(end-start)*(i+1)/count;addPiece(s.id,point,lo,hi,radius,arc?.sagitta(start,end)??0);drawn++;}
+   if(elastic?.section?.taper||elastic?.distributedVariation?.some(v=>v.some(x=>x!==0)))warnings.push(s.id+': displaced clearance uses sampled beam interpolation for variable section/load.');
+  }
+  if(!drawn)warnings.push(s.id+': solved physical envelope unavailable; not replaced by cold geometry.');
  }
- return {pieces,warnings};
+ return {pieces,warnings:[...new Set(warnings)],basis:frame?'SAMPLED_SOLVED_PHYSICAL_MESH_ENVELOPES':'CONSERVATIVE_COLD_CAPSULE_ENVELOPES'};
 }
-export function minimumClearance(a,b){
- let best=null;
- for(const p of a.pieces)for(const q of b.pieces){
-  const hit=closestSegments(p.a,p.b,q.a,q.b),clearanceMm=hit.distanceMm-p.radius-q.radius;
-  if(!best||clearanceMm<best.clearanceMm)best={clearanceMm,criticalSegments:[p.id,q.id],points:[hit.pointA,hit.pointB],fractions:[p.t0+(p.t1-p.t0)*hit.s,q.t0+(q.t1-q.t0)*hit.t]};
- }
- return best;
-}
+export function minimumClearance(a,b){return indexedClearance(a.pieces,b.pieces,closestSegments);}
 export function rackEnvelopeWidth(layout,settings={}){
  const tiers=new Map(),gusset=settings.gussetGap_mm??100;
  for(const line of layout??[]){
