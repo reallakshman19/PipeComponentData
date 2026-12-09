@@ -1,13 +1,10 @@
-import {solveSpatialFrameKernel} from './solveSpatialFrame.js';
-import {settingsFor} from './loadCases.js';
+import {settingsFor,executeStaticCase} from './caseExecution.js';
 import {buildContactPath} from './contactLoadPath.js';
 import {solveContactHistoryKernel} from './contactHistory.js';
 import {frozenSupportSettings} from './frameCaseInputs.js';
 const id=v=>typeof v==='string'&&v.trim().length>0;
 export function mergeCaseSettings(base={},patch={}){
- const out=settingsFor(base,{settings:patch});
- const pressureOverrides={};for(const k of new Set([...Object.keys(base.pressureOverrides??{}),...Object.keys(patch.pressureOverrides??{})]))pressureOverrides[k]={...base.pressureOverrides?.[k],...patch.pressureOverrides?.[k]};
- return {...out,pressure:base.pressure||patch.pressure?{...base.pressure,...patch.pressure}:undefined,pressureOverrides,nodeLoadTerms:[...(base.nodeLoadTerms??[]),...(patch.nodeLoadTerms??[])]};
+ return settingsFor(base,{settings:patch});
 }
 const full=f=>f?.status==='CALCULATED'&&f.results?.contact?.converged!==false;
 function caseSettings(base,c){
@@ -34,7 +31,7 @@ export function solveProjectCases(geometry,project={}){
    }
    if(c.operatingReferenceCaseId){if(c.kind!=='SUSTAINED')throw Error('Operating tangent reference is only for sustained redistribution.');frames[c.id]={status:'DEFERRED'};deferred.push({c,s});continue;}
    if(c.continueFromCaseId){const previous=frames[c.continueFromCaseId];if(!full(previous)||!previous.results.restartCheckpoint)throw Error('Earlier complete operating checkpoint unavailable for continuation.');s.contactRestart=previous.results.restartCheckpoint;}
-   const f=solveSpatialFrameKernel(geometry,s);
+   const f=executeStaticCase(geometry,s);
    if(c.continueFromCaseId){f.results.continuationBasis={previousCaseId:c.continueFromCaseId,method:f.results.contactHistory?.path==='DISCRETE_CONTINUATION'?'DISCRETE_NEW_STIFFNESS_AND_LOAD_VECTOR':'INDEPENDENT_SCREEN_CHECKPOINT_UNAVAILABLE'};}
    frames[c.id]=f;
   }catch(e){frames[c.id]={status:'UNDEFINED',warnings:[e.message]};}
@@ -42,7 +39,7 @@ export function solveProjectCases(geometry,project={}){
  }
  for(const {c,s} of deferred){
   try{const ref=frames[c.operatingReferenceCaseId],kind=caseKinds[c.operatingReferenceCaseId];const frozen=full(ref)&&['OPERATING','HISTORY'].includes(kind)?frozenSupportSettings(geometry,s,ref):{settings:s,warnings:['Complete operating reference state unavailable.'],usable:false};
-   const frame=solveSpatialFrameKernel(geometry,frozen.settings);frame.results.sustainedBasis={method:frozen.usable?'FROZEN_OPERATING_TANGENT':'INDEPENDENT_SUSTAINED_SCREEN',referenceCaseId:c.operatingReferenceCaseId,states:frozen.settings.frozenContactStates??null};frame.warnings.push(...frozen.warnings);if(!frozen.usable||frozen.partial)frame.status='PARTIAL';frames[c.id]=frame;
+   const frame=executeStaticCase(geometry,frozen.settings);frame.results.sustainedBasis={method:frozen.usable?'FROZEN_OPERATING_TANGENT':'INDEPENDENT_SUSTAINED_SCREEN',referenceCaseId:c.operatingReferenceCaseId,states:frozen.settings.frozenContactStates??null};frame.warnings.push(...frozen.warnings);if(!frozen.usable||frozen.partial)frame.status='PARTIAL';frames[c.id]=frame;
   }catch(e){frames[c.id]={status:'UNDEFINED',warnings:[e.message]};}
   if(!full(frames[c.id]))warnings.push(c.id+': '+(frames[c.id].warnings??[]).join('; '));
  }

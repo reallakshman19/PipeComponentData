@@ -1,3 +1,4 @@
+import {supportExtrema} from '../frame/supportExtrema.js';
 import {solvePipingLoadCasesKernel} from '../frame/loadCases.js';
 import {rackLineCaseSpec} from './caseSelection.js';
 import {clearanceModel,minimumClearance} from './clearance.js';
@@ -52,5 +53,5 @@ export function solveRackCaseSet(geometries,baseSettings,cases=[],opts={}){
   }
   for(const p of c.clearancePairs)if(finite(p.minimumClearanceMm)){const key=JSON.stringify([p.a,p.b]),old=clearanceEnvelope[key];if(!old||p.minimumClearanceMm<old.minimumClearanceMm)clearanceEnvelope[key]={...p,caseId:c.id};}
  }
- return {cases:results,lineCalculations,supportEnvelope,clearanceEnvelope:Object.values(clearanceEnvelope),warnings:[...warnings,'Case envelopes are component-wise extrema, not simultaneous resultant vectors. Rack lines are solved separately; structural steel flexibility and pipe-to-pipe contact are not coupled.']};
+ return {cases:results,lineCalculations,supportEnvelope,signedSupportExtrema:supportExtrema(Object.values(results).flatMap(c=>Object.values(c.supportGroups).map(g=>({caseId:c.id,groupId:g.id,status:c.status,pointMm:[g.stationMm,0,g.elevationMm],forceN:g.pipeOnRackForceN,momentNmm:g.pipeOnRackMomentNmm})))),clearanceEnvelope:Object.values(clearanceEnvelope),warnings:[...warnings,'Case envelopes are component-wise extrema, not simultaneous resultant vectors. Rack lines are solved separately; structural steel flexibility and pipe-to-pipe contact are not coupled.']};
 }

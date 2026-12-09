@@ -1,23 +1,13 @@
 import {subtractVariation} from './distributedLoads.js';
-import {normalizeMomentKeys} from './nodalLoads.js';
+import {settingsFor,executeStaticCase} from './caseExecution.js';
 import { reactionSchedule,equipmentSchedule } from './staticResults.js';
-import { solveSpatialFrameKernel } from './solveSpatialFrame.js';
 import { evaluateB313Member } from './codeStress.js';
 import { recoverMemberSections } from './memberRecovery.js';
 import { pressureMembrane,straightPipePressureDesign } from '../props/pressureDesign.js';
 const finite=Number.isFinite;
 const max=(a,f)=>a.reduce((v,x)=>Math.max(v,f(x)),0);
 const pick=(a,b,k)=>b?.[k]??a?.[k];
-const mergeNodeOverrides=(base={},over={})=>Object.fromEntries([...new Set([...Object.keys(base),...Object.keys(over)])].map(id=>{
- const a=base[id]??{},b=over[id]??{},defined=o=>Object.fromEntries(Object.entries(o??{}).filter(([,v])=>v!=null&&v!==''));return [id,{...a,...defined(b),loads:normalizeMomentKeys(defined(a.loads),defined(b.loads)),restraint:{...a.restraint,...defined(b.restraint)},springs:{...a.springs,...defined(b.springs)},movement:{...a.movement,...defined(b.movement)}}];
-}));
-export function settingsFor(base,c){
- const supplied=Object.fromEntries(Object.entries(c.settings??{}).filter(([,v])=>v!=null&&v!==''));
- const memberCaseOverrides=Object.fromEntries([...new Set([...Object.keys(base.memberCaseOverrides??{}),...Object.keys(supplied.memberCaseOverrides??{})])].map(id=>[id,{...base.memberCaseOverrides?.[id],...supplied.memberCaseOverrides?.[id]}]));
- const out={...base,...supplied,memberCaseOverrides,...(c.pressureMPa!=null&&c.pressureMPa!==''?{pressureMPa:c.pressureMPa}:{}),...(c.pressureAxialBasis?{pressureAxialBasis:c.pressureAxialBasis}:{}),nodeOverrides:mergeNodeOverrides(base.nodeOverrides,supplied.nodeOverrides)};
- if(Array.isArray(c.settings?.accelerationMmS2))out.accelerationMmS2=[0,1,2].map(i=>c.settings.accelerationMmS2[i]??base.accelerationMmS2?.[i]??[0,0,-9806.65][i]);
- return out;
-}
+export {settingsFor} from './caseExecution.js';
 function categoryStress(recovery,sec,category,p,axialBasis){
  const records=recovery.sections.map(s=>{
   const A=s.sectionA??sec.A,Z=s.sectionZ??sec.Z;
@@ -71,7 +61,7 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
  for(const c of cases){
   if(!c?.id||Object.hasOwn(solved,c.id)){warnings.push('Duplicate or missing case ID.');continue;}
   try{
-   const settings=settingsFor(baseSettings,c),frame=solveSpatialFrameKernel(geometry,settings);
+   const settings=settingsFor(baseSettings,c),frame=executeStaticCase(geometry,settings);
    const members={},assessmentWarnings=[];
    // The static equilibrium remains available even when an optional code/allowable
    // calculation cannot be assessed. Do not replace it with a fictitious result.

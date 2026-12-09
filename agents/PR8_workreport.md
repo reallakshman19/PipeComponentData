@@ -421,3 +421,6 @@ Initial inspection at 17053c8; 188/188 native tests, 8/8 browser routes, 2/2 ove
 | RISK-012 | INVESTIGATING | Main integration; new Pages workflow must retain engineering regression and browser checks. |
 
 Validation: original regression suite, targeted ≥3 critical and ≥2 general falsifiers, native browser diagnostics. No new solver or gates. Prefer common data adapters rather than replacement of established workspaces. Full cross-workspace arbitrary model editing and spring sizing remain follow-up if not implemented in this batch.
+
+### E01–E03 implementation
+Main integrated by three-way merge 4d7233e (175 Main-only paths, seven shared paths resolved; Main Pages pipeline retained). Shared case settings resolver/executor, common signed support extrema and simultaneous vectors with CSV, station-result panel on common output, source-axis disclosure and nodal motion. Existing solver untouched; no new gates. Native CI/targeted tests pending. Full arbitrary project interchange and spring sizing not yet complete.

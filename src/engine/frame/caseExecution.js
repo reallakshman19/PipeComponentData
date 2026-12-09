@@ -1,0 +1,20 @@
+import {normalizeMomentKeys} from './nodalLoads.js';
+import {solveSpatialFrameKernel} from './solveSpatialFrame.js';
+const mergeNodeOverrides=(base={},over={})=>Object.fromEntries([...new Set([...Object.keys(base),...Object.keys(over)])].map(id=>{
+ const a=base[id]??{},b=over[id]??{},defined=o=>Object.fromEntries(Object.entries(o??{}).filter(([,v])=>v!=null&&v!==''));return [id,{...a,...defined(b),loads:normalizeMomentKeys(defined(a.loads),defined(b.loads)),restraint:{...a.restraint,...defined(b.restraint)},springs:{...a.springs,...defined(b.springs)},movement:{...a.movement,...defined(b.movement)}}];
+}));
+export function settingsFor(base={},c={}){
+ const supplied=Object.fromEntries(Object.entries(c.settings??{}).filter(([,v])=>v!=null&&v!==''));
+ const memberCaseOverrides=Object.fromEntries([...new Set([...Object.keys(base.memberCaseOverrides??{}),...Object.keys(supplied.memberCaseOverrides??{})])].map(id=>[id,{...base.memberCaseOverrides?.[id],...supplied.memberCaseOverrides?.[id]}]));
+ const out={...base,...supplied,memberCaseOverrides,...(c.pressureMPa!=null&&c.pressureMPa!==''?{pressureMPa:c.pressureMPa}:{}),...(c.pressureAxialBasis?{pressureAxialBasis:c.pressureAxialBasis}:{}),nodeOverrides:mergeNodeOverrides(base.nodeOverrides,supplied.nodeOverrides)};
+ if(Array.isArray(c.settings?.accelerationMmS2))out.accelerationMmS2=[0,1,2].map(i=>c.settings.accelerationMmS2[i]??base.accelerationMmS2?.[i]??[0,0,-9806.65][i]);
+ const pressureOverrides={};for(const k of new Set([...Object.keys(base.pressureOverrides??{}),...Object.keys(supplied.pressureOverrides??{})]))pressureOverrides[k]={...base.pressureOverrides?.[k],...supplied.pressureOverrides?.[k]};
+ if(base.pressure||supplied.pressure)out.pressure={...base.pressure,...supplied.pressure};
+ if(base.pressureOverrides||supplied.pressureOverrides)out.pressureOverrides=pressureOverrides;
+ if(base.nodeLoadTerms||supplied.nodeLoadTerms)out.nodeLoadTerms=[...(base.nodeLoadTerms??[]),...(supplied.nodeLoadTerms??[])];
+ if(supplied.pressure)out.casePressure={...base.casePressure,...supplied.pressure,...supplied.casePressure};
+ return out;
+}
+
+// Shared static execution contract; callers choose the explicit case policy.
+export function executeStaticCase(geometry,settings,solve=solveSpatialFrameKernel){return solve(geometry,settings);}
