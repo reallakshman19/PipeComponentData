@@ -8,8 +8,8 @@
 | Branch | fix/pipe-span-ir-c01 |
 | Base | 9422355d947ee552fdc33111f974080c7bbb8a39 |
 | Previous production HEAD | 96ebdaaa1a1e383ecc400f120a03ee0ab4c46aa0 (report-only rename follows) |
-| Stage | 6 — PS-E02 design optimization |
-| Last completed | PS-E01 native closure, 256adce2 |
+| Stage | 7 — PS-E03 source integrity and worker |
+| Last completed | PS-E02 exact-head native closure 916f502 |
 | Engineering | IMPLEMENTED for scoped changes; EI applicability still needs reconciliation |
 | Validation | 38459332: 4/4 workflows, 8/8 jobs, 132/132 tests, 75/75 native D-drive interactions. Source correction candidate: 25/25 direct numerical tests; final CI pending |
 | Current limitation | No authenticated full EI/QMS source; no independent live application replay |
@@ -90,3 +90,10 @@ Owner authorized PS-E02. Preserve current linear kernels; finite explicit candid
 ### PS-E02 implementation
 988646dc finite candidate search and batch sizing, 5469bd67 actual Optimize and batch UI plus taper stress plotting, cedff5dd governing single-SVG marker and study exchange, 67261e43 rack line study UI and reopen. Candidate constraints explicit, special supports protected, three cases per alternative, baseline retained, no automatic apply, undo through existing support history. Case-specific reaction snapshot returned to rack line, not auto-assigned to transverse frame. Source staleness detects line property changes, not external DB changes. Batch DB explicitly uses live catalogue. Added 10 native tests including at least 30 candidate case evaluations, independent closed-form simply supported baseline, protected support and partial results, taper plot parity, actual rack and batch roundtrip browser. Final native CI pending; no merge.
 ISS-025 (resolved in code): first PS-E02 foundation run 147996557065 stopped at four inherited module-length assertions because app.js grew to 307 lines. Move rack study action into existing Pipe Span action factory; app.js returns to original 299 lines, no test relaxation. Six direct actual module challenges passed: 12 unique layouts, exclusion/spacing, protected restraint, unchanged source input, impossible-grid baseline, UID retention. Native replay pending.
+
+## Stage 7 — PS-E03 engineering intent
+PS-E02 exact 916f502: all four native workflows passed, 189 tests, Windows D-drive 12 layouts × 3 cases; Main 9422355 remains unchanged. E09: actual source blob a48e4c32aeaefad3678de8e0c901640245df45ae matches repository tree. Existing material snapshot stores fingerprint but never checks it, empty table admitted and alias mapping can silently inherit live mappings. Add saved/current audit, explicit property deltas and source-only adoption; retain valid saved values even if edited with advisory warning. Invalid table remains unresolved, manual properties remain available. No cryptographic authenticity claim. E10: existing design and batch loops execute on UI thread between yields. Move both to actual module Worker with progressive results, termination/cancellation, stale generation discard and explicit cooperative fallback using same production engine. Reuse current/case analyses across unchanged render dependencies. Preserve existing source data and solver. Benchmarks 10/50/100 alternatives ×3 cases with worker/direct parity, cancellation and source mutation challenges. No merge, no new qualification gate.
+| ID | Priority | Plan |
+|---|---|---|
+| ISS-026 | High | Verify material snapshot content and alias integrity; show saved/current comparison |
+| IMP-027 | High | Worker-backed studies, cancellation, invalidation, cached analysis by explicit dependencies |
