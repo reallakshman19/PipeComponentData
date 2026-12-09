@@ -1292,6 +1292,153 @@
       "notes": [
         "Original CAD profile NTS; no inferred construction or missing source fields."
       ]
+    },
+    {
+      "id": "LINE_BLANK_PADDLE_BLANK_REFERENCE",
+      "sourceCode": "Blnu2Blank",
+      "svg": "symbols/Blnu2Blank.svg",
+      "title": "Paddle blank — original blank/spacer reference sheet",
+      "family": "LINE_BLANK",
+      "componentType": "LINE_BLANK",
+      "subtype": "PADDLE_BLANK",
+      "dbLookup": {
+        "componentType": "LINE_BLANK",
+        "subtype": "PADDLE_BLANK"
+      },
+      "sourceDxf": "Blnu2.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Blnu/Blnu2.dxf",
+      "sourceBlob": "9436544f81cad827f2212c1e2bc510435c73351c",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Blnu/Blnu2.dxf",
+          "blob": "9436544f81cad827f2212c1e2bc510435c73351c"
+        }
+      ],
+      "quality": "DXF_DERIVED",
+      "referenceOnly": true,
+      "referenceReason": "Original shared blank/spacer profile sheet. Selected blank is the solid plate; the open spacer is an alternative, not a blank bore. Facing and plate OD are not established by this row.",
+      "notes": [
+        "Original source reference geometry, NTS; selected source facts remain in DB specifications."
+      ]
+    },
+    {
+      "id": "LINE_BLANK_PADDLE_SPACER_REFERENCE",
+      "sourceCode": "Blnu2Spacer",
+      "svg": "symbols/Blnu2Spacer.svg",
+      "title": "Paddle spacer — original blank/spacer reference sheet",
+      "family": "LINE_BLANK",
+      "componentType": "LINE_BLANK",
+      "subtype": "PADDLE_SPACER",
+      "dbLookup": {
+        "componentType": "LINE_BLANK",
+        "subtype": "PADDLE_SPACER"
+      },
+      "sourceDxf": "Blnu2.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Blnu/Blnu2.dxf",
+      "sourceBlob": "9436544f81cad827f2212c1e2bc510435c73351c",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Blnu/Blnu2.dxf",
+          "blob": "9436544f81cad827f2212c1e2bc510435c73351c"
+        }
+      ],
+      "quality": "DXF_DERIVED",
+      "referenceOnly": true,
+      "referenceReason": "Original shared blank/spacer profile sheet. Selected spacer is the open ring; the solid blank is an alternative. Source opening and spacing are reference dimensions; facing unspecified.",
+      "notes": [
+        "Original source reference geometry, NTS; selected source facts remain in DB specifications."
+      ]
+    },
+    {
+      "id": "VALVE_BALL_BUTTWELD_REFERENCE",
+      "sourceCode": "Vlbw3",
+      "svg": "symbols/Vlbw3.svg",
+      "title": "Buttweld ball valve — original source profile",
+      "family": "VALVE",
+      "componentType": "VALVE",
+      "subtype": "BALL",
+      "endType": "BUTTWELD",
+      "dbLookup": {
+        "componentType": "VALVE",
+        "valveType": "BALL",
+        "endType": "BUTTWELD"
+      },
+      "sourceDxf": "vlbw3.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Vlbw/vlbw3.dxf",
+      "sourceBlob": "5f49bd38c3f9eea5dad2b1d0f15fec53cb39f3ff",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Vlbw/vlbw3.dxf",
+          "blob": "5f49bd38c3f9eea5dad2b1d0f15fec53cb39f3ff"
+        }
+      ],
+      "quality": "DXF_DERIVED",
+      "referenceOnly": true,
+      "referenceReason": "Original buttweld ball valve profile. Long/short pattern and operator are not selected; connection-specific facts remain separate in DB specifications. Never borrow flanged length or alternative mass.",
+      "notes": [
+        "Original source reference geometry, NTS; selected source facts remain in DB specifications."
+      ]
+    },
+    {
+      "id": "OLET_LATROLET_REFERENCE",
+      "sourceCode": "Wbol3",
+      "svg": "symbols/Wbol3.svg",
+      "title": "Latrolet — original branch reference profile",
+      "family": "OLET",
+      "componentType": "OLET",
+      "subtype": "LATROLET",
+      "dbLookup": {
+        "componentType": "OLET",
+        "oletType": "LATROLET"
+      },
+      "sourceDxf": "wbol3.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Wbol/wbol3.dxf",
+      "sourceBlob": "4edd3361ac127c07c2e4e5dac0086650d8520d97",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Wbol/wbol3.dxf",
+          "blob": "4edd3361ac127c07c2e4e5dac0086650d8520d97"
+        }
+      ],
+      "quality": "DXF_DERIVED",
+      "referenceOnly": true,
+      "referenceReason": "Original angled branch profile. Source does not establish branch connection or governing standard. D/E and other source facts remain separate in DB specifications.",
+      "notes": [
+        "Original source reference geometry, NTS; selected source facts remain in DB specifications."
+      ]
+    },
+    {
+      "id": "REDUCER_UNKNOWN_REFERENCE",
+      "sourceCode": "FtbwReducerReference",
+      "svg": "symbols/FtbwReducerReference.svg",
+      "title": "Reducer — concentric and eccentric original alternatives",
+      "family": "REDUCER",
+      "componentType": "REDUCER",
+      "subtype": "UNKNOWN",
+      "dbLookup": {
+        "componentType": "REDUCER",
+        "reducerType": "UNKNOWN",
+        "source": "docs/Pipedata/Database/Ftbw/Reducers80.csv"
+      },
+      "sourceDxf": "ftbw9.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftbw/ftbw9.dxf",
+      "sourceBlob": "b2077fb5c28ae616d33ffbfdc4be06f2c0c8d1e4",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Ftbw/ftbw9.dxf",
+          "blob": "b2077fb5c28ae616d33ffbfdc4be06f2c0c8d1e4"
+        },
+        {
+          "path": "docs/Pipedata/Database/Ftbw/ftbw10.dxf",
+          "blob": "833018cf8295aa30e0251ee6db4c59531947add0"
+        }
+      ],
+      "quality": "DXF_DERIVED",
+      "referenceOnly": true,
+      "referenceReason": "Original concentric and eccentric reducer alternatives. Source matrix does not select either construction; no offset, wall or missing OD inferred.",
+      "notes": [
+        "Original source reference geometry, NTS; selected source facts remain in DB specifications."
+      ]
     }
   ]
 }
