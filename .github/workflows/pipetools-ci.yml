@@ -44,7 +44,7 @@ jobs:
 
       - name: Run engineering foundation regression tests
         if: ${{ !cancelled() }}
-        run: node --test tests/engineering-foundation-a.test.mjs tests/engineering-foundation-b.test.mjs tests/engineering-foundation-c.test.mjs tests/engineering-foundation-d.test.mjs tests/engineering-foundation-e.test.mjs tests/piping-distributed-mechanics.test.mjs tests/piping-physical-ownership.test.mjs tests/bundle-reconciliation.test.mjs tests/stress-project-reconciliation.test.mjs tests/engineering-project-handoff.test.mjs tests/engineering-mass-clearance-pressure.test.mjs tests/engineering-e07-e08.test.mjs tests/physical-flexibility.test.mjs tests/canonical-flexibility.test.mjs tests/physical-consumer-parity.test.mjs
+        run: node --test tests/engineering-foundation-a.test.mjs tests/engineering-foundation-b.test.mjs tests/engineering-foundation-c.test.mjs tests/engineering-foundation-d.test.mjs tests/engineering-foundation-e.test.mjs tests/piping-distributed-mechanics.test.mjs tests/piping-physical-ownership.test.mjs tests/bundle-reconciliation.test.mjs tests/stress-project-reconciliation.test.mjs tests/engineering-project-handoff.test.mjs tests/engineering-mass-clearance-pressure.test.mjs tests/engineering-e07-e08.test.mjs tests/physical-flexibility.test.mjs tests/canonical-flexibility.test.mjs tests/physical-consumer-parity.test.mjs tests/physical-recovery.test.mjs
       - name: Static workspace Chromium diagnostic (non-gating)
         if: ${{ !cancelled() }}
         continue-on-error: true

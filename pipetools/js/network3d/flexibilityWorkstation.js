@@ -23,7 +23,7 @@ function inputInspector(geom,frame,n3,tab,settings){
  if(tab==='Loads')return table(['Item','Input'],[['Acceleration mm/s²',vector(settings.accelerationMmS2)],['Pressure MPa',settings.pressure?.internalMPa??settings.pressureMPa??'Not supplied'],['Thermal',settings.thermalEnabled===false?'Off':'On'],['Mechanical factor',settings.caseMechanicalFactor??1]].map(row));
  return '<p class="muted">Select a physical component or node. Source inputs remain available independently of calculation.</p>';
 }
-function resultTables(frame,geom,n3){
+function resultTables(frame,geom,n3,ranges={}){
  if(!frame?.results?.nodeResults)return '<p>No current solved result. Calculate using the current inputs.</p>';
  const r=frame.results,m=geom.segments.find(s=>s.id===n3.selectedComponentId)??geom.segments[0],stations=r.memberResults?.[m?.id]?.stations??[];
  const nodes=Object.entries(r.nodeResults),members=Object.entries(r.memberResults??{});
@@ -35,6 +35,7 @@ function resultTables(frame,geom,n3){
  '<details open class="bundle-card"><summary>Physical member stress and force results</summary>'+table(['Member','Length mm','Sampled |axial| MPa','Sampled bending MPa'],members.map(([id,m])=>'<tr><td>'+btn('data-flex-member',id,id,id===n3.selectedComponentId)+'</td>'+td(number(m.lengthMm))+td(number(Math.max(...m.stations.map(s=>Math.abs(s.nominalAxialMPa??NaN)))))+td(number(Math.max(...m.stations.map(s=>s.nominalBendingMPa??NaN))))+'</tr>'))+
  '<h4>'+esc(m?.id)+' — recovered physical stations</h4>'+table(['Station mm','Side','Axial kN','Global force kN','Global moment kNm','Bending MPa','Ux / Uy / Uz mm','Rx / Ry / Rz rad','Pressure + mechanical VM MPa'],stations.map(s=>row([number(s.stationMm),s.side,number(s.axialN*.001),vector(s.forceN,.001),vector(s.momentNmm,1e-6),number(s.nominalBendingMPa),vector(s.displacement),vector(s.rotation),number(s.pressureCombined?.governing?.vonMisesMPa)])))+'<p class="muted">Nominal station values; not code stress compliance or continuous extrema.</p></details>'+
  '<details class="bundle-card"><summary>Physical mass and source record</summary>'+table(['Member','Dry kg','Fluid kg','Insulation kg','Known kg','Source'],Object.entries(r.inputRecords??{}).map(([id,m])=>row([id,number(m.mass.steelKg),number(m.mass.fluidKg),number(m.mass.insKg),number(m.mass.totalKg),m.mass.basis])))+'</details>'+
+ Object.values(ranges).map(range=>'<details class="bundle-card"><summary>Signed force range '+esc(range.id)+'</summary>'+table(['Member','Sampled nominal range MPa','Status'],Object.entries(range.members??{}).map(([id,v])=>row([id,number(v.stressMPa),v.status])))+(range.warnings??[]).map(w=>'<p>'+esc(w)+'</p>').join('')+'</details>').join('')+
  '<details class="bundle-card"><summary>Calculation diagnostics</summary>'+table(['Metric','Value'],Object.entries(r.diagnostics??{}).map(([k,v])=>row([k,v])))+'</details>';
 }
 function saveResult(data){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='physical-flexibility-results.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
@@ -63,7 +64,7 @@ export function renderFlexibilityWorkstation(state,actions,target,input,runStati
  (!editable?'<p class="muted">Linked source is read-only here. Edit in Section Designer, choose local overrides or edit a copy.</p>':'')+
  '<div data-flex-project '+(tab==='Model'?'':'hidden')+'>'+project+importSource+(n3.sourceMode==='editableRoute'?renderRouteEditor(n3):'')+'</div>'+
  '<div data-flex-inputs>'+sourceInputs+'</div></aside></div>'+
- '<section class="flex-results" '+(tab==='Results'?'':'hidden')+'><div class="segment-row"><label>Result case '+select('data-flex-case',caseIds,caseId)+'</label> <button data-flex-export '+(!frame?.results?.nodeResults?'disabled':'')+'>Export signed result JSON</button></div>'+resultTables(frame,geom,n3)+(caseIds.length?renderStaticLoads(n3,geom,frames):'')+'</section>'+
+ '<section class="flex-results" '+(tab==='Results'?'':'hidden')+'><div class="segment-row"><label>Result case '+select('data-flex-case',caseIds,caseId)+'</label> <button data-flex-export '+(!frame?.results?.nodeResults?'disabled':'')+'>Export signed result JSON</button></div>'+resultTables(frame,geom,n3,run.result?.results?.ranges)+(caseIds.length?renderStaticLoads(n3,geom,frames):'')+'</section>'+
  (warnings.length?'<details class="bundle-card"><summary>Engineering warnings ('+warnings.length+')</summary><ul>'+warnings.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul></details>':'')+'</div></section>';
  const show={Model:['route-editor'],Properties:['engineering-settings','components'],Supports:['boundaries'],Loads:['cases','boundaries'],Results:[]};
  target.querySelectorAll('[data-flex-inputs] [data-n3-section]').forEach(el=>{el.hidden=!show[tab].includes(el.dataset.n3Section);if(!el.hidden&&el.tagName==='DETAILS')el.open=true;});
