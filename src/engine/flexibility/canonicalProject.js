@@ -5,15 +5,15 @@ import {add,sub,scale,cross,finite} from './vector.js';
 import {applyMemberCatalogSection} from '../props/catalogSection.js';
 import {liveCatalogMember} from '../project/catalogAuthority.js';
 import {parentMember,sliceSection,sectionBasis} from '../adapters/memberPartition.js';
-import {sectionForSegment,massForSegment} from '../props/sectionProps.js';
+import {massForSegment} from '../props/sectionProps.js';
+import {resolveMemberConstitutive} from '../project/resolvedMemberProperties.js';
 import {resolveMassInputs} from '../props/massInputBasis.js';
-import {resolveMaterialProperties} from '../props/materialProps.js';
 import {resolveOwnedMasses} from '../frame/componentMassOwnership.js';
 import {modelRestraint,DOF_KEYS} from '../frame/supportPresets.js';
 import {prepareFrameCase} from '../frame/frameCaseInputs.js';
 import {normalizeMomentKeys,applyNodeLoadTerms,partitionNodeLoadTerms} from '../frame/nodalLoads.js';
 import {centerDefinition} from '../frame/physicalMemberMesh.js';
-import {memberPressure,pressureCombinedStress} from '../frame/pressureStress.js';
+import {pressureCombinedStress} from '../frame/pressureStress.js';
 import {resolvePressureThrusts} from '../frame/pressureThrust.js';
 import {pressureActionOwnership} from '../frame/pressureActionOwnership.js';
 import {reactionSchedule,equipmentSchedule} from '../frame/staticResults.js';
@@ -31,37 +31,17 @@ function catalogMember(source,settings,warn){
  return partitioned?sliceSection(p,...interval):p;
 }
 function mechanicalProperties(s,settings,warn){
- const m=s.meta??{},sec=sectionForSegment(s,settings),material=s.material||settings.defaultMaterial;
- const op=settings.caseOperateF??settings.tOperateOverrideF??m.tOperate??settings.tOperate??null;
- const inst=settings.caseInstallF??settings.tInstallOverrideF??m.tInstall??settings.tInstall??null;
- const th=resolveMaterialProperties(material??'',op,inst,{...m.materialOptions,rangePolicy:m.materialRangePolicy??settings.materialRangePolicy??'unavailable',allowFamilyScreening:m.allowFamilyScreening??settings.allowFamilyScreening,materialCurves:m.materialCurves??settings.materialCurves?.[material]??m.materialOptions?.materialCurves});
- const sourceE=m.thermalDerived&&!m.explicitModulusOverride?settings.modulusMPa:m.modulusMPa??settings.modulusMPa;
- const sourceStrain=m.thermalDerived&&!m.explicitStrainOverride?settings.thermalStrain:m.thermalStrain??settings.thermalStrain;
- const E=settings.comparisonModulusMPa??sourceE??th.E_MPa;
- // The shared Properties editor exposes this configurable screening assumption.
- const poisson=m.poisson??settings.poisson??.3,G=m.shearModulusMPa??settings.shearModulusMPa??(E/(2*(1+poisson)));
- if(!present(m.poisson)&&!present(settings.poisson)&&!present(m.shearModulusMPa)&&!present(settings.shearModulusMPa))warn(s.id,'Poisson ratio 0.3 screening setting; editable in Properties.');
- if(!positive(E)||!positive(G)||!Number.isFinite(poisson)||poisson<=-1||poisson>=.5)throw Error(s.id+': elastic/shear properties unavailable.');
- const thermalRequested=settings.thermalEnabled!==false&&(settings.caseThermalFactor??1)!==0;
- const strain=settings.caseThermalStrain??sourceStrain??th.thermalStrain;
- if(!present(sourceE)&&!present(settings.comparisonModulusMPa))th.warnings.filter(v=>!v.startsWith('Differential thermal')).forEach(v=>warn(s.id,v));
- if(thermalRequested&&!Number.isFinite(strain))warn(s.id,'Thermal expansion unavailable; known mechanical loads only.');
- const scalar=settings.pressureMPa??m.pressureMPa,mode=settings.pressureAxialBasis??m.pressureAxialBasis;
- const pressureSettings=present(scalar)&&!settings.pressure&&!settings.casePressure&&!m.pressure?{...settings,pressure:{internalMPa:scalar,axialBasis:mode==='MEMBRANE'?'MEMBRANE_ONLY':mode==='ALREADY_IN_FRAME'?'AXIAL_INCLUDED_IN_FRAME':mode??'UNSPECIFIED'}}:settings;
- const pressure=memberPressure(s,sec,E,poisson,pressureSettings);
- pressure.warnings.forEach(v=>warn(s.id,v));
+ const resolved=resolveMemberConstitutive(s,settings),{sec,E,G}=resolved;
+ [...resolved.materialWarnings,...resolved.pressureWarnings].forEach(v=>warn(s.id,v));
  const section={E,G,OD:sec.nominalOD,wall:sec.effectiveWall,factor:sec.factor};
  if(sec.taper)section.end={OD:sec.taper.end.od,wall:sec.taper.end.effectiveWall};
- return {section,thermalStrain:(thermalRequested&&Number.isFinite(strain)?strain*(settings.caseThermalFactor??1):0)+(pressure.state?.extensionStrain??0),pressure:pressure.state,materialBasis:{material:material??null,E:present(sourceE)?'USER_OVERRIDE':th.modulusBasis,strain:present(sourceStrain)?'USER_OVERRIDE':th.expansionBasis,operatingF:op,installationF:inst,poisson},sec};
+ return {section,thermalStrain:resolved.strain,pressure:resolved.pressure,materialBasis:resolved.trace,sec,missingThermal:resolved.missingThermal,pressureStrain:resolved.pressureStrain};
 }
 function massInput(s,L,settings,warn){
- const m=s.meta??{},basis=resolveMassInputs(m,settings),dryKnown=present(m.massKg)||present(m.massKgPerM)||basis.density.value!==null;
- if(!dryKnown)warn(s.id,'Dry density or component weight unknown; dry contribution omitted, not assumed zero.');
- // Prevent legacy mass helper's steel-density fallback from injecting an unknown physical load.
- const safe={...s,meta:{...m,...(!dryKnown?{densityKgM3:0}:{})}};
- const mass=massForSegment(safe,L,settings);
+ const mass=massForSegment(s,L,settings);
+ if(!mass.dryMassKnown)warn(s.id,'Dry density or component weight unknown; dry contribution omitted, not assumed zero.');
  for(const issue of mass.inputIssues)warn(s.id,issue);
- return {...mass,inputBasis:basis,steelKg:dryKnown?mass.steelKg:null,knownDryKg:mass.steelKg};
+ return {...mass,steelKg:mass.dryMassKnown?mass.steelKg:null,knownDryKg:mass.steelKg};
 }
 function nodeInput(n,settings,g,thrust,terms,warn){
  const m=n.meta??{},o=settings.nodeOverrides?.[n.id]??{},base=modelRestraint(n),mf=settings.caseMechanicalFactor??1;

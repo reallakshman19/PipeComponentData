@@ -9,12 +9,12 @@
 | Base commit | 6e9de9e3e7330028288466fd85c1d2057c077a03 |
 | Current HEAD | 9b14b59ec8c1dd130907b3611553d2a6d996bb22 + report rename |
 | PR status | IN_PROGRESS |
-| Current stage | 2 — PR assignment |
-| Last completed stage | 1 — engineering intent |
-| Engineering | Reproduced missing-density mass divergence; material and fitting ownership duplicated |
-| Validation | Main baseline 371/371 N09 regression; isolated R02-A probes |
+| Current stage | 3 — B1 production integration |
+| Last completed stage | 2 — PR assignment |
+| Engineering | B1 common member property resolver and applied mass policy integrated; fitting rule B2 pending |
+| Validation | New native tests registered; current head CI pending |
 | Current blocker | None for coding; exact-grade source coverage remains separate |
-| Exact next action | Implement shared member physical property resolution and prove both actual solver paths |
+| Exact next action | Execute native B1 regression and confirm actual solver results; continue B2 |
 ### Handover in 60 seconds
 PR30 merged, PR11 and PR29 remain open and untouched. Main has separate FEA and non-FEA material/section/mass property resolution. Missing density gives 16.07549 kg/m in legacy helper vs zero known applied dry kg in physical adapter. Selected B31J fitting rule runs only in FEA mesh path; B2 follows B1. Network bypasses common dispatch; Auto must not silently select FEA. Do not assume archived settings or grade values are authenticated. Highest risk: altering legacy numerical results without identifying assumptions. Next: shared material and mass policy, explicit compatibility and source traces, actual native tests. No nonlinear work, no merge without approval. Existing unrelated pending workreport on Main will be restored when this report is renamed.
 ## 1. Mission and Engineering Intent
@@ -23,7 +23,7 @@ Unify section, material, elastic, thermal and mass basis before numerical assemb
 | Work item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
 | R02-A historical/call path audit | Critical | DONE | 1 | Drive audit, 12 topology probes |
-| R02-B1 material/section/mass | Critical | IN_PROGRESS | 1 | baseline isolated mass falsifier |
+| R02-B1 material/section/mass | Critical | IMPLEMENTED | 3 | common resolver, same known applied mass; regression pending |
 | R02-B2 fitting rule | Critical | NOT_STARTED | 1 | componentMesh vs canonicalProject |
 | R02-C/D/E/F | High | NOT_STARTED | 1 | agreed R02 roadmap |
 ## 3. Engineering Item Register
@@ -41,3 +41,5 @@ Unify section, material, elastic, thermal and mass basis before numerical assemb
 Stage 1: baseline 6e9de9e3e7330028288466fd85c1d2057c077a03; initial findings recorded before production modifications. Original Main pending report retained in base history and restored in Stage 2.
 
 Stage 2: PR #31 assigned; moved UED report to agents/PR31_workreport.md and restored unrelated pending report from Main byte-for-byte.
+
+Stage 3: shared resolvedMemberProperties consumed by both FEA stiffness3d and physical canonicalProject; centralized scalar pressure normalization and missing-density known-load rule in sectionProps. Numeric zero known dry contribution differentiated from unknown actual dry mass; source trace exported in both. Existing configurable CS/70F/nu=.3 screening conventions retained with visible warnings; grade source expansion later. Existing explicit numerical density benchmark now supplies its assumed density explicitly; expected value unchanged. Nine test families registered including actual two-kernel gravity checks. This is member-level common resolution, not yet an immutable whole-project snapshot: geometry/partition, thermal missing-data case policy, fitting factor resolution, rigid-body mass and archived semantics remain to reconcile. No nonlinear or merge. Native CI pending.

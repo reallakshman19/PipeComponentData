@@ -19,7 +19,7 @@ export function recoverFrameMembers(els,u,settings){
       intensifiedMaxEquivalentStressMPa:sectionRecovery.governingIntensified.intensifiedEquivalentStressMPa,
       intensifiedGoverningPositionMm:sectionRecovery.governingIntensified.positionMm,
       id:e.s.id,type: e.s.type, lengthMm: e.L,physicalLengthMm:e.s.meta?.physicalLengthMm??e.L, startNodeId:e.s.startNodeId,endNodeId:e.s.endNodeId,localAxes:e.T.slice(0,3).map(row=>row.slice(0,3)),localEndForces: q,distributedLoad:e.distributed,distributedVariation:e.variation,recoverySection:{A:e.sec.recoveryArea??e.sec.A,Z:e.sec.Z,odMm:e.sec.nominalOD,wallMm:e.sec.effectiveWall,nominalWallMm:e.sec.nominalWall,taper:e.sec.taper},
-      areaMm2: e.sec.A, inertiaMm4: e.sec.I, EI:e.kl[5][5]*e.L/4,EIy:e.kl[4][4]*e.L/4,EIz:e.kl[5][5]*e.L/4,mass: e.mass, E_MPa: e.E, G_MPa: e.G, strain: e.strain, resolvedThermalStrain:e.resolvedStrain,materialBasis:e.materialBasis,modulusBasis:e.modulusBasis,expansionBasis:e.expansionBasis,
+      areaMm2: e.sec.A, inertiaMm4: e.sec.I, EI:e.kl[5][5]*e.L/4,EIy:e.kl[4][4]*e.L/4,EIz:e.kl[5][5]*e.L/4,mass: e.mass, E_MPa: e.E, G_MPa: e.G, strain: e.strain, resolvedThermalStrain:e.resolvedStrain,propertyTrace:e.propertyTrace,materialBasis:e.materialBasis,modulusBasis:e.modulusBasis,expansionBasis:e.expansionBasis,
     }];
   }));
 }

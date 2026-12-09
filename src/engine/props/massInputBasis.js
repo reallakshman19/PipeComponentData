@@ -10,7 +10,7 @@ export function resolveMassInputs(meta={},settings={}){
 }
 export function massInputIssues(inputs,{explicitDry=false,explicitFluid=false,explicitInsulation=false}={}){
  const issues=[];
- if(!explicitDry&&inputs.density.value===null)issues.push('DRY_DENSITY_ASSUMED');
+ if(!explicitDry&&inputs.density.value===null)issues.push('DRY_DENSITY_UNKNOWN');
  if(!explicitFluid&&inputs.fluid.value===null)issues.push('FLUID_DENSITY_UNKNOWN');
  if(!explicitInsulation&&inputs.thickness.value===null)issues.push('INSULATION_THICKNESS_UNKNOWN');
  if(!explicitInsulation&&inputs.thickness.value>0&&inputs.insulation.value===null)issues.push('INSULATION_DENSITY_UNKNOWN');

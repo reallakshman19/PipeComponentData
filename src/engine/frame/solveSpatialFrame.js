@@ -85,7 +85,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
         else K[ix[i]][ix[j]] += kg[i][j];
       }
     }
-    els.push({ s, ix, T, kl, pl, L, sec: mech.sec, mass: mech.mass, E: mech.E, G: mech.G, strain: mech.strain,pressure:mech.pressure,pressureStrain:mech.pressureStrain,thermalStrain:mech.thermalStrain, flex: mech.flex, materialBasis: mech.materialBasis,modulusBasis:mech.modulusBasis,expansionBasis:mech.expansionBasis,resolvedStrain:mech.resolvedStrain, distributed: q,variation,distributedNodal:distributed });
+    els.push({ s, ix, T, kl, pl, L, sec: mech.sec, mass: mech.mass, E: mech.E, G: mech.G, strain: mech.strain,pressure:mech.pressure,pressureStrain:mech.pressureStrain,thermalStrain:mech.thermalStrain, flex: mech.flex, propertyTrace:mech.trace,materialBasis: mech.materialBasis,modulusBasis:mech.modulusBasis,expansionBasis:mech.expansionBasis,resolvedStrain:mech.resolvedStrain, distributed: q,variation,distributedNodal:distributed });
   }
 
   // If any required strain is unknown, solve one explicitly mechanical-only state, not a fictitious mixed thermal state.

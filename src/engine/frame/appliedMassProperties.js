@@ -11,7 +11,7 @@ export function collectAppliedMassProperties(prepared,result,settings,source){
  const push=(key,kind,m,center,unclassified=false)=>{
   const o=group(key,kind),kg=m.totalKg;if(!finite(kg)||kg<0||!center?.every(finite)){warnings.push(key+': invalid applied mass or centre; excluded from audit.');return;}
   o.inputIssues.push(...(m.inputIssues??[]));o.knownMassKg+=kg;o.firstMomentKgMm=add(o.firstMomentKgMm,mul(center,kg));
-  if(unclassified)o.unclassifiedKg+=kg;else{o.knownDryKg+=m.steelKg??0;o.fluidKg+=m.fluidKg??0;o.insulationKg+=m.insKg??0;o.unavailableDry ||= m.steelKg==null||m.sourceStatus==='UNAVAILABLE'||m.basis==='UNAVAILABLE';if(m.warnings?.some(w=>w.includes('fluid weight omitted')))o.unavailableFluid=true;}
+  if(unclassified)o.unclassifiedKg+=kg;else{o.knownDryKg+=m.steelKg??0;o.fluidKg+=m.fluidKg??0;o.insulationKg+=m.insKg??0;o.unavailableDry ||= m.steelKg==null||m.dryMassKnown===false||m.sourceStatus==='UNAVAILABLE'||m.basis==='UNAVAILABLE';if(m.warnings?.some(w=>w.includes('fluid weight omitted')))o.unavailableFluid=true;}
   if(m.basis||m.source)o.sources.push({basis:m.basis??null,source:m.source??null,row:m.sourceRow??null});
  };
  for(const s of prepared.geometry.segments){const key=owner(children.get(s.id)??s.id)??'mesh:'+s.id,e=result.elementResults[s.id],rigid=result.rigidResults?.[s.id]?.mass;

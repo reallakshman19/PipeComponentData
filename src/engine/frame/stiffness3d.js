@@ -1,6 +1,6 @@
 import { taperFlexibility,taperedBendingStiffness } from './taperedMember.js';
-import { massForSegment, sectionForSegment } from '../props/sectionProps.js';
-import { resolveMaterialProperties } from '../props/materialProps.js';
+import { massForSegment } from '../props/sectionProps.js';
+import { resolveMemberConstitutive } from '../project/resolvedMemberProperties.js';
 
 export const zeros = (n) => Array(n).fill(0);
 export const matrix = (n) => Array.from({ length: n }, () => zeros(n));
@@ -63,33 +63,11 @@ export function localConsistentLoads(L, q, EA, strain) {
   return pl;
 }
 
-import {memberPressure} from './pressureStress.js';
 export function resolveSegmentMechanics(seg, L, settings = {}) {
-  const sec = sectionForSegment(seg, settings);
-  const mass = massForSegment(seg, seg.meta?.physicalLengthMm??L, settings);
-  const meta = seg.meta || {};
-  const tOp = settings.caseOperateF ?? settings.tOperateOverrideF ?? meta.tOperate ?? settings.tOperate ?? 70;
-  const tInst = settings.caseInstallF ?? settings.tInstallOverrideF ?? meta.tInstall ?? settings.tInstall ?? 70;
-  const th = resolveMaterialProperties(seg.material || settings.defaultMaterial || 'Carbon Steel', tOp, tInst, {
-    ...meta.materialOptions,
-    rangePolicy: meta.materialRangePolicy ?? settings.materialRangePolicy ?? meta.materialOptions?.rangePolicy,
-    allowFamilyScreening:meta.allowFamilyScreening??settings.allowFamilyScreening??meta.materialOptions?.allowFamilyScreening,
-    materialCurves: meta.materialCurves ?? settings.materialCurves?.[seg.material]??meta.materialOptions?.materialCurves,
-  });
-  const supplied=v=>v!==null&&v!==undefined&&v!=='';
-  const explicitE=meta.thermalDerived&&!meta.explicitModulusOverride?settings.modulusMPa:supplied(meta.modulusMPa)?meta.modulusMPa:settings.modulusMPa;
-  const explicitStrain=meta.thermalDerived&&!meta.explicitStrainOverride?settings.thermalStrain:supplied(meta.thermalStrain)?meta.thermalStrain:settings.thermalStrain;
-  const E=settings.comparisonModulusMPa??(supplied(explicitE)?Number(explicitE):th.E_MPa);
-  const poisson = Number(meta.poisson ?? settings.poisson ?? 0.3);
-  const G = Number(meta.shearModulusMPa ?? settings.shearModulusMPa ?? (E / (2 * (1 + poisson))));
-  const resolvedStrain=supplied(settings.caseThermalStrain)?Number(settings.caseThermalStrain):supplied(explicitStrain)?Number(explicitStrain):th.thermalStrain;
-  const missingThermal=settings.thermalEnabled!==false&&(settings.caseThermalFactor??1)!==0&&!Number.isFinite(resolvedStrain);
-  const thermalStrain=settings.thermalEnabled===false||missingThermal||(settings.caseThermalFactor??1)===0?0:resolvedStrain*(settings.caseThermalFactor??1);
-  const pressureResult=memberPressure(seg,sec,E,poisson,settings),pressure=pressureResult.state,pressureStrain=pressure?.extensionStrain??0,strain=thermalStrain+pressureStrain;
-  const flex = Number(meta.bendingFlexibility ?? settings.bendingFlexibility ?? 1);
-  if (![E,G,flex].every(Number.isFinite) || !(E > 0) || !(G > 0) || !(flex > 0) || !Number.isFinite(poisson) || poisson<=-1 || poisson>=0.5) {
-    throw new Error(`Invalid or unavailable mechanical properties on segment ${seg.id || '?'} (material ${seg.material ?? 'Carbon Steel'}); supply elastic/shear modulus and valid stiffness properties.`);
-  }
+  const physical=resolveMemberConstitutive(seg,settings),{sec,E,G}=physical;
+  const mass=massForSegment(seg,seg.meta?.physicalLengthMm??L,settings),meta=seg.meta??{};
+  const flex=Number(meta.bendingFlexibility??settings.bendingFlexibility??1);
+  if(!Number.isFinite(flex)||flex<=0)throw Error('Invalid flexibility on '+seg.id);
   const taper=sec.taper?taperFlexibility(sec.taper.start,sec.taper.end,L,E,G,sec.factor,flex):null;
   let EA = taper?.EA??E * sec.A * sec.factor;
   const EI = (E * sec.I * sec.factor) / flex;
@@ -112,8 +90,5 @@ export function resolveSegmentMechanics(seg, L, settings = {}) {
       directional={EIy:body.EIy_Nmm2??directional?.EIy??EI,EIz:body.EIz_Nmm2??directional?.EIz??EI};
     }
   }
-  const modulusBasis=settings.comparisonModulusMPa!=null?'COMMON_REFERENCE_MODULUS':supplied(explicitE)?'USER_OVERRIDE':th.modulusBasis;
-  const expansionBasis=settings.thermalEnabled===false?'DISABLED':missingThermal?'UNAVAILABLE':supplied(explicitStrain)?'USER_OVERRIDE':th.expansionBasis;
-  const materialWarnings=th.warnings.filter(w=>!(supplied(explicitE)&&w.startsWith('Elastic modulus unavailable'))&&!((supplied(explicitStrain)&&!missingThermal||settings.thermalEnabled===false)&&w.startsWith('Differential thermal expansion unavailable')));
-  return {sec,E,G,strain,pressure,pressureStrain,thermalStrain,pressureIncomplete:pressureResult.incomplete,pressureWarnings:pressureResult.warnings,missingThermal,resolvedStrain:missingThermal?null:resolvedStrain,flex,EA,EI,GJ,directional,bending:taper?.bending??null,mass,materialWarnings:[...materialWarnings,...bodyWarnings],materialBasis:modulusBasis===expansionBasis?modulusBasis:'MIXED',modulusBasis,expansionBasis};
+  return {...physical,flex,EA,EI,GJ,directional,bending:taper?.bending??null,mass,materialWarnings:[...physical.materialWarnings,...bodyWarnings]};
 }

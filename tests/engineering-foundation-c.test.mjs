@@ -20,7 +20,7 @@ test('tapered reducer exact frustum mass and axial compliance',()=>{
  const g={...geom,segments:[s]};
  const res=solveSpatialFrameKernel(g,{...settings,nodeOverrides:{B:{loads:{x:P}}}});
  near(res.results.nodeResults.B.displacement[0],P*L/(E*Math.sqrt(area1*area2)));
- near(massForSegment(s,L,settings).steelKg,((area1+Math.sqrt(area1*area2)+area2)/3)*.003*7.85);
+ near(massForSegment(s,L,{...settings,densityKgM3:7850}).steelKg,((area1+Math.sqrt(area1*area2)+area2)/3)*.003*7.85);
  const uniform={...s,meta:{outletOdMm:200,outletWallMm:10}};
  const t=solveSpatialFrameKernel({...geom,segments:[uniform]},{...settings,nodeOverrides:{B:{loads:{z:-1000}}}});
  const plain=solveSpatialFrameKernel({...geom,segments:[{...uniform,type:'PIPE'}]},{...settings,nodeOverrides:{B:{loads:{z:-1000}}}});

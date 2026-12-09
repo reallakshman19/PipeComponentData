@@ -97,13 +97,13 @@ export function prepareComponentMesh(geometry,settings={}){
    let center=null;if(hasExplicitCenter(meta)){const f=meta.massCenter?.positionFraction??meta.massCenterFraction??settings.rigidMassCenterFraction??.5,tangent=mul(cross(n,sub(at(f),c)),Math.sign(arc.sweepRad));center=centerDefinition({...s,meta:{...meta,localPlaneNormal:n}},tangent,settings);}
    const cuts=[...Array.from({length:count+1},(_,i)=>i/count),...(center?[center.fraction]:[])].sort((a,b)=>a-b).filter((t,i,a)=>i===0||t-a[i-1]>1e-12);
    const nodesAt=cuts.map((t,i)=>i===0?s.startNodeId:i===cuts.length-1?s.endNodeId:makeNode(s.id+'::arc-node:'+i,at(t)));
-   const dry=center?massForSegment(s,lengthMm,settings).steelKg:0;
+   const centerMass=center?massForSegment(s,lengthMm,settings):null,dry=centerMass?.steelKg??0;
    if(center)addMass(nodesAt[cuts.findIndex(t=>Math.abs(t-center.fraction)<=1e-12)],{id:s.id,massKg:dry,offsetMm:center.offset,inertiaKgMm2:center.inertia,source:mass.source,basis:mass.basis});
    const children=[],stations=[];
    for(let i=1;i<cuts.length;i++){
     const fraction=cuts[i]-cuts[i-1],id=makeMember(s.id+'::arc:'+i);
     const m={...meta,arc:undefined,localPlaneNormal:n,bendFactors:df,bendingFlexibility:factor,bendingStressFactor:sif,physicalLengthMm:lengthMm*fraction,massCenter:undefined,massCenterFraction:undefined,massCenterOffsetMm:undefined,inertiaKgMm2:undefined};
-    if(center){m.massKg=0;delete m.massKgPerM;}else if(meta.massKg!=null)m.massKg=meta.massKg*fraction;
+    if(center){m.massKg=0;m.dryMassUnavailable=centerMass?.dryMassKnown===false;delete m.massKgPerM;}else if(meta.massKg!=null)m.massKg=meta.massKg*fraction;
     segments.push({...s,id,startNodeId:nodesAt[i-1],endNodeId:nodesAt[i],type:'PIPE',meta:m});children.push(id);stations.push({childId:id,startMm:lengthMm*cuts[i-1],endMm:lengthMm*cuts[i],reversed:false,kind:'ELASTIC'});
    }
    map[s.id]={children,stations,kind:'CIRCULAR_ARC_MESH',radiusMm:R,sweepRad:arc.sweepRad,lengthMm,pointMassKg:dry,meshAngleDeg:Math.abs(arc.sweepRad)*180/Math.PI/count,directionalFactors:df??null};
@@ -123,7 +123,7 @@ export function collectComponentResults(result,map){
   const rigidChildren=m.children.map(k=>result.rigidResults?.[k]).filter(Boolean);
   const projection=projectPhysicalSections(result,m);
   const masses=[...children.map(e=>e.mass),...rigidChildren.map(e=>e.mass).filter(Boolean)];
-  const dryUnknown=masses.some(v=>v.steelKg==null),knownDryKg=masses.reduce((s,v)=>s+(v.steelKg??0),m.pointMassKg??0),fluidKg=masses.reduce((s,v)=>s+v.fluidKg,0),insulationKg=masses.reduce((s,v)=>s+v.insKg,0);
+  const dryUnknown=masses.some(v=>v.steelKg==null||v.dryMassKnown===false),knownDryKg=masses.reduce((s,v)=>s+(v.steelKg??0),m.pointMassKg??0),fluidKg=masses.reduce((s,v)=>s+v.fluidKg,0),insulationKg=masses.reduce((s,v)=>s+v.insKg,0);
   const massBreakdown={dryKg:dryUnknown?null:knownDryKg,knownDryKg,fluidKg,insulationKg,hasUnknownDryMass:dryUnknown,pointDryKg:m.pointMassKg??0};
   if(!children.length){if(rigidChildren.length)records[id]={...m,...projection,massBreakdown,nominalMaxEquivalentStressMPa:null,massKg:rigidChildren.reduce((sum,r)=>sum+(r.mass?.totalKg??0),0)+(m.pointMassKg??0),massBasis:rigidChildren[0].mass?.basis??null,massSource:rigidChildren[0].mass?.source??null};continue;}
   const governing=children.reduce((a,b)=>b.nominalMaxEquivalentStressMPa>a.nominalMaxEquivalentStressMPa?b:a);
