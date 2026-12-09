@@ -156,6 +156,14 @@ try{
   assert.ok((await item.textContent()).includes('140 mm'),selector+' RF F2F');
  }
  assert.ok((await page.locator('#inspector-body').textContent()).includes('Alternative construction'));
+ await search('BUTTERFLY WAFER',35);
+ const butterfly=page.locator('#table-frame tr[data-row-id="VALVE|BUTTERFLY_WAFER|WAFER|NPS20|CL300|NA"]');
+ await butterfly.click();
+ await verifyIdentity(['BUTTERFLY WAFER','NPS 20','Class 300']);
+ await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-source-dimension-geometry="Vlfl7:Body width"]'));
+ for(const [fact,value] of [['innerDiaMm','461 mm'],['bodyWidthMm','584 mm'],['faceToFaceMm','159 mm']]){
+  assert.ok((await page.locator('#source-svg-body svg [data-pipetools-fact-path="dimensions.'+fact+'"]').first().textContent()).includes(value),fact);
+ }
  await search('WAFER CHECK 1 1/2" 150#',1);
  await verifyIdentity(['WAFER CHECK','NPS 1 1/2','Class 150','End WAFER']);
  await page.waitForFunction(()=>document.querySelector('#inspector-body [data-fact-path="dimensions.boltLengthMm"]'));
