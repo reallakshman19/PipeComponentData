@@ -18,7 +18,7 @@ async function validateReportsButton(page,viewport){
  await page.waitForFunction(old=>Number(document.querySelector('[data-validation-summary]')?.dataset.validationRun)>old,previous,{timeout:60000});
  assert.equal(await summary.getAttribute('data-validation-status'),'PASSED');
  assert.match(await summary.textContent(),/12 physical configurations.*288\/288 signed reaction checks/);
- const detail=page.locator('[data-benchmark-detail="B10"]');await detail.locator('summary').click();
+ const detail=page.locator('[data-benchmark-detail="B10"]');await detail.locator(':scope > summary').click();
  assert.match(await detail.textContent(),/Closed-end pressure thrust/);
  assert.equal(await detail.locator('[data-benchmark-assertion="SIGNED_REACTION"]').count(),18);
  const pending=page.waitForEvent('download',{timeout:30000});await page.locator('#rep-dl-json').click();const d=await pending,p=path.join(work,'S06-validation-'+viewport+'.json');await d.saveAs(p);
