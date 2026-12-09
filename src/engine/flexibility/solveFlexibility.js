@@ -5,8 +5,8 @@
 import {add,sub,scale,dot,cross,norm,zeros,matrix,finite} from './vector.js';
 import {physicalPath,physicalSection,sectionWrench,complianceDot,distributedWrench} from './physicalMember.js';
 const AXES=["x","y","z","rx","ry","rz"];
-const G=[[0.09501250983763744,0.1894506104550685],[0.2816035507792589,0.1826034150449236],[0.4580167776572274,0.16915651939500254],[0.6178762444026438,0.14959598881657674],[0.755404408355003,0.12462897125553388],[0.8656312023878318,0.09515851168249279],[0.9445750230732326,0.06225352393864789],[0.9894009349916499,0.027152459411754096]];
-function quadrature(L,fn){for(const [x,w] of G)for(const sign of [-1,1])fn(L*(1+sign*x)/2,L*w/2);}
+import {quadrature,memberRecord,memberIncrement} from './recovery.js';
+import {solveRootedForest} from './rootedForest.js';
 
 function eliminate(B,d,tol){
  const m=B.length,n=B[0]?.length??0,A=B.map((row,i)=>[...row,d[i]]),T=matrix(m,m),piv=[];
@@ -116,30 +116,30 @@ export function solveFlexibility(project,options={}){
  try{
   const tol=options.relativeTolerance??1e-10;
   if(!Number.isFinite(tol)||tol<=0||tol>=1)throw Error("Invalid relative tolerance");
-  const c=compileProject(project,tol),{B,d}=equilibrium(c),e=eliminate(B,d,tol);
+  const c=compileProject(project,tol);
+  if(options.algorithm!=='DENSE_FORCE_METHOD'){const tree=solveRootedForest(c,tol);if(tree)return tree;}
+  const {B,d}=equilibrium(c),e=eliminate(B,d,tol);
   if(e.inconsistent)return unavailable("Applied loads cannot be equilibrated by physical supports",{equilibriumRank:e.rank});
   if(e.rank<B.length)return unavailable("Mechanism or unconstrained rigid-body motion; no unique displacement",{equilibriumRank:e.rank});
   const {H,g}=complementary(c,e.particular,e.basis),r=solvePositive(H,scale(g,-1),tol);
   if(r===null)return unavailable("Redundant system has non-unique forces or zero flexibility",{equilibriumRank:e.rank});
   let x=e.particular.slice();r.forEach((v,i)=>{x=add(x,scale(e.basis[i],v));});
-  const pivotBasis=e.piv.map(j=>{const v=zeros(x.length);v[j]=1;return v;});
-  const grad=complementary(c,x,pivotBasis,true).g,u=zeros(B.length);
+  const fullGrad=zeros(x.length);for(const el of c.members){const inc=memberIncrement(el,wrenchFrom(x,el.i,c.Lref));fullGrad.splice(6*el.i,6,...inc.forceGradient,...scale(inc.rotation,c.Lref));}
+  c.supports.forEach((s,j)=>{const i=c.members.length*6+j,f=s.d<3?1:c.Lref;fullGrad[i]=f*((s.stiffness===undefined?0:x[i]*f/s.stiffness)-s.value);});
+  const grad=e.piv.map(j=>fullGrad[j]),u=zeros(B.length);
   for(let j=0;j<u.length;j++)for(let i=0;i<e.piv.length;i++)u[j]-=e.T[i][j]*grad[i];
   const nodeResults=Object.create(null),memberResults=Object.create(null);
   c.nodes.forEach((n,i)=>{nodeResults[n.id]={pointMm:n.xyz,displacement:u.slice(6*i,6*i+3),rotation:scale(u.slice(6*i+3,6*i+6),1/c.Lref),reaction:zeros(6)};});
   c.supports.forEach((s,j)=>{nodeResults[s.id].reaction[s.d]=x[c.members.length*6+j]*(s.d<3?1:c.Lref);});
   for(const el of c.members){
-   const {m,i,path,q,a,points,variation}=el,w=wrenchFrom(x,i,c.Lref),positions=[...new Set([0,path.L/2,path.L,...points.map(p=>p.stationMm)])].sort((a,b)=>a-b),stations=positions.flatMap(s=>(points.some(p=>p.stationMm===s)?['LEFT','RIGHT']:['RIGHT']).map(side=>{
-    const v=sectionWrench(path,q,a,w,s,points,variation,side),t=path.tangent(s),axial=dot(v.slice(0,3),t),torsion=dot(v.slice(3),t),bending=norm(sub(v.slice(3),scale(t,torsion))),prop=m.rigid===true?null:physicalSection(m,s/path.L);
-    return {stationMm:s,side,forceN:v.slice(0,3),momentNmm:v.slice(3),axialN:axial,torsionNmm:torsion,bendingNmm:bending,nominalAxialMPa:prop?axial/prop.A:null,nominalBendingMPa:prop?.OD?bending*prop.OD/(2*prop.I):null};
-   }));
-   memberResults[m.id]={lengthMm:path.L,stations};
+   const {m,i}=el,w=wrenchFrom(x,i,c.Lref);
+   memberResults[m.id]=memberRecord(el,w,nodeResults[c.nodes[el.ai].id],tol);
    if(m.arc&&!Number.isFinite(m.bendFlexibility))warnings.push(m.id+": geometric bend only; no sourced flexibility factor");
   }
   const residual=B.map((row,i)=>dot(row,x)-d[i]);
   const maxResidual=Math.max(...residual.map(Math.abs)),loadScale=Math.max(1,...d.map(Math.abs),...x.map(Math.abs));
   if(maxResidual>tol*loadScale*100)warnings.push("Equilibrium residual exceeds numerical target");
   const compatibility=complementary(c,x,e.basis,true).g;
-  return {methodId,status:"CALCULATED",warnings,results:{nodeResults,memberResults,diagnostics:{rank:e.rank,redundants:r.length,physicalMembers:c.members.length,equilibriumResidualScaledN:maxResidual,relativeEquilibriumResidual:maxResidual/loadScale,compatibilityResidualScaledMm:Math.max(0,...compatibility.map(Math.abs)),relativeTolerance:tol,quadrature:"GAUSS_16",lengthScaleMm:c.Lref}}};
+  return {methodId,status:"CALCULATED",warnings,results:{nodeResults,memberResults,diagnostics:{algorithm:'DENSE_FORCE_METHOD',rank:e.rank,redundants:r.length,physicalMembers:c.members.length,equilibriumResidualScaledN:maxResidual,relativeEquilibriumResidual:maxResidual/loadScale,compatibilityResidualScaledMm:Math.max(0,...compatibility.map(Math.abs)),relativeTolerance:tol,quadrature:"GAUSS_16",lengthScaleMm:c.Lref}}};
  }catch(error){return unavailable(error.message);}
 }
