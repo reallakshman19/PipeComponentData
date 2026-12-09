@@ -27,7 +27,7 @@ let windowState = { rowsRef: null, showAll: false, limit: DEFAULT_ROW_WINDOW };
 
 export function renderPipeSpecTablePanel(state, actions, prefs, helpers) {
   const family = helpers.currentFamily(state);
-  const allFields = tableFields(family);
+  const allFields = tableFields(family,state.filters?.subtype);
   const fields = prefs.showAllColumns ? allFields : allFields.slice(0, PRIMARY_COLUMN_COUNT);
   const rows = state.rows ?? [];
   if (windowState.rowsRef !== rows) windowState = { rowsRef: rows, showAll: false, limit: DEFAULT_ROW_WINDOW };
@@ -116,8 +116,16 @@ export function prettyType(value) {
   return String(value ?? '').replaceAll('_', ' ');
 }
 
-function tableFields(family) {
-  return TABLE_COLUMNS[family?.family] ?? [...new Set([...(family?.keyFields ?? ['componentType', 'subtype', 'nps', 'dn']), 'dataStatus', 'source'])].slice(0, 9);
+const SOURCE_SUBTYPE_COLUMNS={
+ SWAGE_NIPPLE:['subtype','npsDn','schedule','overallLength','largeOd','smallOd','largeWall','smallWall','weight','source','dataStatus'],
+ NIPPLE:['subtype','npsDn','schedule','closedLength','shortLength','massPerLength','minLongLength','maxLongLength','source','dataStatus'],
+ PADDLE_BLANK:['subtype','npsDn','classRating','thickness','weight','sourceCenterSpacing','webWidth','webThickness','source','dataStatus'],
+ PADDLE_SPACER:['subtype','npsDn','classRating','thickness','weight','sourceCenterSpacing','webWidth','webThickness','source','dataStatus'],
+ LATROLET:['oletType','npsDn','schedule','branchHeight','od','weight','hole','source','dataStatus'],
+ ELBOLET:['oletType','npsDn','schedule','branchHeight','od','weight','hole','source','dataStatus']
+};
+function tableFields(family,subtype) {
+  return SOURCE_SUBTYPE_COLUMNS[subtype] ?? TABLE_COLUMNS[family?.family] ?? [...new Set([...(family?.keyFields ?? ['componentType', 'subtype', 'nps', 'dn']), 'dataStatus', 'source'])].slice(0, 9);
 }
 
 function rowHtml(row, fields, selectedId) {
@@ -159,15 +167,19 @@ function cellValue(row, field) {
 }
 
 const dimKeys={
+ overallLength:['overallLengthMm'],largeOd:['largeEndOdMm'],smallOd:['smallEndOdMm'],largeWall:['largeWallMm'],smallWall:['smallWallMm'],
+ closedLength:['closedLengthMm'],shortLength:['shortLengthMm'],minLongLength:['minLongLengthMm'],maxLongLength:['maxLongLengthMm'],
+ sourceCenterSpacing:['sourceCenterSpacingMm'],webWidth:['webWidthMm'],webThickness:['webThicknessMm'],branchHeight:['heightAMm'],hole:['holeMm'],
  height:['heightMm','overallHeightMm'],od:['odMm','outerDiaMm'],flangeOd:['flangeOdMm','flangeOuterDiameterMm','outerDiaMm'],
  outerDia:['outerDiaMm','outerDiameterMm','odMm'],innerDia:['innerDiaMm','innerDiameterMm','idMm'],
  thickness:['thicknessMm','wallMm','flangeThicknessMm','blindThicknessMm','blindThickMm','lineBlankThicknessMm'],
  centerToEnd:['centerToEndMm','ctrToEndMm'],developedLength:['developedLengthMm','devLenMm'],
 };
-const PROPERTY_FIELDS=new Set(['f2f','weight',...Object.keys(dimKeys)]);
+const PROPERTY_FIELDS=new Set(['f2f','weight','massPerLength',...Object.keys(dimKeys)]);
 export function tablePropertyFact(row,field) {
  if(field==='f2f')return activeFaceToFaceFact(row);
  if(field==='weight')return primaryWeightFact(row);
+ if(field==='massPerLength')return factFromPaths(row,['weightKgPerM','weights.weightKgPerM']);
  const keys=dimKeys[field];
  if(!keys)return null;
  const fact=factFromPaths(row,keys.flatMap(k=>[k,'dimensions.'+k]));
@@ -179,7 +191,7 @@ function fieldLabel(field) {
   return ({
     valveType: 'Type', endFacing: 'End / Face', npsDn: 'NPS / DN', f2f: 'F2F', od: 'OD', flangeOd: 'O.D.',
     centerToEnd: 'C-E', developedLength: 'Dev. Len', largeNps: 'Large NPS', smallNps: 'Small NPS', branchNps: 'Branch NPS',
-    dataStatus: 'Status', schedule: 'Schedule / Rating', endType:'End',
+    dataStatus: 'Status', schedule: 'Schedule / Rating', endType:'End', overallLength:'End to end',massPerLength:'kg/m',largeOd:'Large OD',smallOd:'Small OD',largeWall:'Large wall',smallWall:'Small wall',sourceCenterSpacing:'Source CRS',
   }[field]) ?? prettyType(field);
 }
 function infoBadge(text) {

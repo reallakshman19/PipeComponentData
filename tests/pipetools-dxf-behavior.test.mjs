@@ -89,7 +89,7 @@ test('R02: all 35 normalized packs retain exact source values, units and unavail
     assert.equal(unique.size,family.rowCount);
     catalog.push(...normalizeRows([...unique.values()]));
   }
-  assert.equal(catalog.length,10741);
+  assert.equal(catalog.length,11558);
   let total=0,unavailable=0;
   for(const row of catalog){
     const facts=componentPropertyFacts(row);

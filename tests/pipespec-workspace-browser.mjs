@@ -70,6 +70,12 @@ try{
  await search('HALF COUPLING',60);
  await search('SPECTACLE BLIND',222);
  await search('FITTING BW',3898);
+ await search('SWAGE NIPPLE',508);
+ await search('FITTING NIPPLE',60);
+ await search('PADDLE BLANK',110);
+ await search('PADDLE SPACER',110);
+ await search('LATROLET',22);
+ await search('ELBOLET 6000#',7);
  await search('GATE 8" FL 300#',1);
  // Source-backed property paths agree across the real table, inspector, dock and native drawing.
  await search('GATE 1/2" FL 300#',1);
@@ -115,7 +121,7 @@ try{
    await page.locator('select[data-group="nps"]').selectOption('0+1/2x0+1/4');
    await page.waitForFunction(()=>document.querySelectorAll('#table-frame tr[data-row-id]').length>0&&document.querySelector('#table-count')?.textContent.includes('rows'));
    await page.locator('[data-clear-filters]').click();
-   await page.waitForFunction(()=>document.querySelector('#table-count')?.textContent.startsWith('160/4384'));
+   await page.waitForFunction(()=>document.querySelector('#table-count')?.textContent.startsWith('160/4952'));
   }
   if(family==='VALVE'){
    await page.locator('[data-group="subtype"][data-card="BUTTERFLY_LUG"]').click();

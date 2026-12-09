@@ -137,6 +137,7 @@ export function hasPipeSpecSvgSupport(row = {}) {
   if (ct === 'FLANGE') return FLANGES.has(upper(row, 'WN', 'subtype', 'flangeType', 'type'));
   if (ct === 'GASKET') return GASKETS.has(subtype(row));
   if (ct === 'VALVE') return upper(row, 'GATE', 'valveType', 'subtype', 'type') === 'GATE';
+  if (ct === 'LINE_BLANK') return subtype(row)==='FIGURE_8_BLANK';
   return true;
 }
 

@@ -30,8 +30,9 @@ export const COMPONENT_CATALOG = Object.freeze([
       'data/normalized/flanges.json',
     ],
   },
-  { key: 'FITTING', label: 'Fittings', urls: ['data/normalized/fittings.json'] },
+  { key: 'FITTING', label: 'Fittings', urls: ['data/normalized/fittings-forged-expanded.json','data/normalized/fittings-swage-nipple-expanded.json','data/normalized/fittings.json'] },
   { key: 'GASKET', label: 'Gaskets', urls: ['data/normalized/gaskets.json'] },
+  { key: 'LINE_BLANK', label: 'Line Blanks', urls:['data/normalized/lineblanks-expanded.json','data/normalized/lineblanks-paddle-expanded.json'] },
   { key: 'SUPPORT', label: 'Supports', urls: ['data/normalized/supports.json'] },
   {
     key: 'REDUCER', label: 'Reducers', urls: [
@@ -43,6 +44,7 @@ export const COMPONENT_CATALOG = Object.freeze([
   },
   {
     key: 'OLET', label: 'Olets', urls: [
+      'data/normalized/olets-branch-expanded.json',
       'data/normalized/olets-elbolet.json',
       'data/normalized/olets-sockolet.json',
       'data/normalized/olets-thredolet.json',

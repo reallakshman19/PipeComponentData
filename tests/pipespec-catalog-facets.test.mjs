@@ -52,6 +52,7 @@ test('CF01 actual BW records and search are reachable; forged ends remain distin
   assert.equal(filterPipeSpecRows(fittings,{endType:'SW'}).length,252);
   assert.equal(filterPipeSpecRows(fittings,{endType:'THREADED'}).length,234);
   assert.equal(catalogFacet(fittings,{},'endType').reduce((n,x)=>n+x.count,0),4384);
+  assert.equal(fittings.filter(r=>catalogEnd(r)==null).length,568);
   // Do not infer BW for unrelated standards or override explicit connections.
   assert.equal(catalogEnd({componentType:'FITTING',standard:'ASME B16.11'}),null);
   assert.equal(catalogEnd({componentType:'VALVE',standard:'ASME B16.9'}),null);
@@ -88,6 +89,6 @@ test('GF02 wall schedule and forged pressure rating have disjoint facets',()=>{
   assert.equal(rated.length,486);
   assert.ok(rated.every(r=>catalogSchedule(r)==null));
   assert.equal(catalogFacet(fittings,{},'pressureRating').reduce((n,x)=>n+x.count,0),486);
-  assert.equal(catalogFacet(fittings,{},'schedule').reduce((n,x)=>n+x.count,0),3898);
+  assert.equal(catalogFacet(fittings,{},'schedule').reduce((n,x)=>n+x.count,0),4466);
   for(const {value,count} of catalogFacet(fittings,{},'pressureRating'))assert.equal(filterPipeSpecRows(fittings,{pressureRating:value}).length,count);
 });
