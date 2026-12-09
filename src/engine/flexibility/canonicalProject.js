@@ -2,9 +2,7 @@
 import {solveFlexibility} from './solveFlexibility.js';
 import {physicalPath,physicalSection} from './physicalMember.js';
 import {add,sub,scale,cross,finite} from './vector.js';
-import {applyMemberCatalogSection} from '../props/catalogSection.js';
-import {liveCatalogMember} from '../project/catalogAuthority.js';
-import {parentMember,sliceSection,sectionBasis} from '../adapters/memberPartition.js';
+import {resolveSourceMember,applyOwnedMemberMass} from '../project/resolvedSourceMember.js';
 import {massForSegment} from '../props/sectionProps.js';
 import {resolveMemberConstitutive} from '../project/resolvedMemberProperties.js';
 import {resolveMassInputs} from '../props/massInputBasis.js';
@@ -22,14 +20,6 @@ import {physicalRange} from './physicalRange.js';
 import {settingsFor} from '../frame/caseExecution.js';
 const xyz=n=>[n.x,n.y,n.z],present=v=>v!==undefined&&v!==null&&v!=='',positive=v=>Number.isFinite(v)&&v>0;
 const unique=a=>[...new Set(a)];
-function catalogMember(source,settings,warn){
- const m=liveCatalogMember({...source,type:String(source.type??'PIPE').toUpperCase()},settings),interval=m.meta?.sourceInterval;
- const partitioned=interval&&m.meta?.useCatalogSection===true;
- const r=applyMemberCatalogSection(partitioned?parentMember(m):m,settings.componentRows??[]);
- r.warnings.forEach(v=>warn(m.id,v));
- const p=partitioned?{...r.member,meta:{...r.member.meta,sourceSection:sectionBasis(r.member)}}:r.member;
- return partitioned?sliceSection(p,...interval):p;
-}
 function mechanicalProperties(s,settings,warn){
  const resolved=resolveMemberConstitutive(s,settings),{sec,E,G}=resolved;
  [...resolved.materialWarnings,...resolved.pressureWarnings].forEach(v=>warn(s.id,v));
@@ -66,15 +56,15 @@ export function compileCanonicalFlexibility(geometry,settings={}){
  if(!finite(rawG,3)||!Number.isFinite(mf))throw Error('Invalid load factor or acceleration');
  if(settings.accelerationMmS2==null)warnings.push('Gravity convention [0,0,-9806.65] mm/s²; editable in Properties/Loads.');
  const g=scale(rawG,mf),original=source.geometry,sourceNodes=new Map(original.nodes.map(n=>[n.id,n]));
- const segments=original.segments.map(s=>catalogMember(s,settings,warn)),model={...original,segments};
+ const segments=original.segments.map(s=>{const r=resolveSourceMember(s,settings,sourceNodes);r.warnings.forEach(v=>warn(s.id,v));return r.member;}),model={...original,segments};
  const owned=resolveOwnedMasses(segments,sourceNodes,settings);warnings.push(...owned.warnings);
  const thrust=resolvePressureThrusts(settings,sourceNodes,3,model);
  warnings.push(...thrust.warnings);settings={...settings,pressureActionOwnership:pressureActionOwnership(model,thrust.records,settings)};
  const terms=partitionNodeLoadTerms(settings.nodeLoadTerms??[],sourceNodes);warnings.push(...terms.warnings);
- const nodes=original.nodes.map(n=>nodeInput(n,settings,g,thrust,terms.terms,warn)),members=[],records={};
+ const nodes=original.nodes.map(n=>nodeInput(n,settings,g,thrust,terms.terms,warn)),members=[],records={},thermal=new Map();
  for(const originalMember of segments){
-  const ownedEntry=owned.byMember.get(originalMember.id),massSource=ownedEntry.mass,m={...originalMember.meta,...ownedEntry.meta,massKg:massSource.massKg??undefined,massKgPerM:massSource.massKgPerM??undefined};
-  const s={...originalMember,meta:m},a=sourceNodes.get(s.startNodeId),b=sourceNodes.get(s.endNodeId);
+  const ownedEntry=owned.byMember.get(originalMember.id),massSource=ownedEntry.mass,s=applyOwnedMemberMass(originalMember,ownedEntry),m=s.meta;
+  const a=sourceNodes.get(s.startNodeId),b=sourceNodes.get(s.endNodeId);
   if(!a||!b)throw Error(s.id+': endpoint unavailable');
   const delta=sub(xyz(b),xyz(a)),rigid=s.type==='RIGID'||m.rigid===true,arc=m.arc?{center:m.arc.centerMm,normal:m.arc.normal,sweepRad:m.arc.sweepRad}:undefined;
   const p={id:s.id,a:a.id,b:b.id,rigid,...(arc?{arc}:{})},path=physicalPath(p,xyz(a),xyz(b),1e-8),L=path.L;
@@ -92,7 +82,7 @@ export function compileCanonicalFlexibility(geometry,settings={}){
    if(!center)warn(s.id,'Rigid COG fraction '+f+' is a configurable screening assumption.');
    const force=scale(g,total/1000);p.pointLoads=[{stationMm:L*f,forceN:force,momentNmm:cross(offset,force)}];
   }else{
-   mech=mechanicalProperties(s,settings,warn);Object.assign(p,{section:mech.section,thermalStrain:mech.thermalStrain,bendFlexibility:m.bendingFlexibility??settings.bendingFlexibility,bodyStiffness:m.componentStiffness});
+   mech=mechanicalProperties(s,settings,warn);thermal.set(s.id,mech);Object.assign(p,{section:mech.section,thermalStrain:mech.thermalStrain,bendFlexibility:m.bendingFlexibility??settings.bendingFlexibility,bodyStiffness:m.componentStiffness});
    if(m.bendFactors){const df=m.bendFactors,n=arc?.normal??m.localPlaneNormal;if(finite(n,3)&&positive(df.flexibilityInPlane)&&positive(df.flexibilityOutOfPlane))p.directionalBending={normal:n,inPlane:df.flexibilityInPlane,outOfPlane:df.flexibilityOutOfPlane};else warn(s.id,'Incomplete directional bend factors; nominal isotropic flexibility retained.');}
    if(['ELBOW','BEND','ARC'].includes(s.type)&&!arc)warn(s.id,'No actual arc geometry; source chord used as nominal screening.');
    if(['TEE','OLET'].includes(s.type)&&!m.componentStiffness)warn(s.id,'Junction local flexibility unavailable; connected centerline mechanics only.');
@@ -104,11 +94,14 @@ export function compileCanonicalFlexibility(geometry,settings={}){
   }
   massSource.warnings?.forEach(v=>warn(s.id,v));members.push(p);records[s.id]={type:s.type,lengthMm:L,material:mech?.materialBasis??null,section:mech?.section??null,pressure:mech?.pressure??null,mass:{...mass,basis:massSource.basis,source:massSource.source,catalogRowId:massSource.catalogRowId},loads:{q:p.q??[0,0,0],pointLoads:p.pointLoads??[],thermalStrain:p.thermalStrain??0}};
  }
+ const missingThermalMembers=[...thermal].filter(([,v])=>v.missingThermal).map(([id])=>id);
+ if(missingThermalMembers.length){warnings.push('Thermal loading omitted from entire mechanical-only solution; missing strain on '+missingThermalMembers.join(', '));for(const p of members){const m=thermal.get(p.id);if(!m)continue;p.thermalStrain=m.pressureStrain;records[p.id].loads.thermalStrain=m.pressureStrain;}}
+ const thermalLoadBasis=missingThermalMembers.length?'MECHANICAL_ONLY_MISSING_THERMAL':settings.thermalEnabled===false?'THERMAL_DISABLED':'THERMAL_INCLUDED';
  for(const link of settings.rigidLinks??geometry.rigidLinks??[]){if(link.enabled===false)continue;members.push({id:link.id??'rigid:'+link.masterNodeId+':'+link.slaveNodeId,a:link.masterNodeId,b:link.slaveNodeId,rigid:true});}
  if(settings.contacts?.length)warnings.push('Unilateral contact/friction not solved by this static linear method; no fictitious bearing restraints added.');
  if(geometry.junctions?.length||settings.constraints?.length)warnings.push('Explicit joint/constraint mechanics not represented; inspect resulting connectivity.');
  if(settings.wind||segments.some(s=>s.meta?.wind))warnings.push('Wind load not compiled by this method; apply explicit nodal loads.');
- return {project:{units:'N-mm-MPa',nodes,members},records,warnings:unique(warnings),pressureActions:thrust.records};
+ return {project:{units:'N-mm-MPa',nodes,members},records,warnings:unique(warnings),pressureActions:thrust.records,thermalLoadBasis,missingThermalMembers};
 }
 export function solveCanonicalFlexibility(geometry,settings={}){
  try{
@@ -123,7 +116,7 @@ export function solveCanonicalFlexibility(geometry,settings={}){
    if(record.pressure&&!m.rigid&&!m.section.end)for(const row of result.stations){const s=physicalSection(m,row.stationMm/result.lengthMm);row.pressureCombined=pressureCombinedStress({A:s.A,Z:s.I/(s.OD/2),nominalOD:s.OD},{axialN:row.axialN,torsionNmm:row.torsionNmm,bendingResultantNmm:row.bendingNmm},record.pressure);}
   }
   for(const n of compiled.project.nodes){const result=out.results.nodeResults[n.id];result.fixed=Object.entries(n.supports).filter(([,s])=>s.stiffness==null).map(([k])=>k);result.springs=DOF_KEYS.map(k=>n.supports[k]?.stiffness??0);}
-  return {...out,status:warnings.length?'PARTIAL':out.status,warnings,results:{...out.results,inputRecords:compiled.records,physicalProject:compiled.project,pressureActions:compiled.pressureActions,totalMassKg:Object.values(compiled.records).reduce((a,m)=>a+m.mass.totalKg,0)+compiled.project.nodes.reduce((a,n)=>a+n.totalMassKg,0)}};
+  return {...out,status:warnings.length?'PARTIAL':out.status,warnings,results:{...out.results,inputRecords:compiled.records,physicalProject:compiled.project,pressureActions:compiled.pressureActions,thermalLoadBasis:compiled.thermalLoadBasis,missingThermalMembers:compiled.missingThermalMembers,totalMassKg:Object.values(compiled.records).reduce((a,m)=>a+m.mass.totalKg,0)+compiled.project.nodes.reduce((a,n)=>a+n.totalMassKg,0)}};
  }catch(e){return {methodId:'PHYSICAL_FORCE_FLEXIBILITY_3D',status:'UNDEFINED',warnings:[e.message],results:{}};}
 }
 export function solveFlexibilityCases({geometry,baseSettings={},cases=[],ranges=[]}={}){

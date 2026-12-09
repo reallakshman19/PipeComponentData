@@ -39,7 +39,7 @@ test('modal axial vibration converges to fixed-free rod analytical frequency',()
  const A=Math.PI*(100**2-90**2)/4,rho=7850,E=200000,L=1000,expected=Math.sqrt(E*1e12/rho)/(4*L); // E N/mm², L mm
  const nodes=Array.from({length:9},(_,i)=>({id:'N'+i,x:L*i/8,y:0,z:0,restraint:i?'FREE':'ANCHOR',meta:i?{sketcherSupport:{restraint:{y:true,z:true,rx:true,ry:true,rz:true}}}:{}}));
  const segments=nodes.slice(1).map((n,i)=>({...pipe,id:'P'+i,startNodeId:nodes[i].id,endNodeId:n.id}));
- const r=solveSpatialFrameKernel({unit:'mm',nodes,segments},{...settings,modalAnalysis:{count:3}}).results.modal;
+ const r=solveSpatialFrameKernel({unit:'mm',nodes,segments},{...settings,densityKgM3:7850,modalAnalysis:{count:3}}).results.modal;
  assert.equal(r.status,'CALCULATED');assert.equal(r.modes.length,3);near(r.modes[0].frequencyHz,expected,.002);assert.ok(r.modes[0].residual<1e-5);
 });
 test('cantilever bending frequency converges to Euler Bernoulli closed form',()=>{
@@ -47,7 +47,7 @@ test('cantilever bending frequency converges to Euler Bernoulli closed form',()=
  const expected=1.875104068711961**2/(2*Math.PI*L**2)*Math.sqrt(E*I/(rho*A*1e-12));
  const nodes=Array.from({length:9},(_,i)=>({id:'N'+i,x:L*i/8,y:0,z:0,restraint:i?'FREE':'ANCHOR',meta:i?{sketcherSupport:{restraint:{x:true,y:true,rx:true,rz:true}}}:{}}));
  const segments=nodes.slice(1).map((n,i)=>({...pipe,id:'P'+i,startNodeId:nodes[i].id,endNodeId:n.id}));
- const r=solveSpatialFrameKernel({unit:'mm',nodes,segments},{...settings,modalAnalysis:{count:3}}).results.modal;
+ const r=solveSpatialFrameKernel({unit:'mm',nodes,segments},{...settings,densityKgM3:7850,modalAnalysis:{count:3}}).results.modal;
  assert.equal(r.status,'CALCULATED');near(r.modes[0].frequencyHz,expected,.002);assert.ok(r.modes[0].residual<1e-5);
 });
 
@@ -88,10 +88,10 @@ test('missing ordered history case retains preceding solution and does not jump 
 
 test('sparse modal subspace matches dense frequencies and scales beyond dense crossover',()=>{
  const make=n=>{const nodes=Array.from({length:n+1},(_,i)=>({id:'N'+i,x:1000*i/n,y:0,z:0,restraint:i?'FREE':'ANCHOR',meta:i?{sketcherSupport:{restraint:{x:true,y:true,rx:true,rz:true}}}:{}}));return {unit:'mm',nodes,segments:nodes.slice(1).map((v,i)=>({...pipe,id:'P'+i,startNodeId:nodes[i].id,endNodeId:v.id}))};};
- const small=make(8),dense=solveSpatialFrameKernel(small,{...settings,modalAnalysis:{algorithm:'dense',count:3}}).results.modal;
- const sparse=solveSpatialFrameKernel(small,{...settings,modalAnalysis:{algorithm:'sparse',count:3}}).results.modal;
+ const small=make(8),dense=solveSpatialFrameKernel(small,{...settings,densityKgM3:7850,modalAnalysis:{algorithm:'dense',count:3}}).results.modal;
+ const sparse=solveSpatialFrameKernel(small,{...settings,densityKgM3:7850,modalAnalysis:{algorithm:'sparse',count:3}}).results.modal;
  assert.equal(sparse.status,'CALCULATED');for(let i=0;i<3;i++)near(sparse.modes[i].frequencyHz,dense.modes[i].frequencyHz,1e-5);
- const large=solveSpatialFrameKernel(make(100),{...settings,linearSolver:'sparse',modalAnalysis:{count:2,maxDof:180}}).results.modal;
+ const large=solveSpatialFrameKernel(make(100),{...settings,densityKgM3:7850,linearSolver:'sparse',modalAnalysis:{count:2,maxDof:180}}).results.modal;
  assert.equal(large.algorithm,'SPARSE_SHIFT_INVERT_SUBSPACE');assert.equal(large.status,'CALCULATED');assert.equal(large.freeDof,200);near(large.modes[0].frequencyHz,dense.modes[0].frequencyHz,.002);
 });
 
@@ -99,7 +99,7 @@ import {spectrumAcceleration,modalCorrelation,combineModalComponents} from '../s
 test('response spectrum uses explicit interpolation, modal participation and no extrapolation',()=>{
  const nodes=[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:1000,y:0,z:0,meta:{sketcherSupport:{restraint:{y:true,z:true,rx:true,ry:true,rz:true}}}}],model={...g,nodes};
  const points=[{periodSec:0,accelerationMmS2:1000},{periodSec:1,accelerationMmS2:1000}];
- const r=solveSpatialFrameKernel(model,{...settings,modalAnalysis:{count:1},responseSpectrum:{axis:'X',method:'SRSS',points,source:'analytic constant acceleration'}});
+ const r=solveSpatialFrameKernel(model,{...settings,densityKgM3:7850,modalAnalysis:{count:1},responseSpectrum:{axis:'X',method:'SRSS',points,source:'analytic constant acceleration'}});
  const m=r.results.modal.modes[0],s=r.results.spectrum;
  assert.equal(s.status,'CALCULATED');near(s.nodeDisplacement.B[0],Math.abs(m.participation[0].factor*m.shapeScale*m.shape.B[0]*1000/m.eigenvalue));
  near(s.memberEndForce.P.absoluteLocalEndForce[6],200000*Math.PI*(100**2-90**2)/4/1000*s.nodeDisplacement.B[0]);

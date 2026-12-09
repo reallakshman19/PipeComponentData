@@ -7,12 +7,12 @@
 | PR | #31 (draft) |
 | Branch | feat/ued-r02-common-engineering |
 | Base commit | 6e9de9e3e7330028288466fd85c1d2057c077a03 |
-| Current HEAD | 9b14b59ec8c1dd130907b3611553d2a6d996bb22 + report rename |
+| Current HEAD | a3d9233 + corrective integration successor |
 | PR status | IN_PROGRESS |
 | Current stage | 3 — B1 production integration |
 | Last completed stage | 2 — PR assignment |
 | Engineering | B1 common member property resolver and applied mass policy integrated; fitting rule B2 pending |
-| Validation | New native tests registered; current head CI pending |
+| Validation | a3d9233 native B1 9/9 pass; 10 inherited density-fixture regressions; successor rerun pending |
 | Current blocker | None for coding; exact-grade source coverage remains separate |
 | Exact next action | Execute native B1 regression and confirm actual solver results; continue B2 |
 ### Handover in 60 seconds
@@ -43,3 +43,5 @@ Stage 1: baseline 6e9de9e3e7330028288466fd85c1d2057c077a03; initial findings rec
 Stage 2: PR #31 assigned; moved UED report to agents/PR31_workreport.md and restored unrelated pending report from Main byte-for-byte.
 
 Stage 3: shared resolvedMemberProperties consumed by both FEA stiffness3d and physical canonicalProject; centralized scalar pressure normalization and missing-density known-load rule in sectionProps. Numeric zero known dry contribution differentiated from unknown actual dry mass; source trace exported in both. Existing configurable CS/70F/nu=.3 screening conventions retained with visible warnings; grade source expansion later. Existing explicit numerical density benchmark now supplies its assumed density explicitly; expected value unchanged. Nine test families registered including actual two-kernel gravity checks. This is member-level common resolution, not yet an immutable whole-project snapshot: geometry/partition, thermal missing-data case policy, fitting factor resolution, rigid-body mass and archived semantics remain to reconcile. No nonlinear or merge. Native CI pending.
+
+Stage 3 follow-up: a3d9233 native logs https://github.com/reallakshman19/PipeComponentData/actions/runs/48312286579/job/148332320616 : all 9 added B1 cases passed, foundation 106/109, engineering 373/380. Ten prior benchmark failures traced to implicit steel density: explicit 7850 supplied in affected known-steel analytical/Reports fixtures only, no expected values, assertions or tolerances changed. New shared source-member normalization and owned mass application remove duplicate catalog/partition and legacy arc interpretation logic. Physical case with missing thermal strain now matches FEA mechanical-only whole-case policy, preserving pressure strain; new mixed-member benchmark. Successor native CI pending. Existing actual 25 isolated production assertions passed. Report does not assert full source grade or fitting parity; B2 remains. No nonlinear development.

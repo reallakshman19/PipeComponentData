@@ -61,8 +61,8 @@ test('Agent 26: SolverRegistry supports custom modular solver registration and b
 
 test('Agent 26: Sparse vs dense 3D FEA parity, branch routing, multi-bay rack, and zero-dup UI bridges match', () => {
   const engine = createDefaultEngine();
-  const dense = engine.runSolver('spatial-frame-3d', { geometry: SAMPLE_ORTHO_3D, settings: { linearSolver: 'dense' } });
-  const sparse = engine.runSolver('spatial-frame-3d', { geometry: SAMPLE_ORTHO_3D, settings: { linearSolver: 'sparse' } });
+  const dense = engine.runSolver('spatial-frame-3d', { geometry: SAMPLE_ORTHO_3D, settings: { linearSolver: 'dense', densityKgM3:7850 } });
+  const sparse = engine.runSolver('spatial-frame-3d', { geometry: SAMPLE_ORTHO_3D, settings: { linearSolver: 'sparse', densityKgM3:7850 } });
   assert.equal(dense.status, 'CALCULATED');
   assert.equal(sparse.status, 'CALCULATED');
   assert.ok(Math.abs(dense.results.nodeResults.A1.reaction[2] - sparse.results.nodeResults.A1.reaction[2]) < 1e-5);

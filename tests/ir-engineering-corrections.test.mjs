@@ -191,7 +191,7 @@ test('tapered reducer exact metal volume and axial compliance convergence',()=>{
   // The production force-based taper integrates compliance; create real subdivisions, not ignored legacy options.
   for(const n of [1,4,8,16]){const nodes=Array.from({length:n+1},(_,i)=>({id:i===0?'A':i===n?'B':'N'+i,x:300*i/n,y:0,z:0,restraint:i===0?'ANCHOR':'FREE',...(i===n?{meta:{loads:{x:100000}}}:{})}));
     const segments=Array.from({length:n},(_,i)=>({...g.segments[0],id:'R'+i,startNodeId:nodes[i].id,endNodeId:nodes[i+1].id,diameter:200-100*i/n,thickness:10-5*i/n,meta:{...g.segments[0].meta,outletOdMm:200-100*(i+1)/n,outletWallMm:10-5*(i+1)/n}}));
-    const r=solveSpatialFrameKernel({unit:'mm',nodes,segments},{accelerationMmS2:[0,0,0]});near(r.results.nodeResults.B.displacement[0],expected);near(r.results.totalMassKg,mass);
+    const r=solveSpatialFrameKernel({unit:'mm',nodes,segments},{accelerationMmS2:[0,0,0],densityKgM3:7850});near(r.results.nodeResults.B.displacement[0],expected);near(r.results.totalMassKg,mass);
   }
 });
 const thermalRoutingState=()=>({units:'SI',globals:{ambientTemp:(70-32)*5/9},simpHeader:{temp:(300-32)*5/9,nps:'8',sch:'40.0',mat:'Carbon steels, C ≤ 0.3%',sa:300,startRestraint:'ANCHOR',endRestraint:'ANCHOR'},

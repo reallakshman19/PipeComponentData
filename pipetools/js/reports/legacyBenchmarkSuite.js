@@ -6,7 +6,8 @@ export function legacyBenchmarkSpecs() {
     {
       id: 'BM-01-SPATIAL-EQUILIBRIUM',
       title: '3D Spatial Frame FEA: Orthogonal Loop Equilibrium & Stress Recovery',
-      run: () => engine.runSolver('spatial-frame-3d', SAMPLE_ORTHO_3D),
+      inputs: {geometry:SAMPLE_ORTHO_3D,settings:{densityKgM3:7850}},
+      run: () => engine.runSolver('spatial-frame-3d', {geometry:SAMPLE_ORTHO_3D,settings:{densityKgM3:7850}}),
       assertions: [
         { key: 'status', path: 'status', expected: 'CALCULATED' },
         { key: 'freeResidualMax <= 1e-6', extract: (r) => r.residualMetrics.freeResidualMax <= 1e-6, expected: true },

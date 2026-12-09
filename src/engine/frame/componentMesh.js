@@ -1,10 +1,8 @@
-import {liveCatalogMember} from '../project/catalogAuthority.js';
+import {resolveSourceMember,applyOwnedMemberMass} from '../project/resolvedSourceMember.js';
 import {projectPhysicalSections} from './physicalResultProjection.js';
-import { applyMemberCatalogSection } from '../props/catalogSection.js';
 import {resolveOwnedMasses} from './componentMassOwnership.js';
 import {compileStraightPhysicalMember,centerDefinition,hasExplicitCenter,sanitizePhysicalOptions} from './physicalMemberMesh.js';
 import {massForSegment} from '../props/sectionProps.js';
-import {parentMember,sliceSection,sectionBasis} from '../adapters/memberPartition.js';
 import { weldingElbowFactors,B31J_ELBOW_METHOD } from '../props/bendFactors.js';
 import { cross,dot,resolveSegmentMechanics } from './stiffness3d.js';
 const vec=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
@@ -14,24 +12,6 @@ const mul=(a,s)=>a.map(v=>v*s);
 const norm=v=>Math.hypot(...v);
 const xyz=n=>[n.x,n.y,n.z];
 const point=(id,p,meta={})=>({id,x:p[0],y:p[1],z:p[2],restraint:'FREE',meta});
-// Main stored center-only bends as minor arcs. Derive the unique oriented
-// minor-arc plane for that specific legacy contract; never override explicit arcs.
-function normalizePhysicalInput(member,a,b,warnings){
- const meta={...member.meta},legacy=meta.fittingProperties;
- if(!meta.localPlaneNormal&&meta.localZDirection)meta.localPlaneNormal=meta.localZDirection;
- if(!meta.bendFactors&&legacy&&['inPlaneFlexibility','outOfPlaneFlexibility','inPlaneSif','outOfPlaneSif'].some(k=>legacy[k]!=null)){
-  meta.bendFactors={flexibilityInPlane:legacy.inPlaneFlexibility,flexibilityOutOfPlane:legacy.outOfPlaneFlexibility,sifInPlane:legacy.inPlaneSif,sifOutOfPlane:legacy.outOfPlaneSif,source:legacy.source??null};
- }
- const arc=meta.arc;
- if(arc&&arc.normal==null&&arc.sweepRad==null&&vec(arc.centerMm)&&a&&b){
-  const u=sub(xyz(a),arc.centerMm),v=sub(xyz(b),arc.centerMm),R=norm(u),N=cross(u,v),n=norm(N);
-  if(R>0&&Math.abs(norm(v)-R)<=Math.max(1e-5,R*1e-7)&&n>1e-10*R*R){
-   meta.arc={...arc,normal:mul(N,1/n),sweepRad:Math.atan2(n,dot(u,v))};
-   warnings.push(member.id+': center-only legacy bend interpreted as the minor arc, matching Main convention.');
-  }
- }
- return {...member,meta};
-}
 export function prepareComponentMesh(geometry,settings={}){
  const nodes=(geometry.nodes??[]).map(n=>({...n,meta:{...n.meta}})),segments=[],sourceSegments=[],map={},warnings=[];
  let incompleteMass=false;
@@ -42,11 +22,7 @@ export function prepareComponentMesh(geometry,settings={}){
  const makeMember=id=>reserve(id,ids);
  const addMass=(id,m)=>{const n=byId.get(id);n.meta={...n.meta,componentPointMasses:[...(n.meta?.componentPointMasses??[]),m]};};
  const originals=(geometry.segments??[]).map(source=>{
-  const member=liveCatalogMember({...source,type:String(source.type??'PIPE').toUpperCase()},settings),interval=member.meta?.sourceInterval;
-  const resolved=applyMemberCatalogSection(interval&&member.meta?.useCatalogSection===true?parentMember(member):member,settings.componentRows??[]);
-  const parent=interval&&member.meta?.useCatalogSection===true?{...resolved.member,meta:{...resolved.member.meta,sourceSection:sectionBasis(resolved.member)}}:resolved.member;
-  const sectioned=interval&&member.meta?.useCatalogSection===true?sliceSection(parent,...interval):parent;
-  const original=normalizePhysicalInput(sectioned,byId.get(sectioned.startNodeId),byId.get(sectioned.endNodeId),warnings);
+  const resolved=resolveSourceMember(source,settings,byId),original=resolved.member;
   if(original.meta.bendFactors&&!original.meta.arc&&!original.meta.localPlaneNormal){warnings.push(original.id+': directional fitting factors retained in source but not applied without a defined bend plane; nominal section analysis retained.');original.meta={...original.meta,bendFactors:undefined};incompleteMass=true;}
   sourceSegments.push(original);warnings.push(...resolved.warnings);
   const a=byId.get(original.startNodeId),b=byId.get(original.endNodeId),safe=a&&b?sanitizePhysicalOptions(original,a,b,settings):{member:original,warnings:[],partial:false};
@@ -55,10 +31,10 @@ export function prepareComponentMesh(geometry,settings={}){
  });
  const owned=resolveOwnedMasses(originals,byId,settings);warnings.push(...owned.warnings);incompleteMass ||= owned.incomplete===true;
  for(const original of originals){
-  const {mass,meta:ownedMeta}=owned.byMember.get(original.id);
+  const entry=owned.byMember.get(original.id),{mass}=entry;
   warnings.push(...mass.warnings);
   incompleteMass ||= mass.basis==='UNAVAILABLE';
-  const s={...original,type:String(original.type??'PIPE').toUpperCase(),meta:{...original.meta,...ownedMeta,massBasis:mass.basis,massSource:mass.source,massSourceRow:mass.sourceRow??null,massWeightKey:mass.weightKey??null,catalogRowId:mass.catalogRowId,massKg:mass.massKg??undefined,massKgPerM:mass.massKgPerM??undefined}};
+  const s=applyOwnedMemberMass(original,entry);
   const meta=s.meta??{},type=String(s.type??'PIPE').toUpperCase(),a=byId.get(s.startNodeId),b=byId.get(s.endNodeId);
   if(!a||!b)throw Error('Missing endpoint for '+s.id);
   const arc=meta.arc;
