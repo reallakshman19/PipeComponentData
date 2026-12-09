@@ -81,6 +81,11 @@ jobs:
         continue-on-error: true
         timeout-minutes: 8
         run: node tests/engineering-e07-e08-browser.mjs
+      - name: Actual authored project validation Chromium diagnostic (non-gating)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 8
+        run: node tests/active-project-validation-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
