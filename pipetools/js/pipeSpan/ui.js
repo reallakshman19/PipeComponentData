@@ -48,7 +48,7 @@ export function renderPipeSpanMain(state, actionOrSvg, maybeSvg) {
   if (inspectorEl) inspectorEl.innerHTML = '<p>Formula trace is available in Calculation Report.</p>';
   if (!target) return;
   const theme = state.settings?.theme ?? 'dark';
-  const viewState={...state,pipeCatalogRows:assets.pipeRows,spanComponentRows:assets.componentRows};
+  const viewState={...state,pipeCatalogRows:assets.pipeRows,spanComponentRows:assets.componentRows,livePipeCatalogRows:state.pipeCatalogRows??[]};
   const regions=renderContinuousSpanRegions(viewState,result,analysis);
   let caseCache;
   const getCases=()=>caseCache??(caseCache=compareGravityCases(state.spanInput,assets,analysis,true));

@@ -24,7 +24,7 @@ function resultsHtml(results){
 }
 export function renderBatchPanel(view){
  const s=view.batchSettings??{};
- return '<details class="span-batch-sizing"><summary>Batch catalogue sizing — three cases</summary><p class="span-small">One row per NPS,schedule,service[,custom density kg/m³]. Uses the current material, insulation and sizing limits; not a copy of the continuous support model.</p><label>Geometry source '+select('span-batch-source',[['','Select'],['DB','PipeSpec database'],['LEGACY','Legacy reference']],s.source??'')+'</label><label>Rows<textarea id="span-batch-rows" rows="4" placeholder="8,40,WATER&#10;10,40,CUSTOM,850">'+esc(s.rows??'')+'</textarea></label><div class="span-region-head"><button type="button" id="span-batch-run">Assess rows</button><button type="button" id="span-batch-cancel" disabled>Cancel</button><button type="button" id="span-batch-download" disabled>Export batch JSON</button></div><output id="span-batch-status" role="status"></output><div id="span-batch-results"></div></details>';
+ return '<details class="span-batch-sizing"><summary>Batch catalogue sizing — three cases</summary><p class="span-small">One row per NPS,schedule,service[,custom density kg/m³]. Uses the current material, insulation and sizing limits; not a copy of the continuous support model.</p><label>Geometry source '+select('span-batch-source',[['','Select'],['DB','Live PipeSpec database'],['LEGACY','Legacy reference']],s.source??'')+'</label><label>Rows<textarea id="span-batch-rows" rows="4" placeholder="8,40,WATER&#10;10,40,CUSTOM,850">'+esc(s.rows??'')+'</textarea></label><div class="span-region-head"><button type="button" id="span-batch-run">Assess rows</button><button type="button" id="span-batch-cancel" disabled>Cancel</button><button type="button" id="span-batch-download" disabled>Export batch JSON</button></div><output id="span-batch-status" role="status"></output><div id="span-batch-results"></div></details>';
 }
 export function bindDesignPanels(host,state,view,analysis,assets,actions){
  const $=s=>host.querySelector(s),all=s=>[...host.querySelectorAll(s)],panel=$('#span-mode-optimize');
@@ -50,7 +50,7 @@ export function bindDesignPanels(host,state,view,analysis,assets,actions){
   }catch(e){status.textContent=e.message;}
   finally{running=false;run.disabled=false;cancel.disabled=true;}
  });
- exporter.addEventListener('click',()=>download('pipe-span-alternatives.json',{settings:usedSettings,input,results:rankSupportDesigns(results,usedSettings.objective)}));
+ exporter.addEventListener('click',()=>download('pipe-span-alternatives.json',{settings:usedSettings,input,assets,results:rankSupportDesigns(results,usedSettings.objective)}));
  const batch=$('.span-batch-sizing'),bs=$('#span-batch-status'),br=$('#span-batch-run'),bc=$('#span-batch-cancel'),bd=$('#span-batch-download'),bo=$('#span-batch-results');
  if(!batch)return;
  let stopBatch=false,busy=false,rows=[],sourceUsed='',batchInvalidated=false;
@@ -60,7 +60,7 @@ export function bindDesignPanels(host,state,view,analysis,assets,actions){
  br.addEventListener('click',async()=>{
   if(busy)return;busy=true;stopBatch=false;batchInvalidated=false;br.disabled=true;bc.disabled=false;bd.disabled=true;rows=[];bo.innerHTML='';
   try{const config=batchConfig();view.batchSettings=config;sourceUsed=config.source;const entries=parseBatchRows(config.rows);
-   for(const row of entries){if(stopBatch||!batch.isConnected)break;rows.push(assessBatchRow(input,assets,row,config.source));bs.textContent='Assessed '+rows.length+' / '+entries.length+' rows';await pause();}
+   for(const row of entries){if(stopBatch||!batch.isConnected)break;rows.push(assessBatchRow(input,config.source==='DB'?{...assets,pipeRows:state.pipeCatalogRows??[]}:assets,row,config.source));bs.textContent='Assessed '+rows.length+' / '+entries.length+' rows';await pause();}
    if(!batch.isConnected||batchInvalidated)return;
    bo.innerHTML=table(['Input','OPE m','TEST m','EMPTY m','Governing m','Case','Status'],rows.map(r=>tr([esc(r.raw),...['OPERATING','HYDROTEST','EMPTY'].map(n=>fmt(r.cases.find(c=>c.name===n)?.spacingM)),fmt(r.governing?.spacingM),esc(r.governing?.name??'—'),esc(r.status)+(r.warnings.length?'<details><summary>Notes</summary>'+r.warnings.map(w=>'<p>'+esc(w)+'</p>').join('')+'</details>':'')])));
    bs.textContent=(stopBatch?'Stopped. ':'Complete. ')+rows.length+' rows evaluated.';bd.disabled=!rows.length;

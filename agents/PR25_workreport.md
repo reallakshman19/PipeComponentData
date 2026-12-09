@@ -86,3 +86,6 @@ Owner authorized PS-E02. Preserve current linear kernels; finite explicit candid
 | ISS-022 | High | Existing plot still uses midpoint Z on tapers: use actual stress recovery and governing markers |
 | IMP-023 | High | Line-owned rack study exchange and explicit temperature conversion/source snapshot |
 | IMP-024 | Medium | Multi-row three-case catalogue sizing |
+
+### PS-E02 implementation
+988646dc finite candidate search and batch sizing, 5469bd67 actual Optimize and batch UI plus taper stress plotting, cedff5dd governing single-SVG marker and study exchange, 67261e43 rack line study UI and reopen. Candidate constraints explicit, special supports protected, three cases per alternative, baseline retained, no automatic apply, undo through existing support history. Case-specific reaction snapshot returned to rack line, not auto-assigned to transverse frame. Source staleness detects line property changes, not external DB changes. Batch DB explicitly uses live catalogue. Added 10 native tests including at least 30 candidate case evaluations, independent closed-form simply supported baseline, protected support and partial results, taper plot parity, actual rack and batch roundtrip browser. Final native CI pending; no merge.

@@ -84,9 +84,9 @@ export function bindContinuousSpanEvents(host, state, actions, analysis=null) {
     if (!id) { actions.updateSpanInput({ linkedSectionLineId: '',rackLineSource:null }); return; }
     const line = (state.sectionDesigner?.lines || []).find((l) => l.id === id);
     if (!line) return;
-    actions.updateSpanInput(mapSectionLineToSpanPatch(line,state.sectionDesigner?.globalSettings,{pipeRows:state.pipeCatalogRows??[]}));
+    actions.updateSpanInput(mapSectionLineToSpanPatch(line,state.sectionDesigner?.globalSettings,{pipeRows:state.livePipeCatalogRows??state.pipeCatalogRows??[]}));
   });
-  host.querySelector('#span-section-refresh')?.addEventListener('click',()=>{const line=(state.sectionDesigner?.lines??[]).find(l=>l.id===state.spanInput.linkedSectionLineId);if(line)actions.updateSpanInput(mapSectionLineToSpanPatch(line,state.sectionDesigner.globalSettings,{pipeRows:state.pipeCatalogRows??[]}));});
+  host.querySelector('#span-section-refresh')?.addEventListener('click',()=>{const line=(state.sectionDesigner?.lines??[]).find(l=>l.id===state.spanInput.linkedSectionLineId);if(line)actions.updateSpanInput(mapSectionLineToSpanPatch(line,state.sectionDesigner.globalSettings,{pipeRows:state.livePipeCatalogRows??state.pipeCatalogRows??[]}));});
   host.querySelector('#span-cont-csv')?.addEventListener('change', (e) => {
     const m=analysis?.model,inp=state.spanInput;if(!m)return;
     const explicit=inp.supportLayoutMode==='EXPLICIT'||m.supportPositionsCsv.trim();
