@@ -26,10 +26,15 @@ export function motionFromEnd(el,w,end){
  const inc=memberIncrement(el,w),rotation=sub(end.rotation,inc.rotation);
  return {rotation,displacement:sub(end.displacement,add(cross(rotation,el.path.point(el.path.L)),inc.translation))};
 }
-export function stationAt(el,w,start,s,side='RIGHT'){
+export function sectionAt(el,w,s,side='RIGHT'){
  const {path,m,q,a,points,variation}=el,v=sectionWrench(path,q,a,w,s,points,variation,side),t=path.tangent(s),axial=dot(v.slice(0,3),t),torsion=dot(v.slice(3),t),bending=norm(sub(v.slice(3),scale(t,torsion))),prop=m.rigid===true?null:physicalSection(m,s/path.L);
  const plane=m.directionalBending?.normal??m.arc?.normal??(Math.abs(t[2])<.95?[0,0,1]:[0,1,0]),proj=sub(plane,scale(t,dot(plane,t))),z=norm(proj)>1e-12?scale(proj,1/norm(proj)):scale(cross(t,[1,0,0]),1/norm(cross(t,[1,0,0]))),y=cross(z,t);
- return {stationMm:s,side,...motionFromStart(el,w,start,s),localAxes:[t,y,z],forceN:v.slice(0,3),momentNmm:v.slice(3),axialN:axial,shearYN:dot(v.slice(0,3),y),shearZN:dot(v.slice(0,3),z),torsionNmm:torsion,bendingYNmm:dot(v.slice(3),y),bendingZNmm:dot(v.slice(3),z),bendingNmm:bending,nominalAxialMPa:prop?axial/prop.A:null,nominalBendingMPa:prop?.OD?bending*prop.OD/(2*prop.I):null,nominalEquivalentStressMPa:prop?.OD?Math.hypot(Math.abs(axial/prop.A)+bending*prop.OD/(2*prop.I),Math.sqrt(3)*torsion*prop.OD/(2*prop.J)):null};
+ return {stationMm:s,side,localAxes:[t,y,z],forceN:v.slice(0,3),momentNmm:v.slice(3),axialN:axial,shearYN:dot(v.slice(0,3),y),shearZN:dot(v.slice(0,3),z),torsionNmm:torsion,bendingYNmm:dot(v.slice(3),y),bendingZNmm:dot(v.slice(3),z),bendingNmm:bending,nominalAxialMPa:prop?axial/prop.A:null,nominalBendingMPa:prop?.OD?bending*prop.OD/(2*prop.I):null,nominalEquivalentStressMPa:prop?.OD?Math.hypot(Math.abs(axial/prop.A)+bending*prop.OD/(2*prop.I),Math.sqrt(3)*torsion*prop.OD/(2*prop.J)):null};
+}
+export function stationAt(el,w,start,s,side='RIGHT'){return {...sectionAt(el,w,s,side),...motionFromStart(el,w,start,s)};}
+export function physicalRecoveryBasis(record){
+ const b=record?.recovery;if(!b)return null;const m=b.member,path=physicalPath(m,b.a,b.b,b.tolerance);
+ return {el:{m,path,a:b.a,q:m.q??zeros(3),strain:m.thermalStrain??0,points:m.pointLoads??[],variation:m.qVariation},w:b.wrench,start:b.start};
 }
 // Plain serializable recovery basis works after worker transfer / JSON export.
 export function recoverPhysicalStation(record,s,side='RIGHT'){
