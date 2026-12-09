@@ -1,0 +1,2382 @@
+{
+  "schema": "pipespec-db-b2-layout/v1",
+  "group": 5,
+  "entries": [
+    {
+      "path": "docs/Pipedata/Database/Vlfl/VLV5400.csv",
+      "status": "NO_NUMERIC_COMPONENT_DATA",
+      "reason": "Class 400 source contains no positive engineering facts; VLV1/2 headings also disagree with sibling code identity.",
+      "headers": [
+        "NPS",
+        "DN",
+        "RF-F/F",
+        "RTJ-F/F",
+        "BW-F/F",
+        "N/A",
+        "Height",
+        "N/A",
+        "N/A",
+        "BW F/F Short Pattern",
+        "RF/RTJ KG",
+        "BW KG",
+        "RTJ Addition",
+        "RTJ Gap"
+      ],
+      "rows": 26,
+      "positiveRows": 0,
+      "columns": [
+        {
+          "column": 1,
+          "header": "NPS",
+          "numeric": 21,
+          "positive": 21,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 5,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "DN",
+          "numeric": 26,
+          "positive": 26,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "RF-F/F",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 26,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "RTJ-F/F",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 26,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "BW-F/F",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 26,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "N/A",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 26,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "Height",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 26,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "N/A",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 26,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "N/A",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 26,
+          "blank": 0
+        },
+        {
+          "column": 10,
+          "header": "BW F/F Short Pattern",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 26,
+          "blank": 0
+        },
+        {
+          "column": 11,
+          "header": "RF/RTJ KG",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 26,
+          "blank": 0
+        },
+        {
+          "column": 12,
+          "header": "BW KG",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 26,
+          "blank": 0
+        },
+        {
+          "column": 13,
+          "header": "RTJ Addition",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 26,
+          "blank": 0
+        },
+        {
+          "column": 14,
+          "header": "RTJ Gap",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 26,
+          "blank": 0
+        }
+      ],
+      "examples": []
+    },
+    {
+      "path": "docs/Pipedata/Database/Vlfl/VLV6400.csv",
+      "status": "NO_NUMERIC_COMPONENT_DATA",
+      "reason": "Class 400 source contains no positive engineering facts; VLV1/2 headings also disagree with sibling code identity.",
+      "headers": [
+        "Wafer Check",
+        "Wafer Check NB mm",
+        "od",
+        "Face to Face",
+        "nim mating flg bore",
+        "id",
+        "no of bolts",
+        "bolt len",
+        "spa",
+        "bolt dia M",
+        "bolt dia",
+        "Weight Kg",
+        "VIEW LOOKING UPSTREAM",
+        "SECTION PLAN"
+      ],
+      "rows": 23,
+      "positiveRows": 0,
+      "columns": [
+        {
+          "column": 1,
+          "header": "Wafer Check",
+          "numeric": 17,
+          "positive": 17,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "Wafer Check NB mm",
+          "numeric": 23,
+          "positive": 23,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "od",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 23,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "Face to Face",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 23,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "nim mating flg bore",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 23,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "id",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 23,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "no of bolts",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 23,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "bolt len",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 23,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "spa",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 23,
+          "blank": 0
+        },
+        {
+          "column": 10,
+          "header": "bolt dia M",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 23,
+          "blank": 0
+        },
+        {
+          "column": 11,
+          "header": "bolt dia",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 23,
+          "blank": 0
+        },
+        {
+          "column": 12,
+          "header": "Weight Kg",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 23,
+          "blank": 0
+        },
+        {
+          "column": 13,
+          "header": "VIEW LOOKING UPSTREAM",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 23,
+          "blank": 0
+        },
+        {
+          "column": 14,
+          "header": "SECTION PLAN",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 23,
+          "blank": 0
+        }
+      ],
+      "examples": []
+    },
+    {
+      "path": "docs/Pipedata/Database/Vlfl/Vlfl9.csv",
+      "status": "REFERENCE_CLASS_UNSPECIFIED",
+      "reason": "Control valve header is explicit but no pressure class is established; do not borrow Class 150 by filename or matching size.",
+      "headers": [
+        "Control Valve NB inches",
+        "Control Valve NB mm",
+        "RF Face to Face",
+        "RTJ Face to Face",
+        "Height",
+        "Diaphram Diameter",
+        "Side HW Standout",
+        "Side HW Diameter",
+        "N/A",
+        "N/A",
+        "weight RF/RTJ",
+        "weight BW"
+      ],
+      "rows": 11,
+      "positiveRows": 9,
+      "columns": [
+        {
+          "column": 1,
+          "header": "Control Valve NB inches",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 4,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "Control Valve NB mm",
+          "numeric": 9,
+          "positive": 9,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "RF Face to Face",
+          "numeric": 9,
+          "positive": 9,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "RTJ Face to Face",
+          "numeric": 9,
+          "positive": 9,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "Height",
+          "numeric": 9,
+          "positive": 9,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "Diaphram Diameter",
+          "numeric": 9,
+          "positive": 9,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "Side HW Standout",
+          "numeric": 9,
+          "positive": 9,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "Side HW Diameter",
+          "numeric": 9,
+          "positive": 9,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "N/A",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 11,
+          "blank": 0
+        },
+        {
+          "column": 10,
+          "header": "N/A",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 11,
+          "blank": 0
+        },
+        {
+          "column": 11,
+          "header": "weight RF/RTJ",
+          "numeric": 9,
+          "positive": 9,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 12,
+          "header": "weight BW",
+          "numeric": 9,
+          "positive": 9,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "1",
+            "25",
+            "254",
+            "266.7",
+            "1025.525",
+            "333.375",
+            "284.1625",
+            "304.8",
+            "N/A",
+            "N/A",
+            "23.6",
+            "18"
+          ]
+        },
+        {
+          "sourceRowNumber": 6,
+          "cells": [
+            "1+1/2",
+            "40",
+            "542.925",
+            "552.45",
+            "1473.2",
+            "473.075",
+            "378.61875",
+            "357.98125",
+            "N/A",
+            "N/A",
+            "170.5",
+            "136"
+          ]
+        },
+        {
+          "sourceRowNumber": 7,
+          "cells": [
+            "2",
+            "50",
+            "254",
+            "266.7",
+            "1025.525",
+            "333.375",
+            "284.1625",
+            "304.8",
+            "N/A",
+            "N/A",
+            "23.6",
+            "18"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Vlsc/Vlsc1_1500.csv",
+      "status": "SMALL_BORE_VALVE_IDENTITY_REVIEW",
+      "reason": "Connection family and source class code are evident; construction subtype/port geometry not established by generic labels.",
+      "headers": [
+        "gate 800",
+        "nb",
+        "F to F",
+        "HW Dia",
+        "Height",
+        "Port Dia",
+        "Port id",
+        "SW Depth",
+        "Kg"
+      ],
+      "rows": 8,
+      "positiveRows": 6,
+      "columns": [
+        {
+          "column": 1,
+          "header": "gate 800",
+          "numeric": 2,
+          "positive": 2,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "nb",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "F to F",
+          "numeric": 6,
+          "positive": 6,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "HW Dia",
+          "numeric": 6,
+          "positive": 6,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "Height",
+          "numeric": 6,
+          "positive": 6,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "Port Dia",
+          "numeric": 6,
+          "positive": 0,
+          "zero": 6,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "Port id",
+          "numeric": 6,
+          "positive": 0,
+          "zero": 6,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "SW Depth",
+          "numeric": 6,
+          "positive": 0,
+          "zero": 6,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "Kg",
+          "numeric": 6,
+          "positive": 6,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+1/2",
+            "15",
+            "118.21",
+            "109.14",
+            "159.19",
+            "0",
+            "0",
+            "0",
+            "3.72"
+          ]
+        },
+        {
+          "sourceRowNumber": 6,
+          "cells": [
+            "0+3/4",
+            "20",
+            "109.17",
+            "109.14",
+            "166.54",
+            "0",
+            "0",
+            "0",
+            "4"
+          ]
+        },
+        {
+          "sourceRowNumber": 7,
+          "cells": [
+            "1",
+            "25",
+            "117.38",
+            "133.09",
+            "210.96",
+            "0",
+            "0",
+            "0",
+            "5.51"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Vlsc/Vlsc1_800.csv",
+      "status": "SMALL_BORE_VALVE_IDENTITY_REVIEW",
+      "reason": "Connection family and source class code are evident; construction subtype/port geometry not established by generic labels.",
+      "headers": [
+        "nb",
+        "nb",
+        "F to F",
+        "HW Dia",
+        "Height",
+        "Port Dia",
+        "Port id",
+        "SW Depth",
+        "Kg"
+      ],
+      "rows": 8,
+      "positiveRows": 6,
+      "columns": [
+        {
+          "column": 1,
+          "header": "nb",
+          "numeric": 2,
+          "positive": 2,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "nb",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "F to F",
+          "numeric": 6,
+          "positive": 6,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "HW Dia",
+          "numeric": 6,
+          "positive": 6,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "Height",
+          "numeric": 6,
+          "positive": 6,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "Port Dia",
+          "numeric": 6,
+          "positive": 6,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "Port id",
+          "numeric": 6,
+          "positive": 6,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "SW Depth",
+          "numeric": 6,
+          "positive": 6,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "Kg",
+          "numeric": 6,
+          "positive": 6,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+1/2",
+            "15",
+            "84.13",
+            "87.31",
+            "134.14",
+            "21.43",
+            "9.52",
+            "9.52",
+            "1.7"
+          ]
+        },
+        {
+          "sourceRowNumber": 6,
+          "cells": [
+            "0+3/4",
+            "20",
+            "90.48",
+            "87.31",
+            "142.87",
+            "26.98",
+            "12.7",
+            "12.7",
+            "2"
+          ]
+        },
+        {
+          "sourceRowNumber": 7,
+          "cells": [
+            "1",
+            "25",
+            "114.3",
+            "103.98",
+            "181.76",
+            "34.13",
+            "17.46",
+            "12.7",
+            "3.5"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Vlsc/Vlsc2_1500.csv",
+      "status": "SMALL_BORE_VALVE_IDENTITY_REVIEW",
+      "reason": "Connection family and source class code are evident; construction subtype/port geometry not established by generic labels.",
+      "headers": [
+        "nb",
+        "nb",
+        "f to f",
+        "HW dia",
+        "Height",
+        "sw dia",
+        "port dia",
+        "sw depth",
+        "kg"
+      ],
+      "rows": 8,
+      "positiveRows": 6,
+      "columns": [
+        {
+          "column": 1,
+          "header": "nb",
+          "numeric": 2,
+          "positive": 2,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "nb",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "f to f",
+          "numeric": 6,
+          "positive": 6,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "HW dia",
+          "numeric": 6,
+          "positive": 6,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "Height",
+          "numeric": 6,
+          "positive": 6,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "sw dia",
+          "numeric": 6,
+          "positive": 6,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "port dia",
+          "numeric": 6,
+          "positive": 6,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "sw depth",
+          "numeric": 6,
+          "positive": 6,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "kg",
+          "numeric": 6,
+          "positive": 6,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+1/2",
+            "15",
+            "96.74",
+            "84.88",
+            "172.51",
+            "24.64",
+            "9.11",
+            "10.94",
+            "3.2"
+          ]
+        },
+        {
+          "sourceRowNumber": 6,
+          "cells": [
+            "0+3/4",
+            "20",
+            "104.05",
+            "84.88",
+            "186.2",
+            "31.02",
+            "14.6",
+            "14.6",
+            "3.2"
+          ]
+        },
+        {
+          "sourceRowNumber": 7,
+          "cells": [
+            "1",
+            "25",
+            "127.78",
+            "93.1",
+            "226.37",
+            "39.24",
+            "20.07",
+            "14.6",
+            "5.6"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Vlsc/Vlsc2_800.csv",
+      "status": "SMALL_BORE_VALVE_IDENTITY_REVIEW",
+      "reason": "Connection family and source class code are evident; construction subtype/port geometry not established by generic labels.",
+      "headers": [
+        "nb",
+        "nb",
+        "f to f",
+        "HW dia",
+        "Height",
+        "sw dia",
+        "port dia",
+        "sw depth",
+        "kg"
+      ],
+      "rows": 8,
+      "positiveRows": 6,
+      "columns": [
+        {
+          "column": 1,
+          "header": "nb",
+          "numeric": 2,
+          "positive": 2,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "nb",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "f to f",
+          "numeric": 6,
+          "positive": 6,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "HW dia",
+          "numeric": 6,
+          "positive": 6,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "Height",
+          "numeric": 6,
+          "positive": 6,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "sw dia",
+          "numeric": 6,
+          "positive": 6,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "port dia",
+          "numeric": 6,
+          "positive": 6,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "sw depth",
+          "numeric": 6,
+          "positive": 6,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "kg",
+          "numeric": 6,
+          "positive": 6,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+1/2",
+            "15",
+            "84.13",
+            "73.81",
+            "150.01",
+            "21.43",
+            "7.93",
+            "9.52",
+            "2"
+          ]
+        },
+        {
+          "sourceRowNumber": 6,
+          "cells": [
+            "0+3/4",
+            "20",
+            "90.48",
+            "73.81",
+            "161.92",
+            "26.98",
+            "12.7",
+            "12.7",
+            "2"
+          ]
+        },
+        {
+          "sourceRowNumber": 7,
+          "cells": [
+            "1",
+            "25",
+            "111.12",
+            "80.96",
+            "196.85",
+            "34.13",
+            "17.46",
+            "12.7",
+            "3.5"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Vlsc/Vlsc3_1500.csv",
+      "status": "SMALL_BORE_VALVE_IDENTITY_REVIEW",
+      "reason": "Connection family and source class code are evident; construction subtype/port geometry not established by generic labels.",
+      "headers": [
+        "NB",
+        "NB",
+        "Length",
+        "Height",
+        "Weight"
+      ],
+      "rows": 8,
+      "positiveRows": 8,
+      "columns": [
+        {
+          "column": 1,
+          "header": "NB",
+          "numeric": 2,
+          "positive": 2,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "NB",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "Length",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "Height",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "Weight",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 3,
+          "cells": [
+            "0+1/4",
+            "8",
+            "96.74",
+            "53.85",
+            "1.92"
+          ]
+        },
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+3/8",
+            "10",
+            "96.74",
+            "53.85",
+            "1.92"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+1/2",
+            "15",
+            "104.05",
+            "61.15",
+            "2.24"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Vlsc/Vlsc3_800.csv",
+      "status": "SMALL_BORE_VALVE_IDENTITY_REVIEW",
+      "reason": "Connection family and source class code are evident; construction subtype/port geometry not established by generic labels.",
+      "headers": [
+        "NB",
+        "NB",
+        "Length",
+        "Height",
+        "Weight"
+      ],
+      "rows": 8,
+      "positiveRows": 8,
+      "columns": [
+        {
+          "column": 1,
+          "header": "NB",
+          "numeric": 2,
+          "positive": 2,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "NB",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "Length",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "Height",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "Weight",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 3,
+          "cells": [
+            "0+1/4",
+            "8",
+            "84.13",
+            "46.83",
+            "1.2"
+          ]
+        },
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+3/8",
+            "10",
+            "84.13",
+            "46.83",
+            "1.2"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+1/2",
+            "15",
+            "90.48",
+            "53.18",
+            "1.4"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Vlsc/Vlsc4_1500.csv",
+      "status": "SMALL_BORE_VALVE_IDENTITY_REVIEW",
+      "reason": "Connection family and source class code are evident; construction subtype/port geometry not established by generic labels.",
+      "headers": [
+        "nb",
+        "nb",
+        "Hub OD",
+        "OD",
+        "Length",
+        "SW Dia",
+        "Bore",
+        "SW Depth",
+        "Kg"
+      ],
+      "rows": 8,
+      "positiveRows": 8,
+      "columns": [
+        {
+          "column": 1,
+          "header": "nb",
+          "numeric": 2,
+          "positive": 2,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "nb",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "Hub OD",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "OD",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "Length",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "SW Dia",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "Bore",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "SW Depth",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "Kg",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 3,
+          "cells": [
+            "0+1/4",
+            "8",
+            "34.68",
+            "74.84",
+            "87.63",
+            "16.42",
+            "11.85",
+            "10.94",
+            "2.4"
+          ]
+        },
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+3/8",
+            "10",
+            "34.68",
+            "74.84",
+            "87.63",
+            "20.07",
+            "15.51",
+            "10.94",
+            "2.4"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+1/2",
+            "15",
+            "34.68",
+            "74.84",
+            "87.63",
+            "24.64",
+            "15.51",
+            "10.94",
+            "2.4"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Vlsc/Vlsc4_800.csv",
+      "status": "SMALL_BORE_VALVE_IDENTITY_REVIEW",
+      "reason": "Connection family and source class code are evident; construction subtype/port geometry not established by generic labels.",
+      "headers": [
+        "nb",
+        "nb",
+        "Hub OD",
+        "OD",
+        "Length",
+        "SW Dia",
+        "Bore",
+        "SW Depth",
+        "Kg"
+      ],
+      "rows": 8,
+      "positiveRows": 8,
+      "columns": [
+        {
+          "column": 1,
+          "header": "nb",
+          "numeric": 2,
+          "positive": 2,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "nb",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "Hub OD",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "OD",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "Length",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "SW Dia",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "Bore",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "SW Depth",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "Kg",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 3,
+          "cells": [
+            "0+1/4",
+            "8",
+            "30.16",
+            "65.08",
+            "76.2",
+            "14.28",
+            "10.31",
+            "9.52",
+            "1.5"
+          ]
+        },
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+3/8",
+            "10",
+            "30.16",
+            "65.08",
+            "76.2",
+            "17.46",
+            "13.49",
+            "9.52",
+            "1.5"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+1/2",
+            "15",
+            "30.16",
+            "65.08",
+            "76.2",
+            "21.43",
+            "13.49",
+            "9.52",
+            "1.5"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Vlsc/Vlsc5_1500.csv",
+      "status": "SMALL_BORE_VALVE_IDENTITY_REVIEW",
+      "reason": "Connection family and source class code are evident; construction subtype/port geometry not established by generic labels.",
+      "headers": [
+        "nb",
+        "nb",
+        "Hub OD",
+        "OD",
+        "Length",
+        "SW Dia",
+        "Bore",
+        "SW Depth",
+        "LVR LEN",
+        "LVR HT",
+        "Kg"
+      ],
+      "rows": 8,
+      "positiveRows": 7,
+      "columns": [
+        {
+          "column": 1,
+          "header": "nb",
+          "numeric": 2,
+          "positive": 2,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "nb",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "Hub OD",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "OD",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "Length",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "SW Dia",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "Bore",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "SW Depth",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "LVR LEN",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 10,
+          "header": "LVR HT",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 11,
+          "header": "Kg",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+3/8",
+            "10",
+            "34.68",
+            "74.84",
+            "100",
+            "20.07",
+            "11.1",
+            "10.94",
+            "195",
+            "100",
+            "2.4"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+1/2",
+            "15",
+            "34.68",
+            "74.84",
+            "100",
+            "24.64",
+            "11.1",
+            "10.94",
+            "195",
+            "100",
+            "2.4"
+          ]
+        },
+        {
+          "sourceRowNumber": 6,
+          "cells": [
+            "0+3/4",
+            "20",
+            "45.63",
+            "85.8",
+            "125",
+            "31.02",
+            "15.5",
+            "14.6",
+            "195",
+            "107",
+            "3.68"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Vlsc/Vlsc5_800.csv",
+      "status": "SMALL_BORE_VALVE_IDENTITY_REVIEW",
+      "reason": "Connection family and source class code are evident; construction subtype/port geometry not established by generic labels.",
+      "headers": [
+        "nb",
+        "nb",
+        "Hub OD",
+        "OD",
+        "Length",
+        "SW Dia",
+        "Bore",
+        "SW Depth",
+        "LVR LEN",
+        "LVR HT",
+        "Kg"
+      ],
+      "rows": 8,
+      "positiveRows": 7,
+      "columns": [
+        {
+          "column": 1,
+          "header": "nb",
+          "numeric": 2,
+          "positive": 2,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "nb",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "Hub OD",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "OD",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "Length",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "SW Dia",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "Bore",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "SW Depth",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "LVR LEN",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 10,
+          "header": "LVR HT",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 11,
+          "header": "Kg",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+3/8",
+            "10",
+            "30.16",
+            "65.08",
+            "75",
+            "17.46",
+            "11",
+            "9.52",
+            "160",
+            "73",
+            "1.5"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+1/2",
+            "15",
+            "30.16",
+            "65.08",
+            "80",
+            "21.43",
+            "14",
+            "9.52",
+            "160",
+            "76",
+            "1.5"
+          ]
+        },
+        {
+          "sourceRowNumber": 6,
+          "cells": [
+            "0+3/4",
+            "20",
+            "39.68",
+            "74.61",
+            "100",
+            "26.98",
+            "20",
+            "12.7",
+            "195",
+            "108",
+            "2.3"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Vlsw/Vlsw5_1500.csv",
+      "status": "SMALL_BORE_VALVE_IDENTITY_REVIEW",
+      "reason": "Connection family and source class code are evident; construction subtype/port geometry not established by generic labels.",
+      "headers": [
+        "nb",
+        "nb",
+        "Hub OD",
+        "OD",
+        "Length",
+        "SW Dia",
+        "Bore",
+        "SW Depth",
+        "LVR LEN",
+        "LVR HT",
+        "Kg"
+      ],
+      "rows": 8,
+      "positiveRows": 7,
+      "columns": [
+        {
+          "column": 1,
+          "header": "nb",
+          "numeric": 2,
+          "positive": 2,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "nb",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "Hub OD",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "OD",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "Length",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "SW Dia",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "Bore",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "SW Depth",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "LVR LEN",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 10,
+          "header": "LVR HT",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 11,
+          "header": "Kg",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+3/8",
+            "10",
+            "34.68",
+            "74.84",
+            "100",
+            "20.07",
+            "11.1",
+            "10.94",
+            "195",
+            "100",
+            "2.4"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+1/2",
+            "15",
+            "34.68",
+            "74.84",
+            "100",
+            "24.64",
+            "11.1",
+            "10.94",
+            "195",
+            "100",
+            "2.4"
+          ]
+        },
+        {
+          "sourceRowNumber": 6,
+          "cells": [
+            "0+3/4",
+            "20",
+            "45.63",
+            "85.8",
+            "125",
+            "31.02",
+            "15.5",
+            "14.6",
+            "195",
+            "107",
+            "3.68"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Vlsw/Vlsw5_800.csv",
+      "status": "SMALL_BORE_VALVE_IDENTITY_REVIEW",
+      "reason": "Connection family and source class code are evident; construction subtype/port geometry not established by generic labels.",
+      "headers": [
+        "nb",
+        "nb",
+        "Hub OD",
+        "OD",
+        "Length",
+        "SW Dia",
+        "Bore",
+        "SW Depth",
+        "LVR LEN",
+        "LVR HT",
+        "Kg"
+      ],
+      "rows": 8,
+      "positiveRows": 7,
+      "columns": [
+        {
+          "column": 1,
+          "header": "nb",
+          "numeric": 2,
+          "positive": 2,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "nb",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "Hub OD",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "OD",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "Length",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "SW Dia",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "Bore",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "SW Depth",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "LVR LEN",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 10,
+          "header": "LVR HT",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 11,
+          "header": "Kg",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+3/8",
+            "10",
+            "30.16",
+            "65.08",
+            "75",
+            "17.46",
+            "11",
+            "9.52",
+            "160",
+            "73",
+            "1.5"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+1/2",
+            "15",
+            "30.16",
+            "65.08",
+            "80",
+            "21.43",
+            "14",
+            "9.52",
+            "160",
+            "76",
+            "1.5"
+          ]
+        },
+        {
+          "sourceRowNumber": 6,
+          "cells": [
+            "0+3/4",
+            "20",
+            "39.68",
+            "74.61",
+            "100",
+            "26.98",
+            "20",
+            "12.7",
+            "195",
+            "108",
+            "2.3"
+          ]
+        }
+      ]
+    }
+  ]
+}

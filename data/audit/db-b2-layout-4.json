@@ -1,0 +1,3303 @@
+{
+  "schema": "pipespec-db-b2-layout/v1",
+  "group": 4,
+  "entries": [
+    {
+      "path": "docs/Pipedata/Database/Ftsw/FTSW8_SW_Red_Cplg_3000_Millimetres.csv",
+      "status": "REDUCING_COUPLING_MATRIX_REVIEW",
+      "reason": "Pair ownership and repeated embedded header groups require separate source-specific extraction.",
+      "headers": [
+        "nb",
+        "nb",
+        "A",
+        "P",
+        "kg"
+      ],
+      "rows": 12,
+      "positiveRows": 12,
+      "columns": [
+        {
+          "column": 1,
+          "header": "nb",
+          "numeric": 4,
+          "positive": 4,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 8,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "nb",
+          "numeric": 12,
+          "positive": 12,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "A",
+          "numeric": 12,
+          "positive": 12,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "P",
+          "numeric": 12,
+          "positive": 12,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "kg",
+          "numeric": 11,
+          "positive": 11,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 3,
+          "cells": [
+            "0+1/8",
+            "6",
+            "15.875",
+            "18.25625",
+            "N/A"
+          ]
+        },
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+1/4",
+            "8",
+            "15.875",
+            "22.225",
+            "0.035"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+3/8",
+            "10",
+            "15.875",
+            "26.19375",
+            "0.045"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Ftsw/FTSW930.csv",
+      "status": "CODED_FORGED_GEOMETRY_REVIEW",
+      "reason": "Source code/header cannot independently establish complete component identity and field roles; retain original numeric cells, no invented mapping.",
+      "headers": [
+        "nb",
+        "nb",
+        "K=length",
+        "M=OD",
+        "N=OD2",
+        "L=Spogot",
+        "kG",
+        "45deg",
+        "B-Socket ID",
+        "D-Bore",
+        "J-Socket Depth"
+      ],
+      "rows": 11,
+      "positiveRows": 10,
+      "columns": [
+        {
+          "column": 1,
+          "header": "nb",
+          "numeric": 3,
+          "positive": 3,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 8,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "nb",
+          "numeric": 11,
+          "positive": 11,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "K=length",
+          "numeric": 10,
+          "positive": 10,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "M=OD",
+          "numeric": 10,
+          "positive": 10,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "N=OD2",
+          "numeric": 10,
+          "positive": 10,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "L=Spogot",
+          "numeric": 10,
+          "positive": 10,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "kG",
+          "numeric": 10,
+          "positive": 10,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "45deg",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 11,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "B-Socket ID",
+          "numeric": 10,
+          "positive": 10,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 10,
+          "header": "D-Bore",
+          "numeric": 10,
+          "positive": 10,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 11,
+          "header": "J-Socket Depth",
+          "numeric": 10,
+          "positive": 10,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+1/4",
+            "8",
+            "30.16",
+            "27.78",
+            "14.29",
+            "9.53",
+            "0.085",
+            "45deg",
+            "14.29",
+            "10.32",
+            "10"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+3/8",
+            "10",
+            "30.16",
+            "31.75",
+            "17.46",
+            "9.53",
+            "0.115",
+            "45deg",
+            "18.26",
+            "13.49",
+            "10"
+          ]
+        },
+        {
+          "sourceRowNumber": 6,
+          "cells": [
+            "0+1/2",
+            "15",
+            "33.34",
+            "38.1",
+            "21.43",
+            "9.53",
+            "0.145",
+            "45deg",
+            "22.23",
+            "16.67",
+            "10"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Ftsw/FTSW960.csv",
+      "status": "CODED_FORGED_GEOMETRY_REVIEW",
+      "reason": "Source code/header cannot independently establish complete component identity and field roles; retain original numeric cells, no invented mapping.",
+      "headers": [
+        "nb",
+        "nb",
+        "K=length",
+        "M=OD",
+        "N=OD2",
+        "L=Spogot",
+        "kG",
+        "45deg",
+        "B-Socket ID",
+        "D-Bore",
+        "J-Socket Depth"
+      ],
+      "rows": 11,
+      "positiveRows": 10,
+      "columns": [
+        {
+          "column": 1,
+          "header": "nb",
+          "numeric": 3,
+          "positive": 3,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 8,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "nb",
+          "numeric": 11,
+          "positive": 11,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "K=length",
+          "numeric": 10,
+          "positive": 10,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "M=OD",
+          "numeric": 10,
+          "positive": 10,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "N=OD2",
+          "numeric": 10,
+          "positive": 10,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "L=Spogot",
+          "numeric": 10,
+          "positive": 10,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "kG",
+          "numeric": 10,
+          "positive": 10,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "45deg",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 11,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "B-Socket ID",
+          "numeric": 10,
+          "positive": 10,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 10,
+          "header": "D-Bore",
+          "numeric": 10,
+          "positive": 10,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 11,
+          "header": "J-Socket Depth",
+          "numeric": 10,
+          "positive": 10,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+1/4",
+            "8",
+            "30.16",
+            "27.78",
+            "14.29",
+            "9.53",
+            "0.085",
+            "45deg",
+            "14.29",
+            "7.14",
+            "10"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+3/8",
+            "10",
+            "30.16",
+            "31.75",
+            "17.46",
+            "9.53",
+            "0.115",
+            "45deg",
+            "18.26",
+            "9.53",
+            "10"
+          ]
+        },
+        {
+          "sourceRowNumber": 6,
+          "cells": [
+            "0+1/2",
+            "15",
+            "33.34",
+            "38.1",
+            "21.43",
+            "9.53",
+            "0.145",
+            "45deg",
+            "22.23",
+            "12.7",
+            "10"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Ftsw/Ftsw1_Socketwelded_90_Deg_Elbow_2000_Millimetres.csv",
+      "status": "EXPLICIT_VARIANT_UNIT_ROLE_REVIEW",
+      "reason": "Filename labels SW Class 2000; A/H/G/B/L2 source field roles differ from existing rated elbow packs and governing rating not established.",
+      "headers": [
+        "NB",
+        "DN",
+        "A",
+        "H",
+        "G",
+        "B",
+        "L2",
+        "WT"
+      ],
+      "rows": 12,
+      "positiveRows": 12,
+      "columns": [
+        {
+          "column": 1,
+          "header": "NB",
+          "numeric": 4,
+          "positive": 4,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 8,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "DN",
+          "numeric": 12,
+          "positive": 12,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "A",
+          "numeric": 12,
+          "positive": 12,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "H",
+          "numeric": 9,
+          "positive": 9,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 3,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "G",
+          "numeric": 6,
+          "positive": 6,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "B",
+          "numeric": 6,
+          "positive": 6,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "L2",
+          "numeric": 12,
+          "positive": 12,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "WT",
+          "numeric": 12,
+          "positive": 12,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 3,
+          "cells": [
+            "0+1/8",
+            "6",
+            "11.2",
+            "3.96",
+            "...",
+            "...",
+            "9.5",
+            "0.10"
+          ]
+        },
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+1/4",
+            "8",
+            "14.6",
+            "4.6",
+            "...",
+            "...",
+            "9.5",
+            "0.16"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+3/8",
+            "10",
+            "18",
+            "5.03",
+            "...",
+            "...",
+            "9.5",
+            "0.30"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "status": "PROMOTED_RUNTIME",
+      "reason": "Explicit named component/port schema and source-backed normalized records.",
+      "headers": [
+        "Inlet Size",
+        "Inlet Class",
+        "Outlet Size",
+        "Outlet Class",
+        "A outlet",
+        "B inlet",
+        "C",
+        "Wt",
+        "clear"
+      ],
+      "rows": 72,
+      "positiveRows": 38,
+      "columns": [
+        {
+          "column": 1,
+          "header": "Inlet Size",
+          "numeric": 60,
+          "positive": 60,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 12,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "Inlet Class",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 72,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "Outlet Size",
+          "numeric": 60,
+          "positive": 60,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 12,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "Outlet Class",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 72,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "A outlet",
+          "numeric": 38,
+          "positive": 38,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 34,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "B inlet",
+          "numeric": 38,
+          "positive": 38,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 34,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "C",
+          "numeric": 38,
+          "positive": 38,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 34,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "Wt",
+          "numeric": 38,
+          "positive": 38,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 34,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "clear",
+          "numeric": 38,
+          "positive": 38,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 34,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 3,
+          "cells": [
+            "1",
+            "150#",
+            "2",
+            "150#",
+            "115",
+            "105",
+            "300",
+            "10",
+            "300"
+          ]
+        },
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "1",
+            "300#",
+            "2",
+            "150#",
+            "115",
+            "105",
+            "300",
+            "10",
+            "300"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "1",
+            "600#",
+            "2",
+            "150#",
+            "115",
+            "105",
+            "300",
+            "10",
+            "300"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Vlfl/VLV1400.csv",
+      "status": "NO_NUMERIC_COMPONENT_DATA",
+      "reason": "Class 400 source contains no positive engineering facts; VLV1/2 headings also disagree with sibling code identity.",
+      "headers": [
+        "OD Globe Valve Inches",
+        "OD Globe Valve mm",
+        "Face to Face RF",
+        "Face to Face RTJ",
+        "Face to Face BW",
+        "Handwheel Height",
+        "Handwheel Diameter",
+        "N/A",
+        "N/A",
+        "N/A",
+        "weight RF/RTJ",
+        "weight BW"
+      ],
+      "rows": 21,
+      "positiveRows": 0,
+      "columns": [
+        {
+          "column": 1,
+          "header": "OD Globe Valve Inches",
+          "numeric": 15,
+          "positive": 15,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "OD Globe Valve mm",
+          "numeric": 1,
+          "positive": 1,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 20,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "Face to Face RF",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "Face to Face RTJ",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "Face to Face BW",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "Handwheel Height",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "Handwheel Diameter",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "N/A",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "N/A",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        },
+        {
+          "column": 10,
+          "header": "N/A",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        },
+        {
+          "column": 11,
+          "header": "weight RF/RTJ",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        },
+        {
+          "column": 12,
+          "header": "weight BW",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        }
+      ],
+      "examples": []
+    },
+    {
+      "path": "docs/Pipedata/Database/Vlfl/VLV2400.csv",
+      "status": "NO_NUMERIC_COMPONENT_DATA",
+      "reason": "Class 400 source contains no positive engineering facts; VLV1/2 headings also disagree with sibling code identity.",
+      "headers": [
+        "OD Gate Valve Inches",
+        "OD Gate Valve mm",
+        "Face to Face RF/BW",
+        "Face to Face RTJ",
+        "Handwheel Diameter",
+        "Handwheel height",
+        "(Angle Valve)",
+        "(Angle Valve)",
+        "N/A",
+        "N/A",
+        "N/A",
+        "N/A"
+      ],
+      "rows": 21,
+      "positiveRows": 0,
+      "columns": [
+        {
+          "column": 1,
+          "header": "OD Gate Valve Inches",
+          "numeric": 15,
+          "positive": 15,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "OD Gate Valve mm",
+          "numeric": 21,
+          "positive": 21,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "Face to Face RF/BW",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "Face to Face RTJ",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "Handwheel Diameter",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "Handwheel height",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "(Angle Valve)",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "(Angle Valve)",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "N/A",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        },
+        {
+          "column": 10,
+          "header": "N/A",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        },
+        {
+          "column": 11,
+          "header": "N/A",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        },
+        {
+          "column": 12,
+          "header": "N/A",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        }
+      ],
+      "examples": []
+    },
+    {
+      "path": "docs/Pipedata/Database/Vlfl/VLV3150.csv",
+      "status": "PROMOTED_RUNTIME",
+      "reason": "Explicit named component/port schema and source-backed normalized records.",
+      "headers": [
+        "NPS",
+        "DN",
+        "RF-F/F",
+        "RTJ-F/F",
+        "BW-F/F",
+        "Lever Height",
+        "Lever Length",
+        "Hand Wheel Spindle Height",
+        "Hand Wheel Diameter",
+        "Hand Wheel Spindle Length",
+        "Hand Wheel Spindle Offset",
+        "weight RF/RTJ",
+        "weight BW",
+        "RF-F/F Short Pattern",
+        "RTJ-F/F Sort Pattern",
+        "BW-F/F Short Pattern",
+        "RTJ Addition",
+        "RTJ Gap",
+        "Long Pattern",
+        "Short Pattern",
+        "Section - Full Bore Valve"
+      ],
+      "rows": 28,
+      "positiveRows": 28,
+      "columns": [
+        {
+          "column": 1,
+          "header": "NPS",
+          "numeric": 21,
+          "positive": 21,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 7,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "DN",
+          "numeric": 28,
+          "positive": 28,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "RF-F/F",
+          "numeric": 18,
+          "positive": 18,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 10,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "RTJ-F/F",
+          "numeric": 16,
+          "positive": 16,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 12,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "BW-F/F",
+          "numeric": 21,
+          "positive": 21,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 7,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "Lever Height",
+          "numeric": 25,
+          "positive": 25,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 3,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "Lever Length",
+          "numeric": 25,
+          "positive": 25,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 3,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "Hand Wheel Spindle Height",
+          "numeric": 18,
+          "positive": 18,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 10,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "Hand Wheel Diameter",
+          "numeric": 18,
+          "positive": 18,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 10,
+          "blank": 0
+        },
+        {
+          "column": 10,
+          "header": "Hand Wheel Spindle Length",
+          "numeric": 18,
+          "positive": 18,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 10,
+          "blank": 0
+        },
+        {
+          "column": 11,
+          "header": "Hand Wheel Spindle Offset",
+          "numeric": 18,
+          "positive": 18,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 10,
+          "blank": 0
+        },
+        {
+          "column": 12,
+          "header": "weight RF/RTJ",
+          "numeric": 26,
+          "positive": 26,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 13,
+          "header": "weight BW",
+          "numeric": 26,
+          "positive": 26,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 14,
+          "header": "RF-F/F Short Pattern",
+          "numeric": 15,
+          "positive": 15,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 13,
+          "blank": 0
+        },
+        {
+          "column": 15,
+          "header": "RTJ-F/F Sort Pattern",
+          "numeric": 13,
+          "positive": 13,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 15,
+          "blank": 0
+        },
+        {
+          "column": 16,
+          "header": "BW-F/F Short Pattern",
+          "numeric": 18,
+          "positive": 18,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 10,
+          "blank": 0
+        },
+        {
+          "column": 17,
+          "header": "RTJ Addition",
+          "numeric": 18,
+          "positive": 18,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 10,
+          "blank": 0
+        },
+        {
+          "column": 18,
+          "header": "RTJ Gap",
+          "numeric": 18,
+          "positive": 18,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 10,
+          "blank": 0
+        },
+        {
+          "column": 19,
+          "header": "Long Pattern",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 28,
+          "blank": 0
+        },
+        {
+          "column": 20,
+          "header": "Short Pattern",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 28,
+          "blank": 0
+        },
+        {
+          "column": 21,
+          "header": "Section - Full Bore Valve",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 28,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 3,
+          "cells": [
+            "0+1/4",
+            "8",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "5",
+            "5",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "Long Pattern",
+            "Short Pattern",
+            "Section - Full Bore Valve"
+          ]
+        },
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+3/8",
+            "10",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "5",
+            "5",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "Long Pattern",
+            "Short Pattern",
+            "Section - Full Bore Valve"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+1/2",
+            "15",
+            "108",
+            "N/A",
+            "N/A",
+            "90",
+            "135",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "5",
+            "5",
+            "108",
+            "N/A",
+            "140",
+            "N/A",
+            "N/A",
+            "Long Pattern",
+            "Short Pattern",
+            "Section - Full Bore Valve"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Vlfl/VLV31500.csv",
+      "status": "PROMOTED_RUNTIME",
+      "reason": "Explicit named component/port schema and source-backed normalized records.",
+      "headers": [
+        "NPS",
+        "DN",
+        "RF-F/F",
+        "RTJ-F/F",
+        "BW-F/F",
+        "Height",
+        "Lever Length",
+        "Hand Wheel Spindle Height",
+        "Hand Wheel Diameter",
+        "Hand Wheel Spindle Length",
+        "Hand Wheel Spindle Offset",
+        "weight RF/RTJ",
+        "weight BW",
+        "RF-F/F Short Pattern",
+        "RTJ-F/F Sort Pattern",
+        "BW-F/F Short Pattern",
+        "RTJ Addition",
+        "RTJ Gap",
+        "Long Pattern",
+        "Short Pattern",
+        "Section - Full Bore Valve"
+      ],
+      "rows": 16,
+      "positiveRows": 16,
+      "columns": [
+        {
+          "column": 1,
+          "header": "NPS",
+          "numeric": 11,
+          "positive": 11,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 5,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "DN",
+          "numeric": 16,
+          "positive": 16,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "RF-F/F",
+          "numeric": 10,
+          "positive": 10,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "RTJ-F/F",
+          "numeric": 10,
+          "positive": 10,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "BW-F/F",
+          "numeric": 10,
+          "positive": 10,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "Height",
+          "numeric": 15,
+          "positive": 11,
+          "zero": 4,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "Lever Length",
+          "numeric": 15,
+          "positive": 11,
+          "zero": 4,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "Hand Wheel Spindle Height",
+          "numeric": 9,
+          "positive": 9,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 7,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "Hand Wheel Diameter",
+          "numeric": 9,
+          "positive": 9,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 7,
+          "blank": 0
+        },
+        {
+          "column": 10,
+          "header": "Hand Wheel Spindle Length",
+          "numeric": 9,
+          "positive": 9,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 7,
+          "blank": 0
+        },
+        {
+          "column": 11,
+          "header": "Hand Wheel Spindle Offset",
+          "numeric": 9,
+          "positive": 9,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 7,
+          "blank": 0
+        },
+        {
+          "column": 12,
+          "header": "weight RF/RTJ",
+          "numeric": 15,
+          "positive": 15,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 13,
+          "header": "weight BW",
+          "numeric": 15,
+          "positive": 15,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 14,
+          "header": "RF-F/F Short Pattern",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 16,
+          "blank": 0
+        },
+        {
+          "column": 15,
+          "header": "RTJ-F/F Sort Pattern",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 16,
+          "blank": 0
+        },
+        {
+          "column": 16,
+          "header": "BW-F/F Short Pattern",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 16,
+          "blank": 0
+        },
+        {
+          "column": 17,
+          "header": "RTJ Addition",
+          "numeric": 16,
+          "positive": 11,
+          "zero": 5,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 18,
+          "header": "RTJ Gap",
+          "numeric": 16,
+          "positive": 16,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 19,
+          "header": "Long Pattern",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 16,
+          "blank": 0
+        },
+        {
+          "column": 20,
+          "header": "Short Pattern",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 16,
+          "blank": 0
+        },
+        {
+          "column": 21,
+          "header": "Section - Full Bore Valve",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 16,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 3,
+          "cells": [
+            "0+1/2",
+            "15",
+            "N/A",
+            "N/A",
+            "N/A",
+            "63",
+            "152",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "21",
+            "20",
+            "N/A",
+            "N/A",
+            "N/A",
+            "0",
+            "4",
+            "Long Pattern",
+            "Short Pattern",
+            "Section - Full Bore Valve"
+          ]
+        },
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+3/4",
+            "20",
+            "N/A",
+            "N/A",
+            "N/A",
+            "76",
+            "229",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "30",
+            "20",
+            "N/A",
+            "N/A",
+            "N/A",
+            "0",
+            "4",
+            "Long Pattern",
+            "Short Pattern",
+            "Section - Full Bore Valve"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "1",
+            "25",
+            "N/A",
+            "N/A",
+            "N/A",
+            "80",
+            "229",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "38",
+            "22",
+            "N/A",
+            "N/A",
+            "N/A",
+            "0",
+            "4",
+            "Long Pattern",
+            "Short Pattern",
+            "Section - Full Bore Valve"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Vlfl/VLV32500.csv",
+      "status": "PROMOTED_RUNTIME",
+      "reason": "Explicit named component/port schema and source-backed normalized records.",
+      "headers": [
+        "NPS",
+        "DN",
+        "RF-F/F",
+        "RTJ-F/F",
+        "BW-F/F",
+        "Height",
+        "Lever Length",
+        "Hand Wheel Spindle Height",
+        "Hand Wheel Diameter",
+        "Hand Wheel Spindle Length",
+        "Hand Wheel Spindle Offset",
+        "weight RF/RTJ",
+        "weight BW",
+        "RF-F/F Short Pattern",
+        "RTJ-F/F Sort Pattern",
+        "BW-F/F Short Pattern",
+        "RTJ Addition",
+        "RTJ Gap",
+        "Long Pattern",
+        "Short Pattern",
+        "Section - Full Bore Valve"
+      ],
+      "rows": 14,
+      "positiveRows": 14,
+      "columns": [
+        {
+          "column": 1,
+          "header": "NPS",
+          "numeric": 9,
+          "positive": 9,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 5,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "DN",
+          "numeric": 14,
+          "positive": 14,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "RF-F/F",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "RTJ-F/F",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "BW-F/F",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "Height",
+          "numeric": 4,
+          "positive": 4,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 10,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "Lever Length",
+          "numeric": 4,
+          "positive": 4,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 10,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "Hand Wheel Spindle Height",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 7,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "Hand Wheel Diameter",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 7,
+          "blank": 0
+        },
+        {
+          "column": 10,
+          "header": "Hand Wheel Spindle Length",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 7,
+          "blank": 0
+        },
+        {
+          "column": 11,
+          "header": "Hand Wheel Spindle Offset",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 1
+        },
+        {
+          "column": 12,
+          "header": "weight RF/RTJ",
+          "numeric": 13,
+          "positive": 13,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 13,
+          "header": "weight BW",
+          "numeric": 13,
+          "positive": 13,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 14,
+          "header": "RF-F/F Short Pattern",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 14,
+          "blank": 0
+        },
+        {
+          "column": 15,
+          "header": "RTJ-F/F Sort Pattern",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 14,
+          "blank": 0
+        },
+        {
+          "column": 16,
+          "header": "BW-F/F Short Pattern",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 14,
+          "blank": 0
+        },
+        {
+          "column": 17,
+          "header": "RTJ Addition",
+          "numeric": 14,
+          "positive": 11,
+          "zero": 3,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 18,
+          "header": "RTJ Gap",
+          "numeric": 14,
+          "positive": 14,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 19,
+          "header": "Long Pattern",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 14,
+          "blank": 0
+        },
+        {
+          "column": 20,
+          "header": "Short Pattern",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 14,
+          "blank": 0
+        },
+        {
+          "column": 21,
+          "header": "Section - Full Bore Valve",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 14,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 3,
+          "cells": [
+            "0+1/2",
+            "15",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "30",
+            "25",
+            "N/A",
+            "N/A",
+            "N/A",
+            "0",
+            "4",
+            "Long Pattern",
+            "Short Pattern",
+            "Section - Full Bore Valve"
+          ]
+        },
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+3/4",
+            "20",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "40",
+            "27",
+            "N/A",
+            "N/A",
+            "N/A",
+            "0",
+            "4",
+            "Long Pattern",
+            "Short Pattern",
+            "Section - Full Bore Valve"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "1",
+            "25",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "60",
+            "29",
+            "N/A",
+            "N/A",
+            "N/A",
+            "0",
+            "4",
+            "Long Pattern",
+            "Short Pattern",
+            "Section - Full Bore Valve"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Vlfl/VLV3300.csv",
+      "status": "PROMOTED_RUNTIME",
+      "reason": "Explicit named component/port schema and source-backed normalized records.",
+      "headers": [
+        "NPS",
+        "DN",
+        "RF-F/F",
+        "RTJ-F/F",
+        "BW-F/F",
+        "Lever Height",
+        "Lever Length",
+        "Hand Wheel Spindle Height",
+        "Hand Wheel Diameter",
+        "Hand Wheel Spindle Length",
+        "Hand Wheel Spindle Offset",
+        "weight RF/RTJ",
+        "weight BW",
+        "RF-F/F Short Pattern",
+        "RTJ-F/F Sort Pattern",
+        "BW-F/F Short Pattern",
+        "RTJ Addition",
+        "RTJ Gap",
+        "Long Pattern",
+        "Short Pattern",
+        "Section - Full Bore Valve"
+      ],
+      "rows": 26,
+      "positiveRows": 26,
+      "columns": [
+        {
+          "column": 1,
+          "header": "NPS",
+          "numeric": 21,
+          "positive": 21,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 5,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "DN",
+          "numeric": 26,
+          "positive": 26,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "RF-F/F",
+          "numeric": 24,
+          "positive": 24,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "RTJ-F/F",
+          "numeric": 24,
+          "positive": 24,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "BW-F/F",
+          "numeric": 20,
+          "positive": 20,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "Lever Height",
+          "numeric": 24,
+          "positive": 24,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "Lever Length",
+          "numeric": 24,
+          "positive": 24,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "Hand Wheel Spindle Height",
+          "numeric": 18,
+          "positive": 18,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 8,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "Hand Wheel Diameter",
+          "numeric": 18,
+          "positive": 18,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 8,
+          "blank": 0
+        },
+        {
+          "column": 10,
+          "header": "Hand Wheel Spindle Length",
+          "numeric": 19,
+          "positive": 19,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 7,
+          "blank": 0
+        },
+        {
+          "column": 11,
+          "header": "Hand Wheel Spindle Offset",
+          "numeric": 19,
+          "positive": 19,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 7,
+          "blank": 0
+        },
+        {
+          "column": 12,
+          "header": "weight RF/RTJ",
+          "numeric": 25,
+          "positive": 25,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 13,
+          "header": "weight BW",
+          "numeric": 24,
+          "positive": 24,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 14,
+          "header": "RF-F/F Short Pattern",
+          "numeric": 24,
+          "positive": 24,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 15,
+          "header": "RTJ-F/F Sort Pattern",
+          "numeric": 24,
+          "positive": 24,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 16,
+          "header": "BW-F/F Short Pattern",
+          "numeric": 18,
+          "positive": 18,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 8,
+          "blank": 0
+        },
+        {
+          "column": 17,
+          "header": "RTJ Addition",
+          "numeric": 26,
+          "positive": 26,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 18,
+          "header": "RTJ Gap",
+          "numeric": 23,
+          "positive": 23,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 3,
+          "blank": 0
+        },
+        {
+          "column": 19,
+          "header": "Long Pattern",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 26,
+          "blank": 0
+        },
+        {
+          "column": 20,
+          "header": "Short Pattern",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 26,
+          "blank": 0
+        },
+        {
+          "column": 21,
+          "header": "Section - Full Bore Valve",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 26,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 3,
+          "cells": [
+            "0+1/2",
+            "15",
+            "140",
+            "151",
+            "N/A",
+            "85",
+            "135",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "6",
+            "6",
+            "140",
+            "151",
+            "140",
+            "11",
+            "3",
+            "Long Pattern",
+            "Short Pattern",
+            "Section - Full Bore Valve"
+          ]
+        },
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+3/4",
+            "20",
+            "152",
+            "165",
+            "N/A",
+            "85",
+            "135",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "7",
+            "7",
+            "152",
+            "165",
+            "152",
+            "13",
+            "4",
+            "Long Pattern",
+            "Short Pattern",
+            "Section - Full Bore Valve"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "1",
+            "25",
+            "165",
+            "178",
+            "N/A",
+            "111",
+            "200",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "10",
+            "10",
+            "165",
+            "178",
+            "165",
+            "13",
+            "4",
+            "Long Pattern",
+            "Short Pattern",
+            "Section - Full Bore Valve"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Vlfl/VLV3400.csv",
+      "status": "NO_NUMERIC_COMPONENT_DATA",
+      "reason": "Class 400 source contains no positive engineering facts; VLV1/2 headings also disagree with sibling code identity.",
+      "headers": [
+        "NB Ball Valve Inches",
+        "NB Ball Valve        mm",
+        "RF Face to Face (Full and Reduced Bore)",
+        "RTJ Face to Face (Full and Reduced Bore)",
+        "BW Face to Face (Full and Reduced Bore)",
+        "Height",
+        "Lever Length",
+        "Hand Wheel Spindle Height",
+        "Hand Wheel Diameter",
+        "Hand Wheel Spindle Length",
+        "Hand Wheel Spindle Offset",
+        "weight RF/RTJ",
+        "weight BW",
+        "Face to Face RF Short Pattern (Reduced Bore)",
+        "Face to Face RTJ Short Pattern (Reduced Bore)"
+      ],
+      "rows": 19,
+      "positiveRows": 0,
+      "columns": [
+        {
+          "column": 1,
+          "header": "NB Ball Valve Inches",
+          "numeric": 14,
+          "positive": 14,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 5,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "NB Ball Valve        mm",
+          "numeric": 4,
+          "positive": 4,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 15
+        },
+        {
+          "column": 3,
+          "header": "RF Face to Face (Full and Reduced Bore)",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 19,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "RTJ Face to Face (Full and Reduced Bore)",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 19,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "BW Face to Face (Full and Reduced Bore)",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 19,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "Height",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 19,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "Lever Length",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 19,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "Hand Wheel Spindle Height",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 19,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "Hand Wheel Diameter",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 19,
+          "blank": 0
+        },
+        {
+          "column": 10,
+          "header": "Hand Wheel Spindle Length",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 19,
+          "blank": 0
+        },
+        {
+          "column": 11,
+          "header": "Hand Wheel Spindle Offset",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 19,
+          "blank": 0
+        },
+        {
+          "column": 12,
+          "header": "weight RF/RTJ",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 19,
+          "blank": 0
+        },
+        {
+          "column": 13,
+          "header": "weight BW",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 18,
+          "blank": 1
+        },
+        {
+          "column": 14,
+          "header": "Face to Face RF Short Pattern (Reduced Bore)",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 18,
+          "blank": 1
+        },
+        {
+          "column": 15,
+          "header": "Face to Face RTJ Short Pattern (Reduced Bore)",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 18,
+          "blank": 1
+        }
+      ],
+      "examples": []
+    },
+    {
+      "path": "docs/Pipedata/Database/Vlfl/VLV3600.csv",
+      "status": "PROMOTED_RUNTIME",
+      "reason": "Explicit named component/port schema and source-backed normalized records.",
+      "headers": [
+        "NPS",
+        "DN",
+        "RF-F/F",
+        "RTJ-F/F",
+        "BW-F/F",
+        "Lever Height",
+        "Lever Length",
+        "Hand Wheel Spindle Height",
+        "Hand Wheel Diameter",
+        "Hand Wheel Spindle Length",
+        "Hand Wheel Spindle Offset",
+        "weight RF/RTJ",
+        "weight BW",
+        "RF-F/F Short Pattern",
+        "RTJ-F/F Sort Pattern",
+        "BW-F/F Short Pattern",
+        "RTJ Addition",
+        "RTJ Gap",
+        "Long Pattern",
+        "Short Pattern",
+        "Section - Full Bore Valve"
+      ],
+      "rows": 26,
+      "positiveRows": 26,
+      "columns": [
+        {
+          "column": 1,
+          "header": "NPS",
+          "numeric": 21,
+          "positive": 21,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 5,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "DN",
+          "numeric": 26,
+          "positive": 26,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "RF-F/F",
+          "numeric": 23,
+          "positive": 23,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 3,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "RTJ-F/F",
+          "numeric": 23,
+          "positive": 23,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 3,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "BW-F/F",
+          "numeric": 23,
+          "positive": 23,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 3,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "Lever Height",
+          "numeric": 22,
+          "positive": 22,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 4,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "Lever Length",
+          "numeric": 22,
+          "positive": 22,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 4,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "Hand Wheel Spindle Height",
+          "numeric": 18,
+          "positive": 18,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 8,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "Hand Wheel Diameter",
+          "numeric": 17,
+          "positive": 17,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 9,
+          "blank": 0
+        },
+        {
+          "column": 10,
+          "header": "Hand Wheel Spindle Length",
+          "numeric": 17,
+          "positive": 17,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 9,
+          "blank": 0
+        },
+        {
+          "column": 11,
+          "header": "Hand Wheel Spindle Offset",
+          "numeric": 17,
+          "positive": 17,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 9,
+          "blank": 0
+        },
+        {
+          "column": 12,
+          "header": "weight RF/RTJ",
+          "numeric": 24,
+          "positive": 24,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 13,
+          "header": "weight BW",
+          "numeric": 24,
+          "positive": 24,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 14,
+          "header": "RF-F/F Short Pattern",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 26,
+          "blank": 0
+        },
+        {
+          "column": 15,
+          "header": "RTJ-F/F Sort Pattern",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 26,
+          "blank": 0
+        },
+        {
+          "column": 16,
+          "header": "BW-F/F Short Pattern",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 26,
+          "blank": 0
+        },
+        {
+          "column": 17,
+          "header": "RTJ Addition",
+          "numeric": 26,
+          "positive": 21,
+          "zero": 4,
+          "negative": 1,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 18,
+          "header": "RTJ Gap",
+          "numeric": 23,
+          "positive": 23,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 3,
+          "blank": 0
+        },
+        {
+          "column": 19,
+          "header": "Long Pattern",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 26,
+          "blank": 0
+        },
+        {
+          "column": 20,
+          "header": "Short Pattern",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 26,
+          "blank": 0
+        },
+        {
+          "column": 21,
+          "header": "Section - Full Bore Valve",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 26,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 3,
+          "cells": [
+            "0+1/2",
+            "15",
+            "165",
+            "163",
+            "165",
+            "65",
+            "150",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "5",
+            "5",
+            "N/A",
+            "N/A",
+            "N/A",
+            "-2",
+            "3",
+            "Long Pattern",
+            "Short Pattern",
+            "Section - Full Bore Valve"
+          ]
+        },
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+3/4",
+            "20",
+            "190",
+            "190",
+            "190",
+            "75",
+            "230",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "10",
+            "10",
+            "N/A",
+            "N/A",
+            "N/A",
+            "0",
+            "4",
+            "Long Pattern",
+            "Short Pattern",
+            "Section - Full Bore Valve"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "1",
+            "25",
+            "216",
+            "216",
+            "216",
+            "80",
+            "230",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "15",
+            "15",
+            "N/A",
+            "N/A",
+            "N/A",
+            "0",
+            "4",
+            "Long Pattern",
+            "Short Pattern",
+            "Section - Full Bore Valve"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Vlfl/VLV3900.csv",
+      "status": "PROMOTED_RUNTIME",
+      "reason": "Explicit named component/port schema and source-backed normalized records.",
+      "headers": [
+        "NPS",
+        "DN",
+        "RF-F/F",
+        "RTJ-F/F",
+        "BW-F/F",
+        "Height",
+        "Lever Length",
+        "Hand Wheel Spindle Height",
+        "Hand Wheel Diameter",
+        "Hand Wheel Spindle Length",
+        "Hand Wheel Spindle Offset",
+        "weight RF/RTJ",
+        "weight BW",
+        "RF-F/F Short Pattern",
+        "RTJ-F/F Sort Pattern",
+        "BW-F/F Short Pattern",
+        "RTJ Addition",
+        "RTJ Gap",
+        "Long Pattern",
+        "Short Pattern",
+        "Section - Full Bore Valve"
+      ],
+      "rows": 19,
+      "positiveRows": 18,
+      "columns": [
+        {
+          "column": 1,
+          "header": "NPS",
+          "numeric": 15,
+          "positive": 15,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 4,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "DN",
+          "numeric": 19,
+          "positive": 19,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "RF-F/F",
+          "numeric": 16,
+          "positive": 16,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 3,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "RTJ-F/F",
+          "numeric": 16,
+          "positive": 16,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 3,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "BW-F/F",
+          "numeric": 16,
+          "positive": 16,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 3,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "Height",
+          "numeric": 16,
+          "positive": 16,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 3,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "Lever Length",
+          "numeric": 16,
+          "positive": 16,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 3,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "Hand Wheel Spindle Height",
+          "numeric": 11,
+          "positive": 11,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 8,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "Hand Wheel Diameter",
+          "numeric": 11,
+          "positive": 11,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 8,
+          "blank": 0
+        },
+        {
+          "column": 10,
+          "header": "Hand Wheel Spindle Length",
+          "numeric": 11,
+          "positive": 11,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 8,
+          "blank": 0
+        },
+        {
+          "column": 11,
+          "header": "Hand Wheel Spindle Offset",
+          "numeric": 11,
+          "positive": 11,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 8,
+          "blank": 0
+        },
+        {
+          "column": 12,
+          "header": "weight RF/RTJ",
+          "numeric": 17,
+          "positive": 17,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 13,
+          "header": "weight BW",
+          "numeric": 17,
+          "positive": 17,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 14,
+          "header": "RF-F/F Short Pattern",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 19,
+          "blank": 0
+        },
+        {
+          "column": 15,
+          "header": "RTJ-F/F Sort Pattern",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 19,
+          "blank": 0
+        },
+        {
+          "column": 16,
+          "header": "BW-F/F Short Pattern",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 19,
+          "blank": 0
+        },
+        {
+          "column": 17,
+          "header": "RTJ Addition",
+          "numeric": 18,
+          "positive": 14,
+          "zero": 4,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 18,
+          "header": "RTJ Gap",
+          "numeric": 18,
+          "positive": 18,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 19,
+          "header": "Long Pattern",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 19,
+          "blank": 0
+        },
+        {
+          "column": 20,
+          "header": "Short Pattern",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 19,
+          "blank": 0
+        },
+        {
+          "column": 21,
+          "header": "Section - Full Bore Valve",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 19,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 3,
+          "cells": [
+            "0+3/4",
+            "20",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "20",
+            "20",
+            "N/A",
+            "N/A",
+            "N/A",
+            "0",
+            "4",
+            "Long Pattern",
+            "Short Pattern",
+            "Section - Full Bore Valve"
+          ]
+        },
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "1",
+            "25",
+            "254",
+            "254",
+            "254",
+            "152",
+            "305",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "38",
+            "22",
+            "N/A",
+            "N/A",
+            "N/A",
+            "0",
+            "4",
+            "Long Pattern",
+            "Short Pattern",
+            "Section - Full Bore Valve"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "1+1/4",
+            "32",
+            "279",
+            "279",
+            "279",
+            "152",
+            "305",
+            "N/A",
+            "N/A",
+            "N/A",
+            "N/A",
+            "44",
+            "24",
+            "N/A",
+            "N/A",
+            "N/A",
+            "0",
+            "4",
+            "Long Pattern",
+            "Short Pattern",
+            "Section - Full Bore Valve"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Vlfl/VLV4400.csv",
+      "status": "NO_NUMERIC_COMPONENT_DATA",
+      "reason": "Class 400 source contains no positive engineering facts; VLV1/2 headings also disagree with sibling code identity.",
+      "headers": [
+        "Control Valve NB inches",
+        "Control Valve NB mm",
+        "RF Face to Face",
+        "RTJ Face to Face",
+        "Height",
+        "Diaphram Diameter",
+        "Side HW Standout",
+        "Side HW Diameter",
+        "N/A",
+        "N/A",
+        "N/A",
+        "N/A"
+      ],
+      "rows": 21,
+      "positiveRows": 0,
+      "columns": [
+        {
+          "column": 1,
+          "header": "Control Valve NB inches",
+          "numeric": 15,
+          "positive": 15,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "Control Valve NB mm",
+          "numeric": 21,
+          "positive": 21,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "RF Face to Face",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "RTJ Face to Face",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "Height",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "Diaphram Diameter",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "Side HW Standout",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "Side HW Diameter",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "N/A",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        },
+        {
+          "column": 10,
+          "header": "N/A",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        },
+        {
+          "column": 11,
+          "header": "N/A",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        },
+        {
+          "column": 12,
+          "header": "N/A",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 21,
+          "blank": 0
+        }
+      ],
+      "examples": []
+    }
+  ]
+}

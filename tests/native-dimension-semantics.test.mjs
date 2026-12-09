@@ -41,19 +41,20 @@ test('new tee OD witnesses correspond to actual CAD outline endpoints',()=>{
  }
 });
 test('all actual fitting and valve records select compatible source connection',()=>{
- let checked=0,unmapped=0,ballBw=0;const pendingNative={SWAGE_NIPPLE:0,NIPPLE:0,STUB_END_SHORT:0,STUB_END_LONG:0,ELBOW_90_SR:0,RETURN_180_LR:0,RETURN_180_SR:0,SQUARE_HEAD_PLUG:0,HEX_HEAD_PLUG:0,ROUND_HEAD_PLUG:0,HEX_HEAD_BUSHING:0,FLUSH_BUSHING:0};
+ let checked=0,unmapped=0,ballBw=0,psv=0;const pendingNative={SWAGE_NIPPLE:0,NIPPLE:0,STUB_END_SHORT:0,STUB_END_LONG:0,ELBOW_90_SR:0,RETURN_180_LR:0,RETURN_180_SR:0,SQUARE_HEAD_PLUG:0,HEX_HEAD_PLUG:0,ROUND_HEAD_PLUG:0,HEX_HEAD_BUSHING:0,FLUSH_BUSHING:0};
  for(const family of ['FITTING','VALVE'])for(const row of allRows(family)){
   const s=selectDxfSymbol(manifest,row);
   const newSource=family==='FITTING'&&Object.hasOwn(pendingNative,row.subtype)&&((['SWAGE_NIPPLE','NIPPLE'].includes(row.subtype)&&row.datasetVersion==='pipedata-db/2026.12.db-b1')||(['STUB_END_SHORT','STUB_END_LONG'].includes(row.subtype)&&row.datasetVersion==='pipedata-db/2026.12.db-b2a-stub')||(['ELBOW_90_SR','RETURN_180_LR','RETURN_180_SR'].includes(row.subtype)&&row.datasetVersion==='pipedata-db/2026.12.db-b2a-curves')||(['SQUARE_HEAD_PLUG','HEX_HEAD_PLUG','ROUND_HEAD_PLUG','HEX_HEAD_BUSHING','FLUSH_BUSHING'].includes(row.subtype)&&row.datasetVersion==='pipedata-db/2026.12.db-b2b-named'));
   if(newSource){assert.equal(s,null,row.id+' must not borrow another drawing');pendingNative[row.subtype]++;continue;}
   if(row.datasetVersion==='pipedata-db/2026.12.db-b2b-ball'&&row.endType==='BUTTWELD'){assert.equal(s,null,row.id+' cannot borrow flanged drawing');ballBw++;continue;}
+  if(row.datasetVersion==='pipedata-db/2026.12.db-b2b-psv'){assert.equal(s,null,row.id+' cannot borrow valve drawing');psv++;continue;}
   if(!s){unmapped++;continue;}
   const raw=String(row.endType||'').toUpperCase();const end=['BUTT_WELD','BUTTWELD'].includes(raw)?'BW':raw;
   if(family==='FITTING'&&end)assert.equal(s.endType,end,row.id);
   if(raw==='LUG')assert.notEqual(s.sourceCode,'Vlfl7',row.id);
   checked++;
  }
- assert.equal(unmapped,0);assert.equal(checked,5214);assert.equal(ballBw,106);assert.deepEqual(pendingNative,{SWAGE_NIPPLE:508,NIPPLE:60,STUB_END_SHORT:63,STUB_END_LONG:63,ELBOW_90_SR:311,RETURN_180_LR:345,RETURN_180_SR:311,SQUARE_HEAD_PLUG:24,HEX_HEAD_PLUG:24,ROUND_HEAD_PLUG:24,HEX_HEAD_BUSHING:24,FLUSH_BUSHING:24});
+ assert.equal(unmapped,0);assert.equal(checked,5214);assert.equal(ballBw,106);assert.equal(psv,38);assert.deepEqual(pendingNative,{SWAGE_NIPPLE:508,NIPPLE:60,STUB_END_SHORT:63,STUB_END_LONG:63,ELBOW_90_SR:311,RETURN_180_LR:345,RETURN_180_SR:311,SQUARE_HEAD_PLUG:24,HEX_HEAD_PLUG:24,ROUND_HEAD_PLUG:24,HEX_HEAD_BUSHING:24,FLUSH_BUSHING:24});
  console.log('CONNECTION_REAL',checked,'UNEXPECTED_UNMAPPED',unmapped,'NEW_NATIVE_PENDING',JSON.stringify(pendingNative));
 });
 test('all mapped native binding documents validate and strict valve source values do not borrow aliases',()=>{

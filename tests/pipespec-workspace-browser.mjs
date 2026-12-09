@@ -102,6 +102,8 @@ try{
  await search('FLUSH BUSHING',24);
  await search('BALL 2" FL RF 300#',1);
  await search('BALL 2" BW 300#',1);
+ await search('PSV',38);
+ await search('PSV 1x2 150#',1);
  await search('PADDLE BLANK',110);
  await search('PADDLE SPACER',110);
  await search('LATROLET',22);
@@ -159,7 +161,7 @@ try{
    await page.locator('[data-group="facing"][data-card="RF"]').click();
    await page.waitForFunction(()=>document.querySelector('[data-group="facing"][data-card="RF"].active')&&document.querySelectorAll('#table-frame tr[data-row-id]').length===35);
    await page.locator('[data-clear-filters]').click();
-   await page.waitForFunction(()=>document.querySelector('#table-count')?.textContent.startsWith('160/936'));
+   await page.waitForFunction(()=>document.querySelector('#table-count')?.textContent.startsWith('160/974'));
   }
   if(family==='PIPE'){
    await page.locator('[data-engineering-section="Pipe1"]').waitFor();

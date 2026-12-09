@@ -55,3 +55,32 @@ test('GF02 active construction and short pattern dimensions remain separate',()=
   assert.equal(tablePropertyFact(r,'shortF2f')?.rawValue??null,r.dimensions[short].value,r.id);
  }
 });
+
+import {buildPsvPack,PSV_SOURCE} from '../src/db/sourceExpansionPsv.js';
+import {auditDbB2Source} from '../src/db/dbB2CandidateAudit.js';
+test('CF04 PSV retains inlet and outlet identity, ratings and all 190 source facts',()=>{
+ const pack=json('data/normalized/valves-psv-expanded.json');assert.deepEqual(buildPsvPack(read(PSV_SOURCE)),pack);
+ assert.equal(pack.rows.length,38);
+ const lines=read(PSV_SOURCE).replace(/^\uFEFF/,'').split(/\r?\n/),h=splitCsvLine(lines[1]).map(s=>s.trim());let n=0;
+ for(const r of pack.rows){const c=splitCsvLine(lines[r.sourceRowNumber-1]).map(s=>s.trim());
+  assert.equal(r.inletNps,c[0]);assert.equal(r.outletNps,c[2]);assert.equal(r.inletClassRating,c[1].replace('#',''));assert.equal(r.outletClassRating,c[3].replace('#',''));
+  assert.equal(r.classRating,r.inletClassRating);assert.equal(r.nps,r.inletNps+'x'+r.outletNps);
+  assert.equal(r.largeNps,undefined);assert.equal(r.smallNps,undefined);assert.equal(r.endType,undefined);assert.equal(r.facing,undefined);assert.equal(selectDxfSymbol(manifest,r),null);
+  for(const f of [...Object.values(r.dimensions),...Object.values(r.weights)]){const i=f.sourceColumnNumber-1;assert.equal(f.sourceColumn,h[i]);assert.equal(f.sourceCell,c[i]);assert.equal(f.value,Number(c[i]));n++;}
+ }
+ assert.equal(n,190);
+ const full=pack.rows.map(normalizePipeSpecRow);
+ for(const [q,count] of [['PSV',38],['PSV 1x2 150#',1],['PSV 2x1 150#',0]]){
+  const a=applySearchToRows(q,full).rows,b=applySearchToRows(q,index).rows;
+  assert.equal(a.length,count,q);assert.deepEqual(a.map(r=>r.id).sort(),b.map(r=>r.id).sort(),q);
+ }
+});
+test('GF03 all 75 DB-B2B candidates have reproducible source audit dispositions',()=>{
+ const cfg=json('data/audit/db-b2-candidate-paths.json');
+ assert.equal(cfg.paths.length,75);assert.equal(new Set(cfg.paths).size,75);
+ const entries=Array.from({length:5},(_,i)=>json('data/audit/db-b2-layout-'+(i+1)+'.json')).flatMap(x=>x.entries??x.rows??x);
+ assert.deepEqual(entries.map(e=>e.path),cfg.paths);
+ assert.deepEqual(entries,cfg.paths.map(p=>auditDbB2Source(p,read(p))));
+ const counts={};for(const e of entries)counts[e.status]=(counts[e.status]??0)+1;
+ assert.deepEqual(counts,{AUXILIARY_SIZE_REFERENCE:1,CODED_FORGED_GEOMETRY_REVIEW:28,THREAD_DIMENSION_REFERENCE:2,PROMOTED_RUNTIME:17,SOCKET_DIMENSION_REFERENCE:4,REDUCING_COUPLING_MATRIX_REVIEW:3,EXPLICIT_VARIANT_UNIT_ROLE_REVIEW:1,NO_NUMERIC_COMPONENT_DATA:6,REFERENCE_CLASS_UNSPECIFIED:1,SMALL_BORE_VALVE_IDENTITY_REVIEW:12});
+});

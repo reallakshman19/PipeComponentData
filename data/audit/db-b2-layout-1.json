@@ -1,0 +1,2252 @@
+{
+  "schema": "pipespec-db-b2-layout/v1",
+  "group": 1,
+  "entries": [
+    {
+      "path": "docs/Pipedata/Database/Fswa/FswaPipeTable.csv",
+      "status": "AUXILIARY_SIZE_REFERENCE",
+      "reason": "NPS/DN map, not an independent fitting.",
+      "headers": [
+        "NPS1",
+        "DN1"
+      ],
+      "rows": 18,
+      "positiveRows": 0,
+      "columns": [
+        {
+          "column": 1,
+          "header": "NPS1",
+          "numeric": 9,
+          "positive": 9,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 9,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "DN1",
+          "numeric": 18,
+          "positive": 18,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        }
+      ],
+      "examples": []
+    },
+    {
+      "path": "docs/Pipedata/Database/Ftsc/FTSC1430_Millimetres.csv",
+      "status": "CODED_FORGED_GEOMETRY_REVIEW",
+      "reason": "Source code/header cannot independently establish complete component identity and field roles; retain original numeric cells, no invented mapping.",
+      "headers": [
+        "nb",
+        "nb",
+        "dia",
+        "Kg",
+        "0+1/4",
+        "0+3/8",
+        "0+1/2",
+        "0+3/4",
+        "1",
+        "1+1/4",
+        "1+1/2",
+        "2",
+        "2+1/2",
+        "3",
+        "0",
+        "LowLimit",
+        "HighLimit"
+      ],
+      "rows": 12,
+      "positiveRows": 11,
+      "columns": [
+        {
+          "column": 1,
+          "header": "nb",
+          "numeric": 4,
+          "positive": 4,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 8,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "nb",
+          "numeric": 12,
+          "positive": 12,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "dia",
+          "numeric": 10,
+          "positive": 10,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "Kg",
+          "numeric": 11,
+          "positive": 11,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "0+1/4",
+          "numeric": 12,
+          "positive": 3,
+          "zero": 9,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "0+3/8",
+          "numeric": 12,
+          "positive": 2,
+          "zero": 10,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "0+1/2",
+          "numeric": 12,
+          "positive": 4,
+          "zero": 8,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "0+3/4",
+          "numeric": 12,
+          "positive": 3,
+          "zero": 9,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "1",
+          "numeric": 12,
+          "positive": 3,
+          "zero": 9,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 10,
+          "header": "1+1/4",
+          "numeric": 12,
+          "positive": 0,
+          "zero": 12,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 11,
+          "header": "1+1/2",
+          "numeric": 12,
+          "positive": 0,
+          "zero": 12,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 12,
+          "header": "2",
+          "numeric": 12,
+          "positive": 3,
+          "zero": 9,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 13,
+          "header": "2+1/2",
+          "numeric": 12,
+          "positive": 1,
+          "zero": 11,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 14,
+          "header": "3",
+          "numeric": 12,
+          "positive": 1,
+          "zero": 11,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 15,
+          "header": "0",
+          "numeric": 12,
+          "positive": 0,
+          "zero": 12,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 16,
+          "header": "LowLimit",
+          "numeric": 12,
+          "positive": 10,
+          "zero": 2,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 17,
+          "header": "HighLimit",
+          "numeric": 12,
+          "positive": 10,
+          "zero": 2,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+1/4",
+            "8",
+            "N/A",
+            "0.03",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+3/8",
+            "10",
+            "22",
+            "0.054",
+            "42",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "4",
+            "4"
+          ]
+        },
+        {
+          "sourceRowNumber": 6,
+          "cells": [
+            "0+1/2",
+            "15",
+            "28",
+            "0.105",
+            "49",
+            "49",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "4",
+            "5"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Ftsc/FTSC1530_Millimetres.csv",
+      "status": "CODED_FORGED_GEOMETRY_REVIEW",
+      "reason": "Source code/header cannot independently establish complete component identity and field roles; retain original numeric cells, no invented mapping.",
+      "headers": [
+        "nb",
+        "nb",
+        "A",
+        "E",
+        "0+1/8",
+        "0+1/4",
+        "0+3/8",
+        "0+1/2",
+        "0+3/4",
+        "1",
+        "1+1/2",
+        "C",
+        "wt",
+        "ID",
+        "Small end len",
+        "OA len",
+        "text",
+        "spare",
+        "Lower Limit",
+        "Higher Limit"
+      ],
+      "rows": 8,
+      "positiveRows": 8,
+      "columns": [
+        {
+          "column": 1,
+          "header": "nb",
+          "numeric": 2,
+          "positive": 2,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "nb",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "A",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "E",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "0+1/8",
+          "numeric": 8,
+          "positive": 2,
+          "zero": 6,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "0+1/4",
+          "numeric": 8,
+          "positive": 3,
+          "zero": 5,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "0+3/8",
+          "numeric": 8,
+          "positive": 3,
+          "zero": 5,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "0+1/2",
+          "numeric": 8,
+          "positive": 5,
+          "zero": 3,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "0+3/4",
+          "numeric": 8,
+          "positive": 4,
+          "zero": 4,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 10,
+          "header": "1",
+          "numeric": 8,
+          "positive": 3,
+          "zero": 5,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 11,
+          "header": "1+1/2",
+          "numeric": 8,
+          "positive": 2,
+          "zero": 6,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 12,
+          "header": "C",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 13,
+          "header": "wt",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 14,
+          "header": "ID",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 8,
+          "blank": 0
+        },
+        {
+          "column": 15,
+          "header": "Small end len",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 8,
+          "blank": 0
+        },
+        {
+          "column": 16,
+          "header": "OA len",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 8,
+          "blank": 0
+        },
+        {
+          "column": 17,
+          "header": "text",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 8,
+          "blank": 0
+        },
+        {
+          "column": 18,
+          "header": "spare",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 8,
+          "blank": 0
+        },
+        {
+          "column": 19,
+          "header": "Lower Limit",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 20,
+          "header": "Higher Limit",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 3,
+          "cells": [
+            "0+1/8",
+            "6",
+            "N/A",
+            "ID--->",
+            "5",
+            "8",
+            "11",
+            "14",
+            "19",
+            "24",
+            "38",
+            "<ID",
+            "N/A",
+            "ID",
+            "Small end len",
+            "OA len",
+            "text",
+            "spare",
+            "N/A",
+            "N/A"
+          ]
+        },
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+1/4",
+            "8",
+            "15",
+            "15",
+            "10",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "6",
+            "0.03",
+            "fordata",
+            "fordata",
+            "fordata",
+            "fordata",
+            "spare",
+            "3",
+            "3"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+3/8",
+            "10",
+            "18",
+            "16",
+            "0",
+            "15",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "8",
+            "0.05",
+            "fordata",
+            "fordata",
+            "fordata",
+            "fordata",
+            "spare",
+            "4",
+            "4"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Ftsc/FTSC1560_Millimetres.csv",
+      "status": "CODED_FORGED_GEOMETRY_REVIEW",
+      "reason": "Source code/header cannot independently establish complete component identity and field roles; retain original numeric cells, no invented mapping.",
+      "headers": [
+        "nb",
+        "nb",
+        "A",
+        "E",
+        "0+1/8",
+        "0+1/4",
+        "0+3/8",
+        "0+1/2",
+        "0+3/4",
+        "1",
+        "1+1/2",
+        "C",
+        "wt",
+        "ID",
+        "Small end len",
+        "OA len",
+        "text",
+        "spare",
+        "Lower Limit",
+        "Higher Limit"
+      ],
+      "rows": 8,
+      "positiveRows": 8,
+      "columns": [
+        {
+          "column": 1,
+          "header": "nb",
+          "numeric": 2,
+          "positive": 2,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "nb",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "A",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "E",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "0+1/8",
+          "numeric": 8,
+          "positive": 2,
+          "zero": 6,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "0+1/4",
+          "numeric": 8,
+          "positive": 3,
+          "zero": 5,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "0+3/8",
+          "numeric": 8,
+          "positive": 3,
+          "zero": 5,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "0+1/2",
+          "numeric": 8,
+          "positive": 5,
+          "zero": 3,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 9,
+          "header": "0+3/4",
+          "numeric": 8,
+          "positive": 4,
+          "zero": 4,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 10,
+          "header": "1",
+          "numeric": 8,
+          "positive": 3,
+          "zero": 5,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 11,
+          "header": "1+1/2",
+          "numeric": 8,
+          "positive": 2,
+          "zero": 6,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 12,
+          "header": "C",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 13,
+          "header": "wt",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 14,
+          "header": "ID",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 8,
+          "blank": 0
+        },
+        {
+          "column": 15,
+          "header": "Small end len",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 8,
+          "blank": 0
+        },
+        {
+          "column": 16,
+          "header": "OA len",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 8,
+          "blank": 0
+        },
+        {
+          "column": 17,
+          "header": "text",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 8,
+          "blank": 0
+        },
+        {
+          "column": 18,
+          "header": "spare",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 8,
+          "blank": 0
+        },
+        {
+          "column": 19,
+          "header": "Lower Limit",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 20,
+          "header": "Higher Limit",
+          "numeric": 7,
+          "positive": 7,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 3,
+          "cells": [
+            "0+1/8",
+            "6",
+            "N/A",
+            "ID>",
+            "2",
+            "6",
+            "8",
+            "11",
+            "13",
+            "17",
+            "38",
+            "<ID",
+            "N/A",
+            "ID",
+            "Small end len",
+            "OA len",
+            "text",
+            "spare",
+            "N/A",
+            "N/A"
+          ]
+        },
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+1/4",
+            "8",
+            "15",
+            "15",
+            "10",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "6",
+            "0.05",
+            "fordata",
+            "fordata",
+            "fordata",
+            "fordata",
+            "spare",
+            "3",
+            "3"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+3/8",
+            "10",
+            "18",
+            "16",
+            "0",
+            "15",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "8",
+            "0.06",
+            "fordata",
+            "fordata",
+            "fordata",
+            "fordata",
+            "spare",
+            "4",
+            "4"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Ftsc/FTSC1630_Millimetres.csv",
+      "status": "CODED_FORGED_GEOMETRY_REVIEW",
+      "reason": "Source code/header cannot independently establish complete component identity and field roles; retain original numeric cells, no invented mapping.",
+      "headers": [
+        "nb",
+        "nb",
+        "len",
+        "od",
+        "wt",
+        "lowerLimit",
+        "HigherLimit"
+      ],
+      "rows": 12,
+      "positiveRows": 12,
+      "columns": [
+        {
+          "column": 1,
+          "header": "nb",
+          "numeric": 4,
+          "positive": 4,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 8,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "nb",
+          "numeric": 12,
+          "positive": 12,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "len",
+          "numeric": 12,
+          "positive": 10,
+          "zero": 2,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "od",
+          "numeric": 12,
+          "positive": 10,
+          "zero": 2,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "wt",
+          "numeric": 12,
+          "positive": 12,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "lowerLimit",
+          "numeric": 12,
+          "positive": 10,
+          "zero": 2,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "HigherLimit",
+          "numeric": 12,
+          "positive": 10,
+          "zero": 2,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 3,
+          "cells": [
+            "0+1/8",
+            "6",
+            "0",
+            "0",
+            "0.05",
+            "0",
+            "0"
+          ]
+        },
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+1/4",
+            "8",
+            "0",
+            "0",
+            "0.05",
+            "0",
+            "0"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+3/8",
+            "10",
+            "38.1",
+            "22.22",
+            "0.11",
+            "4",
+            "4"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Ftsc/FTSC1660_Millimetres.csv",
+      "status": "CODED_FORGED_GEOMETRY_REVIEW",
+      "reason": "Source code/header cannot independently establish complete component identity and field roles; retain original numeric cells, no invented mapping.",
+      "headers": [
+        "nb",
+        "nb",
+        "len",
+        "od",
+        "wt",
+        "lowerLimit",
+        "HigherLimit"
+      ],
+      "rows": 12,
+      "positiveRows": 11,
+      "columns": [
+        {
+          "column": 1,
+          "header": "nb",
+          "numeric": 4,
+          "positive": 4,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 8,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "nb",
+          "numeric": 12,
+          "positive": 12,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "len",
+          "numeric": 10,
+          "positive": 10,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "od",
+          "numeric": 10,
+          "positive": 10,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "wt",
+          "numeric": 11,
+          "positive": 11,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "lowerLimit",
+          "numeric": 10,
+          "positive": 10,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "HigherLimit",
+          "numeric": 10,
+          "positive": 10,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 2,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+1/4",
+            "8",
+            "N/A",
+            "N/A",
+            "0.08",
+            "N/A",
+            "N/A"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+3/8",
+            "10",
+            "38.1",
+            "31.75",
+            "0.11",
+            "4",
+            "4"
+          ]
+        },
+        {
+          "sourceRowNumber": 6,
+          "cells": [
+            "0+1/2",
+            "15",
+            "47.62",
+            "38.1",
+            "0.22",
+            "4",
+            "5"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Ftsc/FTSC1730_Millimetres.csv",
+      "status": "CODED_FORGED_GEOMETRY_REVIEW",
+      "reason": "Source code/header cannot independently establish complete component identity and field roles; retain original numeric cells, no invented mapping.",
+      "headers": [
+        "nb",
+        "NB",
+        "A",
+        "E",
+        "C",
+        "W",
+        "B 3000",
+        "kg"
+      ],
+      "rows": 8,
+      "positiveRows": 8,
+      "columns": [
+        {
+          "column": 1,
+          "header": "nb",
+          "numeric": 2,
+          "positive": 2,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "NB",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "A",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "E",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "C",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "W",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "B 3000",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "kg",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 3,
+          "cells": [
+            "0+1/8",
+            "6",
+            "11.11",
+            "10.31",
+            "6.35",
+            "26.19",
+            "4.76",
+            "0.01"
+          ]
+        },
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+1/4",
+            "8",
+            "15.08",
+            "15.08",
+            "6.35",
+            "35.71",
+            "7.93",
+            "0.02"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+3/8",
+            "10",
+            "18.25",
+            "15.87",
+            "7.93",
+            "39.68",
+            "11.11",
+            "0.04"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Ftsc/FTSC1760_Millimetres.csv",
+      "status": "CODED_FORGED_GEOMETRY_REVIEW",
+      "reason": "Source code/header cannot independently establish complete component identity and field roles; retain original numeric cells, no invented mapping.",
+      "headers": [
+        "nb",
+        "NB",
+        "A",
+        "E",
+        "C",
+        "W",
+        "B 6000",
+        "Kg"
+      ],
+      "rows": 8,
+      "positiveRows": 8,
+      "columns": [
+        {
+          "column": 1,
+          "header": "nb",
+          "numeric": 2,
+          "positive": 2,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 6,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "NB",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "A",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "E",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "C",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "W",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "B 6000",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "Kg",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 3,
+          "cells": [
+            "0+1/8",
+            "6",
+            "11.11",
+            "10.31",
+            "6.35",
+            "26.19",
+            "2.38",
+            "0.01"
+          ]
+        },
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+1/4",
+            "8",
+            "15.08",
+            "15.08",
+            "6.35",
+            "35.71",
+            "6.35",
+            "0.03"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+3/8",
+            "10",
+            "18.25",
+            "15.87",
+            "7.93",
+            "39.68",
+            "7.93",
+            "0.05"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Ftsc/FTSC1830_Millimetres.csv",
+      "status": "CODED_FORGED_GEOMETRY_REVIEW",
+      "reason": "Source code/header cannot independently establish complete component identity and field roles; retain original numeric cells, no invented mapping.",
+      "headers": [
+        "nb",
+        "nb",
+        "K",
+        "M",
+        "N",
+        "kG",
+        "N/A",
+        "N/A"
+      ],
+      "rows": 9,
+      "positiveRows": 8,
+      "columns": [
+        {
+          "column": 1,
+          "header": "nb",
+          "numeric": 2,
+          "positive": 2,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 7,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "nb",
+          "numeric": 9,
+          "positive": 9,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "K",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "M",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "N",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "kG",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "N/A",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 9,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "N/A",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+1/4",
+            "8",
+            "30.16",
+            "27.78",
+            "14.29",
+            "0.09",
+            "45deg",
+            "9.5"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+3/8",
+            "10",
+            "30.16",
+            "31.75",
+            "17.46",
+            "0.11",
+            "45deg",
+            "9.5"
+          ]
+        },
+        {
+          "sourceRowNumber": 6,
+          "cells": [
+            "0+1/2",
+            "15",
+            "33.34",
+            "38.1",
+            "21.43",
+            "0.14",
+            "45deg",
+            "9.5"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Ftsc/FTSC1860_Millimetres.csv",
+      "status": "CODED_FORGED_GEOMETRY_REVIEW",
+      "reason": "Source code/header cannot independently establish complete component identity and field roles; retain original numeric cells, no invented mapping.",
+      "headers": [
+        "nb",
+        "nb",
+        "K",
+        "M",
+        "N",
+        "kG",
+        "N/A",
+        "N/A"
+      ],
+      "rows": 9,
+      "positiveRows": 8,
+      "columns": [
+        {
+          "column": 1,
+          "header": "nb",
+          "numeric": 2,
+          "positive": 2,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 7,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "nb",
+          "numeric": 9,
+          "positive": 9,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "K",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "M",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "N",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "kG",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "N/A",
+          "numeric": 0,
+          "positive": 0,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 9,
+          "blank": 0
+        },
+        {
+          "column": 8,
+          "header": "N/A",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+1/4",
+            "8",
+            "30.16",
+            "27.78",
+            "14.29",
+            "0.12",
+            "45deg",
+            "9.5"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+3/8",
+            "10",
+            "30.16",
+            "31.75",
+            "17.46",
+            "0.16",
+            "45deg",
+            "9.5"
+          ]
+        },
+        {
+          "sourceRowNumber": 6,
+          "cells": [
+            "0+1/2",
+            "15",
+            "33.34",
+            "38.1",
+            "21.43",
+            "0.21",
+            "45deg",
+            "9.5"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Ftsc/FTSC1930_Millimetres.csv",
+      "status": "CODED_FORGED_GEOMETRY_REVIEW",
+      "reason": "Source code/header cannot independently establish complete component identity and field roles; retain original numeric cells, no invented mapping.",
+      "headers": [
+        "nb",
+        "nb",
+        "M",
+        "N",
+        "O",
+        "P",
+        "kg"
+      ],
+      "rows": 9,
+      "positiveRows": 8,
+      "columns": [
+        {
+          "column": 1,
+          "header": "nb",
+          "numeric": 2,
+          "positive": 2,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 7,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "nb",
+          "numeric": 9,
+          "positive": 9,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "M",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "N",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "O",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 6,
+          "header": "P",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 7,
+          "header": "kg",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+1/4",
+            "8",
+            "28.58",
+            "34.13",
+            "46.83",
+            "61.91",
+            "0.44"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+3/8",
+            "10",
+            "28.58",
+            "34.13",
+            "53.98",
+            "72.23",
+            "0.47"
+          ]
+        },
+        {
+          "sourceRowNumber": 6,
+          "cells": [
+            "0+1/2",
+            "15",
+            "33.34",
+            "38.1",
+            "60.33",
+            "81.76",
+            "1"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Ftsc/FTSC2330_Millimetres.csv",
+      "status": "CODED_FORGED_GEOMETRY_REVIEW",
+      "reason": "Source code/header cannot independently establish complete component identity and field roles; retain original numeric cells, no invented mapping.",
+      "headers": [
+        "nb",
+        "nb",
+        "O",
+        "P",
+        "kg"
+      ],
+      "rows": 12,
+      "positiveRows": 11,
+      "columns": [
+        {
+          "column": 1,
+          "header": "nb",
+          "numeric": 4,
+          "positive": 4,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 8,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "nb",
+          "numeric": 12,
+          "positive": 12,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "O",
+          "numeric": 11,
+          "positive": 11,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "P",
+          "numeric": 11,
+          "positive": 11,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "kg",
+          "numeric": 11,
+          "positive": 11,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+1/4",
+            "8",
+            "42.86",
+            "35.72",
+            "0.14"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+3/8",
+            "10",
+            "47.63",
+            "41.28",
+            "0.2"
+          ]
+        },
+        {
+          "sourceRowNumber": 6,
+          "cells": [
+            "0+1/2",
+            "15",
+            "52.39",
+            "46.04",
+            "0.35"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Ftsc/FTSC2360_Millimetres.csv",
+      "status": "CODED_FORGED_GEOMETRY_REVIEW",
+      "reason": "Source code/header cannot independently establish complete component identity and field roles; retain original numeric cells, no invented mapping.",
+      "headers": [
+        "nb",
+        "nb",
+        "O",
+        "P",
+        "kg"
+      ],
+      "rows": 11,
+      "positiveRows": 10,
+      "columns": [
+        {
+          "column": 1,
+          "header": "nb",
+          "numeric": 3,
+          "positive": 3,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 8,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "nb",
+          "numeric": 11,
+          "positive": 11,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "O",
+          "numeric": 10,
+          "positive": 10,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "P",
+          "numeric": 10,
+          "positive": 10,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "kg",
+          "numeric": 10,
+          "positive": 10,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+1/4",
+            "8",
+            "53.98",
+            "46.04",
+            "0.45"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+3/8",
+            "10",
+            "57.15",
+            "50.8",
+            "0.6"
+          ]
+        },
+        {
+          "sourceRowNumber": 6,
+          "cells": [
+            "0+1/2",
+            "15",
+            "69.06",
+            "60.33",
+            "0.85"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Ftsc/FTSC2430_Millimetres.csv",
+      "status": "CODED_FORGED_GEOMETRY_REVIEW",
+      "reason": "Source code/header cannot independently establish complete component identity and field roles; retain original numeric cells, no invented mapping.",
+      "headers": [
+        "nb",
+        "nb",
+        "Q",
+        "R",
+        "kg"
+      ],
+      "rows": 9,
+      "positiveRows": 8,
+      "columns": [
+        {
+          "column": 1,
+          "header": "nb",
+          "numeric": 2,
+          "positive": 2,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 7,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "nb",
+          "numeric": 9,
+          "positive": 9,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "Q",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "R",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "kg",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+1/4",
+            "8",
+            "61",
+            "32",
+            "0.18"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+3/8",
+            "10",
+            "69",
+            "38",
+            "0.25"
+          ]
+        },
+        {
+          "sourceRowNumber": 6,
+          "cells": [
+            "0+1/2",
+            "15",
+            "75",
+            "46",
+            "0.45"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/Pipedata/Database/Ftsc/FTSC2460_Millimetres.csv",
+      "status": "CODED_FORGED_GEOMETRY_REVIEW",
+      "reason": "Source code/header cannot independently establish complete component identity and field roles; retain original numeric cells, no invented mapping.",
+      "headers": [
+        "nb",
+        "nb",
+        "Q",
+        "R",
+        "kg"
+      ],
+      "rows": 9,
+      "positiveRows": 8,
+      "columns": [
+        {
+          "column": 1,
+          "header": "nb",
+          "numeric": 2,
+          "positive": 2,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 7,
+          "blank": 0
+        },
+        {
+          "column": 2,
+          "header": "nb",
+          "numeric": 9,
+          "positive": 9,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 0,
+          "blank": 0
+        },
+        {
+          "column": 3,
+          "header": "Q",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 4,
+          "header": "R",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        },
+        {
+          "column": 5,
+          "header": "kg",
+          "numeric": 8,
+          "positive": 8,
+          "zero": 0,
+          "negative": 0,
+          "nonNumeric": 1,
+          "blank": 0
+        }
+      ],
+      "examples": [
+        {
+          "sourceRowNumber": 4,
+          "cells": [
+            "0+1/4",
+            "8",
+            "72.5",
+            "46",
+            "0.48"
+          ]
+        },
+        {
+          "sourceRowNumber": 5,
+          "cells": [
+            "0+3/8",
+            "10",
+            "77",
+            "51",
+            "0.65"
+          ]
+        },
+        {
+          "sourceRowNumber": 6,
+          "cells": [
+            "0+1/2",
+            "15",
+            "94.5",
+            "60",
+            "1.1"
+          ]
+        }
+      ]
+    }
+  ]
+}

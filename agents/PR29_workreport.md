@@ -6,14 +6,14 @@
 | PR | #29 (draft) |
 | Branch | fix/pipespec-catalog-filter-reconciliation |
 | Base | 5cb45b05d069c20254480c3d189f69eaf96468df |
-| Current HEAD | DB-B2B named forged and ball candidate; exact SHA in Git |
+| Current HEAD | DB-B2A.3 / DB-B2B audited candidate; exact SHA in Git |
 | PR status | Open draft |
-| Stage | 7 — DB-B2A buttweld source expansion |
-| Last completed | DB-B2A.1 stub ends validated |
-| Engineering | 12,984 canonical records; 120 named forged and 302 true ball rows; 89 old misclassified ball rows removed from runtime |
+| Stage | 8 — DB-B2B audit and partial promotion |
+| Last completed | DB-B2A.3 reference reconciliation; DB-B2B all 75 source layouts audited |
+| Engineering | 13,022 canonical records; 460 gross additions, 89 misclassified BALL rows retired; 44 coded candidates require further interpretation |
 | Validation | 4851f89 79/79 source tests; 4/5 workflows, aggregate RETURN browser timeout; new candidate CI pending |
 | Current blocker | None operational; CI evidence pending |
-| Exact next action | Finish source layout audit of 59 unpromoted DB-B2B files; verify source/browser CI |
+| Exact next action | Check exact-head source/browser CI; interpret 32 forged and 12 small-bore valve sources |
 
 ### Handover in 60 seconds
 3,898 BW fitting rows lack end metadata; 2,050 reducing tees have combined NPS; 489 pipes lack subtype; six UNKNOWN reducers are not in index selector; 35 RF lug valves lose facing. Distinguish forged rating from wall schedule without changing source values or IDs. Existing source coverage is incomplete. Do not claim all raw sources promoted or browser verified. Highest risk: search and table diverge. Shared projection, real-data tests and Chromium subtype traversal now implemented. Final production candidate CI passed; DB-B source promotion remains.
@@ -91,3 +91,6 @@ Owner authorized both 10 BW reference and 75 remaining forged/valve/auxiliary ca
 
 ## 18. DB-B2A.3 and DB-B2B source correction
 10 BW reference tables compared: 1163 numeric reference field occurrences, 17,279 exact numeric comparisons (7,229 identical, 10,050 differing), 348 unavailable runtime values, one reference-cell without matching runtime size. No engineering values overwritten. Previous browser timeout at RETURN after SHORT RADIUS RETURN; selected row retention can expand the initial render window. Correct test to assert actual displayed total, rendered row count and retained selection; emit DOM witness on failure. ISS-014: 89 legacy BALL IDs from VLV2 duplicate corresponding GLOBE source row; archive full originals, preserve 89 GLOBE IDs, promote 302 VLV3 source-backed BALL variants (99 RF, 97 RTJ, 106 BW); 70 logical BALL IDs now have true-source replacements, 19 retired unsupported old IDs. VLV3400 explicitly labels ball family and Vlfl3 manifest corroborates. Six VLV3 tables with active length evidence, 3813 numeric and 1019 unavailable facts; separate short pattern lengths. 120 named threaded plugs/bushings from ten files, 477 numeric facts, three unavailable; no inferred bushing pair or repeated header role, no zero mass. Total 12984, fittings 6165, valves 936, 329 referenced paths, 202 unreferenced component candidates. Browser/Node CI pending. No merge.
+
+## 19. DB-B2B PSV and complete source-layout audit
+38 PSV records from PSV.csv with 190 numeric source facts, ordered inlet/outlet NPS and separate inlet/outlet class. 34 no-physical-data source rows not promoted. No generic drawing, connection, facing, standard or bore inference. All 75 candidate CSVs examined via original headers, counts and row witnesses in five reproducible layout shards. Dispositions: 17 runtime, 6 no numeric data, 1 auxiliary NPS/DN, 2 thread references, 4 socket references, 1 unspecified-class control reference, 28 coded forged, 3 reducing coupling matrices, 1 explicit variant unit/role review, 12 small-bore valve identity review. 58 unpromoted comprise 14 non-runtime/reference and 44 interpretation candidates. Total 13022 canonical rows (6165 fitting, 974 valve), 13020 linked, 330 referenced CSVs, 201 unreferenced component candidates across whole inventory. 10 BW reference tables reconciled separately; 17,279 exact comparisons. Within 139 DB-B2 candidates: 71 runtime sources, 24 reference/no-data/auxiliary, 44 pending interpretation. Next: 32 forged then 12 small-bore sources; no unsupported values promoted. CI pending exact head; no merge.
