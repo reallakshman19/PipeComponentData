@@ -1,15 +1,85 @@
 {
-  "schema": "pipetools.pipe-span.validation/v1",
-  "testedCommit": "1b9d57736e4d6b84a80a0859ba1b87d51117fefc",
-  "run": 48062595156,
-  "nativeJob": 147464257586,
-  "browserJob": 147464258099,
-  "artifactId": 16169240119,
-  "originalSha256": "f610c2cbfc6c0ad69e993efaa69da1aa6cc051a21f9ac2be9fb92d73c7e4bff0",
+  "schema": "pipetools.pipe-span.validation/v2",
+  "testedCommit": "570ae2c920d24ddd5a249daed62e49fc4a430512",
+  "releasedCommit": "73e2144a2e48f0244828c87eef6aa92084bc21cb",
+  "tree": "9f330f80b331bfca7a37e7e7057de71152cc8188",
+  "date": "2026-12-09",
+  "reviewBasis": "SELF_REVIEW_WITH_INDEPENDENT_ANALYTICAL_REFERENCES",
+  "run": 48250192881,
+  "nativeJob": 148118384830,
+  "browserJob": 148118385134,
+  "artifactId": 16257364514,
+  "originalSha256": "10f88e64bd3a3454014fdff3cc116105930e23f305071e885a9ca0e1679d7e01",
+  "originalBytes": 7081105,
   "samples": 5,
   "numericChecks": 56,
-  "nativeTests": 135,
+  "browserNumericChecks": 56,
+  "nativeTests": 378,
+  "nativePassed": 378,
+  "foundationGroups": [
+    228,
+    109,
+    26
+  ],
   "priorInteractions": 25,
+  "tabInteractions": 75,
+  "viewports": [
+    360,
+    420,
+    768,
+    1280,
+    1920
+  ],
+  "exportFormats": [
+    "JSON",
+    "CSV",
+    "HTML",
+    "SVG"
+  ],
+  "workerCaseEvaluations": 480,
   "falsifiers": 5,
-  "scope": "Gravity-plane benchmark evidence for the tested revision; not a certificate of general compliance."
+  "criticalFalsifiers": 3,
+  "generalFalsifiers": 2,
+  "corrective": {
+    "combinedStress": 24,
+    "loadCoverage": 12,
+    "stationDiscontinuity": 10,
+    "taperDiagram": 30,
+    "signedLoad": 15
+  },
+  "sources": {
+    "pr": "https://github.com/reallakshman19/PipeComponentData/pull/25",
+    "testedSource": "https://github.com/reallakshman19/PipeComponentData/tree/570ae2c920d24ddd5a249daed62e49fc4a430512",
+    "nativeRun": "https://github.com/reallakshman19/PipeComponentData/actions/runs/48250192881",
+    "nativeJob": "https://github.com/reallakshman19/PipeComponentData/actions/runs/48250192881/job/148118384830",
+    "browserJob": "https://github.com/reallakshman19/PipeComponentData/actions/runs/48250192881/job/148118385134",
+    "fullArtifact": "https://github.com/reallakshman19/PipeComponentData/actions/runs/48250192881/artifacts/16257364514",
+    "closure": "https://github.com/reallakshman19/PipeComponentData/pull/25#issuecomment-7543486316",
+    "release": "https://github.com/reallakshman19/PipeComponentData/pull/25#issuecomment-7544292011",
+    "sourceReconciliation": "https://github.com/reallakshman19/PipeComponentData/pull/25#issuecomment-7544455002",
+    "pagesRun": "https://github.com/reallakshman19/PipeComponentData/actions/runs/48255059972"
+  },
+  "scope": "Gravity-plane linear elastic screening; revision-bound test evidence, not project certification. Independent analytical references; reviewer exposed to implementation. Full authenticated EI/QMS compliance and fresh public URL browser replay not established. No claim of full 3D stress, fatigue or coupled buckling certification.",
+  "historical": {
+    "testedCommit": "1b9d57736e4d6b84a80a0859ba1b87d51117fefc",
+    "archive": "pipe-span-proof-legacy-1b9d5773.zip",
+    "sha256": "ce862d03fbf2a47dccf03f1e3d61c214784c31f74c282db6004f80d563d8efb3",
+    "nativeTests": 135
+  },
+  "archiveSha256": "c6824999ba43295c82d072dcc76a911e7390419b3020f9dae4e7c83a1b43ddb4",
+  "archiveBytes": 137368,
+  "archiveEntries": [
+    "validation-record.json",
+    "native-proof.json",
+    "browser-proof.json",
+    "native-test-results.txt",
+    "hand-comparisons.csv",
+    "tests/pipe-span-hand-fixtures.mjs",
+    "tests/ir-pipe-span-hand-proof.test.mjs",
+    "tests/ir-pipe-span-owner-equilibrium.test.mjs",
+    "tests/ir-pipe-span-recovery-parity.test.mjs",
+    "tests/ir-pipe-span-station-owner.test.mjs",
+    "validation-record.html",
+    "README.txt"
+  ]
 }

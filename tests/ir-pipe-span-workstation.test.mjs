@@ -22,14 +22,43 @@ test('critical falsifier: view state isolated from engineering/project state',()
   const a={spanInput:{continuousSpansCsv:'6'}},b={spanInput:{continuousSpansCsv:'4'}};
   const v=spanViewState(a);v.editor='loads';v.diagram='stressMPa';assert.equal(spanViewState(a),v);assert.equal(spanViewState(b).editor,'pipe');assert.equal(Object.hasOwn(a.spanInput,'editor'),false);
 });
-test('critical falsifier: proof icon links durable original artifact, not an expiring run URL',()=>{
-  const h=renderSpanWorkbench({spanInput:{gravityCase:'OPERATING'}});
-  assert.match(h,/id="span-validation-download" href="\.\/data\/validation\/pipe-span-proof\.zip" download=/);
-  assert.doesNotMatch(h,/actions\/runs/);
-  const zip=readFileSync('pipetools/data/validation/pipe-span-proof.zip');
-  assert.equal(createHash('sha256').update(zip).digest('hex'),'ce862d03fbf2a47dccf03f1e3d61c214784c31f74c282db6004f80d563d8efb3');
-  const meta=JSON.parse(readFileSync('pipetools/data/validation/pipe-span-proof.json','utf8'));
-  assert.equal(meta.samples,5);assert.equal(meta.numericChecks,56);assert.equal(meta.testedCommit,'1b9d57736e4d6b84a80a0859ba1b87d51117fefc');
+const validationDir='pipetools/data/validation/';
+const readRecord=()=>JSON.parse(readFileSync(validationDir+'pipe-span-proof.json','utf8'));
+const readArchive=()=>readFileSync(validationDir+'pipe-span-proof.zip');
+function readStoredEntries(zip){
+ const entries=new Map();let p=0;
+ while(p+30<=zip.length&&zip.readUInt32LE(p)===0x04034b50){
+  assert.equal(zip.readUInt16LE(p+8),0);const n=zip.readUInt16LE(p+26),x=zip.readUInt16LE(p+28),size=zip.readUInt32LE(p+18),name=zip.subarray(p+30,p+30+n).toString('utf8'),start=p+30+n+x;
+  assert.ok(start+size<=zip.length&&!entries.has(name));entries.set(name,zip.subarray(start,start+size));p=start+size;
+ }
+ assert.equal(zip.readUInt32LE(p),0x02014b50);return entries;
+}
+test('CF validation download is local, revision-bound and matches active manifest',()=>{
+ const h=renderSpanWorkbench({spanInput:{gravityCase:'OPERATING'}});
+ assert.match(h,/id="span-validation-download" href="\.\/data\/validation\/pipe-span-proof\.zip" download=/);
+ assert.match(h,/href="\.\/data\/validation\/pipe-span-record\.html"[^>]*id="span-validation-view"/);
+ assert.doesNotMatch(h,/actions\/runs/);assert.doesNotMatch(h,/1b9d5773/);
+ const zip=readArchive(),meta=readRecord();assert.equal(createHash('sha256').update(zip).digest('hex'),meta.archiveSha256);assert.equal(zip.length,meta.archiveBytes);
+ assert.match(meta.testedCommit,/^[a-f0-9]{40}$/);assert.match(meta.releasedCommit,/^[a-f0-9]{40}$/);assert.equal(meta.schema,'pipetools.pipe-span.validation/v2');
+ const entries=readStoredEntries(zip),inside=JSON.parse(entries.get('validation-record.json'));const {archiveSha256,archiveBytes,archiveEntries,...expected}=meta;
+ assert.deepEqual(inside,expected);assert.deepEqual([...entries.keys()],archiveEntries);
+ assert.equal(entries.get('validation-record.html').toString(),readFileSync(validationDir+'pipe-span-record.html','utf8'));
+});
+test('CF record contains actual numerical rows and native results, not unsupported counters',()=>{
+ const meta=readRecord(),e=readStoredEntries(readArchive()),native=JSON.parse(e.get('native-proof.json')),browser=JSON.parse(e.get('browser-proof.json'));
+ for(const [rows,n] of [[native.HAND_PROOF,meta.numericChecks],[browser.BROWSER_HAND_PROOF,meta.browserNumericChecks]]){
+  assert.equal(rows.length,meta.samples);assert.equal(rows.reduce((a,b)=>a+b.checks.length,0),n);
+  for(const s of rows)for(const c of s.checks){const tol=c.unit==='N mm'?1e-3:c.unit==='N'?1e-6:c.unit==='mm'?1e-7:1e-6;assert.ok(Number.isFinite(c.actual)&&Math.abs(c.actual-c.expected)<=tol+Math.abs(c.expected)*1e-9);assert.ok(Math.abs(c.error-(c.actual-c.expected))<=1e-12);}
+ }
+ const tests=e.get('native-test-results.txt').toString().trim().split('\n');assert.equal(tests.length,meta.nativeTests);assert.equal(tests.filter(x=>/^ok \d+ - /.test(x)).length,meta.nativePassed);
+ assert.equal(e.get('hand-comparisons.csv').toString().trim().split(/\r?\n/).length,1+meta.numericChecks+meta.browserNumericChecks);
+ assert.deepEqual(browser.STATION_OWNER_BROWSER_PROOF[0].widths,meta.viewports);
+ assert.equal(browser.STUDY_WORKER_BROWSER_PROOF[0].proof.reduce((a,b)=>a+b.cases,0),meta.workerCaseEvaluations);
+ assert.equal(meta.criticalFalsifiers+meta.generalFalsifiers,meta.falsifiers);
+});
+test('CF historical archive is immutable and is not the active record',()=>{
+ const meta=readRecord(),old=readFileSync(validationDir+meta.historical.archive),prior=JSON.parse(readFileSync(validationDir+'pipe-span-proof-legacy-1b9d5773.json','utf8'));
+ assert.equal(createHash('sha256').update(old).digest('hex'),meta.historical.sha256);assert.notEqual(meta.archiveSha256,meta.historical.sha256);assert.equal(prior.testedCommit,meta.historical.testedCommit);assert.equal(prior.nativeTests,meta.historical.nativeTests);
 });
 test('general falsifier: all four diagram groups preserve signed exact series and full extent',()=>{
   for(const s of handSamples){const a=run(s),svg=renderPhysicalBeamSvg(a.model,a.result);assert.match(svg,/data-full-height="790"/);
@@ -37,7 +66,7 @@ test('general falsifier: all four diagram groups preserve signed exact series an
 });
 test('general falsifier: archived validation is not treated as current project certification',()=>{
   const h=renderSpanWorkbench({spanProjectMetadata:{name:'<img src=x>'},spanInput:{gravityCase:'EMPTY'}});
-  assert.doesNotMatch(h,/<img src=x>/);assert.match(h,/tested revision 1b9d5773/);assert.match(h,/EMPTY<\/option>/);
+  assert.doesNotMatch(h,/<img src=x>/);assert.match(h,/revision-bound engineering validation record/);assert.match(readRecord().scope,/not project certification/);assert.match(h,/EMPTY<\/option>/);
 });
 
 test('critical: sizing keeps only its reference sketch and analysis owns actual drawing',async()=>{
