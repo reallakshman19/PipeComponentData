@@ -6,6 +6,7 @@ export function reactionSchedule(geometry,frames={}){
  const rows=[];
  for(const [caseId,frame] of Object.entries(frames)){
   for(const n of geometry?.nodes??[]){
+   if(n.meta?.analysisDatum===true)continue;
    const r=frame?.results?.nodeResults?.[n.id];
    if(!r||!(r.fixed?.length||r.springs?.some(v=>v>0)||r.contacts?.length||r.reaction?.some(v=>Math.abs(v)>1e-8)))continue;
    try{const w=fromFrameReaction(frame,geometry,n.id);rows.push({caseId,nodeId:n.id,status:frame.status,...w,contactStates:(r.contacts??[]).map(c=>({id:c.id,mode:c.mode,active:c.active})),boundaryOwners:frame.results?.boundaryOwnerReactions?.[n.id]??null});}

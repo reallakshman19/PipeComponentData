@@ -18,7 +18,7 @@ export function rackLineCaseDefinition(base,c,lineId){
  if(resolved.pressureMPa!=null)merged.pressureMPa=resolved.pressureMPa;
  if(resolved.pressureAxialBasis!=null)merged.pressureAxialBasis=resolved.pressureAxialBasis;
  if(raw.pressureDesign||local.pressureDesign)merged.pressureDesign={...raw.pressureDesign,...defined(local.pressureDesign)};
- return {...merged,settings:resolved};
+ return {...merged,settingsBasis:'RESOLVED',settings:resolved};
 }
 export function rackLineCaseSpec(project,lineId,geometry,assets={}){
  const global=project.globalSettings??{},base=rackBaseSettings(global,assets),warnings=[],seen=new Set(['BASE']);

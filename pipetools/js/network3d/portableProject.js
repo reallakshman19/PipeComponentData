@@ -6,7 +6,7 @@ const pick=n=>Object.fromEntries(portableFields.filter(k=>n[k]!==undefined).map(
 export const clearPortableFields=()=>Object.fromEntries(portableFields.map(k=>[k,undefined]));
 export function capturePortableProject({id,name,n3={},geometry,settings={},caseSpec,rows=[],source,linked=false,selectedCaseId}){
  const frameSettings={...(linked?caseSpec?.baseSettings??settings:settings)};delete frameSettings.componentRows;
- const snapshot=linked?{solverId:n3.solverId,executionMode:n3.executionMode,frameSettings,arcMaxAngleDeg:frameSettings.arcMaxAngleDeg,contacts:frameSettings.contacts,pressureSurfaces:frameSettings.pressureSurfaces,wind:frameSettings.wind,projectCaseSpec:{cases:(caseSpec?.cases??[]).map(c=>{const {componentRows,...settings}=c.settings??{};return {...c,settings};}),ranges:caseSpec?.ranges??[]}}:{...pick(n3),frameSettings};
+ const snapshot=linked?{solverId:n3.solverId,executionMode:n3.executionMode,frameSettings,arcMaxAngleDeg:frameSettings.arcMaxAngleDeg,contacts:frameSettings.contacts,pressureSurfaces:frameSettings.pressureSurfaces,wind:frameSettings.wind,projectCaseSpec:{cases:(caseSpec?.cases??[]).map(c=>{const {componentRows,...settings}=c.settings??{};return {...c,settings:{...settings,...(Array.isArray(componentRows)&&JSON.stringify(componentRows)!==JSON.stringify(rows)?{componentRows}:{})}};}),ranges:caseSpec?.ranges??[]}}:{...pick(n3),frameSettings};
  if(selectedCaseId!=null)snapshot.displayCaseId=selectedCaseId;
  snapshot.projectCatalogRows=rows;
  if(linked){snapshot.componentOverrides={};snapshot.junctionEdits=[];snapshot.caseNodeOverrides={};}

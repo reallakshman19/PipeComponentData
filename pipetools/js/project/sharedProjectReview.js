@@ -1,0 +1,23 @@
+import {prepareNetworkStaticInput,runNetworkForeground} from '../network3d/ui.js';
+import {staticFrameMap} from '../network3d/staticLoads.js';
+import {engineeringOutput,renderEngineeringOutput,bindEngineeringOutput} from '../network3d/engineeringOutput.js';
+import {renderRouteView} from '../network3d/routeView.js';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export function sharedProjectReview(state,actions,workspace){
+ const n3=state.network3d,p=n3?.portableProject;
+ if(!p||n3.sourceMode!=='editableRoute')return {html:'<section class="bundle-card"><p>Open or capture an editable engineering project in Network first. Rack and Simplified source inputs remain unchanged.</p><button data-shared-open-network>Open Network editor</button></section>'};
+ try{
+  const input=prepareNetworkStaticInput(state,actions.rerender);
+  if(!['spatial-frame-3d','piping-load-cases'].includes(input.solverId))throw Error('Select a static frame or independent load-case method in Network.');
+  const {result}=runNetworkForeground(state,input);if(!result)throw Error(input.error??'Calculation unavailable.');
+  const frames=staticFrameMap(input.solverId,result,input.staticCaseId),caseId=Object.hasOwn(frames,n3.displayCaseId)?n3.displayCaseId:Object.keys(frames)[0];
+  const output=engineeringOutput(input.geom,frames,input.settings.nozzleDefinitions??[],input.solverId==='piping-load-cases'?result:null);
+  const details={workspace,sourceId:p.id,projectRevision:p.revision,selectedCaseId:caseId,geometry:input.geom,inputs:{solverId:input.solverId,payload:input.payload,componentRows:input.componentRows},result,warnings:result.warnings??[]};
+  const html='<section class="bundle-card"><h4>Shared engineering project — '+esc(p.name)+'</h4><p>Revision '+esc(p.revision)+' · '+esc(caseId)+' · Read-only review of Network-owned inputs. No conversion to rack layout or uniform thermal model.</p><button data-shared-open-network>Edit same project in Network</button>'+renderRouteView(input.geom,frames[caseId],input.settings.screenAllowablePsi,{...n3,sourceMode:'review'})+renderEngineeringOutput(output)+'</section>';
+  return {html,details,output,projectSpec:input.solverId==='piping-load-cases'?input.payload:{baseSettings:input.payload.settings}};
+ }catch(e){return {html:'<section class="bundle-card"><p>'+esc(e.message)+'</p><button data-shared-open-network>Open Network editor</button></section>'};}
+}
+export function bindSharedProjectReview(host,review,actions){
+ host.querySelector('[data-shared-open-network]')?.addEventListener('click',()=>actions.setModule?.('3D Stress & Network'));
+ if(review?.output)bindEngineeringOutput(host,()=>review,actions);
+}

@@ -1,3 +1,4 @@
+import {rackLineCaseSpec} from '../../../src/engine/rack/caseSelection.js';
 import {SUPPORT_PRESETS} from '../../../src/engine/frame/supportPresets.js';
 import {rackScheduleRows,rackScheduleCsv} from '../../../src/engine/frame/staticResults.js';
 import {renderRackCaseInputs,bindRackCaseInputs} from './rackCaseInputs.js';
@@ -128,12 +129,12 @@ export function renderStructural3dStage(sd, structRes) {
   </div>`;
 }
 
-export function bindStructural3dInteractions(root, sd, onDispatch,structRes) {
+export function bindStructural3dInteractions(root, sd, onDispatch,structRes,actions) {
   root.querySelectorAll('[data-rack-end]').forEach(el=>el.addEventListener('change',()=>{const g=sd.globalSettings??{},bays=g.bays?.length?g.bays:[{id:'B1',spanFt:g.anchorDistanceFt??200,centerFraction:.5}],i=Number(el.dataset.rackEndIndex),key=el.dataset.rackEnd+'Preset';onDispatch({type:'UPDATE_GLOBAL',key:'bays',value:bays.map((b,j)=>{if(j!==i)return b;const v={...b};if(el.value)v[key]=el.value;else delete v[key];return v;})});}));
   root.querySelectorAll('[data-rack-stations]').forEach(el=>el.addEventListener('change',()=>{const g=sd.globalSettings??{},bays=g.bays?.length?g.bays:[{id:'B1',spanFt:g.anchorDistanceFt??200,centerFraction:.5}],i=Number(el.dataset.rackStations),raw=el.value.trim();const next=bays.map((b,j)=>{if(j!==i)return b;const v={...b};if(!raw)delete v.supportStationsFt;else v.supportStationsFt=raw.toLowerCase()==='none'?[]:raw.split(/[,\s]+/).map(x=>x.trim()===''?NaN:Number(x));return v;});onDispatch({type:'UPDATE_GLOBAL',key:'bays',value:next});}));
   root.querySelector('[data-rack-download-schedule]')?.addEventListener('click',()=>{const csv=rackScheduleCsv(rackScheduleRows({...structRes?.results,status:structRes?.status}));const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='rack-support-loads.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
   root.querySelector('[data-rack-extrema-export]')?.addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([supportExtremaCsv(structRes?.results?.signedSupportExtrema)],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='rack-support-extrema.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
-  bindEngineeringOutput(root,()=>{const {id,geometry,output,calculation,frame}=selectedEngineering(sd,structRes);return {details:{workspace:'PIPE_RACK',sourceId:id,selectedCaseId:'BASE',geometry,inputs:{project:sd,baseSettings:structRes?.results?.baseSettings},result:calculation??frame,warnings:structRes?.warnings??[]},output};});
+  bindEngineeringOutput(root,()=>{const {id,geometry,output,calculation,frame}=selectedEngineering(sd,structRes);return {details:{workspace:'PIPE_RACK',sourceId:id,selectedCaseId:'BASE',geometry,inputs:{project:sd,baseSettings:structRes?.results?.baseSettings},result:calculation??frame,warnings:structRes?.warnings??[]},output,projectSpec:rackLineCaseSpec({globalSettings:{...sd.globalSettings,frameSettings:structRes?.results?.baseSettings}},id,geometry)};},actions);
   bindRackCaseInputs(root,sd,onDispatch);
   root.querySelector('[data-sd-action="add-bay"]')?.addEventListener('click', () => onDispatch({ type: 'ADD_BAY' }));
   root.querySelectorAll('[data-sd-bay-span]').forEach((inp) => inp.addEventListener('change', () => {

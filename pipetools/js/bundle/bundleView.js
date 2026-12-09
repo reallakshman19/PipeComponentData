@@ -11,6 +11,7 @@ import {
 } from './bundleSubViews.js';
 import { buildLoopSyncFromSectionLine, renderScreening2dSubView } from './bundleEngineBridge.js';
 import {solveLinkedRackStatic} from './linkedRackStatic.js';
+import {sharedProjectReview,bindSharedProjectReview} from '../project/sharedProjectReview.js';
 import {standaloneEngineeringRecord} from './standaloneEngineeringRecord.js';
 import {bindEngineeringOutput,renderEngineeringOutput} from '../network3d/engineeringOutput.js';
 
@@ -42,6 +43,7 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
   const solved = solveActiveTab(tab, bState);
   const assets={pipeRows:state.pipeCatalogRows??[],flangeRows:state.flangeCatalogRows??[]};
   let linked=null;if(tab==='screening2d'&&bState.screening2d?.mode==='RACK_LINKED_STATIC'){try{linked=solveLinkedRackStatic(state.sectionDesigner,bState.screening2d?.rackCaseId??'BASE',assets);}catch(e){linked={warnings:[e.message]};}}
+  const review=tab==='project'?sharedProjectReview(state,actions,'BUNDLE_SHARED_PROJECT'):null;
   const standalone=tab==='simp'?standaloneEngineeringRecord(bState,solved):null;
   pushDiagnostic(state.bundleState, tabMeta.label, solved);
 
@@ -71,12 +73,13 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
           <button class="detail-icon-btn" type="button" data-bundle-unit-toggle="true">Switch to ${bState.units === 'SI' ? 'Imperial' : 'SI'}</button>
         </div>
       </header>
-      <div class="bundle-viewport">${banner}${renderSubViewBody(tab, bState, solved, state.sectionDesigner, assets, linked)}${standalone?renderEngineeringOutput(standalone.output):''}</div>
+      <div class="bundle-viewport">${banner}${review?review.html:renderSubViewBody(tab, bState, solved, state.sectionDesigner, assets, linked)}${standalone?renderEngineeringOutput(standalone.output):''}</div>
     </section>
   </div>`;
 
   bindBundleEvents(host, bState, actions, state.sectionDesigner,assets,linked);
-  if(standalone)bindEngineeringOutput(host,()=>standalone);
+  if(review)bindSharedProjectReview(host,review,actions);
+  if(standalone)bindEngineeringOutput(host,()=>standalone,actions);
   void mountAndDrawBundleCanvases(tab, solved, state.settings?.theme ?? 'dark', (id, val) => {
     const converted = bState.units === 'SI' ? Number(convertOut(Number(val), 'lenLg', true).toFixed(3)) : Number(val);
     if (id === 'loop_inp_w') actions.updateBundleState?.((prev) => ({ ...prev, loop: { ...prev.loop, w: converted } }));
@@ -106,7 +109,7 @@ function renderSubViewBody(tab, bState, solved, sdState,assets,linked) {
 }
 
 function bindBundleEvents(host, bState, actions, sdState,assets,linked) {
- if(linked)bindEngineeringOutput(host,()=>({details:{workspace:'LINKED_SIMPLIFIED',sourceId:linked.id,selectedCaseId:linked.caseId,geometry:linked.geometry,inputs:linked.spec,result:linked.result,warnings:linked.warnings},output:linked.output}));
+ if(linked)bindEngineeringOutput(host,()=>({details:{workspace:'LINKED_SIMPLIFIED',sourceId:linked.id,selectedCaseId:linked.caseId,geometry:linked.geometry,inputs:linked.spec,result:linked.result,warnings:linked.warnings},output:linked.output,projectSpec:linked.spec}),actions);
   host.querySelectorAll('[data-bundle-nav]').forEach((btn) => btn.addEventListener('click', () => {
     actions.updateBundleState?.((prev) => setBundleSubTab(prev, btn.dataset.bundleNav));
   }));

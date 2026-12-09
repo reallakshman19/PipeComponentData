@@ -1,3 +1,4 @@
+import {sharedProjectReview,bindSharedProjectReview} from '../project/sharedProjectReview.js';
 import { loadComponentRows } from '../loaders/componentLoader.js';
 import { RACK_PRESETS } from './defaults.js';
 import { solvePipeRack } from './loopOrder.js';
@@ -93,13 +94,14 @@ export function renderSectionDesignerMain(state, actions) {
     : 'Configuration error';
   if (countEl) countEl.textContent = `${sd.lines.length} lines`;
   if (!target) return;
-  const validTabs = new Set(['section', 'loopPlan', 'structural3d']);
+  const validTabs = new Set(['section', 'loopPlan', 'structural3d','sharedProject']);
   const centerTab = validTabs.has(sd.ui?.centerTab) ? sd.ui.centerTab : 'section';
   const effectiveLoops = sd.loopResults ?? safeLoopResults(sd, dbOptions);
   const viewState = effectiveLoops && !sd.loopResults ? { ...sd, loopResults: effectiveLoops } : sd;
+  const review=centerTab==='sharedProject'?sharedProjectReview(state,actions,'RACK_SHARED_PROJECT'):null;
   const structRes = centerTab === 'structural3d' ? solveSectionStructural3d(sd, dbOptions) : null;
   const measureActive = centerTab === 'section' && Boolean(sd.ui?.measureMode);
-  const canvasSvg = centerTab === 'loopPlan'
+  const canvasSvg = review?review.html:centerTab === 'loopPlan'
     ? renderLoopPlanSvg(effectiveLoops, layoutResult, sd)
     : centerTab === 'structural3d'
       ? renderStructural3dStage(sd, structRes)
@@ -132,6 +134,7 @@ export function renderSectionDesignerMain(state, actions) {
           <button type="button" role="tab" aria-selected="${centerTab === 'section'}" class="sd-center-tab ${centerTab === 'section' ? 'active' : ''}" data-sd-center-tab="section">Section View (Y-Z Plane)</button>
           <button type="button" role="tab" aria-selected="${centerTab === 'loopPlan'}" class="sd-center-tab ${centerTab === 'loopPlan' ? 'active' : ''}" data-sd-center-tab="loopPlan">Loop (Plan View)</button>
           <button type="button" role="tab" aria-selected="${centerTab === 'structural3d'}" class="sd-center-tab ${centerTab === 'structural3d' ? 'active' : ''}" data-sd-center-tab="structural3d">Structural &amp; 3D Frame</button>
+          <button type="button" role="tab" aria-selected="${centerTab==='sharedProject'}" class="sd-center-tab ${centerTab==='sharedProject'?'active':''}" data-sd-center-tab="sharedProject">Shared Project</button>
         </div>
         <span class="chip">${esc(diagStatus)}</span>
         ${selectedFact}
@@ -152,10 +155,10 @@ export function renderSectionDesignerMain(state, actions) {
       state: sd, layoutResult, viewport,
       onDispatch: (action) => actions.updateSectionDesigner(action),
     });
-    if (centerTab === 'loopPlan') {
+    if(review){bindSharedProjectReview(workbench,review,actions);} else if (centerTab === 'loopPlan') {
       bindLoopPlanInteractions(workbench, { state: sd, viewport: loopViewport, onDispatch: (a) => actions.updateSectionDesigner(a) });
     } else if (centerTab === 'structural3d') {
-      bindStructural3dInteractions(workbench, sd, (a) => actions.updateSectionDesigner(a),structRes);
+      bindStructural3dInteractions(workbench, sd, (a) => actions.updateSectionDesigner(a),structRes,actions);
     }
   }
 }
