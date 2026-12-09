@@ -69,6 +69,7 @@ try{
  await search('QZXUNKNOWN',0);
  await search('HALF COUPLING',60);
  await search('SPECTACLE BLIND',222);
+ await search('FITTING BW',3898);
  await search('GATE 8" FL 300#',1);
  // Source-backed property paths agree across the real table, inspector, dock and native drawing.
  await search('GATE 1/2" FL 300#',1);
@@ -97,6 +98,33 @@ try{
   await page.waitForFunction(f=>document.querySelector('.spec-dock-title')?.textContent.startsWith(f),family);
   await page.waitForFunction(()=>!!document.querySelector('[data-pipespec-source-svg-host] svg, [data-pipespec-source-svg-host] img, [data-pipespec-source-svg-host] .svg-unavailable'));
   await checkSeparation(page,'desktop:'+family);
+  const typeButtons=await page.locator('[data-group="subtype"][data-card]:not([data-card=""])').evaluateAll(nodes=>nodes.map(n=>n.dataset.card));
+  assert.ok(typeButtons.length, family+' no subtype buttons');
+  for(const type of typeButtons){
+   await page.locator('[data-group="subtype"][data-card="'+type+'"]').click();
+   await page.waitForFunction(t=>Array.from(document.querySelectorAll('[data-group="subtype"].active')).some(b=>b.dataset.card===t)&&document.querySelectorAll('#table-frame tr[data-row-id]').length>0,type);
+  }
+  await page.locator('[data-group="subtype"][data-card=""]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-group="subtype"][data-card=""].active')&&document.querySelectorAll('#table-frame tr[data-row-id]').length>0);
+  results.push({context:'all-subtypes:'+family,types:typeButtons});
+  if(family==='FITTING'){
+   await page.locator('[data-group="endType"][data-card="BUTTWELD"]').click();
+   await page.waitForFunction(()=>document.querySelector('#table-count')?.textContent.startsWith('160/3898'));
+   await page.locator('[data-group="subtype"][data-card="TEE_REDUCING"]').click();
+   await page.waitForFunction(()=>document.querySelector('#table-count')?.textContent.startsWith('160/2050'));
+   await page.locator('select[data-group="nps"]').selectOption('0+1/2x0+1/4');
+   await page.waitForFunction(()=>document.querySelectorAll('#table-frame tr[data-row-id]').length>0&&document.querySelector('#table-count')?.textContent.includes('rows'));
+   await page.locator('[data-clear-filters]').click();
+   await page.waitForFunction(()=>document.querySelector('#table-count')?.textContent.startsWith('160/4384'));
+  }
+  if(family==='VALVE'){
+   await page.locator('[data-group="subtype"][data-card="BUTTERFLY_LUG"]').click();
+   await page.locator('[data-group="endType"][data-card="LUG"]').click();
+   await page.locator('[data-group="facing"][data-card="RF"]').click();
+   await page.waitForFunction(()=>document.querySelector('[data-group="facing"][data-card="RF"].active')&&document.querySelectorAll('#table-frame tr[data-row-id]').length===35);
+   await page.locator('[data-clear-filters]').click();
+   await page.waitForFunction(()=>document.querySelector('#table-count')?.textContent.startsWith('160/723'));
+  }
   if(family==='PIPE'){
    await page.locator('[data-engineering-section="Pipe1"]').waitFor();
    await page.locator('[data-detail-action="svg-fit"]').click();

@@ -57,6 +57,8 @@ export function getSelectedPipeSpecRow(rows = [], selectedRowId) {
 export function toDashboardFilterPatch(filters = {}) {
   const subtype = filters.subtype ?? filters.valveType ?? filters.flangeType ?? filters.fittingType
     ?? filters.reducerType ?? filters.oletType ?? filters.gasketType ?? filters.lineBlankType ?? filters.supportKind ?? null;
+  const schedule = filters.schedule ?? filters.largeSchedule ?? filters.scheduleOrRating ?? null;
+  const rating = filters.pressureRating ?? catalogRating({componentType:filters.component,schedule});
   return {
     component: filters.component ?? null,
     subtype,
@@ -65,8 +67,8 @@ export function toDashboardFilterPatch(filters = {}) {
     classRating: filters.classRating ? stripClass(filters.classRating) : null,
     nps: filters.nps == null ? null : String(filters.nps),
     dn: filters.dn ?? null,
-    schedule: filters.schedule ?? filters.largeSchedule ?? filters.scheduleOrRating ?? null,
-    pressureRating: filters.pressureRating ?? null,
+    schedule: rating && String(schedule) === String(rating) ? null : schedule,
+    pressureRating: rating ?? null,
     standard: filters.standard ?? null,
     materialFamily: filters.materialFamily ?? null,
     dataStatus: filters.dataStatus ?? null,
@@ -164,27 +166,27 @@ export function filterValue(row, key) {
   if (key === 'dataStatus') return row.dataStatus ?? row.status ?? row.provenance?.dataStatus;
   return row[key];
 }
-const equivalentFacet = (key,a,b) => key === 'nps' ? sameNpsValue(a,b)
-  : key === 'endType' ? canonEnd(a) === canonEnd(b)
-  : key === 'schedule' ? canonSchedule(a) === canonSchedule(b)
-  : same(a,b);
+const facetKey = (key,value) => {
+  if (key === 'nps') {
+    const parts=String(value).split(/[x×]/i).map(npsPart);
+    return parts.every(p=>p!=null)?parts.join('x'):norm(value);
+  }
+  if (key === 'endType') return canonEnd(value);
+  if (key === 'schedule') return canonSchedule(value);
+  return norm(value);
+};
 export function catalogFacet(rows = [], filters = {}, key) {
   const scope = withoutKeys(filters, key === 'nps' || key === 'dn' ? ['nps','dn']
     : key === 'subtype' ? ['subtype','valveType','flangeType','fittingType','reducerType','oletType','gasketType','supportKind','lineBlankType'] : [key]);
-  const values = [];
-  const findValue = value => values.find(item => equivalentFacet(key,item.value,value));
+  const values = new Map();
   for (const row of rows) {
     const value = filterValue(row,key);
-    if (value == null || value === '' || findValue(value)) continue;
-    values.push({value:String(value),count:0});
-  }
-  for (const row of filterPipeSpecRows(rows,scope)) {
-    const value = filterValue(row,key);
     if (value == null || value === '') continue;
-    const item = findValue(value);
-    if (item) item.count++;
+    const k=facetKey(key,value);
+    if (!values.has(k)) values.set(k,{value:String(value),count:0});
+    if (rowMatchesFilters(row,scope)) values.get(k).count++;
   }
-  return values;
+  return [...values.values()];
 }
 // On an incompatible manual selection keep the latest intent, then retain
 // compatible earlier selections. Never hide catalog records behind stale facets.

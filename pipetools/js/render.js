@@ -118,19 +118,20 @@ function componentTypeStrip(state, family) {
 
 function configStrip(state, family) {
   const fields = [['End', 'endType'], ['Facing', 'facing'], ['Class', 'classRating'], ['Rating', 'pressureRating'], ['Schedule', 'schedule'], ['Size', 'nps'], ['DN','dn'], ['Standard','standard'], ['Material','materialFamily'], ['Ring','ringNo'], ['Attachment','attachmentRule'], ['Status','dataStatus']]
-    .filter(([, key]) => catalogFacet(state.allRows,state.filters,key).length || state.filters[key]);
-  const html = fields.map(([label, key]) => filterGroup(state, label, key)).join('');
+    .map(([label,key])=>[label,key,catalogFacet(state.allRows,state.filters,key)])
+    .filter(([,key,items]) => items.length || state.filters[key]);
+  const html = fields.map(([label, key, items]) => filterGroup(state, label, key, items)).join('');
   const hasFilter = Object.entries(state.filters).some(([key,value])=> !['component','valveType'].includes(key)&&Boolean(value));
   const clearBtn = hasFilter ? '<button class="seg-btn" type="button" data-clear-filters="true">Clear filters</button>' : '';
   return html ? `<section class="strip filter-strip"><div class="strip-title">Filters</div><div class="segment-row">${html}${clearBtn}</div></section>` : '';
 }
 
-function filterGroup(state, label, key) {
+function filterGroup(state, label, key, items) {
   const selected = state.filters[key];
-  const items = catalogFacet(state.allRows,state.filters,key).sort((a,b)=>sortValues(a.value,b.value));
+  items.sort((a,b)=>sortValues(a.value,b.value));
   const values = items.map(item=>item.value);
   if (key === 'nps') {
-    const options = values.map((value) => `<option value="${esc(value)}" ${sameNpsValue(selected,value) ? 'selected' : ''}>NPS ${esc(displayValue(key, value))}</option>`).join('');
+    const options = items.map(({value,count}) => `<option value="${esc(value)}" ${sameNpsValue(selected,value) ? 'selected' : ''}>NPS ${esc(displayValue(key, value))} (${count})</option>`).join('');
     return `<span class="segment-label">${label}</span><select class="seg-select" data-group="${key}" aria-label="Filter by ${label}"><option value="" ${!selected ? 'selected' : ''}>All (${values.length})</option>${options}</select>${buildQuickSizePillsHtml(values, selected, (v) => displayValue(key, v))}`;
   }
   const all = `<button class="seg-btn ${!selected ? 'active' : ''}" data-group="${key}" data-card="">All</button>`;
