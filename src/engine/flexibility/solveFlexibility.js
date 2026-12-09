@@ -57,16 +57,16 @@ function physicalPath(member,a,b,tol){
   if(R<=0||nn<=0)throw Error(member.id+": zero radius or normal");
   const u=scale(radial,1/R),n=scale(normal,1/nn),v=cross(n,u),sign=Math.sign(sweepRad),L=R*Math.abs(sweepRad);
   if(Math.abs(dot(u,n))>tol*10)throw Error(member.id+": arc radius not perpendicular to normal");
-  function point(s){const t=sign*s/R;return add(center,scale(add(scale(u,Math.cos(t)),scale(v,Math.sin(t))),R));}
+  function point(s){const t=sign*s/R;return scale(add(scale(u,Math.cos(t)-1),scale(v,Math.sin(t))),R);}
   function tangent(s){const t=sign*s/R;return scale(add(scale(u,-Math.sin(t)),scale(v,Math.cos(t))),sign);}
-  function integral(s){const t=sign*s/R;return add(scale(center,s),scale(add(scale(u,Math.sin(t)),scale(v,1-Math.cos(t))),sign*R*R));}
-  if(norm(sub(point(L),b))>tol*Math.max(1,L)*10)throw Error(member.id+": arc endpoint mismatch");
+  function integral(s){const t=sign*s/R;return sub(scale(add(scale(u,Math.sin(t)),scale(v,1-Math.cos(t))),sign*R*R),scale(radial,s));}
+  if(norm(sub(point(L),sub(b,a)))>tol*Math.max(1,L)*10)throw Error(member.id+": arc endpoint mismatch");
   return {L,point,tangent,integral};
  }
  const delta=sub(b,a),L=norm(delta);
  if(!(L>0))throw Error(member.id+": zero length");
  const t=scale(delta,1/L);
- return {L,point:s=>add(a,scale(t,s)),tangent:()=>t,integral:s=>add(scale(a,s),scale(t,s*s/2))};
+ return {L,point:s=>scale(t,s),tangent:()=>t,integral:s=>scale(t,s*s/2)};
 }
 
 function physicalSection(member,t){
@@ -94,7 +94,7 @@ function physicalSection(member,t){
 function sectionWrench(path,q,a,w,s){
  const p=path.point(s),F=sub(w.slice(0,3),scale(q,s));
  const ml=cross(sub(path.integral(s),scale(p,s)),q);
- const M=sub(sub(w.slice(3),cross(sub(p,a),w.slice(0,3))),ml);
+ const M=sub(sub(w.slice(3),cross(p,w.slice(0,3))),ml);
  return [...F,...M];
 }
 
@@ -135,7 +135,7 @@ function equilibrium(c){
   const {i,ai,bi,a,b,q,path}=el,col=6*i;
   for(let j=0;j<6;j++){B[6*ai+j][col+j]=1;B[6*bi+j][col+j]=-1;}
   for(let j=0;j<3;j++){const e=zeros(3);e[j]=1;const m=cross(sub(b,a),e);for(let k=0;k<3;k++)B[6*bi+3+k][col+j]=m[k]/Lref;}
-  const Q=scale(q,path.L),M=cross(sub(path.integral(path.L),scale(b,path.L)),q);
+  const Q=scale(q,path.L),M=cross(sub(path.integral(path.L),scale(sub(b,a),path.L)),q);
   [...Q,...M].forEach((v,j)=>d[6*bi+j]-=v/factor(j));
  }
  supports.forEach((s,j)=>B[s.i*6+s.d][members.length*6+j]=1);

@@ -7,13 +7,13 @@
 | PR | 30 |
 | Branch | feat/non-fea-network-reconstruction |
 | Base | 5cb45b05d069c20254480c3d189f69eaf96468df |
-| Current HEAD | Stage 2 rename |
+| Current HEAD | 183c7f354f1f100469c68d621934a2f4088f0c6d; followed by this atomic update |
 | PR status | Draft open |
-| Current / last completed stage | Stage 2 / Stage 1 |
-| Engineering | INVESTIGATING |
-| Validation | NOT_STARTED |
+| Current / last completed stage | Stage 3 / Stage 2 |
+| Engineering | IMPLEMENTED — core only |
+| Validation | targeted runtime benchmarks; CI pending |
 | Current limitation | Local Git network unavailable; connector route |
-| Exact next action | Implement equilibrium, force flexibility and analytic benchmarks |
+| Exact next action | Integrate canonical project and four consumers; reconstruct Network UI |
 ### Handover in 60 seconds
 Current FEA is shared by rack and screening, not the owner-requested method. Build independent physical-component complementary-energy kernel. Preserve existing FEA and Pipe Span. Do not assume arbitrary network accuracy until verified. Highest risk: mechanisms and signed equilibrium. Existing agents/PR_PENDING_workreport.md belongs to Pipe Span; keep intact.
 ## 1. Mission and engineering intent
@@ -21,8 +21,8 @@ One static non-FEA engine for Network, Section Designer, Simplified Analysis and
 ## 2. Mission status
 | Item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
-| N01 contract | Critical | IN_PROGRESS | 1 | R01 |
-| N02 core | Critical | NOT_STARTED | 1 | planned |
+| N01 contract | Critical | IMPLEMENTED | 3 | explicit native project and common engine registry |
+| N02 core | Critical | IMPLEMENTED | 3 | independent complementary energy, targeted analytical tests |
 | N03–06 integration/UI | High | NOT_STARTED | 1 | planned |
 ## 3. Engineering item register
 | ID | Type | Priority | Status | Summary | Current PR? |
@@ -36,3 +36,26 @@ One static non-FEA engine for Network, Section Designer, Simplified Analysis and
 Source: ui.js 64–74 FEA default; gc3d.js 148 and rackProject.js 94–95 invoke frame; solveSpatialFrame.js 189 meshes. Build explicit input contract, equilibrium/nullspace, complementary energy, analytical falsifiers, then adapter/UI migration. Ordinary tests, advisory diagnostics; no new gates.
 
 Stage 2: PR #30 created and scoped pending report moved here; unrelated inherited report preserved.
+
+## Stage 3 — production implementation and runtime evidence
+Core production commit a0a7b50b933e63af43711d2cb44bcaf81a7bc115; registry/network benchmark extension 183c7f354f1f100469c68d621934a2f4088f0c6d; this successor adds local-coordinate integration, translation check and existing CI test list. Actual committed code loaded in an isolated JS runtime and tested with the committed benchmark bodies (except full registry test). 18/18 families, 56 assertion calls. Results:
+- cantilever force, moment, rotation: PASS
+- free thermal: PASS
+- restrained thermal: PASS
+- spring: PASS
+- torsion: PASS
+- uniform distributed weight: PASS
+- coordinate covariance: PASS
+- partition invariance: PASS
+- mechanism and missing properties: PASS
+- native circular arc: PASS
+- prescribed displacement: PASS
+- parallel physical paths redundant: PASS
+- actual symmetric tee: shared root, two equal branches: PASS
+- closed diamond ring: reflection and applied wrench: PASS
+- tapered circular pipe: axial compliance logarithmic reference: PASS
+- rigid offset: exact lever arm and torsional motion: PASS
+- simply supported beam: central point load: PASS
+- translated native arc and distributed load: PASS
+
+Critical falsifiers: fully restrained thermal force −240 kN; spring compatibility; closed diamond ring load division and compatibility. General falsifiers: rigid offset wrench/motion and physical partition/rotation/translation invariance. All calculated tests above use explicit analytical inputs, not mock production data. Initial prepublication test fixture mutated a shared section object; fixed by cloning per model. No local full repository checkout or browser verification (network DNS unavailable). Full Node registry and CI pending. No consumer switched yet; dense equilibrium/nullspace representation not established at industrial scale; nominal stress only, distributed uniform loads, circular isotropic flexibility, no contact/pressure case compiler yet. Explicitly defer QST-001 to N03, maintain RISK-001/RISK-002 until real project replay; no hidden FEA fallback. Existing FEA path untouched. N03/N04: common physical compiler, unified five-tab workstation. N05: migrate four consumers with exact same input/result parity. No merge.

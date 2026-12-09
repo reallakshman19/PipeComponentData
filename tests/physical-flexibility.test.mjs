@@ -30,3 +30,5 @@ test("simply supported beam: central point load",()=>{const p=project([node("A",
 
 import {createDefaultEngine} from '../src/engine/index.js';
 test('shared engine registry calls the same independent kernel',()=>{const p=pipe([0,-1000,0,0,0,0]);const result=createDefaultEngine().runSolver('physical-flexibility-3d',{project:p});assert.equal(result.methodId,'PHYSICAL_FORCE_FLEXIBILITY_3D');assert.equal(result.status,'CALCULATED');near(result.results.nodeResults.B.displacement[1],-5/3);});
+
+test('translated native arc and distributed load',()=>{const p=project([node('A',[1000,0,0],undefined,fixed),node('B',[0,1000,0],[0,0,-1000,0,0,0])],[member('P','A','B',{q:[0,0,-2],arc:{center:[0,0,0],normal:[0,0,1],sweepRad:Math.PI/2}})]);const a=run(p);const d=[1e9,-1e9,2e9];p.nodes.forEach(n=>n.xyz=n.xyz.map((v,i)=>v+d[i]));p.members[0].arc.center=d;const b=run(p);for(let i=0;i<3;i++){near(a.nodeResults.B.displacement[i],b.nodeResults.B.displacement[i]);near(a.nodeResults.A.reaction[i],b.nodeResults.A.reaction[i]);near(a.nodeResults.A.reaction[i+3],b.nodeResults.A.reaction[i+3]);}});
