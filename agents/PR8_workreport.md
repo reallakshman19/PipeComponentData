@@ -11,7 +11,7 @@
 | Main at reconciliation | 9422355d947ee552fdc33111f974080c7bbb8a39 |
 | PR status | OPEN DRAFT, unmerged |
 | Current HEAD | Documentation-only successor of 12008e9; exact SHA in Git history |
-| Current stage | E01–E06 implemented and validated within stated scope |
+| Current stage | E07–E08 end-to-end module implementation authorized |
 | Last completed stage | E04–E06: applied mass/COG/MTO, physical clearance, optional tapered pressure extension |
 | Engineering status | Shared project handoffs and support study; solver-owned mass audit, physical envelope clearance and optional taper pressure extension implemented |
 | Validation status | 12008e9: 214/214 native regression, 20/20 additional falsifiers, 8/8 Windows configurations, 8/8 handoffs, 16 revision-matched reviews, 2/2 overflow reloads; Pages verification passed |
@@ -474,3 +474,6 @@ Exact production HEAD `12008e925a53a1d6fb7a17a3e9d8ae292bf147f0`. Pull-request [
 | DEBT-058 | Debt | DEFERRED | Spring design candidate re-solve, richer shared property lifecycle and worker cancellation/performance. |
 
 Next 1: six independent benchmark families x four applicable routes (up to 24 comparisons), three clearance states, three candidate spring rates and five support families, preserve revision identity. Prefer application parity over more isolated kernel tests. Next 2: property ownership/worker lifecycle for six families and four workspaces; 100/1,000/10,000 element performance and obsolete-result cancellation. Prefer reuse to another solver. At least three critical and two general falsifiers per batch. No merge.
+
+## E07–E08 — end-to-end module execution, 2026-12-09
+Stage 1: exact dd547ec all six workflows successful; Main 9422355 unchanged; mergeable, no merge. Findings: ISS-059 resolved portable cases bypass visible base/case boundary controls (snapshot settings replace base); ISS-060 catalog family fetch depends on selected component, so six-family model may omit relevant catalog rows until selection; ISS-061 shared project review always foreground even when Network worker selected; ISS-062 displaced display follows mesh chords, not intra-element beam displacement; IMP-063 spring estimate requires independent candidate re-equilibration; IMP-064 six independent benchmarks, physically applicable routes and production browser receipts; IMP-065 performance/obsolete-worker checks at 100/1,000/10,000 elements. Plan modules: M1 spring candidate solve and sampled deformed path; M2 exact-case edit and catalog lifecycle; M3 shared background calculation and cancellation; M4 native analytical and real browser matrix/performance. Preserve original cases, explicit zero, source/owner identity, no hidden preload, no new solver. Warnings advisory; no new gating, no Pipe Span changes. Native results required before claiming validation. No merge.
