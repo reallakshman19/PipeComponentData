@@ -33,6 +33,7 @@ export function resolveSpanEngineeringBasis(input,constants,row){
   const temperatureKey=loadCase==='HYDROTEST'?'hydrotestTemperatureC':loadCase==='EMPTY'?'emptyTemperatureC':'temperatureC';
   const temperature=number(input[temperatureKey]),mode=input.modulusBasis??'AUTO';
   const curve=materialTable(input,spanMaterialCurveKey(input),'modulus'),curveKey=curve.key;
+  warnings.push(...(input.materialSnapshotAudit?.warnings??[]));
   if(input.materialFamilyApproximate&&(!input.materialCurveKey||input.materialCurveKey==='FAMILY'))warnings.push('Transferred material grade has no exact curve mapping; displayed reference family is an approximation. Select the applicable curve or manual properties.');
   if(input.materialCurveKey&&input.materialCurveKey!=='FAMILY'&&!curveKey)warnings.push('Selected material curve is unavailable; verify manual properties.');
   if(input.materialGrade&&!input.materialPropertySource)warnings.push('Material grade declared; density and allowable remain user-entered values without a recorded source.');
@@ -56,7 +57,7 @@ export function resolveSpanEngineeringBasis(input,constants,row){
   if(!(allowable>0))errors.push('Selected case allowable bending stress must be positive.');
   const addedWeight=Object.hasOwn(input,'additionalWeightNPerM')?number(input.additionalWeightNPerM):0;
   if(addedWeight===null||addedWeight<0)errors.push('Additional distributed weight must be nonnegative.');
-  return {errors,warnings,effectiveWallMm:effective,nominalWallMm:row.thicknessMm,corrosionMm:corrosion,millTolerancePct:mill,E,modulusSource,temperatureC:temperature,temperatureKey,loadCase,testDensity,fluidDensityKgM3:fluidDensity,fluidDensityBasis:process.selected&&process.density!==null?'HOMOGENEOUS_FIT':'DECLARED_CASE',allowableStressNmm2:allowable,allowableSource,addedWeight,materialProperties:{grade:input.materialGrade||null,referenceFamily:input.material,curveKey,curveSourceBlob:curve.source,curveSnapshot:curve.saved,referenceFamilyApproximate:!!input.materialFamilyApproximate,propertySource:input.materialPropertySource||null,densityGcm3:constants.steelDensityGcm3,densityBasis:'USER_ENTERED',allowableMPa:allowable,allowableBasis:allowableSource}};
+  return {errors,warnings,effectiveWallMm:effective,nominalWallMm:row.thicknessMm,corrosionMm:corrosion,millTolerancePct:mill,E,modulusSource,temperatureC:temperature,temperatureKey,loadCase,testDensity,fluidDensityKgM3:fluidDensity,fluidDensityBasis:process.selected&&process.density!==null?'HOMOGENEOUS_FIT':'DECLARED_CASE',allowableStressNmm2:allowable,allowableSource,addedWeight,materialProperties:{grade:input.materialGrade||null,referenceFamily:input.material,curveKey,curveSourceBlob:curve.source,curveSnapshot:curve.saved,curveIntegrity:input.materialSnapshotAudit?.status??null,referenceFamilyApproximate:!!input.materialFamilyApproximate,propertySource:input.materialPropertySource||null,densityGcm3:constants.steelDensityGcm3,densityBasis:'USER_ENTERED',allowableMPa:allowable,allowableBasis:allowableSource}};
 }
 // Inverse of legacy indentation relation: compression only, not shell code compliance.
 export function supportBearingStressMPa(reactionN,row,result,contact={}){

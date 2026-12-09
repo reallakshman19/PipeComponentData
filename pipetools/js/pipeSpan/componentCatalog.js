@@ -1,3 +1,4 @@
+import {createMaterialSnapshot} from './materialSnapshot.js';
 import {mapSectionLineToSpanPatch} from './continuousModel.js';
 import {restoreRackSpanStudy} from './rackSpanExchange.js';
 import {applySpanProject,effectiveSpanAssets,createSpanProject,saveSpanProject,readSpanProject} from './project.js';
@@ -32,6 +33,7 @@ export function createPipeSpanActions(state,root,requestRender,defaults,openModu
     },
     newSpanProject(){resetHistory();state.spanInput={...defaults,...state.settings.pipeSpanDefaults};state.spanProjectAssets=null;state.spanProjectMetadata={name:'Pipe Span project',reference:''};requestRender();},
     replaceSpanProject(p){resetHistory();applySpanProject(state,p);requestRender();},
+    useCurrentMaterialCurves(){if(state.spanProjectAssets){state.spanProjectAssets={...state.spanProjectAssets,materialCurves:createMaterialSnapshot()};requestRender();}},
     useLiveSpanSources(){state.spanProjectAssets=null;requestRender();},
     setSpanMetadata(p){state.spanProjectMetadata={...state.spanProjectMetadata,...p};},
     saveSpanBrowser(metadata=state.spanProjectMetadata){state.spanProjectMetadata=metadata;return saveSpanProject(createSpanProject(state.spanInput,effectiveSpanAssets(state),metadata));},

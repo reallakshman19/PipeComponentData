@@ -1,3 +1,4 @@
+import {renderSourceIntegrity} from './sourceIntegrityView.js';
 import {bindGoverningControls} from './governingLocation.js';
 import {renderDesignPanel,renderBatchPanel,bindDesignPanels} from './designView.js';
 import {physicalSpanTrace,vibrationTrace} from './engineeringTrace.js';
@@ -53,7 +54,8 @@ export function renderPipeSpanMain(state, actionOrSvg, maybeSvg) {
   let caseCache;
   const getCases=()=>caseCache??(caseCache=compareGravityCases(state.spanInput,assets,analysis,true));
   captureSpanFocus(target,view);
-  target.innerHTML=renderSpanLayout({view,state,input,result,analysis,regions,vibrationInputs:renderVibrationInputs(input),toolbar:renderSpanWorkbench(state),pipe:inputPanel(input,result.row,viewState.pipeCatalogRows??[]),advanced:advancedPanel(input),sizingCards:resultCards(result),sizingResults:resultTable(result),sketch:result.status==='CALCULATED'?pipeSpanSvg(result,{theme}):'<p class="span-empty">Check geometry.</p>',detail:input.showDetailed?(detailRows.length?renderPipeSpanDetailTable(detailRows):'<p class="span-empty" data-span-detail-empty>No matching catalogue rows in the selected source.</p>'):'',trace:traceTable(result.formulaTrace),physicalTrace:traceTable(physicalSpanTrace(analysis)),handoff:handoffBanner(input),designPanel:renderDesignPanel(analysis.model,view),batchPanel:renderBatchPanel(view)});
+  target.innerHTML=renderSpanLayout({view,state,input,result,analysis,regions,vibrationInputs:renderVibrationInputs(input),toolbar:renderSpanWorkbench(state),pipe:inputPanel(input,result.row,viewState.pipeCatalogRows??[]),advanced:advancedPanel(input)+renderSourceIntegrity(input,assets),sizingCards:resultCards(result),sizingResults:resultTable(result),sketch:result.status==='CALCULATED'?pipeSpanSvg(result,{theme}):'<p class="span-empty">Check geometry.</p>',detail:input.showDetailed?(detailRows.length?renderPipeSpanDetailTable(detailRows):'<p class="span-empty" data-span-detail-empty>No matching catalogue rows in the selected source.</p>'):'',trace:traceTable(result.formulaTrace),physicalTrace:traceTable(physicalSpanTrace(analysis)),handoff:handoffBanner(input),designPanel:renderDesignPanel(analysis.model,view),batchPanel:renderBatchPanel(view)});
+  target.querySelector('#span-adopt-material')?.addEventListener('click',()=>actions.useCurrentMaterialCurves?.());
   bindPipeSpanInputs(target,actions,input,result.row,assets);
   bindContinuousSpanEvents(target,viewState,actions,analysis);
   bindVibrationInputs(target,input,actions);
