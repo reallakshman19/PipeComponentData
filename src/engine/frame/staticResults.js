@@ -1,3 +1,4 @@
+import {resolveNozzleSource} from '../project/auxiliaryData.js';
 import {combineWrenches,fromFrameReaction,fromFrameMemberEnd,toNozzleLoads} from '../equipment/wrench3d.js';
 import {vendorInteraction} from '../equipment/nozzleEval.js';
 
@@ -50,21 +51,22 @@ export function rackScheduleCsv(rows=[]){
  return ['Case,Support,Station mm,Elevation mm,Status,Fx N,Fy N,Fz N,Mx Nm,My Nm,Mz Nm,Contributors',...rows.map(r=>[r.caseId,r.groupId,r.stationMm,r.elevationMm,r.status,...r.forceN,...r.momentNmm.map(v=>v/1000),r.contributors].map(cell).join(','))].join('\r\n');
 }
 
-export function equipmentSchedule(geometry,frames,definitions=[],caseIds=Object.keys(frames)){
+export function equipmentSchedule(geometry,frames,definitions=[],caseIds=Object.keys(frames),auxiliaryData){
  const rows=[],warnings=[],ids=new Set();
  if(!Array.isArray(definitions))return {rows,warnings:['Equipment definitions must be an array.']};
- for(const d of definitions){
+ for(const raw of definitions){
+  const resolved=resolveNozzleSource(raw,auxiliaryData),d=resolved.definition;
   if(!d?.id||ids.has(d.id)){warnings.push('Missing or duplicate equipment connection ID.');continue;}ids.add(d.id);
   const groups=d.combinations??caseIds.map(caseId=>({id:caseId,terms:[{caseId,factor:1}]})),used=new Set();
   if(!Array.isArray(groups)){warnings.push(d.id+': invalid combination list.');continue;}
   for(const c of groups){
    if(!c?.id||used.has(c.id)){warnings.push(d.id+': missing or duplicate combination ID.');continue;}used.add(c.id);
    try{const result=evaluateReactionCombination({geometry,frames,nodeId:d.nodeId,memberId:d.memberId,end:d.end,loadSource:d.loadSource,terms:c.terms,pointMm:d.pointMm,orientation:d.orientation,allowables:d.allowables,interactionMethod:d.interactionMethod});
-    const w=[...result.warnings];let status=result.status;
+    const w=[...result.warnings,...resolved.warnings];let status=resolved.warnings.length&&result.status==='CALCULATED'?'PARTIAL':result.status;
     if(!d.orientation){w.push('No local nozzle orientation supplied; global wrench only.');if(status==='CALCULATED')status='PARTIAL';}
     if(!String(d.allowableSource??'').trim()&&result.vendor){w.push('Vendor allowable source unspecified; numerical interaction only.');if(status==='CALCULATED')status='PARTIAL';}
     if(!d.interactionMethod&&result.vendor){w.push('Interaction method unspecified; maximum component ratio shown only.');if(status==='CALCULATED')status='PARTIAL';}
-    rows.push({...result,id:d.id,combinationId:c.id,nodeId:d.nodeId,allowableSource:d.allowableSource??null,loadSource:d.loadSource??'NODE_REACTION',memberId:d.memberId??null,end:d.end??null,status,warnings:w});
+    rows.push({...result,id:d.id,combinationId:c.id,nodeId:d.nodeId,allowableSource:d.allowableSource??null,auxiliarySource:d.auxiliarySource??null,loadSource:d.loadSource??'NODE_REACTION',memberId:d.memberId??null,end:d.end??null,status,warnings:w});
    }catch(e){rows.push({id:d.id,combinationId:c.id,nodeId:d.nodeId,status:'PARTIAL',wrench:null,warnings:[e.message]});}
   }
  }return {rows,warnings};

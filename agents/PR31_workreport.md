@@ -7,7 +7,7 @@
 | PR | #31 (draft) |
 | Branch | feat/ued-r02-common-engineering |
 | Base commit | 6e9de9e3e7330028288466fd85c1d2057c077a03 |
-| Current HEAD | E6 sparse-release candidate (this commit) |
+| Current HEAD | E5/E6 auxiliary and sparse-release candidate (this commit) |
 | PR status | IN_PROGRESS |
 | Current stage | 14 — E5/E6 auxiliary data ownership and sparse release performance |
 | Last completed stage | 13 — 71cd331 native 561/561, browser pending at audit |
@@ -112,3 +112,5 @@ Additional E4 correction: source allowable identity and temperature now use effe
 
 ## Stage 14 — E5/E6
 Initial findings before implementation: baseline 71cd331 native job 148457702615 561/561. Auxiliary source ownership currently scattered across mass inputs, component rows, support and nozzle records; structural rack presently transfers loads, not full steel-frame analysis. E6 released junctions allocate dense equilibrium and dense transformation matrices across connected route. Replace those with sparse equilibrium elimination and transpose recovery while preserving explicit dense reference and other solver paths. Complementary redundant space may still be dense; no scalability claim for loop-heavy released networks without measured results. E5 exact source references and explicit precedence; no fabricated material or auxiliary values. No nonlinear, merge or qualification infrastructure.
+
+E5 first integrated scope: exact project auxiliary registry six families FLUID (T/P state), INSULATION (thickness/density), COMPONENT_MASS (exact unsplit construction, geometry and length), LINEAR_SUPPORT (identity/global rates), NOZZLE_ALLOWABLE (equipment/connection identity), PIPE_SECTION (circular geometry only). Explicit input precedence, no external/source numbers shipped. Shared prepareFrameCase and equipment schedules; UI import and component/base support reference selection. Source-backed circular sections are not general structural steel profiles; full steel rack analysis remains a separate gap. Cases with invalid optional source retain known calculations and warnings. E6 sparse reduced equilibrium committed; actual benchmark and CI to follow.

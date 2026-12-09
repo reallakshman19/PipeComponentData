@@ -29,6 +29,7 @@ export function resolveSourceMember(source,settings,byId){
  const resolved=applyMemberCatalogSection(partitioned?parentMember(member):member,settings.componentRows??[]);
  const parent=partitioned?{...resolved.member,meta:{...resolved.member.meta,sourceSection:sectionBasis(resolved.member)}}:resolved.member;
  const sectioned=partitioned?sliceSection(parent,...interval):parent,warnings=[...resolved.warnings];
+ if(sectioned.meta?.auxiliarySource?.section&&!sectioned.meta.sectionSource)sectioned.meta={...sectioned.meta,sectionSource:{basis:'DECLARED_AUXILIARY_SOURCE',...sectioned.meta.auxiliarySource.section}};
  const original=normalizePhysicalInput(sectioned,byId.get(sectioned.startNodeId),byId.get(sectioned.endNodeId),warnings);
  return {member:original,warnings};
 }

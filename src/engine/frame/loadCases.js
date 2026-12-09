@@ -108,7 +108,7 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
   }catch(e){rangeResults[c.id]={id:c.id,status:'UNDEFINED',warnings:[e.message]};}
  }
  const frames=Object.fromEntries(Object.entries(solved).filter(([,c])=>c.frame).map(([id,c])=>[id,c.frame]));
- const equipment=equipmentSchedule(geometry,frames,baseSettings.nozzleDefinitions??[],Object.keys(solved));
+ const equipment=equipmentSchedule(geometry,frames,baseSettings.nozzleDefinitions??[],Object.keys(solved),baseSettings.auxiliaryData);
  const all=[...Object.values(solved),...Object.values(rangeResults)];
  const status=all.some(c=>c.status==='FAILED')?'FAILED':!all.length?'UNDEFINED':all.every(c=>c.status==='CALCULATED')?'CALCULATED':'PARTIAL';
  return {methodId:'PIPING_LOAD_CASES',engineeringLevel:'SCREENING',status,warnings:[...warnings,'Independent equilibrium per load case; signed member-force ranges, not scalar stress subtraction. Nominal longitudinal/pressure screens are not edition-specific piping code compliance.'],results:{cases:solved,ranges:rangeResults,reactionSchedule:reactionSchedule(geometry,frames),equipment}};

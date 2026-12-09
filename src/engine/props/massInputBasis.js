@@ -6,6 +6,7 @@ export function resolveMassInputs(meta={},settings={}){
  const fluid=pick([['CASE',settings.fluidDensityOverrideKgM3],['MEMBER',meta.fluidDensityKgM3],['PROJECT',settings.fluidDensityKgM3]]);
  const thickness=pick([['MEMBER',meta.insulationMm],['PROJECT',settings.insulationMm]]);
  const insulation=pick([['MEMBER',meta.insulationDensityKgM3],['PROJECT',settings.insulationDensityKgM3]]);
+ if(fluid.basis==='MEMBER'&&meta.auxiliarySource?.fluid){fluid.basis='DECLARED_AUXILIARY_SOURCE';fluid.source=meta.auxiliarySource.fluid;}if(thickness.basis==='MEMBER'&&meta.auxiliarySource?.insulation){thickness.source=meta.auxiliarySource.insulation;}if(insulation.basis==='MEMBER'&&meta.auxiliarySource?.insulation){insulation.basis='DECLARED_AUXILIARY_SOURCE';insulation.source=meta.auxiliarySource.insulation;}
  return {density,fluid,thickness,insulation};
 }
 export function massInputIssues(inputs,{explicitDry=false,explicitFluid=false,explicitInsulation=false}={}){

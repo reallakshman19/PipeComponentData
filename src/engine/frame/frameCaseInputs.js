@@ -1,8 +1,9 @@
+import {resolveAuxiliaryGeometry} from '../project/auxiliaryData.js';
 import {resolveContactSpecs} from './contactSpecs.js';
 import {modelRestraint,DOF_KEYS} from './supportPresets.js';
 const finite=Number.isFinite,xyz=n=>[n.x,n.y,n.z],dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0);
 const sorted=items=>[...items].sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
-const allowed=new Set(['modulusMPa','shearModulusMPa','thermalStrain','material','materialCurves','tOperate','tInstall','densityKgM3','fluidDensityKgM3','insulationDensityKgM3','poisson','pressure','componentStiffness']);
+const allowed=new Set(['modulusMPa','shearModulusMPa','thermalStrain','material','materialCurves','tOperate','tInstall','densityKgM3','fluidDensityKgM3','insulationMm','insulationDensityKgM3','auxiliaryRefs','poisson','pressure','componentStiffness']);
 export function prepareFrameCase(geometry,settings){
  const warnings=[],invalidNodes=(geometry.nodes??[]).filter(n=>!xyz(n).every(finite)),bad=new Set(invalidNodes.map(n=>n.id));
  const omitted=(geometry.segments??[]).filter(s=>bad.has(s.startNodeId)||bad.has(s.endNodeId));
@@ -16,7 +17,8 @@ export function prepareFrameCase(geometry,settings){
   return {...s,...(typeof over.material==='string'&&over.material.trim()?{material:over.material}:{}),meta};
  });
  for(const id of Object.keys(settings.memberCaseOverrides??{}))if(!used.has(id))warnings.push(id+': case member override target unavailable.');
- return {geometry:{...geometry,nodes:(geometry.nodes??[]).filter(n=>!bad.has(n.id)),segments},warnings,omittedNodeIds:[...bad],omittedMemberIds:omitted.map(s=>s.id)};
+ const resolved=resolveAuxiliaryGeometry({...geometry,nodes:(geometry.nodes??[]).filter(n=>!bad.has(n.id)),segments},settings);warnings.push(...resolved.warnings);
+ return {geometry:resolved.geometry,warnings,omittedNodeIds:[...bad],omittedMemberIds:omitted.map(s=>s.id)};
 }
 function contactKey(c){return [c.id,c.nodeId,c.normal,c.gapMm,c.settlementMm,c.normalStiffnessNPerMm,c.frictionCoefficient];}
 function contactSignature(geometry,settings,specs){

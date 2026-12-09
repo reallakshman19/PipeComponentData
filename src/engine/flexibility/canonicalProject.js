@@ -99,7 +99,7 @@ export function compileCanonicalFlexibility(geometry,settings={}){
    if(center){const force=scale(g,pointDry/1000);p.pointLoads=[{stationMm:center.fraction*L,forceN:force,momentNmm:cross(center.offset,force)}];if(mass.massVariationKg?.some(v=>v!==0))warn(s.id,'Variable section plus explicit dry COG: remaining distributed mass treated as uniform.');}
    if(m.rigidEndOffsetsMm?.some(v=>v>0))warn(s.id,'Rigid end-arm compliance correction not yet applied.');
   }
-  massSource.warnings?.forEach(v=>warn(s.id,v));members.push(p);records[s.id]={type:s.type,lengthMm:L,material:mech?.materialBasis??null,section:mech?.section??null,pressure:mech?.pressure??null,fitting,mass:{...mass,basis:massSource.basis,source:massSource.source,catalogRowId:massSource.catalogRowId},loads:{q:p.q??[0,0,0],pointLoads:p.pointLoads??[],thermalStrain:p.thermalStrain??0}};
+  massSource.warnings?.forEach(v=>warn(s.id,v));members.push(p);records[s.id]={type:s.type,lengthMm:L,material:mech?.materialBasis??null,section:mech?.section??null,pressure:mech?.pressure??null,fitting,auxiliarySource:m.auxiliarySource??{},mass:{...mass,basis:massSource.basis,source:massSource.source,catalogRowId:massSource.catalogRowId},loads:{q:p.q??[0,0,0],pointLoads:p.pointLoads??[],thermalStrain:p.thermalStrain??0}};
  }
  const missingThermalMembers=[...thermal].filter(([,v])=>v.missingThermal).map(([id])=>id);
  if(missingThermalMembers.length){warnings.push('Thermal loading omitted from entire mechanical-only solution; missing strain on '+missingThermalMembers.join(', '));for(const p of members){const m=thermal.get(p.id);if(!m)continue;p.thermalStrain=m.pressureStrain;records[p.id].loads.thermalStrain=m.pressureStrain;}}
@@ -139,5 +139,5 @@ export function solveFlexibilityCases({geometry,baseSettings={},cases=[],ranges=
  const frames=Object.values(results).map(c=>c.frame),status=frames.length&&frames.every(f=>f.status==='CALCULATED')?'CALCULATED':frames.some(f=>f.results?.nodeResults)?'PARTIAL':'UNDEFINED';
  const rangeResults=Object.fromEntries(ranges.filter(c=>c?.id).map(c=>[c.id,physicalRange(c,results,geometry.segments??[],baseSettings)]));
  const byCase=Object.fromEntries(Object.entries(results).map(([id,c])=>[id,c.frame]));
- return {methodId:'PHYSICAL_FORCE_FLEXIBILITY_CASES',status:status==='CALCULATED'&&Object.keys(rangeResults).length?'PARTIAL':status,warnings,results:{cases:results,ranges:rangeResults,reactionSchedule:reactionSchedule(geometry,byCase),equipment:equipmentSchedule(geometry,byCase,baseSettings.nozzleDefinitions??[])}};
+ return {methodId:'PHYSICAL_FORCE_FLEXIBILITY_CASES',status:status==='CALCULATED'&&Object.keys(rangeResults).length?'PARTIAL':status,warnings,results:{cases:results,ranges:rangeResults,reactionSchedule:reactionSchedule(geometry,byCase),equipment:equipmentSchedule(geometry,byCase,baseSettings.nozzleDefinitions??[],Object.keys(byCase),baseSettings.auxiliaryData)}};
 }
