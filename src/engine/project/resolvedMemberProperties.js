@@ -17,7 +17,7 @@ export function resolveMemberConstitutive(seg,settings={}){
   ...m.materialOptions,rangePolicy:m.materialRangePolicy??settings.materialRangePolicy??m.materialOptions?.rangePolicy??'unavailable',
   allowFamilyScreening:m.allowFamilyScreening??settings.allowFamilyScreening??m.materialOptions?.allowFamilyScreening,
   materialCurves:m.materialCurves??settings.materialCurves?.[material]??m.materialOptions?.materialCurves,
-  engineeringData:settings.engineeringData,wallMm:sec.nominalWall??m.pipe?.wall_mm??m.wall_mm??seg.thickness
+  engineeringData:settings.engineeringData,wallMm:sec.nominalWall??m.pipe?.wall_mm??m.wall_mm??seg.thickness,memberContext:{type:seg.type,odMm:m.pipe?.od_mm??m.od_mm??seg.diameter}
  });
  const explicitE=m.thermalDerived&&!m.explicitModulusOverride?settings.modulusMPa:pick(m.modulusMPa,settings.modulusMPa);
  const explicitStrain=m.thermalDerived&&!m.explicitStrainOverride?settings.thermalStrain:pick(m.thermalStrain,settings.thermalStrain);

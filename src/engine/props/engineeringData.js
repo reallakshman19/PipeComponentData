@@ -52,8 +52,9 @@ export function materialSourceRecord(data,id){
  const m=matches[0];
  return ['id','specification','grade','productForm','condition','specificationEdition'].every(k=>text(m[k]))?m:null;
 }
-export function resolveSourceProperty(data,id,name,temperatureF,wallMm){
+export function resolveSourceProperty(data,id,name,temperatureF,wallMm,memberContext){
  const m=materialSourceRecord(data,id),p=m?.properties?.[name];if(!p)return null;
+ if(memberContext&&m.applicability){const a=m.applicability;if(a.memberTypes&&!a.memberTypes.includes(String(memberContext.type??'').toUpperCase()))return null;if(a.maxOdMm!=null&&(!finite(memberContext.odMm)||memberContext.odMm>a.maxOdMm))return null;}
  const sources=new Map();for(const s of data.sources){if(!text(s?.id)||sources.has(s.id)||!text(s.title)||!text(s.edition)||!text(s.reference)||!['USER_AUTHORIZED','PUBLIC_SOURCE','REPOSITORY_UNRECONCILED'].includes(s.accessBasis))return null;sources.set(s.id,s);}
  if(propertyIssues(p,name,sources).length)return null;
  if(p.wallRangeMm&&(!finite(wallMm)||wallMm<p.wallRangeMm[0]||wallMm>p.wallRangeMm[1]))return null;
@@ -63,5 +64,5 @@ export function resolveSourceProperty(data,id,name,temperatureF,wallMm){
 export function memberSourceProperty(seg,settings,name,t){
  const m=seg.meta??{},material=seg.material||settings.defaultMaterial,temperature=t??settings.caseOperateF??settings.tOperateOverrideF??m.tOperate??settings.tOperate;
  const wall=m.pipe?.wall_mm??m.wall_mm??seg.thickness;
- return resolveSourceProperty(settings.engineeringData,material,name,temperature,wall);
+ return resolveSourceProperty(settings.engineeringData,material,name,temperature,wall,{type:seg.type,odMm:m.pipe?.od_mm??m.od_mm??seg.diameter});
 }

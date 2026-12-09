@@ -7,7 +7,7 @@ const temp=c=>c*1.8+32;
 const rows=[
  // slug, trade designation, grade(s), source revision, density, E at 20/100/200/300°C, mean alpha from 30°C to 100/200/300°C, proof/tensile minimum at 20°C, maximum applicable wall
  ['alleima-3r12','3R12','TP304/TP304L','2025-05-09',7900,[200,194,186,179],[16.5,17,17.5],210,515,10],
- ['alleima-3r60','3R60','TP316/TP316L','2025-05-09',8000,[200,194,186,179],[16.5,17,17.5],220,515,10],
+ ['alleima-3r60','3R60','TP316/TP316L','2025-09-30',8000,[200,194,186,179],[16.5,17,17.5],220,515,10],
  ['alleima-6r35','6R35','TP321/TP321H','2025-05-09',7900,[200,194,186,179],[17.5,17.5,18],null,null,null],
  ['alleima-8r40','8R40','TP347/TP347H','2025-05-09',7900,[200,194,186,179],[17,17.5,17.5],220,515,10],
  ['saf-31803','SAF 31803','S31803','2026-02-17',7800,[200,194,186,180],[13,13.5,14],450,620,20],
@@ -18,7 +18,7 @@ const source=(slug,trade,edition)=>({id:'alleima:'+slug,title:'Alleima '+trade+'
 const point=(sourceId,unit,locator,points,extra={})=>({sourceId,unit,locator,points,...extra});
 function density(sourceId,value){return {sourceId,unit:'kg/m3',locator:'Physical properties — nominal density; g/cm3 × 1000',nominalDensityKgM3:value,valueBasis:'NOMINAL_REFERENCE_MASS_DENSITY'};}
 function material(slug,trade,grade,edition,condition,properties){
- return {id:'ALLEIMA|'+trade+'|SEAMLESS|'+condition+'|'+edition,specification:'Alleima '+trade+' product datasheet',specificationEdition:edition,grade,productForm:'SEAMLESS TUBE AND PIPE',condition,manufacturer:'Alleima',properties};
+ return {id:'ALLEIMA|'+trade+'|SEAMLESS|'+condition+'|'+edition,specification:'Alleima '+trade+' product datasheet',specificationEdition:edition,grade,productForm:'SEAMLESS TUBE AND PIPE',condition,manufacturer:'Alleima',applicability:{memberTypes:['PIPE'],...(slug.startsWith('alleima-')||slug.startsWith('saf-')?{maxOdMm:260}:{})},properties};
 }
 export function manufacturerMaterialRegistry(){
  const sources=[],materials=[];

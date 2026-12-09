@@ -77,7 +77,7 @@ export function resolveMaterialProperties(material = 'Carbon Steel', tOperateF =
   const op = finite(tOperateF), inst = finite(tInstallF);
   const warnings = [];
   const custom = options.materialCurves;
-  const sourceRecord=materialSourceRecord(options.engineeringData,requestedMaterial),sourceProp=(name,t)=>resolveSourceProperty(options.engineeringData,requestedMaterial,name,t,options.wallMm);
+  const sourceRecord=materialSourceRecord(options.engineeringData,requestedMaterial),sourceProp=(name,t)=>resolveSourceProperty(options.engineeringData,requestedMaterial,name,t,options.wallMm,options.memberContext);
   const sourceE=sourceProp('elasticModulus',op),sourceExpOp=sourceProp('expansion',op),sourceExpInst=sourceProp('expansion',inst);
   const sourced=typeof custom?.source==='string'&&custom.source.trim();
   const familyAllowed=options.allowFamilyScreening!==false&&!sourceRecord,exact=familyAllowed&&Object.hasOwn(MATERIAL_MODULUS.values,key),expansionKey=options.expansionTableKey??expansionKeys.get(key);
@@ -105,6 +105,7 @@ export function resolveMaterialProperties(material = 'Carbon Steel', tOperateF =
   const basisFor=(v,explicit,valid)=>v===null?'UNAVAILABLE':explicit?'USER_OVERRIDE':valid?'USER_CURVES':'FAMILY_SCREENING';
   const exactE=!hasE&&!own('modulusPsi')&&sourceE&&eOp!==null,exactExp=!hasExp&&!own('expansion')&&sourceExpOp&&sourceExpInst&&expansionInPer100ft!==null;
   const modulusBasis=exactE?'DECLARED_EXACT_SOURCE':repoE&&!hasE&&eOp!==null?'REPOSITORY_TABLE_SCREENING':basisFor(eOp,hasE,validE),expansionBasis=exactExp?'DECLARED_EXACT_SOURCE':repoExp&&!hasExp&&expansionInPer100ft!==null?'REPOSITORY_TABLE_SCREENING':basisFor(expansionInPer100ft,hasExp,validExp);
+  if(sourceRecord?.manufacturer)warnings.push('Manufacturer-specific product guidance; verify actual product, condition and project applicability; not code-certified grade data.');
   if(repoE||repoExp)warnings.push('Repository material transcription used only for screening; null cells and out-of-range values remain unavailable; code edition/source reconciliation outstanding.');
   if([modulusBasis,expansionBasis].includes('FAMILY_SCREENING'))warnings.push(`Material ${requestedMaterial}: existing family screening table; exact grade/edition not independently established.`);
   if(eOp===null)warnings.push('Elastic modulus unavailable; supply a positive explicit value or sourced curve.');
