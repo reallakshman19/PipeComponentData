@@ -27,9 +27,18 @@ try{for(const viewport of [{width:1440,height:1000},{width:412,height:915}]){
    const boundary=page.locator('details[data-n3-section="boundaries"]');if(!await boundary.evaluate(n=>n.open))await boundary.locator('summary').click();
    await boundary.locator('[data-n3-boundary-node]').selectOption('B');await page.waitForFunction(()=>document.querySelector('[data-n3-boundary-node]')?.value==='B'&&document.querySelector('[data-n3-boundary-case]')?.isConnected);
    await boundary.locator('[data-n3-boundary-case]').selectOption('BENCH');await page.waitForFunction(()=>document.querySelector('[data-n3-boundary-node]')?.value==='B'&&document.querySelector('[data-n3-boundary-case]')?.value==='BENCH'&&document.querySelector('[data-n3-load="x"]')?.value==='1000',null,{timeout:30000});
-   const x=boundary.locator('[data-n3-load="x"]');assert.equal(await x.inputValue(),'1000');await x.fill('0');await x.press('Tab');
-   await page.waitForFunction(()=>document.querySelector('[data-static-execution]')?.dataset.staticPending==='false'&&document.querySelector('[data-n3-load="x"]')?.value==='0',null,{timeout:60000});
+   const x=boundary.locator('[data-n3-load="x"]');assert.equal(await x.inputValue(),'1000');
+   const panel=page.locator('details[data-record-workspace="NETWORK_3D"]');if(!await panel.evaluate(n=>n.open))await panel.locator('summary').click();
+   const revision=Number(await panel.getAttribute('data-record-revision'));assert.ok(await panel.evaluate(n=>n.open));
+   await x.fill('0');await x.press('Tab');
+   await page.waitForFunction(rev=>{const status=document.querySelector('[data-static-execution]'),p=document.querySelector('[data-record-workspace="NETWORK_3D"]');return status?.dataset.staticPending==='false'&&Number(status.dataset.staticProjectRevision)>rev&&p&&Number(p.dataset.recordRevision)>rev&&document.querySelector('[data-n3-load="x"]')?.value==='0';},revision,{timeout:60000});
+   assert.equal(await panel.evaluate(n=>n.open),true,'open engineering record survives pending calculation');console.log('E09 DISCLOSURE '+viewport.width+' OPEN PASS');
    const changed=await record(page,'E07-case-edit-'+viewport.width);assert.ok(changed.projectRevision>0);near(changed.result.results.cases.BENCH.frame.results.nodeResults.A.reaction[0],0,'edited x');near(changed.result.results.cases.BENCH.frame.results.nodeResults.A.reaction[1],-2000,'untouched y');assert.equal(changed.result.results.cases.COLD.effectiveSettings.nodeOverrides.B.loads.z,-1000);console.log('E07 CASE EDIT '+viewport.width+' PASS');
+   // Closing a result is deliberate. Change load again, and verify the new revision does not reopen it.
+   await panel.locator('summary').click();assert.equal(await panel.evaluate(n=>n.open),false);const editedRev=changed.projectRevision;
+   await x.fill('1000');await x.press('Tab');await page.waitForFunction(rev=>{const p=document.querySelector('[data-record-workspace="NETWORK_3D"]'),s=document.querySelector('[data-static-execution]');return s?.dataset.staticPending==='false'&&p&&Number(p.dataset.recordRevision)>rev;},editedRev,{timeout:60000});
+   assert.equal(await panel.evaluate(n=>n.open),false,'explicit close survives recalculation');console.log('E09 DISCLOSURE '+viewport.width+' CLOSED PASS');
+   await panel.locator('summary').click();await navigate(page,'Section Designer');await page.locator('[data-sd-center-tab="sharedProject"]').click();await page.locator('[data-record-workspace="RACK_SHARED_PROJECT"]').waitFor();const rack=page.locator('[data-record-workspace="RACK_SHARED_PROJECT"]');if(await rack.evaluate(n=>n.open))await rack.locator('summary').click();await navigate(page,'3D Stress & Network');await panel.waitFor();assert.equal(await panel.evaluate(n=>n.open),true,'Rack close must not change Network disclosure');console.log('E09 DISCLOSURE '+viewport.width+' ISOLATION PASS');
   }
  }
  // Direct actual worker cancellation/obsolete result test, using a real large model.

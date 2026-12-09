@@ -1,3 +1,4 @@
+import {engineeringViewScope,mergePanelState} from '../pipetools/js/engineeringPanelState.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {benchmarks,benchmarkSpec,benchmarkProject,anchoredSpans} from './fixtures/static-engineering-benchmarks.mjs';
@@ -62,3 +63,10 @@ test('E07 C5 three physical clearance states follow independent end-load displac
  const b=benchmarks[0],obstacle={unit:'mm',nodes:[{id:'X',x:2000,y:300,z:-100},{id:'Y',x:2000,y:300,z:100}],segments:[{id:'O',startNodeId:'X',endNodeId:'Y',type:'PIPE',diameter:20,thickness:2}]},fixed=clearanceModel(obstacle),I=Math.PI*(114.3**4-(114.3-2*6.02)**4)/64,k=3*200000*I/2000**3;
  for(const [id,F] of [['COLD',0],['HOT',2000],['HYDRO',3000]]){const f=solveSpatialFrameKernel(b.geometry,{...b.baseSettings,nodeOverrides:{B:{loads:{y:F}}}}),r=minimumClearance(clearanceModel(b.geometry,f,32),fixed);near(r.clearanceMm,300-F/k-114.3/2-10,id+' clearance',1e-6);near(r.fractions[0],1,id+' governing station');}
 });
+
+// Pure state transition falsifiers; actual native DOM coverage is in Windows replay.
+test('E09 C1 absent pending panels retain the last observed expansion',()=>{const a=mergePanelState(new Map(),[['engineering-record',true],['boundaries',true]]),b=mergePanelState(a,[['boundaries',true]]);assert.equal(b.get('engineering-record'),true);assert.equal(a.size,2);});
+test('E09 C2 explicit close remains closed after multiple missing result renders',()=>{const a=mergePanelState(new Map(),[['engineering-record',true]]),b=mergePanelState(a,[['engineering-record',false]]),c=mergePanelState(mergePanelState(b,[]),[]);assert.equal(c.get('engineering-record'),false);assert.equal(a.get('engineering-record'),true);});
+test('E09 C3 open state only changes observed panel keys, not other results',()=>{const a=new Map([['station-results',true],['support-engineering',false]]),b=mergePanelState(a,[['engineering-record',true]]);assert.deepEqual([...b],[['station-results',true],['support-engineering',false],['engineering-record',true]]);assert.equal(a.size,2);});
+test('E09 G1 four shared identities and original Bundle modes are separate scopes',()=>{const states=[{activeModule:'3D Stress & Network'},{activeModule:'Section Designer',sectionDesigner:{ui:{centerTab:'sharedProject'}}},...['simp','screening2d'].flatMap(tab=>[true,false].map(shared=>({activeModule:'2D Bundle Calc',bundleState:{activeSubTab:tab,sharedProjectViews:{[tab]:shared}}})))];assert.equal(new Set(states.map(engineeringViewScope)).size,6);assert.equal(engineeringViewScope({activeModule:'Pipe Span'}),null);});
+test('E09 G2 no observation is not a user toggle; prior snapshots remain immutable',()=>{const a=new Map([['engineering-record',false]]),b=mergePanelState(a,[]);assert.notEqual(a,b);assert.deepEqual([...a],[...b]);b.set('engineering-record',true);assert.equal(a.get('engineering-record'),false);});

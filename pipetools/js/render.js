@@ -1,3 +1,4 @@
+import {engineeringViewScope,preserveEngineeringPanels} from './engineeringPanelState.js';
 import { COMPONENTS, DISABLED_MODULES } from './data.js';
 import { renderBundleInfo, renderBundleMain } from './bundle/bundleView.js';
 import { renderDbCoverageStrip } from './db/dbCoverage.js';
@@ -68,6 +69,10 @@ export function renderDashboards(state, actions) {
 }
 
 export function renderMain(state, actions) {
+  const host=document.getElementById('module-stage')??document.getElementById('table-frame');
+  return preserveEngineeringPanels(state,host,engineeringViewScope(state),()=>drawMain(state,actions));
+}
+function drawMain(state, actions) {
   if (state.activeModule === 'Pipe Span') return renderPipeSpanMain(state, actions, pipeSpanSvg);
   if (state.activeModule === 'Section Designer') return renderSectionDesignerMain(state, actions);
   if (state.activeModule === '3D Stress & Network') return renderNetwork3dMain(state, actions);

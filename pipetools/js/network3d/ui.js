@@ -119,13 +119,10 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   const elRows=solverId==='piping-load-cases'?renderNetworkCaseResults(res?.results):renderResultRows(displayRes);
   const warningRows=[...(run.warning?[run.warning]:[]),...(resolved.sourceWarnings??[]),...(resolved.geom.warnings??[]),...(res?.warnings??[]),...(displayRes===res?[]:displayRes?.warnings??[])].map(w=>'<li>'+esc(w)+'</li>').join('');
 
-  const expanded=[...target.querySelectorAll('details[data-n3-section]')].filter(e=>e.open).map(e=>e.dataset.n3Section);
-  const previousScroll=target.querySelector('[data-static-workspace-scroll]');
-  const scrollTop=previousScroll?.scrollTop??0,scrollLeft=previousScroll?.scrollLeft??0;
   target.innerHTML = `<div class="pipe-span-shell no-calculator-rail"><section class="pipe-span-main">
     <header class="pipe-span-header">
       <div><h3>3D Stress &amp; Network</h3><p>Topology class: <strong>${esc(appCheck.topologyClass)}</strong> · Eligible solvers: ${esc(appCheck.eligibleSolvers.join(', ') || 'none')}</p></div>
-      <div class="pipe-span-header-actions" data-static-solve-reused="${run.reused}" data-static-solve-ms="${run.elapsedMs.toFixed(3)}" data-static-execution="${esc(run.execution)}" data-static-pending="${Boolean(run.pending)}"><span class="chip">Method: ${esc(res?.methodId || solverId)}</span><span class="chip">Status: ${esc(run.pending?'CALCULATING':res?.status||'ERROR')}</span></div>
+      <div class="pipe-span-header-actions" data-static-solve-reused="${run.reused}" data-static-solve-ms="${run.elapsedMs.toFixed(3)}" data-static-execution="${esc(run.execution)}" data-static-pending="${Boolean(run.pending)}" data-static-project-revision="${esc(n3.portableProject?.revision??'')}"><span class="chip">Method: ${esc(res?.methodId || solverId)}</span><span class="chip">Status: ${esc(run.pending?'CALCULATING':res?.status||'ERROR')}</span></div>
     </header>
     <div class="pipe-span-scroll" data-static-workspace-scroll>
       ${svg}
@@ -141,8 +138,6 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
     </div>
   </section></div>`;
 
-  target.querySelectorAll('details[data-n3-section]').forEach(el=>{el.open=expanded.includes(el.dataset.n3Section)||el.dataset.n3Section==='route-editor';});
-  const nextScroll=target.querySelector('[data-static-workspace-scroll]');if(nextScroll){nextScroll.scrollTop=scrollTop;nextScroll.scrollLeft=scrollLeft;}
   if(!error&&geom.segments?.length)bindStressProjectPanel(target,state,geom,settings,actions);
   bindPortableProject(target,n3,{geometry:resolved.geom,settings,caseSpec,rows:componentRows,refreshCatalog:()=>retryNetworkCatalog(state,true),linked,selectedCaseId:selectedCase??staticCaseId,source:{mode:n3.sourceMode,sourceId:resolved.sourceLineId}},actions);
   bindRouteEditor(target,n3,actions);bindRouteView(target,n3,displayGeometry,actions);
