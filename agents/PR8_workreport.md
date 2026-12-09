@@ -7,19 +7,19 @@
 | PR number | 8, existing draft |
 | Branch | fix/engineering-foundation-batch-a |
 | Base commit | d8b1e1a55c3105e5cce4d67b020c247b55fc4c0e |
-| Reviewed production HEAD | 16ced71164a9a247123c73b4160dc296392e8996 |
+| Reviewed production HEAD | 1cab0f26ad15f434f754ed568757dd9e9dc2beac |
 | Main at reconciliation | 9422355d947ee552fdc33111f974080c7bbb8a39 |
 | PR status | OPEN DRAFT, unmerged |
-| Current HEAD | Test synchronization / documentation successor of validated production 16ced711; exact SHA in Git history |
-| Current stage | E09 UI lifecycle correction — repeated native failure |
-| Last completed stage | M4 actual Windows six-family/four-workspace/two-viewport matrix and live catalog/worker validation |
-| Engineering status | E07–E08 production implemented and end-to-end push validated; no new solver |
-| Validation status | 16ced711: 232/232 native, 24/24 native route comparisons, 48/48 Windows push records, 2/2 spring, named-case and worker tests, live 9842-row catalog, 3/3 scale; parallel PR early UI assertion corrected |
-| Current limitation | Network owns arbitrary topology; Rack/Bundle read-only shared review. Vendor spring selection, exact solid/swept clearance and shell/code compliance not claimed. Parallel PR replay needs repeat; independent reviewer acceptance outstanding. |
-| Exact next action | Check synchronized PR and push replay receipts; independent OnBoard IR Stage 2 three-level review. No merge. |
+| Current HEAD | Review/report-only successor of d24ffd88; exact SHA in Git history |
+| Current stage | E09 replay closed; Stage 2 contributor adversarial review returned |
+| Last completed stage | Exact d24ffd88 dual PR/push native and browser replay |
+| Engineering status | E01–E09 implementation complete within tested static scope; captured-case ownership defects identified for E10 correction |
+| Validation status | d24ffd88: all 6 workflows, both native 237/237, both Windows 48/48 expanded, 8/8 archive routes, 8/8 handoffs, 6/6 lifecycle, 2/2 spring/edit/worker/recovery, 9842 live rows, no diagnostic exit 1. New self-review: 3 critical falsifiers exposed failures, 3 general passed; new branched scale 2/3 strict all-check pass. |
+| Current limitation | Separate independent reviewer acceptance not received. Captured legacy moment display/clear and wholesale common-map removal confirmed at source functions; full UI reproduction for wholesale deletion not run. 10k branched local values pass; absolute global moment residual assertion failed. No shell/code compliance or exact solid/swept claim. |
+| Exact next action | E10 correct canonical load aliases and field-level case ownership; replay all 6 targeted controls plus actual browser import/edit/export. Then E11 native branched scale and catalog-refresh adverse-source tests; separate OnBoard IR acceptance. No merge. |
 
 ### Handover in 60 seconds
-E07–E08 production 16ced711 validated on exact push: 232/232 native tests, 24/24 native comparisons and 48/48 actual Windows Chromium signed/mass/displacement benchmark records (six models, four workspaces, two viewports), 2/2 spring, named case edits and worker supersession/cancellation, live catalog 9842 rows across six families and refresh invariant, three full sparse frame sizes up to 60,006 DOFs. Linked download failure corrected and all four desktop exports passed on both runs. Parallel PR stopped at immediate boundary-field assertion before scheduled rerender, while exact push completed. Test synchronization successor preserves assertion and physical expected value; repeat CI pending. No merge, Main 9422355. Independent acceptance outstanding; Network edits arbitrary geometry, Rack/Bundle review same revision.
+E09 production 1cab0f2 plus synchronized test successor d24ffd88 fully validated: six workflows green, both native 237/237, both Windows D:\\pipe-span-ir 48/48 expanded comparisons, 8/8 original archive routes, 8/8 handoffs, 6/6 disclosure, 2/2 spring, named edit, worker and overflow recovery, 9842 live rows, no diagnostic exit 1. New exposed contributor self-review (not independent acceptance) executed exact captured-case functions: legacy mx=4000 absent from rx display and clearing rx leaves 4000; explicit zero works and unrelated case remains 7000. Whole common nodeOverrides deletion removes unrelated 200 N case-specific y; UI reachability of wholesale operation not proven. New 49-module source harness on connected branched header model: 100/1000 all checks pass, 10000 local engineering checks pass but absolute global moment residual -0.010101 Nmm exceeds 0.001 Nmm test; relative error tiny, assertion retained. No production changes in review. Main 9422355, no merge. Next E10 canonical alias/leaf ownership correction, then E11 native branch scale and adverse catalog lifecycle. Separate reviewer acceptance outstanding.
 
 ## 1. Mission and Engineering Intent
 Preserve physical load ownership across Rack, Network and Simplified Analysis. Reuse linear static solver; preserve advanced existing capabilities. No Pipe Span or structural steel work, no merge, no invented engineering properties.
@@ -39,12 +39,15 @@ Preserve physical load ownership across Rack, Network and Simplified Analysis. R
 | E06 pressure extension screen | P1 | VALIDATED | E06 | Five pressure falsifiers; local-cylinder approximation only |
 | E07 spring re-solve / resolved case / deformed path | P0 | VALIDATED | M1–M2 native | Three rates, exact zero and ownership, analytical midpoint, three clearance states |
 | E08 catalog / worker / sparse lifecycle | P0 | VALIDATED | M2–M4 push | Live 9842 rows, 2 worker receipts, 3 full frame benchmarks |
-| E07–E08 browser application parity | P0 | VALIDATED | M4 push | 48/48 actual; parallel PR synchronization correction and repeat outstanding |
+| E07–E08 browser application parity | P0 | VALIDATED | E09 | Both PR/push exact d24ffd88 48/48, all auxiliary checks |
+| E09 panel and legacy archive replay | P0 | VALIDATED | E09 | Both exact logs 8/8 routes, 8/8 handoffs, 6/6 disclosures, 2/2 recovery |
+| E10 captured-case ownership | P0 | INVESTIGATING | Stage 2 self-review | Three critical exact-source counterexamples; three general controls passed |
+| E11 branched scale / adverse catalog refresh | P1 | INVESTIGATING | Stage 2 self-review | Two new branch sizes all checks pass; largest strict moment check fails; adverse fetch not run |
 ## 3. Engineering Item Register
 | ID | Type | Priority | Status | Summary | Current PR? |
 |---|---|---|---|---|---|
-| ISS-001 | Defect | P0 | INVESTIGATING | Case moment alias may lose override to inherited rotational key | Yes |
-| RISK-001 | Risk | P0 | INVESTIGATING | Exact-head CI not observed | Yes |
+| ISS-001 | Defect | P0 | VALIDATED | Kernel/case-layer moment aliases corrected earlier; distinct boundary UI alias ownership follow-up ISS-070 | Yes |
+| RISK-001 | Risk | P0 | VALIDATED | Exact d24ffd88 all six workflows and actual diagnostics verified | Yes |
 | DEC-001 | Decision | P0 | ACCEPTED | Reuse existing solver; exclude steel and Span | Yes |
 | ISS-059 | Defect | P0 | VALIDATED | Captured boundary edit ownership, explicit zero and unchanged cases | Yes |
 | ISS-060 | Defect | P0 | VALIDATED | 9842 live rows six families, refresh/selection invariant | Yes |
@@ -54,7 +57,13 @@ Preserve physical load ownership across Rack, Network and Simplified Analysis. R
 | IMP-064 | Improvement | P0 | VALIDATED | Six frozen benchmark families, 24 native and 48 actual browser records | Yes |
 | IMP-065 | Improvement | P1 | VALIDATED | Indexed sparse queue and 3 actual full-frame scale runs | Yes |
 | ISS-066 | Defect | P0 | VALIDATED | Native download and exact identity: all 48 push, Linked passes both jobs | Yes |
-| ISS-067 | Test defect | P1 | IMPLEMENTED | Parallel PR immediate boundary-field assertion before scheduled render; synchronize actual selected controls/value and repeat | Yes |
+| ISS-067 | Test defect | P1 | VALIDATED | Synchronized exact repeat passed |
+| ISS-068 | Defect | P0 | VALIDATED | Scoped panel persistence, six actual disclosure receipts on both runs | Yes |
+| ISS-069 | Test defect | P1 | VALIDATED | Exact workspace/source/revision selection, 8 handoffs on both runs | Yes |
+| ISS-070 | Defect | P0 | INVESTIGATING | Imported mx alias invisible in rx and survives blank clear; exact source reproduces | Yes |
+| ISS-071 | Defect | P0 | INVESTIGATING | Whole common nodeOverrides deletion drops unrelated case leaf; exact function reproduction; UI path unverified | Yes |
+| RISK-072 | Risk | P1 | INVESTIGATING | Fixed absolute equilibrium tolerance fails large branch; scale-aware residual interpretation and native replay needed | Yes |
+| RISK-073 | Risk | P1 | INVESTIGATING | Failed explicit catalog refresh may leave old complete loader cache; source inspection only, actual adverse network test needed | Yes |
 ### ISS-001
 Stage 1; loadCases.js merges raw load keys before solveSpatialFrame.js normalizes mx/rx aliases. A case mx may be shadowed by inherited rx, including explicit zero. Normalize each layer before merging; alternative of changing final alias priority fails reverse ownership. Validate both alias directions, zero, signed moments, and immutable inputs. Closure pending.
 
@@ -519,3 +528,39 @@ Shared engineeringPanelState.js observes visible DOM before every workspace draw
 
 ### E09 first exact native return
 1cab0f2 both Ubuntu 237/237 (3 critical and 2 general new falsifiers). PR Windows 148036685465 expanded diagnostic 48/48, 6/6 disclosure checks (open/closed/isolation × two viewports), 2/2 spring and case edits, 2/2 worker, 9842 catalog rows; older route archive diagnostic exited 1 at first shared-review download after four desktop source receipts. ISS-069: old replay waited for any visible record after module switch; it did not bind workspace/source/revision as expanded test does. Test-only correction targets exact identity and explicitly opens a closed panel, preserving all original physical/download assertions. Push logs not yet available at this observation. No production change in successor, no merge.
+
+
+### E09 final exact replay and Stage 2 exposed contributor return — 2026-12-09
+Production 1cab0f26ad15f434f754ed568757dd9e9dc2beac; test/documentation d24ffd88af244b94af40310525db6a7e27fcd808. [PR run 48226074795](https://github.com/reallakshman19/PipeComponentData/actions/runs/48226074795) and [push 48226066996](https://github.com/reallakshman19/PipeComponentData/actions/runs/48226066996): Ubuntu jobs 148037976045 and 148037950573 each 237/237; Windows [148037976423](https://github.com/reallakshman19/PipeComponentData/actions/runs/48226074795/job/148037976423) and [148037950064](https://github.com/reallakshman19/PipeComponentData/actions/runs/48226066996/job/148037950064) each 6 C2 + 2 D3 source routes, 8 handoffs, 2 overflow reloads, 48 expanded records, 6 disclosure, 2 spring, 2 case edit, 2 worker, 9842 live catalog rows and zero diagnostic exit 1/not ok. All six workflows success. Main 9422355 unchanged, draft mergeable, no merge. ISS-067/068/069 closed by native evidence.
+
+Review identity: existing Stage-1 native return 7519129215, original baseline d8b1e1a55c3105e5cce4d67b020c247b55fc4c0e; later frozen six benchmark families preserved. Contributor previously exposed and authored changes, SELF_REVIEW, not independent principal. No new independent Stage-1/2 receipt claimed. Review of exact d24ffd88 read-only except this existing report; no new production code.
+
+| Level | Claim and evidence | Result / next action |
+|---|---|---|
+| L1 UI | Both actual Chromium matrices passed; imported legacy moment field mapping projectBoundaryMap + boundaryInputs renders loads.rx only | ISS-070 confirmed source-function counterexample, actual imported alias UI replay outstanding |
+| L2 engineering input ownership | patchProjectBoundary, reconcileResolvedCaseEdits delta and normalizeMomentKeys executed on exact source | ISS-070/071 below; no mock; no source catalog records invented |
+| L2 catalog | Actual 9842 rows on both runs; componentLoader caches complete success, failed refresh returns partial without replacing old complete cache; networkCatalogRows retries | RISK-073 CODE_INSPECTED hypothesis, adverse-source runtime NOT_RUN. No claim of database dimensional certification. |
+| L3 mechanics | Frozen B1–B6 native results 237/237 suite; new branch analytical geometry executed in exact-source connector harness, 49 loaded modules | RISK-072: largest absolute residual fails chosen bound; local physics matches, native second topology and memory not run. |
+
+| Falsifier | Expected | Actual | Result |
+|---|---|---|---|
+| C1 imported OPE B.loads.mx=4000 Nmm displayed in canonical rx field | 4000 | absent (null) | FAIL, ISS-070 |
+| C2 clear rx for same imported case | zero with no model moment | normalizeMomentKeys still gives 4000 | FAIL, ISS-070 |
+| C3 remove common nodeOverrides map (base B x=100, rx=500; resolved OPE B mx=4000,y=200) | preserve unrelated y=200 | absent | FAIL, ISS-071; test calls reconciliation API, UI reachability not established |
+| G1 explicit rx=0 against imported mx=4000 | 0 | 0 | PASS |
+| G2 edit OPE only, HYD rx=7000 | 7000 | 7000 | PASS |
+| G3 cache key NaN vs null | distinct | distinct | PASS |
+
+Reproduction: import exact projectCaseEdits.js, nodalLoads.js and solveCache.js exported functions. State portableProject.id=X; frameSettings.nodeOverrides.B.loads={x:100,rx:500}; projectCaseSpec.cases OPE RESOLVED B.loads={mx:4000,y:200}, HYD RESOLVED B.loads={rx:7000,y:300}; use projectBoundaryMap(state,'OPE'), patchProjectBoundary(state,'OPE','B','loads','rx',null/0), and reconcileResolvedCaseEdits(state,{frameSettings:{}},{...state,frameSettings:{}}). Normalize final loads with normalizeMomentKeys({},loads). No mock. Correct at canonical boundary field ownership, normalize alias layers before reading/clearing, preserve only intended leaf deletions; avoid blanket map replacement. Reproduce actual UI for imported alias and relevant common edit before declaring closure.
+
+New branched geometry: connected anchored header, each branch 2 × 1000 mm straight along global y, tip Fz=-1000 N, header spans 1000 mm, all header stations anchored. OD 100, t5, E200000 MPa, explicit G=E/2.6, density 7850, fluid 0, gravity disabled, thermal disabled. Independent closed-form A=pi/4*(100^2-90^2), I=pi/64*(100^4-90^4); tip=-PL^3/(3EI)=-7.898355225651877 mm; root Rz=1000 N, Mx=2000000 Nmm; nominal root bending 59.23766419238908 MPa. Exact source 49-module connector execution, not native Node CI; first/last branches and all element counts checked. Measured wall-clock (not comparable machine benchmark):
+
+| Elements | Branches | DOFs | Time ms | Mass kg | Tip mm | Global My residual Nmm | Strict result |
+|---:|---:|---:|---:|---:|---:|---:|---|
+| 100 | 33 | 606 | 61 | 1171.4213607073 | -7.89835522565 | -0.00000102818 | PASS |
+| 1000 | 333 | 6006 | 471 | 11714.213607073 | -7.89835522565 | -0.00010114908 | PASS |
+| 10000 | 3333 | 60006 | 4856 | 117142.136070751 | -7.89835522565 | -0.01010131836 | FAIL (only absolute equilibrium bound 0.001 Nmm) |
+
+All three local mass, first/last tip and root force/moment, first branch stress and element count checks match within 1e-6 relative. 10000 absolute global moment assertion failed, not silently relaxed; total applied My magnitude =1000 N × 1000 mm × sum(1..3333) = 5.556111e12 Nmm, ratio ~1.82e-15. This is consistent with floating point cancellation, not evidence of materially erroneous local equilibrium; investigate scaled residual/compensated summation and preserve raw residual. Native memory measurement not available in harness. Earlier fixed-fixed bay 100/1000/10000 native scale remains separate tested topology; do not compare timings across runtimes.
+
+Next 1 E10: correct two ownership defects (three critical counterexamples), preserve three general controls, imported mx/my/mz × clear/zero/replacement, named/all case scopes, four shared workspace export identities and 2 viewports. Prefer canonical field correction over solver changes. Next 2 E11: native 2 topologies × 3 model sizes, raw and normalized six equilibrium components, actual 6-family adverse refresh + recovery, spring prescribed restraint/history cases; prefer evidence over adding new physics. Separate reviewer acceptance remains outstanding, no merge.
