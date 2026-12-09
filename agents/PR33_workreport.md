@@ -1,7 +1,7 @@
 # SVG-R01 native BW drawing recovery
 
 ## 0. PR Mission Control
-Mission: restore native fitting drawings shown missing by Owner. Source: screenshot RETURN_180_LR NPS 1/2 SCH10. Branch fix/pipespec-bw-native-drawings; base 36e210ae2e9f8c34a3a8c87e2edfc77e6d41af2e. PR pending; Stage 1 recorded. Next: original DXF conversion and source slot integration. Validation pending.
+Mission: restore native fitting drawings shown missing by Owner. Source: screenshot RETURN_180_LR NPS 1/2 SCH10. Branch fix/pipespec-bw-native-drawings; base 36e210ae2e9f8c34a3a8c87e2edfc77e6d41af2e. PR #33 draft; Stage 3 implemented. Next: original DXF conversion and source slot integration. Validation pending.
 
 ## Handover in 60 seconds
 Main has 1,781 missing fitting mappings. First batch 1,093 BW curves and stub ends. Original CAD ftbw3 (LR return), ftbw4 (SR elbow), ftbw5 (SR return), ftbw11 (stub end) inspected; FTBW3/3A and FTBW2A/11 reference headers confirm physical roles. Source lines and verified dimension scaffolds only, NTS; no fabricated wall/radius. Distinct short/long source length facts. Remaining 688 fitting records and 394 other native mappings separate. DB health misleading family-level flag, inspector overlap and false valve type labels to correct. Real Chromium CI required. No merge instruction.
@@ -19,3 +19,6 @@ Use original CAD profiles, strict source-field bindings, source-backed dimension
 
 ## 3. Engineering item register
 ISS-001 missing native routing; ISS-002 unknown fallback route label; ISS-003 misleading family SVG count; ISS-004 inspector and health popup overlap; ISS-005 non-valve valveType display; DEC-001 NTS source drawings with strict source bindings; RISK-001 remaining 1,082 native unmapped records after first batch, not claim full closure.
+
+## Stage 2/3 — source integration
+Original DXFs ftbw3, ftbw4, ftbw5, ftbw11; exact source blob references in manifest. Five new native routes for 1,093 rows; 16 source slot bindings, strict semantic fields, NTS. Unsupported fields remain in DB panel. New coverage counter derived from runtime catalog mapping. CSS wrapping and non-valve label corrected. Updated existing tests; actual Node/Chromium CI pending. Remaining 688 fitting + 394 other missing native rows.

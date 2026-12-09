@@ -94,3 +94,8 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Keep labels, standards and coverage counts legible in narrow cards. */
+.db-health-chip .db-index-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 8px;white-space:normal;align-items:start;}
+.db-health-chip .db-index-row>span{min-width:0;overflow-wrap:anywhere;line-height:1.35;white-space:normal;}
+.db-health-chip .db-index-row>span:first-child strong,.db-health-chip .db-index-row>span:first-child small{display:block;}
