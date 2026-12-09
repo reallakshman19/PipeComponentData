@@ -3,14 +3,14 @@
   "policy": "Direct canonical runtime row provenance; case-only and legacy Database/ aliases resolved; a referenced file is not evidence of complete cell coverage; unit name hints are not proof of equivalence.",
   "summary": {
     "csvFiles": 914,
-    "runtimeRows": 12651,
-    "linkedRows": 12649,
+    "runtimeRows": 12984,
+    "linkedRows": 12982,
     "unresolvedRows": 2,
     "projectDefaultRows": 2,
-    "referencedFiles": 313,
+    "referencedFiles": 329,
     "alternateUnitCandidates": 374,
     "unreferencedAuxiliary": 9,
-    "unreferencedComponent": 218
+    "unreferencedComponent": 202
   },
   "folders": {
     "Blnu": {
@@ -133,11 +133,11 @@
     "Ftsc": {
       "sourceFamily": "FITTING",
       "files": 96,
-      "referencedFiles": 20,
+      "referencedFiles": 30,
       "alternateUnitCandidates": 48,
       "unreferencedAuxiliary": 0,
-      "unreferencedComponent": 28,
-      "runtimeRows": 234
+      "unreferencedComponent": 18,
+      "runtimeRows": 354
     },
     "Ftsw": {
       "sourceFamily": "FITTING",
@@ -277,11 +277,11 @@
     "Vlfl": {
       "sourceFamily": "VALVE",
       "files": 96,
-      "referencedFiles": 36,
+      "referencedFiles": 42,
       "alternateUnitCandidates": 46,
       "unreferencedAuxiliary": 0,
-      "unreferencedComponent": 14,
-      "runtimeRows": 723
+      "unreferencedComponent": 8,
+      "runtimeRows": 936
     },
     "Vlsc": {
       "sourceFamily": "VALVE",
@@ -6353,13 +6353,15 @@
     {
       "path": "docs/Pipedata/Database/Ftsc/Ftsc10_Threaded_Hex_Head_Plug_3000_Millimetres.csv",
       "folder": "Ftsc",
-      "runtimeRows": 0,
+      "runtimeRows": 12,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 12
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "THREADED",
       "unitNameHint": "METRIC",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftsc/Ftsc10_Threaded_Hex_Head_Plug_6000_Inches.csv",
@@ -6375,13 +6377,15 @@
     {
       "path": "docs/Pipedata/Database/Ftsc/Ftsc10_Threaded_Hex_Head_Plug_6000_Millimetres.csv",
       "folder": "Ftsc",
-      "runtimeRows": 0,
+      "runtimeRows": 12,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 12
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "THREADED",
       "unitNameHint": "METRIC",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftsc/Ftsc11_Threaded_Round_Head_Plug_3000_Inches.csv",
@@ -6397,13 +6401,15 @@
     {
       "path": "docs/Pipedata/Database/Ftsc/Ftsc11_Threaded_Round_Head_Plug_3000_Millimetres.csv",
       "folder": "Ftsc",
-      "runtimeRows": 0,
+      "runtimeRows": 12,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 12
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "THREADED",
       "unitNameHint": "METRIC",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftsc/Ftsc11_Threaded_Round_Head_Plug_6000_Inches.csv",
@@ -6419,13 +6425,15 @@
     {
       "path": "docs/Pipedata/Database/Ftsc/Ftsc11_Threaded_Round_Head_Plug_6000_Millimetres.csv",
       "folder": "Ftsc",
-      "runtimeRows": 0,
+      "runtimeRows": 12,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 12
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "THREADED",
       "unitNameHint": "METRIC",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftsc/Ftsc12_Threaded_Hex_Head_Bushing_3000_Inches.csv",
@@ -6441,13 +6449,15 @@
     {
       "path": "docs/Pipedata/Database/Ftsc/Ftsc12_Threaded_Hex_Head_Bushing_3000_Millimetres.csv",
       "folder": "Ftsc",
-      "runtimeRows": 0,
+      "runtimeRows": 12,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 12
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "THREADED",
       "unitNameHint": "METRIC",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftsc/Ftsc12_Threaded_Hex_Head_Bushing_6000_Inches.csv",
@@ -6463,13 +6473,15 @@
     {
       "path": "docs/Pipedata/Database/Ftsc/Ftsc12_Threaded_Hex_Head_Bushing_6000_Millimetres.csv",
       "folder": "Ftsc",
-      "runtimeRows": 0,
+      "runtimeRows": 12,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 12
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "THREADED",
       "unitNameHint": "METRIC",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftsc/Ftsc13_Threaded_Flush_Bushing_3000_Inches.csv",
@@ -6485,13 +6497,15 @@
     {
       "path": "docs/Pipedata/Database/Ftsc/Ftsc13_Threaded_Flush_Bushing_3000_Millimetres.csv",
       "folder": "Ftsc",
-      "runtimeRows": 0,
+      "runtimeRows": 12,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 12
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "THREADED",
       "unitNameHint": "METRIC",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftsc/Ftsc13_Threaded_Flush_Bushing_6000_Inches.csv",
@@ -6507,13 +6521,15 @@
     {
       "path": "docs/Pipedata/Database/Ftsc/Ftsc13_Threaded_Flush_Bushing_6000_Millimetres.csv",
       "folder": "Ftsc",
-      "runtimeRows": 0,
+      "runtimeRows": 12,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 12
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "THREADED",
       "unitNameHint": "METRIC",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftsc/Ftsc1_Threaded_90deg_Elbow_2000_Inches.csv",
@@ -7009,13 +7025,15 @@
     {
       "path": "docs/Pipedata/Database/Ftsc/Ftsc9_Threaded_Square_Head_Plug_3000_Millimetres.csv",
       "folder": "Ftsc",
-      "runtimeRows": 0,
+      "runtimeRows": 12,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 12
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "THREADED",
       "unitNameHint": "METRIC",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftsc/Ftsc9_Threaded_Square_Head_Plug_6000_Inches.csv",
@@ -7031,13 +7049,15 @@
     {
       "path": "docs/Pipedata/Database/Ftsc/Ftsc9_Threaded_Square_Head_Plug_6000_Millimetres.csv",
       "folder": "Ftsc",
-      "runtimeRows": 0,
+      "runtimeRows": 12,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 12
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "THREADED",
       "unitNameHint": "METRIC",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftsw/FTSW1030.csv",
@@ -9031,10 +9051,10 @@
     {
       "path": "docs/Pipedata/Database/Vlfl/VLV2150.csv",
       "folder": "Vlfl",
-      "runtimeRows": 36,
+      "runtimeRows": 18,
       "caseAliasRows": 0,
       "families": {
-        "VALVE": 36
+        "VALVE": 18
       },
       "sourceFamily": "VALVE",
       "sourceSubfamily": "FLANGED",
@@ -9044,10 +9064,10 @@
     {
       "path": "docs/Pipedata/Database/Vlfl/VLV21500.csv",
       "folder": "Vlfl",
-      "runtimeRows": 30,
+      "runtimeRows": 15,
       "caseAliasRows": 0,
       "families": {
-        "VALVE": 30
+        "VALVE": 15
       },
       "sourceFamily": "VALVE",
       "sourceSubfamily": "FLANGED",
@@ -9057,10 +9077,10 @@
     {
       "path": "docs/Pipedata/Database/Vlfl/VLV22500.csv",
       "folder": "Vlfl",
-      "runtimeRows": 28,
+      "runtimeRows": 14,
       "caseAliasRows": 0,
       "families": {
-        "VALVE": 28
+        "VALVE": 14
       },
       "sourceFamily": "VALVE",
       "sourceSubfamily": "FLANGED",
@@ -9070,10 +9090,10 @@
     {
       "path": "docs/Pipedata/Database/Vlfl/VLV2300.csv",
       "folder": "Vlfl",
-      "runtimeRows": 28,
+      "runtimeRows": 14,
       "caseAliasRows": 0,
       "families": {
-        "VALVE": 28
+        "VALVE": 14
       },
       "sourceFamily": "VALVE",
       "sourceSubfamily": "FLANGED",
@@ -9094,10 +9114,10 @@
     {
       "path": "docs/Pipedata/Database/Vlfl/VLV2600.csv",
       "folder": "Vlfl",
-      "runtimeRows": 28,
+      "runtimeRows": 14,
       "caseAliasRows": 0,
       "families": {
-        "VALVE": 28
+        "VALVE": 14
       },
       "sourceFamily": "VALVE",
       "sourceSubfamily": "FLANGED",
@@ -9107,10 +9127,10 @@
     {
       "path": "docs/Pipedata/Database/Vlfl/VLV2900.csv",
       "folder": "Vlfl",
-      "runtimeRows": 28,
+      "runtimeRows": 14,
       "caseAliasRows": 0,
       "families": {
-        "VALVE": 28
+        "VALVE": 14
       },
       "sourceFamily": "VALVE",
       "sourceSubfamily": "FLANGED",
@@ -9197,46 +9217,54 @@
     {
       "path": "docs/Pipedata/Database/Vlfl/VLV3150.csv",
       "folder": "Vlfl",
-      "runtimeRows": 0,
+      "runtimeRows": 59,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "VALVE": 59
+      },
       "sourceFamily": "VALVE",
       "sourceSubfamily": "FLANGED",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Vlfl/VLV31500.csv",
       "folder": "Vlfl",
-      "runtimeRows": 0,
+      "runtimeRows": 30,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "VALVE": 30
+      },
       "sourceFamily": "VALVE",
       "sourceSubfamily": "FLANGED",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Vlfl/VLV32500.csv",
       "folder": "Vlfl",
-      "runtimeRows": 0,
+      "runtimeRows": 24,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "VALVE": 24
+      },
       "sourceFamily": "VALVE",
       "sourceSubfamily": "FLANGED",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Vlfl/VLV3300.csv",
       "folder": "Vlfl",
-      "runtimeRows": 0,
+      "runtimeRows": 72,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "VALVE": 72
+      },
       "sourceFamily": "VALVE",
       "sourceSubfamily": "FLANGED",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Vlfl/VLV3400.csv",
@@ -9252,24 +9280,28 @@
     {
       "path": "docs/Pipedata/Database/Vlfl/VLV3600.csv",
       "folder": "Vlfl",
-      "runtimeRows": 0,
+      "runtimeRows": 69,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "VALVE": 69
+      },
       "sourceFamily": "VALVE",
       "sourceSubfamily": "FLANGED",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Vlfl/VLV3900.csv",
       "folder": "Vlfl",
-      "runtimeRows": 0,
+      "runtimeRows": 48,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "VALVE": 48
+      },
       "sourceFamily": "VALVE",
       "sourceSubfamily": "FLANGED",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Vlfl/VLV3_Imperial_150.csv",

@@ -81,6 +81,7 @@
       ],
       "standard": "ASME B16.10",
       "repositoryPaths": [
+        "data/normalized/valves-ball-expanded.json",
         "data/normalized/valves-control-expanded.json",
         "data/normalized/valves-expanded.json",
         "data/normalized/valves-globe-expanded.json",
@@ -90,6 +91,7 @@
         "data/normalized/valves.json"
       ],
       "runtimeUrls": [
+        "../data/normalized/valves-ball-expanded.json",
         "../data/normalized/valves-control-expanded.json",
         "../data/normalized/valves-expanded.json",
         "../data/normalized/valves-globe-expanded.json",
@@ -98,12 +100,12 @@
         "../data/normalized/valves-wafer-expanded.json",
         "../data/normalized/valves.json"
       ],
-      "repositoryPath": "data/normalized/valves-control-expanded.json",
-      "runtimeUrl": "../data/normalized/valves-control-expanded.json",
-      "rowCount": 723,
-      "sourceRowCount": 723,
-      "sourceFileCount": 36,
-      "sourcePackCount": 7,
+      "repositoryPath": "data/normalized/valves-ball-expanded.json",
+      "runtimeUrl": "../data/normalized/valves-ball-expanded.json",
+      "rowCount": 936,
+      "sourceRowCount": 936,
+      "sourceFileCount": 42,
+      "sourcePackCount": 8,
       "keyFields": [
         "componentType",
         "valveType",
@@ -136,7 +138,7 @@
       ],
       "svgSupported": true,
       "notes": [
-        "Generated from 7 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
+        "Generated from 8 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
       ]
     },
     {
@@ -230,7 +232,12 @@
         "STUB_END_LONG",
         "ELBOW_90_SR",
         "RETURN_180_LR",
-        "RETURN_180_SR"
+        "RETURN_180_SR",
+        "SQUARE_HEAD_PLUG",
+        "HEX_HEAD_PLUG",
+        "ROUND_HEAD_PLUG",
+        "HEX_HEAD_BUSHING",
+        "FLUSH_BUSHING"
       ],
       "standard": "ASME B16.9 / B16.11",
       "repositoryPaths": [
@@ -238,6 +245,7 @@
         "data/normalized/fittings-bw-return-lr-expanded.json",
         "data/normalized/fittings-bw-return-sr-expanded.json",
         "data/normalized/fittings-forged-expanded.json",
+        "data/normalized/fittings-forged-named-expanded.json",
         "data/normalized/fittings-stub-end-expanded.json",
         "data/normalized/fittings-swage-nipple-expanded.json",
         "data/normalized/fittings.json"
@@ -247,16 +255,17 @@
         "../data/normalized/fittings-bw-return-lr-expanded.json",
         "../data/normalized/fittings-bw-return-sr-expanded.json",
         "../data/normalized/fittings-forged-expanded.json",
+        "../data/normalized/fittings-forged-named-expanded.json",
         "../data/normalized/fittings-stub-end-expanded.json",
         "../data/normalized/fittings-swage-nipple-expanded.json",
         "../data/normalized/fittings.json"
       ],
       "repositoryPath": "data/normalized/fittings-bw-elbow-sr-expanded.json",
       "runtimeUrl": "../data/normalized/fittings-bw-elbow-sr-expanded.json",
-      "rowCount": 6045,
-      "sourceRowCount": 6045,
-      "sourceFileCount": 186,
-      "sourcePackCount": 7,
+      "rowCount": 6165,
+      "sourceRowCount": 6165,
+      "sourceFileCount": 196,
+      "sourcePackCount": 8,
       "keyFields": [
         "componentType",
         "subtype",
@@ -286,7 +295,7 @@
       ],
       "svgSupported": true,
       "notes": [
-        "Generated from 7 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
+        "Generated from 8 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
       ]
     },
     {

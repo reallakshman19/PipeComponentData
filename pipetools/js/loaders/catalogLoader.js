@@ -1,6 +1,7 @@
 export const COMPONENT_CATALOG = Object.freeze([
   {
     key: 'VALVE', label: 'Valves', urls: [
+      'data/normalized/valves-ball-expanded.json',
       'data/normalized/valves-control-expanded.json',
       'data/normalized/valves-expanded.json',
       'data/normalized/valves-globe-expanded.json',
@@ -30,7 +31,7 @@ export const COMPONENT_CATALOG = Object.freeze([
       'data/normalized/flanges.json',
     ],
   },
-  { key: 'FITTING', label: 'Fittings', urls: ['data/normalized/fittings-forged-expanded.json','data/normalized/fittings-swage-nipple-expanded.json','data/normalized/fittings.json'] },
+  { key: 'FITTING', label: 'Fittings', urls: ['data/normalized/fittings-bw-elbow-sr-expanded.json','data/normalized/fittings-bw-return-lr-expanded.json','data/normalized/fittings-bw-return-sr-expanded.json','data/normalized/fittings-stub-end-expanded.json','data/normalized/fittings-forged-named-expanded.json','data/normalized/fittings-forged-expanded.json','data/normalized/fittings-swage-nipple-expanded.json','data/normalized/fittings.json'] },
   { key: 'GASKET', label: 'Gaskets', urls: ['data/normalized/gaskets.json'] },
   { key: 'LINE_BLANK', label: 'Line Blanks', urls:['data/normalized/lineblanks-expanded.json','data/normalized/lineblanks-paddle-expanded.json'] },
   { key: 'SUPPORT', label: 'Supports', urls: ['data/normalized/supports.json'] },

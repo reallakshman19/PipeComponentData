@@ -97,6 +97,11 @@ try{
  assert.equal(await page.locator('#table-frame tr.selected').getAttribute('data-row-id'),returnSelection,'aggregate search retains existing valid selected return');
  await search('SHORT STUB END SCH 40S',21);
  await search('LONG STUB END SCH 40S',21);
+ await search('SQUARE HEAD PLUG',24);
+ await search('HEX HEAD BUSHING',24);
+ await search('FLUSH BUSHING',24);
+ await search('BALL 2" FL RF 300#',1);
+ await search('BALL 2" BW 300#',1);
  await search('PADDLE BLANK',110);
  await search('PADDLE SPACER',110);
  await search('LATROLET',22);
@@ -146,7 +151,7 @@ try{
    await page.locator('select[data-group="nps"]').selectOption('0+1/2x0+1/4');
    await page.waitForFunction(()=>document.querySelectorAll('#table-frame tr[data-row-id]').length>0&&document.querySelector('#table-count')?.textContent.includes('rows'));
    await page.locator('[data-clear-filters]').click();
-   await page.waitForFunction(()=>document.querySelector('#table-count')?.textContent.startsWith('160/6045'));
+   await page.waitForFunction(()=>document.querySelector('#table-count')?.textContent.startsWith('160/6165'));
   }
   if(family==='VALVE'){
    await page.locator('[data-group="subtype"][data-card="BUTTERFLY_LUG"]').click();
@@ -154,7 +159,7 @@ try{
    await page.locator('[data-group="facing"][data-card="RF"]').click();
    await page.waitForFunction(()=>document.querySelector('[data-group="facing"][data-card="RF"].active')&&document.querySelectorAll('#table-frame tr[data-row-id]').length===35);
    await page.locator('[data-clear-filters]').click();
-   await page.waitForFunction(()=>document.querySelector('#table-count')?.textContent.startsWith('160/723'));
+   await page.waitForFunction(()=>document.querySelector('#table-count')?.textContent.startsWith('160/936'));
   }
   if(family==='PIPE'){
    await page.locator('[data-engineering-section="Pipe1"]').waitFor();

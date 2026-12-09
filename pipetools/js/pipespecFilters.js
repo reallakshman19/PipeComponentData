@@ -101,6 +101,8 @@ function matchValve(actual, expected) {
 function matchFitting(actual, expected) {
   if (same(actual, expected)) return true;
   if (same(expected, 'ELBOW_90_LR') && same(actual, 'ELBOW_90')) return true;
+  if (same(expected,'THREADED_PLUG')) return ['SQUARE_HEAD_PLUG','HEX_HEAD_PLUG','ROUND_HEAD_PLUG'].some(t=>same(actual,t));
+  if (same(expected,'BUSHING')) return ['HEX_HEAD_BUSHING','FLUSH_BUSHING'].some(t=>same(actual,t));
   if (same(expected,'RETURN_180')) return same(actual,'RETURN_180_LR') || same(actual,'RETURN_180_SR');
   if (same(expected,'STUB_END')) return same(actual,'STUB_END_SHORT') || same(actual,'STUB_END_LONG');
   return same(expected, 'TEE') && (same(actual, 'TEE_STRAIGHT') || same(actual, 'TEE_REDUCING'));

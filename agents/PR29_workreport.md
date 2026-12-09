@@ -6,14 +6,14 @@
 | PR | #29 (draft) |
 | Branch | fix/pipespec-catalog-filter-reconciliation |
 | Base | 5cb45b05d069c20254480c3d189f69eaf96468df |
-| Current HEAD | DB-B2A.2 elbow/return candidate; exact SHA recorded by Git |
+| Current HEAD | DB-B2B named forged and ball candidate; exact SHA in Git |
 | PR status | Open draft |
 | Stage | 7 — DB-B2A buttweld source expansion |
 | Last completed | DB-B2A.1 stub ends validated |
-| Engineering | 9 families, 12,651 canonical records; 967 new elbow/return records |
-| Validation | Stub-end CI 5/5, 74/74 tests, 258/258 browser cases; DB-B2A.2 source facts verified in V8; CI pending |
+| Engineering | 12,984 canonical records; 120 named forged and 302 true ball rows; 89 old misclassified ball rows removed from runtime |
+| Validation | 4851f89 79/79 source tests; 4/5 workflows, aggregate RETURN browser timeout; new candidate CI pending |
 | Current blocker | None operational; CI evidence pending |
-| Exact next action | Verify elbow/return CI; reconcile 10 Ftbw reference tables, then 75 forged/valve/auxiliary candidates |
+| Exact next action | Finish source layout audit of 59 unpromoted DB-B2B files; verify source/browser CI |
 
 ### Handover in 60 seconds
 3,898 BW fitting rows lack end metadata; 2,050 reducing tees have combined NPS; 489 pipes lack subtype; six UNKNOWN reducers are not in index selector; 35 RF lug valves lose facing. Distinguish forged rating from wall schedule without changing source values or IDs. Existing source coverage is incomplete. Do not claim all raw sources promoted or browser verified. Highest risk: search and table diverge. Shared projection, real-data tests and Chromium subtype traversal now implemented. Final production candidate CI passed; DB-B source promotion remains.
@@ -88,3 +88,6 @@ Exact 9f31a1e98bc4e75aef4c013319df061c4ada26bc: 5 workflows successful. Windows 
 
 ## 17. DB-B2A.3 / DB-B2B continuation
 Owner authorized both 10 BW reference and 75 remaining forged/valve/auxiliary candidates. Prior 4851f89 4/5 workflows; 79/79 source tests; workspace browser failure under investigation. Reconcile reference dimensions without duplicating schedule rows, promote only source-identified physical families, retain ambiguous coded tables with explicit dispositions and raw lineage. No merge.
+
+## 18. DB-B2A.3 and DB-B2B source correction
+10 BW reference tables compared: 1163 numeric reference field occurrences, 17,279 exact numeric comparisons (7,229 identical, 10,050 differing), 348 unavailable runtime values, one reference-cell without matching runtime size. No engineering values overwritten. Previous browser timeout at RETURN after SHORT RADIUS RETURN; selected row retention can expand the initial render window. Correct test to assert actual displayed total, rendered row count and retained selection; emit DOM witness on failure. ISS-014: 89 legacy BALL IDs from VLV2 duplicate corresponding GLOBE source row; archive full originals, preserve 89 GLOBE IDs, promote 302 VLV3 source-backed BALL variants (99 RF, 97 RTJ, 106 BW); 70 logical BALL IDs now have true-source replacements, 19 retired unsupported old IDs. VLV3400 explicitly labels ball family and Vlfl3 manifest corroborates. Six VLV3 tables with active length evidence, 3813 numeric and 1019 unavailable facts; separate short pattern lengths. 120 named threaded plugs/bushings from ten files, 477 numeric facts, three unavailable; no inferred bushing pair or repeated header role, no zero mass. Total 12984, fittings 6165, valves 936, 329 referenced paths, 202 unreferenced component candidates. Browser/Node CI pending. No merge.

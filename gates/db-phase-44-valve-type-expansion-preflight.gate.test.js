@@ -10,7 +10,9 @@ const valvesExpanded = readJson('data/normalized/valves-expanded.json');
 const globeValves = readJson('data/normalized/valves-globe-expanded.json');
 const controlValves = readJson('data/normalized/valves-control-expanded.json');
 
+const ballValves = readJson('data/normalized/valves-ball-expanded.json');
 const allValves = [
+  ...ballValves.rows,
   ...valves.rows,
   ...valvesExpanded.rows,
   ...globeValves.rows,
@@ -40,8 +42,8 @@ test('DB Phase 44: valve catalog boundary is now fully promoted', () => {
   assert.equal(ledger.families.VALVE.latestPromotionPhase, 'DB_PHASE_84');
   assert.equal(valves.rows.length, 599);
   assert.deepEqual(unique('valveType'), ['BALL', 'BUTTERFLY_WAFER', 'CONTROL', 'GATE', 'GLOBE', 'SWING_CHECK', 'WAFER_CHECK']);
-  assert.deepEqual(unique('endType'), ['FLANGED', 'WAFER']);
-  assert.deepEqual(unique('facing'), ['NA', 'RF']);
+  assert.deepEqual(unique('endType'), ['BUTTWELD', 'FLANGED', 'WAFER']);
+  assert.deepEqual(unique('facing'), ['NA', 'RF', 'RTJ']);
   assert.deepEqual(unique('classRating'), ['150', '1500', '2500', '300', '600', '900']);
 });
 
