@@ -6,7 +6,8 @@ import {cancelStressCalculation} from './stressWorkerClient.js';
 import {rackPhysicalEditorView} from './rackPhysicalEditor.js';
 import {captureRackPhysicalRoute} from '../../../src/engine/rack/physicalRoute.js';
 import {renderPortableProject,bindPortableProject} from './portableProjectUI.js';
-import {createCalculationCoordinator,executionDefaults} from '../common/calculationExecution.js';
+import {executionDefaults} from '../common/calculationExecution.js';
+import {workspaceCalculations as calculations} from '../common/workspaceExecution.js';
 import {renderRouteView,bindRouteView} from './routeView.js';
 import {staticFrameMap,renderStaticLoads,bindStaticLoads} from './staticLoads.js';
 import {engineeringOutput,renderEngineeringOutput,bindEngineeringOutput} from './engineeringOutput.js';
@@ -25,7 +26,7 @@ import { SAMPLE_BRANCH_TEE, SAMPLE_ORTHO_3D } from './samples.js';
 
 const engine = createDefaultEngine();
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-const calculations=createCalculationCoordinator(engine.runSolver);
+
 export function disposeNetwork3d(state){calculations.dispose(state);cancelFlexibilityRequest(state);cancelStressCalculation();}
 export function cancelNetworkPending(state){calculations.cancelPending(state);}
 

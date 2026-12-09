@@ -1,3 +1,5 @@
+import {runWorkspace,rackJobInput,releaseWorkspace,executionControls,bindExecutionControls} from '../common/workspaceExecution.js';
+import {renderRackCaseInputs} from './rackCaseInputs.js';
 import {rackCatalogAssets} from '../project/rackCatalogAssets.js';
 import {sharedProjectReview,bindSharedProjectReview} from '../project/sharedProjectReview.js';
 import { loadComponentRows } from '../loaders/componentLoader.js';
@@ -100,17 +102,18 @@ export function renderSectionDesignerMain(state, actions) {
   const effectiveLoops = sd.loopResults ?? safeLoopResults(sd, dbOptions);
   const viewState = effectiveLoops && !sd.loopResults ? { ...sd, loopResults: effectiveLoops } : sd;
   const review=centerTab==='sharedProject'?sharedProjectReview(state,actions,'RACK_SHARED_PROJECT'):null;
-  const structRes = centerTab === 'structural3d' ? solveSectionStructural3d(sd, dbOptions) : null;
+  if(centerTab!=='structural3d')releaseWorkspace(state,'rack');
+  const structRun=centerTab==='structural3d'?runWorkspace(state,'rack',rackJobInput(sd,dbOptions),sd.globalSettings,actions.rerender):null,structRes=structRun?.result??null;
   const measureActive = centerTab === 'section' && Boolean(sd.ui?.measureMode);
   const canvasSvg = review?review.html:centerTab === 'loopPlan'
     ? renderLoopPlanSvg(effectiveLoops, layoutResult, sd)
     : centerTab === 'structural3d'
-      ? renderStructural3dStage(sd, structRes)
+      ? (structRun?.pending?'<div role="status" class="sd-empty-canvas">Calculating current rack in background…</div>'+renderRackCaseInputs(sd):renderStructural3dStage(sd, structRes))
       : (layoutResult ? renderSectionSvg(layoutResult, sd.structuralSettings, { selectedLineId: sd.selectedLineId, measurePts: viewport.measurePts }) : `<div class="sd-alert-banner">${esc(layoutError)}</div>`);
   const activeDiags = centerTab === 'loopPlan'
     ? [...(effectiveLoops?.diagnostics || []), ...(layoutResult?.diagnostics || [])]
     : (layoutResult?.diagnostics || []);
-  const diagStatus = centerTab === 'loopPlan' ? (effectiveLoops?.status ?? layoutResult?.status ?? 'ERROR') : centerTab === 'structural3d' ? (structRes?.status ?? 'ERROR') : (layoutResult?.status ?? 'ERROR');
+  const diagStatus = centerTab === 'loopPlan' ? (effectiveLoops?.status ?? layoutResult?.status ?? 'ERROR') : centerTab === 'structural3d' ? (structRun?.pending?'CALCULATING':structRes?.status ?? 'ERROR') : (layoutResult?.status ?? 'ERROR');
   const diagBanner = activeDiags.length
     ? `<div class="sd-alert-banner" role="alert"><strong>${esc(diagStatus)}</strong><ul>${activeDiags.map((d) => `<li>${esc(d.message)}</li>`).join('')}</ul></div>`
     : '';
@@ -120,7 +123,7 @@ export function renderSectionDesignerMain(state, actions) {
   const subBar = centerTab === 'loopPlan'
     ? renderLoopPlanBar(sd, effectiveLoops, layoutResult)
     : centerTab === 'structural3d'
-      ? renderStructural3dToolbar(sd, structRes)
+      ? renderStructural3dToolbar(sd, structRes)+executionControls(sd.globalSettings,structRun)
       : '';
   const zoomBtns = centerTab === 'section' || centerTab === 'loopPlan'
     ? `<button type="button" class="detail-icon-btn" data-sd-zoom="fit">Fit</button><button type="button" class="detail-icon-btn" data-sd-zoom="out">−</button><button type="button" class="detail-icon-btn" data-sd-zoom="in">+</button>`
@@ -164,6 +167,7 @@ export function renderSectionDesignerMain(state, actions) {
       bindLoopPlanInteractions(workbench, { state: sd, viewport: loopViewport, onDispatch: (a) => actions.updateSectionDesigner(a) });
     } else if (centerTab === 'structural3d') {
       bindStructural3dInteractions(workbench, sd, (a) => actions.updateSectionDesigner(a),structRes,actions);
+      bindExecutionControls(workbench,sd.globalSettings,patch=>{for(const [key,value] of Object.entries(patch))actions.updateSectionDesigner({type:'UPDATE_GLOBAL',key,value});});
     }
   }
 }

@@ -1,3 +1,4 @@
+import {releaseWorkspace} from './common/workspaceExecution.js';
 import {createRackPhysicalEditorActions} from './network3d/rackPhysicalEditor.js';
 import {createPipeSpanActions} from './pipeSpan/componentCatalog.js';
 import {createNetworkStressJobActions} from './network3d/stressJobActions.js';
@@ -61,7 +62,8 @@ function applyPrefsSnapshot(next, spanBase = state.spanInput) {
 const actions = {
   setModule(name) {
     if (!name || disabledModules.has(name) || state.activeModule === name) return;
-    if (state.activeModule === '2D Bundle Calc') disposeBundleMain();
+    if (state.activeModule === '2D Bundle Calc'){disposeBundleMain();releaseWorkspace(state,'simplified');releaseWorkspace(state,'linked');}
+    if(state.activeModule==='Section Designer')releaseWorkspace(state,'rack');
     if (state.activeModule === '3D Stress & Network') disposeNetwork3d(state);else cancelNetworkPending(state);
     state.activeModule = name;
     syncStateFromPipeSpec();

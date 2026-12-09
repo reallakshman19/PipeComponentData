@@ -1,0 +1,21 @@
+// Shared coordinator and real job routing for the four UI consumers.
+import {createCalculationCoordinator,executionDefaults} from './calculationExecution.js';
+import {runNetworkSolverJob} from '../network3d/networkSolveJob.js';
+const owners=new WeakMap();
+export const workspaceCalculations=createCalculationCoordinator((method,payload,options)=>runNetworkSolverJob({method,payload,rows:options?.assets?.componentRows??[]}));
+export function workspaceOwner(state,name){let m=owners.get(state);if(!m){m=new Map();owners.set(state,m);}if(!m.has(name))m.set(name,{});return m.get(name);}
+export function releaseWorkspace(state,name){const m=owners.get(state),o=m?.get(name);if(o){workspaceCalculations.dispose(o);m.delete(name);}}
+export function rackJobInput(sd,assets,linked=false,caseId='BASE'){
+ const project={lines:sd.lines,globalSettings:sd.globalSettings,structuralSettings:sd.structuralSettings,...(linked?{selectedLineId:sd.selectedLineId}:{})};
+ if(project.globalSettings){const {executionMode,executionPolicy,...physical}=project.globalSettings;project.globalSettings=physical;}
+ const {catalogState,...data}=assets??{};
+ return {method:linked?'workspace-linked':'workspace-rack',payload:{project,assets:data,...(linked?{caseId}:{})},rows:data.componentRows??[]};
+}
+export function simplifiedJobInput(b){return {method:'workspace-simplified',payload:{units:b.units,simpHeader:b.simpHeader,simpSegments:b.simpSegments,globals:b.globals},rows:b.pipeCatalogRows??[]};}
+export function runWorkspace(state,name,input,prefs,notify){return workspaceCalculations.run(workspaceOwner(state,name),input.method,input.payload,input.rows,notify,{mode:prefs?.executionMode??'foreground',policy:prefs?.executionPolicy});}
+const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+export function executionControls(prefs={},run){
+ const p=prefs.executionPolicy??{},mode=prefs.executionMode??'foreground';
+ return '<label>Calculation execution <select data-workspace-execution>'+[['auto','Auto — recommended'],['foreground','Foreground'],['worker','Background worker']].map(([v,l])=>'<option value="'+v+'" '+(mode===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label><details><summary>Execution settings</summary><label>Auto worker threshold (ms)<input type="number" min="1" data-workspace-policy="autoWorkerThresholdMs" value="'+esc(p.autoWorkerThresholdMs??executionDefaults.autoWorkerThresholdMs)+'"></label><label>Initial estimate (ms/member-case)<input type="number" min="0.001" step="0.01" data-workspace-policy="estimatedMemberCaseMs" value="'+esc(p.estimatedMemberCaseMs??executionDefaults.estimatedMemberCaseMs)+'"></label><label>Worker failure<select data-workspace-policy="workerFallback"><option value="same-method" '+(p.workerFallback!=='report'?'selected':'')+'>Same method in foreground</option><option value="report" '+(p.workerFallback==='report'?'selected':'')+'>Report; choose manually</option></select></label></details><span data-workspace-execution-status class="chip">'+esc(run?.pending?'Calculating in background':run?'Execution: '+run.execution+' · '+(run.elapsedMs??0).toFixed(1)+' ms':'Not calculated')+'</span>'+(run?.warning?'<span class="muted">'+esc(run.warning)+'</span>':'');
+}
+export function bindExecutionControls(root,prefs,update){root.querySelector('[data-workspace-execution]')?.addEventListener('change',e=>update({executionMode:e.target.value}));root.querySelectorAll('[data-workspace-policy]').forEach(el=>el.addEventListener('change',()=>{const key=el.dataset.workspacePolicy,v=key==='workerFallback'?el.value:Number(el.value);if(key==='workerFallback'||Number.isFinite(v)&&v>0)update({executionPolicy:{...prefs?.executionPolicy,[key]:v}});}));}

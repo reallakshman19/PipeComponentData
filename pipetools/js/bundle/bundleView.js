@@ -1,3 +1,4 @@
+import {runWorkspace,rackJobInput,simplifiedJobInput,releaseWorkspace,executionControls,bindExecutionControls} from '../common/workspaceExecution.js';
 import {rackCatalogAssets} from '../project/rackCatalogAssets.js';
 import { BUNDLE_SUBTABS, SPL2_BUNDLE, bundleSummary } from './bundleConfig.js';
 import {
@@ -42,9 +43,11 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
   const tab = bState.activeSubTab || 'loop';
   const tabMeta = BUNDLE_SUBTABS.find((t) => t.id === tab) ?? BUNDLE_SUBTABS[0];
   const reviewMode=tab==='project'||(['simp','screening2d'].includes(tab)&&bState.sharedProjectViews?.[tab]===true);
-  const solved = reviewMode?{valid:true}:solveActiveTab(tab, bState);
-  const assets=rackCatalogAssets(state,actions.rerender);
-  let linked=null;if(!reviewMode&&tab==='screening2d'&&bState.screening2d?.mode==='RACK_LINKED_STATIC'){try{linked=solveLinkedRackStatic(state.sectionDesigner,bState.screening2d?.rackCaseId??'BASE',assets);}catch(e){linked={warnings:[e.message]};}}
+  const assets=rackCatalogAssets(state,actions.rerender),simpleActive=!reviewMode&&tab==='simp',linkedActive=!reviewMode&&tab==='screening2d'&&bState.screening2d?.mode==='RACK_LINKED_STATIC';
+  if(!simpleActive)releaseWorkspace(state,'simplified');if(!linkedActive)releaseWorkspace(state,'linked');
+  const run=simpleActive?runWorkspace(state,'simplified',simplifiedJobInput(bState),bState,actions.rerender):linkedActive?runWorkspace(state,'linked',rackJobInput(state.sectionDesigner,assets,true,bState.screening2d?.rackCaseId??'BASE'),bState,actions.rerender):null;
+  const solved=reviewMode?{valid:true}:simpleActive?(run?.result??{valid:false,error:run?.warning??'Calculating current inputs in background…'}):solveActiveTab(tab, bState);
+  const linked=linkedActive?(run?.result??{warnings:[run?.warning??'Calculating current linked case in background…']}):null;
   const review=reviewMode?sharedProjectReview(state,actions,tab==='simp'?'STANDALONE_SHARED_PROJECT':tab==='screening2d'?'LINKED_SHARED_PROJECT':'BUNDLE_SHARED_PROJECT'):null;
   const standalone=tab==='simp'&&!reviewMode?standaloneEngineeringRecord(bState,solved):null;
   pushDiagnostic(state.bundleState, tabMeta.label, solved);
@@ -70,7 +73,7 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
       <header class="bundle-subbar">
         <div class="bundle-subbar-title"><span class="eyebrow">SPL2 Module</span><h2>${esc(tabMeta.label)}</h2></div>
         <div class="bundle-subbar-actions">
-          ${syncSelect}${['simp','screening2d'].includes(tab)?'<button type="button" data-bundle-shared-review>'+ (reviewMode?'Return to original calculation':'Review shared 3D project')+'</button>':''}
+          ${syncSelect}${run?executionControls(bState,run):''}${['simp','screening2d'].includes(tab)?'<button type="button" data-bundle-shared-review>'+ (reviewMode?'Return to original calculation':'Review shared 3D project')+'</button>':''}
           <span class="chip">Unit System: ${esc(bState.units)}</span>
           <button class="detail-icon-btn" type="button" data-bundle-unit-toggle="true">Switch to ${bState.units === 'SI' ? 'Imperial' : 'SI'}</button>
         </div>
@@ -80,6 +83,7 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
   </div>`;
 
   bindBundleEvents(host, bState, actions, state.sectionDesigner,assets,linked);
+  if(run)bindExecutionControls(host,bState,patch=>actions.updateBundleState?.(prev=>({...prev,...patch})));
   host.querySelector('[data-bundle-shared-review]')?.addEventListener('click',()=>actions.updateBundleState?.(prev=>({...prev,sharedProjectViews:{...prev.sharedProjectViews,[tab]:!reviewMode}})));
   if(review){bindSharedProjectReview(host,review,actions);clearBundleCanvases();}
   if(standalone)bindEngineeringOutput(host,()=>standalone,actions);
@@ -112,7 +116,7 @@ function renderSubViewBody(tab, bState, solved, sdState,assets,linked) {
 }
 
 function bindBundleEvents(host, bState, actions, sdState,assets,linked) {
- if(linked)bindEngineeringOutput(host,()=>({details:{workspace:'LINKED_SIMPLIFIED',sourceId:linked.id,selectedCaseId:linked.caseId,geometry:linked.geometry,inputs:linked.spec,result:linked.result,warnings:linked.warnings},output:linked.output,projectSpec:linked.spec}),actions);
+ if(linked?.output)bindEngineeringOutput(host,()=>({details:{workspace:'LINKED_SIMPLIFIED',sourceId:linked.id,selectedCaseId:linked.caseId,geometry:linked.geometry,inputs:linked.spec,result:linked.result,warnings:linked.warnings},output:linked.output,projectSpec:linked.spec}),actions);
   host.querySelectorAll('[data-bundle-nav]').forEach((btn) => btn.addEventListener('click', () => {
     actions.updateBundleState?.((prev) => setBundleSubTab(prev, btn.dataset.bundleNav));
   }));
