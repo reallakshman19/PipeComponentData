@@ -1,3 +1,4 @@
+import {engineeringOutput,renderEngineeringOutput,bindEngineeringOutput} from './engineeringOutput.js';
 import {rackNetworkPanel} from './rackNetworkPanel.js';
 import {renderJunctionInputs,bindAdvancedInputs} from './advancedInputs.js';
 import {resultTables} from './flexibilityResultsView.js';
@@ -41,7 +42,7 @@ export function renderFlexibilityWorkstation(state,actions,target,input,runStati
  const run=requested&&!error?runStatic(state,{...input,key},actions.rerender):{result:null,pending:false};
  const all=run.result?.results?.cases??{},frames=Object.fromEntries(Object.entries(all).map(([k,c])=>[k,c.frame]));
  const caseIds=Object.keys(frames),caseId=caseIds.includes(raw.displayCaseId)?raw.displayCaseId:caseIds.includes(resolved.sourceCaseId)?resolved.sourceCaseId:caseIds[0];
- const frame=frames[caseId],warnings=[...new Set([...(resolved.sourceWarnings??[]),...(input.analysisMethod?.warnings??[]),...(error?[error]:[]),...(run.warning?[run.warning]:[]),...(run.result?.warnings??[]),...(frame?.warnings??[])])];
+ const frame=frames[caseId],recordOpen=tab==='Results'&&raw.showEngineeringRecord===true&&Boolean(frame?.results?.nodeResults),record=recordOpen?engineeringOutput(geom,frames,settings.nozzleDefinitions??[],run.result):null,warnings=[...new Set([...(resolved.sourceWarnings??[]),...(input.analysisMethod?.warnings??[]),...(error?[error]:[]),...(run.warning?[run.warning]:[]),...(run.result?.warnings??[]),...(frame?.warnings??[])])];
  const sourceLabel=linked?'Linked rack '+resolved.sourceLineId+' / '+resolved.sourceCaseId:n3.sourceMode==='editableRoute'?'Editable project':'Independent source';
  const nodes=(geom.nodes??[]).filter(n=>[n.x,n.y,n.z].every(Number.isFinite)),viewGeometry={...geom,nodes};
  // Physical displacement is recovered by integrating the solved section strain field.
@@ -62,7 +63,7 @@ export function renderFlexibilityWorkstation(state,actions,target,input,runStati
  (!editable?'<p class="muted">Linked source is read-only here. Edit in Section Designer, choose local overrides or edit a copy.</p>':'')+
  (tab==='Model'?'<div data-flex-project>'+project+importSource+(n3.sourceMode==='editableRoute'?renderRouteEditor(n3,view):'')+'</div>':'')+
  '<div data-flex-inputs>'+sourceInputs+'</div></aside></div>'+
- (tab==='Results'?'<section class="flex-results"><div class="segment-row"><label>Result case '+select('data-flex-case',caseIds,caseId)+'</label> <button data-flex-export '+(!frame?.results?.nodeResults?'disabled':'')+'>Export signed result JSON</button></div>'+resultTables(frame,geom,n3,run.result?.results?.ranges,view)+(caseIds.length?renderStaticLoads(n3,geom,frames):'')+rackPanel.html+'</section>':'')+
+ (tab==='Results'?'<section class="flex-results"><div class="segment-row"><label>Result case '+select('data-flex-case',caseIds,caseId)+'</label> <button data-flex-export '+(!frame?.results?.nodeResults?'disabled':'')+'>Export signed result JSON</button></div>'+resultTables(frame,geom,n3,run.result?.results?.ranges,view)+(caseIds.length?renderStaticLoads(n3,geom,frames):'')+'<button type="button" data-flex-record-toggle '+(!frame?.results?.nodeResults?'disabled':'')+'>'+(recordOpen?'Hide':'Show')+' engineering record / archive</button>'+(record?renderEngineeringOutput(record):'')+rackPanel.html+'</section>':'')+
  (warnings.length?'<details class="bundle-card" data-flex-disclosure="warnings"><summary>Engineering warnings ('+warnings.length+')</summary><ul>'+warningPage.rows.join('')+'</ul>'+warningPage.controls+'</details>':'')+'</div></section>';
  if(reuseRoute)target.querySelector('[data-flex-view]').replaceWith(oldRoute);
  target.querySelectorAll('[data-flex-inputs] [data-n3-section]').forEach(el=>{if(el.tagName==='DETAILS')el.open=true;});
@@ -81,6 +82,8 @@ export function renderFlexibilityWorkstation(state,actions,target,input,runStati
  target.querySelectorAll('[data-flex-catalog]').forEach(el=>el.addEventListener('click',()=>{if(!owned)return;if(el.dataset.flexCatalog==='LIVE')retryNetworkCatalog(state,true);actions.updateSectionDesigner?.({type:'UPDATE_LINE',id:n3.rackPhysicalOwner,key:'physicalRoute',value:setRackCatalogAuthority(owned,el.dataset.flexCatalog,componentRows)});}));
  if(!reuseRoute)bindRouteView(target,n3,editOwner?n3.editableGeometry:viewGeometry,editActions);
  bindRouteEditor(target,n3,editActions);bindNetworkInputs(target,n3,editorGeometry,editActions);bindAdvancedInputs(target,n3,editActions);bindStaticLoads(target,n3,actions);
+ target.querySelector('[data-flex-record-toggle]')?.addEventListener('click',()=>actions.updateNetwork3d?.({showEngineeringRecord:!recordOpen}));
+ if(record)bindEngineeringOutput(target,()=>({details:{workspace:'NETWORK_3D',sourceId:(n3.sourceMode==='editableRoute'?n3.portableProject?.id:undefined)??resolved.sourceLineId,projectRevision:n3.portableProject?.revision,selectedCaseId:caseId,geometry:geom,inputs:{solverId:input.solverId,payload:input.payload,componentRows},result:run.result,warnings},output:record,projectSpec:caseSpec}),actions);
  rackPanel.bind(target);
  bindPortableProject(target,{...n3,solverId:'physical-flexibility-cases'},{geometry:resolved.geom,settings,caseSpec,rows:componentRows,refreshCatalog:()=>retryNetworkCatalog(state,true),linked,selectedCaseId:caseId??input.staticCaseId,source:{mode:n3.sourceMode,sourceId:resolved.sourceLineId}},actions);
  target.querySelector('[data-n3-retry-catalog]')?.addEventListener('click',()=>{retryNetworkCatalog(state);actions.rerender?.();});

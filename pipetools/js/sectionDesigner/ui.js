@@ -139,7 +139,7 @@ export function renderSectionDesignerMain(state, actions) {
         <div class="sd-center-tabs" role="tablist" aria-label="Rack canvas views">
           <button type="button" role="tab" aria-selected="${centerTab === 'section'}" class="sd-center-tab ${centerTab === 'section' ? 'active' : ''}" data-sd-center-tab="section">Section View (Y-Z Plane)</button>
           <button type="button" role="tab" aria-selected="${centerTab === 'loopPlan'}" class="sd-center-tab ${centerTab === 'loopPlan' ? 'active' : ''}" data-sd-center-tab="loopPlan">Loop (Plan View)</button>
-          <button type="button" role="tab" aria-selected="${centerTab === 'structural3d'}" class="sd-center-tab ${centerTab === 'structural3d' ? 'active' : ''}" data-sd-center-tab="structural3d">Structural &amp; 3D Frame</button>
+          <button type="button" role="tab" aria-selected="${centerTab === 'structural3d'}" class="sd-center-tab ${centerTab === 'structural3d' ? 'active' : ''}" data-sd-center-tab="structural3d">Rack analysis (legacy view)</button><button type="button" class="sd-center-tab" data-sd-open-network>Open 3D Stress &amp; Network</button>
           <button type="button" role="tab" aria-selected="${centerTab==='sharedProject'}" class="sd-center-tab ${centerTab==='sharedProject'?'active':''}" data-sd-center-tab="sharedProject">Shared Project</button>
         </div>
         <span class="chip">${esc(diagStatus)}</span>
@@ -157,6 +157,7 @@ export function renderSectionDesignerMain(state, actions) {
   const workbench = target.querySelector?.('.sd-workbench');
   if (workbench) {
     bindDockEvents(workbench, sd, dbOptions, actions, layoutResult);
+    workbench.querySelector('[data-sd-open-network]')?.addEventListener('click',()=>{actions.updateNetwork3d({sourceMode:'sectionLine',rackInputMode:'linked',sourceRackCaseId:'BASE',displayCaseId:'BASE',solverId:'inherit-rack-static',flexibilityTab:'Results'});actions.setModule?.('3D Stress & Network');});
     workbench.querySelector('[data-sd-edit-physical]')?.addEventListener('click',()=>{actions.updateNetwork3d({sourceMode:'sectionLine',rackInputMode:'physical',sourceRackCaseId:'BASE',displayCaseId:'BASE'});actions.setModule?.('3D Stress & Network');});
     workbench.querySelector('[data-sd-clear-physical]')?.addEventListener('click',()=>actions.updateSectionDesigner({type:'UPDATE_LINE',id:sd.selectedLineId,key:'physicalRoute',value:null}));
     bindSectionCanvasInteractions(workbench, {

@@ -52,6 +52,14 @@ jobs:
         run: node --experimental-websocket --test tests/static-workspace-browser.mjs
 
 
+      - name: 5000-member loop-heavy force-method diagnostic (non-gating)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          PIPE_LOOP_SCALE_5000: '1'
+        run: node --test --test-name-pattern="N09 loop-heavy scale" tests/physical-general-sparse.test.mjs
+
   browser-pipe-span:
     name: Pipe Span Chromium engineering interaction
     runs-on: windows-latest
