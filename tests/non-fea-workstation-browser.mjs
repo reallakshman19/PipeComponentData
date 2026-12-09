@@ -42,7 +42,7 @@ try{
  await page.locator('[data-flex-tab="Model"]').click();
  const elbow={...g,nodes:[{id:'A',x:150,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:0,y:150,z:0,restraint:'FREE',meta:{loads:{rz:100000}}}],segments:[{...g.segments[0],id:'E',type:'ELBOW',meta:{...g.segments[0].meta,arc:{centerMm:[0,0,0],normal:[0,0,1],sweepRad:Math.PI/2},bendFactorMethod:'B31J2017_UNFLANGED_90',bendPressureCorrection:'NO'}}]};
  await page.locator('[data-flex-import]').fill(JSON.stringify(elbow));await page.locator('[data-flex-import]').press('Tab');
- await page.locator('[data-flex-calculate]').click();await page.locator('[data-flex-export]:enabled').waitFor({state:'visible',timeout:60000});
+ await page.locator('[data-flex-calculate]').click();try{await page.locator('[data-flex-export]:enabled').waitFor({state:'visible',timeout:60000});}catch(e){console.log('E7_R4_ELBOW_FAILURE '+JSON.stringify({status:await page.locator('[data-flex-status]').textContent(),shell:await page.locator('.physical-flex-shell').innerText(),errors}));throw e;}
  const [d4]=await Promise.all([page.waitForEvent('download'),page.locator('[data-flex-export]').click()]);const ep=path.join(work,'non-fea-workstation-elbow.json');await d4.saveAs(ep);
  const e=JSON.parse(await readFile(ep,'utf8')).frame.results,fac=e.inputRecords.E.fitting.factors;
  assert.equal(fac.method,'B31J2017_UNFLANGED_90');assert.ok(fac.flexibilityInPlane>1);assert.ok(e.memberResults.E.intensifiedMaxEquivalentStressMPa>e.memberResults.E.nominalMaxEquivalentStressMPa);

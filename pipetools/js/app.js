@@ -163,12 +163,12 @@ const actions = {
   },
   ...createNetworkStressJobActions(state,requestRender),
   ...createRackPhysicalEditorActions(state,persistSession,requestRender),
-  updateNetwork3d(patch) {
+  updateNetwork3d(patch,immediate=false) {
     const sourceChanged=patch?.sourceMode!=null&&patch.sourceMode!==state.network3d?.sourceMode;
     if(sourceChanged)cancelNetworkPending(state);
     state.network3d = reconcilePortablePatch(state.network3d,patch||{});
     persistSession();
-    requestRender(sourceChanged);
+    requestRender(sourceChanged||immediate===true);
   },
   applySearchFacet(key, value, token) { searchController.applyFacet(key, value, token); },
   removeSearchFacet(key) { searchController.removeFacet(key); },

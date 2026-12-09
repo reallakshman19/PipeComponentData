@@ -125,7 +125,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   // A catalog completion or unrelated UI render must not destroy an active pointer gesture.
   if(target.querySelector('#n3d-svg[data-route-dragging="true"]'))return;
   const prepared=prepareNetworkStaticInput(state,actions.rerender);
-  if(prepared.solverId==='physical-flexibility-cases'){renderFlexibilityWorkstation(state,actions,target,prepared,runNetworkStatic,owner=>calculations.cancelPending(owner));return;}
+  if(prepared.solverId==='physical-flexibility-cases'){renderFlexibilityWorkstation(state,actions,target,prepared,runNetworkStatic,owner=>calculations.cancelPending(owner),()=>prepareNetworkStaticInput(state,actions.rerender));return;}
   const {n3,resolved,error,linked,geom,solverId,componentRows,settings,caseSpec,payload,staticCaseId}=prepared;
   const editingOwner=Boolean(n3.rackPhysicalOwner),editActions=editingOwner?{...actions,updateNetwork3d:patch=>actions.updateRackPhysicalEditor?.(n3.rackPhysicalOwner,patch)}:actions;
   const editorGeometry=editingOwner?applyNetworkComponents(n3.editableGeometry,n3):geom;
