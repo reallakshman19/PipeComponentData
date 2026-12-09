@@ -17,7 +17,7 @@ export function resolveAnalysisMethod({requested,ownerMethod,linked=false,legacy
   if(settings.contacts?.length)warnings.push('Linear-static recommendation does not solve unilateral contact/friction.');
   if(settings.modalAnalysis||settings.responseSpectrum)warnings.push('Dynamic intent requires an explicitly selected dynamic method; Auto is linear-static.');
   if(settings.constraints?.length)warnings.push('General constraint mechanics may be unavailable in the physical method.');
-  if(geometry?.junctions?.length)warnings.push('Physical force method supports positive definite linear junction stiffness; released directions use the reference method.');
+  if(geometry?.junctions?.length)warnings.push('Linear junctions supported; released directions use exact reduced-wrench force equilibrium (dense path), not artificial stiffness.');
   if(settings.wind||geometry?.segments?.some(s=>s.meta?.wind))warnings.push('Wind requires explicit mechanical loads in the physical method.');
  }
  const reason=inherited?'Linked owner method'+(owner===AUTO_METHOD?' (Auto — linear-static)':''):selection===AUTO_METHOD?'Linear-static physical force/flexibility; kernel selects sparse or determinate algorithm.':'Explicit or archived method retained.';

@@ -86,6 +86,19 @@ function equilibrium(c){
  return {B,d};
 }
 
+// Eliminate released wrench directions before equilibrium elimination.
+function reducedEquilibrium(c,B,d){
+ const columns=[],n=B[0].length;
+ for(const el of c.members){
+  const basis=el.m.junction?.wrenchBasis;
+  if(basis!==null&&basis!==undefined){for(const w of basis){const v=w.map((x,i)=>i<3?x:x/c.Lref),m=norm(v);if(m>0)columns.push(v.map((x,i)=>[6*el.i+i,x/m]));}}
+  else for(let i=0;i<6;i++)columns.push([[6*el.i+i,1]]);
+ }
+ for(let j=6*c.members.length;j<n;j++)columns.push([[j,1]]);
+ const expand=y=>{const x=zeros(n);columns.forEach((col,j)=>col.forEach(([i,v])=>x[i]+=v*y[j]));return x;};
+ const project=x=>columns.map(col=>col.reduce((s,[i,v])=>s+v*x[i],0));
+ return {B:B.map(project),d,expand,project};
+}
 function wrenchFrom(x,i,Lref){return x.slice(6*i,6*i+6).map((v,j)=>j<3?v:v*Lref);}
 
 function complementary(c,part,basis,gradientOnly=false){
@@ -120,29 +133,30 @@ export function solveFlexibility(project,options={}){
   const tol=options.relativeTolerance??1e-10;
   if(!Number.isFinite(tol)||tol<=0||tol>=1)throw Error("Invalid relative tolerance");
   const c=compileProject(project,tol);
-  if(options.algorithm!=='DENSE_FORCE_METHOD'){const tree=solveRootedForest(c,tol);if(tree)return tree;return solveAnchoredRedundants(c,tol);}
-  const {B,d}=equilibrium(c),e=eliminate(B,d,tol);
+  const released=c.members.some(e=>Array.isArray(e.m.junction?.wrenchBasis));
+  if(!released&&options.algorithm!=='DENSE_FORCE_METHOD'){const tree=solveRootedForest(c,tol);if(tree)return tree;return solveAnchoredRedundants(c,tol);}
+  const {B,d}=equilibrium(c),reduced=released?reducedEquilibrium(c,B,d):{B,d,expand:x=>x,project:x=>x},e=eliminate(reduced.B,d,tol);
   if(e.inconsistent)return unavailable("Applied loads cannot be equilibrated by physical supports",{equilibriumRank:e.rank});
   if(e.rank<B.length)return unavailable("Mechanism or unconstrained rigid-body motion; no unique displacement",{equilibriumRank:e.rank});
-  const {H,g}=complementary(c,e.particular,e.basis),r=solvePositive(H,scale(g,-1),tol);
+  const basis=e.basis.map(reduced.expand),part=reduced.expand(e.particular),{H,g}=complementary(c,part,basis),r=solvePositive(H,scale(g,-1),tol);
   if(r===null)return unavailable("Redundant system has non-unique forces or zero flexibility",{equilibriumRank:e.rank});
-  let x=e.particular.slice();r.forEach((v,i)=>{x=add(x,scale(e.basis[i],v));});
+  let x=part.slice();r.forEach((v,i)=>{x=add(x,scale(basis[i],v));});
   const fullGrad=zeros(x.length);for(const el of c.members){const inc=memberIncrement(el,wrenchFrom(x,el.i,c.Lref));fullGrad.splice(6*el.i,6,...inc.forceGradient,...scale(inc.rotation,c.Lref));}
   c.supports.forEach((s,j)=>{const i=c.members.length*6+j,f=s.d<3?1:c.Lref;fullGrad[i]=f*((s.stiffness===undefined?0:x[i]*f/s.stiffness)-s.value);});
-  const grad=e.piv.map(j=>fullGrad[j]),u=zeros(B.length);
+  const projectedGrad=reduced.project(fullGrad),grad=e.piv.map(j=>projectedGrad[j]),u=zeros(B.length);
   for(let j=0;j<u.length;j++)for(let i=0;i<e.piv.length;i++)u[j]-=e.T[i][j]*grad[i];
   const nodeResults=Object.create(null),memberResults=Object.create(null);
   c.nodes.forEach((n,i)=>{nodeResults[n.id]={pointMm:n.xyz,displacement:u.slice(6*i,6*i+3),rotation:scale(u.slice(6*i+3,6*i+6),1/c.Lref),reaction:zeros(6)};});
   c.supports.forEach((s,j)=>{nodeResults[s.id].reaction[s.d]=x[c.members.length*6+j]*(s.d<3?1:c.Lref);});
   for(const el of c.members){
    const {m,i}=el,w=wrenchFrom(x,i,c.Lref);
-   memberResults[m.id]=memberRecord(el,w,nodeResults[c.nodes[el.ai].id],tol);
+   if(!m.junction)memberResults[m.id]=memberRecord(el,w,nodeResults[c.nodes[el.ai].id],tol);
    if(m.arc&&!Number.isFinite(m.bendFlexibility))warnings.push(m.id+": geometric bend only; no sourced flexibility factor");
   }
   const residual=B.map((row,i)=>dot(row,x)-d[i]);
   const maxResidual=Math.max(...residual.map(Math.abs)),loadScale=Math.max(1,...d.map(Math.abs),...x.map(Math.abs));
   if(maxResidual>tol*loadScale*100)warnings.push("Equilibrium residual exceeds numerical target");
-  const compatibility=complementary(c,x,e.basis,true).g;
-  return {methodId,status:"CALCULATED",warnings,results:{nodeResults,memberResults,diagnostics:{algorithm:'DENSE_FORCE_METHOD',rank:e.rank,redundants:r.length,physicalMembers:c.members.length,equilibriumResidualScaledN:maxResidual,relativeEquilibriumResidual:maxResidual/loadScale,compatibilityResidualScaledMm:Math.max(0,...compatibility.map(Math.abs)),relativeTolerance:tol,quadrature:"GAUSS_16",lengthScaleMm:c.Lref}}};
+  const compatibility=complementary(c,x,basis,true).g;
+  return {methodId,status:"CALCULATED",warnings,results:{nodeResults,memberResults,diagnostics:{algorithm:released?'DENSE_REDUCED_WRENCH_FORCE_METHOD':'DENSE_FORCE_METHOD',releasedDirections:c.members.reduce((s,e)=>s+(e.m.junction?6-(e.m.junction.rank??6):0),0),rank:e.rank,redundants:r.length,physicalMembers:c.members.length,equilibriumResidualScaledN:maxResidual,relativeEquilibriumResidual:maxResidual/loadScale,compatibilityResidualScaledMm:Math.max(0,...compatibility.map(Math.abs)),relativeTolerance:tol,quadrature:"GAUSS_16",lengthScaleMm:c.Lref}}};
  }catch(error){return unavailable(error.message);}
 }

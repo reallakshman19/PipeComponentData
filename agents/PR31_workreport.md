@@ -7,14 +7,14 @@
 | PR | #31 (draft) |
 | Branch | feat/ued-r02-common-engineering |
 | Base commit | 6e9de9e3e7330028288466fd85c1d2057c077a03 |
-| Current HEAD | E3-B/C production candidate (this commit) |
+| Current HEAD | E3-D released-junction candidate (this commit) |
 | PR status | IN_PROGRESS |
-| Current stage | 12 — E3-B/C linear junction and endpoint mechanics |
-| Last completed stage | 11 — E3-A exact babfb16, 4/4 workflows |
+| Current stage | 13 — E3-D exact release mechanics; E4 shared code assessment next |
+| Last completed stage | 12 — E3-B/C exact 44fb3f5 530/530 native, 4/4 workflows |
 | Engineering | B/C integrated, D active-render implementation, E1 exact material-source registry wired to both kernels |
-| Validation | E3-A 4/4; E3-B/C isolated 21/21 on 2d0d7a0; integrated CI pending |
+| Validation | Baseline 530/530, 28/28 E3-B/C, 4/4 CI; new release tests pending |
 | Current blocker | None; advisory D paired baseline timeout and source-grade expansion not yet validated |
-| Exact next action | Verify both-kernel junction and local endpoint results; reconcile unsupported releases and automatic rule coverage |
+| Exact next action | Verify reduced force basis and implement E4 shared code assessment |
 ### Handover in 60 seconds
 ASME-only material sourcing unchanged. E3-A babfb16 4/4 workflows. E3-B implements exact coincident-node positive definite 6DOF junction compliance in all physical force algorithms, shared stiffness validation and common junction recovery. Semidefinite releases remain unsupported by force equilibrium basis; use existing explicit reference solver; no artificial stiffness. E3-C sourced local endpoint indices with actual inlet/outlet section and separate stress screen, both kernels; no automatic ASME tee/weld/reducer/flange coefficients claimed. Candidate native and browser CI pending. No merge or nonlinear.
 ## 1. Mission and Engineering Intent
@@ -98,3 +98,6 @@ Stage 11 correction: 8/8 actual isolated production functions from 4cee1a3 execu
 Intent recorded before production edits: reuse the frame junction validator and coordinate basis, exact zero-length compliance link in force method, preserve sparse and dense equilibrium and motion; no fake short element. Local component indices act at actual endpoints and do not alter member stiffness. ISS-014 junction ignored in physical method: implement SPD 6DOF links, shared recovery; semidefinite releases remain explicit reference-solver capability. ISS-015 reducer/weld/flange end section stress ownership: local endpoint screen on recovered section forces and actual A/Z, no automatic code claims. Tests cover hand compliance, coupling, three tee orientations, sign, dense/sparse parity, no artificial stiffness, local endpoint factors and unchanged reactions. No material expansion, no merge.
 
 Stage 12 follow-up: actual isolated production modules of 2d0d7a0 executed 21/21 checks (12 exact joint loads/orientations rooted and dense force algorithms, one coupled redundant sparse/dense and hand reference, eight local stress formula cases). Coupled joint displacement x=0.063829787234 mm, y=0.017021276596 mm, support reaction x=-31.914893617 N. Browser UI correction: reuse existing junction editor in physical Properties, paged joint/local endpoint results, reference engineering tables and JSON outputs, tangent-aware authoring. Full actual paired kernel regression, browser and semidefinite-release support pending. No new code factors claimed.
+
+## Stage 13 — E3-D
+Baseline 44fb3f50be7167b3d2fdefca2f4bb60bf0a2a261 all 4 workflows successful; native actual job 148447350733 530/530, all 28 E3-B/C tests pass, browser job 148447351223 successful. Intent before production edit: replace release rejection with exact allowable wrench subspace; retain sparse SPD paths and use dense reduced-force path only for released systems. No fictitious stiffness; rank-deficient equilibrium is a physical mechanism, not an application gate. ISS-016 singular stiffness support: principal independent stiffness columns, complementary energy in transmitted directions and recovery of free motions through equilibrium multiplier. E4 common code calculation next. No material expansion, merge or nonlinear.
