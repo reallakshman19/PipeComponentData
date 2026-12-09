@@ -7,6 +7,7 @@ import {physicalPath,physicalSection,sectionWrench,complianceDot,distributedWren
 const AXES=["x","y","z","rx","ry","rz"];
 import {quadrature,memberRecord,memberIncrement} from './recovery.js';
 import {solveRootedForest} from './rootedForest.js';
+import {solveAnchoredRedundants} from './anchoredRedundants.js';
 
 function eliminate(B,d,tol){
  const m=B.length,n=B[0]?.length??0,A=B.map((row,i)=>[...row,d[i]]),T=matrix(m,m),piv=[];
@@ -117,7 +118,7 @@ export function solveFlexibility(project,options={}){
   const tol=options.relativeTolerance??1e-10;
   if(!Number.isFinite(tol)||tol<=0||tol>=1)throw Error("Invalid relative tolerance");
   const c=compileProject(project,tol);
-  if(options.algorithm!=='DENSE_FORCE_METHOD'){const tree=solveRootedForest(c,tol);if(tree)return tree;}
+  if(options.algorithm!=='DENSE_FORCE_METHOD'){const tree=solveRootedForest(c,tol);if(tree)return tree;const sparse=solveAnchoredRedundants(c,tol);if(sparse)return sparse;}
   const {B,d}=equilibrium(c),e=eliminate(B,d,tol);
   if(e.inconsistent)return unavailable("Applied loads cannot be equilibrated by physical supports",{equilibriumRank:e.rank});
   if(e.rank<B.length)return unavailable("Mechanism or unconstrained rigid-body motion; no unique displacement",{equilibriumRank:e.rank});
