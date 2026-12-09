@@ -11,7 +11,7 @@ export function validateFittingIndexRules(data){
  if(!Array.isArray(data))return ['Expected an array of exact geometry ASME fitting records'];
  const seen=new Set(),issues=[];
  for(const r of data){const id=r?.id;
-  if(!nonblank(id)||seen.has(id)||!families.has(r.family)||!editions.has(r.edition)||!nonblank(r.configuration)||!nonblank(r.source)||r.location!=='PHYSICAL_PORT'||!nonblank(r.role)||!r.geometry||Array.isArray(r.geometry)||!Object.values(r.geometry).every(v=>finite(v)&&v>=0)||!factors.every(k=>finite(r[k])&&r[k]>=1))issues.push('Incomplete, duplicate or invalid fitting rule '+String(id??''));
+  if(!r||typeof r!=='object'||Array.isArray(r)||!nonblank(id)||seen.has(id)||!families.has(r.family)||!editions.has(r.edition)||!nonblank(r.configuration)||!nonblank(r.source)||r.location!=='PHYSICAL_PORT'||!nonblank(r.role)||!r.geometry||typeof r.geometry!=='object'||Array.isArray(r.geometry)||!Object.values(r.geometry).every(v=>finite(v)&&v>=0)||!factors.every(k=>finite(r[k])&&r[k]>=1))issues.push('Incomplete, duplicate or invalid fitting rule '+String(id??''));
   seen.add(id);
  }
  return issues;
@@ -36,12 +36,12 @@ export function endpointRuleGeometry(s,end,result,request){
  if(family==='FLANGE'&&type!=='FLANGE'||family==='WELD'&&!['PIPE','REDUCER','FLANGE','ELBOW','BEND'].includes(type))return null;
  // A joint construction/dimensional witness must be explicitly identified for
  // welds/flanges: OD and wall alone cannot establish a code sketch.
- if(!request.geometry||!Object.keys(request.geometry).length||!Object.values(request.geometry).every(v=>finite(v)&&v>=0)||Object.keys(request.geometry).some(k=>Object.hasOwn(geometry,k)))return null;
+ if(!request.geometry||typeof request.geometry!=='object'||Array.isArray(request.geometry)||!Object.keys(request.geometry).length||!Object.values(request.geometry).every(v=>finite(v)&&v>=0)||Object.keys(request.geometry).some(k=>Object.hasOwn(geometry,k)))return null;
  return {role:end,geometry:{...geometry,...request.geometry}};
 }
 export function resolveEndpointIndexRule(s,end,result,request,rules){
  const missing=warning=>({spec:null,warning});
- if(!request||!families.has(request.family)||!nonblank(request.configuration)||!editions.has(request.edition))return missing('Select exact ASME edition, fitting family and configuration.');
+ if(!request||typeof request!=='object'||Array.isArray(request)||!families.has(request.family)||!nonblank(request.configuration)||!editions.has(request.edition))return missing('Select exact ASME edition, fitting family and configuration.');
  if(!Array.isArray(rules)||validateFittingIndexRules(rules).length)return missing('No valid ASME fitting index registry supplied.');
  const actual=endpointRuleGeometry(s,end,result,request);
  if(!actual)return missing('Actual port geometry or connection construction is unavailable.');

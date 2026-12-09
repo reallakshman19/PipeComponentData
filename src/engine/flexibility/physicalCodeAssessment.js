@@ -5,8 +5,8 @@ import {physicalRecoveryBasis,sectionAt} from './recovery.js';
 import {straightPipePressureDesign} from '../props/pressureDesign.js';
 const finite=Number.isFinite;
 const diff=(a,b)=>a-b;
-function memberInput(r,s){return {type:s.type,lengthMm:r.lengthMm,E_MPa:r.recovery.member.section?.E,bendFactors:r.input?.fitting?.factors,recoverySection:{odMm:r.recovery.member.section?.OD,nominalWallMm:r.input?.section?.nominalWall??s.thickness,taper:r.recovery.member.section?.end??null}};}
-function pressureBasis(r,settings,s){const p=r.input?.pressure;return {pressureMPa:p?.internalMPa??settings.pressureMPa??s.meta?.pressureMPa,externalMPa:p?.externalMPa,pressureAxialBasis:p?['MEMBRANE_ONLY','CLOSED_END_EXTENSION'].includes(p.axialBasis)?'MEMBRANE':p.axialBasis==='AXIAL_INCLUDED_IN_FRAME'?'ALREADY_IN_FRAME':p.axialBasis==='OPEN_END'?'OPEN_END':null:settings.pressureAxialBasis??s.meta?.pressureAxialBasis};}
+function memberInput(r,s){return {type:s.type,propertyTrace:r.input?.material,lengthMm:r.lengthMm,E_MPa:r.recovery.member.section?.E,bendFactors:r.input?.fitting?.factors,recoverySection:{odMm:r.recovery.member.section?.OD,nominalWallMm:r.input?.section?.nominalWall??s.thickness,taper:r.recovery.member.section?.end??null}};}
+function pressureBasis(r,settings,s){const p=r.input?.pressure;return {pressureMPa:p?.internalMPa??settings.pressureMPa??s.meta?.pressureMPa,externalMPa:p?.externalMPa,pressureAxialBasis:p?p.axialMembraneMPa===null?null:['MEMBRANE_ONLY','CLOSED_END_EXTENSION'].includes(p.axialBasis)?'MEMBRANE':p.axialBasis==='AXIAL_INCLUDED_IN_FRAME'?'ALREADY_IN_FRAME':p.axialBasis==='OPEN_END'?'OPEN_END':null:settings.pressureAxialBasis??s.meta?.pressureAxialBasis};}
 function peakFrom(r,c,opts){const a=physicalRecoveryBasis(r),b=c?physicalRecoveryBasis(c):null;if(!a||c&&!b)return null;
  const L=r.lengthMm,steps=opts.extremaIntervals??24,tol=opts.extremaStationTolerance??1e-8;if(!Number.isInteger(steps)||steps<4||steps>512||!finite(tol)||tol<=0||tol>=.1)throw Error('Invalid code recovery search options');
  return ({section,factors,axialOffsetN})=>{const {A,Z}=section,{axial,inPlane,outOfPlane,torsion}=factors;

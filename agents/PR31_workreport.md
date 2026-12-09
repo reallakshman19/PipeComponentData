@@ -7,14 +7,14 @@
 | PR | #31 (draft) |
 | Branch | feat/ued-r02-common-engineering |
 | Base commit | 6e9de9e3e7330028288466fd85c1d2057c077a03 |
-| Current HEAD | E3-D/E4 exact-rule integration candidate (this commit) |
+| Current HEAD | E3-D/E4 final corrective candidate (this commit) |
 | PR status | IN_PROGRESS |
 | Current stage | 13 — E3-D/E4 releases and shared code assessment |
 | Last completed stage | 12 — E3-B/C exact 44fb3f5 530/530 native, 4/4 workflows |
 | Engineering | B/C integrated, D active-render implementation, E1 exact material-source registry wired to both kernels |
-| Validation | E3-D 9292dbd native 535/535; latest E4/rule CI pending |
+| Validation | E3-D 12/12 release/matching tests on actual intermediate CI; E4 8/16 initial failure, correction CI pending |
 | Current blocker | None; advisory D paired baseline timeout and source-grade expansion not yet validated |
-| Exact next action | Verify reduced force basis and implement E4 shared code assessment |
+| Exact next action | Inspect actual native and Windows logs for latest candidate, then E5 load database and E6 performance |
 ### Handover in 60 seconds
 ASME-only materials unchanged. E3-B/C exact 44fb3f5 all 4 CI, 530/530, 28/28 added cases. E3-D exact rank-reduced wrench equilibrium for semidefinite junctions uses dense force path only for releases; SPD sparse preserved. E4 common B31.3-2022 equation and section/allowable handling used by physical and frame solvers; sustained, occasional combined state with explicit allowable, displacement range, pressure thickness. Physical numerical search not certified bound. Automatic new fitting coefficients not fabricated; authorized geometry-specific matching remains separate. Candidate CI pending. No nonlinear or merge.
 ## 1. Mission and Engineering Intent
@@ -107,3 +107,5 @@ E4: ISS-017 physical case path lacked code evaluator. Shared existing B31.3-2022
 Stage 13 follow-up: actual native 9292dbd log job 148452981337 535/535, three released configurations, coupled PSD and actual mechanism all pass. Added exact port geometry ASME-declared index matching (run/branch role, actual dimensions, angle, reducer large/small and length, construction witness for weld/flange; explicit indices override). Uses physical branch plane, no arbitrary anisotropic axis. Source data not embedded, no generic extrapolation or automatic formula claim; full B31J tee flexibility/sketch location and reducer formula coverage remain pending. Public documentation confirms B31J uses tee-specific moment-rotation conversion and stress application locations; authorized full source not available. E4 optional recovery errors retain mechanical results. Seven new automatic matching regression tests plus sixteen code tests registered. No new material sourcing.
 
 Stage 13 E4 first actual native job 148454238519: 543/551, all eight sustained/occasional stress values and allowables calculated but ratios null. Cause traced to physical solver treating zero-pressure unconditional axial ownership advisory as partial. Correct common pressure authority: when both pressures zero no thrust or strain exists, ownership warning and incomplete membrane flag inappropriate; nonzero pressure unchanged. Added regression for zero/positive pressure, improved failure context. Latest candidate CI pending; no suppressed genuine missing source/loads.
+
+Additional E4 correction: source allowable identity and temperature now use effective solved property trace rather than archived base material when case overrides apply. Preserve unknown pressure axial basis rather than manufacture membrane ownership. Malformed optional ASME fitting rule import returns diagnostic, not failed solve. Two negative regressions registered. Previous b478bfd native job 148456078144 verified all seven exact matching tests and release cases; remaining 8 ratio failures precede zero pressure correction. No claim of full ASME compliance or automated tee stiffness formulas. Current E3-D/E4 native/Windows CI pending.

@@ -83,8 +83,8 @@ export function evaluateB313Member({member,source,settings={},category,pressureM
  const recovered=recoverMemberSections({lengthMm:member.lengthMm,endForces:f,distributedLoad:q,distributedVariation:variation,section:sec,bendingFactors:{y:io,z:ii}});
  peak=recovered.sections.map(s=>{const Sa=s.axialN/sec.A,Sb=s.intensifiedBendingNmm/sec.Z,St=s.torsionNmm/(2*sec.Z);return {positionMm:s.positionMm,Sa,Sb,St,stressMPa:Math.hypot(Math.abs(Sa)+Sb,2*St)};}).reduce((a,b)=>b.stressMPa>a.stressMPa?b:a);
  }
- const temperatureF=settings.tOperateOverrideF??source?.meta?.tOperate??settings.tOperate;
- const allow=resolveCodeAllowable({spec,material:source?.material,edition,temperatureF,category});
+ const temperatureF=member.propertyTrace?.operatingF??settings.caseOperateF??settings.tOperateOverrideF??source?.meta?.tOperate??settings.tOperate;
+ const allow=resolveCodeAllowable({spec,material:member.propertyTrace?.material??source?.material,edition,temperatureF,category});
  if(allow.warning)warnings.push(allow.warning);
  if(!complete)warnings.push('Incomplete load basis; equation result retained without utilization.');
  const ratio=complete&&positive(allow.valueMPa)?peak.stressMPa/allow.valueMPa:null;
