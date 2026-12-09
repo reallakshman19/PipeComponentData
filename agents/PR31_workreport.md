@@ -7,14 +7,14 @@
 | PR | #31 (draft) |
 | Branch | feat/ued-r02-common-engineering |
 | Base commit | 6e9de9e3e7330028288466fd85c1d2057c077a03 |
-| Current HEAD | 3c75f2b + C1 static-policy trace successor |
+| Current HEAD | c2e8185 + C2 execution integration candidate |
 | PR status | IN_PROGRESS |
-| Current stage | 5 — R02-C1 common analysis method |
-| Last completed stage | 3 — B1 validated |
+| Current stage | 6 — R02-C2 execution coordination |
+| Last completed stage | 5 — C1 validated, B2 browser validated |
 | Engineering | Common member and bounded fitting resolution integrated; wider source expansion pending |
-| Validation | 3c75f2b native 405/405, 48/48 consumer dispatch; isolated 99/99 topology/policy; actual browser pending; 3 DB failures |
+| Validation | c2e8185 406/406 native, actual B2/C1/N09 workstation PASS; C2 pending; inherited DB failures |
 | Current blocker | None for engineering progress; advisory: unrelated DB manifest regression on advanced Main |
-| Exact next action | Verify actual C1 consumer dispatch, browser Auto and B2 source display; then C2 |
+| Exact next action | Execute real worker revision/concurrency/performance benchmarks; complete consumer integration |
 ### Handover in 60 seconds
 B1 verified a471042 (4/4 workflows, 109/109 foundation, 381/381 engineering, actual Chromium). B2 now implemented at 005a292: one bounded fitting resolver shared by both solvers, pressure/attachment/geometry checks, separate compliance and bending-factor recovery, numerical extrema, UI source and export. Actual native 9/9 B2 and 390/390 engineering. New browser test pending. Main advanced from 6e9de9e to ab32baf and introduced valves-ball-expanded; 3 old DB manifest assertions expect 33 files not 34 (PR31 has no DB file changes). Preserve catalog work, no blind edits to unrelated tests. Highest remaining engineering risk: complete project snapshots, legacy adapters and wider fitting/grade data; no claim universal B31J/B31.3 or nonlinear. Next check real Windows B2 result, continue R02-C common method/worker policy.
 ## 1. Mission and Engineering Intent
@@ -60,3 +60,5 @@ Stage 4 native evidence: tested production head 005a2922357bd0a15d6d210616a6d21c
 Stage 5: B2 actual Windows failed line 49 source display assertion despite numerical export passing. Scope inspector test to actual visible property cells and wait for render; do not treat green wrapper as pass. C1 common analysisMethod.js owns explicit/Auto/inherited selection, static dispatch and actual Network registry routing; legacy unspecified method remains reference, user-configurable Auto in all three editable surfaces, linked owner inherited. Classifier adds connectivity/cycles/arc count, physical method eligibility, narrows 2D advisory for disconnected/cyclic/curved routes. Auto is linear-static; unsupported physics warnings, no hidden FEA/nonlinear. 12 actual scenarios × 4 consumers, three additional policy tests, real Windows Auto worker/export checks registered. New project legacy default unchanged deliberately for archive/UI compatibility; Auto explicitly suggested, no silent switch. Native/browser pending; Main DB manifest issue unchanged. No merge.
 
 Stage 5 native evidence: 3c75f2b09e92c52aa0377fb215371266504116b7 actual 405/405 engineering (12 four-consumer tests = 48 method dispatch checks; 3 topology/policy tests), https://github.com/reallakshman19/PipeComponentData/actions/runs/48319001425/job/148356066311 ; isolated retrieved production classifier and policy 99/99 across 12 topology cases and four intent variants. Critical: auto routes physical, linked respects owner, explicit archived reference retains reference; general: cycles/disconnected/arcs recognized, advanced unsupported physics advisory only. Main DB Phase13 3 inherited failures remain. Follow-up explicitly labels resolved static fallback for unrecognized stored advanced method, keeps Network advanced choice, exposes actual solved rack line methods and recommendation in UI, fourth policy negative test. Existing defaults unchanged; actual browser pending. Do not imply full support stability assessment in classifier; actual solver determines equilibrium. No nonlinear work, no merge. R02-C2 next.
+
+Stage 6: exact c2e8185 native 406/406, actual Windows B2/C1/N09/NON_FEA_WORKSTATION PASS (148357935994). C2 first integration replaces terminate-on-success worker with idle reuse, exact revision-based catalog transfer, immutable combined live catalog snapshot, per-owner cancellation/late-result protection, editable Auto execution threshold/rate/fallback, observed device cost and stable decision per physical key. Existing explicit Foreground/worker remain; archive execution default unchanged. Network controls/export use coordinator. Other consumer render paths still synchronous pending migration; do not claim all four worker-enabled. Tests registered for policy and catalog roundtrip; real worker benchmarks follow. No nonlinear development or merge. DB Phase13 remains separate.

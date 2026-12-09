@@ -1,13 +1,12 @@
 import {renderFlexibilityWorkstation,cancelFlexibilityRequest} from './flexibilityWorkstation.js';
 import {rackCatalogAssets} from '../project/rackCatalogAssets.js';
 import {isLiveCatalog,setRackCatalogAuthority} from '../../../src/engine/project/catalogAuthority.js';
-import {createStaticSolveCache} from './solveCache.js';
 import {renderStressProjectPanel,bindStressProjectPanel} from './stressProjectUI.js';
 import {cancelStressCalculation} from './stressWorkerClient.js';
 import {rackPhysicalEditorView} from './rackPhysicalEditor.js';
 import {captureRackPhysicalRoute} from '../../../src/engine/rack/physicalRoute.js';
 import {renderPortableProject,bindPortableProject} from './portableProjectUI.js';
-import {createBackgroundSolveCache} from './backgroundSolveCache.js';
+import {createCalculationCoordinator,executionDefaults} from '../common/calculationExecution.js';
 import {renderRouteView,bindRouteView} from './routeView.js';
 import {staticFrameMap,renderStaticLoads,bindStaticLoads} from './staticLoads.js';
 import {engineeringOutput,renderEngineeringOutput,bindEngineeringOutput} from './engineeringOutput.js';
@@ -26,9 +25,9 @@ import { SAMPLE_BRANCH_TEE, SAMPLE_ORTHO_3D } from './samples.js';
 
 const engine = createDefaultEngine();
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-const solveCached=createStaticSolveCache(engine.runSolver),background=createBackgroundSolveCache(solveCached);
-export function disposeNetwork3d(state){background.cancelPending(state);cancelFlexibilityRequest(state);cancelStressCalculation();}
-export function cancelNetworkPending(state){background.cancelPending(state);}
+const calculations=createCalculationCoordinator(engine.runSolver);
+export function disposeNetwork3d(state){calculations.dispose(state);cancelFlexibilityRequest(state);cancelStressCalculation();}
+export function cancelNetworkPending(state){calculations.cancelPending(state);}
 
 export function resolveNetwork3dGeometry(state,rerender) {
   const n3 = state.network3d || { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '' };
@@ -77,7 +76,7 @@ export function renderNetwork3dStrip(host, state, actions) {
       <option value="branch-screening" ${n3.solverId === 'branch-screening' ? 'selected' : ''}>Branch / Tee Screening</option>
       <option value="simplified-2d" ${n3.solverId === 'simplified-2d' ? 'selected' : ''}>2D Planar Screening</option>
     </select></label>
-    <label>Calculation execution <select class="seg-select" id="n3d-execution"><option value="foreground" ${(n3.executionMode??'foreground')==='foreground'?'selected':''}>Foreground</option><option value="worker" ${n3.executionMode==='worker'?'selected':''}>Background worker</option></select></label><button type="button" id="n3d-copy-route">Edit copy of current route</button>${n3.sourceMode==='editableRoute'&&selId?`<button type="button" id="n3d-adopt-rack">Adopt current route/state as ${esc(selId)} rack BASE</button>`:''}<span class="chip">Shared static 3D engine</span>
+    <label>Calculation execution <select class="seg-select" id="n3d-execution"><option value="auto" ${n3.executionMode==='auto'?'selected':''}>Auto — recommended</option><option value="foreground" ${(n3.executionMode??'foreground')==='foreground'?'selected':''}>Foreground</option><option value="worker" ${n3.executionMode==='worker'?'selected':''}>Background worker</option></select></label><details class="bundle-card"><summary>Execution settings</summary><label>Auto worker threshold (ms)<input id="n3d-worker-threshold" type="number" min="1" step="1" value="${esc(n3.executionPolicy?.autoWorkerThresholdMs??executionDefaults.autoWorkerThresholdMs)}"></label><label>Initial estimate (ms/member-case)<input id="n3d-worker-rate" type="number" min="0.001" step="0.01" value="${esc(n3.executionPolicy?.estimatedMemberCaseMs??executionDefaults.estimatedMemberCaseMs)}"></label><label>Worker failure<select id="n3d-worker-fallback"><option value="same-method" ${n3.executionPolicy?.workerFallback!=='report'?'selected':''}>Same method in foreground</option><option value="report" ${n3.executionPolicy?.workerFallback==='report'?'selected':''}>Report; choose execution manually</option></select></label></details><button type="button" id="n3d-copy-route">Edit copy of current route</button>${n3.sourceMode==='editableRoute'&&selId?`<button type="button" id="n3d-adopt-rack">Adopt current route/state as ${esc(selId)} rack BASE</button>`:''}<span class="chip">Shared static 3D engine</span>
   </div></section>`;
   host.querySelector('#n3d-rack-input-mode')?.addEventListener('change',e=>actions.updateNetwork3d?.({rackInputMode:e.target.value}));
   host.querySelector('#n3d-rack-case')?.addEventListener('change',e=>actions.updateNetwork3d?.({sourceRackCaseId:e.target.value,displayCaseId:e.target.value}));
@@ -94,6 +93,7 @@ export function renderNetwork3dStrip(host, state, actions) {
   });
   host.querySelector('#n3d-flex-workstation')?.addEventListener('click',()=>actions.updateNetwork3d?.({solverId:'physical-flexibility-cases',flexibilityTab:'Model'}));
   host.querySelector('#n3d-execution')?.addEventListener('change',e=>actions.updateNetwork3d?.({executionMode:e.target.value}));
+  for(const [id,key] of [['n3d-worker-threshold','autoWorkerThresholdMs'],['n3d-worker-rate','estimatedMemberCaseMs'],['n3d-worker-fallback','workerFallback']])host.querySelector('#'+id)?.addEventListener('change',e=>{const value=key==='workerFallback'?e.target.value:Number(e.target.value);if(key==='workerFallback'||Number.isFinite(value)&&value>0)actions.updateNetwork3d?.({executionPolicy:{...n3.executionPolicy,[key]:value}});});
   host.querySelector('#n3d-solver')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ solverId: e.target.value }));
 }
 
@@ -113,11 +113,10 @@ export function prepareNetworkStaticInput(state,rerender){
   const payload=solverId==='physical-flexibility-cases'?{...caseSpec,geometry:geom,baseSettings:caseSpec.baseSettings??settings}: {...input,params:{tOperate:settings.tOperateOverrideF??geom.segments?.[0]?.meta?.tOperate??300}};
   return {n3,resolved,error,linked,geom,solverId,componentRows,settings,caseSpec,payload,staticCaseId,analysisMethod};
 }
-export function runNetworkForeground(state,input){return input.error?{result:null,reused:false,elapsedMs:0,execution:'none'}:{...solveCached(state,input.solverId,input.payload,input.componentRows),execution:'foreground'};}
-
+export function runNetworkForeground(state,input){return input.error?{result:null,reused:false,elapsedMs:0,execution:'none'}:{...calculations.foreground(state,input.solverId,input.payload,input.componentRows,input.key),execution:'foreground'};}
 export function runNetworkStatic(state,input,notify){
- if(input.error||input.n3?.executionMode!=='worker'||typeof notify!=='function'){background.cancelPending(state);return runNetworkForeground(state,input);}
- return background.run(state,input.solverId,input.payload,input.componentRows,notify);
+ if(input.error){calculations.cancelPending(state);return runNetworkForeground(state,input);}
+ return calculations.run(state,input.solverId,input.payload,input.componentRows,notify,{mode:input.n3?.executionMode??'foreground',policy:input.n3?.executionPolicy,key:input.key});
 }
 
 export function renderNetwork3dMain(state, actions, target = document.getElementById('module-stage') || document.getElementById('table-frame')) {
@@ -125,7 +124,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   // A catalog completion or unrelated UI render must not destroy an active pointer gesture.
   if(target.querySelector('#n3d-svg[data-route-dragging="true"]'))return;
   const prepared=prepareNetworkStaticInput(state,actions.rerender);
-  if(prepared.solverId==='physical-flexibility-cases'){renderFlexibilityWorkstation(state,actions,target,prepared,runNetworkStatic,owner=>background.cancelPending(owner));return;}
+  if(prepared.solverId==='physical-flexibility-cases'){renderFlexibilityWorkstation(state,actions,target,prepared,runNetworkStatic,owner=>calculations.cancelPending(owner));return;}
   const {n3,resolved,error,linked,geom,solverId,componentRows,settings,caseSpec,payload,staticCaseId}=prepared;
   const editingOwner=Boolean(n3.rackPhysicalOwner),editActions=editingOwner?{...actions,updateNetwork3d:patch=>actions.updateRackPhysicalEditor?.(n3.rackPhysicalOwner,patch)}:actions;
   const editorGeometry=editingOwner?applyNetworkComponents(n3.editableGeometry,n3):geom;
@@ -150,7 +149,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   target.innerHTML = `<div class="pipe-span-shell no-calculator-rail"><section class="pipe-span-main">
     <header class="pipe-span-header">
       <div><h3>3D Stress &amp; Network</h3><p>Topology: <strong>${esc(appCheck.topologyClass)}</strong> · ${methodDescription(prepared.analysisMethod)}</p></div>
-      <div class="pipe-span-header-actions" data-static-solve-reused="${run.reused}" data-static-solve-ms="${run.elapsedMs.toFixed(3)}" data-static-execution="${esc(run.execution)}" data-static-pending="${Boolean(run.pending)}" data-static-project-revision="${esc(n3.portableProject?.revision??'')}"><span class="chip">Method: ${esc(res?.methodId || solverId)}</span><span class="chip">Status: ${esc(run.pending?'CALCULATING':res?.status||'ERROR')}</span></div>
+      <div class="pipe-span-header-actions" data-static-solve-reused="${run.reused}" data-static-solve-ms="${run.elapsedMs.toFixed(3)}" data-static-execution="${esc(run.execution)}" data-static-pending="${Boolean(run.pending)}" data-static-project-revision="${esc(n3.portableProject?.revision??'')}"><span class="chip">Method: ${esc(res?.methodId || solverId)}</span><span class="chip">Execution: ${esc(run.execution)}${run.plan?' · estimate '+run.plan.estimatedMs.toFixed(1)+' ms':''}</span><span class="chip">Status: ${esc(run.pending?'CALCULATING':res?.status||'ERROR')}</span></div>
     </header>
     <div class="pipe-span-scroll" data-static-workspace-scroll>
       ${svg}
