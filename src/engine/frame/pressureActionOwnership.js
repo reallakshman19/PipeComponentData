@@ -6,6 +6,7 @@ const xyz=n=>[n.x,n.y,n.z],sub=(a,b)=>a.map((x,i)=>x-b[i]),dot=(a,b)=>a.reduce((
 const close=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=1e-8*Math.max(1,Math.abs(a),Math.abs(b));
 const dims=s=>[s.meta?.pipe?.od_mm??s.meta?.od_mm??s.diameter,s.meta?.pipe?.wall_mm??s.meta?.wall_mm??s.thickness];
 export function pressureActionOwnership(geometry,records=[],settings={},meshMap={}){
+ if(!records.length)return {};
  const nodes=new Map((geometry.nodes??[]).map(n=>[n.id,n])),members=geometry.segments??[],incident=new Map(),byId=new Map(members.map(s=>[s.id,s]));
  const add=(id,e)=>{if(!incident.has(id))incident.set(id,[]);incident.get(id).push(e);};
  for(const s of members){add(s.startNodeId,s);add(s.endNodeId,s);}

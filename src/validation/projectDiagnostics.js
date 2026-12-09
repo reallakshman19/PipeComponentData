@@ -1,5 +1,6 @@
 import {verifyEquilibrium,verifyStrainEnergy} from './postVerify.js';
 import {verifyDimensionedWrench} from '../engine/frame/wrenchAudit.js';
+import {auditRackTransfer} from './rackTransferAudit.js';
 import {resolveComponentMass,catalogRowMatchesMember} from '../engine/props/componentMass.js';
 import {modelRestraint} from '../engine/frame/supportPresets.js';
 const finite=Number.isFinite,vec=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(finite);
@@ -9,7 +10,7 @@ const row=(id,title,status,details=[],values={})=>({id,title,status,details,valu
 const outcome=(id,title,issues,values={})=>row(id,title,issues.length?'WARNING':'PASS',issues,values);
 const na=(id,title,message)=>row(id,title,'NOT_RUN',[message]);
 function duplicates(items){const seen=new Set(),bad=[];for(const x of items){if(!x?.id||seen.has(x.id))bad.push(String(x?.id??'(blank)'));seen.add(x?.id);}return bad;}
-export function inspectPhysicalProject({geometry,settings={},frame,rawSettings=settings,rawGeometry=geometry,rack=false,catalogState=[],sourceWarnings=[],error}={}){
+export function inspectPhysicalProject({geometry,settings={},frame,rawSettings=settings,rawGeometry=geometry,rack=false,rackTransfer=null,catalogState=[],sourceWarnings=[],error}={}){
  const nodes=Array.isArray(geometry?.nodes)?geometry.nodes:[],segments=Array.isArray(geometry?.segments)?geometry.segments:[],ids=new Map(nodes.map(n=>[n.id,n])),members=new Set(segments.map(s=>s.id));
  const r=frame?.results,mesh=Object.values(r?.elementResults??{}),mass=r?.massProperties,rows=[];
  const add=(...v)=>rows.push(outcome(...v));
@@ -20,7 +21,7 @@ export function inspectPhysicalProject({geometry,settings={},frame,rawSettings=s
  for(const s of segments){const a=ids.get(s.startNodeId),b=ids.get(s.endNodeId);if(!a||!b||a===b)connectivity.push(s.id+': missing/distinct endpoints required.');else if(vec([a.x,a.y,a.z],3)&&vec([b.x,b.y,b.z],3)&&Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)===0)connectivity.push(s.id+': zero length.');}
  add('GEOMETRY','Geometry and connectivity',connectivity,{nodes:nodes.length,members:segments.length});
  const sections=(mass?.rows??[]).flatMap(o=>o.sections??[]),sectionById=new Map(sections.map(s=>[s.id,s])),sectionIssues=[];
- for(const s of segments){const m=s.meta??{},resolved=sectionById.get(s.id),od=resolved?.odMm??m.pipe?.od_mm??m.od_mm??s.diameter,t=resolved?.wallMm??m.pipe?.wall_mm??m.wall_mm??s.thickness;if(!finite(od)||!finite(t)||od<=0||t<=0||2*t>=od)sectionIssues.push(s.id+': invalid or missing OD/wall.');if(s.type==='REDUCER'&&(!finite(resolved?.outletOdMm??m.outletOdMm)||!finite(m.outletWallMm)||m.outletWallMm<=0||2*m.outletWallMm>=(resolved?.outletOdMm??m.outletOdMm)))sectionIssues.push(s.id+': outlet section incomplete.');}
+ for(const s of segments){const m=s.meta??{},resolved=sectionById.get(s.id),od=resolved?.odMm??m.pipe?.od_mm??m.od_mm??s.diameter,t=resolved?.wallMm??m.pipe?.wall_mm??m.wall_mm??s.thickness;if(!finite(od)||!finite(t)||od<=0||t<=0||2*t>=od)sectionIssues.push(s.id+': invalid or missing OD/wall.');if(s.type==='REDUCER'&&(!finite(resolved?.outletOdMm??m.outletOdMm)||!finite(resolved?.outletWallMm??m.outletWallMm)||(resolved?.outletWallMm??m.outletWallMm)<=0||2*(resolved?.outletWallMm??m.outletWallMm)>=(resolved?.outletOdMm??m.outletOdMm)))sectionIssues.push(s.id+': outlet section incomplete.');}
  add('SECTION','Physical section dimensions',sectionIssues,{resolvedSections:sections.length});
  const matIssues=segments.filter(s=>!String(s.meta?.materialOverride??s.material??settings.defaultMaterial??'').trim()).map(s=>s.id+': material identity absent.');
  for(const e of mesh)if(!finite(e.E_MPa)||e.E_MPa<=0||!finite(e.G_MPa)||e.G_MPa<=0||/SCREEN|ASSUM|FAMILY|ENDPOINT/i.test(String(e.materialBasis)+' '+String(e.modulusBasis)))matIssues.push((e.sourceMemberId??'?')+': modulus/shear basis '+(e.modulusBasis??e.materialBasis??'unavailable')+'.');
@@ -60,6 +61,6 @@ export function inspectPhysicalProject({geometry,settings={},frame,rawSettings=s
  else {const bad=Object.entries(r.nodeResults??{}).filter(([,n])=>!vec(n.reaction,6)||!vec(n.displacement,6)).map(([id])=>id+': nonfinite reaction/displacement.');for(const n of nodes)if(!r.nodeResults?.[n.id])bad.push(n.id+': node result missing.');if(!energy.passed)bad.push(...energy.diagnostics.map(d=>d.message));if(r.contactConverged===false)bad.push('Contact solution did not converge.');rows.push(row('SOLUTION','Static solution and finite result recovery',bad.length?'FAIL':frame.status==='CALCULATED'&&!error?'PASS':'WARNING',[...bad,...(error?[error]:[]),...(frame.status!=='CALCULATED'?['Solver status: '+frame.status]:[])],{status:frame.status,energyNmm:frame.strainEnergyNmm,contactConverged:r.contactConverged}));}
  if(!rack)rows.push(row('RACK_TRANSFER','Rack support mapping','NOT_APPLICABLE',['Independent route; no rack load transfer requested.']));
  else if(!r)rows.push(na('RACK_TRANSFER','Rack support mapping','No static reaction results.'));
- else add('RACK_TRANSFER','Rack support mapping',nodes.filter(n=>!n.meta?.rackGroup&&maxAbs(r.nodeResults?.[n.id]?.reaction)>1e-6).map(n=>n.id+': nonzero reaction has no assigned rack support ID.'),{mappedNodes:nodes.filter(n=>n.meta?.rackGroup).length});
+ else {const audit=auditRackTransfer({geometry,frame,...rackTransfer});rows.push(row('RACK_TRANSFER','Rack support mapping and signed transfer',audit.status,audit.issues,audit.values));}
  return {rows,sourceWarnings:[...new Set([...sourceWarnings,...(geometry?.warnings??[]),...(frame?.warnings??[]),...(error?[error]:[])])],status:rows.some(x=>x.status==='FAIL')?'FAIL':rows.some(x=>['WARNING','NOT_RUN'].includes(x.status))?'WARNING':'PASS'};
 }

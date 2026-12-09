@@ -29,7 +29,7 @@ export function renderReportsMain(state, target = document.getElementById('modul
   let bench=(!rerun&&latestReports.get(state));
   if(!bench){bench={...runBuiltInEngineBenchmarks(),runId:++validationSequence,runAt:new Date().toISOString()};latestReports.set(state,bench);}
   const summary=benchmarkSummary(bench);
-  if(rerun){const report=runActiveProjectValidation(state,bench.runId,bench.runAt);latestProjects.set(state,{report,key:activeProjectKey(state)});}
+  if(rerun){const report=runActiveProjectValidation(state,bench.runId,bench.runAt,()=>{if(state.activeModule==='Reports'&&target.isConnected)renderReportsMain(state,target);});latestProjects.set(state,{report,key:activeProjectKey(state)});}
   const active=latestProjects.get(state),stale=Boolean(active&&active.key!==activeProjectKey(state));
   const solvers = engine.registry.listSolvers();
   const sd = state.sectionDesigner;
@@ -68,6 +68,6 @@ export function renderReportsMain(state, target = document.getElementById('modul
 
   target.querySelector('#rep-run-validation')?.addEventListener('click',()=>renderReportsMain(state,target,true));
   target.querySelector('#rep-dl-json')?.addEventListener('click', () => {
-    triggerFileDownload('pipetools-unified-report.json', JSON.stringify({ benchmarkReport: bench, scope:'REFERENCE_AND_SELECTED_PROJECT',summary,activeProjectValidation:active?.report??null,activeProjectStale:stale, rackLines: sd?.lines || [], globalSettings: sd?.globalSettings || {} }, null, 2), 'application/json');
+    triggerFileDownload('pipetools-unified-report.json', JSON.stringify({ benchmarkReport: bench, scope:'REFERENCE_AND_SELECTED_PROJECT',summary,activeProjectValidation:active?.report??null,activeProjectStale:Boolean(active&&active.key!==activeProjectKey(state)), rackLines: sd?.lines || [], globalSettings: sd?.globalSettings || {} }, null, 2), 'application/json');
   });
 }

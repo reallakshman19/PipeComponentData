@@ -341,3 +341,25 @@ test('S09A G1 independent disconnected pressure circuit unaffected; branch owner
  const a=ownedSolve({pressureSurfaces:[ownedCap]}),own=pressureActionOwnership(g,a.records,settings);assert.equal(own.P.basis,'VERIFIED_STRAIGHT_TERMINAL_ACTION');assert.equal(own.Q,undefined);
  const branched={...g,segments:[...g.segments,{...g.segments[0],id:'R',startNodeId:'A',endNodeId:'E'}]};assert.equal(pressureActionOwnership(branched,a.records,settings).P.basis,'AMBIGUOUS_CONNECTED_PRESSURE_ACTION');
 });
+
+import {benchmarkSummary} from '../pipetools/js/reports/benchmarkDetails.js';
+import {auditRackTransfer} from '../src/validation/rackTransferAudit.js';
+test('S09B C1 input identity changes for geometry tolerance and changed same-ID source data',()=>{
+ const s=authoredValidationState(),base=activeProjectKey(s);s.network3d.connectionToleranceMm=5;assert.notEqual(activeProjectKey(s),base);const k=activeProjectKey(s);s.pipeCatalogRows=[s05Row(15)];assert.notEqual(activeProjectKey(s),k);const p=activeProjectKey(s);s.pipeCatalogRows=[s05Row(16)];assert.notEqual(activeProjectKey(s),p);
+});
+test('S09B C2 failed benchmark preserves all planned signed rows and exports unavailable evidence',()=>{
+ const a=runBenchmarkSuite([{id:'A',scope:'PHYSICAL_STATIC',run:()=>({x:1}),assertions:[{path:'x',expected:1,kind:'SIGNED_REACTION'}]},{id:'B',scope:'PHYSICAL_STATIC',run:()=>{throw Error('bad topology');},assertions:[{path:'x',expected:1,kind:'SIGNED_REACTION',unit:'N'}]}]);assert.deepEqual(benchmarkSummary(a).signed,{passed:1,total:2});assert.equal(a.cases[1].rows[0].status,'NOT_RUN');assert.equal(a.cases[1].rows[0].passed,false);
+});
+test('S09B C3 actual rack transfer independent signed checks reject duplicated and wrong group forces',()=>{
+ const s=authoredValidationState(),r=solveRackProjectKernel(s.sectionDesigner),id=s.sectionDesigner.selectedLineId,g=r.results.geometries[id],frame=r.results.frameResults[id],groups=r.results.supportGroups,ctx={geometry:g,frame,lineId:id,groups,allFrames:r.results.frameResults,allGeometries:r.results.geometries};
+ const good=auditRackTransfer(ctx);assert.equal(good.status,'PASS');assert.equal(good.values.checks.length,6);
+ const bad=JSON.parse(JSON.stringify(groups)),q=Object.values(bad)[0];q.pipeOnRackForceN[2]*=-1;assert.equal(auditRackTransfer({...ctx,groups:bad}).status,'FAIL');q.contributors.push(q.contributors[0]);assert.ok(auditRackTransfer({...ctx,groups:bad}).issues.some(x=>x.includes('duplicate contributor')));
+});
+test('S09B G1 actual active report checks emitted rack transfer for all three workspaces',()=>{
+ const s=authoredValidationState(),v=runActiveProjectValidation(s,9,'2026-12-09');for(const w of v.workspaces){const q=w.rows.find(r=>r.id==='RACK_TRANSFER');assert.equal(q.status,'PASS');assert.equal(q.values.verifiedGroups,1);assert.equal(q.values.checks.length,6);assert.ok(q.values.checks.every(c=>c.passed));}
+});
+test('S09B G2 resolved reducer outlet wall retained in actual applied section ledger',()=>{
+ const g={...ownedGeometry,unit:'mm',nodes:[{...ownedGeometry.nodes[0],restraint:'ANCHOR'},ownedGeometry.nodes[1]],segments:[{...ownedGeometry.segments[0],type:'REDUCER',material:'Carbon Steel',meta:{outletOdMm:88.9,outletWallMm:5.49,modulusMPa:200000,thermalStrain:0,densityKgM3:7850,fluidDensityKgM3:0,insulationMm:0}}]};
+ const settings={accelerationMmS2:[0,0,0],thermalEnabled:false},frame=solveSpatialFrameKernel(g,settings),section=frame.results.massProperties.rows[0].sections[0];assert.equal(section.outletWallMm,5.49);
+ const raw={...g,segments:g.segments.map(s=>({...s,meta:{...s.meta,outletWallMm:undefined}}))};assert.equal(inspectPhysicalProject({geometry:raw,settings,frame}).rows.find(r=>r.id==='SECTION').status,'PASS');
+});

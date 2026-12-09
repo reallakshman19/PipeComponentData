@@ -29,7 +29,7 @@ export function runBenchmarkSuite(suites = []) {
           actual,
           expected: check.expected,
           relTol,absTol,
-        }),relTol,absTol,unit:check.unit??null,workspace:check.workspace??null,kind:check.kind??null,...(extractionError?{extractionError}:{})};
+        }),status:extractionError?'NOT_RUN':undefined,relTol,absTol,unit:check.unit??null,workspace:check.workspace??null,kind:check.kind??null,...(extractionError?{extractionError}:{})};
       });
       const failedRows = rows.filter((r) => !r.passed);
       cases.push({
@@ -50,7 +50,7 @@ export function runBenchmarkSuite(suites = []) {
         passedCount: 0,
         totalCount: (spec.assertions || []).length || 1,
         error: err?.message || String(err),
-        rows: [],
+        rows: (spec.assertions??[]).map(check=>({key:check.key||check.path,actual:null,expected:check.expected,absError:null,relError:null,passed:false,status:'NOT_RUN',relTol:check.relTol??spec.relTol??0.005,absTol:check.absTol??spec.absTol??1e-4,unit:check.unit??null,workspace:check.workspace??null,kind:check.kind??null,extractionError:'Case execution failed: '+(err?.message??String(err))})),
       });
     }
   }

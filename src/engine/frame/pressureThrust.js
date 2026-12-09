@@ -32,10 +32,10 @@ export function resolvePressureThrusts(settings={},nodeIndex=new Map(),dims=3,ge
   const owner=actionId(record.actionId),prior=owner&&owners.get(owner);
   const same=x=>x.nodeId===record.nodeId&&near(x.forceN,record.forceN)&&near(x.momentNmm,record.momentNmm);
   if(prior){warnings.push('Pressure action '+owner+': '+(same(prior)?'duplicate representation':'conflicting representation')+'; first geometry-defined action retained.');return;}
-  const equivalent=(byNode.get(record.nodeId)??[]).find(x=>same(x)&&(!owner||!actionId(x.actionId)));
-  if(equivalent)warnings.push('Pressure action at '+record.nodeId+': equal wrench has no shared physical action ID; both contributions retained. Confirm independent actions or assign a common ID.');
   const keys=record.portKeys??[];
   if(keys.some(k=>claimedPorts.has(k))){warnings.push('Pressure surface '+record.id+': pressure port already used; duplicate omitted.');return;}
+  const equivalent=(byNode.get(record.nodeId)??[]).find(x=>same(x)&&(!owner||!actionId(x.actionId)));
+  if(equivalent)warnings.push('Pressure action at '+record.nodeId+': equal wrench has no shared physical action ID; both contributions retained. Confirm independent actions or assign a common ID.');
   keys.forEach(k=>claimedPorts.add(k));
   if(owner)owners.set(owner,record);
   if(!byNode.has(record.nodeId))byNode.set(record.nodeId,[]);

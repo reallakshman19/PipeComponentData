@@ -9,20 +9,23 @@ export function requiredCatalogFamilies(geometry){
  return [...families].sort();
 }
 const cache=new WeakMap();
+// Actual immutable load-entry revisions, independent of the last view's active families.
+let revision=0;
+export function networkCatalogIdentity(state){const c=cache.get(state);return [...(c?.entries??[])].map(([family,e])=>({family,signature:e.signature,revision:e.revision??0,loading:e.loading===true,retry:e.retry===true,issues:e.issues??[],conflicts:e.conflicts??0})).sort((a,b)=>a.family.localeCompare(b.family));}
 export function networkCatalogState(state){const c=cache.get(state);return (c?.active??[]).map(f=>{const r=c.entries.get(f);return {family:f,loading:r?.loading===true,issues:r?.issues??[],conflicts:r?.conflicts??0};});}
-export function retryNetworkCatalog(state,all=false){let c=cache.get(state);if(!c&&all){c={entries:new Map(),active:[]};cache.set(state,c);}if(c&&all)c.forceNext=true;if(c)for(const [key,r] of c.entries)if(all||!r.loading&&r.issues?.length)c.entries.set(key,{...r,rows:[],retry:true,force:true});}
+export function retryNetworkCatalog(state,all=false){let c=cache.get(state);if(!c&&all){c={entries:new Map(),active:[]};cache.set(state,c);}if(c&&all)c.forceNext=true;if(c)for(const [key,r] of c.entries)if(all||!r.loading&&r.issues?.length)c.entries.set(key,{...r,rows:[],retry:true,force:true,revision:++revision});}
 export function networkCatalogRows(state,geometry,rerender){
  let c=cache.get(state);if(!c){c={entries:new Map(),active:[]};cache.set(state,c);}
  const families=requiredCatalogFamilies(geometry);c.active=families;
  for(const family of families){
   const signature=JSON.stringify(buildComponentUrls('..',family,state.dbIndex)),previous=c.entries.get(family);
   if(previous?.signature===signature&&!previous.retry)continue;
-  const same=previous?.signature===signature,entry={signature,rows:same&&!previous.retry?previous.rows:[],loading:true,retry:false};
+  const same=previous?.signature===signature,entry={signature,rows:same&&!previous.retry?previous.rows:[],loading:true,retry:false,revision:++revision};
   c.entries.set(family,entry);
   void loadComponentRows(family,{root:'..',dbIndex:state.dbIndex,forceRefresh:c.forceNext===true||previous?.force===true}).then(r=>{
    if(c.entries.get(family)!==entry)return;
-   c.entries.set(family,{signature,rows:r.rows??[],issues:r.issues??[],conflicts:r.metadata?.identityConflicts?.length??0});if(c.active.includes(family))rerender?.();
-  }).catch(e=>{if(c.entries.get(family)!==entry)return;c.entries.set(family,{signature,rows:entry.rows,issues:[{message:e.message}]});if(c.active.includes(family))rerender?.();});
+   c.entries.set(family,{signature,rows:r.rows??[],issues:r.issues??[],conflicts:r.metadata?.identityConflicts?.length??0,revision:++revision});if(c.active.includes(family))rerender?.();
+  }).catch(e=>{if(c.entries.get(family)!==entry)return;c.entries.set(family,{signature,rows:entry.rows,issues:[{message:e.message}],revision:++revision});if(c.active.includes(family))rerender?.();});
  }
  c.forceNext=false;
  return families.flatMap(f=>c.entries.get(f)?.rows??[]);
