@@ -1,0 +1,124 @@
+{
+  "version": "PipeToolsSvgSlotBinding.v2",
+  "sourceCode": "Ftsc9",
+  "strategy": "populate-native-svg-text",
+  "coordinateSpace": "source-svg-viewBox",
+  "confidenceThreshold": 0.85,
+  "description": "Original DXF coordinate bindings; unverified facts remain in specification panel.",
+  "slots": {
+    "Thread Length": {
+      "semanticLabel": "Thread Length",
+      "displayLabel": "Thread Length",
+      "labelText": [
+        "Thread Length"
+      ],
+      "preferredValueKeys": [
+        "dimensions.threadLengthMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "L ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Thread Length"
+      ],
+      "target": {
+        "targetBox": [
+          1026.3052679673576,
+          -394.56491067754746,
+          1173.6947320326424,
+          -345.43508932245254
+        ],
+        "valueAnchor": {
+          "x": 1100,
+          "y": -370,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 25
+        },
+        "geometryBox": [
+          1090,
+          -464,
+          1110,
+          -274
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    },
+    "Head Width": {
+      "semanticLabel": "Head Width",
+      "displayLabel": "Head Width",
+      "labelText": [
+        "Head Width"
+      ],
+      "preferredValueKeys": [
+        "dimensions.headWidthMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "W ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Head Width"
+      ],
+      "target": {
+        "targetBox": [
+          810.3052679673577,
+          -1020.5649106775475,
+          957.6947320326423,
+          -971.4350893224525
+        ],
+        "valueAnchor": {
+          "x": 884,
+          "y": -996,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 25
+        },
+        "geometryBox": [
+          815,
+          -982,
+          952,
+          -858
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    },
+    "Head Length": {
+      "semanticLabel": "Head Length",
+      "displayLabel": "Head Length",
+      "labelText": [
+        "Head Length"
+      ],
+      "preferredValueKeys": [
+        "dimensions.headLengthMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Head Length"
+      ],
+      "target": {
+        "targetBox": [
+          1026.3052679673576,
+          -652.5649106775475,
+          1173.6947320326424,
+          -603.4350893224525
+        ],
+        "valueAnchor": {
+          "x": 1100,
+          "y": -628,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 25
+        },
+        "geometryBox": [
+          1090,
+          -611,
+          1110,
+          -458
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    }
+  }
+}

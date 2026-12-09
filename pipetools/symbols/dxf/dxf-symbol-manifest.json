@@ -1082,6 +1082,216 @@
       "notes": [
         "Original CAD profile, NTS. Strict source-bound dimensions only. Short and long stub patterns share original profile, not row lengths."
       ]
+    },
+    {
+      "id": "FITTING_SWAGE_NIPPLE_REFERENCE",
+      "sourceCode": "FswaReference",
+      "svg": "symbols/FswaReference.svg",
+      "title": "Swage nipple — original alternative constructions",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "SWAGE_NIPPLE",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "SWAGE_NIPPLE",
+        "source": "docs/Pipedata/Database/Fswa/Fswa1_Metric.csv"
+      },
+      "sourceDxf": "Fswa1.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Fswa/Fswa1.dxf",
+      "sourceBlob": "8a588e7dec3f18dbee53b0c653523917212f668f",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Fswa/Fswa1.dxf",
+          "blob": "8a588e7dec3f18dbee53b0c653523917212f668f"
+        },
+        {
+          "path": "docs/Pipedata/Database/Fswa/Fswa2.dxf",
+          "blob": "4e28664d1c130137d6356c918932105bdad04794"
+        }
+      ],
+      "quality": "DXF_DERIVED",
+      "referenceOnly": true,
+      "unresolvedConstruction": true,
+      "referenceReason": "Alternative source profiles; end connection and concentric/eccentric pattern not specified. DB dimensions apply to the selected source row, not a chosen drawing variant.",
+      "notes": [
+        "Original CAD profile NTS; no inferred construction or missing source fields."
+      ]
+    },
+    {
+      "id": "FITTING_NIPPLE_REFERENCE",
+      "sourceCode": "Fswa3",
+      "svg": "symbols/Fswa3.svg",
+      "title": "Nipple — original length alternatives",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "NIPPLE",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "NIPPLE",
+        "source": "docs/Pipedata/Database/Fswa/Fswa2_Metric.csv"
+      },
+      "sourceDxf": "Fswa3.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Fswa/Fswa3.dxf",
+      "sourceBlob": "c817280b9d0ec3cd503ca0ae55fddb70890ce5f4",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Fswa/Fswa3.dxf",
+          "blob": "c817280b9d0ec3cd503ca0ae55fddb70890ce5f4"
+        }
+      ],
+      "quality": "DXF_DERIVED",
+      "referenceOnly": true,
+      "unresolvedConstruction": true,
+      "referenceReason": "Original length alternatives; selected length and end construction are unspecified. Length options and mass per metre remain in DB specifications.",
+      "notes": [
+        "Original CAD profile NTS; no inferred construction or missing source fields."
+      ]
+    },
+    {
+      "id": "FITTING_SQUARE_HEAD_PLUG_THREADED",
+      "sourceCode": "Ftsc9",
+      "svg": "symbols/Ftsc9.svg",
+      "title": "Threaded square head plug",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "SQUARE_HEAD_PLUG",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "SQUARE_HEAD_PLUG",
+        "endType": "THREADED"
+      },
+      "sourceDxf": "Ftsc9.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftsc/Ftsc9.dxf",
+      "sourceBlob": "1c788410e93ddbe4da54c47fbd8c51123580e528",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Ftsc/Ftsc9.dxf",
+          "blob": "1c788410e93ddbe4da54c47fbd8c51123580e528"
+        }
+      ],
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "endType": "THREADED",
+      "notes": [
+        "Original CAD profile NTS; no inferred construction or missing source fields."
+      ]
+    },
+    {
+      "id": "FITTING_HEX_HEAD_PLUG_THREADED",
+      "sourceCode": "Ftsc10",
+      "svg": "symbols/Ftsc10.svg",
+      "title": "Threaded hex head plug",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "HEX_HEAD_PLUG",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "HEX_HEAD_PLUG",
+        "endType": "THREADED"
+      },
+      "sourceDxf": "Ftsc10.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftsc/Ftsc10.dxf",
+      "sourceBlob": "5260f99fe23350ccc695397e118c7924248177f6",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Ftsc/Ftsc10.dxf",
+          "blob": "5260f99fe23350ccc695397e118c7924248177f6"
+        }
+      ],
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "endType": "THREADED",
+      "notes": [
+        "Original CAD profile NTS; no inferred construction or missing source fields."
+      ]
+    },
+    {
+      "id": "FITTING_ROUND_HEAD_PLUG_THREADED",
+      "sourceCode": "Ftsc11",
+      "svg": "symbols/Ftsc11.svg",
+      "title": "Threaded round head plug",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "ROUND_HEAD_PLUG",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "ROUND_HEAD_PLUG",
+        "endType": "THREADED"
+      },
+      "sourceDxf": "Ftsc11.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftsc/Ftsc11.dxf",
+      "sourceBlob": "baff6bd28dfadc45a3f06613ead60bddfb8fdc9a",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Ftsc/Ftsc11.dxf",
+          "blob": "baff6bd28dfadc45a3f06613ead60bddfb8fdc9a"
+        }
+      ],
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "endType": "THREADED",
+      "notes": [
+        "Original CAD profile NTS; no inferred construction or missing source fields."
+      ]
+    },
+    {
+      "id": "FITTING_HEX_HEAD_BUSHING_THREADED",
+      "sourceCode": "Ftsc12",
+      "svg": "symbols/Ftsc12.svg",
+      "title": "Threaded hex head bushing",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "HEX_HEAD_BUSHING",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "HEX_HEAD_BUSHING",
+        "endType": "THREADED"
+      },
+      "sourceDxf": "Ftsc12.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftsc/Ftsc12.dxf",
+      "sourceBlob": "82930d433bf696d8d66b5c2925a52e35103f00c7",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Ftsc/Ftsc12.dxf",
+          "blob": "82930d433bf696d8d66b5c2925a52e35103f00c7"
+        }
+      ],
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "endType": "THREADED",
+      "notes": [
+        "Original CAD profile NTS; no inferred construction or missing source fields."
+      ]
+    },
+    {
+      "id": "FITTING_FLUSH_BUSHING_THREADED",
+      "sourceCode": "Ftsc13",
+      "svg": "symbols/Ftsc13.svg",
+      "title": "Threaded flush bushing — source reference",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "FLUSH_BUSHING",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "FLUSH_BUSHING",
+        "endType": "THREADED"
+      },
+      "sourceDxf": "Ftsc13.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftsc/Ftsc13.dxf",
+      "sourceBlob": "5ffebf5f7d47ad9099f93ea620c96799ff3d93e2",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Ftsc/Ftsc13.dxf",
+          "blob": "5ffebf5f7d47ad9099f93ea620c96799ff3d93e2"
+        }
+      ],
+      "quality": "DXF_DERIVED",
+      "referenceOnly": true,
+      "endType": "THREADED",
+      "referenceReason": "Three source Thread Length columns have unresolved internal/external roles; retained separately in DB specifications. Mating size is not given.",
+      "notes": [
+        "Original CAD profile NTS; no inferred construction or missing source fields."
+      ]
     }
   ]
 }

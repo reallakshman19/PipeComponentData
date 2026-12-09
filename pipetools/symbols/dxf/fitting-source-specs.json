@@ -1,0 +1,250 @@
+[
+  {
+    "code": "FswaReference",
+    "sources": [
+      "Fswa/Fswa1",
+      "Fswa/Fswa2"
+    ],
+    "subtype": "SWAGE_NIPPLE",
+    "title": "Swage nipple — original alternative constructions",
+    "referenceOnly": true,
+    "unresolvedConstruction": true,
+    "referenceReason": "Alternative source profiles; end connection and concentric/eccentric pattern not specified. DB dimensions apply to the selected source row, not a chosen drawing variant.",
+    "dimensions": []
+  },
+  {
+    "code": "Fswa3",
+    "sources": [
+      "Fswa/Fswa3"
+    ],
+    "subtype": "NIPPLE",
+    "title": "Nipple — original length alternatives",
+    "referenceOnly": true,
+    "unresolvedConstruction": true,
+    "referenceReason": "Original length alternatives; selected length and end construction are unspecified. Length options and mass per metre remain in DB specifications.",
+    "dimensions": []
+  },
+  {
+    "code": "Ftsc9",
+    "sources": [
+      "Ftsc/Ftsc9"
+    ],
+    "subtype": "SQUARE_HEAD_PLUG",
+    "title": "Threaded square head plug",
+    "endType": "THREADED",
+    "includeCircle": true,
+    "dimensions": [
+      {
+        "label": "Thread Length",
+        "path": "dimensions.threadLengthMm",
+        "region": [
+          1090,
+          274,
+          1110,
+          464
+        ],
+        "anchor": [
+          1100,
+          370
+        ],
+        "prefix": "L "
+      },
+      {
+        "label": "Head Width",
+        "path": "dimensions.headWidthMm",
+        "region": [
+          815,
+          858,
+          952,
+          982
+        ],
+        "anchor": [
+          884,
+          996
+        ],
+        "prefix": "W "
+      },
+      {
+        "label": "Head Length",
+        "path": "dimensions.headLengthMm",
+        "region": [
+          1090,
+          458,
+          1110,
+          611
+        ],
+        "anchor": [
+          1100,
+          628
+        ],
+        "prefix": ""
+      }
+    ]
+  },
+  {
+    "code": "Ftsc10",
+    "sources": [
+      "Ftsc/Ftsc10"
+    ],
+    "subtype": "HEX_HEAD_PLUG",
+    "title": "Threaded hex head plug",
+    "endType": "THREADED",
+    "includeCircle": true,
+    "dimensions": [
+      {
+        "label": "Thread Length",
+        "path": "dimensions.threadLengthMm",
+        "region": [
+          1090,
+          274,
+          1110,
+          464
+        ],
+        "anchor": [
+          1100,
+          370
+        ],
+        "prefix": "L "
+      },
+      {
+        "label": "Across Flats",
+        "path": "dimensions.acrossFlatsMm",
+        "region": [
+          690,
+          875,
+          950,
+          1012
+        ],
+        "anchor": [
+          795,
+          943
+        ],
+        "prefix": "AF "
+      },
+      {
+        "label": "Head Depth",
+        "path": "dimensions.headDepthMm",
+        "region": [
+          1090,
+          458,
+          1110,
+          568
+        ],
+        "anchor": [
+          1100,
+          584
+        ],
+        "prefix": ""
+      }
+    ]
+  },
+  {
+    "code": "Ftsc11",
+    "sources": [
+      "Ftsc/Ftsc11"
+    ],
+    "subtype": "ROUND_HEAD_PLUG",
+    "title": "Threaded round head plug",
+    "endType": "THREADED",
+    "dimensions": [
+      {
+        "label": "Thread Length",
+        "path": "dimensions.threadLengthMm",
+        "region": [
+          1090,
+          274,
+          1110,
+          464
+        ],
+        "anchor": [
+          1100,
+          370
+        ],
+        "prefix": "L "
+      },
+      {
+        "label": "Head Diameter",
+        "path": "dimensions.headDiaMm",
+        "region": [
+          770,
+          830,
+          1000,
+          982
+        ],
+        "anchor": [
+          884,
+          996
+        ],
+        "prefix": "Ø "
+      }
+    ]
+  },
+  {
+    "code": "Ftsc12",
+    "sources": [
+      "Ftsc/Ftsc12"
+    ],
+    "subtype": "HEX_HEAD_BUSHING",
+    "title": "Threaded hex head bushing",
+    "endType": "THREADED",
+    "dimensions": [
+      {
+        "label": "Thread Length",
+        "path": "dimensions.threadLengthMm",
+        "region": [
+          1090,
+          274,
+          1110,
+          464
+        ],
+        "anchor": [
+          1100,
+          370
+        ],
+        "prefix": "L "
+      },
+      {
+        "label": "Across Flats",
+        "path": "dimensions.acrossFlatsMm",
+        "region": [
+          690,
+          875,
+          950,
+          1012
+        ],
+        "anchor": [
+          795,
+          943
+        ],
+        "prefix": "AF "
+      },
+      {
+        "label": "Head Depth",
+        "path": "dimensions.headDepthMm",
+        "region": [
+          1090,
+          458,
+          1110,
+          568
+        ],
+        "anchor": [
+          1100,
+          581
+        ],
+        "prefix": ""
+      }
+    ]
+  },
+  {
+    "code": "Ftsc13",
+    "sources": [
+      "Ftsc/Ftsc13"
+    ],
+    "subtype": "FLUSH_BUSHING",
+    "title": "Threaded flush bushing — source reference",
+    "endType": "THREADED",
+    "referenceOnly": true,
+    "referenceReason": "Three source Thread Length columns have unresolved internal/external roles; retained separately in DB specifications. Mating size is not given.",
+    "dimensions": []
+  }
+]
