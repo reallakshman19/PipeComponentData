@@ -14,7 +14,7 @@
 | Current stage | S01–S04 corrective continuation: engineering input, case and physical-load ownership |
 | Last completed stage | S01/S03 245/245 native, S02 source implementation; S02 native 248/250 |
 | Engineering status | Shared physical compiler and direct rack-owned editor implemented; common static case policy, pressure recovery, explicit unknown mass presentation |
-| Validation status | a7fa761 PR/push native 248/250: two strict equality failures from extra empty boundary groups before numerical assertion; both Windows expanded 48/48 and disclosure 6/6; both Linux static Chromium pass. S04A/B native run pending. |
+| Validation status | 9c516ca PR native engineering 257/257, inherited 300-line rule failed app.js 305 lines (4 assertions); extracted action factory to restore modularity. Browser follow-up pending. |
 | Current limitation | Separate independent reviewer acceptance not received. Captured legacy moment display/clear and wholesale common-map removal confirmed at source functions; full UI reproduction for wholesale deletion not run. 10k branched local values pass; absolute global moment residual assertion failed. No shell/code compliance or exact solid/swept claim. |
 | Exact next action | Reconcile exact-head native/browser logs; actual-input creation/editing across four workspaces; independent physical benchmarks. No merge. |
 
@@ -580,3 +580,5 @@ ISS-S07: a7fa761 native 248/250 on PR and push; S02 C3/G1 failed strict map equa
 
 ### S04B — direct owner editor
 IMP-S08: direct rack-owned Network edits update authored geometry, component/junction overlays, raw base inputs and revision on one line; presentation stays in Network. Partial pressure drafts retained, compiled only for execution. Named rack cases edited in Rack; shared review accepts rack-owned line. Mass schedule exposes unavailable contributions and exports input issues. Five new ordinary tests plus two S04A tests; native/browser replay pending. No new gates, no merge.
+
+S04B native PR 257/257 passed, including all seven new S04A/B assertions and repaired S02 C3/G1. Existing 300-line checks found app.js 305 lines; extracted action into dedicated editor module, preserving behavior and all existing checks. No changes to validation thresholds. Recheck exact successor.

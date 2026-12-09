@@ -32,3 +32,15 @@ export function applyRackPhysicalEditorPatch(state,lineId,patch={}){
  const sectionDesigner={...state.sectionDesigner,lines:state.sectionDesigner.lines.map(l=>l.id===lineId?{...l,physicalRoute:updated}:l),loopResults:null};
  return {sectionDesigner,networkPatch};
 }
+
+export function createRackPhysicalEditorActions(state,persistSession,requestRender){
+ return {
+),
+  updateRackPhysicalEditor(lineId,patch) {
+    const edited=applyRackPhysicalEditorPatch(state,lineId,patch);
+    state.sectionDesigner=edited.sectionDesigner;
+    state.network3d={...state.network3d,...edited.networkPatch};
+    persistSession();
+    requestRender();
+   };
+}
