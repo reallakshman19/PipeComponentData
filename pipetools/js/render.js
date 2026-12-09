@@ -1,14 +1,15 @@
 import { COMPONENTS, DISABLED_MODULES } from './data.js';
 import { renderBundleInfo, renderBundleMain } from './bundle/bundleView.js';
 import { renderDbCoverageStrip } from './db/dbCoverage.js';
-import { dimensionFacts, formatFact, weightFacts } from './dimensionDisplay.js';
+import { formatFact } from './dimensionDisplay.js';
+import { componentPropertyFacts } from './componentSpecFacts.js';
 import { renderPipeSpanInputs, renderPipeSpanMain } from './pipeSpan/ui.js';
 import { renderSectionDesignerMain, renderSectionDesignerStrip } from './sectionDesigner/ui.js';
 import { renderNetwork3dMain, renderNetwork3dStrip } from './network3d/ui.js';
 import { renderReportsMain, renderReportsStrip } from './reports/ui.js';
 import { bindPipeSpecDetailActions } from './pipespecDetailActions.js';
 import { initMobileViewBridge, syncMobileChromeState } from './mobileViewBridge.js';
-import { filterPipeSpecRows, getDashboardCounts } from './pipespecFilters.js';
+import { filterPipeSpecRows, getDashboardCounts, rowSizeValue, sameNpsValue } from './pipespecFilters.js';
 import { renderPipeSpecInspector } from './pipespecInspector.js';
 import { displayNps, highlightSelectedTableRow, prettyType, renderPipeSpecTablePanel, subtypeOf } from './pipespecTableView.js';
 import { bindSearchStripActions, buildQuickSizePillsHtml, renderSearchStrip } from './search/searchStripView.js';
@@ -113,17 +114,17 @@ function configStrip(state, family) {
   const fields = [['End', 'endType'], ['Facing', 'facing'], ['Class', 'classRating'], ['Schedule', 'schedule'], ['Size', 'nps']]
     .filter(([, key]) => family?.availableFilters?.includes(key));
   const html = fields.map(([label, key]) => filterGroup(state, label, key)).join('');
-  const hasFilter = Boolean(state.filters.subtype || state.filters.endType || state.filters.facing || state.filters.classRating || state.filters.nps || state.filters.schedule);
+  const hasFilter = Boolean(state.filters.subtype || state.filters.endType || state.filters.facing || state.filters.classRating || state.filters.nps || state.filters.dn || state.filters.schedule);
   const clearBtn = hasFilter ? '<button class="seg-btn" type="button" data-clear-filters="true">Clear filters</button>' : '';
   return html ? `<section class="strip filter-strip"><div class="strip-title">Filters</div><div class="segment-row">${html}${clearBtn}</div></section>` : '';
 }
 
 function filterGroup(state, label, key) {
   const selected = state.filters[key];
-  const scopedRows = key === 'nps' ? filterPipeSpecRows(state.allRows, { ...state.filters, nps: null }) : state.allRows;
+  const scopedRows = key === 'nps' ? filterPipeSpecRows(state.allRows, { ...state.filters, nps: null, dn: null }) : state.allRows;
   const values = fieldValues(scopedRows.length ? scopedRows : state.allRows, key);
   if (key === 'nps') {
-    const options = values.map((value) => `<option value="${esc(value)}" ${String(selected) === String(value) ? 'selected' : ''}>NPS ${esc(displayValue(key, value))}</option>`).join('');
+    const options = values.map((value) => `<option value="${esc(value)}" ${sameNpsValue(selected,value) ? 'selected' : ''}>NPS ${esc(displayValue(key, value))}</option>`).join('');
     return `<span class="segment-label">${label}</span><select class="seg-select" data-group="${key}" aria-label="Filter by ${label}"><option value="" ${!selected ? 'selected' : ''}>All (${values.length})</option>${options}</select>${buildQuickSizePillsHtml(values, selected, (v) => displayValue(key, v))}`;
   }
   const all = `<button class="seg-btn ${!selected ? 'active' : ''}" data-group="${key}" data-card="">All</button>`;
@@ -172,12 +173,12 @@ function renderSourceSvgPanel(row) {
 }
 
 function sourceDataOverlay(row) {
-  const facts = [...dimensionFacts(row), ...weightFacts(row)];
+  const facts = componentPropertyFacts(row).filter(f=>f.available);
   const openAttr = loadSpecsHudOpen() ? ' open' : '';
   if (!facts.length) return `<details class="source-data-overlay pending"${openAttr}><summary>DB specs (0) ▸</summary><span>No source-backed dimensions on this selected row.</span></details>`;
   const html = facts.map((fact) => {
     const val = formatFact(fact);
-    return `<span><b>${esc(fact.label)}</b><strong>${esc(val)}</strong>${copyIconButtonHtml({ value: val, rawValue: extractRawNumericValue(val), label: fact.label, compact: true })}</span>`;
+    return `<span><b>${esc(fact.label)}</b><strong>${esc(val)}</strong>${copyIconButtonHtml({ value: val, rawValue: fact.rawValue, label: fact.label, compact: true })}</span>`;
   }).join('');
   return `<details class="source-data-overlay"${openAttr}><summary>DB specs (${facts.length}) ▸</summary>${html}</details>`;
 }
@@ -199,12 +200,12 @@ function fieldValues(rows, key) { return [...new Set(rows.map((row) => valueForF
 function valueForFilter(row, key) {
   if (key === 'subtype') return subtypeOf(row);
   if (key === 'endType') return row.endType ?? row.endConnection;
-  if (key === 'nps') return row.nps ?? row.largeNps;
+  if (key === 'nps') return rowSizeValue(row);
   if (key === 'schedule') return row.schedule ?? row.largeSchedule ?? row.scheduleOrRating;
   return row[key];
 }
 function itemLabel(row) { return `${row.componentType ?? row.component ?? 'Component'}${subtypeOf(row) ? ` / ${subtypeOf(row)}` : ''}`; }
-function displayValue(key, value) { return key === 'classRating' ? `CL ${value}` : key === 'nps' ? displayNps(value) : prettyType(value); }
+function displayValue(key, value) { return key === 'classRating' ? `CL ${value}` : key === 'nps' ? String(value).split('x').map(displayNps).join(' × ') : prettyType(value); }
 function subtypeTitle(family) { return ({ VALVE: 'Valve Type', FLANGE: 'Flange Type', FITTING: 'Fitting Type', GASKET: 'Gasket Type', LINE_BLANK: 'Blank Type', SUPPORT: 'Support Type', REDUCER: 'Reducer Type', OLET: 'Olet Type' }[family]) ?? 'Type'; }
 function sortValues(a, b) {
   const [na, nb] = [parseNpsNumber(a), parseNpsNumber(b)];

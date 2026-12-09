@@ -62,16 +62,23 @@ const actions = {
     requestRender();
   },
   setFilter(key, value) {
+    searchController.cancelPending();
     if (key === 'component') { void setComponent(value); return; }
+    if (!state.loadingComponent) ++loadToken;
+    if (pipeSpecState.searchQuery) {
+      pipeSpecState = reducePipeSpecState(pipeSpecState, { type: 'CLEAR_SEARCH' });
+      const input = document.getElementById('global-search'); if (input) input.value = '';
+    }
     const before = JSON.stringify(pipeSpecState.filters);
     pipeSpecState = reducePipeSpecState(pipeSpecState, actionFromFilterKey(key, value));
-    if (JSON.stringify(pipeSpecState.filters) === before && !pipeSpecState.selectedRowId) return;
+    if (JSON.stringify(pipeSpecState.filters) === before && pipeSpecState.selectedRowId) return;
     state.search = null;
     applyFilters();
     persistSession();
     requestRender();
   },
   clearFilters() {
+    searchController.cancelPending(); if (!state.loadingComponent) ++loadToken;
     const comp = pipeSpecState.filters.component || state.loadedComponent || 'VALVE';
     pipeSpecState = reducePipeSpecState(pipeSpecState, { type: 'CLEAR_SEARCH' });
     pipeSpecState = reducePipeSpecState(pipeSpecState, { type: 'SET_COMPONENT', value: comp });
@@ -188,7 +195,9 @@ async function start() {
 async function setComponent(value, force = false) {
   const component = String(value ?? '').toUpperCase();
   if (!component) return;
-  if (!force && component === pipeSpecState.filters.component && component === state.loadedComponent && !state.search) return;
+  if (!force && component === pipeSpecState.filters.component && component === state.loadedComponent && !state.search && !state.loadingComponent) {
+    ++loadToken; const input=document.getElementById('global-search'); if(input)input.value=''; return;
+  }
   const token = ++loadToken;
   state.loadingComponent = component;
   state.search = null;
@@ -234,7 +243,7 @@ function syncStateFromPipeSpec() {
     chips: pipeSpecState.searchChips,
     facets: pipeSpecState.searchFacets,
     globalCount: pipeSpecState.globalCount,
-    matchType: pipeSpecState.matchType ?? 'none',
+    matchType: pipeSpecState.matchType ?? 'none', warnings: pipeSpecState.parsedSearch?.warnings ?? [],
   } : null;
   state.selectedId = pipeSpecState.selectedRowId;
   state.selectedRow = selectedRowForId(state.rows, pipeSpecState.selectedRowId);

@@ -1,4 +1,4 @@
-import { dimensionFacts, formatFact, weightFacts } from '../dimensionDisplay.js';
+import { dimensionFacts, formatFact, weightFacts, activeFaceToFaceFact } from '../dimensionDisplay.js';
 import { boxIntersectsObject, distance, pointInsideBox } from './svgBoxMath.js';
 import { hasNonRenderedAncestor, measureElementBox, safeQueryAll, stableElementPath, stringAttr, tagName } from './svgDomHelpers.js';
 import { normalizeSvgText } from './svgTextInventory.js';
@@ -110,6 +110,12 @@ export function factList(row) {
 }
 
 export function factForSlot(facts, slotLabel, slot, row = null) {
+  if(row && String(row.componentType??row.component??'').toUpperCase()==='VALVE' && isF2FSlot(slotLabel,slot)) {
+    const active=activeFaceToFaceFact(row);
+    if(active)return facts.find(f=>f.path===active.path)??null;
+    // Do not substitute an alternative construction; existing non-F2F slots are unaffected.
+    if(row.endType??row.endConnection)return null;
+  }
   const candidates = orderedSlotKeys(slotLabel, slot, row);
   const blocked = blockedFactKeysForRow(slotLabel, slot, row);
   for (const key of candidates) {

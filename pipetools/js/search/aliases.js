@@ -14,7 +14,8 @@ export const ALIASES = {
     SWING_CHECK: ['SWING CHECK', 'SWING_CHECK', 'SWING'],
     WAFER_CHECK: ['WAFER CHECK', 'WAFER_CHECK', 'DUAL PLATE'],
     BUTTERFLY_LUG: ['BUTTERFLY LUG', 'BUTTERFLY_LUG', 'LUG VALVE'],
-    BUTTERFLY_WAFER: ['BUTTERFLY WAFER', 'BUTTERFLY_WAFER', 'BUTTERFLY', 'BFV'],
+    BUTTERFLY_WAFER: ['BUTTERFLY WAFER', 'BUTTERFLY_WAFER'],
+    BUTTERFLY: ['BUTTERFLY', 'BFV'],
     CONTROL: ['CONTROL VALVE', 'CONTROL', 'CTRL', 'CV'],
     GATE: ['GATE VALVE', 'GATE', 'GTV', 'GV'],
     GLOBE: ['GLOBE VALVE', 'GLOBE', 'GLV'],
@@ -36,7 +37,9 @@ export const ALIASES = {
     TEE_STRAIGHT: ['EQUAL TEE', 'STRAIGHT TEE', 'TEE STRAIGHT'],
     TEE: ['TEE'],
     CROSS: ['PIPE CROSS', 'SW CROSS', 'THREADED CROSS', 'CROSS'],
-    COUPLING: ['HALF COUPLING', 'HALF_COUPLING', 'FULL COUPLING', 'COUPLING'],
+    HALF_COUPLING: ['HALF COUPLING', 'HALF_COUPLING'],
+    COUPLING: ['FULL COUPLING', 'COUPLING'],
+    STREET_ELBOW_90: ['STREET ELBOW 90', '90 STREET ELBOW', 'STREET ELBOW'],
     REDUCER: ['REDUCER'],
     CAP: ['END CAP', 'PIPE CAP', 'CAP'],
   },
@@ -51,6 +54,7 @@ export const ALIASES = {
     ELBOLET: ['ELBOLET', 'EOL'],
   },
   gasketType: {
+    RTJ: ['RING TYPE JOINT GASKET', 'RTJ GASKET'],
     SPIRAL_WOUND: ['SPIRAL WOUND', 'SPIRAL', 'SWG'],
     FLAT_RING: ['FLAT RING', 'RING GASKET', 'FLAT'],
   },
@@ -58,14 +62,17 @@ export const ALIASES = {
     SHOE: ['PIPE SHOE', 'SHOE'],
     GUIDE: ['PIPE GUIDE', 'GUIDE'],
   },
+  lineBlankType: { FIGURE_8_BLANK: ['FIGURE 8 BLANK', 'FIGURE_8_BLANK', 'SPECTACLE BLIND', 'FIGURE 8'] },
   endType: {
     FLANGED: ['FLANGED', 'FLG', 'FL'],
     WAFER: ['WAFER'],
+    LUG: ['LUG'],
     'BUTT-WELD': ['BUTT WELD', 'BUTTWELD', 'BW', 'B W', 'B/W'],
     'SOCKET-WELD': ['SOCKET WELD', 'SOCKETWELD', 'SW', 'S W', 'S/W'],
     THREADED: ['THREADED', 'THREAD', 'THD', 'NPT', 'SCRD'],
   },
   facing: {
+    NA: ['NA', 'N/A'],
     RF: ['RAISED FACE', 'RF'],
     RTJ: ['RING TYPE JOINT', 'RING JOINT', 'RTJ'],
     FF: ['FLAT FACE', 'FF'],
@@ -103,16 +110,18 @@ export const ALIASES = {
   },
 };
 
-export function findCanonical(groupName, query) {
+export function findCanonicalMatch(groupName, query) {
   const group = ALIASES[groupName] ?? {};
   const padded = ` ${query} `;
   let best = null;
   for (const [canonical, aliases] of Object.entries(group)) {
     for (const alias of aliases) {
       if (padded.includes(` ${alias} `) && (!best || alias.length > best.len)) {
-        best = { canonical, len: alias.length };
+        best = { canonical, alias, len: alias.length };
       }
     }
   }
-  return best?.canonical;
+  return best;
 }
+
+export function findCanonical(groupName, query) { return findCanonicalMatch(groupName, query)?.canonical; }

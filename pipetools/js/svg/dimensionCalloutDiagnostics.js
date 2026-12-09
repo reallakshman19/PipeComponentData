@@ -5,6 +5,7 @@ import { requiredCalloutLabels } from './dimensionCalloutTemplates.js';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 import { componentPropertyFacts } from '../componentSpecFacts.js';
+import { propertyTitle } from '../engineeringProperty.js';
 const CLEANUP_ONLY_SLOT_LABELS = new Set(['outside radius']);
 
 export function renderDimensionCalloutDiagnostics(row, symbol, container, callouts = [], options = {}) {
@@ -40,7 +41,7 @@ export function buildDimensionCalloutDiagnosticModel(row = {}, symbol = {}, call
   const facts = factMap(properties);
   const nativePaths = new Set();
   const required = requiredCalloutLabels(symbol);
-  const renderedLabels = new Set(callouts.map((callout) => callout.label).filter(Boolean));
+  const renderedPaths = new Set(callouts.map((callout) => callout.factPath).filter(Boolean));
   const native = nativeSlotDiagnostics(options.slotPopulation, { facts, required });
   const nativeByLabel = new Set(native.populatedSlots.flatMap((slot) => [slot.label, slot.factLabel].filter(Boolean)));
   for (const slot of native.populatedSlots) nativePaths.add(slot.path);
@@ -51,8 +52,8 @@ export function buildDimensionCalloutDiagnosticModel(row = {}, symbol = {}, call
   for (const fact of properties) {
     if (seen.has(fact.path)) continue;
     const label = labelCounts.get(fact.label)>1 ? fact.label+' ('+fact.path.split('.').at(-1)+')' : fact.label;
-    const tag = nativePaths.has(fact.path) ? 'SVG' : renderedLabels.has(fact.label) ? 'Callout' : 'DB';
-    unified.push({ label, value: formatFact(fact), path: fact.path || 'row', source: tag === 'SVG' ? 'native SVG' : tag === 'Callout' ? 'callout overlay' : 'DB spec', sourceColumn:fact.sourceColumn, sourceRowNumber:fact.sourceRowNumber, sourceCell:fact.sourceCell, sourceIssue:fact.sourceIssue, tag });
+    const tag = nativePaths.has(fact.path) ? 'SVG' : renderedPaths.has(fact.path) ? 'Callout' : 'DB';
+    unified.push({ label, value: formatFact(fact), path: fact.path || 'row', source: tag === 'SVG' ? 'native SVG' : tag === 'Callout' ? 'callout overlay' : 'DB spec', rawValue:fact.rawValue, applicability:fact.applicability, provenanceTitle:propertyTitle(fact), sourceColumn:fact.sourceColumn, sourceRowNumber:fact.sourceRowNumber, sourceCell:fact.sourceCell, sourceIssue:fact.sourceIssue, tag });
     seen.add(fact.path);
   }
   for (const slot of native.populatedSlots) {
@@ -82,7 +83,7 @@ export function buildDimensionCalloutDiagnosticModel(row = {}, symbol = {}, call
     warnings,
     totalFacts: properties.length,
     mappedFactCount: properties.filter(f=>nativePaths.has(f.path)).length,
-    dbOnlyCount: properties.filter(f=>!nativePaths.has(f.path)&&!renderedLabels.has(f.label)).length,
+    dbOnlyCount: properties.filter(f=>!nativePaths.has(f.path)&&!renderedPaths.has(f.path)).length,
     renderedCount: callouts.length,
     nativeCount: native.populatedSlots.length,
     failedNativeCount: native.failedSlots.length,
@@ -124,8 +125,8 @@ function isHiddenNativeCleanupSlot(slot, { facts, required }) {
 function diagnosticHtml(model) {
   const shown = model.shown.length
     ? model.shown.map((item) => {
-        const copyBtn = copyIconButtonHtml({ value: item.value, rawValue: extractRawNumericValue(item.value), label: item.label, compact: true });
-        return `<span class="hud-spec-row" data-fact-path="${esc(item.path)}" title="${esc([item.path,item.sourceColumn,item.sourceRowNumber!=null?'CSV row '+item.sourceRowNumber:''].filter(Boolean).join(' · '))}"><b>${esc(item.label)}</b><strong>${esc(item.value)}</strong><em class="hud-tag hud-tag-${esc(String(item.tag || 'DB').toLowerCase())}">${esc(item.tag || 'DB')}</em>${copyBtn}</span>`;
+        const copyBtn = copyIconButtonHtml({ value: item.value, rawValue: item.rawValue ?? extractRawNumericValue(item.value), label: item.label, compact: true });
+        return `<span class="hud-spec-row" data-fact-path="${esc(item.path)}" title="${esc(item.provenanceTitle??item.path)}"><b>${esc(item.label)}${item.applicability==='ALTERNATIVE'?' (Alt.)':''}</b><strong>${esc(item.value)}</strong><em class="hud-tag hud-tag-${esc(String(item.tag || 'DB').toLowerCase())}">${esc(item.tag || 'DB')}</em>${copyBtn}</span>`;
       }).join('')
     : '<span class="muted">No source-backed DB dimensions.</span>';
   const missing = model.missing.length

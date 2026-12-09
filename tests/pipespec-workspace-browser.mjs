@@ -55,6 +55,42 @@ try{
   }
  }
  await page.locator('[data-pipespec-source-svg-host]').waitFor();
+ // Exercise the actual global search and manual-filter path against the packaged site.
+ const search=async(query,count)=>{
+  await page.locator('#global-search').fill(query);
+  await page.locator('#global-search').press('Enter');
+  await page.waitForFunction(({query,count})=>{
+   const pill=document.querySelector('.search-query-pill');
+   return pill?.textContent.includes('"'+query+'"')&&pill.textContent.includes('· '+count+' match')&&document.querySelectorAll('#table-frame tr[data-row-id]').length===Math.min(count,160);
+  },{query,count});
+ };
+ await search('PIPE DN 15',18);
+ await search('PIPE DN150',18);
+ await search('QZXUNKNOWN',0);
+ await search('HALF COUPLING',60);
+ await search('SPECTACLE BLIND',222);
+ await search('GATE 8" FL 300#',1);
+ // Source-backed property paths agree across the real table, inspector, dock and native drawing.
+ await search('GATE 1/2" FL 300#',1);
+ const gatePath='dimensions.faceToFaceRfMm';
+ await page.waitForFunction(p=>document.querySelector('#source-svg-body [data-pipetools-fact-path="'+p+'"]'),gatePath);
+ for(const selector of ['#table-frame tr.selected','#inspector-body','.spec-dock']){
+  const item=page.locator(selector+' [data-fact-path="'+gatePath+'"]').first();
+  assert.ok((await item.textContent()).includes('140 mm'),selector+' RF F2F');
+ }
+ assert.ok((await page.locator('#inspector-body').textContent()).includes('Alternative construction'));
+ await search('WAFER CHECK 1 1/2" 150#',1);
+ await page.waitForFunction(()=>document.querySelector('#inspector-body [data-fact-path="dimensions.boltLengthMm"]'));
+ for(const [p,v] of [['dimensions.boltLengthMm','127 mm'],['dimensions.boltDiaMm','14 mm'],['dimensions.boltDiaUnc','1/2 in']]){
+  for(const selector of ['#inspector-body','.spec-dock'])assert.ok((await page.locator(selector+' [data-fact-path="'+p+'"]').first().textContent()).includes(v));
+ }
+ assert.equal(await page.locator('#inspector-body [data-fact-path="dimensions.innerDiaMm"] [data-copy-raw]').getAttribute('data-copy-raw'),'48.41875');
+ results.push({context:'engineering-property-witnesses',gate:'140 mm',waferBolting:3,rawCopy:'48.41875'});
+ await page.locator('.card-btn[data-group="component"][data-card="FLANGE"]').click();
+ await page.waitForFunction(()=>document.querySelector('#table-title')?.textContent.includes('Flange'));
+ await page.locator('[data-group="facing"][data-card="RF"]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-group="facing"][data-card="RF"]')?.classList.contains('active'));
+ results.push({context:'engineering-search-and-facing',queries:6,flangeFacing:'RF'});
  const families=['PIPE','VALVE','FLANGE','FITTING','GASKET','LINE_BLANK','SUPPORT','REDUCER','OLET'];
  for(const family of families){
   await page.locator('.card-btn[data-group="component"][data-card="'+family+'"]').click();
