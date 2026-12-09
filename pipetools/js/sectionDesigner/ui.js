@@ -9,7 +9,7 @@ import { solveRackLayout } from './layoutSolver.js';
 import { renderSectionSvg } from './sectionSvg.js';
 import { renderLoopPlanSvg } from './loopPlanSvg.js';
 import { bindLoopPlanInteractions, createLoopPlanViewportState, renderLoopPlanBar } from './loopPlanView.js';
-import { bindStructural3dInteractions, renderStructural3dStage, renderStructural3dToolbar, solveSectionStructural3d } from './structuralFrameView.js';
+import { bindStructural3dInteractions, renderStructural3dStage, renderStructural3dToolbar } from './structuralFrameView.js';
 import { renderLeftDock } from './dockHtml.js';
 import { renderBottomSplit, renderPlanViewDock } from './bottomHtml.js';
 import { buildRackJsonSnapshot, buildRackMarkdownReport, triggerFileDownload } from './exports.js';

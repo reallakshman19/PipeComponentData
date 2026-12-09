@@ -18,13 +18,12 @@ import {renderBoundaryResults} from './boundaryInputs.js';
 import { applyNetworkComponents,networkFrameSettings,networkCaseSpec,networkCatalogRows,networkCatalogState,retryNetworkCatalog,renderNetworkInputs,bindNetworkInputs,renderNetworkCaseResults,renderSupportResults } from './analysisInputs.js';
 import {settingsFor} from '../../../src/engine/frame/loadCases.js';
 import {resolveRackLineInput} from '../../../src/engine/rack/rackProject.js';
-import { createDefaultEngine, graphToCanonicalGeometry } from '../../../src/engine/index.js';
+import { graphToCanonicalGeometry } from '../../../src/engine/index.js';
 import { classifyGeometryApplicability } from '../../../src/validation/index.js';
 import {resolveAnalysisMethod} from '../../../src/engine/project/analysisMethod.js';
 import {methodDescription} from '../common/analysisMethodView.js';
 import { SAMPLE_BRANCH_TEE, SAMPLE_ORTHO_3D } from './samples.js';
 
-const engine = createDefaultEngine();
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
 export function disposeNetwork3d(state){calculations.dispose(state);cancelFlexibilityRequest(state);cancelStressCalculation();}

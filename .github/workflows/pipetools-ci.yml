@@ -91,6 +91,11 @@ jobs:
         continue-on-error: true
         timeout-minutes: 6
         run: node tests/non-fea-workstation-browser.mjs
+      - name: Common execution actual Chromium diagnostic (non-gating)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 15
+        run: node tests/calculation-execution-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

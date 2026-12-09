@@ -12,7 +12,6 @@ import {
   renderConfigSubView, renderDbSubView, renderDebugSubView, renderLoopSubView, renderRackSubView, renderSimpSubView,
 } from './bundleSubViews.js';
 import { buildLoopSyncFromSectionLine, renderScreening2dSubView } from './bundleEngineBridge.js';
-import {solveLinkedRackStatic} from './linkedRackStatic.js';
 import {sharedProjectReview,bindSharedProjectReview} from '../project/sharedProjectReview.js';
 import {standaloneEngineeringRecord} from './standaloneEngineeringRecord.js';
 import {bindEngineeringOutput,renderEngineeringOutput} from '../network3d/engineeringOutput.js';
