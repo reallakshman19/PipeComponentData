@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {solveFlexibility} from '../src/engine/flexibility/solveFlexibility.js';
+const section={"E":200000,"G":80000,"A":1000,"I":1000000,"J":2000000,"OD":100},fixed={"x":{"value":0},"y":{"value":0},"z":{"value":0},"rx":{"value":0},"ry":{"value":0},"rz":{"value":0}};
+const pipe=(load,thermalStrain=0,endSupports={})=>({units:"N-mm-MPa",nodes:[{id:"A",xyz:[0,0,0],supports:fixed},{id:"B",xyz:[1000,0,0],load,supports:endSupports}],members:[{id:"P",a:"A",b:"B",section:{...section},thermalStrain}]});
+function near(a,b){assert.ok(Number.isFinite(a)&&Math.abs(a-b)<=1e-7*Math.max(1,Math.abs(b)),a+' != '+b);}
+const eq=(a,b)=>assert.equal(a,b);
+const run=p=>{const a=solveFlexibility(p);if(a.status!=="CALCULATED")throw Error(a.warnings.join(";"));return a.results;};
+test("cantilever force, moment, rotation",()=>{const a=run(pipe([0,-1000,0,0,0,0]));near(a.nodeResults.B.displacement[1],-5/3);near(a.nodeResults.B.rotation[2],-.0025);near(a.nodeResults.A.reaction[1],1000);near(a.nodeResults.A.reaction[5],1e6);});
+test("free thermal",()=>{const a=run(pipe([0,0,0,0,0,0],.0012));near(a.nodeResults.B.displacement[0],1.2);near(a.nodeResults.A.reaction[0],0);});
+test("restrained thermal",()=>{const a=run(pipe([0,0,0,0,0,0],.0012,fixed));near(a.memberResults.P.stations[0].axialN,-240000);near(a.nodeResults.A.reaction[0],240000);near(a.diagnostics.compatibilityResidualScaledMm,0);});
+test("spring",()=>{const a=run(pipe([1000,0,0,0,0,0],0,{x:{value:0,stiffness:2000}}));near(a.nodeResults.B.displacement[0],1000/202000);near(a.nodeResults.B.reaction[0],-2000*1000/202000);});
+test("torsion",()=>{near(run(pipe([0,0,0,1000000,0,0])).nodeResults.B.rotation[0],.00625);});
+test("uniform distributed weight",()=>{const p=pipe([0,0,0,0,0,0]);p.members[0].q=[0,-2,0];const a=run(p);near(a.nodeResults.B.displacement[1],-1.25);near(a.nodeResults.A.reaction[1],2000);near(a.nodeResults.A.reaction[5],1e6);});
+test("coordinate covariance",()=>{const p=pipe([0,0,-1000,0,0,0]);p.nodes[1].xyz=[0,1000,0];near(run(p).nodeResults.B.displacement[2],-5/3);});
+test("partition invariance",()=>{const p=pipe([0,-1000,0,0,0,0]);p.nodes.splice(1,0,{id:"M",xyz:[400,0,0]});p.members=[{...p.members[0],id:"P1",b:"M"},{...p.members[0],id:"P2",a:"M"}];near(run(p).nodeResults.B.displacement[1],-5/3);});
+test("mechanism and missing properties",()=>{let p=pipe([0,0,0,0,0,0]);p.nodes[0].supports={};eq(solveFlexibility(p).status,"UNDEFINED");p=pipe([0,0,0,0,0,0]);p.members[0].section={...section,E:undefined};eq(solveFlexibility(p).status,"UNDEFINED");});
+test("native circular arc",()=>{const p=pipe([0,0,0,0,0,0]);p.nodes[0].xyz=[1000,0,0];p.nodes[1].xyz=[0,1000,0];p.nodes[1].load=[0,0,0,0,0,1000000];p.members[0].arc={center:[0,0,0],normal:[0,0,1],sweepRad:Math.PI/2};const a=run(p);near(a.nodeResults.B.rotation[2],1e6*1000*Math.PI/2/(200000*1e6));near(a.memberResults.P.lengthMm,1000*Math.PI/2);});
+test("prescribed displacement",()=>{const a=run(pipe([0,0,0,0,0,0],0,{x:{value:2}}));near(a.nodeResults.B.displacement[0],2);near(a.nodeResults.A.reaction[0],-400000);});
+test("parallel physical paths redundant",()=>{const p=pipe([1000,0,0,0,0,0]);p.members.push({...p.members[0],id:"P2"});const a=run(p);near(a.nodeResults.B.displacement[0],.0025);near(a.memberResults.P.stations[0].axialN,500);near(a.memberResults.P2.stations[0].axialN,500);});
