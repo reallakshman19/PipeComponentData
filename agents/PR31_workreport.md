@@ -7,12 +7,12 @@
 | PR | #31 (draft) |
 | Branch | feat/ued-r02-common-engineering |
 | Base commit | 6e9de9e3e7330028288466fd85c1d2057c077a03 |
-| Current HEAD | E3-D/E4 candidate (this commit) |
+| Current HEAD | E3-D/E4 exact-rule integration candidate (this commit) |
 | PR status | IN_PROGRESS |
 | Current stage | 13 — E3-D/E4 releases and shared code assessment |
 | Last completed stage | 12 — E3-B/C exact 44fb3f5 530/530 native, 4/4 workflows |
 | Engineering | B/C integrated, D active-render implementation, E1 exact material-source registry wired to both kernels |
-| Validation | Baseline 530/530, 28/28 E3-B/C, 4/4 CI; new release tests pending |
+| Validation | E3-D 9292dbd native 535/535; latest E4/rule CI pending |
 | Current blocker | None; advisory D paired baseline timeout and source-grade expansion not yet validated |
 | Exact next action | Verify reduced force basis and implement E4 shared code assessment |
 ### Handover in 60 seconds
@@ -103,3 +103,5 @@ Stage 12 follow-up: actual isolated production modules of 2d0d7a0 executed 21/21
 Baseline 44fb3f50be7167b3d2fdefca2f4bb60bf0a2a261 all 4 workflows successful; native actual job 148447350733 530/530, all 28 E3-B/C tests pass, browser job 148447351223 successful. Intent before production edit: replace release rejection with exact allowable wrench subspace; retain sparse SPD paths and use dense reduced-force path only for released systems. No fictitious stiffness; rank-deficient equilibrium is a physical mechanism, not an application gate. ISS-016 singular stiffness support: principal independent stiffness columns, complementary energy in transmitted directions and recovery of free motions through equilibrium multiplier. E4 common code calculation next. No material expansion, merge or nonlinear.
 
 E4: ISS-017 physical case path lacked code evaluator. Shared existing B31.3-2022 stress equations, explicit occasional combined sustained/event declaration and allowable, physical signed section force numerical search, pressure design helper, case/range output and UI. No assumed occasional multiplier, no unsupported component code claims. Candidate regression tests pending. Numerical extrema not certified; load/pressure and 70F E basis warnings retain calculation. No material acquisition.
+
+Stage 13 follow-up: actual native 9292dbd log job 148452981337 535/535, three released configurations, coupled PSD and actual mechanism all pass. Added exact port geometry ASME-declared index matching (run/branch role, actual dimensions, angle, reducer large/small and length, construction witness for weld/flange; explicit indices override). Uses physical branch plane, no arbitrary anisotropic axis. Source data not embedded, no generic extrapolation or automatic formula claim; full B31J tee flexibility/sketch location and reducer formula coverage remain pending. Public documentation confirms B31J uses tee-specific moment-rotation conversion and stress application locations; authorized full source not available. E4 optional recovery errors retain mechanical results. Seven new automatic matching regression tests plus sixteen code tests registered. No new material sourcing.

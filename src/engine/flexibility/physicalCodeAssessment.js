@@ -19,15 +19,15 @@ function peakFrom(r,c,opts){const a=physicalRecoveryBasis(r),b=c?physicalRecover
  return {...peak,recoveryBasis:'NUMERICAL_CONTINUOUS_PHYSICAL_SECTION_SEARCH',certifiedBound:false};};
 }
 export function physicalCodeAssessment({record,source,settings={},category,coldRecord,coldSettings={},definition={},complete=true}){
- if(!record?.recovery?.member?.section||record.recovery.member.rigid)return null;
+ if(!settings.codeEdition||settings.codeEdition==='SCREENING'||!record?.recovery?.member?.section||record.recovery.member.rigid)return null;
  const p=pressureBasis(record,settings,source),range=category==='DISPLACEMENT_RANGE',cp=coldRecord?pressureBasis(coldRecord,coldSettings,source):null;
  const same=!range||!!cp&&JSON.stringify(p)===JSON.stringify(cp)&&JSON.stringify(settings.pressureSurfaces??[])===JSON.stringify(coldSettings.pressureSurfaces??[]);
  const callback=peakFrom(record,coldRecord,settings.flexibilityOptions??{});if(!callback)return null;
  return evaluateB313Member({member:memberInput(record,source),source,settings,category,pressureMPa:p.pressureMPa,pressureAxialBasis:p.pressureAxialBasis,coldMember:coldRecord?memberInput(coldRecord,source):null,complete:complete&&same&&!(p.externalMPa>0)&&p.pressureAxialBasis!=='OPEN_END',displacementOnly:definition.displacementOnly===true&&same,occasionalIncludesSustained:definition.occasionalIncludesSustained===true,recoverPeak:callback});
 }
 export function physicalCaseAssessments(frame,sources,settings,definition){
- const records={},warnings=[];if(!frame?.results?.nodeResults)return records;
- for(const s of sources){const r=frame.results.memberResults?.[s.id];if(!r)continue;const category=definition.category??'OPERATING',p=pressureBasis(r,settings,s),codeStress=physicalCodeAssessment({record:r,source:s,settings,category,definition,complete:frame.status==='CALCULATED'&&frame.results.thermalLoadBasis!=='MECHANICAL_ONLY_MISSING_THERMAL'&&r.recovery.member.thermalStrain===0});
+ const records={};if(!frame?.results?.nodeResults||(!settings.codeEdition||settings.codeEdition==='SCREENING')&&!definition.pressureDesign)return records;
+ for(const s of sources){const r=frame.results.memberResults?.[s.id];if(!r)continue;const category=definition.category??'OPERATING',p=pressureBasis(r,settings,s),codeStress=physicalCodeAssessment({record:r,source:s,settings,category,definition,complete:frame.status==='CALCULATED'&&frame.results.thermalLoadBasis!=='MECHANICAL_ONLY_MISSING_THERMAL'&&(r.recovery.member.thermalStrain??0)===(r.input?.pressure?.extensionStrain??0)});
  const straight=String(s.type??'PIPE').toUpperCase()==='PIPE'&&!s.meta?.arc,pressureDesign=straight&&definition.pressureDesign?straightPipePressureDesign({...definition.pressureDesign,pressureMPa:p.pressureMPa,odMm:r.recovery.member.section?.OD,nominalWallMm:r.input?.section?.nominalWall??s.thickness}):null;
  if(!codeStress&&!pressureDesign)continue;
  const status=codeStress?.status==='FAILED'||pressureDesign?.status==='FAILED'?'FAILED':codeStress?.status==='PARTIAL'||pressureDesign&&pressureDesign.status!=='PASSED'?'PARTIAL':'CALCULATED';
