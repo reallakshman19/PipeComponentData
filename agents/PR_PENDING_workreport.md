@@ -1,34 +1,52 @@
-# Pipe Span validation record integration
+# PipeSpec DB — DB-A work report
+
 ## 0. PR Mission Control
-| Item | State |
+| Field | Value |
 |---|---|
-| Mission | Publish revision-bound engineering evidence through existing Validation download |
-| Source | Owner request 2026-12-09; merged PR25 and release receipt 7544292011 |
-| PR | PENDING |
-| Branch | fix/pipe-span-validation-record |
-| Base commit | 73e2144a2e48f0244828c87eef6aa92084bc21cb |
-| Current HEAD | Stage 1 planning |
-| Status | IN_PROGRESS |
-| Stage | 1 — initial findings before implementation |
-| Engineering | No solver changes |
-| Validation | Prior 378/378 tests, 56 analytical comparisons, 75 tab interactions, 480 worker cases |
-| Current limitation | Public browser replay not established; licensed EI/QMS source unresolved |
-| Exact next action | Derive record from exact native job logs, publish durable local archive and metadata, wire existing download, verify real download and package |
+| Mission | Restore source-backed discoverability for every PipeSpec tab/type |
+| Source task | Owner: Fitting > Buttweld missing; audit all types |
+| PR | Pending |
+| Branch | fix/pipespec-catalog-filter-reconciliation |
+| Base | 5cb45b05d069c20254480c3d189f69eaf96468df |
+| Current HEAD | Stage 1 commit (see git history) |
+| PR status | Preparing |
+| Stage | 1 — technical findings and implementation intent |
+| Last completed | Source inventory audit |
+| Engineering | 9 families, 10,741 canonical records reconciled |
+| Validation | Static findings; runtime falsifiers planned |
+| Current blocker | None; original source expansion separate |
+| Exact next action | Implement shared source classification and compatible facets |
+
 ### Handover in 60 seconds
-PR25 merged. Existing toolbar advertises obsolete 135-test archive from 1b9d5773. Keep legacy archive intact under historical name. Build a new public evidence pack from actual exact-head native/browser records and pinned source fixtures, with source run/artifact IDs, revision, checksum, engineering limits, five falsifiers and source authority limitations. Keep compact toolbar and direct ZIP download. No invented test results, no changes to solver, no qualification/gating additions. Owner requested wiring; do not merge a new PR without explicit authorization.
+3,898 BW fitting rows lack end metadata; 2,050 reducing tees have combined NPS; 489 pipes lack subtype; six UNKNOWN reducers are not in index selector; 35 RF lug valves lose facing. Distinguish forged rating from wall schedule without changing source values or IDs. Existing source coverage is incomplete. Do not claim all raw sources promoted or browser verified. Highest risk: search and table diverge. Next: shared projection across both, real-data tests, Chromium workflow.
+
 ## 1. Mission and engineering intent
-Engineering evidence must identify exactly which calculation implementation and cases were exercised, and be accessible offline from the application. A passing historical test must not imply current project certification or independently reviewed compliance.
+Make dimensions and weights retrievable under the correct physical component identity. Preserve raw values, provenance and row IDs. No fabricated values, mocks, new gates or solver edits. Explicit non-goals: full raw source expansion (DB-B), merge, numerical requalification of source tables.
+
 ## 2. Mission status
-| Work | Priority | Status | Stage | Evidence |
+| Item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
-| Reconcile released source | High | VALIDATED | 1 | 570ae2c candidate and 73e2144 merge same tree |
-| Refresh archive/manifest | High | IN_PROGRESS | 1 | Existing proof archive stale |
-| Wire toolbar/Pages | High | NOT_STARTED | 1 | Existing href and fixed old hash |
-| Native download replay | High | NOT_STARTED | 1 | Existing Windows browser suite |
+| Inventory | P0 | DONE | 1 | 9/9 counts match |
+| Classification and paired size | P0 | ACCEPTED | 1 | 3,898 BW; 2,050 tees; 489 pipe |
+| Dynamic facets and facing | P0 | ACCEPTED | 1 | 6 unknown reducers; 35 lug |
+| Ratings and search parity | P1 | ACCEPTED | 1 | mixed schedule/rating |
+| Real data and browser | P0 | NOT_STARTED | 1 | existing workflow |
+| Source promotion | P1 | DEFERRED | 1 | DB-B, 914 raw CSVs |
+
 ## 3. Engineering item register
-| ID | Type | Priority | Status | Summary | Current PR? |
+| ID | Type | Priority | Status | Summary | Current PR |
 |---|---|---|---|---|---|
-| ISS-001 | defect | High | ACCEPTED | Validation toolbar hardcodes old revision and old ZIP | yes |
-| ISS-002 | defect | High | ACCEPTED | Tests assert obsolete SHA rather than revision-bound active record | yes |
-| DEC-003 | decision | High | ACCEPTED | Local durable compact evidence pack; preserve historical archive; full native receipt link | yes |
-| RISK-004 | risk | Medium | ACCEPTED | Public browser replay and licensed source limits explicitly stated | yes |
+| ISS-001 | defect | P0 | ACCEPTED | BW metadata missing | yes |
+| ISS-002 | defect | P0 | ACCEPTED | combined NPS mismatch | yes |
+| ISS-003 | defect | P0 | ACCEPTED | PIPE subtype missing | yes |
+| ISS-004 | defect | P1 | ACCEPTED | UNKNOWN reducer inaccessible via type | yes, expose without guessing |
+| ISS-005 | defect | P1 | ACCEPTED | LUG RF filter cleared | yes |
+| ISS-006 | defect | P1 | ACCEPTED | rating and schedule conflated | yes |
+| ISS-007 | gap | P1 | DEFERRED | missing raw source component variants | DB-B |
+| ISS-008 | defect | P1 | ACCEPTED | non-contextual facets | yes |
+| ISS-009 | debt | P2 | DEFERRED | older coverage ledger inconsistent | DB-B |
+| RISK-001 | risk | P0 | INVESTIGATING | runtime/search divergence, real browser coverage | yes |
+| DEC-001 | decision | P0 | ACCEPTED | project classification at shared read boundary; leave immutable source packs and compact index format intact | yes |
+
+## 4. Implementation stages
+Stage 1 findings and intent; Stage 2 rename report after PR creation; Stage 3 production classification, filter/UI/search; Stage 4 real data and browser verification. Test actual catalog IDs, missing/contradictory metadata, paired sizes, RF lug, unknown type and all tab selectors. Proceed with warnings; no gates.
