@@ -31,7 +31,7 @@ export function findBrowserExecutable() {
   return candidates.find((p) => existsSync(p)) || null;
 }
 
-export function startStaticServer() {
+export function startStaticServer(root=repoRoot) {
   const failedRequests = [];
   const server = http.createServer(async (req, res) => {
     try {
@@ -39,8 +39,8 @@ export function startStaticServer() {
       let rel = decodeURIComponent(reqUrl.pathname).replace(/^\/+/, '');
       if (rel === 'favicon.ico') { res.writeHead(204); res.end(); return; }
       if (!rel || rel.endsWith('/')) rel += 'index.html';
-      const target = path.resolve(repoRoot, rel);
-      if (!(target===repoRoot||target.startsWith(repoRoot+path.sep)) || !existsSync(target)) {
+      const target = path.resolve(root, rel);
+      if (!(target===root||target.startsWith(root+path.sep)) || !existsSync(target)) {
         failedRequests.push(`404 ${reqUrl.pathname}`);
         res.writeHead(404);
         res.end('Not Found');

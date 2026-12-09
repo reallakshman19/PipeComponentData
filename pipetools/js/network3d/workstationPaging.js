@@ -24,12 +24,12 @@ export function captureView(root,view){
  const shell=root.querySelector('.physical-flex-shell');if(!shell)return;
  const tab=shell.dataset.activeTab,focus=document.activeElement;
  if(focus&&shell.contains(focus)&&focus.matches('[data-flex-search]'))view.focus={id:focus.dataset.flexSearch,start:focus.selectionStart,end:focus.selectionEnd};
- for(const el of shell.querySelectorAll('[data-flex-scroll-key]'))view.scroll[el.dataset.flexScrollKey]=el.scrollTop;
+ for(const el of shell.querySelectorAll('[data-flex-scroll-key]'))view.scroll[el.dataset.flexScrollKey==='tree'?'tree':tab+':'+el.dataset.flexScrollKey]=el.scrollTop;
  for(const el of shell.querySelectorAll('details[data-flex-disclosure]'))view.open[el.dataset.flexDisclosure]=el.open;
  view.lastTab=tab;
 }
 export function restoreView(root,view,tab){
- for(const el of root.querySelectorAll('[data-flex-scroll-key]'))if(el.dataset.flexScrollKey!=='main'||view.lastTab===tab)el.scrollTop=view.scroll[el.dataset.flexScrollKey]??0;
+ for(const el of root.querySelectorAll('[data-flex-scroll-key]'))el.scrollTop=view.scroll[el.dataset.flexScrollKey==='tree'?'tree':tab+':'+el.dataset.flexScrollKey]??0;
  for(const el of root.querySelectorAll('details[data-flex-disclosure]'))if(Object.hasOwn(view.open,el.dataset.flexDisclosure))el.open=view.open[el.dataset.flexDisclosure];
  if(view.focus){const f=[...root.querySelectorAll('[data-flex-search]')].find(el=>el.dataset.flexSearch===view.focus.id);if(f){f.focus({preventScroll:true});f.setSelectionRange(view.focus.start,view.focus.end);}view.focus=null;}
 }
