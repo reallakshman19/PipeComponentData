@@ -46,7 +46,7 @@ test('CF03: no inferred geometry, weight or wrong native SVG',()=>{
  for(const r of rows){
   assert.equal(r.dimensions.radiusMm,undefined);assert.equal(r.dimensions.wallMm,undefined);
   assert.equal(r.dimensions.developedLengthMm,undefined);assert.equal(r.standard,undefined);
-  assert.equal(selectDxfSymbol(manifest,r),null,r.id);
+  assert.equal(selectDxfSymbol(manifest,r)?.sourceCode,({ELBOW_90_SR:'Ftbw4',RETURN_180_LR:'Ftbw3',RETURN_180_SR:'Ftbw5'})[r.subtype],r.id);
  }
  const r=rows.find(r=>r.subtype==='ELBOW_90_SR'&&r.nps==='22'&&r.schedule==='40');
  assert.equal(r.weights.weightKg.value,null);assert.equal(r.weights.weightKg.sourceCell,'N/A');

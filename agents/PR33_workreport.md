@@ -22,3 +22,5 @@ ISS-001 missing native routing; ISS-002 unknown fallback route label; ISS-003 mi
 
 ## Stage 2/3 — source integration
 Original DXFs ftbw3, ftbw4, ftbw5, ftbw11; exact source blob references in manifest. Five new native routes for 1,093 rows; 16 source slot bindings, strict semantic fields, NTS. Unsupported fields remain in DB panel. New coverage counter derived from runtime catalog mapping. CSS wrapping and non-valve label corrected. Updated existing tests; actual Node/Chromium CI pending. Remaining 688 fitting + 394 other missing native rows.
+
+Stage 3 follow-up: 1,093 exact routes verified directly in V8 with real source rows, zero mismatches and zero incompatible threaded routes; initial workspace test still contained two explicit no-native-symbol expectations for curves/stub ends. Replaced only those expected-null assertions with exact original source codes, preserving all source field assertions. Added actual selected Return10.csv NPS 1/2 witness and deterministic regeneration regression. Current-head CI pending.

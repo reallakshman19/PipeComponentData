@@ -90,6 +90,17 @@ try{
  await search('STUB END',126);
  await search('SHORT RADIUS ELBOW',311);
  await search('LONG RADIUS RETURN',345);
+ const witness=page.locator('#table-frame tr[data-row-id="FITTING|RETURN_180_LR|NPS0+1/2|SCH10|METRIC"]');
+ await witness.click();
+ await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Ftbw3"] [data-pipetools-fact-path="dimensions.sourceTotalMm"]'));
+ for(const [path,value] of [['centerToEndMm','38 mm'],['flatToBackMm','48 mm'],['sourceTotalMm','76 mm']]){
+  const label=page.locator('#source-svg-body [data-pipetools-fact-path="dimensions.'+path+'"]').first();
+  assert.ok((await label.textContent()).includes(value),path);
+ }
+ assert.ok((await page.locator('#inspector-body').textContent()).includes('RETURN_180_LR'));
+ assert.ok((await page.locator('#db-health-chip').textContent()).includes('DXF 11940/13022'));
+ const overlaps=await page.locator('#inspector-body .detail-row').evaluateAll(nodes=>nodes.slice(1).filter((n,i)=>n.getBoundingClientRect().top<nodes[i].getBoundingClientRect().bottom-1).length);
+ assert.equal(overlaps,0,'inspector warning rows must not overlap');
  await search('SHORT RADIUS RETURN',311);
  const returnSelection=await page.locator('#table-frame tr.selected').getAttribute('data-row-id');
  assert.ok(returnSelection?.includes('RETURN_180_SR'));

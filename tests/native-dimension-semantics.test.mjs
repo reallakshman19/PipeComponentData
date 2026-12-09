@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {selectDxfSymbol} from '../pipetools/js/svg/dxfManifestLookup.js';
 import {factForSlot,factList} from '../pipetools/js/svg/svgSlotMatcher.js';
 import {validateSvgSlotBinding} from '../pipetools/js/svg/svgSlotBindingNormalize.js';
+import {convertSourceDrawing,parseSourceLines} from '../pipetools/symbols/dxf/source-line-converter.mjs';
 import {teeRunODGeometry} from '../pipetools/js/svg/sourceBoundDimensions.js';
 const root=new URL('../',import.meta.url);
 const read=p=>JSON.parse(readFileSync(new URL(p,root),'utf8'));
@@ -130,4 +131,15 @@ test('CF03: both stub patterns retain their own source lengths',()=>{
  assert.notEqual(short.dimensions.overallLengthMm.value,long.dimensions.overallLengthMm.value);
  assert.equal(pick(short,'Ftbw11','Stub Length').value,short.dimensions.overallLengthMm.value);
  assert.equal(pick(long,'Ftbw11Long','Stub Length').value,long.dimensions.overallLengthMm.value);
+});
+
+test('GF02: committed native drawings regenerate deterministically from original CAD geometry',()=>{
+ const rootPath='pipetools/symbols/dxf/';
+ for(const spec of read(rootPath+'bw-source-drawing-specs.json')){
+  const source=readFileSync(new URL('docs/Pipedata/Database/Ftbw/'+spec.source+'.dxf',root),'utf8');
+  const expected=convertSourceDrawing(source,spec);
+  assert.equal(expected.bodyCount,parseSourceLines(source).lines.filter(l=>[7,4].includes(l.color)).length);
+  assert.equal(readFileSync(new URL(rootPath+'symbols/'+spec.code+'.svg',root),'utf8'),expected.svg);
+  assert.deepEqual(read(rootPath+'slots/'+spec.code+'.json'),expected.binding);
+ }
 });

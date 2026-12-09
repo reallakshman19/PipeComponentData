@@ -49,7 +49,7 @@ test('CF03: no unsupported size, wall or native drawing fabricated',()=>{
   assert.ok(r.dimensions.lapOdMm.value>r.dimensions.odMm.value);
   assert.ok(r.dimensions.minEndOdMm.value<=r.dimensions.odMm.value);
   assert.ok(r.dimensions.odMm.value<=r.dimensions.maxEndOdMm.value);
-  assert.equal(selectDxfSymbol(manifest,r),null);
+  assert.equal(selectDxfSymbol(manifest,r)?.sourceCode,r.subtype==='STUB_END_SHORT'?'Ftbw11':'Ftbw11Long',r.id);
  }
  assert.equal(rows.filter(r=>['0+1/4','0+3/8'].includes(r.nps)).length,0);
 });
