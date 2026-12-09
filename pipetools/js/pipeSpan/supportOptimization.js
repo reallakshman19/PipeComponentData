@@ -69,10 +69,11 @@ export function enumerateSupportDesigns(model,input,settings){
  }
  // Retain baseline even when it does not meet the new geometric constraints.
  for(const p of base.filter(p=>c.movable.has(p.uid)))add(base.filter(q=>q.uid!==p.uid),'Remove '+p.uid);
+ const spaced=xs=>sorted(xs).every((s,i,a)=>!i||s.chainageMm-a[i-1].chainageMm>=c.minimumMm-1e-7);
  const streams=[];
- if(c.added>0)streams.push((function*(){for(const x of gapSites(base,model.endMm,c))yield [base.concat({uid:null,chainageMm:x}),'Add at '+x/1000+' m'];})());
- for(const p of base.filter(p=>c.movable.has(p.uid)))streams.push((function*(){const rest=base.filter(q=>q.uid!==p.uid);for(const x of gapSites(rest,model.endMm,c))yield [rest.concat({uid:p.uid,chainageMm:x}),'Move '+p.uid+' to '+x/1000+' m'];})());
- if(c.added>1)streams.push((function*(){let xs=base;for(let i=0;i<c.added;i++){const next=gapSites(xs,model.endMm,c).next();if(next.done)return;xs=sorted(xs.concat({uid:null,chainageMm:next.value}));if(i)yield [xs,'Balanced additions ×'+(i+1)];}})());
+ if(c.added>0&&spaced(base))streams.push((function*(){for(const x of gapSites(base,model.endMm,c))yield [base.concat({uid:null,chainageMm:x}),'Add at '+x/1000+' m'];})());
+ for(const p of base.filter(p=>c.movable.has(p.uid)))streams.push((function*(){const rest=base.filter(q=>q.uid!==p.uid);if(!spaced(rest))return;for(const x of gapSites(rest,model.endMm,c))yield [rest.concat({uid:p.uid,chainageMm:x}),'Move '+p.uid+' to '+x/1000+' m'];})());
+ if(c.added>1&&spaced(base))streams.push((function*(){let xs=base;for(let i=0;i<c.added;i++){const next=gapSites(xs,model.endMm,c).next();if(next.done)return;xs=sorted(xs.concat({uid:null,chainageMm:next.value}));if(i)yield [xs,'Balanced additions ×'+(i+1)];}})());
  while(streams.length&&designs.length<=c.budget){
   for(let i=0;i<streams.length&&designs.length<=c.budget;){const next=streams[i].next();if(next.done){streams.splice(i,1);continue;}i++;add(...next.value);}
  }
