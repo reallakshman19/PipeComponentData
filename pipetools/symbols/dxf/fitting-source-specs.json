@@ -1,0 +1,334 @@
+[
+  {
+    "code": "FswaReference",
+    "sources": [
+      "Fswa/Fswa1",
+      "Fswa/Fswa2"
+    ],
+    "subtype": "SWAGE_NIPPLE",
+    "title": "Swage nipple — original alternative constructions",
+    "referenceOnly": true,
+    "unresolvedConstruction": true,
+    "referenceReason": "Alternative source profiles; end connection and concentric/eccentric pattern not specified. DB dimensions apply to the selected source row, not a chosen drawing variant.",
+    "dimensions": []
+  },
+  {
+    "code": "Fswa3",
+    "sources": [
+      "Fswa/Fswa3"
+    ],
+    "subtype": "NIPPLE",
+    "title": "Nipple — original length alternatives",
+    "referenceOnly": true,
+    "unresolvedConstruction": true,
+    "referenceReason": "Original length alternatives; selected length and end construction are unspecified. Length options and mass per metre remain in DB specifications.",
+    "dimensions": []
+  },
+  {
+    "code": "Ftsc9",
+    "sources": [
+      "Ftsc/Ftsc9"
+    ],
+    "subtype": "SQUARE_HEAD_PLUG",
+    "title": "Threaded square head plug",
+    "endType": "THREADED",
+    "includeCircle": true,
+    "dimensions": [
+      {
+        "label": "Thread Length",
+        "path": "dimensions.threadLengthMm",
+        "region": [
+          1090,
+          274,
+          1110,
+          464
+        ],
+        "anchor": [
+          1100,
+          370
+        ],
+        "prefix": "L "
+      },
+      {
+        "label": "Head Width",
+        "path": "dimensions.headWidthMm",
+        "region": [
+          815,
+          858,
+          952,
+          982
+        ],
+        "anchor": [
+          884,
+          996
+        ],
+        "prefix": "W "
+      },
+      {
+        "label": "Head Length",
+        "path": "dimensions.headLengthMm",
+        "region": [
+          1090,
+          458,
+          1110,
+          611
+        ],
+        "anchor": [
+          1100,
+          628
+        ],
+        "prefix": ""
+      }
+    ]
+  },
+  {
+    "code": "Ftsc10",
+    "sources": [
+      "Ftsc/Ftsc10"
+    ],
+    "subtype": "HEX_HEAD_PLUG",
+    "title": "Threaded hex head plug",
+    "endType": "THREADED",
+    "includeCircle": true,
+    "dimensions": [
+      {
+        "label": "Thread Length",
+        "path": "dimensions.threadLengthMm",
+        "region": [
+          1090,
+          274,
+          1110,
+          464
+        ],
+        "anchor": [
+          1100,
+          370
+        ],
+        "prefix": "L "
+      },
+      {
+        "label": "Across Flats",
+        "path": "dimensions.acrossFlatsMm",
+        "region": [
+          690,
+          875,
+          950,
+          1012
+        ],
+        "anchor": [
+          795,
+          943
+        ],
+        "prefix": "AF "
+      },
+      {
+        "label": "Head Depth",
+        "path": "dimensions.headDepthMm",
+        "region": [
+          1090,
+          458,
+          1110,
+          568
+        ],
+        "anchor": [
+          1100,
+          584
+        ],
+        "prefix": ""
+      }
+    ]
+  },
+  {
+    "code": "Ftsc11",
+    "sources": [
+      "Ftsc/Ftsc11"
+    ],
+    "subtype": "ROUND_HEAD_PLUG",
+    "title": "Threaded round head plug",
+    "endType": "THREADED",
+    "dimensions": [
+      {
+        "label": "Thread Length",
+        "path": "dimensions.threadLengthMm",
+        "region": [
+          1090,
+          274,
+          1110,
+          464
+        ],
+        "anchor": [
+          1100,
+          370
+        ],
+        "prefix": "L "
+      },
+      {
+        "label": "Head Diameter",
+        "path": "dimensions.headDiaMm",
+        "region": [
+          770,
+          830,
+          1000,
+          982
+        ],
+        "anchor": [
+          884,
+          996
+        ],
+        "prefix": "Ø "
+      }
+    ]
+  },
+  {
+    "code": "Ftsc12",
+    "sources": [
+      "Ftsc/Ftsc12"
+    ],
+    "subtype": "HEX_HEAD_BUSHING",
+    "title": "Threaded hex head bushing",
+    "endType": "THREADED",
+    "dimensions": [
+      {
+        "label": "Thread Length",
+        "path": "dimensions.threadLengthMm",
+        "region": [
+          1090,
+          274,
+          1110,
+          464
+        ],
+        "anchor": [
+          1100,
+          370
+        ],
+        "prefix": "L "
+      },
+      {
+        "label": "Across Flats",
+        "path": "dimensions.acrossFlatsMm",
+        "region": [
+          690,
+          875,
+          950,
+          1012
+        ],
+        "anchor": [
+          795,
+          943
+        ],
+        "prefix": "AF "
+      },
+      {
+        "label": "Head Depth",
+        "path": "dimensions.headDepthMm",
+        "region": [
+          1090,
+          458,
+          1110,
+          568
+        ],
+        "anchor": [
+          1100,
+          581
+        ],
+        "prefix": ""
+      }
+    ]
+  },
+  {
+    "code": "Ftsc13",
+    "sources": [
+      "Ftsc/Ftsc13"
+    ],
+    "subtype": "FLUSH_BUSHING",
+    "title": "Threaded flush bushing — source reference",
+    "endType": "THREADED",
+    "referenceOnly": true,
+    "referenceReason": "Three source Thread Length columns have unresolved internal/external roles; retained separately in DB specifications. Mating size is not given.",
+    "dimensions": []
+  },
+  {
+    "code": "Blnu2Blank",
+    "sources": [
+      "Blnu/Blnu2"
+    ],
+    "family": "LINE_BLANK",
+    "subtype": "PADDLE_BLANK",
+    "title": "Paddle blank — original blank/spacer reference sheet",
+    "dbLookup": {
+      "componentType": "LINE_BLANK",
+      "subtype": "PADDLE_BLANK"
+    },
+    "referenceReason": "Original shared blank/spacer profile sheet. Selected blank is the solid plate; the open spacer is an alternative, not a blank bore. Facing and plate OD are not established by this row.",
+    "referenceOnly": true,
+    "dimensions": []
+  },
+  {
+    "code": "Blnu2Spacer",
+    "sources": [
+      "Blnu/Blnu2"
+    ],
+    "family": "LINE_BLANK",
+    "subtype": "PADDLE_SPACER",
+    "title": "Paddle spacer — original blank/spacer reference sheet",
+    "dbLookup": {
+      "componentType": "LINE_BLANK",
+      "subtype": "PADDLE_SPACER"
+    },
+    "referenceReason": "Original shared blank/spacer profile sheet. Selected spacer is the open ring; the solid blank is an alternative. Source opening and spacing are reference dimensions; facing unspecified.",
+    "referenceOnly": true,
+    "dimensions": []
+  },
+  {
+    "code": "Vlbw3",
+    "sources": [
+      "Vlbw/vlbw3"
+    ],
+    "family": "VALVE",
+    "subtype": "BALL",
+    "endType": "BUTTWELD",
+    "title": "Buttweld ball valve — original source profile",
+    "dbLookup": {
+      "componentType": "VALVE",
+      "valveType": "BALL",
+      "endType": "BUTTWELD"
+    },
+    "referenceReason": "Original buttweld ball valve profile. Long/short pattern and operator are not selected; connection-specific facts remain separate in DB specifications. Never borrow flanged length or alternative mass.",
+    "referenceOnly": true,
+    "dimensions": []
+  },
+  {
+    "code": "Wbol3",
+    "sources": [
+      "Wbol/wbol3"
+    ],
+    "family": "OLET",
+    "subtype": "LATROLET",
+    "title": "Latrolet — original branch reference profile",
+    "dbLookup": {
+      "componentType": "OLET",
+      "oletType": "LATROLET"
+    },
+    "referenceReason": "Original angled branch profile. Source does not establish branch connection or governing standard. D/E and other source facts remain separate in DB specifications.",
+    "referenceOnly": true,
+    "dimensions": []
+  },
+  {
+    "code": "FtbwReducerReference",
+    "sources": [
+      "Ftbw/ftbw9",
+      "Ftbw/ftbw10"
+    ],
+    "family": "REDUCER",
+    "subtype": "UNKNOWN",
+    "title": "Reducer — concentric and eccentric original alternatives",
+    "dbLookup": {
+      "componentType": "REDUCER",
+      "reducerType": "UNKNOWN",
+      "source": "docs/Pipedata/Database/Ftbw/Reducers80.csv"
+    },
+    "referenceReason": "Original concentric and eccentric reducer alternatives. Source matrix does not select either construction; no offset, wall or missing OD inferred.",
+    "referenceOnly": true,
+    "dimensions": []
+  }
+]

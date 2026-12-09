@@ -86,10 +86,24 @@ try{
  await search('SPECTACLE BLIND',222);
  await search('FITTING BW',4991);
  await search('SWAGE NIPPLE',508);
+ await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="FswaReference"] [data-original-source="Fswa2"]'));
+ assert.equal(await page.locator('#source-svg-body [data-original-source]').count(),2);
  await search('FITTING NIPPLE',60);
+ await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Fswa3"]'));
  await search('STUB END',126);
  await search('SHORT RADIUS ELBOW',311);
  await search('LONG RADIUS RETURN',345);
+ const witness=page.locator('#table-frame tr[data-row-id="FITTING|RETURN_180_LR|NPS0+1/2|SCH10|METRIC"]');
+ await witness.click();
+ await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Ftbw3"] [data-pipetools-fact-path="dimensions.sourceTotalMm"]'));
+ for(const [path,value] of [['centerToEndMm','38 mm'],['flatToBackMm','48 mm'],['sourceTotalMm','76 mm']]){
+  const label=page.locator('#source-svg-body [data-pipetools-fact-path="dimensions.'+path+'"]').first();
+  assert.ok((await label.textContent()).includes(value),path);
+ }
+ assert.ok((await page.locator('#inspector-body').textContent()).includes('RETURN_180_LR'));
+ assert.ok((await page.locator('#db-health-chip').textContent()).includes('DXF 12982/13022'));
+ const overlaps=await page.locator('#inspector-body .detail-row').evaluateAll(nodes=>nodes.slice(1).filter((n,i)=>n.getBoundingClientRect().top<nodes[i].getBoundingClientRect().bottom-1).length);
+ assert.equal(overlaps,0,'inspector warning rows must not overlap');
  await search('SHORT RADIUS RETURN',311);
  const returnSelection=await page.locator('#table-frame tr.selected').getAttribute('data-row-id');
  assert.ok(returnSelection?.includes('RETURN_180_SR'));
@@ -98,15 +112,23 @@ try{
  await search('SHORT STUB END SCH 40S',21);
  await search('LONG STUB END SCH 40S',21);
  await search('SQUARE HEAD PLUG',24);
+ await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Ftsc9"] [data-pipetools-fact-path="dimensions.headWidthMm"]'));
  await search('HEX HEAD BUSHING',24);
+ await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Ftsc12"] [data-pipetools-fact-path="dimensions.acrossFlatsMm"]'));
  await search('FLUSH BUSHING',24);
+ await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Ftsc13"]'));
  await search('BALL 2" FL RF 300#',1);
  await search('BALL 2" BW 300#',1);
+ await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Vlbw3"]'));
+ assert.ok((await page.locator('.source-svg-meta').first().textContent()).includes('reference drawing'));
  await search('PSV',38);
  await search('PSV 1x2 150#',1);
  await search('PADDLE BLANK',110);
+ await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Blnu2Blank"]'));
  await search('PADDLE SPACER',110);
+ await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Blnu2Spacer"]'));
  await search('LATROLET',22);
+ await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Wbol3"]'));
  await search('ELBOLET 6000#',7);
  await search('GATE 8" FL 300#',1);
  // Source-backed property paths agree across the real table, inspector, dock and native drawing.

@@ -5,7 +5,7 @@ const read=readPropertyPath;
 const valueOf=unwrapProperty;
 const known=new Set(['ringNo','boltSizeUnc','boltDiaUnc','momentOfInertiaSource','boltCount']);
 export function componentIdentityFacts(row={}){
- return ids.flatMap(([label,path])=>{let v=valueOf(read(row,path));if(v==null||v==='')return [];if(/NPS/.test(label))v=String(v).replace(/^0\+/,'').replace('+',' ');return [{label,path,value:v,unit:''}];});
+ return ids.flatMap(([label,path])=>{if(path==='valveType'&&String(row.componentType??row.component??'').toUpperCase()!=='VALVE')return [];let v=valueOf(read(row,path));if(v==null||v==='')return [];if(/NPS/.test(label))v=String(v).replace(/^0\+/,'').replace('+',' ');return [{label,path,value:v,unit:''}];});
 }
 export function componentPropertyFacts(row={}) {
  const mapped=[...dimensionFacts(row),...weightFacts(row)];

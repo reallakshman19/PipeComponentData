@@ -63,7 +63,9 @@
       "svgSupported": true,
       "notes": [
         "Generated from 5 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
-      ]
+      ],
+      "nativeDrawingRows": 489,
+      "referenceDrawingRows": 0
     },
     {
       "family": "VALVE",
@@ -142,7 +144,9 @@
       "svgSupported": true,
       "notes": [
         "Generated from 9 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
-      ]
+      ],
+      "nativeDrawingRows": 936,
+      "referenceDrawingRows": 106
     },
     {
       "family": "FLANGE",
@@ -213,7 +217,9 @@
       "svgSupported": true,
       "notes": [
         "Generated from 10 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
-      ]
+      ],
+      "nativeDrawingRows": 898,
+      "referenceDrawingRows": 0
     },
     {
       "family": "FITTING",
@@ -299,7 +305,9 @@
       "svgSupported": true,
       "notes": [
         "Generated from 8 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
-      ]
+      ],
+      "nativeDrawingRows": 6165,
+      "referenceDrawingRows": 592
     },
     {
       "family": "GASKET",
@@ -351,7 +359,9 @@
       "svgSupported": true,
       "notes": [
         "Generated from 1 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
-      ]
+      ],
+      "nativeDrawingRows": 675,
+      "referenceDrawingRows": 0
     },
     {
       "family": "LINE_BLANK",
@@ -406,7 +416,9 @@
       "svgSupported": true,
       "notes": [
         "Generated from 2 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
-      ]
+      ],
+      "nativeDrawingRows": 442,
+      "referenceDrawingRows": 220
     },
     {
       "family": "SUPPORT",
@@ -450,7 +462,9 @@
       "svgSupported": false,
       "notes": [
         "Generated from 1 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
-      ]
+      ],
+      "nativeDrawingRows": 0,
+      "referenceDrawingRows": 0
     },
     {
       "family": "REDUCER",
@@ -506,7 +520,9 @@
       "svgSupported": true,
       "notes": [
         "Generated from 4 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
-      ]
+      ],
+      "nativeDrawingRows": 3208,
+      "referenceDrawingRows": 6
     },
     {
       "family": "OLET",
@@ -568,7 +584,9 @@
       "svgSupported": true,
       "notes": [
         "Generated from 5 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
-      ]
+      ],
+      "nativeDrawingRows": 169,
+      "referenceDrawingRows": 22
     }
   ]
 }

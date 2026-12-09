@@ -1,0 +1,162 @@
+{
+  "version": "PipeToolsSvgSlotBinding.v2",
+  "sourceCode": "Ftbw11",
+  "strategy": "populate-native-svg-text",
+  "coordinateSpace": "source-svg-viewBox",
+  "confidenceThreshold": 0.85,
+  "description": "Original DXF coordinate bindings; unverified facts remain in specification panel.",
+  "slots": {
+    "Stub Length": {
+      "semanticLabel": "Stub Length",
+      "displayLabel": "Stub Length",
+      "labelText": [
+        "Stub Length"
+      ],
+      "preferredValueKeys": [
+        "dimensions.overallLengthMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "L ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Stub Length"
+      ],
+      "target": {
+        "targetBox": [
+          873.54421875,
+          -347.81859375,
+          1016.45578125,
+          -300.18140625
+        ],
+        "valueAnchor": {
+          "x": 945,
+          "y": -324,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 24
+        },
+        "geometryBox": [
+          758,
+          -312,
+          1133,
+          -293
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    },
+    "Lap OD": {
+      "semanticLabel": "Lap OD",
+      "displayLabel": "Lap OD",
+      "labelText": [
+        "Lap OD"
+      ],
+      "preferredValueKeys": [
+        "dimensions.lapOdMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "Ø",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Lap OD"
+      ],
+      "target": {
+        "targetBox": [
+          534.54421875,
+          -717.81859375,
+          677.45578125,
+          -670.18140625
+        ],
+        "valueAnchor": {
+          "x": 606,
+          "y": -694,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 24
+        },
+        "geometryBox": [
+          596,
+          -898,
+          617,
+          -490
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    },
+    "End OD": {
+      "semanticLabel": "End OD",
+      "displayLabel": "End OD",
+      "labelText": [
+        "End OD"
+      ],
+      "preferredValueKeys": [
+        "dimensions.odMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "Ø",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "End OD"
+      ],
+      "target": {
+        "targetBox": [
+          1202.54421875,
+          -719.81859375,
+          1345.45578125,
+          -672.18140625
+        ],
+        "valueAnchor": {
+          "x": 1274,
+          "y": -696,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 24
+        },
+        "geometryBox": [
+          1264,
+          -813,
+          1283,
+          -575
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    },
+    "Lap Radius": {
+      "semanticLabel": "Lap Radius",
+      "displayLabel": "Lap Radius",
+      "labelText": [
+        "Lap Radius"
+      ],
+      "preferredValueKeys": [
+        "dimensions.lapRadiusMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "R ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Lap Radius"
+      ],
+      "target": {
+        "targetBox": [
+          808.54421875,
+          -921.81859375,
+          951.45578125,
+          -874.18140625
+        ],
+        "valueAnchor": {
+          "x": 880,
+          "y": -898,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 24
+        },
+        "geometryBox": [
+          790,
+          -880,
+          908,
+          -815
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    }
+  }
+}

@@ -2,6 +2,7 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { selectDxfSymbol } from '../js/svg/dxfManifestLookup.js';
 import { canonicalCatalogRows } from '../../src/db/runtimeCatalog.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -85,6 +86,8 @@ function materialRuntimeIndex(index = {}) {
         searchFields: item.searchFields ?? [],
         availableFilters: item.availableFilters ?? [],
         svgSupported: item.svgSupported,
+        nativeDrawingRows: item.nativeDrawingRows,
+        referenceDrawingRows: item.referenceDrawingRows,
       }))
       .sort((a, b) => String(a.family).localeCompare(String(b.family))),
   };
@@ -96,6 +99,7 @@ function stableStringify(value) {
 
 async function buildDbAndSearchIndexes() {
   const fileNames = (await readdir(NORMALIZED_DIR)).filter((name) => name.endsWith('.json')).sort();
+  const manifest = JSON.parse(await readFile(path.join(REPO_ROOT,'pipetools/symbols/dxf/dxf-symbol-manifest.json'),'utf8'));
   const families = [];
   const indexedFiles = new Set();
   const searchEntries = [];
@@ -107,6 +111,7 @@ async function buildDbAndSearchIndexes() {
     const runtimeFiles=config.family==='GASKET'&&files.includes('gaskets-expanded.json')?files.filter(name=>name!=='gaskets.json'):files;
     const packs = await Promise.all(runtimeFiles.map((name) => readPack(name)));
     const rows = canonicalCatalogRows(packs.flatMap((pack) => pack.rows));
+    const drawingRoutes=rows.map(row=>selectDxfSymbol(manifest,row));
     for (const row of rows) searchEntries.push(compactSearchEntry(config.family, row));
     const sources = new Set(rows.map(sourceOfRow).filter(Boolean));
     const repositoryPaths = runtimeFiles.map((name) => `data/normalized/${name}`);
@@ -130,6 +135,8 @@ async function buildDbAndSearchIndexes() {
       searchFields: config.searchFields,
       availableFilters: config.availableFilters,
       svgSupported: config.svgSupported,
+      nativeDrawingRows: drawingRoutes.filter(Boolean).length,
+      referenceDrawingRows: drawingRoutes.filter(symbol=>symbol?.referenceOnly).length,
       notes: [`Generated from ${packs.length} committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only.`],
     });
   }

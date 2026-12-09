@@ -29,7 +29,7 @@ test('CF01 reference reconciliation reproduces ten tables without overwriting ru
 });
 test('CF02 named forged extraction keeps raw ordinals, unavailable cells and no inferred pair',()=>{
  assert.deepEqual(buildNamedForgedPack(read),forged);assert.equal(forged.rows.length,120);assert.deepEqual(checkFacts(forged.rows),[477,3]);
- for(const r of forged.rows){assert.equal(selectDxfSymbol(manifest,r),null);assert.equal(r.smallNps,undefined);assert.equal(r.standard,undefined);}
+ for(const r of forged.rows){assert.equal(selectDxfSymbol(manifest,r)?.sourceCode,({SQUARE_HEAD_PLUG:'Ftsc9',HEX_HEAD_PLUG:'Ftsc10',ROUND_HEAD_PLUG:'Ftsc11',HEX_HEAD_BUSHING:'Ftsc12',FLUSH_BUSHING:'Ftsc13'})[r.subtype]);assert.equal(r.smallNps,undefined);assert.equal(r.standard,undefined);}
  const s=forged.rows.find(r=>r.subtype==='SQUARE_HEAD_PLUG'&&r.nps==='0+1/8'&&r.schedule==='3000');assert.equal(s.weights.weightKg.value,null);assert.equal(s.weights.weightKg.sourceCell,'0');
  const b=forged.rows.find(r=>r.subtype==='FLUSH_BUSHING');assert.deepEqual(Object.values(b.dimensions).map(f=>f.sourceColumnNumber),[3,4,5]);
 });
@@ -46,7 +46,7 @@ test('GF01 full and compact source identity query parity, no wrong construction 
  for(const [q,n] of [['SQUARE HEAD PLUG',24],['THREADED PLUG',72],['BUSHING',48],['BALL',302],['BALL 2" FL RF 300#',1],['BALL 2" BW 300#',1]]){
   const a=applySearchToRows(q,rows).rows,b=applySearchToRows(q,index).rows;assert.equal(a.length,n,q);assert.deepEqual(a.map(r=>r.id).sort(),b.map(r=>r.id).sort(),q);
  }
- for(const r of ball.rows){const s=selectDxfSymbol(manifest,r);assert.equal(s?.sourceCode??null,r.endType==='FLANGED'?'Vlfl3':null,r.id);}
+ for(const r of ball.rows){const s=selectDxfSymbol(manifest,r);assert.equal(s?.sourceCode??null,r.endType==='FLANGED'?'Vlfl3':'Vlbw3',r.id);}
 });
 test('GF02 active construction and short pattern dimensions remain separate',()=>{
  for(const r of ball.rows.map(normalizePipeSpecRow)){

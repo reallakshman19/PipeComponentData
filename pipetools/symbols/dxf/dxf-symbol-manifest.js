@@ -968,6 +968,478 @@ globalThis.DXF_SYMBOL_MANIFEST = {
       "notes": [
         "Original CAD body linework, not to scale for selected row. Unverified dimensions shown in DB panel only."
       ]
+    },
+    {
+      "id": "FITTING_RETURN_180_LR_BW",
+      "sourceCode": "Ftbw3",
+      "svg": "symbols/Ftbw3.svg",
+      "title": "BW long-radius 180° return",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "RETURN_180_LR",
+      "endType": "BW",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "RETURN_180_LR",
+        "endType": "BUTTWELD"
+      },
+      "sourceDxf": "ftbw3.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftbw/ftbw3.dxf",
+      "sourceBlob": "80d77ffad6f8a503f1aac5742f753d388a9e243a",
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "notes": [
+        "Original CAD profile, NTS. Strict source-bound dimensions only. Short and long stub patterns share original profile, not row lengths."
+      ]
+    },
+    {
+      "id": "FITTING_ELBOW_90_SR_BW",
+      "sourceCode": "Ftbw4",
+      "svg": "symbols/Ftbw4.svg",
+      "title": "BW short-radius 90° elbow",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "ELBOW_90_SR",
+      "endType": "BW",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "ELBOW_90_SR",
+        "endType": "BUTTWELD"
+      },
+      "sourceDxf": "ftbw4.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftbw/ftbw4.dxf",
+      "sourceBlob": "21c5b1b35f43e8a383ecaf47865761d00d50425e",
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "notes": [
+        "Original CAD profile, NTS. Strict source-bound dimensions only. Short and long stub patterns share original profile, not row lengths."
+      ]
+    },
+    {
+      "id": "FITTING_RETURN_180_SR_BW",
+      "sourceCode": "Ftbw5",
+      "svg": "symbols/Ftbw5.svg",
+      "title": "BW short-radius 180° return",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "RETURN_180_SR",
+      "endType": "BW",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "RETURN_180_SR",
+        "endType": "BUTTWELD"
+      },
+      "sourceDxf": "ftbw5.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftbw/ftbw5.dxf",
+      "sourceBlob": "9ff07ddae13ae2259eb22075b3af8785ad2450a8",
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "notes": [
+        "Original CAD profile, NTS. Strict source-bound dimensions only. Short and long stub patterns share original profile, not row lengths."
+      ]
+    },
+    {
+      "id": "FITTING_STUB_END_SHORT_BW",
+      "sourceCode": "Ftbw11",
+      "svg": "symbols/Ftbw11.svg",
+      "title": "BW short pattern stub end",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "STUB_END_SHORT",
+      "endType": "BW",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "STUB_END_SHORT",
+        "endType": "BUTTWELD"
+      },
+      "sourceDxf": "ftbw11.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftbw/ftbw11.dxf",
+      "sourceBlob": "dcb03be8979452b73103ef50679dddd397d22777",
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "notes": [
+        "Original CAD profile, NTS. Strict source-bound dimensions only. Short and long stub patterns share original profile, not row lengths."
+      ]
+    },
+    {
+      "id": "FITTING_STUB_END_LONG_BW",
+      "sourceCode": "Ftbw11Long",
+      "svg": "symbols/Ftbw11Long.svg",
+      "title": "BW long pattern stub end",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "STUB_END_LONG",
+      "endType": "BW",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "STUB_END_LONG",
+        "endType": "BUTTWELD"
+      },
+      "sourceDxf": "ftbw11.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftbw/ftbw11.dxf",
+      "sourceBlob": "dcb03be8979452b73103ef50679dddd397d22777",
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "notes": [
+        "Original CAD profile, NTS. Strict source-bound dimensions only. Short and long stub patterns share original profile, not row lengths."
+      ]
+    },
+    {
+      "id": "FITTING_SWAGE_NIPPLE_REFERENCE",
+      "sourceCode": "FswaReference",
+      "svg": "symbols/FswaReference.svg",
+      "title": "Swage nipple — original alternative constructions",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "SWAGE_NIPPLE",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "SWAGE_NIPPLE",
+        "source": "docs/Pipedata/Database/Fswa/Fswa1_Metric.csv"
+      },
+      "sourceDxf": "Fswa1.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Fswa/Fswa1.dxf",
+      "sourceBlob": "8a588e7dec3f18dbee53b0c653523917212f668f",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Fswa/Fswa1.dxf",
+          "blob": "8a588e7dec3f18dbee53b0c653523917212f668f"
+        },
+        {
+          "path": "docs/Pipedata/Database/Fswa/Fswa2.dxf",
+          "blob": "4e28664d1c130137d6356c918932105bdad04794"
+        }
+      ],
+      "quality": "DXF_DERIVED",
+      "referenceOnly": true,
+      "unresolvedConstruction": true,
+      "referenceReason": "Alternative source profiles; end connection and concentric/eccentric pattern not specified. DB dimensions apply to the selected source row, not a chosen drawing variant.",
+      "notes": [
+        "Original CAD profile NTS; no inferred construction or missing source fields."
+      ]
+    },
+    {
+      "id": "FITTING_NIPPLE_REFERENCE",
+      "sourceCode": "Fswa3",
+      "svg": "symbols/Fswa3.svg",
+      "title": "Nipple — original length alternatives",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "NIPPLE",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "NIPPLE",
+        "source": "docs/Pipedata/Database/Fswa/Fswa2_Metric.csv"
+      },
+      "sourceDxf": "Fswa3.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Fswa/Fswa3.dxf",
+      "sourceBlob": "c817280b9d0ec3cd503ca0ae55fddb70890ce5f4",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Fswa/Fswa3.dxf",
+          "blob": "c817280b9d0ec3cd503ca0ae55fddb70890ce5f4"
+        }
+      ],
+      "quality": "DXF_DERIVED",
+      "referenceOnly": true,
+      "unresolvedConstruction": true,
+      "referenceReason": "Original length alternatives; selected length and end construction are unspecified. Length options and mass per metre remain in DB specifications.",
+      "notes": [
+        "Original CAD profile NTS; no inferred construction or missing source fields."
+      ]
+    },
+    {
+      "id": "FITTING_SQUARE_HEAD_PLUG_THREADED",
+      "sourceCode": "Ftsc9",
+      "svg": "symbols/Ftsc9.svg",
+      "title": "Threaded square head plug",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "SQUARE_HEAD_PLUG",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "SQUARE_HEAD_PLUG",
+        "endType": "THREADED"
+      },
+      "sourceDxf": "Ftsc9.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftsc/Ftsc9.dxf",
+      "sourceBlob": "1c788410e93ddbe4da54c47fbd8c51123580e528",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Ftsc/Ftsc9.dxf",
+          "blob": "1c788410e93ddbe4da54c47fbd8c51123580e528"
+        }
+      ],
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "endType": "THREADED",
+      "notes": [
+        "Original CAD profile NTS; no inferred construction or missing source fields."
+      ]
+    },
+    {
+      "id": "FITTING_HEX_HEAD_PLUG_THREADED",
+      "sourceCode": "Ftsc10",
+      "svg": "symbols/Ftsc10.svg",
+      "title": "Threaded hex head plug",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "HEX_HEAD_PLUG",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "HEX_HEAD_PLUG",
+        "endType": "THREADED"
+      },
+      "sourceDxf": "Ftsc10.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftsc/Ftsc10.dxf",
+      "sourceBlob": "5260f99fe23350ccc695397e118c7924248177f6",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Ftsc/Ftsc10.dxf",
+          "blob": "5260f99fe23350ccc695397e118c7924248177f6"
+        }
+      ],
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "endType": "THREADED",
+      "notes": [
+        "Original CAD profile NTS; no inferred construction or missing source fields."
+      ]
+    },
+    {
+      "id": "FITTING_ROUND_HEAD_PLUG_THREADED",
+      "sourceCode": "Ftsc11",
+      "svg": "symbols/Ftsc11.svg",
+      "title": "Threaded round head plug",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "ROUND_HEAD_PLUG",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "ROUND_HEAD_PLUG",
+        "endType": "THREADED"
+      },
+      "sourceDxf": "Ftsc11.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftsc/Ftsc11.dxf",
+      "sourceBlob": "baff6bd28dfadc45a3f06613ead60bddfb8fdc9a",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Ftsc/Ftsc11.dxf",
+          "blob": "baff6bd28dfadc45a3f06613ead60bddfb8fdc9a"
+        }
+      ],
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "endType": "THREADED",
+      "notes": [
+        "Original CAD profile NTS; no inferred construction or missing source fields."
+      ]
+    },
+    {
+      "id": "FITTING_HEX_HEAD_BUSHING_THREADED",
+      "sourceCode": "Ftsc12",
+      "svg": "symbols/Ftsc12.svg",
+      "title": "Threaded hex head bushing",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "HEX_HEAD_BUSHING",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "HEX_HEAD_BUSHING",
+        "endType": "THREADED"
+      },
+      "sourceDxf": "Ftsc12.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftsc/Ftsc12.dxf",
+      "sourceBlob": "82930d433bf696d8d66b5c2925a52e35103f00c7",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Ftsc/Ftsc12.dxf",
+          "blob": "82930d433bf696d8d66b5c2925a52e35103f00c7"
+        }
+      ],
+      "quality": "DXF_DERIVED",
+      "referenceOnly": false,
+      "endType": "THREADED",
+      "notes": [
+        "Original CAD profile NTS; no inferred construction or missing source fields."
+      ]
+    },
+    {
+      "id": "FITTING_FLUSH_BUSHING_THREADED",
+      "sourceCode": "Ftsc13",
+      "svg": "symbols/Ftsc13.svg",
+      "title": "Threaded flush bushing — source reference",
+      "family": "FITTING",
+      "componentType": "FITTING",
+      "subtype": "FLUSH_BUSHING",
+      "dbLookup": {
+        "componentType": "FITTING",
+        "subtype": "FLUSH_BUSHING",
+        "endType": "THREADED"
+      },
+      "sourceDxf": "Ftsc13.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftsc/Ftsc13.dxf",
+      "sourceBlob": "5ffebf5f7d47ad9099f93ea620c96799ff3d93e2",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Ftsc/Ftsc13.dxf",
+          "blob": "5ffebf5f7d47ad9099f93ea620c96799ff3d93e2"
+        }
+      ],
+      "quality": "DXF_DERIVED",
+      "referenceOnly": true,
+      "endType": "THREADED",
+      "referenceReason": "Three source Thread Length columns have unresolved internal/external roles; retained separately in DB specifications. Mating size is not given.",
+      "notes": [
+        "Original CAD profile NTS; no inferred construction or missing source fields."
+      ]
+    },
+    {
+      "id": "LINE_BLANK_PADDLE_BLANK_REFERENCE",
+      "sourceCode": "Blnu2Blank",
+      "svg": "symbols/Blnu2Blank.svg",
+      "title": "Paddle blank — original blank/spacer reference sheet",
+      "family": "LINE_BLANK",
+      "componentType": "LINE_BLANK",
+      "subtype": "PADDLE_BLANK",
+      "dbLookup": {
+        "componentType": "LINE_BLANK",
+        "subtype": "PADDLE_BLANK"
+      },
+      "sourceDxf": "Blnu2.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Blnu/Blnu2.dxf",
+      "sourceBlob": "9436544f81cad827f2212c1e2bc510435c73351c",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Blnu/Blnu2.dxf",
+          "blob": "9436544f81cad827f2212c1e2bc510435c73351c"
+        }
+      ],
+      "quality": "DXF_DERIVED",
+      "referenceOnly": true,
+      "referenceReason": "Original shared blank/spacer profile sheet. Selected blank is the solid plate; the open spacer is an alternative, not a blank bore. Facing and plate OD are not established by this row.",
+      "notes": [
+        "Original source reference geometry, NTS; selected source facts remain in DB specifications."
+      ]
+    },
+    {
+      "id": "LINE_BLANK_PADDLE_SPACER_REFERENCE",
+      "sourceCode": "Blnu2Spacer",
+      "svg": "symbols/Blnu2Spacer.svg",
+      "title": "Paddle spacer — original blank/spacer reference sheet",
+      "family": "LINE_BLANK",
+      "componentType": "LINE_BLANK",
+      "subtype": "PADDLE_SPACER",
+      "dbLookup": {
+        "componentType": "LINE_BLANK",
+        "subtype": "PADDLE_SPACER"
+      },
+      "sourceDxf": "Blnu2.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Blnu/Blnu2.dxf",
+      "sourceBlob": "9436544f81cad827f2212c1e2bc510435c73351c",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Blnu/Blnu2.dxf",
+          "blob": "9436544f81cad827f2212c1e2bc510435c73351c"
+        }
+      ],
+      "quality": "DXF_DERIVED",
+      "referenceOnly": true,
+      "referenceReason": "Original shared blank/spacer profile sheet. Selected spacer is the open ring; the solid blank is an alternative. Source opening and spacing are reference dimensions; facing unspecified.",
+      "notes": [
+        "Original source reference geometry, NTS; selected source facts remain in DB specifications."
+      ]
+    },
+    {
+      "id": "VALVE_BALL_BUTTWELD_REFERENCE",
+      "sourceCode": "Vlbw3",
+      "svg": "symbols/Vlbw3.svg",
+      "title": "Buttweld ball valve — original source profile",
+      "family": "VALVE",
+      "componentType": "VALVE",
+      "subtype": "BALL",
+      "endType": "BUTTWELD",
+      "dbLookup": {
+        "componentType": "VALVE",
+        "valveType": "BALL",
+        "endType": "BUTTWELD"
+      },
+      "sourceDxf": "vlbw3.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Vlbw/vlbw3.dxf",
+      "sourceBlob": "5f49bd38c3f9eea5dad2b1d0f15fec53cb39f3ff",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Vlbw/vlbw3.dxf",
+          "blob": "5f49bd38c3f9eea5dad2b1d0f15fec53cb39f3ff"
+        }
+      ],
+      "quality": "DXF_DERIVED",
+      "referenceOnly": true,
+      "referenceReason": "Original buttweld ball valve profile. Long/short pattern and operator are not selected; connection-specific facts remain separate in DB specifications. Never borrow flanged length or alternative mass.",
+      "notes": [
+        "Original source reference geometry, NTS; selected source facts remain in DB specifications."
+      ]
+    },
+    {
+      "id": "OLET_LATROLET_REFERENCE",
+      "sourceCode": "Wbol3",
+      "svg": "symbols/Wbol3.svg",
+      "title": "Latrolet — original branch reference profile",
+      "family": "OLET",
+      "componentType": "OLET",
+      "subtype": "LATROLET",
+      "dbLookup": {
+        "componentType": "OLET",
+        "oletType": "LATROLET"
+      },
+      "sourceDxf": "wbol3.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Wbol/wbol3.dxf",
+      "sourceBlob": "4edd3361ac127c07c2e4e5dac0086650d8520d97",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Wbol/wbol3.dxf",
+          "blob": "4edd3361ac127c07c2e4e5dac0086650d8520d97"
+        }
+      ],
+      "quality": "DXF_DERIVED",
+      "referenceOnly": true,
+      "referenceReason": "Original angled branch profile. Source does not establish branch connection or governing standard. D/E and other source facts remain separate in DB specifications.",
+      "notes": [
+        "Original source reference geometry, NTS; selected source facts remain in DB specifications."
+      ]
+    },
+    {
+      "id": "REDUCER_UNKNOWN_REFERENCE",
+      "sourceCode": "FtbwReducerReference",
+      "svg": "symbols/FtbwReducerReference.svg",
+      "title": "Reducer — concentric and eccentric original alternatives",
+      "family": "REDUCER",
+      "componentType": "REDUCER",
+      "subtype": "UNKNOWN",
+      "dbLookup": {
+        "componentType": "REDUCER",
+        "reducerType": "UNKNOWN",
+        "source": "docs/Pipedata/Database/Ftbw/Reducers80.csv"
+      },
+      "sourceDxf": "ftbw9.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Ftbw/ftbw9.dxf",
+      "sourceBlob": "b2077fb5c28ae616d33ffbfdc4be06f2c0c8d1e4",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Ftbw/ftbw9.dxf",
+          "blob": "b2077fb5c28ae616d33ffbfdc4be06f2c0c8d1e4"
+        },
+        {
+          "path": "docs/Pipedata/Database/Ftbw/ftbw10.dxf",
+          "blob": "833018cf8295aa30e0251ee6db4c59531947add0"
+        }
+      ],
+      "quality": "DXF_DERIVED",
+      "referenceOnly": true,
+      "referenceReason": "Original concentric and eccentric reducer alternatives. Source matrix does not select either construction; no offset, wall or missing OD inferred.",
+      "notes": [
+        "Original source reference geometry, NTS; selected source facts remain in DB specifications."
+      ]
     }
   ]
 };

@@ -2,8 +2,8 @@
   "schema": "pipecomponentdata-dxf-symbol-audit/v1",
   "generatedAt": "2026-06-20",
   "convertedBatch": {
-    "totalSvgFiles": 43,
-    "mappedCount": 43,
+    "totalSvgFiles": 60,
+    "mappedCount": 60,
     "unmappedCount": 0,
     "unmappedSvgFiles": [],
     "missingSvgFiles": [],

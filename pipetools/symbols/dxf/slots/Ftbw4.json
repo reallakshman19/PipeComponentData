@@ -1,0 +1,86 @@
+{
+  "version": "PipeToolsSvgSlotBinding.v2",
+  "sourceCode": "Ftbw4",
+  "strategy": "populate-native-svg-text",
+  "coordinateSpace": "source-svg-viewBox",
+  "confidenceThreshold": 0.85,
+  "description": "Original DXF coordinate bindings; unverified facts remain in specification panel.",
+  "slots": {
+    "Center to End": {
+      "semanticLabel": "Center to End",
+      "displayLabel": "Center to End",
+      "labelText": [
+        "Center to End"
+      ],
+      "preferredValueKeys": [
+        "dimensions.centerToEndMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "C-E ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Center to End"
+      ],
+      "target": {
+        "targetBox": [
+          885.37703125,
+          -887.20765625,
+          994.62296875,
+          -850.79234375
+        ],
+        "valueAnchor": {
+          "x": 940,
+          "y": -869,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 18
+        },
+        "geometryBox": [
+          802,
+          -860,
+          1070,
+          -838
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    },
+    "Other Center to End": {
+      "semanticLabel": "Other Center to End",
+      "displayLabel": "Other Center to End",
+      "labelText": [
+        "Other Center to End"
+      ],
+      "preferredValueKeys": [
+        "dimensions.centerToEndMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Other Center to End"
+      ],
+      "target": {
+        "targetBox": [
+          505.37703124999996,
+          -487.20765625,
+          614.62296875,
+          -450.79234375
+        ],
+        "valueAnchor": {
+          "x": 560,
+          "y": -469,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 18
+        },
+        "geometryBox": [
+          550,
+          -597,
+          570,
+          -333
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    }
+  }
+}

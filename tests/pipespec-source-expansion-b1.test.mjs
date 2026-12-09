@@ -52,7 +52,13 @@ test('CF03: source geometry and mass not invented; unsupported drawing routes st
  assert.match(renderPipeSpecInspector(normalizePipeSpecRow(missing)),/39370/);
  for(const row of all){
   if(row.subtype==='ELBOLET')assert.equal(selectDxfSymbol(manifest,row)?.sourceCode,'Wbol2');
-  else assert.equal(selectDxfSymbol(manifest,row),null,row.id);
+  else if(['SWAGE_NIPPLE','NIPPLE'].includes(row.subtype)){
+   const symbol=selectDxfSymbol(manifest,row);assert.equal(symbol?.sourceCode,row.subtype==='SWAGE_NIPPLE'?'FswaReference':'Fswa3');assert.equal(symbol.referenceOnly,true);assert.equal(selectDxfSymbol(manifest,{...row,endType:'BUTTWELD'}),null);
+  }else {
+   const symbol=selectDxfSymbol(manifest,row);
+   assert.equal(symbol?.sourceCode,({PADDLE_BLANK:'Blnu2Blank',PADDLE_SPACER:'Blnu2Spacer',LATROLET:'Wbol3'})[row.subtype],row.id);
+   assert.equal(symbol.referenceOnly,true);
+  }
   if(row.subtype==='NIPPLE'){assert.equal(row.weights.weightKg,undefined);assert.equal(row.weights.weightKgPerM.unit,'kg/m');}
   if(row.subtype.startsWith('PADDLE_')){assert.equal(row.dimensions.outerDiaMm,undefined);assert.equal(row.dimensions.innerDiaMm,undefined);assert.equal(row.facing,undefined);}
  }

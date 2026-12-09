@@ -1,0 +1,124 @@
+{
+  "version": "PipeToolsSvgSlotBinding.v2",
+  "sourceCode": "Ftbw3",
+  "strategy": "populate-native-svg-text",
+  "coordinateSpace": "source-svg-viewBox",
+  "confidenceThreshold": 0.85,
+  "description": "Original DXF coordinate bindings; unverified facts remain in specification panel.",
+  "slots": {
+    "Center to End": {
+      "semanticLabel": "Center to End",
+      "displayLabel": "Center to End",
+      "labelText": [
+        "Center to End"
+      ],
+      "preferredValueKeys": [
+        "dimensions.centerToEndMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "C-E ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Center to End"
+      ],
+      "target": {
+        "targetBox": [
+          602.4505624999999,
+          -427.8498125,
+          805.5494375000001,
+          -360.1501875
+        ],
+        "valueAnchor": {
+          "x": 704,
+          "y": -394,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 34
+        },
+        "geometryBox": [
+          530,
+          -390,
+          1195,
+          -360
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    },
+    "Source Total": {
+      "semanticLabel": "Source Total",
+      "displayLabel": "Source Total",
+      "labelText": [
+        "Source Total"
+      ],
+      "preferredValueKeys": [
+        "dimensions.sourceTotalMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "Total ",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Source Total"
+      ],
+      "target": {
+        "targetBox": [
+          762.4505624999999,
+          -291.8498125,
+          965.5494375000001,
+          -224.1501875
+        ],
+        "valueAnchor": {
+          "x": 864,
+          "y": -258,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 34
+        },
+        "geometryBox": [
+          530,
+          -240,
+          1195,
+          -215
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    },
+    "Flat to Back": {
+      "semanticLabel": "Flat to Back",
+      "displayLabel": "Flat to Back",
+      "labelText": [
+        "Flat to Back"
+      ],
+      "preferredValueKeys": [
+        "dimensions.flatToBackMm"
+      ],
+      "strictValueKeys": true,
+      "displayPrefix": "",
+      "format": "mm",
+      "suppressOverlayLabels": [
+        "Flat to Back"
+      ],
+      "target": {
+        "targetBox": [
+          1266.4505625,
+          -705.8498125,
+          1469.5494375,
+          -638.1501875
+        ],
+        "valueAnchor": {
+          "x": 1368,
+          "y": -672,
+          "textAnchor": "middle",
+          "dominantBaseline": "central",
+          "fontSize": 34
+        },
+        "geometryBox": [
+          1350,
+          -905,
+          1389,
+          -440
+        ],
+        "hideGeometryWhenMissing": true
+      }
+    }
+  }
+}

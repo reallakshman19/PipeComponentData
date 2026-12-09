@@ -17,7 +17,7 @@ const n=x=>Number(x.toFixed(5));
 const inside=(p,b)=>p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3];
 export function convertSourceDrawing(text,spec){
  const {lines,ignored}=parseSourceLines(text);
- if(Object.keys(ignored).some(k=>!['VIEWPORT','paperSpace'].includes(k)))throw Error('Unsupported source entity: '+JSON.stringify(ignored));
+ if(Object.keys(ignored).some(k=>!['VIEWPORT','paperSpace',...(spec.ignoreEntityTypes||[])].includes(k)))throw Error('Unsupported source entity: '+JSON.stringify(ignored));
  const body=lines.filter(l=>[7,4].includes(l.color));
  if(!body.length)throw Error('No source body lines');
  const dims=(spec.dimensions||[]).map(d=>{

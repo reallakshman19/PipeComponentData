@@ -118,6 +118,7 @@ function metaNode(result, mode = 'inline') {
   const meta = document.createElement('div');
   meta.className = 'source-svg-meta';
   meta.textContent = `DXF ${result.sourceCode} · ${result.symbol.family} · ${result.symbol.subtype || '—'} · ${mode}`;
+  if(result.symbol.referenceReason){meta.title=result.symbol.referenceReason;meta.append(' · source alternatives / see DB specs');}
   if (result.svgUrl) {
     const link = document.createElement('a');
     link.href = result.svgUrl; link.target = '_blank'; link.rel = 'noopener noreferrer';

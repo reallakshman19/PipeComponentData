@@ -106,7 +106,7 @@ function fitting(row) {
   return {
     ...common(row),
     componentType: 'FITTING',
-    subtype: FITTINGS.has(type) ? type : 'UNKNOWN_FITTING',
+    subtype: type || 'UNKNOWN_FITTING',
     schedule: txt(row, '', 'schedule').replace(/^Sch\s*/i, ''),
     odMm: n(row, 'odMm', 'dimensions.odMm'),
     ctrToEndMm: n(row, 'ctrToEndMm', 'centerToEndMm', 'dimensions.centerToEndMm'),
