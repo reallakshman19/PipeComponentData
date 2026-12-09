@@ -2,15 +2,8 @@
 // Explicit project contract: nodes {id,xyz,load?,supports?}; members {id,a,b,section,arc?,q?,thermalStrain?,rigid?}.
 // Loads are global N/Nmm; q is global N/mm; support values mm/rad, stiffness N/mm or Nmm/rad.
 // Omitted load terms mean no such load applied, not a resolved physical material or mass property.
-const add=(a,b)=>a.map((v,i)=>v+b[i]);
-const sub=(a,b)=>a.map((v,i)=>v-b[i]);
-const scale=(a,s)=>a.map(v=>v*s);
-const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
-const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-const norm=a=>Math.hypot(...a);
-const zeros=n=>Array(n).fill(0);
-const matrix=(m,n)=>Array.from({length:m},()=>zeros(n));
-const finite=(x,n)=>Array.isArray(x)&&x.length===n&&x.every(Number.isFinite);
+import {add,sub,scale,dot,cross,norm,zeros,matrix,finite} from './vector.js';
+import {physicalPath,physicalSection,sectionWrench,complianceDot,distributedWrench} from './physicalMember.js';
 const AXES=["x","y","z","rx","ry","rz"];
 const G=[[0.09501250983763744,0.1894506104550685],[0.2816035507792589,0.1826034150449236],[0.4580167776572274,0.16915651939500254],[0.6178762444026438,0.14959598881657674],[0.755404408355003,0.12462897125553388],[0.8656312023878318,0.09515851168249279],[0.9445750230732326,0.06225352393864789],[0.9894009349916499,0.027152459411754096]];
 function quadrature(L,fn){for(const [x,w] of G)for(const sign of [-1,1])fn(L*(1+sign*x)/2,L*w/2);}
@@ -49,61 +42,6 @@ function solvePositive(A,b,tol){
  return x.map((v,i)=>v/D[i]);
 }
 
-function physicalPath(member,a,b,tol){
- if(member.arc){
-  const {center,normal,sweepRad}=member.arc;
-  if(!finite(center,3)||!finite(normal,3)||!Number.isFinite(sweepRad)||Math.abs(sweepRad)<=tol||Math.abs(sweepRad)>2*Math.PI+tol)throw Error(member.id+": invalid arc");
-  const radial=sub(a,center),R=norm(radial),nn=norm(normal);
-  if(R<=0||nn<=0)throw Error(member.id+": zero radius or normal");
-  const u=scale(radial,1/R),n=scale(normal,1/nn),v=cross(n,u),sign=Math.sign(sweepRad),L=R*Math.abs(sweepRad);
-  if(Math.abs(dot(u,n))>tol*10)throw Error(member.id+": arc radius not perpendicular to normal");
-  function point(s){const t=sign*s/R;return scale(add(scale(u,Math.cos(t)-1),scale(v,Math.sin(t))),R);}
-  function tangent(s){const t=sign*s/R;return scale(add(scale(u,-Math.sin(t)),scale(v,Math.cos(t))),sign);}
-  function integral(s){const t=sign*s/R;return sub(scale(add(scale(u,Math.sin(t)),scale(v,1-Math.cos(t))),sign*R*R),scale(radial,s));}
-  if(norm(sub(point(L),sub(b,a)))>tol*Math.max(1,L)*10)throw Error(member.id+": arc endpoint mismatch");
-  return {L,point,tangent,integral};
- }
- const delta=sub(b,a),L=norm(delta);
- if(!(L>0))throw Error(member.id+": zero length");
- const t=scale(delta,1/L);
- return {L,point:s=>scale(t,s),tangent:()=>t,integral:s=>scale(t,s*s/2)};
-}
-
-function physicalSection(member,t){
- const p=member.section;
- if(!p||!Number.isFinite(p.E)||p.E<=0||!Number.isFinite(p.G)||p.G<=0)throw Error(member.id+": explicit positive E and G required");
- let A,I,J,OD;
- if(p.end){
-  if(![p.OD,p.wall,p.end.OD,p.end.wall].every(Number.isFinite))throw Error(member.id+": taper endpoint OD and wall required");
-  OD=p.OD+(p.end.OD-p.OD)*t;
-  const wall=p.wall+(p.end.wall-p.wall)*t,ID=OD-2*wall;
-  if(!(OD>0&&wall>0&&ID>=0))throw Error(member.id+": invalid taper section");
-  A=Math.PI*(OD**2-ID**2)/4;I=Math.PI*(OD**4-ID**4)/64;J=2*I;
- }else if([p.OD,p.wall].every(Number.isFinite)){
-  OD=p.OD;const ID=OD-2*p.wall;
-  if(!(OD>0&&p.wall>0&&ID>=0))throw Error(member.id+": invalid circular section");
-  A=Math.PI*(OD**2-ID**2)/4;I=Math.PI*(OD**4-ID**4)/64;J=2*I;
- }else{({A,I,J,OD}=p);}
- if(![A,I,J].every(v=>Number.isFinite(v)&&v>0))throw Error(member.id+": explicit positive A, I, J required");
- if(OD!==undefined&&!(Number.isFinite(OD)&&OD>0))throw Error(member.id+": invalid OD");
- const k=member.bendFlexibility??1;
- if(!Number.isFinite(k)||k<=0)throw Error(member.id+": invalid bend flexibility");
- return {EA:p.E*A,EI:p.E*I/k,GJ:p.G*J,A,I,J,OD};
-}
-
-function sectionWrench(path,q,a,w,s){
- const p=path.point(s),F=sub(w.slice(0,3),scale(q,s));
- const ml=cross(sub(path.integral(s),scale(p,s)),q);
- const M=sub(sub(w.slice(3),cross(p,w.slice(0,3))),ml);
- return [...F,...M];
-}
-
-function complianceDot(a,b,t,c){
- const n1=dot(a.slice(0,3),t),n2=dot(b.slice(0,3),t),
- t1=dot(a.slice(3),t),t2=dot(b.slice(3),t);
- return n1*n2/c.EA+(dot(a.slice(3),b.slice(3))-t1*t2)/c.EI+t1*t2/c.GJ;
-}
-
 function compileProject(project,tol){
  if(project.units!=="N-mm-MPa")throw Error("Explicit units N-mm-MPa required");
  if(!Array.isArray(project.nodes)||!project.nodes.length||!Array.isArray(project.members)||!project.members.length)throw Error("Nodes and physical members required");
@@ -116,7 +54,10 @@ function compileProject(project,tol){
   if(!finite(q,3)||!Number.isFinite(strain))throw Error(m.id+": invalid load or thermal strain");
   if(m.rigid===true&&strain!==0)throw Error(m.id+": rigid member thermal strain unsupported");
   if(m.rigid!==true){physicalSection(m,0);physicalSection(m,1);}
-  return {m,i,ai,bi,a,b,path,q,strain};
+  const points=m.pointLoads??[],variation=m.qVariation;
+  if(!Array.isArray(points)||points.some(l=>!Number.isFinite(l.stationMm)||l.stationMm<0||l.stationMm>path.L||!finite(l.forceN,3)||!finite(l.momentNmm,3)))throw Error(m.id+': invalid physical point load');
+  if(variation&&(!Array.isArray(variation)||variation.length!==3||variation.some(v=>!finite(v,2))||m.arc))throw Error(m.id+': invalid straight distributed variation');
+  return {m,i,ai,bi,a,b,path,q,strain,points,variation};
  });
  const Lref=Math.max(1,...members.map(m=>m.path.L)),supports=[];
  for(let i=0;i<nodes.length;i++)for(const [axis,s] of Object.entries(nodes[i].supports??{})){
@@ -132,10 +73,11 @@ function equilibrium(c){
  const factor=i=>i<3?1:Lref;
  nodes.forEach((node,i)=>{(node.load??zeros(6)).forEach((v,j)=>d[i*6+j]=-v/factor(j));});
  for(const el of members){
-  const {i,ai,bi,a,b,q,path}=el,col=6*i;
+  const {i,ai,bi,a,b,q,path,points,variation}=el,col=6*i;
   for(let j=0;j<6;j++){B[6*ai+j][col+j]=1;B[6*bi+j][col+j]=-1;}
   for(let j=0;j<3;j++){const e=zeros(3);e[j]=1;const m=cross(sub(b,a),e);for(let k=0;k<3;k++)B[6*bi+3+k][col+j]=m[k]/Lref;}
-  const Q=scale(q,path.L),M=cross(sub(path.integral(path.L),scale(sub(b,a),path.L)),q);
+  const end=path.point(path.L),w=distributedWrench(path,q,variation,path.L,end);let Q=w.slice(0,3),M=w.slice(3);
+  for(const l of points){Q=add(Q,l.forceN);M=add(M,add(l.momentNmm,cross(sub(path.point(l.stationMm),end),l.forceN)));}
   [...Q,...M].forEach((v,j)=>d[6*bi+j]-=v/factor(j));
  }
  supports.forEach((s,j)=>B[s.i*6+s.d][members.length*6+j]=1);
@@ -148,10 +90,11 @@ function complementary(c,part,basis,gradientOnly=false){
  const k=basis.length,H=gradientOnly?null:matrix(k,k),g=zeros(k);
  for(const el of c.members){
   if(el.m.rigid===true)continue;
-  const {i,a,path,q,strain,m}=el;
+  const {i,a,path,q,strain,m,points,variation}=el;
   const wp=wrenchFrom(part,i,c.Lref),wb=basis.map(v=>wrenchFrom(v,i,c.Lref));
-  quadrature(path.L,(s,w)=>{
-   const t=path.tangent(s),prop=physicalSection(m,s/path.L),p=sectionWrench(path,q,a,wp,s);
+  const cuts=[...new Set([0,path.L,...points.map(p=>p.stationMm)])].sort((a,b)=>a-b);
+  for(let cut=1;cut<cuts.length;cut++)quadrature(cuts[cut]-cuts[cut-1],(x,w)=>{const s=x+cuts[cut-1];
+   const t=path.tangent(s),prop=physicalSection(m,s/path.L),p=sectionWrench(path,q,a,wp,s,points,variation);
    const z=wb.map(v=>sectionWrench(path,[0,0,0],a,v,s));
    for(let j=0;j<k;j++){
     g[j]+=w*(complianceDot(z[j],p,t,prop)+strain*dot(z[j].slice(0,3),t));
@@ -183,13 +126,13 @@ export function solveFlexibility(project,options={}){
   const grad=complementary(c,x,pivotBasis,true).g,u=zeros(B.length);
   for(let j=0;j<u.length;j++)for(let i=0;i<e.piv.length;i++)u[j]-=e.T[i][j]*grad[i];
   const nodeResults=Object.create(null),memberResults=Object.create(null);
-  c.nodes.forEach((n,i)=>{nodeResults[n.id]={displacement:u.slice(6*i,6*i+3),rotation:scale(u.slice(6*i+3,6*i+6),1/c.Lref),reaction:zeros(6)};});
+  c.nodes.forEach((n,i)=>{nodeResults[n.id]={pointMm:n.xyz,displacement:u.slice(6*i,6*i+3),rotation:scale(u.slice(6*i+3,6*i+6),1/c.Lref),reaction:zeros(6)};});
   c.supports.forEach((s,j)=>{nodeResults[s.id].reaction[s.d]=x[c.members.length*6+j]*(s.d<3?1:c.Lref);});
   for(const el of c.members){
-   const {m,i,path,q,a}=el,w=wrenchFrom(x,i,c.Lref),stations=[0,path.L/2,path.L].map(s=>{
-    const v=sectionWrench(path,q,a,w,s),t=path.tangent(s),axial=dot(v.slice(0,3),t),torsion=dot(v.slice(3),t),bending=norm(sub(v.slice(3),scale(t,torsion))),prop=m.rigid===true?null:physicalSection(m,s/path.L);
-    return {stationMm:s,forceN:v.slice(0,3),momentNmm:v.slice(3),axialN:axial,torsionNmm:torsion,bendingNmm:bending,nominalAxialMPa:prop?axial/prop.A:null,nominalBendingMPa:prop?.OD?bending*prop.OD/(2*prop.I):null};
-   });
+   const {m,i,path,q,a,points,variation}=el,w=wrenchFrom(x,i,c.Lref),positions=[...new Set([0,path.L/2,path.L,...points.map(p=>p.stationMm)])].sort((a,b)=>a-b),stations=positions.flatMap(s=>(points.some(p=>p.stationMm===s)?['LEFT','RIGHT']:['RIGHT']).map(side=>{
+    const v=sectionWrench(path,q,a,w,s,points,variation,side),t=path.tangent(s),axial=dot(v.slice(0,3),t),torsion=dot(v.slice(3),t),bending=norm(sub(v.slice(3),scale(t,torsion))),prop=m.rigid===true?null:physicalSection(m,s/path.L);
+    return {stationMm:s,side,forceN:v.slice(0,3),momentNmm:v.slice(3),axialN:axial,torsionNmm:torsion,bendingNmm:bending,nominalAxialMPa:prop?axial/prop.A:null,nominalBendingMPa:prop?.OD?bending*prop.OD/(2*prop.I):null};
+   }));
    memberResults[m.id]={lengthMm:path.L,stations};
    if(m.arc&&!Number.isFinite(m.bendFlexibility))warnings.push(m.id+": geometric bend only; no sourced flexibility factor");
   }
