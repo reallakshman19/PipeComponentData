@@ -7,16 +7,16 @@
 | PR | #31 (draft) |
 | Branch | feat/ued-r02-common-engineering |
 | Base commit | 6e9de9e3e7330028288466fd85c1d2057c077a03 |
-| Current HEAD | 2e9b3c4 + E2 manufacturer-reference candidate |
+| Current HEAD | E2-R1 source extension candidate (this commit) |
 | PR status | IN_PROGRESS |
-| Current stage | 9 — R02-E2 material source expansion |
-| Last completed stage | 8 — E1 native validated; D paired browser validated |
+| Current stage | 10 — E2-R1 source extension |
+| Last completed stage | 9 — E2 exact 963917b, 482/482, 4/4 workflows |
 | Engineering | B/C integrated, D active-render implementation, E1 exact material-source registry wired to both kernels |
-| Validation | ea03b0c 435/435 engineering incl 22/22 E1; 232/232 DB; D and E1 browser pending |
+| Validation | Baseline 482/482; candidate CI pending |
 | Current blocker | None; advisory D paired baseline timeout and source-grade expansion not yet validated |
-| Exact next action | Check actual D paired benchmark on ea03b0c; E2 independently sourced grade data |
+| Exact next action | Verify R2 source extensions; then cold-range source and cross-consumer integration |
 ### Handover in 60 seconds
-PR31 remains draft. B1/B2/C1/C2 real engineering/Chromium verified at 3ca0c02 (410/410 native, 36/36 execution matrix, 6/6 lifecycle, 3/3 additional consumer UI); prior DB regression resolved. D candidate 1b1989b all 4 workflows, 413/413 native, E08 worker restart PASS both widths, but new paired D diagnostic timed out awaiting baseline export. D is implemented, performance targets unproved. E1 production ea03b0c now 435/435 engineering including all 22 E1 native tests, 44 isolated production source/interpolation assertions, actual two-kernel thermal/gravity analytical test. Original material table values unchanged: 69 rows/2725 cells, 1566 numeric,1159 null. Exact source registry import in Network Properties, source E/G/nu/density/expansion wired in shared common member/mass resolver. Strength/allowable stored, not yet used in code stress. No new authenticated grade numerical data. Full shared DB screen, other-consumer registry editing, immutable project snapshots and source acquisition still unfinished. Highest risk: claiming source-grade compliance before authentic source verification and applicability. Next inspect D paired actual logs and E2 source acquisition. No merge or nonlinear work.
+PR31 draft. Baseline 963917b verified 482/482 and 4/4 CI. Stage 10 extends nine existing source sheets with versioned R2 records; saved R1 records unchanged. No expansion below 30°C sourced; no guessed strain. Sanicro 625 OD/wall applicability; duplex prolonged-temperature advisory. Candidate CI pending. Generic 13 identities, code allowables and common consumer registry remain. No merge or nonlinear work.
 ## 1. Mission and Engineering Intent
 Unify section, material, elastic, thermal and mass basis before numerical assembly; retain independent solver mathematics and known physical loads. Preserve source component identity, explicit overrides, missing data warnings and old records. Do not fabricate grade values, replace kernel, introduce qualification gates or duplicate a material database. B1 common physical property boundary; B2 automatic shared fitting rule; C common method/execution; D UI; E sourced data; F integrated verification. Owner roadmap: https://docs.google.com/document/d/1802IgNm8MbNf6uQR9Ah2Q29txeMP4iJtfb4yxD3gfdI/edit
 ## 2. Mission Status
@@ -85,3 +85,6 @@ Stage 8 actual native evidence: ea03b0cc453fd22dca4f18f9f4ef2bdccdffc6ae, https:
 Stage 9: actual D production ea03b0c Windows job 148399132825 R02_D_RENDER PASS 60 baseline +60 candidate, 3 off-page checks, no horizontal overflow. p95 295.5→112.5ms overall, 311.9→161.8ms 1000-member; 1000 member Results 4048→235 rows, 36336→10554 DOM elements. 100ms target not met. E2 adds opt-in manufacturer reference collection 10 exact product/condition records across 9 public Alleima seamless tube/pipe datasheets, 24 requested candidate coverage register (11 related manufacturer references, 13 source pending). 7 E and expansion curves, 8 expansion records, 10 nominal densities, 8 room-temperature proof/UTS pairs (6 stainless/duplex +2 625 conditions). No generic ASTM identities automatically substituted, no new code allowables, no sourced G/nu; explicit project nu remains editable. Source metric conversion and no extrapolation, scalar nominal density trace separate from temperature curve, single temperature point exact only; source min strength wall restriction. Manufacturer records are not certified ASTM grade data. UI add collection without overwriting conflicts, select exact identity from datalist. 46 native tests registered (35 temperature +7 actual two-kernel +4 coverage/conditions/negative). Actual CI pending. No merge or nonlinear. E2 generic grade coverage and central cross-workspace management incomplete.
 
 Stage 9 source applicability follow-up: 3R60 actual web datasheet updated 2025-09-30 (not 2025-05-09); corrected source record/identity. Manufacturer collection explicitly scoped to PIPE and verified max 260 mm OD for seven stainless/duplex products; actual solver context checked for both constitutive and mass, no source automatic substitution on fittings. Explicit guidance warning. 47 native tests registered. Public manufacturer source data not generic ASTM compliance, no source G/nu or allowable. CI pending.
+
+## Stage 10 — E2-R1 source reconciliation
+Intent recorded before implementation: source-first, preserve saved identities, no fabricated properties. ISS-010 truncated source curves: implemented. ISS-011 missing 625 size applicability: implemented. RISK-010 cold expansion below 30°C unavailable: retain warning, seek source. RISK-011 duplex prolonged exposure service advisory. IMP-010 common consumers and code authority pending. Nine actual public sheets inspected. New regression cases authored; CI not yet verified. No merge.

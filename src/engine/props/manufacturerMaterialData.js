@@ -20,7 +20,7 @@ function density(sourceId,value){return {sourceId,unit:'kg/m3',locator:'Physical
 function material(slug,trade,grade,edition,condition,properties){
  return {id:'ALLEIMA|'+trade+'|SEAMLESS|'+condition+'|'+edition,specification:'Alleima '+trade+' product datasheet',specificationEdition:edition,grade,productForm:'SEAMLESS TUBE AND PIPE',condition,manufacturer:'Alleima',applicability:{memberTypes:['PIPE'],...(slug.startsWith('alleima-')||slug.startsWith('saf-')?{maxOdMm:260}:{})},properties};
 }
-export function manufacturerMaterialRegistry(){
+export function legacyManufacturerMaterialRegistry(){
  const sources=[],materials=[];
  for(const [slug,trade,grade,edition,rho,elastic,alpha,yieldMin,utsMin,wall] of rows){
   const s=source(slug,trade,edition);sources.push(s);
@@ -36,6 +36,43 @@ export function manufacturerMaterialRegistry(){
  const s41=source('sanicro-41','Sanicro 41','2025-05-09');sources.push(s41);
  materials.push(material('sanicro-41','Sanicro 41','N08825',s41.edition,'DATASHEET_SUPPLY_CONDITION',{density:density(s41.id,8100),expansion:point(s41.id,'strain','Physical properties — mean linear coefficient from 30°C, converted to total strain',[[86,0],[212,14.2e-6*70],[392,14.6e-6*170],[572,14.9e-6*270]],{referenceTemperatureF:86,valueBasis:'MEAN_COEFFICIENT_CONVERTED_TO_STRAIN'})}));
  return {schema:ENGINEERING_DATA_SCHEMA,revision:'alleima-seamless-reference-2026-12-09-r1',sources,materials};
+}
+// R2 is additive: saved R1 identities and values are never overwritten.
+const extensions=[
+ [[172,165],[18,18.5,18.5,19],[190,165,150,140,130,125,120,115,110,105,100]],
+ [[172,165],[18,18,18.5,18.5],[200,180,165,150,140,135,130,125,120,120,115,110]],
+ [[172,165],[18,18.5,18.5,19],[195,180,170,160,150,140,135,130,130,125,125,120]],
+ [[172,165],[18,18.5,18.5,19,19.5,19.5,20],[195,175,165,155,147,139,133,129,126,124,118,null]],
+ [[],[14.5],[415,360,335,310,295,280]],
+ [[],[14.5],[415,360,335,310,295,280]],
+ [[],[14.5],[530,480,445,420,405,395]]
+];
+export function manufacturerMaterialRegistry(){
+ const registry=legacyManufacturerMaterialRegistry();
+ registry.revision='alleima-seamless-reference-2026-12-09-r2';
+ for(const [i,m] of registry.materials.entries()){
+  m.id+='|R2';m.dataRevision='R2';const p=m.properties;
+  if(i<7){
+   const [elastic,alpha,proof]=extensions[i];
+   p.elasticModulus.points.push(...elastic.map((v,j)=>[temp(400+100*j),v*1000]));
+   p.elasticModulus.locator='Physical properties — metric elastic modulus table';
+   p.expansion.points.push(...alpha.map((v,j)=>{const t=400+100*j;return [temp(t),v*1e-6*(t-30)];}));
+   p.expansion.locator='Physical properties — metric mean expansion from 30°C, converted to strain';
+   if(i===2){
+    p.yieldStrength=point(p.density.sourceId,'MPa','Mechanical properties — 0.2% minimum proof strength',[[68,210]],{valueBasis:'MANUFACTURER_MINIMUM'});
+    p.ultimateStrength=point(p.density.sourceId,'MPa','Mechanical properties — 20°C tensile lower bound',[[68,515]],{valueBasis:'MANUFACTURER_MINIMUM'});
+   }
+   p.yieldStrength.points.push(...proof.map((v,j)=>[temp(50+50*j),v]));
+   p.yieldStrength.locator='Mechanical properties — metric ambient and elevated 0.2% proof strength minima';
+   if(i>=4)m.serviceAdvisory={aboveF:temp(i===6?250:280),message:'Manufacturer cautions about prolonged exposure and impact-strength reduction; property availability is not service approval.'};
+  }else if(i===7||i===8){
+   Object.assign(m.applicability,{minOdMm:6,maxOdMm:42,wallRangeMm:[.89,5]});
+  }else{
+   p.expansion.points.push([temp(400),15.1e-6*370],[temp(500),15.3e-6*470]);
+   // Hot/cold finished strengths differ; ambiguous condition stays unassigned.
+  }
+ }
+ return registry;
 }
 // Requested generic candidate identities remain a coverage register, not selectable fake values.
 export const materialExpansionCoverage=[

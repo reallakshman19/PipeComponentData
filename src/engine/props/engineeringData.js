@@ -10,6 +10,16 @@ export function repositoryInventory(){
  });
  return {tables,rowCount:tables.reduce((n,t)=>n+t.rows.length,0),cellCount:tables.reduce((n,t)=>n+t.cellCount,0),numeric:tables.reduce((n,t)=>n+t.numeric,0),nulls:tables.reduce((n,t)=>n+t.nulls,0)};
 }
+function applicabilityIssues(a){
+ if(a==null)return [];
+ if(typeof a!=='object'||Array.isArray(a))return ['Invalid material applicability'];
+ const issues=[];
+ if(a.memberTypes!=null&&(!Array.isArray(a.memberTypes)||!a.memberTypes.length||!a.memberTypes.every(text)))issues.push('Invalid member types');
+ for(const k of ['minOdMm','maxOdMm'])if(a[k]!=null&&(!finite(a[k])||a[k]<=0))issues.push('Invalid '+k);
+ if(a.minOdMm!=null&&a.maxOdMm!=null&&a.minOdMm>a.maxOdMm)issues.push('Invalid OD range');
+ if(a.wallRangeMm!=null&&(!Array.isArray(a.wallRangeMm)||a.wallRangeMm.length!==2||!a.wallRangeMm.every(finite)||a.wallRangeMm[0]<0||a.wallRangeMm[1]<a.wallRangeMm[0]))issues.push('Invalid applicability wall range');
+ return issues;
+}
 const validValue=(name,v)=>v===null||finite(v)&&(name==='expansion'||name==='poisson'&&v>-1&&v<.5||name!=='poisson'&&v>0);
 function propertyIssues(p,name,sources){
  const issues=[];
@@ -31,6 +41,7 @@ export function validateEngineeringData(data){
  for(const s of data.sources){if(!text(s?.id)||sources.has(s.id)||!text(s.title)||!text(s.edition)||!text(s.reference)||!['USER_AUTHORIZED','PUBLIC_SOURCE','REPOSITORY_UNRECONCILED'].includes(s.accessBasis)){issues.push('Invalid or duplicate source '+String(s?.id));continue;}sources.set(s.id,s);}
  for(const m of data.materials){
   if(!text(m?.id)||ids.has(m.id)||!text(m.specification)||!text(m.grade)||!text(m.productForm)||!text(m.condition)||!text(m.specificationEdition)){issues.push('Incomplete or duplicate exact identity '+String(m?.id));continue;}ids.add(m.id);
+  for(const issue of applicabilityIssues(m.applicability))issues.push(m.id+': '+issue);
   if(!m.properties||typeof m.properties!=='object'||Array.isArray(m.properties)){issues.push(m.id+': properties object required');continue;}
   for(const [name,p] of Object.entries(m.properties))for(const issue of propertyIssues(p,name,sources))issues.push(m.id+' / '+name+': '+issue);
  }
@@ -54,7 +65,8 @@ export function materialSourceRecord(data,id){
 }
 export function resolveSourceProperty(data,id,name,temperatureF,wallMm,memberContext){
  const m=materialSourceRecord(data,id),p=m?.properties?.[name];if(!p)return null;
- if(memberContext&&m.applicability){const a=m.applicability;if(a.memberTypes&&!a.memberTypes.includes(String(memberContext.type??'').toUpperCase()))return null;if(a.maxOdMm!=null&&(!finite(memberContext.odMm)||memberContext.odMm>a.maxOdMm))return null;}
+ if(applicabilityIssues(m.applicability).length)return null;
+ if(memberContext&&m.applicability){const a=m.applicability;if(a.memberTypes&&!a.memberTypes.includes(String(memberContext.type??'').toUpperCase()))return null;if(a.maxOdMm!=null&&(!finite(memberContext.odMm)||memberContext.odMm>a.maxOdMm))return null;if(a.minOdMm!=null&&(!finite(memberContext.odMm)||memberContext.odMm<a.minOdMm))return null;if(a.wallRangeMm&&(!finite(wallMm)||wallMm<a.wallRangeMm[0]||wallMm>a.wallRangeMm[1]))return null;}
  const sources=new Map();for(const s of data.sources){if(!text(s?.id)||sources.has(s.id)||!text(s.title)||!text(s.edition)||!text(s.reference)||!['USER_AUTHORIZED','PUBLIC_SOURCE','REPOSITORY_UNRECONCILED'].includes(s.accessBasis))return null;sources.set(s.id,s);}
  if(propertyIssues(p,name,sources).length)return null;
  if(p.wallRangeMm&&(!finite(wallMm)||wallMm<p.wallRangeMm[0]||wallMm>p.wallRangeMm[1]))return null;
