@@ -1,6 +1,7 @@
 import {createStaticSolveCache} from './solveCache.js';
 import {renderStressProjectPanel,bindStressProjectPanel} from './stressProjectUI.js';
 import {cancelStressCalculation} from './stressWorkerClient.js';
+import {rackPhysicalEditorView} from './rackPhysicalEditor.js';
 import {captureRackPhysicalRoute} from '../../../src/engine/rack/physicalRoute.js';
 import {renderPortableProject,bindPortableProject} from './portableProjectUI.js';
 import {createBackgroundSolveCache} from './backgroundSolveCache.js';
@@ -48,6 +49,7 @@ export function renderNetwork3dStrip(host, state, actions) {
   const n3 = state.network3d || { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d' };
   const sdLines = state.sectionDesigner?.lines || [];
   const selId = state.sectionDesigner?.selectedLineId || '';
+  const actual=sdLines.find(l=>l.id===selId)?.physicalRoute;
   host.innerHTML = `<section class="strip"><div class="strip-title">3D Stress &amp; Network</div><div class="segment-row">
     <label>Geometry Source <select class="seg-select" id="n3d-source">
       <option value="sectionLine" ${n3.sourceMode === 'sectionLine' ? 'selected' : ''}>Section Line (${esc(selId || sdLines[0]?.id || 'L1')})</option>
@@ -56,7 +58,7 @@ export function renderNetwork3dStrip(host, state, actions) {
       <option value="editableRoute" ${n3.sourceMode==='editableRoute'?'selected':''}>Editable 3D route</option>
       <option value="customJson" ${n3.sourceMode === 'customJson' ? 'selected' : ''}>Import JSON / AdapterGraph</option>
     </select></label>
-    ${n3.sourceMode==='sectionLine'?`<label>Rack inputs <select id="n3d-rack-input-mode"><option value="linked" ${(n3.rackInputMode??'linked')==='linked'?'selected':''}>Inherit rack case</option><option value="local" ${n3.rackInputMode==='local'?'selected':''}>Local Network overrides</option></select></label><label>Rack source load case <select id="n3d-rack-case">${['BASE',...(state.sectionDesigner?.globalSettings?.rackCases??[]).map(c=>c.id)].map(id=>`<option value="${esc(id)}" ${id===(n3.sourceRackCaseId??'BASE')?'selected':''}>${esc(id)}</option>`).join('')}</select></label>`:''}
+    ${n3.sourceMode==='sectionLine'?`<label>Rack inputs <select id="n3d-rack-input-mode"><option value="linked" ${(n3.rackInputMode??'linked')==='linked'?'selected':''}>Inherit rack case</option><option value="local" ${n3.rackInputMode==='local'?'selected':''}>Local Network overrides</option>${actual?'<option value="physical" '+(n3.rackInputMode==='physical'?'selected':'')+'>Edit rack physical inputs directly</option>':''}</select></label><label>Rack source load case <select id="n3d-rack-case">${['BASE',...(state.sectionDesigner?.globalSettings?.rackCases??[]).map(c=>c.id)].map(id=>`<option value="${esc(id)}" ${id===(n3.sourceRackCaseId??'BASE')?'selected':''}>${esc(id)}</option>`).join('')}</select></label>`:''}
     <label>Solver Kernel <select class="seg-select" id="n3d-solver">
       <option value="spatial-frame-3d" ${n3.solverId === 'spatial-frame-3d' ? 'selected' : ''}>6-DOF Spatial Frame FEA</option>
       <option value="response-spectrum-3d" ${n3.solverId==='response-spectrum-3d'?'selected':''}>Response spectrum</option>
@@ -79,7 +81,7 @@ export function renderNetwork3dStrip(host, state, actions) {
     const route=captureRackPhysicalRoute({...input,settings,staticCaseId:caseDefinition?.id??input.staticCaseId},caseDefinition?.id??input.staticCaseId);
     actions.updateSectionDesigner({type:'UPDATE_LINE',id:selId,key:'physicalRoute',value:route});
     actions.updateSectionDesigner({type:'PUSH_LOG',message:'[PHYSICAL] '+selId+' adopted actual route and selected operating state as BASE. Named rack cases remain separately editable.'});
-    actions.updateNetwork3d({...switchRouteSource(n3,'sectionLine'),rackInputMode:'linked',sourceRackCaseId:'BASE',displayCaseId:'BASE'});
+    actions.updateNetwork3d({...switchRouteSource(n3,'sectionLine'),rackInputMode:'physical',sourceRackCaseId:'BASE',displayCaseId:'BASE'});
    }catch(e){actions.updateNetwork3d({projectMessage:'Rack physical route adoption: '+e.message+'; editable route retained.'});}
   });
   host.querySelector('#n3d-execution')?.addEventListener('change',e=>actions.updateNetwork3d?.({executionMode:e.target.value}));
@@ -88,8 +90,10 @@ export function renderNetwork3dStrip(host, state, actions) {
 
 // The same route construction and foreground dispatch used by the rendered workspace.
 export function prepareNetworkStaticInput(state,rerender){
-  const n3 = state.network3d || { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '' };
-  const resolved=resolveNetwork3dGeometry(state),error=resolved.error,linked=Boolean(resolved.sourceSpec)&&n3.rackInputMode!=='local',geom=linked?resolved.geom:applyJunctionEdits(applyNetworkComponents(resolved.geom,n3),n3);
+  const raw = state.network3d || { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '' };
+  const resolved=resolveNetwork3dGeometry(state),error=resolved.error,linked=Boolean(resolved.sourceSpec)&&raw.rackInputMode!=='local';
+  const n3=linked&&raw.rackInputMode==='physical'?rackPhysicalEditorView(state,resolved.sourceLineId)??raw:raw;
+  const geom=linked?resolved.geom:applyJunctionEdits(applyNetworkComponents(resolved.geom,n3),n3);
   const solverId = n3.solverId || 'spatial-frame-3d';
   const componentRows=linked?(resolved.sourceSettings.componentRows??[]):n3.sourceMode==='editableRoute'&&Array.isArray(n3.projectCatalogRows)?n3.projectCatalogRows:networkCatalogRows(state,geom,rerender);
   const baseSettings=linked?resolved.sourceSettings:settingsFor(resolved.sourceSettings??{},{settings:{...networkFrameSettings(n3,geom),componentRows}});
@@ -112,6 +116,8 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   // A catalog completion or unrelated UI render must not destroy an active pointer gesture.
   if(target.querySelector('#n3d-svg[data-route-dragging="true"]'))return;
   const {n3,resolved,error,linked,geom,solverId,componentRows,settings,caseSpec,payload,staticCaseId}=prepareNetworkStaticInput(state,actions.rerender);
+  const editingOwner=Boolean(n3.rackPhysicalOwner),editActions=editingOwner?{...actions,updateNetwork3d:patch=>actions.updateRackPhysicalEditor?.(n3.rackPhysicalOwner,patch)}:actions;
+  const editorGeometry=editingOwner?applyNetworkComponents(n3.editableGeometry,n3):geom;
   const appCheck=classifyGeometryApplicability(geom);
   const run=runNetworkStatic(state,{n3,error,solverId,payload,componentRows},actions.rerender),res=run.result;
   const frames=staticFrameMap(solverId,res,staticCaseId),caseIds=Object.keys(frames),selectedCase=caseIds.includes(n3.displayCaseId)?n3.displayCaseId:caseIds.includes(resolved.sourceCaseId)?resolved.sourceCaseId:caseIds[0];
@@ -136,11 +142,11 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
     </header>
     <div class="pipe-span-scroll" data-static-workspace-scroll>
       ${svg}
-      ${renderPortableProject(n3)}${customEditor}${n3.sourceMode==='editableRoute'?renderRouteEditor(n3):''}${error?'<p class="muted">'+esc(error)+'</p>':''}
-      ${linked?`<section class="bundle-card" data-rack-linked-inputs><h4>Rack-owned engineering inputs</h4><p>Line ${esc(resolved.sourceLineId)} · Case ${esc(resolved.sourceCaseId)}. Geometry, catalog, restraints and loads inherited from Section Designer. Select Local Network overrides or Edit copy to change these inputs independently.</p></section>`:renderNetworkInputs(n3,geom,componentRows,networkCatalogState(state))}
+      ${editingOwner?'<section class="bundle-card" data-rack-physical-owner="'+esc(n3.rackPhysicalOwner)+'"><strong>Editing actual rack line '+esc(n3.rackPhysicalOwner)+'</strong><p>Changes are saved to the rack line immediately. BASE inputs are editable here; named rack cases remain in Section Designer. Switch to Inherit rack case for read-only review or Edit copy for independent analysis.</p></section>':renderPortableProject(n3)}${customEditor}${n3.sourceMode==='editableRoute'?renderRouteEditor(n3):''}${error?'<p class="muted">'+esc(error)+'</p>':''}
+      ${linked&&!editingOwner?`<section class="bundle-card" data-rack-linked-inputs><h4>Rack-owned engineering inputs</h4><p>Line ${esc(resolved.sourceLineId)} · Case ${esc(resolved.sourceCaseId)}. Geometry, catalog, restraints and loads inherited from Section Designer. Select Local Network overrides or Edit copy to change these inputs independently.</p></section>`:renderNetworkInputs(n3,editorGeometry,componentRows,networkCatalogState(state))}
       ${caseIds.length>1?`<label>Displayed static load case <select data-display-case>${caseIds.map(id=>`<option ${id===selectedCase?'selected':''}>${esc(id)}</option>`).join('')}</select></label>`:''}
       ${renderStaticLoads(n3,geom,frames)}${!error&&geom.segments?.length?renderStressProjectPanel(state,geom,settings):''}${Object.keys(frames).length?renderEngineeringOutput(engineering):''}
-      ${linked&&solverId!=='contact-history'&&solverId!=='modal-frame-3d'&&solverId!=='response-spectrum-3d'?'':renderAdvancedInputs(n3,geom,caseSpec.cases)}
+      ${linked&&!editingOwner&&solverId!=='contact-history'&&solverId!=='modal-frame-3d'&&solverId!=='response-spectrum-3d'?'':renderAdvancedInputs(n3,editorGeometry,caseSpec.cases)}
       ${linked&&solverId!=='modal-frame-3d'&&solverId!=='response-spectrum-3d'?'':renderDynamicInputs(n3)}
       ${warningRows?'<div class="sd-alert-banner"><ul>'+warningRows+'</ul></div>':''}
       ${diagRows ? `<div class="sd-alert-banner"><ul>${diagRows}</ul></div>` : ''}
@@ -150,13 +156,13 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
 
   if(!error&&geom.segments?.length)bindStressProjectPanel(target,state,geom,settings,actions);
   bindPortableProject(target,n3,{geometry:resolved.geom,settings,caseSpec,rows:componentRows,refreshCatalog:()=>retryNetworkCatalog(state,true),linked,selectedCaseId:selectedCase??staticCaseId,source:{mode:n3.sourceMode,sourceId:resolved.sourceLineId}},actions);
-  bindRouteEditor(target,n3,actions);bindRouteView(target,n3,displayGeometry,actions);
-  bindNetworkInputs(target,n3,geom,actions);
-  bindEngineeringOutput(target,()=>({details:{workspace:'NETWORK_3D',sourceId:(n3.sourceMode==='editableRoute'?n3.portableProject?.id:undefined)??resolved.sourceLineId,projectRevision:n3.sourceMode==='editableRoute'?n3.portableProject?.revision:undefined,selectedCaseId:selectedCase??null,geometry:geom,inputs:{solverId,payload,componentRows},result:res,warnings:[...(resolved.sourceWarnings??[]),...(res?.warnings??[])]},output:engineering,projectSpec:solverId==='piping-load-cases'?payload:solverId==='spatial-frame-3d'?{baseSettings:payload.settings}:null}),actions);
+  bindRouteEditor(target,n3,editActions);bindRouteView(target,n3,editingOwner?n3.editableGeometry:displayGeometry,editActions);
+  bindNetworkInputs(target,n3,editorGeometry,editActions);
+  bindEngineeringOutput(target,()=>({details:{workspace:'NETWORK_3D',sourceId:(n3.sourceMode==='editableRoute'?n3.portableProject?.id:undefined)??resolved.sourceLineId,projectRevision:editingOwner?state.sectionDesigner.lines.find(l=>l.id===n3.rackPhysicalOwner)?.physicalRoute?.revision??0:n3.sourceMode==='editableRoute'?n3.portableProject?.revision:undefined,selectedCaseId:selectedCase??null,geometry:geom,inputs:{solverId,payload,componentRows},result:res,warnings:[...(resolved.sourceWarnings??[]),...(res?.warnings??[])]},output:engineering,projectSpec:solverId==='piping-load-cases'?payload:solverId==='spatial-frame-3d'?{baseSettings:payload.settings}:null}),actions);
   bindStaticLoads(target,n3,actions);target.querySelector('[data-display-case]')?.addEventListener('change',e=>actions.updateNetwork3d?.({displayCaseId:e.target.value}));
   target.querySelector('[data-n3-retry-catalog]')?.addEventListener('click',()=>{retryNetworkCatalog(state);actions.rerender?.();});
-  bindAdvancedInputs(target,n3,actions);
-  bindDynamicInputs(target,n3,actions);
+  bindAdvancedInputs(target,n3,editActions);
+  bindDynamicInputs(target,n3,editActions);
   target.querySelector('#n3d-connect-tolerance')?.addEventListener('change',e=>{const raw=e.target.value.trim(),v=raw===''?null:Number(raw);if(v!==null&&(!Number.isFinite(v)||v<0)){e.target.setCustomValidity('Enter a nonnegative tolerance or leave blank.');e.target.reportValidity();return;}e.target.setCustomValidity('');actions.updateNetwork3d?.({connectionToleranceMm:v});});
   target.querySelector('#n3d-json')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ customJson: e.target.value }));
 }

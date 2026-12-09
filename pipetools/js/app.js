@@ -1,3 +1,4 @@
+import {applyRackPhysicalEditorPatch} from './network3d/rackPhysicalEditor.js';
 import {createPipeSpanActions} from './pipeSpan/componentCatalog.js';
 import {createNetworkStressJobActions} from './network3d/stressJobActions.js';
 import {createRenderScheduler} from './renderScheduler.js';
@@ -164,6 +165,13 @@ const actions = {
     requestRender();
   },
   ...createNetworkStressJobActions(state,requestRender),
+  updateRackPhysicalEditor(lineId,patch) {
+    const edited=applyRackPhysicalEditorPatch(state,lineId,patch);
+    state.sectionDesigner=edited.sectionDesigner;
+    state.network3d={...state.network3d,...edited.networkPatch};
+    persistSession();
+    requestRender();
+  },
   updateNetwork3d(patch) {
     const sourceChanged=patch?.sourceMode!=null&&patch.sourceMode!==state.network3d?.sourceMode;
     if(sourceChanged)cancelNetworkPending(state);

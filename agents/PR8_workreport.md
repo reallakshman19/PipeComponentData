@@ -7,19 +7,19 @@
 | PR number | 8, existing draft |
 | Branch | fix/engineering-foundation-batch-a |
 | Base commit | d8b1e1a55c3105e5cce4d67b020c247b55fc4c0e |
-| Reviewed production HEAD | 1cab0f26ad15f434f754ed568757dd9e9dc2beac |
+| Reviewed production HEAD | a7fa7615f20a1ae6ce3431ca1beead34841f2603 |
 | Main at reconciliation | 9422355d947ee552fdc33111f974080c7bbb8a39 |
 | PR status | OPEN DRAFT, unmerged |
-| Current HEAD | Review/report-only successor of d24ffd88; exact SHA in Git history |
+| Current HEAD | S04B direct owner editing successor; exact SHA in Git history |
 | Current stage | S01–S04 corrective continuation: engineering input, case and physical-load ownership |
-| Last completed stage | Exact d24ffd88 dual PR/push native and browser replay |
-| Engineering status | E01–E09 implementation complete within tested static scope; captured-case ownership defects identified for E10 correction |
-| Validation status | d24ffd88: all 6 workflows, both native 237/237, both Windows 48/48 expanded, 8/8 archive routes, 8/8 handoffs, 6/6 lifecycle, 2/2 spring/edit/worker/recovery, 9842 live rows, no diagnostic exit 1. New self-review: 3 critical falsifiers exposed failures, 3 general passed; new branched scale 2/3 strict all-check pass. |
+| Last completed stage | S01/S03 245/245 native, S02 source implementation; S02 native 248/250 |
+| Engineering status | Shared physical compiler and direct rack-owned editor implemented; common static case policy, pressure recovery, explicit unknown mass presentation |
+| Validation status | a7fa761 PR/push native 248/250: two strict equality failures from extra empty boundary groups before numerical assertion; both Windows expanded 48/48 and disclosure 6/6; both Linux static Chromium pass. S04A/B native run pending. |
 | Current limitation | Separate independent reviewer acceptance not received. Captured legacy moment display/clear and wholesale common-map removal confirmed at source functions; full UI reproduction for wholesale deletion not run. 10k branched local values pass; absolute global moment residual assertion failed. No shell/code compliance or exact solid/swept claim. |
-| Exact next action | Implement shared resolved-input semantics and physical pressure-action ownership; exercise actual source functions and native CI. Then actual rack component/support model. No merge. |
+| Exact next action | Reconcile exact-head native/browser logs; actual-input creation/editing across four workspaces; independent physical benchmarks. No merge. |
 
 ### Handover in 60 seconds
-Owner authorized fundamental correction on existing PR8. Baseline 8d3341e; E09 native regressions passed but latest browser diagnostics failed. Actual source falsifiers found missing fluid/insulation density treated as zero, duplicate pressure action applied twice, contradictory resolved case pressure. Rack produces idealized PIPE-only geometry and legacy support assumptions; not actual physical line. First batch fixes input/load ownership and case consistency, retaining basic spatial kernel, then actual component model and common workspace input. No new gates, no mocks, no merge. Independent cold review not claimed.
+Owner authorized S01–S04 correction. a7fa761 prior native 248/250 due to injected empty groups (both new S02 tests failed before numerical check), both Windows 48/48 + 6/6, both Linux pointer diagnostics pass. Current successor normalizes empty groups without relaxing assertions; shared physical compiler, direct rack-owned Network editor (no duplicate route), common case policy, pressure recovery and mass provenance output. Seven new tests include four critical and three general checks. CI pending; actual-input benchmarks still incomplete; no merge.
 
 ## 1. Mission and Engineering Intent
 Preserve physical load ownership across Rack, Network and Simplified Analysis. Reuse linear static solver; preserve advanced existing capabilities. No Pipe Span or structural steel work, no merge, no invented engineering properties.
@@ -577,3 +577,6 @@ Add per-line canonical physical route captured from editable Network geometry pl
 
 ### S04A — compiler and case ownership
 ISS-S07: a7fa761 native 248/250 on PR and push; S02 C3/G1 failed strict map equality before numerical assertion because empty boundary groups were synthesized, not because values differed. Both Windows expanded 48/48 + disclosure 6/6, both Linux pointer diagnostics passed. Corrected empty groups without changing either assertion; moved physical ownership and compiler into engine modules; common static case policy, resolved pressure and detailed recovery; rack route can retain authored overlays. New numerical and pressure controls added. Source-level checks passed; native CI pending. S04B direct owner editor next. No merge.
+
+### S04B — direct owner editor
+IMP-S08: direct rack-owned Network edits update authored geometry, component/junction overlays, raw base inputs and revision on one line; presentation stays in Network. Partial pressure drafts retained, compiled only for execution. Named rack cases edited in Rack; shared review accepts rack-owned line. Mass schedule exposes unavailable contributions and exports input issues. Five new ordinary tests plus two S04A tests; native/browser replay pending. No new gates, no merge.

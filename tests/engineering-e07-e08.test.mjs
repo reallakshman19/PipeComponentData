@@ -115,3 +115,53 @@ test('S04 G3 detailed case pressure is not overwritten by stale inherited scalar
  const s=settingsFor({pressureMPa:2,pressure:{internalMPa:2,axialBasis:'MEMBRANE_ONLY'}},{settings:{pressure:{internalMPa:3}}});
  assert.equal(s.pressureMPa,3);assert.equal(s.casePressure.internalMPa,3);
 });
+
+// S04B: ordinary editor updates one physical source; all routes re-resolve it.
+import {applyRackPhysicalEditorPatch,rackPhysicalEditorView} from '../pipetools/js/network3d/rackPhysicalEditor.js';
+import {routeEditPatch} from '../pipetools/js/network3d/geometryEditor.js';
+import {solveLinkedRackStatic} from '../pipetools/js/bundle/linkedRackStatic.js';
+const directBenchmark=benchmarks.find(b=>b.id==='B1');
+function ownerState(){
+ const sd=createInitialSectionDesignerState(),line=sd.lines[0],route=captureRackPhysicalRoute({geom:directBenchmark.geometry,settings:directBenchmark.baseSettings,staticCaseId:'BENCH'},'BENCH');
+ return {sectionDesigner:{...sd,lines:[{...line,physicalRoute:route}],selectedLineId:line.id},network3d:{sourceMode:'sectionLine',rackInputMode:'physical',sourceRackCaseId:'BASE',solverId:'spatial-frame-3d'},pipeCatalogRows:[],flangeCatalogRows:[]};
+}
+test('S04 C1 one authored rack geometry, actual Network edit updates both linked calculation routes',()=>{
+ const state=ownerState(),id=state.sectionDesigner.selectedLineId,view=rackPhysicalEditorView(state),edit=applyRackPhysicalEditorPatch(state,id,routeEditPatch(view,{kind:'node',id:'B',key:'x',value:3000}));
+ const next={...state,sectionDesigner:edit.sectionDesigner,network3d:{...state.network3d,...edit.networkPatch}};
+ assert.equal(state.sectionDesigner.lines[0].physicalRoute.geometry.nodes[1].x,2000);
+ assert.equal(next.sectionDesigner.lines[0].physicalRoute.geometry.nodes[1].x,3000);
+ assert.equal(next.network3d.editableGeometry,undefined);
+ const rack=solveRackProjectKernel(next.sectionDesigner),net=prepareNetworkStaticInput(next),linked=solveLinkedRackStatic(next.sectionDesigner);
+ assert.equal(net.geom.nodes[1].x,3000);assert.equal(linked.geometry.nodes[1].x,3000);
+ near(rack.results.frameResults[id].results.nodeResults.A.reaction[4],-9500000,'3000 mm changed signed moment');
+ near(linked.frame.results.nodeResults.A.reaction[4],-9500000,'linked signed moment');
+ near(runNetworkForeground(next,net).result.results.nodeResults.A.reaction[4],-9500000,'network signed moment');
+});
+test('S04 C2 ordinary physical BASE load edit applies once across Rack and Network',()=>{
+ const state=ownerState(),id=state.sectionDesigner.selectedLineId,view=rackPhysicalEditorView(state),patch=updateBoundaryField(view,'B','BASE','loads','x',0),edit=applyRackPhysicalEditorPatch(state,id,patch);
+ const next={...state,sectionDesigner:edit.sectionDesigner,network3d:{...state.network3d,...edit.networkPatch}};
+ assert.equal(next.sectionDesigner.lines[0].physicalRoute.revision,1);
+ const rack=solveRackProjectKernel(next.sectionDesigner),net=prepareNetworkStaticInput(next);
+ near(rack.results.frameResults[id].results.nodeResults.A.reaction[0],0,'zero signed rack load');near(runNetworkForeground(next,net).result.results.nodeResults.A.reaction[0],0,'zero signed network load');
+ near(rack.results.frameResults[id].results.nodeResults.A.reaction[1],-2000,'unrelated Y force preserved');
+});
+test('S04 G1 component overlay changes real physical geometry without duplicating source',()=>{
+ const state=ownerState(),id=state.sectionDesigner.selectedLineId,edit=applyRackPhysicalEditorPatch(state,id,{componentOverrides:{P:{massKg:90}}}),next=edit.sectionDesigner;
+ assert.equal(next.lines[0].physicalRoute.geometry.segments[0].meta.massKg,undefined);
+ assert.equal(resolveRackLineInput(next).geometry.segments[0].meta.massKg,90);
+ assert.equal(next.lines[0].physicalRoute.geometry.segments.length,1);
+});
+test('S04 G2 named rack case and presentation edits do not replace physical BASE',()=>{
+ const state=ownerState(),id=state.sectionDesigner.selectedLineId,edit=applyRackPhysicalEditorPatch(state,id,{selectedComponentId:'P'});
+ assert.equal(edit.sectionDesigner,state.sectionDesigner);assert.equal(edit.networkPatch.selectedComponentId,'P');
+ const p={...state.sectionDesigner,globalSettings:{...state.sectionDesigner.globalSettings,rackCases:[{id:'ZERO',settings:{nodeOverrides:{B:{loads:{x:0}}}}}]}};
+ const spec=resolveRackLineInput(p,{},'ZERO');assert.equal(spec.settings.nodeOverrides.B.loads.x,0);assert.equal(spec.spec.cases[0].settings.nodeOverrides.B.loads.x,1000);
+});
+test('S04 C4 incomplete pressure draft remains editable without duplicate execution; completion and removal propagate',()=>{
+ const state=ownerState(),id=state.sectionDesigner.selectedLineId,blank={id:'END1',kind:'CLOSED_END',segmentId:'',end:'END'};
+ const a=applyRackPhysicalEditorPatch(state,id,{pressureSurfaces:[blank]}),n={...state,sectionDesigner:a.sectionDesigner};
+ assert.equal(rackPhysicalEditorView(n).pressureSurfaces.length,1);assert.equal(resolveRackLineInput(n.sectionDesigner).settings.pressureSurfaces.length,0);
+ const b=applyRackPhysicalEditorPatch(n,id,{pressureSurfaces:[{...blank,segmentId:'P'}],framePressureMPa:2}),q={...state,sectionDesigner:b.sectionDesigner};
+ assert.equal(resolveRackLineInput(q.sectionDesigner).settings.pressureSurfaces.length,1);
+ const c=applyRackPhysicalEditorPatch(q,id,{pressureSurfaces:[],framePressureMPa:null});assert.equal(resolveRackLineInput(c.sectionDesigner).settings.pressureSurfaces.length,0);assert.equal(rackPhysicalEditorView({...state,sectionDesigner:c.sectionDesigner}).framePressureMPa,undefined);
+});
