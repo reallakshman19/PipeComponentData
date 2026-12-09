@@ -1,3 +1,4 @@
+import {taperPressureScreen} from './taperPressureScreen.js';
 import {recoverMemberSections} from './memberRecovery.js';
 import {straightPipePressureDesign} from '../props/pressureDesign.js';
 import { circularSection } from '../props/sectionProps.js';
@@ -49,7 +50,7 @@ export function resolvePressureState(seg,sec,E,poisson,settings={}){
 export function pressureAtLoadFactor(p,factor){
   if(!p)return null;
   const scale=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,k==='radiusMm'?v:v*factor]));
-  return {...p,internalMPa:p.internalMPa*factor,externalMPa:p.externalMPa*factor,axialMembraneMPa:p.axialMembraneMPa===null?null:p.axialMembraneMPa*factor,extensionStrain:p.extensionStrain*factor,
+  return {...p,internalMPa:p.internalMPa*factor,externalMPa:p.externalMPa*factor,axialMembraneMPa:p.axialMembraneMPa===null?null:p.axialMembraneMPa*factor,extensionStrain:p.extensionStrain*factor,...(finite(p.meanClosedEndAxialMPa)?{meanClosedEndAxialMPa:p.meanClosedEndAxialMPa*factor}:{}),
     stress:{...p.stress,inner:scale(p.stress.inner),outer:scale(p.stress.outer),closedEndAxialMPa:p.stress.closedEndAxialMPa*factor,closedEndForceN:p.stress.closedEndForceN*factor,netPressureMPa:p.stress.netPressureMPa*factor}};
 }
 export function pressureCombinedStress(section,load,pressure){
@@ -71,8 +72,8 @@ export function memberPressure(seg,sec,E,poisson,settings){
  try{
   const requested=settings.pressure||settings.casePressure||seg.meta?.pressure||settings.pressureOverrides?.[seg.id]||settings.pressureOverrides?.[seg.meta?.sourceMemberId];
   if(!requested)return {state:null,incomplete:false,warnings:[]};
-  if(sec.taper)return {state:null,incomplete:true,warnings:['Pressure extension on tapered reducer unavailable; mechanical forces retained.']};
-  const original=resolvePressureState(seg,sec,E,poisson,settings),state=pressureAtLoadFactor(original,settings.caseMechanicalFactor??1);
+  if(sec.taper&&(seg.meta?.taperPressureModel??settings.taperPressureModel)!=='LOCAL_CYLINDER_SCREEN')return {state:null,incomplete:true,warnings:['Pressure extension on tapered reducer unavailable without selected local-cylinder screen; mechanical forces retained.']};
+  const original=sec.taper?taperPressureScreen(seg,sec,E,poisson,settings,cylinderPressureStress):resolvePressureState(seg,sec,E,poisson,settings),state=pressureAtLoadFactor(original,settings.caseMechanicalFactor??1);
   if(!state)return {state:null,incomplete:false,warnings:[]};
   if(state.axialBasis==='CLOSED_END_EXTENSION'&&(settings.pressureSurfaces??[]).length)return {state:{...state,extensionStrain:0,axialMembraneMPa:null},incomplete:true,warnings:[...state.warnings,'Closed-end extension and explicit pressure surfaces may duplicate thrust; extension omitted, explicit forces retained.']};
   return {state,incomplete:state.axialMembraneMPa===null||state.externalMPa>state.internalMPa||state.axialBasis==='MEMBRANE_ONLY',warnings:state.warnings};
