@@ -37,7 +37,7 @@ export function solveSpanFrequency(model,staticResult,elementsPerSpan){
    const a=xs[i],b=xs[i+1],L=b-a,mid=(a+b)*500;
    const s=sections.find(s=>mid>=s.startMm&&mid<s.endMm);
    const EI=s?.EI_Nmm2*1e-6;
-   const mu=distributed.filter(s=>mid>=s.startMm&&mid<s.endMm).reduce((v,s)=>v+s.forceN/((s.endMm-s.startMm)/1000)/9.81,0);
+   const mu=distributed.filter(s=>mid>=s.startMm&&mid<s.endMm).reduce((v,s)=>v+(Object.hasOwn(s,'massKg')?s.massKg:s.forceN/9.81)/((s.endMm-s.startMm)/1000),0);
    if(!positive(EI)||!Number.isFinite(mu)||mu<-1e-9)return invalid('Missing stiffness or negative distributed mass in modal interval.');
    const mass=Math.max(0,mu)*L;totalMassKg+=mass;
    const k=[[12,6*L,-12,6*L],[6*L,4*L*L,-6*L,2*L*L],[-12,-6*L,12,-6*L],[6*L,2*L*L,-6*L,4*L*L]];
@@ -50,6 +50,7 @@ export function solveSpanFrequency(model,staticResult,elementsPerSpan){
    if(staticResult.releasedSiteIds?.includes(s.siteId))continue;
    if(s.stiffnessNPerMm!=null)addSparse(K,d,d,s.stiffnessNPerMm*1000);else fixed.add(d);}
  const free=Array.from({length:nd},(_,i)=>i).filter(i=>!fixed.has(i)),modes=[],vectors=[],warnings=[];
+ if(distributed.some(l=>l.massOwnership==='EXTERNAL_FORCE'))warnings.push('External distributed forces affect static response but not inertial mass.');
  if(loads.some(l=>l.pointIndex!=null))warnings.push('Applied point forces and couples are not inertial masses; enter physical components for attached mass.');
  if(staticResult.releasedSiteIds?.length)warnings.push('Modal stiffness linearized about the solved lift-off contact state.');
  warnings.push('Gravity-plane linear bending frequencies; no axial prestress, fluid–structure coupling, damping or component rotary inertia.');

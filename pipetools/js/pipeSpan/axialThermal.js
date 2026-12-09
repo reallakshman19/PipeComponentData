@@ -1,3 +1,4 @@
+import {geometryAt} from './sectionRecovery.js';
 import {interpolateMaterialTable} from '../../../src/engine/props/materialProps.js';
 import {spanMaterialCurveKey} from './engineeringBasis.js';
 import {materialTable} from './materialSnapshot.js';
@@ -59,7 +60,7 @@ export function analyzeAxialThermal(input,model,gravity,stress){
       const stations=stress.stations.filter(p=>p.sectionId===c.sectionId&&p.chainageMm>=c.startMm&&p.chainageMm<=c.endMm);
       for(const x of [c.startMm,c.endMm]){
         const el=gravity.memberResults.find(e=>x>=e.startMm&&x<=e.endMm&&(e.startMm+e.endMm)/2>=s.startMm&&(e.startMm+e.endMm)/2<s.endMm);
-        if(el){const p=el.displacementPolynomial,z=x-el.startMm;stations.push({chainageMm:x,stressMPa:el.EI_Nmm2*(2*p[2]+6*p[3]*z+12*p[4]*z*z)/s.sectionModulusMm3});}
+        if(el){const p=el.displacementPolynomial,z=x-el.startMm;stations.push({chainageMm:x,stressMPa:el.EI_Nmm2*(2*p[2]+6*p[3]*z+12*p[4]*z*z)/(s.kind==='REDUCER'?geometryAt(s,x).Z_mm3:s.sectionModulusMm3)});}
       }
       for(const st of stations){
         const top=c.axialStressMPa+st.stressMPa,bottom=c.axialStressMPa-st.stressMPa,value=Math.max(Math.abs(top),Math.abs(bottom));
