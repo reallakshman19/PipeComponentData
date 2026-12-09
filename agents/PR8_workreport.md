@@ -592,3 +592,6 @@ ISS-S09: captured rack row array could continue supplying stale source mass afte
 
 ### S05B — application catalog authority
 Implemented live/frozen selector in actual rack owner editor; all linked Rack, Network and Simplified views use one catalog acquisition path. Live rows never persisted to owner. Portable capture freezes the actual current catalog; resolved common cases inherit live authority, explicit separate case rows retained. Added three lifecycle regressions. UI choice deliberately explicit; no automatic replacement of frozen engineering inputs. Exact integrated replay pending. No merge.
+
+### S05C — explicit component data lifecycle
+ISS-S10: clearing an inherited catalog identity restored the old row; switching source total to rate retained total mass. Implemented centralized editor patch and compiler property semantics: explicit clears for catalog/weight/mass, zero preserved, total/rate mutually exclusive, ordinary geometry blank retains inheritance, shared owner edits propagate to children while explicit child mass stays separate. Exposed dry kg/m control. Four new regressions including six component kinds and shared owner. Prior S05A native pass, S05B integrated native failure under inspection; exact final replay pending. No new gates, no merge.

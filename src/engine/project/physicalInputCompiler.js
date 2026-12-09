@@ -1,3 +1,4 @@
+import {applyComponentPropertyEdits,isOwnershipEdit,ownershipFields} from './componentPropertyEdits.js';
 import {sharedOwnerPatches,ownerInputKeys} from './physicalOwnerEdits.js';
 // Physical source compilation is independent of workspace presentation.
 const supplied=v=>v!==null&&v!==undefined&&v!=='';
@@ -7,29 +8,22 @@ export function applyNetworkComponents(geometry,n3={}){
  const owner=sharedOwnerPatches(geometry,n3.componentOverrides);
  return {...geometry,warnings:[...(geometry.warnings??[]),...owner.warnings],segments:(geometry.segments??[]).map(s=>{
   const original=s.meta??{},raw=n3.componentOverrides?.[s.id]??{};
-  const group=owner.patches.get(s.id),overrides=Object.fromEntries(Object.entries(raw).filter(([k,v])=>(k==='arc'||supplied(v))&&(!group||!ownerInputKeys.includes(k)||(raw.massScope??original.massScope)==='CHILD'&&['massKg','massKgPerM'].includes(k))));
+  const group=owner.patches.get(s.id),overrides=Object.fromEntries(Object.entries(raw).filter(([k,v])=>(k==='arc'||isOwnershipEdit(k,v)||supplied(v))&&(!group||!ownerInputKeys.includes(k)||(raw.massScope??original.massScope)==='CHILD'&&['massKg','massKgPerM'].includes(k))));
   if(overrides.bendFactors){const fields=Object.fromEntries(Object.entries(overrides.bendFactors).filter(([,v])=>supplied(v)));overrides.bendFactors={...original.bendFactors,...fields};}
-  const meta={...original,...overrides};
-  const changedId=Object.hasOwn(overrides,'catalogRowId')&&overrides.catalogRowId!==original.catalogRowId;
-  const changedWeight=Object.hasOwn(overrides,'catalogWeightKey')&&overrides.catalogWeightKey!==original.catalogWeightKey;
-  if(changedId&&!Object.hasOwn(overrides,'catalogWeightKey'))delete meta.catalogWeightKey;
-  if((changedId||changedWeight)&&['ENRICHED_SOURCE','SOURCE_VALUE'].includes(original.massBasis)){
-   for(const key of ['massKg','massKgPerM','massBasis','massSource','massSourceRow','massWeightKey'])delete meta[key];
-  }
-  if(Object.hasOwn(overrides,'massKg')){meta.massKg=overrides.massKg;meta.massBasis='USER_OVERRIDE';meta.massSource=null;meta.massSourceRow=null;meta.massWeightKey=null;}
+  let meta=applyComponentPropertyEdits(original,overrides);
   if(Object.hasOwn(overrides,'modulusMPa'))meta.explicitModulusOverride=true;
   if(Object.hasOwn(overrides,'thermalStrain'))meta.explicitStrainOverride=true;
   if(meta.materialOverride&&meta.materialOverride!==s.material&&!Object.hasOwn(overrides,'materialCurves')){delete meta.materialCurves;delete meta.materialOptions;}
   if(overrides.curveDraft){const draft=overrides.curveDraft;const curves={...meta.materialCurves,...(draft.source!==undefined?{source:draft.source}:{})};for(const key of ['modulusPsi','expansion'])if(Object.hasOwn(draft,key)){if(draft[key].trim())curves[key]=parseMaterialCurve(draft[key]);else delete curves[key];}meta.materialCurves=curves;}
   if(overrides.codeDraft){const draft=overrides.codeDraft;meta.codeProperties={...original.codeProperties,...draft};if(Object.hasOwn(draft,'allowableCurveText'))meta.codeProperties.allowableCurveMPa=parseMaterialCurve(draft.allowableCurveText);}
   if(group){
-   const p=group.patch,spec={...original.massOwnerSpec};
-   if(Object.hasOwn(p,'catalogRowId')&&p.catalogRowId!==spec.catalogRowId){delete spec.catalogWeightKey;delete meta.catalogWeightKey;}
-   if(Object.hasOwn(p,'catalogRowId')||Object.hasOwn(p,'catalogWeightKey'))for(const k of ['massKg','massKgPerM','massBasis','massSource','massSourceRow','massWeightKey']){delete spec[k];delete meta[k];}
-   if(Object.hasOwn(p,'massKg')||Object.hasOwn(p,'massKgPerM')){delete spec.massKg;delete spec.massKgPerM;Object.assign(spec,{massBasis:'USER_OVERRIDE',massSource:null,massSourceRow:null,massWeightKey:null});}
-   for(const [k,v] of Object.entries(p)){if(['catalogRowId','catalogWeightKey','massKg','massKgPerM'].includes(k))spec[k]=v;else meta[k]=v;}
-   if(Object.hasOwn(p,'catalogRowId'))meta.catalogRowId=p.catalogRowId;if(Object.hasOwn(p,'catalogWeightKey'))meta.catalogWeightKey=p.catalogWeightKey;
-   if(Object.keys(p).some(k=>['catalogRowId','catalogWeightKey','massKg','massKgPerM'].includes(k))){if((raw.massScope??original.massScope)!=='CHILD'){delete meta.massKg;delete meta.massKgPerM;}}meta.massOwnerSpec=spec;if(group.conflict)meta.ownerEditConflict=true;
+   const p=group.patch,shared=Object.fromEntries(Object.entries(p).filter(([k])=>ownershipFields.includes(k))),spec=applyComponentPropertyEdits(original.massOwnerSpec,shared);
+   const child=(raw.massScope??original.massScope)==='CHILD';
+   const identity=Object.fromEntries(Object.entries(shared).filter(([k])=>['catalogRowId','catalogWeightKey'].includes(k)));
+   meta=applyComponentPropertyEdits(meta,identity);
+   if(Object.keys(shared).length&&!child){for(const k of ['massKg','massKgPerM','massBasis','massSource','massSourceRow','massWeightKey'])delete meta[k];}
+   for(const [k,v] of Object.entries(p))if(!ownershipFields.includes(k))meta[k]=v;
+   meta.massOwnerSpec=spec;if(group.conflict)meta.ownerEditConflict=true;
   }
   return {...s,material:meta.materialOverride??s.material,meta};
  })};

@@ -218,3 +218,31 @@ test('S05 G5 resolved common case inherits live authority without erasing separa
  const common=settingsFor(base,{settingsBasis:'RESOLVED',settings:{catalogAuthority:'FROZEN'}}),separate=settingsFor(base,{settingsBasis:'RESOLVED',settings:{catalogAuthority:'FROZEN',componentRows:[s05Row(10)]}});
  assert.equal(common.catalogAuthority,'LIVE');assert.equal(common.componentRows[0].weightKgPerM.value,15);assert.equal(separate.catalogAuthority,'FROZEN');assert.equal(separate.componentRows[0].weightKgPerM.value,10);
 });
+
+import {componentPropertyPatch} from '../src/engine/project/componentPropertyEdits.js';
+import {applyNetworkComponents as compileS05} from '../src/engine/project/physicalInputCompiler.js';
+import {resolveComponentMass as resolveS05Mass} from '../src/engine/props/componentMass.js';
+test('S05 C4 clear inherited identity and stale source claim through ordinary editor patch',()=>{
+ const {route}=s05State(),g=route.geometry,patch=componentPropertyPatch(g,{},'P','catalogRowId',''),out=compileS05(g,{componentOverrides:patch});
+ assert.equal(patch.P.catalogRowId,null);assert.equal(out.segments[0].meta.catalogRowId,undefined);assert.equal(out.segments[0].meta.massKg,undefined);assert.equal(g.segments[0].meta.massKg,20);
+ assert.equal(resolveS05Mass(out.segments[0],[s05Row(15)]).basis,'GEOMETRIC_ESTIMATE');
+});
+test('S05 C5 switch total mass to rate then clear and re-adopt source, including zero',()=>{
+ const {route}=s05State(),g=route.geometry;let patch=componentPropertyPatch(g,{},'P','massKgPerM',7);
+ let m=compileS05(g,{componentOverrides:patch}).segments[0];assert.equal(m.meta.massKg,undefined);assert.equal(m.meta.massKgPerM,7);assert.equal(m.meta.massBasis,'USER_OVERRIDE');
+ patch=componentPropertyPatch(g,patch,'P','massKg',0);m=compileS05(g,{componentOverrides:patch}).segments[0];assert.equal(m.meta.massKg,0);assert.equal(m.meta.massKgPerM,undefined);
+ patch=componentPropertyPatch(g,patch,'P','massKg',null);m=compileS05(g,{componentOverrides:patch}).segments[0];assert.equal(m.meta.massKg,undefined);assert.equal(resolveS05Mass(m,[s05Row(15)]).massKgPerM,15);
+});
+test('S05 G6 shared owner catalog clearing reaches all children but preserves explicit child override',()=>{
+ const {route}=s05State(),base=route.geometry.segments[0],spec={catalogRowId:s05Id,massKg:20,massBasis:'SOURCE_VALUE'},a={...base,id:'P1',meta:{...base.meta,massOwnerId:'P',massOwnerSpec:spec}},b={...base,id:'P2',meta:{...base.meta,massOwnerId:'P',massOwnerSpec:spec,massScope:'CHILD',massKg:0,massBasis:'USER_OVERRIDE'}},g={...route.geometry,segments:[a,b]};
+ const patch=componentPropertyPatch(g,{},'P1','catalogRowId',''),out=compileS05(g,{componentOverrides:patch});
+ for(const s of out.segments){assert.equal(s.meta.massOwnerSpec.catalogRowId,undefined);assert.equal(s.meta.massOwnerSpec.massKg,undefined);}
+ assert.equal(out.segments[1].meta.massKg,0);assert.equal(spec.massKg,20);
+});
+test('S05 G7 six component kinds use exact current source family and never retain removed identity',()=>{
+ for(const [type,family] of [['PIPE','PIPE'],['ELBOW','FITTING'],['TEE','FITTING'],['REDUCER','REDUCER'],['VALVE','VALVE'],['FLANGE','FLANGE']]){
+  const id=family+'|'+type,source={id,componentType:family,subtype:type,odMm:114.3,wallMm:6.02,weights:{weightKg:{value:11,basis:'SOURCE_VALUE'}},weightKgPerM:{value:7,basis:'SOURCE_VALUE'}},s={id:'M',type,diameter:114.3,thickness:6.02,meta:{catalogRowId:id}};
+  const m=resolveS05Mass(s,[source]);assert.equal(type==='PIPE'?m.massKgPerM:m.massKg,type==='PIPE'?7:11);
+  const out=compileS05({segments:[s]},{componentOverrides:{M:{catalogRowId:null}}}).segments[0];assert.equal(out.meta.catalogRowId,undefined);assert.equal(resolveS05Mass(out,[source]).basis,'GEOMETRIC_ESTIMATE');
+ }
+});
