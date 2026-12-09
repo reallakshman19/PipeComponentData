@@ -1,3 +1,4 @@
+import {rackNetworkPanel} from './rackNetworkPanel.js';
 import {renderJunctionInputs,bindAdvancedInputs} from './advancedInputs.js';
 import {resultTables} from './flexibilityResultsView.js';
 import {workstationView,pagedRows,bindPaging,captureView,restoreView,pageSizes} from './workstationPaging.js';
@@ -30,6 +31,7 @@ function inputInspector(geom,frame,n3,tab,settings){
 function saveResult(data){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='physical-flexibility-results.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 export function renderFlexibilityWorkstation(state,actions,target,input,runStatic,cancelPending){
  const {n3,resolved,error,linked,geom,settings,caseSpec,componentRows}=input,raw=state.network3d??{},tab=tabs.includes(raw.flexibilityTab)?raw.flexibilityTab:'Model';
+ const rackPanel=rackNetworkPanel(state,actions,linked,tab==='Results');
  const view=workstationView(state);captureView(target,view);
  const show={Model:[],Properties:['engineering-settings','components'],Supports:['boundaries'],Loads:['cases','boundaries'],Results:[]};
  const memberPage=pagedRows('treeMembers',geom.segments,view,s=>btn('data-flex-member',s.id,s.id+' · '+s.type,s.id===n3.selectedComponentId),s=>s.id+' '+s.type),nodePage=pagedRows('treeNodes',geom.nodes,view,n=>btn('data-flex-node',n.id,n.id+' · '+(n.restraint??'FREE'),n.id===n3.selectedBoundaryNodeId),n=>n.id+' '+(n.restraint??'FREE'));
@@ -60,7 +62,7 @@ export function renderFlexibilityWorkstation(state,actions,target,input,runStati
  (!editable?'<p class="muted">Linked source is read-only here. Edit in Section Designer, choose local overrides or edit a copy.</p>':'')+
  (tab==='Model'?'<div data-flex-project>'+project+importSource+(n3.sourceMode==='editableRoute'?renderRouteEditor(n3,view):'')+'</div>':'')+
  '<div data-flex-inputs>'+sourceInputs+'</div></aside></div>'+
- (tab==='Results'?'<section class="flex-results"><div class="segment-row"><label>Result case '+select('data-flex-case',caseIds,caseId)+'</label> <button data-flex-export '+(!frame?.results?.nodeResults?'disabled':'')+'>Export signed result JSON</button></div>'+resultTables(frame,geom,n3,run.result?.results?.ranges,view)+(caseIds.length?renderStaticLoads(n3,geom,frames):'')+'</section>':'')+
+ (tab==='Results'?'<section class="flex-results"><div class="segment-row"><label>Result case '+select('data-flex-case',caseIds,caseId)+'</label> <button data-flex-export '+(!frame?.results?.nodeResults?'disabled':'')+'>Export signed result JSON</button></div>'+resultTables(frame,geom,n3,run.result?.results?.ranges,view)+(caseIds.length?renderStaticLoads(n3,geom,frames):'')+rackPanel.html+'</section>':'')+
  (warnings.length?'<details class="bundle-card" data-flex-disclosure="warnings"><summary>Engineering warnings ('+warnings.length+')</summary><ul>'+warningPage.rows.join('')+'</ul>'+warningPage.controls+'</details>':'')+'</div></section>';
  if(reuseRoute)target.querySelector('[data-flex-view]').replaceWith(oldRoute);
  target.querySelectorAll('[data-flex-inputs] [data-n3-section]').forEach(el=>{if(el.tagName==='DETAILS')el.open=true;});
@@ -79,6 +81,7 @@ export function renderFlexibilityWorkstation(state,actions,target,input,runStati
  target.querySelectorAll('[data-flex-catalog]').forEach(el=>el.addEventListener('click',()=>{if(!owned)return;if(el.dataset.flexCatalog==='LIVE')retryNetworkCatalog(state,true);actions.updateSectionDesigner?.({type:'UPDATE_LINE',id:n3.rackPhysicalOwner,key:'physicalRoute',value:setRackCatalogAuthority(owned,el.dataset.flexCatalog,componentRows)});}));
  if(!reuseRoute)bindRouteView(target,n3,editOwner?n3.editableGeometry:viewGeometry,editActions);
  bindRouteEditor(target,n3,editActions);bindNetworkInputs(target,n3,editorGeometry,editActions);bindAdvancedInputs(target,n3,editActions);bindStaticLoads(target,n3,actions);
+ rackPanel.bind(target);
  bindPortableProject(target,{...n3,solverId:'physical-flexibility-cases'},{geometry:resolved.geom,settings,caseSpec,rows:componentRows,refreshCatalog:()=>retryNetworkCatalog(state,true),linked,selectedCaseId:caseId??input.staticCaseId,source:{mode:n3.sourceMode,sourceId:resolved.sourceLineId}},actions);
  target.querySelector('[data-n3-retry-catalog]')?.addEventListener('click',()=>{retryNetworkCatalog(state);actions.rerender?.();});
 }

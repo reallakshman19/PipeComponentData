@@ -43,7 +43,9 @@ export function solveRackCaseSet(geometries,baseSettings,cases=[],opts={}){
    const a=ids[i],b=ids[j],hit=envelopes[a]&&envelopes[b]?minimumClearance(envelopes[a],envelopes[b]):null;
    pairs.push({a,b,minimumClearanceMm:hit?.clearanceMm??null,criticalSegments:hit?.criticalSegments??null});
   }
-  const resultMeaning=summarizeRackResults(ids,geometries,frames,groups);
+  const expectedIds=opts.expectedLineIds??ids;
+  for(const id of expectedIds)if(!Object.hasOwn(geometries,id)&&!failedLines.includes(id)){failedLines.push(id);caseWarnings.push(id+': requested rack line geometry unavailable.');}
+  const resultMeaning=summarizeRackResults(expectedIds,geometries,frames,groups);
   const status=Object.values(lineSummary).some(l=>l.status==='FAILED')?'FAILED':!Object.keys(frames).length?'UNDEFINED':failedLines.length||Object.values(lineSummary).some(l=>l.status!=='CALCULATED')?'PARTIAL':'CALCULATED';
   results[c.id]={id:c.id,category:c.category??'OPERATING',status,frames,memberAssessments,supportGroups:groups,lineSummary,clearancePairs:pairs,failedLines,totalMassKg:resultMeaning.mass.knownMassKg,resultMeaning,warnings:[...new Set(caseWarnings)]};
  }

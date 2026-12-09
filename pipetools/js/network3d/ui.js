@@ -1,3 +1,4 @@
+import {rackNetworkPanel,clearRackNetwork} from './rackNetworkPanel.js';
 import {renderFlexibilityWorkstation,cancelFlexibilityRequest} from './flexibilityWorkstation.js';
 import {rackCatalogAssets} from '../project/rackCatalogAssets.js';
 import {isLiveCatalog,setRackCatalogAuthority} from '../../../src/engine/project/catalogAuthority.js';
@@ -26,7 +27,7 @@ import { SAMPLE_BRANCH_TEE, SAMPLE_ORTHO_3D } from './samples.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
-export function disposeNetwork3d(state){calculations.dispose(state);cancelFlexibilityRequest(state);cancelStressCalculation();}
+export function disposeNetwork3d(state){calculations.dispose(state);clearRackNetwork(state);cancelFlexibilityRequest(state);cancelStressCalculation();}
 export function cancelNetworkPending(state){calculations.cancelPending(state);}
 
 export function resolveNetwork3dGeometry(state,rerender) {
@@ -135,6 +136,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   const displayRes=solverId==='piping-load-cases'?frames[selectedCase]:solverId==='contact-history'?[...(res?.results?.steps??[])].reverse().find(s=>s.frame)?.frame:res;
 
   const engineering=engineeringOutput(geom,frames,settings.nozzleDefinitions??[],solverId==='piping-load-cases'?res:null);
+  const rackPanel=rackNetworkPanel(state,actions,linked);
   const customEditor = n3.sourceMode === 'customJson'
     ? `<section class="bundle-card"><h4>Canonical / AdapterGraph JSON Input</h4><label>Connection tolerance (mm; blank inherits source, otherwise exact coincidence)<input id="n3d-connect-tolerance" type="number" min="0" step="any" value="${esc(n3.connectionToleranceMm??'')}"></label><textarea id="n3d-json" style="width:100%;height:110px;font-family:monospace;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px">${esc(n3.customJson || JSON.stringify(SAMPLE_ORTHO_3D, null, 2))}</textarea></section>`
     : '';
@@ -156,7 +158,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
       ${editingOwner?'<section class="bundle-card" data-rack-physical-owner="'+esc(n3.rackPhysicalOwner)+'"><strong>Editing actual rack line '+esc(n3.rackPhysicalOwner)+'</strong><p>Changes are saved to the rack line immediately. BASE inputs are editable here; named rack cases remain in Section Designer. Switch to Inherit rack case for read-only review or Edit copy for independent analysis.</p><p>Catalog authority: '+(isLiveCatalog(rackOwner?.settings)?'Live source':'Frozen snapshot')+' · '+componentRows.length+' rows</p><button type="button" data-rack-catalog-live>Use / refresh live catalog</button> <button type="button" data-rack-catalog-freeze>Freeze currently resolved catalog</button></section>':renderPortableProject(n3)}${customEditor}${n3.sourceMode==='editableRoute'?renderRouteEditor(n3):''}${error?'<p class="muted">'+esc(error)+'</p>':''}
       ${linked&&!editingOwner?`<section class="bundle-card" data-rack-linked-inputs><h4>Rack-owned engineering inputs</h4><p>Line ${esc(resolved.sourceLineId)} · Case ${esc(resolved.sourceCaseId)}. Geometry, catalog, restraints and loads inherited from Section Designer. Select Local Network overrides or Edit copy to change these inputs independently.</p></section>`:renderNetworkInputs(n3,editorGeometry,componentRows,networkCatalogState(state))}
       ${caseIds.length>1?`<label>Displayed static load case <select data-display-case>${caseIds.map(id=>`<option ${id===selectedCase?'selected':''}>${esc(id)}</option>`).join('')}</select></label>`:''}
-      ${renderStaticLoads(n3,geom,frames)}${!error&&geom.segments?.length?renderStressProjectPanel(state,geom,settings):''}${Object.keys(frames).length?renderEngineeringOutput(engineering):''}
+      ${renderStaticLoads(n3,geom,frames)}${!error&&geom.segments?.length?renderStressProjectPanel(state,geom,settings):''}${Object.keys(frames).length?renderEngineeringOutput(engineering):''}${rackPanel.html}
       ${linked&&!editingOwner&&solverId!=='contact-history'&&solverId!=='modal-frame-3d'&&solverId!=='response-spectrum-3d'?'':renderAdvancedInputs(n3,editorGeometry,caseSpec.cases)}
       ${linked&&solverId!=='modal-frame-3d'&&solverId!=='response-spectrum-3d'?'':renderDynamicInputs(n3)}
       ${warningRows?'<div class="sd-alert-banner"><ul>'+warningRows+'</ul></div>':''}
@@ -173,6 +175,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   target.querySelector('[data-rack-catalog-live]')?.addEventListener('click',()=>changeCatalog('LIVE'));
   target.querySelector('[data-rack-catalog-freeze]')?.addEventListener('click',()=>changeCatalog('FROZEN'));
   bindEngineeringOutput(target,()=>({details:{workspace:'NETWORK_3D',sourceId:(n3.sourceMode==='editableRoute'?n3.portableProject?.id:undefined)??resolved.sourceLineId,projectRevision:editingOwner?state.sectionDesigner.lines.find(l=>l.id===n3.rackPhysicalOwner)?.physicalRoute?.revision??0:n3.sourceMode==='editableRoute'?n3.portableProject?.revision:undefined,selectedCaseId:selectedCase??null,geometry:geom,inputs:{solverId,payload,componentRows},result:res,warnings:[...(resolved.sourceWarnings??[]),...(res?.warnings??[])]},output:engineering,projectSpec:solverId==='piping-load-cases'?payload:solverId==='spatial-frame-3d'?{baseSettings:payload.settings}:null}),actions);
+  rackPanel.bind(target);
   bindStaticLoads(target,n3,actions);target.querySelector('[data-display-case]')?.addEventListener('change',e=>actions.updateNetwork3d?.({displayCaseId:e.target.value}));
   target.querySelector('[data-n3-retry-catalog]')?.addEventListener('click',()=>{retryNetworkCatalog(state);actions.rerender?.();});
   bindAdvancedInputs(target,n3,editActions);

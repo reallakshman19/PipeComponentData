@@ -87,7 +87,7 @@ export function solveRackProjectKernel(project={},assets={}){
   const {lines,g,ss,layout,warnings,clearance,bayResults,geometries,invalid,actualLineIds=[]}=buildRackProjectGeometry(project,assets);
   if(invalid)return {methodId:'RACK_MULTI_BAY_SPATIAL_PROJECT',status:'UNDEFINED',warnings,results:{bayResults:[],frameResults:{},supportGroups:{},clearancePairs:[]}};
   const baseSettings=rackBaseSettings(g,assets);
-  const caseSet=(actualLineIds.length||g.rackCases?.length||g.rackRanges?.length||g.rackNozzlesJson||g.nozzleDefinitions?.length||baseSettings.nozzleDefinitions?.length)?solveRackCaseSet(geometries,{...baseSettings,nozzleDefinitions:baseSettings.nozzleDefinitions??g.nozzleDefinitions},g.rackCases??[],{clearanceSubdivisions:g.clearanceSubdivisions??8,ranges:g.rackRanges??[],nozzlesJson:g.rackNozzlesJson,project,assets}):null;
+  const caseSet=(actualLineIds.length||g.rackCases?.length||g.rackRanges?.length||g.rackNozzlesJson||g.nozzleDefinitions?.length||baseSettings.nozzleDefinitions?.length)?solveRackCaseSet(geometries,{...baseSettings,nozzleDefinitions:baseSettings.nozzleDefinitions??g.nozzleDefinitions},g.rackCases??[],{clearanceSubdivisions:g.clearanceSubdivisions??8,ranges:g.rackRanges??[],nozzlesJson:g.rackNozzlesJson,project,assets,expectedLineIds:lines.map(l=>l.id)}):null;
   const frameResults = {},coldFrameResults={},failedLines=[];
   const supportGroups = {};
   for (const [id, model] of Object.entries(geometries)) {
