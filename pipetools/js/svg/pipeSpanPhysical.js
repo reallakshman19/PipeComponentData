@@ -1,3 +1,4 @@
+import {geometryAt,recoverTaperStations} from '../pipeSpan/sectionRecovery.js';
 import {renderActualPipeGeometry,renderSpanDimension,target} from './pipeSpanGeometry.js';
 import { svgEl,svgCard,escapeSvgText } from './safe.js';
 const fmt=(v,d=3)=>Number.isFinite(v)?Number(v.toFixed(d)).toString():'—';
@@ -18,7 +19,7 @@ export function samplePhysicalBeam(member,segments=32){
 }
 export function buildPhysicalPlot(model,result){
   const r=result.results??result;
-  const members=(r.memberResults??[]).map(m=>{const section=(model.sections??[]).find(s=>(m.startMm+m.endMm)/2>=s.startMm&&(m.startMm+m.endMm)/2<s.endMm);return samplePhysicalBeam(m).map(p=>({...p,stressMPa:section?.sectionModulusMm3>0?p.momentNmm/section.sectionModulusMm3:null}));}).filter(m=>m.length);
+  const members=(r.memberResults??[]).map(m=>{const section=(model.sections??[]).find(s=>(m.startMm+m.endMm)/2>=s.startMm&&(m.startMm+m.endMm)/2<s.endMm);const stations=[...samplePhysicalBeam(m),...(section?recoverTaperStations(section,m):[])].sort((a,b)=>a.chainageMm-b.chainageMm);return stations.map(p=>({...p,stressMPa:section?.sectionModulusMm3>0?p.momentNmm/(section.kind==='REDUCER'?geometryAt(section,p.chainageMm).Z_mm3:section.sectionModulusMm3):null}));}).filter(m=>m.length);
   if(result.status!=='CALCULATED'||!members.length||!(model.endMm>0))return null;
   const points=members.flat(),extremes={};
   for(const k of ['shearN','momentNmm','displacementMm','stressMPa']){
