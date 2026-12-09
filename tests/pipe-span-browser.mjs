@@ -1,3 +1,4 @@
+import {exerciseRevisionComparison} from './pipe-span-revision-browser.mjs';
 import {exerciseSpanWorker} from './pipe-span-worker-browser.mjs';
 import {exerciseSpanDesign} from './pipe-span-design-browser.mjs';
 import {exerciseEngineeringEnhancements} from './pipe-span-enhancement-browser.mjs';
@@ -119,6 +120,7 @@ try{
   await exerciseEngineeringEnhancements(page,workspace);
   await exerciseSpanDesign(page,workspace);
   await exerciseSpanWorker(page,workspace);
+  await exerciseRevisionComparison(page,workspace);
   const proof=await proveFiveSamples(page,workspace);
   assert.equal(proof.length,5);
   assert.deepEqual(errors,[]);

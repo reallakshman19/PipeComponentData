@@ -8,12 +8,12 @@
 | Branch | fix/pipe-span-ir-c01 |
 | Base | 9422355d947ee552fdc33111f974080c7bbb8a39 |
 | Previous production HEAD | 96ebdaaa1a1e383ecc400f120a03ee0ab4c46aa0 (report-only rename follows) |
-| Stage | 7 — PS-E03 source integrity and worker |
-| Last completed | PS-E02 exact-head native closure 916f502 |
+| Stage | 8 — Consolidated PS-E04 / final reconciliation |
+| Last completed | PS-E03 exact-head closure 49b2337 |
 | Engineering | IMPLEMENTED for scoped changes; EI applicability still needs reconciliation |
 | Validation | 38459332: 4/4 workflows, 8/8 jobs, 132/132 tests, 75/75 native D-drive interactions. Source correction candidate: 25/25 direct numerical tests; final CI pending |
 | Current limitation | No authenticated full EI/QMS source; no independent live application replay |
-| Exact next action | Implement finite candidate support design, governing station overlay, rack study transfer, batch sizing |
+| Exact next action | Verify the single consolidated E11–E12 candidate end to end |
 ### Handover in 60 seconds
 Owner authorized correction after Stage 2. Four production/test commits; no static/modal kernel replacement; no merge. Direct module validation passed six critical and five general falsifiers. Final test/trace commit awaits native CI. Do not equate local effective gravity-plane zones to proven EI applicability or global bending mode to full 3D frequency. Highest risk: unverified lateral restraints and source applicability; full browser validation outstanding.
 ## 1. Mission and engineering intent
@@ -102,3 +102,6 @@ PS-E02 exact 916f502: all four native workflows passed, 189 tests, Windows D-dri
 Material integrity audit (ef19d197): saved/current raw curve and alias comparison, explicit source-only adoption, advisory edit/unverified/different status; invalid table never fabricated. Worker (2f9b5e17): actual module worker for design and batch; same production task iterator in cooperative startup fallback, progressive result, cancellation, stale owner discard; view dependency cache reuses unchanged solves. Final tests: nine native challenges including 10/50/100 layout case benchmarks, actual browser worker-vs-direct parity, heartbeat, termination after two results, edited-source adoption retaining catalogue snapshot. Native replay pending, no merge.
 
 ISS-028: first native PS-E03 replay 148002264791 passed 195/198; only failures were 11/51/101 returned layouts because the existing user input counts new alternatives in addition to baseline. Preserve semantics, label explicitly and run 9/49/99 new alternatives for total 10/50/100. Harden audit transaction with private Symbol against JSON-provided audit and cache stale callback against caller mutation; two additional critical/general tests. Direct actual material modules passed seven challenges, including 10% altered property and rehash detection. Replay pending.
+
+## Stage 8 — Single consolidated candidate
+Owner directed one revision, module by module, end to end. Baseline 49b2337248e37be25356dc97cbad954e90260332, Main 9422355d947ee552fdc33111f974080c7bbb8a39. All four E03 workflows passed; 200/200 tests and actual Windows worker parity 10/50/100 layouts (480 cases), heartbeat 14/32/47, cancellation after two results, material-only adoption. Intent recorded in PR comment 7539446016 before production edits. E11 IMP-029: immutable two-project comparison, separate source records, physical UID/chainage evidence, six case quantities and coverage, worker, reproducible JSON. E12 IMP-030: compact governing panel, same SVG markers, lazy vibration, no new tabs or second drawing. Shared governingMetrics is the only comparison/panel metric contract. No automatic source adoption or new solver. 14 additional tests, including 5×3×6 same-revision engineering checks, independent length scaling, malformed/unknown, source change, identity and worker parity. Actual browser comparison plus five viewport widths and existing full regression. Verification pending. No merge. Residual limitations remain: basic gravity-plane solver, advisory Euler and FIT straight-pipe equivalent screening; finite optimization not global, rack station mapping not assumed, material fingerprint not authentication. New comparisons use selected saved source records, not current live catalogue. Match IDs do not prove common ancestry.

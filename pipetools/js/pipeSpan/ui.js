@@ -1,3 +1,5 @@
+import {renderRevisionPanel,bindRevisionPanel} from './revisionView.js';
+import {renderGoverningPanel,bindGoverningPanel} from './governingPanel.js';
 import {spanAnalysisCache} from './analysisCache.js';
 import {renderSourceIntegrity} from './sourceIntegrityView.js';
 import {bindGoverningControls} from './governingLocation.js';
@@ -52,7 +54,7 @@ export function renderPipeSpanMain(state, actionOrSvg, maybeSvg) {
   const regions=renderContinuousSpanRegions(viewState,result,analysis);
   const getCases=cached.getCases;
   captureSpanFocus(target,view);
-  target.innerHTML=renderSpanLayout({view,state,input,result,analysis,regions,vibrationInputs:renderVibrationInputs(input),toolbar:renderSpanWorkbench(state),pipe:inputPanel(input,result.row,viewState.pipeCatalogRows??[]),advanced:advancedPanel(input)+renderSourceIntegrity(input,assets),sizingCards:resultCards(result),sizingResults:resultTable(result),sketch:result.status==='CALCULATED'?pipeSpanSvg(result,{theme}):'<p class="span-empty">Check geometry.</p>',detail:input.showDetailed?(detailRows.length?renderPipeSpanDetailTable(detailRows):'<p class="span-empty" data-span-detail-empty>No matching catalogue rows in the selected source.</p>'):'',trace:traceTable(result.formulaTrace),physicalTrace:traceTable(physicalSpanTrace(analysis)),handoff:handoffBanner(input),designPanel:renderDesignPanel(analysis.model,view),batchPanel:renderBatchPanel(view)});
+  target.innerHTML=renderSpanLayout({view,state,input,result,analysis,regions,vibrationInputs:renderVibrationInputs(input),toolbar:renderSpanWorkbench(state),pipe:inputPanel(input,result.row,viewState.pipeCatalogRows??[]),advanced:advancedPanel(input)+renderSourceIntegrity(input,assets),sizingCards:resultCards(result),sizingResults:resultTable(result),sketch:result.status==='CALCULATED'?pipeSpanSvg(result,{theme}):'<p class="span-empty">Check geometry.</p>',detail:input.showDetailed?(detailRows.length?renderPipeSpanDetailTable(detailRows):'<p class="span-empty" data-span-detail-empty>No matching catalogue rows in the selected source.</p>'):'',trace:traceTable(result.formulaTrace),physicalTrace:traceTable(physicalSpanTrace(analysis)),handoff:handoffBanner(input),designPanel:renderDesignPanel(analysis.model,view),batchPanel:renderBatchPanel(view),revisionPanel:renderRevisionPanel(view),governingPanel:renderGoverningPanel(analysis,input.gravityCase??'OPERATING')});
   target.querySelector('#span-adopt-material')?.addEventListener('click',()=>actions.useCurrentMaterialCurves?.());
   bindPipeSpanInputs(target,actions,input,result.row,assets);
   bindContinuousSpanEvents(target,viewState,actions,analysis);
@@ -60,7 +62,10 @@ export function renderPipeSpanMain(state, actionOrSvg, maybeSvg) {
   bindSpanWorkbench(target,state,actions,analysis,assets,getCases);
   bindDesignPanels(target,state,view,analysis,assets,actions);
   bindSpanLayout(target,view,analysis,()=>renderSpanCaseComparison(state,analysis,assets,getCases()),()=>renderVibrationResults(getCases().find(c=>c.name===(input.gravityCase??'OPERATING')).vibration),()=>traceTable(vibrationTrace(getCases())));
-  bindGoverningControls(target,analysis,view,()=>getCases().find(c=>c.name===(input.gravityCase??'OPERATING'))?.vibration);
+  const activeVibration=()=>getCases().find(c=>c.name===(input.gravityCase??'OPERATING'))?.vibration;
+  bindGoverningControls(target,analysis,view,activeVibration);
+  bindGoverningPanel(target,analysis,view,activeVibration);
+  bindRevisionPanel(target,state,view,assets);
 }
 
 function handoffBanner(input) {
