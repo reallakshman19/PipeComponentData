@@ -40,7 +40,7 @@ export function buildDimensionCalloutDiagnosticModel(row = {}, symbol = {}, call
   const properties = componentPropertyFacts(row).filter(f=>f.value != null);
   const facts = factMap(properties);
   const nativePaths = new Set();
-  const required = requiredCalloutLabels(symbol);
+  const required = symbol.referenceOnly?[]:requiredCalloutLabels(symbol);
   const renderedPaths = new Set(callouts.map((callout) => callout.factPath).filter(Boolean));
   const native = nativeSlotDiagnostics(options.slotPopulation, { facts, required });
   const nativeByLabel = new Set(native.populatedSlots.flatMap((slot) => [slot.label, slot.factLabel].filter(Boolean)));
@@ -63,7 +63,7 @@ export function buildDimensionCalloutDiagnosticModel(row = {}, symbol = {}, call
   }
   const hasNativeContract=Array.isArray(options.slotPopulation?.slots)&&options.slotPopulation.slots.length>0;
   const missing=hasNativeContract?[]:required.filter(label=>!facts.has(label)&&!nativeByLabel.has(label));
-  const warnings=[];
+  const warnings=symbol.referenceReason?[symbol.referenceReason]:[];
   for(const slot of native.failedSlots){
     if(slot.sourceFactAvailable===true||['TARGET_UNAVAILABLE','GEOMETRY_INCONSISTENT'].includes(slot.reasonCode)){
       warnings.push(slot.slot+': source value retained in DB; '+(slot.reasonCode==='GEOMETRY_INCONSISTENT'?'geometry inconsistent':'drawing target unavailable'));

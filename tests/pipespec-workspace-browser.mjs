@@ -86,7 +86,10 @@ try{
  await search('SPECTACLE BLIND',222);
  await search('FITTING BW',4991);
  await search('SWAGE NIPPLE',508);
+ await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="FswaReference"] [data-original-source="Fswa2"]'));
+ assert.equal(await page.locator('#source-svg-body [data-original-source]').count(),2);
  await search('FITTING NIPPLE',60);
+ await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Fswa3"]'));
  await search('STUB END',126);
  await search('SHORT RADIUS ELBOW',311);
  await search('LONG RADIUS RETURN',345);
@@ -98,7 +101,7 @@ try{
   assert.ok((await label.textContent()).includes(value),path);
  }
  assert.ok((await page.locator('#inspector-body').textContent()).includes('RETURN_180_LR'));
- assert.ok((await page.locator('#db-health-chip').textContent()).includes('DXF 11940/13022'));
+ assert.ok((await page.locator('#db-health-chip').textContent()).includes('DXF 12628/13022'));
  const overlaps=await page.locator('#inspector-body .detail-row').evaluateAll(nodes=>nodes.slice(1).filter((n,i)=>n.getBoundingClientRect().top<nodes[i].getBoundingClientRect().bottom-1).length);
  assert.equal(overlaps,0,'inspector warning rows must not overlap');
  await search('SHORT RADIUS RETURN',311);
@@ -109,8 +112,11 @@ try{
  await search('SHORT STUB END SCH 40S',21);
  await search('LONG STUB END SCH 40S',21);
  await search('SQUARE HEAD PLUG',24);
+ await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Ftsc9"] [data-pipetools-fact-path="dimensions.headWidthMm"]'));
  await search('HEX HEAD BUSHING',24);
+ await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Ftsc12"] [data-pipetools-fact-path="dimensions.acrossFlatsMm"]'));
  await search('FLUSH BUSHING',24);
+ await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Ftsc13"]'));
  await search('BALL 2" FL RF 300#',1);
  await search('BALL 2" BW 300#',1);
  await search('PSV',38);

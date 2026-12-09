@@ -29,7 +29,7 @@ test('CF01 reference reconciliation reproduces ten tables without overwriting ru
 });
 test('CF02 named forged extraction keeps raw ordinals, unavailable cells and no inferred pair',()=>{
  assert.deepEqual(buildNamedForgedPack(read),forged);assert.equal(forged.rows.length,120);assert.deepEqual(checkFacts(forged.rows),[477,3]);
- for(const r of forged.rows){assert.equal(selectDxfSymbol(manifest,r),null);assert.equal(r.smallNps,undefined);assert.equal(r.standard,undefined);}
+ for(const r of forged.rows){assert.equal(selectDxfSymbol(manifest,r)?.sourceCode,({SQUARE_HEAD_PLUG:'Ftsc9',HEX_HEAD_PLUG:'Ftsc10',ROUND_HEAD_PLUG:'Ftsc11',HEX_HEAD_BUSHING:'Ftsc12',FLUSH_BUSHING:'Ftsc13'})[r.subtype]);assert.equal(r.smallNps,undefined);assert.equal(r.standard,undefined);}
  const s=forged.rows.find(r=>r.subtype==='SQUARE_HEAD_PLUG'&&r.nps==='0+1/8'&&r.schedule==='3000');assert.equal(s.weights.weightKg.value,null);assert.equal(s.weights.weightKg.sourceCell,'0');
  const b=forged.rows.find(r=>r.subtype==='FLUSH_BUSHING');assert.deepEqual(Object.values(b.dimensions).map(f=>f.sourceColumnNumber),[3,4,5]);
 });

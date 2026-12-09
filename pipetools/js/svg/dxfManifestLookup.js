@@ -171,6 +171,7 @@ function lookupMatches(row, lookup) {
 
 export function sourceConnectionMatches(symbol,row){
  const raw=String(semanticValue(row,'endType')||'').trim().toUpperCase();
+ if(symbol.unresolvedConstruction&&raw)return false;
  const end=raw==='BUTT_WELD'||raw==='BUTTWELD'?'BW':raw;
  if(symbol.family==='FITTING'){
   // Old BW rows have no endType, but their committed source folder proves the connection.

@@ -87,6 +87,7 @@ function materialRuntimeIndex(index = {}) {
         availableFilters: item.availableFilters ?? [],
         svgSupported: item.svgSupported,
         nativeDrawingRows: item.nativeDrawingRows,
+        referenceDrawingRows: item.referenceDrawingRows,
       }))
       .sort((a, b) => String(a.family).localeCompare(String(b.family))),
   };
@@ -110,6 +111,7 @@ async function buildDbAndSearchIndexes() {
     const runtimeFiles=config.family==='GASKET'&&files.includes('gaskets-expanded.json')?files.filter(name=>name!=='gaskets.json'):files;
     const packs = await Promise.all(runtimeFiles.map((name) => readPack(name)));
     const rows = canonicalCatalogRows(packs.flatMap((pack) => pack.rows));
+    const drawingRoutes=rows.map(row=>selectDxfSymbol(manifest,row));
     for (const row of rows) searchEntries.push(compactSearchEntry(config.family, row));
     const sources = new Set(rows.map(sourceOfRow).filter(Boolean));
     const repositoryPaths = runtimeFiles.map((name) => `data/normalized/${name}`);
@@ -133,7 +135,8 @@ async function buildDbAndSearchIndexes() {
       searchFields: config.searchFields,
       availableFilters: config.availableFilters,
       svgSupported: config.svgSupported,
-      nativeDrawingRows: rows.filter(row=>selectDxfSymbol(manifest,row)).length,
+      nativeDrawingRows: drawingRoutes.filter(Boolean).length,
+      referenceDrawingRows: drawingRoutes.filter(symbol=>symbol?.referenceOnly).length,
       notes: [`Generated from ${packs.length} committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only.`],
     });
   }

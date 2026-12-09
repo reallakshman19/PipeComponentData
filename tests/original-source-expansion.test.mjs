@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {convertFittingSource,sourceCircles} from '../pipetools/symbols/dxf/fitting-source-converter.mjs';
 import {convertSourceDrawing} from '../pipetools/symbols/dxf/source-line-converter.mjs';
 import {selectDxfSymbol} from '../pipetools/js/svg/dxfManifestLookup.js';
 import {factForSlot,factList} from '../pipetools/js/svg/svgSlotMatcher.js';
@@ -60,7 +61,7 @@ test('every real forged fitting and lug valve maps to its own source family; unk
  for(const family of catalog.families)for(const row of rows(family)){
   total++;const symbol=selectDxfSymbol(manifest,row);
   if(!symbol){
-   assert.ok(family.family==='SUPPORT'||family.family==='REDUCER'&&row.reducerType==='UNKNOWN'||['SWAGE_NIPPLE','NIPPLE','PADDLE_BLANK','PADDLE_SPACER','LATROLET'].includes(row.subtype)&&row.datasetVersion==='pipedata-db/2026.12.db-b1'||family.family==='FITTING'&&['SQUARE_HEAD_PLUG','HEX_HEAD_PLUG','ROUND_HEAD_PLUG','HEX_HEAD_BUSHING','FLUSH_BUSHING'].includes(row.subtype)&&row.datasetVersion==='pipedata-db/2026.12.db-b2b-named'||family.family==='VALVE'&&row.valveType==='BALL'&&row.endType==='BUTTWELD'&&row.datasetVersion==='pipedata-db/2026.12.db-b2b-ball'||family.family==='VALVE'&&row.valveType==='PRESSURE_SAFETY'&&row.datasetVersion==='pipedata-db/2026.12.db-b2b-psv',row.id);
+   assert.ok(family.family==='SUPPORT'||family.family==='REDUCER'&&row.reducerType==='UNKNOWN'||['PADDLE_BLANK','PADDLE_SPACER','LATROLET'].includes(row.subtype)&&row.datasetVersion==='pipedata-db/2026.12.db-b1'||family.family==='VALVE'&&row.valveType==='BALL'&&row.endType==='BUTTWELD'&&row.datasetVersion==='pipedata-db/2026.12.db-b2b-ball'||family.family==='VALVE'&&row.valveType==='PRESSURE_SAFETY'&&row.datasetVersion==='pipedata-db/2026.12.db-b2b-psv',row.id);
    if(family.family==='REDUCER')unknown++;
    continue;
   }
@@ -75,8 +76,9 @@ test('every real forged fitting and lug valve maps to its own source family; unk
   counts[symbol.sourceCode]=(counts[symbol.sourceCode]||0)+1;
  }
  assert.equal(total,13022);assert.equal(expanded,485);assert.equal(unknown,6);assert.deepEqual(Object.keys(counts).sort(),manifest.symbols.map(s=>s.sourceCode).sort());
- for(const [code,expected] of Object.entries({Ftbw3:345,Ftbw4:311,Ftbw5:311,Ftbw11:63,Ftbw11Long:63}))assert.equal(counts[code],expected,code);
+ for(const [code,expected] of Object.entries({Ftbw3:345,Ftbw4:311,Ftbw5:311,Ftbw11:63,Ftbw11Long:63,FswaReference:508,Fswa3:60,Ftsc9:24,Ftsc10:24,Ftsc11:24,Ftsc12:24,Ftsc13:24}))assert.equal(counts[code],expected,code);
  for(const family of catalog.families)assert.equal(rows(family).filter(row=>selectDxfSymbol(manifest,row)).length,family.nativeDrawingRows,family.family+' generated native coverage');
+ for(const family of catalog.families)assert.equal(rows(family).filter(row=>selectDxfSymbol(manifest,row)?.referenceOnly).length,family.referenceDrawingRows,family.family+' reference coverage');
  console.log('COVERAGE_REAL',JSON.stringify({total,expanded,unknown,counts}));
 });
 test('all source-backed native expectations and DB-only values retain original field identity across catalog',()=>{
@@ -128,5 +130,50 @@ test('independent original BW geometry scanner verifies all new converted body c
   const emitted=[...body.matchAll(/<line x1="([^"]+)" y1="([^"]+)" x2="([^"]+)" y2="([^"]+)"/g)].map(m=>m.slice(1).map(Number));
   assert.equal(emitted.length,src.length,spec.code);
   for(let i=0;i<src.length;i++)for(let k=0;k<4;k++)assert.ok(Math.abs(emitted[i][k]-src[i][k]*(k%2?-1:1))<=.000006,spec.code+' line '+i);
+ }
+});
+
+test('remaining fittings CF01: all 688 exact source routes and incompatible connection rejection',()=>{
+ const codes={SWAGE_NIPPLE:'FswaReference',NIPPLE:'Fswa3',SQUARE_HEAD_PLUG:'Ftsc9',HEX_HEAD_PLUG:'Ftsc10',ROUND_HEAD_PLUG:'Ftsc11',HEX_HEAD_BUSHING:'Ftsc12',FLUSH_BUSHING:'Ftsc13'};
+ const fitting=rows(catalog.families.find(f=>f.family==='FITTING')).filter(r=>Object.hasOwn(codes,r.subtype));
+ assert.equal(fitting.length,688);
+ for(const row of fitting){
+  const symbol=selectDxfSymbol(manifest,row);assert.equal(symbol?.sourceCode,codes[row.subtype],row.id);
+  assert.equal(selectDxfSymbol(manifest,{...row,endType:'SOCKET_WELD'}),null,row.id);
+  assert.equal(symbol.referenceOnly,['NIPPLE','SWAGE_NIPPLE','FLUSH_BUSHING'].includes(row.subtype));
+  if(symbol.referenceOnly)continue;
+  for(const [label,slot] of Object.entries(json(base+'slots/'+symbol.sourceCode+'.json').slots)){
+   const key=slot.preferredValueKeys[0], raw=key.split('.').reduce((v,k)=>v?.[k],row)?.value;
+   const actual=factForSlot(factList(row),label,slot,row);
+   assert.equal(actual?.value??null,raw==null?null:Math.round(raw*1000)/1000,row.id+' '+key);
+   if(actual)assert.equal(actual.path,key);
+  }
+ }
+});
+test('remaining fittings CF02: reference drawings never select a construction or bind invented lengths',()=>{
+ const fitting=rows(catalog.families.find(f=>f.family==='FITTING'));
+ for(const row of fitting.filter(r=>['NIPPLE','SWAGE_NIPPLE','FLUSH_BUSHING'].includes(r.subtype))){
+  const symbol=selectDxfSymbol(manifest,row);assert.equal(symbol.referenceOnly,true);
+  const model=buildDimensionCalloutDiagnosticModel(row,symbol,[],{slotPopulation:{slots:[]}});
+  assert.equal(model.mappedFactCount,0);assert.ok(model.warnings.includes(symbol.referenceReason));
+  assert.equal(row.dimensions.smallEndOdMm?.basis==='INFERRED',false);
+  if(row.subtype==='NIPPLE')assert.equal(row.weights.weightKg,undefined);
+ }
+});
+test('remaining fittings CF03 and GF02: regenerate original sheets and verify independent source line coordinates',()=>{
+ for(const spec of json(base+'fitting-source-specs.json')){
+  const raw=spec.sources.map(p=>read('docs/Pipedata/Database/'+p+'.dxf'));
+  const actual=read(base+'symbols/'+spec.code+'.svg'), regenerated=convertFittingSource(spec,raw);
+  assert.equal(actual,regenerated.svg);
+  if(!spec.referenceOnly)assert.deepEqual(json(base+'slots/'+spec.code+'.json'),regenerated.binding);
+  const expected=raw.flatMap(sourceBody);
+  const body=actual.slice(actual.indexOf('<g data-source-body="true">'),actual.indexOf('</svg>')).split('<g data-native-scaffold=')[0];
+  const emitted=[...body.matchAll(/<line x1="([^"]+)" y1="([^"]+)" x2="([^"]+)" y2="([^"]+)"/g)].map(m=>m.slice(1).map(Number));
+  assert.equal(emitted.length,expected.length,spec.code);
+  for(let i=0;i<expected.length;i++)for(let k=0;k<4;k++)assert.ok(Math.abs(emitted[i][k]-expected[i][k]*(k%2?-1:1))<=.000006,spec.code+' line '+i);
+  const circles=[...body.matchAll(/<circle cx="([^"]+)" cy="([^"]+)" r="([^"]+)"/g)].map(m=>m.slice(1).map(Number));
+  const source=raw.flatMap(sourceCircles);
+  assert.equal(circles.length,source.length,spec.code+' circle count');
+  for(let i=0;i<source.length;i++)for(const [a,b] of [[circles[i][0],source[i].cx],[circles[i][1],-source[i].cy],[circles[i][2],source[i].r]])assert.ok(Math.abs(a-b)<=.000006);
  }
 });

@@ -64,7 +64,8 @@
       "notes": [
         "Generated from 5 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
       ],
-      "nativeDrawingRows": 489
+      "nativeDrawingRows": 489,
+      "referenceDrawingRows": 0
     },
     {
       "family": "VALVE",
@@ -144,7 +145,8 @@
       "notes": [
         "Generated from 9 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
       ],
-      "nativeDrawingRows": 830
+      "nativeDrawingRows": 830,
+      "referenceDrawingRows": 0
     },
     {
       "family": "FLANGE",
@@ -216,7 +218,8 @@
       "notes": [
         "Generated from 10 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
       ],
-      "nativeDrawingRows": 898
+      "nativeDrawingRows": 898,
+      "referenceDrawingRows": 0
     },
     {
       "family": "FITTING",
@@ -303,7 +306,8 @@
       "notes": [
         "Generated from 8 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
       ],
-      "nativeDrawingRows": 5477
+      "nativeDrawingRows": 6165,
+      "referenceDrawingRows": 592
     },
     {
       "family": "GASKET",
@@ -356,7 +360,8 @@
       "notes": [
         "Generated from 1 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
       ],
-      "nativeDrawingRows": 675
+      "nativeDrawingRows": 675,
+      "referenceDrawingRows": 0
     },
     {
       "family": "LINE_BLANK",
@@ -412,7 +417,8 @@
       "notes": [
         "Generated from 2 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
       ],
-      "nativeDrawingRows": 222
+      "nativeDrawingRows": 222,
+      "referenceDrawingRows": 0
     },
     {
       "family": "SUPPORT",
@@ -457,7 +463,8 @@
       "notes": [
         "Generated from 1 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
       ],
-      "nativeDrawingRows": 0
+      "nativeDrawingRows": 0,
+      "referenceDrawingRows": 0
     },
     {
       "family": "REDUCER",
@@ -514,7 +521,8 @@
       "notes": [
         "Generated from 4 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
       ],
-      "nativeDrawingRows": 3202
+      "nativeDrawingRows": 3202,
+      "referenceDrawingRows": 0
     },
     {
       "family": "OLET",
@@ -577,7 +585,8 @@
       "notes": [
         "Generated from 5 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
       ],
-      "nativeDrawingRows": 147
+      "nativeDrawingRows": 147,
+      "referenceDrawingRows": 0
     }
   ]
 }

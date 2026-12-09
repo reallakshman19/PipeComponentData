@@ -12,8 +12,9 @@ export function summarizeDbIndex(index) {
     acc.sourceFiles += Number(entry.sourceFileCount ?? 0);
     acc.svgReady += entry.svgSupported ? 1 : 0;
     if (Number.isInteger(entry.nativeDrawingRows)) { acc.nativeRows += entry.nativeDrawingRows; acc.nativeKnownRows += indexed; }
+    if(Number.isInteger(entry.referenceDrawingRows))acc.referenceRows+=entry.referenceDrawingRows;
     return acc;
-  }, { families: families.length, indexedRows: 0, sourceRows: 0, pendingRows: 0, sourceFiles: 0, svgReady: 0, nativeRows: 0, nativeKnownRows: 0 });
+  }, { families: families.length, indexedRows: 0, sourceRows: 0, pendingRows: 0, sourceFiles: 0, svgReady: 0, nativeRows: 0, nativeKnownRows: 0, referenceRows: 0 });
   const percent = totals.sourceRows ? Math.round((totals.indexedRows / totals.sourceRows) * 1000) / 10 : 0;
   return { ...totals, percent, rows: families.map((entry) => familyCoverage(entry)) };
 }
@@ -28,12 +29,12 @@ export function renderDbCoverageStrip(index) {
 
 function renderHeaderHealth(summary) {
   const drawing = summary.nativeKnownRows===summary.indexedRows ? `DXF ${summary.nativeRows}/${summary.indexedRows}` : 'DXF coverage unavailable';
-  const headline = `${summary.indexedRows}/${summary.sourceRows} rows indexed · ${drawing}`;
+  const headline = `${summary.indexedRows}/${summary.sourceRows} rows indexed · ${drawing} · ${summary.referenceRows} ref`;
   const rows = summary.rows.map((row) => `<button class="db-index-row" data-group="component" data-card="${esc(row.family)}">
     <span><strong>${esc(row.label)}</strong><small>${esc(row.standard)}</small></span>
     <span>${esc(row.indexedRows)}/${esc(row.sourceRows)}</span>
     <span title="Pending rows">${esc(row.pendingRows)} pending</span>
-    <span title="Native DXF mapping coverage">${row.nativeDrawingRows==null?'DXF unknown':esc(row.nativeDrawingRows)+'/'+esc(row.indexedRows)+' DXF'}</span>
+    <span title="Native DXF mapping coverage">${row.nativeDrawingRows==null?'DXF unknown':esc(row.nativeDrawingRows)+'/'+esc(row.indexedRows)+' DXF'+(row.referenceDrawingRows?' · '+esc(row.referenceDrawingRows)+' ref':'')}</span>
   </button>`).join('');
   return `<details class="db-health-details"><summary>DB Health <b>${esc(headline)}</b></summary><div class="db-coverage-panel">
     <div class="db-coverage-summary"><strong>${esc(summary.families)} DB families</strong><span title="Pending rows">${esc(summary.pendingRows)} pending</span></div>
@@ -53,5 +54,6 @@ function familyCoverage(entry) {
     pendingRows: Math.max(sourceRows - indexedRows, 0),
     svgSupported: Boolean(entry?.svgSupported),
     nativeDrawingRows: Number.isInteger(entry?.nativeDrawingRows)?entry.nativeDrawingRows:null,
+    referenceDrawingRows: Number.isInteger(entry?.referenceDrawingRows)?entry.referenceDrawingRows:null,
   };
 }
