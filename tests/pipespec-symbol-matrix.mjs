@@ -7,6 +7,7 @@ import {factForSlot,factList} from '../pipetools/js/svg/svgSlotMatcher.js';
 import {validateSvgSlotBinding} from '../pipetools/js/svg/svgSlotBindingNormalize.js';
 import {projectReducerMatrixRow} from '../src/db/reducerMatrixDimensions.js';
 import {renderSectionDrawing} from '../pipetools/js/svg/sectionDrawing.js';
+import {butterflyWaferDimensions} from '../pipetools/js/svg/butterflyWaferDimensions.js';
 const read=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url),'utf8'));
 const manifest=read('pipetools/symbols/dxf/dxf-symbol-manifest.json');
 const index=read('pipetools/data/db-index.json');
@@ -21,6 +22,7 @@ function cases(){
   if(!code){const family=row.componentType||row.componentFamily;unmapped[family]=(unmapped[family]||0)+1;continue;}
   const slots=binds.get(code),facts=factList(row);
   const expected=['Pipe1','Gflt1'].includes(code)?renderSectionDrawing(row,code).slotPopulation.slots.filter(s=>s.status==='populated').map(s=>({slot:s.slot,path:s.factPath})):Object.entries(slots).flatMap(([k,v])=>{const f=factForSlot(facts,k,v,row);return f?[{slot:k,path:f.path}]:[];});
+  expected.push(...butterflyWaferDimensions(row,code).map(w=>({slot:w.slot,path:w.fact.path})));
   const count=expected.length;
   const group=byCode.get(code)||[];group.push({row,count,expected});byCode.set(code,group);
  }
