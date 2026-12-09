@@ -5,9 +5,9 @@ import {analyzeSpan,compareGravityCases} from './spanAnalysis.js';
 export function createSpanAnalysisCache(){
  let active=null,details=null,cases=null;
  const stats={static:0,details:0,cases:0};
- const same=(a,b)=>a&&a.key===b.key&&a.pipeRows===b.pipeRows&&a.componentRows===b.componentRows&&a.materialCurves===b.materialCurves;
+ const same=(a,b)=>a&&a.key===b.key&&a.pipeRows===b.pipeRows&&a.componentRows===b.componentRows&&a.materialKey===b.materialKey;
  return {get(input,assets){
-  const key=JSON.stringify(input),deps={key,pipeRows:assets.pipeRows,componentRows:assets.componentRows,materialCurves:assets.materialCurves};
+  const key=JSON.stringify(input),deps={key,pipeRows:assets.pipeRows,componentRows:assets.componentRows,materialKey:JSON.stringify(assets.materialCurves??null)};
   if(!same(active,deps)){
    const result=calculatePipeSpan(input,undefined,assets),analysis=analyzeSpan(input,assets,result);
    active={...deps,result,analysis};details=null;cases=null;stats.static++;

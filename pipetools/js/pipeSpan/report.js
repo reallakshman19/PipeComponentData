@@ -18,6 +18,7 @@ export function spanCsv(report){
   const rows=[['Record','ID','Case','Start/chainage mm','End mm','Quantity','Value','Unit','Source/status','Physical UID']];
   const push=(...v)=>rows.push([...v,...Array(Math.max(0,10-v.length)).fill('')]);
   const c=report.project.input.gravityCase??'OPERATING';
+  if(report.materialSourceIntegrity){const m=report.materialSourceIntegrity;push('MATERIAL_SOURCE','',c,'','','Snapshot integrity',m.status,'',m.sourceBlob);push('MATERIAL_SOURCE','',c,'','','Actual fingerprint',m.actualFingerprint,'',m.recordedFingerprint);for(const w of m.warnings)push('MATERIAL_SOURCE','',c,'','','Warning',w,'','');}
   push('MODEL','',c,'','','Status',report.status,'','');
   for(const s of report.sections)for(const [q,v,u] of [['OD',s.odMm,'mm'],['Nominal wall',s.wallMm,'mm'],['Effective wall',s.effectiveWallMm,'mm'],['Weight',s.weightNPerM,'N/m'],['EI',s.EI_Nmm2,'N mm²'],['Z',s.sectionModulusMm3,'mm³'],['Allowable bending stress',s.allowableStressMPa,'MPa']])push('SECTION',s.id,c,s.startMm,s.endMm,q,v,u,q==='EI'&&s.stiffnessBasis==='COMPONENT_USER_EI'?s.stiffnessSource:s.sourceId??s.geometryBasis,s.physicalUid);
   for(const [i,l] of report.loads.entries()){push('LOAD',i,c,l.chainageMm??l.startMm,l.endMm??'','Force',l.forceN,'N',l.kind??'');if(Object.hasOwn(l,'massKg'))push('LOAD',i,c,l.startMm,l.endMm,'Distributed inertial mass',l.massKg,'kg',l.massOwnership,l.physicalUid);if(l.momentNmm!=null)push('LOAD',i,c,l.chainageMm,'','Applied moment',l.momentNmm,'N mm','CCW_POSITIVE');}

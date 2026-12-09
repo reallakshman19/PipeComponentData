@@ -97,3 +97,6 @@ PS-E02 exact 916f502: all four native workflows passed, 189 tests, Windows D-dri
 |---|---|---|
 | ISS-026 | High | Verify material snapshot content and alias integrity; show saved/current comparison |
 | IMP-027 | High | Worker-backed studies, cancellation, invalidation, cached analysis by explicit dependencies |
+
+### PS-E03 production implementation
+Material integrity audit (ef19d197): saved/current raw curve and alias comparison, explicit source-only adoption, advisory edit/unverified/different status; invalid table never fabricated. Worker (2f9b5e17): actual module worker for design and batch; same production task iterator in cooperative startup fallback, progressive result, cancellation, stale owner discard; view dependency cache reuses unchanged solves. Final tests: nine native challenges including 10/50/100 layout case benchmarks, actual browser worker-vs-direct parity, heartbeat, termination after two results, edited-source adoption retaining catalogue snapshot. Native replay pending, no merge.

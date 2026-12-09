@@ -36,7 +36,7 @@ export function bindDesignPanels(host,state,view,analysis,assets,actions){
  panel.querySelectorAll('input,select,textarea').forEach(e=>e.addEventListener('change',invalidate));
  cancel.addEventListener('click',()=>{cancelled=true;designJob?.cancel();});
  run.addEventListener('click',async()=>{
-  if(running)return;cancelled=false;invalidated=false;running=true;run.disabled=true;cancel.disabled=false;exporter.disabled=true;out.innerHTML='';results=[];
+  if(running)return;cancelled=false;invalidated=false;running=true;observe();run.disabled=true;cancel.disabled=false;exporter.disabled=true;out.innerHTML='';results=[];
   try{
    usedSettings=settings();view.designSettings=usedSettings;designMode='WORKER';designWarning=null;
    designJob=startSpanStudy({kind:'DESIGN',input,assets,settings:usedSettings},{onMode:(m,w)=>{designMode=m;designWarning=w;status.textContent=w??'Calculating in worker…';},onResult:item=>{if(!panel.isConnected||invalidated){designJob?.cancel();return;}results.push(item.result);status.textContent='Evaluated '+results.length+' / '+item.total+' layouts × 3 cases · '+designMode+(designWarning?' · '+designWarning:'');}});
@@ -48,25 +48,28 @@ export function bindDesignPanels(host,state,view,analysis,assets,actions){
    out.querySelectorAll('[data-span-design-apply]').forEach(b=>b.addEventListener('click',()=>{const row=results.find(r=>r.id===b.dataset.spanDesignApply);if(!row||state.spanInput!==input)return;
      (actions.commitSpanSupportEdit??actions.updateSpanInput)(row.patch);}));
   }catch(e){status.textContent=e.message;}
-  finally{designJob=null;running=false;run.disabled=false;cancel.disabled=true;}
+  finally{designJob=null;running=false;run.disabled=false;cancel.disabled=true;idle();}
  });
  exporter.addEventListener('click',()=>download('pipe-span-alternatives.json',{settings:usedSettings,input,assets,executionMode:designMode,warning:designWarning,results:rankSupportDesigns(results,usedSettings.objective)}));
  const batch=$('.span-batch-sizing'),bs=$('#span-batch-status'),br=$('#span-batch-run'),bc=$('#span-batch-cancel'),bd=$('#span-batch-download'),bo=$('#span-batch-results');
  if(!batch)return;
  let stopBatch=false,busy=false,rows=[],sourceUsed='',batchInvalidated=false,batchJob=null,batchMode='WORKER',batchWarning=null,batchAssets=null;
- view.cancelStudies=()=>{invalidated=true;batchInvalidated=true;designJob?.cancel();batchJob?.cancel();};
+ const detachObserver=new MutationObserver(()=>{if(!panel.isConnected)view.cancelStudies?.();});
+ const observe=()=>detachObserver.observe(host.ownerDocument.documentElement,{childList:true,subtree:true});
+ const idle=()=>{if(!running&&!busy)detachObserver.disconnect();};
+ view.cancelStudies=()=>{invalidated=true;batchInvalidated=true;designJob?.cancel();batchJob?.cancel();detachObserver.disconnect();};
  const batchConfig=()=>({source:val('span-batch-source'),rows:val('span-batch-rows')});
  batch.querySelectorAll('textarea,select').forEach(el=>el.addEventListener('change',()=>{view.batchSettings=batchConfig();stopBatch=true;batchInvalidated=true;batchJob?.cancel();rows=[];bd.disabled=true;bo.innerHTML='';bs.textContent='Inputs changed; assess again.';}));
  bc.addEventListener('click',()=>{stopBatch=true;batchJob?.cancel();});
  br.addEventListener('click',async()=>{
-  if(busy)return;busy=true;stopBatch=false;batchInvalidated=false;br.disabled=true;bc.disabled=false;bd.disabled=true;rows=[];bo.innerHTML='';
+  if(busy)return;busy=true;observe();stopBatch=false;batchInvalidated=false;br.disabled=true;bc.disabled=false;bd.disabled=true;rows=[];bo.innerHTML='';
   try{const config=batchConfig();view.batchSettings=config;sourceUsed=config.source;batchAssets=config.source==='DB'?{...assets,pipeRows:state.pipeCatalogRows??[]}:assets;batchMode='WORKER';batchWarning=null;
    batchJob=startSpanStudy({kind:'BATCH',input,assets:batchAssets,source:config.source,rows:config.rows},{onMode:(m,w)=>{batchMode=m;batchWarning=w;bs.textContent=w??'Calculating in worker…';},onResult:item=>{if(!batch.isConnected||batchInvalidated){batchJob?.cancel();return;}rows.push(item.result);bs.textContent='Assessed '+rows.length+' / '+item.total+' rows · '+batchMode+(batchWarning?' · '+batchWarning:'');}});
    const done=await batchJob.promise;stopBatch=done.cancelled;batchMode=done.mode;batchWarning=done.warning;
    if(!batch.isConnected||batchInvalidated)return;
    bo.innerHTML=table(['Input','OPE m','TEST m','EMPTY m','Governing m','Case','Status'],rows.map(r=>tr([esc(r.raw),...['OPERATING','HYDROTEST','EMPTY'].map(n=>fmt(r.cases.find(c=>c.name===n)?.spacingM)),fmt(r.governing?.spacingM),esc(r.governing?.name??'—'),esc(r.status)+(r.warnings.length?'<details><summary>Notes</summary>'+r.warnings.map(w=>'<p>'+esc(w)+'</p>').join('')+'</details>':'')])));
    bs.textContent=(stopBatch?'Stopped. ':'Complete. ')+rows.length+' rows evaluated. '+batchMode+(batchWarning?' · '+batchWarning:'');bd.disabled=!rows.length;
-  }catch(e){bs.textContent=e.message;}finally{batchJob=null;busy=false;br.disabled=false;bc.disabled=true;}
+  }catch(e){bs.textContent=e.message;}finally{batchJob=null;busy=false;br.disabled=false;bc.disabled=true;idle();}
  });
  bd.addEventListener('click',()=>download('pipe-span-batch.json',{source:sourceUsed,input,assets:batchAssets,executionMode:batchMode,warning:batchWarning,rows}));
 }

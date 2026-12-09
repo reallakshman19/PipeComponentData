@@ -1,3 +1,4 @@
+import {PSI_TO_MPA} from '../../../src/engine/units.js';
 import {MATERIAL_MODULUS,MATERIAL_EXPANSION} from '../../../src/engine/props/materialCurves.js';
 import {resolveMaterialTableKey,resolveExpansionTableKey,interpolateMaterialTable} from '../../../src/engine/props/materialProps.js';
 // Preserve the repository transcription, without asserting code-edition conformity.
@@ -17,7 +18,8 @@ export function materialTable(input,requested,kind){
  const saved=input.materialCurveSnapshot;
  if(saved!=null){
    const table=saved[kind],keys=saved[kind+'Keys'];
-   const key=keys&&Object.hasOwn(keys,requested)?keys[requested]:table?.values&&Object.hasOwn(table.values,requested)?requested:null;
+   const mapped=keys&&Object.hasOwn(keys,requested)?keys[requested]:table?.values&&Object.hasOwn(table.values,requested)?requested:null;
+   const key=typeof mapped==='string'&&table?.values&&Object.hasOwn(table.values,mapped)?mapped:null;
    return {table:validMaterialTable(table)?table:null,key,source:saved.sourceBlob??'SAVED_SOURCE_UNVERIFIED',saved:true};
  }
  return {table:kind==='modulus'?MATERIAL_MODULUS:MATERIAL_EXPANSION,key:kind==='modulus'?resolveMaterialTableKey(requested):resolveExpansionTableKey(requested),source:MATERIAL_CURVE_BLOB,saved:false};
@@ -54,7 +56,7 @@ export function compareMaterialSnapshots(saved,requested,temperaturesC=[]){
  const audit=inspectMaterialSnapshot(saved),live=createMaterialSnapshot(),active=saved??live,curves=[],properties=[];
  for(const kind of ['modulus','expansion']){
   const a=active[kind],b=live[kind],ok=validMaterialTable(a);
-  const keys=new Set([...Object.keys(a?.values??{}),...Object.keys(b.values)]);
+  const keys=audit.status==='MATCH'||audit.status==='LIVE'?new Set():new Set([...Object.keys(a?.values??{}),...Object.keys(b.values)]);
   for(const key of keys){
    const temps=[...new Set([...(ok?a.temperatures:[]),...b.temperatures])].sort((x,y)=>x-y);
    let changed=0,unavailable=0,maxDelta=0;
@@ -68,7 +70,7 @@ export function compareMaterialSnapshots(saved,requested,temperaturesC=[]){
   for(const {name,temperatureC} of temperaturesC){
    const t=Number.isFinite(temperatureC)?temperatureC*1.8+32:null;
    const av=t===null?null:interpolateMaterialTable(s.table,s.key,t),bv=t===null?null:interpolateMaterialTable(c.table,c.key,t);
-   const factor=kind==='modulus'?6894.76:1;
+   const factor=kind==='modulus'?1e6*PSI_TO_MPA:1;
    properties.push({kind,name,temperatureC,savedKey:s.key,currentKey:c.key,saved:Number.isFinite(av)?av*factor:null,current:Number.isFinite(bv)?bv*factor:null,delta:Number.isFinite(av)&&Number.isFinite(bv)?(bv-av)*factor:null,unit:kind==='modulus'?'MPa':'in/100 ft'});
   }
  }
