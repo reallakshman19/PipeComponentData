@@ -1,3 +1,4 @@
+import {methodDescription} from '../common/analysisMethodView.js';
 // Non-FEA workstation: one source model, case request, and revision-keyed result.
 import {solverInputKey} from './solveCache.js';
 import {renderRouteView,bindRouteView} from './routeView.js';
@@ -48,7 +49,7 @@ export function renderFlexibilityWorkstation(state,actions,target,input,runStati
  const run=requested&&!error?runStatic(state,input,actions.rerender):{result:null,pending:false};
  const all=run.result?.results?.cases??{},frames=Object.fromEntries(Object.entries(all).map(([k,c])=>[k,c.frame]));
  const caseIds=Object.keys(frames),caseId=caseIds.includes(raw.displayCaseId)?raw.displayCaseId:caseIds.includes(resolved.sourceCaseId)?resolved.sourceCaseId:caseIds[0];
- const frame=frames[caseId],warnings=[...new Set([...(resolved.sourceWarnings??[]),...(error?[error]:[]),...(run.warning?[run.warning]:[]),...(run.result?.warnings??[]),...(frame?.warnings??[])])];
+ const frame=frames[caseId],warnings=[...new Set([...(resolved.sourceWarnings??[]),...(input.analysisMethod?.warnings??[]),...(error?[error]:[]),...(run.warning?[run.warning]:[]),...(run.result?.warnings??[]),...(frame?.warnings??[])])];
  const sourceLabel=linked?'Linked rack '+resolved.sourceLineId+' / '+resolved.sourceCaseId:n3.sourceMode==='editableRoute'?'Editable project':'Independent source';
  const nodes=(geom.nodes??[]).filter(n=>[n.x,n.y,n.z].every(Number.isFinite)),viewGeometry={...geom,nodes};
  // Physical displacement is recovered by integrating the solved section strain field.
@@ -58,7 +59,7 @@ export function renderFlexibilityWorkstation(state,actions,target,input,runStati
  const importSource=n3.sourceMode==='customJson'?'<label>Canonical / AdapterGraph JSON<textarea data-flex-import rows="8">'+esc(n3.customJson)+'</textarea></label>':'';
  const project=editOwner?'<p>Editing rack-owned physical inputs. Changes affect the rack line.</p><button data-flex-catalog="LIVE">Use live catalog</button> <button data-flex-catalog="FROZEN">Freeze catalog</button>':renderPortableProject(n3);
  const sourceInputs=editable?renderNetworkInputs(n3,editorGeometry,componentRows,networkCatalogState(state)):'';
- target.innerHTML='<section class="physical-flex-shell">'+style+'<header class="pipe-span-header"><div><h3>3D Stress &amp; Network</h3><p>'+esc(sourceLabel)+' · Physical force/flexibility · no FEA mesh</p></div><div><button type="button" data-flex-calculate>Calculate</button> <button type="button" data-flex-cancel>Cancel / clear</button> <span class="chip" data-flex-status>'+esc(error?'Input incomplete':run.pending?'Calculating':frame?.status??'Not calculated / inputs changed')+'</span></div></header>'+
+ target.innerHTML='<section class="physical-flex-shell">'+style+'<header class="pipe-span-header"><div><h3>3D Stress &amp; Network</h3><p>'+esc(sourceLabel)+' · Physical force/flexibility · no FEA mesh</p><p data-flex-method>'+methodDescription(input.analysisMethod)+'</p></div><div><button type="button" data-flex-calculate>Calculate</button> <button type="button" data-flex-cancel>Cancel / clear</button> <span class="chip" data-flex-status>'+esc(error?'Input incomplete':run.pending?'Calculating':frame?.status??'Not calculated / inputs changed')+'</span></div></header>'+
  '<div class="flex-tabs" role="tablist">'+tabs.map(t=>'<button type="button" role="tab" data-flex-tab="'+t+'" aria-selected="'+(tab===t)+'">'+t+'</button>').join('')+'</div>'+
  '<div class="physical-flex-scroll"><div class="flex-workstation"><aside class="bundle-card"><div class="flex-tree"><strong>Components ('+geom.segments.length+')</strong>'+geom.segments.map(s=>btn('data-flex-member',s.id,s.id+' · '+s.type,s.id===n3.selectedComponentId)).join('')+'<strong>Nodes ('+geom.nodes.length+')</strong>'+geom.nodes.map(n=>btn('data-flex-node',n.id,n.id+' · '+(n.restraint??'FREE'),n.id===n3.selectedBoundaryNodeId)).join('')+'</div></aside>'+
  '<div data-flex-view>'+route+'</div><aside data-flex-inspector class="bundle-card"><h4>'+tab+'</h4>'+inputInspector(geom,frame,n3,tab,settings)+
@@ -78,7 +79,7 @@ export function renderFlexibilityWorkstation(state,actions,target,input,runStati
  target.querySelector('[data-flex-calculate]').addEventListener('click',()=>{requests.set(state,key);actions.updateNetwork3d?.({flexibilityTab:'Results'});});
  target.querySelector('[data-flex-cancel]').addEventListener('click',()=>{cancelFlexibilityRequest(state);cancelPending(state);actions.rerender?.();});
  target.querySelector('[data-flex-case]')?.addEventListener('change',e=>actions.updateNetwork3d?.({displayCaseId:e.target.value}));
- target.querySelector('[data-flex-export]')?.addEventListener('click',()=>{if(frame?.results?.nodeResults)saveResult({method:'physical-flexibility-cases',caseId,geometry:geom,settings:caseSpec,frame});});
+ target.querySelector('[data-flex-export]')?.addEventListener('click',()=>{if(frame?.results?.nodeResults)saveResult({method:'physical-flexibility-cases',analysisMethod:input.analysisMethod,caseId,geometry:geom,settings:caseSpec,frame});});
  target.querySelector('[data-flex-import]')?.addEventListener('change',e=>actions.updateNetwork3d?.({customJson:e.target.value}));
  target.querySelectorAll('[data-flex-catalog]').forEach(el=>el.addEventListener('click',()=>{if(!owned)return;if(el.dataset.flexCatalog==='LIVE')retryNetworkCatalog(state,true);actions.updateSectionDesigner?.({type:'UPDATE_LINE',id:n3.rackPhysicalOwner,key:'physicalRoute',value:setRackCatalogAuthority(owned,el.dataset.flexCatalog,componentRows)});}));
  bindRouteView(target,n3,editOwner?n3.editableGeometry:viewGeometry,editActions);

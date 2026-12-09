@@ -20,6 +20,8 @@ import {settingsFor} from '../../../src/engine/frame/loadCases.js';
 import {resolveRackLineInput} from '../../../src/engine/rack/rackProject.js';
 import { createDefaultEngine, graphToCanonicalGeometry } from '../../../src/engine/index.js';
 import { classifyGeometryApplicability } from '../../../src/validation/index.js';
+import {resolveAnalysisMethod} from '../../../src/engine/project/analysisMethod.js';
+import {methodDescription} from '../common/analysisMethodView.js';
 import { SAMPLE_BRANCH_TEE, SAMPLE_ORTHO_3D } from './samples.js';
 
 const engine = createDefaultEngine();
@@ -63,6 +65,7 @@ export function renderNetwork3dStrip(host, state, actions) {
     </select></label>
     ${n3.sourceMode==='sectionLine'?`<label>Rack inputs <select id="n3d-rack-input-mode"><option value="linked" ${(n3.rackInputMode??'linked')==='linked'?'selected':''}>Inherit rack case</option><option value="local" ${n3.rackInputMode==='local'?'selected':''}>Local Network overrides</option>${actual?'<option value="physical" '+(n3.rackInputMode==='physical'?'selected':'')+'>Edit rack physical inputs directly</option>':''}</select></label><label>Rack source load case <select id="n3d-rack-case">${['BASE',...(state.sectionDesigner?.globalSettings?.rackCases??[]).map(c=>c.id)].map(id=>`<option value="${esc(id)}" ${id===(n3.sourceRackCaseId??'BASE')?'selected':''}>${esc(id)}</option>`).join('')}</select></label>`:''}
     <button type="button" id="n3d-flex-workstation">Physical piping workstation (non-FEA)</button><label>Analysis method <select class="seg-select" id="n3d-solver">
+      <option value="auto" ${n3.solverId==='auto'?'selected':''}>Auto — recommended</option>
       <option value="inherit-rack-static" ${n3.solverId==='inherit-rack-static'?'selected':''}>Inherit rack static method</option>
       <option value="physical-flexibility-cases" ${n3.solverId==='physical-flexibility-cases'?'selected':''}>Physical force/flexibility (non-FEA)</option>
       <option value="spatial-frame-3d" ${n3.solverId === 'spatial-frame-3d' ? 'selected' : ''}>6-DOF Spatial Frame FEA</option>
@@ -100,15 +103,15 @@ export function prepareNetworkStaticInput(state,rerender){
   const resolved=resolveNetwork3dGeometry(state,rerender),error=resolved.error,linked=Boolean(resolved.sourceSpec)&&raw.rackInputMode!=='local';
   const n3=linked&&raw.rackInputMode==='physical'?rackPhysicalEditorView(state,resolved.sourceLineId)??raw:raw;
   const geom=linked?resolved.geom:applyJunctionEdits(applyNetworkComponents(resolved.geom,n3),n3);
-  const solverId = n3.solverId==='inherit-rack-static'?(resolved.sourceSettings?.staticAnalysisMethod==='physical-flexibility-cases'?'physical-flexibility-cases':'piping-load-cases'):n3.solverId || 'spatial-frame-3d';
   const componentRows=linked?(resolved.sourceSettings.componentRows??[]):n3.sourceMode==='editableRoute'&&Array.isArray(n3.projectCatalogRows)&&!isLiveCatalog(n3.frameSettings)?n3.projectCatalogRows:networkCatalogRows(state,geom,rerender);
   const baseSettings=linked?resolved.sourceSettings:settingsFor(resolved.sourceSettings??{},{settings:{...networkFrameSettings(n3,geom),componentRows}});
   const caseSpec=linked?resolved.sourceSpec:{...networkCaseSpec(n3,geom,resolved.sourceSettings??{}),baseSettings};
+  const analysisMethod=resolveAnalysisMethod({requested:n3.solverId,linked,ownerMethod:caseSpec?.baseSettings?.staticAnalysisMethod??resolved.sourceSettings?.staticAnalysisMethod,legacyMethod:'spatial-frame-3d',geometry:geom,settings:baseSettings}),solverId=analysisMethod.actual;
   const portableCase=!linked&&n3.sourceMode==='editableRoute'&&n3.projectCaseSpec&&['spatial-frame-3d','gc3d-cantilever'].includes(solverId)?caseSpec.cases.find(c=>c.id===n3.displayCaseId):null;
   const settings=portableCase?settingsFor(baseSettings,portableCase):baseSettings,staticCaseId=linked?resolved.sourceCaseId:portableCase?.id??'BASE';
   const input=linked&&solverId==='piping-load-cases'?caseSpec:advancedSolverInput(linked||portableCase?{...n3,wind:undefined}:n3,caseSpec,settings,geom,solverId);
   const payload=solverId==='physical-flexibility-cases'?{...caseSpec,geometry:geom,baseSettings:caseSpec.baseSettings??settings}: {...input,params:{tOperate:settings.tOperateOverrideF??geom.segments?.[0]?.meta?.tOperate??300}};
-  return {n3,resolved,error,linked,geom,solverId,componentRows,settings,caseSpec,payload,staticCaseId};
+  return {n3,resolved,error,linked,geom,solverId,componentRows,settings,caseSpec,payload,staticCaseId,analysisMethod};
 }
 export function runNetworkForeground(state,input){return input.error?{result:null,reused:false,elapsedMs:0,execution:'none'}:{...solveCached(state,input.solverId,input.payload,input.componentRows),execution:'foreground'};}
 
@@ -146,7 +149,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
 
   target.innerHTML = `<div class="pipe-span-shell no-calculator-rail"><section class="pipe-span-main">
     <header class="pipe-span-header">
-      <div><h3>3D Stress &amp; Network</h3><p>Topology class: <strong>${esc(appCheck.topologyClass)}</strong> · Eligible solvers: ${esc(appCheck.eligibleSolvers.join(', ') || 'none')}</p></div>
+      <div><h3>3D Stress &amp; Network</h3><p>Topology: <strong>${esc(appCheck.topologyClass)}</strong> · ${methodDescription(prepared.analysisMethod)}</p></div>
       <div class="pipe-span-header-actions" data-static-solve-reused="${run.reused}" data-static-solve-ms="${run.elapsedMs.toFixed(3)}" data-static-execution="${esc(run.execution)}" data-static-pending="${Boolean(run.pending)}" data-static-project-revision="${esc(n3.portableProject?.revision??'')}"><span class="chip">Method: ${esc(res?.methodId || solverId)}</span><span class="chip">Status: ${esc(run.pending?'CALCULATING':res?.status||'ERROR')}</span></div>
     </header>
     <div class="pipe-span-scroll" data-static-workspace-scroll>

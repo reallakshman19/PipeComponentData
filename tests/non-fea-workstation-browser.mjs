@@ -46,7 +46,12 @@ try{
  const [d4]=await Promise.all([page.waitForEvent('download'),page.locator('[data-flex-export]').click()]);const ep=path.join(work,'non-fea-workstation-elbow.json');await d4.saveAs(ep);
  const e=JSON.parse(await readFile(ep,'utf8')).frame.results,fac=e.inputRecords.E.fitting.factors;
  assert.equal(fac.method,'B31J2017_UNFLANGED_90');assert.ok(fac.flexibilityInPlane>1);assert.ok(e.memberResults.E.intensifiedMaxEquivalentStressMPa>e.memberResults.E.nominalMaxEquivalentStressMPa);
- await page.locator('[data-flex-tab="Properties"]').click();assert.ok(await page.getByText('Factor source',{exact:true}).isVisible());assert.ok(await page.getByText(fac.source,{exact:true}).isVisible());
+ await page.locator('[data-flex-tab="Properties"]').click();
+ const inspector=page.locator('[data-flex-inspector]');await inspector.locator('td').filter({hasText:'Factor source'}).first().waitFor({state:'visible'});await inspector.locator('td').filter({hasText:fac.source}).first().waitFor({state:'visible'});
+ assert.ok((await inspector.innerText()).includes(fac.source));
  console.log('R02_B2_WORKSTATION PASS '+JSON.stringify({factors:fac,nominal:e.memberResults.E.nominalMaxEquivalentStressMPa,intensified:e.memberResults.E.intensifiedMaxEquivalentStressMPa}));
+ await page.locator('#n3d-solver').selectOption('auto');await page.locator('[data-flex-method]').waitFor({state:'visible'});assert.ok((await page.locator('[data-flex-method]').innerText()).includes('Selected: auto'));
+ await page.locator('[data-flex-calculate]').click();await page.locator('[data-flex-export]:enabled').waitFor({state:'visible',timeout:60000});
+ const [d5]=await Promise.all([page.waitForEvent('download'),page.locator('[data-flex-export]').click()]);const ap=path.join(work,'auto-method-elbow.json');await d5.saveAs(ap);const auto=JSON.parse(await readFile(ap,'utf8'));assert.equal(auto.analysisMethod.actual,'physical-flexibility-cases');assert.equal(auto.analysisMethod.requested,'auto');assert.equal(auto.frame.methodId,'PHYSICAL_FORCE_FLEXIBILITY_3D');console.log('R02_C1_WORKSTATION PASS');
  assert.deepEqual(errors,[]);await page.screenshot({path:path.join(work,'non-fea-workstation.png'),fullPage:true});await writeFile(path.join(work,'non-fea-workstation-receipt.json'),JSON.stringify({status:'PASS',method:report.frame.methodId,tabs:5,staleResultCleared:true,workerRecalculated:true,pointerHit:true,generalPartialRestraints:true,errors},null,2));console.log('NON_FEA_WORKSTATION PASS');
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
