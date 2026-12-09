@@ -75,7 +75,14 @@ export async function exerciseSpanWorkstation(page,workspace){
   console.log('COMPACT_HEADER_PROOF '+JSON.stringify(headerMetrics));
   await page.screenshot({path:path.join(workspace,'workstation-desktop.png')});
   const pending=page.waitForEvent('download');await $('#span-validation-download').click();const dl=await pending;const file=path.join(workspace,'workstation-validation-proof.zip');await dl.saveAs(file);
-  const bytes=await readFile(file);assert.equal(createHash('sha256').update(bytes).digest('hex'),'ce862d03fbf2a47dccf03f1e3d61c214784c31f74c282db6004f80d563d8efb3');
+  const bytes=await readFile(file),archiveHash=createHash('sha256').update(bytes).digest('hex');
+  const url=new URL('./data/validation/pipe-span-proof.json',page.url()).href,metaResponse=await page.request.get(url);
+  assert.ok(metaResponse.ok());const validation=await metaResponse.json();
+  assert.equal(archiveHash,validation.archiveSha256);assert.equal(bytes.length,validation.archiveBytes);
+  assert.match(validation.testedCommit,/^[a-f0-9]{40}$/);
+  const recordLink=$('#span-validation-view');const recordResponse=await page.request.get(new URL(await recordLink.getAttribute('href'),page.url()).href);
+  assert.ok(recordResponse.ok());const recordHtml=await recordResponse.text();assert.ok(recordHtml.includes(validation.testedCommit)&&recordHtml.includes(validation.releasedCommit));
+  console.log('VALIDATION_RECORD_BROWSER_PROOF '+JSON.stringify({testedCommit:validation.testedCommit,releasedCommit:validation.releasedCommit,archiveHash,bytes:bytes.length,nativeTests:validation.nativeTests,recordHtml:true}));
   await page.setViewportSize({width:420,height:900});await page.waitForTimeout(150);
   const mobileDrawingBar=await verifyDrawingRow(page);console.log('SINGLE_DRAWING_ROW_MOBILE '+JSON.stringify(mobileDrawingBar));
   await $('[data-span-diagram="momentNmm"]').click();assert.equal(await drawing.getAttribute('viewBox'),'0 0 960 400');await $('#span-fit').click();
@@ -88,7 +95,7 @@ export async function exerciseSpanWorkstation(page,workspace){
   await page.setViewportSize({width:1500,height:1050});await page.waitForTimeout(150);await mode('analysis').click();await $('[data-span-diagram="all"]').click();await $('#span-fit').click();
   for(const [width,height] of [[1920,1050],[1500,1050],[1280,900],[420,900],[360,800]]){await page.setViewportSize({width,height});await mode('sizing').click();await visible($('#span-mode-sizing .span-sizing-sketch svg'));assert.equal(await $('#span-mode-sizing svg:visible').count(),1);assert.equal(await drawing.isVisible(),false);await mode('analysis').click();await visible(drawing);assert.equal(await $('#span-mode-analysis svg:visible').count(),1);assert.equal(await $('.span-sizing-sketch svg').isVisible(),false);const ratio=await drawing.evaluate(el=>el.parentElement.getBoundingClientRect().width/el.closest('.pipe-span-physical-drawing').clientWidth);if(width>760)assert.ok(ratio>=.95, String(ratio));}
   await page.setViewportSize({width:1500,height:1050});
-  console.log('WORKSTATION_PROOF '+JSON.stringify({modes:5,editors:4,resultTabs:6,desktop:true,mobile:true,selection:true,retainedInput:true,diagrams:true,archiveBytes:bytes.length,archiveHash:'ce862d03fbf2a47dccf03f1e3d61c214784c31f74c282db6004f80d563d8efb3'}));
+  console.log('WORKSTATION_PROOF '+JSON.stringify({modes:5,editors:4,resultTabs:6,desktop:true,mobile:true,selection:true,retainedInput:true,diagrams:true,archiveBytes:bytes.length,archiveHash}));
 }
 
 async function verifyDrawingRow(page){

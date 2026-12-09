@@ -66,7 +66,12 @@
     "data/exports/db-export-manifest.json",
     "src/db/pipeGeometry.js",
     "src/db/reducerMatrixDimensions.js",
-    "src/db/reducerMatrixOd.generated.js"
+    "src/db/reducerMatrixOd.generated.js",
+    "pipetools/data/validation/pipe-span-proof.zip",
+    "pipetools/data/validation/pipe-span-proof.json",
+    "pipetools/data/validation/pipe-span-record.html",
+    "pipetools/data/validation/pipe-span-proof-legacy-1b9d5773.zip",
+    "pipetools/data/validation/pipe-span-proof-legacy-1b9d5773.json"
   ],
   "forbiddenPublishedPaths": [
     "docs/Pipedata/Database"
