@@ -1,3 +1,5 @@
+import {solveCanonicalFlexibility,solveFlexibilityCases} from './flexibility/canonicalProject.js';
+import {solveFlexibility} from './flexibility/solveFlexibility.js';
 import {solveStressProjectKernel} from './frame/stressProject.js';
 import {solveContactHistoryKernel} from './frame/contactHistory.js';
 import { resolveComponentMass } from './props/componentMass.js';
@@ -25,6 +27,8 @@ import { circularSection } from './props/sectionProps.js';
 
 export function registerBuiltinSolvers(registry) {
   registry.registerSolvers([
+    {id:'physical-flexibility-cases',domain:'PIPING',engineeringLevel:'LINEAR_ELASTIC_FRAME',description:'Physical-component static load cases (non-FEA)',solve:(ctx,opts)=>solveFlexibilityCases({...ctx,baseSettings:{...ctx.baseSettings,componentRows:ctx.baseSettings?.componentRows??opts?.assets?.componentRows??[]}})},
+    {id:'physical-flexibility-3d',domain:'PIPING',engineeringLevel:'LINEAR_ELASTIC_FRAME',description:'Physical-component force/flexibility (non-FEA)',unitContract:{length:'mm',force:'N',moment:'Nmm',stress:'MPa'},solve:ctx=>ctx.geometry?solveCanonicalFlexibility(ctx.geometry,ctx.settings):solveFlexibility(ctx.project??ctx,ctx.options)},
     { id: 'spatial-frame-3d', domain: 'STRUCTURAL_3D', engineeringLevel: 'LINEAR_ELASTIC_FRAME', preRules: ['REQUIRE_UNITS_MM', 'FINITE_NODES_SEGMENTS'], postRules: ['CHECK_FREE_RESIDUAL', 'CHECK_STRAIN_ENERGY_PSD'], inputProjector: (i,opts) => ({ geometry: graphToCanonicalGeometry(i.geometry ?? i,{assets:opts?.assets}), settings: i.settings || {} }), solve: (ctx,opts) => solveSpatialFrameKernel(ctx.geometry,{...ctx.settings,componentRows:ctx.settings.componentRows??opts?.assets?.componentRows??[]}) },
     { id:'modal-frame-3d',domain:'STRUCTURAL_3D',engineeringLevel:'LINEAR_ELASTIC_FRAME',inputProjector:(i,opts)=>({geometry:graphToCanonicalGeometry(i.geometry??i,{assets:opts?.assets}),settings:i.settings??{}}),solve:(ctx,opts)=>{const frame=solveSpatialFrameKernel(ctx.geometry,{...ctx.settings,modalAnalysis:ctx.settings.modalAnalysis??true,componentRows:ctx.settings.componentRows??opts?.assets?.componentRows??[]});return {...frame,methodId:'LINEARIZED_FRAME_MODES',status:frame.status==='PARTIAL'?'PARTIAL':frame.results.modal?.status??'PARTIAL',warnings:[...frame.warnings,...(frame.results.modal?.warnings??[])]};} },
     { id:'response-spectrum-3d',domain:'STRUCTURAL_3D',engineeringLevel:'LINEAR_ELASTIC_FRAME',inputProjector:(i,opts)=>({geometry:graphToCanonicalGeometry(i.geometry??i,{assets:opts?.assets}),settings:i.settings??{}}),solve:(ctx,opts)=>{const frame=solveSpatialFrameKernel(ctx.geometry,{...ctx.settings,modalAnalysis:ctx.settings.modalAnalysis??true,componentRows:ctx.settings.componentRows??opts?.assets?.componentRows??[]});return {...frame,methodId:'DIRECTIONAL_RESPONSE_SPECTRUM',status:frame.status==='PARTIAL'?'PARTIAL':frame.results.spectrum?.status??'PARTIAL',warnings:[...frame.warnings,...(frame.results.spectrum?.warnings??[])]};} },
@@ -52,6 +56,7 @@ export function createDefaultEngine({ validator = createDefaultValidator() } = {
 }
 
 export {
+  solveFlexibility,solveCanonicalFlexibility,solveFlexibilityCases,
   createSolverRegistry,
   createEngineRunner,
   graphToCanonicalGeometry,

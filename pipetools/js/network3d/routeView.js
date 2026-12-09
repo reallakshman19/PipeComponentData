@@ -27,11 +27,11 @@ export function renderRouteView(geom,res,allowPsi,n3={}){
  const bounds=[...pts,...uMap.values(),...[...physical.values(),...displaced.values()].flat()],xs=bounds.map(v=>v[0]),ys=bounds.map(v=>v[1]);
  const width=Math.max(1500,Math.max(...xs)-Math.min(...xs)),height=Math.max(1500,Math.max(...ys)-Math.min(...ys)),u=Math.max(60,width*.015);
  const vb=`${Math.min(...xs)-width*.14} ${Math.min(...ys)-height*.18} ${width*1.28} ${height*1.36}`;
- const allow=allowPsi*.006894757293168,components=r.componentResults??r.elementResults??{},legs=Object.fromEntries((r.legResults??[]).map(l=>[l.segmentId,l]));
+ const allow=allowPsi*.006894757293168,components=r.componentResults??r.elementResults??r.memberResults??{},legs=Object.fromEntries((r.legResults??[]).map(l=>[l.segmentId,l]));
  const selectedMember=n3.selectedComponentId,selectedNode=n3.selectedBoundaryNodeId;
  const lines=segments.map(s=>{
   const a=byId.get(s.startNodeId),b=byId.get(s.endNodeId);if(!a||!b)return '';
-  const [x1,y1]=p(a),[x2,y2]=p(b),stress=components[s.id]?.nominalMaxEquivalentStressMPa;
+  const [x1,y1]=p(a),[x2,y2]=p(b),stress=components[s.id]?.nominalMaxEquivalentStressMPa??components[s.id]?.sampledNominalVMMPa;
   const ratio=finite(stress)&&finite(allow)&&allow>0&&r.thermalLoadBasis!=='MECHANICAL_ONLY_MISSING_THERMAL'?stress/allow:legs[s.id]?.ratio??null;
   const stroke=ratio===null?'#64748b':ratio>=1?'#ef4444':ratio>=.75?'#f59e0b':'#10b981';
   const path=(physical.get(s.id)??[[x1,y1],[x2,y2]]).map(v=>v.join(',')).join(' ');

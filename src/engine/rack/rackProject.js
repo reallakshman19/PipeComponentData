@@ -7,7 +7,7 @@ import {solveRackCaseSet,transferRackReactions} from './rackCases.js';
 import { clearanceModel,minimumClearance,rackEnvelopeWidth } from './clearance.js';
 import { MM_PER_FT, UNIT_CONTRACTS } from '../units.js';
 import { projectRackLineToCanonical } from '../adapters/rackToCanonical.js';
-import { solveSpatialFrameKernel } from '../frame/solveSpatialFrame.js';
+import {solveCommonStatic,isPhysicalMethod} from '../flexibility/staticDispatch.js';
 import { solvePipeRackKernel } from './loopOrder.js';
 import { solveRackLayoutKernel } from './rackLayout.js';
 
@@ -91,17 +91,17 @@ export function solveRackProjectKernel(project={},assets={}){
   const supportGroups = {};
   for (const [id, model] of Object.entries(geometries)) {
     const settings=rackPhysicalLineSettings(lines.find(l=>l.id===id),baseSettings);
-    let res;try{const base=caseSet?.lineCalculations?.[id]?.results?.cases?.BASE;res=base?base.frame:solveSpatialFrameKernel(model,settings);if(!res)throw Error(base?.warnings?.join('; ')||'Base frame unavailable.');}catch(e){failedLines.push(id);warnings.push(id+': '+e.message);continue;}
-    if(g.compareColdState===true){try{coldFrameResults[id]=solveSpatialFrameKernel(model,{...settings,thermalEnabled:false});}catch(e){warnings.push(id+' cold: '+e.message);}}
+    let res;try{const base=caseSet?.lineCalculations?.[id]?.results?.cases?.BASE;res=base?base.frame:solveCommonStatic(model,settings);if(!res?.results?.nodeResults)throw Error(res?.warnings?.join('; ')||base?.warnings?.join('; ')||'Base static solution unavailable.');}catch(e){failedLines.push(id);warnings.push(id+': '+e.message);continue;}
+    if(g.compareColdState===true){try{coldFrameResults[id]=solveCommonStatic(model,{...settings,thermalEnabled:false});}catch(e){warnings.push(id+' cold: '+e.message);}}
     frameResults[id] = res;
     warnings.push(...(res.warnings ?? []).map(message => `${id}: ${message}`));
     transferRackReactions(model,res,id,supportGroups);
-     if(actualLineIds.includes(id))for(const n of model.nodes??[]){const f=res.results.nodeResults[n.id]?.reaction;if(!n.meta?.rackGroup&&f?.some(v=>Math.abs(v)>1e-6))warnings.push(id+' / '+n.id+': reaction belongs to an unmapped physical support; not assigned to a rack bent.');}
+     if(actualLineIds.includes(id))for(const n of model.nodes??[]){const f=res.results.nodeResults?.[n.id]?.reaction;if(!n.meta?.rackGroup&&f?.some(v=>Math.abs(v)>1e-6))warnings.push(id+' / '+n.id+': reaction belongs to an unmapped physical support; not assigned to a rack bent.');}
   }
 
   const clearancePairs=[],ids=Object.keys(geometries),samples=g.clearanceSubdivisions??8;
   if(!Number.isInteger(samples)||samples<1||samples>64)throw Error('Clearance subdivisions must be 1–64.');
-  const models=Object.fromEntries(ids.map(id=>[id,{static:clearanceModel(geometries[id],null,samples,frameResults[id]?.results?.clearanceBasis),operating:frameResults[id]?.status==='CALCULATED'?clearanceModel(geometries[id],frameResults[id],samples):null,cold:coldFrameResults[id]?.status==='CALCULATED'?clearanceModel(geometries[id],coldFrameResults[id],samples):null}]));
+  const models=Object.fromEntries(ids.map(id=>[id,{static:clearanceModel(geometries[id],null,samples,frameResults[id]?.results?.clearanceBasis),operating:(frameResults[id]?.status==='CALCULATED'||frameResults[id]?.methodId==='PHYSICAL_FORCE_FLEXIBILITY_3D'&&frameResults[id]?.results?.nodeResults)?clearanceModel(geometries[id],frameResults[id],samples):null,cold:(coldFrameResults[id]?.status==='CALCULATED'||coldFrameResults[id]?.methodId==='PHYSICAL_FORCE_FLEXIBILITY_3D'&&coldFrameResults[id]?.results?.nodeResults)?clearanceModel(geometries[id],coldFrameResults[id],samples):null}]));
   for(const [id,m] of Object.entries(models))for(const v of Object.values(m))if(v)warnings.push(...v.warnings.map(w=>id+': '+w));
   for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){
     const a=ids[i],b=ids[j],states={};
@@ -109,13 +109,13 @@ export function solveRackProjectKernel(project={},assets={}){
     const valid=Object.entries(states).filter(([,v])=>v&&Number.isFinite(v.clearanceMm));
     const governing=valid.reduce((best,x)=>!best||x[1].clearanceMm<best[1].clearanceMm?x:best,null);
     const min=governing?.[1].clearanceMm??null;
-    clearancePairs.push({a,b,minimumClearanceMm:min,criticalSegments:governing?.[1].criticalSegments??null,governingState:governing?.[0]??null,states,requestedClearanceMm:clearance,basis:'PHYSICAL_ARC_CAPSULE_AND_SAMPLED_SOLVED_MESH_ENVELOPES'});
+    clearancePairs.push({a,b,minimumClearanceMm:min,criticalSegments:governing?.[1].criticalSegments??null,governingState:governing?.[0]??null,states,requestedClearanceMm:clearance,basis:isPhysicalMethod(baseSettings)?'PHYSICAL_ARC_AND_SAMPLED_INTEGRATED_CENTERLINE':'PHYSICAL_ARC_CAPSULE_AND_SAMPLED_SOLVED_MESH_ENVELOPES'});
     if(min!==null&&min<clearance)warnings.push(a+'/'+b+': '+governing[0]+' clearance '+min.toFixed(1)+' mm < '+clearance+' mm.');
     if(!states.operating)warnings.push(a+'/'+b+': operating displacement clearance unavailable.');
   }
   const envelope=rackEnvelopeWidth(layout.layout,ss);
   if(envelope.requiredCenteredWidthMm>layout.width_mm+1e-6)warnings.push('Conservative centered flange/insulation envelope requires '+envelope.requiredCenteredWidthMm.toFixed(1)+' mm versus legacy width '+layout.width_mm.toFixed(1)+' mm.');
-  warnings.push('Clearance uses physical arc, tapered pipe/insulation and explicit body envelope capsules; displaced positions sampled from solved mesh. Not a swept-motion or detailed solid collision check. Body envelopes require source dimensions.');
+  warnings.push(isPhysicalMethod(baseSettings)?'Physical displacement clearance sampled from integrated strain fields; not a conservative continuous minimum, partial input states remain partial.':'Clearance uses physical arc, tapered pipe/insulation and explicit body envelope capsules; displaced positions sampled from solved mesh. Not a swept-motion or detailed solid collision check. Body envelopes require source dimensions.');
 
   if(caseSet)warnings.push(...caseSet.warnings);
   const totalMassKg = Object.values(frameResults).reduce((s, r) => s + (r.results?.totalMassKg ?? 0), 0);
@@ -125,13 +125,13 @@ export function solveRackProjectKernel(project={},assets={}){
     : Object.keys(frameResults).length ? 'PARTIAL' : 'UNDEFINED';
 
   return {
-    methodId: 'RACK_MULTI_BAY_SPATIAL_PROJECT',
+    methodId: isPhysicalMethod(baseSettings)?'RACK_MULTI_BAY_PHYSICAL_FLEXIBILITY':'RACK_MULTI_BAY_SPATIAL_PROJECT',
     engineeringLevel: 'LINEAR_ELASTIC_FRAME',
     unitSystem: UNIT_CONTRACTS.METRIC_FRAME,
     status,
     warnings: [...new Set(warnings)],
     residualMetrics: { freeResidualMax: maxResidual },
-    formulaIds: ['PIPERACK_LOOP_ORDER', 'EULER_BERNOULLI_3D_12X12', 'RACK_BENT_LOAD_TRANSFER'],
+    formulaIds: ['PIPERACK_LOOP_ORDER',isPhysicalMethod(baseSettings)?'PHYSICAL_FORCE_FLEXIBILITY_3D':'EULER_BERNOULLI_3D_12X12','RACK_BENT_LOAD_TRANSFER'],
     results: { layout,bayResults,geometries,actualLineIds,baseSettings,frameResults,coldFrameResults,supportGroups,signedSupportExtrema:supportExtrema(rackScheduleRows({supportGroups,caseSet,status})),clearancePairs,envelope,failedLines,totalMassKg,totalSupportForceN,caseSet },
   };
 }

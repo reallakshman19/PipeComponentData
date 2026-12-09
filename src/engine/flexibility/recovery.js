@@ -1,0 +1,48 @@
+import {add,sub,scale,dot,cross,norm,zeros} from './vector.js';
+import {physicalPath,physicalSection,sectionWrench,complianceDot} from './physicalMember.js';
+const G=[[0.09501250983763744,0.1894506104550685],[0.2816035507792589,0.1826034150449236],[0.4580167776572274,0.16915651939500254],[0.6178762444026438,0.14959598881657674],[0.755404408355003,0.12462897125553388],[0.8656312023878318,0.09515851168249279],[0.9445750230732326,0.06225352393864789],[0.9894009349916499,0.027152459411754096]];
+export function quadrature(L,fn){for(const [x,w] of G)for(const sign of [-1,1])fn(L*(1+sign*x)/2,L*w/2);}
+// Integrate actual section strains along the physical centerline. No beam shape functions.
+export function memberIncrement(el,w,s=el.path.L){
+ const {path,m,q,a,points,variation,strain}=el,p=path.point(s);
+ let rotation=zeros(3),translation=zeros(3),forceGradient=zeros(3);
+ if(m.rigid===true)return {rotation,translation,forceGradient};
+ const cuts=[...new Set([0,s,...points.map(l=>l.stationMm).filter(v=>v>0&&v<s)])].sort((a,b)=>a-b);
+ for(let i=1;i<cuts.length;i++)quadrature(cuts[i]-cuts[i-1],(x,weight)=>{
+  const v=x+cuts[i-1],t=path.tangent(v),prop=physicalSection(m,v/path.L),f=sectionWrench(path,q,a,w,v,points,variation),pv=path.point(v);
+  const axial=scale(t,dot(f.slice(0,3),t)/prop.EA+strain);
+  // Compliance with three unit moment probes also handles directional/body EI.
+  const k=[0,1,2].map(j=>{const probe=zeros(6);probe[j+3]=1;return complianceDot(probe,f,t,prop);});
+  rotation=add(rotation,scale(k,weight));translation=add(translation,scale(add(axial,cross(k,sub(p,pv))),weight));
+  forceGradient=add(forceGradient,scale(add(axial,cross(pv,k)),weight));
+ });
+ return {rotation,translation,forceGradient};
+}
+export function motionFromStart(el,w,start,s){
+ const inc=memberIncrement(el,w,s),p=el.path.point(s);
+ return {pointMm:add(el.a,p),displacement:add(start.displacement,add(cross(start.rotation,p),inc.translation)),rotation:add(start.rotation,inc.rotation)};
+}
+export function motionFromEnd(el,w,end){
+ const inc=memberIncrement(el,w),rotation=sub(end.rotation,inc.rotation);
+ return {rotation,displacement:sub(end.displacement,add(cross(rotation,el.path.point(el.path.L)),inc.translation))};
+}
+export function sectionAt(el,w,s,side='RIGHT'){
+ const {path,m,q,a,points,variation}=el,v=sectionWrench(path,q,a,w,s,points,variation,side),t=path.tangent(s),axial=dot(v.slice(0,3),t),torsion=dot(v.slice(3),t),bending=norm(sub(v.slice(3),scale(t,torsion))),prop=m.rigid===true?null:physicalSection(m,s/path.L);
+ const plane=m.directionalBending?.normal??m.arc?.normal??(Math.abs(t[2])<.95?[0,0,1]:[0,1,0]),proj=sub(plane,scale(t,dot(plane,t))),z=norm(proj)>1e-12?scale(proj,1/norm(proj)):scale(cross(t,[1,0,0]),1/norm(cross(t,[1,0,0]))),y=cross(z,t);
+ return {stationMm:s,side,localAxes:[t,y,z],forceN:v.slice(0,3),momentNmm:v.slice(3),axialN:axial,shearYN:dot(v.slice(0,3),y),shearZN:dot(v.slice(0,3),z),torsionNmm:torsion,bendingYNmm:dot(v.slice(3),y),bendingZNmm:dot(v.slice(3),z),bendingNmm:bending,nominalAxialMPa:prop?axial/prop.A:null,nominalBendingMPa:prop?.OD?bending*prop.OD/(2*prop.I):null,nominalEquivalentStressMPa:prop?.OD?Math.hypot(Math.abs(axial/prop.A)+bending*prop.OD/(2*prop.I),Math.sqrt(3)*torsion*prop.OD/(2*prop.J)):null};
+}
+export function stationAt(el,w,start,s,side='RIGHT'){return {...sectionAt(el,w,s,side),...motionFromStart(el,w,start,s)};}
+export function physicalRecoveryBasis(record){
+ const b=record?.recovery;if(!b)return null;const m=b.member,path=physicalPath(m,b.a,b.b,b.tolerance);
+ return {el:{m,path,a:b.a,q:m.q??zeros(3),strain:m.thermalStrain??0,points:m.pointLoads??[],variation:m.qVariation},w:b.wrench,start:b.start};
+}
+// Plain serializable recovery basis works after worker transfer / JSON export.
+export function recoverPhysicalStation(record,s,side='RIGHT'){
+ const b=record?.recovery;if(!b||!Number.isFinite(s)||s<0||s>record.lengthMm)return null;
+ const m=b.member,path=physicalPath(m,b.a,b.b,b.tolerance),el={m,path,a:b.a,q:m.q??zeros(3),strain:m.thermalStrain??0,points:m.pointLoads??[],variation:m.qVariation};
+ return stationAt(el,b.wrench,b.start,s,side);
+}
+export function memberRecord(el,w,start,tol){
+ const positions=[...new Set([0,el.path.L/2,el.path.L,...el.points.map(p=>p.stationMm)])].sort((a,b)=>a-b);
+ return {lengthMm:el.path.L,recovery:{member:el.m,a:el.a,b:el.b,wrench:w,start:{displacement:start.displacement,rotation:start.rotation},tolerance:tol},stations:positions.flatMap(s=>(el.points.some(p=>p.stationMm===s)?['LEFT','RIGHT']:['RIGHT']).map(side=>stationAt(el,w,start,s,side)))};
+}
