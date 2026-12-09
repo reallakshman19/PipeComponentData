@@ -140,6 +140,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     pointMm:[n.x,n.y,n.z],displacement: u.slice(6 * i, 6 * i + 6),
     reaction: supportReaction.slice(6 * i, 6 * i + 6),
     fixed: DOF_KEYS.filter((_, j) => fixed.has(6 * i + j)),
+    auxiliarySupport:n.meta?.auxiliarySupport??null,
     springs: spring.slice(6 * i, 6 * i + 6),
     contacts:contactsByNode.get(n.id)??[],
   }]));

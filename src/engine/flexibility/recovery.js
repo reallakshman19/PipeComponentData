@@ -2,6 +2,9 @@ import {add,sub,scale,dot,cross,norm,zeros} from './vector.js';
 import {physicalPath,physicalSection,sectionWrench,complianceDot} from './physicalMember.js';
 import {jointMotion} from './junctionCompliance.js';
 const G=[[0.09501250983763744,0.1894506104550685],[0.2816035507792589,0.1826034150449236],[0.4580167776572274,0.16915651939500254],[0.6178762444026438,0.14959598881657674],[0.755404408355003,0.12462897125553388],[0.8656312023878318,0.09515851168249279],[0.9445750230732326,0.06225352393864789],[0.9894009349916499,0.027152459411754096]];
+// Three points integrate degree <=5 exactly on a constant straight section,
+// including quadratic distributed-load profiles; discontinuities split at point loads.
+export function prismaticQuadrature(L,fn){const d=Math.sqrt(3/5);fn(L*(1-d)/2,L*5/18);fn(L/2,L*4/9);fn(L*(1+d)/2,L*5/18);}
 export function quadrature(L,fn){for(const [x,w] of G)for(const sign of [-1,1])fn(L*(1+sign*x)/2,L*w/2);}
 // Integrate actual section strains along the physical centerline. No beam shape functions.
 export function memberIncrement(el,w,s=el.path.L){
@@ -10,8 +13,9 @@ export function memberIncrement(el,w,s=el.path.L){
  if(m.junction){const d=jointMotion(m.junction,w);return {rotation:d.slice(3),translation:d.slice(0,3),forceGradient:d.slice(0,3)};}
  if(m.rigid===true)return {rotation,translation,forceGradient};
  const cuts=[...new Set([0,s,...points.map(l=>l.stationMm).filter(v=>v>0&&v<s)])].sort((a,b)=>a-b);
- for(let i=1;i<cuts.length;i++)quadrature(cuts[i]-cuts[i-1],(x,weight)=>{
-  const v=x+cuts[i-1],t=path.tangent(v),prop=physicalSection(m,v/path.L),f=sectionWrench(path,q,a,w,v,points,variation),pv=path.point(v);
+ const prismatic=!m.arc&&!m.section?.end,integrate=prismatic?prismaticQuadrature:quadrature,constant=prismatic?physicalSection(m,0):null;
+ for(let i=1;i<cuts.length;i++)integrate(cuts[i]-cuts[i-1],(x,weight)=>{
+  const v=x+cuts[i-1],t=path.tangent(v),prop=constant??physicalSection(m,v/path.L),f=sectionWrench(path,q,a,w,v,points,variation),pv=path.point(v);
   const axial=scale(t,dot(f.slice(0,3),t)/prop.EA+strain);
   // Compliance with three unit moment probes also handles directional/body EI.
   const k=[0,1,2].map(j=>{const probe=zeros(6);probe[j+3]=1;return complianceDot(probe,f,t,prop);});

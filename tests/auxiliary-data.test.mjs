@@ -1,6 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {resolveAuxiliaryGeometry,resolveNozzleSource,validateAuxiliaryData} from '../src/engine/project/auxiliaryData.js';
-import {solveCanonicalFlexibility} from '../src/engine/flexibility/canonicalProject.js';
+import {solveFlexibilityCases,solveCanonicalFlexibility} from '../src/engine/flexibility/canonicalProject.js';
+import {solvePipingLoadCasesKernel} from '../src/engine/frame/loadCases.js';
 import {solveSpatialFrameKernel} from '../src/engine/frame/solveSpatialFrame.js';
 const item=(id,family,x)=>({id,family,source:'Analytical comparison input',locator:'Benchmark '+id,...x}),records=[
 item('F','FLUID',{identity:'fluid A',temperatureF:70,pressureMPa:0,densityKgM3:1000}),
@@ -36,3 +37,7 @@ test('E5 nozzle wrong equipment',()=>assert.equal(resolveNozzleSource({...nozzle
 test('E5 nozzle explicit allowable precedence',()=>assert.deepEqual(resolveNozzleSource({...nozzle,allowables:{F_r:123}},data).definition.allowables,{F_r:123}));
 test('E5 invalid/duplicate registry retained as warning',()=>{assert.deepEqual(validateAuxiliaryData(data),[]);const r=resolve(geo({fluid:'F'}),{...settings,auxiliaryData:{revision:'bad',records:[records[0],records[0]]}});assert.ok(r.warnings.length);assert.equal(m(r).fluidDensityKgM3,undefined);});
 test('E5 wrong record family no substitution',()=>assert.ok(resolve(geo({fluid:'I'})).warnings.length));
+
+test('E5 pressure precedence follows common member case ownership',()=>{const g=geo({fluid:'F'},{sourceMemberId:'PARENT',pressure:{internalMPa:2}});assert.equal(m(resolve(g,{...settings,pressureOverrides:{PARENT:{internalMPa:0}}})).fluidDensityKgM3,1000);});
+test('E5 fixed support does not claim inactive source spring',()=>{const g=geo({}, {},{supportRecordId:'S',supportIdentity:'spring A'});g.nodes[1].restraint='ANCHOR';const r=resolve(g);assert.equal(r.geometry.nodes[1].meta.auxiliarySupport,null);assert.ok(r.warnings.length);});
+test('E5 paired nozzle schedule resolves exact source and actual signed reaction',()=>{const g=geo({}, {},{loads:{x:100}}),s={...settings,accelerationMmS2:[0,0,0],nozzleDefinitions:[{...nozzle,nodeId:'A',orientation:{radial:[1,0,0],longitudinal:[0,1,0]}}]},req={geometry:g,baseSettings:s,cases:[{id:'C'}]};for(const r of [solveFlexibilityCases(req),solvePipingLoadCasesKernel(req)]){const x=r.results.equipment.rows[0];assert.equal(x.auxiliarySource.id,'N');near(x.wrench.forceN[0],100);}});

@@ -14,7 +14,7 @@ export function sparseReleasedEquilibrium(c,tol){
   memberEndLoad(e).forEach((v,i)=>d[6*e.bi+i]-=v/(i<3?1:L));
  }
  c.supports.forEach((s,j)=>{put(6*s.i+s.d,columns.length,1);columns.push([[6*c.members.length+j,1]]);});
- const original=rows.map(r=>new Map(r)),rhs=d.slice(),nc=columns.length,adj=Array.from({length:nc},()=>new Set()),used=new Set(),piv=[],ops=[];
+ const equilibriumNonzeros=rows.reduce((s,r)=>s+r.size,0),rhs=d.slice(),nc=columns.length,adj=Array.from({length:nc},()=>new Set()),used=new Set(),piv=[],ops=[];
  rows.forEach((r,i)=>{for(const j of r.keys())adj[j].add(i);});
  for(let j=0;j<nc;j++){
   let p=-1,mag=tol;for(const i of adj[j])if(!used.has(i)&&Math.abs(rows[i].get(j)??0)>mag){mag=Math.abs(rows[i].get(j));p=i;}
@@ -32,5 +32,5 @@ export function sparseReleasedEquilibrium(c,tol){
   for(const [i,j] of piv){const r=rows[i],v=g[j]/r.get(j);u[i]=v;for(const [k,a] of r)if(k!==j)g[k]-=a*v;}
   for(let k=ops.length-1;k>=0;k--){const [p,i,f]=ops[k];u[p]-=f*u[i];}return u;
  }
- return {rank,rowCount:m,inconsistent,particular:()=>expand(back(null,true)),basis:()=>free.map(j=>expand(back(j,false))),displacement,residual:x=>{const r=d.map(v=>-v);for(const e of c.members){const w=x.slice(e.i*6,e.i*6+6),F=w.slice(0,3),M=w.slice(3);w.forEach((v,i)=>r[e.ai*6+i]+=v);[...scale(F,-1),...sub(scale(cross(sub(e.b,e.a),F),1/L),M)].forEach((v,i)=>r[e.bi*6+i]+=v);}c.supports.forEach((s,j)=>r[6*s.i+s.d]+=x[6*c.members.length+j]);return r;},diagnostics:{equilibriumNonzeros:original.reduce((s,r)=>s+r.size,0),eliminationNonzeros:rows.reduce((s,r)=>s+r.size,0),eliminationOperations:ops.length}};
+ return {rank,rowCount:m,inconsistent,particular:()=>expand(back(null,true)),basis:()=>free.map(j=>expand(back(j,false))),displacement,residual:x=>{const r=d.map(v=>-v);for(const e of c.members){const w=x.slice(e.i*6,e.i*6+6),F=w.slice(0,3),M=w.slice(3);w.forEach((v,i)=>r[e.ai*6+i]+=v);[...scale(F,-1),...sub(scale(cross(sub(e.b,e.a),F),1/L),M)].forEach((v,i)=>r[e.bi*6+i]+=v);}c.supports.forEach((s,j)=>r[6*s.i+s.d]+=x[6*c.members.length+j]);return r;},diagnostics:{equilibriumNonzeros,eliminationNonzeros:rows.reduce((s,r)=>s+r.size,0),eliminationOperations:ops.length}};
 }

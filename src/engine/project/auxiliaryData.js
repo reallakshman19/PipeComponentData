@@ -1,3 +1,4 @@
+import {modelRestraint} from '../frame/supportPresets.js';
 // Explicit project auxiliary data records, no shipped assumed physical values.
 // Record selections are exact identities, with no cross-fluid/state substitution.
 const finite=Number.isFinite,positive=x=>finite(x)&&x>0,nonnegative=x=>finite(x)&&x>=0,present=x=>x!=null&&x!=='',text=x=>typeof x==='string'&&x.trim().length>0;
@@ -31,7 +32,7 @@ export function resolveAuxiliaryGeometry(geometry,settings={}){
   if(sec){const d=dims(s);if((present(d.odMm)&&!near(d.odMm,sec.odMm))||(present(d.wallMm)&&!near(d.wallMm,sec.wallMm))||m.useCatalogSection===true){warn('Section source conflicts with explicit or catalog geometry; retained geometry.');}else{out.diameter=sec.odMm;out.thickness=sec.wallMm;m.od_mm=sec.odMm;m.wall_mm=sec.wallMm;if(m.pipe)m.pipe={...m.pipe,od_mm:sec.odMm,wall_mm:sec.wallMm};trace.section=stamp(sec,revision);}}
   const fluid=get('fluid','FLUID');
   if(fluid&&!present(settings.fluidDensityOverrideKgM3)&&!present(m.fluidDensityKgM3)){
-   const T=settings.caseOperateF??settings.tOperateOverrideF??m.tOperate??settings.tOperate,P=settings.casePressure?.internalMPa??settings.pressureOverrides?.[s.id]?.internalMPa??m.pressure?.internalMPa??settings.pressure?.internalMPa??settings.pressureMPa??m.pressureMPa;
+   const pressure={...settings.pressure,...m.pressure,...settings.pressureOverrides?.[m.sourceMemberId??s.id],...settings.pressureOverrides?.[s.id],...settings.casePressure},T=settings.caseOperateF??settings.tOperateOverrideF??m.tOperate??settings.tOperate,P=pressure.internalMPa??settings.pressureMPa??m.pressureMPa;
    if(!near(T,fluid.temperatureF)||!near(P,fluid.pressureMPa))warn('Fluid source state differs from effective temperature/pressure; no extrapolation.');else{m.fluidDensityKgM3=fluid.densityKgM3;trace.fluid=stamp(fluid,revision);}
   }
   const ins=get('insulation','INSULATION');
@@ -45,7 +46,7 @@ export function resolveAuxiliaryGeometry(geometry,settings={}){
  });
  const resolvedNodes=(geometry.nodes??[]).map(n=>{const m={...n.meta},o=settings.nodeOverrides?.[n.id]??{},warn=v=>warnings.push(n.id+': '+v),r=select(index,o.supportRecordId??m.supportRecordId,'LINEAR_SUPPORT',warn);if(!r)return n;
   if((o.supportIdentity??m.supportIdentity)!==r.identity){warn('Support source identity differs; existing restraints retained.');return n;}
-  const springs={...m.springs},applied=[];for(const [k,v] of Object.entries(r.springs))if(!present(o.springs?.[k])&&!present(springs[k])){springs[k]=v;applied.push(k);}
+  const springs={...m.springs},applied=[],fixed={...modelRestraint(n),...o.restraint},movement=settings.includeMovements===false?{}:{...m.movement,...o.movement};for(const [k,v] of Object.entries(r.springs))if(!present(o.springs?.[k])&&!present(springs[k])){if(fixed[k]||present(movement[k])){warn('Source spring '+k+' is overridden by prescribed restraint/motion.');continue;}springs[k]=v;applied.push(k);}
   return {...n,meta:{...m,springs,auxiliarySupport:applied.length?{...stamp(r,revision),applied}:null}};
  });
  return {geometry:{...geometry,nodes:resolvedNodes,segments},warnings};

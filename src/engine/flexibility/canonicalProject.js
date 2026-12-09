@@ -50,7 +50,7 @@ function nodeInput(n,settings,g,thrust,terms,warn){
  let totalMassKg=mass;
  for(const p of m.componentPointMasses??[]){if(!Number.isFinite(p.massKg)||p.massKg<0||!finite(p.offsetMm,3))throw Error(n.id+': invalid nodal COG mass');const f=scale(g,p.massKg/1000);load=add(load,[...f,...cross(p.offsetMm,f)]);totalMassKg+=p.massKg;}
  if(m.analysisDatum===true)warn(n.id,'Source analysis datum is not a verified physical support.');
- return {id:n.id,xyz:xyz(n),load,supports,totalMassKg};
+ return {id:n.id,xyz:xyz(n),load,supports,totalMassKg,auxiliarySupport:m.auxiliarySupport??null};
 }
 export function compileCanonicalFlexibility(geometry,settings={}){
  const warnings=[],warn=(id,msg)=>warnings.push(id+': '+msg),source=prepareFrameCase(geometry,settings);
@@ -129,7 +129,7 @@ export function solveCanonicalFlexibility(geometry,settings={}){
   }
   const junctionResults=Object.fromEntries(compiled.junctions.map(j=>{const a=out.results.nodeResults[j.startNodeId],b=out.results.nodeResults[j.endNodeId],link=compiled.project.members.find(m=>m.id==='@junction:'+j.id),d=[...sub(b.displacement,a.displacement),...sub(b.rotation,a.rotation)],R=link.junction.R;const local=[...R.map(r=>r.reduce((sum,v,i)=>sum+v*d[i],0)),...R.map(r=>r.reduce((sum,v,i)=>sum+v*d[i+3],0))];delete out.results.memberResults[link.id];return [j.id,recoverJunctionState(j,local)];}));
   const localComponentEnds=recoverLocalComponentEnds(compiled.sourceSegments,out.results.memberResults,'PHYSICAL',settings);warnings.push(...localComponentEnds.warnings);
-  for(const n of compiled.project.nodes){const result=out.results.nodeResults[n.id];result.fixed=Object.entries(n.supports).filter(([,s])=>s.stiffness==null).map(([k])=>k);result.springs=DOF_KEYS.map(k=>n.supports[k]?.stiffness??0);}
+  for(const n of compiled.project.nodes){const result=out.results.nodeResults[n.id];result.fixed=Object.entries(n.supports).filter(([,s])=>s.stiffness==null).map(([k])=>k);result.springs=DOF_KEYS.map(k=>n.supports[k]?.stiffness??0);result.auxiliarySupport=n.auxiliarySupport??null;}
   return {...out,status:warnings.length?'PARTIAL':out.status,warnings,results:{...out.results,junctionResults,localComponentEnds:localComponentEnds.records,inputRecords:compiled.records,physicalProject:compiled.project,pressureActions:compiled.pressureActions,thermalLoadBasis:compiled.thermalLoadBasis,missingThermalMembers:compiled.missingThermalMembers,totalMassKg:Object.values(compiled.records).reduce((a,m)=>a+m.mass.totalKg,0)+compiled.project.nodes.reduce((a,n)=>a+n.totalMassKg,0)}};
  }catch(e){return {methodId:'PHYSICAL_FORCE_FLEXIBILITY_3D',status:'UNDEFINED',warnings:[e.message],results:{}};}
 }
