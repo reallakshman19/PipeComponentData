@@ -213,7 +213,7 @@ export function reduceSectionDesignerState(state, action = {}) {
         ...s,
         globalSettings: { ...s.globalSettings, ...(snap.globalSettings || {}) },
         structuralSettings: { ...s.structuralSettings, ...(snap.structuralSettings || {}) },
-        lines: snap.lines.map((l, idx) => createDefaultLine(l, idx)),
+        lines: snap.lines.map((l, idx) => ({...createDefaultLine(l, idx),...(l.physicalRoute?{physicalRoute:structuredClone(l.physicalRoute)}:{})})),
         selectedLineId: snap.lines[0]?.id ?? null,
         loopResults: snap.results ?? null,
         ...appendLog(s, '[IMPORT] Loaded piperack-state-v1 JSON snapshot.'),

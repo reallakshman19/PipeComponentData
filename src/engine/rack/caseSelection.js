@@ -1,3 +1,4 @@
+import {rackPhysicalLineSettings} from './physicalRoute.js';
 import {GRAVITY_MM_S2} from '../units.js';
 import {settingsFor} from '../frame/loadCases.js';
 const defined=o=>Object.fromEntries(Object.entries(o??{}).filter(([,v])=>v!=null&&v!==''));
@@ -21,7 +22,7 @@ export function rackLineCaseDefinition(base,c,lineId){
  return {...merged,settingsBasis:'RESOLVED',settings:resolved};
 }
 export function rackLineCaseSpec(project,lineId,geometry,assets={}){
- const global=project.globalSettings??{},base=rackBaseSettings(global,assets),warnings=[],seen=new Set(['BASE']);
+ const global=project.globalSettings??{},base=rackPhysicalLineSettings(project.lines?.find(l=>l.id===lineId),rackBaseSettings(global,assets)),warnings=[],seen=new Set(['BASE']);
  let definitions=base.nozzleDefinitions??global.nozzleDefinitions??[];
  if(global.rackNozzlesJson!=null&&global.rackNozzlesJson!=='')try{definitions=JSON.parse(global.rackNozzlesJson);if(!Array.isArray(definitions))throw Error('Expected an array.');}catch(e){definitions=[];warnings.push('Equipment definitions unavailable: '+e.message);}
  if(!Array.isArray(definitions)){definitions=[];warnings.push('Equipment definitions must be an array.');}

@@ -114,6 +114,8 @@ export function renderSectionDesignerMain(state, actions) {
     ? `<div class="sd-alert-banner" role="alert"><strong>${esc(diagStatus)}</strong><ul>${activeDiags.map((d) => `<li>${esc(d.message)}</li>`).join('')}</ul></div>`
     : '';
   const selectedFact = selectedLineFactBar(sd.selectedLineId, layoutResult);
+  const actualLine=sd.lines.find(l=>l.id===sd.selectedLineId&&l.physicalRoute);
+  const actualBanner=actualLine?'<div class="sd-alert-banner"><strong>Actual physical route: '+esc(actualLine.id)+'</strong> · '+esc(actualLine.physicalRoute.geometry?.nodes?.length??0)+' nodes / '+esc(actualLine.physicalRoute.geometry?.segments?.length??0)+' members. Structural and linked analysis use captured global route and BASE state; section/loop layout remains schematic. <button type="button" data-sd-clear-physical>Return to schematic route</button></div>':'';
   const subBar = centerTab === 'loopPlan'
     ? renderLoopPlanBar(sd, effectiveLoops, layoutResult)
     : centerTab === 'structural3d'
@@ -141,7 +143,7 @@ export function renderSectionDesignerMain(state, actions) {
         <div class="sd-toolbar-tools">${measureBtn}${zoomBtns}</div>
       </div>
       ${subBar}
-      ${diagBanner}
+      ${diagBanner}${actualBanner}
       <div id="sd-canvas-stage" class="sd-canvas-stage ${measureActive ? 'measure-cursor' : ''}">${canvasSvg}</div>
       ${renderBottomSplit(viewState, layoutResult)}
     </div>
@@ -151,6 +153,7 @@ export function renderSectionDesignerMain(state, actions) {
   const workbench = target.querySelector?.('.sd-workbench');
   if (workbench) {
     bindDockEvents(workbench, sd, dbOptions, actions, layoutResult);
+    workbench.querySelector('[data-sd-clear-physical]')?.addEventListener('click',()=>actions.updateSectionDesigner({type:'UPDATE_LINE',id:sd.selectedLineId,key:'physicalRoute',value:null}));
     bindSectionCanvasInteractions(workbench, {
       state: sd, layoutResult, viewport,
       onDispatch: (action) => actions.updateSectionDesigner(action),

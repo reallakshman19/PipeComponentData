@@ -1,3 +1,4 @@
+import {physicalRackRoute,rackPhysicalLineSettings} from './physicalRoute.js';
 import {supportExtrema} from '../frame/supportExtrema.js';
 import {rackScheduleRows} from '../frame/staticResults.js';
 import {rackBaseSettings,selectRackLineCase,rackLineCaseSpec} from './caseSelection.js';
@@ -28,11 +29,19 @@ export function buildRackProjectGeometry(project = {}, assets = {}) {
   const clearance = Number(ss.rackSpacingMargin ?? 75);
   const bayResults = [];
   const geometries = {};
+  const actual=new Set();
+  for(const line of lines){
+    const route=physicalRackRoute(line);if(!route)continue;actual.add(line.id);
+    if(route.error){warnings.push(line.id+': '+route.error);continue;}
+    geometries[line.id]=route.geometry;
+    warnings.push(line.id+': actual physical route used once in global coordinates; bay layout remains schematic.',...route.warnings.map(w=>line.id+': '+w));
+  }
+  const schematic=lines.filter(l=>!actual.has(l.id));
 
   let startMm = 0;
   for (const bay of bays) {
     const baySpanFt = Number(bay.spanFt);
-    const loopRes = solvePipeRackKernel(lines, { ...g, anchorDistanceFt: baySpanFt }, g.methodology ?? 'GUIDED_CANTILEVER', {}, assets);
+    const loopRes = schematic.length?solvePipeRackKernel(schematic, { ...g, anchorDistanceFt: baySpanFt }, g.methodology ?? 'GUIDED_CANTILEVER', {}, assets):{lines:[],diagnostics:[],sortedLineIds:[]};
     warnings.push(...(loopRes.diagnostics??[]).map(d=>d.message));
     const bayLines = [];
     for (const item of loopRes.lines) {
@@ -64,7 +73,7 @@ export function buildRackProjectGeometry(project = {}, assets = {}) {
     startMm += baySpanFt * MM_PER_FT;
   }
 
-  return {lines,g,ss,layout,warnings,clearance,bayResults,geometries};
+  return {lines,g,ss,layout,warnings,clearance,bayResults,geometries,actualLineIds:[...actual]};
 }
 
 // Single source resolver used by both linked workspaces, including selected-line fallback.
@@ -74,19 +83,20 @@ export function resolveRackLineInput(project={},assets={},caseId='BASE'){
  return {id,geometry,settings:selected.settings,caseId:selected.caseId,definition:selected.definition,spec,warnings:[...new Set([...built.warnings,...selected.warnings,...spec.warnings])],error:geometry?null:built.warnings.join(' ')||'Selected rack line unavailable.'};
 }
 export function solveRackProjectKernel(project={},assets={}){
-  const {lines,g,ss,layout,warnings,clearance,bayResults,geometries,invalid}=buildRackProjectGeometry(project,assets);
+  const {lines,g,ss,layout,warnings,clearance,bayResults,geometries,invalid,actualLineIds=[]}=buildRackProjectGeometry(project,assets);
   if(invalid)return {methodId:'RACK_MULTI_BAY_SPATIAL_PROJECT',status:'UNDEFINED',warnings,results:{bayResults:[],frameResults:{},supportGroups:{},clearancePairs:[]}};
   const baseSettings=rackBaseSettings(g,assets);
-  const caseSet=(g.rackCases?.length||g.rackRanges?.length||g.rackNozzlesJson||g.nozzleDefinitions?.length||baseSettings.nozzleDefinitions?.length)?solveRackCaseSet(geometries,{...baseSettings,nozzleDefinitions:baseSettings.nozzleDefinitions??g.nozzleDefinitions},g.rackCases??[],{clearanceSubdivisions:g.clearanceSubdivisions??8,ranges:g.rackRanges??[],nozzlesJson:g.rackNozzlesJson}):null;
+  const caseSet=(actualLineIds.length||g.rackCases?.length||g.rackRanges?.length||g.rackNozzlesJson||g.nozzleDefinitions?.length||baseSettings.nozzleDefinitions?.length)?solveRackCaseSet(geometries,{...baseSettings,nozzleDefinitions:baseSettings.nozzleDefinitions??g.nozzleDefinitions},g.rackCases??[],{clearanceSubdivisions:g.clearanceSubdivisions??8,ranges:g.rackRanges??[],nozzlesJson:g.rackNozzlesJson,project,assets}):null;
   const frameResults = {},coldFrameResults={},failedLines=[];
   const supportGroups = {};
   for (const [id, model] of Object.entries(geometries)) {
-    const settings=baseSettings;
+    const settings=rackPhysicalLineSettings(lines.find(l=>l.id===id),baseSettings);
     let res;try{const base=caseSet?.lineCalculations?.[id]?.results?.cases?.BASE;res=base?base.frame:solveSpatialFrameKernel(model,settings);if(!res)throw Error(base?.warnings?.join('; ')||'Base frame unavailable.');}catch(e){failedLines.push(id);warnings.push(id+': '+e.message);continue;}
     if(g.compareColdState===true){try{coldFrameResults[id]=solveSpatialFrameKernel(model,{...settings,thermalEnabled:false});}catch(e){warnings.push(id+' cold: '+e.message);}}
     frameResults[id] = res;
     warnings.push(...(res.warnings ?? []).map(message => `${id}: ${message}`));
     transferRackReactions(model,res,id,supportGroups);
+     if(actualLineIds.includes(id))for(const n of model.nodes??[]){const f=res.results.nodeResults[n.id]?.reaction;if(!n.meta?.rackGroup&&f?.some(v=>Math.abs(v)>1e-6))warnings.push(id+' / '+n.id+': reaction belongs to an unmapped physical support; not assigned to a rack bent.');}
   }
 
   const clearancePairs=[],ids=Object.keys(geometries),samples=g.clearanceSubdivisions??8;
@@ -111,7 +121,7 @@ export function solveRackProjectKernel(project={},assets={}){
   const totalMassKg = Object.values(frameResults).reduce((s, r) => s + (r.results?.totalMassKg ?? 0), 0);
   const totalSupportForceN = Object.values(supportGroups).reduce((acc, grp) => acc.map((v, i) => v + grp.forceN[i]), [0, 0, 0]);
   const maxResidual = Math.max(0, ...Object.values(frameResults).map((r) => r.residualMetrics?.freeResidualMax ?? 0));
-  const status = Object.keys(frameResults).length === lines.length && !failedLines.length && Object.values(frameResults).every(r=>r.status==='CALCULATED') && !Object.values(geometries).some(g=>g.discontinuous||g.warnings?.some(w=>w.startsWith('Support station')||w.includes('differing explicit end restraints'))) && bayResults.every(b=>b.lines.length===lines.length) && layout.status !== 'NOT_QUALIFIED' ? 'CALCULATED'
+  const status = Object.keys(frameResults).length === lines.length && !failedLines.length && Object.values(frameResults).every(r=>r.status==='CALCULATED') && !Object.values(geometries).some(g=>g.discontinuous||g.warnings?.some(w=>w.startsWith('Support station')||w.includes('differing explicit end restraints'))) && bayResults.every(b=>b.lines.length===lines.length-actualLineIds.length) && layout.status !== 'NOT_QUALIFIED' ? 'CALCULATED'
     : Object.keys(frameResults).length ? 'PARTIAL' : 'UNDEFINED';
 
   return {
@@ -122,6 +132,6 @@ export function solveRackProjectKernel(project={},assets={}){
     warnings: [...new Set(warnings)],
     residualMetrics: { freeResidualMax: maxResidual },
     formulaIds: ['PIPERACK_LOOP_ORDER', 'EULER_BERNOULLI_3D_12X12', 'RACK_BENT_LOAD_TRANSFER'],
-    results: { layout,bayResults,geometries,baseSettings,frameResults,coldFrameResults,supportGroups,signedSupportExtrema:supportExtrema(rackScheduleRows({supportGroups,caseSet,status})),clearancePairs,envelope,failedLines,totalMassKg,totalSupportForceN,caseSet },
+    results: { layout,bayResults,geometries,actualLineIds,baseSettings,frameResults,coldFrameResults,supportGroups,signedSupportExtrema:supportExtrema(rackScheduleRows({supportGroups,caseSet,status})),clearancePairs,envelope,failedLines,totalMassKg,totalSupportForceN,caseSet },
   };
 }

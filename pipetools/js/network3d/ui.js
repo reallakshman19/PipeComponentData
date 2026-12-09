@@ -1,6 +1,7 @@
 import {createStaticSolveCache} from './solveCache.js';
 import {renderStressProjectPanel,bindStressProjectPanel} from './stressProjectUI.js';
 import {cancelStressCalculation} from './stressWorkerClient.js';
+import {captureRackPhysicalRoute} from '../../../src/engine/rack/physicalRoute.js';
 import {renderPortableProject,bindPortableProject} from './portableProjectUI.js';
 import {createBackgroundSolveCache} from './backgroundSolveCache.js';
 import {renderRouteView,bindRouteView} from './routeView.js';
@@ -66,12 +67,21 @@ export function renderNetwork3dStrip(host, state, actions) {
       <option value="branch-screening" ${n3.solverId === 'branch-screening' ? 'selected' : ''}>Branch / Tee Screening</option>
       <option value="simplified-2d" ${n3.solverId === 'simplified-2d' ? 'selected' : ''}>2D Planar Screening</option>
     </select></label>
-    <label>Calculation execution <select class="seg-select" id="n3d-execution"><option value="foreground" ${(n3.executionMode??'foreground')==='foreground'?'selected':''}>Foreground</option><option value="worker" ${n3.executionMode==='worker'?'selected':''}>Background worker</option></select></label><button type="button" id="n3d-copy-route">Edit copy of current route</button><span class="chip">Shared static 3D engine</span>
+    <label>Calculation execution <select class="seg-select" id="n3d-execution"><option value="foreground" ${(n3.executionMode??'foreground')==='foreground'?'selected':''}>Foreground</option><option value="worker" ${n3.executionMode==='worker'?'selected':''}>Background worker</option></select></label><button type="button" id="n3d-copy-route">Edit copy of current route</button>${n3.sourceMode==='editableRoute'&&selId?`<button type="button" id="n3d-adopt-rack">Adopt current route/state as ${esc(selId)} rack BASE</button>`:''}<span class="chip">Shared static 3D engine</span>
   </div></section>`;
   host.querySelector('#n3d-rack-input-mode')?.addEventListener('change',e=>actions.updateNetwork3d?.({rackInputMode:e.target.value}));
   host.querySelector('#n3d-rack-case')?.addEventListener('change',e=>actions.updateNetwork3d?.({sourceRackCaseId:e.target.value,displayCaseId:e.target.value}));
   host.querySelector('#n3d-source')?.addEventListener('change', (e) => actions.updateNetwork3d?.(switchRouteSource(n3,e.target.value)));
   host.querySelector('#n3d-copy-route')?.addEventListener('click',()=>{const {geom,sourceSettings}=resolveNetwork3dGeometry(state);const shared=n3.sourceMode==='sectionLine'&&n3.rackInputMode!=='local';const next=switchRouteSource(n3,'editableRoute',{editableGeometry:copyEditableRoute(shared?geom:applyJunctionEdits(applyNetworkComponents(geom,n3),n3)),portableProject:undefined,projectCatalogRows:undefined,projectCaseSpec:undefined,projectCaseDraft:undefined,projectMessage:undefined});actions.updateNetwork3d?.({...next,frameSettings:shared?sourceSettings:settingsFor(sourceSettings??{},{settings:networkFrameSettings(n3,geom)}),...(shared?{componentOverrides:{},junctionEdits:[],contacts:sourceSettings?.contacts,pressureSurfaces:sourceSettings?.pressureSurfaces??[],wind:sourceSettings?.wind}: {})});});
+  host.querySelector('#n3d-adopt-rack')?.addEventListener('click',()=>{
+   try{const input=prepareNetworkStaticInput(state),selected=n3.displayCaseId,caseDefinition=input.caseSpec?.cases?.find(c=>c.id===selected);
+    const settings=caseDefinition?settingsFor(input.caseSpec.baseSettings??input.settings,caseDefinition):input.settings;
+    const route=captureRackPhysicalRoute({...input,settings,staticCaseId:caseDefinition?.id??input.staticCaseId},caseDefinition?.id??input.staticCaseId);
+    actions.updateSectionDesigner({type:'UPDATE_LINE',id:selId,key:'physicalRoute',value:route});
+    actions.updateSectionDesigner({type:'PUSH_LOG',message:'[PHYSICAL] '+selId+' adopted actual route and selected operating state as BASE. Named rack cases remain separately editable.'});
+    actions.updateNetwork3d({...switchRouteSource(n3,'sectionLine'),rackInputMode:'linked',sourceRackCaseId:'BASE',displayCaseId:'BASE'});
+   }catch(e){actions.updateNetwork3d({projectMessage:'Rack physical route adoption: '+e.message+'; editable route retained.'});}
+  });
   host.querySelector('#n3d-execution')?.addEventListener('change',e=>actions.updateNetwork3d?.({executionMode:e.target.value}));
   host.querySelector('#n3d-solver')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ solverId: e.target.value }));
 }
