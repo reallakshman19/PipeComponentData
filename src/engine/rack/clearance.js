@@ -1,3 +1,4 @@
+import {recoverPhysicalStation} from '../flexibility/recovery.js';
 import {circularCenterline} from '../frame/circularCenterline.js';
 import {indexedClearance} from './clearanceIndex.js';
 import { axesTransform3d,cross,dot,mv,transpose } from '../frame/stiffness3d.js';
@@ -38,6 +39,10 @@ export function clearanceModel(geometry,frame=null,subdivisions=8,sourceBasis=nu
    const count=arc?Math.max(2,Math.ceil(Math.abs(arc.sweepRad)/(Math.PI/2)*samples)):od!==outlet?samples:1,at=arc?arc.at:t=>add(xyz(a),mul(sub(xyz(b),xyz(a)),t));
    for(let i=0;i<count;i++){const lo=i/count,hi=(i+1)/count;addPiece(s.id,at,lo,hi,radius,arc?.sagitta(lo,hi)??0);}continue;
   }
+  const physical=r.memberResults?.[s.id];
+  if(physical?.recovery){const positions=[...new Set([...Array.from({length:samples+1},(_,i)=>i/samples),...physical.stations.map(x=>x.stationMm/physical.lengthMm)])].sort((a,b)=>a-b),at=t=>{const p=recoverPhysicalStation(physical,physical.lengthMm*t);return p?add(p.pointMm,p.displacement):null;};
+   for(let i=1;i<positions.length;i++)addPiece(s.id,at,positions[i-1],positions[i],radius);
+   warnings.push(s.id+': displaced clearance uses sampled integrated physical centerline; not a conservative continuous minimum.');continue;}
   const map=r.componentMesh?.[s.id],stations=map?.stations??[{childId:s.id,startMm:0,endMm:1,reversed:false}],L=map?.lengthMm??1;
   let drawn=0;for(const st of stations){
    const elastic=r.elementResults?.[st.childId],rigid=r.rigidResults?.[st.childId],record=elastic??rigid;
@@ -53,7 +58,7 @@ export function clearanceModel(geometry,frame=null,subdivisions=8,sourceBasis=nu
   }
   if(!drawn)warnings.push(s.id+': solved physical envelope unavailable; not replaced by cold geometry.');
  }
- return {pieces,warnings:[...new Set(warnings)],basis:frame?'SAMPLED_SOLVED_PHYSICAL_MESH_ENVELOPES':'CONSERVATIVE_COLD_CAPSULE_ENVELOPES'};
+ return {pieces,warnings:[...new Set(warnings)],basis:frame?(frame.methodId==='PHYSICAL_FORCE_FLEXIBILITY_3D'?'SAMPLED_INTEGRATED_PHYSICAL_CENTERLINE':'SAMPLED_SOLVED_PHYSICAL_MESH_ENVELOPES'):'CONSERVATIVE_COLD_CAPSULE_ENVELOPES'};
 }
 export function minimumClearance(a,b){return indexedClearance(a.pieces,b.pieces,closestSegments);}
 export function rackEnvelopeWidth(layout,settings={}){

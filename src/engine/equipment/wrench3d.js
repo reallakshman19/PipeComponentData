@@ -1,3 +1,4 @@
+import {recoverPhysicalStation} from '../flexibility/recovery.js';
 const positiveZero=v=>v===0?0:v;
 const finite = (x) => typeof x === 'number' && Number.isFinite(x);
 const isVec = (v, n) => Array.isArray(v) && v.length === n && v.every(finite);
@@ -55,6 +56,8 @@ export function fromFrameMemberEnd(frame,geometry,memberId,end){
  const source=geometry?.segments?.find(s=>s.id===memberId);
  if(!source)throw Error('Source member not found: '+memberId);
  const nodeId=end==='START'?source.startNodeId:source.endNodeId,node=geometry.nodes?.find(n=>n.id===nodeId),ids=frame?.results?.componentMesh?.[memberId]?.children??[memberId];
+ const physical=frame?.results?.memberResults?.[memberId];
+ if(physical?.recovery&&node){const start=end==='START',p=recoverPhysicalStation(physical,start?0:physical.lengthMm,start?'LEFT':'RIGHT'),sign=start?1:-1;if(!p)throw Error('Physical cut unavailable');return {forceN:p.forceN.map(v=>positiveZero(v*sign)),momentNmm:p.momentNmm.map(v=>positiveZero(v*sign)),pointMm:[node.x,node.y,node.z],source:'MEMBER_ON_EQUIPMENT',memberId,end,nodeId,basis:'PHYSICAL_FORCE_METHOD_CUT'};}
  const children=ids.map(id=>frame?.results?.elementResults?.[id]).filter(Boolean),matches=children.filter(e=>(end==='START'?e.startNodeId:e.endNodeId)===nodeId);
  const rigidEnds=ids.map(id=>frame?.results?.rigidResults?.[id]).filter(e=>e&&(e.startNodeId===nodeId||e.endNodeId===nodeId));
  if(!node||matches.length+rigidEnds.length!==1)throw Error('Physical member end unavailable or ambiguous: '+memberId);

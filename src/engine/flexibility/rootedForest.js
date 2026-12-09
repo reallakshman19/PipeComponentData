@@ -40,12 +40,13 @@ export function solveRootedForest(c,tol){
   nodeResults[nodes[root].id]=nr(root,fixed.slice(0,3),fixed.slice(3),scale(acc.get(root),-1));
   for(let j=1;j<order.length;j++){const i=order[j],{i:p,e}=parent.get(i),w=wrenches.get(e.i),prev=nodeResults[nodes[p].id],motion=i===e.bi?motionFromStart(e,w,prev,e.path.L):motionFromEnd(e,w,prev);nodeResults[nodes[i].id]=nr(i,motion.displacement,motion.rotation);}
  }
- let maxResidual=0,loadScale=1;const eq=nodes.map((n,i)=>add(n.load??zeros(6),nodeResults[n.id].reaction));
+ let maxResidual=0,loadScale=1,compatibility=0;const eq=nodes.map((n,i)=>add(n.load??zeros(6),nodeResults[n.id].reaction));
  for(const e of members){const w=wrenches.get(e.i),end=oppositeEnd(e,w,memberEndLoad(e));eq[e.ai]=add(eq[e.ai],w);eq[e.bi]=add(eq[e.bi],end);
-  for(const v of [...w,...end])loadScale=Math.max(loadScale,Math.abs(v));
+  for(const v of [w,end])for(let j=0;j<6;j++)loadScale=Math.max(loadScale,Math.abs(v[j])/(j<3?1:c.Lref));
   memberResults[e.m.id]=memberRecord(e,w,nodeResults[nodes[e.ai].id],tol);
+  const actual=nodeResults[nodes[e.bi].id],endMotion=memberResults[e.m.id].stations.at(-1);for(let j=0;j<3;j++)compatibility=Math.max(compatibility,Math.abs(actual.displacement[j]-endMotion.displacement[j]),c.Lref*Math.abs(actual.rotation[j]-endMotion.rotation[j]));
   if(e.m.arc&&!Number.isFinite(e.m.bendFlexibility))warnings.push(e.m.id+': geometric bend only; no sourced flexibility factor');
  }
  for(const row of eq)for(let j=0;j<6;j++)maxResidual=Math.max(maxResidual,Math.abs(row[j])/(j<3?1:c.Lref));
- return {methodId:'PHYSICAL_FORCE_FLEXIBILITY_3D',status:'CALCULATED',warnings,results:{nodeResults,memberResults,diagnostics:{algorithm:'ROOTED_PHYSICAL_FOREST',rank:6*nodes.length,redundants:0,physicalMembers:members.length,equilibriumResidualScaledN:maxResidual,relativeEquilibriumResidual:maxResidual/loadScale,compatibilityResidualScaledMm:0,relativeTolerance:tol,quadrature:'GAUSS_16',lengthScaleMm:c.Lref}}};
+ return {methodId:'PHYSICAL_FORCE_FLEXIBILITY_3D',status:'CALCULATED',warnings,results:{nodeResults,memberResults,diagnostics:{algorithm:'ROOTED_PHYSICAL_FOREST',rank:6*nodes.length,redundants:0,physicalMembers:members.length,equilibriumResidualScaledN:maxResidual,relativeEquilibriumResidual:maxResidual/loadScale,compatibilityResidualScaledMm:compatibility,relativeTolerance:tol,quadrature:'GAUSS_16',lengthScaleMm:c.Lref}}};
 }
