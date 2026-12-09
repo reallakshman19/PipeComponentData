@@ -336,3 +336,39 @@ test('IR D critical negative: actual catalog row edits invalidate nested and ext
  const mutable=[{...row}],single={geometry,settings:baseSettings},before=cache(owner,'spatial-frame-3d',single,mutable);mutable[0].weightKgPerM=3;const after=cache(owner,'spatial-frame-3d',single,mutable);
  assert.equal(after.reused,false);ciNear(before.result.results.nodeResults.A.reaction[2],10);ciNear(after.result.results.nodeResults.A.reaction[2],30);assert.equal(JSON.stringify(row),source);
 });
+
+import {settingsFor,solvePipingLoadCasesKernel} from '../src/engine/frame/loadCases.js';
+import {solveProjectCases} from '../src/engine/frame/projectCases.js';
+import {supportExtrema,supportExtremaCsv} from '../src/engine/frame/supportExtrema.js';
+import {stationMembers,stationSeries,nodalMotion} from '../src/engine/frame/stationResults.js';
+import {physicalPath,displacedPath} from '../pipetools/js/network3d/physicalPath.js';
+test('E01 C1 identical independent and project cases preserve signed forces and explicit zero',()=>{
+ const base={...settings,thermalEnabled:false,nodeOverrides:{B:{loads:{x:900,y:1000}}}},patch={nodeOverrides:{B:{loads:{x:0,z:-200}}}};
+ const one=solvePipingLoadCasesKernel({geometry:g,baseSettings:base,cases:[{id:'P',category:'OPERATING',settings:patch}]}).results.cases.P.frame;
+ const two=solveProjectCases(g,{frameSettings:base,cases:[{id:'P',kind:'OPERATING',settings:patch}]}).frames.P;
+ assert.deepEqual(one.results.nodeResults,two.results.nodeResults);near(one.results.nodeResults.A.reaction[0],0);near(one.results.nodeResults.A.reaction[1],-1000);near(one.results.nodeResults.A.reaction[2],200);
+});
+test('E01 G1 partial pressure settings and member overrides preserve base properties and explicit zero',()=>{
+ const base={pressure:{internalMPa:2,externalMPa:1,axialBasis:'AXIAL_INCLUDED_IN_FRAME'},pressureOverrides:{P:{internalMPa:3,externalMPa:1}},memberCaseOverrides:{P:{modulusMPa:200000}},nodeLoadTerms:[{id:'A'}]};
+ const patch={pressure:{internalMPa:0},pressureOverrides:{P:{externalMPa:0}},memberCaseOverrides:{P:{thermalStrain:0}},nodeLoadTerms:[{id:'B'}]};
+ const before=JSON.stringify([base,patch]),s=settingsFor(base,{settings:patch});
+ assert.equal(s.pressure.internalMPa,0);assert.equal(s.pressure.externalMPa,1);assert.equal(s.pressureOverrides.P.internalMPa,3);assert.equal(s.pressureOverrides.P.externalMPa,0);assert.equal(s.memberCaseOverrides.P.modulusMPa,200000);assert.equal(s.memberCaseOverrides.P.thermalStrain,0);assert.equal(s.nodeLoadTerms.length,2);assert.equal(JSON.stringify([base,patch]),before);
+});
+test('E02 C2 cantilever recovered station values and global six-DOF motion retain sign',()=>{
+ const f=solveSpatialFrameKernel(g,{...settings,nodeOverrides:{B:{loads:{z:-1000}}}}),m=stationMembers(f).find(x=>x.id==='P'),series=stationSeries(m,'bendingYNmm').flatMap(x=>x.points);
+ near(Math.abs(series[0].value),1e6);near(series.at(-1).value,0);near(nodalMotion(f,g).find(x=>x.nodeId==='B').translationMm[2],-1000*1000**3/(3*200000*Math.PI/64*(100**4-90**4)));assert.ok(series.length>=2);
+});
+test('E02 C3 circular route and actual displaced mesh preserve arc not chord',()=>{
+ const nodes=[{id:'A',x:1000,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:0,y:1000,z:0}],s={...pipe,type:'ELBOW',meta:{arc:{centerMm:[0,0,0],normal:[0,0,1],sweepRad:Math.PI/2},bendingFlexibility:1,bendingStressFactor:1}},geometry={unit:'mm',nodes,segments:[s]},path=physicalPath(s,...nodes);
+ near(path[Math.floor(path.length/2)][0],1000/Math.sqrt(2));near(path[Math.floor(path.length/2)][1],1000/Math.sqrt(2));
+ const f=solveSpatialFrameKernel(geometry,{...settings,arcMaxAngleDeg:5,nodeOverrides:{B:{loads:{z:-1000}}}}),deformed=displacedPath(s,f,1);
+ assert.equal(deformed.length,19);near(deformed[0][0],1000);near(deformed.at(-1)[2],f.results.nodeResults.B.displacement[2]);
+});
+test('E03 C4 signed extrema carry actual simultaneous case vectors, not mixed vector',()=>{
+ const rows=[{nodeId:'A',caseId:'X',status:'CALCULATED',pointMm:[0,0,0],forceN:[100,-20,3],momentNmm:[4,5,6]},{nodeId:'A',caseId:'Y',status:'CALCULATED',pointMm:[0,0,0],forceN:[-90,200,-4],momentNmm:[-5,6,7]}],a=supportExtrema(rows)[0];
+ assert.equal(a.axes.Fx.min.value,-90);assert.equal(a.axes.Fx.max.case.caseId,'X');assert.deepEqual(a.axes.Fy.max.case.forceN,[-90,200,-4]);assert.deepEqual(a.axes.Mx.min.case.momentNmm,[-5,6,7]);assert.match(supportExtremaCsv([a]),/"Y"/);
+});
+test('E03 G2 incomplete or mismatched reference-point wrenches remain explicit unavailable',()=>{
+ const base={nodeId:'A',caseId:'OK',pointMm:[0,0,0],forceN:[0,0,0],momentNmm:[0,0,0]},a=supportExtrema([base,{...base,caseId:'BAD',pointMm:[0,1,0],momentNmm:[1000,0,0]},{...base,caseId:'MISSING',forceN:null}])[0];
+ assert.equal(a.cases.length,1);assert.equal(a.unavailable.length,2);assert.equal(a.axes.Mx.max.value,0);
+});

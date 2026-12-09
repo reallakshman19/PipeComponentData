@@ -54,6 +54,9 @@ try{
     if(route.workspace==='LINKED_SIMPLIFIED'){await page.locator('[data-bundle-nav="screening2d"]').click();await page.locator('[data-scr-field="mode"]').selectOption('RACK_LINKED_STATIC');await page.locator('[data-scr-field="rackCaseId"]').selectOption('OPE');}
     let panel=await openRecord(page);
     const before=JSON.parse(await download(page,'[data-engineering-export="json"]',label+'.json')),rows=assertRows(before,route.workspace,route.caseId);
+    const extremes=before.outputs.supportExtrema.find(g=>g.id===anchor);assert.ok(extremes);near(extremes.axes.Fz.min.value,expected.OPE[2],label+' minimum');near(extremes.axes.Fz.max.value,expected.BASE[2],label+' maximum');
+    const ext=await download(page,'[data-engineering-export="support-extrema"]',label+'-extrema.csv');assert.match(ext,/Simultaneous|Fx N/);
+    const stations=page.locator('[data-n3-section="station-results"]');await stations.locator('summary').click();await stations.locator('[data-station-case]').selectOption('OPE');await stations.locator('[data-station-quantity]').selectOption('bendingYNmm');await stations.locator('[data-station-chart] svg').waitFor({state:'visible'});assert.ok(before.outputs.stationCases.OPE.members.length);
     const csv=await download(page,'[data-engineering-export="csv"]',label+'.csv');assert.match(csv,/"BASE","R-B-N0"/);assert.match(csv,/"OPE","R-B-N0"/);
     for(const row of rows){const line=csv.split(/\r?\n/).find(l=>l.startsWith('"'+row.caseId+'","'+anchor+'"'));assert.ok(line);const cells=line.split(',');[...row.forceN,...row.momentNmm].forEach((v,i)=>near(Number(cells[6+i]),v,label+' CSV '+i));}
     await panel.locator('[data-engineering-archive="save"]').click();
@@ -84,6 +87,7 @@ try{
    await page.locator('[data-module="2D Bundle Calc"]').click();await page.locator('[data-bundle-nav="simp"]').click();
    const panel=await openRecord(page),label='STANDALONE_SIMPLIFIED-'+viewport.width;
    const before=JSON.parse(await download(page,'[data-engineering-export="json"]',label+'.json'));
+   const extrema=await download(page,'[data-engineering-export="support-extrema"]',label+'-extrema.csv');assert.match(extrema,/"THERMAL"/);const stationPanel=page.locator('[data-n3-section="station-results"]');await stationPanel.locator('summary').click();await stationPanel.locator('[data-station-quantity]').selectOption('axialN');await stationPanel.locator('[data-station-chart] svg').waitFor({state:'visible'});
    assert.equal(before.workspace,'STANDALONE_SIMPLIFIED');assert.equal(before.selectedCaseId,'THERMAL');assert.ok(before.geometry.segments.length);assert.ok(before.outputs.reactions.length);
    for(const row of before.outputs.reactions){const reaction=before.result.results.nodeResults[row.nodeId].reaction;[...row.forceN,...row.momentNmm].forEach((v,i)=>near(v,-reaction[i],label+' signed '+i));}
    const csv=await download(page,'[data-engineering-export="csv"]',label+'.csv');assert.match(csv,/"THERMAL"/);

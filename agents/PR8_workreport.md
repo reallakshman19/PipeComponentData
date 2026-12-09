@@ -424,3 +424,6 @@ Validation: original regression suite, targeted ≥3 critical and ≥2 general f
 
 ### E01–E03 implementation
 Main integrated by three-way merge 4d7233e (175 Main-only paths, seven shared paths resolved; Main Pages pipeline retained). Shared case settings resolver/executor, common signed support extrema and simultaneous vectors with CSV, station-result panel on common output, source-axis disclosure and nodal motion. Existing solver untouched; no new gates. Native CI/targeted tests pending. Full arbitrary project interchange and spring sizing not yet complete.
+
+### E01–E03 engineering verification follow-up
+First merged Main CI revealed inherited corrupt-local-storage cleanup regression (run 48209432874, test 101); restored cleanup without losing IndexedDB recovery. E02 now draws explicit circular centerline and solved child mesh overlay, records node coordinates in frame output. E03 rack-wide extrema include BASE and preserve simultaneous case vectors, reject comparison of different moment reference points (unavailable advisory). Six native falsifier families (four critical, two general) added to existing suite; eight browser route diagnostics extended for station and extrema export. Results pending. No merge to Main.

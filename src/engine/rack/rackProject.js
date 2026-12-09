@@ -1,3 +1,5 @@
+import {supportExtrema} from '../frame/supportExtrema.js';
+import {rackScheduleRows} from '../frame/staticResults.js';
 import {rackBaseSettings,selectRackLineCase,rackLineCaseSpec} from './caseSelection.js';
 import {mergeRackBoundary} from './supportOwnership.js';
 import {solveRackCaseSet,transferRackReactions} from './rackCases.js';
@@ -120,6 +122,6 @@ export function solveRackProjectKernel(project={},assets={}){
     warnings: [...new Set(warnings)],
     residualMetrics: { freeResidualMax: maxResidual },
     formulaIds: ['PIPERACK_LOOP_ORDER', 'EULER_BERNOULLI_3D_12X12', 'RACK_BENT_LOAD_TRANSFER'],
-    results: { layout,bayResults,geometries,baseSettings,frameResults,coldFrameResults,supportGroups,clearancePairs,envelope,failedLines,totalMassKg,totalSupportForceN,caseSet },
+    results: { layout,bayResults,geometries,baseSettings,frameResults,coldFrameResults,supportGroups,signedSupportExtrema:supportExtrema(rackScheduleRows({supportGroups,caseSet,status})),clearancePairs,envelope,failedLines,totalMassKg,totalSupportForceN,caseSet },
   };
 }

@@ -133,7 +133,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     const EA=e.kl[0][0]*e.L,thermal=EA*e.strain*(local[6]-local[0]),initial=EA*e.strain*e.strain*e.L/2;
     return total+elastic-thermal+initial;},0)+spring.reduce((s,k,i)=>s+k*u[i]*u[i]/2,0);
   const nodeResults = Object.fromEntries(nodes.map((n, i) => [n.id, {
-    displacement: u.slice(6 * i, 6 * i + 6),
+    pointMm:[n.x,n.y,n.z],displacement: u.slice(6 * i, 6 * i + 6),
     reaction: supportReaction.slice(6 * i, 6 * i + 6),
     fixed: DOF_KEYS.filter((_, j) => fixed.has(6 * i + j)),
     springs: spring.slice(6 * i, 6 * i + 6),

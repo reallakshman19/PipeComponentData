@@ -91,6 +91,8 @@ export function loadSessionState() {
       updatedAt:Number.isFinite(parsed.updatedAt)?parsed.updatedAt:0,
     };
   } catch {
+    // Corrupt local input is not a durable revision; overflow recovery remains intact.
+    try{s.removeItem(KEYS.session);}catch{/* Storage itself may be unavailable. */}
     return null;
   }
 }

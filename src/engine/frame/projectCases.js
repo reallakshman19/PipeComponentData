@@ -9,7 +9,6 @@ export function mergeCaseSettings(base={},patch={}){
 const full=f=>f?.status==='CALCULATED'&&f.results?.contact?.converged!==false;
 function caseSettings(base,c){
  const s=mergeCaseSettings(base,c.settings);
- if(c.settings?.pressure)s.casePressure={...c.settings.pressure,...c.settings.casePressure};
  if(c.kind==='SUSTAINED'||c.kind==='OCCASIONAL'){s.thermalEnabled=false;s.includeMovements=false;}
  else if(c.kind==='THERMAL_ONLY'){s.thermalEnabled=true;s.caseMechanicalFactor=0;s.includeMovements=false;}
  else if(c.kind!=='OPERATING'&&c.kind!=='HISTORY')throw Error('Unknown load case kind.');

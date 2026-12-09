@@ -17,4 +17,4 @@ export function settingsFor(base={},c={}){
 }
 
 // Shared static execution contract; callers choose the explicit case policy.
-export function executeStaticCase(geometry,settings,solve=solveSpatialFrameKernel){return solve(geometry,settings);}
+export function executeStaticCase(geometry,settings){return solveSpatialFrameKernel(geometry,settings);}

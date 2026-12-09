@@ -1,3 +1,4 @@
+import {physicalPath,displacedPath} from './physicalPath.js';
 import {routeEditPatch} from './geometryEditor.js';
 import {escapeSvgText,svgEl,isUnsafeSvg} from '../svg/safe.js';
 export const VIEWS=['ISO','XY','XZ','YZ'];
@@ -17,11 +18,13 @@ export function moveInView(node,view,dx,dy){
 }
 export function renderRouteView(geom,res,allowPsi,n3={}){
  const nodes=geom?.nodes??[],segments=geom?.segments??[],view=VIEWS.includes(n3.routeView)?n3.routeView:'ISO',scale=finite(n3.deformationScale)&&n3.deformationScale>=0?n3.deformationScale:1;
- const controls=`<div class="bundle-form-grid"><label>Projection <select data-route-view>${VIEWS.map(v=>`<option ${v===view?'selected':''}>${v}</option>`).join('')}</select></label><label><input type="checkbox" data-route-deformed ${n3.showDeformed?'checked':''}>Displaced chord overlay</label><label>Displacement scale <input type="number" min="0" step="any" data-route-deform-scale value="${scale}"></label>${n3.sourceMode==='editableRoute'?'<p class="muted">Click a node/member to select its inputs. In XY/XZ/YZ, drag nodes in the chosen plane; the third coordinate is retained.</p>':''}</div>`;
+ const controls=`<div class="bundle-form-grid"><label>Projection <select data-route-view>${VIEWS.map(v=>`<option ${v===view?'selected':''}>${v}</option>`).join('')}</select></label><label><input type="checkbox" data-route-deformed ${n3.showDeformed?'checked':''}>Displaced solver mesh overlay</label><label>Displacement scale <input type="number" min="0" step="any" data-route-deform-scale value="${scale}"></label>${n3.sourceMode==='editableRoute'?'<p class="muted">Click a node/member to select its inputs. In XY/XZ/YZ, drag nodes in the chosen plane; the third coordinate is retained.</p>':''}</div>`;
  if(!nodes.length)return controls+'<div class="sd-empty-canvas">No complete node coordinates available.</div>';
  const p=n=>projectView([n.x,n.y,n.z],view),byId=new Map(nodes.map(n=>[n.id,n])),r=res?.results??{},pts=nodes.map(p);
  const uMap=new Map(nodes.flatMap(n=>{const d=r.nodeResults?.[n.id]?.displacement;if(!n3.showDeformed||!d?.slice(0,3).every(finite)||d.length<3)return [];return [[n.id,projectView([n.x+d[0]*scale,n.y+d[1]*scale,n.z+d[2]*scale],view)]];}));
- const bounds=[...pts,...uMap.values()],xs=bounds.map(v=>v[0]),ys=bounds.map(v=>v[1]);
+ const physical=new Map(segments.flatMap(s=>{const a=byId.get(s.startNodeId),b=byId.get(s.endNodeId);return a&&b?[[s.id,physicalPath(s,a,b).map(v=>projectView(v,view))]]:[];}));
+ const displaced=new Map(n3.showDeformed?segments.map(s=>[s.id,displacedPath(s,res,scale).map(v=>projectView(v,view))]):[]);
+ const bounds=[...pts,...uMap.values(),...[...physical.values(),...displaced.values()].flat()],xs=bounds.map(v=>v[0]),ys=bounds.map(v=>v[1]);
  const width=Math.max(1500,Math.max(...xs)-Math.min(...xs)),height=Math.max(1500,Math.max(...ys)-Math.min(...ys)),u=Math.max(60,width*.015);
  const vb=`${Math.min(...xs)-width*.14} ${Math.min(...ys)-height*.18} ${width*1.28} ${height*1.36}`;
  const allow=allowPsi*.006894757293168,components=r.componentResults??r.elementResults??{},legs=Object.fromEntries((r.legResults??[]).map(l=>[l.segmentId,l]));
@@ -31,10 +34,11 @@ export function renderRouteView(geom,res,allowPsi,n3={}){
   const [x1,y1]=p(a),[x2,y2]=p(b),stress=components[s.id]?.nominalMaxEquivalentStressMPa;
   const ratio=finite(stress)&&finite(allow)&&allow>0&&r.thermalLoadBasis!=='MECHANICAL_ONLY_MISSING_THERMAL'?stress/allow:legs[s.id]?.ratio??null;
   const stroke=ratio===null?'#64748b':ratio>=1?'#ef4444':ratio>=.75?'#f59e0b':'#10b981';
-  const outline=svgEl('line',{x1,y1,x2,y2,stroke:'transparent','stroke-width':15,'vector-effect':'non-scaling-stroke'});
-  return svgEl('g',{'data-route-member-hit':s.id,style:'cursor:pointer'},'<title>'+esc(s.id+': '+(finite(stress)?stress.toFixed(2)+' MPa':'Stress unavailable')+(ratio===null?' · utilization unavailable':' · '+(ratio*100).toFixed(1)+'%'))+'</title>'+outline+svgEl('line',{x1,y1,x2,y2,stroke,'stroke-width':s.id===selectedMember?5:2.6,'vector-effect':'non-scaling-stroke'}));
+  const path=(physical.get(s.id)??[[x1,y1],[x2,y2]]).map(v=>v.join(',')).join(' ');
+  const outline=svgEl('polyline',{points:path,fill:'none',stroke:'transparent','stroke-width':15,'vector-effect':'non-scaling-stroke'});
+  return svgEl('g',{'data-route-member-hit':s.id,style:'cursor:pointer'},'<title>'+esc(s.id+': '+(finite(stress)?stress.toFixed(2)+' MPa':'Stress unavailable')+(ratio===null?' · utilization unavailable':' · '+(ratio*100).toFixed(1)+'%'))+'</title>'+outline+svgEl('polyline',{points:path,fill:'none',stroke,'stroke-width':s.id===selectedMember?5:2.6,'vector-effect':'non-scaling-stroke'}));
  }).join('');
- const overlay=segments.map(s=>{const a=uMap.get(s.startNodeId),b=uMap.get(s.endNodeId);return a&&b?svgEl('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'#a78bfa','stroke-dasharray':'5 3','stroke-width':1.8,'vector-effect':'non-scaling-stroke','pointer-events':'none'}):'';}).join('');
+ const overlay=segments.map(s=>{const a=uMap.get(s.startNodeId),b=uMap.get(s.endNodeId),path=displaced.get(s.id);const points=path?.length>1?path:a&&b?[a,b]:[];return points.length>1?svgEl('polyline',{points:points.map(v=>v.join(',')).join(' '),fill:'none',stroke:'#a78bfa','stroke-dasharray':'5 3','stroke-width':1.8,'vector-effect':'non-scaling-stroke','pointer-events':'none'}):'';}).join('');
  const dots=nodes.map(n=>{const [cx,cy]=p(n);return svgEl('g',{'data-route-node-hit':n.id,style:'cursor:'+(n3.sourceMode==='editableRoute'&&view!=='ISO'?'move':'pointer')+';touch-action:none'},svgEl('circle',{cx,cy,r:u*.35,'pointer-events':'all',fill:n.restraint==='ANCHOR'?'#ef4444':'#38bdf8',stroke:n.id===selectedNode?'#f8fafc':'none','stroke-width':3,'vector-effect':'non-scaling-stroke'})+svgEl('text',{x:cx+u*.45,y:cy-u*.3,fill:'#e2e8f0','font-size':u*.85,'pointer-events':'none'},esc(n.id)));}).join('');
  const svg=svgEl('svg',{id:'n3d-svg',class:'sd-section-svg',viewBox:vb,role:'img','aria-label':'Network stress and displacement map'},lines+overlay+dots);
  return controls+'<div style="background:#020617;border:1px solid var(--line);border-radius:10px;height:310px;overflow:hidden">'+(isUnsafeSvg(svg)?'<div class="sd-empty-canvas">Drawing unavailable.</div>':svg)+'</div>';
