@@ -77,7 +77,7 @@ test('Pipe1 ID dimension geometry is tied to the inner circumference', async () 
   assert.match(slotText, /left inner-circumference arrow corner/);
 });
 
-test('R02: all 35 normalized packs retain exact source values, units and unavailable facts', async () => {
+test('R02: all normalized packs retain exact source values, units and unavailable facts', async () => {
   const db=JSON.parse(await readFile(path.join(repoRoot,'pipetools/data/db-index.json'),'utf8'));
   const catalog=[];
   for(const family of db.families){
@@ -89,7 +89,7 @@ test('R02: all 35 normalized packs retain exact source values, units and unavail
     assert.equal(unique.size,family.rowCount);
     catalog.push(...normalizeRows([...unique.values()]));
   }
-  assert.equal(catalog.length,11558);
+  assert.equal(catalog.length,11684);
   let total=0,unavailable=0;
   for(const row of catalog){
     const facts=componentPropertyFacts(row);

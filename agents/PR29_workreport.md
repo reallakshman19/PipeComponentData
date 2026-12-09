@@ -6,14 +6,14 @@
 | PR | #29 (draft) |
 | Branch | fix/pipespec-catalog-filter-reconciliation |
 | Base | 5cb45b05d069c20254480c3d189f69eaf96468df |
-| Current HEAD | f524e21 — DB-C validated; DB-B2A starting |
+| Current HEAD | DB-B2A stub-end candidate; exact SHA recorded by Git |
 | PR status | Open draft |
 | Stage | 7 — DB-B2A buttweld source expansion |
 | Last completed | DB-B1 validated; DB-C implemented, corrective tests committed |
-| Engineering | 9 families, 11,558 canonical records; 817 source-backed additions |
-| Validation | DB-C 5/5 workflows, 69/69 source tests, 258/258 browser cases |
+| Engineering | 9 families, 11,684 canonical records; 126 additional source-backed stub ends |
+| Validation | DB-C 5/5, 69/69, 258/258; stub-end source facts independently checked in V8; new CI pending |
 | Current blocker | None operational; CI evidence pending |
-| Exact next action | Expand explicit stub-end short/long variants, then 51 elbow/return matrices |
+| Exact next action | Verify stub-end CI; expand 51 elbow/return source files and reconcile 10 reference tables |
 
 ### Handover in 60 seconds
 3,898 BW fitting rows lack end metadata; 2,050 reducing tees have combined NPS; 489 pipes lack subtype; six UNKNOWN reducers are not in index selector; 35 RF lug valves lose facing. Distinguish forged rating from wall schedule without changing source values or IDs. Existing source coverage is incomplete. Do not claim all raw sources promoted or browser verified. Highest risk: search and table diverge. Shared projection, real-data tests and Chromium subtype traversal now implemented. Final production candidate CI passed; DB-B source promotion remains.
@@ -76,3 +76,6 @@ Candidate b55a37d520e9348c479039c299b8a845394c7bab: 4/5 workflows, 8/9 jobs, 67/
 
 ## 13. DB-C verification and DB-B2A intent
 Exact f524e21be2cd0c088a824b55f942960b278fb56a: five workflows successful; Windows workspace 48298413553 job 148283858997 logs 69/69 tests, 384 small/304 large OD recovered, 3162 typed mapped/40 unavailable, 32 DN conflicts, 258 browser cases zero failures/collisions/clipping/hidden bodies; 1846 missing slots and eight geometry inconsistencies. DB-B2A: 64 Ftbw candidates include 3 stub-end tables, 51 schedule-specific elbow/return tables and 10 reference-coded tables. First implement short/long stub ends using actual source columns and distinct identities; no substitute SVG. StubEnd5S uses 'od' while 10S/40S use 'do'; source values and column positions retained. Other candidate groups remain pending. No merge.
+
+## 14. DB-B2A stub-end source expansion
+126 source-backed rows from StubEnd5S/10S/40S.csv: 63 SHORT, 63 LONG; 21 sizes per schedule and pattern. Exact source columns preserve pattern-specific length and mass, end OD, lap OD, min/max OD and radius; 882 numeric facts independently reconciled in V8, no unavailable facts among promoted rows; no wall thickness or standard fabricated. Source-index totals: 11684 rows, 5078 fittings, 4024 BW; 262 source files referenced, 269 unreferenced component candidates. Native drawings pending for 126 new identities; no borrowed drawing. Dedicated source generator, full-row search aliases, aggregate generic stub-end search, subtype table columns, source tests, browser query cases and count reconciliation. No merge. DB-B2A remaining 51 elbow/return schedule files plus 10 reference-coded tables; DB-B2B 75 files. Full Node/Chromium CI pending.

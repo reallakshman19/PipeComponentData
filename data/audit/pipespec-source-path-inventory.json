@@ -3,14 +3,14 @@
   "policy": "Direct canonical runtime row provenance; case-only and legacy Database/ aliases resolved; a referenced file is not evidence of complete cell coverage; unit name hints are not proof of equivalence.",
   "summary": {
     "csvFiles": 914,
-    "runtimeRows": 11558,
-    "linkedRows": 11556,
+    "runtimeRows": 11684,
+    "linkedRows": 11682,
     "unresolvedRows": 2,
     "projectDefaultRows": 2,
-    "referencedFiles": 259,
+    "referencedFiles": 262,
     "alternateUnitCandidates": 374,
     "unreferencedAuxiliary": 9,
-    "unreferencedComponent": 272
+    "unreferencedComponent": 269
   },
   "folders": {
     "Blnu": {
@@ -124,11 +124,11 @@
     "Ftbw": {
       "sourceFamily": "FITTING",
       "files": 330,
-      "referencedFiles": 106,
+      "referencedFiles": 109,
       "alternateUnitCandidates": 160,
       "unreferencedAuxiliary": 0,
-      "unreferencedComponent": 64,
-      "runtimeRows": 7106
+      "unreferencedComponent": 61,
+      "runtimeRows": 7232
     },
     "Ftsc": {
       "sourceFamily": "FITTING",
@@ -5772,35 +5772,41 @@
     {
       "path": "docs/Pipedata/Database/Ftbw/StubEnd10S.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 42,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 42
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/StubEnd40S.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 42,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 42
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/StubEnd5S.csv",
       "folder": "Ftbw",
-      "runtimeRows": 0,
+      "runtimeRows": 42,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FITTING": 42
+      },
       "sourceFamily": "FITTING",
       "sourceSubfamily": "BUTTWELD",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Ftbw/StubEnd_Imperial_10S.csv",

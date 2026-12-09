@@ -225,25 +225,29 @@
         "HALF_COUPLING",
         "STREET_ELBOW_90",
         "SWAGE_NIPPLE",
-        "NIPPLE"
+        "NIPPLE",
+        "STUB_END_SHORT",
+        "STUB_END_LONG"
       ],
       "standard": "ASME B16.9 / B16.11",
       "repositoryPaths": [
         "data/normalized/fittings-forged-expanded.json",
+        "data/normalized/fittings-stub-end-expanded.json",
         "data/normalized/fittings-swage-nipple-expanded.json",
         "data/normalized/fittings.json"
       ],
       "runtimeUrls": [
         "../data/normalized/fittings-forged-expanded.json",
+        "../data/normalized/fittings-stub-end-expanded.json",
         "../data/normalized/fittings-swage-nipple-expanded.json",
         "../data/normalized/fittings.json"
       ],
       "repositoryPath": "data/normalized/fittings-forged-expanded.json",
       "runtimeUrl": "../data/normalized/fittings-forged-expanded.json",
-      "rowCount": 4952,
-      "sourceRowCount": 4952,
-      "sourceFileCount": 132,
-      "sourcePackCount": 3,
+      "rowCount": 5078,
+      "sourceRowCount": 5078,
+      "sourceFileCount": 135,
+      "sourcePackCount": 4,
       "keyFields": [
         "componentType",
         "subtype",
@@ -273,7 +277,7 @@
       ],
       "svgSupported": true,
       "notes": [
-        "Generated from 3 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
+        "Generated from 4 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
       ]
     },
     {

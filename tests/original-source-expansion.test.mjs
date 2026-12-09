@@ -60,7 +60,7 @@ test('every real forged fitting and lug valve maps to its own source family; unk
  for(const family of catalog.families)for(const row of rows(family)){
   total++;const symbol=selectDxfSymbol(manifest,row);
   if(!symbol){
-   assert.ok(family.family==='SUPPORT'||family.family==='REDUCER'&&row.reducerType==='UNKNOWN'||['SWAGE_NIPPLE','NIPPLE','PADDLE_BLANK','PADDLE_SPACER','LATROLET'].includes(row.subtype)&&row.datasetVersion==='pipedata-db/2026.12.db-b1',row.id);
+   assert.ok(family.family==='SUPPORT'||family.family==='REDUCER'&&row.reducerType==='UNKNOWN'||['SWAGE_NIPPLE','NIPPLE','PADDLE_BLANK','PADDLE_SPACER','LATROLET'].includes(row.subtype)&&row.datasetVersion==='pipedata-db/2026.12.db-b1'||family.family==='FITTING'&&['STUB_END_SHORT','STUB_END_LONG'].includes(row.subtype)&&row.datasetVersion==='pipedata-db/2026.12.db-b2a-stub',row.id);
    if(family.family==='REDUCER')unknown++;
    continue;
   }
@@ -74,7 +74,7 @@ test('every real forged fitting and lug valve maps to its own source family; unk
   }
   counts[symbol.sourceCode]=(counts[symbol.sourceCode]||0)+1;
  }
- assert.equal(total,11558);assert.equal(expanded,485);assert.equal(unknown,6);assert.equal(Object.keys(counts).length,43);
+ assert.equal(total,11684);assert.equal(expanded,485);assert.equal(unknown,6);assert.equal(Object.keys(counts).length,43);
  console.log('COVERAGE_REAL',JSON.stringify({total,expanded,unknown,counts}));
 });
 test('all source-backed native expectations and DB-only values retain original field identity across catalog',()=>{
@@ -116,5 +116,5 @@ test('all source-backed native expectations and DB-only values retain original f
  }
  console.log('ALL_CATALOG_EXPECTATIONS',JSON.stringify({checked,expected,missing,dbOnly,cleanupOnly,geometryInconsistent,sectionRendererAware:true}));
  console.log('CATALOG_SLOT_BREAKDOWN',JSON.stringify(byCode));
- assert.equal(checked,11558);
+ assert.equal(checked,11684);
 });

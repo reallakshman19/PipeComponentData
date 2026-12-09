@@ -13,8 +13,8 @@ test('every original CSV path is classified exactly once and canonical row prove
  const result=auditSourceCoverage(paths,refs,read('data/raw-manifest/folder-family-map.json'));
  assert.equal(paths.length,914);
  assert.equal(new Set(result.entries.map(e=>e.path)).size,paths.length);
- assert.equal(refs.length,11558);
- assert.deepEqual(result.summary,{csvFiles:914,runtimeRows:11558,linkedRows:11556,unresolvedRows:2,projectDefaultRows:2,referencedFiles:259,alternateUnitCandidates:374,unreferencedAuxiliary:9,unreferencedComponent:272});
+ assert.equal(refs.length,11684);
+ assert.deepEqual(result.summary,{csvFiles:914,runtimeRows:11684,linkedRows:11682,unresolvedRows:2,projectDefaultRows:2,referencedFiles:262,alternateUnitCandidates:374,unreferencedAuxiliary:9,unreferencedComponent:269});
  assert.deepEqual(result,read('data/audit/pipespec-source-path-inventory.json'));
  assert.ok(result.entries.every(e=>e.runtimeRows>0?e.disposition==='REFERENCED_RUNTIME':e.disposition!=='REFERENCED_RUNTIME'));
  assert.deepEqual(Object.keys(result.unresolved).sort(),['adapter-default:support-guide','adapter-default:support-shoe']);

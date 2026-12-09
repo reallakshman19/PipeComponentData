@@ -65,12 +65,12 @@ for(const family of index.families){
 const fittings=catalogs.get('FITTING');
 test('CF01 actual BW records and search are reachable; forged ends remain distinct',()=>{
   const filters={component:'FITTING',endType:'BUTTWELD'};
-  assert.equal(filterPipeSpecRows(fittings,filters).length,3898);
-  assert.equal(filterPipeSpecRows(search,filters).length,3898);
-  assert.equal(applySearchToRows('FITTING BW',search).rows.length,3898);
+  assert.equal(filterPipeSpecRows(fittings,filters).length,4024);
+  assert.equal(filterPipeSpecRows(search,filters).length,4024);
+  assert.equal(applySearchToRows('FITTING BW',search).rows.length,4024);
   assert.equal(filterPipeSpecRows(fittings,{endType:'SW'}).length,252);
   assert.equal(filterPipeSpecRows(fittings,{endType:'THREADED'}).length,234);
-  assert.equal(catalogFacet(fittings,{},'endType').reduce((n,x)=>n+x.count,0),4384);
+  assert.equal(catalogFacet(fittings,{},'endType').reduce((n,x)=>n+x.count,0),4510);
   assert.equal(fittings.filter(r=>catalogEnd(r)==null).length,568);
   // Do not infer BW for unrelated standards or override explicit connections.
   assert.equal(catalogEnd({componentType:'FITTING',standard:'ASME B16.11'}),null);
@@ -108,6 +108,6 @@ test('GF02 wall schedule and forged pressure rating have disjoint facets',()=>{
   assert.equal(rated.length,486);
   assert.ok(rated.every(r=>catalogSchedule(r)==null));
   assert.equal(catalogFacet(fittings,{},'pressureRating').reduce((n,x)=>n+x.count,0),486);
-  assert.equal(catalogFacet(fittings,{},'schedule').reduce((n,x)=>n+x.count,0),4466);
+  assert.equal(catalogFacet(fittings,{},'schedule').reduce((n,x)=>n+x.count,0),4592);
   for(const {value,count} of catalogFacet(fittings,{},'pressureRating'))assert.equal(filterPipeSpecRows(fittings,{pressureRating:value}).length,count);
 });

@@ -117,6 +117,9 @@ export function prettyType(value) {
 }
 
 const SOURCE_SUBTYPE_COLUMNS={
+ STUB_END_SHORT:['subtype','npsDn','schedule','overallLength','od','weight','lapOd','minEndOd','maxEndOd','lapRadius','source','dataStatus'],
+ STUB_END_LONG:['subtype','npsDn','schedule','overallLength','od','weight','lapOd','minEndOd','maxEndOd','lapRadius','source','dataStatus'],
+ STUB_END:['subtype','npsDn','schedule','overallLength','od','weight','lapOd','minEndOd','maxEndOd','lapRadius','source','dataStatus'],
  SWAGE_NIPPLE:['subtype','npsDn','schedule','overallLength','largeOd','smallOd','largeWall','smallWall','weight','source','dataStatus'],
  NIPPLE:['subtype','npsDn','schedule','closedLength','shortLength','massPerLength','minLongLength','maxLongLength','source','dataStatus'],
  PADDLE_BLANK:['subtype','npsDn','classRating','thickness','weight','sourceCenterSpacing','webWidth','webThickness','source','dataStatus'],
@@ -167,6 +170,7 @@ function cellValue(row, field) {
 }
 
 const dimKeys={
+ lapOd:['lapOdMm'],minEndOd:['minEndOdMm'],maxEndOd:['maxEndOdMm'],lapRadius:['lapRadiusMm'],
  overallLength:['overallLengthMm'],largeOd:['largeEndOdMm'],smallOd:['smallEndOdMm'],largeWall:['largeWallMm'],smallWall:['smallWallMm'],
  closedLength:['closedLengthMm'],shortLength:['shortLengthMm'],minLongLength:['minLongLengthMm'],maxLongLength:['maxLongLengthMm'],
  sourceCenterSpacing:['sourceCenterSpacingMm'],webWidth:['webWidthMm'],webThickness:['webThicknessMm'],branchHeight:['heightAMm'],hole:['holeMm'],

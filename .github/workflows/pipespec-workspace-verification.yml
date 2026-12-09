@@ -38,7 +38,7 @@ jobs:
         with:
           node-version: 22
       - name: Check all committed catalog rows and dimension anchors
-        run: node --test tests/pipespec-source-inventory.test.mjs tests/pipespec-source-expansion-b1.test.mjs tests/pipespec-catalog-facets.test.mjs tests/pipespec-spec-workspace.test.mjs tests/section-drawing.test.mjs tests/native-dimension-semantics.test.mjs tests/original-source-expansion.test.mjs tests/native-dimension-layout.test.mjs tests/street-elbow-source.test.mjs tests/reducer-matrix-dimensions.test.mjs tests/reducer-native-witnesses.test.mjs tests/gasket-native-landings.test.mjs
+        run: node --test tests/pipespec-source-inventory.test.mjs tests/pipespec-source-expansion-b1.test.mjs tests/pipespec-stub-end-source.test.mjs tests/pipespec-catalog-facets.test.mjs tests/pipespec-spec-workspace.test.mjs tests/section-drawing.test.mjs tests/native-dimension-semantics.test.mjs tests/original-source-expansion.test.mjs tests/native-dimension-layout.test.mjs tests/street-elbow-source.test.mjs tests/reducer-matrix-dimensions.test.mjs tests/reducer-native-witnesses.test.mjs tests/gasket-native-landings.test.mjs
       - name: Build exact Pages artifact
         id: pages_build
         if: ${{ !cancelled() }}
