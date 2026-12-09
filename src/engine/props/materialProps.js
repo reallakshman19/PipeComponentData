@@ -1,5 +1,6 @@
 import { PSI_TO_MPA } from '../units.js';
 import { MATERIAL_MODULUS,MATERIAL_EXPANSION } from './materialCurves.js';
+import {resolveSourceProperty,materialSourceRecord} from './engineeringData.js';
 
 export const B313_EXPANSION_IN_PER_100FT = Object.freeze({
   'Carbon Steel': [[-20, -0.70], [70, 0.0], [100, 0.23], [150, 0.61], [200, 0.99], [250, 1.40], [300, 1.82], [350, 2.26], [400, 2.70], [450, 3.16], [500, 3.62], [550, 4.11], [600, 4.60], [650, 5.11], [700, 5.63], [750, 6.16], [800, 6.70]],
@@ -76,8 +77,10 @@ export function resolveMaterialProperties(material = 'Carbon Steel', tOperateF =
   const op = finite(tOperateF), inst = finite(tInstallF);
   const warnings = [];
   const custom = options.materialCurves;
+  const sourceRecord=materialSourceRecord(options.engineeringData,requestedMaterial),sourceProp=(name,t)=>resolveSourceProperty(options.engineeringData,requestedMaterial,name,t,options.wallMm,options.memberContext);
+  const sourceE=sourceProp('elasticModulus',op),sourceExpOp=sourceProp('expansion',op),sourceExpInst=sourceProp('expansion',inst);
   const sourced=typeof custom?.source==='string'&&custom.source.trim();
-  const familyAllowed=options.allowFamilyScreening!==false,exact=familyAllowed&&Object.hasOwn(MATERIAL_MODULUS.values,key),expansionKey=options.expansionTableKey??expansionKeys.get(key);
+  const familyAllowed=options.allowFamilyScreening!==false&&!sourceRecord,exact=familyAllowed&&Object.hasOwn(MATERIAL_MODULUS.values,key),expansionKey=options.expansionTableKey??expansionKeys.get(key);
   const own=(k)=>custom?.[k]!=null;
   const validExp=Boolean(sourced&&validCurve(custom?.expansion));
   const validE=Boolean(sourced&&validCurve(custom?.modulusPsi)&&custom.modulusPsi.every(([,e])=>e>0));
@@ -95,17 +98,21 @@ export function resolveMaterialProperties(material = 'Carbon Steel', tOperateF =
   const supplied=v=>v!==null&&v!==undefined&&v!=='';
   const hasE=supplied(options.modulusPsi),hasExp=supplied(options.expansionInPer100ft);
   const repoE=exact&&!own('modulusPsi'),repoExp=exact&&!own('expansion');
-  const eOp=hasE?(directE>0?directE:null):repoE?interpolateMaterialTable(MATERIAL_MODULUS,key,op,1e6):interpolate(modulusCurve,op,'operating modulus');
-  const expOp=hasExp?null:repoExp?interpolateMaterialTable(MATERIAL_EXPANSION,expansionKey,op):interpolate(expansionCurve,op,'operating expansion');
-  const expInst=hasExp?null:repoExp?interpolateMaterialTable(MATERIAL_EXPANSION,expansionKey,inst):interpolate(expansionCurve,inst,'installation expansion');
+  const eOp=hasE?(directE>0?directE:null):!own('modulusPsi')&&sourceE?sourceE.value/PSI_TO_MPA:repoE?interpolateMaterialTable(MATERIAL_MODULUS,key,op,1e6):interpolate(modulusCurve,op,'operating modulus');
+  const expOp=hasExp?null:!own('expansion')&&sourceExpOp?sourceExpOp.value*1200:repoExp?interpolateMaterialTable(MATERIAL_EXPANSION,expansionKey,op):interpolate(expansionCurve,op,'operating expansion');
+  const expInst=hasExp?null:!own('expansion')&&sourceExpInst?sourceExpInst.value*1200:repoExp?interpolateMaterialTable(MATERIAL_EXPANSION,expansionKey,inst):interpolate(expansionCurve,inst,'installation expansion');
   const expansionInPer100ft=hasExp?directExp:expOp===null||expInst===null?null:expOp-expInst;
   const basisFor=(v,explicit,valid)=>v===null?'UNAVAILABLE':explicit?'USER_OVERRIDE':valid?'USER_CURVES':'FAMILY_SCREENING';
-  const modulusBasis=repoE&&!hasE&&eOp!==null?'REPOSITORY_TABLE_SCREENING':basisFor(eOp,hasE,validE),expansionBasis=repoExp&&!hasExp&&expansionInPer100ft!==null?'REPOSITORY_TABLE_SCREENING':basisFor(expansionInPer100ft,hasExp,validExp);
+  const exactE=!hasE&&!own('modulusPsi')&&sourceE&&eOp!==null,exactExp=!hasExp&&!own('expansion')&&sourceExpOp&&sourceExpInst&&expansionInPer100ft!==null;
+  const modulusBasis=exactE?'DECLARED_EXACT_SOURCE':repoE&&!hasE&&eOp!==null?'REPOSITORY_TABLE_SCREENING':basisFor(eOp,hasE,validE),expansionBasis=exactExp?'DECLARED_EXACT_SOURCE':repoExp&&!hasExp&&expansionInPer100ft!==null?'REPOSITORY_TABLE_SCREENING':basisFor(expansionInPer100ft,hasExp,validExp);
+  if(sourceRecord?.serviceAdvisory&&op!==null&&op>sourceRecord.serviceAdvisory.aboveF)warnings.push(sourceRecord.serviceAdvisory.message);
+  if(sourceRecord?.properties?.expansion&&expansionInPer100ft===null&&[op,inst].some(t=>t!==null&&t<sourceRecord.properties.expansion.points?.[0]?.[0]))warnings.push('Source expansion curve does not cover the specified lower temperature; supply a sourced differential strain or curve. No cold extrapolation.');
+  if(sourceRecord?.manufacturer)warnings.push('Historical manufacturer-specific project input; not ASME material authority. Replace with an authorized ASME edition/table record for new engineering analysis.');
   if(repoE||repoExp)warnings.push('Repository material transcription used only for screening; null cells and out-of-range values remain unavailable; code edition/source reconciliation outstanding.');
   if([modulusBasis,expansionBasis].includes('FAMILY_SCREENING'))warnings.push(`Material ${requestedMaterial}: existing family screening table; exact grade/edition not independently established.`);
   if(eOp===null)warnings.push('Elastic modulus unavailable; supply a positive explicit value or sourced curve.');
   if(expansionInPer100ft===null)warnings.push('Differential thermal expansion unavailable; supply explicit value or sourced curve.');
-  const referenceE = finite(options.referenceModulusPsi) ?? (repoE?interpolateMaterialTable(MATERIAL_MODULUS,key,inst,1e6):inst===null?null:interpolateCurve(modulusCurve,inst,'unavailable'));
+  const referenceE = finite(options.referenceModulusPsi) ?? (!own('modulusPsi')&&sourceProp('elasticModulus',inst)?sourceProp('elasticModulus',inst).value/PSI_TO_MPA:repoE?interpolateMaterialTable(MATERIAL_MODULUS,key,inst,1e6):inst===null?null:interpolateCurve(modulusCurve,inst,'unavailable'));
   return {
     materialKey: key ?? requestedMaterial, requestedMaterial,modulusTableKey:repoE?key:null,expansionTableKey:repoExp?expansionKey??null:null,
     E_psi: eOp, E_MPa: eOp===null?null:eOp * PSI_TO_MPA,
@@ -113,6 +120,7 @@ export function resolveMaterialProperties(material = 'Carbon Steel', tOperateF =
     expansionInPer100ft, thermalStrain: expansionInPer100ft===null?null:expansionInPer100ft / 1200,
     basis:modulusBasis===expansionBasis?(modulusBasis==='FAMILY_SCREENING'?'ASME_B31_3_TABLE_C1_C6_SCREENING':modulusBasis):'MIXED',
     modulusBasis,expansionBasis,source:validExp||validE?custom.source:null,
+    ...(sourceRecord?{engineeringSource:{materialId:requestedMaterial,registryRevision:options.engineeringData.revision,modulus:exactE?sourceE:null,expansion:exactExp?{operating:sourceExpOp,installation:sourceExpInst}:null}}:{}),
     warnings,
   };
 }

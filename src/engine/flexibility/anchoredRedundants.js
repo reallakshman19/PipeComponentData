@@ -1,6 +1,7 @@
 import {add,sub,scale,dot,zeros} from './vector.js';
 import {physicalSection,sectionWrench,complianceDot} from './physicalMember.js';
 import {quadrature,memberIncrement,memberRecord,motionFromStart,motionFromEnd} from './recovery.js';
+import {jointDot} from './junctionCompliance.js';
 import {oppositeEnd} from './rootedForest.js';
 import {anchoredBasis} from './anchoredBasis.js';
 import {generalBasis} from './generalBasis.js';
@@ -12,6 +13,7 @@ export function solveAnchoredRedundants(c,tol){
  function term(i,j,v){if(v!==0){H[i].set(j,(H[i].get(j)??0)+v);if(i!==j)H[j].set(i,(H[j].get(i)??0)+v);}}
  for(const e of members){const columns=[...wm[e.i]];if(!columns.length||e.m.rigid)continue;
   const inc=memberIncrement(e,partW[e.i]);for(const [i,w] of columns)g[i]+=dot(w.slice(0,3),inc.forceGradient)+dot(w.slice(3),inc.rotation);
+  if(e.m.junction){for(let a=0;a<columns.length;a++)for(let j=0;j<=a;j++)term(columns[a][0],columns[j][0],jointDot(e.m.junction,columns[a][1],columns[j][1]));continue;}
   // Local complementary flexibility: assemble only intersecting virtual load paths.
   quadrature(e.path.L,(s,weight)=>{const t=e.path.tangent(s),p=physicalSection(e.m,s/e.path.L),z=columns.map(([i,w])=>[i,sectionWrench(e.path,zeros(3),e.a,w,s)]);
    for(let a=0;a<z.length;a++)for(let j=0;j<=a;j++)term(z[a][0],z[j][0],weight*complianceDot(z[a][1],z[j][1],t,p));

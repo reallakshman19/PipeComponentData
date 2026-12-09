@@ -37,9 +37,12 @@ export function assembleJunctions(geometry,index,K,useSparse,addSparse){
  }
  return {elements:out,warnings};
 }
+export function recoverJunctionState(j,relativeLocalDof,local=validateJunctionStiffness(j.stiffness)){
+ const deformation=relativeLocalDof,wrench=mv(local,deformation),hotspots=(j.hotspots??[]).map(h=>{if(!h.id||!vec(h.stressCoefficients,6))throw Error('Invalid junction hotspot coefficients '+j.id);return {id:h.id,signedStressMPa:dot(h.stressCoefficients,wrench),source:h.source??j.source??null};});
+ return {id:j.id,source:j.source??null,startNodeId:j.startNodeId,endNodeId:j.endNodeId,relativeLocalDof:deformation,localWrench:wrench,energyNmm:dot(deformation,wrench)/2,hotspots,peakAbsoluteHotspotMPa:hotspots.length?Math.max(...hotspots.map(h=>Math.abs(h.signedStressMPa))):null,basis:'SUPPLIED_LINEAR_6DOF_JUNCTION_AND_HOTSPOT_INFLUENCE'};
+}
 export function recoverJunctions(elements,u){
  return Object.fromEntries(elements.map(({j,ix,B,local})=>{
-  const deformation=mv(B,ix.map(i=>u[i])),wrench=mv(local,deformation),hotspots=(j.hotspots??[]).map(h=>({id:h.id,signedStressMPa:dot(h.stressCoefficients,wrench),source:h.source??j.source??null}));
-  return [j.id,{id:j.id,source:j.source??null,startNodeId:j.startNodeId,endNodeId:j.endNodeId,relativeLocalDof:deformation,localWrench:wrench,energyNmm:dot(deformation,wrench)/2,hotspots,peakAbsoluteHotspotMPa:hotspots.length?Math.max(...hotspots.map(h=>Math.abs(h.signedStressMPa))):null,basis:'SUPPLIED_LINEAR_6DOF_JUNCTION_AND_HOTSPOT_INFLUENCE'}];
+  return [j.id,recoverJunctionState(j,mv(B,ix.map(i=>u[i])),local)];
  }));
 }

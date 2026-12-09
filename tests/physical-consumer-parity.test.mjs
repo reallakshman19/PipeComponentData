@@ -16,8 +16,8 @@ function fixture(end,method=PHYSICAL_METHOD){
  const state=createInitialBundleState({bundleUnits:'Imperial'});
  return {...state,units:'Imperial',simpHeader:{...state.simpHeader,nps:'4',sch:'40',temp:300,installTemp:70,sa:30000,mat:'Carbon Steel',staticAnalysisMethod:method,startRestraint:'ANCHOR',endRestraint:end,sectionRef:{id:'explicit-owner',nps:4,schedule:'40',odMm:OD,wallMm:t},materialProps:{E_psi:E/.006894757293168,expansionInPer100ft:strain*1200,warnings:[]}},simpSegments:[{id:'S',axis:'X',len:L/304.8}]};
 }
-function rackFor(solved){
- const sd=createInitialSectionDesignerState(),settings={...solved.frameSettings,staticAnalysisMethod:PHYSICAL_METHOD,catalogAuthority:'FROZEN',componentRows:[]},geometry=structuredClone(solved.geometry);
+function rackFor(solved,method=PHYSICAL_METHOD){
+ const sd=createInitialSectionDesignerState(),settings={...solved.frameSettings,staticAnalysisMethod:method,catalogAuthority:'FROZEN',componentRows:[]},geometry=structuredClone(solved.geometry);
  const line={...sd.lines[0],id:'R',sizeNps:4,schedule:'40',odMm:OD,wallMm:t,material:'Carbon Steel',modulusPsi:E/.006894757293168,expansionInPer100ft:strain*1200,densityKgM3:7850,fluidDensityKgM3:0,insulationThk:0,physicalRoute:{schema:'rack-physical-route/v1',geometry,settings,revision:1}};
  return {...sd,lines:[line],selectedLineId:'R',globalSettings:{...sd.globalSettings,frameSettings:settings,bays:[{id:'B',spanFt:L/304.8}],rackCases:[],rackRanges:[]}};
 }
@@ -32,3 +32,14 @@ for(const end of ['ANCHOR','FREE'])test('four actual consumer paths: '+end+' —
 });
 test('invalid physical project remains unavailable and never invokes reference FEA',()=>{const s=solveSimplified(fixture('ANCHOR')),g=structuredClone(s.geometry);g.segments[0].diameter=null;g.segments[0].meta={};const r=solveCommonCases({geometry:g,baseSettings:{...s.frameSettings,staticAnalysisMethod:PHYSICAL_METHOD},cases:[{id:'BASE',category:'OPERATING'}]});const f=r.results.cases.BASE.frame;assert.equal(f.methodId,'PHYSICAL_FORCE_FLEXIBILITY_3D');assert.equal(f.status,'UNDEFINED');assert.equal(f.results.nodeResults,undefined);});
 test('legacy method remains explicitly selectable and is not rewritten',()=>{const s=solveSimplified(fixture('ANCHOR','piping-load-cases'));assert.ok(s.valid,s.error);assert.notEqual(s.frame.methodId,'PHYSICAL_FORCE_FLEXIBILITY_3D');});
+
+for(const method of ['auto',PHYSICAL_METHOD,'piping-load-cases'])for(const end of ['ANCHOR','FREE'])for(const route of ['straight','L'])test('R02-C1 four actual consumers '+method+'/'+end+'/'+route,()=>{
+ const b=fixture(end,method);if(route==='L')b.simpSegments.push({id:'T',axis:'Y',len:L/304.8});
+ const s=solveSimplified(b);assert.ok(s.valid,s.error);
+ const sd=rackFor(s,method),rack=solveSectionStructural3d(sd,{}),linked=solveLinkedRackStatic(sd,'BASE',{}),state={sectionDesigner:sd,network3d:{sourceMode:'sectionLine',rackInputMode:'linked',sourceRackCaseId:'BASE',solverId:'auto'},pipeCatalogRows:[],flangeCatalogRows:[]};
+ const input=prepareNetworkStaticInput(state),network=runNetworkForeground(state,input).result,physical=method!=='piping-load-cases';
+ assert.equal(input.analysisMethod.inherited,true);assert.equal(input.solverId,physical?PHYSICAL_METHOD:'piping-load-cases');
+ const frames=[s.frame,rack.results.frameResults.R,linked.frame,network.results.cases.BASE.frame];
+ for(const frame of frames){assert.ok(frame?.results?.nodeResults,frame?.warnings?.join('; '));assert.equal(frame.methodId==='PHYSICAL_FORCE_FLEXIBILITY_3D',physical);}
+ console.log('R02_C1_CONSUMERS '+JSON.stringify({method,end,route,consumers:4,actual:input.solverId}));
+});

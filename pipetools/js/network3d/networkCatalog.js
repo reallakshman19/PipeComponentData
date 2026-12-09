@@ -1,3 +1,4 @@
+import {immutableCatalogSnapshot} from './solveCache.js';
 import {loadComponentRows} from '../loaders/componentLoader.js';
 import {buildComponentUrls} from '../loaders/catalogLoader.js';
 const allowed=new Set(['PIPE','VALVE','FLANGE','FITTING','REDUCER','OLET','GASKET','SUPPORT']);
@@ -28,5 +29,7 @@ export function networkCatalogRows(state,geometry,rerender){
   }).catch(e=>{if(c.entries.get(family)!==entry)return;c.entries.set(family,{signature,rows:entry.rows,issues:[{message:e.message}],revision:++revision});if(c.active.includes(family))rerender?.();});
  }
  c.forceNext=false;
- return families.flatMap(f=>c.entries.get(f)?.rows??[]);
+ const identity=JSON.stringify(families.map(f=>[f,c.entries.get(f)?.revision??0]));
+ if(c.combined?.identity!==identity)c.combined={identity,rows:immutableCatalogSnapshot(families.flatMap(f=>c.entries.get(f)?.rows??[]))};
+ return c.combined.rows;
 }

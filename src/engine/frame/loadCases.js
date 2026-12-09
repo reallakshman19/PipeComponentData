@@ -1,3 +1,4 @@
+import {summarizeAssessments} from './resultMeaning.js';
 import {subtractVariation} from './distributedLoads.js';
 import {settingsFor,executeStaticCase} from './caseExecution.js';
 import { reactionSchedule,equipmentSchedule } from './staticResults.js';
@@ -75,7 +76,7 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
    for(const [id,member] of Object.entries(frame.results.elementResults??{})){
     const source=sourceFor(frame,id);let m;
     try{m=assessMember(member,source,settings,c);}catch(e){const warning=id+': stress assessment unavailable: '+e.message;m={category:c.category??'OPERATING',status:'PARTIAL',stressMPa:null,ratio:null,warnings:[warning]};assessmentWarnings.push(warning);}
-    try{const p=pressureBasis(source,settings,c,member),code=evaluateB313Member({member,source,settings,category:c.category,pressureMPa:p.P,pressureAxialBasis:p.axialBasis,complete:frame.status==='CALCULATED'&&thermalZero&&!(p.externalMPa>0)&&p.axialBasis!=='OPEN_END'});if(code){m.codeStress=code;if(code.status==='FAILED')m.status='FAILED';else if(code.status==='PARTIAL'&&m.status!=='FAILED')m.status='PARTIAL';}}catch(e){const warning=id+': code assessment unavailable: '+e.message;m.warnings.push(warning);assessmentWarnings.push(warning);if(m.status!=='FAILED')m.status='PARTIAL';}
+    try{const p=pressureBasis(source,settings,c,member),code=evaluateB313Member({member,source,settings,category:c.category,occasionalIncludesSustained:c.occasionalIncludesSustained===true,pressureMPa:p.P,pressureAxialBasis:p.axialBasis,complete:frame.status==='CALCULATED'&&thermalZero&&!(p.externalMPa>0)&&p.axialBasis!=='OPEN_END'});if(code){m.codeStress=code;if(code.status==='FAILED')m.status='FAILED';else if(code.status==='PARTIAL'&&m.status!=='FAILED')m.status='PARTIAL';}}catch(e){const warning=id+': code assessment unavailable: '+e.message;m.warnings.push(warning);assessmentWarnings.push(warning);if(m.status!=='FAILED')m.status='PARTIAL';}
     members[id]=m;
    }
    if(frame.results.missingThermalMembers?.length)for(const m of Object.values(members)){m.mechanicalScreenRatio=m.ratio;m.ratio=null;m.status=m.status==='FAILED'||m.pressureDesign?.status==='FAILED'?'FAILED':'PARTIAL';m.warnings.push('Mechanical-only stress; requested thermal load unavailable.');}
@@ -108,8 +109,7 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
   }catch(e){rangeResults[c.id]={id:c.id,status:'UNDEFINED',warnings:[e.message]};}
  }
  const frames=Object.fromEntries(Object.entries(solved).filter(([,c])=>c.frame).map(([id,c])=>[id,c.frame]));
- const equipment=equipmentSchedule(geometry,frames,baseSettings.nozzleDefinitions??[],Object.keys(solved));
- const all=[...Object.values(solved),...Object.values(rangeResults)];
- const status=all.some(c=>c.status==='FAILED')?'FAILED':!all.length?'UNDEFINED':all.every(c=>c.status==='CALCULATED')?'CALCULATED':'PARTIAL';
- return {methodId:'PIPING_LOAD_CASES',engineeringLevel:'SCREENING',status,warnings:[...warnings,'Independent equilibrium per load case; signed member-force ranges, not scalar stress subtraction. Nominal longitudinal/pressure screens are not edition-specific piping code compliance.'],results:{cases:solved,ranges:rangeResults,reactionSchedule:reactionSchedule(geometry,frames),equipment}};
+ const equipment=equipmentSchedule(geometry,frames,baseSettings.nozzleDefinitions??[],Object.keys(solved),baseSettings.auxiliaryData);
+ const assessment=summarizeAssessments(solved,rangeResults),status=assessment.status;
+ return {methodId:'PIPING_LOAD_CASES',engineeringLevel:'SCREENING',status,warnings:[...warnings,'Independent equilibrium per load case; signed member-force ranges, not scalar stress subtraction. Nominal longitudinal/pressure screens are not edition-specific piping code compliance.'],results:{cases:solved,ranges:rangeResults,assessment,reactionSchedule:reactionSchedule(geometry,frames),equipment}};
 }

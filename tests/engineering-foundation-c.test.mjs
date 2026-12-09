@@ -20,7 +20,7 @@ test('tapered reducer exact frustum mass and axial compliance',()=>{
  const g={...geom,segments:[s]};
  const res=solveSpatialFrameKernel(g,{...settings,nodeOverrides:{B:{loads:{x:P}}}});
  near(res.results.nodeResults.B.displacement[0],P*L/(E*Math.sqrt(area1*area2)));
- near(massForSegment(s,L,settings).steelKg,((area1+Math.sqrt(area1*area2)+area2)/3)*.003*7.85);
+ near(massForSegment(s,L,{...settings,densityKgM3:7850}).steelKg,((area1+Math.sqrt(area1*area2)+area2)/3)*.003*7.85);
  const uniform={...s,meta:{outletOdMm:200,outletWallMm:10}};
  const t=solveSpatialFrameKernel({...geom,segments:[uniform]},{...settings,nodeOverrides:{B:{loads:{z:-1000}}}});
  const plain=solveSpatialFrameKernel({...geom,segments:[{...uniform,type:'PIPE'}]},{...settings,nodeOverrides:{B:{loads:{z:-1000}}}});
@@ -31,7 +31,7 @@ test('circular arc beam mesh converges to curved cantilever compliance',()=>{
  const R=1000,E=200000,P=1000,OD=100,wall=5,A=Math.PI/4*(OD**2-(OD-2*wall)**2),I=Math.PI/64*(OD**4-(OD-2*wall)**4);
  const arc={unit:'mm',nodes:[{id:'A',x:R,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:0,y:R,z:0}],segments:[{...pipe,type:'ELBOW',diameter:OD,thickness:wall,meta:{arc:{centerMm:[0,0,0],normal:[0,0,1],sweepRad:Math.PI/2},bendingFlexibility:1,bendingStressFactor:1}}]};
  const expected=P*(R**3*(3*Math.PI/4-2)/(E*I)+R*Math.PI/4/(E*A));
- const run=angle=>solveSpatialFrameKernel(arc,{...settings,arcMaxAngleDeg:angle,nodeOverrides:{B:{loads:{x:P}}}});
+ const run=angle=>solveSpatialFrameKernel(arc,{...settings,densityKgM3:7850,arcMaxAngleDeg:angle,nodeOverrides:{B:{loads:{x:P}}}});
  const coarse=run(15),fine=run(2);
  assert.ok(Math.abs(fine.results.nodeResults.B.displacement[0]-expected)<Math.abs(coarse.results.nodeResults.B.displacement[0]-expected));
  near(fine.results.nodeResults.B.displacement[0],expected,0.002);

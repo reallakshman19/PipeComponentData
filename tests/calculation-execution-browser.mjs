@@ -1,0 +1,54 @@
+import {chromium} from 'playwright';
+import {startStaticServer} from './browserHarness.mjs';
+import assert from 'node:assert/strict';
+import {mkdir,writeFile} from 'node:fs/promises';
+import path from 'node:path';
+const work=process.env.PIPE_SPAN_TEST_DIR??path.join(process.cwd(),'.execution-browser');
+await mkdir(work,{recursive:true});const {server,port}=await startStaticServer(),browser=await chromium.launch({headless:true});
+try{
+ const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:'+port+'/pipetools/index.html?fresh=1');
+ const evidence=await page.evaluate(async()=>{
+  const {workspaceCalculations:c}=await import('/pipetools/js/common/workspaceExecution.js');
+  const {immutableCatalogSnapshot}=await import('/pipetools/js/network3d/solveCache.js');
+  const method='physical-flexibility-cases',records=[],races=[],owners={foreground:{},worker:{},auto:{}},rows=immutableCatalogSnapshot([]);
+  const check=(v,msg)=>{if(!v)throw Error(msg);};
+  function input(n,k,scale=1){const nodes=Array.from({length:n+1},(_,i)=>({id:'N'+i,x:i*100,y:0,z:0,restraint:i===0?'ANCHOR':'FREE'})),segments=Array.from({length:n},(_,i)=>({id:'P'+i,startNodeId:'N'+i,endNodeId:'N'+(i+1),type:'PIPE',diameter:100,thickness:5,material:'Explicit',meta:{massKg:0}}));return {geometry:{unit:'mm',nodes,segments},baseSettings:{modulusMPa:200000,shearModulusMPa:80000,poisson:.25,thermalEnabled:false,densityKgM3:7850,fluidDensityKgM3:0,insulationMm:0,accelerationMmS2:[0,0,0]},cases:Array.from({length:k},(_,i)=>({id:'C'+i,category:'OPERATING',settings:{nodeOverrides:{['N'+n]:{loads:{x:1000*(i+1)*scale}}}}}))};}
+  async function solve(owner,p,mode,source=rows){let notify;const done=new Promise(r=>notify=r),start=performance.now();let run=c.run(owner,method,p,source,notify,{mode});if(run.pending){await done;run=c.run(owner,method,p,source,notify,{mode});}check(run.result?.results?.cases?.C0?.frame?.results?.nodeResults,'Actual solved results absent: '+run.warning);return {...run,observedWallMs:performance.now()-start};}
+  const signed=(run,n,k)=>Array.from({length:k},(_,i)=>{const q=run.result.results.cases['C'+i].frame.results.nodeResults;return [...q.N0.reaction,...q['N'+n].displacement,...q['N'+n].rotation];});
+  for(const n of [10,100,500,1000])for(const k of [1,3,10]){
+   const p=input(n,k);let ref;
+   for(const mode of ['foreground','worker','auto']){
+    const a=await solve(owners[mode],p,mode),vectors=signed(a,n,k);
+    if(mode==='foreground')ref=vectors;else check(JSON.stringify(ref)===JSON.stringify(vectors),'Execution changed signed results '+n+'/'+k+'/'+mode);
+    for(let i=0;i<k;i++)check(Math.abs(vectors[i][0]+1000*(i+1))<1e-5,'Independent axial reaction');
+    records.push({members:n,cases:k,requested:mode,actual:a.execution,kernelMs:a.elapsedMs,wallMs:a.observedWallMs,estimatedMs:a.plan.estimatedMs,worker:a.worker});
+   }
+  }
+  for(const owner of Object.values(owners))c.dispose(owner);
+  const o={},other={},p1=input(10,1),p2=input(10,1,2),p3=input(10,1,3);
+  try{
+   const a=await solve(o,p1,'worker'),again=await solve(o,p1,'worker');check(again.reused&&again.worker.workerStarts===1,'same revision reuse');races.push('same-revision reuse');
+   const b=await solve(o,p2,'worker');check(b.worker.workerStarts===1&&b.worker.catalogTransfers===1&&Math.abs(signed(b,10,1)[0][0]+2000)<1e-6,'idle worker/catalog reuse');races.push('idle worker and catalog reuse');
+   c.run(o,method,input(1000,3),rows,()=>{},{mode:'worker'});const latest=await solve(o,p3,'worker');check(latest.worker.cancellations===1&&Math.abs(signed(latest,10,1)[0][0]+3000)<1e-6,'supersession');races.push('superseded in-flight revision');
+   c.run(o,method,input(1000,10),rows,()=>{},{mode:'worker'});c.cancelPending(o);check(!c.diagnostics(o).pending&&!c.diagnostics(o).workerAlive,'cancel termination');const restored=await solve(o,p1,'worker');check(Math.abs(signed(restored,10,1)[0][0]+1000)<1e-6,'cancel restart');races.push('cancel and restart');
+   const p=input(10,1),catalogA=immutableCatalogSnapshot([{id:'PIPE|TEST',componentType:'PIPE',odMm:100,wallMm:5,weightKgPerM:10,valueBasis:{weightKgPerM:'SOURCE_VALUE'}}]),catalogB=immutableCatalogSnapshot([{...catalogA[0],wallMm:6}]);
+   p.geometry.segments[0].meta={catalogRowId:'PIPE|TEST',useCatalogSection:true,massKg:0};p.baseSettings.catalogAuthority='LIVE';p.baseSettings.componentRows=catalogA;
+   const ca=await solve(o,p,'worker',catalogA),pNew={...p,baseSettings:{...p.baseSettings,componentRows:catalogB}},cb=await solve(o,pNew,'worker',catalogB);
+   const wa=ca.result.results.cases.C0.frame.results.inputRecords.P0.section.wall,wb=cb.result.results.cases.C0.frame.results.inputRecords.P0.section.wall;
+   check(wa===5&&wb===6&&cb.worker.catalogTransfers===ca.worker.catalogTransfers+1,'catalog source revision actually reaches mechanics');races.push('catalog content change');
+   const isolated=await solve(other,p2,'worker');check(isolated.worker.workerStarts===1&&Math.abs(signed(isolated,10,1)[0][0]+2000)<1e-6&&c.diagnostics(o).workerAlive,'workspace isolation');races.push('owner isolation');
+  }finally{c.dispose(o);c.dispose(other);}
+  return {records,races};
+ });
+ assert.equal(evidence.records.length,36);assert.equal(evidence.races.length,6);
+ await writeFile(path.join(work,'r02-c2-execution-benchmarks.json'),JSON.stringify(evidence,null,2));
+ console.log('R02_C2_MATRIX PASS '+JSON.stringify(evidence));
+ // Exercise actual execution selectors in three other consumer surfaces.
+ const nav=async name=>page.locator('[data-module="'+name+'"]').click();
+ const selectWorker=async()=>{await page.locator('[data-workspace-execution]').selectOption('worker');await page.getByText(/^Execution: worker ·/).waitFor({timeout:120000});};
+ await nav('Section Designer');await page.locator('[data-sd-center-tab="structural3d"]').click();await selectWorker();
+ await nav('2D Bundle Calc');await page.locator('[data-bundle-nav="simp"]').click();await selectWorker();
+ await page.locator('[data-bundle-nav="screening2d"]').click();await page.locator('[data-scr-field="mode"]').selectOption('RACK_LINKED_STATIC');await selectWorker();
+ assert.deepEqual(errors,[]);console.log('R02_C2_CONSUMER_UI PASS rack/simplified/linked');
+}finally{await browser.close();await new Promise(r=>server.close(r));}

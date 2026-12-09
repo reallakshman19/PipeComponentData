@@ -1,4 +1,5 @@
 import {resolveMassInputs,massInputIssues} from './massInputBasis.js';
+import {memberSourceProperty} from './engineeringData.js';
 import { integrate01,taperedSectionAt,frustumAreaMean,frustumBoreMean } from '../frame/taperedMember.js';
 import {quadraticVariation} from '../frame/distributedLoads.js';
 import { readFinite } from '../../validation/preSolveChecks.js';
@@ -74,10 +75,10 @@ export function massForSegment(seg = {}, lengthMm, settings = {}) {
   }
 
   const inputBasis=resolveMassInputs(meta,settings);
-  // The existing configurable steel-density screening value is retained for
-  // compatibility, explicitly identified as assumed. Unknown fluid/insulation
-  // contributions are omitted from the known applied load, not certified zero.
-  const density = inputBasis.density.value ?? 7850;
+  if(inputBasis.density.value===null){const source=memberSourceProperty(seg,settings,'density');if(source)inputBasis.density={value:source.value,basis:source.basis,source};}
+  // Known applied mass only: unknown density is not a steel-density estimate.
+  // The user may supply a project or member density through existing Properties.
+  const density = inputBasis.density.value ?? 0;
   const fluidDensity = inputBasis.fluid.value ?? 0;
   const insMm = inputBasis.thickness.value ?? 0;
   const insDensity = inputBasis.insulation.value ?? 0;
@@ -101,6 +102,8 @@ export function massForSegment(seg = {}, lengthMm, settings = {}) {
       return dry+Math.PI/4*id*id*1e-6*lenM*fluidDensity+Math.PI*insMm*(od+insMm)*1e-6*lenM*insDensity;};
     massVariationKg=quadraticVariation(profile(0),profile(.5),profile(1));
   }
+  const dryMassKnown=meta.dryMassUnavailable!==true&&(explicit!=null||rate!=null||inputBasis.density.value!==null);
   const inputIssues=massInputIssues(inputBasis,{explicitDry:explicit!=null||rate!=null});
-  return { inputBasis,inputIssues,massVariationKg,steelKg, fluidKg, insKg, totalKg: steelKg + fluidKg + insKg,massKgPerM:rate??null,basis:meta.massBasis==='UNAVAILABLE'?'GEOMETRIC_ESTIMATE':meta.massBasis??(explicit!=null?'USER_OVERRIDE':'GEOMETRIC_ESTIMATE'),sourceStatus:meta.massBasis==='UNAVAILABLE'?'UNAVAILABLE':null,source:meta.massSource??null,catalogRowId:meta.catalogRowId??null,sourceRow:meta.massSourceRow??null,weightKey:meta.massWeightKey??null };
+  if(!dryMassKnown&&!inputIssues.includes('DRY_DENSITY_UNKNOWN'))inputIssues.push('DRY_DENSITY_UNKNOWN');
+  return { inputBasis,inputIssues,dryMassKnown,knownDryKg:steelKg,massVariationKg,steelKg, fluidKg, insKg, totalKg: steelKg + fluidKg + insKg,massKgPerM:rate??null,basis:meta.massBasis==='UNAVAILABLE'?'GEOMETRIC_ESTIMATE':meta.massBasis??(explicit!=null?'USER_OVERRIDE':'GEOMETRIC_ESTIMATE'),sourceStatus:meta.massBasis==='UNAVAILABLE'?'UNAVAILABLE':null,source:meta.massSource??null,catalogRowId:meta.catalogRowId??null,sourceRow:meta.massSourceRow??null,weightKey:meta.massWeightKey??null };
 }

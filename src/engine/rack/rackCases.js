@@ -1,3 +1,4 @@
+import {summarizeRackResults,frameMassCoverage} from '../frame/resultMeaning.js';
 import {supportExtrema} from '../frame/supportExtrema.js';
 import {solveCommonCases} from '../flexibility/staticDispatch.js';
 import {rackLineCaseSpec} from './caseSelection.js';
@@ -7,7 +8,7 @@ function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[
 export function transferRackReactions(model,frame,lineId,groups={}){
  for(const n of model.nodes){
   const id=n.meta?.rackGroup,r=frame.results?.nodeResults?.[n.id]?.reaction;
-  if(!id||!r)continue;
+  if(!id||!Array.isArray(r)||r.length!==6||!r.every(finite))continue;
   const g=groups[id]??={id,stationMm:n.x,elevationMm:n.z,forceN:[0,0,0],momentNmm:[0,0,0],pipeOnRackForceN:[0,0,0],pipeOnRackMomentNmm:[0,0,0],contributors:[]};
   const shift=cross([n.x-g.stationMm,n.y,n.z-g.elevationMm],r.slice(0,3));
   for(let i=0;i<3;i++){g.forceN[i]+=r[i];g.momentNmm[i]+=r[i+3]+shift[i];g.pipeOnRackForceN[i]-=r[i];g.pipeOnRackMomentNmm[i]-=r[i+3]+shift[i];}
@@ -33,7 +34,7 @@ export function solveRackCaseSet(geometries,baseSettings,cases=[],opts={}){
     caseWarnings.push(...frame.warnings.map(w=>id+': '+w));
     const components=Object.values(frame.results.componentResults??frame.results.memberResults??{}).map(x=>x.nominalMaxEquivalentStressMPa??x.sampledNominalVMMPa).filter(finite);
     const peak=components.length?Math.max(...components):null;
-    lineSummary[id]={status:frame.status,massKg:frame.results.totalMassKg,peakNominalStressMPa:peak,firstFrequencyHz:frame.results.modal?.modes?.[0]?.frequencyHz??null};
+    lineSummary[id]={status:calculation.status,frameStatus:frame.status,massCoverage:frameMassCoverage(frame),massKg:frame.results.totalMassKg,peakNominalStressMPa:peak,firstFrequencyHz:frame.results.modal?.modes?.[0]?.frequencyHz??null};
     if(frame.status==='CALCULATED'||frame.methodId==='PHYSICAL_FORCE_FLEXIBILITY_3D'&&frame.results?.nodeResults){envelopes[id]=clearanceModel(model,frame,samples);caseWarnings.push(...envelopes[id].warnings.map(w=>id+': '+w));}
    }catch(e){failedLines.push(id);caseWarnings.push(id+': '+e.message);}
   }
@@ -42,8 +43,11 @@ export function solveRackCaseSet(geometries,baseSettings,cases=[],opts={}){
    const a=ids[i],b=ids[j],hit=envelopes[a]&&envelopes[b]?minimumClearance(envelopes[a],envelopes[b]):null;
    pairs.push({a,b,minimumClearanceMm:hit?.clearanceMm??null,criticalSegments:hit?.criticalSegments??null});
   }
-  const status=!Object.keys(frames).length?'UNDEFINED':failedLines.length||Object.values(frames).some(f=>f.status!=='CALCULATED')?'PARTIAL':'CALCULATED';
-  results[c.id]={id:c.id,category:c.category??'OPERATING',status,frames,memberAssessments,supportGroups:groups,lineSummary,clearancePairs:pairs,failedLines,totalMassKg:Object.values(lineSummary).reduce((s,x)=>s+x.massKg,0),warnings:[...new Set(caseWarnings)]};
+  const expectedIds=opts.expectedLineIds??ids;
+  for(const id of expectedIds)if(!Object.hasOwn(geometries,id)&&!failedLines.includes(id)){failedLines.push(id);caseWarnings.push(id+': requested rack line geometry unavailable.');}
+  const resultMeaning=summarizeRackResults(expectedIds,geometries,frames,groups);
+  const status=Object.values(lineSummary).some(l=>l.status==='FAILED')?'FAILED':!Object.keys(frames).length?'UNDEFINED':failedLines.length||Object.values(lineSummary).some(l=>l.status!=='CALCULATED')?'PARTIAL':'CALCULATED';
+  results[c.id]={id:c.id,category:c.category??'OPERATING',status,frames,memberAssessments,supportGroups:groups,lineSummary,clearancePairs:pairs,failedLines,totalMassKg:resultMeaning.mass.knownMassKg,resultMeaning,warnings:[...new Set(caseWarnings)]};
  }
  const supportEnvelope={},clearanceEnvelope={};
  for(const c of Object.values(results)){

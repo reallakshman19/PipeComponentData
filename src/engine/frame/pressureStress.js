@@ -32,19 +32,19 @@ export function resolvePressureState(seg,sec,E,poisson,settings={}){
   if(!stress)throw Error('Invalid pressure or effective section on '+seg.id);
   const warnings=[];
   if(po>pi)warnings.push('External pressure exceeds internal; buckling/collapse not evaluated.');
-  if(mode==='UNSPECIFIED')warnings.push('Longitudinal pressure basis unspecified; no membrane axial stress or pressure extension inferred.');
-  if(mode==='MEMBRANE_ONLY')warnings.push('Pressure membrane stress only; pressure extension and pressure-induced moments not solved.');
+  if(mode==='UNSPECIFIED'&&(pi!==0||po!==0))warnings.push('Longitudinal pressure basis unspecified; no membrane axial stress or pressure extension inferred.');
+  if(mode==='MEMBRANE_ONLY'&&(pi!==0||po!==0))warnings.push('Pressure membrane stress only; pressure extension and pressure-induced moments not solved.');
   const solvesExtension=['CLOSED_END_EXTENSION','OPEN_END','AXIAL_INCLUDED_IN_FRAME'].includes(mode);
   if(solvesExtension&&(!(finite(E)&&E>0)||!finite(poisson)||poisson<=-1||poisson>=0.5))throw Error('Pressure extension requires positive elastic modulus and -1 < Poisson ratio < 0.5 on '+seg.id);
   // Lamé hoop + radial stress = 2A everywhere. Hooke's law gives
   // epsilon_z = (sigma_z - 2nu A)/E. In frame-owned axial mode the
   // external loads supply sigma_z; only the transverse term is imposed here.
   const extensionStrain=solvesExtension?((mode==='CLOSED_END_EXTENSION'?1:0)-2*poisson)*stress.closedEndAxialMPa/E:0;
-  if(mode==='AXIAL_INCLUDED_IN_FRAME')warnings.push('Pressure axial force must be represented by the supplied frame loads; only the transverse Poisson strain is added automatically.');
+  if(mode==='AXIAL_INCLUDED_IN_FRAME'&&(pi!==0||po!==0))warnings.push('Pressure axial force must be represented by the supplied frame loads; only the transverse Poisson strain is added automatically.');
   if(solvesExtension&&!['PIPE','ELBOW','BEND','ARC'].includes(seg.type))warnings.push('Cylinder pressure strain is a member approximation, not local fitting/joint deformation.');
   if(solvesExtension&&seg.meta?.rigidEndOffsetsMm?.some(v=>v>0))warnings.push('Pressure extension acts on elastic core only.');
   return {...p,internalMPa:pi,externalMPa:po,axialBasis:mode,stress,
-    axialMembraneMPa:['MEMBRANE_ONLY','CLOSED_END_EXTENSION'].includes(mode)?stress.closedEndAxialMPa:mode==='UNSPECIFIED'?null:0,
+    axialMembraneMPa:pi===0&&po===0?0:['MEMBRANE_ONLY','CLOSED_END_EXTENSION'].includes(mode)?stress.closedEndAxialMPa:mode==='UNSPECIFIED'?null:0,
     extensionStrain,warnings};
 }
 export function pressureAtLoadFactor(p,factor){
@@ -69,6 +69,8 @@ export function pressureCombinedStress(section,load,pressure){
 
 // Optional pressure data never stops the mechanical solve. Preserve the requested basis and diagnostic.
 export function memberPressure(seg,sec,E,poisson,settings){
+ const scalar=settings.pressureMPa??seg.meta?.pressureMPa,mode=settings.pressureAxialBasis??seg.meta?.pressureAxialBasis;
+ if(scalar!=null&&scalar!==''&&!settings.pressure&&!settings.casePressure&&!seg.meta?.pressure)settings={...settings,pressure:{internalMPa:scalar,axialBasis:mode==='MEMBRANE'?'MEMBRANE_ONLY':mode==='ALREADY_IN_FRAME'?'AXIAL_INCLUDED_IN_FRAME':mode??'UNSPECIFIED'}};
  try{
   const requested=settings.pressure||settings.casePressure||seg.meta?.pressure||settings.pressureOverrides?.[seg.id]||settings.pressureOverrides?.[seg.meta?.sourceMemberId];
   if(!requested)return {state:null,incomplete:false,warnings:[]};
@@ -83,7 +85,7 @@ export function memberPressure(seg,sec,E,poisson,settings){
   const state=pressureAtLoadFactor(resolved,settings.caseMechanicalFactor??1);
   if(!state)return {state:null,incomplete:false,warnings:[]};
   // A disconnected pressure circuit is not changed by actions on another circuit.
-  return {state,incomplete:state.axialMembraneMPa===null||state.externalMPa>state.internalMPa||state.axialBasis==='MEMBRANE_ONLY',warnings:state.warnings};
+  return {state,incomplete:state.axialMembraneMPa===null||state.externalMPa>state.internalMPa||state.axialBasis==='MEMBRANE_ONLY'&&(state.internalMPa!==0||state.externalMPa!==0),warnings:state.warnings};
  }catch(e){return {state:null,incomplete:true,warnings:[e.message+'; mechanical forces retained.']};}
 }
 

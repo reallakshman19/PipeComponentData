@@ -113,13 +113,13 @@ export function solveGc3dKernel(payload = {}) {
     const rigid=s.meta?.rigid===true||s.type==='RIGID';
     if(!rigid&&!circularSection({od,wall}))return empty('Missing or invalid pipe section: '+s.id);
     const fit=payload.includeSIF===false?{}:payload.fittingData?.[s.id]??{};
-    if(payload.includeSIF!==false&&/ELBOW|BEND|TEE|OLET/i.test(s.compType??s.type??'')&&!payload.fittingData?.[s.id])warnings.push('Fitting '+s.id+' modeled as straight member; fitting mechanics unavailable.');
+    if(payload.includeSIF!==false&&/ELBOW|BEND|TEE|OLET/i.test(s.compType??s.type??'')&&!payload.fittingData?.[s.id]&&!s.meta?.arc&&!s.meta?.bendFactors&&!s.meta?.bendFactorMethod)warnings.push('Fitting '+s.id+' modeled as straight member; fitting mechanics unavailable.');
     const m=s.material||s.meta?.tOperate!=null||s.meta?.tInstall!=null||s.meta?.materialCurves||s.meta?.materialOptions?resolveMaterialProperties(s.material??p.material??'Carbon Steel',staticSettings.caseOperateF??staticSettings.tOperateOverrideF??s.meta?.tOperate??op,staticSettings.caseInstallF??staticSettings.tInstallOverrideF??s.meta?.tInstall??inst,materialOptions(s)):mat;
     const E=s.meta?.thermalDerived&&!s.meta?.explicitModulusOverride?m.E_MPa:s.meta?.modulusMPa??m.E_MPa,strain=s.meta?.thermalDerived&&!s.meta?.explicitStrainOverride?m.thermalStrain:s.meta?.thermalStrain??m.thermalStrain;
     if(!rigid&&!(E>0))return empty('Unavailable elastic modulus on '+s.id);
     warnings.push(...m.warnings.filter(w=>!w.startsWith('Elastic modulus unavailable')&&!(Number.isFinite(strain)&&w.startsWith('Differential thermal expansion unavailable'))));
     adj.get(a).push(b);adj.get(b).push(a);
-    segments.push({id:s.id,startNodeId:a,endNodeId:b,type:s.type??s.compType??'PIPE',diameter:od,thickness:wall,material:s.material??p.material??'Carbon Steel',meta:{...s.meta,thermalDerived:false,materialOptions:materialOptions(s),tOperate:staticSettings.caseOperateF??staticSettings.tOperateOverrideF??s.meta?.tOperate??op,tInstall:staticSettings.caseInstallF??staticSettings.tInstallOverrideF??s.meta?.tInstall??inst,modulusMPa:E,thermalStrain:strain,corrosionMm:s.meta?.corrosionMm??(p.corrosionAllowance_in??0)*25.4,millTolerance:s.meta?.millTolerance??p.millTolerance_pct??0,bendingFlexibility:fit.k??s.meta?.bendingFlexibility??1,bendingStressFactor:payload.includeSIF===false?1:Math.max(fit.i_i??s.meta?.bendingStressFactor??1,fit.i_o??s.meta?.bendingStressFactor??1),...(payload.includeSIF===false?{bendFactors:null,bendFactorMethod:null}:{})}});
+    segments.push({id:s.id,startNodeId:a,endNodeId:b,type:s.type??s.compType??'PIPE',diameter:od,thickness:wall,material:s.material??p.material??'Carbon Steel',meta:{...s.meta,thermalDerived:false,materialOptions:materialOptions(s),tOperate:staticSettings.caseOperateF??staticSettings.tOperateOverrideF??s.meta?.tOperate??op,tInstall:staticSettings.caseInstallF??staticSettings.tInstallOverrideF??s.meta?.tInstall??inst,modulusMPa:E,thermalStrain:strain,corrosionMm:s.meta?.corrosionMm??(p.corrosionAllowance_in??0)*25.4,millTolerance:s.meta?.millTolerance??p.millTolerance_pct??0,bendingFlexibility:fit.k??s.meta?.bendingFlexibility,bendingStressFactor:payload.includeSIF===false?1:fit.i_i!=null||fit.i_o!=null?Math.max(fit.i_i??s.meta?.bendingStressFactor??1,fit.i_o??s.meta?.bendingStressFactor??1):s.meta?.bendingStressFactor,...(payload.includeSIF===false?{bendFactors:null,bendFactorMethod:null}:{})}});
   }
   if(new Set(segments.map(s=>s.id)).size!==segments.length)return empty('Duplicate segment IDs.');
   // Include the same explicit kinematic/junction connectivity used by the frame.
@@ -148,7 +148,7 @@ export function solveGc3dKernel(payload = {}) {
   const geometry={unit:'mm',nodes,segments,rigidLinks:payload.rigidLinks,junctions:payload.junctions,adapterMapping:payload.adapterMapping,warnings:payload.warnings,errors:payload.errors},frameSettings={...staticSettings,accelerationMmS2:staticSettings.accelerationMmS2??[0,0,0],linearSolver:staticSettings.linearSolver??p.linearSolver,componentRows:staticSettings.componentRows??[],modalAnalysis:false,responseSpectrum:undefined};
   let frame;try{frame=solveCommonStatic(geometry,frameSettings);}catch(e){return empty(e.message,'UNDEFINED');}
   const sa=p.Sa_psi??(p.f??1)*(1.25*(p.Sc_psi??20000)+0.25*(p.Sh_psi??20000));
-  if(isPhysicalMethod(frameSettings))return projectPhysicalScreening({frame,geometry,frameSettings,datumIds,restraintPolicy,allowablePsi:sa,warnings});
+  if(isPhysicalMethod(frameSettings))return projectPhysicalScreening({frame,geometry,frameSettings,datumIds,restraintPolicy,allowablePsi:sa,warnings,includeSIF:payload.includeSIF!==false});
   const thermalComplete=frame.results.thermalLoadBasis!=='MECHANICAL_ONLY_MISSING_THERMAL';
   const ns=new Map(nodes.map(n=>[n.id,null]));
   const legResults=segments.map(s=>{

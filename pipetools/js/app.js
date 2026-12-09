@@ -1,3 +1,4 @@
+import {releaseModuleWorkspaces} from './common/workspaceExecution.js';
 import {createRackPhysicalEditorActions} from './network3d/rackPhysicalEditor.js';
 import {createPipeSpanActions} from './pipeSpan/componentCatalog.js';
 import {createNetworkStressJobActions} from './network3d/stressJobActions.js';
@@ -23,18 +24,15 @@ import { persistEngineeringSession, restoreSessionOnBoot } from './storage/sessi
 import { updateUiScope } from './uiScopePatch.js';
 import { bindDelegatedCopyButtons } from './utils/copyHelper.js';
 import { applyValveCanvasPolicy } from './valveCanvasPolicy.js';
-
 const requestRender=createRenderScheduler(render);
 const DATA_ROOT = '..';
 const DB_INDEX_URL = './data/db-index.json';
-
 const disabledModules = new Set(DISABLED_MODULES);
 const initialSettings = loadSettings();
 applyTheme(initialSettings.theme);
 
 let loadToken = 0;
 let pipeSpecState = createInitialPipeSpecState({ filters: { component: 'VALVE', subtype: 'GATE', endType: 'FLANGED', facing: 'RF', classRating: '150' } });
-
 const state = {
   modules: MODULES,
   activeModule: 'PipeSpec DB',
@@ -50,7 +48,6 @@ const state = {
   sectionDesigner: createInitialSectionDesignerState('default'),
   network3d: { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '' },
 };
-
 function applyPrefsSnapshot(next, spanBase = state.spanInput) {
   applyTheme(next.theme);
   state.settings = next;
@@ -61,7 +58,7 @@ function applyPrefsSnapshot(next, spanBase = state.spanInput) {
 const actions = {
   setModule(name) {
     if (!name || disabledModules.has(name) || state.activeModule === name) return;
-    if (state.activeModule === '2D Bundle Calc') disposeBundleMain();
+    releaseModuleWorkspaces(state); if (state.activeModule === '2D Bundle Calc') disposeBundleMain();
     if (state.activeModule === '3D Stress & Network') disposeNetwork3d(state);else cancelNetworkPending(state);
     state.activeModule = name;
     syncStateFromPipeSpec();
@@ -159,7 +156,7 @@ const actions = {
     persistSession();
     requestRender();
   },
-  rerender() { requestRender(); },
+  rerender(immediate=false) { requestRender(immediate===true); },
   updateSectionDesigner(action) {
     state.sectionDesigner = applySectionDesignerAction(state, action);
     persistSession();
@@ -167,12 +164,12 @@ const actions = {
   },
   ...createNetworkStressJobActions(state,requestRender),
   ...createRackPhysicalEditorActions(state,persistSession,requestRender),
-  updateNetwork3d(patch) {
+  updateNetwork3d(patch,immediate=false) {
     const sourceChanged=patch?.sourceMode!=null&&patch.sourceMode!==state.network3d?.sourceMode;
     if(sourceChanged)cancelNetworkPending(state);
     state.network3d = reconcilePortablePatch(state.network3d,patch||{});
     persistSession();
-    requestRender(sourceChanged);
+    requestRender(sourceChanged||immediate===true);
   },
   applySearchFacet(key, value, token) { searchController.applyFacet(key, value, token); },
   removeSearchFacet(key) { searchController.removeFacet(key); },

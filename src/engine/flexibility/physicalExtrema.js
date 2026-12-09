@@ -1,7 +1,7 @@
 // Continuous physical section evaluation with interval-wise numerical extrema search.
 // Numerical search is not a certified upper bound; explicit left/right cuts are preserved.
 import {physicalRecoveryBasis,sectionAt} from './recovery.js';
-const QUANTITIES=['axialN','shearYN','shearZN','torsionNmm','bendingYNmm','bendingZNmm','bendingNmm','nominalAxialMPa','nominalBendingMPa','nominalEquivalentStressMPa'];
+const QUANTITIES=['axialN','shearYN','shearZN','torsionNmm','bendingYNmm','bendingZNmm','bendingNmm','nominalAxialMPa','nominalBendingMPa','nominalEquivalentStressMPa','intensifiedBendingMPa','intensifiedEquivalentStressMPa'];
 export function physicalExtrema(record,options={}){
  const basis=physicalRecoveryBasis(record);if(!basis)return null;
  const {el,w}=basis,L=el.path.L,steps=options.extremaIntervals??24,tol=options.extremaStationTolerance??1e-8;
@@ -12,7 +12,7 @@ export function physicalExtrema(record,options={}){
  function optimize(k,lo,hi,sign){const value=s=>sign*at(s)[k],phi=(Math.sqrt(5)-1)/2;let x=hi-phi*(hi-lo),y=lo+phi*(hi-lo),a=value(x),b=value(y);
   for(let i=0;i<80&&hi-lo>tol*L;i++){if(a>b){hi=y;y=x;b=a;x=hi-phi*(hi-lo);a=value(x);}else{lo=x;x=y;a=b;y=lo+phi*(hi-lo);b=value(y);}}return at((lo+hi)/2);}
  for(const cut of cuts){for(const side of ['LEFT','RIGHT']){const p=at(cut,side);for(const k of QUANTITIES)accept(k,p);}}
- for(let j=1;j<cuts.length;j++){const a=cuts[j-1],b=cuts[j],samples=Array.from({length:steps+1},(_,i)=>at(a+(b-a)*i/steps,i===steps?'LEFT':'RIGHT'));
+ for(let j=1;j<cuts.length;j++){const a=cuts[j-1],b=cuts[j],samples=Array.from({length:steps+1},(_,i)=>at(i===0?a:i===steps?b:a+(b-a)*i/steps,i===steps?'LEFT':'RIGHT'));
   for(const k of QUANTITIES){for(const p of samples)accept(k,p);for(let i=1;i<steps;i++){const l=samples[i-1][k],v=samples[i][k],r=samples[i+1][k];if(![l,v,r].every(Number.isFinite))continue;
    const eps=64*Number.EPSILON*Math.max(1,Math.abs(l),Math.abs(v),Math.abs(r));
    if(v>=l&&v>=r&&Math.max(v-l,v-r)>eps)accept(k,optimize(k,samples[i-1].stationMm,samples[i+1].stationMm,1));

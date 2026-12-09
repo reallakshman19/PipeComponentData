@@ -49,7 +49,7 @@ export function compileStraightPhysicalMember(s,a,b,settings,makeNode,makeMember
  for(let i=1;i<points.length;i++){
   const lo=points[i-1],hi=points[i],fraction=hi-lo,mid=(lo+hi)/2,cut=sliceSection(s,lo,hi),id=makeMember(s.id+'::physical:'+i);
   const meta={...cut.meta,sourcePhysicalMemberId:s.id,physicalLengthMm:physicalLength*fraction,rigidEndOffsetsMm:undefined,massCenter:undefined,massCenterFraction:undefined,massCenterOffsetMm:undefined,inertiaKgMm2:undefined};
-  if(center){meta.massKg=0;delete meta.massKgPerM;}
+  if(center){meta.massKg=0;meta.dryMassUnavailable=parentMass.dryMassKnown===false;delete meta.massKgPerM;}
   else if(m.massKg!=null)meta.massKg=m.massKg*fraction;
   const rigid=mid*L<left||mid*L>L-right;
   let start=ids[i-1],end=ids[i],type=cut.type;

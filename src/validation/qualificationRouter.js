@@ -52,12 +52,20 @@ export function classifyGeometryApplicability(geometry = {}) {
       isPlanar: false,
       planarAxes: null,
       hasBranches: false,
-      eligibleSolvers: [],
+      eligibleSolvers: [],componentCount:0,cycleCount:0,arcCount:0,invalidEdges:0,
       diagnostics: [createDiagnostic({ code: 'EMPTY_TOPOLOGY', severity: SEVERITY.ERROR, message: 'No nodes or segments present.' })],
     };
   }
 
   const pts = nodes.map((n) => (Array.isArray(n.pos) ? n.pos : [Number(n.x || 0), Number(n.y || 0), Number(n.z || 0)]));
+  const adj=new Map(nodes.map(n=>[n.id,[]]));
+  let edges=0,invalidEdges=0,arcCount=0;
+  for(const s of segments){const a=s.startNodeId??s.startNode,b=s.endNodeId??s.endNode;if(!adj.has(a)||!adj.has(b)||a===b){invalidEdges++;continue;}edges++;adj.get(a).push(b);adj.get(b).push(a);
+   const arc=s.meta?.arc;if(arc&&Array.isArray(arc.centerMm)&&arc.centerMm.length===3&&arc.centerMm.every(Number.isFinite)){arcCount++;if(geometry.unit==='mm')pts.push(arc.centerMm);}
+  }
+  for(const l of geometry.rigidLinks??[]){if(l.enabled===false)continue;const a=l.masterNodeId,b=l.slaveNodeId;if(adj.has(a)&&adj.has(b)&&a!==b){edges++;adj.get(a).push(b);adj.get(b).push(a);}}
+  const seen=new Set();let componentCount=0;for(const id of adj.keys()){if(seen.has(id))continue;componentCount++;const stack=[id];seen.add(id);while(stack.length){for(const next of adj.get(stack.pop()))if(!seen.has(next)){seen.add(next);stack.push(next);}}}
+  const cycleCount=Math.max(0,edges-adj.size+componentCount);
   const spread = [0, 1, 2].map((ax) => Math.max(...pts.map((p) => p[ax])) - Math.min(...pts.map((p) => p[ax])));
   const activeAxes = ['X', 'Y', 'Z'].filter((_, i) => spread[i] > 1e-3);
   const sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -95,11 +103,11 @@ export function classifyGeometryApplicability(geometry = {}) {
   }
 
   const topologyClass = hasBranches ? 'BRANCHED_NETWORK' : !isPlanar ? 'ORTHOGONAL_3D' : isLinear ? 'LINEAR_1D' : 'PLANAR_2D';
-  const eligibleSolvers = ['spatial-frame-3d'];
-  if (isPlanar && !hasBranches) eligibleSolvers.push('simplified-2d');
+  const eligibleSolvers = ['spatial-frame-3d','physical-flexibility-cases'];
+  if (isPlanar && !hasBranches && cycleCount===0 && componentCount===1 && arcCount===0) eligibleSolvers.push('simplified-2d');
   if (!hasBranches) eligibleSolvers.push('gc3d-cantilever');
   if (hasBranches) eligibleSolvers.push('branch-screening');
   eligibleSolvers.push('continuous-span-lift-off');
 
-  return { topologyClass, isPlanar, activeAxes, planarNormal, isLinear, hasBranches, eligibleSolvers, diagnostics };
+  return { topologyClass, isPlanar, activeAxes, planarNormal, isLinear, hasBranches, componentCount,cycleCount,arcCount,invalidEdges,eligibleSolvers, diagnostics };
 }

@@ -1,0 +1,24 @@
+# Engineering material data v1
+
+The project registry is an optional source-backed input in Network > Properties > Engineering material data. It travels with frameSettings in compatible project snapshots. Do not interpret a source declaration as independent verification. Existing repository tables retain screening status and original cells.
+
+## JSON contract
+
+Root object: schema exactly engineering-material-data/v1; revision nonempty string; sources array; materials array. Sources have id, title, edition, reference, accessBasis (USER_AUTHORIZED, PUBLIC_SOURCE or REPOSITORY_UNRECONCILED). Each material has unique id, specification, specificationEdition, grade, productForm, condition, properties object. Use the exact material id as the material override; no grade aliasing. IDs should encode product form, condition and edition so that different records cannot be conflated.
+
+Each property has unit, sourceId, locator, points (strictly increasing [temperature in °F, numeric or null] pairs, at least two). Optional wallRangeMm is an inclusive [min,max] interval. Expansion requires referenceTemperatureF; basicAllowable requires codeEdition. A null point is unavailable and no interpolation crosses it. Outside range is unavailable; no extrapolation. Property units: elasticModulus/shearModulus/yieldStrength/ultimateStrength/basicAllowable MPa; poisson 1; density kg/m3; expansion strain. Basic allowable, strength records are retained but do not yet automatically drive code compliance. Explicit member/project inputs retain priority. Use a verified authorized/public source and record precise locator; do not publish restricted standard tables or use guessed values. For a complete analytical JSON example see tests/engineering-data.test.mjs; its values are test inputs only, not a real grade dataset.
+
+## Integration and limitations
+
+Common resolvedMemberProperties and sectionProps consume exact E, G, nu, density and differential expansion. Trace is exported. Registry UI currently project-scoped in Network; central PipeSpec data authority editing and actual source grade expansion are subsequent tasks. No automatic derivation of allowables from yield/UTS and no nonlinear changes.
+
+## Manufacturer reference collection (E2)
+Use Add manufacturer reference collection in Network Properties. Ten product-condition records from nine public manufacturer seamless tube/pipe datasheets; deliberately choose exact product ID, not a generic ASTM alias. Sources are manufacturer guidance, not code values or certified heat records. The optional density scalar nominalDensityKgM3 is explicitly a reference mass density, not a hot-density curve; trace carries DECLARED_NOMINAL_DENSITY and temperatureF null. A single temperature point is valid only at that exact temperature, useful for room-temperature strength minima. Mean thermal expansion converted to strain from 30°C, no extrapolation below 86°F or above 572°F in this collection. The 24-identity coverage register distinguishes 11 manufacturer-reference candidates from 13 pending, no generic material constants invented. No source G/nu or code allowables added. Imported collection is optional and rejects conflicting record IDs without modifying existing data.
+
+## E2-R1 versioned manufacturer extension
+R2 is additive, exact IDs end in |R2; saved R1 records stay unchanged. Four E curves extend to 500°C; eight expansion curves extend to source endpoints (400–1000°C); seven hot proof-strength curves include metric minima. 6R35 ambient minima added. Sanicro 625 supply OD 6–42 mm, wall 0.89–5 mm checked with member context; lookups without context are source previews. Sanicro 41 strength depends on finishing condition and remains unresolved in combined record. Duplex prolonged exposure advisory (280°C for 31803/2205, 250°C for 2507) is not a code approval or gate. Expansion below 30°C still unavailable; no extrapolation. Generic grade/code allowable and shared consumer integration pending.
+
+## Owner material policy — stage 11
+New material authority is ASME only (identified standard/edition and table locator). Manufacturer collection no longer offered by production UI; historical imported manufacturer records remain in archived project snapshots and are not ASME values. No further manufacturer data acquisition. Explicit user inputs remain distinguishable from code properties; existing repository family data remain unreconciled screening, not certified ASME tables. No redistribution of restricted standard tables.
+
+Stage 11 corrective scope: only ASME-declared source records with edition and per-property locators are offered in new material selection. Other imported values may be retained as manual/historical project data; no automatic authentication or code compliance claim. Historical supplier collection is a regression fixture only, not a production library. No further material sourcing planned.
