@@ -1,3 +1,4 @@
+import {switchRouteSource} from '../network3d/geometryEditor.js';
 import {runWorkspace,rackJobInput,releaseWorkspace,executionControls,bindExecutionControls} from '../common/workspaceExecution.js';
 import {renderRackCaseInputs} from './rackCaseInputs.js';
 import {rackCatalogAssets} from '../project/rackCatalogAssets.js';
@@ -157,7 +158,7 @@ export function renderSectionDesignerMain(state, actions) {
   const workbench = target.querySelector?.('.sd-workbench');
   if (workbench) {
     bindDockEvents(workbench, sd, dbOptions, actions, layoutResult);
-    workbench.querySelector('[data-sd-open-network]')?.addEventListener('click',()=>{actions.updateNetwork3d({sourceMode:'sectionLine',rackInputMode:'linked',sourceRackCaseId:'BASE',displayCaseId:'BASE',solverId:'inherit-rack-static',flexibilityTab:'Results'});actions.setModule?.('3D Stress & Network');});
+    workbench.querySelector('[data-sd-open-network]')?.addEventListener('click',()=>{actions.updateNetwork3d(switchRouteSource(state.network3d??{},'sectionLine',{rackInputMode:'linked',sourceRackCaseId:'BASE',displayCaseId:'BASE',solverId:'inherit-rack-static',flexibilityTab:'Results'}));actions.setModule?.('3D Stress & Network');});
     workbench.querySelector('[data-sd-edit-physical]')?.addEventListener('click',()=>{actions.updateNetwork3d({sourceMode:'sectionLine',rackInputMode:'physical',sourceRackCaseId:'BASE',displayCaseId:'BASE'});actions.setModule?.('3D Stress & Network');});
     workbench.querySelector('[data-sd-clear-physical]')?.addEventListener('click',()=>actions.updateSectionDesigner({type:'UPDATE_LINE',id:sd.selectedLineId,key:'physicalRoute',value:null}));
     bindSectionCanvasInteractions(workbench, {

@@ -155,7 +155,7 @@ const actions = {
     persistSession();
     requestRender();
   },
-  rerender() { requestRender(); },
+  rerender(immediate=false) { requestRender(immediate===true); },
   updateSectionDesigner(action) {
     state.sectionDesigner = applySectionDesignerAction(state, action);
     persistSession();

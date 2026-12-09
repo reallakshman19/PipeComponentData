@@ -2,22 +2,13 @@ import {renderRackScene,bindRackScene} from '../common/rackScene.js';
 import {bindRackOwnerInputs} from '../common/rackOwnerControls.js';
 import {rackExportData} from '../common/rackResultsView.js';
 import {formatKnownValue} from '../../../src/engine/frame/resultMeaning.js';
-import {staticMethodOptions,staticMethodDescription} from '../common/analysisMethodView.js';
 import {rackLineCaseSpec} from '../../../src/engine/rack/caseSelection.js';
-import {SUPPORT_PRESETS} from '../../../src/engine/frame/supportPresets.js';
-import {rackScheduleRows,rackScheduleCsv} from '../../../src/engine/frame/staticResults.js';
-import {renderRackCaseInputs,bindRackCaseInputs} from './rackCaseInputs.js';
-import {supportExtremaCsv} from '../../../src/engine/frame/supportExtrema.js';
+import {renderRackCaseInputs} from './rackCaseInputs.js';
 import {engineeringOutput,renderEngineeringOutput,bindEngineeringOutput} from '../network3d/engineeringOutput.js';
 import { createDefaultEngine } from '../../../src/engine/index.js';
-import { verifyEquilibrium } from '../../../src/validation/index.js';
-import { escapeSvgText, isUnsafeSvg, svgEl } from '../svg/safe.js';
 import { esc } from './units.js';
 
 const engine = createDefaultEngine();
-const ISO_COS = 0.866;
-const ISO_SIN = 0.5;
-const proj = (x, y, z) => [(x - y) * ISO_COS, (x + y) * ISO_SIN * 0.52 - z * 0.85];
 
 export function solveSectionStructural3d(sd, dbOptions) {
   return engine.runSolver('rack-project-loads', {

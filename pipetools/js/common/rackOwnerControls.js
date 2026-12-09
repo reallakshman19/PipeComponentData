@@ -20,7 +20,7 @@ export function renderRackOwnerToolbar(sd, structRes) {
     <span class="chip">Flange envelope: ${Number.isFinite(r.envelope?.requiredCenteredWidthMm)?r.envelope.requiredCenteredWidthMm.toFixed(0)+' mm':'—'}</span>
     ${bayChips}
     ${bays.map((b,i)=>['start','end'].map(end=>`<label>${esc(b.id)} ${end} <select data-rack-end="${end}" data-rack-end-index="${i}"><option value="">Legacy anchor</option>${SUPPORT_PRESETS.map(p=>`<option ${b[end+'Preset']===p?'selected':''}>${p}</option>`).join('')}</select></label>`).join('')).join('')}<span class="muted">Adjacent bays share one node; explicit end restraints replace legacy assumptions.</span>
-    ${bays.map((b,i)=>`<label class="sd-inline-lbl">${esc(b.id)} support stations (ft from bay start)<input data-rack-stations="${i}" value="${esc(Array.isArray(b.supportStationsFt)?(b.supportStationsFt.length?b.supportStationsFt.join(', '):'none'):'')}" placeholder="Legacy generated" title="Comma-separated offsets; type none for no interior supports" /></label>`).join('')}<span class="muted">Use actual support offsets; blank retains legacy generation, none removes interior supports.</span>
+    ${bays.map((b,i)=>`<label class="sd-inline-lbl">${esc(b.id)} support stations (ft from bay start)<input data-rack-stations="${i}" value="${esc(Array.isArray(b.supportStationsFt)?(b.supportStationsFt.length?b.supportStationsFt.join(', '):'none'):'')}" placeholder="Legacy generated" title="Comma-separated offsets; type none for no interior supports" /></label>`).join('')}<span class="muted">Use actual support offsets; blank retains legacy generation, none removes interior supports. Actual imported physical routes retain their own geometry and restraints; bay edits change schematic layout only for those lines.</span>
     <button type="button" class="sd-mini-btn" data-sd-action="add-bay">+ Bay</button>
     <div class="sd-loop-editor">
       <span class="sd-loop-meta">Physical mass: <strong>${esc(massTxt)}</strong> · Mapped vertical reaction ΣR<sub>z</sub>: <strong>${esc(fzTxt)}</strong> · Max Free Residual: <strong>${esc(residualTxt)}</strong></span>
@@ -28,7 +28,7 @@ export function renderRackOwnerToolbar(sd, structRes) {
   </div>`;
 }
 
-export function renderRackOwnerControls(sd,result){return '<details class="bundle-card" data-rack-owner-controls><summary>Rack-owned inputs — method, bays, stations, cases and nozzles</summary>'+renderRackOwnerToolbar(sd,result)+renderRackCaseInputs(sd)+'</details>';}
+export function renderRackOwnerControls(sd,result,open=false){return '<details class="bundle-card" data-rack-owner-controls '+(open?'open':'')+'><summary>Rack-owned inputs — method, bays, stations, cases and nozzles</summary>'+renderRackOwnerToolbar(sd,result)+renderRackCaseInputs(sd)+'</details>';}
 export function bindRackOwnerInputs(root,sd,onDispatch){
   root.querySelector('[data-rack-static-method]')?.addEventListener('change',e=>onDispatch({type:'UPDATE_GLOBAL',key:'frameSettings',value:{...sd.globalSettings?.frameSettings,staticAnalysisMethod:e.target.value}}));
   root.querySelectorAll('[data-rack-end]').forEach(el=>el.addEventListener('change',()=>{const g=sd.globalSettings??{},bays=g.bays?.length?g.bays:[{id:'B1',spanFt:g.anchorDistanceFt??200,centerFraction:.5}],i=Number(el.dataset.rackEndIndex),key=el.dataset.rackEnd+'Preset';onDispatch({type:'UPDATE_GLOBAL',key:'bays',value:bays.map((b,j)=>{if(j!==i)return b;const v={...b};if(el.value)v[key]=el.value;else delete v[key];return v;})});}));
