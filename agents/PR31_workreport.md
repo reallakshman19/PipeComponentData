@@ -7,16 +7,16 @@
 | PR | #31 (draft) |
 | Branch | feat/ued-r02-common-engineering |
 | Base commit | 6e9de9e3e7330028288466fd85c1d2057c077a03 |
-| Current HEAD | E2-R1 source extension candidate (this commit) |
+| Current HEAD | E3-A candidate (this commit) |
 | PR status | IN_PROGRESS |
-| Current stage | 10 — E2-R1 source extension |
+| Current stage | 11 — E3-A fitting mechanics and ASME-only material policy |
 | Last completed stage | 9 — E2 exact 963917b, 482/482, 4/4 workflows |
 | Engineering | B/C integrated, D active-render implementation, E1 exact material-source registry wired to both kernels |
-| Validation | Baseline 482/482; candidate CI pending |
+| Validation | E3-A new actual-kernel tests authored; candidate CI pending |
 | Current blocker | None; advisory D paired baseline timeout and source-grade expansion not yet validated |
-| Exact next action | Verify R2 source extensions; then cold-range source and cross-consumer integration |
+| Exact next action | Verify E3-A; E3-B branch local stiffness and hotspot ownership |
 ### Handover in 60 seconds
-PR31 draft. Baseline 963917b verified 482/482 and 4/4 CI. Stage 10 extends nine existing source sheets with versioned R2 records; saved R1 records unchanged. No expansion below 30°C sourced; no guessed strain. Sanicro 625 OD/wall applicability; duplex prolonged-temperature advisory. Candidate CI pending. Generic 13 identities, code allowables and common consumer registry remain. No merge or nonlinear work.
+Owner directive: stop manufacturer material expansion; only ASME material source data for new engineering material authority. Remove supplier collection from production UI; preserve legacy project snapshots with explicit historical warning and exclude them from new selectors. Do not source additional material. E3-A: shared 90-degree elbow rule, explicit Note 3 alternative, actual rigid end ownership and supplied ASME corrections, D/t domain and geometric consistency; branch port context for subsequent tee/olet localized analysis. Prior nominal solver path stays available with warnings. Candidate CI pending. No merge, no nonlinear.
 ## 1. Mission and Engineering Intent
 Unify section, material, elastic, thermal and mass basis before numerical assembly; retain independent solver mathematics and known physical loads. Preserve source component identity, explicit overrides, missing data warnings and old records. Do not fabricate grade values, replace kernel, introduce qualification gates or duplicate a material database. B1 common physical property boundary; B2 automatic shared fitting rule; C common method/execution; D UI; E sourced data; F integrated verification. Owner roadmap: https://docs.google.com/document/d/1802IgNm8MbNf6uQR9Ah2Q29txeMP4iJtfb4yxD3gfdI/edit
 ## 2. Mission Status
@@ -88,3 +88,6 @@ Stage 9 source applicability follow-up: 3R60 actual web datasheet updated 2025-0
 
 ## Stage 10 — E2-R1 source reconciliation
 Intent recorded before implementation: source-first, preserve saved identities, no fabricated properties. ISS-010 truncated source curves: implemented. ISS-011 missing 625 size applicability: implemented. RISK-010 cold expansion below 30°C unavailable: retain warning, seek source. RISK-011 duplex prolonged exposure service advisory. IMP-010 common consumers and code authority pending. Nine actual public sheets inspected. New regression cases authored; CI not yet verified. No merge.
+
+## Stage 11 — E3-A owner scope change and fitting implementation
+DEC-010: ASME-only material authority. Stop public manufacturer source expansion; remove built-in manufacturer import from active UI. Saved user project records retained for historical replay and not offered as ASME selections; source claims remain declarations. No deletion of historic project inputs. ISS-012: automatic 90° elbow rule lacked D/t domain and rigid-end correction path. E3-A shared code uses explicit 1.65/h or Note 3 1.3/h, actual end attachment count, user-supplied edition-specific SIF and flexibility correction for attached ends, independent pressure and SIF factors; no assumed correction c. ISS-013: common actual branch topology inventory distinguishes run and branch ports from connectivity and actual direction; does not apply local branch compliance without valid localized model. No invented tee/reducer coefficients. Existing explicit junction stiffness remains usable. New regression tests authored, candidate CI pending. E3-B localized three-port branch mechanics; E3-C tapered reducer endpoint recovery and weld/flange factors. No merge/no nonlinear/no new qualification infrastructure.

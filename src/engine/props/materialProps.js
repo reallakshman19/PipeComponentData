@@ -107,7 +107,7 @@ export function resolveMaterialProperties(material = 'Carbon Steel', tOperateF =
   const modulusBasis=exactE?'DECLARED_EXACT_SOURCE':repoE&&!hasE&&eOp!==null?'REPOSITORY_TABLE_SCREENING':basisFor(eOp,hasE,validE),expansionBasis=exactExp?'DECLARED_EXACT_SOURCE':repoExp&&!hasExp&&expansionInPer100ft!==null?'REPOSITORY_TABLE_SCREENING':basisFor(expansionInPer100ft,hasExp,validExp);
   if(sourceRecord?.serviceAdvisory&&op!==null&&op>sourceRecord.serviceAdvisory.aboveF)warnings.push(sourceRecord.serviceAdvisory.message);
   if(sourceRecord?.properties?.expansion&&expansionInPer100ft===null&&[op,inst].some(t=>t!==null&&t<sourceRecord.properties.expansion.points?.[0]?.[0]))warnings.push('Source expansion curve does not cover the specified lower temperature; supply a sourced differential strain or curve. No cold extrapolation.');
-  if(sourceRecord?.manufacturer)warnings.push('Manufacturer-specific product guidance; verify actual product, condition and project applicability; not code-certified grade data.');
+  if(sourceRecord?.manufacturer)warnings.push('Historical manufacturer-specific project input; not ASME material authority. Replace with an authorized ASME edition/table record for new engineering analysis.');
   if(repoE||repoExp)warnings.push('Repository material transcription used only for screening; null cells and out-of-range values remain unavailable; code edition/source reconciliation outstanding.');
   if([modulusBasis,expansionBasis].includes('FAMILY_SCREENING'))warnings.push(`Material ${requestedMaterial}: existing family screening table; exact grade/edition not independently established.`);
   if(eOp===null)warnings.push('Elastic modulus unavailable; supply a positive explicit value or sourced curve.');

@@ -1,14 +1,25 @@
 // One source-member fitting decision, before physical or meshed assembly.
-import {weldingElbowFactors,B31J_ELBOW_METHOD} from '../props/bendFactors.js';
+import {weldingElbowFactors,B31J_ELBOW_METHOD,isB31JElbowMethod} from '../props/bendFactors.js';
 import {resolveMemberConstitutive} from './resolvedMemberProperties.js';
-import {sub,dot,norm,finite} from '../flexibility/vector.js';
+import {sub,dot,norm,finite,cross,scale,add} from '../flexibility/vector.js';
 const positive=v=>Number.isFinite(v)&&v>0,xyz=n=>[n.x,n.y,n.z];
 const fittingTypes=new Set(['ELBOW','BEND','ARC','TEE','OLET','REDUCER','FLANGE','VALVE']);
 export function fittingContext(geometry,settings={}){
  const rigidNodes=new Set();
+ const byNode=new Map((geometry.nodes??[]).map(n=>[n.id,n])),ports=new Map();
+ for(const s of geometry.segments??[]){for(const [node,other,end] of [[s.startNodeId,s.endNodeId,'START'],[s.endNodeId,s.startNodeId,'END']]){const a=byNode.get(node),b=byNode.get(other);if(!a||!b)continue;const d=sub(xyz(b),xyz(a)),L=norm(d);if(!(L>0))continue;const arr=ports.get(node)??[];arr.push({memberId:s.id,end,type:String(s.type??'PIPE').toUpperCase(),direction:scale(d,1/L),odMm:s.meta?.pipe?.od_mm??s.meta?.od_mm??s.diameter??null,wallMm:s.meta?.pipe?.wall_mm??s.meta?.wall_mm??s.thickness??null,lengthMm:L});ports.set(node,arr);}}
  for(const s of geometry.segments??[])if(['FLANGE','RIGID'].includes(String(s.type).toUpperCase())||s.meta?.rigid===true){rigidNodes.add(s.startNodeId);rigidNodes.add(s.endNodeId);}
  for(const l of settings.rigidLinks??geometry.rigidLinks??[])if(l.enabled!==false){rigidNodes.add(l.masterNodeId);rigidNodes.add(l.slaveNodeId);}
- return {rigidNodes};
+ const branches=new Map();
+ for(const [node,legs] of ports){if(legs.length<3)continue;
+  let run=null;const opposing=[];
+  for(let i=0;i<legs.length;i++)for(let j=i+1;j<legs.length;j++)if(dot(legs[i].direction,legs[j].direction)<-1+1e-8)opposing.push([i,j]);
+  if(legs.length===3&&opposing.length===1)run=opposing[0];
+  if(!run){branches.set(node,{nodeId:node,status:'UNRESOLVED_PORTS',ports:legs});continue;}
+  const branch=legs.find((_,i)=>!run.includes(i)),a=legs[run[0]],b=legs[run[1]],n=cross(a.direction,branch.direction),length=norm(n);
+  branches.set(node,{nodeId:node,status:length>1e-8?'THREE_PORT':'UNRESOLVED_PORTS',run:[a,b],branch,planeNormal:length>1e-8?scale(n,1/length):null,branchAngleDeg:Math.acos(Math.min(1,Math.abs(dot(a.direction,branch.direction))))*180/Math.PI});
+ }
+ return {rigidNodes,branches};
 }
 function pressureForFactors(s,settings){
  const m=s.meta??{},p={...settings.pressure,...m.pressure,...settings.pressureOverrides?.[m.sourceMemberId??s.id],...settings.pressureOverrides?.[s.id],...settings.casePressure};
@@ -24,14 +35,16 @@ export function resolveFittingProperties(s,a,b,settings={},context={rigidNodes:n
  const R=arc&&a&&finite(arc.centerMm,3)?norm(sub(xyz(a),arc.centerMm)):null;
  const od=m.pipe?.od_mm??m.od_mm??s.diameter,wall=m.pipe?.wall_mm??m.wall_mm??s.thickness;
  let df=m.bendFactors??null,automaticUnavailable=false,stressFactors=null;
- if(m.bendFactorMethod===B31J_ELBOW_METHOD){
+ if(isB31JElbowMethod(m.bendFactorMethod)){
   let result;
-  if(context.rigidNodes.has(s.startNodeId)||context.rigidNodes.has(s.endNodeId))result={factors:null,warnings:['Unflanged bend method is not applicable to a directly attached flange or rigid link.']};
+  const rigidEnds=[s.startNodeId,s.endNodeId].filter(id=>context.rigidNodes.has(id)).length;
+  if(m.bendFactorMethod===B31J_ELBOW_METHOD&&rigidEnds)result={factors:null,warnings:['Unflanged bend method is not applicable to a directly attached flange or rigid link.']};
   else if(!arc||!plane||!['PIPE','ELBOW','BEND','ARC'].includes(type))result={factors:null,warnings:['Selected B31J bend method requires actual circular elbow geometry and bend plane.']};
+  else if(!a||!b||!positive(R)||!Number.isFinite(arc.sweepRad)||Math.abs(dot(scale(normal,1/norm(normal)),sub(xyz(a),arc.centerMm)))>R*1e-7||norm(sub(add(arc.centerMm,add(scale(sub(xyz(a),arc.centerMm),Math.cos(arc.sweepRad)),scale(cross(scale(normal,1/norm(normal)),sub(xyz(a),arc.centerMm)),Math.sin(arc.sweepRad)))),xyz(b)))>Math.max(1e-5,R*1e-7))result={factors:null,warnings:['Actual arc endpoints, normal and sweep disagree; automatic elbow factors unavailable.']};
   else{
    let E=null;
    if(m.bendPressureCorrection==='YES')try{E=resolveMemberConstitutive(s,settings).E;}catch(error){warnings.push(error.message);}
-   result=weldingElbowFactors({odMm:od,wallMm:wall,bendRadiusMm:R,sweepRad:arc.sweepRad,pressureCorrection:m.bendPressureCorrection,pressureMPa:pressureForFactors(s,settings),modulusMPa:E});
+   result=weldingElbowFactors({odMm:od,wallMm:wall,bendRadiusMm:R,sweepRad:arc.sweepRad,pressureCorrection:m.bendPressureCorrection,pressureMPa:pressureForFactors(s,settings),modulusMPa:E,method:m.bendFactorMethod,flexibilityOption:m.bendFlexibilityOption,rigidEnds,rigidCorrection:m.bendRigidCorrection});
   }
   warnings.push(...result.warnings);
   if(result.factors)df=result.factors;
@@ -40,7 +53,7 @@ export function resolveFittingProperties(s,a,b,settings={},context={rigidNodes:n
   const h=wall*R/((od-wall)/2)**2;
   if(positive(h)&&od>2*wall&&wall>0&&R>od/2&&plane){const flex=Math.max(1,1.65/h);df={method:'LEGACY_UNPRESSURIZED_BEND_SCREENING',source:'Explicit classical unpressurized bend screening; no code compliance claim',h,flexibilityInPlane:flex,flexibilityOutOfPlane:flex,sifInPlane:Math.max(1,.9/h**(2/3)),sifOutOfPlane:Math.max(1,.75/h**(2/3))};}
   else {automaticUnavailable=true;warnings.push('Classical bend screening unavailable for supplied section/radius; nominal factors retained.');}
- }else if(m.bendFactorMethod&&m.bendFactorMethod!==B31J_ELBOW_METHOD){automaticUnavailable=true;warnings.push('Selected fitting rule unavailable: '+m.bendFactorMethod);}
+ }else if(m.bendFactorMethod&&!isB31JElbowMethod(m.bendFactorMethod)){automaticUnavailable=true;warnings.push('Selected fitting rule unavailable: '+m.bendFactorMethod);}
  if(df&&(!plane||type==='REDUCER')){warnings.push('Directional fitting factors not applied without a defined bend plane or supported section; nominal section mechanics retained.');df=null;automaticUnavailable=true;}
  if(df){
   const vals=[df.flexibilityInPlane??k,df.flexibilityOutOfPlane??k,df.sifInPlane??i,df.sifOutOfPlane??i];
@@ -53,7 +66,8 @@ export function resolveFittingProperties(s,a,b,settings={},context={rigidNodes:n
  const status=df?(automaticUnavailable?'EXPLICIT_FALLBACK':df.method??'USER_DIRECTIONAL_FACTORS'):explicitScalar?'USER_SCALAR_SCREEN':isFitting||automaticUnavailable?'UNAVAILABLE':'NOMINAL_SECTION';
  if((isFitting||df)&&!stressFactors)warnings.push('Local fitting stress factors unavailable; nominal section stress only, not a code fitting assessment.');
  if(arc&&!df&&m.bendingFlexibility==null)warnings.push('Curved member uses nominal/global flexibility; unity is not a code elbow factor.');
- return {factors:df,scalarFlexibility:k,scalarSif:i,planeNormal:plane?normal:null,stressFactors,status,automaticUnavailable,warnings};
+ const branchPorts=[s.startNodeId,s.endNodeId].map(id=>context.branches?.get(id)).filter(Boolean).map(j=>({nodeId:j.nodeId,status:j.status,role:j.status==='THREE_PORT'?(j.branch.memberId===s.id?'BRANCH':j.run.some(p=>p.memberId===s.id)?'RUN':null):null,geometry:j}));
+ return {factors:df,branchPorts,scalarFlexibility:k,scalarSif:i,planeNormal:plane?normal:null,stressFactors,status,automaticUnavailable,warnings};
 }
 export function applyFittingResolution(s,resolution){
  return {...s,meta:{...s.meta,bendFactors:resolution.factors??undefined,bendingFlexibility:resolution.scalarFlexibility,bendingStressFactor:resolution.scalarSif,localPlaneNormal:resolution.planeNormal??undefined,fittingResolution:resolution}};

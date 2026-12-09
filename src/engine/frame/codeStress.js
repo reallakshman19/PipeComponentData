@@ -1,4 +1,4 @@
-import { B31J_ELBOW_METHOD } from '../props/bendFactors.js';
+import { isB31JElbowMethod } from '../props/bendFactors.js';
 import { circularSection } from '../props/sectionProps.js';
 import { interpolateCurve,validCurve } from '../props/materialProps.js';
 import { recoverMemberSections } from './memberRecovery.js';
@@ -50,7 +50,7 @@ export function evaluateB313Member({member,source,settings={},category,pressureM
  if(!sec)return unavailable('Code section unavailable: supply applicable internal/external allowances for sustained stress, or valid nominal section.');
  const prefix=range?'range':'sustained';
  const keys=['Axial','InPlane','OutOfPlane','Torsion'];
- const derived=member.bendFactors?.method===B31J_ELBOW_METHOD?member.bendFactors:null;
+ const derived=isB31JElbowMethod(member.bendFactors?.method)?member.bendFactors:null;
  const computed=derived?(range?[derived.sifAxial,derived.sifInPlane,derived.sifOutOfPlane,derived.sifTorsion]:[1,Math.max(1,0.75*derived.sifInPlane),Math.max(1,0.75*derived.sifOutOfPlane),1]):[];
  const factors=keys.map((k,i)=>spec[prefix+k]??(straight?1:computed[i]??null));
  if(!factors.every(v=>finite(v)&&v>=1))return unavailable('Four applicable axial, in-plane, out-of-plane and torsional indices are required.');

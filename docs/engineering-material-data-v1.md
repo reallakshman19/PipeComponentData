@@ -17,3 +17,6 @@ Use Add manufacturer reference collection in Network Properties. Ten product-con
 
 ## E2-R1 versioned manufacturer extension
 R2 is additive, exact IDs end in |R2; saved R1 records stay unchanged. Four E curves extend to 500°C; eight expansion curves extend to source endpoints (400–1000°C); seven hot proof-strength curves include metric minima. 6R35 ambient minima added. Sanicro 625 supply OD 6–42 mm, wall 0.89–5 mm checked with member context; lookups without context are source previews. Sanicro 41 strength depends on finishing condition and remains unresolved in combined record. Duplex prolonged exposure advisory (280°C for 31803/2205, 250°C for 2507) is not a code approval or gate. Expansion below 30°C still unavailable; no extrapolation. Generic grade/code allowable and shared consumer integration pending.
+
+## Owner material policy — stage 11
+New material authority is ASME only (identified standard/edition and table locator). Manufacturer collection no longer offered by production UI; historical imported manufacturer records remain in archived project snapshots and are not ASME values. No further manufacturer data acquisition. Explicit user inputs remain distinguishable from code properties; existing repository family data remain unreconciled screening, not certified ASME tables. No redistribution of restricted standard tables.
