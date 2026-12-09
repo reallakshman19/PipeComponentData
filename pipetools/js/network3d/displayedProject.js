@@ -8,7 +8,7 @@ export function displayedEngineeringProject({id,details,spec}){
  if(!spec?.cases?.length)throw Error('No resolved static cases available.');
  const base=spec.baseSettings??{},rows=base.componentRows??[],{componentRows,...baseSettings}=base;
  const cases=spec.cases.map(c=>{const {componentRows,...settings}=c.settings??{};return {...c,settings:{...settings,...(Array.isArray(componentRows)&&JSON.stringify(componentRows)!==JSON.stringify(rows)?{componentRows}:{})}};});
- const datumIds=details.inputs?.datumIds??[],g=clone(geometry);
+ const datumIds=[...new Set([...(details.inputs?.datumIds??[]),...(geometry.nodes??[]).filter(n=>n.meta?.analysisDatum===true).map(n=>n.id)])],g=clone(geometry);
  for(const n of g.nodes)if(datumIds.includes(n.id))n.meta={...n.meta,analysisDatum:true};
  return createEngineeringProject({id,name:workspace+' '+(sourceId??'model'),geometry:g,source:{workspace,sourceId:sourceId??null,revision:details.projectRevision??null,datumIds,contract:'candidate-network/v1'},settings:{candidateNetwork:{solverId:'piping-load-cases',frameSettings:baseSettings,projectCatalogRows:rows,projectCaseSpec:{cases,ranges:spec.ranges??[]},displayCaseId:selectedCaseId??cases[0].id}},edits:{}});
 }

@@ -8,6 +8,7 @@ await mkdir(work,{recursive:true});
 const {server,port}=await startStaticServer();
 const base='http://127.0.0.1:'+port+'/pipetools/index.html',report=[],errors=[];
 const browser=await chromium.launch({headless:true});
+const handoffs=[];
 const L=6096,D=114.3,t=6.02,A=Math.PI*(D*D-(D-2*t)**2)/4,mass=A*L*7850e-9,tip='R-B-N1',anchor='R-B-N0';
 // Export convention is pipe-on-support: F and M + r cross F.
 const expected={BASE:[1000,-200,300,40000,-50000-L*300,60000-L*200],OPE:[1000,-200,300-mass*10,40000,-50000-L*300+L/2*mass*10,60000-L*200]};
@@ -26,6 +27,19 @@ async function openRecord(page){
  const el=page.locator('details[data-n3-section="engineering-record"]');await el.waitFor({state:'visible',timeout:30000});
  if(!await el.evaluate(n=>n.open))await el.locator('summary').click();
  await el.locator('[data-engineering-export="json"]').waitFor({state:'visible'});return el;
+}
+async function handoffAndReview(page,before,label,viewport){
+ await openRecord(page);await page.locator('[data-engineering-project-handoff]').click();
+ await page.waitForFunction(()=>document.querySelector('#n3d-source')?.value==='editableRoute'&&!!document.querySelector('[data-engineering-export="json"]'),null,{timeout:30000});
+ await openRecord(page);const captured=JSON.parse(await download(page,'[data-engineering-export="json"]',label+'-handoff.json'));
+ assert.ok(captured.projectRevision!=null);assert.equal(captured.selectedCaseId,before.selectedCaseId);
+ const compare=(a,b)=>{assert.equal(a.length,b.length);for(const row of a){const x=b.find(v=>v.caseId===row.caseId&&v.nodeId===row.nodeId);assert.ok(x);[...x.forceN,...x.momentNmm].forEach((v,i)=>near(v,[...row.forceN,...row.momentNmm][i],label+' handoff '+i));}};
+ compare(before.outputs.reactions,captured.outputs.reactions);
+ for(const [module,selector,workspace] of [['Section Designer','[data-sd-center-tab="sharedProject"]','RACK_SHARED_PROJECT'],['2D Bundle Calc','[data-bundle-nav="project"]','BUNDLE_SHARED_PROJECT']]){
+  await page.locator('[data-module="'+module+'"]').click();await page.locator(selector).click();await openRecord(page);
+  const reviewed=JSON.parse(await download(page,'[data-engineering-export="json"]',label+'-'+workspace+'.json'));assert.equal(reviewed.workspace,workspace);assert.equal(reviewed.sourceId,captured.sourceId);assert.equal(reviewed.projectRevision,captured.projectRevision);compare(captured.outputs.reactions,reviewed.outputs.reactions);
+ }
+ handoffs.push({source:before.workspace,viewport,project:captured.sourceId,revision:captured.projectRevision,status:'PASS'});console.log('E01 HANDOFF '+JSON.stringify(handoffs.at(-1)));
 }
 async function seed(page){
  await page.goto(base+'?fresh=1');await page.locator('[data-module="Section Designer"]').waitFor({state:'attached',timeout:30000});
@@ -98,6 +112,15 @@ try{
    const saved=JSON.parse(await download(page,'[data-engineering-history] button',label+'-archive.json'));assert.equal(saved.id,id);assert.deepEqual(saved.outputs.reactions,before.outputs.reactions);
    report.push({route:'STANDALONE_SIMPLIFIED',viewport:viewport.width,archiveId:id,rows:before.outputs.reactions,status:'PASS'});
    console.log('D3 ROUTE '+JSON.stringify(report.at(-1)));
+   // All four source routes use the actual handoff button; shared review uses the same revision.
+   await handoffAndReview(page,before,label,viewport.width);
+   for(const route of [{module:'Section Designer',workspace:'PIPE_RACK',caseId:'BASE'},{module:'3D Stress & Network',workspace:'NETWORK_3D',caseId:'OPE'},{module:'2D Bundle Calc',workspace:'LINKED_SIMPLIFIED',caseId:'OPE'}]){
+    await page.locator('[data-module="'+route.module+'"]').click();
+    if(route.workspace==='PIPE_RACK')await page.locator('[data-sd-center-tab="structural3d"]').click();
+    if(route.workspace==='NETWORK_3D'){await page.locator('#n3d-source').selectOption('sectionLine');await page.locator('#n3d-rack-case').selectOption('OPE');await page.locator('#n3d-solver').selectOption('piping-load-cases');}
+    if(route.workspace==='LINKED_SIMPLIFIED'){await page.locator('[data-bundle-nav="screening2d"]').click();await page.locator('[data-scr-field="mode"]').selectOption('RACK_LINKED_STATIC');await page.locator('[data-scr-field="rackCaseId"]').selectOption('OPE');}
+    await openRecord(page);const label=route.workspace+'-'+viewport.width,source=JSON.parse(await download(page,'[data-engineering-export="json"]',label+'-source.json'));assertRows(source,route.workspace,route.caseId);await handoffAndReview(page,source,label,viewport.width);
+   }
    // Exercise real browser quota, not an emulated localStorage exception.
    const recovery=await page.evaluate(async()=>{const {persistEngineeringSession}=await import('/pipetools/js/storage/sessionRestore.js'),{loadRecoverySession}=await import('/pipetools/js/storage/sessionRecovery.js');const text='x'.repeat(6*1024*1024);const state={activeModule:'2D Bundle Calc',network3d:{largeEngineeringInput:text}};const statuses=[];const saved=await persistEngineeringSession(state,{filters:{component:'PIPE'}},s=>statuses.push({persisted:s.persisted,pending:s.pending,medium:s.medium}));const stored=await loadRecoverySession();return {medium:saved.medium,persisted:saved.persisted,bytes:stored?.engineering?.network3d?.largeEngineeringInput?.length,statuses};});
    assert.equal(recovery.medium,'IndexedDB');assert.equal(recovery.persisted,true);assert.equal(recovery.bytes,6*1024*1024);console.log('D3 QUOTA '+JSON.stringify(recovery));
@@ -108,7 +131,7 @@ try{
    console.log('D3 QUOTA RELOAD '+JSON.stringify({viewport:viewport.width,bytes:6*1024*1024,status:'PASS'}));
   }finally{await ctx.close();}
  }
- assert.equal(report.length,8);assert.deepEqual(errors,[]);
+ assert.equal(report.length,8);assert.equal(handoffs.length,8);assert.deepEqual(errors,[]);
 }finally{
- await writeFile(path.join(work,'static-route-roundtrip.json'),JSON.stringify({report,errors},null,2));await browser.close();await new Promise(resolve=>server.close(resolve));
+ await writeFile(path.join(work,'static-route-roundtrip.json'),JSON.stringify({report,handoffs,errors},null,2));await browser.close();await new Promise(resolve=>server.close(resolve));
 }

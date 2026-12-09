@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {rackLineCaseSpec} from '../src/engine/rack/caseSelection.js';
+import {solvePipingLoadCasesKernel} from '../src/engine/frame/loadCases.js';
+import {solveSpatialFrameKernel} from '../src/engine/frame/solveSpatialFrame.js';
+import {supportCaseRecords,springCaseStudy} from '../src/engine/frame/supportEngineering.js';
+import {reactionSchedule} from '../src/engine/frame/staticResults.js';
+import {displayedEngineeringProject,displayedCaseSpec} from '../pipetools/js/network3d/displayedProject.js';
+import {openPortableProject} from '../pipetools/js/network3d/portableProject.js';
+import {prepareNetworkStaticInput,runNetworkForeground} from '../pipetools/js/network3d/ui.js';
+import {sharedProjectReview} from '../pipetools/js/project/sharedProjectReview.js';
+const near=(a,b,t=1e-7)=>assert.ok(Number.isFinite(a)&&Math.abs(a-b)<=t*Math.max(1,Math.abs(b)),a+' != '+b);
+const node=(id,x,y=0,z=0,extra={})=>({id,x,y,z,restraint:id==='A'?'ANCHOR':'FREE',...extra});
+const member=(id,a,b,extra={})=>({id,startNodeId:a,endNodeId:b,type:'PIPE',diameter:100,thickness:5,material:'Carbon Steel',...extra,meta:{modulusMPa:200000,explicitModulusOverride:true,thermalStrain:0,explicitStrainOverride:true,fluidDensityKgM3:0,densityKgM3:7850,...extra.meta}});
+const settings={accelerationMmS2:[0,0,0],modulusMPa:200000,thermalEnabled:false,componentRows:[]};
+const geometry={unit:'mm',nodes:[node('A',0),node('B',1000)],segments:[member('P','A','B')]};
+const term=(value)=>({nodeId:'B',dof:'x',mode:'ADD',value});
+test('E01 C1 rack resolved load ownership adds each base, global and line term exactly once',()=>{
+ const project={globalSettings:{frameSettings:{...settings,nodeLoadTerms:[term(100)]},rackCases:[{id:'OPE',settings:{nodeLoadTerms:[term(30)]},lineOverrides:{L:{settings:{nodeLoadTerms:[term(20)]}}}}]}};
+ const before=JSON.stringify(project),spec=rackLineCaseSpec(project,'L',geometry),r=solvePipingLoadCasesKernel(spec);
+ near(r.results.cases.BASE.frame.results.nodeResults.A.reaction[0],-100);near(r.results.cases.OPE.frame.results.nodeResults.A.reaction[0],-150);assert.equal(JSON.stringify(project),before);
+});
+test('E01 C2 mixed physical topology and signed load survive editable project capture and both review workspaces',()=>{
+ const g={unit:'mm',nodes:[node('A',0),node('B',1000),node('C',1200,200),node('D',1200,800),node('E',1200,1000),node('F',1200,800,500)],segments:[member('P','A','B'),member('EL','B','C',{type:'ELBOW',meta:{arc:{centerMm:[1000,200,0],normal:[0,0,1],sweepRad:Math.PI/2},bendingFlexibility:1,bendingStressFactor:1}}),member('R','C','D',{type:'REDUCER',meta:{outletOdMm:80,outletWallMm:4}}),member('V','D','E',{type:'VALVE',meta:{rigid:true,massKg:30,fluidMassKg:0}}),member('BR','D','F')]};
+ const spec={geometry:g,baseSettings:{...settings,nodeLoadTerms:[{nodeId:'F',dof:'z',mode:'ADD',value:-1000}]},cases:[{id:'C',settings:{}},{id:'H',settings:{nodeOverrides:{E:{loads:{x:500}}}}}],ranges:[]},r=solvePipingLoadCasesKernel(spec);
+ const details={geometry:g,workspace:'PIPE_RACK',sourceId:'L',selectedCaseId:'H',result:r},p=displayedEngineeringProject({id:'P-MIXED',details,spec:displayedCaseSpec(details,spec)}),state={network3d:openPortableProject(JSON.stringify(p))};
+ const input=prepareNetworkStaticInput(state),replay=runNetworkForeground(state,input).result;assert.ok(replay?.results?.cases?.H?.frame);
+ for(const id of ['C','H']){const a=r.results.cases[id].frame,b=replay.results.cases[id].frame;near(b.results.totalMassKg,a.results.totalMassKg);a.results.nodeResults.A.reaction.forEach((v,i)=>near(b.results.nodeResults.A.reaction[i],v));near(b.results.nodeResults.A.reaction[2],1000);}
+ const before=JSON.stringify(state.network3d.portableProject);
+ for(const workspace of ['RACK_SHARED_PROJECT','BUNDLE_SHARED_PROJECT']){const review=sharedProjectReview(state,{},workspace);assert.equal(review.details.sourceId,p.id);assert.equal(review.details.projectRevision,p.revision);assert.deepEqual(review.output.reactions,replay.results.reactionSchedule);}
+ assert.equal(JSON.stringify(state.network3d.portableProject),before);assert.equal(p.geometry.segments.length,5);
+});
+test('E03 C3 spring rate and travel from two actual elastic equilibria match independent beam solution',()=>{
+ const k=100,L=1000,I=Math.PI*(100**4-90**4)/64,beamK=3*200000*I/L**3,frames={};
+ for(const [id,F] of [['COLD',-1000],['HOT',-1200]])frames[id]=solveSpatialFrameKernel(geometry,{...settings,nodeOverrides:{B:{springs:{z:k},loads:{z:F}}}});
+ const rows=supportCaseRecords(geometry,frames),r=springCaseStudy(rows,{nodeId:'B',dof:'z',coldCaseId:'COLD',hotCaseId:'HOT',designHotLoad:1000,allowableVariabilityPct:25});
+ near(r.coldLoad,-1000*k/(beamK+k));near(r.hotLoad,-1200*k/(beamK+k));near(r.travel,-200/(beamK+k));near(r.variabilityPct,100/6);near(r.maximumRateAtSpecifiedTravel,250/Math.abs(r.travel));assert.equal(r.status,'CALCULATED');
+});
+test('E01 C4 artificial thermal datum survives capture and is never exported as a physical support',()=>{
+ const g={...geometry,nodes:[{...geometry.nodes[0],meta:{analysisDatum:true}},geometry.nodes[1]]},f=solveSpatialFrameKernel(g,{...settings,nodeOverrides:{B:{loads:{x:1000}}}});
+ assert.equal(f.status,'PARTIAL');assert.ok(f.warnings.some(w=>w.includes('nonzero datum reaction')));assert.equal(reactionSchedule(g,{A:f}).length,0);assert.equal(supportCaseRecords(g,{A:f}).length,0);
+ const details={geometry:g,workspace:'STANDALONE_SIMPLIFIED',selectedCaseId:'THERMAL',result:f,inputs:{frameSettings:settings,datumIds:['A']}},p=displayedEngineeringProject({id:'DATUM',details,spec:displayedCaseSpec(details)});
+ assert.equal(p.geometry.nodes[0].meta.analysisDatum,true);assert.deepEqual(p.source.datumIds,['A']);
+});
+test('E01 G1 captured cases preserve case-specific source rows and explicit zero without adding terms twice',()=>{
+ const rows=[{id:'PIPE-A'}],other=[{id:'PIPE-B'}],spec={baseSettings:{...settings,componentRows:rows},cases:[{id:'A',settingsBasis:'RESOLVED',settings:{componentRows:other,caseMechanicalFactor:0,nodeLoadTerms:[term(1)]}}],ranges:[]},details={geometry,workspace:'NETWORK_3D',selectedCaseId:'A'};
+ const p=displayedEngineeringProject({id:'ROWS',details,spec}),n=openPortableProject(p);assert.deepEqual(n.projectCatalogRows,rows);assert.deepEqual(n.projectCaseSpec.cases[0].settings.componentRows,other);assert.equal(n.projectCaseSpec.cases[0].settings.caseMechanicalFactor,0);assert.equal(n.projectCaseSpec.cases[0].settings.nodeLoadTerms.length,1);
+});
+test('E03 G2 spring zero hot load and sign reversal stay explicit; actual support family follows solved DOFs',()=>{
+ const frames={};for(const [id,F] of [['NEG',-100],['POS',100],['ZERO',0]])frames[id]=solveSpatialFrameKernel(geometry,{...settings,nodeOverrides:{B:{springs:{z:50},loads:{z:F}}}});
+ const rows=supportCaseRecords(geometry,frames),r=springCaseStudy(rows,{nodeId:'B',dof:'z',coldCaseId:'NEG',hotCaseId:'POS'});assert.equal(r.status,'PARTIAL');assert.ok(r.warnings.some(w=>w.includes('reverses')));assert.equal(springCaseStudy(rows,{nodeId:'B',dof:'z',coldCaseId:'NEG',hotCaseId:'ZERO'}).variabilityPct,null);assert.ok(rows.find(r=>r.nodeId==='A').families.includes('ANCHOR'));assert.ok(rows.find(r=>r.nodeId==='B').families.includes('SPRING'));
+});

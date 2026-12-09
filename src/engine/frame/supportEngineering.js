@@ -7,7 +7,8 @@ export function supportCaseRecords(geometry,frames,exclude=[]){
   const fixed=r.fixed??[],springs=r.springs??[],contacts=r.contacts??[];
   if(!fixed.length&&!springs.some(k=>k>0)&&!contacts.length)continue;
   const elastic=springs.flatMap((k,i)=>finite(k)&&k>0&&finite(r.displacement?.[i])?[{dof:DOF_KEYS[i],stiffness:k,motion:r.displacement[i],pipeOnSpring:k*r.displacement[i],basis:'ZERO_REFERENCE_LINEAR_SPRING'}]:[]);
-  rows.push({caseId,nodeId:n.id,kind:supportKind(n),status:frame.status,fixed:[...fixed],contact:contacts.map(c=>({id:c.id,mode:c.mode,active:c.active,normalReactionN:c.normalReactionN??null})),elastic,motion:r.displacement,pipeOnSupport:r.reaction?.map(x=>-x)??null});
+  const kind=supportKind(n),families=[];if(fixed.length===6)families.push('ANCHOR');else if(fixed.length===1&&['x','y','z'].includes(fixed[0]))families.push(fixed[0]==='z'&&!String(n.restraint).startsWith('STOP')?'REST':'LINE_STOP');else if(fixed.length===2&&fixed.every(x=>['x','y','z'].includes(x)))families.push('GUIDE');else if(fixed.length)families.push('CUSTOM_RESTRAINT');if(contacts.length)families.push('CONTACT');if(elastic.length)families.push('SPRING');
+  rows.push({caseId,nodeId:n.id,kind,families,status:frame.status,fixed:[...fixed],contact:contacts.map(c=>({id:c.id,mode:c.mode,active:c.active,normalReactionN:c.normalReactionN??null})),elastic,motion:r.displacement,pipeOnSupport:r.reaction?.map(x=>-x)??null});
  }return rows;
 }
 /** Compare actual linear-spring response; no preload or vendor selection inferred. */
