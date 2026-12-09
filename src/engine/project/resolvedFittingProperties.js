@@ -23,7 +23,7 @@ export function resolveFittingProperties(s,a,b,settings={},context={rigidNodes:n
  const plane=finite(normal,3)&&norm(normal)>0&&(arc||axis&&norm(axis)>0&&Math.abs(dot(normal,axis))/(norm(normal)*norm(axis))<1-1e-10);
  const R=arc&&a&&finite(arc.centerMm,3)?norm(sub(xyz(a),arc.centerMm)):null;
  const od=m.pipe?.od_mm??m.od_mm??s.diameter,wall=m.pipe?.wall_mm??m.wall_mm??s.thickness;
- let df=m.bendFactors??null,automaticUnavailable=false;
+ let df=m.bendFactors??null,automaticUnavailable=false,stressFactors=null;
  if(m.bendFactorMethod===B31J_ELBOW_METHOD){
   let result;
   if(context.rigidNodes.has(s.startNodeId)||context.rigidNodes.has(s.endNodeId))result={factors:null,warnings:['Unflanged bend method is not applicable to a directly attached flange or rigid link.']};
@@ -45,12 +45,13 @@ export function resolveFittingProperties(s,a,b,settings={},context={rigidNodes:n
  if(df){
   const vals=[df.flexibilityInPlane??k,df.flexibilityOutOfPlane??k,df.sifInPlane??i,df.sifOutOfPlane??i];
   if(!vals.every(positive)){warnings.push('Invalid directional fitting factors; nominal section mechanics retained.');df=null;automaticUnavailable=true;}
-  else {df={...df,flexibilityInPlane:vals[0],flexibilityOutOfPlane:vals[1],sifInPlane:vals[2],sifOutOfPlane:vals[3]};if(!String(df.source??'').trim())warnings.push('Directional bend factors are user inputs without recorded source/edition.');}
+  else {if((positive(df.sifInPlane)||explicitScalar)&&(positive(df.sifOutOfPlane)||explicitScalar))stressFactors={inPlane:vals[2],outOfPlane:vals[3]};
+   df={...df,flexibilityInPlane:vals[0],flexibilityOutOfPlane:vals[1],sifInPlane:stressFactors?.inPlane??null,sifOutOfPlane:stressFactors?.outOfPlane??null};if(!String(df.source??'').trim())warnings.push('Directional bend factors are user inputs without recorded source/edition.');}
  }
  const isFitting=fittingTypes.has(type)||!!arc;
- const stressFactors=df?{inPlane:df.sifInPlane,outOfPlane:df.sifOutOfPlane}:explicitScalar?{inPlane:i,outOfPlane:i}:null;
+ if(!df&&explicitScalar)stressFactors={inPlane:i,outOfPlane:i};
  const status=df?(automaticUnavailable?'EXPLICIT_FALLBACK':df.method??'USER_DIRECTIONAL_FACTORS'):explicitScalar?'USER_SCALAR_SCREEN':isFitting||automaticUnavailable?'UNAVAILABLE':'NOMINAL_SECTION';
- if(isFitting&&!stressFactors)warnings.push('Local fitting stress factors unavailable; nominal section stress only, not a code fitting assessment.');
+ if((isFitting||df)&&!stressFactors)warnings.push('Local fitting stress factors unavailable; nominal section stress only, not a code fitting assessment.');
  if(arc&&!df&&m.bendingFlexibility==null)warnings.push('Curved member uses nominal/global flexibility; unity is not a code elbow factor.');
  return {factors:df,scalarFlexibility:k,scalarSif:i,planeNormal:plane?normal:null,stressFactors,status,automaticUnavailable,warnings};
 }
