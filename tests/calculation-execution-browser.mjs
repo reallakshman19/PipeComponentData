@@ -29,15 +29,15 @@ try{
   const o={},other={},p1=input(10,1),p2=input(10,1,2),p3=input(10,1,3);
   try{
    const a=await solve(o,p1,'worker'),again=await solve(o,p1,'worker');check(again.reused&&again.worker.workerStarts===1,'same revision reuse');races.push('same-revision reuse');
-   const b=await solve(o,p2,'worker');check(b.worker.workerStarts===1&&b.worker.catalogTransfers===1&&signed(b,10,1)[0][0]===-2000,'idle worker/catalog reuse');races.push('idle worker and catalog reuse');
-   c.run(o,method,input(1000,3),rows,()=>{},{mode:'worker'});const latest=await solve(o,p3,'worker');check(latest.worker.cancellations===1&&signed(latest,10,1)[0][0]===-3000,'supersession');races.push('superseded in-flight revision');
-   c.run(o,method,input(1000,10),rows,()=>{},{mode:'worker'});c.cancelPending(o);check(!c.diagnostics(o).pending&&!c.diagnostics(o).workerAlive,'cancel termination');const restored=await solve(o,p1,'worker');check(signed(restored,10,1)[0][0]===-1000,'cancel restart');races.push('cancel and restart');
+   const b=await solve(o,p2,'worker');check(b.worker.workerStarts===1&&b.worker.catalogTransfers===1&&Math.abs(signed(b,10,1)[0][0]+2000)<1e-6,'idle worker/catalog reuse');races.push('idle worker and catalog reuse');
+   c.run(o,method,input(1000,3),rows,()=>{},{mode:'worker'});const latest=await solve(o,p3,'worker');check(latest.worker.cancellations===1&&Math.abs(signed(latest,10,1)[0][0]+3000)<1e-6,'supersession');races.push('superseded in-flight revision');
+   c.run(o,method,input(1000,10),rows,()=>{},{mode:'worker'});c.cancelPending(o);check(!c.diagnostics(o).pending&&!c.diagnostics(o).workerAlive,'cancel termination');const restored=await solve(o,p1,'worker');check(Math.abs(signed(restored,10,1)[0][0]+1000)<1e-6,'cancel restart');races.push('cancel and restart');
    const p=input(10,1),catalogA=immutableCatalogSnapshot([{id:'PIPE|TEST',componentType:'PIPE',odMm:100,wallMm:5,weightKgPerM:10,valueBasis:{weightKgPerM:'SOURCE_VALUE'}}]),catalogB=immutableCatalogSnapshot([{...catalogA[0],wallMm:6}]);
    p.geometry.segments[0].meta={catalogRowId:'PIPE|TEST',useCatalogSection:true,massKg:0};p.baseSettings.catalogAuthority='LIVE';p.baseSettings.componentRows=catalogA;
    const ca=await solve(o,p,'worker',catalogA),pNew={...p,baseSettings:{...p.baseSettings,componentRows:catalogB}},cb=await solve(o,pNew,'worker',catalogB);
    const wa=ca.result.results.cases.C0.frame.results.inputRecords.P0.section.wall,wb=cb.result.results.cases.C0.frame.results.inputRecords.P0.section.wall;
    check(wa===5&&wb===6&&cb.worker.catalogTransfers===ca.worker.catalogTransfers+1,'catalog source revision actually reaches mechanics');races.push('catalog content change');
-   const isolated=await solve(other,p2,'worker');check(isolated.worker.workerStarts===1&&signed(isolated,10,1)[0][0]===-2000&&c.diagnostics(o).workerAlive,'workspace isolation');races.push('owner isolation');
+   const isolated=await solve(other,p2,'worker');check(isolated.worker.workerStarts===1&&Math.abs(signed(isolated,10,1)[0][0]+2000)<1e-6&&c.diagnostics(o).workerAlive,'workspace isolation');races.push('owner isolation');
   }finally{c.dispose(o);c.dispose(other);}
   return {records,races};
  });

@@ -5,7 +5,7 @@ import {boundaryOwnerReactions} from '../adapters/boundaryOwnership.js';
 /** Project a solved mesh back to physical ownership, station results and mass audit. */
 export function projectFrameResults(out,prepared,geometry,settings){
  out.warnings=[...new Set([...out.warnings,...prepared.warnings,...(geometry.warnings??[]),...(geometry.errors??[])])];
- if(geometry.errors?.length||geometry.adapterMapping?.unresolvedConnections?.length||geometry.nodes?.some(n=>n.meta?.incompleteBoundary)||prepared.incompleteMass)out.status='PARTIAL';
+ if(geometry.errors?.length||geometry.adapterMapping?.unresolvedConnections?.length||geometry.nodes?.some(n=>n.meta?.incompleteBoundary)||prepared.incompleteMass||prepared.incompleteFitting)out.status='PARTIAL';
  for(const n of geometry.nodes??[])if(n.meta?.analysisDatum===true){const r=out.results.nodeResults[n.id]?.reaction;out.warnings.push(n.id+': analysis datum, not a physical support. Change the node support explicitly to adopt a physical restraint.');if(r?.some(v=>Math.abs(v)>1e-6)){out.status='PARTIAL';out.warnings.push(n.id+': nonzero datum reaction; mechanical support design is not established.');}}
  out.results.boundaryOwnerReactions=boundaryOwnerReactions(geometry.nodes??[],out.results.nodeResults,settings);
  if(geometry.adapterMapping)out.results.adapterMapping=geometry.adapterMapping;

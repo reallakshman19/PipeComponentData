@@ -14,7 +14,7 @@ const xyz=n=>[n.x,n.y,n.z];
 const point=(id,p,meta={})=>({id,x:p[0],y:p[1],z:p[2],restraint:'FREE',meta});
 export function prepareComponentMesh(geometry,settings={}){
  const nodes=(geometry.nodes??[]).map(n=>({...n,meta:{...n.meta}})),segments=[],sourceSegments=[],map={},warnings=[];
- let incompleteMass=false;
+ let incompleteMass=false,incompleteFitting=false;
  const byId=new Map(nodes.map(n=>[n.id,n])),ids=new Set((geometry.segments??[]).map(s=>s.id));
  const reserve=(id,set)=>{if(set.has(id))throw Error('Generated mesh ID conflicts with source ID: '+id);set.add(id);return id;};
  const nodeIds=new Set(byId.keys());
@@ -36,7 +36,7 @@ export function prepareComponentMesh(geometry,settings={}){
   const source=applyOwnedMemberMass(original,entry),a=byId.get(source.startNodeId),b=byId.get(source.endNodeId);
   if(!a||!b)throw Error('Missing endpoint for '+source.id);
   const fitting=resolveFittingProperties(source,a,b,settings,context),s=applyFittingResolution(source,fitting),meta=s.meta,type=s.type;
-  warnings.push(...fitting.warnings.map(w=>s.id+': '+w));
+  warnings.push(...fitting.warnings.map(w=>s.id+': '+w));incompleteFitting ||= fitting.automaticUnavailable;
   const arc=meta.arc;
   if(arc){
    if(!['BEND','ELBOW','PIPE'].includes(type))throw Error('Arc geometry is not a bend on '+s.id);
@@ -72,7 +72,7 @@ export function prepareComponentMesh(geometry,settings={}){
    else{const L=meta.physicalLengthMm??norm(sub(xyz(b),xyz(a)));segments.push(s);map[s.id]={children:[s.id],lengthMm:L,stations:[{childId:s.id,startMm:0,endMm:L,reversed:false,kind:meta.rigid===true||type==='RIGID'?'RIGID':'ELASTIC'}],kind:type==='REDUCER'?'TAPERED_MEMBER':'STRAIGHT_MEMBER',fittingResolution:fitting};}
   }
  }
- return {geometry:{...geometry,nodes,segments},pressureGeometry:{...geometry,segments:sourceSegments},map,warnings,incompleteMass};
+ return {geometry:{...geometry,nodes,segments},pressureGeometry:{...geometry,segments:sourceSegments},map,warnings,incompleteMass,incompleteFitting};
 }
 export function collectComponentResults(result,map){
  const records={};

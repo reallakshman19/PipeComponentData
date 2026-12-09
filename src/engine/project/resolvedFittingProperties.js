@@ -41,7 +41,7 @@ export function resolveFittingProperties(s,a,b,settings={},context={rigidNodes:n
   if(positive(h)&&od>2*wall&&wall>0&&R>od/2&&plane){const flex=Math.max(1,1.65/h);df={method:'LEGACY_UNPRESSURIZED_BEND_SCREENING',source:'Explicit classical unpressurized bend screening; no code compliance claim',h,flexibilityInPlane:flex,flexibilityOutOfPlane:flex,sifInPlane:Math.max(1,.9/h**(2/3)),sifOutOfPlane:Math.max(1,.75/h**(2/3))};}
   else {automaticUnavailable=true;warnings.push('Classical bend screening unavailable for supplied section/radius; nominal factors retained.');}
  }else if(m.bendFactorMethod&&m.bendFactorMethod!==B31J_ELBOW_METHOD){automaticUnavailable=true;warnings.push('Selected fitting rule unavailable: '+m.bendFactorMethod);}
- if(df&&(!plane||type==='REDUCER')){warnings.push('Directional fitting factors not applied without a supported section and defined bend plane; nominal section mechanics retained.');df=null;automaticUnavailable=true;}
+ if(df&&(!plane||type==='REDUCER')){warnings.push('Directional fitting factors not applied without a defined bend plane or supported section; nominal section mechanics retained.');df=null;automaticUnavailable=true;}
  if(df){
   const vals=[df.flexibilityInPlane??k,df.flexibilityOutOfPlane??k,df.sifInPlane??i,df.sifOutOfPlane??i];
   if(!vals.every(positive)){warnings.push('Invalid directional fitting factors; nominal section mechanics retained.');df=null;automaticUnavailable=true;}
