@@ -100,3 +100,18 @@ test('S02 C2 actual route base owns physical settings while common unrelated set
 test('S02 C3 actual route is compiled once across multiple rack bays',()=>{const sd=createInitialSectionDesignerState(),id=sd.lines[0].id,project={...sd,lines:[{...sd.lines[0],physicalRoute:actualRoute}],selectedLineId:id,globalSettings:{...sd.globalSettings,bays:[{id:'B1',spanFt:100},{id:'B2',spanFt:100}]}};const g=buildRackProjectGeometry(project);assert.deepEqual(g.actualLineIds,[id]);assert.deepEqual(g.geometries[id].segments,actualFixture.geometry.segments);const linked=resolveRackLineInput(project,{},'BASE');assert.deepEqual(linked.geometry.segments,g.geometries[id].segments);assert.deepEqual(linked.settings.nodeOverrides,actualFixture.baseSettings.nodeOverrides);const solved=solveRackProjectKernel(project);assertBenchmark(actualFixture,solved.results.frameResults[id]);});
 test('S02 G1 explicit rack named case retains actual geometry and overrides only its selected physical input',()=>{const project={lines:[{id:'L1',physicalRoute:actualRoute}],globalSettings:{rackCases:[{id:'ZERO',settings:{accelerationMmS2:[0,0,0]}}]}};const spec=rackLineCaseSpec(project,'L1',actualRoute.geometry);assert.deepEqual(spec.cases.find(c=>c.id==='ZERO').settings.accelerationMmS2,[0,0,0]);assert.deepEqual(spec.cases[0].settings.nodeOverrides,actualFixture.baseSettings.nodeOverrides);});
 test('S02 G2 actual route survives rack snapshot import; source is immutable',()=>{const sd=createInitialSectionDesignerState(),line={...sd.lines[0],physicalRoute:actualRoute};const out=reduceSectionDesignerState(sd,{type:'IMPORT_SNAPSHOT',snapshot:{lines:[line]}});assert.deepEqual(out.lines[0].physicalRoute,actualRoute);assert.notEqual(out.lines[0].physicalRoute,actualRoute);});
+
+// S04A: common physical-state execution and pressure input precedence.
+import {solvePipingLoadCasesKernel} from '../src/engine/frame/loadCases.js';
+import {solveProjectCases} from '../src/engine/frame/projectCases.js';
+test('S04 C3 both static case executors use same sustained thermal/movement policy',()=>{
+ const b=benchmarks.find(b=>b.id==='B2'),settings={...b.baseSettings,thermalEnabled:true,nodeOverrides:{B:{movement:{x:10}}}};
+ const a=solvePipingLoadCasesKernel({geometry:b.geometry,baseSettings:settings,cases:[{id:'S',category:'SUSTAINED'}]}).results.cases.S.frame;
+ const c=solveProjectCases(b.geometry,{frameSettings:settings,cases:[{id:'S',kind:'SUSTAINED'}]}).frames.S;
+ near(a.results.nodeResults.A.reaction[0],0,'sustained no thermal or imposed movement');near(c.results.nodeResults.A.reaction[0],0,'same project case');
+ assert.deepEqual(a.results.nodeResults.A.reaction,c.results.nodeResults.A.reaction);
+});
+test('S04 G3 detailed case pressure is not overwritten by stale inherited scalar',()=>{
+ const s=settingsFor({pressureMPa:2,pressure:{internalMPa:2,axialBasis:'MEMBRANE_ONLY'}},{settings:{pressure:{internalMPa:3}}});
+ assert.equal(s.pressureMPa,3);assert.equal(s.casePressure.internalMPa,3);
+});

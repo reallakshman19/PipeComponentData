@@ -8,11 +8,8 @@ export function mergeCaseSettings(base={},patch={}){
 }
 const full=f=>f?.status==='CALCULATED'&&f.results?.contact?.converged!==false;
 function caseSettings(base,c){
- const s=settingsFor(base,c);
- if(c.kind==='SUSTAINED'||c.kind==='OCCASIONAL'){s.thermalEnabled=false;s.includeMovements=false;}
- else if(c.kind==='THERMAL_ONLY'){s.thermalEnabled=true;s.caseMechanicalFactor=0;s.includeMovements=false;}
- else if(c.kind!=='OPERATING'&&c.kind!=='HISTORY')throw Error('Unknown load case kind.');
- return s;
+ if(!['SUSTAINED','OCCASIONAL','THERMAL_ONLY','OPERATING','HISTORY'].includes(c.kind))throw Error('Unknown load case kind.');
+ return settingsFor(base,c);
 }
 export function solveProjectCases(geometry,project={}){
  const frames=Object.create(null),caseKinds=Object.create(null),warnings=[],base=project.frameSettings??{},history=project.loadHistory??[];

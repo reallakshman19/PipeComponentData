@@ -1,12 +1,14 @@
 import {rackPhysicalLineSettings} from './physicalRoute.js';
 import {GRAVITY_MM_S2} from '../units.js';
-import {settingsFor} from '../frame/loadCases.js';
+import {mergeCaseInputs,applyStaticCasePolicy} from '../frame/caseExecution.js';
 const defined=o=>Object.fromEntries(Object.entries(o??{}).filter(([,v])=>v!=null&&v!==''));
 export function rackBaseSettings(global={},assets={}){
  return {accelerationMmS2:global.accelerationMmS2??[0,0,-GRAVITY_MM_S2],componentRows:assets.componentRows??assets.pipeRows??[],...defined(global.frameSettings)};
 }
 export function rackLineCaseSettings(base,c,lineId){
- return c?settingsFor(settingsFor(base,c),c.lineOverrides?.[lineId]??{}):settingsFor(base,{});
+ const local=c?.lineOverrides?.[lineId]??{};
+ const merged=c?mergeCaseInputs(mergeCaseInputs(base,c),local):mergeCaseInputs(base,{});
+ return applyStaticCasePolicy(merged,{category:local.category??c?.category??'OPERATING'});
 }
 // A rack case owns both its physical inputs and its stress-category metadata.
 // Local line overrides take precedence, without replacing unrelated settings.

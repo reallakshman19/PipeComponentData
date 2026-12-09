@@ -1,19 +1,25 @@
 import {normalizeMomentKeys} from './nodalLoads.js';
 import {solveSpatialFrameKernel} from './solveSpatialFrame.js';
 const mergeNodeOverrides=(base={},over={})=>Object.fromEntries([...new Set([...Object.keys(base),...Object.keys(over)])].map(id=>{
- const a=base[id]??{},b=over[id]??{},defined=o=>Object.fromEntries(Object.entries(o??{}).filter(([,v])=>v!=null&&v!==''));return [id,{...a,...defined(b),loads:normalizeMomentKeys(defined(a.loads),defined(b.loads)),restraint:{...a.restraint,...defined(b.restraint)},springs:{...a.springs,...defined(b.springs)},movement:{...a.movement,...defined(b.movement)}}];
+ const a=base[id]??{},b=over[id]??{},defined=o=>Object.fromEntries(Object.entries(o??{}).filter(([,v])=>v!=null&&v!==''));
+ const node={...a,...defined(b)},groups={loads:normalizeMomentKeys(defined(a.loads),defined(b.loads)),restraint:{...defined(a.restraint),...defined(b.restraint)},springs:{...defined(a.springs),...defined(b.springs)},movement:{...defined(a.movement),...defined(b.movement)}};
+ for(const [key,value] of Object.entries(groups)){if(Object.keys(value).length)node[key]=value;else delete node[key];}
+ return [id,node];
 }));
 // Case-level pressure is authoritative over an archived scalar copy. If an
 // existing detailed pressure state is present, synchronize its internal pressure too.
 function resolveCasePressure(out,c){
- if(c.pressureMPa!=null&&c.pressureMPa!==''){
-  out.pressureMPa=c.pressureMPa;
-  if(out.pressure||out.casePressure)out.casePressure={...out.casePressure,internalMPa:c.pressureMPa};
+ const present=v=>v!=null&&v!=='';
+ const explicit=[c.pressureMPa,c.settings?.pressureMPa,c.settings?.casePressure?.internalMPa,c.settings?.pressure?.internalMPa].find(present);
+ const effective=explicit??out.casePressure?.internalMPa??out.pressure?.internalMPa??out.pressureMPa;
+ if(present(effective)){
+  out.pressureMPa=effective;
+  if(present(explicit)&&(out.pressure||out.casePressure))out.casePressure={...out.casePressure,internalMPa:effective};
  }
  if(c.pressureAxialBasis)out.pressureAxialBasis=c.pressureAxialBasis;
  return out;
 }
-export function settingsFor(base={},c={}){
+export function mergeCaseInputs(base={},c={}){
  // Resolved case snapshots own their full effective input. Never re-add base loads.
  if(c.settingsBasis==='RESOLVED')return resolveCasePressure({...c.settings,...(c.settings?.componentRows===undefined&&base.componentRows!==undefined?{componentRows:base.componentRows}:{})},c);
  const supplied=Object.fromEntries(Object.entries(c.settings??{}).filter(([,v])=>v!=null&&v!==''));
@@ -27,6 +33,15 @@ export function settingsFor(base={},c={}){
  if(supplied.pressure)out.casePressure={...base.casePressure,...supplied.pressure,...supplied.casePressure};
  return resolveCasePressure(out,c);
 }
+
+// One physical interpretation of static case category across both kernels.
+export function applyStaticCasePolicy(settings,c={}){
+ const kind=c.kind??c.category;
+ if(kind==='SUSTAINED'||kind==='OCCASIONAL')return {...settings,thermalEnabled:false,includeMovements:false};
+ if(kind==='THERMAL_ONLY')return {...settings,thermalEnabled:true,caseMechanicalFactor:0,includeMovements:false};
+ return settings;
+}
+export function settingsFor(base={},c={}){return applyStaticCasePolicy(mergeCaseInputs(base,c),c);}
 
 // Shared static execution contract; callers choose the explicit case policy.
 export function executeStaticCase(geometry,settings){return solveSpatialFrameKernel(geometry,settings);}
