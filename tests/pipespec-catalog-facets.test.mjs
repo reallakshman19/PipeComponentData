@@ -76,6 +76,8 @@ test('GF01 RF lug remains selectable and incompatible filters reconcile by lates
   const state=createInitialPipeSpecState({filters:{component:'VALVE',endType:'LUG',facing:'RF'},rows:valves});
   assert.equal(state.filters.facing,'RF');
   assert.equal(filterPipeSpecRows(valves,state.filters).length,35);
+  assert.equal(applySearchToRows('BUTTERFLY LUG RF',search).rows.length,35);
+  assert.equal(applySearchToRows('BUTTERFLY LUG RTJ',search).rows.length,0);
   const patch=reconcileCatalogSelection(valves,{component:'VALVE',subtype:'GATE',endType:'FLANGED',facing:'RF'},'subtype','BUTTERFLY_LUG');
   assert.equal(patch.subtype,'BUTTERFLY_LUG');
   assert.equal(filterPipeSpecRows(valves,patch).length,35);
