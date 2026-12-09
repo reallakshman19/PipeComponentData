@@ -1,3 +1,5 @@
+import {mapSectionLineToSpanPatch} from './continuousModel.js';
+import {restoreRackSpanStudy} from './rackSpanExchange.js';
 import {applySpanProject,effectiveSpanAssets,createSpanProject,saveSpanProject,readSpanProject} from './project.js';
 import {loadComponentRows} from '../loaders/componentLoader.js';
 export async function loadSpanComponentCatalog(state,root,onLoaded){
@@ -10,7 +12,7 @@ export async function loadSpanComponentCatalog(state,root,onLoaded){
   }finally{state.spanComponentLoading=false;onLoaded?.();}
 }
 
-export function createPipeSpanActions(state,root,requestRender,defaults){
+export function createPipeSpanActions(state,root,requestRender,defaults,openModule){
   const keys=['continuousSpansCsv','overhangM','supportPositionsCsv','supportLayoutMode','supportOverrides','supportIdentityRecords','supportIdentitySequence','supportIdentityDraft','supportIdentityNotice','spanEIOverrides','supportLastValidSpansCsv'];
   const snapshot=()=>Object.fromEntries(keys.map(k=>[k,state.spanInput[k]]));
   const undo=[],redo=[];
@@ -21,6 +23,13 @@ export function createPipeSpanActions(state,root,requestRender,defaults){
     undoSpanSupportEdit(){const e=undo.at(-1);if(!e||JSON.stringify(snapshot())!==JSON.stringify(e.after))return;undo.pop();redo.push(e);publish(e.before);},
     redoSpanSupportEdit(){const e=redo.at(-1);if(!e||JSON.stringify(snapshot())!==JSON.stringify(e.before))return;redo.pop();undo.push(e);publish(e.after);},
     loadSpanComponentCatalog:()=>loadSpanComponentCatalog(state,root,requestRender),
+    openRackSpanStudy(id){
+      try{
+        const line=state.sectionDesigner.lines.find(l=>l.id===id);if(!line)throw Error('Rack line not found.');
+        const p=line.pipeSpanStudy?restoreRackSpanStudy(line.pipeSpanStudy,id):createSpanProject({...defaults,...state.settings.pipeSpanDefaults,...mapSectionLineToSpanPatch(line,state.sectionDesigner.globalSettings,{pipeRows:state.pipeCatalogRows})},{pipeRows:state.pipeCatalogRows,componentRows:state.spanComponentRows},{name:'Rack '+id+' — Pipe Span'});
+        resetHistory();applySpanProject(state,p);openModule?.('Pipe Span');requestRender();return {ok:true};
+      }catch(e){return {ok:false,message:e.message};}
+    },
     newSpanProject(){resetHistory();state.spanInput={...defaults,...state.settings.pipeSpanDefaults};state.spanProjectAssets=null;state.spanProjectMetadata={name:'Pipe Span project',reference:''};requestRender();},
     replaceSpanProject(p){resetHistory();applySpanProject(state,p);requestRender();},
     useLiveSpanSources(){state.spanProjectAssets=null;requestRender();},

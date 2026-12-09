@@ -218,7 +218,7 @@ function bindDockEvents(root, sd, dbOptions, actions) {
   root.querySelector('[data-sd-action="smart-tier-fix"]')?.addEventListener('click', () => dispatch({ type: 'APPLY_SMART_TIER_FIX' }));
   root.querySelector('[data-sd-action="clear-logs"]')?.addEventListener('click', () => dispatch({ type: 'CLEAR_LOGS' }));
   root.querySelectorAll('[data-sd-select]').forEach((el) => el.addEventListener('click', () => dispatch({ type: 'SELECT_LINE', id: el.dataset.sdSelect })));
-  root.querySelectorAll('[data-sd-span-study]').forEach(b=>b.addEventListener('click',()=>actions.openRackSpanStudy(b.dataset.sdSpanStudy)));
+  root.querySelectorAll('[data-sd-span-study]').forEach(b=>b.addEventListener('click',()=>{const result=actions.openRackSpanStudy(b.dataset.sdSpanStudy);if(result&&!result.ok){const msg=root.ownerDocument.createElement('p');msg.setAttribute('role','status');msg.textContent=result.message;b.after(msg);}}));
   root.querySelectorAll('[data-sd-edit-toggle]').forEach((b) => b.addEventListener('click', () => dispatch({ type: 'SELECT_LINE', id: b.dataset.sdEditToggle, toggleEdit: true })));
   root.querySelectorAll('[data-sd-tier-move]').forEach((b) => b.addEventListener('click', () => dispatch({ type: 'MOVE_PIPE_TIER', id: b.dataset.sdTierMove, direction: Number(b.dataset.dir) })));
   root.querySelectorAll('[data-sd-clear-pos]').forEach((b) => b.addEventListener('click', () => dispatch({ type: 'UPDATE_LINE', id: b.dataset.sdClearPos, key: 'spacing_override', value: null })));

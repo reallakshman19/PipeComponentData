@@ -1,6 +1,3 @@
-import {mapSectionLineToSpanPatch} from './pipeSpan/continuousModel.js';
-import {restoreRackSpanStudy} from './pipeSpan/rackSpanExchange.js';
-import {createSpanProject} from './pipeSpan/project.js';
 import { DEFAULT_SPAN_INPUT, DISABLED_MODULES, MODULES } from './data.js';
 import { createInitialBundleState, hydrateBundleFromHandoff, toggleBundleUnits } from './bundle/bundleState.js';
 import { disposeBundleMain } from './bundle/bundleView.js';
@@ -108,7 +105,7 @@ const actions = {
   toggleTableCols() { state.tablePrefs.showAllColumns = !state.tablePrefs.showAllColumns; requestRender(); },
   toggleTableDensity() { state.tablePrefs.compact = !state.tablePrefs.compact; requestRender(); },
   setPipeSpecLayout(layout) { state.tablePrefs.layout = layout; requestRender(); },
-  ...createPipeSpanActions(state,DATA_ROOT,requestRender,DEFAULT_SPAN_INPUT),
+  ...createPipeSpanActions(state,DATA_ROOT,requestRender,DEFAULT_SPAN_INPUT,name=>actions.setModule(name)),
   updateBundleState(updater) {
     state.bundleState = typeof updater === 'function' ? updater(state.bundleState) : { ...state.bundleState, ...updater };
     requestRender();
@@ -117,11 +114,6 @@ const actions = {
     state.bundleState = toggleBundleUnits(state.bundleState, units);
     state.settings = saveSettings({ bundleUnits: state.bundleState.units });
     requestRender();
-  },
-  openRackSpanStudy(id) {
-    const line=state.sectionDesigner.lines.find(l=>l.id===id);if(!line)return;
-    const project=line.pipeSpanStudy?restoreRackSpanStudy(line.pipeSpanStudy,id):createSpanProject({...DEFAULT_SPAN_INPUT,...state.settings.pipeSpanDefaults,...mapSectionLineToSpanPatch(line,state.sectionDesigner.globalSettings,{pipeRows:state.pipeCatalogRows})},{pipeRows:state.pipeCatalogRows,componentRows:state.spanComponentRows},{name:'Rack '+id+' — Pipe Span'});
-    actions.replaceSpanProject(project);actions.setModule('Pipe Span');
   },
   handoffToPipeSpan(row) {
     const handoff = toPipeSpanHandoff(row);
