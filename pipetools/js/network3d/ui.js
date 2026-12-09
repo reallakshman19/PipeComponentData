@@ -1,3 +1,4 @@
+import {renderFlexibilityWorkstation,cancelFlexibilityRequest} from './flexibilityWorkstation.js';
 import {rackCatalogAssets} from '../project/rackCatalogAssets.js';
 import {isLiveCatalog,setRackCatalogAuthority} from '../../../src/engine/project/catalogAuthority.js';
 import {createStaticSolveCache} from './solveCache.js';
@@ -24,7 +25,7 @@ import { SAMPLE_BRANCH_TEE, SAMPLE_ORTHO_3D } from './samples.js';
 const engine = createDefaultEngine();
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 const solveCached=createStaticSolveCache(engine.runSolver),background=createBackgroundSolveCache(solveCached);
-export function disposeNetwork3d(state){background.cancelPending(state);cancelStressCalculation();}
+export function disposeNetwork3d(state){background.cancelPending(state);cancelFlexibilityRequest(state);cancelStressCalculation();}
 export function cancelNetworkPending(state){background.cancelPending(state);}
 
 export function resolveNetwork3dGeometry(state,rerender) {
@@ -61,7 +62,8 @@ export function renderNetwork3dStrip(host, state, actions) {
       <option value="customJson" ${n3.sourceMode === 'customJson' ? 'selected' : ''}>Import JSON / AdapterGraph</option>
     </select></label>
     ${n3.sourceMode==='sectionLine'?`<label>Rack inputs <select id="n3d-rack-input-mode"><option value="linked" ${(n3.rackInputMode??'linked')==='linked'?'selected':''}>Inherit rack case</option><option value="local" ${n3.rackInputMode==='local'?'selected':''}>Local Network overrides</option>${actual?'<option value="physical" '+(n3.rackInputMode==='physical'?'selected':'')+'>Edit rack physical inputs directly</option>':''}</select></label><label>Rack source load case <select id="n3d-rack-case">${['BASE',...(state.sectionDesigner?.globalSettings?.rackCases??[]).map(c=>c.id)].map(id=>`<option value="${esc(id)}" ${id===(n3.sourceRackCaseId??'BASE')?'selected':''}>${esc(id)}</option>`).join('')}</select></label>`:''}
-    <label>Solver Kernel <select class="seg-select" id="n3d-solver">
+    <button type="button" id="n3d-flex-workstation">Physical piping workstation (non-FEA)</button><label>Analysis method <select class="seg-select" id="n3d-solver">
+      <option value="physical-flexibility-cases" ${n3.solverId==='physical-flexibility-cases'?'selected':''}>Physical force/flexibility (non-FEA)</option>
       <option value="spatial-frame-3d" ${n3.solverId === 'spatial-frame-3d' ? 'selected' : ''}>6-DOF Spatial Frame FEA</option>
       <option value="response-spectrum-3d" ${n3.solverId==='response-spectrum-3d'?'selected':''}>Response spectrum</option>
       <option value="modal-frame-3d" ${n3.solverId==='modal-frame-3d'?'selected':''}>Modal analysis</option>
@@ -86,6 +88,7 @@ export function renderNetwork3dStrip(host, state, actions) {
     actions.updateNetwork3d({...switchRouteSource(n3,'sectionLine'),rackInputMode:'physical',sourceRackCaseId:'BASE',displayCaseId:'BASE'});
    }catch(e){actions.updateNetwork3d({projectMessage:'Rack physical route adoption: '+e.message+'; editable route retained.'});}
   });
+  host.querySelector('#n3d-flex-workstation')?.addEventListener('click',()=>actions.updateNetwork3d?.({solverId:'physical-flexibility-cases',flexibilityTab:'Model'}));
   host.querySelector('#n3d-execution')?.addEventListener('change',e=>actions.updateNetwork3d?.({executionMode:e.target.value}));
   host.querySelector('#n3d-solver')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ solverId: e.target.value }));
 }
@@ -103,7 +106,7 @@ export function prepareNetworkStaticInput(state,rerender){
   const portableCase=!linked&&n3.sourceMode==='editableRoute'&&n3.projectCaseSpec&&['spatial-frame-3d','gc3d-cantilever'].includes(solverId)?caseSpec.cases.find(c=>c.id===n3.displayCaseId):null;
   const settings=portableCase?settingsFor(baseSettings,portableCase):baseSettings,staticCaseId=linked?resolved.sourceCaseId:portableCase?.id??'BASE';
   const input=linked&&solverId==='piping-load-cases'?caseSpec:advancedSolverInput(linked||portableCase?{...n3,wind:undefined}:n3,caseSpec,settings,geom,solverId);
-  const payload={...input,params:{tOperate:settings.tOperateOverrideF??geom.segments?.[0]?.meta?.tOperate??300}};
+  const payload=solverId==='physical-flexibility-cases'?{...caseSpec,geometry:geom,baseSettings:caseSpec.baseSettings??settings}: {...input,params:{tOperate:settings.tOperateOverrideF??geom.segments?.[0]?.meta?.tOperate??300}};
   return {n3,resolved,error,linked,geom,solverId,componentRows,settings,caseSpec,payload,staticCaseId};
 }
 export function runNetworkForeground(state,input){return input.error?{result:null,reused:false,elapsedMs:0,execution:'none'}:{...solveCached(state,input.solverId,input.payload,input.componentRows),execution:'foreground'};}
@@ -117,7 +120,9 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   if (!target) return;
   // A catalog completion or unrelated UI render must not destroy an active pointer gesture.
   if(target.querySelector('#n3d-svg[data-route-dragging="true"]'))return;
-  const {n3,resolved,error,linked,geom,solverId,componentRows,settings,caseSpec,payload,staticCaseId}=prepareNetworkStaticInput(state,actions.rerender);
+  const prepared=prepareNetworkStaticInput(state,actions.rerender);
+  if(prepared.solverId==='physical-flexibility-cases'){renderFlexibilityWorkstation(state,actions,target,prepared,runNetworkStatic,owner=>background.cancelPending(owner));return;}
+  const {n3,resolved,error,linked,geom,solverId,componentRows,settings,caseSpec,payload,staticCaseId}=prepared;
   const editingOwner=Boolean(n3.rackPhysicalOwner),editActions=editingOwner?{...actions,updateNetwork3d:patch=>actions.updateRackPhysicalEditor?.(n3.rackPhysicalOwner,patch)}:actions;
   const editorGeometry=editingOwner?applyNetworkComponents(n3.editableGeometry,n3):geom;
   const rackOwner=editingOwner?state.sectionDesigner.lines.find(l=>l.id===n3.rackPhysicalOwner)?.physicalRoute:null;
