@@ -303,3 +303,15 @@ test('S07 G1 active report detects missing fluid/insulation, incomplete pressure
 test('S07 G2 report keeps sample and unsupported method distinguishable, no invented active static result',()=>{
  const s=authoredValidationState();s.network3d={sourceMode:'orthogonal3d',solverId:'modal-frame-3d'};const v=runActiveProjectValidation(s,4,'2026-12-09'),n=v.workspaces.find(w=>w.workspace==='NETWORK_3D');assert.equal(n.sourceKind,'SAMPLE_OR_LOCAL');assert.equal(n.rows.find(r=>r.id==='EQUILIBRIUM').status,'NOT_RUN');assert.deepEqual(n.reactions,{});
 });
+
+import {auditGlobalWrench,verifyDimensionedWrench} from '../src/engine/frame/wrenchAudit.js';
+test('S07 C4 force imbalance cannot be hidden by a large independent torsional moment',()=>{
+ const nodes=[{x:0,y:0,z:0}],audit=auditGlobalWrench(nodes,[1000,0,0,1e9,0,0],[-900,0,0,-1e9,0,0]),v=verifyDimensionedWrench(audit);
+ assert.equal(audit.forceResidualN[0],100);assert.equal(audit.momentResidualNmm[0],0);assert.equal(v.passed,false);assert.equal(v.checks[0].passed,false);assert.equal(v.checks[3].passed,true);
+});
+test('S07 G3 actual assembled force and moment audit closes in each authored workspace',()=>{
+ const s=authoredValidationState(),v=runActiveProjectValidation(s,5,'2026-12-09');
+ for(const w of v.workspaces){const q=w.rows.find(r=>r.id==='EQUILIBRIUM');assert.equal(q.status,'PASS');assert.equal(q.values.dimensionedChecks.length,6);assert.ok(q.values.dimensionedChecks.every(c=>c.passed));assert.equal(q.values.wrench.basis,'ACTUAL_ASSEMBLED_MECHANICAL_AND_SUPPORT_WRENCH_AT_GLOBAL_ORIGIN');}
+ const n=[{x:0,y:0,z:0},{x:2000,y:0,z:0}],a=auditGlobalWrench(n,[0,0,0,0,0,0,0,0,-1000,0,0,0],[0,0,1000,0,-2000000,0,0,0,0,0,0,0]);
+ assert.deepEqual(a.forceResidualN,[0,0,0]);assert.deepEqual(a.momentResidualNmm,[0,0,0]);assert.equal(a.momentScaleNmm[1],4000000);
+});

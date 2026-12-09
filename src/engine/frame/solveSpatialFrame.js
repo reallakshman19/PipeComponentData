@@ -1,3 +1,4 @@
+import {auditGlobalWrench} from './wrenchAudit.js';
 import {prepareFrameCase,prepareContactContinuation,finishFrameCase} from './frameCaseInputs.js';
 import {recoverAchievedLoadStage} from './achievedLoadStage.js';
 import {projectContactResults,projectRigidLinkResults} from './supportResultProjection.js';
@@ -153,6 +154,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     }
   });
 
+  const equilibriumWrench=auditGlobalWrench(nodes,achieved.mechanical,supportReaction);
   const maxLoad = achieved.rhs.reduce((m, v) => Math.max(m, Math.abs(v)), 1);
   return {
     methodId: 'SPATIAL_LINEAR_ELASTIC_FRAME',
@@ -166,7 +168,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     formulaIds: ['EULER_BERNOULLI_3D_12X12', 'SCALED_MIN_DEGREE_LDL', 'VON_MISES_SECTION_RECOVERY'],
     results: {
       nodeResults, elementResults,junctionResults,modal,spectrum,totalMassKg: massKg,thermalLoadBasis:missingThermalMembers.length?'MECHANICAL_ONLY_MISSING_THERMAL':settings.thermalEnabled===false?'THERMAL_DISABLED':'THERMAL_INCLUDED',missingThermalMembers,
-      freeResidualMax, globalEquilibrium: balance,
+      freeResidualMax, globalEquilibrium: balance,equilibriumWrench,
       pressureThrusts: achieved.thrustRecords, contact,contactResults:contactProjection.results,contactSpringEnergyNmm:contactProjection.springEnergyNmm,rigidLinkResults:projectRigidLinkResults(solved.rigidResults??{},nodeResults,explicit.links),contactConverged:contact.converged,contactHistory:contact.history??null,caseMechanicalFactor:achieved.mf,caseThermalFactor:achieved.tf,constraintReactions:solved.constraintReactions??{},rigidResults:Object.fromEntries(Object.entries(solved.rigidResults??{}).map(([id,r])=>[id,{...r,mass:rigidMass[id]??null,kinematicOnly:!Object.hasOwn(rigidMass,id)}])),strainEnergyNmm:workDone,
       unappliedNodeLoadTerms:loadTerms.unapplied,
       freeDof: free.length, totalDof: nd, solverStatistics: solved.statistics,
