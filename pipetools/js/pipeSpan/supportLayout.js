@@ -78,3 +78,14 @@ export function reconcileAutomaticLayout(model,input,raw,reset=false){
   }
   return {...patch,...extra,supportLastValidSpansCsv:text};
 }
+
+// Preserve physical identities/properties for retained supports in an alternative.
+export function applyDesignLayout(model,input,positions,newProps){
+ const old=previous(model,input),byUid=new Map(old.map(s=>[s.uid,s])),used=new Set();
+ const next=positions.map(p=>{
+   if(p.uid!=null){const s=byUid.get(p.uid);if(!s||used.has(p.uid))throw Error('Unknown or repeated support identity.');used.add(p.uid);return {...s,x:p.chainageMm};}
+   return {uid:null,x:p.chainageMm,props:{...newProps}};
+ }).sort((a,b)=>a.x-b.x);
+ if(!validPositions(next.map(s=>s.x),model.endMm))throw Error('Invalid design support chainages.');
+ return emit(next,input);
+}
