@@ -24,18 +24,15 @@ import { persistEngineeringSession, restoreSessionOnBoot } from './storage/sessi
 import { updateUiScope } from './uiScopePatch.js';
 import { bindDelegatedCopyButtons } from './utils/copyHelper.js';
 import { applyValveCanvasPolicy } from './valveCanvasPolicy.js';
-
 const requestRender=createRenderScheduler(render);
 const DATA_ROOT = '..';
 const DB_INDEX_URL = './data/db-index.json';
-
 const disabledModules = new Set(DISABLED_MODULES);
 const initialSettings = loadSettings();
 applyTheme(initialSettings.theme);
 
 let loadToken = 0;
 let pipeSpecState = createInitialPipeSpecState({ filters: { component: 'VALVE', subtype: 'GATE', endType: 'FLANGED', facing: 'RF', classRating: '150' } });
-
 const state = {
   modules: MODULES,
   activeModule: 'PipeSpec DB',
@@ -51,7 +48,6 @@ const state = {
   sectionDesigner: createInitialSectionDesignerState('default'),
   network3d: { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '' },
 };
-
 function applyPrefsSnapshot(next, spanBase = state.spanInput) {
   applyTheme(next.theme);
   state.settings = next;
