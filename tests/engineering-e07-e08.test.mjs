@@ -165,3 +165,35 @@ test('S04 C4 incomplete pressure draft remains editable without duplicate execut
  assert.equal(resolveRackLineInput(q.sectionDesigner).settings.pressureSurfaces.length,1);
  const c=applyRackPhysicalEditorPatch(q,id,{pressureSurfaces:[],framePressureMPa:null});assert.equal(resolveRackLineInput(c.sectionDesigner).settings.pressureSurfaces.length,0);assert.equal(rackPhysicalEditorView({...state,sectionDesigner:c.sectionDesigner}).framePressureMPa,undefined);
 });
+
+import {setRackCatalogAuthority,liveCatalogMember} from '../src/engine/project/catalogAuthority.js';
+import {engineeringSnapshot,restoreEngineeringSnapshot} from '../pipetools/js/storage/engineeringSession.js';
+const s05Id='PIPE|NPS4|SCH40',s05Row=rate=>({id:s05Id,componentType:'PIPE',odMm:114.3,wallMm:6.02,weightKgPerM:{value:rate,basis:'SOURCE_VALUE'},source:'Prescribed benchmark revision '+rate});
+function s05State(){
+ const state=ownerState(),line=state.sectionDesigner.lines[0],route=line.physicalRoute;
+ route.geometry.segments[0].meta={...route.geometry.segments[0].meta,catalogRowId:s05Id,massKg:20,massBasis:'SOURCE_VALUE',massSource:'Captured revision',fluidDensityKgM3:0};
+ route.settings={...route.settings,accelerationMmS2:[0,0,-10000],nodeOverrides:{},componentRows:[s05Row(10)],catalogAuthority:'FROZEN'};
+ return {state,line,route};
+}
+test('S05 C1 current source mass changes physical reaction, not captured mass',()=>{
+ const {state,line,route}=s05State(),frozen=solveRackProjectKernel(state.sectionDesigner,{componentRows:[s05Row(15)]});near(frozen.results.frameResults[line.id].results.nodeResults.A.reaction[2],200,'frozen 20 kg');
+ line.physicalRoute=setRackCatalogAuthority(route,'LIVE');const a={componentRows:[s05Row(15)]},rack=solveRackProjectKernel(state.sectionDesigner,a),linked=solveLinkedRackStatic(state.sectionDesigner,'BASE',a);
+ near(rack.results.frameResults[line.id].results.nodeResults.A.reaction[2],300,'live 30 kg');near(linked.frame.results.nodeResults.A.reaction[2],300,'linked 30 kg');near(rack.results.frameResults[line.id].results.nodeResults.A.reaction[4],-300000,'gravity moment');
+ assert.equal(route.geometry.segments[0].meta.massKg,20);assert.equal(line.physicalRoute.settings.componentRows,undefined);
+});
+test('S05 C2 absent or ambiguous live row never masquerades as captured mass',()=>{
+ const {state,line,route}=s05State();line.physicalRoute=setRackCatalogAuthority(route,'LIVE');
+ for(const rows of [[],[s05Row(15),s05Row(18)]]){const r=solveRackProjectKernel(state.sectionDesigner,{componentRows:rows}).results.frameResults[line.id];assert.ok(r.warnings.some(w=>/missing or ambiguous/.test(w)));assert.notEqual(r.results.totalMassKg,20);}
+});
+test('S05 C3 named case cannot restore stale catalog in live physical line',()=>{
+ const {state,line,route}=s05State();line.physicalRoute=setRackCatalogAuthority(route,'LIVE');state.sectionDesigner.globalSettings.rackCases=[{id:'OPE',settings:{componentRows:[s05Row(10)],catalogAuthority:'FROZEN'}}];const s=resolveRackLineInput(state.sectionDesigner,{componentRows:[s05Row(15)]},'OPE');assert.equal(s.settings.catalogAuthority,'LIVE');assert.equal(s.settings.componentRows[0].weightKgPerM.value,15);
+ near(solveLinkedRackStatic(state.sectionDesigner,'OPE',{componentRows:[s05Row(15)]}).frame.results.nodeResults.A.reaction[2],300,'named case live mass');
+});
+test('S05 G1 explicit zero user mass remains and old source owner claim is removed',()=>{
+ const {route}=s05State(),s=route.geometry.segments[0];const user={...s,meta:{...s.meta,massKg:0,massBasis:'USER_OVERRIDE',massOwnerSpec:{catalogRowId:s05Id,massKg:20,massBasis:'ENRICHED_SOURCE'}}};const m=liveCatalogMember(user,{catalogAuthority:'LIVE'});assert.equal(m.meta.massKg,0);assert.equal(m.meta.massOwnerSpec.massKg,undefined);assert.equal(user.meta.massOwnerSpec.massKg,20);
+});
+test('S05 G2 refrozen rows survive save/reopen, never revive old mass',()=>{
+ const {state,line,route}=s05State(),rows=[s05Row(15)];line.physicalRoute=setRackCatalogAuthority(setRackCatalogAuthority(route,'LIVE'),'FROZEN',rows);rows[0].weightKgPerM.value=100;
+ const snap=JSON.parse(JSON.stringify(engineeringSnapshot(state))),restored={sectionDesigner:createInitialSectionDesignerState(),network3d:{}};restoreEngineeringSnapshot(restored,snap);const physical=restored.sectionDesigner.lines[0].physicalRoute;assert.equal(physical.settings.catalogAuthority,'FROZEN');assert.equal(physical.settings.componentRows[0].weightKgPerM.value,15);assert.equal(physical.geometry.segments[0].meta.catalogRowId,s05Id);assert.equal(physical.geometry.segments[0].meta.massKg,undefined);
+ near(solveRackProjectKernel(restored.sectionDesigner,{componentRows:[s05Row(100)]}).results.frameResults[line.id].results.nodeResults.A.reaction[2],300,'refrozen 30 kg');
+});

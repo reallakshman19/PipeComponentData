@@ -10,11 +10,11 @@
 | Reviewed production HEAD | a7fa7615f20a1ae6ce3431ca1beead34841f2603 |
 | Main at reconciliation | 9422355d947ee552fdc33111f974080c7bbb8a39 |
 | PR status | OPEN DRAFT, unmerged |
-| Current HEAD | S04B direct owner editing successor; exact SHA in Git history |
-| Current stage | S01–S04 corrective continuation: engineering input, case and physical-load ownership |
+| Current HEAD | S05A catalog authority; exact SHA in Git history |
+| Current stage | S05 — catalog authority and input lifecycle |
 | Last completed stage | S01/S03 245/245 native, S02 source implementation; S02 native 248/250 |
 | Engineering status | Shared physical compiler and direct rack-owned editor implemented; common static case policy, pressure recovery, explicit unknown mass presentation |
-| Validation status | 9c516ca PR native engineering 257/257, inherited 300-line rule failed app.js 305 lines (4 assertions); extracted action factory to restore modularity. Browser follow-up pending. |
+| Validation status | 1dba662 both native 257/257; Windows PR 48/48 + 6 disclosures; push timed out after 4/48. S05A native/browser pending. |
 | Current limitation | Separate independent reviewer acceptance not received. Captured legacy moment display/clear and wholesale common-map removal confirmed at source functions; full UI reproduction for wholesale deletion not run. 10k branched local values pass; absolute global moment residual assertion failed. No shell/code compliance or exact solid/swept claim. |
 | Exact next action | Reconcile exact-head native/browser logs; actual-input creation/editing across four workspaces; independent physical benchmarks. No merge. |
 
@@ -586,3 +586,6 @@ S04B native PR 257/257 passed, including all seven new S04A/B assertions and rep
 
 ### S04 modularity correction — action extraction reconciliation
 The intermediate 1bfbe298 extraction contained shifted string offsets, producing invalid syntax. Restored the exact 9c516ca action body in its dedicated factory and replaced only that method in app.js before renaming the import. Both changed modules parsed in isolated JS; the real factory applied zero pressure to the rack owner, persisted once and rendered once. app.js 299 lines. No numerical assertions or CI limits changed. Exact successor CI to be reconciled. No merge.
+
+### S05A — physical catalog authority
+ISS-S09: captured rack row array could continue supplying stale source mass after new catalog selection. Explicit live/frozen ownership, common live named-case rows, source mass invalidation before mesh, frozen snapshot immutability and source refresh cache invalidation. Five numerical/lifecycle assertions added. S05B UI/acquisition integration and identity clearing next. No merge.

@@ -1,3 +1,4 @@
+import {applyCatalogAuthority} from '../project/catalogAuthority.js';
 import {compilePhysicalGeometry,networkFrameSettings} from '../project/physicalInputCompiler.js';
 // One actual physical route per rack line, expressed in global XYZ mm.
  // Clone plain engineering records without altering explicit zero or unknown values.
@@ -7,6 +8,7 @@ export function captureRackPhysicalRoute(input,caseId){
  if(caseId&&input.caseSpec?.cases?.some(c=>c.id===caseId)&&input.staticCaseId!==caseId)
   throw Error('Selected case must be resolved before capture.');
  if(Array.isArray(input.componentRows))settings.componentRows=clone(input.componentRows);
+ if(Array.isArray(settings.componentRows))settings.catalogAuthority='FROZEN';
  return {schema:'rack-physical-route/v1',sourceCaseId:caseId??input.staticCaseId??'BASE',geometry,settings};
 }
 export function physicalRackRoute(line){
@@ -24,8 +26,8 @@ export function rackPhysicalLineSettings(line,base={}){
  const physical=line?.physicalRoute;
  if(physical?.schema!=='rack-physical-route/v1')return base;
  const raw=clone(physical.settings??{});
- if(!physical.editorInputs)return {...base,...raw};
+ if(!physical.editorInputs)return applyCatalogAuthority({...base,...raw},base.componentRows);
  // Keep raw support/pressure drafts in the owner, resolve only for execution.
  const resolved=networkFrameSettings({frameSettings:raw,arcMaxAngleDeg:raw.arcMaxAngleDeg,contacts:raw.contacts,pressureSurfaces:raw.pressureSurfaces,framePressureMPa:raw.pressureMPa},physical.geometry);
- return {...base,...resolved};
+ return applyCatalogAuthority({...base,...resolved},base.componentRows);
 }

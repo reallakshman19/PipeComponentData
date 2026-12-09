@@ -1,3 +1,4 @@
+import {liveCatalogMember} from '../project/catalogAuthority.js';
 import {projectPhysicalSections} from './physicalResultProjection.js';
 import { applyMemberCatalogSection } from '../props/catalogSection.js';
 import {resolveOwnedMasses} from './componentMassOwnership.js';
@@ -41,7 +42,7 @@ export function prepareComponentMesh(geometry,settings={}){
  const makeMember=id=>reserve(id,ids);
  const addMass=(id,m)=>{const n=byId.get(id);n.meta={...n.meta,componentPointMasses:[...(n.meta?.componentPointMasses??[]),m]};};
  const originals=(geometry.segments??[]).map(source=>{
-  const member={...source,type:String(source.type??'PIPE').toUpperCase()},interval=member.meta?.sourceInterval;
+  const member=liveCatalogMember({...source,type:String(source.type??'PIPE').toUpperCase()},settings),interval=member.meta?.sourceInterval;
   const resolved=applyMemberCatalogSection(interval&&member.meta?.useCatalogSection===true?parentMember(member):member,settings.componentRows??[]);
   const parent=interval&&member.meta?.useCatalogSection===true?{...resolved.member,meta:{...resolved.member.meta,sourceSection:sectionBasis(resolved.member)}}:resolved.member;
   const sectioned=interval&&member.meta?.useCatalogSection===true?sliceSection(parent,...interval):parent;

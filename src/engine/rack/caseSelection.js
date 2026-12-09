@@ -1,14 +1,16 @@
+import {applyCatalogAuthority,isLiveCatalog} from '../project/catalogAuthority.js';
 import {rackPhysicalLineSettings} from './physicalRoute.js';
 import {GRAVITY_MM_S2} from '../units.js';
 import {mergeCaseInputs,applyStaticCasePolicy} from '../frame/caseExecution.js';
 const defined=o=>Object.fromEntries(Object.entries(o??{}).filter(([,v])=>v!=null&&v!==''));
 export function rackBaseSettings(global={},assets={}){
- return {accelerationMmS2:global.accelerationMmS2??[0,0,-GRAVITY_MM_S2],componentRows:assets.componentRows??assets.pipeRows??[],...defined(global.frameSettings)};
+ return {accelerationMmS2:global.accelerationMmS2??[0,0,-GRAVITY_MM_S2],...defined(global.frameSettings),componentRows:assets.componentRows??global.frameSettings?.componentRows??assets.pipeRows??[]};
 }
 export function rackLineCaseSettings(base,c,lineId){
  const local=c?.lineOverrides?.[lineId]??{};
  const merged=c?mergeCaseInputs(mergeCaseInputs(base,c),local):mergeCaseInputs(base,{});
- return applyStaticCasePolicy(merged,{category:local.category??c?.category??'OPERATING'});
+ const effective=isLiveCatalog(base)?applyCatalogAuthority({...merged,catalogAuthority:'LIVE'},base.componentRows):merged;
+ return applyStaticCasePolicy(effective,{category:local.category??c?.category??'OPERATING'});
 }
 // A rack case owns both its physical inputs and its stress-category metadata.
 // Local line overrides take precedence, without replacing unrelated settings.
