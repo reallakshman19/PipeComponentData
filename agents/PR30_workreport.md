@@ -1,4 +1,4 @@
-# Non-FEA network reconstruction — Stage 1
+# Non-FEA network reconstruction — Stage 8 / final linear-static scope
 ## 0. PR Mission Control
 | Field | Value |
 |---|---|
@@ -7,32 +7,41 @@
 | PR | 30 |
 | Branch | feat/non-fea-network-reconstruction |
 | Base | 5cb45b05d069c20254480c3d189f69eaf96468df |
-| Current HEAD | 183c7f354f1f100469c68d621934a2f4088f0c6d; followed by this atomic update |
+| Current HEAD | 40360ff6710278ef1202814a3f89cb1253129ae0 + closure-report / browser-test successor |
 | PR status | Draft open |
-| Current / last completed stage | Stage 3 / Stage 2 |
-| Engineering | IMPLEMENTED — core only |
-| Validation | targeted runtime benchmarks; CI pending |
-| Current limitation | Local Git network unavailable; connector route |
-| Exact next action | Integrate canonical project and four consumers; reconstruct Network UI |
+| Current / last completed stage | Stage 8 / Stage 7 |
+| Engineering | N01–N09 implemented; linear-static scope only |
+| Validation | Prior 359/359 native, 4/4 workflows, actual Windows browser PASS; N09 12/12 isolated families and 1281 assertions; final native/browser pending |
+| Current limitation | No nonlinear, dynamic or piping-code certification; numeric extrema/clearance estimates not certified bounds |
+| Exact next action | Read exact-head native and actual browser logs; close N09 if verified; no further feature work or merge without authorization |
 ### Handover in 60 seconds
-Current FEA is shared by rack and screening, not the owner-requested method. Build independent physical-component complementary-energy kernel. Preserve existing FEA and Pipe Span. Do not assume arbitrary network accuracy until verified. Highest risk: mechanisms and signed equilibrium. Existing agents/PR_PENDING_workreport.md belongs to Pipe Span; keep intact.
+N01–N09 implemented: shared selectable physical force/flexibility solver across Network, Section Designer, Simplified and linked rack. All automatic linear-static paths now use rooted or sparse physical force equilibrium; dense retained only as an explicit reference. Current N09 isolated benchmarks: six distributed-restraint configurations, two negative mechanism controls, serial-loop comparison and 100/500/1000 physical members (25/125/250 loops), 12/12 families and 1281 assertions. Native previous head 359/359 and real Chromium PASS; final exact-head CI pending. New browser test exercises actual partial-restraint JSON, background worker, export and extrema UI. Do not infer universal performance or certified code stress. Legacy FEA method/default retained, no nonlinear mechanics, no new task batch, no merge. Highest-risk remaining item: final native/browser verification of N09. Next: reconcile actual logs and close bounded linear-static work.
 ## 1. Mission and engineering intent
 One static non-FEA engine for Network, Section Designer, Simplified Analysis and linked rack. Force-based compatibility with physical members, explicit section properties and restraints, signed forces and displacement recovery. No hidden assumptions, mocks, extra gates, or advanced dynamics.
 ## 2. Mission status
 | Item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
-| N01 contract | Critical | IMPLEMENTED | 3 | explicit native project and common engine registry |
-| N02 core | Critical | IMPLEMENTED | 3 | independent complementary energy, targeted analytical tests |
-| N03–06 integration/UI | High | NOT_STARTED | 1 | planned |
+| N01 contract | Critical | VALIDATED | 3 | common registry and physical input contract |
+| N02 independent kernel | Critical | VALIDATED | 3 | native analytical regression |
+| N03 physical compiler | Critical | VALIDATED | 4 | canonical inputs and case tests |
+| N04 workstation | High | VALIDATED | 5 | actual Windows Chromium prior head |
+| N05 four consumers | Critical | VALIDATED | 5 | 96 signed and 8 motion comparisons |
+| N06 recovery | High | VALIDATED | 6 | 339/339 native |
+| N07/N08 sparse anchored / extrema | High | VALIDATED | 7 | 359/359 native; numerical extrema |
+| N09 general sparse | Critical | IMPLEMENTED | 8 | 12/12 isolated families; 1281 checks; native and partial-restraint browser pending |
+| Nonlinear / dynamic / code certification | Non-goal | DEFERRED | 8 | owner explicitly excludes nonlinear; no new development |
 ## 3. Engineering item register
 | ID | Type | Priority | Status | Summary | Current PR? |
 |---|---|---|---|---|---|
-| ISS-001 | defect | Critical | ACCEPTED | FEA default and screening dependency | yes |
-| ISS-002 | defect | High | ACCEPTED | duplicated editors | later |
-| RISK-001 | risk | Critical | INVESTIGATING | singular compatibility/mechanism | yes |
-| RISK-002 | risk | High | INVESTIGATING | force scaling, signed recovery | yes |
+| ISS-001 | defect | Critical | IMPLEMENTED | Separate selectable non-FEA path; legacy default intentionally retained | yes |
+| ISS-002 | defect | High | IMPLEMENTED | shared selectable static workflow and project handoff | yes |
+| RISK-001 | risk | Critical | VALIDATED | rank-deficient and nonunique support systems detected | yes |
+| RISK-002 | risk | High | VALIDATED | signed recovery and 100/500/1000 sparse benchmarks | yes |
 | DEC-001 | decision | High | ACCEPTED | preserve legacy FEA separately | yes |
-| QST-001 | question | High | INVESTIGATING | fitting/pressure/contact integration | yes |
+| QST-001 | question | High | DEFERRED | local fitting/code stress and nonlinear contact outside final scope | no |
+| ISS-003 | defect | High | VALIDATED | Model tab pointer interception corrected, actual Chromium PASS | yes |
+| DEC-002 | decision | Critical | ACCEPTED | N09 final linear-static scope; no nonlinear development | yes |
+| RISK-003 | risk | High | ACCEPTED | loop-heavy scale shown on serial diamonds, not universal fill or browser throughput | yes |
 Source: ui.js 64–74 FEA default; gc3d.js 148 and rackProject.js 94–95 invoke frame; solveSpatialFrame.js 189 meshes. Build explicit input contract, equilibrium/nullspace, complementary energy, analytical falsifiers, then adapter/UI migration. Ordinary tests, advisory diagnostics; no new gates.
 
 Stage 2: PR #30 created and scoped pending report moved here; unrelated inherited report preserved.
@@ -77,3 +86,5 @@ Prior exact 3b69fa4: native 339/339, 4/4 workflows, actual Windows NON_FEA_WORKS
 ## Stage 8 — N09 final linear-static scope
 Owner explicitly excluded nonlinear mechanics; no N10 development. Preceding exact 5bd380b: 4/4 workflows, native 359/359, actual Windows NON_FEA_WORKSTATION PASS. General force basis selects six independent actual support wrench directions per connected component, computes support reactions by six-dimensional rigid-body balance, and recovers the physical rigid-body motion from support compatibility. Cycle virtual cuts stop at common ancestor (no spurious root resultant); same sparse complementary factorization. Dense retained only as explicitly selected reference; no default dense fallback. Isolated N09 12/12 test families, 1281 assertions, no failures. N09_SCALE {"members":100,"loops":25,"ms":181,"tipMm":4.385618083164123,"referenceMm":4.38561808316412,"algorithm":"SPARSE_GENERAL_FORCE_METHOD","rank":456,"redundants":150,"physicalMembers":100,"equilibriumResidualScaledN":0,"relativeEquilibriumResidual":0,"compatibilityResidualScaledMm":8.881784197001252e-16,"relativeTolerance":1e-10,"quadrature":"GAUSS_16","lengthScaleMm":707.1067811865476,"flexibilityNonzeros":450,"factorNonzeros":300,"minScaledPivot":0.25112331502745855,"rootAnchors":0,"physicalSupportBasis":"DISTRIBUTED_SIX_WRENCH_DIRECTIONS"} | N09_SCALE {"members":500,"loops":125,"ms":1043,"tipMm":21.928090415820613,"referenceMm":21.928090415820602,"algorithm":"SPARSE_GENERAL_FORCE_METHOD","rank":2256,"redundants":750,"physicalMembers":500,"equilibriumResidualScaledN":0,"relativeEquilibriumResidual":0,"compatibilityResidualScaledMm":3.552713678800501e-15,"relativeTolerance":1e-10,"quadrature":"GAUSS_16","lengthScaleMm":707.1067811865476,"flexibilityNonzeros":2250,"factorNonzeros":1500,"minScaledPivot":0.25112331502745855,"rootAnchors":0,"physicalSupportBasis":"DISTRIBUTED_SIX_WRENCH_DIRECTIONS"} | N09_SCALE {"members":1000,"loops":250,"ms":2095,"tipMm":43.85618083164124,"referenceMm":43.856180831641204,"algorithm":"SPARSE_GENERAL_FORCE_METHOD","rank":4506,"redundants":1500,"physicalMembers":1000,"equilibriumResidualScaledN":0,"relativeEquilibriumResidual":0,"compatibilityResidualScaledMm":7.105427357601002e-15,"relativeTolerance":1e-10,"quadrature":"GAUSS_16","lengthScaleMm":707.1067811865476,"flexibilityNonzeros":4500,"factorNonzeros":3000,"minScaledPivot":0.25112331502745855,"rootAnchors":0,"physicalSupportBasis":"DISTRIBUTED_SIX_WRENCH_DIRECTIONS"}
 Scope closure after exact native CI/browser evidence; no merge authorized. Linear-static nominal screening only, no nonlinear/dynamic/code certification. Existing method selection preserved.
+
+Closure reconciliation: exact previous 5bd380b native 359/359, all 4 workflows and actual NON_FEA_WORKSTATION PASS. Added N09 browser negative/positive partial-restraint geometry and actual export, not executed yet. Only verification remains for agreed bounded scope; no additional engineering feature packages. Existing FEA default not changed; application method selector explicit. No merge.
