@@ -24,9 +24,10 @@ export function renderRouteView(geom,res,allowPsi,n3={}){
  const uMap=new Map(nodes.flatMap(n=>{const d=r.nodeResults?.[n.id]?.displacement;if(!n3.showDeformed||!d?.slice(0,3).every(finite)||d.length<3)return [];return [[n.id,projectView([n.x+d[0]*scale,n.y+d[1]*scale,n.z+d[2]*scale],view)]];}));
  const physical=new Map(segments.flatMap(s=>{const a=byId.get(s.startNodeId),b=byId.get(s.endNodeId);return a&&b?[[s.id,physicalPath(s,a,b).map(v=>projectView(v,view))]]:[];}));
  const displaced=new Map(n3.showDeformed?segments.map(s=>[s.id,displacedPath(s,res,scale,Number.isInteger(n3.deformationSamples)&&n3.deformationSamples>0?Math.min(64,n3.deformationSamples):8).map(v=>projectView(v,view))]):[]);
- const bounds=[...pts,...uMap.values(),...[...physical.values(),...displaced.values()].flat()],xs=bounds.map(v=>v[0]),ys=bounds.map(v=>v[1]);
- const width=Math.max(1500,Math.max(...xs)-Math.min(...xs)),height=Math.max(1500,Math.max(...ys)-Math.min(...ys)),u=Math.max(60,width*.015);
- const vb=`${Math.min(...xs)-width*.14} ${Math.min(...ys)-height*.18} ${width*1.28} ${height*1.36}`;
+ const bounds=[...pts,...uMap.values(),...[...physical.values(),...displaced.values()].flat()];
+ let xmin=Infinity,ymin=Infinity,xmax=-Infinity,ymax=-Infinity;for(const [x,y] of bounds){if(!finite(x)||!finite(y))continue;xmin=Math.min(xmin,x);xmax=Math.max(xmax,x);ymin=Math.min(ymin,y);ymax=Math.max(ymax,y);}
+ const width=Math.max(1500,xmax-xmin),height=Math.max(1500,ymax-ymin),u=Math.max(60,width*.015);
+ const vb=`${xmin-width*.14} ${ymin-height*.18} ${width*1.28} ${height*1.36}`;
  const allow=allowPsi*.006894757293168,components=r.componentResults??r.elementResults??r.memberResults??{},legs=Object.fromEntries((r.legResults??[]).map(l=>[l.segmentId,l]));
  const selectedMember=n3.selectedComponentId,selectedNode=n3.selectedBoundaryNodeId;
  const lines=segments.map(s=>{
@@ -49,11 +50,11 @@ export function bindRouteView(host,n3,geometry,actions){
  host.querySelector('[data-route-deformed]')?.addEventListener('change',e=>patch({showDeformed:e.target.checked}));
  host.querySelector('[data-route-deform-scale]')?.addEventListener('change',e=>{const v=Number(e.target.value);if(e.target.value!==''&&finite(v)&&v>=0)patch({deformationScale:v});});
  host.querySelector('[data-route-samples]')?.addEventListener('change',e=>{const v=Number(e.target.value);if(Number.isInteger(v)&&v>=1&&v<=64)patch({deformationSamples:v});});
- host.querySelectorAll('[data-route-member-hit]').forEach(el=>el.addEventListener('click',()=>patch({selectedComponentId:el.dataset.routeMemberHit})));
+ host.querySelector('#n3d-svg')?.addEventListener('click',e=>{const el=e.target.closest?.('[data-route-member-hit]');if(el)patch({selectedComponentId:el.dataset.routeMemberHit});});
  const svg=host.querySelector('#n3d-svg'),view=n3.routeView??'ISO';
  if(!svg)return;
  const editable=n3.sourceMode==='editableRoute'&&view!=='ISO';
- if(!editable){svg.querySelectorAll('[data-route-node-hit]').forEach(el=>el.addEventListener('click',()=>patch({selectedBoundaryNodeId:el.dataset.routeNodeHit})));return;}
+ if(!editable){svg.addEventListener('click',e=>{const el=e.target.closest?.('[data-route-node-hit]');if(el)patch({selectedBoundaryNodeId:el.dataset.routeNodeHit});});return;}
  let drag=null;
  const pos=e=>{const m=svg.getScreenCTM();return m?new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse()):null;};
  svg.addEventListener('pointerdown',e=>{

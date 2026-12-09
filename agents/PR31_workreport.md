@@ -7,12 +7,12 @@
 | PR | #31 (draft) |
 | Branch | feat/ued-r02-common-engineering |
 | Base commit | 6e9de9e3e7330028288466fd85c1d2057c077a03 |
-| Current HEAD | 0b662e5 tested engineering revision + whitespace-only app correction |
+| Current HEAD | 3ca0c02 + R02-D active-render candidate |
 | PR status | IN_PROGRESS |
-| Current stage | 6 — R02-C2 execution coordination |
-| Last completed stage | 5 — C1 validated, B2 browser validated |
+| Current stage | 7 — R02-D workstation rendering |
+| Last completed stage | 6 — C2 validated matrix/lifecycle/consumer UI |
 | Engineering | Common member and bounded fitting resolution integrated; wider source expansion pending |
-| Validation | 0b662e5 actual 410/410 engineering, 232/232 DB, 105/109 foundation (4 app.js line-count assertions); browser matrix pending |
+| Validation | 3ca0c02 4/4 workflows, 410/410 engineering, 36/36 execution, 6/6 lifecycle, 3/3 consumer UI; E08 immediate cache test timeout corrected, D pending |
 | Current blocker | None for engineering progress; advisory: unrelated DB manifest regression on advanced Main |
 | Exact next action | Verify final native and actual 36-run/6 lifecycle/3 consumer UI Windows benchmark; then R02-D |
 ### Handover in 60 seconds
@@ -70,3 +70,5 @@ Stage 6 validation: exact Network-first 720cf0c native 409/409 engineering, 3 ne
 Stage 6 corrective follow-up: Main advanced to 36e210ae; former DB manifest failures resolved in 720cf0c actual CI 232/232 database. Native foundation uncovered B2 omission: explicit directional factor rejected for missing plane must mark FEA result PARTIAL, not CALCULATED; retained nominal equilibrium and warning, separate incompleteFitting flag (not mass or blocking). Four existing module-size assertions triggered by app.js >300; moved release orchestration into common module, app restored <=300. Actual first C2 browser B2 source passed; C1 check sampled old DOM before scheduled render, changed locator to wait for new method text. No numerical tolerances loosened; lifecycle signed reactions use numerical 1e-6 comparison instead of strict float identity. Final candidate rerun pending.
 
 Stage 6 latest native evidence: exact 0b662e57ffaf017d8f0c62b709048e4248fd8618, https://github.com/reallakshman19/PipeComponentData/actions/runs/48323841891/job/148373392738 ; 410/410 engineering and 232/232 database. Previously failing source-scoped fitting PARTIAL status now passed. Remaining four foundation assertions all identify app.js as 301 lines, despite fetched representation splitting to 300; remove four blank separator lines, no code or tests changed. Browser 36/6 matrix not yet verified. C2 implemented but integrated validation pending. No merge. Scheduler verifies exact production revision and current successor.
+
+Stage 7: 3ca0c02 exact C2 verified four workflows, native 232/232,109/109,26/26,380/380,410/410; actual Windows 36 execution cases, six lifecycle, three other consumer UI PASS; E08 diagnostic timed out because restart immediately reused completed small revision and test only awaited callback. Correct test for immediate cached return (no altered numerical assertions). C2 measured cold worker 676.8 ms vs 30.5 ms foreground 10 members/1 case; 1000/10 cases foreground 3197.5 ms, Auto worker 3966.5 ms, worker startup/transfer real overhead. D active sections only, paginated searchable component/node tree, result tables and editable route pages, view-only state/scroll/search/disclosure preservation, delegated SVG selection and iterative bounds. Full source geometry/engineering solve/export unchanged. 50-row configurable view default, 25/50/100/200 choices; no data truncation. Browser matrix and native tests follow; no performance claim until measured. No merge.
