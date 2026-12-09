@@ -19,8 +19,9 @@ function propertyIssues(p,name,sources){
  if(name==='basicAllowable'&&!text(p.codeEdition))issues.push('Basic allowable requires code edition');
  if(name==='expansion'&&!finite(p.referenceTemperatureF))issues.push('Expansion requires explicit reference temperature');
  if(p.wallRangeMm!=null&&(!Array.isArray(p.wallRangeMm)||p.wallRangeMm.length!==2||!p.wallRangeMm.every(finite)||p.wallRangeMm[0]<0||p.wallRangeMm[0]>p.wallRangeMm[1]))issues.push('Invalid wall range');
+ if(Object.hasOwn(p,'nominalDensityKgM3')){if(name!=='density'||!finite(p.nominalDensityKgM3)||p.nominalDensityKgM3<=0||p.points!=null)issues.push('Nominal reference density must be a positive density scalar, not a temperature curve');return issues;}
  const points=p.points;
- if(!Array.isArray(points)||points.length<2||!points.every((x,i)=>Array.isArray(x)&&x.length===2&&finite(x[0])&&validValue(name,x[1])&&(i===0||x[0]>points[i-1][0])))issues.push('Expected ordered [temperature °F, value or null] pairs with physically valid values');
+ if(!Array.isArray(points)||points.length<1||!points.every((x,i)=>Array.isArray(x)&&x.length===2&&finite(x[0])&&validValue(name,x[1])&&(i===0||x[0]>points[i-1][0])))issues.push('Expected ordered [temperature °F, value or null] pairs with physically valid values');
  return issues;
 }
 export function validateEngineeringData(data){
@@ -56,8 +57,8 @@ export function resolveSourceProperty(data,id,name,temperatureF,wallMm){
  const sources=new Map();for(const s of data.sources){if(!text(s?.id)||sources.has(s.id)||!text(s.title)||!text(s.edition)||!text(s.reference)||!['USER_AUTHORIZED','PUBLIC_SOURCE','REPOSITORY_UNRECONCILED'].includes(s.accessBasis))return null;sources.set(s.id,s);}
  if(propertyIssues(p,name,sources).length)return null;
  if(p.wallRangeMm&&(!finite(wallMm)||wallMm<p.wallRangeMm[0]||wallMm>p.wallRangeMm[1]))return null;
- const value=interpolateSourcePoints(p.points,temperatureF);if(value===null)return null;
- return {value,unit:p.unit,temperatureF,materialId:m.id,specification:m.specification,specificationEdition:m.specificationEdition,grade:m.grade,productForm:m.productForm,condition:m.condition,registryRevision:data.revision,source:{...sources.get(p.sourceId),locator:p.locator},basis:'DECLARED_EXACT_SOURCE',...(name==='expansion'?{referenceTemperatureF:p.referenceTemperatureF}:{}),...(name==='basicAllowable'?{codeEdition:p.codeEdition}:{})};
+ const nominal=Object.hasOwn(p,'nominalDensityKgM3'),value=nominal?p.nominalDensityKgM3:interpolateSourcePoints(p.points,temperatureF);if(value===null)return null;
+ return {value,unit:p.unit,temperatureF:nominal?null:temperatureF,materialId:m.id,specification:m.specification,specificationEdition:m.specificationEdition,grade:m.grade,productForm:m.productForm,condition:m.condition,registryRevision:data.revision,source:{...sources.get(p.sourceId),locator:p.locator},basis:nominal?'DECLARED_NOMINAL_DENSITY':'DECLARED_EXACT_SOURCE',...(p.valueBasis?{valueBasis:p.valueBasis}:{}),...(name==='expansion'?{referenceTemperatureF:p.referenceTemperatureF}:{}),...(name==='basicAllowable'?{codeEdition:p.codeEdition}:{})};
 }
 export function memberSourceProperty(seg,settings,name,t){
  const m=seg.meta??{},material=seg.material||settings.defaultMaterial,temperature=t??settings.caseOperateF??settings.tOperateOverrideF??m.tOperate??settings.tOperate;
