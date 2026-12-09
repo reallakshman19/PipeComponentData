@@ -23,7 +23,7 @@ async function exercise(page,width){
  }
  function compare(label,report,rate,x=1000,caseId='BASE'){
   const mass=rate*2,Rz=1000+mass*10,My=-2000000-mass*10000;
-  for(const w of report.workspaces){assert.equal(w.caseId,caseId);assert.ok(w.sourceKind==='AUTHORED_RACK_ROUTE'||w.sourceKind==='LINKED_RACK');const r=w.reactions.A1.reaction;near(r[0],-x,label+' '+w.workspace+' Fx');near(r[2],Rz,label+' '+w.workspace+' Fz');near(r[4],My,label+' '+w.workspace+' My');near(w.rows.find(r=>r.id==='MASS').values.appliedKg,mass,label+' mass');assert.equal(w.rows.find(r=>r.id==='EQUILIBRIUM').status,'PASS');}
+  for(const w of report.workspaces){assert.equal(w.caseId,caseId,label+' '+w.workspace+' selected case');assert.ok(w.sourceKind==='AUTHORED_RACK_ROUTE'||w.sourceKind==='LINKED_RACK');const r=w.reactions.A1.reaction;near(r[0],-x,label+' '+w.workspace+' Fx');near(r[2],Rz,label+' '+w.workspace+' Fz');near(r[4],My,label+' '+w.workspace+' My');near(w.rows.find(r=>r.id==='MASS').values.appliedKg,mass,label+' mass');assert.equal(w.rows.find(r=>r.id==='EQUILIBRIUM').status,'PASS');}
   const record={width,label,workspaces:report.workspaces.map(w=>({workspace:w.workspace,caseId:w.caseId,revision:w.revision,reaction:w.reactions.A1.reaction,massKg:w.rows.find(r=>r.id==='MASS').values.appliedKg,catalog:w.rows.find(r=>r.id==='CATALOG').values.authority})),status:'PASS'};evidence.push(record);console.log('S06B ACTUAL PROJECT '+JSON.stringify(record));
  }
  await page.goto('http://127.0.0.1:'+port+'/pipetools/index.html?fresh=1');await nav('3D Stress & Network');await change('#n3d-source','orthogonal3d');await change('#n3d-solver','spatial-frame-3d');await click('#n3d-copy-route','[data-route-node="A1"]');
@@ -54,7 +54,8 @@ async function exercise(page,width){
  await page.waitForFunction(()=>[...document.querySelectorAll('[data-rack-case-row]')].some(r=>r.textContent.includes('CASE1')));
  await nav('3D Stress & Network');await change('#n3d-rack-case','CASE1');await nav('2D Bundle Calc');await click('[data-bundle-nav="screening2d"]');await change('[data-scr-field="mode"]','RACK_LINKED_STATIC');await change('[data-scr-field="rackCaseId"]','CASE1');
  compare('named rack case across workspaces',await validation('named'),source.rate,0,'CASE1');
- await page.reload();await page.locator('[data-module="Reports"]').waitFor({state:'attached'});
+ // fresh=1 deliberately suppresses restoration. Reopen the normal production URL.
+ const reopen=new URL(page.url());reopen.searchParams.delete('fresh');await page.goto(reopen.href);await page.locator('[data-validation-summary]').waitFor({state:'attached',timeout:60000});
  compare('persisted route and case after reload',await validation('reopened'),source.rate,0,'CASE1');
  assert.deepEqual(errors,[]);
 }

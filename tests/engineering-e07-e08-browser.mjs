@@ -44,8 +44,8 @@ try{for(const viewport of [{width:1440,height:1000},{width:412,height:915}]){
   if(b.id==='B1'){
    await navigate(page,'3D Stress & Network');await page.locator('[data-static-pending="false"]').waitFor({timeout:60000});
    const boundary=page.locator('details[data-n3-section="boundaries"]');if(!await boundary.evaluate(n=>n.open))await boundary.locator('summary').click();
-   await boundary.locator('[data-n3-boundary-node]').selectOption('B');await page.waitForFunction(()=>document.querySelector('[data-n3-boundary-node]')?.value==='B'&&document.querySelector('[data-n3-boundary-case]')?.isConnected);
-   await boundary.locator('[data-n3-boundary-case]').selectOption('BENCH');await page.waitForFunction(()=>document.querySelector('[data-n3-boundary-node]')?.value==='B'&&document.querySelector('[data-n3-boundary-case]')?.value==='BENCH'&&document.querySelector('[data-n3-load="x"]')?.value==='1000',null,{timeout:30000});
+   const oldNode=await boundary.locator('[data-n3-boundary-node]').elementHandle();await boundary.locator('[data-n3-boundary-node]').selectOption('B');await page.waitForFunction(n=>!n.isConnected,oldNode,{timeout:30000});await oldNode.dispose();await page.waitForFunction(()=>document.querySelector('[data-n3-boundary-node]')?.value==='B');
+   const oldCase=await boundary.locator('[data-n3-boundary-case]').elementHandle();await boundary.locator('[data-n3-boundary-case]').selectOption('BENCH');await page.waitForFunction(n=>!n.isConnected,oldCase,{timeout:30000});await oldCase.dispose();await page.waitForFunction(()=>document.querySelector('[data-n3-boundary-node]')?.value==='B'&&document.querySelector('[data-n3-boundary-case]')?.value==='BENCH'&&document.querySelector('[data-n3-load="x"]')?.value==='1000',null,{timeout:30000});
    const x=boundary.locator('[data-n3-load="x"]');assert.equal(await x.inputValue(),'1000');
    const panel=page.locator('details[data-record-workspace="NETWORK_3D"]');if(!await panel.evaluate(n=>n.open))await panel.locator('summary').click();
    const revision=Number(await panel.getAttribute('data-record-revision'));assert.ok(await panel.evaluate(n=>n.open));
