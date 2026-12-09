@@ -18,7 +18,7 @@ export const newPhysicalUid=prefix=>prefix+'-'+globalThis.crypto.randomUUID();
 export const identityNotice=repairs=>repairs.length?'Duplicate or invalid physical identities repaired; verify external references to renamed records.':'';
 export function normalizeProjectIdentities(input){
  const out={...input},notices=[];
- for(const [field,prefix] of [['sectionOverrides','section'],['componentLoads','component']]){
+ for(const [field,prefix] of [['sectionOverrides','section'],['componentLoads','component'],['distributedLoads','distributed']]){
    if(!Array.isArray(out[field]))continue;
    const result=normalizeIdentities(out[field],prefix);
    out[field]=result.rows;if(result.repairs.length)notices.push(identityNotice(result.repairs));
