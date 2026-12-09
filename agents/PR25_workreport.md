@@ -8,12 +8,12 @@
 | Branch | fix/pipe-span-ir-c01 |
 | Base | 9422355d947ee552fdc33111f974080c7bbb8a39 |
 | Previous production HEAD | 96ebdaaa1a1e383ecc400f120a03ee0ab4c46aa0 (report-only rename follows) |
-| Stage | 5 — PS-E01 engineering enhancement |
-| Last completed | PS-C04 final native closure (918d3cc) |
+| Stage | 6 — PS-E02 design optimization |
+| Last completed | PS-E01 native closure, 256adce2 |
 | Engineering | IMPLEMENTED for scoped changes; EI applicability still needs reconciliation |
 | Validation | 38459332: 4/4 workflows, 8/8 jobs, 132/132 tests, 75/75 native D-drive interactions. Source correction candidate: 25/25 direct numerical tests; final CI pending |
 | Current limitation | No authenticated full EI/QMS source; no independent live application replay |
-| Exact next action | Implement E01–E04; test physical ownership, taper extremes and compression screen |
+| Exact next action | Implement finite candidate support design, governing station overlay, rack study transfer, batch sizing |
 ### Handover in 60 seconds
 Owner authorized correction after Stage 2. Four production/test commits; no static/modal kernel replacement; no merge. Direct module validation passed six critical and five general falsifiers. Final test/trace commit awaits native CI. Do not equate local effective gravity-plane zones to proven EI applicability or global bending mode to full 3D frequency. Highest risk: unverified lateral restraints and source applicability; full browser validation outstanding.
 ## 1. Mission and engineering intent
@@ -76,3 +76,13 @@ Owner authorized enhancements. Prior closure 918d3cc: 4 workflows, 8 jobs, 157 t
 Independent discriminators: 200x10 to 100x5 taper at 5 m/s inlet small-end LOF 159.856105886 vs 8-cell midpoint 122.863465; 6m pinned Euler example N=2564984.492, Pcr=1414223.514; 300kg beam f1=14.3419565 Hz, applied force must retain mass/frequency, attached weight doubles mass -> 10.1413Hz. Uniform geometry split and point force controls. Retain beam kernel. Staged implementation, at least 20 native numerical cases plus browser. Alternative full nonlinear solver rejected as outside scope. No mocks, no new gate, no merge.
 ### PS-E01 implementation
 Core 5b56426 and workstation b6ca97c implement E01–E04. Taper stress critical station roots from solved moment polynomial and varying section modulus; sampled FIT endpoints/interior/class and OD boundaries, not local turbulence prediction. Two-plane pin-pin Euler advisory min EI/max compression; lateral declarations explicit, unbracketed/unknown no fictitious length. Region force/mass ownership and case selection persisted, external force contributes zero inertia, draft regions warn and are omitted. Added 22 native numerical tests and real UI interaction/export/reopen test; exact-head replay pending. No merge.
+
+## Stage 6 — PS-E01 exact-head closure and PS-E02 intent
+256adce2: all four workflows success (48210467173, 48210467198, 48210467176, 48210467209). 179/179 native engineering tests, actual D-drive Chromium 75/75 prior tab interactions plus ENHANCEMENT_BROWSER_PROOF: taper LOF 159.856105886, station 6000, external mass 253.063142 kg unchanged by 400N; attached mass 293.837862 kg; case isolation and reopen. No merge.
+Owner authorized PS-E02. Preserve current linear kernels; finite explicit candidate search, all three gravity cases per candidate, no claim of global optimum. No automatic modification of model; selected patch uses existing undoable support history. Preserve locked and special-property supports, respect declared prohibited intervals and minimum separation; unknown metrics remain partial. Add governing marker to existing drawing (no second physical SVG) and correct taper stress plotting. Bidirectional rack transfer is a line-owned study snapshot with case/UID/reaction data and source-staleness notice; no assumption that rack frame stations coincide with pipe supports. Batch sizing reuses existing single-pipe sizing for explicit NPS/schedule/service rows and three cases, not continuous-layout cloning. Worker migration remains E10; bounded candidate count and cooperative UI yield now. Minimum 10 arrangements x 3 cases, 3 critical + 2 general falsifiers. No mocks, no gates, no merge.
+| ID | Priority | Plan |
+|---|---|---|
+| IMP-021 | High | Finite support-layout search with locked/special supports and declared exclusion zones |
+| ISS-022 | High | Existing plot still uses midpoint Z on tapers: use actual stress recovery and governing markers |
+| IMP-023 | High | Line-owned rack study exchange and explicit temperature conversion/source snapshot |
+| IMP-024 | Medium | Multi-row three-case catalogue sizing |
