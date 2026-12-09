@@ -57,14 +57,14 @@ test('15 actual DXFs reproduce exact committed linework and bindings',()=>{
  assert.equal(lines,2827);assert.equal(slots,25);console.log('ORIGINAL_DXF',lines,'BOUND_SLOTS',slots);
 });
 test('every real forged fitting and lug valve maps to its own source family; unknown reducers remain explicit',()=>{
- let expanded=0,unknown=0,total=0;const counts={};
+ let expanded=0,unknown=0,total=0;const counts={},unmapped={};
  for(const family of catalog.families)for(const row of rows(family)){
   total++;const symbol=selectDxfSymbol(manifest,row);
   if(!symbol){
-   assert.ok(family.family==='SUPPORT'||family.family==='REDUCER'&&row.reducerType==='UNKNOWN'||['PADDLE_BLANK','PADDLE_SPACER','LATROLET'].includes(row.subtype)&&row.datasetVersion==='pipedata-db/2026.12.db-b1'||family.family==='VALVE'&&row.valveType==='BALL'&&row.endType==='BUTTWELD'&&row.datasetVersion==='pipedata-db/2026.12.db-b2b-ball'||family.family==='VALVE'&&row.valveType==='PRESSURE_SAFETY'&&row.datasetVersion==='pipedata-db/2026.12.db-b2b-psv',row.id);
-   if(family.family==='REDUCER')unknown++;
-   continue;
+   assert.ok(family.family==='SUPPORT'||family.family==='VALVE'&&row.valveType==='PRESSURE_SAFETY'&&row.datasetVersion==='pipedata-db/2026.12.db-b2b-psv',row.id);
+   unmapped[family.family]=(unmapped[family.family]||0)+1;continue;
   }
+  if(family.family==='REDUCER'&&row.reducerType==='UNKNOWN'){assert.equal(symbol.sourceCode,'FtbwReducerReference');assert.equal(symbol.referenceOnly,true);unknown++;}
   const spec=expansion.find(e=>e.code===symbol.sourceCode);
   if(spec){
    assert.equal(spec.endType,row.endType,row.id);
@@ -75,8 +75,8 @@ test('every real forged fitting and lug valve maps to its own source family; unk
   }
   counts[symbol.sourceCode]=(counts[symbol.sourceCode]||0)+1;
  }
- assert.equal(total,13022);assert.equal(expanded,485);assert.equal(unknown,6);assert.deepEqual(Object.keys(counts).sort(),manifest.symbols.map(s=>s.sourceCode).sort());
- for(const [code,expected] of Object.entries({Ftbw3:345,Ftbw4:311,Ftbw5:311,Ftbw11:63,Ftbw11Long:63,FswaReference:508,Fswa3:60,Ftsc9:24,Ftsc10:24,Ftsc11:24,Ftsc12:24,Ftsc13:24}))assert.equal(counts[code],expected,code);
+ assert.equal(total,13022);assert.equal(expanded,485);assert.equal(unknown,6);assert.deepEqual(unmapped,{VALVE:38,SUPPORT:2});assert.deepEqual(Object.keys(counts).sort(),manifest.symbols.map(s=>s.sourceCode).sort());
+ for(const [code,expected] of Object.entries({Ftbw3:345,Ftbw4:311,Ftbw5:311,Ftbw11:63,Ftbw11Long:63,FswaReference:508,Fswa3:60,Ftsc9:24,Ftsc10:24,Ftsc11:24,Ftsc12:24,Ftsc13:24,Blnu2Blank:110,Blnu2Spacer:110,Vlbw3:106,Wbol3:22,FtbwReducerReference:6}))assert.equal(counts[code],expected,code);
  for(const family of catalog.families)assert.equal(rows(family).filter(row=>selectDxfSymbol(manifest,row)).length,family.nativeDrawingRows,family.family+' generated native coverage');
  for(const family of catalog.families)assert.equal(rows(family).filter(row=>selectDxfSymbol(manifest,row)?.referenceOnly).length,family.referenceDrawingRows,family.family+' reference coverage');
  console.log('COVERAGE_REAL',JSON.stringify({total,expanded,unknown,counts}));
@@ -160,7 +160,7 @@ test('remaining fittings CF02: reference drawings never select a construction or
   if(row.subtype==='NIPPLE')assert.equal(row.weights.weightKg,undefined);
  }
 });
-test('remaining fittings CF03 and GF02: regenerate original sheets and verify independent source line coordinates',()=>{
+test('original reference and fitting CF03 and GF02: regenerate original sheets and verify independent source line coordinates',()=>{
  for(const spec of json(base+'fitting-source-specs.json')){
   const raw=spec.sources.map(p=>read('docs/Pipedata/Database/'+p+'.dxf'));
   const actual=read(base+'symbols/'+spec.code+'.svg'), regenerated=convertFittingSource(spec,raw);
@@ -176,4 +176,27 @@ test('remaining fittings CF03 and GF02: regenerate original sheets and verify in
   assert.equal(circles.length,source.length,spec.code+' circle count');
   for(let i=0;i<source.length;i++)for(const [a,b] of [[circles[i][0],source[i].cx],[circles[i][1],-source[i].cy],[circles[i][2],source[i].r]])assert.ok(Math.abs(a-b)<=.000006);
  }
+});
+
+test('R04 CF01 exact non-fitting source routes; no alternate construction is selected',()=>{
+ const catalogRows=catalog.families.flatMap(rows), expected={PADDLE_BLANK:'Blnu2Blank',PADDLE_SPACER:'Blnu2Spacer',LATROLET:'Wbol3'};
+ let n=0;
+ for(const row of catalogRows){
+  const code=expected[row.subtype]??(row.valveType==='BALL'&&row.endType==='BUTTWELD'?'Vlbw3':row.reducerType==='UNKNOWN'?'FtbwReducerReference':null);
+  if(!code)continue;n++;
+  const symbol=selectDxfSymbol(manifest,row);assert.equal(symbol?.sourceCode,code,row.id);assert.equal(symbol.referenceOnly,true);
+  const model=buildDimensionCalloutDiagnosticModel(row,symbol,[],{slotPopulation:{slots:[]}});
+  assert.equal(model.mappedFactCount,0,row.id);assert.ok(model.warnings.includes(symbol.referenceReason));
+  if(row.reducerType==='UNKNOWN')assert.ok(model.warnings.some(w=>w.includes('not specified')));
+ }
+ assert.equal(n,354);
+});
+test('R04 CF02 no missing PSV or support original drawing is replaced with an unrelated native symbol',()=>{
+ const catalogRows=catalog.families.flatMap(rows);
+ const absent=catalogRows.filter(r=>r.valveType==='PRESSURE_SAFETY'||r.componentFamily==='SUPPORT');
+ assert.equal(absent.length,40);
+ for(const r of absent)assert.equal(selectDxfSymbol(manifest,r),null,r.id);
+ const ball=catalogRows.find(r=>r.valveType==='BALL'&&r.endType==='BUTTWELD');
+ assert.equal(selectDxfSymbol(manifest,ball)?.sourceCode,'Vlbw3');
+ assert.notEqual(selectDxfSymbol(manifest,{...ball,endType:'FLANGED'})?.sourceCode,'Vlbw3');
 });

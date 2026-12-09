@@ -45,7 +45,7 @@ test('all actual fitting and valve records select compatible source connection',
  let checked=0,unmapped=0,ballBw=0,psv=0;
  for(const family of ['FITTING','VALVE'])for(const row of allRows(family)){
   const s=selectDxfSymbol(manifest,row);
-  if(row.datasetVersion==='pipedata-db/2026.12.db-b2b-ball'&&row.endType==='BUTTWELD'){assert.equal(s,null,row.id+' cannot borrow flanged drawing');ballBw++;continue;}
+  if(row.datasetVersion==='pipedata-db/2026.12.db-b2b-ball'&&row.endType==='BUTTWELD'){assert.equal(s?.sourceCode,'Vlbw3',row.id+' cannot borrow flanged drawing');assert.equal(s.referenceOnly,true);ballBw++;}
   if(row.datasetVersion==='pipedata-db/2026.12.db-b2b-psv'){assert.equal(s,null,row.id+' cannot borrow valve drawing');psv++;continue;}
   if(!s){unmapped++;continue;}
   const raw=String(row.endType||'').toUpperCase();const end=['BUTT_WELD','BUTTWELD'].includes(raw)?'BW':raw;
@@ -53,7 +53,7 @@ test('all actual fitting and valve records select compatible source connection',
   if(raw==='LUG')assert.notEqual(s.sourceCode,'Vlfl7',row.id);
   checked++;
  }
- assert.equal(unmapped,0);assert.equal(checked,6995);assert.equal(ballBw,106);assert.equal(psv,38);
+ assert.equal(unmapped,0);assert.equal(checked,7101);assert.equal(ballBw,106);assert.equal(psv,38);
  console.log('CONNECTION_REAL',checked,'UNEXPECTED_UNMAPPED',unmapped);
 });
 test('all mapped native binding documents validate and strict valve source values do not borrow aliases',()=>{

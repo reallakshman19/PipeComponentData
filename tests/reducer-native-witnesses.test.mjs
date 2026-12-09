@@ -71,7 +71,7 @@ test('all typed reducer records independently match exact large/small OD and H s
  let typed=0,small=0,missing=0,unknown=0;
  for(const r of rows){
   const code=selectDxfSymbol(manifest,r)?.sourceCode;
-  if(r.reducerType==='UNKNOWN'){assert.equal(code,undefined);unknown++;continue;}
+  if(r.reducerType==='UNKNOWN'){assert.equal(code,'FtbwReducerReference');assert.equal(selectDxfSymbol(manifest,r).referenceOnly,true);unknown++;continue;}
   assert.equal(code,r.reducerType==='CONCENTRIC'?'Ftbw9':'Ftbw10');typed++;
   for(const [label,key] of [['Large OD','largeEndOdMm'],['Small OD','smallEndOdMm'],['Overall length','overallLengthMm']]){
    const slot=binding[code][label];assert.equal(slot.strictValueKeys,true);assert.deepEqual(slot.preferredValueKeys,['dimensions.'+key]);

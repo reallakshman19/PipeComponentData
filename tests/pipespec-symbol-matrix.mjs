@@ -84,7 +84,16 @@ export async function runSymbolMatrix(browser,origin,out){
     if(missingExpected.length)failures.push(key+':missing mapped source slots');
     measurements.push({key,rowId:item.row.id,...r});
     const small=item.row.dimensions?.smallEndOdMm;
-    if(small?.value!=null&&(!r.smallOdEvidence?.text.includes(String(small.value)+' mm')||!r.smallOdEvidence?.title.includes('CSV row '+small.sourceRowNumber)))failures.push(key+':small OD source HUD mismatch');
+    if(small?.value!=null){
+     // Older imported facts store source location on the canonical row, not the leaf.
+     // Independently reconcile actual source and row, rather than expecting "CSV row undefined".
+     const source=small.source??item.row.source??item.row.provenance?.source;
+     const sourceRow=Object.hasOwn(small,'sourceRowNumber')?small.sourceRowNumber:item.row.sourceRowNumber??item.row.sourceRow??item.row.provenance?.sourceRowNumber??item.row.provenance?.sourceRow;
+     const shown=Math.round((small.value+Number.EPSILON*Math.sign(small.value))*1000)/1000;
+     const witness=(/\.csv$/i.test(source??'')?'CSV row ':'Source row ')+sourceRow;
+     if(sourceRow==null||!source||!r.smallOdEvidence?.text.includes(String(shown)+' mm')||!r.smallOdEvidence?.title.includes(source)||!r.smallOdEvidence?.title.includes(witness))failures.push(key+':small OD source HUD mismatch');
+     if(['FswaReference','FtbwReducerReference'].includes(item.code)&&r.smallOdEvidence?.tag!=='DB')failures.push(key+':reference drawing must keep small OD in DB');
+    }
     if(r.gasketEvidence){
      for(const name of ['landingIdMm','landingOdMm'])if(!r.gasketEvidence.labels.some(l=>l.path==='dimensions.'+name&&l.text.includes(String(item.row.dimensions[name].value))))failures.push(key+':gasket landing witness '+name);
      if(r.gasketEvidence.hiddenProfile)failures.push(key+':gasket profile hidden');

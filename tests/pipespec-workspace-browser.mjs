@@ -101,7 +101,7 @@ try{
   assert.ok((await label.textContent()).includes(value),path);
  }
  assert.ok((await page.locator('#inspector-body').textContent()).includes('RETURN_180_LR'));
- assert.ok((await page.locator('#db-health-chip').textContent()).includes('DXF 12628/13022'));
+ assert.ok((await page.locator('#db-health-chip').textContent()).includes('DXF 12982/13022'));
  const overlaps=await page.locator('#inspector-body .detail-row').evaluateAll(nodes=>nodes.slice(1).filter((n,i)=>n.getBoundingClientRect().top<nodes[i].getBoundingClientRect().bottom-1).length);
  assert.equal(overlaps,0,'inspector warning rows must not overlap');
  await search('SHORT RADIUS RETURN',311);
@@ -119,11 +119,16 @@ try{
  await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Ftsc13"]'));
  await search('BALL 2" FL RF 300#',1);
  await search('BALL 2" BW 300#',1);
+ await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Vlbw3"]'));
+ assert.ok((await page.locator('.source-svg-meta').first().textContent()).includes('reference drawing'));
  await search('PSV',38);
  await search('PSV 1x2 150#',1);
  await search('PADDLE BLANK',110);
+ await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Blnu2Blank"]'));
  await search('PADDLE SPACER',110);
+ await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Blnu2Spacer"]'));
  await search('LATROLET',22);
+ await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Wbol3"]'));
  await search('ELBOLET 6000#',7);
  await search('GATE 8" FL 300#',1);
  // Source-backed property paths agree across the real table, inspector, dock and native drawing.

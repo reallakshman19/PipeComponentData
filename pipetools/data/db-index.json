@@ -145,8 +145,8 @@
       "notes": [
         "Generated from 9 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
       ],
-      "nativeDrawingRows": 830,
-      "referenceDrawingRows": 0
+      "nativeDrawingRows": 936,
+      "referenceDrawingRows": 106
     },
     {
       "family": "FLANGE",
@@ -417,8 +417,8 @@
       "notes": [
         "Generated from 2 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
       ],
-      "nativeDrawingRows": 222,
-      "referenceDrawingRows": 0
+      "nativeDrawingRows": 442,
+      "referenceDrawingRows": 220
     },
     {
       "family": "SUPPORT",
@@ -521,8 +521,8 @@
       "notes": [
         "Generated from 4 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
       ],
-      "nativeDrawingRows": 3202,
-      "referenceDrawingRows": 0
+      "nativeDrawingRows": 3208,
+      "referenceDrawingRows": 6
     },
     {
       "family": "OLET",
@@ -585,8 +585,8 @@
       "notes": [
         "Generated from 5 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
       ],
-      "nativeDrawingRows": 147,
-      "referenceDrawingRows": 0
+      "nativeDrawingRows": 169,
+      "referenceDrawingRows": 22
     }
   ]
 }

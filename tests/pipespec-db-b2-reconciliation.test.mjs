@@ -46,7 +46,7 @@ test('GF01 full and compact source identity query parity, no wrong construction 
  for(const [q,n] of [['SQUARE HEAD PLUG',24],['THREADED PLUG',72],['BUSHING',48],['BALL',302],['BALL 2" FL RF 300#',1],['BALL 2" BW 300#',1]]){
   const a=applySearchToRows(q,rows).rows,b=applySearchToRows(q,index).rows;assert.equal(a.length,n,q);assert.deepEqual(a.map(r=>r.id).sort(),b.map(r=>r.id).sort(),q);
  }
- for(const r of ball.rows){const s=selectDxfSymbol(manifest,r);assert.equal(s?.sourceCode??null,r.endType==='FLANGED'?'Vlfl3':null,r.id);}
+ for(const r of ball.rows){const s=selectDxfSymbol(manifest,r);assert.equal(s?.sourceCode??null,r.endType==='FLANGED'?'Vlfl3':'Vlbw3',r.id);}
 });
 test('GF02 active construction and short pattern dimensions remain separate',()=>{
  for(const r of ball.rows.map(normalizePipeSpecRow)){
