@@ -2,7 +2,7 @@
 ## 0. PR Mission Control
 | Mission | Source | Branch | Base | PR | Stage | Status | Next |
 |---|---|---|---|---|---|---|---|
-| Selected-row SVG identity and truthful completeness | Owner eight screenshots 2026-12-09 | fix/pipespec-svg-selected-identity | befecdb149c18f8e247a7ed2901f70504710feb5 | #34 draft OPEN | 3 | IMPLEMENTED | Verify exact-head Chromium and source regression |
+| Selected-row SVG identity and truthful completeness | Owner eight screenshots 2026-12-09 | fix/pipespec-svg-selected-identity | befecdb149c18f8e247a7ed2901f70504710feb5 | #34 draft OPEN | 4 | IN_PROGRESS | Validate SVG-R05A and continue source reconciliation |
 ### Handover in 60 seconds
 Index has 13022 rows, 12982 drawing matches including 946 reference-only, 38 PSV and 2 support unmapped. Mapping is not dimension completeness. Earlier return mapping now exists on main. Source-backed data must remain unchanged; do not invent missing dimensions. Highest risk: missing source fields and physical anchor coverage. No merge authorized.
 ## 1. Mission and Engineering Intent
@@ -32,3 +32,9 @@ Shared identity projection uses existing catalog and property paths; SVG title s
 Critical: exact selected row ID matches mounted SVG on actual row changes; same-size different facing/end cannot retain earlier title; unavailable PSV retains inlet/outlet and class without false drawing. General: title lies above original geometry and inside viewBox; earlier return dimensions, native profile, no request errors, and reference drawing classification remain intact. No claims of browser pass until logs inspected.
 ### Next two work packages
 SVG-R05A: verify current exact-head Chromium and audit 38 PSV rows/2 support records for source drawing recovery; no substitute generic geometry. SVG-R05B: full 13,022-row data/anchor reconciliation with focus on 946 reference drawings; classify missing, alternative, unbound, source-inconsistent, not applicable. Prefer existing source DXF and explicit physical anchors to generic SVG guesses.
+
+## Stage 4 — SVG-R05A and DB-R05A
+Baseline f487c281633ef1cc1db0c8dc3ac81123b7e938b3: all 5 PR workflows passed, Windows source-and-browser job 148559925786, 96/96 source tests, 360/360 browser cases, 0 collisions/clipped/hidden body; 38 PSV + 2 support unmapped. No push runs returned. Candidate 6f9547fd07d077c3cd925cd3afad6bb1eb3e4402: 3 workflows passed, 2 in progress at observation.
+SVG-R05A: native butterfly wafer source-bound dimensions ID and body width added across 35 records, exact owner NPS20 CL300 witness 159 F2F, 461 ID, 584 body width. Existing NTS profile retained; original black strokes unchanged. New browser tests not yet validated. PSV source drawing index contains no explicit PSV entry; CSV A/B/C/clearance not enough to establish physical endpoints. No false generic drawing.
+DB-R05A: seven metric/imperial flange pairs, 161 metric source rows, 5 candidate cells (Class 2500 RF diameter at NPS 14/16/18/20/24) not promoted because applicability and source consistency unverified. Five CL400 valve files, 108 rows, no positive engineering fields beyond size. Wafer check 1/4 CL900 and FF blind 1/4 CL150 source N/A in both metric/imperial; control 1-1/4 CL1500 source missing dimensions in imperial, weight available. No source values fabricated.
+Falsifiers for new candidate: CF1 exact owner source value equality; CF2 missing ID cannot borrow min ID; CF3 body width cannot borrow OD; GF1 360 browser matrix no collision/clipping; GF2 source profiles and row IDs unchanged. Pending actual exact-head results. Next: recover verified PSV outline and reconcile 106 BW ball profiles; audit 46 remaining alternate-unit valve tables and all 13,022 rows for missing applicable fields. No merge.
