@@ -91,6 +91,11 @@ jobs:
         continue-on-error: true
         timeout-minutes: 6
         run: node tests/non-fea-workstation-browser.mjs
+      - name: Whole-rack Network interoperability diagnostic (non-gating)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 6
+        run: node tests/e7-rack-network-browser.mjs
       - name: Common execution actual Chromium diagnostic (non-gating)
         if: ${{ !cancelled() }}
         continue-on-error: true
