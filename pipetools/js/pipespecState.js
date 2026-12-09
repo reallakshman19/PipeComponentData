@@ -39,6 +39,8 @@ export function reducePipeSpecState(state, action = {}) {
       return updateFilter(state, 'classRating', action.value);
     case 'SET_SCHEDULE':
       return updateFilter(state, 'schedule', action.value);
+    case 'SET_DN':
+      return updateFilter(state, 'dn', action.value);
     case 'SET_NPS':
       return updateFilter(state, 'nps', action.value);
     case 'SELECT_ROW':
@@ -72,13 +74,16 @@ export function actionFromFilterKey(key, value) {
     component: 'SET_COMPONENT', valveType: 'SET_SUBTYPE', flangeType: 'SET_SUBTYPE', fittingType: 'SET_SUBTYPE',
     reducerType: 'SET_SUBTYPE', oletType: 'SET_SUBTYPE', gasketType: 'SET_SUBTYPE', supportKind: 'SET_SUBTYPE',
     subtype: 'SET_SUBTYPE', endType: 'SET_END_TYPE', facing: 'SET_FACING', classRating: 'SET_CLASS',
-    schedule: 'SET_SCHEDULE', nps: 'SET_NPS',
+    schedule: 'SET_SCHEDULE', nps: 'SET_NPS', dn: 'SET_DN',
   };
   return { type: typeByKey[key] ?? 'SET_SUBTYPE', value };
 }
 
 function updateFilter(state, key, value) {
-  return clearInvalidSelections({ ...state, filters: { ...state.filters, [key]: value || null }, selectedRowId: null });
+  const filters={ ...state.filters, [key]: value || null };
+  if(key==='nps')filters.dn=null;
+  if(key==='dn')filters.nps=null;
+  return clearInvalidSelections({ ...state, filters, selectedRowId: null });
 }
 
 function normalizeFilters(filters) {

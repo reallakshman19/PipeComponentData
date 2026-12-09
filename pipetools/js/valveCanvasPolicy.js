@@ -1,9 +1,10 @@
-import { dimensionFacts, formatFact, weightFacts } from './dimensionDisplay.js';
+import { formatFact, primaryWeightFact } from './dimensionDisplay.js';
 import { loadSpecDockOpen, saveSpecDockOpen } from './storage/hudStateStore.js';
 import { copyIconButtonHtml, extractRawNumericValue } from './utils/copyHelper.js';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 import { componentIdentityFacts, componentPropertyFacts } from './componentSpecFacts.js';
+import { propertyTitle } from './engineeringProperty.js';
 const DOCK_VERSION = 'spec-dock-modern-v2';
 
 export function applyValveCanvasPolicy(row, scope = document) {
@@ -30,21 +31,21 @@ export function renderSpecDockHtml(row) {
   if (!row) return '';
   const comp = componentName(row);
   const identity = componentIdentityFacts(row);
-  const weights = weightFacts(row);
+  const weight = primaryWeightFact(row);
   const facts = componentPropertyFacts(row);
-  const primaryWeight = weights[0] ? formatFact(weights[0]) : null;
+  const primaryWeight = weight ? formatFact(weight) : null;
   const openAttr = loadSpecDockOpen() ? ' open' : '';
   const countText = `${facts.length} DB spec${facts.length === 1 ? '' : 's'}`;
 
   const weightSummary = primaryWeight
-    ? `<span class="spec-dock-weight" title="Weight"><strong>${esc(weights[0].label)}:</strong> ${esc(primaryWeight)}${copyIconButtonHtml({ value: primaryWeight, rawValue: extractRawNumericValue(primaryWeight), label: weights[0].label, compact: true })}</span>`
+    ? `<span class="spec-dock-weight" title="Weight"><strong>${esc(weight.label)}:</strong> ${esc(primaryWeight)}${copyIconButtonHtml({ value: primaryWeight, rawValue: weight.rawValue, label: weight.label, compact: true })}</span>`
     : '';
 
   const pillsHtml = facts.length
     ? facts.map((fact) => {
         const formatted = fact.value == null ? 'Unavailable' : formatFact(fact);
-        const copyBtn = fact.value == null ? '' : copyIconButtonHtml({ value: formatted, rawValue: String(fact.value), label: fact.label, compact: true });
-        return `<span class="spec-pill-card" title="${esc([fact.path,fact.basis].filter(Boolean).join(" · "))}"><b>${esc(fact.label)}</b><em>${esc(formatted)}</em>${fact.basis === "PROJECT_DEFAULT" ? "<small>Project default</small>" : ""}${copyBtn}</span>`;
+        const copyBtn = fact.value == null ? '' : copyIconButtonHtml({ value: formatted, rawValue: fact.rawValue, label: fact.label, compact: true });
+        return `<span class="spec-pill-card" data-fact-path="${esc(fact.path)}" title="${esc(propertyTitle(fact))}"><b>${esc(fact.label)}</b><em>${esc(formatted)}</em>${fact.basis === "PROJECT_DEFAULT" ? "<small>Project default</small>" : ""}${fact.applicability==="ALTERNATIVE"?"<small>Alt.</small>":""}${copyBtn}</span>`;
       }).join('')
     : '<span class="spec-pill-empty">No source-backed specs on this selected row.</span>';
 

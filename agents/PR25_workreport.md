@@ -6,14 +6,14 @@
 | Source task | PR #21 Stage 2 comment 7527184452 |
 | PR | #25, draft open |
 | Branch | fix/pipe-span-ir-c01 |
-| Base | 26cedaba72f3071fc494c4c5323b592c5b8403fa |
+| Base | 9422355d947ee552fdc33111f974080c7bbb8a39 |
 | Previous production HEAD | 96ebdaaa1a1e383ecc400f120a03ee0ab4c46aa0 (report-only rename follows) |
-| Stage | 4 — source/applicability reconciliation |
-| Last completed | Modular production implementation and direct module challenges |
+| Stage | 5 — PS-E01 engineering enhancement |
+| Last completed | PS-C04 final native closure (918d3cc) |
 | Engineering | IMPLEMENTED for scoped changes; EI applicability still needs reconciliation |
 | Validation | 38459332: 4/4 workflows, 8/8 jobs, 132/132 tests, 75/75 native D-drive interactions. Source correction candidate: 25/25 direct numerical tests; final CI pending |
 | Current limitation | No authenticated full EI/QMS source; no independent live application replay |
-| Exact next action | Inspect exact latest CI logs and corrective browser proof; correct actual divergences |
+| Exact next action | Implement E01–E04; test physical ownership, taper extremes and compression screen |
 ### Handover in 60 seconds
 Owner authorized correction after Stage 2. Four production/test commits; no static/modal kernel replacement; no merge. Direct module validation passed six critical and five general falsifiers. Final test/trace commit awaits native CI. Do not equate local effective gravity-plane zones to proven EI applicability or global bending mode to full 3D frequency. Highest risk: unverified lateral restraints and source applicability; full browser validation outstanding.
 ## 1. Mission and engineering intent
@@ -64,3 +64,13 @@ Re-extracted original workbook sheet 13 (CRF-4-1 commit 00896fb92a603d122590348e
 | ISS-015 | Refined subset max omits unrefined rows | Applied governing LOF uses each row's valid refined or standard value; retain separate standard/refined maxima and explicit coverage. |
 | ISS-016 | Missing process conditions removed known geometry from FIT rows | Preserve declared geometry and status in output, no invented LOF. |
 All eleven Stage2 items reviewed: 01/03 physical identities tested including duplicate/remesh, 02 source snapshot and explicit approximation (grade-specific validity remains owner input), 04 modal comparison passed, 05/06/07 actual browser zones/flow/density passed within vertical screening scope, 08 source transcription tests completed; full authenticated EI/QMS applicability remains open, 09 incomplete envelope native passed, 10 native CSV/JSON identity/case parity verified, 11 75 actual interactions passed. Source correction is additional production work with native regression/browser replay pending. No merge. Reviewer is author for touched scope, SELF_REVIEW. Next exact-head CI and independent handover.
+
+## Stage 5 — PS-E01 planning before implementation
+Owner authorized enhancements. Prior closure 918d3cc: 4 workflows, 8 jobs, 157 tests, 75 browser interactions; native artifact 16204827205; closure comment 7534191484. Reconcile new Main 9422355d947ee552fdc33111f974080c7bbb8a39 (12 commits, 25 changed files, no overlapping PR paths in compare). No merge to Main.
+| ID | Priority | Planned resolution |
+|---|---|---|
+| ISS-017 | Critical | Reducer FIT/stress recovery uses midpoint section geometry. Recover endpoint/internal critical stations with actual geometry, not just mesh refinement. Preserve uniform-pipe outputs. |
+| IMP-018 | High | Advisory Euler compression screen with actual compression and declared bending-plane boundaries. No nonlinear solver, no invented lateral restraint, no coupled stability certification. |
+| ISS-019 | Critical | Distributed applied force incorrectly contributes modal mass if treated as physical weight. Explicit mass ownership, preserve existing declared weight. |
+| IMP-020 | High | Add case-specific distributed load regions, signed force vs nonnegative attached mass, editable and serialized, exports. Incomplete draft rows advisory. |
+Independent discriminators: 200x10 to 100x5 taper at 5 m/s inlet small-end LOF 159.856105886 vs 8-cell midpoint 122.863465; 6m pinned Euler example N=2564984.492, Pcr=1414223.514; 300kg beam f1=14.3419565 Hz, applied force must retain mass/frequency, attached weight doubles mass -> 10.1413Hz. Uniform geometry split and point force controls. Retain beam kernel. Staged implementation, at least 20 native numerical cases plus browser. Alternative full nonlinear solver rejected as outside scope. No mocks, no new gate, no merge.

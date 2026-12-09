@@ -24,10 +24,11 @@ export function renderSearchStrip(state) {
   const emptyNote = total === 0
     ? `<span class="search-empty-note">No exact database match for "${esc(state.search.query)}" — try removing a filter or changing size/rating.</span>`
     : '';
+  const warnings = [state.searchWarning, ...(state.search.warnings ?? [])].filter(Boolean).map(w=>`<span class="search-empty-note" role="status">${esc(w)}</span>`).join('');
   const clearBtn = '<button type="button" class="seg-btn search-clear-btn" data-clear-search="true">Clear search</button>';
 
   return `<section class="strip search-strip" data-search-strip="true"><div class="strip-title">Search</div><div class="search-strip-body">
-    <div class="segment-row search-active-row"><span class="chip search-query-pill">"${esc(state.search.query)}" · ${total} match${total === 1 ? '' : 'es'}</span>${chips}${emptyNote}${clearBtn}</div>
+    <div class="segment-row search-active-row"><span class="chip search-query-pill">"${esc(state.search.query)}" · ${total} match${total === 1 ? '' : 'es'}</span>${chips}${emptyNote}${warnings}${clearBtn}</div>
     ${facetGroups ? `<div class="search-facet-groups" data-dynamic-facets="true">${facetGroups}</div>` : ''}
   </div></section>`;
 }

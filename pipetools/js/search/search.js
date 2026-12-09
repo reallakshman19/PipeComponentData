@@ -6,18 +6,19 @@ import { buildDynamicSearchFacets } from './searchFacets.js';
 export function applySearchToRows(query, rows, options = {}) {
   const parsed = parseEngineeringSearch(query);
   const hasFilters = Object.keys(parsed.filters).length > 0;
-  let strictRows = rows.filter((row) => rowMatchesFilters(row, parsed.filters));
-  if (!hasFilters && parsed.ambiguousComponents?.length) {
+  const meaningful = hasFilters || Boolean(parsed.ambiguousComponents?.length) || !parsed.normalized;
+  let strictRows = meaningful && !parsed.conflicting ? rows.filter((row) => rowMatchesFilters(row, parsed.filters)) : [];
+  if (parsed.ambiguousComponents?.length) {
     strictRows = strictRows.filter((row) => {
       const comp = String(row.componentType ?? row.component ?? '').toUpperCase();
       return comp === 'FLANGE' || (comp === 'VALVE' && String(row.endType ?? '').toUpperCase() === 'FLANGED');
     });
   }
   const strict = strictRows
-    .map((row) => ({ row, score: scoreRow(row, parsed.filters), matchType: 'structured' }))
+    .map((row) => ({ row, score: scoreRow(row, parsed.filters), matchType: parsed.unmatched.length ? 'partial-query' : 'structured' }))
     .sort((a, b) => b.score - a.score || String(a.row.id).localeCompare(String(b.row.id)));
 
-  const allowFuzzy = !hasFilters && !parsed.ambiguousComponents?.length && !options.disableFallback;
+  const allowFuzzy = !meaningful && options.allowFuzzy === true && !options.disableFallback;
   const results = strict.length || !allowFuzzy ? strict : fuzzyFallback(query, rows);
   const matchedRows = results.map((item) => item.row);
   const facets = buildDynamicSearchFacets(matchedRows, parsed.filters, options);
