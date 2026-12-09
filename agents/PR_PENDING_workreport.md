@@ -1,0 +1,21 @@
+# SVG-R01 native BW drawing recovery
+
+## 0. PR Mission Control
+Mission: restore native fitting drawings shown missing by Owner. Source: screenshot RETURN_180_LR NPS 1/2 SCH10. Branch fix/pipespec-bw-native-drawings; base 36e210ae2e9f8c34a3a8c87e2edfc77e6d41af2e. PR pending; Stage 1 recorded. Next: original DXF conversion and source slot integration. Validation pending.
+
+## Handover in 60 seconds
+Main has 1,781 missing fitting mappings. First batch 1,093 BW curves and stub ends. Original CAD ftbw3 (LR return), ftbw4 (SR elbow), ftbw5 (SR return), ftbw11 (stub end) inspected; FTBW3/3A and FTBW2A/11 reference headers confirm physical roles. Source lines and verified dimension scaffolds only, NTS; no fabricated wall/radius. Distinct short/long source length facts. Remaining 688 fitting records and 394 other native mappings separate. DB health misleading family-level flag, inspector overlap and false valve type labels to correct. Real Chromium CI required. No merge instruction.
+
+## 1. Engineering intent
+Use original CAD profiles, strict source-field bindings, source-backed dimensions and actual per-family coverage. Preserve raw values and IDs. No generic substitute, no runtime gates, no mocks.
+
+## 2. Mission status
+| Work | Priority | Status | Evidence |
+|---|---|---|---|
+| Source DXF audit | P0 | VALIDATED | original CAD and CSV headers inspected |
+| 5 BW subtype routing | P0 | IN_PROGRESS | 1,093 rows |
+| UI reporting and wrapping | P1 | IN_PROGRESS | screenshot |
+| Native browser tests | P0 | NOT_STARTED | CI pending |
+
+## 3. Engineering item register
+ISS-001 missing native routing; ISS-002 unknown fallback route label; ISS-003 misleading family SVG count; ISS-004 inspector and health popup overlap; ISS-005 non-valve valveType display; DEC-001 NTS source drawings with strict source bindings; RISK-001 remaining 1,082 native unmapped records after first batch, not claim full closure.
