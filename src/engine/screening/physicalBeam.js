@@ -1,8 +1,8 @@
 import { sparseMatrix, addSparse, solveSparseSystem, sparseMultiply } from '../frame/sparseLdl.js';
+import {loadDensityProfile,loadFirstMoment,hasVariableEI,hasVariableDensity,equilibriumElement,recoverEquilibrium,constantStiffness as localK} from './beamIntervals.js';
 
 const positive = v => Number.isFinite(v) && v > 0;
 const unique = values => [...new Set(values)].sort((a,b)=>a-b);
-const localK = (L,EI) => [[12,6*L,-12,6*L],[6*L,4*L*L,-6*L,2*L*L],[-12,-6*L,12,-6*L],[6*L,2*L*L,-6*L,4*L*L]].map(row=>row.map(v=>v*EI/L**3));
 function rootsInInterval(c, L) {
   // Recursively isolate roots using derivative turning points (polynomial coefficients ascending).
   while(c.length>1 && c.at(-1)===0)c=c.slice(0,-1);
@@ -22,6 +22,7 @@ function rootsInInterval(c, L) {
   return unique(out);
 }
 function recover(el,u){
+  if(el.mechanics)return recoverEquilibrium(el,el.ix.map(i=>u[i]));
   const {x0,x1,L,EI,q,ix}=el;
   const [v0,t0,v1,t1]=ix.map(i=>u[i]);
   // Cubic Hermite interpolation plus the exact quartic uniform-load particular solution.
@@ -50,10 +51,12 @@ export function solvePhysicalBeam(input={}){
     if(sections.length&&!matched.length)return unavailable('UNDEFINED','Explicit section stiffness is missing for part of the beam.');
     const EI=matched[0]?.EI_Nmm2??input.EI_Nmm2;
     if(!positive(EI))return unavailable('UNDEFINED','Physical EI is missing for part of the beam.');
-    const q=-loads.filter(l=>l.chainageMm==null&&mid>=l.startMm&&mid<l.endMm).reduce((v,l)=>v+l.forceN/(l.endMm-l.startMm),0);
-    const ix=[2*i,2*i+1,2*i+2,2*i+3],k=localK(L,EI),p=[q*L/2,q*L*L/12,q*L/2,-q*L*L/12];
+    const section=matched[0]??{startMm:x0,endMm:x1,EI_Nmm2:EI},profile=loadDensityProfile(loads,x0,x1).map(v=>-v);
+    const ix=[2*i,2*i+1,2*i+2,2*i+3],q=profile[0];
+    let mechanics=null;try{if(hasVariableEI(section)||hasVariableDensity(profile))mechanics=equilibriumElement(section,x0,x1,profile);}catch(e){return unavailable('UNDEFINED',e.message);}
+    const k=mechanics?.k??localK(L,EI),p=mechanics?.p??[q*L/2,q*L*L/12,q*L/2,-q*L*L/12];
     ix.forEach((a,j)=>{f[a]+=p[j];ix.forEach((b,kj)=>addSparse(K,a,b,k[j][kj]));});
-    elements.push({x0,x1,L,EI,q,ix});
+    elements.push({x0,x1,L,EI,q:mechanics?profile:q,ix,section,mechanics});
   }
   // External couples are positive counterclockwise, consistent with the rotation DOF.
   for(const l of loads)if(l.chainageMm!=null){const d=ids.get(l.chainageMm);f[d]-=l.forceN??0;f[d+1]+=l.momentNmm??0;}
@@ -96,6 +99,7 @@ export function solvePhysicalBeam(input={}){
   const supportDisplacementsMm=Object.fromEntries(supports.map(s=>[s.siteId,u[ids.get(s.chainageMm)]]));
   const releasedSiteIds=supports.filter(s=>!active.has(s.siteId)).map(s=>s.siteId);
   const forceResidualN=Object.values(reactions).reduce((a,b)=>a+b,0)-totalForceN;
-  const momentResidualNmm=supports.reduce((a,s)=>a+reactions[s.siteId]*s.chainageMm+(rotations[s.siteId]??0),0)-loads.reduce((a,l)=>a+(l.forceN??0)*(l.chainageMm??(l.startMm+l.endMm)/2),0)+totalAppliedMomentNmm;
-  return {status:'CALCULATED',method:'PHYSICAL_EULER_BERNOULLI_BEAM',reactionsBySiteId:reactions,rotationReactionsNmm:rotations,supportDisplacementsMm,releasedSiteIds,twoWaySiteIds:supports.filter(bilateral).map(s=>s.siteId),iterations:iterations+1,totalForceN,totalAppliedMomentNmm,unresolvedMomentNmm:momentResidualNmm,forceResidualN,memberResults,maxMoment:extreme('momentNmm'),maxDisplacement:extreme('displacementMm')};
+  const totalForceFirstMomentNmm=loads.reduce((a,l)=>a+loadFirstMoment(l),0);
+  const momentResidualNmm=supports.reduce((a,s)=>a+reactions[s.siteId]*s.chainageMm+(rotations[s.siteId]??0),0)-totalForceFirstMomentNmm+totalAppliedMomentNmm;
+  return {status:'CALCULATED',method:'PHYSICAL_EULER_BERNOULLI_BEAM',reactionsBySiteId:reactions,rotationReactionsNmm:rotations,supportDisplacementsMm,releasedSiteIds,twoWaySiteIds:supports.filter(bilateral).map(s=>s.siteId),iterations:iterations+1,totalForceN,totalForceFirstMomentNmm,totalAppliedMomentNmm,unresolvedMomentNmm:momentResidualNmm,forceResidualN,memberResults,maxMoment:extreme('momentNmm'),maxDisplacement:extreme('displacementMm')};
 }

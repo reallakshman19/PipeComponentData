@@ -7,7 +7,9 @@ export function fitSupportClass(D,L){
  const boundaries=[-0.000012346*D*D+.02*D+2.0563,-0.000011886*D*D+.025262*D+3.3601,-0.000015968*D*D+.033583*D+4.429];
  return {boundaries,category:L<=boundaries[0]?'STIFF':L<=boundaries[1]?'MEDIUM_STIFF':L<=boundaries[2]?'MEDIUM':'FLEXIBLE'};
 }
+const applicableFrequency=f=>Number.isFinite(f)&&f>1&&f<=3;
 export function fitFactor(D,t,category,frequency=null){
+ if(frequency!==null&&(category!=='FLEXIBLE'||!applicableFrequency(frequency)))return null;
  if(!(D>=60&&D<=762&&t>0&&2*t<D))return null;
  const r=D/t,ln=Math.log(D),small=D<=219,large=D>=273;
  let a,b,exp=false;
@@ -19,13 +21,14 @@ export function fitFactor(D,t,category,frequency=null){
  else if(category==='FLEXIBLE'&&small){a=.0000132*D**2-.00442*D+12.22;b=.000284*D-.000000462*D**2-.164;exp=true;if(frequency!==null){a=(.000013175*D**2-.0044213*D+12.217)*(.0529*Math.log(frequency)+1);b=(-.0000004622*D**2+.0002835*D-.164)*(1-.1407*Math.log(frequency));}}
  else return null;
  const fv=exp?Math.exp(a*r**b):a*r**b;
- return {a,b,fv,form:exp?'EXPONENTIAL':'POWER'};
+ return Number.isFinite(fv)&&fv>0?{a,b,fv,form:exp?'EXPONENTIAL':'POWER'}:null;
 }
 export function calculateFIT({odMm,wallMm,spanM,densityKgM3,phase,velocityMps,flowBasis='VELOCITY',massFlowKgHr,gasViscosityPaS,gasMassKgHr,liquidMassKgHr,gasDensityKgM3,liquidDensityKgM3,supportClass='AUTO',frequencyHz}){
  const D=num(odMm),t=num(wallMm),L=num(spanM),warnings=[];
- const unavailable=message=>({status:'UNDEFINED',lof:null,refinedLof:null,warnings:[...warnings,message],source:FIT_SOURCE});
+ let category=null,boundaries=null;
+ const unavailable=message=>({status:'UNDEFINED',odMm:D,wallMm:t,spanM:L,category,boundaries,lof:null,refinedLof:null,warnings:[...warnings,message],source:FIT_SOURCE});
  if(!(D>=60&&D<=762&&t>0&&2*t<D&&L>0))return unavailable('FIT correlation requires OD 60–762 mm, valid wall and positive support span.');
- const automatic=fitSupportClass(D,L),category=!supportClass||supportClass==='AUTO'?automatic.category:supportClass;
+ const automatic=fitSupportClass(D,L);category=!supportClass||supportClass==='AUTO'?automatic.category:supportClass;boundaries=automatic.boundaries;
  if(category!==automatic.category)warnings.push('Entered support category differs from span-based classification.');
  const factor=fitFactor(D,t,category);if(!factor)return unavailable('No workbook correlation for this diameter and support class; no extrapolation.');
  let rho=num(densityKgM3),v=num(velocityMps),fvf=1;
@@ -44,8 +47,8 @@ export function calculateFIT({odMm,wallMm,spanM,densityKgM3,phase,velocityMps,fl
  if(lof>=1)warnings.push('Standard FIT LOF is at least 1; review the vibration assessment.');
  let refined=null;
  if(category==='FLEXIBLE'&&lof>=1){
-   if(Number.isFinite(frequencyHz)&&frequencyHz>=1&&frequencyHz<=3){const f=fitFactor(D,t,category,frequencyHz);refined={...f,frequencyHz,lof:momentum*fvf/f.fv};}
-   else warnings.push('Advanced flexible-system correlation applies only for known fundamental frequency 1–3 Hz; standard LOF retained.');
+   if(applicableFrequency(frequencyHz)){const f=fitFactor(D,t,category,frequencyHz);const value=f?momentum*fvf/f.fv:null;if(Number.isFinite(value))refined={...f,frequencyHz,lof:value};else warnings.push('Advanced factor unavailable; standard LOF retained.');}
+   else warnings.push('Advanced flexible-system correlation requires fundamental frequency above 1 Hz and at most 3 Hz; standard LOF retained.');
  }
  return {status:'CALCULATED',source:FIT_SOURCE,odMm:D,wallMm:t,spanM:L,category,automaticCategory:automatic.category,boundaries:automatic.boundaries,densityKgM3:rho,velocityMps:v,viscosityFactor:fvf,momentumPa:momentum,...factor,lof,refinedLof:refined?.lof??null,refined,warnings};
 }

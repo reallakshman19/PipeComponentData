@@ -1,7 +1,12 @@
+import {renderRevisionPanel,bindRevisionPanel} from './revisionView.js';
+import {renderGoverningPanel,bindGoverningPanel} from './governingPanel.js';
+import {spanAnalysisCache} from './analysisCache.js';
+import {renderSourceIntegrity} from './sourceIntegrityView.js';
+import {bindGoverningControls} from './governingLocation.js';
+import {renderDesignPanel,renderBatchPanel,bindDesignPanels} from './designView.js';
 import {physicalSpanTrace,vibrationTrace} from './engineeringTrace.js';
 import {effectiveSpanAssets} from './project.js';
 import {renderVibrationInputs,renderVibrationResults,bindVibrationInputs} from './vibrationView.js';
-import {compareGravityCases,analyzeSpan} from './spanAnalysis.js';
 import {renderSpanWorkbench,bindSpanWorkbench,renderSpanCaseComparison} from './workbenchView.js';
 import {renderSpanLayout,bindSpanLayout,spanViewState,captureSpanFocus} from './workstationLayout.js';
 import {MATERIAL_MODULUS} from '../../../src/engine/props/materialCurves.js';
@@ -28,10 +33,9 @@ export function renderPipeSpanMain(state, actionOrSvg, maybeSvg) {
   const pipeSpanSvg = typeof maybeSvg === 'function' ? maybeSvg : typeof actionOrSvg === 'function' ? actionOrSvg : () => '';
   const input = normalizePipeSpanInput(state.spanInput);
   const assets=effectiveSpanAssets(state);
-  const result = calculatePipeSpan(input,undefined,assets);
-  const detailRows = input.showDetailed ? calculatePipeSpanDetailRows(input,assets) : [];
-  const view=spanViewState(state);
-  const analysis=analyzeSpan(state.spanInput,assets,result);
+  const view=spanViewState(state);view.cancelStudies?.();
+  const cached=spanAnalysisCache(state).get(state.spanInput,assets),{result,analysis}=cached;
+  const detailRows=input.showDetailed?cached.getDetails():[];
   const stage = document.getElementById('module-stage');
   const target = stage && typeof stage.querySelector === 'function'
     ? stage
@@ -46,17 +50,22 @@ export function renderPipeSpanMain(state, actionOrSvg, maybeSvg) {
   if (inspectorEl) inspectorEl.innerHTML = '<p>Formula trace is available in Calculation Report.</p>';
   if (!target) return;
   const theme = state.settings?.theme ?? 'dark';
-  const viewState={...state,pipeCatalogRows:assets.pipeRows,spanComponentRows:assets.componentRows};
+  const viewState={...state,pipeCatalogRows:assets.pipeRows,spanComponentRows:assets.componentRows,livePipeCatalogRows:state.pipeCatalogRows??[]};
   const regions=renderContinuousSpanRegions(viewState,result,analysis);
-  let caseCache;
-  const getCases=()=>caseCache??(caseCache=compareGravityCases(state.spanInput,assets,analysis,true));
+  const getCases=cached.getCases;
   captureSpanFocus(target,view);
-  target.innerHTML=renderSpanLayout({view,state,input,result,analysis,regions,vibrationInputs:renderVibrationInputs(input),toolbar:renderSpanWorkbench(state),pipe:inputPanel(input,result.row,viewState.pipeCatalogRows??[]),advanced:advancedPanel(input),sizingCards:resultCards(result),sizingResults:resultTable(result),sketch:result.status==='CALCULATED'?pipeSpanSvg(result,{theme}):'<p class="span-empty">Check geometry.</p>',detail:input.showDetailed?(detailRows.length?renderPipeSpanDetailTable(detailRows):'<p class="span-empty" data-span-detail-empty>No matching catalogue rows in the selected source.</p>'):'',trace:traceTable(result.formulaTrace),physicalTrace:traceTable(physicalSpanTrace(analysis)),handoff:handoffBanner(input)});
+  target.innerHTML=renderSpanLayout({view,state,input,result,analysis,regions,vibrationInputs:renderVibrationInputs(input),toolbar:renderSpanWorkbench(state),pipe:inputPanel(input,result.row,viewState.pipeCatalogRows??[]),advanced:advancedPanel(input)+renderSourceIntegrity(input,assets),sizingCards:resultCards(result),sizingResults:resultTable(result),sketch:result.status==='CALCULATED'?pipeSpanSvg(result,{theme}):'<p class="span-empty">Check geometry.</p>',detail:input.showDetailed?(detailRows.length?renderPipeSpanDetailTable(detailRows):'<p class="span-empty" data-span-detail-empty>No matching catalogue rows in the selected source.</p>'):'',trace:traceTable(result.formulaTrace),physicalTrace:traceTable(physicalSpanTrace(analysis)),handoff:handoffBanner(input),designPanel:renderDesignPanel(analysis.model,view),batchPanel:renderBatchPanel(view),revisionPanel:renderRevisionPanel(view),governingPanel:renderGoverningPanel(analysis,input.gravityCase??'OPERATING')});
+  target.querySelector('#span-adopt-material')?.addEventListener('click',()=>actions.useCurrentMaterialCurves?.());
   bindPipeSpanInputs(target,actions,input,result.row,assets);
   bindContinuousSpanEvents(target,viewState,actions,analysis);
   bindVibrationInputs(target,input,actions);
   bindSpanWorkbench(target,state,actions,analysis,assets,getCases);
+  bindDesignPanels(target,state,view,analysis,assets,actions);
   bindSpanLayout(target,view,analysis,()=>renderSpanCaseComparison(state,analysis,assets,getCases()),()=>renderVibrationResults(getCases().find(c=>c.name===(input.gravityCase??'OPERATING')).vibration),()=>traceTable(vibrationTrace(getCases())));
+  const activeVibration=()=>getCases().find(c=>c.name===(input.gravityCase??'OPERATING'))?.vibration;
+  bindGoverningControls(target,analysis,view,activeVibration);
+  bindGoverningPanel(target,analysis,view,activeVibration);
+  bindRevisionPanel(target,state,view,assets);
 }
 
 function handoffBanner(input) {

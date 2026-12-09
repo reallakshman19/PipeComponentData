@@ -1,3 +1,8 @@
+import {sectionGravityLoads} from './sectionProperties.js';
+import {rackLineSource} from './rackSpanExchange.js';
+import {resolveDistributedLoads} from './distributedLoads.js';
+import {resolveMaterialTableKey} from '../../../src/engine/props/materialProps.js';
+import {normalizeIdentities,identityNotice} from './physicalIdentity.js';
 import {buildDeclaredSpanGeometry,declaredUnknownPoints} from './declaredGeometry.js';
 import {buildVariableSections,buildComponentLoads} from './variableSections.js';
 import { resolveRackPipeProps,parseNpsValue } from '../sectionDesigner/dbAdapter.js';
@@ -18,9 +23,11 @@ export function mapSectionLineToSpanPatch(line={},globalSettings={},assets={}){
   const fluidName=String(line.service??'').trim();
   const density=numeric(line.fluidDensityKgM3);
   const service=/^(water|fresh water)$/i.test(fluidName)&&density===null?'WATER':'CUSTOM';
+  const curveKey=resolveMaterialTableKey(line.material??'');
+  const rackSource=rackLineSource(line,globalSettings),temp=x=>x==null?null:(x-32)*5/9;
   return {nps,schedule,material:/stainless|austenitic|18\s*cr/i.test(line.material||'')?'SS':'CS',
-    service,fluidName,materialGrade:String(line.material??''),materialCurveKey:'FAMILY',materialPropertySource:'',customFluidDensityKgM3:service==='CUSTOM'?density:null,insulation:insulationMm>0?'INSULATED':'BARE',
-    linkedSectionLineId:line.id,handoffSource:null,insulationThicknessMm:insulationMm,
+    service,fluidName,materialGrade:String(line.material??''),materialCurveKey:curveKey??'FAMILY',materialFamilyApproximate:!curveKey,materialPropertySource:'',customFluidDensityKgM3:service==='CUSTOM'?density:null,insulation:insulationMm>0?'INSULATED':'BARE',
+    linkedSectionLineId:line.id,rackLineSource:rackSource,temperatureC:temp(rackSource.operatingF),installationTemperatureC:temp(rackSource.installationF),handoffSource:null,insulationThicknessMm:insulationMm,
     customRow:{nps,schedule,odMm,thicknessMm,insulationMm,sourceId:db?.sourceId??null}};
 }
 
@@ -57,22 +64,26 @@ export function buildContinuousSpanModel(input={},result={},assets={}){
   }
   if(input.supportIdentityNotice)notices.push(input.supportIdentityNotice);
   if(input.sectionEditNotice)notices.push(input.sectionEditNotice);
-  for(const [i,support] of supports.entries()){
+  const supportIds=normalizeIdentities(supports.map((support,i)=>{
     const identity=input.supportIdentityRecords?.find(q=>q.siteId===support.siteId&&Math.abs(q.chainageMm-support.chainageMm)<1e-6);
-    support.supportUid=identity?.uid??'support-'+(i+1);
-  }
+    return {uid:identity?.uid??(input.supportIdentityRecords?.length?null:'support-'+(i+1))};
+  }),'support','uid',input.supportIdentitySequence);
+  if(supportIds.repairs.length)notices.push(identityNotice(supportIds.repairs));
+  supports.forEach((support,i)=>{support.supportUid=supportIds.rows[i].uid;});
   const variable=geometryValid?buildVariableSections(input,result,bays,endMm,assets):{sections:[],errors:[],notices:[]};
   const sections=variable.sections;
   warnings.push(...variable.errors);notices.push(...variable.notices);
-  for(const s of sections)loads.push({startMm:s.startMm,endMm:s.endMm,forceN:s.forceN,sectionId:s.id});
   const gravityCase=input.gravityCase??'OPERATING';
-  const records=(Array.isArray(input.componentLoads)?input.componentLoads:[]).map(c=>c.massMode==='REPLACE'&&gravityCase!=='OPERATING'?{...c,massKg:c[gravityCase==='HYDROTEST'?'hydrotestMassKg':'emptyMassKg']??null}:c);
+  const records=normalizeIdentities(Array.isArray(input.componentLoads)?input.componentLoads:[],'component').rows.map(c=>c.massMode==='REPLACE'&&gravityCase!=='OPERATING'?{...c,massKg:c[gravityCase==='HYDROTEST'?'hydrotestMassKg':'emptyMassKg']??null}:c);
   const component=buildComponentLoads(records,sections,endMm,assets);
+  loads.push(...sectionGravityLoads(sections,component.loads));
   loads.push(...component.loads);warnings.push(...component.errors);notices.push(...component.notices);
+  const distributed=resolveDistributedLoads(input.distributedLoads??[],endMm,gravityCase);
+  loads.push(...distributed.loads);notices.push(...distributed.warnings);
   for(const support of supports){
     const override=input.supportOverrides?.[support.siteId]??{};
     // Do not let a stale override change node identity or chainage.
-    for(const key of ['twoWay','fixedRotation','gapMm','settlementMm','stiffnessNPerMm','axialFixed','bearingLengthMm','bearingWidthMm','bearingAllowableMPa'])if(Object.hasOwn(override,key))support[key]=override[key];
+    for(const key of ['twoWay','fixedRotation','gapMm','settlementMm','stiffnessNPerMm','axialFixed','lateralRestraint','bearingLengthMm','bearingWidthMm','bearingAllowableMPa'])if(Object.hasOwn(override,key))support[key]=override[key];
     if((Object.hasOwn(support,'gapMm')&&!(Number.isFinite(support.gapMm)&&support.gapMm>=0))||
       (Object.hasOwn(support,'settlementMm')&&!Number.isFinite(support.settlementMm))||
       (support.stiffnessNPerMm!=null&&!(Number.isFinite(support.stiffnessNPerMm)&&support.stiffnessNPerMm>0)))warnings.push('Invalid restraint input at '+support.siteId+'.');
@@ -89,6 +100,6 @@ export function buildContinuousSpanModel(input={},result={},assets={}){
   const drawingLoads=loads.filter(l=>Number.isFinite(l.forceN)&&(l.chainageMm!=null||distributedKnown));
   const unknownPoints=declaredUnknownPoints(input,drawingLoads,endMm);
   const displayWarning=result.warnings?.find(w=>/Enter (operating|hydrotest) fluid density/.test(w))??result.warnings?.[0]??warnings[0];
-  return {spansCsv,overhangM,supportPositionsCsv,supports,bays,sections,drawingSections,drawingLoads,unknownPoints,distributedKnown,geometryValid,displayWarning,pointLoads,components:component.components,warnings,notices,endMm,
-    solverInput:warnings.length?null:{supports,loads,liftOff:true,EI_Nmm2,sections:sections.map(({startMm,endMm,EI_Nmm2})=>({startMm,endMm,EI_Nmm2}))}};
+  return {spansCsv,overhangM,supportPositionsCsv,supports,bays,sections,drawingSections,drawingLoads,unknownPoints,distributedKnown,geometryValid,displayWarning,pointLoads,distributedLoads:distributed.rows,distributedLoadWarnings:distributed.warnings,components:component.components,warnings,notices,endMm,
+    solverInput:warnings.length?null:{supports,loads,liftOff:true,EI_Nmm2,sections:sections.map(s=>({startMm:s.startMm,endMm:s.endMm,EI_Nmm2:s.EI_Nmm2,...(s.kind==='REDUCER'&&s.stiffnessBasis!=='COMPONENT_USER_EI'?{EIProfile:{od0Mm:s.startCalculation.row.odMm,od1Mm:s.endCalculation.row.odMm,wall0Mm:s.startCalculation.engineering.effectiveWallMm,wall1Mm:s.endCalculation.engineering.effectiveWallMm,modulusNmm2:s.calculation.engineering.E*s.factor}}:{})}))}};
 }

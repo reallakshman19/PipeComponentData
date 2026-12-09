@@ -1,3 +1,4 @@
+import {normalizeIdentities,newPhysicalUid} from './physicalIdentity.js';
 import {MATERIAL_MODULUS} from '../../../src/engine/props/materialCurves.js';
 import {catalogSpanRows} from './engineeringBasis.js';
 import {componentMassOptions} from './variableSections.js';
@@ -51,7 +52,7 @@ export function renderVariableSectionRegions(state,model,result){
     const ids=[...new Set([r.sourceId??'',...matches.map(x=>x.id).filter(Boolean)])];
     const mass=r.massSource==='DB'?s('sourceId',ids,r.sourceId??'')+s('weightKey',['',...massOptions.map(o=>o.key)],r.weightKey??(massOptions.length===1?massOptions[0].key:''))+(massOptions.length?'<small>'+esc(massOptions.map(o=>o.key+' '+o.massKg+' kg').join(' · '))+'</small>':''):f('massKg');
     return '<section class="span-section-record"><div class="span-region-head"><strong>Component '+(i+1)+'</strong>'+remove('component',i)+'</div>'+
-      group('Location and mass',[['Kind',s('kind',['VALVE','FLANGE','FITTING','OTHER'],'VALVE')],['Label',txt('component',i,'label',r.label)],['Chainage m',f('chainageM')],['Mass source',s('massSource',['USER','DB'],'USER')],['kg / exact record',mass],['Load ownership',s('massMode',['ADDITIONAL','REPLACE'],'ADDITIONAL')],...(r.massMode==='REPLACE'?[['Footprint m',f('lengthM')],['Gross hydrotest kg',f('hydrotestMassKg')],['Gross empty kg',f('emptyMassKg')]]:[])])+group('Bending stiffness',[['Basis',s('stiffnessMode',['PIPE_SECTION','USER_EI'],'PIPE_SECTION')],...(r.stiffnessMode==='USER_EI'?[['Footprint m',f('stiffnessLengthM')],['Bending EI N·mm²',f('bendingEI_Nmm2')],['Source',txt('component',i,'stiffnessSource',r.stiffnessSource)]]:[])])+'</section>';
+      group('Location and mass',[['Kind',s('kind',['VALVE','FLANGE','FITTING','OTHER'],'VALVE')],['Label',txt('component',i,'label',r.label)],['Chainage m',f('chainageM')],['Mass source',s('massSource',['USER','DB'],'USER')],['kg / exact record',mass],['Load ownership',s('massMode',['ADDITIONAL','REPLACE'],'ADDITIONAL')],...(r.massMode==='REPLACE'?[['Footprint m',f('lengthM')],['Gross hydrotest kg',f('hydrotestMassKg')],['Gross empty kg',f('emptyMassKg')],['Footprint insulation',s('replacementInsulationOwnership',['UNCONFIRMED','RETAIN','REPLACE'],'UNCONFIRMED')],['Footprint extra weight',s('replacementAdditionalOwnership',['UNCONFIRMED','RETAIN','REPLACE'],'UNCONFIRMED')]]:[])])+group('Bending stiffness',[['Basis',s('stiffnessMode',['PIPE_SECTION','USER_EI'],'PIPE_SECTION')],...(r.stiffnessMode==='USER_EI'?[['Footprint m',f('stiffnessLengthM')],['Bending EI N·mm²',f('bendingEI_Nmm2')],['Source',txt('component',i,'stiffnessSource',r.stiffnessSource)]]:[])])+'</section>';
   });
   const resolved=model.sections.map(s=>tr([esc(s.id),fmt(s.startMm/1000),fmt(s.endMm/1000),esc(s.kind),fmt(s.odMm),fmt(s.wallMm),fmt(s.effectiveWallMm),fmt(s.weightNPerM),fmt(s.EI_Nmm2/1e12),fmt(s.sectionModulusMm3),esc(s.stiffnessBasis??'PIPE_SECTION'),esc(s.stiffnessSource??'—'),esc(s.sourceId??s.geometryBasis),esc(s.calculation?.engineering?.materialProperties?.grade||s.material)]));
   const componentResults=model.components.map(c=>tr([esc(c.label),fmt(c.chainageMm/1000),fmt(c.massKg),fmt(c.forceN),fmt(c.removedN),fmt(c.netForceN),esc(c.source)]));
@@ -61,7 +62,7 @@ export function renderVariableSectionRegions(state,model,result){
       compRows.join(''),
     sectionResults:table(['ID','Start m','End m','Kind','OD mm','Nom. wall','Eff. wall','N/m','EI (10¹² N·mm²)','Pipe Z mm³','Stiffness basis','EI source','Geometry source','Material'],resolved),
     componentResults:componentResults.length?table(['Component','Chainage m','Mass kg','Gross N','Removed N','Net N','Source'],componentResults):'<p class="span-empty">No component loads.</p>',
-    notes:'Sections inherit omitted properties. Replacement mass includes contents for each gravity case and removes gravity over its footprint; section stiffness is independent. Explicit component EI retains nominal pipe stress screening, not component-body stress.'
+    notes:'Sections inherit omitted properties. Replacement mass includes contents for each gravity case and removes only declared owners over its footprint. Retain independent insulation and extra weight, or explicitly select REPLACE if included in gross mass. Unconfirmed legacy choices are advisory. Section stiffness is independent. Explicit component EI retains nominal pipe stress screening, not component-body stress.'
   };
 }
 export function renderVariableSectionInputs(state,model,result){
@@ -70,7 +71,8 @@ export function renderVariableSectionInputs(state,model,result){
 }
 export function bindVariableSectionEvents(host,state,actions,model){
   const input=state.spanInput??{},base=input.customRow??{};
-  const rows=kind=>kind==='section'?(input.sectionOverrides??[]):(input.componentLoads??[]);
+  const collections={section:normalizeIdentities(input.sectionOverrides??[],'section').rows,component:normalizeIdentities(input.componentLoads??[],'component').rows};
+  const rows=kind=>collections[kind];
   const key=kind=>kind==='section'?'sectionOverrides':'componentLoads';
   const change=(kind,i,field,value)=>{
     const list=rows(kind).map((r,j)=>{
@@ -92,17 +94,17 @@ export function bindVariableSectionEvents(host,state,actions,model){
     }));
     host.querySelectorAll('[data-'+kind+'-remove]').forEach(el=>el.addEventListener('click',()=>actions.updateSpanInput({[key(kind)]:rows(kind).filter((_,i)=>i!==Number(el.dataset[kind+'Remove']))})));
   }
-  host.querySelectorAll('[data-span-split-reducer]').forEach(el=>el.addEventListener('click',()=>{const next=splitPipeForReducer(rows('section'),Number(el.dataset.spanSplitReducer),model?.endMm/1000);if(next.records!==rows('section'))actions.updateSpanInput({sectionOverrides:next.records,sectionEditNotice:next.message});else {const msg=host.querySelector('#span-drawing-message');if(msg)msg.textContent=next.message;}}));
+  host.querySelectorAll('[data-span-split-reducer]').forEach(el=>el.addEventListener('click',()=>{const next=splitPipeForReducer(rows('section'),Number(el.dataset.spanSplitReducer),model?.endMm/1000);if(next.records!==rows('section'))actions.updateSpanInput({sectionOverrides:normalizeIdentities(next.records,'section').rows,sectionEditNotice:next.message});else {const msg=host.querySelector('#span-drawing-message');if(msg)msg.textContent=next.message;}}));
   const addSection=kind=>{
     const existing=rows('section');
     const end=model?.geometryValid?model.endMm/1000:NaN;
     const interval=nextSectionInterval(existing,end);
-    const r={kind,...interval,geometrySource:'EXPLICIT',nps:input.nps,schedule:input.schedule};
+    const r={physicalUid:newPhysicalUid('section'),kind,...interval,geometrySource:'EXPLICIT',nps:input.nps,schedule:input.schedule};
     if(kind==='REDUCER'){r.odMm=base.odMm??Number(host.querySelector('#span-odMm')?.value);r.wallMm=base.thicknessMm??Number(host.querySelector('#span-thicknessMm')?.value);r.endOdMm=r.odMm;r.endWallMm=r.wallMm;r.divisions=8;}
     actions.updateSpanInput({sectionOverrides:[...existing,r]});
   };
   host.querySelector('#span-section-add')?.addEventListener('click',()=>addSection('PIPE'));
   host.querySelector('#span-reducer-add')?.addEventListener('click',()=>addSection('REDUCER'));
-  host.querySelector('#span-component-add')?.addEventListener('click',()=>actions.updateSpanInput({componentLoads:[...rows('component'),{kind:'VALVE',chainageM:0,massSource:'USER',massKg:null,massMode:'ADDITIONAL'}]}));
+  host.querySelector('#span-component-add')?.addEventListener('click',()=>actions.updateSpanInput({componentLoads:[...rows('component'),{physicalUid:newPhysicalUid('component'),kind:'VALVE',chainageM:0,massSource:'USER',massKg:null,massMode:'ADDITIONAL'}]}));
   host.querySelector('#span-component-catalog')?.addEventListener('click',()=>actions.loadSpanComponentCatalog?.());
 }

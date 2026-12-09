@@ -40,7 +40,7 @@ jobs:
         run: npm run pages:verify
 
       - name: Run additional Pipe Span engineering tests
-        run: node --test tests/ir-pipe-span.test.mjs tests/ir-pipe-span-variable.test.mjs tests/ir-pipe-span-workbench.test.mjs tests/ir-pipe-span-hand-proof.test.mjs tests/ir-pipe-span-workstation.test.mjs tests/ir-pipe-span-drawing-edit.test.mjs tests/ir-pipe-span-case-thermal.test.mjs tests/ir-pipe-span-axial-thermal.test.mjs tests/ir-pipe-span-persistent-geometry.test.mjs
+        run: node --test tests/ir-pipe-span.test.mjs tests/ir-pipe-span-variable.test.mjs tests/ir-pipe-span-workbench.test.mjs tests/ir-pipe-span-hand-proof.test.mjs tests/ir-pipe-span-workstation.test.mjs tests/ir-pipe-span-drawing-edit.test.mjs tests/ir-pipe-span-case-thermal.test.mjs tests/ir-pipe-span-axial-thermal.test.mjs tests/ir-pipe-span-persistent-geometry.test.mjs tests/ir-pipe-span-corrective.test.mjs tests/ir-pipe-span-fit-source.test.mjs tests/ir-pipe-span-enhancement.test.mjs tests/ir-pipe-span-design.test.mjs tests/ir-pipe-span-worker-source.test.mjs tests/ir-pipe-span-revision.test.mjs tests/ir-pipe-span-local-properties.test.mjs tests/ir-pipe-span-owner-equilibrium.test.mjs tests/ir-pipe-span-recovery-parity.test.mjs tests/ir-pipe-span-station-owner.test.mjs
 
       - name: Run engineering foundation regression tests
         if: ${{ !cancelled() }}

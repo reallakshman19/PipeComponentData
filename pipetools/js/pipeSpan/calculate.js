@@ -1,3 +1,4 @@
+import {materialAuditFor} from './materialSnapshot.js';
 import {catalogSpanRows,resolveSpanCatalogRow,resolveSpanEngineeringBasis} from './engineeringBasis.js';
 import {
   DEFAULT_PIPE_SPAN_INPUT, FEED_REFERENCE_SPAN_M, PIPE_SPAN_CONSTANT_FIELDS,
@@ -83,7 +84,7 @@ function qmsKey(input, rack = false) {
 }
 
 export function qmsReference(input) {
-  if(input.service==='CUSTOM')return {supportStandardMm:null,rackSpanMm:null,selectedMm:null};
+  if(input.service==='CUSTOM'||input.materialFamilyApproximate||input.fitCases?.OPERATING?.structuralDensityBasis==='HOMOGENEOUS')return {supportStandardMm:null,rackSpanMm:null,selectedMm:null};
   const materialRows = QMS_REFERENCE[input.material] ?? [];
   const ref = materialRows.find((item) => Number(item.nps) === Number(input.nps));
   if (!ref) return { supportStandardMm: null, rackSpanMm: null, selectedMm: null };
@@ -93,7 +94,7 @@ export function qmsReference(input) {
 }
 
 export function calculatePipeSpan(userInput = {}, baseConstants = PIPE_SPAN_CONSTANTS, assets={}) {
-  const input = normalizePipeSpanInput(userInput,baseConstants);
+  const input = normalizePipeSpanInput({...userInput,materialCurveSnapshot:assets.materialCurves??null,materialSnapshotAudit:materialAuditFor(assets)},baseConstants);
   const constants = pipeSpanConstantsFromInput(input, baseConstants);
   const {row,errors}=resolveSpanRow(input,assets);
   const basis=resolveSpanEngineeringBasis(input,constants,row);
@@ -127,7 +128,7 @@ export function calculatePipeSpan(userInput = {}, baseConstants = PIPE_SPAN_CONS
   rounded.input = input;
   rounded.status = 'CALCULATED';
   rounded.warnings = [...basis.warnings,...(weights.pipeWeightWarning?[weights.pipeWeightWarning]:[]),'Legacy span coefficients and reference tables have not been independently verified against the original workbook or current standard. Density, modulus and stress limits are editable assumptions.'];
-  rounded.engineering = { ...basis, geometryBasis:input.customRow?'EXPLICIT_OR_TRANSFERRED':input.geometrySource==='DB'?row.geometryBasis:'LEGACY_REFERENCE', totalWeightNPerM:weights.totalWeightNPerM,momentOfInertiaMm4:mi*10000,sectionModulusMm3:mi*10000/(row.odMm/2),governingSpanM:governingSpan };
+  rounded.engineering = { ...basis, geometryBasis:input.customRow?'EXPLICIT_OR_TRANSFERRED':input.geometrySource==='DB'?row.geometryBasis:'LEGACY_REFERENCE', totalWeightNPerM:weights.totalWeightNPerM,weightOwnersNPerM:{PIPE_METAL:weights.pipeWeightNPerM,CONTENTS:weights.fluidWeightNPerM,INSULATION:weights.activeInsulationWeightNPerM,ADDITIONAL_WEIGHT:basis.addedWeight},momentOfInertiaMm4:mi*10000,sectionModulusMm3:mi*10000/(row.odMm/2),governingSpanM:governingSpan };
   rounded.formulaTrace = createRoundedTrace(row, constants, raw, input.beamMethod,basis.effectiveWallMm);
   const fluidTrace=rounded.formulaTrace.find(x=>x.id==='fluid-weight');
   if(fluidTrace)fluidTrace.inputs={...fluidTrace.inputs,gravityCase:basis.loadCase,densityKgM3:basis.fluidDensityKgM3};
