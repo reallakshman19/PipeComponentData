@@ -93,6 +93,16 @@ try{
  await search('STUB END',126);
  await search('SHORT RADIUS ELBOW',311);
  await search('LONG RADIUS RETURN',345);
+ const verifyIdentity=async(expected)=>{
+  const group=page.locator('#source-svg-body svg [data-selected-drawing-identity]');
+  await page.waitForFunction(()=>{const selected=document.querySelector('#table-frame tr.selected'),g=document.querySelector('#source-svg-body svg [data-selected-drawing-identity]');return selected&&g&&g.dataset.rowId===selected.dataset.rowId;});
+  for(const fragment of expected)assert.ok((await group.textContent()).includes(fragment),fragment);
+  const geometry=await group.evaluate(g=>{
+   const svg=g.ownerSVGElement,b=g.getBBox(),v=svg.viewBox.baseVal,original=svg.dataset.selectedDrawingOriginalViewBox.split(' ').map(Number);
+   return {within:b.x>=v.x-.01&&b.x+b.width<=v.x+v.width+.01&&b.y>=v.y-.01&&b.y+b.height<=v.y+v.height+.01,above:b.y+b.height<=original[1]+.01};
+  });
+  assert.ok(geometry.within&&geometry.above,'identity must not clip or cover original drawing');
+ };
  const witness=page.locator('#table-frame tr[data-row-id="FITTING|RETURN_180_LR|NPS0+1/2|SCH10|METRIC"]');
  await witness.click();
  await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Ftbw3"] [data-pipetools-fact-path="dimensions.sourceTotalMm"]'));
@@ -100,6 +110,7 @@ try{
   const label=page.locator('#source-svg-body [data-pipetools-fact-path="dimensions.'+path+'"]').first();
   assert.ok((await label.textContent()).includes(value),path);
  }
+ await verifyIdentity(['RETURN 180 LR','NPS 1/2','SCH 10','BUTTWELD']);
  assert.ok((await page.locator('#inspector-body').textContent()).includes('RETURN_180_LR'));
  assert.ok((await page.locator('#db-health-chip').textContent()).includes('DXF 12982/13022'));
  const overlaps=await page.locator('#inspector-body .detail-row').evaluateAll(nodes=>nodes.slice(1).filter((n,i)=>n.getBoundingClientRect().top<nodes[i].getBoundingClientRect().bottom-1).length);
@@ -118,11 +129,16 @@ try{
  await search('FLUSH BUSHING',24);
  await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Ftsc13"]'));
  await search('BALL 2" FL RF 300#',1);
+ await verifyIdentity(['BALL','NPS 2','Class 300','Facing RF']);
  await search('BALL 2" BW 300#',1);
  await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Vlbw3"]'));
  assert.ok((await page.locator('.source-svg-meta').first().textContent()).includes('reference drawing'));
+ await verifyIdentity(['BALL','NPS 2','Class 300','BUTTWELD','reference drawing']);
  await search('PSV',38);
  await search('PSV 1x2 150#',1);
+ const psvTitle=await page.locator('#source-svg-title').textContent();
+ assert.ok(psvTitle.includes('Inlet NPS 1')&&psvTitle.includes('Outlet NPS 2')&&psvTitle.includes('Class 150'));
+ await page.waitForFunction(()=>document.querySelector('#source-svg-body .svg-unavailable'));
  await search('PADDLE BLANK',110);
  await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Blnu2Blank"]'));
  await search('PADDLE SPACER',110);
@@ -141,6 +157,7 @@ try{
  }
  assert.ok((await page.locator('#inspector-body').textContent()).includes('Alternative construction'));
  await search('WAFER CHECK 1 1/2" 150#',1);
+ await verifyIdentity(['WAFER CHECK','NPS 1 1/2','Class 150','End WAFER']);
  await page.waitForFunction(()=>document.querySelector('#inspector-body [data-fact-path="dimensions.boltLengthMm"]'));
  for(const [p,v] of [['dimensions.boltLengthMm','127 mm'],['dimensions.boltDiaMm','14 mm'],['dimensions.boltDiaUnc','1/2 in']]){
   for(const selector of ['#inspector-body','.spec-dock'])assert.ok((await page.locator(selector+' [data-fact-path="'+p+'"]').first().textContent()).includes(v));
