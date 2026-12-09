@@ -1,12 +1,11 @@
 import {escapeSvgText as esc} from '../svg/safe.js';
-import {enumerateSupportDesigns,evaluateSupportDesign,rankSupportDesigns,protectedSupport} from './supportOptimization.js';
-import {parseBatchRows,assessBatchRow} from './batchSizing.js';
+import {rankSupportDesigns,protectedSupport} from './supportOptimization.js';
+import {startSpanStudy} from './studyClient.js';
 const fmt=(x,d=3)=>Number.isFinite(x)?Number(x.toFixed(d)):'—';
 const table=(heads,rows)=>'<div class="span-table-scroll"><table class="pipe-span-table"><thead><tr>'+heads.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
 const tr=cells=>'<tr>'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>';
 const select=(id,opts,value)=>'<select id="'+id+'">'+opts.map(([v,l])=>'<option value="'+esc(v)+'" '+(v===value?'selected':'')+'>'+esc(l)+'</option>').join('')+'</select>';
 const field=(id,label,value)=>'<label>'+label+'<input id="'+id+'" type="number" step="any" value="'+esc(value??'')+'"></label>';
-const pause=()=>new Promise(resolve=>setTimeout(resolve,0));
 const download=(name,value)=>{const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 export function renderDesignPanel(model,view){
  const s=view.designSettings??{};
@@ -31,40 +30,43 @@ export function bindDesignPanels(host,state,view,analysis,assets,actions){
  if(!panel)return;
  const val=id=>$('#'+id)?.value??'',settings=()=>({gridM:val('span-design-grid'),minimumSpacingM:val('span-design-minimum'),maxAlternatives:val('span-design-count'),maxAdded:val('span-design-added'),newSupportType:val('span-design-type'),newLateral:val('span-design-lateral'),objective:val('span-design-objective'),maxAppliedLof:val('span-design-lof'),minFrequencyHz:val('span-design-frequency'),excludedRegions:val('span-design-excluded'),movableUids:all('[data-span-design-movable]:checked').map(e=>e.dataset.spanDesignMovable)});
  const input=state.spanInput;
- let cancelled=false,running=false,results=[],usedSettings=null,invalidated=false;
+ let cancelled=false,running=false,results=[],usedSettings=null,invalidated=false,designJob=null,designMode='WORKER',designWarning=null;
  const out=$('#span-design-results'),status=$('#span-design-status'),run=$('#span-design-run'),cancel=$('#span-design-cancel'),exporter=$('#span-design-download');
- const invalidate=()=>{view.designSettings=settings();if(results.length||running){cancelled=true;invalidated=true;results=[];out.innerHTML='';exporter.disabled=true;status.textContent='Design settings changed; evaluate again.';}};
+ const invalidate=()=>{view.designSettings=settings();if(results.length||running){cancelled=true;invalidated=true;designJob?.cancel();results=[];out.innerHTML='';exporter.disabled=true;status.textContent='Design settings changed; evaluate again.';}};
  panel.querySelectorAll('input,select,textarea').forEach(e=>e.addEventListener('change',invalidate));
- cancel.addEventListener('click',()=>{cancelled=true;});
+ cancel.addEventListener('click',()=>{cancelled=true;designJob?.cancel();});
  run.addEventListener('click',async()=>{
   if(running)return;cancelled=false;invalidated=false;running=true;run.disabled=true;cancel.disabled=false;exporter.disabled=true;out.innerHTML='';results=[];
   try{
-   usedSettings=settings();view.designSettings=usedSettings;const plans=enumerateSupportDesigns(analysis.model,input,usedSettings);
-   for(const plan of plans){if(cancelled||!panel.isConnected)break;results.push(evaluateSupportDesign(input,assets,plan,usedSettings));status.textContent='Evaluated '+results.length+' / '+plans.length+' layouts × 3 cases';await pause();}
+   usedSettings=settings();view.designSettings=usedSettings;designMode='WORKER';designWarning=null;
+   designJob=startSpanStudy({kind:'DESIGN',input,assets,settings:usedSettings},{onMode:(m,w)=>{designMode=m;designWarning=w;status.textContent=w??'Calculating in worker…';},onResult:item=>{if(!panel.isConnected||invalidated){designJob?.cancel();return;}results.push(item.result);status.textContent='Evaluated '+results.length+' / '+item.total+' layouts × 3 cases · '+designMode+(designWarning?' · '+designWarning:'');}});
+   const done=await designJob.promise;cancelled=done.cancelled;designMode=done.mode;designWarning=done.warning;
    if(!panel.isConnected||invalidated)return;
    const ranked=rankSupportDesigns(results,usedSettings.objective);out.innerHTML=resultsHtml(ranked);
-   status.textContent=(cancelled?'Stopped. ':'Complete. ')+results.length+' layouts / '+results.length*3+' case evaluations. Partial and exceeded alternatives remain visible.';
+   status.textContent=(cancelled?'Stopped. ':'Complete. ')+results.length+' layouts / '+results.length*3+' case evaluations. '+designMode+(designWarning?' · '+designWarning:'')+'. Partial and exceeded alternatives remain visible.';
    exporter.disabled=!results.length;
    out.querySelectorAll('[data-span-design-apply]').forEach(b=>b.addEventListener('click',()=>{const row=results.find(r=>r.id===b.dataset.spanDesignApply);if(!row||state.spanInput!==input)return;
      (actions.commitSpanSupportEdit??actions.updateSpanInput)(row.patch);}));
   }catch(e){status.textContent=e.message;}
-  finally{running=false;run.disabled=false;cancel.disabled=true;}
+  finally{designJob=null;running=false;run.disabled=false;cancel.disabled=true;}
  });
- exporter.addEventListener('click',()=>download('pipe-span-alternatives.json',{settings:usedSettings,input,assets,results:rankSupportDesigns(results,usedSettings.objective)}));
+ exporter.addEventListener('click',()=>download('pipe-span-alternatives.json',{settings:usedSettings,input,assets,executionMode:designMode,warning:designWarning,results:rankSupportDesigns(results,usedSettings.objective)}));
  const batch=$('.span-batch-sizing'),bs=$('#span-batch-status'),br=$('#span-batch-run'),bc=$('#span-batch-cancel'),bd=$('#span-batch-download'),bo=$('#span-batch-results');
  if(!batch)return;
- let stopBatch=false,busy=false,rows=[],sourceUsed='',batchInvalidated=false;
+ let stopBatch=false,busy=false,rows=[],sourceUsed='',batchInvalidated=false,batchJob=null,batchMode='WORKER',batchWarning=null,batchAssets=null;
+ view.cancelStudies=()=>{invalidated=true;batchInvalidated=true;designJob?.cancel();batchJob?.cancel();};
  const batchConfig=()=>({source:val('span-batch-source'),rows:val('span-batch-rows')});
- batch.querySelectorAll('textarea,select').forEach(el=>el.addEventListener('change',()=>{view.batchSettings=batchConfig();stopBatch=true;batchInvalidated=true;rows=[];bd.disabled=true;bo.innerHTML='';bs.textContent='Inputs changed; assess again.';}));
- bc.addEventListener('click',()=>{stopBatch=true;});
+ batch.querySelectorAll('textarea,select').forEach(el=>el.addEventListener('change',()=>{view.batchSettings=batchConfig();stopBatch=true;batchInvalidated=true;batchJob?.cancel();rows=[];bd.disabled=true;bo.innerHTML='';bs.textContent='Inputs changed; assess again.';}));
+ bc.addEventListener('click',()=>{stopBatch=true;batchJob?.cancel();});
  br.addEventListener('click',async()=>{
   if(busy)return;busy=true;stopBatch=false;batchInvalidated=false;br.disabled=true;bc.disabled=false;bd.disabled=true;rows=[];bo.innerHTML='';
-  try{const config=batchConfig();view.batchSettings=config;sourceUsed=config.source;const entries=parseBatchRows(config.rows);
-   for(const row of entries){if(stopBatch||!batch.isConnected)break;rows.push(assessBatchRow(input,config.source==='DB'?{...assets,pipeRows:state.pipeCatalogRows??[]}:assets,row,config.source));bs.textContent='Assessed '+rows.length+' / '+entries.length+' rows';await pause();}
+  try{const config=batchConfig();view.batchSettings=config;sourceUsed=config.source;batchAssets=config.source==='DB'?{...assets,pipeRows:state.pipeCatalogRows??[]}:assets;batchMode='WORKER';batchWarning=null;
+   batchJob=startSpanStudy({kind:'BATCH',input,assets:batchAssets,source:config.source,rows:config.rows},{onMode:(m,w)=>{batchMode=m;batchWarning=w;bs.textContent=w??'Calculating in worker…';},onResult:item=>{if(!batch.isConnected||batchInvalidated){batchJob?.cancel();return;}rows.push(item.result);bs.textContent='Assessed '+rows.length+' / '+item.total+' rows · '+batchMode+(batchWarning?' · '+batchWarning:'');}});
+   const done=await batchJob.promise;stopBatch=done.cancelled;batchMode=done.mode;batchWarning=done.warning;
    if(!batch.isConnected||batchInvalidated)return;
    bo.innerHTML=table(['Input','OPE m','TEST m','EMPTY m','Governing m','Case','Status'],rows.map(r=>tr([esc(r.raw),...['OPERATING','HYDROTEST','EMPTY'].map(n=>fmt(r.cases.find(c=>c.name===n)?.spacingM)),fmt(r.governing?.spacingM),esc(r.governing?.name??'—'),esc(r.status)+(r.warnings.length?'<details><summary>Notes</summary>'+r.warnings.map(w=>'<p>'+esc(w)+'</p>').join('')+'</details>':'')])));
-   bs.textContent=(stopBatch?'Stopped. ':'Complete. ')+rows.length+' rows evaluated.';bd.disabled=!rows.length;
-  }catch(e){bs.textContent=e.message;}finally{busy=false;br.disabled=false;bc.disabled=true;}
+   bs.textContent=(stopBatch?'Stopped. ':'Complete. ')+rows.length+' rows evaluated. '+batchMode+(batchWarning?' · '+batchWarning:'');bd.disabled=!rows.length;
+  }catch(e){bs.textContent=e.message;}finally{batchJob=null;busy=false;br.disabled=false;bc.disabled=true;}
  });
- bd.addEventListener('click',()=>download('pipe-span-batch.json',{source:sourceUsed,input,rows}));
+ bd.addEventListener('click',()=>download('pipe-span-batch.json',{source:sourceUsed,input,assets:batchAssets,executionMode:batchMode,warning:batchWarning,rows}));
 }
