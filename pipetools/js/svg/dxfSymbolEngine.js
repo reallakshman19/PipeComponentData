@@ -11,6 +11,7 @@ import { renderSectionDrawing } from './sectionDrawing.js';
 import { includeNativeLabelBounds } from './nativeLabelBounds.js';
 import { refreshNativeDimensionLayout } from './nativeDimensionLayout.js';
 import { addSourceBoundDimensions } from './sourceBoundDimensions.js';
+import { addButterflyWaferDimensions } from './butterflyWaferDimensions.js';
 import { renderSvgPreview } from './inspector.js';
 import { hasSvgRenderer, resolveSvgKey } from './registry.js';
 import { attachSelectedDrawingIdentity } from './selectedDrawingIdentity.js';
@@ -55,6 +56,7 @@ export async function mountDxfSymbolSvg(row, container) {
       removePlaceholderText(svgNode);
       suppressCadColorDashPlaceholders(svgNode);
       addSourceBoundDimensions(svgNode, result.sourceCode, slotPopulation);
+      addButterflyWaferDimensions(svgNode,row,result.sourceCode,slotPopulation);
       if (!svgNode.hasAttribute('data-original-dxf')) tightenViewBox(svgNode);
     }
     if (!current()) return superseded();
