@@ -1,0 +1,2428 @@
+{
+  "schema": "pipespec-bw-reference-reconciliation/v1",
+  "policy": "Exact comparison of raw reference and stored schedule-specific dimensions. Differences are reported, never used to overwrite runtime values. Counts are comparisons, not unique defects. No mass, tolerance or construction inferred from an unlabeled cell.",
+  "entries": [
+    {
+      "source": "docs/Pipedata/Database/Ftbw/FTBW1.csv",
+      "disposition": "REFERENCE_COMPARED_NOT_RUNTIME_ROWS",
+      "headers": [
+        "45 deg E L NB",
+        "NB",
+        "OD",
+        "radius",
+        "45 ctr to end"
+      ],
+      "scope": "Explicit mapped dimensional fields only; ambiguous or unlabelled cells not interpreted",
+      "summary": {
+        "numericReferenceCells": 60,
+        "comparisons": 834,
+        "exact": 305,
+        "different": 529,
+        "unavailableRuntime": 0,
+        "noRuntimeMatch": 0
+      },
+      "fields": {
+        "ELBOW_45.odMm": {
+          "referenceCells": 30,
+          "comparisons": 417,
+          "exact": 255,
+          "different": 162,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 0.39375000000001137
+        },
+        "ELBOW_45.centerToEndMm": {
+          "referenceCells": 30,
+          "comparisons": 417,
+          "exact": 50,
+          "different": 367,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 19.200000000000045
+        }
+      },
+      "witnesses": [
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH10|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow10.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH100|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow100.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH10S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow10S.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH120|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow120.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH140|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow140.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH160|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow160.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH20|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow20.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH30|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow30.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH40|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow40.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH40S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow40S.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH5|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow5.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH5S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow5S.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH60|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow60.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH80|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow80.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH80S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow80S.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCHSTD|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45ElbowSTD.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        }
+      ]
+    },
+    {
+      "source": "docs/Pipedata/Database/Ftbw/FTBW2.csv",
+      "disposition": "REFERENCE_COMPARED_NOT_RUNTIME_ROWS",
+      "headers": [
+        "NB",
+        "NB",
+        "OD",
+        "45 ctr to end",
+        "90 ctr to end"
+      ],
+      "scope": "Explicit mapped dimensional fields only; ambiguous or unlabelled cells not interpreted",
+      "summary": {
+        "numericReferenceCells": 120,
+        "comparisons": 1656,
+        "exact": 617,
+        "different": 1039,
+        "unavailableRuntime": 0,
+        "noRuntimeMatch": 0
+      },
+      "fields": {
+        "ELBOW_45.odMm": {
+          "referenceCells": 30,
+          "comparisons": 417,
+          "exact": 255,
+          "different": 162,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 0.39375000000001137
+        },
+        "ELBOW_90.odMm": {
+          "referenceCells": 30,
+          "comparisons": 411,
+          "exact": 250,
+          "different": 161,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 0.0005000000000165983
+        },
+        "ELBOW_45.centerToEndMm": {
+          "referenceCells": 30,
+          "comparisons": 417,
+          "exact": 68,
+          "different": 349,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 19.993749999999977
+        },
+        "ELBOW_90.centerToEndMm": {
+          "referenceCells": 30,
+          "comparisons": 411,
+          "exact": 44,
+          "different": 367,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 25
+        }
+      },
+      "witnesses": [
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH10|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow10.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH100|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow100.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH10S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow10S.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH120|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow120.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH140|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow140.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH160|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow160.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH20|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow20.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH30|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow30.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH40|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow40.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH40S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow40S.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH5|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow5.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH5S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow5S.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH60|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow60.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH80|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow80.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCH80S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45Elbow80S.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 3,
+          "referenceHeader": "OD",
+          "referenceCell": "20.6375",
+          "runtimeId": "FITTING|ELBOW_45|NPS0+1/2|SCHSTD|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/45ElbowSTD.csv",
+          "runtimeValue": 20.638,
+          "deltaMm": 0.0005000000000023874,
+          "field": "odMm"
+        }
+      ]
+    },
+    {
+      "source": "docs/Pipedata/Database/Ftbw/FTBW2A.csv",
+      "disposition": "REFERENCE_COMPARED_NOT_RUNTIME_ROWS",
+      "headers": [
+        "NB",
+        "NB",
+        "OD",
+        "",
+        "Ctr to End"
+      ],
+      "scope": "Explicit mapped dimensional fields only; ambiguous or unlabelled cells not interpreted",
+      "summary": {
+        "numericReferenceCells": 37,
+        "comparisons": 607,
+        "exact": 360,
+        "different": 247,
+        "unavailableRuntime": 0,
+        "noRuntimeMatch": 0
+      },
+      "fields": {
+        "ELBOW_90_SR.odMm": {
+          "referenceCells": 19,
+          "comparisons": 311,
+          "exact": 311,
+          "different": 0,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 0
+        },
+        "ELBOW_90_SR.centerToEndMm": {
+          "referenceCells": 18,
+          "comparisons": 296,
+          "exact": 49,
+          "different": 247,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 0.5
+        }
+      },
+      "witnesses": [
+        {
+          "referenceRow": 7,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|ELBOW_90_SR|NPS1|SCH10|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow10.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|ELBOW_90_SR|NPS1|SCH100|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow100.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|ELBOW_90_SR|NPS1|SCH10S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow10S.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|ELBOW_90_SR|NPS1|SCH120|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow120.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|ELBOW_90_SR|NPS1|SCH140|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow140.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|ELBOW_90_SR|NPS1|SCH160|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow160.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|ELBOW_90_SR|NPS1|SCH20|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow20.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|ELBOW_90_SR|NPS1|SCH30|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow30.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|ELBOW_90_SR|NPS1|SCH40|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow40.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|ELBOW_90_SR|NPS1|SCH40S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow40S.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|ELBOW_90_SR|NPS1|SCH5S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow5S.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|ELBOW_90_SR|NPS1|SCH60|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow60.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|ELBOW_90_SR|NPS1|SCH80|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow80.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|ELBOW_90_SR|NPS1|SCH80S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbow80S.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|ELBOW_90_SR|NPS1|SCHSTD|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbowSTD.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|ELBOW_90_SR|NPS1|SCHXS|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/90ShortRadiusElbowXS.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        }
+      ]
+    },
+    {
+      "source": "docs/Pipedata/Database/Ftbw/FTBW3.csv",
+      "disposition": "REFERENCE_COMPARED_NOT_RUNTIME_ROWS",
+      "headers": [
+        "NB",
+        "NB",
+        "OD",
+        "flat to back",
+        "Ctr to End",
+        "total"
+      ],
+      "scope": "Explicit mapped dimensional fields only; ambiguous or unlabelled cells not interpreted",
+      "summary": {
+        "numericReferenceCells": 84,
+        "comparisons": 1380,
+        "exact": 458,
+        "different": 922,
+        "unavailableRuntime": 0,
+        "noRuntimeMatch": 0
+      },
+      "fields": {
+        "RETURN_180_LR.odMm": {
+          "referenceCells": 21,
+          "comparisons": 345,
+          "exact": 345,
+          "different": 0,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 0
+        },
+        "RETURN_180_LR.flatToBackMm": {
+          "referenceCells": 21,
+          "comparisons": 345,
+          "exact": 15,
+          "different": 330,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 8.931249999999999
+        },
+        "RETURN_180_LR.centerToEndMm": {
+          "referenceCells": 21,
+          "comparisons": 345,
+          "exact": 49,
+          "different": 296,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 9.425
+        },
+        "RETURN_180_LR.sourceTotalMm": {
+          "referenceCells": 21,
+          "comparisons": 345,
+          "exact": 49,
+          "different": 296,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 18.85
+        }
+      },
+      "witnesses": [
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "48.41875",
+          "runtimeId": "FITTING|RETURN_180_LR|NPS0+1/2|SCH10|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Return10.csv",
+          "runtimeValue": 48,
+          "deltaMm": -0.41875000000000284,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "48.41875",
+          "runtimeId": "FITTING|RETURN_180_LR|NPS0+1/2|SCH100|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Return100.csv",
+          "runtimeValue": 48,
+          "deltaMm": -0.41875000000000284,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "48.41875",
+          "runtimeId": "FITTING|RETURN_180_LR|NPS0+1/2|SCH10S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Return10S.csv",
+          "runtimeValue": 48,
+          "deltaMm": -0.41875000000000284,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "48.41875",
+          "runtimeId": "FITTING|RETURN_180_LR|NPS0+1/2|SCH120|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Return120.csv",
+          "runtimeValue": 48,
+          "deltaMm": -0.41875000000000284,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "48.41875",
+          "runtimeId": "FITTING|RETURN_180_LR|NPS0+1/2|SCH140|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Return140.csv",
+          "runtimeValue": 48,
+          "deltaMm": -0.41875000000000284,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "48.41875",
+          "runtimeId": "FITTING|RETURN_180_LR|NPS0+1/2|SCH160|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Return160.csv",
+          "runtimeValue": 48,
+          "deltaMm": -0.41875000000000284,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "48.41875",
+          "runtimeId": "FITTING|RETURN_180_LR|NPS0+1/2|SCH20|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Return20.csv",
+          "runtimeValue": 48,
+          "deltaMm": -0.41875000000000284,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "48.41875",
+          "runtimeId": "FITTING|RETURN_180_LR|NPS0+1/2|SCH30|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Return30.csv",
+          "runtimeValue": 48,
+          "deltaMm": -0.41875000000000284,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "48.41875",
+          "runtimeId": "FITTING|RETURN_180_LR|NPS0+1/2|SCH40|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Return40.csv",
+          "runtimeValue": 48,
+          "deltaMm": -0.41875000000000284,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "48.41875",
+          "runtimeId": "FITTING|RETURN_180_LR|NPS0+1/2|SCH40S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Return40S.csv",
+          "runtimeValue": 48,
+          "deltaMm": -0.41875000000000284,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "48.41875",
+          "runtimeId": "FITTING|RETURN_180_LR|NPS0+1/2|SCH5S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Return5S.csv",
+          "runtimeValue": 48,
+          "deltaMm": -0.41875000000000284,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "48.41875",
+          "runtimeId": "FITTING|RETURN_180_LR|NPS0+1/2|SCH60|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Return60.csv",
+          "runtimeValue": 48,
+          "deltaMm": -0.41875000000000284,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "48.41875",
+          "runtimeId": "FITTING|RETURN_180_LR|NPS0+1/2|SCH80|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Return80.csv",
+          "runtimeValue": 48,
+          "deltaMm": -0.41875000000000284,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "48.41875",
+          "runtimeId": "FITTING|RETURN_180_LR|NPS0+1/2|SCH80S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Return80S.csv",
+          "runtimeValue": 48,
+          "deltaMm": -0.41875000000000284,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "48.41875",
+          "runtimeId": "FITTING|RETURN_180_LR|NPS0+1/2|SCHSTD|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ReturnSTD.csv",
+          "runtimeValue": 48,
+          "deltaMm": -0.41875000000000284,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "48.41875",
+          "runtimeId": "FITTING|RETURN_180_LR|NPS0+1/2|SCHXS|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ReturnXS.csv",
+          "runtimeValue": 48,
+          "deltaMm": -0.41875000000000284,
+          "field": "flatToBackMm"
+        }
+      ]
+    },
+    {
+      "source": "docs/Pipedata/Database/Ftbw/FTBW3A.csv",
+      "disposition": "REFERENCE_COMPARED_NOT_RUNTIME_ROWS",
+      "headers": [
+        "NB",
+        "NB",
+        "OD",
+        "flat to back",
+        "Ctr to End",
+        "total"
+      ],
+      "scope": "Explicit mapped dimensional fields only; ambiguous or unlabelled cells not interpreted",
+      "summary": {
+        "numericReferenceCells": 76,
+        "comparisons": 1244,
+        "exact": 458,
+        "different": 786,
+        "unavailableRuntime": 0,
+        "noRuntimeMatch": 0
+      },
+      "fields": {
+        "RETURN_180_SR.odMm": {
+          "referenceCells": 19,
+          "comparisons": 311,
+          "exact": 311,
+          "different": 0,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 0
+        },
+        "RETURN_180_SR.flatToBackMm": {
+          "referenceCells": 19,
+          "comparisons": 311,
+          "exact": 15,
+          "different": 296,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 2.0500000000000114
+        },
+        "RETURN_180_SR.centerToEndMm": {
+          "referenceCells": 19,
+          "comparisons": 311,
+          "exact": 66,
+          "different": 245,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 0.25
+        },
+        "RETURN_180_SR.sourceTotalMm": {
+          "referenceCells": 19,
+          "comparisons": 311,
+          "exact": 66,
+          "different": 245,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 0.5
+        }
+      },
+      "witnesses": [
+        {
+          "referenceRow": 7,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "42.8625",
+          "runtimeId": "FITTING|RETURN_180_SR|NPS1|SCH10|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn10.csv",
+          "runtimeValue": 41,
+          "deltaMm": -1.8624999999999972,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "42.8625",
+          "runtimeId": "FITTING|RETURN_180_SR|NPS1|SCH100|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn100.csv",
+          "runtimeValue": 41,
+          "deltaMm": -1.8624999999999972,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "42.8625",
+          "runtimeId": "FITTING|RETURN_180_SR|NPS1|SCH10S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn10S.csv",
+          "runtimeValue": 41,
+          "deltaMm": -1.8624999999999972,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "42.8625",
+          "runtimeId": "FITTING|RETURN_180_SR|NPS1|SCH120|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn120.csv",
+          "runtimeValue": 41,
+          "deltaMm": -1.8624999999999972,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "42.8625",
+          "runtimeId": "FITTING|RETURN_180_SR|NPS1|SCH140|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn140.csv",
+          "runtimeValue": 41,
+          "deltaMm": -1.8624999999999972,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "42.8625",
+          "runtimeId": "FITTING|RETURN_180_SR|NPS1|SCH160|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn160.csv",
+          "runtimeValue": 41,
+          "deltaMm": -1.8624999999999972,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "42.8625",
+          "runtimeId": "FITTING|RETURN_180_SR|NPS1|SCH20|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn20.csv",
+          "runtimeValue": 41,
+          "deltaMm": -1.8624999999999972,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "42.8625",
+          "runtimeId": "FITTING|RETURN_180_SR|NPS1|SCH30|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn30.csv",
+          "runtimeValue": 41,
+          "deltaMm": -1.8624999999999972,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "42.8625",
+          "runtimeId": "FITTING|RETURN_180_SR|NPS1|SCH40|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn40.csv",
+          "runtimeValue": 41,
+          "deltaMm": -1.8624999999999972,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "42.8625",
+          "runtimeId": "FITTING|RETURN_180_SR|NPS1|SCH40S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn40S.csv",
+          "runtimeValue": 41,
+          "deltaMm": -1.8624999999999972,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "42.8625",
+          "runtimeId": "FITTING|RETURN_180_SR|NPS1|SCH5S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn5S.csv",
+          "runtimeValue": 41,
+          "deltaMm": -1.8624999999999972,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "42.8625",
+          "runtimeId": "FITTING|RETURN_180_SR|NPS1|SCH60|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn60.csv",
+          "runtimeValue": 41,
+          "deltaMm": -1.8624999999999972,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "42.8625",
+          "runtimeId": "FITTING|RETURN_180_SR|NPS1|SCH80|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn80.csv",
+          "runtimeValue": 41,
+          "deltaMm": -1.8624999999999972,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "42.8625",
+          "runtimeId": "FITTING|RETURN_180_SR|NPS1|SCH80S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ShortRadiusReturn80S.csv",
+          "runtimeValue": 41,
+          "deltaMm": -1.8624999999999972,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "42.8625",
+          "runtimeId": "FITTING|RETURN_180_SR|NPS1|SCHSTD|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ShortRadiusReturnSTD.csv",
+          "runtimeValue": 41,
+          "deltaMm": -1.8624999999999972,
+          "field": "flatToBackMm"
+        },
+        {
+          "referenceRow": 7,
+          "referenceColumn": 4,
+          "referenceHeader": "flat to back",
+          "referenceCell": "42.8625",
+          "runtimeId": "FITTING|RETURN_180_SR|NPS1|SCHXS|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ShortRadiusReturnXS.csv",
+          "runtimeValue": 41,
+          "deltaMm": -1.8624999999999972,
+          "field": "flatToBackMm"
+        }
+      ]
+    },
+    {
+      "source": "docs/Pipedata/Database/Ftbw/FTBW6.csv",
+      "disposition": "REFERENCE_COMPARED_NOT_RUNTIME_ROWS",
+      "headers": [
+        "nb",
+        "nb",
+        "od",
+        "",
+        "Ctr to E"
+      ],
+      "scope": "Explicit mapped dimensional fields only; ambiguous or unlabelled cells not interpreted",
+      "summary": {
+        "numericReferenceCells": 60,
+        "comparisons": 834,
+        "exact": 457,
+        "different": 377,
+        "unavailableRuntime": 0,
+        "noRuntimeMatch": 0
+      },
+      "fields": {
+        "TEE_STRAIGHT.odMm": {
+          "referenceCells": 30,
+          "comparisons": 417,
+          "exact": 417,
+          "different": 0,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 0
+        },
+        "TEE_STRAIGHT.centerToEndMm": {
+          "referenceCells": 30,
+          "comparisons": 417,
+          "exact": 40,
+          "different": 377,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 50.799999999999955
+        }
+      },
+      "witnesses": [
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_STRAIGHT|NPS0+1/2|SCH10|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StraightTee10.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_STRAIGHT|NPS0+1/2|SCH100|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StraightTee100.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_STRAIGHT|NPS0+1/2|SCH10S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StraightTee10S.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_STRAIGHT|NPS0+1/2|SCH120|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StraightTee120.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_STRAIGHT|NPS0+1/2|SCH140|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StraightTee140.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_STRAIGHT|NPS0+1/2|SCH160|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StraightTee160.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_STRAIGHT|NPS0+1/2|SCH20|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StraightTee20.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_STRAIGHT|NPS0+1/2|SCH30|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StraightTee30.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_STRAIGHT|NPS0+1/2|SCH40|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StraightTee40.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_STRAIGHT|NPS0+1/2|SCH40S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StraightTee40S.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_STRAIGHT|NPS0+1/2|SCH5|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StraightTee5.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_STRAIGHT|NPS0+1/2|SCH5S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StraightTee5S.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_STRAIGHT|NPS0+1/2|SCH60|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StraightTee60.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_STRAIGHT|NPS0+1/2|SCH80|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StraightTee80.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_STRAIGHT|NPS0+1/2|SCH80S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StraightTee80S.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Ctr to E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_STRAIGHT|NPS0+1/2|SCHSTD|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StraightTeeSTD.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        }
+      ]
+    },
+    {
+      "source": "docs/Pipedata/Database/Ftbw/FTBW7.csv",
+      "disposition": "REFERENCE_COMPARED_NOT_RUNTIME_ROWS",
+      "headers": [
+        "nb",
+        "nb",
+        "od",
+        "Ctr to End",
+        "0+1/4",
+        "0+3/8",
+        "0+1/2",
+        "0+3/4",
+        "1",
+        "1+1/4",
+        "1+1/2",
+        "2",
+        "2+1/2",
+        "3",
+        "3+1/2",
+        "4",
+        "5",
+        "6",
+        "8",
+        "10",
+        "12",
+        "14",
+        "16",
+        "18",
+        "20",
+        "22",
+        "24",
+        "26",
+        "28",
+        "30",
+        "32",
+        "34",
+        "36",
+        "38",
+        "40",
+        "42",
+        "44",
+        "46",
+        "48",
+        "nb"
+      ],
+      "scope": "Explicit mapped dimensional fields only; ambiguous or unlabelled cells not interpreted",
+      "summary": {
+        "numericReferenceCells": 239,
+        "comparisons": 5740,
+        "exact": 2111,
+        "different": 3629,
+        "unavailableRuntime": 176,
+        "noRuntimeMatch": 0
+      },
+      "fields": {
+        "TEE_REDUCING.odMm": {
+          "referenceCells": 30,
+          "comparisons": 1796,
+          "exact": 1796,
+          "different": 0,
+          "unavailableRuntime": 176,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 0
+        },
+        "TEE_REDUCING.centerToEndMm": {
+          "referenceCells": 30,
+          "comparisons": 1972,
+          "exact": 218,
+          "different": 1754,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 50.799999999999955
+        },
+        "TEE_REDUCING.branchCenterToEndMm": {
+          "referenceCells": 179,
+          "comparisons": 1972,
+          "exact": 97,
+          "different": 1875,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 44.60000000000002
+        }
+      },
+      "witnesses": [
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_REDUCING|NPS0+1/2x0+1/4|SCH10|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ReducingTee10.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_REDUCING|NPS0+1/2x0+1/4|SCH100|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ReducingTee100.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_REDUCING|NPS0+1/2x0+1/4|SCH10S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ReducingTee10S.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_REDUCING|NPS0+1/2x0+1/4|SCH120|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ReducingTee120.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_REDUCING|NPS0+1/2x0+1/4|SCH140|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ReducingTee140.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_REDUCING|NPS0+1/2x0+1/4|SCH160|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ReducingTee160.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_REDUCING|NPS0+1/2x0+1/4|SCH20|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ReducingTee20.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_REDUCING|NPS0+1/2x0+1/4|SCH30|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ReducingTee30.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_REDUCING|NPS0+1/2x0+1/4|SCH40|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ReducingTee40.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_REDUCING|NPS0+1/2x0+1/4|SCH40S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ReducingTee40S.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_REDUCING|NPS0+1/2x0+1/4|SCH5S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ReducingTee5S.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_REDUCING|NPS0+1/2x0+1/4|SCH60|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ReducingTee60.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_REDUCING|NPS0+1/2x0+1/4|SCH80|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ReducingTee80.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_REDUCING|NPS0+1/2x0+1/4|SCH80S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ReducingTee80S.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_REDUCING|NPS0+1/2x0+1/4|SCHSTD|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ReducingTeeSTD.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 4,
+          "referenceHeader": "Ctr to End",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|TEE_REDUCING|NPS0+1/2x0+1/4|SCHXS|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ReducingTeeXS.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "centerToEndMm"
+        }
+      ]
+    },
+    {
+      "source": "docs/Pipedata/Database/Ftbw/FTBW8.csv",
+      "disposition": "REFERENCE_COMPARED_NOT_RUNTIME_ROWS",
+      "headers": [
+        "nb",
+        "nb",
+        "od",
+        "",
+        "Over Cap-E",
+        "",
+        "wt",
+        "OverCap-E1"
+      ],
+      "scope": "Explicit mapped dimensional fields only; ambiguous or unlabelled cells not interpreted",
+      "summary": {
+        "numericReferenceCells": 81,
+        "comparisons": 1236,
+        "exact": 565,
+        "different": 671,
+        "unavailableRuntime": 0,
+        "noRuntimeMatch": 0
+      },
+      "fields": {
+        "CAP.odMm": {
+          "referenceCells": 30,
+          "comparisons": 432,
+          "exact": 432,
+          "different": 0,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 0
+        },
+        "CAP.overCapMm": {
+          "referenceCells": 30,
+          "comparisons": 432,
+          "exact": 63,
+          "different": 369,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 0.5
+        },
+        "CAP.overCapE1Mm": {
+          "referenceCells": 21,
+          "comparisons": 372,
+          "exact": 70,
+          "different": 302,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 0.5
+        }
+      },
+      "witnesses": [
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Over Cap-E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|CAP|NPS0+1/2|SCH10|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Cap10.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "overCapMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Over Cap-E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|CAP|NPS0+1/2|SCH100|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Cap100.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "overCapMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Over Cap-E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|CAP|NPS0+1/2|SCH10S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Cap10S.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "overCapMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Over Cap-E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|CAP|NPS0+1/2|SCH120|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Cap120.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "overCapMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Over Cap-E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|CAP|NPS0+1/2|SCH140|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Cap140.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "overCapMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Over Cap-E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|CAP|NPS0+1/2|SCH160|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Cap160.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "overCapMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Over Cap-E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|CAP|NPS0+1/2|SCH20|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Cap20.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "overCapMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Over Cap-E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|CAP|NPS0+1/2|SCH30|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Cap30.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "overCapMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Over Cap-E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|CAP|NPS0+1/2|SCH40|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Cap40.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "overCapMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Over Cap-E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|CAP|NPS0+1/2|SCH40S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Cap40S.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "overCapMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Over Cap-E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|CAP|NPS0+1/2|SCH5S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Cap5S.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "overCapMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Over Cap-E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|CAP|NPS0+1/2|SCH60|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Cap60.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "overCapMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Over Cap-E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|CAP|NPS0+1/2|SCH80|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Cap80.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "overCapMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Over Cap-E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|CAP|NPS0+1/2|SCH80S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Cap80S.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "overCapMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Over Cap-E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|CAP|NPS0+1/2|SCHSTD|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/CapSTD.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "overCapMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 5,
+          "referenceHeader": "Over Cap-E",
+          "referenceCell": "25.4",
+          "runtimeId": "FITTING|CAP|NPS0+1/2|SCHXS|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/CapXS.csv",
+          "runtimeValue": 25,
+          "deltaMm": -0.3999999999999986,
+          "field": "overCapMm"
+        }
+      ]
+    },
+    {
+      "source": "docs/Pipedata/Database/Ftbw/FTBW9.csv",
+      "disposition": "REFERENCE_COMPARED_NOT_RUNTIME_ROWS",
+      "headers": [
+        "Size",
+        "nb",
+        "od",
+        "1",
+        "0+1/4",
+        "0+3/8",
+        "0+1/2",
+        "0+3/4",
+        "1",
+        "1+1/4",
+        "1+1/2",
+        "2",
+        "2+1/2",
+        "3",
+        "3+1/2",
+        "4",
+        "5",
+        "6",
+        "8",
+        "10",
+        "12",
+        "14",
+        "16",
+        "18",
+        "20",
+        "22",
+        "24",
+        "26",
+        "28",
+        "30",
+        "32",
+        "34",
+        "36",
+        "38",
+        "40",
+        "42",
+        "44",
+        "46",
+        "48",
+        "Size"
+      ],
+      "scope": "Concentric reference comparison only; no eccentric identity inferred",
+      "summary": {
+        "numericReferenceCells": 154,
+        "comparisons": 2992,
+        "exact": 1754,
+        "different": 1238,
+        "unavailableRuntime": 172,
+        "noRuntimeMatch": 1
+      },
+      "fields": {
+        "CONCENTRIC.largeEndOdMm": {
+          "referenceCells": 31,
+          "comparisons": 1413,
+          "exact": 1413,
+          "different": 0,
+          "unavailableRuntime": 172,
+          "noRuntimeMatch": 1,
+          "maxAbsDeltaMm": 0
+        },
+        "CONCENTRIC.overallLengthMm": {
+          "referenceCells": 123,
+          "comparisons": 1579,
+          "exact": 341,
+          "different": 1238,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 0.5
+        }
+      },
+      "witnesses": [
+        {
+          "referenceRow": 6,
+          "referenceColumn": 6,
+          "referenceHeader": "0+3/8",
+          "referenceCell": "38.1",
+          "runtimeId": "REDUCER|CONCENTRIC|NPS0+3/4|NPS0+3/8|SCH10",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Reducers10.csv",
+          "runtimeValue": 38,
+          "deltaMm": -0.10000000000000142,
+          "field": "overallLengthMm"
+        },
+        {
+          "referenceRow": 6,
+          "referenceColumn": 6,
+          "referenceHeader": "0+3/8",
+          "referenceCell": "38.1",
+          "runtimeId": "REDUCER|CONCENTRIC|NPS0+3/4|NPS0+3/8|SCH100",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Reducers100.csv",
+          "runtimeValue": 38,
+          "deltaMm": -0.10000000000000142,
+          "field": "overallLengthMm"
+        },
+        {
+          "referenceRow": 6,
+          "referenceColumn": 6,
+          "referenceHeader": "0+3/8",
+          "referenceCell": "38.1",
+          "runtimeId": "REDUCER|CONCENTRIC|NPS0+3/4|NPS0+3/8|SCH10S",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Reducers10S.csv",
+          "runtimeValue": 38,
+          "deltaMm": -0.10000000000000142,
+          "field": "overallLengthMm"
+        },
+        {
+          "referenceRow": 6,
+          "referenceColumn": 6,
+          "referenceHeader": "0+3/8",
+          "referenceCell": "38.1",
+          "runtimeId": "REDUCER|CONCENTRIC|NPS0+3/4|NPS0+3/8|SCH120",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Reducers120.csv",
+          "runtimeValue": 38,
+          "deltaMm": -0.10000000000000142,
+          "field": "overallLengthMm"
+        },
+        {
+          "referenceRow": 6,
+          "referenceColumn": 6,
+          "referenceHeader": "0+3/8",
+          "referenceCell": "38.1",
+          "runtimeId": "REDUCER|CONCENTRIC|NPS0+3/4|NPS0+3/8|SCH140",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Reducers140.csv",
+          "runtimeValue": 38,
+          "deltaMm": -0.10000000000000142,
+          "field": "overallLengthMm"
+        },
+        {
+          "referenceRow": 6,
+          "referenceColumn": 6,
+          "referenceHeader": "0+3/8",
+          "referenceCell": "38.1",
+          "runtimeId": "REDUCER|CONCENTRIC|NPS0+3/4|NPS0+3/8|SCH160",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Reducers160.csv",
+          "runtimeValue": 38,
+          "deltaMm": -0.10000000000000142,
+          "field": "overallLengthMm"
+        },
+        {
+          "referenceRow": 6,
+          "referenceColumn": 6,
+          "referenceHeader": "0+3/8",
+          "referenceCell": "38.1",
+          "runtimeId": "REDUCER|CONCENTRIC|NPS0+3/4|NPS0+3/8|SCH20",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Reducers20.csv",
+          "runtimeValue": 38,
+          "deltaMm": -0.10000000000000142,
+          "field": "overallLengthMm"
+        },
+        {
+          "referenceRow": 6,
+          "referenceColumn": 6,
+          "referenceHeader": "0+3/8",
+          "referenceCell": "38.1",
+          "runtimeId": "REDUCER|CONCENTRIC|NPS0+3/4|NPS0+3/8|SCH30",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Reducers30.csv",
+          "runtimeValue": 38,
+          "deltaMm": -0.10000000000000142,
+          "field": "overallLengthMm"
+        },
+        {
+          "referenceRow": 6,
+          "referenceColumn": 6,
+          "referenceHeader": "0+3/8",
+          "referenceCell": "38.1",
+          "runtimeId": "REDUCER|CONCENTRIC|NPS0+3/4|NPS0+3/8|SCH40",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Reducers40.csv",
+          "runtimeValue": 38,
+          "deltaMm": -0.10000000000000142,
+          "field": "overallLengthMm"
+        },
+        {
+          "referenceRow": 6,
+          "referenceColumn": 6,
+          "referenceHeader": "0+3/8",
+          "referenceCell": "38.1",
+          "runtimeId": "REDUCER|CONCENTRIC|NPS0+3/4|NPS0+3/8|SCH40S",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Reducers40S.csv",
+          "runtimeValue": 38,
+          "deltaMm": -0.10000000000000142,
+          "field": "overallLengthMm"
+        },
+        {
+          "referenceRow": 6,
+          "referenceColumn": 6,
+          "referenceHeader": "0+3/8",
+          "referenceCell": "38.1",
+          "runtimeId": "REDUCER|CONCENTRIC|NPS0+3/4|NPS0+3/8|SCH5S",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Reducers5S.csv",
+          "runtimeValue": 38,
+          "deltaMm": -0.10000000000000142,
+          "field": "overallLengthMm"
+        },
+        {
+          "referenceRow": 6,
+          "referenceColumn": 6,
+          "referenceHeader": "0+3/8",
+          "referenceCell": "38.1",
+          "runtimeId": "REDUCER|CONCENTRIC|NPS0+3/4|NPS0+3/8|SCH60",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Reducers60.csv",
+          "runtimeValue": 38,
+          "deltaMm": -0.10000000000000142,
+          "field": "overallLengthMm"
+        },
+        {
+          "referenceRow": 6,
+          "referenceColumn": 6,
+          "referenceHeader": "0+3/8",
+          "referenceCell": "38.1",
+          "runtimeId": "REDUCER|CONCENTRIC|NPS0+3/4|NPS0+3/8|SCH80",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Reducers80.csv",
+          "runtimeValue": 38,
+          "deltaMm": -0.10000000000000142,
+          "field": "overallLengthMm"
+        },
+        {
+          "referenceRow": 6,
+          "referenceColumn": 6,
+          "referenceHeader": "0+3/8",
+          "referenceCell": "38.1",
+          "runtimeId": "REDUCER|CONCENTRIC|NPS0+3/4|NPS0+3/8|SCH80S",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/Reducers80S.csv",
+          "runtimeValue": 38,
+          "deltaMm": -0.10000000000000142,
+          "field": "overallLengthMm"
+        },
+        {
+          "referenceRow": 6,
+          "referenceColumn": 6,
+          "referenceHeader": "0+3/8",
+          "referenceCell": "38.1",
+          "runtimeId": "REDUCER|CONCENTRIC|NPS0+3/4|NPS0+3/8|SCHSTD",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ReducersSTD.csv",
+          "runtimeValue": 38,
+          "deltaMm": -0.10000000000000142,
+          "field": "overallLengthMm"
+        },
+        {
+          "referenceRow": 6,
+          "referenceColumn": 6,
+          "referenceHeader": "0+3/8",
+          "referenceCell": "38.1",
+          "runtimeId": "REDUCER|CONCENTRIC|NPS0+3/4|NPS0+3/8|SCHXS",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/ReducersXS.csv",
+          "runtimeValue": 38,
+          "deltaMm": -0.10000000000000142,
+          "field": "overallLengthMm"
+        }
+      ]
+    },
+    {
+      "source": "docs/Pipedata/Database/Ftbw/FTBW11.csv",
+      "disposition": "REFERENCE_COMPARED_NOT_RUNTIME_ROWS",
+      "headers": [
+        "nb",
+        "nb",
+        "do",
+        "",
+        "",
+        "Stub len",
+        "OD",
+        "od min",
+        "od max",
+        "r"
+      ],
+      "scope": "Pattern unspecified; compare both independently, never select by closeness",
+      "summary": {
+        "numericReferenceCells": 252,
+        "comparisons": 756,
+        "exact": 144,
+        "different": 612,
+        "unavailableRuntime": 0,
+        "noRuntimeMatch": 0
+      },
+      "fields": {
+        "STUB_END_SHORT.odMm": {
+          "referenceCells": 21,
+          "comparisons": 63,
+          "exact": 63,
+          "different": 0,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 0
+        },
+        "STUB_END_LONG.odMm": {
+          "referenceCells": 21,
+          "comparisons": 63,
+          "exact": 63,
+          "different": 0,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 0
+        },
+        "STUB_END_SHORT.lapOdMm": {
+          "referenceCells": 21,
+          "comparisons": 63,
+          "exact": 6,
+          "different": 57,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 0.5
+        },
+        "STUB_END_LONG.lapOdMm": {
+          "referenceCells": 21,
+          "comparisons": 63,
+          "exact": 6,
+          "different": 57,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 0.5
+        },
+        "STUB_END_SHORT.minEndOdMm": {
+          "referenceCells": 21,
+          "comparisons": 63,
+          "exact": 0,
+          "different": 63,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 4
+        },
+        "STUB_END_LONG.minEndOdMm": {
+          "referenceCells": 21,
+          "comparisons": 63,
+          "exact": 0,
+          "different": 63,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 4
+        },
+        "STUB_END_SHORT.maxEndOdMm": {
+          "referenceCells": 21,
+          "comparisons": 63,
+          "exact": 0,
+          "different": 63,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 6.399999999999977
+        },
+        "STUB_END_LONG.maxEndOdMm": {
+          "referenceCells": 21,
+          "comparisons": 63,
+          "exact": 0,
+          "different": 63,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 6.399999999999977
+        },
+        "STUB_END_SHORT.lapRadiusMm": {
+          "referenceCells": 21,
+          "comparisons": 63,
+          "exact": 0,
+          "different": 63,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 0.90625
+        },
+        "STUB_END_LONG.lapRadiusMm": {
+          "referenceCells": 21,
+          "comparisons": 63,
+          "exact": 0,
+          "different": 63,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 0.90625
+        },
+        "STUB_END_SHORT.overallLengthMm": {
+          "referenceCells": 21,
+          "comparisons": 63,
+          "exact": 0,
+          "different": 63,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 152.8
+        },
+        "STUB_END_LONG.overallLengthMm": {
+          "referenceCells": 21,
+          "comparisons": 63,
+          "exact": 6,
+          "different": 57,
+          "unavailableRuntime": 0,
+          "noRuntimeMatch": 0,
+          "maxAbsDeltaMm": 0.4000000000000057
+        }
+      },
+      "witnesses": [
+        {
+          "referenceRow": 5,
+          "referenceColumn": 7,
+          "referenceHeader": "OD",
+          "referenceCell": "34.925",
+          "runtimeId": "FITTING|STUB_END_SHORT|NPS0+1/2|SCH5S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StubEnd5S.csv",
+          "runtimeValue": 35,
+          "deltaMm": 0.07500000000000284,
+          "field": "lapOdMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 7,
+          "referenceHeader": "OD",
+          "referenceCell": "34.925",
+          "runtimeId": "FITTING|STUB_END_SHORT|NPS0+1/2|SCH10S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StubEnd10S.csv",
+          "runtimeValue": 35,
+          "deltaMm": 0.07500000000000284,
+          "field": "lapOdMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 7,
+          "referenceHeader": "OD",
+          "referenceCell": "34.925",
+          "runtimeId": "FITTING|STUB_END_SHORT|NPS0+1/2|SCH40S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StubEnd40S.csv",
+          "runtimeValue": 35,
+          "deltaMm": 0.07500000000000284,
+          "field": "lapOdMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 7,
+          "referenceHeader": "OD",
+          "referenceCell": "34.925",
+          "runtimeId": "FITTING|STUB_END_LONG|NPS0+1/2|SCH5S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StubEnd5S.csv",
+          "runtimeValue": 35,
+          "deltaMm": 0.07500000000000284,
+          "field": "lapOdMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 7,
+          "referenceHeader": "OD",
+          "referenceCell": "34.925",
+          "runtimeId": "FITTING|STUB_END_LONG|NPS0+1/2|SCH10S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StubEnd10S.csv",
+          "runtimeValue": 35,
+          "deltaMm": 0.07500000000000284,
+          "field": "lapOdMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 7,
+          "referenceHeader": "OD",
+          "referenceCell": "34.925",
+          "runtimeId": "FITTING|STUB_END_LONG|NPS0+1/2|SCH40S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StubEnd40S.csv",
+          "runtimeValue": 35,
+          "deltaMm": 0.07500000000000284,
+          "field": "lapOdMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 8,
+          "referenceHeader": "od min",
+          "referenceCell": "21.43125",
+          "runtimeId": "FITTING|STUB_END_SHORT|NPS0+1/2|SCH5S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StubEnd5S.csv",
+          "runtimeValue": 20.5,
+          "deltaMm": -0.9312499999999986,
+          "field": "minEndOdMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 8,
+          "referenceHeader": "od min",
+          "referenceCell": "21.43125",
+          "runtimeId": "FITTING|STUB_END_SHORT|NPS0+1/2|SCH10S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StubEnd10S.csv",
+          "runtimeValue": 20.5,
+          "deltaMm": -0.9312499999999986,
+          "field": "minEndOdMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 8,
+          "referenceHeader": "od min",
+          "referenceCell": "21.43125",
+          "runtimeId": "FITTING|STUB_END_SHORT|NPS0+1/2|SCH40S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StubEnd40S.csv",
+          "runtimeValue": 20.5,
+          "deltaMm": -0.9312499999999986,
+          "field": "minEndOdMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 8,
+          "referenceHeader": "od min",
+          "referenceCell": "21.43125",
+          "runtimeId": "FITTING|STUB_END_LONG|NPS0+1/2|SCH5S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StubEnd5S.csv",
+          "runtimeValue": 20.5,
+          "deltaMm": -0.9312499999999986,
+          "field": "minEndOdMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 8,
+          "referenceHeader": "od min",
+          "referenceCell": "21.43125",
+          "runtimeId": "FITTING|STUB_END_LONG|NPS0+1/2|SCH10S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StubEnd10S.csv",
+          "runtimeValue": 20.5,
+          "deltaMm": -0.9312499999999986,
+          "field": "minEndOdMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 8,
+          "referenceHeader": "od min",
+          "referenceCell": "21.43125",
+          "runtimeId": "FITTING|STUB_END_LONG|NPS0+1/2|SCH40S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StubEnd40S.csv",
+          "runtimeValue": 20.5,
+          "deltaMm": -0.9312499999999986,
+          "field": "minEndOdMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 9,
+          "referenceHeader": "od max",
+          "referenceCell": "21.43125",
+          "runtimeId": "FITTING|STUB_END_SHORT|NPS0+1/2|SCH5S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StubEnd5S.csv",
+          "runtimeValue": 22.8,
+          "deltaMm": 1.3687500000000021,
+          "field": "maxEndOdMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 9,
+          "referenceHeader": "od max",
+          "referenceCell": "21.43125",
+          "runtimeId": "FITTING|STUB_END_SHORT|NPS0+1/2|SCH10S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StubEnd10S.csv",
+          "runtimeValue": 22.8,
+          "deltaMm": 1.3687500000000021,
+          "field": "maxEndOdMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 9,
+          "referenceHeader": "od max",
+          "referenceCell": "21.43125",
+          "runtimeId": "FITTING|STUB_END_SHORT|NPS0+1/2|SCH40S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StubEnd40S.csv",
+          "runtimeValue": 22.8,
+          "deltaMm": 1.3687500000000021,
+          "field": "maxEndOdMm"
+        },
+        {
+          "referenceRow": 5,
+          "referenceColumn": 9,
+          "referenceHeader": "od max",
+          "referenceCell": "21.43125",
+          "runtimeId": "FITTING|STUB_END_LONG|NPS0+1/2|SCH5S|METRIC",
+          "runtimeSource": "docs/Pipedata/Database/Ftbw/StubEnd5S.csv",
+          "runtimeValue": 22.8,
+          "deltaMm": 1.3687500000000021,
+          "field": "maxEndOdMm"
+        }
+      ]
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { catalogRating, catalogSchedule } from '../catalogIdentity.js';
 import { rowSizeValue } from '../pipespecFilters.js';
 
 const FAMILY_LABELS = {
@@ -19,9 +20,14 @@ export function buildDynamicSearchFacets(rows = [], parsedFilters = {}, options 
   if (classes.length && !parsedFilters.classRating) {
     groups.push({ key: 'classRating', label: 'Class', items: classes.map((it) => ({ ...it, display: `CL ${it.value}` })) });
   }
-  const schedules = countFacet(rows, (r) => r.schedule ?? r.largeSchedule ?? r.scheduleOrRating).sort(sortScheduleFacet);
+  const schedules = countFacet(rows, catalogSchedule).sort(sortScheduleFacet);
+  const ratings = countFacet(rows, catalogRating).sort(sortNumericFacet);
   if (schedules.length && !parsedFilters.schedule) {
-    groups.push({ key: 'schedule', label: 'Schedule / Rating', items: schedules.map((it) => ({ ...it, display: formatSchedule(it.value) })) });
+    groups.push({ key: 'schedule', label: 'Schedule', items: schedules.map((it) => ({ ...it, display: formatSchedule(it.value) })) });
+  }
+  if (ratings.length && !parsedFilters.schedule && !parsedFilters.pressureRating) {
+    // Use the established query syntax for ratings; parser maintains backwards compatibility.
+    groups.push({key:'schedule',label:'Rating',items:ratings.map(it=>({...it,display:'Class '+it.value}))});
   }
   const ends = countFacet(rows, (r) => r.endType ?? r.endConnection);
   if (ends.length > 1 && !parsedFilters.endType) {
@@ -36,7 +42,7 @@ export function buildDynamicSearchFacets(rows = [], parsedFilters = {}, options 
   if (showSizes) {
     groups.push({ key: 'nps', label: 'Sizes', items: sizes.map((it) => ({ ...it, display: formatNpsDisplay(it.value) })) });
   }
-  return { totalRows: rows.length, groups, components, subtypes, classes, schedules, ends, facings, sizes };
+  return { totalRows: rows.length, groups, components, subtypes, classes, schedules, ratings, ends, facings, sizes };
 }
 
 export function formatNpsDisplay(raw) {

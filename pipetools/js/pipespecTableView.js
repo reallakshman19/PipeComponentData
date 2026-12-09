@@ -1,3 +1,4 @@
+import { catalogRating, catalogSchedule } from './catalogIdentity.js';
 import { activeFaceToFaceFact, primaryWeightFact, factFromPaths, formatFact } from './dimensionDisplay.js';
 import { propertyTitle } from './engineeringProperty.js';
 import { notifyMobileRowSelected } from './mobileViewBridge.js';
@@ -12,7 +13,7 @@ export const TABLE_COLUMNS = {
   PIPE: ['npsDn', 'schedule', 'od', 'thickness', 'material', 'standard', 'dataStatus', 'source'],
   VALVE: ['valveType', 'endFacing', 'npsDn', 'classRating', 'f2f', 'height', 'weight', 'source', 'dataStatus'],
   FLANGE: ['subtype', 'facing', 'npsDn', 'classRating', 'flangeOd', 'thickness', 'weight', 'source', 'dataStatus'],
-  FITTING: ['subtype', 'npsDn', 'schedule', 'centerToEnd', 'developedLength', 'weight', 'source', 'dataStatus'],
+  FITTING: ['subtype', 'endType', 'npsDn', 'schedule', 'centerToEnd', 'developedLength', 'weight', 'source', 'dataStatus'],
   GASKET: ['subtype', 'facing', 'npsDn', 'classRating', 'outerDia', 'innerDia', 'thickness', 'source', 'dataStatus'],
   LINE_BLANK: ['subtype', 'facing', 'npsDn', 'classRating', 'outerDia', 'thickness', 'weight', 'source', 'dataStatus'],
   SUPPORT: ['supportKind', 'attachmentRule', 'standard', 'source', 'dataStatus'],
@@ -26,7 +27,7 @@ let windowState = { rowsRef: null, showAll: false, limit: DEFAULT_ROW_WINDOW };
 
 export function renderPipeSpecTablePanel(state, actions, prefs, helpers) {
   const family = helpers.currentFamily(state);
-  const allFields = tableFields(family);
+  const allFields = tableFields(family,state.filters?.subtype);
   const fields = prefs.showAllColumns ? allFields : allFields.slice(0, PRIMARY_COLUMN_COUNT);
   const rows = state.rows ?? [];
   if (windowState.rowsRef !== rows) windowState = { rowsRef: rows, showAll: false, limit: DEFAULT_ROW_WINDOW };
@@ -115,8 +116,30 @@ export function prettyType(value) {
   return String(value ?? '').replaceAll('_', ' ');
 }
 
-function tableFields(family) {
-  return TABLE_COLUMNS[family?.family] ?? [...new Set([...(family?.keyFields ?? ['componentType', 'subtype', 'nps', 'dn']), 'dataStatus', 'source'])].slice(0, 9);
+const SOURCE_SUBTYPE_COLUMNS={
+ PRESSURE_SAFETY:['valveType','inletNps','inletClassRating','outletNps','outletClassRating','weight','outletDimensionA','inletDimensionB','sourceDimensionC','sourceClearance','source','dataStatus'],
+ BALL:['valveType','endFacing','npsDn','classRating','f2f','shortF2f','weight','height','leverLength','source','dataStatus'],
+ SQUARE_HEAD_PLUG:['subtype','npsDn','schedule','threadLength','headWidth','weight','headLength','source','dataStatus'],
+ HEX_HEAD_PLUG:['subtype','npsDn','schedule','threadLength','acrossFlats','weight','headDepth','source','dataStatus'],
+ ROUND_HEAD_PLUG:['subtype','npsDn','schedule','threadLength','headDia','weight','overallLength','source','dataStatus'],
+ HEX_HEAD_BUSHING:['subtype','npsDn','schedule','threadLength','acrossFlats','weight','headDepth','source','dataStatus'],
+ FLUSH_BUSHING:['subtype','npsDn','schedule','sourceThreadLength1','sourceThreadLength2','weight','sourceThreadLength3','source','dataStatus'],
+ ELBOW_90_SR:['subtype','npsDn','schedule','centerToEnd','od','weight','source','dataStatus'],
+ RETURN_180_LR:['subtype','npsDn','schedule','centerToEnd','od','weight','flatToBack','sourceTotal','source','dataStatus'],
+ RETURN_180_SR:['subtype','npsDn','schedule','centerToEnd','od','weight','flatToBack','sourceTotal','source','dataStatus'],
+ RETURN_180:['subtype','npsDn','schedule','centerToEnd','od','weight','flatToBack','sourceTotal','source','dataStatus'],
+ STUB_END_SHORT:['subtype','npsDn','schedule','overallLength','od','weight','lapOd','minEndOd','maxEndOd','lapRadius','source','dataStatus'],
+ STUB_END_LONG:['subtype','npsDn','schedule','overallLength','od','weight','lapOd','minEndOd','maxEndOd','lapRadius','source','dataStatus'],
+ STUB_END:['subtype','npsDn','schedule','overallLength','od','weight','lapOd','minEndOd','maxEndOd','lapRadius','source','dataStatus'],
+ SWAGE_NIPPLE:['subtype','npsDn','schedule','overallLength','largeOd','smallOd','largeWall','smallWall','weight','source','dataStatus'],
+ NIPPLE:['subtype','npsDn','schedule','closedLength','shortLength','massPerLength','minLongLength','maxLongLength','source','dataStatus'],
+ PADDLE_BLANK:['subtype','npsDn','classRating','thickness','weight','sourceCenterSpacing','webWidth','webThickness','source','dataStatus'],
+ PADDLE_SPACER:['subtype','npsDn','classRating','thickness','weight','sourceCenterSpacing','webWidth','webThickness','source','dataStatus'],
+ LATROLET:['oletType','npsDn','schedule','branchHeight','od','weight','hole','source','dataStatus'],
+ ELBOLET:['oletType','npsDn','schedule','branchHeight','od','weight','hole','source','dataStatus']
+};
+function tableFields(family,subtype) {
+  return SOURCE_SUBTYPE_COLUMNS[subtype] ?? TABLE_COLUMNS[family?.family] ?? [...new Set([...(family?.keyFields ?? ['componentType', 'subtype', 'nps', 'dn']), 'dataStatus', 'source'])].slice(0, 9);
 }
 
 function rowHtml(row, fields, selectedId) {
@@ -142,6 +165,8 @@ function cellValue(row, field) {
   if (field === 'subtype') return subtypeOf(row);
   if (field === 'valveType') return row.valveType ?? subtypeOf(row);
   if (field === 'endFacing') return `${row.endType ?? '—'}${row.facing && row.facing !== 'NA' ? ` ${row.facing}` : ''}`;
+  if (field === 'inletNps'||field==='outletNps') return displayNps(row[field]);
+  if (field === 'inletClassRating'||field==='outletClassRating') return row[field]?'CL '+row[field]:'—';
   if (field === 'classRating') return row.classRating ? `CL ${String(row.classRating).replace(/^CL\s*/i, '')}` : '—';
   if (field === 'componentType') return row.componentType ?? row.component ?? '—';
   if (field === 'npsDn') {
@@ -152,21 +177,34 @@ function cellValue(row, field) {
   if (PROPERTY_FIELDS.has(field)) return '—';
   if (field === 'material') return row.materialFamily ?? row.material ?? '—';
   if (field === 'largeNps' || field === 'smallNps') return displayNps(row[field]);
-  if (field === 'schedule') return row.schedule ?? row.largeSchedule ?? row.scheduleOrRating ?? '—';
+  if (field === 'schedule') return catalogRating(row) ? `Class ${catalogRating(row)}` : catalogSchedule(row) ?? '—';
   if (field === 'branchNps') return displayNps(row.branchNps ?? row.smallNps ?? row.nps ?? '—');
   return fmt(row[field]);
 }
 
 const dimKeys={
+ outletDimensionA:['outletDimensionAMm'],inletDimensionB:['inletDimensionBMm'],sourceDimensionC:['sourceDimensionCMm'],sourceClearance:['sourceClearanceMm'],
+ threadLength:['threadLengthMm'],headWidth:['headWidthMm'],headLength:['headLengthMm'],headDia:['headDiaMm'],acrossFlats:['acrossFlatsMm'],headDepth:['headDepthMm'],sourceThreadLength1:['sourceThreadLength1Mm'],sourceThreadLength2:['sourceThreadLength2Mm'],sourceThreadLength3:['sourceThreadLength3Mm'],leverLength:['leverLengthMm'],
+ flatToBack:['flatToBackMm'],sourceTotal:['sourceTotalMm'],
+ lapOd:['lapOdMm'],minEndOd:['minEndOdMm'],maxEndOd:['maxEndOdMm'],lapRadius:['lapRadiusMm'],
+ overallLength:['overallLengthMm'],largeOd:['largeEndOdMm'],smallOd:['smallEndOdMm'],largeWall:['largeWallMm'],smallWall:['smallWallMm'],
+ closedLength:['closedLengthMm'],shortLength:['shortLengthMm'],minLongLength:['minLongLengthMm'],maxLongLength:['maxLongLengthMm'],
+ sourceCenterSpacing:['sourceCenterSpacingMm'],webWidth:['webWidthMm'],webThickness:['webThicknessMm'],branchHeight:['heightAMm'],hole:['holeMm'],
  height:['heightMm','overallHeightMm'],od:['odMm','outerDiaMm'],flangeOd:['flangeOdMm','flangeOuterDiameterMm','outerDiaMm'],
  outerDia:['outerDiaMm','outerDiameterMm','odMm'],innerDia:['innerDiaMm','innerDiameterMm','idMm'],
  thickness:['thicknessMm','wallMm','flangeThicknessMm','blindThicknessMm','blindThickMm','lineBlankThicknessMm'],
  centerToEnd:['centerToEndMm','ctrToEndMm'],developedLength:['developedLengthMm','devLenMm'],
 };
-const PROPERTY_FIELDS=new Set(['f2f','weight',...Object.keys(dimKeys)]);
+const PROPERTY_FIELDS=new Set(['f2f','shortF2f','weight','massPerLength',...Object.keys(dimKeys)]);
 export function tablePropertyFact(row,field) {
  if(field==='f2f')return activeFaceToFaceFact(row);
+ if(field==='shortF2f'){
+  const end=String(row.endType??'').toUpperCase().replace(/[\\s_-]/g,''),facing=String(row.facing??'').toUpperCase();
+  const k=end==='FLANGED'?(facing==='RF'?'shortPatternRfMm':facing==='RTJ'?'shortPatternRtjMm':null):['BW','BUTTWELD'].includes(end)?'shortPatternBwMm':null;
+  return k?factFromPaths(row,['dimensions.'+k]):null;
+ }
  if(field==='weight')return primaryWeightFact(row);
+ if(field==='massPerLength')return factFromPaths(row,['weightKgPerM','weights.weightKgPerM']);
  const keys=dimKeys[field];
  if(!keys)return null;
  const fact=factFromPaths(row,keys.flatMap(k=>[k,'dimensions.'+k]));
@@ -176,9 +214,9 @@ export function tablePropertyFact(row,field) {
 }
 function fieldLabel(field) {
   return ({
-    valveType: 'Type', endFacing: 'End / Face', npsDn: 'NPS / DN', f2f: 'F2F', od: 'OD', flangeOd: 'O.D.',
+    shortF2f:'Short pattern F2F', valveType: 'Type', endFacing: 'End / Face', npsDn: 'NPS / DN', f2f: 'F2F', od: 'OD', flangeOd: 'O.D.',
     centerToEnd: 'C-E', developedLength: 'Dev. Len', largeNps: 'Large NPS', smallNps: 'Small NPS', branchNps: 'Branch NPS',
-    dataStatus: 'Status',
+    dataStatus: 'Status', schedule: 'Schedule / Rating', endType:'End', overallLength:'End to end',massPerLength:'kg/m',largeOd:'Large OD',smallOd:'Small OD',largeWall:'Large wall',smallWall:'Small wall',sourceCenterSpacing:'Source CRS',
   }[field]) ?? prettyType(field);
 }
 function infoBadge(text) {

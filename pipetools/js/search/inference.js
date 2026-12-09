@@ -20,10 +20,10 @@ export function applyInferenceRules(parsed) {
     delete next.filters.endType;
   }
   if (next.filters.facing && next.filters.facing !== 'NA' && !next.filters.endType && next.filters.component === 'VALVE') {
-    next.filters.endType = 'FLANGED';
+    next.filters.endType = next.filters.valveType === 'BUTTERFLY_LUG' ? 'LUG' : 'FLANGED';
   }
-  if (next.filters.facing && next.filters.facing !== 'NA' && next.filters.component === 'VALVE' && next.filters.endType && next.filters.endType !== 'FLANGED') {
-    next.warnings = [...next.warnings, 'Facing ignored because end type is not flanged'];
+  if (next.filters.facing && next.filters.facing !== 'NA' && next.filters.component === 'VALVE' && next.filters.endType && !['FLANGED','LUG'].includes(next.filters.endType)) {
+    next.warnings = [...next.warnings, 'Facing ignored because the selected valve end does not carry a facing'];
     delete next.filters.facing;
   }
   return next;

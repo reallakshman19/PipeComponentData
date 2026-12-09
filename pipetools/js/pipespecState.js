@@ -9,6 +9,7 @@ export const DEFAULT_PIPESPEC_FILTERS = {
   nps: null,
   dn: null,
   schedule: null,
+  pressureRating: null, standard: null, materialFamily: null, dataStatus: null, attachmentRule: null, ringNo: null,
 };
 
 export function createInitialPipeSpecState(overrides = {}) {
@@ -43,6 +44,8 @@ export function reducePipeSpecState(state, action = {}) {
       return updateFilter(state, 'dn', action.value);
     case 'SET_NPS':
       return updateFilter(state, 'nps', action.value);
+    case 'SET_CATALOG_FILTER':
+      return clearInvalidSelections({...state, filters:action.value, selectedRowId:null},action.rows??[]);
     case 'SELECT_ROW':
       return { ...state, selectedRowId: action.value ?? null };
     case 'CLEAR_SEARCH':

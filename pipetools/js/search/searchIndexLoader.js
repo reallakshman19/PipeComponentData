@@ -1,3 +1,4 @@
+import { projectCatalogIdentity } from '../catalogIdentity.js';
 const DEFAULT_SEARCH_INDEX_URL = './data/search-index.json';
 
 let cachedRowsPromise = null;
@@ -19,7 +20,7 @@ export async function loadRuntimeSearchIndex(options = {}) {
 }
 
 export function expandSearchIndexEntries(entries = []) {
-  return entries.map((e) => ({
+  return entries.map((e) => projectCatalogIdentity({
     id: e.id,
     componentType: e.c,
     subtype: e.sub ?? null,
@@ -36,6 +37,9 @@ export function expandSearchIndexEntries(entries = []) {
     nps: e.nps ?? null,
     largeNps: e.lnps ?? null,
     smallNps: e.snps ?? null,
+    ...(e.inps != null ? {inletNps:e.inps,inletClassRating:e.cls} : {}),
+    ...(e.onps != null ? {outletNps:e.onps} : {}),
+    ...(e.ocls != null ? {outletClassRating:e.ocls} : {}),
     dn: e.dn ?? null,
     schedule: e.sch ?? null,
     standard: e.std ?? null,

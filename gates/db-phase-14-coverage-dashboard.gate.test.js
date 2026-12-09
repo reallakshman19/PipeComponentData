@@ -46,7 +46,7 @@ test('DB Phase 14: indexed wave 5 rows resolve to normalized catalogs', () => {
   assert.deepEqual(result.gaps, []);
   assert.ok(result.families.PIPE.indexedRows >= 15);
   assert.equal(result.families.FLANGE.indexedRows, 533);
-  assert.equal(result.families.VALVE.indexedRows, 898);
+  assert.equal(result.families.VALVE.indexedRows, 1111);
   assert.equal(result.families.FITTING.indexedRows, 3898);
   assert.equal(result.families.GASKET.coverageStatus, 'MISSING_DIMENSION');
   assert.equal(result.families.SUPPORT.coverageStatus, 'PROJECT_OVERRIDE');
@@ -56,7 +56,7 @@ test('DB Phase 14: source coverage exposes wave 5 sampled and blocked families',
   const result = dashboard();
   assert.ok(result.families.PIPE.sourceCoverage.sampledRowCount >= 16);
   assert.equal(result.families.FLANGE.sourceCoverage.sampledRowCount, 683);
-  assert.equal(result.families.VALVE.sourceCoverage.sampledRowCount, 1275);
+  assert.equal(result.families.VALVE.sourceCoverage.sampledRowCount, 1488);
   assert.equal(result.families.FITTING.sourceCoverage.sampledRowCount, 3898);
   assert.equal(result.families.GASKET.missingDimensionRows, 3);
   assert.equal(result.families.SUPPORT.projectOverrideRows, 2);

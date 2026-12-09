@@ -1,5 +1,8 @@
 // Canonical interpretation of a stored engineering property. Never synthesizes values.
 const labels={
+ outletDimensionAMm:'A outlet (source)',inletDimensionBMm:'B inlet (source)',sourceDimensionCMm:'C (source)',sourceClearanceMm:'Clear (source)',
+ shortPatternRfMm:'Short pattern RF F2F',shortPatternRtjMm:'Short pattern RTJ F2F',shortPatternBwMm:'Short pattern BW length',
+ sourceThreadLength1Mm:'Source thread length column 3',sourceThreadLength2Mm:'Source thread length column 4',sourceThreadLength3Mm:'Source thread length column 5',
  faceToFaceMm:'F2F',faceToFaceRfMm:'F2F RF',faceToFaceRtjMm:'F2F RTJ',
  buttWeldLengthMm:'BW length',buttWeldShortMm:'BW short',rtjAddLengthMm:'RTJ add',
  rfRtjKg:'RF/RTJ weight',buttWeldKg:'BW weight',waferKg:'Wafer wt',
@@ -33,6 +36,7 @@ export function propertyCategory(path) {
 export function propertyApplicability(row,key) {
  const family=String(row.componentType??row.component??row.componentFamily??'').toUpperCase();
  if(family!=='VALVE')return 'COMMON';
+ if(['shortPatternRfMm','shortPatternRtjMm','shortPatternBwMm'].includes(key))return 'ALTERNATIVE';
  const end=String(row.endType??row.endConnection??'').toUpperCase().replace(/[\s_-]/g,'');
  const facing=String(row.facing??'').toUpperCase();
  let matches;

@@ -12,7 +12,7 @@ import { getDbFamilies, loadDbIndex } from './db/dbIndex.js';
 import { toBundleHandoff, toPipeSpanHandoff } from './handoff/pipeHandoff.js';
 import { loadComponentRows } from './loaders/componentLoader.js';
 import { applySearchResultToState, runPipeSpecSearch } from './pipespecAdapters.js';
-import { filterPipeSpecRows } from './pipespecFilters.js';
+import { filterPipeSpecRows, reconcileCatalogSelection } from './pipespecFilters.js';
 import { actionFromFilterKey, createInitialPipeSpecState, reducePipeSpecState, selectedRowForId } from './pipespecState.js';
 import { renderDashboards, renderMain, renderSelectionPanels, renderTabs } from './render.js?v=unified-workbench-v1';
 import { createSearchController } from './search/searchController.js';
@@ -78,7 +78,8 @@ const actions = {
       const input = document.getElementById('global-search'); if (input) input.value = '';
     }
     const before = JSON.stringify(pipeSpecState.filters);
-    pipeSpecState = reducePipeSpecState(pipeSpecState, actionFromFilterKey(key, value));
+    const filters = reconcileCatalogSelection(state.allRows,pipeSpecState.filters,key,value);
+    pipeSpecState = reducePipeSpecState(pipeSpecState, {type:'SET_CATALOG_FILTER',value:filters,rows:state.allRows});
     if (JSON.stringify(pipeSpecState.filters) === before && pipeSpecState.selectedRowId) return;
     state.search = null;
     applyFilters();

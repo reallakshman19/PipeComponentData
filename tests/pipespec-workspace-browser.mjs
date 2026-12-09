@@ -59,16 +59,55 @@ try{
  const search=async(query,count)=>{
   await page.locator('#global-search').fill(query);
   await page.locator('#global-search').press('Enter');
-  await page.waitForFunction(({query,count})=>{
-   const pill=document.querySelector('.search-query-pill');
-   return pill?.textContent.includes('"'+query+'"')&&pill.textContent.includes('· '+count+' match')&&document.querySelectorAll('#table-frame tr[data-row-id]').length===Math.min(count,160);
-  },{query,count});
+  try {
+   await page.waitForFunction(({query,count})=>{
+    const pill=document.querySelector('.search-query-pill'),table=document.querySelector('#table-count');
+    const visible=document.querySelectorAll('#table-frame tr[data-row-id]').length;
+    // The table extends its initial 160-row window to keep a retained selection
+    // visible. Assert both exact total and exact rendered count, not an arbitrary cap.
+    const expected=visible<count?visible+'/'+count:count+' rows';
+    return pill?.textContent.includes('"'+query+'"')&&pill.textContent.includes('· '+count+' match')&&
+      table?.textContent.startsWith(expected)&&visible>=Math.min(count,160)&&visible<=count;
+   },{query,count});
+  }catch(error){
+   console.error('SEARCH_WITNESS',JSON.stringify(await page.evaluate(()=>({
+    pill:document.querySelector('.search-query-pill')?.textContent,
+    table:document.querySelector('#table-count')?.textContent,
+    rendered:document.querySelectorAll('#table-frame tr[data-row-id]').length,
+    selected:document.querySelector('#table-frame tr.selected')?.dataset.rowId
+   }))));
+   throw error;
+  }
  };
  await search('PIPE DN 15',18);
  await search('PIPE DN150',18);
  await search('QZXUNKNOWN',0);
  await search('HALF COUPLING',60);
  await search('SPECTACLE BLIND',222);
+ await search('FITTING BW',4991);
+ await search('SWAGE NIPPLE',508);
+ await search('FITTING NIPPLE',60);
+ await search('STUB END',126);
+ await search('SHORT RADIUS ELBOW',311);
+ await search('LONG RADIUS RETURN',345);
+ await search('SHORT RADIUS RETURN',311);
+ const returnSelection=await page.locator('#table-frame tr.selected').getAttribute('data-row-id');
+ assert.ok(returnSelection?.includes('RETURN_180_SR'));
+ await search('RETURN',656);
+ assert.equal(await page.locator('#table-frame tr.selected').getAttribute('data-row-id'),returnSelection,'aggregate search retains existing valid selected return');
+ await search('SHORT STUB END SCH 40S',21);
+ await search('LONG STUB END SCH 40S',21);
+ await search('SQUARE HEAD PLUG',24);
+ await search('HEX HEAD BUSHING',24);
+ await search('FLUSH BUSHING',24);
+ await search('BALL 2" FL RF 300#',1);
+ await search('BALL 2" BW 300#',1);
+ await search('PSV',38);
+ await search('PSV 1x2 150#',1);
+ await search('PADDLE BLANK',110);
+ await search('PADDLE SPACER',110);
+ await search('LATROLET',22);
+ await search('ELBOLET 6000#',7);
  await search('GATE 8" FL 300#',1);
  // Source-backed property paths agree across the real table, inspector, dock and native drawing.
  await search('GATE 1/2" FL 300#',1);
@@ -97,6 +136,33 @@ try{
   await page.waitForFunction(f=>document.querySelector('.spec-dock-title')?.textContent.startsWith(f),family);
   await page.waitForFunction(()=>!!document.querySelector('[data-pipespec-source-svg-host] svg, [data-pipespec-source-svg-host] img, [data-pipespec-source-svg-host] .svg-unavailable'));
   await checkSeparation(page,'desktop:'+family);
+  const typeButtons=await page.locator('[data-group="subtype"][data-card]:not([data-card=""])').evaluateAll(nodes=>nodes.map(n=>n.dataset.card));
+  assert.ok(typeButtons.length, family+' no subtype buttons');
+  for(const type of typeButtons){
+   await page.locator('[data-group="subtype"][data-card="'+type+'"]').click();
+   await page.waitForFunction(t=>Array.from(document.querySelectorAll('[data-group="subtype"].active')).some(b=>b.dataset.card===t)&&document.querySelectorAll('#table-frame tr[data-row-id]').length>0,type);
+  }
+  await page.locator('[data-group="subtype"][data-card=""]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-group="subtype"][data-card=""].active')&&document.querySelectorAll('#table-frame tr[data-row-id]').length>0);
+  results.push({context:'all-subtypes:'+family,types:typeButtons});
+  if(family==='FITTING'){
+   await page.locator('[data-group="endType"][data-card="BUTTWELD"]').click();
+   await page.waitForFunction(()=>document.querySelector('#table-count')?.textContent.startsWith('160/4991'));
+   await page.locator('[data-group="subtype"][data-card="TEE_REDUCING"]').click();
+   await page.waitForFunction(()=>document.querySelector('#table-count')?.textContent.startsWith('160/2050'));
+   await page.locator('select[data-group="nps"]').selectOption('0+1/2x0+1/4');
+   await page.waitForFunction(()=>document.querySelectorAll('#table-frame tr[data-row-id]').length>0&&document.querySelector('#table-count')?.textContent.includes('rows'));
+   await page.locator('[data-clear-filters]').click();
+   await page.waitForFunction(()=>document.querySelector('#table-count')?.textContent.startsWith('160/6165'));
+  }
+  if(family==='VALVE'){
+   await page.locator('[data-group="subtype"][data-card="BUTTERFLY_LUG"]').click();
+   await page.locator('[data-group="endType"][data-card="LUG"]').click();
+   await page.locator('[data-group="facing"][data-card="RF"]').click();
+   await page.waitForFunction(()=>document.querySelector('[data-group="facing"][data-card="RF"].active')&&document.querySelectorAll('#table-frame tr[data-row-id]').length===35);
+   await page.locator('[data-clear-filters]').click();
+   await page.waitForFunction(()=>document.querySelector('#table-count')?.textContent.startsWith('160/974'));
+  }
   if(family==='PIPE'){
    await page.locator('[data-engineering-section="Pipe1"]').waitFor();
    await page.locator('[data-detail-action="svg-fit"]').click();

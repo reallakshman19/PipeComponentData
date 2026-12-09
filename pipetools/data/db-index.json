@@ -77,33 +77,38 @@
         "SWING_CHECK",
         "WAFER_CHECK",
         "BUTTERFLY_WAFER",
-        "BUTTERFLY_LUG"
+        "BUTTERFLY_LUG",
+        "PRESSURE_SAFETY"
       ],
       "standard": "ASME B16.10",
       "repositoryPaths": [
+        "data/normalized/valves-ball-expanded.json",
         "data/normalized/valves-control-expanded.json",
         "data/normalized/valves-expanded.json",
         "data/normalized/valves-globe-expanded.json",
+        "data/normalized/valves-psv-expanded.json",
         "data/normalized/valves-specialty-expanded.json",
         "data/normalized/valves-swingcheck-expanded.json",
         "data/normalized/valves-wafer-expanded.json",
         "data/normalized/valves.json"
       ],
       "runtimeUrls": [
+        "../data/normalized/valves-ball-expanded.json",
         "../data/normalized/valves-control-expanded.json",
         "../data/normalized/valves-expanded.json",
         "../data/normalized/valves-globe-expanded.json",
+        "../data/normalized/valves-psv-expanded.json",
         "../data/normalized/valves-specialty-expanded.json",
         "../data/normalized/valves-swingcheck-expanded.json",
         "../data/normalized/valves-wafer-expanded.json",
         "../data/normalized/valves.json"
       ],
-      "repositoryPath": "data/normalized/valves-control-expanded.json",
-      "runtimeUrl": "../data/normalized/valves-control-expanded.json",
-      "rowCount": 723,
-      "sourceRowCount": 723,
-      "sourceFileCount": 36,
-      "sourcePackCount": 7,
+      "repositoryPath": "data/normalized/valves-ball-expanded.json",
+      "runtimeUrl": "../data/normalized/valves-ball-expanded.json",
+      "rowCount": 974,
+      "sourceRowCount": 974,
+      "sourceFileCount": 43,
+      "sourcePackCount": 9,
       "keyFields": [
         "componentType",
         "valveType",
@@ -136,7 +141,7 @@
       ],
       "svgSupported": true,
       "notes": [
-        "Generated from 7 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
+        "Generated from 9 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
       ]
     },
     {
@@ -223,23 +228,47 @@
         "CAP",
         "COUPLING",
         "HALF_COUPLING",
-        "STREET_ELBOW_90"
+        "STREET_ELBOW_90",
+        "SWAGE_NIPPLE",
+        "NIPPLE",
+        "STUB_END_SHORT",
+        "STUB_END_LONG",
+        "ELBOW_90_SR",
+        "RETURN_180_LR",
+        "RETURN_180_SR",
+        "SQUARE_HEAD_PLUG",
+        "HEX_HEAD_PLUG",
+        "ROUND_HEAD_PLUG",
+        "HEX_HEAD_BUSHING",
+        "FLUSH_BUSHING"
       ],
       "standard": "ASME B16.9 / B16.11",
       "repositoryPaths": [
+        "data/normalized/fittings-bw-elbow-sr-expanded.json",
+        "data/normalized/fittings-bw-return-lr-expanded.json",
+        "data/normalized/fittings-bw-return-sr-expanded.json",
         "data/normalized/fittings-forged-expanded.json",
+        "data/normalized/fittings-forged-named-expanded.json",
+        "data/normalized/fittings-stub-end-expanded.json",
+        "data/normalized/fittings-swage-nipple-expanded.json",
         "data/normalized/fittings.json"
       ],
       "runtimeUrls": [
+        "../data/normalized/fittings-bw-elbow-sr-expanded.json",
+        "../data/normalized/fittings-bw-return-lr-expanded.json",
+        "../data/normalized/fittings-bw-return-sr-expanded.json",
         "../data/normalized/fittings-forged-expanded.json",
+        "../data/normalized/fittings-forged-named-expanded.json",
+        "../data/normalized/fittings-stub-end-expanded.json",
+        "../data/normalized/fittings-swage-nipple-expanded.json",
         "../data/normalized/fittings.json"
       ],
-      "repositoryPath": "data/normalized/fittings-forged-expanded.json",
-      "runtimeUrl": "../data/normalized/fittings-forged-expanded.json",
-      "rowCount": 4384,
-      "sourceRowCount": 4384,
-      "sourceFileCount": 130,
-      "sourcePackCount": 2,
+      "repositoryPath": "data/normalized/fittings-bw-elbow-sr-expanded.json",
+      "runtimeUrl": "../data/normalized/fittings-bw-elbow-sr-expanded.json",
+      "rowCount": 6165,
+      "sourceRowCount": 6165,
+      "sourceFileCount": 196,
+      "sourcePackCount": 8,
       "keyFields": [
         "componentType",
         "subtype",
@@ -269,7 +298,7 @@
       ],
       "svgSupported": true,
       "notes": [
-        "Generated from 2 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
+        "Generated from 8 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
       ]
     },
     {
@@ -329,21 +358,25 @@
       "label": "Line Blank",
       "componentType": "LINE_BLANK",
       "subtypes": [
-        "FIGURE_8_BLANK"
+        "FIGURE_8_BLANK",
+        "PADDLE_BLANK",
+        "PADDLE_SPACER"
       ],
       "standard": "ASME B16.48",
       "repositoryPaths": [
-        "data/normalized/lineblanks-expanded.json"
+        "data/normalized/lineblanks-expanded.json",
+        "data/normalized/lineblanks-paddle-expanded.json"
       ],
       "runtimeUrls": [
-        "../data/normalized/lineblanks-expanded.json"
+        "../data/normalized/lineblanks-expanded.json",
+        "../data/normalized/lineblanks-paddle-expanded.json"
       ],
       "repositoryPath": "data/normalized/lineblanks-expanded.json",
       "runtimeUrl": "../data/normalized/lineblanks-expanded.json",
-      "rowCount": 222,
-      "sourceRowCount": 222,
-      "sourceFileCount": 12,
-      "sourcePackCount": 1,
+      "rowCount": 442,
+      "sourceRowCount": 442,
+      "sourceFileCount": 18,
+      "sourcePackCount": 2,
       "keyFields": [
         "componentType",
         "subtype",
@@ -372,7 +405,7 @@
       ],
       "svgSupported": true,
       "notes": [
-        "Generated from 1 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
+        "Generated from 2 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
       ]
     },
     {
@@ -483,27 +516,30 @@
         "WELDOLET",
         "SOCKOLET",
         "THREDOLET",
-        "ELBOLET"
+        "ELBOLET",
+        "LATROLET"
       ],
       "standard": "ASME B16.11 / MSS SP-97",
       "repositoryPaths": [
+        "data/normalized/olets-branch-expanded.json",
         "data/normalized/olets-elbolet.json",
         "data/normalized/olets-sockolet.json",
         "data/normalized/olets-thredolet.json",
         "data/normalized/olets-weldolet.json"
       ],
       "runtimeUrls": [
+        "../data/normalized/olets-branch-expanded.json",
         "../data/normalized/olets-elbolet.json",
         "../data/normalized/olets-sockolet.json",
         "../data/normalized/olets-thredolet.json",
         "../data/normalized/olets-weldolet.json"
       ],
-      "repositoryPath": "data/normalized/olets-elbolet.json",
-      "runtimeUrl": "../data/normalized/olets-elbolet.json",
-      "rowCount": 140,
-      "sourceRowCount": 140,
-      "sourceFileCount": 9,
-      "sourcePackCount": 4,
+      "repositoryPath": "data/normalized/olets-branch-expanded.json",
+      "runtimeUrl": "../data/normalized/olets-branch-expanded.json",
+      "rowCount": 169,
+      "sourceRowCount": 169,
+      "sourceFileCount": 12,
+      "sourcePackCount": 5,
       "keyFields": [
         "componentType",
         "oletType",
@@ -531,7 +567,7 @@
       ],
       "svgSupported": true,
       "notes": [
-        "Generated from 4 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
+        "Generated from 5 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
       ]
     }
   ]
