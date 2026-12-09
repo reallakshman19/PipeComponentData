@@ -1,3 +1,4 @@
+import {reconcileResolvedCaseEdits} from './projectCaseEdits.js';
 import {createEngineeringProject,readEngineeringProject,reviseEngineeringProject,inspectEngineeringProject} from '../../../src/engine/project/engineeringProject.js';
 // Reuse Main's schema. The active candidate network session owns editable inputs.
 export const portableFields=['solverId','executionMode','frameSettings','arcMaxAngleDeg','framePressureMPa','contacts','pressureSurfaces','componentOverrides','arcDrafts','junctionEdits','caseNodeOverrides','cases','range','pressureDesign','historySteps','wind','modalCount','modalMaxDof','modalAlgorithm','modalIterations','responseSpectrum','staticLoads','displayCaseId','projectCaseSpec','projectCaseDraft','projectCatalogRows'];
@@ -28,9 +29,10 @@ export function openPortableProject(value){
  return {...clearPortableFields(),...snapshot,sourceMode:'editableRoute',editableGeometry:project.geometry,portableProject:project,projectMessage:notes.join(' '),sourceEdits:{},selectedComponentId:null,selectedBoundaryNodeId:null};
 }
 export function reconcilePortablePatch(previous,patch){
- const next={...previous,...patch};
+ let next={...previous,...patch};
  if(next.sourceMode!=='editableRoute'||!next.portableProject)return next;
  if(patch.portableProject&&patch.portableProject.id!==previous.portableProject?.id)return next;
+ next=reconcileResolvedCaseEdits(previous,patch,next);
  const p=next.portableProject;
  try{next.portableProject=reviseEngineeringProject(p,{geometry:next.editableGeometry,settings:{...p.settings,candidateNetwork:pick(next)},stressDraft:next.stressDrafts?.['project:'+p.id]??p.stressDraft});}
  catch(e){next.projectMessage='Project revision unavailable: '+e.message+'; editable inputs retained.';}

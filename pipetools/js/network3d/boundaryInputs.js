@@ -1,3 +1,4 @@
+import {ALL_CASES,projectBoundaryMap,patchProjectBoundary} from './projectCaseEdits.js';
 import {supportPreset,modelRestraint,SUPPORT_PRESETS} from '../../../src/engine/frame/supportPresets.js';
 const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=v=>Number.isFinite(v)?v.toFixed(3):'—';
@@ -5,15 +6,17 @@ const sel=(attr,items,v)=>`<select ${attr}>${items.map(([k,label])=>`<option val
 const inp=(attr,v)=>`<input type="number" step="any" ${attr} value="${esc(v)}">`;
 const keys=['x','y','z','rx','ry','rz'];
 function selection(n3,geometry,cases){
- return {node:geometry.nodes?.find(n=>n.id===n3.selectedBoundaryNodeId)??geometry.nodes?.[0],caseId:cases.some(c=>c.id===n3.selectedBoundaryCaseId)?n3.selectedBoundaryCaseId:'BASE'};
+ return {node:geometry.nodes?.find(n=>n.id===n3.selectedBoundaryNodeId)??geometry.nodes?.[0],caseId:n3.projectCaseSpec?(cases.some(c=>c.id===n3.selectedBoundaryCaseId)?n3.selectedBoundaryCaseId:ALL_CASES):cases.some(c=>c.id===n3.selectedBoundaryCaseId)?n3.selectedBoundaryCaseId:'BASE'};
 }
 export function updateBoundaryPreset(n3,nodeId,caseId,preset){
+ const owned=patchProjectBoundary(n3,caseId,nodeId,'restraint',null,preset==='INHERIT'?{}:supportPreset(preset));if(owned)return owned;
  const map=caseId==='BASE'?n3.frameSettings?.nodeOverrides??{}:n3.caseNodeOverrides?.[caseId]??{};
  const node={...map[nodeId],restraint:preset==='INHERIT'?{}:supportPreset(preset)};
  const updated={...map,[nodeId]:node};
  return caseId==='BASE'?{frameSettings:{...n3.frameSettings,nodeOverrides:updated}}:{caseNodeOverrides:{...n3.caseNodeOverrides,[caseId]:updated}};
 }
 export function updateBoundaryField(n3,nodeId,caseId,group,key,value){
+ const owned=patchProjectBoundary(n3,caseId,nodeId,group,key,value);if(owned)return owned;
  const map=caseId==='BASE'?n3.frameSettings?.nodeOverrides??{}:n3.caseNodeOverrides?.[caseId]??{};
  const node={...map[nodeId]},fields={...node[group]};
  if(value==null||value==='')delete fields[key];else fields[key]=value;
@@ -21,14 +24,14 @@ export function updateBoundaryField(n3,nodeId,caseId,group,key,value){
  return caseId==='BASE'?{frameSettings:{...n3.frameSettings,nodeOverrides:updated}}:{caseNodeOverrides:{...n3.caseNodeOverrides,[caseId]:updated}};
 }
 export function renderBoundaryInputs(n3,geometry,cases){
- const {node,caseId}=selection(n3,geometry,cases),base=n3.frameSettings?.nodeOverrides?.[node?.id]??{},current=caseId==='BASE'?base:n3.caseNodeOverrides?.[caseId]?.[node?.id]??{};
+ const {node,caseId}=selection(n3,geometry,cases),base=n3.frameSettings?.nodeOverrides?.[node?.id]??{},current=projectBoundaryMap(n3,caseId)?.[node?.id]??(caseId==='BASE'?base:n3.caseNodeOverrides?.[caseId]?.[node?.id]??{});
  const model=modelRestraint(node);
  const rows=keys.map((k,i)=>{
-  const inherited=caseId==='BASE'?model[k]??false:base.restraint?.[k]??model[k]??false;
+  const inherited=n3.projectCaseSpec||caseId==='BASE'?model[k]??false:base.restraint?.[k]??model[k]??false;
   return `<tr><td>${k.toUpperCase()}</td><td>${sel('data-n3-restraint="'+k+'"',[['','Inherit ('+(inherited?'fixed':'free')+')'],['true','Fixed'],['false','Free']],current.restraint?.[k]??'')}</td><td>${inp('data-n3-load="'+k+'"',current.loads?.[k])} ${i<3?'N':'Nmm'}</td><td>${inp('data-n3-spring="'+k+'"',current.springs?.[k])} ${i<3?'N/mm':'Nmm/rad'}</td><td>${inp('data-n3-movement="'+k+'"',current.movement?.[k])} ${i<3?'mm':'rad'}</td></tr>`;
  }).join('');
  const surfaces=(n3.pressureSurfaces??[]).map((p,i)=>`<tr data-n3-surface-row="${i}"><td>${esc(p.id)}</td><td>${sel('data-n3-surface="segmentId"',[['','Select member'],...(geometry.segments??[]).map(s=>[s.id,s.id])],p.segmentId)}</td><td>${sel('data-n3-surface="end"',[['START','Start'],['END','End']],p.end)}</td><td>${inp('data-n3-surface="pressureMPa"',p.pressureMPa)}</td><td>${inp('data-n3-surface="effectiveAreaMm2"',p.effectiveAreaMm2)}</td><td><button data-n3-remove-surface="${i}" type="button">Remove</button></td></tr>`).join('');
- return `<details class="bundle-card" data-n3-section="boundaries"><summary><strong>Restraints, springs and nodal loads</strong></summary><div class="bundle-form-grid"><label>Node ${sel('data-n3-boundary-node',(geometry.nodes??[]).map(n=>[n.id,n.id]),node?.id)}</label><label>Input state ${sel('data-n3-boundary-case',[['BASE','Base / all cases'],...cases.map(c=>[c.id,c.id])],caseId)}</label></div><p class="muted">Blank values inherit model/base values. Loads are signed global components; case overrides replace matching base components. Prescribed movement imposes a restraint.</p>${node?`<label>Support preset ${sel('data-n3-preset',[['','Select preset'],['INHERIT','Clear restraint overrides'],...SUPPORT_PRESETS.map(k=>[k,k.replaceAll('_',' ')])],'')}</label><p class="muted">Guides and stops are bilateral global-axis constraints. Springs and imposed movements remain separate.</p><div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>DOF</th><th>Restraint</th><th>Force/moment</th><th>Spring</th><th>Movement</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p>No nodes available.</p>'}<h4>Closed-end pressure boundaries</h4><p class="muted">Use actual closed terminals only. Blank pressure uses frame/case pressure; blank area uses nominal bore.</p><label>Standalone pressure (MPa) ${inp('data-n3-frame-pressure',n3.framePressureMPa)}</label><div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>ID</th><th>Member</th><th>Port</th><th>Override MPa</th><th>Area mm²</th><th></th></tr></thead><tbody>${surfaces}</tbody></table></div><button data-n3-add-surface type="button">Add closed end</button></details>`;
+ return `<details class="bundle-card" data-n3-section="boundaries"><summary><strong>Restraints, springs and nodal loads</strong></summary><div class="bundle-form-grid"><label>Node ${sel('data-n3-boundary-node',(geometry.nodes??[]).map(n=>[n.id,n.id]),node?.id)}</label><label>Input state ${sel('data-n3-boundary-case',[[n3.projectCaseSpec?ALL_CASES:'BASE','Base / all cases'],...cases.map(c=>[c.id,c.id])],caseId)}</label></div><p class="muted">${n3.projectCaseSpec?'Captured cases own their effective settings; select an actual case or explicitly edit all cases. Blank removes that override.':'Blank values inherit model/base values.'} Loads are signed global components; case overrides replace matching base components. Prescribed movement imposes a restraint.</p>${node?`<label>Support preset ${sel('data-n3-preset',[['','Select preset'],['INHERIT','Clear restraint overrides'],...SUPPORT_PRESETS.map(k=>[k,k.replaceAll('_',' ')])],'')}</label><p class="muted">Guides and stops are bilateral global-axis constraints. Springs and imposed movements remain separate.</p><div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>DOF</th><th>Restraint</th><th>Force/moment</th><th>Spring</th><th>Movement</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p>No nodes available.</p>'}<h4>Closed-end pressure boundaries</h4><p class="muted">Use actual closed terminals only. Blank pressure uses frame/case pressure; blank area uses nominal bore.</p><label>Standalone pressure (MPa) ${inp('data-n3-frame-pressure',n3.framePressureMPa)}</label><div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>ID</th><th>Member</th><th>Port</th><th>Override MPa</th><th>Area mm²</th><th></th></tr></thead><tbody>${surfaces}</tbody></table></div><button data-n3-add-surface type="button">Add closed end</button></details>`;
 }
 export function bindBoundaryInputs(host,n3,geometry,cases,actions){
  const patch=p=>actions.updateNetwork3d?.(p),{node,caseId}=selection(n3,geometry,cases),val=el=>el.type==='number'?(el.value===''?null:Number(el.value)):el.value;

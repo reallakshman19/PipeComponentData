@@ -5,7 +5,7 @@ import {supportExtrema,supportExtremaCsv} from '../../../src/engine/frame/suppor
 import {stationMembers,nodalMotion} from '../../../src/engine/frame/stationResults.js';
 import {massScheduleCsv} from '../../../src/engine/frame/appliedMassProperties.js';
 import {renderMassSchedule,bindMassSchedule} from './massScheduleView.js';
-import {bindDisplayedHandoff} from './displayedProject.js';
+import {bindDisplayedHandoff,displayedCaseSpec} from './displayedProject.js';
 import {supportCaseRecords} from '../../../src/engine/frame/supportEngineering.js';
 import {renderSupportEngineering,bindSupportEngineering} from './supportEngineeringView.js';
 import {renderStationPanel,bindStationPanel} from './stationView.js';
@@ -32,7 +32,7 @@ export function downloadEngineeringRecord(kind,details,output){
  a.href=url;a.download=kind==='mass-schedule'?'piping-mass-mto.csv':kind==='support-extrema'?'piping-support-extrema.csv':csv?'piping-signed-reactions.csv':'piping-calculation-record.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 export function bindEngineeringOutput(host,getDetails,actions){
- const initial=getDetails();if(initial.output){bindStationPanel(host,initial.output);bindSupportEngineering(host,initial.output.supportCases??[]);bindMassSchedule(host,initial.output.massCases??{});}bindDisplayedHandoff(host,getDetails,actions);
+ const initial=getDetails();if(initial.output){bindStationPanel(host,initial.output);bindSupportEngineering(host,initial.output.supportCases??[],()=>({geometry:initial.details.geometry,spec:displayedCaseSpec(initial.details,initial.projectSpec)}));bindMassSchedule(host,initial.output.massCases??{});}bindDisplayedHandoff(host,getDetails,actions);
  host.querySelectorAll('[data-engineering-export]').forEach(el=>el.addEventListener('click',()=>{const {details,output}=getDetails();if(output)downloadEngineeringRecord(el.dataset.engineeringExport,details,output);}));
  const status=host.querySelector('[data-engineering-history]');
  host.querySelectorAll('[data-engineering-archive]').forEach(el=>el.addEventListener('click',async()=>{try{const {details,output}=getDetails(),projectId=JSON.stringify([details.workspace,details.sourceId??null]);if(el.dataset.engineeringArchive==='save'){if(!output)throw Error('No calculation to archive.');const id=globalThis.crypto.randomUUID(),record={...calculationRecord({...details,outputs:output}),id,projectId,projectRevision:details.projectRevision??null,createdAt:new Date().toISOString()};await saveCalculationRecord(record);if(status)status.textContent='Saved '+id;return;}const legacyId=details.workspace+':'+(details.sourceId??'current'),rows=[...await listCalculationRecords(projectId),...await listCalculationRecords(legacyId)].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));if(!status)return;status.replaceChildren();for(const row of rows){const button=document.createElement('button');button.type='button';button.textContent=row.createdAt+' · '+(row.result?.status??'unknown');button.addEventListener('click',async()=>{try{const record=await loadCalculationRecord(row.id);if(record)downloadCalculationFile('piping-calculation-'+row.id+'.json',JSON.stringify(record,null,2),'application/json');}catch(e){status.textContent=e.message;}});status.append(button);}if(!rows.length)status.textContent='No saved calculations for this source.';}catch(e){if(status)status.textContent='Calculation history unavailable: '+e.message+'. JSON and CSV exports remain available.';}}));

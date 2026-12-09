@@ -18,12 +18,12 @@ export function moveInView(node,view,dx,dy){
 }
 export function renderRouteView(geom,res,allowPsi,n3={}){
  const nodes=geom?.nodes??[],segments=geom?.segments??[],view=VIEWS.includes(n3.routeView)?n3.routeView:'ISO',scale=finite(n3.deformationScale)&&n3.deformationScale>=0?n3.deformationScale:1;
- const controls=`<div class="bundle-form-grid"><label>Projection <select data-route-view>${VIEWS.map(v=>`<option ${v===view?'selected':''}>${v}</option>`).join('')}</select></label><label><input type="checkbox" data-route-deformed ${n3.showDeformed?'checked':''}>Displaced solver mesh overlay</label><label>Displacement scale <input type="number" min="0" step="any" data-route-deform-scale value="${scale}"></label>${n3.sourceMode==='editableRoute'?'<p class="muted">Click a node/member to select its inputs. In XY/XZ/YZ, drag nodes in the chosen plane; the third coordinate is retained.</p>':''}</div>`;
+ const controls=`<div class="bundle-form-grid"><label>Projection <select data-route-view>${VIEWS.map(v=>`<option ${v===view?'selected':''}>${v}</option>`).join('')}</select></label><label><input type="checkbox" data-route-deformed ${n3.showDeformed?'checked':''}>Displaced beam overlay</label><label>Displacement scale <input type="number" min="0" step="any" data-route-deform-scale value="${scale}"></label><label>Samples per beam <input type="number" min="1" max="64" step="1" data-route-samples value="${Number.isInteger(n3.deformationSamples)?n3.deformationSamples:8}"></label>${n3.sourceMode==='editableRoute'?'<p class="muted">Click a node/member to select its inputs. In XY/XZ/YZ, drag nodes in the chosen plane; the third coordinate is retained.</p>':''}</div>`;
  if(!nodes.length)return controls+'<div class="sd-empty-canvas">No complete node coordinates available.</div>';
  const p=n=>projectView([n.x,n.y,n.z],view),byId=new Map(nodes.map(n=>[n.id,n])),r=res?.results??{},pts=nodes.map(p);
  const uMap=new Map(nodes.flatMap(n=>{const d=r.nodeResults?.[n.id]?.displacement;if(!n3.showDeformed||!d?.slice(0,3).every(finite)||d.length<3)return [];return [[n.id,projectView([n.x+d[0]*scale,n.y+d[1]*scale,n.z+d[2]*scale],view)]];}));
  const physical=new Map(segments.flatMap(s=>{const a=byId.get(s.startNodeId),b=byId.get(s.endNodeId);return a&&b?[[s.id,physicalPath(s,a,b).map(v=>projectView(v,view))]]:[];}));
- const displaced=new Map(n3.showDeformed?segments.map(s=>[s.id,displacedPath(s,res,scale).map(v=>projectView(v,view))]):[]);
+ const displaced=new Map(n3.showDeformed?segments.map(s=>[s.id,displacedPath(s,res,scale,Number.isInteger(n3.deformationSamples)&&n3.deformationSamples>0?Math.min(64,n3.deformationSamples):8).map(v=>projectView(v,view))]):[]);
  const bounds=[...pts,...uMap.values(),...[...physical.values(),...displaced.values()].flat()],xs=bounds.map(v=>v[0]),ys=bounds.map(v=>v[1]);
  const width=Math.max(1500,Math.max(...xs)-Math.min(...xs)),height=Math.max(1500,Math.max(...ys)-Math.min(...ys)),u=Math.max(60,width*.015);
  const vb=`${Math.min(...xs)-width*.14} ${Math.min(...ys)-height*.18} ${width*1.28} ${height*1.36}`;
@@ -48,6 +48,7 @@ export function bindRouteView(host,n3,geometry,actions){
  host.querySelector('[data-route-view]')?.addEventListener('change',e=>patch({routeView:e.target.value}));
  host.querySelector('[data-route-deformed]')?.addEventListener('change',e=>patch({showDeformed:e.target.checked}));
  host.querySelector('[data-route-deform-scale]')?.addEventListener('change',e=>{const v=Number(e.target.value);if(e.target.value!==''&&finite(v)&&v>=0)patch({deformationScale:v});});
+ host.querySelector('[data-route-samples]')?.addEventListener('change',e=>{const v=Number(e.target.value);if(Number.isInteger(v)&&v>=1&&v<=64)patch({deformationSamples:v});});
  host.querySelectorAll('[data-route-member-hit]').forEach(el=>el.addEventListener('click',()=>patch({selectedComponentId:el.dataset.routeMemberHit})));
  const svg=host.querySelector('#n3d-svg'),view=n3.routeView??'ISO';
  if(!svg)return;
