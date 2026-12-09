@@ -1,7 +1,7 @@
 // Non-FEA workstation: one source model, case request, and revision-keyed result.
 import {solverInputKey} from './solveCache.js';
 import {renderRouteView,bindRouteView} from './routeView.js';
-import {renderRouteEditor,bindRouteEditor,switchRouteSource,copyEditableRoute} from './geometryEditor.js';
+import {renderRouteEditor,bindRouteEditor} from './geometryEditor.js';
 import {renderNetworkInputs,bindNetworkInputs,networkCatalogState,retryNetworkCatalog} from './analysisInputs.js';
 import {renderPortableProject,bindPortableProject} from './portableProjectUI.js';
 import {renderStaticLoads,bindStaticLoads} from './staticLoads.js';
@@ -65,7 +65,7 @@ export function renderFlexibilityWorkstation(state,actions,target,input,runStati
  '<div data-flex-inputs>'+sourceInputs+'</div></aside></div>'+
  '<section class="flex-results" '+(tab==='Results'?'':'hidden')+'><div class="segment-row"><label>Result case '+select('data-flex-case',caseIds,caseId)+'</label> <button data-flex-export '+(!frame?.results?.nodeResults?'disabled':'')+'>Export signed result JSON</button></div>'+resultTables(frame,geom,n3)+(caseIds.length?renderStaticLoads(n3,geom,frames):'')+'</section>'+
  (warnings.length?'<details class="bundle-card"><summary>Engineering warnings ('+warnings.length+')</summary><ul>'+warnings.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul></details>':'')+'</section>';
- const show={Model:['route-editor'],Properties:['engineering-settings','components'],Supports:['boundaries','contact'],Loads:['cases','boundaries'],Results:[]};
+ const show={Model:['route-editor'],Properties:['engineering-settings','components'],Supports:['boundaries'],Loads:['cases','boundaries'],Results:[]};
  target.querySelectorAll('[data-flex-inputs] [data-n3-section]').forEach(el=>{el.hidden=!show[tab].includes(el.dataset.n3Section);if(!el.hidden&&el.tagName==='DETAILS')el.open=true;});
  // Keep advanced numerical and unsupported code controls out of the primary editor.
  target.querySelectorAll('[data-flex-inputs] [data-n3-frame]').forEach(el=>{if(['sparseThresholdDof','taperRecoverySamples','factorCacheSize','contactLoadSteps','contactMaxStepCuts','codeEdition'].includes(el.dataset.n3Frame))el.closest('label')?.setAttribute('hidden','');if(el.dataset.n3Frame==='poisson'&&!el.value)el.placeholder='0.3 (screening; editable)';});

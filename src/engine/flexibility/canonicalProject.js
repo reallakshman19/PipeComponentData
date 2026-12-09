@@ -41,9 +41,11 @@ function mechanicalProperties(s,settings,warn){
  if(!positive(E)||!positive(G)||!Number.isFinite(poisson)||poisson<=-1||poisson>=.5)throw Error(s.id+': elastic/shear properties unavailable.');
  const thermalRequested=settings.thermalEnabled!==false&&(settings.caseThermalFactor??1)!==0;
  const strain=settings.caseThermalStrain??sourceStrain??th.thermalStrain;
- if(!present(sourceE))th.warnings.filter(v=>!v.startsWith('Differential thermal')).forEach(v=>warn(s.id,v));
+ if(!present(sourceE)&&!present(settings.comparisonModulusMPa))th.warnings.filter(v=>!v.startsWith('Differential thermal')).forEach(v=>warn(s.id,v));
  if(thermalRequested&&!Number.isFinite(strain))warn(s.id,'Thermal expansion unavailable; known mechanical loads only.');
- const pressure=memberPressure(s,sec,E,poisson,settings);
+ const scalar=settings.pressureMPa??m.pressureMPa,mode=settings.pressureAxialBasis??m.pressureAxialBasis;
+ const pressureSettings=present(scalar)&&!settings.pressure&&!settings.casePressure&&!m.pressure?{...settings,pressure:{internalMPa:scalar,axialBasis:mode==='MEMBRANE'?'MEMBRANE_ONLY':mode==='ALREADY_IN_FRAME'?'AXIAL_INCLUDED_IN_FRAME':mode??'UNSPECIFIED'}}:settings;
+ const pressure=memberPressure(s,sec,E,poisson,pressureSettings);
  pressure.warnings.forEach(v=>warn(s.id,v));
  const section={E,G,OD:sec.nominalOD,wall:sec.effectiveWall,factor:sec.factor};
  if(sec.taper)section.end={OD:sec.taper.end.od,wall:sec.taper.end.effectiveWall};
@@ -93,7 +95,7 @@ export function compileCanonicalFlexibility(geometry,settings={}){
   if(!a||!b)throw Error(s.id+': endpoint unavailable');
   const delta=sub(xyz(b),xyz(a)),rigid=s.type==='RIGID'||m.rigid===true,arc=m.arc?{center:m.arc.centerMm,normal:m.arc.normal,sweepRad:m.arc.sweepRad}:undefined;
   const p={id:s.id,a:a.id,b:b.id,rigid,...(arc?{arc}:{})},path=physicalPath(p,xyz(a),xyz(b),1e-8),L=path.L;
-  const center=centerDefinition(s,delta,settings);
+  const center=centerDefinition(s,arc?path.tangent(0):delta,settings);
   let mass,mech=null;
   if(rigid){
    const input=resolveMassInputs(m,settings),dry=m.massKg??(present(m.massKgPerM)?m.massKgPerM*L/1000:null);

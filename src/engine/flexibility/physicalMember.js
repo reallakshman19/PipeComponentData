@@ -40,6 +40,7 @@ export function physicalSection(member,t){
  if(!Number.isFinite(k)||k<=0)throw Error(member.id+": invalid bend flexibility");
  const f=p.factor??1;if(!Number.isFinite(f)||f<=0)throw Error(member.id+': invalid section stiffness factor');
  const dir=member.directionalBending,body=member.bodyStiffness;
+ if(body&&['EA_N','EIy_Nmm2','EIz_Nmm2','GJ_Nmm2'].some(k=>body[k]!=null&&(!Number.isFinite(body[k])||body[k]<=0)))throw Error(member.id+': invalid supplied body stiffness');
  if(dir&&(!finite(dir.normal,3)||norm(dir.normal)<=0||![dir.inPlane,dir.outOfPlane].every(v=>Number.isFinite(v)&&v>0)))throw Error(member.id+': invalid directional flexibility');
  return {EA:body?.EA_N??p.E*A*f,EI:p.E*I*f/k,GJ:body?.GJ_Nmm2??p.G*J*f,A,I,J,OD,dir,body,rawEI:p.E*I*f};
 }
@@ -62,7 +63,7 @@ export function complianceDot(a,b,t,c){
  const n1=dot(a.slice(0,3),t),n2=dot(b.slice(0,3),t),
  t1=dot(a.slice(3),t),t2=dot(b.slice(3),t);
  let bend=(dot(a.slice(3),b.slice(3))-t1*t2)/c.EI;
- if(c.dir||c.body?.EIy_Nmm2||c.body?.EIz_Nmm2){const n=c.dir?.normal??(Math.abs(t[2])<.95?[0,0,1]:[0,1,0]),v=sub(n,scale(t,dot(n,t))),z=scale(v,1/norm(v)),y=cross(z,t);
+ if(c.dir||c.body?.EIy_Nmm2||c.body?.EIz_Nmm2){const n=c.dir?.normal??(Math.abs(t[2])<.95?[0,0,1]:[0,1,0]),v=sub(n,scale(t,dot(n,t))),vn=norm(v);if(vn<=1e-12)throw Error('Invalid directional bending plane');const z=scale(v,1/vn),y=cross(z,t);
  const EIY=c.body?.EIy_Nmm2??(c.dir?c.rawEI/c.dir.outOfPlane:c.EI),EIZ=c.body?.EIz_Nmm2??(c.dir?c.rawEI/c.dir.inPlane:c.EI);
  bend=dot(a.slice(3),y)*dot(b.slice(3),y)/EIY+dot(a.slice(3),z)*dot(b.slice(3),z)/EIZ;}
  return n1*n2/c.EA+bend+t1*t2/c.GJ;
