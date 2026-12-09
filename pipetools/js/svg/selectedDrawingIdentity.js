@@ -1,0 +1,67 @@
+// Exact catalog identity, not inferred physical geometry. Shared by the loading title and the mounted SVG.
+import { componentIdentityFacts } from '../componentSpecFacts.js';
+import { catalogFamily, catalogSubtype, catalogEnd, catalogSchedule, catalogRating } from '../catalogIdentity.js';
+
+export function selectedDrawingIdentity(row={}) {
+ const facts=new Map(componentIdentityFacts(row).map(f=>[f.path,String(f.value)]));
+ const get=k=>facts.get(k);
+ const fmt=v=>String(v??'').replace(/_/g,' ').trim();
+ const add=(a,label,value)=>{if(value!=null&&String(value).trim()!=='')a.push(label+' '+fmt(value));};
+ const name=[catalogFamily(row),catalogSubtype(row)].filter(Boolean).filter((v,i,a)=>i===0||v!==a[0]).map(fmt).join(' / ');
+ const size=[], options=[];
+ if(get('inletNps')&&get('outletNps')){
+  add(size,'Inlet NPS',get('inletNps'));add(size,'Class',get('inletClassRating'));
+  add(size,'Outlet NPS',get('outletNps'));add(size,'Class',get('outletClassRating'));
+ }else{
+  if(get('largeNps')&&get('smallNps')){add(size,'Large NPS',get('largeNps'));add(size,'Small NPS',get('smallNps'));}
+  else add(size,'NPS',get('nps'));
+  add(size,'DN',get('dn'));add(size,'Branch NPS',get('branchNps'));add(options,'Class',get('classRating'));
+ }
+ const rating=catalogRating(row);
+ add(options,'Rating',rating);
+ if(get('largeSchedule')||get('smallSchedule')){
+  add(options,'Large SCH',get('largeSchedule'));add(options,'Small SCH',get('smallSchedule'));
+ }else add(options,'SCH',catalogSchedule(row));
+ add(options,'End',catalogEnd(row));add(options,'Facing',get('facing'));
+ add(options,'Standard',get('standard'));add(options,'Attachment',get('attachmentRule'));
+ return {rowId:String(row.id??''),name, size, options, status:row.dataStatus??null};
+}
+
+export function selectedDrawingTitle(row){
+ const i=selectedDrawingIdentity(row);
+ return [i.name,...i.size,...i.options].filter(Boolean).join(' · ');
+}
+
+// Add a title strip in new sheet space; original CAD geometry and native anchors remain untouched.
+// The strip travels with the SVG, including serialized/opened SVG, rather than being a floating HUD.
+export function attachSelectedDrawingIdentity(svg,row,mode){
+ if(!svg)return false;
+ const i=selectedDrawingIdentity(row);
+ const raw=svg.getAttribute('viewBox')?.trim().split(/[ ,]+/).map(Number);
+ if(raw?.length!==4||!raw.every(Number.isFinite)||raw[2]<=0||raw[3]<=0)return false;
+ svg.querySelector('[data-selected-drawing-identity]')?.remove();
+ const original=svg.dataset.selectedDrawingOriginalViewBox;
+ const [x,y,w,h]=original?original.split(' ').map(Number):raw;
+ const lines=[i.name, i.size.join(' · '), i.options.join(' · '), [mode,i.status?'DB '+i.status:null].filter(Boolean).join(' · ')].filter(Boolean);
+ const font=Math.min(w/48,h/28,w/(Math.max(...lines.map(s=>s.length),1)*0.68));
+ const pad=font*.8, lineHeight=font*1.45, extra=pad*2+lines.length*lineHeight;
+ const doc=svg.ownerDocument, ns='http://www.w3.org/2000/svg';
+ const g=doc.createElementNS(ns,'g');
+ g.setAttribute('data-selected-drawing-identity','true');
+ g.setAttribute('data-row-id',i.rowId);
+ g.setAttribute('font-family','system-ui, sans-serif');
+ g.setAttribute('font-size',String(font));
+ g.setAttribute('fill','#172b40');
+ for(const [n,line] of lines.entries()){
+  const t=doc.createElementNS(ns,'text');
+  t.setAttribute('x',String(x+pad));t.setAttribute('y',String(y-extra+pad+font+n*lineHeight));
+  t.setAttribute('font-size',String(font));t.setAttribute('stroke','none');
+  if(n===0)t.setAttribute('font-weight','600');
+  t.textContent=line;g.append(t);
+ }
+ svg.dataset.selectedDrawingOriginalViewBox=[x,y,w,h].join(' ');
+ svg.dataset.selectedRowId=i.rowId;
+ svg.setAttribute('viewBox',[x,y-extra,w,h+extra].join(' '));
+ svg.append(g);
+ return true;
+}
