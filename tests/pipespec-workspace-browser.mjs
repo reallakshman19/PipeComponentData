@@ -59,10 +59,25 @@ try{
  const search=async(query,count)=>{
   await page.locator('#global-search').fill(query);
   await page.locator('#global-search').press('Enter');
-  await page.waitForFunction(({query,count})=>{
-   const pill=document.querySelector('.search-query-pill');
-   return pill?.textContent.includes('"'+query+'"')&&pill.textContent.includes('· '+count+' match')&&document.querySelectorAll('#table-frame tr[data-row-id]').length===Math.min(count,160);
-  },{query,count});
+  try {
+   await page.waitForFunction(({query,count})=>{
+    const pill=document.querySelector('.search-query-pill'),table=document.querySelector('#table-count');
+    const visible=document.querySelectorAll('#table-frame tr[data-row-id]').length;
+    // The table extends its initial 160-row window to keep a retained selection
+    // visible. Assert both exact total and exact rendered count, not an arbitrary cap.
+    const expected=visible<count?visible+'/'+count:count+' rows';
+    return pill?.textContent.includes('"'+query+'"')&&pill.textContent.includes('· '+count+' match')&&
+      table?.textContent.startsWith(expected)&&visible>=Math.min(count,160)&&visible<=count;
+   },{query,count});
+  }catch(error){
+   console.error('SEARCH_WITNESS',JSON.stringify(await page.evaluate(()=>({
+    pill:document.querySelector('.search-query-pill')?.textContent,
+    table:document.querySelector('#table-count')?.textContent,
+    rendered:document.querySelectorAll('#table-frame tr[data-row-id]').length,
+    selected:document.querySelector('#table-frame tr.selected')?.dataset.rowId
+   }))));
+   throw error;
+  }
  };
  await search('PIPE DN 15',18);
  await search('PIPE DN150',18);
@@ -76,7 +91,10 @@ try{
  await search('SHORT RADIUS ELBOW',311);
  await search('LONG RADIUS RETURN',345);
  await search('SHORT RADIUS RETURN',311);
+ const returnSelection=await page.locator('#table-frame tr.selected').getAttribute('data-row-id');
+ assert.ok(returnSelection?.includes('RETURN_180_SR'));
  await search('RETURN',656);
+ assert.equal(await page.locator('#table-frame tr.selected').getAttribute('data-row-id'),returnSelection,'aggregate search retains existing valid selected return');
  await search('SHORT STUB END SCH 40S',21);
  await search('LONG STUB END SCH 40S',21);
  await search('PADDLE BLANK',110);
