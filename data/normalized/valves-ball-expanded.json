@@ -12,7 +12,9 @@
       "docs/Pipedata/Database/Vlfl/VLV31500.csv",
       "docs/Pipedata/Database/Vlfl/VLV32500.csv"
     ],
-    "rowCount": 302
+    "rowCount": 302,
+    "sampledRowCount": 302,
+    "sourceTableRows": 106
   },
   "rows": [
     {

@@ -32,5 +32,5 @@ export function parseBallSource(source,text){
 export function buildBallPack(read){
  const rows=ballSources.flatMap(p=>parseBallSource(p,read(p)));
  if(new Set(rows.map(r=>r.id)).size!==rows.length)throw Error('Duplicate ball identity');
- return {schema:'pipedata-normalized-valves/v1',metadata:{family:'VALVE',datasetVersion:BALL_SOURCE_VERSION,generationMode:'SOURCE_BACKED_DB_B2B_BALL',sourceFiles:[...ballSources],rowCount:rows.length},rows};
+ return {schema:'pipedata-normalized-valves/v1',metadata:{family:'VALVE',datasetVersion:BALL_SOURCE_VERSION,generationMode:'SOURCE_BACKED_DB_B2B_BALL',sourceFiles:[...ballSources],rowCount:rows.length,sampledRowCount:rows.length,sourceTableRows:new Set(rows.map(r=>r.source+'#'+r.sourceRowNumber)).size},rows};
 }

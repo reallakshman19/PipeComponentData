@@ -11,7 +11,7 @@
 | Stage | 8 — DB-B2B audit and partial promotion |
 | Last completed | DB-B2A.3 reference reconciliation; DB-B2B all 75 source layouts audited |
 | Engineering | 13,022 canonical records; 460 gross additions, 89 misclassified BALL rows retired; 44 coded candidates require further interpretation |
-| Validation | 4851f89 79/79 source tests; 4/5 workflows, aggregate RETURN browser timeout; new candidate CI pending |
+| Validation | 166486d 86/86 source tests and Windows Chromium passed; legacy index fixed; fresh CI pending |
 | Current blocker | None operational; CI evidence pending |
 | Exact next action | Check exact-head source/browser CI; interpret 32 forged and 12 small-bore valve sources |
 
@@ -94,3 +94,6 @@ Owner authorized both 10 BW reference and 75 remaining forged/valve/auxiliary ca
 
 ## 19. DB-B2B PSV and complete source-layout audit
 38 PSV records from PSV.csv with 190 numeric source facts, ordered inlet/outlet NPS and separate inlet/outlet class. 34 no-physical-data source rows not promoted. No generic drawing, connection, facing, standard or bore inference. All 75 candidate CSVs examined via original headers, counts and row witnesses in five reproducible layout shards. Dispositions: 17 runtime, 6 no numeric data, 1 auxiliary NPS/DN, 2 thread references, 4 socket references, 1 unspecified-class control reference, 28 coded forged, 3 reducing coupling matrices, 1 explicit variant unit/role review, 12 small-bore valve identity review. 58 unpromoted comprise 14 non-runtime/reference and 44 interpretation candidates. Total 13022 canonical rows (6165 fitting, 974 valve), 13020 linked, 330 referenced CSVs, 201 unreferenced component candidates across whole inventory. 10 BW reference tables reconciled separately; 17,279 exact comparisons. Within 139 DB-B2 candidates: 71 runtime sources, 24 reference/no-data/auxiliary, 44 pending interpretation. Next: 32 forged then 12 small-bore sources; no unsupported values promoted. CI pending exact head; no merge.
+
+## 20. Exact-head CI and legacy index correction
+166486d: Windows source-and-browser job 148337006651 passed 86/86 source tests and Chromium. DXF Symbol Library QA passed. CI / Source Expansion Wave 1 / PipeTools foundation reported legacy component-search index still references 89 retired VLV2 BALL rows. Reconciled legacy index and export manifest with all 302 VLV3 BALL records; 19 unsupported IDs retired, 70 corrected same IDs, 232 additional identities. Legacy index 10780 entries, coverage dashboard 11310 pack rows, 1111 indexed valves, zero missing catalog rows by recomputation of changed valve contribution. Preserve historical scope outside BALL (other DB-B packs remain in PipeSpec index). New CI pending. No merge.

@@ -168,6 +168,11 @@
       "path": "data/normalized/reducers.json",
       "kind": "NORMALIZED_DATA",
       "family": "REDUCER"
+    },
+    {
+      "path": "data/normalized/valves-ball-expanded.json",
+      "kind": "NORMALIZED_DATA",
+      "family": "VALVE"
     }
   ],
   "auditPack": {
