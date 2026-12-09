@@ -11,7 +11,7 @@
 | Main at reconciliation | 9422355d947ee552fdc33111f974080c7bbb8a39 |
 | PR status | OPEN DRAFT, unmerged |
 | Current HEAD | S05A catalog authority; exact SHA in Git history |
-| Current stage | S05 — catalog authority and input lifecycle |
+| Current stage | S06A — physical benchmarks and existing Reports validation integration |
 | Last completed stage | S01/S03 245/245 native, S02 source implementation; S02 native 248/250 |
 | Engineering status | Shared physical compiler and direct rack-owned editor implemented; common static case policy, pressure recovery, explicit unknown mass presentation |
 | Validation status | S05A PR native passed; S05B PR/push 264/265 due injected FROZEN field in unchanged case definitions; Linux Chromium 1/1 both. Corrected production preservation; current exact CI pending. |
@@ -598,3 +598,6 @@ ISS-S10: clearing an inherited catalog identity restored the old row; switching 
 
 ### S05D — preserve portable case identity and refresh authority
 S05B 264/265 in PR and push: PS-C1 strict case roundtrip failed from unconditional catalogAuthority field insertion. Corrected capture to change only explicitly LIVE cases; no test relaxation. Portable refresh now passes unchanged case spec explicitly, so separate case snapshots remain frozen while common rows inherit live authority. Targeted cache invalidation removes stale completed pack when forced refresh starts, and retry bypasses cache. Two new controls. Exact current native/browser pending. No merge.
+
+### S06A — existing validation button and physical benchmark suite
+User authorized extending existing validation. Existing Reports runner had four groups and no per-assertion values in UI. Reused same runner, moved six existing independent reference fixtures to shared DOM-free source (test re-export retained), six added explicit closed-form/statics configurations. Actual rack physical project, Network linked input/engine, Simplified linked static solver, signed reactions, selected displacement/stress/mass and ledger. Existing four groups retained; reference, tolerances, errors, source inputs, path warnings, live rerun and existing JSON download. Pipe Span proof untouched. Five new native falsifiers. Exact CI pending. No new gates, no merge.

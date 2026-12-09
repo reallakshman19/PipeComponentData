@@ -21,19 +21,21 @@ export function runBenchmarkSuite(suites = []) {
     try {
       const output = spec.run();
       const rows = (spec.assertions || []).map((check) => {
-        const actual = typeof check.extract === 'function' ? check.extract(output) : readPath(output, check.path);
-        return compareWithinTolerance({
+        let actual,extractionError;
+        try {actual=typeof check.extract === 'function'?check.extract(output):readPath(output,check.path);}catch(e){extractionError=e?.message??String(e);}
+        const relTol=check.relTol??spec.relTol??0.005,absTol=check.absTol??spec.absTol??1e-4;
+        return {...compareWithinTolerance({
           key: check.key || check.path,
           actual,
           expected: check.expected,
-          relTol: check.relTol ?? spec.relTol ?? 0.005,
-          absTol: check.absTol ?? spec.absTol ?? 1e-4,
-        });
+          relTol,absTol,
+        }),relTol,absTol,unit:check.unit??null,workspace:check.workspace??null,kind:check.kind??null,...(extractionError?{extractionError}:{})};
       });
       const failedRows = rows.filter((r) => !r.passed);
       cases.push({
         id: spec.id,
         title: spec.title || spec.id,
+        reference:spec.reference??null,scope:spec.scope??'LEGACY',inputs:spec.inputs??null,observations:spec.observations?.(output)??null,
         passed: rows.length > 0 && failedRows.length === 0,
         passedCount: rows.length - failedRows.length,
         totalCount: rows.length,
@@ -43,6 +45,7 @@ export function runBenchmarkSuite(suites = []) {
       cases.push({
         id: spec.id,
         title: spec.title || spec.id,
+        reference:spec.reference??null,scope:spec.scope??'LEGACY',inputs:spec.inputs??null,
         passed: false,
         passedCount: 0,
         totalCount: (spec.assertions || []).length || 1,
