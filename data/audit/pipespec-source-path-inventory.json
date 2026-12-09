@@ -3,14 +3,14 @@
   "policy": "Direct canonical runtime row provenance; case-only and legacy Database/ aliases resolved; a referenced file is not evidence of complete cell coverage; unit name hints are not proof of equivalence.",
   "summary": {
     "csvFiles": 914,
-    "runtimeRows": 12984,
-    "linkedRows": 12982,
+    "runtimeRows": 13022,
+    "linkedRows": 13020,
     "unresolvedRows": 2,
     "projectDefaultRows": 2,
-    "referencedFiles": 329,
+    "referencedFiles": 330,
     "alternateUnitCandidates": 374,
     "unreferencedAuxiliary": 9,
-    "unreferencedComponent": 202
+    "unreferencedComponent": 201
   },
   "folders": {
     "Blnu": {
@@ -277,11 +277,11 @@
     "Vlfl": {
       "sourceFamily": "VALVE",
       "files": 96,
-      "referencedFiles": 42,
+      "referencedFiles": 43,
       "alternateUnitCandidates": 46,
       "unreferencedAuxiliary": 0,
-      "unreferencedComponent": 8,
-      "runtimeRows": 936
+      "unreferencedComponent": 7,
+      "runtimeRows": 974
     },
     "Vlsc": {
       "sourceFamily": "VALVE",
@@ -8874,13 +8874,15 @@
     {
       "path": "docs/Pipedata/Database/Vlfl/PSV.csv",
       "folder": "Vlfl",
-      "runtimeRows": 0,
+      "runtimeRows": 38,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "VALVE": 38
+      },
       "sourceFamily": "VALVE",
       "sourceSubfamily": "FLANGED",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Vlfl/VLV1150.csv",

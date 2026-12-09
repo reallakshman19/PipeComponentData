@@ -77,7 +77,8 @@
         "SWING_CHECK",
         "WAFER_CHECK",
         "BUTTERFLY_WAFER",
-        "BUTTERFLY_LUG"
+        "BUTTERFLY_LUG",
+        "PRESSURE_SAFETY"
       ],
       "standard": "ASME B16.10",
       "repositoryPaths": [
@@ -85,6 +86,7 @@
         "data/normalized/valves-control-expanded.json",
         "data/normalized/valves-expanded.json",
         "data/normalized/valves-globe-expanded.json",
+        "data/normalized/valves-psv-expanded.json",
         "data/normalized/valves-specialty-expanded.json",
         "data/normalized/valves-swingcheck-expanded.json",
         "data/normalized/valves-wafer-expanded.json",
@@ -95,6 +97,7 @@
         "../data/normalized/valves-control-expanded.json",
         "../data/normalized/valves-expanded.json",
         "../data/normalized/valves-globe-expanded.json",
+        "../data/normalized/valves-psv-expanded.json",
         "../data/normalized/valves-specialty-expanded.json",
         "../data/normalized/valves-swingcheck-expanded.json",
         "../data/normalized/valves-wafer-expanded.json",
@@ -102,10 +105,10 @@
       ],
       "repositoryPath": "data/normalized/valves-ball-expanded.json",
       "runtimeUrl": "../data/normalized/valves-ball-expanded.json",
-      "rowCount": 936,
-      "sourceRowCount": 936,
-      "sourceFileCount": 42,
-      "sourcePackCount": 8,
+      "rowCount": 974,
+      "sourceRowCount": 974,
+      "sourceFileCount": 43,
+      "sourcePackCount": 9,
       "keyFields": [
         "componentType",
         "valveType",
@@ -138,7 +141,7 @@
       ],
       "svgSupported": true,
       "notes": [
-        "Generated from 8 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
+        "Generated from 9 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
       ]
     },
     {

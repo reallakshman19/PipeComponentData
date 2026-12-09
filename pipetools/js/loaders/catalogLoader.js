@@ -5,6 +5,7 @@ export const COMPONENT_CATALOG = Object.freeze([
       'data/normalized/valves-control-expanded.json',
       'data/normalized/valves-expanded.json',
       'data/normalized/valves-globe-expanded.json',
+      'data/normalized/valves-psv-expanded.json',
       'data/normalized/valves-swingcheck-expanded.json',
       'data/normalized/valves-wafer-expanded.json',
       'data/normalized/valves.json',

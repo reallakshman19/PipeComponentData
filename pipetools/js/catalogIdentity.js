@@ -24,6 +24,7 @@ export function catalogEnd(row = {}) {
   return null;
 }
 export function catalogPair(row = {}) {
+  if (text(row.inletNps) && text(row.outletNps)) return [String(row.inletNps), String(row.outletNps)];
   if (text(row.largeNps) && text(row.smallNps)) return [String(row.largeNps), String(row.smallNps)];
   const parts = text(row.nps).split(/[x×]/i).map(s => s.trim());
   return parts.length === 2 && parts.every(Boolean) ? parts : null;
@@ -50,7 +51,7 @@ export function projectCatalogIdentity(row = {}) {
     componentType: catalogFamily(row),
     subtype,
     ...(endType == null ? {} : { endType }),
-    ...(pair ? { largeNps: pair[0], smallNps: pair[1] } : {}),
+    ...(pair && subtype !== 'PRESSURE_SAFETY' ? { largeNps: pair[0], smallNps: pair[1] } : {}),
     ...(pressureRating == null ? {} : { pressureRating }),
   };
 }

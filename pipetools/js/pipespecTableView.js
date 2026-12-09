@@ -117,6 +117,7 @@ export function prettyType(value) {
 }
 
 const SOURCE_SUBTYPE_COLUMNS={
+ PRESSURE_SAFETY:['valveType','inletNps','inletClassRating','outletNps','outletClassRating','weight','outletDimensionA','inletDimensionB','sourceDimensionC','sourceClearance','source','dataStatus'],
  BALL:['valveType','endFacing','npsDn','classRating','f2f','shortF2f','weight','height','leverLength','source','dataStatus'],
  SQUARE_HEAD_PLUG:['subtype','npsDn','schedule','threadLength','headWidth','weight','headLength','source','dataStatus'],
  HEX_HEAD_PLUG:['subtype','npsDn','schedule','threadLength','acrossFlats','weight','headDepth','source','dataStatus'],
@@ -164,6 +165,8 @@ function cellValue(row, field) {
   if (field === 'subtype') return subtypeOf(row);
   if (field === 'valveType') return row.valveType ?? subtypeOf(row);
   if (field === 'endFacing') return `${row.endType ?? '—'}${row.facing && row.facing !== 'NA' ? ` ${row.facing}` : ''}`;
+  if (field === 'inletNps'||field==='outletNps') return displayNps(row[field]);
+  if (field === 'inletClassRating'||field==='outletClassRating') return row[field]?'CL '+row[field]:'—';
   if (field === 'classRating') return row.classRating ? `CL ${String(row.classRating).replace(/^CL\s*/i, '')}` : '—';
   if (field === 'componentType') return row.componentType ?? row.component ?? '—';
   if (field === 'npsDn') {
@@ -180,6 +183,7 @@ function cellValue(row, field) {
 }
 
 const dimKeys={
+ outletDimensionA:['outletDimensionAMm'],inletDimensionB:['inletDimensionBMm'],sourceDimensionC:['sourceDimensionCMm'],sourceClearance:['sourceClearanceMm'],
  threadLength:['threadLengthMm'],headWidth:['headWidthMm'],headLength:['headLengthMm'],headDia:['headDiaMm'],acrossFlats:['acrossFlatsMm'],headDepth:['headDepthMm'],sourceThreadLength1:['sourceThreadLength1Mm'],sourceThreadLength2:['sourceThreadLength2Mm'],sourceThreadLength3:['sourceThreadLength3Mm'],leverLength:['leverLengthMm'],
  flatToBack:['flatToBackMm'],sourceTotal:['sourceTotalMm'],
  lapOd:['lapOdMm'],minEndOd:['minEndOdMm'],maxEndOd:['maxEndOdMm'],lapRadius:['lapRadiusMm'],

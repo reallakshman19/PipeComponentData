@@ -1,6 +1,6 @@
 import { dimensionFacts, weightFacts } from './dimensionDisplay.js';
 import { makePropertyFact, readPropertyPath, unwrapProperty, propertyUnit } from './engineeringProperty.js';
-const ids=[['NPS','nps'],['DN','dn'],['Large NPS','largeNps'],['Small NPS','smallNps'],['Branch NPS','branchNps'],['Schedule','schedule'],['Large schedule','largeSchedule'],['Small schedule','smallSchedule'],['Class','classRating'],['Facing','facing'],['End type','endType'],['Subtype','subtype'],['Valve type','valveType'],['Reducer type','reducerType'],['Olet type','oletType'],['Schedule / rating','scheduleOrRating'],['Support kind','supportKind'],['Attachment','attachmentRule'],['Standard','standard']];
+const ids=[['NPS','nps'],['Inlet NPS','inletNps'],['Outlet NPS','outletNps'],['Inlet class','inletClassRating'],['Outlet class','outletClassRating'],['DN','dn'],['Large NPS','largeNps'],['Small NPS','smallNps'],['Branch NPS','branchNps'],['Schedule','schedule'],['Large schedule','largeSchedule'],['Small schedule','smallSchedule'],['Class','classRating'],['Facing','facing'],['End type','endType'],['Subtype','subtype'],['Valve type','valveType'],['Reducer type','reducerType'],['Olet type','oletType'],['Schedule / rating','scheduleOrRating'],['Support kind','supportKind'],['Attachment','attachmentRule'],['Standard','standard']];
 const read=readPropertyPath;
 const valueOf=unwrapProperty;
 const known=new Set(['ringNo','boltSizeUnc','boltDiaUnc','momentOfInertiaSource','boltCount']);
