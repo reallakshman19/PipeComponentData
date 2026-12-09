@@ -1,3 +1,4 @@
+import {memberStation,signedLoadBands,evaluatePoly} from '../../../src/engine/screening/beamIntervals.js';
 import {geometryAt,recoverTaperStations} from '../pipeSpan/sectionRecovery.js';
 import {renderActualPipeGeometry,renderSpanDimension,target} from './pipeSpanGeometry.js';
 import { svgEl,svgCard,escapeSvgText } from './safe.js';
@@ -5,21 +6,29 @@ const fmt=(v,d=3)=>Number.isFinite(v)?Number(v.toFixed(d)).toString():'—';
 const line=(x1,y1,x2,y2,stroke,extra={})=>svgEl('line',{x1,y1,x2,y2,stroke,...extra});
 const label=(x,y,content,fill,extra={})=>svgEl('text',{x,y,fill,'font-size':11,...extra},escapeSvgText(content));
 const path=(d,stroke,extra={})=>svgEl('path',{d,stroke,fill:'none','stroke-width':1.7,...extra});
-const poly=(c,x)=>c.reduceRight((v,k)=>v*x+k,0);
-
-// Exact recovered displacement polynomial and derivatives, not a fitted SVG curve.
+// Both legacy uniform and equilibrium/curvature members use the same
+// station evaluator. Exact solved stations must survive presentation sampling.
 export function samplePhysicalBeam(member,segments=32){
-  const c=member.displacementPolynomial,L=member.endMm-member.startMm;
-  if(!Array.isArray(c)||c.length!==5||!c.every(Number.isFinite)||!(L>0)||!(member.EI_Nmm2>0))return [];
-  const points=new Set(Array.from({length:segments+1},(_,i)=>L*i/segments));
-  for(const s of member.stations??[])if(s.chainageMm>=member.startMm&&s.chainageMm<=member.endMm)points.add(s.chainageMm-member.startMm);
-  return [...points].sort((a,b)=>a-b).map(x=>({chainageMm:member.startMm+x,
-    displacementMm:poly(c,x),momentNmm:member.EI_Nmm2*poly([2*c[2],6*c[3],12*c[4]],x),
-    shearN:member.EI_Nmm2*poly([6*c[3],24*c[4]],x)}));
+  const L=member.endMm-member.startMm;
+  const legacy=Array.isArray(member.displacementPolynomial)&&member.displacementPolynomial.length===5&&member.displacementPolynomial.every(Number.isFinite);
+  const equilibrium=Array.isArray(member.momentPolynomialNmm)&&member.momentPolynomialNmm.every(Number.isFinite)&&member.equilibriumRecovery;
+  if(!(L>0)||!(member.EI_Nmm2>0)||(!legacy&&!equilibrium))return [];
+  const n=Math.max(1,Math.floor(segments)),points=new Map();
+  for(let i=0;i<=n;i++){const x=i===n?member.endMm:member.startMm+L*i/n;points.set(x,memberStation(member,x));}
+  for(const p of member.stations??[])if(p.chainageMm>=member.startMm&&p.chainageMm<=member.endMm)points.set(p.chainageMm,p);
+  return [...points.values()].sort((a,b)=>a.chainageMm-b.chainageMm);
 }
 export function buildPhysicalPlot(model,result){
   const r=result.results??result;
-  const members=(r.memberResults??[]).map(m=>{const section=(model.sections??[]).find(s=>(m.startMm+m.endMm)/2>=s.startMm&&(m.startMm+m.endMm)/2<s.endMm);const stations=[...samplePhysicalBeam(m),...(section?recoverTaperStations(section,m):[])].sort((a,b)=>a.chainageMm-b.chainageMm);return stations.map(p=>({...p,stressMPa:section?.sectionModulusMm3>0?p.momentNmm/(section.kind==='REDUCER'?geometryAt(section,p.chainageMm).Z_mm3:section.sectionModulusMm3):null}));}).filter(m=>m.length);
+  const members=(r.memberResults??[]).map(m=>{
+    const section=(model.sections??[]).find(s=>(m.startMm+m.endMm)/2>=s.startMm&&(m.startMm+m.endMm)/2<s.endMm);
+    // Sampling is a display resolution, independent of the engineering mesh.
+    // Retain exact extrema at all resolutions and avoid 32 quadratures per tiny cell.
+    const n=Math.max(2,Math.ceil(32*(m.endMm-m.startMm)/model.endMm));
+    const stations=new Map(samplePhysicalBeam(m,n).map(p=>[p.chainageMm,p]));
+    if(section)for(const p of recoverTaperStations(section,m))stations.set(p.chainageMm,p);
+    return [...stations.values()].sort((a,b)=>a.chainageMm-b.chainageMm).map(p=>({...p,stressMPa:section?.sectionModulusMm3>0?p.momentNmm/(section.kind==='REDUCER'?geometryAt(section,p.chainageMm).Z_mm3:section.sectionModulusMm3):null}));
+  }).filter(m=>m.length);
   if(result.status!=='CALCULATED'||!members.length||!(model.endMm>0))return null;
   const points=members.flat(),extremes={};
   for(const k of ['shearN','momentNmm','displacementMm','stressMPa']){
@@ -44,15 +53,16 @@ export function renderPhysicalBeamSvg(model,result,theme='dark'){
   if(!p.sections.length&&scalable)pieces.push(line(left,axis,right,axis,muted,{'stroke-width':2,'stroke-dasharray':'5 4'}));
   if(!calculated&&scalable&&!model.distributedKnown)pieces.push(label((left+right)/2,65,'Distributed load undefined',amber,{'data-load-undefined':'distributed','text-anchor':'middle',...target('distributed',{'data-chainage-mm':p.endMm/2,'data-record-index':'base'})}));
   const distributed=p.loads.filter(l=>l.chainageMm==null),pointLoads=p.loads.filter(l=>l.chainageMm!=null);
-  const cuts=[...new Set(distributed.flatMap(l=>[l.startMm,l.endMm]))].sort((a,b)=>a-b);
-  const uLoads=cuts.slice(1).map((b,i)=>{const a=cuts[i],mid=(a+b)/2;return {startMm:a,endMm:b,forceN:distributed.filter(l=>mid>=l.startMm&&mid<l.endMm).reduce((sum,l)=>sum+l.forceN/(l.endMm-l.startMm)*(b-a),0)};});
-  for(const ld of uLoads){
-    if(!(ld.endMm>ld.startMm)||!Number.isFinite(ld.forceN)||ld.forceN===0)continue;
-    const a=x(ld.startMm),b=x(ld.endMm),n=Math.max(1,Math.min(12,Math.floor((b-a)/36)));
-    const positive=ld.forceN>0,top=positive?70:153,end=positive?112:128;
-    pieces.push(svgEl('g',target('distributed',{'data-chainage-mm':(ld.startMm+ld.endMm)/2,'data-record-index':p.sections.find(s=>(ld.startMm+ld.endMm)/2>=s.startMm&&(ld.startMm+ld.endMm)/2<s.endMm)?.recordIndex??'base'}),line(a,top,b,top,muted,{'stroke-width':3})));
-    for(let j=0;j<=n;j++)pieces.push(arrow(a+(b-a)*(j+.5)/(n+1),top,end,muted));
-    if(b-a>70)pieces.push(label((a+b)/2,top-7,fmt(ld.forceN/(ld.endMm-ld.startMm)*1000,1)+' N/m',muted,{'text-anchor':'middle'}));
+  const bands=signedLoadBands(distributed);
+  const loadScale=Math.max(Number.MIN_VALUE,...bands.map(b=>Math.max(Math.abs(b.minNPerMm),Math.abs(b.maxNPerMm))));
+  for(const ld of bands){
+    const a=x(ld.startMm),b=x(ld.endMm),n=Math.max(1,Math.min(12,Math.floor((b-a)/36))),positive=ld.sign>0,end=positive?112:128;
+    const top=t=>end-(positive?1:-1)*40*Math.abs(evaluatePoly(ld.forceDensityNPerMm,t))/loadScale;
+    const mid=(ld.startMm+ld.endMm)/2,curve=Array.from({length:17},(_,j)=>{const t=j/16;return (j?'L':'M')+' '+(a+(b-a)*t)+' '+top(t);}).join(' ');
+    let body=path(curve,muted,{'stroke-width':2});
+    for(let j=0;j<n;j++){const t=(j+.5)/n;body+=arrow(a+(b-a)*t,top(t),end,muted);}
+    if(b-a>70){const min=ld.minNPerMm*1000,max=ld.maxNPerMm*1000,caption=Math.abs(max-min)<=1e-9*Math.max(1,Math.abs(max),Math.abs(min))?fmt((min+max)/2,1)+' N/m':fmt(min,1)+' to '+fmt(max,1)+' N/m';body+=label((a+b)/2,positive?64:169,caption,muted,{'text-anchor':'middle'});}
+    pieces.push(svgEl('g',{'data-load-band':'true','data-load-sign':ld.sign,'data-load-start-mm':ld.startMm,'data-load-end-mm':ld.endMm,'data-load-force-n':ld.forceN,'data-load-first-moment-nmm':ld.firstMomentNmm,'data-load-density-start-n-per-m':evaluatePoly(ld.forceDensityNPerMm,0)*1000,'data-load-density-end-n-per-m':evaluatePoly(ld.forceDensityNPerMm,1)*1000,...target('distributed',{'data-chainage-mm':mid,'data-record-index':p.sections.find(s=>mid>=s.startMm&&mid<s.endMm)?.recordIndex??'base'})},body));
   }
   pointLoads.forEach((l,i)=>{
     const xx=x(l.chainageMm),positive=l.forceN>=0,yy=positive?54:183;

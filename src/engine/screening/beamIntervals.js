@@ -97,7 +97,7 @@ export function memberStation(el,x){
 export function recoverEquilibrium(el,u){
  const {x0,x1,section,q,mechanics}=el,L=x1-x0;
  const result={startMm:x0,endMm:x1,EI_Nmm2:section.EI_Nmm2,loadNPerMm:-integral(q),forceDensityNPerMm:q.map(v=>-v),momentPolynomialNmm:mechanics.moment(u),equilibriumRecovery:{section,v0:u[0],t0:u[1]},recoveryBasis:'EQUILIBRIUM_CURVATURE'};
- const p=result.momentPolynomialNmm,at=t=>memberStation(result,x0+L*t),cuts=[0,...polynomialRoots01(p),1],xs=[...cuts,...polynomialRoots01(derivative(p))];
+ const p=result.momentPolynomialNmm,at=t=>memberStation(result,x0+L*t),cuts=[0,...polynomialRoots01(p),1],xs=[...cuts,...polynomialRoots01(derivative(p)),...polynomialRoots01(derivative(derivative(p)))];
  // Rotation is monotone between zeros of M/EI; isolate all displacement extrema.
  for(let i=1;i<cuts.length;i++){let a=cuts[i-1],b=cuts[i],fa=at(a).rotationRad;if(fa*at(b).rotationRad>=0)continue;for(let j=0;j<48;j++){const m=(a+b)/2,f=at(m).rotationRad;if(fa*f<=0)b=m;else{a=m;fa=f;}}xs.push((a+b)/2);}
  return {...result,stations:unique(xs).map(at)};
@@ -112,4 +112,25 @@ export function integratedModalElement(section,x0,x1,mu){
  // Transform translations from mm to m, retain rotations in rad.
  const T=[1000,1,1000,1];
  return {k:k.map((r,i)=>r.map((v,j)=>v*T[i]*T[j]/1000)),m:M.map((r,i)=>r.map((v,j)=>v*T[i]*T[j]/1e6)),massKg:massFromProfile(mu,L)};
+}
+
+// Physical signed-load intervals shared with the drawing. A zero resultant
+// does not eliminate a nonzero spatial profile. Split at every sign change.
+export function signedLoadBands(loads){
+ const distributed=loads.filter(l=>l.chainageMm==null&&Number.isFinite(l.startMm)&&Number.isFinite(l.endMm)&&l.endMm>l.startMm&&Number.isFinite(l.forceN));
+ const cuts=unique(distributed.flatMap(l=>[l.startMm,l.endMm])),bands=[];
+ for(let i=1;i<cuts.length;i++){
+  const a=cuts[i-1],b=cuts[i],L=b-a,p=loadDensityProfile(distributed,a,b);
+  if(!p.every(Number.isFinite)||p.every(v=>v===0))continue;
+  const ts=[0,...polynomialRoots01(p),1];
+  for(let j=1;j<ts.length;j++){
+   const lo=ts[j-1],hi=ts[j],startMm=a+lo*L,endMm=a+hi*L,q=restrictPolynomial(p,lo,hi),length=endMm-startMm;
+   if(!(length>0))continue;
+   const at=[0,...polynomialRoots01(derivative(q)),1].map(t=>evaluatePoly(q,t)),sign=Math.sign(evaluatePoly(q,.5));
+   if(!sign)continue;
+   const forceN=massFromProfile(q,length),firstMomentNmm=massMomentFromProfile(q,startMm,endMm);
+   bands.push({startMm,endMm,forceDensityNPerMm:q,sign,forceN,firstMomentNmm,minNPerMm:Math.min(...at),maxNPerMm:Math.max(...at)});
+  }
+ }
+ return bands;
 }

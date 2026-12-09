@@ -1,3 +1,4 @@
+import {exerciseRecoveryParity} from './pipe-span-recovery-browser.mjs';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import {writeFile,readFile} from 'node:fs/promises';
@@ -43,4 +44,5 @@ export async function exerciseEngineeringEnhancements(page,workspace){
  const ownerSaved=await save('#span-save-file','owner-ledger-saved.project.json');await $('#span-project-file').setInputFiles(ownerSaved);await wait();await mode('analysis');await editor('loads');assert.equal(await $(ownerField).inputValue(),'REPLACE');const ownerCsv=await readFile(await save('#span-export-csv','owner-ledger.csv'),'utf8');assert.match(ownerCsv,/"MASS_OWNER"/);await page.screenshot({path:path.join(workspace,'owner-ledger-controls.png')});
  console.log('MASS_OWNER_BROWSER_PROOF '+JSON.stringify({retained:retain.result.totalForceN,replaced:replace.result.totalForceN,massDelta:op(retain).vibration.frequency.totalMassKg-op(replace).vibration.frequency.totalMassKg,reopened:true}));
  const evidence={taperEndpoint:op(initial).vibration.fit.governing,compression:op(initial).stability.governing,externalMass:op(force).vibration.frequency.totalMassKg,attachedMass:op(attached).vibration.frequency.totalMassKg,staticDelta:400,reopened:true};console.log('ENHANCEMENT_BROWSER_PROOF '+JSON.stringify(evidence));await writeFile(path.join(workspace,'enhancement-browser-proof.json'),JSON.stringify(evidence));
+ await exerciseRecoveryParity(page,workspace);
 }
