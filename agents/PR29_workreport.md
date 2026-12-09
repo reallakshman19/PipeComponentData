@@ -8,14 +8,14 @@
 | PR | #29 (draft) |
 | Branch | fix/pipespec-catalog-filter-reconciliation |
 | Base | 5cb45b05d069c20254480c3d189f69eaf96468df |
-| Current HEAD | DB-A exact head ed413ba086085776c20242f328a5146e12616a7a verified 5/5 |
+| Current HEAD | DB-B1 candidate a7d7fdc8; follow-up inventory and native assertion correction in latest commit |
 | PR status | Open draft |
 | Stage | 5 — DB-B source inventory and initial promotion |
 | Last completed | Stage 3 implementation; Stage 2 report renamed |
-| Engineering | 9 families, 10,741 canonical records reconciled |
-| Validation | 5/5 workflows; 9/9 jobs; 62/62 source tests; 258 browser cases, zero failures |
+| Engineering | 9 families, 11,558 canonical records; 817 source-backed additions |
+| Validation | DB-A 5/5; DB-B1 first candidate source tests 1 inherited assertion failed; new source tests pass; corrected candidate CI pending |
 | Current blocker | None; original source expansion separate |
-| Exact next action | Reconcile all source CSV paths; promote explicit missing fitting, line blank and olet records |
+| Exact next action | Check corrected CI; DB-B2 prioritize unreferenced standard-specific fittings and valves |
 
 ### Handover in 60 seconds
 3,898 BW fitting rows lack end metadata; 2,050 reducing tees have combined NPS; 489 pipes lack subtype; six UNKNOWN reducers are not in index selector; 35 RF lug valves lose facing. Distinguish forged rating from wall schedule without changing source values or IDs. Existing source coverage is incomplete. Do not claim all raw sources promoted or browser verified. Highest risk: search and table diverge. Shared projection, real-data tests and Chromium subtype traversal now implemented. Final production candidate CI passed; DB-B source promotion remains.
@@ -59,3 +59,7 @@ Head 805df70639b5afc674b1b2f1537ef5479dc5fd54; tested PR merge ref 5f0f566136a1a
 
 ## 7. DB-B Stage 5 intent (2026-12-09)
 DB-A latest head ed413ba passed five exact-head workflows. Owner authorized proceed. Continue PR29 without merge. 914 CSVs in 34 folders; 374 filenames identify alternate imperial units; 35 runtime packs, 250 source references including two project support defaults. Produce a deterministic source-path coverage inventory (do not mistake represented files for cell completeness). Prioritize explicit missing source variants: Fswa1/Fswa2 swage and nipples, Blnu3 paddle variants where individually sourced weights exist, Wbol EOL6000 and LOL3000/6000; keep contradictory values and unknown classification visible with warnings. Do not assign ambiguous small-bore valve subtype from filename alone. Existing native geometry must not be reused for unsupported variants. Keep all source data, IDs, units and existing tests; reconcile inventory and runtime search together. Separate deferred specialized flanges, small-bore valve identity, pipets, additional forged fittings, auxiliary DBs and unresolved reducer source cells into next waves.
+
+## 8. DB-B1 implementation and measured reconciliation
+Production a7d7fdc8: 817 rows from 11 raw CSVs; Fitting +568 (508 swage nipple, 60 nipple); Line Blank +220 (110 paddle blank, 110 paddle spacer); Olet +29 (7 Elbolet CL6000, 22 Latrolet). Total 11,558, five additional subtype entries. All new rows marked PARTIAL with source warnings; no inferred end/facing/standard, nipple total mass, or blank OD. Raw Latrolet NPS10 class3000 hole 39370 exceeds OD 449.26; keep sourceCell and UNAVAILABLE. Source regression reported 5,176 numeric facts and 394 unavailable facts. Full raw path audit 914 CSVs: 259 directly referenced, 374 alternate-unit candidates, 9 auxiliary unreferenced, 272 unreferenced component/other candidates. All 11,556 non-project rows reference actual CSV paths; 2 support project defaults explicit. This is file-level lineage, not proof every source cell promoted or alternate unit equivalent. See data/audit/pipespec-source-path-inventory.json and scripts/audit-pipespec-sources.mjs.
+First candidate Windows workspace run 48278334568 failed preexisting native coverage assertion (568 intentionally unmapped fitting records, no geometry fabricated); build skipped, Chromium reported artifact 404 as secondary consequence. Corrected test keeps original 5,107 fitting/valve mappings strict and separately verifies all 568 new fitting identities have no wrong symbol; 810 new records need native drawing integration, seven Elbolet rows reuse validated matching Wbol2. New regression tests verify all five new subtype identities, 11 source tables, every source fact, source warnings and no incorrect SVG. Remaining source groups: 112 fitting candidates (Ftbw 64, Ftsc 28, Ftsw 20; plus FswaPipeTable auxiliary candidate), 26 valve candidates, 52 specialty flange candidates including Flom, 56 Olet/Pipet candidates, strainers/bolting/orifice outside current scope. Exact breakdown in inventory. No merge.

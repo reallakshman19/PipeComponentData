@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync} from 'node:fs';
+import {canonicalCatalogRows} from '../src/db/runtimeCatalog.js';
+import {auditSourceCoverage} from '../src/db/sourceCoverageInventory.js';
+const root=new URL('../',import.meta.url);
+const read=p=>JSON.parse(readFileSync(new URL(p,root),'utf8'));
+const list=dir=>readdirSync(new URL(dir+'/',root),{withFileTypes:true}).flatMap(e=>e.isDirectory()?list(dir+'/'+e.name):/\.csv$/i.test(e.name)?[dir+'/'+e.name]:[]);
+test('every original CSV path is classified exactly once and canonical row provenance resolves',()=>{
+ const paths=list('docs/Pipedata/Database');
+ const index=read('pipetools/data/db-index.json');
+ const refs=index.families.flatMap(f=>canonicalCatalogRows(f.repositoryPaths.flatMap(p=>read(p).rows)).map(r=>[r.id,r.componentType??r.componentFamily,r.source??r.provenance?.source??null]));
+ const result=auditSourceCoverage(paths,refs,read('data/raw-manifest/folder-family-map.json'));
+ assert.equal(paths.length,914);
+ assert.equal(new Set(result.entries.map(e=>e.path)).size,paths.length);
+ assert.equal(refs.length,11558);
+ assert.deepEqual(result.summary,{csvFiles:914,runtimeRows:11558,linkedRows:11556,unresolvedRows:2,projectDefaultRows:2,referencedFiles:259,alternateUnitCandidates:374,unreferencedAuxiliary:9,unreferencedComponent:272});
+ assert.deepEqual(result,read('data/audit/pipespec-source-path-inventory.json'));
+ assert.ok(result.entries.every(e=>e.runtimeRows>0?e.disposition==='REFERENCED_RUNTIME':e.disposition!=='REFERENCED_RUNTIME'));
+ assert.deepEqual(Object.keys(result.unresolved).sort(),['adapter-default:support-guide','adapter-default:support-shoe']);
+});
