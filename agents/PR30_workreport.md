@@ -4,12 +4,12 @@
 |---|---|
 | Mission | Independent physical-component flexibility solver |
 | Source | Owner 2026-12-09; Drive R01 |
-| PR | Pending |
+| PR | 30 |
 | Branch | feat/non-fea-network-reconstruction |
 | Base | 5cb45b05d069c20254480c3d189f69eaf96468df |
-| Current HEAD | Stage 1 report |
-| PR status | Not created |
-| Current / last completed stage | Stage 1 / source diagnosis |
+| Current HEAD | Stage 2 rename |
+| PR status | Draft open |
+| Current / last completed stage | Stage 2 / Stage 1 |
 | Engineering | INVESTIGATING |
 | Validation | NOT_STARTED |
 | Current limitation | Local Git network unavailable; connector route |
@@ -34,3 +34,5 @@ One static non-FEA engine for Network, Section Designer, Simplified Analysis and
 | DEC-001 | decision | High | ACCEPTED | preserve legacy FEA separately | yes |
 | QST-001 | question | High | INVESTIGATING | fitting/pressure/contact integration | yes |
 Source: ui.js 64–74 FEA default; gc3d.js 148 and rackProject.js 94–95 invoke frame; solveSpatialFrame.js 189 meshes. Build explicit input contract, equilibrium/nullspace, complementary energy, analytical falsifiers, then adapter/UI migration. Ordinary tests, advisory diagnostics; no new gates.
+
+Stage 2: PR #30 created and scoped pending report moved here; unrelated inherited report preserved.
