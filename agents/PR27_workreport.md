@@ -4,12 +4,12 @@
 |---|---|
 | Mission | Publish revision-bound engineering evidence through existing Validation download |
 | Source | Owner request 2026-12-09; merged PR25 and release receipt 7544292011 |
-| PR | PENDING |
+| PR | #27, draft open |
 | Branch | fix/pipe-span-validation-record-r2 |
 | Base commit | 55682ba33ef89d12697b98a2e7884cd4c7f6aa45 |
-| Current HEAD | Stage 2 integrated evidence candidate |
+| Previous production HEAD | 660b1a54edc1338cfe0b0224d5ec5f5bbd0ebe73 |
 | Status | IN_PROGRESS |
-| Stage | 2 — archive and UI integration |
+| Stage | 2 — assigned PR27 and archive/UI integration |
 | Engineering | IMPLEMENTED; no solver changes |
 | Validation | Prior 378/378 tests, 56 analytical comparisons, 75 tab interactions, 480 worker cases |
 | Current limitation | Public browser replay not established; licensed EI/QMS source unresolved |
@@ -38,3 +38,6 @@ PR8 merged during evidence preparation. Latest base 55682ba3 includes shared cat
 
 ## Stage 2 — implementation
 Active compact evidence archive blob 278f097553a674b1ba3a5ef1082242e29ae8513f, 137368 bytes, SHA256 c6824999ba43295c82d072dcc76a911e7390419b3020f9dae4e7c83a1b43ddb4. Actual native job 148118384830: 378/378, five hand samples with 56 comparisons, all actual TAP names. Actual browser job 148118385134: 56 browser comparisons, 75 tab interactions, 480 worker/direct cases, five widths and four export formats. JSON includes 10 native and 13 browser structured proof categories. Full original native archive SHA and retention-limited link retained; compact archive is not falsely represented as screenshot archive. Historical ZIP and manifest copied by immutable Git blob SHA. Record HTML generated from actual data. Toolbar downloads active ZIP and Export menu adds read-only HTML. Existing tests compare manifest, actual ZIP, numeric values, native count and legacy bytes; browser test downloads and checks actual bytes and opens HTML via HTTP. Existing Pages artifact contract explicitly includes all five files. No new workflow or gate; no solver edits. Evidence remains bound to PR25, not subsequent PR8 changes. No fresh public-site validation claim. SELF_REVIEW. Next native CI and release decision.
+
+### PR assignment
+PR #27 assigned; rename pending report to agents/PR27_workreport.md. Production tree 4431080733cfe1b397c2ac76ef37e122d9f0e8ae, prior production head 660b1a54edc1338cfe0b0224d5ec5f5bbd0ebe73. This report-only revision retains all production assets. Validate exact-head CI. No merge.
