@@ -76,3 +76,20 @@ test('GF1: all 46 original alternate-unit valve files compared with exact cell l
  console.log('VALVE_ALT_FILES',JSON.stringify(result.entries.map(e=>({path:e.path,status:e.status,alternateRows:e.alternateRows,matchedRows:e.matchedRows??0,candidates:e.candidates.length}))));
  if(process.env.PIPESPEC_TEST_DIR){mkdirSync(process.env.PIPESPEC_TEST_DIR,{recursive:true});writeFileSync(process.env.PIPESPEC_TEST_DIR+'/valve-alternate-unit-audit.json',JSON.stringify(result,null,2));}
 });
+
+import {reconcileSwingCheckMass,SWING_MASS_METRIC,SWING_MASS_ALTERNATE,SWING_MASS_ROW} from '../src/db/swingCheckAlternateMass.js';
+import {makePropertyFact} from '../pipetools/js/engineeringProperty.js';
+test('Recovered exact kg pair agrees with all corroborating source cells and both runtime packs',()=>{
+ const receipt=reconcileSwingCheckMass(read(SWING_MASS_METRIC),read(SWING_MASS_ALTERNATE));
+ assert.equal(receipt.pairedKgCells,36);
+ assert.equal(receipt.weights.rfRtjKg.value,320);
+ assert.equal(receipt.weights.buttWeldKg.value,300);
+ for(const pack of ['valves-swingcheck-expanded.json','valves.json']){
+  const row=json('data/normalized/'+pack).rows.find(r=>r.id===SWING_MASS_ROW);
+  assert.deepEqual(row.weights,receipt.weights);
+  const f=makePropertyFact(row,'weights.rfRtjKg');
+  assert.equal(f.source,SWING_MASS_ALTERNATE);assert.equal(f.sourceRowNumber,12);assert.equal(f.rawValue,320);
+  assert.equal(makePropertyFact(row,'weights.buttWeldKg').applicability,'ALTERNATIVE');
+ }
+ console.log('SWING_MASS_RECOVERY',JSON.stringify({pairedKgCells:receipt.pairedKgCells,weights:receipt.weights}));
+});
