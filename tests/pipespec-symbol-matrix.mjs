@@ -98,7 +98,8 @@ export async function runSymbolMatrix(browser,origin,out){
      const shown=Math.round((small.value+Number.EPSILON*Math.sign(small.value))*1000)/1000;
      const witness=(/\.csv$/i.test(source??'')?'CSV row ':'Source row ')+sourceRow;
      if(sourceRow==null||!source||!r.smallOdEvidence?.text.includes(String(shown)+' mm')||!r.smallOdEvidence?.title.includes(source)||!r.smallOdEvidence?.title.includes(witness))failures.push(key+':small OD source HUD mismatch');
-     if(['FswaReference','FtbwReducerReference'].includes(item.code)&&r.smallOdEvidence?.tag!=='DB')failures.push(key+':reference drawing must keep small OD in DB');
+     if(item.code==='FtbwReducerReference'&&r.smallOdEvidence?.tag!=='DB')failures.push(key+':unresolved reducer must keep small OD in DB');
+     if(item.code==='FswaReference'&&(r.smallOdEvidence?.tag!=='SVG'||!r.labels.some(l=>l.path==='dimensions.smallEndOdMm'&&l.slot==='Small OD ref.'&&l.text.includes(String(shown)+' mm'))))failures.push(key+':verified swage small OD witness missing');
     }
     if(r.gasketEvidence){
      for(const name of ['landingIdMm','landingOdMm'])if(!r.gasketEvidence.labels.some(l=>l.path==='dimensions.'+name&&l.text.includes(String(item.row.dimensions[name].value))))failures.push(key+':gasket landing witness '+name);
