@@ -18,7 +18,7 @@ export function proposalLoopPatch(p,units){
 }
 export function rackUndoRecord(before,after,patch){
  const fields=[];for(const [id,c] of rackLinePatches(patch)){const a=before.lines.find(l=>l.id===id),b=after.lines.find(l=>l.id===id);if(!a||!b)continue;for(const key of Object.keys(c)){const old=snap(a.loopOverrides,key),applied=snap(b.loopOverrides,key);if(!same(old,applied))fields.push({id,key,old,applied});}}
- if(patch.scale!=null){const old=snap(before.globalSettings,'rackCouplingJson'),applied=snap(after.globalSettings,'rackCouplingJson');if(!same(old,applied))fields.push({id:null,key:'rackCouplingJson',old,applied});}
+ if(patch.scale!=null||Object.hasOwn(patch,'couplingTarget')){const old=snap(before.globalSettings,'rackCouplingJson'),applied=snap(after.globalSettings,'rackCouplingJson');if(!same(old,applied))fields.push({id:null,key:'rackCouplingJson',old,applied});}
  return {fields,revision:designRevision('rack',after)};
 }
 export function undoRackFields(project,record){
@@ -29,11 +29,13 @@ export function undoRackFields(project,record){
   const loopOverrides={...l.loopOverrides};set(loopOverrides,key,old);lines=lines.map(v=>v.id===id?{...v,loopOverrides}:v);restored++;
  }return {project:{...project,lines,globalSettings},restored,remaining};
 }
-export function loopUndoRecord(before,after,keys){return {units:before.units,fields:keys.map(key=>({key,old:snap(before.loop,key),applied:snap(after.loop,key)})).filter(c=>!same(c.old,c.applied))};}
+const geometryKeys=['shape','s','h','w','leftRun','guideLeft','guideRight','elbowRadius','endRestraint','model','linkedLineId','nps','sch'];
+const identity=l=>JSON.stringify(stable(Object.fromEntries(geometryKeys.map(k=>[k,l?.[k]]))));
+export function loopUndoRecord(before,after,keys){return {units:before.units,sourceLineId:before.loop?.linkedLineId??null,originalGeometry:identity(before.loop),fields:keys.map(key=>({key,old:snap(before.loop,key),applied:snap(after.loop,key)})).filter(c=>!same(c.old,c.applied))};}
 export function undoLoopFields(state,record){
- if(!record)return {state,restored:0,remaining:[]};if(record.units!==state.units)return {state,restored:0,remaining:record.fields??[]};
+ if(!record)return {state,restored:0,remaining:[]};if(record.units!==state.units||Object.hasOwn(record,'sourceLineId')&&(state.loop?.linkedLineId??null)!==record.sourceLineId)return {state,restored:0,remaining:record.fields??[]};
  const loop={...state.loop},fields=record.fields??[],remaining=[];let restored=0;
  for(const c of fields.filter(c=>c.key!=='codeCaseSpecText')){if(same(snap(loop,c.key),c.applied)){set(loop,c.key,c.old);restored++;}else remaining.push(c);}
- for(const c of fields.filter(c=>c.key==='codeCaseSpecText')){if(!remaining.length&&same(snap(loop,c.key),c.applied)){set(loop,c.key,c.old);restored++;}else remaining.push(c);}
+ for(const c of fields.filter(c=>c.key==='codeCaseSpecText')){if(!remaining.length&&(!record.originalGeometry||identity(loop)===record.originalGeometry)&&same(snap(loop,c.key),c.applied)){set(loop,c.key,c.old);restored++;}else remaining.push(c);}
  return {state:{...state,loop},restored,remaining};
 }

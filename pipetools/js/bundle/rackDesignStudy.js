@@ -23,7 +23,8 @@ export function rackCandidate(project,patch){
  if([...changes.keys()].some(id=>!(project.lines??[]).some(l=>l.id===id&&!l.physicalRoute)))throw Error('Schematic line is missing or now has an actual route.');
  const lines=(project.lines??[]).map(l=>!changes.has(l.id)?l:{...l,loopOverrides:{...l.loopOverrides,...changes.get(l.id)}});
  const g={...project.globalSettings};
- if(patch.scale!==null){const source=parseRackCoupling(g.rackCouplingJson);if(!source.length)throw Error('Source stiffness unavailable.');g.rackCouplingJson=JSON.stringify(source.map(r=>({...r,stiffnessNPerMm:r.stiffnessNPerMm*patch.scale,...(r.crossStiffness?{crossStiffness:r.crossStiffness.map(c=>({...c,stiffnessNPerMm:c.stiffnessNPerMm*patch.scale}))}:{})})));parseRackCoupling(g.rackCouplingJson);}
+ if(Object.hasOwn(patch,'couplingTarget')){parseRackCoupling(patch.couplingTarget);g.rackCouplingJson=patch.couplingTarget;}
+ else if(patch.scale!=null){const source=parseRackCoupling(g.rackCouplingJson);if(!source.length)throw Error('Source stiffness unavailable.');g.rackCouplingJson=JSON.stringify(source.map(r=>({...r,stiffnessNPerMm:r.stiffnessNPerMm*patch.scale,...(r.crossStiffness?{crossStiffness:r.crossStiffness.map(c=>({...c,stiffnessNPerMm:c.stiffnessNPerMm*patch.scale}))}:{})})));parseRackCoupling(g.rackCouplingJson);}
  return {...project,lines,globalSettings:g};
 }
 export function evaluateRackCandidate(project,assets,entry,plan){

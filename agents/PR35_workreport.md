@@ -8,14 +8,14 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | D05-D07 successor, parent 60fb6d3c86d2583b219bf5722fa97a40abaf8867 (exact commit recorded by PR) |
+| Current HEAD | D05-D07 ownership integration successor, parent 261813fa5c24990a5ac9525531f08ebd75f90829 (exact commit recorded by PR) |
 | PR status | OPEN / DRAFT, unmerged |
 | Current stage | D05-D07 heterogeneous design, decision focus and persistent proposals |
-| Last completed stage | Stage43 cross-tab replay: 797/797, 16/16 authored, 48/48 shared, 20/20 source return; industrial archive partial |
+| Last completed stage | D02-D04 exact 60fb6d3: 808/808 engineering, 5/5 workflows, 2/5/10 coupled models |
 | Engineering status | 180/180 prior industrial, 2/2 archives, sharing measured 54.62% lower peak at 1000x30; 3 adapter regressions corrected, reverify |
 | Validation status | All five workflows green on Stage38; actual Stage37 100k/300k complete v1 byte/SHA parity |
 | Current limitations | Full 10k x30 RHS app memory, full six-category family matrix, actual steel stiffness extraction, source applicability of legacy correlations and independent acceptance outstanding |
-| Exact next action | Verify exact native D01-D04 tests and real UI; extend individual-line candidate dimensions and source assessment |
+| Exact next action | Verify D05-D07 exact native and browser results; next develop multi-objective trade-off and physical route owner proposal mapping |
 
 ### Handover in 60 seconds
 Stage41: Owner requested three cross-tab/mechanics/execution tasks. Exact parent 8d7bbb3, Stage40 reported 790/790 and five green workflows. Contributor exposed to producer packet; SELF_REVIEW, not cold IR. Route selection now distinguishes schematic snapshot from canonical linked route, pinned line deletion never substitutes another line, shared whole-rack result is reused only across the two direct rack views, missing screening allowable retains physical results. Five native test groups authored; full CI/browser NOT_RUN locally. No merge.
@@ -328,3 +328,5 @@ D02-D04 integration follow-up: wire source navigation in Section Designer, inher
 
 ## D05-D07 production batch
 Prior D02-D04 exact 60fb6d3 foundation 808/808, Span382/382,5/5 Chromium. 2/5/10 lines x2 stiffness x3 cases, all passed. IMP-048 per-line H/W/guide profiles and full combinations; actual canonical guide restraints and realized per-bay dimensions checked. ISS-049 canonical adapter ignored guide offsets used by preliminary sizing; now explicit GUIDE_X with y/z restrained and x free, existing compatible vertical support retained as common physical group; invalid/conflicting guides reported. IMP-049 governing member/support/case focus and actual owner input navigation, candidate summaries remain separate. IMP-050 persistent input proposals, revision warning, explicit owner application, field-aware undo preserving later edits, SI/Imperial conversion. Five targeted native falsifiers authored. New browser and heterogeneous physical solves pending; no compliance claim or merge. SELF_REVIEW.
+
+D07 integration: saved stiffness target is absolute, repeated apply does not multiply again; current unrelated inputs retained. Loop undo persistent, source identity and full original geometry checked before code-case restoration. Browser checks authored for save Loop proposal, cross-tab visibility, save rack proposal, and reload at two widths. No native result claim before exact logs.
