@@ -1,6 +1,6 @@
 // Share B31.3 equation and applicability with the reference solver; recover
 // actual signed physical wrenches without assembling a frame or artificial mesh.
-import {evaluateB313Member} from '../frame/codeStress.js';
+import {evaluateB313Member,sameDisplacementPressure} from '../frame/codeStress.js';
 import {physicalRecoveryBasis,sectionAt} from './recovery.js';
 import {straightPipePressureDesign} from '../props/pressureDesign.js';
 import {searchSectionPeak} from './sectionPeak.js';
@@ -19,9 +19,9 @@ function peakFrom(r,c,opts){const a=physicalRecoveryBasis(r),b=c?physicalRecover
 export function physicalCodeAssessment({record,source,settings={},category,coldRecord,coldSettings={},definition={},complete=true}){
  if(!settings.codeEdition||settings.codeEdition==='SCREENING'||!record?.recovery?.member?.section||record.recovery.member.rigid)return null;
  const p=pressureBasis(record,settings,source),range=category==='DISPLACEMENT_RANGE',cp=coldRecord?pressureBasis(coldRecord,coldSettings,source):null;
- const same=!range||!!cp&&JSON.stringify(p)===JSON.stringify(cp)&&JSON.stringify(settings.pressureSurfaces??[])===JSON.stringify(coldSettings.pressureSurfaces??[]);
+ const same=!range||sameDisplacementPressure(p,cp)&&JSON.stringify(settings.pressureSurfaces??[])===JSON.stringify(coldSettings.pressureSurfaces??[]);
  const callback=peakFrom(record,coldRecord,settings.flexibilityOptions??{});if(!callback)return null;
- return evaluateB313Member({member:memberInput(record,source),source,settings,category,pressureMPa:p.pressureMPa,pressureAxialBasis:p.pressureAxialBasis,coldMember:coldRecord?memberInput(coldRecord,source):null,complete:complete&&same&&!(p.externalMPa>0)&&p.pressureAxialBasis!=='OPEN_END',displacementOnly:definition.displacementOnly===true&&same,occasionalIncludesSustained:definition.occasionalIncludesSustained===true,recoverPeak:callback});
+ return evaluateB313Member({member:memberInput(record,source),source,settings,category,pressureMPa:p.pressureMPa,pressureAxialBasis:p.pressureAxialBasis,coldMember:coldRecord?memberInput(coldRecord,source):null,complete:complete&&same&&(range||!(p.externalMPa>0)&&p.pressureAxialBasis!=='OPEN_END'),displacementOnly:definition.displacementOnly===true&&same,occasionalIncludesSustained:definition.occasionalIncludesSustained===true,recoverPeak:callback});
 }
 export function physicalCaseAssessments(frame,sources,settings,definition){
  const records={};if(!frame?.results?.nodeResults||(!settings.codeEdition||settings.codeEdition==='SCREENING')&&!definition.pressureDesign)return records;

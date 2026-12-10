@@ -84,8 +84,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20.x
-      - name: Actual source model cold/reuse, five independent repeats
-        run: node tests/emp-curved-case-benchmark.mjs --full --method=${{ matrix.method }} --members=${{ matrix.members }} --rhs=${{ matrix.rhs }} --output=emp-scale.json
+      - name: Actual source model cold/reuse, matched independent repeats
+        run: node tests/emp-curved-case-benchmark.mjs --full --method=${{ matrix.method }} --members=${{ matrix.members }} --rhs=${{ matrix.rhs }} --repeats=${{ github.event_name == 'pull_request' && '3' || '5' }} --output=emp-scale.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -16,6 +16,9 @@ export function createCaseRecordOwner(){
   const array=Array.isArray(value),keys=Object.keys(value);
   const comparable=plain(prior)&&owned.has(prior)&&Object.getPrototypeOf(value)===Object.getPrototypeOf(prior)&&(!array||value.length===prior.length);
   let identical=comparable&&keysEqual(keys,Object.keys(prior));
+  if(identical&&keys.every(k=>{const v=value[k];return !plain(v)&&Object.is(v,prior[k]);})){
+   memo.set(value,prior);return prior;
+  }
   const out=array?new Array(value.length):Object.create(Object.getPrototypeOf(value));
   memo.set(value,out);
   for(const k of keys){

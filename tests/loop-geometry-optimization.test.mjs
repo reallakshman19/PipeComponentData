@@ -301,3 +301,31 @@ test('D26 C2 individual bay field undo does not overwrite later other-bay or sam
 test('D27 C3 pair-targeted positions preserve order and minimize movement in fixed and limited layouts',()=>{const rows=[{id:'A',x_mm:0},{id:'B',x_mm:200},{id:'C',x_mm:400},{id:'D',x_mm:600}];assert.deepEqual(targetedPositions(rows,'A','B',50,{A:{lo:-100,hi:0}}).positions,{A:-50,B:200,C:400,D:600});assert.equal(targetedPositions(rows,'B','C',50,{}),null);const q=targetedPositions(rows,'B','C',50,{A:{lo:-20,hi:0},B:{lo:180,hi:200},C:{lo:400,hi:500},D:{lo:600,hi:700}});assert.equal(q.totalMovementMm,100);assert.ok(q.positions.C-q.positions.B>=250);assert.ok(q.positions.B-q.positions.A>=200);});
 test('D27 G1 actual pair-targeted native search uses less movement than full-tier spread for 2/5/10',()=>{for(const n of [2,5,10]){const p=d17Schematic(n);p.lines=p.lines.map((l,i)=>({...l,spacing_override:i===0?0:200+(i-1)*400,loopOverrides:{H_ft:0,W_ft:4}}));const before=structuredClone(p),bounds=p.lines.map(l=>l.id+',-5000,5000').join('\n'),config={transverseBounds:bounds,transverseSteps:'25',minClearance:'150',objective:'clearance'},a=solveRackStudy(p,{},prepareRackStudy(p,{...config,spacingMode:'tier'})).rows.find(x=>x.patch.spacingPositions),b=solveRackStudy(p,{},prepareRackStudy(p,{...config,spacingMode:'pair'})).rows.find(x=>x.patch.spacingPositions);assert.ok(a&&b);assert.ok(b.metrics.clearance>=150&&b.status==='WITHIN_SCREEN');assert.ok(b.patch.spacingMovementMm<=a.patch.spacingMovementMm);if(n>2)assert.ok(b.patch.spacingMoved.length<a.patch.spacingMoved.length);assert.deepEqual(p,before);console.log('D27_TARGET '+JSON.stringify({lines:n,tier:{movement:a.patch.spacingMovementMm,width:a.metrics.width,clearance:a.metrics.clearance},pair:{movement:b.patch.spacingMovementMm,width:b.metrics.width,clearance:b.metrics.clearance,moved:b.patch.spacingMoved}}));}});
 test('D26 G2 explicit bay dimensions survive coordinated profile and actual route rejection',()=>{const p=d17Schematic(2),plan=prepareRackStudy(p,{bayDimensionProfiles:'D,B1,H0,12,14',coordinatedProfiles:'C,,50,,D'}),r=solveRackStudy(p,{},plan),row=r.rows.find(x=>x.patch.coordinatedProfile==='C');assert.ok(row);assert.deepEqual(row.patch.bayDimensions,{H0:{B1:{H_ft:12,W_ft:14}}});assert.deepEqual(bayDimensionViolations(buildRackProjectGeometry(rackCandidate(p,row.patch),{}).bayResults,row.patch.bayDimensions),[]);});
+
+import {spacingMovementSummary} from '../pipetools/js/bundle/rackSpacingDesign.js';
+test('D35 C1 cumulative spacing is measured from the original owner layout, not the preceding proposal',()=>{
+ const initial=[{id:'A',x_mm:0},{id:'B',x_mm:100},{id:'C',x_mm:300}],current=[{id:'A',x_mm:0},{id:'B',x_mm:150},{id:'C',x_mm:300}];
+ const moved=spacingMovementSummary(initial,current,{A:0,B:175,C:300});
+ assert.equal(moved.baseline.totalMovementMm,75);assert.equal(moved.increment.totalMovementMm,25);assert.deepEqual(moved.baseline.moved,['B']);
+ assert.equal(spacingMovementSummary(initial,current,{UNKNOWN:5}).baseline.totalMovementMm,null);
+});
+test('D35 C2 nine native heterogeneous rack arrangements retain cumulative movement, fixed lines and undo',()=>{
+ for(const n of [2,5,10])for(const variant of [0,1,2]){
+  const p=d17Schematic(n),first=200+variant*20,goal=150+variant*30;
+  p.lines=p.lines.map((l,i)=>({...l,insulationThk:i>1?variant*10:0,spacing_override:i===0?0:first+(i-1)*600,loopOverrides:{H_ft:0,W_ft:4}}));
+  const before=structuredClone(p),bounds=p.lines.filter((_,i)=>i===1).map(l=>l.id+',-5000,5000').join('\n'),config={transverseBounds:bounds,transverseSteps:'25',minClearance:String(goal),objective:'clearance',spacingMode:'pair'};
+  const plan=prepareRackStudy(p,config),r=solveRackStudy(p,{},plan),row=r.rows.find(x=>x.patch.spacingPositions);assert.ok(row,JSON.stringify(r.refinement));assert.ok(row.metrics.clearance>=goal-1e-6);assert.deepEqual(row.patch.spacingMoved,['H1']);
+  const q=rackCandidate(p,row.patch),built=buildRackProjectGeometry(q,{});assert.deepEqual(spacingViolations(built.bayResults,row.patch.spacingPositions),[]);
+  near(row.patch.spacingMovementMm,Math.abs(q.lines[1].spacing_override-p.lines[1].spacing_override));assert.equal(row.patch.spacingMovementMm,row.patch.spacingIncrementMovementMm);
+  for(let i=0;i<n;i++)if(i!==1)assert.equal(q.lines[i].spacing_override,p.lines[i].spacing_override);
+  const back=undoRackFields(q,rackUndoRecord(p,q,row.patch));assert.equal(back.remaining.length,0);assert.deepEqual(back.project.lines,p.lines);assert.deepEqual(p,before);
+  console.log('D35_NATIVE_RACK '+JSON.stringify({n,variant,goal,clearance:row.metrics.clearance,movement:row.patch.spacingMovementMm,moved:row.patch.spacingMoved}));
+ }
+});
+test('D37 G1 unchanged flat ownership retains exact signed scalars, holes, prototypes and aliases',()=>{
+ const own=createCaseRecordOwner(),source={v:[-0,NaN,undefined],record:{x:-3,y:0,z:null},sparse:Array(2)},a=own.share(source),b=own.share({v:[-0,NaN,undefined],record:{x:-3,y:0,z:null},sparse:Array(2)},a);
+ assert.equal(a,b);assert.notEqual(a,source);assert.ok(Object.isFrozen(a.record));assert.ok(!Object.isFrozen(source.record));
+ const changed=own.share({v:[0,NaN,undefined],record:{x:-3,y:0,z:null},sparse:[undefined,,]},b);assert.notEqual(changed.v,b.v);assert.notEqual(changed.sparse,b.sparse);assert.equal(changed.record,b.record);
+ const x={q:4},y=own.share({a:x,b:x});assert.equal(y.a,y.b);assert.notEqual(y.a,x);
+ const bare=Object.assign(Object.create(null),{x:-2});assert.equal(Object.getPrototypeOf(own.share(bare)),null);
+});

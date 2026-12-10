@@ -11,6 +11,14 @@ const finite=Number.isFinite,positive=v=>finite(v)&&v>0;
 const identity=v=>String(v??'').trim().toUpperCase();
 const supplied=v=>v!==null&&v!==undefined&&v!=='';
 
+// Equal known pressure states only; zero pressure needs no thrust ownership.
+export function sameDisplacementPressure(hot,cold){
+ if(!hot||!cold||![hot.pressureMPa,cold.pressureMPa].every(v=>Number.isFinite(v)&&v>=0)||hot.pressureMPa!==cold.pressureMPa)return false;
+ if((hot.externalMPa??0)!==(cold.externalMPa??0)||[hot.externalMPa,cold.externalMPa].some(v=>v!=null&&(!Number.isFinite(v)||v!==0)))return false;
+ if(hot.pressureMPa===0)return true;
+ return ['MEMBRANE','ALREADY_IN_FRAME'].includes(hot.pressureAxialBasis)&&hot.pressureAxialBasis===cold.pressureAxialBasis;
+}
+
 export function resolveCodeAllowable({spec={},material,edition,temperatureF,category}={}){
  const missing=reason=>({valueMPa:null,basis:'UNAVAILABLE',source:null,warning:reason});
  if(!identity(material)||identity(spec.material)!==identity(material)||spec.edition!==edition||!String(spec.allowableSource??'').trim())return missing('Allowable source must identify the exact material/product form and selected code edition.');

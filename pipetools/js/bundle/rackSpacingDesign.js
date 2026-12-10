@@ -38,6 +38,11 @@ export function spreadWithinBounds(rows,extra,bounds){
  }
  return result;
 }
+export function spacingMovementSummary(baselineRows,currentRows,positions){
+ const baseline=new Map(baselineRows.filter(r=>!r.isFutureSlot).map(r=>[r.id,r.x_mm])),current=new Map(currentRows.filter(r=>!r.isFutureSlot).map(r=>[r.id,r.x_mm]));
+ const summarize=from=>{let totalMovementMm=0;const moved=[],missing=[];for(const [id,x] of Object.entries(positions)){const a=from.get(id);if(!Number.isFinite(a)||!Number.isFinite(x)){missing.push(id);continue;}const d=Math.abs(x-a);if(d>1e-9)moved.push(id);totalMovementMm+=d;}return {moved,totalMovementMm:missing.length?null:totalMovementMm,missing};};
+ return {baseline:summarize(baseline),increment:summarize(current)};
+}
 export function spacingPatch(project,assets,seed,step,limits,bounds,apply,mode='tier'){
  const pair=seed?.decision?.clearance;if(!pair||!finite(pair.minimumClearanceMm))return {reason:'No native governing clearance pair.'};
  const goal=Math.max(limits.clearance??0,pair.requestedClearanceMm??0,project.structuralSettings?.rackSpacingMargin??0);
@@ -54,6 +59,8 @@ export function spacingPatch(project,assets,seed,step,limits,bounds,apply,mode='
  const target=mode==='pair'?(required.length?minimumOpeningPositions(rows,pair.a,pair.b,extra,bounds,required):targetedPositions(rows,pair.a,pair.b,extra,bounds)):null,positions=mode==='pair'?target?.positions:spreadWithinBounds(rows,extra,bounds);
  if(!positions)return {reason:'No ordered tier spread fits owner position limits; revise entered bounds or geometry.'};
  // Freeze all realized positions in the affected tier, including fixed lines.
- return {patch:{...seed.patch,spacingPositions:{...seed.patch.spacingPositions,...positions},spacingFrom:seed.id,spacingPair:{a:pair.a,b:pair.b,caseId:pair.caseId,clearanceMm:pair.minimumClearanceMm},spacingStepMm:step,spacingIncreaseMm:extra,spacingMode:mode,spacingMoved:target?.moved??rows.filter(r=>Math.abs(positions[r.id]-r.x_mm)>1e-9).map(r=>r.id),spacingMovementMm:target?.totalMovementMm??rows.reduce((s,r)=>s+Math.abs(positions[r.id]-r.x_mm),0)}};
+ const combined={...seed.patch.spacingPositions,...positions},original=buildRackProjectGeometry(project,assets).layout?.layout??[];
+ const movement=spacingMovementSummary(original,layout,combined);
+ return {patch:{...seed.patch,spacingPositions:combined,spacingFrom:seed.id,spacingPair:{a:pair.a,b:pair.b,caseId:pair.caseId,clearanceMm:pair.minimumClearanceMm},spacingStepMm:step,spacingIncreaseMm:extra,spacingMode:mode,spacingMoved:movement.baseline.moved,spacingMovementMm:movement.baseline.totalMovementMm,spacingIncrementMoved:movement.increment.moved,spacingIncrementMovementMm:movement.increment.totalMovementMm,spacingMovementMissing:movement.baseline.missing}};
 }
 export const describeSpacing=p=>Object.entries(p??{}).map(([id,x])=>id+': transverse '+Number(x.toPrecision(9))+' mm');

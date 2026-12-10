@@ -83,3 +83,20 @@ test('D33-V pressure owner and range endpoint material retained across actual me
  const changed=cases.map(c=>c.id==='A'?{...c,settings:{...c.settings,memberCaseOverrides:{P:{material:'Other explicit grade'}}}}:c);
  for(const o of run(geometry({}),changed,ranges)){const m=o.results.ranges.R.members.P.codeStress;near(m.stressMPa,2000/A);assert.equal(m.ratio,null);assert.equal(m.loadBasisComplete,false);}
 });
+
+import {sameDisplacementPressure} from '../src/engine/frame/codeStress.js';
+test('D36 C3 known endpoint pressure authority rejects unknown, changed and unsupported conditions',()=>{
+ const p=(pressureMPa,pressureAxialBasis,externalMPa)=>({pressureMPa,pressureAxialBasis,externalMPa});
+ assert.equal(sameDisplacementPressure(p(undefined),p(undefined)),false);
+ assert.equal(sameDisplacementPressure(p(0,'OPEN_END'),p(0)),true);
+ assert.equal(sameDisplacementPressure(p(2,'OPEN_END'),p(2,'OPEN_END')),false);
+ assert.equal(sameDisplacementPressure(p(2,'MEMBRANE'),p(2,'ALREADY_IN_FRAME')),false);
+ assert.equal(sameDisplacementPressure(p(2,'MEMBRANE',1),p(2,'MEMBRANE',1)),false);
+ assert.equal(sameDisplacementPressure(p(2,'MEMBRANE'),p(2,'MEMBRANE')),true);
+});
+test('D36 G2 three actual signed ranges in both methods preserve endpoint direction and known pressure',()=>{
+ const cases=[{id:'COLD',category:'OPERATING',pressureMPa:0,settings:{nodeOverrides:{B:{loads:{x:-1000,rz:0}}}}},{id:'ZERO',category:'OPERATING',pressureMPa:0,settings:{nodeOverrides:{B:{loads:{x:0,rz:0}}}}},{id:'HOT',category:'OPERATING',pressureMPa:0,settings:{nodeOverrides:{B:{loads:{x:1000,rz:0}}}}}],ranges=[{id:'CH',from:'COLD',to:'HOT',displacementOnly:true},{id:'HC',from:'HOT',to:'COLD',displacementOnly:true},{id:'ZH',from:'ZERO',to:'HOT',displacementOnly:true}];
+ for(const o of run(geometry({}),cases,ranges))for(const [id,expected] of [['CH',2000],['HC',-2000],['ZH',1000]]){
+  const q=o.results.ranges[id],m=q.members.P.codeStress;near(m.Sa,expected/A);near(m.stressMPa,Math.abs(expected)/A);near(m.ratio,Math.abs(expected)/A/150);assert.equal(m.pressureBasis.pressureMPa,0);assert.equal(q.from,ranges.find(r=>r.id===id).from);
+ }
+});

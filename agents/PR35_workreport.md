@@ -8,17 +8,17 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | D32-V–D34-V successor of verified 4e17c92f536d855ff11d129e53cba8795a649178; exact SHA in PR |
+| Current HEAD | D35–D37 successor of verified df1b5c89f23d2cda5f25631d812f514c781edbb4; exact SHA in PR |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | D32–D34 verified; integration intelligence successor native CI pending |
-| Last completed stage | D32–D34 exact 4e17c92f: 872/872 engineering, 382/382 Span, 5/5 static Chromium |
-| Engineering status | Existing two methods retained; actual physical straight-motion enclosure and source/accuracy UI implemented |
-| Validation status | Exact 4e17c92f all five workflows; 18 coupled cases, 324 opening witnesses, code and archive parity; successor tests pending |
+| Current stage | D35–D37 implementation, opt-in matched industrial matrix |
+| Last completed stage | D32-V–D34-V exact df1b5c89: 876/876 engineering, 382/382 Span, 5/5 static Chromium |
+| Engineering status | Existing architecture retained; cumulative movement, known pressure authority, flat case allocation optimization |
+| Validation status | Exact df1b5c89 all five workflows; latest successor native and matched benchmarks pending |
 | Current limitations | Curved/taper/variable-load physical motion numerical, no licensed ASME or actual rack stiffness data, full multi-RHS scale skipped |
-| Exact next action | Reconcile exact successor native and Windows logs; complete remaining actual design and matched scale matrix |
+| Exact next action | Reconcile successor actual nine rack variants, three signed ranges and existing 54-pair scale matrix plus two industrial archive exports |
 
 ### Handover in 60 seconds
-D32–D34 exact 4e17c92f all five workflows green, 872/872 foundation, 382/382 Span, 5/5 Chromium, 18 opposed-temperature coupled cases passed. Windows 10k archive 99.163s, expanded save 40.967s, unchanged sizes and root -1000N; separate runs, no causal guarantee. Current successor expands represented-polynomial clearance to straight constant-load physical recovery using cached motion-only basis, records accuracy and stiffness provenance in UI, and corrects code endpoint completeness. New actual integration tests authored; exact successor native CI pending. Arc/taper/variable-load integrated recovery remains numerical. Full industrial 10k×30 and licensed sources outstanding. Next: exact-head native results and focused remaining cases; no merge.
+Exact parent df1b5c89 all 5 workflows, 876/876 foundation, 382/382 Span, 5/5 Chromium, 12/12 actual displaced configurations, 60/60 family states and 18 coupled cases verified. Latest 10k archive 113.773s vs99.163s, separate CI runs; no stable improvement claim. Current successor D35–D37 implements cumulative owner-relative spacing movement, shared known-pressure range semantics, exact unchanged-flat case ownership reuse. Nine native rack and three signed two-method range witnesses authored. Existing opt-in scale matrix scheduled for 54 matched pairs, two full archive jobs; report actual logs, OOM and skipped separately. No merge.
 
 ## 1. Mission and Engineering Intent
 Keep routine linear-static piping work accessible and accurate while deferring general 3D/dynamic/nonlinear expansion. No new workspace, engine, architecture revamp, mocks, or qualification gates. Preserve explicit archived methods, data and existing advanced tests. Use warnings and allow save/export. Configurable defaults. Modules <600 lines, target 300.
@@ -26,9 +26,12 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 ## 2. Mission Status
 | Work item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
-| D32 required-gap and adaptive clearance | P0 | VALIDATED | D32 | 324 exhaustive opening witnesses, 12 polynomial hull controls; native integration pending |
-| D33 code material/load category authority | P0 | VALIDATED | D33 | exact retrieved shared recovery V8 witness, native suite pending |
-| D34 coupled source and archive performance | P1 | VALIDATED | D34 | 12 matched isolated timings; 18 actual opposed-temperature native cases authored |
+| D32 required-gap and adaptive clearance | P0 | VALIDATED | D32 | 324 opening witnesses, 12 actual clearance configs and curved fallback verified |
+| D33 code material/load category authority | P0 | VALIDATED | D33 | 60 state records and pressure/material endpoints verified |
+| D34 coupled source and archive performance | P1 | VALIDATED | D34 | 18 coupled native cases and source UI/export verified; 10k archive variability remains |
+| D35 cumulative owner movement | P0 | IMPLEMENTED | D35 | Nine actual rack variants authored; exact helper checks below |
+| D36 known pressure range | P0 | IMPLEMENTED | D36 | Shared endpoint comparison and signed range tests authored |
+| D37 case record allocation | P1 | IMPLEMENTED | D37 | Exact scalar ownership fast path, existing 54-pair diagnostic |
 | D29 clearance model coverage | P0 | VALIDATED | D29 | ISS-053/055/056; 18/18 exact 57acb19f |
 | D30 code vs nominal decision | P0 | VALIDATED | D30 | ISS-054; 60/60 physical states and 24 hand comparisons exact 57acb19f |
 | D31 archive and UI maturity | P1 | IN_PROGRESS | D31 | 48/48 UI; 4 large archive journeys passed; performance reconciliation pending |
@@ -425,3 +428,9 @@ Exact parent 4e17c92f536d855ff11d129e53cba8795a649178 five workflows successful;
 | ISS-064 | IMPLEMENTED | Preserve explicit code pressure basis, withhold unsupported code ratio on incomplete thermal endpoint or external/open-ended pressure | Actual two-method endpoint test authored; equation unchanged |
 | IMP-065 | IMPLEMENTED | Existing rack result and decision UI exposes geometry accuracy and stiffness source/revision, same JSON projection | Actual coupled fixture UI/export test authored |
 No new solver, workspace, default stiffness or qualification gate. Polynomial enclosure limited to represented straight constant-load motion; taper, curved and variable-load stay numerical; no swept collision or compliance claim. Existing performance gains are observed separate CI runs; new cached motion improvement not measured yet. Actual nine new heterogeneous racks and 54 matched scale timings remain open. Native successor validation pending; no merge. Reviewer contributor SELF_REVIEW.
+
+### D35–D37 — owner-authorized continuation 11 December 2026
+Parent raw engineering https://github.com/reallakshman19/PipeComponentData/actions/runs/48638830856/job/149482483821 confirms 876/876 native, 382/382 Span, 5/5 static Chromium, D32-V twelve configs + curved fallback, D33-V source range and D34-V actual UI export. Windows https://github.com/reallakshman19/PipeComponentData/actions/runs/48638830856/job/149482483105 1000-member archive 11035/10774/10969ms, 10k 113773ms vs99163ms (+14.7% unmatched), phases7026/7696/50749/4169ms, archive bytes147178965/331830964, root -1000N. 14/14 curved frame diagnostic records, opt-in full scale skipped at parent. No causal performance claim.
+ISS-066: spacingMovementMm and spacingMoved were incremental relative to seed; now cumulative against original owner layout with separately recorded incremental movement and missing source. ISS-067: identical unknown pressure not evidence of equivalent known pressure; shared predicate recognizes explicit zero, same positive supported ownership, excludes unsupported external/open pressure. Stress arithmetic retained. IMP-068: unchanged flat owned case records reuse without new allocation, preserve exact signed/NaN/undefined/hole/prototype semantics. No changed solver equations or defaults. Existing opt-in scale matrix three repeats per PR=54 pairs (108 samples), manual five retained; two export jobs 10k×10/30, diagnostics non-gating. Nine actual rack variants, signed range test and ownership regression authored; exact successor CI not yet proven. No merge.
+
+Focused pre-commit exact helper/source checks: 23/23, including twelve cumulative movement checks, unknown datum, six pressure cases and exact owned records (signed zero, NaN, holes, alias and prototype). Native tests remain pending.
