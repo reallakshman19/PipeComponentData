@@ -8,9 +8,9 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | D02-D04 integration successor, parent 51929139d4512dcf843b37c4dc3a15993615ce18 (exact commit recorded by PR) |
+| Current HEAD | D05-D07 successor, parent 60fb6d3c86d2583b219bf5722fa97a40abaf8867 (exact commit recorded by PR) |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | D02-D04 coordinated rack study, decision summary and source workflow |
+| Current stage | D05-D07 heterogeneous design, decision focus and persistent proposals |
 | Last completed stage | Stage43 cross-tab replay: 797/797, 16/16 authored, 48/48 shared, 20/20 source return; industrial archive partial |
 | Engineering status | 180/180 prior industrial, 2/2 archives, sharing measured 54.62% lower peak at 1000x30; 3 adapter regressions corrected, reverify |
 | Validation status | All five workflows green on Stage38; actual Stage37 100k/300k complete v1 byte/SHA parity |
@@ -324,3 +324,7 @@ Owner explicitly rejected testing-only cycles and instructed start coding. Exist
 D01 exact ab7f7b6 four workflows success; foundation failed D01 C1 unconditional expectation of feasible candidate. Preserve existing screening and compare eligibility against native result. IMP-045 rack design study uses existing actual owner project and named cases, shared stiffness matrix sensitivity and joint schematic dimensions, worker, five objectives, five constraints, comparison and apply/undo. No assumed steel stiffness, actual physical routes preserved; partial results remain unassessed. IMP-046 shared governing actual member/case/support vectors, clearance and translations in Loop, whole rack Bundle, Section Designer and Network. IMP-047 source navigation between workspaces with line/case selection, no geometry copies; schematic source transfer restores U physical model. Five native falsifier groups authored; 2/5/10 patches, two-line actual solver parity; 5/10 full solves and browser not run. No merge. SELF_REVIEW.
 
 D02-D04 integration follow-up: wire source navigation in Section Designer, inherit actual owner method in Network, preserve source case, avoid silently assigning independent models to rack selection. Report unrealized schematic geometry separately rather than rank fallback dimensions. Add real 2/5/10-line coupled study with 2 stiffness alternatives and 3 named/base cases, actual ground/pipe equilibrium; browser checks for Loop comparison and whole-rack study. Exact tests pending. Native OS picker and licensed fitting source outstanding from earlier stages, not part of this production batch.
+
+
+## D05-D07 production batch
+Prior D02-D04 exact 60fb6d3 foundation 808/808, Span382/382,5/5 Chromium. 2/5/10 lines x2 stiffness x3 cases, all passed. IMP-048 per-line H/W/guide profiles and full combinations; actual canonical guide restraints and realized per-bay dimensions checked. ISS-049 canonical adapter ignored guide offsets used by preliminary sizing; now explicit GUIDE_X with y/z restrained and x free, existing compatible vertical support retained as common physical group; invalid/conflicting guides reported. IMP-049 governing member/support/case focus and actual owner input navigation, candidate summaries remain separate. IMP-050 persistent input proposals, revision warning, explicit owner application, field-aware undo preserving later edits, SI/Imperial conversion. Five targeted native falsifiers authored. New browser and heterogeneous physical solves pending; no compliance claim or merge. SELF_REVIEW.

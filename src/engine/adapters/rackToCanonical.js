@@ -74,6 +74,24 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
       rawPts.splice(i,0,[x,baseX,'SUPPORT',tag]);
     }
   }else warnings.push('Legacy generated support positions; supply actual bay support stations for physical rack load schedules.');
+  // Put authored guides on the real straight tangent, not only in the preliminary sizing model.
+  const guideStations=[];
+  for(const [side,offset] of [['left',line.loopOverrides?.guideLeftFt],['right',line.loopOverrides?.guideRightFt]]){
+    if(offset==null)continue;
+    const x=side==='left'?startMm+offset*MM_PER_FT:startMm+spanMm-offset*MM_PER_FT;
+    if(!Number.isFinite(offset)||offset<=0||x<=startMm||x>=startMm+spanMm||(Math.abs(hMm)>=1&&(side==='left'?x>=x1:x<=x2))||guideStations.some(v=>Math.abs(v-x)<1e-6)){warnings.push('Support station guide '+side+' outside straight tangent or duplicate; not applied.');continue;}
+    const at=rawPts.findIndex(q=>Math.abs(q[0]-x)<1e-6&&Math.abs(q[1]-baseX)<1e-6);
+    if(at>=0){
+      const old=rawPts[at],preset=line.supportPreset??g.supportPreset??'VERTICAL';
+      if(old[2]!=='SUPPORT'||!['VERTICAL','GUIDE_X'].includes(preset)){warnings.push('Support station guide '+side+' conflicts with existing restraint; not applied.');continue;}
+      rawPts[at]=[x,baseX,'GUIDE_X',old[3],side];
+    }else{
+      const i=rawPts.findIndex((q,i)=>i>0&&Math.abs(q[1]-baseX)<1e-6&&Math.abs(rawPts[i-1][1]-baseX)<1e-6&&x>rawPts[i-1][0]&&x<q[0]);
+      if(i<0){warnings.push('Support station guide '+side+' misses the straight pipe; not applied.');continue;}
+      rawPts.splice(i,0,[x,baseX,'GUIDE_X','S-'+Number(x.toFixed(6)),side]);
+    }
+    guideStations.push(x);
+  }
   const pts = rawPts.filter((p, i) => i === 0 || Math.hypot(p[0] - rawPts[i - 1][0], p[1] - rawPts[i - 1][1]) >= 1e-3);
 
   const props = {
@@ -94,15 +112,16 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
   };
 
   const prefix = `${line.id}-${bay.id || 'B1'}`;
-  let nodes = pts.map(([x, y, restraint, tag], i) => ({
+  let nodes = pts.map(([x, y, restraint, tag, guideSide], i) => ({
     id: `${prefix}-N${i}`,
     x,
     y,
     z: elevZ,
     restraint,
     meta: {
-      ...(tag ? { sketcherSupport: { restraint: supportPreset(restraint==='ANCHOR'?'ANCHOR':SUPPORT_PRESETS.includes(line.supportPreset??g.supportPreset)?(line.supportPreset??g.supportPreset):'VERTICAL'), supportTag: tag }, rackGroup: `${tag}-T${tier}` } : {}),
+      ...(tag ? { sketcherSupport: { restraint: supportPreset(restraint==='ANCHOR'?'ANCHOR':restraint==='GUIDE_X'?'GUIDE_X':SUPPORT_PRESETS.includes(line.supportPreset??g.supportPreset)?(line.supportPreset??g.supportPreset):'VERTICAL'), supportTag: tag }, rackGroup: `${tag}-T${tier}` } : {}),
       sketcherType: restraint.toLowerCase(),
+      ...(guideSide?{designGuideSide:guideSide,designGuideBay:bay.id??'B1'}:{}),
     },
   }));
 

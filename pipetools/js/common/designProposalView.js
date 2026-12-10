@@ -1,0 +1,25 @@
+import {designRevision,makeDesignProposal,proposalLoopPatch,undoLoopFields} from './designProposals.js';
+import {applyLoopDesign} from '../bundle/loopDesignStudy.js';
+import {describeLinePatches} from '../bundle/rackLineAlternatives.js';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export function saveDesignProposal(actions,kind,source,entry,origin){
+ const p=makeDesignProposal(kind,source,entry,origin);actions.updateBundleState?.(b=>({...b,designProposals:[...(b.designProposals??[]),p]}));return p;
+}
+export function renderDesignProposals(state){
+ const b=state.bundleState??{},rows=b.designProposals??[],body=rows.map(p=>{
+ const stale=p.sourceRevision!==designRevision(p.kind,p.kind==='rack'?state.sectionDesigner:b),detail=p.kind==='rack'?[...describeLinePatches(p.patch),...(p.patch.scale!=null?['Stiffness multiplier '+p.patch.scale]:[])].join('; '):Object.entries(p.patch).map(([k,v])=>k+' '+(v??'none')).join('; ');
+ return '<article class="bundle-card"><strong>'+esc(p.kind+' / '+p.candidateId+' / '+p.state)+'</strong><p>'+esc(p.origin+' · '+p.createdAt+' · revision '+p.sourceRevision+' · '+p.screen)+'</p><p>'+esc(detail)+'</p>'+(stale?'<p class="muted">Source changed. Recorded screen is historical. Explicit application uses current inputs; recalculate before relying on it.</p>':'')+'<button type="button" data-proposal-apply="'+esc(p.id)+'">'+(stale?'Apply to current source (recalculate)':'Apply to owner')+'</button> <button type="button" data-proposal-remove="'+esc(p.id)+'">Remove proposal</button></article>';
+ }).join('');
+ return '<details class="bundle-card" data-design-proposals><summary>Design proposals ('+rows.length+')</summary><p>Shared persistent input proposals; application is an explicit edit, not engineering approval.</p>'+body+(b.designLoopUndo?.fields?.length?'<button type="button" data-proposal-loop-undo>Undo last Loop design</button>':'')+(state.sectionDesigner?.designRackUndo?.fields?.length?'<button type="button" data-proposal-rack-undo>Undo last rack design</button>':'')+'<p role="status">'+esc(b.designProposalMessage??'')+'</p></details>';
+}
+export function bindDesignProposals(host,state,actions){
+ const root=host.querySelector('[data-design-proposals]');if(!root)return;
+ const b=state.bundleState??{},message=(text,id)=>actions.updateBundleState?.(prev=>({...prev,designProposalMessage:text,designProposals:(prev.designProposals??[]).map(p=>p.id===id?{...p,state:'APPLIED',appliedAt:new Date().toISOString()}:p)}));
+ root.querySelectorAll('[data-proposal-remove]').forEach(el=>el.addEventListener('click',()=>actions.updateBundleState?.(prev=>({...prev,designProposals:(prev.designProposals??[]).filter(p=>p.id!==el.dataset.proposalRemove)}))));
+ root.querySelectorAll('[data-proposal-apply]').forEach(el=>el.addEventListener('click',()=>{const p=(b.designProposals??[]).find(x=>x.id===el.dataset.proposalApply);if(!p)return;
+  if(p.kind==='rack'){actions.updateSectionDesigner?.({type:'APPLY_RACK_DESIGN',patch:p.patch,proposalId:p.id});message(state.sectionDesigner?.designRackMessage??'Rack edit requested.',state.sectionDesigner?.designLastProposal===p.id?p.id:null);}
+  else if(p.kind==='loop'){try{const patch=proposalLoopPatch(p,b.units);actions.updateBundleState?.(prev=>{const out=applyLoopDesign(prev,{patch});return {...out.state,designLoopUndo:out.undo??prev.designLoopUndo,designProposalMessage:'Loop proposal applied; recalculate current geometry.',designProposals:(prev.designProposals??[]).map(x=>x.id===p.id?{...x,state:'APPLIED',appliedAt:new Date().toISOString()}:x)};});}catch(e){message(e.message);}}
+ }));
+ root.querySelector('[data-proposal-loop-undo]')?.addEventListener('click',()=>actions.updateBundleState?.(prev=>{const out=undoLoopFields(prev,prev.designLoopUndo);return {...out.state,designLoopUndo:out.remaining.length?{...prev.designLoopUndo,fields:out.remaining}:null,designProposalMessage:'Restored '+out.restored+' fields; '+out.remaining.length+' conflicts retained.'};}));
+ root.querySelector('[data-proposal-rack-undo]')?.addEventListener('click',()=>{actions.updateSectionDesigner?.({type:'UNDO_RACK_DESIGN'});message(state.sectionDesigner?.designRackMessage??'Rack undo requested.');});
+}

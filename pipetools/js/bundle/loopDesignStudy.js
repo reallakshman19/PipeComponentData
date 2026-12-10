@@ -1,5 +1,6 @@
 // Designer-owned bounded alternatives. Reuse actual physical loop calculation and
 // do not infer allowables, restraints, material data, or code acceptance.
+import {loopUndoRecord,undoLoopFields} from '../common/designProposals.js';
 import {solveLoop} from './bundleMath.js';
 const finite=Number.isFinite;
 export const designFields=['shape','h','w','leftRun','guideLeft','guideRight','model'];
@@ -71,10 +72,9 @@ export function applyLoopDesign(state,entry){
  const changed=Object.entries(patch).some(([k,v])=>state.loop[k]!==v);
  if(!changed)return {state,undo:null};
  // Never attach a prior member-ID-specific code case to changed geometry.
- const prior=Object.fromEntries([...designFields,'codeCaseSpecText'].map(k=>[k,state.loop[k]]));
- return {state:{...state,loop:{...state.loop,...patch,codeCaseSpecText:''}},undo:{units:state.units,prior}};
+ const next={...state,loop:{...state.loop,...patch,codeCaseSpecText:''}};
+ return {state:next,undo:loopUndoRecord(state,next,[...designFields,'codeCaseSpecText'])};
 }
 export function undoLoopDesign(state,undo){
- if(!undo||state.units!==undo.units)return state;
- return {...state,loop:{...state.loop,...undo.prior}};
+ return undoLoopFields(state,undo).state;
 }
