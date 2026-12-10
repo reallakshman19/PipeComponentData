@@ -3,6 +3,8 @@ import {basicBundleCalculation,basicSectionLoops} from '../common/basicCalculati
 import {advancedVisible,visibleBundleTab} from '../settings/analysisVisibility.js';
 import {runWorkspace,rackJobInput,simplifiedJobInput,releaseWorkspace,executionControls,bindExecutionControls} from '../common/workspaceExecution.js';
 import {rackCatalogAssets} from '../project/rackCatalogAssets.js';
+import {renderRackOwnerControls,bindRackOwnerInputs} from '../common/rackOwnerControls.js';
+import {renderRackResults,bindRackResults} from '../common/rackResultsView.js';
 import { BUNDLE_SUBTABS, SPL2_BUNDLE, bundleSummary } from './bundleConfig.js';
 import {
   adjustRackPlanZoom, clearBundleCanvases, mountAndDrawBundleCanvases, resetBundleCanvas,
@@ -46,15 +48,17 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
    const showAdvanced=advancedVisible(state.settings);
   const tabMeta = BUNDLE_SUBTABS.find((t) => t.id === tab) ?? BUNDLE_SUBTABS[0];
   const reviewMode=showAdvanced&&(tab==='project'||(['simp','screening2d'].includes(tab)&&bState.sharedProjectViews?.[tab]===true));
+  const wholeRack=tab==='rack'&&bState.wholeRackView===true;
   const assets=rackCatalogAssets(state,actions.rerender),simpleActive=!reviewMode&&tab==='simp',linkedActive=!reviewMode&&tab==='screening2d'&&bState.screening2d?.mode==='RACK_LINKED_STATIC';
-  if(!simpleActive)releaseWorkspace(state,'simplified');if(!linkedActive)releaseWorkspace(state,'linked');
-  const run=simpleActive?runWorkspace(state,'simplified',simplifiedJobInput(bState),bState,actions.rerender):linkedActive?runWorkspace(state,'linked',rackJobInput(state.sectionDesigner,assets,true,bState.screening2d?.rackCaseId??'BASE'),bState,actions.rerender):null;
-  const basic=!reviewMode&&['loop','rack'].includes(tab)?basicBundleCalculation(state,tab,bState):null;
-  const solved=reviewMode?{valid:true}:simpleActive?(run?.result??{valid:false,error:run?.warning??'Calculating current inputs in background…'}):basic?.result??solveActiveTab(tab, bState);
+  if(!simpleActive)releaseWorkspace(state,'simplified');if(!linkedActive)releaseWorkspace(state,'linked');if(!wholeRack)releaseWorkspace(state,'bundleWholeRack');
+  const rackOwner=state.sectionDesigner??{};
+  const run=wholeRack?runWorkspace(state,'bundleWholeRack',rackJobInput(rackOwner,assets),rackOwner.globalSettings,actions.rerender):simpleActive?runWorkspace(state,'simplified',simplifiedJobInput(bState),bState,actions.rerender):linkedActive?runWorkspace(state,'linked',rackJobInput(state.sectionDesigner,assets,true,bState.screening2d?.rackCaseId??'BASE'),bState,actions.rerender):null;
+  const basic=!wholeRack&&!reviewMode&&['loop','rack'].includes(tab)?basicBundleCalculation(state,tab,bState):null;
+  const solved=wholeRack||reviewMode?{valid:true}:simpleActive?(run?.result??{valid:false,error:run?.warning??'Calculating current inputs in background…'}):basic?.result??solveActiveTab(tab, bState);
   const linked=linkedActive?(run?.result??{warnings:[run?.warning??'Calculating current linked case in background…']}):null;
   const review=reviewMode?sharedProjectReview(state,actions,tab==='simp'?'STANDALONE_SHARED_PROJECT':tab==='screening2d'?'LINKED_SHARED_PROJECT':'BUNDLE_SHARED_PROJECT'):null;
   const standalone=tab==='simp'&&!reviewMode?standaloneEngineeringRecord(bState,solved):null;
-  if(!(basic?.reused||run?.reused||run?.pending))pushDiagnostic(state.bundleState, tabMeta.label, solved);
+  if(!wholeRack&&!(basic?.reused||run?.reused||run?.pending))pushDiagnostic(state.bundleState, tabMeta.label, solved);
 
   const navHtml = BUNDLE_SUBTABS.filter(t=>visibleBundleTab(t.id,state.settings)).map((t) => `<button class="bundle-nav-btn ${t.id === tab ? 'active' : ''}" type="button" data-bundle-nav="${t.id}"><span>${esc(t.label)}</span></button>`).join('');
   const sdLines = state.sectionDesigner?.lines || [];
@@ -78,21 +82,32 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
       <header class="bundle-subbar">
         <div class="bundle-subbar-title"><span class="eyebrow">SPL2 Module</span><h2>${esc(tabMeta.label)}</h2></div>
         <div class="bundle-subbar-actions">
-          ${syncSelect}${run?executionControls(bState,run):''}${showAdvanced&&['simp','screening2d'].includes(tab)?'<button type="button" data-bundle-shared-review>'+ (reviewMode?'Return to original calculation':'Review shared 3D project')+'</button>':''}
+          ${wholeRack?'':syncSelect}${run?executionControls(wholeRack?rackOwner.globalSettings:bState,run):''}${tab==='rack'?'<button type="button" data-bundle-whole-rack>'+ (wholeRack?'Return to independent bundle':'Whole rack — shared supports')+'</button>':''}${showAdvanced&&['simp','screening2d'].includes(tab)?'<button type="button" data-bundle-shared-review>'+ (reviewMode?'Return to original calculation':'Review shared 3D project')+'</button>':''}
           <span class="chip">Unit System: ${esc(bState.units)}</span>
           <button class="detail-icon-btn" type="button" data-bundle-unit-toggle="true">Switch to ${bState.units === 'SI' ? 'Imperial' : 'SI'}</button>
         </div>
       </header>
-      <div class="bundle-viewport">${banner}${review?review.html:renderSubViewBody(tab, bState, solved, state.sectionDesigner, assets, linked)}${standalone?renderEngineeringOutput(standalone.output):''}</div>
+      <div class="bundle-viewport">${wholeRack?'':banner}${wholeRack?'<section data-bundle-whole-rack-panel class="bundle-card"><h3>Whole rack — shared Section Designer project</h3><p>Uses the existing rack geometry, materials and cases; the independent Bundle inputs remain unchanged. Set shared support stiffness below, or leave blank for independent restraints.</p><button type="button" data-bundle-open-rack-source>Edit rack geometry in Section Designer</button>'+renderRackOwnerControls(rackOwner,run?.result,false)+(run?.result?renderRackResults(run.result):'<p role="status">'+esc(run?.warning??'Calculating current rack…')+'</p>')+'</section>':review?review.html:renderSubViewBody(tab, bState, solved, state.sectionDesigner, assets, linked)}${standalone?renderEngineeringOutput(standalone.output):''}</div>
     </section>
   </div>`;
 
   bindBundleEvents(host, bState, actions, state.sectionDesigner,assets,linked,state);
-  if(run)bindExecutionControls(host,bState,patch=>actions.updateBundleState?.(prev=>({...prev,...patch})));
+  if(run)bindExecutionControls(host,wholeRack?rackOwner.globalSettings:bState,patch=>{
+   if(wholeRack){for(const [key,value] of Object.entries(patch))actions.updateSectionDesigner?.({type:'UPDATE_GLOBAL',key,value});}
+   else actions.updateBundleState?.(prev=>({...prev,...patch}));
+  });
+  host.querySelector('[data-bundle-whole-rack]')?.addEventListener('click',()=>actions.updateBundleState?.(prev=>({...prev,wholeRackView:!wholeRack})));
+  if(wholeRack){
+   const panel=host.querySelector('[data-bundle-whole-rack-panel]');
+   bindRackOwnerInputs(panel,rackOwner,a=>actions.updateSectionDesigner?.(a));
+   bindRackResults(panel,()=>run?.result);
+   panel.querySelector('[data-bundle-open-rack-source]')?.addEventListener('click',()=>actions.setModule?.('Section Designer'));
+   clearBundleCanvases();
+  }
   host.querySelector('[data-bundle-shared-review]')?.addEventListener('click',()=>actions.updateBundleState?.(prev=>({...prev,sharedProjectViews:{...prev.sharedProjectViews,[tab]:!reviewMode}})));
   if(review){bindSharedProjectReview(host,review,actions);clearBundleCanvases();}
   if(standalone)bindEngineeringOutput(host,()=>standalone,actions);
-  if(!review)void mountAndDrawBundleCanvases(tab, solved, state.settings?.theme ?? 'dark', (id, val) => {
+  if(!review&&!wholeRack)void mountAndDrawBundleCanvases(tab, solved, state.settings?.theme ?? 'dark', (id, val) => {
     const converted = bState.units === 'SI' ? Number(convertOut(Number(val), 'lenLg', true).toFixed(3)) : Number(val);
     if (id === 'loop_inp_w') actions.updateBundleState?.((prev) => ({ ...prev, loop: { ...prev.loop, w: converted } }));
     if (id === 'loop_inp_h') actions.updateBundleState?.((prev) => ({ ...prev, loop: { ...prev.loop, h: converted } }));

@@ -78,5 +78,5 @@ test('R03 D integrated whole rack changes actual solved support rows, named case
  sd.globalSettings.rackCouplingJson=JSON.stringify([{groupId:group,axis:'z',stiffnessNPerMm:10000}]);
  const out=solveSectionStructural3d(sd,assets),records=out.results.caseSet.coupling;for(const id of ['BASE','FILLED','UP']){assert.notEqual(records[id].status,'UNAVAILABLE',JSON.stringify(records[id]));near(records[id].rows[0].residualN,0);}
  const row=records.BASE.rows[0];near(out.results.supportGroups[group].pipeOnRackForceN[2],row.pipeOnRackForceN);assert.notEqual(row.displacementMm,0);assert.notEqual(out.results.supportGroups[group].pipeOnRackForceN[2],baseline.results.supportGroups[group].pipeOnRackForceN[2]);
- assert.deepEqual(JSON.parse(rackExportData(out,'json').content).coupling,records);
+ assert.deepEqual(JSON.parse(rackExportData(out,'json').content).coupling,JSON.parse(JSON.stringify(records)));
 });

@@ -14,9 +14,13 @@ function resolveCasePressure(out,c){
  const effective=explicit??out.casePressure?.internalMPa??out.pressure?.internalMPa??out.pressureMPa;
  if(present(effective)){
   out.pressureMPa=effective;
-  if(present(explicit)&&(out.pressure||out.casePressure))out.casePressure={...out.casePressure,internalMPa:effective};
+  if(present(explicit)&&(c.settingsBasis!=='RESOLVED'||out.casePressure))out.casePressure={...out.casePressure,internalMPa:effective};
  }
- if(c.pressureAxialBasis)out.pressureAxialBasis=c.pressureAxialBasis;
+ const axial=c.pressureAxialBasis??c.settings?.pressureAxialBasis;
+ if(present(axial)){
+  out.pressureAxialBasis=axial;
+  if(c.settingsBasis!=='RESOLVED')out.casePressure={...out.casePressure,axialBasis:axial==='MEMBRANE'?'MEMBRANE_ONLY':axial==='ALREADY_IN_FRAME'?'AXIAL_INCLUDED_IN_FRAME':axial};
+ }
  return out;
 }
 export function mergeCaseInputs(base={},c={}){

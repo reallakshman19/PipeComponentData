@@ -5,7 +5,7 @@ const owners=new WeakMap();
 export const workspaceCalculations=createCalculationCoordinator((method,payload,options)=>runNetworkSolverJob({method,payload,rows:options?.assets?.componentRows??[]}));
 export function workspaceOwner(state,name){let m=owners.get(state);if(!m){m=new Map();owners.set(state,m);}if(!m.has(name))m.set(name,{});return m.get(name);}
 export function releaseWorkspace(state,name){const m=owners.get(state),o=m?.get(name);if(o){workspaceCalculations.dispose(o);m.delete(name);}}
-export function releaseModuleWorkspaces(state){if(state.activeModule==='2D Bundle Calc'){releaseWorkspace(state,'simplified');releaseWorkspace(state,'linked');}if(state.activeModule==='Section Designer')releaseWorkspace(state,'rack');}
+export function releaseModuleWorkspaces(state){if(state.activeModule==='2D Bundle Calc'){releaseWorkspace(state,'simplified');releaseWorkspace(state,'linked');releaseWorkspace(state,'bundleWholeRack');}if(state.activeModule==='Section Designer')releaseWorkspace(state,'rack');}
 export function rackJobInput(sd,assets,linked=false,caseId='BASE'){
  const project={lines:sd.lines,globalSettings:sd.globalSettings,structuralSettings:sd.structuralSettings,...(linked?{selectedLineId:sd.selectedLineId}:{})};
  if(project.globalSettings){const {executionMode,executionPolicy,...physical}=project.globalSettings;project.globalSettings=physical;}

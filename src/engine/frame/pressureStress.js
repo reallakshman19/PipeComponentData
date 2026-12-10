@@ -71,6 +71,7 @@ export function pressureCombinedStress(section,load,pressure){
 export function memberPressure(seg,sec,E,poisson,settings){
  const scalar=settings.pressureMPa??seg.meta?.pressureMPa,mode=settings.pressureAxialBasis??seg.meta?.pressureAxialBasis;
  if(scalar!=null&&scalar!==''&&!settings.pressure&&!settings.casePressure&&!seg.meta?.pressure)settings={...settings,pressure:{internalMPa:scalar,axialBasis:mode==='MEMBRANE'?'MEMBRANE_ONLY':mode==='ALREADY_IN_FRAME'?'AXIAL_INCLUDED_IN_FRAME':mode??'UNSPECIFIED'}};
+ else if(mode!=null&&mode!=='')settings={...settings,pressure:{axialBasis:mode==='MEMBRANE'?'MEMBRANE_ONLY':mode==='ALREADY_IN_FRAME'?'AXIAL_INCLUDED_IN_FRAME':mode,...settings.pressure}};
  try{
   const requested=settings.pressure||settings.casePressure||seg.meta?.pressure||settings.pressureOverrides?.[seg.id]||settings.pressureOverrides?.[seg.meta?.sourceMemberId];
   if(!requested)return {state:null,incomplete:false,warnings:[]};

@@ -33,4 +33,26 @@ try{
  await controls.locator('[data-rack-case-add]').click();await page.locator('[data-rack-shared-results]').waitFor({state:'detached'});assert.equal(await page.locator('[data-rack-shared-export]').count(),0);assert.equal(await page.locator('[data-rack-owner-controls] [data-rack-case-row]').count(),3);
  await page.locator('[data-module="Section Designer"]').click();await page.locator('[data-sd-open-network]').click();try{await page.locator('[data-network-rack-panel]').waitFor({state:'visible'});}catch(e){console.error('E7_R3_HANDOFF_FAILURE',JSON.stringify(await page.evaluate(()=>({source:document.querySelector('#n3d-source')?.value??null,solver:document.querySelector('#n3d-solver')?.value??null,rackMode:document.querySelector('#n3d-rack-input-mode')?.value??null,selectedTabs:[...document.querySelectorAll('[data-flex-tab]')].map(x=>({id:x.dataset.flexTab,pressed:x.getAttribute('aria-pressed'),selected:x.getAttribute('aria-selected'),classes:x.className})),panelCount:document.querySelectorAll('[data-network-rack-panel]').length,bodyText:document.body.innerText.slice(0,6000)}))),JSON.stringify(errors));throw e;}assert.equal(await page.locator('[data-rack-owner-controls] [data-rack-case-row]').count(),3);
  assert.deepEqual(errors,[]);console.log('E7_R3_BROWSER PASS 15 groups; physical/reference view parity; worker parity; clear and source invalidation');
+ // Shared rack coupling is accessible in the basic Bundle workspace even with
+ // advanced 3D hidden. Author real owner inputs, then inspect native export.
+ await page.locator('[data-module="Settings"]').click();
+ await page.locator('[data-setting-field="showAdvanced3d"]').selectOption('false');
+ await page.locator('[data-module="3D Stress & Network"]').waitFor({state:'detached'});
+ await page.locator('[data-module="2D Bundle Calc"]').click();
+ await page.locator('[data-bundle-nav="rack"]').click();
+ await page.locator('[data-bundle-whole-rack]').click();
+ const panel2=page.locator('[data-bundle-whole-rack-panel]');
+ await panel2.locator('[data-rack-owner-controls] summary').click();
+ const group=first.rows.filter(r=>r.caseId==='BASE')[2].groupId;
+ await panel2.locator('[data-rack-coupling]').fill(JSON.stringify([{groupId:group,axis:'z',stiffnessNPerMm:10000}]));
+ await panel2.locator('[data-rack-coupling]').press('Tab');
+ await page.waitForFunction(()=>document.querySelector('[data-bundle-whole-rack-panel] [data-rack-shared-results]')?.innerText.includes('COUPLED_LINEAR_TRANSLATION'),null,{timeout:60000});
+ const [d4]=await Promise.all([page.waitForEvent('download'),panel2.locator('[data-rack-shared-export="json"]').click()]);
+ const dest4=path.join(work,'R03-D-basic-coupled-rack.json');await d4.saveAs(dest4);
+ const actual=JSON.parse(await readFile(dest4,'utf8')),port=actual.coupling.BASE.rows[0];
+ assert.equal(port.groupId,group);assert.ok(Math.abs(port.residualN)<1e-5);assert.notEqual(port.displacementMm,0);assert.equal(actual.signConvention,'PIPE_ON_RACK');
+ await page.reload();await page.locator('[data-bundle-whole-rack-panel] [data-rack-shared-results]').waitFor({state:'visible',timeout:60000});
+ assert.ok((await page.locator('[data-rack-coupling]').inputValue()).includes(group));
+ await page.locator('[data-bundle-whole-rack]').click();await page.locator('[data-rack-code-spec]').first().waitFor({state:'attached'});
+ assert.deepEqual(errors,[]);console.log('R03_D_BASIC_BUNDLE PASS authored shared supports, actual export, reload and independent return');
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

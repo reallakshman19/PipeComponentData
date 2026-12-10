@@ -41,3 +41,9 @@ test('R03 C3B pressure plus bending uses physical section bending resultant and 
  const expected=Math.max(...[-1,1].map(sign=>{const z=axial+sign*bend;return Math.sqrt(((z-hoop)**2+(hoop-radial)**2+(radial-z)**2)/2);}));
  for(const o of run(g,[c])){const row=o.results.cases.HYD.stateScreens.rows.P;near(row.nominalPressureCombinedVMMPa,expected);assert.ok(row.nominalMechanicalVMMPa>0);}
 });
+
+test('R03 C3B explicit case pressure zero and axial ownership override archived member pressure',()=>{
+ const g=geometry({});g.segments[0].meta.pressure={internalMPa:1,axialBasis:'MEMBRANE_ONLY'};
+ const cases=[{id:'EMPTY',category:'OPERATING',pressureMPa:0,pressureAxialBasis:'MEMBRANE'},{id:'HYD',category:'HYDROTEST',pressureMPa:2,pressureAxialBasis:'ALREADY_IN_FRAME',settings:{fluidDensityOverrideKgM3:1000}}];
+ for(const o of run(g,cases)){const a=o.results.cases.EMPTY.stateScreens.rows.P,b=o.results.cases.HYD.stateScreens.rows.P;near(a.nominalPressureCombinedVMMPa,0);assert.equal(a.pressureStates[0].internalMPa,0);assert.equal(b.pressureStates[0].internalMPa,2);assert.equal(b.pressureStates[0].axialBasis,'AXIAL_INCLUDED_IN_FRAME');assert.equal(b.pressureStates[0].axialMembraneMPa,0);}
+});
