@@ -111,6 +111,7 @@ export function toggleBundleUnits(state, nextUnits) {
     g: convertValue(state.loop.g, 'lenLg', toSI, toSI ? 3 : 1),
     h: convertValue(state.loop.h, 'lenLg', toSI, toSI ? 3 : 1),
     w: convertValue(state.loop.w, 'lenLg', toSI, toSI ? 3 : 1),
+    ...Object.fromEntries(['leftRun','guideLeft','guideRight','elbowRadius'].filter(k=>state.loop[k]!=null).map(k=>[k,convertValue(state.loop[k],k==='elbowRadius'?'lenSm':'lenLg',toSI)])),
   };
 
   const rackRows = state.rackRows.map((row) => ({

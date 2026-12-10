@@ -27,6 +27,10 @@ export function renderLoopSubView(state, solved) {
         <label>Anchor Distance S (${esc(u.lenLg)})<input type="number" step="any" data-loop-field="s" id="loop_inp_s" value="${esc(lp.s)}"></label>
         <label>Guide Distance G — legacy only (${esc(u.lenLg)})<input type="number" step="any" data-loop-field="g" id="loop_inp_g" value="${esc(lp.g)}"></label>
         <label>End restraint (physical loop)<select data-loop-field="endRestraint">${opts(['ANCHOR','FREE'],lp.endRestraint??'ANCHOR',v=>v==='FREE'?'Free expansion':'Both ends anchored')}</select></label>
+        <label>Left run to theoretical corner (${esc(u.lenLg)})<input type="number" step="any" data-loop-field="leftRun" value="${esc(lp.leftRun)}" placeholder="Centered if blank"></label>
+        <label>Elbow centerline radius (${esc(u.lenSm)})<input type="number" step="any" data-loop-field="elbowRadius" value="${esc(lp.elbowRadius)}" placeholder="Nominal corners if blank"></label>
+        <label>Elbow factors<select data-loop-field="bendFactorMethod">${opts(['NOMINAL','B31J2017_UNFLANGED_90'],lp.bendFactorMethod??'NOMINAL',v=>v==='NOMINAL'?'Nominal section only':'B31J-2017 unflanged 90°, no pressure correction')}</select></label>
+        <label>Left guide from anchor (${esc(u.lenLg)})<input type="number" step="any" data-loop-field="guideLeft" value="${esc(lp.guideLeft)}" placeholder="No guide"></label><label>Right guide from end (${esc(u.lenLg)})<input type="number" step="any" data-loop-field="guideRight" value="${esc(lp.guideRight)}" placeholder="No guide"></label>
         <label>Loop Depth H (${esc(u.lenLg)})<input type="number" step="any" data-loop-field="h" id="loop_inp_h" value="${esc(lp.h)}"></label>
         <label>Loop Width W (${esc(u.lenLg)})<input type="number" step="any" data-loop-field="w" id="loop_inp_w" value="${esc(lp.w)}"></label>
       </div>
@@ -38,11 +42,11 @@ export function renderLoopSubView(state, solved) {
     </section>
   </div>
   <section class="bundle-card">
-    <div class="bundle-card-head"><h4>Results / Output — ${solved.physical?'nominal straight-member screen':'legacy workbook'}</h4>
+    <div class="bundle-card-head"><h4>Results / Output — ${solved.physical?esc(solved.stressBasis):'legacy workbook'}</h4>
       <span class="bundle-status-pill ${solved.valid && solved.status === 'PASS' ? 'pass' : 'fail'}" id="loop_out_status">${esc(solved.valid ? solved.status : 'INVALID')}</span></div>
     ${solved.valid ? `<div class="bundle-kv-cols">
       <div>${kv(`Young's Modulus Ec (${u.mod})`, num(solved.ecDisplay, 2), 'loop_out_ec')}${kv(`Expansion (${u.exp})`, num(solved.expDisplay, 3), 'loop_out_exp')}${kv(`Pipe OD (${u.lenSm})`, num(solved.odDisplay, 2), 'loop_out_d')}${kv(`Wall Thickness (${u.lenSm})`, num(solved.wallDisplay, 2), 'loop_out_t')}${kv(`Moment of Inertia (${u.inertia})`, intFmt(solved.inertiaDisplay), 'loop_out_i')}${kv('In-Plane SIF (β)', num(solved.beta, 2), 'loop_out_beta')}${kv(`Total Loop Length (${u.lenLg})`, num(solved.totalLengthDisplay, 2), 'loop_out_l')}</div>
-      <div>${kv(`Net Expansion Δs (${u.lenSm})`, num(solved.netExpDisplay, 2), 'loop_out_ds')}${kv(`${solved.physical?'Peak |Fx|':'Anchor Force Fx'} (${u.force})`, intFmt(solved.fxDisplay), 'loop_out_fx')}${kv(`Hot Anchor Force (${u.force})`, intFmt(solved.fhotDisplay), 'loop_out_fhot')}${kv(`Guide Force Fz (${u.force})`, intFmt(solved.fzDisplay), 'loop_out_fz')}${kv(`${solved.physical?'Peak nominal stress':'Stress @ Elbow A'} (${u.stress})`, num(solved.saDisplay, 1), 'loop_out_stress_a')}${kv(`Stress @ Elbow B (${u.stress})`, num(solved.sbDisplay, 1), 'loop_out_stress_b')}</div>
+      <div>${kv(`Net Expansion Δs (${u.lenSm})`, num(solved.netExpDisplay, 2), 'loop_out_ds')}${kv(`${solved.physical?'Peak |Fx|':'Anchor Force Fx'} (${u.force})`, intFmt(solved.fxDisplay), 'loop_out_fx')}${kv(`Hot Anchor Force (${u.force})`, intFmt(solved.fhotDisplay), 'loop_out_fhot')}${kv(`Guide Force Fz (${u.force})`, intFmt(solved.fzDisplay), 'loop_out_fz')}${kv(`${solved.physical?'Governing screening stress':'Stress @ Elbow A'} (${u.stress})`, num(solved.saDisplay, 1), 'loop_out_stress_a')}${kv(`Stress @ Elbow B (${u.stress})`, num(solved.sbDisplay, 1), 'loop_out_stress_b')}</div>
     </div>` : `<p class="warn">${esc(solved.error)}</p>`}
     ${solved.physical&&solved.valid?renderLoopPhysicalDetails(solved,u):''}
     ${(solved.warnings??[]).map(w=>`<p class="muted">${esc(w)}</p>`).join('')}
@@ -51,7 +55,7 @@ export function renderLoopSubView(state, solved) {
 
 function renderLoopPhysicalDetails(solved,u){
  const vec=a=>a?.map(v=>num(v,3)).join(' / ')??'Unavailable';
- return '<div class="bundle-kv-cols"><div>'+kv('Actual method',solved.methodId)+kv('Utilization',num(solved.utilization,4))+kv('End displacement XYZ ('+u.lenSm+')',vec(solved.endDisplacement))+'</div><div>'+solved.anchorReactions.map(n=>kv(n.nodeId+' force XYZ ('+u.force+')',vec(n.force))+kv(n.nodeId+' moment XYZ ('+u.moment+')',vec(n.moment))).join('')+'</div></div>';
+ return '<div class="bundle-kv-cols"><div>'+kv('Actual method',solved.methodId)+kv('Physical elbows',solved.elbowCount)+kv('Peak nominal stress ('+u.stress+')',num(solved.nominalStressDisplay,2))+kv('Elbow flexibility k',num(solved.bendFactors?.flexibilityInPlane,3))+kv('Elbow SIF i in / out',solved.bendFactors?num(solved.bendFactors.sifInPlane,3)+' / '+num(solved.bendFactors.sifOutOfPlane,3):'Not applied')+kv('Utilization',num(solved.utilization,4))+kv('End displacement XYZ ('+u.lenSm+')',vec(solved.endDisplacement))+'</div><div>'+solved.anchorReactions.map(n=>kv(n.nodeId+' force XYZ ('+u.force+')',vec(n.force))+kv(n.nodeId+' moment XYZ ('+u.moment+')',vec(n.moment))).join('')+'</div></div>';
 }
 
 export function renderRackSubView(state, solved) {

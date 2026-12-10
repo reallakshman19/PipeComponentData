@@ -33,7 +33,7 @@ export async function mountAndDrawBundleCanvases(subTab, solved, theme = 'dark',
 
   if (subTab === 'loop') {
     const inst = ensureCanvas('canvas-loop', classes.LoopCanvas, palette, onCanvasEdit);
-    if (inst && solved?.valid) inst.updateDims(solved.canvasDims.s, solved.canvasDims.g, solved.canvasDims.h, solved.canvasDims.w, solved.canvasDims.specs);
+    if (inst && solved?.valid) inst.updateDims(solved.canvasDims.s, solved.canvasDims.g, solved.canvasDims.h, solved.canvasDims.w, solved.canvasDims.specs, solved.canvasDims.route);
     return;
   }
   if (subTab === 'rack') {
