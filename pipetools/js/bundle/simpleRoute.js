@@ -17,7 +17,7 @@ export function buildSimpleRoute(state,{convertInp,sectionFor,defaultSection}){
   const len=convertInp(s.len,'lenLg',si),axis='XYZ'.indexOf(String(s.axis).replace('-','')),dir=[0,0,0];if(!finite(len)||len<=0||axis<0||!/^[-]?[XYZ]$/.test(s.axis))throw Error('Invalid signed axis/length on leg '+(i+1));dir[axis]=s.axis.startsWith('-')?-1:1;
   const own=present(s.nps)||present(s.sch)||s.sectionRef,section=own?sectionFor({...h,...s,sectionRef:s.sectionRef??null,nps:s.nps||h.nps,sch:s.sch||h.sch}):defaultSection;
   if(!sectionValid(section))throw Error('Unavailable section on leg '+(i+1));
-  const type=s.componentType??'PIPE';if(!['PIPE','REDUCER'].includes(type))throw Error('Unknown component on leg '+(i+1));
+  const type=s.componentType??'PIPE';if(!['PIPE','REDUCER','RIGID'].includes(type))throw Error('Unknown component on leg '+(i+1));
   const outlet=type==='REDUCER'?{odMm:s.outletOdMm,wallMm:s.outletWallMm}:section;if(!sectionValid(outlet))throw Error('Reducer outlet OD and wall required on leg '+(i+1));
   const radius=present(s.bendRadiusMm)?s.bendRadiusMm/304.8:0;if(!finite(radius)||radius<0)throw Error('Invalid elbow radius on leg '+(i+1));
   legs.push({s,len,dir,section,outlet,type,radius});coords.push(add(coords.at(-1),scale(dir,len)));warnings.push(...(section.warnings??[]));
@@ -29,7 +29,11 @@ export function buildSimpleRoute(state,{convertInp,sectionFor,defaultSection}){
   const {s,section,type,outlet,dir,radius:r}=l,id=String(s.id),end='N'+(i+1),last=i===legs.length-1,corner=coords[i+1],from=nodes.at(-1).id,at=add(corner,scale(dir,-r)),bc=last?boundary(h,'end',h.endRestraint??'ANCHOR'):boundary(s,'',s.endSupport??'FREE');
   if(last){const extra=boundary(s);bc.meta={...bc.meta,...(extra.meta.massKg!=null?{massKg:(bc.meta.massKg??0)+extra.meta.massKg}:{}),...(extra.meta.loads?{loads:Object.fromEntries(axes.map(k=>[k,(bc.meta.loads?.[k]??0)+(extra.meta.loads[k]??0)]))}:{})};}
   nodes.push({id:end,pos:at,...bc});
-  const meta=memberMeta(section);if(type==='REDUCER'){delete meta.massKgPerM;Object.assign(meta,{outletOdMm:outlet.odMm,outletWallMm:outlet.wallMm});if(present(s.componentMassKg)){if(!finite(s.componentMassKg)||s.componentMassKg<0)throw Error('Invalid reducer mass');meta.massKg=s.componentMassKg;}warnings.push('Reducer '+id+': tapered section, no local reducer SIF inferred.');}
+  const meta=memberMeta(section);if(type==='RIGID'){
+   delete meta.massKgPerM;meta.rigid=true;
+   for(const [key,target] of [['componentMassKg','massKg'],['containedMassKg','fluidMassKg'],['bodyCogFraction','massCenterFraction']])if(present(s[key])){if(!finite(s[key])||s[key]<0||key==='bodyCogFraction'&&s[key]>1)throw Error('Invalid rigid body '+key);meta[target]=s[key];}
+   warnings.push('Rigid body '+id+': leg length is face-to-face body length; no pipe rate or pipe body stress assigned. Explicit dry/contained mass and COG preferred; missing data remains partial.');
+  }if(type==='REDUCER'){delete meta.massKgPerM;Object.assign(meta,{outletOdMm:outlet.odMm,outletWallMm:outlet.wallMm});if(present(s.componentMassKg)){if(!finite(s.componentMassKg)||s.componentMassKg<0)throw Error('Invalid reducer mass');meta.massKg=s.componentMassKg;}warnings.push('Reducer '+id+': tapered section, no local reducer SIF inferred.');}
   segments.push({id,type,startNode:from,endNode:end,diameter:section.odMm,thickness:section.wallMm,meta});rowIds.push(id);
   if(r){const next=legs[i+1],b=add(corner,scale(next.dir,r)),center=add(at,scale(next.dir,r)),eid=end+':T';nodes.push({id:eid,pos:b,type:'free'});const em=memberMeta(section);delete em.massKgPerM;segments.push({id:id+':ELBOW',type:'ELBOW',startNode:end,endNode:eid,diameter:section.odMm,thickness:section.wallMm,meta:{...em,arc:{centerMm:scale(center,304.8),normal:cross(dir,next.dir),sweepRad:Math.PI/2},...(s.bendFactorMethod==='B31J2017_UNFLANGED_90'?{bendFactorMethod:s.bendFactorMethod,bendPressureCorrection:'NO'}:{})}});warnings.push('Leg '+(i+1)+': node load/support is at the incoming elbow tangent, not the theoretical corner.');}
   canvasSegments.push({axis:s.axis.replace('-',''),len:s.axis.startsWith('-')?-l.len:l.len});
@@ -37,7 +41,7 @@ export function buildSimpleRoute(state,{convertInp,sectionFor,defaultSection}){
  const gravity=h.gravityMode==='ON',settings={staticAnalysisMethod:h.staticAnalysisMethod,accelerationMmS2:gravity?[0,0,-9806.65]:[0,0,0]};
  for(const k of ['densityKgM3','fluidDensityKgM3','insulationMm','insulationDensityKgM3'])if(present(h[k])){if(!finite(h[k])||h[k]<0)throw Error('Invalid '+k);settings[k]=h[k];}
  if(present(h.pressureMPa)){if(!finite(h.pressureMPa)||h.pressureMPa<0)throw Error('Invalid pressure');settings.pressure={internalMPa:h.pressureMPa,externalMPa:0,axialBasis:'MEMBRANE_ONLY'};warnings.push('Pressure membrane screening only; no pressure thrust, pressure extension or nozzle compliance assessment.');}
- if(gravity)warnings.push('Gravity is global -Z. Missing mass contributions are not known zero. Added point mass is extra component weight, not a valve stiffness model.');else if(nodes.some(n=>n.meta?.massKg>0))warnings.push('Added point masses retained; gravity disabled, no weight applied.');
+ if(gravity)warnings.push('Gravity is global -Z. Missing mass contributions are not known zero. Added point mass is separate extra weight; use an explicit RIGID leg for finite-length rigid valve/flange bodies.');else if(nodes.some(n=>n.meta?.massKg>0))warnings.push('Added point masses retained; gravity disabled, no weight applied.');
  const end=coords.at(-1),total=legs.reduce((sum,l)=>sum+l.len-l.radius*(2-Math.PI/2),0);
  return {nodes,segments,settings,canvasSegments,rowIds,end,total,warnings,includeSIF:segments.some(s=>s.meta.bendFactorMethod),caseId:gravity||present(h.pressureMPa)||nodes.some(n=>Object.keys(n.meta?.loads??{}).length||Object.keys(n.meta?.movement??{}).length)?'STATIC':'THERMAL'};
 }
