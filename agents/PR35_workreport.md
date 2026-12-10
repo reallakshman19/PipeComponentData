@@ -8,17 +8,17 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | b6ceede2115810dd5dce245a0917d5cfbdd672b6 (production/test; successor report-only) |
+| Current HEAD | f14bd4644ebe414a89b2f7879d841906f61de653 (production/test; this report-only successor) |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | Stage 27–29 bounded engineering checkpoint; E7 source-switch reliability defect open; IR plan prepared |
-| Last completed stage | Stage 28 nominal developed-curve engineering matrix |
-| Engineering status | 764/764 engineering; 9 curved configurations × 2 methods × 2 signs; 1000 source rows/export; 90 reduced axial-matrix timings |
-| Validation status | 764/764 engineering; 382/382 Span; 90 matrix timings; 20 physical invalidations/5 cancellation journeys executed; five workflow wrappers success but E7 source switch failed |
-| Current limitations | Actual 10k-member multi-case 3D application and full rack/curved system scaling not established; A1 intermittent not reproduced; independent acceptance outstanding |
-| Exact next action | Reproduce source return to rack panel on exact candidate; capture source/solver/tab/worker state and fix proven divergence. Cold IR assignment ready for Owner handoff |
+| Current stage | Stage 30 EMP-R1/R2/R3 implementation checkpoint |
+| Last completed stage | Stage 29 reduced sparse RHS benchmark; Stage 30 foundation verified |
+| Engineering status | 768/768 engineering; 382/382 Span; 4 new EMP test groups passed; 5 exact-source local falsifiers passed |
+| Validation status | Exact f14bd46 foundation success; Windows and PipeSpec in progress at inspection; prior E7 failure still open |
+| Current limitations | Full 10k curved/branched project, physical force-method factor reuse, complete empirical source audit, L/Z/U authoring, E7 return and independent acceptance outstanding |
+| Exact next action | Inspect exact f14bd46 Windows raw logs, reproduce E7 with state trace, finish empirical coefficient/route scope and actual multi-case scale |
 
 ### Handover in 60 seconds
-Stages 27–29 at b6ceede: previous mobile/desktop actual authored project 16 scenarios×3 workspaces twice, E7 and 120 renders twice. New 764/764 engineering, 382/382 Span, 5/5 static Chromium, 9 curved×2 methods×2 signed states, 1000 rack source rows and native export, 90 guided axial sparse-factor timings. Independent Python nine developed curves and five negative controls passed. Final Windows 148994192902 in progress; no full 10k 3D app claim, no universal A1 closure. IR cold and withheld solution packets planned separately; no dispatch or merge.
+Stage 30 production/test f14bd46: empirical invalid-loop correction, cross-port rack matrix, named direct-stiffness factor reuse. Exact foundation 768/768 engineering, 382/382 Span, 5/5 static Chromium; 4 new test groups pass. Five independent local checks on exact Git blobs pass. Windows and PipeSpec pending at inspection; E7 source return, full empirical coefficient source audit, full L/Z/U authoring and actual 10k multi-case application scaling remain unfinished. Highest risk: source return and extrapolation from reduced matrix. Next action reconcile exact raw Windows logs and complete remaining EMP scope. No merge.
 
 ## 1. Mission and Engineering Intent
 Keep routine linear-static piping work accessible and accurate while deferring general 3D/dynamic/nonlinear expansion. No new workspace, engine, architecture revamp, mocks, or qualification gates. Preserve explicit archived methods, data and existing advanced tests. Use warnings and allow save/export. Configurable defaults. Modules <600 lines, target 300.
@@ -53,7 +53,10 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 | R03-28 curved L/Z/U guide matrix | P0 | VALIDATED | 28 | 18/18 comparisons, 36 signed states |
 | R03-29 reduced sparse RHS scale | P0 | VALIDATED | 29 | 90 samples, matrix scope |
 | R03-29 full application scale and new lifecycle | P0 | INVESTIGATING | 29 | Latest Windows pending; full 10k multi-case application not established |
-| R03-IR independent advancement | P0 | NOT_STARTED | 30 | Stage1 and Stage2 plan, separate reviewer required |
+| R03-IR independent advancement | P0 | INVESTIGATING | 30 | Partial Stage 1 and Stage 2 recorded; current contributor SELF_REVIEW |
+| EMP-R1 | P0 | IMPLEMENTED | 30 | 2 worksheet groups pass; full empirical coefficient and native authoring coverage pending |
+| EMP-R2 | P0 | IMPLEMENTED | 30 | Both static kernels pass explicit matrix analytical comparison; structural extraction and broader matrix pending |
+| EMP-R3 | P0 | IMPLEMENTED | 30 | Named direct-stiffness reuse vs cold and changed E passes; full physical and 10k project performance pending |
 
 ## 3. Engineering Item Register
 | ID | Type | Severity | Status | Summary | Current PR? |
@@ -97,6 +100,9 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 | RISK-009 | risk | high | INVESTIGATING | Full 10k 3D multi-RHS app memory/reuse and latest lifecycle; no extrapolation | Yes |
 | DEC-004 | decision | high | ACCEPTED | Retain existing engines; measure reusable reduced matrix separately from complete application; cold IR assignment before candidate exposure | Yes |
 | ISS-026 | defect | high | INVESTIGATING | E7 source-return rack-panel timeout in raw latest Windows log, distinct from A1 | Yes |
+| ISS-027 | defect | critical | VALIDATED | Legacy zero/overlap applicability and preserved signed worksheet numeric outputs; native UI straight fallback outstanding | Yes |
+| IMP-007 | improvement | high | VALIDATED | Explicit passive cross-port rack stiffness, both static kernels; no rotational coupling | Yes |
+| IMP-008 | improvement | high | VALIDATED | Case-scoped exact matrix match and actual factor reuse in direct stiffness; complete project scale outstanding | Yes |
 
 ## 4. Validation plan
 C1 hidden routes/jobs; C2 matched static methods; C3 persistence and restore; G1 existing UI and save; G2 worker/foreground and advanced regression. No tests executed at Stage 1.
@@ -221,3 +227,7 @@ Exact implementation b6ceede all five workflow wrappers completed success. Windo
 
 ## Stage 30 — EMP-R1/R2/R3 consolidated production checkpoint (Owner authorized)
 Owner approved all three tasks after Stage 2 review. Mission: correct empirical applicability, extend bounded linear structural coupling, and integrate actual static multi-case factor reuse without replacing existing engines. Base d9afbff; prior HEAD 9ecb0b2; PR #35 draft, no merge. Contributor SELF_REVIEW. ISS-027 legacy collapsed-loop false PASS: preserve workbook arithmetic for trace but label inapplicable, use existing straight physical model for zero height, no artificial editing/export gate. IMP-007 optional explicit symmetric positive-semidefinite translational rack stiffness matrix, preserve legacy scalar row array and signed equilibrium. IMP-008 session-local exact assembled-matrix comparison for named direct-stiffness cases; reuse existing factor API, no global cache or stale geometry, skip contact/rigid/general constraint paths. RISK-009 full 10k curved model and actual multi-case metrics remain unproven. ISS-026 E7 source-return remains open; avoid speculative fix, preserve diagnostics. Tests: degenerate geometry, valid worksheet unchanged and thermal reversal, matrix cross-port and PSD, actual multi-case RHS reuse vs cold and stiffness edits. No new workflow or gate. Original workbook and licensed source not received; no compliance claims. Local git network unavailable; GitHub connector and existing CI used; independent native replay pending. Next action implement one coherent commit then verify exact head and existing workflows.
+
+### Stage 30 actual implementation and bounded evidence
+Exact f14bd4644ebe414a89b2f7879d841906f61de653; preimplementation ee49960. 15 files touched; new modules rackStiffnessMatrix.js 37 lines and caseFactorSession.js 28 lines. PR cumulative 93 files +2139 lines (includes tests/reports). All existing engines retained. Legacy fixed-radius worksheet now NOT_APPLICABLE for zero height and four overlapping/insufficient tangent configurations. Standalone solveLoop dispatches zero-height legacy selection to existing physical straight route using selected restraint; comparison panel separately identifies workbook assumptions. Valid H10 example retains Fx=963.404741 lbf, bending=9283.502249 psi, expansion/contraction sign. Not verified original workbook or licensed source. Explicit crossStiffness input with reciprocal passive matrix, old arrays compatible; full matrix ground reaction -Kr u, no inferred stiffness or rotations. Named direct-stiffness case session compares exact assembled K, reuse existing per-free-DOF/spring factor cache, fresh on changed E, no persistence; contact/rigid/general paths not included. Assembly still repeated. CI raw exact foundation job 149035561228 run 48512943396: 768/768 engineering (new EMP groups 168,496,505,506 all pass), 382/382 Span, 5/5 static Chromium, other suites 235/235,109/109,26/26. CI, DXF and Source Expansion successful; PipeSpec and Windows job 149035563332 in progress. Actual named cases P/N/E cold parity and reuse=1 for unchanged K, false for changed E. Prior curved matrix 36 states re-executed; reduced 90 timings re-executed; no new full-project performance claim.
+Independent isolated local Node 22.16.0 executed actual Git-hash-matched blobs a938911d4d9f1ebbaee65e6a38025185b123be1c (workbook), 2a4a99a25a967a0fa30610245ce0b5a41d9dd76d (matrix). Five falsifiers PASS: C1 5 impossible geometries NOT_APPLICABLE; C2 cross-port exact matrix and independent 2x2 solution u=1.5/.5 mm, pipe2=-500 N; C3 indefinite and contradictory reciprocal rejected; G1 valid worksheet numeric/sign parity; G2 scalar/zero and singular PSD matrix retained. Actual native integrated matrix and factor tests separate. Local full repo clone unavailable (network DNS). No full product mutation or native E7 replay claimed. Remaining EMP work: empirical span coefficient/indentation source applicability, native comparison/straight fallback UI, L/Z/U authoring and ISS-026 (10 desktop/mobile source cycles); complete six bundle/five component/six category and signed range comparisons where applicable; full actual curved/branched scale 100/1000/10000 x1/10/30 RHS x5, physical solver reuse and 20 edits/5 cancels. Recommend additional IR subject to Owner confirmation after logical checkpoint (>2000 aggregate added lines, production-only count not established). No merge.
