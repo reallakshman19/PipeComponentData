@@ -120,6 +120,8 @@ function renderBundleLoadLedger(solved,u,isSI){
  return '<p>Section envelope width: '+(solved.clearance?num(solved.clearance.widthMm,1)+' mm; required gap '+num(solved.clearance.gapMm,1)+' mm (straight cross-section only)':'Unavailable')+'</p><h4>Concurrent straight-span gravity estimates by common longitudinal station</h4><p class="muted">'+(solved.stationCoverageComplete?'All rows included.':'Partial coverage: missing rows excluded, not a complete bundle total.')+' Separate DEAD / OPERATING / HYDRO cases; negative vertical pipe-on-support force.</p><div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Station ('+u.lenLg+')</th><th>Dead ('+u.force+')</th><th>Operating</th><th>Hydro</th><th>Lines</th></tr></thead><tbody>'+solved.stationLoads.map(r=>'<tr><td>'+num(mm(r.stationMm),3)+'</td><td>'+num(f(r.deadN),2)+'</td><td>'+num(f(r.operatingN),2)+'</td><td>'+num(f(r.hydroN),2)+'</td><td>'+r.lineIds.length+'</td></tr>').join('')+'</tbody></table></div><h4>Signed thermal pipe-on-support reactions — separate from gravity</h4><div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Line / support</th><th>Station ('+u.lenLg+')</th><th>Force XYZ ('+u.force+')</th><th>Moment XYZ ('+u.moment+')</th></tr></thead><tbody>'+solved.thermalLoads.map(r=>'<tr><td>'+esc(r.lineId)+' / '+esc(r.nodeId)+'</td><td>'+num(mm(r.stationMm),3)+'</td><td>'+vec(r.forceN,f)+'</td><td>'+vec(r.momentNmm,m)+'</td></tr>').join('')+'</tbody></table></div>'+solved.rows.map(r=>'<p class="muted">Line '+esc(r.id)+' · '+esc(r.massBasis??'missing mass')+' · '+esc(r.methodId??'unavailable method')+' · '+esc((r.warnings??[]).join('; '))+'</p>').join('');
 }
 
+import {simpleNodeFields,simpleLegFields,simpleHeaderFields,simpleLegHeaders} from './simpleInputView.js';
+
 export function renderSimpSubView(state, solved) {
   const u = unitLabels(state.units);
   const h = state.simpHeader;
@@ -130,6 +132,7 @@ export function renderSimpSubView(state, solved) {
       <td class="sticky-col">S${idx + 1}</td>
       <td><select data-simp-seg-field="axis">${axes.map(([val, lbl]) => `<option value="${val}" ${seg.axis === val ? 'selected' : ''}>${lbl}</option>`).join('')}</select></td>
       <td><input type="number" step="any" data-simp-seg-field="len" value="${esc(seg.len)}" style="width:82px"></td>
+      ${simpleLegFields(seg,h,state)}
       <td>${solved.valid ? num(out.expDisplay, 2) : '—'}</td><td>${solved.valid ? intFmt(out.momentDisplay) : '—'}</td><td>${solved.valid ? num(out.stressDisplay, 1) : '—'}</td>
       <td><span class="bundle-status-pill ${out.status === 'PASS' ? 'pass' : 'fail'}">${esc(out.status ?? '—')}</span></td>
       <td><button class="detail-icon-btn" type="button" data-simp-del="${seg.id}">✕</button></td>
@@ -137,9 +140,9 @@ export function renderSimpSubView(state, solved) {
   }).join('');
 
   return `<div class="bundle-grid-2">
-    <section class="bundle-canvas-wrap"><div class="bundle-canvas-bar"><span>3D Isometric Routing Schematic</span><button class="detail-icon-btn" type="button" data-canvas-reset="canvas-simp-3d">Reset View</button></div><canvas id="canvas-simp-3d"></canvas></section>
+    <section class="bundle-canvas-wrap"><div class="bundle-canvas-bar"><span>3D Isometric Physical Route</span><button class="detail-icon-btn" type="button" data-canvas-reset="canvas-simp-3d">Reset View</button></div><canvas id="canvas-simp-3d"></canvas></section>
     <section class="bundle-card">
-      <div class="bundle-card-head"><h4>${solved.frame?.methodId==='PHYSICAL_FORCE_FLEXIBILITY_3D'?'Connected piping — physical force/flexibility':'Connected Frame — nominal thermal analysis'}</h4><span class="bundle-status-pill ${solved.valid && solved.pass ? 'pass' : 'fail'}" id="simp_out_status">${esc(solved.valid ? solved.status : 'INVALID')}</span></div>
+      <div class="bundle-card-head"><h4>${solved.frame?.methodId==='PHYSICAL_FORCE_FLEXIBILITY_3D'?'Connected piping — physical force/flexibility':'Connected Frame — linear static screening'}</h4><span class="bundle-status-pill ${solved.valid && solved.pass ? 'pass' : 'fail'}" id="simp_out_status">${esc(solved.valid ? solved.status : 'INVALID')}</span></div>
       ${solved.valid?`<p>Section basis: ${esc(solved.sectionBasis)} ${esc(solved.sourceId??'')} · Actual end displacement (${esc(u.lenSm)}): ${solved.actualEndDisplacement?.map(v=>num(v,3)).join(' / ')??'—'}</p>`:''}${solved.valid ? `<div>${kv(`System OD (${u.lenSm})`, num(solved.odDisplay, 2), 'simp_out_d')}${kv(`System I (${u.inertia})`, intFmt(solved.inertiaDisplay), 'simp_out_i')}${kv(`Free thermal Δx (${u.lenSm})`, num(solved.dxDisplay, 2), 'simp_out_dx')}${kv(`Free thermal Δy (${u.lenSm})`, num(solved.dyDisplay, 2), 'simp_out_dy')}${kv(`Free thermal Δz (${u.lenSm})`, num(solved.dzDisplay, 2), 'simp_out_dz')}${kv('Flexibility Metric (U)', num(solved.flexU, 1), 'simp_out_u')}${kv(`Max Stress (${u.stress})`, num(solved.maxStressDisplay, 1), 'simp_out_max_se')}${kv(`Max Force (${u.force})`, intFmt(solved.maxForceDisplay), 'simp_out_max_fr')}</div>` : `<p class="warn">${esc(solved.error)}</p>`}
     </section>
   </div>
@@ -148,11 +151,12 @@ export function renderSimpSubView(state, solved) {
     <div class="bundle-inline-fields">
       <label>Analysis method<select data-simp-field="staticAnalysisMethod">${staticMethodOptions(h.staticAnalysisMethod)}</select></label><span class="muted">${staticMethodDescription(h.staticAnalysisMethod,solved.geometry)}</span><label>Temp (${esc(u.temp)})<input type="number" step="any" data-simp-field="temp" id="simp_inp_temp" value="${esc(h.temp)}"></label>
       <label>Material<select data-simp-field="mat" id="simp_inp_mat">${opts([...new Set([...materialList(),h.mat])], h.mat, (m) => m.slice(0, 28))}</select></label>
-      <label>Install temperature (${esc(u.temp)})<input type="number" step="any" data-simp-field="installTemp" value="${esc(h.installTemp??state.globals.ambientTemp)}"></label><label>Start restraint<select data-simp-field="startRestraint">${opts(['ANCHOR','FREE'],h.startRestraint??'ANCHOR')}</select></label><label>End restraint<select data-simp-field="endRestraint">${opts(['ANCHOR','FREE'],h.endRestraint??'ANCHOR')}</select></label><label>NPS<select data-simp-field="nps" id="simp_inp_nps">${opts([...new Set([...sortedNpsList(state.pipeCatalogRows),h.nps])], h.nps)}</select></label>
+      <label>Install temperature (${esc(u.temp)})<input type="number" step="any" data-simp-field="installTemp" value="${esc(h.installTemp??state.globals.ambientTemp)}"></label><label>Start restraint<select data-simp-field="startRestraint">${opts(['ANCHOR','FREE','PIN','VERTICAL','GUIDE_X','GUIDE_Y','GUIDE_Z','STOP_X','STOP_Y','STOP_Z'],h.startRestraint??'ANCHOR')}</select></label><label>End restraint<select data-simp-field="endRestraint">${opts(['ANCHOR','FREE','PIN','VERTICAL','GUIDE_X','GUIDE_Y','GUIDE_Z','STOP_X','STOP_Y','STOP_Z'],h.endRestraint??'ANCHOR')}</select></label><label>NPS<select data-simp-field="nps" id="simp_inp_nps">${opts([...new Set([...sortedNpsList(state.pipeCatalogRows),h.nps])], h.nps)}</select></label>
       <label>Schedule<select data-simp-field="sch" id="simp_inp_sch">${opts([...new Set([...scheduleListForNps(h.nps,state.pipeCatalogRows),h.sch])], h.sch)}</select></label>
       <label>Max Stress (${esc(u.stress)})<input type="number" step="any" data-simp-field="sa" id="simp_inp_sa" value="${esc(h.sa)}"></label>
     </div>
-    <div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th class="sticky-col">Seg</th><th>Axis</th><th>Length (${esc(u.lenLg)})</th><th>Exp (${esc(u.lenSm)})</th><th>Moment (${esc(u.moment)})</th><th>Stress (${esc(u.stress)})</th><th>Status</th><th>Del</th></tr></thead><tbody>${legRows}</tbody></table></div>
+    <details><summary>Mechanical loads, mass and equipment movements (SI inputs)</summary><div class="bundle-form-grid">${simpleHeaderFields(h)}${simpleNodeFields(h,'start')}${simpleNodeFields(h,'end')}</div></details><p class="muted">Intermediate support is at end of straight leg (incoming tangent if elbow specified). Final restraint and movement use header. Point mass is additional weight, not valve body stiffness. Gravity -Z; pressure membrane only.</p>
+    <div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th class="sticky-col">Seg</th><th>Axis</th><th>Length (${esc(u.lenLg)})</th>${simpleLegHeaders()}<th>Exp (${esc(u.lenSm)})</th><th>Moment (${esc(u.moment)})</th><th>Stress (${esc(u.stress)})</th><th>Status</th><th>Del</th></tr></thead><tbody>${legRows}</tbody></table></div>
   </section>`;
 }
 

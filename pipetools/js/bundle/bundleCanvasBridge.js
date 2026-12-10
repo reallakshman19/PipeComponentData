@@ -46,7 +46,7 @@ export async function mountAndDrawBundleCanvases(subTab, solved, theme = 'dark',
   if (subTab === 'simp') {
     const simp = ensureCanvas('canvas-simp-3d', classes.SimplifiedCanvas, palette, onCanvasEdit);
     if (simp && solved?.valid) {
-      simp.updateRouting(solved.canvasSegments, solved.rawDx, solved.rawDy, solved.rawDz, solved.isSI);
+      simp.updateRouting(solved.canvasSegments, solved.rawDx, solved.rawDy, solved.rawDz, solved.isSI, solved.geometry);
     }
   }
 }

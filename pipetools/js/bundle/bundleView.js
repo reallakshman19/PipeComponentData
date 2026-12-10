@@ -214,7 +214,7 @@ function bindSimpInputs(host, bState, actions) {
   host.querySelectorAll('[data-simp-seg-field]').forEach((el) => el.addEventListener('change', () => {
     const id = Number(el.closest('[data-simp-seg-id]')?.dataset.simpSegId);
     const field = el.dataset.simpSegField;
-    const val = field === 'axis' ? el.value : Number(el.value);
+    const val = el.type==='number'?(el.value===''?null:Number(el.value)):el.value;
     actions.updateBundleState?.((prev) => ({
       ...prev,
       simpSegments: prev.simpSegments.map((seg) => seg.id === id ? { ...seg, [field]: val } : seg),
