@@ -1,6 +1,8 @@
 import {solveRackProjectKernel} from '../../../src/engine/rack/rackProject.js';
 import {parseRackCoupling} from '../../../src/engine/rack/rackCompatibility.js';
 import {lineAlternatives,individualPatches,rackLinePatches} from './rackLineAlternatives.js';
+import {designTradeoffs,objectiveAxes} from '../common/designTradeoffs.js';
+import {parsePhysicalProfiles,applyPhysicalDesign,physicalDesignWarnings} from './physicalDesignVariants.js';
 import {rackDecision} from '../common/designDecision.js';
 const finite=Number.isFinite;
 export const rackObjectives={force:'Minimize mapped support force',stress:'Minimize nominal member stress',clearance:'Maximize sampled clearance',movement:'Minimize shared translation',width:'Minimize schematic envelope'};
@@ -15,8 +17,9 @@ export function prepareRackStudy(project,config={}){
  const objective=config.objective??'force';if(!Object.hasOwn(rackObjectives,objective))throw Error('Unknown objective');
  const limits={force:limit(config.maxForce,'Maximum force'),stress:limit(config.maxStress,'Maximum stress'),clearance:limit(config.minClearance,'Minimum clearance'),movement:limit(config.maxMovement,'Maximum movement'),width:limit(config.maxWidth,'Maximum width')};
  const individual=lineAlternatives(project,config.individual??{},config.lineMode??'profiles');
- const count=heights.length*widths.length*scales.length*individual.count;if(!Number.isSafeInteger(count)||count<1)throw Error('No enumerable candidates.');
- return {lineIds,heights,widths,scales,individual,objective,limits,count};
+ const physicalProfiles=parsePhysicalProfiles(project,config.physicalProfiles);
+ const count=heights.length*widths.length*scales.length*individual.count*physicalProfiles.length;if(!Number.isSafeInteger(count)||count<1)throw Error('No enumerable candidates.');
+ return {lineIds,heights,widths,scales,individual,physicalProfiles,objective,axes:objectiveAxes(config,rackObjectives,objective),limits,count};
 }
 export function rackCandidate(project,patch){
  const changes=rackLinePatches(patch);
@@ -25,7 +28,7 @@ export function rackCandidate(project,patch){
  const g={...project.globalSettings};
  if(Object.hasOwn(patch,'couplingTarget')){parseRackCoupling(patch.couplingTarget);g.rackCouplingJson=patch.couplingTarget;}
  else if(patch.scale!=null){const source=parseRackCoupling(g.rackCouplingJson);if(!source.length)throw Error('Source stiffness unavailable.');g.rackCouplingJson=JSON.stringify(source.map(r=>({...r,stiffnessNPerMm:r.stiffnessNPerMm*patch.scale,...(r.crossStiffness?{crossStiffness:r.crossStiffness.map(c=>({...c,stiffnessNPerMm:c.stiffnessNPerMm*patch.scale}))}:{})})));parseRackCoupling(g.rackCouplingJson);}
- return {...project,lines,globalSettings:g};
+ return applyPhysicalDesign({...project,lines,globalSettings:g},patch.physicalEdits);
 }
 export function evaluateRackCandidate(project,assets,entry,plan){
  let candidate,result;try{candidate=rackCandidate(project,entry.patch);result=solveRackProjectKernel(candidate,assets);}catch(e){return {...entry,status:'INVALID',metrics:{},violations:[],unknown:[e.message],warnings:[]};}
@@ -36,6 +39,8 @@ export function evaluateRackCandidate(project,assets,entry,plan){
  // The schematic kernel may retain an earlier legal geometry after an invalid override.
  // Do not rank that fallback as if the requested dimensions were actually realized.
  const changes=rackLinePatches(entry.patch);
+ const physicalIssues=physicalDesignWarnings(candidate,entry.patch.physicalEdits);if(physicalIssues.length)violations.push(...physicalIssues);
+ if(entry.patch.physicalEdits?.length)unknown.push('Review affected fitting/arc and case associations after physical edits');
  for(const [id,change] of changes){
   const bays=(r.bayResults??[]).flatMap(b=>(b.lines??[]).filter(l=>l.id===id).map(l=>({...l,bayId:b.id,startMm:b.startMm,endMm:b.endMm})));
   const eq=(a,b)=>finite(a)&&Math.abs(a-b)<=1e-6*Math.max(1,Math.abs(b));
@@ -57,10 +62,11 @@ export function evaluateRackCandidate(project,assets,entry,plan){
  const status=result.status==='UNDEFINED'?'INVALID':violations.length?'EXCEEDS':unknown.length?'UNASSESSED':'WITHIN_SCREEN';
  return {...entry,status,metrics,decision:d,violations:[...new Set(violations)],unknown:[...new Set(unknown)],warnings:result.warnings??[],basis:requested?'EXPLICIT_SHARED_STIFFNESS':'INDEPENDENT_SUPPORTS',lines:n};
 }
-export function solveRackStudy(project,assets,plan){
+export function solveRackStudy(project,assets,plan,progress){
  const rows=[],baseline=evaluateRackCandidate(project,assets,{id:'BASE',patch:{lineIds:[],height:null,width:null,scale:null}},plan);let i=0;
- for(const height of plan.heights)for(const width of plan.widths)for(const scale of plan.scales)for(const individual of individualPatches(plan.individual))rows.push(evaluateRackCandidate(project,assets,{id:'R'+(++i),patch:{lineIds:plan.lineIds,height,width,scale,individual}},plan));
+ for(const height of plan.heights)for(const width of plan.widths)for(const scale of plan.scales)for(const individual of individualPatches(plan.individual))for(const physical of plan.physicalProfiles??[{id:'Keep physical routes',edits:[]}]){rows.push(evaluateRackCandidate(project,assets,{id:'R'+(++i),patch:{lineIds:plan.lineIds,height,width,scale,individual,physicalProfile:physical.id,physicalEdits:physical.edits}},plan));progress?.({done:rows.length,total:plan.count});}
  const rank={WITHIN_SCREEN:0,UNASSESSED:1,EXCEEDS:2,INVALID:3},score=r=>finite(r.metrics[plan.objective])?(plan.objective==='clearance'?-1:1)*r.metrics[plan.objective]:Infinity;
  rows.sort((a,b)=>rank[a.status]-rank[b.status]||score(a)-score(b)||Number(a.id.slice(1))-Number(b.id.slice(1)));
- return {rows,baseline,objective:plan.objective,recommendedId:rows.find(r=>r.status==='WITHIN_SCREEN')?.id??null};
+ const tradeoffs=designTradeoffs(rows,baseline,plan.axes??[plan.objective],['clearance']);
+ return {rows,baseline,tradeoffs,objective:plan.objective,recommendedId:rows.find(r=>r.status==='WITHIN_SCREEN')?.id??null};
 }

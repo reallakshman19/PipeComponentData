@@ -10,7 +10,7 @@ export function createBackgroundSolveCache(syncSolve){
  function diagnostics(owner){const s=work.get(owner);return s?{workerStarts:s.starts,catalogTransfers:s.transfers,cancellations:s.cancellations,pending:!!s.job,workerAlive:!!s.worker}:null;}
  function run(owner,method,payload,rows=[],notify,options={}){
   const key=options.key??solverInputKey(method,payload,rows),s=state(owner);
-  if(s.job?.key===key){s.job.notify=notify;return {result:null,reused:true,pending:true,elapsedMs:0,execution:'worker'};}
+  if(s.job?.key===key){s.job.notify=notify;return {result:null,reused:true,pending:true,progress:s.job.progress??null,elapsedMs:0,execution:'worker'};}
   if(s.job)cancelPending(owner);
   const fallback=error=>options.allowFallback===false?{result:null,pending:false,reused:false,elapsedMs:0,execution:'unavailable',warning:'Worker calculation unavailable: '+error+'; select Foreground to retry.'}:{...syncSolve(owner,method,payload,rows,key),execution:'fallback',warning:'Background calculation failed: '+error+'; same method executed on the main thread.'};
   if(s.completed?.key===key){const c=s.completed;if(c.error)return fallback(c.error);return {result:c.result,reused:true,pending:false,elapsedMs:c.elapsedMs,wallMs:c.wallMs,execution:'worker'};}
@@ -20,7 +20,7 @@ export function createBackgroundSolveCache(syncSolve){
   try{
    if(!s.worker){s.worker=new Worker(new URL('./networkSolveWorker.js',import.meta.url),{type:'module'});s.starts++;}
    const worker=s.worker;
-   worker.onmessage=e=>{if(e.data?.id===job.id)finish(worker,e.data.error,e.data);};
+   worker.onmessage=e=>{if(e.data?.id!==job.id||s.job!==job||s.worker!==worker)return;if(e.data.progress){job.progress=e.data.progress;job.notify?.();return;}finish(worker,e.data.error,e.data);};
    worker.onerror=e=>{e.preventDefault?.();finish(worker,e.message||'Worker execution failed.');};
    worker.onmessageerror=()=>finish(worker,'Worker result transfer failed.');
    const catalogKey=catalogContentKey(rows),changed=s.catalogKey!==catalogKey;

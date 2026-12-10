@@ -1,6 +1,7 @@
 // Designer-owned bounded alternatives. Reuse actual physical loop calculation and
 // do not infer allowables, restraints, material data, or code acceptance.
 import {loopUndoRecord,undoLoopFields} from '../common/designProposals.js';
+import {designTradeoffs,objectiveAxes} from '../common/designTradeoffs.js';
 import {solveLoop} from './bundleMath.js';
 const finite=Number.isFinite;
 export const designFields=['shape','h','w','leftRun','guideLeft','guideRight','model'];
@@ -29,7 +30,7 @@ export function prepareLoopDesign(state,config={}){
  const objective=config.objective??'length';if(!Object.hasOwn(designObjectives,objective))throw Error('Choose a design objective.');
  const count=shapes.reduce((n,s)=>n+h.length*(s==='U'?w.length:1)*(s==='L'?1:left.length)*gl.length*gr.length,0);
  if(!Number.isSafeInteger(count)||count<1)throw Error('No enumerable design alternatives.');
- return {shapes,h,w,left,gl,gr,constraints,objective,count};
+ return {shapes,h,w,left,gl,gr,constraints,objective,axes:objectiveAxes(config,designObjectives,objective),count};
 }
 export function* enumerateLoopDesigns(plan){
  let id=0;
@@ -61,11 +62,12 @@ export function evaluateLoopDesign(state,entry,plan){
  const status=invalid?'INVALID':violations.length?'EXCEEDS':unknown.length||result.status!=='PASS'?'UNASSESSED':'WITHIN_SCREEN';
  return {...entry,status,metrics,changedEnd,endpointY:endY(l),methodId:result.methodId??null,stressBasis:result.stressBasis??null,governingSegmentId:result.governingSegmentId??null,reactions:rows,route:result.canvasDims?.route??null,violations,unknown,warnings:[...new Set([...(result.warnings??[]),...(result.error?[result.error]:[])])]};
 }
-export function solveLoopDesignStudy(state,plan){
+export function solveLoopDesignStudy(state,plan,progress){
  const baseline=evaluateLoopDesign(state,{id:'BASE',patch:{...Object.fromEntries(designFields.map(k=>[k,state.loop[k]])),shape:state.loop.shape??'U',model:'FRAME_GEOMETRY'}},plan);
- const rows=Array.from(enumerateLoopDesigns(plan),entry=>evaluateLoopDesign(state,entry,plan)),rank={WITHIN_SCREEN:0,UNASSESSED:1,EXCEEDS:2,INVALID:3};
+ const rows=[];for(const entry of enumerateLoopDesigns(plan)){rows.push(evaluateLoopDesign(state,entry,plan));progress?.({done:rows.length,total:plan.count});}const rank={WITHIN_SCREEN:0,UNASSESSED:1,EXCEEDS:2,INVALID:3};
  rows.sort((a,b)=>rank[a.status]-rank[b.status]||(finite(a.metrics[plan.objective])?a.metrics[plan.objective]:Infinity)-(finite(b.metrics[plan.objective])?b.metrics[plan.objective]:Infinity)||Number(a.id.slice(1))-Number(b.id.slice(1)));
- return {baseline,rows,objective:plan.objective,count:rows.length,recommendedId:rows.find(r=>r.status==='WITHIN_SCREEN')?.id??null,coverage:Object.fromEntries(Object.keys(rank).map(s=>[s,rows.filter(r=>r.status===s).length]))};
+ const tradeoffs=designTradeoffs(rows,baseline,plan.axes??[plan.objective]);
+ return {baseline,rows,tradeoffs,objective:plan.objective,count:rows.length,recommendedId:rows.find(r=>r.status==='WITHIN_SCREEN')?.id??null,coverage:Object.fromEntries(Object.keys(rank).map(s=>[s,rows.filter(r=>r.status===s).length]))};
 }
 export function applyLoopDesign(state,entry){
  const patch=Object.fromEntries(designFields.filter(k=>Object.hasOwn(entry.patch,k)).map(k=>[k,entry.patch[k]]));

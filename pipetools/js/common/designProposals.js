@@ -18,6 +18,7 @@ export function proposalLoopPatch(p,units){
 }
 export function rackUndoRecord(before,after,patch){
  const fields=[];for(const [id,c] of rackLinePatches(patch)){const a=before.lines.find(l=>l.id===id),b=after.lines.find(l=>l.id===id);if(!a||!b)continue;for(const key of Object.keys(c)){const old=snap(a.loopOverrides,key),applied=snap(b.loopOverrides,key);if(!same(old,applied))fields.push({id,key,old,applied});}}
+ for(const id of new Set((patch.physicalEdits??[]).map(e=>e.lineId))){const a=before.lines.find(l=>l.id===id),b=after.lines.find(l=>l.id===id),old=snap(a,'physicalRoute'),applied=snap(b,'physicalRoute');if(!same(old,applied))fields.push({id,key:'physicalRoute',old,applied,physical:true});}
  if(patch.scale!=null||Object.hasOwn(patch,'couplingTarget')){const old=snap(before.globalSettings,'rackCouplingJson'),applied=snap(after.globalSettings,'rackCouplingJson');if(!same(old,applied))fields.push({id:null,key:'rackCouplingJson',old,applied});}
  return {fields,revision:designRevision('rack',after)};
 }
@@ -25,7 +26,8 @@ export function undoRackFields(project,record){
  let lines=project.lines??[],globalSettings={...project.globalSettings},remaining=[],restored=0;
  for(const c of record?.fields??[]){const {id,key,old,applied}=c;
   if(id===null){if(same(snap(globalSettings,key),applied)){set(globalSettings,key,old);restored++;}else remaining.push(c);continue;}
-  const l=lines.find(l=>l.id===id);if(!l||l.physicalRoute||!same(snap(l.loopOverrides,key),applied)){remaining.push(c);continue;}
+  const l=lines.find(l=>l.id===id);if(c.physical){if(l&&same(snap(l,key),applied)){const v={...l};set(v,key,old);if(v.physicalRoute)v.physicalRoute={...v.physicalRoute,revision:(l.physicalRoute?.revision??0)+1};lines=lines.map(x=>x.id===id?v:x);restored++;}else remaining.push(c);continue;}
+  if(!l||l.physicalRoute||!same(snap(l.loopOverrides,key),applied)){remaining.push(c);continue;}
   const loopOverrides={...l.loopOverrides};set(loopOverrides,key,old);lines=lines.map(v=>v.id===id?{...v,loopOverrides}:v);restored++;
  }return {project:{...project,lines,globalSettings},restored,remaining};
 }

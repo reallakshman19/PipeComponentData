@@ -8,14 +8,14 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | D05-D07 ownership integration successor, parent 261813fa5c24990a5ac9525531f08ebd75f90829 (exact commit recorded by PR) |
+| Current HEAD | D08-D10 production successor, parent fc43f592f5c4e4599ecd96c6c8fb5ec0b89745b9 (exact commit recorded by PR) |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | D05-D07 heterogeneous design, decision focus and persistent proposals |
-| Last completed stage | D02-D04 exact 60fb6d3: 808/808 engineering, 5/5 workflows, 2/5/10 coupled models |
+| Current stage | D08-D10 Pareto design, actual route profiles and worker progress |
+| Last completed stage | D05-D07 exact fc43f59: 814/814 engineering and five workflows; two non-gating archive timeouts |
 | Engineering status | 180/180 prior industrial, 2/2 archives, sharing measured 54.62% lower peak at 1000x30; 3 adapter regressions corrected, reverify |
 | Validation status | All five workflows green on Stage38; actual Stage37 100k/300k complete v1 byte/SHA parity |
 | Current limitations | Full 10k x30 RHS app memory, full six-category family matrix, actual steel stiffness extraction, source applicability of legacy correlations and independent acceptance outstanding |
-| Exact next action | Verify D05-D07 exact native and browser results; next develop multi-objective trade-off and physical route owner proposal mapping |
+| Exact next action | Verify D08-D10 native tests and actual UI; extend heterogeneous native profiles and ergonomics |
 
 ### Handover in 60 seconds
 Stage41: Owner requested three cross-tab/mechanics/execution tasks. Exact parent 8d7bbb3, Stage40 reported 790/790 and five green workflows. Contributor exposed to producer packet; SELF_REVIEW, not cold IR. Route selection now distinguishes schematic snapshot from canonical linked route, pinned line deletion never substitutes another line, shared whole-rack result is reused only across the two direct rack views, missing screening allowable retains physical results. Five native test groups authored; full CI/browser NOT_RUN locally. No merge.
@@ -330,3 +330,7 @@ D02-D04 integration follow-up: wire source navigation in Section Designer, inher
 Prior D02-D04 exact 60fb6d3 foundation 808/808, Span382/382,5/5 Chromium. 2/5/10 lines x2 stiffness x3 cases, all passed. IMP-048 per-line H/W/guide profiles and full combinations; actual canonical guide restraints and realized per-bay dimensions checked. ISS-049 canonical adapter ignored guide offsets used by preliminary sizing; now explicit GUIDE_X with y/z restrained and x free, existing compatible vertical support retained as common physical group; invalid/conflicting guides reported. IMP-049 governing member/support/case focus and actual owner input navigation, candidate summaries remain separate. IMP-050 persistent input proposals, revision warning, explicit owner application, field-aware undo preserving later edits, SI/Imperial conversion. Five targeted native falsifiers authored. New browser and heterogeneous physical solves pending; no compliance claim or merge. SELF_REVIEW.
 
 D07 integration: saved stiffness target is absolute, repeated apply does not multiply again; current unrelated inputs retained. Loop undo persistent, source identity and full original geometry checked before code-case restoration. Browser checks authored for save Loop proposal, cross-tab visibility, save rack proposal, and reload at two widths. No native result claim before exact logs.
+
+
+## D08-D10 — production batch
+D05-D07 exact fc43f59: 814/814 native, all five workflows, raw Windows two non-gating archive timeouts (static route download and reopened full JSON). Do not claim complete browser reliability. IMP-051 Pareto trade-offs selected 4 Loop/5 Rack axes, separate complete and provisional fronts, missing values excluded, signed baseline deltas, filter. IMP-052 explicit actual route node/guide/group profile input (CSV), native routeEditPatch and rackPhysicalEditor owner mapping, physical kernel study, unchanged baseline, actual source IDs, no topology reconstruction. Physical proposals remain unassessed pending affected fitting/case association review, available to apply with warning; undo exact route snapshot only if no intervening edit. IMP-053 live candidate count, worker per-candidate completed messages throttled 250ms, existing cancel by worker termination, stale messages discarded. Five targeted native falsifiers authored; exact native/browser pending. Existing full heterogeneous 2/5/10 solve not executed in this batch; prior coupled actual 2/5/10 preserved. No merge or new solver. SELF_REVIEW.
