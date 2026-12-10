@@ -8,17 +8,17 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | 5bea675a0f9904cae1cc1deffbc74a285adfa472 (C3A-V code/test; successor report-only) |
+| Current HEAD | 00e3e2d7db8801b2939bd5d9e994682c6933f6da (production/test; this successor report-only) |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | Stage 22 C3B — physical operating/hydrotest recovery; Stage 23 D planned |
+| Current stage | Stage 22–23 C3B/D initial implementation validated natively; browser verification ongoing |
 | Last completed stage | Stage 21 C3A-V observed browser replay validated |
-| Engineering status | Structured serialization corrected and actual 3-route Chromium replay PASS; render-import diagnosis pending exact Windows run |
-| Validation status | 749/749 engineering, 380/380 span, 109/109 repo, 5/5 static Chromium at 5bea675; exact editor old 1/6 vs new 6/6 locally; Windows running |
-| Current limitations | Full repo checkout inaccessible from Linux container; exact editor blobs tested in real Chromium. Windows full run pending; no release gate added |
-| Exact next action | Add shared OPE/HYD nominal state recovery and explicit fluid ownership, then condensed linear rack compatibility |
+| Engineering status | C3B nominal achieved-state and D shared translational stiffness integrated; both native kernels pass; full family/route matrix outstanding |
+| Validation status | 758/758 engineering, 5/5 static Chromium at 00e3e2d; 36 coupled comparisons; Windows 148973439008 running |
+| Current limitations | No complete ASME compliance, full steel frame or nonlinear support solution; exact-head basic Bundle browser not yet verified; independent reviewer acceptance outstanding |
+| Exact next action | Inspect exact 00e3e2d Windows and remaining workflows; verify authored shared rack export/reload; then complete C3B family matrix and D XYZ/loop coverage |
 
 ### Handover in 60 seconds
-C3A-V 5bea675 fixes loss of structured form drafts during full DOM redraw using owner/key/exact-native-JSON-basis presentation memory, preserving focus and explicit zero/false. Reproduced old failure with exact blob (1/6 checks vs 6/6 new) on Chromium; exact Linux foundation confirms production three-route forced redraw + save/reopen, 749 engineering and 5/5 static browser. Render diagnostic adds state waits and failure trace without weakening assertions; actual Windows run 148958821262 pending. E7 passed preceding 044c54d, repeat pending. Highest-risk item: comparative render import timeout actual first divergence and case recovery. No merge.
+Stage 21 exact 5bea675 Windows E7 + rendering passed; 120/120 render records, desktop 1000 Results 282.5→108.5 ms. C3B/D exact code 00e3e2d: 758/758 engineering, 5/5 static Chromium, 36 coupled method/configuration comparisons; all nine new test groups and archived pressure regression pass. Shared owner UI in basic Bundle is implemented; actual Windows 148973439008 in progress. Highest remaining risk: authored shared-support persistence/export and physical component/XYZ breadth. No full ASME claim, no new solver, no merge.
 
 ## 1. Mission and Engineering Intent
 Keep routine linear-static piping work accessible and accurate while deferring general 3D/dynamic/nonlinear expansion. No new workspace, engine, architecture revamp, mocks, or qualification gates. Preserve explicit archived methods, data and existing advanced tests. Use warnings and allow save/export. Configurable defaults. Modules <600 lines, target 300.
@@ -40,7 +40,11 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 | R03-B1A developed-length gravity | P0 | VALIDATED | 13 | Existing route builder returns exact length; nominal rack tributaries omit loop excess |
 | R03-B1B rigid body mechanics | P0 | VALIDATED | 14 | Reuse existing rigid-member representation |
 | R03-C1 simplified code recovery | P0 | VALIDATED | 16–17 | 5/5 new native groups and existing browser suites |
-| R03-C2 Loop/Bundle code recovery | P0 | IMPLEMENTED | 18 | 6 numerical groups and 3 editor interactions authored |
+| R03-C2 Loop/Bundle code recovery | P0 | VALIDATED | 18–19 | Native 746/746; browser closure Stage 21 |
+| R03-C3A-V | P0 | VALIDATED | 21 | Exact observed Windows 120 records, E7 and structured editor replay |
+| R03-C3B initial achieved-state | P0 | VALIDATED | 22 | Five new native groups at 00e3e2d; full family matrix deferred |
+| R03-D initial rack coupling | P0 | VALIDATED | 23 | Four native groups, 36 comparisons; UI actual replay outstanding |
+| R03-C3B/D browser replay | P0 | INVESTIGATING | 24 | Windows 148973439008 running |
 
 ## 3. Engineering Item Register
 | ID | Type | Severity | Status | Summary | Current PR? |
@@ -65,6 +69,16 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 | RISK-005 | risk | high | VALIDATED | Physical equilibrium and compatibility tested; native energy not assessed | Yes |
 | ISS-014 | defect | high | VALIDATED | Rack projected span load omits developed loop length | Follow-up |
 | RISK-006 | risk | high | ACCEPTED | No implicit vertical support redistribution or double-counted valve/pipe mass | Follow-up |
+| ISS-015 | defect | high | VALIDATED | Observed E7 handoff repeat passed Stage 21; intermittent universal closure not claimed | Yes |
+| ISS-016 | defect | medium | VALIDATED | Structured editor selector correction; actual static Chromium passed | Yes |
+| ISS-017 | defect | high | VALIDATED | Draft loss on redraw corrected Stage 21 | Yes |
+| ISS-018 | defect | high | VALIDATED | Render import observed-state replay passed; root cause not conclusively isolated | Yes |
+| ISS-019 | defect | high | VALIDATED | Physical extrema bending resultant field mapping corrected | Yes |
+| ISS-020 | defect | high | VALIDATED | Rigid fluid density precedence and unknown volume handling shared | Yes |
+| ISS-021 | defect | high | VALIDATED | Explicit case pressure/ownership and resolved snapshot inheritance regression corrected | Yes |
+| IMP-005 | improvement | high | VALIDATED | Condensed shared rack translations; native scope only | Yes |
+| RISK-007 | risk | high | INVESTIGATING | Basic Bundle actual author/export/reload and full five-family/XYZ coverage | Yes |
+| DEC-003 | decision | high | ACCEPTED | Explicit rack owner translational springs; existing solvers; unsupported coupling warns, independent output labeled | Yes |
 
 ## 4. Validation plan
 C1 hidden routes/jobs; C2 matched static methods; C3 persistence and restore; G1 existing UI and save; G2 worker/foreground and advanced regression. No tests executed at Stage 1.
@@ -155,3 +169,12 @@ Preimplementation 929b6d6; code/test exact 5bea675a0f9904cae1cc1deffbc74a285adfa
 
 ## Stage 21 completion / Stage 22–23 preimplementation
 Owner authorized next three. Exact 5bea675 Windows job 148958821262 completed: E7_R3_BROWSER PASS; 120 render records (60+60), 3 search/pagination/export checks, zero baseline failures, 24 model imports across 390/768/1440 and 10/100/500/1000 members. Prior timeout not reproduced with observed-state synchronization; no universal race proof. Desktop 1000 Results 282.5→108.5 ms. ISS-018 validated for observed run; ISS-015 repeat passed. Stage 22 C3B: physical case assessment currently returns no OPE/HYD member stress when no pressure design, unlike frame. Add common physical state record from achieved member stress/pressure, not a new ASME equation; preserve signed mechanical recovery and explicit limits. Rigid fluid mass precedence differs between kernels (physical mass-first vs frame volume-first); unify volume/density precedence and warn if requested fluid change cannot be established. Stage 23 D: use existing per-line static kernels to condense prescribed shared translational DOFs, existing scaled dense interface solve, restore full case/range recovery; explicit group/axis/stiffness owner inputs, no contact or new solver. Unconfigured mode unchanged; unsupported/failed coupled state distinctly warned, never presented as coupled. Planned validation: analytical dry/wet/zero pressure/rigid and coupled two-pipe equilibrium, signed and cross-coupled multi-group cases, no silent fallback; use existing tests. No merge. Full matrix and licensed code equations outstanding.
+
+
+## Stage 22–23 implementation and actual validation — 10 December 2026
+Code/test exact HEAD 00e3e2d7db8801b2939bd5d9e994682c6933f6da. Preimplementation 775d902; C3B 8fee4d9; D fd7fa65; field mapping fix dcb12a6; basic UI / pressure precedence 131c781; archived pressure inheritance fix 00e3e2d. Changes since d27384d: 21 paths, +350/-43 including report. rackCompatibility.js 111 lines, bundleView.js 266 lines. No new workflow, solver, qualification, merge or implicit rack stiffness. Contributor SELF_REVIEW, not independent reviewer acceptance.
+C3B shared achieved-state records in frame/caseStateScreens.js and physical canonicalProject/extrema; pressure plus signed fiber stress mapping corrected (ISS-019). Rigid fluid volume×case density, explicit empty zero, missing volume with changed density unknown (ISS-020). Explicit case pressure and axial ownership override archived inputs while preserving resolved snapshot and inherited scalar on ownership-only edit (ISS-021). All five C3B native groups pass. This is nominal physical stress recovery, NOT complete B31.3/B31J certification or local rigid/reducer/branch stress. No license-derived code values invented. Full five-family × two categories × two methods and three-workspace UI matrix remains.
+D uses existing line kernels at prescribed interface displacements, zero and unit displacement influence, existing scaled dense solve, reciprocity and equilibrium check, final recovered named cases/ranges. Configured groupId/axis/stiffnessNPerMm; blank retains independent behavior; zero stiffness explicit. Unsupported contact/dynamic/general constraints, local spring/movement conflict or missing line returns UNAVAILABLE/INDEPENDENT_SCREEN_ONLY; no silent coupling claim. Selected-line remains explicitly independent. Whole rack owner editor and signed JSON export reused in basic Bundle with advanced 3D hidden. Native four groups passed: 18 configs × two methods=36, cross-group, invalid configuration, actual fixture named cases/export. Full steel rotation, nonlinear contact, 10 XYZ routes and three loop families not established. Native JSON equality test corrected null-prototype serialization representation, not numeric assertions.
+Actual CI progression: 148969086738 750/751 (pressure mapping fail); 148970515009 753/755 (mapping + JSON prototype); 148970971074 755/756 (prototype only); 148972212919 756/757 (all eight added groups pass, old S03 C3 archived pressure regression fail); exact 148973439450 run 48494540719 758/758, zero failures, all nine added groups and old S03 C3 pass, 5/5 static Chromium, structured three-route save/reopen PASS. Existing scale diagnostic one selected test pass. Exact Windows 148973439008 in progress; new basic Bundle author/export/reload not yet verified. Other exact workflows 48494540755 CI, 48494540634 Source Expansion, 48494540549 DXF success; 48494540571 PipeSpec ongoing at inspection.
+Independent Python axial stiffness elimination oracle vs closed form all 18 cases, max rack residual 9.313225746154785e-10 N; two-group movements -0.6417304917646848/+0.33481590874679207 mm, residual 0. Thick cylinder D100/t5/L1000 P2 MPa: principal stresses 8.526315789/19.052631579/-2 MPa, VM 18.232113764 MPa, fluid 6.361725124 kg at rho1000. Five independent negative controls rejected: C1 rigid substitution 661305.253581 vs 94698.020219 N; C2 contraction sign +94698 vs -94698 N; C3 double-count pressure axial 20.127295726 vs 18.232113764 MPa; G1 missing mm³ conversion 6361725123.519332 vs 6.361725124 kg; G2 stale rigid mass 2 vs 4 kg. These are independent oracle corruptions, not production mutation execution; product CI comparisons separate.
+Next: (1) C3B/D-V exact Windows author/export/reload, desktop/mobile, five families × two methods × two categories =20 states, three workspaces; (2) D2 10 signed XYZ routes and 3 L/Z/U loop families, shared support/range/equipment reactions; (3) E/Span common case parity, 12 fresh independent oracle-to-product comparisons and 45 scale repeats per strategy. Target correctness and reuse before additional engine/features. No merge.
