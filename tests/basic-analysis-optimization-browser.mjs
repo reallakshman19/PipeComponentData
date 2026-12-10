@@ -28,7 +28,7 @@ test('Chromium: basic navigation, advanced re-enable and hidden restored project
   await change(lineSelector,'{');await until('document.body.innerText.includes("NOT_ASSESSED")','bundle malformed case warning');
   await click('[data-bundle-nav="simp"]');await until('document.querySelector("[data-simp-code-spec]")?.value==="{"','simplified authored text retained');
   await change('[data-simp-code-spec]','');
-  await change('[data-code-structured > label select]','ASME B31.3-2022');
+  await change('[data-code-structured] > label select','ASME B31.3-2022');
   await change('[data-code-group="case"] [data-code-field="id"]','SUS');
   await change('[data-code-group="case"] [data-code-field="category"]','SUSTAINED');
   await click('[data-code-group="case"] [data-code-apply]');
