@@ -222,7 +222,8 @@ test('IR C2: legacy directional body and finite axial stiffness are actually use
  near(bend.results.elementResults.P.sectionRecovery.governingIntensified.intensifiedEquivalentStressMPa,F/A+4*F*L/(I/50));
 });
 
-import {fromFrameMemberEnd,translateWrench,fromFrameReaction} from '../src/engine/equipment/wrench3d.js';
+import {translateWrench,fromFrameReaction} from '../src/engine/equipment/wrench3d.js';
+import {fromFrameMemberEnd} from '../src/engine/equipment/memberEndWrench.js';
 import {solveEquipmentProjectKernel} from '../src/engine/equipment/equipmentProject.js';
 const rigidCutModel=()=>({unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:1000,y:0,z:0,restraint:'FREE'},{id:'C',x:1200,y:0,z:0,restraint:'FREE',meta:{loads:{y:1000,z:-500,rx:30000}}}],segments:[{id:'P',type:'PIPE',startNodeId:'A',endNodeId:'B',diameter:100,thickness:5,meta:{modulusMPa:200000,shearModulusMPa:80000,thermalStrain:0}},{id:'R',type:'RIGID',startNodeId:'B',endNodeId:'C',meta:{massKg:0}}]});
 test('IR B5 C1: rigid physical member delivers signed six-component wrenches at both ends',()=>{
