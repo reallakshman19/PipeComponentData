@@ -11,7 +11,7 @@ try{
  const evidence=await page.evaluate(async()=>{
   const {workspaceCalculations:c}=await import('/pipetools/js/common/workspaceExecution.js');
   const {immutableCatalogSnapshot}=await import('/pipetools/js/network3d/solveCache.js');
-  const method='physical-flexibility-cases',records=[],races=[],owners={foreground:{},worker:{},auto:{}},rows=immutableCatalogSnapshot([]);
+  const method='physical-flexibility-cases',records=[],races=[],lifecycle=[],owners={foreground:{},worker:{},auto:{}},rows=immutableCatalogSnapshot([]);
   const check=(v,msg)=>{if(!v)throw Error(msg);};
   function input(n,k,scale=1){const nodes=Array.from({length:n+1},(_,i)=>({id:'N'+i,x:i*100,y:0,z:0,restraint:i===0?'ANCHOR':'FREE'})),segments=Array.from({length:n},(_,i)=>({id:'P'+i,startNodeId:'N'+i,endNodeId:'N'+(i+1),type:'PIPE',diameter:100,thickness:5,material:'Explicit',meta:{massKg:0}}));return {geometry:{unit:'mm',nodes,segments},baseSettings:{modulusMPa:200000,shearModulusMPa:80000,poisson:.25,thermalEnabled:false,densityKgM3:7850,fluidDensityKgM3:0,insulationMm:0,accelerationMmS2:[0,0,0]},cases:Array.from({length:k},(_,i)=>({id:'C'+i,category:'OPERATING',settings:{nodeOverrides:{['N'+n]:{loads:{x:1000*(i+1)*scale}}}}}))};}
   async function solve(owner,p,mode,source=rows){let notify;const done=new Promise(r=>notify=r),start=performance.now();let run=c.run(owner,method,p,source,notify,{mode});if(run.pending){await done;run=c.run(owner,method,p,source,notify,{mode});}check(run.result?.results?.cases?.C0?.frame?.results?.nodeResults,'Actual solved results absent: '+run.warning);return {...run,observedWallMs:performance.now()-start};}
@@ -41,11 +41,24 @@ try{
    // Actual worker supersession and cancellation; no mock transport.
    for(let i=0;i<5;i++){c.run(o,method,input(1000,10,i+1),rows,()=>{},{mode:'worker'});c.cancelPending(o);check(!c.diagnostics(o).pending&&!c.diagnostics(o).workerAlive,'cancel '+i);const next=await solve(o,input(10,1,i+5),'worker');check(Math.abs(signed(next,10,1)[0][0]+1000*(i+5))<1e-6,'cancel recovery '+i);}
    for(let i=0;i<20;i++){const p=input(10,1,i+11),next=await solve(o,p,'worker');check(Math.abs(signed(next,10,1)[0][0]+1000*(i+11))<1e-6,'physical invalidation '+i);const repeated=await solve(o,p,'worker');check(repeated.reused,'same physical revision '+i);}
-   console.log('R03_EXECUTION_LIFECYCLE PASS 20 physical invalidations; 5 cancel/restart journeys');
+   // V3: actual different geometry/material/section/restraint/load edits, not only load scale.
+   for(let i=0;i<20;i++){
+    const p=input(10,1,i+21),kind=['length','modulus','wall','support','load'][i%5];
+    if(kind==='length')p.geometry.nodes[10].x+=50+i;
+    if(kind==='modulus')p.baseSettings.modulusMPa=190000+i*100;
+    if(kind==='wall')p.geometry.segments[9].thickness=6+i/10;
+    if(kind==='support')p.baseSettings.nodeOverrides={N5:{restraint:{x:true}}};
+    const direct=await solve(other,p,'foreground'),actual=await solve(o,p,'worker'),q=signed(actual,10,1),ref=signed(direct,10,1);
+    check(JSON.stringify(q)===JSON.stringify(ref),'changed physical revision parity '+i);
+    check(!actual.reused,'changed revision stale reuse '+i);
+    check((await solve(o,p,'worker')).reused,'unchanged revision reuse '+i);
+    lifecycle.push({kind,iteration:i,reaction:q[0][0],displacement:q[0][6]});
+   }
+   console.log('EMP_V3_EXECUTION_LIFECYCLE PASS 20 changed-input invalidations; 5 cancel/restart journeys');
   }finally{c.dispose(o);c.dispose(other);}
-  return {records,races};
+  return {records,races,lifecycle,cancelRestartJourneys:5};
  });
- assert.equal(evidence.records.length,36);assert.equal(evidence.races.length,6);
+ assert.equal(evidence.records.length,36);assert.equal(evidence.races.length,6);assert.equal(evidence.lifecycle.length,20);assert.equal(evidence.cancelRestartJourneys,5);console.log('EMP_V3_EXECUTION_LIFECYCLE PASS '+JSON.stringify({invalidations:evidence.lifecycle,cancellations:evidence.cancelRestartJourneys}));
  await writeFile(path.join(work,'r02-c2-execution-benchmarks.json'),JSON.stringify(evidence,null,2));
  console.log('R02_C2_MATRIX PASS '+JSON.stringify(evidence));
  // Exercise actual execution selectors in three other consumer surfaces.

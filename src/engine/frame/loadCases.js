@@ -72,6 +72,7 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
   if(!c?.id||Object.hasOwn(solved,c.id)){warnings.push('Duplicate or missing case ID.');continue;}
   try{
    const settings=settingsFor(baseSettings,c),frame=executeStaticCase(geometry,settings,factorSession);
+   const assessAt=settings.profileExecution===true?performance.now():null;
    const members={},assessmentWarnings=[],thermalZero=Object.values(frame.results.elementResults??{}).every(x=>(x.thermalStrain??x.strain)===0);
    // The static equilibrium remains available even when an optional code/allowable
    // calculation cannot be assessed. Do not replace it with a fictitious result.
@@ -85,6 +86,7 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
    for(const [id,rigid] of Object.entries(frame.results.rigidResults??{}))if(rigid.mass&&!rigid.mass.generatedRigidArm)members[id]={category:c.category,stressMPa:null,ratio:null,status:'PARTIAL',warnings:['Rigid component transmits forces; local body stress not computed.']};
    for(const [id,j] of Object.entries(frame.results.junctionResults??{})){const stress=j.peakAbsoluteHotspotMPa,allow=c.junctionAllowablesMPa?.[id];members['junction:'+id]={category:c.category,stressMPa:stress,allowableMPa:allow??null,ratio:finite(stress)&&finite(allow)&&allow>0?stress/allow:null,status:finite(stress)&&finite(allow)&&allow>0?(stress>allow?'FAILED':'CALCULATED'):'PARTIAL',warnings:['Supplied junction hotspot influence coefficients; not code stress equations.']};}
    solved[c.id]={id:c.id,category:c.category??'OPERATING',effectiveSettings:settings,warnings:assessmentWarnings,status:Object.values(members).some(m=>m.status==='FAILED')?'FAILED':frame.status!=='CALCULATED'||!Object.keys(members).length||Object.values(members).some(m=>m.status!=='CALCULATED')?'PARTIAL':'CALCULATED',frame,members,stateScreens:caseStateScreens(frame,geometry,c)};
+   if(assessAt!==null&&frame.results.executionProfile)frame.results.executionProfile.caseAssessmentMs=performance.now()-assessAt;
   }catch(e){solved[c.id]={id:c.id,status:'UNDEFINED',warnings:[e.message]};}
  }
  for(const c of ranges){

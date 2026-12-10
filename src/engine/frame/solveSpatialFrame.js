@@ -19,6 +19,7 @@ import { recoverFrameMembers } from './frameMemberResults.js';
 import { resolvePressureThrusts } from './pressureThrust.js';
 import {DOF_KEYS,modelRestraint as restraintOf} from './supportPresets.js';
 function solvePreparedSpatialFrame(geometry, settings = {}, factorSession) {
+  const profile=settings.profileExecution===true?{start:performance.now()}:null;
   const warnings = ['Linear elastic 3D Euler-Bernoulli members; contact/friction is quasi-static (single increment or explicitly selected load path); no piping code stress checks.'];
   const nodes = geometry.nodes || [];
   const segments = geometry.segments || [];
@@ -125,7 +126,9 @@ function solvePreparedSpatialFrame(geometry, settings = {}, factorSession) {
 
   const explicit=appendExplicitRigidLinks(rigids,nodes,settings.rigidLinks??geometry.rigidLinks??[]);warnings.push(...explicit.warnings);
   const solveSettings={...settings,constraints:(settings.constraints??[]).map(c=>({...c,value:(c.value??0)*mf}))};
+  if(profile)profile.assemblyMs=performance.now()-profile.start;
   const solved=solveRigidReduced({K,rhs,fixed,spring,nodes,settings:solveSettings,useSparse,rigids:explicit.links,mechanical,factorSession});
+  if(profile)profile.linearMs=performance.now()-profile.start-profile.assemblyMs;
   const {u,free,reactions:supportReaction,residual:freeResidualMax,contact}=solved;
   const achieved=recoverAchievedLoadStage({contact,els,rigidMass,thrust,rhs,mechanical,settings,geometry,index,mf,tf});
   fixed=solved.fixed;
@@ -180,6 +183,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}, factorSession) {
       pressureThrusts: achieved.thrustRecords, contact,contactResults:contactProjection.results,contactSpringEnergyNmm:contactProjection.springEnergyNmm,rigidLinkResults:projectRigidLinkResults(solved.rigidResults??{},nodeResults,explicit.links),contactConverged:contact.converged,contactHistory:contact.history??null,caseMechanicalFactor:achieved.mf,caseThermalFactor:achieved.tf,constraintReactions:solved.constraintReactions??{},rigidResults:Object.fromEntries(Object.entries(solved.rigidResults??{}).map(([id,r])=>[id,{...r,mass:rigidMass[id]??null,kinematicOnly:!Object.hasOwn(rigidMass,id)}])),strainEnergyNmm:workDone,
       unappliedNodeLoadTerms:loadTerms.unapplied,
       freeDof: free.length, totalDof: nd, solverStatistics: solved.statistics,
+      ...(profile?{executionProfile:{assemblyMs:profile.assemblyMs,linearMs:profile.linearMs,recoveryMs:performance.now()-profile.start-profile.assemblyMs-profile.linearMs}}:{}),
     },
   };
 }
@@ -191,8 +195,12 @@ export function solveSpatialFrameKernel(geometry,settings={},factorSession){
   factorCacheSize:settings.factorCacheSize??settings.factorizationCacheSize,
   caseMechanicalFactor:settings.caseMechanicalFactor??(settings.loadCase==='THERMAL_ONLY'?0:1),
   caseThermalFactor:settings.caseThermalFactor??(settings.loadCase==='MECHANICAL_ONLY'?0:1)};
- const source=prepareFrameCase(geometry,settings),prepared=prepareComponentMesh(source.geometry,settings),continuation=prepareContactContinuation(prepared.geometry,settings);
+ const start=settings.profileExecution===true?performance.now():null;
+ const source=prepareFrameCase(geometry,settings),prepared=prepareComponentMesh(source.geometry,settings),continuation=prepareContactContinuation(prepared.geometry,settings),preparedAt=start===null?null:performance.now();
  const out=solvePreparedSpatialFrame(prepared.geometry,{...continuation.settings,pressureGeometry:prepared.pressureGeometry,physicalMeshMap:prepared.map},factorSession);
+ const recoveredAt=start===null?null:performance.now();
  projectFrameResults(out,prepared,geometry,settings);
- return finishFrameCase(out,source,continuation);
+ const result=finishFrameCase(out,source,continuation);
+ if(start!==null)Object.assign(result.results.executionProfile,{prepareMs:preparedAt-start,projectionMs:performance.now()-recoveredAt});
+ return result;
 }

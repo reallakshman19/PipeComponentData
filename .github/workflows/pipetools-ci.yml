@@ -10,6 +10,11 @@ on:
       - 'fix/engineering-foundation-batch-a'
       - 'revert-manual-anchors-and-add-svg-slots'
   workflow_dispatch:
+    inputs:
+      emp_full_scale:
+        description: 'Run the full curved/branched case benchmark (diagnostic only)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -62,6 +67,29 @@ jobs:
           node --test --test-name-pattern="N09 loop-heavy scale" tests/physical-general-sparse.test.mjs
           node tests/r03-sparse-rhs-benchmark.mjs
           node --expose-gc tests/emp-curved-case-benchmark.mjs
+
+  emp-full-scale:
+    name: EMP full scale (${{ matrix.members }} members, ${{ matrix.rhs }} cases)
+    if: ${{ (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'emp-full-scale')) || (github.event_name == 'workflow_dispatch' && inputs.emp_full_scale) }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        members: [100, 1000, 10000]
+        rhs: [1, 10, 30]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+      - name: Actual source model cold/reuse, five independent repeats
+        run: node tests/emp-curved-case-benchmark.mjs --full --members=${{ matrix.members }} --rhs=${{ matrix.rhs }} --output=emp-scale.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emp-scale-${{ matrix.members }}-${{ matrix.rhs }}
+          path: emp-scale.json
 
   browser-pipe-span:
     name: Pipe Span Chromium engineering interaction
