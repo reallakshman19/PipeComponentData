@@ -114,6 +114,7 @@ try{
  await verifyIdentity(['RETURN 180 LR','NPS 1/2','SCH 10','BUTTWELD']);
  assert.ok((await page.locator('#inspector-body').textContent()).includes('RETURN_180_LR'));
  assert.ok((await page.locator('#db-health-chip').textContent()).includes('DXF 12982/13022'));
+ assert.ok((await page.locator('[data-db-coverage-scope]').textContent()).includes('not all original source combinations or engineering completeness'));
  const overlaps=await page.locator('#inspector-body .detail-row').evaluateAll(nodes=>nodes.slice(1).filter((n,i)=>n.getBoundingClientRect().top<nodes[i].getBoundingClientRect().bottom-1).length);
  assert.equal(overlaps,0,'inspector warning rows must not overlap');
  await search('SHORT RADIUS RETURN',311);
@@ -141,6 +142,8 @@ try{
  assert.ok(psvTitle.includes('Inlet NPS 1')&&psvTitle.includes('Outlet NPS 2')&&psvTitle.includes('Class 150'));
  await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-psv-source-sheet]'));
  await verifyIdentity(['Inlet NPS 1','Outlet NPS 2','Class 150','Source facts only']);
+ assert.ok((await page.locator('#inspector-body').textContent()).includes('PSV connection and physical endpoints are not established'));
+ assert.ok((await page.locator('#inspector-body').textContent()).includes('Source / runtime status'));
  await search('PADDLE BLANK',110);
  await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Blnu2Blank"]'));
  await search('PADDLE SPACER',110);
