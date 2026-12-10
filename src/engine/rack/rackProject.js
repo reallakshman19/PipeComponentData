@@ -120,13 +120,13 @@ export function solveRackProjectKernel(project={},assets={}){
     const valid=Object.entries(states).filter(([,v])=>v&&Number.isFinite(v.clearanceMm));
     const governing=valid.reduce((best,x)=>!best||x[1].clearanceMm<best[1].clearanceMm?x:best,null);
     const min=governing?.[1].clearanceMm??null;
-    clearancePairs.push({a,b,minimumClearanceMm:min,criticalSegments:governing?.[1].criticalSegments??null,criticalSources:governing?.[1].criticalSources??null,governingState:governing?.[0]??null,states,coverage:clearanceStateCoverage(states,g.compareColdState===true?['static','operating','cold']:['static','operating']),requestedClearanceMm:clearance,basis:isPhysicalMethod(baseSettings)?'PHYSICAL_ARC_AND_SAMPLED_INTEGRATED_CENTERLINE':'PHYSICAL_ARC_CAPSULE_AND_SAMPLED_SOLVED_MESH_ENVELOPES'});
+    clearancePairs.push({a,b,minimumClearanceMm:min,criticalSegments:governing?.[1].criticalSegments??null,criticalSources:governing?.[1].criticalSources??null,geometryAccuracy:governing?.[1].geometryAccuracy??null,governingState:governing?.[0]??null,states,coverage:clearanceStateCoverage(states,g.compareColdState===true?['static','operating','cold']:['static','operating']),requestedClearanceMm:clearance,basis:isPhysicalMethod(baseSettings)?'PHYSICAL_ARC_AND_SAMPLED_INTEGRATED_CENTERLINE':'PHYSICAL_ARC_CAPSULE_AND_SAMPLED_SOLVED_MESH_ENVELOPES'});
     if(min!==null&&min<clearance)warnings.push(a+'/'+b+': '+governing[0]+' clearance '+min.toFixed(1)+' mm < '+clearance+' mm.');
     if(!states.operating)warnings.push(a+'/'+b+': operating displacement clearance unavailable.');
   }
   const envelope=rackEnvelopeWidth(layout.layout,ss);
   if(envelope.requiredCenteredWidthMm>layout.width_mm+1e-6)warnings.push('Conservative centered flange/insulation envelope requires '+envelope.requiredCenteredWidthMm.toFixed(1)+' mm versus legacy width '+layout.width_mm.toFixed(1)+' mm.');
-  warnings.push(isPhysicalMethod(baseSettings)?'Physical displacement clearance sampled from integrated strain fields; not a conservative continuous minimum, partial input states remain partial.':'Clearance uses physical arc, tapered pipe/insulation and explicit body envelope capsules; displaced positions sampled from solved mesh. Not a swept-motion or detailed solid collision check. Body envelopes require source dimensions.');
+  warnings.push(isPhysicalMethod(baseSettings)?'Physical displacement clearance adaptively sampled from integrated strain fields; not a conservative continuous minimum, partial input states remain partial.':'Clearance uses physical arc, tapered pipe/insulation and explicit body envelope capsules; displaced positions sampled from solved mesh. Polynomial frame interpolation adds a chord-error capsule enclosure for represented geometry only. Not a swept-motion or detailed solid collision check. Body envelopes require source dimensions.');
 
   if(caseSet)warnings.push(...caseSet.warnings);
   const resultMeaning=summarizeRackResults(lines.map(l=>l.id),geometries,frameResults,supportGroups);

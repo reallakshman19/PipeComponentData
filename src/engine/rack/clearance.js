@@ -31,10 +31,13 @@ export function clearanceModel(geometry,frame=null,subdivisions=8,sourceBasis=nu
  const samples=Number.isInteger(subdivisions)&&subdivisions>0?subdivisions:8;
  const mark=(id,reason)=>{issues.push({segmentId:id,reason});warnings.push(id+': '+reason);};
  const addPiece=(id,at,t0,t1,radius,error=0)=>{const a=at(t0),b=at(t1),rad=radius(t0,t1)+error;if(a?.length===3&&b?.length===3&&a.every(finite)&&b.every(finite)&&finite(rad)&&rad>0){pieces.push({a,b,radius:rad,id,t0,t1,geometryErrorMm:error});return true;}mark(id,'displacement envelope unavailable.');return false;};
- const addDisplaced=(id,at,lo,hi,radius,error=0)=>{
-  const refined=refineDisplacedInterval(at,lo,hi,radius(lo,hi),samples);
+ let numericalDisplaced=false;
+ const addDisplaced=(id,at,lo,hi,radius,error=0,polynomial=false)=>{
+  if(!polynomial)numericalDisplaced=true;
+  const refined=refineDisplacedInterval(at,lo,hi,radius(lo,hi),samples,polynomial);
   if(!refined){mark(id,'displaced interval interior unavailable.');return false;}
-  let complete=true;for(let i=1;i<refined.cuts.length;i++)if(!addPiece(id,refined.at,refined.cuts[i-1],refined.cuts[i],radius,error))complete=false;
+  const intervals=refined.intervals??refined.cuts.slice(1).map((t,i)=>({lo:refined.cuts[i],hi:t,errorBoundMm:0}));
+  let complete=true;for(const v of intervals)if(!addPiece(id,refined.at,v.lo,v.hi,radius,error+v.errorBoundMm))complete=false;
   return complete;
  };
  for(const s of geometry.segments??[]){const a=nodes.get(s.startNodeId),b=nodes.get(s.endNodeId),m=s.meta??{},p=basis[s.id]??{},od=p.odMm??m.pipe?.od_mm??m.od_mm??s.diameter,rawOutlet=p.outletOdMm??(s.type==='REDUCER'?m.outletOdMm:null),outlet=finite(rawOutlet)&&rawOutlet>0?rawOutlet:od,ins=p.insulationMm??m.insulationMm??0,body=Object.hasOwn(p,'envelopeOdMm')?p.envelopeOdMm:m.envelopeOdMm??m.flangeOdMm??null;
@@ -65,20 +68,20 @@ export function clearanceModel(geometry,frame=null,subdivisions=8,sourceBasis=nu
    const point=t=>{const local=st.reversed?1-(t-start)/(end-start):(t-start)/(end-start);if(rigid)return add(add(pa,mul(sub(pb,pa),local)),add(mul(na.displacement.slice(0,3),1-local),mul(nb.displacement.slice(0,3),local)));
     return displacedMemberPoint({x:pa[0],y:pa[1],z:pa[2]},{x:pb[0],y:pb[1],z:pb[2]},na.displacement,nb.displacement,local,elastic);};
    const count=rigid?1:Math.max(2,Math.ceil(samples*(end-start)));
-   for(let i=0;i<count;i++){const lo=start+(end-start)*i/count,hi=start+(end-start)*(i+1)/count;if((rigid?addPiece:addDisplaced)(s.id,point,lo,hi,radius,arc?.sagitta(start,end)??0))intervals.push([lo,hi]);}
+   for(let i=0;i<count;i++){const lo=start+(end-start)*i/count,hi=start+(end-start)*(i+1)/count;if((rigid?addPiece:addDisplaced)(s.id,point,lo,hi,radius,arc?.sagitta(start,end)??0,true))intervals.push([lo,hi]);}
    if(elastic?.section?.taper||elastic?.distributedVariation?.some(v=>v.some(x=>x!==0)))warnings.push(s.id+': displaced clearance uses sampled beam interpolation for variable section/load.');
   }
   let end=0;for(const [lo,hi] of intervals.sort((a,b)=>a[0]-b[0])){if(lo>end+1e-9)break;end=Math.max(end,hi);}
   if(end<1-1e-9)mark(s.id,'solved physical envelope incomplete; missing intervals not replaced by cold geometry.');
  }
  const uniqueIssues=[...new Map(issues.map(i=>[JSON.stringify(i),i])).values()];
- return {pieces,sourceBySegment,warnings:[...new Set(warnings)],coverage:{state:!pieces.length?'UNAVAILABLE':uniqueIssues.length?'PARTIAL':'COMPLETE_FOR_MODEL',issues:uniqueIssues},basis:frame?(frame.methodId==='PHYSICAL_FORCE_FLEXIBILITY_3D'?'SAMPLED_INTEGRATED_PHYSICAL_CENTERLINE':'SAMPLED_SOLVED_PHYSICAL_MESH_ENVELOPES'):'CONSERVATIVE_COLD_CAPSULE_ENVELOPES'};
+ return {pieces,sourceBySegment,warnings:[...new Set(warnings)],geometryAccuracy:{state:!pieces.length?'UNAVAILABLE':!frame?'COLD_CAPSULE_BOUND':numericalDisplaced?'NUMERICAL_ADAPTIVE':'MODEL_INTERPOLATION_CAPSULE_BOUND',maxPieceInflationMm:pieces.reduce((max,p)=>Math.max(max,p.geometryErrorMm),0),physicalModelCertified:false},coverage:{state:!pieces.length?'UNAVAILABLE':uniqueIssues.length?'PARTIAL':'COMPLETE_FOR_MODEL',issues:uniqueIssues},basis:frame?(frame.methodId==='PHYSICAL_FORCE_FLEXIBILITY_3D'?'SAMPLED_INTEGRATED_PHYSICAL_CENTERLINE':'SAMPLED_SOLVED_PHYSICAL_MESH_ENVELOPES'):'CONSERVATIVE_COLD_CAPSULE_ENVELOPES'};
 }
 /** Coverage is model completeness, not swept or solid collision certification. */
 export function minimumClearance(a,b,indexSession){
  const hit=indexedClearance(a.pieces,b.pieces,closestSegments,indexSession);if(!hit)return null;
  const issues=[a,b].flatMap((m,i)=>m.coverage?.state==='COMPLETE_FOR_MODEL'?[]:m.coverage?.issues?.length?m.coverage.issues.map(x=>({...x,side:i?'B':'A'})):[{side:i?'B':'A',segmentId:null,reason:'Envelope coverage unavailable or unrecorded.'}]);
- return {...hit,criticalSources:hit.criticalSegments.map((id,i)=>(i?b:a).sourceBySegment?.[id]??null),coverage:{state:issues.length?'PARTIAL':'COMPLETE_FOR_MODEL',issues}};
+ return {...hit,geometryAccuracy:{state:[a,b].some(m=>!m.geometryAccuracy||['UNAVAILABLE','NUMERICAL_ADAPTIVE'].includes(m.geometryAccuracy.state))?'NUMERICAL_OR_UNAVAILABLE':'MODEL_CAPSULE_BOUND',models:[a.geometryAccuracy??null,b.geometryAccuracy??null],physicalModelCertified:false},criticalSources:hit.criticalSegments.map((id,i)=>(i?b:a).sourceBySegment?.[id]??null),coverage:{state:issues.length?'PARTIAL':'COMPLETE_FOR_MODEL',issues}};
 }
 export function clearanceStateCoverage(states,required){
  const issues=required.flatMap(stateId=>{const c=states[stateId]?.coverage;return c?.state==='COMPLETE_FOR_MODEL'?[]:c?.issues?.length?c.issues.map(x=>({...x,stateId})):[{stateId,segmentId:null,reason:'Required clearance state unavailable or unrecorded.'}];});

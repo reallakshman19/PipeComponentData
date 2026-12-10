@@ -8,17 +8,17 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | D32–D34 batch successor of 0de972126dcea94f56dd5920cafa930cecdaeaba; exact SHA in PR |
+| Current HEAD | D32–D34 interpolation-bound successor of 5c33a9b96578d56639247d9d755ad740c92740a8; exact SHA in PR |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | D32–D34 implementation checkpoint; exact native CI pending |
-| Last completed stage | D29–D30 exact 57acb19f: 863/863 engineering, 382/382 Pipe Span, all five workflows |
-| Engineering status | 18/18 rack-state-method combinations; 60/60 family-state-method records; 24 hand comparisons and six signed-range method checks passed |
-| Validation status | 57acb19f all five workflows green; 48/48 actual application journeys; 8/8 compact archive UI; latest serialization successor CI pending |
-| Current limitations | 10k archive elapsed 145.571s versus 135.579s predecessor; no end-to-end gain established. Full 10k×30 RHS app memory, actual steel stiffness, licensed sources, independent reviewer receipt outstanding |
-| Exact next action | Reconcile exact D32–D34 native CI; run targeted physical, code and archive witnesses |
+| Current stage | D32–D34 production refinement; exact successor native CI pending |
+| Last completed stage | D31 verified parent 0de972126; D32–D34 partial exact-source checks |
+| Engineering status | D32 bounded optimization and interpolation enclosure, D33 category and material authority, D34 stiffness provenance and serialization implemented |
+| Validation status | 324 exact helper exhaustive comparisons; actual source code recovery; 6 JSON parity and 12 isolated timings; successor native CI pending |
+| Current limitations | Integrated physical clearance not a continuous bound; 18 new coupled cases and full native/browser replay pending; no ASME/industrial stiffness sources |
+| Exact next action | Reconcile exact successor CI; verify new geometry accuracy propagation and opposed-temperature coupled cases; profile actual archive phases |
 
 ### Handover in 60 seconds
-D29/D30 exact 57acb19f validated: 863/863 foundation, 18 rack and 60 physical combinations, 24 analytical method comparisons, 48/48 app journeys. D31 archive delivery passed, but end-to-end time increased; targeted serialization improvement committed with phase instrumentation, full successor CI pending. Cold IR assignment unchanged; coordinator packet updated, reviewer receipt not established. Highest risk: industrial archive and memory cost, licensed source applicability. Next: reconcile exact successor then Owner routes Stage1 to independent reviewer. No merge.
+D32–D34 production implementation on PR35. Parent 0de972126 verified five workflows; first batch 5c33a9b implemented required-gap optimization, adaptive clearance, code source interpretation and archive scalar-record optimization. Successor adds frame polynomial chord-error enclosure and explicit geometry accuracy; physical integrated sampling remains noncertified. Exact source replay: 324 opening grid cases, signed actual code recovery and 6 JSON parity witnesses; scalar 10k/100k median 203→40ms /2130→334ms in isolated matched V8 runs, mixed 183→183ms /2143→2156ms; not application timings. Highest remaining risks: end-to-end physical clearance and code/coupled integration, real 10k×30 workflow, licensed ASME and industrial stiffness sources missing. Next: exact-head CI and targeted replay; no merge.
 
 ## 1. Mission and Engineering Intent
 Keep routine linear-static piping work accessible and accurate while deferring general 3D/dynamic/nonlinear expansion. No new workspace, engine, architecture revamp, mocks, or qualification gates. Preserve explicit archived methods, data and existing advanced tests. Use warnings and allow save/export. Configurable defaults. Modules <600 lines, target 300.
@@ -26,6 +26,9 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 ## 2. Mission Status
 | Work item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
+| D32 required-gap and adaptive clearance | P0 | IMPLEMENTED | D32 | 324 exhaustive opening witnesses, 12 polynomial hull controls; native integration pending |
+| D33 code material/load category authority | P0 | IMPLEMENTED | D33 | exact retrieved shared recovery V8 witness, native suite pending |
+| D34 coupled source and archive performance | P1 | IMPLEMENTED | D34 | 12 matched isolated timings; 18 actual opposed-temperature native cases authored |
 | D29 clearance model coverage | P0 | VALIDATED | D29 | ISS-053/055/056; 18/18 exact 57acb19f |
 | D30 code vs nominal decision | P0 | VALIDATED | D30 | ISS-054; 60/60 physical states and 24 hand comparisons exact 57acb19f |
 | D31 archive and UI maturity | P1 | IN_PROGRESS | D31 | 48/48 UI; 4 large archive journeys passed; performance reconciliation pending |
@@ -408,3 +411,8 @@ Local actual source execution: 22 assertions, compact old/new parser exact expan
 | IMP-062 | Scalar-record archive encoding | IMPLEMENTED | ordinary/nested/getter/custom helper checks executed, native exact JSON tests authored; no timing improvement claimed |
 
 Stage 2 review: https://docs.google.com/document/d/1NCwNalt7JwkBdAWE_3JtypvQSk5v1Xfwh8GIKKtio94/edit . Parent 0de972126dcea94f56dd5920cafa930cecdaeaba all five workflows success. Existing explicit condensed translational rack stiffness already supports signed cross terms and equilibrium; no duplicate solver. Existing workspace and code equations preserved. D32 solver considers actual required gaps and existing deficits are not silently worsened; native candidate re-evaluation remains authoritative. D32 adaptive sampling catches the independent valley but does not establish continuous bound. D33 licensed ASME sources NOT_RECEIVED. D34 exact source check and archive tests pending CI; actual industrial source stiffness, 9 full coupled racks and 54 timing samples not executed. Local checkout DNS failed; no product browser replay. Next: inspect exact-head CI, actual rack candidate geometry/clearance, code cases and matched archive/worker timings. No merge.
+
+### D32–D34 consolidated refinement and native witness delta
+- D32 represented polynomial enclosure: degree-four Bernstein control hull bounds deviation from endpoint chord for the existing frame interpolation in exact arithmetic; computed with numerical roundoff allowance. 92 exact helper checks passed, twelve 3D polynomial curves (78 intervals) plus straight and valley controls; maximum dense observed deviation / analytical bound 0.762877, valley conservative clearance -0.833333 mm. This is an interpolation enclosure only. Integrated physical recovery remains adaptively sampled, not certified. Model accuracy separate from component coverage, included in existing rack pair/case JSON. No application gate. First pre-commit witness assertion was corrected to measure the entire refined valley rather than an individual interval; no mutation from that failed attempt.
+- D33 exact source execution from 5c33a9b with real imported member recovery (not a substituted callback): axial force 1000 N, area π(100²−90²)/4 mm², expected and actual 0.6701260761764014 MPa; same material ratio 0.006701260761764014, changed material ratio null and stress retained. Unknown operating category allowable null. Native test updated to actual recovery.
+- D34 exact-source isolated V8 JSON checks 6/6, 12 matched timing pairs, byte parity with native JSON and parent. 10k scalar 200/231/203 →59/30/40ms; 100k scalar 2311/2064/2130→399/319/334ms. 10k mixed 165/186/183→183/182/190ms; 100k mixed 2110/2143/2230→2123/2240/2156ms. No browser, memory or end-to-end performance claim. Existing 36 axial and 20 spatial coupled tests already cover earlier same-sign cases; added 18 opposed-temperature actual two-method coupled scenarios, source provenance and equilibrium. Native execution pending. One consolidated successor, no product rewrite, no unsupported ASME values, no merge. Full local checkout DNS unavailable; V8 source execution transformed ES import/export bindings only.

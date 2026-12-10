@@ -47,7 +47,7 @@ export function solveRackCaseSet(geometries,baseSettings,cases=[],opts={}){
   const pairs=[],indexSession=createClearanceIndexSession();
   for(let i=0;i<expectedIds.length;i++)for(let j=i+1;j<expectedIds.length;j++){
    const a=expectedIds[i],b=expectedIds[j],hit=envelopes[a]&&envelopes[b]?minimumClearance(envelopes[a],envelopes[b],indexSession):null;
-   pairs.push({a,b,minimumClearanceMm:hit?.clearanceMm??null,criticalSegments:hit?.criticalSegments??null,criticalSources:hit?.criticalSources??null,coverage:clearanceStateCoverage({operating:hit},['operating'])});
+   pairs.push({a,b,minimumClearanceMm:hit?.clearanceMm??null,criticalSegments:hit?.criticalSegments??null,criticalSources:hit?.criticalSources??null,geometryAccuracy:hit?.geometryAccuracy??null,coverage:clearanceStateCoverage({operating:hit},['operating'])});
   }
   for(const id of expectedIds)if(!Object.hasOwn(geometries,id)&&!failedLines.includes(id)){failedLines.push(id);caseWarnings.push(id+': requested rack line geometry unavailable.');}
   const resultMeaning=summarizeRackResults(expectedIds,geometries,frames,groups);
@@ -70,7 +70,7 @@ export function summarizeCaseClearances(cases){
  const pairs=new Map();
  for(const c of cases)for(const p of c.clearancePairs??[]){
   const key=JSON.stringify([p.a,p.b]),entry=pairs.get(key)??{a:p.a,b:p.b,observed:[],best:null};
-  entry.observed.push({caseId:c.id,state:p.coverage?.state??'UNRECORDED',minimumClearanceMm:p.minimumClearanceMm??null,issues:p.coverage?.issues??[]});
+  entry.observed.push({caseId:c.id,state:p.coverage?.state??'UNRECORDED',minimumClearanceMm:p.minimumClearanceMm??null,geometryAccuracy:p.geometryAccuracy??null,issues:p.coverage?.issues??[]});
   if(finite(p.minimumClearanceMm)&&(!entry.best||p.minimumClearanceMm<entry.best.minimumClearanceMm))entry.best={...p,caseId:c.id};
   pairs.set(key,entry);
  }

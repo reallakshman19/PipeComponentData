@@ -29,15 +29,26 @@ test('D32 C3 intermediate displaced valley and missing interior',()=>{
 test('D33 G1 code allowable category and material change retain arithmetic',()=>{
  const edition=B313_2022,spec={edition,material:'A',allowableSource:'Explicit analytical reference',rangeAllowableMPa:100,sustainedAllowableMPa:100,referenceModulusMPa:200000};
  assert.equal(resolveCodeAllowable({spec,material:'A',edition,temperatureF:70,category:'OPERATING'}).valueMPa,null);
- const member={type:'PIPE',E_MPa:200000,propertyTrace:{material:'A',operatingF:70},recoverySection:{odMm:100,nominalWallMm:5}};
- const input={member,source:{type:'PIPE',material:'A',meta:{codeProperties:spec}},settings:{codeEdition:edition},category:'DISPLACEMENT_RANGE',displacementOnly:true,recoverPeak:()=>({stressMPa:25,positionMm:0})};
- // Numerical recovery is supplied directly as an explicit analytical witness.
+ const member={type:'PIPE',lengthMm:1000,E_MPa:200000,propertyTrace:{material:'A',operatingF:70},recoverySection:{odMm:100,nominalWallMm:5},localEndForces:[-1000,0,0,0,0,0,1000,0,0,0,0,0],distributedLoad:[0,0,0]};
+ const input={member,source:{type:'PIPE',material:'A',meta:{codeProperties:spec}},settings:{codeEdition:edition},category:'DISPLACEMENT_RANGE',displacementOnly:true};
+ // Actual shared member recovery from independently specified signed end forces.
  const same=evaluateB313Member({...input,coldMember:member}),different=evaluateB313Member({...input,coldMember:{...member,propertyTrace:{material:'B'}}});
- assert.equal(same.ratio,.25);assert.equal(different.ratio,null);assert.equal(different.stressMPa,25);assert.equal(different.loadBasisComplete,false);
+ const expected=1000/(Math.PI*(100**2-90**2)/4);assert.ok(Math.abs(same.ratio-expected/100)<1e-12);assert.equal(different.ratio,null);assert.ok(Math.abs(different.stressMPa-expected)<1e-12);assert.equal(different.loadBasisComplete,false);
 });
 test('D34 G2 declared coupling source and exact scalar/native archive semantics',()=>{
  const port={groupId:'G',axis:'x',stiffnessNPerMm:100,source:'Owner explicit source',sourceRevision:'R1'};
  assert.deepEqual(parseRackCoupling([port]),[port]);assert.equal(parseRackCoupling([{groupId:'G',axis:'x',stiffnessNPerMm:0}])[0].source,undefined);
  const vals=[{x:-1000,y:0,z:NaN,unused:undefined},{nested:[1,2]}, {get x(){return 4}}, {toJSON(){return {signed:-5}}},Object.assign(Object.create(null),{x:-2}),{a:'µ',b:'雪'}];
  for(const v of vals)assert.equal([...jsonChunks(v,7)].join(''),JSON.stringify(v));
+});
+
+test('D32 represented polynomial clearance hull bounds twelve distinct 3D curves',()=>{
+ for(let i=1;i<=12;i++){
+  const at=t=>[1000*t+7*i*t*t,(i%2?1:-1)*i*12*t*t*(1-t)**2,i*(t**3-t)],r=refineDisplacedInterval(at,0,1,50,8,true);
+  assert.ok(r.intervals.length);
+  for(const v of r.intervals){const a=at(v.lo),b=at(v.hi);for(let j=0;j<=200;j++){const t=j/200,p=at(v.lo+t*(v.hi-v.lo));assert.ok(Math.hypot(...p.map((x,k)=>x-a[k]-t*(b[k]-a[k])))<=v.errorBoundMm+1e-9);}}
+ }
+ const curve=t=>[100*t,256*(t-1/16)**2,0],valley=refineDisplacedInterval(curve,0,1/8,50,8,true);
+ assert.ok(Math.min(...valley.intervals.map(x=>Math.min(curve(x.lo)[1],curve(x.hi)[1])-x.errorBoundMm))+99.5-100<=-.5);
+ const straight=refineDisplacedInterval(t=>[100*t,0,0],0,1,50,8,true);assert.equal(straight.intervals.length,1);assert.ok(straight.intervals[0].errorBoundMm<1e-9);
 });

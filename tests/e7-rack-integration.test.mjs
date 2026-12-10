@@ -184,3 +184,18 @@ test('D29 C1 actual rack clearance: 2/5/10 lines, three insulation states, both 
  }
  console.log('D29_RACK_CLEARANCE_MATRIX 18 actual rack/state/method combinations');
 });
+
+// D34 uses the existing coupled solver with opposed thermal inputs.
+test('D34 eighteen heterogeneous opposed-temperature shared-support configurations retain source and signed equilibrium',()=>{
+ let comparisons=0;
+ for(const method of ['physical-flexibility-cases','piping-load-cases'])for(const count of [2,5,10])for(const Kr of [0,100000,10000000]){
+  const {specs,expected}=couplingSpec(count,method);
+  for(let i=1;i<count;i+=2){const p=expected[i],s=specs[p.id];p.delta=-p.delta;s.baseSettings.caseThermalStrain=-s.baseSettings.caseThermalStrain;s.geometry.segments[0].meta.thermalStrain=s.baseSettings.caseThermalStrain;}
+  const source='Explicit analytical stiffness witness, not industrial steel data',sourceRevision='D34',out=solveRackCompatibility(specs,'BASE',[{groupId:'G',axis:'x',stiffnessNPerMm:Kr,source,sourceRevision}]),r=out.record.rows[0];
+  const u=expected.reduce((sum,x)=>sum+x.k*x.delta,0)/(Kr+expected.reduce((sum,x)=>sum+x.k,0));
+  near(r.displacementMm,u);near(r.pipeOnRackForceN,Kr*u);near(r.groundReactionN,-Kr*u);near(r.residualN,0);assert.equal(r.source,source);assert.equal(r.sourceRevision,sourceRevision);
+  for(const p of expected){near(out.frames[p.id].results.nodeResults.B.displacement[0],u);near(out.frames[p.id].results.nodeResults.B.reaction[0],p.k*(u-p.delta));}
+  comparisons++;
+ }
+ assert.equal(comparisons,18);
+});
