@@ -8,9 +8,9 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | D08-D10 UI and native integration successor, parent e6ac6f3aaf4a72e330916d25c1bb943985537373 (exact commit recorded by PR) |
+| Current HEAD | D11-D13 successor, parent ea05f8eb601d1b115a9256598dc20658ede93d36 (exact commit recorded by PR) |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | D08-D10 Pareto design, actual route profiles and worker progress |
+| Current stage | D11-D13 physical impact, industrial interaction and decision exports |
 | Last completed stage | D05-D07 exact fc43f59: 814/814 engineering and five workflows; two non-gating archive timeouts |
 | Engineering status | 180/180 prior industrial, 2/2 archives, sharing measured 54.62% lower peak at 1000x30; 3 adapter regressions corrected, reverify |
 | Validation status | All five workflows green on Stage38; actual Stage37 100k/300k complete v1 byte/SHA parity |
@@ -336,3 +336,7 @@ D07 integration: saved stiffness target is absolute, repeated apply does not mul
 D05-D07 exact fc43f59: 814/814 native, all five workflows, raw Windows two non-gating archive timeouts (static route download and reopened full JSON). Do not claim complete browser reliability. IMP-051 Pareto trade-offs selected 4 Loop/5 Rack axes, separate complete and provisional fronts, missing values excluded, signed baseline deltas, filter. IMP-052 explicit actual route node/guide/group profile input (CSV), native routeEditPatch and rackPhysicalEditor owner mapping, physical kernel study, unchanged baseline, actual source IDs, no topology reconstruction. Physical proposals remain unassessed pending affected fitting/case association review, available to apply with warning; undo exact route snapshot only if no intervening edit. IMP-053 live candidate count, worker per-candidate completed messages throttled 250ms, existing cancel by worker termination, stale messages discarded. Five targeted native falsifiers authored; exact native/browser pending. Existing full heterogeneous 2/5/10 solve not executed in this batch; prior coupled actual 2/5/10 preserved. No merge or new solver. SELF_REVIEW.
 
 D08-D10 integration: physical source/node selector with search and explicit profile-row builder reuses authored geometry, no source changes until application. Heterogeneous actual native 2/5/10 line benchmark authored (one bay each, 17 actual frame solves for selected profile plus baseline/native comparison, 1/10/45 pair coverage per profile, exact H/W/guide stations). Browser exercises worker study and candidate-count preview at existing widths. Execution pending; prior raw archive timeouts retained.
+
+
+## D11-D13 production batch
+Prior ea05f8e 820/820 native, all five workflows; actual heterogeneous 2/5/10 solved, 17 frames, 56 clearance pairs all EXCEEDS. Two repeated raw Windows archive timeouts. IMP-054 affected actual node/member/arc/owner and resolved case reference audit, no inferred reassociation. IMP-055 lazy combination generation and latest actual candidate summary in progress. ISS-050 export uses displayed record snapshot, attached anchor; ISS-051 cooperative expanded JSON Blob and prepared download link, cancel. Archive hypotheses not yet proven by browser. IMP-056 all-candidate comparison CSV/JSON source revision, plan, units and signed deltas; decision JSON and actual recorded assessment basis. Five falsifiers authored; native/Windows pending. No merge. SELF_REVIEW.

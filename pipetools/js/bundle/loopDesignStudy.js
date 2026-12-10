@@ -64,7 +64,7 @@ export function evaluateLoopDesign(state,entry,plan){
 }
 export function solveLoopDesignStudy(state,plan,progress){
  const baseline=evaluateLoopDesign(state,{id:'BASE',patch:{...Object.fromEntries(designFields.map(k=>[k,state.loop[k]])),shape:state.loop.shape??'U',model:'FRAME_GEOMETRY'}},plan);
- const rows=[];for(const entry of enumerateLoopDesigns(plan)){rows.push(evaluateLoopDesign(state,entry,plan));progress?.({done:rows.length,total:plan.count});}const rank={WITHIN_SCREEN:0,UNASSESSED:1,EXCEEDS:2,INVALID:3};
+ const rows=[];for(const entry of enumerateLoopDesigns(plan)){rows.push(evaluateLoopDesign(state,entry,plan));progress?.({done:rows.length,total:plan.count},rows.at(-1));}const rank={WITHIN_SCREEN:0,UNASSESSED:1,EXCEEDS:2,INVALID:3};
  rows.sort((a,b)=>rank[a.status]-rank[b.status]||(finite(a.metrics[plan.objective])?a.metrics[plan.objective]:Infinity)-(finite(b.metrics[plan.objective])?b.metrics[plan.objective]:Infinity)||Number(a.id.slice(1))-Number(b.id.slice(1)));
  const tradeoffs=designTradeoffs(rows,baseline,plan.axes??[plan.objective]);
  return {baseline,rows,tradeoffs,objective:plan.objective,count:rows.length,recommendedId:rows.find(r=>r.status==='WITHIN_SCREEN')?.id??null,coverage:Object.fromEntries(Object.keys(rank).map(s=>[s,rows.filter(r=>r.status===s).length]))};

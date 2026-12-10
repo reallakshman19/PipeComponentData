@@ -36,3 +36,9 @@ export async function saveLargeJson(name,value){
  const handle=await globalThis.showSaveFilePicker({suggestedName:name,types:[{description:'JSON calculation record',accept:{'application/json':['.json']}}]});
  await writeResultChunks(await handle.createWritable(),jsonChunks(value));return true;
 }
+
+export async function cooperativeResultBlob(chunks,type,{signal,onProgress,yieldMs=16}={}){
+ const parts=[];let bytes=0,last=performance.now();
+ for(const chunk of chunks){if(signal?.aborted)throw signal.reason??new DOMException('Cancelled','AbortError');const part=new Blob([chunk]);parts.push(part);bytes+=part.size;if(performance.now()-last>=yieldMs){onProgress?.(bytes);await new Promise(resolve=>setTimeout(resolve,0));last=performance.now();}}
+ if(signal?.aborted)throw signal.reason??new DOMException('Cancelled','AbortError');onProgress?.(bytes);return new Blob(parts,{type});
+}

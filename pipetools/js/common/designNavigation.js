@@ -1,3 +1,4 @@
+import {bindDecisionExports} from './designDecision.js';
 import {selectBundleLinkedSource} from '../bundle/bundleSourceSelection.js';
 import {switchRouteSource} from '../network3d/geometryEditor.js';
 import {renderDesignProposals,bindDesignProposals} from './designProposalView.js';
@@ -22,7 +23,7 @@ export function navigateDesignSource(state,actions,target,lineId,caseId){
 }
 export function bindDesignNavigation(host,state,actions){
  host.querySelectorAll('[data-design-navigation]').forEach(root=>root.querySelectorAll('[data-design-go]').forEach(el=>el.addEventListener('click',()=>{if(!navigateDesignSource(state,actions,el.dataset.designGo,root.querySelector('[data-design-line]').value,root.querySelector('[data-design-case]').value))root.querySelector('[data-design-nav-status]').textContent='Select an available source line first.';})));
- bindDesignProposals(host,state,actions);
+ bindDesignProposals(host,state,actions);bindDecisionExports(host);
  host.querySelectorAll('[data-decision-focus]').forEach(el=>el.addEventListener('click',()=>{
   const {decisionFocus:kind,decisionId:id,decisionLine:lineId,decisionCase:caseId}=el.dataset;
   if(kind.startsWith('loop-')){const t=host.querySelector(kind==='loop-member'?'[data-loop-field="h"]':'[data-loop-field="guideLeft"]');t?.scrollIntoView({block:'center'});t?.focus();return;}

@@ -1,3 +1,4 @@
+import {designRevision} from '../common/designProposals.js';
 import {tradeoffControls,studyRows,tradeoffSummary,studyProgress,bindTradeoffControls} from '../common/designTradeoffView.js';
 import {saveDesignProposal} from '../common/designProposalView.js';
 import {undoLoopFields} from '../common/designProposals.js';
@@ -43,7 +44,7 @@ export function renderLoopStudy(b,study){
 export function bindLoopStudy(host,owner,b,study,actions){
  const root=host.querySelector('[data-loop-study]');if(!root)return;
  const {c,run,sourceKey}=study,render=()=>actions.rerender?.(true);
- bindTradeoffControls(root,c.draft,()=>prepareLoopDesign(b,c.draft),render);
+ const units=unitLabels(b.units);bindTradeoffControls(root,c.draft,()=>prepareLoopDesign(b,c.draft),render,run?.result,{kind:'loop',sourceRevision:designRevision('loop',b),units:{length:units.lenLg,stress:units.stress,anchor:units.force,depth:units.lenLg},plan:c.request?.plan});
  root.querySelectorAll('[data-loop-study-field]').forEach(el=>el.addEventListener(el.tagName==='INPUT'&&el.type!=='checkbox'?'input':'change',()=>{c.draft[el.dataset.loopStudyField]=el.type==='checkbox'?el.checked:el.value;if(el.dataset.loopStudyField==='pageSize'){c.page=0;render();}}));
  root.querySelector('[data-loop-study-run]').addEventListener('click',()=>{try{const plan=prepareLoopDesign(b,c.draft);releaseWorkspace(owner,name);c.request={plan,sourceKey,mode:c.draft.executionMode};c.page=0;c.selected=null;c.message='Requested '+plan.count+' designs.';}catch(e){c.message=e.message;releaseWorkspace(owner,name);c.request=null;}render();});
  root.querySelector('[data-loop-study-cancel]').addEventListener('click',()=>{releaseLoopStudy(owner);c.message='Study cleared; engineering inputs unchanged.';render();});

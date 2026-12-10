@@ -14,10 +14,10 @@ export function lineAlternatives(project,drafts={},mode='profiles'){
   if(!(project.lines??[]).some(l=>l.id===id&&!l.physicalRoute))throw Error(id+': schematic line unavailable.');
   const cols=lineAlternativeFields.map(k=>choices(d[k],k));let options=[{}];
   if(mode==='profiles'){const n=Math.max(...cols.map(c=>c.length));if(cols.some(c=>c.length!==1&&c.length!==n))throw Error(id+': aligned profile lists need one or equal counts.');options=Array.from({length:n},(_,i)=>Object.assign({},...cols.map(c=>c[c.length===1?0:i])));}
-  else for(const c of cols)options=options.flatMap(a=>c.map(b=>({...a,...b})));
-  return {id,options};
+  else return {id,columns:cols,count:cols.reduce((n,c)=>n*c.length,1)};
+  return {id,options,count:options.length};
  });
- const count=mode==='profiles'?Math.max(1,...lists.map(l=>l.options.length)):lists.reduce((n,l)=>n*l.options.length,1);
+ const count=mode==='profiles'?Math.max(1,...lists.map(l=>l.options.length)):lists.reduce((n,l)=>n*l.count,1);
  if(!Number.isSafeInteger(count))throw Error('Use aligned profiles for this alternative count.');
  if(mode==='profiles'&&lists.some(l=>l.options.length!==1&&l.options.length!==count))throw Error('Line profiles must have one or the same number of entries.');
  return {lists,count,mode};
@@ -25,7 +25,8 @@ export function lineAlternatives(project,drafts={},mode='profiles'){
 export function* individualPatches(plan){
  const lists=plan?.lists??[];
  if(plan?.mode!=='combinations'){for(let i=0;i<(plan?.count??1);i++)yield Object.fromEntries(lists.map(l=>[l.id,l.options[l.options.length===1?0:i]]));return;}
- function* walk(i,p){if(i===lists.length){yield p;return;}const l=lists[i];for(const v of l.options)yield* walk(i+1,{...p,[l.id]:v});}yield* walk(0,{});
+ function* options(cols,i,p){if(i===cols.length){yield p;return;}for(const v of cols[i])yield* options(cols,i+1,{...p,...v});}
+ function* walk(i,p){if(i===lists.length){yield p;return;}const l=lists[i];for(const v of options(l.columns,0,{}))yield* walk(i+1,{...p,[l.id]:v});}yield* walk(0,{});
 }
 export function rackLinePatches(patch){
  const common=Object.fromEntries([['H_ft',patch.height],['W_ft',patch.width]].filter(([,v])=>v!=null)),out=new Map();
