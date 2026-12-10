@@ -52,6 +52,8 @@ test('Chromium: basic navigation, advanced re-enable and hidden restored project
   const simpleCase=await author('[data-simp-code-spec]','#simp_btn_run','SUS');
   await click('[data-bundle-nav="loop"]');await until('document.querySelector("[data-loop-code-spec]")?.value==="{"','loop authored text retained');
   const loopCase=await author('[data-loop-code-spec]','#loop_btn_run','LOOP-SUS');
+  for(const shape of ['L','Z','U']){await change('[data-loop-field="shape"]',shape);await until('document.querySelector(\'[data-loop-field="shape"]\')?.value==='+JSON.stringify(shape),'loop shape');await until('document.body.innerText.includes('+JSON.stringify(shape+' · NOMINAL_')+')','physical '+shape+' result');}
+  await change('[data-loop-field="model"]','LEGACY_WORKBOOK');await change('[data-loop-field="h"]','0');await until('document.body.innerText.includes("Collapsed legacy loop is not applicable")','straight fallback');await until('document.body.innerText.includes("STRAIGHT · NOMINAL_")','straight physical output');await change('[data-loop-field="model"]','FRAME_GEOMETRY');console.log('EMP_R1_UI PASS L/Z/U and legacy straight fallback');
   await click('[data-bundle-nav="rack"]');await until('document.querySelector('+JSON.stringify(lineSelector)+')?.value==="{"','bundle authored text retained');
   const otherLines=await evaluate('Array.from(document.querySelectorAll("[data-rack-code-spec]")).filter(e=>e.getAttribute("data-rack-code-spec")!=='+JSON.stringify(lineSpec)+').map(e=>[e.getAttribute("data-rack-code-spec"),e.value])');
   const rackCase=await author(lineSelector,'#rack_btn_run','RACK-SUS');

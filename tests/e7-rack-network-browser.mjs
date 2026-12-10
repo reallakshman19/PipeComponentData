@@ -26,8 +26,16 @@ try{
  await page.locator('#n3d-solver').selectOption('piping-load-cases');await page.locator('[data-network-rack-panel] [data-rack-shared-results]').waitFor({state:'visible'});const second=await exported('E7-R3-rack-reference-view.json');assert.deepEqual(second.rows,first.rows);assert.equal(second.methodId,first.methodId);
  await page.locator('[data-network-rack-clear]').click();await page.locator('[data-rack-shared-results]').waitFor({state:'detached'});assert.equal(await page.locator('[data-rack-shared-export]').count(),0);
  await page.locator('#n3d-execution').selectOption('worker');await page.locator('[data-network-rack-calculate]').click();await page.locator('[data-rack-shared-results]').waitFor({state:'visible',timeout:60000});const third=await exported('E7-R3-rack-worker.json');assert.deepEqual(third.rows,first.rows);
- await page.locator('#n3d-source').selectOption('orthogonal3d');await page.locator('[data-network-rack-panel]').waitFor({state:'detached'});
- await page.locator('#n3d-source').selectOption('sectionLine');await page.locator('[data-network-rack-panel]').waitFor();assert.equal(await page.locator('[data-rack-shared-results]').count(),0);
+ const sourceTrace=async()=>page.evaluate(()=>({source:document.querySelector('#n3d-source')?.value,solver:document.querySelector('#n3d-solver')?.value,rackMode:document.querySelector('#n3d-rack-input-mode')?.value,tabs:[...document.querySelectorAll('[data-flex-tab]')].map(x=>[x.dataset.flexTab,x.className]),panel:!!document.querySelector('[data-network-rack-panel]'),results:!!document.querySelector('[data-rack-shared-results]')}));
+ for(const width of [1440,412]){
+  await page.setViewportSize({width,height:915});
+  for(let i=0;i<10;i++){
+   try{await page.locator('#n3d-source').selectOption('orthogonal3d');await page.locator('[data-network-rack-panel]').waitFor({state:'detached'});
+    await page.locator('#n3d-source').selectOption('sectionLine');await page.locator('[data-network-rack-panel]').waitFor();assert.equal(await page.locator('[data-rack-shared-results]').count(),0);}
+   catch(e){console.error('EMP_E7_SOURCE_RETURN_FAIL',width,i,JSON.stringify(await sourceTrace()),JSON.stringify(errors));throw e;}
+  }
+ }
+ await page.setViewportSize({width:1440,height:1000});console.log('EMP_E7_SOURCE_RETURN PASS 20 desktop/mobile cycles');
  await page.locator('#n3d-solver').selectOption('physical-flexibility-cases');await page.locator('[data-flex-tab="Results"]').click();await page.locator('[data-network-rack-calculate]').click();await page.locator('#network-rack-svg').waitFor({state:'visible',timeout:60000});
  const controls=page.locator('[data-rack-owner-controls]');await controls.locator('summary').click();assert.equal(await controls.locator('[data-rack-static-method]').inputValue(),'physical-flexibility-cases');
  await controls.locator('[data-rack-case-add]').click();await page.locator('[data-rack-shared-results]').waitFor({state:'detached'});assert.equal(await page.locator('[data-rack-shared-export]').count(),0);assert.equal(await page.locator('[data-rack-owner-controls] [data-rack-case-row]').count(),3);

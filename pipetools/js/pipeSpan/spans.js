@@ -57,3 +57,14 @@ export function leastAllowableSpanM(cases, indentation) {
 export function governingSpanM(cases, indentation, method = 'CONTINUOUS') {
   return Math.min(indentation, selectedMethodSpanM(cases, method));
 }
+
+ // Source scope, not a new code check. Coefficients are fixed equation definitions.
+export const SPAN_METHOD_BASIS=Object.freeze({
+ simply:{basis:'CLASSICAL_UDL',applicability:'Prismatic simply supported beam; uniform load, small deflection.',deflection:76.8,stress:160},
+ continuous:{basis:'CLASSICAL_TWO_EQUAL_SPANS_UDL',applicability:'Two equal continuous spans, simple outer supports, equal uniform load; not arbitrary multispan.',deflection:184.63396370639438,stress:160},
+ civilContinuous:{basis:'LEGACY_APPROXIMATION',applicability:'192 approximation; original source not supplied.',deflection:192,stress:160},
+ fixed:{basis:'CLASSICAL_UDL',applicability:'Prismatic fixed-fixed beam; uniform load and fully fixed rotations.',deflection:384,stress:240},
+ kellog:{basis:'LEGACY_CORRELATION',applicability:'Kellogg-labeled coefficient; original source and domain not supplied.',deflection:100,stress:200},
+ average:{basis:'LEGACY_CORRELATION',applicability:'Interpolated screening coefficient, not a physical restraint model.',deflection:128,stress:200},
+ indentation:{basis:'LEGACY_CORRELATION',applicability:'Local bearing correlation; source, contact shape and allowable applicability not independently established.'}
+});

@@ -67,3 +67,24 @@ test('EMP R3 actual named direct-stiffness cases reuse only identical assembled 
  assert.equal(hot.N.frame.results.solverStatistics.caseFactorReuse.factorReuses,1);
  assert.equal(hot.E.frame.results.solverStatistics.caseFactorReuse.matrixReused,false);
 });
+
+test('EMP R1 actual L/Z/U authoring routes preserve developed arcs, guide axes and free expansion',()=>{
+ for(const shape of ['L','Z','U'])for(const pattern of [0,1,2]){
+  const input={...base,shape,guideLeftFt:pattern?10:null,guideRightFt:pattern===2?5:null};
+  const r=buildLoopRoute(input),n={L:1,Z:2,U:4}[shape];assert.equal(r.elbowCount,n);
+  near(r.centerlineLengthFt,100+(shape==='U'?30:15)-n*(2-Math.PI/2));
+  if(pattern===2)assert.equal(r.nodeOverrides.GR.restraint.y,shape!=='L');
+  for(const method of ['physical-flexibility-cases','piping-load-cases']){
+   const a=evaluateLoopGeometry({...input,staticAnalysisMethod:method}),b=evaluateLoopGeometry({...input,staticAnalysisMethod:method,expansionInPer100ft:-1.5});assert.ok(Number.isFinite(a.stressPsi),JSON.stringify(a.warnings));near(a.stressPsi,b.stressPsi,1e-3);for(const q of a.anchorReactions){const opposite=b.anchorReactions.find(x=>x.nodeId===q.nodeId);q.reaction.forEach((v,i)=>near(v,-opposite.reaction[i],1e-3));}
+  }
+ }
+ for(const shape of ['L','Z','U']){const a=evaluateLoopGeometry({...base,shape,endRestraint:'FREE'});near(a.endDisplacementMm[0],38.1,.002);near(a.endDisplacementMm[1],shape==='U'?0:5.715,.002);}
+});
+import {SPAN_METHOD_BASIS,spanCases} from '../pipetools/js/pipeSpan/spans.js';
+test('EMP R1 six coefficient families trace classical exact equal-span and legacy applicability',()=>{
+ let lo=0,hi=.5;for(let i=0;i<60;i++){const x=(lo+hi)/2;if(3*x*x/16-x*x*x/6-1/48>0)hi=x;else lo=x;}
+ const x=(lo+hi)/2,coefficient=1/Math.abs(x*x*x/16-x**4/24-x/48);near(SPAN_METHOD_BASIS.continuous.deflection,coefficient);
+ const constants={youngsModulusNmm2:200000,allowableDeflectionMm:10,allowableStressNmm2:100},row={odMm:100,thicknessMm:5},w=100,mi=Math.PI*(100**4-90**4)/64/10000,r=spanCases(row,w,constants,mi);
+ for(const [key,b] of Object.entries(SPAN_METHOD_BASIS).filter(([k])=>k!=='indentation')){near(r[key+'DeflectionM']**4,b.deflection*constants.youngsModulusNmm2*mi*10/(w*100000));near(r[key+'StressM']**2,b.stress*100*mi/(100*w));}
+ assert.equal(SPAN_METHOD_BASIS.indentation.basis,'LEGACY_CORRELATION');
+});
