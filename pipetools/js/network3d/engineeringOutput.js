@@ -66,7 +66,7 @@ export function bindEngineeringOutput(host,getDetails,actions){
   if(delivery.value==='file'&&await saveLargeJson('piping-calculation-reopened.json',record)){compactStatus.textContent='Expanded JSON saved.';return;}
   const blob=await cooperativeResultBlob(jsonChunks(record),'application/json',{signal:controller.signal,onProgress:bytes=>{if(!panel.isConnected)controller.abort();else compactStatus.textContent='Prepared '+Math.round(bytes/1048576)+' MiB…';}});
   if(controller.signal.aborted||exportController!==controller||!panel.isConnected)return;
-  preparedUrl=URL.createObjectURL(blob);prepared.href=preparedUrl;prepared.hidden=false;compactStatus.textContent='Expanded JSON ready. If download does not start, use prepared link.';prepared.click();
+  preparedUrl=URL.createObjectURL(blob);const url=preparedUrl,observer=new MutationObserver(()=>{if(!panel.isConnected||preparedUrl!==url){URL.revokeObjectURL(url);observer.disconnect();}});observer.observe(document.body,{childList:true,subtree:true});prepared.href=url;prepared.hidden=false;compactStatus.textContent='Expanded JSON ready. If download does not start, use prepared link.';prepared.click();
  }catch(e){if(exportController===controller)compactStatus.textContent=e.name==='AbortError'?'Export cancelled.':e.message;}finally{if(exportController===controller){exportController=null;expand.disabled=false;cancel.hidden=true;}}});
  }if(panel&&initial.details){panel.dataset.recordWorkspace=initial.details.workspace;panel.dataset.recordSource=String(initial.details.sourceId??'');panel.dataset.recordRevision=String(initial.details.projectRevision??'');}
  const status=host.querySelector('[data-engineering-history]');

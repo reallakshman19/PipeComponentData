@@ -8,7 +8,7 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | D11-D13 successor, parent ea05f8eb601d1b115a9256598dc20658ede93d36 (exact commit recorded by PR) |
+| Current HEAD | D11-D13 source-impact integration successor, parent 2683323879b4795a906806af62d4ab7ccde02cc4 (exact commit recorded by PR) |
 | PR status | OPEN / DRAFT, unmerged |
 | Current stage | D11-D13 physical impact, industrial interaction and decision exports |
 | Last completed stage | D05-D07 exact fc43f59: 814/814 engineering and five workflows; two non-gating archive timeouts |
@@ -340,3 +340,5 @@ D08-D10 integration: physical source/node selector with search and explicit prof
 
 ## D11-D13 production batch
 Prior ea05f8e 820/820 native, all five workflows; actual heterogeneous 2/5/10 solved, 17 frames, 56 clearance pairs all EXCEEDS. Two repeated raw Windows archive timeouts. IMP-054 affected actual node/member/arc/owner and resolved case reference audit, no inferred reassociation. IMP-055 lazy combination generation and latest actual candidate summary in progress. ISS-050 export uses displayed record snapshot, attached anchor; ISS-051 cooperative expanded JSON Blob and prepared download link, cancel. Archive hypotheses not yet proven by browser. IMP-056 all-candidate comparison CSV/JSON source revision, plan, units and signed deltas; decision JSON and actual recorded assessment basis. Five falsifiers authored; native/Windows pending. No merge. SELF_REVIEW.
+
+D11 integration: inspect resolved case references before and after the canonical edit, distinguish retained/prior-only/new references, do not silently lose source ownership. Three existing industrial topology families process/rack/closed loop exercised by new native test; exact execution pending. Prepared archive URL released when panel detaches. No independent certification claim.
