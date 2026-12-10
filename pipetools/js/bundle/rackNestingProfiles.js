@@ -21,9 +21,9 @@ export function buildNestingProfiles(project,assets,margins,clearanceLimit){
  return margins.map(extra=>{
   const individual={},notes=[...issues];
   for(const group of groups.values()){
-   // Order from inner (furthest in loop direction) to outer. Every outer
+   // Order from inner (away from loop direction) to outer. Every outer
    // side-leg clears the previous side-leg, and the apex encloses its neighbor.
-   const sorted=group.slice().sort((a,b)=>b.dir*b.base-a.dir*a.base||a.id.localeCompare(b.id));
+   const sorted=group.slice().sort((a,b)=>a.dir*a.base-b.dir*b.base||a.id.localeCompare(b.id));
    let prior=null;
    for(const line of sorted){
     let h=line.h,w=line.w;
