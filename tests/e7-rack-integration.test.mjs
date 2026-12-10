@@ -135,3 +135,13 @@ test('EMP R2 explicit structural cross stiffness redistributes reactions between
   assert.throws(()=>parseRackCoupling([{...definitions[0],crossStiffness:[{groupId:'H',axis:'x',stiffnessNPerMm:4000}]},definitions[1]]),/positive semidefinite/);
  }
 });
+
+test('EMP R2 cross-port stiffness across six bundle configurations and both kernels',()=>{
+ for(const method of ['physical-flexibility-cases','piping-load-cases'])for(const n of [2,5,10])for(const sign of [-1,1]){
+  const {specs,expected}=couplingSpec(n,method,sign),a=[],b=[];
+  for(const [i,p] of expected.entries()){const group=i%2?'H':'G';specs[p.id].geometry.nodes[1].meta.rackGroup=group;(i%2?b:a).push(p);}
+  const sum=(list,fn)=>list.reduce((s,p)=>s+fn(p),0),ka=sum(a,p=>p.k)+2000,kb=sum(b,p=>p.k)+3000,c=-1000,fa=sum(a,p=>p.k*p.delta),fb=sum(b,p=>p.k*p.delta),det=ka*kb-c*c;
+  const definitions=[{groupId:'G',axis:'x',stiffnessNPerMm:2000,crossStiffness:[{groupId:'H',axis:'x',stiffnessNPerMm:c}]},{groupId:'H',axis:'x',stiffnessNPerMm:3000}];
+  const out=solveRackCompatibility(specs,'BASE',definitions);near(out.record.rows[0].displacementMm,(kb*fa-c*fb)/det);near(out.record.rows[1].displacementMm,(ka*fb-c*fa)/det);for(const r of out.record.rows)near(r.residualN,0);
+ }
+});

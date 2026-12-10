@@ -53,7 +53,7 @@ import {solvePipingLoadCasesKernel as empSolveCases} from '../src/engine/frame/l
 test('EMP R3 actual named direct-stiffness cases reuse only identical assembled stiffness',()=>{
  const geometry={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:1000,y:0,z:0,restraint:'FREE'}],segments:[{id:'M',type:'PIPE',startNodeId:'A',endNodeId:'B',diameter:100,thickness:5,material:'Explicit'}]};
  const base={linearSolver:'sparse',modulusMPa:200000,shearModulusMPa:80000,poisson:.25,densityKgM3:7850,fluidDensityKgM3:0,insulationMm:0,accelerationMmS2:[0,0,0],thermalEnabled:false,pressureMPa:0,pressureAxialBasis:'ALREADY_IN_FRAME'};
- const cases=[{id:'P',settings:{nodeOverrides:{B:{loads:{fx:1000}}}}},{id:'N',settings:{nodeOverrides:{B:{loads:{fx:-2000}}}}},{id:'E',settings:{modulusMPa:100000,shearModulusMPa:40000,nodeOverrides:{B:{loads:{fx:1000}}}}}];
+ const cases=[{id:'P',settings:{nodeOverrides:{B:{loads:{x:1000}}}}},{id:'N',settings:{nodeOverrides:{B:{loads:{x:-2000}}}}},{id:'E',settings:{modulusMPa:100000,shearModulusMPa:40000,nodeOverrides:{B:{loads:{x:1000}}}}}];
  const run=cache=>empSolveCases({geometry,baseSettings:{...base,factorCacheSize:cache},cases}).results.cases;
  const hot=run(1),cold=run(0);
  for(const id of ['P','N','E']){
@@ -62,6 +62,7 @@ test('EMP R3 actual named direct-stiffness cases reuse only identical assembled 
   assert.deepEqual(a.nodeResults.B.displacement,b.nodeResults.B.displacement);
   assert.deepEqual(a.nodeResults.A.reaction,b.nodeResults.A.reaction);
  }
+ near(hot.P.frame.results.nodeResults.A.reaction[0],-1000);near(hot.N.frame.results.nodeResults.A.reaction[0],2000);near(hot.P.frame.results.nodeResults.B.displacement[0],1000*1000/(200000*Math.PI*5*95));
  assert.equal(hot.P.frame.results.solverStatistics.caseFactorReuse.matrixReused,false);
  assert.equal(hot.N.frame.results.solverStatistics.caseFactorReuse.matrixReused,true);
  assert.equal(hot.N.frame.results.solverStatistics.caseFactorReuse.factorReuses,1);
@@ -87,4 +88,16 @@ test('EMP R1 six coefficient families trace classical exact equal-span and legac
  const constants={youngsModulusNmm2:200000,allowableDeflectionMm:10,allowableStressNmm2:100},row={odMm:100,thicknessMm:5},w=100,mi=Math.PI*(100**4-90**4)/64/10000,r=spanCases(row,w,constants,mi);
  for(const [key,b] of Object.entries(SPAN_METHOD_BASIS).filter(([k])=>k!=='indentation')){near(r[key+'DeflectionM']**4,b.deflection*constants.youngsModulusNmm2*mi*10/(w*100000));near(r[key+'StressM']**2,b.stress*100*mi/(100*w));}
  assert.equal(SPAN_METHOD_BASIS.indentation.basis,'LEGACY_CORRELATION');
+});
+
+test('EMP R3 physical complementary flexibility factor reuse under nonzero signed loads',()=>{
+ const geometry={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:500,y:0,z:0,restraint:'FREE'},{id:'C',x:1000,y:0,z:0,restraint:'ANCHOR'}],segments:['A','B'].map((id,i)=>({id:'M'+i,type:'PIPE',startNodeId:id,endNodeId:['B','C'][i],diameter:100,thickness:5,material:'Explicit'}))};
+ const baseSettings={staticAnalysisMethod:'physical-flexibility-cases',modulusMPa:200000,shearModulusMPa:80000,poisson:.25,densityKgM3:7850,fluidDensityKgM3:0,insulationMm:0,accelerationMmS2:[0,0,0],thermalEnabled:false,pressureMPa:0,pressureAxialBasis:'ALREADY_IN_FRAME'};
+ const cases=[{id:'P',settings:{nodeOverrides:{B:{loads:{x:1000}}}}},{id:'N',settings:{nodeOverrides:{B:{loads:{x:-2000}}}}},{id:'E',settings:{modulusMPa:100000,shearModulusMPa:40000,nodeOverrides:{B:{loads:{x:1000}}}}}];
+ const run=cache=>solveCommonCases({geometry,baseSettings:{...baseSettings,factorCacheSize:cache},cases}).results.cases;
+ const hot=run(1),cold=run(0);
+ for(const id of ['P','N','E']){assert.ok(hot[id].frame.results.nodeResults,JSON.stringify(hot[id].warnings));for(const node of ['A','B','C']){const a=hot[id].frame.results.nodeResults[node],b=cold[id].frame.results.nodeResults[node];a.reaction.forEach((v,i)=>near(v,b.reaction[i]));a.displacement.forEach((v,i)=>near(v,b.displacement[i]));}}
+ near(hot.P.frame.results.nodeResults.A.reaction[0],-500);near(hot.N.frame.results.nodeResults.A.reaction[0],1000);
+ near(hot.P.frame.results.nodeResults.B.displacement[0],1000*500/(2*200000*Math.PI*5*95));
+ assert.equal(hot.N.frame.results.diagnostics.caseFactorReuse.factorReuses,1);assert.equal(hot.E.frame.results.diagnostics.caseFactorReuse.matrixReused,false);
 });

@@ -61,6 +61,7 @@ jobs:
         run: |
           node --test --test-name-pattern="N09 loop-heavy scale" tests/physical-general-sparse.test.mjs
           node tests/r03-sparse-rhs-benchmark.mjs
+          node --expose-gc tests/emp-curved-case-benchmark.mjs
 
   browser-pipe-span:
     name: Pipe Span Chromium engineering interaction

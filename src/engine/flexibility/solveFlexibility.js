@@ -127,7 +127,7 @@ function complementary(c,part,basis,gradientOnly=false){
  return {H,g};
 }
 
-export function solveFlexibility(project,options={}){
+export function solveFlexibility(project,options={},caseSession){
  const methodId="PHYSICAL_FORCE_FLEXIBILITY_3D",warnings=[];
  const unavailable=(message,extra={})=>({methodId,status:"UNDEFINED",warnings:[...warnings,message],results:null,...extra});
  try{
@@ -135,7 +135,7 @@ export function solveFlexibility(project,options={}){
   if(!Number.isFinite(tol)||tol<=0||tol>=1)throw Error("Invalid relative tolerance");
   const c=compileProject(project,tol);
   const released=c.members.some(e=>Array.isArray(e.m.junction?.wrenchBasis));
-  if(!released&&options.algorithm!=='DENSE_FORCE_METHOD'){const tree=solveRootedForest(c,tol);if(tree)return tree;return solveAnchoredRedundants(c,tol);}
+  if(!released&&options.algorithm!=='DENSE_FORCE_METHOD'){const tree=solveRootedForest(c,tol);if(tree)return tree;return solveAnchoredRedundants(c,tol,caseSession,options.factorCacheSize!==0);}
   const useSparseRelease=released&&options.algorithm!=='DENSE_FORCE_METHOD';
   const sparse=useSparseRelease?sparseReleasedEquilibrium(c,tol):null;
   const dense=useSparseRelease?null:equilibrium(c),B=dense?.B,d=dense?.d;

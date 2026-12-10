@@ -6,7 +6,7 @@ import {oppositeEnd} from './rootedForest.js';
 import {anchoredBasis} from './anchoredBasis.js';
 import {generalBasis} from './generalBasis.js';
 import {sparsePositive} from './sparsePositive.js';
-export function solveAnchoredRedundants(c,tol){
+export function solveAnchoredRedundants(c,tol,caseSession,cacheEnabled=true){
  const b=anchoredBasis(c)??generalBasis(c,tol);
  const {nodes,members,supports,Lref}=c,{k,wm,rm,partW,partR,roots,parent,order,byNode,loads}=b;
  const H=Array.from({length:k},()=>new Map()),g=zeros(k);
@@ -20,7 +20,7 @@ export function solveAnchoredRedundants(c,tol){
   });
  }
  supports.forEach((s,j)=>{const z=[...rm[j]],v=(s.stiffness===undefined?0:partR[j]/s.stiffness)-s.value;for(let a=0;a<z.length;a++){g[z[a][0]]+=z[a][1]*v;if(s.stiffness!==undefined)for(let i=0;i<=a;i++)term(z[a][0],z[i][0],z[a][1]*z[i][1]/s.stiffness);}});
- const f=k?sparsePositive(H,scale(g,-1),tol):{x:[],originalNonzeros:0,factorNonzeros:0,minPivot:null},methodId='PHYSICAL_FORCE_FLEXIBILITY_3D';
+ const f=k?(caseSession?caseSession.solve(H,scale(g,-1),tol,cacheEnabled):sparsePositive(H,scale(g,-1),tol)):{x:[],originalNonzeros:0,factorNonzeros:0,minPivot:null},methodId='PHYSICAL_FORCE_FLEXIBILITY_3D';
  if(!f)return {methodId,status:'UNDEFINED',warnings:['Sparse redundant force system has zero or numerically dependent flexibility.'],results:null};
  const x=f.x,w=partW.map((v,i)=>{for(const [j,z] of wm[i])v=add(v,scale(z,x[j]));return v;}),reactions=partR.map((v,i)=>{for(const [j,z] of rm[i])v+=z*x[j];return v;}),nodeResults=Object.create(null),memberResults=Object.create(null),warnings=[];
  const nr=(i,m)=>({pointMm:nodes[i].xyz,displacement:m.displacement,rotation:m.rotation,reaction:zeros(6)});
@@ -39,5 +39,5 @@ export function solveAnchoredRedundants(c,tol){
  supports.forEach((s,i)=>{const n=nodeResults[s.id],u=s.d<3?n.displacement[s.d]:n.rotation[s.d-3],v=s.value-(s.stiffness===undefined?0:reactions[i]/s.stiffness);compatibility=Math.max(compatibility,Math.abs(u-v)*(s.d<3?1:Lref));});
  for(const a of eq)for(let j=0;j<6;j++)residual=Math.max(residual,Math.abs(a[j])/(j<3?1:Lref));
  if(compatibility>100*tol*referenceMotion||residual>100*tol*loadScale)warnings.push('Sparse force solution residual exceeds numerical target; inspect compatibility and equilibrium.');
- return {methodId,status: warnings.some(v=>v.startsWith('Sparse force solution'))?'PARTIAL':'CALCULATED',warnings,results:{nodeResults,memberResults,diagnostics:{algorithm:b.general?'SPARSE_GENERAL_FORCE_METHOD':'SPARSE_ANCHORED_FORCE_METHOD',rank:6*nodes.length,redundants:k,physicalMembers:members.length,equilibriumResidualScaledN:residual,relativeEquilibriumResidual:residual/loadScale,compatibilityResidualScaledMm:compatibility,relativeTolerance:tol,quadrature:'GAUSS_16',lengthScaleMm:Lref,flexibilityNonzeros:f.originalNonzeros,factorNonzeros:f.factorNonzeros,minScaledPivot:f.minPivot,rootAnchors:b.general?0:roots.length,physicalSupportBasis:b.general?'DISTRIBUTED_SIX_WRENCH_DIRECTIONS':'FULL_ANCHOR'}}};
+ return {methodId,status: warnings.some(v=>v.startsWith('Sparse force solution'))?'PARTIAL':'CALCULATED',warnings,results:{nodeResults,memberResults,diagnostics:{algorithm:b.general?'SPARSE_GENERAL_FORCE_METHOD':'SPARSE_ANCHORED_FORCE_METHOD',rank:6*nodes.length,redundants:k,physicalMembers:members.length,equilibriumResidualScaledN:residual,relativeEquilibriumResidual:residual/loadScale,compatibilityResidualScaledMm:compatibility,relativeTolerance:tol,quadrature:'GAUSS_16',lengthScaleMm:Lref,flexibilityNonzeros:f.originalNonzeros,factorNonzeros:f.factorNonzeros,caseFactorReuse:{matrixReused:f.factorReused===true,factorReuses:f.factorReused===true?1:0},minScaledPivot:f.minPivot,rootAnchors:b.general?0:roots.length,physicalSupportBasis:b.general?'DISTRIBUTED_SIX_WRENCH_DIRECTIONS':'FULL_ANCHOR'}}};
 }

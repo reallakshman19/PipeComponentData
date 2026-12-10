@@ -1,6 +1,7 @@
 // Canonical project adapter. No call to frame assembly or mesh generation.
 import {physicalMassCoverage,summarizeAssessments} from '../frame/resultMeaning.js';
 import {solveFlexibility} from './solveFlexibility.js';
+import {createPositiveCaseSession} from './sparsePositive.js';
 import {physicalPath,physicalSection} from './physicalMember.js';
 import {add,sub,scale,cross,finite} from './vector.js';
 import {resolveSourceMember,applyOwnedMemberMass} from '../project/resolvedSourceMember.js';
@@ -116,9 +117,9 @@ export function compileCanonicalFlexibility(geometry,settings={}){
  if(settings.wind||segments.some(s=>s.meta?.wind))warnings.push('Wind load not compiled by this method; apply explicit nodal loads.');
  return {project:{units:'N-mm-MPa',nodes,members},records,junctions,sourceSegments:segments,warnings:unique(warnings),pressureActions:thrust.records,thermalLoadBasis,missingThermalMembers,appliedAccelerationMmS2:g};
 }
-export function solveCanonicalFlexibility(geometry,settings={}){
+export function solveCanonicalFlexibility(geometry,settings={},caseSession){
  try{
-  const compiled=compileCanonicalFlexibility(geometry,settings),out=solveFlexibility(compiled.project,settings.flexibilityOptions);
+  const compiled=compileCanonicalFlexibility(geometry,settings),out=solveFlexibility(compiled.project,{...settings.flexibilityOptions,factorCacheSize:settings.flexibilityOptions?.factorCacheSize??settings.factorCacheSize},caseSession);
   const warnings=unique([...compiled.warnings,...out.warnings]);
   if(!out.results)return {...out,warnings,results:{inputRecords:compiled.records,physicalProject:compiled.project}};
   for(const m of compiled.project.members){const result=out.results.memberResults[m.id],record=compiled.records[m.id];if(!result||!record)continue;
@@ -140,8 +141,8 @@ export function solveCanonicalFlexibility(geometry,settings={}){
  }catch(e){return {methodId:'PHYSICAL_FORCE_FLEXIBILITY_3D',status:'UNDEFINED',warnings:[e.message],results:{}};}
 }
 export function solveFlexibilityCases({geometry,baseSettings={},cases=[],ranges=[]}={}){
- const definitions=cases.length?cases:[{id:'BASE',settings:baseSettings,settingsBasis:'RESOLVED'}],results=Object.create(null),warnings=[];
- for(const c of definitions){if(!c.id||Object.hasOwn(results,c.id)){warnings.push('Missing or duplicate case ID.');continue;}const effectiveSettings=settingsFor(baseSettings,c),frame=solveCanonicalFlexibility(geometry,effectiveSettings);let members={};try{members=physicalCaseAssessments(frame,geometry.segments??[],effectiveSettings,c);}catch(e){frame.warnings.push('Optional code assessment: '+e.message);frame.status=frame.results?.nodeResults?'PARTIAL':frame.status;}if(frame.results)frame.results.codeAssessments=members;results[c.id]={id:c.id,category:c.category??'OPERATING',status:Object.values(members).some(m=>m.status==='FAILED')?'FAILED':Object.values(members).some(m=>m.status==='PARTIAL')?'PARTIAL':frame.status,effectiveSettings,frame,members,stateScreens:caseStateScreens(frame,geometry,c),warnings:frame.warnings};}
+ const definitions=cases.length?cases:[{id:'BASE',settings:baseSettings,settingsBasis:'RESOLVED'}],results=Object.create(null),warnings=[],caseSession=createPositiveCaseSession();
+ for(const c of definitions){if(!c.id||Object.hasOwn(results,c.id)){warnings.push('Missing or duplicate case ID.');continue;}const effectiveSettings=settingsFor(baseSettings,c),frame=solveCanonicalFlexibility(geometry,effectiveSettings,caseSession);let members={};try{members=physicalCaseAssessments(frame,geometry.segments??[],effectiveSettings,c);}catch(e){frame.warnings.push('Optional code assessment: '+e.message);frame.status=frame.results?.nodeResults?'PARTIAL':frame.status;}if(frame.results)frame.results.codeAssessments=members;results[c.id]={id:c.id,category:c.category??'OPERATING',status:Object.values(members).some(m=>m.status==='FAILED')?'FAILED':Object.values(members).some(m=>m.status==='PARTIAL')?'PARTIAL':frame.status,effectiveSettings,frame,members,stateScreens:caseStateScreens(frame,geometry,c),warnings:frame.warnings};}
  const rangeResults=Object.fromEntries(ranges.filter(c=>c?.id).map(c=>[c.id,physicalRange(c,results,geometry.segments??[],baseSettings)]));
  const byCase=Object.fromEntries(Object.entries(results).map(([id,c])=>[id,c.frame]));
  const assessment=summarizeAssessments(results,rangeResults);
