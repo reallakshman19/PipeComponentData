@@ -175,7 +175,7 @@ function renderSourceSvgPanel(row) {
       kicker.textContent = `${result.sourceCode} · ${result.symbol.family} · ${result.symbol.standard || 'standard pending'} · source row dimensions`;
     } else if (result.status === 'SOURCE_FACT_SHEET') {
       title.textContent = selectedDrawingTitle(row);
-      kicker.textContent = 'Source facts only · original PSV geometry unavailable';
+      kicker.textContent = result.reason;
     } else if (result.status === 'SCHEMATIC_FALLBACK') {
       title.textContent = selectedDrawingTitle(row);
       kicker.textContent = `${result.sourceCode} · Project-default schematic · not manufacturer data`;
