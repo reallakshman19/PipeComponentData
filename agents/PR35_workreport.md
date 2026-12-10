@@ -8,7 +8,7 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | D23-D25 successor, parent 6924240b57465c171b0d9232a9f4f35fa0904a26 (exact commit recorded by PR) |
+| Current HEAD | D23-D25 delivery and disclosure successor, parent 5980c7dd73b64c32d78d6f073b68394f7c8eb4e7 (exact commit recorded by PR) |
 | PR status | OPEN / DRAFT, unmerged |
 | Current stage | D23-D25 coordinated layout, signed thermal reconciliation and objective-specific export |
 | Last completed stage | D05-D07 exact fc43f59: 814/814 engineering and five workflows; two non-gating archive timeouts |
@@ -364,3 +364,5 @@ D20 predecessor 6b85ed79 exact foundation 836/836, three adaptive sizes improved
 
 ## D23-D25 production batch
 D20-D22 exact 6924240b 841/842 native; all five new falsifiers pass. Actual 2/5/10 straight line baseline 101.00965mm to 175mm, all WITHIN_SCREEN at entered 150mm. Extra signed witness failed because BASE is owned by caseSet.lineCalculations, not named aggregate cases; corrected path and proportional signed reaction assertion, actual distinct result pending. IMP-063 explicit coordinated profile references existing bay profile + optional nesting/spacing, ordered bounded transverse first, then nesting uses actual longitudinal center differences for side leg separation. Existing native solver evaluates combined geometry and case/limit coverage. Invalid bounded construction retained as INVALID with reason and no fake metrics. No new solver, no invented dimensions. IMP-064 adaptive seeds exclude unrealized geometry and named governing clearance uses owner margin. ISS-052 comparison CSV used stress member for all axes; now objective-specific governing source, profile name and full JSON refinement/search. Five targeted native tests authored; actual 2/5/10 x3 layouts with 3 cases, impossible bounds, staggered dimensional hand check, export parity. D21 raw Windows still running at initial reconciliation; prior 10k successful 86763ms, support CSV still unresolved. No merge. SELF_REVIEW.
+
+D25 exact 6924240b Windows diagnostics: valid attached support-extrema Blob 1980 bytes yet event timeout; 10k archive PASS 109116ms 144887680/325395140 bytes, -1000N. Proposal owner exercise got through Whole rack/Loop/linked Bundle then Network button detached and registry collapsed during redraw (line57). IMP-065 preserve shared proposal disclosure across redraw; per-workspace/source engineering record disclosures persist across redraw. Explicit extrema save picker and view/copy exact CSV fallback, no claim native picker executed. Browser test verifies actual visible CSV bytes against JSON record and separate actual download, continues with recorded timeout if failed; final diagnostic retains failures. Prior D24 coordinated code and corrected signed witness CI pending. No merge.

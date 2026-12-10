@@ -3,12 +3,13 @@ import {startStaticServer,enableAdvancedWorkspace} from './browserHarness.mjs';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import {supportExtremaCsv} from '../src/engine/frame/supportExtrema.js';
 const work=process.env.PIPE_SPAN_TEST_DIR??path.join(process.cwd(),'.static-route-browser');
 await mkdir(work,{recursive:true});
 const {server,port}=await startStaticServer();
 const base='http://127.0.0.1:'+port+'/pipetools/index.html',report=[],errors=[];
 const browser=await chromium.launch({headless:true});
-const handoffs=[];
+const handoffs=[],extremaDeliveryFailures=[];
 const L=6096,D=114.3,t=6.02,A=Math.PI*(D*D-(D-2*t)**2)/4,mass=A*L*7850e-9,tip='R-B-N1',anchor='R-B-N0';
 // Export convention is pipe-on-support: F and M + r cross F.
 const expected={BASE:[1000,-200,300,40000,-50000-L*300,60000-L*200],OPE:[1000,-200,300-mass*10,40000,-50000-L*300+L/2*mass*10,60000-L*200]};
@@ -21,13 +22,19 @@ const assertRows=(record,workspace,caseId)=>{
  return rows.map(r=>({caseId:r.caseId,nodeId:r.nodeId,forceN:r.forceN,momentNmm:r.momentNmm}));
 };
 async function download(page,selector,name){
- const [d]=await Promise.all([page.waitForEvent('download',{timeout:20000}),page.locator(selector).click()]);const dest=path.join(work,name);await d.saveAs(dest);return readFile(dest,'utf8');
+ const [d]=await Promise.all([page.waitForEvent('download',{timeout:20000}),page.locator(selector).click({timeout:12000})]);const dest=path.join(work,name);await d.saveAs(dest);return readFile(dest,'utf8');
 }
 async function openRecord(page,workspace,sourceId,revision){
  const selector='details[data-n3-section="engineering-record"]'+(workspace?'[data-record-workspace="'+workspace+'"]':'')+(sourceId?'[data-record-source="'+sourceId+'"]':'')+(revision!=null?'[data-record-revision="'+revision+'"]':'');
  const el=page.locator(selector);await el.waitFor({state:'visible',timeout:30000});
  if(!await el.evaluate(n=>n.open))await el.locator('summary').click();
  await el.locator('[data-engineering-export="json"]').waitFor({state:'visible'});return el;
+}
+async function extremaDelivery(page,record,label){
+ const panel=await openRecord(page,record.workspace,record.sourceId,record.projectRevision),link=panel.locator('[data-engineering-export="support-extrema"]');await link.waitFor({state:'visible'});
+ const witness=await link.evaluate(async el=>({href:el.getAttribute('href')?.split(':')[0],bytes:Number(el.dataset.exportBytes),fetchBytes:el.href.startsWith('blob:')?(await (await fetch(el.href)).blob()).size:0,download:el.download,connected:el.isConnected,visible:el.getClientRects().length>0}));assert.ok(witness.visible&&witness.bytes>0&&witness.bytes===witness.fetchBytes&&witness.download);
+ await panel.locator('[data-extrema-text]').click();const text=await panel.locator('[data-extrema-copy-text]').inputValue(),expected=supportExtremaCsv(record.outputs.supportExtrema);assert.equal(text,expected);console.log('D25_EXTREMA_TEXT '+JSON.stringify({label,bytes:Buffer.byteLength(text),exact:true,...witness}));
+ try{const downloaded=await download(page,'[data-engineering-export="support-extrema"]',label+'-extrema.csv');assert.equal(downloaded,expected);console.log('D25_EXTREMA_DOWNLOAD '+JSON.stringify({label,bytes:Buffer.byteLength(downloaded),status:'PASS'}));return downloaded;}catch(e){if(e.name!=='TimeoutError')throw e;extremaDeliveryFailures.push({label,error:e.message});console.error('D25_EXTREMA_DELIVERY_FAILURE '+JSON.stringify({label,error:e.message}));return text;}
 }
 async function handoffAndReview(page,before,label,viewport){
  const beforePanel=await openRecord(page,before.workspace,before.sourceId,before.projectRevision);await beforePanel.locator('[data-engineering-project-handoff]').click();
@@ -71,7 +78,7 @@ try{
     const before=JSON.parse(await download(page,'[data-engineering-export="json"]',label+'.json')),rows=assertRows(before,route.workspace,route.caseId);
     const extremes=before.outputs.supportExtrema.find(g=>g.id===anchor);assert.ok(extremes);near(extremes.axes.Fz.min.value,expected.OPE[2],label+' minimum');near(extremes.axes.Fz.max.value,expected.BASE[2],label+' maximum');
     const massPanel=page.locator('[data-n3-section="mass-schedule"]');if(!await massPanel.evaluate(n=>n.open))await massPanel.locator('summary').click();await massPanel.locator('[data-mass-case]').selectOption('OPE');const massCsv=await download(page,'[data-engineering-export="mass-schedule"]',label+'-mass.csv');assert.match(massCsv,/Developed length mm/);near(before.outputs.massCases.OPE.deltaKg,0,label+' mass audit');near(before.outputs.massCases.OPE.knownMassKg,mass,label+' operating mass');
-    const extLink=page.locator('[data-engineering-export="support-extrema"]');const witness=await extLink.evaluate(async el=>({href:el.getAttribute('href')?.split(':')[0],bytes:Number(el.dataset.exportBytes),fetchBytes:el.href.startsWith('blob:')?(await (await fetch(el.href)).blob()).size:0,download:el.download,connected:el.isConnected}));console.log('D21_EXTREMA_LINK '+JSON.stringify({label,...witness}));assert.ok(witness.bytes>0&&witness.bytes===witness.fetchBytes&&witness.download);const ext=await download(page,'[data-engineering-export="support-extrema"]',label+'-extrema.csv');assert.match(ext,/Simultaneous|Fx N/);
+    const ext=await extremaDelivery(page,before,label);assert.match(ext,/Simultaneous|Fx N/);
     const stations=page.locator('[data-n3-section="station-results"]');if(!await stations.evaluate(n=>n.open))await stations.locator('summary').click();await stations.locator('[data-station-case]').selectOption('OPE');await stations.locator('[data-station-quantity]').selectOption('bendingYNmm');await stations.locator('[data-station-chart] svg').waitFor({state:'visible'});assert.ok(before.outputs.stationCases.OPE.members.length);
     const csv=await download(page,'[data-engineering-export="csv"]',label+'.csv');assert.match(csv,/"BASE","R-B-N0"/);assert.match(csv,/"OPE","R-B-N0"/);
     for(const row of rows){const line=csv.split(/\r?\n/).find(l=>l.startsWith('"'+row.caseId+'","'+anchor+'"'));assert.ok(line);const cells=line.split(',');[...row.forceN,...row.momentNmm].forEach((v,i)=>near(Number(cells[6+i]),v,label+' CSV '+i));}
@@ -104,7 +111,7 @@ try{
    const panel=await openRecord(page,'STANDALONE_SIMPLIFIED'),label='STANDALONE_SIMPLIFIED-'+viewport.width;
    const before=JSON.parse(await download(page,'[data-engineering-export="json"]',label+'.json'));
    const massPanel=page.locator('[data-n3-section="mass-schedule"]');if(!await massPanel.evaluate(n=>n.open))await massPanel.locator('summary').click();const massCsv=await download(page,'[data-engineering-export="mass-schedule"]',label+'-mass.csv');assert.match(massCsv,/"THERMAL"/);near(before.outputs.massCases.THERMAL.deltaKg,0,label+' mass audit');
-   const extrema=await download(page,'[data-engineering-export="support-extrema"]',label+'-extrema.csv');assert.match(extrema,/"THERMAL"/);const stationPanel=page.locator('[data-n3-section="station-results"]');if(!await stationPanel.evaluate(n=>n.open))await stationPanel.locator('summary').click();await stationPanel.locator('[data-station-quantity]').selectOption('axialN');await stationPanel.locator('[data-station-chart] svg').waitFor({state:'visible'});
+   const extrema=await extremaDelivery(page,before,label);assert.match(extrema,/"THERMAL"/);const stationPanel=page.locator('[data-n3-section="station-results"]');if(!await stationPanel.evaluate(n=>n.open))await stationPanel.locator('summary').click();await stationPanel.locator('[data-station-quantity]').selectOption('axialN');await stationPanel.locator('[data-station-chart] svg').waitFor({state:'visible'});
    assert.equal(before.workspace,'STANDALONE_SIMPLIFIED');assert.equal(before.selectedCaseId,'THERMAL');assert.ok(before.geometry.segments.length);assert.ok(before.outputs.reactions.length);
    for(const row of before.outputs.reactions){const reaction=before.result.results.nodeResults[row.nodeId].reaction;[...row.forceN,...row.momentNmm].forEach((v,i)=>near(v,-reaction[i],label+' signed '+i));}
    const csv=await download(page,'[data-engineering-export="csv"]',label+'.csv');assert.match(csv,/"THERMAL"/);
@@ -134,7 +141,7 @@ try{
    console.log('D3 QUOTA RELOAD '+JSON.stringify({viewport:viewport.width,bytes:6*1024*1024,status:'PASS'}));
   }finally{await ctx.close();}
  }
- assert.equal(report.length,8);assert.equal(handoffs.length,8);assert.deepEqual(errors,[]);
+ assert.equal(report.length,8);assert.equal(handoffs.length,8);assert.deepEqual(errors,[]);assert.deepEqual(extremaDeliveryFailures,[],'Browser download failed for listed extrema records; exact visible CSV fallback was checked separately.');
 }finally{
- await writeFile(path.join(work,'static-route-roundtrip.json'),JSON.stringify({report,handoffs,errors},null,2));await browser.close();await new Promise(resolve=>server.close(resolve));
+ await writeFile(path.join(work,'static-route-roundtrip.json'),JSON.stringify({report,handoffs,errors,extremaDeliveryFailures},null,2));await browser.close();await new Promise(resolve=>server.close(resolve));
 }
