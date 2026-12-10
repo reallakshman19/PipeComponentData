@@ -8,17 +8,17 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | 00e3e2d7db8801b2939bd5d9e994682c6933f6da (production/test; this successor report-only) |
+| Current HEAD | fa799f025c216f2fce9220e6af6fd39479fc7188 (production/test; successor report-only) |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | Stage 24–26: C3B/D-V, D2 signed routes, E Span recovery |
-| Last completed stage | Stage 21 C3A-V observed browser replay validated |
-| Engineering status | C3B nominal achieved-state and D shared translational stiffness integrated; both native kernels pass; full family/route matrix outstanding |
-| Validation status | 758/758 engineering, 5/5 static Chromium at 00e3e2d; 36 coupled comparisons; Windows 148973439008 running |
-| Current limitations | No complete ASME compliance, full steel frame or nonlinear support solution; exact-head basic Bundle browser not yet verified; independent reviewer acceptance outstanding |
-| Exact next action | Implement physical station projection, rack case provenance and Span shared section recovery; verify expanded native matrix |
+| Current stage | Stage 24–26 native validated; exact Windows mobile/export replay pending |
+| Last completed stage | Stage 24 original C3B/D desktop author/export/reload observed twice |
+| Engineering status | Source stations and rack endpoint provenance integrated; 20 family states, 20 spatial method cases, 12 Span comparisons pass |
+| Validation status | 761/761 engineering; 382/382 Span; 5/5 static Chromium; 45 timing pairs; 10 independent route checks; 5/5 independent negative controls; Windows 148986194738 running |
+| Current limitations | Sharp-corner linear route benchmark, not curved fitting local code compliance; mobile repeat and full multi-RHS scaling outstanding; route-copy intermittent issue unresolved |
+| Exact next action | Inspect exact fa799f0 Windows mobile export and all workflows; reconcile diagnostic; extend actual curved loop/guide and pressure family coverage; full scale evidence and independent review |
 
 ### Handover in 60 seconds
-Stage 21 exact 5bea675 Windows E7 + rendering passed; 120/120 render records, desktop 1000 Results 282.5→108.5 ms. C3B/D exact code 00e3e2d: 758/758 engineering, 5/5 static Chromium, 36 coupled method/configuration comparisons; all nine new test groups and archived pressure regression pass. Shared owner UI in basic Bundle is implemented; actual Windows 148973439008 in progress. Highest remaining risk: authored shared-support persistence/export and physical component/XYZ breadth. No full ASME claim, no new solver, no merge.
+Stages 24–26 code fa799f0: 761/761 engineering, 382/382 Span, 5/5 static Chromium. C3B-V 20/20 family cases; D2 20/20 method-route comparisons; E 12/12 hand comparisons and 45 paired Span timings. Previous desktop whole-rack authorship/export/reload passed twice; current mobile replay Windows 148986194738 pending. Highest risk: exact mobile integration and non-gating intermittent route-copy (ISS-022), broader curved loop and large RHS performance. No merge. Full independent acceptance not claimed.
 
 ## 1. Mission and Engineering Intent
 Keep routine linear-static piping work accessible and accurate while deferring general 3D/dynamic/nonlinear expansion. No new workspace, engine, architecture revamp, mocks, or qualification gates. Preserve explicit archived methods, data and existing advanced tests. Use warnings and allow save/export. Configurable defaults. Modules <600 lines, target 300.
@@ -44,7 +44,11 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 | R03-C3A-V | P0 | VALIDATED | 21 | Exact observed Windows 120 records, E7 and structured editor replay |
 | R03-C3B initial achieved-state | P0 | VALIDATED | 22 | Five new native groups at 00e3e2d; full family matrix deferred |
 | R03-D initial rack coupling | P0 | VALIDATED | 23 | Four native groups, 36 comparisons; UI actual replay outstanding |
-| R03-C3B/D browser replay | P0 | INVESTIGATING | 24 | Windows 148973439008 running |
+| R03-C3B/D browser replay | P0 | VALIDATED | 24 | Two observed desktop passes; intermittent separate active-project diagnostic retained |
+| R03-C3B-V expanded state matrix | P0 | VALIDATED | 24–26 | 20/20 achieved-state combinations at fa799f0 |
+| R03-D2 spatial compatibility | P0 | VALIDATED | 25–26 | 20/20 production cases, independent 10/10 spatial oracle |
+| R03-E Span common recovery | P0 | VALIDATED | 26 | 12/12 straight Span/common comparisons; 45 timing pairs |
+| R03-D2/E mobile and full scale | P0 | INVESTIGATING | 27 | Windows 148986194738 pending; full scale deferred |
 
 ## 3. Engineering Item Register
 | ID | Type | Severity | Status | Summary | Current PR? |
@@ -79,6 +83,11 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 | IMP-005 | improvement | high | VALIDATED | Condensed shared rack translations; native scope only | Yes |
 | RISK-007 | risk | high | INVESTIGATING | Basic Bundle actual author/export/reload and full five-family/XYZ coverage | Yes |
 | DEC-003 | decision | high | ACCEPTED | Explicit rack owner translational springs; existing solvers; unsupported coupling warns, independent output labeled | Yes |
+| ISS-022 | defect | high | INVESTIGATING | Intermittent route-copy wait A1 on active project; trace added; not universally fixed | Yes |
+| ISS-023 | defect | high | VALIDATED | Achieved state frame child station now projected to developed source member; missing fluid child not silently dropped | Yes |
+| ISS-024 | defect | high | VALIDATED | Mixed coupled/independent range and equipment provenance retained and provisional, no coupled utilization claim | Yes |
+| IMP-006 | improvement | high | VALIDATED | Shared circular section and signed fiber recovery in Span and existing 3D engines | Yes |
+| RISK-008 | risk | medium | INVESTIGATING | New detailed rack export/table size and mobile workflow at scale not yet characterized | Yes |
 
 ## 4. Validation plan
 C1 hidden routes/jobs; C2 matched static methods; C3 persistence and restore; G1 existing UI and save; G2 worker/foreground and advanced regression. No tests executed at Stage 1.
@@ -181,3 +190,10 @@ Next: (1) C3B/D-V exact Windows author/export/reload, desktop/mobile, five famil
 
 ## Stage 24–26 preimplementation — owner authorized next three
 Exact 00e3e2d and report-only 0658837 all five workflows pass. Both Windows logs show R03_D_BASIC_BUNDLE PASS and E7_R3_BROWSER PASS, 120 rendering records; 00e3e2d active-project diagnostic timed out waiting for A1 after route copy, 0658837 repeat did not reproduce. ISS-022 intermittent route-copy lifecycle unresolved; capture observed state, no speculative production fix. Source review: caseStateScreens reports frame child station rather than source developed station and can silently omit missing child mass. Rack ranges/equipment may mix coupled and independent fallback endpoint states without explicit provenance; whole-rack export omits detailed case screens, ranges, equipment. Fix by projection and annotate provisional arithmetic; no editing gates. D2 independent virtual-work 3D path oracle, ten signed routes including L/Z/U, 2 methods, three translations, two lines, signed support reactions. E share circular nominal fiber stress and effective section geometry in Span, preserve specialized beam/axial solver; compare straight physical span with common methods. Timing scope recorded separately from full original 100/1000/10000-member performance matrix. All new tests use actual production functions; no mocks, no merge.
+
+## Stage 24–26 actual implementation and native evidence
+Exact code/test fa799f025c216f2fce9220e6af6fd39479fc7188; preimplementation report 575c577. 16 changed files including report, +165/-16 from 0658837; PR overall 87 files +1838/-254 at inspection, includes tests and report. Prior exact 00e3e2d and 0658837 all five workflows success; raw Windows logs 148973439008 and 148974752123 both E7_R3_BROWSER and R03_D_BASIC_BUNDLE PASS; earlier 148973439008 active-project diagnostic A1 timeout at route copy, repeat did not reproduce. Added source/method/route nodes/body/page-error trace without removing assertions. ISS-022 remains open.
+ISS-023 source peak uses source developed station via child length/fraction/reversal; retain child coordinates. Missing source child mass no longer omitted from coverage. ISS-024 derived rack case provenance: named ranges, equipment arithmetic and case state rows identify coupled vs independent/provisional endpoints; screen data retained, coupled range utilization withheld on incomplete endpoints. Whole-rack shared UI/JSON includes these records. Test actual conflict movement, export read-back and provisional status pass. Raw line calculations remain diagnostic data. IMP-006 common circularSection geometry and signed nominalFiberStress (not code equation) reused in Span axial thermal and frame/physical member recovery, existing beam and 3D solvers unchanged.
+Exact Linux foundation 148986195109 / run 48498359785: 761/761 engineering, 382/382 Span, 5/5 static Chromium, other native suites 235/235,109/109,26/26. New R03_C3B_V_FAMILIES PASS 20; R03_D2_XYZ PASS 20 (ten prismatic orthogonal routes × two engines, two lines each, three translations, signed thermal reactions; includes L/Z/U-shaped routes, sharp-corner beam idealization, not actual bend geometry compliance); R03_E_SPAN_PARITY PASS 12 (2 lengths × 3 gravity cases × 2 methods), shared fiber signs; mixed provenance PASS. 45 paired actual timing records (10/50/100 spans × 3 gravity cases × 5); medians fresh/cache ms: 4.318695/.072891, 6.7608/.056638, 15.606505/.065139; one static solve per same-input group, wall mutation triggers next. No time threshold or cold solver speedup claim. Original 100/1000/10000 members × 1/10/30 RHS matrix not completed. Windows 148986194738 pending at inspection; added 412px reload/export parity and actual derived data check; no mobile claim yet.
+Independent NumPy direct assembled 3D stiffness vs virtual-work ten route references 10/10; max displacement difference 2.1788126858268697e-14 mm, reaction difference 2.4704149836907163e-10 N, force residual 3.637978807091713e-12 N. Five independent negative controls rejected (max displacement error mm): C1 omit axial .0007080807599645633; C2 omit torsion .06927594821856964; C3 rigid rack .233809607045158; G1 reverse thermal sign .467619214090316; G2 N/m as N/mm .23352736197912494. Oracle negative controls not production mutation tests. Drive reference https://drive.google.com/file/d/1JB_lHRjBZResnB_4gNhuAqsqHzoHvXOZ/view ; source https://drive.google.com/file/d/1EBsbj3nQlwcHKIqFU_yQYMImpFQghmQM/view . No code-compliance claim or independent reviewer acceptance.
+Next three: (1) Stage 27 exact mobile/desktop author/export/reload, 5 workflows + 8 Windows diagnostic steps, three workspace paths; capture/fix only proven route-copy cause, audit new detailed output at 1000 members. (2) Stage 28 actual developed curved L/Z/U loops × 3 guide patterns=9 configurations, signed range/equipment/mass coverage and physical pressure limits; no nonlinear. (3) Stage 29 100/1000/10000 members × 1/10/30 RHS × 5 repeats=45 per strategy, assembly/factor/recovery/memory and 20 invalidations + 5 cancellation checks; independent IR handoff recommendation subject to owner confirmation. Prioritize actual existing product and bounded measurements over another solver or UI expansion. No merge.
