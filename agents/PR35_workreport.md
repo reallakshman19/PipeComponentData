@@ -8,7 +8,7 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | D35–D37 successor of verified df1b5c89f23d2cda5f25631d812f514c781edbb4; exact SHA in PR |
+| Current HEAD | D35–D37 UI/scale successor of 16a50afa3c4e5aedda2427076249b819ab0955f1; exact SHA in PR |
 | PR status | OPEN / DRAFT, unmerged |
 | Current stage | D35–D37 implementation, opt-in matched industrial matrix |
 | Last completed stage | D32-V–D34-V exact df1b5c89: 876/876 engineering, 382/382 Span, 5/5 static Chromium |
@@ -434,3 +434,5 @@ Parent raw engineering https://github.com/reallakshman19/PipeComponentData/actio
 ISS-066: spacingMovementMm and spacingMoved were incremental relative to seed; now cumulative against original owner layout with separately recorded incremental movement and missing source. ISS-067: identical unknown pressure not evidence of equivalent known pressure; shared predicate recognizes explicit zero, same positive supported ownership, excludes unsupported external/open pressure. Stress arithmetic retained. IMP-068: unchanged flat owned case records reuse without new allocation, preserve exact signed/NaN/undefined/hole/prototype semantics. No changed solver equations or defaults. Existing opt-in scale matrix three repeats per PR=54 pairs (108 samples), manual five retained; two export jobs 10k×10/30, diagnostics non-gating. Nine actual rack variants, signed range test and ownership regression authored; exact successor CI not yet proven. No merge.
 
 Focused pre-commit exact helper/source checks: 23/23, including twelve cumulative movement checks, unknown datum, six pressure cases and exact owned records (signed zero, NaN, holes, alias and prototype). Native tests remain pending.
+
+D35 UI: existing proposal detail now distinguishes cumulative owner-baseline movement from this step, includes unknown datum. Existing opt-in emp-full-scale and emp-export-scale labels were attached after first synchronization; first run 48642955752 skipped those jobs. This UI successor synchronizes with both labels already present. Remove only those diagnostic labels after recording actual jobs. No new mandatory workflow or release gate.
