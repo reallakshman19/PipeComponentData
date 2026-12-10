@@ -8,17 +8,17 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | bc94d07460329917b2957cee837e770b5f0567cb (verified B0 revision; successor report-only) |
+| Current HEAD | 72eb26f1686ecd5e45e55784f872000e22ee04a7 (B1 code revision; successor report-only) |
 | PR status | OPEN / DRAFT, unmerged |
 | Current stage | Stage 13–14 R03-B1A/B physical mechanics |
-| Last completed stage | Stage 11 R03-B0 implementation |
-| Engineering status | B0 diagnostic correction validated; all seven advanced diagnostics completed |
-| Validation status | bc94d07: 5/5 workflows, 712/712 foundation, 109/109 repo, 380/380 span, 5/5 static Chromium, 16/16 authored cases |
+| Last completed stage | Stage 12 B0 runtime reconciliation |
+| Engineering status | B1A developed gravity and B1B explicit rigid body implemented; native CI pending |
+| Validation status | Prior B0 712/712, all seven advanced diagnostics; B1 independent reference and source checks complete, runtime pending |
 | Current blocker | No local GitHub network/D: access; use real Chromium in existing CI; no release gate added |
-| Exact next action | R03-B1A integrate developed-length loop mass and separate gravity reactions; then B1B explicit rigid component representation |
+| Exact next action | Inspect B1 exact-code CI actual logs; reconcile 11 B1A and 12 B1B new groups, then B31.3 recovery |
 
 ### Handover in 60 seconds
-B0 fully validated for the tested scope at bc94d07. Actual Windows logs show 16 authored cases x3 workspaces pass, 85.1 kg and signed reactions match independent references; seven advanced diagnostics complete; 36 execution/6 lifecycle, 30 cache records/20 edits and 120 render measurements complete. Three new foundation groups pass, including deliberate corrupted mass/force/motion and missing evidence. Remaining engineering gap: bundle straight projected-span tributaries omit loop developed length, and simplified route point mass does not represent rigid body stiffness. Next B1A: share existing buildLoopRoute geometry and mass ownership, report actual developed-length loads separate from nominal station estimates; no guessed support assignment. B1B: explicit finite-length rigid body using current engine, no duplicate mass. Highest risk: mixing gravity and expansion stress or distributing loop weight to nonexistent supports. No merge; 12 independent oracle-to-native comparisons and 45 repeated scale timing samples per strategy outstanding.
+B1A/B implemented 226f8e6 and 72eb26f. Bundle adds actual developed-length DEAD/OPERATING/HYDRO mass and separate physical anchor/guide gravity reactions; original projected bent estimates kept explicitly separate. One solve at largest actual rate, linear scaling for same stiffness, gravity-only. B1B exposes finite-length RIGID leg, dry/contained mass and COG fraction; existing force/spatial engine, no inherited pipe rate. Rigid leg excluded from free thermal vector. Existing point mass remains additive. New tests 11 gravity groups and 12 rigid-body groups authored, not yet executed. Highest risk: actual mass/reaction closure, existing legacy screening projection of rigid elements, performance and UI edit persistence. Read real CI; no merge. Prior B0 validation remains separate.
 
 ## 1. Mission and Engineering Intent
 Keep routine linear-static piping work accessible and accurate while deferring general 3D/dynamic/nonlinear expansion. No new workspace, engine, architecture revamp, mocks, or qualification gates. Preserve explicit archived methods, data and existing advanced tests. Use warnings and allow save/export. Configurable defaults. Modules <600 lines, target 300.
@@ -37,8 +37,8 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 | R03-A2 browser reconciliation | P0 | VALIDATED | 9 | All seven original hidden-selector timeouts resolved |
 | R03-A3 runtime verification | P0 | DONE | 10 | Six of seven at previous revision; subsequently closed by B0-V |
 | R03-B0 active project validation parity | P0 | VALIDATED | 11–12 | 16/16 authored browser, six method-consumer combinations, three new regression groups |
-| R03-B1A developed-length gravity | P0 | IN_PROGRESS | 13 | Existing route builder returns exact length; nominal rack tributaries omit loop excess |
-| R03-B1B rigid body mechanics | P0 | IN_PROGRESS | 14 | Reuse existing rigid-member representation |
+| R03-B1A developed-length gravity | P0 | IMPLEMENTED | 13 | Existing route builder returns exact length; nominal rack tributaries omit loop excess |
+| R03-B1B rigid body mechanics | P0 | IMPLEMENTED | 14 | Reuse existing rigid-member representation |
 
 ## 3. Engineering Item Register
 | ID | Type | Severity | Status | Summary | Current PR? |
@@ -61,7 +61,7 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 | ISS-012 | defect | critical | VALIDATED | Active-project validator assumes spatial solver result contract; physical method mass unavailable | Yes |
 | ISS-013 | defect | high | VALIDATED | Network validator only accepts spatial-frame-3d/piping-load-cases; physical dispatch and cases need parity | Yes |
 | RISK-005 | risk | high | VALIDATED | Physical equilibrium and compatibility tested; native energy not assessed | Yes |
-| ISS-014 | defect | high | INVESTIGATING | Rack projected span load omits developed loop length | Follow-up |
+| ISS-014 | defect | high | IMPLEMENTED | Rack projected span load omits developed loop length | Follow-up |
 | RISK-006 | risk | high | ACCEPTED | No implicit vertical support redistribution or double-counted valve/pipe mass | Follow-up |
 
 ## 4. Validation plan
@@ -115,3 +115,6 @@ B1 source reconnaissance: bundleMath.js solveRack constructs straightSpanLoads b
 
 ## Stage 13–14 — R03-B1A/B preimplementation
 Owner requested next two tasks. Preserve verified B0 at bc94d07. B1A: existing buildLoopRoute defines developed centerline independent of material solve; compute actual uniform pipe-equivalent mass for dead/operating/hydro, solve gravity separately on explicit anchor/guide route using current static solver and actual distributed rate. Keep nominal projected station estimates, explicitly distinguish physical reactions from rack-bent allocation. No guessed fitting mass or supports. B1B: expose explicit RIGID finite-length body in existing signed-axis editor, with user dry mass, contained mass, and center fraction; existing rigid-member engine owns body kinematics and weight, no inherited pipe rate. Preserve existing extra point mass and pipe/reducer behavior. Tests: nine loop/guide combinations and three gravity cases, existing six bundle cases, 12 rigid load scenarios spanning two methods and actual common route consumers. No new solver/gate; retain source inputs, explicit unknowns, code screening limitations. Initial physical findings and stages recorded before production modification.
+
+### Stage 13–14 — B1A/B implementation record
+Preimplementation bf6374e; production 226f8e6378a0570752dca29cbe9fa33ee85ebaec and corrective 72eb26f1686ecd5e45e55784f872000e22ee04a7. Six changed source/test files, all <=228 lines. developedLoopGravity.js (38) uses existing buildLoopRoute, validated thermal geometry when available, correct developed centerline, actual rates for three cases and one actual linear static gravity solve at maximum rate; scales reactions by rate only under fixed linear stiffness/restraints. Explicit gravity-only, global -Z maintained for reversed routes (proper rotation), mass and vertical force closure, unknown geometry or reactions unavailable/partial. Separate actual anchor/guide table, original projected bent estimates preserved. Uniform pipe-equivalent rate includes supplied dry/fluid/insulation; no individual elbow or fitting mass, no flexible rack coupling, no combined operating stress claim. B1B simpleRoute.js uses existing RIGID type, explicit dry/contained mass and configurable axial COG fraction, removes inherited pipe weight, separate point masses preserved, excludes rigid body length from free thermal vector; body stress not assessed, missing body data warnings. Existing rigid COG screening convention applies if blank, editable field supplied; no local body stress or nozzle compliance. UI field additions via existing binding; no new solver or workflow. 11 new B1A tests (9 geometry/guide plus reverse and unavailable), 12 B1B method/length/mass tests, existing six bundle combinations and prior tests retained. Source readback checked developed length and mass closure, physical route and vertical residual, rigid ownership and thermal vector, UI RIGID field and new tests. Independent Python tangent/arc and rigid equilibrium reference: projected 30.48 m, H 0/1.8288/4.572 m, R .3048 m, developed 30.48/33.6143148816/39.1007148816 m. At 16/24/25 kg/m and H 4.572, weight 6135.152410/9202.728614/9586.175640 N; 20 kg body with 1/2/3 ft length and 0.25 COG fraction, Rz 196.133 N, My -14.9453346/-29.8906692/-44.8360038 Nm, zero mass yields zero. Reference checks executed, native tests NOT_RUN at reporting. Five source categories: C1 actual geometry+mass closure, C2 independent gravity case/vertical closure, C3 rigid mass and thermal ownership, G1 existing UI input binding and separate projected table, G2 reverse/missing and new regression cases authored. Not runtime proof. Exact-code workflows 48479837611,48479837584,48479837551,48479837586,48479837595 in progress/queued on first inspection. Next B1-V verify 23 new groups and full regression, actual browser controls, cache and 3-case closure; then R03-C shared code recovery, six load categories, five component families, three operating states; use edition-specific data, no false compliance. 12 fresh independent oracle-to-native comparisons and 45 repeat scale timings per strategy remain outstanding. No merge.
