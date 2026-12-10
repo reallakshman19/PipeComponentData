@@ -63,13 +63,21 @@ try{
  await page.locator('[data-module="3D Stress & Network"]').waitFor({state:'detached'});
  await page.locator('[data-module="2D Bundle Calc"]').click();
  await page.locator('[data-bundle-nav="rack"]').click();
- await page.locator('[data-bundle-whole-rack]').click();
- const panel2=page.locator('[data-bundle-whole-rack-panel]');
- await panel2.locator('[data-rack-owner-controls] summary').click();
+ await page.locator('[data-bundle-active="rack"]').waitFor();
+ const toggle=page.locator('[data-bundle-whole-rack]');
+ // The prior proposal journey already enters Whole rack. Do not close an
+ // already active view just to simulate entry again.
+ if(await toggle.getAttribute('aria-pressed')!=='true')await toggle.click();
+ const panel2=page.locator('[data-bundle-whole-rack-panel]');await panel2.waitFor();
+ const rackInputs=panel2.locator('[data-rack-owner-controls]');
+ if(!await rackInputs.evaluate(el=>el.open))await rackInputs.locator('summary').click();
+ assert.equal(await toggle.getAttribute('aria-pressed'),'true');
+ assert.equal(await rackInputs.evaluate(el=>el.open),true);
  const group=first.rows.filter(r=>r.caseId==='BASE')[2].groupId;
  await panel2.locator('[data-rack-coupling]').fill(JSON.stringify([{groupId:group,axis:'z',stiffnessNPerMm:10000}]));
  await panel2.locator('[data-rack-coupling]').press('Tab');
  await page.waitForFunction(()=>document.querySelector('[data-bundle-whole-rack-panel] [data-rack-shared-results]')?.innerText.includes('COUPLED_LINEAR_TRANSLATION'),null,{timeout:60000});
+ assert.equal(await rackInputs.evaluate(el=>el.open),true,'owner inputs stay expanded across result redraw');
  const [d4]=await Promise.all([page.waitForEvent('download'),panel2.locator('[data-rack-shared-export="json"]').click()]);
  const dest4=path.join(work,'R03-D-basic-coupled-rack.json');await d4.saveAs(dest4);
  const actual=JSON.parse(await readFile(dest4,'utf8')),port=actual.coupling.BASE.rows[0];

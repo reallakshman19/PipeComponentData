@@ -81,6 +81,8 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
         <button class="detail-icon-btn" type="button" data-bundle-clear-handoff="true">Clear Handoff</button></div>`
     : '';
 
+  // Keep the source editor expanded during async rack calculation redraws.
+  const rackOwnerOpen=host.querySelector('[data-bundle-whole-rack-panel] [data-rack-owner-controls]')?.open===true;
   captureStructuredCodeFocus(host,state);
   host.innerHTML = `<div class="bundle-shell" data-bundle-inline="true" data-bundle-active="${esc(tab)}" data-basic-solves="${basic?.solves??''}" data-basic-reused="${basic?.reused??''}">
     <aside class="bundle-rail">
@@ -92,12 +94,12 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
       <header class="bundle-subbar">
         <div class="bundle-subbar-title"><span class="eyebrow">SPL2 Module</span><h2>${esc(tabMeta.label)}</h2></div>
         <div class="bundle-subbar-actions">
-          ${wholeRack?'':syncSelect}${run?executionControls(wholeRack?rackOwner.globalSettings:bState,run):''}${tab==='rack'?'<button type="button" data-bundle-whole-rack>'+ (wholeRack?'Return to independent bundle':'Whole rack — shared supports')+'</button>':''}${showAdvanced&&['simp','screening2d'].includes(tab)?'<button type="button" data-bundle-shared-review>'+ (reviewMode?'Return to original calculation':'Review shared 3D project')+'</button>':''}
+          ${wholeRack?'':syncSelect}${run?executionControls(wholeRack?rackOwner.globalSettings:bState,run):''}${tab==='rack'?'<button type="button" data-bundle-whole-rack aria-pressed="'+String(wholeRack)+'">'+ (wholeRack?'Return to independent bundle':'Whole rack — shared supports')+'</button>':''}${showAdvanced&&['simp','screening2d'].includes(tab)?'<button type="button" data-bundle-shared-review>'+ (reviewMode?'Return to original calculation':'Review shared 3D project')+'</button>':''}
           <span class="chip">Unit System: ${esc(bState.units)}</span>
           <button class="detail-icon-btn" type="button" data-bundle-unit-toggle="true">Switch to ${bState.units === 'SI' ? 'Imperial' : 'SI'}</button>
         </div>
       </header>
-      <div class="bundle-viewport">${wholeRack?'':banner}${snapshotNotice}${wholeRack?'<section data-bundle-whole-rack-panel class="bundle-card"><h3>Whole rack — shared Section Designer project</h3><p>Uses the existing rack geometry, materials and cases; the independent Bundle inputs remain unchanged. Set shared support stiffness below, or leave blank for independent restraints.</p><button type="button" data-bundle-open-rack-source>Edit rack geometry in Section Designer</button>'+renderRackOwnerControls(rackOwner,run?.result,false)+(run?.result?renderRackResults(run.result):'<p role="status">'+esc(run?.warning??'Calculating current rack…')+'</p>')+'</section>':review?review.html:renderSubViewBody(tab, bState, solved, state.sectionDesigner, assets, linked)}${standalone?renderEngineeringOutput(standalone.output):''}${loopStudy?renderLoopStudy(bState,loopStudy):''}${rackStudy?renderRackStudy(rackOwner,rackStudy):''}${['loop','rack','simp','screening2d'].includes(tab)?renderDesignNavigation(state,sourceLine,linkedActive?bState.screening2d?.rackCaseId:'BASE'):''}</div>
+      <div class="bundle-viewport">${wholeRack?'':banner}${snapshotNotice}${wholeRack?'<section data-bundle-whole-rack-panel class="bundle-card"><h3>Whole rack — shared Section Designer project</h3><p>Uses the existing rack geometry, materials and cases; the independent Bundle inputs remain unchanged. Set shared support stiffness below, or leave blank for independent restraints.</p><button type="button" data-bundle-open-rack-source>Edit rack geometry in Section Designer</button>'+renderRackOwnerControls(rackOwner,run?.result,rackOwnerOpen)+(run?.result?renderRackResults(run.result):'<p role="status">'+esc(run?.warning??'Calculating current rack…')+'</p>')+'</section>':review?review.html:renderSubViewBody(tab, bState, solved, state.sectionDesigner, assets, linked)}${standalone?renderEngineeringOutput(standalone.output):''}${loopStudy?renderLoopStudy(bState,loopStudy):''}${rackStudy?renderRackStudy(rackOwner,rackStudy):''}${['loop','rack','simp','screening2d'].includes(tab)?renderDesignNavigation(state,sourceLine,linkedActive?bState.screening2d?.rackCaseId:'BASE'):''}</div>
     </section>
   </div>`;
 
