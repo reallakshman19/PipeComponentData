@@ -79,3 +79,20 @@ test('R03-C2 reverse Bundle actual mass and coordinate ownership',()=>{
 test('R03-C2 legacy workbook and unavailable route remain explicitly unassessed',()=>{
  const b=fixture(1),a=b.rackRows[0];b.loop={...a,s:100,g:40,w:12,h:15,stress:b.globals.rackAllowableStressPsi,model:'LEGACY_WORKBOOK',materialProps:{...a.materialProps,referenceE_psi:28e6},codeCaseSpecText:JSON.stringify(c2Spec(a.mat))};const r=solveLoop(b);assert.ok(r.valid,r.error);assert.equal(r.codeAssessment.status,'NOT_ASSESSED');
 });
+
+import {patchBasicCaseSpec} from '../pipetools/js/bundle/basicCodeEditor.js';
+test('R03-C3 structured input preserves native settings, source fields and explicit zeros',()=>{
+ let text=JSON.stringify({edition:c1Edition,cases:[{id:'OPE',category:'OPERATING',settings:{nodeOverrides:{N1:{loads:{x:100}}},accelerationMmS2:[1,2,3]}}],customOwner:'retained',codeProperties:{S0:{factorSource:'source'}}});
+ text=patchBasicCaseSpec(text,'case',{id:'OPE',pressureMPa:'0',az:'0',thermalEnabled:'false',pd_allowableMPa:'100',pd_source:'owner source'});
+ text=patchBasicCaseSpec(text,'member',{id:'S0',material:'Exact',allowableSource:'owner',internalAllowanceMm:'0'});
+ text=patchBasicCaseSpec(text,'case',{id:'SUS',category:'SUSTAINED'});text=patchBasicCaseSpec(text,'range',{id:'R',from:'SUS',to:'OPE',displacementOnly:'true'});
+ const q=JSON.parse(text);assert.equal(q.customOwner,'retained');assert.deepEqual(q.cases[0].settings.accelerationMmS2,[1,2,0]);assert.equal(q.cases[0].settings.nodeOverrides.N1.loads.x,100);assert.equal(q.cases[0].settings.thermalEnabled,false);assert.equal(q.cases[0].pressureMPa,0);assert.equal(q.cases[0].pressureDesign.allowableMPa,100);assert.equal(q.codeProperties.S0.factorSource,'source');assert.equal(q.codeProperties.S0.internalAllowanceMm,0);assert.equal(q.ranges[0].displacementOnly,true);
+});
+test('R03-C3 structured input rejects malformed edits and does not seed numerical values',()=>{
+ assert.throws(()=>patchBasicCaseSpec('{','case',{id:'A'}));assert.throws(()=>patchBasicCaseSpec('','case',{id:'A',category:'OPERATING'}));
+ const x=JSON.parse(patchBasicCaseSpec('','case',{edition:c1Edition,id:'A',category:'OPERATING'}));assert.deepEqual(x.cases,[{id:'A',category:'OPERATING',settings:{}}]);assert.throws(()=>patchBasicCaseSpec(JSON.stringify(x),'range',{id:'R',from:'A',to:'A'}));
+});
+test('R03-C3 actual component applicability is explicit for rigid and straight pipe',()=>{
+ const b=c1Fixture('physical-flexibility-cases');b.simpSegments=[{id:1,axis:'X',len:1,componentType:'RIGID',componentMassKg:0,containedMassKg:0,bodyCogFraction:.5},{id:2,axis:'X',len:2}];
+ b.simpHeader.codeCaseSpecText=JSON.stringify({edition:c1Edition,cases:[{id:'SUS',category:'SUSTAINED'}]});const r=solveSimplified(b),q=r.codeAssessment;assert.equal(q.status,'ASSESSED_WITH_LIMITATIONS');assert.equal(q.result.componentCoverage.find(m=>m.family==='RIGID').equationApplicability,'NOT_ASSESSED');assert.equal(q.result.componentCoverage.find(m=>m.family==='PIPE').equationApplicability,'SUPPORTED_SUBSET');
+});

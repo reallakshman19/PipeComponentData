@@ -1,3 +1,4 @@
+import {bindStructuredCodeInputs} from './basicCodeEditor.js';
 import {basicBundleCalculation,basicSectionLoops} from '../common/basicCalculationCache.js';
 import {advancedVisible,visibleBundleTab} from '../settings/analysisVisibility.js';
 import {runWorkspace,rackJobInput,simplifiedJobInput,releaseWorkspace,executionControls,bindExecutionControls} from '../common/workspaceExecution.js';
@@ -143,6 +144,7 @@ function bindBundleEvents(host, bState, actions, sdState,assets,linked,owner) {
   bindLoopInputs(host, bState, actions);
   bindRackInputs(host, bState, actions);
   bindSimpInputs(host, bState, actions);
+  bindStructuredCodeInputs(host);
   bindMiscActions(host, actions);
 }
 

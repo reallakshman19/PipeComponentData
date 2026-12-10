@@ -63,6 +63,9 @@ export function assessBasicRoute({text,geometry,frameSettings,datumIds=[]}){
    for(const s of model.segments)if(!Object.hasOwn(c.members,s.id)&&!Object.keys(c.members).some(id=>(c.frame?.results?.componentMesh?.[s.id]?.children??[]).includes(id)))c.members[s.id]={category:c.category??'DISPLACEMENT_RANGE',status:'NOT_ASSESSED',codeStress:null,warnings:['No applicable equation result for this modeled component and case.']};
   }
   result.assessment=summarizeAssessments(result.cases,result.ranges);
+  const coverage=model.segments.map(s=>{const family=s.meta?.rigid||s.type==='RIGID'?'RIGID':s.meta?.arc?'ELBOW':String(s.type??'PIPE').toUpperCase();const applicable=['PIPE','ELBOW'].includes(family);return {id:s.id,family,equationApplicability:applicable?'SUPPORTED_SUBSET':'NOT_ASSESSED',pressureApplicability:family==='PIPE'?'STRAIGHT_PIPE_ONLY':'NOT_ASSESSED',sourceRecorded:!!s.meta?.codeProperties?.allowableSource};});
+  result.componentCoverage=coverage;
+  if(coverage.some(m=>m.equationApplicability==='NOT_ASSESSED')&&result.assessment.codeStatus==='CALCULATED')result.assessment.codeStatus='PARTIAL';
   return {status:'ASSESSED_WITH_LIMITATIONS',edition:spec.edition,methodId:solved.methodId,analysisMethod:solved.analysisMethod,inputs:{geometry:model,baseSettings,cases,ranges},result,warnings:[...warnings,...(solved.warnings??[]),'Edition-specific equation subsets only; not a complete B31.3 compliance determination. Operating/hydrotest mechanical and pressure screening remain distinct.']};
  }catch(e){return unassessed(e.message+' — existing nominal result retained.');}
 }

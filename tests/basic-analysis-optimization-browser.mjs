@@ -28,6 +28,12 @@ test('Chromium: basic navigation, advanced re-enable and hidden restored project
   await change(lineSelector,'{');await until('document.body.innerText.includes("NOT_ASSESSED")','bundle malformed case warning');
   await click('[data-bundle-nav="simp"]');await until('document.querySelector("[data-simp-code-spec]")?.value==="{"','simplified authored text retained');
   await change('[data-simp-code-spec]','');
+  await change('[data-code-structured > label select]','ASME B31.3-2022');
+  await change('[data-code-group="case"] [data-code-field="id"]','SUS');
+  await change('[data-code-group="case"] [data-code-field="category"]','SUSTAINED');
+  await click('[data-code-group="case"] [data-code-apply]');
+  await until('JSON.parse(document.querySelector("[data-simp-code-spec]")?.value||"{}").cases?.[0]?.id==="SUS"','structured case serialized');
+  await change('[data-simp-code-spec]','');
   await click('[data-bundle-nav="loop"]');await until('document.querySelector("[data-loop-code-spec]")?.value==="{"','loop authored text retained');await change('[data-loop-code-spec]','');
   await click('[data-bundle-nav="rack"]');await until('document.querySelector('+JSON.stringify(lineSelector)+')?.value==="{"','bundle authored text retained');await change(lineSelector,'');
   await click('[data-module="Section Designer"]');await until(selector('[data-sd-center-tab="section"]'),'section');assert.equal(await evaluate(selector('[data-sd-center-tab="structural3d"]')),false);assert.equal(await evaluate(selector('[data-sd-open-network]')),false);await click('[data-sd-center-tab="loopPlan"]');
