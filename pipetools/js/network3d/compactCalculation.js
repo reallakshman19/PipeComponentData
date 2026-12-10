@@ -42,8 +42,8 @@ export async function* compactFileLines(file){
  try{while(true){const {done,value}=await reader.read();if(done)break;pending+=decoder.decode(value,{stream:true});let i;while((i=pending.indexOf('\n'))>=0){yield pending.slice(0,i);pending=pending.slice(i+1);}}pending+=decoder.decode();if(pending)yield pending;}
  finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
 }
-export async function saveCompactCalculation(record,name='piping-calculation.pcalc'){
- if(typeof globalThis.showSaveFilePicker==='function'){
+export async function saveCompactCalculation(record,name='piping-calculation.pcalc',{preferPicker=true}={}){
+ if(preferPicker&&typeof globalThis.showSaveFilePicker==='function'){
   const handle=await globalThis.showSaveFilePicker({suggestedName:name,types:[{description:'Compact piping calculation',accept:{'application/octet-stream':['.pcalc']}}]});
   await writeResultChunks(await handle.createWritable(),compactCalculationChunks(record));return;
  }

@@ -33,21 +33,21 @@ if(!isMainThread){
 }else{
  const rhs=Number(process.argv.find(s=>s.startsWith('--rhs='))?.slice(6));assert.ok([10,30].includes(rhs));const input=request(rhs),dir=await mkdtemp(join(tmpdir(),'emp-export-')),report={rhs,members:10000,status:'FAILED',heapLimitBytes:getHeapStatistics().heap_size_limit,files:[]};
  async function checkpoint(){report.peakProcessRssBytes=peak();await writeFile('emp-export-scale.json',JSON.stringify(report,null,2));console.log('EMP_EXPORT_CHECKPOINT '+JSON.stringify(report));}
- async function file(name,chunks,readback){
+ async function file(name,chunks,keep=false){
   const path=join(dir,name),hash=createHash('sha256'),start=performance.now();let bytes=0;
   const meter=new Transform({transform(chunk,_,cb){bytes+=chunk.length;hash.update(chunk);cb(null,chunk);}});
   await pipeline(Readable.from(chunks),meter,createWriteStream(path));
   const digest=hash.digest('hex'),back=createHash('sha256');for await(const chunk of createReadStream(path))back.update(chunk);
   assert.equal(back.digest('hex'),digest);assert.equal((await stat(path)).size,bytes);
-  const writeAndReadbackMs=performance.now()-start;if(readback)await readback(path);report.files.push({name,bytes,sha256:digest,writeAndReadbackMs});await rm(path);await checkpoint();
+  const writeAndReadbackMs=performance.now()-start;report.files.push({name,bytes,sha256:digest,writeAndReadbackMs,phasePeakRssBytes:peak()});if(!keep)await rm(path);await checkpoint();return path;
  }
  let worker;
  try{
   await checkpoint();const start=performance.now();worker=new Worker(new URL(import.meta.url),{workerData:input});
-  const received=await new Promise((resolve,reject)=>{worker.once('message',resolve);worker.once('error',reject);worker.once('exit',code=>{if(code!==0)reject(Error('Worker exited '+code));});});
+  let received=await new Promise((resolve,reject)=>{worker.once('message',resolve);worker.once('error',reject);worker.once('exit',code=>{if(code!==0)reject(Error('Worker exited '+code));});});
   assert.ok(!received.error,received.error);assert.ok(received.result?.results?.cases);report.calcMs=received.calcMs;report.workerWallMs=performance.now()-start;report.workerHeapLimitBytes=received.heapLimitBytes;report.rssBeforeTransfer=received.rssBeforeTransfer;
   await worker.terminate();worker=null;globalThis.gc?.();
-  const result=received.result,frames=Object.fromEntries(Object.entries(result.results.cases).map(([id,c])=>[id,c.frame]));
+  let result=received.result,frames=Object.fromEntries(Object.entries(result.results.cases).map(([id,c])=>[id,c.frame]));
   const digest=createHash('sha256');let sourceRows=0;
   for(const [i,c] of Object.values(result.results.cases).entries()){
    assert.ok(c.frame?.results?.nodeResults);assert.equal(Object.keys(c.stateScreens.rows).length,10000);assert.ok(Object.values(c.stateScreens.rows).every(x=>x.recoveryCoverage.complete));sourceRows+=10000;
@@ -55,9 +55,19 @@ if(!isMainThread){
    for(const [id,n] of Object.entries(r.nodeResults))digest.update(JSON.stringify([id,n.displacement,n.reaction]));for(const [id,e] of Object.entries(r.elementResults))digest.update(JSON.stringify([id,e.localEndForces,e.nominalMaxEquivalentStressMPa,e.intensifiedMaxEquivalentStressMPa]));
   }
   report.sourceRows=sourceRows;report.resultDigest=digest.digest('hex');assert.equal(sourceRows,10000*rhs);await checkpoint();
-  const output=engineeringOutput(input.geometry,frames,[],result),record=calculationRecord({workspace:'NETWORK_3D',geometry:input.geometry,inputs:input,result,outputs:output});
+  let output=engineeringOutput(input.geometry,frames,[],result),record=calculationRecord({workspace:'NETWORK_3D',geometry:input.geometry,inputs:input,result,outputs:output});
   report.snapshotAliasPreserved=record.result.results.cases===record.outputs.cases;assert.ok(report.snapshotAliasPreserved);await checkpoint();
-  if(!process.argv.includes('--compact-only'))await file('calculation.json',jsonChunks(record));await file('calculation.pcalc',compactCalculationChunks(record),async path=>{const start=performance.now(),opened=await readCompactCalculation(createInterface({input:createReadStream(path),crlfDelay:Infinity}));assert.equal(opened.schema,record.schema);assert.equal(opened.result.results.cases,opened.outputs.cases);assert.equal(Object.values(opened.result.results.cases).reduce((n,c)=>n+Object.keys(c.stateScreens.rows).length,0),sourceRows);const reopenedHash=createHash('sha256');for(const c of Object.values(opened.result.results.cases)){for(const [id,n] of Object.entries(c.frame.results.nodeResults))reopenedHash.update(JSON.stringify([id,n.displacement,n.reaction]));for(const [id,e] of Object.entries(c.frame.results.elementResults))reopenedHash.update(JSON.stringify([id,e.localEndForces,e.nominalMaxEquivalentStressMPa,e.intensifiedMaxEquivalentStressMPa]));}assert.equal(reopenedHash.digest('hex'),report.resultDigest);report.compactReopenMs=performance.now()-start;});await file('mass.csv',csvChunks(massScheduleCsvRows(output.massCases)));await file('reactions.csv',csvChunks(signedReactionCsvRows(output.reactions)));await file('extrema.csv',csvChunks(supportExtremaCsvRows(output.supportExtrema)));
-  assert.equal(Object.values(output.massCases).reduce((n,x)=>n+x.rows.length,0),sourceRows);report.status='PASS';await checkpoint();
+  await file('calculation.json',jsonChunks(record));const compactPath=await file('calculation.pcalc',compactCalculationChunks(record),true);
+  await file('mass.csv',csvChunks(massScheduleCsvRows(output.massCases)));await file('reactions.csv',csvChunks(signedReactionCsvRows(output.reactions)));await file('extrema.csv',csvChunks(supportExtremaCsvRows(output.supportExtrema)));
+  assert.equal(Object.values(output.massCases).reduce((n,x)=>n+x.rows.length,0),sourceRows);report.originalGraphRssBytes=process.memoryUsage().rss;
+  // Release original graph before reading another graph.
+  received=null;result=null;frames=null;output=null;record=null;globalThis.gc?.();report.beforeReopenRssBytes=process.memoryUsage().rss;await checkpoint();
+  const reopenStart=performance.now(),opened=await readCompactCalculation(createInterface({input:createReadStream(compactPath),crlfDelay:Infinity}));report.compactReopenMs=performance.now()-reopenStart;report.reopenedGraphRssBytes=process.memoryUsage().rss;
+  assert.equal(opened.schema,'piping-calculation-record/v1');assert.equal(opened.result.results.cases,opened.outputs.cases);assert.equal(Object.values(opened.result.results.cases).reduce((n,c)=>n+Object.keys(c.stateScreens.rows).length,0),sourceRows);
+  const reopenedHash=createHash('sha256');for(const c of Object.values(opened.result.results.cases)){for(const [id,n] of Object.entries(c.frame.results.nodeResults))reopenedHash.update(JSON.stringify([id,n.displacement,n.reaction]));for(const [id,e] of Object.entries(c.frame.results.elementResults))reopenedHash.update(JSON.stringify([id,e.localEndForces,e.nominalMaxEquivalentStressMPa,e.intensifiedMaxEquivalentStressMPa]));}assert.equal(reopenedHash.digest('hex'),report.resultDigest);
+  // Verify every field against original v1 file without allocating a giant string.
+  const v1=report.files.find(f=>f.name==='calculation.json'),expandedHash=createHash('sha256');let expandedBytes=0;const expandedStart=performance.now();for(const chunk of jsonChunks(opened)){expandedHash.update(chunk);expandedBytes+=Buffer.byteLength(chunk);}
+  report.expandedV1={bytes:expandedBytes,sha256:expandedHash.digest('hex'),ms:performance.now()-expandedStart};assert.equal(report.expandedV1.sha256,v1.sha256);assert.equal(expandedBytes,v1.bytes);
+  report.byteReduction=1-report.files.find(f=>f.name==='calculation.pcalc').bytes/v1.bytes;report.status='PASS';await checkpoint();
  }catch(e){report.error=e.stack;await checkpoint();process.exitCode=1;}finally{if(worker)await worker.terminate();await rm(dir,{recursive:true,force:true});}
 }
