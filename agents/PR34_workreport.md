@@ -2,26 +2,28 @@
 ## 0. PR Mission Control
 | Mission | Source | Branch | Base | PR | Stage | Status | Next |
 |---|---|---|---|---|---|---|---|
-| Selected-row SVG identity and truthful completeness | Owner eight screenshots 2026-12-09 | fix/pipespec-svg-selected-identity | befecdb149c18f8e247a7ed2901f70504710feb5 | #34 draft OPEN | 5 | IN_PROGRESS | Verify e0c6735 mass correction CI; next resolve remaining source candidates and physical drawing gaps |
+| Selected-row SVG identity and truthful completeness | Owner eight screenshots 2026-12-09 | fix/pipespec-svg-selected-identity | befecdb149c18f8e247a7ed2901f70504710feb5 | #34 draft OPEN | 6 | IN_PROGRESS | Verify 95d8322 actual browser log; reconcile 620 remaining reference mappings |
 ### Handover in 60 seconds
-13,022 rows; 12,982 original drawing mappings including 946 reference-only. New BW alternatives use original end planes for 106 records. All 38 PSV + 2 support rows now use honest data sheets, not authenticated drawings. All 46 alternate-unit files audited, 852 rows, 800 matched, 6116 comparable cells, 19 candidates, two exact kg facts recovered. c38c42a actual source/browser suite 100/100 and 512/512. Latest mass correction CI still running. No source values promoted without proven applicability. Highest risk: browser rendering of new facts and missing actual PSV/support drawings. No merge authorized.
+13,022 rows; 12,982 original drawing mappings including 946 reference-only. 106 BW and 220 paddle rows have new source-backed anchors; 620 other reference-only rows remain. 38 PSV + 2 support rows have data sheets, not authentic drawings. Baseline a3bfbfd 101/101 source, 512/512 browser, 5/5 workflows green. DB-R05C 17 raw candidate cells exposed separately on four gate records; 52 alternate-only source-empty rows not imported. Stage 6 candidate 95d8322: source tests and build passed; actual extended Chromium job still executing. Highest risk: browser verification and physical geometry gaps. No merge authorized.
 ## 1. Mission and Engineering Intent
 Display exact selected component identity in SVG (including separate PSV ports, rating, facing, schedule), preserve original CAD and NTS status, prevent asynchronous stale mounts. Distinguish reference drawings and source field gaps. Non-goal: inventing manufacturer dimensions or declaring geometric scaling from an NTS profile.
 ## 2. Mission Status
 | Work | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
 | Identity and lifecycle | P0 | IMPLEMENTED | 3 | SVG title strip, mount ownership and exact UI host guard |
-| Dimension anchor coverage | P0 | IMPLEMENTED | 5 | 106 BW records with explicit long/short alternatives, 134 exact length facts; 40 data sheets only |
-| Source completeness | P0 | IN_PROGRESS | 5 | 46/46 files audited; two kg values recovered; 17 candidates and 52 alternate-only rows pending |
+| Dimension anchor coverage | P0 | IMPLEMENTED | 6 | 106 BW plus 220 paddle records; 134 + 550 exact facts; 40 data sheets only; browser pending |
+| Source completeness | P0 | IN_PROGRESS | 6 | 46/46 files audited; two kg recovered; 17 source-only cells and 52 empty rows dispositioned |
 ## 3. Engineering Item Register
 | ID | Type | Severity | Status | Summary | Current PR |
 |---|---|---|---|---|---|
 | ISS-001 | defect | P0 | ACCEPTED | SVG does not display exact row identity | yes |
 | RISK-001 | risk | P0 | ACCEPTED | Async render may commit stale result, including same-ID remount | yes |
 | ISS-002 | defect | P1 | INVESTIGATING | 38 PSV original physical mappings absent; data sheets implemented | follow-up |
-| ISS-003 | defect | P1 | IN_PROGRESS | 106 BW records now expose exact terminal dimensions; other profiles pending | yes |
+| ISS-003 | defect | P1 | IN_PROGRESS | 106 BW + 220 paddle rows now have source anchors; 620 reference rows pending | yes |
 | RISK-002 | risk | P1 | INVESTIGATING | partial rows and unsupported combinations | follow-up |
 | DEC-001 | decision | P0 | ACCEPTED | NTS source geometry unchanged; explicit identity title and source provenance | yes |
+| ISS-004 | defect | P1 | IMPLEMENTED | 17 raw alternate values hidden from selected gate row; now disclosed separately | yes |
+| RISK-003 | risk | P1 | ACCEPTED | CL400 source identity/header conflict; 52 empty alternate rows not promoted | yes |
 
 ## Stage 2 — PR assignment
 PR #34 created draft; report renamed from PR_PENDING; base befecdb149c18f8e247a7ed2901f70504710feb5. Implementation head 622fc76a0adb2cb098b373370327a73e6f1c1557. No merge.
@@ -53,3 +55,6 @@ Next two work packages: DB-R05C review 17 remaining cells and 52 alternate-only 
 
 ## Stage 6 — DB-R05C / SVG-R05C engineering findings
 Baseline a3bfbfd all 5 workflows green; actual Windows job 148804739179: 101/101 source tests, 512/512 Chromium cases, all prior five falsifiers green, SWING_MASS_RECOVERY exact two kg fields and 36 corroborating cells. DB-R05C: 17 remaining cells VLV1 CL1500 (12) and CL300 (5); CL1500 missing all face-to-face lengths, CL300 NPS22 metric BW mass 1500 vs imperial 1650 kg, height 2200 mm vs 92 in (2336.8 mm). Original search index Vlfl1 gate / Vlfl2 globe, contradictory unused CL400 headers. 52 alternate-only records in CL400 files 1,2,3 all N/A beyond identity. Preserve alternate facts as raw reference-only source evidence without affecting active engineering fields or row count. SVG-R05C: paddle blank/spacer 220 rows, source Blnu3 shared sheet and Blnu2 original CAD. Separate blank (left) and spacer (right) handle web width and web thickness, spacer opening reference only; never map ID to solid blank. Keep shared sheet NTS, no inferred OD/facing. PSV/support authentic physical source still unavailable. Next implement source reference disclosure and physical witnesses, test actual rows. No merge.
+
+### Stage 6 implementation receipt
+Implementation 95d8322bbfb580e89063335bf195fec55b6fab1e. New valveSourceReview module stores exact raw 17 values on four existing gate records, displays in selected Specs & Callouts as reference-only, never imports into active dimensions or masses. New paddleReferenceDimensions binds 220 web widths, 220 web thicknesses, and 110 spacer-only opening references to original Blnu2 CAD endpoints. Independent connector source comparison across all 220 rows/six original CSVs found 550/550 exact matches and no mismatch. No blank bore, inferred facing or plate OD. No new normalized engineering values or catalog rows in Stage 6. Source tests, packaged build and Chromium installation passed; 3/5 workflows green, actual browser job still executing at last inspection (https://github.com/reallakshman19/PipeComponentData/actions/runs/48445904764/job/148809334608). CF1 17 source-reference facts and active-data separation, CF2 52 source-empty rows, CF3 220 paddle rows/no false blank opening, GF1 original witness endpoints all passed source-test step; GF2 734 actual browser cases and real valve dock switching pending. Next: finish exact-head browser and CI verification; then recover 592 fitting + 22 olet + 6 reducer reference rows, and seek authentic PSV/support source for 40 unmapped rows. No merge.
