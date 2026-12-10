@@ -6,6 +6,7 @@ import { requiredCalloutLabels } from './dimensionCalloutTemplates.js';
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 import { componentPropertyFacts } from '../componentSpecFacts.js';
 import { propertyTitle } from '../engineeringProperty.js';
+import { valveSourceReview } from '../valveSourceReview.js';
 const CLEANUP_ONLY_SLOT_LABELS = new Set(['outside radius']);
 
 export function renderDimensionCalloutDiagnostics(row, symbol, container, callouts = [], options = {}) {
@@ -78,6 +79,7 @@ export function buildDimensionCalloutDiagnosticModel(row = {}, symbol = {}, call
     if (row.reducerType === 'UNKNOWN') warnings.push('Reducer geometry type is not specified in the source matrix.');
   }
   return {
+    alternateSourceReview:valveSourceReview(row),
     sourceCode: symbol?.sourceCode || symbol?.code || 'DXF',
     family: symbol?.family || 'UNKNOWN',
     shown: unified,
@@ -144,6 +146,7 @@ function diagnosticHtml(model) {
       ${missing}
       <div class="dimension-diagnostics-missing"><b>Available active dimension facts on drawing: ${model.mappedActiveDimensions}/${model.availableActiveDimensions}</b></div>
       ${model.missingActive.length?`<div class="dimension-diagnostics-missing"><b>Unavailable stored fields (non-alternative)</b>${model.missingActive.map(f=>`<span class="missing-chip" title="${esc(f.source)}">${esc(f.label)}</span>`).join('')}</div>`:''}
+      ${alternateSourceReviewHtml(model.alternateSourceReview)}
       ${(model.warnings||[]).map(w=>`<div class="dimension-diagnostics-missing" role="status"><span class="missing-chip">${esc(w)}</span></div>`).join('')}
     </div>`;
 }
@@ -154,4 +157,9 @@ function factMap(facts) {
     if (!map.has(fact.label)) map.set(fact.label, fact);
   });
   return map;
+}
+
+function alternateSourceReviewHtml(e){
+ if(!e)return '';
+ return `<div class="dimension-diagnostics-missing" data-valve-alternate-review="true"><b>Alternate source — not active dimensions</b><span>${esc(e.reason)}</span><span>${esc(e.alternateSource)} · CSV row ${e.alternateRow}</span>${e.fields.map(f=>`<span class="missing-chip" title="CSV column ${f.column}; metric cell ${esc(f.metricCell)}">${esc(f.header)}: ${esc(f.raw)} (raw source)</span>`).join('')}</div>`;
 }
