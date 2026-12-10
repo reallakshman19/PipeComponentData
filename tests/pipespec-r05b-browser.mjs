@@ -6,17 +6,18 @@ const rows=p=>JSON.parse(readFileSync(new URL('../data/normalized/'+p,import.met
 const ball=rows('valves-ball-expanded.json').filter(r=>r.endType==='BUTTWELD');
 const psv=rows('valves-psv-expanded.json'),supports=rows('supports.json');
 const paddles=rows('lineblanks-paddle-expanded.json');
+const fittings=rows('fittings-swage-nipple-expanded.json');
 const expected=r=>Object.fromEntries((r.valveType==='BALL'?
  ['dimensions.buttWeldLengthMm','dimensions.shortPatternBwMm']:r.valveType==='PRESSURE_SAFETY'?
  ['dimensions.outletDimensionAMm','dimensions.inletDimensionBMm','dimensions.sourceDimensionCMm','dimensions.sourceClearanceMm','weights.weightKg']:
- r.componentType==='LINE_BLANK'?['dimensions.webWidthMm','dimensions.webThicknessMm',...(r.subtype==='PADDLE_SPACER'?['dimensions.sourceOpeningReferenceMm']:[])]:Object.keys(r.dimensionValues).map(k=>'dimensionValues.'+k)).flatMap(p=>{
+ r.componentType==='LINE_BLANK'?['dimensions.webWidthMm','dimensions.webThicknessMm',...(r.subtype==='PADDLE_SPACER'?['dimensions.sourceOpeningReferenceMm']:[])]:r.subtype==='SWAGE_NIPPLE'?['dimensions.largeEndOdMm','dimensions.smallEndOdMm','dimensions.overallLengthMm']:r.subtype==='NIPPLE'?['dimensions.closedLengthMm','dimensions.shortLengthMm','dimensions.minLongLengthMm','dimensions.maxLongLengthMm','weights.weightKgPerM']:Object.keys(r.dimensionValues).map(k=>'dimensionValues.'+k)).flatMap(p=>{
   const f=p.split('.').reduce((o,k)=>o?.[k],r);
   return f?.value!=null?[[p,f.value]]:[];
  }));
 export async function runR05bBrowser(browser,origin,out){
  const ctx=await browser.newContext({viewport:{width:1440,height:900}}),page=await ctx.newPage(),evidence=[],failures=[];
- const all=[...ball,...psv,...supports,...paddles];
- const small=[ball.find(r=>r.nps==='8'&&r.classRating==='300')??ball[0],ball[0],psv[0],psv.at(-1),...supports,paddles.find(r=>r.subtype==='PADDLE_BLANK'),paddles.find(r=>r.subtype==='PADDLE_SPACER')];
+ const all=[...ball,...psv,...supports,...paddles,...fittings];
+ const small=[ball.find(r=>r.nps==='8'&&r.classRating==='300')??ball[0],ball[0],psv[0],psv.at(-1),...supports,paddles.find(r=>r.subtype==='PADDLE_BLANK'),paddles.find(r=>r.subtype==='PADDLE_SPACER'),fittings.find(r=>r.subtype==='SWAGE_NIPPLE'),fittings.find(r=>r.subtype==='NIPPLE')];
  try{
   for(const width of [1440,390]){
    await page.setViewportSize({width,height:width===390?844:900});
@@ -32,7 +33,7 @@ export async function runR05bBrowser(browser,origin,out){
      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
      const svg=host.querySelector('svg'),b=host.getBoundingClientRect();
      if(!svg)return {status:r.status,svg:false};
-     const facts=[...svg.querySelectorAll('[data-pattern-alternative],[data-source-sheet-fact],[data-source-dimension-geometry^="Blnu2"] [data-pipetools-source-backed]')].map(n=>({path:n.dataset.pipetoolsFactPath??n.dataset.sourceSheetFact,text:n.textContent,box:n.getBoundingClientRect().toJSON()}));
+     const facts=[...svg.querySelectorAll('[data-pattern-alternative],[data-source-sheet-fact],[data-source-dimension-geometry^="Blnu2"] [data-pipetools-source-backed],[data-source-dimension-geometry^="Fswa1"] [data-pipetools-source-backed],[data-reference-fact-path]')].map(n=>({path:n.dataset.pipetoolsFactPath??n.dataset.sourceSheetFact??n.dataset.referenceFactPath,text:n.matches('[data-reference-fact-path]')?n.querySelector('text:last-child').textContent:n.textContent,box:n.getBoundingClientRect().toJSON()}));
      const colliding=facts.some((a,i)=>facts.slice(i+1).some(c=>Math.min(a.box.right,c.box.right)-Math.max(a.box.left,c.box.left)>1&&Math.min(a.box.bottom,c.box.bottom)-Math.max(a.box.top,c.box.top)>1));
      const clipped=facts.some(({box:x})=>x.left<b.left-2||x.right>b.right+2||x.top<b.top-2||x.bottom>b.bottom+2);
      const g=svg.querySelector('[data-source-body]');
@@ -56,12 +57,13 @@ export async function runR05bBrowser(browser,origin,out){
     if(row.valveType==='BALL'&&(observed.status!=='OK'||!observed.originalPreserved||!observed.meta.includes('reference drawing')))errors.push('original BW profile');
     if(row.valveType==='PRESSURE_SAFETY'&&(!observed.psv||observed.profile||observed.status!=='SOURCE_FACT_SHEET'||!observed.identity.includes('Inlet NPS')||!observed.identity.includes('Outlet NPS')))errors.push('PSV source sheet / port identity');
     if(row.componentType==='LINE_BLANK'&&(observed.status!=='OK'||!observed.originalPreserved||!observed.meta.includes('reference drawing')))errors.push('original paddle profile');
+    if(row.componentType==='FITTING'&&(observed.status!=='OK'||!observed.originalPreserved||!observed.meta.includes('reference drawing')))errors.push('original fitting profile');
     if(row.supportKind&&(!observed.support||observed.profile||observed.status!=='SOURCE_FACT_SHEET'||!observed.meta.includes('no original geometry')))errors.push('support project provenance');
     evidence.push({width,rowId:row.id,...observed,errors});
     if(errors.length){failures.push({width,rowId:row.id,errors});await page.screenshot({path:path.join(out,'r05b-'+width+'-'+evidence.length+'.png')});}
    }
   }
- }finally{await writeFile(path.join(out,'r05bc-browser-evidence.json'),JSON.stringify({evidence,failures},null,2));await ctx.close();}
- console.log('R05BC_BROWSER',JSON.stringify({desktop:all.length,mobile:small.length,paddleRows:paddles.length,total:evidence.length,failures:failures.length,details:failures.slice(0,10)}));
+ }finally{await writeFile(path.join(out,'r05bcd-browser-evidence.json'),JSON.stringify({evidence,failures},null,2));await ctx.close();}
+ console.log('R05BCD_BROWSER',JSON.stringify({desktop:all.length,mobile:small.length,paddleRows:paddles.length,fittingRows:fittings.length,total:evidence.length,failures:failures.length,details:failures.slice(0,10)}));
  assert.deepEqual(failures,[],'R05B/C real browser reconciliation');
 }
