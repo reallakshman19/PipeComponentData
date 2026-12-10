@@ -1,3 +1,4 @@
+import {rackOwnerMethod} from '../../../src/engine/project/analysisMethod.js';
 // Single source-owned rack input editor for both workspaces.
 import {formatKnownValue} from '../../../src/engine/frame/resultMeaning.js';
 import {staticMethodOptions,staticMethodDescription} from './analysisMethodView.js';
@@ -16,7 +17,7 @@ export function renderRackOwnerToolbar(sd, structRes) {
   const resMax=meaning?.residual.value??structRes?.residualMetrics?.freeResidualMax;
   const residualTxt=Number.isFinite(resMax)?resMax.toExponential(2)+(meaning?.residual.state==='COMPLETE'?'':' (available lines only)'):'Unavailable';
   return `<div class="sd-loop-bar">
-    <label>Analysis method <select data-rack-static-method>${staticMethodOptions(sd.globalSettings?.frameSettings?.staticAnalysisMethod)}</select></label><p class="muted">${staticMethodDescription(sd.globalSettings?.frameSettings?.staticAnalysisMethod)}${Object.keys(r.frameResults??{}).length?' · Solved lines: '+esc([...new Set(Object.values(r.frameResults).map(f=>f.methodId))].join(' / ')):''}</p>
+    <label>Analysis method <select data-rack-static-method>${staticMethodOptions(rackOwnerMethod(sd.globalSettings))}</select></label><p class="muted">${staticMethodDescription(rackOwnerMethod(sd.globalSettings))}${Object.keys(r.frameResults??{}).length?' · Solved lines: '+esc([...new Set(Object.values(r.frameResults).map(f=>f.methodId))].join(' / ')):''}</p>
     <span class="chip">Flange envelope: ${Number.isFinite(r.envelope?.requiredCenteredWidthMm)?r.envelope.requiredCenteredWidthMm.toFixed(0)+' mm':'—'}</span>
     ${bayChips}
     ${bays.map((b,i)=>['start','end'].map(end=>`<label>${esc(b.id)} ${end} <select data-rack-end="${end}" data-rack-end-index="${i}"><option value="">Legacy anchor</option>${SUPPORT_PRESETS.map(p=>`<option ${b[end+'Preset']===p?'selected':''}>${p}</option>`).join('')}</select></label>`).join('')).join('')}<span class="muted">Adjacent bays share one node; explicit end restraints replace legacy assumptions.</span>

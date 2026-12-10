@@ -1,3 +1,4 @@
+import {rackLineMethod} from '../../../src/engine/project/analysisMethod.js';
 import {staticMethodOptions} from '../common/analysisMethodView.js';
 import {renderLinkedRackStatic} from './linkedRackStatic.js';
 import { resolveRackLineSection } from '../../../src/engine/props/catalogBridge.js';
@@ -33,7 +34,7 @@ export function buildLoopSyncFromSectionLine(line = {}, sdState = {}, isSI = tru
   return {
     linkedLineId: line.id,
     leftRun:lenConv(line.loopOverrides?.leftRunFt),elbowRadius:line.loopOverrides?.elbowRadiusFt==null?null:line.loopOverrides.elbowRadiusFt*(isSI?304.8:12),guideLeft:lenConv(line.loopOverrides?.guideLeftFt),guideRight:lenConv(line.loopOverrides?.guideRightFt),bendFactorMethod:line.loopOverrides?.bendFactorMethod??'NOMINAL',endRestraint:line.loopOverrides?.endRestraint??'ANCHOR',
-    ...(line.staticAnalysisMethod??gs.staticAnalysisMethod?{staticAnalysisMethod:line.staticAnalysisMethod??gs.staticAnalysisMethod}:{}),
+    ...(rackLineMethod(gs,line)!=null?{staticAnalysisMethod:rackLineMethod(gs,line)}:{}),
     temp: isSI ? ((tOpF - 32) * 5) / 9 : tOpF,
     installTemp:isSI?(materialLink.tInstallF-32)*5/9:materialLink.tInstallF,
     nps: transfer?.bundlePatch?.nps??npsStr,

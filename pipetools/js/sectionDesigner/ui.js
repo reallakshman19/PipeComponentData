@@ -1,3 +1,5 @@
+import {rackOwnerMethod} from '../../../src/engine/project/analysisMethod.js';
+import {staticMethodOptions} from '../common/analysisMethodView.js';
 import {advancedVisible,visibleSectionTab} from '../settings/analysisVisibility.js';
 import {switchRouteSource} from '../network3d/geometryEditor.js';
 import {runWorkspace,rackJobInput,releaseWorkspace,executionControls,bindExecutionControls} from '../common/workspaceExecution.js';
@@ -50,6 +52,7 @@ export function renderSectionDesignerStrip(host, state, actions) {
           <option value="FRAME_GEOMETRY" ${sd.globalSettings.methodology === 'FRAME_GEOMETRY' ? 'selected' : ''}>Frame Geometry (nominal)</option>
         </select>
       </label>
+      <label class="sd-inline-lbl">Static solver<select class="seg-select" data-sd-global="staticAnalysisMethod" data-type="string">${staticMethodOptions(rackOwnerMethod(sd.globalSettings))}</select></label>
       <label class="sd-inline-lbl">Anchor (${esc(lenU)})<input type="number" class="sd-strip-num" data-sd-global="anchorDistanceFt" data-type="unit-length" value="${esc(displayNumber(unit, 'length', sd.globalSettings.anchorDistanceFt, 1))}" /></label>
       ${sd.globalSettings.methodology==='FRAME_GEOMETRY'? `<label class="sd-inline-lbl">Max depth (${esc(lenU)})<input type="number" min="0.1" data-sd-global="maxLoopHeightFt" data-type="unit-length" value="${esc(displayNumber(unit,'length',sd.globalSettings.maxLoopHeightFt??sd.globalSettings.anchorDistanceFt,1))}" /></label>`:''}
       <label class="sd-inline-lbl">Step (${esc(lenU)})<input type="number" step="0.1" class="sd-strip-num" data-sd-global="defaultSpacingFt" data-type="unit-length" value="${esc(displayNumber(unit, 'length', sd.globalSettings.defaultSpacingFt, 2))}" /></label>

@@ -24,3 +24,7 @@ export function resolveAnalysisMethod({requested,ownerMethod,linked=false,legacy
  return {requested:selection,actual,recommended:PHYSICAL_METHOD,inherited,reason,topology,warnings};
 }
 export const isPhysicalAnalysis=settings=>resolveAnalysisMethod({requested:settings?.staticAnalysisMethod,staticOnly:true}).actual===PHYSICAL_METHOD;
+
+// The existing nested owner setting takes precedence for archived projects; new edits synchronize both fields.
+export const rackOwnerMethod=(global={})=>global.frameSettings?.staticAnalysisMethod??global.staticAnalysisMethod;
+export const rackLineMethod=(global={},line={})=>rackOwnerMethod(global)??line.staticAnalysisMethod??line.physicalRoute?.settings?.staticAnalysisMethod;

@@ -8,17 +8,17 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | 9b6eb7d64ab3054c1dd9ba6a13b61cba415cf341 (production candidate; successor adds browser coverage) |
+| Current HEAD | d0adb5594aba58a550a53c31261df015e0e793f3 (verified predecessor; Stage 7 successor adds reconciliation) |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | Stage 6 OPT-05 |
-| Last completed stage | Stage 5 OPT-04 |
-| Engineering status | OPT-01–04 implemented and previously verified; OPT-05 implemented |
-| Validation status | 80a3334: 5/5 workflows, 664/664 engineering, 109/109 repository; OPT-05 pending |
+| Current stage | Stage 7 OPT-06 integrated verification |
+| Last completed stage | Stage 6 OPT-05 |
+| Engineering status | OPT-01–05 validated on predecessor; rack method ownership corrected in Stage 7 |
+| Validation status | d0adb55: 5/5 workflows, 674/674 engineering, 109/109 repository, 3/3 static Chromium; new matrix pending |
 | Current blocker | No local GitHub network/D: access; use real Chromium in existing CI; no release gate added |
-| Exact next action | Verify exact-head OPT-05 engineering/browser; then OPT-06 integrated review |
+| Exact next action | Verify latest 12 visibility + 18 actual method + two browser viewport tests; then OPT-07 measured performance |
 
 ### Handover in 60 seconds
-OPT-01–04 have passed previous CI at 80a3334. OPT-05 adds actual signed-axis route controls, support, tapered reducer, actual arc and elbow factors, nodal mass/force, prescribed movement and gravity/pressure screening; existing worker and canvas reused. New candidate pending validation. Do not infer valve body stiffness, local reducer SIF, pressure thrust or code compliance. Highest risk: physical/reference and UI parity, actual factor and mass ownership. Next verify exact-head CI, then OPT-06.
+All five functional packages passed d0adb55: five workflows, 674 engineering tests, 109 repository tests and three static Chromium tests. Stage 7 corrects rack method ownership (existing nested explicit owner wins, new edit synchronizes both fields; archived no-owner settings remain). Added 12 visibility, 18 actual-method, two reconciliation/persistence cases and desktop/mobile Chromium. Do not infer full code compliance, physical valve stiffness, coupled bundle or plan clash assessment. New head pending. Next verify CI and measure actual performance.
 
 ## 1. Mission and Engineering Intent
 Keep routine linear-static piping work accessible and accurate while deferring general 3D/dynamic/nonlinear expansion. No new workspace, engine, architecture revamp, mocks, or qualification gates. Preserve explicit archived methods, data and existing advanced tests. Use warnings and allow save/export. Configurable defaults. Modules <600 lines, target 300.
@@ -31,8 +31,8 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 | OPT-03A nominal loop | P1 | VALIDATED | 3 | 646/646 engineering suite including 8 loop cases at 43b08a5 |
 | OPT-03B curved loop, guide, factor | P1 | VALIDATED | 4 | 15/15 loop tests at de2b2c8 |
 | OPT-04 bundle | P1 | VALIDATED | 5 | 11/11 bundle cases at 80a3334 |
-| OPT-05 simplified 3D | P1 | IMPLEMENTED | 6 | 10 engineering cases plus Chromium added; pending |
-| OPT-06 verification | P2 | IN_PROGRESS | 4 | Previous engineering + browser evidence, latest CI pending |
+| OPT-05 simplified 3D | P1 | VALIDATED | 6 | 10/10 dedicated engineering and actual browser passed at d0adb55 |
+| OPT-06 verification | P2 | IN_PROGRESS | 7 | 32 unit/engineering cases and two viewport tests added; pending |
 | OPT-07 performance | P2 | NOT_STARTED | 4 | Existing execution suite |
 
 ## 3. Engineering Item Register
@@ -47,6 +47,7 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 | ISS-005 | defect | medium | IMPLEMENTED | Existing PipeSpec 313-line module extracted lightbox | Yes |
 | RISK-002 | risk | high | ACCEPTED | B31J unpressurized screen only; pressure/contact/full code assessment outside scope | Yes |
 | DEC-001 | decision | high | ACCEPTED | In-place optimization; no registry rewrite | Yes |
+| ISS-008 | defect | high | IMPLEMENTED | Rack top-level vs nested static method divergence; unified precedence and synchronized edits | Yes |
 | DEBT-001 | debt | medium | ACCEPTED | Existing session omits derived history; preserve behavior | Yes |
 
 ## 4. Validation plan
@@ -71,3 +72,6 @@ Previous exact head 43b08a5c06e5fa56b376fac47002fe01daa67317: engineering founda
 80a3334551c74f5bdd2b1e663537b0c3366bcb0f: all five workflows passed, 664/664 engineering, 109/109 repository and 11/11 bundle cases. ISS-006: per-line geometry and methods, actual station load ledger, configurable clearance and density, signed thermal loads, source transfer. No coupled structural/collision assessment.
 ## Stage 6 — OPT-05 simple route
 9b6eb7d64ab3054c1dd9ba6a13b61cba415cf341: actual intermediate support, catalog section overrides, reducer geometry/mass, tangent elbows and B31J reuse, nodal point mass and forces, prescribed movements, explicit gravity and pressure membrane screening. Existing worker payload and canvas retained. Ten engineering cases and new actual Chromium input/worker/restore test wired into existing CI. Mechanical fields explicitly SI across unit changes. ISS-007: original editor lacked physical inputs. IMP-002: expose existing kernels without another engine. RISK-003: valve represented by added point mass only; local reducer SIF, pressure thrust and full code compliance not claimed. No new release gate; no merge. Latest validation pending.
+
+## Stage 7 — OPT-06 integrated verification
+Verified exact head d0adb5594aba58a550a53c31261df015e0e793f3: 5/5 workflows, 674/674 engineering, 109/109 repo, 3/3 static Chromium incl new simple route worker+restore. Existing execution matrix 36 size/case/mode combinations and six race/reuse cases logged. ISS-008: rack method nested vs top-level inconsistent. Reconciled owner method through rack project, loop, linked and handoff; added visible basic rack method selector; preserved archived nested precedence and no-owner legacy behavior; no solver changes. 12 visibility scenarios, 18 actual calculation paths (Loop/Bundle/Simplified/Analytical 2D/Rack/Linked x Auto/Physical/Reference), 2 additional persistence/ownership tests, two actual Chromium viewport cases wired to existing CI. Candidate validation pending, no local Windows access and no new qualification/release gates. Next OPT-07 measured performance and merge recommendation only after actual evidence, no merge authorized.

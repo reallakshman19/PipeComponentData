@@ -1,3 +1,4 @@
+import {rackOwnerMethod} from '../../../src/engine/project/analysisMethod.js';
 import {
   DEFAULT_GLOBAL_SETTINGS,
   DEFAULT_STRUCTURAL_SETTINGS,
@@ -47,7 +48,7 @@ export function reduceSectionDesignerState(state, action = {}) {
   const s = state ?? createInitialSectionDesignerState();
   switch (action.type) {
     case 'LOAD_PRESET': {
-      const next = createInitialSectionDesignerState(action.presetKey || 'default',action.staticAnalysisMethod??s.globalSettings.staticAnalysisMethod);
+      const next = createInitialSectionDesignerState(action.presetKey || 'default',action.staticAnalysisMethod??rackOwnerMethod(s.globalSettings));
       return { ...next, ui: { ...s.ui }, ...appendLog(next, `[PRESET] Loaded ${RACK_PRESETS[action.presetKey]?.label ?? 'preset'}.`) };
     }
     case 'ADD_LINE': {
@@ -127,8 +128,11 @@ export function reduceSectionDesignerState(state, action = {}) {
       for (const lineLog of applied.logs) next = { ...next, ...appendLog(next, lineLog) };
       return next;
     }
-    case 'UPDATE_GLOBAL':
-      return { ...s, globalSettings: { ...s.globalSettings, [action.key]: action.value }, loopResults: null };
+    case 'UPDATE_GLOBAL': {
+      const g={...s.globalSettings,[action.key]:action.value},method=action.key==='staticAnalysisMethod'?action.value:action.key==='frameSettings'?action.value?.staticAnalysisMethod:undefined;
+      if(method!=null){g.staticAnalysisMethod=method;g.frameSettings={...g.frameSettings,staticAnalysisMethod:method};}
+      return {...s,globalSettings:g,loopResults:null};
+    }
     case 'UPDATE_STRUCTURAL':
       return { ...s, structuralSettings: { ...s.structuralSettings, [action.key]: action.value }, loopResults: null };
     case 'UPDATE_TIER_ELEVATION': {

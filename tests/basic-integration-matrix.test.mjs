@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createInitialBundleState,toggleBundleUnits} from '../pipetools/js/bundle/bundleState.js';
+import {solveLoop,solveRack,solveSimplified} from '../pipetools/js/bundle/bundleMath.js';
+import {solveLinkedRackStatic} from '../pipetools/js/bundle/linkedRackStatic.js';
+import {solveSectionStructural3d} from '../pipetools/js/sectionDesigner/structuralFrameView.js';
+import {createInitialSectionDesignerState,reduceSectionDesignerState} from '../pipetools/js/sectionDesigner/state.js';
+import {buildLoopSyncFromSectionLine,buildRackSyncFromSectionLine} from '../pipetools/js/bundle/bundleEngineBridge.js';
+import {solveSimplified2DKernel} from '../src/engine/screening/simplified2d.js';
+import {visibleModule,visibleBundleTab,visibleSectionTab,reconcileVisibleNavigation} from '../pipetools/js/settings/analysisVisibility.js';
+import {engineeringSnapshot,restoreEngineeringSnapshot} from '../pipetools/js/storage/engineeringSession.js';
+import {rackOwnerMethod,PHYSICAL_METHOD,REFERENCE_METHOD} from '../src/engine/project/analysisMethod.js';
+import {standaloneEngineeringRecord} from '../pipetools/js/bundle/standaloneEngineeringRecord.js';
+import {signedReactionCsv} from '../src/engine/frame/staticResults.js';
+const near=(a,b,t=1e-6)=>assert.ok(Number.isFinite(a)&&Math.abs(a-b)<=t*Math.max(1,Math.abs(b)),a+' != '+b);
+const paths=[['Network','activeModule','3D Stress & Network','2D Bundle Calc',visibleModule],['Bundle shared','activeSubTab','project','simp',visibleBundleTab],['Rack structural','centerTab','structural3d','section',visibleSectionTab],['Rack shared','centerTab','sharedProject','section',visibleSectionTab]];
+for(const [name,key,advanced,basic,visible] of paths)for(const mode of ['hidden','shown','restored hidden'])test('visibility '+name+' / '+mode,()=>{
+ const b=createInitialBundleState(),sd=createInitialSectionDesignerState(),state={settings:{showAdvanced3d:mode!=='hidden'},activeModule:'2D Bundle Calc',bundleState:b,sectionDesigner:sd,network3d:{solverId:'contact-history',contacts:[{id:'C1'}]}};
+ const target=key==='activeModule'?state:key==='activeSubTab'?b:sd.ui;target[key]=advanced;const before=JSON.stringify({network:state.network3d,lines:sd.lines,loop:b.loop,segments:b.simpSegments});
+ if(mode==='restored hidden'){const saved=JSON.parse(JSON.stringify(engineeringSnapshot(state)));restoreEngineeringSnapshot(state,saved);state.settings.showAdvanced3d=false;}
+ reconcileVisibleNavigation(state);const after=key==='activeModule'?state:key==='activeSubTab'?state.bundleState:state.sectionDesigner.ui;
+ assert.equal(after[key],mode==='shown'?advanced:basic);assert.equal(visible(advanced,state.settings),mode==='shown');assert.equal(JSON.stringify({network:state.network3d,lines:state.sectionDesigner.lines,loop:state.bundleState.loop,segments:state.bundleState.simpSegments}),before);
+});
+const D=114.3,t=6.02,E=200000,eps=.0012,F=E*Math.PI*t*(D-t)*eps,L=2000,ft=L/304.8,psi=E/.006894757293168;
+function bundle(method){const b=createInitialBundleState({bundleUnits:'Imperial',defaultStaticMethod:method});const row={nps:'4',sch:'40',temp:220,installTemp:70,mat:'Carbon Steel',sectionRef:{id:'P',nps:4,schedule:'40',odMm:D,wallMm:t,dryWeightKgPerM:16},materialProps:{E_psi:psi,expansionInPer100ft:eps*1200,warnings:[]}};b.loop={...b.loop,...row,stress:30000,s:ft,w:1,h:0};b.simpHeader={...b.simpHeader,...row,sa:30000,startRestraint:'ANCHOR',endRestraint:'ANCHOR'};b.simpSegments=[{id:'S',axis:'X',len:ft}];b.rackRows=[{...b.rackRows[0],...row,startAnch:0,endAnch:ft,spacing:ft,loopWidth:1,loopDepth:0}];return b;}
+function rack(method){const sd=createInitialSectionDesignerState('default',method),s=solveSimplified(bundle(method));assert.ok(s.valid,s.error);const settings={...s.frameSettings,staticAnalysisMethod:REFERENCE_METHOD,catalogAuthority:'FROZEN',componentRows:[]};const line={...sd.lines[0],id:'R',sizeNps:4,schedule:'40',odMm:D,wallMm:t,modulusPsi:psi,expansionInPer100ft:eps*1200,loopOverrides:{W_ft:1,H_ft:0},physicalRoute:{schema:'rack-physical-route/v1',geometry:s.geometry,settings}};return {...sd,selectedLineId:'R',lines:[line],globalSettings:{...sd.globalSettings,bays:[{id:'B',spanFt:ft}]}};}
+function actualFrame(f,expected){assert.ok(f);assert.equal(f.methodId==='PHYSICAL_FORCE_FLEXIBILITY_3D',expected===PHYSICAL_METHOD);assert.ok(f?.results?.nodeResults);near(f.results.nodeResults.N0.reaction[0],F);near(f.results.nodeResults.N1.reaction[0],-F);}
+for(const method of ['auto',PHYSICAL_METHOD,REFERENCE_METHOD]){
+ const expected=method===REFERENCE_METHOD?REFERENCE_METHOD:PHYSICAL_METHOD;
+ test('method '+method+' / Loop',()=>{const r=solveLoop(bundle(method));assert.ok(r.valid,r.error);assert.equal(r.methodId,expected);near(r.anchorReactions[0].force[0],F/4.4482216152605);});
+ test('method '+method+' / Bundle',()=>{const r=solveRack(bundle(method)).rows[0];assert.equal(r.methodId,expected);near(r.thermalLoads[0].forceN[0],-F);});
+ test('method '+method+' / Simplified',()=>{const r=solveSimplified(bundle(method));assert.ok(r.valid,r.error);actualFrame(r.frame,expected);const record=standaloneEngineeringRecord(bundle(method),r);assert.ok(signedReactionCsv(record.output.reactions).includes('THERMAL'));});
+ test('method '+method+' / Analytical 2D',()=>{const r=solveSimplified2DKernel({unit:'mm',nodes:[{id:'N0',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'N1',x:L,y:0,z:0,restraint:'ANCHOR'}],segments:[{id:'S',startNodeId:'N0',endNodeId:'N1'}],settings:{staticAnalysisMethod:method}},{od_in:D/25.4,wt_in:t/25.4,E_psi:psi,expansionInPer100ft:eps*1200,Sa_psi:30000,tOperate:220,tInstall:70});actualFrame(r.results.physical.frame,expected);});
+ test('method '+method+' / Rack owner',()=>{const sd=rack(method),r=solveSectionStructural3d(sd,{});actualFrame(r.results.frameResults.R,expected);});
+ test('method '+method+' / Linked rack',()=>{const sd=rack(method),r=solveLinkedRackStatic(sd,'BASE',{});assert.equal(r.result.analysisMethod.actual,expected);assert.ok(r.frame.results.nodeResults);near(r.frame.results.nodeResults.N0.reaction[0],F);near(r.frame.results.nodeResults.N1.reaction[0],-F);});
+}
+test('rack old nested setting wins, edits synchronize and source transfers agree',()=>{let sd=rack('auto');sd.globalSettings.frameSettings={staticAnalysisMethod:REFERENCE_METHOD};assert.equal(rackOwnerMethod(sd.globalSettings),REFERENCE_METHOD);assert.equal(buildLoopSyncFromSectionLine(sd.lines[0],sd,false).staticAnalysisMethod,REFERENCE_METHOD);sd=reduceSectionDesignerState(sd,{type:'UPDATE_GLOBAL',key:'staticAnalysisMethod',value:PHYSICAL_METHOD});assert.equal(sd.globalSettings.frameSettings.staticAnalysisMethod,PHYSICAL_METHOD);assert.equal(buildRackSyncFromSectionLine(sd.lines[0],sd,true).staticAnalysisMethod,PHYSICAL_METHOD);sd=reduceSectionDesignerState(sd,{type:'UPDATE_GLOBAL',key:'frameSettings',value:{staticAnalysisMethod:REFERENCE_METHOD}});assert.equal(sd.globalSettings.staticAnalysisMethod,REFERENCE_METHOD);});
+test('engineering snapshot roundtrip preserves explicit and legacy method choices',()=>{const b=bundle(REFERENCE_METHOD);b.loop.staticAnalysisMethod=PHYSICAL_METHOD;b.simpSegments[0].pointMassKg=0;delete b.simpHeader.staticAnalysisMethod;const saved=JSON.parse(JSON.stringify(engineeringSnapshot({bundleState:b}))),target={bundleState:createInitialBundleState({defaultStaticMethod:'auto'}),settings:{bundleDefaults:{}}};restoreEngineeringSnapshot(target,saved);assert.equal(target.bundleState.loop.staticAnalysisMethod,PHYSICAL_METHOD);assert.equal(target.bundleState.simpHeader.staticAnalysisMethod,undefined);assert.equal(target.bundleState.simpSegments[0].pointMassKg,0);assert.equal(solveSimplified(target.bundleState).methodId,REFERENCE_METHOD);});
