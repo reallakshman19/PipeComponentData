@@ -49,7 +49,7 @@ jobs:
         if: ${{ !cancelled() }}
         continue-on-error: true
         timeout-minutes: 4
-        run: node --experimental-websocket --test tests/static-workspace-browser.mjs tests/basic-analysis-optimization-browser.mjs
+        run: node --experimental-websocket --test tests/static-workspace-browser.mjs tests/basic-analysis-optimization-browser.mjs tests/simple-route-browser.mjs
 
 
       - name: 5000-member loop-heavy force-method diagnostic (non-gating)

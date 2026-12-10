@@ -217,7 +217,7 @@ function bindSimpInputs(host, bState, actions) {
     const val = el.type==='number'?(el.value===''?null:Number(el.value)):el.value;
     actions.updateBundleState?.((prev) => ({
       ...prev,
-      simpSegments: prev.simpSegments.map((seg) => seg.id === id ? { ...seg, [field]: val } : seg),
+      simpSegments: prev.simpSegments.map((seg) => seg.id === id ? { ...seg, [field]: val, ...(['nps','sch'].includes(field)?{sectionRef:null}:{}), ...(field==='nps'?{sch:''}:{}) } : seg),
     }));
   }));
 }
