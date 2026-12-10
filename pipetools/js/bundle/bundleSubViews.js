@@ -25,7 +25,8 @@ export function renderLoopSubView(state, solved) {
         <label>Material<select data-loop-field="mat" id="loop_inp_mat">${matOpts}</select></label>
         <label>Allowable Stress (${esc(u.stress)})<input type="number" step="any" data-loop-field="stress" id="loop_inp_stress" value="${esc(lp.stress)}"></label>
         <label>Anchor Distance S (${esc(u.lenLg)})<input type="number" step="any" data-loop-field="s" id="loop_inp_s" value="${esc(lp.s)}"></label>
-        <label>Guide Distance G (${esc(u.lenLg)})<input type="number" step="any" data-loop-field="g" id="loop_inp_g" value="${esc(lp.g)}"></label>
+        <label>Guide Distance G — legacy only (${esc(u.lenLg)})<input type="number" step="any" data-loop-field="g" id="loop_inp_g" value="${esc(lp.g)}"></label>
+        <label>End restraint (physical loop)<select data-loop-field="endRestraint">${opts(['ANCHOR','FREE'],lp.endRestraint??'ANCHOR',v=>v==='FREE'?'Free expansion':'Both ends anchored')}</select></label>
         <label>Loop Depth H (${esc(u.lenLg)})<input type="number" step="any" data-loop-field="h" id="loop_inp_h" value="${esc(lp.h)}"></label>
         <label>Loop Width W (${esc(u.lenLg)})<input type="number" step="any" data-loop-field="w" id="loop_inp_w" value="${esc(lp.w)}"></label>
       </div>
@@ -37,14 +38,20 @@ export function renderLoopSubView(state, solved) {
     </section>
   </div>
   <section class="bundle-card">
-    <div class="bundle-card-head"><h4>Results / Output — ${solved.physical?'nominal frame':'legacy workbook'}</h4>
+    <div class="bundle-card-head"><h4>Results / Output — ${solved.physical?'nominal straight-member screen':'legacy workbook'}</h4>
       <span class="bundle-status-pill ${solved.valid && solved.status === 'PASS' ? 'pass' : 'fail'}" id="loop_out_status">${esc(solved.valid ? solved.status : 'INVALID')}</span></div>
     ${solved.valid ? `<div class="bundle-kv-cols">
       <div>${kv(`Young's Modulus Ec (${u.mod})`, num(solved.ecDisplay, 2), 'loop_out_ec')}${kv(`Expansion (${u.exp})`, num(solved.expDisplay, 3), 'loop_out_exp')}${kv(`Pipe OD (${u.lenSm})`, num(solved.odDisplay, 2), 'loop_out_d')}${kv(`Wall Thickness (${u.lenSm})`, num(solved.wallDisplay, 2), 'loop_out_t')}${kv(`Moment of Inertia (${u.inertia})`, intFmt(solved.inertiaDisplay), 'loop_out_i')}${kv('In-Plane SIF (β)', num(solved.beta, 2), 'loop_out_beta')}${kv(`Total Loop Length (${u.lenLg})`, num(solved.totalLengthDisplay, 2), 'loop_out_l')}</div>
-      <div>${kv(`Net Expansion Δs (${u.lenSm})`, num(solved.netExpDisplay, 2), 'loop_out_ds')}${kv(`Anchor Force Fx (${u.force})`, intFmt(solved.fxDisplay), 'loop_out_fx')}${kv(`Hot Anchor Force (${u.force})`, intFmt(solved.fhotDisplay), 'loop_out_fhot')}${kv(`Guide Force Fz (${u.force})`, intFmt(solved.fzDisplay), 'loop_out_fz')}${kv(`${solved.physical?'Peak nominal stress':'Stress @ Elbow A'} (${u.stress})`, num(solved.saDisplay, 1), 'loop_out_stress_a')}${kv(`Stress @ Elbow B (${u.stress})`, num(solved.sbDisplay, 1), 'loop_out_stress_b')}</div>
+      <div>${kv(`Net Expansion Δs (${u.lenSm})`, num(solved.netExpDisplay, 2), 'loop_out_ds')}${kv(`${solved.physical?'Peak |Fx|':'Anchor Force Fx'} (${u.force})`, intFmt(solved.fxDisplay), 'loop_out_fx')}${kv(`Hot Anchor Force (${u.force})`, intFmt(solved.fhotDisplay), 'loop_out_fhot')}${kv(`Guide Force Fz (${u.force})`, intFmt(solved.fzDisplay), 'loop_out_fz')}${kv(`${solved.physical?'Peak nominal stress':'Stress @ Elbow A'} (${u.stress})`, num(solved.saDisplay, 1), 'loop_out_stress_a')}${kv(`Stress @ Elbow B (${u.stress})`, num(solved.sbDisplay, 1), 'loop_out_stress_b')}</div>
     </div>` : `<p class="warn">${esc(solved.error)}</p>`}
+    ${solved.physical&&solved.valid?renderLoopPhysicalDetails(solved,u):''}
     ${(solved.warnings??[]).map(w=>`<p class="muted">${esc(w)}</p>`).join('')}
   </section>`;
+}
+
+function renderLoopPhysicalDetails(solved,u){
+ const vec=a=>a?.map(v=>num(v,3)).join(' / ')??'Unavailable';
+ return '<div class="bundle-kv-cols"><div>'+kv('Actual method',solved.methodId)+kv('Utilization',num(solved.utilization,4))+kv('End displacement XYZ ('+u.lenSm+')',vec(solved.endDisplacement))+'</div><div>'+solved.anchorReactions.map(n=>kv(n.nodeId+' force XYZ ('+u.force+')',vec(n.force))+kv(n.nodeId+' moment XYZ ('+u.moment+')',vec(n.moment))).join('')+'</div></div>';
 }
 
 export function renderRackSubView(state, solved) {

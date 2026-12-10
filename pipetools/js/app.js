@@ -51,10 +51,8 @@ const state = {
 };
 function applyPrefsSnapshot(next, spanBase = state.spanInput) {
   applyTheme(next.theme);
-  const hiding=advancedVisible(state.settings)&&!advancedVisible(next);
-  if(hiding){releaseModuleWorkspaces(state);disposeNetwork3d(state);}
-  state.settings = next;
-  reconcileVisibleNavigation(state);
+  if(advancedVisible(state.settings)&&!advancedVisible(next)){releaseModuleWorkspaces(state);disposeNetwork3d(state);}
+  state.settings = next; reconcileVisibleNavigation(state);
   state.tablePrefs = { showAllColumns: next.tableShowAllColumns, compact: next.tableCompact, layout: next.pipeSpecLayout };
   state.spanInput = { ...spanBase, ...next.pipeSpanDefaults };
 }
@@ -284,7 +282,6 @@ function syncStateFromPipeSpec() {
   state.selectedId = pipeSpecState.selectedRowId;
   state.selectedRow = selectedRowForId(state.rows, pipeSpecState.selectedRowId);
 }
-
 
 function render() {
   applyTheme(state.settings?.theme ?? 'dark');

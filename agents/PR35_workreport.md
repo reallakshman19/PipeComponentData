@@ -13,9 +13,9 @@
 | Current stage | Stage 2 PR established; implementation candidate |
 | Last completed stage | Stage 1 source assessment and initial implementation |
 | Engineering status | IMPLEMENTED, validation pending |
-| Validation status | CI pending; local repository checkout unavailable |
+| Validation status | Previous head 4/5 workflows; 631/638 foundation; new candidate pending |
 | Current blocker | No local GitHub network/D: access; use real Chromium in existing CI; no release gate added |
-| Exact next action | Inspect exact-head CI, reconcile failures and five falsifiers before OPT-03/04 |
+| Exact next action | Verify corrected CI and OPT-03A nominal loop benchmarks, then complete bend/guide and bundle scope |
 
 ### Handover in 60 seconds
 Visibility and method propagation implemented in existing files; no advanced solver deleted. Settings controls advanced UI and new Bundle/Rack static default. Archived explicit methods retained. Unit and actual Chromium tests added to existing CI. OPT-03/04 and 05 not started. Do not assume CI success or numerical equivalence. Highest risk: old browser fixtures and physical loop nominal comparison. Next: exact-head CI inspection and corrective work.
@@ -53,3 +53,6 @@ Stage 1 report commit 2bc7e951b7587cd832ca32fa48945df718068158; OPT-01/02 implem
 - Tests: basic-analysis-optimization.test.mjs and basic-analysis-optimization-browser.mjs registered in existing PipeTools CI. Existing full-workspace test harness opts into advanced visibility; new test starts with unmodified settings. No mocks.
 - Local git ls-remote failed DNS; no local Node/Chromium execution claimed. Five falsifiers pending runtime evidence; CI read-only check required. No added release gates.
 - Remaining: complete 12/18 scenario matrix, review actual CI results, independently verify loop engineering results and reconcile any defects; then OPT-03 loop (8 engineering cases), OPT-04 bundle (10 models/transfer cases).
+
+## Stage 3 — OPT-03A and Batch 1 regression correction
+Previous head 23033df8e5de55e6ee86961656f10291428bfdf4: 4/5 workflows passed; PipeTools CI foundation 631/638, repository verification 105/109. New Chromium visibility/restore test passed. ISS-003: app.js 303 lines; corrected to 300 without changing existing test. ISS-004: seven existing advanced review test fixtures lacked visibility preference; set explicit Advanced setting without relaxing engineering assertions. OPT-03A: existing nominal loop now reports signed six-component anchor reactions, actual method, free/anchored end option, displacement, actual thermal input basis and partial status; guide distance explicitly legacy only; missing reactions no longer throw. Added eight real kernel benchmarks to existing CI. No SIF or bend flexibility claim; existing nominal geometry remains and OPT-03B will address source-backed elbows and actual guide geometry. No tests executed locally; new candidate CI pending. No merge.

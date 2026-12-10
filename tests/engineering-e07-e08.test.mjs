@@ -17,7 +17,7 @@ import {degreeQueue} from '../src/engine/frame/degreeQueue.js';
 import {solverInputKey,createStaticSolveCache} from '../pipetools/js/network3d/solveCache.js';
 import {createDefaultEngine} from '../src/engine/index.js';
 for(const b of benchmarks)test('E07 C1 '+b.id+' independent oracle across Network and three shared review identities',()=>{
- const state={network3d:openPortableProject(benchmarkProject(b))},input=prepareNetworkStaticInput(state),result=runNetworkForeground(state,input).result;
+ const state={settings:{showAdvanced3d:true},network3d:openPortableProject(benchmarkProject(b))},input=prepareNetworkStaticInput(state),result=runNetworkForeground(state,input).result;
  const r=assertBenchmark(b,result.results.cases.BENCH.frame),original=JSON.stringify(state.network3d.portableProject);
  for(const workspace of ['RACK_SHARED_PROJECT','STANDALONE_SHARED_PROJECT','LINKED_SHARED_PROJECT']){const review=sharedProjectReview(state,{},workspace);assert.equal(review.details.workspace,workspace);assert.equal(review.details.projectRevision,0);assert.equal(review.details.sourceId,'IR-'+b.id);assertBenchmark(b,review.details.result.results.cases.BENCH.frame);assert.deepEqual(review.output.reactions,result.results.reactionSchedule);}
  assert.equal(JSON.stringify(state.network3d.portableProject),original);assert.ok(r.componentResults);
