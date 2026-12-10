@@ -337,8 +337,8 @@ test('S09A C4 capture live route strips stale source-owned mass but retains user
  const b=captureRackPhysicalRoute({geom:{...g,segments:g.segments.map(s=>({...s,meta:{...s.meta,massKg:0,massBasis:'USER_OVERRIDE'}}))},settings},'BASE');assert.equal(resolveS05Mass(b.geometry.segments[0],b.settings.componentRows).massKg,0);
 });
 test('S09A G1 independent disconnected pressure circuit unaffected; branch ownership not inferred',()=>{
- const g={...ownedGeometry,nodes:[...ownedGeometry.nodes,{id:'C',x:0,y:100,z:0},{id:'D',x:1000,y:100,z:0},{id:'E',x:500,y:500,z:0}],segments:[...ownedGeometry.segments,{...ownedGeometry.segments[0],id:'Q',startNodeId:'C',endNodeId:'D'}]},settings={pressureMPa:2,pressure:{internalMPa:2,axialBasis:'MEMBRANE_ONLY'}};
- const a=ownedSolve({pressureSurfaces:[ownedCap]}),own=pressureActionOwnership(g,a.records,settings);assert.equal(own.P.basis,'VERIFIED_STRAIGHT_TERMINAL_ACTION');assert.equal(own.Q,undefined);
+ const g={...ownedGeometry,nodes:[{...ownedGeometry.nodes[0],restraint:'ANCHOR'},ownedGeometry.nodes[1],{id:'C',x:0,y:100,z:0},{id:'D',x:1000,y:100,z:0},{id:'E',x:500,y:500,z:0}],segments:[...ownedGeometry.segments,{...ownedGeometry.segments[0],id:'Q',startNodeId:'C',endNodeId:'D'}]},settings={pressureMPa:2,pressure:{internalMPa:2,axialBasis:'MEMBRANE_ONLY'}};
+ const a=ownedSolve({pressureSurfaces:[ownedCap]}),own=pressureActionOwnership(g,a.records,settings);assert.equal(own.P.basis,'VERIFIED_STRAIGHT_TERMINAL_ACTION');assert.equal(own.Q,undefined);assert.equal(pressureActionOwnership(ownedGeometry,a.records,settings).P.basis,'AMBIGUOUS_CONNECTED_PRESSURE_ACTION');
  const branched={...g,segments:[...g.segments,{...g.segments[0],id:'R',startNodeId:'A',endNodeId:'E'}]};assert.equal(pressureActionOwnership(branched,a.records,settings).P.basis,'AMBIGUOUS_CONNECTED_PRESSURE_ACTION');
 });
 
@@ -398,3 +398,6 @@ test('R03-B0 missing force-method evidence cannot pass mass or equilibrium',()=>
  const x=b0Frame();delete x.frame.results.inputRecords;delete x.frame.results.diagnostics;
  const v=inspectPhysicalProject(x);assert.equal(b0Row(v,'MASS').status,'NOT_RUN');assert.equal(b0Row(v,'EQUILIBRIUM').status,'NOT_RUN');
 });
+
+import {runS2FamilyMatrix} from './s2-engineering-family-matrix.mjs';
+test('S2-A five source families × six named states × both methods, independent signed statics and three ranges',()=>{const rows=runS2FamilyMatrix();console.log('S2_FAMILY_MATRIX '+JSON.stringify(rows));});

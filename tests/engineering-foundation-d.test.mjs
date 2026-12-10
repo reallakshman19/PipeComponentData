@@ -122,12 +122,15 @@ test('S2 C1: complete pressure circuit rather than one anchored terminal',()=>{
  const ownership=surfaces=>pressureActionOwnership(g,resolvePressureThrusts({pressureMPa:2,pressureSurfaces:surfaces},new Map([['A',0],['B',1]]),3,g).records,{pressure:p}).P;
  assert.equal(ownership([l]).basis,'AMBIGUOUS_CONNECTED_PRESSURE_ACTION');
  assert.equal(ownership([r]).completeTerminalPair,false);
+ assert.equal(ownership([r]).basis,'VERIFIED_STRAIGHT_TERMINAL_ACTION');assert.equal(ownership([r]).loadPath,'FREE_CAP_TO_OPPOSITE_RESTRAINT');
+ const capped={...g,nodes:g.nodes.map(n=>({...n,restraint:'ANCHOR'}))};const records=resolvePressureThrusts({pressureMPa:2,pressureSurfaces:[r]},new Map([['A',0],['B',1]]),3,capped).records;assert.equal(pressureActionOwnership(capped,records,{pressure:p}).P.basis,'AMBIGUOUS_CONNECTED_PRESSURE_ACTION');
+ const loaded={pressureMPa:2,pressure:p,pressureSurfaces:[r],modulusMPa:200000,shearModulusMPa:80000,poisson:.3,thermalEnabled:false,densityKgM3:7850,fluidDensityKgM3:0,insulationMm:0,accelerationMmS2:[0,0,0]};const frame=solveSpatialFrameKernel(g,loaded),F=2*Math.PI*90**2/4,A=Math.PI*(100**2-90**2)/4;near(frame.results.nodeResults.A.reaction[0],-F);near(frame.results.nodeResults.B.displacement[0],1000*.4*F/(200000*A));
  assert.equal(ownership([l,r]).basis,'VERIFIED_STRAIGHT_TERMINAL_ACTION');
  assert.deepEqual(ownership([l,r]).terminalNodeIds,['A','B']);
 });
 test('S2 C2: continuous signed range peak between recovered stations',()=>{
  const a=[0,0,0],b=[1000,0,0],section={E:200000,G:80000,OD:100,wall:5},start={displacement:[0,0,0],rotation:[0,0,0]};
- const record=(q,w)=>{const m={id:'P',section,q};return memberRecord({m,a,path:physicalPath(m,a,b,1e-8),q,points:[],strain:0},w,start,1e-8);};
+ const record=(q,w)=>{const m={id:'P',section,q};return memberRecord({m,a,b,path:physicalPath(m,a,b,1e-8),q,points:[],strain:0},w,start,1e-8);};
  const cold=record([0,0,0],[0,0,0,0,0,0]),hot=record([0,1,0],[0,300,0,0,0,-100000]);
  const cases={C:{frame:{status:'CALCULATED',results:{nodeResults:{},memberResults:{P:cold}}}},H:{frame:{status:'CALCULATED',results:{nodeResults:{},memberResults:{P:hot}}}}};
  const calc=(from,to)=>physicalRange({id:'EXP',from,to},cases).members.P;
@@ -148,4 +151,13 @@ test('S2 G1: discontinuous range retains left and right physical cuts',()=>{
 test('S2 G2: repeated immutable JSON record preserves fields; true cycle rejects',()=>{
  const part=Object.freeze({v:[-0,NaN,'α']});const x={left:part,right:part};assert.equal([...jsonChunks(x,3)].join(''),JSON.stringify(x));
  const cycle={};cycle.self=cycle;assert.throws(()=>[...jsonChunks(cycle)],/Circular/);
+});
+
+import {compactCalculationChunks,readCompactCalculation} from '../pipetools/js/network3d/compactCalculation.js';
+import {calculationRecord} from '../src/engine/frame/calculationRecord.js';
+test('S2-C compact real solved record is lossless, shared, and truncated input cannot reopen',async()=>{
+ const geometry={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:1000,y:0,z:0}],segments:[{id:'P',type:'PIPE',startNodeId:'A',endNodeId:'B',diameter:100,thickness:5,material:'Carbon Steel'}]},frame=solveSpatialFrameKernel(geometry,{modulusMPa:200000,thermalEnabled:false,accelerationMmS2:[0,0,0],nodeOverrides:{B:{loads:{x:-1500}}}});
+ const record=calculationRecord({workspace:'NETWORK_3D',sourceId:'P',selectedCaseId:'NEG',geometry,result:{frame},outputs:{frame,edge:{unicode:'α😀',values:[,undefined,-0,NaN],['__proto__']:{safe:true}}}}),chunks=[...compactCalculationChunks(record,128)],lines=chunks.join('').trimEnd().split('\n'),opened=await readCompactCalculation(lines);
+ assert.equal(JSON.stringify(opened),JSON.stringify(record));assert.equal(opened.result.frame,opened.outputs.frame);near(opened.result.frame.results.nodeResults.A.reaction[0],1500);assert.equal(Object.getPrototypeOf(opened.outputs.edge),Object.prototype);assert.equal(opened.outputs.edge.__proto__.safe,true);
+ await assert.rejects(readCompactCalculation(lines.slice(0,-1)),/Incomplete/);await assert.rejects(readCompactCalculation([lines[0],JSON.stringify(['A',0,[[9]]]),lines.at(-1)]),/reference/);
 });

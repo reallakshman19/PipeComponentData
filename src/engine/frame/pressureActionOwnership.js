@@ -1,6 +1,8 @@
 // Resolve pressure axial ownership from accepted physical actions, never from
 // force equality alone. Auto reconciliation is limited to an unbranched,
-// straight, constant-section circuit with a complete pair of nominal closed terminal actions.
+// straight, constant-section circuit with paired nominal caps, or one free cap
+// whose entire axial load path terminates at the opposite known restraint.
+import {modelRestraint} from './supportPresets.js';
 // Complex circuits require explicit per-member/case AXIAL_INCLUDED_IN_FRAME.
 const xyz=n=>[n.x,n.y,n.z],sub=(a,b)=>a.map((x,i)=>x-b[i]),dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0);
 const close=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=1e-8*Math.max(1,Math.abs(a),Math.abs(b));
@@ -28,9 +30,9 @@ export function pressureActionOwnership(geometry,records=[],settings={},meshMap=
    const a=nodes.get(s.startNodeId),b=nodes.get(s.endNodeId),v=a&&b?sub(xyz(b),xyz(a)):[],l=Math.hypot(...v),[d,t]=dims(s),q=pressureFor(s);
    return s.type==='PIPE'&&!s.meta?.arc&&!s.meta?.rigid&&!s.meta?.componentStiffness&&!s.meta?.rigidEndOffsetsMm?.some(x=>x>0)&&!(s.meta?.corrosionMm>0)&&!(s.meta?.millTolerance>0)&&close(d,od)&&close(t,wall)&&close(q.internalMPa,p.internalMPa)&&(q.externalMPa??0)===0&&l>0&&close(Math.abs(dot(v,direction)/(l*L)),1);
   });
-  // One pressure action at a restrained end may react directly into the
-  // restraint without transmitting axial force through the pipe. Require both
-  // distinct physical terminal actions before automatically changing the basis.
+  // A cap at an already restrained end alone proves no axial transmission.
+  // A free cap with a known opposite axial restraint and no intervening axial
+  // reaction path supplies the same membrane action as the nominal cap pair.
   const terminals=[...points].filter(id=>(incident.get(id)??[]).length===1);
   const completePair=terminals.length===2&&actions.length===2&&new Set(actions.map(a=>a.nodeId)).size===2&&terminals.every(id=>actions.some(a=>a.nodeId===id));
   // Collinear folded/backtracking segments do not form a straight circuit.
@@ -40,8 +42,18 @@ export function pressureActionOwnership(geometry,records=[],settings={},meshMap=
    const a=other(edges[0]),b=other(edges[1]);
    return n&&a&&b&&dot(sub(xyz(a),xyz(n)),sub(xyz(b),xyz(n)))<0;
   });
-  const verified=straight&&completePair&&monotonic&&!(settings.corrosionMm>0)&&!(settings.millTolerance>0)&&actions.every(a=>a.kind==='CLOSED_END'&&a.detail?.basis==='NOMINAL_PIPE_BORE'&&close(a.detail.areaMm2,nominal)&&close(a.requestedPressureMPa,p.internalMPa)&&(incident.get(a.nodeId)??[]).length===1);
-  const evidence={basis:verified?'VERIFIED_STRAIGHT_TERMINAL_ACTION':'AMBIGUOUS_CONNECTED_PRESSURE_ACTION',actionIds:actions.map(a=>a.actionId??a.id??null),terminalNodeIds:terminals,completeTerminalPair:completePair};
+  const axialAxes=['x','y','z'].filter((_,i)=>Math.abs(direction[i]??0)>1e-8*L);
+  const axialBoundary=id=>{
+   const n=nodes.get(id),m=n?.meta??{},o=settings.nodeOverrides?.[id]??{},r=modelRestraint(n),spring={...m.springs,...o.springs},movement=settings.includeMovements===false?{}:{...m.movement,...o.movement};
+   const fixed=axialAxes.map(k=>(o.restraint?.[k]??r[k])===true||movement[k]!=null||settings.rackCompatibilityMovements?.[id]?.[k]!=null);
+   const elastic=axialAxes.some(k=>spring[k]!=null&&spring[k]!==0);
+   const complex=Boolean(m.contact||m.contacts?.length||o.contact||o.contacts?.length);
+   return {fixed:fixed.length>0&&fixed.every(Boolean)&&!elastic&&!complex,free:fixed.every(v=>!v)&&!elastic&&!complex};
+  };
+  const cap=actions.length===1?actions[0].nodeId:null,opposite=terminals.find(id=>id!==cap);
+  const singlePath=straight&&monotonic&&terminals.length===2&&terminals.includes(cap)&&!settings.constraints?.length&&!settings.contacts?.length&&!settings.contactSpecs?.length&&axialBoundary(opposite).fixed&&[...points].filter(id=>id!==opposite).every(id=>axialBoundary(id).free);
+  const verified=straight&&(completePair||singlePath)&&monotonic&&!(settings.corrosionMm>0)&&!(settings.millTolerance>0)&&actions.every(a=>a.kind==='CLOSED_END'&&a.detail?.basis==='NOMINAL_PIPE_BORE'&&close(a.detail.areaMm2,nominal)&&close(a.requestedPressureMPa,p.internalMPa)&&(incident.get(a.nodeId)??[]).length===1);
+  const evidence={basis:verified?'VERIFIED_STRAIGHT_TERMINAL_ACTION':'AMBIGUOUS_CONNECTED_PRESSURE_ACTION',actionIds:actions.map(a=>a.actionId??a.id??null),terminalNodeIds:terminals,completeTerminalPair:completePair,loadPath:completePair?'PAIRED_CAPS':singlePath?'FREE_CAP_TO_OPPOSITE_RESTRAINT':'UNPROVEN'};
   for(const s of group){out[s.id]=evidence;for(const child of meshMap[s.id]?.children??[])out[child]=evidence;}
  }
  return out;

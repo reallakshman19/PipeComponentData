@@ -15,6 +15,8 @@ import {curvedBranchedModel} from './emp-curved-model.mjs';
 import {runNetworkSolverJob} from '../pipetools/js/network3d/networkSolveJob.js';
 import {engineeringOutput} from '../pipetools/js/network3d/engineeringOutput.js';
 import {calculationRecord} from '../src/engine/frame/calculationRecord.js';
+import {compactCalculationChunks,readCompactCalculation} from '../pipetools/js/network3d/compactCalculation.js';
+import {createInterface} from 'node:readline';
 import {jsonChunks,csvChunks} from '../pipetools/js/network3d/resultSerialization.js';
 import {massScheduleCsvRows} from '../src/engine/frame/appliedMassProperties.js';
 import {signedReactionCsvRows} from '../src/engine/frame/staticResults.js';
@@ -31,13 +33,13 @@ if(!isMainThread){
 }else{
  const rhs=Number(process.argv.find(s=>s.startsWith('--rhs='))?.slice(6));assert.ok([10,30].includes(rhs));const input=request(rhs),dir=await mkdtemp(join(tmpdir(),'emp-export-')),report={rhs,members:10000,status:'FAILED',heapLimitBytes:getHeapStatistics().heap_size_limit,files:[]};
  async function checkpoint(){report.peakProcessRssBytes=peak();await writeFile('emp-export-scale.json',JSON.stringify(report,null,2));console.log('EMP_EXPORT_CHECKPOINT '+JSON.stringify(report));}
- async function file(name,chunks){
+ async function file(name,chunks,readback){
   const path=join(dir,name),hash=createHash('sha256'),start=performance.now();let bytes=0;
   const meter=new Transform({transform(chunk,_,cb){bytes+=chunk.length;hash.update(chunk);cb(null,chunk);}});
   await pipeline(Readable.from(chunks),meter,createWriteStream(path));
   const digest=hash.digest('hex'),back=createHash('sha256');for await(const chunk of createReadStream(path))back.update(chunk);
   assert.equal(back.digest('hex'),digest);assert.equal((await stat(path)).size,bytes);
-  report.files.push({name,bytes,sha256:digest,writeAndReadbackMs:performance.now()-start});await rm(path);await checkpoint();
+  const writeAndReadbackMs=performance.now()-start;if(readback)await readback(path);report.files.push({name,bytes,sha256:digest,writeAndReadbackMs});await rm(path);await checkpoint();
  }
  let worker;
  try{
@@ -55,7 +57,7 @@ if(!isMainThread){
   report.sourceRows=sourceRows;report.resultDigest=digest.digest('hex');assert.equal(sourceRows,10000*rhs);await checkpoint();
   const output=engineeringOutput(input.geometry,frames,[],result),record=calculationRecord({workspace:'NETWORK_3D',geometry:input.geometry,inputs:input,result,outputs:output});
   report.snapshotAliasPreserved=record.result.results.cases===record.outputs.cases;assert.ok(report.snapshotAliasPreserved);await checkpoint();
-  await file('calculation.json',jsonChunks(record));await file('mass.csv',csvChunks(massScheduleCsvRows(output.massCases)));await file('reactions.csv',csvChunks(signedReactionCsvRows(output.reactions)));await file('extrema.csv',csvChunks(supportExtremaCsvRows(output.supportExtrema)));
+  if(!process.argv.includes('--compact-only'))await file('calculation.json',jsonChunks(record));await file('calculation.pcalc',compactCalculationChunks(record),async path=>{const start=performance.now(),opened=await readCompactCalculation(createInterface({input:createReadStream(path),crlfDelay:Infinity}));assert.equal(opened.schema,record.schema);assert.equal(opened.result.results.cases,opened.outputs.cases);assert.equal(Object.values(opened.result.results.cases).reduce((n,c)=>n+Object.keys(c.stateScreens.rows).length,0),sourceRows);const reopenedHash=createHash('sha256');for(const c of Object.values(opened.result.results.cases)){for(const [id,n] of Object.entries(c.frame.results.nodeResults))reopenedHash.update(JSON.stringify([id,n.displacement,n.reaction]));for(const [id,e] of Object.entries(c.frame.results.elementResults))reopenedHash.update(JSON.stringify([id,e.localEndForces,e.nominalMaxEquivalentStressMPa,e.intensifiedMaxEquivalentStressMPa]));}assert.equal(reopenedHash.digest('hex'),report.resultDigest);report.compactReopenMs=performance.now()-start;});await file('mass.csv',csvChunks(massScheduleCsvRows(output.massCases)));await file('reactions.csv',csvChunks(signedReactionCsvRows(output.reactions)));await file('extrema.csv',csvChunks(supportExtremaCsvRows(output.supportExtrema)));
   assert.equal(Object.values(output.massCases).reduce((n,x)=>n+x.rows.length,0),sourceRows);report.status='PASS';await checkpoint();
  }catch(e){report.error=e.stack;await checkpoint();process.exitCode=1;}finally{if(worker)await worker.terminate();await rm(dir,{recursive:true,force:true});}
 }
