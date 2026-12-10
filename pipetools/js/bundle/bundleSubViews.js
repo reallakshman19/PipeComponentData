@@ -8,6 +8,11 @@ const intFmt = (v) => v!=null&&v!==''&&Number.isFinite(Number(v)) ? Math.round(N
 const kv = (label, value, id = '') => `<div class="bundle-kv-row"><span>${esc(label)}</span><strong${id ? ` id="${esc(id)}"` : ''}>${esc(value)}</strong></div>`;
 const opts = (list, sel, labelFn = (x) => x) => [...new Set([...list,...(sel!=null&&sel!==''?[sel]:[])])].map((v) => `<option value="${esc(v)}" ${String(v) === String(sel) ? 'selected' : ''}>${esc(labelFn(v))}</option>`).join('');
 
+function renderBasicCodeEditor(text,assessment,attr,label){
+ const ids=assessment?.inputs?.geometry?.segments?.map(s=>s.id).join(', ');
+ return '<details '+(text?'open':'')+'><summary>'+esc(label)+'</summary><p class="muted">Native JSON: explicit edition, codeProperties keyed by modeled member ID, cases and ranges. SI engineering inputs; case temperatures °F. Loop base gravity is zero unless specified; Bundle inherits line gravity, dry/fluid/insulation basis. No automatic allowable or compliance determination. '+(ids?'Modeled IDs: '+esc(ids):'Use S0, S1 etc. and E1–E4 for physical loop members; exact IDs depend on route and guides.')+'</p><textarea rows="8" '+attr+'>'+esc(text??'')+'</textarea><p class="muted">Leaving the field applies the specification; blank disables it.</p>'+(assessment?'<p>'+esc(assessment.status)+' · '+esc(assessment.methodId??'')+'</p>'+assessment.warnings.map(w=>'<p class="warn">'+esc(w)+'</p>').join('')+(assessment.result?renderNetworkCaseResults(assessment.result):''):'')+'</details>';
+}
+
 export function renderLoopSubView(state, solved) {
   const u = unitLabels(state.units);
   const lp = state.loop;
@@ -49,6 +54,7 @@ export function renderLoopSubView(state, solved) {
       <div>${kv(`Net Expansion Δs (${u.lenSm})`, num(solved.netExpDisplay, 2), 'loop_out_ds')}${kv(`${solved.physical?'Peak |Fx|':'Anchor Force Fx'} (${u.force})`, intFmt(solved.fxDisplay), 'loop_out_fx')}${kv(`Hot Anchor Force (${u.force})`, intFmt(solved.fhotDisplay), 'loop_out_fhot')}${kv(`Guide Force Fz (${u.force})`, intFmt(solved.fzDisplay), 'loop_out_fz')}${kv(`${solved.physical?'Governing screening stress':'Stress @ Elbow A'} (${u.stress})`, num(solved.saDisplay, 1), 'loop_out_stress_a')}${kv(`Stress @ Elbow B (${u.stress})`, num(solved.sbDisplay, 1), 'loop_out_stress_b')}</div>
     </div>` : `<p class="warn">${esc(solved.error)}</p>`}
     ${solved.physical&&solved.valid?renderLoopPhysicalDetails(solved,u):''}
+    ${renderBasicCodeEditor(lp.codeCaseSpecText,solved.codeAssessment,'data-loop-code-spec','Code equation assessment — physical loop')}
     ${(solved.warnings??[]).map(w=>`<p class="muted">${esc(w)}</p>`).join('')}
   </section>`;
 }
@@ -112,6 +118,7 @@ export function renderRackSubView(state, solved) {
     <div class="bundle-form-grid"><label>Required section clearance (mm)<input type="number" step="any" data-bundle-global="rackClearanceMm" value="${esc(state.globals.rackClearanceMm)}"></label><label>Fallback metal density (kg/m³)<input type="number" step="any" data-bundle-global="rackPipeDensityKgM3" value="${esc(state.globals.rackPipeDensityKgM3)}"></label><label>Rack allowable stress (psi)<input type="number" step="any" data-bundle-global="rackAllowableStressPsi" value="${esc(state.globals.rackAllowableStressPsi)}"></label><label>Minimum estimated frequency (Hz)<input type="number" step="any" data-bundle-global="rackMinFrequencyHz" value="${esc(state.globals.rackMinFrequencyHz)}"></label></div><p class="muted">Thermal reactions use the existing loop solver with per-line inputs. Projected bent loads remain straight-span estimates. Developed-length gravity uses the separate physical anchor/guide route below; friction, wind and frequency remain screening estimates.</p>
     <div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th class="sticky-col">Line</th><th>Dead (${esc(u.force)})</th><th>Op (${esc(u.force)})</th><th>Hydro (${esc(u.force)})</th><th>Fric/Bent (${esc(u.force)})</th><th>Fric/Anch (${esc(u.force)})</th><th>Wind (${esc(u.force)})</th><th>Δs (${esc(u.lenSm)})</th><th>Force (${esc(u.force)})</th><th>Stress (${esc(u.stress)})</th><th>Freq (Hz)</th><th>Status</th></tr></thead><tbody>${outRows}</tbody></table></div>
     ${renderBundleLoadLedger(solved,u,state.units==='SI')}
+    ${state.rackRows.map(row=>renderBasicCodeEditor(row.codeCaseSpecText,solved.rows.find(r=>r.id===row.id)?.codeAssessment,'data-rack-code-spec="'+esc(row.id)+'"','Code equation assessment — line '+row.id)).join('')}
   </section>`;
 }
 

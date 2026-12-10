@@ -57,3 +57,25 @@ test('R03-C1 missing source remains partial and changed mechanical range is not 
 test('R03-C1 changed operating temperature requires explicit matching frozen properties',()=>{
  const b=c1Fixture('physical-flexibility-cases'),r=solveSimplified(b),a=assessBasicRoute({geometry:r.geometry,frameSettings:r.frameSettings,text:JSON.stringify({edition:c1Edition,cases:[{id:'HOT',category:'SUSTAINED',settings:{caseOperateF:600}}]})});assert.ok(a.warnings.some(w=>w.includes('matching explicit modulus')));assert.equal(a.result.cases.HOT.members['1'].codeStress.ratio,null);
 });
+
+function c2Spec(mat){
+ const cp={edition:c1Edition,material:mat,allowableSource:'Explicit analytical regression inputs, not certified grade data',internalAllowanceMm:0,externalAllowanceMm:0,sustainedAllowableMPa:100,rangeAllowableMPa:200,occasionalAllowableMPa:120,referenceModulusMPa:200000};
+ const shared={accelerationMmS2:[0,0,0],fluidDensityOverrideKgM3:0,insulationMm:0,pressureMPa:0,comparisonModulusMPa:200000,thermalEnabled:true};
+ const cases=[0,.001,.002].map((e,i)=>({id:'T'+i,category:'OPERATING',settings:{...shared,caseThermalStrain:e}}));
+ cases.push({id:'SUS',category:'SUSTAINED',settings:{...shared,thermalEnabled:false}},{id:'OCC',category:'OCCASIONAL',occasionalIncludesSustained:true,settings:{...shared,thermalEnabled:false}},{id:'HYD',category:'HYDROTEST',pressureMPa:2,settings:{...shared,thermalEnabled:false},pressureDesign:{allowableMPa:100,qualityFactor:1,weldStrengthFactor:1,coefficientY:.4,corrosionMm:0,millTolerancePct:0,source:'Explicit equation test inputs'}});
+ return {edition:c1Edition,codeProperties:{S0:cp},cases,ranges:[[0,1],[1,2],[0,2]].map(([a,b])=>({id:'R'+a+b,from:'T'+a,to:'T'+b,displacementOnly:true}))};
+}
+for(const method of ['physical-flexibility-cases','piping-load-cases'])for(const surface of ['loop','rack'])test('R03-C2 shared native cases '+surface+'/'+method,()=>{
+ const b=fixture(1),a=b.rackRows[0];Object.assign(a,{loopDepth:0,staticAnalysisMethod:method,codeCaseSpecText:JSON.stringify(c2Spec(a.mat))});b.loop={...a,s:100,g:40,w:12,h:0,stress:b.globals.rackAllowableStressPsi};
+ const solved=surface==='loop'?solveLoop(b):solveRack(b).rows[0],q=solved.codeAssessment;assert.equal(q.status,'ASSESSED_WITH_LIMITATIONS',q.warnings.join('; '));assert.equal(q.analysisMethod.actual,method);
+ assert.equal(Object.keys(q.result.cases).length,6);assert.equal(Object.keys(q.result.ranges).length,3);assert.equal(q.inputs.geometry.segments[0].material,a.mat);
+ for(const [id,stress] of [['R01',200],['R12',200],['R02',400]]){const code=q.result.ranges[id].members.S0.codeStress;assert.ok(code,JSON.stringify(q.result.ranges[id]));near(code.stressMPa,stress);}
+ near(q.result.cases.HYD.members.S0.pressureDesign.requiredNominalMm,2*114.3/(2*(100+2*.4)));
+});
+test('R03-C2 reverse Bundle actual mass and coordinate ownership',()=>{
+ const b=fixture(1),a=b.rackRows[0];Object.assign(a,{startAnch:100,endAnch:0,loopDepth:0,codeCaseSpecText:JSON.stringify({edition:c1Edition,cases:[{id:'OPE',category:'OPERATING'}]})});
+ const r=solveRack(b).rows[0],q=r.codeAssessment;assert.equal(q.status,'ASSESSED_WITH_LIMITATIONS');near(q.inputs.geometry.nodes[0].x,30480);near(q.inputs.geometry.nodes.at(-1).x,0);near(q.result.cases.OPE.frame.results.totalMassKg,r.mass.operating*30.48);assert.deepEqual(q.inputs.baseSettings.accelerationMmS2,[0,0,-9806.65]);
+});
+test('R03-C2 legacy workbook and unavailable route remain explicitly unassessed',()=>{
+ const b=fixture(1),a=b.rackRows[0];b.loop={...a,s:100,g:40,w:12,h:15,stress:b.globals.rackAllowableStressPsi,model:'LEGACY_WORKBOOK',materialProps:{...a.materialProps,referenceE_psi:28e6},codeCaseSpecText:JSON.stringify(c2Spec(a.mat))};const r=solveLoop(b);assert.ok(r.valid,r.error);assert.equal(r.codeAssessment.status,'NOT_ASSESSED');
+});

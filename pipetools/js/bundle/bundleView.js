@@ -147,6 +147,7 @@ function bindBundleEvents(host, bState, actions, sdState,assets,linked,owner) {
 }
 
 function bindLoopInputs(host, bState, actions) {
+  host.querySelector('[data-loop-code-spec]')?.addEventListener('change',e=>actions.updateBundleState?.(prev=>({...prev,loop:{...prev.loop,codeCaseSpecText:e.target.value}})));
   const applyLoop = () => {
     const patch = {};
     host.querySelectorAll('[data-loop-field]').forEach((el) => {
@@ -164,6 +165,7 @@ function bindLoopInputs(host, bState, actions) {
 }
 
 function bindRackInputs(host, bState, actions) {
+  host.querySelectorAll('[data-rack-code-spec]').forEach(el=>el.addEventListener('change',()=>actions.updateBundleState?.(prev=>({...prev,rackRows:prev.rackRows.map(row=>String(row.id)===el.dataset.rackCodeSpec?{...row,codeCaseSpecText:el.value}:row)}))));
   host.querySelector('#rack_btn_add_row')?.addEventListener('click', () => {
     actions.updateBundleState?.((prev) => ({ ...prev, rackRows: [...prev.rackRows, createRackRow({ units: prev.units })] }));
   });

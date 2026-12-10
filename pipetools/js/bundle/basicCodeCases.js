@@ -66,3 +66,15 @@ export function assessBasicRoute({text,geometry,frameSettings,datumIds=[]}){
   return {status:'ASSESSED_WITH_LIMITATIONS',edition:spec.edition,methodId:solved.methodId,analysisMethod:solved.analysisMethod,inputs:{geometry:model,baseSettings,cases,ranges},result,warnings:[...warnings,...(solved.warnings??[]),'Edition-specific equation subsets only; not a complete B31.3 compliance determination. Operating/hydrotest mechanical and pressure screening remain distinct.']};
  }catch(e){return unassessed(e.message+' — existing nominal result retained.');}
 }
+
+// Recover the same solved loop centerline, not a new nominal geometry.
+// Bundle cases use actual line mass inputs, never the total operating rate as dry steel.
+export function assessLoopCode({text,basis,dryKgM,startFt=0,endFt,fluidDensityKgM3,insulationMm,insulationDensityKgM3,bundle=false}={}){
+ if(typeof text!=='string'||!text.trim())return null;
+ if(!basis?.geometry||!basis.frameSettings)return unassessed('Physical route and material solution unavailable; legacy or incomplete loop screen retained.');
+ const dir=endFt==null?1:Math.sign(endFt-startFt),origin=startFt*304.8;
+ const position=v=>[origin+dir*v[0],dir*v[1],v[2]],vector=v=>[dir*v[0],dir*v[1],v[2]];
+ const geometry={...basis.geometry,nodes:basis.geometry.nodes.map(n=>{const [x,y,z]=position([n.x,n.y,n.z]);return {...n,x,y,z};}),segments:basis.geometry.segments.map(s=>({...s,meta:{...s.meta,...(Number.isFinite(dryKgM)?{massKgPerM:dryKgM}:{}),...(s.meta?.arc?{arc:{...s.meta.arc,centerMm:position(s.meta.arc.centerMm),normal:vector(s.meta.arc.normal)}}:{})}}))};
+ const frameSettings={...basis.frameSettings,...(bundle?{accelerationMmS2:[0,0,-9806.65],fluidDensityKgM3,insulationMm,insulationDensityKgM3}:{} )};
+ return assessBasicRoute({text,geometry,frameSettings,datumIds:basis.datumIds});
+}
