@@ -1,6 +1,7 @@
 import {recoverPhysicalStation} from '../flexibility/recovery.js';
 import {circularCenterline} from '../frame/circularCenterline.js';
 import {indexedClearance} from './clearanceIndex.js';
+import {refineDisplacedInterval} from './displacedRefinement.js';
 import { axesTransform3d,cross,dot,mv,transpose } from '../frame/stiffness3d.js';
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,s)=>a.map(v=>v*s),clamp=t=>Math.max(0,Math.min(1,t)),xyz=n=>[n.x,n.y,n.z];
 const finite=Number.isFinite;
@@ -30,6 +31,12 @@ export function clearanceModel(geometry,frame=null,subdivisions=8,sourceBasis=nu
  const samples=Number.isInteger(subdivisions)&&subdivisions>0?subdivisions:8;
  const mark=(id,reason)=>{issues.push({segmentId:id,reason});warnings.push(id+': '+reason);};
  const addPiece=(id,at,t0,t1,radius,error=0)=>{const a=at(t0),b=at(t1),rad=radius(t0,t1)+error;if(a?.length===3&&b?.length===3&&a.every(finite)&&b.every(finite)&&finite(rad)&&rad>0){pieces.push({a,b,radius:rad,id,t0,t1,geometryErrorMm:error});return true;}mark(id,'displacement envelope unavailable.');return false;};
+ const addDisplaced=(id,at,lo,hi,radius,error=0)=>{
+  const refined=refineDisplacedInterval(at,lo,hi,radius(lo,hi),samples);
+  if(!refined){mark(id,'displaced interval interior unavailable.');return false;}
+  let complete=true;for(let i=1;i<refined.cuts.length;i++)if(!addPiece(id,refined.at,refined.cuts[i-1],refined.cuts[i],radius,error))complete=false;
+  return complete;
+ };
  for(const s of geometry.segments??[]){const a=nodes.get(s.startNodeId),b=nodes.get(s.endNodeId),m=s.meta??{},p=basis[s.id]??{},od=p.odMm??m.pipe?.od_mm??m.od_mm??s.diameter,rawOutlet=p.outletOdMm??(s.type==='REDUCER'?m.outletOdMm:null),outlet=finite(rawOutlet)&&rawOutlet>0?rawOutlet:od,ins=p.insulationMm??m.insulationMm??0,body=Object.hasOwn(p,'envelopeOdMm')?p.envelopeOdMm:m.envelopeOdMm??m.flangeOdMm??null;
   if(p.source)sourceBySegment[s.id]=p.source;
   if(!a||!b||![...xyz(a),...xyz(b),od,outlet,ins].every(finite)||od<=0||outlet<=0||ins<0){mark(s.id,'envelope unavailable.');continue;}
@@ -46,8 +53,8 @@ export function clearanceModel(geometry,frame=null,subdivisions=8,sourceBasis=nu
   if(physical?.recovery){if(!(finite(physical.lengthMm)&&physical.lengthMm>0)){mark(s.id,'physical recovery length unavailable.');continue;}const recoveredFractions=(physical.stations??[]).map(x=>x.stationMm/physical.lengthMm);
    if(recoveredFractions.some(t=>!finite(t)||t<0||t>1))mark(s.id,'invalid physical recovery station.');
    const positions=[...new Set([...Array.from({length:samples+1},(_,i)=>i/samples),...recoveredFractions.filter(t=>finite(t)&&t>=0&&t<=1)])].sort((a,b)=>a-b),at=t=>{const p=recoverPhysicalStation(physical,physical.lengthMm*t);return p?add(p.pointMm,p.displacement):null;};
-   for(let i=1;i<positions.length;i++)addPiece(s.id,at,positions[i-1],positions[i],radius);
-   warnings.push(s.id+': displaced clearance uses sampled integrated physical centerline; not a conservative continuous minimum.');continue;}
+   for(let i=1;i<positions.length;i++)addDisplaced(s.id,at,positions[i-1],positions[i],radius);
+   warnings.push(s.id+': displaced clearance uses adaptively sampled integrated physical centerline; not a conservative continuous minimum.');continue;}
   const map=r.componentMesh?.[s.id],stations=map?.stations??[{childId:s.id,startMm:0,endMm:1,reversed:false}],L=map?.lengthMm??1;
   const intervals=[];for(const st of stations){
    const elastic=r.elementResults?.[st.childId],rigid=r.rigidResults?.[st.childId],record=elastic??rigid;
@@ -58,7 +65,7 @@ export function clearanceModel(geometry,frame=null,subdivisions=8,sourceBasis=nu
    const point=t=>{const local=st.reversed?1-(t-start)/(end-start):(t-start)/(end-start);if(rigid)return add(add(pa,mul(sub(pb,pa),local)),add(mul(na.displacement.slice(0,3),1-local),mul(nb.displacement.slice(0,3),local)));
     return displacedMemberPoint({x:pa[0],y:pa[1],z:pa[2]},{x:pb[0],y:pb[1],z:pb[2]},na.displacement,nb.displacement,local,elastic);};
    const count=rigid?1:Math.max(2,Math.ceil(samples*(end-start)));
-   for(let i=0;i<count;i++){const lo=start+(end-start)*i/count,hi=start+(end-start)*(i+1)/count;if(addPiece(s.id,point,lo,hi,radius,arc?.sagitta(start,end)??0))intervals.push([lo,hi]);}
+   for(let i=0;i<count;i++){const lo=start+(end-start)*i/count,hi=start+(end-start)*(i+1)/count;if((rigid?addPiece:addDisplaced)(s.id,point,lo,hi,radius,arc?.sagitta(start,end)??0))intervals.push([lo,hi]);}
    if(elastic?.section?.taper||elastic?.distributedVariation?.some(v=>v.some(x=>x!==0)))warnings.push(s.id+': displaced clearance uses sampled beam interpolation for variable section/load.');
   }
   let end=0;for(const [lo,hi] of intervals.sort((a,b)=>a[0]-b[0])){if(lo>end+1e-9)break;end=Math.max(end,hi);}

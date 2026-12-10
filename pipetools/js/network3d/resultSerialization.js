@@ -8,6 +8,11 @@ function prepare(value,key){
  if(value instanceof Number||value instanceof String||value instanceof Boolean)value=value.valueOf();
  return value;
 }
+function ordinaryScalarRecord(value){
+ if(!value||Object.getPrototypeOf(value)!==Object.prototype||'toJSON' in value)return false;
+ const keys=Object.keys(value);if(keys.length>12)return false;
+ return keys.every(k=>{const d=Object.getOwnPropertyDescriptor(value,k);return d&&Object.hasOwn(d,'value')&&(d.value===null||['number','string','boolean','undefined'].includes(typeof d.value));});
+}
 function* tokens(value,stack){
  if(value===null||typeof value!=='object'){yield JSON.stringify(value)??'null';return;}
  if(stack.has(value))throw new TypeError('Circular calculation result cannot be exported as JSON.');
@@ -19,6 +24,7 @@ function* tokens(value,stack){
   for(let i=0;i<value.length;i++){const d=Object.getOwnPropertyDescriptor(value,String(i));if(!d||!Object.hasOwn(d,'value')||!(d.value===null||['number','string','boolean','undefined'].includes(typeof d.value))){scalar=false;break;}}
   if(scalar){yield JSON.stringify(value);return;}
  }
+ if(ordinaryScalarRecord(value)){yield JSON.stringify(value);return;}
  stack.add(value);const array=Array.isArray(value);yield array?'[':'{';
  if(array){for(let i=0;i<value.length;i++){if(i)yield ',';yield* tokens(prepare(value[i],String(i)),stack);}}
  else{let first=true;for(const k of Object.keys(value)){const v=prepare(value[k],k);if(omitted(v))continue;if(!first)yield ',';first=false;yield JSON.stringify(k);yield ':';yield* tokens(v,stack);}}

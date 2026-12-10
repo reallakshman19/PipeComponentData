@@ -14,6 +14,7 @@ const supplied=v=>v!==null&&v!==undefined&&v!=='';
 export function resolveCodeAllowable({spec={},material,edition,temperatureF,category}={}){
  const missing=reason=>({valueMPa:null,basis:'UNAVAILABLE',source:null,warning:reason});
  if(!identity(material)||identity(spec.material)!==identity(material)||spec.edition!==edition||!String(spec.allowableSource??'').trim())return missing('Allowable source must identify the exact material/product form and selected code edition.');
+ if(!['SUSTAINED','OCCASIONAL','DISPLACEMENT_RANGE'].includes(category))return missing('No applicable code allowable for this load category.');
  const explicit=category==='DISPLACEMENT_RANGE'?spec.rangeAllowableMPa:category==='OCCASIONAL'?spec.occasionalAllowableMPa:spec.sustainedAllowableMPa;
  if(supplied(explicit))return positive(explicit)?{valueMPa:explicit,basis:'USER_SUPPLIED_CATEGORY_ALLOWABLE',source:spec.allowableSource}:missing('Invalid explicit category allowable.');
  if(category==='OCCASIONAL')return missing('Provide applicable occasional allowable including duration/event basis; basic hot allowable alone is insufficient.');
@@ -70,6 +71,8 @@ export function evaluateB313Member({member,source,settings={},category,pressureM
      else if(pressureAxialBasis!=='ALREADY_IN_FRAME'){warnings.push('Longitudinal pressure force ownership unspecified.');complete=false;}
    }
  }else{
+   const hotMaterial=member.propertyTrace?.material??source?.material,coldMaterial=coldMember?.propertyTrace?.material;
+   if(identity(coldMaterial)&&identity(hotMaterial)&&identity(coldMaterial)!==identity(hotMaterial)){warnings.push('Endpoint material identities differ; common displacement-range material basis not established.');complete=false;}
    const reference=spec.referenceModulusMPa;
    if(!positive(reference)||!coldMember||![member.E_MPa,coldMember.E_MPa].every(v=>finite(v)&&Math.abs(v-reference)<=1e-8*reference)){warnings.push('Endpoint forces not established at the specified 70°F reference modulus.');complete=false;}
    if(derived&&JSON.stringify(coldMember?.bendFactors)!==JSON.stringify(derived)){warnings.push('Endpoint bend factors differ; common displacement-range factor basis not established.');complete=false;}
@@ -88,5 +91,5 @@ export function evaluateB313Member({member,source,settings={},category,pressureM
  if(allow.warning)warnings.push(allow.warning);
  if(!complete)warnings.push('Incomplete load basis; equation result retained without utilization.');
  const ratio=complete&&positive(allow.valueMPa)?peak.stressMPa/allow.valueMPa:null;
- return {...out,...peak,sectionBasis:sec.basis,factors:{axial:ia,inPlane:ii,outOfPlane:io,torsion:it,source:spec.factorSource??derived?.source??'STRAIGHT_PIPE_UNITY'},allowableMPa:allow.valueMPa,allowableBasis:allow.basis,allowableSource:allow.source,ratio,status:ratio===null?'PARTIAL':ratio>1?'FAILED':'CALCULATED'};
+ return {...out,...peak,sectionBasis:sec.basis,factors:{axial:ia,inPlane:ii,outOfPlane:io,torsion:it,source:spec.factorSource??derived?.source??'STRAIGHT_PIPE_UNITY'},allowableMPa:allow.valueMPa,allowableBasis:allow.basis,allowableSource:allow.source,allowableTemperatureF:finite(temperatureF)?temperatureF:null,loadCategory:category,loadBasisComplete:complete,pressureBasis:{pressureMPa:finite(pressureMPa)?pressureMPa:null,axialBasis:pressureAxialBasis??null},ratio,status:ratio===null?'PARTIAL':ratio>1?'FAILED':'CALCULATED'};
 }

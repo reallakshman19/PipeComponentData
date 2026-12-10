@@ -16,7 +16,7 @@ export function parseRackCoupling(text){
  const parsed=rows.map(r=>{
   if(!r||typeof r.groupId!=='string'||!r.groupId.trim()||!axes.includes(r.axis)||!finite(r.stiffnessNPerMm)||r.stiffnessNPerMm<0)throw Error('Supply exact groupId, global x/y/z axis and nonnegative stiffnessNPerMm.');
   const k=key(r.groupId,r.axis);if(seen.has(k))throw Error('Duplicate rack support axis '+k);seen.add(k);
-  return {groupId:r.groupId,axis:r.axis,stiffnessNPerMm:r.stiffnessNPerMm,...(r.crossStiffness!==undefined?{crossStiffness:r.crossStiffness}: {})};
+  return {groupId:r.groupId,axis:r.axis,stiffnessNPerMm:r.stiffnessNPerMm,...(typeof r.source==='string'&&r.source.trim()?{source:r.source}:{}),...(typeof r.sourceRevision==='string'&&r.sourceRevision.trim()?{sourceRevision:r.sourceRevision}:{}),...(r.crossStiffness!==undefined?{crossStiffness:r.crossStiffness}: {})};
  });
  rackStiffnessMatrix(parsed);return parsed;
 }
@@ -89,7 +89,7 @@ export function solveRackCompatibility(specs,caseId,definitions,expectedLineIds=
   if(Math.abs(residualN)>1e-6*Math.max(1,Math.abs(pipeOnRackForceN),Math.abs(groundReactionN),Math.abs(r0[i])))throw Error(r.groupId+'/'+r.axis+': final rack force equilibrium failed.');
   return {...r,displacementMm:u[i],pipeOnRackForceN,groundReactionN,residualN,contributors:members[i]};
  });
- return {settingsByLine,frames,record:{caseId,status:Object.values(frames).every(x=>x.status==='CALCULATED')?'CALCULATED':'PARTIAL',basis:'COUPLED_LINEAR_TRANSLATION',rows:resultRows,lineSolveCount:probes,interfaceDofCount:n,rackStiffnessBasis:rows.some(r=>r.crossStiffness?.length)?'EXPLICIT_CONDENSED_TRANSLATIONAL_MATRIX':'INDEPENDENT_TRANSLATIONAL_SPRINGS',rackStiffnessNPerMm:rackK,warnings:['Explicit linear translational rack stiffness only; steel rotations and unilateral contact not represented. No structural stiffness inferred.']}};
+ return {settingsByLine,frames,record:{caseId,status:Object.values(frames).every(x=>x.status==='CALCULATED')?'CALCULATED':'PARTIAL',basis:'COUPLED_LINEAR_TRANSLATION',rows:resultRows,lineSolveCount:probes,interfaceDofCount:n,rackStiffnessBasis:rows.some(r=>r.crossStiffness?.length)?'EXPLICIT_CONDENSED_TRANSLATIONAL_MATRIX':'INDEPENDENT_TRANSLATIONAL_SPRINGS',rackStiffnessNPerMm:rackK,warnings:['Explicit linear translational rack stiffness only; steel rotations and unilateral contact not represented. No structural stiffness inferred.',...(rows.some(r=>!r.source)?['One or more explicit stiffness ports have no declared source; results retain the supplied stiffness as an engineering assumption.']:[])]}};
 }
 export function reconcileRackCompatibility(specs,text,expectedLineIds,compareColdState=false){
  const records=Object.create(null),warnings=[],caseIds=[...new Set(Object.values(specs).flatMap(s=>s.cases.map(c=>c.id)))],unavailable=(id,e)=>({caseId:id,status:'UNAVAILABLE',basis:'INDEPENDENT_SCREEN_ONLY',rows:[],warnings:[e.message+' Independent pipe results retained; not a coupled rack solution.']});
