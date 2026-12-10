@@ -14,7 +14,7 @@ function resolveCasePressure(out,c){
  const effective=explicit??out.casePressure?.internalMPa??out.pressure?.internalMPa??out.pressureMPa;
  if(present(effective)){
   out.pressureMPa=effective;
-  if(present(explicit)&&(c.settingsBasis!=='RESOLVED'||out.casePressure))out.casePressure={...out.casePressure,internalMPa:effective};
+  if(present(explicit)&&(c.settingsBasis!=='RESOLVED'||out.pressure||out.casePressure))out.casePressure={...out.casePressure,internalMPa:effective};
  }
  const axial=c.pressureAxialBasis??c.settings?.pressureAxialBasis;
  if(present(axial)){

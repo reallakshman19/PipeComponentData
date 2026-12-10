@@ -47,3 +47,8 @@ test('R03 C3B explicit case pressure zero and axial ownership override archived 
  const cases=[{id:'EMPTY',category:'OPERATING',pressureMPa:0,pressureAxialBasis:'MEMBRANE'},{id:'HYD',category:'HYDROTEST',pressureMPa:2,pressureAxialBasis:'ALREADY_IN_FRAME',settings:{fluidDensityOverrideKgM3:1000}}];
  for(const o of run(g,cases)){const a=o.results.cases.EMPTY.stateScreens.rows.P,b=o.results.cases.HYD.stateScreens.rows.P;near(a.nominalPressureCombinedVMMPa,0);assert.equal(a.pressureStates[0].internalMPa,0);assert.equal(b.pressureStates[0].internalMPa,2);assert.equal(b.pressureStates[0].axialBasis,'AXIAL_INCLUDED_IN_FRAME');assert.equal(b.pressureStates[0].axialMembraneMPa,0);}
 });
+
+test('R03 C3B case ownership-only edit preserves inherited scalar pressure',()=>{
+ const c={id:'OPE',category:'OPERATING',pressureAxialBasis:'MEMBRANE'};
+ for(const solve of [solveFlexibilityCases,solvePipingLoadCasesKernel]){const o=solve({geometry:geometry({}),baseSettings:{...settings,pressureMPa:2},cases:[c]});const row=o.results.cases.OPE.stateScreens.rows.P;assert.equal(row.pressureStates[0].internalMPa,2);assert.equal(row.pressureStates[0].axialBasis,'MEMBRANE_ONLY');near(row.nominalPressureCombinedVMMPa,Math.sqrt(3)*2*50**2/(50**2-45**2));}
+});
