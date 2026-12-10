@@ -8,17 +8,17 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | b153bd5c1d9b4809f619ffbc87e482f3b0b24d4c (verified code revision; successor report-only) |
+| Current HEAD | d33fdeee445e529b2eef6e5f47c291cf5369b9b3 (B0 production revision; successor report-only) |
 | PR status | OPEN / DRAFT, unmerged |
 | Current stage | Stage 11 R03-B0 common diagnostic recovery |
 | Last completed stage | Stage 9 R03-A2 navigation correction |
-| Engineering status | Navigation 7/7 recovered; 6/7 diagnostics complete; active-project method contract defect open |
-| Validation status | b153bd5: 5/5 workflows, 709/709 engineering, 109/109 repo, 380/380 span, 5/5 static Chromium; one non-gating failure |
+| Engineering status | Method-aware active-project diagnostic recovery implemented; native regression pending |
+| Validation status | Prior b153bd5 six of seven Windows diagnostics passed; B0 source checks 5/5, exact runtime pending |
 | Current blocker | No local GitHub network/D: access; use real Chromium in existing CI; no release gate added |
-| Exact next action | Implement method-aware diagnostics from compiled force-method loads and source mass, preserve reference solver path |
+| Exact next action | Read actual foundation and Windows authored-project logs at B0 or identical-code successor; then R03-B1 |
 
 ### Handover in 60 seconds
-Actual Windows job 148900074618 at b153bd5 confirms all seven old navigation timeouts are gone; six diagnostics finish, active-project validation now fails on missing applied mass (expected 85.1 kg). Signed reactions checked before this failure matched for the first workspace. Root source discrepancy: canonical physical force output carries inputRecords/physicalProject/totalMassKg/massCoverage and force-method residual diagnostics; validator reads spatial-only massProperties/elementResults/freeResidualMax/equilibriumWrench and six-vector displacement. Network validation whitelist also omits physical method IDs. No solver substitution, assertion relaxation or invented ledger. R03-B0 needs method-aware audit using actual load ownership and native compatibility/force recovery; independent signed mass/wrench checks. Then actual loop gravity and rigid bodies. No merge.
+R03-B0 committed d33fdee: force-method diagnostics now use compiled masses, actual load wrenches and native residual/compatibility; Network recognizes selected physical case method; original twelve diagnostic rows, reference path and browser assertions preserved. Five source-level checks passed, runtime in progress. Prior mass failure 85.1 kg still not closed by runtime evidence. Highest risk: native result/mass coverage edge cases and all authored browser scenarios after initial adoption. Read exact logs, correct genuine issues, then actual loop gravity and rigid components. No merge, no added gate, no solver algorithm change. This is coordinator work, not cold IR.
 
 ## 1. Mission and Engineering Intent
 Keep routine linear-static piping work accessible and accurate while deferring general 3D/dynamic/nonlinear expansion. No new workspace, engine, architecture revamp, mocks, or qualification gates. Preserve explicit archived methods, data and existing advanced tests. Use warnings and allow save/export. Configurable defaults. Modules <600 lines, target 300.
@@ -36,7 +36,7 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 | OPT-07 performance | P2 | VALIDATED | 8 | 69e0fcd9: 30 timing records, ten view edits unchanged and ten physical edits solved |
 | R03-A2 browser reconciliation | P0 | VALIDATED | 9 | All seven original hidden-selector timeouts resolved |
 | R03-A3 runtime verification | P0 | DONE | 10 | Six of seven full diagnostics pass; ISS-012 open |
-| R03-B0 active project validation parity | P0 | IN_PROGRESS | 11 | Physical result contract mismatch; next correction |
+| R03-B0 active project validation parity | P0 | IMPLEMENTED | 11 | Physical result contract mismatch; next correction |
 | R03-B1 physical mechanics | P0 | NOT_STARTED | 12 | Actual loop gravity and rigid component reuse |
 
 ## 3. Engineering Item Register
@@ -57,8 +57,8 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 | RISK-004 | risk | medium | INVESTIGATING | Main has three independent commits; no overlap in four changed paths | Yes |
 | IMP-004 | improvement | high | DEFERRED | Physical loop weight and existing rigid-component integration | Follow-up |
 | DEC-002 | decision | high | ACCEPTED | Use real UI opt-in, preserve all assertions and non-gating policy; no main merge | Yes |
-| ISS-012 | defect | critical | INVESTIGATING | Active-project validator assumes spatial solver result contract; physical method mass unavailable | Yes |
-| ISS-013 | defect | high | INVESTIGATING | Network validator only accepts spatial-frame-3d/piping-load-cases; physical dispatch and cases need parity | Yes |
+| ISS-012 | defect | critical | IMPLEMENTED | Active-project validator assumes spatial solver result contract; physical method mass unavailable | Yes |
+| ISS-013 | defect | high | IMPLEMENTED | Network validator only accepts spatial-frame-3d/piping-load-cases; physical dispatch and cases need parity | Yes |
 | RISK-005 | risk | high | INVESTIGATING | Physical equilibrium and 3+3 displacement/rotation need native diagnostic handling | Yes |
 
 ## 4. Validation plan
@@ -102,3 +102,6 @@ ISS-011 closed for original hidden-control failure: zero timeout occurrences in 
 
 ## Stage 11 — R03-B0 implementation intent
 Owner authorized continuation. Existing validator will branch on actual force-method frame ID, not a UI method label. Use compiled physical member and node masses, cross-check solver mass and coverage, independently accumulate actual nodal and distributed/point load wrenches with existing physicalPath/memberEndLoad and auditGlobalWrench. Check native dimensionless equilibrium and scaled compatibility, actual support motion and recovered end motion; no fabricated stiffness energy. Missing evidence remains NOT_RUN or explicit failure, incomplete mass WARNING. Preserve all twelve rows and reference path. Network case dispatch will consume physical-flexibility-cases without substitution. Extend existing engineering-e07-e08.test.mjs with real authored both-method consumers and adverse mass/reaction/motion tests. No workflow, visibility, solver numerical algorithm or release policy change. Runtime via existing CI; original 16 authored browser cases retained. Stage 10 report is preimplementation baseline.
+
+### Stage 11 implementation evidence
+Preimplementation dd6c47b; production d33fdeee445e529b2eef6e5f47c291cf5369b9b3. Five files: src/validation/forceMethodDiagnostics.js (80 lines), projectDiagnostics.js (72), pipetools/js/reports/activeProjectValidation.js (35), canonicalProject.js (147), existing engineering-e07-e08.test.mjs (401; preexisting 366 lines). No solver equations changed; canonical output adds actual applied acceleration metadata. Force-method mass sums compiled member records and nodal masses, reconciles solver total and coverage; incomplete coverage remains warning. Wrench uses existing physicalPath and memberEndLoad, including distributed polynomial and point loads, auditGlobalWrench and independent N/Nmm tolerances. Native equilibrium residual and compatibility, support and end-motion check; no invented strain energy, marked NOT_ASSESSED_BY_FORCE_METHOD. Explicit physical cases used by Network report, actual method ID and rotation exported. Reference path remains intact. New tests cover 3 consumers x2 methods, 85.1 kg known load, mutated total/reaction/motion and missing input evidence. Five source-level falsifiers: C1 mass and closure wiring, C2 actual load and reaction audit wiring, C3 native support/compatibility wiring, G1 original browser tests and visibility SHA unchanged, G2 original foundation test file preserved as prefix and selected method dispatch. All pass source inspection, not runtime. Initial production exact-head workflows 48477077336/48477077451/48477077372/48477077356/48477077290; two success, three in progress at last inspection; actual tests NOT_RUN for new revision until logs available. No full shared mass ledger, code compliance or native energy proof claimed. No changes to application settings or release gates. Next: B0-V verify 16 authored browser cases, six method-consumer combinations, adverse checks, and full existing regression; B1 actual loop gravity/rigid bodies in 2 surfaces, 12 loads, 9 loop configurations. Existing 12 fresh oracle comparisons and 45 repeat timing samples per strategy still outstanding. No merge.
