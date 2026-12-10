@@ -8,7 +8,7 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | D26-D28 successor, parent b4e761f397181ba2f44d806c4f633133171a4ca1 (exact commit recorded by PR) |
+| Current HEAD | D28 operational integration successor, parent e0ed46db0d4007e6ecd12a0919e0886918ff2660 (exact commit recorded by PR) |
 | PR status | OPEN / DRAFT, unmerged |
 | Current stage | D26-D28 independent bay dimensions, targeted spacing and IR handover |
 | Last completed stage | D05-D07 exact fc43f59: 814/814 engineering and five workflows; two non-gating archive timeouts |
@@ -374,3 +374,5 @@ D23 native predecessor 5980c7d 846/847 tests; all five D24-D25 falsifiers passed
 
 ## D26-D28 production batch
 Prior b4e761f exact native 847/847, both signed thermal methods verified 6/6 against EA strain witness. Nine combined alternatives pass. IMP-066 per-bay depth/width explicit owner fields and profile inputs, canonical projection per bay before solve, realization checks, independent field undo, coordinated profile references; explicit local dimensions override inherited nesting. IMP-067 optional governing-pair targeted minimum total transverse displacement under original gap/order constraints, explicit bounds and native rerun, legacy whole-tier mode retained. Five falsifier groups authored, 3 bays x2/5/10 actual, fixed/movable pair and native comparison, exact validation pending. D28 cold IR assignment and separate coordinator packet, no merge. SELF_REVIEW.
+
+D28 prior b4e761f exact Windows job149359874477: 4/4 actual proposal owner journeys same proposal ID, 10k archive delivered 131202ms, compact144887782/expanded325395328 bytes, signed root −1000N. Extrema visible record parity PASS 1968 LF bytes vs canonical CRLF 1980; actual trusted click failed: station-results intercepts pointer events in Section Designer. Production CSS uses intrinsic max-content grid rows and full-width block record disclosures in scrollable results dock; one-column mobile. New real hit test before actual download, no forced click. Added actual owner per-bay depth/width edit/persist/clear browser assertions. Other raw failures: subsequent rack owner controls detach, historical baseline import; remain open. Latest candidate verification pending. No merge.

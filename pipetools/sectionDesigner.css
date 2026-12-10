@@ -232,7 +232,12 @@
 .sd-table .fail { color: var(--danger); font-weight: 700; }
 .sd-struct-split { display: grid; grid-template-rows: minmax(210px, 1fr) auto; height: 100%; overflow: hidden; }
 .sd-struct-canvas { min-height: 0; background: #020617; border-bottom: 1px solid var(--line); }
-.sd-struct-tables { display: grid; grid-template-columns: 1.85fr 1fr; gap: 8px; padding: 8px; max-height: 170px; overflow: auto; background: var(--bg); }
+.sd-struct-tables { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr); grid-auto-rows: max-content; align-content: start; align-items: start; gap: 8px; padding: 8px; max-height: min(42vh, 420px); min-height: 0; overflow: auto; background: var(--bg); }
+.sd-struct-tables > * { min-width: 0; }
+.sd-struct-tables > details[data-n3-section] { display: block; grid-column: 1 / -1; overflow: hidden; }
+.sd-struct-tables > details[data-n3-section] > summary { margin-bottom: 8px; cursor: pointer; }
+.sd-struct-tables > details[data-n3-section] > :is(button, a, label) { margin: 4px 2px; }
+@media (max-width: 720px) { .sd-struct-tables { grid-template-columns: minmax(0, 1fr); } }
 .sd-struct-card { border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: var(--panel); overflow: auto; }
 .sd-struct-card h5 { margin: 0 0 6px; color: var(--blue); font-size: 11px; }
 .sd-equip-wrap { height: 100%; display: flex; flex-direction: column; overflow: auto; background: var(--bg); }
