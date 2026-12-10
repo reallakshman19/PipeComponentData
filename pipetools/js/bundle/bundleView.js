@@ -12,7 +12,7 @@ import { createRackRow, createSimpSegment, setBundleSubTab } from './bundleState
 import {
   renderConfigSubView, renderDbSubView, renderDebugSubView, renderLoopSubView, renderRackSubView, renderSimpSubView,
 } from './bundleSubViews.js';
-import { buildLoopSyncFromSectionLine, renderScreening2dSubView } from './bundleEngineBridge.js';
+import { buildLoopSyncFromSectionLine, buildRackSyncFromSectionLine, renderScreening2dSubView } from './bundleEngineBridge.js';
 import {sharedProjectReview,bindSharedProjectReview} from '../project/sharedProjectReview.js';
 import {standaloneEngineeringRecord} from './standaloneEngineeringRecord.js';
 import {bindEngineeringOutput,renderEngineeringOutput} from '../network3d/engineeringOutput.js';
@@ -124,7 +124,7 @@ function bindBundleEvents(host, bState, actions, sdState,assets,linked) {
   host.querySelector('[data-bundle-sync-line]')?.addEventListener('change', (e) => {
     const line = (sdState?.lines || []).find((l) => l.id === e.target.value);
     if (!line) return;
-    actions.updateBundleState?.((prev)=>{const link=buildLoopSyncFromSectionLine(line,sdState,prev.units==='SI',assets);const target=prev.activeSubTab==='simp'?'simpHeader':'loop';return {...prev,activeSubTab:target==='simpHeader'?'simp':'loop',[target]:target==='simpHeader'?{...prev.simpHeader,nps:link.nps,sch:link.sch,mat:link.mat,temp:link.temp,installTemp:link.installTemp,sa:link.stress,sectionRef:link.sectionRef,materialLink:link.materialLink,linkedLineId:line.id,...(link.staticAnalysisMethod?{staticAnalysisMethod:link.staticAnalysisMethod}:{})}: {...prev.loop,...link}};});
+    actions.updateBundleState?.((prev)=>{if(prev.activeSubTab==='rack'){const patch=buildRackSyncFromSectionLine(line,sdState,prev.units==='SI',assets),existing=prev.rackRows.find(r=>r.linkedLineId===line.id);return {...prev,rackRows:existing?prev.rackRows.map(r=>r.id===existing.id?{...r,...patch}:r):[...prev.rackRows,{...createRackRow({units:prev.units}),...patch}]};}const link=buildLoopSyncFromSectionLine(line,sdState,prev.units==='SI',assets);const target=prev.activeSubTab==='simp'?'simpHeader':'loop';return {...prev,activeSubTab:target==='simpHeader'?'simp':'loop',[target]:target==='simpHeader'?{...prev.simpHeader,nps:link.nps,sch:link.sch,mat:link.mat,temp:link.temp,installTemp:link.installTemp,sa:link.stress,sectionRef:link.sectionRef,materialLink:link.materialLink,linkedLineId:line.id,...(link.staticAnalysisMethod?{staticAnalysisMethod:link.staticAnalysisMethod}:{})}: {...prev.loop,...link}};});
   });
   host.querySelectorAll('[data-scr-field]').forEach((el) => el.addEventListener('change', () => {
     const val = el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?null:Number(el.value)):el.value;

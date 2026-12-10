@@ -1,4 +1,4 @@
-# R02 — In-place piping optimization
+| Exact next action | Verify new bundle CI, then implement OPT-05 simple 3D |nt HEAD | aa36f24883c589ea3e18777016c27b8c1746c64f (bundle candidate; successor adds handoff) |n-place piping optimization
 
 ## 0. PR Mission Control
 | Field | Value |
@@ -30,7 +30,7 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 | OPT-02 common method selection | P1 | IMPLEMENTED | 2 | Loop/Rack/Bundle propagation; full 18-scenario matrix pending |
 | OPT-03A nominal loop | P1 | VALIDATED | 3 | 646/646 engineering suite including 8 loop cases at 43b08a5 |
 | OPT-03B curved loop, guide, factor | P1 | VALIDATED | 4 | All seven new cases passed at de2b2c8 |
-| OPT-04 bundle | P1 | IMPLEMENTED | 5 | Ten cases added; candidate CI pending |
+| OPT-04 bundle | P1 | IMPLEMENTED | 5 | Eleven cases added; candidate CI pending |
 | OPT-05 simplified 3D | P1 | DEFERRED | 1 | Later batch |
 | OPT-06 verification | P2 | IN_PROGRESS | 4 | Previous engineering + browser evidence, latest CI pending |
 | OPT-07 performance | P2 | NOT_STARTED | 4 | Existing execution suite |
@@ -69,3 +69,5 @@ Previous exact head 43b08a5c06e5fa56b376fac47002fe01daa67317: engineering founda
 
 ## Stage 5 — OPT-04 bundle
 Prior de2b2c81b36b3583b45df1091bc2bff3b9b3dae9: 653/653 engineering, 109/109 repository verification and 2/2 static Chromium passed; four workflows passed and remaining Chromium job running at inspection. ISS-006: independent maxima, hardcoded drawing clearance and full tributary on residual spans corrected. Existing bundle now uses shared loop solver with per-line geometry, method and thermal inputs, configurable envelope clearance and fallback density, explicit effective section, independent straight-span gravity cases grouped at coincident longitudinal stations, signed thermal pipe-on-support forces/moments per line; no summing maxima. Existing canvas draws physical routes/straight cross-section; no plan collision or coupled rack load claim. Explicit no friction/contact/dynamics analysis; legacy friction/wind/frequency remain labelled estimates. Ten real tests in existing CI (six mixed/uniform 2/5/10 lines, two transfer/unit and two missing/zero). Candidate CI pending. No new engine or release gate; no merge. Remaining OPT-05 simple 3D and OPT-06 end-to-end verification.
+
+Stage 5 continuation: existing Section Designer sync now imports/updates one bundle row by source ID, preserving known dimensions/material/geometry and leaving missing SG and support spacing explicitly blank. New settings migrated only where absent on restore. Added eleventh source transfer assertion. No assumption of coupled support loads or full plan clash detection.

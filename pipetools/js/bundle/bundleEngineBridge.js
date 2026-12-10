@@ -49,6 +49,14 @@ export function buildLoopSyncFromSectionLine(line = {}, sdState = {}, isSI = tru
   };
 }
 
+// Transfer only known source quantities; rack spacing and SG are not inferred from service names.
+export function buildRackSyncFromSectionLine(line,sdState,isSI,assets={}){
+ const l=buildLoopSyncFromSectionLine(line,sdState,isSI,assets),gs=sdState.globalSettings??{},ov=line.loopOverrides??{},dims=(sdState.loopResults?.lineResults??sdState.loopResults?.lines??[]).find(x=>(x.lineId??x.id)===line.id)?.dimensions;
+ const length=ft=>Number.isFinite(ft)?ft*(isSI?.3048:1):null,small=mm=>Number.isFinite(mm)?mm/(isSI?1:25.4):null;
+ const pipe=resolveRackLineSection(line,assets);
+ return {...l,sectionRef:{...l.sectionRef,dryWeightKgPerM:pipe.weightKgPerM??l.sectionRef?.dryWeightKgPerM??null},startAnch:length(line.startAnchorFt??0),endAnch:length(line.endAnchorFt??gs.anchorDistanceFt),spacing:length(line.supportSpacingFt??gs.supportSpacingFt),loopWidth:length(ov.W_ft??dims?.W_ft),loopDepth:length(ov.H_ft??dims?.H_ft),guideDist:null,insul:small(line.insulationThk),corrosion:small(line.corrosionMm),millTolerance:line.millTolerance??null,sg:Number.isFinite(line.sg)?line.sg:null};
+}
+
 export function renderScreening2dSubView(bState, sdState = {},assets={},linked=null) {
   const scr = {
     mode: 'L_SHAPE', legA_ft: 20, legB_ft: 40, offset_ft: 10, load_lbf: 500,
