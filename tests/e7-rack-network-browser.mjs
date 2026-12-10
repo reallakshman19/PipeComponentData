@@ -51,8 +51,9 @@ try{
  const dest4=path.join(work,'R03-D-basic-coupled-rack.json');await d4.saveAs(dest4);
  const actual=JSON.parse(await readFile(dest4,'utf8')),port=actual.coupling.BASE.rows[0];
  assert.equal(port.groupId,group);assert.ok(Math.abs(port.residualN)<1e-5);assert.notEqual(port.displacementMm,0);assert.equal(actual.signConvention,'PIPE_ON_RACK');
- await page.reload();await page.locator('[data-bundle-whole-rack-panel] [data-rack-shared-results]').waitFor({state:'visible',timeout:60000});
+ await page.setViewportSize({width:412,height:915});await page.reload();await page.locator('[data-bundle-whole-rack-panel] [data-rack-shared-results]').waitFor({state:'visible',timeout:60000});
  assert.ok((await page.locator('[data-rack-coupling]').inputValue()).includes(group));
+ const mobile=await exported('R03-D-mobile-reloaded.json');assert.deepEqual(mobile.coupling,actual.coupling);assert.ok(mobile.derived?.states?.length);
  await page.locator('[data-bundle-whole-rack]').click();await page.locator('[data-rack-code-spec]').first().waitFor({state:'attached'});
  assert.deepEqual(errors,[]);console.log('R03_D_BASIC_BUNDLE PASS authored shared supports, actual export, reload and independent return');
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

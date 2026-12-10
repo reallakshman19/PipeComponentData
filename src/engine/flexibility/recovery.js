@@ -1,3 +1,4 @@
+import {nominalFiberStress} from '../props/nominalFiberStress.js';
 import {add,sub,scale,dot,cross,norm,zeros} from './vector.js';
 import {physicalPath,physicalSection,sectionWrench,complianceDot} from './physicalMember.js';
 import {jointMotion} from './junctionCompliance.js';
@@ -37,7 +38,7 @@ export function sectionAt(el,w,s,side='RIGHT'){
  const plane=m.directionalBending?.normal??m.stressPlaneNormal??m.arc?.normal??(Math.abs(t[2])<.95?[0,0,1]:[0,1,0]),proj=sub(plane,scale(t,dot(plane,t))),z=norm(proj)>1e-12?scale(proj,1/norm(proj)):scale(cross(t,Math.abs(t[0])<.95?[1,0,0]:[0,1,0]),1/norm(cross(t,Math.abs(t[0])<.95?[1,0,0]:[0,1,0]))),y=cross(z,t);
  const sf=m.stressFactors,iy=sf?.outOfPlane,iz=sf?.inPlane,my=dot(v.slice(3),y),mz=dot(v.slice(3),z);
  const intensified=prop?.OD&&Number.isFinite(iy)&&iy>0&&Number.isFinite(iz)&&iz>0?Math.hypot(iy*my,iz*mz)*prop.OD/(2*prop.I):null;
- return {intensifiedBendingMPa:intensified,intensifiedEquivalentStressMPa:intensified===null?null:Math.hypot(Math.abs(axial/prop.A)+intensified,Math.sqrt(3)*torsion*prop.OD/(2*prop.J)),stationMm:s,side,localAxes:[t,y,z],forceN:v.slice(0,3),momentNmm:v.slice(3),axialN:axial,shearYN:dot(v.slice(0,3),y),shearZN:dot(v.slice(0,3),z),torsionNmm:torsion,bendingYNmm:dot(v.slice(3),y),bendingZNmm:dot(v.slice(3),z),bendingNmm:bending,sectionA:prop?.A??null,sectionZ:prop?.OD?prop.I/(prop.OD/2):null,nominalAxialMPa:prop?axial/prop.A:null,nominalBendingMPa:prop?.OD?bending*prop.OD/(2*prop.I):null,nominalEquivalentStressMPa:prop?.OD?Math.hypot(Math.abs(axial/prop.A)+bending*prop.OD/(2*prop.I),Math.sqrt(3)*torsion*prop.OD/(2*prop.J)):null};
+ return {intensifiedBendingMPa:intensified,intensifiedEquivalentStressMPa:intensified===null?null:Math.hypot(Math.abs(axial/prop.A)+intensified,Math.sqrt(3)*torsion*prop.OD/(2*prop.J)),stationMm:s,side,localAxes:[t,y,z],forceN:v.slice(0,3),momentNmm:v.slice(3),axialN:axial,shearYN:dot(v.slice(0,3),y),shearZN:dot(v.slice(0,3),z),torsionNmm:torsion,bendingYNmm:dot(v.slice(3),y),bendingZNmm:dot(v.slice(3),z),bendingNmm:bending,sectionA:prop?.A??null,sectionZ:prop?.OD?prop.I/(prop.OD/2):null,nominalAxialMPa:prop?axial/prop.A:null,nominalBendingMPa:prop?.OD?bending*prop.OD/(2*prop.I):null,nominalEquivalentStressMPa:prop?.OD?nominalFiberStress(axial/prop.A,bending*prop.OD/(2*prop.I),torsion*prop.OD/(2*prop.J))?.vonMisesMPa??null:null};
 }
 export function stationAt(el,w,start,s,side='RIGHT'){return {...sectionAt(el,w,s,side),...motionFromStart(el,w,start,s)};}
 export function physicalRecoveryBasis(record){

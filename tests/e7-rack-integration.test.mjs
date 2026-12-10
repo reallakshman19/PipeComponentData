@@ -80,3 +80,37 @@ test('R03 D integrated whole rack changes actual solved support rows, named case
  const row=records.BASE.rows[0];near(out.results.supportGroups[group].pipeOnRackForceN[2],row.pipeOnRackForceN);assert.notEqual(row.displacementMm,0);assert.notEqual(out.results.supportGroups[group].pipeOnRackForceN[2],baseline.results.supportGroups[group].pipeOnRackForceN[2]);
  assert.deepEqual(JSON.parse(rackExportData(out,'json').content).coupling,JSON.parse(JSON.stringify(records)));
 });
+
+import {routeOracle,solve3} from './r03-route-oracle.mjs';
+test('R03 D2 ten signed spatial routes: independent unit-load compatibility',()=>{
+ const paths=[[[1200,0,0],[1200,800,0]], [[-1200,0,0],[-1200,0,700]], [[0,900,0],[600,900,0],[600,1600,0]], [[900,0,0],[900,700,0],[200,700,0]], [[0,0,-1000],[800,0,-1000],[800,700,-1000]], [[-900,0,0],[-900,-700,0],[-900,-700,600]], [[700,0,0],[700,0,600],[1400,0,600]], [[0,-800,0],[0,-800,-900],[500,-800,-900]], [[0,800,0],[0,800,600],[0,200,600]], [[800,0,0],[800,-600,0],[800,-600,-700],[1400,-600,-700]]];
+ let count=0;
+ for(const method of ['physical-flexibility-cases','piping-load-cases'])for(const [i,path] of paths.entries()){
+  const specs={},oracle=[],K=Array.from({length:3},()=>[0,0,0]),rhs=[0,0,0],stiff=[10000,20000,30000];
+  for(let j=0;j<2;j++){
+   const points=[[0,0,0],...path].map(p=>p.map((v,k)=>v*(1+.1*j)+(k===1?300*j:0))),D=100+20*j,t=5,E=200000,G=80000,strain=(i%2?-1:1)*(.001+.0002*j),id='L'+j;
+   const settings={staticAnalysisMethod:method,accelerationMmS2:[0,0,0],modulusMPa:E,shearModulusMPa:G,poisson:.25,densityKgM3:7850,fluidDensityKgM3:0,insulationMm:0,thermalEnabled:true,caseThermalStrain:strain,pressureMPa:0,pressureAxialBasis:'ALREADY_IN_FRAME'};
+   const geometry={unit:'mm',nodes:points.map((p,k)=>({id:'N'+k,x:p[0],y:p[1],z:p[2],restraint:k===0?'ANCHOR':'FREE',meta:k===points.length-1?{rackGroup:'G',sketcherSupport:{restraint:{x:true,y:true,z:true}}}:{}})),segments:points.slice(1).map((_,k)=>({id:'M'+k,type:'PIPE',startNodeId:'N'+k,endNodeId:'N'+(k+1),diameter:D,thickness:t,material:'Explicit',meta:{}}))};
+   specs[id]={geometry,baseSettings:settings,cases:[{id:'BASE',settings}]};
+   const o=routeOracle(points,D,t,E,G,strain);oracle.push({id,end:'N'+(points.length-1),...o});
+   for(let a=0;a<3;a++)for(let b=0;b<3;b++){K[a][b]+=o.K[a][b];rhs[a]+=o.K[a][b]*o.delta[b];}
+  }
+  for(let a=0;a<3;a++)K[a][a]+=stiff[a];
+  const u=solve3(K,rhs),out=solveRackCompatibility(specs,'BASE',['x','y','z'].map((axis,k)=>({groupId:'G',axis,stiffnessNPerMm:stiff[k]})));
+  for(let a=0;a<3;a++){near(out.record.rows[a].displacementMm,u[a]);near(out.record.rows[a].pipeOnRackForceN,stiff[a]*u[a]);near(out.record.rows[a].residualN,0);}
+  for(const o of oracle){const r=out.frames[o.id].results.nodeResults[o.end].reaction;for(let a=0;a<3;a++)near(r[a],o.K[a].reduce((v,k,b)=>v+k*(u[b]-o.delta[b]),0));}
+  count++;
+ }
+ assert.equal(count,20);console.log('R03_D2_XYZ PASS '+count);
+});
+test('R03 D2 mixed coupled/independent range and equipment are provisional, numerical arithmetic retained',()=>{
+ const sd=fixture(),assets={pipeRows:[],flangeRows:[]},base=solveSectionStructural3d(sd,assets),group=Object.keys(base.results.supportGroups)[2];sd.globalSettings.rackCouplingJson=JSON.stringify([{groupId:group,axis:'z',stiffnessNPerMm:10000}]);
+ const line=sd.lines[0],node=line.physicalRoute.geometry.nodes.find(n=>n.meta?.rackGroup===group);
+ sd.globalSettings.rackCases.push({id:'CONFLICT',category:'OPERATING',lineOverrides:{[line.id]:{settings:{nodeOverrides:{[node.id]:{movement:{z:1}}}}}}});
+ sd.globalSettings.rackRanges=[{id:'MIX',from:'BASE',to:'CONFLICT',displacementOnly:true}];
+ sd.globalSettings.rackNozzlesJson=JSON.stringify([{id:'EQ',lineId:line.id,nodeId:node.id,combinations:[{id:'DELTA',terms:[{caseId:'BASE',factor:-1},{caseId:'CONFLICT',factor:1}]}]}]);
+ const result=solveSectionStructural3d(sd,assets),d=result.results.caseSet.derived;
+ assert.equal(result.results.caseSet.coupling.CONFLICT.basis,'INDEPENDENT_SCREEN_ONLY');
+ const r=d.ranges.find(r=>r.lineId===line.id&&r.id==='MIX'),e=d.equipment.find(r=>r.id==='EQ');assert.equal(r.coupling.basis,'PROVISIONAL_ENDPOINT_ARITHMETIC');assert.equal(r.status,'PARTIAL');assert.ok(Object.values(r.members).every(m=>m.ratio===null));assert.equal(e.coupling.basis,'PROVISIONAL_ENDPOINT_ARITHMETIC');assert.ok(e.wrench);assert.equal(e.status,'PARTIAL');
+ assert.equal(JSON.parse(rackExportData(result,'json').content).derived.ranges.find(x=>x.id==='MIX').coupling.basis,'PROVISIONAL_ENDPOINT_ARITHMETIC');
+});

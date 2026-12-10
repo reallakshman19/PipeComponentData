@@ -3,6 +3,7 @@ import {supportExtrema} from '../frame/supportExtrema.js';
 import {solveCommonCases} from '../flexibility/staticDispatch.js';
 import {rackLineCaseSpec} from './caseSelection.js';
 import {reconcileRackCompatibility} from './rackCompatibility.js';
+import {rackDerivedAssessments} from './caseProvenance.js';
 import {clearanceModel,minimumClearance} from './clearance.js';
 const finite=Number.isFinite;
 function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
@@ -61,5 +62,6 @@ export function solveRackCaseSet(geometries,baseSettings,cases=[],opts={}){
   }
   for(const p of c.clearancePairs)if(finite(p.minimumClearanceMm)){const key=JSON.stringify([p.a,p.b]),old=clearanceEnvelope[key];if(!old||p.minimumClearanceMm<old.minimumClearanceMm)clearanceEnvelope[key]={...p,caseId:c.id};}
  }
- return {cases:results,lineCalculations,...(coupling?{coupling:coupling.records,coldFrames:coupling.coldFrames}:{}),supportEnvelope,signedSupportExtrema:supportExtrema(Object.values(results).flatMap(c=>Object.values(c.supportGroups).map(g=>({caseId:c.id,groupId:g.id,status:c.status,pointMm:[g.stationMm,0,g.elevationMm],forceN:g.pipeOnRackForceN,momentNmm:g.pipeOnRackMomentNmm})))),clearanceEnvelope:Object.values(clearanceEnvelope),warnings:[...warnings,'Case envelopes are component-wise extrema, not simultaneous resultant vectors.',coupling?'Configured rack translations use shared compatibility; other directions retain independent support assumptions. Full steel frame and pipe-to-pipe contact not modeled.':'Rack lines are solved separately; structural steel flexibility and pipe-to-pipe contact are not coupled.']};
+ const derived=rackDerivedAssessments(lineCalculations,specs,coupling?.records);
+ return {cases:results,lineCalculations,derived,...(coupling?{coupling:coupling.records,coldFrames:coupling.coldFrames}:{}),supportEnvelope,signedSupportExtrema:supportExtrema(Object.values(results).flatMap(c=>Object.values(c.supportGroups).map(g=>({caseId:c.id,groupId:g.id,status:c.status,pointMm:[g.stationMm,0,g.elevationMm],forceN:g.pipeOnRackForceN,momentNmm:g.pipeOnRackMomentNmm})))),clearanceEnvelope:Object.values(clearanceEnvelope),warnings:[...warnings,'Case envelopes are component-wise extrema, not simultaneous resultant vectors.',coupling?'Configured rack translations use shared compatibility; other directions retain independent support assumptions. Full steel frame and pipe-to-pipe contact not modeled.':'Rack lines are solved separately; structural steel flexibility and pipe-to-pipe contact are not coupled.']};
 }

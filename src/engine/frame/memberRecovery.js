@@ -1,3 +1,4 @@
+import {nominalFiberStress} from '../props/nominalFiberStress.js';
 import {distributedPolynomial} from './distributedLoads.js';
 import { taperedSectionAt } from './taperedMember.js';
 const poly = (c, t) => c.reduceRight((sum, v) => sum * t + v, 0);
@@ -95,7 +96,7 @@ export function recoverMemberSections({ lengthMm: L, endForces: f, distributedLo
     return {
       ...(indexed?{indexedAxialMPa,indexedBendingMPa,indexedTorsionMPa,indexedStressMPa:Math.hypot(Math.abs(indexedAxialMPa)+indexedBendingMPa,2*indexedTorsionMPa)}:{}),positionMm: x,side:t===lo?'RIGHT':t===hi?'LEFT':'INTERIOR',sectionA:local.A,sectionZ:local.Z,axialN: N, shearYN: Vy, shearZN: Vz, torsionNmm: T,
       bendingYNmm: My, bendingZNmm: Mz, bendingResultantNmm:bending,intensifiedBendingNmm:intensifiedBending,
-      nominalEquivalentStressMPa: Math.hypot(normal, Math.sqrt(3) * torsion),
+      nominalEquivalentStressMPa: nominalFiberStress(N/local.A,bending/local.Z,torsion).vonMisesMPa,
       intensifiedEquivalentStressMPa: Math.hypot(intensifiedNormal, Math.sqrt(3) * torsion),
     };
   };
