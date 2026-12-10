@@ -1,3 +1,4 @@
+import {advancedVisible,visibleBundleTab} from '../settings/analysisVisibility.js';
 import {runWorkspace,rackJobInput,simplifiedJobInput,releaseWorkspace,executionControls,bindExecutionControls} from '../common/workspaceExecution.js';
 import {rackCatalogAssets} from '../project/rackCatalogAssets.js';
 import { BUNDLE_SUBTABS, SPL2_BUNDLE, bundleSummary } from './bundleConfig.js';
@@ -22,7 +23,7 @@ export function renderBundleInfo(host, state = {}, actions = {}) {
   if (!host) return;
   const active = state.bundleState?.activeSubTab ?? 'loop';
   const units = state.bundleState?.units ?? 'SI';
-  const pills = BUNDLE_SUBTABS.map((tab) => `<button class="seg-btn ${tab.id === active ? 'active' : ''}" type="button" data-bundle-tab="${tab.id}">${esc(tab.short)}</button>`).join('');
+  const pills = BUNDLE_SUBTABS.filter(t=>visibleBundleTab(t.id,state.settings)).map((tab) => `<button class="seg-btn ${tab.id === active ? 'active' : ''}" type="button" data-bundle-tab="${tab.id}">${esc(tab.short)}</button>`).join('');
   host.innerHTML = `<section class="strip"><div class="strip-title">${esc(SPL2_BUNDLE.label)}</div>
     <div class="segment-row">${pills}<span class="chip">${esc(bundleSummary())}</span>
       <button class="seg-btn ${units === 'SI' ? 'active' : ''}" type="button" data-bundle-unit-btn="SI">SI Metric</button>
@@ -39,9 +40,10 @@ export function renderBundleInfo(host, state = {}, actions = {}) {
 export function renderBundleMain(state, actions = {}, host = document.getElementById('module-stage')) {
   if (!host || !state?.bundleState) return;
   const bState = {...state.bundleState,pipeCatalogRows:state.pipeCatalogRows??[]};
-  const tab = bState.activeSubTab || 'loop';
+  const tab = visibleBundleTab(bState.activeSubTab,state.settings)?bState.activeSubTab||'loop':'simp';
+   const showAdvanced=advancedVisible(state.settings);
   const tabMeta = BUNDLE_SUBTABS.find((t) => t.id === tab) ?? BUNDLE_SUBTABS[0];
-  const reviewMode=tab==='project'||(['simp','screening2d'].includes(tab)&&bState.sharedProjectViews?.[tab]===true);
+  const reviewMode=showAdvanced&&(tab==='project'||(['simp','screening2d'].includes(tab)&&bState.sharedProjectViews?.[tab]===true));
   const assets=rackCatalogAssets(state,actions.rerender),simpleActive=!reviewMode&&tab==='simp',linkedActive=!reviewMode&&tab==='screening2d'&&bState.screening2d?.mode==='RACK_LINKED_STATIC';
   if(!simpleActive)releaseWorkspace(state,'simplified');if(!linkedActive)releaseWorkspace(state,'linked');
   const run=simpleActive?runWorkspace(state,'simplified',simplifiedJobInput(bState),bState,actions.rerender):linkedActive?runWorkspace(state,'linked',rackJobInput(state.sectionDesigner,assets,true,bState.screening2d?.rackCaseId??'BASE'),bState,actions.rerender):null;
@@ -51,7 +53,7 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
   const standalone=tab==='simp'&&!reviewMode?standaloneEngineeringRecord(bState,solved):null;
   pushDiagnostic(state.bundleState, tabMeta.label, solved);
 
-  const navHtml = BUNDLE_SUBTABS.map((t) => `<button class="bundle-nav-btn ${t.id === tab ? 'active' : ''}" type="button" data-bundle-nav="${t.id}"><span>${esc(t.label)}</span></button>`).join('');
+  const navHtml = BUNDLE_SUBTABS.filter(t=>visibleBundleTab(t.id,state.settings)).map((t) => `<button class="bundle-nav-btn ${t.id === tab ? 'active' : ''}" type="button" data-bundle-nav="${t.id}"><span>${esc(t.label)}</span></button>`).join('');
   const sdLines = state.sectionDesigner?.lines || [];
   const syncSelect = `<select class="seg-select" data-bundle-sync-line title="Sync from Section Designer line">
     <option value="">Sync Section Line…</option>
@@ -72,7 +74,7 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
       <header class="bundle-subbar">
         <div class="bundle-subbar-title"><span class="eyebrow">SPL2 Module</span><h2>${esc(tabMeta.label)}</h2></div>
         <div class="bundle-subbar-actions">
-          ${syncSelect}${run?executionControls(bState,run):''}${['simp','screening2d'].includes(tab)?'<button type="button" data-bundle-shared-review>'+ (reviewMode?'Return to original calculation':'Review shared 3D project')+'</button>':''}
+          ${syncSelect}${run?executionControls(bState,run):''}${showAdvanced&&['simp','screening2d'].includes(tab)?'<button type="button" data-bundle-shared-review>'+ (reviewMode?'Return to original calculation':'Review shared 3D project')+'</button>':''}
           <span class="chip">Unit System: ${esc(bState.units)}</span>
           <button class="detail-icon-btn" type="button" data-bundle-unit-toggle="true">Switch to ${bState.units === 'SI' ? 'Imperial' : 'SI'}</button>
         </div>

@@ -1,15 +1,15 @@
 import { solveGc3dKernel } from '../screening/gc3d.js';
 
-export function evaluateLoopGeometry({anchorFt,widthFt,heightFt,odIn,wallIn,modulusPsi,expansionInPer100ft,allowablePsi,corrosionIn=0,millTolerance=0}={}){
+export function evaluateLoopGeometry({anchorFt,widthFt,heightFt,odIn,wallIn,modulusPsi,expansionInPer100ft,allowablePsi,corrosionIn=0,millTolerance=0,staticAnalysisMethod}={}){
  const valid=[anchorFt,widthFt,heightFt,odIn,wallIn,modulusPsi,expansionInPer100ft,allowablePsi].every(Number.isFinite)&&anchorFt>0&&widthFt>0&&widthFt<anchorFt&&heightFt>=0&&odIn>2*wallIn&&wallIn>0&&modulusPsi>0&&allowablePsi>0;
  if(!valid)return {status:'MISSING_DATA',stressPsi:null,ratio:null,warnings:['Invalid loop geometry or unavailable material properties.']};
  const x=(anchorFt-widthFt)/2;
  const points=heightFt>0?[[0,0,0],[x,0,0],[x,heightFt,0],[x+widthFt,heightFt,0],[x+widthFt,0,0],[anchorFt,0,0]]:[[0,0,0],[anchorFt,0,0]];
  const nodes=points.map((pos,i)=>({id:'N'+i,pos,type:i===0||i===points.length-1?'anchor':'free'}));
  const segments=points.slice(1).map((_,i)=>({id:'S'+i,startNode:'N'+i,endNode:'N'+(i+1)}));
- const r=solveGc3dKernel({unit:'ft',nodes,segments,includeSIF:false,params:{od_in:odIn,wt_in:wallIn,E_psi:modulusPsi,expansionInPer100ft,Sa_psi:allowablePsi,corrosionAllowance_in:corrosionIn,millTolerance_pct:millTolerance}});
+ const r=solveGc3dKernel({unit:'ft',nodes,segments,includeSIF:false,settings:{staticAnalysisMethod},params:{od_in:odIn,wt_in:wallIn,E_psi:modulusPsi,expansionInPer100ft,Sa_psi:allowablePsi,corrosionAllowance_in:corrosionIn,millTolerance_pct:millTolerance}});
  const stresses=(r.results?.legResults??[]).map(l=>l.SE_psi).filter(Number.isFinite),stressPsi=stresses.length?Math.max(...stresses):null;
- return {status:r.status,stressPsi,ratio:r.results?.maxRatio??null,heightFt,widthFt,geometry:heightFt===0?'STRAIGHT':'U_LOOP',anchorReactions:r.results?.nodeResults?.filter((_,i)=>i===0||i===points.length-1).map(n=>({nodeId:n.nodeId,reaction:n.reaction})),warnings:[...(r.warnings||[]),'Nominal straight-member frame screening; elbow flexibility/SIF and actual support contact not included.']};
+ return {status:r.status,methodId:r.results?.frame?.methodId??r.methodId,stressPsi,ratio:r.results?.maxRatio??null,heightFt,widthFt,geometry:heightFt===0?'STRAIGHT':'U_LOOP',anchorReactions:r.results?.nodeResults?.filter((_,i)=>i===0||i===points.length-1).map(n=>({nodeId:n.nodeId,reaction:n.reaction})),warnings:[...(r.warnings||[]),'Nominal straight-member frame screening; elbow flexibility/SIF and actual support contact not included.']};
 }
 
 export function sizeLoopGeometry(input={},options={}){

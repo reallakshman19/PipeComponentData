@@ -30,6 +30,7 @@ export function createInitialBundleState(settings = {}) {
     units,
     globals,
     loop: {
+      staticAnalysisMethod: settings.defaultStaticMethod??'piping-load-cases',
       temp: isSI ? 104.4 : 220,
       nps: '10',
       sch: 'STD',
@@ -41,7 +42,9 @@ export function createInitialBundleState(settings = {}) {
       w: isSI ? 4.572 : 15,
     },
     rackRows: [createRackRow({ units, mat })],
+    screening2d:{staticAnalysisMethod:settings.defaultStaticMethod??'piping-load-cases'},
     simpHeader: {
+      staticAnalysisMethod:settings.defaultStaticMethod??'piping-load-cases',
       temp: isSI ? 104.4 : 220,
       nps: '10',
       sch: 'STD',

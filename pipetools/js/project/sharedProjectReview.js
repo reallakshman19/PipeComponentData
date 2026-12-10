@@ -1,9 +1,11 @@
+import {advancedVisible} from '../settings/analysisVisibility.js';
 import {prepareNetworkStaticInput,runNetworkStatic} from '../network3d/ui.js';
 import {staticFrameMap} from '../network3d/staticLoads.js';
 import {engineeringOutput,renderEngineeringOutput,bindEngineeringOutput} from '../network3d/engineeringOutput.js';
 import {renderRouteView,bindRouteView} from '../network3d/routeView.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function sharedProjectReview(state,actions,workspace){
+ if(!advancedVisible(state.settings))return {html:'<section class="bundle-card"><p>Advanced project review is hidden. Existing project inputs are retained; enable advanced 3D in Settings to review.</p></section>'};
  const n3=state.network3d,line=state.sectionDesigner?.lines?.find(l=>l.id===state.sectionDesigner?.selectedLineId),owner=n3?.sourceMode==='sectionLine'&&n3.rackInputMode!=='local'?line?.physicalRoute:null;
  const p=owner?{id:line.id,name:'Rack '+line.id,revision:owner.revision??0}:n3?.portableProject;
  if(!p||(!owner&&n3.sourceMode!=='editableRoute'))return {html:'<section class="bundle-card"><p>Open or capture an editable engineering project in Network first. Rack and Simplified source inputs remain unchanged.</p><button data-shared-open-network>Open Network editor</button></section>'};

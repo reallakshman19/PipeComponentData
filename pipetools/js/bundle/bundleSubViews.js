@@ -18,7 +18,7 @@ export function renderLoopSubView(state, solved) {
     <section class="bundle-card">
       <div class="bundle-card-head"><h4>Loop Inputs</h4><button class="primary" type="button" id="loop_btn_run">Calculate Loop</button></div>
       <div class="bundle-form-grid">
-        <label>Calculation model<select data-loop-field="model">${opts(['FRAME_GEOMETRY','LEGACY_WORKBOOK'],lp.model??'FRAME_GEOMETRY')}</select></label>
+        <label>Calculation model<select data-loop-field="model">${opts(['FRAME_GEOMETRY','LEGACY_WORKBOOK'],lp.model??'FRAME_GEOMETRY')}</select></label><label>Static method (physical loop)<select data-loop-field="staticAnalysisMethod">${staticMethodOptions(lp.staticAnalysisMethod)}</select></label><span class="muted">${staticMethodDescription(lp.staticAnalysisMethod)}</span>
         <label>Temperature (${esc(u.temp)})<input type="number" step="any" data-loop-field="temp" id="loop_inp_temp" value="${esc(lp.temp)}"></label>
         <label>Install temperature (${esc(u.temp)})<input type="number" step="any" data-loop-field="installTemp" value="${esc(lp.installTemp??state.globals.ambientTemp)}"></label><label>NPS (${esc(u.lenSm)})<select data-loop-field="nps" id="loop_inp_nps">${npsOpts}</select></label>
         <label>Schedule<select data-loop-field="sch" id="loop_inp_sch">${schOpts}</select></label>

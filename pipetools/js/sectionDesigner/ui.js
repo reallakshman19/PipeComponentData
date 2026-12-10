@@ -1,3 +1,4 @@
+import {advancedVisible,visibleSectionTab} from '../settings/analysisVisibility.js';
 import {switchRouteSource} from '../network3d/geometryEditor.js';
 import {runWorkspace,rackJobInput,releaseWorkspace,executionControls,bindExecutionControls} from '../common/workspaceExecution.js';
 import {renderRackCaseInputs} from './rackCaseInputs.js';
@@ -99,7 +100,8 @@ export function renderSectionDesignerMain(state, actions) {
   if (countEl) countEl.textContent = `${sd.lines.length} lines`;
   if (!target) return;
   const validTabs = new Set(['section', 'loopPlan', 'structural3d','sharedProject']);
-  const centerTab = validTabs.has(sd.ui?.centerTab) ? sd.ui.centerTab : 'section';
+  const showAdvanced=advancedVisible(state.settings);
+  const centerTab = validTabs.has(sd.ui?.centerTab)&&visibleSectionTab(sd.ui.centerTab,state.settings) ? sd.ui.centerTab : 'section';
   const effectiveLoops = sd.loopResults ?? safeLoopResults(sd, dbOptions);
   const viewState = effectiveLoops && !sd.loopResults ? { ...sd, loopResults: effectiveLoops } : sd;
   const review=centerTab==='sharedProject'?sharedProjectReview(state,actions,'RACK_SHARED_PROJECT'):null;
@@ -120,7 +122,7 @@ export function renderSectionDesignerMain(state, actions) {
     : '';
   const selectedFact = selectedLineFactBar(sd.selectedLineId, layoutResult);
   const actualLine=sd.lines.find(l=>l.id===sd.selectedLineId&&l.physicalRoute);
-  const actualBanner=actualLine?'<div class="sd-alert-banner"><strong>Actual physical route: '+esc(actualLine.id)+'</strong> · '+esc(actualLine.physicalRoute.geometry?.nodes?.length??0)+' nodes / '+esc(actualLine.physicalRoute.geometry?.segments?.length??0)+' members. Structural and linked analysis use captured global route and BASE state; section/loop layout remains schematic. <button type="button" data-sd-edit-physical>Edit actual route / engineering inputs</button> <button type="button" data-sd-clear-physical>Return to schematic route</button></div>':'';
+  const actualBanner=actualLine?'<div class="sd-alert-banner"><strong>Actual physical route: '+esc(actualLine.id)+'</strong> · '+esc(actualLine.physicalRoute.geometry?.nodes?.length??0)+' nodes / '+esc(actualLine.physicalRoute.geometry?.segments?.length??0)+' members. Structural and linked analysis use captured global route and BASE state; section/loop layout remains schematic. '+(showAdvanced?'<button type="button" data-sd-edit-physical>Edit actual route / engineering inputs</button>':'<span>Advanced route editor hidden in Settings.</span>')+' <button type="button" data-sd-clear-physical>Return to schematic route</button></div>':'';
   const subBar = centerTab === 'loopPlan'
     ? renderLoopPlanBar(sd, effectiveLoops, layoutResult)
     : centerTab === 'structural3d'
@@ -140,8 +142,8 @@ export function renderSectionDesignerMain(state, actions) {
         <div class="sd-center-tabs" role="tablist" aria-label="Rack canvas views">
           <button type="button" role="tab" aria-selected="${centerTab === 'section'}" class="sd-center-tab ${centerTab === 'section' ? 'active' : ''}" data-sd-center-tab="section">Section View (Y-Z Plane)</button>
           <button type="button" role="tab" aria-selected="${centerTab === 'loopPlan'}" class="sd-center-tab ${centerTab === 'loopPlan' ? 'active' : ''}" data-sd-center-tab="loopPlan">Loop (Plan View)</button>
-          <button type="button" role="tab" aria-selected="${centerTab === 'structural3d'}" class="sd-center-tab ${centerTab === 'structural3d' ? 'active' : ''}" data-sd-center-tab="structural3d">Rack analysis (legacy view)</button><button type="button" class="sd-center-tab" data-sd-open-network>Open 3D Stress &amp; Network</button>
-          <button type="button" role="tab" aria-selected="${centerTab==='sharedProject'}" class="sd-center-tab ${centerTab==='sharedProject'?'active':''}" data-sd-center-tab="sharedProject">Shared Project</button>
+          ${showAdvanced?`<button type="button" role="tab" aria-selected="${centerTab === 'structural3d'}" class="sd-center-tab ${centerTab === 'structural3d' ? 'active' : ''}" data-sd-center-tab="structural3d">Rack analysis (legacy view)</button><button type="button" class="sd-center-tab" data-sd-open-network>Open 3D Stress &amp; Network</button>
+          <button type="button" role="tab" aria-selected="${centerTab==='sharedProject'}" class="sd-center-tab ${centerTab==='sharedProject'?'active':''}" data-sd-center-tab="sharedProject">Shared Project</button>`:''}
         </div>
         <span class="chip">${esc(diagStatus)}</span>
         ${selectedFact}

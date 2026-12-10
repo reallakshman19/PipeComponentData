@@ -1,3 +1,4 @@
+import {advancedVisible,visibleModule,reconcileVisibleNavigation} from './settings/analysisVisibility.js';
 import {releaseModuleWorkspaces} from './common/workspaceExecution.js';
 import {createRackPhysicalEditorActions} from './network3d/rackPhysicalEditor.js';
 import {createPipeSpanActions} from './pipeSpan/componentCatalog.js';
@@ -50,14 +51,17 @@ const state = {
 };
 function applyPrefsSnapshot(next, spanBase = state.spanInput) {
   applyTheme(next.theme);
+  const hiding=advancedVisible(state.settings)&&!advancedVisible(next);
+  if(hiding){releaseModuleWorkspaces(state);disposeNetwork3d(state);}
   state.settings = next;
+  reconcileVisibleNavigation(state);
   state.tablePrefs = { showAllColumns: next.tableShowAllColumns, compact: next.tableCompact, layout: next.pipeSpecLayout };
   state.spanInput = { ...spanBase, ...next.pipeSpanDefaults };
 }
 
 const actions = {
   setModule(name) {
-    if (!name || disabledModules.has(name) || state.activeModule === name) return;
+    if (!name || disabledModules.has(name) || !state.modules.includes(name) || !visibleModule(name,state.settings) || state.activeModule === name) return;
     releaseModuleWorkspaces(state); if (state.activeModule === '2D Bundle Calc') disposeBundleMain();
     if (state.activeModule === '3D Stress & Network') disposeNetwork3d(state);else cancelNetworkPending(state);
     state.activeModule = name;
@@ -114,6 +118,7 @@ const actions = {
   ...createPipeSpanActions(state,DATA_ROOT,()=>{persistSession();requestRender();},DEFAULT_SPAN_INPUT,name=>actions.setModule(name)),
   updateBundleState(updater) {
     state.bundleState = typeof updater === 'function' ? updater(state.bundleState) : { ...state.bundleState, ...updater };
+    reconcileVisibleNavigation(state);
     persistSession();
     requestRender();
   },
@@ -159,6 +164,7 @@ const actions = {
   rerender(immediate=false) { requestRender(immediate===true); },
   updateSectionDesigner(action) {
     state.sectionDesigner = applySectionDesignerAction(state, action);
+    reconcileVisibleNavigation(state);
     persistSession();
     requestRender();
   },
