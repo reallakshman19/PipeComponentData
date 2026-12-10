@@ -1,0 +1,55 @@
+# R02 — In-place piping optimization
+
+## 0. PR Mission Control
+| Field | Value |
+|---|---|
+| Mission | Optimize existing Loop, Bundle and Simplified 3D; hide advanced UI reversibly |
+| Source | Owner R02 authorization, https://docs.google.com/document/d/1EnVA7QdowmsoZ3elE_Q98BHKDyrE4BM7GcLlDutDM9I/edit |
+| PR | #35 |
+| Branch | fix/basic-analysis-optimization-r02 |
+| Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
+| Current HEAD | 8694d601b89fa9e797b73fd8d84760e3f1fcfc75 (production candidate; report-only successor) |
+| PR status | OPEN / DRAFT, unmerged |
+| Current stage | Stage 2 PR established; implementation candidate |
+| Last completed stage | Stage 1 source assessment and initial implementation |
+| Engineering status | IMPLEMENTED, validation pending |
+| Validation status | CI pending; local repository checkout unavailable |
+| Current blocker | No local GitHub network/D: access; use real Chromium in existing CI; no release gate added |
+| Exact next action | Inspect exact-head CI, reconcile failures and five falsifiers before OPT-03/04 |
+
+### Handover in 60 seconds
+Visibility and method propagation implemented in existing files; no advanced solver deleted. Settings controls advanced UI and new Bundle/Rack static default. Archived explicit methods retained. Unit and actual Chromium tests added to existing CI. OPT-03/04 and 05 not started. Do not assume CI success or numerical equivalence. Highest risk: old browser fixtures and physical loop nominal comparison. Next: exact-head CI inspection and corrective work.
+
+## 1. Mission and Engineering Intent
+Keep routine linear-static piping work accessible and accurate while deferring general 3D/dynamic/nonlinear expansion. No new workspace, engine, architecture revamp, mocks, or qualification gates. Preserve explicit archived methods, data and existing advanced tests. Use warnings and allow save/export. Configurable defaults. Modules <600 lines, target 300.
+
+## 2. Mission Status
+| Work item | Priority | Status | Stage | Evidence |
+|---|---|---|---|---|
+| OPT-01 reversible visibility | P1 | IMPLEMENTED | 2 | 0818541, 8694d60; CI pending |
+| OPT-02 common method selection | P1 | IMPLEMENTED | 2 | Loop/Rack/Bundle propagation; full 18-scenario matrix pending |
+| OPT-03/04 loop/bundle | P1 | DEFERRED | 1 | Next batch |
+| OPT-05 simplified 3D | P1 | DEFERRED | 1 | Later batch |
+| OPT-06/07 verification/performance | P2 | NOT_STARTED | 1 | Existing regression suite |
+
+## 3. Engineering Item Register
+| ID | Type | Severity | Status | Summary | Current PR? |
+|---|---|---|---|---|---|
+| ISS-001 | defect | high | IMPLEMENTED | Advanced routes reachable from restored state and linked views | Yes |
+| ISS-002 | defect | high | IMPLEMENTED | Loop implicit reference dispatch differs from selected static method | Yes |
+| RISK-001 | risk | high | ACCEPTED | Saved advanced inputs or method intent must not change | Yes |
+| IMP-001 | improvement | high | DEFERRED | Existing simplified and loop SIF limitations | No |
+| DEC-001 | decision | high | ACCEPTED | In-place optimization; no registry rewrite | Yes |
+| DEBT-001 | debt | medium | ACCEPTED | Existing session omits derived history; preserve behavior | Yes |
+
+## 4. Validation plan
+C1 hidden routes/jobs; C2 matched static methods; C3 persistence and restore; G1 existing UI and save; G2 worker/foreground and advanced regression. No tests executed at Stage 1.
+
+## 5. Stage 2 — PR #35 and implementation
+PR: https://github.com/reallakshman19/PipeComponentData/pull/35
+Stage 1 report commit 2bc7e951b7587cd832ca32fa48945df718068158; OPT-01/02 implementation 081854133088e5d99bd92d1832eb7db865bd99e5; integration and tests 8694d601b89fa9e797b73fd8d84760e3f1fcfc75. Rename pending report to PR35_workreport.md in this commit. No merge authorization.
+- Existing settings and navigation filtered; shared project review guarded; session restore redirects navigation without overwriting advanced solver input. Advanced re-enable restores functionality. Static reference remains explicitly selectable for linear-static comparison; no advanced-only eager import optimization claimed.
+- Existing loop geometry forwards requested method; Rack loop sizing and Bundle handoff forward source method; new Bundle/Rack default configurable. Prior explicit methods preserved; legacy absence retains prior fallback where applicable. SIF remains nominal pending OPT-03/05.
+- Tests: basic-analysis-optimization.test.mjs and basic-analysis-optimization-browser.mjs registered in existing PipeTools CI. Existing full-workspace test harness opts into advanced visibility; new test starts with unmodified settings. No mocks.
+- Local git ls-remote failed DNS; no local Node/Chromium execution claimed. Five falsifiers pending runtime evidence; CI read-only check required. No added release gates.
+- Remaining: complete 12/18 scenario matrix, review actual CI results, independently verify loop engineering results and reconcile any defects; then OPT-03 loop (8 engineering cases), OPT-04 bundle (10 models/transfer cases).
