@@ -108,3 +108,44 @@ test('native boundary editor preserves zero values, explicit free DOF and case o
 });
 
 test('IR: nominal stress independent of supplied directional factors',()=>{const f=Array(12).fill(0);f[0]=-500;f[3]=-1000;f[4]=-1000;f[5]=-2000;const input={lengthMm:1000,endForces:f,distributedLoad:[0,0,0],section:{A:100,Z:100}};const a=recoverMemberSections(input),b=recoverMemberSections({...input,bendingFactors:{y:3,z:2}});near(a.governing.nominalEquivalentStressMPa,b.governing.nominalEquivalentStressMPa);near(b.governing.nominalEquivalentStressMPa,Math.hypot(5+Math.sqrt(500),Math.sqrt(3)*5));near(b.governingIntensified.intensifiedEquivalentStressMPa,Math.hypot(55,Math.sqrt(3)*5));});
+
+import {pressureActionOwnership} from '../src/engine/frame/pressureActionOwnership.js';
+import {physicalRange} from '../src/engine/flexibility/physicalRange.js';
+import {physicalPath} from '../src/engine/flexibility/physicalMember.js';
+import {memberRecord} from '../src/engine/flexibility/recovery.js';
+import {searchSectionPeak} from '../src/engine/flexibility/sectionPeak.js';
+import {jsonChunks} from '../pipetools/js/network3d/resultSerialization.js';
+
+test('S2 C1: complete pressure circuit rather than one anchored terminal',()=>{
+ const g={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:1000,y:0,z:0}],segments:[{id:'P',type:'PIPE',startNodeId:'A',endNodeId:'B',diameter:100,thickness:5,material:'Carbon Steel'}]};
+ const p={internalMPa:2,axialBasis:'CLOSED_END_EXTENSION'},l={id:'L',kind:'CLOSED_END',segmentId:'P',end:'START'},r={id:'R',kind:'CLOSED_END',segmentId:'P',end:'END'};
+ const ownership=surfaces=>pressureActionOwnership(g,resolvePressureThrusts({pressureMPa:2,pressureSurfaces:surfaces},new Map([['A',0],['B',1]]),3,g).records,{pressure:p}).P;
+ assert.equal(ownership([l]).basis,'AMBIGUOUS_CONNECTED_PRESSURE_ACTION');
+ assert.equal(ownership([r]).completeTerminalPair,false);
+ assert.equal(ownership([l,r]).basis,'VERIFIED_STRAIGHT_TERMINAL_ACTION');
+ assert.deepEqual(ownership([l,r]).terminalNodeIds,['A','B']);
+});
+test('S2 C2: continuous signed range peak between recovered stations',()=>{
+ const a=[0,0,0],b=[1000,0,0],section={E:200000,G:80000,OD:100,wall:5},start={displacement:[0,0,0],rotation:[0,0,0]};
+ const record=(q,w)=>{const m={id:'P',section,q};return memberRecord({m,a,path:physicalPath(m,a,b,1e-8),q,points:[],strain:0},w,start,1e-8);};
+ const cold=record([0,0,0],[0,0,0,0,0,0]),hot=record([0,1,0],[0,300,0,0,0,-100000]);
+ const cases={C:{frame:{status:'CALCULATED',results:{nodeResults:{},memberResults:{P:cold}}}},H:{frame:{status:'CALCULATED',results:{nodeResults:{},memberResults:{P:hot}}}}};
+ const calc=(from,to)=>physicalRange({id:'EXP',from,to},cases).members.P;
+ const x=calc('C','H'),reverse=calc('H','C'),Z=Math.PI*(100**4-90**4)/(32*100);
+ near(x.governing.stationMm,300,1e-5);near(x.stressMPa,145000/Z);
+ near(x.governing.momentNmm[2],-145000);near(reverse.governing.momentNmm[2],145000);near(reverse.stressMPa,x.stressMPa);
+ assert.equal(x.rangeSearch.certifiedBound,false);assert.ok(x.stations.some(p=>p.stationMm===x.governing.stationMm));
+});
+test('S2 C3: incremental JSON applies toJSON once and native omission rules',()=>{
+ let calls=0;const x={a:[,undefined,-0,NaN,Infinity,'α😀',{toJSON(){return undefined;}}],b:undefined,c:{toJSON(){calls++;return undefined;}},d:{toJSON(key){return key;}}};
+ const expected=JSON.stringify(x);calls=0;assert.equal([...jsonChunks(x,4)].join(''),expected);assert.equal(calls,1);
+ assert.equal([...jsonChunks({toJSON(){return undefined;}})].length,0);
+});
+test('S2 G1: discontinuous range retains left and right physical cuts',()=>{
+ const q=searchSectionPeak({lengthMm:1000,cuts:[400],evaluate:(s,side)=>({stationMm:s,side,stressMPa:s<400||s===400&&side==='LEFT'?s/40:2})});
+ near(q.peak.stationMm,400);assert.equal(q.peak.side,'LEFT');near(q.peak.stressMPa,10);
+});
+test('S2 G2: repeated immutable JSON record preserves fields; true cycle rejects',()=>{
+ const part=Object.freeze({v:[-0,NaN,'α']});const x={left:part,right:part};assert.equal([...jsonChunks(x,3)].join(''),JSON.stringify(x));
+ const cycle={};cycle.self=cycle;assert.throws(()=>[...jsonChunks(cycle)],/Circular/);
+});

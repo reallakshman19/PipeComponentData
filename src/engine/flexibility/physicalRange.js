@@ -1,4 +1,5 @@
-import {recoverPhysicalStation} from './recovery.js';
+import {recoverPhysicalStation,physicalRecoveryBasis,sectionAt} from './recovery.js';
+import {searchSectionPeak} from './sectionPeak.js';
 import {physicalCodeAssessment} from './physicalCodeAssessment.js';
 import {physicalSection} from './physicalMember.js';
 const finite=Number.isFinite,sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0);
@@ -10,16 +11,34 @@ export function physicalRange(definition,cases,sources=[],baseSettings={}){
  if(Object.keys(cold).length!==Object.keys(hot).length||Object.keys(cold).some(id=>!hot[id]||geometryKey(cold[id])!==geometryKey(hot[id])))return {id:definition.id,status:'UNDEFINED',members:records,warnings:['Range requires identical physical route and section ownership.']};
  for(const [id,h] of Object.entries(hot)){
   const c=cold[id],m=h.recovery.member,positions=[...new Set([...c.stations,...h.stations].map(s=>s.stationMm))].sort((x,y)=>x-y);
-  const stations=positions.flatMap(s=>['LEFT','RIGHT'].filter(side=>side==='RIGHT'||[...c.stations,...h.stations].some(p=>p.stationMm===s&&p.side==='LEFT')).map(side=>{
-   const x=recoverPhysicalStation(c,s,side),y=recoverPhysicalStation(h,s,side),forceN=sub(y.forceN,x.forceN),momentNmm=sub(y.momentNmm,x.momentNmm),axialN=dot(forceN,y.localAxes[0]),torsionNmm=dot(momentNmm,y.localAxes[0]),bendingNmm=Math.hypot(dot(momentNmm,y.localAxes[1]),dot(momentNmm,y.localAxes[2]));
-   const p=m.rigid?null:physicalSection(m,s/h.lengthMm),stressMPa=p?.OD?Math.hypot(Math.abs(axialN/p.A)+bendingNmm*p.OD/(2*p.I),Math.sqrt(3)*torsionNmm*p.OD/(2*p.J)):null;
-   return {stationMm:s,side,forceN,momentNmm,axialN,torsionNmm,bendingNmm,stressMPa,displacementMm:sub(y.displacement,x.displacement),rotationRad:sub(y.rotation,x.rotation)};
-  }));
-  const peak=stations.map(s=>s.stressMPa).filter(finite);
-  if(JSON.stringify(c.input?.pressure)!==JSON.stringify(h.input?.pressure))warnings.push(id+': pressure state changes; this is a total mechanical force range, not a displacement-only range.');
   const source=byId.get(id),settings={...cases[definition.to]?.effectiveSettings,...(definition.settings??{}),codeEdition:definition.settings?.codeEdition??baseSettings.codeEdition??cases[definition.to]?.effectiveSettings?.codeEdition};
+  function difference(x,y,s,side){
+   const forceN=sub(y.forceN,x.forceN),momentNmm=sub(y.momentNmm,x.momentNmm),axialN=dot(forceN,y.localAxes[0]),torsionNmm=dot(momentNmm,y.localAxes[0]),bendingNmm=Math.hypot(dot(momentNmm,y.localAxes[1]),dot(momentNmm,y.localAxes[2]));
+   const p=m.rigid||m.junction?null:physicalSection(m,s/h.lengthMm),stressMPa=p?.OD?Math.hypot(Math.abs(axialN/p.A)+bendingNmm*p.OD/(2*p.I),Math.sqrt(3)*torsionNmm*p.OD/(2*p.J)):null;
+   return {stationMm:s,side,forceN,momentNmm,axialN,torsionNmm,bendingNmm,stressMPa};
+  }
+  function recover(s,side){
+   const x=recoverPhysicalStation(c,s,side),y=recoverPhysicalStation(h,s,side);
+   return {...difference(x,y,s,side),displacementMm:sub(y.displacement,x.displacement),rotationRad:sub(y.rotation,x.rotation)};
+  }
+  const leftCuts=new Set([...c.stations,...h.stations].filter(p=>p.side==='LEFT').map(p=>p.stationMm));
+  const stations=positions.flatMap(s=>(leftCuts.has(s)?['LEFT','RIGHT']:['RIGHT']).map(side=>recover(s,side)));
+  let governing=stations.filter(s=>finite(s.stressMPa)).reduce((a,b)=>!a||b.stressMPa>a.stressMPa?b:a,null),search=null;
+  const cb=physicalRecoveryBasis(c),hb=physicalRecoveryBasis(h);
+  if(!m.rigid&&!m.junction&&cb&&hb&&h.lengthMm>0){
+   const cuts=[...cb.el.points,...hb.el.points].map(p=>p.stationMm);
+   // Search only forces and section properties; integrate displacement once at
+   // the governing station rather than at every numerical trial.
+   search=searchSectionPeak({lengthMm:h.lengthMm,cuts,options:settings.flexibilityOptions??baseSettings.flexibilityOptions??{},evaluate:(s,side)=>difference(sectionAt(cb.el,cb.w,s,side),sectionAt(hb.el,hb.w,s,side),s,side)});
+   if(search.peak&&(!governing||search.peak.stressMPa>governing.stressMPa)){
+    governing=recover(search.peak.stationMm,search.peak.side);
+    if(!stations.some(s=>s.stationMm===governing.stationMm&&s.side===governing.side))stations.push(governing);
+    stations.sort((a,b)=>a.stationMm-b.stationMm||a.side.localeCompare(b.side));
+   }
+  }
+  if(JSON.stringify(c.input?.pressure)!==JSON.stringify(h.input?.pressure))warnings.push(id+': pressure state changes; this is a total mechanical force range, not a displacement-only range.');
   let codeStress=null;try{codeStress=source?physicalCodeAssessment({record:h,coldRecord:c,source,settings,coldSettings:cases[definition.from]?.effectiveSettings,category:'DISPLACEMENT_RANGE',definition,complete:a.status==='CALCULATED'&&b.status==='CALCULATED'&&!a.results.missingThermalMembers?.length&&!b.results.missingThermalMembers?.length}):null;}catch(e){warnings.push(id+': optional code range assessment unavailable: '+e.message);}
-  records[id]={stations,stressMPa:peak.length?Math.max(...peak):null,ratio:null,codeStress,status:codeStress?.status??'PARTIAL',basis:'SAMPLED_SIGNED_FORCE_RANGE_NOMINAL_VM'};
+  records[id]={stations,governing,stressMPa:governing?.stressMPa??null,ratio:null,codeStress,status:codeStress?.status??'PARTIAL',basis:search?'NUMERICAL_SIGNED_FORCE_RANGE_NOMINAL_VM':'SAMPLED_SIGNED_FORCE_RANGE_NOMINAL_VM',rangeSearch:search?{intervalsPerLoadRegion:search.intervalsPerLoadRegion,stationTolerance:search.stationTolerance,evaluations:search.evaluations,certifiedBound:false}:null};
  }
  return {id:definition.id,from:definition.from,to:definition.to,status:Object.values(records).some(m=>m.status==='FAILED')?'FAILED':'PARTIAL',members:records,warnings:[...warnings,'Nominal range and optional edition-specific equation are separate; numerical extrema are not certified bounds.']};
 }
