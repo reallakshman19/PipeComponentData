@@ -60,7 +60,7 @@ function applyPrefsSnapshot(next, spanBase = state.spanInput) {
 const actions = {
   setModule(name) {
     if (!name || disabledModules.has(name) || !state.modules.includes(name) || !visibleModule(name,state.settings) || state.activeModule === name) return;
-    releaseModuleWorkspaces(state); if (state.activeModule === '2D Bundle Calc') disposeBundleMain();
+    releaseModuleWorkspaces(state,name); if (state.activeModule === '2D Bundle Calc') disposeBundleMain();
     if (state.activeModule === '3D Stress & Network') disposeNetwork3d(state);else cancelNetworkPending(state);
     state.activeModule = name;
     syncStateFromPipeSpec();

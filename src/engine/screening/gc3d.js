@@ -147,7 +147,8 @@ export function solveGc3dKernel(payload = {}) {
   if(payload.methodology==='2D_BUNDLE')warnings.push('Empirical friction multiplier excluded from this physical frame calculation.');
   const geometry={unit:'mm',nodes,segments,rigidLinks:payload.rigidLinks,junctions:payload.junctions,adapterMapping:payload.adapterMapping,warnings:payload.warnings,errors:payload.errors},frameSettings={...staticSettings,accelerationMmS2:staticSettings.accelerationMmS2??[0,0,0],linearSolver:staticSettings.linearSolver??p.linearSolver,componentRows:staticSettings.componentRows??[],modalAnalysis:false,responseSpectrum:undefined};
   let frame;try{frame=solveCommonStatic(geometry,frameSettings);}catch(e){return empty(e.message,'UNDEFINED');}
-  const sa=p.Sa_psi??(p.f??1)*(1.25*(p.Sc_psi??20000)+0.25*(p.Sh_psi??20000));
+  const sa=Object.hasOwn(p,'Sa_psi')?(Number.isFinite(p.Sa_psi)&&p.Sa_psi>0?p.Sa_psi:null):(p.f??1)*(1.25*(p.Sc_psi??20000)+0.25*(p.Sh_psi??20000));
+  if(sa===null)warnings.push('Screening allowable unavailable; physical results retained, utilization not assessed.');
   if(isPhysicalMethod(frameSettings))return projectPhysicalScreening({frame,geometry,frameSettings,datumIds,restraintPolicy,allowablePsi:sa,warnings,includeSIF:payload.includeSIF!==false});
   const thermalComplete=frame.results.thermalLoadBasis!=='MECHANICAL_ONLY_MISSING_THERMAL';
   const ns=new Map(nodes.map(n=>[n.id,null]));

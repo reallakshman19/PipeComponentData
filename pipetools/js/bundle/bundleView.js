@@ -17,6 +17,7 @@ import {
   renderConfigSubView, renderDbSubView, renderDebugSubView, renderLoopSubView, renderRackSubView, renderSimpSubView,
 } from './bundleSubViews.js';
 import { buildLoopSyncFromSectionLine, buildRackSyncFromSectionLine, renderScreening2dSubView } from './bundleEngineBridge.js';
+import {bundleSourceMode,selectBundleLinkedSource} from './bundleSourceSelection.js';
 import {sharedProjectReview,bindSharedProjectReview} from '../project/sharedProjectReview.js';
 import {standaloneEngineeringRecord} from './standaloneEngineeringRecord.js';
 import {bindEngineeringOutput,renderEngineeringOutput} from '../network3d/engineeringOutput.js';
@@ -50,9 +51,9 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
   const reviewMode=showAdvanced&&(tab==='project'||(['simp','screening2d'].includes(tab)&&bState.sharedProjectViews?.[tab]===true));
   const wholeRack=tab==='rack'&&bState.wholeRackView===true;
   const assets=rackCatalogAssets(state,actions.rerender),simpleActive=!reviewMode&&tab==='simp',linkedActive=!reviewMode&&tab==='screening2d'&&bState.screening2d?.mode==='RACK_LINKED_STATIC';
-  if(!simpleActive)releaseWorkspace(state,'simplified');if(!linkedActive)releaseWorkspace(state,'linked');if(!wholeRack)releaseWorkspace(state,'bundleWholeRack');
+  if(!simpleActive)releaseWorkspace(state,'simplified');if(!linkedActive)releaseWorkspace(state,'linked');if(!wholeRack)releaseWorkspace(state,'rack');
   const rackOwner=state.sectionDesigner??{};
-  const run=wholeRack?runWorkspace(state,'bundleWholeRack',rackJobInput(rackOwner,assets),rackOwner.globalSettings,actions.rerender):simpleActive?runWorkspace(state,'simplified',simplifiedJobInput(bState),bState,actions.rerender):linkedActive?runWorkspace(state,'linked',rackJobInput(state.sectionDesigner,assets,true,bState.screening2d?.rackCaseId??'BASE'),bState,actions.rerender):null;
+  const run=wholeRack?runWorkspace(state,'rack',rackJobInput(rackOwner,assets),rackOwner.globalSettings,actions.rerender):simpleActive?runWorkspace(state,'simplified',simplifiedJobInput(bState),bState,actions.rerender):linkedActive?runWorkspace(state,'linked',rackJobInput(state.sectionDesigner,assets,true,bState.screening2d?.rackCaseId??'BASE',bState.screening2d?.rackLineId),bState,actions.rerender):null;
   const basic=!wholeRack&&!reviewMode&&['loop','rack'].includes(tab)?basicBundleCalculation(state,tab,bState):null;
   const solved=wholeRack||reviewMode?{valid:true}:simpleActive?(run?.result??{valid:false,error:run?.warning??'Calculating current inputs in background…'}):basic?.result??solveActiveTab(tab, bState);
   const linked=linkedActive?(run?.result??{warnings:[run?.warning??'Calculating current linked case in background…']}):null;
@@ -62,10 +63,11 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
 
   const navHtml = BUNDLE_SUBTABS.filter(t=>visibleBundleTab(t.id,state.settings)).map((t) => `<button class="bundle-nav-btn ${t.id === tab ? 'active' : ''}" type="button" data-bundle-nav="${t.id}"><span>${esc(t.label)}</span></button>`).join('');
   const sdLines = state.sectionDesigner?.lines || [];
-  const syncSelect = `<select class="seg-select" data-bundle-sync-line title="Sync from Section Designer line">
-    <option value="">Sync Section Line…</option>
-    ${sdLines.map((l) => `<option value="${esc(l.id)}" ${bState.loop?.linkedLineId === l.id ? 'selected' : ''}>${esc(l.id)} (${esc(l.sizeNps)}&quot; ${esc(l.service)})</option>`).join('')}
-  </select>`;
+  const syncSelect = ['loop','rack','simp','screening2d'].includes(tab)&&!linkedActive&&!reviewMode?`<select class="seg-select" data-bundle-sync-line title="Linked source retains complete rack route; schematic copy is independently editable">
+    <option value="">${['simp','screening2d'].includes(tab)?'Analyze linked rack line…':'Copy schematic / analyze actual route…'}</option>
+    ${sdLines.map(l=>`<option value="${esc(l.id)}">${esc(l.id)} (${esc(l.sizeNps)}&quot; ${esc(l.service)}) — ${bundleSourceMode(tab,l)==='LINKED'?'linked route':'snapshot'}</option>`).join('')}
+  </select>`:'';
+  const snapshotNotice=!wholeRack&&!reviewMode&&(tab==='loop'&&bState.loop?.linkedLineId||tab==='rack'&&bState.rackRows.some(r=>r.linkedLineId))?'<p class="muted" role="status">Section Designer inputs copied as independently editable snapshots. Changes to the rack owner are not live here; select the line again to refresh. Actual physical routes use linked static analysis.</p>':'';
   const banner = bState.handoffSource
     ? `<div class="handoff-banner"><span><strong>From PipeSpec DB:</strong> ${esc(bState.handoffSource.id)} · NPS ${esc(bState.handoffSource.nps)} · Sch ${esc(bState.handoffSource.schedule)}</span>
         <button class="detail-icon-btn" type="button" data-bundle-clear-handoff="true">Clear Handoff</button></div>`
@@ -87,7 +89,7 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
           <button class="detail-icon-btn" type="button" data-bundle-unit-toggle="true">Switch to ${bState.units === 'SI' ? 'Imperial' : 'SI'}</button>
         </div>
       </header>
-      <div class="bundle-viewport">${wholeRack?'':banner}${wholeRack?'<section data-bundle-whole-rack-panel class="bundle-card"><h3>Whole rack — shared Section Designer project</h3><p>Uses the existing rack geometry, materials and cases; the independent Bundle inputs remain unchanged. Set shared support stiffness below, or leave blank for independent restraints.</p><button type="button" data-bundle-open-rack-source>Edit rack geometry in Section Designer</button>'+renderRackOwnerControls(rackOwner,run?.result,false)+(run?.result?renderRackResults(run.result):'<p role="status">'+esc(run?.warning??'Calculating current rack…')+'</p>')+'</section>':review?review.html:renderSubViewBody(tab, bState, solved, state.sectionDesigner, assets, linked)}${standalone?renderEngineeringOutput(standalone.output):''}</div>
+      <div class="bundle-viewport">${wholeRack?'':banner}${snapshotNotice}${wholeRack?'<section data-bundle-whole-rack-panel class="bundle-card"><h3>Whole rack — shared Section Designer project</h3><p>Uses the existing rack geometry, materials and cases; the independent Bundle inputs remain unchanged. Set shared support stiffness below, or leave blank for independent restraints.</p><button type="button" data-bundle-open-rack-source>Edit rack geometry in Section Designer</button>'+renderRackOwnerControls(rackOwner,run?.result,false)+(run?.result?renderRackResults(run.result):'<p role="status">'+esc(run?.warning??'Calculating current rack…')+'</p>')+'</section>':review?review.html:renderSubViewBody(tab, bState, solved, state.sectionDesigner, assets, linked)}${standalone?renderEngineeringOutput(standalone.output):''}</div>
     </section>
   </div>`;
 
@@ -143,7 +145,15 @@ function bindBundleEvents(host, bState, actions, sdState,assets,linked,owner) {
   host.querySelector('[data-bundle-sync-line]')?.addEventListener('change', (e) => {
     const line = (sdState?.lines || []).find((l) => l.id === e.target.value);
     if (!line) return;
-    actions.updateBundleState?.((prev)=>{if(prev.activeSubTab==='rack'){const current={...sdState,loopResults:basicSectionLoops(owner,sdState,assets).result},patch=buildRackSyncFromSectionLine(line,current,prev.units==='SI',assets),existing=prev.rackRows.find(r=>r.linkedLineId===line.id);return {...prev,rackRows:existing?prev.rackRows.map(r=>r.id===existing.id?{...r,...patch}:r):[...prev.rackRows,{...createRackRow({units:prev.units}),...patch}]};}const link=buildLoopSyncFromSectionLine(line,sdState,prev.units==='SI',assets);const target=prev.activeSubTab==='simp'?'simpHeader':'loop';return {...prev,activeSubTab:target==='simpHeader'?'simp':'loop',[target]:target==='simpHeader'?{...prev.simpHeader,nps:link.nps,sch:link.sch,mat:link.mat,temp:link.temp,installTemp:link.installTemp,sa:link.stress,sectionRef:link.sectionRef,materialLink:link.materialLink,linkedLineId:line.id,...(link.staticAnalysisMethod?{staticAnalysisMethod:link.staticAnalysisMethod}:{})}: {...prev.loop,...link}};});
+    actions.updateBundleState?.(prev=>{
+      if(bundleSourceMode(prev.activeSubTab,line)==='LINKED')return selectBundleLinkedSource(prev,line.id);
+      const current={...sdState,loopResults:basicSectionLoops(owner,sdState,assets).result};
+      if(prev.activeSubTab==='rack'){
+        const patch=buildRackSyncFromSectionLine(line,current,prev.units==='SI',assets),existing=prev.rackRows.find(r=>r.linkedLineId===line.id);
+        return {...prev,rackRows:existing?prev.rackRows.map(r=>r.id===existing.id?{...r,...patch}:r):[...prev.rackRows,{...createRackRow({units:prev.units}),...patch}]};
+      }
+      return {...prev,activeSubTab:'loop',loop:{...prev.loop,...buildLoopSyncFromSectionLine(line,current,prev.units==='SI',assets)}};
+    });
   });
   host.querySelectorAll('[data-scr-field]').forEach((el) => el.addEventListener('change', () => {
     const val = el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?null:Number(el.value)):el.value;

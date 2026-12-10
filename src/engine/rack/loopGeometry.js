@@ -3,7 +3,7 @@ import {B31J_ELBOW_METHOD,weldingElbowFactors} from '../props/bendFactors.js';
 import { solveGc3dKernel } from '../screening/gc3d.js';
 
 export function evaluateLoopGeometry({anchorFt,widthFt,heightFt,odIn,wallIn,modulusPsi,expansionInPer100ft,allowablePsi,corrosionIn=0,millTolerance=0,staticAnalysisMethod,installTempF,operateTempF,endRestraint='ANCHOR',leftRunFt,elbowRadiusFt,guideLeftFt,guideRightFt,bendFactorMethod,material,includeCodeBasis=false,shape='U'}={}){
- const valid=[anchorFt,heightFt,odIn,wallIn,modulusPsi,expansionInPer100ft,allowablePsi].every(Number.isFinite)&&anchorFt>0&&heightFt>=0&&['L','Z','U'].includes(shape)&&(heightFt===0||shape!=='U'||Number.isFinite(widthFt)&&widthFt>0&&widthFt<anchorFt)&&odIn>2*wallIn&&wallIn>0&&modulusPsi>0&&allowablePsi>0;
+ const valid=[anchorFt,heightFt,odIn,wallIn,modulusPsi,expansionInPer100ft].every(Number.isFinite)&&anchorFt>0&&heightFt>=0&&['L','Z','U'].includes(shape)&&(heightFt===0||shape!=='U'||Number.isFinite(widthFt)&&widthFt>0&&widthFt<anchorFt)&&odIn>2*wallIn&&wallIn>0&&modulusPsi>0;
  if(!valid||!['ANCHOR','FREE'].includes(endRestraint))return {status:'MISSING_DATA',stressPsi:null,ratio:null,warnings:['Invalid loop geometry or unavailable material properties.']};
  const requested=bendFactorMethod===B31J_ELBOW_METHOD;
  const factorCheck=requested&&heightFt>0?weldingElbowFactors({odMm:odIn*25.4,wallMm:wallIn*25.4,bendRadiusMm:(elbowRadiusFt??0)*304.8,sweepRad:Math.PI/2,pressureCorrection:'NO'}):null;
@@ -11,7 +11,7 @@ export function evaluateLoopGeometry({anchorFt,widthFt,heightFt,odIn,wallIn,modu
  const route=buildLoopRoute({anchorFt,widthFt,heightFt,leftRunFt,elbowRadiusFt,guideLeftFt,guideRightFt,endRestraint,shape,bendFactorMethod:applyFactors?B31J_ELBOW_METHOD:undefined});
  if(route.error)return {status:'MISSING_DATA',stressPsi:null,ratio:null,warnings:[route.error]};
  const {nodes,segments,nodeOverrides}=route;
- const r=solveGc3dKernel({unit:'ft',nodes,segments,includeSIF:applyFactors,settings:{staticAnalysisMethod,nodeOverrides},params:{material,od_in:odIn,wt_in:wallIn,E_psi:modulusPsi,expansionInPer100ft,Sa_psi:allowablePsi,corrosionAllowance_in:corrosionIn,millTolerance_pct:millTolerance,tInstall:installTempF,tOperate:operateTempF}});
+ const r=solveGc3dKernel({unit:'ft',nodes,segments,includeSIF:applyFactors,settings:{staticAnalysisMethod,nodeOverrides},params:{material,od_in:odIn,wt_in:wallIn,E_psi:modulusPsi,expansionInPer100ft,Sa_psi:Number.isFinite(allowablePsi)&&allowablePsi>0?allowablePsi:null,corrosionAllowance_in:corrosionIn,millTolerance_pct:millTolerance,tInstall:installTempF,tOperate:operateTempF}});
  const output=r.results??{},nodeResults=output.nodeResults??[];
  const anchorReactions=nodeResults.filter(n=>nodes.find(x=>x.id===n.nodeId)?.type==='anchor').map(n=>({nodeId:n.nodeId,reaction:Array.isArray(n.reaction)&&n.reaction.length===6&&n.reaction.every(Number.isFinite)?n.reaction:null}));
  const end=nodeResults.find(n=>n.nodeId===nodes.at(-1).id),guideReactions=nodeResults.filter(n=>Object.hasOwn(nodeOverrides,n.nodeId)).map(n=>({nodeId:n.nodeId,reaction:n.reaction??null}));

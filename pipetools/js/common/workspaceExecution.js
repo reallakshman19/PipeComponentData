@@ -1,13 +1,24 @@
 // Shared coordinator and real job routing for the four UI consumers.
 import {createCalculationCoordinator,executionDefaults} from './calculationExecution.js';
 import {runNetworkSolverJob} from '../network3d/networkSolveJob.js';
+import {linkedRackProject} from '../bundle/bundleSourceSelection.js';
 const owners=new WeakMap();
 export const workspaceCalculations=createCalculationCoordinator((method,payload,options)=>runNetworkSolverJob({method,payload,rows:options?.assets?.componentRows??[]}));
 export function workspaceOwner(state,name){let m=owners.get(state);if(!m){m=new Map();owners.set(state,m);}if(!m.has(name))m.set(name,{});return m.get(name);}
 export function releaseWorkspace(state,name){const m=owners.get(state),o=m?.get(name);if(o){workspaceCalculations.dispose(o);m.delete(name);}}
-export function releaseModuleWorkspaces(state){if(state.activeModule==='2D Bundle Calc'){releaseWorkspace(state,'simplified');releaseWorkspace(state,'linked');releaseWorkspace(state,'bundleWholeRack');}if(state.activeModule==='Section Designer')releaseWorkspace(state,'rack');}
-export function rackJobInput(sd,assets,linked=false,caseId='BASE'){
- const project={lines:sd.lines,globalSettings:sd.globalSettings,structuralSettings:sd.structuralSettings,...(linked?{selectedLineId:sd.selectedLineId}:{})};
+// Only retain the completed whole-rack result when moving directly between the two owner views.
+export function releaseModuleWorkspaces(state,nextModule){
+ const bundle=state.bundleState?.activeSubTab==='rack'&&state.bundleState?.wholeRackView===true,section=state.settings?.showAdvanced3d===true&&state.sectionDesigner?.ui?.centerTab==='structural3d';
+ const shared=state.activeModule==='2D Bundle Calc'&&bundle&&nextModule==='Section Designer'&&section||state.activeModule==='Section Designer'&&section&&nextModule==='2D Bundle Calc'&&bundle;
+ if(state.activeModule==='2D Bundle Calc'){releaseWorkspace(state,'simplified');releaseWorkspace(state,'linked');}
+ if(['2D Bundle Calc','Section Designer'].includes(state.activeModule)){
+   if(shared){const owner=owners.get(state)?.get('rack');if(owner)workspaceCalculations.cancelPending(owner);}
+   else releaseWorkspace(state,'rack');
+ }
+}
+export function rackJobInput(sd,assets,linked=false,caseId='BASE',lineId){
+ const source=linked?linkedRackProject(sd,lineId):sd;
+ const project={lines:source.lines,globalSettings:source.globalSettings,structuralSettings:source.structuralSettings,...(linked?{selectedLineId:source.selectedLineId,...(source.requireSelectedLine?{requireSelectedLine:true}:{})}:{})};
  if(project.globalSettings){const {executionMode,executionPolicy,...physical}=project.globalSettings;project.globalSettings=physical;}
  const {catalogState,...data}=assets??{};
  return {method:linked?'workspace-linked':'workspace-rack',payload:{project,assets:data,...(linked?{caseId}:{})},rows:data.componentRows??[]};

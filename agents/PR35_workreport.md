@@ -8,16 +8,18 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | de2b0115b8b7c23b6c874095e805eb2d8103dc97 (Stage40 measured) |
+| Current HEAD | Stage41 candidate, parent 8d7bbb3d59f0fdf37e74e731c53d2ea092a47581 (exact commit recorded by PR) |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | Stage 40 targeted maturity, industrial closure, Owner authorized IR after work |
+| Current stage | Stage41 Owner-authorized cross-tab integration, analytical witnesses and execution reconciliation |
 | Last completed stage | Stage39 786/786 regression, 120 render records, Stage37 180/180 industrial samples and both archives |
 | Engineering status | 180/180 prior industrial, 2/2 archives, sharing measured 54.62% lower peak at 1000x30; 3 adapter regressions corrected, reverify |
 | Validation status | All five workflows green on Stage38; actual Stage37 100k/300k complete v1 byte/SHA parity |
 | Current limitations | Full 10k x30 RHS app memory, full six-category family matrix, actual steel stiffness extraction, source applicability of legacy correlations and independent acceptance outstanding |
-| Exact next action | Verify copy-on-write Bundle consumer and active large browser/physical sharing benchmarks, prepare independent review handover |
+| Exact next action | Verify Stage41 source-selection and shared-owner regressions on exact CI; replay remaining browser and family-state matrix |
 
 ### Handover in 60 seconds
+Stage41: Owner requested three cross-tab/mechanics/execution tasks. Exact parent 8d7bbb3, Stage40 reported 790/790 and five green workflows. Contributor exposed to producer packet; SELF_REVIEW, not cold IR. Route selection now distinguishes schematic snapshot from canonical linked route, pinned line deletion never substitutes another line, shared whole-rack result is reused only across the two direct rack views, missing screening allowable retains physical results. Five native test groups authored; full CI/browser NOT_RUN locally. No merge.
+
 Stage38 exact CI48543833434 green 786/786; Stage39 evidence PR comment7586259431. Stage37 180/180 paired, 100k/300k full archive parity PASS. Last physical 10k×30 reuse median308.959s peak4.371GB vs reference100.193s/1.603GB (separate runners). Source audit confirms immutable case owner used in reference but absent in physical. Target exact sharing without truncating or changing equations; native archive open responsiveness and pressure/gravity coverage; no merge. Owner authorized onboarding after remaining work.
 
 ## 1. Mission and Engineering Intent
@@ -285,3 +287,17 @@ DEC-040: reuse existing exact immutable case owner for physical case results, pr
 Stage40 implementation: physical common cases reuse exact immutable case owner, input graph before recovery graph; existing caseResultSharing exposed in Network settings. Compact File read offset scanning, cooperative progress/cancellation, stale opens discarded; screen ratio restored. Six pressure/gravity states × two kernels independent mass/thrust/moment/Poisson displacement; full sharing enabled/disabled record parity, real Blob read/abort, three 1000-member native archive journeys added. Opt-in two targeted same-runner physical sharing groups (1000×30 three pairs, 10000×30 one pair). Syntax parsed; native CI pending. No new solver/gate. No merge; IR authorized after work.
 
 ISS-041 Stage40 exact foundation149182144993: 786/789, new C1/C2/G1 all PASS; 3 existing failures R03-C1 missing source and R03-C2 loop/rack physical because basicCodeCases mutated frozen case members (Cannot add property S0). RCA exact consumer path, fixed with copy-on-write only when missing coverage/incomplete temperature changes rows; preserve frame.codeAssessments alias to adapter-owned map; no mutation of shared solved rows. Added sibling-case regression, retained old tests. 1000×30 paired same-runner job149182145112 all 6 PASS equal signed digest 65a66b153524d6e4d40ad16d5a1a346b97ffd2117acef6e18bf135b55eca9b06, max RSS off734654464/on333414400 bytes -54.62%; median off10558.644/on13509.174ms +27.95%; user setting remains available. Hydrotest exact Fx -24638.9793105 N, Fz476.377340637 N, My -476377.340637 Nmm, Ux .0481269226946mm, all 12 state/kernel combinations pass. Actual compact file read/abort pass. 10000×30 paired still active. Remove opt-in label before successor so previous unchanged numerical benchmark continues without duplicated job. No merge. SELF_REVIEW.
+
+
+## Stage41 — Owner-authorized cross-tab integration and engineering reconciliation
+Source task: Owner approved three consolidated R03-A/B/C tasks after cross-tab audit. Baseline exact 8d7bbb3d59f0fdf37e74e731c53d2ea092a47581, existing draft PR35. Stage40 reported green (790 foundation, 180 industrial, 2 archive roundtrips). Do not reinterpret those as Stage41 tests. Contributor SELF_REVIEW: producer Stage2 packet was read at Owner direction; fresh cold reviewer needed for independent claim. Existing workreport reused; no new WBS, no merge.
+
+| ID | Priority | Status | Evidence |
+|---|---|---|---|
+| ISS-042 | P0 | IMPLEMENTED | Simplified sync previously changed header but retained unrelated simpSegments; explicit canonical linked source instead, independent local route untouched. |
+| ISS-043 | P0 | IMPLEMENTED | Explicit missing line no longer falls back to first rack line; case selector preserves pin. |
+| ISS-044 | P0 | IMPLEMENTED | Schematic snapshot no invented NPS, schedule, material, temperatures, loop dimensions or allowable; per-line source allowable; nominal physical result retained when assessment unavailable. |
+| IMP-041 | P1 | IMPLEMENTED | Share exact completed rack result between existing rack owner views, cancel pending; dispose when leaving relevant views. |
+| RISK-014 | P1 | INVESTIGATING | Full UI replay, family matrix, thermal archive, native OS picker and full browser 10k not executed here. |
+
+Five test groups appended to existing native suites. Actual pure source helper executed 6/6 checks before commit. Independent analytical references separately calculated: 12 checks, six thermal boundary states, three signed ranges, six 2/5/10-line compatible spring models, two cross-port cases within that set; maximum coupled equilibrium error 1.37e-12 N. These are independent idealizations not native solver executions. Original licensed ASME fitting authority NOT_RECEIVED. Do not claim independent certification. CI and browser replay pending. Preserve historical Stage40 evidence, no extra gates or solver rewrite. No merge.

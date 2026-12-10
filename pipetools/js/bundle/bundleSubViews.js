@@ -77,7 +77,7 @@ export function renderRackSubView(state, solved) {
     return `<tr data-rack-row-id="${row.id}">
       <td class="sticky-col">${idx + 1}</td>
       <td><input type="number" step="any" data-rack-field="temp" value="${esc(row.temp)}" style="width:72px"></td>
-      <td><select data-rack-field="mat" style="max-width:140px">${opts([...new Set([...mats,row.mat])], row.mat, (m) => m.slice(0, 22))}</select></td>
+      <td><select data-rack-field="mat" style="max-width:140px">${opts([...new Set([...mats,row.mat])], row.mat, (m) => String(m??'').slice(0, 22))}</select></td>
       <td><select data-rack-field="nps">${opts(npsList, row.nps)}</select></td>
       <td><select data-rack-field="sch">${opts(scheduleListForNps(row.nps,state.pipeCatalogRows), row.sch)}</select></td>
       <td>${num(out.od, 1)}</td><td>${num(out.thk, 2)}</td>
@@ -95,6 +95,7 @@ export function renderRackSubView(state, solved) {
       <td><select data-rack-field="bendFactorMethod">${opts(['NOMINAL','B31J2017_UNFLANGED_90'],row.bendFactorMethod??'NOMINAL')}</select></td>
       <td><select data-rack-field="staticAnalysisMethod">${staticMethodOptions(row.staticAnalysisMethod??state.globals.staticAnalysisMethod)}</select></td>
       <td><select data-rack-field="endRestraint">${opts(['ANCHOR','FREE'],row.endRestraint??'ANCHOR')}</select></td>
+      <td><input type="number" step="any" data-rack-field="allowablePsi" value="${esc(Object.hasOwn(row,'allowablePsi')?row.allowablePsi:state.globals.rackAllowableStressPsi)}" style="width:82px" title="Line allowable in psi; blank means unassessed"></td>
       <td><button class="detail-icon-btn" type="button" data-rack-del="${row.id}">✕</button></td>
     </tr>`;
   }).join('');
@@ -115,7 +116,7 @@ export function renderRackSubView(state, solved) {
   <section class="bundle-card">
     <div class="bundle-card-head"><h4>Table A: Pipe Rack Matrix</h4>
       <div class="source-svg-tools"><button class="detail-icon-btn" type="button" id="rack_btn_add_row">+ Add Line</button><button class="primary" type="button" id="rack_btn_run">Analyze</button></div></div>
-    <div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th class="sticky-col">Line</th><th>Temp (${esc(u.temp)})</th><th>Material</th><th>NPS</th><th>Sch</th><th>OD (${esc(u.lenSm)})</th><th>Thk (${esc(u.lenSm)})</th><th>SG</th><th>Insul (${esc(u.lenSm)})</th><th>Pipe Wt (${esc(u.weight)})</th><th>Op @ Bent (${esc(u.force)})</th><th>Start (${esc(u.lenLg)})</th><th>End (${esc(u.lenLg)})</th><th>Spacing (${esc(u.lenLg)})</th><th>Bents</th><th>Loop W (${esc(u.lenLg)})</th><th>Loop D (${esc(u.lenLg)})</th><th>Legacy G (${esc(u.lenLg)})</th><th>Install (${esc(u.temp)})</th><th>CA (${esc(u.lenSm)})</th><th>Mill tol %</th><th>Left run (${esc(u.lenLg)})</th><th>Radius (${esc(u.lenSm)})</th><th>Guide L (${esc(u.lenLg)})</th><th>Guide R (${esc(u.lenLg)})</th><th>Elbow basis</th><th>Static method</th><th>End restraint</th><th>Del</th></tr></thead><tbody>${matrixRows}</tbody></table></div>
+    <div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th class="sticky-col">Line</th><th>Temp (${esc(u.temp)})</th><th>Material</th><th>NPS</th><th>Sch</th><th>OD (${esc(u.lenSm)})</th><th>Thk (${esc(u.lenSm)})</th><th>SG</th><th>Insul (${esc(u.lenSm)})</th><th>Pipe Wt (${esc(u.weight)})</th><th>Op @ Bent (${esc(u.force)})</th><th>Start (${esc(u.lenLg)})</th><th>End (${esc(u.lenLg)})</th><th>Spacing (${esc(u.lenLg)})</th><th>Bents</th><th>Loop W (${esc(u.lenLg)})</th><th>Loop D (${esc(u.lenLg)})</th><th>Legacy G (${esc(u.lenLg)})</th><th>Install (${esc(u.temp)})</th><th>CA (${esc(u.lenSm)})</th><th>Mill tol %</th><th>Left run (${esc(u.lenLg)})</th><th>Radius (${esc(u.lenSm)})</th><th>Guide L (${esc(u.lenLg)})</th><th>Guide R (${esc(u.lenLg)})</th><th>Elbow basis</th><th>Static method</th><th>End restraint</th><th>Line allowable psi</th><th>Del</th></tr></thead><tbody>${matrixRows}</tbody></table></div>
   </section>
   <section class="bundle-card">
     <div class="bundle-card-head"><h4>Table B: Frame thermal stress + empirical load/frequency estimates</h4><span class="bundle-status-pill ${solved.globalStatus === 'PASS' ? 'pass' : 'fail'}" id="rack_out_status">${esc(solved.globalStatus)}</span></div>

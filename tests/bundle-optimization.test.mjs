@@ -103,3 +103,16 @@ test('Stage40 C3 Basic route copy-on-write preserves a valid sibling case and co
  const a=assessBasicRoute({geometry:r.geometry,frameSettings:r.frameSettings,text:JSON.stringify({edition:c1Edition,codeProperties:{'1':props},cases:[{id:'COLD',category:'SUSTAINED'},{id:'HOT',category:'SUSTAINED',settings:{caseOperateF:600}},{id:'BASE',category:'SUSTAINED'}]})});
  assert.equal(a.status,'ASSESSED_WITH_LIMITATIONS',a.warnings.join('; '));const {COLD,HOT,BASE}=a.result.cases;assert.ok(COLD.members['1'].codeStress);assert.ok(BASE.members['1'].codeStress);assert.equal(HOT.members['1'].codeStress.ratio,null);assert.equal(COLD.members['1'].codeStress.ratio,BASE.members['1'].codeStress.ratio);assert.equal(COLD.frame.results.codeAssessments,COLD.members);assert.equal(HOT.frame.results.codeAssessments,HOT.members);
 });
+
+test('Stage41 G1 schematic handoff preserves explicit zero and unknown source quantities',()=>{
+ const line={id:'UNKNOWN',sizeNps:4,schedule:'40',material:'Carbon Steel',tOperate:0,tInstall:0,loopOverrides:{H_ft:0,W_ft:0}};
+ const sd={globalSettings:{anchorDistanceFt:100}},assets={pipeRows:[{id:'S1',nps:4,schedule:'40',odMm:114.3,wallMm:6.02,weightKgPerM:16}]};
+ const v=buildRackSyncFromSectionLine(line,sd,false,assets);assert.equal(v.temp,0);assert.equal(v.installTemp,0);assert.equal(v.h,0);assert.equal(v.w,0);assert.equal(v.allowablePsi,null);assert.equal(v.g,null);
+ const missing=buildRackSyncFromSectionLine({...line,tOperate:null,tInstall:null,loopOverrides:{}},{globalSettings:{}},false,assets);
+ assert.equal(missing.temp,null);assert.equal(missing.installTemp,null);assert.equal(missing.h,null);assert.equal(missing.w,null);assert.equal(missing.s,null);assert.equal(missing.allowablePsi,null);
+});
+test('Stage41 G2 line allowable is source-owned and does not alter nominal thermal loads',()=>{
+ const b=fixture(1),original=solveRack(b).rows[0];
+ b.rackRows[0].allowablePsi=null;const unknown=solveRack(b).rows[0];assert.equal(unknown.status,'PARTIAL');near(unknown.stress,original.stress);near(unknown.force,original.force);
+ b.rackRows[0].allowablePsi=100;const assessed=solveRack(b).rows[0];assert.equal(assessed.status,'FAIL');near(assessed.stress,original.stress);
+});

@@ -79,7 +79,9 @@ export function buildRackProjectGeometry(project = {}, assets = {}) {
 
 // Single source resolver used by both linked workspaces, including selected-line fallback.
 export function resolveRackLineInput(project={},assets={},caseId='BASE'){
- const line=project.lines?.find(l=>l.id===project.selectedLineId)??project.lines?.[0],id=line?.id;
+ const matched=project.lines?.find(l=>l.id===project.selectedLineId);
+ if(project.requireSelectedLine&&!matched){const error='Linked rack line '+project.selectedLineId+' is unavailable. Select an existing source line; no other line has been substituted.';return {id:project.selectedLineId,geometry:null,settings:null,caseId,spec:null,warnings:[error],error};}
+ const line=matched??project.lines?.[0],id=line?.id;
  const built=buildRackProjectGeometry(project,assets),geometry=built.geometries[id]??null,selected=selectRackLineCase(project,id,caseId,assets),spec=rackLineCaseSpec(project,id,geometry,assets);
  return {id,geometry,settings:selected.settings,caseId:selected.caseId,definition:selected.definition,spec,warnings:[...new Set([...built.warnings,...selected.warnings,...spec.warnings,...(project.globalSettings?.rackCouplingJson?['Selected-line calculation is independent; use Whole rack for shared support compatibility.']:[])])],error:geometry?null:built.warnings.join(' ')||'Selected rack line unavailable.'};
 }

@@ -15,36 +15,33 @@ const num = (v, d = 2) => (v!=null&&v!==''&&Number.isFinite(Number(v)) ? Number(
 export function buildLoopSyncFromSectionLine(line = {}, sdState = {}, isSI = true, assets={}) {
   const gs = sdState.globalSettings || {};
   const lenConv=ft=>Number.isFinite(ft)?(isSI?ft*0.3048:ft):null;
-  const npsStr = String(line.sizeNps ?? '10');
+  const npsStr = String(line.sizeNps ?? '');
   const schOpts = scheduleListForNps(npsStr);
-  const rawSch = String(line.schedule || 'STD');
+  const rawSch = String(line.schedule ?? '');
   const sch = schOpts.includes(rawSch) ? rawSch : schOpts.includes(`${rawSch}.0`) ? `${rawSch}.0` : rawSch;
   const pipe=resolveRackLineSection(line,assets);
   const transfer=!pipe.missing?toBundleHandoff({componentType:'PIPE',id:pipe.sourceId,nps:line.sizeNps,schedule:line.schedule,odMm:pipe.odMm,wallMm:pipe.wallMm,material:line.material,source:pipe.source}):null;
-  const materialLink={material:line.material??'Carbon Steel',tOperateF:line.tOperate??220,tInstallF:line.tInstall??gs.tInstall??70,options:{modulusPsi:line.modulusPsi??line.materialProps?.modulusPsi,expansionInPer100ft:line.expansionInPer100ft??line.materialProps?.expansionInPer100ft,materialCurves:line.materialCurves??gs.materialCurves?.[line.material],rangePolicy:line.materialRangePolicy??gs.materialRangePolicy,allowFamilyScreening:line.allowFamilyScreening??gs.allowFamilyScreening}};
-  const materialProps=resolveMaterialProperties(materialLink.material,materialLink.tOperateF,materialLink.tInstallF,materialLink.options);
-  const mat = /stainless|austenitic|18\s*cr/i.test(line.material || '')
-    ? 'Austenitic Stainless Steel 18Cr-8Ni'
-    : 'Carbon steels, C <= 0.30%';
-  const tOpF = Number(line.tOperate ?? 220);
-  const saPsi = Number(line.allowableStressPsi ?? gs.allowableStressPsi ?? 20000);
-  const anchorFt = Number(gs.anchorDistanceFt ?? 200);
-  const wFt = Number(line.loopOverrides?.W_ft ?? 10);
-  const hFt = Number(line.loopOverrides?.H_ft ?? 15);
+  const materialLink={material:line.material??null,tOperateF:line.tOperate??null,tInstallF:line.tInstall??gs.tInstall??null,options:{modulusPsi:line.modulusPsi??line.materialProps?.modulusPsi,expansionInPer100ft:line.expansionInPer100ft??line.materialProps?.expansionInPer100ft,materialCurves:line.materialCurves??gs.materialCurves?.[line.material],rangePolicy:line.materialRangePolicy??gs.materialRangePolicy,allowFamilyScreening:line.allowFamilyScreening??gs.allowFamilyScreening}};
+  const materialProps=materialLink.material&&Number.isFinite(materialLink.tOperateF)&&Number.isFinite(materialLink.tInstallF)?resolveMaterialProperties(materialLink.material,materialLink.tOperateF,materialLink.tInstallF,materialLink.options):null;
+  const tOpF=materialLink.tOperateF,saPsi=line.allowableStressPsi??gs.allowableStressPsi??null,anchorFt=gs.anchorDistanceFt??null;
+  const dims=(sdState.loopResults?.lineResults??sdState.loopResults?.lines??[]).find(x=>(x.lineId??x.id)===line.id)?.dimensions;
+  const wFt=line.loopOverrides?.W_ft??dims?.W_ft??null,hFt=line.loopOverrides?.H_ft??dims?.H_ft??null;
+  const temperature=v=>Number.isFinite(v)?(isSI?(v-32)*5/9:v):null;
   return {
     linkedLineId: line.id,
     leftRun:lenConv(line.loopOverrides?.leftRunFt),elbowRadius:line.loopOverrides?.elbowRadiusFt==null?null:line.loopOverrides.elbowRadiusFt*(isSI?304.8:12),guideLeft:lenConv(line.loopOverrides?.guideLeftFt),guideRight:lenConv(line.loopOverrides?.guideRightFt),bendFactorMethod:line.loopOverrides?.bendFactorMethod??'NOMINAL',endRestraint:line.loopOverrides?.endRestraint??'ANCHOR',
     ...(rackLineMethod(gs,line)!=null?{staticAnalysisMethod:rackLineMethod(gs,line)}:{}),
-    temp: isSI ? ((tOpF - 32) * 5) / 9 : tOpF,
-    installTemp:isSI?(materialLink.tInstallF-32)*5/9:materialLink.tInstallF,
+    temp:temperature(tOpF),
+    installTemp:temperature(materialLink.tInstallF),
     nps: transfer?.bundlePatch?.nps??npsStr,
     sch:transfer?.bundlePatch?.schedule??sch,
-    mat:line.material??transfer?.bundlePatch?.material??mat,
+    mat:line.material??transfer?.bundlePatch?.material??'',
     sectionRef:transfer?.ok?{...transfer.bundlePatch,id:pipe.sourceId,sectionBasis:pipe.sectionBasis}: {nps:npsStr,schedule:sch,odMm:null,wallMm:null,id:null,sectionBasis:'UNAVAILABLE'},
     materialProps,materialLink,
-    stress: isSI ? saPsi*0.006894757293168 : saPsi,
+    stress:Number.isFinite(saPsi)&&saPsi>0?(isSI?saPsi*0.006894757293168:saPsi):null,
+    sourceAllowablePsi:Number.isFinite(saPsi)&&saPsi>0?saPsi:null,
     s: lenConv(anchorFt),
-    g: lenConv(Math.max(10, anchorFt * 0.25)),
+    g: null,
     h: lenConv(hFt),
     w: lenConv(wFt),
   };
@@ -55,7 +52,7 @@ export function buildRackSyncFromSectionLine(line,sdState,isSI,assets={}){
  const l=buildLoopSyncFromSectionLine(line,sdState,isSI,assets),gs=sdState.globalSettings??{},ov=line.loopOverrides??{},dims=(sdState.loopResults?.lineResults??sdState.loopResults?.lines??[]).find(x=>(x.lineId??x.id)===line.id)?.dimensions;
  const length=ft=>Number.isFinite(ft)?ft*(isSI?.3048:1):null,small=mm=>Number.isFinite(mm)?mm/(isSI?1:25.4):null;
  const pipe=resolveRackLineSection(line,assets);
- return {...l,sectionRef:{...l.sectionRef,dryWeightKgPerM:pipe.weightKgPerM??l.sectionRef?.dryWeightKgPerM??null},startAnch:length(line.startAnchorFt??0),endAnch:length(line.endAnchorFt??gs.anchorDistanceFt),spacing:length(line.supportSpacingFt??gs.supportSpacingFt),loopWidth:length(ov.W_ft??dims?.W_ft),loopDepth:length(ov.H_ft??dims?.H_ft),guideDist:null,insul:small(line.insulationThk),corrosion:small(line.corrosionMm),millTolerance:line.millTolerance??null,sg:Number.isFinite(line.sg)?line.sg:null};
+ return {...l,allowablePsi:l.sourceAllowablePsi,sectionRef:{...l.sectionRef,dryWeightKgPerM:pipe.weightKgPerM??l.sectionRef?.dryWeightKgPerM??null},startAnch:length(line.startAnchorFt??0),endAnch:length(line.endAnchorFt??gs.anchorDistanceFt),spacing:length(line.supportSpacingFt??gs.supportSpacingFt),loopWidth:length(ov.W_ft??dims?.W_ft),loopDepth:length(ov.H_ft??dims?.H_ft),guideDist:null,insul:small(line.insulationThk),corrosion:small(line.corrosionMm),millTolerance:line.millTolerance??null,sg:Number.isFinite(line.sg)?line.sg:null};
 }
 
 export function renderScreening2dSubView(bState, sdState = {},assets={},linked=null) {
