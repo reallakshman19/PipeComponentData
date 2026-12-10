@@ -13,9 +13,7 @@ import { refreshNativeDimensionLayout } from './nativeDimensionLayout.js';
 import { addSourceBoundDimensions } from './sourceBoundDimensions.js';
 import { addButterflyWaferDimensions } from './butterflyWaferDimensions.js';
 import { addBwBallLengthDimensions } from './bwBallLengthDimensions.js';
-import { renderPsvSourceSheet } from './psvSourceSheet.js';
-import { renderSvgPreview } from './inspector.js';
-import { hasSvgRenderer, resolveSvgKey } from './registry.js';
+import { renderPsvSourceSheet, renderSupportSourceSheet } from './psvSourceSheet.js';
 import { attachSelectedDrawingIdentity } from './selectedDrawingIdentity.js';
 const mountOwners = new WeakMap();
 
@@ -37,9 +35,9 @@ export async function mountDxfSymbolSvg(row, container) {
       clearDimensionCallouts(container);
       clearDimensionCalloutDiagnostics(container);
       const factSheet = renderPsvSourceSheet(row);
-      if (factSheet) return mountPsvFactSheet(row, container, factSheet);
-      const schematic = String(row.componentType || row.componentFamily).toUpperCase() === 'SUPPORT' ? mountSchematicFallback(row, container) : null;
-      if (schematic) return schematic;
+      if (factSheet) return mountSourceFactSheet(row, container, factSheet, {sourceCode:'PSV_SOURCE_FACTS',family:'VALVE',subtype:'PRESSURE_SAFETY',referenceOnly:true,referenceReason:'Original PSV outline and dimension endpoints unavailable; source facts only.'});
+      const supportSheet=renderSupportSourceSheet(row);
+      if(supportSheet)return mountSourceFactSheet(row,container,supportSheet,{sourceCode:'SUPPORT_PROJECT_FACTS',family:'SUPPORT',subtype:row.supportKind,referenceOnly:true,referenceReason:'Original support drawing unavailable; existing project data only.'});
       renderSvgUnavailable(container, result.reason);
       renderDimensionCalloutDiagnostics(row, {sourceCode:'No matching symbol',family:row.componentType}, container, []);
       return result;
@@ -133,7 +131,7 @@ function mountMetaAndViewport(container, viewport, meta) {
 function metaNode(result, mode = 'inline') {
   const meta = document.createElement('div');
   meta.className = 'source-svg-meta';
-  meta.textContent = `DXF ${result.sourceCode} · ${result.symbol.family} · ${result.symbol.subtype || '—'} · ${mode}`;
+  meta.textContent = `${result.status==='SOURCE_FACT_SHEET'?'Data sheet':'DXF'} ${result.sourceCode} · ${result.symbol.family} · ${result.symbol.subtype || '—'} · ${mode}`;
   if(result.symbol.referenceReason){meta.title=result.symbol.referenceReason;meta.append(' · source alternatives / see DB specs');}
   if (result.svgUrl) {
     const link = document.createElement('a');
@@ -251,10 +249,9 @@ function attachSlotDiagnostics(viewport, slotPopulation) {
   viewport.dataset.svgSlotDiagnostics = JSON.stringify(summary);
 }
 
-function mountPsvFactSheet(row,container,markup){
+function mountSourceFactSheet(row,container,markup,symbol){
  const svg=parseSvgNode(markup);
- if(!svg)throw Error('PSV source sheet could not be constructed');
- const symbol={sourceCode:'PSV_SOURCE_FACTS',family:'VALVE',subtype:'PRESSURE_SAFETY',referenceOnly:true,referenceReason:'Original outline and dimension endpoints unavailable; source facts only.'};
+ if(!svg)throw Error('Source sheet could not be constructed');
  const result={status:'SOURCE_FACT_SHEET',sourceCode:symbol.sourceCode,symbol,reason:symbol.referenceReason};
  attachSelectedDrawingIdentity(svg,row,'Source facts only · no geometry');
  mountMetaAndViewport(container,sourceViewport(svg),metaNode(result,'source facts only · no original geometry'));
@@ -263,24 +260,6 @@ function mountPsvFactSheet(row,container,markup){
  refreshNativeDimensionLayout(container);
  scheduleStoredOffset(container,result);
  return result;
-}
-
-function mountSchematicFallback(row, container) {
-  const key = resolveSvgKey({ ...row, svgKey: undefined });
-  if (!hasSvgRenderer(key) || typeof document === 'undefined') return null;
-  const wrap = document.createElement('div');
-  wrap.innerHTML = renderSvgPreview({ ...row, svgKey: key });
-  const svg = wrap.querySelector?.('svg');
-  if (!svg) return null;
-  svg.classList?.add('pipespec-schematic-svg');
-  attachSelectedDrawingIdentity(svg,row,'Project-default schematic · NTS');
-  const meta = document.createElement('div');
-  meta.className = 'source-svg-meta';
-  meta.textContent = `Project-default schematic · NTS · ${row.supportKind || key} · not manufacturer data`;
-  mountMetaAndViewport(container, sourceViewport(svg), meta);
-  renderDimensionCalloutDiagnostics(row, { sourceCode: key, family: row.componentType }, container, [], { slotPopulation: { slots: [] } });
-  scheduleStoredOffset(container, { sourceCode: key, symbol: { id: key } });
-  return { status: 'SCHEMATIC_FALLBACK', reason: 'Project-default schematic; original geometry unavailable', sourceCode: key, renderMode: 'schematic-fallback', symbol: { id: key, sourceCode: key, family: row.componentType || 'SUPPORT', standard: row.standard || row.subtype || 'Schematic' } };
 }
 
 function suppressCadColorDashPlaceholders(svg) {
