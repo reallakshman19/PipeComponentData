@@ -2,6 +2,7 @@ import { getThemeCanvasPalette } from '../settings/settingsStore.js';
 
 let classesPromise = null;
 const activeCanvases = new Map();
+let renderGeneration=0;
 
 async function loadCanvasClasses() {
   if (!classesPromise) {
@@ -20,6 +21,7 @@ async function loadCanvasClasses() {
 }
 
 export function clearBundleCanvases() {
+  renderGeneration++;
   for (const inst of activeCanvases.values()) {
     inst?.resizeObserver?.disconnect?.();
   }
@@ -28,7 +30,9 @@ export function clearBundleCanvases() {
 
 export async function mountAndDrawBundleCanvases(subTab, solved, theme = 'dark', onCanvasEdit = null) {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  const classes = await loadCanvasClasses();
+  const generation=++renderGeneration,classes = await loadCanvasClasses();
+  if(generation!==renderGeneration)return;
+  for(const [id,inst] of activeCanvases)if(!inst.canvas?.isConnected){inst.resizeObserver?.disconnect?.();activeCanvases.delete(id);}
   const palette = getThemeCanvasPalette(theme);
 
   if (subTab === 'loop') {
@@ -78,6 +82,7 @@ function ensureCanvas(canvasId, CanvasClass, palette, onCanvasEdit) {
   if (!el) return null;
   let inst = activeCanvases.get(canvasId);
   if (!inst || inst.canvas !== el) {
+    inst?.resizeObserver?.disconnect?.();
     inst = new CanvasClass(canvasId);
     patchSafeResize(inst);
     bindCanvasEdit(el, onCanvasEdit);

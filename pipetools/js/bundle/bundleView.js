@@ -1,3 +1,4 @@
+import {basicBundleCalculation,basicSectionLoops} from '../common/basicCalculationCache.js';
 import {advancedVisible,visibleBundleTab} from '../settings/analysisVisibility.js';
 import {runWorkspace,rackJobInput,simplifiedJobInput,releaseWorkspace,executionControls,bindExecutionControls} from '../common/workspaceExecution.js';
 import {rackCatalogAssets} from '../project/rackCatalogAssets.js';
@@ -47,11 +48,12 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
   const assets=rackCatalogAssets(state,actions.rerender),simpleActive=!reviewMode&&tab==='simp',linkedActive=!reviewMode&&tab==='screening2d'&&bState.screening2d?.mode==='RACK_LINKED_STATIC';
   if(!simpleActive)releaseWorkspace(state,'simplified');if(!linkedActive)releaseWorkspace(state,'linked');
   const run=simpleActive?runWorkspace(state,'simplified',simplifiedJobInput(bState),bState,actions.rerender):linkedActive?runWorkspace(state,'linked',rackJobInput(state.sectionDesigner,assets,true,bState.screening2d?.rackCaseId??'BASE'),bState,actions.rerender):null;
-  const solved=reviewMode?{valid:true}:simpleActive?(run?.result??{valid:false,error:run?.warning??'Calculating current inputs in background…'}):solveActiveTab(tab, bState);
+  const basic=!reviewMode&&['loop','rack'].includes(tab)?basicBundleCalculation(state,tab,bState):null;
+  const solved=reviewMode?{valid:true}:simpleActive?(run?.result??{valid:false,error:run?.warning??'Calculating current inputs in background…'}):basic?.result??solveActiveTab(tab, bState);
   const linked=linkedActive?(run?.result??{warnings:[run?.warning??'Calculating current linked case in background…']}):null;
   const review=reviewMode?sharedProjectReview(state,actions,tab==='simp'?'STANDALONE_SHARED_PROJECT':tab==='screening2d'?'LINKED_SHARED_PROJECT':'BUNDLE_SHARED_PROJECT'):null;
   const standalone=tab==='simp'&&!reviewMode?standaloneEngineeringRecord(bState,solved):null;
-  pushDiagnostic(state.bundleState, tabMeta.label, solved);
+  if(!(basic?.reused||run?.reused||run?.pending))pushDiagnostic(state.bundleState, tabMeta.label, solved);
 
   const navHtml = BUNDLE_SUBTABS.filter(t=>visibleBundleTab(t.id,state.settings)).map((t) => `<button class="bundle-nav-btn ${t.id === tab ? 'active' : ''}" type="button" data-bundle-nav="${t.id}"><span>${esc(t.label)}</span></button>`).join('');
   const sdLines = state.sectionDesigner?.lines || [];
@@ -64,7 +66,7 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
         <button class="detail-icon-btn" type="button" data-bundle-clear-handoff="true">Clear Handoff</button></div>`
     : '';
 
-  host.innerHTML = `<div class="bundle-shell" data-bundle-inline="true" data-bundle-active="${esc(tab)}">
+  host.innerHTML = `<div class="bundle-shell" data-bundle-inline="true" data-bundle-active="${esc(tab)}" data-basic-solves="${basic?.solves??''}" data-basic-reused="${basic?.reused??''}">
     <aside class="bundle-rail">
       <div class="bundle-rail-head"><p class="eyebrow">Inline Engine</p><h3>${esc(SPL2_BUNDLE.label)}</h3></div>
       <nav class="bundle-rail-nav" aria-label="2D Bundle sub-modules">${navHtml}</nav>
@@ -83,7 +85,7 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
     </section>
   </div>`;
 
-  bindBundleEvents(host, bState, actions, state.sectionDesigner,assets,linked);
+  bindBundleEvents(host, bState, actions, state.sectionDesigner,assets,linked,state);
   if(run)bindExecutionControls(host,bState,patch=>actions.updateBundleState?.(prev=>({...prev,...patch})));
   host.querySelector('[data-bundle-shared-review]')?.addEventListener('click',()=>actions.updateBundleState?.(prev=>({...prev,sharedProjectViews:{...prev.sharedProjectViews,[tab]:!reviewMode}})));
   if(review){bindSharedProjectReview(host,review,actions);clearBundleCanvases();}
@@ -116,7 +118,7 @@ function renderSubViewBody(tab, bState, solved, sdState,assets,linked) {
   return renderDebugSubView(bState);
 }
 
-function bindBundleEvents(host, bState, actions, sdState,assets,linked) {
+function bindBundleEvents(host, bState, actions, sdState,assets,linked,owner) {
  if(linked?.output)bindEngineeringOutput(host,()=>({details:{workspace:'LINKED_SIMPLIFIED',sourceId:linked.id,selectedCaseId:linked.caseId,geometry:linked.geometry,inputs:linked.spec,result:linked.result,warnings:linked.warnings},output:linked.output,projectSpec:linked.spec}),actions);
   host.querySelectorAll('[data-bundle-nav]').forEach((btn) => btn.addEventListener('click', () => {
     actions.updateBundleState?.((prev) => setBundleSubTab(prev, btn.dataset.bundleNav));
@@ -124,7 +126,7 @@ function bindBundleEvents(host, bState, actions, sdState,assets,linked) {
   host.querySelector('[data-bundle-sync-line]')?.addEventListener('change', (e) => {
     const line = (sdState?.lines || []).find((l) => l.id === e.target.value);
     if (!line) return;
-    actions.updateBundleState?.((prev)=>{if(prev.activeSubTab==='rack'){const patch=buildRackSyncFromSectionLine(line,sdState,prev.units==='SI',assets),existing=prev.rackRows.find(r=>r.linkedLineId===line.id);return {...prev,rackRows:existing?prev.rackRows.map(r=>r.id===existing.id?{...r,...patch}:r):[...prev.rackRows,{...createRackRow({units:prev.units}),...patch}]};}const link=buildLoopSyncFromSectionLine(line,sdState,prev.units==='SI',assets);const target=prev.activeSubTab==='simp'?'simpHeader':'loop';return {...prev,activeSubTab:target==='simpHeader'?'simp':'loop',[target]:target==='simpHeader'?{...prev.simpHeader,nps:link.nps,sch:link.sch,mat:link.mat,temp:link.temp,installTemp:link.installTemp,sa:link.stress,sectionRef:link.sectionRef,materialLink:link.materialLink,linkedLineId:line.id,...(link.staticAnalysisMethod?{staticAnalysisMethod:link.staticAnalysisMethod}:{})}: {...prev.loop,...link}};});
+    actions.updateBundleState?.((prev)=>{if(prev.activeSubTab==='rack'){const current={...sdState,loopResults:basicSectionLoops(owner,sdState,assets).result},patch=buildRackSyncFromSectionLine(line,current,prev.units==='SI',assets),existing=prev.rackRows.find(r=>r.linkedLineId===line.id);return {...prev,rackRows:existing?prev.rackRows.map(r=>r.id===existing.id?{...r,...patch}:r):[...prev.rackRows,{...createRackRow({units:prev.units}),...patch}]};}const link=buildLoopSyncFromSectionLine(line,sdState,prev.units==='SI',assets);const target=prev.activeSubTab==='simp'?'simpHeader':'loop';return {...prev,activeSubTab:target==='simpHeader'?'simp':'loop',[target]:target==='simpHeader'?{...prev.simpHeader,nps:link.nps,sch:link.sch,mat:link.mat,temp:link.temp,installTemp:link.installTemp,sa:link.stress,sectionRef:link.sectionRef,materialLink:link.materialLink,linkedLineId:line.id,...(link.staticAnalysisMethod?{staticAnalysisMethod:link.staticAnalysisMethod}:{})}: {...prev.loop,...link}};});
   });
   host.querySelectorAll('[data-scr-field]').forEach((el) => el.addEventListener('change', () => {
     const val = el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?null:Number(el.value)):el.value;
@@ -138,13 +140,13 @@ function bindBundleEvents(host, bState, actions, sdState,assets,linked) {
     actions.updateBundleState?.((prev) => ({ ...prev, handoffSource:null,loop:{...prev.loop,sectionRef:null,materialLink:null,materialProps:null},simpHeader:{...prev.simpHeader,sectionRef:null,materialLink:null},rackRows:prev.rackRows.map(row=>({...row,sectionRef:null})) }));
   });
 
-  bindLoopInputs(host, actions);
+  bindLoopInputs(host, bState, actions);
   bindRackInputs(host, bState, actions);
   bindSimpInputs(host, bState, actions);
   bindMiscActions(host, actions);
 }
 
-function bindLoopInputs(host, actions) {
+function bindLoopInputs(host, bState, actions) {
   const applyLoop = () => {
     const patch = {};
     host.querySelectorAll('[data-loop-field]').forEach((el) => {

@@ -8,17 +8,17 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | d0adb5594aba58a550a53c31261df015e0e793f3 (verified predecessor; Stage 7 successor adds reconciliation) |
+| Current HEAD | 0517ca787a804785d548c011d0657d2adf753ebf (verified OPT-06; successor adds OPT-07) |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | Stage 7 OPT-06 integrated verification |
-| Last completed stage | Stage 6 OPT-05 |
-| Engineering status | OPT-01–05 validated on predecessor; rack method ownership corrected in Stage 7 |
-| Validation status | d0adb55: 5/5 workflows, 674/674 engineering, 109/109 repository, 3/3 static Chromium; new matrix pending |
+| Current stage | Stage 8 OPT-07 performance |
+| Last completed stage | Stage 7 OPT-06 |
+| Engineering status | OPT-01–06 verified; OPT-07 implemented |
+| Validation status | 0517ca7: 5/5 workflows, 706/706 engineering, 109/109 repo, 5/5 static Chromium; new head pending |
 | Current blocker | No local GitHub network/D: access; use real Chromium in existing CI; no release gate added |
-| Exact next action | Verify latest 12 visibility + 18 actual method + two browser viewport tests; then OPT-07 measured performance |
+| Exact next action | Inspect exact-head CI/benchmark evidence; independent cold review before candidate disclosure |
 
 ### Handover in 60 seconds
-All five functional packages passed d0adb55: five workflows, 674 engineering tests, 109 repository tests and three static Chromium tests. Stage 7 corrects rack method ownership (existing nested explicit owner wins, new edit synchronizes both fields; archived no-owner settings remain). Added 12 visibility, 18 actual-method, two reconciliation/persistence cases and desktop/mobile Chromium. Do not infer full code compliance, physical valve stiffness, coupled bundle or plan clash assessment. New head pending. Next verify CI and measure actual performance.
+OPT-01–06 verified at 0517ca7. OPT-07 adds exact-content single-revision cache to previously uncached Loop/Bundle and Section Designer layout/loop render paths; source or physical edit invalidates, saved derived result not trusted, stale canvas generation discarded. Three cache tests plus real Chromium 30 timing and 20 UI-edit cases pending. No new solver, release gate or merge. Independent IR Stage 1 uses original baseline and owner intent only. Latest revision still needs actual CI review. Highest risk: cache dependency completeness, stale derived outputs and real mobile behavior.
 
 ## 1. Mission and Engineering Intent
 Keep routine linear-static piping work accessible and accurate while deferring general 3D/dynamic/nonlinear expansion. No new workspace, engine, architecture revamp, mocks, or qualification gates. Preserve explicit archived methods, data and existing advanced tests. Use warnings and allow save/export. Configurable defaults. Modules <600 lines, target 300.
@@ -32,8 +32,8 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 | OPT-03B curved loop, guide, factor | P1 | VALIDATED | 4 | 15/15 loop tests at de2b2c8 |
 | OPT-04 bundle | P1 | VALIDATED | 5 | 11/11 bundle cases at 80a3334 |
 | OPT-05 simplified 3D | P1 | VALIDATED | 6 | 10/10 dedicated engineering and actual browser passed at d0adb55 |
-| OPT-06 verification | P2 | IN_PROGRESS | 7 | 32 unit/engineering cases and two viewport tests added; pending |
-| OPT-07 performance | P2 | NOT_STARTED | 4 | Existing execution suite |
+| OPT-06 verification | P2 | VALIDATED | 7 | 32/32 engineering, 2/2 new Chromium, 5/5 workflows at 0517ca7 |
+| OPT-07 performance | P2 | IMPLEMENTED | 8 | Three cache tests and 30 real timing observations plus 20 UI edits authored, pending |
 
 ## 3. Engineering Item Register
 | ID | Type | Severity | Status | Summary | Current PR? |
@@ -75,3 +75,6 @@ Previous exact head 43b08a5c06e5fa56b376fac47002fe01daa67317: engineering founda
 
 ## Stage 7 — OPT-06 integrated verification
 Verified exact head d0adb5594aba58a550a53c31261df015e0e793f3: 5/5 workflows, 674/674 engineering, 109/109 repo, 3/3 static Chromium incl new simple route worker+restore. Existing execution matrix 36 size/case/mode combinations and six race/reuse cases logged. ISS-008: rack method nested vs top-level inconsistent. Reconciled owner method through rack project, loop, linked and handoff; added visible basic rack method selector; preserved archived nested precedence and no-owner legacy behavior; no solver changes. 12 visibility scenarios, 18 actual calculation paths (Loop/Bundle/Simplified/Analytical 2D/Rack/Linked x Auto/Physical/Reference), 2 additional persistence/ownership tests, two actual Chromium viewport cases wired to existing CI. Candidate validation pending, no local Windows access and no new qualification/release gates. Next OPT-07 measured performance and merge recommendation only after actual evidence, no merge authorized.
+
+## Stage 8 — OPT-07 performance and final reconciliation
+Verified predecessor 0517ca787a804785d548c011d0657d2adf753ebf: 5/5 workflows, 706/706 engineering (12 visibility, 18 method, 2 persistence new), 109/109 repo, 5/5 static Chromium. ISS-009: repeated Loop, Bundle, section layout and loop sizing on presentation render; stale imported/derived loop results could bypass new source revision. Exact input+catalog content cache per owner/surface, current calculation used in rendering/export/handoff; no unsafe object identity optimization, no change to common solver. ISS-010: missing bState parameter in loop input binder, repaired. IMP-003: cancel stale canvas mount and disconnect replaced observers. Three new tests, 30 actual timing samples and 10+10 browser edits on existing Windows D: Chromium workflow; non-gating performance diagnostic. Measurements pending; no percentage claim. Independent IR authorized by Owner; source-first cold assignment separate from withheld candidate briefing. No merge.

@@ -1,3 +1,4 @@
+import {basicSectionLayout,basicSectionLoops} from '../common/basicCalculationCache.js';
 import {rackOwnerMethod} from '../../../src/engine/project/analysisMethod.js';
 import {staticMethodOptions} from '../common/analysisMethodView.js';
 import {advancedVisible,visibleSectionTab} from '../settings/analysisVisibility.js';
@@ -85,10 +86,10 @@ export function renderSectionDesignerMain(state, actions) {
     return;
   }
   const dbOptions = rackCatalogAssets(state,actions.rerender);
-  let layoutResult = null;
+  let layoutResult = null,layoutCalc=null;
   let layoutError = null;
   try {
-    layoutResult = solveRackLayout(sd.lines, sd.globalSettings, sd.structuralSettings, dbOptions);
+    layoutCalc=basicSectionLayout(state,sd,dbOptions);layoutResult=layoutCalc.result;
   } catch (err) {
     layoutError = err?.message || 'Invalid rack spacing configuration.';
   }
@@ -105,8 +106,8 @@ export function renderSectionDesignerMain(state, actions) {
   const validTabs = new Set(['section', 'loopPlan', 'structural3d','sharedProject']);
   const showAdvanced=advancedVisible(state.settings);
   const centerTab = validTabs.has(sd.ui?.centerTab)&&visibleSectionTab(sd.ui.centerTab,state.settings) ? sd.ui.centerTab : 'section';
-  const effectiveLoops = sd.loopResults ?? safeLoopResults(sd, dbOptions);
-  const viewState = effectiveLoops && !sd.loopResults ? { ...sd, loopResults: effectiveLoops } : sd;
+  const loopCalc=safeLoopCalculation(state,sd,dbOptions),effectiveLoops=loopCalc?.result??null;
+  const viewState={...sd,loopResults:effectiveLoops};
   const review=centerTab==='sharedProject'?sharedProjectReview(state,actions,'RACK_SHARED_PROJECT'):null;
   if(centerTab!=='structural3d')releaseWorkspace(state,'rack');
   const structRun=centerTab==='structural3d'?runWorkspace(state,'rack',rackJobInput(sd,dbOptions),sd.globalSettings,actions.rerender):null,structRes=structRun?.result??null;
@@ -138,7 +139,7 @@ export function renderSectionDesignerMain(state, actions) {
     ? `<button type="button" class="detail-icon-btn ${measureActive ? 'primary-tool' : ''}" data-sd-action="toggle-measure">${measureActive ? 'Exit Measure' : 'Measure'}</button>`
     : '';
 
-  target.innerHTML = `<div class="sd-workbench" data-measure-mode-active="${measureActive || ''}">
+  target.innerHTML = `<div class="sd-workbench" data-measure-mode-active="${measureActive || ''}" data-section-layout-solves="${layoutCalc?.solves??''}" data-section-loop-solves="${loopCalc?.solves??''}">
     ${renderLeftDock(sd, dbOptions.pipeRows)}
     <div class="sd-center-pane">
       <div class="sd-toolbar">
@@ -204,13 +205,13 @@ function bindStripEvents(host, state, actions) {
   host.querySelector('[data-sd-action="run-loops"]')?.addEventListener('click', () => dispatch({ type: 'RUN_LOOP_NESTING' }));
   host.querySelector('[data-sd-action="clear-pos-all"]')?.addEventListener('click', () => dispatch({ type: 'CLEAR_MANUAL_POSITIONS' }));
   host.querySelector('[data-sd-action="export-json"]')?.addEventListener('click', () => {
-    const layout = safeLayout(sd, dbOptions);
-    const expState = sd.loopResults ? sd : { ...sd, loopResults: safeLoopResults(sd, dbOptions) };
+    const layout = safeLayout(state,sd,dbOptions);
+    const expState = {...sd,loopResults:safeLoopCalculation(state,sd,dbOptions)?.result??null};
     triggerFileDownload('pipe-rack-section.json', JSON.stringify(buildRackJsonSnapshot(expState, layout), null, 2), 'application/json');
   });
   host.querySelector('[data-sd-action="export-md"]')?.addEventListener('click', () => {
-    const layout = safeLayout(sd, dbOptions);
-    const expState = sd.loopResults ? sd : { ...sd, loopResults: safeLoopResults(sd, dbOptions) };
+    const layout = safeLayout(state,sd,dbOptions);
+    const expState = {...sd,loopResults:safeLoopCalculation(state,sd,dbOptions)?.result??null};
     triggerFileDownload('pipe-rack-report.md', buildRackMarkdownReport(expState, layout), 'text/markdown');
   });
   host.querySelector('[data-sd-action="export-svg"]')?.addEventListener('click', () => {
@@ -260,13 +261,8 @@ function bindDockEvents(root, sd, dbOptions, actions) {
   }));
 }
 
-function safeLayout(sd, dbOptions = {}) {
-  try { return solveRackLayout(sd.lines, sd.globalSettings, sd.structuralSettings, dbOptions); } catch { return null; }
-}
-
-function safeLoopResults(sd, dbOptions = {}) {
-  try { return computeSectionLoopResults(sd, dbOptions); } catch { return null; }
-}
+function safeLayout(owner,sd,dbOptions={}){try{return basicSectionLayout(owner,sd,dbOptions).result;}catch{return null;}}
+function safeLoopCalculation(owner,sd,dbOptions={}){try{return basicSectionLoops(owner,sd,dbOptions);}catch{return null;}}
 
 export async function ensureSectionCatalogLoaded(state, dataRoot, onLoaded) {
   if (state.sectionCatalogLoaded) return;
@@ -284,7 +280,7 @@ export function applySectionDesignerAction(state, action) {
   if(action?.type==='LOAD_PRESET')action={...action,staticAnalysisMethod:state.settings?.defaultStaticMethod};
   if (action?.type === 'RUN_LOOP_NESTING') {
     const dbOptions = { pipeRows: state.pipeCatalogRows, flangeRows: state.flangeCatalogRows };
-    const results = computeSectionLoopResults(state.sectionDesigner, dbOptions);
+    const results = basicSectionLoops(state,state.sectionDesigner,dbOptions).result;
     return reduceSectionDesignerState(state.sectionDesigner, { type: 'SET_LOOP_RESULTS', results });
   }
   return reduceSectionDesignerState(state.sectionDesigner, action);
