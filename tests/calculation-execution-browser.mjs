@@ -14,7 +14,7 @@ try{
   const method='physical-flexibility-cases',records=[],races=[],lifecycle=[],owners={foreground:{},worker:{},auto:{}},rows=immutableCatalogSnapshot([]);
   const check=(v,msg)=>{if(!v)throw Error(msg);};
   function input(n,k,scale=1){const nodes=Array.from({length:n+1},(_,i)=>({id:'N'+i,x:i*100,y:0,z:0,restraint:i===0?'ANCHOR':'FREE'})),segments=Array.from({length:n},(_,i)=>({id:'P'+i,startNodeId:'N'+i,endNodeId:'N'+(i+1),type:'PIPE',diameter:100,thickness:5,material:'Explicit',meta:{massKg:0}}));return {geometry:{unit:'mm',nodes,segments},baseSettings:{modulusMPa:200000,shearModulusMPa:80000,poisson:.25,thermalEnabled:false,densityKgM3:7850,fluidDensityKgM3:0,insulationMm:0,accelerationMmS2:[0,0,0]},cases:Array.from({length:k},(_,i)=>({id:'C'+i,category:'OPERATING',settings:{nodeOverrides:{['N'+n]:{loads:{x:1000*(i+1)*scale}}}}}))};}
-  async function solve(owner,p,mode,source=rows){let notify;const done=new Promise(r=>notify=r),start=performance.now();let run=c.run(owner,method,p,source,notify,{mode});if(run.pending){await done;run=c.run(owner,method,p,source,notify,{mode});}check(run.result?.results?.cases?.C0?.frame?.results?.nodeResults,'Actual solved results absent: '+run.warning);return {...run,observedWallMs:performance.now()-start};}
+  async function solve(owner,p,mode,source=rows){let notify;const done=new Promise(r=>notify=r),start=performance.now();let run=c.run(owner,method,p,source,notify,{mode});const startedFresh=run.pending&&!run.reused;if(run.pending){await done;run=c.run(owner,method,p,source,notify,{mode});}check(run.result?.results?.cases?.C0?.frame?.results?.nodeResults,'Actual solved results absent: '+run.warning);return {...run,startedFresh,observedWallMs:performance.now()-start};}
   const signed=(run,n,k)=>Array.from({length:k},(_,i)=>{const q=run.result.results.cases['C'+i].frame.results.nodeResults;return [...q.N0.reaction,...q['N'+n].displacement,...q['N'+n].rotation];});
   for(const n of [10,100,500,1000])for(const k of [1,3,10]){
    const p=input(n,k);let ref;
@@ -39,18 +39,22 @@ try{
    check(wa===5&&wb===6&&cb.worker.catalogTransfers===ca.worker.catalogTransfers+1,'catalog source revision actually reaches mechanics');races.push('catalog content change');
    const isolated=await solve(other,p2,'worker');check(isolated.worker.workerStarts===1&&Math.abs(signed(isolated,10,1)[0][0]+2000)<1e-6&&c.diagnostics(o).workerAlive,'workspace isolation');races.push('owner isolation');
    // Actual worker supersession and cancellation; no mock transport.
-   for(let i=0;i<5;i++){c.run(o,method,input(1000,10,i+1),rows,()=>{},{mode:'worker'});c.cancelPending(o);check(!c.diagnostics(o).pending&&!c.diagnostics(o).workerAlive,'cancel '+i);const next=await solve(o,input(10,1,i+5),'worker');check(Math.abs(signed(next,10,1)[0][0]+1000*(i+5))<1e-6,'cancel recovery '+i);}
+   for(let i=0;i<5;i++){const pending=c.run(o,method,input(1000,10,i+1),rows,()=>{},{mode:'worker'});check(pending.pending&&!pending.reused,'new cancellable job '+i);c.cancelPending(o);check(!c.diagnostics(o).pending&&!c.diagnostics(o).workerAlive,'cancel '+i);const next=await solve(o,input(10,1,i+5),'worker');check(Math.abs(signed(next,10,1)[0][0]+1000*(i+5))<1e-6,'cancel recovery '+i);}
    for(let i=0;i<20;i++){const p=input(10,1,i+11),next=await solve(o,p,'worker');check(Math.abs(signed(next,10,1)[0][0]+1000*(i+11))<1e-6,'physical invalidation '+i);const repeated=await solve(o,p,'worker');check(repeated.reused,'same physical revision '+i);}
    // V3: actual different geometry/material/section/restraint/load edits, not only load scale.
    for(let i=0;i<20;i++){
-    const p=input(10,1,i+21),kind=['length','modulus','wall','support','load'][i%5];
+    const p=input(10,1),kind=['length','modulus','wall','support','load'][i%5];
     if(kind==='length')p.geometry.nodes[10].x+=50+i;
     if(kind==='modulus')p.baseSettings.modulusMPa=190000+i*100;
     if(kind==='wall')p.geometry.segments[9].thickness=6+i/10;
-    if(kind==='support')p.baseSettings.nodeOverrides={N5:{restraint:{x:true}}};
+    if(kind==='support')p.baseSettings.nodeOverrides={['N'+(2+Math.floor(i/5))]:{restraint:{x:true}}};
+    if(kind==='load')p.cases[0].settings.nodeOverrides.N10.loads.x=1000+100*i;
     const direct=await solve(other,p,'foreground'),actual=await solve(o,p,'worker'),q=signed(actual,10,1),ref=signed(direct,10,1);
     check(JSON.stringify(q)===JSON.stringify(ref),'changed physical revision parity '+i);
-    check(!actual.reused,'changed revision stale reuse '+i);
+    check(actual.startedFresh&&actual.execution==='worker','changed revision must start a new worker job '+i);
+    const force=p.cases[0].settings.nodeOverrides.N10.loads.x,area=t=>Math.PI*t*(100-t),startNode=kind==='support'?2+Math.floor(i/5):0;
+    const expected=p.geometry.segments.slice(startNode).reduce((sum,m,j)=>sum+force*(p.geometry.nodes[startNode+j+1].x-p.geometry.nodes[startNode+j].x)/(p.baseSettings.modulusMPa*area(m.thickness)),0);
+    check(Math.abs(q[0][6]-expected)<1e-8*Math.max(1,Math.abs(expected)),'independent changed-input displacement '+i);
     check((await solve(o,p,'worker')).reused,'unchanged revision reuse '+i);
     lifecycle.push({kind,iteration:i,reaction:q[0][0],displacement:q[0][6]});
    }

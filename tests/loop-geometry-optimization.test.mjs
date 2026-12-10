@@ -101,3 +101,28 @@ test('EMP R3 physical complementary flexibility factor reuse under nonzero signe
  near(hot.P.frame.results.nodeResults.B.displacement[0],1000*500/(2*200000*Math.PI*5*95));
  assert.equal(hot.N.frame.results.diagnostics.caseFactorReuse.factorReuses,1);assert.equal(hot.E.frame.results.diagnostics.caseFactorReuse.matrixReused,false);
 });
+
+import {curvedBranchedModel} from './emp-curved-model.mjs';
+import {createCaseRecordOwner,sameCaseData} from '../src/engine/frame/caseRecordOwner.js';
+test('EMP V3 exact case record ownership preserves source and rejects unequal values',()=>{
+ const owner=createCaseRecordOwner(),source={a:[0,-0,undefined,NaN],b:{x:1}},a=owner.share(source),b=owner.share({a:[0,-0,undefined,NaN],b:{x:2}},a);
+ assert.notEqual(a,source);assert.equal(a.a,b.a);assert.notEqual(a.b,b.b);assert.ok(Object.isFrozen(a.a));assert.ok(!Object.isFrozen(source.a));assert.throws(()=>{a.a[0]=5;},TypeError);
+ assert.equal(sameCaseData([0],[-0]),false);assert.equal(sameCaseData([undefined],Array(1)),false);
+ assert.equal(sameCaseData({x:1},{x:2}),false);assert.deepEqual(structuredClone(b),{a:[0,-0,undefined,NaN],b:{x:2}});
+});
+test('EMP V3 named case matrix/recovery sharing preserves full result data and invalidates changed stiffness/load',()=>{
+ const {geometry,tips}=curvedBranchedModel(20),settings={staticAnalysisMethod:'piping-load-cases',linearSolver:'sparse',modulusMPa:200000,shearModulusMPa:80000,poisson:.25,densityKgM3:7850,fluidDensityKgM3:0,insulationMm:0,accelerationMmS2:[0,0,0],thermalEnabled:false,pressureMPa:0,pressureAxialBasis:'ALREADY_IN_FRAME',factorCacheSize:1,profileExecution:true};
+ const load=(id,value,extra={})=>({id,settings:{nodeOverrides:{[tips[0]]:{loads:{z:value}}},...extra}});
+ const cases=[load('A',100),load('B',-200),load('C',100,{modulusMPa:180000,shearModulusMPa:72000}),load('D',100,{pressureMPa:.5}),load('E',100,{accelerationMmS2:[0,0,-9806.65]})],ranges=[{id:'R',from:'A',to:'B',displacementOnly:true}];
+ const run=flags=>solveCommonCases({geometry,baseSettings:{...settings,...flags},cases,ranges});
+ const actual=run({}),cold=run({memberMatrixReuse:false,memberRecoveryReuse:false,caseResultSharing:false});
+ const normalize=x=>{const y=JSON.parse(JSON.stringify(x));for(const c of Object.values(y.results.cases)){delete c.frame.results.executionProfile;for(const k of ['memberMatrixReuse','memberRecoveryReuse','caseResultSharing'])delete c.effectiveSettings[k];}return y;};
+ assert.deepEqual(normalize(actual),normalize(cold));
+ const a=actual.results.cases.A,b=actual.results.cases.B,c=actual.results.cases.C,d=actual.results.cases.D;
+ assert.ok(b.frame.results.executionProfile.memberMatrixHits>0);assert.ok(b.frame.results.executionProfile.memberRecoveryHits>0);
+ assert.equal(c.frame.results.solverStatistics.caseFactorReuse.matrixReused,false);assert.equal(c.frame.results.executionProfile.memberRecoveryHits,0);
+ assert.notEqual(d.frame.results.elementResults.M0.pressure.internalMPa,c.frame.results.elementResults.M0.pressure.internalMPa);
+ assert.equal(a.frame.results.componentMesh,b.frame.results.componentMesh);assert.ok(Object.isFrozen(a.frame.results.componentMesh));
+ assert.ok(!Object.isFrozen(geometry.segments[0]));assert.ok(actual.results.ranges.R.members);
+ const n=a.frame.results.nodeResults[tips[0]],m=b.frame.results.nodeResults[tips[0]];near(m.displacement[2],-2*n.displacement[2]);
+});

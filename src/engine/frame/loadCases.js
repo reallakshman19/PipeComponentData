@@ -67,6 +67,7 @@ function assessMember(member,source,settings,c,recovery=member.sectionRecovery){
 export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSettings={}}={}){
  const solved=Object.create(null),rangeResults=Object.create(null),warnings=[],factorSession=createCaseFactorSession();
  const sources=new Map((geometry?.segments??[]).map(s=>[s.id,s]));
+ let priorRecord=null;
  const sourceMaps=new WeakMap();const sourceFor=(frame,id)=>{if(sources.has(id))return sources.get(id);let map=sourceMaps.get(frame);if(!map){map=new Map();for(const [key,m] of Object.entries(frame.results.componentMesh??{}))for(const child of m.children)map.set(child,sources.get(key));sourceMaps.set(frame,map);}return map.get(id);};
  for(const c of cases){
   if(!c?.id||Object.hasOwn(solved,c.id)){warnings.push('Duplicate or missing case ID.');continue;}
@@ -87,6 +88,9 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
    for(const [id,j] of Object.entries(frame.results.junctionResults??{})){const stress=j.peakAbsoluteHotspotMPa,allow=c.junctionAllowablesMPa?.[id];members['junction:'+id]={category:c.category,stressMPa:stress,allowableMPa:allow??null,ratio:finite(stress)&&finite(allow)&&allow>0?stress/allow:null,status:finite(stress)&&finite(allow)&&allow>0?(stress>allow?'FAILED':'CALCULATED'):'PARTIAL',warnings:['Supplied junction hotspot influence coefficients; not code stress equations.']};}
    solved[c.id]={id:c.id,category:c.category??'OPERATING',effectiveSettings:settings,warnings:assessmentWarnings,status:Object.values(members).some(m=>m.status==='FAILED')?'FAILED':frame.status!=='CALCULATED'||!Object.keys(members).length||Object.values(members).some(m=>m.status!=='CALCULATED')?'PARTIAL':'CALCULATED',frame,members,stateScreens:caseStateScreens(frame,geometry,c)};
    if(assessAt!==null&&frame.results.executionProfile)frame.results.executionProfile.caseAssessmentMs=performance.now()-assessAt;
+   const shareAt=assessAt===null?null:performance.now();
+   if(settings.caseResultSharing!==false){factorSession.recordOwner.compactCase(solved[c.id],priorRecord);priorRecord=solved[c.id];}else priorRecord=null;
+   if(shareAt!==null&&frame.results.executionProfile)frame.results.executionProfile.recordSharingMs=performance.now()-shareAt;
   }catch(e){solved[c.id]={id:c.id,status:'UNDEFINED',warnings:[e.message]};}
  }
  for(const c of ranges){

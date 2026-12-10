@@ -1,9 +1,11 @@
+import {createCaseRecordOwner} from './caseRecordOwner.js';
+import {createMemberCaseReuse} from './memberCaseReuse.js';
 import {createReusableFrameSolver} from './reusableFactor.js';
 // Owned by one named case execution, never persisted or shared across projects.
 // Compare actual assembled stiffness, not a guessed input-property fingerprint.
 export function createCaseFactorSession(){
- let prior=null;
- return {acquire(K,options){
+ let prior=null;const recordOwner=createCaseRecordOwner(),memberReuse=createMemberCaseReuse(recordOwner);
+ return {recordOwner,memberReuse,acquire(K,options){
   const {sparse,pivotTolerance,cacheSize}=options;
   const same=cacheSize>0&&prior&&prior.sparse===sparse&&prior.pivotTolerance===pivotTolerance&&prior.cacheSize===cacheSize&&sameMatrix(K,prior.K,sparse);
   if(same)return {engine:prior.engine,matrixReused:true};
