@@ -1,5 +1,5 @@
 import {chromium} from 'playwright';
-import {startStaticServer} from './browserHarness.mjs';
+import {startStaticServer,enableAdvancedWorkspace} from './browserHarness.mjs';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -31,7 +31,7 @@ async function validateReportsButton(page,viewport){
 try{for(const viewport of [{width:1440,height:1000},{width:412,height:915}]){
  const ctx=await browser.newContext({viewport,acceptDownloads:true,isMobile:viewport.width<500,hasTouch:viewport.width<500});const page=await ctx.newPage();page.on('pageerror',e=>{errors.push(e.message);console.error('E07 PAGEERROR '+e.stack);});
  try{
- await page.goto(base+'?fresh=1');await page.locator('[data-module="3D Stress & Network"]').waitFor({state:'attached'});
+ await page.goto(base+'?fresh=1');await enableAdvancedWorkspace(page);
  await validateReportsButton(page,viewport.width);
  for(const b of benchmarks){
   await navigate(page,'3D Stress & Network');const file=page.locator('[data-portable-file]');await file.waitFor({state:'attached'});await file.setInputFiles({name:b.id+'.engineering.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(benchmarkProject(b)))});

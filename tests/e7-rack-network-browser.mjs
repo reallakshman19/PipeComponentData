@@ -1,5 +1,5 @@
 import {chromium} from 'playwright';
-import {startStaticServer} from './browserHarness.mjs';
+import {startStaticServer,enableAdvancedWorkspace} from './browserHarness.mjs';
 import assert from 'node:assert/strict';
 import {mkdir,readFile} from 'node:fs/promises';
 import path from 'node:path';
@@ -9,7 +9,7 @@ const {server,port}=await startStaticServer(),browser=await chromium.launch({hea
 const base='http://127.0.0.1:'+port+'/pipetools/index.html';
 try{
  const page=await browser.newPage({viewport:{width:1440,height:1000},acceptDownloads:true});page.on('pageerror',e=>errors.push(e.message));
- await page.goto(base+'?fresh=1');await page.locator('[data-module="3D Stress & Network"]').waitFor({state:'attached'});
+ await page.goto(base+'?fresh=1');await enableAdvancedWorkspace(page);
  await page.evaluate(async()=>{
   const {fixture}=await import('/tests/e7-rack-fixture.mjs'),{createInitialSectionDesignerState}=await import('/pipetools/js/sectionDesigner/state.js'),{saveSessionState}=await import('/pipetools/js/storage/hudStateStore.js'),{engineeringSnapshot}=await import('/pipetools/js/storage/engineeringSession.js');
   const sd={...createInitialSectionDesignerState(),...fixture()};

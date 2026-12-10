@@ -1,5 +1,5 @@
 import {chromium} from 'playwright';
-import {startStaticServer} from './browserHarness.mjs';
+import {startStaticServer,enableAdvancedWorkspace} from './browserHarness.mjs';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -43,7 +43,7 @@ async function handoffAndReview(page,before,label,viewport){
  handoffs.push({source:before.workspace,viewport,project:captured.sourceId,revision:captured.projectRevision,status:'PASS'});console.log('E01 HANDOFF '+JSON.stringify(handoffs.at(-1)));
 }
 async function seed(page){
- await page.goto(base+'?fresh=1');await page.locator('[data-module="Section Designer"]').waitFor({state:'attached',timeout:30000});
+ await page.goto(base+'?fresh=1');await enableAdvancedWorkspace(page);await page.locator('[data-module="Section Designer"]').waitFor({state:'attached',timeout:30000});
  await page.evaluate(async()=>{
   const {createInitialSectionDesignerState}=await import('/pipetools/js/sectionDesigner/state.js'),{createInitialBundleState}=await import('/pipetools/js/bundle/bundleState.js'),{saveSessionState}=await import('/pipetools/js/storage/hudStateStore.js'),{engineeringSnapshot}=await import('/pipetools/js/storage/engineeringSession.js');
   const sd=createInitialSectionDesignerState('default'),line={...sd.lines[0],id:'R',sizeNps:4,schedule:'40',odMm:114.3,wallMm:6.02,material:'Custom grade',modulusPsi:200000/.006894757293168,expansionInPer100ft:1.2,allowFamilyScreening:false,densityKgM3:7850,fluidDensityKgM3:0,insulationThk:0,loopOverrides:{W_ft:4,H_ft:0}};

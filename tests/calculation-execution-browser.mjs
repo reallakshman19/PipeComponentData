@@ -1,5 +1,5 @@
 import {chromium} from 'playwright';
-import {startStaticServer} from './browserHarness.mjs';
+import {startStaticServer,enableAdvancedWorkspace} from './browserHarness.mjs';
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 import path from 'node:path';
@@ -45,6 +45,7 @@ try{
  await writeFile(path.join(work,'r02-c2-execution-benchmarks.json'),JSON.stringify(evidence,null,2));
  console.log('R02_C2_MATRIX PASS '+JSON.stringify(evidence));
  // Exercise actual execution selectors in three other consumer surfaces.
+ await enableAdvancedWorkspace(page);
  const nav=async name=>page.locator('[data-module="'+name+'"]').click();
  const selectWorker=async()=>{await page.locator('[data-workspace-execution]').selectOption('worker');await page.getByText(/^Execution: worker ·/).waitFor({timeout:120000});};
  await nav('Section Designer');await page.locator('[data-sd-center-tab="structural3d"]').click();await selectWorker();

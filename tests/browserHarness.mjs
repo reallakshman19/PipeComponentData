@@ -130,3 +130,19 @@ export async function launchBrowserCdp(exe,{advanced=true}={}) {
   return { cdp, errors, close };
 }
 
+
+// Opt into advanced workspaces through the production settings UI, not a
+// fabricated session or a changed product default. Older render baselines
+// that already expose the Network module need no settings interaction.
+export async function enableAdvancedWorkspace(page) {
+  const network = page.locator('[data-module="3D Stress & Network"]');
+  const settings = page.locator('[data-module="Settings"]');
+  await settings.waitFor({state:'attached',timeout:30000});
+  if (await network.count()) return;
+  await settings.click();
+  const preference = page.locator('[data-setting-field="showAdvanced3d"]');
+  await preference.waitFor({state:'visible'});
+  await preference.selectOption('true');
+  await network.waitFor({state:'attached',timeout:30000});
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('pipetools.ui.settings.v1') || '{}').showAdvanced3d === true);
+}
