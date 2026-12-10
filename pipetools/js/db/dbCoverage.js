@@ -38,6 +38,8 @@ function renderHeaderHealth(summary) {
   </button>`).join('');
   return `<details class="db-health-details"><summary>DB Health <b>${esc(headline)}</b></summary><div class="db-coverage-panel">
     <div class="db-coverage-summary"><strong>${esc(summary.families)} DB families</strong><span title="Pending rows">${esc(summary.pendingRows)} pending</span></div>
+    <p class="muted" data-db-coverage-scope="true">Index counts committed runtime rows, not all original source combinations or engineering completeness. Reference drawings are not complete physical profiles.</p>
+    ${summary.nativeKnownRows===summary.indexedRows?`<div class="db-coverage-summary"><span>${summary.nativeRows-summary.referenceRows} non-reference mappings · ${summary.referenceRows} references · ${summary.indexedRows-summary.nativeRows} without original drawing mapping</span></div>`:''}
     <div class="db-index-browser" aria-label="Database index browser">${rows}</div>
   </div></details>`;
 }
