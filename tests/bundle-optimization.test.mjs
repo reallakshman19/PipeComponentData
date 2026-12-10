@@ -54,3 +54,6 @@ test('R03-C1 missing source remains partial and changed mechanical range is not 
  assert.equal(a.inputs.ranges[0].displacementOnly,false);assert.ok(a.warnings.some(w=>w.includes('changed nonthermal')));
  assert.equal(a.result.cases.B.members['1'].codeStress.ratio,null);
 });
+test('R03-C1 changed operating temperature requires explicit matching frozen properties',()=>{
+ const b=c1Fixture('physical-flexibility-cases'),r=solveSimplified(b),a=assessBasicRoute({geometry:r.geometry,frameSettings:r.frameSettings,text:JSON.stringify({edition:c1Edition,cases:[{id:'HOT',category:'SUSTAINED',settings:{caseOperateF:600}}]})});assert.ok(a.warnings.some(w=>w.includes('matching explicit modulus')));assert.equal(a.result.cases.HOT.members['1'].codeStress.ratio,null);
+});

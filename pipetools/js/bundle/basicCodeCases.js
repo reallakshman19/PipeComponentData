@@ -30,7 +30,18 @@ export function assessBasicRoute({text,geometry,frameSettings,datumIds=[]}){
   const baseSettings={...frameSettings,codeEdition:spec.edition};
   const cases=spec.cases.map(c=>({...c,settings:{...c.settings,codeEdition:spec.edition}}));
   const effective=new Map(cases.map(c=>[c.id,settingsFor(baseSettings,c)]));
-  const warnings=[];
+  const warnings=[],incomplete=new Map();
+  for(const c of cases){
+   const s=effective.get(c.id),reasons=[];
+   if(s.contacts?.length||s.modalAnalysis||s.responseSpectrum)reasons.push('Advanced contact/dynamic analysis is outside this basic linear-static assessment.');
+   // The simplified route has frozen, explicitly resolved E and thermal strain.
+   // A changed temperature needs explicit matching case properties rather than
+   // treating those frozen quantities as if they were temperature curves.
+   for(const m of model.segments){if(m.type==='RIGID'||m.meta?.rigid===true)continue;const o=s.memberCaseOverrides?.[m.id]??{},op=s.caseOperateF??s.tOperateOverrideF??o.tOperate??m.meta?.tOperate,inst=s.caseInstallF??s.tInstallOverrideF??o.tInstall??m.meta?.tInstall;
+    if(op!==m.meta?.tOperate||inst!==m.meta?.tInstall){if(!Number.isFinite(o.modulusMPa)&&!Number.isFinite(s.comparisonModulusMPa))reasons.push(m.id+': changed temperature requires a matching explicit modulus.');if(s.thermalEnabled!==false&&!Number.isFinite(o.thermalStrain)&&!Number.isFinite(s.caseThermalStrain))reasons.push(m.id+': changed temperature requires a matching explicit differential thermal strain.');}
+   }
+   if(reasons.length){incomplete.set(c.id,reasons);warnings.push(...reasons.map(w=>c.id+': '+w));}
+  }
   // Be conservative: only a matching nonthermal input basis can retain the
   // owner's displacement-only declaration. Native recovery checks pressure,
   // reference modulus, actual endpoint geometry and factors again.
@@ -39,12 +50,15 @@ export function assessBasicRoute({text,geometry,frameSettings,datumIds=[]}){
    if(r.displacementOnly===true&&!compatible)warnings.push(r.id+': changed nonthermal input basis; displacement-only declaration not established.');
    return {...r,displacementOnly:r.displacementOnly===true&&compatible,settings:{...r.settings,codeEdition:spec.edition}};
   });
+  if(cases.some(c=>{const s=effective.get(c.id);return s.contacts?.length||s.modalAnalysis||s.responseSpectrum;}))return unassessed('Advanced contact/dynamic definitions belong to the existing advanced workstation; basic nominal calculation retained.');
   const solved=solveCommonCases({geometry:model,baseSettings,cases,ranges});
   const result=solved.results??{};
   // The physical case engine intentionally omits unsupported equation rows.
   // Make coverage visible without inventing stress, allowance or utilization.
   for(const c of [...Object.values(result.cases??{}),...Object.values(result.ranges??{})]){
    c.members??={};
+   const related=rawRanges.find(r=>r.id===c.id),reasons=related?[...(incomplete.get(related.from)??[]),...(incomplete.get(related.to)??[])]:incomplete.get(c.id)??[];
+   if(reasons.length){c.status='PARTIAL';for(const m of Object.values(c.members)){m.status='PARTIAL';if(m.codeStress){m.codeStress={...m.codeStress,ratio:null,status:'PARTIAL',warnings:[...(m.codeStress.warnings??[]),...reasons,'Numerical value uses supplied/frozen properties; utilization unavailable for the changed temperature basis.']};}}}
    for(const s of model.segments)if(!Object.hasOwn(c.members,s.id)&&!Object.keys(c.members).some(id=>(c.frame?.results?.componentMesh?.[s.id]?.children??[]).includes(id)))c.members[s.id]={category:c.category??'DISPLACEMENT_RANGE',status:'NOT_ASSESSED',codeStress:null,warnings:['No applicable equation result for this modeled component and case.']};
   }
   return {status:'ASSESSED_WITH_LIMITATIONS',edition:spec.edition,methodId:solved.methodId,analysisMethod:solved.analysisMethod,inputs:{geometry:model,baseSettings,cases,ranges},result,warnings:[...warnings,...(solved.warnings??[]),'Edition-specific equation subsets only; not a complete B31.3 compliance determination. Operating/hydrotest mechanical and pressure screening remain distinct.']};
