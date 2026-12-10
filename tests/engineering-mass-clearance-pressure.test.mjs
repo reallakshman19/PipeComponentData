@@ -99,3 +99,29 @@ test('D29 G1 source envelope precedence, source immutability and legacy numeric 
  const model=clearanceModel(geom,null,8,{F:{envelopeOdMm:400}}),hit=minimumClearance(model,other);near(hit.clearanceMm,-50);assert.equal(hit.coverage.state,'COMPLETE_FOR_MODEL');assert.equal(JSON.stringify(geom),prior);
  const archived=minimumClearance({pieces:model.pieces},other);near(archived.clearanceMm,-50);assert.equal(archived.coverage.state,'PARTIAL');
 });
+
+import {buildClearanceBasis} from '../src/engine/rack/clearanceBasis.js';
+import {createClearanceIndexSession} from '../src/engine/rack/clearanceIndex.js';
+import {solveCanonicalFlexibility} from '../src/engine/flexibility/canonicalProject.js';
+test('D29 C1 shared resolved physical and frame envelope uses actual case insulation and exact sourced flange diameter',()=>{
+ const id='FLANGE|WN|NPS4|CL150|METRIC',flange=member('F','A','B',{type:'FLANGE',meta:{catalogRowId:id,massKg:10,fluidMassKg:0,rigid:true}}),model={...g,segments:[flange]},row={id,componentType:'FLANGE',flangeOdMm:400,valueBasis:{flangeOdMm:'SOURCE_VALUE'},source:'Explicit analytical catalog fixture',sourceRow:7,datasetVersion:'analytical-input'},opts={...settings,componentRows:[row],accelerationMmS2:[0,0,0],insulationMm:20,pressureMPa:0,pressureAxialBasis:'ALREADY_IN_FRAME'},other=clearanceModel({...g,nodes:g.nodes.map(n=>({...n,y:200}))});
+ for(const solve of [solveCanonicalFlexibility,solveSpatialFrameKernel]){
+  const out=solve(model,opts),b=out.results.clearanceBasis.F;
+  assert.equal(b.envelopeOdMm,400);assert.equal(b.insulationMm,20);assert.equal(b.source.body.sourceRow,7);
+  const hit=minimumClearance(clearanceModel(model,null,8,out.results.clearanceBasis),other);
+  near(hit.clearanceMm,-70);assert.equal(hit.criticalSources[0].body.catalogRowId,id);
+ }
+ const absent=buildClearanceBasis([flange],{componentRows:[{...row,source:null}]});assert.equal(absent.F.envelopeOdMm,null);
+ const duplicate=buildClearanceBasis([flange],{componentRows:[row,row]});assert.equal(duplicate.F.envelopeOdMm,null);
+ const valve={...flange,type:'VALVE'};assert.equal(buildClearanceBasis([valve],{componentRows:[row]}).F.envelopeOdMm,null);
+ const explicit={...flange,meta:{...flange.meta,envelopeOdMm:300}};assert.equal(buildClearanceBasis([explicit],{componentRows:[row]}).F.envelopeOdMm,300);
+});
+test('D31 G1 scoped index reuse gives exact native pair parity and fresh edit result, 2/5/10 models',()=>{
+ for(const n of [2,5,10]){
+  const models=Array.from({length:n},(_,i)=>({pieces:Array.from({length:128},(_,j)=>({id:'S'+j,a:[j*300,i*200,0],b:[j*300+100,i*200,0],radius:50,t0:0,t1:1}))})),session=createClearanceIndexSession();
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const a=models[i],b=models[j];assert.deepEqual(minimumClearance(a,b,session),minimumClearance(a,b));}
+  assert.equal(session.statistics().builds,n);assert.equal(session.statistics().hits,n*(n-1)-n);
+  const edited={pieces:models[1].pieces.map(p=>({...p,a:[p.a[0],20,0],b:[p.b[0],20,0]}))};
+  near(minimumClearance(models[0],edited,createClearanceIndexSession()).clearanceMm,-80);
+ }
+});

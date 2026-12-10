@@ -8,9 +8,14 @@ const lower=(a,b)=>Math.hypot(...a.lo.map((x,k)=>Math.max(0,x-b.hi[k],b.lo[k]-a.
 /** Exact minimum for the supplied capsule pieces, including negative clearance.
  * AABB lower bounds use the maximum radius of each subtree. No missed pairs.
  */
-export function indexedClearance(a,b,closest){
+// Session lifetime is one immutable rack geometry/state evaluation. Never cache across edits.
+export function createClearanceIndexSession(){
+ const trees=new WeakMap();let builds=0,hits=0;
+ return {tree(pieces){if(trees.has(pieces)){hits++;return trees.get(pieces);}const tree=build(pieces.map((piece,i)=>({piece,i})));trees.set(pieces,tree);builds++;return tree;},statistics:()=>({builds,hits})};
+}
+export function indexedClearance(a,b,closest,session){
  if(!a.length||!b.length)return null;
- const A=build(a.map((piece,i)=>({piece,i}))),B=build(b.map((piece,i)=>({piece,i})));let best=null,tests=0;
+ const tree=pieces=>session?session.tree(pieces):build(pieces.map((piece,i)=>({piece,i}))),A=tree(a),B=tree(b);let best=null,tests=0;
  function visit(x,y){
   if(best&&lower(x,y)>best.clearanceMm+1e-12)return;
   if(x.items&&y.items){for(const p of x.items)for(const q of y.items){

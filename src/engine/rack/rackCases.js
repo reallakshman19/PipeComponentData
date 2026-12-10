@@ -1,3 +1,4 @@
+import {createClearanceIndexSession} from './clearanceIndex.js';
 import {summarizeRackResults,frameMassCoverage} from '../frame/resultMeaning.js';
 import {supportExtrema} from '../frame/supportExtrema.js';
 import {solveCommonCases} from '../flexibility/staticDispatch.js';
@@ -43,10 +44,10 @@ export function solveRackCaseSet(geometries,baseSettings,cases=[],opts={}){
     if(frame.status==='CALCULATED'||frame.methodId==='PHYSICAL_FORCE_FLEXIBILITY_3D'&&frame.results?.nodeResults){envelopes[id]=clearanceModel(model,frame,samples);caseWarnings.push(...envelopes[id].warnings.map(w=>id+': '+w));}
    }catch(e){failedLines.push(id);caseWarnings.push(id+': '+e.message);}
   }
-  const pairs=[];
+  const pairs=[],indexSession=createClearanceIndexSession();
   for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){
-   const a=ids[i],b=ids[j],hit=envelopes[a]&&envelopes[b]?minimumClearance(envelopes[a],envelopes[b]):null;
-   pairs.push({a,b,minimumClearanceMm:hit?.clearanceMm??null,criticalSegments:hit?.criticalSegments??null,coverage:clearanceStateCoverage({operating:hit},['operating'])});
+   const a=ids[i],b=ids[j],hit=envelopes[a]&&envelopes[b]?minimumClearance(envelopes[a],envelopes[b],indexSession):null;
+   pairs.push({a,b,minimumClearanceMm:hit?.clearanceMm??null,criticalSegments:hit?.criticalSegments??null,criticalSources:hit?.criticalSources??null,coverage:clearanceStateCoverage({operating:hit},['operating'])});
   }
   const expectedIds=opts.expectedLineIds??ids;
   for(const id of expectedIds)if(!Object.hasOwn(geometries,id)&&!failedLines.includes(id)){failedLines.push(id);caseWarnings.push(id+': requested rack line geometry unavailable.');}

@@ -1,3 +1,4 @@
+import {createClearanceIndexSession} from './clearanceIndex.js';
 import {physicalRackRoute,rackPhysicalLineSettings} from './physicalRoute.js';
 import {summarizeRackResults} from '../frame/resultMeaning.js';
 import {supportExtrema} from '../frame/supportExtrema.js';
@@ -109,17 +110,17 @@ export function solveRackProjectKernel(project={},assets={}){
      if(actualLineIds.includes(id))for(const n of model.nodes??[]){const f=res.results.nodeResults?.[n.id]?.reaction;if(!n.meta?.rackGroup&&f?.some(v=>Math.abs(v)>1e-6))warnings.push(id+' / '+n.id+': reaction belongs to an unmapped physical support; not assigned to a rack bent.');}
   }
 
-  const clearancePairs=[],ids=Object.keys(geometries),samples=g.clearanceSubdivisions??8;
+  const clearancePairs=[],ids=Object.keys(geometries),samples=g.clearanceSubdivisions??8,indexSession=createClearanceIndexSession();
   if(!Number.isInteger(samples)||samples<1||samples>64)throw Error('Clearance subdivisions must be 1–64.');
   const models=Object.fromEntries(ids.map(id=>[id,{static:clearanceModel(geometries[id],null,samples,frameResults[id]?.results?.clearanceBasis),operating:(frameResults[id]?.status==='CALCULATED'||frameResults[id]?.methodId==='PHYSICAL_FORCE_FLEXIBILITY_3D'&&frameResults[id]?.results?.nodeResults)?clearanceModel(geometries[id],frameResults[id],samples):null,cold:(coldFrameResults[id]?.status==='CALCULATED'||coldFrameResults[id]?.methodId==='PHYSICAL_FORCE_FLEXIBILITY_3D'&&coldFrameResults[id]?.results?.nodeResults)?clearanceModel(geometries[id],coldFrameResults[id],samples):null}]));
   for(const [id,m] of Object.entries(models))for(const v of Object.values(m))if(v)warnings.push(...v.warnings.map(w=>id+': '+w));
   for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){
     const a=ids[i],b=ids[j],states={};
-    for(const key of ['static','operating','cold'])if(models[a][key]&&models[b][key])states[key]=minimumClearance(models[a][key],models[b][key]);
+    for(const key of ['static','operating','cold'])if(models[a][key]&&models[b][key])states[key]=minimumClearance(models[a][key],models[b][key],indexSession);
     const valid=Object.entries(states).filter(([,v])=>v&&Number.isFinite(v.clearanceMm));
     const governing=valid.reduce((best,x)=>!best||x[1].clearanceMm<best[1].clearanceMm?x:best,null);
     const min=governing?.[1].clearanceMm??null;
-    clearancePairs.push({a,b,minimumClearanceMm:min,criticalSegments:governing?.[1].criticalSegments??null,governingState:governing?.[0]??null,states,coverage:clearanceStateCoverage(states,g.compareColdState===true?['static','operating','cold']:['static','operating']),requestedClearanceMm:clearance,basis:isPhysicalMethod(baseSettings)?'PHYSICAL_ARC_AND_SAMPLED_INTEGRATED_CENTERLINE':'PHYSICAL_ARC_CAPSULE_AND_SAMPLED_SOLVED_MESH_ENVELOPES'});
+    clearancePairs.push({a,b,minimumClearanceMm:min,criticalSegments:governing?.[1].criticalSegments??null,criticalSources:governing?.[1].criticalSources??null,governingState:governing?.[0]??null,states,coverage:clearanceStateCoverage(states,g.compareColdState===true?['static','operating','cold']:['static','operating']),requestedClearanceMm:clearance,basis:isPhysicalMethod(baseSettings)?'PHYSICAL_ARC_AND_SAMPLED_INTEGRATED_CENTERLINE':'PHYSICAL_ARC_CAPSULE_AND_SAMPLED_SOLVED_MESH_ENVELOPES'});
     if(min!==null&&min<clearance)warnings.push(a+'/'+b+': '+governing[0]+' clearance '+min.toFixed(1)+' mm < '+clearance+' mm.');
     if(!states.operating)warnings.push(a+'/'+b+': operating displacement clearance unavailable.');
   }

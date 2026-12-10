@@ -8,9 +8,9 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | D29/D30 continuation, parent 99d21714ac4af3bf71e64d03cfe29dcaccc14079; exact successor recorded in PR |
+| Current HEAD | D29/D30/D31 production successor, parent 0c0a575da8db1ea6d90b3f150516f3d482881e46; exact successor recorded in PR |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | D29 envelope coverage / D30 decision recovery; D31 pending measured work |
+| Current stage | D29 resolved envelope source / D30 physical witnesses / D31 scoped index reuse |
 | Last completed stage | D05-D07 exact fc43f59: 814/814 engineering and five workflows; two non-gating archive timeouts |
 | Engineering status | 180/180 prior industrial, 2/2 archives, sharing measured 54.62% lower peak at 1000x30; 3 adapter regressions corrected, reverify |
 | Validation status | All five workflows green on Stage38; actual Stage37 100k/300k complete v1 byte/SHA parity |
@@ -32,7 +32,7 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 |---|---|---|---|---|
 | D29 clearance model coverage | P0 | IMPLEMENTED | D29 | ISS-053; exact native CI pending |
 | D30 code vs nominal decision | P0 | IMPLEMENTED | D30 | ISS-054; full physical witnesses pending |
-| D31 archive and UI maturity | P1 | NOT_STARTED | D31 | Profile actual prior 10k archive cost |
+| D31 archive and UI maturity | P1 | IN_PROGRESS | D31 | Scoped rack index reuse; archive/UI remaining |
 | OPT-01 reversible visibility | P1 | IMPLEMENTED | 2 | 0818541, 8694d60; CI pending |
 | OPT-02 common method selection | P1 | IMPLEMENTED | 2 | Loop/Rack/Bundle propagation; full 18-scenario matrix pending |
 | OPT-03A nominal loop | P1 | VALIDATED | 3 | 646/646 engineering suite including 8 loop cases at 43b08a5 |
@@ -388,3 +388,7 @@ Exact 2335610 native 852/852, all D26/D27 falsifiers pass, signed thermal six co
 
 ## D29–D31 continuation (exposed engineering MCDA)
 Owner authorized continuation of existing PR35, no merge. MCDA https://docs.google.com/document/d/1hSN3fFZxG5-1EVAwgrqAaApr-Y4wuY9x7N7mzzm8tK0/edit. Parent 99d21714 exact five workflows success (48608353569 PipeTools). D29 ISS-053: source clearance warning did not influence numeric-only design coverage; structured per-segment issues and per-state/pair coverage propagated to study, decision and rack JSON/UI. No change to indexed minimum or bounded spacing equations; incomplete results remain editable/exportable, EXCEEDS preserved for modeled violation. Completeness refers only to modeled source and sampled displacement, not swept collision or solid envelope. D30 ISS-054: codeStress.ratio ?? nominal ratio misrepresented missing code result; separate actual code and nominal ratios, include signed range identity, source and coverage. No new code equations, no licensed data claimed. Five native regression groups authored (15 family variants, 3 arcs, actual rack/JSON, source/legacy, actual two-method code/range). Local exact-source cold-path calculation: 20/20 checks passed; actual cold capsule, circular centerline, index and dot source, not displaced or full rack execution. Changed JS syntax checked. Full repository/browser CI pending. D29 geometry source expansion, D30 twelve analytical witnesses and D31 measured resource/UI work remain. Exposed review, no merge.
+
+## D29–D31 production continuation / owner IR confirmation
+Parent 0c0a575d exact foundation 857/857, Pipe Span 382/382, 5/5 static Chromium, five D29/D30 groups pass, job149392359992. Full browser job149392359421 active at reconciliation. ISS-055 physical solver did not publish resolved clearanceBasis; frame did. Shared basis from resolved source members includes actual case insulation and exact sourced flange external OD (not valve height/bore/handwheel), explicit owner body takes precedence, duplicate/unknown source remains incomplete; critical source reference propagated. D31 reuse existing spatial index once per immutable model within rack and each named-case calculation, no cross-edit cache; no new engine. D30 six supplemental physical hand witnesses on both methods (axial, bending, torsion, gravity, thermal spring, pressure) authored alongside prior six thermal boundaries. Four native regression groups authored; next exact native/browser CI pending. Owner confirms IR after remaining packages; not cold reviewer and no merge. Archive/UI optimization and broader family/load-state matrix outstanding.
+Local actual source execution: 70 checks, [{"n":2,"pairs":1,"oldBuilds":2,"newBuilds":2,"hits":0},{"n":5,"pairs":10,"oldBuilds":20,"newBuilds":5,"hits":15},{"n":10,"pairs":45,"oldBuilds":90,"newBuilds":10,"hits":80}]; exact indexed output parity and no stale index after edit. Catalog fixture is analytical not licensed original table; no source data invented in production. Both-method native integration tests not locally executed.

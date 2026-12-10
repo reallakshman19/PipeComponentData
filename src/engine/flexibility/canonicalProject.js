@@ -1,3 +1,4 @@
+import {buildClearanceBasis} from '../rack/clearanceBasis.js';
 // Canonical project adapter. No call to frame assembly or mesh generation.
 import {physicalMassCoverage,summarizeAssessments} from '../frame/resultMeaning.js';
 import {solveFlexibility} from './solveFlexibility.js';
@@ -138,7 +139,7 @@ export function solveCanonicalFlexibility(geometry,settings={},caseSession){
   for(const n of compiled.project.nodes){const result=out.results.nodeResults[n.id];result.fixed=Object.entries(n.supports).filter(([,s])=>s.stiffness==null).map(([k])=>k);result.springs=DOF_KEYS.map(k=>n.supports[k]?.stiffness??0);result.auxiliarySupport=n.auxiliarySupport??null;}
   const totalMassKg=Object.values(compiled.records).reduce((a,m)=>a+m.mass.totalKg,0)+compiled.project.nodes.reduce((a,n)=>a+n.totalMassKg,0);
   const massCoverage=physicalMassCoverage(compiled.records,totalMassKg);
-  return {...out,status:warnings.length?'PARTIAL':out.status,warnings,results:{...out.results,junctionResults,localComponentEnds:localComponentEnds.records,inputRecords:compiled.records,physicalProject:compiled.project,pressureActions:compiled.pressureActions,thermalLoadBasis:compiled.thermalLoadBasis,missingThermalMembers:compiled.missingThermalMembers,totalMassKg,massCoverage,appliedAccelerationMmS2:compiled.appliedAccelerationMmS2,caseMechanicalFactor:compiled.caseMechanicalFactor,caseThermalFactor:compiled.caseThermalFactor}};
+  return {...out,status:warnings.length?'PARTIAL':out.status,warnings,results:{...out.results,junctionResults,localComponentEnds:localComponentEnds.records,inputRecords:compiled.records,physicalProject:compiled.project,clearanceBasis:buildClearanceBasis(compiled.sourceSegments,settings),pressureActions:compiled.pressureActions,thermalLoadBasis:compiled.thermalLoadBasis,missingThermalMembers:compiled.missingThermalMembers,totalMassKg,massCoverage,appliedAccelerationMmS2:compiled.appliedAccelerationMmS2,caseMechanicalFactor:compiled.caseMechanicalFactor,caseThermalFactor:compiled.caseThermalFactor}};
  }catch(e){return {methodId:'PHYSICAL_FORCE_FLEXIBILITY_3D',status:'UNDEFINED',warnings:[e.message],results:{}};}
 }
 export function solveFlexibilityCases({geometry,baseSettings={},cases=[],ranges=[]}={}){

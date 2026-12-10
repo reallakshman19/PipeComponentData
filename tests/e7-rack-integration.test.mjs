@@ -157,3 +157,14 @@ test('D29 C3 actual rack clearance coverage reaches decision, owner study and JS
  const exported=JSON.parse(rackExportData(r,'json').content);assert.equal(exported.clearances[0].coverage.state,'PARTIAL');assert.match(renderRackResults(r),/incomplete coverage|Incomplete envelope coverage/);
  seg.meta.envelopeOdMm=2000;const known=solveRackProjectKernel(sd,assets).results.clearancePairs[0].states.static;assert.ok(known.clearanceMm<0);assert.equal(known.coverage.state,'COMPLETE_FOR_MODEL');
 });
+
+test('D29 C3 actual named rack cases preserve resolved clearance dimensions in both solver paths',()=>{
+ const assets={pipeRows:[],flangeRows:[]};
+ for(const method of ['physical-flexibility-cases','piping-load-cases']){
+  const sd=fixture();sd.globalSettings.frameSettings.staticAnalysisMethod=method;
+  for(const line of sd.lines){line.physicalRoute.settings.staticAnalysisMethod=method;for(const s of line.physicalRoute.geometry.segments)s.meta={...s.meta,insulationMm:0};}
+  const target=sd.lines[0].physicalRoute.geometry.segments[0];sd.globalSettings.rackCases=[{id:'THICK',category:'OPERATING',lineOverrides:{L1:{settings:{memberCaseOverrides:{[target.id]:{insulationMm:25}}}}}}];
+  const out=solveRackProjectKernel(sd,assets),base=out.results.frameResults.L1.results.clearanceBasis[target.id],thick=out.results.caseSet.cases.THICK.frames.L1.results.clearanceBasis[target.id];
+  assert.equal(base.insulationMm,0);assert.equal(thick.insulationMm,25);assert.ok(out.results.caseSet.cases.THICK.clearancePairs.length);
+ }
+});
