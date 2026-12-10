@@ -42,6 +42,6 @@ export function buildSimpleRoute(state,{convertInp,sectionFor,defaultSection}){
  for(const k of ['densityKgM3','fluidDensityKgM3','insulationMm','insulationDensityKgM3'])if(present(h[k])){if(!finite(h[k])||h[k]<0)throw Error('Invalid '+k);settings[k]=h[k];}
  if(present(h.pressureMPa)){if(!finite(h.pressureMPa)||h.pressureMPa<0)throw Error('Invalid pressure');settings.pressure={internalMPa:h.pressureMPa,externalMPa:0,axialBasis:'MEMBRANE_ONLY'};warnings.push('Pressure membrane screening only; no pressure thrust, pressure extension or nozzle compliance assessment.');}
  if(gravity)warnings.push('Gravity is global -Z. Missing mass contributions are not known zero. Added point mass is separate extra weight; use an explicit RIGID leg for finite-length rigid valve/flange bodies.');else if(nodes.some(n=>n.meta?.massKg>0))warnings.push('Added point masses retained; gravity disabled, no weight applied.');
- const end=coords.at(-1),total=legs.reduce((sum,l)=>sum+l.len-l.radius*(2-Math.PI/2),0);
- return {nodes,segments,settings,canvasSegments,rowIds,end,total,warnings,includeSIF:segments.some(s=>s.meta.bendFactorMethod),caseId:gravity||present(h.pressureMPa)||nodes.some(n=>Object.keys(n.meta?.loads??{}).length||Object.keys(n.meta?.movement??{}).length)?'STATIC':'THERMAL'};
+ const end=coords.at(-1),thermalEnd=legs.reduce((v,l)=>l.type==='RIGID'?v:add(v,scale(l.dir,l.len)),[0,0,0]),total=legs.reduce((sum,l)=>sum+l.len-l.radius*(2-Math.PI/2),0);
+ return {nodes,segments,settings,canvasSegments,rowIds,end,thermalEnd,total,warnings,includeSIF:segments.some(s=>s.meta.bendFactorMethod),caseId:gravity||present(h.pressureMPa)||nodes.some(n=>Object.keys(n.meta?.loads??{}).length||Object.keys(n.meta?.movement??{}).length)?'STATIC':'THERMAL'};
 }

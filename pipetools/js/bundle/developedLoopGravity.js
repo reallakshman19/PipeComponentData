@@ -4,9 +4,11 @@ import {solveCommonStatic} from '../../../src/engine/flexibility/staticDispatch.
 import {PSI_TO_MPA,GRAVITY_MM_S2} from '../../../src/engine/units.js';
 const MM=304.8,finite=Number.isFinite;
 const cases=['dead','operating','hydro'];
-export function developedLoopGravity({id,startFt,endFt,mass,geometryInput,odMm,wallMm,modulusPsi,staticAnalysisMethod,corrosionMm,millTolerance}){
- const route=buildLoopRoute(geometryInput);
- if(route.error||!finite(route.centerlineLengthFt)||!mass)return {status:'UNAVAILABLE',warnings:[route.error??'Developed length or mass unavailable.'],cases:[]};
+export function developedLoopGravity({id,startFt,endFt,mass,geometryInput,physicalRoute,odMm,wallMm,modulusPsi,staticAnalysisMethod,corrosionMm,millTolerance}){
+ const {anchorFt:S,widthFt:W,heightFt:H}=geometryInput??{};
+ if(![S,W,H,startFt,endFt].every(finite)||S<=0||W<=0||W>=S||H<0||startFt===endFt)return {status:'UNAVAILABLE',warnings:['Invalid developed gravity geometry.'],cases:[]};
+ const route=physicalRoute??buildLoopRoute(geometryInput);
+ if(route.error||!finite(route.centerlineLengthFt)||!mass||!cases.every(k=>finite(mass[k])&&mass[k]>=0))return {status:'UNAVAILABLE',warnings:[route.error??'Developed length or mass unavailable.'],cases:[]};
  const lengthM=route.centerlineLengthFt*.3048,projectedM=Math.abs(endFt-startFt)*.3048;
  const rows=cases.map(name=>({name,massKg:mass[name]*lengthM,weightN:mass[name]*lengthM*GRAVITY_MM_S2/1000,reactions:null}));
  const warnings=['Uniform pipe-equivalent developed mass; distinct fitting weights not included. Physical anchor/guide reactions are not nominal rack-bent allocations.'];

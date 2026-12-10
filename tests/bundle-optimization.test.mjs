@@ -13,7 +13,6 @@ test('missing mass and invalid fluid input do not create complete station sums',
 test('explicit zero dry mass and residual end span are not replaced by assumptions',()=>{const m=bundleLineMass({odMm:100,wallMm:5,insulationMm:0,sg:0,dryKgM:0});assert.equal(m.dry,0);const x=straightSpanLoads({id:1,startFt:0,endFt:100,spacingFt:30,mass:m});assert.deepEqual(x.map(r=>r.tributaryFt),[15,30,30,20,5]);assert.equal(commonStationLoads([{supportLoads:x}]).length,5);});
 test('Section Designer transfer preserves actual source geometry and does not invent missing spacing/SG',()=>{const line={id:'L1',sizeNps:4,schedule:'40',material:'Carbon Steel',tOperate:220,tInstall:70,insulationThk:25,loopOverrides:{W_ft:12,H_ft:15,elbowRadiusFt:1},corrosionMm:1};const p=buildRackSyncFromSectionLine(line,{globalSettings:{anchorDistanceFt:100,staticAnalysisMethod:'physical-flexibility-cases'}},true,{pipeRows:[{id:'S1',nps:4,schedule:'40',odMm:114.3,wallMm:6.02,weightKgPerM:16}]});near(p.loopWidth,12*.3048);near(p.elbowRadius,304.8);assert.equal(p.sg,null);assert.equal(p.spacing,null);assert.equal(p.staticAnalysisMethod,'physical-flexibility-cases');near(p.insul,25);});
 
-import {developedLoopGravity} from '../pipetools/js/bundle/developedLoopGravity.js';
 import {solveSimplified} from '../pipetools/js/bundle/bundleMath.js';
 for(const h of [0,6,15])for(const guides of ['NONE','LEFT','BOTH'])test('R03-B1A developed gravity '+h+'/'+guides,()=>{
  const b=fixture(1),a=b.rackRows[0];Object.assign(a,{loopDepth:h,elbowRadius:h?12:0,guideLeft:guides==='NONE'?null:10,guideRight:guides==='BOTH'?10:null});
@@ -29,3 +28,5 @@ for(const method of ['physical-flexibility-cases','piping-load-cases'])for(const
  near(r.frame.results.totalMassKg,mass);const rx=r.signedReactions.find(x=>x.nodeId==='N0').reaction;near(rx[2],mass*9.80665);near(rx[4],-mass*9.80665*len*304.8*.25);
  const n=r.frame.results.nodeResults.N1;near(n.displacement[2],0);
 });
+test('R03-B1A reverse direction preserves vertical gravity and developed mass',()=>{const b=fixture(2,true),r=solveRack(b);for(const row of r.rows){assert.equal(row.gravity.status,'CALCULATED',row.gravity.warnings.join('; '));for(const c of row.gravity.cases)near(c.verticalResidualN,0,1e-4);}near(r.rows[0].gravity.lengthM,r.rows[1].gravity.lengthM);});
+test('R03-B1A missing geometry leaves developed gravity unavailable, not invented',()=>{const b=fixture(1);b.rackRows[0].loopDepth=null;const r=solveRack(b).rows[0];assert.equal(r.gravity.status,'UNAVAILABLE');assert.equal(r.gravity.cases.length,0);});
