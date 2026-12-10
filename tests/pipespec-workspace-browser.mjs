@@ -5,6 +5,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {runSymbolMatrix} from './pipespec-symbol-matrix.mjs';
+import {runR05bBrowser} from './pipespec-r05b-browser.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const siteRoot=path.resolve(root,process.env.PIPESPEC_SITE_ROOT||'.');
 const mount=process.env.PIPESPEC_SITE_ROOT?'/PipeComponentData':'';
@@ -138,7 +139,8 @@ try{
  await search('PSV 1x2 150#',1);
  const psvTitle=await page.locator('#source-svg-title').textContent();
  assert.ok(psvTitle.includes('Inlet NPS 1')&&psvTitle.includes('Outlet NPS 2')&&psvTitle.includes('Class 150'));
- await page.waitForFunction(()=>document.querySelector('#source-svg-body .svg-unavailable'));
+ await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-psv-source-sheet]'));
+ await verifyIdentity(['Inlet NPS 1','Outlet NPS 2','Class 150','Source facts only']);
  await search('PADDLE BLANK',110);
  await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Blnu2Blank"]'));
  await search('PADDLE SPACER',110);
@@ -314,6 +316,7 @@ try{
  }
  await context.close();
  await runSymbolMatrix(browser,origin,out);
+ await runR05bBrowser(browser,origin,out);
  assert.deepEqual(failedRequests, [], 'Unexpected artifact requests: '+failedRequests.join(', '));
 }finally{
  await writeFile(path.join(out,'layout-results.json'),JSON.stringify(results,null,2));
