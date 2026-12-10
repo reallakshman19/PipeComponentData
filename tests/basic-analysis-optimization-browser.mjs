@@ -14,6 +14,22 @@ test('Chromium: basic navigation, advanced re-enable and hidden restored project
   await cdp('Page.navigate',{url});await until(selector('[data-module="2D Bundle Calc"]'),'basic toolbar');
   assert.equal(await evaluate(selector('[data-module="3D Stress & Network"]')),false);
   await click('[data-module="2D Bundle Calc"]');await until(selector('[data-bundle-nav="simp"]'),'Bundle');assert.equal(await evaluate(selector('[data-bundle-nav="project"]')),false);await click('[data-bundle-nav="simp"]');await until(selector('[data-simp-field="staticAnalysisMethod"]'),'simplified method');assert.equal(await evaluate(selector('[data-bundle-shared-review]')),false);
+  // Exercise the actual basic workspace controls. Invalid optional case input
+  // must not replace the nominal result; navigation preserves authored text.
+  await until(selector('[data-simp-code-spec]'),'simplified code editor');
+  await until(selector('[data-simp-seg-field="bodyCogFraction"]'),'rigid COG input');
+  assert.equal(await evaluate('Array.from(document.querySelector(\'[data-simp-seg-field="componentType"]\').options).some(o=>o.value==="RIGID")'),true);
+  await change('[data-simp-code-spec]','{');await until('document.body.innerText.includes("NOT_ASSESSED")','simplified malformed case warning');
+  await click('[data-bundle-nav="loop"]');await until(selector('[data-loop-code-spec]'),'loop code editor');
+  await change('[data-loop-code-spec]','{');await until('document.body.innerText.includes("NOT_ASSESSED")','loop malformed case warning');
+  await click('[data-bundle-nav="rack"]');await until(selector('[data-rack-code-spec]'),'bundle line code editor');
+  const lineSpec=await evaluate('document.querySelector("[data-rack-code-spec]").getAttribute("data-rack-code-spec")');
+  const lineSelector='[data-rack-code-spec="'+lineSpec+'"]';
+  await change(lineSelector,'{');await until('document.body.innerText.includes("NOT_ASSESSED")','bundle malformed case warning');
+  await click('[data-bundle-nav="simp"]');await until('document.querySelector("[data-simp-code-spec]")?.value==="{"','simplified authored text retained');
+  await change('[data-simp-code-spec]','');
+  await click('[data-bundle-nav="loop"]');await until('document.querySelector("[data-loop-code-spec]")?.value==="{"','loop authored text retained');await change('[data-loop-code-spec]','');
+  await click('[data-bundle-nav="rack"]');await until('document.querySelector('+JSON.stringify(lineSelector)+')?.value==="{"','bundle authored text retained');await change(lineSelector,'');
   await click('[data-module="Section Designer"]');await until(selector('[data-sd-center-tab="section"]'),'section');assert.equal(await evaluate(selector('[data-sd-center-tab="structural3d"]')),false);assert.equal(await evaluate(selector('[data-sd-open-network]')),false);await click('[data-sd-center-tab="loopPlan"]');
   await click('[data-module="Settings"]');await until(selector('[data-setting-field="showAdvanced3d"]'),'settings');await change('[data-setting-field="showAdvanced3d"]','true');await until(selector('[data-module="3D Stress & Network"]'),'advanced visible');await click('[data-module="3D Stress & Network"]');await until(selector('#n3d-source'),'network');await change('#n3d-source','orthogonal3d');await until('document.querySelector("#n3d-source")?.value==="orthogonal3d"','sample selected');
   // Change the real persisted preference without changing the last active module, then reload.
