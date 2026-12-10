@@ -14,6 +14,8 @@ import { addSourceBoundDimensions } from './sourceBoundDimensions.js';
 import { addButterflyWaferDimensions } from './butterflyWaferDimensions.js';
 import { addBwBallLengthDimensions } from './bwBallLengthDimensions.js';
 import { addPaddleReferenceDimensions } from './paddleReferenceDimensions.js';
+import { addSwageReferenceDimensions } from './swageReferenceDimensions.js';
+import { addNippleReferencePanel } from './nippleReferencePanel.js';
 import { renderPsvSourceSheet, renderSupportSourceSheet } from './psvSourceSheet.js';
 import { attachSelectedDrawingIdentity } from './selectedDrawingIdentity.js';
 const mountOwners = new WeakMap();
@@ -62,6 +64,8 @@ export async function mountDxfSymbolSvg(row, container) {
       addButterflyWaferDimensions(svgNode,row,result.sourceCode,slotPopulation);
       addBwBallLengthDimensions(svgNode,row,result.sourceCode,slotPopulation);
       addPaddleReferenceDimensions(svgNode,row,result.sourceCode,slotPopulation);
+      addSwageReferenceDimensions(svgNode,row,result.sourceCode,slotPopulation);
+      addNippleReferencePanel(svgNode,row,result.sourceCode);
       if (!svgNode.hasAttribute('data-original-dxf')) tightenViewBox(svgNode);
     }
     if (!current()) return superseded();
