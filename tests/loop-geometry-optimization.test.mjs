@@ -120,9 +120,16 @@ test('EMP V3 named case matrix/recovery sharing preserves full result data and i
  assert.deepEqual(normalize(actual),normalize(cold));
  const a=actual.results.cases.A,b=actual.results.cases.B,c=actual.results.cases.C,d=actual.results.cases.D;
  assert.ok(b.frame.results.executionProfile.memberMatrixHits>0);assert.ok(b.frame.results.executionProfile.memberRecoveryHits>0);
- assert.equal(c.frame.results.solverStatistics.caseFactorReuse.matrixReused,false);assert.equal(c.frame.results.executionProfile.memberRecoveryHits,0);
+ assert.equal(c.frame.results.solverStatistics.caseFactorReuse.matrixReused,false);
+ // Changed E must invalidate stiffness, but unchanged achieved recovery inputs (e.g. unloaded members) can still reuse.
+ near(c.frame.results.nodeResults[tips[0]].displacement[2],a.frame.results.nodeResults[tips[0]].displacement[2]/.9);
+ assert.equal(d.frame.results.executionProfile.memberRecoveryHits,0);
  assert.notEqual(d.frame.results.elementResults.M0.pressure.internalMPa,c.frame.results.elementResults.M0.pressure.internalMPa);
- assert.equal(a.frame.results.componentMesh,b.frame.results.componentMesh);assert.ok(Object.isFrozen(a.frame.results.componentMesh));
+ assert.ok(sameCaseData(a.frame.results.componentMesh,b.frame.results.componentMesh));assert.ok(Object.isFrozen(a.frame.results.componentMesh));
+ assert.ok(Object.keys(a.frame.results.componentMesh).some(k=>a.frame.results.componentMesh[k]===b.frame.results.componentMesh[k]),'actual source mesh records shared');
  assert.ok(!Object.isFrozen(geometry.segments[0]));assert.ok(actual.results.ranges.R.members);
  const n=a.frame.results.nodeResults[tips[0]],m=b.frame.results.nodeResults[tips[0]];near(m.displacement[2],-2*n.displacement[2]);
+ const single=solveCommonCases({geometry,baseSettings:settings,cases:[cases[0]]}).results.cases.A;
+ assert.equal(single.frame.results.executionProfile.memberRecoveryHits,0);assert.equal(Object.isFrozen(single.frame.results.componentMesh),false);
+ assert.deepEqual(JSON.parse(JSON.stringify(single.frame.results.elementResults)),JSON.parse(JSON.stringify(a.frame.results.elementResults)));
 });
