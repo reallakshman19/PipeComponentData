@@ -1,7 +1,7 @@
 // Advisory engineering review of the selected row; source values remain immutable.
 // Stored-field coverage is not a complete required-property specification.
 import {componentPropertyFacts} from '../componentSpecFacts.js';
-import {activeFaceToFaceFact,primaryWeightFact} from '../dimensionDisplay.js';
+import {activeFaceToFaceFact,primaryWeightFact,factFromPaths} from '../dimensionDisplay.js';
 const positive=f=>f?.available&&typeof f.rawValue==='number'&&Number.isFinite(f.rawValue)&&f.rawValue>0;
 export function reviewEngineeringData(row={}){
  const facts=componentPropertyFacts(row);
@@ -20,7 +20,14 @@ export function reviewEngineeringData(row={}){
  }
  if(family==='VALVE'&&row.valveType!=='PRESSURE_SAFETY'&&row.endType){
   const length=activeFaceToFaceFact(row);
-  if(!positive(length))findings.push({code:'ACTIVE_LENGTH_UNAVAILABLE',path:length?.path??null,detail:'Positive selected-construction length not established'});
+  // Ball valve tables explicitly retain long and short source patterns; the
+  // selected connection is not itself a pattern selection.
+  const end=String(row.endType).toUpperCase(),facing=String(row.facing??'').toUpperCase();
+  const shortKey=end==='BUTTWELD'||end==='BW'?'shortPatternBwMm':end==='FLANGED'&&facing==='RF'?'shortPatternRfMm':end==='FLANGED'&&facing==='RTJ'?'shortPatternRtjMm':null;
+  const short=shortKey?factFromPaths(row,['dimensions.'+shortKey,shortKey]):null;
+  if(row.valveType==='BALL'&&shortKey&&(positive(length)||positive(short))){
+   findings.push({code:'PATTERN_UNSELECTED',path:positive(length)?length.path:short.path,detail:'Long/short construction not selected; '+(positive(length)?'long source value available':'long source value unavailable')+'; '+(positive(short)?'short source value available':'short source value unavailable')});
+  }else if(!positive(length))findings.push({code:'ACTIVE_LENGTH_UNAVAILABLE',path:length?.path??null,detail:'Positive selected-construction length not established'});
   // Weight is advisory: no borrowing a different construction's mass.
   const mass=primaryWeightFact(row);
   if(!positive(mass))findings.push({code:'ACTIVE_MASS_UNAVAILABLE',path:mass?.path??null,detail:'Positive selected-construction mass not established'});
