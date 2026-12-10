@@ -1,0 +1,12 @@
+// Corrective navigation always opens current authoritative owner, not candidate geometry.
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const button=(line,id,type,caseId,label)=>'<button type="button" data-impact-open="'+esc(type)+'" data-impact-line="'+esc(line)+'" data-impact-id="'+esc(id)+'" data-impact-case="'+esc(caseId)+'">'+esc(label)+'</button>';
+export function renderImpactActions(records){
+ return '<details open><summary>Affected physical identities and corrective actions</summary>'+records.map(r=>'<h5>'+esc(r.lineId)+'</h5>'+r.nodes.map(id=>'<p>Node '+esc(id)+' '+button(r.lineId,id,'node','BASE','Inspect current owner restraint / coordinates')+'</p>').join('')+r.members.map(m=>'<p>'+esc(m.id+' ('+m.family+')')+(m.arcLost?' — curved geometry needs redefinition':'')+(m.beforeOwner&&m.beforeOwner!==m.afterOwner?' — source mass/catalog needs review':'')+' '+button(r.lineId,m.id,'member','BASE','Inspect current owner member')+'</p>').join('')+r.references.map(x=>'<p>'+esc(x.caseId+' / '+x.id+' / '+x.field+' / '+(x.before&&x.after?'retained':x.before?'prior only':'new'))+' '+button(r.lineId,x.id,x.type,x.caseId,'Inspect current owner case')+'</p>').join('')).join('')+'<p>Current owner is unchanged until explicit application. Review and edit the actual source, then rerun the study. Candidate references are not silently remapped.</p></details>';
+}
+export function impactTarget(project,lineId,id,type,caseId){
+ const line=project.lines?.find(l=>l.id===lineId),g=line?.physicalRoute?.geometry;
+ if(!g||!['node','member'].includes(type)||!['BASE',...(project.globalSettings?.rackCases??[]).map(c=>c.id)].includes(caseId))return null;
+ if(!(type==='node'?g.nodes:g.segments).some(x=>x.id===id))return null;
+ return {lineId,id,type,caseId,tab:type==='node'?'Supports':'Properties'};
+}

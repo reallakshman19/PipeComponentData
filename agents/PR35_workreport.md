@@ -8,9 +8,9 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | D11-D13 source-impact integration successor, parent 2683323879b4795a906806af62d4ab7ccde02cc4 (exact commit recorded by PR) |
+| Current HEAD | D14-D16 successor, parent 065d0b19c2b021640a1e91526da52d61915a0c16 (exact commit recorded by PR) |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | D11-D13 physical impact, industrial interaction and decision exports |
+| Current stage | D14-D16 coordinated nesting, corrective owner navigation and delivery |
 | Last completed stage | D05-D07 exact fc43f59: 814/814 engineering and five workflows; two non-gating archive timeouts |
 | Engineering status | 180/180 prior industrial, 2/2 archives, sharing measured 54.62% lower peak at 1000x30; 3 adapter regressions corrected, reverify |
 | Validation status | All five workflows green on Stage38; actual Stage37 100k/300k complete v1 byte/SHA parity |
@@ -342,3 +342,7 @@ D08-D10 integration: physical source/node selector with search and explicit prof
 Prior ea05f8e 820/820 native, all five workflows; actual heterogeneous 2/5/10 solved, 17 frames, 56 clearance pairs all EXCEEDS. Two repeated raw Windows archive timeouts. IMP-054 affected actual node/member/arc/owner and resolved case reference audit, no inferred reassociation. IMP-055 lazy combination generation and latest actual candidate summary in progress. ISS-050 export uses displayed record snapshot, attached anchor; ISS-051 cooperative expanded JSON Blob and prepared download link, cancel. Archive hypotheses not yet proven by browser. IMP-056 all-candidate comparison CSV/JSON source revision, plan, units and signed deltas; decision JSON and actual recorded assessment basis. Five falsifiers authored; native/Windows pending. No merge. SELF_REVIEW.
 
 D11 integration: inspect resolved case references before and after the canonical edit, distinguish retained/prior-only/new references, do not silently lose source ownership. Three existing industrial topology families process/rack/closed loop exercised by new native test; exact execution pending. Prepared archive URL released when panel detaches. No independent certification claim.
+
+
+## D14-D16 production batch
+Prior 065d0b1 826/826 native, all five workflows; actual 10k Windows compact/reopen/full JSON delivered 144887680/325395140 bytes, 161386ms, signed root -1000N. Remaining support-extrema download timeout and historic baseline-only import diagnostics. IMP-057 explicit clearance-margin nested U alternatives from actual baseline and section envelope, same direction/tier groups, original dimensions lower bounds, actual routes preserved; native solver judges all cases. IMP-058 physical impact corrective controls navigate exact current owner member/node/case, no candidate auto-apply or reassociation. IMP-059 exact sorted skyline for one/two objectives with ties, generic multiobjective unchanged. ISS-050 direct trusted support-extrema anchor with real CSV Blob and detach cleanup; browser proof pending. Five falsifiers authored; 2/5/10 actual study, 3 margins, exact Pareto workloads and native constraint/progress. No merge. SELF_REVIEW.

@@ -1,3 +1,4 @@
+import {impactTarget} from '../bundle/physicalImpactActions.js';
 import {bindDecisionExports} from './designDecision.js';
 import {selectBundleLinkedSource} from '../bundle/bundleSourceSelection.js';
 import {switchRouteSource} from '../network3d/geometryEditor.js';
@@ -24,6 +25,7 @@ export function navigateDesignSource(state,actions,target,lineId,caseId){
 export function bindDesignNavigation(host,state,actions){
  host.querySelectorAll('[data-design-navigation]').forEach(root=>root.querySelectorAll('[data-design-go]').forEach(el=>el.addEventListener('click',()=>{if(!navigateDesignSource(state,actions,el.dataset.designGo,root.querySelector('[data-design-line]').value,root.querySelector('[data-design-case]').value))root.querySelector('[data-design-nav-status]').textContent='Select an available source line first.';})));
  bindDesignProposals(host,state,actions);bindDecisionExports(host);
+ host.querySelectorAll('[data-impact-open]').forEach(el=>el.addEventListener('click',()=>{const {impactLine,impactId,impactOpen,impactCase}=el.dataset,t=impactTarget(state.sectionDesigner,impactLine,impactId,impactOpen,impactCase);if(!t){el.textContent='Current source reference unavailable';return;}if(!advancedVisible(state.settings)){navigateDesignSource(state,actions,'section',t.lineId,t.caseId);return;}if(navigateDesignSource(state,actions,'network',t.lineId,t.caseId)){const v=workstationView(state),tree=t.type==='node'?'treeNodes':'treeMembers';v.queries[tree]=t.id;v.pages[tree]=0;actions.updateNetwork3d?.({[t.type==='node'?'selectedBoundaryNodeId':'selectedComponentId']:t.id,displayCaseId:t.caseId,flexibilityTab:t.tab},true);}}));
  host.querySelectorAll('[data-decision-focus]').forEach(el=>el.addEventListener('click',()=>{
   const {decisionFocus:kind,decisionId:id,decisionLine:lineId,decisionCase:caseId}=el.dataset;
   if(kind.startsWith('loop-')){const t=host.querySelector(kind==='loop-member'?'[data-loop-field="h"]':'[data-loop-field="guideLeft"]');t?.scrollIntoView({block:'center'});t?.focus();return;}

@@ -4,6 +4,7 @@ import {lineAlternatives,individualPatches,rackLinePatches} from './rackLineAlte
 import {designTradeoffs,objectiveAxes} from '../common/designTradeoffs.js';
 import {parsePhysicalProfiles,applyPhysicalDesign,physicalDesignWarnings} from './physicalDesignVariants.js';
 import {physicalDesignImpact,impactWarnings} from './physicalDesignImpact.js';
+import {nestingMargins,buildNestingProfiles} from './rackNestingProfiles.js';
 import {rackDecision} from '../common/designDecision.js';
 const finite=Number.isFinite;
 export const rackObjectives={force:'Minimize mapped support force',stress:'Minimize nominal member stress',clearance:'Maximize sampled clearance',movement:'Minimize shared translation',width:'Minimize schematic envelope'};
@@ -19,8 +20,8 @@ export function prepareRackStudy(project,config={}){
  const limits={force:limit(config.maxForce,'Maximum force'),stress:limit(config.maxStress,'Maximum stress'),clearance:limit(config.minClearance,'Minimum clearance'),movement:limit(config.maxMovement,'Maximum movement'),width:limit(config.maxWidth,'Maximum width')};
  const individual=lineAlternatives(project,config.individual??{},config.lineMode??'profiles');
  const physicalProfiles=parsePhysicalProfiles(project,config.physicalProfiles);
- const count=heights.length*widths.length*scales.length*individual.count*physicalProfiles.length;if(!Number.isSafeInteger(count)||count<1)throw Error('No enumerable candidates.');
- return {lineIds,heights,widths,scales,individual,physicalProfiles,objective,axes:objectiveAxes(config,rackObjectives,objective),limits,count};
+ const nestMargins=nestingMargins(config.nestingMargins);const count=heights.length*widths.length*scales.length*individual.count*physicalProfiles.length+nestMargins.length;if(!Number.isSafeInteger(count)||count<1)throw Error('No enumerable candidates.');
+ return {lineIds,heights,widths,scales,individual,physicalProfiles,nestMargins,objective,axes:objectiveAxes(config,rackObjectives,objective),limits,count};
 }
 export function rackCandidate(project,patch){
  const changes=rackLinePatches(patch);
@@ -40,6 +41,7 @@ export function evaluateRackCandidate(project,assets,entry,plan){
  // The schematic kernel may retain an earlier legal geometry after an invalid override.
  // Do not rank that fallback as if the requested dimensions were actually realized.
  const changes=rackLinePatches(entry.patch);
+ if(entry.patch.nestingNotes?.length)unknown.push(...entry.patch.nestingNotes);
  const physicalIssues=physicalDesignWarnings(candidate,entry.patch.physicalEdits);if(physicalIssues.length)violations.push(...physicalIssues);
  const impact=physicalDesignImpact(project,candidate,entry.patch.physicalEdits,assets);
  if(impact.some(r=>r.nodes.length||r.members.length))unknown.push('Edited physical route: review affected engineering identities and case references',...impactWarnings(impact));
@@ -67,8 +69,10 @@ export function evaluateRackCandidate(project,assets,entry,plan){
 export function solveRackStudy(project,assets,plan,progress){
  const rows=[],baseline=evaluateRackCandidate(project,assets,{id:'BASE',patch:{lineIds:[],height:null,width:null,scale:null}},plan);let i=0;
  for(const height of plan.heights)for(const width of plan.widths)for(const scale of plan.scales)for(const individual of individualPatches(plan.individual))for(const physical of plan.physicalProfiles??[{id:'Keep physical routes',edits:[]}]){rows.push(evaluateRackCandidate(project,assets,{id:'R'+(++i),patch:{lineIds:plan.lineIds,height,width,scale,individual,physicalProfile:physical.id,physicalEdits:physical.edits}},plan));progress?.({done:rows.length,total:plan.count},rows.at(-1));}
+ for(const profile of buildNestingProfiles(project,assets,plan.nestMargins??[],plan.limits.clearance)){rows.push(evaluateRackCandidate(project,assets,{id:'R'+(++i),patch:{lineIds:[],height:null,width:null,scale:null,individual:profile.individual,nestingProfile:profile.id,nestingNotes:profile.notes}},plan));progress?.({done:rows.length,total:plan.count},rows.at(-1));}
  const rank={WITHIN_SCREEN:0,UNASSESSED:1,EXCEEDS:2,INVALID:3},score=r=>finite(r.metrics[plan.objective])?(plan.objective==='clearance'?-1:1)*r.metrics[plan.objective]:Infinity;
  rows.sort((a,b)=>rank[a.status]-rank[b.status]||score(a)-score(b)||Number(a.id.slice(1))-Number(b.id.slice(1)));
+ const search={within:rows.filter(r=>r.status==='WITHIN_SCREEN').length,unassessed:rows.filter(r=>r.status==='UNASSESSED').length,exceeds:rows.filter(r=>r.status==='EXCEEDS').length,invalid:rows.filter(r=>r.status==='INVALID').length,nested:rows.filter(r=>r.patch.nestingProfile).length};
  const tradeoffs=designTradeoffs(rows,baseline,plan.axes??[plan.objective],['clearance']);
- return {rows,baseline,tradeoffs,objective:plan.objective,recommendedId:rows.find(r=>r.status==='WITHIN_SCREEN')?.id??null};
+ return {rows,baseline,tradeoffs,search,objective:plan.objective,recommendedId:rows.find(r=>r.status==='WITHIN_SCREEN')?.id??null};
 }
