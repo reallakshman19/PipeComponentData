@@ -8,7 +8,7 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | D20-D22 successor, parent 6b85ed79ea0bc902a5c9f8b93656e519d3706543 (exact commit recorded by PR) |
+| Current HEAD | D20-D22 integration successor, parent 4174f8dfc9600bc05825f42a1023f74c29094355 (exact commit recorded by PR) |
 | PR status | OPEN / DRAFT, unmerged |
 | Current stage | D20-D22 direct owner controls, delivery diagnostics and bounded transverse search |
 | Last completed stage | D05-D07 exact fc43f59: 814/814 engineering and five workflows; two non-gating archive timeouts |
@@ -358,3 +358,5 @@ Prior ef0352f5 831/831 native, 9 nesting candidates within entered screening lim
 
 ## D20-D22
 Prior ef0352f5 Windows 10k archive PASS 142599ms, 144887680/325395140 bytes, signed root -1000N. Support-extrema CSV still download-event timeout at static-route-roundtrip:74; URL now retained 30s after detachment, exact Blob byte witness before click. This is a hypothesis, not confirmed RCA. D17-D19 foundation pending at implementation. D20 direct owner per-bay center and transverse field wired to selected schematic line reducer, blank removes override. D22 native governing pair same-tier ordered spreading with explicit signed absolute per-line bounds, unlisted fixed, preserve pipe order, existing dimensions and imported routes; exact native realization and constraints, proposal/undo. 2/5/10 three-case native test authored, five falsifier groups. D21 four journeys still require actual browser execution. No merge. SELF_REVIEW.
+
+D20 predecessor 6b85ed79 exact foundation 836/836, three adaptive sizes improved -83.82/-114.3/-114.3 to 101.00965mm, subsequent steps skipped as target met; three bay profiles realized requested centers but all EXCEEDS. The original HOT/COLD test used unsupported tOperateOverrideF; coverage alone is not distinct physical thermal proof. Corrected test fixtures use native caseThermalFactor 1,1.5,-0.5, new signed axial reaction witness required. D21 four actual proposal-to-owner journeys authored on existing advanced industrial fixture; two basic viewport owner field edit/reload/clear paths added. D22 branch ref lease API failed UNKNOWN; verified unchanged exact head then non-force fast-forward succeeded. No forced update. Exact new results pending.

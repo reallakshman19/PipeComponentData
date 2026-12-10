@@ -244,7 +244,7 @@ import {parseBayProfiles,applyBayCenters,bayCenterViolations} from '../pipetools
 import {adaptiveSteps,adaptiveRackPatch} from '../pipetools/js/bundle/rackAdaptiveDesign.js';
 import {buildRackProjectGeometry} from '../src/engine/rack/rackProject.js';
 function d17Schematic(n){
- const p=rackFixtureD02();p.globalSettings={...p.globalSettings,anchorDistanceFt:100,defaultSpacingFt:3,allowableStressPsi:30000,tInstall:70,methodology:'GUIDED_CANTILEVER',bays:[{id:'B1',spanFt:100,supportStationsFt:[10,90]}],rackCases:[{id:'HOT',category:'OPERATING',settings:{thermalEnabled:true,tOperateOverrideF:300}},{id:'COLD',category:'OPERATING',settings:{thermalEnabled:true,tOperateOverrideF:40}}]};
+ const p=rackFixtureD02();p.globalSettings={...p.globalSettings,anchorDistanceFt:100,defaultSpacingFt:3,allowableStressPsi:30000,tInstall:70,methodology:'GUIDED_CANTILEVER',bays:[{id:'B1',spanFt:100,supportStationsFt:[10,90]}],frameSettings:{...p.globalSettings.frameSettings,thermalEnabled:true,caseThermalFactor:1},rackCases:[{id:'HOT',category:'OPERATING',settings:{thermalEnabled:true,caseThermalFactor:1.5}},{id:'COLD',category:'OPERATING',settings:{thermalEnabled:true,caseThermalFactor:-.5}}]};
  p.structuralSettings={...p.structuralSettings,numTiers:1,tierElevations_mm:{1:4600},tierDiff_mm:3000,spacingMethod:'standard',rackSpacingMargin:75,futureSpacePct:0,beamWidth_mm:300,gussetGap_mm:100};
  p.lines=Array.from({length:n},(_,i)=>({id:'H'+i,sizeNps:4,schedule:'40',odMm:114.3,wallMm:6.02,material:'Carbon Steel',tOperate:200+i*10,tInstall:70,modulusPsi:28e6,expansionInPer100ft:.5+i*.03,allowableStressPsi:30000,tier:1,hasFlange:false,insulationThk:0,service:'Process-Gas',loopDir:'North',loopOverrides:{H_ft:10+i*.25,W_ft:9+i*.2,guideLeftFt:5+i*.1,guideRightFt:6}}));return p;
 }
@@ -261,3 +261,13 @@ test('D22 C2 native bounded transverse feedback increases clearance in 2/5/10 st
 test('D22 C3 fixed lines, impossible bounds and preserved order',()=>{const rows=[{id:'A',x_mm:0},{id:'B',x_mm:200},{id:'C',x_mm:400}];assert.equal(spreadWithinBounds(rows,50,{}),null);assert.deepEqual(spreadWithinBounds(rows,50,{A:{lo:-100,hi:0},C:{lo:400,hi:500}}),{A:-50,B:200,C:450});const p=d17Schematic(2);assert.throws(()=>spacingBounds(p,'H0,10,-10'));assert.throws(()=>spacingBounds(rackFixtureD02(),'L1,-100,100'));});
 test('D22 G1 transverse undo preserves later same-line edits and exact source',()=>{const p=d17Schematic(2),patch={lineIds:[],height:null,width:null,scale:null,spacingPositions:{H0:-400,H1:400}},q=rackCandidate(p,patch),u=rackUndoRecord(p,q,patch),later={...q,lines:q.lines.map(l=>l.id==='H0'?{...l,spacing_override:-500,tOperate:400}:l)},out=undoRackFields(later,u);assert.equal(out.remaining.length,1);assert.equal(out.project.lines[0].spacing_override,-500);assert.equal(out.project.lines[0].tOperate,400);assert.deepEqual(out.project.lines[1],p.lines[1]);});
 test('D22 G2 actual imported route is not shifted by transverse feedback',()=>{const p=rackFixtureD02(),seed={id:'X',patch:{lineIds:[],height:null,width:null,scale:null},decision:{clearance:{a:p.lines[0].id,b:p.lines[1].id,minimumClearanceMm:-10,caseId:'BASE'}}};assert.ok(spacingPatch(p,{},seed,20,{clearance:75},{},rackCandidate).reason);assert.throws(()=>rackCandidate(p,{lineIds:[],height:null,width:null,scale:null,spacingPositions:{L1:100}}));});
+
+test('D20 real signed thermal case witnesses use distinct achieved factors',()=>{
+ const p=d17Schematic(2);p.lines=p.lines.map(l=>({...l,loopOverrides:{H_ft:0,W_ft:4}}));
+ const out=solveRackProjectKernel(p,{}).results.caseSet,root='H0-B1-N0',w=Object.fromEntries(['BASE','HOT','COLD'].map(id=>{
+ const r=out.cases[id].frames.H0.results;return [id,{factor:r.caseThermalFactor,rootFx:r.nodeResults[root].reaction[0]}];
+ }));
+ assert.ok(w.HOT.factor===1.5&&w.COLD.factor===-.5&&w.BASE.factor===1);
+ assert.ok(Math.abs(w.HOT.rootFx-w.COLD.rootFx)>1);assert.ok(w.HOT.rootFx*w.COLD.rootFx<0);
+ console.log('D20_THERMAL_SIGNED '+JSON.stringify(w));
+});

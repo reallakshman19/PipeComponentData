@@ -42,6 +42,20 @@ try{
  await controls.locator('[data-rack-case-add]').click();await page.locator('[data-rack-shared-results]').waitFor({state:'detached'});assert.equal(await page.locator('[data-rack-shared-export]').count(),0);assert.equal(await page.locator('[data-rack-owner-controls] [data-rack-case-row]').count(),3);
  await page.locator('[data-module="Section Designer"]').click();await page.locator('[data-sd-open-network]').click();try{await page.locator('[data-network-rack-panel]').waitFor({state:'visible'});}catch(e){console.error('E7_R3_HANDOFF_FAILURE',JSON.stringify(await page.evaluate(()=>({source:document.querySelector('#n3d-source')?.value??null,solver:document.querySelector('#n3d-solver')?.value??null,rackMode:document.querySelector('#n3d-rack-input-mode')?.value??null,selectedTabs:[...document.querySelectorAll('[data-flex-tab]')].map(x=>({id:x.dataset.flexTab,pressed:x.getAttribute('aria-pressed'),selected:x.getAttribute('aria-selected'),classes:x.className})),panelCount:document.querySelectorAll('[data-network-rack-panel]').length,bodyText:document.body.innerText.slice(0,6000)}))),JSON.stringify(errors));throw e;}assert.equal(await page.locator('[data-rack-owner-controls] [data-rack-case-row]').count(),3);
  assert.deepEqual(errors,[]);console.log('E7_R3_BROWSER PASS 15 groups; physical/reference view parity; worker parity; clear and source invalidation');
+ // Generate an actual source-node proposal via the rack study, then use the shared owner command.
+ await page.locator('[data-module="2D Bundle Calc"]').click();await page.locator('[data-bundle-nav="rack"]').click();
+ if(!await page.locator('[data-rack-study]').count())await page.locator('[data-bundle-whole-rack]').click();
+ const profile=await page.evaluate(async()=>{const {fixture}=await import('/tests/e7-rack-fixture.mjs'),l=fixture().lines[0],n=l.physicalRoute.geometry.nodes[1];return ['ALT',l.id,n.id,'',n.y+5,'','',''].join(',');});
+ const profileInput=page.locator('[data-rack-study-field="physicalProfiles"]');await profileInput.evaluate(el=>el.closest('details').open=true);await profileInput.fill(profile);
+ await page.locator('[data-rack-study-run]').click();await page.locator('[data-rack-study-preview="R2"]').waitFor({state:'visible',timeout:60000});await page.locator('[data-rack-study-preview="R2"]').click();await page.locator('[data-rack-study-save="R2"]').click();
+ const registry=page.locator('[data-design-proposals]'),ownerProof=[];
+ const openDetails=async loc=>{await loc.waitFor({state:'attached'});await loc.evaluate(el=>{for(let p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;});};
+ const openOwner=async from=>{await openDetails(registry);const button=registry.locator('[data-proposal-open]').last();const proposalId=await button.getAttribute('data-proposal-open');assert.ok(proposalId);await button.click();await page.locator('[data-sd-center-tab="section"]').waitFor({state:'visible'});assert.equal(await page.locator('[data-design-navigation] [data-design-line]').inputValue(),'L1');ownerProof.push({from,proposalId,owner:'Section Designer',line:'L1'});};
+ await openOwner('Whole rack');
+ await page.locator('[data-module="2D Bundle Calc"]').click();await page.locator('[data-bundle-nav="loop"]').click();await openOwner('Loop');
+ const nav=page.locator('[data-design-navigation]');await openDetails(nav);await nav.locator('[data-design-line]').selectOption('L1');await nav.locator('[data-design-go="bundle"]').click();await page.locator('[data-scr-field="rackLineId"]').waitFor({state:'attached'});await openOwner('Linked Bundle');
+ await openDetails(nav);await nav.locator('[data-design-go="network"]').click();await page.locator('[data-flex-tab="Results"]').waitFor({state:'visible'});await page.locator('[data-flex-tab="Results"]').click();await openOwner('Network');
+ assert.equal(new Set(ownerProof.map(x=>x.proposalId)).size,1);console.log('D21_PROPOSAL_OWNER '+JSON.stringify(ownerProof));
  // Shared rack coupling is accessible in the basic Bundle workspace even with
  // advanced 3D hidden. Author real owner inputs, then inspect native export.
  await page.locator('[data-module="Settings"]').click();

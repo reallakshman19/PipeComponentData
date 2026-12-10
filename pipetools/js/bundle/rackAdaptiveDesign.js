@@ -6,7 +6,7 @@ export function adaptiveSteps(raw){
 }
 export function chooseAdaptiveSeed(rows,limit){
  const valid=rows.filter(r=>r.status!=='INVALID'&&Number.isFinite(r.metrics?.clearance)&&r.decision?.clearance);
- // Prefer complete feasible results; otherwise maximize actual measured clearance.
+ // Choose the best observed clearance; recommendation still needs all entered constraints.
  return valid.reduce((best,r)=>!best||r.metrics.clearance>best.metrics.clearance? r:best,null);
 }
 export function adaptiveRackPatch(project,assets,seed,step,limits,bounds,apply){
