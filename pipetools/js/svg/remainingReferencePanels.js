@@ -1,6 +1,6 @@
 // Values remain source facts. The source sheets do not resolve the geometric
 // endpoints/roles, so never create dimension arrows or infer a construction.
-import {factFromPaths} from '../dimensionDisplay.js';
+import {makePropertyFact} from '../engineeringProperty.js';
 import {appendReferenceFactPanel} from './nippleReferencePanel.js';
 import {projectReducerMatrixRow} from '../../../src/db/reducerMatrixDimensions.js';
 const specs={
@@ -15,7 +15,7 @@ export function remainingReferenceFacts(row,code){
   if(row.source!=='docs/Pipedata/Database/Ftbw/Reducers80.csv')return [];
   row=projectReducerMatrixRow(row);
  }
- return s.fields.map(([label,path])=>({label,path,fact:factFromPaths(row,[path],{label})}));
+ return s.fields.map(([label,path])=>({label,path,fact:makePropertyFact(row,path,{label})}));
 }
 export function addRemainingReferencePanel(svg,row,code){
  const facts=remainingReferenceFacts(row,code);
