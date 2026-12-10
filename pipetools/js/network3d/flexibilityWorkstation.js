@@ -1,3 +1,5 @@
+import {frameDecision,renderDesignDecision} from '../common/designDecision.js';
+import {renderDesignNavigation,bindDesignNavigation} from '../common/designNavigation.js';
 import {jsonChunks,resultBlob} from './resultSerialization.js';
 import {engineeringOutput,renderEngineeringOutput,bindEngineeringOutput} from './engineeringOutput.js';
 import {rackNetworkPanel} from './rackNetworkPanel.js';
@@ -65,7 +67,7 @@ export function renderFlexibilityWorkstation(state,actions,target,input,runStati
  (!editable?'<p class="muted">Linked source is read-only here. Edit in Section Designer, choose local overrides or edit a copy.</p>':'')+
  (tab==='Model'?'<div data-flex-project>'+project+importSource+(n3.sourceMode==='editableRoute'?renderRouteEditor(n3,view):'')+'</div>':'')+
  '<div data-flex-inputs>'+sourceInputs+'</div></aside></div>'+
- (tab==='Results'?'<section class="flex-results"><div class="segment-row"><label>Result case '+select('data-flex-case',caseIds,caseId)+'</label> <button data-flex-export '+(!frame?.results?.nodeResults?'disabled':'')+'>Export signed result JSON</button></div>'+resultTables(frame,geom,n3,run.result?.results?.ranges,view)+(caseIds.length?renderStaticLoads(n3,geom,frames):'')+'<button type="button" data-flex-record-toggle '+(!frame?.results?.nodeResults?'disabled':'')+'>'+(recordOpen?'Hide':'Show')+' engineering record / archive</button>'+(record?renderEngineeringOutput(record):'')+rackPanel.html+'</section>':'')+
+ (tab==='Results'?'<section class="flex-results"><div class="segment-row"><label>Result case '+select('data-flex-case',caseIds,caseId)+'</label> <button data-flex-export '+(!frame?.results?.nodeResults?'disabled':'')+'>Export signed result JSON</button></div>'+(frame?renderDesignDecision(frameDecision(frames)):'')+resultTables(frame,geom,n3,run.result?.results?.ranges,view)+(caseIds.length?renderStaticLoads(n3,geom,frames):'')+'<button type="button" data-flex-record-toggle '+(!frame?.results?.nodeResults?'disabled':'')+'>'+(recordOpen?'Hide':'Show')+' engineering record / archive</button>'+(record?renderEngineeringOutput(record):'')+rackPanel.html+renderDesignNavigation(state,resolved.sourceLineId,caseId??'BASE')+'</section>':'')+
  (warnings.length?'<details class="bundle-card" data-flex-disclosure="warnings"><summary>Engineering warnings ('+warnings.length+')</summary><ul>'+warningPage.rows.join('')+'</ul>'+warningPage.controls+'</details>':'')+'</div></section>';
  if(reuseRoute)target.querySelector('[data-flex-view]').replaceWith(oldRoute);
  target.querySelectorAll('[data-flex-inputs] [data-n3-section]').forEach(el=>{if(el.tagName==='DETAILS')el.open=true;});
@@ -87,6 +89,7 @@ export function renderFlexibilityWorkstation(state,actions,target,input,runStati
  target.querySelector('[data-flex-record-toggle]')?.addEventListener('click',()=>actions.updateNetwork3d?.({showEngineeringRecord:!recordOpen}));
  if(record)bindEngineeringOutput(target,()=>({details:{workspace:'NETWORK_3D',sourceId:(n3.sourceMode==='editableRoute'?n3.portableProject?.id:undefined)??resolved.sourceLineId,projectRevision:n3.portableProject?.revision,selectedCaseId:caseId,geometry:geom,inputs:{solverId:input.solverId,payload:input.payload,componentRows},result:run.result,warnings},output:record,projectSpec:caseSpec}),actions);
  rackPanel.bind(target);
+ bindDesignNavigation(target,state,actions);
  bindPortableProject(target,{...n3,solverId:'physical-flexibility-cases'},{geometry:resolved.geom,settings,caseSpec,rows:componentRows,refreshCatalog:()=>retryNetworkCatalog(state,true),linked,selectedCaseId:caseId??input.staticCaseId,source:{mode:n3.sourceMode,sourceId:resolved.sourceLineId}},actions);
  target.querySelector('[data-n3-retry-catalog]')?.addEventListener('click',()=>{retryNetworkCatalog(state);actions.rerender?.();});
 }

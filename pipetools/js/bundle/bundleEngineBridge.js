@@ -29,6 +29,7 @@ export function buildLoopSyncFromSectionLine(line = {}, sdState = {}, isSI = tru
   const temperature=v=>Number.isFinite(v)?(isSI?(v-32)*5/9:v):null;
   return {
     linkedLineId: line.id,
+    shape:'U',model:'FRAME_GEOMETRY',
     leftRun:lenConv(line.loopOverrides?.leftRunFt),elbowRadius:line.loopOverrides?.elbowRadiusFt==null?null:line.loopOverrides.elbowRadiusFt*(isSI?304.8:12),guideLeft:lenConv(line.loopOverrides?.guideLeftFt),guideRight:lenConv(line.loopOverrides?.guideRightFt),bendFactorMethod:line.loopOverrides?.bendFactorMethod??'NOMINAL',endRestraint:line.loopOverrides?.endRestraint??'ANCHOR',
     ...(rackLineMethod(gs,line)!=null?{staticAnalysisMethod:rackLineMethod(gs,line)}:{}),
     temp:temperature(tOpF),

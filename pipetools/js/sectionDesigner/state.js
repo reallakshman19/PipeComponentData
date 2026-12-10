@@ -1,3 +1,4 @@
+import {rackCandidate} from '../bundle/rackDesignStudy.js';
 import {rackOwnerMethod} from '../../../src/engine/project/analysisMethod.js';
 import {
   DEFAULT_GLOBAL_SETTINGS,
@@ -145,6 +146,13 @@ export function reduceSectionDesignerState(state, action = {}) {
           tierElevations_mm: { ...(s.structuralSettings.tierElevations_mm || {}), [action.tier]: elev },
         },
       };
+    }
+    case 'APPLY_RACK_DESIGN': {
+      try{const next=rackCandidate(s,action.patch);return {...next,loopResults:null,...appendLog(s,'[DESIGN] Applied coordinated rack study; stiffness remains an explicit assumption.')};}catch(e){return {...s,...appendLog(s,'[DESIGN] '+e.message)};}
+    }
+    case 'UNDO_RACK_DESIGN': {
+      const u=action.undo;if(!u)return s;const overrides=new Map((u.overrides??[]).map(x=>[x.id,x.value]));
+      return {...s,lines:s.lines.map(l=>overrides.has(l.id)&&!l.physicalRoute?{...l,loopOverrides:overrides.get(l.id)}:l),globalSettings:u.couplingChanged?{...s.globalSettings,rackCouplingJson:u.coupling}:s.globalSettings,loopResults:null,...appendLog(s,'[DESIGN] Restored previous rack study inputs.')};
     }
     case 'UPDATE_LOOP_OVERRIDE': {
       const dim = action.dim === 'H_ft' ? 'H_ft' : 'W_ft';

@@ -1,0 +1,51 @@
+import {solveRackProjectKernel} from '../../../src/engine/rack/rackProject.js';
+import {parseRackCoupling} from '../../../src/engine/rack/rackCompatibility.js';
+import {rackDecision} from '../common/designDecision.js';
+const finite=Number.isFinite;
+export const rackObjectives={force:'Minimize mapped support force',stress:'Minimize nominal member stress',clearance:'Maximize sampled clearance',movement:'Minimize shared translation',width:'Minimize schematic envelope'};
+const values=(raw,label,positive=false)=>{const s=String(raw??'').trim();return s?[...new Set(s.split(/[,;\s]+/).filter(Boolean).map(x=>{if(x.toLowerCase()==='keep')return null;const v=Number(x);if(!finite(v)||v<0||positive&&v===0)throw Error(label+': invalid '+x);return v;}))]:[null];};
+const limit=(raw,label)=>{if(raw==null||String(raw).trim()==='')return null;const v=Number(raw);if(!finite(v)||v<0)throw Error(label+' must be nonnegative.');return v;};
+export function prepareRackStudy(project,config={}){
+ const lineIds=[...new Set(config.lineIds??[])],lines=project.lines??[];
+ if(lineIds.some(id=>!lines.some(l=>l.id===id&&!l.physicalRoute)))throw Error('Only existing schematic lines can receive loop dimensions.');
+ const heights=values(config.heights,'Depth'),widths=values(config.widths,'Width',true),scales=values(config.stiffnessScales,'Stiffness scale');
+ if((heights.some(v=>v!==null)||widths.some(v=>v!==null))&&!lineIds.length)throw Error('Select schematic lines to vary.');
+ const stiffness=parseRackCoupling(project.globalSettings?.rackCouplingJson);
+ if(scales.some(v=>v!==null)&&!stiffness.length)throw Error('Define source-backed rack stiffness ports before scaling.');
+ const objective=config.objective??'force';if(!Object.hasOwn(rackObjectives,objective))throw Error('Unknown objective');
+ const limits={force:limit(config.maxForce,'Maximum force'),stress:limit(config.maxStress,'Maximum stress'),clearance:limit(config.minClearance,'Minimum clearance'),movement:limit(config.maxMovement,'Maximum movement'),width:limit(config.maxWidth,'Maximum width')};
+ const count=heights.length*widths.length*scales.length;if(!Number.isSafeInteger(count)||count<1)throw Error('No enumerable candidates.');
+ return {lineIds,heights,widths,scales,objective,limits,count};
+}
+export function rackCandidate(project,patch){
+ const ids=new Set(patch.lineIds??[]),dims=patch.height!==null||patch.width!==null;
+ if([...ids].some(id=>!(project.lines??[]).some(l=>l.id===id&&!l.physicalRoute)))throw Error('Schematic line is missing or now has an actual route.');
+ const lines=(project.lines??[]).map(l=>!ids.has(l.id)||!dims?l:{...l,loopOverrides:{...l.loopOverrides,...(patch.height!==null?{H_ft:patch.height}:{}),...(patch.width!==null?{W_ft:patch.width}:{})}});
+ const g={...project.globalSettings};
+ if(patch.scale!==null){const source=parseRackCoupling(g.rackCouplingJson);if(!source.length)throw Error('Source stiffness unavailable.');g.rackCouplingJson=JSON.stringify(source.map(r=>({...r,stiffnessNPerMm:r.stiffnessNPerMm*patch.scale,...(r.crossStiffness?{crossStiffness:r.crossStiffness.map(c=>({...c,stiffnessNPerMm:c.stiffnessNPerMm*patch.scale}))}:{})})));parseRackCoupling(g.rackCouplingJson);}
+ return {...project,lines,globalSettings:g};
+}
+export function evaluateRackCandidate(project,assets,entry,plan){
+ let candidate,result;try{candidate=rackCandidate(project,entry.patch);result=solveRackProjectKernel(candidate,assets);}catch(e){return {...entry,status:'INVALID',metrics:{},violations:[],unknown:[e.message],warnings:[]};}
+ const d=rackDecision(result),r=result.results??{},n=project.lines?.length??0,pairCount=n*(n-1)/2,expectedCases=1+(project.globalSettings?.rackCases?.length??0),unknown=[],violations=[];
+ const metrics={force:d.support?.value??null,stress:d.member?.value??null,clearance:d.clearance?.minimumClearanceMm??null,movement:d.movement?Math.abs(d.movement.displacementMm):null,width:r.actualLineIds?.length?null:r.envelope?.requiredCenteredWidthMm??null};
+ const pairs=r.clearancePairs??[],named=Object.values(r.caseSet?.cases??{}),coupling=Object.values(r.caseSet?.coupling??{}),requested=parseRackCoupling(candidate.globalSettings.rackCouplingJson).length>0;
+ if(result.status!=='CALCULATED'||d.coverage.lines!==n)unknown.push('Rack numerical/geometry coverage incomplete');
+ if(d.coverage.cases!==expectedCases||named.some(c=>c.status!=='CALCULATED'))unknown.push('Named case coverage incomplete');
+ if(r.resultMeaning?.support?.state!=='COMPLETE')unknown.push('Mapped support coverage incomplete');
+ if(n>1&&(pairs.length!==pairCount||pairs.some(p=>!finite(p.minimumClearanceMm)||!finite(p.states?.operating?.clearanceMm))||named.some(c=>(c.clearancePairs??[]).length!==pairCount||c.clearancePairs.some(p=>!finite(p.minimumClearanceMm)))))unknown.push('Displaced clearance coverage incomplete');
+ if(requested&&(coupling.length!==expectedCases||coupling.some(c=>c.status!=='CALCULATED')))unknown.push('Requested shared compatibility unavailable');
+ if(!finite(metrics[plan.objective]))unknown.push('Objective unavailable');
+ for(const [k,max] of Object.entries(plan.limits)){if(max===null)continue;const v=metrics[k];if(!finite(v))unknown.push(k+' unavailable');else if(k==='clearance'?v<max:v>max)violations.push(k+' exceeds entered constraint');}
+ for(const p of pairs)if(finite(p.minimumClearanceMm)&&finite(p.requestedClearanceMm)&&p.minimumClearanceMm<p.requestedClearanceMm)violations.push(p.a+'/'+p.b+' below owner clearance margin');
+ for(const c of named)for(const p of c.clearancePairs??[])if(finite(p.minimumClearanceMm)&&finite(candidate.structuralSettings?.rackSpacingMargin)&&p.minimumClearanceMm<candidate.structuralSettings.rackSpacingMargin)violations.push(c.id+': '+p.a+'/'+p.b+' below owner clearance margin');
+ const status=result.status==='UNDEFINED'?'INVALID':violations.length?'EXCEEDS':unknown.length?'UNASSESSED':'WITHIN_SCREEN';
+ return {...entry,status,metrics,decision:d,violations:[...new Set(violations)],unknown:[...new Set(unknown)],warnings:result.warnings??[],basis:requested?'EXPLICIT_SHARED_STIFFNESS':'INDEPENDENT_SUPPORTS',lines:n};
+}
+export function solveRackStudy(project,assets,plan){
+ const rows=[],baseline=evaluateRackCandidate(project,assets,{id:'BASE',patch:{lineIds:[],height:null,width:null,scale:null}},plan);let i=0;
+ for(const height of plan.heights)for(const width of plan.widths)for(const scale of plan.scales)rows.push(evaluateRackCandidate(project,assets,{id:'R'+(++i),patch:{lineIds:plan.lineIds,height,width,scale}},plan));
+ const rank={WITHIN_SCREEN:0,UNASSESSED:1,EXCEEDS:2,INVALID:3},score=r=>finite(r.metrics[plan.objective])?(plan.objective==='clearance'?-1:1)*r.metrics[plan.objective]:Infinity;
+ rows.sort((a,b)=>rank[a.status]-rank[b.status]||score(a)-score(b)||Number(a.id.slice(1))-Number(b.id.slice(1)));
+ return {rows,baseline,objective:plan.objective,recommendedId:rows.find(r=>r.status==='WITHIN_SCREEN')?.id??null};
+}

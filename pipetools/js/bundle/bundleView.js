@@ -1,3 +1,5 @@
+import {currentRackStudy,renderRackStudy,bindRackStudy,releaseRackStudy} from './rackDesignView.js';
+import {renderDesignNavigation,bindDesignNavigation} from '../common/designNavigation.js';
 import {currentLoopStudy,renderLoopStudy,bindLoopStudy,releaseLoopStudy} from './loopDesignView.js';
 import {bindStructuredCodeInputs,captureStructuredCodeFocus} from './basicCodeEditor.js';
 import {basicBundleCalculation,basicSectionLoops} from '../common/basicCalculationCache.js';
@@ -56,6 +58,9 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
   const assets=rackCatalogAssets(state,actions.rerender),simpleActive=!reviewMode&&tab==='simp',linkedActive=!reviewMode&&tab==='screening2d'&&bState.screening2d?.mode==='RACK_LINKED_STATIC';
   if(!simpleActive)releaseWorkspace(state,'simplified');if(!linkedActive)releaseWorkspace(state,'linked');if(!wholeRack)releaseWorkspace(state,'rack');
   const rackOwner=state.sectionDesigner??{};
+  if(!wholeRack)releaseRackStudy(state);
+  const rackStudy=wholeRack?currentRackStudy(state,rackOwner,assets,actions):null;
+  const sourceLine=tab==='loop'?bState.loop.linkedLineId:linkedActive?bState.screening2d?.rackLineId:rackOwner.selectedLineId;
   const run=wholeRack?runWorkspace(state,'rack',rackJobInput(rackOwner,assets),rackOwner.globalSettings,actions.rerender):simpleActive?runWorkspace(state,'simplified',simplifiedJobInput(bState),bState,actions.rerender):linkedActive?runWorkspace(state,'linked',rackJobInput(state.sectionDesigner,assets,true,bState.screening2d?.rackCaseId??'BASE',bState.screening2d?.rackLineId),bState,actions.rerender):null;
   const basic=!wholeRack&&!reviewMode&&['loop','rack'].includes(tab)?basicBundleCalculation(state,tab,bState):null;
   const solved=wholeRack||reviewMode?{valid:true}:simpleActive?(run?.result??{valid:false,error:run?.warning??'Calculating current inputs in background…'}):basic?.result??solveActiveTab(tab, bState);
@@ -92,12 +97,14 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
           <button class="detail-icon-btn" type="button" data-bundle-unit-toggle="true">Switch to ${bState.units === 'SI' ? 'Imperial' : 'SI'}</button>
         </div>
       </header>
-      <div class="bundle-viewport">${wholeRack?'':banner}${snapshotNotice}${wholeRack?'<section data-bundle-whole-rack-panel class="bundle-card"><h3>Whole rack — shared Section Designer project</h3><p>Uses the existing rack geometry, materials and cases; the independent Bundle inputs remain unchanged. Set shared support stiffness below, or leave blank for independent restraints.</p><button type="button" data-bundle-open-rack-source>Edit rack geometry in Section Designer</button>'+renderRackOwnerControls(rackOwner,run?.result,false)+(run?.result?renderRackResults(run.result):'<p role="status">'+esc(run?.warning??'Calculating current rack…')+'</p>')+'</section>':review?review.html:renderSubViewBody(tab, bState, solved, state.sectionDesigner, assets, linked)}${standalone?renderEngineeringOutput(standalone.output):''}${loopStudy?renderLoopStudy(bState,loopStudy):''}</div>
+      <div class="bundle-viewport">${wholeRack?'':banner}${snapshotNotice}${wholeRack?'<section data-bundle-whole-rack-panel class="bundle-card"><h3>Whole rack — shared Section Designer project</h3><p>Uses the existing rack geometry, materials and cases; the independent Bundle inputs remain unchanged. Set shared support stiffness below, or leave blank for independent restraints.</p><button type="button" data-bundle-open-rack-source>Edit rack geometry in Section Designer</button>'+renderRackOwnerControls(rackOwner,run?.result,false)+(run?.result?renderRackResults(run.result):'<p role="status">'+esc(run?.warning??'Calculating current rack…')+'</p>')+'</section>':review?review.html:renderSubViewBody(tab, bState, solved, state.sectionDesigner, assets, linked)}${standalone?renderEngineeringOutput(standalone.output):''}${loopStudy?renderLoopStudy(bState,loopStudy):''}${rackStudy?renderRackStudy(rackOwner,rackStudy):''}${['loop','rack','simp','screening2d'].includes(tab)?renderDesignNavigation(state,sourceLine,linkedActive?bState.screening2d?.rackCaseId:'BASE'):''}</div>
     </section>
   </div>`;
 
   bindBundleEvents(host, bState, actions, state.sectionDesigner,assets,linked,state);
   if(loopStudy)bindLoopStudy(host,state,bState,loopStudy,actions);
+  if(rackStudy)bindRackStudy(host,state,rackOwner,rackStudy,actions);
+  bindDesignNavigation(host,state,actions);
   if(run)bindExecutionControls(host,wholeRack?rackOwner.globalSettings:bState,patch=>{
    if(wholeRack){for(const [key,value] of Object.entries(patch))actions.updateSectionDesigner?.({type:'UPDATE_GLOBAL',key,value});}
    else actions.updateBundleState?.(prev=>({...prev,...patch}));

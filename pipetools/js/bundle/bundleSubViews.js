@@ -1,3 +1,4 @@
+import {loopDecision,renderDesignDecision} from '../common/designDecision.js';
 import {staticMethodOptions,staticMethodDescription} from '../common/analysisMethodView.js';
 import { SPL2_DB } from '../../../spl2-bundle/js/spl2/spl2_database.js';
 import { materialList, scheduleListForNps, sortedNpsList, unitLabels } from './bundleMath.js';
@@ -56,6 +57,7 @@ export function renderLoopSubView(state, solved) {
       <div>${kv(`Young's Modulus Ec (${u.mod})`, num(solved.ecDisplay, 2), 'loop_out_ec')}${kv(`Expansion (${u.exp})`, num(solved.expDisplay, 3), 'loop_out_exp')}${kv(`Pipe OD (${u.lenSm})`, num(solved.odDisplay, 2), 'loop_out_d')}${kv(`Wall Thickness (${u.lenSm})`, num(solved.wallDisplay, 2), 'loop_out_t')}${kv(`Moment of Inertia (${u.inertia})`, intFmt(solved.inertiaDisplay), 'loop_out_i')}${kv('In-Plane SIF (β)', num(solved.beta, 2), 'loop_out_beta')}${kv(`Total Loop Length (${u.lenLg})`, num(solved.totalLengthDisplay, 2), 'loop_out_l')}</div>
       <div>${kv(`Free thermal X expansion Δs (${u.lenSm})`, num(solved.netExpDisplay, 2), 'loop_out_ds')}${kv(`${solved.physical?'Peak |Fx|':'Anchor Force Fx'} (${u.force})`, intFmt(solved.fxDisplay), 'loop_out_fx')}${kv(`Hot Anchor Force (${u.force})`, intFmt(solved.fhotDisplay), 'loop_out_fhot')}${kv(`Guide Force Fz (${u.force})`, intFmt(solved.fzDisplay), 'loop_out_fz')}${kv(`${solved.physical?'Governing screening stress':'Stress @ Elbow A'} (${u.stress})`, num(solved.saDisplay, 1), 'loop_out_stress_a')}${kv(`Stress @ Elbow B (${u.stress})`, num(solved.sbDisplay, 1), 'loop_out_stress_b')}</div>
     </div>` : `<p class="warn">${esc(solved.error)}</p>`}
+    ${renderDesignDecision(loopDecision(solved),{loop:true,stressUnit:u.stress,forceUnit:u.force})}
     ${solved.physical&&solved.valid?renderLoopPhysicalDetails(solved,u):''}
     ${solved.physical&&solved.empiricalComparison?`<details><summary>Legacy empirical comparison — different assumptions</summary><p class="muted">${esc(solved.empiricalComparison.status)} · ${esc(u.stress)} ${num(solved.empiricalComparison.stressDisplay,2)} · ${esc(u.force)} ${num(solved.empiricalComparison.forceDisplay,2)}</p>${(solved.empiricalComparison.warnings??[]).map(w=>`<p class="muted">${esc(w)}</p>`).join('')}<p class="muted">Not a parity check: worksheet radius, guides and reference modulus may differ from the physical route.</p></details>`:''}
     ${renderBasicCodeEditor(lp.codeCaseSpecText,solved.codeAssessment,'data-loop-code-spec','Code equation assessment — physical loop')}

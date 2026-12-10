@@ -8,14 +8,14 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | D01 production successor, parent 2e9085107329efcaa93fc7926da123f0ec728a11 (exact commit recorded by PR) |
+| Current HEAD | D02-D04 successor, parent ab7f7b64c71361edf74e029d222619f231461c7e (exact commit recorded by PR) |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | D01 designer-facing loop alternative study |
+| Current stage | D02-D04 coordinated rack study, decision summary and source workflow |
 | Last completed stage | Stage43 cross-tab replay: 797/797, 16/16 authored, 48/48 shared, 20/20 source return; industrial archive partial |
 | Engineering status | 180/180 prior industrial, 2/2 archives, sharing measured 54.62% lower peak at 1000x30; 3 adapter regressions corrected, reverify |
 | Validation status | All five workflows green on Stage38; actual Stage37 100k/300k complete v1 byte/SHA parity |
 | Current limitations | Full 10k x30 RHS app memory, full six-category family matrix, actual steel stiffness extraction, source applicability of legacy correlations and independent acceptance outstanding |
-| Exact next action | Verify D01 actual candidate solver parity and UI apply/undo, then D02 coordinated bundle alternatives |
+| Exact next action | Verify exact native D01-D04 tests and real UI; extend individual-line candidate dimensions and source assessment |
 
 ### Handover in 60 seconds
 Stage41: Owner requested three cross-tab/mechanics/execution tasks. Exact parent 8d7bbb3, Stage40 reported 790/790 and five green workflows. Contributor exposed to producer packet; SELF_REVIEW, not cold IR. Route selection now distinguishes schematic snapshot from canonical linked route, pinned line deletion never substitutes another line, shared whole-rack result is reused only across the two direct rack views, missing screening allowable retains physical results. Five native test groups authored; full CI/browser NOT_RUN locally. No merge.
@@ -318,3 +318,7 @@ Exact Stage43 cb4cbf7: raw foundation 149247961499, 797/797, 382/382 Span, 5/5 C
 
 ## D01 — Owner-directed shift to production design intelligence
 Owner explicitly rejected testing-only cycles and instructed start coding. Existing loopRoute/evaluateLoopGeometry/solveLoop, height sizing, shared execution coordinator and worker job dispatch reused. IMP-044 production loop study: explicit L/Z/U depths/widths/left runs/guides, optional dimensional/force/moment bounds, 4 ranking objectives, endpoint relocation guard as advisory classification, baseline comparison, governing segment and signed support load detail, plan preview, explicit apply/undo. Existing physical solver returns actual metrics; nominal screening is not code compliance. Incomplete/invalid/over-limit rows remain visible and editable; no automatic design acceptance. D01 application clears prior member-specific code-case spec on changed geometry, Undo restores it; unrelated material/source fields preserved. RISK-015 candidate results invalidated on input/catalog/unit change; background run cancels via existing owner. Five targeted native falsifiers authored. Native execution pending. No merge; no repeat industrial scale matrix. Next D02 bundle collective study, D03 decision assistant. Current contributor SELF_REVIEW.
+
+
+## D02-D04 production batch
+D01 exact ab7f7b6 four workflows success; foundation failed D01 C1 unconditional expectation of feasible candidate. Preserve existing screening and compare eligibility against native result. IMP-045 rack design study uses existing actual owner project and named cases, shared stiffness matrix sensitivity and joint schematic dimensions, worker, five objectives, five constraints, comparison and apply/undo. No assumed steel stiffness, actual physical routes preserved; partial results remain unassessed. IMP-046 shared governing actual member/case/support vectors, clearance and translations in Loop, whole rack Bundle, Section Designer and Network. IMP-047 source navigation between workspaces with line/case selection, no geometry copies; schematic source transfer restores U physical model. Five native falsifier groups authored; 2/5/10 patches, two-line actual solver parity; 5/10 full solves and browser not run. No merge. SELF_REVIEW.
