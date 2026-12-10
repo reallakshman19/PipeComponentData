@@ -8,17 +8,17 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | 0517ca787a804785d548c011d0657d2adf753ebf (verified OPT-06; successor adds OPT-07) |
+| Current HEAD | 69e0fcd91de8caf91a6a532e8a06df43b6e3f5fe (observed before R03-A2 report update) |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | Stage 8 OPT-07 performance |
-| Last completed stage | Stage 7 OPT-06 |
-| Engineering status | OPT-01–06 verified; OPT-07 implemented |
-| Validation status | 0517ca7: 5/5 workflows, 706/706 engineering, 109/109 repo, 5/5 static Chromium; new head pending |
+| Current stage | Stage 9 R03-A2 integration reconciliation |
+| Last completed stage | Stage 8 OPT-07 implementation; CI evidence reconciled with failures |
+| Engineering status | Existing numerical scale and cache verified in logged cases; seven advanced browser diagnostics failed |
+| Validation status | 69e0fcd9: 5/5 workflows, 709/709 engineering, 109/109 repository; seven Windows non-gating failures |
 | Current blocker | No local GitHub network/D: access; use real Chromium in existing CI; no release gate added |
-| Exact next action | Inspect exact-head CI/benchmark evidence; independent cold review before candidate disclosure |
+| Exact next action | Correct seven Playwright entrypoints via actual Settings visibility control; rerun existing CI without changing gates |
 
 ### Handover in 60 seconds
-OPT-01–06 verified at 0517ca7. OPT-07 adds exact-content single-revision cache to previously uncached Loop/Bundle and Section Designer layout/loop render paths; source or physical edit invalidates, saved derived result not trusted, stale canvas generation discarded. Three cache tests plus real Chromium 30 timing and 20 UI-edit cases pending. No new solver, release gate or merge. Independent IR Stage 1 uses original baseline and owner intent only. Latest revision still needs actual CI review. Highest risk: cache dependency completeness, stale derived outputs and real mobile behavior.
+R03-A2 source/log inspection completed. Existing sparse force and spatial engines, factor reuse and cache are retained. All seven Windows timeouts target intentionally hidden advanced module or structural3d controls; use real Settings opt-in in existing browser tests, not changes to basic visibility. Main is 3 commits ahead of original baseline across four paths, no overlap with candidate's 49 changed files. No merge authorized, so branch synchronization remains separate. Highest risk: downstream engineering assertions may reveal additional failures after navigation is corrected. Next: apply test-only patch and inspect exact-head CI. This is coordinator work, not a cold independent review.
 
 ## 1. Mission and Engineering Intent
 Keep routine linear-static piping work accessible and accurate while deferring general 3D/dynamic/nonlinear expansion. No new workspace, engine, architecture revamp, mocks, or qualification gates. Preserve explicit archived methods, data and existing advanced tests. Use warnings and allow save/export. Configurable defaults. Modules <600 lines, target 300.
@@ -33,7 +33,9 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 | OPT-04 bundle | P1 | VALIDATED | 5 | 11/11 bundle cases at 80a3334 |
 | OPT-05 simplified 3D | P1 | VALIDATED | 6 | 10/10 dedicated engineering and actual browser passed at d0adb55 |
 | OPT-06 verification | P2 | VALIDATED | 7 | 32/32 engineering, 2/2 new Chromium, 5/5 workflows at 0517ca7 |
-| OPT-07 performance | P2 | IMPLEMENTED | 8 | Three cache tests and 30 real timing observations plus 20 UI edits authored, pending |
+| OPT-07 performance | P2 | VALIDATED | 8 | 69e0fcd9: 30 timing records, ten view edits unchanged and ten physical edits solved |
+| R03-A2 browser reconciliation | P0 | IN_PROGRESS | 9 | Seven hidden-selector timeouts, patch pending |
+| R03-B1 physical mechanics | P0 | NOT_STARTED | 10 | Actual loop gravity and rigid component reuse |
 
 ## 3. Engineering Item Register
 | ID | Type | Severity | Status | Summary | Current PR? |
@@ -49,6 +51,10 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 | DEC-001 | decision | high | ACCEPTED | In-place optimization; no registry rewrite | Yes |
 | ISS-008 | defect | high | IMPLEMENTED | Rack top-level vs nested static method divergence; unified precedence and synchronized edits | Yes |
 | DEBT-001 | debt | medium | ACCEPTED | Existing session omits derived history; preserve behavior | Yes |
+| ISS-011 | defect | high | IN_PROGRESS | Seven Playwright advanced diagnostics assume visible legacy navigation | Yes |
+| RISK-004 | risk | medium | INVESTIGATING | Main has three independent commits; no overlap in four changed paths | Yes |
+| IMP-004 | improvement | high | DEFERRED | Physical loop weight and existing rigid-component integration | Follow-up |
+| DEC-002 | decision | high | ACCEPTED | Use real UI opt-in, preserve all assertions and non-gating policy; no main merge | Yes |
 
 ## 4. Validation plan
 C1 hidden routes/jobs; C2 matched static methods; C3 persistence and restore; G1 existing UI and save; G2 worker/foreground and advanced regression. No tests executed at Stage 1.
@@ -78,3 +84,6 @@ Verified exact head d0adb5594aba58a550a53c31261df015e0e793f3: 5/5 workflows, 674
 
 ## Stage 8 — OPT-07 performance and final reconciliation
 Verified predecessor 0517ca787a804785d548c011d0657d2adf753ebf: 5/5 workflows, 706/706 engineering (12 visibility, 18 method, 2 persistence new), 109/109 repo, 5/5 static Chromium. ISS-009: repeated Loop, Bundle, section layout and loop sizing on presentation render; stale imported/derived loop results could bypass new source revision. Exact input+catalog content cache per owner/surface, current calculation used in rendering/export/handoff; no unsafe object identity optimization, no change to common solver. ISS-010: missing bState parameter in loop input binder, repaired. IMP-003: cancel stale canvas mount and disconnect replaced observers. Three new tests, 30 actual timing samples and 10+10 browser edits on existing Windows D: Chromium workflow; non-gating performance diagnostic. Measurements pending; no percentage claim. Independent IR authorized by Owner; source-first cold assignment separate from withheld candidate briefing. No merge.
+
+## Stage 9 — R03-A2 pre-implementation record
+Owner authorized continuation after R03-A/S1. Candidate 69e0fcd9 and main 85e2c1ae verified. Source compare: main-only gates/db-phase-15-index-catalog-alignment.gate.test.js, gates/phase-07-uxml-roundtrip.gate.test.js, pipetools/js/loaders/catalogLoader.js, src/parse/fromUxmlXml.js; no overlap with candidate 49 paths. No branch merge or rebase without authorization. Exact Windows job 148878486372: static-route-roundtrip and calculation-execution time out on structural3d; engineering-e07-e08, active-project-validation, non-fea-workstation, e7-rack-network, workstation-render time out on 3D Stress & Network. All seven exit 1. analysisVisibility.js intentionally hides controls; Settings renders showAdvanced3d select; existing CDP suite explicitly opts in. Planned correction: one shared Playwright helper using real settings UI (legacy visible navigation is a no-op), seven calls before advanced use, seeded session restoration preserved, no solver/production/default/workflow changes. Falsifiers: exact seven callsites; no weakening engineering assertions; helper verifies persisted true preference and visible navigation; original basic-mode test unchanged; main/candidate path disjointness. Runtime tests pending. Source/CI report https://docs.google.com/document/d/1adBptexDfH_gkzlTQlDkmDb7LAWkXSO-8vCBbwPefR0/edit.
