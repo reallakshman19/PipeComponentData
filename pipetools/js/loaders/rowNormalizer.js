@@ -21,7 +21,7 @@ export function normalizePipeSpecRow(row) {
     schedule: row.schedule ?? row.largeSchedule ?? row.scheduleOrRating ?? null,
     standard: row.standard ?? prov.standard ?? null,
     source: row.source ?? prov.source ?? null,
-    dataStatus: row.dataStatus ?? row.status ?? prov.dataStatus ?? 'PARTIAL',
+    dataStatus: componentType==='REDUCER'&&row.reducerType==='UNKNOWN'?'PARTIAL':row.dataStatus ?? row.status ?? prov.dataStatus ?? 'PARTIAL',
     svgKey: row.svgKey ?? deriveSvgKey({ ...row, componentType, type, subtype }),
   };
 }
