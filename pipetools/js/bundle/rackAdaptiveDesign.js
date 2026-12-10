@@ -5,12 +5,12 @@ export function adaptiveSteps(raw){
  return s.split(/[,;\s]+/).filter(Boolean).map(t=>{const n=Number(t);if(!Number.isFinite(n)||n<=0)throw Error('Adaptive increments must be positive mm values.');return n;});
 }
 export function chooseAdaptiveSeed(rows,limit){
- const valid=rows.filter(r=>r.status!=='INVALID'&&Number.isFinite(r.metrics?.clearance)&&r.decision?.clearance);
+ const valid=rows.filter(r=>r.status!=='INVALID'&&!r.realizationIssues?.length&&Number.isFinite(r.metrics?.clearance)&&r.decision?.clearance);
  // Choose the best observed clearance; recommendation still needs all entered constraints.
- return valid.reduce((best,r)=>!best||r.metrics.clearance>best.metrics.clearance? r:best,null);
+ return valid.reduce((best,r)=>!best||r.metrics.clearance>best.metrics.clearance||r.metrics.clearance===best.metrics.clearance&&r.status==='WITHIN_SCREEN'&&best.status!=='WITHIN_SCREEN'? r:best,null);
 }
 export function adaptiveRackPatch(project,assets,seed,step,limits,bounds,apply){
- const pair=seed?.decision?.clearance,goal=Math.max(limits.clearance??0,pair?.requestedClearanceMm??0);
+ const pair=seed?.decision?.clearance,goal=Math.max(limits.clearance??0,pair?.requestedClearanceMm??0,project.structuralSettings?.rackSpacingMargin??0);
  if(!pair||!Number.isFinite(pair.minimumClearanceMm))return {reason:'No native governing clearance pair.'};
  if(pair.minimumClearanceMm>=goal)return {reason:'Governing clearance meets entered margin; no clearance refinement needed.'};
  const current=apply(project,seed.patch),a=current.lines.find(l=>l.id===pair.a),b=current.lines.find(l=>l.id===pair.b);

@@ -38,7 +38,7 @@ export function spreadWithinBounds(rows,extra,bounds){
 }
 export function spacingPatch(project,assets,seed,step,limits,bounds,apply){
  const pair=seed?.decision?.clearance;if(!pair||!finite(pair.minimumClearanceMm))return {reason:'No native governing clearance pair.'};
- const goal=Math.max(limits.clearance??0,pair.requestedClearanceMm??0);
+ const goal=Math.max(limits.clearance??0,pair.requestedClearanceMm??0,project.structuralSettings?.rackSpacingMargin??0);
  if(pair.minimumClearanceMm>=goal)return {reason:'Native clearance already meets requested margin.'};
  const current=apply(project,seed.patch),built=buildRackProjectGeometry(current,assets),layout=built.layout?.layout??[],a=layout.find(l=>l.id===pair.a),b=layout.find(l=>l.id===pair.b);
  if(!a||!b||a.tier!==b.tier)return {reason:'Governing pair is not in the same resolved tier; use explicit route design.'};

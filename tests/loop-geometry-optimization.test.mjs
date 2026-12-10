@@ -264,10 +264,28 @@ test('D22 G2 actual imported route is not shifted by transverse feedback',()=>{c
 
 test('D20 real signed thermal case witnesses use distinct achieved factors',()=>{
  const p=d17Schematic(2);p.lines=p.lines.map(l=>({...l,loopOverrides:{H_ft:0,W_ft:4}}));
- const out=solveRackProjectKernel(p,{}).results.caseSet,root='H0-B1-N0',w=Object.fromEntries(['BASE','HOT','COLD'].map(id=>{
- const r=out.cases[id].frames.H0.results;return [id,{factor:r.caseThermalFactor,rootFx:r.nodeResults[root].reaction[0]}];
+ const solved=solveRackProjectKernel(p,{}).results,out=solved.caseSet,root=solved.geometries.H0.nodes[0].id,w=Object.fromEntries(['BASE','HOT','COLD'].map(id=>{
+ const r=out.lineCalculations.H0.results.cases[id].frame.results;return [id,{factor:r.caseThermalFactor,rootFx:r.nodeResults[root].reaction[0]}];
  }));
  assert.ok(w.HOT.factor===1.5&&w.COLD.factor===-.5&&w.BASE.factor===1);
- assert.ok(Math.abs(w.HOT.rootFx-w.COLD.rootFx)>1);assert.ok(w.HOT.rootFx*w.COLD.rootFx<0);
+ assert.ok(Math.abs(w.HOT.rootFx-w.COLD.rootFx)>1);assert.ok(w.HOT.rootFx*w.COLD.rootFx<0);near(w.HOT.rootFx,1.5*w.BASE.rootFx);near(w.COLD.rootFx,-.5*w.BASE.rootFx);
  console.log('D20_THERMAL_SIGNED '+JSON.stringify(w));
 });
+
+import {parseCoordinatedProfiles,coordinatedRackPatch} from '../pipetools/js/bundle/rackCoordinatedProfiles.js';
+import {governingReference} from '../pipetools/js/common/designComparisonExport.js';
+test('D24 C1 three coordinated native strategies across 2/5/10 lines preserve owner and evaluate three actual cases',()=>{
+ for(const n of [2,5,10]){
+  const p=d17Schematic(n);p.globalSettings.bays=[{id:'B1',spanFt:100,supportStationsFt:[10,90]},{id:'B2',spanFt:100,supportStationsFt:[10,90]}];
+  const before=structuredClone(p),bayProfiles=['A','B','C'].flatMap((id,k)=>p.lines.flatMap((l,i)=>['B1','B2'].map((b,j)=>[id,b,l.id,.48+.01*k+(k===2?i*.001*(j?1:-1):0)].join(',')))).join('\n'),bounds=p.lines.map(l=>l.id+',-5000,5000').join('\n');
+  const plan=prepareRackStudy(p,{bayProfiles,transverseBounds:bounds,coordinatedProfiles:'N1,A,75,75\nN2,B,100,100\nN3,C,125,125',minClearance:'150',objective:'clearance',paretoAxes:['clearance','force','stress','width']}),r=solveRackStudy(p,{},plan),rows=r.rows.filter(x=>x.patch.coordinatedProfile);
+  assert.equal(rows.length,3);assert.ok(rows.every(x=>x.status!=='INVALID'&&x.decision.coverage.lines===n&&x.decision.coverage.cases===3));
+  for(const row of rows){const q=rackCandidate(p,row.patch),built=buildRackProjectGeometry(q,{});assert.deepEqual(bayCenterViolations(built.bayResults,row.patch.bayCenters),[]);assert.deepEqual(spacingViolations(built.bayResults,row.patch.spacingPositions),[]);assert.deepEqual(q.globalSettings.bays,p.globalSettings.bays);assert.equal(Object.keys(row.patch.individual).length,n);assert.ok(!row.realizationIssues.length);const back=undoRackFields(q,rackUndoRecord(p,q,row.patch));assert.equal(back.remaining.length,0);assert.deepEqual(back.project.lines,p.lines);}
+  assert.ok(rows.some(x=>x.metrics.clearance>=150&&x.status==='WITHIN_SCREEN'));assert.deepEqual(p,before);
+  console.log('D24_COORDINATED '+JSON.stringify({lines:n,rows:rows.map(x=>({profile:x.patch.coordinatedProfile,status:x.status,gap:x.metrics.clearance,stress:x.metrics.stress,force:x.metrics.force,width:x.metrics.width}))}));
+ }
+});
+test('D24 C2 combined profile impossible position limits do not silently evaluate a partial alternative',()=>{const p=d17Schematic(2),plan=prepareRackStudy(p,{transverseBounds:'H0,0,0\nH1,0,0',coordinatedProfiles:'X,,50,100'}),r=solveRackStudy(p,{},plan),x=r.rows.find(v=>v.patch.coordinatedProfile==='X');assert.equal(x.status,'INVALID');assert.deepEqual(x.metrics,{});assert.match(x.unknown[0],/bounds/);assert.throws(()=>parseCoordinatedProfiles('X,unknown,50,100',[]));});
+test('D24 C3 staggered nested envelope includes actual longitudinal offset',()=>{const p=d17Schematic(2),a=buildNestingProfiles(p,{},[50],75)[0],q=applyBayCenters(p,{H0:{B1:.45},H1:{B1:.55}}),b=buildNestingProfiles(q,{},[50],75)[0];const diff=Math.max(...Object.keys(a.individual).map(id=>b.individual[id].W_ft-a.individual[id].W_ft));near(diff,20);});
+test('D25 G1 objective-specific governing references survive CSV and full JSON export',()=>{const p=d17Schematic(2),plan=prepareRackStudy(p,{nestingMargins:'100',paretoAxes:['force','stress','clearance','width']}),r=solveRackStudy(p,{},plan),rec=comparisonRecord(r,{kind:'rack',sourceRevision:designRevision('rack',p),units:{force:'N',stress:'MPa',clearance:'mm',width:'mm'},plan}),rows=[...comparisonCsvRows(rec)];assert.equal(rows.length,1+r.rows.length*4);for(const row of r.rows){const f=governingReference(row,'force'),s=governingReference(row,'stress'),c=governingReference(row,'clearance');assert.equal(f.id,row.decision.support.id);assert.equal(s.id,row.decision.member.id);assert.equal(c.id,row.decision.clearance.criticalSegments.join(' / '));assert.equal(c.caseId,row.decision.clearance.caseId);assert.deepEqual(governingReference(row,'width'),{});const line=rows.find(v=>v.includes('"'+row.id+'",')&&v.includes('"clearance"'));assert.ok(line.includes('"'+c.id+'"')&&line.includes('"'+c.caseId+'"'));}assert.equal(rec.refinement,r.refinement);assert.equal(rec.search,r.search);});
+test('D25 G2 full combined proposal and baseline comparison retain revision and all profile fields',()=>{const p=d17Schematic(2),plan=prepareRackStudy(p,{coordinatedProfiles:'C,,50,75',transverseBounds:'H0,-5000,5000\nH1,-5000,5000',paretoAxes:['force','clearance']}),r=solveRackStudy(p,{},plan),record=comparisonRecord(r,{kind:'rack',sourceRevision:designRevision('rack',p),plan}),restored=JSON.parse(JSON.stringify(record));assert.deepEqual(restored.rows,r.rows.map(x=>JSON.parse(JSON.stringify(x))));assert.deepEqual(restored.tradeoffs,r.tradeoffs);assert.ok(restored.rows.some(x=>x.patch.coordinatedProfile==='C'&&Object.keys(x.patch.individual).length===2&&Object.keys(x.patch.spacingPositions).length===2));});
