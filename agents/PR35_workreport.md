@@ -8,9 +8,9 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | D23-D25 signed factor trace successor, parent cd8dce5545f432ca9462c90ab7e776c0f75f68f6 (exact commit recorded by PR) |
+| Current HEAD | D26-D28 successor, parent b4e761f397181ba2f44d806c4f633133171a4ca1 (exact commit recorded by PR) |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | D23-D25 coordinated layout, signed thermal reconciliation and objective-specific export |
+| Current stage | D26-D28 independent bay dimensions, targeted spacing and IR handover |
 | Last completed stage | D05-D07 exact fc43f59: 814/814 engineering and five workflows; two non-gating archive timeouts |
 | Engineering status | 180/180 prior industrial, 2/2 archives, sharing measured 54.62% lower peak at 1000x30; 3 adapter regressions corrected, reverify |
 | Validation status | All five workflows green on Stage38; actual Stage37 100k/300k complete v1 byte/SHA parity |
@@ -370,3 +370,7 @@ D25 exact 6924240b Windows diagnostics: valid attached support-extrema Blob 1980
 D25 integration reconciliation: HTML textarea normalizes CRLF to LF; compare visible record text after newline normalization, retain canonical CRLF for clipboard API/native file/download. Test opens outer-to-inner details using XPath reverse-axis ordinal. Coordinated profile name retained visibly in saved proposals. Actual latest CI not yet complete.
 
 D23 native predecessor 5980c7d 846/847 tests; all five D24-D25 falsifiers passed, nine actual 2/5/10 combined candidates WITHIN_SCREEN, clearances 176.00965/201.00965/226.00965mm. Signed witness now reaches result but physical solver did not expose caseThermalFactor; canonicalProject compiler and result now retain actual linear case factors (finite signed factor accepted, nonfinite rejected). Independent straight fixed-anchor analytic EA*0.001 witness uses explicit E=200000MPa, zero mechanical factor, actual source section, 3 signed thermal factors, both native methods, 6 reaction comparisons. Source inspection corrects earlier unsupported tOperateOverrideF statement: resolvedMemberProperties explicitly supports this key; prior test merely lacked proof of distinct physical response. Exact execution pending. No weakened tolerance, no merge.
+
+
+## D26-D28 production batch
+Prior b4e761f exact native 847/847, both signed thermal methods verified 6/6 against EA strain witness. Nine combined alternatives pass. IMP-066 per-bay depth/width explicit owner fields and profile inputs, canonical projection per bay before solve, realization checks, independent field undo, coordinated profile references; explicit local dimensions override inherited nesting. IMP-067 optional governing-pair targeted minimum total transverse displacement under original gap/order constraints, explicit bounds and native rerun, legacy whole-tier mode retained. Five falsifier groups authored, 3 bays x2/5/10 actual, fixed/movable pair and native comparison, exact validation pending. D28 cold IR assignment and separate coordinator packet, no merge. SELF_REVIEW.

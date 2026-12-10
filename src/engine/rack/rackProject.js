@@ -42,7 +42,8 @@ export function buildRackProjectGeometry(project = {}, assets = {}) {
   let startMm = 0;
   for (const bay of bays) {
     const baySpanFt = Number(bay.spanFt);
-    const loopRes = schematic.length?solvePipeRackKernel(schematic, { ...g, anchorDistanceFt: baySpanFt }, g.methodology ?? 'GUIDED_CANTILEVER', {}, assets):{lines:[],diagnostics:[],sortedLineIds:[]};
+    const baySchematic=schematic.map(l=>{const v=l.loopOverrides?.bayDimensions?.[bay.id];return v?{...l,loopOverrides:{...l.loopOverrides,...v}}:l;});
+    const loopRes = baySchematic.length?solvePipeRackKernel(baySchematic, { ...g, anchorDistanceFt: baySpanFt }, g.methodology ?? 'GUIDED_CANTILEVER', {}, assets):{lines:[],diagnostics:[],sortedLineIds:[]};
     warnings.push(...(loopRes.diagnostics??[]).map(d=>d.message));
     const bayLines = [];
     for (const item of loopRes.lines) {

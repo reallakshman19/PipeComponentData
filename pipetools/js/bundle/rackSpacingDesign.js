@@ -1,4 +1,5 @@
 // Native rack datum, signed transverse coordinates in mm; unlisted lines are fixed.
+import {targetedPositions} from './rackTargetedSpacing.js';
 import {buildRackProjectGeometry} from '../../../src/engine/rack/rackProject.js';
 const finite=Number.isFinite;
 export function spacingBounds(project,text){
@@ -36,7 +37,7 @@ export function spreadWithinBounds(rows,extra,bounds){
  }
  return result;
 }
-export function spacingPatch(project,assets,seed,step,limits,bounds,apply){
+export function spacingPatch(project,assets,seed,step,limits,bounds,apply,mode='tier'){
  const pair=seed?.decision?.clearance;if(!pair||!finite(pair.minimumClearanceMm))return {reason:'No native governing clearance pair.'};
  const goal=Math.max(limits.clearance??0,pair.requestedClearanceMm??0,project.structuralSettings?.rackSpacingMargin??0);
  if(pair.minimumClearanceMm>=goal)return {reason:'Native clearance already meets requested margin.'};
@@ -44,9 +45,9 @@ export function spacingPatch(project,assets,seed,step,limits,bounds,apply){
  if(!a||!b||a.tier!==b.tier)return {reason:'Governing pair is not in the same resolved tier; use explicit route design.'};
  const rows=layout.filter(l=>l.tier===a.tier&&!l.isFutureSlot).sort((x,y)=>x.x_mm-y.x_mm||x.id.localeCompare(y.id));
  if(rows.some(l=>!finite(l.x_mm)||current.lines.find(v=>v.id===l.id)?.physicalRoute))return {reason:'Tier contains actual physical routes or unresolved positions; author explicit physical edits.'};
- const extra=goal-pair.minimumClearanceMm+step,positions=spreadWithinBounds(rows,extra,bounds);
+ const extra=goal-pair.minimumClearanceMm+step,target=mode==='pair'?targetedPositions(rows,pair.a,pair.b,extra,bounds):null,positions=mode==='pair'?target?.positions:spreadWithinBounds(rows,extra,bounds);
  if(!positions)return {reason:'No ordered tier spread fits owner position limits; revise entered bounds or geometry.'};
  // Freeze all realized positions in the affected tier, including fixed lines.
- return {patch:{...seed.patch,spacingPositions:{...seed.patch.spacingPositions,...positions},spacingFrom:seed.id,spacingPair:{a:pair.a,b:pair.b,caseId:pair.caseId,clearanceMm:pair.minimumClearanceMm},spacingStepMm:step,spacingIncreaseMm:extra}};
+ return {patch:{...seed.patch,spacingPositions:{...seed.patch.spacingPositions,...positions},spacingFrom:seed.id,spacingPair:{a:pair.a,b:pair.b,caseId:pair.caseId,clearanceMm:pair.minimumClearanceMm},spacingStepMm:step,spacingIncreaseMm:extra,spacingMode:mode,spacingMoved:target?.moved??rows.filter(r=>Math.abs(positions[r.id]-r.x_mm)>1e-9).map(r=>r.id),spacingMovementMm:target?.totalMovementMm??rows.reduce((s,r)=>s+Math.abs(positions[r.id]-r.x_mm),0)}};
 }
 export const describeSpacing=p=>Object.entries(p??{}).map(([id,x])=>id+': transverse '+Number(x.toPrecision(9))+' mm');
