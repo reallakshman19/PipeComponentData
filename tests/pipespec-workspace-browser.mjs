@@ -148,7 +148,14 @@ try{
  await search('LATROLET',22);
  await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Wbol3"]'));
  await search('ELBOLET 6000#',7);
+ await search('GATE 22" FL 300#',1);
+ await page.waitForFunction(()=>document.querySelector('[data-valve-alternate-review]'));
+ const altReview=page.locator('[data-valve-alternate-review]');
+ assert.ok((await altReview.textContent()).includes('not active dimensions'));
+ assert.ok((await altReview.textContent()).includes('1650 kg'));
+ assert.ok((await altReview.textContent()).includes('RF-F/F: 43 (raw source)'));
  await search('GATE 8" FL 300#',1);
+ await page.waitForFunction(()=>!document.querySelector('[data-valve-alternate-review]'));
  // Source-backed property paths agree across the real table, inspector, dock and native drawing.
  await search('GATE 1/2" FL 300#',1);
  const gatePath='dimensions.faceToFaceRfMm';
