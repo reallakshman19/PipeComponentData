@@ -113,7 +113,11 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
       spring[d] = springs[key] ?? 0;
       if(!Number.isFinite(spring[d])||spring[d]<0||!Number.isFinite(f))throw Error('Invalid nodal load or spring on '+n.id);
       if(movement[key]!=null&&!Number.isFinite(movement[key]))throw Error('Invalid imposed movement on '+n.id);
-      if ((o.restraint?.[key] ?? r[key]) === true || movement[key] != null) {
+      const rackValue=settings.rackCompatibilityMovements?.[n.id]?.[key];
+      if(rackValue!==undefined){
+        if(!((o.restraint?.[key]??r[key])===true||movement[key]!=null)||!Number.isFinite(rackValue)||spring[d])throw Error(n.id+': invalid rack compatibility boundary '+key);
+        fixed.set(d,rackValue);
+      }else if ((o.restraint?.[key] ?? r[key]) === true || movement[key] != null) {
         fixed.set(d,mf*(movement[key]??0));
       }
     });

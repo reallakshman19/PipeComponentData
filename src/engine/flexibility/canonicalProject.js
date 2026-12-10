@@ -45,7 +45,9 @@ function nodeInput(n,settings,g,thrust,terms,warn){
  const loads=applyNodeLoadTerms(normalizeMomentKeys(settings.includeNodeLoads===false?{}:m.loads,o.loads),n.id,terms);
  const movement=settings.includeMovements===false?{}:{...m.movement,...o.movement},springs={...m.springs,...o.springs},supports={};
  for(const k of DOF_KEYS){const stiffness=springs[k],fixed=(o.restraint?.[k]??base[k])===true||movement[k]!=null;
-  if(fixed)supports[k]={value:(movement[k]??0)*mf};else if(stiffness!=null&&stiffness!==0)supports[k]={value:0,stiffness};
+  const rackValue=settings.rackCompatibilityMovements?.[n.id]?.[k];
+  if(rackValue!==undefined){if(!fixed||!Number.isFinite(rackValue)||stiffness)throw Error(n.id+': invalid rack compatibility boundary '+k);supports[k]={value:rackValue};}
+  else if(fixed)supports[k]={value:(movement[k]??0)*mf};else if(stiffness!=null&&stiffness!==0)supports[k]={value:0,stiffness};
  }
  const mass=o.massKg??m.massKg??0;if(!Number.isFinite(mass)||mass<0)throw Error(n.id+': invalid nodal mass');
  let load=DOF_KEYS.map((k,i)=>mf*(loads[k]??0)+(i<3?g[i]*mass/1000+(thrust.loads.get(n.id)?.[i]??0):(thrust.moments.get(n.id)?.[i-3]??0)));

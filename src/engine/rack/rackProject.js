@@ -81,19 +81,19 @@ export function buildRackProjectGeometry(project = {}, assets = {}) {
 export function resolveRackLineInput(project={},assets={},caseId='BASE'){
  const line=project.lines?.find(l=>l.id===project.selectedLineId)??project.lines?.[0],id=line?.id;
  const built=buildRackProjectGeometry(project,assets),geometry=built.geometries[id]??null,selected=selectRackLineCase(project,id,caseId,assets),spec=rackLineCaseSpec(project,id,geometry,assets);
- return {id,geometry,settings:selected.settings,caseId:selected.caseId,definition:selected.definition,spec,warnings:[...new Set([...built.warnings,...selected.warnings,...spec.warnings])],error:geometry?null:built.warnings.join(' ')||'Selected rack line unavailable.'};
+ return {id,geometry,settings:selected.settings,caseId:selected.caseId,definition:selected.definition,spec,warnings:[...new Set([...built.warnings,...selected.warnings,...spec.warnings,...(project.globalSettings?.rackCouplingJson?.trim()?['Selected-line calculation is independent; use Whole rack for shared support compatibility.']:[])])],error:geometry?null:built.warnings.join(' ')||'Selected rack line unavailable.'};
 }
 export function solveRackProjectKernel(project={},assets={}){
   const {lines,g,ss,layout,warnings,clearance,bayResults,geometries,invalid,actualLineIds=[]}=buildRackProjectGeometry(project,assets);
   if(invalid)return {methodId:'RACK_MULTI_BAY_SPATIAL_PROJECT',status:'UNDEFINED',warnings,results:{bayResults:[],frameResults:{},supportGroups:{},clearancePairs:[]}};
   const baseSettings=rackBaseSettings(g,assets);
-  const caseSet=(actualLineIds.length||g.rackCases?.length||g.rackRanges?.length||g.rackNozzlesJson||g.nozzleDefinitions?.length||baseSettings.nozzleDefinitions?.length)?solveRackCaseSet(geometries,{...baseSettings,nozzleDefinitions:baseSettings.nozzleDefinitions??g.nozzleDefinitions},g.rackCases??[],{clearanceSubdivisions:g.clearanceSubdivisions??8,ranges:g.rackRanges??[],nozzlesJson:g.rackNozzlesJson,project,assets,expectedLineIds:lines.map(l=>l.id)}):null;
+  const caseSet=(g.rackCouplingJson?.trim()||actualLineIds.length||g.rackCases?.length||g.rackRanges?.length||g.rackNozzlesJson||g.nozzleDefinitions?.length||baseSettings.nozzleDefinitions?.length)?solveRackCaseSet(geometries,{...baseSettings,nozzleDefinitions:baseSettings.nozzleDefinitions??g.nozzleDefinitions},g.rackCases??[],{clearanceSubdivisions:g.clearanceSubdivisions??8,ranges:g.rackRanges??[],nozzlesJson:g.rackNozzlesJson,project,assets,expectedLineIds:lines.map(l=>l.id)}):null;
   const frameResults = {},coldFrameResults={},failedLines=[];
   const supportGroups = {};
   for (const [id, model] of Object.entries(geometries)) {
     const settings=rackPhysicalLineSettings(lines.find(l=>l.id===id),baseSettings);
     let res;try{const base=caseSet?.lineCalculations?.[id]?.results?.cases?.BASE;res=base?base.frame:solveCommonStatic(model,settings);if(!res?.results?.nodeResults)throw Error(res?.warnings?.join('; ')||base?.warnings?.join('; ')||'Base static solution unavailable.');}catch(e){failedLines.push(id);warnings.push(id+': '+e.message);continue;}
-    if(g.compareColdState===true){try{coldFrameResults[id]=solveCommonStatic(model,{...settings,thermalEnabled:false});}catch(e){warnings.push(id+' cold: '+e.message);}}
+    if(g.compareColdState===true){try{if(caseSet?.coupling){const cold=caseSet.coldFrames?.[id];if(cold)coldFrameResults[id]=cold;else warnings.push(id+' cold: coupled comparison unavailable; independent comparison omitted.');}else coldFrameResults[id]=solveCommonStatic(model,{...settings,thermalEnabled:false});}catch(e){warnings.push(id+' cold: '+e.message);}}
     frameResults[id] = res;
     warnings.push(...(res.warnings ?? []).map(message => `${id}: ${message}`));
     transferRackReactions(model,res,id,supportGroups);
@@ -123,7 +123,7 @@ export function solveRackProjectKernel(project={},assets={}){
   const totalMassKg=resultMeaning.mass.knownMassKg,totalSupportForceN=resultMeaning.support.knownForceN,maxResidual=resultMeaning.residual.value;
   if(resultMeaning.mass.state!=='COMPLETE')warnings.push('Rack mass is incomplete; numeric value is the known applied subtotal, not total physical mass.');
   if(resultMeaning.support.state!=='COMPLETE')warnings.push('Rack reactions are incomplete; only mapped known support contributions are reported.');
-  const status = Object.keys(frameResults).length === lines.length && !failedLines.length && Object.values(frameResults).every(r=>r.status==='CALCULATED') && !Object.values(geometries).some(g=>g.discontinuous||g.warnings?.some(w=>w.startsWith('Support station')||w.includes('differing explicit end restraints'))) && bayResults.every(b=>b.lines.length===lines.length-actualLineIds.length) && layout.status !== 'NOT_QUALIFIED' ? 'CALCULATED'
+  const status = Object.keys(frameResults).length === lines.length && !failedLines.length && Object.values(frameResults).every(r=>r.status==='CALCULATED') && !Object.values(geometries).some(g=>g.discontinuous||g.warnings?.some(w=>w.startsWith('Support station')||w.includes('differing explicit end restraints'))) && bayResults.every(b=>b.lines.length===lines.length-actualLineIds.length) && (!caseSet?.coupling||caseSet.coupling.BASE?.status==='CALCULATED') && layout.status !== 'NOT_QUALIFIED' ? 'CALCULATED'
     : Object.keys(frameResults).length ? 'PARTIAL' : 'UNDEFINED';
 
   return {

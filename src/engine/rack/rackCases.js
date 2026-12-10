@@ -2,6 +2,7 @@ import {summarizeRackResults,frameMassCoverage} from '../frame/resultMeaning.js'
 import {supportExtrema} from '../frame/supportExtrema.js';
 import {solveCommonCases} from '../flexibility/staticDispatch.js';
 import {rackLineCaseSpec} from './caseSelection.js';
+import {reconcileRackCompatibility} from './rackCompatibility.js';
 import {clearanceModel,minimumClearance} from './clearance.js';
 const finite=Number.isFinite;
 function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
@@ -21,7 +22,10 @@ export function solveRackCaseSet(geometries,baseSettings,cases=[],opts={}){
  if(!Number.isInteger(samples)||samples<1||samples>64)throw Error('Clearance subdivisions must be 1–64.');
  const seen=new Set(['BASE']),unique=[];
  for(const c of cases){if(!c?.id||seen.has(c.id)){warnings.push('Missing, reserved or duplicate rack case ID.');continue;}seen.add(c.id);unique.push(c);}
- for(const id of ids){const spec=rackLineCaseSpec({...opts.project,globalSettings:{...opts.project?.globalSettings,frameSettings:baseSettings,rackCases:unique,rackRanges:opts.ranges??[],rackNozzlesJson:opts.nozzlesJson}},id,geometries[id],opts.assets);lineCalculations[id]=solveCommonCases(spec);warnings.push(...spec.warnings,...lineCalculations[id].warnings.map(w=>id+': '+w));}
+ const specs=Object.fromEntries(ids.map(id=>[id,rackLineCaseSpec({...opts.project,globalSettings:{...opts.project?.globalSettings,frameSettings:baseSettings,rackCases:unique,rackRanges:opts.ranges??[],rackNozzlesJson:opts.nozzlesJson}},id,geometries[id],opts.assets)]));
+ const coupling=reconcileRackCompatibility(specs,opts.project?.globalSettings?.rackCouplingJson,opts.expectedLineIds??ids,opts.project?.globalSettings?.compareColdState===true);
+ if(coupling)warnings.push(...coupling.warnings);
+ for(const [id,spec] of Object.entries(coupling?.specs??specs)){lineCalculations[id]=solveCommonCases(spec);warnings.push(...spec.warnings,...lineCalculations[id].warnings.map(w=>id+': '+w));}
  for(const c of unique){
   const frames={},groups={},failedLines=[],lineSummary={},envelopes={},caseWarnings=[],memberAssessments={};
   for(const id of ids){
@@ -46,7 +50,7 @@ export function solveRackCaseSet(geometries,baseSettings,cases=[],opts={}){
   const expectedIds=opts.expectedLineIds??ids;
   for(const id of expectedIds)if(!Object.hasOwn(geometries,id)&&!failedLines.includes(id)){failedLines.push(id);caseWarnings.push(id+': requested rack line geometry unavailable.');}
   const resultMeaning=summarizeRackResults(expectedIds,geometries,frames,groups);
-  const status=Object.values(lineSummary).some(l=>l.status==='FAILED')?'FAILED':!Object.keys(frames).length?'UNDEFINED':failedLines.length||Object.values(lineSummary).some(l=>l.status!=='CALCULATED')?'PARTIAL':'CALCULATED';
+  const status=Object.values(lineSummary).some(l=>l.status==='FAILED')?'FAILED':!Object.keys(frames).length?'UNDEFINED':failedLines.length||coupling?.records[c.id]&&coupling.records[c.id].status!=='CALCULATED'||Object.values(lineSummary).some(l=>l.status!=='CALCULATED')?'PARTIAL':'CALCULATED';
   results[c.id]={id:c.id,category:c.category??'OPERATING',status,frames,memberAssessments,supportGroups:groups,lineSummary,clearancePairs:pairs,failedLines,totalMassKg:resultMeaning.mass.knownMassKg,resultMeaning,warnings:[...new Set(caseWarnings)]};
  }
  const supportEnvelope={},clearanceEnvelope={};
@@ -57,5 +61,5 @@ export function solveRackCaseSet(geometries,baseSettings,cases=[],opts={}){
   }
   for(const p of c.clearancePairs)if(finite(p.minimumClearanceMm)){const key=JSON.stringify([p.a,p.b]),old=clearanceEnvelope[key];if(!old||p.minimumClearanceMm<old.minimumClearanceMm)clearanceEnvelope[key]={...p,caseId:c.id};}
  }
- return {cases:results,lineCalculations,supportEnvelope,signedSupportExtrema:supportExtrema(Object.values(results).flatMap(c=>Object.values(c.supportGroups).map(g=>({caseId:c.id,groupId:g.id,status:c.status,pointMm:[g.stationMm,0,g.elevationMm],forceN:g.pipeOnRackForceN,momentNmm:g.pipeOnRackMomentNmm})))),clearanceEnvelope:Object.values(clearanceEnvelope),warnings:[...warnings,'Case envelopes are component-wise extrema, not simultaneous resultant vectors. Rack lines are solved separately; structural steel flexibility and pipe-to-pipe contact are not coupled.']};
+ return {cases:results,lineCalculations,...(coupling?{coupling:coupling.records,coldFrames:coupling.coldFrames}:{}),supportEnvelope,signedSupportExtrema:supportExtrema(Object.values(results).flatMap(c=>Object.values(c.supportGroups).map(g=>({caseId:c.id,groupId:g.id,status:c.status,pointMm:[g.stationMm,0,g.elevationMm],forceN:g.pipeOnRackForceN,momentNmm:g.pipeOnRackMomentNmm})))),clearanceEnvelope:Object.values(clearanceEnvelope),warnings:[...warnings,'Case envelopes are component-wise extrema, not simultaneous resultant vectors.',coupling?'Configured rack translations use shared compatibility; other directions retain independent support assumptions. Full steel frame and pipe-to-pipe contact not modeled.':'Rack lines are solved separately; structural steel flexibility and pipe-to-pipe contact are not coupled.']};
 }

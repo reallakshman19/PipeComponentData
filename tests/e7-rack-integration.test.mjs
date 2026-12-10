@@ -34,3 +34,49 @@ test('E7-R3 request identity changes with physical geometry, load, support and m
 
 test('E7-R4 shared rack controls preserve method, bays, stations, ranges and equipment inputs',async()=>{const {renderRackOwnerControls}=await import('../pipetools/js/common/rackOwnerControls.js'),sd=fixture();sd.globalSettings.rackRanges=[{id:'R',from:'BASE',to:'FILLED'}];const html=renderRackOwnerControls(sd,null,true);for(const token of ['data-rack-static-method','data-sd-bay-span','data-rack-end','data-rack-stations','data-rack-case-row','data-rack-range-row','data-rack-nozzles','data-rack-owner-controls open'])assert.ok(html.includes(token),token);});
 test('E7-R4 shared stress map preserves true arc path, not a chord',async()=>{const {renderRackScene}=await import('../pipetools/js/common/rackScene.js'),{industrialSample}=await import('../pipetools/js/network3d/industrialSamples.js'),g=industrialSample('process','arc-reference').geometry;const html=renderRackScene({selectedLineId:'L'},{results:{geometries:{L:g}}},'network-rack-svg');assert.ok(html.includes('id="network-rack-svg"'));const paths=[...html.matchAll(/<polyline points="([^"]+)"/g)].map(m=>m[1].split(' '));assert.equal(paths.length,g.segments.length);assert.ok(paths.some(p=>p.length>2));assert.ok(!html.includes('NaN'));});
+
+// Independent axial compatibility oracle, not a comparison of two solvers.
+import {solveRackCompatibility,parseRackCoupling} from '../src/engine/rack/rackCompatibility.js';
+const couplingSpec=(count,method,sign=1)=>{
+ const specs={},expected=[];
+ for(let i=0;i<count;i++){
+  const id='P'+i,L=1000+100*i,D=100+10*i,t=5,E=200000,strain=sign*(.001+.0001*i),A=Math.PI*t*(D-t),k=E*A/L;
+  const settings={staticAnalysisMethod:method,accelerationMmS2:[0,0,0],modulusMPa:E,shearModulusMPa:80000,poisson:.25,densityKgM3:7850,fluidDensityKgM3:0,insulationMm:0,thermalEnabled:true,caseThermalStrain:strain,pressureMPa:0,pressureAxialBasis:'ALREADY_IN_FRAME'};
+  const geometry={unit:'mm',nodes:[{id:'A',x:0,y:i*300,z:0,restraint:'ANCHOR'},{id:'B',x:L,y:i*300,z:0,restraint:'ANCHOR',meta:{rackGroup:'G'}}],segments:[{id:'M',type:'PIPE',startNodeId:'A',endNodeId:'B',diameter:D,thickness:t,material:'Explicit',meta:{thermalStrain:strain}}]};
+  specs[id]={geometry,baseSettings:settings,cases:[{id:'BASE',settings}]};expected.push({id,k,delta:strain*L});
+ }
+ return {specs,expected};
+};
+test('R03 D 18 analytical bundle configurations across both methods, signed thermal reactions',()=>{
+ let comparisons=0;
+ for(const method of ['physical-flexibility-cases','piping-load-cases'])for(const count of [2,5,10])for(const sign of [-1,1])for(const Kr of [0,100000,10000000]){
+  const {specs,expected}=couplingSpec(count,method,sign),out=solveRackCompatibility(specs,'BASE',[{groupId:'G',axis:'x',stiffnessNPerMm:Kr}]),r=out.record.rows[0];
+  const u=expected.reduce((s,x)=>s+x.k*x.delta,0)/(Kr+expected.reduce((s,x)=>s+x.k,0));
+  near(r.displacementMm,u);near(r.pipeOnRackForceN,Kr*u);near(r.groundReactionN,-Kr*u);near(r.residualN,0);
+  for(const p of expected){near(out.frames[p.id].results.nodeResults.B.displacement[0],u);near(out.frames[p.id].results.nodeResults.B.reaction[0],p.k*(u-p.delta));}
+  comparisons++;
+ }
+ assert.equal(comparisons,36);
+});
+test('R03 D cross-group compatibility and signed support settlement',()=>{
+ for(const method of ['physical-flexibility-cases','piping-load-cases']){
+  const {specs,expected}=couplingSpec(2,method);for(const s of Object.values(specs))s.geometry.nodes[0].meta={rackGroup:'H'};
+  const k1=120000,k2=230000,k=expected.reduce((v,x)=>v+x.k,0),p=expected.reduce((v,x)=>v+x.k*x.delta,0);
+  const det=(k+k1)*(k+k2)-k*k,uH=-p*k2/det,uG=p*k1/det;
+  const o=solveRackCompatibility(specs,'BASE',[{groupId:'H',axis:'x',stiffnessNPerMm:k1},{groupId:'G',axis:'x',stiffnessNPerMm:k2}]);
+  near(o.record.rows[0].displacementMm,uH);near(o.record.rows[1].displacementMm,uG);near(o.record.rows[0].residualN,0);near(o.record.rows[1].residualN,0);
+ }
+});
+test('R03 D rejects ambiguous coupling and preserves independent case output with explicit status',()=>{
+ const {specs}=couplingSpec(2,'physical-flexibility-cases'),bad=[{groupId:'G',axis:'x',stiffnessNPerMm:1},{groupId:'G',axis:'x',stiffnessNPerMm:2}];assert.throws(()=>parseRackCoupling(bad),/Duplicate/);
+ assert.throws(()=>solveRackCompatibility(specs,'BASE',[{groupId:'MISSING',axis:'x',stiffnessNPerMm:1}]),/no physical restrained connection/);
+ const sd=fixture();sd.globalSettings.rackCouplingJson='[{"groupId":"MISSING","axis":"z","stiffnessNPerMm":10}]';
+ const result=solveSectionStructural3d(sd,{pipeRows:[],flangeRows:[]});assert.equal(result.results.caseSet.coupling.BASE.status,'UNAVAILABLE');assert.notEqual(result.status,'CALCULATED');assert.ok(Object.keys(result.results.frameResults).length);assert.equal(rackResultProjection(result).coupling.BASE.basis,'INDEPENDENT_SCREEN_ONLY');
+});
+test('R03 D integrated whole rack changes actual solved support rows, named cases and exported compatibility',()=>{
+ const sd=fixture(),assets={pipeRows:[],flangeRows:[]};const baseline=solveSectionStructural3d(sd,assets),group=Object.keys(baseline.results.supportGroups)[2];assert.ok(group);
+ sd.globalSettings.rackCouplingJson=JSON.stringify([{groupId:group,axis:'z',stiffnessNPerMm:10000}]);
+ const out=solveSectionStructural3d(sd,assets),records=out.results.caseSet.coupling;for(const id of ['BASE','FILLED','UP']){assert.notEqual(records[id].status,'UNAVAILABLE',JSON.stringify(records[id]));near(records[id].rows[0].residualN,0);}
+ const row=records.BASE.rows[0];near(out.results.supportGroups[group].pipeOnRackForceN[2],row.pipeOnRackForceN);assert.notEqual(row.displacementMm,0);assert.notEqual(out.results.supportGroups[group].pipeOnRackForceN[2],baseline.results.supportGroups[group].pipeOnRackForceN[2]);
+ assert.deepEqual(JSON.parse(rackExportData(out,'json').content).coupling,records);
+});
