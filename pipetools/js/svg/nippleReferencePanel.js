@@ -2,6 +2,7 @@
 // Keep these values on an exportable reference sheet, without adding dimension arrows.
 import {factFromPaths,formatFact} from '../dimensionDisplay.js';
 import {svgEscape} from './dimensionDrafting.js';
+import {propertyTitle} from '../engineeringProperty.js';
 const fields=[['Closed length','dimensions.closedLengthMm'],['Short length','dimensions.shortLengthMm'],['Long minimum','dimensions.minLongLengthMm'],['Long maximum','dimensions.maxLongLengthMm'],['Mass per metre','weights.weightKgPerM']];
 export function nippleReferenceFacts(row,code){
  if(code!=='Fswa3'||row?.componentType!=='FITTING'||row.subtype!=='NIPPLE')return [];
@@ -23,7 +24,7 @@ export function appendReferenceFactPanel(svg,row,facts,{heading,note,kind}){
  facts.map(({label,path,fact},i)=>{
   const yy=top+step*(i+2);
   const value=fact?.basis==='SOURCE_VALUE'&&Number.isFinite(fact.rawValue)&&fact.rawValue>0?formatFact(fact):'Unavailable';
-  return `<g data-reference-fact-path="${svgEscape(path)}"><title>${svgEscape(fact?.source??row.source)} · CSV row ${svgEscape(fact?.sourceRowNumber??row.sourceRowNumber)} · ${svgEscape(fact?.sourceColumn)} · ${svgEscape(fact?.sourceColumnNumber??'')}</title>${txt(label,x+pad,yy)}${txt(value,x+w-pad,yy,'text-anchor="end" font-weight="600"')}</g>`;
+  return `<g data-reference-fact-path="${svgEscape(path)}"><title>${svgEscape(fact?propertyTitle(fact):row.source)}</title>${txt(label,x+pad,yy)}${txt(value,x+w-pad,yy,'text-anchor="end" font-weight="600"')}</g>`;
  }).join('')+txt(note,x+pad,top+step*(facts.length+2));
  svg.append(g);
  svg.setAttribute('viewBox',[x,y,w,h+pad+extra].join(' '));
