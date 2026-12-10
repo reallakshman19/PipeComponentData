@@ -71,7 +71,10 @@ export function equipmentSchedule(geometry,frames,definitions=[],caseIds=Object.
   }
  }return {rows,warnings};
 }
-export function signedReactionCsv(rows=[]){
+export function* signedReactionCsvRows(rows=[]){
  const cell=v=>{if(v==null)return '';if(typeof v==='number')return finite(v)?String(v):'';const s=String(v);return '"'+(/^[=+\-@\t\r]/.test(s)?"'"+s:s).replaceAll('"','""')+'"';};
- return ['Case,Node,Status,X mm,Y mm,Z mm,Fx N,Fy N,Fz N,Mx Nmm,My Nmm,Mz Nmm,Convention',...rows.map(r=>[r.caseId,r.nodeId,r.status,...(r.pointMm??[null,null,null]),...(r.forceN??[null,null,null]),...(r.momentNmm??[null,null,null]),r.source??'PIPE_ON_EQUIPMENT'].map(cell).join(','))].join('\r\n');
+ yield 'Case,Node,Status,X mm,Y mm,Z mm,Fx N,Fy N,Fz N,Mx Nmm,My Nmm,Mz Nmm,Convention';
+ for(const r of rows)yield [r.caseId,r.nodeId,r.status,...(r.pointMm??[null,null,null]),...(r.forceN??[null,null,null]),...(r.momentNmm??[null,null,null]),r.source??'PIPE_ON_EQUIPMENT'].map(cell).join(',');
 }
+
+export function signedReactionCsv(rows=[]){return [...signedReactionCsvRows(rows)].join('\r\n');}

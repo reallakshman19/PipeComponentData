@@ -22,3 +22,30 @@ test('C2 actual common workspace adapters preserve original solver and source as
  const assets={pipeRows:[],flangeRows:[]};const rack=runNetworkSolverJob(rackJobInput(sd,assets));assert.deepEqual(rack,solveSectionStructural3d(sd,assets));assert.ok(rack.results.frameResults.R.results.nodeResults);
  const linked=runNetworkSolverJob(rackJobInput(sd,assets,true));assert.deepEqual(linked,solveLinkedRackStatic(sd,'BASE',assets));assert.ok(linked.frame.results.nodeResults);
 });
+
+import {jsonChunks,csvChunks,resultBlob,writeResultChunks} from '../pipetools/js/network3d/resultSerialization.js';
+import {calculationRecord} from '../src/engine/frame/calculationRecord.js';
+import {signedReactionCsv,signedReactionCsvRows} from '../src/engine/frame/staticResults.js';
+import {massScheduleCsv,massScheduleCsvRows} from '../src/engine/frame/appliedMassProperties.js';
+import {supportExtremaCsv,supportExtremaCsvRows,supportExtrema} from '../src/engine/frame/supportExtrema.js';
+import {createStaticSolveCache} from '../pipetools/js/network3d/solveCache.js';
+test('EMP V3-E snapshot preserves detached aliases, nonfinite occurrence diagnostics and JSON bytes',async()=>{
+ const shared={node:'N🌐',values:[0,-0,2.5,undefined]},invalid={value:Infinity},record=calculationRecord({workspace:'NETWORK_3D',geometry:{shared},inputs:{shared,invalid},result:{shared,invalid},outputs:{shared}});
+ assert.equal(record.geometry.shared,record.result.shared);assert.notEqual(record.geometry.shared,shared);
+ assert.match(record.warnings[0],/\$\.inputs\.invalid\.value/);assert.match(record.warnings[0],/\$\.result\.invalid\.value/);
+ assert.equal(record.result.invalid.value,null);
+ const expected=JSON.stringify(record),chunks=[...jsonChunks(record,19)];assert.equal(chunks.join(''),expected);assert.equal(await resultBlob(chunks,'application/json').text(),expected);
+ const cycle={};cycle.a=cycle;assert.throws(()=>[...jsonChunks(cycle)],/Circular/);
+ const raw={x:[undefined,,NaN,-0,'\u0000','🌐'],skip:undefined,date:new Date('2020-01-01T00:00:00Z')};assert.equal([...jsonChunks(raw,7)].join(''),JSON.stringify(raw));
+});
+test('EMP V3-E actual signed CSV, mass and support extrema rows preserve exact original bytes',()=>{
+ const reactions=[{caseId:'C',nodeId:'=N',status:'CALCULATED',pointMm:[1,2,3],forceN:[-2,3,4],momentNmm:[5,-6,7]}],groups=supportExtrema(reactions),mass={C:{rows:[{id:'M',kind:'PHYSICAL_COMPONENT',count:1,memberIds:['M'],sections:[{type:'PIPE',material:'ASME',odMm:100,wallMm:5,developedLengthMm:1000}],knownMassKg:10,dryKg:10,fluidKg:0,insulationKg:0,unclassifiedKg:0,centerMm:[0,0,0],sources:[{source:'explicit'}],inputIssues:[]}]}};
+ for(const [rows,expected] of [[signedReactionCsvRows(reactions),signedReactionCsv(reactions)],[supportExtremaCsvRows(groups),supportExtremaCsv(groups)],[massScheduleCsvRows(mass),massScheduleCsv(mass)]])assert.equal([...csvChunks(rows,10)].join(''),expected);
+ assert.match(signedReactionCsv(reactions),/"'=N"/);assert.match(signedReactionCsv(reactions),/,-2,3,4,5,-6,7,/);assert.match(massScheduleCsv(mass),/"ASME"/);
+});
+test('EMP V3-E superseded foreground cache releases ownership; writer propagates actual write errors',async()=>{
+ let calls=0;const cache=createStaticSolveCache(()=>({value:++calls})),owner={};assert.equal(cache(owner,'x',{}).result.value,1);assert.equal(cache(owner,'x',{}).reused,true);cache.release(owner);assert.equal(cache(owner,'x',{}).result.value,2);
+ // Native WritableStream sink with a real error, not a substituted production worker.
+ const received=[];const stream=new WritableStream({write(part){received.push(part);}}),writer=stream.getWriter();await writeResultChunks(writer,jsonChunks({a:[1,2,3]},2));assert.equal(received.join(''),'{"a":[1,2,3]}');
+ const bad=new WritableStream({write(){throw Error('write failed');}}).getWriter();await assert.rejects(writeResultChunks(bad,['abc']),/write failed/);
+});

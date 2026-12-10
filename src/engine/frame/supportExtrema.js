@@ -13,7 +13,10 @@ export function supportExtrema(rows=[]){
  }
  return [...groups.values()];
 }
-export function supportExtremaCsv(groups=[]){
+export function* supportExtremaCsvRows(groups=[]){
  const cell=v=>v==null?'':typeof v==='number'?finite(v)?String(v):'':'"'+String(v).replace(/^[=+\-@\t\r]/,"'$&").replaceAll('"','""')+'"';
- return ['Support,Axis,Extremum,Value,Case,Status,X mm,Y mm,Z mm,Fx N,Fy N,Fz N,Mx Nmm,My Nmm,Mz Nmm',...groups.flatMap(g=>labels.flatMap(k=>['min','max'].flatMap(ext=>{const e=g.axes[k][ext];if(!e)return [];const c=e.case;return [[g.id,k,ext,e.value,c.caseId,c.status,...c.pointMm,...c.forceN,...c.momentNmm].map(cell).join(',')];})))].join('\r\n');
+ yield 'Support,Axis,Extremum,Value,Case,Status,X mm,Y mm,Z mm,Fx N,Fy N,Fz N,Mx Nmm,My Nmm,Mz Nmm';
+ for(const g of groups)for(const k of labels)for(const ext of ['min','max']){const e=g.axes[k][ext];if(!e)continue;const c=e.case;yield [g.id,k,ext,e.value,c.caseId,c.status,...c.pointMm,...c.forceN,...c.momentNmm].map(cell).join(',');}
 }
+
+export function supportExtremaCsv(groups=[]){return [...supportExtremaCsvRows(groups)].join('\r\n');}

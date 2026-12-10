@@ -1,3 +1,4 @@
+import {jsonChunks,resultBlob} from './resultSerialization.js';
 import {engineeringOutput,renderEngineeringOutput,bindEngineeringOutput} from './engineeringOutput.js';
 import {rackNetworkPanel} from './rackNetworkPanel.js';
 import {renderJunctionInputs,bindAdvancedInputs} from './advancedInputs.js';
@@ -29,7 +30,7 @@ function inputInspector(geom,frame,n3,tab,settings){
  if(tab==='Loads')return table(['Item','Input'],[['Acceleration mm/s²',vector(settings.accelerationMmS2)],['Pressure MPa',settings.pressure?.internalMPa??settings.pressureMPa??'Not supplied'],['Thermal',settings.thermalEnabled===false?'Off':'On'],['Mechanical factor',settings.caseMechanicalFactor??1]].map(row));
  return '<p class="muted">Select a physical component or node. Source inputs remain available independently of calculation.</p>';
 }
-function saveResult(data){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='physical-flexibility-results.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function saveResult(data){const url=URL.createObjectURL(resultBlob(jsonChunks(data),'application/json'));const a=document.createElement('a');a.href=url;a.download='physical-flexibility-results.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 export function renderFlexibilityWorkstation(state,actions,target,input,runStatic,cancelPending,prepareCurrent){
  const {n3,resolved,error,linked,geom,settings,caseSpec,componentRows}=input,raw=state.network3d??{},tab=tabs.includes(raw.flexibilityTab)?raw.flexibilityTab:'Model';
  const rackPanel=rackNetworkPanel(state,actions,linked,tab==='Results');

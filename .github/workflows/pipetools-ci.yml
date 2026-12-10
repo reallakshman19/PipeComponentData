@@ -91,6 +91,28 @@ jobs:
           name: emp-scale-${{ matrix.members }}-${{ matrix.rhs }}
           path: emp-scale.json
 
+  emp-export-scale:
+    name: EMP export scale (10000 members, ${{ matrix.rhs }} cases)
+    if: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'emp-export-scale') }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        rhs: [10, 30]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+      - name: Real solver worker transfer and full incremental JSON/CSV file export
+        run: node --expose-gc tests/emp-export-scale.mjs --rhs=${{ matrix.rhs }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emp-export-scale-${{ matrix.rhs }}
+          path: emp-export-scale.json
+
   browser-pipe-span:
     name: Pipe Span Chromium engineering interaction
     runs-on: windows-latest

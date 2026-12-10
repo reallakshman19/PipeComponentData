@@ -1,0 +1,33 @@
+// Incremental JSON and CSV encoding. Ordinary JSON schema, no reference tokens,
+// no dropped engineering rows. A Blob fallback retains output bytes, not a giant JS string.
+const omitted=v=>v===undefined||typeof v==='function'||typeof v==='symbol';
+function* tokens(value,stack,key=''){
+ if(value&&typeof value.toJSON==='function')value=value.toJSON(key);
+ if(value instanceof Number||value instanceof String||value instanceof Boolean)value=value.valueOf();
+ if(value===null||typeof value!=='object'){yield JSON.stringify(value)??'null';return;}
+ if(stack.has(value))throw new TypeError('Circular calculation result cannot be exported as JSON.');
+ stack.add(value);const array=Array.isArray(value);yield array?'[':'{';
+ if(array){for(let i=0;i<value.length;i++){if(i)yield ',';yield* tokens(value[i],stack,String(i));}}
+ else{let first=true;for(const k of Object.keys(value)){const v=value[k];if(omitted(v))continue;if(!first)yield ',';first=false;yield JSON.stringify(k);yield ':';yield* tokens(v,stack,k);}}
+ yield array?']':'}';stack.delete(value);
+}
+export function* jsonChunks(value,chunkChars=65536){
+ if(!Number.isInteger(chunkChars)||chunkChars<1)throw Error('Invalid JSON chunk size.');
+ if(omitted(value))return;
+ let buffer='';for(const token of tokens(value,new Set())){if(buffer.length+token.length>chunkChars&&buffer){yield buffer;buffer='';}if(token.length>=chunkChars)yield token;else buffer+=token;}if(buffer)yield buffer;
+}
+export function* csvChunks(rows,chunkChars=65536){
+ let buffer='',first=true;for(const row of rows){const value=(first?'':'\r\n')+row;first=false;if(buffer.length+value.length>chunkChars&&buffer){yield buffer;buffer='';}if(value.length>=chunkChars)yield value;else buffer+=value;}if(buffer)yield buffer;
+}
+export function resultBlob(chunks,type){return new Blob([...chunks],{type});}
+export async function writeResultChunks(writable,chunks){
+ try{for(const part of chunks)await writable.write(part);await writable.close();}
+ catch(error){try{await writable.abort?.();}catch{}throw error;}
+}
+export async function saveLargeJson(name,value){
+ // Called synchronously by an explicit user click. Cancellation is not an error
+ // that should start a second unwanted download.
+ if(typeof globalThis.showSaveFilePicker!=='function')return false;
+ const handle=await globalThis.showSaveFilePicker({suggestedName:name,types:[{description:'JSON calculation record',accept:{'application/json':['.json']}}]});
+ await writeResultChunks(await handle.createWritable(),jsonChunks(value));return true;
+}

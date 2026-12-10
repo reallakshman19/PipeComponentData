@@ -26,10 +26,10 @@ export function createCalculationCoordinator(solve){
   const decision=prior?.key===key&&prior.mode===options.mode&&prior.policyKey===policyKey?prior.plan:plan;
   rates.set('decision',{key,mode:options.mode,policyKey,plan:decision});
   let result;
-  if(decision.actual==='worker'&&typeof notify==='function')result=background.run(owner,method,payload,rows,notify,{key,allowFallback:decision.allowFallback});
-  else{background.cancelPending(owner);result={...sync(owner,method,payload,rows,key),execution:'foreground'};}
+  if(decision.actual==='worker'&&typeof notify==='function'){sync.release(owner);result=background.run(owner,method,payload,rows,notify,{key,allowFallback:decision.allowFallback});}
+  else{background.cancelPending(owner);background.releaseCompleted(owner);result={...sync(owner,method,payload,rows,key),execution:'foreground'};}
   if(!result.pending&&result.result&&result.elapsedMs>0&&(!result.reused||rates.get('sampled')!==key)){rates.set(method,result.elapsedMs/decision.work);rates.set('sampled',key);}
   return {...result,plan:decision,worker:background.diagnostics(owner)};
  }
- return {run,foreground:sync,cancelPending:background.cancelPending,dispose(owner){background.dispose(owner);history.delete(owner);},diagnostics:background.diagnostics};
+ return {run,foreground:sync,cancelPending:background.cancelPending,dispose(owner){background.dispose(owner);sync.release(owner);history.delete(owner);},diagnostics:background.diagnostics};
 }
