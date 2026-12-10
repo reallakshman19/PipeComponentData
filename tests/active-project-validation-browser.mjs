@@ -10,7 +10,14 @@ async function exercise(page,width){
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const nav=name=>page.locator('[data-module="'+name+'"]').click();
  const open=async name=>{const panel=page.locator('details[data-n3-section="'+name+'"]');await panel.waitFor({state:'attached'});if(!await panel.evaluate(el=>el.open))await panel.locator(':scope > summary').click();};
- const change=async(selector,value)=>{const el=page.locator(selector);await el.waitFor({state:'attached'});const tag=await el.evaluate(n=>n.tagName);const h=await el.elementHandle();if(tag==='SELECT')await el.selectOption(String(value));else{await el.fill(String(value));await el.dispatchEvent('change');}await page.waitForFunction(n=>!n.isConnected,h,{timeout:30000});await h.dispose();};
+ const change=async(selector,value)=>{const el=page.locator(selector);await el.waitFor({state:'attached'});const tag=await el.evaluate(n=>n.tagName);const h=await el.elementHandle();try{
+   if(tag==='SELECT')await el.selectOption(String(value));else{await el.fill(String(value));await el.dispatchEvent('change');}
+   if(selector==='#n3d-source'){
+    // Stable control is intentional. Wait for authoritative rendered state, not a DOM detach.
+    await page.waitForFunction(v=>{const n=document.querySelector('#n3d-source');return n?.value===v&&n.dataset.renderedSource===v&&!!document.querySelector('#n3d-copy-route');},String(value),{timeout:30000});
+    assert.equal(await h.evaluate(n=>n.isConnected),true);
+   }else await page.waitForFunction(n=>!n.isConnected,h,{timeout:30000});
+  }finally{await h.dispose();}};
  const click=async(selector,next)=>{await page.locator(selector).click();if(next)await page.locator(next).waitFor({state:'attached',timeout:60000});};
  const field=(id,k)=>'[data-route-node="'+id+'"] [data-route-node-field="'+k+'"]';
  const member=(id,k)=>'[data-route-member="'+id+'"] [data-route-member-field="'+k+'"]';
