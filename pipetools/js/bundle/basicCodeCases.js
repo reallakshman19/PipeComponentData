@@ -2,6 +2,7 @@
 import {solveCommonCases} from '../../../src/engine/flexibility/staticDispatch.js';
 import {settingsFor} from '../../../src/engine/frame/caseExecution.js';
 import {B313_2022} from '../../../src/engine/frame/codeStress.js';
+import {summarizeAssessments} from '../../../src/engine/frame/resultMeaning.js';
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
 const categories=new Set(['OPERATING','SUSTAINED','OCCASIONAL','HYDROTEST']);
 const stable=v=>Array.isArray(v)?v.map(stable):object(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])])):v;
@@ -58,9 +59,10 @@ export function assessBasicRoute({text,geometry,frameSettings,datumIds=[]}){
   for(const c of [...Object.values(result.cases??{}),...Object.values(result.ranges??{})]){
    c.members??={};
    const related=rawRanges.find(r=>r.id===c.id),reasons=related?[...(incomplete.get(related.from)??[]),...(incomplete.get(related.to)??[])]:incomplete.get(c.id)??[];
-   if(reasons.length){c.status='PARTIAL';for(const m of Object.values(c.members)){m.status='PARTIAL';if(m.codeStress){m.codeStress={...m.codeStress,ratio:null,status:'PARTIAL',warnings:[...(m.codeStress.warnings??[]),...reasons,'Numerical value uses supplied/frozen properties; utilization unavailable for the changed temperature basis.']};}}}
+   if(reasons.length){for(const m of Object.values(c.members)){m.status=m.pressureDesign?.status==='FAILED'?'FAILED':'PARTIAL';if(m.codeStress){m.codeStress={...m.codeStress,ratio:null,status:'PARTIAL',warnings:[...(m.codeStress.warnings??[]),...reasons,'Numerical value uses supplied/frozen properties; utilization unavailable for the changed temperature basis.']};}}c.status=Object.values(c.members).some(m=>m.status==='FAILED')?'FAILED':'PARTIAL';}
    for(const s of model.segments)if(!Object.hasOwn(c.members,s.id)&&!Object.keys(c.members).some(id=>(c.frame?.results?.componentMesh?.[s.id]?.children??[]).includes(id)))c.members[s.id]={category:c.category??'DISPLACEMENT_RANGE',status:'NOT_ASSESSED',codeStress:null,warnings:['No applicable equation result for this modeled component and case.']};
   }
+  result.assessment=summarizeAssessments(result.cases,result.ranges);
   return {status:'ASSESSED_WITH_LIMITATIONS',edition:spec.edition,methodId:solved.methodId,analysisMethod:solved.analysisMethod,inputs:{geometry:model,baseSettings,cases,ranges},result,warnings:[...warnings,...(solved.warnings??[]),'Edition-specific equation subsets only; not a complete B31.3 compliance determination. Operating/hydrotest mechanical and pressure screening remain distinct.']};
  }catch(e){return unassessed(e.message+' — existing nominal result retained.');}
 }
