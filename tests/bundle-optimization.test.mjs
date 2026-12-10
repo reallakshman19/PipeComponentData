@@ -96,3 +96,10 @@ test('R03-C3 actual component applicability is explicit for rigid and straight p
  const b=c1Fixture('physical-flexibility-cases');b.simpSegments=[{id:1,axis:'X',len:1,componentType:'RIGID',componentMassKg:0,containedMassKg:0,bodyCogFraction:.5},{id:2,axis:'X',len:2}];
  b.simpHeader.codeCaseSpecText=JSON.stringify({edition:c1Edition,cases:[{id:'SUS',category:'SUSTAINED'}]});const r=solveSimplified(b),q=r.codeAssessment;assert.equal(q.status,'ASSESSED_WITH_LIMITATIONS');assert.equal(q.result.componentCoverage.find(m=>m.family==='RIGID').equationApplicability,'NOT_ASSESSED');assert.equal(q.result.componentCoverage.find(m=>m.family==='PIPE').equationApplicability,'SUPPORTED_SUBSET');
 });
+
+// A later consumer must not alter identical shared native rows in another case.
+test('Stage40 C3 Basic route copy-on-write preserves a valid sibling case and code map alias',()=>{
+ const b=c1Fixture('physical-flexibility-cases'),r=solveSimplified(b),props={edition:c1Edition,material:b.simpHeader.mat,allowableSource:'Explicit analytical test',internalAllowanceMm:0,externalAllowanceMm:0,sustainedAllowableMPa:100};
+ const a=assessBasicRoute({geometry:r.geometry,frameSettings:r.frameSettings,text:JSON.stringify({edition:c1Edition,codeProperties:{'1':props},cases:[{id:'COLD',category:'SUSTAINED'},{id:'HOT',category:'SUSTAINED',settings:{caseOperateF:600}},{id:'BASE',category:'SUSTAINED'}]})});
+ assert.equal(a.status,'ASSESSED_WITH_LIMITATIONS',a.warnings.join('; '));const {COLD,HOT,BASE}=a.result.cases;assert.ok(COLD.members['1'].codeStress);assert.ok(BASE.members['1'].codeStress);assert.equal(HOT.members['1'].codeStress.ratio,null);assert.equal(COLD.members['1'].codeStress.ratio,BASE.members['1'].codeStress.ratio);assert.equal(COLD.frame.results.codeAssessments,COLD.members);assert.equal(HOT.frame.results.codeAssessments,HOT.members);
+});

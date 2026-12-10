@@ -57,10 +57,16 @@ export function assessBasicRoute({text,geometry,frameSettings,datumIds=[]}){
   // The physical case engine intentionally omits unsupported equation rows.
   // Make coverage visible without inventing stress, allowance or utilization.
   for(const c of [...Object.values(result.cases??{}),...Object.values(result.ranges??{})]){
-   c.members??={};
-   const related=rawRanges.find(r=>r.id===c.id),reasons=related?[...(incomplete.get(related.from)??[]),...(incomplete.get(related.to)??[])]:incomplete.get(c.id)??[];
-   if(reasons.length){for(const m of Object.values(c.members)){m.status=m.pressureDesign?.status==='FAILED'?'FAILED':'PARTIAL';if(m.codeStress){m.codeStress={...m.codeStress,ratio:null,status:'PARTIAL',warnings:[...(m.codeStress.warnings??[]),...reasons,'Numerical value uses supplied/frozen properties; utilization unavailable for the changed temperature basis.']};}}c.status=Object.values(c.members).some(m=>m.status==='FAILED')?'FAILED':'PARTIAL';}
-   for(const s of model.segments)if(!Object.hasOwn(c.members,s.id)&&!Object.keys(c.members).some(id=>(c.frame?.results?.componentMesh?.[s.id]?.children??[]).includes(id)))c.members[s.id]={category:c.category??'DISPLACEMENT_RANGE',status:'NOT_ASSESSED',codeStress:null,warnings:['No applicable equation result for this modeled component and case.']};
+   // Native solved rows may be immutable and shared across cases. This adapter
+   // owns only its presentation/assessment additions, not the solver's records.
+   const original=c.members,related=rawRanges.find(r=>r.id===c.id),reasons=related?[...(incomplete.get(related.from)??[]),...(incomplete.get(related.to)??[])]:incomplete.get(c.id)??[];
+   const missing=model.segments.filter(s=>!Object.hasOwn(original??{},s.id)&&!Object.keys(original??{}).some(id=>(c.frame?.results?.componentMesh?.[s.id]?.children??[]).includes(id)));
+   if(!original||reasons.length||missing.length){
+    c.members={...original};
+    if(reasons.length){for(const [id,m] of Object.entries(c.members)){c.members[id]={...m,status:m.pressureDesign?.status==='FAILED'?'FAILED':'PARTIAL',...(m.codeStress?{codeStress:{...m.codeStress,ratio:null,status:'PARTIAL',warnings:[...(m.codeStress.warnings??[]),...reasons,'Numerical value uses supplied/frozen properties; utilization unavailable for the changed temperature basis.']}}:{})};}c.status=Object.values(c.members).some(m=>m.status==='FAILED')?'FAILED':'PARTIAL';}
+    for(const s of missing)c.members[s.id]={category:c.category??'DISPLACEMENT_RANGE',status:'NOT_ASSESSED',codeStress:null,warnings:['No applicable equation result for this modeled component and case.']};
+    if(original&&c.frame?.results?.codeAssessments===original)c.frame.results.codeAssessments=c.members;
+   }
   }
   result.assessment=summarizeAssessments(result.cases,result.ranges);
   const coverage=model.segments.map(s=>{const family=s.meta?.rigid||s.type==='RIGID'?'RIGID':s.meta?.arc?'ELBOW':String(s.type??'PIPE').toUpperCase();const applicable=['PIPE','ELBOW'].includes(family);return {id:s.id,family,equationApplicability:applicable?'SUPPORTED_SUBSET':'NOT_ASSESSED',pressureApplicability:family==='PIPE'?'STRAIGHT_PIPE_ONLY':'NOT_ASSESSED',sourceRecorded:!!s.meta?.codeProperties?.allowableSource};});
