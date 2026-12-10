@@ -1,0 +1,52 @@
+// Opt-in adapter of the existing native case contract. No new stress equations.
+import {solveCommonCases} from '../../../src/engine/flexibility/staticDispatch.js';
+import {settingsFor} from '../../../src/engine/frame/caseExecution.js';
+import {B313_2022} from '../../../src/engine/frame/codeStress.js';
+const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
+const categories=new Set(['OPERATING','SUSTAINED','OCCASIONAL','HYDROTEST']);
+const stable=v=>Array.isArray(v)?v.map(stable):object(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])])):v;
+const same=(a,b)=>JSON.stringify(stable(a))===JSON.stringify(stable(b));
+function mechanicalBasis(settings){
+ const out={...settings};
+ for(const k of ['thermalEnabled','caseThermalStrain','caseThermalFactor','caseOperateF','caseInstallF','tOperateOverrideF','tInstallOverrideF','tOperate','tInstall','thermalStrain'])delete out[k];
+ if(out.memberCaseOverrides)out.memberCaseOverrides=Object.fromEntries(Object.entries(out.memberCaseOverrides).map(([id,v])=>[id,Object.fromEntries(Object.entries(v).filter(([k])=>!['thermalStrain','tOperate','tInstall'].includes(k)))]).filter(([,v])=>Object.keys(v).length));
+ return out;
+}
+function unassessed(message){return {status:'NOT_ASSESSED',warnings:[message],result:null};}
+export function assessBasicRoute({text,geometry,frameSettings,datumIds=[]}){
+ if(typeof text!=='string'||!text.trim())return null;
+ try{
+  const spec=JSON.parse(text);
+  if(!object(spec)||!spec.edition)return unassessed('Supply an explicit code edition and native case definitions.');
+  if(spec.edition!==B313_2022)return unassessed('No implemented equation evaluator for '+spec.edition+'. Existing nominal results remain available.');
+  if(datumIds.length)return unassessed('Free-expansion numerical datum is not a physical support. Code load-case assessment unavailable until physical boundary inputs are defined.');
+  if(!Array.isArray(spec.cases)||!spec.cases.length||spec.cases.some(c=>!object(c)||typeof c.id!=='string'||!c.id.trim()||!categories.has(c.category)||c.settings!=null&&!object(c.settings))||new Set(spec.cases.map(c=>c.id)).size!==spec.cases.length)return unassessed('Supply unique native case IDs, explicit OPERATING/SUSTAINED/OCCASIONAL/HYDROTEST categories and settings.');
+  const rawRanges=spec.ranges??[];
+  const ids=new Set(spec.cases.map(c=>c.id));
+  if(!Array.isArray(rawRanges)||rawRanges.some(r=>!object(r)||typeof r.id!=='string'||!r.id.trim()||!ids.has(r.from)||!ids.has(r.to)||r.from===r.to)||new Set(rawRanges.map(r=>r.id)).size!==rawRanges.length)return unassessed('Supply unique range IDs and two distinct defined endpoint case IDs.');
+  const properties=spec.codeProperties??{},members=new Set(geometry.segments.map(s=>s.id));
+  if(!object(properties)||Object.entries(properties).some(([id,p])=>!members.has(id)||!object(p)))return unassessed('Code properties must use exact modeled component IDs and explicit source property objects.');
+  const model={...geometry,segments:geometry.segments.map(s=>({...s,meta:{...s.meta,...(properties[s.id]?{codeProperties:properties[s.id]}:{})}}))};
+  const baseSettings={...frameSettings,codeEdition:spec.edition};
+  const cases=spec.cases.map(c=>({...c,settings:{...c.settings,codeEdition:spec.edition}}));
+  const effective=new Map(cases.map(c=>[c.id,settingsFor(baseSettings,c)]));
+  const warnings=[];
+  // Be conservative: only a matching nonthermal input basis can retain the
+  // owner's displacement-only declaration. Native recovery checks pressure,
+  // reference modulus, actual endpoint geometry and factors again.
+  const ranges=rawRanges.map(r=>{
+   const compatible=same(mechanicalBasis(effective.get(r.from)),mechanicalBasis(effective.get(r.to)));
+   if(r.displacementOnly===true&&!compatible)warnings.push(r.id+': changed nonthermal input basis; displacement-only declaration not established.');
+   return {...r,displacementOnly:r.displacementOnly===true&&compatible,settings:{...r.settings,codeEdition:spec.edition}};
+  });
+  const solved=solveCommonCases({geometry:model,baseSettings,cases,ranges});
+  const result=solved.results??{};
+  // The physical case engine intentionally omits unsupported equation rows.
+  // Make coverage visible without inventing stress, allowance or utilization.
+  for(const c of [...Object.values(result.cases??{}),...Object.values(result.ranges??{})]){
+   c.members??={};
+   for(const s of model.segments)if(!Object.hasOwn(c.members,s.id)&&!Object.keys(c.members).some(id=>(c.frame?.results?.componentMesh?.[s.id]?.children??[]).includes(id)))c.members[s.id]={category:c.category??'DISPLACEMENT_RANGE',status:'NOT_ASSESSED',codeStress:null,warnings:['No applicable equation result for this modeled component and case.']};
+  }
+  return {status:'ASSESSED_WITH_LIMITATIONS',edition:spec.edition,methodId:solved.methodId,analysisMethod:solved.analysisMethod,inputs:{geometry:model,baseSettings,cases,ranges},result,warnings:[...warnings,...(solved.warnings??[]),'Edition-specific equation subsets only; not a complete B31.3 compliance determination. Operating/hydrotest mechanical and pressure screening remain distinct.']};
+ }catch(e){return unassessed(e.message+' — existing nominal result retained.');}
+}

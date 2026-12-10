@@ -126,6 +126,7 @@ function renderDevelopedGravity(solved,u,isSI){
 }
 
 import {simpleNodeFields,simpleLegFields,simpleHeaderFields,simpleLegHeaders} from './simpleInputView.js';
+import {renderNetworkCaseResults} from '../network3d/analysisInputs.js';
 
 export function renderSimpSubView(state, solved) {
   const u = unitLabels(state.units);
@@ -160,7 +161,7 @@ export function renderSimpSubView(state, solved) {
       <label>Schedule<select data-simp-field="sch" id="simp_inp_sch">${opts([...new Set([...scheduleListForNps(h.nps,state.pipeCatalogRows),h.sch])], h.sch)}</select></label>
       <label>Max Stress (${esc(u.stress)})<input type="number" step="any" data-simp-field="sa" id="simp_inp_sa" value="${esc(h.sa)}"></label>
     </div>
-    <details><summary>Mechanical loads, mass and equipment movements (SI inputs)</summary><div class="bundle-form-grid">${simpleHeaderFields(h)}${simpleNodeFields(h,'start')}${simpleNodeFields(h,'end')}</div></details><p class="muted">Intermediate support is at end of straight leg (incoming tangent if elbow specified). Final restraint and movement use header. Point mass is additional weight, not valve body stiffness. Gravity -Z; pressure membrane only.</p>
+    <details><summary>Mechanical loads, mass and equipment movements (SI inputs)</summary><div class="bundle-form-grid">${simpleHeaderFields(h)}${simpleNodeFields(h,'start')}${simpleNodeFields(h,'end')}</div></details><details ${h.codeCaseSpecText?'open':''}><summary>Code equation assessment — native case specification</summary><p class="muted">Optional JSON: edition (ASME B31.3-2022), codeProperties keyed by exact modeled segment IDs (elbow IDs end in :ELBOW), cases and ranges in the existing Network load-case format. Supply exact material/allowable sources, explicit load settings and applicable factors. No automatic code case or allowable.</p><textarea rows="8" data-simp-code-spec>${esc(h.codeCaseSpecText??'')}</textarea><p class="muted">Apply by leaving the field or pressing Analyze. Empty disables optional assessment.</p>${solved.codeAssessment?'<p>'+esc(solved.codeAssessment.status)+' · '+esc(solved.codeAssessment.methodId??'')+'</p>'+solved.codeAssessment.warnings.map(w=>'<p class="warn">'+esc(w)+'</p>').join('')+(solved.codeAssessment.result?renderNetworkCaseResults(solved.codeAssessment.result):''):''}</details><p class="muted">Intermediate support is at end of straight leg (incoming tangent if elbow specified). Final restraint and movement use header. Point mass is additional weight; select RIGID for an explicit rigid body. Gravity -Z; base pressure membrane only.</p>
     <div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th class="sticky-col">Seg</th><th>Axis</th><th>Length (${esc(u.lenLg)})</th>${simpleLegHeaders()}<th>Exp (${esc(u.lenSm)})</th><th>Moment (${esc(u.moment)})</th><th>Stress (${esc(u.stress)})</th><th>Status</th><th>Del</th></tr></thead><tbody>${legRows}</tbody></table></div>
   </section>`;
 }

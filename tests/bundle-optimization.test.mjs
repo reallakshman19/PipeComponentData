@@ -30,3 +30,27 @@ for(const method of ['physical-flexibility-cases','piping-load-cases'])for(const
 });
 test('R03-B1A reverse direction preserves vertical gravity and developed mass',()=>{const b=fixture(2,true),r=solveRack(b);for(const row of r.rows){assert.equal(row.gravity.status,'CALCULATED',row.gravity.warnings.join('; '));for(const c of row.gravity.cases)near(c.verticalResidualN,0,1e-4);}near(r.rows[0].gravity.lengthM,r.rows[1].gravity.lengthM);});
 test('R03-B1A missing geometry leaves developed gravity unavailable, not invented',()=>{const b=fixture(1);b.rackRows[0].loopDepth=null;const r=solveRack(b).rows[0];assert.equal(r.gravity.status,'UNAVAILABLE');assert.equal(r.gravity.cases.length,0);});
+
+import {assessBasicRoute} from '../pipetools/js/bundle/basicCodeCases.js';
+const c1Edition='ASME B31.3-2022';
+function c1Fixture(method){
+ const b=fixture(1);b.simpHeader={...b.simpHeader,nps:'4',sch:'40',sectionRef:{id:'P',nps:4,schedule:'40',odMm:114.3,wallMm:6.02,dryWeightKgPerM:0},materialProps:{E_psi:28e6,expansionInPer100ft:0,warnings:[]},staticAnalysisMethod:method,startRestraint:'ANCHOR',endRestraint:'FREE',gravityMode:'OFF',fluidDensityKgM3:0,insulationMm:0,pressureMPa:0,endForceXN:1000};
+ b.simpSegments=[{id:1,axis:'X',len:10}];return b;
+}
+for(const method of ['physical-flexibility-cases','piping-load-cases'])test('R03-C1 native sustained case '+method,()=>{
+ const b=c1Fixture(method);const cp={edition:c1Edition,material:b.simpHeader.mat,allowableSource:'Explicit analytical regression input (not certified material data)',internalAllowanceMm:0,externalAllowanceMm:0,sustainedAllowableMPa:100};
+ b.simpHeader.codeCaseSpecText=JSON.stringify({edition:c1Edition,codeProperties:{'1':cp},cases:[{id:'SUS',category:'SUSTAINED'}]});
+ const r=solveSimplified(b);assert.ok(r.valid,r.error);const a=r.codeAssessment;assert.equal(a.status,'ASSESSED_WITH_LIMITATIONS',a.warnings.join('; '));assert.equal(a.analysisMethod.actual,method);
+ const code=a.result.cases.SUS.members['1'].codeStress;assert.ok(code);near(code.stressMPa,1000/(Math.PI*6.02*(114.3-6.02)));assert.equal(code.edition,c1Edition);
+ assert.equal(a.inputs.geometry.segments[0].material,b.simpHeader.mat);
+});
+test('R03-C1 malformed or unavailable edition leaves existing nominal calculation',()=>{
+ const b=c1Fixture('physical-flexibility-cases'),before=solveSimplified(b);b.simpHeader.codeCaseSpecText='{';const a=solveSimplified(b);assert.equal(a.valid,true);assert.equal(a.codeAssessment.status,'NOT_ASSESSED');near(a.maxForceDisplay,before.maxForceDisplay);
+ b.simpHeader.codeCaseSpecText=JSON.stringify({edition:'ASME B31.3-2024',cases:[{id:'SUS',category:'SUSTAINED'}]});assert.equal(solveSimplified(b).codeAssessment.status,'NOT_ASSESSED');
+});
+test('R03-C1 missing source remains partial and changed mechanical range is not declared displacement only',()=>{
+ const b=c1Fixture('physical-flexibility-cases');const r=solveSimplified(b);
+ const a=assessBasicRoute({geometry:r.geometry,frameSettings:r.frameSettings,text:JSON.stringify({edition:c1Edition,cases:[{id:'A',category:'OPERATING',settings:{accelerationMmS2:[0,0,0]}},{id:'B',category:'SUSTAINED',settings:{accelerationMmS2:[0,0,-9806.65]}}],ranges:[{id:'AB',from:'A',to:'B',displacementOnly:true}]})});
+ assert.equal(a.inputs.ranges[0].displacementOnly,false);assert.ok(a.warnings.some(w=>w.includes('changed nonthermal')));
+ assert.equal(a.result.cases.B.members['1'].codeStress.ratio,null);
+});

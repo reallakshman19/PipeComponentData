@@ -193,6 +193,7 @@ function bindRackInputs(host, bState, actions) {
 }
 
 function bindSimpInputs(host, bState, actions) {
+  host.querySelector('[data-simp-code-spec]')?.addEventListener('change',el=>actions.updateBundleState?.(prev=>({...prev,simpHeader:{...prev.simpHeader,codeCaseSpecText:el.target.value}})));
   host.querySelector('#simp_btn_add_seg')?.addEventListener('click', () => {
     actions.updateBundleState?.((prev) => ({ ...prev, simpSegments: [...prev.simpSegments, createSimpSegment('X', prev.units === 'SI' ? 3 : 10)] }));
   });
