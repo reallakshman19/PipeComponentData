@@ -7,6 +7,7 @@ import {physicalDesignImpact,impactWarnings} from './physicalDesignImpact.js';
 import {nestingMargins,buildNestingProfiles} from './rackNestingProfiles.js';
 import {parseBayProfiles,applyBayCenters,bayCenterViolations} from './rackBayProfiles.js';
 import {adaptiveSteps,chooseAdaptiveSeed,adaptiveRackPatch} from './rackAdaptiveDesign.js';
+import {spacingBounds,applySpacingPositions,spacingViolations,spacingPatch} from './rackSpacingDesign.js';
 import {rackDecision} from '../common/designDecision.js';
 const finite=Number.isFinite;
 export const rackObjectives={force:'Minimize mapped support force',stress:'Minimize nominal member stress',clearance:'Maximize sampled clearance',movement:'Minimize shared translation',width:'Minimize schematic envelope'};
@@ -22,8 +23,8 @@ export function prepareRackStudy(project,config={}){
  const limits={force:limit(config.maxForce,'Maximum force'),stress:limit(config.maxStress,'Maximum stress'),clearance:limit(config.minClearance,'Minimum clearance'),movement:limit(config.maxMovement,'Maximum movement'),width:limit(config.maxWidth,'Maximum width')};
  const individual=lineAlternatives(project,config.individual??{},config.lineMode??'profiles');
  const physicalProfiles=parsePhysicalProfiles(project,config.physicalProfiles);
- const nestMargins=nestingMargins(config.nestingMargins),bayProfiles=parseBayProfiles(project,config.bayProfiles),steps=adaptiveSteps(config.adaptiveSteps),adaptiveBounds={depth:limit(config.maxAdaptiveDepth,'Adaptive max depth (ft)'),width:limit(config.maxAdaptiveWidth,'Adaptive max width (ft)')};const count=heights.length*widths.length*scales.length*individual.count*physicalProfiles.length+nestMargins.length+bayProfiles.length+steps.length;if(!Number.isSafeInteger(count)||count<1)throw Error('No enumerable candidates.');
- return {lineIds,heights,widths,scales,individual,physicalProfiles,nestMargins,bayProfiles,steps,adaptiveBounds,objective,axes:objectiveAxes(config,rackObjectives,objective),limits,count};
+ const nestMargins=nestingMargins(config.nestingMargins),bayProfiles=parseBayProfiles(project,config.bayProfiles),steps=adaptiveSteps(config.adaptiveSteps),adaptiveBounds={depth:limit(config.maxAdaptiveDepth,'Adaptive max depth (ft)'),width:limit(config.maxAdaptiveWidth,'Adaptive max width (ft)')};const transverseSteps=adaptiveSteps(config.transverseSteps),transverseBounds=spacingBounds(project,config.transverseBounds);const count=heights.length*widths.length*scales.length*individual.count*physicalProfiles.length+nestMargins.length+bayProfiles.length+steps.length+transverseSteps.length;if(!Number.isSafeInteger(count)||count<1)throw Error('No enumerable candidates.');
+ return {lineIds,heights,widths,scales,individual,physicalProfiles,nestMargins,bayProfiles,steps,adaptiveBounds,transverseSteps,transverseBounds,objective,axes:objectiveAxes(config,rackObjectives,objective),limits,count};
 }
 export function rackCandidate(project,patch){
  const changes=rackLinePatches(patch);
@@ -32,7 +33,7 @@ export function rackCandidate(project,patch){
  const g={...project.globalSettings};
  if(Object.hasOwn(patch,'couplingTarget')){parseRackCoupling(patch.couplingTarget);g.rackCouplingJson=patch.couplingTarget;}
  else if(patch.scale!=null){const source=parseRackCoupling(g.rackCouplingJson);if(!source.length)throw Error('Source stiffness unavailable.');g.rackCouplingJson=JSON.stringify(source.map(r=>({...r,stiffnessNPerMm:r.stiffnessNPerMm*patch.scale,...(r.crossStiffness?{crossStiffness:r.crossStiffness.map(c=>({...c,stiffnessNPerMm:c.stiffnessNPerMm*patch.scale}))}:{})})));parseRackCoupling(g.rackCouplingJson);}
- return applyPhysicalDesign(applyBayCenters({...project,lines,globalSettings:g},patch.bayCenters),patch.physicalEdits);
+ return applyPhysicalDesign(applySpacingPositions(applyBayCenters({...project,lines,globalSettings:g},patch.bayCenters),patch.spacingPositions),patch.physicalEdits);
 }
 export function evaluateRackCandidate(project,assets,entry,plan){
  let candidate,result;try{candidate=rackCandidate(project,entry.patch);result=solveRackProjectKernel(candidate,assets);}catch(e){return {...entry,status:'INVALID',metrics:{},violations:[],unknown:[e.message],warnings:[]};}
@@ -44,7 +45,9 @@ export function evaluateRackCandidate(project,assets,entry,plan){
  // Do not rank that fallback as if the requested dimensions were actually realized.
  const changes=rackLinePatches(entry.patch);
  if(entry.patch.nestingNotes?.length)unknown.push(...entry.patch.nestingNotes);
- violations.push(...bayCenterViolations(r.bayResults??[],entry.patch.bayCenters));
+ violations.push(...bayCenterViolations(r.bayResults??[],entry.patch.bayCenters),...spacingViolations(r.bayResults??[],entry.patch.spacingPositions));
+ if(entry.patch.spacingPositions)for(const [id,x] of Object.entries(entry.patch.spacingPositions)){const b=plan.transverseBounds?.[id];if(b&&(x<b.lo-1e-8||x>b.hi+1e-8))violations.push(id+': transverse owner bound exceeded');}
+ if(entry.patch.spacingPositions)for(const d of r.layout?.diagnostics??[])if(d.severity==='ERROR')violations.push(d.message);
  const physicalIssues=physicalDesignWarnings(candidate,entry.patch.physicalEdits);if(physicalIssues.length)violations.push(...physicalIssues);
  const impact=physicalDesignImpact(project,candidate,entry.patch.physicalEdits,assets);
  if(impact.some(r=>r.nodes.length||r.members.length))unknown.push('Edited physical route: review affected engineering identities and case references',...impactWarnings(impact));
@@ -57,7 +60,7 @@ export function evaluateRackCandidate(project,assets,entry,plan){
    if(!bays.length||bays.some(b=>{const g=nodes.filter(n=>n.meta?.designGuideSide===side&&n.meta?.designGuideBay===b.bayId);return change[key]===null?g.length!==0:g.length!==1||!eq(g[0].x,side==='left'?b.startMm+change[key]*304.8:b.endMm-change[key]*304.8);}))violations.push(id+': requested '+side+' guide not realized in every bay');
   }
  }
- if((changes.size||Object.keys(entry.patch.bayCenters??{}).length)&&(project.globalSettings?.rackCases??[]).some(c=>[c.settings,...Object.values(c.lineOverrides??{}).map(v=>v.settings)].some(s=>Object.keys(s?.memberCaseOverrides??{}).length||Object.keys(s?.nodeOverrides??{}).length)))unknown.push('Review member/node-specific case associations after changed schematic geometry');
+ if((changes.size||Object.keys(entry.patch.bayCenters??{}).length||Object.keys(entry.patch.spacingPositions??{}).length)&&(project.globalSettings?.rackCases??[]).some(c=>[c.settings,...Object.values(c.lineOverrides??{}).map(v=>v.settings)].some(s=>Object.keys(s?.memberCaseOverrides??{}).length||Object.keys(s?.nodeOverrides??{}).length)))unknown.push('Review member/node-specific case associations after changed schematic geometry');
  if(d.coverage.cases!==expectedCases||named.some(c=>c.status!=='CALCULATED'))unknown.push('Named case coverage incomplete');
  if(r.resultMeaning?.support?.state!=='COMPLETE')unknown.push('Mapped support coverage incomplete');
  if(n>1&&(pairs.length!==pairCount||pairs.some(p=>!finite(p.minimumClearanceMm)||!finite(p.states?.operating?.clearanceMm))||named.some(c=>(c.clearancePairs??[]).length!==pairCount||c.clearancePairs.some(p=>!finite(p.minimumClearanceMm)))))unknown.push('Displaced clearance coverage incomplete');
@@ -75,6 +78,7 @@ export function solveRackStudy(project,assets,plan,progress){
  for(const profile of buildNestingProfiles(project,assets,plan.nestMargins??[],plan.limits.clearance)){rows.push(evaluateRackCandidate(project,assets,{id:'R'+(++i),patch:{lineIds:[],height:null,width:null,scale:null,individual:profile.individual,nestingProfile:profile.id,nestingNotes:profile.notes}},plan));progress?.({done:rows.length,total:plan.count},rows.at(-1));}
  for(const profile of plan.bayProfiles??[]){rows.push(evaluateRackCandidate(project,assets,{id:'R'+(++i),patch:{lineIds:[],height:null,width:null,scale:null,bayCenters:profile.centers,bayProfile:profile.id}},plan));progress?.({done:rows.length,total:plan.count},rows.at(-1));}
  const refinement=[];for(const step of plan.steps??[]){const seed=chooseAdaptiveSeed([baseline,...rows],plan.limits.clearance),next=adaptiveRackPatch(project,assets,seed,step,plan.limits,plan.adaptiveBounds??{},rackCandidate);if(!next.patch){refinement.push({step,source:seed?.id??null,reason:next.reason});continue;}const row=evaluateRackCandidate(project,assets,{id:'R'+(++i),patch:next.patch},plan);rows.push(row);refinement.push({step,source:seed.id,candidate:row.id,pair:next.patch.adaptivePair,clearance:row.metrics.clearance??null,status:row.status});progress?.({done:rows.length,total:plan.count},row);}
+ for(const step of plan.transverseSteps??[]){const seed=chooseAdaptiveSeed([baseline,...rows],plan.limits.clearance),next=spacingPatch(project,assets,seed,step,plan.limits,plan.transverseBounds??{},rackCandidate);if(!next.patch){refinement.push({kind:'transverse',step,source:seed?.id??null,reason:next.reason});continue;}const row=evaluateRackCandidate(project,assets,{id:'R'+(++i),patch:next.patch},plan);rows.push(row);refinement.push({kind:'transverse',step,source:seed.id,candidate:row.id,pair:next.patch.spacingPair,clearance:row.metrics.clearance??null,status:row.status});progress?.({done:rows.length,total:plan.count},row);}
  const rank={WITHIN_SCREEN:0,UNASSESSED:1,EXCEEDS:2,INVALID:3},score=r=>finite(r.metrics[plan.objective])?(plan.objective==='clearance'?-1:1)*r.metrics[plan.objective]:Infinity;
  rows.sort((a,b)=>rank[a.status]-rank[b.status]||score(a)-score(b)||Number(a.id.slice(1))-Number(b.id.slice(1)));
  const search={within:rows.filter(r=>r.status==='WITHIN_SCREEN').length,unassessed:rows.filter(r=>r.status==='UNASSESSED').length,exceeds:rows.filter(r=>r.status==='EXCEEDS').length,invalid:rows.filter(r=>r.status==='INVALID').length,nested:rows.filter(r=>r.patch.nestingProfile).length};

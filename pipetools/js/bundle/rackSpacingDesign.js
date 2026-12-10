@@ -1,0 +1,52 @@
+// Native rack datum, signed transverse coordinates in mm; unlisted lines are fixed.
+import {buildRackProjectGeometry} from '../../../src/engine/rack/rackProject.js';
+const finite=Number.isFinite;
+export function spacingBounds(project,text){
+ const out={};for(const [i,raw] of String(text??'').split(/\r?\n/).entries()){
+  if(!raw.trim()||raw.trim().startsWith('#'))continue;
+  const [id,a,b,...extra]=raw.split(',').map(x=>x.trim()),lo=Number(a),hi=Number(b);
+  if(extra.length||!id||!a||!b||!finite(lo)||!finite(hi)||lo>hi)throw Error('Spacing bound row '+(i+1)+': line,min mm,max mm.');
+  if(!project.lines?.some(l=>l.id===id&&!l.physicalRoute)||Object.hasOwn(out,id))throw Error('Unknown or duplicate schematic spacing source '+id);
+  out[id]={lo,hi};
+ }return out;
+}
+export function applySpacingPositions(project,positions={}){
+ for(const [id,x] of Object.entries(positions))if(!finite(x)||!project.lines.some(l=>l.id===id&&!l.physicalRoute))throw Error('Invalid schematic spacing position '+id);
+ return {...project,lines:project.lines.map(l=>Object.hasOwn(positions,l.id)?{...l,spacing_override:positions[l.id]}:l)};
+}
+export function spacingViolations(bays,positions={}){
+ const errors=[];for(const [id,x] of Object.entries(positions)){
+  const lines=bays.flatMap(b=>b.lines.filter(l=>l.id===id));
+  if(!lines.length||lines.some(l=>!finite(l.baselineMm)||Math.abs(l.baselineMm-x)>1e-6))errors.push(id+': requested transverse position not realized');
+ }return errors;
+}
+// Solve ordered 1D position constraints, without changing existing line order.
+// A forward lower envelope and backward upper envelope expose infeasibility.
+export function spreadWithinBounds(rows,extra,bounds){
+ if(!finite(extra)||extra<=0||rows.length<2)return null;
+ const xs=rows.map(r=>r.x_mm),lo=rows.map(r=>bounds[r.id]?.lo??r.x_mm),hi=rows.map(r=>bounds[r.id]?.hi??r.x_mm);
+ const gap=xs.slice(1).map((x,i)=>x-xs[i]+extra),earliest=lo.slice(),latest=hi.slice();
+ for(let i=1;i<xs.length;i++)earliest[i]=Math.max(lo[i],earliest[i-1]+gap[i-1]);
+ for(let i=xs.length-2;i>=0;i--)latest[i]=Math.min(hi[i],latest[i+1]-gap[i]);
+ if(earliest.some((v,i)=>v>latest[i]+1e-8))return null;
+ const result={};let prev=null;
+ for(let i=0;i<xs.length;i++){
+  const lower=Math.max(earliest[i],prev==null?-Infinity:prev+gap[i-1]),target=xs[i]+extra*(i-(xs.length-1)/2);
+  const x=Math.min(latest[i],Math.max(lower,target));result[rows[i].id]=x;prev=x;
+ }
+ return result;
+}
+export function spacingPatch(project,assets,seed,step,limits,bounds,apply){
+ const pair=seed?.decision?.clearance;if(!pair||!finite(pair.minimumClearanceMm))return {reason:'No native governing clearance pair.'};
+ const goal=Math.max(limits.clearance??0,pair.requestedClearanceMm??0);
+ if(pair.minimumClearanceMm>=goal)return {reason:'Native clearance already meets requested margin.'};
+ const current=apply(project,seed.patch),built=buildRackProjectGeometry(current,assets),layout=built.layout?.layout??[],a=layout.find(l=>l.id===pair.a),b=layout.find(l=>l.id===pair.b);
+ if(!a||!b||a.tier!==b.tier)return {reason:'Governing pair is not in the same resolved tier; use explicit route design.'};
+ const rows=layout.filter(l=>l.tier===a.tier&&!l.isFutureSlot).sort((x,y)=>x.x_mm-y.x_mm||x.id.localeCompare(y.id));
+ if(rows.some(l=>!finite(l.x_mm)||current.lines.find(v=>v.id===l.id)?.physicalRoute))return {reason:'Tier contains actual physical routes or unresolved positions; author explicit physical edits.'};
+ const extra=goal-pair.minimumClearanceMm+step,positions=spreadWithinBounds(rows,extra,bounds);
+ if(!positions)return {reason:'No ordered tier spread fits owner position limits; revise entered bounds or geometry.'};
+ // Freeze all realized positions in the affected tier, including fixed lines.
+ return {patch:{...seed.patch,spacingPositions:{...seed.patch.spacingPositions,...positions},spacingFrom:seed.id,spacingPair:{a:pair.a,b:pair.b,caseId:pair.caseId,clearanceMm:pair.minimumClearanceMm},spacingStepMm:step,spacingIncreaseMm:extra}};
+}
+export const describeSpacing=p=>Object.entries(p??{}).map(([id,x])=>id+': transverse '+Number(x.toPrecision(9))+' mm');

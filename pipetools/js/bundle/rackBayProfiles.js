@@ -27,3 +27,10 @@ export function bayCenterViolations(bays,centers={}){
  }return result;
 }
 export const describeBayCenters=centers=>Object.entries(centers??{}).flatMap(([line,bays])=>Object.entries(bays).map(([bay,v])=>line+'/'+bay+': center '+(v*100).toPrecision(4)+'%'));
+
+export function editBayCenter(project,lineId,bayId,raw){
+ const line=project.lines.find(l=>l.id===lineId&&!l.physicalRoute);if(!line)throw Error('Schematic source unavailable.');
+ const bays=project.globalSettings?.bays?.length?project.globalSettings.bays:[{id:'B1'}];if(!bays.some(b=>b.id===bayId))throw Error('Bay unavailable.');
+ const values={...line.loopOverrides?.bayCenterFractions},s=String(raw??'').trim();if(!s)delete values[bayId];else{const n=Number(s);if(!Number.isFinite(n)||n<=0||n>=1)throw Error('Center fraction must be between 0 and 1.');values[bayId]=n;}
+ const loopOverrides={...line.loopOverrides};if(Object.keys(values).length)loopOverrides.bayCenterFractions=values;else delete loopOverrides.bayCenterFractions;return loopOverrides;
+}

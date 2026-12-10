@@ -8,9 +8,9 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | D17-D19 successor, parent ef0352f5a55cd66294f4d038170eb400aa04d179 (exact commit recorded by PR) |
+| Current HEAD | D20-D22 successor, parent 6b85ed79ea0bc902a5c9f8b93656e519d3706543 (exact commit recorded by PR) |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | D17-D19 adaptive native feedback, multi-bay centers and proposal workflow |
+| Current stage | D20-D22 direct owner controls, delivery diagnostics and bounded transverse search |
 | Last completed stage | D05-D07 exact fc43f59: 814/814 engineering and five workflows; two non-gating archive timeouts |
 | Engineering status | 180/180 prior industrial, 2/2 archives, sharing measured 54.62% lower peak at 1000x30; 3 adapter regressions corrected, reverify |
 | Validation status | All five workflows green on Stage38; actual Stage37 100k/300k complete v1 byte/SHA parity |
@@ -354,3 +354,7 @@ Saved physical proposals now retain compact historical impact records visible ac
 
 ## D17-D19 production batch
 Prior ef0352f5 831/831 native, 9 nesting candidates within entered screening limits, actual clearance 101.00965 mm vs interference −83.82/−114.3/−114.3. Pareto exact parity but sorted slower than reference on tested distributions. IMP-060 explicit native governing clearance feedback with user increments/bounds, no guaranteed feasible result, skip reasons and native case references. IMP-061 per-line per-bay center profiles, actual canonical geometry and realized fraction, existing supports/actual routes retained, conflict-aware undo. IMP-062 explicit proposal owner vs study navigation, source line selection. Five targeted native groups authored, actual 2/5/10×3 cases and three bay profiles; browser owner journey extended. D16 support CSV and prior 10k archive actual Windows confirmation pending exact logs. No merge. SELF_REVIEW.
+
+
+## D20-D22
+Prior ef0352f5 Windows 10k archive PASS 142599ms, 144887680/325395140 bytes, signed root -1000N. Support-extrema CSV still download-event timeout at static-route-roundtrip:74; URL now retained 30s after detachment, exact Blob byte witness before click. This is a hypothesis, not confirmed RCA. D17-D19 foundation pending at implementation. D20 direct owner per-bay center and transverse field wired to selected schematic line reducer, blank removes override. D22 native governing pair same-tier ordered spreading with explicit signed absolute per-line bounds, unlisted fixed, preserve pipe order, existing dimensions and imported routes; exact native realization and constraints, proposal/undo. 2/5/10 three-case native test authored, five falsifier groups. D21 four journeys still require actual browser execution. No merge. SELF_REVIEW.
