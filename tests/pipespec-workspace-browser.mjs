@@ -237,6 +237,11 @@ try{
     assert.ok(!intersects(a,b),'Pipe dimension texts overlap: '+evidence.labels[i].text+' / '+evidence.labels[j].text);
    }
    const sizeControl=page.locator('[data-native-dimension-size]');
+   await page.locator('[data-detail-action="svg-focus-dimension"]').click();
+   assert.equal(await page.locator('#source-svg-panel').getAttribute('data-svg-view-mode'),'manual');
+   assert.match(await page.locator('#source-svg-panel [data-detail-status]').textContent(),/Dimension 1\//);
+   await page.locator('[data-detail-action="svg-fit"]').click();
+   assert.equal(await page.locator('#source-svg-panel').getAttribute('data-svg-view-mode'),'auto');
    const geometrySignature=()=>page.locator('[data-engineering-section="Pipe1"]').evaluate(svg=>({
     body:[...svg.querySelectorAll('circle,line,polygon')].map(n=>[n.tagName,n.getAttribute('x1'),n.getAttribute('y1'),n.getAttribute('x2'),n.getAttribute('y2'),n.getAttribute('cx'),n.getAttribute('cy'),n.getAttribute('r'),n.getAttribute('points')]),
     labels:[...svg.querySelectorAll('text[data-pipetools-source-backed="true"]')].map(n=>[n.textContent,n.getAttribute('x'),n.getAttribute('y'),n.getAttribute('data-pipetools-fact-path')])
@@ -285,6 +290,10 @@ try{
  await checkSeparation(page,'mobile');
  const mobileHost=page.locator('[data-pipespec-source-svg-host]'),mobileHud=page.locator('.source-data-overlay').first();
  const mobilePanel=page.locator('#source-svg-panel');
+ await page.locator('[data-detail-action="svg-focus-dimension"]').click();
+ assert.equal(await mobilePanel.getAttribute('data-svg-view-mode'),'manual');
+ assert.match(await mobilePanel.locator('[data-detail-status]').textContent(),/Dimension [0-9]+\//);
+ await page.locator('[data-detail-action="svg-fit"]').click();
  const typography=await mobileHost.locator('[data-dxf-symbol-svg]').evaluate(svg=>JSON.parse(svg.dataset.nativeTextLayout));
  const toolbarPx=await page.locator('[data-native-dimension-size]').evaluate(n=>parseFloat(getComputedStyle(n).fontSize));
  assert.equal(typography.targetPx,toolbarPx,'actual mobile toolbar and algorithm target');
