@@ -21,3 +21,16 @@ test('E4 unsupported component does not claim code utilization',()=>{const g=geo
 test('E4 exact zero pressure needs no thrust ownership warning or incomplete load basis',()=>{const sec={nominalOD:100,effectiveWall:5},s={id:'P',type:'PIPE',meta:{}};for(const mode of ['MEMBRANE','ALREADY_IN_FRAME',undefined]){const r=memberPressure(s,sec,200000,.25,{pressureMPa:0,pressureAxialBasis:mode});assert.equal(r.incomplete,false);assert.deepEqual(r.warnings,[]);assert.equal(r.state.axialMembraneMPa,0);}const r=memberPressure(s,sec,200000,.25,{pressureMPa:2,pressureAxialBasis:'MEMBRANE'});assert.equal(r.incomplete,true);assert.ok(r.warnings.length);});
 
 test('E4 effective case material identity must match allowable source',()=>{for(const o of run(geometry({x:1000}),[{id:'C',category:'SUSTAINED',settings:{memberCaseOverrides:{P:{material:'Other exact grade'}}}}])){const m=o.results.cases.C.members.P.codeStress;near(m.stressMPa,1000/A);assert.equal(m.ratio,null);assert.match(m.warnings.join(';'),/exact material/i);}});
+
+test('R03 C3B operating and hydro physical state pressure and fluid ownership across methods',()=>{
+ const g=geometry({}),cases=[{id:'OPE',category:'OPERATING',pressureMPa:0,settings:{fluidDensityOverrideKgM3:0}},{id:'HYD',category:'HYDROTEST',pressureMPa:2,pressureAxialBasis:'MEMBRANE',settings:{fluidDensityOverrideKgM3:1000}}];
+ const expectedVM=Math.sqrt(3)*2*50**2/(50**2-45**2),wet=Math.PI*45**2*1000*1e-9*1000;
+ for(const o of run(g,cases)){const a=o.results.cases.OPE.stateScreens.rows.P,b=o.results.cases.HYD.stateScreens.rows.P;near(a.fluidKg,0);near(b.fluidKg,wet);near(a.nominalPressureCombinedVMMPa,0);near(b.nominalPressureCombinedVMMPa,expectedVM);assert.equal(b.codeCompliance,'NOT_ASSESSED');}
+});
+test('R03 C3B rigid fluid density override recomputes volume and never claims local stress',()=>{
+ const g=geometry({});g.segments[0]={...g.segments[0],type:'RIGID',meta:{massKg:10,fluidMassKg:2,fluidVolumeMm3:4000000,massCenterFraction:.5,insulationMm:0}};
+ const cases=[{id:'DRY',category:'OPERATING',settings:{fluidDensityOverrideKgM3:0}},{id:'HYD',category:'HYDROTEST',settings:{fluidDensityOverrideKgM3:1000}}];
+ for(const o of run(g,cases)){const dry=o.results.cases.DRY.stateScreens.rows.P,wet=o.results.cases.HYD.stateScreens.rows.P;near(dry.fluidKg,0);near(wet.fluidKg,4);assert.equal(wet.nominalMechanicalVMMPa,null);assert.equal(wet.nominalPressureCombinedVMMPa,null);near(o.results.cases.HYD.frame.results.totalMassKg,14);}
+ delete g.segments[0].meta.fluidVolumeMm3;
+ for(const o of run(g,cases)){const row=o.results.cases.HYD.stateScreens.rows.P;assert.equal(row.fluidKg,null);assert.equal(row.status,'PARTIAL');}
+});

@@ -1,3 +1,4 @@
+import {caseStateScreens} from './caseStateScreens.js';
 import {summarizeAssessments} from './resultMeaning.js';
 import {subtractVariation} from './distributedLoads.js';
 import {settingsFor,executeStaticCase} from './caseExecution.js';
@@ -82,7 +83,7 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
    if(frame.results.missingThermalMembers?.length)for(const m of Object.values(members)){m.mechanicalScreenRatio=m.ratio;m.ratio=null;m.status=m.status==='FAILED'||m.pressureDesign?.status==='FAILED'?'FAILED':'PARTIAL';m.warnings.push('Mechanical-only stress; requested thermal load unavailable.');}
    for(const [id,rigid] of Object.entries(frame.results.rigidResults??{}))if(rigid.mass&&!rigid.mass.generatedRigidArm)members[id]={category:c.category,stressMPa:null,ratio:null,status:'PARTIAL',warnings:['Rigid component transmits forces; local body stress not computed.']};
    for(const [id,j] of Object.entries(frame.results.junctionResults??{})){const stress=j.peakAbsoluteHotspotMPa,allow=c.junctionAllowablesMPa?.[id];members['junction:'+id]={category:c.category,stressMPa:stress,allowableMPa:allow??null,ratio:finite(stress)&&finite(allow)&&allow>0?stress/allow:null,status:finite(stress)&&finite(allow)&&allow>0?(stress>allow?'FAILED':'CALCULATED'):'PARTIAL',warnings:['Supplied junction hotspot influence coefficients; not code stress equations.']};}
-   solved[c.id]={id:c.id,category:c.category??'OPERATING',effectiveSettings:settings,warnings:assessmentWarnings,status:Object.values(members).some(m=>m.status==='FAILED')?'FAILED':frame.status!=='CALCULATED'||!Object.keys(members).length||Object.values(members).some(m=>m.status!=='CALCULATED')?'PARTIAL':'CALCULATED',frame,members};
+   solved[c.id]={id:c.id,category:c.category??'OPERATING',effectiveSettings:settings,warnings:assessmentWarnings,status:Object.values(members).some(m=>m.status==='FAILED')?'FAILED':frame.status!=='CALCULATED'||!Object.keys(members).length||Object.values(members).some(m=>m.status!=='CALCULATED')?'PARTIAL':'CALCULATED',frame,members,stateScreens:caseStateScreens(frame,geometry,c)};
   }catch(e){solved[c.id]={id:c.id,status:'UNDEFINED',warnings:[e.message]};}
  }
  for(const c of ranges){

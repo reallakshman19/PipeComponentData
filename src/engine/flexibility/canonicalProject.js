@@ -7,7 +7,7 @@ import {resolveSourceMember,applyOwnedMemberMass} from '../project/resolvedSourc
 import {massForSegment} from '../props/sectionProps.js';
 import {resolveMemberConstitutive} from '../project/resolvedMemberProperties.js';
 import {fittingContext,resolveFittingProperties} from '../project/resolvedFittingProperties.js';
-import {resolveMassInputs} from '../props/massInputBasis.js';
+import {resolveMassInputs,resolveRigidFluidMass} from '../props/massInputBasis.js';
 import {resolveOwnedMasses} from '../frame/componentMassOwnership.js';
 import {modelRestraint,DOF_KEYS} from '../frame/supportPresets.js';
 import {prepareFrameCase} from '../frame/frameCaseInputs.js';
@@ -19,6 +19,7 @@ import {pressureActionOwnership} from '../frame/pressureActionOwnership.js';
 import {reactionSchedule,equipmentSchedule} from '../frame/staticResults.js';
 import {physicalExtrema} from './physicalExtrema.js';
 import {physicalCaseAssessments} from './physicalCodeAssessment.js';
+import {caseStateScreens} from '../frame/caseStateScreens.js';
 import {physicalRange} from './physicalRange.js';
 import {compileJoint} from './junctionCompliance.js';
 import {recoverJunctionState} from '../frame/junctionMechanics.js';
@@ -78,12 +79,12 @@ export function compileCanonicalFlexibility(geometry,settings={}){
   let mass,mech=null,fitting=null;
   if(rigid){
    const input=resolveMassInputs(m,settings),dry=m.massKg??(present(m.massKgPerM)?m.massKgPerM*L/1000:null);
-   const fluid=m.fluidMassKg??(present(m.fluidVolumeMm3)&&input.fluid.value!==null?m.fluidVolumeMm3*1e-9*input.fluid.value:null);
+   const fluidState=resolveRigidFluidMass(m,input,settings),fluid=fluidState.kg;
    if(dry===null)warn(s.id,'Rigid dry mass unavailable; known loads only.');
-   if(fluid===null&&input.fluid.value!==0)warn(s.id,'Rigid fluid mass unavailable; known loads only.');
+   if(fluid===null)warn(s.id,'Rigid fluid mass unavailable ('+fluidState.basis+'); known loads only.');
    if(input.thickness.value!==0)warn(s.id,'Rigid insulation mass unavailable unless separately represented.');
    const total=(dry??0)+(fluid??0);if(!Number.isFinite(total)||total<0)throw Error(s.id+': invalid rigid mass');
-   mass={steelKg:dry,fluidKg:fluid??(input.fluid.value===0?0:null),insKg:input.thickness.value===0?0:null,totalKg:total};
+   mass={steelKg:dry,fluidKg:fluid,fluidBasis:fluidState.basis,insKg:input.thickness.value===0?0:null,totalKg:total};
    const f=center?.fraction??settings.rigidMassCenterFraction??.5,offset=center?.offset??[0,0,0];
    if(!center)warn(s.id,'Rigid COG fraction '+f+' is a configurable screening assumption.');
    const force=scale(g,total/1000);p.pointLoads=[{stationMm:L*f,forceN:force,momentNmm:cross(offset,force)}];
@@ -138,7 +139,7 @@ export function solveCanonicalFlexibility(geometry,settings={}){
 }
 export function solveFlexibilityCases({geometry,baseSettings={},cases=[],ranges=[]}={}){
  const definitions=cases.length?cases:[{id:'BASE',settings:baseSettings,settingsBasis:'RESOLVED'}],results=Object.create(null),warnings=[];
- for(const c of definitions){if(!c.id||Object.hasOwn(results,c.id)){warnings.push('Missing or duplicate case ID.');continue;}const effectiveSettings=settingsFor(baseSettings,c),frame=solveCanonicalFlexibility(geometry,effectiveSettings);let members={};try{members=physicalCaseAssessments(frame,geometry.segments??[],effectiveSettings,c);}catch(e){frame.warnings.push('Optional code assessment: '+e.message);frame.status=frame.results?.nodeResults?'PARTIAL':frame.status;}if(frame.results)frame.results.codeAssessments=members;results[c.id]={id:c.id,category:c.category??'OPERATING',status:Object.values(members).some(m=>m.status==='FAILED')?'FAILED':Object.values(members).some(m=>m.status==='PARTIAL')?'PARTIAL':frame.status,effectiveSettings,frame,members,warnings:frame.warnings};}
+ for(const c of definitions){if(!c.id||Object.hasOwn(results,c.id)){warnings.push('Missing or duplicate case ID.');continue;}const effectiveSettings=settingsFor(baseSettings,c),frame=solveCanonicalFlexibility(geometry,effectiveSettings);let members={};try{members=physicalCaseAssessments(frame,geometry.segments??[],effectiveSettings,c);}catch(e){frame.warnings.push('Optional code assessment: '+e.message);frame.status=frame.results?.nodeResults?'PARTIAL':frame.status;}if(frame.results)frame.results.codeAssessments=members;results[c.id]={id:c.id,category:c.category??'OPERATING',status:Object.values(members).some(m=>m.status==='FAILED')?'FAILED':Object.values(members).some(m=>m.status==='PARTIAL')?'PARTIAL':frame.status,effectiveSettings,frame,members,stateScreens:caseStateScreens(frame,geometry,c),warnings:frame.warnings};}
  const rangeResults=Object.fromEntries(ranges.filter(c=>c?.id).map(c=>[c.id,physicalRange(c,results,geometry.segments??[],baseSettings)]));
  const byCase=Object.fromEntries(Object.entries(results).map(([id,c])=>[id,c.frame]));
  const assessment=summarizeAssessments(results,rangeResults);
