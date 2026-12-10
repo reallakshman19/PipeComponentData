@@ -426,7 +426,7 @@ test('stress project UI builds executable cases and leaves absent engineering da
 });
 
 import { recoverPressureCombined } from '../src/engine/frame/pressureStress.js';
-import { fromFrameMemberEnd } from '../src/engine/equipment/wrench3d.js';
+import { fromFrameMemberEnd } from '../src/engine/equipment/memberEndWrench.js';
 test('pressure plus simply supported distributed bending recovers the analytical interior maximum',()=>{
   const L=1000,q=1,A=contactA,Z=contactI/50;
   const p=cylinderPressureStress({odMm:100,wallMm:5,internalMPa:10});

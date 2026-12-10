@@ -172,7 +172,7 @@ test('PS-C1-R explicit branch host and exact branch catalog connected without du
 });
 
 import {appendExplicitRigidLinks} from '../src/engine/frame/rigidLinks.js';
-import {fromFrameMemberEnd} from '../src/engine/equipment/wrench3d.js';
+import {fromFrameMemberEnd} from '../src/engine/equipment/memberEndWrench.js';
 test('PS-C1-R explicit zero-mass rigid connector transfers eccentric load with exact constraints',()=>{
  const g=graphToCanonicalGeometry(fixture('PIPE',{massKg:0}));g.nodes.push({id:'C',x:1200,y:0,z:0});g.rigidLinks=[{id:'L',masterNodeId:'B',slaveNodeId:'C'}];
  for(const linearSolver of ['dense','sparse']){const r=solveSpatialFrameKernel(g,{...settings,accelerationMmS2:[0,0,0],linearSolver,nodeOverrides:{C:{loads:{z:-1000}}}});near(r.results.nodeResults.A.reaction[2],1000);near(r.results.nodeResults.A.reaction[4],-1200000);near(r.results.totalMassKg,0);assert.equal(r.results.rigidResults.L.kinematicOnly,true);near(r.results.rigidResults.L.momentAtRootNmm[1],200000);const w=fromFrameMemberEnd(r,g,'S','START');near(w.forceN[2],-1000);near(w.momentNmm[1],1200000);}
