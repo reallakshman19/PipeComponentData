@@ -114,3 +114,11 @@ test('R03 D2 mixed coupled/independent range and equipment are provisional, nume
  const r=d.ranges.find(r=>r.lineId===line.id&&r.id==='MIX'),e=d.equipment.find(r=>r.id==='EQ');assert.equal(r.coupling.basis,'PROVISIONAL_ENDPOINT_ARITHMETIC');assert.equal(r.status,'PARTIAL');assert.ok(Object.values(r.members).every(m=>m.ratio===null));assert.equal(e.coupling.basis,'PROVISIONAL_ENDPOINT_ARITHMETIC');assert.ok(e.wrench);assert.equal(e.status,'PARTIAL');
  assert.equal(JSON.parse(rackExportData(result,'json').content).derived.ranges.find(x=>x.id==='MIX').coupling.basis,'PROVISIONAL_ENDPOINT_ARITHMETIC');
 });
+
+test('R03 27 actual 1000-member detailed rack output retains source state and signed export',()=>{
+ const sd=fixture(),line=sd.lines[0],n=1000,L=100,settings={...line.physicalRoute.settings,staticAnalysisMethod:'physical-flexibility-cases',thermalEnabled:false,pressureMPa:0,pressureAxialBasis:'ALREADY_IN_FRAME',accelerationMmS2:[0,0,0]};
+ line.physicalRoute={...line.physicalRoute,settings,geometry:{unit:'mm',nodes:Array.from({length:n+1},(_,i)=>({id:'N'+i,x:L*i,y:0,z:0,restraint:i===0?'ANCHOR':'FREE',meta:i===0?{rackGroup:'ROOT'}:i===n?{loads:{x:1000}}:{}})),segments:Array.from({length:n},(_,i)=>({id:'P'+i,startNodeId:'N'+i,endNodeId:'N'+(i+1),type:'PIPE',diameter:100,thickness:5,material:'Explicit',meta:{}}))}};
+ sd.lines=[line];sd.globalSettings.frameSettings=settings;sd.globalSettings.rackCases=[];const start=performance.now(),out=solveSectionStructural3d(sd,{pipeRows:[],flangeRows:[]}),solveMs=performance.now()-start;
+ const t=performance.now(),p=rackResultProjection(out),exported=JSON.parse(rackExportData(out,'json').content),html=renderRackResults(out),projectionMs=performance.now()-t;
+ assert.equal(p.derived.states.length,n);assert.equal(exported.derived.states.length,n);assert.equal(new Set(p.derived.states.map(s=>s.id)).size,n);assert.ok(p.derived.states.every(s=>s.recoveryCoverage.complete));near(exported.rows.find(r=>r.groupId==='ROOT').forceN[0],1000);assert.ok(html.includes('Physical operating / hydrotest states (1000)'));console.log('R03_RACK_DETAIL_SCALE '+JSON.stringify({members:n,solveMs,projectionMs,jsonBytes:Buffer.byteLength(JSON.stringify(exported)),htmlBytes:Buffer.byteLength(html)}));
+});

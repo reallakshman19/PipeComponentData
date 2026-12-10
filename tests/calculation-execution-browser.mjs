@@ -38,6 +38,10 @@ try{
    const wa=ca.result.results.cases.C0.frame.results.inputRecords.P0.section.wall,wb=cb.result.results.cases.C0.frame.results.inputRecords.P0.section.wall;
    check(wa===5&&wb===6&&cb.worker.catalogTransfers===ca.worker.catalogTransfers+1,'catalog source revision actually reaches mechanics');races.push('catalog content change');
    const isolated=await solve(other,p2,'worker');check(isolated.worker.workerStarts===1&&Math.abs(signed(isolated,10,1)[0][0]+2000)<1e-6&&c.diagnostics(o).workerAlive,'workspace isolation');races.push('owner isolation');
+   // Actual worker supersession and cancellation; no mock transport.
+   for(let i=0;i<5;i++){c.run(o,method,input(1000,10,i+1),rows,()=>{},{mode:'worker'});c.cancelPending(o);check(!c.diagnostics(o).pending&&!c.diagnostics(o).workerAlive,'cancel '+i);const next=await solve(o,input(10,1,i+5),'worker');check(Math.abs(signed(next,10,1)[0][0]+1000*(i+5))<1e-6,'cancel recovery '+i);}
+   for(let i=0;i<20;i++){const p=input(10,1,i+11),next=await solve(o,p,'worker');check(Math.abs(signed(next,10,1)[0][0]+1000*(i+11))<1e-6,'physical invalidation '+i);const repeated=await solve(o,p,'worker');check(repeated.reused,'same physical revision '+i);}
+   console.log('R03_EXECUTION_LIFECYCLE PASS 20 physical invalidations; 5 cancel/restart journeys');
   }finally{c.dispose(o);c.dispose(other);}
   return {records,races};
  });

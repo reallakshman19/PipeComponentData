@@ -14,3 +14,37 @@ test('existing B31J rule computes sourced factors for four actual elbows',()=>{c
 test('unavailable B31J basis remains explicitly nominal, no invented SIF',()=>{const a=evaluateLoopGeometry({...base,wallIn:.06,bendFactorMethod:B31J_ELBOW_METHOD});assert.equal(a.bendFactors,null);assert.equal(a.stressBasis,'NOMINAL_CURVED_MEMBER');assert.notEqual(a.status,'PASSED');});
 test('overlapping elbows and guides rejected as invalid input, not auto adjusted',()=>{assert.ok(buildLoopRoute({...base,elbowRadiusFt:7}).error);assert.ok(buildLoopRoute({...base,guideLeftFt:30}).error);});
 test('new physical input lengths survive SI / Imperial / SI',()=>{const b=createInitialBundleState({bundleUnits:'SI'});Object.assign(b.loop,{leftRun:10,guideLeft:2,guideRight:3,elbowRadius:305,bendFactorMethod:B31J_ELBOW_METHOD});const x=toggleBundleUnits(toggleBundleUnits(b,'Imperial'),'SI');for(const k of ['leftRun','guideLeft','guideRight','elbowRadius'])near(x.loop[k],b.loop[k]);assert.equal(x.loop.bendFactorMethod,b.loop.bendFactorMethod);});
+
+import {solveCommonCases} from '../src/engine/flexibility/staticDispatch.js';
+import {curvedRoute,curvedOracle} from './r03-curved-loop-oracle.mjs';
+test('R03 28 nine curved L/Z/U guide configurations, signed range and equipment',()=>{
+ let count=0,maxError=0;
+ for(const shape of ['L','Z','U'])for(const pattern of [0,1,2]){
+  const geometry=curvedRoute(shape,pattern),ref=curvedOracle(geometry,.001),fine=curvedOracle(geometry,.001,{subdivisions:512});
+  for(const n of geometry.nodes)ref.reactions[n.id].forEach((v,i)=>near(v,fine.reactions[n.id][i],1e-7));
+  const expectedLength=geometry.segments.reduce((s,m)=>{const a=geometry.nodes.find(n=>n.id===m.startNodeId),b=geometry.nodes.find(n=>n.id===m.endNodeId);return s+(m.meta.arc?200*Math.PI/2:Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z));},0);
+  near(ref.developedMm,expectedLength);
+  for(const method of ['physical-flexibility-cases','piping-load-cases']){
+   const settings={staticAnalysisMethod:method,modulusMPa:200000,shearModulusMPa:80000,poisson:.25,densityKgM3:7850,fluidDensityKgM3:0,insulationMm:0,thermalEnabled:true,accelerationMmS2:[0,0,0],pressureMPa:0,pressureAxialBasis:'ALREADY_IN_FRAME',nozzleDefinitions:[{id:'EQ',nodeId:'N0',combinations:[{id:'SIGNED',terms:[{caseId:'HOT',factor:1},{caseId:'COLD',factor:-1}]}]}]};
+   const result=solveCommonCases({geometry,baseSettings:settings,cases:[{id:'HOT',category:'OPERATING',settings:{caseThermalStrain:.001}},{id:'COLD',category:'OPERATING',settings:{caseThermalStrain:-.001}}],ranges:[{id:'R',from:'COLD',to:'HOT',displacementOnly:true}]});
+   const tolerance=method==='physical-flexibility-cases'?1e-6:.003;
+   for(const [id,sign] of [['HOT',1],['COLD',-1]]){const c=result.results.cases[id],r=c.frame?.results?.nodeResults;assert.ok(r,JSON.stringify(c.warnings));for(const n of geometry.nodes){const expected=ref.reactions[n.id],actual=r[n.id].reaction;for(let i=0;i<6;i++){const scale=Math.max(1,...geometry.nodes.map(x=>Math.abs(ref.reactions[x.id][i])));assert.ok(Math.abs(actual[i]-sign*expected[i])<=tolerance*scale,shape+'/'+pattern+'/'+method+'/'+id+'/'+n.id+'/'+i+' '+actual[i]+' != '+sign*expected[i]);maxError=Math.max(maxError,Math.abs(actual[i]-sign*expected[i])/scale);}}}
+   const eq=result.results.equipment.rows.find(r=>r.id==='EQ'&&r.combinationId==='SIGNED');assert.ok(eq?.wrench);for(let i=0;i<3;i++){near(eq.wrench.forceN[i],-2*ref.reactions.N0[i],Math.max(tolerance,1e-5));near(eq.wrench.momentNmm[i],-2*ref.reactions.N0[i+3],Math.max(tolerance,1e-5));}
+   const range=result.results.ranges.R;assert.ok(Object.values(range.members).some(m=>m.stressMPa>0));count++;
+  }
+ }
+ assert.equal(count,18);console.log('R03_CURVED_LOOP PASS '+JSON.stringify({configurations:9,methodComparisons:count,solvedStates:count*2,maxRelativeComponentError:maxError}));
+});
+
+test('R03 28 independent curved-route negative controls and exact signed equilibrium',()=>{
+ const g=curvedRoute('U',2),ref=curvedOracle(g,.001),chord=curvedOracle(g,.001,{chord:true}),sign=curvedOracle(g,-.001),free=curvedOracle(curvedRoute('U',0),.001),scaled=curvedOracle(g,.000001);
+ const root=x=>x.reactions.N0;
+ const delta=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
+ assert.ok(Math.abs(ref.developedMm-chord.developedMm)>100);
+ assert.ok(delta(root(ref),root(chord))>1);
+ assert.ok(delta(root(ref),root(free))>1);
+ assert.ok(delta(root(ref),root(sign))>1);
+ assert.ok(delta(root(ref),root(scaled))>1);
+ const sum=Object.values(ref.reactions).reduce((a,r)=>a.map((v,i)=>v+r[i]),[0,0,0,0,0,0]);for(let i=0;i<3;i++)near(sum[i],0);
+ console.log('R03_CURVED_FALSIFIERS PASS '+JSON.stringify({chordLengthErrorMm:ref.developedMm-chord.developedMm,chordWrenchDifference:delta(root(ref),root(chord)),omittedGuideWrenchDifference:delta(root(ref),root(free)),reverseSignWrenchDifference:delta(root(ref),root(sign)),unitScaleWrenchDifference:delta(root(ref),root(scaled))}));
+});
