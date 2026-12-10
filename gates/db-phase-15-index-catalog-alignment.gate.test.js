@@ -62,3 +62,16 @@ test('DB Phase 15: gate stays under accepted 300-line limit', () => {
   const lines = fs.readFileSync('gates/db-phase-15-index-catalog-alignment.gate.test.js', 'utf8').trimEnd().split('\n').length;
   assert.ok(lines <= 300, `DB Phase 15 gate has ${lines} lines`);
 });
+
+test('DB Phase 15: the loader fallback lists the same tables as the DB index', async () => {
+  const { COMPONENT_CATALOG } = await import('../pipetools/js/loaders/catalogLoader.js');
+  const dbIndex = readJson('pipetools/data/db-index.json');
+  for (const entry of COMPONENT_CATALOG) {
+    const family = dbIndex.families.find((item) => item.family === entry.key);
+    assert.ok(family, `${entry.key} missing from db-index`);
+    assert.deepEqual([...entry.urls].sort(), [...family.repositoryPaths].sort(), `${entry.key} fallback differs from db-index`);
+    for (const url of entry.urls) assert.ok(fs.existsSync(url), `${url} missing`);
+  }
+  const gasket = COMPONENT_CATALOG.find((entry) => entry.key === 'GASKET');
+  assert.deepEqual(gasket.urls, ['data/normalized/gaskets-expanded.json']);
+});
