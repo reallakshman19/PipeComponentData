@@ -76,3 +76,10 @@ test('D30 G2 two-method results separate unavailable code ratios and expose sign
  const cases=[{id:'A',category:'OPERATING',settings:{nodeOverrides:{B:{loads:{x:-1000,rz:0}}}}},{id:'B',category:'OPERATING',settings:{nodeOverrides:{B:{loads:{x:1000,rz:0}}}}}],ranges=[{id:'R',from:'A',to:'B',displacementOnly:true}];
  for(const o of run(geometry({}),cases,ranges)){const d=frameDecision({},o);assert.equal(d.codeCoverage.requested,1);assert.equal(d.codeCoverage.available,1);assert.equal(d.assessment.caseKind,'RANGE');assert.equal(d.assessment.caseId,'R');assert.equal(d.assessment.from,'A');assert.equal(d.assessment.to,'B');near(d.assessment.ratio,2000/A/150);}
 });
+
+test('D33-V pressure owner and range endpoint material retained across actual methods',()=>{
+ const cases=[{id:'A',category:'OPERATING',pressureMPa:0,settings:{nodeOverrides:{B:{loads:{x:-1000,rz:0}}}}},{id:'B',category:'OPERATING',pressureMPa:0,settings:{nodeOverrides:{B:{loads:{x:1000,rz:0}}}}}],ranges=[{id:'R',from:'A',to:'B',displacementOnly:true}];
+ for(const o of run(geometry({}),cases,ranges)){const m=o.results.ranges.R.members.P.codeStress;near(m.stressMPa,2000/A);assert.equal(m.pressureBasis.pressureMPa,0);assert.equal(m.loadCategory,'DISPLACEMENT_RANGE');}
+ const changed=cases.map(c=>c.id==='A'?{...c,settings:{...c.settings,memberCaseOverrides:{P:{material:'Other explicit grade'}}}}:c);
+ for(const o of run(geometry({}),changed,ranges)){const m=o.results.ranges.R.members.P.codeStress;near(m.stressMPa,2000/A);assert.equal(m.ratio,null);assert.equal(m.loadBasisComplete,false);}
+});

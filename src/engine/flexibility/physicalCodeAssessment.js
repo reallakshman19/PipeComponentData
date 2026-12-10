@@ -25,7 +25,7 @@ export function physicalCodeAssessment({record,source,settings={},category,coldR
 }
 export function physicalCaseAssessments(frame,sources,settings,definition){
  const records={};if(!frame?.results?.nodeResults||(!settings.codeEdition||settings.codeEdition==='SCREENING')&&!definition.pressureDesign)return records;
- for(const s of sources){const r=frame.results.memberResults?.[s.id];if(!r)continue;const category=definition.category??'OPERATING',p=pressureBasis(r,settings,s),codeStress=physicalCodeAssessment({record:r,source:s,settings,category,definition,complete:frame.status==='CALCULATED'&&frame.results.thermalLoadBasis!=='MECHANICAL_ONLY_MISSING_THERMAL'&&(r.recovery.member.thermalStrain??0)===(r.input?.pressure?.extensionStrain??0)});
+ for(const s of sources){const r=frame.results.memberResults?.[s.id];if(!r)continue;const category=definition.category??'OPERATING',p=pressureBasis(r,settings,s),codeStress=physicalCodeAssessment({record:r,source:s,settings,category,definition,complete:frame.status==='CALCULATED'&&frame.results.thermalLoadBasis!=='MECHANICAL_ONLY_MISSING_THERMAL'&&!frame.results.missingThermalMembers?.length&&(r.recovery.member.thermalStrain??0)===(r.input?.pressure?.extensionStrain??0)});
  const straight=String(s.type??'PIPE').toUpperCase()==='PIPE'&&!s.meta?.arc,pressureDesign=straight&&definition.pressureDesign?straightPipePressureDesign({...definition.pressureDesign,pressureMPa:p.pressureMPa,odMm:r.recovery.member.section?.OD,nominalWallMm:r.input?.section?.nominalWall??s.thickness}):null;
  if(!codeStress&&!pressureDesign)continue;
  const status=codeStress?.status==='FAILED'||pressureDesign?.status==='FAILED'?'FAILED':codeStress?.status==='PARTIAL'||pressureDesign&&pressureDesign.status!=='PASSED'?'PARTIAL':'CALCULATED';

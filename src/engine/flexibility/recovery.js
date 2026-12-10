@@ -45,6 +45,18 @@ export function physicalRecoveryBasis(record){
  const b=record?.recovery;if(b?.member?.junction)return null;if(!b)return null;const m=b.member,path=physicalPath(m,b.a,b.b,b.tolerance);
  return {el:{m,path,a:b.a,q:m.q??zeros(3),strain:m.thermalStrain??0,points:m.pointLoads??[],variation:m.qVariation},w:b.wrench,start:b.start};
 }
+// Clearance only consumes position and motion. Reuse the physical recovery basis
+// once per member, rather than constructing its path and computing section stress
+// at every geometric trial. Straight prismatic constant-load regions are <=4th
+// degree; point-load locations split those regions. Arc/taper/variable loads
+// remain numerical and are never advertised as polynomial enclosures.
+export function physicalMotionSampler(record){
+ const b=physicalRecoveryBasis(record);
+ if(!b||!(Number.isFinite(record.lengthMm)&&record.lengthMm>0))return null;
+ const {el,w,start}=b,m=el.m,constantLoad=!el.variation||el.variation.every(v=>Array.isArray(v)&&v.every(x=>x===0));
+ const polynomial=!m.arc&&!m.section?.end&&!m.junction&&(m.rigid===true||constantLoad);
+ return {polynomial,cutsMm:el.points.map(p=>p.stationMm),at:s=>Number.isFinite(s)&&s>=0&&s<=record.lengthMm?motionFromStart(el,w,start,s):null};
+}
 // Plain serializable recovery basis works after worker transfer / JSON export.
 export function recoverPhysicalStation(record,s,side='RIGHT'){
  const b=record?.recovery;if(!b||!Number.isFinite(s)||s<0||s>record.lengthMm)return null;

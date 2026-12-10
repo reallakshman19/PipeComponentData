@@ -125,3 +125,27 @@ test('D31 G1 scoped index reuse gives exact native pair parity and fresh edit re
   near(minimumClearance(models[0],edited,createClearanceIndexSession()).clearanceMm,-80);
  }
 });
+
+import {solveFlexibilityCases} from '../src/engine/flexibility/canonicalProject.js';
+import {recoverPhysicalStation,physicalMotionSampler} from '../src/engine/flexibility/recovery.js';
+test('D32-V actual displaced clearance: twelve method, load and insulation configurations',()=>{
+ let count=0;
+ const base={...settings,pressureMPa:0,pressureAxialBasis:'ALREADY_IN_FRAME',shearModulusMPa:80000,poisson:.25,fluidDensityKgM3:0,insulationMm:0};
+ const parallel={...g,nodes:g.nodes.map(n=>({...n,y:180}))};
+ for(const method of ['frame','physical'])for(const load of ['TIP','GRAVITY','COMBINED'])for(const insulationMm of [0,25]){
+  const cfg={...base,insulationMm,accelerationMmS2:load==='TIP'?[0,0,0]:[0,0,-10000]};
+  const geom={...g,nodes:g.nodes.map(n=>n.id==='B'?{...n,meta:{loads:load==='GRAVITY'?{}:{z:-1000,ry:50000}}}:n)};
+  const f=method==='frame'?solveSpatialFrameKernel(geom,cfg):solveFlexibilityCases({geometry:geom,baseSettings:cfg,cases:[{id:'C',category:'OPERATING'}]}).results.cases.C.frame;
+  const model=clearanceModel(geom,f,8),other=clearanceModel(parallel,null,8),hit=minimumClearance(model,other);
+  assert.equal(model.coverage.state,'COMPLETE_FOR_MODEL');assert.equal(model.geometryAccuracy.state,'MODEL_INTERPOLATION_CAPSULE_BOUND');assert.equal(hit.geometryAccuracy.state,'MODEL_CAPSULE_BOUND');
+  assert.ok(Number.isFinite(hit.clearanceMm));assert.ok(hit.clearanceMm<=80-insulationMm+1e-7);
+  if(method==='physical'){const record=f.results.memberResults.P,sampler=physicalMotionSampler(record);assert.equal(sampler.polynomial,true);
+   for(let i=0;i<=24;i++){const x=record.lengthMm*i/24,expected=recoverPhysicalStation(record,x),actual=sampler.at(x);assert.deepEqual(actual.pointMm,expected.pointMm);assert.deepEqual(actual.displacement,expected.displacement);}}
+  count++;
+ }
+ assert.equal(count,12);
+});
+test('D32-V actual curved physical motion remains explicitly numerical',()=>{
+ const f=solveFlexibilityCases({geometry:arcG,baseSettings:{...settings,pressureMPa:0,pressureAxialBasis:'ALREADY_IN_FRAME',shearModulusMPa:80000,poisson:.25,insulationMm:0},cases:[{id:'C',category:'OPERATING'}]}).results.cases.C.frame;
+ const m=clearanceModel(arcG,f,8);assert.ok(m.pieces.length);assert.equal(m.geometryAccuracy.state,'NUMERICAL_ADAPTIVE');
+});

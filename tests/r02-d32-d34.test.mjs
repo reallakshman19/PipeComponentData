@@ -52,3 +52,15 @@ test('D32 represented polynomial clearance hull bounds twelve distinct 3D curves
  assert.ok(Math.min(...valley.intervals.map(x=>Math.min(curve(x.lo)[1],curve(x.hi)[1])-x.errorBoundMm))+99.5-100<=-.5);
  const straight=refineDisplacedInterval(t=>[100*t,0,0],0,1,50,8,true);assert.equal(straight.intervals.length,1);assert.ok(straight.intervals[0].errorBoundMm<1e-9);
 });
+
+// UI projection must distinguish model accuracy from component completeness and
+// preserve source provenance in both rendered results and exported records.
+test('D34-V actual rack results expose geometry and stiffness provenance',async()=>{
+ const {renderRackResults,rackExportData}=await import('../pipetools/js/common/rackResultsView.js');
+ const {fixture}=await import('./e7-rack-fixture.mjs');
+ const {solveSectionStructural3d}=await import('../pipetools/js/sectionDesigner/structuralFrameView.js');
+ const sd=fixture(),assets={pipeRows:[],flangeRows:[]},base=solveSectionStructural3d(sd,assets),group=Object.keys(base.results.supportGroups)[2];
+ sd.globalSettings.rackCouplingJson=JSON.stringify([{groupId:group,axis:'z',stiffnessNPerMm:10000,source:'Analytical witness source',sourceRevision:'D34-V'}]);
+ const out=solveSectionStructural3d(sd,assets),html=renderRackResults(out),archive=JSON.parse(rackExportData(out,'json').content);
+ assert.match(html,/Geometry accuracy/);assert.match(html,/Analytical witness source/);assert.match(html,/D34-V/);assert.equal(archive.coupling.BASE.rows[0].source,'Analytical witness source');assert.ok(archive.clearances[0].geometryAccuracy);
+});

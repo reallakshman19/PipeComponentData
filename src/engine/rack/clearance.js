@@ -1,4 +1,4 @@
-import {recoverPhysicalStation} from '../flexibility/recovery.js';
+import {physicalMotionSampler} from '../flexibility/recovery.js';
 import {circularCenterline} from '../frame/circularCenterline.js';
 import {indexedClearance} from './clearanceIndex.js';
 import {refineDisplacedInterval} from './displacedRefinement.js';
@@ -53,11 +53,11 @@ export function clearanceModel(geometry,frame=null,subdivisions=8,sourceBasis=nu
    for(let i=0;i<count;i++){const lo=i/count,hi=(i+1)/count;addPiece(s.id,at,lo,hi,radius,arc?.sagitta(lo,hi)??0);}continue;
   }
   const physical=r.memberResults?.[s.id];
-  if(physical?.recovery){if(!(finite(physical.lengthMm)&&physical.lengthMm>0)){mark(s.id,'physical recovery length unavailable.');continue;}const recoveredFractions=(physical.stations??[]).map(x=>x.stationMm/physical.lengthMm);
+  if(physical?.recovery){if(!(finite(physical.lengthMm)&&physical.lengthMm>0)){mark(s.id,'physical recovery length unavailable.');continue;}const sampler=physicalMotionSampler(physical);if(!sampler){mark(s.id,'physical motion basis unavailable.');continue;}const recoveredFractions=[...(physical.stations??[]).map(x=>x.stationMm),...sampler.cutsMm].map(x=>x/physical.lengthMm);
    if(recoveredFractions.some(t=>!finite(t)||t<0||t>1))mark(s.id,'invalid physical recovery station.');
-   const positions=[...new Set([...Array.from({length:samples+1},(_,i)=>i/samples),...recoveredFractions.filter(t=>finite(t)&&t>=0&&t<=1)])].sort((a,b)=>a-b),at=t=>{const p=recoverPhysicalStation(physical,physical.lengthMm*t);return p?add(p.pointMm,p.displacement):null;};
-   for(let i=1;i<positions.length;i++)addDisplaced(s.id,at,positions[i-1],positions[i],radius);
-   warnings.push(s.id+': displaced clearance uses adaptively sampled integrated physical centerline; not a conservative continuous minimum.');continue;}
+   const positions=[...new Set([...Array.from({length:samples+1},(_,i)=>i/samples),...recoveredFractions.filter(t=>finite(t)&&t>=0&&t<=1)])].sort((a,b)=>a-b),at=t=>{const p=sampler.at(physical.lengthMm*t);return p?add(p.pointMm,p.displacement):null;};
+   for(let i=1;i<positions.length;i++)addDisplaced(s.id,at,positions[i-1],positions[i],radius,0,sampler.polynomial);
+   if(!sampler.polynomial)warnings.push(s.id+': displaced clearance uses adaptively sampled integrated physical centerline; not a conservative continuous minimum.');continue;}
   const map=r.componentMesh?.[s.id],stations=map?.stations??[{childId:s.id,startMm:0,endMm:1,reversed:false}],L=map?.lengthMm??1;
   const intervals=[];for(const st of stations){
    const elastic=r.elementResults?.[st.childId],rigid=r.rigidResults?.[st.childId],record=elastic??rigid;
