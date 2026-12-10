@@ -74,3 +74,28 @@ test('E03 G3 solved support directions cover anchor, rest, guide, line stop and 
  const nodes=[node('A',0),node('R',1000,0,0,{restraint:'VERTICAL'}),node('G',2000,0,0,{restraint:'GUIDE_X'}),node('S',3000,0,0,{restraint:'STOP_X'}),node('T',4000,0,0,{meta:{springs:{z:50}}})],geometry={unit:'mm',nodes,segments:nodes.slice(1).map((n,i)=>member('P'+i,nodes[i].id,n.id))},f=solveSpatialFrameKernel(geometry,settings),rows=supportCaseRecords(geometry,{OPE:f});
  for(const [id,family] of [['A','ANCHOR'],['R','REST'],['G','GUIDE'],['S','LINE_STOP'],['T','SPRING']])assert.ok(rows.find(r=>r.nodeId===id)?.families.includes(family),id);
 });
+
+test('D29 C1 five component families, missing/invalid/explicit dimensions retain known-model gaps',()=>{
+ const parallel={...g,nodes:g.nodes.map(n=>({...n,y:200}))};
+ for(const family of ['VALVE','FLANGE','TEE','OLET','REDUCER'])for(const mode of ['missing','invalid','known']){
+  const field=family==='REDUCER'?'outletOdMm':'envelopeOdMm',value=family==='REDUCER'?200:400;
+  const geom={...g,segments:[member('F','A','B',{type:family,meta:mode==='missing'?{}:{[field]:mode==='invalid'?-1:value}})]};
+  const hit=minimumClearance(clearanceModel(geom),clearanceModel(parallel));
+  near(hit.clearanceMm,mode==='known'?(family==='REDUCER'?50:-50):100);
+  assert.equal(hit.coverage.state,mode==='known'?'COMPLETE_FOR_MODEL':'PARTIAL');
+  if(mode!=='known')assert.equal(hit.coverage.issues[0].segmentId,'F');
+ }
+});
+test('D29 C2 known, invalid and missing arc coverage retains numeric chord screen',()=>{
+ const other=clearanceModel(obstacle(1000/Math.sqrt(2),1000/Math.sqrt(2),-100,100,20));
+ for(const mode of ['known','invalid','missing']){
+  const geom={...arcG,segments:arcG.segments.map(s=>({...s,meta:{...s.meta,arc:mode==='known'?s.meta.arc:mode==='invalid'?{...s.meta.arc,sweepRad:1}:undefined}}))};
+  const hit=minimumClearance(clearanceModel(geom),other);
+  assert.equal(hit.coverage.state,mode==='known'?'COMPLETE_FOR_MODEL':'PARTIAL');assert.ok(mode==='known'?hit.clearanceMm<0:hit.clearanceMm>200);
+ }
+});
+test('D29 G1 source envelope precedence, source immutability and legacy numeric result',()=>{
+ const geom={...g,segments:[member('F','A','B',{type:'FLANGE',meta:{envelopeOdMm:300}})]},prior=JSON.stringify(geom),other=clearanceModel({...g,nodes:g.nodes.map(n=>({...n,y:200}))});
+ const model=clearanceModel(geom,null,8,{F:{envelopeOdMm:400}}),hit=minimumClearance(model,other);near(hit.clearanceMm,-50);assert.equal(hit.coverage.state,'COMPLETE_FOR_MODEL');assert.equal(JSON.stringify(geom),prior);
+ const archived=minimumClearance({pieces:model.pieces},other);near(archived.clearanceMm,-50);assert.equal(archived.coverage.state,'PARTIAL');
+});

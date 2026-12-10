@@ -66,3 +66,12 @@ test('R03 C3B-V twenty actual achieved family/category/method states',()=>{
  }
  assert.equal(count,20);console.log('R03_C3B_V_FAMILIES PASS '+count);
 });
+
+import {frameDecision} from '../pipetools/js/common/designDecision.js';
+test('D30 G2 two-method results separate unavailable code ratios and expose signed range identity',()=>{
+ for(const o of run(geometry({x:1000},{material:'Other'}),[{id:'C',category:'SUSTAINED',allowableMPa:100}])){
+  const d=frameDecision({},o);assert.equal(d.assessment,null);assert.equal(d.codeCoverage.requested,1);assert.equal(d.codeCoverage.available,0);
+ }
+ const cases=[{id:'A',category:'OPERATING',settings:{nodeOverrides:{B:{loads:{x:-1000,rz:0}}}}},{id:'B',category:'OPERATING',settings:{nodeOverrides:{B:{loads:{x:1000,rz:0}}}}}],ranges=[{id:'R',from:'A',to:'B',displacementOnly:true}];
+ for(const o of run(geometry({}),cases,ranges)){const d=frameDecision({},o);assert.equal(d.codeCoverage.requested,1);assert.equal(d.codeCoverage.available,1);assert.equal(d.assessment.caseKind,'RANGE');assert.equal(d.assessment.caseId,'R');assert.equal(d.assessment.from,'A');assert.equal(d.assessment.to,'B');near(d.assessment.ratio,2000/A/150);}
+});

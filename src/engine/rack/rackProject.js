@@ -5,7 +5,7 @@ import {rackScheduleRows} from '../frame/staticResults.js';
 import {rackBaseSettings,selectRackLineCase,rackLineCaseSpec} from './caseSelection.js';
 import {mergeRackBoundary} from './supportOwnership.js';
 import {solveRackCaseSet,transferRackReactions} from './rackCases.js';
-import { clearanceModel,minimumClearance,rackEnvelopeWidth } from './clearance.js';
+import { clearanceModel,minimumClearance,clearanceStateCoverage,rackEnvelopeWidth } from './clearance.js';
 import { MM_PER_FT, UNIT_CONTRACTS } from '../units.js';
 import { projectRackLineToCanonical } from '../adapters/rackToCanonical.js';
 import {solveCommonStatic,isPhysicalMethod} from '../flexibility/staticDispatch.js';
@@ -119,7 +119,7 @@ export function solveRackProjectKernel(project={},assets={}){
     const valid=Object.entries(states).filter(([,v])=>v&&Number.isFinite(v.clearanceMm));
     const governing=valid.reduce((best,x)=>!best||x[1].clearanceMm<best[1].clearanceMm?x:best,null);
     const min=governing?.[1].clearanceMm??null;
-    clearancePairs.push({a,b,minimumClearanceMm:min,criticalSegments:governing?.[1].criticalSegments??null,governingState:governing?.[0]??null,states,requestedClearanceMm:clearance,basis:isPhysicalMethod(baseSettings)?'PHYSICAL_ARC_AND_SAMPLED_INTEGRATED_CENTERLINE':'PHYSICAL_ARC_CAPSULE_AND_SAMPLED_SOLVED_MESH_ENVELOPES'});
+    clearancePairs.push({a,b,minimumClearanceMm:min,criticalSegments:governing?.[1].criticalSegments??null,governingState:governing?.[0]??null,states,coverage:clearanceStateCoverage(states,g.compareColdState===true?['static','operating','cold']:['static','operating']),requestedClearanceMm:clearance,basis:isPhysicalMethod(baseSettings)?'PHYSICAL_ARC_AND_SAMPLED_INTEGRATED_CENTERLINE':'PHYSICAL_ARC_CAPSULE_AND_SAMPLED_SOLVED_MESH_ENVELOPES'});
     if(min!==null&&min<clearance)warnings.push(a+'/'+b+': '+governing[0]+' clearance '+min.toFixed(1)+' mm < '+clearance+' mm.');
     if(!states.operating)warnings.push(a+'/'+b+': operating displacement clearance unavailable.');
   }

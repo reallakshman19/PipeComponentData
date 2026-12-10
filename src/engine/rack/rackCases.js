@@ -4,7 +4,7 @@ import {solveCommonCases} from '../flexibility/staticDispatch.js';
 import {rackLineCaseSpec} from './caseSelection.js';
 import {reconcileRackCompatibility} from './rackCompatibility.js';
 import {rackDerivedAssessments} from './caseProvenance.js';
-import {clearanceModel,minimumClearance} from './clearance.js';
+import {clearanceModel,minimumClearance,clearanceStateCoverage} from './clearance.js';
 const finite=Number.isFinite;
 function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
 export function transferRackReactions(model,frame,lineId,groups={}){
@@ -46,7 +46,7 @@ export function solveRackCaseSet(geometries,baseSettings,cases=[],opts={}){
   const pairs=[];
   for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){
    const a=ids[i],b=ids[j],hit=envelopes[a]&&envelopes[b]?minimumClearance(envelopes[a],envelopes[b]):null;
-   pairs.push({a,b,minimumClearanceMm:hit?.clearanceMm??null,criticalSegments:hit?.criticalSegments??null});
+   pairs.push({a,b,minimumClearanceMm:hit?.clearanceMm??null,criticalSegments:hit?.criticalSegments??null,coverage:clearanceStateCoverage({operating:hit},['operating'])});
   }
   const expectedIds=opts.expectedLineIds??ids;
   for(const id of expectedIds)if(!Object.hasOwn(geometries,id)&&!failedLines.includes(id)){failedLines.push(id);caseWarnings.push(id+': requested rack line geometry unavailable.');}

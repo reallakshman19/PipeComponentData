@@ -145,3 +145,15 @@ test('EMP R2 cross-port stiffness across six bundle configurations and both kern
   const out=solveRackCompatibility(specs,'BASE',definitions);near(out.record.rows[0].displacementMm,(kb*fa-c*fb)/det);near(out.record.rows[1].displacementMm,(ka*fb-c*fa)/det);for(const r of out.record.rows)near(r.residualN,0);
  }
 });
+
+import {solveRackProjectKernel} from '../src/engine/rack/rackProject.js';
+import {prepareRackStudy,evaluateRackCandidate} from '../pipetools/js/bundle/rackDesignStudy.js';
+test('D29 C3 actual rack clearance coverage reaches decision, owner study and JSON export',()=>{
+ const sd=fixture(),assets={pipeRows:[],flangeRows:[]},seg=sd.lines[0].physicalRoute.geometry.segments[0];
+ seg.type='FLANGE';seg.meta={...seg.meta,massKg:10,fluidMassKg:0,rigid:true};delete seg.meta.envelopeOdMm;delete seg.meta.flangeOdMm;
+ const plan=prepareRackStudy(sd,{objective:'clearance',minClearance:75}),entry={id:'R1',patch:{lineIds:[],height:null,width:null,scale:null}},r=solveRackProjectKernel(sd,assets),p=rackResultProjection(r);
+ assert.equal(p.clearances[0].states.static.coverage.state,'PARTIAL');assert.equal(p.clearances[0].coverage.state,'PARTIAL');
+ assert.ok(evaluateRackCandidate(sd,assets,entry,plan).unknown.some(w=>w.includes('component envelope coverage incomplete')));
+ const exported=JSON.parse(rackExportData(r,'json').content);assert.equal(exported.clearances[0].coverage.state,'PARTIAL');assert.match(renderRackResults(r),/incomplete coverage|Incomplete envelope coverage/);
+ seg.meta.envelopeOdMm=2000;const known=solveRackProjectKernel(sd,assets).results.clearancePairs[0].states.static;assert.ok(known.clearanceMm<0);assert.equal(known.coverage.state,'COMPLETE_FOR_MODEL');
+});

@@ -8,16 +8,18 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | Review reconciliation successor, parent 233561072dedca6390b7726f87296848f25923af (exact commit recorded by PR) |
+| Current HEAD | D29/D30 continuation, parent 99d21714ac4af3bf71e64d03cfe29dcaccc14079; exact successor recorded in PR |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | D26-D28 independent bay dimensions, targeted spacing and IR handover |
+| Current stage | D29 envelope coverage / D30 decision recovery; D31 pending measured work |
 | Last completed stage | D05-D07 exact fc43f59: 814/814 engineering and five workflows; two non-gating archive timeouts |
 | Engineering status | 180/180 prior industrial, 2/2 archives, sharing measured 54.62% lower peak at 1000x30; 3 adapter regressions corrected, reverify |
 | Validation status | All five workflows green on Stage38; actual Stage37 100k/300k complete v1 byte/SHA parity |
 | Current limitations | Full 10k x30 RHS app memory, full six-category family matrix, actual steel stiffness extraction, source applicability of legacy correlations and independent acceptance outstanding |
-| Exact next action | Verify D08-D10 native tests and actual UI; extend heterogeneous native profiles and ergonomics |
+| Exact next action | Reconcile exact native/browser CI; complete envelope source geometry and physical/code witnesses; profile D31 archive/UI |
 
 ### Handover in 60 seconds
+D29/D30 continuation: parent 99d21714 exact five workflows green; new per-component/state clearance coverage, separate code versus nominal decision ratios and range identities, five regression groups. Highest risk: full native displaced and rack study regression on successor. D31 remains pending measured resource/UI work. No merge.
+
 Stage41: Owner requested three cross-tab/mechanics/execution tasks. Exact parent 8d7bbb3, Stage40 reported 790/790 and five green workflows. Contributor exposed to producer packet; SELF_REVIEW, not cold IR. Route selection now distinguishes schematic snapshot from canonical linked route, pinned line deletion never substitutes another line, shared whole-rack result is reused only across the two direct rack views, missing screening allowable retains physical results. Five native test groups authored; full CI/browser NOT_RUN locally. No merge.
 
 Stage38 exact CI48543833434 green 786/786; Stage39 evidence PR comment7586259431. Stage37 180/180 paired, 100k/300k full archive parity PASS. Last physical 10k×30 reuse median308.959s peak4.371GB vs reference100.193s/1.603GB (separate runners). Source audit confirms immutable case owner used in reference but absent in physical. Target exact sharing without truncating or changing equations; native archive open responsiveness and pressure/gravity coverage; no merge. Owner authorized onboarding after remaining work.
@@ -28,6 +30,9 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 ## 2. Mission Status
 | Work item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
+| D29 clearance model coverage | P0 | IMPLEMENTED | D29 | ISS-053; exact native CI pending |
+| D30 code vs nominal decision | P0 | IMPLEMENTED | D30 | ISS-054; full physical witnesses pending |
+| D31 archive and UI maturity | P1 | NOT_STARTED | D31 | Profile actual prior 10k archive cost |
 | OPT-01 reversible visibility | P1 | IMPLEMENTED | 2 | 0818541, 8694d60; CI pending |
 | OPT-02 common method selection | P1 | IMPLEMENTED | 2 | Loop/Rack/Bundle propagation; full 18-scenario matrix pending |
 | OPT-03A nominal loop | P1 | VALIDATED | 3 | 646/646 engineering suite including 8 loop cases at 43b08a5 |
@@ -380,3 +385,6 @@ D28 prior b4e761f exact Windows job149359874477: 4/4 actual proposal owner journ
 
 ## Final candidate reconciliation / SELF_REVIEW
 Exact 2335610 native 852/852, all D26/D27 falsifiers pass, signed thermal six comparisons pass (job149369351022). Linux Chromium 3/5: two test harness failures before interaction due `width` lexical shadow of viewport width, not a demonstrated product regression. Rename selector to bayWidth; unchanged engineering assertions. Latest Windows interaction pending. Four prior workflows successful. No merge. Fresh cold IR packet prepared separately; current contributor cannot serve as independent reviewer. Candidate changes limited to reconciliation.
+
+## D29–D31 continuation (exposed engineering MCDA)
+Owner authorized continuation of existing PR35, no merge. MCDA https://docs.google.com/document/d/1hSN3fFZxG5-1EVAwgrqAaApr-Y4wuY9x7N7mzzm8tK0/edit. Parent 99d21714 exact five workflows success (48608353569 PipeTools). D29 ISS-053: source clearance warning did not influence numeric-only design coverage; structured per-segment issues and per-state/pair coverage propagated to study, decision and rack JSON/UI. No change to indexed minimum or bounded spacing equations; incomplete results remain editable/exportable, EXCEEDS preserved for modeled violation. Completeness refers only to modeled source and sampled displacement, not swept collision or solid envelope. D30 ISS-054: codeStress.ratio ?? nominal ratio misrepresented missing code result; separate actual code and nominal ratios, include signed range identity, source and coverage. No new code equations, no licensed data claimed. Five native regression groups authored (15 family variants, 3 arcs, actual rack/JSON, source/legacy, actual two-method code/range). Local exact-source cold-path calculation: 20/20 checks passed; actual cold capsule, circular centerline, index and dot source, not displaced or full rack execution. Changed JS syntax checked. Full repository/browser CI pending. D29 geometry source expansion, D30 twelve analytical witnesses and D31 measured resource/UI work remain. Exposed review, no merge.

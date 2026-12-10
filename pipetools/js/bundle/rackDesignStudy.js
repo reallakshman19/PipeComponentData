@@ -67,6 +67,7 @@ export function evaluateRackCandidate(project,assets,entry,plan){
  if(d.coverage.cases!==expectedCases||named.some(c=>c.status!=='CALCULATED'))unknown.push('Named case coverage incomplete');
  if(r.resultMeaning?.support?.state!=='COMPLETE')unknown.push('Mapped support coverage incomplete');
  if(n>1&&(pairs.length!==pairCount||pairs.some(p=>!finite(p.minimumClearanceMm)||!finite(p.states?.operating?.clearanceMm))||named.some(c=>(c.clearancePairs??[]).length!==pairCount||c.clearancePairs.some(p=>!finite(p.minimumClearanceMm)))))unknown.push('Displaced clearance coverage incomplete');
+ for(const [caseId,casePairs] of [['BASE',pairs],...named.map(c=>[c.id,c.clearancePairs??[]])])for(const p of casePairs)if(p.coverage?.state!=='COMPLETE_FOR_MODEL')unknown.push(caseId+': '+p.a+'/'+p.b+' component envelope coverage incomplete; clearance is a known-model subset.');
  if(requested&&(coupling.length!==expectedCases||coupling.some(c=>c.status!=='CALCULATED')))unknown.push('Requested shared compatibility unavailable');
  if(!finite(metrics[plan.objective]))unknown.push('Objective unavailable');
  for(const [k,max] of Object.entries(plan.limits)){if(max===null)continue;const v=metrics[k];if(!finite(v))unknown.push(k+' unavailable');else if(k==='clearance'?v<max:v>max)violations.push(k+' exceeds entered constraint');}
