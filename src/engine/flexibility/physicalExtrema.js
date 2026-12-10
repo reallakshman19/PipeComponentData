@@ -13,7 +13,7 @@ export function physicalExtrema(record,options={}){
  const cuts=[...new Set([0,L,...el.points.map(p=>p.stationMm)])].sort((a,b)=>a-b),quantities=Object.fromEntries(keys.map(k=>[k,{min:null,max:null}])),cache=new Map();
  function at(s,side='RIGHT'){const key=s+':'+side;if(!cache.has(key)){
   const row=sectionAt(el,w,s,side);
-  if(combined){const p=physicalSection(el.m,s/L);row.pressureCombinedVMMPa=pressureCombinedStress({A:p.A,Z:p.I/(p.OD/2),nominalOD:p.OD},row,pressure)?.governing?.vonMisesMPa??null;}
+  if(combined){const p=physicalSection(el.m,s/L);row.pressureCombinedVMMPa=pressureCombinedStress({A:p.A,Z:p.I/(p.OD/2),nominalOD:p.OD},{axialN:row.axialN,torsionNmm:row.torsionNmm,bendingResultantNmm:row.bendingNmm},pressure)?.governing?.vonMisesMPa??null;}
   cache.set(key,row);
  }return cache.get(key);}
  function accept(k,p){const v=p[k];if(!Number.isFinite(v))return;const row=quantities[k],a={value:v,stationMm:p.stationMm,side:p.side};if(!row.min||v<row.min.value)row.min=a;if(!row.max||v>row.max.value)row.max=a;}

@@ -34,3 +34,10 @@ test('R03 C3B rigid fluid density override recomputes volume and never claims lo
  delete g.segments[0].meta.fluidVolumeMm3;
  for(const o of run(g,cases)){const row=o.results.cases.HYD.stateScreens.rows.P;assert.equal(row.fluidKg,null);assert.equal(row.status,'PARTIAL');}
 });
+
+test('R03 C3B pressure plus bending uses physical section bending resultant and signed fibers',()=>{
+ const g=geometry({rz:100000}),c={id:'HYD',category:'HYDROTEST',pressureMPa:2,pressureAxialBasis:'MEMBRANE',settings:{fluidDensityOverrideKgM3:1000}};
+ const a=45,b=50,P=2,hoop=P*(a*a+b*b)/(b*b-a*a),radial=-P,axial=P*a*a/(b*b-a*a),bend=100000/Z*a/b;
+ const expected=Math.max(...[-1,1].map(sign=>{const z=axial+sign*bend;return Math.sqrt(((z-hoop)**2+(hoop-radial)**2+(radial-z)**2)/2);}));
+ for(const o of run(g,[c])){const row=o.results.cases.HYD.stateScreens.rows.P;near(row.nominalPressureCombinedVMMPa,expected);assert.ok(row.nominalMechanicalVMMPa>0);}
+});
