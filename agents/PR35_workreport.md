@@ -8,17 +8,17 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | fa799f025c216f2fce9220e6af6fd39479fc7188 (production/test; successor report-only) |
+| Current HEAD | b6ceede2115810dd5dce245a0917d5cfbdd672b6 (production/test; successor report-only) |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | Stage 27–29: integrated replay, curved mechanics and scalability |
-| Last completed stage | Stage 24 original C3B/D desktop author/export/reload observed twice |
-| Engineering status | Source stations and rack endpoint provenance integrated; 20 family states, 20 spatial method cases, 12 Span comparisons pass |
-| Validation status | 761/761 engineering; 382/382 Span; 5/5 static Chromium; 45 timing pairs; 10 independent route checks; 5/5 independent negative controls; Windows 148986194738 running |
-| Current limitations | Sharp-corner linear route benchmark, not curved fitting local code compliance; mobile repeat and full multi-RHS scaling outstanding; route-copy intermittent issue unresolved |
-| Exact next action | Extend actual curved-route guide tests, remove repeated physical station lookup, measure reusable sparse factorization and full recovery separately, prepare IR handoff |
+| Current stage | Stage 27–29 native checkpoint; final Windows lifecycle and full-scale application coverage outstanding |
+| Last completed stage | Stage 28 nominal developed-curve engineering matrix |
+| Engineering status | 764/764 engineering; 9 curved configurations × 2 methods × 2 signs; 1000 source rows/export; 90 reduced axial-matrix timings |
+| Validation status | Native 764/764, Span 382/382, static Chromium 5/5, 90 timing samples, 5 independent controls; Windows 148994192902 still running |
+| Current limitations | Actual 10k-member multi-case 3D application and full rack/curved system scaling not established; A1 intermittent not reproduced; independent acceptance outstanding |
+| Exact next action | Read final exact-head Windows/other workflow logs; resolve demonstrated lifecycle issues only; hand cold IR assignment to new reviewer once Owner assigns role |
 
 ### Handover in 60 seconds
-Stages 24–26 code fa799f0: 761/761 engineering, 382/382 Span, 5/5 static Chromium. C3B-V 20/20 family cases; D2 20/20 method-route comparisons; E 12/12 hand comparisons and 45 paired Span timings. Previous desktop whole-rack authorship/export/reload passed twice; current mobile replay Windows 148986194738 pending. Highest risk: exact mobile integration and non-gating intermittent route-copy (ISS-022), broader curved loop and large RHS performance. No merge. Full independent acceptance not claimed.
+Stages 27–29 at b6ceede: previous mobile/desktop actual authored project 16 scenarios×3 workspaces twice, E7 and 120 renders twice. New 764/764 engineering, 382/382 Span, 5/5 static Chromium, 9 curved×2 methods×2 signed states, 1000 rack source rows and native export, 90 guided axial sparse-factor timings. Independent Python nine developed curves and five negative controls passed. Final Windows 148994192902 in progress; no full 10k 3D app claim, no universal A1 closure. IR cold and withheld solution packets planned separately; no dispatch or merge.
 
 ## 1. Mission and Engineering Intent
 Keep routine linear-static piping work accessible and accurate while deferring general 3D/dynamic/nonlinear expansion. No new workspace, engine, architecture revamp, mocks, or qualification gates. Preserve explicit archived methods, data and existing advanced tests. Use warnings and allow save/export. Configurable defaults. Modules <600 lines, target 300.
@@ -48,7 +48,12 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 | R03-C3B-V expanded state matrix | P0 | VALIDATED | 24–26 | 20/20 achieved-state combinations at fa799f0 |
 | R03-D2 spatial compatibility | P0 | VALIDATED | 25–26 | 20/20 production cases, independent 10/10 spatial oracle |
 | R03-E Span common recovery | P0 | VALIDATED | 26 | 12/12 straight Span/common comparisons; 45 timing pairs |
-| R03-D2/E mobile and full scale | P0 | INVESTIGATING | 27 | Windows 148986194738 pending; full scale deferred |
+| R03-D2/E mobile | P0 | VALIDATED | 27 | Two actual Windows browser replays pass |
+| R03-27 1000-member detailed output | P0 | VALIDATED | 27 | Actual rack source rows/export 1000/1000 |
+| R03-28 curved L/Z/U guide matrix | P0 | VALIDATED | 28 | 18/18 comparisons, 36 signed states |
+| R03-29 reduced sparse RHS scale | P0 | VALIDATED | 29 | 90 samples, matrix scope |
+| R03-29 full application scale and new lifecycle | P0 | INVESTIGATING | 29 | Latest Windows pending; full 10k multi-case application not established |
+| R03-IR independent advancement | P0 | NOT_STARTED | 30 | Stage1 and Stage2 plan, separate reviewer required |
 
 ## 3. Engineering Item Register
 | ID | Type | Severity | Status | Summary | Current PR? |
@@ -87,7 +92,10 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 | ISS-023 | defect | high | VALIDATED | Achieved state frame child station now projected to developed source member; missing fluid child not silently dropped | Yes |
 | ISS-024 | defect | high | VALIDATED | Mixed coupled/independent range and equipment provenance retained and provisional, no coupled utilization claim | Yes |
 | IMP-006 | improvement | high | VALIDATED | Shared circular section and signed fiber recovery in Span and existing 3D engines | Yes |
-| RISK-008 | risk | medium | INVESTIGATING | New detailed rack export/table size and mobile workflow at scale not yet characterized | Yes |
+| RISK-008 | risk | medium | VALIDATED | Native 1000 rows projection/export; mobile previous replay; full 1000-row DOM not measured | Yes |
+| ISS-025 | defect | high | VALIDATED | Indexed source children, explicit incomplete peak recovery; 1000-row native scale | Yes |
+| RISK-009 | risk | high | INVESTIGATING | Full 10k 3D multi-RHS app memory/reuse and latest lifecycle; no extrapolation | Yes |
+| DEC-004 | decision | high | ACCEPTED | Retain existing engines; measure reusable reduced matrix separately from complete application; cold IR assignment before candidate exposure | Yes |
 
 ## 4. Validation plan
 C1 hidden routes/jobs; C2 matched static methods; C3 persistence and restore; G1 existing UI and save; G2 worker/foreground and advanced regression. No tests executed at Stage 1.
@@ -200,3 +208,8 @@ Next three: (1) Stage 27 exact mobile/desktop author/export/reload, 5 workflows 
 
 ## Stage 27–29 preimplementation — Owner authorized and requested OnBoard IR plan after checkpoint
 Exact fa799f0 and afc1a331 all five workflows succeeded; actual Windows jobs 148986194738 and 148987899126 both R03_D_BASIC_BUNDLE, E7_R3_BROWSER, 16 authored-project scenarios across 3 workspaces, 120 comparative render samples. A1 intermittent not reproduced, no universal closure. Stage 27 1000-member detailed state/export benchmark outstanding. Stage 28 independently integrate linear compatibility for actual tangent arc L/Z/U geometries, 3 guide patterns, two existing methods, signed thermal cases; preserve UI and code-screen limits. Stage 29 measure existing reusable sparse factor vs cold factor on identical assembled physical beam matrix, 100/1000/10000 members × 1/10/30 RHS ×5; this isolates matrix/solve/recovery from full app. No claim full 10k multi-case application. Avoid repeated source station lookup in case screen; retain actual physical coverage, no silent incomplete results. Add native regression to existing suites, no new gate/workflow; 20 input edits and five real cancellation journeys; evidence pending. Prepare separate IR cold assignment and sealed producer evidence, user authorization for plan only, no merge.
+
+## Stage 27–29 implementation checkpoint and actual evidence — 10 December 2026
+Code/test b6ceede2115810dd5dce245a0917d5cfbdd672b6; preimplementation 48fbf30. 8 paths +136/-12 since afc1a331 including report; PR at inspection 89 files +1979/-255 including report/tests (not 2000 production additions). ISS-022 prior A1 route-copy failure not reproduced twice at fa799f0/afc1a331; actual 16 authored scenarios x3 workspaces and 120 comparative measurements per Windows run. Native 148994192476 / 48500761628: 764/764 engineering, 382/382 Span, 5/5 static Chromium; 235/235,109/109,26/26 other suites. ISS-025 physical state recovery now uses indexed source station map, authoritative child IDs, explicit missing child coverage; mechanical subtotal retained with warning, no complete pressure peak from missing children. Actual 1000-member rack whole-project solve 697.823678 ms, projection/JSON export+HTML 16.110967 ms, 1000 unique complete source rows, signed root load 1000 N, JSON 913543 bytes, HTML 288439 bytes. No claim 1000-row browser DOM benchmark.
+Stage 28 actual nominal curved L/Z/U, 0/1/2 guides, 2 methods x 2 thermal signs; 9 configurations,18 comparisons,36 states. Signed range and equipment combination actual checks pass. Max component-normalized reaction discrepancy 0.0000517640700650095. No new route editor, local shell stress or B31J compliance. Independent Python Gauss virtual-work vs refined chord direct stiffness (0.5 degrees) nine configurations: max force relative error 1.1881424514009842e-05, moment 9.126140937946711e-06. Critical controls C1 chord 29.6472 N /7819.108 Nmm max error; C2 guide omitted 875.9329 N /630485.894 Nmm; C3 reverse thermal sign 1604.6291 N /424255.689 Nmm; general G1 strain scale 801.5122 N /211915.716 Nmm; G2 omitted axial compliance 1.5470 N /408.199 Nmm. All five rejected by independent oracle; not production mutation tests. Raw reference https://drive.google.com/file/d/1zU6m7VIG302FkBpYC3y4VevRl58yCCOh/view and script https://drive.google.com/file/d/1guH6mUSXihCZ0CqTAyToGl6sj8H6thHW/view.
+Stage 29 actual production reusableFactor sparse LDL guided axial reduced-matrix benchmark: 100/1000/10000 members × 1/10/30 RHS ×5 =45 per strategy (90 total), 660 factorizations,570 reuses, max equilibrium residual 4.3655745685100555e-11 N, max observed process RSS 160.3515625 MiB. Identical stiffness, transverse/rotational DOFs restrained, every 100 members axial anchor; alternating cold/reuse order, segment-force recovery and midpoint exact closed-form checked. At 10000/30 median factor+solve cold 372.746771 ms, reuse 47.630216 ms; median assembly .855927 ms, recovery 21.257815 ms. 7.83x factor+solve speedup, not end-to-end or new integrated multi-case factor reuse. Raw timings in shared roadmap. New script runs within existing non-gating scale diagnostic, not new gate. Full 10k 3D curved/branched multi-case project, factor reuse integration and memory bounds remain open (RISK-009). Windows new 20 physical input invalidations and 5 real cancel/restart tests authored, latest 148994192902 still running at inspection; not claimed executed. Stage 27 previous integrated replay validated, new replay pending. Stage 29 bounded matrix validation complete; broader scale and lifecycle remain. No new solver, no merge. Independent reviewer plan only; baseline-first Stage 1 must be returned before revealing candidate Stage 2, no role dispatched.
