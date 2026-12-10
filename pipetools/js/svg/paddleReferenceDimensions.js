@@ -5,17 +5,17 @@ import {factFromPaths,formatFact} from '../dimensionDisplay.js';
 import {draftingLine,dimensionSegment,draftingText,svgEscape} from './dimensionDrafting.js';
 const p=(x,y)=>({x,y});
 const profile={
- Blnu2Blank:{subtype:'PADDLE_BLANK',width:[474.55437,512.95437],thickness:[704.80663,716.80663]},
- Blnu2Spacer:{subtype:'PADDLE_SPACER',width:[1073.80952,1112.20952],thickness:[1299.7777,1311.7777]}
+ Blnu2Blank:{subtype:'PADDLE_BLANK',width:[474.55437,512.95437],widthEnds:[-485.84142,-485.84142],thickness:[704.80663,716.80663]},
+ Blnu2Spacer:{subtype:'PADDLE_SPACER',width:[1073.80952,1112.20952],widthEnds:[-485.84142,-503.06242],thickness:[1299.7777,1311.7777]}
 };
 export function paddleReferenceFacts(row,code){
  const spec=profile[code];
  if(!spec||row?.componentType!=='LINE_BLANK'||row.subtype!==spec.subtype)return [];
- const fields=[['Web width','dimensions.webWidthMm',spec.width],['Web thickness','dimensions.webThicknessMm',spec.thickness]];
+ const fields=[['Web width','dimensions.webWidthMm',spec.width,spec.widthEnds],['Web thickness','dimensions.webThicknessMm',spec.thickness,[-479.84142,-479.84142]]];
  if(code==='Blnu2Spacer')fields.push(['Opening reference','dimensions.sourceOpeningReferenceMm',[1028.20952,1157.80952]]);
- return fields.flatMap(([slot,path,x])=>{
+ return fields.flatMap(([slot,path,x,ends])=>{
   const f=factFromPaths(row,[path],{label:slot});
-  return f&&f.basis==='SOURCE_VALUE'&&typeof f.rawValue==='number'&&Number.isFinite(f.rawValue)&&f.rawValue>0?[{slot,path,x,fact:f}]:[];
+  return f&&f.basis==='SOURCE_VALUE'&&typeof f.rawValue==='number'&&Number.isFinite(f.rawValue)&&f.rawValue>0?[{slot,path,x,ends,fact:f}]:[];
  });
 }
 export function addPaddleReferenceDimensions(svg,row,code,pop){
@@ -26,7 +26,7 @@ export function addPaddleReferenceDimensions(svg,row,code,pop){
   const prefix=opening?'Source ID ref. ':f.slot==='Web width'?'Web W ':'Web t ';
   const label=prefix+formatFact(f.fact),g=svg.ownerDocument.createElementNS('http://www.w3.org/2000/svg','g');
   g.setAttribute('data-source-dimension-geometry',code+':'+f.slot);
-  g.innerHTML=(opening?'':draftingLine(p(x1,-479.84142),p(x1,y+6),{extra:'data-source-witness="true"'})+draftingLine(p(x2,-479.84142),p(x2,y+6),{extra:'data-source-witness="true"'}))+
+  g.innerHTML=(opening?'':draftingLine(p(x1,f.ends[0]),p(x1,y+6),{extra:'data-source-witness="true"'})+draftingLine(p(x2,f.ends[1]),p(x2,y+6),{extra:'data-source-witness="true"'}))+
    dimensionSegment(a,b,{arrowSize:opening?9:6,outside:!opening})+
    draftingText(label,mid,opening?y-14:y+22,{size:16,extra:`data-pipetools-source-backed="true" data-pipetools-slot="${svgEscape(f.slot)}" data-pipetools-fact-path="${svgEscape(f.path)}"`});
   svg.append(g);
