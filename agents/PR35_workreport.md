@@ -10,12 +10,12 @@
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
 | Current HEAD | 72eb26f1686ecd5e45e55784f872000e22ee04a7 (B1 code revision; successor report-only) |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | Stage 13–14 R03-B1A/B physical mechanics |
-| Last completed stage | Stage 12 B0 runtime reconciliation |
-| Engineering status | B1A developed gravity and B1B explicit rigid body implemented; native CI pending |
-| Validation status | Prior B0 712/712, all seven advanced diagnostics; B1 independent reference and source checks complete, runtime pending |
+| Current stage | Stage 15 B1-V / Stage 16 R03-C1 common case recovery |
+| Last completed stage | Stage 13–14 B1 implementation |
+| Engineering status | B1 code revision validated for existing suites; C1 case recovery integration in progress |
+| Validation status | 72eb26f: 5/5 workflows, Windows all seven diagnostics; e374a4f foundation 735/735, 23/23 B1 tests |
 | Current blocker | No local GitHub network/D: access; use real Chromium in existing CI; no release gate added |
-| Exact next action | Inspect B1 exact-code CI actual logs; reconcile 11 B1A and 12 B1B new groups, then B31.3 recovery |
+| Exact next action | Integrate explicit common code/load case specification in basic Simplified 3D using native dispatch and result table |
 
 ### Handover in 60 seconds
 B1A/B implemented 226f8e6 and 72eb26f. Bundle adds actual developed-length DEAD/OPERATING/HYDRO mass and separate physical anchor/guide gravity reactions; original projected bent estimates kept explicitly separate. One solve at largest actual rate, linear scaling for same stiffness, gravity-only. B1B exposes finite-length RIGID leg, dry/contained mass and COG fraction; existing force/spatial engine, no inherited pipe rate. Rigid leg excluded from free thermal vector. Existing point mass remains additive. New tests 11 gravity groups and 12 rigid-body groups authored, not yet executed. Highest risk: actual mass/reaction closure, existing legacy screening projection of rigid elements, performance and UI edit persistence. Read real CI; no merge. Prior B0 validation remains separate.
@@ -37,8 +37,8 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 | R03-A2 browser reconciliation | P0 | VALIDATED | 9 | All seven original hidden-selector timeouts resolved |
 | R03-A3 runtime verification | P0 | DONE | 10 | Six of seven at previous revision; subsequently closed by B0-V |
 | R03-B0 active project validation parity | P0 | VALIDATED | 11–12 | 16/16 authored browser, six method-consumer combinations, three new regression groups |
-| R03-B1A developed-length gravity | P0 | IMPLEMENTED | 13 | Existing route builder returns exact length; nominal rack tributaries omit loop excess |
-| R03-B1B rigid body mechanics | P0 | IMPLEMENTED | 14 | Reuse existing rigid-member representation |
+| R03-B1A developed-length gravity | P0 | VALIDATED | 13 | Existing route builder returns exact length; nominal rack tributaries omit loop excess |
+| R03-B1B rigid body mechanics | P0 | VALIDATED | 14 | Reuse existing rigid-member representation |
 
 ## 3. Engineering Item Register
 | ID | Type | Severity | Status | Summary | Current PR? |
@@ -61,7 +61,7 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 | ISS-012 | defect | critical | VALIDATED | Active-project validator assumes spatial solver result contract; physical method mass unavailable | Yes |
 | ISS-013 | defect | high | VALIDATED | Network validator only accepts spatial-frame-3d/piping-load-cases; physical dispatch and cases need parity | Yes |
 | RISK-005 | risk | high | VALIDATED | Physical equilibrium and compatibility tested; native energy not assessed | Yes |
-| ISS-014 | defect | high | IMPLEMENTED | Rack projected span load omits developed loop length | Follow-up |
+| ISS-014 | defect | high | VALIDATED | Rack projected span load omits developed loop length | Follow-up |
 | RISK-006 | risk | high | ACCEPTED | No implicit vertical support redistribution or double-counted valve/pipe mass | Follow-up |
 
 ## 4. Validation plan
@@ -118,3 +118,8 @@ Owner requested next two tasks. Preserve verified B0 at bc94d07. B1A: existing b
 
 ### Stage 13–14 — B1A/B implementation record
 Preimplementation bf6374e; production 226f8e6378a0570752dca29cbe9fa33ee85ebaec and corrective 72eb26f1686ecd5e45e55784f872000e22ee04a7. Six changed source/test files, all <=228 lines. developedLoopGravity.js (38) uses existing buildLoopRoute, validated thermal geometry when available, correct developed centerline, actual rates for three cases and one actual linear static gravity solve at maximum rate; scales reactions by rate only under fixed linear stiffness/restraints. Explicit gravity-only, global -Z maintained for reversed routes (proper rotation), mass and vertical force closure, unknown geometry or reactions unavailable/partial. Separate actual anchor/guide table, original projected bent estimates preserved. Uniform pipe-equivalent rate includes supplied dry/fluid/insulation; no individual elbow or fitting mass, no flexible rack coupling, no combined operating stress claim. B1B simpleRoute.js uses existing RIGID type, explicit dry/contained mass and configurable axial COG fraction, removes inherited pipe weight, separate point masses preserved, excludes rigid body length from free thermal vector; body stress not assessed, missing body data warnings. Existing rigid COG screening convention applies if blank, editable field supplied; no local body stress or nozzle compliance. UI field additions via existing binding; no new solver or workflow. 11 new B1A tests (9 geometry/guide plus reverse and unavailable), 12 B1B method/length/mass tests, existing six bundle combinations and prior tests retained. Source readback checked developed length and mass closure, physical route and vertical residual, rigid ownership and thermal vector, UI RIGID field and new tests. Independent Python tangent/arc and rigid equilibrium reference: projected 30.48 m, H 0/1.8288/4.572 m, R .3048 m, developed 30.48/33.6143148816/39.1007148816 m. At 16/24/25 kg/m and H 4.572, weight 6135.152410/9202.728614/9586.175640 N; 20 kg body with 1/2/3 ft length and 0.25 COG fraction, Rz 196.133 N, My -14.9453346/-29.8906692/-44.8360038 Nm, zero mass yields zero. Reference checks executed, native tests NOT_RUN at reporting. Five source categories: C1 actual geometry+mass closure, C2 independent gravity case/vertical closure, C3 rigid mass and thermal ownership, G1 existing UI input binding and separate projected table, G2 reverse/missing and new regression cases authored. Not runtime proof. Exact-code workflows 48479837611,48479837584,48479837551,48479837586,48479837595 in progress/queued on first inspection. Next B1-V verify 23 new groups and full regression, actual browser controls, cache and 3-case closure; then R03-C shared code recovery, six load categories, five component families, three operating states; use edition-specific data, no false compliance. 12 fresh independent oracle-to-native comparisons and 45 repeat scale timings per strategy remain outstanding. No merge.
+
+## Stage 15 — B1-V runtime verification
+Exact code revision 72eb26f1686ecd5e45e55784f872000e22ee04a7: all five workflows success (48479837595/48479837586/48479837584/48479837611/48479837551). Actual Windows job 148924419087: zero error/timeout markers; 8 handoffs, 48 shared cases, 16 authored cases, all seven diagnostics, 36 execution/6 lifecycle, 30 cache and 120 render records. Report-only successor e374a4f27c2f84841f1b153fc7afdd52e6ad8487 foundation job 148924857961: 735/735 engineering, all 23 new B1 groups (83–105), 380/380 span, 109/109 repository, 5/5 static Chromium, one scale diagnostic. C1 developed mass 9 geometries x3 cases PASS; C2 signed vertical equilibrium PASS; C3 12 rigid cases two methods PASS; G1 existing projected estimates and regression PASS; G2 reverse and unknown geometry PASS. Browser controls specific to new rigid/gravity fields not independently exercised by dedicated new scenario; existing general browser suites pass. 12 fresh oracle-to-native and 45 repeat timings remain NOT_RUN. No merge.
+## Stage 16 — R03-C1 preimplementation
+Owner authorized next two. Existing src/engine/frame/codeStress.js and physicalCodeAssessment.js support ASME B31.3-2022 equation subsets, native solveCommonCases routes both methods; unsupported component categories remain partial. C1 will add opt-in explicit native case/range specification to Simplified 3D, exact modeled member IDs and source material identity (no invented code properties), same physical route and selected method; reuse existing case result table, report optional input errors without affecting nominal result. No automatic SUS/OCC/range declarations, no new code equations, no 2024 relabeling. Add native tests for both methods, invalid/unsupported input, missing source and signed range. Loop and Bundle follow in C2, broader operating states and five component families not yet completed. No full compliance claim. No new gate, no merge.
