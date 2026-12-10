@@ -8,17 +8,17 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | 8694d601b89fa9e797b73fd8d84760e3f1fcfc75 (production candidate; report-only successor) |
+| Current HEAD | 77d11f37ebda4ba0d628ecc98a510ad2c0dbafc1 (physical loop candidate; successor adds actual factor evidence) |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | Stage 2 PR established; implementation candidate |
-| Last completed stage | Stage 1 source assessment and initial implementation |
+| Current stage | Stage 4 OPT-03B implementation; validation pending |
+| Last completed stage | Stage 3 OPT-03A engineering and static browser tests passed |
 | Engineering status | IMPLEMENTED, validation pending |
-| Validation status | Previous head 4/5 workflows; 631/638 foundation; new candidate pending |
+| Validation status | Previous head 646/646 engineering, 2/2 static Chromium; 107/109 repo verification, pre-existing line count corrected; new head pending |
 | Current blocker | No local GitHub network/D: access; use real Chromium in existing CI; no release gate added |
-| Exact next action | Verify corrected CI and OPT-03A nominal loop benchmarks, then complete bend/guide and bundle scope |
+| Exact next action | Verify actual four-elbow factors and full CI; continue OPT-04 bundle engineering |
 
 ### Handover in 60 seconds
-Visibility and method propagation implemented in existing files; no advanced solver deleted. Settings controls advanced UI and new Bundle/Rack static default. Archived explicit methods retained. Unit and actual Chromium tests added to existing CI. OPT-03/04 and 05 not started. Do not assume CI success or numerical equivalence. Highest risk: old browser fixtures and physical loop nominal comparison. Next: exact-head CI inspection and corrective work.
+OPT-01/02 and nominal OPT-03A passed engineering/static Chromium on 43b08a5. OPT-03B adds actual curved loop, optional asymmetric position and linear guides, real factor recovery from kernel, and canvas synchronization. Prior repository-only failure traced to unchanged 313-line PipeSpec file; extracted lightbox. Latest CI is pending, no local test claim. OPT-04/05 still pending. Highest risk: arc/factor and guide behavior across physical/reference solvers. Next exact-head CI and bundle inputs/handoff.
 
 ## 1. Mission and Engineering Intent
 Keep routine linear-static piping work accessible and accurate while deferring general 3D/dynamic/nonlinear expansion. No new workspace, engine, architecture revamp, mocks, or qualification gates. Preserve explicit archived methods, data and existing advanced tests. Use warnings and allow save/export. Configurable defaults. Modules <600 lines, target 300.
@@ -28,9 +28,12 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 |---|---|---|---|---|
 | OPT-01 reversible visibility | P1 | IMPLEMENTED | 2 | 0818541, 8694d60; CI pending |
 | OPT-02 common method selection | P1 | IMPLEMENTED | 2 | Loop/Rack/Bundle propagation; full 18-scenario matrix pending |
-| OPT-03/04 loop/bundle | P1 | DEFERRED | 1 | Next batch |
+| OPT-03A nominal loop | P1 | VALIDATED | 3 | 646/646 engineering suite including 8 loop cases at 43b08a5 |
+| OPT-03B curved loop, guide, factor | P1 | IMPLEMENTED | 4 | Candidate CI pending; seven added tests |
+| OPT-04 bundle | P1 | NOT_STARTED | 4 | Next batch |
 | OPT-05 simplified 3D | P1 | DEFERRED | 1 | Later batch |
-| OPT-06/07 verification/performance | P2 | NOT_STARTED | 1 | Existing regression suite |
+| OPT-06 verification | P2 | IN_PROGRESS | 4 | Previous engineering + browser evidence, latest CI pending |
+| OPT-07 performance | P2 | NOT_STARTED | 4 | Existing execution suite |
 
 ## 3. Engineering Item Register
 | ID | Type | Severity | Status | Summary | Current PR? |
@@ -38,7 +41,11 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 | ISS-001 | defect | high | IMPLEMENTED | Advanced routes reachable from restored state and linked views | Yes |
 | ISS-002 | defect | high | IMPLEMENTED | Loop implicit reference dispatch differs from selected static method | Yes |
 | RISK-001 | risk | high | ACCEPTED | Saved advanced inputs or method intent must not change | Yes |
-| IMP-001 | improvement | high | DEFERRED | Existing simplified and loop SIF limitations | No |
+| IMP-001 | improvement | high | IMPLEMENTED | Loop 90-degree source-backed factor screening; simplified SIF remains deferred | Yes |
+| ISS-003 | defect | medium | VALIDATED | app.js line-count correction | Yes |
+| ISS-004 | defect | high | VALIDATED | Explicit advanced regression fixtures restored | Yes |
+| ISS-005 | defect | medium | IMPLEMENTED | Existing PipeSpec 313-line module extracted lightbox | Yes |
+| RISK-002 | risk | high | ACCEPTED | B31J unpressurized screen only; pressure/contact/full code assessment outside scope | Yes |
 | DEC-001 | decision | high | ACCEPTED | In-place optimization; no registry rewrite | Yes |
 | DEBT-001 | debt | medium | ACCEPTED | Existing session omits derived history; preserve behavior | Yes |
 
