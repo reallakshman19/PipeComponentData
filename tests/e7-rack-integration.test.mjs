@@ -168,3 +168,19 @@ test('D29 C3 actual named rack cases preserve resolved clearance dimensions in b
   assert.equal(base.insulationMm,0);assert.equal(thick.insulationMm,25);assert.ok(out.results.caseSet.cases.THICK.clearancePairs.length);
  }
 });
+
+import {summarizeCaseClearances} from '../src/engine/rack/rackCases.js';
+test('D29 C1 actual rack clearance: 2/5/10 lines, three insulation states, both methods and missing expected line',()=>{
+ const states=[['BARE',0],['INS20',20],['INS40',40]],cases=states.map(([id,insulationMm])=>({id,category:'OPERATING',settings:{insulationMm}}));
+ for(const method of ['physical-flexibility-cases','piping-load-cases'])for(const n of [2,5,10]){
+  const geometries=Object.fromEntries(Array.from({length:n},(_,i)=>['L'+i,{unit:'mm',nodes:[{id:'A',x:0,y:200*i,z:0,restraint:'ANCHOR'},{id:'B',x:1000,y:200*i,z:0,restraint:'FREE'}],segments:[{id:'P',type:'PIPE',startNodeId:'A',endNodeId:'B',diameter:100,thickness:5,material:'Explicit',meta:{}}]}]));
+  const settings={staticAnalysisMethod:method,accelerationMmS2:[0,0,0],modulusMPa:200000,shearModulusMPa:80000,poisson:.25,densityKgM3:7850,fluidDensityKgM3:0,thermalEnabled:false,pressureMPa:0,pressureAxialBasis:'ALREADY_IN_FRAME',insulationMm:0};
+  const out=solveRackCaseSet(geometries,settings,cases);
+  for(const [id,ins] of states){const pairs=out.cases[id].clearancePairs;assert.equal(pairs.length,n*(n-1)/2);for(const p of pairs){near(p.minimumClearanceMm,200*Math.abs(Number(p.a.slice(1))-Number(p.b.slice(1)))-100-2*ins);assert.equal(p.coverage.state,'COMPLETE_FOR_MODEL');}}
+  assert.equal(out.clearanceEnvelope.length,n*(n-1)/2);assert.ok(out.clearanceEnvelope.every(p=>p.caseId==='INS40'&&p.caseCoverage.state==='COMPLETE_FOR_MODEL'));
+  const missing=solveRackCaseSet(geometries,settings,cases,{expectedLineIds:[...Object.keys(geometries),'ABSENT']});
+  const absent=missing.clearanceEnvelope.filter(p=>p.b==='ABSENT');assert.equal(absent.length,n);assert.ok(absent.every(p=>p.minimumClearanceMm===null&&p.caseCoverage.state==='UNAVAILABLE'&&p.caseCoverage.expected===3));
+  const partial=summarizeCaseClearances([out.cases.BARE,{id:'MISSING',clearancePairs:[]}]);assert.ok(partial.every(p=>p.caseCoverage.state==='PARTIAL'&&p.caseCoverage.available===1));
+ }
+ console.log('D29_RACK_CLEARANCE_MATRIX 18 actual rack/state/method combinations');
+});

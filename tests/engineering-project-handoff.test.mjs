@@ -50,3 +50,12 @@ test('E03 G2 spring zero hot load and sign reversal stay explicit; actual suppor
  const frames={};for(const [id,F] of [['NEG',-100],['POS',100],['ZERO',0]])frames[id]=solveSpatialFrameKernel(geometry,{...settings,nodeOverrides:{B:{springs:{z:50},loads:{z:F}}}});
  const rows=supportCaseRecords(geometry,frames),r=springCaseStudy(rows,{nodeId:'B',dof:'z',coldCaseId:'NEG',hotCaseId:'POS'});assert.equal(r.status,'PARTIAL');assert.ok(r.warnings.some(w=>w.includes('reverses')));assert.equal(springCaseStudy(rows,{nodeId:'B',dof:'z',coldCaseId:'NEG',hotCaseId:'ZERO'}).variabilityPct,null);assert.ok(rows.find(r=>r.nodeId==='A').families.includes('ANCHOR'));assert.ok(rows.find(r=>r.nodeId==='B').families.includes('SPRING'));
 });
+
+import {compactCalculationChunks,readCompactCalculation,compactFileLines,compactFileBatches} from '../pipetools/js/network3d/compactCalculation.js';
+test('D31 G2 actual compact archive batch and line read preserve exact bytes, graph aliases, errors and cancellation',async()=>{
+ const shared={label:'工程—Δ',forceN:[-1234,0,22],stressMPa:0},record={schema:'piping-calculation-record/v1',result:{rows:Array.from({length:10000},(_,i)=>({id:'P'+i,value:shared}))},outputs:{shared}};
+ const blob=new Blob([...compactCalculationChunks(record,127)]),line=await readCompactCalculation(compactFileLines(blob)),batch=await readCompactCalculation(compactFileBatches(blob));
+ assert.equal(JSON.stringify(batch),JSON.stringify(line));assert.equal(JSON.stringify(batch),JSON.stringify(record));assert.equal(batch.result.rows[9999].value,batch.outputs.shared);
+ const encoded=await blob.text();await assert.rejects(readCompactCalculation(compactFileBatches(new Blob([encoded.slice(0,encoded.lastIndexOf('["ROOT"'))]))),/Incomplete/);
+ const controller=new AbortController();controller.abort();await assert.rejects(readCompactCalculation(compactFileBatches(blob,{signal:controller.signal})),{name:'AbortError'});
+});

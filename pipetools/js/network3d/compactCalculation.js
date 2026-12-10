@@ -26,7 +26,7 @@ export function* compactCalculationChunks(record,chunkChars=65536){
 export async function readCompactCalculation(lines){
  const objects=[];let header=false,root=null,ended=false;
  const resolve=v=>{if(Array.isArray(v)){if(v.length!==1||!Number.isInteger(v[0])||v[0]<0||v[0]>=objects.length)throw Error('Invalid compact calculation reference');return objects[v[0]];}if(v!==null&&typeof v==='object')throw Error('Invalid inline compact value');return v;};
- for await(const raw of lines){if(!raw.trim())continue;if(ended)throw Error('Unexpected content after root');const row=JSON.parse(raw);
+ for await(const batch of lines)for(const raw of Array.isArray(batch)?batch:[batch]){if(!raw.trim())continue;if(ended)throw Error('Unexpected content after root');const row=JSON.parse(raw);
   if(!header){if(row.schema!==FORMAT||row.recordSchema!==RECORD)throw Error('Unsupported compact calculation format');header=true;continue;}
   if(!Array.isArray(row)||row.length!==3)throw Error('Invalid compact calculation row');
   const [kind,id,body]=row;
@@ -37,16 +37,20 @@ export async function readCompactCalculation(lines){
  if(!header||!ended)throw Error('Incomplete compact calculation record');
  return root;
 }
-export async function* compactFileLines(file,{signal,onProgress,cooperate=false}={}){
+// Read one stream chunk at a time, parsing lines in a synchronous batch. This
+// avoids one async iterator round trip per object while retaining chunk-level
+// cancellation, strict UTF-8 and the existing line-based public API.
+export async function* compactFileBatches(file,{signal,onProgress,cooperate=false}={}){
  const reader=file.stream().getReader(),decoder=new TextDecoder('utf-8',{fatal:true});let pending='',bytes=0,last=performance.now();
  const check=()=>{if(signal?.aborted)throw signal.reason??new DOMException('Open cancelled','AbortError');};
  const abort=()=>{void reader.cancel().catch(()=>{});};signal?.addEventListener('abort',abort,{once:true});
  try{while(true){check();const {done,value}=await reader.read();check();if(done)break;bytes+=value.byteLength;const text=pending+decoder.decode(value,{stream:true});let start=0,i;
-  while((i=text.indexOf('\n',start))>=0){check();yield text.slice(start,i);start=i+1;}pending=text.slice(start);
+  const batch=[];while((i=text.indexOf('\n',start))>=0){batch.push(text.slice(start,i));start=i+1;}pending=text.slice(start);if(batch.length){check();yield batch;check();}
   onProgress?.({bytes,total:file.size});if(cooperate&&performance.now()-last>=16){await new Promise(resolve=>setTimeout(resolve,0));last=performance.now();}
- }check();pending+=decoder.decode();if(pending)yield pending;}
+ }check();pending+=decoder.decode();if(pending)yield [pending];}
  finally{signal?.removeEventListener('abort',abort);await reader.cancel().catch(()=>{});reader.releaseLock();}
 }
+export async function* compactFileLines(file,options){for await(const batch of compactFileBatches(file,options))for(const line of batch){if(options?.signal?.aborted)throw options.signal.reason??new DOMException('Open cancelled','AbortError');yield line;}}
 export async function saveCompactCalculation(record,name='piping-calculation.pcalc',{preferPicker=true}={}){
  if(preferPicker&&typeof globalThis.showSaveFilePicker==='function'){
   const handle=await globalThis.showSaveFilePicker({suggestedName:name,types:[{description:'Compact piping calculation',accept:{'application/octet-stream':['.pcalc']}}]});

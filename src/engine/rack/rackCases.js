@@ -20,7 +20,7 @@ export function transferRackReactions(model,frame,lineId,groups={}){
  return groups;
 }
 export function solveRackCaseSet(geometries,baseSettings,cases=[],opts={}){
- const results={},warnings=[],ids=Object.keys(geometries),samples=opts.clearanceSubdivisions??8,lineCalculations={};
+ const results={},warnings=[],ids=Object.keys(geometries),expectedIds=[...new Set([...(opts.expectedLineIds??ids),...ids])],samples=opts.clearanceSubdivisions??8,lineCalculations={};
  if(!Number.isInteger(samples)||samples<1||samples>64)throw Error('Clearance subdivisions must be 1–64.');
  const seen=new Set(['BASE']),unique=[];
  for(const c of cases){if(!c?.id||seen.has(c.id)){warnings.push('Missing, reserved or duplicate rack case ID.');continue;}seen.add(c.id);unique.push(c);}
@@ -45,24 +45,38 @@ export function solveRackCaseSet(geometries,baseSettings,cases=[],opts={}){
    }catch(e){failedLines.push(id);caseWarnings.push(id+': '+e.message);}
   }
   const pairs=[],indexSession=createClearanceIndexSession();
-  for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){
-   const a=ids[i],b=ids[j],hit=envelopes[a]&&envelopes[b]?minimumClearance(envelopes[a],envelopes[b],indexSession):null;
+  for(let i=0;i<expectedIds.length;i++)for(let j=i+1;j<expectedIds.length;j++){
+   const a=expectedIds[i],b=expectedIds[j],hit=envelopes[a]&&envelopes[b]?minimumClearance(envelopes[a],envelopes[b],indexSession):null;
    pairs.push({a,b,minimumClearanceMm:hit?.clearanceMm??null,criticalSegments:hit?.criticalSegments??null,criticalSources:hit?.criticalSources??null,coverage:clearanceStateCoverage({operating:hit},['operating'])});
   }
-  const expectedIds=opts.expectedLineIds??ids;
   for(const id of expectedIds)if(!Object.hasOwn(geometries,id)&&!failedLines.includes(id)){failedLines.push(id);caseWarnings.push(id+': requested rack line geometry unavailable.');}
   const resultMeaning=summarizeRackResults(expectedIds,geometries,frames,groups);
   const status=Object.values(lineSummary).some(l=>l.status==='FAILED')?'FAILED':!Object.keys(frames).length?'UNDEFINED':failedLines.length||coupling?.records[c.id]&&coupling.records[c.id].status!=='CALCULATED'||Object.values(lineSummary).some(l=>l.status!=='CALCULATED')?'PARTIAL':'CALCULATED';
   results[c.id]={id:c.id,category:c.category??'OPERATING',status,frames,memberAssessments,supportGroups:groups,lineSummary,clearancePairs:pairs,failedLines,totalMassKg:resultMeaning.mass.knownMassKg,resultMeaning,warnings:[...new Set(caseWarnings)]};
  }
- const supportEnvelope={},clearanceEnvelope={};
+ const supportEnvelope={};
  for(const c of Object.values(results)){
   for(const g of Object.values(c.supportGroups)){
    const r=supportEnvelope[g.id]??={id:g.id,force:Array(3).fill(null),moment:Array(3).fill(null)};
    for(const [k,v] of [['force',g.pipeOnRackForceN],['moment',g.pipeOnRackMomentNmm]])for(let i=0;i<3;i++)if(r[k][i]===null||Math.abs(v[i])>Math.abs(r[k][i].value))r[k][i]={value:v[i],caseId:c.id};
   }
-  for(const p of c.clearancePairs)if(finite(p.minimumClearanceMm)){const key=JSON.stringify([p.a,p.b]),old=clearanceEnvelope[key];if(!old||p.minimumClearanceMm<old.minimumClearanceMm)clearanceEnvelope[key]={...p,caseId:c.id};}
  }
  const derived=rackDerivedAssessments(lineCalculations,specs,coupling?.records);
- return {cases:results,lineCalculations,derived,...(coupling?{coupling:coupling.records,coldFrames:coupling.coldFrames}:{}),supportEnvelope,signedSupportExtrema:supportExtrema(Object.values(results).flatMap(c=>Object.values(c.supportGroups).map(g=>({caseId:c.id,groupId:g.id,status:c.status,pointMm:[g.stationMm,0,g.elevationMm],forceN:g.pipeOnRackForceN,momentNmm:g.pipeOnRackMomentNmm})))),clearanceEnvelope:Object.values(clearanceEnvelope),warnings:[...warnings,'Case envelopes are component-wise extrema, not simultaneous resultant vectors.',coupling?'Configured rack translations use shared compatibility; other directions retain independent support assumptions. Full steel frame and pipe-to-pipe contact not modeled.':'Rack lines are solved separately; structural steel flexibility and pipe-to-pipe contact are not coupled.']};
+ return {cases:results,lineCalculations,derived,...(coupling?{coupling:coupling.records,coldFrames:coupling.coldFrames}:{}),supportEnvelope,signedSupportExtrema:supportExtrema(Object.values(results).flatMap(c=>Object.values(c.supportGroups).map(g=>({caseId:c.id,groupId:g.id,status:c.status,pointMm:[g.stationMm,0,g.elevationMm],forceN:g.pipeOnRackForceN,momentNmm:g.pipeOnRackMomentNmm})))),clearanceEnvelope:summarizeCaseClearances(Object.values(results)),warnings:[...warnings,'Case envelopes are component-wise extrema, not simultaneous resultant vectors.',coupling?'Configured rack translations use shared compatibility; other directions retain independent support assumptions. Full steel frame and pipe-to-pipe contact not modeled.':'Rack lines are solved separately; structural steel flexibility and pipe-to-pipe contact are not coupled.']};
+}
+
+// The smallest observed gap alone does not establish coverage of every requested case.
+export function summarizeCaseClearances(cases){
+ const pairs=new Map();
+ for(const c of cases)for(const p of c.clearancePairs??[]){
+  const key=JSON.stringify([p.a,p.b]),entry=pairs.get(key)??{a:p.a,b:p.b,observed:[],best:null};
+  entry.observed.push({caseId:c.id,state:p.coverage?.state??'UNRECORDED',minimumClearanceMm:p.minimumClearanceMm??null,issues:p.coverage?.issues??[]});
+  if(finite(p.minimumClearanceMm)&&(!entry.best||p.minimumClearanceMm<entry.best.minimumClearanceMm))entry.best={...p,caseId:c.id};
+  pairs.set(key,entry);
+ }
+ return [...pairs.values()].map(e=>{
+  const byCase=new Map(e.observed.map(x=>[x.caseId,x])),states=cases.map(c=>byCase.get(c.id)??{caseId:c.id,state:'UNAVAILABLE',minimumClearanceMm:null,issues:[]});
+  const state=!e.best?'UNAVAILABLE':states.every(x=>x.state==='COMPLETE_FOR_MODEL'&&finite(x.minimumClearanceMm))?'COMPLETE_FOR_MODEL':'PARTIAL';
+  return {...(e.best??{a:e.a,b:e.b,caseId:null,minimumClearanceMm:null,criticalSegments:null,criticalSources:null}),caseCoverage:{state,states,expected:states.length,available:states.filter(x=>finite(x.minimumClearanceMm)).length}};
+ });
 }

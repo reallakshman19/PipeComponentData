@@ -22,7 +22,7 @@ test('D30 C2 six additional independent static hand witnesses through both produ
  const cases=[
   {name:'axial force',meta:{loads:{x:N}},check:r=>{near(r.A.reaction[0],-N);near(r.B.displacement[0],N*L/(E*A));}},
   {name:'cantilever transverse force',meta:{loads:{z:-N}},check:r=>{near(r.A.reaction[2],N);near(r.A.reaction[4],-N*L);near(r.B.displacement[2],-N*L**3/(3*E*I));}},
-  {name:'end torsion',meta:{loads:{rx:M}},check:r=>{near(r.A.reaction[3],-M);near(r.B.displacement[3],M*L/(G*2*I));}},
+  {name:'end torsion',meta:{loads:{rx:M}},check:r=>{near(r.A.reaction[3],-M);near(r.B.rotation?.[0]??r.B.displacement[3],M*L/(G*2*I));}},
   {name:'uniform weight',meta:{},settings:{accelerationMmS2:[0,0,-10000]},check:r=>{near(r.A.reaction[2],q*L);near(r.A.reaction[4],-q*L*L/2);near(r.B.displacement[2],-q*L**4/(8*E*I));}},
   {name:'thermal spring',meta:{springs:{x:K}},settings:{thermalEnabled:true,thermalStrain:eps},check:r=>{const u=eps*L/(1+K*L/(E*A));near(r.B.displacement[0],u);near(r.A.reaction[0],K*u);near(r.B.reaction[0],-K*u);}},
   {name:'closed end pressure extension',meta:{},settings:{pressure:{internalMPa:P,externalMPa:0,axialBasis:'CLOSED_END_EXTENSION'}},check:r=>{near(r.B.displacement[0],L*(1-2*.25)*pressureSigma/E);near(r.A.reaction[0],0);}},

@@ -53,8 +53,9 @@ test('R03 C3B case ownership-only edit preserves inherited scalar pressure',()=>
  for(const solve of [solveFlexibilityCases,solvePipingLoadCasesKernel]){const o=solve({geometry:geometry({}),baseSettings:{...settings,pressureMPa:2},cases:[c]});const row=o.results.cases.OPE.stateScreens.rows.P;assert.equal(row.pressureStates[0].internalMPa,2);assert.equal(row.pressureStates[0].axialBasis,'MEMBRANE_ONLY');near(row.nominalPressureCombinedVMMPa,Math.sqrt(3)*2*50**2/(50**2-45**2));}
 });
 
-test('R03 C3B-V twenty actual achieved family/category/method states',()=>{
- const cases=[{id:'OPE',category:'OPERATING',pressureMPa:0,settings:{fluidDensityOverrideKgM3:0}},{id:'HYD',category:'HYDROTEST',pressureMPa:2,pressureAxialBasis:'MEMBRANE',settings:{fluidDensityOverrideKgM3:1000}}];
+test('D30 C3 sixty achieved physical family/state/method records',()=>{
+ const definitions=[['OPE','OPERATING',0,0,0],['HYD','HYDROTEST',2,1000,0],['HOT_LOAD','OPERATING',1,800,1000],['REVERSED','OPERATING',1,800,-1000],['EMPTY_LOAD','OPERATING',0,0,500],['HYD_LOAD','HYDROTEST',2,1000,-500]];
+ const cases=definitions.map(([id,category,pressureMPa,fluidDensityOverrideKgM3,x])=>({id,category,pressureMPa,pressureAxialBasis:'MEMBRANE',settings:{fluidDensityOverrideKgM3,nodeOverrides:{B:{loads:{x}}}}}));
  let count=0;
  for(const family of ['PIPE','ELBOW','REDUCER','RIGID','TEE']){
   const g=geometry({}),m=g.segments[0];m.type=family;let volume=Math.PI*45**2*1000;
@@ -62,9 +63,9 @@ test('R03 C3B-V twenty actual achieved family/category/method states',()=>{
   if(family==='REDUCER'){m.meta.outletOdMm=60;m.meta.outletWallMm=3;volume=Math.PI*1000*(45**2+45*27+27**2)/3;}
   if(family==='RIGID'){m.meta={massKg:10,fluidVolumeMm3:4000000,massCenterFraction:.5,insulationMm:0};volume=4000000;}
   if(family==='TEE'){g.nodes.push({id:'C',x:1000,y:500,z:0,restraint:'FREE'});g.segments.push({id:'BR',type:'PIPE',startNodeId:'B',endNodeId:'C',diameter:60,thickness:3,material:'Explicit',meta:{}});}
-  for(const o of run(g,cases))for(const c of cases){const row=o.results.cases[c.id].stateScreens.rows.P;assert.equal(row.family,family);near(row.fluidKg,c.id==='OPE'?0:volume*1e-6);assert.equal(row.codeCompliance,'NOT_ASSESSED');if(family==='RIGID')assert.equal(row.nominalMechanicalVMMPa,null);else{assert.ok(Number.isFinite(row.nominalMechanicalVMMPa));assert.ok(Number.isFinite(row.mechanicalPeak.stationMm)&&row.mechanicalPeak.stationMm>=0);assert.ok(row.mechanicalPeak.stationMm<= (family==='ELBOW'?Math.PI*500:1000)+1e-7);}if(family!=='PIPE')assert.equal(row.status,'PARTIAL');if(c.id==='HYD'&&family==='REDUCER')assert.equal(row.nominalPressureCombinedVMMPa,null);count++;}
+  for(const o of run(g,cases))for(const c of cases){const row=o.results.cases[c.id].stateScreens.rows.P;assert.equal(row.family,family);near(row.fluidKg,volume*c.settings.fluidDensityOverrideKgM3*1e-9);near(o.results.cases[c.id].frame.results.nodeResults.A.reaction[0],-c.settings.nodeOverrides.B.loads.x);assert.equal(row.codeCompliance,'NOT_ASSESSED');if(family==='RIGID')assert.equal(row.nominalMechanicalVMMPa,null);else{assert.ok(Number.isFinite(row.nominalMechanicalVMMPa));assert.ok(Number.isFinite(row.mechanicalPeak.stationMm)&&row.mechanicalPeak.stationMm>=0);assert.ok(row.mechanicalPeak.stationMm<= (family==='ELBOW'?Math.PI*500:1000)+1e-7);}if(family!=='PIPE')assert.equal(row.status,'PARTIAL');if(c.id==='HYD'&&family==='REDUCER')assert.equal(row.nominalPressureCombinedVMMPa,null);count++;}
  }
- assert.equal(count,20);console.log('R03_C3B_V_FAMILIES PASS '+count);
+ assert.equal(count,60);console.log('D30_PHYSICAL_FAMILY_STATES PASS '+count);
 });
 
 import {frameDecision} from '../pipetools/js/common/designDecision.js';
