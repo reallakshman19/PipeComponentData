@@ -25,6 +25,22 @@ test('XML escaping fuzz survives round-trip', async () => {
   assert.equal(restored.components[0].name, graph.components[0].name);
 });
 
+test('a slash inside an attribute value does not drop the item', async () => {
+  const csv = await readFile(CSV_PATH, 'utf8');
+  const graph = fromCsv(csv, { now: '2026-01-01T00:00:00.000Z' });
+  graph.components[0].name = 'Tee 1/2" x 3/4"';
+  const restored = fromUxmlXml(toUxmlXml(graph), { now: '2026-01-01T00:00:00.000Z' });
+  assert.equal(restored.components.length, graph.components.length);
+  assert.deepEqual(restored, graph);
+});
+
+test('legacy <Component/> rows keep values that contain a slash', () => {
+  const xml = '<UXML><Components><Component id="C1" type="PIPE" name="Line 2/3"/><Component id="C2" type="ELBOW"/></Components></UXML>';
+  const components = fromUxmlXml(xml).components;
+  assert.deepEqual(components.map((item) => item.id), ['C1', 'C2']);
+  assert.equal(components[0].name, 'Line 2/3');
+});
+
 test('same UXML imported twice can be namespaced without ID collisions', async () => {
   const csv = await readFile(CSV_PATH, 'utf8');
   const xml = toUxmlXml(fromCsv(csv, { now: '2026-01-01T00:00:00.000Z' }));
