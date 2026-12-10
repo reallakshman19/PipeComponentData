@@ -27,19 +27,43 @@ test('Chromium: basic navigation, advanced re-enable and hidden restored project
   const lineSelector='[data-rack-code-spec="'+lineSpec+'"]';
   await change(lineSelector,'{');await until('document.body.innerText.includes("NOT_ASSESSED")','bundle malformed case warning');
   await click('[data-bundle-nav="simp"]');await until('document.querySelector("[data-simp-code-spec]")?.value==="{"','simplified authored text retained');
-  await change('[data-simp-code-spec]','');
-  await change('[data-code-structured] > label select','ASME B31.3-2022');
-  await change('[data-code-group="case"] [data-code-field="id"]','SUS');
-  await change('[data-code-group="case"] [data-code-field="category"]','SUSTAINED');
-  await click('[data-code-group="case"] [data-code-apply]');
-  await until('JSON.parse(document.querySelector("[data-simp-code-spec]")?.value||"{}").cases?.[0]?.id==="SUS"','structured case serialized');
-  await change('[data-simp-code-spec]','');
-  await click('[data-bundle-nav="loop"]');await until('document.querySelector("[data-loop-code-spec]")?.value==="{"','loop authored text retained');await change('[data-loop-code-spec]','');
-  await click('[data-bundle-nav="rack"]');await until('document.querySelector('+JSON.stringify(lineSelector)+')?.value==="{"','bundle authored text retained');await change(lineSelector,'');
+  const author=async(rawSel,runSel,id)=>{
+   const root='details:has(>textarea'+rawSel+') [data-code-structured]';
+   const caseRoot=root+' [data-code-group="case"]';
+   await change(rawSel,'');
+   await until('document.querySelector('+JSON.stringify(rawSel)+')?.value===""','cleared native case');
+   await change(root+' [data-code-field="edition"]','ASME B31.3-2022');
+   await change(caseRoot+' [data-code-field="id"]',id);
+   await change(caseRoot+' [data-code-field="category"]','SUSTAINED');
+   await change(caseRoot+' [data-code-field="pressureMPa"]','0');
+   await change(caseRoot+' [data-code-field="thermalEnabled"]','false');
+   // Mark the current editor and force a genuine production recalculation/redraw.
+   await evaluate('document.querySelector('+JSON.stringify(root)+').dataset.testRenderToken="old"');
+   await click(runSel);
+   await until('!document.querySelector('+JSON.stringify(root+'[data-test-render-token]')+') && '+selector(root),'structured editor redraw');
+   assert.equal(await evaluate('document.querySelector('+JSON.stringify(caseRoot+' [data-code-field="id"]')+')?.value'),id,'unapplied case ID survives redraw');
+   assert.equal(await evaluate('document.querySelector('+JSON.stringify(caseRoot+' [data-code-field="pressureMPa"]')+')?.value'),'0','explicit zero survives redraw');
+   assert.equal(await evaluate('document.querySelector('+JSON.stringify(caseRoot+' [data-code-field="thermalEnabled"]')+')?.value'),'false','explicit false survives redraw');
+   await click(caseRoot+' [data-code-apply]');
+   const expr='(()=>{try{const c=JSON.parse(document.querySelector('+JSON.stringify(rawSel)+')?.value||"{}").cases?.[0];return c?.id==='+JSON.stringify(id)+'&&c.pressureMPa===0&&c.settings?.thermalEnabled===false;}catch{return false;}})()';
+   await until(expr,'structured case serialized');
+   return expr;
+  };
+  const simpleCase=await author('[data-simp-code-spec]','#simp_btn_run','SUS');
+  await click('[data-bundle-nav="loop"]');await until('document.querySelector("[data-loop-code-spec]")?.value==="{"','loop authored text retained');
+  const loopCase=await author('[data-loop-code-spec]','#loop_btn_run','LOOP-SUS');
+  await click('[data-bundle-nav="rack"]');await until('document.querySelector('+JSON.stringify(lineSelector)+')?.value==="{"','bundle authored text retained');
+  const otherLines=await evaluate('Array.from(document.querySelectorAll("[data-rack-code-spec]")).filter(e=>e.getAttribute("data-rack-code-spec")!=='+JSON.stringify(lineSpec)+').map(e=>[e.getAttribute("data-rack-code-spec"),e.value])');
+  const rackCase=await author(lineSelector,'#rack_btn_run','RACK-SUS');
+  assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("[data-rack-code-spec]")).filter(e=>e.getAttribute("data-rack-code-spec")!=='+JSON.stringify(lineSpec)+').map(e=>[e.getAttribute("data-rack-code-spec"),e.value])'),otherLines,'rack line identity isolation');
   await click('[data-module="Section Designer"]');await until(selector('[data-sd-center-tab="section"]'),'section');assert.equal(await evaluate(selector('[data-sd-center-tab="structural3d"]')),false);assert.equal(await evaluate(selector('[data-sd-open-network]')),false);await click('[data-sd-center-tab="loopPlan"]');
   await click('[data-module="Settings"]');await until(selector('[data-setting-field="showAdvanced3d"]'),'settings');await change('[data-setting-field="showAdvanced3d"]','true');await until(selector('[data-module="3D Stress & Network"]'),'advanced visible');await click('[data-module="3D Stress & Network"]');await until(selector('#n3d-source'),'network');await change('#n3d-source','orthogonal3d');await until('document.querySelector("#n3d-source")?.value==="orthogonal3d"','sample selected');
   // Change the real persisted preference without changing the last active module, then reload.
   await evaluate('(()=>{const key="pipetools.ui.settings.v1";const s=JSON.parse(localStorage.getItem(key));s.showAdvanced3d=false;localStorage.setItem(key,JSON.stringify(s));})()');await cdp('Page.navigate',{url});await until(selector('[data-bundle-nav="simp"]'),'restored basic workspace');assert.equal(await evaluate(selector('#n3d-source')),false);
+  await click('[data-bundle-nav="simp"]');await until(simpleCase,'saved simplified structured case after reload');
+  await click('[data-bundle-nav="loop"]');await until(loopCase,'saved loop structured case after reload');
+  await click('[data-bundle-nav="rack"]');await until(rackCase,'saved rack line structured case after reload');
+  console.log('R03_C3A_V_STRUCTURED PASS three owner routes, redraw, zero/false, rack isolation, reload');
   await click('[data-module="Settings"]');await until(selector('[data-setting-field="showAdvanced3d"]'),'settings after reload');await change('[data-setting-field="showAdvanced3d"]','true');await until(selector('[data-module="3D Stress & Network"]'),'advanced restored');await click('[data-module="3D Stress & Network"]');await until('document.querySelector("#n3d-source")?.value==="orthogonal3d"','advanced source preserved');
   assert.deepEqual(failedRequests,[]);
  }finally{await browser?.close();await new Promise(r=>server.close(r));}

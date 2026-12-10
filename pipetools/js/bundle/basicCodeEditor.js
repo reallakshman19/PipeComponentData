@@ -53,14 +53,62 @@ export function renderStructuredCodeInputs(text){
  group('member','Component allowable and stress indices',input('id','Exact member ID (existing: '+members.join(', ')+')')+input('material','Exact material / product form')+input('allowableSource','Allowable source')+input('factorSource','Stress index source')+nums(propertyFields))+
  group('range','Signed displacement range',input('id','Range ID')+select('from','From case',ids)+select('to','To case',ids)+input('allowableMPa','Range allowable MPa','number')+select('displacementOnly','Displacement-only basis',['true','false']))+'</div>';
 }
-export function bindStructuredCodeInputs(host){
+// Transient presentation drafts only. The native textarea remains the sole
+// committed engineering specification; owner and exact JSON basis isolate edits.
+const editorMemory=new WeakMap();
+const rawSelector='[data-loop-code-spec],[data-rack-code-spec],[data-simp-code-spec]';
+const ownerMemory=owner=>{let m=editorMemory.get(owner);if(!m){m={drafts:new Map(),focus:null};editorMemory.set(owner,m);}return m;};
+const editorKey=raw=>raw.hasAttribute('data-rack-code-spec')?'rack:'+raw.dataset.rackCodeSpec:raw.hasAttribute('data-loop-code-spec')?'loop':'simplified';
+const fieldKey=el=>(el.closest('[data-code-group]')?.dataset.codeGroup??'root')+':'+el.dataset.codeField;
+const fields=root=>[...root.querySelectorAll('[data-code-field]')];
+const groups=root=>[...root.querySelectorAll('[data-code-group]')];
+const rawFor=root=>root.parentElement.querySelector(rawSelector);
+export function captureStructuredCodeFocus(host,owner){
+ const m=ownerMemory(owner),el=host.ownerDocument.activeElement,root=el?.closest('[data-code-structured]'),raw=root&&host.contains(root)?rawFor(root):null;
+ m.focus=raw&&el.hasAttribute('data-code-field')?{key:editorKey(raw),base:raw.value,field:fieldKey(el),start:el.selectionStart,end:el.selectionEnd}:null;
+}
+export function bindStructuredCodeInputs(host,owner=host){
+ const m=ownerMemory(owner);
  host.querySelectorAll('[data-code-structured]').forEach(root=>{
-  const raw=root.parentElement.querySelector('[data-loop-code-spec],[data-rack-code-spec],[data-simp-code-spec]');
+  const raw=rawFor(root);
   if(!raw)return;
-  root.querySelectorAll('[data-code-group]').forEach(group=>group.querySelector('[data-code-apply]')?.addEventListener('click',()=>{
-   const status=group.querySelector('[data-code-status]'),values=Object.fromEntries([...group.querySelectorAll('[data-code-field]')].map(el=>[el.dataset.codeField,el.value]));
-   values.edition=root.querySelector('[data-code-field="edition"]').value;
-   try{raw.value=patchBasicCaseSpec(raw.value,group.dataset.codeGroup,values);raw.dispatchEvent(new Event('change',{bubbles:true}));}catch(e){status.textContent=e.message+' Original input retained.';}
-  }));
+  const key=editorKey(raw),old=m.drafts.get(key),saved=old?.base===raw.value?old:null;
+  if(old&&!saved)m.drafts.delete(key);
+  if(saved){
+   for(const el of fields(root))if(Object.hasOwn(saved.values,fieldKey(el)))el.value=saved.values[fieldKey(el)];
+   for(const group of groups(root)){group.open=saved.open[group.dataset.codeGroup]===true;const status=group.querySelector('[data-code-status]');if(status)status.textContent=saved.status[group.dataset.codeGroup]??'';}
+   root.parentElement.open=saved.editorOpen;
+  }
+  let applied=false;
+  const remember=()=>{
+   if(applied||!root.isConnected)return;
+   m.drafts.set(key,{base:raw.value,values:Object.fromEntries(fields(root).map(el=>[fieldKey(el),el.value])),open:Object.fromEntries(groups(root).map(g=>[g.dataset.codeGroup,g.open])),status:Object.fromEntries(groups(root).map(g=>[g.dataset.codeGroup,g.querySelector('[data-code-status]')?.textContent??''])),editorOpen:root.parentElement.open});
+  };
+  // A direct native JSON change establishes a new editing basis. Never carry
+  // structured values from the previous spec into it.
+  raw.addEventListener('change',()=>{
+   m.drafts.delete(key);
+   if(applied)return;
+   let edition='';try{edition=JSON.parse(raw.value||'{}')?.edition??'';}catch{}
+   for(const el of fields(root))el.value=el.dataset.codeField==='edition'?edition:'';
+   for(const g of groups(root)){const status=g.querySelector('[data-code-status]');if(status)status.textContent='';}
+  });
+  root.addEventListener('input',remember);
+  root.addEventListener('change',remember);
+  root.parentElement.addEventListener('toggle',remember);
+  groups(root).forEach(group=>{
+   group.addEventListener('toggle',remember);
+   group.querySelector('[data-code-apply]')?.addEventListener('click',()=>{
+    const status=group.querySelector('[data-code-status]'),values=Object.fromEntries([...group.querySelectorAll('[data-code-field]')].map(el=>[el.dataset.codeField,el.value]));
+    values.edition=root.querySelector('[data-code-field="edition"]').value;
+    try{const next=patchBasicCaseSpec(raw.value,group.dataset.codeGroup,values);applied=true;m.drafts.delete(key);raw.value=next;raw.dispatchEvent(new Event('change',{bubbles:true}));}catch(e){status.textContent=e.message+' Original input retained.';remember();}
+   });
+  });
+  const focus=m.focus;
+  if(focus?.key===key&&focus.base===raw.value){
+   const el=fields(root).find(x=>fieldKey(x)===focus.field);
+   if(el){el.focus({preventScroll:true});if(focus.start!=null&&typeof el.setSelectionRange==='function')el.setSelectionRange(focus.start,focus.end);}
+  }
  });
+ m.focus=null;
 }

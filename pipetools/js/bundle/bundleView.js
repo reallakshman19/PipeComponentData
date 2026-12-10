@@ -1,4 +1,4 @@
-import {bindStructuredCodeInputs} from './basicCodeEditor.js';
+import {bindStructuredCodeInputs,captureStructuredCodeFocus} from './basicCodeEditor.js';
 import {basicBundleCalculation,basicSectionLoops} from '../common/basicCalculationCache.js';
 import {advancedVisible,visibleBundleTab} from '../settings/analysisVisibility.js';
 import {runWorkspace,rackJobInput,simplifiedJobInput,releaseWorkspace,executionControls,bindExecutionControls} from '../common/workspaceExecution.js';
@@ -67,6 +67,7 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
         <button class="detail-icon-btn" type="button" data-bundle-clear-handoff="true">Clear Handoff</button></div>`
     : '';
 
+  captureStructuredCodeFocus(host,state);
   host.innerHTML = `<div class="bundle-shell" data-bundle-inline="true" data-bundle-active="${esc(tab)}" data-basic-solves="${basic?.solves??''}" data-basic-reused="${basic?.reused??''}">
     <aside class="bundle-rail">
       <div class="bundle-rail-head"><p class="eyebrow">Inline Engine</p><h3>${esc(SPL2_BUNDLE.label)}</h3></div>
@@ -144,7 +145,7 @@ function bindBundleEvents(host, bState, actions, sdState,assets,linked,owner) {
   bindLoopInputs(host, bState, actions);
   bindRackInputs(host, bState, actions);
   bindSimpInputs(host, bState, actions);
-  bindStructuredCodeInputs(host);
+  bindStructuredCodeInputs(host,owner);
   bindMiscActions(host, actions);
 }
 
