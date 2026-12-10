@@ -32,6 +32,6 @@ export function buildNestingProfiles(project,assets,margins,clearanceLimit){
    }
   }
   if(!Object.keys(individual).length)notes.push('No schematic source lines eligible for nesting.');
-  return {id:'NEST+'+extra+'mm',individual,notes,extraClearanceMm:extra};
+  return {id:'NEST+'+extra+'mm',individual,notes,groups:[...groups.values()].map(g=>g.map(l=>l.id)),extraClearanceMm:extra};
  });
 }

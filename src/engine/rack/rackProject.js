@@ -51,14 +51,19 @@ export function buildRackProjectGeometry(project = {}, assets = {}) {
       if(!Number.isFinite(item.dimensions.H_ft)||!Number.isFinite(item.dimensions.W_ft)){warnings.push(item.id+' / '+bay.id+': loop geometry unresolved; enter explicit height (zero for straight run) and width.');continue;}
       const wMm = item.dimensions.W_ft * MM_PER_FT;
       const hMm = item.dimensions.H_ft * MM_PER_FT;
+      // Explicit owner per-line center; retain bay source center if requested legs cannot fit.
+      const sourceCenter=Number(bay.centerFraction??0.5),requested=item.loopOverrides?.bayCenterFractions?.[bay.id],spanMm=baySpanFt*MM_PER_FT;
+      const fits=v=>Number.isFinite(v)&&v>0&&v<1&&(Math.abs(hMm)<1||v*spanMm-wMm/2>0&&v*spanMm+wMm/2<spanMm);
+      const centerFraction=requested==null?sourceCenter:fits(requested)?requested:sourceCenter;
+      if(requested!=null&&!fits(requested))warnings.push(item.id+' / '+bay.id+': requested loop center outside bay tangent; source center retained.');
       const geom = projectRackLineToCanonical(item, {
-        bay: { ...bay, spanFt: baySpanFt, startMm },
+        bay: { ...bay, spanFt: baySpanFt, startMm, centerFraction },
         x_mm: pos.x_mm, y_mm: pos.y_mm, widthMm: wMm, heightMm: hMm,
         globalSettings: g, assets,
       });
       if (!geom){warnings.push(item.id+' / '+bay.id+': pipe section unavailable; bay geometry not generated.');continue;}
       warnings.push(...(geom.warnings??[]).map(w=>item.id+' / '+bay.id+': '+w));
-      bayLines.push({ id: item.id, bayId: bay.id, tier: pos.tier, widthMm: wMm, heightMm: hMm, baselineMm: pos.x_mm, elevationMm: pos.y_mm, requiredLengthFt: item.dimensions.L_req_ft });
+      bayLines.push({ id: item.id, bayId: bay.id, tier: pos.tier, centerFraction, widthMm: wMm, heightMm: hMm, baselineMm: pos.x_mm, elevationMm: pos.y_mm, requiredLengthFt: item.dimensions.L_req_ft });
       const target = geometries[item.id] ??= { unit: 'mm', nodes: [], segments: [],warnings:[] };target.warnings.push(...(geom.warnings??[]));
       const existingEnd = target.nodes.at(-1);
       if (!existingEnd) {

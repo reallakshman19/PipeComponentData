@@ -18,6 +18,7 @@ export function proposalLoopPatch(p,units){
 }
 export function rackUndoRecord(before,after,patch){
  const fields=[];for(const [id,c] of rackLinePatches(patch)){const a=before.lines.find(l=>l.id===id),b=after.lines.find(l=>l.id===id);if(!a||!b)continue;for(const key of Object.keys(c)){const old=snap(a.loopOverrides,key),applied=snap(b.loopOverrides,key);if(!same(old,applied))fields.push({id,key,old,applied});}}
+ for(const id of Object.keys(patch.bayCenters??{})){const a=before.lines.find(l=>l.id===id),b=after.lines.find(l=>l.id===id),old=snap(a?.loopOverrides,'bayCenterFractions'),applied=snap(b?.loopOverrides,'bayCenterFractions');if(!same(old,applied))fields.push({id,key:'bayCenterFractions',old,applied});}
  for(const id of new Set((patch.physicalEdits??[]).map(e=>e.lineId))){const a=before.lines.find(l=>l.id===id),b=after.lines.find(l=>l.id===id),old=snap(a,'physicalRoute'),applied=snap(b,'physicalRoute');if(!same(old,applied))fields.push({id,key:'physicalRoute',old,applied,physical:true});}
  if(patch.scale!=null||Object.hasOwn(patch,'couplingTarget')){const old=snap(before.globalSettings,'rackCouplingJson'),applied=snap(after.globalSettings,'rackCouplingJson');if(!same(old,applied))fields.push({id:null,key:'rackCouplingJson',old,applied});}
  return {fields,revision:designRevision('rack',after)};

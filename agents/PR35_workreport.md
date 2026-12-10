@@ -8,9 +8,9 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | D14-D16 proposal integration successor, parent ba438e78ff77bedb1e773dffc7f4dd65c9665d23 (exact commit recorded by PR) |
+| Current HEAD | D17-D19 successor, parent ef0352f5a55cd66294f4d038170eb400aa04d179 (exact commit recorded by PR) |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | D14-D16 coordinated nesting, corrective owner navigation and delivery |
+| Current stage | D17-D19 adaptive native feedback, multi-bay centers and proposal workflow |
 | Last completed stage | D05-D07 exact fc43f59: 814/814 engineering and five workflows; two non-gating archive timeouts |
 | Engineering status | 180/180 prior industrial, 2/2 archives, sharing measured 54.62% lower peak at 1000x30; 3 adapter regressions corrected, reverify |
 | Validation status | All five workflows green on Stage38; actual Stage37 100k/300k complete v1 byte/SHA parity |
@@ -350,3 +350,7 @@ Prior 065d0b1 826/826 native, all five workflows; actual 10k Windows compact/reo
 D14-D16 integration: corrected geometric nesting order so outermost U is on the loop-direction side of the rack (larger width/apex encloses inner line without crossing its baseline). BASE corrective actions explicitly open actual physical owner editor; named cases retain linked read-only review and owner case editing. Exact CI pending.
 
 Saved physical proposals now retain compact historical impact records visible across the shared four-workspace proposal registry; source references are checked against current owner before navigation. Named-case corrective action opens Section Designer case inputs where advanced mode is visible, without rewriting case definitions. D16 Pareto test records sorted and brute-force comparison timings (observational, not full solve performance).
+
+
+## D17-D19 production batch
+Prior ef0352f5 831/831 native, 9 nesting candidates within entered screening limits, actual clearance 101.00965 mm vs interference −83.82/−114.3/−114.3. Pareto exact parity but sorted slower than reference on tested distributions. IMP-060 explicit native governing clearance feedback with user increments/bounds, no guaranteed feasible result, skip reasons and native case references. IMP-061 per-line per-bay center profiles, actual canonical geometry and realized fraction, existing supports/actual routes retained, conflict-aware undo. IMP-062 explicit proposal owner vs study navigation, source line selection. Five targeted native groups authored, actual 2/5/10×3 cases and three bay profiles; browser owner journey extended. D16 support CSV and prior 10k archive actual Windows confirmation pending exact logs. No merge. SELF_REVIEW.
