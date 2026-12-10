@@ -8,7 +8,7 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | D23-D25 integration successor, parent 6e0ccf1e503d8ed0e35a81a7a2f5783307c36b4f (exact commit recorded by PR) |
+| Current HEAD | D23-D25 signed factor trace successor, parent cd8dce5545f432ca9462c90ab7e776c0f75f68f6 (exact commit recorded by PR) |
 | PR status | OPEN / DRAFT, unmerged |
 | Current stage | D23-D25 coordinated layout, signed thermal reconciliation and objective-specific export |
 | Last completed stage | D05-D07 exact fc43f59: 814/814 engineering and five workflows; two non-gating archive timeouts |
@@ -368,3 +368,5 @@ D20-D22 exact 6924240b 841/842 native; all five new falsifiers pass. Actual 2/5/
 D25 exact 6924240b Windows diagnostics: valid attached support-extrema Blob 1980 bytes yet event timeout; 10k archive PASS 109116ms 144887680/325395140 bytes, -1000N. Proposal owner exercise got through Whole rack/Loop/linked Bundle then Network button detached and registry collapsed during redraw (line57). IMP-065 preserve shared proposal disclosure across redraw; per-workspace/source engineering record disclosures persist across redraw. Explicit extrema save picker and view/copy exact CSV fallback, no claim native picker executed. Browser test verifies actual visible CSV bytes against JSON record and separate actual download, continues with recorded timeout if failed; final diagnostic retains failures. Prior D24 coordinated code and corrected signed witness CI pending. No merge.
 
 D25 integration reconciliation: HTML textarea normalizes CRLF to LF; compare visible record text after newline normalization, retain canonical CRLF for clipboard API/native file/download. Test opens outer-to-inner details using XPath reverse-axis ordinal. Coordinated profile name retained visibly in saved proposals. Actual latest CI not yet complete.
+
+D23 native predecessor 5980c7d 846/847 tests; all five D24-D25 falsifiers passed, nine actual 2/5/10 combined candidates WITHIN_SCREEN, clearances 176.00965/201.00965/226.00965mm. Signed witness now reaches result but physical solver did not expose caseThermalFactor; canonicalProject compiler and result now retain actual linear case factors (finite signed factor accepted, nonfinite rejected). Independent straight fixed-anchor analytic EA*0.001 witness uses explicit E=200000MPa, zero mechanical factor, actual source section, 3 signed thermal factors, both native methods, 6 reaction comparisons. Source inspection corrects earlier unsupported tOperateOverrideF statement: resolvedMemberProperties explicitly supports this key; prior test merely lacked proof of distinct physical response. Exact execution pending. No weakened tolerance, no merge.

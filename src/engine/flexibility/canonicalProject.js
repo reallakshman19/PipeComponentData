@@ -64,7 +64,7 @@ export function compileCanonicalFlexibility(geometry,settings={}){
  const mf=settings.caseMechanicalFactor??(settings.loadCase==='THERMAL_ONLY'?0:1);
  settings={...settings,caseMechanicalFactor:mf,caseThermalFactor:settings.caseThermalFactor??(settings.loadCase==='MECHANICAL_ONLY'?0:1)};
  const rawG=settings.accelerationMmS2??[0,0,-9806.65];
- if(!finite(rawG,3)||!Number.isFinite(mf))throw Error('Invalid load factor or acceleration');
+ if(!finite(rawG,3)||!Number.isFinite(mf)||!Number.isFinite(settings.caseThermalFactor))throw Error('Invalid load factor or acceleration');
  if(settings.accelerationMmS2==null)warnings.push('Gravity convention [0,0,-9806.65] mm/s²; editable in Properties/Loads.');
  const g=scale(rawG,mf),original=source.geometry,sourceNodes=new Map(original.nodes.map(n=>[n.id,n]));
  const segments=original.segments.map(s=>{const r=resolveSourceMember(s,settings,sourceNodes);r.warnings.forEach(v=>warn(s.id,v));return r.member;}),model={...original,segments};
@@ -116,7 +116,7 @@ export function compileCanonicalFlexibility(geometry,settings={}){
  for(const j of original.junctions??[]){const a=sourceNodes.get(j.startNodeId),b=sourceNodes.get(j.endNodeId);if(!j.id||!a||!b||a.id===b.id)throw Error('Invalid junction identity or endpoint');const joint=compileJoint(j,xyz(a),xyz(b),settings.flexibilityOptions?.relativeTolerance);const id='@junction:'+j.id;if(members.some(m=>m.id===id)||junctions.some(x=>x.id===j.id))throw Error('Duplicate junction '+j.id);members.push({id,a:a.id,b:b.id,junction:joint});junctions.push(j);if(!j.source)warnings.push(j.id+': supplied junction stiffness has no source reference.');}
  if(settings.constraints?.length)warnings.push('Explicit general constraint mechanics not represented by physical force method.');
  if(settings.wind||segments.some(s=>s.meta?.wind))warnings.push('Wind load not compiled by this method; apply explicit nodal loads.');
- return {project:{units:'N-mm-MPa',nodes,members},records,junctions,sourceSegments:segments,warnings:unique(warnings),pressureActions:thrust.records,thermalLoadBasis,missingThermalMembers,appliedAccelerationMmS2:g};
+ return {project:{units:'N-mm-MPa',nodes,members},records,junctions,sourceSegments:segments,warnings:unique(warnings),pressureActions:thrust.records,thermalLoadBasis,missingThermalMembers,appliedAccelerationMmS2:g,caseMechanicalFactor:mf,caseThermalFactor:settings.caseThermalFactor};
 }
 export function solveCanonicalFlexibility(geometry,settings={},caseSession){
  try{
@@ -138,7 +138,7 @@ export function solveCanonicalFlexibility(geometry,settings={},caseSession){
   for(const n of compiled.project.nodes){const result=out.results.nodeResults[n.id];result.fixed=Object.entries(n.supports).filter(([,s])=>s.stiffness==null).map(([k])=>k);result.springs=DOF_KEYS.map(k=>n.supports[k]?.stiffness??0);result.auxiliarySupport=n.auxiliarySupport??null;}
   const totalMassKg=Object.values(compiled.records).reduce((a,m)=>a+m.mass.totalKg,0)+compiled.project.nodes.reduce((a,n)=>a+n.totalMassKg,0);
   const massCoverage=physicalMassCoverage(compiled.records,totalMassKg);
-  return {...out,status:warnings.length?'PARTIAL':out.status,warnings,results:{...out.results,junctionResults,localComponentEnds:localComponentEnds.records,inputRecords:compiled.records,physicalProject:compiled.project,pressureActions:compiled.pressureActions,thermalLoadBasis:compiled.thermalLoadBasis,missingThermalMembers:compiled.missingThermalMembers,totalMassKg,massCoverage,appliedAccelerationMmS2:compiled.appliedAccelerationMmS2}};
+  return {...out,status:warnings.length?'PARTIAL':out.status,warnings,results:{...out.results,junctionResults,localComponentEnds:localComponentEnds.records,inputRecords:compiled.records,physicalProject:compiled.project,pressureActions:compiled.pressureActions,thermalLoadBasis:compiled.thermalLoadBasis,missingThermalMembers:compiled.missingThermalMembers,totalMassKg,massCoverage,appliedAccelerationMmS2:compiled.appliedAccelerationMmS2,caseMechanicalFactor:compiled.caseMechanicalFactor,caseThermalFactor:compiled.caseThermalFactor}};
  }catch(e){return {methodId:'PHYSICAL_FORCE_FLEXIBILITY_3D',status:'UNDEFINED',warnings:[e.message],results:{}};}
 }
 export function solveFlexibilityCases({geometry,baseSettings={},cases=[],ranges=[]}={}){

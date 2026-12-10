@@ -263,13 +263,17 @@ test('D22 G1 transverse undo preserves later same-line edits and exact source',(
 test('D22 G2 actual imported route is not shifted by transverse feedback',()=>{const p=rackFixtureD02(),seed={id:'X',patch:{lineIds:[],height:null,width:null,scale:null},decision:{clearance:{a:p.lines[0].id,b:p.lines[1].id,minimumClearanceMm:-10,caseId:'BASE'}}};assert.ok(spacingPatch(p,{},seed,20,{clearance:75},{},rackCandidate).reason);assert.throws(()=>rackCandidate(p,{lineIds:[],height:null,width:null,scale:null,spacingPositions:{L1:100}}));});
 
 test('D20 real signed thermal case witnesses use distinct achieved factors',()=>{
- const p=d17Schematic(2);p.lines=p.lines.map(l=>({...l,loopOverrides:{H_ft:0,W_ft:4}}));
- const solved=solveRackProjectKernel(p,{}).results,out=solved.caseSet,root=solved.geometries.H0.nodes[0].id,w=Object.fromEntries(['BASE','HOT','COLD'].map(id=>{
- const r=out.lineCalculations.H0.results.cases[id].frame.results;return [id,{factor:r.caseThermalFactor,rootFx:r.nodeResults[root].reaction[0]}];
- }));
- assert.ok(w.HOT.factor===1.5&&w.COLD.factor===-.5&&w.BASE.factor===1);
- assert.ok(Math.abs(w.HOT.rootFx-w.COLD.rootFx)>1);assert.ok(w.HOT.rootFx*w.COLD.rootFx<0);near(w.HOT.rootFx,1.5*w.BASE.rootFx);near(w.COLD.rootFx,-.5*w.BASE.rootFx);
- console.log('D20_THERMAL_SIGNED '+JSON.stringify(w));
+ for(const method of ['physical-flexibility-cases','piping-load-cases']){
+  const p=d17Schematic(2);p.lines=p.lines.map(l=>({...l,loopOverrides:{H_ft:0,W_ft:4}}));
+  p.globalSettings={...p.globalSettings,staticAnalysisMethod:method,frameSettings:{...p.globalSettings.frameSettings,staticAnalysisMethod:method,caseMechanicalFactor:0,caseThermalFactor:1,caseThermalStrain:.001,comparisonModulusMPa:200000,pressureMPa:0,accelerationMmS2:[0,0,0]}};
+  const solved=solveRackProjectKernel(p,{}).results,out=solved.caseSet,root=solved.geometries.H0.nodes[0].id,section=solved.geometries.H0.segments[0],area=Math.PI*(section.diameter**2-(section.diameter-2*section.thickness)**2)/4,expected=200000*area*.001;
+  const w=Object.fromEntries(['BASE','HOT','COLD'].map(id=>{
+   const c=out.lineCalculations.H0.results.cases[id],r=c.frame.results;return [id,{factor:r.caseThermalFactor,rootFx:r.nodeResults[root].reaction[0],method:c.frame.methodId}];
+  }));
+  console.log('D23_THERMAL_SIGNED '+JSON.stringify({method,expected,w}));assert.equal(w.HOT.factor,1.5);assert.equal(w.COLD.factor,-.5);assert.equal(w.BASE.factor,1);
+  near(w.BASE.rootFx,expected);near(w.HOT.rootFx,1.5*expected);near(w.COLD.rootFx,-.5*expected);
+  assert.equal(w.BASE.method==='PHYSICAL_FORCE_FLEXIBILITY_3D',method==='physical-flexibility-cases');
+ }
 });
 
 import {parseCoordinatedProfiles,coordinatedRackPatch} from '../pipetools/js/bundle/rackCoordinatedProfiles.js';
