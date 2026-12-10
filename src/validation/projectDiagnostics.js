@@ -3,6 +3,7 @@ import {verifyDimensionedWrench} from '../engine/frame/wrenchAudit.js';
 import {auditRackTransfer} from './rackTransferAudit.js';
 import {resolveComponentMass,catalogRowMatchesMember} from '../engine/props/componentMass.js';
 import {modelRestraint} from '../engine/frame/supportPresets.js';
+import {inspectForceMethod} from './forceMethodDiagnostics.js';
 const finite=Number.isFinite,vec=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(finite);
 const present=v=>v!==undefined&&v!==null&&v!=='';
 const maxAbs=v=>vec(v,6)?Math.max(...v.map(Math.abs)):null;
@@ -13,6 +14,7 @@ function duplicates(items){const seen=new Set(),bad=[];for(const x of items){if(
 export function inspectPhysicalProject({geometry,settings={},frame,rawSettings=settings,rawGeometry=geometry,rack=false,rackTransfer=null,catalogState=[],sourceWarnings=[],error}={}){
  const nodes=Array.isArray(geometry?.nodes)?geometry.nodes:[],segments=Array.isArray(geometry?.segments)?geometry.segments:[],ids=new Map(nodes.map(n=>[n.id,n])),members=new Set(segments.map(s=>s.id));
  const r=frame?.results,mesh=Object.values(r?.elementResults??{}),mass=r?.massProperties,rows=[];
+ const physical=frame?.methodId==='PHYSICAL_FORCE_FLEXIBILITY_3D'?inspectForceMethod(frame,error):null;
  const add=(...v)=>rows.push(outcome(...v));
  const connectivity=[...duplicates(nodes).map(x=>'Duplicate/blank node: '+x),...duplicates(segments).map(x=>'Duplicate/blank member: '+x)];
  if(!nodes.length||!segments.length)connectivity.push('Physical geometry is empty.');
@@ -51,13 +53,16 @@ export function inspectPhysicalProject({geometry,settings={},frame,rawSettings=s
  add('PRESSURE','Pressure boundary and action ownership',[...new Set(pressureIssues)],{internalMPa:P??null,requestedSurfaces:surfaces.length,appliedActions:r?.pressureThrusts?.length??null});
  if(!r)rows.push(na('THERMAL','Thermal input resolution','No static frame available.'));
  else add('THERMAL','Thermal input resolution',(r.missingThermalMembers??[]).map(id=>id+': thermal strain unresolved; mechanical-only result.'),{basis:r.thermalLoadBasis??null});
- if(!mass)rows.push(na('MASS','Applied mass and ownership','No applied mass ledger available.'));
+ if(physical)rows.push(physical.mass);
+ else if(!mass)rows.push(na('MASS','Applied mass and ownership','No applied mass ledger available.'));
  else {const issues=(mass.rows??[]).flatMap(o=>[...(o.inputIssues??[]).map(x=>o.id+': '+x),...(o.unavailableDry?[o.id+': dry mass unavailable/estimated']:[]),...(o.unavailableFluid?[o.id+': fluid contribution unavailable']:[]),...(o.unavailableInsulation?[o.id+': insulation contribution unavailable']:[])]);const closure=finite(mass.deltaKg)&&finite(mass.solverMassKg)&&Math.abs(mass.deltaKg)<=1e-9*Math.max(1,mass.solverMassKg);if(!closure)issues.push('Mass ledger does not close.');if(!mass.complete&&!issues.length)issues.push('Mass ledger incomplete.');rows.push(row('MASS','Applied mass and ownership',!closure?'FAIL':issues.length?'WARNING':'PASS',issues,{appliedKg:mass.knownMassKg,solverKg:mass.solverMassKg,deltaKg:mass.deltaKg,complete:mass.complete,gravityForceN:mass.gravityForceN}));}
  const eq=r?verifyEquilibrium({globalEquilibrium:r.globalEquilibrium,freeResidualMax:r.freeResidualMax,totalLoadScale:frame.loadScale}):null;
- if(!eq)rows.push(na('EQUILIBRIUM','Signed equilibrium and free DOF residual','No static frame available.'));
+ if(physical)rows.push(physical.equilibrium);
+ else if(!eq)rows.push(na('EQUILIBRIUM','Signed equilibrium and free DOF residual','No static frame available.'));
  else {const audit=r.equilibriumWrench,dim=verifyDimensionedWrench(audit),legacyFree=finite(eq.freeRel)&&eq.freeRel<=1e-4;rows.push(row('EQUILIBRIUM','Signed equilibrium and free DOF residual',!audit?'NOT_RUN':dim.passed&&legacyFree?'PASS':'FAIL',[...(!audit?['Unit-specific assembled wrench unavailable.']:[]),...dim.checks.filter(c=>audit&&!c.passed).map(c=>c.key+': '+c.residual+' '+c.unit+' exceeds '+c.limit),...(!legacyFree?['Legacy reduced-system free DOF residual exceeds tolerance or is unavailable.']:[])],{balance:r.globalEquilibrium,wrench:audit??null,dimensionedChecks:dim.checks,tolerances:dim.tolerances,freeResidual:r.freeResidualMax,legacyCombinedLoadScale:frame.loadScale,legacyFreeRelativeResidual:eq.freeRel,freeResidualBasis:'Reduced-system scalar; mixed translational/rotational basis, not independently dimensioned.'}));}
  const energy=r&&finite(frame.strainEnergyNmm)?verifyStrainEnergy({workDone:frame.strainEnergyNmm,loadScale:frame.loadScale}):null;
- if(!energy)rows.push(na('SOLUTION','Static solution and finite result recovery',error??'No finite static energy/result available.'));
+ if(physical)rows.push(physical.solution);
+ else if(!energy)rows.push(na('SOLUTION','Static solution and finite result recovery',error??'No finite static energy/result available.'));
  else {const bad=Object.entries(r.nodeResults??{}).filter(([,n])=>!vec(n.reaction,6)||!vec(n.displacement,6)).map(([id])=>id+': nonfinite reaction/displacement.');for(const n of nodes)if(!r.nodeResults?.[n.id])bad.push(n.id+': node result missing.');if(!energy.passed)bad.push(...energy.diagnostics.map(d=>d.message));if(r.contactConverged===false)bad.push('Contact solution did not converge.');rows.push(row('SOLUTION','Static solution and finite result recovery',bad.length?'FAIL':frame.status==='CALCULATED'&&!error?'PASS':'WARNING',[...bad,...(error?[error]:[]),...(frame.status!=='CALCULATED'?['Solver status: '+frame.status]:[])],{status:frame.status,energyNmm:frame.strainEnergyNmm,contactConverged:r.contactConverged}));}
  if(!rack)rows.push(row('RACK_TRANSFER','Rack support mapping','NOT_APPLICABLE',['Independent route; no rack load transfer requested.']));
  else if(!r)rows.push(na('RACK_TRANSFER','Rack support mapping','No static reaction results.'));

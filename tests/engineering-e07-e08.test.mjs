@@ -363,3 +363,38 @@ test('S09B G2 resolved reducer outlet wall retained in actual applied section le
  const settings={accelerationMmS2:[0,0,0],thermalEnabled:false},frame=solveSpatialFrameKernel(g,settings),section=frame.results.massProperties.rows[0].sections[0];assert.equal(section.outletWallMm,5.49);
  const raw={...g,segments:g.segments.map(s=>({...s,meta:{...s.meta,outletWallMm:undefined}}))};assert.equal(inspectPhysicalProject({geometry:raw,settings,frame}).rows.find(r=>r.id==='SECTION').status,'PASS');
 });
+
+import {solveCanonicalFlexibility as solveB0Physical} from '../src/engine/flexibility/canonicalProject.js';
+const b0Row=(report,id)=>report.rows.find(r=>r.id===id);
+test('R03-B0 actual authored project, both methods and three consumers',()=>{
+ for(const method of ['piping-load-cases','physical-flexibility-cases']){
+  const s=authoredValidationState(),g=s.sectionDesigner.globalSettings;
+  g.staticAnalysisMethod=method;g.frameSettings={...g.frameSettings,staticAnalysisMethod:method};
+  s.network3d.solverId=method;
+  const v=runActiveProjectValidation(s,11,'2026-12-10');
+  assert.equal(v.workspaces.length,3);
+  for(const w of v.workspaces){
+   assert.equal(w.rows.length,12);assert.equal(w.methodId==='PHYSICAL_FORCE_FLEXIBILITY_3D',method==='physical-flexibility-cases');
+   near(w.reactions.N1.reaction[0],-1000,'B0 axial');near(w.reactions.N1.reaction[2],1200,'B0 gravity');near(w.reactions.N1.reaction[4],-2200000,'B0 moment');
+   near(b0Row(w,'MASS').values.appliedKg,20,'B0 actual mass');assert.equal(b0Row(w,'MASS').status,'PASS');
+   assert.equal(b0Row(w,'EQUILIBRIUM').status,'PASS');assert.ok(!['FAIL','NOT_RUN'].includes(b0Row(w,'SOLUTION').status));
+  }
+ }
+});
+function b0Frame(){
+ const geometry={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:2000,y:0,z:0,restraint:'FREE'}],segments:[{id:'P',type:'PIPE',startNodeId:'A',endNodeId:'B',diameter:114.3,thickness:6.02,material:'Explicit',meta:{modulusMPa:200000,shearModulusMPa:80000,thermalStrain:0,massKg:85.1,fluidDensityKgM3:0,insulationMm:0}}]};
+ const settings={thermalEnabled:false,accelerationMmS2:[0,0,-10000],nodeOverrides:{B:{loads:{x:1000,z:-1000}}}};
+ const frame=solveB0Physical(geometry,settings);assert.ok(frame.results.nodeResults,frame.warnings?.join('; '));
+ return {geometry,settings,frame};
+}
+test('R03-B0 actual mass and independent global wrench, with deliberate corruptions',()=>{
+ const x=b0Frame(),v=inspectPhysicalProject(x);near(b0Row(v,'MASS').values.appliedKg,85.1,'B0 applied mass');assert.equal(b0Row(v,'EQUILIBRIUM').status,'PASS');
+ near(x.frame.results.nodeResults.A.reaction[2],1851,'B0 signed vertical');near(x.frame.results.nodeResults.A.reaction[4],-2851000,'B0 signed moment');
+ const badMass=structuredClone(x);badMass.frame.results.totalMassKg+=1;assert.equal(b0Row(inspectPhysicalProject(badMass),'MASS').status,'FAIL');
+ const badForce=structuredClone(x);badForce.frame.results.nodeResults.A.reaction[2]+=100;assert.equal(b0Row(inspectPhysicalProject(badForce),'EQUILIBRIUM').status,'FAIL');
+ const badMotion=structuredClone(x);badMotion.frame.results.nodeResults.B.displacement[2]+=1;assert.equal(b0Row(inspectPhysicalProject(badMotion),'SOLUTION').status,'FAIL');
+});
+test('R03-B0 missing force-method evidence cannot pass mass or equilibrium',()=>{
+ const x=b0Frame();delete x.frame.results.inputRecords;delete x.frame.results.diagnostics;
+ const v=inspectPhysicalProject(x);assert.equal(b0Row(v,'MASS').status,'NOT_RUN');assert.equal(b0Row(v,'EQUILIBRIUM').status,'NOT_RUN');
+});
