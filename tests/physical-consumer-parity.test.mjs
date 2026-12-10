@@ -88,3 +88,24 @@ test('Stage41 C3 missing allowable leaves actual signed mechanical results witho
  assert.ok(s.warnings.some(w=>/allowable unavailable/i.test(w)));
  }
 });
+
+// Stage42 hand references are closed-form mechanics, independent of the solver output.
+test('Stage42 C2 six thermal boundary states through both native static methods, three signed ranges',()=>{
+ const cases=[['hot fixed','ANCHOR',strain,0],['cold fixed','ANCHOR',-strain,0],['zero fixed','ANCHOR',0,0],['hot free','FREE',strain,null],['cold free','FREE',-strain,null],['moved anchor','ANCHOR',strain,.7]];
+ for(const method of [PHYSICAL_METHOD,'piping-load-cases']){
+  const force={};
+  for(const [name,end,eps,move] of cases){
+   const b=fixture(end,method);b.simpHeader.materialProps={...b.simpHeader.materialProps,expansionInPer100ft:eps*1200};
+   if(move!==null&&move!==0)b.simpHeader.endMoveXMm=move;
+   const s=solveSimplified(b);assert.ok(s.valid,name+': '+s.error);
+   const expected=end==='FREE'?0:E*A*(eps-move/L),expectedU=end==='FREE'?eps*L:move;
+   const a=s.frame.results.nodeResults.N0,z=s.frame.results.nodeResults.N1;
+   near(a.reaction[0],expected,method+' '+name+' root Fx');
+   near(z.reaction[0],-expected,method+' '+name+' end Fx');
+   near(z.displacement[0],expectedU,method+' '+name+' motion');
+   force[name]=a.reaction[0];
+  }
+  for(const [hi,lo,expected] of [['hot fixed','cold fixed',2*F],['hot fixed','zero fixed',F],['hot free','cold free',0]])near(force[hi]-force[lo],expected,method+' '+hi+' minus '+lo);
+  console.log('STAGE42_THERMAL_WITNESS '+JSON.stringify({method,states:cases.length,signedRanges:3,force}));
+ }
+});

@@ -8,14 +8,14 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | Stage41 candidate, parent 8d7bbb3d59f0fdf37e74e731c53d2ea092a47581 (exact commit recorded by PR) |
+| Current HEAD | Stage42 successor, parent 501a5dcb0a60eab103fd2df5eef78b37c6c69432 (exact commit recorded by PR) |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | Stage41 Owner-authorized cross-tab integration, analytical witnesses and execution reconciliation |
+| Current stage | Stage42 cross-tab runtime reconciliation and thermal ownership |
 | Last completed stage | Stage39 786/786 regression, 120 render records, Stage37 180/180 industrial samples and both archives |
 | Engineering status | 180/180 prior industrial, 2/2 archives, sharing measured 54.62% lower peak at 1000x30; 3 adapter regressions corrected, reverify |
 | Validation status | All five workflows green on Stage38; actual Stage37 100k/300k complete v1 byte/SHA parity |
 | Current limitations | Full 10k x30 RHS app memory, full six-category family matrix, actual steel stiffness extraction, source applicability of legacy correlations and independent acceptance outstanding |
-| Exact next action | Verify Stage41 source-selection and shared-owner regressions on exact CI; replay remaining browser and family-state matrix |
+| Exact next action | Verify Stage42 existing Windows source-return diagnostic and native thermal witnesses; reconcile archive and scale evidence without duplicating unchanged benchmark matrix |
 
 ### Handover in 60 seconds
 Stage41: Owner requested three cross-tab/mechanics/execution tasks. Exact parent 8d7bbb3, Stage40 reported 790/790 and five green workflows. Contributor exposed to producer packet; SELF_REVIEW, not cold IR. Route selection now distinguishes schematic snapshot from canonical linked route, pinned line deletion never substitutes another line, shared whole-rack result is reused only across the two direct rack views, missing screening allowable retains physical results. Five native test groups authored; full CI/browser NOT_RUN locally. No merge.
@@ -301,3 +301,8 @@ Source task: Owner approved three consolidated R03-A/B/C tasks after cross-tab a
 | RISK-014 | P1 | INVESTIGATING | Full UI replay, family matrix, thermal archive, native OS picker and full browser 10k not executed here. |
 
 Five test groups appended to existing native suites. Actual pure source helper executed 6/6 checks before commit. Independent analytical references separately calculated: 12 checks, six thermal boundary states, three signed ranges, six 2/5/10-line compatible spring models, two cross-port cases within that set; maximum coupled equilibrium error 1.37e-12 N. These are independent idealizations not native solver executions. Original licensed ASME fitting authority NOT_RECEIVED. Do not claim independent certification. CI and browser replay pending. Preserve historical Stage40 evidence, no extra gates or solver rewrite. No merge.
+
+
+## Stage42 — Owner-authorized three-task reconciliation
+SELF_REVIEW. Exact Stage41 501a5dc raw 149231902455: 795/795 engineering,382/382 Span,5/5 static Chromium,14/14 quick scale, all 5 Stage41 C1–C3/G1–G2 native PASS. Windows raw149231903326: 48/48 E07 workspace checks,16/16 source revisions/reload,3/3 1000-member archive widths, 20 invalidations/5 cancellations and execution matrix marker PASS. BUT EMP_E7_SOURCE_RETURN_FAIL desktop iteration0, source still orthogonal3d, 30s panel timeout, no page exception; non-gating workflow wrapper does not establish browser pass. Raw https://github.com/reallakshman19/PipeComponentData/actions/runs/48569102101/job/149231903326 .
+ISS-045: observed source-return failure; source strip rebuilt with innerHTML each redraw, concurrent worker/catalog rerender can detach selector, causal hypothesis not proven until exact replay. Retain actual source selector connected across redraws, dispatch input/change against current owner and no-op same source; preserve previous 20-cycle test, add selector identity expectation. ISS-046: confirmed snapshot installTemp null replaced by destination ambient through three consumers; use source-owned temperature helper, preserve explicit zero, unlinked configurable ambient unchanged, known gravity ledger retained if thermal unavailable. IMP-042: six analytical thermal states × two actual methods with independently derived EA strain force, prescribed movement, three signed range references per method; check actual root/end reactions and movement; no tolerance relaxation. New two-width UI route tests verify source selection through Simplified and independent method retained. Existing 30 family/state per-method source model, 72 signed and 6 ranges, 180 scale and 2 archive evidence reused; no new solver or unnecessary industrial repeat. Remaining licensed ASME factor source, 10k browser/native picker, browser new paths and exact native results. One consolidated code batch; no merge.

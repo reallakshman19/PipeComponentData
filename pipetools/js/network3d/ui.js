@@ -24,6 +24,7 @@ import { classifyGeometryApplicability } from '../../../src/validation/index.js'
 import {resolveAnalysisMethod} from '../../../src/engine/project/analysisMethod.js';
 import {methodDescription} from '../common/analysisMethodView.js';
 import { SAMPLE_BRANCH_TEE, SAMPLE_ORTHO_3D } from './samples.js';
+import {renderSourceStrip} from './sourceStrip.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
@@ -55,7 +56,7 @@ export function renderNetwork3dStrip(host, state, actions) {
   const sdLines = state.sectionDesigner?.lines || [];
   const selId = state.sectionDesigner?.selectedLineId || '';
   const actual=sdLines.find(l=>l.id===selId)?.physicalRoute;
-  host.innerHTML = `<section class="strip"><div class="strip-title">3D Stress &amp; Network</div><div class="segment-row">
+  renderSourceStrip(host, `<section class="strip"><div class="strip-title">3D Stress &amp; Network</div><div class="segment-row">
     <label>Geometry Source <select class="seg-select" id="n3d-source">
       <option value="sectionLine" ${n3.sourceMode === 'sectionLine' ? 'selected' : ''}>Section Line (${esc(selId || sdLines[0]?.id || 'L1')})</option>
       <option value="orthogonal3d" ${n3.sourceMode === 'orthogonal3d' ? 'selected' : ''}>Sample: 3D Z-Rise Loop</option>
@@ -78,10 +79,14 @@ export function renderNetwork3dStrip(host, state, actions) {
       <option value="simplified-2d" ${n3.solverId === 'simplified-2d' ? 'selected' : ''}>2D Planar Screening</option>
     </select></label>
     <label>Calculation execution <select class="seg-select" id="n3d-execution"><option value="auto" ${n3.executionMode==='auto'?'selected':''}>Auto — recommended</option><option value="foreground" ${(n3.executionMode??'foreground')==='foreground'?'selected':''}>Foreground</option><option value="worker" ${n3.executionMode==='worker'?'selected':''}>Background worker</option></select></label><details class="bundle-card"><summary>Execution settings</summary><label>Auto worker threshold (ms)<input id="n3d-worker-threshold" type="number" min="1" step="1" value="${esc(n3.executionPolicy?.autoWorkerThresholdMs??executionDefaults.autoWorkerThresholdMs)}"></label><label>Initial estimate (ms/member-case)<input id="n3d-worker-rate" type="number" min="0.001" step="0.01" value="${esc(n3.executionPolicy?.estimatedMemberCaseMs??executionDefaults.estimatedMemberCaseMs)}"></label><label>Worker failure<select id="n3d-worker-fallback"><option value="same-method" ${n3.executionPolicy?.workerFallback!=='report'?'selected':''}>Same method in foreground</option><option value="report" ${n3.executionPolicy?.workerFallback==='report'?'selected':''}>Report; choose execution manually</option></select></label></details><button type="button" id="n3d-copy-route">Edit copy of current route</button>${n3.sourceMode==='editableRoute'&&selId?`<button type="button" id="n3d-adopt-rack">Adopt current route/state as ${esc(selId)} rack BASE</button>`:''}<span class="chip">Shared static 3D engine</span>
-  </div></section>`;
+  </div></section>`);
   host.querySelector('#n3d-rack-input-mode')?.addEventListener('change',e=>actions.updateNetwork3d?.({rackInputMode:e.target.value}));
   host.querySelector('#n3d-rack-case')?.addEventListener('change',e=>actions.updateNetwork3d?.({sourceRackCaseId:e.target.value,displayCaseId:e.target.value}));
-  host.querySelector('#n3d-source')?.addEventListener('change', (e) => actions.updateNetwork3d?.(switchRouteSource(n3,e.target.value)));
+  const sourceControl=host.querySelector('#n3d-source');
+  if(sourceControl){
+    const selectSource=e=>{const current=state.network3d??n3,value=e.currentTarget.value;if(value!==current.sourceMode)actions.updateNetwork3d?.(switchRouteSource(current,value),true);};
+    sourceControl.oninput=selectSource;sourceControl.onchange=selectSource;
+  }
   host.querySelector('#n3d-copy-route')?.addEventListener('click',()=>{const {geom,sourceSettings}=resolveNetwork3dGeometry(state);const prepared=prepareNetworkStaticInput(state);const shared=n3.sourceMode==='sectionLine'&&n3.rackInputMode!=='local';const next=switchRouteSource(n3,'editableRoute',{editableGeometry:copyEditableRoute(shared?geom:applyJunctionEdits(applyNetworkComponents(geom,n3),n3)),portableProject:undefined,projectCatalogRows:undefined,projectCaseSpec:undefined,projectCaseDraft:undefined,projectMessage:undefined});actions.updateNetwork3d?.({...next,frameSettings:shared?sourceSettings:settingsFor(sourceSettings??{},{settings:networkFrameSettings(n3,geom)}),...(shared?{solverId:prepared.solverId,componentOverrides:{},junctionEdits:[],contacts:sourceSettings?.contacts,pressureSurfaces:sourceSettings?.pressureSurfaces??[],wind:sourceSettings?.wind}: {})});});
   host.querySelector('#n3d-adopt-rack')?.addEventListener('click',()=>{
    try{const input=prepareNetworkStaticInput(state),selected=n3.displayCaseId,caseDefinition=input.caseSpec?.cases?.find(c=>c.id===selected);

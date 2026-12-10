@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createInitialBundleState,toggleBundleUnits} from '../pipetools/js/bundle/bundleState.js';
-import {solveRack,solveLoop} from '../pipetools/js/bundle/bundleMath.js';
+import {solveRack,solveLoop,bundleInstallF} from '../pipetools/js/bundle/bundleMath.js';
 import {buildRackSyncFromSectionLine} from '../pipetools/js/bundle/bundleEngineBridge.js';
 import {bundleLineMass,straightSpanLoads,commonStationLoads} from '../pipetools/js/bundle/bundleRackLoads.js';
 const near=(a,b,t=1e-6)=>assert.ok(Number.isFinite(a)&&Math.abs(a-b)<=t*Math.max(1,Math.abs(b)),a+' != '+b);
@@ -115,4 +115,15 @@ test('Stage41 G2 line allowable is source-owned and does not alter nominal therm
  const b=fixture(1),original=solveRack(b).rows[0];
  b.rackRows[0].allowablePsi=null;const unknown=solveRack(b).rows[0];assert.equal(unknown.status,'PARTIAL');near(unknown.stress,original.stress);near(unknown.force,original.force);
  b.rackRows[0].allowablePsi=100;const assessed=solveRack(b).rows[0];assert.equal(assessed.status,'FAIL');near(assessed.stress,original.stress);
+});
+
+test('Stage42 C1 unknown snapshot installation temperature stays unknown; known straight gravity retained',()=>{
+ const b=fixture(1),r=b.rackRows[0],original=solveRack(b).rows[0];
+ Object.assign(r,{linkedLineId:'L1',installTemp:null,materialLink:{material:'Carbon Steel',tOperateF:r.temp,tInstallF:null,options:{modulusPsi:28e6,expansionInPer100ft:1.5}}});
+ assert.equal(bundleInstallF(r,b.globals.ambientTemp,false),null);
+ const unknown=solveRack(b).rows[0];assert.equal(unknown.valid,true);assert.equal(unknown.status,'PARTIAL');assert.equal(unknown.stress,null);near(unknown.mass.operating,original.mass.operating);assert.ok(unknown.supportLoads.length>0);
+ assert.ok(unknown.warnings.some(w=>/temperature unavailable/i.test(w)));
+ const lp={...b,loop:{...r,s:100,g:40,h:15,w:12,stress:20000}};assert.equal(solveLoop(lp).valid,false);
+ assert.equal(bundleInstallF({...r,installTemp:0},70,false),0);assert.equal(bundleInstallF({...r,installTemp:0},20,true),32);
+ assert.equal(bundleInstallF({installTemp:null},70,false),70);
 });
