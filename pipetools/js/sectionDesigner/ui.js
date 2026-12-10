@@ -1,3 +1,4 @@
+import {renderDesignNavigation,bindDesignNavigation} from '../common/designNavigation.js';
 import {basicSectionLayout,basicSectionLoops} from '../common/basicCalculationCache.js';
 import {rackOwnerMethod} from '../../../src/engine/project/analysisMethod.js';
 import {staticMethodOptions} from '../common/analysisMethodView.js';
@@ -154,6 +155,7 @@ export function renderSectionDesignerMain(state, actions) {
         <div class="sd-toolbar-tools">${measureBtn}${zoomBtns}</div>
       </div>
       ${subBar}
+      <details class="sd-struct-card"><summary>Design workflow — source line / case</summary>${renderDesignNavigation(state,sd.selectedLineId,'BASE')}</details>
       ${diagBanner}${actualBanner}
       <div id="sd-canvas-stage" class="sd-canvas-stage ${measureActive ? 'measure-cursor' : ''}">${canvasSvg}</div>
       ${renderBottomSplit(viewState, layoutResult)}
@@ -164,6 +166,7 @@ export function renderSectionDesignerMain(state, actions) {
   const workbench = target.querySelector?.('.sd-workbench');
   if (workbench) {
     bindDockEvents(workbench, sd, dbOptions, actions, layoutResult);
+    bindDesignNavigation(workbench,state,actions);
     workbench.querySelector('[data-sd-open-network]')?.addEventListener('click',()=>{actions.updateNetwork3d(switchRouteSource(state.network3d??{},'sectionLine',{rackInputMode:'linked',sourceRackCaseId:'BASE',displayCaseId:'BASE',solverId:'inherit-rack-static',flexibilityTab:'Results'}));actions.setModule?.('3D Stress & Network');});
     workbench.querySelector('[data-sd-edit-physical]')?.addEventListener('click',()=>{actions.updateNetwork3d({sourceMode:'sectionLine',rackInputMode:'physical',sourceRackCaseId:'BASE',displayCaseId:'BASE'});actions.setModule?.('3D Stress & Network');});
     workbench.querySelector('[data-sd-clear-physical]')?.addEventListener('click',()=>actions.updateSectionDesigner({type:'UPDATE_LINE',id:sd.selectedLineId,key:'physicalRoute',value:null}));

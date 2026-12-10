@@ -10,8 +10,7 @@ export function prepareRackStudy(project,config={}){
  if(lineIds.some(id=>!lines.some(l=>l.id===id&&!l.physicalRoute)))throw Error('Only existing schematic lines can receive loop dimensions.');
  const heights=values(config.heights,'Depth'),widths=values(config.widths,'Width',true),scales=values(config.stiffnessScales,'Stiffness scale');
  if((heights.some(v=>v!==null)||widths.some(v=>v!==null))&&!lineIds.length)throw Error('Select schematic lines to vary.');
- const stiffness=parseRackCoupling(project.globalSettings?.rackCouplingJson);
- if(scales.some(v=>v!==null)&&!stiffness.length)throw Error('Define source-backed rack stiffness ports before scaling.');
+ if(scales.some(v=>v!==null)&&!parseRackCoupling(project.globalSettings?.rackCouplingJson).length)throw Error('Define source-backed rack stiffness ports before scaling.');
  const objective=config.objective??'force';if(!Object.hasOwn(rackObjectives,objective))throw Error('Unknown objective');
  const limits={force:limit(config.maxForce,'Maximum force'),stress:limit(config.maxStress,'Maximum stress'),clearance:limit(config.minClearance,'Minimum clearance'),movement:limit(config.maxMovement,'Maximum movement'),width:limit(config.maxWidth,'Maximum width')};
  const count=heights.length*widths.length*scales.length;if(!Number.isSafeInteger(count)||count<1)throw Error('No enumerable candidates.');
@@ -29,8 +28,12 @@ export function evaluateRackCandidate(project,assets,entry,plan){
  let candidate,result;try{candidate=rackCandidate(project,entry.patch);result=solveRackProjectKernel(candidate,assets);}catch(e){return {...entry,status:'INVALID',metrics:{},violations:[],unknown:[e.message],warnings:[]};}
  const d=rackDecision(result),r=result.results??{},n=project.lines?.length??0,pairCount=n*(n-1)/2,expectedCases=1+(project.globalSettings?.rackCases?.length??0),unknown=[],violations=[];
  const metrics={force:d.support?.value??null,stress:d.member?.value??null,clearance:d.clearance?.minimumClearanceMm??null,movement:d.movement?Math.abs(d.movement.displacementMm):null,width:r.actualLineIds?.length?null:r.envelope?.requiredCenteredWidthMm??null};
- const pairs=r.clearancePairs??[],named=Object.values(r.caseSet?.cases??{}),coupling=Object.values(r.caseSet?.coupling??{}),requested=parseRackCoupling(candidate.globalSettings.rackCouplingJson).length>0;
+ const pairs=r.clearancePairs??[],named=Object.values(r.caseSet?.cases??{}),coupling=Object.values(r.caseSet?.coupling??{}),requested=typeof candidate.globalSettings.rackCouplingJson==='string'?!!candidate.globalSettings.rackCouplingJson.trim():candidate.globalSettings.rackCouplingJson!=null;
  if(result.status!=='CALCULATED'||d.coverage.lines!==n)unknown.push('Rack numerical/geometry coverage incomplete');
+ // The schematic kernel may retain an earlier legal geometry after an invalid override.
+ // Do not rank that fallback as if the requested dimensions were actually realized.
+ if(entry.patch.height!==null||entry.patch.width!==null){for(const id of entry.patch.lineIds){const bays=(r.bayResults??[]).flatMap(b=>(b.lines??[]).filter(l=>l.id===id));if(!bays.length||bays.some(l=>entry.patch.height!==null&&(!finite(l.heightMm)||Math.abs(l.heightMm-entry.patch.height*304.8)>1e-6*Math.max(1,Math.abs(l.heightMm)))||entry.patch.width!==null&&(!finite(l.widthMm)||Math.abs(l.widthMm-entry.patch.width*304.8)>1e-6*Math.max(1,Math.abs(l.widthMm)))))violations.push(id+': requested loop dimensions not realized in every bay');}}
+ if(entry.patch.lineIds.length&&(entry.patch.height!==null||entry.patch.width!==null)&&(project.globalSettings?.rackCases??[]).some(c=>Object.keys(c.settings?.memberCaseOverrides??{}).length||Object.keys(c.settings?.nodeOverrides??{}).length))unknown.push('Review member/node-specific case associations after changed schematic geometry');
  if(d.coverage.cases!==expectedCases||named.some(c=>c.status!=='CALCULATED'))unknown.push('Named case coverage incomplete');
  if(r.resultMeaning?.support?.state!=='COMPLETE')unknown.push('Mapped support coverage incomplete');
  if(n>1&&(pairs.length!==pairCount||pairs.some(p=>!finite(p.minimumClearanceMm)||!finite(p.states?.operating?.clearanceMm))||named.some(c=>(c.clearancePairs??[]).length!==pairCount||c.clearancePairs.some(p=>!finite(p.minimumClearanceMm)))))unknown.push('Displaced clearance coverage incomplete');

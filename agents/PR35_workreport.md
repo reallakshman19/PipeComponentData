@@ -8,7 +8,7 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | D02-D04 successor, parent ab7f7b64c71361edf74e029d222619f231461c7e (exact commit recorded by PR) |
+| Current HEAD | D02-D04 integration successor, parent 51929139d4512dcf843b37c4dc3a15993615ce18 (exact commit recorded by PR) |
 | PR status | OPEN / DRAFT, unmerged |
 | Current stage | D02-D04 coordinated rack study, decision summary and source workflow |
 | Last completed stage | Stage43 cross-tab replay: 797/797, 16/16 authored, 48/48 shared, 20/20 source return; industrial archive partial |
@@ -322,3 +322,5 @@ Owner explicitly rejected testing-only cycles and instructed start coding. Exist
 
 ## D02-D04 production batch
 D01 exact ab7f7b6 four workflows success; foundation failed D01 C1 unconditional expectation of feasible candidate. Preserve existing screening and compare eligibility against native result. IMP-045 rack design study uses existing actual owner project and named cases, shared stiffness matrix sensitivity and joint schematic dimensions, worker, five objectives, five constraints, comparison and apply/undo. No assumed steel stiffness, actual physical routes preserved; partial results remain unassessed. IMP-046 shared governing actual member/case/support vectors, clearance and translations in Loop, whole rack Bundle, Section Designer and Network. IMP-047 source navigation between workspaces with line/case selection, no geometry copies; schematic source transfer restores U physical model. Five native falsifier groups authored; 2/5/10 patches, two-line actual solver parity; 5/10 full solves and browser not run. No merge. SELF_REVIEW.
+
+D02-D04 integration follow-up: wire source navigation in Section Designer, inherit actual owner method in Network, preserve source case, avoid silently assigning independent models to rack selection. Report unrealized schematic geometry separately rather than rank fallback dimensions. Add real 2/5/10-line coupled study with 2 stiffness alternatives and 3 named/base cases, actual ground/pipe equilibrium; browser checks for Loop comparison and whole-rack study. Exact tests pending. Native OS picker and licensed fitting source outstanding from earlier stages, not part of this production batch.

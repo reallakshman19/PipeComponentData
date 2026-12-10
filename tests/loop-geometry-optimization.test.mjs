@@ -155,3 +155,16 @@ test('D02 C2 source matrix scaling preserves reciprocal terms and actual routes'
 test('D02 C3 2/5/10-line patches preserve source material and named cases',()=>{for(const n of [2,5,10]){const p=rackFixtureD02();p.lines=Array.from({length:n},(_,i)=>({id:'L'+i,material:'ASME SA-106 B',loopOverrides:{H_ft:4,W_ft:3}}));const ids=p.lines.map(l=>l.id);assert.equal(prepareRackStudy(p,{lineIds:ids,heights:'5,8',widths:'4,6'}).count,4);const q=rackCandidate(p,{lineIds:ids,height:8,width:6,scale:null});assert.equal(q.lines.length,n);assert.ok(q.lines.every(l=>l.loopOverrides.H_ft===8&&l.loopOverrides.W_ft===6&&l.material==='ASME SA-106 B'));assert.equal(q.globalSettings.rackCases,p.globalSettings.rackCases);assert.ok(p.lines.every(l=>l.loopOverrides.H_ft===4));}});
 test('D03 G1 governing loads retain actual simultaneous vectors',()=>{const r=solveRackProjectKernel(rackFixtureD02(),{}),d=rackDecision(r);assert.ok(d.support);near(d.support.value,Math.hypot(...d.support.forceN));const a=frameDecision(r.results.frameResults);assert.ok(a.member);assert.ok(a.support);near(a.support.value,Math.hypot(...a.support.forceN));});
 test('D04 G2 linked navigation retains owner identity and independent route',()=>{const b=designFixture(),p=rackFixtureD02(),next=selectBundleLinkedSource(b,'L2');assert.equal(next.screening2d.rackLineId,'L2');assert.equal(next.loop,b.loop);assert.equal(next.simpSegments,b.simpSegments);assert.equal(linkedRackProject(p,'L2').selectedLineId,'L2');assert.equal(linkedRackProject(p,'missing').requireSelectedLine,true);});
+
+// Actual physical benchmark, not just patch construction: shared vertical bent on 2/5/10 parallel source routes.
+test('D02 real coupled rack candidates for 2/5/10 parallel lines',()=>{
+ for(const count of [2,5,10]){
+  const p=rackFixtureD02(),original=p.lines.slice();p.lines=Array.from({length:count},(_,i)=>{const line=structuredClone(original[i%2]),id='P'+(i+1),geometry=line.physicalRoute.geometry;line.id=id;geometry.nodes.forEach(n=>{n.y=i*1500;n.meta={...n.meta,lineId:id};});return line;});
+  p.selectedLineId=p.lines[0].id;p.globalSettings.rackCouplingJson=JSON.stringify([{groupId:'BENT-2',axis:'z',stiffnessNPerMm:10000}]);
+  const plan=prepareRackStudy(p,{stiffnessScales:'1,2',objective:'movement'}),study=solveRackStudy(p,{},plan);assert.equal(study.rows.length,2);
+  for(const row of study.rows){assert.equal(row.lines,count);assert.equal(row.decision.coverage.lines,count);assert.equal(row.decision.coverage.cases,3);assert.ok(Number.isFinite(row.metrics.movement));assert.ok(Number.isFinite(row.metrics.clearance));}
+  const low=study.rows.find(r=>r.patch.scale===1),high=study.rows.find(r=>r.patch.scale===2);assert.ok(high.metrics.movement<=low.metrics.movement+1e-8);
+  const direct=solveRackProjectKernel(rackCandidate(p,high.patch),{}),records=Object.values(direct.results.caseSet.coupling);assert.equal(records.length,3);for(const c of records){assert.equal(c.status,'CALCULATED');assert.equal(c.rows[0].contributors.length,count);near(c.rows[0].pipeOnRackForceN+c.rows[0].groundReactionN,0,1e-5);}
+  console.log('D02_COUPLED_STUDY '+JSON.stringify({lines:count,cases:3,candidates:2,lowMovementMm:low.metrics.movement,highMovementMm:high.metrics.movement,clearanceMm:high.metrics.clearance}));
+ }
+});

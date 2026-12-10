@@ -60,7 +60,7 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
   const rackOwner=state.sectionDesigner??{};
   if(!wholeRack)releaseRackStudy(state);
   const rackStudy=wholeRack?currentRackStudy(state,rackOwner,assets,actions):null;
-  const sourceLine=tab==='loop'?bState.loop.linkedLineId:linkedActive?bState.screening2d?.rackLineId:rackOwner.selectedLineId;
+  const sourceLine=tab==='loop'?bState.loop.linkedLineId:linkedActive?(bState.screening2d?.rackLineId||rackOwner.selectedLineId):wholeRack?rackOwner.selectedLineId:null;
   const run=wholeRack?runWorkspace(state,'rack',rackJobInput(rackOwner,assets),rackOwner.globalSettings,actions.rerender):simpleActive?runWorkspace(state,'simplified',simplifiedJobInput(bState),bState,actions.rerender):linkedActive?runWorkspace(state,'linked',rackJobInput(state.sectionDesigner,assets,true,bState.screening2d?.rackCaseId??'BASE',bState.screening2d?.rackLineId),bState,actions.rerender):null;
   const basic=!wholeRack&&!reviewMode&&['loop','rack'].includes(tab)?basicBundleCalculation(state,tab,bState):null;
   const solved=wholeRack||reviewMode?{valid:true}:simpleActive?(run?.result??{valid:false,error:run?.warning??'Calculating current inputs in background…'}):basic?.result??solveActiveTab(tab, bState);
