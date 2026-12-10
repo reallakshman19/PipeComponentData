@@ -8,7 +8,7 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | D14-D16 integration successor, parent dfa12ab8fd7908e28279efef25a5039b7cbe5c4c (exact commit recorded by PR) |
+| Current HEAD | D14-D16 proposal integration successor, parent ba438e78ff77bedb1e773dffc7f4dd65c9665d23 (exact commit recorded by PR) |
 | PR status | OPEN / DRAFT, unmerged |
 | Current stage | D14-D16 coordinated nesting, corrective owner navigation and delivery |
 | Last completed stage | D05-D07 exact fc43f59: 814/814 engineering and five workflows; two non-gating archive timeouts |
@@ -348,3 +348,5 @@ D11 integration: inspect resolved case references before and after the canonical
 Prior 065d0b1 826/826 native, all five workflows; actual 10k Windows compact/reopen/full JSON delivered 144887680/325395140 bytes, 161386ms, signed root -1000N. Remaining support-extrema download timeout and historic baseline-only import diagnostics. IMP-057 explicit clearance-margin nested U alternatives from actual baseline and section envelope, same direction/tier groups, original dimensions lower bounds, actual routes preserved; native solver judges all cases. IMP-058 physical impact corrective controls navigate exact current owner member/node/case, no candidate auto-apply or reassociation. IMP-059 exact sorted skyline for one/two objectives with ties, generic multiobjective unchanged. ISS-050 direct trusted support-extrema anchor with real CSV Blob and detach cleanup; browser proof pending. Five falsifiers authored; 2/5/10 actual study, 3 margins, exact Pareto workloads and native constraint/progress. No merge. SELF_REVIEW.
 
 D14-D16 integration: corrected geometric nesting order so outermost U is on the loop-direction side of the rack (larger width/apex encloses inner line without crossing its baseline). BASE corrective actions explicitly open actual physical owner editor; named cases retain linked read-only review and owner case editing. Exact CI pending.
+
+Saved physical proposals now retain compact historical impact records visible across the shared four-workspace proposal registry; source references are checked against current owner before navigation. Named-case corrective action opens Section Designer case inputs where advanced mode is visible, without rewriting case definitions. D16 Pareto test records sorted and brute-force comparison timings (observational, not full solve performance).
