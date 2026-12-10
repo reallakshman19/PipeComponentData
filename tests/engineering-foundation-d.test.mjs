@@ -176,3 +176,30 @@ test('S2-A G3 compatible lift admits only proven one-root trees, including rever
  const nodes=[{id:'A',x:0,y:0,z:0},{id:'B',x:1000,y:0,z:0},{id:'C',x:1000,y:1000,z:0},{id:'D',x:0,y:100,z:0},{id:'E',x:0,y:600,z:0}],edge=(a,b,thermalStrain)=>({ix:[6*a,0,0,0,0,0,6*b],thermalStrain}),els=[edge(1,0,.001),edge(3,4,-.002)],rigids=[{startNodeId:'B',endNodeId:'C'}],fixed=new Map([0,1,2,3,4,5,18,19,20,21,22,23].map(k=>[k,0])),spring=Array(30).fill(0),settings={},input={nodes,els,rigids,fixed,spring,settings};
  const u=compatibleThermalLift(input);assert.deepEqual(u.slice(6,9),[1,0,0]);assert.deepEqual(u.slice(12,15),[1,0,0]);assert.deepEqual(u.slice(24,27),[0,-1,0]);assert.equal(compatibleThermalLift({...input,fixed:new Map([...fixed,[6,0]])}),null);assert.equal(compatibleThermalLift({...input,spring:spring.map((v,i)=>i===7?1:v)}),null);assert.equal(compatibleThermalLift({...input,els:[...els,edge(0,2,.001)]}),null);assert.equal(compatibleThermalLift({...input,settings:{contacts:[{id:'stop',nodeId:'B',axis:'x',sign:1}]}}),null);
 });
+
+import {solveCommonCases as solveStage40Cases} from '../src/engine/flexibility/staticDispatch.js';
+import {benchmarks as stage40Benchmarks} from '../src/validation/staticBenchmarkReferences.js';
+import {compactFileLines} from '../pipetools/js/network3d/compactCalculation.js';
+test('Stage40 C1 physical immutable sharing preserves full engineering data, source aliases and signed ranges',()=>{
+ const geometry=structuredClone(stage40Benchmarks.find(x=>x.id==='B6').geometry),cases=[{id:'A',settings:{nodeOverrides:{T:{loads:{z:1000}}}}},{id:'B',settings:{nodeOverrides:{T:{loads:{z:-2000}}}}},{id:'C',settings:{nodeOverrides:{T:{loads:{z:1000}}}}}],ranges=[{id:'R',from:'A',to:'B'}],base={staticAnalysisMethod:'physical-flexibility-cases',accelerationMmS2:[0,0,0],thermalEnabled:false,pressureMPa:0,pressureAxialBasis:'ALREADY_IN_FRAME'};
+ const shared=solveStage40Cases({geometry,cases,ranges,baseSettings:{...base,caseResultSharing:true}}),separate=solveStage40Cases({geometry,cases,ranges,baseSettings:{...base,caseResultSharing:false}}),a=shared.results.cases.A,b=shared.results.cases.B;
+ for(const id of ['A','B','C']){const q=shared.results.cases[id],v=separate.results.cases[id];assert.deepEqual(q.frame,v.frame);assert.deepEqual(q.members,v.members);assert.deepEqual(q.stateScreens,v.stateScreens);assert.equal(q.frame.results.inputRecords.P,q.frame.results.memberResults.P.input);assert.equal(q.frame.results.codeAssessments,q.members);}
+ assert.deepEqual(shared.results.ranges,separate.results.ranges);assert.equal(a.frame.results.inputRecords.P,b.frame.results.inputRecords.P);assert.equal(a.frame.results.memberResults.P.recovery.member,b.frame.results.memberResults.P.recovery.member);assert.ok(Object.isFrozen(a.frame.results.inputRecords.P));assert.notEqual(a.frame.results.nodeResults.A.reaction[2],b.frame.results.nodeResults.A.reaction[2]);assert.notEqual(separate.results.cases.A.frame.results.inputRecords.P,separate.results.cases.B.frame.results.inputRecords.P);
+});
+test('Stage40 C2 nonzero hydrostatic pressure and gravity: hand-calculated reactions, pressure strain and mass',()=>{
+ const L=2000,OD=114.3,t=6.02,ID=OD-2*t,area=Math.PI*(OD**2-ID**2)/4,bore=Math.PI*ID**2/4,E=200000,nu=.3,gravity=9806.65,density=7850;
+ const geometry=structuredClone(stage40Benchmarks.find(x=>x.id==='B1').geometry);geometry.segments[0].meta.modulusMPa=E;geometry.segments[0].meta.poisson=nu;
+ const cases=[['DRY','SUSTAINED',0,0,gravity],['WATER','SUSTAINED',0,1000,gravity],['HYD','HYDROTEST',3,1000,gravity],['REV','OCCASIONAL',3,1000,-gravity],['CAP','OPERATING',3,0,0],['ZERO','OPERATING',0,0,0]],report=[];
+ for(const method of ['physical-flexibility-cases','piping-load-cases'])for(const [id,category,p,rho,g] of cases){const geom=structuredClone(geometry);geom.segments[0].meta.fluidDensityKgM3=rho;
+  const settings={staticAnalysisMethod:method,thermalEnabled:false,accelerationMmS2:[0,0,-g],poisson:nu,pressureMPa:p,pressure:{internalMPa:p,externalMPa:0,axialBasis:'AXIAL_INCLUDED_IN_FRAME'},pressureSurfaces:p?[{id:'cap',kind:'CLOSED_END',segmentId:'P',end:'END'}]:[]};
+  const q=solveStage40Cases({geometry:geom,baseSettings:settings,cases:[{id,category,settingsBasis:'RESOLVED',settings}]}).results.cases[id].frame.results;
+  const mass=L*(area*density+bore*rho)/1e9,W=mass*g/1000,F=p*bore,expected=[-F,0,W,0,-W*L/2,0],actual=q.nodeResults.A.reaction;
+  expected.forEach((v,i)=>near(actual[i],v,1e-6));near(q.totalMassKg,mass,1e-6);near(q.nodeResults.B.displacement[0],F*(1-2*nu)*L/(area*E),1e-6);report.push({method,state:id,mass,expected,actual,ux:q.nodeResults.B.displacement[0]});
+ }
+ console.log('STAGE40_PRESSURE_GRAVITY '+JSON.stringify(report));assert.equal(report.length,12);
+});
+test('Stage40 G1 actual Blob stream preserves UTF8 and supports cancellation',async()=>{
+ const record={schema:'piping-calculation-record/v1',payload:Array.from({length:2000},(_,i)=>({id:i,value:'α😀'+i}))},content=[...compactCalculationChunks(record,71)].join(''),file=new Blob([content],{type:'application/octet-stream'}),progress=[];
+ assert.deepEqual(await readCompactCalculation(compactFileLines(file,{onProgress:x=>progress.push(x.bytes)})),record);assert.equal(progress.at(-1),file.size);
+ const controller=new AbortController();await assert.rejects(readCompactCalculation(compactFileLines(file,{signal:controller.signal,onProgress:()=>controller.abort()})),{name:'AbortError'});
+});

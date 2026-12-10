@@ -37,10 +37,15 @@ export async function readCompactCalculation(lines){
  if(!header||!ended)throw Error('Incomplete compact calculation record');
  return root;
 }
-export async function* compactFileLines(file){
- const reader=file.stream().getReader(),decoder=new TextDecoder('utf-8',{fatal:true});let pending='';
- try{while(true){const {done,value}=await reader.read();if(done)break;pending+=decoder.decode(value,{stream:true});let i;while((i=pending.indexOf('\n'))>=0){yield pending.slice(0,i);pending=pending.slice(i+1);}}pending+=decoder.decode();if(pending)yield pending;}
- finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
+export async function* compactFileLines(file,{signal,onProgress,cooperate=false}={}){
+ const reader=file.stream().getReader(),decoder=new TextDecoder('utf-8',{fatal:true});let pending='',bytes=0,last=performance.now();
+ const check=()=>{if(signal?.aborted)throw signal.reason??new DOMException('Open cancelled','AbortError');};
+ const abort=()=>{void reader.cancel().catch(()=>{});};signal?.addEventListener('abort',abort,{once:true});
+ try{while(true){check();const {done,value}=await reader.read();check();if(done)break;bytes+=value.byteLength;const text=pending+decoder.decode(value,{stream:true});let start=0,i;
+  while((i=text.indexOf('\n',start))>=0){check();yield text.slice(start,i);start=i+1;}pending=text.slice(start);
+  onProgress?.({bytes,total:file.size});if(cooperate&&performance.now()-last>=16){await new Promise(resolve=>setTimeout(resolve,0));last=performance.now();}
+ }check();pending+=decoder.decode();if(pending)yield pending;}
+ finally{signal?.removeEventListener('abort',abort);await reader.cancel().catch(()=>{});reader.releaseLock();}
 }
 export async function saveCompactCalculation(record,name='piping-calculation.pcalc',{preferPicker=true}={}){
  if(preferPicker&&typeof globalThis.showSaveFilePicker==='function'){

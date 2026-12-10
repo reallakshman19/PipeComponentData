@@ -30,7 +30,7 @@ export function createCaseRecordOwner(){
   const a=record.frame.results,b=prior?.frame?.results,memo=new WeakMap();
   // All result keys remain ordinary enumerable data and retain their original
   // JSON and structured-clone representation. Detach before sharing.
-  for(const key of ['nodeResults','elementResults','componentResults','componentMesh','physicalOwnerResults','massProperties','clearanceBasis','localComponentEnds','boundaryOwnerReactions','rigidResults','junctionResults','rigidLinkResults','contactResults']){
+  for(const key of ['physicalProject','inputRecords','memberResults','codeAssessments','massCoverage','pressureActions','nodeResults','elementResults','componentResults','componentMesh','physicalOwnerResults','massProperties','clearanceBasis','localComponentEnds','boundaryOwnerReactions','rigidResults','junctionResults','rigidLinkResults','contactResults']){
    if(plain(a[key]))a[key]=share(a[key],b?.[key],memo);
   }
   for(const key of ['members','stateScreens'])if(plain(record[key]))record[key]=share(record[key],prior?.[key],memo);

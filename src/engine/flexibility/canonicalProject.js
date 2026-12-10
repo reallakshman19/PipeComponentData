@@ -2,6 +2,7 @@
 import {physicalMassCoverage,summarizeAssessments} from '../frame/resultMeaning.js';
 import {solveFlexibility} from './solveFlexibility.js';
 import {createPositiveCaseSession} from './sparsePositive.js';
+import {createCaseRecordOwner} from '../frame/caseRecordOwner.js';
 import {physicalPath,physicalSection} from './physicalMember.js';
 import {add,sub,scale,cross,finite} from './vector.js';
 import {resolveSourceMember,applyOwnedMemberMass} from '../project/resolvedSourceMember.js';
@@ -141,8 +142,8 @@ export function solveCanonicalFlexibility(geometry,settings={},caseSession){
  }catch(e){return {methodId:'PHYSICAL_FORCE_FLEXIBILITY_3D',status:'UNDEFINED',warnings:[e.message],results:{}};}
 }
 export function solveFlexibilityCases({geometry,baseSettings={},cases=[],ranges=[]}={}){
- const definitions=cases.length?cases:[{id:'BASE',settings:baseSettings,settingsBasis:'RESOLVED'}],results=Object.create(null),warnings=[],caseSession=createPositiveCaseSession();
- for(const c of definitions){if(!c.id||Object.hasOwn(results,c.id)){warnings.push('Missing or duplicate case ID.');continue;}const effectiveSettings=settingsFor(baseSettings,c),frame=solveCanonicalFlexibility(geometry,effectiveSettings,caseSession);let members={};try{members=physicalCaseAssessments(frame,geometry.segments??[],effectiveSettings,c);}catch(e){frame.warnings.push('Optional code assessment: '+e.message);frame.status=frame.results?.nodeResults?'PARTIAL':frame.status;}if(frame.results)frame.results.codeAssessments=members;results[c.id]={id:c.id,category:c.category??'OPERATING',status:Object.values(members).some(m=>m.status==='FAILED')?'FAILED':Object.values(members).some(m=>m.status==='PARTIAL')?'PARTIAL':frame.status,effectiveSettings,frame,members,stateScreens:caseStateScreens(frame,geometry,c),warnings:frame.warnings};}
+ const definitions=cases.length?cases:[{id:'BASE',settings:baseSettings,settingsBasis:'RESOLVED'}],results=Object.create(null),warnings=[],caseSession=createPositiveCaseSession(),recordOwner=createCaseRecordOwner();let priorRecord=null;
+ for(const c of definitions){if(!c.id||Object.hasOwn(results,c.id)){warnings.push('Missing or duplicate case ID.');continue;}const effectiveSettings=settingsFor(baseSettings,c),frame=solveCanonicalFlexibility(geometry,effectiveSettings,caseSession);let members={};try{members=physicalCaseAssessments(frame,geometry.segments??[],effectiveSettings,c);}catch(e){frame.warnings.push('Optional code assessment: '+e.message);frame.status=frame.results?.nodeResults?'PARTIAL':frame.status;}if(frame.results)frame.results.codeAssessments=members;results[c.id]={id:c.id,category:c.category??'OPERATING',status:Object.values(members).some(m=>m.status==='FAILED')?'FAILED':Object.values(members).some(m=>m.status==='PARTIAL')?'PARTIAL':frame.status,effectiveSettings,frame,members,stateScreens:caseStateScreens(frame,geometry,c),warnings:frame.warnings};if(definitions.length>1&&effectiveSettings.caseResultSharing!==false&&frame.results){recordOwner.compactCase(results[c.id],priorRecord);priorRecord=results[c.id];}else priorRecord=null;}
  const rangeResults=Object.fromEntries(ranges.filter(c=>c?.id).map(c=>[c.id,physicalRange(c,results,geometry.segments??[],baseSettings)]));
  const byCase=Object.fromEntries(Object.entries(results).map(([id,c])=>[id,c.frame]));
  const assessment=summarizeAssessments(results,rangeResults);

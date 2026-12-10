@@ -92,6 +92,32 @@ jobs:
           name: emp-scale-${{ matrix.method }}-${{ matrix.members }}-${{ matrix.rhs }}
           path: emp-scale.json
 
+  emp-physical-sharing:
+    name: Physical record sharing (${{ matrix.members }} members)
+    if: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'emp-physical-sharing') }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - members: 1000
+            repeats: 3
+          - members: 10000
+            repeats: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+      - name: Paired physical case sharing with identical signed results
+        run: node tests/emp-curved-case-benchmark.mjs --full --method=physical-flexibility-cases --sharing-comparison --members=${{ matrix.members }} --rhs=30 --repeats=${{ matrix.repeats }} --output=emp-sharing.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emp-sharing-${{ matrix.members }}
+          path: emp-sharing.json
+
   emp-export-scale:
     name: EMP export scale (10000 members, ${{ matrix.rhs }} cases)
     if: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'emp-export-scale') }}
