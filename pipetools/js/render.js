@@ -165,7 +165,7 @@ function renderSourceSvgPanel(row) {
   if (!row) return clearSourceSvgPanel('Select a row to preview its DXF-derived source SVG.');
   const rowId = String(row.id ?? '');
   host.dataset.pipeSpecLegacySupport = String(hasPipeSpecSvgSupport(row));
-  host.innerHTML = `<div class="source-svg-stage"><div class="source-svg-canvas"><div data-pipespec-source-svg-host="true" data-row-id="${esc(rowId)}"><div class="svg-loading">Loading DXF-derived SVG…</div></div>${sourceDataOverlay(row)}</div><div class="source-svg-footer" data-source-svg-footer="true"></div></div>`;
+  host.innerHTML = `<div class="source-svg-stage"><div class="source-svg-canvas"><div data-pipespec-source-svg-host="true" data-row-id="${esc(rowId)}"><div class="svg-loading">Loading DXF-derived SVG…</div></div>${sourceDataOverlay(row)}</div><div class="source-svg-footer" data-source-svg-footer="true"><div data-detail-status="true" role="status"></div></div></div>`;
   const activeMount = host.querySelector('[data-pipespec-source-svg-host]');
   const isCurrent = () => activeMount.isConnected && host.querySelector('[data-pipespec-source-svg-host]') === activeMount;
   mountPipeSpecSvg(row, activeMount).then((result) => {
@@ -202,7 +202,7 @@ function sourceDataOverlay(row) {
 
 function clearSourceSvgPanel(message) {
   const host = document.getElementById('source-svg-body');
-  if (host) host.innerHTML = `<div class="source-svg-stage"><div class="source-svg-canvas"><div class="svg-unavailable">${esc(message)}</div></div><div class="source-svg-footer" data-source-svg-footer="true"></div></div>`;
+  if (host) host.innerHTML = `<div class="source-svg-stage"><div class="source-svg-canvas"><div class="svg-unavailable">${esc(message)}</div></div><div class="source-svg-footer" data-source-svg-footer="true"><div data-detail-status="true" role="status"></div></div></div>`;
 }
 
 function currentFamily(state) {
