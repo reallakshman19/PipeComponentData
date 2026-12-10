@@ -1,3 +1,5 @@
+import {bundleLineMass,straightSpanLoads,commonStationLoads,bundleClearance,signedThermalLoads} from './bundleRackLoads.js';
+import {circularSection} from '../../../src/engine/props/sectionProps.js';
 import {resolveCatalogPipe,parseNps,normalizeSchedule} from '../../../src/engine/props/catalogBridge.js';
 import {resolveMaterialProperties} from '../../../src/engine/props/materialProps.js';
 import { solveGc3dKernel } from '../../../src/engine/screening/gc3d.js';
@@ -176,74 +178,29 @@ export function solveLoop(state) {
 }
 
 export function solveRack(state) {
-  const isSI = state.units === 'SI';
-  const cfgFric = Number(state.globals.frictionFactor ?? 0.3);
-  const cfgWind = convertInp(state.globals.windForce, 'wind', isSI);
-  const cfgFreqC = convertInp(state.globals.freqFactorC,'',false);
-  const insDensLbFt3 = convertInp(state.globals.insulationDensity, 'dens', isSI);
-  const allowStress=Number(state.globals.rackAllowableStressPsi??20000),minFreq=Number(state.globals.rackMinFrequencyHz??4);
-  let hasFailures = false;
-  const pipesForCanvas = [];
-
-  const rows = state.rackRows.map((row, idx) => {
-    const tempF = convertInp(row.temp??70, 'temp', isSI);
-    const props=resolveBundleMaterial(row,tempF,convertInp(row.installTemp??state.globals.ambientTemp,'temp',isSI)),ec=props.ec,expRate=props.exp;
-    const section=bundlePipeSection(row,state.pipeCatalogRows);
-    const dIn=section.odMm/25.4,tIn=section.wallMm/25.4;
-    const insulIn = convertInp(Number(row.insul) || 0, 'lenSm', isSI);
-    const startAnch = convertInp(Number(row.startAnch) || 0, 'lenLg', isSI);
-    const endAnch = convertInp(row.endAnch??100, 'lenLg', isSI);
-    const spacing = convertInp(row.spacing??20, 'lenLg', isSI);
-    const guideDist = convertInp(row.guideDist??40, 'lenLg', isSI);
-    const loopWidth = convertInp(row.loopWidth??10, 'lenLg', isSI);
-    const loopDepth = convertInp(row.loopDepth??15, 'lenLg', isSI);
-    if (!(dIn>2*tIn&&tIn>0) || spacing <= 0 || !(ec>0)||!Number.isFinite(expRate)) {hasFailures=true;return { id: row.id, valid: false, status: 'INVALID' };}
-
-    const rOut = dIn / 2;
-    const rIn = rOut - tIn;
-    const wPipe = Number.isFinite(section.weightKgPerM)&&section.weightKgPerM>=0?section.weightKgPerM/1.48816394357:(Math.PI * (rOut ** 2 - rIn ** 2) / 144) * 490;
-    const wCont = (Math.PI * rIn ** 2 / 144) * 62.4 * (row.sg??1);
-    const wIns = insulIn===0?0:Number.isFinite(insDensLbFt3)?(Math.PI*((rOut+insulIn)**2-rOut**2)/144)*insDensLbFt3:null;
-    const wHydro = (Math.PI * rIn ** 2 / 144) * 62.4;
-    if(wIns===null){hasFailures=true;return {id:row.id,valid:false,status:'PARTIAL',warnings:['Insulation density unavailable; insulated operating weight not fabricated.']};}
-    const wOp = wPipe + wIns + wCont;
-    const noBents = Math.max(1, Math.ceil(Math.abs(endAnch - startAnch) / spacing));
-    const deadBent = (wPipe + wIns) * spacing;
-    const opBent = wOp * spacing;
-    const hydroBent = (wPipe + wIns + wHydro) * spacing;
-    const fricBent = opBent * cfgFric;
-    const fricAnch = fricBent * noBents;
-    const windBent = (dIn / 12) * spacing * cfgWind;
-    const thermalDisp = (Math.abs(endAnch - startAnch) / 100) * expRate;
-
-    const gDist = guideDist > 0 ? guideDist : Math.abs(endAnch - startAnch) / 2;
-    const frame=evaluateLoopGeometry({anchorFt:Math.abs(endAnch-startAnch),widthFt:loopWidth,heightFt:loopDepth,odIn:dIn,wallIn:tIn,modulusPsi:ec*1e6,expansionInPer100ft:expRate,allowablePsi:allowStress});
-    const stress=frame.stressPsi,force=stress==null?null:Math.max(...frame.anchorReactions.map(n=>Math.abs(n.reaction[0])))/N_PER_LBF;
-    const iIn4 = (Math.PI / 64) * (dIn ** 4 - (dIn - 2 * tIn) ** 4);
-    const lIn = spacing * 12;
-    const freq = lIn>0&&wOp>0&&Number.isFinite(cfgFreqC)?(cfgFreqC*Math.PI/2)*Math.sqrt((ec*1e6*iIn4*386.4)/((wOp/12)*lIn**4)):null;
-    const status = stress==null?'INVALID':freq==null?'PARTIAL':freq>=minFreq&&stress<=allowStress?'PASS':'FAIL';
-    if (status !== 'PASS') hasFailures = true;
-
-    pipesForCanvas.push({
-      nps: row.nps, lineNo: idx + 1, od_in: dIn, insul_in: insulIn,
-      spacing_ft: spacing, loopWidth, loopDepth, guideDist, startAnch, endAnch, w_op: wOp, spanFreq: freq,
-    });
-
-    return {
-      id: row.id, valid: true, allowStress: convertOut(allowStress, 'stress', isSI),
-      od: convertOut(dIn, 'lenSm', isSI), thk: convertOut(tIn, 'lenSm', isSI),
-      pipeWt: convertOut(wPipe, 'weight', isSI), contWt: convertOut(wCont, 'weight', isSI),
-      insWt: convertOut(wIns, 'weight', isSI), hydroWt: convertOut(wHydro, 'weight', isSI),
-      noBents, expRate: convertOut(expRate, 'exp', isSI), deadBent: convertOut(deadBent, 'force', isSI),
-      opBent: convertOut(opBent, 'force', isSI), hydroBent: convertOut(hydroBent, 'force', isSI),
-      fricBent: convertOut(fricBent, 'force', isSI), fricAnch: convertOut(fricAnch, 'force', isSI),
-      windBent: Number.isFinite(cfgWind)?convertOut(windBent, 'force', isSI):null, thermalDisp: convertOut(thermalDisp, 'lenSm', isSI),
-      force:force==null?null:convertOut(force,'force',isSI),stress:stress==null?null:convertOut(stress,'stress',isSI),freq,status,sectionBasis:section.basis,sourceId:section.sourceId,warnings:[...props.warnings,...section.warnings],
-    };
-  });
-
-  return { valid: rows.some((r) => r.valid), rows, globalStatus: rows.length === 0 ? '-' : hasFailures ? 'FAIL' : 'PASS', pipesForCanvas };
+ const isSI=state.units==='SI',g=state.globals??{},u=(v,t)=>convertInp(v,t,isSI),out=(v,t)=>convertOut(v,t,isSI),finite=Number.isFinite,pipesForCanvas=[];
+ const allowStress=g.rackAllowableStressPsi,minFreq=g.rackMinFrequencyHz,clearanceMm=g.rackClearanceMm,density=g.rackPipeDensityKgM3;
+ const rows=state.rackRows.map((row,idx)=>{
+  const tempF=u(row.temp,'temp'),installF=u(row.installTemp??g.ambientTemp,'temp'),props=resolveBundleMaterial(row,tempF,installF),section=bundlePipeSection(row,state.pipeCatalogRows),dIn=section.odMm/25.4,tIn=section.wallMm/25.4,insulIn=u(row.insul,'lenSm'),startAnch=u(row.startAnch,'lenLg'),endAnch=u(row.endAnch,'lenLg'),spacing=u(row.spacing,'lenLg'),loopWidth=u(row.loopWidth,'lenLg'),loopDepth=u(row.loopDepth,'lenLg'),guideDist=u(row.guideDist,'lenLg'),length=Math.abs(endAnch-startAnch);
+  const warnings=[...props.warnings,...section.warnings],fail=msg=>({id:row.id,valid:false,status:'PARTIAL',warnings:[...warnings,msg],supportLoads:[],thermalLoads:[]});
+  if(![tempF,installF,startAnch,endAnch,spacing,insulIn,row.sg].every(finite)||spacing<=0||length<=0||!(dIn>2*tIn&&tIn>0)||insulIn<0||row.sg<0)return fail('Missing or invalid pipe dimensions, span, temperature, insulation or fluid SG.');
+  const mass=bundleLineMass({odMm:section.odMm,wallMm:section.wallMm,insulationMm:insulIn*25.4,sg:row.sg,dryKgM:section.weightKgPerM,densityKgM3:density,insulationDensityKgM3:finite(g.insulationDensity)?u(g.insulationDensity,'dens')*16.0185:null});
+  if(!mass)return fail('Mass basis unavailable: supply catalog dry mass or configured metal density, fluid SG and insulation density.');
+  if(mass.dryBasis==='USER_CONFIGURED_DENSITY')warnings.push('Dry mass estimated from nominal annulus and configured density.');
+  const supportLoads=straightSpanLoads({id:row.id,startFt:startAnch,endFt:endAnch,spacingFt:spacing,mass}),peak=k=>Math.max(...supportLoads.map(x=>Math.abs(x[k]))),forceDisplay=n=>isSI?n:n/N_PER_LBF,rateDisplay=n=>isSI?n:n/1.48816394357;
+  const corrosion=u(row.corrosion??0,'lenSm'),millTolerance=row.millTolerance??0,sec=circularSection({od:dIn,wall:tIn,corrosion,millTolerance});
+  const geometryReady=[loopWidth,loopDepth,allowStress,props.ec,props.exp].every(finite)&&allowStress>0&&props.ec>0&&sec;
+  const radius=u(row.elbowRadius,'lenSm'),frame=geometryReady?evaluateLoopGeometry({anchorFt:length,widthFt:loopWidth,heightFt:loopDepth,odIn:dIn,wallIn:tIn,modulusPsi:props.ec*1e6,expansionInPer100ft:props.exp,allowablePsi:allowStress,staticAnalysisMethod:row.staticAnalysisMethod??g.staticAnalysisMethod,installTempF:installF,operateTempF:tempF,corrosionIn:corrosion,millTolerance,leftRunFt:u(row.leftRun,'lenLg'),elbowRadiusFt:radius==null?null:radius/12,guideLeftFt:u(row.guideLeft,'lenLg'),guideRightFt:u(row.guideRight,'lenLg'),bendFactorMethod:row.bendFactorMethod,endRestraint:row.endRestraint??'ANCHOR'}):{stressPsi:null,warnings:['Thermal material, geometry or effective section unavailable.']};
+  warnings.push(...(frame.warnings??[]));const thermalLoads=signedThermalLoads(row.id,frame,startAnch,endAnch),anchorForces=(frame.anchorReactions??[]).map(n=>n.reaction?.[0]).filter(finite),stress=frame.stressPsi,force=anchorForces.length?Math.max(...anchorForces.map(Math.abs)):null;
+  const maxSpan=Math.min(spacing,length),lIn=maxSpan*12,wOp=mass.operating/1.48816394357,freq=sec&&props.ec>0&&wOp>0&&finite(g.freqFactorC)?(g.freqFactorC*Math.PI/2)*Math.sqrt((props.ec*1e6*sec.inertia*386.4)/((wOp/12)*lIn**4)):null;
+  const friction=finite(g.frictionFactor)&&g.frictionFactor>=0?peak('operatingN')*g.frictionFactor:null,wind=u(g.windForce,'wind'),windBent=finite(wind)?out((dIn+2*insulIn)/12*maxSpan*wind,'force'):null;
+  const status=stress==null||freq==null||!finite(minFreq)||frame.status==='PARTIAL'?'PARTIAL':stress>allowStress||freq<minFreq||frame.status==='FAILED'?'FAIL':frame.status==='PASSED'?'PASS':'PARTIAL';
+  pipesForCanvas.push({lineId:row.id,nps:row.nps,lineNo:idx+1,od_in:dIn,insul_in:insulIn,wall_in:tIn,spacing_ft:spacing,loopWidth,loopDepth,guideDist,startAnch,endAnch,w_op:wOp,spanFreq:freq,route:frame.route});
+  return {id:row.id,valid:true,status,allowStress:out(allowStress,'stress'),od:out(dIn,'lenSm'),thk:out(tIn,'lenSm'),effectiveWall:sec?out(sec.effectiveWall,'lenSm'):null,pipeWt:rateDisplay(mass.dry),contWt:rateDisplay(mass.fluid),insWt:rateDisplay(mass.ins),hydroWt:rateDisplay(mass.water),noBents:supportLoads.length,expRate:out(props.exp,'exp'),deadBent:forceDisplay(peak('deadN')),opBent:forceDisplay(peak('operatingN')),hydroBent:forceDisplay(peak('hydroN')),fricBent:friction==null?null:forceDisplay(friction),fricAnch:friction==null?null:forceDisplay(supportLoads.reduce((sum,x)=>sum-Math.min(0,x.operatingN)*g.frictionFactor,0)),windBent,thermalDisp:out(finite(props.exp)?length*props.exp/100:null,'lenSm'),force:force==null?null:forceDisplay(force),stress:out(stress,'stress'),freq,sectionBasis:section.basis,sourceId:section.sourceId,massBasis:mass.dryBasis,mass,supportLoads,thermalLoads,methodId:frame.methodId,stressBasis:frame.stressBasis,warnings};
+ });
+ const clearance=pipesForCanvas.length===rows.length?bundleClearance(pipesForCanvas,clearanceMm):null;
+ if(clearance)for(const p of pipesForCanvas){const x=clearance.positions.find(q=>q.lineId===p.lineId);p.centerMm=x.centerMm;p.envelopeMm=x.envelopeMm;}
+ return {valid:rows.some(r=>r.valid),rows,globalStatus:!rows.length?'-':rows.some(r=>r.status==='FAIL')?'FAIL':rows.some(r=>r.status!=='PASS')||!clearance?'PARTIAL':'PASS',pipesForCanvas,clearance,stationLoads:commonStationLoads(rows),stationCoverageComplete:rows.every(r=>r.valid),thermalLoads:rows.flatMap(r=>r.thermalLoads??[])};
 }
 
 export function solveSimplified(state){

@@ -10,10 +10,10 @@
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
 | Current HEAD | 77d11f37ebda4ba0d628ecc98a510ad2c0dbafc1 (physical loop candidate; successor adds actual factor evidence) |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | Stage 4 OPT-03B implementation; validation pending |
+| Current stage | Stage 5 OPT-04 bundle implementation; validation pending |
 | Last completed stage | Stage 3 OPT-03A engineering and static browser tests passed |
 | Engineering status | IMPLEMENTED, validation pending |
-| Validation status | Previous head 646/646 engineering, 2/2 static Chromium; 107/109 repo verification, pre-existing line count corrected; new head pending |
+| Validation status | Previous exact head 653/653 engineering, 109/109 repo verification, 2/2 static Chromium; latest candidate pending |
 | Current blocker | No local GitHub network/D: access; use real Chromium in existing CI; no release gate added |
 | Exact next action | Verify actual four-elbow factors and full CI; continue OPT-04 bundle engineering |
 
@@ -29,8 +29,8 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 | OPT-01 reversible visibility | P1 | IMPLEMENTED | 2 | 0818541, 8694d60; CI pending |
 | OPT-02 common method selection | P1 | IMPLEMENTED | 2 | Loop/Rack/Bundle propagation; full 18-scenario matrix pending |
 | OPT-03A nominal loop | P1 | VALIDATED | 3 | 646/646 engineering suite including 8 loop cases at 43b08a5 |
-| OPT-03B curved loop, guide, factor | P1 | IMPLEMENTED | 4 | Candidate CI pending; seven added tests |
-| OPT-04 bundle | P1 | NOT_STARTED | 4 | Next batch |
+| OPT-03B curved loop, guide, factor | P1 | VALIDATED | 4 | All seven new cases passed at de2b2c8 |
+| OPT-04 bundle | P1 | IMPLEMENTED | 5 | Ten cases added; candidate CI pending |
 | OPT-05 simplified 3D | P1 | DEFERRED | 1 | Later batch |
 | OPT-06 verification | P2 | IN_PROGRESS | 4 | Previous engineering + browser evidence, latest CI pending |
 | OPT-07 performance | P2 | NOT_STARTED | 4 | Existing execution suite |
@@ -66,3 +66,6 @@ Previous head 23033df8e5de55e6ee86961656f10291428bfdf4: 4/5 workflows passed; Pi
 
 ## Stage 4 — OPT-03B physical loop geometry
 Previous exact head 43b08a5c06e5fa56b376fac47002fe01daa67317: engineering foundation 646/646 passed, new and retained Chromium static tests 2/2 passed. Repository verification 107/109 failed on pre-existing pipespecDetailActions.js 313 lines (identical blob a3d0646b on baseline and candidate). ISS-005: extracted unchanged SVG lightbox into separate module; no production behavior change intended. OPT-03B: four tangent 90-degree arcs, optional asymmetric left run, two optional guide locations with explicit transverse translations, actual developed length and route canvas, source-backed existing B31J-2017 unflanged elbow factor choice (explicit no pressure correction), nominal fallback/partial where source rule unavailable. Preserved legacy canvas path and solver. Seven new real tests in existing CI; execution pending. No claim of code compliance or pressure/contact analysis. Remaining next: OPT-04 bundle inputs, source geometry and signed load transfer; verify actual CI and browser interaction. No merge.
+
+## Stage 5 — OPT-04 bundle
+Prior de2b2c81b36b3583b45df1091bc2bff3b9b3dae9: 653/653 engineering, 109/109 repository verification and 2/2 static Chromium passed; four workflows passed and remaining Chromium job running at inspection. ISS-006: independent maxima, hardcoded drawing clearance and full tributary on residual spans corrected. Existing bundle now uses shared loop solver with per-line geometry, method and thermal inputs, configurable envelope clearance and fallback density, explicit effective section, independent straight-span gravity cases grouped at coincident longitudinal stations, signed thermal pipe-on-support forces/moments per line; no summing maxima. Existing canvas draws physical routes/straight cross-section; no plan collision or coupled rack load claim. Explicit no friction/contact/dynamics analysis; legacy friction/wind/frequency remain labelled estimates. Ten real tests in existing CI (six mixed/uniform 2/5/10 lines, two transfer/unit and two missing/zero). Candidate CI pending. No new engine or release gate; no merge. Remaining OPT-05 simple 3D and OPT-06 end-to-end verification.

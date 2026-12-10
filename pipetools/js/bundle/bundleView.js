@@ -178,7 +178,7 @@ function bindRackInputs(host, bState, actions) {
       ...prev,
       rackRows: prev.rackRows.map((row) => {
         if (row.id !== id) return row;
-        const next = { ...row, [field]: val, sectionRef:['nps','sch'].includes(field)?null:row.sectionRef };
+        const next = { ...row, [field]: val, sectionRef:['nps','sch'].includes(field)?null:row.sectionRef,materialLink:field==='mat'?null:row.materialLink,materialProps:['mat','temp','installTemp'].includes(field)?null:row.materialProps };
         if (field === 'nps') {
           const valid = scheduleListForNps(val,bState.pipeCatalogRows);
           next.sch = valid.includes('STD') ? 'STD' : (valid[0] ?? row.sch);

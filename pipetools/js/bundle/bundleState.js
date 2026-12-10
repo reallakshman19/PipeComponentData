@@ -18,7 +18,7 @@ export function createInitialBundleState(settings = {}) {
     frictionFactor: def.frictionFactor,
     designFactor: def.designFactor,
     windForce: isSI ? def.windForce : round(def.windForce / 4.88243, 2),
-    freqFactorC: def.freqFactorC,rackAllowableStressPsi:def.rackAllowableStressPsi,rackMinFrequencyHz:def.rackMinFrequencyHz,
+    freqFactorC: def.freqFactorC,rackAllowableStressPsi:def.rackAllowableStressPsi,rackMinFrequencyHz:def.rackMinFrequencyHz,rackClearanceMm:def.rackClearanceMm,rackPipeDensityKgM3:def.rackPipeDensityKgM3,staticAnalysisMethod:settings.defaultStaticMethod??'piping-load-cases',
   };
 
   nextRackId = 1;
@@ -125,6 +125,7 @@ export function toggleBundleUnits(state, nextUnits) {
     loopWidth: convertValue(row.loopWidth, 'lenLg', toSI, toSI ? 3 : 1),
     loopDepth: convertValue(row.loopDepth, 'lenLg', toSI, toSI ? 3 : 1),
     guideDist: convertValue(row.guideDist, 'lenLg', toSI, toSI ? 3 : 1),
+    ...Object.fromEntries(['leftRun','guideLeft','guideRight','elbowRadius','corrosion'].filter(k=>row[k]!=null).map(k=>[k,convertValue(row[k],['elbowRadius','corrosion'].includes(k)?'lenSm':'lenLg',toSI)])),
   }));
 
   const simpHeader = {

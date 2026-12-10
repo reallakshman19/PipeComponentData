@@ -69,6 +69,8 @@ function bundleDefaultsCard(settings) {
         <option value="SI" ${settings.bundleUnits === 'SI' ? 'selected' : ''}>SI Metric (mm / m / MPa / N)</option>
         <option value="Imperial" ${settings.bundleUnits === 'Imperial' ? 'selected' : ''}>Imperial (in / ft / psi / lbs)</option>
       </select></label>
+      <label>Bundle clearance (mm)<input type="number" step="any" data-bundle-default="rackClearanceMm" value="${esc(b.rackClearanceMm)}"></label>
+      <label>Bundle fallback metal density (kg/m³)<input type="number" step="any" data-bundle-default="rackPipeDensityKgM3" value="${esc(b.rackPipeDensityKgM3)}"></label>
       <label>Friction Factor (μ)<input type="number" step="0.05" data-bundle-default="frictionFactor" value="${esc(b.frictionFactor)}"></label>
       <label>Design Factor<input type="number" step="0.05" data-bundle-default="designFactor" value="${esc(b.designFactor)}"></label>
       <label>Natural Freq Factor C<input type="number" step="0.05" data-bundle-default="freqFactorC" value="${esc(b.freqFactorC)}"></label>
