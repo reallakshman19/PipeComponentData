@@ -32,6 +32,7 @@ export function buildLoopSyncFromSectionLine(line = {}, sdState = {}, isSI = tru
   const hFt = Number(line.loopOverrides?.H_ft ?? 15);
   return {
     linkedLineId: line.id,
+    ...(line.staticAnalysisMethod??gs.staticAnalysisMethod?{staticAnalysisMethod:line.staticAnalysisMethod??gs.staticAnalysisMethod}:{}),
     temp: isSI ? ((tOpF - 32) * 5) / 9 : tOpF,
     installTemp:isSI?(materialLink.tInstallF-32)*5/9:materialLink.tInstallF,
     nps: transfer?.bundlePatch?.nps??npsStr,

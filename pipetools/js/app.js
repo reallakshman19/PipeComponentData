@@ -46,7 +46,7 @@ const state = {
   loadedComponent: null, loadingComponent: null, allRows: [], rows: [],
   selectedId: null, selectedRow: null,
   pipeCatalogRows: [], flangeCatalogRows: [], sectionCatalogLoaded: false,spanComponentRows:[],spanComponentLoading:false,
-  sectionDesigner: createInitialSectionDesignerState('default'),
+  sectionDesigner: createInitialSectionDesignerState('default',initialSettings.defaultStaticMethod),
   network3d: { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '' },
 };
 function applyPrefsSnapshot(next, spanBase = state.spanInput) {

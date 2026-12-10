@@ -278,6 +278,7 @@ export async function ensureSectionCatalogLoaded(state, dataRoot, onLoaded) {
 }
 
 export function applySectionDesignerAction(state, action) {
+  if(action?.type==='LOAD_PRESET')action={...action,staticAnalysisMethod:state.settings?.defaultStaticMethod};
   if (action?.type === 'RUN_LOOP_NESTING') {
     const dbOptions = { pipeRows: state.pipeCatalogRows, flangeRows: state.flangeCatalogRows };
     const results = computeSectionLoopResults(state.sectionDesigner, dbOptions);

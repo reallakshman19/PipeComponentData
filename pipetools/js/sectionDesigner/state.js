@@ -9,12 +9,12 @@ import {
 import { applySmartTierFixToLines } from './layoutSolver.js';
 import { numeric, readFiniteNumber } from './units.js';
 
-export function createInitialSectionDesignerState(presetKey = 'default') {
+export function createInitialSectionDesignerState(presetKey = 'default',staticAnalysisMethod) {
   const preset = RACK_PRESETS[presetKey] ?? RACK_PRESETS.default;
   return {
     schemaVersion: PIPE_RACK_STATE_SCHEMA_VERSION,
     presetKey,
-    globalSettings: structuredClone(preset.globalSettings ?? DEFAULT_GLOBAL_SETTINGS),
+    globalSettings: {...structuredClone(preset.globalSettings ?? DEFAULT_GLOBAL_SETTINGS),...(staticAnalysisMethod?{staticAnalysisMethod}:{})},
     structuralSettings: structuredClone(preset.structuralSettings ?? DEFAULT_STRUCTURAL_SETTINGS),
     lines: structuredClone(preset.lines),
     selectedLineId: preset.lines[0]?.id ?? null,
@@ -47,7 +47,7 @@ export function reduceSectionDesignerState(state, action = {}) {
   const s = state ?? createInitialSectionDesignerState();
   switch (action.type) {
     case 'LOAD_PRESET': {
-      const next = createInitialSectionDesignerState(action.presetKey || 'default');
+      const next = createInitialSectionDesignerState(action.presetKey || 'default',action.staticAnalysisMethod??s.globalSettings.staticAnalysisMethod);
       return { ...next, ui: { ...s.ui }, ...appendLog(next, `[PRESET] Loaded ${RACK_PRESETS[action.presetKey]?.label ?? 'preset'}.`) };
     }
     case 'ADD_LINE': {

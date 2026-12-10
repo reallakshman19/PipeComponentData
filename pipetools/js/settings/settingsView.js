@@ -51,7 +51,7 @@ function appearanceCard(settings) {
         <option value="false" ${!settings.tableCompact ? 'selected' : ''}>Cozy Rows</option>
       </select></label>
       <label>Show advanced 3D calculations<select data-setting-field="showAdvanced3d"><option value="false" ${!settings.showAdvanced3d?'selected':''}>Hidden</option><option value="true" ${settings.showAdvanced3d?'selected':''}>Visible</option></select></label>
-      <label>Default static method (new calculations)<select data-setting-field="defaultStaticMethod"><option value="auto" ${settings.defaultStaticMethod==='auto'?'selected':''}>Auto — physical linear-static</option><option value="physical-flexibility-cases" ${settings.defaultStaticMethod==='physical-flexibility-cases'?'selected':''}>Physical force/flexibility</option><option value="piping-load-cases" ${settings.defaultStaticMethod==='piping-load-cases'?'selected':''}>Static FEA reference</option></select></label>
+      <label>Default static method (new Bundle / Rack)<select data-setting-field="defaultStaticMethod"><option value="auto" ${settings.defaultStaticMethod==='auto'?'selected':''}>Auto — physical linear-static</option><option value="physical-flexibility-cases" ${settings.defaultStaticMethod==='physical-flexibility-cases'?'selected':''}>Physical force/flexibility</option><option value="piping-load-cases" ${settings.defaultStaticMethod==='piping-load-cases'?'selected':''}>Static FEA reference</option></select></label>
       <label>Default Table Columns<select data-setting-field="tableShowAllColumns">
         <option value="false" ${!settings.tableShowAllColumns ? 'selected' : ''}>Key Columns (6)</option>
         <option value="true" ${settings.tableShowAllColumns ? 'selected' : ''}>All Columns</option>
