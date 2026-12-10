@@ -1,6 +1,7 @@
 import { primaryDimensionFact, primaryWeightFact, formatFact } from './dimensionDisplay.js';
 import { componentPropertyFacts } from './componentSpecFacts.js';
 import { propertyTitle } from './engineeringProperty.js';
+import { reviewEngineeringData } from './db/engineeringDataReview.js';
 import { normalizePipeHandoff } from './handoff/pipeHandoff.js';
 import { getPipeSpecSvgKey, toPipeSpecSvgRow } from './svg/pipeSpecSvgEngine.js';
 import { copyIconButtonHtml, extractRawNumericValue } from './utils/copyHelper.js';
@@ -53,6 +54,7 @@ function detailMetadata(row, svgRow, svgKey) {
     ${kv('Source', shortSource(row.source??row.provenance?.source))}
     ${kv('Source row', row.sourceRowNumber??row.sourceRow??row.provenance?.sourceRowNumber??row.provenance?.sourceRow??'—')}
     ${kv('Status', row.dataStatus ?? row.provenance?.dataStatus ?? '—')}
+    ${engineeringReviewRows(row)}
     ${(row.diagnostics??[]).filter(d=>d.code==='SOURCE_RECONCILIATION').map(d=>kv('Source warning',d.message)).join('')}
     ${facts.filter(f=>f.sourceIssue).map(f=>kv('Source issue',f.label+': '+f.sourceIssue+' (raw '+(f.sourceCell??'—')+')')).join('')}
     ${row.engineeringGeometry ? kv('Derived bore (mm)', row.engineeringGeometry.derivedBoreMm ?? 'Unavailable') + row.engineeringGeometry.warnings.map(w => kv('Engineering warning', w)).join('') : ''}
@@ -99,4 +101,13 @@ function kv(label, value, copyable = false, fact = null) {
   const clean = String(value ?? '');
   const copyBtn = copyable ? copyIconButtonHtml({ value: clean, rawValue: fact?.rawValue ?? extractRawNumericValue(clean), label, compact: true }) : '';
   return `<div class="detail-row"${fact?` data-fact-path="${esc(fact.path)}" title="${esc(propertyTitle(fact))}"`:``}><span>${esc(label)}</span><strong class="detail-value-wrap">${esc(clean)}${copyBtn}</strong></div>`;
+}
+
+function engineeringReviewRows(row){
+ const {sourceStatus,runtimeStatus,groups,findings}=reviewEngineeringData(row);
+ return kv('Source / runtime status',String(sourceStatus??'Unspecified')+' / '+String(runtimeStatus??'Unspecified'))+
+  kv('Stored active/common facts',groups.source+' source · '+groups.other+' other basis · '+groups.unavailable+' unavailable')+
+  kv('Alternative fields',groups.alternative+' available · '+groups.alternativeUnavailable+' unavailable')+
+  (groups.notApplicable?kv('Explicit non-applicable fields',groups.notApplicable):'')+
+  findings.map(f=>kv('Engineering review (advisory)',f.detail)).join('');
 }
