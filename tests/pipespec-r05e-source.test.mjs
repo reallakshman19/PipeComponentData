@@ -42,7 +42,8 @@ test('CF1: audit every canonical catalog record; review never mutates imported v
 test('CF2: actual missing BW length does not borrow RF length; recovered swing mass remains traceable',()=>{
  const r=byId.get('VALVE|BALL|BUTTWELD|NPS0+1/2|CL150|NA');
  const review=reviewEngineeringData(normalizePipeSpecRow(r));
- assert.ok(review.findings.some(f=>f.code==='ACTIVE_LENGTH_UNAVAILABLE'));
+ assert.ok(review.findings.some(f=>f.code==='PATTERN_UNSELECTED'&&f.detail.includes('long source value unavailable')));
+ assert.ok(!review.findings.some(f=>f.code==='ACTIVE_LENGTH_UNAVAILABLE'));
  const recovered=byId.get('VALVE|SWING_CHECK|FLANGED|NPS5|CL1500|RF');
  assert.equal(recovered.weights.rfRtjKg.value,320);
  assert.ok(!reviewEngineeringData(normalizePipeSpecRow(recovered)).findings.some(f=>f.code==='ACTIVE_MASS_UNAVAILABLE'));
