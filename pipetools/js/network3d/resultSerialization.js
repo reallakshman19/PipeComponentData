@@ -11,6 +11,14 @@ function prepare(value,key){
 function* tokens(value,stack){
  if(value===null||typeof value!=='object'){yield JSON.stringify(value)??'null';return;}
  if(stack.has(value))throw new TypeError('Circular calculation result cannot be exported as JSON.');
+ // Numeric engineering vectors are small ordinary dense arrays. Native encoding
+ // avoids a recursive generator per DOF. Accessors, sparse arrays, custom
+ // serialization and non-scalar contents retain the original recursive path.
+ if(Array.isArray(value)&&Object.getPrototypeOf(value)===Array.prototype&&!('toJSON' in value)&&value.length<=12){
+  let scalar=true;
+  for(let i=0;i<value.length;i++){const d=Object.getOwnPropertyDescriptor(value,String(i));if(!d||!Object.hasOwn(d,'value')||!(d.value===null||['number','string','boolean','undefined'].includes(typeof d.value))){scalar=false;break;}}
+  if(scalar){yield JSON.stringify(value);return;}
+ }
  stack.add(value);const array=Array.isArray(value);yield array?'[':'{';
  if(array){for(let i=0;i<value.length;i++){if(i)yield ',';yield* tokens(prepare(value[i],String(i)),stack);}}
  else{let first=true;for(const k of Object.keys(value)){const v=prepare(value[k],k);if(omitted(v))continue;if(!first)yield ',';first=false;yield JSON.stringify(k);yield ':';yield* tokens(v,stack);}}

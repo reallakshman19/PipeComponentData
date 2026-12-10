@@ -59,3 +59,19 @@ test('D31 G2 actual compact archive batch and line read preserve exact bytes, gr
  const encoded=await blob.text();await assert.rejects(readCompactCalculation(compactFileBatches(new Blob([encoded.slice(0,encoded.lastIndexOf('["ROOT"'))]))),/Incomplete/);
  const controller=new AbortController();controller.abort();await assert.rejects(readCompactCalculation(compactFileBatches(blob,{signal:controller.signal})),{name:'AbortError'});
 });
+
+import {jsonChunks} from '../pipetools/js/network3d/resultSerialization.js';
+test('D31 scalar vector serialization: signed DOFs, nonfinite values, negative zero and Unicode exact JSON',()=>{
+ const shared=[-1234,0,-0,NaN,Infinity,-Infinity,null,undefined,'工程—Δ',true,false,1.23456789],v={rows:Array.from({length:10000},(_,i)=>({id:'M'+i,reaction:shared,rotation:[0,i*.001,-.25]}))};
+ for(const chunk of [1,127,65536])assert.equal([...jsonChunks(v,chunk)].join(''),JSON.stringify(v));
+});
+test('D31 vector optimization retains sparse, inherited, accessor, custom JSON and nested alias semantics',()=>{
+ const inherited=[,2];Object.setPrototypeOf(inherited,Object.assign(Object.create(Array.prototype),{0:9}));
+ const getter=[0,2];Object.defineProperty(getter,'0',{get:()=>-5,enumerable:true});
+ const custom=[1,2];custom.toJSON=key=>({key,value:9});
+ class Special extends Array{} const subclass=new Special(3,4);
+ const shared={force:-1000};const values={sparse:[,1,,],inherited,getter,custom,subclass,nested:[shared,shared],long:Array.from({length:13},(_,i)=>i),unusual:[Symbol('x'),()=>1,new Number(4)]};
+ assert.equal([...jsonChunks(values,7)].join(''),JSON.stringify(values));
+ const cyclic=[];cyclic.push(cyclic);assert.throws(()=>[...jsonChunks(cyclic)],/Circular/);
+ assert.throws(()=>[...jsonChunks([1n])],TypeError);
+});

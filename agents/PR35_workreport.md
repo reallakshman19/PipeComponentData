@@ -8,21 +8,17 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | D29–D31 completion successor, parent cd9ccdba43197e519c1513c380477199e03f3b9f; exact successor recorded in PR |
+| Current HEAD | D31 scalar-vector serialization successor of verified 57acb19f5eae58badc4742f235de34e94992e667; exact successor recorded in PR |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | D29 resolved envelope source / D30 physical witnesses / D31 scoped index reuse |
-| Last completed stage | D05-D07 exact fc43f59: 814/814 engineering and five workflows; two non-gating archive timeouts |
-| Engineering status | 180/180 prior industrial, 2/2 archives, sharing measured 54.62% lower peak at 1000x30; 3 adapter regressions corrected, reverify |
-| Validation status | All five workflows green on Stage38; actual Stage37 100k/300k complete v1 byte/SHA parity |
-| Current limitations | Full 10k x30 RHS app memory, full six-category family matrix, actual steel stiffness extraction, source applicability of legacy correlations and independent acceptance outstanding |
-| Exact next action | Reconcile exact native/browser CI; complete envelope source geometry and physical/code witnesses; profile D31 archive/UI |
+| Current stage | D29/D30 native validated; D31 industrial timing reconciliation; IR materials prepared |
+| Last completed stage | D29–D30 exact 57acb19f: 863/863 engineering, 382/382 Pipe Span, all five workflows |
+| Engineering status | 18/18 rack-state-method combinations; 60/60 family-state-method records; 24 hand comparisons and six signed-range method checks passed |
+| Validation status | 57acb19f all five workflows green; 48/48 actual application journeys; 8/8 compact archive UI; latest serialization successor CI pending |
+| Current limitations | 10k archive elapsed 145.571s versus 135.579s predecessor; no end-to-end gain established. Full 10k×30 RHS app memory, actual steel stiffness, licensed sources, independent reviewer receipt outstanding |
+| Exact next action | Reconcile exact successor byte parity and four archive phase timings; Owner releases cold Stage1 only to independent reviewer |
 
 ### Handover in 60 seconds
-D29/D30 continuation: parent 99d21714 exact five workflows green; new per-component/state clearance coverage, separate code versus nominal decision ratios and range identities, five regression groups. Highest risk: full native displaced and rack study regression on successor. D31 remains pending measured resource/UI work. No merge.
-
-Stage41: Owner requested three cross-tab/mechanics/execution tasks. Exact parent 8d7bbb3, Stage40 reported 790/790 and five green workflows. Contributor exposed to producer packet; SELF_REVIEW, not cold IR. Route selection now distinguishes schematic snapshot from canonical linked route, pinned line deletion never substitutes another line, shared whole-rack result is reused only across the two direct rack views, missing screening allowable retains physical results. Five native test groups authored; full CI/browser NOT_RUN locally. No merge.
-
-Stage38 exact CI48543833434 green 786/786; Stage39 evidence PR comment7586259431. Stage37 180/180 paired, 100k/300k full archive parity PASS. Last physical 10k×30 reuse median308.959s peak4.371GB vs reference100.193s/1.603GB (separate runners). Source audit confirms immutable case owner used in reference but absent in physical. Target exact sharing without truncating or changing equations; native archive open responsiveness and pressure/gravity coverage; no merge. Owner authorized onboarding after remaining work.
+D29/D30 exact 57acb19f validated: 863/863 foundation, 18 rack and 60 physical combinations, 24 analytical method comparisons, 48/48 app journeys. D31 archive delivery passed, but end-to-end time increased; targeted serialization improvement committed with phase instrumentation, full successor CI pending. Cold IR assignment unchanged; coordinator packet updated, reviewer receipt not established. Highest risk: industrial archive and memory cost, licensed source applicability. Next: reconcile exact successor then Owner routes Stage1 to independent reviewer. No merge.
 
 ## 1. Mission and Engineering Intent
 Keep routine linear-static piping work accessible and accurate while deferring general 3D/dynamic/nonlinear expansion. No new workspace, engine, architecture revamp, mocks, or qualification gates. Preserve explicit archived methods, data and existing advanced tests. Use warnings and allow save/export. Configurable defaults. Modules <600 lines, target 300.
@@ -30,9 +26,9 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 ## 2. Mission Status
 | Work item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
-| D29 clearance model coverage | P0 | IMPLEMENTED | D29 | ISS-053; exact native CI pending |
-| D30 code vs nominal decision | P0 | IMPLEMENTED | D30 | ISS-054; full physical witnesses pending |
-| D31 archive and UI maturity | P1 | IN_PROGRESS | D31 | Scoped rack index reuse; archive/UI remaining |
+| D29 clearance model coverage | P0 | VALIDATED | D29 | ISS-053/055/056; 18/18 exact 57acb19f |
+| D30 code vs nominal decision | P0 | VALIDATED | D30 | ISS-054; 60/60 physical states and 24 hand comparisons exact 57acb19f |
+| D31 archive and UI maturity | P1 | IN_PROGRESS | D31 | 48/48 UI; 4 large archive journeys passed; performance reconciliation pending |
 | OPT-01 reversible visibility | P1 | IMPLEMENTED | 2 | 0818541, 8694d60; CI pending |
 | OPT-02 common method selection | P1 | IMPLEMENTED | 2 | Loop/Rack/Bundle propagation; full 18-scenario matrix pending |
 | OPT-03A nominal loop | P1 | VALIDATED | 3 | 646/646 engineering suite including 8 loop cases at 43b08a5 |
@@ -397,3 +393,6 @@ D31 raw prior browser reconciliation: 0c0a575d all five workflow conclusions suc
 
 D29–D31 closure continuation. Exact cd9ccdba native 860/861; one failed torsion witness read physical rotations at displacement[3], actual physical rotation[0]; reference vector displacement[3]. Correct representation only; original analytical value and tolerance retained. All remaining D29/D31 native tests pass. Raw Windows 149401196672 actual coupled rack edit/export/reload PASS, 4 owner journeys, 1000-member archive 12991/13147/13476ms at 390/768/1440; 10000-member archive 135579ms, 147178965 compact/331830964 expanded bytes, root -1000N. Actual worker wall13241.1ms. D29 ISS-056 named clearance envelope lost unavailable expected pairs or omitted states when governing numeric gap existed: retain all expected pairs, governing state's coverage and all-case coverage, render/export both. D29 actual 2/5/10 x3 insulation x2 methods matrix authored with independent centerline minus radii gaps; absent-line cases retained. D30 prior 20 actual family states expanded to 60 (5 families x6 load/pressure/fluid states x2 methods), independent fluid volume and signed axial reactions; not code certification. D31 batch compact archive reading replaces per-record async iteration in existing production browser file open; original line API retained, same validation, UTF8, cancellation and cooperative chunk boundaries. Exact graph identity/byte parity/truncation/cancel tests authored. Full exact native/browser successor pending. No merge, owner approved cold IR preparation; producer cannot be independent reviewer.
 Local actual source execution: 22 assertions, compact old/new parser exact expanded JSON and shared alias parity at 10k/100k/300k generated engineering-shaped records; [{"n":10000,"lines":10006,"batches":20,"oldMs":25,"newMs":23},{"n":100000,"lines":100006,"batches":196,"oldMs":304,"newMs":222},{"n":300000,"lines":300006,"batches":586,"oldMs":800,"newMs":668}] (single isolate measurements, not industrial browser runtime or memory). Full solver matrix and browser file stream CI pending.
+
+## D29–D31 final exact reconciliation and narrow performance continuation
+57acb19f all 5 workflows green. Actual Linux foundation job149410781256: 863/863, Pipe Span382/382, Chromium foundation5/5, rack matrix18, physical family60, six thermal states×2 methods and three signed ranges×2, six other analytical witnesses×2. All D29/D30/D31 native falsifiers passed. Windows149410781750: 48 unique B1–B6×4 workspaces×2 viewports passed, 8 compact archive UI routes, 16 active-project journeys×3 consumers, 20 source-return cycles, four same-ID owner journeys, eight extrema pointer witnesses, coupled rack edit/export/reload passed. 1000-member archives 13764/14538/13130ms at 390/768/1440; 10k actual worker 11244.7ms solve/12654.6ms wall, archive145571ms, exact147178965/331830964 compact/expanded bytes, root -1000N. Prior cd9ccdba archive135579ms: observed +7.37%, single unmatched run; do not infer regression causation or claim end-to-end acceleration. IMP-057: native stringify small ordinary dense scalar vectors in existing incremental serializer; fallback retains getters, custom toJSON, sparse/nested/subclass behavior, circular/BigInt rejection. Actual old/new source 18 assertions, matched generated engineering-vector benchmark [{"n":10000,"chars":1395116,"old":[575,552],"fast":[312,325]},{"n":100000,"chars":14125953,"old":[5096,5064],"fast":[3241,3000]}], exact JSON bytes, no dropped fields. Added four browser archive phase timings (compact save, reopen, expanded save, readback), no thresholds/gates. New native/browser successor pending. Existing cold assignment preserved and separate coordinator evidence updated by Owner workflow, independent reviewer receipt/execution not established. No merge.
