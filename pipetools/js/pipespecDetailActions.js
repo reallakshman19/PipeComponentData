@@ -1,4 +1,5 @@
 import { refreshNativeDimensionLayout } from './svg/nativeDimensionLayout.js';
+import { focusMountedDimension } from './svg/dimensionFocus.js';
 import { refreshDimensionCallouts } from './svg/dimensionCallouts.js';
 import { cycleDimensionCalloutMode, dimensionCalloutModeLabel, getDimensionCalloutMode } from './svg/dimensionCalloutModeStore.js';
 import { computeAutoSourceSvgOffset } from './svg/sourceSvgAutoFit.js';
@@ -33,6 +34,7 @@ async function runDetailAction(action, context) {
   if (action === 'svg-zoom-in') return zoomSvg(context.host, 0.12);
   if (action === 'svg-zoom-out') return zoomSvg(context.host, -0.12);
   if (action === 'svg-fit') return fitSvg(context.host);
+  if (action === 'svg-focus-dimension') return focusDimension(context.host);
   if (action === 'svg-pan-home') return resetSvg(context.host);
   if (action === 'svg-fix-offset') return fixSvgOffset(context);
   if (action === 'svg-callout-mode') return toggleCalloutMode(context);
@@ -114,6 +116,18 @@ function zoomSvg(host, delta) {
   setViewport({ ...view, scale: next, source:'last-session-view' });
   persistActiveSvgView();
   setStatus(host, `Centre SVG zoom ${Math.round(next * 100)}% · drag to pan`);
+}
+
+function focusDimension(host) {
+ const svg=sourceSvg(),canvas=document.querySelector('[data-pipespec-source-svg-host]'),viewport=canvas?.querySelector('.source-svg-viewport');
+ const control=sourcePanel()?.querySelector('[data-native-dimension-size]');
+ if(!svg||!viewport||!control)return setStatus(host,'Drawing or source text not available');
+ const chosen=Number(control.value),target=chosen>0?chosen:parseFloat(getComputedStyle(control).fontSize);
+ const view=readViewport();
+ const result=focusMountedDimension({svg,canvas,viewport,view,target,maxScale:MAX_SCALE,applyView:setViewport,panPixels:v=>({x:toPx(v.panX,'x'),y:toPx(v.panY,'y')})});
+ if(!result)return setStatus(host,'No visible dimension text to focus');
+ persistActiveSvgView();
+ setStatus(host,'Dimension '+(result.index+1)+'/'+result.count+' · '+result.label.textContent.trim()+' · '+Math.round(result.height)+' px'+(result.height+0.5<target?' (zoom limit)':'')+' · Fit restores overview');
 }
 
 function fitSvg(host) {

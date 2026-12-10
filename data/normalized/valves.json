@@ -37532,15 +37532,36 @@
       },
       "weights": {
         "rfRtjKg": {
-          "value": null,
-          "basis": "UNAVAILABLE",
-          "sourceColumn": "RF/RTJ KG"
+          "value": 320,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "RF/RTJ KG",
+          "unit": "kg",
+          "source": "docs/Pipedata/Database/Vlfl/VLV5_Imperial_1500.csv",
+          "sourceRowNumber": 12,
+          "sourceColumnNumber": 11,
+          "sourceCell": "320",
+          "sourceReconciliation": {
+            "metricSource": "docs/Pipedata/Database/Vlfl/VLV51500.csv",
+            "metricRowNumber": 12,
+            "metricCell": "N/A",
+            "method": "SAME_CONSTRUCTION_EXACT_KG_COLUMN"
+          }
         },
         "buttWeldKg": {
-          "value": 0,
+          "value": 300,
           "basis": "SOURCE_VALUE",
           "sourceColumn": "BW KG",
-          "unit": "kg"
+          "unit": "kg",
+          "source": "docs/Pipedata/Database/Vlfl/VLV5_Imperial_1500.csv",
+          "sourceRowNumber": 12,
+          "sourceColumnNumber": 12,
+          "sourceCell": "300",
+          "sourceReconciliation": {
+            "metricSource": "docs/Pipedata/Database/Vlfl/VLV51500.csv",
+            "metricRowNumber": 12,
+            "metricCell": "0",
+            "method": "SAME_CONSTRUCTION_EXACT_KG_COLUMN"
+          }
         }
       },
       "provenance": {

@@ -1,0 +1,42 @@
+// Read the mounted source labels, not estimated drawing geometry.
+// A focus operation changes only the existing viewport transform.
+const selector='text[data-pipetools-source-backed="true"],[data-reference-fact-path] text:nth-of-type(2),[data-source-sheet-fact] text:nth-of-type(2)';
+export function readableLabels(svg){
+ return [...(svg?.querySelectorAll(selector)??[])].filter(n=>{
+  const r=n.getBoundingClientRect();
+  return n.textContent.trim()&&r.height>0&&r.width>0&&getComputedStyle(n).display!=='none';
+ });
+}
+export function focusScale(current,height,target,max){
+ if(![current,height,target,max].every(v=>Number.isFinite(v)&&v>0))return null;
+ return Math.min(max,Math.max(current,current*target/height));
+}
+export function focusDelta(label,canvas){
+ return {x:(canvas.left+canvas.right-label.left-label.right)/2,y:(canvas.top+canvas.bottom-label.top-label.bottom)/2};
+}
+const cursors=new WeakMap();
+export function nextReadableLabel(svg){
+ const labels=readableLabels(svg).sort((a,b)=>a.getBoundingClientRect().height-b.getBoundingClientRect().height);
+ if(!labels.length)return null;
+ const last=cursors.get(svg);
+ // Preserve ordering across uniform zoom; the current source node owns its cursor.
+ const index=last?labels.indexOf(last):-1;
+ const label=labels[(index+1)%labels.length];cursors.set(svg,label);return {label,index:(index+1)%labels.length,count:labels.length};
+}
+export function focusMountedDimension({svg,canvas,viewport,view,target,maxScale,applyView,panPixels}){
+ const next=nextReadableLabel(svg);
+ if(!next||!canvas||!viewport)return null;
+ const label=next.label,initial=label.getBoundingClientRect(),scale=focusScale(view.scale,initial.height,target,maxScale);
+ if(scale==null)return null;
+ const previous=viewport.style.getPropertyValue('transition'),priority=viewport.style.getPropertyPriority('transition');
+ viewport.style.setProperty('transition','none','important');
+ try{
+  applyView({...view,scale,source:'last-session-view'});
+  const delta=focusDelta(label.getBoundingClientRect(),canvas.getBoundingClientRect());
+  const pan=panPixels(view);
+  applyView({...view,scale,panX:(pan.x+delta.x)+'px',panY:(pan.y+delta.y)+'px',source:'last-session-view'});
+  return {...next,scale,height:label.getBoundingClientRect().height,target};
+ }finally{
+  if(previous)viewport.style.setProperty('transition',previous,priority);else viewport.style.removeProperty('transition');
+ }
+}

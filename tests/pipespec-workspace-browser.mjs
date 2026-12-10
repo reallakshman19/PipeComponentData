@@ -5,6 +5,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {runSymbolMatrix} from './pipespec-symbol-matrix.mjs';
+import {runR05bBrowser} from './pipespec-r05b-browser.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const siteRoot=path.resolve(root,process.env.PIPESPEC_SITE_ROOT||'.');
 const mount=process.env.PIPESPEC_SITE_ROOT?'/PipeComponentData':'';
@@ -93,6 +94,16 @@ try{
  await search('STUB END',126);
  await search('SHORT RADIUS ELBOW',311);
  await search('LONG RADIUS RETURN',345);
+ const verifyIdentity=async(expected)=>{
+  const group=page.locator('#source-svg-body svg [data-selected-drawing-identity]');
+  await page.waitForFunction(()=>{const selected=document.querySelector('#table-frame tr.selected'),g=document.querySelector('#source-svg-body svg [data-selected-drawing-identity]');return selected&&g&&g.dataset.rowId===selected.dataset.rowId;});
+  for(const fragment of expected)assert.ok((await group.textContent()).includes(fragment),fragment);
+  const geometry=await group.evaluate(g=>{
+   const svg=g.ownerSVGElement,b=g.getBBox(),v=svg.viewBox.baseVal,original=svg.dataset.selectedDrawingOriginalViewBox.split(' ').map(Number);
+   return {within:b.x>=v.x-.01&&b.x+b.width<=v.x+v.width+.01&&b.y>=v.y-.01&&b.y+b.height<=v.y+v.height+.01,above:b.y+b.height<=original[1]+.01};
+  });
+  assert.ok(geometry.within&&geometry.above,'identity must not clip or cover original drawing');
+ };
  const witness=page.locator('#table-frame tr[data-row-id="FITTING|RETURN_180_LR|NPS0+1/2|SCH10|METRIC"]');
  await witness.click();
  await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Ftbw3"] [data-pipetools-fact-path="dimensions.sourceTotalMm"]'));
@@ -100,8 +111,10 @@ try{
   const label=page.locator('#source-svg-body [data-pipetools-fact-path="dimensions.'+path+'"]').first();
   assert.ok((await label.textContent()).includes(value),path);
  }
+ await verifyIdentity(['RETURN 180 LR','NPS 1/2','SCH 10','BUTTWELD']);
  assert.ok((await page.locator('#inspector-body').textContent()).includes('RETURN_180_LR'));
  assert.ok((await page.locator('#db-health-chip').textContent()).includes('DXF 12982/13022'));
+ assert.ok((await page.locator('[data-db-coverage-scope]').textContent()).includes('not all original source combinations or engineering completeness'));
  const overlaps=await page.locator('#inspector-body .detail-row').evaluateAll(nodes=>nodes.slice(1).filter((n,i)=>n.getBoundingClientRect().top<nodes[i].getBoundingClientRect().bottom-1).length);
  assert.equal(overlaps,0,'inspector warning rows must not overlap');
  await search('SHORT RADIUS RETURN',311);
@@ -118,11 +131,19 @@ try{
  await search('FLUSH BUSHING',24);
  await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Ftsc13"]'));
  await search('BALL 2" FL RF 300#',1);
+ await verifyIdentity(['BALL','NPS 2','Class 300','Facing RF']);
  await search('BALL 2" BW 300#',1);
  await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Vlbw3"]'));
  assert.ok((await page.locator('.source-svg-meta').first().textContent()).includes('reference drawing'));
+ await verifyIdentity(['BALL','NPS 2','Class 300','BUTTWELD','reference drawing']);
  await search('PSV',38);
  await search('PSV 1x2 150#',1);
+ const psvTitle=await page.locator('#source-svg-title').textContent();
+ assert.ok(psvTitle.includes('Inlet NPS 1')&&psvTitle.includes('Outlet NPS 2')&&psvTitle.includes('Class 150'));
+ await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-psv-source-sheet]'));
+ await verifyIdentity(['Inlet NPS 1','Outlet NPS 2','Class 150','Source facts only']);
+ assert.ok((await page.locator('#inspector-body').textContent()).includes('PSV connection and physical endpoints are not established'));
+ assert.ok((await page.locator('#inspector-body').textContent()).includes('Source / runtime status'));
  await search('PADDLE BLANK',110);
  await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Blnu2Blank"]'));
  await search('PADDLE SPACER',110);
@@ -130,7 +151,14 @@ try{
  await search('LATROLET',22);
  await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Wbol3"]'));
  await search('ELBOLET 6000#',7);
+ await search('GATE 22" FL 300#',1);
+ await page.waitForFunction(()=>document.querySelector('[data-valve-alternate-review]'));
+ const altReview=page.locator('[data-valve-alternate-review]');
+ assert.ok((await altReview.textContent()).includes('not active dimensions'));
+ assert.ok((await altReview.textContent()).includes('1650 kg'));
+ assert.ok((await altReview.textContent()).includes('RF-F/F: 43 (raw source)'));
  await search('GATE 8" FL 300#',1);
+ await page.waitForFunction(()=>!document.querySelector('[data-valve-alternate-review]'));
  // Source-backed property paths agree across the real table, inspector, dock and native drawing.
  await search('GATE 1/2" FL 300#',1);
  const gatePath='dimensions.faceToFaceRfMm';
@@ -140,7 +168,16 @@ try{
   assert.ok((await item.textContent()).includes('140 mm'),selector+' RF F2F');
  }
  assert.ok((await page.locator('#inspector-body').textContent()).includes('Alternative construction'));
+ await search('BUTTERFLY WAFER',35);
+ const butterfly=page.locator('#table-frame tr[data-row-id="VALVE|BUTTERFLY_WAFER|WAFER|NPS20|CL300|NA"]');
+ await butterfly.click();
+ await verifyIdentity(['BUTTERFLY WAFER','NPS 20','Class 300']);
+ await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-source-dimension-geometry="Vlfl7:Body width"]'));
+ for(const [fact,value] of [['innerDiaMm','461 mm'],['bodyWidthMm','584 mm'],['faceToFaceMm','159 mm']]){
+  assert.ok((await page.locator('#source-svg-body svg [data-pipetools-fact-path="dimensions.'+fact+'"]').first().textContent()).includes(value),fact);
+ }
  await search('WAFER CHECK 1 1/2" 150#',1);
+ await verifyIdentity(['WAFER CHECK','NPS 1 1/2','Class 150','End WAFER']);
  await page.waitForFunction(()=>document.querySelector('#inspector-body [data-fact-path="dimensions.boltLengthMm"]'));
  for(const [p,v] of [['dimensions.boltLengthMm','127 mm'],['dimensions.boltDiaMm','14 mm'],['dimensions.boltDiaUnc','1/2 in']]){
   for(const selector of ['#inspector-body','.spec-dock'])assert.ok((await page.locator(selector+' [data-fact-path="'+p+'"]').first().textContent()).includes(v));
@@ -200,6 +237,11 @@ try{
     assert.ok(!intersects(a,b),'Pipe dimension texts overlap: '+evidence.labels[i].text+' / '+evidence.labels[j].text);
    }
    const sizeControl=page.locator('[data-native-dimension-size]');
+   await page.locator('[data-detail-action="svg-focus-dimension"]').click();
+   assert.equal(await page.locator('#source-svg-panel').getAttribute('data-svg-view-mode'),'manual');
+   assert.match(await page.locator('#source-svg-panel [data-detail-status]').textContent(),/Dimension 1\//);
+   await page.locator('[data-detail-action="svg-fit"]').click();
+   assert.equal(await page.locator('#source-svg-panel').getAttribute('data-svg-view-mode'),'auto');
    const geometrySignature=()=>page.locator('[data-engineering-section="Pipe1"]').evaluate(svg=>({
     body:[...svg.querySelectorAll('circle,line,polygon')].map(n=>[n.tagName,n.getAttribute('x1'),n.getAttribute('y1'),n.getAttribute('x2'),n.getAttribute('y2'),n.getAttribute('cx'),n.getAttribute('cy'),n.getAttribute('r'),n.getAttribute('points')]),
     labels:[...svg.querySelectorAll('text[data-pipetools-source-backed="true"]')].map(n=>[n.textContent,n.getAttribute('x'),n.getAttribute('y'),n.getAttribute('data-pipetools-fact-path')])
@@ -248,6 +290,10 @@ try{
  await checkSeparation(page,'mobile');
  const mobileHost=page.locator('[data-pipespec-source-svg-host]'),mobileHud=page.locator('.source-data-overlay').first();
  const mobilePanel=page.locator('#source-svg-panel');
+ await page.locator('[data-detail-action="svg-focus-dimension"]').click();
+ assert.equal(await mobilePanel.getAttribute('data-svg-view-mode'),'manual');
+ assert.match(await mobilePanel.locator('[data-detail-status]').textContent(),/Dimension [0-9]+\//);
+ await page.locator('[data-detail-action="svg-fit"]').click();
  const typography=await mobileHost.locator('[data-dxf-symbol-svg]').evaluate(svg=>JSON.parse(svg.dataset.nativeTextLayout));
  const toolbarPx=await page.locator('[data-native-dimension-size]').evaluate(n=>parseFloat(getComputedStyle(n).fontSize));
  assert.equal(typography.targetPx,toolbarPx,'actual mobile toolbar and algorithm target');
@@ -289,6 +335,7 @@ try{
  }
  await context.close();
  await runSymbolMatrix(browser,origin,out);
+ await runR05bBrowser(browser,origin,out);
  assert.deepEqual(failedRequests, [], 'Unexpected artifact requests: '+failedRequests.join(', '));
 }finally{
  await writeFile(path.join(out,'layout-results.json'),JSON.stringify(results,null,2));

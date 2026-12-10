@@ -19,6 +19,7 @@ import { loadSpecsHudOpen } from './storage/hudStateStore.js';
 import { copyIconButtonHtml, extractRawNumericValue } from './utils/copyHelper.js';
 import { iconSvg, pipeSpanSvg } from './svg.js';
 import { mountDxfSymbolSvg } from './svg/dxfSymbolEngine.js';
+import { selectedDrawingTitle } from './svg/selectedDrawingIdentity.js';
 import { hasPipeSpecSvgSupport } from './svg/pipeSpecSvgAdapter.js';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -159,27 +160,32 @@ function renderSourceSvgPanel(row) {
   if (!title || !kicker || !host) return;
   const panel = document.getElementById('source-svg-panel');
   if (panel) delete panel.dataset.currentSourceCode;
-  title.textContent = row ? itemLabel(row) : 'Centre Canvas';
+  title.textContent = row ? selectedDrawingTitle(row) : 'Centre Canvas';
   kicker.textContent = row ? 'DXF manifest lookup · DB dimensions overlay' : 'Source SVG';
   if (!row) return clearSourceSvgPanel('Select a row to preview its DXF-derived source SVG.');
   const rowId = String(row.id ?? '');
   host.dataset.pipeSpecLegacySupport = String(hasPipeSpecSvgSupport(row));
-  host.innerHTML = `<div class="source-svg-stage"><div class="source-svg-canvas"><div data-pipespec-source-svg-host="true" data-row-id="${esc(rowId)}"><div class="svg-loading">Loading DXF-derived SVG…</div></div>${sourceDataOverlay(row)}</div><div class="source-svg-footer" data-source-svg-footer="true"></div></div>`;
-  mountPipeSpecSvg(row, host.querySelector('[data-pipespec-source-svg-host]')).then((result) => {
-    if (host.querySelector('[data-row-id]')?.dataset.rowId !== rowId) return;
+  host.innerHTML = `<div class="source-svg-stage"><div class="source-svg-canvas"><div data-pipespec-source-svg-host="true" data-row-id="${esc(rowId)}"><div class="svg-loading">Loading DXF-derived SVG…</div></div>${sourceDataOverlay(row)}</div><div class="source-svg-footer" data-source-svg-footer="true"><div data-detail-status="true" role="status"></div></div></div>`;
+  const activeMount = host.querySelector('[data-pipespec-source-svg-host]');
+  const isCurrent = () => activeMount.isConnected && host.querySelector('[data-pipespec-source-svg-host]') === activeMount;
+  mountPipeSpecSvg(row, activeMount).then((result) => {
+    if (!isCurrent() || result.status === 'SUPERSEDED') return;
     if (result.status === 'OK') {
-      title.textContent = result.symbol.title;
+      title.textContent = selectedDrawingTitle(row);
       kicker.textContent = `${result.sourceCode} · ${result.symbol.family} · ${result.symbol.standard || 'standard pending'} · source row dimensions`;
+    } else if (result.status === 'SOURCE_FACT_SHEET') {
+      title.textContent = selectedDrawingTitle(row);
+      kicker.textContent = result.reason;
     } else if (result.status === 'SCHEMATIC_FALLBACK') {
-      title.textContent = result.symbol?.title || itemLabel(row);
-      kicker.textContent = `${result.sourceCode} · Schematic fallback · source row dimensions`;
+      title.textContent = selectedDrawingTitle(row);
+      kicker.textContent = `${result.sourceCode} · Project-default schematic · not manufacturer data`;
     } else {
       if (!host.querySelector('[data-pipespec-source-svg-host] .svg-unavailable')) host.querySelector('[data-pipespec-source-svg-host]').textContent = `SVG not available: ${result.reason}`;
-      title.textContent = 'SVG not available';
+      title.textContent = selectedDrawingTitle(row);
       kicker.textContent = `${result.status} · ${result.reason}`;
     }
   }).catch((error) => {
-    if (host.querySelector('[data-row-id]')?.dataset.rowId === rowId) host.querySelector('[data-pipespec-source-svg-host]').textContent = 'SVG not available: ' + error.message;
+    if (isCurrent()) activeMount.textContent = 'SVG not available: ' + error.message;
   });
 }
 
@@ -196,7 +202,7 @@ function sourceDataOverlay(row) {
 
 function clearSourceSvgPanel(message) {
   const host = document.getElementById('source-svg-body');
-  if (host) host.innerHTML = `<div class="source-svg-stage"><div class="source-svg-canvas"><div class="svg-unavailable">${esc(message)}</div></div><div class="source-svg-footer" data-source-svg-footer="true"></div></div>`;
+  if (host) host.innerHTML = `<div class="source-svg-stage"><div class="source-svg-canvas"><div class="svg-unavailable">${esc(message)}</div></div><div class="source-svg-footer" data-source-svg-footer="true"><div data-detail-status="true" role="status"></div></div></div>`;
 }
 
 function currentFamily(state) {

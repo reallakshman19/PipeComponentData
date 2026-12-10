@@ -7,6 +7,9 @@ import {factForSlot,factList} from '../pipetools/js/svg/svgSlotMatcher.js';
 import {validateSvgSlotBinding} from '../pipetools/js/svg/svgSlotBindingNormalize.js';
 import {projectReducerMatrixRow} from '../src/db/reducerMatrixDimensions.js';
 import {renderSectionDrawing} from '../pipetools/js/svg/sectionDrawing.js';
+import {butterflyWaferDimensions} from '../pipetools/js/svg/butterflyWaferDimensions.js';
+import {paddleReferenceFacts} from '../pipetools/js/svg/paddleReferenceDimensions.js';
+import {swageReferenceFacts} from '../pipetools/js/svg/swageReferenceDimensions.js';
 const read=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url),'utf8'));
 const manifest=read('pipetools/symbols/dxf/dxf-symbol-manifest.json');
 const index=read('pipetools/data/db-index.json');
@@ -21,6 +24,9 @@ function cases(){
   if(!code){const family=row.componentType||row.componentFamily;unmapped[family]=(unmapped[family]||0)+1;continue;}
   const slots=binds.get(code),facts=factList(row);
   const expected=['Pipe1','Gflt1'].includes(code)?renderSectionDrawing(row,code).slotPopulation.slots.filter(s=>s.status==='populated').map(s=>({slot:s.slot,path:s.factPath})):Object.entries(slots).flatMap(([k,v])=>{const f=factForSlot(facts,k,v,row);return f?[{slot:k,path:f.path}]:[];});
+  expected.push(...butterflyWaferDimensions(row,code).map(w=>({slot:w.slot,path:w.fact.path})));
+  expected.push(...paddleReferenceFacts(row,code).map(w=>({slot:w.slot,path:w.path})));
+  expected.push(...swageReferenceFacts(row,code).map(w=>({slot:w.slot,path:w.path})));
   const count=expected.length;
   const group=byCode.get(code)||[];group.push({row,count,expected});byCode.set(code,group);
  }
@@ -92,7 +98,8 @@ export async function runSymbolMatrix(browser,origin,out){
      const shown=Math.round((small.value+Number.EPSILON*Math.sign(small.value))*1000)/1000;
      const witness=(/\.csv$/i.test(source??'')?'CSV row ':'Source row ')+sourceRow;
      if(sourceRow==null||!source||!r.smallOdEvidence?.text.includes(String(shown)+' mm')||!r.smallOdEvidence?.title.includes(source)||!r.smallOdEvidence?.title.includes(witness))failures.push(key+':small OD source HUD mismatch');
-     if(['FswaReference','FtbwReducerReference'].includes(item.code)&&r.smallOdEvidence?.tag!=='DB')failures.push(key+':reference drawing must keep small OD in DB');
+     if(item.code==='FtbwReducerReference'&&r.smallOdEvidence?.tag!=='DB')failures.push(key+':unresolved reducer must keep small OD in DB');
+     if(item.code==='FswaReference'&&(r.smallOdEvidence?.tag!=='SVG'||!r.labels.some(l=>l.path==='dimensions.smallEndOdMm'&&l.slot==='Small OD ref.'&&l.text.includes(String(shown)+' mm'))))failures.push(key+':verified swage small OD witness missing');
     }
     if(r.gasketEvidence){
      for(const name of ['landingIdMm','landingOdMm'])if(!r.gasketEvidence.labels.some(l=>l.path==='dimensions.'+name&&l.text.includes(String(item.row.dimensions[name].value))))failures.push(key+':gasket landing witness '+name);

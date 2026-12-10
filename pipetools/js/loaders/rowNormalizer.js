@@ -10,6 +10,8 @@ export function normalizePipeSpecRow(row) {
     ?? row.reducerType ?? row.oletType ?? row.supportType ?? row.supportKind ?? row.type ?? null;
   const type = row.valveType ?? row.type ?? subtype ?? componentType ?? row.componentFamily;
   const prov = row.provenance ?? {};
+  const importedStatus=row.sourceDataStatus??row.dataStatus??row.status??prov.dataStatus??null;
+  const reducerIssue=componentType==='REDUCER'&&(row.reducerType==='UNKNOWN'||Boolean(row.dimensions?.smallEndOdMm?.sourceIssue));
   return {
     ...row,
     componentType,
@@ -21,7 +23,8 @@ export function normalizePipeSpecRow(row) {
     schedule: row.schedule ?? row.largeSchedule ?? row.scheduleOrRating ?? null,
     standard: row.standard ?? prov.standard ?? null,
     source: row.source ?? prov.source ?? null,
-    dataStatus: row.dataStatus ?? row.status ?? prov.dataStatus ?? 'PARTIAL',
+    ...(componentType==='REDUCER'?{sourceDataStatus:importedStatus}:{}),
+    dataStatus: reducerIssue&&importedStatus==='READY'?'PARTIAL':row.dataStatus ?? row.status ?? prov.dataStatus ?? 'PARTIAL',
     svgKey: row.svgKey ?? deriveSvgKey({ ...row, componentType, type, subtype }),
   };
 }
