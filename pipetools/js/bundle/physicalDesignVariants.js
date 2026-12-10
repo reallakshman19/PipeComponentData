@@ -1,7 +1,7 @@
 // Explicit node/guide/support edits through the existing canonical editor.
 import {routeEditPatch,routeIssues} from '../network3d/geometryEditor.js';
 import {rackPhysicalEditorView,applyRackPhysicalEditorPatch} from '../network3d/rackPhysicalEditor.js';
-import {SUPPORT_PRESETS} from '../../../src/engine/frame/supportPresets.js';
+import {supportKind,SUPPORT_PRESETS} from '../../../src/engine/frame/supportPresets.js';
 export function parsePhysicalProfiles(project,text){
  const profiles=new Map(),seen=new Set();
  for(const [index,raw] of String(text??'').split(/\r?\n/).entries()){
@@ -28,6 +28,7 @@ export function applyPhysicalDesign(project,edits=[]){
    if(action.id!==e.nodeId||!['moveNode','node'].includes(action.kind)||action.kind==='node'&&!['restraint','rackGroup'].includes(action.key))throw Error('Unsupported physical proposal operation.');
    const n=view.editableGeometry.nodes.find(n=>n.id===e.nodeId);
    if(action.kind==='moveNode'&&Object.entries(action.value).every(([k,v])=>n[k]===v))continue;
+   if(action.kind==='node'&&action.key==='restraint'&&supportKind(n)===action.value)continue;
    if(action.kind==='node'&&action.key==='rackGroup'&&(n.meta?.rackGroup??'')===action.value)continue;
    // Use canonical editor even when a named preset matches the label; custom DOF can differ.
    const patch=routeEditPatch(view,action);

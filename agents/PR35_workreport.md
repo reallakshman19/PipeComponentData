@@ -8,7 +8,7 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | D08-D10 production successor, parent fc43f592f5c4e4599ecd96c6c8fb5ec0b89745b9 (exact commit recorded by PR) |
+| Current HEAD | D08-D10 UI and native integration successor, parent e6ac6f3aaf4a72e330916d25c1bb943985537373 (exact commit recorded by PR) |
 | PR status | OPEN / DRAFT, unmerged |
 | Current stage | D08-D10 Pareto design, actual route profiles and worker progress |
 | Last completed stage | D05-D07 exact fc43f59: 814/814 engineering and five workflows; two non-gating archive timeouts |
@@ -334,3 +334,5 @@ D07 integration: saved stiffness target is absolute, repeated apply does not mul
 
 ## D08-D10 — production batch
 D05-D07 exact fc43f59: 814/814 native, all five workflows, raw Windows two non-gating archive timeouts (static route download and reopened full JSON). Do not claim complete browser reliability. IMP-051 Pareto trade-offs selected 4 Loop/5 Rack axes, separate complete and provisional fronts, missing values excluded, signed baseline deltas, filter. IMP-052 explicit actual route node/guide/group profile input (CSV), native routeEditPatch and rackPhysicalEditor owner mapping, physical kernel study, unchanged baseline, actual source IDs, no topology reconstruction. Physical proposals remain unassessed pending affected fitting/case association review, available to apply with warning; undo exact route snapshot only if no intervening edit. IMP-053 live candidate count, worker per-candidate completed messages throttled 250ms, existing cancel by worker termination, stale messages discarded. Five targeted native falsifiers authored; exact native/browser pending. Existing full heterogeneous 2/5/10 solve not executed in this batch; prior coupled actual 2/5/10 preserved. No merge or new solver. SELF_REVIEW.
+
+D08-D10 integration: physical source/node selector with search and explicit profile-row builder reuses authored geometry, no source changes until application. Heterogeneous actual native 2/5/10 line benchmark authored (one bay each, 17 actual frame solves for selected profile plus baseline/native comparison, 1/10/45 pair coverage per profile, exact H/W/guide stations). Browser exercises worker study and candidate-count preview at existing widths. Execution pending; prior raw archive timeouts retained.
