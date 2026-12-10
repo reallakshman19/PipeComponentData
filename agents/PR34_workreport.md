@@ -2,24 +2,24 @@
 ## 0. PR Mission Control
 | Mission | Source | Branch | Base | PR | Stage | Status | Next |
 |---|---|---|---|---|---|---|---|
-| Selected-row SVG identity and truthful completeness | Owner eight screenshots 2026-12-09 | fix/pipespec-svg-selected-identity | befecdb149c18f8e247a7ed2901f70504710feb5 | #34 draft OPEN | 5 | IN_PROGRESS | Implement BW terminal dimensions and PSV fact sheet; run 46-table audit |
+| Selected-row SVG identity and truthful completeness | Owner eight screenshots 2026-12-09 | fix/pipespec-svg-selected-identity | befecdb149c18f8e247a7ed2901f70504710feb5 | #34 draft OPEN | 5 | IN_PROGRESS | Inspect candidate c38c42a actual Chromium log and reconcile alternate-cell candidates |
 ### Handover in 60 seconds
-Index has 13022 rows, 12982 drawing matches including 946 reference-only, 38 PSV and 2 support unmapped. Mapping is not dimension completeness. Earlier return mapping now exists on main. Source-backed data must remain unchanged; do not invent missing dimensions. Highest risk: missing source fields and physical anchor coverage. No merge authorized.
+13,022 rows; 12,982 original drawing mappings including 946 reference-only. New BW alternatives use original end planes for 106 records. All 38 PSV + 2 support rows now use honest data sheets, not authenticated drawings. All 46 alternate-unit source files audited by the passing source-test stage; detailed CI log/evidence still pending. No source values promoted without proven applicability. Highest risk: browser rendering of new facts and missing actual PSV/support drawings. No merge authorized.
 ## 1. Mission and Engineering Intent
 Display exact selected component identity in SVG (including separate PSV ports, rating, facing, schedule), preserve original CAD and NTS status, prevent asynchronous stale mounts. Distinguish reference drawings and source field gaps. Non-goal: inventing manufacturer dimensions or declaring geometric scaling from an NTS profile.
 ## 2. Mission Status
 | Work | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
 | Identity and lifecycle | P0 | IMPLEMENTED | 3 | SVG title strip, mount ownership and exact UI host guard |
-| Dimension anchor coverage | P0 | INVESTIGATING | 1 | Owner screenshots |
-| Source completeness | P0 | INVESTIGATING | 1 | 13022 index rows not completeness |
+| Dimension anchor coverage | P0 | IMPLEMENTED | 5 | 106 BW records with explicit long/short alternatives, 134 exact length facts; 40 data sheets only |
+| Source completeness | P0 | INVESTIGATING | 5 | 46 alternate valve source files read by passed source suite; candidate review pending |
 ## 3. Engineering Item Register
 | ID | Type | Severity | Status | Summary | Current PR |
 |---|---|---|---|---|---|
 | ISS-001 | defect | P0 | ACCEPTED | SVG does not display exact row identity | yes |
 | RISK-001 | risk | P0 | ACCEPTED | Async render may commit stale result, including same-ID remount | yes |
-| ISS-002 | defect | P1 | INVESTIGATING | 38 PSV mappings absent | follow-up |
-| ISS-003 | defect | P1 | INVESTIGATING | available DB dimensions not mapped | follow-up |
+| ISS-002 | defect | P1 | INVESTIGATING | 38 PSV original physical mappings absent; data sheets implemented | follow-up |
+| ISS-003 | defect | P1 | IN_PROGRESS | 106 BW records now expose exact terminal dimensions; other profiles pending | yes |
 | RISK-002 | risk | P1 | INVESTIGATING | partial rows and unsupported combinations | follow-up |
 | DEC-001 | decision | P0 | ACCEPTED | NTS source geometry unchanged; explicit identity title and source provenance | yes |
 
@@ -41,3 +41,7 @@ Falsifiers for new candidate: CF1 exact owner source value equality; CF2 missing
 
 ## Stage 5 — SVG-R05B / DB-R05B initial findings
 Baseline 1ec1a49: 5/5 workflow successes; Windows job 148566751512 log 96/96 source tests and 360/360 Chromium matrix, zero collisions/clipping/hidden bodies. Original Vlbw3 source profile welding end planes x=774.54434 and 1158.10554, axis y=-544.89375; left/right lower witness endpoints y=-487.99932 and -488.1125. 106 BW records; long and short pattern not selected, operator unspecified. PSV 38 rows with exact A/B/C/clear/mass; no explicit PSV drawing in SearchFile.csv. Supports two PROJECT_DEFAULT rows, no authentic dimensions. Implement distinct BW alternatives at verified terminals and a source-facts-only SVG for PSV without claiming geometric recovery. Mark support schematic as project-default, not source-derived. Audit 46 alternate-unit valve tables with source column matching and per-row provenance, no blind conversions. Preserve source files and row IDs. No merge.
+
+### Stage 5 implementation and source receipt
+Candidate c38c42ad9c979b0ee6fffdec4ebe6e1851a0870f. BW terminal dimension witnesses x=774.54434 and x=1158.10554. Read all 106 actual rows and six original CSVs via connector independently: long 98, short 36, both 28, neither 0, mismatch 0. NPS8 CL300: long 521 mm, short 419 mm; no RF borrowing. Preserve original Vlbw3 profile and reference-only classification; operator and long/short selection not inferred. 38 PSV data sheets retain 190 source values, 2 support data sheets retain legacy project values and provenance; no invented shape or defaults. Source audit parses all 46 original alternate-unit valve tables and aligns exact NPS/DN and unambiguous column labels, records source lines/cells, leaves unit and construction review explicit. No DB value promoted. Five prior CL2500 flange RF diameter candidates (NPS 14, 16, 18, 20, 24) rejected for promotion: both source files have DN, OD, thickness, bolt circle/count and mass absent; an isolated imperial face diameter is not evidence of a valid flange construction. No normalized expanded WN/BLIND row exists for those combinations.
+Validation observation at candidate c38c42a: source-and-browser job 148801249937 source checks, packaged build, Chromium install passed; browser still executing at inspection. Three workflows green; other two running at observation. CF1 BW source comparison independently executed 106/106; CF2/CF3/GF1 new source-test step passed; detailed log not yet retrieved (live log 404 while running). GF2 actual browser 146 desktop + 6 mobile plus existing 360 matrix pending. No merge. Next: resolve exact failed browser/job logs if any, then recover authentic PSV/support drawings and review alternate candidates before any import.
