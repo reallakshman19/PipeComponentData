@@ -10,7 +10,7 @@ export function releaseWorkspace(state,name){const m=owners.get(state),o=m?.get(
 export function releaseModuleWorkspaces(state,nextModule){
  const bundle=state.bundleState?.activeSubTab==='rack'&&state.bundleState?.wholeRackView===true,section=state.settings?.showAdvanced3d===true&&state.sectionDesigner?.ui?.centerTab==='structural3d';
  const shared=state.activeModule==='2D Bundle Calc'&&bundle&&nextModule==='Section Designer'&&section||state.activeModule==='Section Designer'&&section&&nextModule==='2D Bundle Calc'&&bundle;
- if(state.activeModule==='2D Bundle Calc'){releaseWorkspace(state,'simplified');releaseWorkspace(state,'linked');}
+ if(state.activeModule==='2D Bundle Calc'){releaseWorkspace(state,'simplified');releaseWorkspace(state,'linked');releaseWorkspace(state,'loop-design-study');}
  if(['2D Bundle Calc','Section Designer'].includes(state.activeModule)){
    if(shared){const owner=owners.get(state)?.get('rack');if(owner)workspaceCalculations.cancelPending(owner);}
    else releaseWorkspace(state,'rack');

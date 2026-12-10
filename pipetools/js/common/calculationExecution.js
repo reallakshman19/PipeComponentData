@@ -4,6 +4,7 @@ import {createBackgroundSolveCache} from '../network3d/backgroundSolveCache.js';
 export const executionDefaults=Object.freeze({autoWorkerThresholdMs:50,estimatedMemberCaseMs:1.2,workerFallback:'same-method'});
 const positive=(v,f)=>Number.isFinite(Number(v))&&Number(v)>0?Number(v):f;
 export function calculationWork(payload){
+ if(Number.isSafeInteger(payload?.workUnits)&&payload.workUnits>0)return payload.workUnits;
  const geometry=payload?.geometry??payload??{},project=payload?.project;
  const lines=project?.lines??[],selected=payload?.caseId!=null?(lines.find(l=>l.id===project.selectedLineId)??lines[0]):null;
  const rackMembers=project?(selected?[selected]:lines).reduce((n,l)=>n+(l.physicalRoute?.geometry?.segments?.length??5*Math.max(1,project.globalSettings?.bays?.length??1)),0):0;

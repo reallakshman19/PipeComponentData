@@ -1,3 +1,4 @@
+import {currentLoopStudy,renderLoopStudy,bindLoopStudy,releaseLoopStudy} from './loopDesignView.js';
 import {bindStructuredCodeInputs,captureStructuredCodeFocus} from './basicCodeEditor.js';
 import {basicBundleCalculation,basicSectionLoops} from '../common/basicCalculationCache.js';
 import {advancedVisible,visibleBundleTab} from '../settings/analysisVisibility.js';
@@ -47,6 +48,8 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
   const bState = {...state.bundleState,pipeCatalogRows:state.pipeCatalogRows??[]};
   const tab = visibleBundleTab(bState.activeSubTab,state.settings)?bState.activeSubTab||'loop':'simp';
    const showAdvanced=advancedVisible(state.settings);
+  if(tab!=='loop')releaseLoopStudy(state);
+  const loopStudy=tab==='loop'?currentLoopStudy(state,bState,actions):null;
   const tabMeta = BUNDLE_SUBTABS.find((t) => t.id === tab) ?? BUNDLE_SUBTABS[0];
   const reviewMode=showAdvanced&&(tab==='project'||(['simp','screening2d'].includes(tab)&&bState.sharedProjectViews?.[tab]===true));
   const wholeRack=tab==='rack'&&bState.wholeRackView===true;
@@ -89,11 +92,12 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
           <button class="detail-icon-btn" type="button" data-bundle-unit-toggle="true">Switch to ${bState.units === 'SI' ? 'Imperial' : 'SI'}</button>
         </div>
       </header>
-      <div class="bundle-viewport">${wholeRack?'':banner}${snapshotNotice}${wholeRack?'<section data-bundle-whole-rack-panel class="bundle-card"><h3>Whole rack — shared Section Designer project</h3><p>Uses the existing rack geometry, materials and cases; the independent Bundle inputs remain unchanged. Set shared support stiffness below, or leave blank for independent restraints.</p><button type="button" data-bundle-open-rack-source>Edit rack geometry in Section Designer</button>'+renderRackOwnerControls(rackOwner,run?.result,false)+(run?.result?renderRackResults(run.result):'<p role="status">'+esc(run?.warning??'Calculating current rack…')+'</p>')+'</section>':review?review.html:renderSubViewBody(tab, bState, solved, state.sectionDesigner, assets, linked)}${standalone?renderEngineeringOutput(standalone.output):''}</div>
+      <div class="bundle-viewport">${wholeRack?'':banner}${snapshotNotice}${wholeRack?'<section data-bundle-whole-rack-panel class="bundle-card"><h3>Whole rack — shared Section Designer project</h3><p>Uses the existing rack geometry, materials and cases; the independent Bundle inputs remain unchanged. Set shared support stiffness below, or leave blank for independent restraints.</p><button type="button" data-bundle-open-rack-source>Edit rack geometry in Section Designer</button>'+renderRackOwnerControls(rackOwner,run?.result,false)+(run?.result?renderRackResults(run.result):'<p role="status">'+esc(run?.warning??'Calculating current rack…')+'</p>')+'</section>':review?review.html:renderSubViewBody(tab, bState, solved, state.sectionDesigner, assets, linked)}${standalone?renderEngineeringOutput(standalone.output):''}${loopStudy?renderLoopStudy(bState,loopStudy):''}</div>
     </section>
   </div>`;
 
   bindBundleEvents(host, bState, actions, state.sectionDesigner,assets,linked,state);
+  if(loopStudy)bindLoopStudy(host,state,bState,loopStudy,actions);
   if(run)bindExecutionControls(host,wholeRack?rackOwner.globalSettings:bState,patch=>{
    if(wholeRack){for(const [key,value] of Object.entries(patch))actions.updateSectionDesigner?.({type:'UPDATE_GLOBAL',key,value});}
    else actions.updateBundleState?.(prev=>({...prev,...patch}));
