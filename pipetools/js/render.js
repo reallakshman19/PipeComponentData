@@ -173,9 +173,12 @@ function renderSourceSvgPanel(row) {
     if (result.status === 'OK') {
       title.textContent = selectedDrawingTitle(row);
       kicker.textContent = `${result.sourceCode} · ${result.symbol.family} · ${result.symbol.standard || 'standard pending'} · source row dimensions`;
+    } else if (result.status === 'SOURCE_FACT_SHEET') {
+      title.textContent = selectedDrawingTitle(row);
+      kicker.textContent = 'Source facts only · original PSV geometry unavailable';
     } else if (result.status === 'SCHEMATIC_FALLBACK') {
       title.textContent = selectedDrawingTitle(row);
-      kicker.textContent = `${result.sourceCode} · Schematic fallback · source row dimensions`;
+      kicker.textContent = `${result.sourceCode} · Project-default schematic · not manufacturer data`;
     } else {
       if (!host.querySelector('[data-pipespec-source-svg-host] .svg-unavailable')) host.querySelector('[data-pipespec-source-svg-host]').textContent = `SVG not available: ${result.reason}`;
       title.textContent = selectedDrawingTitle(row);
