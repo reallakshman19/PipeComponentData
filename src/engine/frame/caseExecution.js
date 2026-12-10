@@ -48,4 +48,4 @@ export function applyStaticCasePolicy(settings,c={}){
 export function settingsFor(base={},c={}){return applyStaticCasePolicy(mergeCaseInputs(base,c),c);}
 
 // Shared static execution contract; callers choose the explicit case policy.
-export function executeStaticCase(geometry,settings){return solveSpatialFrameKernel(geometry,settings);}
+export function executeStaticCase(geometry,settings,factorSession){return solveSpatialFrameKernel(geometry,settings,factorSession);}

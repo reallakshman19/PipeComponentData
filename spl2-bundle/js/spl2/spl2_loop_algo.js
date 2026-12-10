@@ -15,7 +15,11 @@ export function calcLoopFromSpreadsheet(S, G, H, W, D, t, E_msi, e_100ft, SA, ho
 
     // Formula Mapping (V42 to V60):
     // V42 (h): =V24*V27 / ((V23-V24)/2)^2
-    const R = D * 1.5;
+    const R = D * 1.5; // fixed legacy workbook assumption, not a catalog elbow radius
+    const warnings=[];
+    if(![S,G,H,W,D,t,E_msi,e_100ft,SA].every(Number.isFinite)||!(S>0&&G>0&&D>2*t&&t>0&&E_msi>0&&SA>0)) warnings.push('Invalid or missing workbook input.');
+    if(!(H>2*R/12&&W>2*R/12&&S>W+2*R/12)) warnings.push('Four-bend workbook requires positive tangent lengths; collapsed or overlapping elbows are not applicable.');
+    if(warnings.length)return {status:'NOT_APPLICABLE',warnings,methodId:'LEGACY_WORKBOOK',I:null,beta:null,L_total:null,delta_Lx:null,Fx:null,Fhot:null,Fz:null,Sa:null,Sb:null,max_stress:null};
     const h = (t * R) / Math.pow((D - t) / 2, 2);
 
     // V43 (k): =1.65/V42 (flexibility factor)
@@ -70,11 +74,13 @@ export function calcLoopFromSpreadsheet(S, G, H, W, D, t, E_msi, e_100ft, SA, ho
 
     // V60 (Max Stress): =MAX(Sa, Sb)
     const max_stress = Math.max(Math.abs(Sa), Math.abs(Sb));
-    const status = max_stress <= SA ? "PASS" : "FAIL";
+    const applicable=L>0&&Ix>0&&[I,Z_sec,Fx,Fz,Sa,Sb,max_stress].every(Number.isFinite);
+    const status = !applicable?'NOT_APPLICABLE':max_stress <= SA ? "PASS" : "FAIL";
+    if(!applicable) warnings.push('Workbook flexibility integral is nonpositive or nonfinite; no engineering acceptance.');
 
     return {
         I, beta, L_total: S + 2 * G + 2 * H + W, delta_Lx: ds,
         Fx, Fhot, Fz, Sa, Sb, max_stress, status,
-        geom_h: h, geom_k: k
+        geom_h: h, geom_k: k, methodId:'LEGACY_WORKBOOK',warnings:[...warnings,'Legacy fixed 1.5 OD radius and worksheet restraint assumptions; empirical bending screen, not full code assessment.']
     };
 }

@@ -18,7 +18,7 @@ import { axesTransform3d, cross, dot, localConsistentLoads, localStiffness3d, ma
 import { recoverFrameMembers } from './frameMemberResults.js';
 import { resolvePressureThrusts } from './pressureThrust.js';
 import {DOF_KEYS,modelRestraint as restraintOf} from './supportPresets.js';
-function solvePreparedSpatialFrame(geometry, settings = {}) {
+function solvePreparedSpatialFrame(geometry, settings = {}, factorSession) {
   const warnings = ['Linear elastic 3D Euler-Bernoulli members; contact/friction is quasi-static (single increment or explicitly selected load path); no piping code stress checks.'];
   const nodes = geometry.nodes || [];
   const segments = geometry.segments || [];
@@ -125,7 +125,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
 
   const explicit=appendExplicitRigidLinks(rigids,nodes,settings.rigidLinks??geometry.rigidLinks??[]);warnings.push(...explicit.warnings);
   const solveSettings={...settings,constraints:(settings.constraints??[]).map(c=>({...c,value:(c.value??0)*mf}))};
-  const solved=solveRigidReduced({K,rhs,fixed,spring,nodes,settings:solveSettings,useSparse,rigids:explicit.links,mechanical});
+  const solved=solveRigidReduced({K,rhs,fixed,spring,nodes,settings:solveSettings,useSparse,rigids:explicit.links,mechanical,factorSession});
   const {u,free,reactions:supportReaction,residual:freeResidualMax,contact}=solved;
   const achieved=recoverAchievedLoadStage({contact,els,rigidMass,thrust,rhs,mechanical,settings,geometry,index,mf,tf});
   fixed=solved.fixed;
@@ -184,7 +184,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
   };
 }
 
-export function solveSpatialFrameKernel(geometry,settings={}){
+export function solveSpatialFrameKernel(geometry,settings={},factorSession){
  // Preserve explicit factor overrides, but honour the existing direct load-case contract.
  // This is input normalization, not a new analysis method.
  settings={...settings,
@@ -192,7 +192,7 @@ export function solveSpatialFrameKernel(geometry,settings={}){
   caseMechanicalFactor:settings.caseMechanicalFactor??(settings.loadCase==='THERMAL_ONLY'?0:1),
   caseThermalFactor:settings.caseThermalFactor??(settings.loadCase==='MECHANICAL_ONLY'?0:1)};
  const source=prepareFrameCase(geometry,settings),prepared=prepareComponentMesh(source.geometry,settings),continuation=prepareContactContinuation(prepared.geometry,settings);
- const out=solvePreparedSpatialFrame(prepared.geometry,{...continuation.settings,pressureGeometry:prepared.pressureGeometry,physicalMeshMap:prepared.map});
+ const out=solvePreparedSpatialFrame(prepared.geometry,{...continuation.settings,pressureGeometry:prepared.pressureGeometry,physicalMeshMap:prepared.map},factorSession);
  projectFrameResults(out,prepared,geometry,settings);
  return finishFrameCase(out,source,continuation);
 }

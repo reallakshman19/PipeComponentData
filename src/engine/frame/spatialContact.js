@@ -8,10 +8,12 @@ const norm=a=>Math.hypot(...a);
 
 // Axis-aligned unilateral contact. Each bearing has one normal, optional two-axis Coulomb friction.
 // Friction is a monotonic, single-increment approximation relative to supplied reference displacement.
-export function solveSpatialContact({K,rhs,fixed,spring,nodes,settings,useSparse}){
+export function solveSpatialContact({K,rhs,fixed,spring,nodes,settings,useSparse,factorSession}){
  const product=u=>useSparse?sparseMultiply(K,u):mv(K,u);
  const specs=resolveContactSpecs(nodes,settings);
- const engine=createReusableFrameSolver(K,{sparse:useSparse,pivotTolerance:settings.pivotTolerance??1e-13,cacheSize:settings.factorCacheSize??16});
+ const options={sparse:useSparse,pivotTolerance:settings.pivotTolerance??1e-13,cacheSize:settings.factorCacheSize??16};
+ const acquired=!specs.length&&factorSession?factorSession.acquire(K,options):null;
+ const engine=acquired?.engine??createReusableFrameSolver(K,options),before={...engine.metrics};
  const index=new Map(nodes.map((n,i)=>[n.id,i])), seen=new Set();
  const contacts=specs.map((c,i)=>{
   const node=index.get(c.nodeId),axis=axes.indexOf(c.axis),sign=c.sign??1,gap=c.gapMm??0,mu=c.frictionCoefficient??0;
@@ -69,5 +71,6 @@ export function solveSpatialContact({K,rhs,fixed,spring,nodes,settings,useSparse
   if(!changed){converged=true;break;}
  }
  if(!last||error)throw Error('No stable spatial contact equilibrium: '+(error??'no solution'));
- return {...last,statistics:{...last.statistics,...engine.metrics},contact:{converged,iterations,records:last.records,model:'AXIS_ALIGNED_SINGLE_INCREMENT_COULOMB',warnings:converged?[]:['Contact iteration did not converge; last equilibrium iterate retained, not a converged contact result.']}};
+ const stepCounts=Object.fromEntries(Object.entries(engine.metrics).map(([k,v])=>[k,v-before[k]]));
+ return {...last,statistics:{...last.statistics,...stepCounts,caseFactorReuse:acquired?{matrixReused:acquired.matrixReused,factorReuses:stepCounts.reusedFactorizations}:null},contact:{converged,iterations,records:last.records,model:'AXIS_ALIGNED_SINGLE_INCREMENT_COULOMB',warnings:converged?[]:['Contact iteration did not converge; last equilibrium iterate retained, not a converged contact result.']}};
 }

@@ -122,3 +122,16 @@ test('R03 27 actual 1000-member detailed rack output retains source state and si
  const t=performance.now(),p=rackResultProjection(out),exported=JSON.parse(rackExportData(out,'json').content),html=renderRackResults(out),projectionMs=performance.now()-t;
  assert.equal(p.derived.states.length,n);assert.equal(exported.derived.states.length,n);assert.equal(new Set(p.derived.states.map(s=>s.id)).size,n);assert.ok(p.derived.states.every(s=>s.recoveryCoverage.complete));near(exported.rows.find(r=>r.groupId==='ROOT').forceN[0],1000);assert.ok(html.includes('Physical operating / hydrotest states (1000)'));console.log('R03_RACK_DETAIL_SCALE '+JSON.stringify({members:n,solveMs,projectionMs,jsonBytes:Buffer.byteLength(JSON.stringify(exported)),htmlBytes:Buffer.byteLength(html)}));
 });
+
+test('EMP R2 explicit structural cross stiffness redistributes reactions between distinct pipe ports',()=>{
+ for(const method of ['physical-flexibility-cases','piping-load-cases']){
+  const {specs,expected}=couplingSpec(2,method);specs.P1.geometry.nodes[1].meta.rackGroup='H';
+  const [a,b]=expected,k1=2000,k2=3000,c=-1000,aa=a.k+k1,bb=b.k+k2,det=aa*bb-c*c;
+  const f1=a.k*a.delta,f2=b.k*b.delta,u1=(bb*f1-c*f2)/det,u2=(aa*f2-c*f1)/det;
+  const definitions=[{groupId:'G',axis:'x',stiffnessNPerMm:k1,crossStiffness:[{groupId:'H',axis:'x',stiffnessNPerMm:c}]},{groupId:'H',axis:'x',stiffnessNPerMm:k2}];
+  const out=solveRackCompatibility(specs,'BASE',definitions),[r1,r2]=out.record.rows;
+  near(r1.displacementMm,u1);near(r2.displacementMm,u2);near(r1.groundReactionN,-k1*u1-c*u2);near(r2.groundReactionN,-c*u1-k2*u2);near(r1.residualN,0);near(r2.residualN,0);
+  assert.equal(out.record.rackStiffnessBasis,'EXPLICIT_CONDENSED_TRANSLATIONAL_MATRIX');
+  assert.throws(()=>parseRackCoupling([{...definitions[0],crossStiffness:[{groupId:'H',axis:'x',stiffnessNPerMm:4000}]},definitions[1]]),/positive semidefinite/);
+ }
+});

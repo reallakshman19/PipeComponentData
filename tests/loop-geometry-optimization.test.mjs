@@ -48,3 +48,22 @@ test('R03 28 independent curved-route negative controls and exact signed equilib
  const sum=Object.values(ref.reactions).reduce((a,r)=>a.map((v,i)=>v+r[i]),[0,0,0,0,0,0]);for(let i=0;i<3;i++)near(sum[i],0);
  console.log('R03_CURVED_FALSIFIERS PASS '+JSON.stringify({chordLengthErrorMm:ref.developedMm-chord.developedMm,chordWrenchDifference:delta(root(ref),root(chord)),omittedGuideWrenchDifference:delta(root(ref),root(free)),reverseSignWrenchDifference:delta(root(ref),root(sign)),unitScaleWrenchDifference:delta(root(ref),root(scaled))}));
 });
+
+import {solvePipingLoadCasesKernel as empSolveCases} from '../src/engine/frame/loadCases.js';
+test('EMP R3 actual named direct-stiffness cases reuse only identical assembled stiffness',()=>{
+ const geometry={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:1000,y:0,z:0,restraint:'FREE'}],segments:[{id:'M',type:'PIPE',startNodeId:'A',endNodeId:'B',diameter:100,thickness:5,material:'Explicit'}]};
+ const base={linearSolver:'sparse',modulusMPa:200000,shearModulusMPa:80000,poisson:.25,densityKgM3:7850,fluidDensityKgM3:0,insulationMm:0,accelerationMmS2:[0,0,0],thermalEnabled:false,pressureMPa:0,pressureAxialBasis:'ALREADY_IN_FRAME'};
+ const cases=[{id:'P',settings:{nodeOverrides:{B:{loads:{fx:1000}}}}},{id:'N',settings:{nodeOverrides:{B:{loads:{fx:-2000}}}}},{id:'E',settings:{modulusMPa:100000,shearModulusMPa:40000,nodeOverrides:{B:{loads:{fx:1000}}}}}];
+ const run=cache=>empSolveCases({geometry,baseSettings:{...base,factorCacheSize:cache},cases}).results.cases;
+ const hot=run(1),cold=run(0);
+ for(const id of ['P','N','E']){
+  assert.ok(hot[id].frame?.results?.nodeResults,JSON.stringify(hot[id].warnings));
+  const a=hot[id].frame.results,b=cold[id].frame.results;
+  assert.deepEqual(a.nodeResults.B.displacement,b.nodeResults.B.displacement);
+  assert.deepEqual(a.nodeResults.A.reaction,b.nodeResults.A.reaction);
+ }
+ assert.equal(hot.P.frame.results.solverStatistics.caseFactorReuse.matrixReused,false);
+ assert.equal(hot.N.frame.results.solverStatistics.caseFactorReuse.matrixReused,true);
+ assert.equal(hot.N.frame.results.solverStatistics.caseFactorReuse.factorReuses,1);
+ assert.equal(hot.E.frame.results.solverStatistics.caseFactorReuse.matrixReused,false);
+});

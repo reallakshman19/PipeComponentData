@@ -5,6 +5,7 @@ import {solveCommonStatic} from '../flexibility/staticDispatch.js';
 import {solveDenseScaled} from '../frame/sparseLdl.js';
 import {modelRestraint} from '../frame/supportPresets.js';
 import {resolveContactSpecs} from '../frame/contactSpecs.js';
+import {rackStiffnessMatrix} from './rackStiffnessMatrix.js';
 const axes=['x','y','z'],finite=Number.isFinite;
 const key=(group,axis)=>JSON.stringify([String(group),axis]);
 export function parseRackCoupling(text){
@@ -12,11 +13,12 @@ export function parseRackCoupling(text){
  const rows=typeof text==='string'?JSON.parse(text):text;
  if(!Array.isArray(rows))throw Error('Shared support definitions must be an array.');
  const seen=new Set();
- return rows.map(r=>{
+ const parsed=rows.map(r=>{
   if(!r||typeof r.groupId!=='string'||!r.groupId.trim()||!axes.includes(r.axis)||!finite(r.stiffnessNPerMm)||r.stiffnessNPerMm<0)throw Error('Supply exact groupId, global x/y/z axis and nonnegative stiffnessNPerMm.');
   const k=key(r.groupId,r.axis);if(seen.has(k))throw Error('Duplicate rack support axis '+k);seen.add(k);
-  return {groupId:r.groupId,axis:r.axis,stiffnessNPerMm:r.stiffnessNPerMm};
+  return {groupId:r.groupId,axis:r.axis,stiffnessNPerMm:r.stiffnessNPerMm,...(r.crossStiffness!==undefined?{crossStiffness:r.crossStiffness}: {})};
  });
+ rackStiffnessMatrix(parsed);return parsed;
 }
 function movementsFor(line,u){
  const movements=Object.create(null);
@@ -75,7 +77,7 @@ export function solveRackCompatibility(specs,caseId,definitions,expectedLineIds=
   if(Math.abs(a-b)>1e-6*scale)throw Error('Condensed interface reciprocity failed.');
   K[i][j]=K[j][i]=(a+b)/2;
  }
- const total=K.map((r,i)=>r.map((v,j)=>v+(i===j?rows[i].stiffnessNPerMm:0)));
+ const rackK=rackStiffnessMatrix(rows),total=K.map((r,i)=>r.map((v,j)=>v+rackK[i][j]));
  const u=solveDenseScaled(total,r0.map(v=>-v),rows.map((_,i)=>i),new Map(),zero).u;
  if(!u.every(finite))throw Error('Rack interface solution unavailable.');
  const settingsByLine=Object.create(null),frames=Object.create(null),force=zero.slice();
@@ -83,11 +85,11 @@ export function solveRackCompatibility(specs,caseId,definitions,expectedLineIds=
   const out=solveLine(line,u);probes++;settingsByLine[line.id]=out.settings;frames[line.id]=out.frame;out.sum.forEach((v,i)=>force[i]+=v);
  }
  const resultRows=rows.map((r,i)=>{
-  const pipeOnRackForceN=-force[i],groundReactionN=-r.stiffnessNPerMm*u[i],residualN=pipeOnRackForceN+groundReactionN;
+  const pipeOnRackForceN=-force[i],groundReactionN=-rackK[i].reduce((sum,k,j)=>sum+k*u[j],0),residualN=pipeOnRackForceN+groundReactionN;
   if(Math.abs(residualN)>1e-6*Math.max(1,Math.abs(pipeOnRackForceN),Math.abs(groundReactionN),Math.abs(r0[i])))throw Error(r.groupId+'/'+r.axis+': final rack force equilibrium failed.');
   return {...r,displacementMm:u[i],pipeOnRackForceN,groundReactionN,residualN,contributors:members[i]};
  });
- return {settingsByLine,frames,record:{caseId,status:Object.values(frames).every(x=>x.status==='CALCULATED')?'CALCULATED':'PARTIAL',basis:'COUPLED_LINEAR_TRANSLATION',rows:resultRows,lineSolveCount:probes,interfaceDofCount:n,warnings:['Independent translational rack springs only; steel rotations, cross-axis steel stiffness and unilateral contact not represented.']}};
+ return {settingsByLine,frames,record:{caseId,status:Object.values(frames).every(x=>x.status==='CALCULATED')?'CALCULATED':'PARTIAL',basis:'COUPLED_LINEAR_TRANSLATION',rows:resultRows,lineSolveCount:probes,interfaceDofCount:n,rackStiffnessBasis:rows.some(r=>r.crossStiffness?.length)?'EXPLICIT_CONDENSED_TRANSLATIONAL_MATRIX':'INDEPENDENT_TRANSLATIONAL_SPRINGS',rackStiffnessNPerMm:rackK,warnings:['Explicit linear translational rack stiffness only; steel rotations and unilateral contact not represented. No structural stiffness inferred.']}};
 }
 export function reconcileRackCompatibility(specs,text,expectedLineIds,compareColdState=false){
  const records=Object.create(null),warnings=[],caseIds=[...new Set(Object.values(specs).flatMap(s=>s.cases.map(c=>c.id)))],unavailable=(id,e)=>({caseId:id,status:'UNAVAILABLE',basis:'INDEPENDENT_SCREEN_ONLY',rows:[],warnings:[e.message+' Independent pipe results retained; not a coupled rack solution.']});

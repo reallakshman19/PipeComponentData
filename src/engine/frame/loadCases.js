@@ -2,6 +2,7 @@ import {caseStateScreens} from './caseStateScreens.js';
 import {summarizeAssessments} from './resultMeaning.js';
 import {subtractVariation} from './distributedLoads.js';
 import {settingsFor,executeStaticCase} from './caseExecution.js';
+import {createCaseFactorSession} from './caseFactorSession.js';
 import { reactionSchedule,equipmentSchedule } from './staticResults.js';
 import { evaluateB313Member } from './codeStress.js';
 import { recoverMemberSections } from './memberRecovery.js';
@@ -64,13 +65,13 @@ function assessMember(member,source,settings,c,recovery=member.sectionRecovery){
   status:(ratio!=null&&ratio>1)||design?.status==='FAILED'?'FAILED':!availablePressure||ratio==null||warnings.length||(design&&['PARTIAL','MISSING_DATA','UNDEFINED'].includes(design.status))?'PARTIAL':'CALCULATED',warnings,details:recovered};
 }
 export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSettings={}}={}){
- const solved=Object.create(null),rangeResults=Object.create(null),warnings=[];
+ const solved=Object.create(null),rangeResults=Object.create(null),warnings=[],factorSession=createCaseFactorSession();
  const sources=new Map((geometry?.segments??[]).map(s=>[s.id,s]));
  const sourceMaps=new WeakMap();const sourceFor=(frame,id)=>{if(sources.has(id))return sources.get(id);let map=sourceMaps.get(frame);if(!map){map=new Map();for(const [key,m] of Object.entries(frame.results.componentMesh??{}))for(const child of m.children)map.set(child,sources.get(key));sourceMaps.set(frame,map);}return map.get(id);};
  for(const c of cases){
   if(!c?.id||Object.hasOwn(solved,c.id)){warnings.push('Duplicate or missing case ID.');continue;}
   try{
-   const settings=settingsFor(baseSettings,c),frame=executeStaticCase(geometry,settings);
+   const settings=settingsFor(baseSettings,c),frame=executeStaticCase(geometry,settings,factorSession);
    const members={},assessmentWarnings=[],thermalZero=Object.values(frame.results.elementResults??{}).every(x=>(x.thermalStrain??x.strain)===0);
    // The static equilibrium remains available even when an optional code/allowable
    // calculation cannot be assessed. Do not replace it with a fictitious result.
