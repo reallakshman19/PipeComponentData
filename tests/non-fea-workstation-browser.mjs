@@ -1,5 +1,5 @@
 import {chromium} from 'playwright';
-import {startStaticServer} from './browserHarness.mjs';
+import {startStaticServer,enableAdvancedWorkspace} from './browserHarness.mjs';
 import assert from 'node:assert/strict';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
@@ -7,7 +7,7 @@ const work=process.env.PIPE_SPAN_TEST_DIR??path.join(process.cwd(),'.flexibility
 await mkdir(work,{recursive:true});const {server,port}=await startStaticServer(),browser=await chromium.launch({headless:true}),errors=[];
 try{
  const page=await browser.newPage({viewport:{width:1440,height:1000},acceptDownloads:true});page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://127.0.0.1:'+port+'/pipetools/index.html?fresh=1');
+ await page.goto('http://127.0.0.1:'+port+'/pipetools/index.html?fresh=1');await enableAdvancedWorkspace(page);
  await page.locator('[data-module="3D Stress & Network"]').click();
  await page.locator('#n3d-flex-workstation').click();
  await page.locator('#n3d-source').selectOption('customJson');

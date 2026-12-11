@@ -10,6 +10,11 @@ on:
       - 'fix/engineering-foundation-batch-a'
       - 'revert-manual-anchors-and-add-svg-slots'
   workflow_dispatch:
+    inputs:
+      emp_full_scale:
+        description: 'Run the full curved/branched case benchmark (diagnostic only)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -44,12 +49,12 @@ jobs:
 
       - name: Run engineering foundation regression tests
         if: ${{ !cancelled() }}
-        run: node --test tests/engineering-foundation-a.test.mjs tests/engineering-foundation-b.test.mjs tests/engineering-foundation-c.test.mjs tests/engineering-foundation-d.test.mjs tests/engineering-foundation-e.test.mjs tests/piping-distributed-mechanics.test.mjs tests/piping-physical-ownership.test.mjs tests/bundle-reconciliation.test.mjs tests/stress-project-reconciliation.test.mjs tests/engineering-project-handoff.test.mjs tests/engineering-mass-clearance-pressure.test.mjs tests/engineering-e07-e08.test.mjs tests/physical-flexibility.test.mjs tests/canonical-flexibility.test.mjs tests/physical-consumer-parity.test.mjs tests/physical-recovery.test.mjs tests/physical-sparse-extrema.test.mjs tests/physical-general-sparse.test.mjs tests/shared-physical-properties.test.mjs tests/shared-fitting-properties.test.mjs tests/local-junction-end-mechanics.test.mjs tests/shared-code-assessment.test.mjs tests/fitting-index-rules.test.mjs tests/auxiliary-data.test.mjs tests/result-meaning.test.mjs tests/e7-industrial-samples.test.mjs tests/e7-rack-integration.test.mjs tests/released-performance.test.mjs tests/analysis-method-policy.test.mjs tests/calculation-execution.test.mjs tests/workstation-paging.test.mjs tests/engineering-data.test.mjs tests/manufacturer-material-data.test.mjs
+        run: node --test tests/engineering-foundation-a.test.mjs tests/engineering-foundation-b.test.mjs tests/engineering-foundation-c.test.mjs tests/engineering-foundation-d.test.mjs tests/engineering-foundation-e.test.mjs tests/piping-distributed-mechanics.test.mjs tests/piping-physical-ownership.test.mjs tests/basic-analysis-optimization.test.mjs tests/basic-integration-matrix.test.mjs tests/basic-performance-cache.test.mjs tests/loop-optimization.test.mjs tests/loop-geometry-optimization.test.mjs tests/bundle-optimization.test.mjs tests/simple-route-optimization.test.mjs tests/bundle-reconciliation.test.mjs tests/stress-project-reconciliation.test.mjs tests/engineering-project-handoff.test.mjs tests/engineering-mass-clearance-pressure.test.mjs tests/engineering-e07-e08.test.mjs tests/physical-flexibility.test.mjs tests/canonical-flexibility.test.mjs tests/physical-consumer-parity.test.mjs tests/physical-recovery.test.mjs tests/physical-sparse-extrema.test.mjs tests/physical-general-sparse.test.mjs tests/shared-physical-properties.test.mjs tests/shared-fitting-properties.test.mjs tests/local-junction-end-mechanics.test.mjs tests/shared-code-assessment.test.mjs tests/fitting-index-rules.test.mjs tests/auxiliary-data.test.mjs tests/result-meaning.test.mjs tests/e7-industrial-samples.test.mjs tests/e7-rack-integration.test.mjs tests/released-performance.test.mjs tests/analysis-method-policy.test.mjs tests/calculation-execution.test.mjs tests/workstation-paging.test.mjs tests/engineering-data.test.mjs tests/manufacturer-material-data.test.mjs tests/r02-d32-d34.test.mjs
       - name: Static workspace Chromium diagnostic (non-gating)
         if: ${{ !cancelled() }}
         continue-on-error: true
         timeout-minutes: 4
-        run: node --experimental-websocket --test tests/static-workspace-browser.mjs
+        run: node --experimental-websocket --test tests/static-workspace-browser.mjs tests/basic-analysis-optimization-browser.mjs tests/simple-route-browser.mjs tests/basic-integration-browser.mjs
 
 
       - name: 5000-member loop-heavy force-method diagnostic (non-gating)
@@ -58,7 +63,82 @@ jobs:
         timeout-minutes: 8
         env:
           PIPE_LOOP_SCALE_5000: '1'
-        run: node --test --test-name-pattern="N09 loop-heavy scale" tests/physical-general-sparse.test.mjs
+        run: |
+          node --test --test-name-pattern="N09 loop-heavy scale" tests/physical-general-sparse.test.mjs
+          node tests/r03-sparse-rhs-benchmark.mjs
+          node --expose-gc tests/emp-curved-case-benchmark.mjs
+
+  emp-full-scale:
+    name: EMP full scale (${{ matrix.method }}, ${{ matrix.members }} members, ${{ matrix.rhs }} cases)
+    if: ${{ (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'emp-full-scale')) || (github.event_name == 'workflow_dispatch' && inputs.emp_full_scale) }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        members: [100, 1000, 10000]
+        rhs: [1, 10, 30]
+        method: [piping-load-cases, physical-flexibility-cases]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+      - name: Actual source model cold/reuse, matched independent repeats
+        run: node tests/emp-curved-case-benchmark.mjs --full --method=${{ matrix.method }} --members=${{ matrix.members }} --rhs=${{ matrix.rhs }} --repeats=${{ github.event_name == 'pull_request' && '3' || '5' }} --output=emp-scale.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emp-scale-${{ matrix.method }}-${{ matrix.members }}-${{ matrix.rhs }}
+          path: emp-scale.json
+
+  emp-physical-sharing:
+    name: Physical record sharing (${{ matrix.members }} members)
+    if: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'emp-physical-sharing') }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - members: 1000
+            repeats: 3
+          - members: 10000
+            repeats: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+      - name: Paired physical case sharing with identical signed results
+        run: node tests/emp-curved-case-benchmark.mjs --full --method=physical-flexibility-cases --sharing-comparison --members=${{ matrix.members }} --rhs=30 --repeats=${{ matrix.repeats }} --output=emp-sharing.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emp-sharing-${{ matrix.members }}
+          path: emp-sharing.json
+
+  emp-export-scale:
+    name: EMP export scale (10000 members, ${{ matrix.rhs }} cases)
+    if: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'emp-export-scale') }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        rhs: [10, 30]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+      - name: Real solver worker transfer, JSON/CSV and compact reopen with full v1 SHA-256 parity
+        run: node --expose-gc tests/emp-export-scale.mjs --rhs=${{ matrix.rhs }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emp-export-scale-${{ matrix.rhs }}
+          path: emp-export-scale.json
 
   browser-pipe-span:
     name: Pipe Span Chromium engineering interaction
@@ -109,6 +189,11 @@ jobs:
         continue-on-error: true
         timeout-minutes: 15
         run: node tests/calculation-execution-browser.mjs
+      - name: Basic workspace cache actual Chromium benchmark (non-gating)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 8
+        run: node tests/basic-performance-browser.mjs
       - name: Active workstation rendering before and after (non-gating)
         if: ${{ !cancelled() }}
         continue-on-error: true

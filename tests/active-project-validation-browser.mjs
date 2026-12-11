@@ -1,5 +1,5 @@
 import {chromium} from 'playwright';
-import {startStaticServer} from './browserHarness.mjs';
+import {startStaticServer,enableAdvancedWorkspace} from './browserHarness.mjs';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -10,7 +10,14 @@ async function exercise(page,width){
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const nav=name=>page.locator('[data-module="'+name+'"]').click();
  const open=async name=>{const panel=page.locator('details[data-n3-section="'+name+'"]');await panel.waitFor({state:'attached'});if(!await panel.evaluate(el=>el.open))await panel.locator(':scope > summary').click();};
- const change=async(selector,value)=>{const el=page.locator(selector);await el.waitFor({state:'attached'});const tag=await el.evaluate(n=>n.tagName);const h=await el.elementHandle();if(tag==='SELECT')await el.selectOption(String(value));else{await el.fill(String(value));await el.dispatchEvent('change');}await page.waitForFunction(n=>!n.isConnected,h,{timeout:30000});await h.dispose();};
+ const change=async(selector,value)=>{const el=page.locator(selector);await el.waitFor({state:'attached'});const tag=await el.evaluate(n=>n.tagName);const h=await el.elementHandle();try{
+   if(tag==='SELECT')await el.selectOption(String(value));else{await el.fill(String(value));await el.dispatchEvent('change');}
+   if(selector==='#n3d-source'){
+    // Stable control is intentional. Wait for authoritative rendered state, not a DOM detach.
+    await page.waitForFunction(v=>{const n=document.querySelector('#n3d-source');return n?.value===v&&n.dataset.renderedSource===v&&!!document.querySelector('#n3d-copy-route');},String(value),{timeout:30000});
+    assert.equal(await h.evaluate(n=>n.isConnected),true);
+   }else await page.waitForFunction(n=>!n.isConnected,h,{timeout:30000});
+  }finally{await h.dispose();}};
  const click=async(selector,next)=>{await page.locator(selector).click();if(next)await page.locator(next).waitFor({state:'attached',timeout:60000});};
  const field=(id,k)=>'[data-route-node="'+id+'"] [data-route-node-field="'+k+'"]';
  const member=(id,k)=>'[data-route-member="'+id+'"] [data-route-member-field="'+k+'"]';
@@ -26,7 +33,7 @@ async function exercise(page,width){
   for(const w of report.workspaces){assert.equal(w.caseId,caseId,label+' '+w.workspace+' selected case');assert.ok(w.sourceKind==='AUTHORED_RACK_ROUTE'||w.sourceKind==='LINKED_RACK');const r=w.reactions.A1.reaction;near(r[0],-x,label+' '+w.workspace+' Fx');near(r[2],Rz,label+' '+w.workspace+' Fz');near(r[4],My,label+' '+w.workspace+' My');near(w.rows.find(r=>r.id==='MASS').values.appliedKg,mass,label+' mass');assert.equal(w.rows.find(r=>r.id==='EQUILIBRIUM').status,'PASS');}
   const record={width,label,workspaces:report.workspaces.map(w=>({workspace:w.workspace,caseId:w.caseId,revision:w.revision,reaction:w.reactions.A1.reaction,massKg:w.rows.find(r=>r.id==='MASS').values.appliedKg,catalog:w.rows.find(r=>r.id==='CATALOG').values.authority})),status:'PASS'};evidence.push(record);console.log('S06B ACTUAL PROJECT '+JSON.stringify(record));
  }
- await page.goto('http://127.0.0.1:'+port+'/pipetools/index.html?fresh=1');await nav('3D Stress & Network');await change('#n3d-source','orthogonal3d');await change('#n3d-solver','spatial-frame-3d');await click('#n3d-copy-route','[data-route-node="A1"]');
+ await page.goto('http://127.0.0.1:'+port+'/pipetools/index.html?fresh=1');await enableAdvancedWorkspace(page);await nav('3D Stress & Network');await change('#n3d-source','orthogonal3d');await change('#n3d-solver','spatial-frame-3d');try{await click('#n3d-copy-route','[data-route-node="A1"]');}catch(e){console.error('R03_ROUTE_COPY_FAILURE',JSON.stringify(await page.evaluate(()=>({source:document.querySelector('#n3d-source')?.value,solver:document.querySelector('#n3d-solver')?.value,nodes:[...document.querySelectorAll('[data-route-node]')].map(n=>n.dataset.routeNode),body:document.body.innerText.slice(0,5000)}))),JSON.stringify(errors));throw e;}
  // Author through ordinary controls, not a benchmark JSON import.
  await click('[data-route-remove-node="A2"]');await page.locator('[data-route-node="A2"]').waitFor({state:'detached'});
  await click('[data-route-remove-node="E2"]');await page.locator('[data-route-node="E2"]').waitFor({state:'detached'});

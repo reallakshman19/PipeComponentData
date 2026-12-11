@@ -7,12 +7,13 @@ export class SimplifiedCanvas extends SPL2Canvas {
         this.segments = []; // Array of { axis: 'X'|'Y'|'Z', len: Float }
     }
 
-    updateRouting(segments, realDx = null, realDy = null, realDz = null, isSI = false) {
+    updateRouting(segments, realDx = null, realDy = null, realDz = null, isSI = false, geometry = null) {
         this.segments = segments;
         this.realDx = realDx;
         this.realDy = realDy;
         this.realDz = realDz;
         this.isSI = isSI;
+        this.geometry = geometry;
         this.render();
     }
 
@@ -36,7 +37,14 @@ export class SimplifiedCanvas extends SPL2Canvas {
         return { px, py };
     }
 
+    drawPhysical(){
+        const g=this.geometry,byId=new Map(g.nodes.map(n=>[n.id,n])),v=n=>[n.x,n.y,n.z],points=g.nodes.map(v),lo=[0,1,2].map(i=>Math.min(...points.map(p=>p[i]))),hi=[0,1,2].map(i=>Math.max(...points.map(p=>p[i]))),k=Math.min(this.canvas.width*.45,this.canvas.height*.55)/Math.max(1,...hi.map((x,i)=>x-lo[i])),project=p=>{const q=this.project3D(...p.map((x,i)=>(x-(lo[i]+hi[i])/2)*k));return [q.px,q.py-40];};
+        for(const s of g.segments){const a=v(byId.get(s.startNodeId)),b=v(byId.get(s.endNodeId)),arc=s.meta?.arc,color=s.type==='REDUCER'?'#d97706':this.colors.pipe;if(!arc){this.drawLine(...project(a),...project(b),color,3);continue;}const c=arc.centerMm,u=a.map((x,i)=>x-c[i]),n=arc.normal,w=[n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]];let prev=a;for(let i=1;i<=16;i++){const t=arc.sweepRad*i/16,p=c.map((x,j)=>x+u[j]*Math.cos(t)+w[j]*Math.sin(t));this.drawLine(...project(prev),...project(p),color,3);prev=p;}}
+        for(const n of g.nodes){const [x,y]=project(v(n)),fixed=n.restraint!=='FREE'||Object.keys(n.meta?.movement??{}).length;this.drawCircle(x,y,fixed?5:2,fixed?'#ef4444':this.colors.highlight,true);if(fixed||n.meta?.massKg)this.drawText(n.id+(n.meta?.massKg?' +'+n.meta.massKg+' kg':''),x,y-12);}
+        this.drawAxes('3D',50,this.canvas.height-30);
+    }
     drawScene() {
+        if(this.geometry?.segments?.length)return this.drawPhysical();
         if (!this.segments || this.segments.length === 0) {
             this.drawText('NO ROUTING DATA', this.canvas.width / 2, this.canvas.height / 2, null, '#666', 16);
             return;

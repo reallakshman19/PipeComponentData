@@ -1,5 +1,5 @@
 import {chromium} from 'playwright';
-import {startStaticServer} from './browserHarness.mjs';
+import {startStaticServer,enableAdvancedWorkspace} from './browserHarness.mjs';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -8,7 +8,23 @@ import {near,assertBenchmark} from './fixtures/static-benchmark-assertions.mjs';
 const work=process.env.PIPE_SPAN_TEST_DIR??path.join(process.cwd(),'.e07-browser');await mkdir(work,{recursive:true});
 const {server,port}=await startStaticServer(),base='http://127.0.0.1:'+port+'/pipetools/index.html',browser=await chromium.launch({headless:true}),report=[],errors=[];
 async function record(page,label,workspace){const selector='details[data-n3-section="engineering-record"][data-record-workspace'+(workspace?'="'+workspace+'"':'')+']',panel=page.locator(selector);await panel.waitFor({state:'visible',timeout:60000});if(!await panel.evaluate(n=>n.open))await panel.locator('summary').click();try{const [d]=await Promise.all([page.waitForEvent('download',{timeout:30000}),panel.locator('[data-engineering-export="json"]').click()]);const p=path.join(work,label+'.json');await d.saveAs(p);return JSON.parse(await readFile(p,'utf8'));}catch(e){console.error('E07 EXPORT DIAGNOSTIC '+JSON.stringify(await page.evaluate(()=>({active:document.querySelector('[data-bundle-active]')?.dataset.bundleActive,workspace:document.querySelector('[data-shared-workspace]')?.dataset.sharedWorkspace,record:document.querySelector('[data-record-workspace]')?.dataset.recordWorkspace,status:document.querySelector('[data-engineering-export-status]')?.textContent,href:document.querySelector('[data-engineering-export="json"]')?.getAttribute('href'),open:document.querySelector('[data-record-workspace]')?.open}))));throw e;}}
-async function check(page,b,workspace,viewport){const r=await record(page,b.id+'-'+workspace+'-'+viewport,workspace);assert.equal(r.workspace,workspace);assert.equal(r.sourceId,'IR-'+b.id);assert.equal(r.projectRevision,0);assert.equal(r.selectedCaseId,'BENCH');assertBenchmark(b,r.result.results.cases.BENCH.frame);assert.ok(r.outputs.massCases.BENCH);report.push({benchmark:b.id,workspace,viewport,revision:r.projectRevision,status:'PASS'});console.log('E07 APP '+JSON.stringify(report.at(-1)));return r;}
+async function compactJourney(page,reference,workspace,viewport){
+ const panel=page.locator('details[data-record-workspace="'+workspace+'"]');
+ await panel.locator('[data-record-table]').selectOption('reactions');await panel.locator('[data-record-case]').selectOption(reference.selectedCaseId);
+ await panel.locator('[data-record-page-size]').selectOption('25');await panel.locator('[data-record-search]').fill('UNMATCHABLE_TEST_OWNER_987');
+ assert.equal(await panel.locator('[data-record-rows] tbody tr').count(),0);await panel.locator('[data-record-search]').fill('');assert.ok(await panel.locator('[data-record-rows] tbody tr').count()<=25);
+ await panel.locator('[data-engineering-archive-delivery]').selectOption('download');
+ const prefix='S2-compact-'+workspace+'-'+viewport,archivePath=path.join(work,prefix+'.pcalc'),expandedPath=path.join(work,prefix+'.json');
+ const [archive]=await Promise.all([page.waitForEvent('download',{timeout:60000}),panel.locator('[data-engineering-compact]').click()]);await archive.saveAs(archivePath);
+ const file=panel.locator('[data-engineering-compact-open]');await file.setInputFiles(archivePath);await panel.locator('[data-engineering-compact-expand]').waitFor({state:'visible',timeout:60000});
+ assert.match(await panel.locator('[data-engineering-compact-status]').textContent(),/current model unchanged/);
+ const [expanded]=await Promise.all([page.waitForEvent('download',{timeout:60000}),panel.locator('[data-engineering-compact-expand]').click()]);await expanded.saveAs(expandedPath);
+ assert.deepEqual(JSON.parse(await readFile(expandedPath,'utf8')),reference);assert.equal(await panel.getAttribute('data-record-revision'),String(reference.projectRevision));
+ const content=await readFile(archivePath,'utf8'),lines=content.trimEnd().split('\n');await file.setInputFiles({name:'truncated.pcalc',mimeType:'application/octet-stream',buffer:Buffer.from(lines.slice(0,-1).join('\n'))});
+ await page.waitForFunction(w=>document.querySelector('[data-record-workspace="'+w+'"] [data-engineering-compact-status]')?.textContent.includes('Incomplete'),workspace,{timeout:30000});assert.equal(await panel.locator('[data-engineering-compact-expand]').isVisible(),false);
+ console.log('S2_COMPACT_UI '+JSON.stringify({workspace,viewport,actions:['filtered paging','real download','reopen and expand exact v1','truncated file rejection'],bytes:Buffer.byteLength(content),status:'PASS'}));
+}
+async function check(page,b,workspace,viewport){const r=await record(page,b.id+'-'+workspace+'-'+viewport,workspace);assert.equal(r.workspace,workspace);assert.equal(r.sourceId,'IR-'+b.id);assert.equal(r.projectRevision,0);assert.equal(r.selectedCaseId,'BENCH');assertBenchmark(b,r.result.results.cases.BENCH.frame);assert.ok(r.outputs.massCases.BENCH);report.push({benchmark:b.id,workspace,viewport,revision:r.projectRevision,status:'PASS'});console.log('E07 APP '+JSON.stringify(report.at(-1)));if(b.id==='B1')await compactJourney(page,r,workspace,viewport);return r;}
 async function navigate(page,name){await page.locator('[data-module="'+name+'"]').click();}
 async function validateReportsButton(page,viewport){
  await navigate(page,'Reports');const summary=page.locator('[data-validation-summary]');
@@ -31,7 +47,7 @@ async function validateReportsButton(page,viewport){
 try{for(const viewport of [{width:1440,height:1000},{width:412,height:915}]){
  const ctx=await browser.newContext({viewport,acceptDownloads:true,isMobile:viewport.width<500,hasTouch:viewport.width<500});const page=await ctx.newPage();page.on('pageerror',e=>{errors.push(e.message);console.error('E07 PAGEERROR '+e.stack);});
  try{
- await page.goto(base+'?fresh=1');await page.locator('[data-module="3D Stress & Network"]').waitFor({state:'attached'});
+ await page.goto(base+'?fresh=1');await enableAdvancedWorkspace(page);
  await validateReportsButton(page,viewport.width);
  for(const b of benchmarks){
   await navigate(page,'3D Stress & Network');const file=page.locator('[data-portable-file]');await file.waitFor({state:'attached'});await file.setInputFiles({name:b.id+'.engineering.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(benchmarkProject(b)))});

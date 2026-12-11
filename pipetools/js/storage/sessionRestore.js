@@ -1,3 +1,4 @@
+import {reconcileVisibleNavigation} from '../settings/analysisVisibility.js';
 import { engineeringSnapshot, restoreEngineeringSnapshot } from './engineeringSession.js';
 import { reconcileBundleIds } from '../bundle/bundleState.js';
 import { loadSessionState, saveSessionState } from './hudStateStore.js';
@@ -35,6 +36,7 @@ export async function restoreSessionOnBoot(ctx) {
     state.activeModule = saved.activeModule;
   }
   if(saved?.engineering){restoreEngineeringSnapshot(state,saved.engineering);reconcileBundleIds(state.bundleState);}
+  reconcileVisibleNavigation(state);
   searchController.bindInput();
 
   if (saved?.searchQuery) {

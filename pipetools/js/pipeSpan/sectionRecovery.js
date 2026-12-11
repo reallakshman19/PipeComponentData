@@ -1,3 +1,4 @@
+import {circularSection} from '../../../src/engine/props/sectionProps.js';
 import {memberMomentPolynomial,memberStation} from '../../../src/engine/screening/beamIntervals.js';
 // Nominal station recovery from the solved equilibrium moment field.
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -6,8 +7,8 @@ export function geometryAt(s,x){
  const D=a&&b?lerp(a.row.odMm,b.row.odMm,t):s.odMm;
  const wall=a&&b?lerp(a.row.thicknessMm,b.row.thicknessMm,t):s.wallMm;
  const effective=a&&b?lerp(a.engineering.effectiveWallMm,b.engineering.effectiveWallMm,t):s.effectiveWallMm??wall;
- const I=Math.PI/64*(D**4-(D-2*effective)**4);
- return {odMm:D,wallMm:wall,effectiveWallMm:effective,I_mm4:I,Z_mm3:2*I/D};
+ const section=circularSection({od:D,wall:effective});
+ return {odMm:D,wallMm:wall,effectiveWallMm:effective,I_mm4:section?.inertia??null,Z_mm3:section?.sectionModulus??null};
 }
 const mul=(a,b)=>{const c=Array(a.length+b.length-1).fill(0);a.forEach((v,i)=>b.forEach((w,j)=>c[i+j]+=v*w));return c;};
 const sub=(a,b)=>Array.from({length:Math.max(a.length,b.length)},(_,i)=>(a[i]??0)-(b[i]??0));

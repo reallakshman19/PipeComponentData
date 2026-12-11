@@ -19,9 +19,10 @@ export function packSolverPayload(payload,rows){
 export function restoreSolverPayload(payload,paths,rows){for(const path of paths??[]){let target=payload;for(const k of path.slice(0,-1))target=target[k];target[path.at(-1)]=rows;}return payload;}
 export function createStaticSolveCache(solve){
  const byOwner=new WeakMap();
- return (owner,method,payload,rows=[],key=solverInputKey(method,payload,rows))=>{
+ const run=(owner,method,payload,rows=[],key=solverInputKey(method,payload,rows))=>{
   const old=byOwner.get(owner);if(old?.key===key)return {result:old.result,reused:true,elapsedMs:0};
-  const start=performance.now(),result=solve(method,payload,{assets:{componentRows:rows}}),elapsedMs=performance.now()-start;
+  byOwner.delete(owner);const start=performance.now(),result=solve(method,payload,{assets:{componentRows:rows}}),elapsedMs=performance.now()-start;
   byOwner.set(owner,{key,result});return {result,reused:false,elapsedMs};
  };
+ run.release=owner=>byOwner.delete(owner);return run;
 }

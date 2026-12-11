@@ -60,3 +60,39 @@ test('GF C05 point discontinuities and support jump remain distinct',()=>{
  const a=analyzeSpan({...base,sectionOverrides:[],pointLoads:[{chainageM:3,forceN:1000,momentNmm:250000}]}),p=buildPhysicalPlot(a.model,a.result),left=p.members.find(m=>m.at(-1).chainageMm===3000).at(-1),right=p.members.find(m=>m[0].chainageMm===3000)[0];
  near(left.shearN-right.shearN,1000);near(Math.abs(left.momentNmm-right.momentNmm),250000);near(left.displacementMm,right.displacementMm);
 });
+
+import {solveCommonStatic} from '../src/engine/flexibility/staticDispatch.js';
+import {nominalFiberStress} from '../src/engine/props/nominalFiberStress.js';
+test('R03 E twelve straight span/common method closed-form comparisons',()=>{
+ let n=0;
+ for(const Lm of [4,6])for(const [caseName,rho] of [['OPERATING',1000],['HYDROTEST',1200],['EMPTY',0]]){
+  const input={...base,continuousSpansCsv:String(Lm),supportPositionsCsv:'0,'+Lm,gravityCase:caseName,sectionOverrides:[]},a=analyzeSpan(input),D=200,t=10,L=Lm*1000,E=200000,I=Math.PI*(D**4-(D-2*t)**4)/64,Z=2*I/D,q=9.81*Math.PI*(t*(D-t)*7850+(D-2*t)**2*rho/4)*1e-9;
+  const expected={R:q*L/2,M:q*L*L/8,deflection:5*q*L**4/(384*E*I),stress:q*L*L/(8*Z)};
+  near(a.result.totalForceN,q*L);near(Math.abs(a.result.maxMoment.momentNmm),expected.M);near(Math.abs(a.result.maxDisplacement.displacementMm),expected.deflection);near(Math.abs(a.stress.peakStress.stressMPa),expected.stress);
+  for(const method of ['physical-flexibility-cases','piping-load-cases']){
+   const geometry={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'FREE',meta:{sketcherSupport:{restraint:{x:true,y:true,z:true,rx:true}}}},{id:'B',x:L,y:0,z:0,restraint:'FREE',meta:{sketcherSupport:{restraint:{y:true,z:true}}}}],segments:[{id:'P',type:'PIPE',startNodeId:'A',endNodeId:'B',diameter:D,thickness:t,material:'Explicit',meta:{}}]};
+   const f=solveCommonStatic(geometry,{staticAnalysisMethod:method,modulusMPa:E,shearModulusMPa:80000,poisson:.25,densityKgM3:7850,fluidDensityKgM3:rho,insulationMm:0,thermalEnabled:false,accelerationMmS2:[0,0,-9810],pressureMPa:0,pressureAxialBasis:'ALREADY_IN_FRAME'});
+   near(f.results.nodeResults.A.reaction[2],expected.R);near(f.results.nodeResults.B.reaction[2],expected.R);
+   const m=(f.results.memberResults??f.results.elementResults).P;near(m.nominalMaxEquivalentStressMPa,expected.stress);n++;
+  }
+ }
+ assert.equal(n,12);assert.deepEqual(nominalFiberStress(-100,30,0),{topMPa:-70,bottomMPa:-130,absoluteMPa:130,vonMisesMPa:130});console.log('R03_E_SPAN_PARITY PASS '+n);
+});
+
+import {createSpanAnalysisCache} from '../pipetools/js/pipeSpan/analysisCache.js';
+test('R03 E actual span fresh/cached performance: 45 paired samples, no time threshold',()=>{
+ const rows=[],assets={pipeRows:[],componentRows:[]};
+ for(const spans of [10,50,100])for(const gravityCase of ['OPERATING','HYDROTEST','EMPTY']){
+  const input={...base,continuousSpansCsv:Array(spans).fill(2).join(','),supportPositionsCsv:Array.from({length:spans+1},(_,i)=>2*i).join(','),gravityCase,sectionOverrides:[]},cache=createSpanAnalysisCache(),warm=cache.get(input,assets).analysis;
+  assert.equal(warm.result.status,'CALCULATED');
+  for(let repeat=0;repeat<5;repeat++){
+   let start=performance.now();const fresh=analyzeSpan(input,assets);const freshMs=performance.now()-start;
+   start=performance.now();const hit=cache.get(input,assets).analysis;const cachedMs=performance.now()-start;
+   assert.strictEqual(hit,warm);near(fresh.result.totalForceN,hit.result.totalForceN);near(fresh.result.maxMoment.momentNmm,hit.result.maxMoment.momentNmm);
+   rows.push({spans,gravityCase,repeat,freshMs,cachedMs});
+  }
+  assert.equal(cache.stats().static,1);
+  cache.get({...input,customRow:{...input.customRow,thicknessMm:11}},assets);assert.equal(cache.stats().static,2);
+ }
+ assert.equal(rows.length,45);console.log('R03_E_SPAN_TIMINGS '+JSON.stringify(rows));
+});

@@ -1,3 +1,4 @@
+import {visibleModule} from './settings/analysisVisibility.js';
 import {engineeringViewScope,preserveEngineeringPanels} from './engineeringPanelState.js';
 import { COMPONENTS, DISABLED_MODULES } from './data.js';
 import { renderBundleInfo, renderBundleMain } from './bundle/bundleView.js';
@@ -28,7 +29,7 @@ const mountPipeSpecSvg = mountDxfSymbolSvg;
 
 export function renderTabs(state, onSelect) {
   const host = document.getElementById('module-tabs');
-  host.innerHTML = state.modules.map((name) => {
+  host.innerHTML = state.modules.filter(name=>visibleModule(name,state.settings)).map((name) => {
     const disabled = disabledModules.has(name);
     const active = !disabled && name === state.activeModule;
     const attrs = disabled ? 'disabled aria-disabled="true" title="Coming soon" tabindex="-1"' : '';

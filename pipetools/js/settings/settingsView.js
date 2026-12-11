@@ -50,6 +50,8 @@ function appearanceCard(settings) {
         <option value="true" ${settings.tableCompact ? 'selected' : ''}>Compact Rows</option>
         <option value="false" ${!settings.tableCompact ? 'selected' : ''}>Cozy Rows</option>
       </select></label>
+      <label>Show advanced 3D calculations<select data-setting-field="showAdvanced3d"><option value="false" ${!settings.showAdvanced3d?'selected':''}>Hidden</option><option value="true" ${settings.showAdvanced3d?'selected':''}>Visible</option></select></label>
+      <label>Default static method (new Bundle / Rack)<select data-setting-field="defaultStaticMethod"><option value="auto" ${settings.defaultStaticMethod==='auto'?'selected':''}>Auto — physical linear-static</option><option value="physical-flexibility-cases" ${settings.defaultStaticMethod==='physical-flexibility-cases'?'selected':''}>Physical force/flexibility</option><option value="piping-load-cases" ${settings.defaultStaticMethod==='piping-load-cases'?'selected':''}>Static FEA reference</option></select></label>
       <label>Default Table Columns<select data-setting-field="tableShowAllColumns">
         <option value="false" ${!settings.tableShowAllColumns ? 'selected' : ''}>Key Columns (6)</option>
         <option value="true" ${settings.tableShowAllColumns ? 'selected' : ''}>All Columns</option>
@@ -67,6 +69,8 @@ function bundleDefaultsCard(settings) {
         <option value="SI" ${settings.bundleUnits === 'SI' ? 'selected' : ''}>SI Metric (mm / m / MPa / N)</option>
         <option value="Imperial" ${settings.bundleUnits === 'Imperial' ? 'selected' : ''}>Imperial (in / ft / psi / lbs)</option>
       </select></label>
+      <label>Bundle clearance (mm)<input type="number" step="any" data-bundle-default="rackClearanceMm" value="${esc(b.rackClearanceMm)}"></label>
+      <label>Bundle fallback metal density (kg/m³)<input type="number" step="any" data-bundle-default="rackPipeDensityKgM3" value="${esc(b.rackPipeDensityKgM3)}"></label>
       <label>Friction Factor (μ)<input type="number" step="0.05" data-bundle-default="frictionFactor" value="${esc(b.frictionFactor)}"></label>
       <label>Design Factor<input type="number" step="0.05" data-bundle-default="designFactor" value="${esc(b.designFactor)}"></label>
       <label>Natural Freq Factor C<input type="number" step="0.05" data-bundle-default="freqFactorC" value="${esc(b.freqFactorC)}"></label>

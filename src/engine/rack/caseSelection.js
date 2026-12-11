@@ -1,10 +1,11 @@
+import {rackOwnerMethod} from '../project/analysisMethod.js';
 import {applyCatalogAuthority,isLiveCatalog} from '../project/catalogAuthority.js';
 import {rackPhysicalLineSettings} from './physicalRoute.js';
 import {GRAVITY_MM_S2} from '../units.js';
 import {mergeCaseInputs,applyStaticCasePolicy} from '../frame/caseExecution.js';
 const defined=o=>Object.fromEntries(Object.entries(o??{}).filter(([,v])=>v!=null&&v!==''));
 export function rackBaseSettings(global={},assets={}){
- return {accelerationMmS2:global.accelerationMmS2??[0,0,-GRAVITY_MM_S2],...defined(global.frameSettings),componentRows:assets.componentRows??global.frameSettings?.componentRows??assets.pipeRows??[]};
+ return {accelerationMmS2:global.accelerationMmS2??[0,0,-GRAVITY_MM_S2],...defined(global.frameSettings),...(rackOwnerMethod(global)!=null?{staticAnalysisMethod:rackOwnerMethod(global)}:{}),componentRows:assets.componentRows??global.frameSettings?.componentRows??assets.pipeRows??[]};
 }
 export function rackLineCaseSettings(base,c,lineId){
  const local=c?.lineOverrides?.[lineId]??{};

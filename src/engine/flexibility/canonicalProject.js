@@ -1,13 +1,16 @@
+import {buildClearanceBasis} from '../rack/clearanceBasis.js';
 // Canonical project adapter. No call to frame assembly or mesh generation.
 import {physicalMassCoverage,summarizeAssessments} from '../frame/resultMeaning.js';
 import {solveFlexibility} from './solveFlexibility.js';
+import {createPositiveCaseSession} from './sparsePositive.js';
+import {createCaseRecordOwner} from '../frame/caseRecordOwner.js';
 import {physicalPath,physicalSection} from './physicalMember.js';
 import {add,sub,scale,cross,finite} from './vector.js';
 import {resolveSourceMember,applyOwnedMemberMass} from '../project/resolvedSourceMember.js';
 import {massForSegment} from '../props/sectionProps.js';
 import {resolveMemberConstitutive} from '../project/resolvedMemberProperties.js';
 import {fittingContext,resolveFittingProperties} from '../project/resolvedFittingProperties.js';
-import {resolveMassInputs} from '../props/massInputBasis.js';
+import {resolveMassInputs,resolveRigidFluidMass} from '../props/massInputBasis.js';
 import {resolveOwnedMasses} from '../frame/componentMassOwnership.js';
 import {modelRestraint,DOF_KEYS} from '../frame/supportPresets.js';
 import {prepareFrameCase} from '../frame/frameCaseInputs.js';
@@ -19,6 +22,7 @@ import {pressureActionOwnership} from '../frame/pressureActionOwnership.js';
 import {reactionSchedule,equipmentSchedule} from '../frame/staticResults.js';
 import {physicalExtrema} from './physicalExtrema.js';
 import {physicalCaseAssessments} from './physicalCodeAssessment.js';
+import {caseStateScreens} from '../frame/caseStateScreens.js';
 import {physicalRange} from './physicalRange.js';
 import {compileJoint} from './junctionCompliance.js';
 import {recoverJunctionState} from '../frame/junctionMechanics.js';
@@ -44,7 +48,9 @@ function nodeInput(n,settings,g,thrust,terms,warn){
  const loads=applyNodeLoadTerms(normalizeMomentKeys(settings.includeNodeLoads===false?{}:m.loads,o.loads),n.id,terms);
  const movement=settings.includeMovements===false?{}:{...m.movement,...o.movement},springs={...m.springs,...o.springs},supports={};
  for(const k of DOF_KEYS){const stiffness=springs[k],fixed=(o.restraint?.[k]??base[k])===true||movement[k]!=null;
-  if(fixed)supports[k]={value:(movement[k]??0)*mf};else if(stiffness!=null&&stiffness!==0)supports[k]={value:0,stiffness};
+  const rackValue=settings.rackCompatibilityMovements?.[n.id]?.[k];
+  if(rackValue!==undefined){if(!fixed||!Number.isFinite(rackValue)||stiffness)throw Error(n.id+': invalid rack compatibility boundary '+k);supports[k]={value:rackValue};}
+  else if(fixed)supports[k]={value:(movement[k]??0)*mf};else if(stiffness!=null&&stiffness!==0)supports[k]={value:0,stiffness};
  }
  const mass=o.massKg??m.massKg??0;if(!Number.isFinite(mass)||mass<0)throw Error(n.id+': invalid nodal mass');
  let load=DOF_KEYS.map((k,i)=>mf*(loads[k]??0)+(i<3?g[i]*mass/1000+(thrust.loads.get(n.id)?.[i]??0):(thrust.moments.get(n.id)?.[i-3]??0)));
@@ -59,7 +65,7 @@ export function compileCanonicalFlexibility(geometry,settings={}){
  const mf=settings.caseMechanicalFactor??(settings.loadCase==='THERMAL_ONLY'?0:1);
  settings={...settings,caseMechanicalFactor:mf,caseThermalFactor:settings.caseThermalFactor??(settings.loadCase==='MECHANICAL_ONLY'?0:1)};
  const rawG=settings.accelerationMmS2??[0,0,-9806.65];
- if(!finite(rawG,3)||!Number.isFinite(mf))throw Error('Invalid load factor or acceleration');
+ if(!finite(rawG,3)||!Number.isFinite(mf)||!Number.isFinite(settings.caseThermalFactor))throw Error('Invalid load factor or acceleration');
  if(settings.accelerationMmS2==null)warnings.push('Gravity convention [0,0,-9806.65] mm/s²; editable in Properties/Loads.');
  const g=scale(rawG,mf),original=source.geometry,sourceNodes=new Map(original.nodes.map(n=>[n.id,n]));
  const segments=original.segments.map(s=>{const r=resolveSourceMember(s,settings,sourceNodes);r.warnings.forEach(v=>warn(s.id,v));return r.member;}),model={...original,segments};
@@ -78,12 +84,12 @@ export function compileCanonicalFlexibility(geometry,settings={}){
   let mass,mech=null,fitting=null;
   if(rigid){
    const input=resolveMassInputs(m,settings),dry=m.massKg??(present(m.massKgPerM)?m.massKgPerM*L/1000:null);
-   const fluid=m.fluidMassKg??(present(m.fluidVolumeMm3)&&input.fluid.value!==null?m.fluidVolumeMm3*1e-9*input.fluid.value:null);
+   const fluidState=resolveRigidFluidMass(m,input,settings),fluid=fluidState.kg;
    if(dry===null)warn(s.id,'Rigid dry mass unavailable; known loads only.');
-   if(fluid===null&&input.fluid.value!==0)warn(s.id,'Rigid fluid mass unavailable; known loads only.');
+   if(fluid===null)warn(s.id,'Rigid fluid mass unavailable ('+fluidState.basis+'); known loads only.');
    if(input.thickness.value!==0)warn(s.id,'Rigid insulation mass unavailable unless separately represented.');
    const total=(dry??0)+(fluid??0);if(!Number.isFinite(total)||total<0)throw Error(s.id+': invalid rigid mass');
-   mass={steelKg:dry,fluidKg:fluid??(input.fluid.value===0?0:null),insKg:input.thickness.value===0?0:null,totalKg:total};
+   mass={steelKg:dry,fluidKg:fluid,fluidBasis:fluidState.basis,insKg:input.thickness.value===0?0:null,totalKg:total};
    const f=center?.fraction??settings.rigidMassCenterFraction??.5,offset=center?.offset??[0,0,0];
    if(!center)warn(s.id,'Rigid COG fraction '+f+' is a configurable screening assumption.');
    const force=scale(g,total/1000);p.pointLoads=[{stationMm:L*f,forceN:force,momentNmm:cross(offset,force)}];
@@ -111,11 +117,11 @@ export function compileCanonicalFlexibility(geometry,settings={}){
  for(const j of original.junctions??[]){const a=sourceNodes.get(j.startNodeId),b=sourceNodes.get(j.endNodeId);if(!j.id||!a||!b||a.id===b.id)throw Error('Invalid junction identity or endpoint');const joint=compileJoint(j,xyz(a),xyz(b),settings.flexibilityOptions?.relativeTolerance);const id='@junction:'+j.id;if(members.some(m=>m.id===id)||junctions.some(x=>x.id===j.id))throw Error('Duplicate junction '+j.id);members.push({id,a:a.id,b:b.id,junction:joint});junctions.push(j);if(!j.source)warnings.push(j.id+': supplied junction stiffness has no source reference.');}
  if(settings.constraints?.length)warnings.push('Explicit general constraint mechanics not represented by physical force method.');
  if(settings.wind||segments.some(s=>s.meta?.wind))warnings.push('Wind load not compiled by this method; apply explicit nodal loads.');
- return {project:{units:'N-mm-MPa',nodes,members},records,junctions,sourceSegments:segments,warnings:unique(warnings),pressureActions:thrust.records,thermalLoadBasis,missingThermalMembers};
+ return {project:{units:'N-mm-MPa',nodes,members},records,junctions,sourceSegments:segments,warnings:unique(warnings),pressureActions:thrust.records,thermalLoadBasis,missingThermalMembers,appliedAccelerationMmS2:g,caseMechanicalFactor:mf,caseThermalFactor:settings.caseThermalFactor};
 }
-export function solveCanonicalFlexibility(geometry,settings={}){
+export function solveCanonicalFlexibility(geometry,settings={},caseSession){
  try{
-  const compiled=compileCanonicalFlexibility(geometry,settings),out=solveFlexibility(compiled.project,settings.flexibilityOptions);
+  const compiled=compileCanonicalFlexibility(geometry,settings),out=solveFlexibility(compiled.project,{...settings.flexibilityOptions,factorCacheSize:settings.flexibilityOptions?.factorCacheSize??settings.factorCacheSize},caseSession);
   const warnings=unique([...compiled.warnings,...out.warnings]);
   if(!out.results)return {...out,warnings,results:{inputRecords:compiled.records,physicalProject:compiled.project}};
   for(const m of compiled.project.members){const result=out.results.memberResults[m.id],record=compiled.records[m.id];if(!result||!record)continue;
@@ -133,12 +139,12 @@ export function solveCanonicalFlexibility(geometry,settings={}){
   for(const n of compiled.project.nodes){const result=out.results.nodeResults[n.id];result.fixed=Object.entries(n.supports).filter(([,s])=>s.stiffness==null).map(([k])=>k);result.springs=DOF_KEYS.map(k=>n.supports[k]?.stiffness??0);result.auxiliarySupport=n.auxiliarySupport??null;}
   const totalMassKg=Object.values(compiled.records).reduce((a,m)=>a+m.mass.totalKg,0)+compiled.project.nodes.reduce((a,n)=>a+n.totalMassKg,0);
   const massCoverage=physicalMassCoverage(compiled.records,totalMassKg);
-  return {...out,status:warnings.length?'PARTIAL':out.status,warnings,results:{...out.results,junctionResults,localComponentEnds:localComponentEnds.records,inputRecords:compiled.records,physicalProject:compiled.project,pressureActions:compiled.pressureActions,thermalLoadBasis:compiled.thermalLoadBasis,missingThermalMembers:compiled.missingThermalMembers,totalMassKg,massCoverage}};
+  return {...out,status:warnings.length?'PARTIAL':out.status,warnings,results:{...out.results,junctionResults,localComponentEnds:localComponentEnds.records,inputRecords:compiled.records,physicalProject:compiled.project,clearanceBasis:buildClearanceBasis(compiled.sourceSegments,settings),pressureActions:compiled.pressureActions,thermalLoadBasis:compiled.thermalLoadBasis,missingThermalMembers:compiled.missingThermalMembers,totalMassKg,massCoverage,appliedAccelerationMmS2:compiled.appliedAccelerationMmS2,caseMechanicalFactor:compiled.caseMechanicalFactor,caseThermalFactor:compiled.caseThermalFactor}};
  }catch(e){return {methodId:'PHYSICAL_FORCE_FLEXIBILITY_3D',status:'UNDEFINED',warnings:[e.message],results:{}};}
 }
 export function solveFlexibilityCases({geometry,baseSettings={},cases=[],ranges=[]}={}){
- const definitions=cases.length?cases:[{id:'BASE',settings:baseSettings,settingsBasis:'RESOLVED'}],results=Object.create(null),warnings=[];
- for(const c of definitions){if(!c.id||Object.hasOwn(results,c.id)){warnings.push('Missing or duplicate case ID.');continue;}const effectiveSettings=settingsFor(baseSettings,c),frame=solveCanonicalFlexibility(geometry,effectiveSettings);let members={};try{members=physicalCaseAssessments(frame,geometry.segments??[],effectiveSettings,c);}catch(e){frame.warnings.push('Optional code assessment: '+e.message);frame.status=frame.results?.nodeResults?'PARTIAL':frame.status;}if(frame.results)frame.results.codeAssessments=members;results[c.id]={id:c.id,category:c.category??'OPERATING',status:Object.values(members).some(m=>m.status==='FAILED')?'FAILED':Object.values(members).some(m=>m.status==='PARTIAL')?'PARTIAL':frame.status,effectiveSettings,frame,members,warnings:frame.warnings};}
+ const definitions=cases.length?cases:[{id:'BASE',settings:baseSettings,settingsBasis:'RESOLVED'}],results=Object.create(null),warnings=[],caseSession=createPositiveCaseSession(),recordOwner=createCaseRecordOwner();let priorRecord=null;
+ for(const c of definitions){if(!c.id||Object.hasOwn(results,c.id)){warnings.push('Missing or duplicate case ID.');continue;}const effectiveSettings=settingsFor(baseSettings,c),frame=solveCanonicalFlexibility(geometry,effectiveSettings,caseSession);let members={},assessmentError=null;try{members=physicalCaseAssessments(frame,geometry.segments??[],effectiveSettings,c);}catch(e){assessmentError='Optional member assessment: '+e.message;frame.warnings.push(assessmentError);}if(frame.results)frame.results.codeAssessments=members;results[c.id]={id:c.id,category:c.category??'OPERATING',status:Object.values(members).some(m=>m.status==='FAILED')?'FAILED':assessmentError||Object.values(members).some(m=>m.status==='PARTIAL')?'PARTIAL':frame.status,effectiveSettings,frame,members,stateScreens:caseStateScreens(frame,geometry,c),warnings:frame.warnings};if(definitions.length>1&&effectiveSettings.caseResultSharing!==false&&frame.results){recordOwner.compactCase(results[c.id],priorRecord);priorRecord=results[c.id];}else priorRecord=null;}
  const rangeResults=Object.fromEntries(ranges.filter(c=>c?.id).map(c=>[c.id,physicalRange(c,results,geometry.segments??[],baseSettings)]));
  const byCase=Object.fromEntries(Object.entries(results).map(([id,c])=>[id,c.frame]));
  const assessment=summarizeAssessments(results,rangeResults);

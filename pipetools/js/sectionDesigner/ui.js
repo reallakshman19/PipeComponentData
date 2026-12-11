@@ -1,3 +1,8 @@
+import {renderDesignNavigation,bindDesignNavigation} from '../common/designNavigation.js';
+import {basicSectionLayout,basicSectionLoops} from '../common/basicCalculationCache.js';
+import {rackOwnerMethod} from '../../../src/engine/project/analysisMethod.js';
+import {staticMethodOptions} from '../common/analysisMethodView.js';
+import {advancedVisible,visibleSectionTab} from '../settings/analysisVisibility.js';
 import {switchRouteSource} from '../network3d/geometryEditor.js';
 import {runWorkspace,rackJobInput,releaseWorkspace,executionControls,bindExecutionControls} from '../common/workspaceExecution.js';
 import {renderRackCaseInputs} from './rackCaseInputs.js';
@@ -49,6 +54,7 @@ export function renderSectionDesignerStrip(host, state, actions) {
           <option value="FRAME_GEOMETRY" ${sd.globalSettings.methodology === 'FRAME_GEOMETRY' ? 'selected' : ''}>Frame Geometry (nominal)</option>
         </select>
       </label>
+      <label class="sd-inline-lbl">Static solver<select class="seg-select" data-sd-global="staticAnalysisMethod" data-type="string">${staticMethodOptions(rackOwnerMethod(sd.globalSettings))}</select></label>
       <label class="sd-inline-lbl">Anchor (${esc(lenU)})<input type="number" class="sd-strip-num" data-sd-global="anchorDistanceFt" data-type="unit-length" value="${esc(displayNumber(unit, 'length', sd.globalSettings.anchorDistanceFt, 1))}" /></label>
       ${sd.globalSettings.methodology==='FRAME_GEOMETRY'? `<label class="sd-inline-lbl">Max depth (${esc(lenU)})<input type="number" min="0.1" data-sd-global="maxLoopHeightFt" data-type="unit-length" value="${esc(displayNumber(unit,'length',sd.globalSettings.maxLoopHeightFt??sd.globalSettings.anchorDistanceFt,1))}" /></label>`:''}
       <label class="sd-inline-lbl">Step (${esc(lenU)})<input type="number" step="0.1" class="sd-strip-num" data-sd-global="defaultSpacingFt" data-type="unit-length" value="${esc(displayNumber(unit, 'length', sd.globalSettings.defaultSpacingFt, 2))}" /></label>
@@ -81,10 +87,10 @@ export function renderSectionDesignerMain(state, actions) {
     return;
   }
   const dbOptions = rackCatalogAssets(state,actions.rerender);
-  let layoutResult = null;
+  let layoutResult = null,layoutCalc=null;
   let layoutError = null;
   try {
-    layoutResult = solveRackLayout(sd.lines, sd.globalSettings, sd.structuralSettings, dbOptions);
+    layoutCalc=basicSectionLayout(state,sd,dbOptions);layoutResult=layoutCalc.result;
   } catch (err) {
     layoutError = err?.message || 'Invalid rack spacing configuration.';
   }
@@ -99,9 +105,10 @@ export function renderSectionDesignerMain(state, actions) {
   if (countEl) countEl.textContent = `${sd.lines.length} lines`;
   if (!target) return;
   const validTabs = new Set(['section', 'loopPlan', 'structural3d','sharedProject']);
-  const centerTab = validTabs.has(sd.ui?.centerTab) ? sd.ui.centerTab : 'section';
-  const effectiveLoops = sd.loopResults ?? safeLoopResults(sd, dbOptions);
-  const viewState = effectiveLoops && !sd.loopResults ? { ...sd, loopResults: effectiveLoops } : sd;
+  const showAdvanced=advancedVisible(state.settings);
+  const centerTab = validTabs.has(sd.ui?.centerTab)&&visibleSectionTab(sd.ui.centerTab,state.settings) ? sd.ui.centerTab : 'section';
+  const loopCalc=safeLoopCalculation(state,sd,dbOptions),effectiveLoops=loopCalc?.result??null;
+  const viewState={...sd,loopResults:effectiveLoops};
   const review=centerTab==='sharedProject'?sharedProjectReview(state,actions,'RACK_SHARED_PROJECT'):null;
   if(centerTab!=='structural3d')releaseWorkspace(state,'rack');
   const structRun=centerTab==='structural3d'?runWorkspace(state,'rack',rackJobInput(sd,dbOptions),sd.globalSettings,actions.rerender):null,structRes=structRun?.result??null;
@@ -120,7 +127,7 @@ export function renderSectionDesignerMain(state, actions) {
     : '';
   const selectedFact = selectedLineFactBar(sd.selectedLineId, layoutResult);
   const actualLine=sd.lines.find(l=>l.id===sd.selectedLineId&&l.physicalRoute);
-  const actualBanner=actualLine?'<div class="sd-alert-banner"><strong>Actual physical route: '+esc(actualLine.id)+'</strong> · '+esc(actualLine.physicalRoute.geometry?.nodes?.length??0)+' nodes / '+esc(actualLine.physicalRoute.geometry?.segments?.length??0)+' members. Structural and linked analysis use captured global route and BASE state; section/loop layout remains schematic. <button type="button" data-sd-edit-physical>Edit actual route / engineering inputs</button> <button type="button" data-sd-clear-physical>Return to schematic route</button></div>':'';
+  const actualBanner=actualLine?'<div class="sd-alert-banner"><strong>Actual physical route: '+esc(actualLine.id)+'</strong> · '+esc(actualLine.physicalRoute.geometry?.nodes?.length??0)+' nodes / '+esc(actualLine.physicalRoute.geometry?.segments?.length??0)+' members. Structural and linked analysis use captured global route and BASE state; section/loop layout remains schematic. '+(showAdvanced?'<button type="button" data-sd-edit-physical>Edit actual route / engineering inputs</button>':'<span>Advanced route editor hidden in Settings.</span>')+' <button type="button" data-sd-clear-physical>Return to schematic route</button></div>':'';
   const subBar = centerTab === 'loopPlan'
     ? renderLoopPlanBar(sd, effectiveLoops, layoutResult)
     : centerTab === 'structural3d'
@@ -133,21 +140,22 @@ export function renderSectionDesignerMain(state, actions) {
     ? `<button type="button" class="detail-icon-btn ${measureActive ? 'primary-tool' : ''}" data-sd-action="toggle-measure">${measureActive ? 'Exit Measure' : 'Measure'}</button>`
     : '';
 
-  target.innerHTML = `<div class="sd-workbench" data-measure-mode-active="${measureActive || ''}">
+  target.innerHTML = `<div class="sd-workbench" data-measure-mode-active="${measureActive || ''}" data-section-layout-solves="${layoutCalc?.solves??''}" data-section-loop-solves="${loopCalc?.solves??''}">
     ${renderLeftDock(sd, dbOptions.pipeRows)}
     <div class="sd-center-pane">
       <div class="sd-toolbar">
         <div class="sd-center-tabs" role="tablist" aria-label="Rack canvas views">
           <button type="button" role="tab" aria-selected="${centerTab === 'section'}" class="sd-center-tab ${centerTab === 'section' ? 'active' : ''}" data-sd-center-tab="section">Section View (Y-Z Plane)</button>
           <button type="button" role="tab" aria-selected="${centerTab === 'loopPlan'}" class="sd-center-tab ${centerTab === 'loopPlan' ? 'active' : ''}" data-sd-center-tab="loopPlan">Loop (Plan View)</button>
-          <button type="button" role="tab" aria-selected="${centerTab === 'structural3d'}" class="sd-center-tab ${centerTab === 'structural3d' ? 'active' : ''}" data-sd-center-tab="structural3d">Rack analysis (legacy view)</button><button type="button" class="sd-center-tab" data-sd-open-network>Open 3D Stress &amp; Network</button>
-          <button type="button" role="tab" aria-selected="${centerTab==='sharedProject'}" class="sd-center-tab ${centerTab==='sharedProject'?'active':''}" data-sd-center-tab="sharedProject">Shared Project</button>
+          ${showAdvanced?`<button type="button" role="tab" aria-selected="${centerTab === 'structural3d'}" class="sd-center-tab ${centerTab === 'structural3d' ? 'active' : ''}" data-sd-center-tab="structural3d">Rack analysis (legacy view)</button><button type="button" class="sd-center-tab" data-sd-open-network>Open 3D Stress &amp; Network</button>
+          <button type="button" role="tab" aria-selected="${centerTab==='sharedProject'}" class="sd-center-tab ${centerTab==='sharedProject'?'active':''}" data-sd-center-tab="sharedProject">Shared Project</button>`:''}
         </div>
         <span class="chip">${esc(diagStatus)}</span>
         ${selectedFact}
         <div class="sd-toolbar-tools">${measureBtn}${zoomBtns}</div>
       </div>
       ${subBar}
+      <details class="sd-struct-card"><summary>Design workflow — source line / case</summary>${renderDesignNavigation(state,sd.selectedLineId,'BASE')}</details>
       ${diagBanner}${actualBanner}
       <div id="sd-canvas-stage" class="sd-canvas-stage ${measureActive ? 'measure-cursor' : ''}">${canvasSvg}</div>
       ${renderBottomSplit(viewState, layoutResult)}
@@ -158,6 +166,7 @@ export function renderSectionDesignerMain(state, actions) {
   const workbench = target.querySelector?.('.sd-workbench');
   if (workbench) {
     bindDockEvents(workbench, sd, dbOptions, actions, layoutResult);
+    bindDesignNavigation(workbench,state,actions);
     workbench.querySelector('[data-sd-open-network]')?.addEventListener('click',()=>{actions.updateNetwork3d(switchRouteSource(state.network3d??{},'sectionLine',{rackInputMode:'linked',sourceRackCaseId:'BASE',displayCaseId:'BASE',solverId:'inherit-rack-static',flexibilityTab:'Results'}));actions.setModule?.('3D Stress & Network');});
     workbench.querySelector('[data-sd-edit-physical]')?.addEventListener('click',()=>{actions.updateNetwork3d({sourceMode:'sectionLine',rackInputMode:'physical',sourceRackCaseId:'BASE',displayCaseId:'BASE'});actions.setModule?.('3D Stress & Network');});
     workbench.querySelector('[data-sd-clear-physical]')?.addEventListener('click',()=>actions.updateSectionDesigner({type:'UPDATE_LINE',id:sd.selectedLineId,key:'physicalRoute',value:null}));
@@ -177,7 +186,7 @@ export function renderSectionDesignerMain(state, actions) {
 function selectedLineFactBar(selectedId, layoutResult) {
   const item = (layoutResult?.layout || []).find((l) => l.id === selectedId && !l.isFutureSlot);
   if (!item) return '';
-  return `<span class="sd-fact-chip">${esc(item.id)}: OD ${Math.round(numeric(item.odMm, 0))}mm · Flg ${item.flangeOdMmResolved != null ? `${Math.round(item.flangeOdMmResolved)}mm` : 'Missing'} · X=${Math.round(item.x_mm)}mm (${esc(item.pipeDataSource)})</span>`;
+  return `<span class="sd-fact-chip">${esc(item.id)}: OD ${Math.round(numeric(item.odMm, 0))}mm · Flg ${item.flangeOdMmResolved != null ? `${Math.round(item.flangeOdMmResolved)}mm` : 'Missing'} (${esc(item.flangeDataSource??'unknown')}) · X=${Math.round(item.x_mm)}mm (${esc(item.pipeDataSource)})</span>`;
 }
 
 function bindStripEvents(host, state, actions) {
@@ -199,13 +208,13 @@ function bindStripEvents(host, state, actions) {
   host.querySelector('[data-sd-action="run-loops"]')?.addEventListener('click', () => dispatch({ type: 'RUN_LOOP_NESTING' }));
   host.querySelector('[data-sd-action="clear-pos-all"]')?.addEventListener('click', () => dispatch({ type: 'CLEAR_MANUAL_POSITIONS' }));
   host.querySelector('[data-sd-action="export-json"]')?.addEventListener('click', () => {
-    const layout = safeLayout(sd, dbOptions);
-    const expState = sd.loopResults ? sd : { ...sd, loopResults: safeLoopResults(sd, dbOptions) };
+    const layout = safeLayout(state,sd,dbOptions);
+    const expState = {...sd,loopResults:safeLoopCalculation(state,sd,dbOptions)?.result??null};
     triggerFileDownload('pipe-rack-section.json', JSON.stringify(buildRackJsonSnapshot(expState, layout), null, 2), 'application/json');
   });
   host.querySelector('[data-sd-action="export-md"]')?.addEventListener('click', () => {
-    const layout = safeLayout(sd, dbOptions);
-    const expState = sd.loopResults ? sd : { ...sd, loopResults: safeLoopResults(sd, dbOptions) };
+    const layout = safeLayout(state,sd,dbOptions);
+    const expState = {...sd,loopResults:safeLoopCalculation(state,sd,dbOptions)?.result??null};
     triggerFileDownload('pipe-rack-report.md', buildRackMarkdownReport(expState, layout), 'text/markdown');
   });
   host.querySelector('[data-sd-action="export-svg"]')?.addEventListener('click', () => {
@@ -250,18 +259,13 @@ function bindDockEvents(root, sd, dbOptions, actions) {
     if (type === 'bool') value = el.checked;
     else if (type === 'number') value = Number(el.value);
     else if (type === 'nullable-number') value = el.value === '' ? null : Number(el.value);
-    else if (type === 'unit-temp') value = toEngineUnit(unit, 'temp', el.value);
+    else if (type === 'unit-temp') value = el.value===''?null:toEngineUnit(unit, 'temp', el.value);
     dispatch({ type: 'UPDATE_LINE', id, key, value });
   }));
 }
 
-function safeLayout(sd, dbOptions = {}) {
-  try { return solveRackLayout(sd.lines, sd.globalSettings, sd.structuralSettings, dbOptions); } catch { return null; }
-}
-
-function safeLoopResults(sd, dbOptions = {}) {
-  try { return computeSectionLoopResults(sd, dbOptions); } catch { return null; }
-}
+function safeLayout(owner,sd,dbOptions={}){try{return basicSectionLayout(owner,sd,dbOptions).result;}catch{return null;}}
+function safeLoopCalculation(owner,sd,dbOptions={}){try{return basicSectionLoops(owner,sd,dbOptions);}catch{return null;}}
 
 export async function ensureSectionCatalogLoaded(state, dataRoot, onLoaded) {
   if (state.sectionCatalogLoaded) return;
@@ -276,9 +280,10 @@ export async function ensureSectionCatalogLoaded(state, dataRoot, onLoaded) {
 }
 
 export function applySectionDesignerAction(state, action) {
+  if(action?.type==='LOAD_PRESET')action={...action,staticAnalysisMethod:state.settings?.defaultStaticMethod};
   if (action?.type === 'RUN_LOOP_NESTING') {
     const dbOptions = { pipeRows: state.pipeCatalogRows, flangeRows: state.flangeCatalogRows };
-    const results = computeSectionLoopResults(state.sectionDesigner, dbOptions);
+    const results = basicSectionLoops(state,state.sectionDesigner,dbOptions).result;
     return reduceSectionDesignerState(state.sectionDesigner, { type: 'SET_LOOP_RESULTS', results });
   }
   return reduceSectionDesignerState(state.sectionDesigner, action);

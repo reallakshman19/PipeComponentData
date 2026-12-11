@@ -7,14 +7,24 @@ export class LoopCanvas extends SPL2Canvas {
         this.dims = { s: 325, g: 80, h: 25, w: 15 };
     }
 
-    updateDims(s, g, h, w, specs = null) {
+    updateDims(s, g, h, w, specs = null, route = null) {
         this.dims = { s, g, h, w };
         this.specs = specs;
+        this.route = route;
         this.render();
     }
 
+    drawPhysicalScene(){
+        const {s,h,w}=this.dims,route=this.route,scale=Math.min((this.canvas.width-140)/s,(this.canvas.height-150)/Math.max(h,1),20);
+        const ox=(this.canvas.width-s*scale)/2,oy=(this.canvas.height+h*scale)/2+15,xy=p=>[ox+p[0]*scale,oy-p[1]*scale],nodes=new Map(route.nodes.map(n=>[n.id,n]));
+        for(const seg of route.segments){const a=nodes.get(seg.startNode).pos,b=nodes.get(seg.endNode).pos,arc=seg.meta?.arc;if(!arc){this.drawLine(...xy(a),...xy(b),this.colors.pipe,3);continue;}const c=arc.centerMm.map(v=>v/304.8),v=[a[0]-c[0],a[1]-c[1]];let prev=a;for(let i=1;i<=16;i++){const t=arc.sweepRad*i/16,next=[c[0]+v[0]*Math.cos(t)-v[1]*Math.sin(t),c[1]+v[0]*Math.sin(t)+v[1]*Math.cos(t),0];this.drawLine(...xy(prev),...xy(next),this.colors.pipe,3);prev=next;}}
+        for(const n of route.nodes){const [x,y]=xy(n.pos);if(n.type==='anchor')this.drawCircle(x,y,7,'#ff0000',true);if(Object.hasOwn(route.nodeOverrides,n.id)){this.ctx.fillStyle='#00aa77';this.ctx.fillRect(x-5,y-5,10,10);this.drawText(n.id,x,y-15);}}
+        const [x0,y0]=xy([0,0]),[x1]=xy([s,0]),[xl,yt]=xy([route.leftRunFt,h]),[xr]=xy([route.shape==='U'?route.leftRunFt+w:s,h]);
+        this.drawDim(x0,y0+30,x1,y0+30,'S: '+s.toFixed(2)+' ft',null,0);if(h>0){if(route.shape==='U')this.drawDim(xl,yt-25,xr,yt-25,'W: '+w.toFixed(2)+' ft','loop_inp_w',0);this.drawDim(xr+25,y0,xr+25,yt,'H: '+h.toFixed(2)+' ft','loop_inp_h',0);}this.drawText('Physical '+route.shape+' centerline • X/Y plan',this.canvas.width/2,25);this.drawAxes('2D',50,this.canvas.height-30);
+    }
     drawScene() {
         if (!this.dims) return;
+        if(this.route)return this.drawPhysicalScene();
         const cx = this.canvas.width / 2;
         const cy = this.canvas.height / 2 + 50; // offset down
 

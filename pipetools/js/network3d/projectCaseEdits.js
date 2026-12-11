@@ -17,6 +17,7 @@ export function projectBoundaryMap(n3,caseId){
 }
 export function patchProjectBoundary(n3,caseId,nodeId,group,key,value){
  const spec=n3.projectCaseSpec;if(!spec)return null;
+ if(caseId!==ALL_CASES&&spec.cases.filter(c=>c.id===caseId).length!==1)return {projectMessage:'Captured case '+caseId+' unavailable; existing input definitions retained.'};
  const change=map=>{const node={...canonicalMap(map)[nodeId]},fields={...node[group]};if(key===null)node[group]=value;else{if(value==null||value==='')delete fields[key];else fields[key]=value;node[group]=fields;}return {...map,[nodeId]:node};};
  if(caseId===ALL_CASES){
   const map=change(n3.frameSettings?.nodeOverrides),cases=spec.cases.map(c=>({...c,settings:{...c.settings,nodeOverrides:change(c.settings?.nodeOverrides)}}));

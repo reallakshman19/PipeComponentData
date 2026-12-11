@@ -1,3 +1,4 @@
+import {rackLineMethod} from '../project/analysisMethod.js';
 import { sizeLoopGeometry } from './loopGeometry.js';
 import { worstStatus } from '../../validation/qualificationRouter.js';
 import { readFinite } from '../../validation/preSolveChecks.js';
@@ -133,9 +134,9 @@ export function solvePipeRackKernel(lines = [], globalSettings = {}, methodology
     let W_ft = invalidOv ? defaultW : rawW;
     let H_ft = invalidOv ? defaultH : rawH;
     const useFrame = methodology === 'FRAME_GEOMETRY';
-    const physical = useFrame && line.status === 'PASSED' ? sizeLoopGeometry({anchorFt:anchorDistanceFt,widthFt:W_ft,odIn:line.props.OD,wallIn:line.props.wallIn,modulusPsi:line.props.E,expansionInPer100ft:line.props.expansionInPer100ft,allowablePsi:readFinite(line.allowableStressPsi??globalSettings.allowableStressPsi??20000),corrosionIn:num(line.corrosionMm)/25.4,millTolerance:num(line.millTolerance)},{heightFt:hasH&&!invalidOv?rawH:undefined,maxHeightFt:globalSettings.maxLoopHeightFt??anchorDistanceFt}) : null;
+    const physical = useFrame && line.status === 'PASSED' ? sizeLoopGeometry({anchorFt:anchorDistanceFt,widthFt:W_ft,odIn:line.props.OD,wallIn:line.props.wallIn,modulusPsi:line.props.E,expansionInPer100ft:line.props.expansionInPer100ft,allowablePsi:readFinite(line.allowableStressPsi??globalSettings.allowableStressPsi??20000),corrosionIn:num(line.corrosionMm)/25.4,millTolerance:num(line.millTolerance),staticAnalysisMethod:rackLineMethod(globalSettings,line),installTempF:line.tInstall??globalSettings.tInstall,operateTempF:line.tOperate,leftRunFt:ov.leftRunFt,elbowRadiusFt:ov.elbowRadiusFt,guideLeftFt:ov.guideLeftFt,guideRightFt:ov.guideRightFt,bendFactorMethod:ov.bendFactorMethod,endRestraint:ov.endRestraint},{heightFt:hasH&&!invalidOv?rawH:undefined,maxHeightFt:globalSettings.maxLoopHeightFt??anchorDistanceFt}) : null;
     if(physical?.heightFt!=null)H_ft=physical.heightFt;
-    if(physical)diagnostics.push({severity:'WARNING',code:'RACK_FRAME_SCREENING',lineId:line.id,message:`Line ${line.id}: nominal frame stress ${physical.stressPsi==null?'unavailable':physical.stressPsi.toFixed(1)+' psi'}, ${physical.sizingMode??physical.status}; elbow/contact details not modeled.`});
+    if(physical)diagnostics.push({severity:'WARNING',code:'RACK_FRAME_SCREENING',lineId:line.id,message:`Line ${line.id}: screening stress ${physical.stressPsi==null?'unavailable':physical.stressPsi.toFixed(1)+' psi'}, ${physical.sizingMode??physical.status}; ${physical.stressBasis??'basis unavailable'}; linear restraints only.`});
     if(!useFrame&&H_ft===0&&Math.abs(line.deltaIn??0)>0)diagnostics.push({severity:'WARNING',code:'RACK_ZERO_DEPTH_SCREENING',lineId:line.id,message:`Line ${line.id}: zero-depth straight run is not a flexible U-loop; check Frame Geometry method.`});
     const effectiveLengthFt = H_ft===null?null:2*H_ft+W_ft;
     const isUnderRequired = !invalidOv && (useFrame ? physical?.ratio>1 : Number.isFinite(effectiveLengthFt)&&Number.isFinite(L_req_ft)&&effectiveLengthFt+1e-4<L_req_ft);

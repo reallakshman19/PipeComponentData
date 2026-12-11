@@ -1,3 +1,4 @@
+import {rackDecision,renderDesignDecision} from '../common/designDecision.js';
 import {renderRackScene,bindRackScene} from '../common/rackScene.js';
 import {bindRackOwnerInputs} from '../common/rackOwnerControls.js';
 import {rackExportData} from '../common/rackResultsView.js';
@@ -41,7 +42,7 @@ export function renderStructural3dStage(sd, structRes) {
 
   return `<div class="sd-struct-split">
     <div class="sd-struct-canvas">${svg}</div>
-    <div class="sd-struct-tables">${renderRackCaseInputs(sd)}${renderEngineeringOutput(selectedEngineering(sd,structRes).output)}
+    <div class="sd-struct-tables">${renderDesignDecision(rackDecision(structRes),{rack:true})}${renderRackCaseInputs(sd)}${renderEngineeringOutput(selectedEngineering(sd,structRes).output)}
       <div class="sd-struct-card"><h5>Pipe-on-rack loads (moments about each bent centreline)</h5><button type="button" data-rack-download-schedule>Export signed load schedule CSV</button><table class="sd-table"><thead><tr><th>Group</th><th>Sta(mm)</th><th>El(mm)</th><th>Fx / Fy / Fz (N)</th><th>Mx / My / Mz (N·m)</th></tr></thead><tbody>${supRows}</tbody></table></div>
       ${caseRows?`<div class="sd-struct-card"><h5>Rack load cases</h5><table class="sd-table"><thead><tr><th>Case</th><th>Line</th><th>Status</th><th>Mass kg</th><th>Nominal MPa</th><th>First Hz</th></tr></thead><tbody>${caseRows}</tbody></table></div><div class="sd-struct-card"><h5>Component-wise governing support loads (case)</h5><table class="sd-table"><thead><tr><th>Group</th><th>Fx/Fy/Fz N</th><th>Mx/My/Mz Nm</th></tr></thead><tbody>${envelopeRows}</tbody></table></div>`:''}
       ${signedRows?`<details class="sd-struct-card"><summary>Signed rack extrema — actual simultaneous case vectors</summary><button type="button" data-rack-extrema-export>Export extrema CSV</button><div class="bundle-table-scroll"><table class="sd-table"><thead><tr><th>Group</th><th>Axis</th><th>Value N/Nmm</th><th>Case</th><th>Force N</th><th>Moment Nmm</th></tr></thead><tbody>${signedRows}</tbody></table></div></details>`:''}

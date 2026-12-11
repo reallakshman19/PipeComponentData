@@ -19,7 +19,12 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
     modulusPsi: line.modulusPsi ?? line.materialProps?.modulusPsi,
     expansionInPer100ft: line.expansionInPer100ft ?? line.materialProps?.expansionInPer100ft,
   };
-  const mat=resolveMaterialProperties(line.material||'Carbon Steel',line.tOperate??70,line.tInstall??g.tInstall??70,materialOptions);
+  const declaredMaterial=line.material||g.frameSettings?.defaultMaterial||null;
+  const declaredOperate=line.tOperate??g.frameSettings?.tOperate??null;
+  const declaredInstall=line.tInstall??g.tInstall??g.frameSettings?.tInstall??null;
+  const sourceInputBasis={material:declaredMaterial??null,operateF:declaredOperate,installF:declaredInstall,materialBasis:declaredMaterial?'DECLARED':'LEGACY_SCREENING',operatingBasis:declaredOperate==null?'LEGACY_SCREENING':'DECLARED',installationBasis:declaredInstall==null?'LEGACY_SCREENING':'DECLARED'};
+  // Retain the editable legacy screening calculation without presenting its assumed values as sourced.
+  const mat=resolveMaterialProperties(declaredMaterial??'Carbon Steel',declaredOperate??70,declaredInstall??70,materialOptions);
 
   const startMm = Number(bay.startMm || 0);
   const spanMm = Number(bay.spanFt ?? g.anchorDistanceFt ?? 200) * MM_PER_FT;
@@ -55,7 +60,8 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
       [rightSup, baseX, 'SUPPORT', `S-${Math.round(rightSup)}`],
       [startMm + spanMm, baseX, 'ANCHOR', `A-${Math.round(startMm + spanMm)}`],
     ];
-  const warnings=[];
+  const warnings=[],advisories=[];
+  if(!declaredMaterial||declaredOperate==null||declaredInstall==null)advisories.push('Material or temperature input unspecified; editable legacy screening basis retained (Carbon Steel / 70 °F only for missing fields). Confirm actual material and temperatures.');
   const stations=bay.supportStationsFt??g.supportStationsFt;
   if(Array.isArray(stations)){
     rawPts=rawPts.filter(p=>p[2]!=='SUPPORT');
@@ -74,16 +80,34 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
       rawPts.splice(i,0,[x,baseX,'SUPPORT',tag]);
     }
   }else warnings.push('Legacy generated support positions; supply actual bay support stations for physical rack load schedules.');
+  // Put authored guides on the real straight tangent, not only in the preliminary sizing model.
+  const guideStations=[];
+  for(const [side,offset] of [['left',line.loopOverrides?.guideLeftFt],['right',line.loopOverrides?.guideRightFt]]){
+    if(offset==null)continue;
+    const x=side==='left'?startMm+offset*MM_PER_FT:startMm+spanMm-offset*MM_PER_FT;
+    if(!Number.isFinite(offset)||offset<=0||x<=startMm||x>=startMm+spanMm||(Math.abs(hMm)>=1&&(side==='left'?x>=x1:x<=x2))||guideStations.some(v=>Math.abs(v-x)<1e-6)){warnings.push('Support station guide '+side+' outside straight tangent or duplicate; not applied.');continue;}
+    const at=rawPts.findIndex(q=>Math.abs(q[0]-x)<1e-6&&Math.abs(q[1]-baseX)<1e-6);
+    if(at>=0){
+      const old=rawPts[at],preset=line.supportPreset??g.supportPreset??'VERTICAL';
+      if(old[2]!=='SUPPORT'||!['VERTICAL','GUIDE_X'].includes(preset)){warnings.push('Support station guide '+side+' conflicts with existing restraint; not applied.');continue;}
+      rawPts[at]=[x,baseX,'GUIDE_X',old[3],side];
+    }else{
+      const i=rawPts.findIndex((q,i)=>i>0&&Math.abs(q[1]-baseX)<1e-6&&Math.abs(rawPts[i-1][1]-baseX)<1e-6&&x>rawPts[i-1][0]&&x<q[0]);
+      if(i<0){warnings.push('Support station guide '+side+' misses the straight pipe; not applied.');continue;}
+      rawPts.splice(i,0,[x,baseX,'GUIDE_X','S-'+Number(x.toFixed(6)),side]);
+    }
+    guideStations.push(x);
+  }
   const pts = rawPts.filter((p, i) => i === 0 || Math.hypot(p[0] - rawPts[i - 1][0], p[1] - rawPts[i - 1][1]) >= 1e-3);
 
   const props = {
-    ...(line.useCatalogPipeWeight??g.useCatalogPipeWeight?{catalogRowId:pipe.sourceId??pipe.catalog.sourceId??'PIPE|UNAVAILABLE',catalogWeightKey:'weightKgPerM'}:{}),
+    ...(line.useCatalogPipeWeight??g.useCatalogPipeWeight?{catalogRowId:pipe.sourceId??'PIPE|UNAVAILABLE',catalogWeightKey:'weightKgPerM'}:{}),
     pipeSectionSource:pipe.sourceId,pipeSectionBasis:pipe.sectionBasis,
     od_mm: pipe.odMm,
     wall_mm: pipe.wallMm,
     corrosionMm: line.corrosionMm ?? 0,
     millTolerance: line.millTolerance ?? 0,
-    thermalStrain: mat.thermalStrain,thermalDerived:true,materialOptions,tOperate:line.tOperate??70,tInstall:line.tInstall??g.tInstall??70,
+    thermalStrain: mat.thermalStrain,thermalDerived:true,materialOptions,tOperate:declaredOperate??70,tInstall:declaredInstall??70,sourceInputBasis,
     materialBasis: mat.basis,
     materialWarnings: mat.warnings,
     modulusMPa: mat.E_MPa,
@@ -94,19 +118,20 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
   };
 
   const prefix = `${line.id}-${bay.id || 'B1'}`;
-  let nodes = pts.map(([x, y, restraint, tag], i) => ({
+  let nodes = pts.map(([x, y, restraint, tag, guideSide], i) => ({
     id: `${prefix}-N${i}`,
     x,
     y,
     z: elevZ,
     restraint,
     meta: {
-      ...(tag ? { sketcherSupport: { restraint: supportPreset(restraint==='ANCHOR'?'ANCHOR':SUPPORT_PRESETS.includes(line.supportPreset??g.supportPreset)?(line.supportPreset??g.supportPreset):'VERTICAL'), supportTag: tag }, rackGroup: `${tag}-T${tier}` } : {}),
+      ...(tag ? { sketcherSupport: { restraint: supportPreset(restraint==='ANCHOR'?'ANCHOR':restraint==='GUIDE_X'?'GUIDE_X':SUPPORT_PRESETS.includes(line.supportPreset??g.supportPreset)?(line.supportPreset??g.supportPreset):'VERTICAL'), supportTag: tag }, rackGroup: `${tag}-T${tier}` } : {}),
       sketcherType: restraint.toLowerCase(),
+      ...(guideSide?{designGuideSide:guideSide,designGuideBay:bay.id??'B1'}:{}),
     },
   }));
 
-  const ends=['start','end'];for(const [i,end] of ends.entries()){const spec=rackEndPreset(line,bay,g,end);if(spec.invalid)warnings.push('Unrecognized '+end+' support preset; legacy anchor retained.');const n=i===0?0:nodes.length-1;nodes[n]=applyRackEnd(nodes[n],spec,tier);}
+  const ends=['start','end'];for(const [i,end] of ends.entries()){const spec=rackEndPreset(line,bay,g,end);if(spec.invalid)warnings.push('Unrecognized '+end+' support preset; legacy anchor retained.');if(!spec.explicit)advisories.push('Unspecified or invalid '+end+' support preset: legacy anchor is a screening assumption, not a confirmed physical restraint. Set the rack end restraint explicitly.');const n=i===0?0:nodes.length-1;nodes[n]=applyRackEnd(nodes[n],spec,tier);}
   const contact=line.supportContact??g.supportContact;
   if(contact?.enabled===true)for(const n of nodes)if(n.restraint==='SUPPORT'){
     n.meta.sketcherSupport.restraint={};
@@ -119,12 +144,12 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
       startNodeId: nodes[i - 1].id,
       endNodeId: nodes[i].id,
       type: 'PIPE',
-      material: line.material ?? mat.materialKey,
+      material: declaredMaterial ?? mat.materialKey,
       diameter: pipe.odMm,
       thickness: pipe.wallMm,
       meta: { ...props },
     });
   }
 
-  return { unit: 'mm', nodes, segments, baySpanMm: spanMm, startMm, endMm: startMm + spanMm,warnings };
+  return { unit: 'mm', nodes, segments, baySpanMm: spanMm, startMm, endMm: startMm + spanMm,warnings,advisories };
 }

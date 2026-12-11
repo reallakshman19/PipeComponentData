@@ -1,15 +1,26 @@
+import {buildLoopRoute} from './loopRoute.js';
+import {B31J_ELBOW_METHOD,weldingElbowFactors} from '../props/bendFactors.js';
 import { solveGc3dKernel } from '../screening/gc3d.js';
 
-export function evaluateLoopGeometry({anchorFt,widthFt,heightFt,odIn,wallIn,modulusPsi,expansionInPer100ft,allowablePsi,corrosionIn=0,millTolerance=0}={}){
- const valid=[anchorFt,widthFt,heightFt,odIn,wallIn,modulusPsi,expansionInPer100ft,allowablePsi].every(Number.isFinite)&&anchorFt>0&&widthFt>0&&widthFt<anchorFt&&heightFt>=0&&odIn>2*wallIn&&wallIn>0&&modulusPsi>0&&allowablePsi>0;
- if(!valid)return {status:'MISSING_DATA',stressPsi:null,ratio:null,warnings:['Invalid loop geometry or unavailable material properties.']};
- const x=(anchorFt-widthFt)/2;
- const points=heightFt>0?[[0,0,0],[x,0,0],[x,heightFt,0],[x+widthFt,heightFt,0],[x+widthFt,0,0],[anchorFt,0,0]]:[[0,0,0],[anchorFt,0,0]];
- const nodes=points.map((pos,i)=>({id:'N'+i,pos,type:i===0||i===points.length-1?'anchor':'free'}));
- const segments=points.slice(1).map((_,i)=>({id:'S'+i,startNode:'N'+i,endNode:'N'+(i+1)}));
- const r=solveGc3dKernel({unit:'ft',nodes,segments,includeSIF:false,params:{od_in:odIn,wt_in:wallIn,E_psi:modulusPsi,expansionInPer100ft,Sa_psi:allowablePsi,corrosionAllowance_in:corrosionIn,millTolerance_pct:millTolerance}});
+export function evaluateLoopGeometry({anchorFt,widthFt,heightFt,odIn,wallIn,modulusPsi,expansionInPer100ft,allowablePsi,corrosionIn=0,millTolerance=0,staticAnalysisMethod,installTempF,operateTempF,endRestraint='ANCHOR',leftRunFt,elbowRadiusFt,guideLeftFt,guideRightFt,bendFactorMethod,material,includeCodeBasis=false,shape='U'}={}){
+ const valid=[anchorFt,heightFt,odIn,wallIn,modulusPsi,expansionInPer100ft].every(Number.isFinite)&&anchorFt>0&&heightFt>=0&&['L','Z','U'].includes(shape)&&(heightFt===0||shape!=='U'||Number.isFinite(widthFt)&&widthFt>0&&widthFt<anchorFt)&&odIn>2*wallIn&&wallIn>0&&modulusPsi>0;
+ if(!valid||!['ANCHOR','FREE'].includes(endRestraint))return {status:'MISSING_DATA',stressPsi:null,ratio:null,warnings:['Invalid loop geometry or unavailable material properties.']};
+ const requested=bendFactorMethod===B31J_ELBOW_METHOD;
+ const factorCheck=requested&&heightFt>0?weldingElbowFactors({odMm:odIn*25.4,wallMm:wallIn*25.4,bendRadiusMm:(elbowRadiusFt??0)*304.8,sweepRad:Math.PI/2,pressureCorrection:'NO'}):null;
+ const applyFactors=Boolean(factorCheck?.factors);
+ const route=buildLoopRoute({anchorFt,widthFt,heightFt,leftRunFt,elbowRadiusFt,guideLeftFt,guideRightFt,endRestraint,shape,bendFactorMethod:applyFactors?B31J_ELBOW_METHOD:undefined});
+ if(route.error)return {status:'MISSING_DATA',stressPsi:null,ratio:null,warnings:[route.error]};
+ const {nodes,segments,nodeOverrides}=route;
+ const r=solveGc3dKernel({unit:'ft',nodes,segments,includeSIF:applyFactors,settings:{staticAnalysisMethod,nodeOverrides},params:{material,od_in:odIn,wt_in:wallIn,E_psi:modulusPsi,expansionInPer100ft,Sa_psi:Number.isFinite(allowablePsi)&&allowablePsi>0?allowablePsi:null,corrosionAllowance_in:corrosionIn,millTolerance_pct:millTolerance,tInstall:installTempF,tOperate:operateTempF}});
+ const output=r.results??{},nodeResults=output.nodeResults??[];
+ const anchorReactions=nodeResults.filter(n=>nodes.find(x=>x.id===n.nodeId)?.type==='anchor').map(n=>({nodeId:n.nodeId,reaction:Array.isArray(n.reaction)&&n.reaction.length===6&&n.reaction.every(Number.isFinite)?n.reaction:null}));
+ const end=nodeResults.find(n=>n.nodeId===nodes.at(-1).id),guideReactions=nodeResults.filter(n=>Object.hasOwn(nodeOverrides,n.nodeId)).map(n=>({nodeId:n.nodeId,reaction:n.reaction??null}));
  const stresses=(r.results?.legResults??[]).map(l=>l.SE_psi).filter(Number.isFinite),stressPsi=stresses.length?Math.max(...stresses):null;
- return {status:r.status,stressPsi,ratio:r.results?.maxRatio??null,heightFt,widthFt,geometry:heightFt===0?'STRAIGHT':'U_LOOP',anchorReactions:r.results?.nodeResults?.filter((_,i)=>i===0||i===points.length-1).map(n=>({nodeId:n.nodeId,reaction:n.reaction})),warnings:[...(r.warnings||[]),'Nominal straight-member frame screening; elbow flexibility/SIF and actual support contact not included.']};
+ const governing=(output.legResults??[]).filter(l=>Number.isFinite(l.SE_psi)).reduce((best,l)=>!best||l.SE_psi>best.SE_psi?l:best,null);
+ const nominal=(output.legResults??[]).map(l=>l.nominalStressPsi).filter(Number.isFinite),frame=output.frame?.results??{};
+ const elbowResults=segments.filter(s=>s.type==='ELBOW').map(s=>{const fit=frame.inputRecords?.[s.id]?.fitting??frame.componentMesh?.[s.id]?.fittingResolution;const leg=output.legResults?.find(l=>l.segmentId===s.id);return {id:s.id,factors:fit?.factors??null,nominalStressPsi:leg?.nominalStressPsi??null,screenStressPsi:leg?.SE_psi??null};});
+ const factorsApplied=applyFactors&&elbowResults.length===route.elbowCount&&route.elbowCount>0&&elbowResults.every(e=>e.factors?.method===B31J_ELBOW_METHOD),incomplete=requested&&heightFt>0&&!factorsApplied;
+ return {status:incomplete&&r.status==='PASSED'?'PARTIAL':r.status,methodId:r.results?.frame?.analysisMethod?.actual??r.methodId,nominalStressPsi:nominal.length?Math.max(...nominal):null,governingSegmentId:governing?.segmentId??null,stressPsi,ratio:r.results?.maxRatio??null,heightFt,widthFt,geometry:heightFt===0?'STRAIGHT':shape+'_LOOP',anchorReactions,guideReactions,endDisplacementMm:end?.displacementMm?.slice(0,3)??null,centerlineLengthFt:route.centerlineLengthFt,stressBasis:factorsApplied?'B31J2017_UNPRESSURIZED_SCREEN':route.elbowCount?'NOMINAL_CURVED_MEMBER':'NOMINAL_STRAIGHT_MEMBER',elbowCount:route.elbowCount,bendFactors:factorsApplied?elbowResults[0].factors:null,elbowResults,route,endRestraint,...(includeCodeBasis?{codeBasis:{geometry:output.geometry,frameSettings:output.frameSettings,datumIds:output.datumIds}}:{}),warnings:[...(r.warnings||[]),...(factorCheck?.warnings??[]),factorsApplied?'B31J-2017 unflanged 90-degree elbow screening, pressure correction explicitly omitted; not a code compliance check.':'Nominal section screening; elbow flexibility/SIF not included.','Guides are linear transverse restraints; no gaps, friction, lift-off or contact.']};
 }
 
 export function sizeLoopGeometry(input={},options={}){

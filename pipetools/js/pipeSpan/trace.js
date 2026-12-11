@@ -1,3 +1,4 @@
+import {SPAN_METHOD_BASIS} from './spans.js';
 const roundInput = (value) => typeof value === 'number' ? Number(value.toFixed(6)) : value;
 
 export function traceStep(id, label, formula, inputs, result, unit) {
@@ -31,9 +32,9 @@ export function createPipeSpanTrace(context) {
       odMm: row.odMm, idMm: row.odMm - 2 * row.thicknessMm,
     }, mi, 'cm4'),
     ...[['simply','Simply supported',76.8,160],['continuous','Continuous beam',184.63396370639438,160],['civilContinuous','Civil continuous',192,160],['fixed','Fixed beam',384,240],['kellog','Kellogg',100,200],['average','Average',128,200]].flatMap(([key,label,d,s])=>[
-      traceStep(key+'-stress',label+' stress span','√('+s+' × S × I / (OD × w))',{stressNmm2:constants.allowableStressNmm2,miCm4:mi,odMm:row.odMm,weightNPerM:weights.totalWeightNPerM},spans[key+'StressM'],'m'),
-      traceStep(key+'-deflection',label+' deflection span','⁴√('+d+' × E × I × δ / (w × 100000))',{youngsModulusNmm2:constants.youngsModulusNmm2,miCm4:mi,deflectionMm:constants.allowableDeflectionMm,weightNPerM:weights.totalWeightNPerM},spans[key+'DeflectionM'],'m')]),
-    traceStep('indentation','Indentation span','S_b (L_b + b) t² / (0.644 w √(rt))',{allowableMPa:constants.allowableIndentationStressNmm2,lengthMm:constants.bearingLengthMm,widthMm:constants.bearingBaseMmFor42In*row.odMm/constants.bearingBaseOdMm,wallMm:context.effectiveWallMm??row.thicknessMm,radiusMm:row.odMm/2,weightNPerM:weights.totalWeightNPerM},indentation,'m'),
+      traceStep(key+'-stress',label+' stress span','√('+s+' × S × I / (OD × w))',{stressNmm2:constants.allowableStressNmm2,miCm4:mi,odMm:row.odMm,weightNPerM:weights.totalWeightNPerM,basis:SPAN_METHOD_BASIS[key].basis,applicability:SPAN_METHOD_BASIS[key].applicability},spans[key+'StressM'],'m'),
+      traceStep(key+'-deflection',label+' deflection span','⁴√('+d+' × E × I × δ / (w × 100000))',{youngsModulusNmm2:constants.youngsModulusNmm2,miCm4:mi,deflectionMm:constants.allowableDeflectionMm,weightNPerM:weights.totalWeightNPerM,basis:SPAN_METHOD_BASIS[key].basis,applicability:SPAN_METHOD_BASIS[key].applicability},spans[key+'DeflectionM'],'m')]),
+    traceStep('indentation','Indentation span','S_b (L_b + b) t² / (0.644 w √(rt))',{allowableMPa:constants.allowableIndentationStressNmm2,lengthMm:constants.bearingLengthMm,widthMm:constants.bearingBaseMmFor42In*row.odMm/constants.bearingBaseOdMm,wallMm:context.effectiveWallMm??row.thicknessMm,radiusMm:row.odMm/2,weightNPerM:weights.totalWeightNPerM,basis:SPAN_METHOD_BASIS.indentation.basis,applicability:SPAN_METHOD_BASIS.indentation.applicability},indentation,'m'),
     traceStep('selected-method', 'Selected method span', selectedFormula(beamMethod), {
       beamMethod,
     }, selectedMethodSpanM, 'm'),

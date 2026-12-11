@@ -17,7 +17,7 @@ import {degreeQueue} from '../src/engine/frame/degreeQueue.js';
 import {solverInputKey,createStaticSolveCache} from '../pipetools/js/network3d/solveCache.js';
 import {createDefaultEngine} from '../src/engine/index.js';
 for(const b of benchmarks)test('E07 C1 '+b.id+' independent oracle across Network and three shared review identities',()=>{
- const state={network3d:openPortableProject(benchmarkProject(b))},input=prepareNetworkStaticInput(state),result=runNetworkForeground(state,input).result;
+ const state={settings:{showAdvanced3d:true},network3d:openPortableProject(benchmarkProject(b))},input=prepareNetworkStaticInput(state),result=runNetworkForeground(state,input).result;
  const r=assertBenchmark(b,result.results.cases.BENCH.frame),original=JSON.stringify(state.network3d.portableProject);
  for(const workspace of ['RACK_SHARED_PROJECT','STANDALONE_SHARED_PROJECT','LINKED_SHARED_PROJECT']){const review=sharedProjectReview(state,{},workspace);assert.equal(review.details.workspace,workspace);assert.equal(review.details.projectRevision,0);assert.equal(review.details.sourceId,'IR-'+b.id);assertBenchmark(b,review.details.result.results.cases.BENCH.frame);assert.deepEqual(review.output.reactions,result.results.reactionSchedule);}
  assert.equal(JSON.stringify(state.network3d.portableProject),original);assert.ok(r.componentResults);
@@ -337,8 +337,8 @@ test('S09A C4 capture live route strips stale source-owned mass but retains user
  const b=captureRackPhysicalRoute({geom:{...g,segments:g.segments.map(s=>({...s,meta:{...s.meta,massKg:0,massBasis:'USER_OVERRIDE'}}))},settings},'BASE');assert.equal(resolveS05Mass(b.geometry.segments[0],b.settings.componentRows).massKg,0);
 });
 test('S09A G1 independent disconnected pressure circuit unaffected; branch ownership not inferred',()=>{
- const g={...ownedGeometry,nodes:[...ownedGeometry.nodes,{id:'C',x:0,y:100,z:0},{id:'D',x:1000,y:100,z:0},{id:'E',x:500,y:500,z:0}],segments:[...ownedGeometry.segments,{...ownedGeometry.segments[0],id:'Q',startNodeId:'C',endNodeId:'D'}]},settings={pressureMPa:2,pressure:{internalMPa:2,axialBasis:'MEMBRANE_ONLY'}};
- const a=ownedSolve({pressureSurfaces:[ownedCap]}),own=pressureActionOwnership(g,a.records,settings);assert.equal(own.P.basis,'VERIFIED_STRAIGHT_TERMINAL_ACTION');assert.equal(own.Q,undefined);
+ const g={...ownedGeometry,nodes:[{...ownedGeometry.nodes[0],restraint:'ANCHOR'},ownedGeometry.nodes[1],{id:'C',x:0,y:100,z:0},{id:'D',x:1000,y:100,z:0},{id:'E',x:500,y:500,z:0}],segments:[...ownedGeometry.segments,{...ownedGeometry.segments[0],id:'Q',startNodeId:'C',endNodeId:'D'}]},settings={pressureMPa:2,pressure:{internalMPa:2,axialBasis:'MEMBRANE_ONLY'}};
+ const a=ownedSolve({pressureSurfaces:[ownedCap]}),own=pressureActionOwnership(g,a.records,settings);assert.equal(own.P.basis,'VERIFIED_STRAIGHT_TERMINAL_ACTION');assert.equal(own.Q,undefined);assert.equal(pressureActionOwnership(ownedGeometry,a.records,settings).P.basis,'AMBIGUOUS_CONNECTED_PRESSURE_ACTION');
  const branched={...g,segments:[...g.segments,{...g.segments[0],id:'R',startNodeId:'A',endNodeId:'E'}]};assert.equal(pressureActionOwnership(branched,a.records,settings).P.basis,'AMBIGUOUS_CONNECTED_PRESSURE_ACTION');
 });
 
@@ -363,3 +363,41 @@ test('S09B G2 resolved reducer outlet wall retained in actual applied section le
  const settings={accelerationMmS2:[0,0,0],thermalEnabled:false},frame=solveSpatialFrameKernel(g,settings),section=frame.results.massProperties.rows[0].sections[0];assert.equal(section.outletWallMm,5.49);
  const raw={...g,segments:g.segments.map(s=>({...s,meta:{...s.meta,outletWallMm:undefined}}))};assert.equal(inspectPhysicalProject({geometry:raw,settings,frame}).rows.find(r=>r.id==='SECTION').status,'PASS');
 });
+
+import {solveCanonicalFlexibility as solveB0Physical} from '../src/engine/flexibility/canonicalProject.js';
+const b0Row=(report,id)=>report.rows.find(r=>r.id===id);
+test('R03-B0 actual authored project, both methods and three consumers',()=>{
+ for(const method of ['piping-load-cases','physical-flexibility-cases']){
+  const s=authoredValidationState(),g=s.sectionDesigner.globalSettings;
+  g.staticAnalysisMethod=method;g.frameSettings={...g.frameSettings,staticAnalysisMethod:method};
+  s.network3d.solverId=method;
+  const v=runActiveProjectValidation(s,11,'2026-12-10');
+  assert.equal(v.workspaces.length,3);
+  for(const w of v.workspaces){
+   assert.equal(w.rows.length,12);assert.equal(w.methodId==='PHYSICAL_FORCE_FLEXIBILITY_3D',method==='physical-flexibility-cases');
+   near(w.reactions.N1.reaction[0],-1000,'B0 axial');near(w.reactions.N1.reaction[2],1200,'B0 gravity');near(w.reactions.N1.reaction[4],-2200000,'B0 moment');
+   near(b0Row(w,'MASS').values.appliedKg,20,'B0 actual mass');assert.equal(b0Row(w,'MASS').status,'PASS');
+   assert.equal(b0Row(w,'EQUILIBRIUM').status,'PASS');assert.ok(!['FAIL','NOT_RUN'].includes(b0Row(w,'SOLUTION').status));
+  }
+ }
+});
+function b0Frame(){
+ const geometry={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:2000,y:0,z:0,restraint:'FREE'}],segments:[{id:'P',type:'PIPE',startNodeId:'A',endNodeId:'B',diameter:114.3,thickness:6.02,material:'Explicit',meta:{modulusMPa:200000,shearModulusMPa:80000,thermalStrain:0,massKg:85.1,fluidDensityKgM3:0,insulationMm:0}}]};
+ const settings={thermalEnabled:false,accelerationMmS2:[0,0,-10000],nodeOverrides:{B:{loads:{x:1000,z:-1000}}}};
+ const frame=solveB0Physical(geometry,settings);assert.ok(frame.results.nodeResults,frame.warnings?.join('; '));
+ return {geometry,settings,frame};
+}
+test('R03-B0 actual mass and independent global wrench, with deliberate corruptions',()=>{
+ const x=b0Frame(),v=inspectPhysicalProject(x);near(b0Row(v,'MASS').values.appliedKg,85.1,'B0 applied mass');assert.equal(b0Row(v,'EQUILIBRIUM').status,'PASS');
+ near(x.frame.results.nodeResults.A.reaction[2],1851,'B0 signed vertical');near(x.frame.results.nodeResults.A.reaction[4],-2851000,'B0 signed moment');
+ const badMass=structuredClone(x);badMass.frame.results.totalMassKg+=1;assert.equal(b0Row(inspectPhysicalProject(badMass),'MASS').status,'FAIL');
+ const badForce=structuredClone(x);badForce.frame.results.nodeResults.A.reaction[2]+=100;assert.equal(b0Row(inspectPhysicalProject(badForce),'EQUILIBRIUM').status,'FAIL');
+ const badMotion=structuredClone(x);badMotion.frame.results.nodeResults.B.displacement[2]+=1;assert.equal(b0Row(inspectPhysicalProject(badMotion),'SOLUTION').status,'FAIL');
+});
+test('R03-B0 missing force-method evidence cannot pass mass or equilibrium',()=>{
+ const x=b0Frame();delete x.frame.results.inputRecords;delete x.frame.results.diagnostics;
+ const v=inspectPhysicalProject(x);assert.equal(b0Row(v,'MASS').status,'NOT_RUN');assert.equal(b0Row(v,'EQUILIBRIUM').status,'NOT_RUN');
+});
+
+import {runS2FamilyMatrix} from './s2-engineering-family-matrix.mjs';
+test('S2-A five source families × six named states × both methods, independent signed statics and three ranges',()=>{const rows=runS2FamilyMatrix();console.log('S2_FAMILY_MATRIX '+JSON.stringify(rows));});

@@ -8,7 +8,7 @@ import {rackPhysicalEditorView} from './rackPhysicalEditor.js';
 import {captureRackPhysicalRoute} from '../../../src/engine/rack/physicalRoute.js';
 import {renderPortableProject,bindPortableProject} from './portableProjectUI.js';
 import {executionDefaults} from '../common/calculationExecution.js';
-import {workspaceCalculations as calculations} from '../common/workspaceExecution.js';
+import {workspaceCalculations as calculations,rackJobInput} from '../common/workspaceExecution.js';
 import {renderRouteView,bindRouteView} from './routeView.js';
 import {staticFrameMap,renderStaticLoads,bindStaticLoads} from './staticLoads.js';
 import {engineeringOutput,renderEngineeringOutput,bindEngineeringOutput} from './engineeringOutput.js';
@@ -21,9 +21,10 @@ import {settingsFor} from '../../../src/engine/frame/loadCases.js';
 import {resolveRackLineInput} from '../../../src/engine/rack/rackProject.js';
 import { graphToCanonicalGeometry } from '../../../src/engine/index.js';
 import { classifyGeometryApplicability } from '../../../src/validation/index.js';
-import {resolveAnalysisMethod} from '../../../src/engine/project/analysisMethod.js';
+import {resolveAnalysisMethod,PHYSICAL_METHOD,REFERENCE_METHOD} from '../../../src/engine/project/analysisMethod.js';
 import {methodDescription} from '../common/analysisMethodView.js';
 import { SAMPLE_BRANCH_TEE, SAMPLE_ORTHO_3D } from './samples.js';
+import {renderSourceStrip} from './sourceStrip.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
@@ -55,7 +56,7 @@ export function renderNetwork3dStrip(host, state, actions) {
   const sdLines = state.sectionDesigner?.lines || [];
   const selId = state.sectionDesigner?.selectedLineId || '';
   const actual=sdLines.find(l=>l.id===selId)?.physicalRoute;
-  host.innerHTML = `<section class="strip"><div class="strip-title">3D Stress &amp; Network</div><div class="segment-row">
+  renderSourceStrip(host, `<section class="strip"><div class="strip-title">3D Stress &amp; Network</div><div class="segment-row">
     <label>Geometry Source <select class="seg-select" id="n3d-source">
       <option value="sectionLine" ${n3.sourceMode === 'sectionLine' ? 'selected' : ''}>Section Line (${esc(selId || sdLines[0]?.id || 'L1')})</option>
       <option value="orthogonal3d" ${n3.sourceMode === 'orthogonal3d' ? 'selected' : ''}>Sample: 3D Z-Rise Loop</option>
@@ -63,7 +64,7 @@ export function renderNetwork3dStrip(host, state, actions) {
       <option value="editableRoute" ${n3.sourceMode==='editableRoute'?'selected':''}>Editable 3D route</option>
       <option value="customJson" ${n3.sourceMode === 'customJson' ? 'selected' : ''}>Import JSON / AdapterGraph</option>
     </select></label>
-    ${n3.sourceMode==='sectionLine'?`<label>Rack inputs <select id="n3d-rack-input-mode"><option value="linked" ${(n3.rackInputMode??'linked')==='linked'?'selected':''}>Inherit rack case</option><option value="local" ${n3.rackInputMode==='local'?'selected':''}>Local Network overrides</option>${actual?'<option value="physical" '+(n3.rackInputMode==='physical'?'selected':'')+'>Edit rack physical inputs directly</option>':''}</select></label><label>Rack source load case <select id="n3d-rack-case">${['BASE',...(state.sectionDesigner?.globalSettings?.rackCases??[]).map(c=>c.id)].map(id=>`<option value="${esc(id)}" ${id===(n3.sourceRackCaseId??'BASE')?'selected':''}>${esc(id)}</option>`).join('')}</select></label>`:''}
+    ${n3.sourceMode==='sectionLine'?`<label>Rack inputs <select id="n3d-rack-input-mode"><option value="linked" ${(n3.rackInputMode??'linked')==='linked'?'selected':''}>Inherit rack case</option><option value="local" ${n3.rackInputMode==='local'?'selected':''}>Local Network overrides</option>${actual?'<option value="physical" '+(n3.rackInputMode==='physical'?'selected':'')+'>Edit rack physical inputs directly</option>':''}</select></label><label>Rack result basis <select id="n3d-rack-result-basis"><option value="AUTO" ${n3.rackResultBasis!=='INDEPENDENT'?'selected':''}>Follow owner for inherited method</option><option value="INDEPENDENT" ${n3.rackResultBasis==='INDEPENDENT'?'selected':''}>Independent line screening</option></select></label><label>Rack source load case <select id="n3d-rack-case">${['BASE',...(state.sectionDesigner?.globalSettings?.rackCases??[]).map(c=>c.id)].map(id=>`<option value="${esc(id)}" ${id===(n3.sourceRackCaseId??'BASE')?'selected':''}>${esc(id)}</option>`).join('')}</select></label>`:''}
     <button type="button" id="n3d-flex-workstation">Physical piping workstation (non-FEA)</button><label>Analysis method <select class="seg-select" id="n3d-solver">
       <option value="auto" ${n3.solverId==='auto'?'selected':''}>Auto — recommended</option>
       <option value="inherit-rack-static" ${n3.solverId==='inherit-rack-static'?'selected':''}>Inherit rack static method</option>
@@ -78,10 +79,15 @@ export function renderNetwork3dStrip(host, state, actions) {
       <option value="simplified-2d" ${n3.solverId === 'simplified-2d' ? 'selected' : ''}>2D Planar Screening</option>
     </select></label>
     <label>Calculation execution <select class="seg-select" id="n3d-execution"><option value="auto" ${n3.executionMode==='auto'?'selected':''}>Auto — recommended</option><option value="foreground" ${(n3.executionMode??'foreground')==='foreground'?'selected':''}>Foreground</option><option value="worker" ${n3.executionMode==='worker'?'selected':''}>Background worker</option></select></label><details class="bundle-card"><summary>Execution settings</summary><label>Auto worker threshold (ms)<input id="n3d-worker-threshold" type="number" min="1" step="1" value="${esc(n3.executionPolicy?.autoWorkerThresholdMs??executionDefaults.autoWorkerThresholdMs)}"></label><label>Initial estimate (ms/member-case)<input id="n3d-worker-rate" type="number" min="0.001" step="0.01" value="${esc(n3.executionPolicy?.estimatedMemberCaseMs??executionDefaults.estimatedMemberCaseMs)}"></label><label>Worker failure<select id="n3d-worker-fallback"><option value="same-method" ${n3.executionPolicy?.workerFallback!=='report'?'selected':''}>Same method in foreground</option><option value="report" ${n3.executionPolicy?.workerFallback==='report'?'selected':''}>Report; choose execution manually</option></select></label></details><button type="button" id="n3d-copy-route">Edit copy of current route</button>${n3.sourceMode==='editableRoute'&&selId?`<button type="button" id="n3d-adopt-rack">Adopt current route/state as ${esc(selId)} rack BASE</button>`:''}<span class="chip">Shared static 3D engine</span>
-  </div></section>`;
+  </div></section>`);
   host.querySelector('#n3d-rack-input-mode')?.addEventListener('change',e=>actions.updateNetwork3d?.({rackInputMode:e.target.value}));
+  host.querySelector('#n3d-rack-result-basis')?.addEventListener('change',e=>actions.updateNetwork3d?.({rackResultBasis:e.target.value}));
   host.querySelector('#n3d-rack-case')?.addEventListener('change',e=>actions.updateNetwork3d?.({sourceRackCaseId:e.target.value,displayCaseId:e.target.value}));
-  host.querySelector('#n3d-source')?.addEventListener('change', (e) => actions.updateNetwork3d?.(switchRouteSource(n3,e.target.value)));
+  const sourceControl=host.querySelector('#n3d-source');
+  if(sourceControl){
+    const selectSource=e=>{const current=state.network3d??n3,value=e.currentTarget.value;if(value!==current.sourceMode)actions.updateNetwork3d?.(switchRouteSource(current,value),true);};
+    sourceControl.oninput=selectSource;sourceControl.onchange=selectSource;
+  }
   host.querySelector('#n3d-copy-route')?.addEventListener('click',()=>{const {geom,sourceSettings}=resolveNetwork3dGeometry(state);const prepared=prepareNetworkStaticInput(state);const shared=n3.sourceMode==='sectionLine'&&n3.rackInputMode!=='local';const next=switchRouteSource(n3,'editableRoute',{editableGeometry:copyEditableRoute(shared?geom:applyJunctionEdits(applyNetworkComponents(geom,n3),n3)),portableProject:undefined,projectCatalogRows:undefined,projectCaseSpec:undefined,projectCaseDraft:undefined,projectMessage:undefined});actions.updateNetwork3d?.({...next,frameSettings:shared?sourceSettings:settingsFor(sourceSettings??{},{settings:networkFrameSettings(n3,geom)}),...(shared?{solverId:prepared.solverId,componentOverrides:{},junctionEdits:[],contacts:sourceSettings?.contacts,pressureSurfaces:sourceSettings?.pressureSurfaces??[],wind:sourceSettings?.wind}: {})});});
   host.querySelector('#n3d-adopt-rack')?.addEventListener('click',()=>{
    try{const input=prepareNetworkStaticInput(state),selected=n3.displayCaseId,caseDefinition=input.caseSpec?.cases?.find(c=>c.id===selected);
@@ -112,12 +118,31 @@ export function prepareNetworkStaticInput(state,rerender){
   const settings=portableCase?settingsFor(baseSettings,portableCase):baseSettings,staticCaseId=linked?resolved.sourceCaseId:portableCase?.id??'BASE';
   const input=linked&&solverId==='piping-load-cases'?caseSpec:advancedSolverInput(linked||portableCase?{...n3,wind:undefined}:n3,caseSpec,settings,geom,solverId);
   const payload=solverId==='physical-flexibility-cases'?{...caseSpec,geometry:geom,baseSettings:caseSpec.baseSettings??settings}: {...input,params:{tOperate:settings.tOperateOverrideF??geom.segments?.[0]?.meta?.tOperate??300}};
-  return {n3,resolved,error,linked,geom,solverId,componentRows,settings,caseSpec,payload,staticCaseId,analysisMethod};
+  const coupling=state.sectionDesigner?.globalSettings?.rackCouplingJson,configured=typeof coupling==='string'?!!coupling.trim():coupling!=null;
+  const ownerMethod=linked?resolveAnalysisMethod({requested:caseSpec?.baseSettings?.staticAnalysisMethod,staticOnly:true}).actual:null;
+  const followOwner=linked&&configured&&raw.rackInputMode!=='physical'&&raw.rackResultBasis!=='INDEPENDENT'&&[PHYSICAL_METHOD,REFERENCE_METHOD].includes(solverId)&&solverId===ownerMethod;
+  const rackOwnerJob=followOwner?rackJobInput(state.sectionDesigner,rackCatalogAssets(state,rerender),true,staticCaseId,resolved.sourceLineId,'AUTO'):null;
+  if(followOwner)resolved.sourceWarnings=(resolved.sourceWarnings??[]).filter(w=>!w.startsWith('Selected-line calculation is independent;'));
+  else if(linked&&configured)resolved.sourceWarnings=[...(resolved.sourceWarnings??[]),'Selected Network method/input mode is an independent line screen; use the inherited rack method and Follow owner to calculate the coupled result.'];
+  return {n3,resolved,error,linked,geom,solverId,componentRows,settings,caseSpec,payload,staticCaseId,analysisMethod,rackOwnerJob};
 }
-export function runNetworkForeground(state,input){return input.error?{result:null,reused:false,elapsedMs:0,execution:'none'}:{...calculations.foreground(state,input.solverId,input.payload,input.componentRows,input.key),execution:'foreground'};}
+function networkDispatch(input){
+ return input.rackOwnerJob??{method:input.solverId,payload:input.payload,rows:input.componentRows};
+}
+// Both execution modes use the same owner case job; expose the native case result to existing views.
+function projectNetworkRun(run,input){
+ if(!input.rackOwnerJob||!run.result)return run;
+ const linked=run.result,result=linked.result;
+ return {...run,result:result?{...result,warnings:[...new Set([...(result.warnings??[]),...(linked.warnings??[])])],rackResultBasis:linked.resultBasis}:null,rackResultBasis:linked.resultBasis,rackEffectiveSpec:linked.spec,warning:run.warning??(!result?linked.warnings?.join('; '):undefined)};
+}
+export function runNetworkForeground(state,input){
+ if(input.error)return {result:null,reused:false,elapsedMs:0,execution:'none'};
+ const job=networkDispatch(input);return projectNetworkRun({...calculations.foreground(state,job.method,job.payload,job.rows,input.key),execution:'foreground'},input);
+}
 export function runNetworkStatic(state,input,notify){
  if(input.error){calculations.cancelPending(state);return runNetworkForeground(state,input);}
- return calculations.run(state,input.solverId,input.payload,input.componentRows,notify,{mode:input.n3?.executionMode??'foreground',policy:input.n3?.executionPolicy,key:input.key});
+ const job=networkDispatch(input);
+ return projectNetworkRun(calculations.run(state,job.method,job.payload,job.rows,notify,{mode:input.n3?.executionMode??'foreground',policy:input.n3?.executionPolicy,key:input.key}),input);
 }
 
 export function renderNetwork3dMain(state, actions, target = document.getElementById('module-stage') || document.getElementById('table-frame')) {
@@ -131,11 +156,11 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   const editorGeometry=editingOwner?applyNetworkComponents(n3.editableGeometry,n3):geom;
   const rackOwner=editingOwner?state.sectionDesigner.lines.find(l=>l.id===n3.rackPhysicalOwner)?.physicalRoute:null;
   const appCheck=classifyGeometryApplicability(geom);
-  const run=runNetworkStatic(state,{n3,error,solverId,payload,componentRows},actions.rerender),res=run.result;
+  const run=runNetworkStatic(state,prepared,actions.rerender),res=run.result;
   const frames=staticFrameMap(solverId,res,staticCaseId),caseIds=Object.keys(frames),selectedCase=caseIds.includes(n3.displayCaseId)?n3.displayCaseId:caseIds.includes(resolved.sourceCaseId)?resolved.sourceCaseId:caseIds[0];
   const displayRes=solverId==='piping-load-cases'?frames[selectedCase]:solverId==='contact-history'?[...(res?.results?.steps??[])].reverse().find(s=>s.frame)?.frame:res;
 
-  const engineering=engineeringOutput(geom,frames,settings.nozzleDefinitions??[],solverId==='piping-load-cases'?res:null);
+  const engineering=engineeringOutput(geom,frames,settings.nozzleDefinitions??[],solverId==='piping-load-cases'?res:null,{settings});
   const rackPanel=rackNetworkPanel(state,actions,linked);
   const customEditor = n3.sourceMode === 'customJson'
     ? `<section class="bundle-card"><h4>Canonical / AdapterGraph JSON Input</h4><label>Connection tolerance (mm; blank inherits source, otherwise exact coincidence)<input id="n3d-connect-tolerance" type="number" min="0" step="any" value="${esc(n3.connectionToleranceMm??'')}"></label><textarea id="n3d-json" style="width:100%;height:110px;font-family:monospace;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px">${esc(n3.customJson || JSON.stringify(SAMPLE_ORTHO_3D, null, 2))}</textarea></section>`
@@ -156,7 +181,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
     <div class="pipe-span-scroll" data-static-workspace-scroll>
       ${svg}
       ${editingOwner?'<section class="bundle-card" data-rack-physical-owner="'+esc(n3.rackPhysicalOwner)+'"><strong>Editing actual rack line '+esc(n3.rackPhysicalOwner)+'</strong><p>Changes are saved to the rack line immediately. BASE inputs are editable here; named rack cases remain in Section Designer. Switch to Inherit rack case for read-only review or Edit copy for independent analysis.</p><p>Catalog authority: '+(isLiveCatalog(rackOwner?.settings)?'Live source':'Frozen snapshot')+' · '+componentRows.length+' rows</p><button type="button" data-rack-catalog-live>Use / refresh live catalog</button> <button type="button" data-rack-catalog-freeze>Freeze currently resolved catalog</button></section>':renderPortableProject(n3)}${customEditor}${n3.sourceMode==='editableRoute'?renderRouteEditor(n3):''}${error?'<p class="muted">'+esc(error)+'</p>':''}
-      ${linked&&!editingOwner?`<section class="bundle-card" data-rack-linked-inputs><h4>Rack-owned engineering inputs</h4><p>Line ${esc(resolved.sourceLineId)} · Case ${esc(resolved.sourceCaseId)}. Geometry, catalog, restraints and loads inherited from Section Designer. Select Local Network overrides or Edit copy to change these inputs independently.</p></section>`:renderNetworkInputs(n3,editorGeometry,componentRows,networkCatalogState(state))}
+      ${linked&&!editingOwner?`<section class="bundle-card" data-rack-linked-inputs><h4>Rack-owned engineering inputs</h4><p>Line ${esc(resolved.sourceLineId)} · Case ${esc(resolved.sourceCaseId)}. Geometry, catalog, restraints and loads inherited from Section Designer. Result basis: ${esc(run.rackResultBasis??(prepared.rackOwnerJob?'Awaiting owner calculation':'Independent line'))}. Select Local Network overrides or Edit copy to change these inputs independently.</p></section>`:renderNetworkInputs(n3,editorGeometry,componentRows,networkCatalogState(state))}
       ${caseIds.length>1?`<label>Displayed static load case <select data-display-case>${caseIds.map(id=>`<option ${id===selectedCase?'selected':''}>${esc(id)}</option>`).join('')}</select></label>`:''}
       ${renderStaticLoads(n3,geom,frames)}${!error&&geom.segments?.length?renderStressProjectPanel(state,geom,settings):''}${Object.keys(frames).length?renderEngineeringOutput(engineering):''}${rackPanel.html}
       ${linked&&!editingOwner&&solverId!=='contact-history'&&solverId!=='modal-frame-3d'&&solverId!=='response-spectrum-3d'?'':renderAdvancedInputs(n3,editorGeometry,caseSpec.cases)}
@@ -174,7 +199,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   const changeCatalog=mode=>{if(!rackOwner)return;if(mode==='LIVE')retryNetworkCatalog(state,true);actions.updateSectionDesigner?.({type:'UPDATE_LINE',id:n3.rackPhysicalOwner,key:'physicalRoute',value:setRackCatalogAuthority(rackOwner,mode,componentRows)});};
   target.querySelector('[data-rack-catalog-live]')?.addEventListener('click',()=>changeCatalog('LIVE'));
   target.querySelector('[data-rack-catalog-freeze]')?.addEventListener('click',()=>changeCatalog('FROZEN'));
-  bindEngineeringOutput(target,()=>({details:{workspace:'NETWORK_3D',sourceId:(n3.sourceMode==='editableRoute'?n3.portableProject?.id:undefined)??resolved.sourceLineId,projectRevision:editingOwner?state.sectionDesigner.lines.find(l=>l.id===n3.rackPhysicalOwner)?.physicalRoute?.revision??0:n3.sourceMode==='editableRoute'?n3.portableProject?.revision:undefined,selectedCaseId:selectedCase??null,geometry:geom,inputs:{solverId,payload,componentRows},result:res,warnings:[...(resolved.sourceWarnings??[]),...(res?.warnings??[])]},output:engineering,projectSpec:solverId==='piping-load-cases'?payload:solverId==='spatial-frame-3d'?{baseSettings:payload.settings}:null}),actions);
+  bindEngineeringOutput(target,()=>({details:{workspace:'NETWORK_3D',sourceId:(n3.sourceMode==='editableRoute'?n3.portableProject?.id:undefined)??resolved.sourceLineId,projectRevision:editingOwner?state.sectionDesigner.lines.find(l=>l.id===n3.rackPhysicalOwner)?.physicalRoute?.revision??0:n3.sourceMode==='editableRoute'?n3.portableProject?.revision:undefined,selectedCaseId:selectedCase??null,geometry:geom,inputs:{solverId,payload:run.rackEffectiveSpec??payload,componentRows,rackResultBasis:run.rackResultBasis},result:res,warnings:[...(resolved.sourceWarnings??[]),...(res?.warnings??[])]},output:engineering,projectSpec:solverId==='piping-load-cases'?(run.rackEffectiveSpec??payload):solverId==='spatial-frame-3d'?{baseSettings:payload.settings}:null}),actions);
   rackPanel.bind(target);
   bindStaticLoads(target,n3,actions);target.querySelector('[data-display-case]')?.addEventListener('change',e=>actions.updateNetwork3d?.({displayCaseId:e.target.value}));
   target.querySelector('[data-n3-retry-catalog]')?.addEventListener('click',()=>{retryNetworkCatalog(state);actions.rerender?.();});

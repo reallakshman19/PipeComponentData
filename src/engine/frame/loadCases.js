@@ -1,8 +1,11 @@
+import {caseStateScreens} from './caseStateScreens.js';
+import {nominalPressureIdentity,nominalRangePressure} from './nominalRangePressure.js';
 import {summarizeAssessments} from './resultMeaning.js';
 import {subtractVariation} from './distributedLoads.js';
 import {settingsFor,executeStaticCase} from './caseExecution.js';
+import {createCaseFactorSession} from './caseFactorSession.js';
 import { reactionSchedule,equipmentSchedule } from './staticResults.js';
-import { evaluateB313Member } from './codeStress.js';
+import { evaluateB313Member, sameDisplacementPressure } from './codeStress.js';
 import { recoverMemberSections } from './memberRecovery.js';
 import { pressureMembrane,straightPipePressureDesign } from '../props/pressureDesign.js';
 const finite=Number.isFinite;
@@ -34,14 +37,14 @@ function pressureBasis(source,settings,c,member){
  const p=member?.pressure;
  if(p){
   const axialBasis=p.axialMembraneMPa===null?undefined:['MEMBRANE_ONLY','CLOSED_END_EXTENSION'].includes(p.axialBasis)?'MEMBRANE':p.axialBasis==='AXIAL_INCLUDED_IN_FRAME'?'ALREADY_IN_FRAME':p.axialBasis==='OPEN_END'?'OPEN_END':undefined;
-  return {P:p.internalMPa,externalMPa:p.externalMPa,axialBasis};
+  return {P:p.internalMPa,externalMPa:p.externalMPa,axialBasis,ownership:p.axialBasis};
  }
  const P=settings.pressureMPa??c.pressureMPa??source?.meta?.pressureMPa;
  return {P,axialBasis:settings.pressureAxialBasis??c.pressureAxialBasis??source?.meta?.pressureAxialBasis};
 }
 function assessMember(member,source,settings,c,recovery=member.sectionRecovery){
  const sec=member.recoverySection,category=c.category??'OPERATING';
- const {P,axialBasis,externalMPa}=pressureBasis(source,settings,c,member);
+ const {P,axialBasis,externalMPa,ownership}=pressureBasis(source,settings,c,member);
  const membrane=finite(P)&&!sec.taper?pressureMembrane({pressureMPa:P,odMm:sec.odMm,wallMm:sec.wallMm}):null;
  const warnings=[];
  if(category!=='DISPLACEMENT_RANGE'&&P>0&&axialBasis==='MEMBRANE'&&(settings.pressureSurfaces??[]).length)warnings.push('Axial membrane addition plus explicit pressure surfaces: confirm the frame axial force does not already include closed-end pressure.');
@@ -59,30 +62,37 @@ function assessMember(member,source,settings,c,recovery=member.sectionRecovery){
  const straight=(source?.type??'PIPE')==='PIPE'&&!source?.meta?.arc;
  const design=straight&&c.pressureDesign?straightPipePressureDesign({...c.pressureDesign,pressureMPa:P,odMm:sec.odMm,nominalWallMm:sec.nominalWallMm}):null;
  if(design){warnings.push(...(design.warnings??[]));if(design.missing?.length)warnings.push('Pressure-design inputs missing: '+design.missing.join(', '));}
- return {category,stressMPa:stress,allowableMPa:allow??null,ratio,positionMm:['OPERATING','HYDROTEST'].includes(category)&&finite(actualPressurePeak)?member.pressureCombinedPeak.positionMm:recovered.positionMm,membrane,pressureDesign:design,
+ return {category,stressMPa:stress,allowableMPa:allow??null,allowableSource:source?.meta?.allowablesMPa?.[category]!=null?'MEMBER_CATEGORY_INPUT':c.allowableMPa!=null?'CASE_INPUT':null,basis:['OPERATING','HYDROTEST'].includes(category)?'REFERENCE_NOMINAL_VM':category==='DISPLACEMENT_RANGE'?'REFERENCE_SIGNED_RANGE_LONGITUDINAL':'REFERENCE_NOMINAL_LONGITUDINAL',ratio,nominalPressureBasis:category==='DISPLACEMENT_RANGE'?null:nominalPressureIdentity({P,externalMPa,axialBasis,ownership},settings),positionMm:['OPERATING','HYDROTEST'].includes(category)&&finite(actualPressurePeak)?member.pressureCombinedPeak.positionMm:recovered.positionMm,membrane,pressureDesign:design,
   status:(ratio!=null&&ratio>1)||design?.status==='FAILED'?'FAILED':!availablePressure||ratio==null||warnings.length||(design&&['PARTIAL','MISSING_DATA','UNDEFINED'].includes(design.status))?'PARTIAL':'CALCULATED',warnings,details:recovered};
 }
 export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSettings={}}={}){
- const solved=Object.create(null),rangeResults=Object.create(null),warnings=[];
+ const solved=Object.create(null),rangeResults=Object.create(null),warnings=[],factorSession=createCaseFactorSession();
  const sources=new Map((geometry?.segments??[]).map(s=>[s.id,s]));
+ let priorRecord=null;const multiCase=cases.length>1;
  const sourceMaps=new WeakMap();const sourceFor=(frame,id)=>{if(sources.has(id))return sources.get(id);let map=sourceMaps.get(frame);if(!map){map=new Map();for(const [key,m] of Object.entries(frame.results.componentMesh??{}))for(const child of m.children)map.set(child,sources.get(key));sourceMaps.set(frame,map);}return map.get(id);};
  for(const c of cases){
   if(!c?.id||Object.hasOwn(solved,c.id)){warnings.push('Duplicate or missing case ID.');continue;}
   try{
-   const settings=settingsFor(baseSettings,c),frame=executeStaticCase(geometry,settings);
+   const settings=settingsFor(baseSettings,c),frame=executeStaticCase(geometry,multiCase?settings:{...settings,memberRecoveryReuse:false},factorSession);
+   const assessAt=settings.profileExecution===true?performance.now():null;
    const members={},assessmentWarnings=[],thermalZero=Object.values(frame.results.elementResults??{}).every(x=>(x.thermalStrain??x.strain)===0);
    // The static equilibrium remains available even when an optional code/allowable
    // calculation cannot be assessed. Do not replace it with a fictitious result.
    for(const [id,member] of Object.entries(frame.results.elementResults??{})){
     const source=sourceFor(frame,id);let m;
     try{m=assessMember(member,source,settings,c);}catch(e){const warning=id+': stress assessment unavailable: '+e.message;m={category:c.category??'OPERATING',status:'PARTIAL',stressMPa:null,ratio:null,warnings:[warning]};assessmentWarnings.push(warning);}
-    try{const p=pressureBasis(source,settings,c,member),code=evaluateB313Member({member,source,settings,category:c.category,occasionalIncludesSustained:c.occasionalIncludesSustained===true,pressureMPa:p.P,pressureAxialBasis:p.axialBasis,complete:frame.status==='CALCULATED'&&thermalZero&&!(p.externalMPa>0)&&p.axialBasis!=='OPEN_END'});if(code){m.codeStress=code;if(code.status==='FAILED')m.status='FAILED';else if(code.status==='PARTIAL'&&m.status!=='FAILED')m.status='PARTIAL';}}catch(e){const warning=id+': code assessment unavailable: '+e.message;m.warnings.push(warning);assessmentWarnings.push(warning);if(m.status!=='FAILED')m.status='PARTIAL';}
+    m.nominalStatus=m.status;m.nominalWarnings=[...m.warnings];
+    try{const p=pressureBasis(source,settings,c,member),code=evaluateB313Member({member,source,settings,category:c.category,occasionalIncludesSustained:c.occasionalIncludesSustained===true,pressureMPa:p.P,pressureAxialBasis:p.axialBasis,complete:frame.status==='CALCULATED'&&thermalZero&&!frame.results.missingThermalMembers?.length&&!(p.externalMPa>0)&&p.axialBasis!=='OPEN_END'});if(code){m.codeStress=code;if(code.status==='FAILED')m.status='FAILED';else if(code.status==='PARTIAL'&&m.status!=='FAILED')m.status='PARTIAL';}}catch(e){const warning=id+': code assessment unavailable: '+e.message;m.warnings.push(warning);assessmentWarnings.push(warning);if(m.status!=='FAILED')m.status='PARTIAL';}
     members[id]=m;
    }
-   if(frame.results.missingThermalMembers?.length)for(const m of Object.values(members)){m.mechanicalScreenRatio=m.ratio;m.ratio=null;m.status=m.status==='FAILED'||m.pressureDesign?.status==='FAILED'?'FAILED':'PARTIAL';m.warnings.push('Mechanical-only stress; requested thermal load unavailable.');}
+   if(frame.results.missingThermalMembers?.length)for(const m of Object.values(members)){m.mechanicalScreenRatio=m.ratio;m.ratio=null;m.nominalStatus='PARTIAL';m.status=m.status==='FAILED'||m.pressureDesign?.status==='FAILED'?'FAILED':'PARTIAL';m.warnings.push('Mechanical-only stress; requested thermal load unavailable.');}
    for(const [id,rigid] of Object.entries(frame.results.rigidResults??{}))if(rigid.mass&&!rigid.mass.generatedRigidArm)members[id]={category:c.category,stressMPa:null,ratio:null,status:'PARTIAL',warnings:['Rigid component transmits forces; local body stress not computed.']};
    for(const [id,j] of Object.entries(frame.results.junctionResults??{})){const stress=j.peakAbsoluteHotspotMPa,allow=c.junctionAllowablesMPa?.[id];members['junction:'+id]={category:c.category,stressMPa:stress,allowableMPa:allow??null,ratio:finite(stress)&&finite(allow)&&allow>0?stress/allow:null,status:finite(stress)&&finite(allow)&&allow>0?(stress>allow?'FAILED':'CALCULATED'):'PARTIAL',warnings:['Supplied junction hotspot influence coefficients; not code stress equations.']};}
-   solved[c.id]={id:c.id,category:c.category??'OPERATING',effectiveSettings:settings,warnings:assessmentWarnings,status:Object.values(members).some(m=>m.status==='FAILED')?'FAILED':frame.status!=='CALCULATED'||!Object.keys(members).length||Object.values(members).some(m=>m.status!=='CALCULATED')?'PARTIAL':'CALCULATED',frame,members};
+   solved[c.id]={id:c.id,category:c.category??'OPERATING',effectiveSettings:settings,warnings:assessmentWarnings,status:Object.values(members).some(m=>m.status==='FAILED')?'FAILED':frame.status!=='CALCULATED'||!Object.keys(members).length||Object.values(members).some(m=>m.status!=='CALCULATED')?'PARTIAL':'CALCULATED',frame,members,stateScreens:caseStateScreens(frame,geometry,c)};
+   if(assessAt!==null&&frame.results.executionProfile)frame.results.executionProfile.caseAssessmentMs=performance.now()-assessAt;
+   const shareAt=assessAt===null?null:performance.now();
+   if(multiCase&&settings.caseResultSharing!==false){factorSession.recordOwner.compactCase(solved[c.id],priorRecord);priorRecord=solved[c.id];}else priorRecord=null;
+   if(shareAt!==null&&frame.results.executionProfile)frame.results.executionProfile.recordSharingMs=performance.now()-shareAt;
   }catch(e){solved[c.id]={id:c.id,status:'UNDEFINED',warnings:[e.message]};}
  }
  for(const c of ranges){
@@ -100,11 +110,12 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
     const distributedVariation=subtractVariation(a.distributedVariation,b.distributedVariation);
     const recovery=recoverMemberSections({lengthMm:a.lengthMm,endForces,distributedLoad,distributedVariation,section:a.recoverySection,bendingStressFactor:a.sectionRecovery.bendingStressFactor,bendingFactors:a.sectionRecovery.bendingFactors,taperSamples:a.sectionRecovery.taperSamples??64});
     const source=sourceFor(hot,id);records[id]=assessMember(a,source,{}, {...c,category:'DISPLACEMENT_RANGE'},recovery);
-    const hotCase=solved[c.to],coldCase=solved[c.from],hp=pressureBasis(source,hotCase.effectiveSettings??{},{},a),cp=pressureBasis(source,coldCase.effectiveSettings??{},{},b),pressureSame=hp.P===cp.P&&hp.externalMPa===cp.externalMPa&&hp.axialBasis===cp.axialBasis&&JSON.stringify(hotCase.effectiveSettings?.pressureSurfaces??[])===JSON.stringify(coldCase.effectiveSettings?.pressureSurfaces??[]);
-    const code=evaluateB313Member({member:a,coldMember:b,source,settings:settingsFor(baseSettings,c),category:'DISPLACEMENT_RANGE',endForces,distributedLoad,distributedVariation,complete:hot.status==='CALCULATED'&&cold.status==='CALCULATED'&&referenceComplete&&pressureSame,displacementOnly:c.displacementOnly===true&&pressureSame});if(code){if(!pressureSame)code.warnings.push('Pressure or axial ownership changes across endpoints; equation result is a signed force-range screen, not a displacement-only utilization.');records[id].codeStress=code;if(code.status==='FAILED')records[id].status='FAILED';else if(code.status==='PARTIAL'&&records[id].status!=='FAILED')records[id].status='PARTIAL';}
+    const hotCase=solved[c.to],coldCase=solved[c.from],hp=pressureBasis(source,hotCase.effectiveSettings??{},{},a),cp=pressureBasis(source,coldCase.effectiveSettings??{},{},b),pressureSame=sameDisplacementPressure({pressureMPa:hp.P,externalMPa:hp.externalMPa,pressureAxialBasis:hp.axialBasis},{pressureMPa:cp.P,externalMPa:cp.externalMPa,pressureAxialBasis:cp.axialBasis})&&JSON.stringify(hotCase.effectiveSettings?.pressureSurfaces??[])===JSON.stringify(coldCase.effectiveSettings?.pressureSurfaces??[]);
+    const nominal=records[id],pressure=nominalRangePressure(cp,hp,coldCase.effectiveSettings,hotCase.effectiveSettings);nominal.nominalPressureBasis=pressure;nominal.warnings.push(...pressure.warnings);if(pressure.warnings.length&&nominal.status!=='FAILED')nominal.status='PARTIAL';nominal.nominalStatus=nominal.status;nominal.nominalWarnings=[...nominal.warnings];
+    const code=evaluateB313Member({member:a,coldMember:b,source,settings:settingsFor(baseSettings,c),category:'DISPLACEMENT_RANGE',endForces,distributedLoad,distributedVariation,pressureMPa:hp.P,pressureAxialBasis:hp.axialBasis,complete:hot.status==='CALCULATED'&&cold.status==='CALCULATED'&&!hot.results.missingThermalMembers?.length&&!cold.results.missingThermalMembers?.length&&referenceComplete&&pressureSame&&pressure.state==='UNCHANGED',displacementOnly:c.displacementOnly===true&&pressureSame&&pressure.state==='UNCHANGED'});if(code){if(!pressureSame)code.warnings.push('Pressure or axial ownership is unknown, unsupported or differs across endpoints; equation result is a signed force-range screen, not a displacement-only utilization.');records[id].codeStress=code;if(code.status==='FAILED')records[id].status='FAILED';else if(code.status==='PARTIAL'&&records[id].status!=='FAILED')records[id].status='PARTIAL';}
    }
    for(const [id,j] of Object.entries(hot.results.junctionResults??{})){const old=cold.results.junctionResults?.[id];if(!old)throw Error('Missing range junction '+id);const diffs=j.hotspots.map(h=>{const b=old.hotspots.find(x=>x.id===h.id);if(!b)throw Error('Missing junction hotspot '+h.id);return Math.abs(h.signedStressMPa-b.signedStressMPa);});const stress=diffs.length?Math.max(...diffs):null,allow=c.junctionAllowablesMPa?.[id];records['junction:'+id]={category:'DISPLACEMENT_RANGE',stressMPa:stress,allowableMPa:allow??null,ratio:finite(stress)&&finite(allow)&&allow>0?stress/allow:null,status:finite(stress)&&finite(allow)&&allow>0?(stress>allow?'FAILED':'CALCULATED'):'PARTIAL',warnings:['Signed hotspot range using supplied influence coefficients.']};}
-   if(hot.results.missingThermalMembers?.length||cold.results.missingThermalMembers?.length)for(const m of Object.values(records)){m.ratio=null;m.status='PARTIAL';m.warnings.push('Thermal endpoint incomplete: force difference only, not a complete displacement stress range.');}
+   if(hot.results.missingThermalMembers?.length||cold.results.missingThermalMembers?.length)for(const m of Object.values(records)){m.ratio=null;m.status='PARTIAL';m.nominalStatus='PARTIAL';m.warnings.push('Thermal endpoint incomplete: force difference only, not a complete displacement stress range.');}
    rangeResults[c.id]={id:c.id,from:c.from,to:c.to,status:Object.values(records).some(m=>m.status==='FAILED')?'FAILED':hot.status!=='CALCULATED'||cold.status!=='CALCULATED'||!Object.keys(records).length||Object.values(records).some(m=>m.status!=='CALCULATED')?'PARTIAL':'CALCULATED',members:records};
   }catch(e){rangeResults[c.id]={id:c.id,status:'UNDEFINED',warnings:[e.message]};}
  }

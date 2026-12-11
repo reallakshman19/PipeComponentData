@@ -1,3 +1,4 @@
+import {buildClearanceBasis} from '../rack/clearanceBasis.js';
 import {recoverLocalComponentEnds} from '../project/localComponentStress.js';
 import {collectAppliedMassProperties} from './appliedMassProperties.js';
 import {physicalOwnerLedger} from './physicalResultProjection.js';
@@ -18,7 +19,7 @@ export function projectFrameResults(out,prepared,geometry,settings){
  out.results.massProperties=collectAppliedMassProperties(prepared,out.results,settings,geometry);
  out.warnings.push(...out.results.massProperties.warnings);
  if(out.results.massProperties.rows.some(row=>row.unavailableDry)&&out.results.massProperties.gravityForceN&&Math.hypot(...(settings.accelerationMmS2??[0,0,-9806.65]))>0&&(out.results.caseMechanicalFactor??1)!==0&&out.status==='CALCULATED')out.status='PARTIAL';
- out.results.clearanceBasis=Object.fromEntries(prepared.pressureGeometry.segments.map(s=>[s.id,{odMm:s.meta?.pipe?.od_mm??s.meta?.od_mm??s.diameter,outletOdMm:s.type==='REDUCER'?s.meta?.outletOdMm:null,insulationMm:s.meta?.insulationMm??settings.insulationMm??0,envelopeOdMm:s.meta?.envelopeOdMm??s.meta?.flangeOdMm??null,arc:s.meta?.arc??null}]));
+ out.results.clearanceBasis=buildClearanceBasis(prepared.pressureGeometry.segments,settings);
  const sourceTypes=new Map((geometry.segments??[]).map(s=>[s.id,s.type]));
  for(const [id,entry] of Object.entries(prepared.map))for(const child of entry.children){const e=out.results.elementResults[child];if(e){e.sourceMemberId=id;e.sourceType=sourceTypes.get(id)??e.type;}}
  return out;

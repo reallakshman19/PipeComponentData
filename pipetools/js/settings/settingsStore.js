@@ -27,7 +27,7 @@ export const DEFAULT_BUNDLE_DEFAULTS = Object.freeze({
   designFactor: 1.1,
   windForce: 715.13,
   freqFactorC: 2.45,
-  rackAllowableStressPsi:20000,rackMinFrequencyHz:4,
+  rackAllowableStressPsi:20000,rackMinFrequencyHz:4,rackClearanceMm:101.6,rackPipeDensityKgM3:7849,
 });
 
 export const DEFAULT_SETTINGS = Object.freeze({
@@ -36,6 +36,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   tableShowAllColumns: false,
   pipeSpecLayout: 'split',
   bundleUnits: 'SI',
+  showAdvanced3d: false,
+  defaultStaticMethod: 'auto',
   pipeSpanDefaults: DEFAULT_PIPE_SPAN_DEFAULTS,
   bundleDefaults: DEFAULT_BUNDLE_DEFAULTS,
 });
@@ -59,6 +61,8 @@ export function sanitizeSettings(raw) {
     tableShowAllColumns: typeof raw.tableShowAllColumns === 'boolean' ? raw.tableShowAllColumns : base.tableShowAllColumns,
     pipeSpecLayout: LAYOUTS.has(raw.pipeSpecLayout) ? raw.pipeSpecLayout : base.pipeSpecLayout,
     bundleUnits: BUNDLE_UNITS.has(raw.bundleUnits) ? raw.bundleUnits : base.bundleUnits,
+    showAdvanced3d: typeof raw.showAdvanced3d==='boolean'?raw.showAdvanced3d:base.showAdvanced3d,
+    defaultStaticMethod: ['auto','physical-flexibility-cases','piping-load-cases'].includes(raw.defaultStaticMethod)?raw.defaultStaticMethod:base.defaultStaticMethod,
     pipeSpanDefaults: sanitizeNumberGroup(raw.pipeSpanDefaults, DEFAULT_PIPE_SPAN_DEFAULTS, true),
     bundleDefaults: sanitizeNumberGroup(raw.bundleDefaults, DEFAULT_BUNDLE_DEFAULTS, false),
   };

@@ -1,17 +1,19 @@
 import {recoverPressureCombined} from './pressureStress.js';
 import {mv} from './stiffness3d.js';
 import {recoverMemberSections} from './memberRecovery.js';
-export function recoverFrameMembers(els,u,settings){
+export function recoverFrameMembers(els,u,settings,session,thermalLifted=false){
   return Object.fromEntries(els.map((e) => {
-    const q = mv(e.kl, mv(e.T, e.ix.map((i) => u[i]))).map((v, i) => v - e.pl[i]);
+    const pl=thermalLifted?(e.mechanicalNodal??e.pl):e.pl;
+    const q = mv(e.kl, mv(e.T, e.ix.map((i) => u[i]))).map((v, i) => v - pl[i]);
     const recoveryInput={lengthMm:e.L,endForces:q,distributedLoad:e.distributed,distributedVariation:e.variation,offsetMm:0,pointLoads:[]};
     const recoverySection={...e.sec,A:e.sec.recoveryArea??e.sec.A};
-    const pressureCombinedPeak=recoverPressureCombined(recoveryInput,recoverySection,e.pressure);
-    const sectionRecovery = recoverMemberSections({
-      lengthMm: e.L, endForces: q, distributedLoad: e.distributed,distributedVariation:e.variation, section: {...e.sec,A:e.sec.recoveryArea??e.sec.A},taperSamples:settings.taperRecoverySamples??64,
+    const recoveryOptions={
+      lengthMm: e.L, endForces: q, distributedLoad: e.distributed,distributedVariation:e.variation, section: recoverySection,taperSamples:settings.taperRecoverySamples??64,
       bendingStressFactor: e.s.meta?.bendingStressFactor ?? settings.bendingStressFactors?.[e.s.type] ?? 1,
       bendingFactors:e.s.meta?.bendFactors?{y:e.s.meta.bendFactors.sifOutOfPlane??e.s.meta.bendingStressFactor??1,z:e.s.meta.bendFactors.sifInPlane??e.s.meta.bendingStressFactor??1}:null,
-    });
+    };
+    const compute=()=>({pressureCombinedPeak:recoverPressureCombined(recoveryInput,recoverySection,e.pressure),sectionRecovery:recoverMemberSections(recoveryOptions)});
+    const {pressureCombinedPeak,sectionRecovery}=session?session.recover(e.s.id,{recoveryInput,recoveryOptions,pressure:e.pressure},compute,settings.memberRecoveryReuse!==false):compute();
     return [e.s.id, {
       sectionRecovery,sourceMemberId:e.s.meta?.sourceMemberId??e.s.id,section:e.sec,sectionModulusMm3:e.sec.Z,pressure:e.pressure,pressureStrain:e.pressureStrain,thermalStrain:e.thermalStrain,recoveryInput,pressureCombinedPeak,pressureCombinedPeakSample:pressureCombinedPeak,sectionSource:e.s.meta?.sectionSource??null,auxiliarySource:e.s.meta?.auxiliarySource??{},bendFactors:e.s.meta?.bendFactors??null,fittingResolution:e.s.meta?.fittingResolution??null,fittingProperties:e.s.meta?.bendFactors?{characteristicH:e.s.meta.bendFactors.h??null,inPlaneFlexibility:e.s.meta.bendFactors.flexibilityInPlane??null,outOfPlaneFlexibility:e.s.meta.bendFactors.flexibilityOutOfPlane??null,inPlaneSif:e.s.meta.bendFactors.sifInPlane??null,outOfPlaneSif:e.s.meta.bendFactors.sifOutOfPlane??null,basis:e.s.meta.bendFactors.method??'USER_DIRECTIONAL_FACTORS'}:null,
       nominalMaxEquivalentStressMPa: sectionRecovery.governing.nominalEquivalentStressMPa,

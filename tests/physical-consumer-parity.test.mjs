@@ -43,3 +43,69 @@ for(const method of ['auto',PHYSICAL_METHOD,'piping-load-cases'])for(const end o
  for(const frame of frames){assert.ok(frame?.results?.nodeResults,frame?.warnings?.join('; '));assert.equal(frame.methodId==='PHYSICAL_FORCE_FLEXIBILITY_3D',physical);}
  console.log('R02_C1_CONSUMERS '+JSON.stringify({method,end,route,consumers:4,actual:input.solverId}));
 });
+
+// Stage41: exercise real source-selection action, exact linked job and shared owner.
+import {bundleSourceMode,selectBundleLinkedSource,linkedRackProject} from '../pipetools/js/bundle/bundleSourceSelection.js';
+import {rackJobInput,runWorkspace,releaseModuleWorkspaces} from '../pipetools/js/common/workspaceExecution.js';
+test('Stage41 C1 linked selection preserves local route, complete source and explicit line ID',()=>{
+ const local=fixture('FREE'),s=solveSimplified(local);assert.ok(s.valid,s.error);
+ const sd=rackFor(s),other={...sd.lines[0],id:'OTHER',physicalRoute:structuredClone(sd.lines[0].physicalRoute)};
+ sd.lines.unshift(other);sd.selectedLineId='OTHER';
+ const selected=selectBundleLinkedSource(local,'R');
+ assert.equal(bundleSourceMode('simp',sd.lines[1]),'LINKED');
+ assert.equal(bundleSourceMode('loop',sd.lines[1]),'LINKED');
+ assert.equal(bundleSourceMode('rack',{}),'SNAPSHOT');
+ assert.equal(selected.simpSegments,local.simpSegments);assert.equal(selected.simpHeader,local.simpHeader);
+ assert.equal(selected.activeSubTab,'screening2d');assert.equal(selected.screening2d.rackLineId,'R');
+ const linked=solveLinkedRackStatic(linkedRackProject(sd,'R'),'BASE',{});
+ assert.equal(linked.id,'R');assert.deepEqual(linked.geometry.segments,s.geometry.segments);
+ near(linked.frame.results.nodeResults.N1.displacement[0],L*strain,'linked thermal motion');
+ const input=rackJobInput(sd,{},true,'BASE','R');assert.equal(input.payload.project.selectedLineId,'R');
+ assert.equal(input.payload.project.requireSelectedLine,true);
+ const missing=solveLinkedRackStatic(linkedRackProject(sd,'MISSING'),'BASE',{});
+ assert.equal(missing.id,'MISSING');assert.equal(missing.geometry,null);assert.equal(missing.frame,null);
+});
+test('Stage41 C2 whole rack cross-view cache reuses exact input then invalidates changed source',()=>{
+ const local=fixture('ANCHOR'),s=solveSimplified(local);assert.ok(s.valid,s.error);
+ const sd=rackFor(s);sd.ui={...sd.ui,centerTab:'structural3d'};
+ const state={activeModule:'Section Designer',settings:{showAdvanced3d:true},sectionDesigner:sd,bundleState:{...local,activeSubTab:'rack',wholeRackView:true}};
+ const input=rackJobInput(sd,{}),a=runWorkspace(state,'rack',input,{executionMode:'foreground'});
+ assert.ok(a.result?.results?.frameResults?.R);assert.equal(a.reused,false);
+ releaseModuleWorkspaces(state,'2D Bundle Calc');state.activeModule='2D Bundle Calc';
+ const b=runWorkspace(state,'rack',rackJobInput(sd,{}),{executionMode:'foreground'});
+ assert.equal(b.reused,true);assert.equal(a.result,b.result);
+ sd.lines[0].physicalRoute.revision=2;
+ const c=runWorkspace(state,'rack',rackJobInput(sd,{}),{executionMode:'foreground'});
+ assert.equal(c.reused,false);assert.notEqual(c.result,b.result);
+ releaseModuleWorkspaces(state,'Pipe Span');
+ const d=runWorkspace(state,'rack',rackJobInput(sd,{}),{executionMode:'foreground'});assert.equal(d.reused,false);
+});
+test('Stage41 C3 missing allowable leaves actual signed mechanical results without invented pass',()=>{
+ for(const method of [PHYSICAL_METHOD,'piping-load-cases']){
+ const b=fixture('ANCHOR',method);b.simpHeader.sa=null;
+ const s=solveSimplified(b);assert.ok(s.valid,s.error);assert.equal(s.pass,false);assert.match(s.status,/PARTIAL/);
+ near(s.frame.results.nodeResults.N0.reaction[0],F,'unassessed reaction');
+ assert.ok(s.warnings.some(w=>/allowable unavailable/i.test(w)));
+ }
+});
+
+// Stage42 hand references are closed-form mechanics, independent of the solver output.
+test('Stage42 C2 six thermal boundary states through both native static methods, three signed ranges',()=>{
+ const cases=[['hot fixed','ANCHOR',strain,0],['cold fixed','ANCHOR',-strain,0],['zero fixed','ANCHOR',0,0],['hot free','FREE',strain,null],['cold free','FREE',-strain,null],['moved anchor','ANCHOR',strain,.7]];
+ for(const method of [PHYSICAL_METHOD,'piping-load-cases']){
+  const force={};
+  for(const [name,end,eps,move] of cases){
+   const b=fixture(end,method);b.simpHeader.materialProps={...b.simpHeader.materialProps,expansionInPer100ft:eps*1200};
+   if(move!==null&&move!==0)b.simpHeader.endMoveXMm=move;
+   const s=solveSimplified(b);assert.ok(s.valid,name+': '+s.error);
+   const expected=end==='FREE'?0:E*A*(eps-move/L),expectedU=end==='FREE'?eps*L:move;
+   const a=s.frame.results.nodeResults.N0,z=s.frame.results.nodeResults.N1;
+   near(a.reaction[0],expected,method+' '+name+' root Fx');
+   near(z.reaction[0],-expected,method+' '+name+' end Fx');
+   near(z.displacement[0],expectedU,method+' '+name+' motion');
+   force[name]=a.reaction[0];
+  }
+  for(const [hi,lo,expected] of [['hot fixed','cold fixed',2*F],['hot fixed','zero fixed',F],['hot free','cold free',0]])near(force[hi]-force[lo],expected,method+' '+hi+' minus '+lo);
+  console.log('STAGE42_THERMAL_WITNESS '+JSON.stringify({method,states:cases.length,signedRanges:3,force}));
+ }
+});

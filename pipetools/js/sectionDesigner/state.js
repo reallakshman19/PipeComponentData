@@ -1,3 +1,6 @@
+import {rackUndoRecord,undoRackFields} from '../common/designProposals.js';
+import {rackCandidate} from '../bundle/rackDesignStudy.js';
+import {rackOwnerMethod} from '../../../src/engine/project/analysisMethod.js';
 import {
   DEFAULT_GLOBAL_SETTINGS,
   DEFAULT_STRUCTURAL_SETTINGS,
@@ -9,12 +12,12 @@ import {
 import { applySmartTierFixToLines } from './layoutSolver.js';
 import { numeric, readFiniteNumber } from './units.js';
 
-export function createInitialSectionDesignerState(presetKey = 'default') {
+export function createInitialSectionDesignerState(presetKey = 'default',staticAnalysisMethod) {
   const preset = RACK_PRESETS[presetKey] ?? RACK_PRESETS.default;
   return {
     schemaVersion: PIPE_RACK_STATE_SCHEMA_VERSION,
     presetKey,
-    globalSettings: structuredClone(preset.globalSettings ?? DEFAULT_GLOBAL_SETTINGS),
+    globalSettings: {...structuredClone(preset.globalSettings ?? DEFAULT_GLOBAL_SETTINGS),...(staticAnalysisMethod?{staticAnalysisMethod}:{})},
     structuralSettings: structuredClone(preset.structuralSettings ?? DEFAULT_STRUCTURAL_SETTINGS),
     lines: structuredClone(preset.lines),
     selectedLineId: preset.lines[0]?.id ?? null,
@@ -47,7 +50,7 @@ export function reduceSectionDesignerState(state, action = {}) {
   const s = state ?? createInitialSectionDesignerState();
   switch (action.type) {
     case 'LOAD_PRESET': {
-      const next = createInitialSectionDesignerState(action.presetKey || 'default');
+      const next = createInitialSectionDesignerState(action.presetKey || 'default',action.staticAnalysisMethod??rackOwnerMethod(s.globalSettings));
       return { ...next, ui: { ...s.ui }, ...appendLog(next, `[PRESET] Loaded ${RACK_PRESETS[action.presetKey]?.label ?? 'preset'}.`) };
     }
     case 'ADD_LINE': {
@@ -127,8 +130,11 @@ export function reduceSectionDesignerState(state, action = {}) {
       for (const lineLog of applied.logs) next = { ...next, ...appendLog(next, lineLog) };
       return next;
     }
-    case 'UPDATE_GLOBAL':
-      return { ...s, globalSettings: { ...s.globalSettings, [action.key]: action.value }, loopResults: null };
+    case 'UPDATE_GLOBAL': {
+      const g={...s.globalSettings,[action.key]:action.value},method=action.key==='staticAnalysisMethod'?action.value:action.key==='frameSettings'?action.value?.staticAnalysisMethod:undefined;
+      if(method!=null){g.staticAnalysisMethod=method;g.frameSettings={...g.frameSettings,staticAnalysisMethod:method};}
+      return {...s,globalSettings:g,loopResults:null};
+    }
     case 'UPDATE_STRUCTURAL':
       return { ...s, structuralSettings: { ...s.structuralSettings, [action.key]: action.value }, loopResults: null };
     case 'UPDATE_TIER_ELEVATION': {
@@ -141,6 +147,13 @@ export function reduceSectionDesignerState(state, action = {}) {
           tierElevations_mm: { ...(s.structuralSettings.tierElevations_mm || {}), [action.tier]: elev },
         },
       };
+    }
+    case 'APPLY_RACK_DESIGN': {
+      try{const next=rackCandidate(s,action.patch),undo=rackUndoRecord(s,next,action.patch),message='Applied '+undo.fields.length+' rack fields; recalculate current owner. Stiffness remains an explicit assumption.';return {...next,designRackUndo:undo.fields.length?undo:s.designRackUndo,designRackMessage:message,designLastProposal:action.proposalId??null,loopResults:null,...appendLog(s,'[DESIGN] '+message)};}catch(e){return {...s,designLastProposal:null,designRackMessage:e.message,...appendLog(s,'[DESIGN] '+e.message)};}
+    }
+    case 'UNDO_RACK_DESIGN': {
+      const u=s.designRackUndo;if(!u)return s;const out=undoRackFields(s,u),message='Restored '+out.restored+' rack fields; '+out.remaining.length+' conflicts retained.';
+      return {...out.project,designRackUndo:out.remaining.length?{...u,fields:out.remaining}:null,designRackMessage:message,loopResults:null,...appendLog(s,'[DESIGN] '+message)};
     }
     case 'UPDATE_LOOP_OVERRIDE': {
       const dim = action.dim === 'H_ft' ? 'H_ft' : 'W_ft';

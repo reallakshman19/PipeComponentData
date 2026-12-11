@@ -14,9 +14,13 @@ function resolveCasePressure(out,c){
  const effective=explicit??out.casePressure?.internalMPa??out.pressure?.internalMPa??out.pressureMPa;
  if(present(effective)){
   out.pressureMPa=effective;
-  if(present(explicit)&&(out.pressure||out.casePressure))out.casePressure={...out.casePressure,internalMPa:effective};
+  if(present(explicit)&&(c.settingsBasis!=='RESOLVED'||out.pressure||out.casePressure))out.casePressure={...out.casePressure,internalMPa:effective};
  }
- if(c.pressureAxialBasis)out.pressureAxialBasis=c.pressureAxialBasis;
+ const axial=c.pressureAxialBasis??c.settings?.pressureAxialBasis;
+ if(present(axial)){
+  out.pressureAxialBasis=axial;
+  if(c.settingsBasis!=='RESOLVED')out.casePressure={...out.casePressure,axialBasis:axial==='MEMBRANE'?'MEMBRANE_ONLY':axial==='ALREADY_IN_FRAME'?'AXIAL_INCLUDED_IN_FRAME':axial};
+ }
  return out;
 }
 export function mergeCaseInputs(base={},c={}){
@@ -44,4 +48,4 @@ export function applyStaticCasePolicy(settings,c={}){
 export function settingsFor(base={},c={}){return applyStaticCasePolicy(mergeCaseInputs(base,c),c);}
 
 // Shared static execution contract; callers choose the explicit case policy.
-export function executeStaticCase(geometry,settings){return solveSpatialFrameKernel(geometry,settings);}
+export function executeStaticCase(geometry,settings,factorSession){return solveSpatialFrameKernel(geometry,settings,factorSession);}

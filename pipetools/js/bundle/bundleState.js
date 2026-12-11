@@ -18,7 +18,7 @@ export function createInitialBundleState(settings = {}) {
     frictionFactor: def.frictionFactor,
     designFactor: def.designFactor,
     windForce: isSI ? def.windForce : round(def.windForce / 4.88243, 2),
-    freqFactorC: def.freqFactorC,rackAllowableStressPsi:def.rackAllowableStressPsi,rackMinFrequencyHz:def.rackMinFrequencyHz,
+    freqFactorC: def.freqFactorC,rackAllowableStressPsi:def.rackAllowableStressPsi,rackMinFrequencyHz:def.rackMinFrequencyHz,rackClearanceMm:def.rackClearanceMm,rackPipeDensityKgM3:def.rackPipeDensityKgM3,staticAnalysisMethod:settings.defaultStaticMethod??'piping-load-cases',
   };
 
   nextRackId = 1;
@@ -30,6 +30,7 @@ export function createInitialBundleState(settings = {}) {
     units,
     globals,
     loop: {
+      staticAnalysisMethod: settings.defaultStaticMethod??'piping-load-cases',
       temp: isSI ? 104.4 : 220,
       nps: '10',
       sch: 'STD',
@@ -41,7 +42,9 @@ export function createInitialBundleState(settings = {}) {
       w: isSI ? 4.572 : 15,
     },
     rackRows: [createRackRow({ units, mat })],
+    screening2d:{staticAnalysisMethod:settings.defaultStaticMethod??'piping-load-cases'},
     simpHeader: {
+      staticAnalysisMethod:settings.defaultStaticMethod??'piping-load-cases',
       temp: isSI ? 104.4 : 220,
       nps: '10',
       sch: 'STD',
@@ -108,6 +111,7 @@ export function toggleBundleUnits(state, nextUnits) {
     g: convertValue(state.loop.g, 'lenLg', toSI, toSI ? 3 : 1),
     h: convertValue(state.loop.h, 'lenLg', toSI, toSI ? 3 : 1),
     w: convertValue(state.loop.w, 'lenLg', toSI, toSI ? 3 : 1),
+    ...Object.fromEntries(['leftRun','guideLeft','guideRight','elbowRadius'].filter(k=>state.loop[k]!=null).map(k=>[k,convertValue(state.loop[k],k==='elbowRadius'?'lenSm':'lenLg',toSI)])),
   };
 
   const rackRows = state.rackRows.map((row) => ({
@@ -121,6 +125,7 @@ export function toggleBundleUnits(state, nextUnits) {
     loopWidth: convertValue(row.loopWidth, 'lenLg', toSI, toSI ? 3 : 1),
     loopDepth: convertValue(row.loopDepth, 'lenLg', toSI, toSI ? 3 : 1),
     guideDist: convertValue(row.guideDist, 'lenLg', toSI, toSI ? 3 : 1),
+    ...Object.fromEntries(['leftRun','guideLeft','guideRight','elbowRadius','corrosion'].filter(k=>row[k]!=null).map(k=>[k,convertValue(row[k],['elbowRadius','corrosion'].includes(k)?'lenSm':'lenLg',toSI)])),
   }));
 
   const simpHeader = {

@@ -28,8 +28,8 @@ export function parseNps(raw) {
   return null;
 }
 
-export function normalizeSchedule(sch = '40') {
-  const s = String(sch ?? '40').trim().toUpperCase().replace(/^SCH(?:EDULE)?[\s.-]*/i, '');
+export function normalizeSchedule(sch) {
+  const s = String(sch ?? '').trim().toUpperCase().replace(/^SCH(?:EDULE)?[\s.-]*/i, '');
   return SCH_ALIAS.get(s) || s.replace(/^(\d+)\.0+$/, '$1');
 }
 
@@ -38,7 +38,7 @@ export function normalizeClass(cls = '150#') {
   return m ? m[1] : '';
 }
 
-export function resolveCatalogPipe(sizeNps, schedule = '40', assets = {}) {
+export function resolveCatalogPipe(sizeNps, schedule, assets = {}) {
   const nps = parseNps(sizeNps);
   const sch = normalizeSchedule(schedule);
   const rows = Array.isArray(assets.pipeRows) ? assets.pipeRows : [];
@@ -69,7 +69,7 @@ export function resolveRackLineSection(line={},assets={}){
  const wallMm=readFinite(line.wallMm)??(readFinite(line.t??line.pipeProps?.t)!==null?readFinite(line.t??line.pipeProps?.t)*25.4:catalog.wallMm);
  const sec=circularSection({od:odMm,wall:wallMm});
  const matches=sec&&!catalog.missing&&Math.abs(odMm-catalog.odMm)<1e-6&&Math.abs(wallMm-catalog.wallMm)<1e-6;
- return {missing:!sec,odMm,wallMm,OD:sec?odMm/25.4:null,wallIn:sec?wallMm/25.4:null,sourceId:matches?catalog.sourceId:null,source:matches?catalog.source:null,catalog,sectionBasis:matches?'CATALOG_SECTION':'EXPLICIT_SECTION'};
+ return {missing:!sec,odMm,wallMm,OD:sec?odMm/25.4:null,wallIn:sec?wallMm/25.4:null,sourceId:matches?catalog.sourceId:null,source:matches?catalog.source:null,weightKgPerM:matches?catalog.weightKgPerM:null,catalog,sectionBasis:!sec?'UNAVAILABLE':matches?'CATALOG_SECTION':'EXPLICIT_SECTION'};
 }
 
 export function resolveCatalogFlange(line = {}, assets = {}) {
@@ -79,20 +79,24 @@ export function resolveCatalogFlange(line = {}, assets = {}) {
     return { missing: false, applicable: true, flangeOdMm: overrideMm, flgRadIn: overrideMm / 50.8, dataSource: 'explicit' };
   }
   const nps = parseNps(line.sizeNps);
-  const cls = normalizeClass(line.flange || '150#');
+  const cls = normalizeClass(line.flange ?? '');
   const rows = Array.isArray(assets.flangeRows) ? assets.flangeRows : [];
   const matches = nps === null || !cls ? [] : rows.filter((r) => {
     const rn = parseNps(r.nps);
     const od = readFinite(readTag(r.flangeOdMm ?? r.dimensions?.outerDiaMm));
     return rn !== null && Math.abs(rn - nps) < 1e-6 && normalizeClass(r.classRating) === cls && od > 0;
   });
-  const pref = matches.find((r) => String(r.subtype || '').toUpperCase() === 'WN') ?? matches[0] ?? null;
-  if (pref) {
-    const odMm = readFinite(readTag(pref.flangeOdMm ?? pref.dimensions?.outerDiaMm));
-    return { missing: false, applicable: true, flangeOdMm: odMm, flgRadIn: odMm / 50.8, dataSource: 'pipedata-db', sourceId: pref.id ?? null };
+  const subtype=String(line.flangeSubtype??'').trim().toUpperCase();
+  const candidates=subtype?matches.filter(r=>String(r.subtype??'').toUpperCase()===subtype):matches;
+  if(candidates.length){
+    const diameter=r=>readFinite(readTag(r.flangeOdMm??r.dimensions?.outerDiaMm));
+    const odMm=diameter(candidates[0]),candidateIds=candidates.map(r=>r.id??null);
+    if(candidates.some(r=>Math.abs(diameter(r)-odMm)>1e-6))return {missing:true,applicable:true,flangeOdMm:null,flgRadIn:null,dataSource:'AMBIGUOUS_FLANGE_DIMENSIONS',candidateIds,warnings:['Different flange outside diameters match the declared size/class. Enter the actual flange OD or exact subtype.']};
+    return {missing:false,applicable:true,flangeOdMm:odMm,flgRadIn:odMm/50.8,dataSource:'pipedata-db',sourceId:candidates.length===1?candidateIds[0]:null,candidateIds,warnings:candidates.length>1?['Flange OD agrees, but catalog identity is not unique.']:[]};
   }
-  if (line.allowFlangeRatioEstimate && nps > 0) {
-    const radIn = (nps * (FLANGE_RATIO[Number(cls)] ?? 1.5)) / 2;
+  if(subtype)return {missing:true,applicable:true,flangeOdMm:null,flgRadIn:null,dataSource:'MISSING_FLANGE_SUBTYPE',warnings:['Declared flange subtype not found; no other type substituted.']};
+  if (line.allowFlangeRatioEstimate && nps > 0 && Object.hasOwn(FLANGE_RATIO,Number(cls))) {
+    const radIn = (nps * FLANGE_RATIO[Number(cls)]) / 2;
     return { missing: false, applicable: true, flangeOdMm: radIn * 50.8, flgRadIn: radIn, dataSource: 'ESTIMATE_B16_5_RATIO' };
   }
   return { missing: true, applicable: true, flangeOdMm: null, flgRadIn: null, dataSource: 'MISSING_DATA' };
@@ -101,7 +105,7 @@ export function resolveCatalogFlange(line = {}, assets = {}) {
 export function resolveFlangePressureBasis(spec = {}, assets = {}) {
   const userPsi = readFinite(spec.ratingPsi);
   const userGasketMm = readFinite(spec.gasketDiameterMm);
-  const cls = `${normalizeClass(spec.class || '150') || '150'}#`;
+  const cls = `${normalizeClass(spec.class ?? '')}#`;
   const group = typeof spec.materialGroup === 'string' ? spec.materialGroup.trim() : '';
   const custom = assets.flangeRatingTables?.[group]?.[cls];
   const table = B165_RATINGS_PSI[cls];

@@ -1,3 +1,4 @@
+import {nominalFiberStress} from '../../../src/engine/props/nominalFiberStress.js';
 import {recoverCombinedTaperStations,recoverSectionStation} from './sectionRecovery.js';
 import {axialCompliance,sectionAreaAt} from './sectionProperties.js';
 import {interpolateMaterialTable} from '../../../src/engine/props/materialProps.js';
@@ -72,7 +73,7 @@ export function analyzeAxialThermal(input,model,gravity,stress){
         for(const x of points){
           const st=recoverSectionStation(s,el,x),axialMPa=c.axialForceN/sectionAreaAt(s,x);
           if(!Number.isFinite(st.stressMPa)||!Number.isFinite(axialMPa))continue;
-          const top=axialMPa+st.stressMPa,bottom=axialMPa-st.stressMPa,value=Math.max(Math.abs(top),Math.abs(bottom));
+          const fibers=nominalFiberStress(axialMPa,st.stressMPa,0),top=fibers.topMPa,bottom=fibers.bottomMPa,value=fibers.absoluteMPa;
           if(!peakCombined||value>peakCombined.absoluteMPa)peakCombined={sectionId:st.sectionId,physicalUid:st.physicalUid,chainageMm:x,side:st.side,memberStartMm:st.memberStartMm,memberEndMm:st.memberEndMm,axialCellStartMm:c.startMm,axialCellEndMm:c.endMm,axialSide:x===c.endMm?'LEFT':x===c.startMm?'RIGHT':'INTERIOR',topMPa:top,bottomMPa:bottom,absoluteMPa:value,axialMPa,bendingMPa:st.stressMPa};
         }
       }

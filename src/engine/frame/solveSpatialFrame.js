@@ -1,4 +1,5 @@
-import {auditGlobalWrench} from './wrenchAudit.js';
+import {memberMatrices,assembleMemberContribution} from './memberCaseReuse.js';
+import {auditGlobalWrench} from './wrenchAudit.js'; import {compatibleThermalLift} from './compatibleThermalLift.js';
 import {pressureActionOwnership} from './pressureActionOwnership.js';
 import {prepareFrameCase,prepareContactContinuation,finishFrameCase} from './frameCaseInputs.js';
 import {recoverAchievedLoadStage} from './achievedLoadStage.js';
@@ -14,11 +15,12 @@ import { prepareComponentMesh } from './componentMesh.js';
 import { isRigid,rigidWeight,solveRigidReduced,appendExplicitRigidLinks } from './rigidLinks.js';
 import { GRAVITY_MM_S2, UNIT_CONTRACTS } from '../units.js';
 import { addSparse, sparseMatrix } from './sparseLdl.js';
-import { axesTransform3d, cross, dot, localConsistentLoads, localStiffness3d, matMul, matrix, mv, resolveSegmentMechanics, transpose, zeros } from './stiffness3d.js';
+import { cross, dot, matMul, matrix, mv, resolveSegmentMechanics, transpose, zeros } from './stiffness3d.js';
 import { recoverFrameMembers } from './frameMemberResults.js';
 import { resolvePressureThrusts } from './pressureThrust.js';
 import {DOF_KEYS,modelRestraint as restraintOf} from './supportPresets.js';
-function solvePreparedSpatialFrame(geometry, settings = {}) {
+function solvePreparedSpatialFrame(geometry, settings = {}, factorSession) {
+  const profile=settings.profileExecution===true?{start:performance.now()}:null;
   const warnings = ['Linear elastic 3D Euler-Bernoulli members; contact/friction is quasi-static (single increment or explicitly selected load path); no piping code stress checks.'];
   const nodes = geometry.nodes || [];
   const segments = geometry.segments || [];
@@ -62,30 +64,21 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     if(mech.missingThermal)missingThermalMembers.push(s.id);
     if(s.type==='REDUCER')warnings.push(s.id+': tapered stiffness and nonuniform loading integrated using force-based section flexibility; local beam section stress (not shell stress).');
     warnings.push(...mech.materialWarnings.map(message => `${s.id}: ${message}`),...mech.pressureWarnings.map(w=>s.id+': '+w));incompletePressure ||= mech.pressureIncomplete;
-    const { R, T } = axesTransform3d(delta,s.meta?.localPlaneNormal);
-    const TT = transpose(T);
-    const kl = localStiffness3d(L, mech.EA, mech.EI, mech.GJ,mech.bending,mech.directional);
-    const kg = matMul(matMul(TT, kl), T);
+    const mat=memberMatrices(delta,s.meta?.localPlaneNormal,L,mech,factorSession?.memberReuse,settings),{R,T,TT,kl}=mat;
     massKg += mech.mass.totalKg;
 
     const wind=distributedWindLoad(s,delta,settings);warnings.push(...wind.warnings);incompleteWind ||= wind.incomplete===true;
     const q = mv(R, g.map((v,i) => (v * mech.mass.totalKg) / (1000 * L)+mf*wind.globalNPerMm[i]));
-    const variation=[0,1,2].map(i=>mech.mass.massVariationKg.map((v,j)=>mv(R,g)[i]*v/(1000*L)+(j===0?mf*mv(R,wind.globalVariationNPerMm??[0,0,0])[i]:0)));
+    const localG=mv(R,g),localWindVariation=mv(R,wind.globalVariationNPerMm??[0,0,0]);
+    const variation=[0,1,2].map(i=>mech.mass.massVariationKg.map((v,j)=>localG[i]*v/(1000*L)+(j===0?mf*localWindVariation[i]:0)));
     const distributed=memberDistributedLoads(L,q,variation,mech);
     const pl=distributed.map((v,i)=>v+(i===0?-mech.EA*mech.strain:i===6?mech.EA*mech.strain:0));
     const pg = mv(TT, pl);
-    const pm = mv(TT,distributed.map((v,i)=>v+(i===0?-mech.EA*mech.pressureStrain:i===6?mech.EA*mech.pressureStrain:0)));
+    const pmLocal=distributed.map((v,i)=>v+(i===0?-mech.EA*mech.pressureStrain:i===6?mech.EA*mech.pressureStrain:0)),pm=mv(TT,pmLocal);
     const ix = [...Array.from({ length: 6 }, (_, i) => 6 * ia + i), ...Array.from({ length: 6 }, (_, i) => 6 * ib + i)];
     if(M){const nom=mech.sec.nominalSection,ml=beamConsistentMass(L,mech.mass.totalKg,nom.polarInertia/nom.area),mg=matMul(matMul(TT,ml),T);for(let i=0;i<12;i++)for(let j=0;j<12;j++)addSparse(M,ix[i],ix[j],mg[i][j]);if(s.type==='REDUCER')warnings.push(s.id+': modal mass uses uniformly distributed equivalent tapered mass.');}
-    for (let i = 0; i < 12; i += 1) {
-      rhs[ix[i]] += pg[i];
-      mechanical[ix[i]] += pm[i];
-      for (let j = 0; j < 12; j += 1) {
-        if (useSparse) addSparse(K, ix[i], ix[j], kg[i][j]);
-        else K[ix[i]][ix[j]] += kg[i][j];
-      }
-    }
-    els.push({ s, ix, T, kl, pl, L, sec: mech.sec, mass: mech.mass, E: mech.E, G: mech.G, strain: mech.strain,pressure:mech.pressure,pressureStrain:mech.pressureStrain,thermalStrain:mech.thermalStrain, flex: mech.flex, propertyTrace:mech.trace,materialBasis: mech.materialBasis,modulusBasis:mech.modulusBasis,expansionBasis:mech.expansionBasis,resolvedStrain:mech.resolvedStrain, distributed: q,variation,distributedNodal:distributed });
+    assembleMemberContribution({K,rhs,mechanical,ix,pg,pm,mat,useSparse});
+    els.push({ s, ix, T, kl, pl, L, sec: mech.sec, mass: mech.mass, E: mech.E, G: mech.G, strain: mech.strain,pressure:mech.pressure,pressureStrain:mech.pressureStrain,thermalStrain:mech.thermalStrain, flex: mech.flex, propertyTrace:mech.trace,materialBasis: mech.materialBasis,modulusBasis:mech.modulusBasis,expansionBasis:mech.expansionBasis,resolvedStrain:mech.resolvedStrain, distributed: q,variation,distributedNodal:distributed,mechanicalNodal:mech.thermalStrain!==0?pmLocal:undefined });
   }
 
   // If any required strain is unknown, solve one explicitly mechanical-only state, not a fictitious mixed thermal state.
@@ -113,16 +106,22 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
       spring[d] = springs[key] ?? 0;
       if(!Number.isFinite(spring[d])||spring[d]<0||!Number.isFinite(f))throw Error('Invalid nodal load or spring on '+n.id);
       if(movement[key]!=null&&!Number.isFinite(movement[key]))throw Error('Invalid imposed movement on '+n.id);
-      if ((o.restraint?.[key] ?? r[key]) === true || movement[key] != null) {
+      const rackValue=settings.rackCompatibilityMovements?.[n.id]?.[key];
+      if(rackValue!==undefined){
+        if(!((o.restraint?.[key]??r[key])===true||movement[key]!=null)||!Number.isFinite(rackValue)||spring[d])throw Error(n.id+': invalid rack compatibility boundary '+key);
+        fixed.set(d,rackValue);
+      }else if ((o.restraint?.[key] ?? r[key]) === true || movement[key] != null) {
         fixed.set(d,mf*(movement[key]??0));
       }
     });
   });
 
-  const explicit=appendExplicitRigidLinks(rigids,nodes,settings.rigidLinks??geometry.rigidLinks??[]);warnings.push(...explicit.warnings);
+  const explicit=appendExplicitRigidLinks(rigids,nodes,settings.rigidLinks??geometry.rigidLinks??[]);warnings.push(...explicit.warnings); const thermalLift=compatibleThermalLift({nodes,els,rigids:explicit.links,fixed,spring,settings,hasJunctions:Boolean(geometry.junctions?.length)});
   const solveSettings={...settings,constraints:(settings.constraints??[]).map(c=>({...c,value:(c.value??0)*mf}))};
-  const solved=solveRigidReduced({K,rhs,fixed,spring,nodes,settings:solveSettings,useSparse,rigids:explicit.links,mechanical});
-  const {u,free,reactions:supportReaction,residual:freeResidualMax,contact}=solved;
+  if(profile)profile.assemblyMs=performance.now()-profile.start;
+  const solved=solveRigidReduced({K,rhs:thermalLift?mechanical:rhs,fixed,spring,nodes,settings:solveSettings,useSparse,rigids:explicit.links,mechanical,factorSession});
+  if(profile)profile.linearMs=performance.now()-profile.start-profile.assemblyMs;
+  const {u:elasticU,free,reactions:supportReaction,residual:freeResidualMax,contact}=solved,u=thermalLift?elasticU.map((v,i)=>v+thermalLift[i]):elasticU;
   const achieved=recoverAchievedLoadStage({contact,els,rigidMass,thrust,rhs,mechanical,settings,geometry,index,mf,tf});
   fixed=solved.fixed;
   warnings.push(...contact.warnings);
@@ -132,8 +131,8 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
   const modal=modalOptions?(M&&solved.modalBasis?solveFrameModes({K:modalK,M,spring,useSparse,massSparse:true,basis:solved.modalBasis,nodes,contact,options:modalOptions}):{status:'PARTIAL',modes:[],warnings:['Modal physical DOF limit exceeded or constraint basis unavailable; static solution retained.']}):null;
   const spectrum=settings.responseSpectrum?evaluateResponseSpectrum({modal,nodes,elements:els,spectrum:settings.responseSpectrum}):null;
   const junctionResults=recoverJunctions(junctions.elements,u);
-  const workDone=contact.records.reduce((sum,c)=>sum+(c.normalSpringEnergyNmm??0),0)+Object.values(junctionResults).reduce((s,j)=>s+j.energyNmm,0)+els.reduce((total,e)=>{const local=mv(e.T,e.ix.map(i=>u[i])),elastic=dot(local,mv(e.kl,local))/2;
-    const EA=e.kl[0][0]*e.L,thermal=EA*e.strain*(local[6]-local[0]),initial=EA*e.strain*e.strain*e.L/2;
+  const workDone=contact.records.reduce((sum,c)=>sum+(c.normalSpringEnergyNmm??0),0)+Object.values(junctionResults).reduce((s,j)=>s+j.energyNmm,0)+els.reduce((total,e)=>{const local=mv(e.T,e.ix.map(i=>elasticU[i])),elastic=dot(local,mv(e.kl,local))/2,strain=thermalLift?e.pressureStrain:e.strain;
+    const EA=e.kl[0][0]*e.L,thermal=EA*strain*(local[6]-local[0]),initial=EA*strain*strain*e.L/2;
     return total+elastic-thermal+initial;},0)+spring.reduce((s,k,i)=>s+k*u[i]*u[i]/2,0);
   const contactsByNode=new Map();for(const c of contact.records){if(!contactsByNode.has(c.nodeId))contactsByNode.set(c.nodeId,[]);contactsByNode.get(c.nodeId).push(c);}
   const nodeResults = Object.fromEntries(nodes.map((n, i) => [n.id, {
@@ -145,7 +144,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     contacts:contactsByNode.get(n.id)??[],
   }]));
 
-  const elementResults=recoverFrameMembers(els,u,settings);
+  const elementResults=recoverFrameMembers(els,elasticU,settings,factorSession?.memberReuse,Boolean(thermalLift));
   const contactProjection=projectContactResults(contact.records);
 
   const balance = [0, 0, 0, 0, 0, 0];
@@ -175,20 +174,25 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
       freeResidualMax, globalEquilibrium: balance,equilibriumWrench,
       pressureThrusts: achieved.thrustRecords, contact,contactResults:contactProjection.results,contactSpringEnergyNmm:contactProjection.springEnergyNmm,rigidLinkResults:projectRigidLinkResults(solved.rigidResults??{},nodeResults,explicit.links),contactConverged:contact.converged,contactHistory:contact.history??null,caseMechanicalFactor:achieved.mf,caseThermalFactor:achieved.tf,constraintReactions:solved.constraintReactions??{},rigidResults:Object.fromEntries(Object.entries(solved.rigidResults??{}).map(([id,r])=>[id,{...r,mass:rigidMass[id]??null,kinematicOnly:!Object.hasOwn(rigidMass,id)}])),strainEnergyNmm:workDone,
       unappliedNodeLoadTerms:loadTerms.unapplied,
-      freeDof: free.length, totalDof: nd, solverStatistics: solved.statistics,
+      freeDof: free.length, totalDof: nd, solverStatistics: solved.statistics, ...(thermalLift?{thermalRecoveryBasis:'COMPATIBLE_FOREST_EIGENSTRAIN_LIFT'}:{}),
+      ...(profile?{executionProfile:{assemblyMs:profile.assemblyMs,linearMs:profile.linearMs,recoveryMs:performance.now()-profile.start-profile.assemblyMs-profile.linearMs,...factorSession?.memberReuse.statistics()}}:{}),
     },
   };
 }
 
-export function solveSpatialFrameKernel(geometry,settings={}){
+export function solveSpatialFrameKernel(geometry,settings={},factorSession){
  // Preserve explicit factor overrides, but honour the existing direct load-case contract.
  // This is input normalization, not a new analysis method.
  settings={...settings,
   factorCacheSize:settings.factorCacheSize??settings.factorizationCacheSize,
   caseMechanicalFactor:settings.caseMechanicalFactor??(settings.loadCase==='THERMAL_ONLY'?0:1),
   caseThermalFactor:settings.caseThermalFactor??(settings.loadCase==='MECHANICAL_ONLY'?0:1)};
- const source=prepareFrameCase(geometry,settings),prepared=prepareComponentMesh(source.geometry,settings),continuation=prepareContactContinuation(prepared.geometry,settings);
- const out=solvePreparedSpatialFrame(prepared.geometry,{...continuation.settings,pressureGeometry:prepared.pressureGeometry,physicalMeshMap:prepared.map});
+ factorSession?.memberReuse.begin();const start=settings.profileExecution===true?performance.now():null;
+ const source=prepareFrameCase(geometry,settings),prepared=prepareComponentMesh(source.geometry,settings),continuation=prepareContactContinuation(prepared.geometry,settings),preparedAt=start===null?null:performance.now();
+ const out=solvePreparedSpatialFrame(prepared.geometry,{...continuation.settings,pressureGeometry:prepared.pressureGeometry,physicalMeshMap:prepared.map},factorSession);
+ const recoveredAt=start===null?null:performance.now();
  projectFrameResults(out,prepared,geometry,settings);
- return finishFrameCase(out,source,continuation);
+ const result=finishFrameCase(out,source,continuation);
+ if(start!==null)Object.assign(result.results.executionProfile,{prepareMs:preparedAt-start,projectionMs:performance.now()-recoveredAt});
+ return result;
 }

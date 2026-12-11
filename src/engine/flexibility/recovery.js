@@ -1,3 +1,4 @@
+import {nominalFiberStress} from '../props/nominalFiberStress.js';
 import {add,sub,scale,dot,cross,norm,zeros} from './vector.js';
 import {physicalPath,physicalSection,sectionWrench,complianceDot} from './physicalMember.js';
 import {jointMotion} from './junctionCompliance.js';
@@ -37,12 +38,24 @@ export function sectionAt(el,w,s,side='RIGHT'){
  const plane=m.directionalBending?.normal??m.stressPlaneNormal??m.arc?.normal??(Math.abs(t[2])<.95?[0,0,1]:[0,1,0]),proj=sub(plane,scale(t,dot(plane,t))),z=norm(proj)>1e-12?scale(proj,1/norm(proj)):scale(cross(t,Math.abs(t[0])<.95?[1,0,0]:[0,1,0]),1/norm(cross(t,Math.abs(t[0])<.95?[1,0,0]:[0,1,0]))),y=cross(z,t);
  const sf=m.stressFactors,iy=sf?.outOfPlane,iz=sf?.inPlane,my=dot(v.slice(3),y),mz=dot(v.slice(3),z);
  const intensified=prop?.OD&&Number.isFinite(iy)&&iy>0&&Number.isFinite(iz)&&iz>0?Math.hypot(iy*my,iz*mz)*prop.OD/(2*prop.I):null;
- return {intensifiedBendingMPa:intensified,intensifiedEquivalentStressMPa:intensified===null?null:Math.hypot(Math.abs(axial/prop.A)+intensified,Math.sqrt(3)*torsion*prop.OD/(2*prop.J)),stationMm:s,side,localAxes:[t,y,z],forceN:v.slice(0,3),momentNmm:v.slice(3),axialN:axial,shearYN:dot(v.slice(0,3),y),shearZN:dot(v.slice(0,3),z),torsionNmm:torsion,bendingYNmm:dot(v.slice(3),y),bendingZNmm:dot(v.slice(3),z),bendingNmm:bending,sectionA:prop?.A??null,sectionZ:prop?.OD?prop.I/(prop.OD/2):null,nominalAxialMPa:prop?axial/prop.A:null,nominalBendingMPa:prop?.OD?bending*prop.OD/(2*prop.I):null,nominalEquivalentStressMPa:prop?.OD?Math.hypot(Math.abs(axial/prop.A)+bending*prop.OD/(2*prop.I),Math.sqrt(3)*torsion*prop.OD/(2*prop.J)):null};
+ return {intensifiedBendingMPa:intensified,intensifiedEquivalentStressMPa:intensified===null?null:Math.hypot(Math.abs(axial/prop.A)+intensified,Math.sqrt(3)*torsion*prop.OD/(2*prop.J)),stationMm:s,side,localAxes:[t,y,z],forceN:v.slice(0,3),momentNmm:v.slice(3),axialN:axial,shearYN:dot(v.slice(0,3),y),shearZN:dot(v.slice(0,3),z),torsionNmm:torsion,bendingYNmm:dot(v.slice(3),y),bendingZNmm:dot(v.slice(3),z),bendingNmm:bending,sectionA:prop?.A??null,sectionZ:prop?.OD?prop.I/(prop.OD/2):null,nominalAxialMPa:prop?axial/prop.A:null,nominalBendingMPa:prop?.OD?bending*prop.OD/(2*prop.I):null,nominalEquivalentStressMPa:prop?.OD?nominalFiberStress(axial/prop.A,bending*prop.OD/(2*prop.I),torsion*prop.OD/(2*prop.J))?.vonMisesMPa??null:null};
 }
 export function stationAt(el,w,start,s,side='RIGHT'){return {...sectionAt(el,w,s,side),...motionFromStart(el,w,start,s)};}
 export function physicalRecoveryBasis(record){
  const b=record?.recovery;if(b?.member?.junction)return null;if(!b)return null;const m=b.member,path=physicalPath(m,b.a,b.b,b.tolerance);
  return {el:{m,path,a:b.a,q:m.q??zeros(3),strain:m.thermalStrain??0,points:m.pointLoads??[],variation:m.qVariation},w:b.wrench,start:b.start};
+}
+// Clearance only consumes position and motion. Reuse the physical recovery basis
+// once per member, rather than constructing its path and computing section stress
+// at every geometric trial. Straight prismatic constant-load regions are <=4th
+// degree; point-load locations split those regions. Arc/taper/variable loads
+// remain numerical and are never advertised as polynomial enclosures.
+export function physicalMotionSampler(record){
+ const b=physicalRecoveryBasis(record);
+ if(!b||!(Number.isFinite(record.lengthMm)&&record.lengthMm>0))return null;
+ const {el,w,start}=b,m=el.m,constantLoad=!el.variation||el.variation.every(v=>Array.isArray(v)&&v.every(x=>x===0));
+ const polynomial=!m.arc&&!m.section?.end&&!m.junction&&(m.rigid===true||constantLoad);
+ return {polynomial,cutsMm:el.points.map(p=>p.stationMm),at:s=>Number.isFinite(s)&&s>=0&&s<=record.lengthMm?motionFromStart(el,w,start,s):null};
 }
 // Plain serializable recovery basis works after worker transfer / JSON export.
 export function recoverPhysicalStation(record,s,side='RIGHT'){

@@ -1,3 +1,4 @@
+import {advancedVisible,visibleModule,reconcileVisibleNavigation} from './settings/analysisVisibility.js';
 import {releaseModuleWorkspaces} from './common/workspaceExecution.js';
 import {createRackPhysicalEditorActions} from './network3d/rackPhysicalEditor.js';
 import {createPipeSpanActions} from './pipeSpan/componentCatalog.js';
@@ -45,20 +46,21 @@ const state = {
   loadedComponent: null, loadingComponent: null, allRows: [], rows: [],
   selectedId: null, selectedRow: null,
   pipeCatalogRows: [], flangeCatalogRows: [], sectionCatalogLoaded: false,spanComponentRows:[],spanComponentLoading:false,
-  sectionDesigner: createInitialSectionDesignerState('default'),
+  sectionDesigner: createInitialSectionDesignerState('default',initialSettings.defaultStaticMethod),
   network3d: { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '' },
 };
 function applyPrefsSnapshot(next, spanBase = state.spanInput) {
   applyTheme(next.theme);
-  state.settings = next;
+  if(advancedVisible(state.settings)&&!advancedVisible(next)){releaseModuleWorkspaces(state);disposeNetwork3d(state);}
+  state.settings = next; reconcileVisibleNavigation(state);
   state.tablePrefs = { showAllColumns: next.tableShowAllColumns, compact: next.tableCompact, layout: next.pipeSpecLayout };
   state.spanInput = { ...spanBase, ...next.pipeSpanDefaults };
 }
 
 const actions = {
   setModule(name) {
-    if (!name || disabledModules.has(name) || state.activeModule === name) return;
-    releaseModuleWorkspaces(state); if (state.activeModule === '2D Bundle Calc') disposeBundleMain();
+    if (!name || disabledModules.has(name) || !state.modules.includes(name) || !visibleModule(name,state.settings) || state.activeModule === name) return;
+    releaseModuleWorkspaces(state,name); if (state.activeModule === '2D Bundle Calc') disposeBundleMain();
     if (state.activeModule === '3D Stress & Network') disposeNetwork3d(state);else cancelNetworkPending(state);
     state.activeModule = name;
     syncStateFromPipeSpec();
@@ -114,6 +116,7 @@ const actions = {
   ...createPipeSpanActions(state,DATA_ROOT,()=>{persistSession();requestRender();},DEFAULT_SPAN_INPUT,name=>actions.setModule(name)),
   updateBundleState(updater) {
     state.bundleState = typeof updater === 'function' ? updater(state.bundleState) : { ...state.bundleState, ...updater };
+    reconcileVisibleNavigation(state);
     persistSession();
     requestRender();
   },
@@ -159,6 +162,7 @@ const actions = {
   rerender(immediate=false) { requestRender(immediate===true); },
   updateSectionDesigner(action) {
     state.sectionDesigner = applySectionDesignerAction(state, action);
+    reconcileVisibleNavigation(state);
     persistSession();
     requestRender();
   },
@@ -278,7 +282,6 @@ function syncStateFromPipeSpec() {
   state.selectedId = pipeSpecState.selectedRowId;
   state.selectedRow = selectedRowForId(state.rows, pipeSpecState.selectedRowId);
 }
-
 
 function render() {
   applyTheme(state.settings?.theme ?? 'dark');

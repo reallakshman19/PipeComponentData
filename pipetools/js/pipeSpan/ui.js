@@ -116,7 +116,7 @@ function inputPanel(input,row,pipeRows) {
       <label>Empty allowable (MPa)<input id="span-emptyAllowableStressNmm2" type="number" step="any" value="${esc(input.emptyAllowableStressNmm2??'')}" placeholder="Inherit OPE"></label>
       </div></details>
       <h4 class="span-field-heading">Design limits</h4>${limits}
-      <label>Spacing method<select id="span-beamMethod">${options(['CONTINUOUS', 'AVERAGE', 'FIXED', 'SIMPLY'], input.beamMethod)}</select></label>
+      <label>Spacing method<select id="span-beamMethod">${options(['CONTINUOUS', 'AVERAGE', 'FIXED', 'SIMPLY'], input.beamMethod)}</select></label><p class="muted" data-span-method-basis>Simply/fixed: uniform prismatic beam. Continuous: two equal uniformly loaded spans. Average and indentation: legacy screening correlations, source applicability not established. See formula trace; use physical support analysis for actual layouts.</p>
     </div>
   </section>`;
 }

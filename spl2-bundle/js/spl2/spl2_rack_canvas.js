@@ -11,6 +11,7 @@ export class RackSectionCanvas extends SPL2Canvas {
 
     updatePipes(pipesArray) {
         this.pipes = pipesArray || [];
+        if(this.pipes.length&&this.pipes.every(p=>Number.isFinite(p.centerMm))){this.physicalWidthMm=Math.max(...this.pipes.map(p=>p.centerMm+p.envelopeMm/2));this.render();return;}this.physicalWidthMm=null;
 
         let totalWidthInches = 0;
         const clearanceInches = 4.0; // ~100mm
@@ -32,6 +33,7 @@ export class RackSectionCanvas extends SPL2Canvas {
 
     drawScene() {
         const cx = this.canvas.width / 2;
+        if(this.physicalWidthMm){const k=Math.min((this.canvas.width-80)/this.physicalWidthMm,2),left=cx-this.physicalWidthMm*k/2,y=this.canvas.height*.65;this.ctx.fillStyle=this.colors.grid;this.ctx.fillRect(left,y,this.physicalWidthMm*k,12);for(const p of this.pipes){const x=left+p.centerMm*k,r=p.od_in*12.7*k,ri=p.insul_in*25.4*k,cy=y-r-ri;this.drawCircle(x,cy,r+ri,this.colors.grid,false);this.drawCircle(x,cy,r,this.colors.pipe,false);this.drawText('L'+p.lineNo,x,cy-r-ri-12);}this.drawText('Envelope '+this.physicalWidthMm.toFixed(1)+' mm',cx,y+30);return;}
 
         // Draw flat steel section beneath pipes
         this.ctx.fillStyle = this.colors.grid;
@@ -100,6 +102,7 @@ export class RackPlanCanvas extends SPL2Canvas {
             return;
         }
 
+        if(this.pipes.some(p=>p.route)){const all=this.pipes.filter(p=>p.route),start=Math.min(...all.map(p=>Math.min(p.startAnch,p.endAnch))),end=Math.max(...all.map(p=>Math.max(p.startAnch,p.endAnch))),extent=Math.max(1,...all.map(p=>p.loopDepth+(p.centerMm??0)/304.8)),k=Math.max(.1,Math.min((this.canvas.width-100)/(end-start),(this.canvas.height-100)/extent)),ox=(this.canvas.width-(end-start)*k)/2,oy=this.canvas.height-45;for(const p of all){const dir=Math.sign(p.endAnch-p.startAnch),offset=(p.centerMm??0)/304.8,xy=a=>[ox+(p.startAnch+dir*a[0]-start)*k,oy-(offset+a[1])*k],nodes=new Map(p.route.nodes.map(n=>[n.id,n]));for(const s of p.route.segments){const a=nodes.get(s.startNode).pos,b=nodes.get(s.endNode).pos,arc=s.meta?.arc,color='hsl('+((180+p.lineNo*40)%360)+',80%,60%)';if(!arc){this.drawLine(...xy(a),...xy(b),color,2);continue;}const c=arc.centerMm.map(v=>v/304.8),v=[a[0]-c[0],a[1]-c[1]];let prev=a;for(let i=1;i<=12;i++){const t=arc.sweepRad*i/12,next=[c[0]+v[0]*Math.cos(t)-v[1]*Math.sin(t),c[1]+v[0]*Math.sin(t)+v[1]*Math.cos(t),0];this.drawLine(...xy(prev),...xy(next),color,2);prev=next;}}for(const n of p.route.nodes){const [x,y]=xy(n.pos);if(n.type==='anchor')this.drawCircle(x,y,3,'#ef4444',true);if(Object.hasOwn(p.route.nodeOverrides,n.id))this.drawCircle(x,y,3,'#16a34a',true);}this.drawText('L'+p.lineNo,...xy([0,0]));}this.drawText('Physical routes • straight-section offsets; plan clearance not certified',cx,20);return;}
         const pxPerFt = 4;
 
         // Find maximum span to frame the anchors

@@ -17,3 +17,19 @@ export function massInputIssues(inputs,{explicitDry=false,explicitFluid=false,ex
  if(!explicitInsulation&&inputs.thickness.value>0&&inputs.insulation.value===null)issues.push('INSULATION_DENSITY_UNKNOWN');
  return issues;
 }
+
+// One fluid-ownership rule for actual rigid components in both kernels.
+// A case density change requires volume; a previously supplied mass is not
+// automatically valid for a different fluid. Generated arms already own the
+// case-resolved mass allocated by the physical member mesher.
+export function resolveRigidFluidMass(meta={},inputs,settings={}){
+ const density=inputs.fluid.value,volume=meta.fluidVolumeMm3,explicit=meta.fluidMassKg;
+ for(const [k,v] of [['fluid density',density],['fluid volume',volume],['fluid mass',explicit]])if(present(v)&&(!Number.isFinite(v)||v<0))throw Error('Invalid rigid '+k);
+ if(meta.generatedRigidArm&&present(explicit))return {kg:explicit,basis:'CASE_RESOLVED_ARM'};
+ if(density===0&&inputs.fluid.basis==='CASE')return {kg:0,basis:'CASE_EMPTY'};
+ if(present(volume)&&density!==null)return {kg:volume*1e-9*density,basis:'VOLUME_TIMES_'+inputs.fluid.basis};
+ if(inputs.fluid.basis==='CASE')return {kg:null,basis:'CASE_VOLUME_UNAVAILABLE'};
+ if(present(explicit))return {kg:explicit,basis:'EXPLICIT_MASS'};
+ if(density===0||volume===0)return {kg:0,basis:'KNOWN_ZERO'};
+ return {kg:null,basis:'UNAVAILABLE'};
+}
