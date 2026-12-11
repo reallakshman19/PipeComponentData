@@ -4,7 +4,7 @@ const finite=Number.isFinite,labels=['Fx','Fy','Fz','Mx','My','Mz'];
 export function supportExtrema(rows=[]){
  const groups=new Map();
  for(const r of rows){const id=r.nodeId??r.groupId;if(id==null)continue;
-  const point=r.pointMm??[r.stationMm,0,r.elevationMm],v=[...(r.forceN??[]),...(r.momentNmm??[])];
+  const point=r.pointMm??[r.stationMm,r.referenceYmm??0,r.elevationMm],v=[...(r.forceN??[]),...(r.momentNmm??[])];
   if(!groups.has(id))groups.set(id,{id,axes:Object.fromEntries(labels.map(x=>[x,{min:null,max:null}])),cases:[],unavailable:[]});
   const g=groups.get(id);if(v.length!==6||!v.every(finite)||point?.length!==3||!point.every(finite)){g.unavailable.push({caseId:r.caseId,reason:'Incomplete wrench or reference point'});continue;}
   if(g.cases.length&&point.some((x,i)=>Math.abs(x-g.cases[0].pointMm[i])>1e-6)){g.unavailable.push({caseId:r.caseId,reason:'Different moment reference point; compare after explicit transfer'});continue;}

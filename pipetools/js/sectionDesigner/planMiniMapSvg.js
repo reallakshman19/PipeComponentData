@@ -1,81 +1,152 @@
+import { projectView } from '../network3d/routeView.js';
 import { escapeSvgText, isUnsafeSvg, svgEl } from '../svg/safe.js';
-import { numeric } from './units.js';
+import { rackLinePaths } from './rackPlanDrawing.js';
+import { readFiniteNumber } from './units.js';
 
-export function renderPlanMiniMapSvg(tierLayout = [], widthMm = 5000, lines = [], loopResults = null, svgW = 340) {
-  if (!tierLayout.length) {
-    return '<div class="sd-minimap-empty">No lines on this tier.</div>';
-  }
-  const svgH = 148;
-  const pad = 16;
-  const drawW = Math.max(180, svgW - pad * 2);
-  const maxRealW = Math.max(1000, numeric(widthMm, 5000));
-  const scale = drawW / maxRealW;
-  const sorted = [...tierLayout].sort((a, b) => numeric(a.x_mm, 0) - numeric(b.x_mm, 0));
-  const toSvgX = (xMm) => pad + drawW / 2 + numeric(xMm, 0) * scale;
-  const parts = [];
+const PADDING = 12;
+const PLOT_TOP = 26;
+const PLOT_HEIGHT = 55;
+const LABEL_HEIGHT = 23;
+const finite = Number.isFinite;
+const text = (x, y, value, attributes = {}) => svgEl('text', {
+  x, y, fill: '#cbd5e1', 'font-size': 11, ...attributes,
+}, escapeSvgText(value));
 
-  parts.push(svgEl('rect', { x: pad - 2, y: 4, width: 4, height: svgH - 8, fill: '#334155' }));
-  parts.push(svgEl('rect', { x: pad + drawW - 2, y: 4, width: 4, height: svgH - 8, fill: '#334155' }));
-  parts.push(svgEl('line', { x1: pad + drawW / 2, y1: 18, x2: pad + drawW / 2, y2: svgH - 28, stroke: '#1e293b', 'stroke-dasharray': '4 4' }));
-  parts.push(svgEl('text', { x: pad + drawW / 2, y: 14, fill: '#64748b', 'font-size': 9, 'font-weight': 700, 'text-anchor': 'middle' }, 'Centerline'));
-
-  const dimY = svgH - 22;
-  sorted.forEach((item, idx) => {
-    const curReal = numeric(item.x_mm, 0) + maxRealW / 2;
-    const prevReal = idx === 0 ? 0 : numeric(sorted[idx - 1].x_mm, 0) + maxRealW / 2;
-    const distMm = Math.round(curReal - prevReal);
-    const x1 = idx === 0 ? pad : toSvgX(sorted[idx - 1].x_mm);
-    const x2 = toSvgX(item.x_mm);
-    if (x2 - x1 > 10) {
-      parts.push(svgEl('line', { x1: x1 + 2, y1: dimY, x2: x2 - 2, y2: dimY, stroke: '#475569', 'stroke-width': 1, 'stroke-dasharray': '2 2' }));
-      parts.push(svgEl('text', { x: (x1 + x2) / 2, y: dimY - 4, fill: '#94a3b8', 'font-size': 8, 'text-anchor': 'middle' }, `${distMm}`));
-    }
+function miniMapTracks(tierLayout, lines, loopResults, preview) {
+  const owners = new Map(lines.map(line => [line.id, line]));
+  const results = new Map((loopResults?.lines ?? []).map(line => [line.id, line.dimensions]));
+  return tierLayout.filter(item => !item.isFutureSlot).map(item => {
+    const line = owners.get(item.id) ?? item;
+    const paths = rackLinePaths(preview.geometries?.[item.id])
+      .filter(path => path.length > 1 && path.every(point => point.every(finite)));
+    const elevation = paths[0]?.[0][2];
+    const isSpatial = paths.some(path => path.some(point => Math.abs(point[2] - elevation) > 1));
+    const selected = preview.selectedLineId === item.id;
+    const dimensions = results.get(item.id);
+    const length = value => finite(value) ? value.toFixed(1) + ' ft' : 'unavailable';
+    const tooltip = [
+      item.id,
+      line.sizeNps == null ? '' : 'NPS ' + line.sizeNps,
+      line.service,
+      dimensions ? 'W ' + length(dimensions.W_ft) + ' · H ' + length(dimensions.H_ft) : '',
+      isSpatial ? '3D route shown in plan' : '',
+      paths.length ? '' : 'Route unavailable',
+    ].filter(Boolean).join(' · ');
+    return {
+      item, paths: paths.map(path => path.map(point => projectView(point, 'XY'))),
+      color: line.color || '#38bdf8', selected, tooltip,
+      status: !paths.length ? ' · unavailable' : isSpatial ? ' · 3D' : '',
+    };
   });
+}
 
-  const last = sorted[sorted.length - 1];
-  const rightDist = Math.round(maxRealW - (numeric(last.x_mm, 0) + maxRealW / 2));
-  const xLast = toSvgX(last.x_mm);
-  const xEnd = pad + drawW;
-  if (xEnd - xLast > 10) {
-    parts.push(svgEl('line', { x1: xLast + 2, y1: dimY, x2: xEnd - 2, y2: dimY, stroke: '#475569', 'stroke-width': 1, 'stroke-dasharray': '2 2' }));
-    parts.push(svgEl('text', { x: (xLast + xEnd) / 2, y: dimY - 4, fill: '#94a3b8', 'font-size': 8, 'text-anchor': 'middle' }, `${rightDist}`));
+function miniMapProjection(tracks, reserves, rackWidth, bayEnd, wideBay, svgWidth) {
+  let minX = 0, maxX = Math.max(0, bayEnd ?? 0, wideBay?.endMm ?? 0);
+  const width = Math.max(rackWidth, wideBay?.widthMm ?? 0);
+  let minY = -width / 2, maxY = width / 2;
+  for (const track of tracks) {
+    for (const path of track.paths) {
+      for (const [x, y] of path) {
+        minX = Math.min(minX, x);
+        maxX = Math.max(maxX, x);
+        minY = Math.min(minY, y);
+        maxY = Math.max(maxY, y);
+      }
+    }
   }
+  for (const reserve of reserves) {
+    minY = Math.min(minY, -reserve.center - reserve.width / 2);
+    maxY = Math.max(maxY, -reserve.center + reserve.width / 2);
+  }
+  const scale = Math.min((svgWidth - 2 * PADDING) / Math.max(1, maxX - minX), PLOT_HEIGHT / Math.max(1, maxY - minY));
+  const x = value => (svgWidth / 2 + (value - (minX + maxX) / 2) * scale).toFixed(3);
+  const y = value => (PLOT_TOP + PLOT_HEIGHT / 2 + (value - (minY + maxY) / 2) * scale).toFixed(3);
+  return { x, y, end: bayEnd > 0 ? bayEnd : maxX };
+}
 
-  sorted.forEach((item) => {
-    const sx = toSvgX(item.x_mm);
-    if (item.isFutureSlot) {
-      const rw = Math.max(8, numeric(item.gapWidth_mm, 0) * scale);
-      parts.push(svgEl('rect', { x: sx - rw / 2, y: 22, width: rw, height: svgH - 54, fill: 'rgba(59,130,246,0.12)', stroke: '#3b82f6', 'stroke-dasharray': '4 3', 'stroke-width': 1 }));
-      parts.push(svgEl('text', { x: sx, y: svgH / 2 - 4, fill: '#60a5fa', 'font-size': 8, 'font-weight': 700, 'text-anchor': 'middle' }, 'FUTURE'));
-      parts.push(svgEl('text', { x: sx, y: svgH - 8, fill: '#60a5fa', 'font-size': 8.5, 'text-anchor': 'middle' }, `${Math.round(numeric(item.gapWidth_mm, 0))}mm`));
-      return;
-    }
-
-    const line = lines.find((l) => l.id === item.id) || item;
-    const color = line.color || '#38bdf8';
-    const strokeW = Math.max(2.5, Math.min(12, numeric(item.OD_in, 4) * 25.4 * scale));
-    const startY = 22;
-    const endY = svgH - 34;
-    const loopRes = loopResults?.lines?.find((r) => r.id === item.id);
-    const tip = `${item.id}: NPS ${line.sizeNps}" ${line.service || ''}${loopRes?.dimensions ? ` | W=${loopRes.dimensions.W_ft.toFixed(1)}ft H=${loopRes.dimensions.H_ft.toFixed(1)}ft` : ''}`;
-
-    let shape = '';
-    if (line.is3DLoop) {
-      const len = endY - startY;
-      const loopW = Math.max(22, strokeW + 14);
-      const dir = line.loopDir === 'South' ? 0.6 : 0.22;
-      const yA = startY + len * dir;
-      const yB = startY + len * (dir + 0.25);
-      const xOut = line.loopDir === 'South' ? sx + loopW : sx - loopW;
-      const d = `M ${sx} ${endY} L ${sx} ${yB} L ${xOut} ${yB} L ${xOut} ${yA} L ${sx} ${yA} L ${sx} ${startY}`;
-      shape = svgEl('path', { d, fill: 'none', stroke: color, 'stroke-width': strokeW, 'stroke-linejoin': 'round', opacity: 0.9 });
-    } else {
-      shape = svgEl('line', { x1: sx, y1: startY, x2: sx, y2: endY, stroke: color, 'stroke-width': strokeW, opacity: 0.9 });
-    }
-    const label = svgEl('text', { x: sx, y: svgH - 7, fill: '#cbd5e1', 'font-size': 9.5, 'font-weight': 700, 'text-anchor': 'middle' }, escapeSvgText(item.id));
-    parts.push(`<g><title>${escapeSvgText(tip)}</title>${shape}${label}</g>`);
+function rackBackdrop({ x, y, end }, rackWidth, reserves, bay) {
+  if (!(end > 0)) return '';
+  const start = x(0), finish = x(end);
+  const footprint = (center, width, attributes) => svgEl('rect', {
+    x: start, y: y(-center - width / 2), width: finish - start,
+    height: y(-center + width / 2) - y(-center - width / 2),
+    'vector-effect': 'non-scaling-stroke', ...attributes,
   });
+  const edges = rackWidth > 0 ? footprint(0, rackWidth, { fill: '#101e31', stroke: '#475569' }) : '';
+  const widened = bay ? footprint(0, bay.widthMm, { x: x(bay.startMm), width: x(bay.endMm) - x(bay.startMm), fill: '#1f2742', stroke: '#a5b4fc', 'data-minimap-loop-bay': bay.widthMm }) : '';
+  const centerline = rackWidth > 0 ? svgEl('line', {
+    x1: start, x2: finish, y1: y(0), y2: y(0), stroke: '#64748b',
+    'stroke-dasharray': '3 4', 'vector-effect': 'non-scaling-stroke',
+  }) : '';
+  return edges + widened + reserves.map(reserve => footprint(reserve.center, reserve.width, {
+    fill: '#173554', stroke: '#60a5fa', 'stroke-dasharray': '4 3', 'data-minimap-reserve-area': reserve.tier,
+  })).join('') + centerline;
+}
 
-  const svg = `<svg class="sd-minimap-svg" viewBox="0 0 ${svgW} ${svgH}" width="${svgW}" height="${svgH}" role="img" aria-label="Tier plan view minimap">${parts.join('')}</svg>`;
-  return isUnsafeSvg(svg) ? '<div class="sd-minimap-empty">Unsafe SVG blocked.</div>' : svg;
+function miniMapTrack(track, label, { x, y }) {
+  const { item, paths, color, selected, tooltip, status } = track;
+  const routes = paths.map(path => {
+    const points = path.map(([px, py]) => x(px) + ',' + y(py)).join(' ');
+    const style = { points, fill: 'none', 'vector-effect': 'non-scaling-stroke', 'stroke-linecap': 'round' };
+    return svgEl('polyline', { ...style, stroke: 'transparent', 'stroke-width': 12, 'aria-hidden': 'true' })
+      + svgEl('polyline', {
+        ...style, stroke: color, 'stroke-width': selected ? 3.5 : 1.8,
+        'stroke-linejoin': 'round', 'data-minimap-route': item.id,
+      });
+  }).join('');
+  const chip = svgEl('g', { 'data-minimap-chip': item.id },
+    svgEl('rect', {
+      x: label.x, y: label.y, width: label.width, height: 20, rx: 4,
+      fill: selected ? '#1e3547' : '#111e30', stroke: selected ? '#94a3b8' : '#334155',
+    })
+    + svgEl('circle', { cx: label.x + 8, cy: label.y + 10, r: 2.5, fill: color })
+    + text(label.x + 15, label.y + 14, label.name, { 'font-weight': selected ? 700 : 500 }));
+  return svgEl('g', {
+    'data-minimap-line': item.id, 'data-minimap-tier': item.tier,
+    role: 'button', tabindex: 0, 'aria-label': 'Show ' + item.id + ' in plan' + status,
+    'aria-pressed': String(selected),
+  }, svgEl('title', {}, escapeSvgText(tooltip)) + routes + chip);
+}
+
+export function renderPlanMiniMapSvg(tierLayout = [], widthMm, lines = [], loopResults = null, svgW = 340, preview = {}) {
+  if (!tierLayout.length) return '<div class="sd-minimap-empty">No lines on this tier.</div>';
+  const width = Math.max(180, svgW);
+  const tracks = miniMapTracks(tierLayout, lines, loopResults, preview);
+  const drawn = tracks.some(track => track.paths.length);
+  const reserves = tierLayout.flatMap(item => {
+    const gap = readFiniteNumber(item.gapWidth_mm), center = readFiniteNumber(item.x_mm);
+    return item.isFutureSlot && gap > 0 && center !== null ? [{ width: gap, center, tier: item.tier }] : [];
+  });
+  const reserveLabels = reserves.map((reserve, index) => text(
+    PADDING, PLOT_TOP + PLOT_HEIGHT + 9 + index * 15,
+    reserve.width.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' mm future space',
+    { fill: '#93c5fd', 'data-minimap-reserve': reserve.tier },
+  )).join('');
+  const rackWidth = Math.max(0, readFiniteNumber(widthMm) ?? 0);
+  const bay = Number.isFinite(preview.loopBay?.widthMm) ? preview.loopBay : null;
+  const projection = miniMapProjection(tracks, reserves, rackWidth, readFiniteNumber(preview.bayResults?.at(-1)?.endMm), bay, width);
+  let labelX = PADDING, labelY = PLOT_TOP + (drawn || reserves.length ? PLOT_HEIGHT + 10 : 4) + reserves.length * 15;
+  const labels = tracks.map(track => {
+    const id = String(track.item.id);
+    const idLimit = Math.max(2, Math.floor((width - 2 * PADDING - 22) / 6.3) - track.status.length);
+    const name = (id.length > idLimit ? id.slice(0, idLimit - 1) + '…' : id) + track.status;
+    const labelWidth = Math.max(35, 22 + name.length * 6.3);
+    if (labelX + labelWidth > width - PADDING) {
+      labelX = PADDING;
+      labelY += LABEL_HEIGHT;
+    }
+    const label = { x: labelX, y: labelY, width: labelWidth, name };
+    labelX += labelWidth + 5;
+    return { track, label };
+  });
+  const height = labelY + (tracks.length ? LABEL_HEIGHT : 0) + 5;
+  const shape = labels.sort((a, b) => Number(a.track.selected) - Number(b.track.selected))
+    .map(({ track, label }) => miniMapTrack(track, label, projection)).join('');
+  const title = text(PADDING, 16, drawn ? 'Plan · X along rack' : reserves.length ? 'Plan · reserved tier' : 'Route geometry unavailable');
+  const backdrop = drawn || reserves.length ? rackBackdrop(projection, rackWidth, reserves, bay) : '';
+  const svg = svgEl('svg', {
+    class: 'sd-minimap-svg', viewBox: '0 0 ' + width + ' ' + height, width, height,
+    role: 'group', 'aria-label': 'Tier plan view minimap',
+  }, title + backdrop + reserveLabels + shape);
+  return isUnsafeSvg(svg) ? '<div class="sd-minimap-empty">Drawing unavailable.</div>' : svg;
 }

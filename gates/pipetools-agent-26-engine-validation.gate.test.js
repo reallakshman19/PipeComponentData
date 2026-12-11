@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { createDefaultEngine } from 'pipe-component-data/engine';
+import { wrapSolverResult } from '../src/engine/contract.js';
 import { checkEffectiveWall, classifyGeometryApplicability, verifyStrainEnergy } from 'pipe-component-data/validation';
 import { RACK_PRESETS } from '../pipetools/js/sectionDesigner/defaults.js';
 import { solveSectionStructural3d } from '../pipetools/js/sectionDesigner/structuralFrameView.js';
@@ -125,7 +126,8 @@ test('Agent 26: Benchmark calculations match closed-form hand calculations', () 
   const sixLay = solveRackLayoutKernel(RACK_PRESETS.sixLine.lines, RACK_PRESETS.sixLine.globalSettings, RACK_PRESETS.sixLine.structuralSettings, dbOptions);
   assert.ok(Math.abs(sixRack.lines[0].deltaIn - 0.61) < 1e-9);
   assert.ok(Math.abs(sixLay.spacingBreakdowns[0].spacing - 861.63374) < 1e-3);
-  assert.ok(Math.abs(sixLay.width_mm - 1634.4) < 1e-2);
+  const governingWidth = 2 * 502.35 + (650 + 445) / 2 + 2 * 100;
+  assert.ok(Math.abs(sixLay.width_mm - governingWidth) < 1e-2);
 
   const bm03Lay = solveRackLayoutKernel(RACK_PRESETS.bm03.lines, RACK_PRESETS.bm03.globalSettings, RACK_PRESETS.bm03.structuralSettings, dbOptions);
   const handBm03Pair = 280 + 200 + 100 + 0.15 * 2.034 * 25.4;
@@ -149,4 +151,65 @@ test('Agent 26: Benchmark calculations match closed-form hand calculations', () 
   assert.ok(Math.abs(clap.reactionsBySiteId.S1 - (22000 * 3000) / 14000) < 1e-4);
   assert.equal(clap.reactionsBySiteId.S2, 0);
   assert.ok(Math.abs(clap.reactionsBySiteId.S3 - (22000 * 11000) / 14000) < 1e-4);
+});
+
+test('2D beam calculation separates a computed stress from qualification and allowable assessment', () => {
+  const { runSolver } = createDefaultEngine();
+  const inputs = { P: -100, L: 10, E: 29e6, I: 4, Z: 2 };
+  const calculate = (allowablePsi, calculationType = 'CANTILEVER_END_LOAD', beam = inputs) =>
+    runSolver('math-2d', { calculationType, inputs: beam, allowablePsi });
+  assert.equal(calculate(400).results.outputs.stress, -500);
+  assert.equal(calculate(400).status, 'FAILED');
+  assert.equal(calculate(500).status, 'PASSED');
+  assert.equal(calculate(null).status, 'SCREENING_ONLY');
+  assert.equal(calculate(null).meta.ratio, null);
+  assert.equal(calculate(0).meta.allowablePsi, null);
+  assert.equal(calculate(500, 'constructor').diagnostics[0].code, 'UNKNOWN_2D_CALCULATION');
+  assert.equal(calculate(500, 'constructor').isQualified, false);
+  assert.match(calculate(500, undefined, { ...inputs, L: 0 }).diagnostics[0].message, /positive L/);
+
+  const udl = calculate(1799, 'SIMPLE_SPAN_DISTRIBUTED', { w: 5, L: 120, E: 29e6, I: 25, Z: 5 });
+  assert.equal(udl.results.outputs.moment, 9_000);
+  assert.equal(udl.results.outputs.stress, 1_800);
+  assert.equal(udl.status, 'FAILED');
+});
+
+test('2D physical and screening lengths share one unit and classify the connected route turns', () => {
+  const { runSolver } = createDefaultEngine();
+  const nodes = { A: { pos: [0, 0, 0] }, B: { pos: [1200, 0, 0] }, C: { pos: [1200, 2400, 0] } };
+  const segments = [{ id: 'BC', startNode: 'C', endNode: 'B' }, { id: 'AB', startNode: 'A', endNode: 'B' }];
+  const params = { tOperate: 220, tInstall: 70, E_psi: 29e6, expansionInPer100ft: 1.5, od_in: 4.5, wt_in: .237, Sa_psi: 20_000, restraintPolicy: 'ASSUME_ENDPOINT_ANCHORS' };
+  const calculate = (geometry, supplied = params) => runSolver('simplified-2d', { geometry, params: supplied });
+  const model = { nodes, segments };
+  const explicit = calculate({ ...model, unit: 'mm' });
+  const implicit = calculate(model);
+  assert.equal(explicit.results.geometryType, 'L_SHAPE');
+  assert.equal(explicit.results.physical.geometry.nodes.find(({id})=>id==='C').y, 2400);
+  assert.ok(explicit.results.stats.Scalc > 0);
+  assert.deepEqual(implicit.results.stats, explicit.results.stats);
+  assert.equal(implicit.results.physical.geometry.nodes.find(({id})=>id==='C').y, 2400);
+  assert.equal(explicit.meta.valueUnits.Lreq, 'ft');
+  assert.equal(explicit.meta.valueUnits.dx, 'in');
+  assert.equal(calculate({ ...model, unit: 'km' }).diagnostics[0].code, '2D_UNSUPPORTED_LENGTH_UNIT');
+
+  const unassessed = calculate(model, { ...params, Sa_psi: null, allowableStressPsi: 20_000 });
+  assert.equal(unassessed.results.stats.Sa, null);
+  assert.equal(unassessed.results.stats.ratio, null);
+  assert.equal(unassessed.results.stats.Lreq, null);
+  assert.ok(unassessed.results.stats.Scalc > 0);
+  const legacy = calculate({ ...model, method: 'LEGACY_GUIDED_CANTILEVER' }, { ...params, Sa_psi: null });
+  assert.equal(legacy.status, 'SCREENING_ONLY');
+  assert.ok(legacy.results.stats.Scalc > 0);
+  assert.equal(legacy.results.stats.ratio, null);
+  const straight = calculate({ ...model, nodes: { ...nodes, C: { pos: [3600, 0, 0] } } });
+  assert.equal(straight.results.geometryType, 'STRAIGHT_RUN');
+  assert.equal(straight.results.stats.absLeg, 0);
+});
+
+test('a missing-data block preserves its status and diagnostic in the engine result', () => {
+  const diagnostic = { code: 'PIPE_WALL_MISSING', severity: 'ERROR', message: 'Pipe wall thickness is required.' };
+  const result = wrapSolverResult({ status: 'MISSING_DATA', validation: { pre: { blocked: true, diagnostics: [diagnostic] } } });
+  assert.equal(result.status, 'MISSING_DATA');
+  assert.equal(result.isQualified, false);
+  assert.deepEqual(result.diagnostics, [diagnostic]);
 });

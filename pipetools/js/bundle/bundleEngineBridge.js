@@ -1,11 +1,17 @@
+import { fieldset, kv, metrics } from './bundleForm.js';
 import {rackLineMethod} from '../../../src/engine/project/analysisMethod.js';
-import {staticMethodOptions} from '../common/analysisMethodView.js';
+import {staticMethodOptions,staticMethodLabel} from '../common/analysisMethodView.js';
+import {renderSolverDiagnostics} from '../common/solverDiagnostics.js';
+import {materialList,materialProblems} from './bundleProperties.js';
+import {fieldIssue} from './bundlePropertyOptions.js';
 import {renderLinkedRackStatic} from './linkedRackStatic.js';
+import {screeningMethodOptions} from './screeningMethodOptions.js';
 import { resolveRackLineSection } from '../../../src/engine/props/catalogBridge.js';
 import { toBundleHandoff } from '../handoff/pipeHandoff.js';
 import { circularSection } from '../../../src/engine/props/sectionProps.js';
 import { resolveMaterialProperties } from '../../../src/engine/props/materialProps.js';
 import { createDefaultEngine } from '../../../src/engine/index.js';
+import { MM_PER_IN, MM_PER_FT, N_PER_LBF, NMM_PER_INLBF, PSI_TO_MPA } from '../../../src/engine/units.js';
 import { scheduleListForNps } from './bundleMath.js';
 
 const engine = createDefaultEngine();
@@ -56,22 +62,60 @@ export function buildRackSyncFromSectionLine(line,sdState,isSI,assets={}){
  return {...l,allowablePsi:l.sourceAllowablePsi,sectionRef:{...l.sectionRef,dryWeightKgPerM:pipe.weightKgPerM??l.sectionRef?.dryWeightKgPerM??null},startAnch:length(line.startAnchorFt??0),endAnch:length(line.endAnchorFt??gs.anchorDistanceFt),spacing:length(line.supportSpacingFt??gs.supportSpacingFt),loopWidth:length(ov.W_ft??dims?.W_ft),loopDepth:length(ov.H_ft??dims?.H_ft),guideDist:null,insul:small(line.insulationThk),corrosion:small(line.corrosionMm),millTolerance:line.millTolerance??null,sg:Number.isFinite(line.sg)?line.sg:null};
 }
 
+const screeningUnits = {
+  ft: ['m', MM_PER_FT / 1000], in: ['mm', MM_PER_IN], psi: ['MPa', PSI_TO_MPA],
+  lbf: ['N', N_PER_LBF], 'in-lbf': ['N·m', NMM_PER_INLBF / 1000],
+  'lbf/ft': ['N/m', N_PER_LBF / (MM_PER_FT / 1000)],
+  'in/100ft': ['mm/m', MM_PER_IN / (MM_PER_FT / 10)], '°F': ['°C', 5 / 9, -32 * 5 / 9],
+};
+const screeningInputUnits = {
+  legA_ft: 'ft', legB_ft: 'ft', load_lbf: 'lbf', w_lbf_ft: 'lbf/ft',
+  odIn: 'in', wtIn: 'in', tInstallF: '°F', tOperateF: '°F', modulusPsi: 'psi',
+  allowablePsi: 'psi', expansionInPer100ft: 'in/100ft',
+};
+const beamValueUnits = { moment: 'in-lbf', stress: 'psi', delta: 'in', Sa: 'psi' };
+const screeningLabels = {
+  moment: 'Bending moment', stress: 'Bending stress', delta: 'Deflection',
+  Lreq: 'Required absorbing leg', Scalc: 'Screening stress', Sa: 'Allowable stress', ratio: 'Stress utilization',
+  genLeg: 'Expansion-generating leg', absLeg: 'Absorbing leg', dx: 'Thermal growth',
+};
+
+function displayUnit(unit, units) {
+  return (units === 'SI' && screeningUnits[unit]) || [unit, 1];
+}
+
+export function readScreening2dValue(field, text, units) {
+  if (text.trim() === '') return null;
+  const value = Number(text);
+  const [, factor, offset = 0] = displayUnit(screeningInputUnits[field], units);
+  return Number.isFinite(value) ? (value - offset) / factor : null;
+}
+
 export function renderScreening2dSubView(bState, sdState = {},assets={},linked=null) {
   const scr = {
-    mode: 'L_SHAPE', legA_ft: 20, legB_ft: 40, offset_ft: 10, load_lbf: 500,
-    w_lbf_ft: 40, pointA_ft: 12, tOperateF: 300, odIn: 8.625, wtIn: 0.322, material: 'Carbon Steel', allowablePsi: 20000,includeGravity:false,restraintPolicy:'ASSUME_ENDPOINT_ANCHORS',tInstallF:70, ...(bState.screening2d||{}),
+    mode: 'L_SHAPE', legA_ft: 20, legB_ft: 40, load_lbf: 500,
+    w_lbf_ft: 40, tOperateF: 300, odIn: 8.625, wtIn: 0.322, material: 'Carbon Steel', allowablePsi: null,includeGravity:false,restraintPolicy:'ASSUME_ENDPOINT_ANCHORS',tInstallF:70, ...(bState.screening2d||{}),
   };
+  const units = bState.units ?? 'SI';
   const mode = scr.mode || 'L_SHAPE';
-  if(mode==='RACK_LINKED_STATIC')return renderLinkedRackStatic(scr,sdState,assets,linked);
+  if(mode==='RACK_LINKED_STATIC')return renderLinkedRackStatic(scr,sdState,assets,linked,units);
+  const knownMode=['L_SHAPE','Z_SHAPE','CANTILEVER_END_LOAD','SIMPLE_SPAN_DISTRIBUTED'].includes(mode);
+  const beam = mode === 'CANTILEVER_END_LOAD' || mode === 'SIMPLE_SPAN_DISTRIBUTED';
   const sec=circularSection({od:scr.odIn,wall:scr.wtIn});
-  const mat=resolveMaterialProperties(scr.material,scr.tOperateF,scr.tInstallF,{modulusPsi:scr.modulusPsi,expansionInPer100ft:scr.expansionInPer100ft,allowFamilyScreening:scr.allowFamilyScreening});
+  const materialFor = name => resolveMaterialProperties(name,scr.tOperateF,scr.tInstallF,{
+    modulusPsi:scr.modulusPsi,expansionInPer100ft:scr.expansionInPer100ft,allowFamilyScreening:scr.allowFamilyScreening,
+  });
+  const mat=materialFor(scr.material);
   const E=mat?.E_psi,I=sec?.inertia,Z=sec?.sectionModulus;
-  const matInfo=null;
   let res = null;
-  if (mode === 'CANTILEVER_END_LOAD') {
-    res = engine.runSolver('math-2d', { calculationType: 'CANTILEVER_END_LOAD', inputs: { P: scr.load_lbf, L: scr.legB_ft * 12, E,I,Z } });
-  } else if (mode === 'SIMPLE_SPAN_DISTRIBUTED') {
-    res = engine.runSolver('math-2d', { calculationType: 'SIMPLE_SPAN_DISTRIBUTED', inputs: { w: scr.w_lbf_ft / 12, L: scr.legB_ft * 12, E,I,Z } });
+  if(!knownMode) {
+    res = { status: 'MISSING_DATA', diagnostics: [{ severity: 'ERROR', message: 'Choose an available 2D calculation method.' }] };
+  } else if (beam) {
+    const load = mode === 'CANTILEVER_END_LOAD' ? { P: scr.load_lbf } : { w: scr.w_lbf_ft == null ? null : scr.w_lbf_ft / 12 };
+    const L = scr.legB_ft == null ? null : scr.legB_ft * 12;
+    res = engine.runSolver('math-2d', { calculationType: mode, allowablePsi: scr.allowablePsi, inputs: { ...load, L, E, I, Z } });
+  } else if (![scr.legA_ft, scr.legB_ft].every((leg) => Number.isFinite(leg) && leg > 0)) {
+    res = { status: 'MISSING_DATA', diagnostics: [{ severity: 'ERROR', message: 'Enter a positive length for both thermal legs.' }] };
   } else {
     const A = Number(scr.legA_ft);
     const B = Number(scr.legB_ft);
@@ -86,38 +130,58 @@ export function renderScreening2dSubView(bState, sdState = {},assets={},linked=n
       params: { tOperate: scr.tOperateF,tInstall:scr.tInstallF,restraintPolicy:scr.restraintPolicy, material: scr.material,E_psi:scr.modulusPsi,expansionInPer100ft:scr.expansionInPer100ft,allowFamilyScreening:scr.allowFamilyScreening, od_in: scr.odIn, wt_in:scr.wtIn, Sa_psi: scr.allowablePsi },
     });
   }
-  const trace = res?.formulaTrace || matInfo?.formulaTrace || [];
-  const stats = res?.results?.stats || res?.results?.outputs || {};
-  const statRows = Object.entries(stats).map(([k, v]) => `<div class="bundle-kv-row"><span>${esc(k)}</span><strong>${typeof v === 'number' ? num(v, 3) : esc(v)}</strong></div>`).join('');
-  const traceHtml = trace.map((t) => `<tr><td>${esc(t.name)}</td><td class="mono">${esc(t.expression)}</td><td class="mono">${esc(JSON.stringify(t.values || {}))}</td></tr>`).join('');
-
-  return `<section class="bundle-card">
-    <div class="bundle-card-head">
-      <h4>Analytical 2D Screening Engine (src/engine/screening)</h4>
-      <span class="bundle-status-pill ${res?.status === 'PASSED' ? 'pass' : 'fail'}">${esc(res?.status || 'UNKNOWN')}</span>
+  const calculated = beam ? res.meta?.calculationStatus === 'CALCULATED' : Number.isFinite(res.results?.stats?.Scalc);
+  const stats = beam && calculated
+    ? { ...res.results.outputs, Sa: res.meta.allowablePsi, ratio: res.meta.ratio }
+    : res.results?.stats ?? {};
+  const valueUnits = beam ? beamValueUnits : res.meta?.valueUnits ?? {};
+  const readout = ([key, value]) => {
+    const [unit, factor] = displayUnit(valueUnits[key], units);
+    return [screeningLabels[key] ?? key, Number.isFinite(value) ? `${num(value * factor, 3)}${unit ? ` ${unit}` : ''}` : '—'];
+  };
+  const principal = new Set(beam ? ['stress', 'delta', 'moment'] : ['Scalc', 'Lreq', 'ratio']);
+  const output = Object.entries(stats);
+  const traceHtml = (res.formulaTrace ?? []).map(t => `<tr><td>${esc(t.name)}</td><td class="mono">${esc(t.expression)}</td><td class="mono">${esc(JSON.stringify(t.values || {}))}</td></tr>`).join('');
+  const status = calculated && !Number.isFinite(stats.ratio) && !(scr.allowablePsi > 0) ? 'UNASSESSED' : res.status;
+  const assessment = stats.ratio == null ? 'Unassessed' : stats.ratio > 1 ? 'Exceeds allowable' : 'Within allowable';
+  const materialIssues=materialProblems(mat,scr.tOperateF,scr.tInstallF,!beam);
+  const materialIssue=materialIssues.find(issue=>issue.field==='mat')?.message;
+  const materialSuggestions=materialList().filter(name=>!materialProblems(materialFor(name),scr.tOperateF,scr.tInstallF,!beam).length);
+  const methods=calculated?(beam?'Closed-form beam':staticMethodLabel(res.results?.physical?.frame?.analysisMethod?.actual)):null;
+  const numberField = (field, label, placeholder = '') => {
+    const [unit, factor, offset = 0] = displayUnit(screeningInputUnits[field], units);
+    const scaled = scr[field] * factor + offset;
+    const value = Number.isFinite(scr[field]) ? Number(unit === '°C' && Math.abs(scaled) >= .01 ? scaled.toFixed(2) : scaled.toPrecision(10)) : '';
+    return `<label>${label} (${unit})<input id="screening-${field}" type="number" step="any" data-scr-field="${field}" value="${esc(value)}" placeholder="${esc(placeholder)}"></label>`;
+  };
+  const loadField = mode === 'CANTILEVER_END_LOAD' ? numberField('load_lbf', 'Point load') : numberField('w_lbf_ft', 'Distributed load');
+  return `<div class="solver-split">
+    <section class="bundle-card" id="solver-inputs" tabindex="-1">
+      <div class="bundle-card-head"><h3>Screening inputs</h3></div>
+      <div class="bundle-form-grid"><label>Calculation method<select data-scr-field="mode">${screeningMethodOptions(mode,sdState.lines?.length)}</select></label></div>
+      ${fieldset(beam ? 'Span and loading' : 'Geometry and temperatures', `${beam ? '' : numberField('legA_ft', 'Leg A')}${numberField('legB_ft', beam ? 'Span' : 'Leg B')}
+        ${beam ? loadField : numberField('tInstallF', 'Installation temperature') + numberField('tOperateF', 'Operating temperature')}
+        ${beam ? '' : `<label>End condition<select data-scr-field="restraintPolicy"><option value="ASSUME_ENDPOINT_ANCHORS" ${scr.restraintPolicy==='ASSUME_ENDPOINT_ANCHORS'?'selected':''}>Both ends anchored</option><option value="FREE_EXPANSION" ${scr.restraintPolicy==='FREE_EXPANSION'?'selected':''}>Free thermal expansion</option></select></label>`}`)}
+      ${fieldset('Pipe and allowable', `<label>Material<input data-scr-field="material" type="text" id="screening-material" list="screening-materials" value="${esc(scr.material)}" ${materialIssue?'aria-invalid="true" aria-describedby="screening-material-issue"':''}>${fieldIssue('screening-material-issue',materialIssue)}</label>
+        <datalist id="screening-materials">${materialSuggestions.map(name=>`<option value="${esc(name)}"></option>`).join('')}</datalist>
+        ${numberField('odIn', 'Pipe outside diameter')}${numberField('wtIn', 'Wall thickness')}${numberField('allowablePsi', 'Allowable stress', 'Unassessed if blank')}`)}
+      <details class="solver-disclosure" data-n3-section="screening2d-basis"><summary>Material basis and solver options</summary>
+        <div class="bundle-form-grid">
+          ${numberField('modulusPsi', 'Elastic modulus override')}
+          ${beam ? numberField('tOperateF', 'Material evaluation temperature') + numberField('tInstallF', 'Installation reference temperature') : numberField('expansionInPer100ft', 'Expansion override')}
+          ${beam ? '' : `<label>Static method<select data-scr-field="staticAnalysisMethod">${staticMethodOptions(scr.staticAnalysisMethod,bState.advancedMethods)}</select></label><label class="solver-check"><input type="checkbox" data-scr-field="includeGravity" ${scr.includeGravity?'checked':''}> Include pipe self-weight</label>`}
+          <label class="solver-check"><input type="checkbox" data-scr-field="allowFamilyScreening" ${scr.allowFamilyScreening!==false?'checked':''}> Allow material-family screening values</label>
+        </div>
+      </details>
+    </section>
+    <div class="solver-stack">
+      <section class="bundle-card solver-result" id="solver-results" tabindex="-1">
+        <div class="bundle-card-head"><h3>Screening results</h3><span role="status" class="bundle-status-pill ${status === 'PASSED' ? 'pass' : status === 'FAILED' || !calculated ? 'fail' : ''}">${esc(status)}</span></div>
+        ${calculated ? `<p class="solver-result-basis">Method used · ${esc(methods)}</p><p class="solver-result-basis">Stress assessment · ${assessment}</p>${metrics(output.filter(([key]) => principal.has(key)).map(readout))}` : ''}
+        ${output.filter(([key]) => !principal.has(key)).map(item => kv(...readout(item))).join('')}
+        ${renderSolverDiagnostics({errors:calculated?[]:materialIssues,diagnostics:res.diagnostics,warnings:[...(res.warnings??[]),...(beam?mat.warnings:[])],assumptions:res.assumptions},{targets:{mat:'screening-material',temp:'screening-tOperateF',installTemp:'screening-tInstallF'}})}
+      </section>
+      ${traceHtml ? `<details class="bundle-card solver-disclosure" data-n3-section="screening-formula"><summary>Formula trace (solver units)</summary><div class="bundle-table-scroll" tabindex="0" aria-label="Formula trace"><table class="bundle-table"><thead><tr><th>Step</th><th>Expression</th><th>Values</th></tr></thead><tbody>${traceHtml}</tbody></table></div></details>` : ''}
     </div>
-    <div class="bundle-form-grid">
-      <label>Calculation Method<select data-scr-field="mode">
-        <option value="RACK_LINKED_STATIC">Linked rack static case</option>
-        <option value="L_SHAPE" ${mode === 'L_SHAPE' ? 'selected' : ''}>L-Shape Thermal Bend</option>
-        <option value="Z_SHAPE" ${mode === 'Z_SHAPE' ? 'selected' : ''}>Z-Shape Expansion Offset</option>
-        <option value="CANTILEVER_END_LOAD" ${mode === 'CANTILEVER_END_LOAD' ? 'selected' : ''}>Cantilever End Load</option>
-        <option value="SIMPLE_SPAN_DISTRIBUTED" ${mode === 'SIMPLE_SPAN_DISTRIBUTED' ? 'selected' : ''}>Simple Span UDL</option>
-      </select></label>
-      <label>Leg A (ft)<input type="number" step="1" data-scr-field="legA_ft" value="${esc(scr.legA_ft)}" /></label>
-      <label>Leg B / Span (ft)<input type="number" step="1" data-scr-field="legB_ft" value="${esc(scr.legB_ft)}" /></label>
-      <label>Static method<select data-scr-field="staticAnalysisMethod">${staticMethodOptions(scr.staticAnalysisMethod)}</select></label><label><input type="checkbox" data-scr-field="includeGravity" ${scr.includeGravity?'checked':''}>Include pipe self-weight in frame screen</label><label>Thermal end condition<select data-scr-field="restraintPolicy"><option value="ASSUME_ENDPOINT_ANCHORS" ${scr.restraintPolicy==='ASSUME_ENDPOINT_ANCHORS'?'selected':''}>Both ends anchored</option><option value="FREE_EXPANSION" ${scr.restraintPolicy==='FREE_EXPANSION'?'selected':''}>Free thermal expansion</option></select></label><label>Install Temp (°F)<input type="number" step="1" data-scr-field="tInstallF" value="${esc(scr.tInstallF)}" /></label>
-      <label>Operate Temp (°F)<input type="number" step="10" data-scr-field="tOperateF" value="${esc(scr.tOperateF)}" /></label>
-      <label>Material<input data-scr-field="material" type="text" value="${esc(scr.material)}"></label><label>Elastic modulus override (psi)<input type="number" data-scr-field="modulusPsi" value="${esc(scr.modulusPsi)}"></label><label>Differential expansion override (in/100ft)<input type="number" step="any" data-scr-field="expansionInPer100ft" value="${esc(scr.expansionInPer100ft)}"></label><label><input type="checkbox" data-scr-field="allowFamilyScreening" ${scr.allowFamilyScreening!==false?'checked':''}>Allow family screening</label>
-      <label>Pipe OD (in)<input type="number" step="0.1" data-scr-field="odIn" value="${esc(scr.odIn)}" /></label>
-      <label>Wall (in)<input type="number" step="0.001" data-scr-field="wtIn" value="${esc(scr.wtIn)}" /></label>
-      <label>Allow Stress (psi)<input type="number" step="500" data-scr-field="allowablePsi" value="${esc(scr.allowablePsi)}" /></label>
-      <label>Point Load P (lbf)<input type="number" step="50" data-scr-field="load_lbf" value="${esc(scr.load_lbf)}" /></label>
-      <label>Dist Load w (lbf/ft)<input type="number" step="5" data-scr-field="w_lbf_ft" value="${esc(scr.w_lbf_ft)}" /></label>
-    </div>
-    <div class="bundle-kv-cols" style="margin-top:10px">${statRows}</div>${(res?.warnings??[]).map(w=>`<p class="muted">${esc(w)}</p>`).join('')}
-  </section>
-  <section class="bundle-card"><div class="bundle-card-head"><h4>Formula Trace</h4></div>
-    <div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Step</th><th>Expression</th><th>Values</th></tr></thead><tbody>${traceHtml}</tbody></table></div>
-  </section>`;
+  </div>`;
 }

@@ -29,11 +29,19 @@ const mountPipeSpecSvg = mountDxfSymbolSvg;
 
 export function renderTabs(state, onSelect) {
   const host = document.getElementById('module-tabs');
+  const shell = host.closest('.app-shell');
+  const solverWorkspace = ['2D Bundle Calc', 'Section Designer'].includes(state.activeModule);
+  if (shell) {
+    if (solverWorkspace && shell.dataset.solverWorkspace !== state.activeModule) shell.querySelector('.workspace').scrollTop = 0;
+    if (solverWorkspace) shell.dataset.solverWorkspace = state.activeModule;
+    else delete shell.dataset.solverWorkspace;
+  }
   host.innerHTML = state.modules.filter(name=>visibleModule(name,state.settings)).map((name) => {
     const disabled = disabledModules.has(name);
     const active = !disabled && name === state.activeModule;
     const attrs = disabled ? 'disabled aria-disabled="true" title="Coming soon" tabindex="-1"' : '';
-    return `<button class="tab-btn ${active ? 'active' : ''} ${disabled ? 'disabled' : ''}" data-module="${esc(name)}" ${attrs}>${esc(name)}</button>`;
+    const label = name === '2D Bundle Calc' ? 'Analysis' : name;
+    return `<button class="tab-btn ${active ? 'active' : ''} ${disabled ? 'disabled' : ''}" data-module="${esc(name)}" ${active ? 'aria-current="page"' : ''} ${attrs}>${esc(label)}</button>`;
   }).join('');
   host.querySelectorAll('button:not(:disabled)').forEach((button) => button.addEventListener('click', () => {
     const handler = typeof onSelect === 'function' ? onSelect : onSelect?.setModule;

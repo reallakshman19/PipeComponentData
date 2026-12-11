@@ -227,6 +227,8 @@
 .sd-loop-editor { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
 .sd-loop-sel-tag { border-left: 3px solid var(--blue); padding: 1px 6px; background: var(--chip-bg); border-radius: 4px; font-family: ui-monospace, monospace; font-weight: 700; color: var(--text); }
 .sd-loop-meta { color: var(--muted); font-family: ui-monospace, monospace; font-size: 10.5px; }
+.sd-section-cut-note { display: flex; flex-wrap: wrap; gap: 3px 14px; width: 100%; font-size: 12px; color: var(--muted); }
+.sd-section-cut-note strong { color: var(--text); }
 .sd-loop-warn { padding: 2px 6px; border-radius: 5px; background: var(--danger-soft); border: 1px solid var(--danger-border); color: var(--danger); font-weight: 700; font-size: 10px; }
 #sd-loop-plan-svg .sd-loop-dim-pill:hover rect { stroke: #facc15; }
 .sd-table .fail { color: var(--danger); font-weight: 700; }
@@ -300,6 +302,32 @@
 .sd-table .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .sd-table .sky { color: var(--blue); font-weight: 700; }
 .sd-table .ok { color: var(--green); }
+.sd-bottom-full-summary { grid-template-columns: minmax(0, 1fr); }
+.sd-bottom-full-summary > #sd-results { grid-row: 1; }
+.sd-bottom-full-summary > .sd-bottom-pane { border-right: 0; }
+.sd-spacing-summary :is(th, td) { padding: 5px; font-size: 12px; }
+.sd-spacing-allowances > summary { margin-bottom: 6px; }
+.sd-spacing-scroll { overflow-x: auto; }
+.sd-spacing-scroll .sd-table { min-width: 34rem; }
+.sd-spacing-summary td small { display: block; color: var(--muted); font-size: 10px; }
+.sd-spacing-editor { display: grid; gap: 8px; }
+.sd-spacing-editor :is(input, select) { box-sizing: border-box; min-width: 0; width: 100%; }
+.sd-spacing-editor small { color: var(--muted); font-size: 10px; }
+.sd-hardware-editor { margin-top: 8px; }
+.sd-hardware-fields, .sd-hardware-fields fieldset { display: grid; gap: 6px; margin-top: 6px; min-width: 0; }
+.sd-hardware-fields fieldset { border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+.sd-hardware-fields input, .sd-hardware-fields select { box-sizing: border-box; width: 100%; min-width: 0; }
+.sd-hardware-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.sd-loop-summary-note { margin: 0 0 6px; font-size: 12px; color: var(--muted); }
+.sd-loop-summary th, .sd-loop-summary td { padding: 5px; font-size: 12px; }
+.sd-loop-summary input { box-sizing: border-box; width: min(100%, 7rem); min-width: 3.75rem; min-height: 30px; font-size: inherit; }
+.sd-loop-summary input:user-invalid, .sd-loop-summary input[aria-invalid="true"] { border-color: var(--danger); }
+.sd-loop-summary .sd-mini-btn { padding: 4px 7px; font-size: inherit; }
+.sd-loop-summary [aria-pressed="true"] { color: var(--text); border-color: var(--blue); }
+.sd-loop-summary-warning { display: block; font-size: 10px; }
+.sd-loop-summary-bays, .sd-loop-summary-details { color: var(--muted); }
+.sd-loop-summary-details { margin-top: 8px; }
+.sd-loop-summary-details summary { cursor: pointer; }
 .sd-splitter { width: 5px; flex: 0 0 5px; background: var(--line); cursor: col-resize; }
 .sd-splitter:hover { background: var(--blue); }
 .sd-plan-dock {
@@ -334,3 +362,22 @@
   .sd-canvas-stage { min-height: 420px; }
   .sd-bottom-split { grid-template-columns: 1fr; height: auto !important; }
 }
+.sd-cantilever-settings, .sd-cantilever-row, .sd-cantilever-fields {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.sd-cantilever-row {
+  margin: 4px 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.sd-cantilever-row legend { color: var(--text); font-weight: 650; }
+.sd-cantilever-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sd-cantilever-settings label { display: grid; gap: 4px; min-width: 0; }
+.sd-cantilever-settings input, .sd-cantilever-settings select { width: 100%; min-width: 0; }
+.sd-cantilever-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.sd-cantilever-note { font-size: 0.74rem; color: var(--muted); margin: 0; }
+.sd-line-editor-actions.sd-cantilever-note { justify-content: flex-start; flex-wrap: wrap; }
+.sd-cantilever-note .solver-field-issue { flex-basis: 100%; }

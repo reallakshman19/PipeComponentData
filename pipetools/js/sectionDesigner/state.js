@@ -1,6 +1,7 @@
 import {rackUndoRecord,undoRackFields} from '../common/designProposals.js';
 import {rackCandidate} from '../bundle/rackDesignStudy.js';
 import {rackOwnerMethod} from '../../../src/engine/project/analysisMethod.js';
+import { outboardLine } from '../../../src/engine/rack/rackColumnWidth.js';
 import {
   DEFAULT_GLOBAL_SETTINGS,
   DEFAULT_STRUCTURAL_SETTINGS,
@@ -9,7 +10,7 @@ import {
   RACK_PRESETS,
   createDefaultLine,
 } from './defaults.js';
-import { applySmartTierFixToLines } from './layoutSolver.js';
+import { planSmartTierFix } from '../../../src/engine/rack/smartTier.js';
 import { numeric, readFiniteNumber } from './units.js';
 
 export function createInitialSectionDesignerState(presetKey = 'default',staticAnalysisMethod) {
@@ -35,7 +36,7 @@ export function createInitialSectionDesignerState(presetKey = 'default',staticAn
       centerTab: 'section',
       linkSectionToLoop: true,
       loopPlanTierFilter: 'all',
-      openSections: { pipeMetadata: true, tierConfig: true, misc: false, smartWeights: true, spacingRuleset: false },
+      openSections: { pipeMetadata: true, tierConfig: false, misc: false, smartWeights: false, spacingRuleset: false },
     },
   };
 }
@@ -99,7 +100,7 @@ export function reduceSectionDesignerState(state, action = {}) {
         lines: s.lines.map((line) => {
           if (line.id !== action.id) return line;
           const nextTier = Math.max(1, Math.min(numTiers, parseInt(line.tier || 1, 10) + parseInt(action.direction || 0, 10)));
-          return { ...line, tier: nextTier, userOrderIndex: null };
+          return nextTier === Number(line.tier) ? line : { ...line, tier: nextTier, tierLocked: true, userOrderIndex: null };
         }),
         loopResults: null,
       };
@@ -115,18 +116,19 @@ export function reduceSectionDesignerState(state, action = {}) {
     case 'CLEAR_MANUAL_POSITIONS':
       return {
         ...s,
-        lines: s.lines.map((line) => ({ ...line, spacing_override: null })),
-        ...appendLog(s, '[SYS] Cleared manual drag positions; auto-berthing restored.'),
+        lines: s.lines.map((line) => outboardLine(line) ? line : { ...line, spacing_override: null }),
+        ...appendLog(s, '[SYS] Restored automatic positions for main rack pipes.'),
       };
     case 'APPLY_SMART_TIER_FIX': {
-      const applied = applySmartTierFixToLines(s.lines, s.structuralSettings);
+      const applied = planSmartTierFix(s.lines, s.structuralSettings, s.globalSettings);
+      if (!applied.changed) return s;
       let next = {
         ...s,
         lines: applied.lines,
         structuralSettings: { ...s.structuralSettings, numTiers: applied.numTiers, tierElevations_mm: applied.tierElevations_mm },
         loopResults: null,
       };
-      next = { ...next, ...appendLog(next, '[SYSTEM] Applied Smart Tier Fix algorithm.') };
+      next = { ...next, ...appendLog(next, '[SYSTEM] Applied service tiers and layout scores.') };
       for (const lineLog of applied.logs) next = { ...next, ...appendLog(next, lineLog) };
       return next;
     }
@@ -160,9 +162,10 @@ export function reduceSectionDesignerState(state, action = {}) {
       const val = readFiniteNumber(action.value);
       const nextLines = s.lines.map((line) => {
         if (line.id !== action.id) return line;
-        const prev = line.loopOverrides || {};
-        const nextOv = val === null ? { ...prev, [dim]: undefined } : { ...prev, [dim]: val };
-        if (nextOv.W_ft === undefined && nextOv.H_ft === undefined) {
+        const nextOv = { ...line.loopOverrides };
+        if (val === null) delete nextOv[dim];
+        else nextOv[dim] = val;
+        if (!Object.keys(nextOv).length) {
           const { loopOverrides: _drop, ...rest } = line;
           return rest;
         }
@@ -222,10 +225,12 @@ export function reduceSectionDesignerState(state, action = {}) {
     case 'IMPORT_SNAPSHOT': {
       const snap = action.snapshot;
       if (!snap || !Array.isArray(snap.lines)) return { ...s, ...appendLog(s, '[IMPORT] Invalid snapshot ignored.') };
+      const defaults = createInitialSectionDesignerState('default',rackOwnerMethod(s.globalSettings));
+      const full = snap.inputSchema === 'rack-project-input/v1' && snap.structuralSettings && snap.globalSettings;
       return {
         ...s,
-        globalSettings: { ...s.globalSettings, ...(snap.globalSettings || {}) },
-        structuralSettings: { ...s.structuralSettings, ...(snap.structuralSettings || {}) },
+        globalSettings: { ...(full ? {} : defaults.globalSettings), ...snap.globalSettings },
+        structuralSettings: { ...(full ? {} : defaults.structuralSettings), ...snap.structuralSettings },
         lines: snap.lines.map((l, idx) => ({...createDefaultLine(l, idx),...(l.physicalRoute?{physicalRoute:structuredClone(l.physicalRoute)}:{})})),
         selectedLineId: snap.lines[0]?.id ?? null,
         loopResults: snap.results ?? null,

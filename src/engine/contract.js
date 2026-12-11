@@ -24,11 +24,9 @@ export function wrapSolverResult({
   const preDiags = validation?.pre?.diagnostics || [];
   const postDiags = validation?.post?.diagnostics || [];
   const allDiags = dedupeDiags([...preDiags, ...diagnostics, ...postDiags]);
-  const derivedStatus = validation?.pre?.blocked
-    ? SOLVER_STATUS.NOT_QUALIFIED
-    : validation?.post?.blocked
-      ? SOLVER_STATUS.FAILED
-      : status;
+  let derivedStatus = status;
+  if (validation?.pre?.blocked && status !== SOLVER_STATUS.MISSING_DATA) derivedStatus = SOLVER_STATUS.NOT_QUALIFIED;
+  else if (!validation?.pre?.blocked && validation?.post?.blocked) derivedStatus = SOLVER_STATUS.FAILED;
   const finalStatus = worstStatus([derivedStatus], SOLVER_STATUS.CALCULATED);
   const allWarnings = [...new Set([
     ...warnings,

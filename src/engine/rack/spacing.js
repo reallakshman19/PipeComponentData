@@ -1,92 +1,137 @@
+import { tierElevationMm } from './tierElevation.js';
+import { planSmartTierFix } from './smartTier.js';
+import { rackInsulationMm } from './pipeBearing.js';
+import { readFinite } from '../../validation/preSolveChecks.js';
+import { blankSpacingValue, prepareSpacingRules, resolveSpacingRules } from './spacingRules.js';
+import { outboardLine, rackColumnWidth } from './rackColumnWidth.js';
+
 const num = (v, fb = 0) => (Number.isFinite(Number(v)) ? Number(v) : fb);
 
-export function calculateRackPipeSpacing(previous = {}, current = {}, clearanceMm = 75, bowingMultiplier = 0.15) {
-  const physicalGap = ((num(previous.OD_in) + num(current.OD_in)) * 25.4) / 2
-    + num(previous.insulationThk) + num(current.insulationThk);
-  const prevFlg = num(previous.flgRad_in) * 25.4;
-  const curFlg = num(current.flgRad_in) * 25.4;
-  const flangeAllowance = previous.stagger && current.stagger ? Math.max(prevFlg, curFlg) : prevFlg + curFlg;
-  const bowing = Math.max(Math.abs(num(previous.delta_in)), Math.abs(num(current.delta_in))) * 25.4 * bowingMultiplier;
-  const guideWidth = (num(previous.guide_mm, 50) + num(current.guide_mm, 50)) / 2;
-  const bracketAllowanceMm = 25;
-  const standardGap = Math.max(clearanceMm, guideWidth) + bracketAllowanceMm;
+export function rackGuideClearanceMm(value, fallback = 50) {
+  const clearance = readFinite(typeof value === 'string' ? value.trim() : value);
+  return Number.isFinite(clearance) && clearance >= 0 ? clearance : fallback;
+}
+
+export const rackEnvelopeRadiusMm = (line) => Math.max(
+  num(line.OD_in) * 12.7 + rackInsulationMm(line.insulationThk), num(line.flgRad_in) * 25.4,
+);
+
+function spacingOperands(line, fallback) {
+  const insulation = readFinite(line.insulationThk);
+  const guide = readFinite(blankSpacingValue(line.guide_mm) ? null : line.guide_mm);
   return {
-    physicalGap, flangeAllowance, bowing, standardGap, guideWidth, bracketAllowanceMm,
-    spacing: physicalGap + flangeAllowance + bowing + standardGap,
+    lineId: line.id ?? null,
+    pipeOd: { mm: num(line.OD_in) * 25.4, source: line.pipeDataSource ?? 'Declared', catalogRowId: line.pipeSourceId ?? null },
+    insulation: { enteredMm: insulation, mm: rackInsulationMm(line.insulationThk), source: insulation !== null && insulation >= 0 ? 'Declared' : 'Unavailable' },
+    flange: { mm: line.flangeMissing ? null : num(line.flgRad_in) * 50.8, source: line.flangeDataSource ?? 'Declared', catalogRowId: line.flangeSourceId ?? null, candidateIds: line.flangeCandidateIds ?? [] },
+    guide: { enteredMm: guide, mm: rackGuideClearanceMm(guide, fallback), source: guide !== null && guide >= 0 ? 'Declared' : 'Default guide clearance' },
+    growth: { mm: Number.isFinite(line.delta_in) ? line.delta_in * 25.4 : null, source: line.growthBasis ?? null, material: line.material ?? null, operatingF: line.tOperate ?? null, installationF: line.tInstall ?? null },
+    flangeStaggerRequested: Boolean(line.stagger),
   };
 }
 
-export function applySmartTierFixToLines(lines = [], structuralSettings = {}) {
-  let maxTierNeeded = 1;
-  for (const line of lines) {
-    const svc = String(line.service || '');
-    if (svc.includes('Flare')) maxTierNeeded = Math.max(maxTierNeeded, 3);
-    else if (/Gas|Utilit/i.test(svc)) maxTierNeeded = Math.max(maxTierNeeded, 2);
+export function rackPairSpacing(a, b, book) {
+  const rules = resolveSpacingRules(book, a, b);
+  const { clearanceMm, guideDefaultMm, guideRule, bracketMm, flangeRule, movementRule, movementFactor, movementMm } = rules.values;
+  const operands = [spacingOperands(a, guideDefaultMm), spacingOperands(b, guideDefaultMm)];
+  const [left, right] = operands;
+  const pipeRadiiMm = (left.pipeOd.mm + right.pipeOd.mm) / 2;
+  const insulationMm = left.insulation.mm + right.insulation.mm;
+  const flanges = operands.map(line => (line.flange.mm ?? 0) / 2);
+  const staggered = flangeRule === 'flagged' && left.flangeStaggerRequested && right.flangeStaggerRequested;
+  const flangeMm = flangeRule === 'envelope' ? flanges.reduce((sum, r, i) => sum + Math.max(0, r - operands[i].pipeOd.mm / 2 - operands[i].insulation.mm), 0)
+    : staggered ? Math.max(...flanges) : flanges[0] + flanges[1];
+  const guideWidth = guideRule === 'maximum' ? Math.max(left.guide.mm, right.guide.mm) : (left.guide.mm + right.guide.mm) / 2;
+  const guideIncreaseMm = Math.max(0, guideWidth - clearanceMm);
+  const growthMm = Math.max(Math.abs(left.growth.mm ?? 0), Math.abs(right.growth.mm ?? 0));
+  const bowing = movementRule === 'fixed' ? movementMm : growthMm * movementFactor;
+  const terms = { pipeRadiiMm, insulationMm, flangeMm, baseMm: clearanceMm, guideIncreaseMm, bracketMm, movementMm: bowing };
+  const missing = operands.flatMap(line => [
+    ...(line.insulation.source === 'Unavailable' ? [{ lineId: line.lineId, field: 'Insulation thickness' }] : []),
+    ...(line.flange.mm === null ? [{ lineId: line.lineId, field: 'Flange OD' }] : []),
+    ...(movementRule === 'factor' && movementFactor > 0 && line.growth.mm === null ? [{ lineId: line.lineId, field: 'Thermal growth' }] : []),
+  ]);
+  const flangeInGeometry = flangeRule === 'envelope' ? flangeMm : 0;
+  return {
+    physicalGap: pipeRadiiMm + insulationMm + flangeInGeometry, flangeAllowance: flangeMm - flangeInGeometry,
+    bowing, standardGap: clearanceMm + guideIncreaseMm + bracketMm, guideWidth, bracketAllowanceMm: bracketMm,
+    spacing: Object.values(terms).reduce((sum, value) => sum + value, 0),
+    audit: {
+      units: 'mm', rules, operands, terms, missing, combinedGuideMm: guideWidth, largestAxialGrowthMm: growthMm,
+      flangeBasis: flangeRule === 'envelope' ? 'Largest section on each line' : staggered ? 'Legacy stagger assumption' : 'Sum flange radii',
+      formula: 'required center spacing = pipe radii + insulation + flange + base clearance + guide increment + bracket + movement allowance',
+    },
+  };
+}
+
+export function calculateRackPipeSpacing(previous = {}, current = {}, clearanceMm = 75, bowingMultiplier = 0.15) {
+  const { audit, ...numbers } = rackPairSpacing(previous, current, prepareSpacingRules({ rackSpacingMargin: clearanceMm, bowingMultiplier }));
+  return numbers;
+}
+
+export function calculateEnvelopePipeSpacing(previous, current, clearanceMm, bowingMultiplier) {
+  const { audit, ...numbers } = rackPairSpacing(previous, current, prepareSpacingRules({ spacingMethod: 'envelope', rackSpacingMargin: clearanceMm, bowingMultiplier }));
+  return numbers;
+}
+
+export function collectPairSpacing(layout, book, diagnostics) {
+  const pairs = [], tiers = new Map();
+  for (const l of layout) {
+    if (l.isFutureSlot || !Number.isFinite(l.x_mm)) continue;
+    if (!tiers.has(l.tier)) tiers.set(l.tier, []);
+    tiers.get(l.tier).push(l);
   }
-  const currentTiers = Math.max(1, parseInt(structuralSettings.numTiers || 3, 10));
-  const nextNumTiers = Math.max(currentTiers, maxTierNeeded);
-  const tierDiff = num(structuralSettings.tierDiff_mm, 3000);
-  const nextElevations = { ...(structuralSettings.tierElevations_mm || {}) };
-  for (let t = 1; t <= nextNumTiers; t += 1) {
-    if (!Number.isFinite(Number(nextElevations[t]))) {
-      const prev = Number(nextElevations[t - 1]);
-      nextElevations[t] = Number.isFinite(prev) ? prev + tierDiff : 4600 + (t - 1) * tierDiff;
+  for (const [tier, rows] of tiers) {
+    rows.sort((a, b) => a.x_mm - b.x_mm);
+    for (let i = 0; i < rows.length; i++) for (let j = i + 1; j < rows.length; j++) {
+      const a = rows[i], b = rows[j], detail = rackPairSpacing(a, b, book);
+      const distanceMm = b.x_mm - a.x_mm, marginMm = distanceMm - detail.spacing;
+      pairs.push({ tier, leftId: a.id, rightId: b.id, distanceMm, marginMm, ...detail });
+      if (marginMm < -1e-8) {
+        diagnostics.push({ severity: 'ERROR', code: book.preset === 'envelope' ? 'RACK_ENVELOPE_CONFLICT' : 'RACK_FIXED_SPACING_CONFLICT',
+          message: `Tier ${tier} ${a.id} / ${b.id} center spacing ${distanceMm.toFixed(1)} mm is below ${detail.spacing.toFixed(1)} mm.` });
+      }
     }
   }
-  const logs = [];
-  const updatedLines = lines.map((line) => {
-    const svc = String(line.service || '');
-    const smartTier = svc.includes('Flare') ? 3 : /Gas|Utilit/i.test(svc) ? 2 : 1;
-    const tempC = (num(line.tOperate, 70) - 32) * (5 / 9);
-    const ws = num(line.sizeNps) / 10;
-    const wt = Math.max(0, tempC / 240);
-    const wTotal = ws * wt;
-    const tier = Math.min(smartTier, nextNumTiers);
-    logs.push(`[SMART_TIER] ${line.id} (${svc}) -> Tier ${tier} | W_s(${ws.toFixed(2)}) * W_t(${wt.toFixed(2)}) = ${wTotal.toFixed(2)}`);
-    return { ...line, tier, loop_order: wTotal, spacing_override: null, userOrderIndex: null };
-  });
-  return { lines: updatedLines, numTiers: nextNumTiers, tierElevations_mm: nextElevations, logs };
+  return pairs;
+}
+
+export function applySmartTierFixToLines(lines = [], structuralSettings = {}) {
+  const { lines: updated, numTiers, tierElevations_mm, logs } = planSmartTierFix(lines, structuralSettings);
+  return { lines: updated, numTiers, tierElevations_mm, logs };
 }
 
 export function solveEnvelopeLayout(processed, ctx) {
-  const { numTiers, futureSpacePct, clearanceMm, bowingMultiplier, structSettings, tierDiff, warnings, diagnostics, logs } = ctx;
+  const { numTiers, futureSpacePct, clearanceMm, bowingMultiplier, spacingRules, runLengthFt, structSettings, warnings, diagnostics, logs, reserved=[] } = ctx;
   const groups = Array.from({ length: numTiers }, (_, i) => ({ tier: i + 1, lines: [] }));
-  const out = [];
-  const pairs = [];
+  const out = [...reserved];
   const reserve = futureSpacePct / 100;
-  const rad = (l) => Math.max(l.OD_in * 12.7 + num(l.insulationThk), l.flgRad_in * 25.4);
-  const req = (a, b) => rad(a) + rad(b) + Math.max(clearanceMm, (num(a.guide_mm, 50) + num(b.guide_mm, 50)) / 2) + Math.max(Math.abs(a.delta_in), Math.abs(b.delta_in)) * 25.4 * bowingMultiplier;
-  let width = 1000;
+  const rad = rackEnvelopeRadiusMm;
   for (const l of processed) groups[l.tier - 1].lines.push(l);
   for (const group of groups) {
-    const ls = group.lines.sort((a, b) => (a.userOrderIndex ?? Infinity) - (b.userOrderIndex ?? Infinity) || b.loopOrder - a.loopOrder || a.inputIndex - b.inputIndex);
+    const outer = group.lines.filter(outboardLine);
+    const ls = group.lines.filter(l => !outboardLine(l)).sort((a, b) => (a.userOrderIndex ?? Infinity) - (b.userOrderIndex ?? Infinity) || b.loopOrder - a.loopOrder || a.inputIndex - b.inputIndex);
+    const y_mm = tierElevationMm(structSettings, group.tier);
+    out.push(...outer.map(l => ({ ...l, x_mm: Number(l.spacing_override), y_mm, envelopeRadiusMm: rad(l), manualPosition: true })));
     if (!ls.length) continue;
     let pos = [rad(ls[0])];
-    for (let i = 1; i < ls.length; i += 1) pos.push(pos[i - 1] + req(ls[i - 1], ls[i]));
+    for (let i = 1; i < ls.length; i += 1) pos.push(Math.max(...pos.map((x, j) => x + rackPairSpacing(ls[j], ls[i], spacingRules).spacing)));
     const span = pos[pos.length - 1] + rad(ls[ls.length - 1]);
     const future = span * reserve;
     pos = pos.map((v, i) => v + (i >= Math.ceil(ls.length / 2) ? future : 0) - (span + (ls.length > 1 ? future : 0)) / 2);
-    const y_mm = Number(structSettings.tierElevations_mm?.[group.tier]) || (4600 + (group.tier - 1) * tierDiff);
     const row = ls.map((l, i) => ({ ...l, x_mm: l.spacing_override == null ? pos[i] : Number(l.spacing_override), y_mm, envelopeRadiusMm: rad(l), manualPosition: l.spacing_override != null }));
     out.push(...row);
-    for (let i = 0; i < row.length; i += 1) {
-      for (let j = i + 1; j < row.length; j += 1) {
-        const distance = Math.abs(row[j].x_mm - row[i].x_mm);
-        const need = req(row[i], row[j]);
-        pairs.push({ tier: group.tier, leftId: row[i].id, rightId: row[j].id, distanceMm: distance, spacing: need, physicalGap: rad(row[i]) + rad(row[j]), flangeAllowance: 0, bowing: 0, standardGap: need - rad(row[i]) - rad(row[j]) });
-        if (distance + 1e-8 < need) diagnostics.push({ severity: 'ERROR', code: 'RACK_ENVELOPE_CONFLICT', message: `${row[i].id} / ${row[j].id} spacing ${distance.toFixed(0)}mm below envelope ${need.toFixed(0)}mm.` });
-      }
-    }
-    width = Math.max(width, 2 * Math.max(...row.map((l) => Math.abs(l.x_mm) + rad(l))) + 2 * num(structSettings.gussetGap_mm, 100));
   }
-  logs.push(`[MATH] Physical envelope mode laid out ${out.length} line(s), width ${width.toFixed(0)}mm.`);
+  const pairs = collectPairSpacing(out, spacingRules, diagnostics);
+  const columns = rackColumnWidth(out, structSettings, diagnostics);
+  logs.push(`[MATH] Physical envelope mode laid out ${processed.length} line(s), column C/C width ${columns.width_mm.toFixed(0)} mm.`);
   diagnostics.forEach(({ message }) => logs.push(`[FAIL] ${message}`));
   return {
     schemaVersion: 'piperack-envelope-v1',
     status: diagnostics.some((d) => d.severity === 'ERROR') ? 'NOT_QUALIFIED' : 'CALCULATED',
     layout: out,
     tiers: Object.fromEntries(groups.map((g) => [g.tier, out.filter((l) => l.tier === g.tier)])),
-    width_mm: width, cantilever_mm: width, clearanceMm, bowingMultiplier, spacingBreakdowns: pairs, warnings, diagnostics, logs,
-    summary: { lineCount: out.length, tierCount: numTiers, futureSlotCount: 0, warningCount: warnings.length },
+    ...columns, clearanceMm, bowingMultiplier, runLengthFt, spacingMethod: 'envelope', spacingRules, spacingBreakdowns: pairs, warnings, diagnostics, logs,
+    summary: { lineCount: processed.length, tierCount: numTiers, futureSlotCount: reserved.length, warningCount: warnings.length },
   };
 }

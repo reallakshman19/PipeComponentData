@@ -7,16 +7,21 @@ import {reconcileRackCompatibility} from './rackCompatibility.js';
 import {rackDerivedAssessments} from './caseProvenance.js';
 import {authoredRangeCoverage,caseAssessmentCoverage} from './caseAssessmentCoverage.js';
 import {clearanceModel,minimumClearance,clearanceStateCoverage} from './clearance.js';
+import {resolveSpacingRules} from './spacingRules.js';
 const finite=Number.isFinite;
 function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
 export function transferRackReactions(model,frame,lineId,groups={}){
  for(const n of model.nodes){
   const id=n.meta?.rackGroup,r=frame.results?.nodeResults?.[n.id]?.reaction;
   if(!id||!Array.isArray(r)||r.length!==6||!r.every(finite))continue;
-  const g=groups[id]??={id,stationMm:n.x,elevationMm:n.z,forceN:[0,0,0],momentNmm:[0,0,0],pipeOnRackForceN:[0,0,0],pipeOnRackMomentNmm:[0,0,0],contributors:[]};
-  const shift=cross([n.x-g.stationMm,n.y,n.z-g.elevationMm],r.slice(0,3));
+  const top=finite(n.meta?.rackBeamTopMm)?n.meta.rackBeamTopMm:n.z;
+  const cantilever=n.meta.rackCantileverId;
+  const refY=finite(n.meta.rackReferenceYmm)?n.meta.rackReferenceYmm:0;
+  const g=groups[id]??={id,stationMm:n.x,elevationMm:top,...(cantilever?{referenceYmm:refY,supportKind:'CANTILEVER',cantileverId:cantilever}:{}),forceN:[0,0,0],momentNmm:[0,0,0],pipeOnRackForceN:[0,0,0],pipeOnRackMomentNmm:[0,0,0],contributors:[]};
+  const arm=[n.x-g.stationMm,n.y-(g.referenceYmm??0),n.z-g.elevationMm];
+  const shift=cross(arm,r.slice(0,3));
   for(let i=0;i<3;i++){g.forceN[i]+=r[i];g.momentNmm[i]+=r[i+3]+shift[i];g.pipeOnRackForceN[i]-=r[i];g.pipeOnRackMomentNmm[i]-=r[i+3]+shift[i];}
-  g.contributors.push({lineId,nodeId:n.id,x_mm:n.x,y_mm:n.y,z_mm:n.z,reaction:r});
+  g.contributors.push({lineId,nodeId:n.id,x_mm:n.x,y_mm:n.y,z_mm:n.z,reaction:r,...(cantilever?{leverArmMm:arm}:{})});
  }
  return groups;
 }
@@ -33,6 +38,7 @@ export function solveRackLineCaseSet(geometries,baseSettings,cases=[],opts={}){
 }
 export function solveRackCaseSet(geometries,baseSettings,cases=[],opts={}){
  const results={},ids=Object.keys(geometries),expectedIds=[...new Set([...(opts.expectedLineIds??ids),...ids])],samples=opts.clearanceSubdivisions??8;
+ const lines=new Map((opts.project?.lines??[]).map(line=>[line.id,line]));
  if(!Number.isInteger(samples)||samples<1||samples>64)throw Error('Clearance subdivisions must be 1–64.');
  const {unique,specs,coupling,lineCalculations,warnings}=solveRackLineCaseSet(geometries,baseSettings,cases,opts);
  for(const c of unique){
@@ -54,7 +60,8 @@ export function solveRackCaseSet(geometries,baseSettings,cases=[],opts={}){
   const pairs=[],indexSession=createClearanceIndexSession();
   for(let i=0;i<expectedIds.length;i++)for(let j=i+1;j<expectedIds.length;j++){
    const a=expectedIds[i],b=expectedIds[j],hit=envelopes[a]&&envelopes[b]?minimumClearance(envelopes[a],envelopes[b],indexSession):null;
-   pairs.push({a,b,minimumClearanceMm:hit?.clearanceMm??null,criticalSegments:hit?.criticalSegments??null,criticalSources:hit?.criticalSources??null,geometryAccuracy:hit?.geometryAccuracy??null,coverage:clearanceStateCoverage({operating:hit},['operating'])});
+   const limit=opts.spacingRules?resolveSpacingRules(opts.spacingRules,lines.get(a),lines.get(b)).values.clearanceMm:null;
+   pairs.push({a,b,minimumClearanceMm:hit?.clearanceMm??null,criticalSegments:hit?.criticalSegments??null,criticalSources:hit?.criticalSources??null,geometryAccuracy:hit?.geometryAccuracy??null,coverage:clearanceStateCoverage({operating:hit},['operating']),...(limit!=null?{requestedClearanceMm:limit}:{})});
   }
   for(const id of expectedIds)if(!Object.hasOwn(geometries,id)&&!failedLines.includes(id)){failedLines.push(id);caseWarnings.push(id+': requested rack line geometry unavailable.');}
   const resultMeaning=summarizeRackResults(expectedIds,geometries,frames,groups);
@@ -69,7 +76,7 @@ export function solveRackCaseSet(geometries,baseSettings,cases=[],opts={}){
   }
  }
  const derived=rackDerivedAssessments(lineCalculations,specs,coupling?.records);
- return {cases:results,lineCalculations,derived,rangeAssessmentCoverage:authoredRangeCoverage(lineCalculations,specs),...(coupling?{coupling:coupling.records,coldFrames:coupling.coldFrames}:{}),supportEnvelope,signedSupportExtrema:supportExtrema(Object.values(results).flatMap(c=>Object.values(c.supportGroups).map(g=>({caseId:c.id,groupId:g.id,status:c.status,pointMm:[g.stationMm,0,g.elevationMm],forceN:g.pipeOnRackForceN,momentNmm:g.pipeOnRackMomentNmm})))),clearanceEnvelope:summarizeCaseClearances(Object.values(results)),warnings:[...warnings,'Case envelopes are component-wise extrema, not simultaneous resultant vectors.',coupling?'Configured rack translations use shared compatibility; other directions retain independent support assumptions. Full steel frame and pipe-to-pipe contact not modeled.':'Rack lines are solved separately; structural steel flexibility and pipe-to-pipe contact are not coupled.']};
+ return {cases:results,lineCalculations,derived,rangeAssessmentCoverage:authoredRangeCoverage(lineCalculations,specs),...(coupling?{coupling:coupling.records,coldFrames:coupling.coldFrames}:{}),supportEnvelope,signedSupportExtrema:supportExtrema(Object.values(results).flatMap(c=>Object.values(c.supportGroups).map(g=>({caseId:c.id,groupId:g.id,status:c.status,pointMm:[g.stationMm,g.referenceYmm??0,g.elevationMm],forceN:g.pipeOnRackForceN,momentNmm:g.pipeOnRackMomentNmm})))),clearanceEnvelope:summarizeCaseClearances(Object.values(results)),warnings:[...warnings,'Case envelopes are component-wise extrema, not simultaneous resultant vectors.',coupling?'Configured rack translations use shared compatibility; other directions retain independent support assumptions. Full steel frame and pipe-to-pipe contact not modeled.':'Rack lines are solved separately; structural steel flexibility and pipe-to-pipe contact not modeled.']};
 }
 
 // The smallest observed gap alone does not establish coverage of every requested case.

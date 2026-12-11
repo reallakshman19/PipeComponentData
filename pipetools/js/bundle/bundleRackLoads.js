@@ -1,20 +1,42 @@
 // Common SI load ledger for the existing Bundle screen. Independent thermal and gravity cases.
 const MM=304.8,G=9.80665,finite=Number.isFinite;
+export const MAX_RACK_STATIONS = 10_000;
+
 export function bundleLineMass({odMm,wallMm,insulationMm,sg,dryKgM,densityKgM3,insulationDensityKgM3}){
- if(![odMm,wallMm,insulationMm,sg].every(finite)||odMm<=2*wallMm||wallMm<=0||insulationMm<0||sg<0)return null;
- const dry=finite(dryKgM)&&dryKgM>=0?dryKgM:finite(densityKgM3)&&densityKgM3>0?Math.PI*wallMm*(odMm-wallMm)*1e-6*densityKgM3:null;
- const ins=insulationMm===0?0:finite(insulationDensityKgM3)&&insulationDensityKgM3>=0?Math.PI*insulationMm*(odMm+insulationMm)*1e-6*insulationDensityKgM3:null;
- if(dry===null||ins===null)return null;
- const water=Math.PI/4*(odMm-2*wallMm)**2*1e-3,fluid=water*sg;
- return {dry,ins,fluid,water,dead:dry+ins,operating:dry+ins+fluid,hydro:dry+ins+water,dryBasis:finite(dryKgM)&&dryKgM>=0?'CATALOG_MASS':'USER_CONFIGURED_DENSITY'};
+ if (!finite(odMm) || !finite(wallMm) || odMm <= 2 * wallMm || wallMm <= 0) return null;
+ const catalogMass = finite(dryKgM) && dryKgM >= 0;
+ const metalDensity = finite(densityKgM3) && densityKgM3 > 0;
+ const dry = catalogMass ? dryKgM : metalDensity ? Math.PI * wallMm * (odMm - wallMm) * 1e-6 * densityKgM3 : null;
+ const knownInsulation = finite(insulationMm) && insulationMm > 0 && finite(insulationDensityKgM3) && insulationDensityKgM3 >= 0;
+ const ins = insulationMm === 0 ? 0 : knownInsulation ? Math.PI * insulationMm * (odMm + insulationMm) * 1e-6 * insulationDensityKgM3 : null;
+ const water = Math.PI / 4 * (odMm - 2 * wallMm) ** 2 * 1e-3;
+ const fluid = finite(sg) && sg >= 0 ? water * sg : null;
+ const dead = finite(dry) && finite(ins) ? dry + ins : null;
+ const operating = finite(dead) && finite(fluid) ? dead + fluid : null;
+ const hydro = finite(dead) ? dead + water : null;
+ return { dry, ins, fluid, water, dead, operating, hydro, dryBasis: catalogMass ? 'CATALOG_MASS' : metalDensity ? 'USER_CONFIGURED_DENSITY' : 'UNAVAILABLE' };
 }
 export function straightSpanLoads({id,startFt,endFt,spacingFt,mass}){
- if(![startFt,endFt,spacingFt].every(finite)||spacingFt<=0||startFt===endFt||!mass)return [];
- const length=Math.abs(endFt-startFt),n=Math.ceil(length/spacingFt),dir=Math.sign(endFt-startFt),positions=Array.from({length:n+1},(_,i)=>Math.min(i*spacingFt,length));
- return positions.map((p,i)=>{const tributaryFt=((p-(positions[i-1]??p))+((positions[i+1]??p)-p))/2,factor=tributaryFt*.3048*G;return {lineId:id,stationMm:(startFt+dir*p)*MM,tributaryFt,deadN:-mass.dead*factor,operatingN:-mass.operating*factor,hydroN:-mass.hydro*factor};});
+ if (![startFt,endFt,spacingFt].every(finite) || spacingFt <= 0 || startFt === endFt || !mass) return [];
+ const length = Math.abs(endFt - startFt), count = Math.ceil(length / spacingFt) + 1;
+ if (!Number.isSafeInteger(count) || count > MAX_RACK_STATIONS) return [];
+ const dir = Math.sign(endFt - startFt);
+ const positions = Array.from({ length: count }, (_, i) => Math.min(i * spacingFt, length));
+ return positions.map((p, i) => {
+   const tributaryFt = ((p - (positions[i - 1] ?? p)) + ((positions[i + 1] ?? p) - p)) / 2;
+   const force = (rate) => finite(rate) ? -rate * tributaryFt * .3048 * G : null;
+   return { lineId:id, stationMm:(startFt + dir * p) * MM, tributaryFt, deadN:force(mass.dead), operatingN:force(mass.operating), hydroN:force(mass.hydro) };
+ });
 }
 export function commonStationLoads(rows){
- const groups=new Map();for(const row of rows)for(const s of row.supportLoads??[]){const key=Math.round(s.stationMm*1e6)/1e6,g=groups.get(key)??{stationMm:key,deadN:0,operatingN:0,hydroN:0,lineIds:[]};for(const k of ['deadN','operatingN','hydroN'])g[k]+=s[k];g.lineIds.push(s.lineId);groups.set(key,g);}
+ const groups = new Map();
+ for (const row of rows) for (const station of row.supportLoads ?? []) {
+   const key = Math.round(station.stationMm * 1e6) / 1e6;
+   const group = groups.get(key) ?? { stationMm: key, deadN: null, operatingN: null, hydroN: null, lineIds: [] };
+   for (const k of ['deadN', 'operatingN', 'hydroN']) if (finite(station[k])) group[k] = (group[k] ?? 0) + station[k];
+   group.lineIds.push(station.lineId);
+   groups.set(key, group);
+ }
  return [...groups.values()].sort((a,b)=>a.stationMm-b.stationMm);
 }
 export function bundleClearance(pipes,gapMm){

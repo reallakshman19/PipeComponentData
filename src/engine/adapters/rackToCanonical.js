@@ -2,6 +2,7 @@ import {rackEndPreset,applyRackEnd} from '../rack/supportOwnership.js';
 import { MM_PER_FT } from '../units.js';
 import { resolveRackLineSection } from '../props/catalogBridge.js';
 import { resolveMaterialProperties } from '../props/materialProps.js';
+import { readFinite } from '../../validation/preSolveChecks.js';
 
 import {supportPreset,SUPPORT_PRESETS} from '../frame/supportPresets.js';
 
@@ -36,6 +37,8 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
   const wMm = Number(opts.widthMm ?? (Number(line.loopOverrides?.W_ft ?? opts.defaultW_ft ?? 10) * MM_PER_FT));
   const dirSign = line.loopDir === 'South' ? 1 : -1;
   const hMm = dirSign * Number(opts.heightMm ?? (Number(line.loopOverrides?.H_ft ?? opts.defaultH_ft ?? 10) * MM_PER_FT));
+  const riseFt=line.is3DLoop?readFinite(line.loopRiseFt):null;
+  const raisedZ=riseFt>0?elevZ+riseFt*MM_PER_FT:null;
 
   const x1 = centerMm - wMm / 2;
   const x2 = centerMm + wMm / 2;
@@ -48,8 +51,10 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
       [startMm, baseX, 'ANCHOR', `A-${Math.round(startMm)}`],
       [leftSup, baseX, 'SUPPORT', `S-${Math.round(leftSup)}`],
       [x1, baseX, 'FREE', null],
-      [x1, apexY, 'FREE', null],
-      [x2, apexY, 'FREE', null],
+      ...(raisedZ==null?[]:[[x1,baseX,'FREE',null,null,raisedZ]]),
+      [x1, apexY, 'FREE', null, null, raisedZ],
+      [x2, apexY, 'FREE', null, null, raisedZ],
+      ...(raisedZ==null?[]:[[x2,baseX,'FREE',null,null,raisedZ]]),
       [x2, baseX, 'FREE', null],
       [rightSup, baseX, 'SUPPORT', `S-${Math.round(rightSup)}`],
       [startMm + spanMm, baseX, 'ANCHOR', `A-${Math.round(startMm + spanMm)}`],
@@ -61,8 +66,10 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
       [startMm + spanMm, baseX, 'ANCHOR', `A-${Math.round(startMm + spanMm)}`],
     ];
   const warnings=[],advisories=[];
+  if(line.is3DLoop&&raisedZ==null)advisories.push('A positive vertical rise is required for a spatial loop. This schematic uses the plan geometry.');
+  if(raisedZ!=null&&Math.abs(hMm)<1)advisories.push('A spatial loop also requires a positive loop leg (Y). This schematic uses a straight run.');
   if(!declaredMaterial||declaredOperate==null||declaredInstall==null)advisories.push('Material or temperature input unspecified; editable legacy screening basis retained (Carbon Steel / 70 °F only for missing fields). Confirm actual material and temperatures.');
-  const stations=bay.supportStationsFt??g.supportStationsFt;
+  const stations=opts.outboardSupport ? [] : bay.supportStationsFt??g.supportStationsFt;
   if(Array.isArray(stations)){
     rawPts=rawPts.filter(p=>p[2]!=='SUPPORT');
     const valid=[];
@@ -73,7 +80,7 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
     }
     for(const x of valid.sort((a,b)=>a-b)){
       const tag='S-'+Number(x.toFixed(6));
-      const at=rawPts.findIndex(p=>Math.abs(p[0]-x)<1e-6&&Math.abs(p[1]-baseX)<1e-6);
+      const at=rawPts.findIndex(p=>Math.abs(p[0]-x)<1e-6&&Math.abs(p[1]-baseX)<1e-6&&(p[5]??elevZ)===elevZ);
       if(at>=0){rawPts[at]=[x,baseX,'SUPPORT',tag];continue;}
       const i=rawPts.findIndex((p,i)=>i>0&&Math.abs(p[1]-baseX)<1e-6&&Math.abs(rawPts[i-1][1]-baseX)<1e-6&&x>rawPts[i-1][0]&&x<p[0]);
       if(i<0){warnings.push('Support station '+((x-startMm)/MM_PER_FT)+' ft does not intersect the baseline pipe route; not applied.');continue;}
@@ -82,7 +89,9 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
   }else warnings.push('Legacy generated support positions; supply actual bay support stations for physical rack load schedules.');
   // Put authored guides on the real straight tangent, not only in the preliminary sizing model.
   const guideStations=[];
-  for(const [side,offset] of [['left',line.loopOverrides?.guideLeftFt],['right',line.loopOverrides?.guideRightFt]]){
+  const guides = [['left',line.loopOverrides?.guideLeftFt],['right',line.loopOverrides?.guideRightFt]];
+  if (opts.outboardSupport && guides.some(([, offset]) => offset != null)) advisories.push('Outboard pipe restraints come from the cantilever support table. Set guides at their bracket stations.');
+  for(const [side,offset] of opts.outboardSupport ? [] : guides){
     if(offset==null)continue;
     const x=side==='left'?startMm+offset*MM_PER_FT:startMm+spanMm-offset*MM_PER_FT;
     if(!Number.isFinite(offset)||offset<=0||x<=startMm||x>=startMm+spanMm||(Math.abs(hMm)>=1&&(side==='left'?x>=x1:x<=x2))||guideStations.some(v=>Math.abs(v-x)<1e-6)){warnings.push('Support station guide '+side+' outside straight tangent or duplicate; not applied.');continue;}
@@ -98,7 +107,16 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
     }
     guideStations.push(x);
   }
-  const pts = rawPts.filter((p, i) => i === 0 || Math.hypot(p[0] - rawPts[i - 1][0], p[1] - rawPts[i - 1][1]) >= 1e-3);
+  if (opts.outboardSupport) {
+    rawPts = rawPts.map(([x, y, , , , z]) => [x, y, 'FREE', null, null, z]);
+    for (const x of opts.cantileverStationsMm ?? []) {
+      if (rawPts.some(p => Math.abs(p[0] - x) < 1e-6 && p[1] === baseX)) continue;
+      const i = rawPts.findIndex((p, index) => index > 0 && p[1] === baseX && rawPts[index - 1][1] === baseX
+        && x > rawPts[index - 1][0] && x < p[0]);
+      if (i >= 0) rawPts.splice(i, 0, [x, baseX, 'FREE', null]);
+    }
+  }
+  const pts = rawPts.filter((p, i) => i === 0 || Math.hypot(p[0] - rawPts[i - 1][0], p[1] - rawPts[i - 1][1], (p[5]??elevZ)-(rawPts[i-1][5]??elevZ)) >= 1e-3);
 
   const props = {
     ...(line.useCatalogPipeWeight??g.useCatalogPipeWeight?{catalogRowId:pipe.sourceId??'PIPE|UNAVAILABLE',catalogWeightKey:'weightKgPerM'}:{}),
@@ -118,20 +136,20 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
   };
 
   const prefix = `${line.id}-${bay.id || 'B1'}`;
-  let nodes = pts.map(([x, y, restraint, tag, guideSide], i) => ({
+  let nodes = pts.map(([x, y, restraint, tag, guideSide, z], i) => ({
     id: `${prefix}-N${i}`,
     x,
     y,
-    z: elevZ,
+    z: z ?? elevZ,
     restraint,
     meta: {
-      ...(tag ? { sketcherSupport: { restraint: supportPreset(restraint==='ANCHOR'?'ANCHOR':restraint==='GUIDE_X'?'GUIDE_X':SUPPORT_PRESETS.includes(line.supportPreset??g.supportPreset)?(line.supportPreset??g.supportPreset):'VERTICAL'), supportTag: tag }, rackGroup: `${tag}-T${tier}` } : {}),
+        ...(tag ? { sketcherSupport: { restraint: supportPreset(restraint==='ANCHOR'?'ANCHOR':restraint==='GUIDE_X'?'GUIDE_X':SUPPORT_PRESETS.includes(line.supportPreset??g.supportPreset)?(line.supportPreset??g.supportPreset):'VERTICAL'), supportTag: tag }, rackGroup: `${tag}-T${tier}`, ...(Number.isFinite(opts.beamTopMm) ? { rackBeamTopMm: opts.beamTopMm } : {}) } : {}),
       sketcherType: restraint.toLowerCase(),
       ...(guideSide?{designGuideSide:guideSide,designGuideBay:bay.id??'B1'}:{}),
     },
   }));
 
-  const ends=['start','end'];for(const [i,end] of ends.entries()){const spec=rackEndPreset(line,bay,g,end);if(spec.invalid)warnings.push('Unrecognized '+end+' support preset; legacy anchor retained.');if(!spec.explicit)advisories.push('Unspecified or invalid '+end+' support preset: legacy anchor is a screening assumption, not a confirmed physical restraint. Set the rack end restraint explicitly.');const n=i===0?0:nodes.length-1;nodes[n]=applyRackEnd(nodes[n],spec,tier);}
+  const ends=opts.outboardSupport?[]:['start','end'];for(const [i,end] of ends.entries()){const spec=rackEndPreset(line,bay,g,end);if(spec.invalid)warnings.push('Unrecognized '+end+' support preset; legacy anchor retained.');if(!spec.explicit)advisories.push('Unspecified or invalid '+end+' support preset: legacy anchor is a screening assumption, not a confirmed physical restraint. Set the rack end restraint explicitly.');const n=i===0?0:nodes.length-1;nodes[n]=applyRackEnd(nodes[n],spec,tier);}
   const contact=line.supportContact??g.supportContact;
   if(contact?.enabled===true)for(const n of nodes)if(n.restraint==='SUPPORT'){
     n.meta.sketcherSupport.restraint={};
@@ -139,6 +157,7 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
   }
   const segments = [];
   for (let i = 1; i < nodes.length; i += 1) {
+    const rackLoopLeg = [nodes[i - 1], nodes[i]].some(n => n.y !== baseX || n.z !== elevZ);
     segments.push({
       id: `${prefix}-S${i}`,
       startNodeId: nodes[i - 1].id,
@@ -147,7 +166,7 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
       material: declaredMaterial ?? mat.materialKey,
       diameter: pipe.odMm,
       thickness: pipe.wallMm,
-      meta: { ...props },
+      meta: { ...props, ...(rackLoopLeg ? { rackLoopLeg: true } : {}) },
     });
   }
 

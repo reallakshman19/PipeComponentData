@@ -11,7 +11,7 @@ import { createEngineRunner } from './pipeline.js';
 import { graphToCanonicalGeometry } from './adapters/graphToCanonical.js';
 import { projectRackLineToCanonical } from './adapters/rackToCanonical.js';
 import { solveSpatialFrameKernel } from './frame/solveSpatialFrame.js';
-import { calcCantileverEndLoad, calcGuidedCantileverThermal, calcSimpleSpanDistributedLoad, calcSimpleSpanPointLoad } from './screening/math2d.js';
+import { calcCantileverEndLoad, calcGuidedCantileverThermal, calcSimpleSpanDistributedLoad, calcSimpleSpanPointLoad, solveMath2D } from './screening/math2d.js';
 import { solveSimplified2DKernel } from './screening/simplified2d.js';
 import { solveGc3dKernel } from './screening/gc3d.js';
 import { solveBranchScreeningKernel } from './screening/branchScreening.js';
@@ -38,7 +38,7 @@ export function registerBuiltinSolvers(registry) {
     { id: 'gc3d-cantilever', domain: 'SCREENING_3D', engineeringLevel: 'SCREENING', solve: (ctx) => solveGc3dKernel(ctx) },
     { id: 'branch-screening', domain: 'SCREENING_3D', engineeringLevel: 'SCREENING', solve: (ctx) => solveBranchScreeningKernel(ctx) },
     { id: 'simplified-2d', domain: 'SCREENING_2D', engineeringLevel: 'SCREENING', solve: (ctx,opts) => solveSimplified2DKernel({...ctx.geometry??ctx,settings:{...ctx.settings,componentRows:ctx.settings?.componentRows??opts?.assets?.componentRows??[]}}, ctx.params || ctx.settings) },
-    { id: 'math-2d', domain: 'SCREENING_2D', engineeringLevel: 'SCREENING', solve: (ctx) => ({ CANTILEVER_END_LOAD: calcCantileverEndLoad, SIMPLE_SPAN_DISTRIBUTED: calcSimpleSpanDistributedLoad, SIMPLE_SPAN_CONCENTRATED: calcSimpleSpanPointLoad, GC_BASIC_12EI: calcGuidedCantileverThermal }[ctx.calculationType || ctx.methodId]?.(ctx.inputs ?? ctx)) },
+    { id: 'math-2d', domain: 'SCREENING_2D', engineeringLevel: 'SCREENING', solve: solveMath2D },
     { id: 'continuous-span-lift-off', domain: 'EMPIRICAL_SPAN', engineeringLevel: 'EMPIRICAL', postRules: ['CHECK_LIFTOFF_KKT'], solve: (ctx) => { const r = solveContinuousSpanKernel(ctx); return { methodId:ctx.method==='CLAPEYRON_LIFTOFF_V1'?'CONTINUOUS_SPAN_CLAPEYRON':'CONTINUOUS_BEAM_CONTACT', status:r.status,results:r,warnings:r.warnings??[], liftoff: { reactionsBySiteId: r.reactionsBySiteId, releasedSiteIds: r.releasedSiteIds, twoWaySiteIds: r.twoWaySiteIds, clearanceBySiteId:r.clearanceBySiteId, contactGapChecked:r.contactGapChecked } }; } },
     { id: 'rack-loop-order', domain: 'PIPERACK', engineeringLevel: 'DESIGN_AID', solve: (ctx, opts) => solvePipeRackKernel(ctx.lines, ctx.globalSettings, ctx.globalSettings?.methodology, ctx.globalInputs, opts?.assets ?? ctx.assets) },
     { id: 'rack-section-layout', domain: 'PIPERACK', engineeringLevel: 'DESIGN_AID', solve: (ctx, opts) => solveRackLayoutKernel(ctx.lines, ctx.globalSettings, ctx.structuralSettings, opts?.assets ?? ctx.assets) },

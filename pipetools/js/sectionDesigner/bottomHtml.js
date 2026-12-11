@@ -1,5 +1,8 @@
 import { renderPlanMiniMapSvg } from './planMiniMapSvg.js';
-import { esc, formatUnit, getUnitLabel, numeric } from './units.js';
+import { renderLoopSummary } from './loopSummary.js';
+import { esc } from './units.js';
+import { rackPlacementOrder, smartTierWeights } from '../../../src/engine/rack/smartTier.js';
+import { spacingRuleFields } from '../../../src/engine/rack/spacingRules.js';
 
 export function renderBottomSplit(state, layoutResult) {
   const ui = state.ui || {};
@@ -7,7 +10,8 @@ export function renderBottomSplit(state, layoutResult) {
   const sumOpen = ui.summaryOpen !== false;
   const tab = ui.bottomTab || 'weights';
   const height = Math.max(termOpen ? 195 : 34, sumOpen ? 195 : 34);
-  return `<div class="sd-bottom-split" style="height:${height}px">
+  const fullSummary = sumOpen && (tab === 'loops' || tab === 'spacing');
+  return `<div class="sd-bottom-split${fullSummary ? ' sd-bottom-full-summary' : ''}"${fullSummary ? '' : ` style="height:${height}px"`}>
     <section class="sd-bottom-pane">
       <div class="sd-pane-head">
         <button type="button" class="sd-head-toggle" data-sd-ui="terminalOpen">${termOpen ? '▾' : '▸'} Calculation Terminal (${(state.logStream || []).length})</button>
@@ -15,7 +19,7 @@ export function renderBottomSplit(state, layoutResult) {
       </div>
       ${termOpen ? `<div class="sd-terminal-body">${renderLogs(state.logStream)}</div>` : ''}
     </section>
-    <section class="sd-bottom-pane">
+    <section class="sd-bottom-pane" id="sd-results" tabindex="-1">
       <div class="sd-pane-head">
         <button type="button" class="sd-head-toggle" data-sd-ui="summaryOpen">${sumOpen ? '▾' : '▸'} Summary</button>
         <div class="sd-subtabs">
@@ -40,63 +44,59 @@ function renderLogs(logs = []) {
 
 function renderBottomTable(tab, state, layoutResult) {
   if (tab === 'spacing') return renderSpacingTable(layoutResult);
-  if (tab === 'loops') return renderLoopTable(state);
-  return renderWeightsTable(state.lines);
+  if (tab === 'loops') return renderLoopSummary(state);
+  return renderWeightsTable(state.lines, state.globalSettings);
 }
 
-function renderWeightsTable(lines = []) {
+function renderWeightsTable(lines = [], global) {
   const rows = lines.map((l) => {
-    const sizeW = (numeric(l.sizeNps, 0) / 10).toFixed(2);
-    const tempW = Math.max(0, ((numeric(l.tOperate, 70) - 32) * (5 / 9)) / 240).toFixed(2);
-    const order = l.loop_order != null ? Number(l.loop_order).toFixed(2) : 'auto (I×δ)';
+    const weights = smartTierWeights(l, global);
+    const sizeW = weights.size?.toFixed(2) ?? '—';
+    const tempW = weights.temperature?.toFixed(2) ?? '—';
+    const order = rackPlacementOrder(l, global)?.toFixed(3) ?? 'Auto (I × |Δ|)';
     return `<tr><td class="mono sky">${esc(l.id)}</td><td>T${esc(l.tier)}</td><td class="mono">${sizeW}</td><td class="mono">${tempW}</td><td class="mono">${esc(order)}</td></tr>`;
   }).join('');
-  return `<table class="sd-table"><thead><tr><th>Line</th><th>Tier</th><th>Size Wt</th><th>Temp Wt</th><th>Total Order</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `<table class="sd-table"><thead><tr><th>Line</th><th>Tier</th><th>Size Wt</th><th>Temp Wt</th><th>Layout score</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
+
+const formatMm = value => Number.isFinite(value) ? value.toFixed(2) : '—';
 
 function renderSpacingTable(layoutResult) {
   const pairs = layoutResult?.spacingBreakdowns || [];
   if (!pairs.length) return '<div class="sd-log-line muted">Add at least 2 pipes on a tier to view pairwise spacing breakdown.</div>';
-  const rows = pairs.map((p) => `<tr>
-    <td class="mono sky">T${esc(p.tier)}: ${esc(p.leftId)} ↔ ${esc(p.rightId)}</td>
-    <td class="mono">${numeric(p.physicalGap, 0).toFixed(0)}</td>
-    <td class="mono">${numeric(p.flangeAllowance, 0).toFixed(0)}</td>
-    <td class="mono">${numeric(p.bowing, 0).toFixed(0)}</td>
-    <td class="mono">${numeric(p.standardGap, 0).toFixed(0)}</td>
-    <td class="mono ok"><strong>${numeric(p.spacing, 0).toFixed(0)} mm</strong></td>
-  </tr>`).join('');
-  return `<table class="sd-table"><thead><tr><th>Pair</th><th>PhysGap</th><th>FlgAllow</th><th>Bowing</th><th>StdGap</th><th>Required S<sub>pipe</sub></th></tr></thead><tbody>${rows}</tbody></table>`;
-}
-
-function renderLoopTable(state) {
-  const res = state.loopResults;
-  if (!res?.lines?.length) {
-    return '<div class="sd-log-line muted">Click <b>Run Loop Nesting</b> in the top bar to compute nested expansion loop dimensions (W, H, L_req, G1, G2).</div>';
-  }
-  const unit = state.globalSettings.unitSystem || 'metric';
-  const lenU = getUnitLabel(unit, 'length');
-  const shortU = getUnitLabel(unit, 'shortLength');
-  const rows = res.lines.map((l) => {
-    const miss = l.status === 'MISSING_DATA' || (l.status === 'NOT_QUALIFIED' && !l.dimensions?.isUnderRequired);
-    const star = l.dimensions?.isOverridden ? '*' : '';
-    const wCls = l.dimensions?.isUnderRequired ? 'mono fail' : 'mono';
-    return `<tr>
-      <td class="mono sky">${esc(l.id)}</td>
-      <td class="mono">${esc(l.sizeNps)}&quot;</td>
-      <td class="mono">${miss ? '—' : formatUnit(unit, 'shortLength', l.deltaIn, 1)}</td>
-      <td class="mono">${miss || !Number.isFinite(l.loopOrder) ? '—' : l.loopOrder.toFixed(1)}</td>
-      <td>#${esc(l.nestingPosition)}</td>
-      <td class="${wCls}">${miss ? '—' : `${formatUnit(unit, 'length', l.dimensions.W_ft, 2)}${star}`}</td>
-      <td class="${wCls}">${miss ? '—' : `${formatUnit(unit, 'length', l.dimensions.H_ft, 2)}${star}`}</td>
-      <td class="mono">${miss ? '—' : formatUnit(unit, 'length', l.dimensions.L_req_ft, 2)}</td>
-      <td class="mono">${miss ? '—' : formatUnit(unit, 'length', l.dimensions.G1_ft, 2)}</td>
-      <td class="mono">${miss ? '—' : formatUnit(unit, 'length', l.dimensions.G2_ft, 2)}</td>
-    </tr>`;
+  const rows = pairs.map(p => {
+    const margin = Number.isFinite(p.distanceMm) ? p.distanceMm - p.spacing : null;
+    return `<tr data-sd-spacing-pair="${esc(p.leftId)} ${esc(p.rightId)}">
+      <th scope="row">T${esc(p.tier)} ${esc(p.leftId)} ↔ ${esc(p.rightId)}</th><td data-sd-spacing-actual="${esc(p.distanceMm)}">${formatMm(p.distanceMm)}</td>
+      <td data-sd-spacing-required="${esc(p.spacing)}">${formatMm(p.spacing)}</td><td class="${margin !== null && margin < -1e-8 ? 'sd-amber' : ''}">${margin > 0 ? '+' : ''}${formatMm(margin)}</td></tr>`;
   }).join('');
-  return `<table class="sd-table"><thead><tr><th>Line</th><th>Size</th><th>ΔL (${esc(shortU)})</th><th>Order</th><th>Pos</th><th>W (${esc(lenU)})</th><th>H (${esc(lenU)})</th><th>L<sub>req</sub> (${esc(lenU)})</th><th>G1 (${esc(lenU)})</th><th>G2 (${esc(lenU)})</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `<p class="sd-loop-summary-note">${layoutResult.spacingMethod === 'envelope' ? 'Envelope' : 'Standard'} layout spacing · See Whole-rack analysis for static and displaced pipe clearance.</p>
+    <table class="sd-table sd-spacing-summary"><thead><tr><th>Pair</th><th>Actual centers (mm)</th><th>Required centers (mm)</th><th>Margin (mm)</th></tr></thead><tbody>${rows}</tbody></table>
+    ${renderSpacingAllowances(layoutResult)}`;
 }
 
-export function renderPlanViewDock(state, layoutResult) {
+function renderSpacingAllowances(layout) {
+  const cell = (term, value, note = '') => `<td data-spacing-term="${term}" data-spacing-mm="${esc(value)}">${formatMm(value)}${note ? `<small>${esc(note)}</small>` : ''}</td>`;
+  const rows = layout.spacingBreakdowns.map(p => {
+    const { terms, missing, rules, flangeBasis, combinedGuideMm } = p.audit;
+    const note = (field, value) => missing.some(item => item.field === field) ? 'Input incomplete' : value;
+    return `<tr data-sd-spacing-allowance-pair="${esc(p.leftId)} ${esc(p.rightId)}">
+      <th scope="row">T${esc(p.tier)} ${esc(p.leftId)} ↔ ${esc(p.rightId)}</th>${cell('pipe', terms.pipeRadiiMm)}${cell('insulation', terms.insulationMm, note('Insulation thickness', ''))}${cell('flange', terms.flangeMm, note('Flange OD', flangeBasis))}${cell('base', terms.baseMm, rules.sources.clearanceMm)}${cell('guide', terms.guideIncreaseMm, formatMm(combinedGuideMm) + ' ' + rules.values.guideRule)}${cell('bracket', terms.bracketMm, rules.sources.bracketMm)}${cell('thermal', terms.movementMm, note('Thermal growth', rules.values.movementRule === 'fixed' ? 'Fixed allowance' : 'Axial growth × factor'))}</tr>`;
+  }).join('');
+  return `<details class="sd-loop-summary-details sd-spacing-allowances" open><summary>Allowance breakdown (mm)</summary>
+    <div class="sd-spacing-scroll" tabindex="0" role="region" aria-label="Spacing allowances in millimeters"><table class="sd-table sd-spacing-summary"><thead><tr><th>Pair</th><th>Pipe radii</th><th>Insulation</th><th>Flange</th><th>Base</th><th>Guide above base</th><th>Bracket</th><th>Movement</th></tr></thead><tbody>${rows}</tbody></table></div></details>
+    <details class="sd-loop-summary-details"><summary>Inputs and rule sources</summary>${layout.spacingBreakdowns.map(renderPairSources).join('')}</details>`;
+}
+
+function renderPairSources(pair) {
+  const { rules, operands, formula, missing } = pair.audit;
+  const ruleItems = Object.entries(rules.values).map(([key, value]) => `<li>${esc(spacingRuleFields[key].label)} · ${esc(spacingRuleFields[key].options?.[value] ?? value)} · ${esc(rules.sources[key])}</li>`).join('');
+  const lineItems = operands.map(l => `<li>${esc(l.lineId)} · Pipe OD ${formatMm(l.pipeOd.mm)} mm (${esc(l.pipeOd.catalogRowId ?? l.pipeOd.source)}) · Insulation ${formatMm(l.insulation.enteredMm)} mm · Flange OD ${formatMm(l.flange.mm)} mm (${esc(l.flange.catalogRowId ?? l.flange.source)}) · Guide ${formatMm(l.guide.mm)} mm (${esc(l.guide.source)}) · Axial growth ${formatMm(l.growth.mm)} mm</li>`).join('');
+  return `<details><summary>${esc(pair.leftId)} ↔ ${esc(pair.rightId)}</summary><p>${esc(formula)}</p><ul>${lineItems}${ruleItems}</ul>
+    ${missing.length ? `<p>Incomplete inputs · ${esc(missing.map(x => x.lineId + ' ' + x.field).join(', '))}</p>` : ''}</details>`;
+}
+
+export function renderPlanViewDock(state, layoutResult, preview) {
   const ui = state.ui || {};
   const open = ui.planViewOpen !== false;
   const width = ui.planViewWidth || 360;
@@ -105,9 +105,10 @@ export function renderPlanViewDock(state, layoutResult) {
 
   const cards = open ? Object.keys(tiers).map((tierNum) => {
     const tierLayout = (layoutResult?.layout || []).filter((l) => l.tier === Number(tierNum));
+    const real=tierLayout.filter(item=>!item.isFutureSlot).length,reserved=tierLayout.some(item=>item.emptyTierReservation);
     return `<div class="sd-minimap-card">
-      <div class="sd-minimap-title">Tier ${esc(tierNum)} (${tierLayout.filter((i) => !i.isFutureSlot).length} lines)</div>
-      ${renderPlanMiniMapSvg(tierLayout, layoutResult?.width_mm, state.lines, state.loopResults, svgW)}
+      <div class="sd-minimap-title"><span>Tier ${esc(tierNum)} · ${reserved?'Future space':real+(real===1?' line':' lines')}</span><button type="button" data-minimap-open-tier="${esc(tierNum)}" aria-label="Open tier ${esc(tierNum)} plan">Plan</button></div>
+      ${renderPlanMiniMapSvg(tierLayout, layoutResult?.width_mm, state.lines, state.loopResults, svgW,{...preview,selectedLineId:state.selectedLineId})}
     </div>`;
   }).join('') : '';
 

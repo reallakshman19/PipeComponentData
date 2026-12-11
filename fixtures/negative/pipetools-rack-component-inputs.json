@@ -1,0 +1,14 @@
+{
+  "loopDimensionsUnavailable": {
+    "id": "L8",
+    "dimensions": { "W_ft": 12.5, "H_ft": null }
+  },
+  "elbowRadiusDoesNotSpanChordMm": 40,
+  "teeStartWithoutTwoRunPipes": "N1",
+  "invalidOutletWallMm": 50,
+  "invalidReserveWidthMm": -1,
+  "mixedRackOverlapOffsetMm": 400,
+  "mixedRackNarrowBayMm": 2400,
+  "mixedRackUnsupportedBayEndFt": 63,
+  "smartTier": { "operatingF": " ", "service": "Unclassified gas skid", "incompleteRoute": {} }
+}

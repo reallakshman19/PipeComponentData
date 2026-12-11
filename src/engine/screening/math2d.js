@@ -97,3 +97,33 @@ export function calcGuidedCantileverThermal({ deltaX, L, E, I, OD, Z } = {}) {
     results: { inputs: { deltaX: dV, L: lV, E: eV, I: iV, OD: odV, Z: zV }, outputs: { force, moment, stress } },
   };
 }
+
+const beamCalculations = new Map([
+  ['CANTILEVER_END_LOAD', calcCantileverEndLoad],
+  ['SIMPLE_SPAN_DISTRIBUTED', calcSimpleSpanDistributedLoad],
+  ['SIMPLE_SPAN_CONCENTRATED', calcSimpleSpanPointLoad],
+  ['GC_BASIC_12EI', calcGuidedCantileverThermal],
+]);
+
+export function solveMath2D(context) {
+  const method = context.calculationType ?? context.methodId;
+  const calculate = beamCalculations.get(method);
+  if (!calculate) return {
+    status: 'NOT_QUALIFIED',
+    diagnostics: [{ code: 'UNKNOWN_2D_CALCULATION', severity: 'ERROR', message: 'Select a supported 2D calculation.' }],
+  };
+
+  const result = calculate(context.inputs ?? context);
+  if (result.status === 'FAILED') return result;
+  const { inputs, outputs } = result.results;
+  if (!Object.values(outputs).every(Number.isFinite)) {
+    return fail2d(method, result.formulaIds, inputs, '2D calculation exceeded the supported numeric range.');
+  }
+  const allowable = readFinite(context.allowablePsi);
+  const allowablePsi = pos(allowable) ? allowable : null;
+  const ratio = allowablePsi === null ? null : Math.abs(outputs.stress) / allowablePsi;
+  const status = ratio === null ? 'SCREENING_ONLY' : ratio > 1 ? 'FAILED' : 'PASSED';
+  const warnings = allowablePsi === null && context.allowablePsi != null && context.allowablePsi !== ''
+    ? ['Allowable stress must be positive. Stress utilization is unassessed.'] : [];
+  return { ...result, status, warnings, meta: { calculationStatus: 'CALCULATED', allowablePsi, ratio } };
+}

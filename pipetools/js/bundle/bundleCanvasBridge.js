@@ -1,4 +1,5 @@
 import { getThemeCanvasPalette } from '../settings/settingsStore.js';
+import { loopDrawing, rackSectionDrawing, rackPlanDrawing } from './bundleDrawingView.js';
 
 let classesPromise = null;
 const activeCanvases = new Map();
@@ -11,9 +12,9 @@ async function loadCanvasClasses() {
       import('../../../spl2-bundle/js/spl2/spl2_rack_canvas.js'),
       import('../../../spl2-bundle/js/spl2/spl2_simp_canvas.js'),
     ]).then(([loopMod, rackMod, simpMod]) => ({
-      LoopCanvas: loopMod.LoopCanvas,
-      RackSectionCanvas: rackMod.RackSectionCanvas,
-      RackPlanCanvas: rackMod.RackPlanCanvas,
+      LoopCanvas: loopDrawing(loopMod.LoopCanvas),
+      RackSectionCanvas: rackSectionDrawing(rackMod.RackSectionCanvas),
+      RackPlanCanvas: rackPlanDrawing(rackMod.RackPlanCanvas),
       SimplifiedCanvas: simpMod.SimplifiedCanvas,
     }));
   }
@@ -28,7 +29,7 @@ export function clearBundleCanvases() {
   activeCanvases.clear();
 }
 
-export async function mountAndDrawBundleCanvases(subTab, solved, theme = 'dark', onCanvasEdit = null) {
+export async function mountAndDrawBundleCanvases(subTab, solved, theme = 'dark', onCanvasEdit = null, units = 'SI') {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
   const generation=++renderGeneration,classes = await loadCanvasClasses();
   if(generation!==renderGeneration)return;
@@ -36,13 +37,14 @@ export async function mountAndDrawBundleCanvases(subTab, solved, theme = 'dark',
   const palette = getThemeCanvasPalette(theme);
 
   if (subTab === 'loop') {
-    const inst = ensureCanvas('canvas-loop', classes.LoopCanvas, palette, onCanvasEdit);
-    if (inst && solved?.valid) inst.updateDims(solved.canvasDims.s, solved.canvasDims.g, solved.canvasDims.h, solved.canvasDims.w, solved.canvasDims.specs, solved.canvasDims.route);
+    const inst = ensureCanvas('canvas-loop', classes.LoopCanvas, palette, onCanvasEdit, units);
+    if (inst && solved?.canvasDims) inst.updateDims(solved.canvasDims.s, solved.canvasDims.g, solved.canvasDims.h, solved.canvasDims.w, solved.canvasDims.specs, solved.canvasDims.route);
+    else if (inst) { inst.dims = null; inst.render(); }
     return;
   }
   if (subTab === 'rack') {
-    const sec = ensureCanvas('canvas-rack-section', classes.RackSectionCanvas, palette, onCanvasEdit);
-    const plan = ensureCanvas('canvas-rack-plan', classes.RackPlanCanvas, palette, onCanvasEdit);
+    const sec = ensureCanvas('canvas-rack-section', classes.RackSectionCanvas, palette, onCanvasEdit, units);
+    const plan = ensureCanvas('canvas-rack-plan', classes.RackPlanCanvas, palette, onCanvasEdit, units);
     if (sec) sec.updatePipes(solved?.pipesForCanvas ?? []);
     if (plan) plan.updatePipes(solved?.pipesForCanvas ?? []);
     return;
@@ -77,7 +79,7 @@ export function resetBundleCanvas(canvasId) {
   inst.render();
 }
 
-function ensureCanvas(canvasId, CanvasClass, palette, onCanvasEdit) {
+function ensureCanvas(canvasId, CanvasClass, palette, onCanvasEdit, units) {
   const el = document.getElementById(canvasId);
   if (!el) return null;
   let inst = activeCanvases.get(canvasId);
@@ -90,17 +92,20 @@ function ensureCanvas(canvasId, CanvasClass, palette, onCanvasEdit) {
     activeCanvases.set(canvasId, inst);
   }
   inst.colors = { ...inst.colors, ...palette };
+  inst.metricUnits = units === 'SI';
+  inst.allowDimensionEdit = Boolean(onCanvasEdit);
   inst.resize();
   return inst;
 }
 
 function patchSafeResize(inst) {
-  const origResize = inst.resize.bind(inst);
   inst.resize = () => {
     if (!inst.canvas?.isConnected || !inst.canvas?.parentElement) return;
-    if (!inst.canvas.parentElement.clientWidth) return;
-    origResize();
-    inst.render?.();
+    const { clientWidth, clientHeight } = inst.canvas;
+    if (!clientWidth || !clientHeight) return;
+    if (inst.canvas.width !== clientWidth) inst.canvas.width = clientWidth;
+    if (inst.canvas.height !== clientHeight) inst.canvas.height = clientHeight;
+    inst.render();
   };
 }
 

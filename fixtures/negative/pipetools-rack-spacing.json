@@ -1,0 +1,15 @@
+{
+  "negative": {
+    "line": { "insulationThk": -25, "guide_mm": -50 },
+    "rack": { "bowingMultiplier": -0.15 },
+    "errors": [
+      "RACK_INSULATION_INVALID",
+      "RACK_GUIDE_CLEARANCE_INVALID",
+      "RACK_BOWING_MULTIPLIER_INVALID"
+    ]
+  },
+  "incomplete": {
+    "line": { "insulationThk": null, "flangeOdMm": null, "flangeSubtype": "Unavailable subtype" },
+    "diagnostics": ["RACK_INSULATION_UNAVAILABLE", "RACK_FLANGE_MISSING"]
+  }
+}

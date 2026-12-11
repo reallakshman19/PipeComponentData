@@ -56,7 +56,6 @@ function applyPrefsSnapshot(next, spanBase = state.spanInput) {
   state.tablePrefs = { showAllColumns: next.tableShowAllColumns, compact: next.tableCompact, layout: next.pipeSpecLayout };
   state.spanInput = { ...spanBase, ...next.pipeSpanDefaults };
 }
-
 const actions = {
   setModule(name) {
     if (!name || disabledModules.has(name) || !state.modules.includes(name) || !visibleModule(name,state.settings) || state.activeModule === name) return;
@@ -160,8 +159,9 @@ const actions = {
     requestRender();
   },
   rerender(immediate=false) { requestRender(immediate===true); },
+  retrySectionCatalog() { return ensureSectionCatalogLoaded(state,DATA_ROOT,requestRender); },
   updateSectionDesigner(action) {
-    state.sectionDesigner = applySectionDesignerAction(state, action);
+    state.sectionDesigner = applySectionDesignerAction(state, action, requestRender);
     reconcileVisibleNavigation(state);
     persistSession();
     requestRender();

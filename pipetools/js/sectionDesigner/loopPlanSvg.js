@@ -1,5 +1,6 @@
 import { escapeSvgText, isUnsafeSvg, svgEl } from '../svg/safe.js';
 import { displayNumber, getUnitLabel, numeric } from './units.js';
+import { tierElevationMm } from '../../../src/engine/rack/tierElevation.js';
 
 export function buildLoopPlanScene(loopResults, sectionLayout = null, sdState = {}) {
   const gs = sdState.globalSettings || {};
@@ -14,7 +15,6 @@ export function buildLoopPlanScene(loopResults, sectionLayout = null, sdState = 
   const sectionHalfMm = sectionWidthMm / 2;
   const layoutItems = (sectionLayout?.layout || []).filter((i) => !i.isFutureSlot);
   const numTiers = Math.max(1, parseInt(struct.numTiers || 3, 10));
-  const tierDiff = numeric(struct.tierDiff_mm, 3000);
 
   const rawLines = (loopResults?.lines || []).filter((res) => {
     const src = (sdState.lines || []).find((l) => l.id === res.id) || res;
@@ -31,7 +31,7 @@ export function buildLoopPlanScene(loopResults, sectionLayout = null, sdState = 
     const src = (sdState.lines || []).find((l) => l.id === res.id) || res;
     const layoutLine = layoutItems.find((l) => l.id === res.id);
     const tier = Number(layoutLine?.tier ?? src.tier ?? 1);
-    const elevMm = Number(struct.tierElevations_mm?.[tier]) || (4600 + (tier - 1) * tierDiff);
+    const elevMm = tierElevationMm(struct, tier);
     const xMm = layoutLine ? numeric(layoutLine.x_mm, 0) : 0;
     const tierOffset = (tier - (numTiers + 1) / 2) * 0.55;
     const linkedY = (xMm / Math.max(600, sectionHalfMm)) * (corridorHalfY * 0.88) + (tierFilter === 'all' ? tierOffset : 0);
@@ -232,7 +232,7 @@ function buildTrackSvg(t, scene, selectedId, u, placedApex, placedLegs, tagY) {
   parts.push(svgEl('text', { x: tagLeft + idW / 2, y: tagSlotY + u * 0.2, fill: isSel ? '#fef08a' : '#e2e8f0', 'font-size': u * 0.6, 'font-weight': 700, 'text-anchor': 'middle' }, escapeSvgText(idLabel)));
 
   const lenU = getUnitLabel(unit, 'length');
-  const wStr = `${t.id} ${t.geometryUnresolved?'H unavailable · ':''}W=${displayNumber(unit, 'length', t.W_ft, 2)}${lenU}${t.isOverridden ? '*' : ''}`;
+  const wStr = `${t.id} ${t.geometryUnresolved?'Loop leg unavailable · ':''}W=${displayNumber(unit, 'length', t.W_ft, 2)}${lenU}${t.isOverridden ? '*' : ''}`;
   let wY = ay + t.dirSign * u * 1.1;
   while (placedApex.some((p) => Math.abs(p - wY) < u * 1.45)) wY += t.dirSign * u * 1.48;
   placedApex.push(wY);
@@ -243,7 +243,7 @@ function buildTrackSvg(t, scene, selectedId, u, placedApex, placedLegs, tagY) {
   </g>`);
 
   if (t.H_ft > 0.1) {
-    const hStr = `H=${displayNumber(unit, 'length', t.H_ft, 2)}${lenU}${t.isUnderRequired ? '!' : ''}`;
+    const hStr = `Y leg ${displayNumber(unit, 'length', t.H_ft, 2)}${lenU}${t.isUnderRequired ? '!' : ''}`;
     let hY = (sy + ay) / 2;
     let hX = drawHalfW + u * 3.1;
     while (placedLegs.some((p) => Math.abs(p.y - hY) < u * 1.45 && Math.abs(p.x - hX) < u * 5.0)) {
@@ -257,6 +257,6 @@ function buildTrackSvg(t, scene, selectedId, u, placedApex, placedLegs, tagY) {
     </g>`);
   }
 
-  const tip = `${t.id}: ${t.sizeNps}" ${t.service} | Tier ${t.tier} (+${(t.elevMm / 1000).toFixed(2)}m) | X=${Math.round(t.xMm)}mm | W=${displayNumber(unit, 'length', t.W_ft, 2)}${lenU} H=${t.geometryUnresolved?'unavailable':displayNumber(unit, 'length', t.H_ft, 2)+lenU} Lreq=${displayNumber(unit, 'length', t.L_req_ft, 2)}${lenU} G1=${displayNumber(unit, 'length', t.G1_ft, 2)}${lenU} G2=${displayNumber(unit, 'length', t.G2_ft, 2)}${lenU}`;
+  const tip = `${t.id}: ${t.sizeNps}" ${t.service} | Tier ${t.tier} (+${(t.elevMm / 1000).toFixed(2)}m) | X=${Math.round(t.xMm)}mm | W=${displayNumber(unit, 'length', t.W_ft, 2)}${lenU} · Loop leg (Y) ${t.geometryUnresolved?'unavailable':displayNumber(unit, 'length', t.H_ft, 2)+lenU} Lreq=${displayNumber(unit, 'length', t.L_req_ft, 2)}${lenU} G1=${displayNumber(unit, 'length', t.G1_ft, 2)}${lenU} G2=${displayNumber(unit, 'length', t.G2_ft, 2)}${lenU}`;
   return `<g class="sd-loop-track" data-loop-line-id="${escapeSvgText(t.id)}" style="cursor:pointer"><title>${escapeSvgText(tip)}</title>${parts.join('')}</g>`;
 }

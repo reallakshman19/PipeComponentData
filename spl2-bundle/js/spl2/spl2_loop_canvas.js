@@ -56,7 +56,8 @@ export class LoopCanvas extends SPL2Canvas {
         // Spec Readout
         if (this.specs && this.specs.nps) {
             this.ctx.textAlign = 'center';
-            this.drawText(`${this.specs.nps}" Sch ${this.specs.sch}, ${this.specs.tempF} °F`, cx, 30, null, '#ff6644', 14);
+            const temperature = Number.isFinite(this.specs.tempF) ? `, ${this.specs.tempF} °F` : '';
+            this.drawText(`${this.specs.nps}" Sch ${this.specs.sch}${temperature}`, cx, 30, null, '#ff6644', 14);
             this.drawText(`${this.specs.mat}`, cx, 50, null, '#ff6644', 14);
         }
 

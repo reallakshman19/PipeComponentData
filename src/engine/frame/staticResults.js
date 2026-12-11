@@ -44,14 +44,14 @@ export function evaluateReactionCombination({geometry,frames={},nodeId,memberId,
  return {status,warnings,wrench,wrenchComplete,local,vendor,terms:used.map(t=>({caseId:t.caseId,factor:t.factor})),basis:loadSource==='MEMBER_END'?'SIGNED_MEMBER_END_WRENCH_ARITHMETIC':'SIGNED_SUPPORT_WRENCH_ARITHMETIC'};
 }
 export function rackScheduleRows(result={}){
- const rows=[],append=(caseId,groups,status)=>{for(const g of Object.values(groups??{}))rows.push({caseId,groupId:g.id,stationMm:g.stationMm,elevationMm:g.elevationMm,status,forceN:g.pipeOnRackForceN??g.forceN.map(v=>-v),momentNmm:g.pipeOnRackMomentNmm??g.momentNmm.map(v=>-v),contributors:g.contributors?.length??0});};
+ const rows=[],append=(caseId,groups,status)=>{for(const g of Object.values(groups??{}))rows.push({caseId,groupId:g.id,stationMm:g.stationMm,elevationMm:g.elevationMm,status,forceN:g.pipeOnRackForceN??g.forceN.map(v=>-v),momentNmm:g.pipeOnRackMomentNmm??g.momentNmm.map(v=>-v),contributors:g.contributors?.length??0,...(g.supportKind==='CANTILEVER'?{supportKind:g.supportKind,referenceYmm:g.referenceYmm,contributions:(g.contributors??[]).map(({lineId,nodeId,leverArmMm})=>({lineId,nodeId,leverArmMm}))}:{})});};
  append('BASE',result.supportGroups,result.status??'BASE');
  for(const c of Object.values(result.caseSet?.cases??{}))append(c.id,c.supportGroups,c.status);
  return rows;
 }
 export function rackScheduleCsv(rows=[]){
  const cell=v=>{if(v==null)return '';if(typeof v==='number')return finite(v)?String(v):'';const s=String(v),safe=/^[=+\-@\t\r]/.test(s)?"'"+s:s;return '"'+safe.replaceAll('"','""')+'"';};
- return ['Case,Support,Station mm,Elevation mm,Status,Fx N,Fy N,Fz N,Mx Nm,My Nm,Mz Nm,Contributors',...rows.map(r=>[r.caseId,r.groupId,r.stationMm,r.elevationMm,r.status,...r.forceN,...r.momentNmm.map(v=>v/1000),r.contributors].map(cell).join(','))].join('\r\n');
+ return ['Case,Support,Station mm,Elevation mm,Status,Fx N,Fy N,Fz N,Mx Nm,My Nm,Mz Nm,Contributors,Reference Y mm,Support kind',...rows.map(r=>[r.caseId,r.groupId,r.stationMm,r.elevationMm,r.status,...r.forceN,...r.momentNmm.map(v=>v/1000),r.contributors,r.referenceYmm??0,r.supportKind??'BENT'].map(cell).join(','))].join('\r\n');
 }
 
 export function equipmentSchedule(geometry,frames,definitions=[],caseIds=Object.keys(frames),auxiliaryData){
