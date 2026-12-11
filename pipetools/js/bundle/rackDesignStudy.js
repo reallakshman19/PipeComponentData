@@ -53,7 +53,7 @@ export function evaluateRackCandidate(project,assets,entry,plan){
  if(entry.patch.nestingNotes?.length)unknown.push(...entry.patch.nestingNotes);
  violations.push(...bayCenterViolations(r.bayResults??[],entry.patch.bayCenters),...spacingViolations(r.bayResults??[],entry.patch.spacingPositions),...bayDimensionViolations(r.bayResults??[],entry.patch.bayDimensions));
  if(entry.patch.spacingPositions)for(const [id,x] of Object.entries(entry.patch.spacingPositions)){const b=plan.transverseBounds?.[id];if(b&&(x<b.lo-1e-8||x>b.hi+1e-8))violations.push(id+': transverse owner bound exceeded');}
- if(entry.patch.spacingPositions)for(const d of r.layout?.diagnostics??[])if(d.severity==='ERROR')violations.push(d.message);
+ if(entry.patch.spacingPositions)for(const d of r.layout?.diagnostics??[])if(d.severity==='ERROR'&&r.layoutAuthority?.requiredForEquilibrium!==false)violations.push(d.message);
  const realizationIssues=[...violations];
  const physicalIssues=physicalDesignWarnings(candidate,entry.patch.physicalEdits);if(physicalIssues.length)violations.push(...physicalIssues);
  const impact=physicalDesignImpact(project,candidate,entry.patch.physicalEdits,assets);
@@ -80,7 +80,7 @@ export function evaluateRackCandidate(project,assets,entry,plan){
  for(const p of pairs)if(finite(p.minimumClearanceMm)&&finite(p.requestedClearanceMm)&&p.minimumClearanceMm<p.requestedClearanceMm)violations.push(p.a+'/'+p.b+' below owner clearance margin');
  for(const c of named)for(const p of c.clearancePairs??[])if(finite(p.minimumClearanceMm)&&finite(candidate.structuralSettings?.rackSpacingMargin)&&p.minimumClearanceMm<candidate.structuralSettings.rackSpacingMargin)violations.push(c.id+': '+p.a+'/'+p.b+' below owner clearance margin');
  const status=result.status==='UNDEFINED'?'INVALID':violations.length?'EXCEEDS':unknown.length?'UNASSESSED':'WITHIN_SCREEN';
- return {...entry,status,metrics,decision:d,nozzleStudy:nozzle,impact,coverageIssues:rackStudyCoverage(result,(project.lines??[]).map(l=>l.id)),realizationIssues:[...realizationIssues,...violations.filter(v=>v.includes('not realized'))],violations:[...new Set(violations)],unknown:[...new Set(unknown)],warnings:result.warnings??[],basis:requested?'EXPLICIT_SHARED_STIFFNESS':'INDEPENDENT_SUPPORTS',lines:n};
+ return {...entry,status,metrics,decision:d,nozzleStudy:nozzle,impact,coverageIssues:rackStudyCoverage(result,(project.lines??[]).map(l=>l.id)),layoutAuthority:r.layoutAuthority??null,realizationIssues:[...realizationIssues,...violations.filter(v=>v.includes('not realized'))],violations:[...new Set(violations)],unknown:[...new Set(unknown)],warnings:result.warnings??[],basis:requested?'EXPLICIT_SHARED_STIFFNESS':'INDEPENDENT_SUPPORTS',lines:n};
 }
 export function solveRackStudy(project,assets,plan,progress){
  const rows=[],baseline=reconcileConstraintScreen(evaluateRackCandidate(project,assets,{id:'BASE',patch:{lineIds:[],height:null,width:null,scale:null}},plan),plan.limits);let i=0;

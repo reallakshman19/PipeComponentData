@@ -29,7 +29,7 @@ export function navigatePhysicalDesignTarget(state,actions,t){
  if(!t)return false;
  if(!advancedVisible(state.settings))return navigateDesignSource(state,actions,'section',t.lineId,t.caseId);
  if(!navigateDesignSource(state,actions,'network',t.lineId,t.caseId))return false;
- const v=workstationView(state),tree=t.type==='node'?'treeNodes':'treeMembers';v.queries[tree]=t.id;v.pages[tree]=0;actions.updateNetwork3d?.({[t.type==='node'?'selectedBoundaryNodeId':'selectedComponentId']:t.id,displayCaseId:t.caseId,rackInputMode:t.caseId==='BASE'?'physical':'linked',flexibilityTab:t.tab},true);return true;
+ const v=workstationView(state),tree=t.type==='node'?'treeNodes':'treeMembers';v.queries[tree]=t.id;v.pages[tree]=0;actions.updateNetwork3d?.({[t.type==='node'?'selectedBoundaryNodeId':'selectedComponentId']:t.id,displayCaseId:t.caseId,...(t.type==='node'?{selectedBoundaryCaseId:t.caseId}:{}),rackInputMode:t.caseId==='BASE'?'physical':'linked',flexibilityTab:t.tab},true);return true;
 }
 export function bindDesignNavigation(host,state,actions){
  host.querySelectorAll('[data-design-navigation]').forEach(root=>root.querySelectorAll('[data-design-go]').forEach(el=>el.addEventListener('click',()=>{if(!navigateDesignSource(state,actions,el.dataset.designGo,root.querySelector('[data-design-line]').value,root.querySelector('[data-design-case]').value))root.querySelector('[data-design-nav-status]').textContent='Select an available source line first.';})));

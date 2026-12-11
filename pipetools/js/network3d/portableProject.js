@@ -3,7 +3,7 @@ import {isLiveCatalog,liveCatalogMember} from '../../../src/engine/project/catal
 import {reconcileResolvedCaseEdits} from './projectCaseEdits.js';
 import {createEngineeringProject,readEngineeringProject,reviseEngineeringProject,inspectEngineeringProject} from '../../../src/engine/project/engineeringProject.js';
 // Reuse Main's schema. The active candidate network session owns editable inputs.
-export const portableFields=['solverId','executionMode','executionPolicy','frameSettings','arcMaxAngleDeg','framePressureMPa','contacts','pressureSurfaces','componentOverrides','arcDrafts','junctionEdits','caseNodeOverrides','cases','range','authoredRanges','retainedProjectCaseSpec','pressureDesign','historySteps','wind','modalCount','modalMaxDof','modalAlgorithm','modalIterations','responseSpectrum','staticLoads','displayCaseId','projectCaseSpec','projectCaseDraft','projectCatalogRows'];
+export const portableFields=['solverId','executionMode','executionPolicy','frameSettings','arcMaxAngleDeg','framePressureMPa','contacts','pressureSurfaces','componentOverrides','arcDrafts','junctionEdits','caseNodeOverrides','cases','range','authoredRanges','retainedProjectCaseSpec','pressureDesign','historySteps','wind','modalCount','modalMaxDof','modalAlgorithm','modalIterations','responseSpectrum','staticLoads','displayCaseId','selectedBoundaryCaseId','selectedBoundaryNodeId','projectCaseSpec','projectCaseDraft','projectCatalogRows'];
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
 const pick=n=>Object.fromEntries(portableFields.filter(k=>n[k]!==undefined).map(k=>[k,n[k]]));
 export const clearPortableFields=()=>Object.fromEntries(portableFields.map(k=>[k,undefined]));
@@ -32,7 +32,7 @@ export function openPortableProject(value){
   for(const k of compatible)if(project.settings[k]!==undefined){if(k==='arcMaxAngleDeg')snapshot[k]=project.settings[k];else snapshot.frameSettings[k]=project.settings[k];}
   notes.push('Main project opened as an editable route. Original solver-specific settings, edits and stress draft retained in the portable file; unsupported inputs not silently executed.');
  }
- return {...clearPortableFields(),...snapshot,sourceMode:'editableRoute',editableGeometry:project.geometry,portableProject:project,projectMessage:notes.join(' '),sourceEdits:{},selectedComponentId:null,selectedBoundaryNodeId:null};
+ return {...clearPortableFields(),...snapshot,sourceMode:'editableRoute',editableGeometry:project.geometry,portableProject:project,projectMessage:notes.join(' '),sourceEdits:{},selectedComponentId:null,selectedBoundaryNodeId:snapshot.selectedBoundaryNodeId??null};
 }
 export function reconcilePortablePatch(previous,patch){
  let next={...previous,...patch};

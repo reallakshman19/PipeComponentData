@@ -41,6 +41,7 @@ export function guidedOwnerTarget(issue,lines=[],caseIds=[]){
 
 export function rackGuidanceRows(row){
  const d=row?.decision??{},out=diagnoseDesign(d);
+ for(const reason of row?.coverageIssues??[]){const source=coverageRepairTarget(reason);if(!source)continue;out.push({kind:'SOURCE_INCOMPLETE',...source,message:reason,action:reason+'. Repair the actual source and rerun the existing study; no geometry alternative is inferred.'});}
  const definitions={stress:['STRESS_EXCEEDS',d.member],force:['SUPPORT_REACTION',d.support],clearance:['CLEARANCE_SHORTFALL',d.clearance],movement:['SHARED_MOVEMENT',d.movement],nozzle:['NOZZLE_EXCEEDS',row?.nozzleStudy?.vendor??d.nozzle?.governing],nozzleForce:['NOZZLE_EXCEEDS',row?.nozzleStudy?.force],nozzleMoment:['NOZZLE_EXCEEDS',row?.nozzleStudy?.moment]};
  for(const c of row?.constraintReview?.checks??[]){
   if(c.source!=='ENTERED_LIMIT'||c.state!=='EXCEEDS'||!definitions[c.key])continue;
@@ -51,4 +52,14 @@ export function rackGuidanceRows(row){
   if(existing&&!existing.objective)Object.assign(existing,issue);else out.push(issue);
  }
  return out;
+}
+
+export function coverageRepairTarget(reason){
+ const s=String(reason??''),parts=s.split(' / ');
+ if(/^(Geometry unavailable|Discontinuous geometry|BASE equilibrium unavailable|BASE frame )/.test(s))return {sourceKind:'GEOMETRY',lineId:parts[1]??null,id:null,caseId:'BASE'};
+ if(s.startsWith('Named case '))return {sourceKind:'CASE',lineId:null,id:null,caseId:parts[0].slice('Named case '.length)};
+ if(s.startsWith('BASE shared compatibility '))return {sourceKind:'COUPLING',lineId:null,id:null,caseId:'BASE'};
+ if(s.startsWith('Layout '))return {sourceKind:'LAYOUT',lineId:null,id:null,caseId:null};
+ if(s.startsWith('Bay '))return {sourceKind:'LAYOUT',lineId:null,id:null,caseId:null};
+ return null;
 }

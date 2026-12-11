@@ -12,6 +12,7 @@ import { projectRackLineToCanonical } from '../adapters/rackToCanonical.js';
 import {solveCommonStatic,isPhysicalMethod} from '../flexibility/staticDispatch.js';
 import { solvePipeRackKernel } from './loopOrder.js';
 import { solveRackLayoutKernel } from './rackLayout.js';
+import {rackLayoutDependency,rackLayoutStatus} from './analysisAuthority.js';
 
 export function buildRackProjectGeometry(project = {}, assets = {}) {
   const lines = project.lines || [];
@@ -133,7 +134,9 @@ export function solveRackProjectKernel(project={},assets={}){
   const totalMassKg=resultMeaning.mass.knownMassKg,totalSupportForceN=resultMeaning.support.knownForceN,maxResidual=resultMeaning.residual.value;
   if(resultMeaning.mass.state!=='COMPLETE')warnings.push('Rack mass is incomplete; numeric value is the known applied subtotal, not total physical mass.');
   if(resultMeaning.support.state!=='COMPLETE')warnings.push('Rack reactions are incomplete; only mapped known support contributions are reported.');
-  const status = Object.keys(frameResults).length === lines.length && !failedLines.length && Object.values(frameResults).every(r=>r.status==='CALCULATED') && !Object.values(geometries).some(g=>g.discontinuous||g.warnings?.some(w=>w.startsWith('Support station')||w.includes('differing explicit end restraints'))) && bayResults.every(b=>b.lines.length===lines.length-actualLineIds.length) && (!caseSet?.coupling||caseSet.coupling.BASE?.status==='CALCULATED') && layout.status !== 'NOT_QUALIFIED' ? 'CALCULATED'
+  const layoutAuthority=rackLayoutStatus(rackLayoutDependency(lines,actualLineIds,geometries),layout);
+  if(!layoutAuthority.requiredForEquilibrium&&layout.status==='NOT_QUALIFIED')warnings.push('Schematic layout is incomplete; actual canonical routes own the equilibrium and clearance model. Layout diagnostics retained; no schematic width or layout acceptance inferred.');
+  const status = Object.keys(frameResults).length === lines.length && !failedLines.length && Object.values(frameResults).every(r=>r.status==='CALCULATED') && !Object.values(geometries).some(g=>g.discontinuous||g.warnings?.some(w=>w.startsWith('Support station')||w.includes('differing explicit end restraints'))) && bayResults.every(b=>b.lines.length===lines.length-actualLineIds.length) && (!caseSet?.coupling||caseSet.coupling.BASE?.status==='CALCULATED') && (!layoutAuthority.requiredForEquilibrium||layout.status !== 'NOT_QUALIFIED') ? 'CALCULATED'
     : Object.keys(frameResults).length ? 'PARTIAL' : 'UNDEFINED';
 
   return {
@@ -144,6 +147,6 @@ export function solveRackProjectKernel(project={},assets={}){
     warnings: [...new Set(warnings)],
     residualMetrics: { freeResidualMax: maxResidual },
     formulaIds: ['PIPERACK_LOOP_ORDER',isPhysicalMethod(baseSettings)?'PHYSICAL_FORCE_FLEXIBILITY_3D':'EULER_BERNOULLI_3D_12X12','RACK_BENT_LOAD_TRANSFER'],
-    results: { layout,bayResults,geometries,actualLineIds,baseSettings,frameResults,coldFrameResults,supportGroups,signedSupportExtrema:supportExtrema(rackScheduleRows({supportGroups,caseSet,status})),clearancePairs,envelope,failedLines,totalMassKg,totalSupportForceN,resultMeaning,caseSet },
+    results: { layout,layoutAuthority,bayResults,geometries,actualLineIds,baseSettings,frameResults,coldFrameResults,supportGroups,signedSupportExtrema:supportExtrema(rackScheduleRows({supportGroups,caseSet,status})),clearancePairs,envelope,failedLines,totalMassKg,totalSupportForceN,resultMeaning,caseSet },
   };
 }
