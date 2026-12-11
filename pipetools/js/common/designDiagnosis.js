@@ -20,3 +20,22 @@ export function diagnoseDesign(d={}){
 export function designMetricChanges(baseline,selected,axes){
  return axes.map(key=>{const before=baseline?.metrics?.[key],after=selected?.metrics?.[key],delta=finite(before)&&finite(after)?after-before:null;return {key,before:finite(before)?before:null,after:finite(after)?after:null,delta,direction:delta===null?'UNKNOWN':delta===0?'UNCHANGED':(key==='clearance'?delta>0:delta<0)?'IMPROVED':'WORSENED'};});
 }
+
+
+// Select already solved alternatives per engineering objective. Prefer a within-screen
+// improvement, then provisional or exceeds alternatives (labelled, never approved).
+// Incomplete measurements and unrealized/invalid geometry do not establish improvement.
+export function measuredAlternatives(baseline,rows=[],keys=[]){
+ const rank={WITHIN_SCREEN:0,UNASSESSED:1,EXCEEDS:2};
+ return [...new Set(keys)].flatMap(key=>{
+  const before=baseline?.metrics?.[key];if(!finite(before))return [];
+  let best=null;
+  for(const row of rows){
+   if(!Object.hasOwn(rank,row.status)||row.realizationIssues?.length)continue;
+   const change=designMetricChanges(baseline,row,[key])[0];if(change.direction!=='IMPROVED')continue;
+   if(!best||rank[row.status]<rank[best.status]||rank[row.status]===rank[best.status]&&Math.abs(change.delta)>Math.abs(best.delta))
+    best={...change,id:row.id,status:row.status,sideEffects:designMetricChanges(baseline,row,keys).filter(x=>x.key!==key&&x.direction==='WORSENED').map(x=>x.key),unknowns:designMetricChanges(baseline,row,keys).filter(x=>x.key!==key&&x.direction==='UNKNOWN').map(x=>x.key)};
+  }
+  return best?[best]:[];
+ });
+}

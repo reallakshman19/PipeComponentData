@@ -132,7 +132,7 @@ test('K2 standalone engineering record keeps declared zero and nonzero pressure 
 
 import {appendCaseFamily,appendNozzleCombination} from '../src/engine/frame/caseFamilies.js';
 import {patchBasicCaseSpec} from '../pipetools/js/bundle/basicCodeEditor.js';
-import {nozzleDecision,diagnoseDesign,designMetricChanges} from '../pipetools/js/common/designDiagnosis.js';
+import {nozzleDecision,diagnoseDesign,designMetricChanges,measuredAlternatives} from '../pipetools/js/common/designDiagnosis.js';
 import {prepareRackStudy,evaluateRackCandidate} from '../pipetools/js/bundle/rackDesignStudy.js';
 test('R04-A explicit six case families reuse actual native solver and preserve authored cases',()=>{
  for(const method of [PHYSICAL_METHOD,REFERENCE_METHOD]){
@@ -179,4 +179,13 @@ test('R04-A four signed wrench families preserve native single states and apply 
  const solved=solveSectionStructural3d(sd,{}),rows=solved.results.caseSet.derived.equipment,find=id=>rows.find(r=>r.combinationId===id);
  const h=find('HOT').wrench.forceN,c=find('COLD').wrench.forceN;
  for(let i=0;i<3;i++){near(find('S').wrench.forceN[i],h[i]);near(find('P').wrench.forceN[i],h[i]+c[i]);near(find('D').wrench.forceN[i],h[i]-c[i]);near(find('W').wrench.forceN[i],.5*h[i]-2*c[i]);}
+});
+
+test('R04-C measured corrective alternatives use actual evaluated design records and retain side effects',()=>{
+ const base={metrics:{stress:10,force:100,clearance:2,nozzle:null}};
+ const rows=[{id:'A',status:'WITHIN_SCREEN',metrics:{stress:8,force:110,clearance:3,nozzle:.5}},{id:'B',status:'UNASSESSED',metrics:{stress:5,force:50,clearance:4,nozzle:.1}},{id:'C',status:'WITHIN_SCREEN',metrics:{stress:1,force:1,clearance:10},realizationIssues:['not realized']}];
+ const best=measuredAlternatives(base,rows,['stress','force','clearance','nozzle']);
+ assert.equal(best.find(x=>x.key==='stress').id,'A');assert.deepEqual(best.find(x=>x.key==='stress').sideEffects,['force']);
+ assert.equal(best.find(x=>x.key==='force').id,'B');assert.equal(best.find(x=>x.key==='force').status,'UNASSESSED');
+ assert.equal(best.find(x=>x.key==='nozzle'),undefined);assert.ok(best.every(x=>x.id!=='C'));
 });
