@@ -64,3 +64,19 @@ export function spacingPatch(project,assets,seed,step,limits,bounds,apply,mode='
  return {patch:{...seed.patch,spacingPositions:combined,spacingFrom:seed.id,spacingPair:{a:pair.a,b:pair.b,caseId:pair.caseId,clearanceMm:pair.minimumClearanceMm},spacingStepMm:step,spacingIncreaseMm:extra,spacingMode:mode,spacingMoved:movement.baseline.moved,spacingMovementMm:movement.baseline.totalMovementMm,spacingIncrementMoved:movement.increment.moved,spacingIncrementMovementMm:movement.increment.totalMovementMm,spacingMovementMissing:movement.baseline.missing}};
 }
 export const describeSpacing=p=>Object.entries(p??{}).map(([id,x])=>id+': transverse '+Number(x.toPrecision(9))+' mm');
+
+
+// Explicit independent named positions; no clearance trigger or inferred movement bound.
+export function parseSpacingProfiles(project,text,bounds={}){
+ const profiles=new Map();
+ for(const [i,raw] of String(text??'').split(/\r?\n/).entries()){
+  if(!raw.trim()||raw.trim().startsWith('#'))continue;
+  const [name,id,value,...extra]=raw.split(',').map(x=>x.trim()),x=Number(value);
+  if(extra.length||!name||!id||!value||!finite(x)||!project.lines?.some(l=>l.id===id&&!l.physicalRoute))throw Error('Position profile row '+(i+1)+': name, existing schematic line, signed mm.');
+  const b=bounds[id];if(b&&(x<b.lo||x>b.hi))throw Error(id+': position outside entered owner bounds.');
+  const profile=profiles.get(name)??{id:name,positions:{}};
+  if(Object.hasOwn(profile.positions,id))throw Error(name+': duplicate position for '+id);
+  profile.positions[id]=x;profiles.set(name,profile);
+ }
+ return [...profiles.values()];
+}

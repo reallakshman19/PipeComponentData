@@ -1,4 +1,4 @@
-import {nativeRecipePatch} from './nativeCaseRecipes.js';
+import {nativeRecipePatch,removeLocalCasePatch} from './nativeCaseRecipes.js';
 import {renderCaseRecipes,bindCaseRecipes} from '../common/caseRecipeView.js';
 import {validateAuxiliaryData} from '../../../src/engine/project/auxiliaryData.js';
 import {validateFittingIndexRules} from '../../../src/engine/project/fittingIndexRules.js';
@@ -118,7 +118,7 @@ export function bindNetworkInputs(host,n3,geometry,actions){
  bindCaseRecipes(host,(kind,values)=>patch(nativeRecipePatch(n3,cases,kind,values)),id=>{if(n3.sourceMode==='editableRoute'&&n3.projectCaseSpec)patch({projectCaseSpec:{...n3.projectCaseSpec,ranges:(n3.projectCaseSpec.ranges??[]).filter(r=>r.id!==id)}});else patch({authoredRanges:(n3.authoredRanges??[]).filter(r=>r.id!==id)});});
  bind('data-n3-case',(k,v,el)=>{const i=Number(el.closest('[data-n3-case-row]').dataset.n3CaseRow);patch({cases:cases.map((c,j)=>i===j?{...c,[k]:v}:c)});});
  host.querySelector('[data-n3-add-case]')?.addEventListener('click',()=>{let i=1;while(cases.some(c=>c.id==='CASE'+i))i++;patch({cases:[...cases,{id:'CASE'+i,category:'OCCASIONAL',thermalEnabled:false,az:-9806.65}]});});
- host.querySelectorAll('[data-n3-remove-case]').forEach(el=>el.addEventListener('click',()=>patch({cases:cases.filter((_,i)=>i!==Number(el.dataset.n3RemoveCase))})));
+ host.querySelectorAll('[data-n3-remove-case]').forEach(el=>el.addEventListener('click',()=>patch(removeLocalCasePatch(n3,cases,cases[Number(el.dataset.n3RemoveCase)]?.id))));
  bind('data-n3-range',(k,v)=>patch({range:{...(n3.range??{from:'SUS',to:'OPE'}),[k]:v}}));
  bind('data-n3-pressure',(k,v)=>patch({pressureDesign:{...n3.pressureDesign,[k]:v}}));
 }

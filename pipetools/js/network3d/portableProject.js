@@ -3,7 +3,7 @@ import {isLiveCatalog,liveCatalogMember} from '../../../src/engine/project/catal
 import {reconcileResolvedCaseEdits} from './projectCaseEdits.js';
 import {createEngineeringProject,readEngineeringProject,reviseEngineeringProject,inspectEngineeringProject} from '../../../src/engine/project/engineeringProject.js';
 // Reuse Main's schema. The active candidate network session owns editable inputs.
-export const portableFields=['solverId','executionMode','executionPolicy','frameSettings','arcMaxAngleDeg','framePressureMPa','contacts','pressureSurfaces','componentOverrides','arcDrafts','junctionEdits','caseNodeOverrides','cases','range','pressureDesign','historySteps','wind','modalCount','modalMaxDof','modalAlgorithm','modalIterations','responseSpectrum','staticLoads','displayCaseId','projectCaseSpec','projectCaseDraft','projectCatalogRows'];
+export const portableFields=['solverId','executionMode','executionPolicy','frameSettings','arcMaxAngleDeg','framePressureMPa','contacts','pressureSurfaces','componentOverrides','arcDrafts','junctionEdits','caseNodeOverrides','cases','range','authoredRanges','retainedProjectCaseSpec','pressureDesign','historySteps','wind','modalCount','modalMaxDof','modalAlgorithm','modalIterations','responseSpectrum','staticLoads','displayCaseId','projectCaseSpec','projectCaseDraft','projectCatalogRows'];
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
 const pick=n=>Object.fromEntries(portableFields.filter(k=>n[k]!==undefined).map(k=>[k,n[k]]));
 export const clearPortableFields=()=>Object.fromEntries(portableFields.map(k=>[k,undefined]));

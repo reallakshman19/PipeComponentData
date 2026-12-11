@@ -18,3 +18,13 @@ export function nativeRecipePatch(n3,rows,kind,values){
  const added=appendCaseFamily(rows,values).slice(rows.length).map(c=>{const {settings,...fields}=c,a=settings.accelerationMmS2;return {...fields,thermalEnabled:settings.thermalEnabled,...(settings.fluidDensityOverrideKgM3!==undefined?{fluidDensity:settings.fluidDensityOverrideKgM3}:{}),...(a?{ax:a[0],ay:a[1],az:a[2]}:{})};});
  return {cases:[...rows,...added]};
 }
+
+export function localCaseModePatch(n3,restore=false){
+ if(restore){if(!n3.retainedProjectCaseSpec)throw Error('No retained captured case definitions.');return {projectCaseSpec:n3.retainedProjectCaseSpec,retainedProjectCaseSpec:undefined,projectCaseDraft:undefined,projectMessage:'Captured definitions restored; local case rows retained separately.'};}
+ if(!n3.projectCaseSpec)return {};
+ return {retainedProjectCaseSpec:n3.projectCaseSpec,projectCaseSpec:undefined,projectCaseDraft:undefined,projectMessage:'Local case editor selected. Captured case definitions retained for explicit restoration.'};
+}
+export function removeLocalCasePatch(n3,rows,id){
+ const range=n3.range??{from:'SUS',to:'OPE'},refs=[...(range.from===id||range.to===id?['RANGE']:[]),...(n3.authoredRanges??[]).filter(r=>r.from===id||r.to===id).map(r=>r.id)];
+ return {cases:rows.filter(c=>c.id!==id),caseNodeOverrides:Object.fromEntries(Object.entries(n3.caseNodeOverrides??{}).filter(([k])=>k!==id)),projectMessage:refs.length?'Case removed; review retained range references: '+refs.join(', '):'Case removed.'};
+}

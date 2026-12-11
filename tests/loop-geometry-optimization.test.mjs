@@ -331,3 +331,17 @@ test('D37 G1 unchanged flat ownership retains exact signed scalars, holes, proto
 });
 
 test('K1 missing schematic restraint is advisory rather than numerical solver failure',()=>{const p=d17Schematic(2),r=solveRackProjectKernel(p,{});assert.ok(r.warnings.some(w=>w.includes('screening assumption')));assert.ok(Object.values(r.results.geometries).every(g=>!g.warnings.some(w=>w.includes('screening assumption'))));assert.ok(Object.values(r.results.geometries).some(g=>g.nodes.some(n=>n.meta?.rackEnd?.explicit===false)));});
+
+import {parseSpacingProfiles} from '../pipetools/js/bundle/rackSpacingDesign.js';
+import {guidedStudyDraft} from '../pipetools/js/common/guidedStudy.js';
+test('R04-H explicit nozzle position profiles use native study without clearance trigger',()=>{
+ const p=d17Schematic(2),built=buildRackProjectGeometry(p,{}),row=built.layout.layout.find(x=>x.id==='H0'),x=row.x_mm;
+ const plan=prepareRackStudy(p,{objective:'nozzleForce',spacingProfiles:'P,H0,'+(x-25),transverseBounds:'H0,'+(x-50)+','+(x+50)});
+ const result=solveRackStudy(p,{},plan);assert.equal(result.rows.length,2);const candidate=result.rows.find(r=>r.patch.spacingProfile==='P');assert.ok(candidate);assert.equal(candidate.patch.spacingPositions.H0,x-25);assert.equal(rackCandidate(p,candidate.patch).lines[0].spacing_override,x-25);
+ assert.throws(()=>parseSpacingProfiles(p,'P,H0,20\nP,H0,30'));assert.throws(()=>parseSpacingProfiles(p,'P,H0,99',{H0:{lo:0,hi:50}}));
+ assert.throws(()=>parseSpacingProfiles(rackFixtureD02(),'P,L1,20'));
+});
+test('R04-I guided explicit corrective study actually recalculates and applies owner loop geometry',()=>{
+ const b=designFixture(),before=JSON.stringify(b),draft=guidedStudyDraft('loop',{maxDepth:'25',objective:'length'},{kind:'STRESS_EXCEEDS'},{field:'depths',alternatives:'15,20'});
+ const plan=prepareLoopDesign(b,draft),result=solveLoopDesignStudy(b,plan);assert.equal(result.rows.length,2);const selected=result.rows.find(r=>r.patch.h===20);assert.ok(selected);const applied=applyLoopDesign(b,selected);assert.equal(applied.state.loop.h,20);assert.equal(JSON.stringify(b),before);
+});

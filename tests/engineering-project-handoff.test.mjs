@@ -75,3 +75,22 @@ test('D31 vector optimization retains sparse, inherited, accessor, custom JSON a
  const cyclic=[];cyclic.push(cyclic);assert.throws(()=>[...jsonChunks(cyclic)],/Circular/);
  assert.throws(()=>[...jsonChunks([1n])],TypeError);
 });
+
+import {nativeRecipePatch,localCaseModePatch,removeLocalCasePatch} from '../pipetools/js/network3d/nativeCaseRecipes.js';
+import {capturePortableProject,portableExport,reconcilePortablePatch} from '../pipetools/js/network3d/portableProject.js';
+import {switchRouteSource} from '../pipetools/js/network3d/geometryEditor.js';
+import {networkCaseSpec} from '../pipetools/js/network3d/analysisInputs.js';
+test('R04-G local signed ranges survive portable and source-switch roundtrips; retained captured cases restorable',()=>{
+ let n={sourceMode:'editableRoute',solverId:'piping-load-cases',editableGeometry:geometry,frameSettings:settings,cases:[{id:'H',category:'OPERATING',ax:0,ay:0,az:0}],range:{from:'',to:''}};
+ n={...n,...nativeRecipePatch(n,n.cases,'family',{id:'E',family:'EMPTY',pressureMPa:0})};
+ n={...n,...nativeRecipePatch(n,n.cases,'range',{id:'EH',from:'E',to:'H'})};
+ const p=capturePortableProject({id:'R04-G',name:'Range lifecycle',n3:n,geometry,settings,rows:[]});
+ const reopened=openPortableProject(JSON.stringify(p));assert.deepEqual(reopened.authoredRanges,n.authoredRanges);
+ const linked={...reopened,...switchRouteSource(reopened,'sectionLine')};assert.equal(linked.authoredRanges,undefined);
+ const restored={...linked,...switchRouteSource(linked,'editableRoute')};assert.deepEqual(restored.authoredRanges,n.authoredRanges);
+ const spec=networkCaseSpec(restored,geometry),actual=solvePipingLoadCasesKernel(spec);assert.ok(actual.results.ranges.EH);assert.equal(actual.results.cases.E.effectiveSettings.fluidDensityOverrideKgM3,0);
+ const captured={...restored,projectCaseSpec:{cases:[{id:'C',settingsBasis:'RESOLVED',settings:{nodeLoadTerms:[term(20)]}}],ranges:[]}};
+ const local={...captured,...localCaseModePatch(captured)},saved=openPortableProject(JSON.stringify(portableExport(local)));
+ assert.deepEqual(localCaseModePatch(saved,true).projectCaseSpec,captured.projectCaseSpec);
+ assert.match(removeLocalCasePatch(restored,restored.cases,'E').projectMessage,/EH/);
+});
