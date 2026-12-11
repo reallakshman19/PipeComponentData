@@ -8,7 +8,7 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | K1–K3 successor of 365a913dafdbcf1469383a22efec7294e63f6a5e; exact SHA in PR |
+| Current HEAD | K1–K3 source/consumer successor plus browser driver correction; exact SHA in PR |
 | PR status | OPEN / DRAFT, unmerged |
 | Current stage | K1–K3 final source and seven-workspace reconciliation |
 | Last completed stage | 365a913d raw foundation 929/929, 34/34 analytical, 382/382 Span, 5/5 static Chromium; 13edc20a six coupled worker comparisons passed |
@@ -457,3 +457,6 @@ ISS-K01 missing schedule maps to 40: corrected at shared catalog normalization; 
 
 ## K1–K3 final source and consumer reconciliation
 365a913d raw foundation job 149703305283: 929/929, both new source tests passed, 34/34 Stage1, 382/382 Span, 5/5 static Chromium. 13edc20a browser job 149700864749: six actual coupled worker parity cases passed, browser job success; baseline import error in performance comparison, no complete before/after claim. New production: preserve explicit null source material instead of assumed name, subtype-specific missing cannot use generic ratio even without source rows, rack layout warning propagation and source metadata, Section Designer unknown schedules/classes/temperatures and explicit subtype, common case input pressure basis separate from achieved member state and mass coverage. Existing 18 method/path tests + six actual Network/shared review tests authored (21 principal path comparisons plus 3 Analytical 2D). New pressure input falsifier test and assertions; latest execution pending. No new solver, default, infrastructure or merge. IR Stage1 administrative only, Stage2 changed evidence.
+
+## Actual browser log reconciliation — 11 December 2026
+365a913d job 149703304866 success at workflow level but non-gating common execution diagnostic raw log shows K3_COUPLED_WORKER_PARITY six actual cases and R02_C2_CONSUMER_UI PASS, then strict locator violation before Bundle record download assertions. Bundle authored/combined archive UI NOT_RUN past that point. Corrected driver to select direct outer summary and wait for actual reopened status on the element, no weakened engineering/download assertions. Latest candidate native and browser evidence pending. No merge.

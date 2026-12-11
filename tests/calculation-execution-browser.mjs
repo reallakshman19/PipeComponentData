@@ -92,15 +92,15 @@ try{
  await rackField('loadCaseMode').selectOption('COMBINED');
  await rackField('pressureMPa').fill('0');await rackField('pressureMPa').press('Tab');
  const editor=page.locator('[data-rack-code-spec]').first();
- await editor.locator('xpath=..').locator('summary').click();
+ const outer=editor.locator('xpath=..');if(await outer.getAttribute('open')===null)await outer.locator(':scope > summary').click();
  await editor.fill(JSON.stringify({edition:'NOMINAL_LINEAR_STATIC',cases:[{id:'OPE',category:'OPERATING',pressureMPa:0},{id:'HYD',category:'HYDROTEST',pressureMPa:1,pressureAxialBasis:'MEMBRANE',settings:{thermalEnabled:false,fluidDensityOverrideKgM3:1000}}]}));await editor.press('Tab');
  for(const [mode,caseId] of [['COMBINED','OPERATING'],['AUTHORED','HYD']]){
   const record=page.locator('[data-bundle-line-record]').filter({has:page.locator('[data-record-workspace="BUNDLE_'+mode+'"]')}).first();
-  await record.locator('[data-n3-section="engineering-record"] summary').click();
+  await record.locator('[data-n3-section="engineering-record"] > summary').click();
   const download=page.waitForEvent('download');await record.locator('[data-engineering-export="json"]').click();const saved=await download;const data=JSON.parse(await readFile(await saved.path(),'utf8'));
   assert.equal(data.workspace,'BUNDLE_'+mode);assert.ok(data.result.results.cases[caseId].frame.results.nodeResults);assert.ok(data.outputs.reactions.some(r=>r.caseId===caseId));
   await record.locator('[data-engineering-archive-delivery]').selectOption('download');const compact=page.waitForEvent('download');await record.locator('[data-engineering-compact]').click();const archive=await compact;const file=await archive.path();await record.locator('[data-engineering-compact-open]').setInputFiles({name:'record.pcalc',mimeType:'application/octet-stream',buffer:await readFile(file)});
-  await record.locator('[data-engineering-compact-status]').getByText(/Reopened/).waitFor();
+  await record.locator('[data-engineering-compact-status]').filter({hasText:/Reopened/}).waitFor();
   console.log('K2_BUNDLE_RECORD_UI PASS '+JSON.stringify({mode,caseId,rows:data.outputs.reactions.length}));
  }
  assert.deepEqual(errors,[]);
