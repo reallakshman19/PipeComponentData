@@ -34,3 +34,13 @@ export function removeLocalCasePatch(n3,rows,id){
  const cases=rows.filter(c=>c.id!==id),warnings=caseReferenceWarnings(cases.map(c=>c.id),[...(range.from&&range.to?[{id:'RANGE',...range}]:[]),...(n3.authoredRanges??[])],n3.frameSettings?.nozzleDefinitions??[]);
  return {cases,caseNodeOverrides:Object.fromEntries(Object.entries(n3.caseNodeOverrides??{}).filter(([k])=>k!==id)),projectMessage:warnings.length?'Case removed; review retained references: '+warnings.join(' '):refs.length?'Case removed; review retained range references: '+refs.join(', '):'Case removed.'};
 }
+
+// Common equipment definitions are schedule inputs, not per-case mechanical overrides.
+export function networkNozzleDefinitionsPatch(n3,text){
+ if(n3.rackPhysicalOwner||n3.sourceMode==='sectionLine'&&n3.rackInputMode==='linked')throw Error('Edit source-owned nozzles in Section Designer.');
+ const defs=JSON.parse(String(text??'').trim()||'[]');
+ if(!Array.isArray(defs)||defs.some(d=>!d||typeof d!=='object'||Array.isArray(d)||typeof d.id!=='string'||!d.id.trim())||new Set(defs.map(d=>d.id)).size!==defs.length)throw Error('Expected an array of uniquely identified equipment connections.');
+ const spec=n3.sourceMode==='editableRoute'?n3.projectCaseSpec:null;
+ const ids=(spec?.cases??n3.cases??[{id:'OPE'},{id:'SUS'}]).map(c=>c.id),warnings=caseReferenceWarnings(ids,spec?.ranges??n3.authoredRanges??[],defs);
+ return {frameSettings:{...n3.frameSettings,nozzleDefinitions:defs},...(spec?{projectCaseSpec:spec}:{}),projectMessage:['Equipment definitions applied; actual solver reports incomplete source or load data.',...warnings].join(' ')};
+}

@@ -383,3 +383,8 @@ test('R04-L source correction distinguishes missing code and vendor authority',(
  const issues=diagnoseDesign({codeCoverage:{requested:2,available:1},assessment:{id:'M',lineId:'L',caseId:'HOT'},nozzle:{complete:false,coverage:{expected:1},knownGoverning:{id:'N',lineId:'L',caseId:'HOT'}}});
  assert.deepEqual(issues.map(i=>[i.kind,i.sourceKind,i.id]),[['SOURCE_INCOMPLETE','CODE','M'],['SOURCE_INCOMPLETE','NOZZLE','N']]);
 });
+
+test('R04-K governing force and vendor ratio retain their separate actual sources',()=>{
+ const w=(id,f,ratio,source)=>({id,lineId:'L',combinationId:'BASE',status:'CALCULATED',allowableSource:source,wrenchComplete:true,vendor:{ratio,missing:[]},wrench:{forceN:[f,0,0],momentNmm:[0,0,0],pointMm:[0,0,0]}});
+ const s=nozzleStudyMetrics([w('A',100,.2,'Force source'),w('B',10,.9,'Vendor source')]),row={nozzleStudy:s};assert.equal(governingReference(row,'nozzleForce').source,'Force source');assert.equal(governingReference(row,'nozzle').source,'Vendor source');assert.equal(governingReference(row,'nozzleForce').id,'A');
+});
