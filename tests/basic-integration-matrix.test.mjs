@@ -130,7 +130,7 @@ test('K2 standalone engineering record keeps declared zero and nonzero pressure 
  }
 });
 
-import {appendCaseFamily} from '../src/engine/frame/caseFamilies.js';
+import {appendCaseFamily,appendNozzleCombination} from '../src/engine/frame/caseFamilies.js';
 import {patchBasicCaseSpec} from '../pipetools/js/bundle/basicCodeEditor.js';
 import {nozzleDecision,diagnoseDesign,designMetricChanges} from '../pipetools/js/common/designDiagnosis.js';
 import {prepareRackStudy,evaluateRackCandidate} from '../pipetools/js/bundle/rackDesignStudy.js';
@@ -163,5 +163,20 @@ test('R04-B nozzle objective consumes actual rack result, missing vendor authori
 test('R04-C comparison preserves unknown rather than implying improvement; incomplete vendor row not ranked',()=>{
  const d=nozzleDecision([{id:'A',status:'CALCULATED',allowableSource:'source',vendor:{ratio:1.2}},{id:'B',status:'PARTIAL',vendor:{ratio:.2}}]);
  assert.equal(d.complete,false);assert.equal(d.governing.ratio,1.2);
+ const partial=nozzleDecision([{id:'C',status:'FAILED',allowableSource:'source',vendor:{ratio:1.5,missing:['F_l']},warnings:['Missing vendor allowable components: F_l']}]);assert.equal(partial.complete,false);assert.equal(partial.governing,null);assert.equal(partial.knownGoverning.ratio,1.5);
  assert.deepEqual(designMetricChanges({metrics:{force:10,clearance:2,nozzle:null}},{metrics:{force:5,clearance:1,nozzle:.5}},['force','clearance','nozzle']).map(x=>x.direction),['IMPROVED','WORSENED','UNKNOWN']);
+});
+
+test('R04-A four signed wrench families preserve native single states and apply explicit terms',()=>{
+ const source=[{id:'N',nodeId:'N0'}],ids=['BASE','HOT','COLD'];
+ let defs=source;
+ for(const [family,id] of [['SINGLE','S'],['SUM','P'],['DIFFERENCE','D'],['WEIGHTED','W']])defs=appendNozzleCombination(defs,ids,{nozzleId:'N',family,id,from:'HOT',to:'COLD',factorA:'0.5',factorB:'-2'});
+ assert.equal(source[0].combinations,undefined);assert.equal(defs[0].combinations.length,7);
+ assert.deepEqual(defs[0].combinations.find(c=>c.id==='D').terms,[{caseId:'HOT',factor:1},{caseId:'COLD',factor:-1}]);
+ assert.deepEqual(defs[0].combinations.find(c=>c.id==='W').terms,[{caseId:'HOT',factor:.5},{caseId:'COLD',factor:-2}]);
+ assert.throws(()=>appendNozzleCombination(defs,ids,{nozzleId:'N',family:'WEIGHTED',id:'Q',from:'HOT',to:'COLD',factorA:'0.5'}));
+ const sd=rack(REFERENCE_METHOD);sd.globalSettings.rackCases=[{id:'HOT',category:'OPERATING'},{id:'COLD',category:'SUSTAINED'}];sd.globalSettings.rackNozzlesJson=JSON.stringify(defs);
+ const solved=solveSectionStructural3d(sd,{}),rows=solved.results.caseSet.derived.equipment,find=id=>rows.find(r=>r.combinationId===id);
+ const h=find('HOT').wrench.forceN,c=find('COLD').wrench.forceN;
+ for(let i=0;i<3;i++){near(find('S').wrench.forceN[i],h[i]);near(find('P').wrench.forceN[i],h[i]+c[i]);near(find('D').wrench.forceN[i],h[i]-c[i]);near(find('W').wrench.forceN[i],.5*h[i]-2*c[i]);}
 });

@@ -1,9 +1,10 @@
 // Derived from actual solved records. A partial vendor row is not a certified constraint.
 const finite=Number.isFinite;
-export function nozzleDecision(rows=[]){
- const usable=rows.filter(r=>finite(r.vendor?.ratio)&&r.vendor.ratio>=0&&r.coupling?.complete!==false&&['CALCULATED','FAILED'].includes(r.status)&&String(r.allowableSource??'').trim());
+export function nozzleDecision(rows=[],warnings=[]){
+ const known=rows.filter(r=>finite(r.vendor?.ratio)&&r.vendor.ratio>=0&&r.coupling?.complete!==false&&String(r.allowableSource??'').trim());
+ const usable=known.filter(r=>['CALCULATED','FAILED'].includes(r.status)&&!(r.vendor.missing??[]).length&&!(r.warnings??[]).length);
  const governing=usable.reduce((a,r)=>!a||r.vendor.ratio>a.ratio?{id:r.id,lineId:r.lineId??null,caseId:r.combinationId,ratio:r.vendor.ratio,status:r.status,source:r.allowableSource}:a,null);
- return {governing,coverage:{expected:rows.length,available:usable.length},complete:rows.length>0&&usable.length===rows.length};
+ return {governing,knownGoverning:known.reduce((a,r)=>!a||r.vendor.ratio>a.ratio?{id:r.id,lineId:r.lineId??null,caseId:r.combinationId,ratio:r.vendor.ratio,status:r.status}:a,null),coverage:{expected:rows.length,available:usable.length},complete:rows.length>0&&usable.length===rows.length&&!warnings.length,warnings};
 }
 export function diagnoseDesign(d={}){
  const out=[],add=(kind,row,message,action)=>out.push({kind,id:row?.id??row?.a??null,lineId:row?.lineId??null,caseId:row?.caseId??null,message,action});
@@ -13,7 +14,7 @@ export function diagnoseDesign(d={}){
  if(d.clearance&&(d.clearance.minimumClearanceMm<0||d.clearance.minimumClearanceMm<d.clearance.requestedClearanceMm))add('CLEARANCE_SHORTFALL',d.clearance,'Known-model governing clearance is below the requested margin.','Compare existing transverse/bay/loop alternatives using actual displaced clearance.');
  if(d.movement)add('SHARED_MOVEMENT',d.movement,'Governing modeled shared translation.','Compare source-backed stiffness and geometry; check neighboring support and nozzle effects.');
  if(d.nozzle?.governing?.ratio>1)add('NOZZLE_EXCEEDS',d.nozzle.governing,'Recorded vendor interaction exceeds one.','Rank actual rack alternatives by nozzle interaction and review signed wrench, case and vendor allowable.');
- if(d.nozzle?.coverage?.expected&&!d.nozzle.complete)add('SOURCE_INCOMPLETE',d.nozzle.governing,'Nozzle assessment coverage incomplete.','Complete the vendor allowable, orientation, interaction rule and actual coupling inputs.');
+ if((d.nozzle?.coverage?.expected||d.nozzle?.warnings?.length)&&!d.nozzle.complete)add('SOURCE_INCOMPLETE',d.nozzle.governing,'Nozzle assessment coverage incomplete.','Complete the vendor allowable, orientation, interaction rule and actual coupling inputs.');
  return out;
 }
 export function designMetricChanges(baseline,selected,axes){

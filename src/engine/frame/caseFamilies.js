@@ -27,3 +27,20 @@ export function appendCaseFamily(existing=[],values={}){
  const ids=new Set(existing.map(c=>c.id));if(additions.some(c=>ids.has(c.id)||c.id==='BASE'))throw Error('Case ID already exists or is reserved; existing cases retained.');
  return [...existing,...additions];
 }
+
+
+// These are arithmetic wrench combinations, not new physical equilibria or code stress categories.
+export const combinationFamilies=['SINGLE','SUM','DIFFERENCE','WEIGHTED'];
+export function appendNozzleCombination(definitions=[],caseIds=[],values={}){
+ if(!Array.isArray(definitions))throw Error('Existing nozzle definitions must be an array.');
+ const target=String(values.nozzleId??'').trim(),id=String(values.id??'').trim(),family=values.family;
+ const matches=definitions.filter(d=>d?.id===target);
+ if(matches.length!==1||!id||!combinationFamilies.includes(family))throw Error('Select one exact nozzle, a unique combination ID and combination family.');
+ const a=String(values.from??'').trim(),b=String(values.to??'').trim(),ids=[...new Set(caseIds)];
+ if(!ids.includes(a)||family!=='SINGLE'&&(!ids.includes(b)||a===b))throw Error('Select actual existing case IDs; two-case combinations need distinct endpoints.');
+ const terms=family==='SINGLE'?[{caseId:a,factor:1}]:[{caseId:a,factor:family==='WEIGHTED'?numeric(values.factorA,'Factor A',{required:true}):1},{caseId:b,factor:family==='WEIGHTED'?numeric(values.factorB,'Factor B',{required:true}):family==='DIFFERENCE'?-1:1}];
+ if(terms.every(t=>t.factor===0))throw Error('At least one arithmetic factor must be nonzero.');
+ const old=matches[0],prior=old.combinations??ids.map(caseId=>({id:caseId,terms:[{caseId,factor:1}]}));
+ if(!Array.isArray(prior)||prior.some(c=>c?.id===id))throw Error('Combination ID already exists or the existing list is invalid.');
+ return definitions.map(d=>d!==old?d:{...d,combinations:[...prior,{id,terms}]});
+}
