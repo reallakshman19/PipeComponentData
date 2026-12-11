@@ -345,3 +345,27 @@ test('R04-I guided explicit corrective study actually recalculates and applies o
  const b=designFixture(),before=JSON.stringify(b),draft=guidedStudyDraft('loop',{maxDepth:'25',objective:'length'},{kind:'STRESS_EXCEEDS'},{field:'depths',alternatives:'15,20'});
  const plan=prepareLoopDesign(b,draft),result=solveLoopDesignStudy(b,plan);assert.equal(result.rows.length,2);const selected=result.rows.find(r=>r.patch.h===20);assert.ok(selected);const applied=applyLoopDesign(b,selected);assert.equal(applied.state.loop.h,20);assert.equal(JSON.stringify(b),before);
 });
+
+import {nozzleStudyMetrics,reconcileNozzleComparison} from '../pipetools/js/common/designDiagnosis.js';
+test('R04-H three schematic network sizes, five independent nozzle-focused variables, actual candidate parity',()=>{
+ for(const count of [2,5,10]){
+  const p=d17Schematic(count),built=buildRackProjectGeometry(p,{}),g=built.geometries.H0,n=g.nodes.find(x=>x.meta?.rackEnd)||g.nodes[0],datum=[n.x,n.y,n.z],x=built.layout.layout.find(v=>v.id==='H0').x_mm;
+  p.globalSettings.rackNozzlesJson=JSON.stringify([{id:'END',lineId:'H0',nodeId:n.id,pointMm:datum,orientation:{radial:[1,0,0],longitudinal:[0,0,1]},allowables:{F_r:1e6,F_l:1e6,F_c:1e6,M_r:1e9,M_l:1e9,M_c:1e9},allowableSource:'Explicit analytical fixture values, not vendor certification',interactionMethod:'max'}]);
+  const before=JSON.stringify(p),common={objective:'nozzleForce',nozzleLine:'H0',nozzleId:'END',nozzleCase:'BASE'},variants=[{individual:{H0:{H_ft:'11'}}},{individual:{H0:{W_ft:'10'}}},{individual:{H0:{guideLeftFt:'6'}}},{individual:{H0:{guideRightFt:'7'}}},{spacingProfiles:'P,H0,'+(x-25),transverseBounds:'H0,'+(x-50)+','+(x+50)}];
+  let compared=0;
+  for(const [i,v] of variants.entries()){
+   const plan=prepareRackStudy(p,{...common,...v}),study=solveRackStudy(p,{},plan),candidate=i===4?study.rows.find(r=>r.patch.spacingProfile==='P'):study.rows[0];
+   assert.ok(candidate);const actual=solveRackProjectKernel(rackCandidate(p,candidate.patch),{}),records=actual.results.caseSet?.derived,projection=nozzleStudyMetrics(records?.equipment??[],records?.equipmentWarnings??[],plan.nozzleTarget);
+   assert.deepEqual(candidate.nozzleStudy?.force,projection.force);assert.deepEqual(candidate.nozzleStudy?.moment,projection.moment);
+   if(Number.isFinite(candidate.metrics.nozzleForce)){near(candidate.metrics.nozzleForce,projection.metrics.nozzleForce);compared++;}
+   else assert.ok(candidate.unknown.length||candidate.violations.length);
+   console.log('R04_H_NATIVE '+JSON.stringify({lines:count,variable:i,baseline:study.baseline.metrics.nozzleForce,candidate:candidate.metrics.nozzleForce,status:candidate.status,identity:candidate.nozzleStudy?.comparisonBasis??'UNCHANGED'}));
+  }
+  assert.ok(compared>0,'At least one comparable actual nozzle variant per network');assert.equal(JSON.stringify(p),before);
+ }
+});
+test('R04-H changed nozzle datum or case population cannot masquerade as improvement',()=>{
+ const row={status:'WITHIN_SCREEN',metrics:{force:12,nozzle:0.5,nozzleForce:10,nozzleMoment:20},nozzleStudy:{identities:['B'],force:{value:10}}};
+ const r=reconcileNozzleComparison({nozzleStudy:{identities:['A']}},row);assert.equal(r.status,'UNASSESSED');assert.equal(r.metrics.nozzleForce,null);assert.equal(r.metrics.force,12);assert.equal(r.nozzleStudy.force.value,10);
+ assert.equal(reconcileNozzleComparison({nozzleStudy:{identities:['B']}},row),row);
+});

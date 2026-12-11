@@ -15,8 +15,8 @@ export function guidedStudyDraft(scope,draft,issue,values,lines=[]){
  if(needsLine){
   const id=String(values.lineId??''),line=lines.find(l=>l.id===id&&!l.physicalRoute);
   if(!line)throw Error('Select the exact editable schematic line; use physical profiles for actual routes.');
-  if(field==='guideLeftFt'||field==='guideRightFt')next.individual={...draft.individual,[id]:{...draft.individual?.[id],[field]:raw}};
-  else next.lineIds=[...new Set([...(draft.lineIds??[]),id])],next[field]=raw;
+  const key=field==='heights'?'H_ft':field==='widths'?'W_ft':field;
+  next.individual={...draft.individual,[id]:{...draft.individual?.[id],[key]:raw}};
  }else next[field]=raw;
  if(scope==='rack'&&issue.kind==='NOZZLE_EXCEEDS'){
   next.nozzleLine=issue.lineId??'';next.nozzleId=issue.id??'';next.nozzleCase=issue.caseId??'';

@@ -48,5 +48,15 @@ export function nozzleStudyMetrics(rows=[],warnings=[],target={}){
  const wrenches=selected.filter(r=>r.coupling?.complete!==false&&(r.wrenchComplete??(['CALCULATED','FAILED'].includes(r.status)&&!(r.warnings??[]).length))&&mag(r.wrench?.forceN)!==null&&mag(r.wrench?.momentNmm)!==null);
  const peak=key=>wrenches.reduce((a,r)=>{const value=mag(r.wrench[key]);return !a||value>a.value?{id:r.id,lineId:r.lineId,caseId:r.combinationId,value,forceN:r.wrench.forceN,momentNmm:r.wrench.momentNmm,pointMm:r.wrench.pointMm}:a;},null);
  const force=peak('forceN'),moment=peak('momentNmm'),complete=selected.length>0&&wrenches.length===selected.length&&!warnings.length;
- return {target,requested,authority,complete,force,moment,metrics:{nozzle:authority.complete?authority.governing.ratio:null,nozzleForce:complete?force.value:null,nozzleMoment:complete?moment.value:null},coverage:{expected:selected.length,available:wrenches.length}};
+ const identities=selected.map(r=>JSON.stringify([r.lineId??null,r.id,r.combinationId,r.loadSource??null,r.nodeId??null,r.memberId??null,r.end??null,r.terms??[],r.allowableSource??null,r.auxiliarySource??null,r.wrench?.pointMm??null])).sort();
+ return {target,requested,authority,complete,force,moment,identities,metrics:{nozzle:authority.complete?authority.governing.ratio:null,nozzleForce:complete?force.value:null,nozzleMoment:complete?moment.value:null},coverage:{expected:selected.length,available:wrenches.length}};
+}
+
+// Do not rank a different population, connection, arithmetic or datum against the baseline.
+export function reconcileNozzleComparison(baseline,row){
+ if(!baseline?.nozzleStudy?.identities?.length)return row;
+ const a=baseline.nozzleStudy.identities,b=row.nozzleStudy?.identities??[];
+ if(a.length===b.length&&a.every((v,i)=>v===b[i]))return row;
+ const reason='Nozzle comparison identity, terms, source or datum changed; inspect actual signed rows before comparing.';
+ return {...row,metrics:{...row.metrics,nozzle:null,nozzleForce:null,nozzleMoment:null},nozzleStudy:{...row.nozzleStudy,comparisonBasis:'CHANGED',comparisonWarning:reason},unknown:[...new Set([...(row.unknown??[]),reason])],status:row.status==='WITHIN_SCREEN'?'UNASSESSED':row.status};
 }
