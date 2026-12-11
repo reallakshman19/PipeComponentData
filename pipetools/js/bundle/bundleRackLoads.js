@@ -24,5 +24,5 @@ export function bundleClearance(pipes,gapMm){
 }
 export function signedThermalLoads(id,frame,startFt,endFt){
  const dir=Math.sign(endFt-startFt),nodes=new Map((frame.route?.nodes??[]).map(n=>[n.id,n]));
- return [...(frame.anchorReactions??[]),...(frame.guideReactions??[])].map(n=>{const p=nodes.get(n.nodeId)?.pos,r=n.reaction,valid=Array.isArray(r)&&r.length===6&&r.every(finite);return {lineId:id,nodeId:n.nodeId,stationMm:p?(startFt+dir*p[0])*MM:null,offsetMm:p?p[1]*MM:null,forceN:valid?[-dir*r[0],-r[1],-dir*r[2]]:null,momentNmm:valid?[-dir*r[3],-r[4],-dir*r[5]]:null};});
+ return [...(frame.anchorReactions??[]),...(frame.guideReactions??[])].map(n=>{const p=nodes.get(n.nodeId)?.pos,r=n.reaction,valid=Array.isArray(r)&&r.length===6&&r.every(finite);return {lineId:id,nodeId:n.nodeId,stationMm:p?(startFt+dir*p[0])*MM:null,offsetMm:p?dir*p[1]*MM:null,forceN:valid?[-dir*r[0],-dir*r[1],-r[2]]:null,momentNmm:valid?[-dir*r[3],-dir*r[4],-r[5]]:null};});
 }

@@ -55,7 +55,7 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
       [rightSup, baseX, 'SUPPORT', `S-${Math.round(rightSup)}`],
       [startMm + spanMm, baseX, 'ANCHOR', `A-${Math.round(startMm + spanMm)}`],
     ];
-  const warnings=[];
+  const warnings=[],advisories=[];
   const stations=bay.supportStationsFt??g.supportStationsFt;
   if(Array.isArray(stations)){
     rawPts=rawPts.filter(p=>p[2]!=='SUPPORT');
@@ -125,7 +125,7 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
     },
   }));
 
-  const ends=['start','end'];for(const [i,end] of ends.entries()){const spec=rackEndPreset(line,bay,g,end);if(!spec.explicit)warnings.push((spec.invalid?'Unrecognized ':'Unspecified ')+end+' support preset; legacy anchor is a screening assumption, not a confirmed physical restraint. Set the rack end restraint explicitly.');const n=i===0?0:nodes.length-1;nodes[n]=applyRackEnd(nodes[n],spec,tier);}
+  const ends=['start','end'];for(const [i,end] of ends.entries()){const spec=rackEndPreset(line,bay,g,end);if(spec.invalid)warnings.push('Unrecognized '+end+' support preset; legacy anchor retained.');if(!spec.explicit)advisories.push('Unspecified or invalid '+end+' support preset: legacy anchor is a screening assumption, not a confirmed physical restraint. Set the rack end restraint explicitly.');const n=i===0?0:nodes.length-1;nodes[n]=applyRackEnd(nodes[n],spec,tier);}
   const contact=line.supportContact??g.supportContact;
   if(contact?.enabled===true)for(const n of nodes)if(n.restraint==='SUPPORT'){
     n.meta.sketcherSupport.restraint={};
@@ -145,5 +145,5 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
     });
   }
 
-  return { unit: 'mm', nodes, segments, baySpanMm: spanMm, startMm, endMm: startMm + spanMm,warnings };
+  return { unit: 'mm', nodes, segments, baySpanMm: spanMm, startMm, endMm: startMm + spanMm,warnings,advisories };
 }

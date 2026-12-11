@@ -64,7 +64,7 @@ export function buildRackProjectGeometry(project = {}, assets = {}) {
         globalSettings: g, assets,
       });
       if (!geom){warnings.push(item.id+' / '+bay.id+': pipe section unavailable; bay geometry not generated.');continue;}
-      warnings.push(...(geom.warnings??[]).map(w=>item.id+' / '+bay.id+': '+w));
+      warnings.push(...[...(geom.warnings??[]),...(geom.advisories??[])].map(w=>item.id+' / '+bay.id+': '+w));
       bayLines.push({ id: item.id, bayId: bay.id, tier: pos.tier, centerFraction, widthMm: wMm, heightMm: hMm, baselineMm: pos.x_mm, elevationMm: pos.y_mm, requiredLengthFt: item.dimensions.L_req_ft });
       const target = geometries[item.id] ??= { unit: 'mm', nodes: [], segments: [],warnings:[] };target.warnings.push(...(geom.warnings??[]));
       const existingEnd = target.nodes.at(-1);

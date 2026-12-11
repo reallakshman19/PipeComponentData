@@ -329,3 +329,5 @@ test('D37 G1 unchanged flat ownership retains exact signed scalars, holes, proto
  const x={q:4},y=own.share({a:x,b:x});assert.equal(y.a,y.b);assert.notEqual(y.a,x);
  const bare=Object.assign(Object.create(null),{x:-2});assert.equal(Object.getPrototypeOf(own.share(bare)),null);
 });
+
+test('K1 missing schematic restraint is advisory rather than numerical solver failure',()=>{const p=d17Schematic(2),r=solveRackProjectKernel(p,{});assert.ok(r.warnings.some(w=>w.includes('screening assumption')));assert.ok(Object.values(r.results.geometries).every(g=>!g.warnings.some(w=>w.includes('screening assumption'))));assert.ok(Object.values(r.results.geometries).some(g=>g.nodes.some(n=>n.meta?.rackEnd?.explicit===false)));});

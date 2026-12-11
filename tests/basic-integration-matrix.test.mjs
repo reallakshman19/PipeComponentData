@@ -54,3 +54,29 @@ test('K1 schedule identity is unit invariant and unknown explicit sections retai
  assert.ok(before.valid&&si.valid);near(before.frame.results.nodeResults.N0.reaction[0],si.frame.results.nodeResults.N0.reaction[0]);
  const r=bundlePipeSection({nps:4,sch:null,sectionRef:{nps:4,schedule:null,odMm:D,wallMm:t,id:null}},[]);near(r.odMm,D);near(r.wallMm,t);
 });
+
+test('K1 mechanical-only route solves known force with missing expansion and preserves actual displacement',()=>{
+ for(const method of [PHYSICAL_METHOD,REFERENCE_METHOD]){
+  const b=bundle(method);b.simpHeader={...b.simpHeader,thermalMode:'MECHANICAL_ONLY',endRestraint:'FREE',endForceXN:10000,materialProps:{E_psi:psi,expansionInPer100ft:null,warnings:[]}};
+  const r=solveSimplified(b);assert.ok(r.valid,r.error);assert.equal(r.frameSettings.thermalEnabled,false);
+  near(r.frame.results.nodeResults.N0.reaction[0],-10000);near(r.frame.results.nodeResults.N1.displacement[0],10000*L/(E*Math.PI*t*(D-t)));
+  assert.equal(r.caseId,'STATIC');
+ }
+});
+test('K1 concurrent actual operating and sustained cases recover signed mechanical and thermal equilibrium',()=>{
+ for(const method of [PHYSICAL_METHOD,REFERENCE_METHOD]){
+  const b=bundle(method);b.rackRows[0]={...b.rackRows[0],loadCaseMode:'COMBINED',pressureMPa:0,pressureAxialBasis:'MEMBRANE_ONLY',insul:0,sg:0};
+  const row=solveRack(b).rows[0],c=row.combined;assert.ok(c?.result,c?.warnings?.join('; '));
+  const op=c.result.results.cases.OPERATING.frame,sus=c.result.results.cases.SUSTAINED.frame;
+  const root=c.geometry.nodes[0].id;
+  near(op.results.nodeResults[root].reaction[0],F);near(sus.results.nodeResults[root].reaction[0],0);
+  for(const frame of [op,sus]){const z=Object.values(frame.results.nodeResults).reduce((sum,n)=>sum+(n.reaction?.[2]??0),0);near(z,16*L/1000*9.80665);}
+  assert.equal(c.result.results.cases.SUSTAINED.effectiveSettings.thermalEnabled,false);
+ }
+});
+import {signedThermalLoads} from '../pipetools/js/bundle/bundleRackLoads.js';
+test('K2 reversed rack axis transforms force and moment as a proper rotation',()=>{
+ const frame={route:{nodes:[{id:'A',pos:[1,2,3]}]},anchorReactions:[{nodeId:'A',reaction:[1,2,3,4,5,6]}]};
+ const r=signedThermalLoads('P',frame,10,0)[0];
+ assert.deepEqual(r.forceN,[1,2,-3]);assert.deepEqual(r.momentNmm,[4,5,-6]);near(r.offsetMm,-609.6);
+});

@@ -81,9 +81,27 @@ export function assessBasicRoute({text,geometry,frameSettings,datumIds=[]}){
 export function assessLoopCode({text,basis,dryKgM,startFt=0,endFt,fluidDensityKgM3,insulationMm,insulationDensityKgM3,bundle=false}={}){
  if(typeof text!=='string'||!text.trim())return null;
  if(!basis?.geometry||!basis.frameSettings)return unassessed('Physical route and material solution unavailable; legacy or incomplete loop screen retained.');
+ const {geometry,frameSettings}=loopCaseBasis({basis,dryKgM,startFt,endFt,fluidDensityKgM3,insulationMm,insulationDensityKgM3,bundle});
+ return assessBasicRoute({text,geometry,frameSettings,datumIds:basis.datumIds});
+}
+
+// Same developed route and mass authority as optional code assessment; rotation is proper about Z.
+function loopCaseBasis({basis,dryKgM,startFt=0,endFt,fluidDensityKgM3,insulationMm,insulationDensityKgM3,bundle}){
  const dir=endFt==null?1:Math.sign(endFt-startFt),origin=startFt*304.8;
  const position=v=>[origin+dir*v[0],dir*v[1],v[2]],vector=v=>[dir*v[0],dir*v[1],v[2]];
  const geometry={...basis.geometry,nodes:basis.geometry.nodes.map(n=>{const [x,y,z]=position([n.x,n.y,n.z]);return {...n,x,y,z};}),segments:basis.geometry.segments.map(s=>({...s,meta:{...s.meta,...(Number.isFinite(dryKgM)?{massKgPerM:dryKgM}:{}),...(s.meta?.arc?{arc:{...s.meta.arc,centerMm:position(s.meta.arc.centerMm),normal:vector(s.meta.arc.normal)}}:{})}}))};
  const frameSettings={...basis.frameSettings,...(bundle?{accelerationMmS2:[0,0,-9806.65],fluidDensityKgM3,insulationMm,insulationDensityKgM3}:{} )};
- return assessBasicRoute({text,geometry,frameSettings,datumIds:basis.datumIds});
+ return {geometry,frameSettings};
+}
+// Actual concurrent signed equilibrium, separate from empirical bent loads and nominal allowables.
+export function bundleOperatingCases({basis,dryKgM,startFt,endFt,fluidDensityKgM3,insulationMm,insulationDensityKgM3,pressureMPa,pressureAxialBasis}={}){
+ if(!basis?.geometry||!basis.frameSettings||basis.datumIds?.length)return unassessed('Combined mechanical load case requires a physical route and restraints; separate existing screens retained.');
+ if(pressureMPa!=null&&(!Number.isFinite(pressureMPa)||pressureMPa<0))return unassessed('Invalid internal pressure; separate existing screens retained.');
+ try{
+  const {geometry,frameSettings}=loopCaseBasis({basis,dryKgM,startFt,endFt,fluidDensityKgM3,insulationMm,insulationDensityKgM3,bundle:true});
+  const baseSettings={...frameSettings,...(pressureMPa==null?{}:{pressure:{internalMPa:pressureMPa,externalMPa:0,axialBasis:pressureAxialBasis??'UNSPECIFIED'}})};
+  const cases=[{id:'OPERATING',category:'OPERATING',settings:{thermalEnabled:true}},{id:'SUSTAINED',category:'SUSTAINED',settings:{thermalEnabled:false}}];
+  const result=solveCommonCases({geometry,baseSettings,cases});
+  return {status:result.status,geometry,baseSettings,cases,result,warnings:[...(result.warnings??[]),...(pressureMPa==null?['Internal pressure not supplied; concurrent gravity/thermal results omit pressure, not a confirmed zero-pressure case.']:[]),'Operating-temperature stiffness retained for sustained screen. No separate hydrotest temperature or pressure inferred. Nominal linear static, not code utilization.']};
+ }catch(e){return unassessed('Combined load case: '+e.message);}
 }
