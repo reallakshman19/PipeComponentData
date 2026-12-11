@@ -50,7 +50,7 @@ export function rackGuidanceRows(row){
   if(c.source!=='ENTERED_LIMIT'||c.state!=='EXCEEDS'||!definitions[c.key])continue;
   const [kind,source]=definitions[c.key];if(!source)continue;
   const message='Entered '+c.key+' limit exceeded: '+c.value+' vs '+c.limit+'.';
-  const existing=out.find(x=>x.kind===kind&&x.id===(source.id??source.a??source.groupId??null)&&x.caseId===(source.caseId??null));
+  const existing=out.find(x=>x.kind===kind&&x.id===(source.id??source.a??source.groupId??null)&&x.lineId===(source.lineId??source.a??null)&&x.caseId===(source.caseId??null)&&(!x.objective||x.objective===c.key));
   const issue={kind,id:source.id??source.a??source.groupId??null,lineId:source.lineId??source.a??null,caseId:source.caseId??null,message,action:message+' Compare explicit geometry or stiffness alternatives and review all other constraints.',objective:c.key};
   if(existing&&!existing.objective)Object.assign(existing,issue);else out.push(issue);
  }
@@ -70,7 +70,7 @@ export function coverageRepairTarget(reason){
 export function assessmentGuidance(issue){
  const identity={sourceKind:issue.sourceKind,id:issue.id,lineId:issue.lineId,caseId:issue.caseId},reason=issue.reasons.join('; '),out=[];
  const exceeded=issue.status==='FAILED'&&[issue.nominalRatio,issue.codeRatio].some(r=>Number.isFinite(r)&&r>1);
- if(exceeded){const message='Recorded '+(issue.codeRatio>1?'code equation':'nominal screen')+' utilization exceeds one; '+reason;out.push({kind:'STRESS_EXCEEDS',...identity,objective:issue.codeRatio>1?'codeUtilization':'nominalUtilization',message,action:message+' Compare actual physical or schematic alternatives; retain the same assessment basis.'});}
+ if(exceeded)for(const [objective,label,ratio] of [['codeUtilization','code equation',issue.codeRatio],['nominalUtilization','nominal screen',issue.nominalRatio]])if(Number.isFinite(ratio)&&ratio>1){const message='Recorded '+label+' utilization exceeds one; '+reason;out.push({kind:'STRESS_EXCEEDS',...identity,objective,message,action:message+' Compare actual physical or schematic alternatives; retain the same assessment basis.'});}
  if(!exceeded||issue.pressureFailed||issue.reasons.some(w=>!/^(Recorded member assessment FAILED\.?$)/.test(w)))out.push({kind:'SOURCE_INCOMPLETE',...identity,message:reason,action:reason+' Locate exact source, review applicable assessment basis and recalculate.'});
  return out;
 }

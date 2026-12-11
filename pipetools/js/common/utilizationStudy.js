@@ -7,12 +7,12 @@ export function utilizationStudy(calculations={}){
   const category=c.category??m.category??(kind==='RANGE'?'DISPLACEMENT_RANGE':null);
   for(const [key,r] of [['nominalUtilization',m],['codeUtilization',m.codeStress]]){
    if(!r||key==='nominalUtilization'&&r.allowableMPa==null&&r.ratio==null&&!r.allowableSource)continue;
-   const source=r.allowableSource??r.source??null,basis=r.equation??r.basis??null,allowableMPa=r.allowableMPa??null;
-   const identity=JSON.stringify([lineId,kind,caseId,c.from??null,c.to??null,id,category,basis,source,allowableMPa,r.allowableBasis??null,r.sectionBasis??null,r.factors??null,r.allowableTemperatureF??null,r.stressMeasure??null]);
-   groups[key].push({lineId,id,caseId,kind,category,source,basis,allowableMPa,ratio:finite(r.ratio)?r.ratio:null,status:r.status??null,identity,usable:finite(r.ratio)&&r.ratio>=0&&finite(allowableMPa)&&allowableMPa>0&&!!source&&!!basis&&['CALCULATED','FAILED'].includes(r.status)&&!(r.warnings??[]).length});
+   const source=r.allowableSource??r.source??null,basis=r.equation??r.basis??null,allowableMPa=r.allowableMPa??null,status=key==='nominalUtilization'?r.nominalStatus??r.status:r.status,warnings=key==='nominalUtilization'?r.nominalWarnings??r.warnings??[]:r.warnings??[];
+   const identity=JSON.stringify([lineId,kind,caseId,c.from??null,c.to??null,id,category,basis,source,allowableMPa,r.allowableBasis??null,r.sectionBasis??null,r.factors??null,r.allowableTemperatureF??null,r.stressMeasure??null,r.nominalPressureBasis??r.pressureBasis??null]);
+   groups[key].push({lineId,id,caseId,kind,category,source,basis,allowableMPa,ratio:finite(r.ratio)?r.ratio:null,status:status??null,identity,usable:finite(r.ratio)&&r.ratio>=0&&finite(allowableMPa)&&allowableMPa>0&&!!source&&!!basis&&['CALCULATED','FAILED'].includes(status)&&!warnings.length});
   }
  }
- return Object.fromEntries(utilizationKeys.map(key=>{const rows=groups[key],usable=rows.filter(x=>x.usable),governing=usable.reduce((a,x)=>!a||x.ratio>a.ratio?x:a,null),identities=rows.map(x=>x.identity).sort();return [key,{governing,identities,expected:rows.length,available:usable.length,complete:rows.length>0&&rows.length===usable.length,metric:rows.length>0&&rows.length===usable.length?governing.ratio:null}];}));
+ return Object.fromEntries(utilizationKeys.map(key=>{const rows=groups[key],usable=rows.filter(x=>x.usable),governing=usable.reduce((a,x)=>!a||x.ratio>a.ratio?x:a,null),knownGoverning=rows.filter(x=>finite(x.ratio)).reduce((a,x)=>!a||x.ratio>a.ratio?x:a,null),identities=rows.map(x=>x.identity).sort();return [key,{governing,knownGoverning,identities,expected:rows.length,available:usable.length,complete:rows.length>0&&rows.length===usable.length,metric:rows.length>0&&rows.length===usable.length?governing.ratio:null}];}));
 }
 export function reconcileUtilizationComparison(baseline,row,keys){
  if(row.status==='INVALID')return row;

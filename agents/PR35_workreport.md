@@ -8,9 +8,9 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | R04-M/N/O eleventh grouped production from 695fee354385184f2158461e3057a797c0251565; exact head bound by Git |
+| Current HEAD | R04-M/N/O twelfth grouped production from ae6bae143cfc2bd03dca0fa9b25ee45ccd845eaa; exact head bound by Git |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | R04-M/N/O eleventh grouped production continuation; native execution pending |
+| Current stage | R04-M/N/O twelfth grouped production continuation; native/Chromium execution pending |
 | Last completed stage | 6e45ceeb: 937/937 foundation, 34/34 analytical, 24/24 paths, 382/382 Span, 5/5 static Chromium, 6/6 coupled worker and 2/2 Bundle records |
 | Engineering status | Declared linear-static solver scope and existing tab integration complete; no full ASME compliance claim |
 | Validation status | Exact production 6e45ceeb native/browser evidence reconciled; scale 16/18 complete, 2 running, 2 industrial archive jobs running at observation; fresh IR not received |
@@ -535,3 +535,6 @@ Predecessor b920d4ea actual foundation1090/1090, Span382/382, static5/5, all 30 
 Previous 695fee35 actual native1105/1105, tenth15/15, static5/5; six paired physical/reference rack alternatives (12 evaluations) all WITHIN_SCREEN explicit nominal analytical allowance. Peak stresses 2/5/10 K1→K2 3.849015629→3.292972412, 5.014869147→4.091127326, 5.927387270→5.019335641 MPa. Mechanical parity and numerical nominal parity on these straight analytical configurations, not universal code equation parity. Raw job149797427817. N physical stress-measure provenance and actual bending/torsion/pressure independent hand contrasts authored. M exact captured range allowable edit/clear, independent of same-named case. O separate source-compatible nominal and code utilization objectives, source population comparison with exact member/case/range/allowance/equation; underlying ratios retained on changed basis, no nominal substitution. Existing solver/worker/UI/exports. 15 native tests authored, current native pending; tenth browser pending at initial check. Stage1 frozen, SELF_REVIEW, no merge.
 
 Eleventh analytical witness clarification: explicit closed-end extension instead of membrane-only pressure (which intentionally retains incomplete extension coverage), and actual native foreground signed range re-solve following portable reopen. No production pressure warning suppressed. 15/15 isolated checks, 5 narrower than native tests. Hand targets torsion 5.130132205 MPa, bending29.618832096 MPa, pressure18.232113764 MPa. Native execution pending.
+
+## R04 twelfth grouped continuation
+Eleventh ae6bae14 native and Chromium running at initial observation; no pass inferred. Prior tenth 1105/1105 and 12 paired rack solver evaluations pass; captured allowable browser lifecycle at1440/412 pass. N shared explicit endpoint pressure identity and ownership; pressure change/external unsupported range keeps actual signed mechanical result and partial assessment; preserve nominalStatus separately from code status. M native exact endpoint editing in captured ranges, stale endpoint visible, allowance preserved; actual reverse export/reopen/clear browser journey authored. O independent nominal utilization status, pressure/source comparison identity, known governing ratio retained for incomplete comparisons, separate corrective objectives for both failed nominal and code; native actual optimization apply/undo test authored. 15 authored native falsifiers; current runtime pending. Stage1 frozen, contributor SELF_REVIEW, no merge.

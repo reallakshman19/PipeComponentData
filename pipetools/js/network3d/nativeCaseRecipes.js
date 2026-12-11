@@ -64,3 +64,12 @@ export function capturedCaseAllowancePatch(n3,id,value,kind='CASE'){
  const values=spec[key].map(c=>{if(c.id!==id)return c;const next={...c};if(blank)delete next.allowableMPa;else next.allowableMPa=number;return next;});
  return {projectCaseSpec:{...spec,[key]:values},projectCaseDraft:undefined,projectMessage:(kind==='RANGE'?'Range ':'Case ')+id+' nominal allowance '+(blank?'cleared':'updated')+'; physical settings and other cases retained.'};
 }
+
+export function capturedRangeEndpointsPatch(n3,id,from,to){
+ if(n3.sourceMode!=='editableRoute'||!n3.projectCaseSpec||n3.rackPhysicalOwner)throw Error('Edit the actual source owner or open an independent captured project.');
+ const spec=n3.projectCaseSpec;
+ if((spec.ranges??[]).filter(r=>r.id===id).length!==1)throw Error('Select one exact captured range.');
+ if(from===to||![from,to].every(x=>spec.cases.filter(c=>c.id===x).length===1))throw Error('Choose two distinct existing case endpoints.');
+ const ranges=spec.ranges.map(r=>r.id===id?{...r,from,to}:r);
+ return {projectCaseSpec:{...spec,ranges},projectCaseDraft:undefined,projectMessage:'Range '+id+' endpoints updated; existing allowable and other definitions retained.'};
+}
