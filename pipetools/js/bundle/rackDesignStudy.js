@@ -10,9 +10,10 @@ import {adaptiveSteps,chooseAdaptiveSeed,adaptiveRackPatch} from './rackAdaptive
 import {spacingBounds,applySpacingPositions,spacingViolations,spacingPatch} from './rackSpacingDesign.js';
 import {parseCoordinatedProfiles,coordinatedRackPatch} from './rackCoordinatedProfiles.js';
 import {parseBayDimensions,applyBayDimensions,bayDimensionViolations} from './rackBayDimensions.js';
+import {nozzleStudyMetrics} from '../common/designDiagnosis.js';
 import {rackDecision} from '../common/designDecision.js';
 const finite=Number.isFinite;
-export const rackObjectives={force:'Minimize mapped support force',stress:'Minimize nominal member stress',clearance:'Maximize sampled clearance',movement:'Minimize shared translation',width:'Minimize schematic envelope',nozzle:'Minimize sourced nozzle interaction'};
+export const rackObjectives={force:'Minimize mapped support force',stress:'Minimize nominal member stress',clearance:'Maximize sampled clearance',movement:'Minimize shared translation',width:'Minimize schematic envelope',nozzle:'Minimize sourced nozzle interaction',nozzleForce:'Minimize simultaneous nozzle force',nozzleMoment:'Minimize simultaneous nozzle moment'};
 const values=(raw,label,positive=false)=>{const s=String(raw??'').trim();return s?[...new Set(s.split(/[,;\s]+/).filter(Boolean).map(x=>{if(x.toLowerCase()==='keep')return null;const v=Number(x);if(!finite(v)||v<0||positive&&v===0)throw Error(label+': invalid '+x);return v;}))]:[null];};
 const limit=(raw,label)=>{if(raw==null||String(raw).trim()==='')return null;const v=Number(raw);if(!finite(v)||v<0)throw Error(label+' must be nonnegative.');return v;};
 export function prepareRackStudy(project,config={}){
@@ -22,11 +23,11 @@ export function prepareRackStudy(project,config={}){
  if((heights.some(v=>v!==null)||widths.some(v=>v!==null))&&!lineIds.length)throw Error('Select schematic lines to vary.');
  if(scales.some(v=>v!==null)&&!parseRackCoupling(project.globalSettings?.rackCouplingJson).length)throw Error('Define source-backed rack stiffness ports before scaling.');
  const objective=config.objective??'force';if(!Object.hasOwn(rackObjectives,objective))throw Error('Unknown objective');
- const limits={force:limit(config.maxForce,'Maximum force'),stress:limit(config.maxStress,'Maximum stress'),clearance:limit(config.minClearance,'Minimum clearance'),movement:limit(config.maxMovement,'Maximum movement'),width:limit(config.maxWidth,'Maximum width'),nozzle:limit(config.maxNozzle,'Maximum nozzle interaction')};
+ const limits={force:limit(config.maxForce,'Maximum force'),stress:limit(config.maxStress,'Maximum stress'),clearance:limit(config.minClearance,'Minimum clearance'),movement:limit(config.maxMovement,'Maximum movement'),width:limit(config.maxWidth,'Maximum width'),nozzle:limit(config.maxNozzle,'Maximum nozzle interaction'),nozzleForce:limit(config.maxNozzleForce,'Maximum nozzle force'),nozzleMoment:limit(config.maxNozzleMoment,'Maximum nozzle moment')};
  const individual=lineAlternatives(project,config.individual??{},config.lineMode??'profiles');
  const physicalProfiles=parsePhysicalProfiles(project,config.physicalProfiles);
  const nestMargins=nestingMargins(config.nestingMargins),bayProfiles=parseBayProfiles(project,config.bayProfiles),steps=adaptiveSteps(config.adaptiveSteps),adaptiveBounds={depth:limit(config.maxAdaptiveDepth,'Adaptive max depth (ft)'),width:limit(config.maxAdaptiveWidth,'Adaptive max width (ft)')};const transverseSteps=adaptiveSteps(config.transverseSteps),transverseBounds=spacingBounds(project,config.transverseBounds);const bayDimensionProfiles=parseBayDimensions(project,config.bayDimensionProfiles),spacingMode=config.spacingMode??'tier';if(!['tier','pair'].includes(spacingMode))throw Error('Unknown spacing mode');const coordinatedProfiles=parseCoordinatedProfiles(config.coordinatedProfiles,bayProfiles,bayDimensionProfiles);const count=heights.length*widths.length*scales.length*individual.count*physicalProfiles.length+nestMargins.length+bayProfiles.length+steps.length+transverseSteps.length+coordinatedProfiles.length+bayDimensionProfiles.length;if(!Number.isSafeInteger(count)||count<1)throw Error('No enumerable candidates.');
- return {lineIds,heights,widths,scales,individual,physicalProfiles,nestMargins,bayProfiles,steps,adaptiveBounds,transverseSteps,transverseBounds,coordinatedProfiles,bayDimensionProfiles,spacingMode,objective,axes:objectiveAxes(config,rackObjectives,objective),limits,count};
+ return {nozzleTarget:{lineId:String(config.nozzleLine??'').trim(),id:String(config.nozzleId??'').trim(),caseId:String(config.nozzleCase??'').trim()},lineIds,heights,widths,scales,individual,physicalProfiles,nestMargins,bayProfiles,steps,adaptiveBounds,transverseSteps,transverseBounds,coordinatedProfiles,bayDimensionProfiles,spacingMode,objective,axes:objectiveAxes(config,rackObjectives,objective),limits,count};
 }
 export function rackCandidate(project,patch){
  const changes=rackLinePatches(patch);
@@ -40,7 +41,8 @@ export function rackCandidate(project,patch){
 export function evaluateRackCandidate(project,assets,entry,plan){
  let candidate,result;try{candidate=rackCandidate(project,entry.patch);result=solveRackProjectKernel(candidate,assets);}catch(e){return {...entry,status:'INVALID',metrics:{},violations:[],unknown:[e.message],warnings:[]};}
  const d=rackDecision(result),r=result.results??{},n=project.lines?.length??0,pairCount=n*(n-1)/2,expectedCases=1+(project.globalSettings?.rackCases?.length??0),unknown=[],violations=[];
- const metrics={force:d.support?.value??null,stress:d.member?.value??null,clearance:d.clearance?.minimumClearanceMm??null,movement:d.movement?Math.abs(d.movement.displacementMm):null,width:r.actualLineIds?.length?null:r.envelope?.requiredCenteredWidthMm??null,nozzle:d.nozzle?.complete?d.nozzle.governing?.ratio??null:null};
+ const nozzle=nozzleStudyMetrics(r.caseSet?.derived?.equipment??[],r.caseSet?.derived?.equipmentWarnings??[],plan.nozzleTarget);d.nozzleStudy=nozzle;
+ const metrics={force:d.support?.value??null,stress:d.member?.value??null,clearance:d.clearance?.minimumClearanceMm??null,movement:d.movement?Math.abs(d.movement.displacementMm):null,width:r.actualLineIds?.length?null:r.envelope?.requiredCenteredWidthMm??null,...nozzle.metrics};
  const pairs=r.clearancePairs??[],named=Object.values(r.caseSet?.cases??{}),coupling=Object.values(r.caseSet?.coupling??{}),requested=typeof candidate.globalSettings.rackCouplingJson==='string'?!!candidate.globalSettings.rackCouplingJson.trim():candidate.globalSettings.rackCouplingJson!=null;
  if(result.status!=='CALCULATED'||d.coverage.lines!==n)unknown.push('Rack numerical/geometry coverage incomplete');
  // The schematic kernel may retain an earlier legal geometry after an invalid override.
@@ -69,7 +71,8 @@ export function evaluateRackCandidate(project,assets,entry,plan){
  if(n>1&&(pairs.length!==pairCount||pairs.some(p=>!finite(p.minimumClearanceMm)||!finite(p.states?.operating?.clearanceMm))||named.some(c=>(c.clearancePairs??[]).length!==pairCount||c.clearancePairs.some(p=>!finite(p.minimumClearanceMm)))))unknown.push('Displaced clearance coverage incomplete');
  for(const [caseId,casePairs] of [['BASE',pairs],...named.map(c=>[c.id,c.clearancePairs??[]])])for(const p of casePairs)if(p.coverage?.state!=='COMPLETE_FOR_MODEL')unknown.push(caseId+': '+p.a+'/'+p.b+' component envelope coverage incomplete; clearance is a known-model subset.');
  if(requested&&(coupling.length!==expectedCases||coupling.some(c=>c.status!=='CALCULATED')))unknown.push('Requested shared compatibility unavailable');
- if((plan.objective==='nozzle'||plan.axes?.includes('nozzle')||plan.limits.nozzle!=null)&&!d.nozzle?.complete)unknown.push('Nozzle objective requires complete sourced vendor interaction records; available values remain visible in decision summary.');
+ if((plan.objective==='nozzle'||plan.axes?.includes('nozzle')||plan.limits.nozzle!=null)&&!nozzle.authority.complete)unknown.push('Nozzle objective requires complete sourced vendor interaction records; available values remain visible in decision summary.');
+ if(['nozzleForce','nozzleMoment'].some(k=>plan.objective===k||plan.axes?.includes(k)||plan.limits[k]!=null)&&!nozzle.complete)unknown.push('Selected nozzle wrench coverage incomplete; no full objective inferred.');
  if(!finite(metrics[plan.objective]))unknown.push('Objective unavailable');
  for(const [k,max] of Object.entries(plan.limits)){if(max===null)continue;const v=metrics[k];if(!finite(v))unknown.push(k+' unavailable');else if(k==='clearance'?v<max:v>max)violations.push(k+' exceeds entered constraint');}
  for(const p of pairs)if(finite(p.minimumClearanceMm)&&finite(p.requestedClearanceMm)&&p.minimumClearanceMm<p.requestedClearanceMm)violations.push(p.a+'/'+p.b+' below owner clearance margin');

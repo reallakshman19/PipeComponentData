@@ -1,0 +1,34 @@
+import {diagnoseDesign} from './designDiagnosis.js';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rackMap={STRESS_EXCEEDS:['stress',['heights','widths','guideLeftFt','guideRightFt','physicalProfiles']],SUPPORT_REACTION:['force',['guideLeftFt','guideRightFt','stiffnessScales','physicalProfiles']],CLEARANCE_SHORTFALL:['clearance',['heights','widths','transverseSteps','bayProfiles']],SHARED_MOVEMENT:['movement',['stiffnessScales','heights','widths']],NOZZLE_EXCEEDS:['nozzle',['heights','widths','guideLeftFt','guideRightFt','stiffnessScales','physicalProfiles']]};
+const loopMap={STRESS_EXCEEDS:['stress',['depths','widths','leftGuides','rightGuides']],SUPPORT_REACTION:['anchor',['depths','widths','leftGuides','rightGuides']]};
+export function guidanceRows(scope,row){
+ if(scope==='rack')return diagnoseDesign(row?.decision);
+ const m=row?.metrics??{},d={assessment:Number.isFinite(m.utilization)?{id:row.governingSegmentId,ratio:m.utilization,assessmentKind:'NOMINAL_SCREEN'}:null,support:Number.isFinite(m.anchor)?{id:'Anchor resultant'}:null,codeCoverage:{requested:1,available:Number.isFinite(m.utilization)?1:0}};
+ return diagnoseDesign(d);
+}
+export function guidedStudyDraft(scope,draft,issue,values,lines=[]){
+ const map=scope==='rack'?rackMap:loopMap,entry=map[issue?.kind],field=String(values.field??''),raw=String(values.alternatives??'').trim();
+ if(!entry||!entry[1].includes(field)||!raw)throw Error('Choose an applicable variable and enter explicit alternatives. Source gaps require source data, not optimization.');
+ const [objective]=entry,next={...draft,objective,paretoAxes:[...new Set([...(draft.paretoAxes??[]),objective])]};
+ const needsLine=['heights','widths','guideLeftFt','guideRightFt'].includes(field)&&scope==='rack';
+ if(needsLine){
+  const id=String(values.lineId??''),line=lines.find(l=>l.id===id&&!l.physicalRoute);
+  if(!line)throw Error('Select the exact editable schematic line; use physical profiles for actual routes.');
+  if(field==='guideLeftFt'||field==='guideRightFt')next.individual={...draft.individual,[id]:{...draft.individual?.[id],[field]:raw}};
+  else next.lineIds=[...new Set([...(draft.lineIds??[]),id])],next[field]=raw;
+ }else next[field]=raw;
+ if(scope==='rack'&&issue.kind==='NOZZLE_EXCEEDS'){
+  next.nozzleLine=issue.lineId??'';next.nozzleId=issue.id??'';next.nozzleCase=issue.caseId??'';
+ }
+ // Existing limits/bounds remain unchanged; existing prepare function validates the complete edited draft.
+ return next;
+}
+export function renderGuidedStudy(scope,row,lines=[]){
+ const issues=guidanceRows(scope,row),map=scope==='rack'?rackMap:loopMap;if(!issues.length)return '';
+ return '<details data-guided-study><summary>Configure corrective study from actual governing results</summary>'+issues.map((x,i)=>'<div data-guided-issue="'+i+'"><p><strong>'+esc(x.kind.replaceAll('_',' '))+'</strong> '+esc([x.lineId,x.id,x.caseId].filter(Boolean).join(' / '))+' — '+esc(x.action)+'</p>'+(map[x.kind]?'<label>Variable <select data-guided-field="field"><option value="">Choose</option>'+map[x.kind][1].map(v=>'<option>'+esc(v)+'</option>').join('')+'</select></label>'+(scope==='rack'?'<label>Source line (schematic edits)<select data-guided-field="lineId"><option value="">Choose</option>'+lines.filter(l=>!l.physicalRoute).map(l=>'<option '+(x.lineId===l.id?'selected':'')+'>'+esc(l.id)+'</option>').join('')+'</select></label>':'')+'<label>Explicit alternatives / profile rows<textarea rows="2" data-guided-field="alternatives"></textarea></label><button type="button" data-guided-configure>Configure existing study</button><p role="status" data-guided-status></p>':'<p>Review the source inputs; no fabricated candidate generated.</p>')+'</div>').join('')+'</details>';
+}
+export function bindGuidedStudy(root,scope,row,lines,read,validate,apply){
+ const issues=guidanceRows(scope,row);
+ root.querySelectorAll('[data-guided-configure]').forEach(el=>el.addEventListener('click',()=>{const section=el.closest('[data-guided-issue]'),values=Object.fromEntries([...section.querySelectorAll('[data-guided-field]')].map(f=>[f.dataset.guidedField,f.value]));try{const draft=guidedStudyDraft(scope,read(),issues[Number(section.dataset.guidedIssue)],values,lines);validate(draft);apply(draft);}catch(e){section.querySelector('[data-guided-status]').textContent=e.message+' Existing draft retained.';}}));
+}

@@ -189,3 +189,32 @@ test('R04-C measured corrective alternatives use actual evaluated design records
  assert.equal(best.find(x=>x.key==='force').id,'B');assert.equal(best.find(x=>x.key==='force').status,'UNASSESSED');
  assert.equal(best.find(x=>x.key==='nozzle'),undefined);assert.ok(best.every(x=>x.id!=='C'));
 });
+
+import {appendSignedRange} from '../src/engine/frame/caseFamilies.js';
+import {nativeRecipePatch} from '../pipetools/js/network3d/nativeCaseRecipes.js';
+import {networkCaseSpec} from '../pipetools/js/network3d/analysisInputs.js';
+import {nozzleStudyMetrics} from '../pipetools/js/common/designDiagnosis.js';
+import {guidedStudyDraft} from '../pipetools/js/common/guidedStudy.js';
+test('R04-D Network recipes preserve native and resolved case authority and signed range endpoints',()=>{
+ const n={sourceMode:'editableRoute',cases:[{id:'H',category:'OPERATING',thermalEnabled:true,ax:0,ay:0,az:-9806.65}],range:{from:'',to:''}};
+ const patch=nativeRecipePatch(n,n.cases,'family',{id:'E',family:'EMPTY',pressureMPa:0});const next={...n,...patch};
+ const range=nativeRecipePatch(next,next.cases,'range',{id:'EH',from:'E',to:'H',displacementOnly:false});
+ const spec=networkCaseSpec({...next,...range},{nodes:[],segments:[]});
+ assert.equal(spec.cases[1].settings.fluidDensityOverrideKgM3,0);assert.deepEqual(spec.ranges,[{id:'EH',from:'E',to:'H',displacementOnly:false}]);
+ const captured={sourceMode:'editableRoute',projectCaseSpec:{cases:[{id:'H',category:'OPERATING',settingsBasis:'RESOLVED',settings:{nodeOverrides:{N:{loads:{x:100}}},nodeLoadTerms:[{nodeId:'N',dof:'x',value:20}],thermalEnabled:true}}],ranges:[]}};
+ const saved=JSON.stringify(captured),out=nativeRecipePatch(captured,[],'family',{id:'E',family:'EMPTY',pressureMPa:0,reference:'H'}).projectCaseSpec;
+ assert.equal(JSON.stringify(captured),saved);assert.equal(out.cases[1].settingsBasis,'RESOLVED');assert.equal(out.cases[1].settings.nodeOverrides.N.loads.x,100);assert.equal(out.cases[1].settings.nodeLoadTerms.length,1);assert.equal(out.cases[1].settings.fluidDensityOverrideKgM3,0);
+ assert.throws(()=>appendSignedRange([],['A'],{id:'R',from:'A',to:'A'}));assert.throws(()=>nativeRecipePatch({...n,rackPhysicalOwner:true},n.cases,'family',{id:'X',family:'SUSTAINED'}));
+});
+test('R04-E actual nozzle target uses same-row signed force and moment, unknown target stays unknown',()=>{
+ const sd=rack(REFERENCE_METHOD);sd.globalSettings.rackNozzlesJson=JSON.stringify([{id:'N',lineId:'R',nodeId:'N0',pointMm:[0,0,0],orientation:{radial:[1,0,0],longitudinal:[0,0,1]},allowables:{F_r:10000,F_l:10000,F_c:10000,M_r:1e8,M_l:1e8,M_c:1e8},allowableSource:'Declared benchmark',interactionMethod:'max'}]);
+ const plan=prepareRackStudy(sd,{objective:'nozzleForce',nozzleLine:'R',nozzleId:'N',nozzleCase:'BASE'}),r=evaluateRackCandidate(sd,{}, {id:'R1',patch:{}},plan);
+ near(r.metrics.nozzleForce,F);near(r.metrics.nozzle,F/10000);assert.equal(r.decision.nozzleStudy.force.caseId,'BASE');near(Math.hypot(...r.decision.nozzleStudy.force.forceN),r.metrics.nozzleForce);
+ const missing=evaluateRackCandidate(sd,{}, {id:'R2',patch:{}},{...plan,nozzleTarget:{id:'missing'}});assert.equal(missing.metrics.nozzleForce,null);assert.notEqual(missing.status,'WITHIN_SCREEN');
+});
+test('R04-F guided draft preserves explicit bounds and source, then actual native study accepts the configured variable',()=>{
+ const sd=rack(REFERENCE_METHOD),draft={objective:'force',maxNozzle:1,physicalProfiles:'',maxWidth:10000},issue={kind:'NOZZLE_EXCEEDS',lineId:'R',id:'N',caseId:'BASE'};
+ const next=guidedStudyDraft('rack',draft,issue,{field:'physicalProfiles',alternatives:'move,R,N1,2100,,,'},sd.lines);
+ assert.equal(next.nozzleId,'N');assert.equal(next.maxWidth,10000);assert.equal(draft.physicalProfiles,'');assert.equal(prepareRackStudy(sd,next).physicalProfiles.length,2);
+ assert.throws(()=>guidedStudyDraft('rack',draft,issue,{field:'heights',lineId:'R',alternatives:'1'},sd.lines));assert.throws(()=>guidedStudyDraft('rack',draft,{kind:'SOURCE_INCOMPLETE'},{field:'heights',alternatives:'1'},sd.lines));
+});

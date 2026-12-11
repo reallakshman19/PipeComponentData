@@ -1,0 +1,20 @@
+import {appendCaseFamily,appendSignedRange} from '../../../src/engine/frame/caseFamilies.js';
+import {settingsFor} from '../../../src/engine/frame/caseExecution.js';
+export function nativeRecipePatch(n3,rows,kind,values){
+ if(n3.rackPhysicalOwner||n3.sourceMode==='sectionLine'&&n3.rackInputMode==='linked')throw Error('Edit the source-owned rack cases in Section Designer.');
+ const spec=n3.sourceMode==='editableRoute'?n3.projectCaseSpec:null;
+ if(spec){
+  if(kind==='range')return {projectCaseSpec:{...spec,ranges:appendSignedRange(spec.ranges??[],spec.cases.map(c=>c.id),values)}};
+  const reference=spec.cases.find(c=>c.id===values.reference);
+  if(!reference)throw Error('Select the exact captured reference case whose physical inputs are inherited.');
+  const all=appendCaseFamily(spec.cases,values),additions=all.slice(spec.cases.length).map(c=>({...c,settingsBasis:'RESOLVED',settings:settingsFor(reference.settings??{},c)}));
+  return {projectCaseSpec:{...spec,cases:[...spec.cases,...additions]}};
+ }
+ if(kind==='range'){
+  const old=n3.range??{from:'SUS',to:'OPE'},ranges=[...(old.from&&old.to?[{id:'RANGE',...old}]:[]),...(n3.authoredRanges??[])];
+  const next=appendSignedRange(ranges,rows.map(c=>c.id),values);
+  return {authoredRanges:[...(n3.authoredRanges??[]),next.at(-1)]};
+ }
+ const added=appendCaseFamily(rows,values).slice(rows.length).map(c=>{const {settings,...fields}=c,a=settings.accelerationMmS2;return {...fields,thermalEnabled:settings.thermalEnabled,...(settings.fluidDensityOverrideKgM3!==undefined?{fluidDensity:settings.fluidDensityOverrideKgM3}:{}),...(a?{ax:a[0],ay:a[1],az:a[2]}:{})};});
+ return {cases:[...rows,...added]};
+}

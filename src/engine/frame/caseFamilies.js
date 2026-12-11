@@ -44,3 +44,11 @@ export function appendNozzleCombination(definitions=[],caseIds=[],values={}){
  if(!Array.isArray(prior)||prior.some(c=>c?.id===id))throw Error('Combination ID already exists or the existing list is invalid.');
  return definitions.map(d=>d!==old?d:{...d,combinations:[...prior,{id,terms}]});
 }
+
+export function appendSignedRange(existing=[],caseIds=[],values={}){
+ const id=String(values.id??'').trim(),from=String(values.from??'').trim(),to=String(values.to??'').trim();
+ if(!id||existing.some(r=>r.id===id)||!caseIds.includes(from)||!caseIds.includes(to)||from===to)throw Error('Enter a new range ID and distinct existing endpoint cases.');
+ const allowableMPa=numeric(values.allowableMPa,'Range allowable MPa',{nonnegative:true});
+ if(allowableMPa===0)throw Error('A supplied range allowable must be positive.');
+ return [...existing,{id,from,to,displacementOnly:values.displacementOnly===true||values.displacementOnly==='true',...(allowableMPa!==undefined?{allowableMPa}:{})}];
+}
