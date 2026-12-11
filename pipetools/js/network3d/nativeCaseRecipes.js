@@ -1,10 +1,10 @@
-import {appendCaseFamily,appendSignedRange,appendNozzleCombination,removeNozzleCombination,caseReferenceWarnings} from '../../../src/engine/frame/caseFamilies.js';
+import {appendCaseFamily,appendSignedRange,editNozzleCombination,removeNozzleCombination,caseReferenceWarnings} from '../../../src/engine/frame/caseFamilies.js';
 import {settingsFor} from '../../../src/engine/frame/caseExecution.js';
 export function nativeRecipePatch(n3,rows,kind,values){
  if(n3.rackPhysicalOwner||n3.sourceMode==='sectionLine'&&n3.rackInputMode==='linked')throw Error('Edit the source-owned rack cases in Section Designer.');
  const spec=n3.sourceMode==='editableRoute'?n3.projectCaseSpec:null;
  if(kind==='combination'||kind==='removeCombination'){
-  const ids=(spec?.cases??rows).map(c=>c.id),nozzleDefinitions=kind==='removeCombination'?removeNozzleCombination(n3.frameSettings?.nozzleDefinitions??[],values.nozzleId,values.id):appendNozzleCombination(n3.frameSettings?.nozzleDefinitions??[],ids,values);
+  const ids=(spec?.cases??rows).map(c=>c.id),nozzleDefinitions=kind==='removeCombination'?removeNozzleCombination(n3.frameSettings?.nozzleDefinitions??[],values.nozzleId,values.id):editNozzleCombination(n3.frameSettings?.nozzleDefinitions??[],ids,values);
   // Definitions belong to the common result schedule, not a resolved physical load case.
   return {frameSettings:{...n3.frameSettings,nozzleDefinitions},...(spec?{projectCaseSpec:spec}:{}),projectMessage:'Signed equipment schedule updated; existing physical cases retained.'};
  }

@@ -72,3 +72,10 @@ export function removeNozzleCombination(definitions,nozzleId,combinationId){
  if(!Array.isArray(list)||list.filter(c=>c?.id===combinationId).length!==1)throw Error('Select one exact authored combination.');
  return definitions.map(d=>d===target?{...d,combinations:list.filter(c=>c?.id!==combinationId)}:d);
 }
+
+export function editNozzleCombination(definitions,caseIds,values){
+ if(values.operation!=='REPLACE')return appendNozzleCombination(definitions,caseIds,values);
+ const target=String(values.nozzleId??'').trim(),id=String(values.id??'').trim();
+ const removed=removeNozzleCombination(definitions,target,id),validated=appendNozzleCombination(removed,caseIds,values),next=validated.find(d=>d.id===target).combinations.at(-1);
+ return definitions.map(d=>d.id===target?{...d,combinations:d.combinations.map(c=>c.id===id?{...c,terms:next.terms}:c)}:d);
+}

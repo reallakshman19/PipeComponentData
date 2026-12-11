@@ -12,7 +12,7 @@ export function rackStudyCoverage(result,expectedIds=[]){
  if(r.caseSet?.coupling&&r.caseSet.coupling.BASE?.status!=='CALCULATED')issues.push('BASE shared compatibility '+(r.caseSet.coupling.BASE?.status??'unavailable'));
  const schematic=expectedIds.length-(r.actualLineIds?.length??0);
  for(const bay of r.bayResults??[])if((bay.lines??[]).length!==schematic)issues.push('Bay '+bay.id+' / schematic line coverage '+(bay.lines??[]).length+'/'+schematic);
- for(const [id,c] of Object.entries(r.caseSet?.cases??{}))if(c.status!=='CALCULATED')issues.push('Named case '+id+' / '+c.status);
+ for(const [id,c] of Object.entries(r.caseSet?.cases??{}))if(c.status!=='CALCULATED'){issues.push('Named case '+id+' / '+c.status);for(const a of c.assessmentCoverage??[])for(const issue of a.issues??[])issues.push('Named case '+id+' / '+a.lineId+' / '+(issue.id??'case')+' / '+issue.reasons.join('; '));}
  if(result?.status!=='CALCULATED'&&!issues.length)issues.push('Native rack status '+(result?.status??'UNDEFINED')+'; inspect solver warnings.');
  return [...new Set(issues)];
 }

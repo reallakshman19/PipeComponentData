@@ -5,6 +5,7 @@ import {solveCommonCases} from '../flexibility/staticDispatch.js';
 import {rackLineCaseSpec} from './caseSelection.js';
 import {reconcileRackCompatibility} from './rackCompatibility.js';
 import {rackDerivedAssessments} from './caseProvenance.js';
+import {caseAssessmentCoverage} from './caseAssessmentCoverage.js';
 import {clearanceModel,minimumClearance,clearanceStateCoverage} from './clearance.js';
 const finite=Number.isFinite;
 function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
@@ -35,13 +36,13 @@ export function solveRackCaseSet(geometries,baseSettings,cases=[],opts={}){
  if(!Number.isInteger(samples)||samples<1||samples>64)throw Error('Clearance subdivisions must be 1–64.');
  const {unique,specs,coupling,lineCalculations,warnings}=solveRackLineCaseSet(geometries,baseSettings,cases,opts);
  for(const c of unique){
-  const frames={},groups={},failedLines=[],lineSummary={},envelopes={},caseWarnings=[],memberAssessments={};
+  const frames={},groups={},failedLines=[],lineSummary={},envelopes={},caseWarnings=[],memberAssessments={},assessmentCoverage=[];
   for(const id of ids){
    const model=geometries[id];
    try{
     const calculation=lineCalculations[id].results.cases[c.id],frame=calculation?.frame;
     if(!frame?.results?.nodeResults)throw Error(calculation?.warnings?.join('; ')||'Case equilibrium unavailable.');
-    memberAssessments[id]=calculation.members;
+    memberAssessments[id]=calculation.members;assessmentCoverage.push(caseAssessmentCoverage(calculation,id,c.id));
     frames[id]=frame;transferRackReactions(model,frame,id,groups);
     caseWarnings.push(...frame.warnings.map(w=>id+': '+w));
     const components=Object.values(frame.results.componentResults??frame.results.memberResults??{}).map(x=>x.nominalMaxEquivalentStressMPa??x.sampledNominalVMMPa).filter(finite);
@@ -58,7 +59,7 @@ export function solveRackCaseSet(geometries,baseSettings,cases=[],opts={}){
   for(const id of expectedIds)if(!Object.hasOwn(geometries,id)&&!failedLines.includes(id)){failedLines.push(id);caseWarnings.push(id+': requested rack line geometry unavailable.');}
   const resultMeaning=summarizeRackResults(expectedIds,geometries,frames,groups);
   const status=Object.values(lineSummary).some(l=>l.status==='FAILED')?'FAILED':!Object.keys(frames).length?'UNDEFINED':failedLines.length||coupling?.records[c.id]&&coupling.records[c.id].status!=='CALCULATED'||Object.values(lineSummary).some(l=>l.status!=='CALCULATED')?'PARTIAL':'CALCULATED';
-  results[c.id]={id:c.id,category:c.category??'OPERATING',status,frames,memberAssessments,supportGroups:groups,lineSummary,clearancePairs:pairs,failedLines,totalMassKg:resultMeaning.mass.knownMassKg,resultMeaning,warnings:[...new Set(caseWarnings)]};
+  results[c.id]={id:c.id,category:c.category??'OPERATING',status,frames,memberAssessments,assessmentCoverage,supportGroups:groups,lineSummary,clearancePairs:pairs,failedLines,totalMassKg:resultMeaning.mass.knownMassKg,resultMeaning,warnings:[...new Set(caseWarnings)]};
  }
  const supportEnvelope={};
  for(const c of Object.values(results)){

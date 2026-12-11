@@ -68,7 +68,8 @@ export function evaluateRackCandidate(project,assets,entry,plan){
   }
  }
  if((changes.size||Object.keys(entry.patch.bayCenters??{}).length||Object.keys(entry.patch.bayDimensions??{}).length||Object.keys(entry.patch.spacingPositions??{}).length)&&(project.globalSettings?.rackCases??[]).some(c=>[c.settings,...Object.values(c.lineOverrides??{}).map(v=>v.settings)].some(s=>Object.keys(s?.memberCaseOverrides??{}).length||Object.keys(s?.nodeOverrides??{}).length)))unknown.push('Review member/node-specific case associations after changed schematic geometry');
- if(d.coverage.cases!==expectedCases||named.some(c=>c.status!=='CALCULATED'))unknown.push('Named case coverage incomplete');
+ const assessmentCoverage=named.flatMap(c=>c.assessmentCoverage??[]);if(d.coverage.cases!==expectedCases||named.some(c=>c.status!=='CALCULATED'))unknown.push('Named case coverage incomplete');
+ for(const a of assessmentCoverage)for(const issue of a.issues??[])if(issue.status==='FAILED')violations.push('Recorded failed assessment / '+[issue.lineId,issue.caseId,issue.id].filter(Boolean).join(' / '));
  if(r.resultMeaning?.support?.state!=='COMPLETE')unknown.push('Mapped support coverage incomplete');
  if(n>1&&(pairs.length!==pairCount||pairs.some(p=>!finite(p.minimumClearanceMm)||!finite(p.states?.operating?.clearanceMm))||named.some(c=>(c.clearancePairs??[]).length!==pairCount||c.clearancePairs.some(p=>!finite(p.minimumClearanceMm)))))unknown.push('Displaced clearance coverage incomplete');
  for(const [caseId,casePairs] of [['BASE',pairs],...named.map(c=>[c.id,c.clearancePairs??[]])])for(const p of casePairs)if(p.coverage?.state!=='COMPLETE_FOR_MODEL')unknown.push(caseId+': '+p.a+'/'+p.b+' component envelope coverage incomplete; clearance is a known-model subset.');
@@ -80,7 +81,7 @@ export function evaluateRackCandidate(project,assets,entry,plan){
  for(const p of pairs)if(finite(p.minimumClearanceMm)&&finite(p.requestedClearanceMm)&&p.minimumClearanceMm<p.requestedClearanceMm)violations.push(p.a+'/'+p.b+' below owner clearance margin');
  for(const c of named)for(const p of c.clearancePairs??[])if(finite(p.minimumClearanceMm)&&finite(candidate.structuralSettings?.rackSpacingMargin)&&p.minimumClearanceMm<candidate.structuralSettings.rackSpacingMargin)violations.push(c.id+': '+p.a+'/'+p.b+' below owner clearance margin');
  const status=result.status==='UNDEFINED'?'INVALID':violations.length?'EXCEEDS':unknown.length?'UNASSESSED':'WITHIN_SCREEN';
- return {...entry,status,metrics,decision:d,nozzleStudy:nozzle,impact,coverageIssues:rackStudyCoverage(result,(project.lines??[]).map(l=>l.id)),layoutAuthority:r.layoutAuthority??null,realizationIssues:[...realizationIssues,...violations.filter(v=>v.includes('not realized'))],violations:[...new Set(violations)],unknown:[...new Set(unknown)],warnings:result.warnings??[],basis:requested?'EXPLICIT_SHARED_STIFFNESS':'INDEPENDENT_SUPPORTS',lines:n};
+ return {...entry,status,metrics,decision:d,nozzleStudy:nozzle,impact,assessmentCoverage,coverageIssues:rackStudyCoverage(result,(project.lines??[]).map(l=>l.id)),layoutAuthority:r.layoutAuthority??null,realizationIssues:[...realizationIssues,...violations.filter(v=>v.includes('not realized'))],violations:[...new Set(violations)],unknown:[...new Set(unknown)],warnings:result.warnings??[],basis:requested?'EXPLICIT_SHARED_STIFFNESS':'INDEPENDENT_SUPPORTS',lines:n};
 }
 export function solveRackStudy(project,assets,plan,progress){
  const rows=[],baseline=reconcileConstraintScreen(evaluateRackCandidate(project,assets,{id:'BASE',patch:{lineIds:[],height:null,width:null,scale:null}},plan),plan.limits);let i=0;
