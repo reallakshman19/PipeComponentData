@@ -8,17 +8,17 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | K1–K3 source/consumer successor plus browser driver correction; exact SHA in PR |
+| Current HEAD | K1–K3 single-case pressure display successor of 3cc500dd; exact SHA in PR |
 | PR status | OPEN / DRAFT, unmerged |
 | Current stage | K1–K3 final source and seven-workspace reconciliation |
-| Last completed stage | 365a913d raw foundation 929/929, 34/34 analytical, 382/382 Span, 5/5 static Chromium; 13edc20a six coupled worker comparisons passed |
+| Last completed stage | 3cc500dd raw foundation 936/936, 34/34 analytical, 24/24 method/path, 382/382 Span, 5/5 static Chromium |
 | Engineering status | Shared native linear-static kernels retained; source/pressure authority and tab wiring implemented; latest integrated execution pending |
-| Validation status | 365a913d 929/929 foundation; two new source tests passed. 13edc20a actual coupled worker 6/6; baseline performance import failed. Latest successor tests pending; raw Bundle archive journeys to reconcile |
+| Validation status | e2976977 and 3cc500dd raw 936/936 foundation; all 6 new Network/shared tests pass. 365a913d actual coupled worker 6/6; Bundle archive journey interrupted at selector. Successor single-case pressure display tests pending |
 | Current limitations | Curved/taper/variable-load physical motion numerical, no licensed ASME or actual rack stiffness data, full multi-RHS scale skipped |
-| Exact next action | Reconcile latest native 24 method/path cases, browser archive and worker evidence; close scoped milestone if supported, update IR Stage2 |
+| Exact next action | Retrieve corrected Bundle browser archive results, reconcile six single-case pressure display states and final scoped milestone; update IR Stage2 |
 
 ### Handover in 60 seconds
-Owner authorized K1–K3 and maintenance of both IR files. Current contributor SELF_REVIEW. 365a913d raw foundation 929/929, 34/34 analytical, 382/382 Span, 5/5 static Chromium; 13edc20a actual coupled worker 6/6. Prior baseline import performance diagnostic failed (no before/after claim). This delta preserves unknown material identity, prevents subtype estimate fallback, surfaces flange source warnings and explicit subtype/blank schedule/class/temperature fields in Section Designer, adds case-level pressure authority to common engineering output and six Network/shared review comparisons to existing 18 method/path comparisons. Latest native/actual Bundle archive browser proof pending. No merge.
+Owner authorized remaining K1–K3 and continuing IR maintenance. e2976977 and 3cc500dd raw 936/936 native foundation, 34/34 analytical, 24/24 method/path including seven principal consumers, 382/382 Span and 5/5 static Chromium. Six coupled actual worker cases passed on 365a913d. Two Bundle JSON/compact archive journeys still awaiting raw evidence after driver fix. New delta carries single-case pressure settings into common output for Simplified, Network and shared review; six native pressure states authored. No change to kernel, no merge. Stage1 remains cold, Stage2 exact changed-only evidence. Current contributor self-review.
 
 ## 1. Mission and Engineering Intent
 Keep routine linear-static piping work accessible and accurate while deferring general 3D/dynamic/nonlinear expansion. No new workspace, engine, architecture revamp, mocks, or qualification gates. Preserve explicit archived methods, data and existing advanced tests. Use warnings and allow save/export. Configurable defaults. Modules <600 lines, target 300.
@@ -460,3 +460,6 @@ ISS-K01 missing schedule maps to 40: corrected at shared catalog normalization; 
 
 ## Actual browser log reconciliation — 11 December 2026
 365a913d job 149703304866 success at workflow level but non-gating common execution diagnostic raw log shows K3_COUPLED_WORKER_PARITY six actual cases and R02_C2_CONSUMER_UI PASS, then strict locator violation before Bundle record download assertions. Bundle authored/combined archive UI NOT_RUN past that point. Corrected driver to select direct outer summary and wait for actual reopened status on the element, no weakened engineering/download assertions. Latest candidate native and browser evidence pending. No merge.
+
+## K1–K3 final numerical reconciliation and single-case record authority
+Raw foundation jobs 149706648796 (e2976977), 149707062992 (3cc500dd): 936/936 each, 382/382 Span, 5/5 static Chromium. All six Network/shared comparison cases pass, complete 24/24 native method/path matrix (21 principal plus 3 2D), 34/34 analytical. Existing diagnostic 1 pass/9 skipped not included. Single-case output previously omitted pressure settings; now pass actual solved settings to engineeringOutput for Simplified, Network and shared review. Six zero/unknown/nonzero states across both methods added to existing native test. No changes to numerical equations. Browser 149707062774 pending at check, don't claim Bundle journeys pass. Latest proof pending. No merge.

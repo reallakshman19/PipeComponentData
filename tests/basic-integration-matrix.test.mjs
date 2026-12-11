@@ -113,3 +113,19 @@ for(const method of ['auto',PHYSICAL_METHOD,REFERENCE_METHOD]){
   const review=sharedProjectReview(state,{},'KERNEL_SHARED_REVIEW');assert.ok(review.details,review.html);actualFrame(review.details.result.results.cases.BASE.frame,expected);assert.equal(review.details.sourceId,'R');assert.equal(review.details.selectedCaseId,'BASE');assert.ok(review.output.reactions.some(r=>r.caseId==='BASE'));
  });
 }
+
+test('K2 standalone engineering record keeps declared zero and nonzero pressure separate from unknown',()=>{
+ for(const method of [PHYSICAL_METHOD,REFERENCE_METHOD]){
+  for(const value of [undefined,0,2]){
+   const b=bundle(method);
+   b.simpHeader={...b.simpHeader,thermalMode:'MECHANICAL_ONLY',pressureMPa:value,pressureAxialBasis:'MEMBRANE_ONLY'};
+   const solved=solveSimplified(b),record=standaloneEngineeringRecord(b,solved);
+   assert.ok(record,solved.error);
+   const coverage=record.output.caseCoverage[solved.caseId],p=coverage.pressureInput;
+   assert.equal(p.internalMPa,value??null);
+   assert.equal(p.basis,value===undefined?'UNSPECIFIED':'DECLARED_CASE_INPUT');
+   if(value!==undefined)assert.equal(p.axialBasis,'MEMBRANE_ONLY');
+   assert.equal(record.details.result,solved.frame);
+  }
+ }
+});
