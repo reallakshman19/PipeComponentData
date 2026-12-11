@@ -100,3 +100,10 @@ test('D36 G2 three actual signed ranges in both methods preserve endpoint direct
   const q=o.results.ranges[id],m=q.members.P.codeStress;near(m.Sa,expected/A);near(m.stressMPa,Math.abs(expected)/A);near(m.ratio,Math.abs(expected)/A/150);assert.equal(m.pressureBasis.pressureMPa,0);assert.equal(q.from,ranges.find(r=>r.id===id).from);
  }
 });
+
+import {nominalRangePressure} from '../src/engine/frame/nominalRangePressure.js';
+test('R04-N13 C1 actual dual-method sourced indices sustained and occasional equations',()=>{const extra={sustainedAxial:1.5,sustainedInPlane:2,sustainedOutOfPlane:2,sustainedTorsion:1.25},loads={x:1000,rz:100000,rx:100000},expected=Math.hypot(1.5*1000/A+2*100000/Z,1.25*100000/Z);for(const category of ['SUSTAINED','OCCASIONAL'])for(const o of run(geometry(loads,extra),[{id:'C',category,occasionalIncludesSustained:true}])){const m=o.results.cases.C.members.P.codeStress;near(m.stressMPa,expected);near(m.ratio,expected/(category==='SUSTAINED'?100:120));assert.equal(m.factors.source,'Analytical benchmark');}});
+test('R04-N13 C2 actual pressure ownership change invalidates displacement equation ratio',()=>{const g=geometry({x:1000}),cases=[{id:'A',pressureMPa:2,pressureAxialBasis:'MEMBRANE'},{id:'B',pressureMPa:2,pressureAxialBasis:'CLOSED_END_EXTENSION'}];for(const o of run(g,cases,[{id:'R',from:'A',to:'B',displacementOnly:true,allowableMPa:100}])){const m=o.results.ranges.R.members.P;assert.equal(m.nominalPressureBasis.state,'CHANGED');assert.equal(m.codeStress.ratio,null);assert.ok(Number.isFinite(m.codeStress.stressMPa));}});
+test('R04-N13 C3 one-sided unknown pressure has explicit warning',()=>{const r=nominalRangePressure(null,{internalMPa:0});assert.equal(r.state,'UNSPECIFIED');assert.match(r.warnings.join(' '),/One endpoint/);});
+test('R04-N13 G1 invalid negative pressure never becomes complete',()=>assert.equal(nominalRangePressure({internalMPa:-1},{internalMPa:-1}).state,'UNSUPPORTED'));
+test('R04-N13 G2 same explicit closed end state unchanged',()=>assert.equal(nominalRangePressure({P:2,ownership:'CLOSED_END_EXTENSION'},{internalMPa:2,axialBasis:'CLOSED_END_EXTENSION'}).state,'UNCHANGED'));

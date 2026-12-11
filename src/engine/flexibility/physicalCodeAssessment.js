@@ -1,6 +1,7 @@
 // Share B31.3 equation and applicability with the reference solver; recover
 // actual signed physical wrenches without assembling a frame or artificial mesh.
 import {evaluateB313Member,sameDisplacementPressure} from '../frame/codeStress.js';
+import {nominalRangePressure} from '../frame/nominalRangePressure.js';
 import {physicalRecoveryBasis,sectionAt} from './recovery.js';
 import {straightPipePressureDesign} from '../props/pressureDesign.js';
 import {searchSectionPeak} from './sectionPeak.js';
@@ -8,7 +9,7 @@ import {physicalNominalRequest,physicalNominalAssessment} from './physicalNomina
 const finite=Number.isFinite;
 const diff=(a,b)=>a-b;
 function memberInput(r,s){return {type:s.type,propertyTrace:r.input?.material,lengthMm:r.lengthMm,E_MPa:r.recovery.member.section?.E,bendFactors:r.input?.fitting?.factors,recoverySection:{odMm:r.recovery.member.section?.OD,nominalWallMm:r.input?.section?.nominalWall??s.thickness,taper:r.recovery.member.section?.end??null}};}
-function pressureBasis(r,settings,s){const p=r.input?.pressure;return {pressureMPa:p?.internalMPa??settings.pressureMPa??s.meta?.pressureMPa,externalMPa:p?.externalMPa,pressureAxialBasis:p?p.axialMembraneMPa===null?null:['MEMBRANE_ONLY','CLOSED_END_EXTENSION'].includes(p.axialBasis)?'MEMBRANE':p.axialBasis==='AXIAL_INCLUDED_IN_FRAME'?'ALREADY_IN_FRAME':p.axialBasis==='OPEN_END'?'OPEN_END':null:settings.pressureAxialBasis??s.meta?.pressureAxialBasis};}
+function pressureBasis(r,settings,s){const p=r.input?.pressure;return {pressureMPa:p?.internalMPa??settings.pressureMPa??s.meta?.pressureMPa,externalMPa:p?.externalMPa,ownership:p?.axialBasis,pressureAxialBasis:p?p.axialMembraneMPa===null?null:['MEMBRANE_ONLY','CLOSED_END_EXTENSION'].includes(p.axialBasis)?'MEMBRANE':p.axialBasis==='AXIAL_INCLUDED_IN_FRAME'?'ALREADY_IN_FRAME':p.axialBasis==='OPEN_END'?'OPEN_END':null:settings.pressureAxialBasis??s.meta?.pressureAxialBasis};}
 function peakFrom(r,c,opts){const a=physicalRecoveryBasis(r),b=c?physicalRecoveryBasis(c):null;if(!a||c&&!b)return null;
  const L=r.lengthMm;
  return ({section,factors,axialOffsetN})=>{const {A,Z}=section,{axial,inPlane,outOfPlane,torsion}=factors;
@@ -20,7 +21,7 @@ function peakFrom(r,c,opts){const a=physicalRecoveryBasis(r),b=c?physicalRecover
 export function physicalCodeAssessment({record,source,settings={},category,coldRecord,coldSettings={},definition={},complete=true}){
  if(!settings.codeEdition||settings.codeEdition==='SCREENING'||!record?.recovery?.member?.section||record.recovery.member.rigid)return null;
  const p=pressureBasis(record,settings,source),range=category==='DISPLACEMENT_RANGE',cp=coldRecord?pressureBasis(coldRecord,coldSettings,source):null;
- const same=!range||sameDisplacementPressure(p,cp)&&JSON.stringify(settings.pressureSurfaces??[])===JSON.stringify(coldSettings.pressureSurfaces??[]);
+ const same=!range||sameDisplacementPressure(p,cp)&&nominalRangePressure(cp,p,coldSettings,settings).state==='UNCHANGED';
  const callback=peakFrom(record,coldRecord,settings.flexibilityOptions??{});if(!callback)return null;
  return evaluateB313Member({member:memberInput(record,source),source,settings,category,pressureMPa:p.pressureMPa,pressureAxialBasis:p.pressureAxialBasis,coldMember:coldRecord?memberInput(coldRecord,source):null,complete:complete&&same&&(range||!(p.externalMPa>0)&&p.pressureAxialBasis!=='OPEN_END'),displacementOnly:definition.displacementOnly===true&&same,occasionalIncludesSustained:definition.occasionalIncludesSustained===true,recoverPeak:callback});
 }

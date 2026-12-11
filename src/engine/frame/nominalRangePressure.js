@@ -7,8 +7,8 @@ export function nominalPressureIdentity(p,settings={}){
 }
 export function nominalRangePressure(cold,hot,coldSettings={},hotSettings={}){
  const from=nominalPressureIdentity(cold,coldSettings),to=nominalPressureIdentity(hot,hotSettings);
- const known=[from,to].every(p=>finite(p.internalMPa)&&p.internalMPa>=0);
+ const valid=p=>finite(p.internalMPa)&&p.internalMPa>=0,known=[from,to].every(valid),oneSided=valid(from)!==valid(to),invalid=[from,to].some(p=>p.internalMPa!=null&&!valid(p)||p.externalMPa!=null&&(!finite(p.externalMPa)||p.externalMPa<0));
  const changed=JSON.stringify(from.surfaces)!==JSON.stringify(to.surfaces)||known&&(from.internalMPa!==to.internalMPa||(from.externalMPa??0)!==(to.externalMPa??0)||(from.internalMPa>0||to.internalMPa>0)&&from.ownership!==to.ownership);
- const unsupported=[from,to].some(p=>p.externalMPa>0||p.internalMPa>0&&!['MEMBRANE_ONLY','CLOSED_END_EXTENSION','AXIAL_INCLUDED_IN_FRAME'].includes(p.ownership));
- return {from,to,state:changed?'CHANGED':unsupported?'UNSUPPORTED':known?'UNCHANGED':'UNSPECIFIED',warnings:[...(changed?['Pressure or axial ownership changes across endpoints; only the mechanical signed force range is recovered.']:[]),...(unsupported?['Applicable pressure ownership or external-pressure recovery incomplete.']:[])]};
+ const unsupported=invalid||[from,to].some(p=>p.externalMPa>0||p.internalMPa>0&&!['MEMBRANE_ONLY','CLOSED_END_EXTENSION','AXIAL_INCLUDED_IN_FRAME'].includes(p.ownership));
+ return {from,to,state:changed?'CHANGED':unsupported?'UNSUPPORTED':known?'UNCHANGED':'UNSPECIFIED',warnings:[...(changed?['Pressure or axial ownership changes across endpoints; only the mechanical signed force range is recovered.']:[]),...(unsupported?['Applicable pressure ownership or external-pressure recovery incomplete.']:[]),...(oneSided?['One endpoint pressure is unspecified; common pressure state cannot be established.']:[])]};
 }

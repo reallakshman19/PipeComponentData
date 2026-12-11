@@ -8,9 +8,9 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | R04-M/N/O twelfth grouped production from ae6bae143cfc2bd03dca0fa9b25ee45ccd845eaa; exact head bound by Git |
+| Current HEAD | R04-M/N/O thirteenth grouped production from 3241dcb456e55ba7255faf57198e0c4a30bef2a1; exact head bound by Git |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | R04-M/N/O twelfth grouped production continuation; native/Chromium execution pending |
+| Current stage | R04-M/N/O thirteenth grouped production continuation; native/Chromium execution pending |
 | Last completed stage | 6e45ceeb: 937/937 foundation, 34/34 analytical, 24/24 paths, 382/382 Span, 5/5 static Chromium, 6/6 coupled worker and 2/2 Bundle records |
 | Engineering status | Declared linear-static solver scope and existing tab integration complete; no full ASME compliance claim |
 | Validation status | Exact production 6e45ceeb native/browser evidence reconciled; scale 16/18 complete, 2 running, 2 industrial archive jobs running at observation; fresh IR not received |
@@ -538,3 +538,6 @@ Eleventh analytical witness clarification: explicit closed-end extension instead
 
 ## R04 twelfth grouped continuation
 Eleventh ae6bae14 native and Chromium running at initial observation; no pass inferred. Prior tenth 1105/1105 and 12 paired rack solver evaluations pass; captured allowable browser lifecycle at1440/412 pass. N shared explicit endpoint pressure identity and ownership; pressure change/external unsupported range keeps actual signed mechanical result and partial assessment; preserve nominalStatus separately from code status. M native exact endpoint editing in captured ranges, stale endpoint visible, allowance preserved; actual reverse export/reopen/clear browser journey authored. O independent nominal utilization status, pressure/source comparison identity, known governing ratio retained for incomplete comparisons, separate corrective objectives for both failed nominal and code; native actual optimization apply/undo test authored. 15 authored native falsifiers; current runtime pending. Stage1 frozen, contributor SELF_REVIEW, no merge.
+
+## R04 thirteenth grouped continuation
+Predecessor 3241dcb4 native1135/1135, Span382/382, twelfth15/15, static5/5 raw149805394783. Eleventh dedicated browser149802500834 success; latest twelfth browser running at initial inspection. N actual pressure ownership comparison applied to both existing code range equations; one-sided unknown and invalid pressure warnings, exact nominal pressure ownership. Explicit sourced straight indices sustained/occasional dual-method hand cases authored, no new fitting equation or guessed code values. M Rack source range native stale endpoint, exact identity, explicit clear and invalid-value preservation; captured editor retained. O actual coupling authority for utilization ranking, individual missing requested member assessments (existing mapped mesh/junction identities recognized), known observed ratios, edition source comparison. 15 native falsifiers authored, execution pending. Stage1 frozen SELF_REVIEW. No merge.
