@@ -70,6 +70,7 @@ export function evaluateRackCandidate(project,assets,entry,plan){
  }
  if((changes.size||Object.keys(entry.patch.bayCenters??{}).length||Object.keys(entry.patch.bayDimensions??{}).length||Object.keys(entry.patch.spacingPositions??{}).length)&&(project.globalSettings?.rackCases??[]).some(c=>[c.settings,...Object.values(c.lineOverrides??{}).map(v=>v.settings)].some(s=>Object.keys(s?.memberCaseOverrides??{}).length||Object.keys(s?.nodeOverrides??{}).length)))unknown.push('Review member/node-specific case associations after changed schematic geometry');
  const assessmentCoverage=named.flatMap(c=>c.assessmentCoverage??[]);if(d.coverage.cases!==expectedCases||named.some(c=>c.status!=='CALCULATED'))unknown.push('Named case coverage incomplete');
+ for(const a of assessmentCoverage)if(a.assessmentBasis==='REQUESTED_NOT_EVALUATED')unknown.push('Requested member assessment unavailable / '+a.lineId+' / '+a.caseId);
  for(const a of assessmentCoverage)for(const issue of a.issues??[])if(issue.status==='FAILED')violations.push('Recorded failed assessment / '+[issue.lineId,issue.caseId,issue.id].filter(Boolean).join(' / '));
  if(r.resultMeaning?.support?.state!=='COMPLETE')unknown.push('Mapped support coverage incomplete');
  if(n>1&&(pairs.length!==pairCount||pairs.some(p=>!finite(p.minimumClearanceMm)||!finite(p.states?.operating?.clearanceMm))||named.some(c=>(c.clearancePairs??[]).length!==pairCount||c.clearancePairs.some(p=>!finite(p.minimumClearanceMm)))))unknown.push('Displaced clearance coverage incomplete');

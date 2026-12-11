@@ -1,6 +1,8 @@
 // Keep actual case/member assessment coverage distinct from frame equilibrium.
-export function caseAssessmentCoverage(calculation,lineId,caseId){
- const members=Object.entries(calculation?.members??{}),issues=[];
+export function caseAssessmentCoverage(calculation,lineId,caseId,definition={},sources=[]){
+ const members=Object.entries(calculation?.members??{}),issues=[],settings=calculation?.effectiveSettings??{},category=definition.category??calculation?.category??'OPERATING';
+ const explicitAllowable=definition.allowableMPa!=null||sources.some(s=>s.meta?.allowablesMPa?.[category]!=null),requested=explicitAllowable||!!definition.pressureDesign||!!settings.codeEdition&&settings.codeEdition!=='SCREENING';
+ const assessmentBasis=members.length?'RECORDED_MEMBER_ASSESSMENT':requested?'REQUESTED_NOT_EVALUATED':'NO_MEMBER_ASSESSMENT_RECORDED';
  for(const [id,m] of members){
   if(m.status==='CALCULATED')continue;
   const reasons=[...(m.warnings??[]),...(m.codeStress?.warnings??[])];
@@ -8,6 +10,7 @@ export function caseAssessmentCoverage(calculation,lineId,caseId){
   if(!reasons.length)reasons.push('Recorded member assessment '+(m.status??'UNKNOWN')+'.');
   issues.push({lineId,caseId,id,status:m.status??'UNKNOWN',sourceKind:'CODE',reasons:[...new Set(reasons)]});
  }
+ if(requested&&!members.length)issues.push({lineId,caseId,id:null,status:'PARTIAL',sourceKind:'CASE',reasons:['Requested stress or pressure assessment has no member records for this method; use applicable assessment inputs or the existing reference method.']});
  if(!issues.length&&calculation?.status!=='CALCULATED'&&calculation?.frame?.status==='CALCULATED')issues.push({lineId,caseId,id:null,status:calculation.status??'UNKNOWN',sourceKind:'CASE',reasons:['Recorded case assessment incomplete; inspect authored case basis.']});
- return {lineId,caseId,equilibrium:calculation?.frame?.status??'UNDEFINED',assessment:calculation?.status??'UNDEFINED',members:members.length,issues};
+ return {lineId,caseId,equilibrium:calculation?.frame?.status??'UNDEFINED',assessment:requested&&!members.length?'PARTIAL':calculation?.status??'UNDEFINED',assessmentBasis,members:members.length,issues};
 }

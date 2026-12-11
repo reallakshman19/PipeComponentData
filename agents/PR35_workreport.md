@@ -8,9 +8,9 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | R04-M/N/O sixth grouped production from b3161607868621b7de5b3ad69fcc81a3a015b440; exact head bound by Git |
+| Current HEAD | R04-M/N/O seventh grouped production from 3cdd854e258a0aa624e41af197dcf2a70a5a8c97; exact head bound by Git |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | R04-M/N/O sixth grouped production continuation; native execution pending |
+| Current stage | R04-M/N/O seventh grouped production continuation; native/Chromium execution pending |
 | Last completed stage | 6e45ceeb: 937/937 foundation, 34/34 analytical, 24/24 paths, 382/382 Span, 5/5 static Chromium, 6/6 coupled worker and 2/2 Bundle records |
 | Engineering status | Declared linear-static solver scope and existing tab integration complete; no full ASME compliance claim |
 | Validation status | Exact production 6e45ceeb native/browser evidence reconciled; scale 16/18 complete, 2 running, 2 industrial archive jobs running at observation; fresh IR not received |
@@ -512,3 +512,6 @@ Predecessor ea0b1056 native1015/1015, Span382/382, 15/15 fourth batch, static Ch
 
 ## R04-M/N/O sixth production continuation
 Predecessor b3161607 raw native1030/1030, Span382/382, fifth batch15/15, static Chromium5/5, actual desktop/mobile captured lifecycle and exact support owner focus. Raw run48724144230 foundation149777445016 and Chromium149777445033. Reference named cases FILLED and UP PARTIAL without explicit allowable, CALCULATED with 1000 MPa analytical-only nominal test value; exact nodal reactions unchanged. N separates recalculated geometric impact (advisory) from actual unresolved case references, removed nodes/members, changed boundary/mass owner, lost arc and source warnings. M exact lossless signed combination edit form loading in shared Network and Rack; arbitrary multi-term or nonrepresentable schedule stays in existing equipment JSON. O direct separate named case allowable control in existing owner panel; exact member navigation retained. 15 authored falsifiers (3+2 each), actual native solver/export and geometry contrast pending. Renewed Stage2 and concept updated, Stage1 frozen, no independent return, contributor SELF_REVIEW. No merge.
+
+## R04-M/N/O seventh production continuation
+Predecessor 3cdd854e raw native1045/1045, Span382/382, sixth15/15, static Chromium5/5. Actual combined 2/5/10 all WITHIN_SCREEN, forces540.88056/458.99847/383.72833 N; moments227935.2806/146061.4300/70821.0494 Nmm. Nine of 15 original within design screening; six reference missing authored nominal allowables. Actual replaced signed portable export/reopen/calculation passed. N distinguishes recorded member assessment, no member assessment recorded, and requested but not evaluated; explicit requested missing records remain partial, numerical frame status retained. Existing physical optional code behavior is not equivalent to complete code assessment; no false claim or fabricated value. Actual six reference alternatives using explicit nominal analytical allowable test authored. M stale endpoint retained visibly, cannot silently become another case; actual four-family editing browser path added (NOT_RUN marker if cases UI absent). O baseline and explicitly selected candidate guidance separately labeled and bound, actual physical profiles available for clearance/movement, existing apply/undo browser path authored. 15 native tests authored, current runtime pending; eight source modules changed? exact diff authoritative. Stage1 frozen, Stage2 and concept changed-only; SELF_REVIEW. No merge.

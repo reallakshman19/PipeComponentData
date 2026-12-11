@@ -42,12 +42,12 @@ export function solveRackCaseSet(geometries,baseSettings,cases=[],opts={}){
    try{
     const calculation=lineCalculations[id].results.cases[c.id],frame=calculation?.frame;
     if(!frame?.results?.nodeResults)throw Error(calculation?.warnings?.join('; ')||'Case equilibrium unavailable.');
-    memberAssessments[id]=calculation.members;assessmentCoverage.push(caseAssessmentCoverage(calculation,id,c.id));
+    memberAssessments[id]=calculation.members;const definition=specs[id].cases.find(x=>x.id===c.id),coverage=caseAssessmentCoverage(calculation,id,c.id,definition,model.segments);assessmentCoverage.push(coverage);
     frames[id]=frame;transferRackReactions(model,frame,id,groups);
     caseWarnings.push(...frame.warnings.map(w=>id+': '+w));
     const components=Object.values(frame.results.componentResults??frame.results.memberResults??{}).map(x=>x.nominalMaxEquivalentStressMPa??x.sampledNominalVMMPa).filter(finite);
     const peak=components.length?Math.max(...components):null;
-    lineSummary[id]={status:calculation.status,frameStatus:frame.status,massCoverage:frameMassCoverage(frame),massKg:frame.results.totalMassKg,peakNominalStressMPa:peak,firstFrequencyHz:frame.results.modal?.modes?.[0]?.frequencyHz??null};
+    lineSummary[id]={status:coverage.assessment,assessmentBasis:coverage.assessmentBasis,frameStatus:frame.status,massCoverage:frameMassCoverage(frame),massKg:frame.results.totalMassKg,peakNominalStressMPa:peak,firstFrequencyHz:frame.results.modal?.modes?.[0]?.frequencyHz??null};
     if(frame.status==='CALCULATED'||frame.methodId==='PHYSICAL_FORCE_FLEXIBILITY_3D'&&frame.results?.nodeResults){envelopes[id]=clearanceModel(model,frame,samples);caseWarnings.push(...envelopes[id].warnings.map(w=>id+': '+w));}
    }catch(e){failedLines.push(id);caseWarnings.push(id+': '+e.message);}
   }
