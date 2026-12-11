@@ -23,6 +23,7 @@ test('R02-B1 mixed unknown thermal case preserves same mechanical-only basis',()
 
 // Stage 1 sealed analytical geometry: explicit benchmark properties, not catalogue defaults.
 // Compare each native kernel to mechanics, not merely to the other kernel.
+import {nodalMotion} from '../src/engine/frame/stationResults.js';
 import {solveCommonStatic,solveCommonCases} from '../src/engine/flexibility/staticDispatch.js';
 const SD=100,ST=10,SL=2000,SE=200000,SNU=.3,SG=SE/(2*(1+SNU)),SA=Math.PI*ST*(SD-ST),SI=Math.PI*(SD**4-(SD-2*ST)**4)/64,SJ=2*SI,SZ=SI/(SD/2);
 const stageSettings={modulusMPa:SE,shearModulusMPa:SG,poisson:SNU,densityKgM3:7850,fluidDensityKgM3:0,insulationMm:0,thermalEnabled:false,accelerationMmS2:[0,0,0]};
@@ -45,7 +46,7 @@ for(const method of ['physical-flexibility-cases','piping-load-cases']){
  test('Stage1 B06 '+method+' cantilever transverse point force',()=>{const f=run(straight(),load('N1',{z:-10000}));close(wn(f,'N1','displacement')[2],-10000*SL**3/(3*SE*SI));close(wn(f,'N0','reaction')[4],-10000*SL);});
  test('Stage1 B07 '+method+' axial force',()=>{const f=run(straight(),load('N1',{x:10000}));close(wn(f,'N1','displacement')[0],10000*SL/(SE*SA));close(peakVM(f),10000/SA);});
  test('Stage1 B08 '+method+' pure bending',()=>{const f=run(straight(),load('N1',{ry:1e6}));close(peakVM(f),1e6/SZ);close(wn(f,'N0','reaction')[4],-1e6);});
- test('Stage1 B09 '+method+' pure torsion',()=>{const f=run(straight(),load('N1',{rx:1e6}));close(wn(f,'N1','rotation')[0],1e6*SL/(SG*SJ));close(peakVM(f),Math.sqrt(3)*1e6/(2*SZ));});
+ test('Stage1 B09 '+method+' pure torsion',()=>{const f=run(straight(),load('N1',{rx:1e6}));close(nodalMotion(f,straight()).find(r=>r.nodeId==='N1').rotationRad[0],1e6*SL/(SG*SJ));close(peakVM(f),Math.sqrt(3)*1e6/(2*SZ));});
  test('Stage1 B10 '+method+' combined bending and torsion',()=>{const f=run(straight(),load('N1',{ry:1e6,rx:1e6}));close(peakVM(f),Math.hypot(1e6/SZ,Math.sqrt(3)*1e6/(2*SZ)));});
  const sigma=2*(SD-2*ST)**2/(SD**2-(SD-2*ST)**2);
  test('Stage1 B11 '+method+' closed-end pressure extension',()=>{const f=run(straight(),{pressure:{internalMPa:2,externalMPa:0,axialBasis:'CLOSED_END_EXTENSION'}});close(wn(f,'N1','displacement')[0],(1-2*SNU)*sigma*SL/SE);close(wn(f,'N0','reaction')[0],0);});
@@ -60,3 +61,24 @@ for(const method of ['physical-flexibility-cases','piping-load-cases']){
   ['B17',[[0,0,0],[1000,0,0],[1000,1000,0],[1000,1000,1000]],3.394773,[-1e6,1e6,0]]
  ])test('Stage1 '+id+' '+method+' spatial virtual-work witness',()=>{const tip='N'+(pts.length-1),f=run(witnessGeometry(pts),load(tip,{z:1000}));close(wn(f,tip,'displacement')[2],delta,1e-3);m.forEach((v,i)=>close(wn(f,'N0','reaction')[i+3],v));});
 }
+
+import {resolveComponentMass} from '../src/engine/props/componentMass.js';
+import {resolveRackLineSection,resolveCatalogFlange,resolveFlangePressureBasis} from '../src/engine/props/catalogBridge.js';
+test('K1 thirty source authority states across pipe, elbow, reducer, flange and valve',()=>{
+ let count=0;
+ for(const [type,family,subtype] of [['PIPE','PIPE',''],['ELBOW','FITTING','ELBOW_90'],['REDUCER','REDUCER',''],['FLANGE','FLANGE','WN'],['VALVE','VALVE','GATE']]){
+  const id=family+'|'+(subtype||'P')+'|EXPLICIT',key=family==='PIPE'?'weightKgPerM':'weightKg',row={id,componentType:family,subtype,odMm:100,wallMm:10,[key]:10,valueBasis:{[key]:'SOURCE_VALUE'}},seg={id:'P',type,diameter:100,thickness:10,meta:{catalogRowId:id}};
+  const variants=[[seg,[row],'SOURCE_VALUE'],[seg,[],'UNAVAILABLE'],[seg,[row,row],'UNAVAILABLE'],[seg,[{...row,componentType:family==='VALVE'?'PIPE':'VALVE'}],'UNAVAILABLE'],[seg,[{...row,valueBasis:{}}],'UNAVAILABLE'],[{...seg,meta:{...seg.meta,massKg:0}},[],'USER_OVERRIDE']];
+  for(const [s,rows,basis] of variants){const m=resolveComponentMass(s,rows);assert.equal(m.basis,basis,type+' '+basis);if(basis==='SOURCE_VALUE')near(m.massKgPerM??m.massKg,10);if(basis==='UNAVAILABLE')assert.equal(m.massKg,null);if(basis==='USER_OVERRIDE')near(m.massKg,0);count++;}
+ }
+ assert.equal(count,30);
+});
+test('K1 section weight authority does not transfer catalog weight to explicit different dimensions',()=>{
+ const r={id:'PIPE|4|40',nps:4,schedule:'40',odMm:100,wallMm:10,weightKgPerM:10};
+ const exact=resolveRackLineSection({sizeNps:4,schedule:'40'},{pipeRows:[r]});near(exact.weightKgPerM,10);assert.equal(exact.sourceId,r.id);
+ const overridden=resolveRackLineSection({sizeNps:4,schedule:'40',wallMm:8},{pipeRows:[r]});assert.equal(overridden.weightKgPerM,null);assert.equal(overridden.sourceId,null);
+ const flangeRows=[{id:'FLANGE|WN|4|150',nps:4,classRating:'150#',subtype:'WN',flangeOdMm:230}];
+ assert.equal(resolveCatalogFlange({sizeNps:4},{flangeRows}).missing,true);
+ assert.equal(resolveCatalogFlange({sizeNps:4,flange:'150#'},{flangeRows}).sourceId,flangeRows[0].id);
+ assert.equal(resolveFlangePressureBasis({temperatureF:100,allowScreeningTable:true}).ratingPsi,null);
+});

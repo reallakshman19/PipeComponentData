@@ -80,3 +80,22 @@ test('K2 reversed rack axis transforms force and moment as a proper rotation',()
  const r=signedThermalLoads('P',frame,10,0)[0];
  assert.deepEqual(r.forceN,[1,2,-3]);assert.deepEqual(r.momentNmm,[4,5,-6]);near(r.offsetMm,-609.6);
 });
+
+import {bundleLineEngineeringRecord} from '../pipetools/js/bundle/standaloneEngineeringRecord.js';
+test('K1 explicit nominal hydrotest and occasional cases, inherited operating pressure and exact archive authority',()=>{
+ for(const method of [PHYSICAL_METHOD,REFERENCE_METHOD]){
+  const b=bundle(method),row=b.rackRows[0];
+  Object.assign(row,{loadCaseMode:'COMBINED',pressureMPa:2,pressureAxialBasis:'MEMBRANE_ONLY',insul:0,sg:0,codeCaseSpecText:JSON.stringify({edition:'NOMINAL_LINEAR_STATIC',cases:[{id:'OPE',category:'OPERATING'},{id:'HYD',category:'HYDROTEST',pressureMPa:3,pressureAxialBasis:'MEMBRANE',settings:{fluidDensityOverrideKgM3:1000,thermalEnabled:false}},{id:'OCC',category:'OCCASIONAL',settings:{accelerationMmS2:[0,1000,-9806.65]}}]})});
+  const s=solveRack(b).rows[0],c=s.codeAssessment;assert.equal(c.status,'NOMINAL_LINEAR_STATIC');assert.ok(c.result?.cases?.HYD?.frame?.results?.nodeResults,c.warnings?.join('; '));
+  const cases=c.result.cases;assert.equal(cases.OPE.effectiveSettings.pressure.internalMPa,2);assert.equal(cases.HYD.effectiveSettings.casePressure.internalMPa,3);assert.equal(cases.OCC.effectiveSettings.thermalEnabled,false);
+  const dry=16*L/1000,fluid=Math.PI*(D-2*t)**2/4*L*1e-6;
+  const root=c.inputs.geometry.nodes[0].id;
+  for(const [id,mass] of [['OPE',dry],['HYD',dry+fluid],['OCC',dry]]){
+   const frame=cases[id].frame;near(frame.results.totalMassKg,mass);
+   near(Object.values(frame.results.nodeResults).reduce((sum,n)=>sum+n.reaction[2],0),mass*9.80665);
+   assert.ok(frame.results.nodeResults[root]);
+  }
+  const actual=bundleLineEngineeringRecord(b,s,'AUTHORED');assert.deepEqual(actual.projectSpec.cases,c.inputs.cases);assert.equal(actual.details.result.results.cases.HYD.frame,cases.HYD.frame);
+  assert.ok(actual.output.reactions.some(r=>r.caseId==='HYD'));assert.ok(bundleLineEngineeringRecord(b,s,'COMBINED').output.reactions.some(r=>r.caseId==='OPERATING'));
+ }
+});

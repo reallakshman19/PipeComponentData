@@ -69,7 +69,7 @@ export function resolveRackLineSection(line={},assets={}){
  const wallMm=readFinite(line.wallMm)??(readFinite(line.t??line.pipeProps?.t)!==null?readFinite(line.t??line.pipeProps?.t)*25.4:catalog.wallMm);
  const sec=circularSection({od:odMm,wall:wallMm});
  const matches=sec&&!catalog.missing&&Math.abs(odMm-catalog.odMm)<1e-6&&Math.abs(wallMm-catalog.wallMm)<1e-6;
- return {missing:!sec,odMm,wallMm,OD:sec?odMm/25.4:null,wallIn:sec?wallMm/25.4:null,sourceId:matches?catalog.sourceId:null,source:matches?catalog.source:null,catalog,sectionBasis:!sec?'UNAVAILABLE':matches?'CATALOG_SECTION':'EXPLICIT_SECTION'};
+ return {missing:!sec,odMm,wallMm,OD:sec?odMm/25.4:null,wallIn:sec?wallMm/25.4:null,sourceId:matches?catalog.sourceId:null,source:matches?catalog.source:null,weightKgPerM:matches?catalog.weightKgPerM:null,catalog,sectionBasis:!sec?'UNAVAILABLE':matches?'CATALOG_SECTION':'EXPLICIT_SECTION'};
 }
 
 export function resolveCatalogFlange(line = {}, assets = {}) {
@@ -79,7 +79,7 @@ export function resolveCatalogFlange(line = {}, assets = {}) {
     return { missing: false, applicable: true, flangeOdMm: overrideMm, flgRadIn: overrideMm / 50.8, dataSource: 'explicit' };
   }
   const nps = parseNps(line.sizeNps);
-  const cls = normalizeClass(line.flange || '150#');
+  const cls = normalizeClass(line.flange ?? '');
   const rows = Array.isArray(assets.flangeRows) ? assets.flangeRows : [];
   const matches = nps === null || !cls ? [] : rows.filter((r) => {
     const rn = parseNps(r.nps);
@@ -91,8 +91,8 @@ export function resolveCatalogFlange(line = {}, assets = {}) {
     const odMm = readFinite(readTag(pref.flangeOdMm ?? pref.dimensions?.outerDiaMm));
     return { missing: false, applicable: true, flangeOdMm: odMm, flgRadIn: odMm / 50.8, dataSource: 'pipedata-db', sourceId: pref.id ?? null };
   }
-  if (line.allowFlangeRatioEstimate && nps > 0) {
-    const radIn = (nps * (FLANGE_RATIO[Number(cls)] ?? 1.5)) / 2;
+  if (line.allowFlangeRatioEstimate && nps > 0 && Object.hasOwn(FLANGE_RATIO,Number(cls))) {
+    const radIn = (nps * FLANGE_RATIO[Number(cls)]) / 2;
     return { missing: false, applicable: true, flangeOdMm: radIn * 50.8, flgRadIn: radIn, dataSource: 'ESTIMATE_B16_5_RATIO' };
   }
   return { missing: true, applicable: true, flangeOdMm: null, flgRadIn: null, dataSource: 'MISSING_DATA' };
@@ -101,7 +101,7 @@ export function resolveCatalogFlange(line = {}, assets = {}) {
 export function resolveFlangePressureBasis(spec = {}, assets = {}) {
   const userPsi = readFinite(spec.ratingPsi);
   const userGasketMm = readFinite(spec.gasketDiameterMm);
-  const cls = `${normalizeClass(spec.class || '150') || '150'}#`;
+  const cls = `${normalizeClass(spec.class ?? '')}#`;
   const group = typeof spec.materialGroup === 'string' ? spec.materialGroup.trim() : '';
   const custom = assets.flangeRatingTables?.[group]?.[cls];
   const table = B165_RATINGS_PSI[cls];

@@ -65,6 +65,19 @@ try{
  assert.equal(evidence.records.length,36);assert.equal(evidence.races.length,6);assert.equal(evidence.lifecycle.length,20);assert.equal(evidence.cancelRestartJourneys,5);console.log('EMP_V3_EXECUTION_LIFECYCLE PASS '+JSON.stringify({invalidations:evidence.lifecycle,cancellations:evidence.cancelRestartJourneys}));
  await writeFile(path.join(work,'r02-c2-execution-benchmarks.json'),JSON.stringify(evidence,null,2));
  console.log('R02_C2_MATRIX PASS '+JSON.stringify(evidence));
+ // Actual coupled owner Network worker versus foreground result, both methods.
+ const linked=await page.evaluate(async()=>{
+  const {fixture}=await import('/tests/e7-rack-fixture.mjs'),{solveSectionStructural3d}=await import('/pipetools/js/sectionDesigner/structuralFrameView.js'),{prepareNetworkStaticInput,runNetworkForeground,runNetworkStatic}=await import('/pipetools/js/network3d/ui.js'),{workspaceCalculations}=await import('/pipetools/js/common/workspaceExecution.js');
+  const checks=[];
+  for(const method of ['physical-flexibility-cases','piping-load-cases']){
+   const sd=fixture();sd.globalSettings.frameSettings.staticAnalysisMethod=method;const assets={pipeRows:[],flangeRows:[]},base=solveSectionStructural3d(sd,assets),group=Object.keys(base.results.supportGroups)[2];sd.globalSettings.rackCouplingJson=JSON.stringify([{groupId:group,axis:'z',stiffnessNPerMm:10000}]);
+   const make=()=>({sectionDesigner:structuredClone(sd),network3d:{sourceMode:'sectionLine',rackInputMode:'linked',solverId:'inherit-rack-static',sourceRackCaseId:'BASE',executionMode:'worker'},pipeCatalogRows:[],flangeCatalogRows:[]}),fg=make(),bg=make();
+   try{const a=runNetworkForeground(fg,prepareNetworkStaticInput(fg));let notify;const done=new Promise(r=>notify=r),input=prepareNetworkStaticInput(bg);let b=runNetworkStatic(bg,input,notify);if(b.pending){await done;b=runNetworkStatic(bg,input,notify);}if(b.execution!=='worker'||!a.result||!b.result)throw Error('Coupled worker did not execute: '+b.warning);
+    for(const id of ['BASE','FILLED','UP']){const x=a.result.results.cases[id],y=b.result.results.cases[id];if(JSON.stringify(x.frame.results.nodeResults)!==JSON.stringify(y.frame.results.nodeResults)||x.coupling?.basis!==y.coupling?.basis)throw Error('Coupled result mismatch '+method+' '+id);checks.push({method,id,basis:y.coupling?.basis});}
+   }finally{workspaceCalculations.dispose(fg);workspaceCalculations.dispose(bg);}
+  }
+  return checks;
+ });assert.equal(linked.length,6);console.log('K3_COUPLED_WORKER_PARITY '+JSON.stringify(linked));
  // Exercise actual execution selectors in three other consumer surfaces.
  await enableAdvancedWorkspace(page);
  const nav=async name=>page.locator('[data-module="'+name+'"]').click();

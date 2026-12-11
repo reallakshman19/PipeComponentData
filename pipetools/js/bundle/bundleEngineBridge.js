@@ -37,7 +37,7 @@ export function buildLoopSyncFromSectionLine(line = {}, sdState = {}, isSI = tru
     nps: transfer?.bundlePatch?.nps??npsStr,
     sch:transfer?.bundlePatch?.schedule??sch,
     mat:line.material??transfer?.bundlePatch?.material??'',
-    sectionRef:transfer?.ok?{...transfer.bundlePatch,id:pipe.sourceId,sectionBasis:pipe.sectionBasis}: {nps:npsStr,schedule:sch,odMm:null,wallMm:null,id:null,sectionBasis:'UNAVAILABLE'},
+    sectionRef:transfer?.ok?{...transfer.bundlePatch,id:pipe.sourceId,sectionBasis:pipe.sectionBasis,dryWeightKgPerM:pipe.weightKgPerM??null}: {nps:npsStr,schedule:sch,odMm:null,wallMm:null,id:null,sectionBasis:'UNAVAILABLE'},
     materialProps,materialLink,
     stress:Number.isFinite(saPsi)&&saPsi>0?(isSI?saPsi*0.006894757293168:saPsi):null,
     sourceAllowablePsi:Number.isFinite(saPsi)&&saPsi>0?saPsi:null,

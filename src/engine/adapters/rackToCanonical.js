@@ -95,7 +95,7 @@ export function projectRackLineToCanonical(line = {}, opts = {}) {
   const pts = rawPts.filter((p, i) => i === 0 || Math.hypot(p[0] - rawPts[i - 1][0], p[1] - rawPts[i - 1][1]) >= 1e-3);
 
   const props = {
-    ...(line.useCatalogPipeWeight??g.useCatalogPipeWeight?{catalogRowId:pipe.sourceId??pipe.catalog.sourceId??'PIPE|UNAVAILABLE',catalogWeightKey:'weightKgPerM'}:{}),
+    ...(line.useCatalogPipeWeight??g.useCatalogPipeWeight?{catalogRowId:pipe.sourceId??'PIPE|UNAVAILABLE',catalogWeightKey:'weightKgPerM'}:{}),
     pipeSectionSource:pipe.sourceId,pipeSectionBasis:pipe.sectionBasis,
     od_mm: pipe.odMm,
     wall_mm: pipe.wallMm,

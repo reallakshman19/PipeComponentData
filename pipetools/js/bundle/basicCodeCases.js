@@ -4,6 +4,7 @@ import {settingsFor} from '../../../src/engine/frame/caseExecution.js';
 import {B313_2022} from '../../../src/engine/frame/codeStress.js';
 import {summarizeAssessments} from '../../../src/engine/frame/resultMeaning.js';
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
+const NOMINAL='NOMINAL_LINEAR_STATIC';
 const categories=new Set(['OPERATING','SUSTAINED','OCCASIONAL','HYDROTEST']);
 const stable=v=>Array.isArray(v)?v.map(stable):object(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])])):v;
 const same=(a,b)=>JSON.stringify(stable(a))===JSON.stringify(stable(b));
@@ -19,7 +20,8 @@ export function assessBasicRoute({text,geometry,frameSettings,datumIds=[]}){
  try{
   const spec=JSON.parse(text);
   if(!object(spec)||!spec.edition)return unassessed('Supply an explicit code edition and native case definitions.');
-  if(spec.edition!==B313_2022)return unassessed('No implemented equation evaluator for '+spec.edition+'. Existing nominal results remain available.');
+  const nominal=spec.edition===NOMINAL;
+  if(!nominal&&spec.edition!==B313_2022)return unassessed('No implemented equation evaluator for '+spec.edition+'. Existing nominal results remain available.');
   if(datumIds.length)return unassessed('Free-expansion numerical datum is not a physical support. Code load-case assessment unavailable until physical boundary inputs are defined.');
   if(!Array.isArray(spec.cases)||!spec.cases.length||spec.cases.some(c=>!object(c)||typeof c.id!=='string'||!c.id.trim()||!categories.has(c.category)||c.settings!=null&&!object(c.settings))||new Set(spec.cases.map(c=>c.id)).size!==spec.cases.length)return unassessed('Supply unique native case IDs, explicit OPERATING/SUSTAINED/OCCASIONAL/HYDROTEST categories and settings.');
   const rawRanges=spec.ranges??[];
@@ -28,12 +30,19 @@ export function assessBasicRoute({text,geometry,frameSettings,datumIds=[]}){
   const properties=spec.codeProperties??{},members=new Set(geometry.segments.map(s=>s.id));
   if(!object(properties)||Object.entries(properties).some(([id,p])=>!members.has(id)||!object(p)))return unassessed('Code properties must use exact modeled component IDs and explicit source property objects.');
   const model={...geometry,segments:geometry.segments.map(s=>({...s,meta:{...s.meta,...(properties[s.id]?{codeProperties:properties[s.id]}:{})}}))};
-  const baseSettings={...frameSettings,codeEdition:spec.edition};
-  const cases=spec.cases.map(c=>({...c,settings:{...c.settings,codeEdition:spec.edition}}));
+  const edition=nominal?null:spec.edition;
+  const baseSettings={...frameSettings,codeEdition:edition};
+  const cases=spec.cases.map(c=>({...c,settings:{...c.settings,codeEdition:edition}}));
   const effective=new Map(cases.map(c=>[c.id,settingsFor(baseSettings,c)]));
   const warnings=[],incomplete=new Map();
   for(const c of cases){
    const s=effective.get(c.id),reasons=[];
+   if(c.category==='HYDROTEST'){
+    const own=c.settings??{};
+    if(!Number.isFinite(c.pressureMPa??own.pressureMPa??own.pressure?.internalMPa??own.casePressure?.internalMPa))reasons.push('Hydrotest pressure not explicitly supplied; inherited state is screening only.');
+    if(!Number.isFinite(own.fluidDensityOverrideKgM3))reasons.push('Hydrotest fluid density not explicitly supplied; inherited mass state is screening only.');
+    if(own.thermalEnabled!==false&&!Number.isFinite(own.caseOperateF))reasons.push('Hydrotest temperature or explicit thermal exclusion not supplied; inherited thermal state is screening only.');
+   }
    if(s.contacts?.length||s.modalAnalysis||s.responseSpectrum)reasons.push('Advanced contact/dynamic analysis is outside this basic linear-static assessment.');
    // The simplified route has frozen, explicitly resolved E and thermal strain.
    // A changed temperature needs explicit matching case properties rather than
@@ -49,7 +58,7 @@ export function assessBasicRoute({text,geometry,frameSettings,datumIds=[]}){
   const ranges=rawRanges.map(r=>{
    const compatible=same(mechanicalBasis(effective.get(r.from)),mechanicalBasis(effective.get(r.to)));
    if(r.displacementOnly===true&&!compatible)warnings.push(r.id+': changed nonthermal input basis; displacement-only declaration not established.');
-   return {...r,displacementOnly:r.displacementOnly===true&&compatible,settings:{...r.settings,codeEdition:spec.edition}};
+   return {...r,displacementOnly:r.displacementOnly===true&&compatible,settings:{...r.settings,codeEdition:edition}};
   });
   if(cases.some(c=>{const s=effective.get(c.id);return s.contacts?.length||s.modalAnalysis||s.responseSpectrum;}))return unassessed('Advanced contact/dynamic definitions belong to the existing advanced workstation; basic nominal calculation retained.');
   const solved=solveCommonCases({geometry:model,baseSettings,cases,ranges});
@@ -69,28 +78,28 @@ export function assessBasicRoute({text,geometry,frameSettings,datumIds=[]}){
    }
   }
   result.assessment=summarizeAssessments(result.cases,result.ranges);
-  const coverage=model.segments.map(s=>{const family=s.meta?.rigid||s.type==='RIGID'?'RIGID':s.meta?.arc?'ELBOW':String(s.type??'PIPE').toUpperCase();const applicable=['PIPE','ELBOW'].includes(family);return {id:s.id,family,equationApplicability:applicable?'SUPPORTED_SUBSET':'NOT_ASSESSED',pressureApplicability:family==='PIPE'?'STRAIGHT_PIPE_ONLY':'NOT_ASSESSED',sourceRecorded:!!s.meta?.codeProperties?.allowableSource};});
+  const coverage=model.segments.map(s=>{const family=s.meta?.rigid||s.type==='RIGID'?'RIGID':s.meta?.arc?'ELBOW':String(s.type??'PIPE').toUpperCase();const applicable=!nominal&&['PIPE','ELBOW'].includes(family);return {id:s.id,family,equationApplicability:applicable?'SUPPORTED_SUBSET':'NOT_ASSESSED',pressureApplicability:family==='PIPE'?'STRAIGHT_PIPE_ONLY':'NOT_ASSESSED',sourceRecorded:!!s.meta?.codeProperties?.allowableSource};});
   result.componentCoverage=coverage;
   if(coverage.some(m=>m.equationApplicability==='NOT_ASSESSED')&&result.assessment.codeStatus==='CALCULATED')result.assessment.codeStatus='PARTIAL';
-  return {status:'ASSESSED_WITH_LIMITATIONS',edition:spec.edition,methodId:solved.methodId,analysisMethod:solved.analysisMethod,inputs:{geometry:model,baseSettings,cases,ranges},result,warnings:[...warnings,...(solved.warnings??[]),'Edition-specific equation subsets only; not a complete B31.3 compliance determination. Operating/hydrotest mechanical and pressure screening remain distinct.']};
+  return {status:nominal?'NOMINAL_LINEAR_STATIC':'ASSESSED_WITH_LIMITATIONS',edition:spec.edition,methodId:solved.methodId,analysisMethod:solved.analysisMethod,inputs:{geometry:model,baseSettings,cases,ranges},result,warnings:[...warnings,...(solved.warnings??[]),nominal?'Explicit nominal linear-static cases; no edition-specific code utilization.':'Edition-specific equation subsets only; not a complete B31.3 compliance determination. Operating/hydrotest mechanical and pressure screening remain distinct.']};
  }catch(e){return unassessed(e.message+' — existing nominal result retained.');}
 }
 
 // Recover the same solved loop centerline, not a new nominal geometry.
 // Bundle cases use actual line mass inputs, never the total operating rate as dry steel.
-export function assessLoopCode({text,basis,dryKgM,startFt=0,endFt,fluidDensityKgM3,insulationMm,insulationDensityKgM3,bundle=false}={}){
+export function assessLoopCode({text,basis,dryKgM,startFt=0,endFt,fluidDensityKgM3,insulationMm,insulationDensityKgM3,pressureMPa,pressureAxialBasis,bundle=false}={}){
  if(typeof text!=='string'||!text.trim())return null;
  if(!basis?.geometry||!basis.frameSettings)return unassessed('Physical route and material solution unavailable; legacy or incomplete loop screen retained.');
- const {geometry,frameSettings}=loopCaseBasis({basis,dryKgM,startFt,endFt,fluidDensityKgM3,insulationMm,insulationDensityKgM3,bundle});
+ const {geometry,frameSettings}=loopCaseBasis({basis,dryKgM,startFt,endFt,fluidDensityKgM3,insulationMm,insulationDensityKgM3,bundle,pressureMPa,pressureAxialBasis});
  return assessBasicRoute({text,geometry,frameSettings,datumIds:basis.datumIds});
 }
 
 // Same developed route and mass authority as optional code assessment; rotation is proper about Z.
-function loopCaseBasis({basis,dryKgM,startFt=0,endFt,fluidDensityKgM3,insulationMm,insulationDensityKgM3,bundle}){
+function loopCaseBasis({basis,dryKgM,startFt=0,endFt,fluidDensityKgM3,insulationMm,insulationDensityKgM3,bundle,pressureMPa,pressureAxialBasis}){
  const dir=endFt==null?1:Math.sign(endFt-startFt),origin=startFt*304.8;
  const position=v=>[origin+dir*v[0],dir*v[1],v[2]],vector=v=>[dir*v[0],dir*v[1],v[2]];
  const geometry={...basis.geometry,nodes:basis.geometry.nodes.map(n=>{const [x,y,z]=position([n.x,n.y,n.z]);return {...n,x,y,z};}),segments:basis.geometry.segments.map(s=>({...s,meta:{...s.meta,...(Number.isFinite(dryKgM)?{massKgPerM:dryKgM}:{}),...(s.meta?.arc?{arc:{...s.meta.arc,centerMm:position(s.meta.arc.centerMm),normal:vector(s.meta.arc.normal)}}:{})}}))};
- const frameSettings={...basis.frameSettings,...(bundle?{accelerationMmS2:[0,0,-9806.65],fluidDensityKgM3,insulationMm,insulationDensityKgM3}:{} )};
+ const frameSettings={...basis.frameSettings,...(bundle?{accelerationMmS2:[0,0,-9806.65],fluidDensityKgM3,insulationMm,insulationDensityKgM3}:{} ),...(Number.isFinite(pressureMPa)&&pressureMPa>=0?{pressure:{internalMPa:pressureMPa,externalMPa:0,axialBasis:pressureAxialBasis??'UNSPECIFIED'}}:{})};
  return {geometry,frameSettings};
 }
 // Actual concurrent signed equilibrium, separate from empirical bent loads and nominal allowables.
@@ -98,8 +107,8 @@ export function bundleOperatingCases({basis,dryKgM,startFt,endFt,fluidDensityKgM
  if(!basis?.geometry||!basis.frameSettings||basis.datumIds?.length)return unassessed('Combined mechanical load case requires a physical route and restraints; separate existing screens retained.');
  if(pressureMPa!=null&&(!Number.isFinite(pressureMPa)||pressureMPa<0))return unassessed('Invalid internal pressure; separate existing screens retained.');
  try{
-  const {geometry,frameSettings}=loopCaseBasis({basis,dryKgM,startFt,endFt,fluidDensityKgM3,insulationMm,insulationDensityKgM3,bundle:true});
-  const baseSettings={...frameSettings,...(pressureMPa==null?{}:{pressure:{internalMPa:pressureMPa,externalMPa:0,axialBasis:pressureAxialBasis??'UNSPECIFIED'}})};
+  const {geometry,frameSettings}=loopCaseBasis({basis,dryKgM,startFt,endFt,fluidDensityKgM3,insulationMm,insulationDensityKgM3,bundle:true,pressureMPa,pressureAxialBasis});
+  const baseSettings=frameSettings;
   const cases=[{id:'OPERATING',category:'OPERATING',settings:{thermalEnabled:true}},{id:'SUSTAINED',category:'SUSTAINED',settings:{thermalEnabled:false}}];
   const result=solveCommonCases({geometry,baseSettings,cases});
   return {status:result.status,geometry,baseSettings,cases,result,warnings:[...(result.warnings??[]),...(pressureMPa==null?['Internal pressure not supplied; concurrent gravity/thermal results omit pressure, not a confirmed zero-pressure case.']:[]),'Operating-temperature stiffness retained for sustained screen. No separate hydrotest temperature or pressure inferred. Nominal linear static, not code utilization.']};

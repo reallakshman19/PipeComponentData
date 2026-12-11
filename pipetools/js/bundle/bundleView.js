@@ -22,7 +22,7 @@ import {
 import { buildLoopSyncFromSectionLine, buildRackSyncFromSectionLine, renderScreening2dSubView } from './bundleEngineBridge.js';
 import {bundleSourceMode,selectBundleLinkedSource} from './bundleSourceSelection.js';
 import {sharedProjectReview,bindSharedProjectReview} from '../project/sharedProjectReview.js';
-import {standaloneEngineeringRecord} from './standaloneEngineeringRecord.js';
+import {standaloneEngineeringRecord,bundleLineEngineeringRecord} from './standaloneEngineeringRecord.js';
 import {bindEngineeringOutput,renderEngineeringOutput} from '../network3d/engineeringOutput.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -67,6 +67,7 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
   const linked=linkedActive?(run?.result??{warnings:[run?.warning??'Calculating current linked case in background…']}):null;
   const review=reviewMode?sharedProjectReview(state,actions,tab==='simp'?'STANDALONE_SHARED_PROJECT':tab==='screening2d'?'LINKED_SHARED_PROJECT':'BUNDLE_SHARED_PROJECT'):null;
   const standalone=tab==='simp'&&!reviewMode?standaloneEngineeringRecord(bState,solved):null;
+  const lineRecords=tab==='rack'&&!wholeRack&&!reviewMode?(solved.rows??[]).flatMap(r=>['COMBINED','AUTHORED'].map(mode=>bundleLineEngineeringRecord(bState,r,mode)).filter(Boolean)):[];
   if(!wholeRack&&!(basic?.reused||run?.reused||run?.pending))pushDiagnostic(state.bundleState, tabMeta.label, solved);
 
   const navHtml = BUNDLE_SUBTABS.filter(t=>visibleBundleTab(t.id,state.settings)).map((t) => `<button class="bundle-nav-btn ${t.id === tab ? 'active' : ''}" type="button" data-bundle-nav="${t.id}"><span>${esc(t.label)}</span></button>`).join('');
@@ -99,7 +100,7 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
           <button class="detail-icon-btn" type="button" data-bundle-unit-toggle="true">Switch to ${bState.units === 'SI' ? 'Imperial' : 'SI'}</button>
         </div>
       </header>
-      <div class="bundle-viewport">${wholeRack?'':banner}${snapshotNotice}${wholeRack?'<section data-bundle-whole-rack-panel class="bundle-card"><h3>Whole rack — shared Section Designer project</h3><p>Uses the existing rack geometry, materials and cases; the independent Bundle inputs remain unchanged. Set shared support stiffness below, or leave blank for independent restraints.</p><button type="button" data-bundle-open-rack-source>Edit rack geometry in Section Designer</button>'+renderRackOwnerControls(rackOwner,run?.result,rackOwnerOpen)+(run?.result?renderRackResults(run.result):'<p role="status">'+esc(run?.warning??'Calculating current rack…')+'</p>')+'</section>':review?review.html:renderSubViewBody(tab, bState, solved, state.sectionDesigner, assets, linked)}${standalone?renderEngineeringOutput(standalone.output):''}${loopStudy?renderLoopStudy(bState,loopStudy):''}${rackStudy?renderRackStudy(rackOwner,rackStudy):''}${['loop','rack','simp','screening2d'].includes(tab)?renderDesignNavigation(state,sourceLine,linkedActive?bState.screening2d?.rackCaseId:'BASE'):''}</div>
+      <div class="bundle-viewport">${wholeRack?'':banner}${snapshotNotice}${wholeRack?'<section data-bundle-whole-rack-panel class="bundle-card"><h3>Whole rack — shared Section Designer project</h3><p>Uses the existing rack geometry, materials and cases; the independent Bundle inputs remain unchanged. Set shared support stiffness below, or leave blank for independent restraints.</p><button type="button" data-bundle-open-rack-source>Edit rack geometry in Section Designer</button>'+renderRackOwnerControls(rackOwner,run?.result,rackOwnerOpen)+(run?.result?renderRackResults(run.result):'<p role="status">'+esc(run?.warning??'Calculating current rack…')+'</p>')+'</section>':review?review.html:renderSubViewBody(tab, bState, solved, state.sectionDesigner, assets, linked)}${standalone?renderEngineeringOutput(standalone.output):''}${lineRecords.map((r,i)=>'<section class="bundle-card" data-bundle-line-record="'+i+'"><h4>'+esc(r.details.sourceId)+' · '+esc(r.details.workspace)+'</h4>'+renderEngineeringOutput(r.output)+'</section>').join('')}${loopStudy?renderLoopStudy(bState,loopStudy):''}${rackStudy?renderRackStudy(rackOwner,rackStudy):''}${['loop','rack','simp','screening2d'].includes(tab)?renderDesignNavigation(state,sourceLine,linkedActive?bState.screening2d?.rackCaseId:'BASE'):''}</div>
     </section>
   </div>`;
 
@@ -122,6 +123,7 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
   host.querySelector('[data-bundle-shared-review]')?.addEventListener('click',()=>actions.updateBundleState?.(prev=>({...prev,sharedProjectViews:{...prev.sharedProjectViews,[tab]:!reviewMode}})));
   if(review){bindSharedProjectReview(host,review,actions);clearBundleCanvases();}
   if(standalone)bindEngineeringOutput(host,()=>standalone,actions);
+  for(const el of host.querySelectorAll('[data-bundle-line-record]'))bindEngineeringOutput(el,()=>lineRecords[Number(el.dataset.bundleLineRecord)],actions);
   if(!review&&!wholeRack)void mountAndDrawBundleCanvases(tab, solved, state.settings?.theme ?? 'dark', (id, val) => {
     const converted = bState.units === 'SI' ? Number(convertOut(Number(val), 'lenLg', true).toFixed(3)) : Number(val);
     if (id === 'loop_inp_w') actions.updateBundleState?.((prev) => ({ ...prev, loop: { ...prev.loop, w: converted } }));

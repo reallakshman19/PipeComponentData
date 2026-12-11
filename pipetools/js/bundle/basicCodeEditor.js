@@ -15,7 +15,7 @@ function updateRow(rows,id,patch){const old=rows.find(x=>x.id===id);return old?r
 export function patchBasicCaseSpec(text,kind,values){
  const spec=text?.trim()?JSON.parse(text):{cases:[],ranges:[],codeProperties:{}};
  if(!object(spec)||!Array.isArray(spec.cases??[])||!Array.isArray(spec.ranges??[])||!object(spec.codeProperties??{}))throw Error('Existing native specification is not a case object; correct the JSON without losing the original.');
- const edition=values.edition||spec.edition;if(!edition)throw Error('Select the equation edition explicitly.');
+ const edition=values.edition||spec.edition;if(!edition)throw Error('Select nominal linear static or the equation edition explicitly.');
  if(spec.edition&&spec.edition!==edition)throw Error('Changing the edition requires reviewing the existing source properties in native JSON.');
  const next={...spec,edition,cases:spec.cases??[],ranges:spec.ranges??[],codeProperties:spec.codeProperties??{}};
  const id=String(values.id??'').trim();if(!id)throw Error('Enter an exact case, range or member ID.');
@@ -48,8 +48,8 @@ const group=(kind,title,body)=>'<details data-code-group="'+kind+'"><summary>'+t
 export function renderStructuredCodeInputs(text){
  let spec={};try{spec=JSON.parse(text||'{}')??{};}catch{}
  const ids=(Array.isArray(spec.cases)?spec.cases:[]).map(c=>c.id),members=Object.keys(spec.codeProperties??{});
- return '<div data-code-structured><p class="muted">Add or update by exact ID; blank fields retain existing values or remain unspecified. To remove individual fields or use advanced native settings, edit the JSON below.</p>'+select('edition','Equation edition',['ASME B31.3-2022'],spec.edition)+
- group('case','Load case and pressure design',input('id','Case ID (existing: '+ids.join(', ')+')')+select('category','Category',categories)+nums(caseFields)+nums(settingFields)+nums(['ax','ay','az'])+select('thermalEnabled','Thermal loading',['true','false'])+select('pressureAxialBasis','Pressure stress ownership',['MEMBRANE','ALREADY_IN_FRAME'])+select('occasionalIncludesSustained','Occasional includes sustained',['true','false'])+nums(pressureFields,'pd_')+input('pd_source','Pressure factors source / edition'))+
+ return '<div data-code-structured><p class="muted">Add or update by exact ID; blank fields retain existing values or remain unspecified. To remove individual fields or use advanced native settings, edit the JSON below.</p>'+select('edition','Calculation / equation basis',['NOMINAL_LINEAR_STATIC','ASME B31.3-2022'],spec.edition)+
+ group('case','Load case and pressure design',input('id','Case ID (existing: '+ids.join(', ')+')')+select('category','Category',categories)+nums(caseFields)+nums(settingFields)+nums(['ax','ay','az'])+select('thermalEnabled','Thermal loading',['true','false'])+select('pressureAxialBasis','Pressure stress ownership',['MEMBRANE','ALREADY_IN_FRAME','CLOSED_END_EXTENSION','OPEN_END','UNSPECIFIED'])+select('occasionalIncludesSustained','Occasional includes sustained',['true','false'])+nums(pressureFields,'pd_')+input('pd_source','Pressure factors source / edition'))+
  group('member','Component allowable and stress indices',input('id','Exact member ID (existing: '+members.join(', ')+')')+input('material','Exact material / product form')+input('allowableSource','Allowable source')+input('factorSource','Stress index source')+nums(propertyFields))+
  group('range','Signed displacement range',input('id','Range ID')+select('from','From case',ids)+select('to','To case',ids)+input('allowableMPa','Range allowable MPa','number')+select('displacementOnly','Displacement-only basis',['true','false']))+'</div>';
 }
