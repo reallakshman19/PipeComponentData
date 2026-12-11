@@ -8,9 +8,9 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | R04-M/N/O grouped production from 9329ec61108a06b9588bc54662a2e4c696e1f9a3; exact head bound by Git |
+| Current HEAD | R04-M/N/O second grouped production from 9a716db62ef944497afe39f9e5d8d912e0d5e87b; exact head bound by Git |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | R04-M/N/O partial grouped production implementation; targeted native execution pending |
+| Current stage | R04-M/N/O second grouped production continuation; exact native regression pending |
 | Last completed stage | 6e45ceeb: 937/937 foundation, 34/34 analytical, 24/24 paths, 382/382 Span, 5/5 static Chromium, 6/6 coupled worker and 2/2 Bundle records |
 | Engineering status | Declared linear-static solver scope and existing tab integration complete; no full ASME compliance claim |
 | Validation status | Exact production 6e45ceeb native/browser evidence reconciled; scale 16/18 complete, 2 running, 2 industrial archive jobs running at observation; fresh IR not received |
@@ -497,3 +497,6 @@ Final source-authority correction: force/moment export uses actual governing row
 
 ## R04-M/N/O production continuation
 Owner authorized all three, N enhanced 12 coupled comparisons and 3 combined alternatives. Parent 9329ec61 raw 955/955 foundation, 382/382 Span, guided Rack, K2/K3 markers pass, basic-integration-browser duplicate depth syntax failure. M fixes whitespace vector parsing, malformed/zero combination warnings, actual visible Network case rows, exact rack case identity and duplicate browser declaration. N adds advisory exact candidate constraint margins and recorded code/vendor ratios, missing coverage and baseline comparison; detached historical proposal witness. Native screen/rank/application authority unchanged. O exposes governing owner navigation for rack diagnoses, exact case and line lookup, nozzle focus. 15 targeted tests authored (3 critical+2 general per task), including native coupled solves; execution pending. Partial implementation: full seven native lifecycle paths, 12 coupled comparisons/3 combined alternatives, moving spring base semantics, exact member navigation and 6 complete corrective journeys remain. No new solver, gate, workspace, mock or merge. Implementer is contributor SELF_REVIEW, preserve frozen Stage1. Update Stage2 changed-only.
+
+## R04-M/N/O second production continuation
+Predecessor 9a716db6 raw foundation 970/970, all 15 M/N/O tests pass, 5/5 static Chromium; guided desktop/mobile Loop and Rack markers pass. Exact run48718584271 scale 16/18 at observation; archive1/2. M adds exact signed combination removal through existing shared Network/rack schedules, preserves captured and linked case authority, no inferred implicit schedule. N aligns actual sourced ratio exceedances with advisory screening and Pareto (not edit/apply authority), authors native 3 rack sizes × 2 methods × 2 stiffness states and 3 combined-variable comparisons using existing solver; no claim observed new solve outcomes yet. O reuses existing physical owner navigation with exact member/case validation; existing source focus fallback retained. Both existing solver contracts treat imposed movement as fixed pipe displacement, not moving spring base; UI clarifies, no silent physics reinterpretation. Dedicated elastic-base input remains a separate scoped question. 15 new targeted tests authored (3 critical+2 general each), no new solver/workspace/gate/mock. Full 7-path browser lifecycle and 6 end-to-end guided journeys pending; exact 12+3 native matrix pending. Contributor SELF_REVIEW; no merge.

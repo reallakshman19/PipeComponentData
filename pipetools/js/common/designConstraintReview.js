@@ -25,3 +25,13 @@ export function renderConstraintReview(review,baseline=null,units={}){
  const list=(label,values)=>values?.length?'<p><strong>'+esc(label)+'</strong></p><ul>'+values.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ul>':'';
  return '<details open data-constraint-review><summary>Constraint diagnosis — '+esc(review.status.replaceAll('_',' '))+'</summary><p>Margins in native units; negative margin exceeds. Missing data is not a pass. Advisory, not design approval.</p><div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Constraint / source</th><th>Baseline</th><th>Selected</th><th>Limit</th><th>Margin</th><th>Recorded status</th></tr></thead><tbody>'+review.checks.map(c=>{const before=baseline?.checks?.find(b=>b.key===c.key&&b.source===c.source&&b.direction===c.direction);return '<tr><td>'+esc([c.key,units[c.key]??(['codeOrScreen','vendor'].includes(c.key)?'ratio':''),c.source,c.lineId,c.id,c.caseId,c.authority].filter(Boolean).join(' / '))+'</td><td>'+num(before?.value)+'</td><td>'+num(c.value)+'</td><td>'+esc(c.direction)+' '+num(c.limit)+'</td><td>'+num(c.margin)+'</td><td>'+esc(c.state)+'</td></tr>';}).join('')+'</tbody></table></div>'+list('Actual violations',review.violations)+list('Unresolved inputs / coverage',review.unknown)+list('Warnings',review.warnings)+'</details>';
 }
+
+// A recorded failing ratio must not be advertised as a within-screen recommendation.
+// Keep incomplete coverage and native failures visible; never change editable input authority.
+export function reconcileConstraintScreen(row,limits={}){
+ const review=constraintReview(row,limits);
+ const recorded=review.checks.filter(c=>c.state==='EXCEEDS'&&c.source!=='ENTERED_LIMIT').map(c=>'Recorded '+c.source+' exceeds one'+([c.lineId,c.id,c.caseId].filter(Boolean).length?' / '+[c.lineId,c.id,c.caseId].filter(Boolean).join(' / '):''));
+ if(row.status==='INVALID'||!recorded.length)return {...row,constraintReview:review};
+ const next={...row,status:'EXCEEDS',violations:unique([...(row.violations??[]),...recorded])};
+ return {...next,constraintReview:constraintReview(next,limits)};
+}

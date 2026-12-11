@@ -62,3 +62,13 @@ export function caseReferenceWarnings(ids,ranges=[],nozzles=[]){
  for(const d of nozzles.filter(Boolean)){if(d.combinations!=null&&!Array.isArray(d.combinations)){out.push('Nozzle '+d.id+': malformed combinations.');continue;}for(const c of (d.combinations??[]).filter(Boolean)){if(!Array.isArray(c.terms)){out.push('Nozzle '+d.id+' / '+c.id+': malformed terms.');continue;}for(const t of c.terms){const label='Nozzle '+d.id+' / '+c.id;if(!t||typeof t!=='object'||!Number.isFinite(t.factor)){out.push(label+': malformed arithmetic term; review factor and case.');continue;}if(t.factor!==0&&!valid.has(t.caseId))out.push(label+': case '+(t.caseId||'(blank)')+' unavailable.');}if(!c.terms.length||c.terms.every(t=>t?.factor===0))out.push('Nozzle '+d.id+' / '+c.id+': no nonzero arithmetic terms.');}}
  return [...new Set(out)];
 }
+
+// Only explicit authored combinations can be removed; implicit per-case results are not materialized or silently restored.
+export function removeNozzleCombination(definitions,nozzleId,combinationId){
+ if(!Array.isArray(definitions))throw Error('Existing nozzle definitions must be an array.');
+ const matches=definitions.filter(d=>d?.id===nozzleId);
+ if(matches.length!==1)throw Error('Select one exact nozzle definition.');
+ const target=matches[0],list=target.combinations;
+ if(!Array.isArray(list)||list.filter(c=>c?.id===combinationId).length!==1)throw Error('Select one exact authored combination.');
+ return definitions.map(d=>d===target?{...d,combinations:list.filter(c=>c?.id!==combinationId)}:d);
+}

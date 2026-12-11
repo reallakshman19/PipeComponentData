@@ -10,3 +10,8 @@ export function impactTarget(project,lineId,id,type,caseId){
  if(!(type==='node'?g.nodes:g.segments).some(x=>x.id===id))return null;
  return {lineId,id,type,caseId,tab:type==='node'?'Supports':'Properties'};
 }
+
+export function guidedPhysicalTarget(project,issue){
+ if(!['STRESS_EXCEEDS','SOURCE_INCOMPLETE'].includes(issue?.kind)||issue.kind==='SOURCE_INCOMPLETE'&&issue.sourceKind!=='CODE')return null;
+ return impactTarget(project,issue.lineId,issue.id,'member',issue.caseId);
+}
