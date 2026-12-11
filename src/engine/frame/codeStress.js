@@ -32,7 +32,14 @@ export function resolveCodeAllowable({spec={},material,edition,temperatureF,cate
  return positive(valueMPa)?{valueMPa,basis:'USER_SOURCED_GRADE_CURVE',source:spec.allowableSource}:missing('Metal temperature outside allowable table or unavailable; no extrapolation.');
 }
 
+// Compare the actual constitutive and factor basis, not serialization order or unrelated metadata.
+export function sameRangeFittingBasis(hot,cold){
+ const a=hot?.bendFactors,b=cold?.bendFactors;if(!a||!b)return false;
+ const keys=['method','source','flexibilityInPlane','flexibilityOutOfPlane','sifAxial','sifInPlane','sifOutOfPlane','sifTorsion','pressureCorrection','pressureMPa','modulusMPa','rigidEnds','flexibilityOption'];
+ return keys.every(k=>(a[k]??null)===(b[k]??null))&&['edition','ends','source','k','i'].every(k=>(a.rigidCorrection?.[k]??null)===(b.rigidCorrection?.[k]??null));
+}
 function sectionForCode(section,spec,range){
+ if(!section)return null;
  const nominal=circularSection({od:section.odMm,wall:section.nominalWallMm});
  if(!nominal||section.taper)return null;
  if(range)return {A:nominal.area,Z:nominal.sectionModulus,id:nominal.id,basis:'NOMINAL'};
@@ -55,7 +62,7 @@ export function evaluateB313Member({member,source,settings={},category,pressureM
  if(!range&&!['SUSTAINED','OCCASIONAL'].includes(category))return null;
  if(category==='OCCASIONAL'&&!occasionalIncludesSustained){warnings.push('Occasional state not declared as combined sustained plus occasional loading.');complete=false;}
  const spec=source?.meta?.codeProperties??{},type=String(source?.type??member.type??'').toUpperCase();
- const bend=Boolean(source?.meta?.arc)&&['PIPE','ELBOW','BEND'].includes(type);
+ const bend=Boolean(source?.meta?.arc)&&['PIPE','ELBOW','BEND','ARC'].includes(type);
  const straight=type==='PIPE'&&!source?.meta?.arc;
  if(!straight&&!bend)return unavailable('Component-specific code section and factor model not implemented; nominal results retained.');
  const sec=sectionForCode(member.recoverySection,spec,range);
@@ -84,7 +91,9 @@ export function evaluateB313Member({member,source,settings={},category,pressureM
    if(identity(coldMaterial)&&identity(hotMaterial)&&identity(coldMaterial)!==identity(hotMaterial)){warnings.push('Endpoint material identities differ; common displacement-range material basis not established.');complete=false;}
    const reference=spec.referenceModulusMPa;
    if(!positive(reference)||!coldMember||![member.E_MPa,coldMember.E_MPa].every(v=>finite(v)&&Math.abs(v-reference)<=1e-8*reference)){warnings.push('Endpoint forces not established at the specified 70°F reference modulus.');complete=false;}
-   if(derived&&JSON.stringify(coldMember?.bendFactors)!==JSON.stringify(derived)){warnings.push('Endpoint bend factors differ; common displacement-range factor basis not established.');complete=false;}
+   if(bend&&!sameRangeFittingBasis(member,coldMember)){warnings.push('Endpoint bend factors differ; common displacement-range factor basis not established.');complete=false;}
+   const hotSection=member.recoverySection,coldSection=coldMember?.recoverySection;
+   if(coldSection&&hotSection&&['odMm','nominalWallMm'].some(k=>!finite(hotSection[k])||!finite(coldSection[k])||Math.abs(hotSection[k]-coldSection[k])>1e-8*Math.max(1,Math.abs(hotSection[k])))){warnings.push('Endpoint section dimensions differ; common displacement-range section basis not established.');complete=false;}
    if(!displacementOnly){warnings.push('Endpoint force range not identified as displacement-only; equation value is a force-range screen.');complete=false;}
  }
  let peak;

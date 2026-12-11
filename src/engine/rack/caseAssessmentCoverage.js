@@ -1,10 +1,13 @@
 // Keep actual case/member assessment coverage distinct from frame equilibrium.
 export function caseAssessmentCoverage(calculation,lineId,caseId,definition={},sources=[]){
  const members=Object.entries(calculation?.members??{}),issues=[],settings=calculation?.effectiveSettings??{},category=definition.category??calculation?.category??'OPERATING';
- const explicitAllowable=definition.allowableMPa!=null||sources.some(s=>s.meta?.allowablesMPa?.[category]!=null),requested=explicitAllowable||!!definition.pressureDesign||!!settings.codeEdition&&settings.codeEdition!=='SCREENING';
+ const explicitAllowable=definition.allowableMPa!=null||sources.some(s=>s.meta?.allowablesMPa?.[category]!=null),codeRequested=['SUSTAINED','OCCASIONAL'].includes(category)&&!!settings.codeEdition&&settings.codeEdition!=='SCREENING',requested=explicitAllowable||!!definition.pressureDesign||codeRequested;
  const mesh=calculation?.frame?.results?.componentMesh??{};
- const required=sources.filter(s=>(definition.allowableMPa!=null||s.meta?.allowablesMPa?.[category]!=null||(['SUSTAINED','OCCASIONAL'].includes(category)&&!!settings.codeEdition&&settings.codeEdition!=='SCREENING')) );
- const present=id=>Object.hasOwn(calculation?.members??{},id),missing=required.flatMap(s=>present(s.id)||present('junction:'+s.id)?[]:mesh[s.id]?.children?.length?mesh[s.id].children.filter(id=>!present(id)).map(id=>({id,sourceId:s.id})):[{id:s.id,sourceId:s.id}]);
+ const present=id=>Object.hasOwn(calculation?.members??{},id),missing=[];
+ for(const s of sources){const keys=[...(definition.allowableMPa!=null||s.meta?.allowablesMPa?.[category]!=null?['nominalUtilization']:[]),...(codeRequested?['codeUtilization']:[])];if(!keys.length)continue;
+ const ids=present(s.id)?[s.id]:present('junction:'+s.id)?['junction:'+s.id]:mesh[s.id]?.children?.length?mesh[s.id].children:[s.id];
+ for(const id of ids){const record=calculation?.members?.[id],absent=keys.filter(k=>!record||k==='codeUtilization'&&!record.codeStress);if(absent.length)missing.push({id,sourceId:s.id,utilizationKeys:absent});}}
+
  const assessmentBasis=members.length?'RECORDED_MEMBER_ASSESSMENT':requested?'REQUESTED_NOT_EVALUATED':'NO_MEMBER_ASSESSMENT_RECORDED';
  for(const [id,m] of members){
   if(m.status==='CALCULATED')continue;
@@ -13,8 +16,8 @@ export function caseAssessmentCoverage(calculation,lineId,caseId,definition={},s
   if(!reasons.length)reasons.push('Recorded member assessment '+(m.status??'UNKNOWN')+'.');
   issues.push({lineId,caseId,id,status:m.status??'UNKNOWN',sourceKind:'CODE',assessmentKind:m.basis==='NUMERICAL_CONTINUOUS_NOMINAL_SCREEN'?'NOMINAL_SCREEN':m.codeStress?'CODE_EQUATION':'RECORDED_ASSESSMENT',nominalRatio:Number.isFinite(m.ratio)?m.ratio:null,codeRatio:Number.isFinite(m.codeStress?.ratio)?m.codeStress.ratio:null,allowableSource:m.allowableSource??null,pressureFailed:m.pressureDesign?.status==='FAILED',reasons:[...new Set(reasons)]});
  }
- for(const s of missing)issues.push({lineId,caseId,id:s.id,sourceId:s.sourceId,status:'PARTIAL',sourceKind:'CODE',reasons:['Requested member assessment missing for exact authored source.']});
- if(requested&&!members.length)issues.push({lineId,caseId,id:null,status:'PARTIAL',sourceKind:'CASE',reasons:['Requested stress or pressure assessment has no member records for this method; use applicable assessment inputs or the existing reference method.']});
+ for(const s of missing)issues.push({lineId,caseId,id:s.id,sourceId:s.sourceId,status:'PARTIAL',sourceKind:'CODE',utilizationKeys:s.utilizationKeys,reasons:['Requested member assessment missing for exact authored source.']});
+ if(requested&&!members.length)issues.push({lineId,caseId,id:null,status:'PARTIAL',sourceKind:'CASE',utilizationKeys:[...(explicitAllowable?['nominalUtilization']:[]),...(codeRequested?['codeUtilization']:[])],reasons:['Requested stress or pressure assessment has no member records for this method; use applicable assessment inputs or the existing reference method.']});
  if(!issues.length&&calculation?.status!=='CALCULATED'&&calculation?.frame?.status==='CALCULATED')issues.push({lineId,caseId,id:null,status:calculation.status??'UNKNOWN',sourceKind:'CASE',reasons:['Recorded case assessment incomplete; inspect authored case basis.']});
  return {lineId,caseId,equilibrium:calculation?.frame?.status??'UNDEFINED',assessment:calculation?.status==='FAILED'?'FAILED':requested&&!members.length||missing.length?'PARTIAL':calculation?.status??'UNDEFINED',assessmentBasis,members:members.length,issues};
 }

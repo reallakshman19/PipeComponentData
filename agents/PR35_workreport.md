@@ -8,9 +8,9 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | R04-M/N/O fourteenth grouped production from db2f431a195bc70d24e5bf7c073496bd5089f068; exact head bound by Git |
+| Current HEAD | R04-M/N/O fifteenth grouped production from c86b7ced79dd2eb08653103ae3d986896501e0b5; exact head bound by Git |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | R04-M/N/O fourteenth grouped production continuation; native/Chromium execution pending |
+| Current stage | R04-M/N/O fifteenth grouped production continuation; native/Chromium execution pending |
 | Last completed stage | 6e45ceeb: 937/937 foundation, 34/34 analytical, 24/24 paths, 382/382 Span, 5/5 static Chromium, 6/6 coupled worker and 2/2 Bundle records |
 | Engineering status | Declared linear-static solver scope and existing tab integration complete; no full ASME compliance claim |
 | Validation status | Exact production 6e45ceeb native/browser evidence reconciled; scale 16/18 complete, 2 running, 2 industrial archive jobs running at observation; fresh IR not received |
@@ -544,3 +544,6 @@ Predecessor 3241dcb4 native1135/1135, Span382/382, twelfth15/15, static5/5 raw14
 
 ## R04 fourteenth grouped continuation
 Predecessor db2f431a native1150/1150, Span382/382, thirteenth15/15; static Chromium diagnostic basic navigation CDP timeout and four-minute diagnostic timeout despite foundation job success, dedicated Chromium pending initially. Twelfth actual signed-range endpoint/allowance export/reopen/clear/restore 1440/412 PASS, persisted apply/undo PASS. N explicit actual code material/fitting/section allowance/reference-modulus provenance even for unsupported components; sourced elbow and tee/reducer actual dual-method contrasts authored. M atomic owner rack range reversal retains allowance and line override identities; actual linked Rack range browser operations authored. O missing exact mesh children, authored range population coverage per requested utilization basis, code comparison material/section source identity. 15 native falsifiers authored, latest native pending. Stage1 frozen SELF_REVIEW, no merge.
+
+## R04 fifteenth grouped continuation
+Predecessor c86b7ced foundation/Chromium still running at initial inspection; no result transferred. N existing actual curved equation recognizes ARC source with actual arc and sourced factors; explicit as well as derived factor consistency across endpoints uses semantic identity, missing section safe diagnostic and differing endpoint section keeps force-range stress but no utilization. M owner range removal exact ID rather than row position; ambiguous deletion retained, line override scope visible, browser asserts ID mutation. O code-category-specific coverage avoids falsely requiring an operating code equation; missing code and nominal records distinguished by objective, actual sourced code utilization Rack calculation/apply/undo native test authored. 15 native falsifiers authored, latest execution pending. Stage1 frozen SELF_REVIEW, no merge.
