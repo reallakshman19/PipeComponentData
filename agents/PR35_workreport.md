@@ -8,14 +8,14 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | K1/K2 second successor of 52ea094fc0faa573c5739e31df9ddb0ccf78196d; exact SHA in PR |
+| Current HEAD | K2/K3 successor of 8c518391c89ea56584a92f95a7ad3cdf5f54f5ea; exact SHA in PR |
 | PR status | OPEN / DRAFT, unmerged |
 | Current stage | K1–K3 consolidated production batch, first implementation |
 | Last completed stage | D32-V–D34-V exact df1b5c89: 876/876 engineering, 382/382 Span, 5/5 static Chromium |
 | Engineering status | Existing architecture retained; cumulative movement, known pressure authority, flat case allocation optimization |
-| Validation status | 52ea094f: 883/885 native (4/4 new K1/K2 passed), 382/382 Span, 5/5 static browser; D24 C1/D27 G1 failed; successor pending |
+| Validation status | 8c518391 foundation engineering regression step successful (raw counts pending); successor adds Network owner parity and 34 Stage1 native analytical witnesses |
 | Current limitations | Curved/taper/variable-load physical motion numerical, no licensed ASME or actual rack stiffness data, full multi-RHS scale skipped |
-| Exact next action | Inspect successor native CI; reconcile D24 C1/D27 G1 without assertion weakening, execute added actual cases, then remaining source/pressure and cross-tab parity |
+| Exact next action | Reconcile latest exact-head native and browser tests, assess remaining source and pressure contrasts and seven actual browser journeys |
 
 ### Handover in 60 seconds
 Owner authorized K1–K3. Prior Stage2 MCDA https://docs.google.com/document/d/1XHZ8UJoBihJS_jnSZN7mgS-qIAdhALCNK_QEF9sVZjE/edit; scoped plan https://docs.google.com/document/d/1DkxQzygiOtclZXbi5UsAjn1AiMwENC4u5pyav11SlfU/edit. This agent transitions from reviewer to contributor (SELF_REVIEW for this delta). First production slice removes implicit Schedule 40 lookup, labels missing legacy anchor screening, shares whole-rack case compiler with linked result basis AUTO/INDEPENDENT, preserves effective settings and partial coupling provenance. Existing CI tests extended; local full checkout unavailable (DNS), no native runtime results yet. Next: reconcile CI and remaining common thermal/gravity/pressure cases and all seven tab journeys. No merge.
@@ -445,3 +445,6 @@ ISS-K01 missing schedule maps to 40: corrected at shared catalog normalization; 
 
 ## K1–K3 second production slice — 2026-12-11
 52ea094f raw foundation job 149675687614: 883/885, four new K1/K2 native groups pass, 382/382 Span and 5/5 static Chromium pass. D24 C1 and D27 G1 existing spacing feasibility failed. Source diagnosis: missing-restraint warning flowed into canonical geometry warnings; physical solver marks any warning PARTIAL, rack study then unassessed. Corrected advisory propagation at rack project boundary; metadata remains, assertions unchanged. Added Simplified mechanical-only selection and pressure axial ownership controls; explicit mechanical-only solves with known modulus and absent expansion. Added optional actual Bundle operating/sustained combined cases using existing loop case geometry, common dispatcher and signed wrenches, retaining separate legacy screens. No automatic hydro or unknown pressure value. Fixed reverse line force/moment transformation to proper rotation about Z. Four native test groups added, including actual two-method mechanical and combined equilibrium. New-head execution pending. Remaining: complete 17-witness/native cross-tab coverage, remaining Network coupled-result authority, source assumptions, full mass/pressure contrasts. No merge.
+
+## K2/K3 inherited Network owner and Stage1 native witness implementation
+8c518391 exact foundation step SUCCESS (job149688149535; raw count pending while job active). Third production slice routes Network inherited matching static method to existing linked owner job (explicit independent and physical-edit/override modes remain distinct), uses whole-rack input content for stale-result identity and worker work estimate, carries effective settings and coupling basis through Network/physical/shared review archives. Added actual two-method Network-to-rack comparison over 2 lines × 3 states plus changed-other-line key, and 17 sealed analytical witnesses × 2 existing kernels. No claim new native validation until raw logs. Retain existing 6-family/mass/pressure suites; no repeat work on global rack optimization. Remaining actual browser and input source reconciliation; no merge.

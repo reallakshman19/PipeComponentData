@@ -6,7 +6,7 @@ const positive=(v,f)=>Number.isFinite(Number(v))&&Number(v)>0?Number(v):f;
 export function calculationWork(payload){
  if(Number.isSafeInteger(payload?.workUnits)&&payload.workUnits>0)return payload.workUnits;
  const geometry=payload?.geometry??payload??{},project=payload?.project;
- const lines=project?.lines??[],selected=payload?.caseId!=null?(lines.find(l=>l.id===project.selectedLineId)??lines[0]):null;
+ const lines=project?.lines??[],rawCoupling=project?.globalSettings?.rackCouplingJson,coupled=payload?.basis!=='INDEPENDENT'&&(typeof rawCoupling==='string'?!!rawCoupling.trim():rawCoupling!=null),selected=payload?.caseId!=null&&!coupled?(lines.find(l=>l.id===project.selectedLineId)??lines[0]):null;
  const rackMembers=project?(selected?[selected]:lines).reduce((n,l)=>n+(l.physicalRoute?.geometry?.segments?.length??5*Math.max(1,project.globalSettings?.bays?.length??1)),0):0;
  const members=geometry.segments?.length??payload?.simpSegments?.length??rackMembers,cases=Math.max(1,payload?.cases?.length??(project?1+(project.globalSettings?.rackCases?.length??0):1));
  const arcs=(geometry.segments??[]).filter(s=>s.meta?.arc).length;

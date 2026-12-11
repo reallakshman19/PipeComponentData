@@ -221,3 +221,23 @@ test('K2 unavailable coupling is visibly provisional; no silent coupled label or
  const gone=solveLinkedRackStatic({...sd,selectedLineId:'REMOVED',requireSelectedLine:true},'FILLED',assets,'AUTO');assert.equal(gone.frame,null);
 });
 import {rackEndpointBasis} from '../src/engine/rack/caseProvenance.js';
+
+import {prepareNetworkStaticInput,runNetworkForeground} from '../pipetools/js/network3d/ui.js';
+import {flexibilityRequestKey} from '../pipetools/js/network3d/flexibilityRequest.js';
+test('K2 Network inherited rack result follows all owner lines, three cases and both methods',()=>{
+ for(const method of ['physical-flexibility-cases','piping-load-cases']){
+  const sd=fixture(),assets={pipeRows:[],flangeRows:[]};
+  sd.globalSettings.frameSettings.staticAnalysisMethod=method;
+  const base=solveSectionStructural3d(sd,assets),group=Object.keys(base.results.supportGroups)[2];
+  sd.globalSettings.rackCouplingJson=JSON.stringify([{groupId:group,axis:'z',stiffnessNPerMm:10000}]);
+  const owner=solveSectionStructural3d(sd,assets),state={sectionDesigner:sd,network3d:{sourceMode:'sectionLine',rackInputMode:'linked',solverId:'inherit-rack-static',sourceRackCaseId:'BASE'},pipeCatalogRows:[],flangeCatalogRows:[]};
+  for(const line of sd.lines){
+   sd.selectedLineId=line.id;const input=prepareNetworkStaticInput(state);assert.ok(input.rackOwnerJob);const run=runNetworkForeground(state,input);assert.ok(run.result);
+   for(const caseId of ['BASE','FILLED','UP'])assert.deepEqual(run.result.results.cases[caseId].frame.results.nodeResults,owner.results.caseSet.lineCalculations[line.id].results.cases[caseId].frame.results.nodeResults);
+   assert.equal(run.rackResultBasis,rackEndpointBasis(owner.results.caseSet.coupling,['BASE']).basis);
+  }
+  const key=flexibilityRequestKey(prepareNetworkStaticInput(state));sd.lines[0].physicalRoute.geometry.nodes[1].y+=3;
+  assert.notEqual(flexibilityRequestKey(prepareNetworkStaticInput(state)),key);
+  state.network3d.rackResultBasis='INDEPENDENT';assert.equal(prepareNetworkStaticInput(state).rackOwnerJob,null);
+ }
+});
