@@ -43,7 +43,7 @@ export function guidedOwnerTarget(issue,lines=[],caseIds=[]){
 
 export function rackGuidanceRows(row){
  const d=row?.decision??{},out=diagnoseDesign(d);
- for(const a of row?.assessmentCoverage??[])for(const issue of a.issues??[]){const reason=issue.reasons.join('; ');out.push({kind:'SOURCE_INCOMPLETE',sourceKind:issue.sourceKind,id:issue.id,lineId:issue.lineId,caseId:issue.caseId,message:reason,action:reason+' Locate exact source, review applicable assessment basis and recalculate.'});}
+ for(const a of row?.assessmentCoverage??[])for(const issue of a.issues??[])out.push(...assessmentGuidance(issue));
  for(const reason of row?.coverageIssues??[]){const source=coverageRepairTarget(reason);if(!source)continue;out.push({kind:'SOURCE_INCOMPLETE',...source,message:reason,action:reason+'. Repair the actual source and rerun the existing study; no geometry alternative is inferred.'});}
  const definitions={stress:['STRESS_EXCEEDS',d.member],force:['SUPPORT_REACTION',d.support],clearance:['CLEARANCE_SHORTFALL',d.clearance],movement:['SHARED_MOVEMENT',d.movement],nozzle:['NOZZLE_EXCEEDS',row?.nozzleStudy?.vendor??d.nozzle?.governing],nozzleForce:['NOZZLE_EXCEEDS',row?.nozzleStudy?.force],nozzleMoment:['NOZZLE_EXCEEDS',row?.nozzleStudy?.moment]};
  for(const c of row?.constraintReview?.checks??[]){
@@ -65,4 +65,12 @@ export function coverageRepairTarget(reason){
  if(s.startsWith('Layout '))return {sourceKind:'LAYOUT',lineId:null,id:null,caseId:null};
  if(s.startsWith('Bay '))return {sourceKind:'LAYOUT',lineId:null,id:null,caseId:null};
  return null;
+}
+
+export function assessmentGuidance(issue){
+ const identity={sourceKind:issue.sourceKind,id:issue.id,lineId:issue.lineId,caseId:issue.caseId},reason=issue.reasons.join('; '),out=[];
+ const exceeded=issue.status==='FAILED'&&[issue.nominalRatio,issue.codeRatio].some(r=>Number.isFinite(r)&&r>1);
+ if(exceeded){const message='Recorded '+(issue.codeRatio>1?'code equation':'nominal screen')+' utilization exceeds one; '+reason;out.push({kind:'STRESS_EXCEEDS',...identity,objective:'stress',message,action:message+' Compare actual physical or schematic alternatives; retain the same assessment basis.'});}
+ if(!exceeded||issue.pressureFailed||issue.reasons.some(w=>!/^(Recorded member assessment FAILED\.?$)/.test(w)))out.push({kind:'SOURCE_INCOMPLETE',...identity,message:reason,action:reason+' Locate exact source, review applicable assessment basis and recalculate.'});
+ return out;
 }

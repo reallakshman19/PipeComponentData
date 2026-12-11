@@ -8,9 +8,9 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | R04-M/N/O eighth grouped production from 0da5d05c1cf527748ad46622b1956e3b0f30ec58; exact head bound by Git |
+| Current HEAD | R04-M/N/O ninth grouped production from 3c042fa1ffa35f57cc86d6d169e717eb55d8dd2f; exact head bound by Git |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | R04-M/N/O eighth grouped production continuation; native/Chromium execution pending |
+| Current stage | R04-M/N/O ninth grouped production continuation; native/Chromium execution pending |
 | Last completed stage | 6e45ceeb: 937/937 foundation, 34/34 analytical, 24/24 paths, 382/382 Span, 5/5 static Chromium, 6/6 coupled worker and 2/2 Bundle records |
 | Engineering status | Declared linear-static solver scope and existing tab integration complete; no full ASME compliance claim |
 | Validation status | Exact production 6e45ceeb native/browser evidence reconciled; scale 16/18 complete, 2 running, 2 industrial archive jobs running at observation; fresh IR not received |
@@ -521,3 +521,6 @@ Predecessor 0da5d05c foundation and Chromium were still running at initial inspe
 
 ### Seventh native run reconciled during eighth batch
 Raw run48726984450 job149786761006: 1059/1060, Span382/382, all six reference matrix cases WITHIN_SCREEN under explicit analytical nominal allowable; no reaction or movement changes. Single O7-C3 failure only physicalRoute.revision advanced to 2 after successful restoration; maintain monotonic revision and compare restored engineering content separately, including untouched neighbor identity. Browser undo proof likewise compares geometry/input content and asserts revision advances. Current native verification pending.
+
+## R04 ninth grouped continuation
+Seventh actual Chromium job149786760636 confirms 1440/412 four signed families and replacement, guided apply/undo invocation. Seventh native 1059/1060 (revision assertion fixed eighth); six explicit analytical reference variants PASS. Eighth exact 3c042fa1 native and browser still running at ninth initial observation. N: explicit nominal VM signed range allowance against existing continuous recovered force range, distinct from edition-specific displacement equation; no allowance invented, pressure-change and incomplete endpoint warnings remain. M: captured case exact native allowable field and clear operation preserve physical settings, other cases and ranges; linked owner protected. O: actual failed recorded nominal/code ratios lead to stress objective with exact member/case; incomplete source and pressure warnings retained. 15 authored tests, execution pending. Stage1 frozen; Stage2 and concept updated, self-review. No merge.

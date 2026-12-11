@@ -2,6 +2,7 @@ import {recoverPhysicalStation,physicalRecoveryBasis,sectionAt} from './recovery
 import {searchSectionPeak} from './sectionPeak.js';
 import {physicalCodeAssessment} from './physicalCodeAssessment.js';
 import {physicalSection} from './physicalMember.js';
+import {physicalNominalRequest,nominalAssessmentRecord} from './physicalNominalAssessment.js';
 const finite=Number.isFinite,sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0);
 function geometryKey(r){const m=r.recovery.member,s=m.section;return JSON.stringify([r.recovery.a,r.recovery.b,m.arc??null,m.rigid??false,s?{OD:s.OD,wall:s.wall,A:s.A,I:s.I,J:s.J,end:s.end}:null]);}
 export function physicalRange(definition,cases,sources=[],baseSettings={}){
@@ -36,9 +37,12 @@ export function physicalRange(definition,cases,sources=[],baseSettings={}){
     stations.sort((a,b)=>a.stationMm-b.stationMm||a.side.localeCompare(b.side));
    }
   }
-  if(JSON.stringify(c.input?.pressure)!==JSON.stringify(h.input?.pressure))warnings.push(id+': pressure state changes; this is a total mechanical force range, not a displacement-only range.');
+  const pressureChanged=JSON.stringify(c.input?.pressure)!==JSON.stringify(h.input?.pressure);
+  if(pressureChanged)warnings.push(id+': pressure state changes; this is a total mechanical force range, not a displacement-only range.');
   let codeStress=null;try{codeStress=source?physicalCodeAssessment({record:h,coldRecord:c,source,settings,coldSettings:cases[definition.from]?.effectiveSettings,category:'DISPLACEMENT_RANGE',definition,complete:a.status==='CALCULATED'&&b.status==='CALCULATED'&&!a.results.missingThermalMembers?.length&&!b.results.missingThermalMembers?.length}):null;}catch(e){warnings.push(id+': optional code range assessment unavailable: '+e.message);}
-  records[id]={stations,governing,stressMPa:governing?.stressMPa??null,ratio:null,codeStress,status:codeStress?.status??'PARTIAL',basis:search?'NUMERICAL_SIGNED_FORCE_RANGE_NOMINAL_VM':'SAMPLED_SIGNED_FORCE_RANGE_NOMINAL_VM',rangeSearch:search?{intervalsPerLoadRegion:search.intervalsPerLoadRegion,stationTolerance:search.stationTolerance,evaluations:search.evaluations,certifiedBound:false}:null};
+  const nominal=nominalAssessmentRecord(physicalNominalRequest(source,{...definition,category:'DISPLACEMENT_RANGE'}),governing?{stressMPa:governing.stressMPa,positionMm:governing.stationMm,side:governing.side}:null,[...(a.status!=='CALCULATED'||b.status!=='CALCULATED'||a.results.missingThermalMembers?.length||b.results.missingThermalMembers?.length?['Endpoint equilibrium or requested thermal recovery incomplete.']:[]),...(pressureChanged?['Pressure states differ; only mechanical signed range recovered.']:[]),...(!search?['Continuous elastic member range recovery unavailable.']:[])],'NUMERICAL_SIGNED_FORCE_RANGE_NOMINAL_VM');
+  const status=codeStress?.status==='FAILED'||nominal?.status==='FAILED'?'FAILED':codeStress?.status==='PARTIAL'||nominal?.status==='PARTIAL'?'PARTIAL':codeStress?.status??nominal?.status??'PARTIAL';
+  records[id]={...nominal,stations,governing,stressMPa:governing?.stressMPa??null,ratio:nominal?.ratio??null,codeStress,status,basis:search?'NUMERICAL_SIGNED_FORCE_RANGE_NOMINAL_VM':'SAMPLED_SIGNED_FORCE_RANGE_NOMINAL_VM',rangeSearch:search?{intervalsPerLoadRegion:search.intervalsPerLoadRegion,stationTolerance:search.stationTolerance,evaluations:search.evaluations,certifiedBound:false}:null};
  }
- return {id:definition.id,from:definition.from,to:definition.to,status:Object.values(records).some(m=>m.status==='FAILED')?'FAILED':'PARTIAL',members:records,warnings:[...warnings,'Nominal range and optional edition-specific equation are separate; numerical extrema are not certified bounds.']};
+ return {id:definition.id,from:definition.from,to:definition.to,status:Object.values(records).some(m=>m.status==='FAILED')?'FAILED':Object.keys(records).length&&Object.values(records).every(m=>m.status==='CALCULATED'&&m.allowableSource)?'CALCULATED':'PARTIAL',members:records,warnings:[...warnings,'Nominal range and optional edition-specific equation are separate; numerical extrema are not certified bounds.']};
 }

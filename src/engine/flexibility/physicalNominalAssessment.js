@@ -6,11 +6,11 @@ export function physicalNominalRequest(source,definition){
  const category=definition.category??'OPERATING',local=source?.meta?.allowablesMPa?.[category];
  return {category,allowableMPa:local??definition.allowableMPa,allowableSource:local!=null?'MEMBER_CATEGORY_INPUT':'CASE_INPUT',requested:local!=null||definition.allowableMPa!=null};
 }
-export function nominalAssessmentRecord(request,peak,warnings=[]){
+export function nominalAssessmentRecord(request,peak,warnings=[],basis='NUMERICAL_CONTINUOUS_NOMINAL_SCREEN'){
  if(!request.requested)return null;
  const {category,allowableMPa,allowableSource}=request,stressMPa=finite(peak?.stressMPa)?peak.stressMPa:null;
  const ratio=finite(allowableMPa)&&allowableMPa>0&&stressMPa!=null?stressMPa/allowableMPa:null;
- return {category,stressMPa,allowableMPa:allowableMPa??null,allowableSource,ratio,positionMm:peak?.positionMm??null,side:peak?.side??null,basis:'NUMERICAL_CONTINUOUS_NOMINAL_SCREEN',certifiedBound:false,status:ratio!=null&&ratio>1?'FAILED':ratio==null||warnings.length?'PARTIAL':'CALCULATED',warnings:[...new Set(warnings)]};
+ return {category,stressMPa,allowableMPa:allowableMPa??null,allowableSource,ratio,positionMm:peak?.positionMm??null,side:peak?.side??null,basis,certifiedBound:false,status:ratio!=null&&ratio>1?'FAILED':ratio==null||warnings.length?'PARTIAL':'CALCULATED',warnings:[...new Set(warnings)]};
 }
 export function physicalNominalAssessment(record,source,settings,definition,frame){
  const request=physicalNominalRequest(source,definition);if(!request.requested)return null;
