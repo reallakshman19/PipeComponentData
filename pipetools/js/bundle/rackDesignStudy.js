@@ -41,7 +41,7 @@ export function rackCandidate(project,patch){
 export function evaluateRackCandidate(project,assets,entry,plan){
  let candidate,result;try{candidate=rackCandidate(project,entry.patch);result=solveRackProjectKernel(candidate,assets);}catch(e){return {...entry,status:'INVALID',metrics:{},violations:[],unknown:[e.message],warnings:[]};}
  const d=rackDecision(result),r=result.results??{},n=project.lines?.length??0,pairCount=n*(n-1)/2,expectedCases=1+(project.globalSettings?.rackCases?.length??0),unknown=[],violations=[];
- const nozzle=nozzleStudyMetrics(r.caseSet?.derived?.equipment??[],r.caseSet?.derived?.equipmentWarnings??[],plan.nozzleTarget);d.nozzleStudy=nozzle;
+ const nozzle=nozzleStudyMetrics(r.caseSet?.derived?.equipment??[],r.caseSet?.derived?.equipmentWarnings??[],plan.nozzleTarget);
  const metrics={force:d.support?.value??null,stress:d.member?.value??null,clearance:d.clearance?.minimumClearanceMm??null,movement:d.movement?Math.abs(d.movement.displacementMm):null,width:r.actualLineIds?.length?null:r.envelope?.requiredCenteredWidthMm??null,...nozzle.metrics};
  const pairs=r.clearancePairs??[],named=Object.values(r.caseSet?.cases??{}),coupling=Object.values(r.caseSet?.coupling??{}),requested=typeof candidate.globalSettings.rackCouplingJson==='string'?!!candidate.globalSettings.rackCouplingJson.trim():candidate.globalSettings.rackCouplingJson!=null;
  if(result.status!=='CALCULATED'||d.coverage.lines!==n)unknown.push('Rack numerical/geometry coverage incomplete');
@@ -78,7 +78,7 @@ export function evaluateRackCandidate(project,assets,entry,plan){
  for(const p of pairs)if(finite(p.minimumClearanceMm)&&finite(p.requestedClearanceMm)&&p.minimumClearanceMm<p.requestedClearanceMm)violations.push(p.a+'/'+p.b+' below owner clearance margin');
  for(const c of named)for(const p of c.clearancePairs??[])if(finite(p.minimumClearanceMm)&&finite(candidate.structuralSettings?.rackSpacingMargin)&&p.minimumClearanceMm<candidate.structuralSettings.rackSpacingMargin)violations.push(c.id+': '+p.a+'/'+p.b+' below owner clearance margin');
  const status=result.status==='UNDEFINED'?'INVALID':violations.length?'EXCEEDS':unknown.length?'UNASSESSED':'WITHIN_SCREEN';
- return {...entry,status,metrics,decision:d,impact,realizationIssues:[...realizationIssues,...violations.filter(v=>v.includes('not realized'))],violations:[...new Set(violations)],unknown:[...new Set(unknown)],warnings:result.warnings??[],basis:requested?'EXPLICIT_SHARED_STIFFNESS':'INDEPENDENT_SUPPORTS',lines:n};
+ return {...entry,status,metrics,decision:d,nozzleStudy:nozzle,impact,realizationIssues:[...realizationIssues,...violations.filter(v=>v.includes('not realized'))],violations:[...new Set(violations)],unknown:[...new Set(unknown)],warnings:result.warnings??[],basis:requested?'EXPLICIT_SHARED_STIFFNESS':'INDEPENDENT_SUPPORTS',lines:n};
 }
 export function solveRackStudy(project,assets,plan,progress){
  const rows=[],baseline=evaluateRackCandidate(project,assets,{id:'BASE',patch:{lineIds:[],height:null,width:null,scale:null}},plan);let i=0;

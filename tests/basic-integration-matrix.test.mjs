@@ -209,7 +209,7 @@ test('R04-D Network recipes preserve native and resolved case authority and sign
 test('R04-E actual nozzle target uses same-row signed force and moment, unknown target stays unknown',()=>{
  const sd=rack(REFERENCE_METHOD);sd.globalSettings.rackNozzlesJson=JSON.stringify([{id:'N',lineId:'R',nodeId:'N0',pointMm:[0,0,0],orientation:{radial:[1,0,0],longitudinal:[0,0,1]},allowables:{F_r:10000,F_l:10000,F_c:10000,M_r:1e8,M_l:1e8,M_c:1e8},allowableSource:'Declared benchmark',interactionMethod:'max'}]);
  const plan=prepareRackStudy(sd,{objective:'nozzleForce',nozzleLine:'R',nozzleId:'N',nozzleCase:'BASE'}),r=evaluateRackCandidate(sd,{}, {id:'R1',patch:{}},plan);
- near(r.metrics.nozzleForce,F);near(r.metrics.nozzle,F/10000);assert.equal(r.decision.nozzleStudy.force.caseId,'BASE');near(Math.hypot(...r.decision.nozzleStudy.force.forceN),r.metrics.nozzleForce);
+ near(r.metrics.nozzleForce,F);near(r.metrics.nozzle,F/10000);assert.equal(r.nozzleStudy.force.caseId,'BASE');near(Math.hypot(...r.nozzleStudy.force.forceN),r.metrics.nozzleForce);
  const defs=JSON.parse(sd.globalSettings.rackNozzlesJson);delete defs[0].allowables.F_l;sd.globalSettings.rackNozzlesJson=JSON.stringify(defs);
  const mechanical=evaluateRackCandidate(sd,{}, {id:'R3',patch:{}},plan);near(mechanical.metrics.nozzleForce,F);assert.equal(mechanical.metrics.nozzle,null);
  const missing=evaluateRackCandidate(sd,{}, {id:'R2',patch:{}},{...plan,nozzleTarget:{id:'missing'}});assert.equal(missing.metrics.nozzleForce,null);assert.notEqual(missing.status,'WITHIN_SCREEN');
