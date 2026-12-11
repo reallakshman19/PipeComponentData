@@ -48,7 +48,8 @@ export function evaluateB313Member({member,source,settings={},category,pressureM
  const edition=settings.codeEdition;
  if(!edition||edition==='SCREENING')return null;
  const warnings=[],range=category==='DISPLACEMENT_RANGE',equation=range?'319.4.4 (17–18)':category==='OCCASIONAL'?'302.3.6(a), 320.2 (23a–d)':'320.2 (23a–d)';
- const out={edition,equation,stressMPa:null,allowableMPa:null,ratio:null,positionMm:null,status:'PARTIAL',warnings};
+ const componentType=String(source?.type??member?.type??'').toUpperCase(),codeSource=source?.meta?.codeProperties??{},assessmentSource={memberId:source?.id??null,componentType,material:member?.propertyTrace?.material??source?.material??null,referenceModulusMPa:range?codeSource.referenceModulusMPa??null:null,internalAllowanceMm:range?null:codeSource.internalAllowanceMm??null,externalAllowanceMm:range?null:codeSource.externalAllowanceMm??null,declaredFactorSource:codeSource.factorSource??null,flexibilitySource:member?.bendFactors?.source??source?.meta?.bendFactors?.source??null};
+ const out={edition,equation,assessmentSource,stressMPa:null,allowableMPa:null,ratio:null,positionMm:null,status:'PARTIAL',warnings};
  const unavailable=w=>{warnings.push(w);return out;};
  if(edition!==B313_2022)return unavailable('Selected edition has no implemented equation evaluator.');
  if(!range&&!['SUSTAINED','OCCASIONAL'].includes(category))return null;

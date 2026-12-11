@@ -8,9 +8,9 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | R04-M/N/O thirteenth grouped production from 3241dcb456e55ba7255faf57198e0c4a30bef2a1; exact head bound by Git |
+| Current HEAD | R04-M/N/O fourteenth grouped production from db2f431a195bc70d24e5bf7c073496bd5089f068; exact head bound by Git |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | R04-M/N/O thirteenth grouped production continuation; native/Chromium execution pending |
+| Current stage | R04-M/N/O fourteenth grouped production continuation; native/Chromium execution pending |
 | Last completed stage | 6e45ceeb: 937/937 foundation, 34/34 analytical, 24/24 paths, 382/382 Span, 5/5 static Chromium, 6/6 coupled worker and 2/2 Bundle records |
 | Engineering status | Declared linear-static solver scope and existing tab integration complete; no full ASME compliance claim |
 | Validation status | Exact production 6e45ceeb native/browser evidence reconciled; scale 16/18 complete, 2 running, 2 industrial archive jobs running at observation; fresh IR not received |
@@ -541,3 +541,6 @@ Eleventh ae6bae14 native and Chromium running at initial observation; no pass in
 
 ## R04 thirteenth grouped continuation
 Predecessor 3241dcb4 native1135/1135, Span382/382, twelfth15/15, static5/5 raw149805394783. Eleventh dedicated browser149802500834 success; latest twelfth browser running at initial inspection. N actual pressure ownership comparison applied to both existing code range equations; one-sided unknown and invalid pressure warnings, exact nominal pressure ownership. Explicit sourced straight indices sustained/occasional dual-method hand cases authored, no new fitting equation or guessed code values. M Rack source range native stale endpoint, exact identity, explicit clear and invalid-value preservation; captured editor retained. O actual coupling authority for utilization ranking, individual missing requested member assessments (existing mapped mesh/junction identities recognized), known observed ratios, edition source comparison. 15 native falsifiers authored, execution pending. Stage1 frozen SELF_REVIEW. No merge.
+
+## R04 fourteenth grouped continuation
+Predecessor db2f431a native1150/1150, Span382/382, thirteenth15/15; static Chromium diagnostic basic navigation CDP timeout and four-minute diagnostic timeout despite foundation job success, dedicated Chromium pending initially. Twelfth actual signed-range endpoint/allowance export/reopen/clear/restore 1440/412 PASS, persisted apply/undo PASS. N explicit actual code material/fitting/section allowance/reference-modulus provenance even for unsupported components; sourced elbow and tee/reducer actual dual-method contrasts authored. M atomic owner rack range reversal retains allowance and line override identities; actual linked Rack range browser operations authored. O missing exact mesh children, authored range population coverage per requested utilization basis, code comparison material/section source identity. 15 native falsifiers authored, latest native pending. Stage1 frozen SELF_REVIEW, no merge.
