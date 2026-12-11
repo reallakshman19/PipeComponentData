@@ -8,17 +8,17 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | K1–K3 single-case pressure display successor of 3cc500dd; exact SHA in PR |
+| Current HEAD | Report-only successor of tested production 6e45ceeb986d992ee6ce6a76cf743cbfcdd482b5 |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | K1–K3 final source and seven-workspace reconciliation |
-| Last completed stage | 3cc500dd raw foundation 936/936, 34/34 analytical, 24/24 method/path, 382/382 Span, 5/5 static Chromium |
-| Engineering status | Shared native linear-static kernels retained; source/pressure authority and tab wiring implemented; latest integrated execution pending |
-| Validation status | e2976977 and 3cc500dd raw 936/936 foundation; all 6 new Network/shared tests pass. 365a913d actual coupled worker 6/6; Bundle archive journey interrupted at selector. Successor single-case pressure display tests pending |
-| Current limitations | Curved/taper/variable-load physical motion numerical, no licensed ASME or actual rack stiffness data, full multi-RHS scale skipped |
-| Exact next action | Retrieve corrected Bundle browser archive results, reconcile six single-case pressure display states and final scoped milestone; update IR Stage2 |
+| Current stage | K1–K3 DONE — independent reviewer handover |
+| Last completed stage | 6e45ceeb: 937/937 foundation, 34/34 analytical, 24/24 paths, 382/382 Span, 5/5 static Chromium, 6/6 coupled worker and 2/2 Bundle records |
+| Engineering status | Declared linear-static solver scope and existing tab integration complete; no full ASME compliance claim |
+| Validation status | Exact production 6e45ceeb native/browser evidence reconciled; scale 16/18 complete, 2 running, 2 industrial archive jobs running at observation; fresh IR not received |
+| Current limitations | Numerical curved/taper recovery; no licensed ASME/independent industrial input or actual rack stiffness; declared coupling only; latest industrial scale/archive incomplete at observation |
+| Exact next action | Share cold Stage1 with fresh reviewer, then Stage2 after independent return; Owner disposition separate, no merge |
 
 ### Handover in 60 seconds
-Owner authorized remaining K1–K3 and continuing IR maintenance. e2976977 and 3cc500dd raw 936/936 native foundation, 34/34 analytical, 24/24 method/path including seven principal consumers, 382/382 Span and 5/5 static Chromium. Six coupled actual worker cases passed on 365a913d. Two Bundle JSON/compact archive journeys still awaiting raw evidence after driver fix. New delta carries single-case pressure settings into common output for Simplified, Network and shared review; six native pressure states authored. No change to kernel, no merge. Stage1 remains cold, Stage2 exact changed-only evidence. Current contributor self-review.
+K1–K3 declared milestone DONE at exact production 6e45ceeb. 937/937 native, 34/34 analytical, 24/24 method/path, 382/382 Span, 5/5 static Chromium, six coupled worker/foreground and both Bundle JSON/compact reopen journeys passed. No additional production changes in final closure. Remaining limitations: no unrestricted ASME compliance, independent industrial inputs/stiffness, latest scale/archive jobs not all complete. Stage1 remains cold; Stage2 updated; fresh reviewer receipt not verified. Final coordinator report https://docs.google.com/document/d/1UC1Gos23GnFEuRTg6eXP3iqMEzZvRoijpwUZKkT8TQA/edit . Next: independent review, then Owner decision. No merge.
 
 ## 1. Mission and Engineering Intent
 Keep routine linear-static piping work accessible and accurate while deferring general 3D/dynamic/nonlinear expansion. No new workspace, engine, architecture revamp, mocks, or qualification gates. Preserve explicit archived methods, data and existing advanced tests. Use warnings and allow save/export. Configurable defaults. Modules <600 lines, target 300.
@@ -26,9 +26,9 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 ## 2. Mission Status
 | Work item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
-| K1 canonical inputs and case intelligence | P0 | IN_PROGRESS | K1 | Missing schedule authority corrected; legacy restraint assumptions labelled; combined case semantics remain |
-| K2 tab integration | P0 | IN_PROGRESS | K2 | Shared rack case solve, linked basis and effective settings wired; broader tab parity remains |
-| K3 analytical and runtime reconciliation | P1 | IN_PROGRESS | K3 | Four native test groups authored; no new full runtime claim |
+| K1 canonical inputs and case intelligence | P0 | DONE | K1 | 30 source states, explicit nominal cases, pressure/mass/unknown-source authority validated |
+| K2 tab integration | P0 | DONE | K2 | 24/24 native paths, six coupled worker cases, two actual Bundle JSON/compact journeys |
+| K3 analytical and runtime reconciliation | P1 | DONE | K3 | 34/34 analytical, 937/937 foundation, 5/5 scoped critical/general falsifiers |
 | D32 required-gap and adaptive clearance | P0 | VALIDATED | D32 | 324 opening witnesses, 12 actual clearance configs and curved fallback verified |
 | D33 code material/load category authority | P0 | VALIDATED | D33 | 60 state records and pressure/material endpoints verified |
 | D34 coupled source and archive performance | P1 | VALIDATED | D34 | 18 coupled native cases and source UI/export verified; 10k archive variability remains |
@@ -463,3 +463,6 @@ ISS-K01 missing schedule maps to 40: corrected at shared catalog normalization; 
 
 ## K1–K3 final numerical reconciliation and single-case record authority
 Raw foundation jobs 149706648796 (e2976977), 149707062992 (3cc500dd): 936/936 each, 382/382 Span, 5/5 static Chromium. All six Network/shared comparison cases pass, complete 24/24 native method/path matrix (21 principal plus 3 2D), 34/34 analytical. Existing diagnostic 1 pass/9 skipped not included. Single-case output previously omitted pressure settings; now pass actual solved settings to engineeringOutput for Simplified, Network and shared review. Six zero/unknown/nonzero states across both methods added to existing native test. No changes to numerical equations. Browser 149707062774 pending at check, don't claim Bundle journeys pass. Latest proof pending. No merge.
+
+## Final K1–K3 scoped closure — 11 December 2026
+Exact production candidate 6e45ceeb986d992ee6ce6a76cf743cbfcdd482b5; run 48703547913, raw foundation149708853253 and browser149708852841: 937/937 foundation, 382/382 Span, 5/5 static Chromium, 34/34 analytical, 24/24 method/path, six final pressure-state comparisons. Both K2_BUNDLE_RECORD_UI markers PASS (COMBINED OPERATING and AUTHORED HYD, four signed reaction rows each), six coupled worker parity cases PASS, 48 E07 APP and 16 S06B actual projects pass across widths; basic desktop/mobile includes Loop, Bundle, Simplified and Section Designer. C1 thermal/signed range, C2 pressure/mass ownership, C3 coupled vs independent, G1 SI/US, G2 actual worker/foreground bounded PASS. Latest scale 16/18 success, 2 running; two archive jobs running; no full-run claim. Earlier baseline performance import failed; no comparative gain claim. Stage1 cold assignment remains separate; Stage2 updated. Final report https://docs.google.com/document/d/1UC1Gos23GnFEuRTg6eXP3iqMEzZvRoijpwUZKkT8TQA/edit . Fresh IR pending; contributor SELF_REVIEW. No new production code; this commit only records closure. No merge or extra functionality authorized.
