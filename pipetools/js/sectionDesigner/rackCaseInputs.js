@@ -1,5 +1,5 @@
 import {esc} from './units.js';
-import {renderCaseRecipes,bindCaseRecipes,renderAuthoredCombinations} from '../common/caseRecipeView.js';
+import {renderCaseRecipes,bindCaseRecipes,renderAuthoredCombinations,bindCombinationEditor} from '../common/caseRecipeView.js';
 import {appendSignedRange,caseReferenceWarnings} from '../../../src/engine/frame/caseFamilies.js';
 import {appendCaseFamily,caseFamilies,editNozzleCombination,removeNozzleCombination,combinationFamilies} from '../../../src/engine/frame/caseFamilies.js';
 const cats=['OPERATING','SUSTAINED','OCCASIONAL','HYDROTEST'];
@@ -21,6 +21,7 @@ export function updateRackCase(c,key,value,baseAcceleration){
 export function bindRackCaseInputs(root,sd,onDispatch){
  const g=sd.globalSettings??{},cases=g.rackCases??[],ranges=g.rackRanges??[],patch=value=>onDispatch({type:'UPDATE_GLOBAL',key:'rackCases',value}),patchRanges=value=>onDispatch({type:'UPDATE_GLOBAL',key:'rackRanges',value});
  bindCaseRecipes(root,(kind,values)=>patchRanges(appendSignedRange(ranges,['BASE',...cases.map(c=>c.id)],values)),id=>patchRanges(ranges.filter(r=>r.id!==id)));
+ const combinationForm=root.querySelector('[data-rack-combination]');if(combinationForm)bindCombinationEditor(combinationForm,'[data-rack-combination-field]');
  root.querySelector('[data-rack-combination-add]')?.addEventListener('click',()=>{const form=root.querySelector('[data-rack-combination]'),values=Object.fromEntries([...form.querySelectorAll('[data-rack-combination-field]')].map(el=>[el.dataset.rackCombinationField,el.value]));try{const raw=root.querySelector('[data-rack-nozzles]').value,defs=JSON.parse(raw||'[]'),next=editNozzleCombination(defs,['BASE',...cases.map(c=>c.id)],values);onDispatch({type:'UPDATE_GLOBAL',key:'rackNozzlesJson',value:JSON.stringify(next,null,2)});}catch(e){form.querySelector('[data-rack-combination-status]').textContent=e.message+' Existing definitions retained.';}});
  root.querySelectorAll('[data-rack-combination] [data-recipe-remove-combination]').forEach(el=>el.addEventListener('click',()=>{try{const defs=JSON.parse(root.querySelector('[data-rack-nozzles]').value||'[]'),next=removeNozzleCombination(defs,el.dataset.recipeNozzle,el.dataset.recipeRemoveCombination);onDispatch({type:'UPDATE_GLOBAL',key:'rackNozzlesJson',value:JSON.stringify(next,null,2)});}catch(e){root.querySelector('[data-rack-combination-status]').textContent=e.message+' Existing definitions retained.';}}));
  root.querySelector('[data-rack-nozzles]')?.addEventListener('change',e=>onDispatch({type:'UPDATE_GLOBAL',key:'rackNozzlesJson',value:e.target.value}));

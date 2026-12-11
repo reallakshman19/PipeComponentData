@@ -2,7 +2,13 @@ import {caseFamilies,combinationFamilies,caseReferenceWarnings} from '../../../s
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const input=(key,label,type='text')=>'<label>'+esc(label)+'<input data-recipe-field="'+key+'" type="'+type+'" '+(type==='number'?'step="any"':'')+'></label>';
 const select=(key,label,values)=>'<label>'+esc(label)+'<select data-recipe-field="'+key+'"><option value="">Choose / unspecified</option>'+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('')+'</select></label>';
-export function renderAuthoredCombinations(defs=[]){return Array.isArray(defs)?defs.flatMap(d=>Array.isArray(d?.combinations)?d.combinations.filter(c=>c?.id).map(c=>'<p>'+esc(d.id+' / '+c.id)+' · '+esc(Array.isArray(c.terms)?c.terms.map(t=>String(t?.factor??'?')+' × '+String(t?.caseId??'?')).join(' + '):'Malformed terms')+' <button type="button" data-recipe-remove-combination="'+esc(c.id)+'" data-recipe-nozzle="'+esc(d.id)+'">Remove authored combination</button></p>'):[]).join(''):'';}
+export function combinationEditorValues(definition,combination){
+ const t=combination?.terms;if(!Array.isArray(t)||!t.length||t.length>2||t.some(x=>!x?.caseId||!Number.isFinite(x.factor))||t.length===1&&t[0].factor!==1||t.length===2&&t[0].caseId===t[1].caseId||t.every(x=>x.factor===0))return null;
+ const family=t.length===1?'SINGLE':t[0].factor===1&&t[1].factor===1?'SUM':t[0].factor===1&&t[1].factor===-1?'DIFFERENCE':'WEIGHTED';
+ return {operation:'REPLACE',nozzleId:definition.id,id:combination.id,family,from:t[0].caseId,to:t[1]?.caseId??'',factorA:String(t[0].factor),factorB:t.length===2?String(t[1].factor):''};
+}
+export function bindCombinationEditor(root,selector){root.querySelectorAll('[data-recipe-edit-combination]').forEach(el=>el.addEventListener('click',()=>{const v=JSON.parse(el.dataset.recipeEditCombination);for(const [key,value] of Object.entries(v)){const field=[...root.querySelectorAll(selector)].find(f=>(f.dataset.recipeField??f.dataset.rackCombinationField)===key);if(field)field.value=value;}root.querySelector('[data-recipe-status],[data-rack-combination-status]').textContent='Loaded exact authored combination; apply to replace, or edit the original JSON for additional terms.';}));}
+export function renderAuthoredCombinations(defs=[]){return Array.isArray(defs)?defs.flatMap(d=>Array.isArray(d?.combinations)?d.combinations.filter(c=>c?.id).map(c=>'<p>'+esc(d.id+' / '+c.id)+' · '+esc(Array.isArray(c.terms)?c.terms.map(t=>String(t?.factor??'?')+' × '+String(t?.caseId??'?')).join(' + '):'Malformed terms')+(combinationEditorValues(d,c)?' <button type="button" data-recipe-edit-combination="'+esc(JSON.stringify(combinationEditorValues(d,c)))+'">Edit terms</button>':' <span>Use equipment JSON for this schedule.</span>')+' <button type="button" data-recipe-remove-combination="'+esc(c.id)+'" data-recipe-nozzle="'+esc(d.id)+'">Remove authored combination</button></p>'):[]).join(''):'';}
 const section=(kind,label,body)=>'<details data-native-recipe="'+kind+'"><summary>'+label+'</summary><div class="bundle-form-grid">'+body+'</div><button type="button" data-recipe-apply>Apply native definition</button><p role="status" data-recipe-status></p></details>';
 export function renderCaseRecipes(ids,{captured=false,ranges=[],families=true,nozzles=null}={}){
  const warnings=caseReferenceWarnings(ids,ranges,nozzles??[]);
@@ -10,6 +16,7 @@ export function renderCaseRecipes(ids,{captured=false,ranges=[],families=true,no
 }
 export function bindCaseRecipes(host,apply,remove){
  host.querySelectorAll('[data-native-recipe]').forEach(root=>{
+  bindCombinationEditor(root,'[data-recipe-field]');
   root.querySelector('[data-recipe-apply]')?.addEventListener('click',()=>{const values=Object.fromEntries([...root.querySelectorAll('[data-recipe-field]')].map(el=>[el.dataset.recipeField,el.value]));try{apply(root.dataset.nativeRecipe,values);}catch(e){root.querySelector('[data-recipe-status]').textContent=e.message+' Prior input retained.';}});
   root.querySelectorAll('[data-recipe-remove-combination]').forEach(el=>el.addEventListener('click',()=>{try{apply('removeCombination',{nozzleId:el.dataset.recipeNozzle,id:el.dataset.recipeRemoveCombination});}catch(e){root.querySelector('[data-recipe-status]').textContent=e.message+' Prior input retained.';}}));
   root.querySelectorAll('[data-recipe-remove]').forEach(el=>el.addEventListener('click',()=>remove?.(el.dataset.recipeRemove)));

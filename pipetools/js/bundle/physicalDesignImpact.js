@@ -19,10 +19,21 @@ export function physicalDesignImpact(before,after,edits=[],assets={}){
    for(const [field,set] of [['nodeOverrides',nodes],['memberCaseOverrides',ids],['pressureOverrides',ids]])for(const id of Object.keys(s[field]??{}))if(set.has(id))add(c.id,field==='nodeOverrides'?'node':'member',id,field,phase);
    for(const field of ['nodeLoadTerms','pressureSurfaces','contacts','nozzleDefinitions'])for(const item of Array.isArray(s[field])?s[field]:[]){if(nodes.has(item.nodeId))add(c.id,'node',item.nodeId,field,phase);for(const k of ['segmentId','memberId'])if(ids.has(item[k]))add(c.id,'member',item[k],field,phase);}
   }
-  records.push({lineId,nodes:[...nodes],members,references,warnings:[...new Set([...(h.warnings??[]).filter(w=>!(g.warnings??[]).includes(w)),...specs.before.warnings,...specs.after.warnings])]});
+  const nodeChanges=[...nodes].map(id=>{const p=pn.get(id),q=nn.get(id),ownerFields=['rackGroup','supportRecordId','supportIdentity'];return {id,removed:!q,ownerChanged:ownerFields.some(k=>p?.meta?.[k]!==q?.meta?.[k])};});
+  records.push({lineId,nodes:[...nodes],nodeChanges,members,references,warnings:[...new Set([...(h.warnings??[]).filter(w=>!(g.warnings??[]).includes(w)),...specs.before.warnings,...specs.after.warnings])]});
  }return records;
 }
 export function impactWarnings(records){return records.flatMap(r=>[
  ...r.members.filter(m=>m.arcLost).map(m=>r.lineId+'/'+m.id+': prior arc no longer realized; redefine arc in owner editor.'),
  ...r.members.filter(m=>m.beforeOwner&&m.beforeOwner!==m.afterOwner).map(m=>r.lineId+'/'+m.id+': physical ownership changed; review mass/catalog basis.'),
  ...r.references.map(x=>r.lineId+'/'+x.id+' / '+x.caseId+': review '+x.field+' on edited '+x.type+' ('+(x.before&&x.after?'retained':x.before?'prior reference absent after edit':'new reference')+').'),...r.warnings]);}
+
+ // A recalculated coordinate change alone is a recorded impact, not missing source data.
+ // Keep actual affected load/support/catalog identities and unresolved arcs visible.
+export function unresolvedPhysicalImpact(records=[]){
+ return records.flatMap(r=>[
+  ...(r.nodeChanges??[]).filter(n=>n.removed||n.ownerChanged).map(n=>r.lineId+'/'+n.id+': physical boundary identity removed or changed.'),
+  ...(r.members??[]).filter(m=>m.removed).map(m=>r.lineId+'/'+m.id+': member removed; review source associations.'),
+  ...impactWarnings([r])
+ ]);
+}

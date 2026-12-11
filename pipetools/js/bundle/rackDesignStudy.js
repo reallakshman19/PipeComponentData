@@ -3,7 +3,7 @@ import {parseRackCoupling} from '../../../src/engine/rack/rackCompatibility.js';
 import {lineAlternatives,individualPatches,rackLinePatches} from './rackLineAlternatives.js';
 import {designTradeoffs,objectiveAxes} from '../common/designTradeoffs.js';
 import {parsePhysicalProfiles,applyPhysicalDesign,physicalDesignWarnings} from './physicalDesignVariants.js';
-import {physicalDesignImpact,impactWarnings} from './physicalDesignImpact.js';
+import {physicalDesignImpact,unresolvedPhysicalImpact} from './physicalDesignImpact.js';
 import {nestingMargins,buildNestingProfiles} from './rackNestingProfiles.js';
 import {parseBayProfiles,applyBayCenters,bayCenterViolations} from './rackBayProfiles.js';
 import {adaptiveSteps,chooseAdaptiveSeed,adaptiveRackPatch} from './rackAdaptiveDesign.js';
@@ -57,7 +57,8 @@ export function evaluateRackCandidate(project,assets,entry,plan){
  const realizationIssues=[...violations];
  const physicalIssues=physicalDesignWarnings(candidate,entry.patch.physicalEdits);if(physicalIssues.length)violations.push(...physicalIssues);
  const impact=physicalDesignImpact(project,candidate,entry.patch.physicalEdits,assets);
- if(impact.some(r=>r.nodes.length||r.members.length))unknown.push('Edited physical route: review affected engineering identities and case references',...impactWarnings(impact));
+ const impactIssues=unresolvedPhysicalImpact(impact),impactAdvisories=impact.some(r=>r.nodes.length||r.members.length)?['Edited physical route: actual changed identities recorded; review recalculated geometry and loads.']:[];
+ if(impactIssues.length)unknown.push('Edited physical route: unresolved engineering references require review',...impactIssues);
  for(const [id,change] of changes){
   const bays=(r.bayResults??[]).flatMap(b=>(b.lines??[]).filter(l=>l.id===id).map(l=>({...l,bayId:b.id,startMm:b.startMm,endMm:b.endMm})));
   const eq=(a,b)=>finite(a)&&Math.abs(a-b)<=1e-6*Math.max(1,Math.abs(b));
@@ -81,7 +82,7 @@ export function evaluateRackCandidate(project,assets,entry,plan){
  for(const p of pairs)if(finite(p.minimumClearanceMm)&&finite(p.requestedClearanceMm)&&p.minimumClearanceMm<p.requestedClearanceMm)violations.push(p.a+'/'+p.b+' below owner clearance margin');
  for(const c of named)for(const p of c.clearancePairs??[])if(finite(p.minimumClearanceMm)&&finite(candidate.structuralSettings?.rackSpacingMargin)&&p.minimumClearanceMm<candidate.structuralSettings.rackSpacingMargin)violations.push(c.id+': '+p.a+'/'+p.b+' below owner clearance margin');
  const status=result.status==='UNDEFINED'?'INVALID':violations.length?'EXCEEDS':unknown.length?'UNASSESSED':'WITHIN_SCREEN';
- return {...entry,status,metrics,decision:d,nozzleStudy:nozzle,impact,assessmentCoverage,coverageIssues:rackStudyCoverage(result,(project.lines??[]).map(l=>l.id)),layoutAuthority:r.layoutAuthority??null,realizationIssues:[...realizationIssues,...violations.filter(v=>v.includes('not realized'))],violations:[...new Set(violations)],unknown:[...new Set(unknown)],warnings:result.warnings??[],basis:requested?'EXPLICIT_SHARED_STIFFNESS':'INDEPENDENT_SUPPORTS',lines:n};
+ return {...entry,status,metrics,decision:d,nozzleStudy:nozzle,impact,assessmentCoverage,coverageIssues:rackStudyCoverage(result,(project.lines??[]).map(l=>l.id)),layoutAuthority:r.layoutAuthority??null,realizationIssues:[...realizationIssues,...violations.filter(v=>v.includes('not realized'))],violations:[...new Set(violations)],unknown:[...new Set(unknown)],warnings:[...new Set([...(result.warnings??[]),...impactAdvisories])],basis:requested?'EXPLICIT_SHARED_STIFFNESS':'INDEPENDENT_SUPPORTS',lines:n};
 }
 export function solveRackStudy(project,assets,plan,progress){
  const rows=[],baseline=reconcileConstraintScreen(evaluateRackCandidate(project,assets,{id:'BASE',patch:{lineIds:[],height:null,width:null,scale:null}},plan),plan.limits);let i=0;

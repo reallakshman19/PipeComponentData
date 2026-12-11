@@ -8,9 +8,9 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | R04-M/N/O fifth grouped production from ea0b105659de6c971ebcb6109d0ce8555443bbb7; exact head bound by Git |
+| Current HEAD | R04-M/N/O sixth grouped production from b3161607868621b7de5b3ad69fcc81a3a015b440; exact head bound by Git |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | R04-M/N/O fifth grouped production continuation; native/Chromium execution pending |
+| Current stage | R04-M/N/O sixth grouped production continuation; native execution pending |
 | Last completed stage | 6e45ceeb: 937/937 foundation, 34/34 analytical, 24/24 paths, 382/382 Span, 5/5 static Chromium, 6/6 coupled worker and 2/2 Bundle records |
 | Engineering status | Declared linear-static solver scope and existing tab integration complete; no full ASME compliance claim |
 | Validation status | Exact production 6e45ceeb native/browser evidence reconciled; scale 16/18 complete, 2 running, 2 industrial archive jobs running at observation; fresh IR not received |
@@ -509,3 +509,6 @@ Predecessor raw run48721376289 job149768334803: native1000/1000, Span382/382, th
 
 ## R04-M/N/O fifth production continuation and renewed IR
 Predecessor ea0b1056 native1015/1015, Span382/382, 15/15 fourth batch, static Chromium5/5. 12+3 actual matrix: six physical WITHIN_SCREEN, six reference UNASSESSED named case coverage, three combined UNASSESSED physical reference review, numerical loads unchanged. M explicit in-place signed combination replacement with all four families, exact owner, shared rack/network form. N separate native named case equilibrium and assessment coverage; exact member/source reasons, failed assessment reflected in advisory screen; missing allowable retained, no fabricated code source. Explicit analytical nominal allowable contrast authored, no production default. O structured source repair and guided calculate/apply/undo native test. 15 native tests authored, execution pending. Fresh Stage1 https://docs.google.com/document/d/1C2Z0n8WDKzStgyECQv2-k-HI86NHKZ3zOjaZyTy0d5Y/edit ; Stage2 withheld https://docs.google.com/document/d/14Ep2OcKjBfQQ0Sdc5xvQOF4utDqyk7-fMLdHz8iycPE/edit ; concept https://docs.google.com/document/d/1MhzlbXM0NY0NR74lGsrgTAWbTvhHEjrO5HjDQqBS1zw/edit . Prior records preserved, independent return NOT_RECEIVED, SELF_REVIEW. No merge.
+
+## R04-M/N/O sixth production continuation
+Predecessor b3161607 raw native1030/1030, Span382/382, fifth batch15/15, static Chromium5/5, actual desktop/mobile captured lifecycle and exact support owner focus. Raw run48724144230 foundation149777445016 and Chromium149777445033. Reference named cases FILLED and UP PARTIAL without explicit allowable, CALCULATED with 1000 MPa analytical-only nominal test value; exact nodal reactions unchanged. N separates recalculated geometric impact (advisory) from actual unresolved case references, removed nodes/members, changed boundary/mass owner, lost arc and source warnings. M exact lossless signed combination edit form loading in shared Network and Rack; arbitrary multi-term or nonrepresentable schedule stays in existing equipment JSON. O direct separate named case allowable control in existing owner panel; exact member navigation retained. 15 authored falsifiers (3+2 each), actual native solver/export and geometry contrast pending. Renewed Stage2 and concept updated, Stage1 frozen, no independent return, contributor SELF_REVIEW. No merge.
