@@ -60,3 +60,10 @@ export function reconcileNozzleComparison(baseline,row){
  const reason='Nozzle comparison identity, terms, source or datum changed; inspect actual signed rows before comparing.';
  return {...row,metrics:{...row.metrics,nozzle:null,nozzleForce:null,nozzleMoment:null},nozzleStudy:{...row.nozzleStudy,comparisonBasis:'CHANGED',comparisonWarning:reason},unknown:[...new Set([...(row.unknown??[]),reason])],status:row.status==='WITHIN_SCREEN'?'UNASSESSED':row.status};
 }
+
+// Historical witness only; the proposal still owns only explicit input changes.
+export function nozzleWitness(row){
+ const s=row?.nozzleStudy;if(!s?.identities?.length)return null;
+ const copy=x=>x?{...x,forceN:x.forceN?.slice(),momentNmm:x.momentNmm?.slice(),pointMm:x.pointMm?.slice()}:null;
+ return {target:{...s.target},identities:s.identities.slice(),coverage:{...s.coverage},comparisonBasis:s.comparisonBasis??'UNCHANGED',comparisonWarning:s.comparisonWarning??null,force:copy(s.force),moment:copy(s.moment),vendor:copy(s.vendor),metrics:Object.fromEntries(['nozzle','nozzleForce','nozzleMoment'].map(k=>[k,finite(row.metrics?.[k])?row.metrics[k]:null]))};
+}

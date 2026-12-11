@@ -11,7 +11,8 @@ export function designRevision(kind,s){
  const str=JSON.stringify(stable(data));let a=2166136261,b=5381;for(let i=0;i<str.length;i++){a=Math.imul(a^str.charCodeAt(i),16777619);b=Math.imul(b,33)^str.charCodeAt(i);}return (a>>>0).toString(16)+'-'+(b>>>0).toString(16)+'-'+str.length;
 }
 export function makeDesignProposal(kind,source,entry,origin){
- return {schema:'piping-design-proposal/v1',id:crypto.randomUUID(),kind,origin,sourceRevision:designRevision(kind,source),units:kind==='loop'?source.units:null,sourceLineId:kind==='loop'?source.loop?.linkedLineId??null:null,createdAt:new Date().toISOString(),candidateId:entry.id,patch:structuredClone(entry.patch),screen:entry.status,...(entry.impact?.length?{impact:structuredClone(entry.impact)}:{}),...(nozzleWitness(entry)?{nozzleWitness:nozzleWitness(entry)}:{}),state:'DRAFT'};
+ const witness=nozzleWitness(entry);
+ return {schema:'piping-design-proposal/v1',id:crypto.randomUUID(),kind,origin,sourceRevision:designRevision(kind,source),units:kind==='loop'?source.units:null,sourceLineId:kind==='loop'?source.loop?.linkedLineId??null:null,createdAt:new Date().toISOString(),candidateId:entry.id,patch:structuredClone(entry.patch),screen:entry.status,...(entry.impact?.length?{impact:structuredClone(entry.impact)}:{}),...(witness?{nozzleWitness:witness}:{}),state:'DRAFT'};
 }
 export function proposalLoopPatch(p,units){
  const scale=p.units===units?1:p.units==='SI'&&units==='Imperial'?1/.3048:p.units==='Imperial'&&units==='SI'?.3048:null;if(scale===null)throw Error('Proposal units unavailable.');

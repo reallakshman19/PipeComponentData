@@ -277,7 +277,6 @@ test('D20 real signed thermal case witnesses use distinct achieved factors',()=>
 });
 
 import {parseCoordinatedProfiles,coordinatedRackPatch} from '../pipetools/js/bundle/rackCoordinatedProfiles.js';
-import {governingReference} from '../pipetools/js/common/designComparisonExport.js';
 test('D24 C1 three coordinated native strategies across 2/5/10 lines preserve owner and evaluate three actual cases',()=>{
  for(const n of [2,5,10]){
   const p=d17Schematic(n);p.globalSettings.bays=[{id:'B1',spanFt:100,supportStationsFt:[10,90]},{id:'B2',spanFt:100,supportStationsFt:[10,90]}];

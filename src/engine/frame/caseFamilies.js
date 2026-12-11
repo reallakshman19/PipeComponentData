@@ -57,7 +57,8 @@ export function appendSignedRange(existing=[],caseIds=[],values={}){
 // Retain dependent definitions for owner repair; do not silently remap a removed case.
 export function caseReferenceWarnings(ids,ranges=[],nozzles=[]){
  const valid=new Set(ids),out=[];
- for(const r of ranges)for(const key of ['from','to'])if(!valid.has(r[key]))out.push('Range '+r.id+' '+key+': case '+(r[key]||'(blank)')+' unavailable.');
- for(const d of nozzles??[])for(const c of d.combinations??[])for(const t of c.terms??[])if(t.factor!==0&&!valid.has(t.caseId))out.push('Nozzle '+d.id+' / '+c.id+': case '+(t.caseId||'(blank)')+' unavailable.');
+ if(!Array.isArray(ranges)||!Array.isArray(nozzles))return ['Malformed range or nozzle definitions; review source inputs.'];
+ for(const r of ranges.filter(Boolean))for(const key of ['from','to'])if(!valid.has(r[key]))out.push('Range '+r.id+' '+key+': case '+(r[key]||'(blank)')+' unavailable.');
+ for(const d of nozzles.filter(Boolean)){if(d.combinations!=null&&!Array.isArray(d.combinations)){out.push('Nozzle '+d.id+': malformed combinations.');continue;}for(const c of (d.combinations??[]).filter(Boolean)){if(!Array.isArray(c.terms)){out.push('Nozzle '+d.id+' / '+c.id+': malformed terms.');continue;}for(const t of c.terms.filter(Boolean))if(t.factor!==0&&!valid.has(t.caseId))out.push('Nozzle '+d.id+' / '+c.id+': case '+(t.caseId||'(blank)')+' unavailable.');}}
  return [...new Set(out)];
 }
