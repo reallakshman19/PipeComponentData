@@ -129,3 +129,39 @@ test('K2 standalone engineering record keeps declared zero and nonzero pressure 
   }
  }
 });
+
+import {appendCaseFamily} from '../src/engine/frame/caseFamilies.js';
+import {patchBasicCaseSpec} from '../pipetools/js/bundle/basicCodeEditor.js';
+import {nozzleDecision,diagnoseDesign,designMetricChanges} from '../pipetools/js/common/designDiagnosis.js';
+import {prepareRackStudy,evaluateRackCandidate} from '../pipetools/js/bundle/rackDesignStudy.js';
+test('R04-A explicit six case families reuse actual native solver and preserve authored cases',()=>{
+ for(const method of [PHYSICAL_METHOD,REFERENCE_METHOD]){
+  let cases=[];for(const family of ['OPERATING','SUSTAINED','EMPTY','FILLED','HYDROTEST','OCCASIONAL_PAIR'])cases=appendCaseFamily(cases,{id:family,family,pressureMPa:0,...(['FILLED','HYDROTEST'].includes(family)?{fluidDensityOverrideKgM3:1000}:{}),accelerationPlus:'0,0,-10000',accelerationMinus:'0,0,10000'});
+  assert.equal(cases.length,7);const sd=rack(method);sd.globalSettings.rackCases=cases;const result=solveSectionStructural3d(sd,{}),actual=result.results.caseSet.lineCalculations.R.results.cases;
+  for(const c of cases)assert.ok(actual[c.id]?.frame?.results?.nodeResults,c.id);
+  assert.equal(actual.EMPTY.effectiveSettings.fluidDensityOverrideKgM3,0);assert.equal(actual.HYDROTEST.effectiveSettings.fluidDensityOverrideKgM3,1000);
+  assert.equal(actual.SUSTAINED.effectiveSettings.thermalEnabled,false);assert.deepEqual(actual['OCCASIONAL_PAIR-'].effectiveSettings.accelerationMmS2,[0,0,10000]);
+ }
+});
+test('R04-A generated native editor spec retains original properties, rejects duplicate and unspecified fluid',()=>{
+ const original=JSON.stringify({edition:'NOMINAL_LINEAR_STATIC',cases:[{id:'existing',category:'OPERATING'}],ranges:[],codeProperties:{P:{material:'explicit'}}});
+ const next=JSON.parse(patchBasicCaseSpec(original,'family',{id:'E',family:'EMPTY',pressureMPa:'0'}));
+ assert.deepEqual(next.cases[0],{id:'existing',category:'OPERATING'});assert.equal(next.codeProperties.P.material,'explicit');
+ assert.throws(()=>appendCaseFamily(next.cases,{id:'E',family:'EMPTY',pressureMPa:0}));assert.throws(()=>appendCaseFamily([],{id:'H',family:'HYDROTEST',pressureMPa:1}));
+ assert.throws(()=>appendCaseFamily([],{id:'A',family:'OCCASIONAL_PAIR',accelerationPlus:'1,2',accelerationMinus:'1,2,3'}));
+});
+test('R04-B nozzle objective consumes actual rack result, missing vendor authority stays unknown',()=>{
+ const sd=rack(REFERENCE_METHOD);
+ const plan=prepareRackStudy(sd,{objective:'nozzle',maxNozzle:1});
+ const missing=evaluateRackCandidate(sd,{}, {id:'R0',patch:{}},plan);assert.equal(missing.metrics.nozzle,null);assert.notEqual(missing.status,'WITHIN_SCREEN');
+ sd.globalSettings.rackNozzlesJson=JSON.stringify([{id:'N',lineId:'R',nodeId:'N0',pointMm:[0,0,0],orientation:{radial:[1,0,0],longitudinal:[0,0,1]},allowables:{F_r:10000,F_l:10000,F_c:10000,M_r:1e8,M_l:1e8,M_c:1e8},allowableSource:'Declared benchmark',interactionMethod:'max'}]);
+ const row=evaluateRackCandidate(sd,{}, {id:'R1',patch:{}},plan);
+ assert.ok(row.decision.nozzle.coverage.expected>0);assert.ok(row.decision.nozzle.governing);near(row.metrics.nozzle,F/10000);
+ assert.ok(row.violations.some(x=>x.includes('nozzle')));
+ const issues=diagnoseDesign(row.decision);assert.ok(issues.some(x=>x.kind==='NOZZLE_EXCEEDS'));
+});
+test('R04-C comparison preserves unknown rather than implying improvement; incomplete vendor row not ranked',()=>{
+ const d=nozzleDecision([{id:'A',status:'CALCULATED',allowableSource:'source',vendor:{ratio:1.2}},{id:'B',status:'PARTIAL',vendor:{ratio:.2}}]);
+ assert.equal(d.complete,false);assert.equal(d.governing.ratio,1.2);
+ assert.deepEqual(designMetricChanges({metrics:{force:10,clearance:2,nozzle:null}},{metrics:{force:5,clearance:1,nozzle:.5}},['force','clearance','nozzle']).map(x=>x.direction),['IMPROVED','WORSENED','UNKNOWN']);
+});

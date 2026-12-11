@@ -1,4 +1,5 @@
 // Shared structured editor of the existing native specification, not a second state model.
+import {appendCaseFamily,caseFamilies} from '../../../src/engine/frame/caseFamilies.js';
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
 const present=v=>v!==undefined&&v!==null&&v!=='';
 const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -19,7 +20,9 @@ export function patchBasicCaseSpec(text,kind,values){
  if(spec.edition&&spec.edition!==edition)throw Error('Changing the edition requires reviewing the existing source properties in native JSON.');
  const next={...spec,edition,cases:spec.cases??[],ranges:spec.ranges??[],codeProperties:spec.codeProperties??{}};
  const id=String(values.id??'').trim();if(!id)throw Error('Enter an exact case, range or member ID.');
- if(kind==='case'){
+ if(kind==='family'){
+  next.cases=appendCaseFamily(next.cases,values);
+ }else if(kind==='case'){
   const old=next.cases.find(c=>c.id===id)??{},category=values.category||old.category;
   if(!categories.includes(category))throw Error('Select the actual case category.');
   const settings={...old.settings,...numberPatch(values,settingFields)};
@@ -49,6 +52,7 @@ export function renderStructuredCodeInputs(text){
  let spec={};try{spec=JSON.parse(text||'{}')??{};}catch{}
  const ids=(Array.isArray(spec.cases)?spec.cases:[]).map(c=>c.id),members=Object.keys(spec.codeProperties??{});
  return '<div data-code-structured><p class="muted">Add or update by exact ID; blank fields retain existing values or remain unspecified. To remove individual fields or use advanced native settings, edit the JSON below.</p>'+select('edition','Calculation / equation basis',['NOMINAL_LINEAR_STATIC','ASME B31.3-2022'],spec.edition)+
+ group('family','Generate native load-case family',input('id','Unique case ID / prefix')+select('family','Case family',caseFamilies)+nums(['pressureMPa','fluidDensityOverrideKgM3'])+select('pressureAxialBasis','Axial pressure basis',['MEMBRANE','ALREADY_IN_FRAME','CLOSED_END_EXTENSION','OPEN_END','UNSPECIFIED'])+input('accelerationPlus','Occasional + total acceleration X,Y,Z mm/s²')+input('accelerationMinus','Occasional − total acceleration X,Y,Z mm/s²')+'<p>Operating and filled retain source temperature; sustained, empty, hydrotest and occasional recipes explicitly exclude thermal strain. Edit generated cases for other actual states. No automatic allowable or pressure load factor.</p>')+
  group('case','Load case and pressure design',input('id','Case ID (existing: '+ids.join(', ')+')')+select('category','Category',categories)+nums(caseFields)+nums(settingFields)+nums(['ax','ay','az'])+select('thermalEnabled','Thermal loading',['true','false'])+select('pressureAxialBasis','Pressure stress ownership',['MEMBRANE','ALREADY_IN_FRAME','CLOSED_END_EXTENSION','OPEN_END','UNSPECIFIED'])+select('occasionalIncludesSustained','Occasional includes sustained',['true','false'])+nums(pressureFields,'pd_')+input('pd_source','Pressure factors source / edition'))+
  group('member','Component allowable and stress indices',input('id','Exact member ID (existing: '+members.join(', ')+')')+input('material','Exact material / product form')+input('allowableSource','Allowable source')+input('factorSource','Stress index source')+nums(propertyFields))+
  group('range','Signed displacement range',input('id','Range ID')+select('from','From case',ids)+select('to','To case',ids)+input('allowableMPa','Range allowable MPa','number')+select('displacementOnly','Displacement-only basis',['true','false']))+'</div>';

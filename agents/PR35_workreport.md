@@ -10,15 +10,15 @@
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
 | Current HEAD | Report-only successor of tested production 6e45ceeb986d992ee6ce6a76cf743cbfcdd482b5 |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | K1–K3 DONE — independent reviewer handover |
+| Current stage | R04-A/B/C engineering intelligence implementation |
 | Last completed stage | 6e45ceeb: 937/937 foundation, 34/34 analytical, 24/24 paths, 382/382 Span, 5/5 static Chromium, 6/6 coupled worker and 2/2 Bundle records |
 | Engineering status | Declared linear-static solver scope and existing tab integration complete; no full ASME compliance claim |
 | Validation status | Exact production 6e45ceeb native/browser evidence reconciled; scale 16/18 complete, 2 running, 2 industrial archive jobs running at observation; fresh IR not received |
 | Current limitations | Numerical curved/taper recovery; no licensed ASME/independent industrial input or actual rack stiffness; declared coupling only; latest industrial scale/archive incomplete at observation |
-| Exact next action | Share cold Stage1 with fresh reviewer, then Stage2 after independent return; Owner disposition separate, no merge |
+| Exact next action | Reconcile R04 native tests and actual UI controls; maintain Stage2 evidence and Stage1 embargo; no merge |
 
 ### Handover in 60 seconds
-K1–K3 declared milestone DONE at exact production 6e45ceeb. 937/937 native, 34/34 analytical, 24/24 method/path, 382/382 Span, 5/5 static Chromium, six coupled worker/foreground and both Bundle JSON/compact reopen journeys passed. No additional production changes in final closure. Remaining limitations: no unrestricted ASME compliance, independent industrial inputs/stiffness, latest scale/archive jobs not all complete. Stage1 remains cold; Stage2 updated; fresh reviewer receipt not verified. Final coordinator report https://docs.google.com/document/d/1UC1Gos23GnFEuRTg6eXP3iqMEzZvRoijpwUZKkT8TQA/edit . Next: independent review, then Owner decision. No merge.
+Owner approved R04-A/B/C production engineering intelligence following K1–K3 closure. Reuse existing solver, case editor, rack optimizer, signed wrench and Pareto tradeoffs. New explicit six-family generator in basic structured editor/rack editor, nozzle objective sourced vendor ratios in actual rack candidates, cause-specific decision and signed metric comparison. Tests authored; latest execution pending. No new solver or qualification gate. Stage1 cold, Stage2 changed-only; independent review outstanding. No merge.
 
 ## 1. Mission and Engineering Intent
 Keep routine linear-static piping work accessible and accurate while deferring general 3D/dynamic/nonlinear expansion. No new workspace, engine, architecture revamp, mocks, or qualification gates. Preserve explicit archived methods, data and existing advanced tests. Use warnings and allow save/export. Configurable defaults. Modules <600 lines, target 300.
@@ -466,3 +466,6 @@ Raw foundation jobs 149706648796 (e2976977), 149707062992 (3cc500dd): 936/936 ea
 
 ## Final K1–K3 scoped closure — 11 December 2026
 Exact production candidate 6e45ceeb986d992ee6ce6a76cf743cbfcdd482b5; run 48703547913, raw foundation149708853253 and browser149708852841: 937/937 foundation, 382/382 Span, 5/5 static Chromium, 34/34 analytical, 24/24 method/path, six final pressure-state comparisons. Both K2_BUNDLE_RECORD_UI markers PASS (COMBINED OPERATING and AUTHORED HYD, four signed reaction rows each), six coupled worker parity cases PASS, 48 E07 APP and 16 S06B actual projects pass across widths; basic desktop/mobile includes Loop, Bundle, Simplified and Section Designer. C1 thermal/signed range, C2 pressure/mass ownership, C3 coupled vs independent, G1 SI/US, G2 actual worker/foreground bounded PASS. Latest scale 16/18 success, 2 running; two archive jobs running; no full-run claim. Earlier baseline performance import failed; no comparative gain claim. Stage1 cold assignment remains separate; Stage2 updated. Final report https://docs.google.com/document/d/1UC1Gos23GnFEuRTg6eXP3iqMEzZvRoijpwUZKkT8TQA/edit . Fresh IR pending; contributor SELF_REVIEW. No new production code; this commit only records closure. No merge or extra functionality authorized.
+
+## R04-A/B/C production engineering intelligence
+Owner authorized next three. Existing native case policies, nozzle wrench recovery, actual rack candidates and tradeoff comparison reused; six explicit authoring recipes with no inferred factors/allowables, nozzle objective and limit, six diagnostic categories and observed candidate changes. Added four native test groups including actual two-method case family solves and actual rack nozzle objective. Implementation pending exact CI proof. Existing scope completed; no new solver, no merge. New WBS R04-A/B/C; remaining full automatic combination families and broader alternative selection not yet claimed.
