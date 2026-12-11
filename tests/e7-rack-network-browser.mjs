@@ -38,7 +38,7 @@ try{
  }
  await page.setViewportSize({width:1440,height:1000});console.log('EMP_E7_SOURCE_RETURN PASS 20 desktop/mobile cycles');
  await page.locator('#n3d-solver').selectOption('physical-flexibility-cases');await page.locator('[data-flex-tab="Results"]').click();await page.locator('[data-network-rack-calculate]').click();await page.locator('#network-rack-svg').waitFor({state:'visible',timeout:60000});
- const controls=page.locator('[data-rack-owner-controls]');await controls.locator('summary').click();assert.equal(await controls.locator('[data-rack-static-method]').inputValue(),'physical-flexibility-cases');
+ const controls=page.locator('[data-rack-owner-controls]');await controls.locator(':scope > summary').click();assert.equal(await controls.locator('[data-rack-static-method]').inputValue(),'physical-flexibility-cases');
  await controls.locator('[data-rack-case-add]').click();await page.locator('[data-rack-shared-results]').waitFor({state:'detached'});assert.equal(await page.locator('[data-rack-shared-export]').count(),0);assert.equal(await page.locator('[data-rack-owner-controls] [data-rack-case-row]').count(),3);
  await page.locator('[data-module="Section Designer"]').click();await page.locator('[data-sd-open-network]').click();try{await page.locator('[data-network-rack-panel]').waitFor({state:'visible'});}catch(e){console.error('E7_R3_HANDOFF_FAILURE',JSON.stringify(await page.evaluate(()=>({source:document.querySelector('#n3d-source')?.value??null,solver:document.querySelector('#n3d-solver')?.value??null,rackMode:document.querySelector('#n3d-rack-input-mode')?.value??null,selectedTabs:[...document.querySelectorAll('[data-flex-tab]')].map(x=>({id:x.dataset.flexTab,pressed:x.getAttribute('aria-pressed'),selected:x.getAttribute('aria-selected'),classes:x.className})),panelCount:document.querySelectorAll('[data-network-rack-panel]').length,bodyText:document.body.innerText.slice(0,6000)}))),JSON.stringify(errors));throw e;}assert.equal(await page.locator('[data-rack-owner-controls] [data-rack-case-row]').count(),3);
  assert.deepEqual(errors,[]);console.log('E7_R3_BROWSER PASS 15 groups; physical/reference view parity; worker parity; clear and source invalidation');
@@ -70,7 +70,7 @@ try{
  if(await toggle.getAttribute('aria-pressed')!=='true')await toggle.click();
  const panel2=page.locator('[data-bundle-whole-rack-panel]');await panel2.waitFor();
  const rackInputs=panel2.locator('[data-rack-owner-controls]');
- if(!await rackInputs.evaluate(el=>el.open))await rackInputs.locator('summary').click();
+ if(!await rackInputs.evaluate(el=>el.open))await rackInputs.locator(':scope > summary').click();
  assert.equal(await toggle.getAttribute('aria-pressed'),'true');
  assert.equal(await rackInputs.evaluate(el=>el.open),true);
  const group=first.rows.filter(r=>r.caseId==='BASE')[2].groupId;

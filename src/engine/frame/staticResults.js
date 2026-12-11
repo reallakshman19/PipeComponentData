@@ -34,11 +34,13 @@ export function evaluateReactionCombination({geometry,frames={},nodeId,memberId,
  if(!used.length)return {status:'UNDEFINED',warnings,wrench:null};
  if(used.length>1&&used.some(t=>frames[t.caseId]?.results?.contact?.records?.length))warnings.push('Arithmetic of independently solved contact states is not a new static equilibrium state.');
  const wrench=combineWrenches(used,point);
+ // Mechanical wrench coverage is independent of local vendor assessment coverage.
+ const wrenchComplete=used.length===terms.length&&!warnings.length;
  let local=null,vendor=null;
  if(orientation)try{local=toNozzleLoads(wrench,point,orientation);vendor=vendorInteraction(local,allowables,interactionMethod);}catch(e){warnings.push(e.message);}
  if(orientation&&vendor?.missing?.length)warnings.push('Missing vendor allowable components: '+vendor.missing.join(', '));
  const status=vendor?.status==='EXCEEDS'?'FAILED':warnings.length||orientation&&(!vendor||vendor.status!=='WITHIN')?'PARTIAL':'CALCULATED';
- return {status,warnings,wrench,local,vendor,terms:used.map(t=>({caseId:t.caseId,factor:t.factor})),basis:loadSource==='MEMBER_END'?'SIGNED_MEMBER_END_WRENCH_ARITHMETIC':'SIGNED_SUPPORT_WRENCH_ARITHMETIC'};
+ return {status,warnings,wrench,wrenchComplete,local,vendor,terms:used.map(t=>({caseId:t.caseId,factor:t.factor})),basis:loadSource==='MEMBER_END'?'SIGNED_MEMBER_END_WRENCH_ARITHMETIC':'SIGNED_SUPPORT_WRENCH_ARITHMETIC'};
 }
 export function rackScheduleRows(result={}){
  const rows=[],append=(caseId,groups,status)=>{for(const g of Object.values(groups??{}))rows.push({caseId,groupId:g.id,stationMm:g.stationMm,elevationMm:g.elevationMm,status,forceN:g.pipeOnRackForceN??g.forceN.map(v=>-v),momentNmm:g.pipeOnRackMomentNmm??g.momentNmm.map(v=>-v),contributors:g.contributors?.length??0});};

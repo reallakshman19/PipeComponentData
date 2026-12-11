@@ -45,7 +45,7 @@ export function measuredAlternatives(baseline,rows=[],keys=[]){
 export function nozzleStudyMetrics(rows=[],warnings=[],target={}){
  const requested=!!(target.lineId||target.id||target.caseId),selected=rows.filter(r=>(!target.lineId||r.lineId===target.lineId)&&(!target.id||r.id===target.id)&&(!target.caseId||r.combinationId===target.caseId));
  const authority=nozzleDecision(selected,warnings),mag=v=>Array.isArray(v)&&v.length===3&&v.every(finite)?Math.hypot(...v):null;
- const wrenches=selected.filter(r=>r.coupling?.complete!==false&&['CALCULATED','FAILED'].includes(r.status)&&!(r.warnings??[]).length&&mag(r.wrench?.forceN)!==null&&mag(r.wrench?.momentNmm)!==null);
+ const wrenches=selected.filter(r=>r.coupling?.complete!==false&&(r.wrenchComplete??(['CALCULATED','FAILED'].includes(r.status)&&!(r.warnings??[]).length))&&mag(r.wrench?.forceN)!==null&&mag(r.wrench?.momentNmm)!==null);
  const peak=key=>wrenches.reduce((a,r)=>{const value=mag(r.wrench[key]);return !a||value>a.value?{id:r.id,lineId:r.lineId,caseId:r.combinationId,value,forceN:r.wrench.forceN,momentNmm:r.wrench.momentNmm,pointMm:r.wrench.pointMm}:a;},null);
  const force=peak('forceN'),moment=peak('momentNmm'),complete=selected.length>0&&wrenches.length===selected.length&&!warnings.length;
  return {target,requested,authority,complete,force,moment,metrics:{nozzle:authority.complete?authority.governing.ratio:null,nozzleForce:complete?force.value:null,nozzleMoment:complete?moment.value:null},coverage:{expected:selected.length,available:wrenches.length}};
