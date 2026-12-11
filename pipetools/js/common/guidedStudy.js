@@ -42,10 +42,10 @@ export function guidedOwnerTarget(issue,lines=[],caseIds=[]){
 }
 
 export function rackGuidanceRows(row){
- const d=row?.decision??{},out=diagnoseDesign(d);
+ const d=row?.decision??{},out=diagnoseDesign(d).map(q=>{if(q.kind!=='STRESS_EXCEEDS')return q;const match=x=>x?.id===q.id&&x?.caseId===q.caseId&&x?.lineId===q.lineId;const a=q.message.includes('nominal')||d.assessment?.assessmentKind==='NOMINAL_SCREEN'?d.screenAssessment:d.assessment;return match(a)?{...q,objective:a.assessmentKind==='CODE_EQUATION'?'codeUtilization':'nominalUtilization'}:q;});
  for(const a of row?.assessmentCoverage??[])for(const issue of a.issues??[])out.push(...assessmentGuidance(issue));
  for(const reason of row?.coverageIssues??[]){const source=coverageRepairTarget(reason);if(!source)continue;out.push({kind:'SOURCE_INCOMPLETE',...source,message:reason,action:reason+'. Repair the actual source and rerun the existing study; no geometry alternative is inferred.'});}
- const definitions={stress:['STRESS_EXCEEDS',d.member],force:['SUPPORT_REACTION',d.support],clearance:['CLEARANCE_SHORTFALL',d.clearance],movement:['SHARED_MOVEMENT',d.movement],nozzle:['NOZZLE_EXCEEDS',row?.nozzleStudy?.vendor??d.nozzle?.governing],nozzleForce:['NOZZLE_EXCEEDS',row?.nozzleStudy?.force],nozzleMoment:['NOZZLE_EXCEEDS',row?.nozzleStudy?.moment]};
+ const definitions={stress:['STRESS_EXCEEDS',d.member],nominalUtilization:['STRESS_EXCEEDS',row?.utilizationStudy?.nominalUtilization?.governing],codeUtilization:['STRESS_EXCEEDS',row?.utilizationStudy?.codeUtilization?.governing],force:['SUPPORT_REACTION',d.support],clearance:['CLEARANCE_SHORTFALL',d.clearance],movement:['SHARED_MOVEMENT',d.movement],nozzle:['NOZZLE_EXCEEDS',row?.nozzleStudy?.vendor??d.nozzle?.governing],nozzleForce:['NOZZLE_EXCEEDS',row?.nozzleStudy?.force],nozzleMoment:['NOZZLE_EXCEEDS',row?.nozzleStudy?.moment]};
  for(const c of row?.constraintReview?.checks??[]){
   if(c.source!=='ENTERED_LIMIT'||c.state!=='EXCEEDS'||!definitions[c.key])continue;
   const [kind,source]=definitions[c.key];if(!source)continue;
@@ -70,7 +70,7 @@ export function coverageRepairTarget(reason){
 export function assessmentGuidance(issue){
  const identity={sourceKind:issue.sourceKind,id:issue.id,lineId:issue.lineId,caseId:issue.caseId},reason=issue.reasons.join('; '),out=[];
  const exceeded=issue.status==='FAILED'&&[issue.nominalRatio,issue.codeRatio].some(r=>Number.isFinite(r)&&r>1);
- if(exceeded){const message='Recorded '+(issue.codeRatio>1?'code equation':'nominal screen')+' utilization exceeds one; '+reason;out.push({kind:'STRESS_EXCEEDS',...identity,objective:'stress',message,action:message+' Compare actual physical or schematic alternatives; retain the same assessment basis.'});}
+ if(exceeded){const message='Recorded '+(issue.codeRatio>1?'code equation':'nominal screen')+' utilization exceeds one; '+reason;out.push({kind:'STRESS_EXCEEDS',...identity,objective:issue.codeRatio>1?'codeUtilization':'nominalUtilization',message,action:message+' Compare actual physical or schematic alternatives; retain the same assessment basis.'});}
  if(!exceeded||issue.pressureFailed||issue.reasons.some(w=>!/^(Recorded member assessment FAILED\.?$)/.test(w)))out.push({kind:'SOURCE_INCOMPLETE',...identity,message:reason,action:reason+' Locate exact source, review applicable assessment basis and recalculate.'});
  return out;
 }

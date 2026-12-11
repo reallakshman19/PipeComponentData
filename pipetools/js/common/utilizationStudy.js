@@ -1,0 +1,24 @@
+// Advisory comparison of recorded utilization, never substitute MPa or a different equation.
+const finite=Number.isFinite;
+export const utilizationKeys=['nominalUtilization','codeUtilization'];
+export function utilizationStudy(calculations={}){
+ const groups=Object.fromEntries(utilizationKeys.map(k=>[k,[]]));
+ for(const [lineId,calc] of Object.entries(calculations))for(const [kind,records] of [['CASE',calc?.results?.cases??{}],['RANGE',calc?.results?.ranges??{}]])for(const [caseId,c] of Object.entries(records))for(const [id,m] of Object.entries(c.members??{})){
+  const category=c.category??m.category??(kind==='RANGE'?'DISPLACEMENT_RANGE':null);
+  for(const [key,r] of [['nominalUtilization',m],['codeUtilization',m.codeStress]]){
+   if(!r||key==='nominalUtilization'&&r.allowableMPa==null&&r.ratio==null&&!r.allowableSource)continue;
+   const source=r.allowableSource??r.source??null,basis=r.equation??r.basis??null,allowableMPa=r.allowableMPa??null;
+   const identity=JSON.stringify([lineId,kind,caseId,c.from??null,c.to??null,id,category,basis,source,allowableMPa,r.allowableBasis??null,r.sectionBasis??null,r.factors??null,r.allowableTemperatureF??null,r.stressMeasure??null]);
+   groups[key].push({lineId,id,caseId,kind,category,source,basis,allowableMPa,ratio:finite(r.ratio)?r.ratio:null,status:r.status??null,identity,usable:finite(r.ratio)&&r.ratio>=0&&finite(allowableMPa)&&allowableMPa>0&&!!source&&!!basis&&['CALCULATED','FAILED'].includes(r.status)&&!(r.warnings??[]).length});
+  }
+ }
+ return Object.fromEntries(utilizationKeys.map(key=>{const rows=groups[key],usable=rows.filter(x=>x.usable),governing=usable.reduce((a,x)=>!a||x.ratio>a.ratio?x:a,null),identities=rows.map(x=>x.identity).sort();return [key,{governing,identities,expected:rows.length,available:usable.length,complete:rows.length>0&&rows.length===usable.length,metric:rows.length>0&&rows.length===usable.length?governing.ratio:null}];}));
+}
+export function reconcileUtilizationComparison(baseline,row,keys){
+ if(row.status==='INVALID')return row;
+ const metrics={...row.metrics},unknown=[...(row.unknown??[])],comparison={};let changed=false;
+ for(const key of keys){const a=baseline.utilizationStudy?.[key],b=row.utilizationStudy?.[key],same=!!a?.complete&&!!b?.complete&&a.identities.length===b.identities.length&&a.identities.every((x,i)=>x===b.identities[i]);comparison[key]=same?'UNCHANGED':'INCOMPLETE_OR_CHANGED';
+  if(!same){metrics[key]=null;unknown.push(key+': source population, allowable, equation or coverage differs; recorded ratios retained without a comparable ranking.');changed=true;}
+ }
+ return {...row,metrics,unknown:[...new Set(unknown)],utilizationComparison:comparison,status:changed&&row.status==='WITHIN_SCREEN'?'UNASSESSED':row.status};
+}

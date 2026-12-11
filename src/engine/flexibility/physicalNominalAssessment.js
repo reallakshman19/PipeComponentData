@@ -10,7 +10,7 @@ export function nominalAssessmentRecord(request,peak,warnings=[],basis='NUMERICA
  if(!request.requested)return null;
  const {category,allowableMPa,allowableSource}=request,stressMPa=finite(peak?.stressMPa)?peak.stressMPa:null;
  const ratio=finite(allowableMPa)&&allowableMPa>0&&stressMPa!=null?stressMPa/allowableMPa:null;
- return {category,stressMPa,allowableMPa:allowableMPa??null,allowableSource,ratio,positionMm:peak?.positionMm??null,side:peak?.side??null,basis,certifiedBound:false,status:ratio!=null&&ratio>1?'FAILED':ratio==null||warnings.length?'PARTIAL':'CALCULATED',warnings:[...new Set(warnings)]};
+ return {category,stressMPa,allowableMPa:allowableMPa??null,allowableSource,ratio,positionMm:peak?.positionMm??null,side:peak?.side??null,basis,stressMeasure:basis==='NUMERICAL_SIGNED_FORCE_RANGE_NOMINAL_VM'?'SIGNED_FORCE_RANGE_VM':['OPERATING','HYDROTEST'].includes(category)?'NOMINAL_VM':['SUSTAINED','OCCASIONAL'].includes(category)?'NOMINAL_LONGITUDINAL':null,certifiedBound:false,status:ratio!=null&&ratio>1?'FAILED':ratio==null||warnings.length?'PARTIAL':'CALCULATED',warnings:[...new Set(warnings)]};
 }
 export function physicalNominalAssessment(record,source,settings,definition,frame){
  const request=physicalNominalRequest(source,definition);if(!request.requested)return null;
