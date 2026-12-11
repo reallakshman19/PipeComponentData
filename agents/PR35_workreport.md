@@ -8,14 +8,14 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | Report-only successor of tested production 6e45ceeb986d992ee6ce6a76cf743cbfcdd482b5 |
+| Current HEAD | R04-M/N/O grouped production from 9329ec61108a06b9588bc54662a2e4c696e1f9a3; exact head bound by Git |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | R04-A/B/C engineering intelligence implementation |
+| Current stage | R04-M/N/O partial grouped production implementation; targeted native execution pending |
 | Last completed stage | 6e45ceeb: 937/937 foundation, 34/34 analytical, 24/24 paths, 382/382 Span, 5/5 static Chromium, 6/6 coupled worker and 2/2 Bundle records |
 | Engineering status | Declared linear-static solver scope and existing tab integration complete; no full ASME compliance claim |
 | Validation status | Exact production 6e45ceeb native/browser evidence reconciled; scale 16/18 complete, 2 running, 2 industrial archive jobs running at observation; fresh IR not received |
 | Current limitations | Numerical curved/taper recovery; no licensed ASME/independent industrial input or actual rack stiffness; declared coupling only; latest industrial scale/archive incomplete at observation |
-| Exact next action | Reconcile R04 native tests and actual UI controls; maintain Stage2 evidence and Stage1 embargo; no merge |
+| Exact next action | Reconcile raw CI and complete seven-path lifecycle, coupled study and guided journeys; no merge |
 
 ### Handover in 60 seconds
 Owner approved R04-A/B/C production engineering intelligence following K1–K3 closure. Reuse existing solver, case editor, rack optimizer, signed wrench and Pareto tradeoffs. New explicit six-family generator in basic structured editor/rack editor, nozzle objective sourced vendor ratios in actual rack candidates, cause-specific decision and signed metric comparison. Tests authored; latest execution pending. No new solver or qualification gate. Stage1 cold, Stage2 changed-only; independent review outstanding. No merge.
@@ -494,3 +494,6 @@ Predecessor exact 7f76fb5a raw 951/951 foundation, 382 Span, 5 Chromium; 15 actu
 R04-J/K/L readback correction: restored missing nozzleWitness export, removed duplicate governingReference test import; malformed dependent definitions report advisory rather than crash source editor. Existing Loop desktop/mobile and E7 Rack actual proposal journeys now use governing support guided Configure and calculate controls before saving. New browser assertions are authored, not yet proven. No merge.
 
 Final source-authority correction: force/moment export uses actual governing row allowable-source label, never a different vendor-governing row; CSV adds baseline signed reference, source and datum. Independent/captured Network exposes native common equipment definition editor (exact source records, no inferred values). Native source-separation test authored. Latest isolated J/K/L checks 15/15 on 4f721e8e; final added exact source checks to reconcile. No merge.
+
+## R04-M/N/O production continuation
+Owner authorized all three, N enhanced 12 coupled comparisons and 3 combined alternatives. Parent 9329ec61 raw 955/955 foundation, 382/382 Span, guided Rack, K2/K3 markers pass, basic-integration-browser duplicate depth syntax failure. M fixes whitespace vector parsing, malformed/zero combination warnings, actual visible Network case rows, exact rack case identity and duplicate browser declaration. N adds advisory exact candidate constraint margins and recorded code/vendor ratios, missing coverage and baseline comparison; detached historical proposal witness. Native screen/rank/application authority unchanged. O exposes governing owner navigation for rack diagnoses, exact case and line lookup, nozzle focus. 15 targeted tests authored (3 critical+2 general per task), including native coupled solves; execution pending. Partial implementation: full seven native lifecycle paths, 12 coupled comparisons/3 combined alternatives, moving spring base semantics, exact member navigation and 6 complete corrective journeys remain. No new solver, gate, workspace, mock or merge. Implementer is contributor SELF_REVIEW, preserve frozen Stage1. Update Stage2 changed-only.

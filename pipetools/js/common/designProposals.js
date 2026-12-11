@@ -12,7 +12,7 @@ export function designRevision(kind,s){
 }
 export function makeDesignProposal(kind,source,entry,origin){
  const witness=nozzleWitness(entry);
- return {schema:'piping-design-proposal/v1',id:crypto.randomUUID(),kind,origin,sourceRevision:designRevision(kind,source),units:kind==='loop'?source.units:null,sourceLineId:kind==='loop'?source.loop?.linkedLineId??null:null,createdAt:new Date().toISOString(),candidateId:entry.id,patch:structuredClone(entry.patch),screen:entry.status,...(entry.impact?.length?{impact:structuredClone(entry.impact)}:{}),...(witness?{nozzleWitness:witness}:{}),state:'DRAFT'};
+ return {schema:'piping-design-proposal/v1',id:crypto.randomUUID(),kind,origin,sourceRevision:designRevision(kind,source),units:kind==='loop'?source.units:null,sourceLineId:kind==='loop'?source.loop?.linkedLineId??null:null,createdAt:new Date().toISOString(),candidateId:entry.id,patch:structuredClone(entry.patch),screen:entry.status,...(entry.impact?.length?{impact:structuredClone(entry.impact)}:{}),...(witness?{nozzleWitness:witness}:{}),...(entry.constraintReview?{constraintWitness:structuredClone(entry.constraintReview)}:{}),state:'DRAFT'};
 }
 export function proposalLoopPatch(p,units){
  const scale=p.units===units?1:p.units==='SI'&&units==='Imperial'?1/.3048:p.units==='Imperial'&&units==='SI'?.3048:null;if(scale===null)throw Error('Proposal units unavailable.');

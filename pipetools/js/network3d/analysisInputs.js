@@ -115,7 +115,7 @@ export function bindNetworkInputs(host,n3,geometry,actions){
  host.querySelectorAll('[data-n3-remove-contact]').forEach(el=>el.addEventListener('click',()=>patch({contacts:contacts.filter((_,i)=>i!==Number(el.dataset.n3RemoveContact))})));
  const cases=n3.cases??defaultNetworkCases();
  bindBoundaryInputs(host,n3,geometry,n3.projectCaseSpec?.cases??cases,actions);
- host.querySelector('[data-network-nozzles-apply]')?.addEventListener('click',()=>{try{patch(networkNozzleDefinitionsPatch(n3,host.querySelector('[data-network-nozzles]').value));}catch(e){host.querySelector('[data-network-nozzles-status]').textContent=e.message+' Prior definitions retained.';}});
+ host.querySelector('[data-network-nozzles-apply]')?.addEventListener('click',()=>{try{patch(networkNozzleDefinitionsPatch(n3,host.querySelector('[data-network-nozzles]').value,cases));}catch(e){host.querySelector('[data-network-nozzles-status]').textContent=e.message+' Prior definitions retained.';}});
  bindCaseRecipes(host,(kind,values)=>patch(nativeRecipePatch(n3,cases,kind,values)),id=>{if(n3.sourceMode==='editableRoute'&&n3.projectCaseSpec)patch({projectCaseSpec:{...n3.projectCaseSpec,ranges:(n3.projectCaseSpec.ranges??[]).filter(r=>r.id!==id)}});else patch({authoredRanges:(n3.authoredRanges??[]).filter(r=>r.id!==id)});});
  bind('data-n3-case',(k,v,el)=>{const i=Number(el.closest('[data-n3-case-row]').dataset.n3CaseRow);patch({cases:cases.map((c,j)=>i===j?{...c,[k]:v}:c)});});
  host.querySelector('[data-n3-add-case]')?.addEventListener('click',()=>{let i=1;while(cases.some(c=>c.id==='CASE'+i))i++;patch({cases:[...cases,{id:'CASE'+i,category:'OCCASIONAL',thermalEnabled:false,az:-9806.65}]});});

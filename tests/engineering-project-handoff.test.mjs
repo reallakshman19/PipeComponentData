@@ -107,3 +107,11 @@ test('R04-J native Network four wrench recipes survive portable capture and shar
  for(const workspace of ['RACK_SHARED_PROJECT','BUNDLE_SHARED_PROJECT']){const r=sharedProjectReview(state,{},workspace);assert.deepEqual(r.details.result.results.equipment.rows,rows);}
  const warnings=caseReferenceWarnings(['H'],[{id:'R',from:'C',to:'H'}],n.frameSettings.nozzleDefinitions);assert.ok(warnings.some(w=>w.includes('Range R')));assert.ok(warnings.some(w=>w.includes('Nozzle N / DIFFERENCE')));
 });
+
+import {networkNozzleDefinitionsPatch} from '../pipetools/js/network3d/nativeCaseRecipes.js';
+import {appendCaseFamily} from '../src/engine/frame/caseFamilies.js';
+test('R04-M C1 explicit whitespace-separated acceleration',()=>{const r=appendCaseFamily([],{id:'W',family:'OCCASIONAL_PAIR',accelerationPlus:'1 2 3',accelerationMinus:'-1 -2 -3'});assert.deepEqual(r.map(c=>c.settings.accelerationMmS2),[[1,2,3],[-1,-2,-3]]);});
+test('R04-M C2 missing malformed and zero terms',()=>{const w=caseReferenceWarnings(['H'],[],[{id:'N',combinations:[{id:'BAD',terms:[null,{caseId:'H',factor:'1'},{caseId:'MISSING',factor:1},{caseId:'ZERO',factor:0}]},{id:'EMPTY',terms:[]}]}]);assert.ok(w.some(v=>v.includes('malformed arithmetic term')));assert.ok(w.some(v=>v.includes('MISSING')));assert.ok(w.some(v=>v.includes('no nonzero')));assert.ok(w.every(v=>!v.includes('ZERO')));});
+test('R04-M C3 source-linked equipment stays owner-owned',()=>assert.throws(()=>networkNozzleDefinitionsPatch({sourceMode:'sectionLine',rackInputMode:'linked'},'[]',[]),/source-owned/));
+test('R04-M G1 local schedule uses visible actual rows',()=>{const n={sourceMode:'editableRoute',frameSettings:{}},defs=[{id:'N',combinations:[{id:'A',terms:[{caseId:'ACTUAL',factor:1}]}]}],p=networkNozzleDefinitionsPatch(n,JSON.stringify(defs),[{id:'ACTUAL'}]);assert.deepEqual(p.frameSettings.nozzleDefinitions,defs);assert.ok(!p.projectMessage.includes('unavailable'));assert.deepEqual(n.frameSettings,{});});
+test('R04-M G2 captured cases retained during schedule edit',()=>{const spec={cases:[{id:'C',settings:{nodeLoadTerms:[term(30)]}}],ranges:[]},n={sourceMode:'editableRoute',projectCaseSpec:spec,frameSettings:{}},p=networkNozzleDefinitionsPatch(n,'[]',[{id:'OTHER'}]);assert.equal(p.projectCaseSpec,spec);assert.deepEqual(p.frameSettings.nozzleDefinitions,[]);});
