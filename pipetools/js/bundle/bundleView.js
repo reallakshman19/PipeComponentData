@@ -61,7 +61,7 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
   if(!wholeRack)releaseRackStudy(state);
   const rackStudy=wholeRack?currentRackStudy(state,rackOwner,assets,actions):null;
   const sourceLine=tab==='loop'?bState.loop.linkedLineId:linkedActive?(bState.screening2d?.rackLineId||rackOwner.selectedLineId):wholeRack?rackOwner.selectedLineId:null;
-  const run=wholeRack?runWorkspace(state,'rack',rackJobInput(rackOwner,assets),rackOwner.globalSettings,actions.rerender):simpleActive?runWorkspace(state,'simplified',simplifiedJobInput(bState),bState,actions.rerender):linkedActive?runWorkspace(state,'linked',rackJobInput(state.sectionDesigner,assets,true,bState.screening2d?.rackCaseId??'BASE',bState.screening2d?.rackLineId),bState,actions.rerender):null;
+  const run=wholeRack?runWorkspace(state,'rack',rackJobInput(rackOwner,assets),rackOwner.globalSettings,actions.rerender):simpleActive?runWorkspace(state,'simplified',simplifiedJobInput(bState),bState,actions.rerender):linkedActive?runWorkspace(state,'linked',rackJobInput(state.sectionDesigner,assets,true,bState.screening2d?.rackCaseId??'BASE',bState.screening2d?.rackLineId,bState.screening2d?.rackResultBasis??'AUTO'),bState,actions.rerender):null;
   const basic=!wholeRack&&!reviewMode&&['loop','rack'].includes(tab)?basicBundleCalculation(state,tab,bState):null;
   const solved=wholeRack||reviewMode?{valid:true}:simpleActive?(run?.result??{valid:false,error:run?.warning??'Calculating current inputs in background…'}):basic?.result??solveActiveTab(tab, bState);
   const linked=linkedActive?(run?.result??{warnings:[run?.warning??'Calculating current linked case in background…']}):null;
@@ -151,7 +151,7 @@ function renderSubViewBody(tab, bState, solved, sdState,assets,linked) {
 }
 
 function bindBundleEvents(host, bState, actions, sdState,assets,linked,owner) {
- if(linked?.output)bindEngineeringOutput(host,()=>({details:{workspace:'LINKED_SIMPLIFIED',sourceId:linked.id,selectedCaseId:linked.caseId,geometry:linked.geometry,inputs:linked.spec,result:linked.result,warnings:linked.warnings},output:linked.output,projectSpec:linked.spec}),actions);
+ if(linked?.output)bindEngineeringOutput(host,()=>({details:{workspace:'LINKED_SIMPLIFIED',sourceId:linked.id,selectedCaseId:linked.caseId,geometry:linked.geometry,inputs:{...linked.spec,rackResultBasis:linked.resultBasis,rackCoupling:linked.couplingRecords},result:linked.result,warnings:linked.warnings},output:linked.output,projectSpec:linked.spec}),actions);
   host.querySelectorAll('[data-bundle-nav]').forEach((btn) => btn.addEventListener('click', () => {
     actions.updateBundleState?.((prev) => setBundleSubTab(prev, btn.dataset.bundleNav));
   }));

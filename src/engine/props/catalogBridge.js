@@ -28,8 +28,8 @@ export function parseNps(raw) {
   return null;
 }
 
-export function normalizeSchedule(sch = '40') {
-  const s = String(sch ?? '40').trim().toUpperCase().replace(/^SCH(?:EDULE)?[\s.-]*/i, '');
+export function normalizeSchedule(sch) {
+  const s = String(sch ?? '').trim().toUpperCase().replace(/^SCH(?:EDULE)?[\s.-]*/i, '');
   return SCH_ALIAS.get(s) || s.replace(/^(\d+)\.0+$/, '$1');
 }
 
@@ -38,7 +38,7 @@ export function normalizeClass(cls = '150#') {
   return m ? m[1] : '';
 }
 
-export function resolveCatalogPipe(sizeNps, schedule = '40', assets = {}) {
+export function resolveCatalogPipe(sizeNps, schedule, assets = {}) {
   const nps = parseNps(sizeNps);
   const sch = normalizeSchedule(schedule);
   const rows = Array.isArray(assets.pipeRows) ? assets.pipeRows : [];
@@ -69,7 +69,7 @@ export function resolveRackLineSection(line={},assets={}){
  const wallMm=readFinite(line.wallMm)??(readFinite(line.t??line.pipeProps?.t)!==null?readFinite(line.t??line.pipeProps?.t)*25.4:catalog.wallMm);
  const sec=circularSection({od:odMm,wall:wallMm});
  const matches=sec&&!catalog.missing&&Math.abs(odMm-catalog.odMm)<1e-6&&Math.abs(wallMm-catalog.wallMm)<1e-6;
- return {missing:!sec,odMm,wallMm,OD:sec?odMm/25.4:null,wallIn:sec?wallMm/25.4:null,sourceId:matches?catalog.sourceId:null,source:matches?catalog.source:null,catalog,sectionBasis:matches?'CATALOG_SECTION':'EXPLICIT_SECTION'};
+ return {missing:!sec,odMm,wallMm,OD:sec?odMm/25.4:null,wallIn:sec?wallMm/25.4:null,sourceId:matches?catalog.sourceId:null,source:matches?catalog.source:null,catalog,sectionBasis:!sec?'UNAVAILABLE':matches?'CATALOG_SECTION':'EXPLICIT_SECTION'};
 }
 
 export function resolveCatalogFlange(line = {}, assets = {}) {

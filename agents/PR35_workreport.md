@@ -3,22 +3,22 @@
 ## 0. PR Mission Control
 | Field | Value |
 |---|---|
-| Mission | Optimize existing Loop, Bundle and Simplified 3D; hide advanced UI reversibly |
+| Mission | Complete shared linear-static solver authority and existing tab wiring (Owner K1–K3) |
 | Source | Owner R02 authorization, https://docs.google.com/document/d/1EnVA7QdowmsoZ3elE_Q98BHKDyrE4BM7GcLlDutDM9I/edit |
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | D35–D37 UI/scale successor of 16a50afa3c4e5aedda2427076249b819ab0955f1; exact SHA in PR |
+| Current HEAD | K1/K2 successor of 6eabd9502aef54a1801fe311f1e26bde411ab5ff; exact SHA in PR |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | D35–D37 implementation, opt-in matched industrial matrix |
+| Current stage | K1–K3 consolidated production batch, first implementation |
 | Last completed stage | D32-V–D34-V exact df1b5c89: 876/876 engineering, 382/382 Span, 5/5 static Chromium |
 | Engineering status | Existing architecture retained; cumulative movement, known pressure authority, flat case allocation optimization |
-| Validation status | Exact df1b5c89 all five workflows; latest successor native and matched benchmarks pending |
+| Validation status | Prior 6eabd950 integration 108/108 scale samples, 54/54 digest pairs, two archive final PASS; new K1/K2 native tests authored, execution pending |
 | Current limitations | Curved/taper/variable-load physical motion numerical, no licensed ASME or actual rack stiffness data, full multi-RHS scale skipped |
-| Exact next action | Reconcile successor actual nine rack variants, three signed ranges and existing 54-pair scale matrix plus two industrial archive exports |
+| Exact next action | Reconcile exact successor native tests; finish combined case authority, explicit restraint/mass/pressure source semantics and remaining tab comparisons |
 
 ### Handover in 60 seconds
-Exact parent df1b5c89 all 5 workflows, 876/876 foundation, 382/382 Span, 5/5 Chromium, 12/12 actual displaced configurations, 60/60 family states and 18 coupled cases verified. Latest 10k archive 113.773s vs99.163s, separate CI runs; no stable improvement claim. Current successor D35–D37 implements cumulative owner-relative spacing movement, shared known-pressure range semantics, exact unchanged-flat case ownership reuse. Nine native rack and three signed two-method range witnesses authored. Existing opt-in scale matrix scheduled for 54 matched pairs, two full archive jobs; report actual logs, OOM and skipped separately. No merge.
+Owner authorized K1–K3. Prior Stage2 MCDA https://docs.google.com/document/d/1XHZ8UJoBihJS_jnSZN7mgS-qIAdhALCNK_QEF9sVZjE/edit; scoped plan https://docs.google.com/document/d/1DkxQzygiOtclZXbi5UsAjn1AiMwENC4u5pyav11SlfU/edit. This agent transitions from reviewer to contributor (SELF_REVIEW for this delta). First production slice removes implicit Schedule 40 lookup, labels missing legacy anchor screening, shares whole-rack case compiler with linked result basis AUTO/INDEPENDENT, preserves effective settings and partial coupling provenance. Existing CI tests extended; local full checkout unavailable (DNS), no native runtime results yet. Next: reconcile CI and remaining common thermal/gravity/pressure cases and all seven tab journeys. No merge.
 
 ## 1. Mission and Engineering Intent
 Keep routine linear-static piping work accessible and accurate while deferring general 3D/dynamic/nonlinear expansion. No new workspace, engine, architecture revamp, mocks, or qualification gates. Preserve explicit archived methods, data and existing advanced tests. Use warnings and allow save/export. Configurable defaults. Modules <600 lines, target 300.
@@ -26,6 +26,9 @@ Keep routine linear-static piping work accessible and accurate while deferring g
 ## 2. Mission Status
 | Work item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
+| K1 canonical inputs and case intelligence | P0 | IN_PROGRESS | K1 | Missing schedule authority corrected; legacy restraint assumptions labelled; combined case semantics remain |
+| K2 tab integration | P0 | IN_PROGRESS | K2 | Shared rack case solve, linked basis and effective settings wired; broader tab parity remains |
+| K3 analytical and runtime reconciliation | P1 | IN_PROGRESS | K3 | Four native test groups authored; no new full runtime claim |
 | D32 required-gap and adaptive clearance | P0 | VALIDATED | D32 | 324 opening witnesses, 12 actual clearance configs and curved fallback verified |
 | D33 code material/load category authority | P0 | VALIDATED | D33 | 60 state records and pressure/material endpoints verified |
 | D34 coupled source and archive performance | P1 | VALIDATED | D34 | 18 coupled native cases and source UI/export verified; 10k archive variability remains |
@@ -436,3 +439,6 @@ ISS-066: spacingMovementMm and spacingMoved were incremental relative to seed; n
 Focused pre-commit exact helper/source checks: 23/23, including twelve cumulative movement checks, unknown datum, six pressure cases and exact owned records (signed zero, NaN, holes, alias and prototype). Native tests remain pending.
 
 D35 UI: existing proposal detail now distinguishes cumulative owner-baseline movement from this step, includes unknown datum. Existing opt-in emp-full-scale and emp-export-scale labels were attached after first synchronization; first run 48642955752 skipped those jobs. This UI successor synchronizes with both labels already present. Remove only those diagnostic labels after recording actual jobs. No new mandatory workflow or release gate.
+
+## K1–K3 first production slice — 2026-12-11
+ISS-K01 missing schedule maps to 40: corrected at shared catalog normalization; explicit physical section retained. ISS-K02 missing rack end restraint: legacy behavior preserved with explicit warning (owner-configurable existing end control), not yet fully eliminated. ISS-K03 linked line ignored rack stiffness: shared solveRackLineCaseSet used by rack owner and linked view; explicit independent mode retained, incomplete coupled state provisional. RISK-K04 combined load case parity remains. RISK-K05 local native checkout DNS unavailable; exact new CI evidence not yet observed. DEC-K01 no new kernel or architecture, shared existing compiler. Four tests appended to existing native suite; no mocks. Owner disposition pending; no merge.

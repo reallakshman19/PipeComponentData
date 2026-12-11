@@ -9,6 +9,6 @@ export function runNetworkSolverJob({method,payload,rows=[],progress}){
  if(method==='workspace-loop-design')return solveLoopDesignStudy({...payload,pipeCatalogRows:rows},payload.plan,progress);
  if(method==='workspace-rack')return engine.runSolver('rack-project-loads',payload.project,{assets:payload.assets});
  if(method==='workspace-simplified')return solveSimplified({...payload,pipeCatalogRows:rows});
- if(method==='workspace-linked')return solveLinkedRackStatic(payload.project,payload.caseId,payload.assets);
+ if(method==='workspace-linked')return solveLinkedRackStatic(payload.project,payload.caseId,payload.assets,payload.basis);
  return engine.runSolver(method,payload,{assets:{componentRows:rows}});
 }

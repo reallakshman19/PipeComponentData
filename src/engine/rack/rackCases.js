@@ -19,15 +19,21 @@ export function transferRackReactions(model,frame,lineId,groups={}){
  }
  return groups;
 }
-export function solveRackCaseSet(geometries,baseSettings,cases=[],opts={}){
- const results={},warnings=[],ids=Object.keys(geometries),expectedIds=[...new Set([...(opts.expectedLineIds??ids),...ids])],samples=opts.clearanceSubdivisions??8,lineCalculations={};
- if(!Number.isInteger(samples)||samples<1||samples>64)throw Error('Clearance subdivisions must be 1–64.');
+// Shared physical case solve for whole-rack and selected-line views. Clearance is a separate consumer.
+export function solveRackLineCaseSet(geometries,baseSettings,cases=[],opts={}){
+ const warnings=[],ids=Object.keys(geometries),lineCalculations={};
  const seen=new Set(['BASE']),unique=[];
  for(const c of cases){if(!c?.id||seen.has(c.id)){warnings.push('Missing, reserved or duplicate rack case ID.');continue;}seen.add(c.id);unique.push(c);}
  const specs=Object.fromEntries(ids.map(id=>[id,rackLineCaseSpec({...opts.project,globalSettings:{...opts.project?.globalSettings,frameSettings:baseSettings,rackCases:unique,rackRanges:opts.ranges??[],rackNozzlesJson:opts.nozzlesJson}},id,geometries[id],opts.assets)]));
  const coupling=reconcileRackCompatibility(specs,opts.project?.globalSettings?.rackCouplingJson,opts.expectedLineIds??ids,opts.project?.globalSettings?.compareColdState===true);
  if(coupling)warnings.push(...coupling.warnings);
  for(const [id,spec] of Object.entries(coupling?.specs??specs)){lineCalculations[id]=solveCommonCases(spec);warnings.push(...spec.warnings,...lineCalculations[id].warnings.map(w=>id+': '+w));}
+ return {unique,specs,effectiveSpecs:coupling?.specs??specs,coupling,lineCalculations,warnings};
+}
+export function solveRackCaseSet(geometries,baseSettings,cases=[],opts={}){
+ const results={},ids=Object.keys(geometries),expectedIds=[...new Set([...(opts.expectedLineIds??ids),...ids])],samples=opts.clearanceSubdivisions??8;
+ if(!Number.isInteger(samples)||samples<1||samples>64)throw Error('Clearance subdivisions must be 1–64.');
+ const {unique,specs,coupling,lineCalculations,warnings}=solveRackLineCaseSet(geometries,baseSettings,cases,opts);
  for(const c of unique){
   const frames={},groups={},failedLines=[],lineSummary={},envelopes={},caseWarnings=[],memberAssessments={};
   for(const id of ids){

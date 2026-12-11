@@ -16,12 +16,12 @@ export function releaseModuleWorkspaces(state,nextModule){
    else releaseWorkspace(state,'rack');
  }
 }
-export function rackJobInput(sd,assets,linked=false,caseId='BASE',lineId){
+export function rackJobInput(sd,assets,linked=false,caseId='BASE',lineId,basis='AUTO'){
  const source=linked?linkedRackProject(sd,lineId):sd;
  const project={lines:source.lines,globalSettings:source.globalSettings,structuralSettings:source.structuralSettings,...(linked?{selectedLineId:source.selectedLineId,...(source.requireSelectedLine?{requireSelectedLine:true}:{})}:{})};
  if(project.globalSettings){const {executionMode,executionPolicy,...physical}=project.globalSettings;project.globalSettings=physical;}
  const {catalogState,...data}=assets??{};
- return {method:linked?'workspace-linked':'workspace-rack',payload:{project,assets:data,...(linked?{caseId}:{})},rows:data.componentRows??[]};
+ return {method:linked?'workspace-linked':'workspace-rack',payload:{project,assets:data,...(linked?{caseId,basis}:{})},rows:data.componentRows??[]};
 }
 export function simplifiedJobInput(b){return {method:'workspace-simplified',payload:{units:b.units,simpHeader:b.simpHeader,simpSegments:b.simpSegments,globals:b.globals},rows:b.pipeCatalogRows??[]};}
 export function runWorkspace(state,name,input,prefs,notify){return workspaceCalculations.run(workspaceOwner(state,name),input.method,input.payload,input.rows,notify,{mode:prefs?.executionMode??'foreground',policy:prefs?.executionPolicy});}

@@ -35,11 +35,12 @@ export function scheduleListForNps(nps,rows=[]){
  return [...map.values()];
 }
 export function bundlePipeSection(row={},rows=[]){
- const ref=row.sectionRef,active=ref&&parseNps(ref.nps)===parseNps(row.nps)&&normalizeSchedule(ref.schedule)===normalizeSchedule(row.sch);
+ const ref=row.sectionRef,nps=parseNps(row.nps),schKey=normalizeSchedule(row.sch),active=ref&&nps!==null&&parseNps(ref.nps)===nps&&normalizeSchedule(ref.schedule)===schKey;
  if(active)return {odMm:ref.odMm,wallMm:ref.wallMm,sourceId:ref.id??null,basis:ref.sectionBasis??'SELECTED_DB_RECORD',weightKgPerM:ref.dryWeightKgPerM??null,warnings:row.handoffMaterialWarning?[row.handoffMaterialWarning]:[]};
  const db=resolveCatalogPipe(row.nps,row.sch,{pipeRows:rows});
  if(!db.missing)return {odMm:db.odMm,wallMm:db.wallMm,sourceId:db.sourceId,weightKgPerM:db.weightKgPerM,basis:'NORMALIZED_DB',warnings:db.warnings??[]};
  if(db.dataSource!=='MISSING_DATA')return {odMm:null,wallMm:null,sourceId:null,basis:db.dataSource,warnings:['Exact catalog dimensions conflict or are invalid.']};
+ if(!schKey)return {odMm:null,wallMm:null,sourceId:null,basis:'UNAVAILABLE',warnings:['Pipe schedule not supplied; select an explicit catalog schedule or retain an explicit physical section.']};
  const size=Object.keys(SPL2_DB.pipe_schedules).find(k=>parseNps(k)===parseNps(row.nps)),entry=SPL2_DB.pipe_schedules[size],sch=Object.keys(entry?.schedules??{}).find(k=>normalizeSchedule(k)===normalizeSchedule(row.sch));
  return {odMm:entry?.od_in,wallMm:entry?.schedules?.[sch],sourceId:null,basis:'LEGACY_SPL2_CATALOG',warnings:['Legacy workbook dimensions used; exact normalized DB record unavailable.']};
 }

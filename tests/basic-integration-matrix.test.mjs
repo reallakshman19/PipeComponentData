@@ -36,3 +36,21 @@ for(const method of ['auto',PHYSICAL_METHOD,REFERENCE_METHOD]){
 }
 test('rack old nested setting wins, edits synchronize and source transfers agree',()=>{let sd=rack('auto');sd.globalSettings.frameSettings={staticAnalysisMethod:REFERENCE_METHOD};assert.equal(rackOwnerMethod(sd.globalSettings),REFERENCE_METHOD);assert.equal(buildLoopSyncFromSectionLine(sd.lines[0],sd,false).staticAnalysisMethod,REFERENCE_METHOD);sd=reduceSectionDesignerState(sd,{type:'UPDATE_GLOBAL',key:'staticAnalysisMethod',value:PHYSICAL_METHOD});assert.equal(sd.globalSettings.frameSettings.staticAnalysisMethod,PHYSICAL_METHOD);assert.equal(buildRackSyncFromSectionLine(sd.lines[0],sd,true).staticAnalysisMethod,PHYSICAL_METHOD);sd=reduceSectionDesignerState(sd,{type:'UPDATE_GLOBAL',key:'frameSettings',value:{staticAnalysisMethod:REFERENCE_METHOD}});assert.equal(sd.globalSettings.staticAnalysisMethod,REFERENCE_METHOD);});
 test('engineering snapshot roundtrip preserves explicit and legacy method choices',()=>{const b=bundle(REFERENCE_METHOD);b.loop.staticAnalysisMethod=PHYSICAL_METHOD;b.simpSegments[0].pointMassKg=0;delete b.simpHeader.staticAnalysisMethod;const saved=JSON.parse(JSON.stringify(engineeringSnapshot({bundleState:b}))),target={bundleState:createInitialBundleState({defaultStaticMethod:'auto'}),settings:{bundleDefaults:{}}};restoreEngineeringSnapshot(target,saved);assert.equal(target.bundleState.loop.staticAnalysisMethod,PHYSICAL_METHOD);assert.equal(target.bundleState.simpHeader.staticAnalysisMethod,undefined);assert.equal(target.bundleState.simpSegments[0].pointMassKg,0);assert.equal(solveSimplified(target.bundleState).methodId,REFERENCE_METHOD);});
+
+import {normalizeSchedule,resolveCatalogPipe,resolveRackLineSection} from '../src/engine/props/catalogBridge.js';
+import {bundlePipeSection} from '../pipetools/js/bundle/bundleMath.js';
+test('K1 missing catalog schedule never becomes an exact Schedule 40 selection',()=>{
+ const rows=[{id:'P40',nps:4,schedule:'40',odMm:D,wallMm:t},{id:'UNKNOWN',nps:4,odMm:D,wallMm:t}];
+ for(const value of [undefined,null,'','SCH ']){
+  assert.equal(normalizeSchedule(value),'');
+  assert.equal(resolveCatalogPipe(4,value,{pipeRows:rows}).missing,true);
+  assert.equal(bundlePipeSection({nps:4,sch:value},rows).odMm,null);
+ }
+ const exact=resolveCatalogPipe(4,'SCH 40',{pipeRows:rows});assert.equal(exact.sourceId,'P40');
+ const explicit=resolveRackLineSection({sizeNps:4,odMm:D,wallMm:t},{pipeRows:rows});assert.equal(explicit.sectionBasis,'EXPLICIT_SECTION');assert.equal(explicit.sourceId,null);
+});
+test('K1 schedule identity is unit invariant and unknown explicit sections retain their dimensions',()=>{
+ const b=bundle(REFERENCE_METHOD),before=solveSimplified(b),si=solveSimplified(toggleBundleUnits(b,'SI'));
+ assert.ok(before.valid&&si.valid);near(before.frame.results.nodeResults.N0.reaction[0],si.frame.results.nodeResults.N0.reaction[0]);
+ const r=bundlePipeSection({nps:4,sch:null,sectionRef:{nps:4,schedule:null,odMm:D,wallMm:t,id:null}},[]);near(r.odMm,D);near(r.wallMm,t);
+});

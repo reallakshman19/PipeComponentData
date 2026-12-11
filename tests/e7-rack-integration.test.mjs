@@ -199,3 +199,25 @@ test('D34 eighteen heterogeneous opposed-temperature shared-support configuratio
  }
  assert.equal(comparisons,18);
 });
+
+import {solveLinkedRackStatic} from '../pipetools/js/bundle/linkedRackStatic.js';
+test('K2 linked rack follows actual coupled owner cases, retains explicit independent screen',()=>{
+ const sd=fixture(),assets={pipeRows:[],flangeRows:[]},base=solveSectionStructural3d(sd,assets),group=Object.keys(base.results.supportGroups)[2];
+ sd.globalSettings.rackCouplingJson=JSON.stringify([{groupId:group,axis:'z',stiffnessNPerMm:10000}]);
+ const owner=solveSectionStructural3d(sd,assets);
+ for(const line of sd.lines)for(const caseId of ['BASE','FILLED','UP']){
+  const input=rackJobInput(sd,assets,true,caseId,line.id,'AUTO'),linked=runNetworkSolverJob({method:input.method,payload:input.payload,rows:input.rows});
+  const actual=owner.results.caseSet.lineCalculations[line.id].results.cases[caseId];
+  assert.equal(linked.id,line.id);assert.equal(linked.caseId,caseId);
+  assert.deepEqual(linked.frame.results.nodeResults,actual.frame.results.nodeResults);
+  assert.deepEqual(linked.calculation.effectiveSettings.rackCompatibilityMovements,actual.effectiveSettings.rackCompatibilityMovements);
+  assert.equal(linked.resultBasis,rackEndpointBasis(owner.results.caseSet.coupling,[caseId]).basis);
+ }
+ const independent=solveLinkedRackStatic(sd,'BASE',assets,'INDEPENDENT');assert.equal(independent.resultBasis,'INDEPENDENT_SUPPORTS');assert.deepEqual(independent.frame.results.nodeResults,base.results.caseSet.lineCalculations[sd.selectedLineId].results.cases.BASE.frame.results.nodeResults);
+});
+test('K2 unavailable coupling is visibly provisional; no silent coupled label or stale case',()=>{
+ const sd=fixture(),assets={pipeRows:[],flangeRows:[]};sd.globalSettings.rackCouplingJson='[{"groupId":"MISSING","axis":"z","stiffnessNPerMm":10}]';
+ const r=solveLinkedRackStatic(sd,'FILLED',assets,'AUTO');assert.ok(r.frame);assert.equal(r.calculation.status,'PARTIAL');assert.equal(r.resultBasis,'PROVISIONAL_ENDPOINT_ARITHMETIC');assert.equal(r.couplingRecords.FILLED.status,'UNAVAILABLE');
+ const gone=solveLinkedRackStatic({...sd,selectedLineId:'REMOVED',requireSelectedLine:true},'FILLED',assets,'AUTO');assert.equal(gone.frame,null);
+});
+import {rackEndpointBasis} from '../src/engine/rack/caseProvenance.js';
