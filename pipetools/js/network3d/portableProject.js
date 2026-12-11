@@ -32,7 +32,7 @@ export function openPortableProject(value){
   for(const k of compatible)if(project.settings[k]!==undefined){if(k==='arcMaxAngleDeg')snapshot[k]=project.settings[k];else snapshot.frameSettings[k]=project.settings[k];}
   notes.push('Main project opened as an editable route. Original solver-specific settings, edits and stress draft retained in the portable file; unsupported inputs not silently executed.');
  }
- return {...clearPortableFields(),...snapshot,sourceMode:'editableRoute',editableGeometry:project.geometry,portableProject:project,projectMessage:notes.join(' '),sourceEdits:{},selectedComponentId:null,selectedBoundaryNodeId:snapshot.selectedBoundaryNodeId??null};
+ return {...clearPortableFields(),...snapshot,sourceMode:'editableRoute',rackPhysicalOwner:null,sourceRackCaseId:null,rackInputMode:null,editableGeometry:project.geometry,portableProject:project,projectMessage:notes.join(' '),sourceEdits:{},selectedComponentId:null,selectedBoundaryNodeId:snapshot.selectedBoundaryNodeId??null};
 }
 export function reconcilePortablePatch(previous,patch){
  let next={...previous,...patch};

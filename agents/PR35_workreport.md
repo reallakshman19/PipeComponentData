@@ -8,9 +8,9 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | R04-M/N/O seventh grouped production from 3cdd854e258a0aa624e41af197dcf2a70a5a8c97; exact head bound by Git |
+| Current HEAD | R04-M/N/O eighth grouped production from 0da5d05c1cf527748ad46622b1956e3b0f30ec58; exact head bound by Git |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | R04-M/N/O seventh grouped production continuation; native/Chromium execution pending |
+| Current stage | R04-M/N/O eighth grouped production continuation; native/Chromium execution pending |
 | Last completed stage | 6e45ceeb: 937/937 foundation, 34/34 analytical, 24/24 paths, 382/382 Span, 5/5 static Chromium, 6/6 coupled worker and 2/2 Bundle records |
 | Engineering status | Declared linear-static solver scope and existing tab integration complete; no full ASME compliance claim |
 | Validation status | Exact production 6e45ceeb native/browser evidence reconciled; scale 16/18 complete, 2 running, 2 industrial archive jobs running at observation; fresh IR not received |
@@ -515,3 +515,6 @@ Predecessor b3161607 raw native1030/1030, Span382/382, fifth batch15/15, static 
 
 ## R04-M/N/O seventh production continuation
 Predecessor 3cdd854e raw native1045/1045, Span382/382, sixth15/15, static Chromium5/5. Actual combined 2/5/10 all WITHIN_SCREEN, forces540.88056/458.99847/383.72833 N; moments227935.2806/146061.4300/70821.0494 Nmm. Nine of 15 original within design screening; six reference missing authored nominal allowables. Actual replaced signed portable export/reopen/calculation passed. N distinguishes recorded member assessment, no member assessment recorded, and requested but not evaluated; explicit requested missing records remain partial, numerical frame status retained. Existing physical optional code behavior is not equivalent to complete code assessment; no false claim or fabricated value. Actual six reference alternatives using explicit nominal analytical allowable test authored. M stale endpoint retained visibly, cannot silently become another case; actual four-family editing browser path added (NOT_RUN marker if cases UI absent). O baseline and explicitly selected candidate guidance separately labeled and bound, actual physical profiles available for clearance/movement, existing apply/undo browser path authored. 15 native tests authored, current runtime pending; eight source modules changed? exact diff authoritative. Stage1 frozen, Stage2 and concept changed-only; SELF_REVIEW. No merge.
+
+## R04-M/N/O eighth grouped production continuation
+Predecessor 0da5d05c foundation and Chromium were still running at initial inspection; no transferred results. N explicit physical nominal allowance assessment uses existing continuous recovered pressure-combined/mechanical extrema or numerical longitudinal section search. Separate nominal from edition-specific code; no assumed allowable or pressure, unsupported categories/fittings and missing thermal/pressure coverage remain partial; failure recorded independently of equilibrium. M portable open clears prior source-linked owner metadata, exact stale endpoint retained, real four-family browser path now required with actual signed portable export/reopen. O selected candidate guidance explicitly reuses unchanged owner baseline and retains draft variables, not implicit stacking; existing real apply/undo browser now checks persisted owner geometry mutation and restoration, not click only. 15 native falsifiers authored, execution pending. Stage1 unchanged, Stage2 and concept updated, contributor SELF_REVIEW. No merge.
