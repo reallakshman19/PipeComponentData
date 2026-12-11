@@ -12,7 +12,7 @@ export function constraintReview(row,limits={}){
   const value=number(assessment.ratio),margin=value===null?null:1-value;
   checks.push({key,source:key==='vendor'?'RECORDED_VENDOR_RATIO':assessment.assessmentKind??'RECORDED_ASSESSMENT',direction:'MAX',value,limit:1,margin,state:margin===null?'UNKNOWN':margin<0?'EXCEEDS':'WITHIN',id:assessment.id??null,lineId:assessment.lineId??null,caseId:assessment.caseId??null,authority:assessment.source??null});
  }
- const violations=unique(row?.violations),unknown=unique(row?.unknown),warnings=unique(row?.warnings);
+ const violations=unique(row?.violations),unknown=unique([...(row?.unknown??[]),...(row?.coverageIssues??[])]),warnings=unique(row?.warnings);
  if(d.codeCoverage?.requested>d.codeCoverage?.available)unknown.push('Recorded code equation coverage incomplete.');
  if(d.nozzle&&(d.nozzle.coverage?.expected||d.nozzle.warnings?.length)&&!d.nozzle.complete)unknown.push('Recorded vendor nozzle coverage incomplete.');
  const status=row?.status==='INVALID'?'INVALID':violations.length||checks.some(c=>c.state==='EXCEEDS')||row?.status==='EXCEEDS'?'RECORDED_EXCEEDANCE':unknown.length||checks.some(c=>c.state==='UNKNOWN')||row?.status==='UNASSESSED'?'INCOMPLETE':'NO_RECORDED_EXCEEDANCE';

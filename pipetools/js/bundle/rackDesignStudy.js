@@ -13,6 +13,7 @@ import {parseBayDimensions,applyBayDimensions,bayDimensionViolations} from './ra
 import {nozzleStudyMetrics,reconcileNozzleComparison} from '../common/designDiagnosis.js';
 import {rackDecision} from '../common/designDecision.js';
 import {reconcileConstraintScreen} from '../common/designConstraintReview.js';
+import {rackStudyCoverage} from './rackStudyCoverage.js';
 const finite=Number.isFinite;
 export const rackObjectives={force:'Minimize mapped support force',stress:'Minimize nominal member stress',clearance:'Maximize sampled clearance',movement:'Minimize shared translation',width:'Minimize schematic envelope',nozzle:'Minimize sourced nozzle interaction',nozzleForce:'Minimize simultaneous nozzle force',nozzleMoment:'Minimize simultaneous nozzle moment'};
 const values=(raw,label,positive=false)=>{const s=String(raw??'').trim();return s?[...new Set(s.split(/[,;\s]+/).filter(Boolean).map(x=>{if(x.toLowerCase()==='keep')return null;const v=Number(x);if(!finite(v)||v<0||positive&&v===0)throw Error(label+': invalid '+x);return v;}))]:[null];};
@@ -45,7 +46,7 @@ export function evaluateRackCandidate(project,assets,entry,plan){
  const nozzle=nozzleStudyMetrics(r.caseSet?.derived?.equipment??[],r.caseSet?.derived?.equipmentWarnings??[],plan.nozzleTarget);
  const metrics={force:d.support?.value??null,stress:d.member?.value??null,clearance:d.clearance?.minimumClearanceMm??null,movement:d.movement?Math.abs(d.movement.displacementMm):null,width:r.actualLineIds?.length?null:r.envelope?.requiredCenteredWidthMm??null,...nozzle.metrics};
  const pairs=r.clearancePairs??[],named=Object.values(r.caseSet?.cases??{}),coupling=Object.values(r.caseSet?.coupling??{}),requested=typeof candidate.globalSettings.rackCouplingJson==='string'?!!candidate.globalSettings.rackCouplingJson.trim():candidate.globalSettings.rackCouplingJson!=null;
- if(result.status!=='CALCULATED'||d.coverage.lines!==n)unknown.push('Rack numerical/geometry coverage incomplete');
+ if(result.status!=='CALCULATED'||d.coverage.lines!==n)unknown.push('Rack numerical/geometry coverage incomplete',...rackStudyCoverage(result,(project.lines??[]).map(l=>l.id)));
  // The schematic kernel may retain an earlier legal geometry after an invalid override.
  // Do not rank that fallback as if the requested dimensions were actually realized.
  const changes=rackLinePatches(entry.patch);
@@ -79,7 +80,7 @@ export function evaluateRackCandidate(project,assets,entry,plan){
  for(const p of pairs)if(finite(p.minimumClearanceMm)&&finite(p.requestedClearanceMm)&&p.minimumClearanceMm<p.requestedClearanceMm)violations.push(p.a+'/'+p.b+' below owner clearance margin');
  for(const c of named)for(const p of c.clearancePairs??[])if(finite(p.minimumClearanceMm)&&finite(candidate.structuralSettings?.rackSpacingMargin)&&p.minimumClearanceMm<candidate.structuralSettings.rackSpacingMargin)violations.push(c.id+': '+p.a+'/'+p.b+' below owner clearance margin');
  const status=result.status==='UNDEFINED'?'INVALID':violations.length?'EXCEEDS':unknown.length?'UNASSESSED':'WITHIN_SCREEN';
- return {...entry,status,metrics,decision:d,nozzleStudy:nozzle,impact,realizationIssues:[...realizationIssues,...violations.filter(v=>v.includes('not realized'))],violations:[...new Set(violations)],unknown:[...new Set(unknown)],warnings:result.warnings??[],basis:requested?'EXPLICIT_SHARED_STIFFNESS':'INDEPENDENT_SUPPORTS',lines:n};
+ return {...entry,status,metrics,decision:d,nozzleStudy:nozzle,impact,coverageIssues:rackStudyCoverage(result,(project.lines??[]).map(l=>l.id)),realizationIssues:[...realizationIssues,...violations.filter(v=>v.includes('not realized'))],violations:[...new Set(violations)],unknown:[...new Set(unknown)],warnings:result.warnings??[],basis:requested?'EXPLICIT_SHARED_STIFFNESS':'INDEPENDENT_SUPPORTS',lines:n};
 }
 export function solveRackStudy(project,assets,plan,progress){
  const rows=[],baseline=reconcileConstraintScreen(evaluateRackCandidate(project,assets,{id:'BASE',patch:{lineIds:[],height:null,width:null,scale:null}},plan),plan.limits);let i=0;

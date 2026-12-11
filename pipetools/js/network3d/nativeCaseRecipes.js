@@ -44,3 +44,12 @@ export function networkNozzleDefinitionsPatch(n3,text,rows=n3.cases??[]){
  const ids=(spec?.cases??rows).map(c=>c.id),warnings=caseReferenceWarnings(ids,spec?.ranges??n3.authoredRanges??[],defs);
  return {frameSettings:{...n3.frameSettings,nozzleDefinitions:defs},...(spec?{projectCaseSpec:spec}:{}),projectMessage:['Equipment definitions applied; actual solver reports incomplete source or load data.',...warnings].join(' ')};
 }
+
+export function removeCapturedCasePatch(n3,id){
+ if(n3.sourceMode!=='editableRoute'||!n3.projectCaseSpec)throw Error('No editable captured case schedule.');
+ const spec=n3.projectCaseSpec;
+ if(spec.cases.filter(c=>c.id===id).length!==1)throw Error('Select one exact captured case.');
+ const cases=spec.cases.filter(c=>c.id!==id),warnings=caseReferenceWarnings(cases.map(c=>c.id),spec.ranges??[],n3.frameSettings?.nozzleDefinitions??[]);
+ if(n3.displayCaseId===id||n3.selectedBoundaryCaseId===id)warnings.push('Selected case '+id+' was removed; select an explicit remaining input state.');
+ return {projectCaseSpec:{...spec,cases},projectCaseDraft:undefined,projectMessage:['Captured case '+id+' removed; dependent definitions retained.',...warnings].join(' ')};
+}

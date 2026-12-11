@@ -3,14 +3,14 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const rackMap={STRESS_EXCEEDS:['stress',['heights','widths','guideLeftFt','guideRightFt','physicalProfiles']],SUPPORT_REACTION:['force',['guideLeftFt','guideRightFt','stiffnessScales','physicalProfiles']],CLEARANCE_SHORTFALL:['clearance',['heights','widths','transverseSteps','spacingProfiles','bayProfiles']],SHARED_MOVEMENT:['movement',['stiffnessScales','heights','widths']],NOZZLE_EXCEEDS:['nozzle',['heights','widths','guideLeftFt','guideRightFt','stiffnessScales','spacingProfiles','physicalProfiles']]};
 const loopMap={STRESS_EXCEEDS:['stress',['depths','widths','leftGuides','rightGuides']],SUPPORT_REACTION:['anchor',['depths','widths','leftGuides','rightGuides']]};
 export function guidanceRows(scope,row){
- if(scope==='rack')return diagnoseDesign(row?.decision);
+ if(scope==='rack')return rackGuidanceRows(row);
  const m=row?.metrics??{},d={assessment:Number.isFinite(m.utilization)?{id:row.governingSegmentId,ratio:m.utilization,assessmentKind:'NOMINAL_SCREEN'}:null,support:Number.isFinite(m.anchor)?{id:'Anchor resultant'}:null,codeCoverage:{requested:1,available:Number.isFinite(m.utilization)?1:0}};
  return diagnoseDesign(d);
 }
 export function guidedStudyDraft(scope,draft,issue,values,lines=[]){
  const map=scope==='rack'?rackMap:loopMap,entry=map[issue?.kind],field=String(values.field??''),raw=String(values.alternatives??'').trim();
  if(!entry||!entry[1].includes(field)||!raw)throw Error('Choose an applicable variable and enter explicit alternatives. Source gaps require source data, not optimization.');
- const [objective]=entry,next={...draft,objective,paretoAxes:[...new Set([...(draft.paretoAxes??[]),objective])]};
+ const objective=scope==='rack'&&issue.objective?issue.objective:entry[0],next={...draft,objective,paretoAxes:[...new Set([...(draft.paretoAxes??[]),objective])]};
  const needsLine=['heights','widths','guideLeftFt','guideRightFt'].includes(field)&&scope==='rack';
  if(needsLine){
   const id=String(values.lineId??''),line=lines.find(l=>l.id===id&&!l.physicalRoute);
@@ -26,7 +26,7 @@ export function guidedStudyDraft(scope,draft,issue,values,lines=[]){
 }
 export function renderGuidedStudy(scope,row,lines=[]){
  const issues=guidanceRows(scope,row),map=scope==='rack'?rackMap:loopMap;if(!issues.length)return '';
- return '<details data-guided-study><summary>Configure corrective study from actual governing results</summary>'+issues.map((x,i)=>'<div data-guided-issue="'+i+'" data-guided-kind="'+esc(x.kind)+'"><p><strong>'+esc(x.kind.replaceAll('_',' '))+'</strong> '+esc([x.lineId,x.id,x.caseId].filter(Boolean).join(' / '))+' — '+esc(x.action)+'</p>'+(map[x.kind]?'<label>Variable <select data-guided-field="field"><option value="">Choose</option>'+map[x.kind][1].map(v=>'<option>'+esc(v)+'</option>').join('')+'</select></label>'+(scope==='rack'?'<label>Source line (schematic edits)<select data-guided-field="lineId"><option value="">Choose</option>'+lines.filter(l=>!l.physicalRoute).map(l=>'<option '+(x.lineId===l.id?'selected':'')+'>'+esc(l.id)+'</option>').join('')+'</select></label>':'')+'<label>Explicit alternatives / profile rows<textarea rows="2" data-guided-field="alternatives"></textarea></label><button type="button" data-guided-configure>Configure existing study</button> <button type="button" data-guided-execute>Configure and calculate</button>'+(scope==='rack'?' <button type="button" data-guided-source>Locate governing owner</button>':'')+'<p role="status" data-guided-status></p>':'<p>Review the source inputs; no fabricated candidate generated.</p><button type="button" data-guided-source>Locate source inputs</button><p role="status" data-guided-status></p>')+'</div>').join('')+'</details>';
+ return '<details data-guided-study><summary>Configure corrective study from actual governing results</summary>'+issues.map((x,i)=>'<div data-guided-issue="'+i+'" data-guided-kind="'+esc(x.kind)+'"><p><strong>'+esc(x.kind.replaceAll('_',' ')+(x.objective?' / '+x.objective:''))+'</strong> '+esc([x.lineId,x.id,x.caseId].filter(Boolean).join(' / '))+' — '+esc(x.action)+'</p>'+(map[x.kind]?'<label>Variable <select data-guided-field="field"><option value="">Choose</option>'+map[x.kind][1].map(v=>'<option>'+esc(v)+'</option>').join('')+'</select></label>'+(scope==='rack'?'<label>Source line (schematic edits)<select data-guided-field="lineId"><option value="">Choose</option>'+lines.filter(l=>!l.physicalRoute).map(l=>'<option '+(x.lineId===l.id?'selected':'')+'>'+esc(l.id)+'</option>').join('')+'</select></label>':'')+'<label>Explicit alternatives / profile rows<textarea rows="2" data-guided-field="alternatives"></textarea></label><button type="button" data-guided-configure>Configure existing study</button> <button type="button" data-guided-execute>Configure and calculate</button>'+(scope==='rack'?' <button type="button" data-guided-source>Locate governing owner</button>':'')+'<p role="status" data-guided-status></p>':'<p>Review the source inputs; no fabricated candidate generated.</p><button type="button" data-guided-source>Locate source inputs</button><p role="status" data-guided-status></p>')+'</div>').join('')+'</details>';
 }
 export function bindGuidedStudy(root,scope,row,lines,read,validate,apply,focusSource){
  const issues=guidanceRows(scope,row);
@@ -37,4 +37,18 @@ export function bindGuidedStudy(root,scope,row,lines,read,validate,apply,focusSo
 // Resolve only identities present in owner, never substitute a different case or line.
 export function guidedOwnerTarget(issue,lines=[],caseIds=[]){
  return {lineId:lines.some(l=>l.id===issue?.lineId)?issue.lineId:null,caseId:caseIds.includes(issue?.caseId)?issue.caseId:null,nozzle:issue?.kind==='NOZZLE_EXCEEDS'||issue?.sourceKind==='NOZZLE'};
+}
+
+export function rackGuidanceRows(row){
+ const d=row?.decision??{},out=diagnoseDesign(d);
+ const definitions={stress:['STRESS_EXCEEDS',d.member],force:['SUPPORT_REACTION',d.support],clearance:['CLEARANCE_SHORTFALL',d.clearance],movement:['SHARED_MOVEMENT',d.movement],nozzle:['NOZZLE_EXCEEDS',row?.nozzleStudy?.vendor??d.nozzle?.governing],nozzleForce:['NOZZLE_EXCEEDS',row?.nozzleStudy?.force],nozzleMoment:['NOZZLE_EXCEEDS',row?.nozzleStudy?.moment]};
+ for(const c of row?.constraintReview?.checks??[]){
+  if(c.source!=='ENTERED_LIMIT'||c.state!=='EXCEEDS'||!definitions[c.key])continue;
+  const [kind,source]=definitions[c.key];if(!source)continue;
+  const message='Entered '+c.key+' limit exceeded: '+c.value+' vs '+c.limit+'.';
+  const existing=out.find(x=>x.kind===kind&&x.id===(source.id??source.a??source.groupId??null)&&x.caseId===(source.caseId??null));
+  const issue={kind,id:source.id??source.a??source.groupId??null,lineId:source.lineId??source.a??null,caseId:source.caseId??null,message,action:message+' Compare explicit geometry or stiffness alternatives and review all other constraints.',objective:c.key};
+  if(existing&&!existing.objective)Object.assign(existing,issue);else out.push(issue);
+ }
+ return out;
 }
