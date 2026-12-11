@@ -90,8 +90,11 @@ export function assessBasicRoute({text,geometry,frameSettings,datumIds=[]}){
 export function assessLoopCode({text,basis,dryKgM,startFt=0,endFt,fluidDensityKgM3,insulationMm,insulationDensityKgM3,pressureMPa,pressureAxialBasis,bundle=false}={}){
  if(typeof text!=='string'||!text.trim())return null;
  if(!basis?.geometry||!basis.frameSettings)return unassessed('Physical route and material solution unavailable; legacy or incomplete loop screen retained.');
+ if(pressureMPa!=null&&(!Number.isFinite(pressureMPa)||pressureMPa<0))return unassessed('Invalid entered base internal pressure; correct the pressure or explicitly clear it. Existing separate calculation remains available.');
  const {geometry,frameSettings}=loopCaseBasis({basis,dryKgM,startFt,endFt,fluidDensityKgM3,insulationMm,insulationDensityKgM3,bundle,pressureMPa,pressureAxialBasis});
- return assessBasicRoute({text,geometry,frameSettings,datumIds:basis.datumIds});
+ const assessed=assessBasicRoute({text,geometry,frameSettings,datumIds:basis.datumIds});
+ if(assessed&&bundle&&pressureMPa==null)assessed.warnings=[...(assessed.warnings??[]),'Base internal pressure unspecified; cases without explicit pressure retain an unknown pressure basis, not a confirmed zero.'];
+ return assessed;
 }
 
 // Same developed route and mass authority as optional code assessment; rotation is proper about Z.

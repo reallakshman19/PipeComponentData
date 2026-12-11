@@ -86,11 +86,15 @@ export function resolveCatalogFlange(line = {}, assets = {}) {
     const od = readFinite(readTag(r.flangeOdMm ?? r.dimensions?.outerDiaMm));
     return rn !== null && Math.abs(rn - nps) < 1e-6 && normalizeClass(r.classRating) === cls && od > 0;
   });
-  const pref = matches.find((r) => String(r.subtype || '').toUpperCase() === 'WN') ?? matches[0] ?? null;
-  if (pref) {
-    const odMm = readFinite(readTag(pref.flangeOdMm ?? pref.dimensions?.outerDiaMm));
-    return { missing: false, applicable: true, flangeOdMm: odMm, flgRadIn: odMm / 50.8, dataSource: 'pipedata-db', sourceId: pref.id ?? null };
+  const subtype=String(line.flangeSubtype??'').trim().toUpperCase();
+  const candidates=subtype?matches.filter(r=>String(r.subtype??'').toUpperCase()===subtype):matches;
+  if(candidates.length){
+    const diameter=r=>readFinite(readTag(r.flangeOdMm??r.dimensions?.outerDiaMm));
+    const odMm=diameter(candidates[0]),candidateIds=candidates.map(r=>r.id??null);
+    if(candidates.some(r=>Math.abs(diameter(r)-odMm)>1e-6))return {missing:true,applicable:true,flangeOdMm:null,flgRadIn:null,dataSource:'AMBIGUOUS_FLANGE_DIMENSIONS',candidateIds,warnings:['Different flange outside diameters match the declared size/class. Enter the actual flange OD or exact subtype.']};
+    return {missing:false,applicable:true,flangeOdMm:odMm,flgRadIn:odMm/50.8,dataSource:'pipedata-db',sourceId:candidates.length===1?candidateIds[0]:null,candidateIds,warnings:candidates.length>1?['Flange OD agrees, but catalog identity is not unique.']:[]};
   }
+  if(subtype&&matches.length)return {missing:true,applicable:true,flangeOdMm:null,flgRadIn:null,dataSource:'MISSING_FLANGE_SUBTYPE',warnings:['Declared flange subtype not found; no other type substituted.']};
   if (line.allowFlangeRatioEstimate && nps > 0 && Object.hasOwn(FLANGE_RATIO,Number(cls))) {
     const radIn = (nps * FLANGE_RATIO[Number(cls)]) / 2;
     return { missing: false, applicable: true, flangeOdMm: radIn * 50.8, flgRadIn: radIn, dataSource: 'ESTIMATE_B16_5_RATIO' };

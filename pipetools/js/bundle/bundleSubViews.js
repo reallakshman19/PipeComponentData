@@ -8,6 +8,7 @@ const num = (v, digits = 2) => v!=null&&v!==''&&Number.isFinite(Number(v)) ? Num
 const intFmt = (v) => v!=null&&v!==''&&Number.isFinite(Number(v)) ? Math.round(Number(v)).toLocaleString() : '—';
 const kv = (label, value, id = '') => `<div class="bundle-kv-row"><span>${esc(label)}</span><strong${id ? ` id="${esc(id)}"` : ''}>${esc(value)}</strong></div>`;
 const opts = (list, sel, labelFn = (x) => x) => [...new Set([...list,...(sel!=null&&sel!==''?[sel]:[])])].map((v) => `<option value="${esc(v)}" ${String(v) === String(sel) ? 'selected' : ''}>${esc(labelFn(v))}</option>`).join('');
+const scheduleOptions=(nps,sch,rows)=>opts(['',...scheduleListForNps(nps,rows)],sch??'',v=>v===''?'Select schedule / unknown':v);
 
 import {renderStructuredCodeInputs} from './basicCodeEditor.js';
 function renderBasicCodeEditor(text,assessment,attr,label,surface='loop'){
@@ -21,7 +22,7 @@ export function renderLoopSubView(state, solved) {
   const u = unitLabels(state.units);
   const lp = state.loop;
   const npsOpts = opts(sortedNpsList(state.pipeCatalogRows), lp.nps);
-  const schOpts = opts(scheduleListForNps(lp.nps,state.pipeCatalogRows), lp.sch);
+  const schOpts = scheduleOptions(lp.nps,lp.sch,state.pipeCatalogRows);
   const matOpts = opts([...new Set([...materialList(),lp.mat])], lp.mat, (m) => m.slice(0, 32));
   return `<div class="bundle-grid-2">
     <section class="bundle-card">
@@ -81,7 +82,7 @@ export function renderRackSubView(state, solved) {
       <td><input type="number" step="any" data-rack-field="temp" value="${esc(row.temp)}" style="width:72px"></td>
       <td><select data-rack-field="mat" style="max-width:140px">${opts([...new Set([...mats,row.mat])], row.mat, (m) => String(m??'').slice(0, 22))}</select></td>
       <td><select data-rack-field="nps">${opts(npsList, row.nps)}</select></td>
-      <td><select data-rack-field="sch">${opts(scheduleListForNps(row.nps,state.pipeCatalogRows), row.sch)}</select></td>
+      <td><select data-rack-field="sch">${scheduleOptions(row.nps,row.sch,state.pipeCatalogRows)}</select></td>
       <td>${num(out.od, 1)}</td><td>${num(out.thk, 2)}</td>
       <td><input type="number" step="0.05" data-rack-field="sg" value="${esc(row.sg)}" style="width:62px"></td>
       <td><input type="number" step="any" data-rack-field="insul" value="${esc(row.insul)}" style="width:66px"></td>
@@ -183,7 +184,7 @@ export function renderSimpSubView(state, solved) {
       <label>Analysis method<select data-simp-field="staticAnalysisMethod">${staticMethodOptions(h.staticAnalysisMethod)}</select></label><span class="muted">${staticMethodDescription(h.staticAnalysisMethod,solved.geometry)}</span><label>Temp (${esc(u.temp)})<input type="number" step="any" data-simp-field="temp" id="simp_inp_temp" value="${esc(h.temp)}"></label>
       <label>Material<select data-simp-field="mat" id="simp_inp_mat">${opts([...new Set([...materialList(),h.mat])], h.mat, (m) => m.slice(0, 28))}</select></label>
       <label>Install temperature (${esc(u.temp)})<input type="number" step="any" data-simp-field="installTemp" value="${esc(h.installTemp??state.globals.ambientTemp)}"></label><label>Start restraint<select data-simp-field="startRestraint">${opts(['ANCHOR','FREE','PIN','VERTICAL','GUIDE_X','GUIDE_Y','GUIDE_Z','STOP_X','STOP_Y','STOP_Z'],h.startRestraint??'ANCHOR')}</select></label><label>End restraint<select data-simp-field="endRestraint">${opts(['ANCHOR','FREE','PIN','VERTICAL','GUIDE_X','GUIDE_Y','GUIDE_Z','STOP_X','STOP_Y','STOP_Z'],h.endRestraint??'ANCHOR')}</select></label><label>NPS<select data-simp-field="nps" id="simp_inp_nps">${opts([...new Set([...sortedNpsList(state.pipeCatalogRows),h.nps])], h.nps)}</select></label>
-      <label>Schedule<select data-simp-field="sch" id="simp_inp_sch">${opts([...new Set([...scheduleListForNps(h.nps,state.pipeCatalogRows),h.sch])], h.sch)}</select></label>
+      <label>Schedule<select data-simp-field="sch" id="simp_inp_sch">${scheduleOptions(h.nps,h.sch,state.pipeCatalogRows)}</select></label>
       <label>Max Stress (${esc(u.stress)})<input type="number" step="any" data-simp-field="sa" id="simp_inp_sa" value="${esc(h.sa)}"></label>
     </div>
     <details><summary>Mechanical loads, mass and equipment movements (SI inputs)</summary><div class="bundle-form-grid">${simpleHeaderFields(h)}${simpleNodeFields(h,'start')}${simpleNodeFields(h,'end')}</div></details>${renderBasicCodeEditor(h.codeCaseSpecText,solved.codeAssessment,'data-simp-code-spec','Code equation assessment — Simplified 3D','simplified')}<p class="muted">Intermediate support is at end of straight leg (incoming tangent if elbow specified). Final restraint and movement use header. Point mass is additional weight; select RIGID for an explicit rigid body. Gravity -Z; pressure extension follows the selected axial basis. Mechanical-only mode excludes thermal strain.</p>

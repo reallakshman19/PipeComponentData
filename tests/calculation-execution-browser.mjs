@@ -1,7 +1,7 @@
 import {chromium} from 'playwright';
 import {startStaticServer,enableAdvancedWorkspace} from './browserHarness.mjs';
 import assert from 'node:assert/strict';
-import {mkdir,writeFile} from 'node:fs/promises';
+import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import path from 'node:path';
 const work=process.env.PIPE_SPAN_TEST_DIR??path.join(process.cwd(),'.execution-browser');
 await mkdir(work,{recursive:true});const {server,port}=await startStaticServer(),browser=await chromium.launch({headless:true});
@@ -86,4 +86,22 @@ try{
  await nav('2D Bundle Calc');await page.locator('[data-bundle-nav="simp"]').click();await selectWorker();
  await page.locator('[data-bundle-nav="screening2d"]').click();await page.locator('[data-scr-field="mode"]').selectOption('RACK_LINKED_STATIC');await selectWorker();
  assert.deepEqual(errors,[]);console.log('R02_C2_CONSUMER_UI PASS rack/simplified/linked');
+ // Real Bundle controls and record delivery, through the existing production view.
+ await page.locator('[data-bundle-nav="rack"]').click();
+ const rackField=k=>page.locator('[data-rack-field="'+k+'"]').first();
+ await rackField('loadCaseMode').selectOption('COMBINED');
+ await rackField('pressureMPa').fill('0');await rackField('pressureMPa').press('Tab');
+ const editor=page.locator('[data-rack-code-spec]').first();
+ await editor.locator('xpath=..').locator('summary').click();
+ await editor.fill(JSON.stringify({edition:'NOMINAL_LINEAR_STATIC',cases:[{id:'OPE',category:'OPERATING',pressureMPa:0},{id:'HYD',category:'HYDROTEST',pressureMPa:1,pressureAxialBasis:'MEMBRANE',settings:{thermalEnabled:false,fluidDensityOverrideKgM3:1000}}]}));await editor.press('Tab');
+ for(const [mode,caseId] of [['COMBINED','OPERATING'],['AUTHORED','HYD']]){
+  const record=page.locator('[data-bundle-line-record]').filter({has:page.locator('[data-record-workspace="BUNDLE_'+mode+'"]')}).first();
+  await record.locator('[data-n3-section="engineering-record"] summary').click();
+  const download=page.waitForEvent('download');await record.locator('[data-engineering-export="json"]').click();const saved=await download;const data=JSON.parse(await readFile(await saved.path(),'utf8'));
+  assert.equal(data.workspace,'BUNDLE_'+mode);assert.ok(data.result.results.cases[caseId].frame.results.nodeResults);assert.ok(data.outputs.reactions.some(r=>r.caseId===caseId));
+  await record.locator('[data-engineering-archive-delivery]').selectOption('download');const compact=page.waitForEvent('download');await record.locator('[data-engineering-compact]').click();const archive=await compact;const file=await archive.path();await record.locator('[data-engineering-compact-open]').setInputFiles({name:'record.pcalc',mimeType:'application/octet-stream',buffer:await readFile(file)});
+  await record.locator('[data-engineering-compact-status]').getByText(/Reopened/).waitFor();
+  console.log('K2_BUNDLE_RECORD_UI PASS '+JSON.stringify({mode,caseId,rows:data.outputs.reactions.length}));
+ }
+ assert.deepEqual(errors,[]);
 }finally{await browser.close();await new Promise(r=>server.close(r));}

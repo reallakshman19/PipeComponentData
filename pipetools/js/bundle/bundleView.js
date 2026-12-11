@@ -198,7 +198,7 @@ function bindLoopInputs(host, bState, actions) {
       patch[k] = el.tagName === 'SELECT' ? el.value : (el.value===''?null:Number(el.value));
     });
     actions.updateBundleState?.(prev=>{
-      if(patch.nps!==prev.loop.nps){const valid=scheduleListForNps(patch.nps,bState.pipeCatalogRows);if(!valid.includes(patch.sch))patch.sch=valid[0]??patch.sch;}
+      if(patch.nps!==prev.loop.nps){const valid=scheduleListForNps(patch.nps,bState.pipeCatalogRows);if(!valid.includes(patch.sch))patch.sch='';}
       const changed=patch.nps!==prev.loop.nps||patch.sch!==prev.loop.sch;
       return {...prev,loop:{...prev.loop,...patch,sectionRef:changed?null:prev.loop.sectionRef,materialProps:patch.mat!==prev.loop.mat||patch.temp!==prev.loop.temp||patch.installTemp!==prev.loop.installTemp?null:prev.loop.materialProps,materialLink:patch.mat!==prev.loop.mat?null:prev.loop.materialLink}};
     });
@@ -228,7 +228,7 @@ function bindRackInputs(host, bState, actions) {
         const next = { ...row, [field]: val, sectionRef:['nps','sch'].includes(field)?null:row.sectionRef,materialLink:field==='mat'?null:row.materialLink,materialProps:['mat','temp','installTemp'].includes(field)?null:row.materialProps };
         if (field === 'nps') {
           const valid = scheduleListForNps(val,bState.pipeCatalogRows);
-          next.sch = valid.includes('STD') ? 'STD' : (valid[0] ?? row.sch);
+          next.sch = valid.includes(row.sch) ? row.sch : '';
         }
         return next;
       }),
@@ -250,7 +250,7 @@ function bindSimpInputs(host, bState, actions) {
       const next = { ...prev.simpHeader, [field]: val,sectionRef:['nps','sch'].includes(field)?null:prev.simpHeader.sectionRef,materialLink:field==='mat'?null:prev.simpHeader.materialLink,materialProps:['mat','temp','installTemp'].includes(field)?null:prev.simpHeader.materialProps };
       if (field === 'nps') {
         const valid = scheduleListForNps(val,bState.pipeCatalogRows);
-        next.sch = valid.includes('STD') ? 'STD' : (valid[0] ?? next.sch);
+        next.sch = valid.includes(next.sch) ? next.sch : '';
       }
       return { ...prev, simpHeader: next };
     });

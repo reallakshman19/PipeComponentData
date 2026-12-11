@@ -82,3 +82,21 @@ test('K1 section weight authority does not transfer catalog weight to explicit d
  assert.equal(resolveCatalogFlange({sizeNps:4,flange:'150#'},{flangeRows}).sourceId,flangeRows[0].id);
  assert.equal(resolveFlangePressureBasis({temperatureF:100,allowScreeningTable:true}).ratingPsi,null);
 });
+
+import {projectRackLineToCanonical} from '../src/engine/adapters/rackToCanonical.js';
+test('K1 flange identity remains unknown when equal dimensions have multiple catalog owners; conflicting OD never selects WN silently',()=>{
+ const a={id:'FLANGE|WN|4|150',nps:4,classRating:'150',subtype:'WN',flangeOdMm:230},b={...a,id:'FLANGE|SO|4|150',subtype:'SO',flangeOdMm:240},line={sizeNps:4,flange:'150'};
+ const conflict=resolveCatalogFlange(line,{flangeRows:[a,b]});assert.equal(conflict.missing,true);assert.equal(conflict.dataSource,'AMBIGUOUS_FLANGE_DIMENSIONS');
+ const equal=resolveCatalogFlange(line,{flangeRows:[a,{...b,flangeOdMm:230}]});near(equal.flangeOdMm,230);assert.equal(equal.sourceId,null);
+ const selected=resolveCatalogFlange({...line,flangeSubtype:'SO'},{flangeRows:[a,b]});near(selected.flangeOdMm,240);assert.equal(selected.sourceId,b.id);
+ assert.equal(resolveCatalogFlange({...line,flangeSubtype:'BLIND'},{flangeRows:[a,b]}).missing,true);
+ near(resolveCatalogFlange({...line,flangeOdMm:235},{flangeRows:[a,b]}).flangeOdMm,235);
+});
+test('K1 declared versus legacy screening temperature remains traceable through actual canonical property recovery',()=>{
+ const line={id:'P',sizeNps:4,odMm:100,wallMm:10,modulusPsi:200000/.006894757293168,expansionInPer100ft:0};
+ const opts={bay:{id:'B',spanFt:10,startMm:0,centerFraction:.5,supportStationsFt:[]},widthMm:0,heightMm:0,x_mm:0,y_mm:0,globalSettings:{startPreset:'ANCHOR',endPreset:'ANCHOR'}};
+ const g=projectRackLineToCanonical(line,opts);assert.ok(g.advisories.some(w=>w.includes('temperature input unspecified')));
+ const m=g.segments[0];assert.equal(m.meta.sourceInputBasis.operateF,null);assert.equal(m.meta.sourceInputBasis.operatingBasis,'LEGACY_SCREENING');
+ const p=resolveMemberConstitutive(m,{thermalEnabled:false,modulusMPa:200000,poisson:.3});assert.equal(p.trace.sourceInputBasis.operateF,null);
+ const changed=resolveMemberConstitutive(m,{thermalEnabled:false,modulusMPa:200000,poisson:.3,caseOperateF:200});assert.equal(changed.trace.sourceInputBasis.operateF,200);assert.equal(changed.trace.sourceInputBasis.operatingBasis,'CASE');
+});
