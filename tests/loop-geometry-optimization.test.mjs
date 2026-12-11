@@ -369,3 +369,18 @@ test('R04-H changed nozzle datum or case population cannot masquerade as improve
  const r=reconcileNozzleComparison({nozzleStudy:{identities:['A']}},row);assert.equal(r.status,'UNASSESSED');assert.equal(r.metrics.nozzleForce,null);assert.equal(r.metrics.force,12);assert.equal(r.nozzleStudy.force.value,10);
  assert.equal(reconcileNozzleComparison({nozzleStudy:{identities:['B']}},row),row);
 });
+
+import {governingReference} from '../pipetools/js/common/designComparisonExport.js';
+import {nozzleWitness,diagnoseDesign} from '../pipetools/js/common/designDiagnosis.js';
+test('R04-K actual coupled stiffness candidate exports and retains signed target provenance',()=>{
+ const p=rackFixtureD02(),l=p.lines[0],n=l.physicalRoute.geometry.nodes.find(n=>n.meta?.rackGroup==='BENT-2')??l.physicalRoute.geometry.nodes[0];
+ p.globalSettings.rackCouplingJson=JSON.stringify([{groupId:'BENT-2',axis:'z',stiffnessNPerMm:10000}]);
+ p.globalSettings.rackNozzlesJson=JSON.stringify([{id:'N',lineId:l.id,nodeId:n.id,pointMm:[n.x,n.y,n.z],orientation:{radial:[1,0,0],longitudinal:[0,0,1]},allowables:{F_r:1e6,F_l:1e6,F_c:1e6,M_r:1e9,M_l:1e9,M_c:1e9},allowableSource:'Explicit analytical fixture',interactionMethod:'max'}]);
+ const plan=prepareRackStudy(p,{stiffnessScales:'1,2',objective:'nozzleForce',nozzleLine:l.id,nozzleId:'N',nozzleCase:'BASE',paretoAxes:['nozzleForce','nozzleMoment','nozzle']}),r=solveRackStudy(p,{},plan);
+ assert.equal(r.rows.length,2);const row=r.rows.find(x=>x.patch.scale===2);assert.ok(row.nozzleStudy.force);const witness=nozzleWitness(row),ref=governingReference(row,'nozzleForce');assert.deepEqual(ref.force,witness.force.forceN);assert.deepEqual(ref.moment,witness.force.momentNmm);
+ const record=comparisonRecord(r,{kind:'rack',sourceRevision:designRevision('rack',p),units:{nozzleForce:'N',nozzleMoment:'Nmm',nozzle:'ratio'},plan}),csv=[...comparisonCsvRows(record)];assert.equal(csv.length,7);assert.ok(csv[0].includes('Moment datum XYZ mm'));assert.ok(csv.some(s=>s.includes('Explicit analytical fixture')));assert.deepEqual(witness.identities,row.nozzleStudy.identities);
+});
+test('R04-L source correction distinguishes missing code and vendor authority',()=>{
+ const issues=diagnoseDesign({codeCoverage:{requested:2,available:1},assessment:{id:'M',lineId:'L',caseId:'HOT'},nozzle:{complete:false,coverage:{expected:1},knownGoverning:{id:'N',lineId:'L',caseId:'HOT'}}});
+ assert.deepEqual(issues.map(i=>[i.kind,i.sourceKind,i.id]),[['SOURCE_INCOMPLETE','CODE','M'],['SOURCE_INCOMPLETE','NOZZLE','N']]);
+});

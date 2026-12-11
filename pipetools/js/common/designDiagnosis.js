@@ -7,14 +7,14 @@ export function nozzleDecision(rows=[],warnings=[]){
  return {governing,knownGoverning:known.reduce((a,r)=>!a||r.vendor.ratio>a.ratio?{id:r.id,lineId:r.lineId??null,caseId:r.combinationId,ratio:r.vendor.ratio,status:r.status}:a,null),coverage:{expected:rows.length,available:usable.length},complete:rows.length>0&&usable.length===rows.length&&!warnings.length,warnings};
 }
 export function diagnoseDesign(d={}){
- const out=[],add=(kind,row,message,action)=>out.push({kind,id:row?.id??row?.a??null,lineId:row?.lineId??null,caseId:row?.caseId??null,message,action});
+ const out=[],add=(kind,row,message,action)=>out.push({kind,id:row?.id??row?.a??null,lineId:row?.lineId??null,caseId:row?.caseId??null,sourceKind:row?.sourceKind??null,message,action});
  if(d.assessment?.ratio>1)add('STRESS_EXCEEDS',d.assessment,'Recorded utilization exceeds one ('+d.assessment.assessmentKind+').','Compare loop/guide or section alternatives; retain same allowable source and governing case.');
- if(d.codeCoverage?.requested>d.codeCoverage?.available)add('SOURCE_INCOMPLETE',d.assessment,'Some requested equation ratios are unavailable.','Supply the missing material/product allowables and stress indices; do not substitute nominal ratios.');
+ if(d.codeCoverage?.requested>d.codeCoverage?.available)add('SOURCE_INCOMPLETE',{...d.assessment,sourceKind:'CODE'},'Some requested equation ratios are unavailable.','Supply the missing material/product allowables and stress indices; do not substitute nominal ratios.');
  if(d.support)add('SUPPORT_REACTION',d.support,'Actual governing simultaneous support force.','Compare guide/support location or explicit shared stiffness; check force and moment after recalculation.');
  if(d.clearance&&(d.clearance.minimumClearanceMm<0||d.clearance.minimumClearanceMm<d.clearance.requestedClearanceMm))add('CLEARANCE_SHORTFALL',d.clearance,'Known-model governing clearance is below the requested margin.','Compare existing transverse/bay/loop alternatives using actual displaced clearance.');
  if(d.movement)add('SHARED_MOVEMENT',d.movement,'Governing modeled shared translation.','Compare source-backed stiffness and geometry; check neighboring support and nozzle effects.');
  if(d.nozzle?.governing?.ratio>1)add('NOZZLE_EXCEEDS',d.nozzle.governing,'Recorded vendor interaction exceeds one.','Rank actual rack alternatives by nozzle interaction and review signed wrench, case and vendor allowable.');
- if((d.nozzle?.coverage?.expected||d.nozzle?.warnings?.length)&&!d.nozzle.complete)add('SOURCE_INCOMPLETE',d.nozzle.governing,'Nozzle assessment coverage incomplete.','Complete the vendor allowable, orientation, interaction rule and actual coupling inputs.');
+ if((d.nozzle?.coverage?.expected||d.nozzle?.warnings?.length)&&!d.nozzle.complete)add('SOURCE_INCOMPLETE',{...(d.nozzle.governing??d.nozzle.knownGoverning),sourceKind:'NOZZLE'},'Nozzle assessment coverage incomplete.','Complete the vendor allowable, orientation, interaction rule and actual coupling inputs.');
  return out;
 }
 export function designMetricChanges(baseline,selected,axes){
@@ -47,9 +47,9 @@ export function nozzleStudyMetrics(rows=[],warnings=[],target={}){
  const authority=nozzleDecision(selected,warnings),mag=v=>Array.isArray(v)&&v.length===3&&v.every(finite)?Math.hypot(...v):null;
  const wrenches=selected.filter(r=>r.coupling?.complete!==false&&(r.wrenchComplete??(['CALCULATED','FAILED'].includes(r.status)&&!(r.warnings??[]).length))&&mag(r.wrench?.forceN)!==null&&mag(r.wrench?.momentNmm)!==null);
  const peak=key=>wrenches.reduce((a,r)=>{const value=mag(r.wrench[key]);return !a||value>a.value?{id:r.id,lineId:r.lineId,caseId:r.combinationId,value,forceN:r.wrench.forceN,momentNmm:r.wrench.momentNmm,pointMm:r.wrench.pointMm}:a;},null);
- const force=peak('forceN'),moment=peak('momentNmm'),complete=selected.length>0&&wrenches.length===selected.length&&!warnings.length;
+ const force=peak('forceN'),moment=peak('momentNmm'),vendorRow=authority.governing?selected.find(r=>r.id===authority.governing.id&&r.lineId===authority.governing.lineId&&r.combinationId===authority.governing.caseId):null,vendor=vendorRow?{...authority.governing,forceN:vendorRow.wrench?.forceN,momentNmm:vendorRow.wrench?.momentNmm,pointMm:vendorRow.wrench?.pointMm}:null,complete=selected.length>0&&wrenches.length===selected.length&&!warnings.length;
  const identities=selected.map(r=>JSON.stringify([r.lineId??null,r.id,r.combinationId,r.loadSource??null,r.nodeId??null,r.memberId??null,r.end??null,r.terms??[],r.allowableSource??null,r.auxiliarySource??null,r.wrench?.pointMm??null])).sort();
- return {target,requested,authority,complete,force,moment,identities,metrics:{nozzle:authority.complete?authority.governing.ratio:null,nozzleForce:complete?force.value:null,nozzleMoment:complete?moment.value:null},coverage:{expected:selected.length,available:wrenches.length}};
+ return {target,requested,authority,complete,force,moment,vendor,identities,metrics:{nozzle:authority.complete?authority.governing.ratio:null,nozzleForce:complete?force.value:null,nozzleMoment:complete?moment.value:null},coverage:{expected:selected.length,available:wrenches.length}};
 }
 
 // Do not rank a different population, connection, arithmetic or datum against the baseline.

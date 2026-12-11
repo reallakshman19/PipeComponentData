@@ -52,3 +52,12 @@ export function appendSignedRange(existing=[],caseIds=[],values={}){
  if(allowableMPa===0)throw Error('A supplied range allowable must be positive.');
  return [...existing,{id,from,to,displacementOnly:values.displacementOnly===true||values.displacementOnly==='true',...(allowableMPa!==undefined?{allowableMPa}:{})}];
 }
+
+
+// Retain dependent definitions for owner repair; do not silently remap a removed case.
+export function caseReferenceWarnings(ids,ranges=[],nozzles=[]){
+ const valid=new Set(ids),out=[];
+ for(const r of ranges)for(const key of ['from','to'])if(!valid.has(r[key]))out.push('Range '+r.id+' '+key+': case '+(r[key]||'(blank)')+' unavailable.');
+ for(const d of nozzles??[])for(const c of d.combinations??[])for(const t of c.terms??[])if(t.factor!==0&&!valid.has(t.caseId))out.push('Nozzle '+d.id+' / '+c.id+': case '+(t.caseId||'(blank)')+' unavailable.');
+ return [...new Set(out)];
+}

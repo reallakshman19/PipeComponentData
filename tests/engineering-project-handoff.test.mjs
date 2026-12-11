@@ -94,3 +94,16 @@ test('R04-G local signed ranges survive portable and source-switch roundtrips; r
  assert.deepEqual(localCaseModePatch(saved,true).projectCaseSpec,captured.projectCaseSpec);
  assert.match(removeLocalCasePatch(restored,restored.cases,'E').projectMessage,/EH/);
 });
+
+import {caseReferenceWarnings} from '../src/engine/frame/caseFamilies.js';
+test('R04-J native Network four wrench recipes survive portable capture and shared review',()=>{
+ let n={sourceMode:'editableRoute',solverId:'piping-load-cases',editableGeometry:geometry,frameSettings:{...settings,nozzleDefinitions:[{id:'N',nodeId:'A',pointMm:[0,0,0]}]},projectCaseSpec:{cases:[{id:'H',settings:{nodeLoadTerms:[term(100)]}},{id:'C',settings:{nodeLoadTerms:[term(30)]}}],ranges:[]}};
+ const original=n.projectCaseSpec;
+ for(const family of ['SINGLE','SUM','DIFFERENCE','WEIGHTED'])n={...n,...nativeRecipePatch(n,[],'combination',{id:family,nozzleId:'N',family,from:'H',to:'C',factorA:.5,factorB:-2})};
+ assert.equal(n.projectCaseSpec,original);
+ const p=capturePortableProject({id:'R04-J',name:'Combinations',n3:n,geometry,settings:n.frameSettings,rows:[]}),state={settings:{showAdvanced3d:true},network3d:openPortableProject(JSON.stringify(p))};
+ const input=prepareNetworkStaticInput(state),result=runNetworkForeground(state,input).result,rows=result.results.equipment.rows,find=id=>rows.find(r=>r.combinationId===id).wrench.forceN[0];
+ near(find('SINGLE'),find('H'));near(find('SUM'),find('H')+find('C'));near(find('DIFFERENCE'),find('H')-find('C'));near(find('WEIGHTED'),.5*find('H')-2*find('C'));
+ for(const workspace of ['RACK_SHARED_PROJECT','BUNDLE_SHARED_PROJECT']){const r=sharedProjectReview(state,{},workspace);assert.deepEqual(r.details.result.results.equipment.rows,rows);}
+ const warnings=caseReferenceWarnings(['H'],[{id:'R',from:'C',to:'H'}],n.frameSettings.nozzleDefinitions);assert.ok(warnings.some(w=>w.includes('Range R')));assert.ok(warnings.some(w=>w.includes('Nozzle N / DIFFERENCE')));
+});
