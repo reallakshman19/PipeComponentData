@@ -94,7 +94,7 @@ export function resolveCatalogFlange(line = {}, assets = {}) {
     if(candidates.some(r=>Math.abs(diameter(r)-odMm)>1e-6))return {missing:true,applicable:true,flangeOdMm:null,flgRadIn:null,dataSource:'AMBIGUOUS_FLANGE_DIMENSIONS',candidateIds,warnings:['Different flange outside diameters match the declared size/class. Enter the actual flange OD or exact subtype.']};
     return {missing:false,applicable:true,flangeOdMm:odMm,flgRadIn:odMm/50.8,dataSource:'pipedata-db',sourceId:candidates.length===1?candidateIds[0]:null,candidateIds,warnings:candidates.length>1?['Flange OD agrees, but catalog identity is not unique.']:[]};
   }
-  if(subtype&&matches.length)return {missing:true,applicable:true,flangeOdMm:null,flgRadIn:null,dataSource:'MISSING_FLANGE_SUBTYPE',warnings:['Declared flange subtype not found; no other type substituted.']};
+  if(subtype)return {missing:true,applicable:true,flangeOdMm:null,flgRadIn:null,dataSource:'MISSING_FLANGE_SUBTYPE',warnings:['Declared flange subtype not found; no other type substituted.']};
   if (line.allowFlangeRatioEstimate && nps > 0 && Object.hasOwn(FLANGE_RATIO,Number(cls))) {
     const radIn = (nps * FLANGE_RATIO[Number(cls)]) / 2;
     return { missing: false, applicable: true, flangeOdMm: radIn * 50.8, flgRadIn: radIn, dataSource: 'ESTIMATE_B16_5_RATIO' };

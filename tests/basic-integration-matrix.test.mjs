@@ -96,6 +96,20 @@ test('K1 explicit nominal hydrotest and occasional cases, inherited operating pr
    assert.ok(frame.results.nodeResults[root]);
   }
   const actual=bundleLineEngineeringRecord(b,s,'AUTHORED');assert.deepEqual(actual.projectSpec.cases,c.inputs.cases);assert.equal(actual.details.result.results.cases.HYD.frame,cases.HYD.frame);
-  assert.ok(actual.output.reactions.some(r=>r.caseId==='HYD'));assert.ok(bundleLineEngineeringRecord(b,s,'COMBINED').output.reactions.some(r=>r.caseId==='OPERATING'));
+  assert.ok(actual.output.reactions.some(r=>r.caseId==='HYD'));assert.equal(actual.output.caseCoverage.HYD.pressureInput.internalMPa,3);assert.equal(actual.output.caseCoverage.OPE.pressureInput.internalMPa,2);assert.ok(bundleLineEngineeringRecord(b,s,'COMBINED').output.reactions.some(r=>r.caseId==='OPERATING'));
  }
 });
+
+import {prepareNetworkStaticInput,runNetworkForeground} from '../pipetools/js/network3d/ui.js';
+import {sharedProjectReview} from '../pipetools/js/project/sharedProjectReview.js';
+for(const method of ['auto',PHYSICAL_METHOD,REFERENCE_METHOD]){
+ const expected=method===REFERENCE_METHOD?REFERENCE_METHOD:PHYSICAL_METHOD;
+ test('method '+method+' / Network inherited static',()=>{
+  const sd=rack(method),state={settings:{showAdvanced3d:true},sectionDesigner:sd,network3d:{sourceMode:'sectionLine',rackInputMode:'linked',solverId:'inherit-rack-static',sourceRackCaseId:'BASE',executionMode:'foreground'},pipeCatalogRows:[],flangeCatalogRows:[]};
+  const input=prepareNetworkStaticInput(state),run=runNetworkForeground(state,input);assert.ok(run.result,run.warning);actualFrame(run.result.results.cases.BASE.frame,expected);
+ });
+ test('method '+method+' / Shared project review',()=>{
+  const sd=rack(method),state={settings:{showAdvanced3d:true},sectionDesigner:sd,network3d:{sourceMode:'sectionLine',rackInputMode:'linked',solverId:'inherit-rack-static',sourceRackCaseId:'BASE',executionMode:'foreground'},pipeCatalogRows:[],flangeCatalogRows:[]};
+  const review=sharedProjectReview(state,{},'KERNEL_SHARED_REVIEW');assert.ok(review.details,review.html);actualFrame(review.details.result.results.cases.BASE.frame,expected);assert.equal(review.details.sourceId,'R');assert.equal(review.details.selectedCaseId,'BASE');assert.ok(review.output.reactions.some(r=>r.caseId==='BASE'));
+ });
+}

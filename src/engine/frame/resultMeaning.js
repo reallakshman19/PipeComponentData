@@ -45,3 +45,14 @@ export function formatKnownValue(value,state,unit,digits=0){
  if(state==='COMPLETE')return value.toFixed(digits)+' '+unit;
  return value===0?'Unknown / 0 '+unit+' known':value.toFixed(digits)+' '+unit+' (known subtotal)';
 }
+
+
+// Case-level pressure input provenance, not a claim that every member has that pressure.
+// Member-specific pressure remains in the native frame/member result.
+export function casePressureInput(settings={}){
+ const c=settings.casePressure??{},p=settings.pressure??{};
+ const raw=c.internalMPa??p.internalMPa??settings.pressureMPa;
+ const ext=c.externalMPa??p.externalMPa;
+ const axial=c.axialBasis??p.axialBasis??settings.pressureAxialBasis;
+ return {internalMPa:finite(raw)&&raw>=0?raw:null,externalMPa:finite(ext)&&ext>=0?ext:null,axialBasis:typeof axial==='string'&&axial.trim()?axial:null,basis:raw==null?'UNSPECIFIED':finite(raw)&&raw>=0?'DECLARED_CASE_INPUT':'INVALID_CASE_INPUT',memberOverrideCount:Object.keys(settings.pressureOverrides??{}).length};
+}

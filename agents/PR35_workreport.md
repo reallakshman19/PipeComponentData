@@ -8,17 +8,17 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | K1–K3 successor of 13edc20af359fdb77be76cafebf20c79b5a74c9b; exact SHA in PR |
+| Current HEAD | K1–K3 successor of 365a913dafdbcf1469383a22efec7294e63f6a5e; exact SHA in PR |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | K1–K3 consolidated production batch, first implementation |
-| Last completed stage | D32-V–D34-V exact df1b5c89: 876/876 engineering, 382/382 Span, 5/5 static Chromium |
-| Engineering status | Existing architecture retained; cumulative movement, known pressure authority, flat case allocation optimization |
-| Validation status | 54ddd090 raw CI 923/924 foundation, 33/34 Stage1, 382/382 Span, 5/5 static Chromium; new Network owner test passed. B09 reference rotation projection corrected; latest candidate pending |
+| Current stage | K1–K3 final source and seven-workspace reconciliation |
+| Last completed stage | 365a913d raw foundation 929/929, 34/34 analytical, 382/382 Span, 5/5 static Chromium; 13edc20a six coupled worker comparisons passed |
+| Engineering status | Shared native linear-static kernels retained; source/pressure authority and tab wiring implemented; latest integrated execution pending |
+| Validation status | 365a913d 929/929 foundation; two new source tests passed. 13edc20a actual coupled worker 6/6; baseline performance import failed. Latest successor tests pending; raw Bundle archive journeys to reconcile |
 | Current limitations | Curved/taper/variable-load physical motion numerical, no licensed ASME or actual rack stiffness data, full multi-RHS scale skipped |
-| Exact next action | Reconcile successor raw native/browser results including real Bundle downloads and reopened compact records, update IR Stage2 evidence |
+| Exact next action | Reconcile latest native 24 method/path cases, browser archive and worker evidence; close scoped milestone if supported, update IR Stage2 |
 
 ### Handover in 60 seconds
-Owner authorized K1–K3. Prior Stage2 MCDA https://docs.google.com/document/d/1XHZ8UJoBihJS_jnSZN7mgS-qIAdhALCNK_QEF9sVZjE/edit; scoped plan https://docs.google.com/document/d/1DkxQzygiOtclZXbi5UsAjn1AiMwENC4u5pyav11SlfU/edit. This agent transitions from reviewer to contributor (SELF_REVIEW for this delta). First production slice removes implicit Schedule 40 lookup, labels missing legacy anchor screening, shares whole-rack case compiler with linked result basis AUTO/INDEPENDENT, preserves effective settings and partial coupling provenance. Existing CI tests extended; local full checkout unavailable (DNS), no native runtime results yet. Next: reconcile CI and remaining common thermal/gravity/pressure cases and all seven tab journeys. No merge.
+Owner authorized K1–K3 and maintenance of both IR files. Current contributor SELF_REVIEW. 365a913d raw foundation 929/929, 34/34 analytical, 382/382 Span, 5/5 static Chromium; 13edc20a actual coupled worker 6/6. Prior baseline import performance diagnostic failed (no before/after claim). This delta preserves unknown material identity, prevents subtype estimate fallback, surfaces flange source warnings and explicit subtype/blank schedule/class/temperature fields in Section Designer, adds case-level pressure authority to common engineering output and six Network/shared review comparisons to existing 18 method/path comparisons. Latest native/actual Bundle archive browser proof pending. No merge.
 
 ## 1. Mission and Engineering Intent
 Keep routine linear-static piping work accessible and accurate while deferring general 3D/dynamic/nonlinear expansion. No new workspace, engine, architecture revamp, mocks, or qualification gates. Preserve explicit archived methods, data and existing advanced tests. Use warnings and allow save/export. Configurable defaults. Modules <600 lines, target 300.
@@ -454,3 +454,6 @@ ISS-K01 missing schedule maps to 40: corrected at shared catalog normalization; 
 
 ## K1–K3 source ambiguity and operational record checkpoint
 13edc20a foundation regression step SUCCESS, static Chromium and four-route archive/worker step SUCCESS, 14/18 scale jobs success at observation. Downloadable logs unavailable while jobs running; do not infer exact counts yet. Production delta rejects ambiguous flange OD instead of arbitrary WN; equal dimensions retain usable OD but null source ID, explicit OD/subtype remain usable. Rack schematic source material/temperature basis recorded separately from editable legacy screening values, preserved through common constitutive trace. Schedule selectors show blank/unknown and no longer silently replace invalid previous schedule when NPS changes. Authored invalid base pressure is not silently omitted; separate calculation retained. Added two native source authority tests and actual Playwright Bundle controls, authored/combined JSON download and compact archive reopen for both record modes. Tests authored, pending execution. No new solver, gate or merge. Stage1 frozen; Stage2 update on verified checkpoint.
+
+## K1–K3 final source and consumer reconciliation
+365a913d raw foundation job 149703305283: 929/929, both new source tests passed, 34/34 Stage1, 382/382 Span, 5/5 static Chromium. 13edc20a browser job 149700864749: six actual coupled worker parity cases passed, browser job success; baseline import error in performance comparison, no complete before/after claim. New production: preserve explicit null source material instead of assumed name, subtype-specific missing cannot use generic ratio even without source rows, rack layout warning propagation and source metadata, Section Designer unknown schedules/classes/temperatures and explicit subtype, common case input pressure basis separate from achieved member state and mass coverage. Existing 18 method/path tests + six actual Network/shared review tests authored (21 principal path comparisons plus 3 Analytical 2D). New pressure input falsifier test and assertions; latest execution pending. No new solver, default, infrastructure or merge. IR Stage1 administrative only, Stage2 changed evidence.

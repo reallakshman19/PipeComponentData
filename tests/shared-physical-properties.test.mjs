@@ -90,6 +90,7 @@ test('K1 flange identity remains unknown when equal dimensions have multiple cat
  const equal=resolveCatalogFlange(line,{flangeRows:[a,{...b,flangeOdMm:230}]});near(equal.flangeOdMm,230);assert.equal(equal.sourceId,null);
  const selected=resolveCatalogFlange({...line,flangeSubtype:'SO'},{flangeRows:[a,b]});near(selected.flangeOdMm,240);assert.equal(selected.sourceId,b.id);
  assert.equal(resolveCatalogFlange({...line,flangeSubtype:'BLIND'},{flangeRows:[a,b]}).missing,true);
+ assert.equal(resolveCatalogFlange({...line,flangeSubtype:'BLIND',allowFlangeRatioEstimate:true},{flangeRows:[]}).dataSource,'MISSING_FLANGE_SUBTYPE');
  near(resolveCatalogFlange({...line,flangeOdMm:235},{flangeRows:[a,b]}).flangeOdMm,235);
 });
 test('K1 declared versus legacy screening temperature remains traceable through actual canonical property recovery',()=>{
@@ -97,6 +98,15 @@ test('K1 declared versus legacy screening temperature remains traceable through 
  const opts={bay:{id:'B',spanFt:10,startMm:0,centerFraction:.5,supportStationsFt:[]},widthMm:0,heightMm:0,x_mm:0,y_mm:0,globalSettings:{startPreset:'ANCHOR',endPreset:'ANCHOR'}};
  const g=projectRackLineToCanonical(line,opts);assert.ok(g.advisories.some(w=>w.includes('temperature input unspecified')));
  const m=g.segments[0];assert.equal(m.meta.sourceInputBasis.operateF,null);assert.equal(m.meta.sourceInputBasis.operatingBasis,'LEGACY_SCREENING');
- const p=resolveMemberConstitutive(m,{thermalEnabled:false,modulusMPa:200000,poisson:.3});assert.equal(p.trace.sourceInputBasis.operateF,null);
+ const p=resolveMemberConstitutive(m,{thermalEnabled:false,modulusMPa:200000,poisson:.3});assert.equal(p.trace.sourceInputBasis.operateF,null);assert.equal(p.trace.sourceInputBasis.material,null);assert.equal(p.trace.sourceInputBasis.materialBasis,'LEGACY_SCREENING');
  const changed=resolveMemberConstitutive(m,{thermalEnabled:false,modulusMPa:200000,poisson:.3,caseOperateF:200});assert.equal(changed.trace.sourceInputBasis.operateF,200);assert.equal(changed.trace.sourceInputBasis.operatingBasis,'CASE');
+});
+
+import {casePressureInput} from '../src/engine/frame/resultMeaning.js';
+test('K1 pressure input provenance preserves explicit zero, resolved override and unknown',()=>{
+ assert.deepEqual(casePressureInput({}),{internalMPa:null,externalMPa:null,axialBasis:null,basis:'UNSPECIFIED',memberOverrideCount:0});
+ assert.equal(casePressureInput({pressure:{internalMPa:0,axialBasis:'OPEN_END'}}).internalMPa,0);
+ const p=casePressureInput({pressure:{internalMPa:2,axialBasis:'MEMBRANE_ONLY'},casePressure:{internalMPa:3,axialBasis:'CLOSED_END_EXTENSION'},pressureOverrides:{P:{internalMPa:4}}});
+ assert.equal(p.internalMPa,3);assert.equal(p.axialBasis,'CLOSED_END_EXTENSION');assert.equal(p.memberOverrideCount,1);
+ assert.equal(casePressureInput({pressureMPa:-1}).basis,'INVALID_CASE_INPUT');
 });

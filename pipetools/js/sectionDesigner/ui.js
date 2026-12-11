@@ -186,7 +186,7 @@ export function renderSectionDesignerMain(state, actions) {
 function selectedLineFactBar(selectedId, layoutResult) {
   const item = (layoutResult?.layout || []).find((l) => l.id === selectedId && !l.isFutureSlot);
   if (!item) return '';
-  return `<span class="sd-fact-chip">${esc(item.id)}: OD ${Math.round(numeric(item.odMm, 0))}mm · Flg ${item.flangeOdMmResolved != null ? `${Math.round(item.flangeOdMmResolved)}mm` : 'Missing'} · X=${Math.round(item.x_mm)}mm (${esc(item.pipeDataSource)})</span>`;
+  return `<span class="sd-fact-chip">${esc(item.id)}: OD ${Math.round(numeric(item.odMm, 0))}mm · Flg ${item.flangeOdMmResolved != null ? `${Math.round(item.flangeOdMmResolved)}mm` : 'Missing'} (${esc(item.flangeDataSource??'unknown')}) · X=${Math.round(item.x_mm)}mm (${esc(item.pipeDataSource)})</span>`;
 }
 
 function bindStripEvents(host, state, actions) {
@@ -259,7 +259,7 @@ function bindDockEvents(root, sd, dbOptions, actions) {
     if (type === 'bool') value = el.checked;
     else if (type === 'number') value = Number(el.value);
     else if (type === 'nullable-number') value = el.value === '' ? null : Number(el.value);
-    else if (type === 'unit-temp') value = toEngineUnit(unit, 'temp', el.value);
+    else if (type === 'unit-temp') value = el.value===''?null:toEngineUnit(unit, 'temp', el.value);
     dispatch({ type: 'UPDATE_LINE', id, key, value });
   }));
 }

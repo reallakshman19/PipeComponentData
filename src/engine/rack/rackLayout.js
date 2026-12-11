@@ -34,10 +34,11 @@ export function solveRackLayoutKernel(lines = [], globalSettings = {}, structSet
     const flange = resolveCatalogFlange({ ...line, allowFlangeRatioEstimate: Boolean(globalSettings.allowFlangeRatioEstimate) }, assets);
     const pipeMissing = !resolved || !(resolved.props?.OD > 0&&resolved.props?.wallIn>0&&2*resolved.props.wallIn<resolved.props.OD);
     if (pipeMissing) {
-      diagnostics.push({ severity: 'ERROR', code: 'RACK_PIPE_MISSING', lineId: line.id, message: `Line ${line.id}: NPS ${line.sizeNps}" Sch ${line.schedule || '40'} missing in PIPE DB.` });
+      diagnostics.push({ severity: 'ERROR', code: 'RACK_PIPE_MISSING', lineId: line.id, message: `Line ${line.id}: NPS ${line.sizeNps}" Sch ${line.schedule || '(unspecified)'} missing in PIPE DB.` });
       return null;
     }
     if(!Number.isFinite(resolved.deltaIn)){const msg=`Line ${line.id}: thermal expansion unavailable; spacing is a static geometric estimate without bowing allowance.`;warnings.push({lineId:line.id,severity:'warn',code:'RACK_THERMAL_SPACING_UNAVAILABLE',message:msg});diagnostics.push({severity:'WARNING',lineId:line.id,code:'RACK_THERMAL_SPACING_UNAVAILABLE',message:msg});}
+    for(const detail of flange.warnings??[]){const message=`Line ${line.id}: ${detail}`;warnings.push({lineId:line.id,severity:'warn',code:'RACK_FLANGE_SOURCE',message});diagnostics.push({severity:'WARNING',lineId:line.id,code:'RACK_FLANGE_SOURCE',message});}
     if (flange.missing) {
       const msg = `Line ${line.id}: Flange ${line.sizeNps}" ${line.flange} missing in FLANGE DB.`;
       warnings.push({ lineId: line.id, severity: 'error', code: 'RACK_FLANGE_MISSING', message: msg });
@@ -52,7 +53,7 @@ export function solveRackLayoutKernel(lines = [], globalSettings = {}, structSet
       odMm: resolved.props.odMm ?? resolved.props.OD * 25.4,
       wallMm: resolved.props.wallMm ?? resolved.props.wallIn * 25.4,
       flgRad_in: flange.flgRadIn ?? 0, flangeOdMmResolved: flange.flangeOdMm,
-      flangeMissing: flange.missing, flangeDataSource: flange.dataSource, pipeDataSource: resolved.props.pipeDataSource,
+      flangeMissing: flange.missing, flangeDataSource: flange.dataSource, flangeSourceId:flange.sourceId??null,flangeCandidateIds:flange.candidateIds??[], pipeDataSource: resolved.props.pipeDataSource,
     };
   }).filter(Boolean);
 
