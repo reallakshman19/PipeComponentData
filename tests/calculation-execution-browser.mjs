@@ -103,5 +103,24 @@ try{
   await record.locator('[data-engineering-compact-status]').filter({hasText:/Reopened/}).waitFor();
   console.log('K2_BUNDLE_RECORD_UI PASS '+JSON.stringify({mode,caseId,rows:data.outputs.reactions.length}));
  }
+ // Actual structured case-family generation on the same native Bundle record.
+ if(await outer.getAttribute('open')===null)await outer.locator(':scope > summary').click();
+ const family=outer.locator('[data-code-group="family"]');
+ await family.locator(':scope > summary').click();
+ await family.locator('[data-code-field="id"]').fill('R04_EMPTY');
+ await family.locator('[data-code-field="family"]').selectOption('EMPTY');
+ await family.locator('[data-code-field="pressureMPa"]').fill('0');
+ await family.locator('[data-code-apply]').click();
+ const generated=JSON.parse(await editor.inputValue());
+ const empty=generated.cases.find(c=>c.id==='R04_EMPTY');
+ assert.equal(empty.settings.fluidDensityOverrideKgM3,0);assert.equal(empty.pressureMPa,0);
+ const authored=page.locator('[data-bundle-line-record]').filter({has:page.locator('[data-record-workspace="BUNDLE_AUTHORED"]')}).first();
+ const details=authored.locator('[data-n3-section="engineering-record"]');
+ if(await details.getAttribute('open')===null)await details.locator(':scope > summary').click();
+ const caseDownload=page.waitForEvent('download');await authored.locator('[data-engineering-export="json"]').click();const caseFile=await caseDownload;
+ const caseRecord=JSON.parse(await readFile(await caseFile.path(),'utf8'));
+ assert.ok(caseRecord.result.results.cases.R04_EMPTY.frame.results.nodeResults);
+ assert.equal(caseRecord.result.results.cases.R04_EMPTY.effectiveSettings.fluidDensityOverrideKgM3,0);
+ console.log('R04_CASE_FAMILY_UI PASS generated EMPTY native solve and exported record');
  assert.deepEqual(errors,[]);
 }finally{await browser.close();await new Promise(r=>server.close(r));}
