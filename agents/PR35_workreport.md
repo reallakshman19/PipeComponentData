@@ -8,9 +8,9 @@
 | PR | #35 |
 | Branch | fix/basic-analysis-optimization-r02 |
 | Base | d9afbffbe83ecd17174ba237b2e2cc33682c344b |
-| Current HEAD | R04-M/N/O ninth grouped production from 3c042fa1ffa35f57cc86d6d169e717eb55d8dd2f; exact head bound by Git |
+| Current HEAD | R04-M/N/O tenth grouped production from b920d4ead536ab356d704c3bc82e2c1b1cbdfe9f; exact head bound by Git |
 | PR status | OPEN / DRAFT, unmerged |
-| Current stage | R04-M/N/O ninth grouped production continuation; native/Chromium execution pending |
+| Current stage | R04-M/N/O tenth grouped production continuation; native/Chromium execution pending |
 | Last completed stage | 6e45ceeb: 937/937 foundation, 34/34 analytical, 24/24 paths, 382/382 Span, 5/5 static Chromium, 6/6 coupled worker and 2/2 Bundle records |
 | Engineering status | Declared linear-static solver scope and existing tab integration complete; no full ASME compliance claim |
 | Validation status | Exact production 6e45ceeb native/browser evidence reconciled; scale 16/18 complete, 2 running, 2 industrial archive jobs running at observation; fresh IR not received |
@@ -527,3 +527,6 @@ Seventh actual Chromium job149786760636 confirms 1440/412 four signed families a
 
 ### Eighth native run reconciled
 Exact 3c042fa1 foundation job149790085662: 1072/1075, Span382/382, static 5/5; seventh undo revision assertion now passes. N8 C1/C2 recovered expected numeric stress/ratio or exceedance but physical status PARTIAL; analytical fixture omitted insulation thickness (massInputIssues reports INSULATION_THICKNESS_UNKNOWN), and used implicit shear/Poisson. Supply explicit zero insulation and explicit G/Poisson in these and new N9 signed range analytical tests only; no production default. O8 C3 lacked actual stiffness ports while retaining a scale field; provide the already used BENT-2 analytical source port. Latest full regression must recheck all three and report actual statuses, not infer pass. Current eighth Chromium not finished at observation.
+
+## R04 tenth grouped production continuation
+Predecessor b920d4ea actual foundation1090/1090, Span382/382, static5/5, all 30 eighth/ninth native tests pass. Raw job149792543006. Prior actual Chromium job149790085676 signed four-family replacement/export/reopen at1440/412 and persisted physical application/undo restoration, revision advanced. N explicit reference nominal category basis/source; six paired physical/reference rack alternatives with supplied analytical allowable, mechanical parity asserted not false equation parity. M exact missing input never clears allowance; invalid entry stays visible with local status; browser invalid/edit/export/reopen/restore at both viewports authored. O separate nominal constraint and action even with code ratio or absent code result; no nominal substitution into code. 15 authored native tests plus browser; execution pending. Stage1 frozen, SELF_REVIEW, no merge.

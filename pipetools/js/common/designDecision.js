@@ -23,7 +23,7 @@ export function frameDecision(frames={},calculation=null){
  for(const [caseKind,records] of [['CASE',calculation?.results?.cases??{}],['RANGE',calculation?.results?.ranges??{}]])for(const [caseId,c] of Object.entries(records))for(const [id,m] of Object.entries(c.members??{})){
   const base={id,caseId,caseKind,category:c.category??m.category??(caseKind==='RANGE'?'DISPLACEMENT_RANGE':null),...(caseKind==='RANGE'?{from:c.from,to:c.to}:{})},code=m.codeStress;
   if(code){requested++;if(finite(code.ratio)){available++;codeRows.push({...base,ratio:code.ratio,status:code.status,stressMPa:code.stressMPa,allowableMPa:code.allowableMPa??null,basis:code.equation??code.basis??null,source:code.allowableSource??code.source??null,assessmentKind:'CODE_EQUATION'});}}
-  if(finite(m.ratio))screenRows.push({...base,ratio:m.ratio,status:m.status,stressMPa:m.stressMPa,allowableMPa:m.allowableMPa??null,basis:m.basis??null,source:m.source??null,assessmentKind:'NOMINAL_SCREEN'});
+  if(finite(m.ratio))screenRows.push({...base,ratio:m.ratio,status:m.status,stressMPa:m.stressMPa,allowableMPa:m.allowableMPa??null,basis:m.basis??null,source:m.allowableSource??m.source??null,assessmentKind:'NOMINAL_SCREEN'});
  }
  const screenAssessment=best(screenRows,x=>x.ratio);
  return {member,support,moment,nozzle:nozzleDecision(calculation?.results?.equipment?.rows??[],calculation?.results?.equipment?.warnings??[]),assessment:best(codeRows,x=>x.ratio)??(requested?null:screenAssessment),screenAssessment,codeCoverage:{requested,available}};

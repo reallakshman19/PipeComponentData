@@ -61,7 +61,7 @@ function assessMember(member,source,settings,c,recovery=member.sectionRecovery){
  const straight=(source?.type??'PIPE')==='PIPE'&&!source?.meta?.arc;
  const design=straight&&c.pressureDesign?straightPipePressureDesign({...c.pressureDesign,pressureMPa:P,odMm:sec.odMm,nominalWallMm:sec.nominalWallMm}):null;
  if(design){warnings.push(...(design.warnings??[]));if(design.missing?.length)warnings.push('Pressure-design inputs missing: '+design.missing.join(', '));}
- return {category,stressMPa:stress,allowableMPa:allow??null,ratio,positionMm:['OPERATING','HYDROTEST'].includes(category)&&finite(actualPressurePeak)?member.pressureCombinedPeak.positionMm:recovered.positionMm,membrane,pressureDesign:design,
+ return {category,stressMPa:stress,allowableMPa:allow??null,allowableSource:source?.meta?.allowablesMPa?.[category]!=null?'MEMBER_CATEGORY_INPUT':c.allowableMPa!=null?'CASE_INPUT':null,basis:['OPERATING','HYDROTEST'].includes(category)?'REFERENCE_NOMINAL_VM':category==='DISPLACEMENT_RANGE'?'REFERENCE_SIGNED_RANGE_LONGITUDINAL':'REFERENCE_NOMINAL_LONGITUDINAL',ratio,positionMm:['OPERATING','HYDROTEST'].includes(category)&&finite(actualPressurePeak)?member.pressureCombinedPeak.positionMm:recovered.positionMm,membrane,pressureDesign:design,
   status:(ratio!=null&&ratio>1)||design?.status==='FAILED'?'FAILED':!availablePressure||ratio==null||warnings.length||(design&&['PARTIAL','MISSING_DATA','UNDEFINED'].includes(design.status))?'PARTIAL':'CALCULATED',warnings,details:recovered};
 }
 export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSettings={}}={}){

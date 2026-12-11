@@ -58,7 +58,8 @@ export function capturedCaseAllowancePatch(n3,id,value){
  if(n3.sourceMode!=='editableRoute'||!n3.projectCaseSpec||n3.rackPhysicalOwner)throw Error('Edit the actual source owner or open an independent captured project.');
  const spec=n3.projectCaseSpec;
  if(spec.cases.filter(c=>c.id===id).length!==1)throw Error('Select one exact captured case.');
- const blank=String(value??'').trim()==='',number=blank?null:Number(value);
+ if(value==null)throw Error('Exact allowance input unavailable; existing case retained.');
+ const blank=String(value).trim()==='',number=blank?null:Number(value);
  if(!blank&&(!Number.isFinite(number)||number<=0))throw Error('Enter an explicit positive nominal allowable or clear the field.');
  const cases=spec.cases.map(c=>{if(c.id!==id)return c;const next={...c};if(blank)delete next.allowableMPa;else next.allowableMPa=number;return next;});
  return {projectCaseSpec:{...spec,cases},projectCaseDraft:undefined,projectMessage:'Case '+id+' nominal allowance '+(blank?'cleared':'updated')+'; physical settings and other cases retained.'};
