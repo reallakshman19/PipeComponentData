@@ -18,6 +18,19 @@ export async function capturePairedEvidence(page,b,dir){
   await capture('input','nodes-and-members',route,{caseId:'BENCH'});
  }catch(e){note('input','route-editor',e);}
  try{
+  const components=page.locator('[data-n3-section="components"]');await open(components);
+  for(const m of b.geometry.segments){
+   await components.locator('[data-n3-setting="selectedComponentId"]').selectOption(m.id);
+   const declared=components.locator('[data-n3-declared-member]');
+   await declared.locator('h4').filter({hasText:'Declared member inputs — '+m.id}).waitFor({state:'visible'});
+   await capture('input','declared-member-'+m.id,declared,{caseId:'BENCH',memberId:m.id});
+  }
+ }catch(e){note('input','declared-member-basis',e);}
+ try{
+  const cases=page.locator('[data-n3-section="cases"]');await open(cases);
+  await capture('input','captured-case-basis',cases.locator('[data-n3-captured-case-basis]'),{caseId:'BENCH'});
+ }catch(e){note('input','captured-case-basis',e);}
+ try{
   const bc=page.locator('[data-n3-section="boundaries"]');await open(bc);
   for(const n of b.geometry.nodes){
    await bc.locator('[data-n3-boundary-node]').selectOption(n.id);
