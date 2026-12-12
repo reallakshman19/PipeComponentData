@@ -1,0 +1,1002 @@
+{
+  "schema": "EB01-reference-audit/v1",
+  "basis": "Independent dense straight-frame assembly versus analytical reference; NOT production engine evidence",
+  "productionEngine": "NOT_RUN",
+  "browser": "NOT_RUN",
+  "cases": [
+    {
+      "id": "SB-01",
+      "total": 14,
+      "matched": 14,
+      "rows": [
+        {
+          "key": "Dry mass",
+          "expected": 32.15098356728687,
+          "actual": 32.15098356728687,
+          "match": true
+        },
+        {
+          "key": "B displacement 0",
+          "expected": 0.004883209861104998,
+          "actual": 0.004883209861104998,
+          "match": true
+        },
+        {
+          "key": "B displacement 1",
+          "expected": 6.864817411064742,
+          "actual": 6.86481741106474,
+          "match": true
+        },
+        {
+          "key": "B displacement 2",
+          "expected": -14.947586298286131,
+          "actual": -14.947586298286124,
+          "match": true
+        },
+        {
+          "key": "B displacement 3",
+          "expected": 0.0017272766389130638,
+          "actual": 0.0017272766389130638,
+          "match": true
+        },
+        {
+          "key": "B displacement 4",
+          "expected": 0.011625900454222547,
+          "actual": 0.011625900454222541,
+          "match": true
+        },
+        {
+          "key": "B displacement 5",
+          "expected": 0.004650360181689019,
+          "actual": 0.004650360181689017,
+          "match": true
+        },
+        {
+          "key": "P nominal equivalent stress",
+          "expected": 139.89651883568737,
+          "actual": 139.89651883568732,
+          "match": true
+        },
+        {
+          "key": "A reaction 0",
+          "expected": -1000,
+          "actual": -1000,
+          "match": true
+        },
+        {
+          "key": "A reaction 1",
+          "expected": -2000,
+          "actual": -2000,
+          "match": true
+        },
+        {
+          "key": "A reaction 2",
+          "expected": 3000,
+          "actual": 2999.999999999998,
+          "match": true
+        },
+        {
+          "key": "A reaction 3",
+          "expected": -400000,
+          "actual": -400000,
+          "match": true
+        },
+        {
+          "key": "A reaction 4",
+          "expected": -6500000,
+          "actual": -6499999.999999997,
+          "match": true
+        },
+        {
+          "key": "A reaction 5",
+          "expected": -3400000,
+          "actual": -3399999.9999999995,
+          "match": true
+        }
+      ],
+      "mutations": [
+        {
+          "id": "CF1 load magnitude",
+          "changed": 13,
+          "passed": true
+        },
+        {
+          "id": "CF2 restraint",
+          "changed": 5,
+          "passed": true
+        },
+        {
+          "id": "CF3 section thickness",
+          "changed": 8,
+          "passed": true
+        },
+        {
+          "id": "CF4 reaction sign",
+          "changed": 1,
+          "passed": true
+        },
+        {
+          "id": "CF5 displacement extraction",
+          "changed": 1,
+          "passed": true
+        },
+        {
+          "id": "GF1 node order",
+          "changed": 0,
+          "passed": true
+        },
+        {
+          "id": "GF2 origin translation",
+          "changed": 0,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "SB-02",
+      "total": 16,
+      "matched": 16,
+      "rows": [
+        {
+          "key": "Dry mass",
+          "expected": 32.15098356728687,
+          "actual": 32.15098356728687,
+          "match": true
+        },
+        {
+          "key": "M displacement 2",
+          "expected": -0.05562263905634258,
+          "actual": -0.0556226390563426,
+          "match": true
+        },
+        {
+          "key": "P1 nominal equivalent stress",
+          "expected": 1.5258402345935893,
+          "actual": 1.52584023459359,
+          "match": true
+        },
+        {
+          "key": "P2 nominal equivalent stress",
+          "expected": 1.5258402345935893,
+          "actual": 1.5258402345935906,
+          "match": true
+        },
+        {
+          "key": "A reaction 0",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "A reaction 1",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "A reaction 2",
+          "expected": 160.75491783643437,
+          "actual": 160.7549178364344,
+          "match": true
+        },
+        {
+          "key": "A reaction 3",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "A reaction 4",
+          "expected": 0,
+          "actual": -5.4569682106375694e-12,
+          "match": true
+        },
+        {
+          "key": "A reaction 5",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "B reaction 0",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "B reaction 1",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "B reaction 2",
+          "expected": 160.75491783643437,
+          "actual": 160.7549178364344,
+          "match": true
+        },
+        {
+          "key": "B reaction 3",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "B reaction 4",
+          "expected": 0,
+          "actual": 5.4569682106375694e-12,
+          "match": true
+        },
+        {
+          "key": "B reaction 5",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        }
+      ],
+      "mutations": [
+        {
+          "id": "CF1 load magnitude",
+          "changed": 5,
+          "passed": true
+        },
+        {
+          "id": "CF2 restraint",
+          "changed": 5,
+          "passed": true
+        },
+        {
+          "id": "CF3 section thickness",
+          "changed": 6,
+          "passed": true
+        },
+        {
+          "id": "CF4 reaction sign",
+          "changed": 1,
+          "passed": true
+        },
+        {
+          "id": "CF5 displacement extraction",
+          "changed": 1,
+          "passed": true
+        },
+        {
+          "id": "GF1 node order",
+          "changed": 0,
+          "passed": true
+        },
+        {
+          "id": "GF2 origin translation",
+          "changed": 0,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "SB-03",
+      "total": 16,
+      "matched": 16,
+      "rows": [
+        {
+          "key": "Dry mass",
+          "expected": 32.15098356728687,
+          "actual": 32.15098356728687,
+          "match": true
+        },
+        {
+          "key": "M displacement 2",
+          "expected": -0.08032631622925987,
+          "actual": -0.08032631622925986,
+          "match": true
+        },
+        {
+          "key": "P1 nominal equivalent stress",
+          "expected": 5.763085472768239,
+          "actual": 5.76308547276824,
+          "match": true
+        },
+        {
+          "key": "P2 nominal equivalent stress",
+          "expected": 5.763085472768239,
+          "actual": 5.763085472768239,
+          "match": true
+        },
+        {
+          "key": "A reaction 0",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "A reaction 1",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "A reaction 2",
+          "expected": 660.7549178364344,
+          "actual": 660.7549178364343,
+          "match": true
+        },
+        {
+          "key": "A reaction 3",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "A reaction 4",
+          "expected": -303584.9726121448,
+          "actual": -303584.97261214483,
+          "match": true
+        },
+        {
+          "key": "A reaction 5",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "B reaction 0",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "B reaction 1",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "B reaction 2",
+          "expected": 660.7549178364344,
+          "actual": 660.7549178364343,
+          "match": true
+        },
+        {
+          "key": "B reaction 3",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "B reaction 4",
+          "expected": 303584.9726121448,
+          "actual": 303584.97261214483,
+          "match": true
+        },
+        {
+          "key": "B reaction 5",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        }
+      ],
+      "mutations": [
+        {
+          "id": "CF1 load magnitude",
+          "changed": 7,
+          "passed": true
+        },
+        {
+          "id": "CF2 restraint",
+          "changed": 7,
+          "passed": true
+        },
+        {
+          "id": "CF3 section thickness",
+          "changed": 8,
+          "passed": true
+        },
+        {
+          "id": "CF4 reaction sign",
+          "changed": 1,
+          "passed": true
+        },
+        {
+          "id": "CF5 displacement extraction",
+          "changed": 1,
+          "passed": true
+        },
+        {
+          "id": "GF1 node order",
+          "changed": 0,
+          "passed": true
+        },
+        {
+          "id": "GF2 origin translation",
+          "changed": 0,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "SB-04",
+      "total": 25,
+      "matched": 25,
+      "rows": [
+        {
+          "key": "Dry mass",
+          "expected": 64.30196713457374,
+          "actual": 64.30196713457374,
+          "match": true
+        },
+        {
+          "key": "M0 displacement 2",
+          "expected": -0.022249055622537043,
+          "actual": -0.022249055622537046,
+          "match": true
+        },
+        {
+          "key": "P0a nominal equivalent stress",
+          "expected": 0.8582851319588943,
+          "actual": 0.8582851319588947,
+          "match": true
+        },
+        {
+          "key": "P0b nominal equivalent stress",
+          "expected": 1.5258402345935893,
+          "actual": 1.52584023459359,
+          "match": true
+        },
+        {
+          "key": "M1 displacement 2",
+          "expected": -0.022249055622537057,
+          "actual": -0.022249055622537022,
+          "match": true
+        },
+        {
+          "key": "P1a nominal equivalent stress",
+          "expected": 1.5258402345935893,
+          "actual": 1.5258402345935895,
+          "match": true
+        },
+        {
+          "key": "P1b nominal equivalent stress",
+          "expected": 0.8582851319588943,
+          "actual": 0.858285131958894,
+          "match": true
+        },
+        {
+          "key": "S0 reaction 0",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "S0 reaction 1",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "S0 reaction 2",
+          "expected": 120.56618837732579,
+          "actual": 120.56618837732584,
+          "match": true
+        },
+        {
+          "key": "S0 reaction 3",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "S0 reaction 4",
+          "expected": 0,
+          "actual": -1.0913936421275139e-11,
+          "match": true
+        },
+        {
+          "key": "S0 reaction 5",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "S1 reaction 0",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "S1 reaction 1",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "S1 reaction 2",
+          "expected": 401.88729459108595,
+          "actual": 401.887294591086,
+          "match": true
+        },
+        {
+          "key": "S1 reaction 3",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "S1 reaction 4",
+          "expected": 0,
+          "actual": 5.4569682106375694e-12,
+          "match": true
+        },
+        {
+          "key": "S1 reaction 5",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "S2 reaction 0",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "S2 reaction 1",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "S2 reaction 2",
+          "expected": 120.56618837732577,
+          "actual": 120.56618837732576,
+          "match": true
+        },
+        {
+          "key": "S2 reaction 3",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "S2 reaction 4",
+          "expected": 0,
+          "actual": 5.4569682106375694e-12,
+          "match": true
+        },
+        {
+          "key": "S2 reaction 5",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        }
+      ],
+      "mutations": [
+        {
+          "id": "CF1 load magnitude",
+          "changed": 9,
+          "passed": true
+        },
+        {
+          "id": "CF2 restraint",
+          "changed": 9,
+          "passed": true
+        },
+        {
+          "id": "CF3 section thickness",
+          "changed": 10,
+          "passed": true
+        },
+        {
+          "id": "CF4 reaction sign",
+          "changed": 1,
+          "passed": true
+        },
+        {
+          "id": "CF5 displacement extraction",
+          "changed": 1,
+          "passed": true
+        },
+        {
+          "id": "GF1 node order",
+          "changed": 0,
+          "passed": true
+        },
+        {
+          "id": "GF2 origin translation",
+          "changed": 0,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "SB-05",
+      "total": 34,
+      "matched": 34,
+      "rows": [
+        {
+          "key": "Dry mass",
+          "expected": 128.76118587260876,
+          "actual": 128.76118587260876,
+          "match": true
+        },
+        {
+          "key": "M0 displacement 2",
+          "expected": -0.0023956379975261545,
+          "actual": -0.0023956379975261614,
+          "match": true
+        },
+        {
+          "key": "P0a nominal equivalent stress",
+          "expected": 0.5516467463685765,
+          "actual": 0.5516467463685765,
+          "match": true
+        },
+        {
+          "key": "P0b nominal equivalent stress",
+          "expected": 2.433538488409087,
+          "actual": 2.433538488409086,
+          "match": true
+        },
+        {
+          "key": "M1 displacement 2",
+          "expected": -0.09628080554401612,
+          "actual": -0.09628080554401602,
+          "match": true
+        },
+        {
+          "key": "P1a nominal equivalent stress",
+          "expected": 1.9305326400025773,
+          "actual": 1.930532640002577,
+          "match": true
+        },
+        {
+          "key": "P1b nominal equivalent stress",
+          "expected": 2.0348964401871834,
+          "actual": 2.034896440187185,
+          "match": true
+        },
+        {
+          "key": "M2 displacement 2",
+          "expected": -0.03068623492910076,
+          "actual": -0.030686234929100793,
+          "match": true
+        },
+        {
+          "key": "P2a nominal equivalent stress",
+          "expected": 3.0057064818742307,
+          "actual": 3.00570648187423,
+          "match": true
+        },
+        {
+          "key": "P2b nominal equivalent stress",
+          "expected": 1.0803897364762531,
+          "actual": 1.0803897364762534,
+          "match": true
+        },
+        {
+          "key": "S0 reaction 0",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "S0 reaction 1",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "S0 reaction 2",
+          "expected": 96.65854803199656,
+          "actual": 96.65854803199656,
+          "match": true
+        },
+        {
+          "key": "S0 reaction 3",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "S0 reaction 4",
+          "expected": 0,
+          "actual": 1.8189894035458565e-12,
+          "match": true
+        },
+        {
+          "key": "S0 reaction 5",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "S1 reaction 0",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "S1 reaction 1",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "S1 reaction 2",
+          "expected": 537.1233957852673,
+          "actual": 537.1233957852671,
+          "match": true
+        },
+        {
+          "key": "S1 reaction 3",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "S1 reaction 4",
+          "expected": 0,
+          "actual": -7.275957614183426e-12,
+          "match": true
+        },
+        {
+          "key": "S1 reaction 5",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "S2 reaction 0",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "S2 reaction 1",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "S2 reaction 2",
+          "expected": 539.410141658826,
+          "actual": 539.410141658826,
+          "match": true
+        },
+        {
+          "key": "S2 reaction 3",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "S2 reaction 4",
+          "expected": 0,
+          "actual": -1.0913936421275139e-11,
+          "match": true
+        },
+        {
+          "key": "S2 reaction 5",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "S3 reaction 0",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "S3 reaction 1",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "S3 reaction 2",
+          "expected": 114.41977324999772,
+          "actual": 114.41977324999775,
+          "match": true
+        },
+        {
+          "key": "S3 reaction 3",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "S3 reaction 4",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "S3 reaction 5",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        }
+      ],
+      "mutations": [
+        {
+          "id": "CF1 load magnitude",
+          "changed": 13,
+          "passed": true
+        },
+        {
+          "id": "CF2 restraint",
+          "changed": 13,
+          "passed": true
+        },
+        {
+          "id": "CF3 section thickness",
+          "changed": 14,
+          "passed": true
+        },
+        {
+          "id": "CF4 reaction sign",
+          "changed": 1,
+          "passed": true
+        },
+        {
+          "id": "CF5 displacement extraction",
+          "changed": 1,
+          "passed": true
+        },
+        {
+          "id": "GF1 node order",
+          "changed": 0,
+          "passed": true
+        },
+        {
+          "id": "GF2 origin translation",
+          "changed": 0,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "SB-06",
+      "total": 16,
+      "matched": 16,
+      "rows": [
+        {
+          "key": "Dry mass",
+          "expected": 104.30196713457374,
+          "actual": 104.30196713457374,
+          "match": true
+        },
+        {
+          "key": "C displacement 2",
+          "expected": -0.7522885580150657,
+          "actual": -0.7522885580150687,
+          "match": true
+        },
+        {
+          "key": "P1 nominal equivalent stress",
+          "expected": 9.119214074122944,
+          "actual": 9.119214074122958,
+          "match": true
+        },
+        {
+          "key": "P2 nominal equivalent stress",
+          "expected": 9.119214074122944,
+          "actual": 9.119214074122958,
+          "match": true
+        },
+        {
+          "key": "A reaction 0",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "A reaction 1",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "A reaction 2",
+          "expected": 81.0065571152461,
+          "actual": 81.00655711524558,
+          "match": true
+        },
+        {
+          "key": "A reaction 3",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "A reaction 4",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "A reaction 5",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "B reaction 0",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "B reaction 1",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "B reaction 2",
+          "expected": 962.0131142304915,
+          "actual": 962.0131142304915,
+          "match": true
+        },
+        {
+          "key": "B reaction 3",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        },
+        {
+          "key": "B reaction 4",
+          "expected": 0,
+          "actual": -2.0372681319713593e-10,
+          "match": true
+        },
+        {
+          "key": "B reaction 5",
+          "expected": 0,
+          "actual": 0,
+          "match": true
+        }
+      ],
+      "mutations": [
+        {
+          "id": "CF1 load magnitude",
+          "changed": 5,
+          "passed": true
+        },
+        {
+          "id": "CF2 restraint",
+          "changed": 5,
+          "passed": true
+        },
+        {
+          "id": "CF3 section thickness",
+          "changed": 5,
+          "passed": true
+        },
+        {
+          "id": "CF4 reaction sign",
+          "changed": 1,
+          "passed": true
+        },
+        {
+          "id": "CF5 displacement extraction",
+          "changed": 1,
+          "passed": true
+        },
+        {
+          "id": "GF1 node order",
+          "changed": 0,
+          "passed": true
+        },
+        {
+          "id": "GF2 origin translation",
+          "changed": 0,
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "matched": 121,
+  "quantities": 121,
+  "falsifiers": 42,
+  "falsifiersPassed": 42
+}

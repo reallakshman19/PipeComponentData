@@ -9,3 +9,5 @@ UI-01 strip INVESTIGATING; EB01 SB-01–06 IN_PROGRESS; actual browser and PDF e
 IMP-001 reduce strip height; DEC-001 shared frame kernel first, reuse existing Reports; RISK-001 force sign / restraint mismatch; RISK-002 no local GitHub DNS; RISK-003 independent reference versus shared-engine agreement. No merge.
 
 Stage 2: desktop strip two-line layout; six independent source cases SB-01–06 added to existing static Reports suite and runnable kernel test. SB06 uses equivalent concentrated nodal valve mass, not rigid valve geometry. Actual execution, PDF and browser evidence pending. No merge.
+
+Stage 3 independent reference execution: 121/121 quantities, 42/42 critical/general mutations. Direct execution of production dependency graph exceeded connector tool-call cap; no actual production pass claimed. Local git DNS unavailable. Browser pending. Evidence and independent matrix checker saved. 
