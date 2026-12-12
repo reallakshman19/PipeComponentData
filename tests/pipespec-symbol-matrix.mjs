@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {writeFile} from 'node:fs/promises';
 import path from 'node:path';
+import {displaySourceText} from '../pipetools/js/engineeringProperty.js';
 import {selectDxfSymbol} from '../pipetools/js/svg/dxfManifestLookup.js';
 import {factForSlot,factList} from '../pipetools/js/svg/svgSlotMatcher.js';
 import {validateSvgSlotBinding} from '../pipetools/js/svg/svgSlotBindingNormalize.js';
@@ -104,7 +105,7 @@ export async function runSymbolMatrix(browser,origin,out){
      const sourceRow=Object.hasOwn(small,'sourceRowNumber')?small.sourceRowNumber:item.row.sourceRowNumber??item.row.sourceRow??item.row.provenance?.sourceRowNumber??item.row.provenance?.sourceRow;
      const shown=Math.round((small.value+Number.EPSILON*Math.sign(small.value))*1000)/1000;
      const witness=(/\.csv$/i.test(source??'')?'CSV row ':'Source row ')+sourceRow;
-     if(sourceRow==null||!source||!r.smallOdEvidence?.text.includes(String(shown)+' mm')||!r.smallOdEvidence?.title.includes(source)||!r.smallOdEvidence?.title.includes(witness))failures.push(key+':small OD source HUD mismatch');
+     if(sourceRow==null||!source||!r.smallOdEvidence?.text.includes(String(shown)+' mm')||!r.smallOdEvidence?.title.includes(displaySourceText(source))||/pipedata/i.test(r.smallOdEvidence?.title??'')||!r.smallOdEvidence?.title.includes(witness))failures.push(key+':small OD source HUD mismatch');
      if(item.code==='FtbwReducerReference'&&r.smallOdEvidence?.tag!=='DB')failures.push(key+':unresolved reducer must keep small OD in DB');
      if(item.code==='FswaReference'&&(r.smallOdEvidence?.tag!=='SVG'||!r.labels.some(l=>l.path==='dimensions.smallEndOdMm'&&l.slot==='Small OD ref.'&&l.text.includes(String(shown)+' mm'))))failures.push(key+':verified swage small OD witness missing');
     }

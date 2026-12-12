@@ -144,9 +144,20 @@ try {
   assert.equal(await lastLeg.locator('[data-simp-seg-field="forceXN"]').isEnabled(), true);
   assert.equal(await lastLeg.locator('[data-simp-seg-field="pointMassKg"]').isEnabled(), true);
   await page.getByText('Execution settings', { exact: true }).click();
-  await at('[data-workspace-policy="workerFallback"]').selectOption('report');
-  await page.waitForFunction(()=>document.querySelector('[data-workspace-policy="workerFallback"]')?.value==='report');
-  await at('[data-workspace-execution]').selectOption('worker');
+  const policy=at('[data-workspace-policy="workerFallback"]');
+  const previousPolicy=await policy.elementHandle();
+  await policy.selectOption('report');
+  // The application replaces the workspace after a settings change. Wait for the committed render,
+  // not the immediate value of the old select, before changing execution on the new control.
+  await page.waitForFunction(el=>!el.isConnected,previousPolicy);
+  await previousPolicy.dispose();
+  assert.equal(await policy.inputValue(),'report');
+  const execution=at('[data-workspace-execution]');
+  const previousExecution=await execution.elementHandle();
+  await execution.selectOption('worker');
+  await page.waitForFunction(el=>!el.isConnected,previousExecution);
+  await previousExecution.dispose();
+  assert.equal(await execution.inputValue(),'worker');
   await text('#simp_out_status', 'CALCULATING');
   unblockWorker();
   await at('[data-workspace-retry]').waitFor();
@@ -187,7 +198,7 @@ try {
   console.log('PASS solver audit Chromium workflows for 2D, Rack, Section, Loop and Simplified 3D');
 } catch (error) {
   const statuses = await page.locator('#module-stage .bundle-status-pill').allTextContents();
-  console.error(JSON.stringify({ statuses, pageErrors: errors }));
+  console.error(JSON.stringify({ statuses, pageErrors: errors,workerRequests,workerFailures,execution:await at('[data-workspace-execution]').inputValue().catch(()=>null),executionStatus:await at('[data-workspace-execution-status]').textContent().catch(()=>null) }));
   throw error;
 } finally {
   unblockWorker();

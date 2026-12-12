@@ -58,6 +58,12 @@ try{
   }
  }
  await page.locator('[data-pipespec-source-svg-host]').waitFor();
+ assert.equal(await page.locator('#inspector-body .detail-provenance').count(),0,'default hidden');
+ await page.locator('[data-module="Settings"]').click();
+ await page.locator('[data-setting-field="showSourceEngineeringStatus"]').selectOption('true');
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('pipetools.ui.settings.v1'))?.showSourceEngineeringStatus===true);
+ await page.locator('[data-module="PipeSpec DB"]').click();
+ await page.locator('#inspector-body .detail-provenance').waitFor();
  // Exercise the actual global search and manual-filter path against the packaged site.
  const search=async(query,count)=>{
   await page.locator('#global-search').fill(query);
