@@ -1,3 +1,4 @@
+import {specEntryAttrs,specBrowserControls,bindSpecBrowser} from './specBrowser.js';
 import { formatFact, primaryWeightFact } from './dimensionDisplay.js';
 import { loadSpecDockOpen, saveSpecDockOpen } from './storage/hudStateStore.js';
 import { copyIconButtonHtml, extractRawNumericValue } from './utils/copyHelper.js';
@@ -45,7 +46,7 @@ export function renderSpecDockHtml(row) {
     ? facts.map((fact) => {
         const formatted = fact.value == null ? 'Unavailable' : formatFact(fact);
         const copyBtn = fact.value == null ? '' : copyIconButtonHtml({ value: formatted, rawValue: fact.rawValue, label: fact.label, compact: true });
-        return `<span class="spec-pill-card" data-fact-path="${esc(fact.path)}" title="${esc(propertyTitle(fact))}"><b>${esc(fact.label)}</b><em>${esc(formatted)}</em>${fact.basis === "PROJECT_DEFAULT" ? "<small>Project default</small>" : ""}${fact.applicability==="ALTERNATIVE"?"<small>Alt.</small>":""}${copyBtn}</span>`;
+        return `<span class="spec-pill-card" data-fact-path="${esc(fact.path)}"${specEntryAttrs({...fact,value:formatted,provenance:propertyTitle(fact)})} title="${esc(propertyTitle(fact))}"><b>${esc(fact.label)}</b><em>${esc(formatted)}</em>${fact.basis === "PROJECT_DEFAULT" ? "<small>Project default</small>" : ""}${fact.applicability==="ALTERNATIVE"?"<small>Alt.</small>":""}${copyBtn}</span>`;
       }).join('')
     : '<span class="spec-pill-empty">No source-backed specs on this selected row.</span>';
 
@@ -56,6 +57,7 @@ export function renderSpecDockHtml(row) {
       ${weightSummary}
       <span class="spec-dock-identity">${identity.map(f => `<span><b>${esc(f.label)}</b> ${esc(f.value)}</span>`).join("")}</span>
     </summary>
+    ${specBrowserControls()}
     <div class="spec-dock-grid">${pillsHtml}</div>
   </details>`;
 }
@@ -64,6 +66,7 @@ function buildSpecDock(row) {
   const wrap = document.createElement('div');
   wrap.innerHTML = renderSpecDockHtml(row);
   const dock = wrap.firstElementChild;
+  bindSpecBrowser(dock);
   dock?.addEventListener('toggle', () => {
     saveSpecDockOpen(dock.open);
   });

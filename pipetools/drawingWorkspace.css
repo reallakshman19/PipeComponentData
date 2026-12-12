@@ -1,0 +1,34 @@
+/* One intrinsic-height drawing workspace. Keep data out of the drawing plane. */
+#source-svg-panel .spec-browser-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:end;padding:6px;background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:8px}
+#source-svg-panel .spec-browser-tools label{display:grid;gap:3px;font-size:11px;min-width:0}
+#source-svg-panel .spec-browser-tools :is(input,select){width:100%;min-width:0;min-height:30px;box-sizing:border-box;font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:5px}
+#source-svg-panel .spec-browser-tools [data-spec-count]{font-size:11px;align-self:center;overflow-wrap:anywhere}
+#source-svg-panel .spec-browser-tools [data-spec-clear]{justify-self:end}
+#source-svg-panel [data-spec-entry][hidden]{display:none!important}
+#source-svg-panel .spec-dock-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));max-height:none;overflow:visible;align-items:stretch}
+#source-svg-panel .spec-pill-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-radius:7px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+#source-svg-panel .spec-pill-card b{min-width:0}
+#source-svg-panel .spec-pill-card em{white-space:normal;text-align:right}
+#source-svg-panel .spec-pill-card small{color:var(--muted)}
+#source-svg-panel .spec-pill-card .copy-spec-btn{justify-self:end}
+#source-svg-panel .spec-dock[open]{overflow:visible}
+#source-svg-panel .spec-dock>.spec-browser-tools{margin:6px 8px}
+#source-svg-panel .hud-spec-row{grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center}
+#source-svg-panel .spec-focus-btn{grid-column:1/-1;justify-self:start;min-height:26px;font-size:11px}
+#source-svg-panel .mobile-dimension-reader[open]{max-height:none;overflow:visible}
+#source-svg-panel .source-svg-stage .dimension-diagnostics-summary{white-space:normal;overflow-wrap:anywhere}
+@media(min-width:769px){
+ .app-shell[data-active-module="PipeSpec DB"] .workspace:has(#source-svg-panel :is(.source-data-overlay,.spec-dock,.mobile-dimension-reader)[open]){overflow-y:auto;grid-template-rows:auto auto auto;align-content:start}
+ #pipespec-workspace:has(#source-svg-panel :is(.source-data-overlay,.spec-dock,.mobile-dimension-reader)[open]){height:auto;overflow:visible;align-items:start}
+ #source-svg-panel:has(:is(.source-data-overlay,.spec-dock,.mobile-dimension-reader)[open]){height:auto;grid-template-rows:auto auto;overflow:visible}
+ #source-svg-panel:has(:is(.source-data-overlay,.spec-dock,.mobile-dimension-reader)[open]) :is(.source-svg-body,.source-svg-stage){height:auto;grid-template-rows:auto;overflow:visible}
+ #source-svg-panel:has(:is(.source-data-overlay,.spec-dock,.mobile-dimension-reader)[open]) .source-svg-canvas{height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(300px,45dvh,540px) auto;overflow:visible}
+ #source-svg-panel:has(:is(.source-data-overlay,.spec-dock,.mobile-dimension-reader)[open]) .source-svg-canvas>[data-pipespec-source-svg-host]{grid-area:1/1}
+ #source-svg-panel:has(:is(.source-data-overlay,.spec-dock,.mobile-dimension-reader)[open]) .source-svg-canvas>.source-data-overlay{grid-area:2/1;justify-self:stretch;width:100%;max-width:100%;max-height:none;overflow:visible}
+ #pipespec-workspace:has(#source-svg-panel :is(.source-data-overlay,.spec-dock,.mobile-dimension-reader)[open])>.table-panel,#pipespec-workspace:has(#source-svg-panel :is(.source-data-overlay,.spec-dock,.mobile-dimension-reader)[open])>.inspector{height:min(70dvh,720px)}
+}
+@media(max-width:768px){
+ #source-svg-panel .spec-browser-tools :is(input,select,button){min-height:44px;font-size:16px}
+ #source-svg-panel .spec-focus-btn{min-height:44px}
+ #source-svg-panel .spec-pill-card{padding:7px;font-size:13px}
+}

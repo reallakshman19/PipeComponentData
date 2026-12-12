@@ -56,6 +56,14 @@ export async function runOwnerUiReview(browser,origin,out){
       assert.ok(layout.below,'specs below drawing');assert.equal(layout.scrolls,false,'no nested specs scroll');assert.equal(layout.clipped,false,'all specs visible');
       assert.ok(await drawing.isVisible());
       assert.equal(await hud.locator('[title]').evaluateAll(nodes=>nodes.some(n=>/pipedata/i.test(n.title))),false);
+      const query=hud.locator('[data-spec-query]'),filter=hud.locator('[data-spec-filter]');
+      const all=await hud.locator('[data-spec-entry]').count();assert.ok(all>0);
+      await query.fill('not-a-source-field-zzq');assert.equal(await hud.locator('[data-spec-entry]:visible').count(),0);
+      await query.fill('');await filter.selectOption('mapped');
+      assert.equal(await hud.locator('[data-spec-entry]:visible').count(),await hud.locator('[data-spec-entry][data-spec-kind="SVG"][data-spec-available="true"],[data-spec-entry][data-spec-kind="Callout"][data-spec-available="true"]').count());
+      await filter.selectOption('all');assert.equal(await hud.locator('[data-spec-entry]:visible').count(),all);
+      const dock=page.locator('[data-spec-dock]');if(!await dock.evaluate(n=>n.open))await dock.locator(':scope > summary').click();
+      assert.equal(await dock.locator('.spec-dock-grid').evaluate(n=>['auto','scroll'].includes(getComputedStyle(n).overflowY)),false);
       await page.screenshot({path:path.join(out,'PR41-specs-'+width+'.png'),fullPage:true});
       await hud.locator(':scope > summary').click();
      }
@@ -78,7 +86,7 @@ export async function runOwnerUiReview(browser,origin,out){
      await readerMode.selectOption('open');assert.equal(await page.locator('[data-mobile-dimension-reader]').evaluate(n=>n.open),true);
      assert.equal(await page.evaluate(()=>localStorage.getItem('pipetools.dimensionReader.v1')),'open');
      await readerMode.selectOption('auto');assert.equal(await page.evaluate(()=>localStorage.getItem('pipetools.dimensionReader.v1')),'auto');
-     await page.locator('[data-drawing-more] summary').click();
+     await readerMode.press('Escape');assert.equal(await page.locator('[data-drawing-more]').evaluate(n=>n.open),false);
      if(family==='FLANGE'||family==='OLET'){
       const refs=page.locator('#catalog-source-reference-bottom [data-catalog-source-references][data-reference-family="'+family+'"]');assert.ok(await refs.count());
       assert.ok(await refs.evaluate(n=>!!(document.querySelector('#pipespec-workspace').compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING)));

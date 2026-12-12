@@ -1,3 +1,5 @@
+import {bindDrawingMenu} from './drawingMenu.js';
+import {sourceDrawingLabels} from './svg/readableDrawingLabels.js';
 import {downloadOffsetsJson,downloadSelectedSvg} from './svg/sourceSvgExport.js';
 import { openSvgLightbox } from './svg/svgPreviewLightbox.js';
 import { refreshNativeDimensionLayout, preferredDimensionTarget } from './svg/nativeDimensionLayout.js';
@@ -19,7 +21,9 @@ const DEFAULT_PAN_Y = '0px';
 export function bindPipeSpecDetailActions(row) {
   const inspector = document.getElementById('inspector-body');
   const source = document.getElementById('source-svg-panel');
+  bindDrawingMenu(source);
   if (!row || (!inspector && !source)) return;
+  if(source)source.onclick=event=>{const btn=event.target.closest('[data-focus-fact]');if(!btn)return;const path=btn.dataset.focusFact;const labels=sourceDrawingLabels(sourceSvg());const index=labels.findIndex(n=>n.getAttribute('data-pipetools-fact-path')===path||n.closest('[data-reference-fact-path]')?.getAttribute('data-reference-fact-path')===path||n.closest('[data-source-sheet-fact]')?.getAttribute('data-source-sheet-fact')===path||n.getAttribute('data-section-fact')===path);if(index<0)return setStatus(source,'No visible drawing label for this source field');focusDimension(source,index);source.querySelector('[data-pipespec-source-svg-host]')?.scrollIntoView({block:'nearest'});};
   const payload = JSON.stringify(row, null, 2);
   initSourceViewport();
   bindSourcePan();
@@ -45,7 +49,7 @@ async function runDetailAction(action, context) {
   if (action === 'copy-json') return copyJson(context);
   if (action === 'open-svg-preview') return openSvgPreview(context);
   if (action === 'download-svg') {const svg=sourceSvg();return setStatus(context.host,svg&&downloadSelectedSvg(svg)?'Selected drawing exported':'Drawing not available');}
-  if (action === 'open-drawing-specs') {const dock=document.querySelector('[data-spec-dock],.source-data-overlay');if(dock){const details=dock.matches('details')?dock:dock.querySelector('details');if(details)details.open=true;dock.scrollIntoView({block:'nearest'});}else document.querySelector('#inspector-panel')?.scrollIntoView({block:'start'});return;}
+  if (action === 'open-drawing-specs') {const dock=document.querySelector('[data-spec-dock]')??document.querySelector('.source-data-overlay');if(dock){const details=dock.matches('details')?dock:dock.querySelector('details');if(details)details.open=true;dock.scrollIntoView({block:'nearest'});}else document.querySelector('#inspector-panel')?.scrollIntoView({block:'start'});return;}
 }
 
 function selectTab({ button, host }, tab) {
