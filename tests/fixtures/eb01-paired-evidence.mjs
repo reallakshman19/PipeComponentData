@@ -46,18 +46,32 @@ export async function capturePairedEvidence(page,b,dir){
  }catch(e){note('input','boundaries',e);}
  try{
   await open(panel);
-  for(const [stage,key] of [['calculation','calc-section'],['calculation','calc-actions'],['calculation','calc-equilibrium'],['result','frame-reactions'],['result','frame-motion'],['result','frame-stress']]){
+  for(const [stage,key] of [['calculation','calc-section'],['calculation','calc-actions'],['calculation','calc-equilibrium'],['calculation','calc-energy'],['result','frame-reactions'],['result','frame-motion'],['result','frame-stress']]){
    try{await panel.locator('[data-record-table]').selectOption(key);await panel.locator('[data-record-case]').selectOption('BENCH');await capture(stage,key,panel.locator('[data-record-rows]'),{caseId:'BENCH',table:key});}catch(e){note(stage,key,e);}
   }
  }catch(e){note('calculation','engineering-record',e);}
  try{
   const stations=page.locator('[data-n3-section="station-results"]');await open(stations);
   await stations.locator('[data-station-case]').selectOption('BENCH');
+  await stations.locator('[data-station-resolution]').selectOption('16');
   const members=await stations.locator('[data-station-member] option').evaluateAll(a=>a.map(x=>x.value));
   const quantities=b.id==='SB-01'?['axialN','torsionNmm','shearYN','shearZN','bendingYNmm','bendingZNmm']:['shearZN','bendingYNmm'];
   for(const member of members){await stations.locator('[data-station-member]').selectOption(member);
    for(const quantity of quantities){await stations.locator('[data-station-quantity]').selectOption(quantity);
-    await capture('result',member+'-'+quantity,stations.locator('[data-station-chart] figure'),{caseId:'BENCH',memberId:member,quantity,axes:'local'});
+    const figure=stations.locator('[data-station-chart] figure');
+    const plot=await figure.evaluate(n=>({basis:n.dataset.plotBasis,lengthMm:Number(n.dataset.plotLengthMm),limit:Number(n.dataset.plotLimit),runs:[...n.querySelectorAll('polyline')].map(p=>Array.from(p.points,v=>({stationMm:(v.x-12)/316*Number(n.dataset.plotLengthMm),value:(85-v.y)/65*Number(n.dataset.plotLimit)})))}));
+    // Independent closed-form comparison for the four UDL cases (sagging = negative local My).
+    let audit=null;
+    if(/^SB-0[2-5]$/.test(b.id)&&quantity==='bendingYNmm'){
+     const h=b.hand,segment=b.geometry.segments.find(m=>m.id===member),x0=b.geometry.nodes.find(n=>n.id===segment.startNodeId).x;
+     const moment=x=>{
+      if(h.spans){let start=0;for(const span of h.spans){if(x<=start+span.L+1e-4){const t=x-start;return -(span.m0+span.rLeft*t-span.q*t*t/2);}start+=span.L;}return NaN;}
+      const R=(h.q*h.L+(h.P??0))/2;return (h.H??0)-R*x+h.q*x*x/2+(h.P??0)*Math.max(0,x-h.L/2);
+     };
+     const rows=plot.runs.flat().map(p=>{const expected=moment(x0+p.stationMm);return {...p,expected,match:Number.isFinite(expected)&&Math.abs(p.value-expected)<=Math.max(.05,Math.abs(expected)*1e-6)};});
+     audit={rows,passed:plot.basis==='EVALUATED_RECOVERY_POLYNOMIAL'&&rows.length>=17&&rows.every(r=>r.match)};
+    }
+    await capture('result',member+'-'+quantity,figure,{caseId:'BENCH',memberId:member,quantity,axes:'local',plot,audit});
    }
   }
   const motion=stations.locator('details').filter({has:page.locator('[data-station-motion]')});if(await motion.count()){await open(motion);await capture('result','node-motion',motion.locator('[data-station-motion]'),{caseId:'BENCH',axes:'global'});}
