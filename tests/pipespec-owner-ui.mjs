@@ -113,6 +113,18 @@ export async function runOwnerUiReview(browser,origin,out){
      await page.locator('#theme-toggle-btn').click();
     }catch(e){failures.push({width,family,error:String(e)});await page.screenshot({path:path.join(out,'R05E-failure-'+width+'-'+family+'.png'),fullPage:false}).catch(()=>{});}
    }
+   // Real retained comparison and export across the current catalog.
+   await page.locator('[data-catalog-pin]').click();
+   if(width<=768)await page.locator('[data-mobile-pane-btn="list"]').click();
+   const second=page.locator('#table-frame tr[data-row-id]').nth(1);
+   if(await second.count()){await second.click();await page.locator('[data-catalog-pin]').click();}
+   await page.locator('[data-catalog-open]').click();
+   const compare=page.locator('[data-catalog-comparison]');
+   assert.ok(await compare.isVisible());assert.ok(await compare.locator('tbody tr').count()>0);
+   await compare.locator('[data-comparison-group]').selectOption('Weights');
+   await compare.locator('[data-comparison-group]').selectOption('all');
+   await page.screenshot({path:path.join(out,'PR41-compare-'+width+'.png')});
+   await compare.locator('[data-comparison-close]').click();
    await page.locator('[data-module="Pipe Span"]').click();
    await page.locator('.span-title').waitFor();
    assert.equal(await page.locator('.span-title').textContent(),'Pipe Support Span');

@@ -49,3 +49,22 @@
 @media(max-width:768px){#source-svg-panel .drawing-diagnostics>summary{min-height:44px;align-content:center}}
 #source-svg-panel [data-spec-entry][data-selected-spec="true"]{outline:2px solid var(--blue);outline-offset:-2px}
 #source-svg-panel [data-pipetools-fact-path][data-selected-spec="true"]{paint-order:stroke;stroke:#0284c7!important;stroke-width:0.06em!important}
+
+/* Catalog comparison is a separate modal, preserving selected drawing and filters. */
+.catalog-actions{display:flex;flex-wrap:wrap;gap:4px;padding:5px;border-bottom:1px solid var(--line);min-width:0}
+#inspector-panel:has(.catalog-actions){grid-template-rows:auto auto minmax(0,1fr)}
+.catalog-actions button,.catalog-comparison button,.catalog-comparison input,.catalog-comparison select{font:inherit;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px;min-width:0}
+.catalog-actions button{font-size:11px;flex:1 1 auto}
+.catalog-actions [role=status]{flex-basis:100%;font-size:11px;overflow-wrap:anywhere}
+.catalog-actions [role=status]:empty{display:none}
+.catalog-comparison{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;width:min(1040px,94vw);max-width:94vw;max-height:90dvh;padding:12px;box-sizing:border-box;overflow:auto}
+.catalog-comparison::backdrop{background:#0009}
+.catalog-comparison header,.comparison-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.catalog-comparison header h2{flex:1;margin:0}
+.comparison-controls label{display:grid;gap:3px;flex:1 1 140px}
+.catalog-comparison table{width:100%;table-layout:fixed;border-collapse:collapse}
+.catalog-comparison :is(th,td){border:1px solid var(--line);padding:7px;text-align:start;vertical-align:top;overflow-wrap:anywhere}
+.catalog-comparison th small,.catalog-comparison td small{display:block;color:var(--muted);font-weight:400}
+.catalog-comparison thead th{background:var(--panel-2)}
+.catalog-comparison thead button{display:block;margin-top:6px}
+@media(max-width:768px){.catalog-actions button,.catalog-comparison :is(button,input,select){min-height:44px}.catalog-comparison{width:96vw;max-width:96vw;padding:8px}.catalog-comparison :is(th,td){padding:4px;font-size:11px}.catalog-comparison table{min-width:0}}

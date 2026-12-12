@@ -101,6 +101,7 @@
               <h2 id="inspector-title">Selected Item Details</h2>
             </div>
           </div>
+          <div class="catalog-actions" data-catalog-actions></div>
           <div id="inspector-body" class="inspector-body"></div>
         </aside>
       </section>
@@ -109,6 +110,7 @@
     </main>
   </div>
 
+  <dialog class="catalog-comparison" data-catalog-comparison aria-labelledby="comparison-title"><header><h2 id="comparison-title">Component comparison</h2><button type="button" data-comparison-close aria-label="Close comparison">Close</button></header><div class="comparison-controls"><label>Property group<select data-comparison-group></select></label><label>Find property<input type="search" data-comparison-query></label><button type="button" data-catalog-export="compared">Export compared</button><button type="button" data-comparison-clear>Clear</button><span data-comparison-count></span><span data-comparison-message role="status"></span></div><div data-comparison-body></div></dialog>
   <script type="module" src="./js/app.js?v=unified-workbench-v1"></script>
   <script type="module" src="./js/uiScopePatch.js?v=unified-workbench-v1"></script>
   <script type="module" src="./js/valveCalloutPolicy.js?v=valve-f2f-only-original-svg-v1"></script>

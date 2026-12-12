@@ -58,7 +58,7 @@ export function buildDimensionCalloutDiagnosticModel(row = {}, symbol = {}, call
     if (seen.has(fact.path)) continue;
     const label = labelCounts.get(fact.label)>1 ? fact.label+' ('+fact.path.split('.').at(-1)+')' : fact.label;
     const tag = nativePaths.has(fact.path) ? 'SVG' : renderedPaths.has(fact.path) ? 'Callout' : 'DB';
-    unified.push({ label, value: formatFact(fact), path: fact.path || 'row', source: tag === 'SVG' ? 'native SVG' : tag === 'Callout' ? 'callout overlay' : 'DB spec', rawValue:fact.rawValue, applicability:fact.applicability, provenanceTitle:propertyTitle(fact), sourceColumn:fact.sourceColumn, sourceRowNumber:fact.sourceRowNumber, sourceCell:fact.sourceCell, sourceIssue:fact.sourceIssue, tag });
+    unified.push({ label, value: formatFact(fact), path: fact.path || 'row', source: tag === 'SVG' ? 'native SVG' : tag === 'Callout' ? 'callout overlay' : 'DB spec', rawValue:fact.rawValue, category:fact.category, applicability:fact.applicability, provenanceTitle:propertyTitle(fact), sourceColumn:fact.sourceColumn, sourceRowNumber:fact.sourceRowNumber, sourceCell:fact.sourceCell, sourceIssue:fact.sourceIssue, tag });
     seen.add(fact.path);
   }
   for (const slot of native.populatedSlots) {

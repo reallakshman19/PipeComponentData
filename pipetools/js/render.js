@@ -1,3 +1,4 @@
+import {bindCatalogComparison} from './catalogComparisonView.js';
 import {sourceReferenceMarkup,bindSourceReferenceView} from './sourceReferenceView.js';
 import {visibleModule} from './settings/analysisVisibility.js';
 import {engineeringViewScope,preserveEngineeringPanels} from './engineeringPanelState.js';
@@ -119,6 +120,7 @@ export function renderSelectionPanels(state, actions) {
   const row=isMobileViewport()&&document.querySelector('.app-shell')?.dataset.mobileExplicitSelection!=='true'?null:state.selectedRow;
   renderSourceSvgPanel(row);
   bindPipeSpecDetailActions(row);
+  bindCatalogComparison(state);
 }
 
 function componentTypeStrip(state, family) {
