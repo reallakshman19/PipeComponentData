@@ -1,6 +1,8 @@
+import {visibleDrawingLines,lineClearance,lineInsideRect} from './dimensionLineClearance.js';
 // Adapt the existing source text only. Source coordinates, paths and CAD geometry are immutable.
 // Measurements are made with the view transform suspended, so manual pan/zoom remains independent.
 const sourceSelector='text[data-pipetools-source-backed="true"]';
+const staticSelector='text[data-pipetools-native-static-label="true"]';
 const originalStyles=new WeakMap();
 const panelBindings=new WeakSet();
 const storageKey='pipetools.nativeDimensionSize.v1';
@@ -29,11 +31,11 @@ export function glyphScreenHeight(node){
  return Math.min(rect(node).width,rect(node).height);
 }
 // Search on oriented glyph height, not the rotated axis-aligned bounding rectangle.
-export function fitOrientedFont(font,target,before,obstacles,bounds,measure){
+export function fitOrientedFont(font,target,before,obstacles,bounds,measure,accept=()=>true){
  let low=0,high=Math.max(font,target*font/Math.max(before.height,.001))*4,best=null,error=Infinity;
  for(let i=0;i<14;i++){
   const candidate=(low+high)/2,m=measure(candidate);
-  if(!safeTypographyChange(before.rect,m.rect,obstacles,bounds)){high=candidate;continue;}
+  if(!safeTypographyChange(before.rect,m.rect,obstacles,bounds)||!accept(m.rect)){high=candidate;continue;}
   const delta=Math.abs(m.height-target);
   if(delta<error){best=candidate;error=delta;}
   if(m.height<target)low=candidate;else high=candidate;
@@ -120,10 +122,11 @@ export function refreshNativeDimensionLayout(host){
  if(!svg?.isConnected)return null;
  const panel=host.closest('#source-svg-panel'),choice=mode(panel);
  const labels=[...svg.querySelectorAll(sourceSelector)].filter(n=>getComputedStyle(n).display!=='none');
+ const staticLabels=[...svg.querySelectorAll(staticSelector)].filter(n=>!labels.includes(n)&&getComputedStyle(n).display!=='none');
  const labelHeight=glyphScreenHeight;
  const fontFamily=typographyPreference(panel,'family',['source','ui','Arial','Verdana','Tahoma','monospace']);
  const fontWeight=typographyPreference(panel,'weight',['source','400','500','600','700']);
- labels.forEach(restore);
+ [...labels,...staticLabels].forEach(restore);
  const saved=['transform','transition'].map(k=>[k,viewport.style.getPropertyValue(k),viewport.style.getPropertyPriority(k)]);
  viewport.style.setProperty('transition','none','important');
  viewport.style.setProperty('transform','none','important');
@@ -143,6 +146,9 @@ export function refreshNativeDimensionLayout(host){
   const staticHeights=staticNodes.map(glyphScreenHeight).filter(h=>h>0);
   summary.staticCount=staticNodes.length;summary.staticMin=staticHeights.length?Math.min(...staticHeights):null;
   const current=new Map(original.map(x=>[x.n,x.r]));
+  const lines=visibleDrawingLines(svg);
+  const initialLineInk=original.reduce((sum,{r})=>sum+lines.reduce((n,l)=>n+lineInsideRect(l,r),0),0);
+  const guard=(before,after)=>lineClearance(before,after,lines);
   if(choice==='uniform'&&summary.targetPx){
    // Size in actual rendered CSS pixels, not source DXF coordinate units.
    // Preserve original CAD anchors and any label that cannot be safely adjusted.
@@ -151,10 +157,10 @@ export function refreshNativeDimensionLayout(host){
     const others=[...current].filter(([key])=>key!==n).map(([,value])=>value).concat(statics);
     if(fontFamily&&fontFamily!=='source')n.style.setProperty('font-family',fontFamily==='ui'?getComputedStyle(panel.querySelector('[data-native-dimension-size]')).fontFamily:fontFamily,'important');
     if(fontWeight&&fontWeight!=='source')n.style.setProperty('font-weight',fontWeight,'important');
-    const best=fitOrientedFont(font,summary.targetPx,{rect:r,height},others,bounds,value=>{size(n,value);return {rect:rect(n),height:labelHeight(n)};});
+    const best=fitOrientedFont(font,summary.targetPx,{rect:r,height},others,bounds,value=>{size(n,value);return {rect:rect(n),height:labelHeight(n)};},after=>guard(r,after));
     if(best!=null){
      size(n,best);
-     if(Math.abs(labelHeight(n)-summary.targetPx)<=Math.abs(height-summary.targetPx)+.25&&safeTypographyChange(r,rect(n),others,bounds)){
+     if(Math.abs(labelHeight(n)-summary.targetPx)<=Math.abs(height-summary.targetPx)+.25&&(height>=summary.targetPx||labelHeight(n)>=height-.01)&&safeTypographyChange(r,rect(n),others,bounds)&&guard(r,rect(n))){
       current.set(n,rect(n));summary.normalized++;if(labelHeight(n)>height+.25)summary.improved++;
      }else restore(n);
     }else restore(n);
@@ -164,14 +170,31 @@ export function refreshNativeDimensionLayout(host){
    if(choice==='uniform')continue;
    if(!summary.targetPx||!(height>0&&font>0)||height>=target)continue;
    const others=[...current].filter(([key])=>key!==n).map(([,value])=>value).concat(statics);
-   const fitted=fitOrientedFont(font,target,{rect:r,height},others,bounds,value=>{size(n,value);return {rect:rect(n),height:labelHeight(n)};});
+   const fitted=fitOrientedFont(font,target,{rect:r,height},others,bounds,value=>{size(n,value);return {rect:rect(n),height:labelHeight(n)};},after=>guard(r,after));
    if(fitted!=null&&fitted>font){
     size(n,fitted);
-    if(labelHeight(n)>height&&safeTypographyChange(r,rect(n),others,bounds)){current.set(n,rect(n));summary.improved++;}
+    if(labelHeight(n)>height&&safeTypographyChange(r,rect(n),others,bounds)&&guard(r,rect(n))){current.set(n,rect(n));summary.improved++;}
     else restore(n);
    }
    else restore(n);
   }
+  // Preserve static source text identity and geometry. Fit tagged CAD labels only,
+  // after engineering values receive space priority; untagged titles remain untouched.
+  const staticCurrent=new Map(staticNodes.map(n=>[n,rect(n)]));
+  if(summary.targetPx&&choice==='uniform')for(const n of staticLabels){
+   const r=rect(n),height=labelHeight(n),font=parseFloat(getComputedStyle(n).fontSize);
+   if(!(height>0&&font>0))continue;
+   const others=[...current.values(),...[...staticCurrent].filter(([key])=>key!==n).map(([,value])=>value)];
+   if(fontFamily&&fontFamily!=='source')n.style.setProperty('font-family',fontFamily==='ui'?getComputedStyle(panel.querySelector('[data-native-dimension-size]')).fontFamily:fontFamily,'important');
+   if(fontWeight&&fontWeight!=='source')n.style.setProperty('font-weight',fontWeight,'important');
+   const best=fitOrientedFont(font,target,{rect:r,height},others,bounds,value=>{size(n,value);return {rect:rect(n),height:labelHeight(n)};},after=>guard(r,after));
+   if(best!=null){size(n,best);if(Math.abs(labelHeight(n)-target)<=Math.abs(height-target)+.25&&(height>=target||labelHeight(n)>=height-.01)&&safeTypographyChange(r,rect(n),others,bounds)&&guard(r,rect(n))){staticCurrent.set(n,rect(n));continue;}}
+   restore(n);
+  }
+  const staticFinal=staticNodes.map(labelHeight).filter(h=>h>0);
+  summary.staticAfterMin=staticFinal.length?Math.min(...staticFinal):null;
+  summary.lineSegments=lines.length;summary.beforeLineInk=initialLineInk;
+  summary.afterLineInk=labels.map(rect).reduce((sum,r)=>sum+lines.reduce((q,l)=>q+lineInsideRect(l,r),0),0);
   const final=labels.map(labelHeight).filter(x=>x>0);
   summary.afterMin=final.length?Math.min(...final):null;
   summary.afterMax=final.length?Math.max(...final):null;
@@ -196,7 +219,7 @@ function publishDimensionReader(host,labels,summary,heightOf){
  reader.replaceChildren();
  const doc=reader.ownerDocument;
  const title=doc.createElement('summary');
- title.textContent='Drawing dimensions ('+labels.length+')';
+ title.textContent='Drawing dimensions ('+labels.length+')'+(summary.limited?' · '+summary.limited+' space-limited':'');
  reader.append(title);
  for(const [index,n] of labels.entries()){
   const value=n.textContent.trim();if(!value)continue;

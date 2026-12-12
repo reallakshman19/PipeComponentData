@@ -132,6 +132,7 @@ export async function runSymbolMatrix(browser,origin,out){
   await writeFile(path.join(out,'native-symbol-matrix.json'),JSON.stringify({rows,unmapped,unrepresented,selected:selected.length,measurements,failures},null,2));
   await context.close();
  }
+ console.log('R04B_LINE_CLEARANCE',JSON.stringify({measured:measurements.filter(m=>m.typography?.lineSegments>0).length,increases:measurements.filter(m=>m.typography?.afterLineInk>m.typography?.beforeLineInk+.5).length,staticMeasured:measurements.filter(m=>m.typography?.staticCount>0).length}));
  console.log('R02_UNIFORM',JSON.stringify([320,375,390,430].map(w=>{const cases=measurements.filter(m=>m.key.startsWith(w+':'));return {width:w,cases:cases.length,limited:cases.filter(m=>m.typography?.limited).length,minGlyph:Math.min(...cases.flatMap(m=>m.labels.map(l=>l.glyphPx))),geometryPreserved:cases.filter(m=>m.unchangedGeometry).length};})));
  const collisions=measurements.filter(m=>m.collisions.length);
  const seed=measurements.find(m=>m.labels.length>=2&&m.bodyLines>0);

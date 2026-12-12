@@ -80,7 +80,7 @@ function bindSourcePan() {
   ensureSourceCoordinateReadout(canvas);
   let drag = null;
   canvas.addEventListener('pointerdown', (event) => {
-    if (!sourceTarget() || event.button !== 0) return;
+    if (!sourceTarget() || event.button !== 0 || drag || canvas.dataset.pinchActive==='true') return;
     if (event.target.closest?.('.source-data-overlay,.source-svg-meta,.source-coordinate-readout,.svg-loading,.svg-unavailable')) return;
     const view = readViewport();
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, panX: toPx(view.panX, 'x'), panY: toPx(view.panY, 'y') };
@@ -89,14 +89,15 @@ function bindSourcePan() {
     event.preventDefault();
   });
   canvas.addEventListener('pointermove', (event) => {
-    if (!drag || event.pointerId !== drag.id || canvas.dataset.pinchActive === 'true') { updateSourceCoordinateReadout(event); return; }
+    if(canvas.dataset.pinchActive==='true'){drag=null;delete canvas.dataset.panActive;return;}
+    if (!drag || event.pointerId !== drag.id) { updateSourceCoordinateReadout(event); return; }
     const view = readViewport();
     setViewport({ scale: view.scale, panX: `${drag.panX + event.clientX - drag.x}px`, panY: `${drag.panY + event.clientY - drag.y}px` });
     updateSourceCoordinateReadout(event);
   });
   const end = (event) => {
     if (!drag || event.pointerId !== drag.id) return;
-    canvas.releasePointerCapture?.(event.pointerId);
+    if(canvas.hasPointerCapture?.(event.pointerId))canvas.releasePointerCapture?.(event.pointerId);
     delete canvas.dataset.panActive;
     drag = null;
     persistActiveSvgView();

@@ -11,6 +11,7 @@ import {tableFields,tablePropertyFact} from '../pipetools/js/pipespecTableView.j
 import {selectDxfSymbol} from '../pipetools/js/svg/dxfManifestLookup.js';
 import {splitCsvLine} from '../src/sourceParsers/csvCells.js';
 import {catalogSchedule,catalogRating} from '../pipetools/js/catalogIdentity.js';
+import {describeBranchColumns} from '../pipetools/js/branchReferenceColumns.js';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const read=p=>readFileSync(resolve(root,p),'utf8');
 const json=p=>JSON.parse(read(p));
@@ -78,6 +79,8 @@ for(const e of inventory.entries.filter(e=>e.runtimeRows>0)){
 }
 const sourceReferences=[...json('pipetools/data/source-reference-flom.json').tables,...json('pipetools/data/source-reference-branch.json').tables];
 const refsByPath=new Map(sourceReferences.map(t=>[t.source.toLowerCase(),t]));
+const candidateHashes=new Map();
+for(const e of inventory.entries.filter(e=>e.disposition==='UNREFERENCED_COMPONENT')){const key=digest(e.path);if(!candidateHashes.has(key))candidateHashes.set(key,[]);candidateHashes.get(key).push(e.path);}
 const candidates=inventory.entries.filter(e=>e.disposition==='UNREFERENCED_COMPONENT').map(e=>{
  const layout=layoutByPath.get(e.path.toLowerCase()),reference=refsByPath.get(e.path.toLowerCase());
  const duplicateOf=hashes.get(digest(e.path))??[];
@@ -86,7 +89,7 @@ const candidates=inventory.entries.filter(e=>e.disposition==='UNREFERENCED_COMPO
  return {path:e.path,family:e.sourceFamily,subfamily:e.sourceSubfamily,
   classification:reference?'PUBLISHED_SOURCE_REFERENCE':duplicateOf.length?'EXACT_CONTENT_DUPLICATE':layout?.status??'SOURCE_IDENTITY_REVIEW',
   referenceRows:reference?.rows.length??0,
-  duplicateOf,priorClassification:layout?.status??null,reason:layout?.reason??null,headers,nonBlankLines:lines.length};
+  duplicateOf,exactCandidatePeers:(candidateHashes.get(digest(e.path))??[]).filter(p=>p!==e.path),priorClassification:layout?.status??null,reason:layout?.reason??null,headers,nonBlankLines:lines.length,...(reference?.witnesses?{columnEvidence:describeBranchColumns(reference),sampleWitnessRows:reference.witnesses}: {})};
 });
 const summary={indexedRows:index.families.reduce((n,f)=>n+f.rowCount,0),legacyGroups:legacyGroups.size,groups:groups.length,samples:groups.reduce((n,g)=>n+g.actual,0),unfilled:groups.reduce((n,g)=>n+3-g.actual,0),missingRoutes:groups.flatMap(g=>g.samples).filter(s=>!s.drawing).length,sourceCandidates:candidates.length,publishedReferenceFiles:sourceReferences.length,publishedReferenceRows:sourceReferences.reduce((n,t)=>n+t.rows.length,0),exactDuplicates:candidates.filter(c=>c.duplicateOf.length).length,candidateClassifications:candidates.reduce((o,c)=>(o[c.classification]=(o[c.classification]??0)+1,o),{}),unexposedFacts:groups.flatMap(g=>g.samples).reduce((n,s)=>n+s.storedNotInTable.length,0),exactColumnWitnesses:groups.flatMap(g=>g.samples).flatMap(s=>s.sourceWitnesses).filter(w=>w.exactColumnMatch!==null).length,exactColumnMismatches:groups.flatMap(g=>g.samples).flatMap(s=>s.sourceWitnesses).filter(w=>w.exactColumnMatch===false).length};
 const observations=groups.flatMap(g=>g.samples);
@@ -95,6 +98,9 @@ summary.referenceDrawingSamples=observations.filter(s=>s.drawing?.referenceOnly&
 summary.sourceSheetSamples=observations.filter(s=>s.drawing?.code==='SOURCE_FACT_SHEET').length;
 summary.numericDirectComparisons=observations.flatMap(s=>s.sourceWitnesses).filter(w=>w.numericEquality!==null).length;
 summary.numericDirectDifferences=observations.flatMap(s=>s.sourceWitnesses).filter(w=>w.numericEquality===false).length;
+summary.candidateDuplicateGroups=[...candidateHashes.values()].filter(p=>p.length>1).length;
+summary.branchExplicitUnitColumns=candidates.flatMap(c=>c.columnEvidence?.columns??[]).filter(c=>c.unit).length;
+summary.branchUnresolvedUnitColumns=candidates.flatMap(c=>c.columnEvidence?.columns??[]).filter(c=>!c.unit).length;
 const report={summary,limitations:['Stored property paths and resolver choices are not visual proof.','CSV cell occurrence is a witness only, not column or matrix ownership proof.','Prior classifications are carried forward, not newly verified.','Direct numeric equality does not establish unit conversion or dimensional role.','Branch reference rows include headers, metadata and unavailable cells; counts are not normalized components.'],groups,candidates};
 const output=resolve(process.argv[2]??'pipe-and-fitting-data-audit.json');mkdirSync(dirname(output),{recursive:true});writeFileSync(output,JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify(summary));

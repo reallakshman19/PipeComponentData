@@ -1,4 +1,4 @@
-# Pipe and Fitting data — PR39 R04 workreport
+# Pipe and Fitting data — PR39 R04-B workreport
 ## 0. PR Mission Control
 | Field | Value |
 |---|---|
@@ -7,12 +7,14 @@
 | PR | #39 draft OPEN, not merged |
 | Branch | fix/pipe-and-fitting-data-r01 |
 | Base | d396b5d5cc124c5913fd5639fd8584ea7d5da853 |
-| Current code checkpoint | R04 consolidated commit (this revision); predecessor 8d18fd5e |
+| Current code checkpoint | R04-B consolidated commit; predecessor 88856956 |
 | Current stage | 2 — production implementation and validation |
 | Last completed stage | 1 — baseline mission definition |
-| Engineering status | IN_PROGRESS; R04 initial implementation, exact CI not yet verified |
-| Exact next action | Inspect exact R04 Windows CI and matrix, repair actual layout/interaction defects and reconcile units/roles and drawing evidence. |
+| Engineering status | IN_PROGRESS; R04 matrix 1080/1080; support fact-marker regression repaired in candidate, R04-B CI unverified |
+| Exact next action | Inspect exact R04-B source, matrix, touch and geometry evidence; improve remaining dense labels and source mappings. |
 ### Handover in 60 seconds
+R04 exact CI 48937553138: 148/149 source; matrix 1080/1080, zero reported collisions/clipping/hidden body, 134/720 mobile space-limited, 5px minimum; R05b 995/999 (4 support fact-count failures). 450 groups/1344 samples, 1621 exact and numeric direct comparisons, zero differences; 63 source refs/996 rows. R04-B repairs support markers, adds explicit source column evidence and candidate peer duplicates, conservative straight-line clearance, tagged static font fitting, midpoint anchored touch and actual CDP phone tests. No new geometry inferred; highest risk readability/interaction; new results pending. ARC source test identical to exact main base, baseline execution not proved.
+
 R04 initial batch: 56 branch source tables / 804 raw nonblank rows / 168 source sample witnesses; corrected browser selector; common oriented glyph measurement, configurable Uniform font family/weight; variant-aware audit; PSV/support source-sheet improvements. Full browser and CI results outstanding; source references are not normalized catalogue additions. Highest remaining risk: actual mobile geometry/interaction; next action inspect exact CI then fix measured failures.
 
 ### R03 historical checkpoint
@@ -65,3 +67,6 @@ Update existing concept note in Drive (preserve prior history): https://docs.goo
 
 ## 7. R04 consolidated initial implementation
 Owner approved all five tasks; audit https://docs.google.com/document/d/1EbPKK3DVZUgkhsNqnUiXIk2L6tg-cSdMLkDT2Qh73Ww/edit. R03 142/142 source checks, browser failed on ambiguous FLANGE selector after four-width navigation. R04 corrects selector and runs matrix even if workspace scenario fails. 56 actual Wbol/Wbpi CSVs, 804 raw nonblank rows (headers included), 168 sample row witnesses, separate source-reference table; no inferred engineering mapping. Common oriented glyph height, configurable Uniform font family and weight, static text measurement; expanded geometry signature. Rating/schedule/port variant grouping, separate drawing/reference counts. PSV source sheet includes inlet/outlet rating; support sheet includes unavailable values. Reviewed 8 reference symbol reasons and 40 records; no physical geometry promotion. Added 5 critical + 2 general tests to existing CI. Full Chromium, leader/body collisions, touch gestures, independent unit conversion and ARC baseline remain unproved. No merge.
+
+## 8. R04-B checkpoint
+ISS-009: unavailable support facts erroneously had available marker; 1 source + 4 browser failures. Separate unavailable marker, preserve visual row and original available facts. ISS-010: 134 constrained phone renders; guard straight line clearance, safe static labels and no small-label shrink, maintain immutable anchors. IMP-003: header/column unit evidence for 56 branch tables, explicit unit only; no standards guessed; classify exact duplicate peers for 201 candidates. IMP-004: midpoint anchored pinch, prevent multi-pointer pan reset, 4 actual CDP touch cases. Physical gap unchanged 38 PSV + 2 supports + 8 refs; existing source sheets preserved. ARC test identical main vs candidate; solver scope untouched. Windows workflow remains single consolidated execution. Seven additional tests. No merge.
