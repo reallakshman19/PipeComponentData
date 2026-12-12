@@ -149,6 +149,11 @@ try{
  await verifyIdentity(['BALL','NPS 10','Class 1500','Facing RF']);
  const ballList=page.locator('#callout-panel');await ballList.waitFor();
  assert.ok((await ballList.textContent()).includes('991 mm'));assert.ok((await ballList.textContent()).includes('784 kg'));
+ const weightText=page.locator('[data-selected-drawing-weight]');await weightText.first().waitFor();
+ assert.match((await weightText.allTextContents()).join(' '),/Weight: 784 kg/);
+ assert.equal(await weightText.first().getAttribute('data-weight-raw-value'),'784');
+ const type=await page.locator('[data-selected-drawing-identity]').evaluate(g=>JSON.parse(g.dataset.identityTypography));
+ assert.ok(type.actualPx>0&&type.family&&type.weight,'measured shared identity typography');
  assert.equal(await ballList.locator('input,select,[data-spec-browser-tools]').count(),0);
  assert.equal(await page.locator('#inspector-panel').isVisible(),false);
  assert.ok(Math.abs((await ballList.boundingBox()).width-375)<2,'1.5x old Inspector width');

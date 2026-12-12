@@ -65,7 +65,7 @@ export async function runSymbolMatrix(browser,origin,out){
      const before=refreshNativeDimensionLayout(host);
      const control=panel.querySelector('[data-native-dimension-size]');
      control.value=innerWidth<=768?'uniform':'auto';
-     const signature=()=>[...host.querySelectorAll('svg path,svg line,svg polygon,svg polyline,svg circle,svg ellipse,svg rect,svg text,svg tspan')].map(n=>[n.tagName,...['d','points','x','y','x1','y1','x2','y2','dx','dy','r','rx','ry','cx','cy','width','height','transform','text-anchor','data-pipetools-fact-path'].map(k=>n.getAttribute(k)),n.matches('text,tspan')?n.textContent:null]);
+     const signature=()=>[...host.querySelectorAll('svg path,svg line,svg polygon,svg polyline,svg circle,svg ellipse,svg rect,svg text,svg tspan')].filter(n=>!n.closest('[data-selected-drawing-identity]')).map(n=>[n.tagName,...['d','points','x','y','x1','y1','x2','y2','dx','dy','r','rx','ry','cx','cy','width','height','transform','text-anchor','data-pipetools-fact-path'].map(k=>n.getAttribute(k)),n.matches('text,tspan')?n.textContent:null]);
      const geometryBefore=JSON.stringify(signature());
      const typography=refreshNativeDimensionLayout(host);
      const unchangedGeometry=geometryBefore===JSON.stringify(signature());

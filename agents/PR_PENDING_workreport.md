@@ -14,3 +14,5 @@ ISS-001 typography mismatch INVESTIGATING; IMP-001 selected mass IN_PROGRESS; QS
 
 ## 3. Engineering item register
 ISS-001 independent font formula vs measured dimension typography. IMP-001 exact selected mass on sheet. RISK-001 header clipping and drawing shrink. RISK-002 borrowing alternative mass. DEC-001 reuse native typography and reserve sheet margin rather than overlaying geometry.
+
+Stage 2 production implementation: source-backed weight, explicit unavailable and kg/m handling, native SVG title reflow using shared dimension size/family/weight controls, no change to CAD geometry or DB. Browser assertion added; execution pending. No merge.
