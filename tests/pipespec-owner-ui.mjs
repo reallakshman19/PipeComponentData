@@ -54,10 +54,10 @@ export async function runOwnerUiReview(browser,origin,out){
      if(family==='FLANGE'||family==='OLET'){
       const refs=page.locator('#catalog-source-reference-bottom [data-catalog-source-references][data-reference-family="'+family+'"]');assert.ok(await refs.count());
       assert.ok(await refs.evaluate(n=>!!(document.querySelector('#pipespec-workspace').compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING)));
-      await refs.locator('summary').click();const select=refs.locator('[data-reference-table]');await select.waitFor();
+      await refs.locator(':scope > summary').click();const select=refs.locator('[data-reference-table]');await select.waitFor();
       const ids=await select.locator('option').evaluateAll(ns=>ns.map(n=>n.value));assert.equal(ids.length,family==='FLANGE'?10:56);
       for(const id of ids){await select.selectOption(id);assert.ok(await refs.locator('tbody tr').count()>0);}
-      await refs.locator('summary').click();
+      await refs.locator(':scope > summary').click();
      }
      assert.ok(await page.locator('#dashboard-zone .card-btn[data-card="SUPPORT"]').isDisabled());
      await page.locator('#theme-toggle-btn').click();await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-selected-drawing-identity]'));

@@ -379,7 +379,7 @@ try{
  await page.locator('[data-mobile-pane-btn="list"]').click();
  await page.locator('#dashboard-zone .card-btn[data-group="component"][data-card="FLANGE"]').click();
  const refs=page.locator('[data-catalog-source-references]');
- await refs.locator('summary').click();
+ await refs.locator(':scope > summary').click();
  const selector=refs.locator('[data-reference-table]');
  await selector.selectOption('API6B_2000');assert.match(await refs.locator('thead').textContent(),/API6b 2000psi/);assert.equal(await refs.locator('tbody tr').count(),11);
  await selector.selectOption('FLOM_FLG300');
@@ -388,7 +388,7 @@ try{
  await page.screenshot({path:path.join(out,'flom-source-reference-mobile.png'),fullPage:true});
  await page.locator('#dashboard-zone .card-btn[data-group="component"][data-card="OLET"]').click();
  const branchRefs=page.locator('[data-catalog-source-references][data-reference-family="OLET"]');
- await branchRefs.locator('summary').click();
+ await branchRefs.locator(':scope > summary').click();
  const branchSelect=branchRefs.locator('[data-reference-table]');
  await branchSelect.waitFor();assert.equal(await branchSelect.locator('option').count(),56);
  await branchSelect.selectOption('Wbol/Elboflange150');assert.match(await branchRefs.locator('tbody').textContent(),/Lth sch 160 - XXS/);
