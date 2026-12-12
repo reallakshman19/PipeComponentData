@@ -7,7 +7,7 @@ const card=m=>{
  return Number.isFinite(m.stationMm)&&Number.isFinite(m.value)?'<button type="button"'+attrs+' data-governing-focus="'+m.key+'" title="Inspect '+esc(m.label)+'">'+body+'</button>':'<div'+attrs+'>'+body+'</div>';
 };
 export function renderGoverningPanel(a,caseName){
- return '<section class="span-governing-panel" aria-label="Active case governing results"><div class="span-governing-head"><strong>Governing results · '+esc(caseName)+'</strong><button type="button" id="span-governing-evaluate">Evaluate FIT / frequency</button></div><div class="span-governing-grid" id="span-governing-metrics">'+activeGoverningMetrics(a).map(card).join('')+'</div></section>';
+ return '<section class="span-governing-panel" aria-label="Active case governing results"><div class="span-governing-head"><strong>Governing<br><small>'+esc(caseName)+'</small></strong></div><div class="span-governing-grid" id="span-governing-metrics">'+activeGoverningMetrics(a).map(card).join('')+'</div><button type="button" id="span-governing-evaluate" title="Evaluate FIT / frequency" aria-label="Evaluate FIT / frequency">↻</button></section>';
 }
 export function bindGoverningPanel(host,a,view,getVibration){
  const grid=host.querySelector('#span-governing-metrics'),button=host.querySelector('#span-governing-evaluate'),select=host.querySelector('#span-governing-kind');
@@ -15,6 +15,6 @@ export function bindGoverningPanel(host,a,view,getVibration){
  const bind=()=>grid.querySelectorAll('[data-governing-focus]').forEach(b=>b.addEventListener('click',()=>{select.value=b.dataset.governingFocus;select.dispatchEvent(new Event('change',{bubbles:true}));}));
  const refresh=v=>{grid.innerHTML=activeGoverningMetrics(a,v).map(card).join('');bind();};
  bind();
- if(view.governingPanelAnalysis===a&&view.governingPanelVibration){refresh(view.governingPanelVibration);button.textContent='Refresh FIT / frequency';}
- button.addEventListener('click',()=>{const v=getVibration();view.governingPanelAnalysis=a;view.governingPanelVibration=v;refresh(v);button.textContent='Refresh FIT / frequency';});
+ if(view.governingPanelAnalysis===a&&view.governingPanelVibration){refresh(view.governingPanelVibration);button.title='Refresh FIT / frequency';button.setAttribute('aria-label',button.title);}
+ button.addEventListener('click',()=>{const v=getVibration();view.governingPanelAnalysis=a;view.governingPanelVibration=v;refresh(v);button.title='Refresh FIT / frequency';button.setAttribute('aria-label',button.title);});
 }

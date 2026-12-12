@@ -11,7 +11,7 @@ export function governingLocation(a,kind,vibration){
  return finite(stationMm)&&finite(value)?{stationMm,range,value,label}:null;
 }
 export function renderGoverningControls(){
- return '<div class="span-region-head"><label>Highlight governing location <select id="span-governing-kind"><option value="">None</option><option value="STRESS">Bending utilization</option><option value="DEFLECTION">Deflection</option><option value="BEARING">Bearing</option><option value="STABILITY">Compression stability interval</option><option value="FIT">FIT / LOF</option><option value="MODE1">Mode 1 shape peak</option></select></label><output id="span-governing-result" class="span-small" role="status"></output></div>';
+ return '<div class="span-governing-focus"><label title="Highlight governing location">Focus <select id="span-governing-kind" aria-label="Highlight governing location"><option value="">None</option><option value="STRESS">Bending utilization</option><option value="DEFLECTION">Deflection</option><option value="BEARING">Bearing</option><option value="STABILITY">Compression stability interval</option><option value="FIT">FIT / LOF</option><option value="MODE1">Mode 1 shape peak</option></select></label><output id="span-governing-result" class="span-small" role="status"></output></div>';
 }
 export function bindGoverningControls(host,a,view,getVibration){
  const $=s=>host.querySelector(s),select=$('#span-governing-kind'),svg=$('.pipe-span-physical-drawing svg'),out=$('#span-governing-result'),chain=$('#span-inspect-chainage');

@@ -20,12 +20,8 @@ export function applyValveCanvasPolicy(row, scope = document) {
   const canvas = body.querySelector('.source-svg-canvas');
   if (!canvas || !row) return;
 
-  body.classList.add('spec-dock-layout');
-  if (isValveRow(row)) body.classList.add('valve-source-data-layout');
-  body.dataset.valveCanvasPolicy = DOCK_VERSION;
-
-  const dock = buildSpecDock(row);
-  canvas.insertAdjacentElement('afterend', dock);
+  // Specification facts now live in the mounted SVG; do not create a second filterable dock.
+  body.dataset.valveCanvasPolicy = 'svg-spec-overlay-v1';
 }
 
 export function renderSpecDockHtml(row) {
