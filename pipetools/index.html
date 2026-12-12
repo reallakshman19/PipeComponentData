@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="./pipeFittingR05.css" />
   <link rel="stylesheet" href="./solverWorkspace.css" />
   <link rel="stylesheet" href="./drawingWorkspace.css" />
+  <link rel="stylesheet" href="./calloutWorkspace.css" />
 </head>
 <body>
   <div class="app-shell">
@@ -78,7 +79,7 @@
               <button class="detail-icon-btn" type="button" data-detail-action="svg-fit" title="Auto-fit drawing to canvas">Fit</button>
               <button class="detail-icon-btn" type="button" data-detail-action="svg-focus-dimension" title="Focus next actual source dimension at preferred text size; Fit restores overview" aria-label="Read dimension">Read</button>
               <button class="detail-icon-btn" type="button" data-detail-action="svg-zoom-out" title="Zoom out">−</button>
-              <button class="detail-icon-btn" type="button" data-detail-action="svg-zoom-in" title="Zoom in">+</button><button class="detail-icon-btn" type="button" data-detail-action="open-drawing-specs" aria-pressed="false" title="Show or hide SVG specifications">Specs</button>
+              <button class="detail-icon-btn" type="button" data-detail-action="svg-zoom-in" title="Zoom in">+</button><button class="detail-icon-btn" type="button" data-detail-action="open-drawing-specs" aria-pressed="true" title="Show selected component callouts">Callouts</button><button class="detail-icon-btn desktop-inspector-toggle" type="button" data-inspector-toggle aria-pressed="false" aria-controls="inspector-panel">Inspector</button>
               <details class="drawing-more" data-drawing-more><summary aria-label="More drawing tools" title="More drawing tools">⋯</summary><div class="drawing-more-content"><button class="detail-icon-btn" type="button" data-detail-action="svg-pan-home" title="Reset pan and zoom">Reset</button>
               <button class="detail-icon-btn" type="button" data-detail-action="svg-callout-mode" title="Cycle dimension callout density"><span>Callouts: Full</span></button>
               <label class="native-text-control" title="Uniform matches source-backed dimension label font and screen size where space permits; Auto grows small labels; Original restores source typography">Text <select data-native-dimension-size aria-label="Preferred dimension text size"><option value="auto">Auto</option><option value="uniform">Uniform</option><option value="original">Original</option><option value="12">12 px</option><option value="16">16 px</option><option value="20">20 px</option></select></label>
@@ -94,12 +95,16 @@
           <div class="source-svg-body" id="source-svg-body"></div>
         </article>
 
+        <aside class="panel callout-panel" id="callout-panel" aria-label="Specs and Callouts">
+          <div class="panel-head"><div><p class="eyebrow">Selected component</p><h2>Specs &amp; Callouts</h2></div></div>
+          <div id="callout-body" class="callout-body" aria-live="polite"><p class="callout-empty">Select a component to view source specifications.</p></div>
+        </aside>
         <aside class="panel inspector" id="inspector-panel">
           <div class="panel-head">
             <div>
               <p class="eyebrow">Inspector</p>
               <h2 id="inspector-title">Selected Item Details</h2>
-            </div>
+            </div><button class="detail-icon-btn desktop-inspector-toggle" type="button" data-inspector-close aria-label="Return to callouts">Close</button>
           </div>
           <div class="catalog-actions" data-catalog-actions></div>
           <div id="inspector-body" class="inspector-body"></div>

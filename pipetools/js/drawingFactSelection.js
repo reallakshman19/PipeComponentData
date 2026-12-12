@@ -4,14 +4,16 @@ export function drawingFactPath(node){
  return node?.getAttribute('data-pipetools-fact-path')||node?.closest('[data-reference-fact-path]')?.getAttribute('data-reference-fact-path')||node?.closest('[data-source-sheet-fact]')?.getAttribute('data-source-sheet-fact')||node?.getAttribute('data-section-fact')||null;
 }
 export function markDrawingFact(panel,path){
- for(const n of panel.querySelectorAll('[data-selected-spec]'))delete n.dataset.selectedSpec;
+ const pane=panel.ownerDocument.getElementById('callout-panel');
+ for(const root of [panel,pane].filter(Boolean))for(const n of root.querySelectorAll('[data-selected-spec]'))delete n.dataset.selectedSpec;
  if(!path)return;
- for(const n of panel.querySelectorAll('[data-spec-key]'))if(n.dataset.specKey===path)n.dataset.selectedSpec='true';
+ for(const root of [panel,pane].filter(Boolean))for(const n of root.querySelectorAll('[data-spec-key]'))if(n.dataset.specKey===path)n.dataset.selectedSpec='true';
  for(const n of sourceDrawingLabels(panel.querySelector('[data-dxf-symbol-svg]')))if(drawingFactPath(n)===path)n.dataset.selectedSpec='true';
 }
 export function bindDrawingFactSelection(panel,{svg,focus,report}){
  if(!panel)return;
- panel.onclick=event=>{
+ const pane=panel.ownerDocument.getElementById('callout-panel');
+ const handle=event=>{
   const button=event.target.closest('[data-focus-fact]');
   const labels=sourceDrawingLabels(svg());
   if(button){
@@ -25,16 +27,10 @@ export function bindDrawingFactSelection(panel,{svg,focus,report}){
   const path=drawingFactPath(node);
   if(!path)return;
   markDrawingFact(panel,path);
-  const hud=panel.querySelector('.dimension-diagnostics');
-  if(!hud)return;
-  hud.open=true;
-  const matching=[...hud.querySelectorAll('[data-spec-key]')].find(n=>n.dataset.specKey===path);
-  if(matching?.hidden){
-   const tools=hud.querySelector('[data-spec-browser-tools]');const query=tools?.querySelector('[data-spec-query]'),filter=tools?.querySelector('[data-spec-filter]');
-   if(query&&filter){query.value='';filter.value='all';const group=tools.querySelector('[data-spec-group-filter]');if(group)group.value='all';filter.dispatchEvent(new Event('change'));}
-  }
-  if(matching){report('Selected '+matching.dataset.specLabel+' · '+matching.dataset.specValue);matching.scrollIntoView({block:'nearest'});}
+  const matching=[...(pane?.querySelectorAll('[data-spec-key]')??[])].find(n=>n.dataset.specKey===path);
+  if(matching){report('Selected '+matching.dataset.specLabel+' · '+matching.dataset.specValue);if(pane.getClientRects().length)matching.scrollIntoView({block:'nearest'});}
  };
+ panel.onclick=handle;if(pane)pane.onclick=handle;
 }
 export function bindCollapsedDiagnostics(panel){
  const details=panel?.querySelector('[data-drawing-diagnostics]'),status=details?.querySelector('[data-detail-status]'),note=details?.querySelector('[data-drawing-action-note]');

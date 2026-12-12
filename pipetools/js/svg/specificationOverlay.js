@@ -1,69 +1,61 @@
-// Sheet-space specification margin. No synthetic geometry or invented leaders.
-import {loadSpecsHudOpen,saveSpecsHudOpen} from '../storage/hudStateStore.js';
-const NS='http://www.w3.org/2000/svg', owners=new WeakMap();
+// Selected-row source facts in an independent pane; native SVG and export unchanged.
+import {copyIconButtonHtml} from '../utils/copyHelper.js';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const owners=new WeakMap();
 export function specificationRows(model){
- const facts=(model.shown??[]).map(f=>({key:f.path,label:f.label+(f.applicability==='ALTERNATIVE'?' (Alt.)':''),value:f.value,source:f.provenanceTitle??f.source,kind:f.applicability==='ALTERNATIVE'?'alternative':'active'}));
- const missing=(model.missingActive??[]).map(f=>({key:f.path,label:f.label,value:'Unavailable',source:f.source,kind:'missing'}));
- const notices=[...(model.missing??[]),...(model.warnings??[])].map((value,i)=>({key:'notice-'+i,label:'Note',value,kind:'notice'}));
+ const facts=(model.shown??[]).map(f=>({key:f.path,label:f.label,value:f.value,rawValue:f.rawValue,source:f.provenanceTitle??f.source,tag:f.tag??'DB',kind:f.applicability==='ALTERNATIVE'?'alternative':'active'}));
+ const missing=(model.missingActive??[]).map(f=>({key:f.path,label:f.label,value:'Unavailable',source:f.source,tag:'Missing',kind:'missing'}));
+ const notices=[...(model.missing??[]),...(model.warnings??[])].map((value,i)=>({key:'notice-'+i,label:'Note',value,kind:'notice',tag:'Note'}));
  const alt=model.alternateSourceReview;
- const refs=(alt?.fields??[]).map((f,i)=>({key:'alternate-source-'+i,label:f.header+' (source only)',value:String(f.raw),source:String(alt.alternateSource??'')+' row '+alt.alternateRow+' column '+f.column,kind:'alternative'}));
+ const refs=(alt?.fields??[]).map((f,i)=>({key:'alternate-source-'+i,label:f.header,value:String(f.raw),source:String(alt.alternateSource??'')+' row '+alt.alternateRow+' column '+f.column,kind:'alternative',tag:'Source only'}));
  return [...facts.filter(f=>f.kind==='active'),...facts.filter(f=>f.kind==='alternative'),...missing,...notices,...refs];
 }
-export function overlayPlacement(base,block,wide,gap){
- const [x,y,w,h]=base;const [bw,bh]=block;
- return wide?{x:x+w+gap,y:y,viewBox:[x,y,w+gap+bw,Math.max(h,bh)]}:{x:x,y:y+h+gap,viewBox:[x,y,Math.max(w,bw),h+gap+bh]};
+export function renderCalloutList(model,{pending=false}={}){
+ const rows=specificationRows(model),mapped=rows.filter(f=>f.kind==='active'&&['SVG','Callout'].includes(f.tag)).length,db=rows.filter(f=>f.kind==='active'&&f.tag==='DB').length,missing=rows.filter(f=>f.kind==='missing').length;
+ const stats=esc(model.sourceCode??'Source')+' · '+mapped+' mapped · '+db+' DB · '+missing+' unavailable';
+ const groups=[['active','Selected / common'],['alternative','Alternative / source only'],['missing','Unavailable'],['notice','Drawing notes']];
+ const markup=groups.map(([kind,title])=>{const list=rows.filter(f=>f.kind===kind);if(!list.length)return '';return '<section class="callout-group"><h3>'+title+'</h3>'+list.map(f=>{
+ const focus=kind==='active'&&['SVG','Callout'].includes(f.tag);
+ const copy=kind==='active'||(kind==='alternative'&&f.tag!=='Source only')?copyIconButtonHtml({value:String(f.value??''),rawValue:f.rawValue,label:f.label,compact:true}):'';
+ return '<div class="callout-row" data-spec-entry data-spec-key="'+esc(f.key)+'" data-spec-label="'+esc(f.label)+'" data-spec-value="'+esc(f.value)+'" data-spec-kind="'+esc(f.tag)+'" title="'+esc(f.source)+'"><span class="callout-label">'+esc(f.label)+'<small>'+esc(f.tag)+'</small></span><strong>'+esc(f.value)+'</strong><span class="callout-actions">'+(focus?'<button type="button" class="detail-icon-btn" data-focus-fact="'+esc(f.key)+'" aria-label="Locate '+esc(f.label)+' on drawing" title="Locate on drawing">↗</button>':'')+copy+'</span></div>';
+ }).join('')+'</section>';}).join('');
+ return '<p class="callout-stats">'+stats+(pending?' · loading drawing':'')+'</p>'+(markup||'<p class="callout-empty">No stored source specifications.</p>');
 }
-const svgNode=(doc,name,attrs={},value)=>{const n=doc.createElementNS(NS,name);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(value!=null)n.textContent=String(value);return n;};
-const validBox=b=>b.length===4&&b.every(Number.isFinite)&&b[2]>0&&b[3]>0;
-const getBase=svg=>{const b=svg.viewBox?.baseVal;return b?[b.x,b.y,b.width,b.height]:[];};
-const applyBox=(owner,box)=>{owner.svg.setAttribute('viewBox',box.join(' '));owner.host.style.setProperty('--native-drawing-aspect',box[2]+' / '+box[3]);};
-function palette(svg){const s=getComputedStyle(svg);return {bg:s.getPropertyValue('--panel-2').trim()||'#162638',fg:s.getPropertyValue('--text').trim()||'#e5eff9',line:s.getPropertyValue('--line').trim()||'#8194aa'};}
-function draw(owner,wide){
- const {svg,base,rows}=owner,doc=svg.ownerDocument;owner.group?.remove();const group=svgNode(doc,'g',{'data-svg-spec-overlay':'true','aria-label':'Component specifications',role:'group'});owner.group=group;
- const color=palette(svg),font=Math.max(base[2],base[3])*.022,pad=font*.8,step=font*1.45;
- const background=svgNode(doc,'rect',{x:0,y:0,rx:pad*.3,fill:color.bg,stroke:color.line,'stroke-width':font*.05});group.append(background);
- const make=(value,attrs={})=>svgNode(doc,'text',{fill:color.fg,'font-family':'system-ui, sans-serif','font-size':font,...attrs},value);
- group.append(make('SPECIFICATIONS',{x:pad,y:pad+font,'font-weight':700}));
- const labels=[],values=[];rows.forEach((row,i)=>{
-  const y=pad+font+step*(i+1),r=svgNode(doc,'g',{'data-svg-spec-fact':row.key,'data-spec-kind':row.kind,tabindex:0,role:'group','aria-label':row.label+': '+row.value});
-  r.append(svgNode(doc,'title',{},row.label+': '+row.value+(row.source?' — '+row.source:'')));
-  const label=make(row.label,{x:pad,y}),value=make(row.value,{y,'font-weight':600});r.append(label,value);group.append(r);labels.push(label);values.push(value);
- });
- svg.append(group);
- const measure=n=>{try{return n.getComputedTextLength()||n.textContent.length*font*.6;}catch{return n.textContent.length*font*.6;}};
- const labelW=Math.max(font*8,...labels.map(measure)),valueW=Math.max(font*6,...values.map(measure));
- const bw=pad*3+labelW+valueW,bh=pad*2+font+step*rows.length;
- background.setAttribute('width',bw);background.setAttribute('height',bh);
- values.forEach(n=>n.setAttribute('x',pad*2+labelW));
- const p=overlayPlacement(base,[bw,bh],wide,pad);group.setAttribute('transform','translate('+p.x+' '+p.y+')');
- applyBox(owner,p.viewBox);owner.wide=wide;
+const workspace=doc=>doc?.getElementById('pipespec-workspace');
+export function bindCalloutWorkspace(doc){
+ const ws=workspace(doc);if(!ws||ws.dataset.calloutBound==='true')return;
+ ws.dataset.calloutBound='true';setInspector(doc,false);
+ ws.querySelector('[data-inspector-toggle]')?.addEventListener('click',()=>setInspector(doc,ws.dataset.rightPane!=='inspector'));
+ ws.querySelector('[data-inspector-close]')?.addEventListener('click',()=>setInspector(doc,false));
+ ws.querySelector('[data-detail-action="open-drawing-specs"]')?.addEventListener('click',()=>setInspector(doc,false));
 }
-function layout(owner){if(!owner.open)return;const wide=owner.host.clientWidth>=620;if(owner.group&&owner.wide===wide)return;draw(owner,wide);}
-function setOpen(owner,open){
- owner.open=open;
- if(open)layout(owner);else {owner.group?.remove();owner.group=null;applyBox(owner,owner.base);}
- syncSpecificationToggle(owner.canvas.closest('#source-svg-panel'));
+export function setInspector(doc,open){
+ const ws=workspace(doc);if(!ws)return;
+ ws.dataset.rightPane=open?'inspector':'callouts';
+ ws.querySelector('[data-inspector-toggle]')?.setAttribute('aria-pressed',String(open));
+ syncSpecificationToggle(doc.getElementById('source-svg-panel'));
 }
-export function syncSpecificationToggle(panel){const owner=owners.get(panel?.querySelector('.source-svg-canvas'));const open=owner?.open??loadSpecsHudOpen();panel?.querySelectorAll('[data-detail-action="open-drawing-specs"]').forEach(b=>{b.setAttribute('aria-pressed',String(open));b.textContent=open?'Specs ✓':'Specs';});}
+export function syncSpecificationToggle(panel){
+ const ws=workspace(panel?.ownerDocument);
+ panel?.querySelectorAll('[data-detail-action="open-drawing-specs"]').forEach(b=>b.setAttribute('aria-pressed',String(ws?.dataset.rightPane!=='inspector')));
+}
 export function mountSpecificationOverlay(canvas,model,options={}){
- const host=canvas.querySelector('[data-pipespec-source-svg-host]'),svg=host?.querySelector('svg'),rows=specificationRows(model);
- const open=options.open??loadSpecsHudOpen();
- if(!svg||!validBox(getBase(svg))){
-  // If there is no genuine SVG, preserve the source facts without pretending a drawing exists.
-  const panel=canvas.ownerDocument.createElement('details');panel.className='source-data-overlay dimension-diagnostics';panel.dataset.dimensionDiagnostics='true';panel.open=open;
-  const summary=canvas.ownerDocument.createElement('summary');summary.textContent='Source specifications — drawing unavailable';panel.append(summary);
-  for(const row of rows){const line=canvas.ownerDocument.createElement('div');line.textContent=row.label+': '+row.value;line.title=row.source??'';panel.append(line);}
-  canvas.append(panel);panel.addEventListener('toggle',()=>saveSpecsHudOpen(panel.open));return;
- }
- const owner={canvas,host,svg,base:getBase(svg),rows,open:false};owners.set(canvas,owner);
- setOpen(owner,open);
- if(typeof ResizeObserver==='function'){owner.observer=new ResizeObserver(()=>{if(!canvas.isConnected){owner.observer.disconnect();return;}layout(owner);});owner.observer.observe(host);}
+ if(!canvas?.isConnected)return;
+ const doc=canvas.ownerDocument,body=doc.getElementById('callout-body');
+ if(!body)return;
+ owners.set(body,canvas);body.innerHTML=renderCalloutList(model,options);
+ syncSpecificationToggle(doc.getElementById('source-svg-panel'));
 }
 export function toggleSpecificationOverlay(panel){
- const canvas=panel?.querySelector('.source-svg-canvas'),owner=owners.get(canvas);
- if(owner){saveSpecsHudOpen(!owner.open);setOpen(owner,!owner.open);return;}
- const fallback=canvas?.querySelector('[data-dimension-diagnostics]');if(fallback){fallback.open=!fallback.open;saveSpecsHudOpen(fallback.open);syncSpecificationToggle(panel);}
+ const doc=panel?.ownerDocument;if(!doc)return;
+ setInspector(doc,false);
+ if(doc.defaultView?.matchMedia('(max-width:768px)').matches)doc.getElementById('callout-panel')?.scrollIntoView({block:'nearest'});
+}
+export function resetCalloutPanel(doc){
+ const body=doc?.getElementById('callout-body');if(!body)return;
+ owners.delete(body);body.innerHTML='<p class="callout-empty">Select a component to view source specifications.</p>';
 }
 export function clearSpecificationOverlay(scope){
- for(const canvas of [scope,...(scope?.querySelectorAll?.('.source-svg-canvas')??[])]){const owner=owners.get(canvas);if(!owner)continue;owner.observer?.disconnect();owner.group?.remove();applyBox(owner,owner.base);owners.delete(canvas);}
+ const doc=scope?.ownerDocument??scope,body=doc?.getElementById?.('callout-body'),owner=body&&owners.get(body);
+ if(owner&&(!owner.isConnected||scope===doc||scope===owner||scope?.contains?.(owner)||owner.contains?.(scope)))resetCalloutPanel(doc);
 }

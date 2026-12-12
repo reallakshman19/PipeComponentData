@@ -5,8 +5,6 @@ import {engineeringViewScope,preserveEngineeringPanels} from './engineeringPanel
 import { COMPONENTS, DISABLED_MODULES } from './data.js';
 import { renderBundleInfo, renderBundleMain } from './bundle/bundleView.js';
 import { renderDbCoverageStrip } from './db/dbCoverage.js';
-import { formatFact } from './dimensionDisplay.js';
-import { componentPropertyFacts } from './componentSpecFacts.js';
 import { renderPipeSpanInputs, renderPipeSpanMain } from './pipeSpan/ui.js';
 import { renderSectionDesignerMain, renderSectionDesignerStrip } from './sectionDesigner/ui.js';
 import { renderNetwork3dMain, renderNetwork3dStrip } from './network3d/ui.js';
@@ -18,8 +16,8 @@ import { renderPipeSpecInspector } from './pipespecInspector.js';
 import { displayNps, highlightSelectedTableRow, prettyType, renderPipeSpecTablePanel, subtypeOf } from './pipespecTableView.js';
 import { bindSearchStripActions, buildQuickSizePillsHtml, renderSearchStrip } from './search/searchStripView.js';
 import { renderSettingsMain } from './settings/settingsView.js';
-import { loadSpecsHudOpen } from './storage/hudStateStore.js';
-import { copyIconButtonHtml, extractRawNumericValue } from './utils/copyHelper.js';
+import { buildDimensionCalloutDiagnosticModel } from './svg/dimensionCalloutDiagnostics.js';
+import { mountSpecificationOverlay, resetCalloutPanel, bindCalloutWorkspace } from './svg/specificationOverlay.js';
 import { iconSvg, pipeSpanSvg } from './svg.js';
 import { mountDxfSymbolSvg } from './svg/dxfSymbolEngine.js';
 import { selectedDrawingTitle } from './svg/selectedDrawingIdentity.js';
@@ -118,6 +116,7 @@ export function renderSelectionPanels(state, actions) {
     inspectorBody.querySelector('[data-handoff-target="bundle"]')?.addEventListener('click', () => actions.handoffToBundle?.(state.selectedRow));
   }
   const row=isMobileViewport()&&document.querySelector('.app-shell')?.dataset.mobileExplicitSelection!=='true'?null:state.selectedRow;
+  bindCalloutWorkspace(document);
   renderSourceSvgPanel(row);
   bindPipeSpecDetailActions(row);
   bindCatalogComparison(state);
@@ -183,8 +182,9 @@ function renderSourceSvgPanel(row) {
   if (!row) return clearSourceSvgPanel('Select a row to preview its DXF-derived source SVG.');
   const rowId = String(row.id ?? '');
   host.dataset.pipeSpecLegacySupport = String(hasPipeSpecSvgSupport(row));
-  host.innerHTML = `<div class="source-svg-stage"><div class="source-svg-canvas"><div data-pipespec-source-svg-host="true" data-row-id="${esc(rowId)}"><div class="svg-loading">Loading DXF-derived SVG…</div></div>${sourceDataOverlay(row)}</div><details class="mobile-dimension-reader" data-mobile-dimension-reader hidden></details><details class="drawing-diagnostics" data-drawing-diagnostics><summary>Drawing diagnostics <span data-drawing-action-note></span></summary><div class="source-svg-footer" data-source-svg-footer="true"><div data-detail-status="true" role="status"></div></div></details></div>`;
+  host.innerHTML = `<div class="source-svg-stage"><div class="source-svg-canvas"><div data-pipespec-source-svg-host="true" data-row-id="${esc(rowId)}"><div class="svg-loading">Loading DXF-derived SVG…</div></div></div><details class="mobile-dimension-reader" data-mobile-dimension-reader hidden></details><details class="drawing-diagnostics" data-drawing-diagnostics><summary>Drawing diagnostics <span data-drawing-action-note></span></summary><div class="source-svg-footer" data-source-svg-footer="true"><div data-detail-status="true" role="status"></div></div></details></div>`;
   const activeMount = host.querySelector('[data-pipespec-source-svg-host]');
+  mountSpecificationOverlay(activeMount.closest('.source-svg-canvas'),buildDimensionCalloutDiagnosticModel(row,{sourceCode:'Loading drawing',family:row.componentType},[]),{pending:true});
   const isCurrent = () => activeMount.isConnected && host.querySelector('[data-pipespec-source-svg-host]') === activeMount;
   mountPipeSpecSvg(row, activeMount).then((result) => {
     if (!isCurrent() || result.status === 'SUPERSEDED') return;
@@ -203,22 +203,13 @@ function renderSourceSvgPanel(row) {
       kicker.textContent = `${result.status} · ${result.reason}`;
     }
   }).catch((error) => {
-    if (isCurrent()) activeMount.textContent = 'SVG not available: ' + error.message;
+    if (isCurrent()) {activeMount.textContent = 'SVG not available: ' + error.message;
+      mountSpecificationOverlay(activeMount.closest('.source-svg-canvas'),buildDimensionCalloutDiagnosticModel(row,{sourceCode:'Drawing unavailable',family:row.componentType},[]));}
   });
 }
 
-function sourceDataOverlay(row) {
-  const facts = componentPropertyFacts(row).filter(f=>f.available);
-  const openAttr = loadSpecsHudOpen() ? ' open' : '';
-  if (!facts.length) return `<details class="source-data-overlay pending"${openAttr}><summary>DB specs (0) ▸</summary><span>No source-backed dimensions on this selected row.</span></details>`;
-  const html = facts.map((fact) => {
-    const val = formatFact(fact);
-    return `<span><b>${esc(fact.label)}</b><strong>${esc(val)}</strong>${copyIconButtonHtml({ value: val, rawValue: fact.rawValue, label: fact.label, compact: true })}</span>`;
-  }).join('');
-  return `<details class="source-data-overlay"${openAttr}><summary>DB specs (${facts.length}) ▸</summary>${html}</details>`;
-}
-
 function clearSourceSvgPanel(message) {
+  resetCalloutPanel(document);
   const host = document.getElementById('source-svg-body');
   if (host) host.innerHTML = `<div class="source-svg-stage"><div class="source-svg-canvas"><div class="svg-unavailable">${esc(message)}</div></div><details class="drawing-diagnostics" data-drawing-diagnostics><summary>Drawing diagnostics <span data-drawing-action-note></span></summary><div class="source-svg-footer" data-source-svg-footer="true"><div data-detail-status="true" role="status"></div></div></details></div>`;
 }
