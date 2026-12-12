@@ -1,5 +1,5 @@
-// Screen-space segment clipping. This measures straight SVG line intersections
-// only; curves and stroke thickness are deliberately not inferred from bounding boxes.
+// Screen-space segment clipping for line, polyline and polygon segments.
+// Curves and stroke thickness are not inferred from bounding boxes.
 export function lineInsideRect(line,box){
  const [x,y,u,v]=line,dx=u-x,dy=v-y;
  let lo=0,hi=1;
@@ -12,16 +12,18 @@ export function lineInsideRect(line,box){
  return (hi-lo)*Math.hypot(dx,dy);
 }
 export function visibleDrawingLines(svg){
- return [...svg.querySelectorAll('line')].flatMap(n=>{
+ return [...svg.querySelectorAll('line,polyline,polygon')].flatMap(n=>{
   const style=getComputedStyle(n);
   if(style.display==='none'||style.visibility==='hidden'||style.stroke==='none'||Number(style.strokeOpacity)===0)return [];
   const m=n.getScreenCTM();if(!m)return [];
-  const x=n.x1.baseVal.value,y=n.y1.baseVal.value,u=n.x2.baseVal.value,v=n.y2.baseVal.value;
-  const a=new DOMPoint(x,y).matrixTransform(m),b=new DOMPoint(u,v).matrixTransform(m);
-  return [[a.x,a.y,b.x,b.y]];
+  const points=n.localName==='line'?[{x:n.x1.baseVal.value,y:n.y1.baseVal.value},{x:n.x2.baseVal.value,y:n.y2.baseVal.value}]:Array.from({length:n.points.numberOfItems},(_,i)=>n.points.getItem(i));
+  const screen=points.map(p=>new DOMPoint(p.x,p.y).matrixTransform(m));
+  return drawingSegments(screen,n.localName==='polygon');
  });
 }
 export function lineClearance(before,after,lines,budget=.5){
  // Charge only newly introduced ink; decreases on another line cannot conceal a new crossing.
  let growth=0;for(const line of lines){growth+=Math.max(0,lineInsideRect(line,after)-lineInsideRect(line,before));if(growth>budget+1e-9)return false;}return true;
 }
+
+export function drawingSegments(points,closed=false){const segments=points.slice(1).map((p,i)=>[points[i].x,points[i].y,p.x,p.y]);if(closed&&points.length>2)segments.push([points.at(-1).x,points.at(-1).y,points[0].x,points[0].y]);return segments;}

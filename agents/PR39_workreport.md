@@ -1,4 +1,4 @@
-# Pipe and Fitting data — PR39 R05-D workreport
+# Pipe and Fitting data — PR39 R05-E workreport
 ## 0. PR Mission Control
 | Field | Value |
 |---|---|
@@ -7,12 +7,14 @@
 | PR | #39 draft OPEN, not merged |
 | Branch | fix/pipe-and-fitting-data-r01 |
 | Base | d396b5d5cc124c5913fd5639fd8584ea7d5da853 |
-| Current code checkpoint | R05-D consolidated commit; predecessor 225af8ed |
+| Current code checkpoint | R05-E consolidated commit; predecessor cd90daaf |
 | Current stage | 2 — production implementation and validation |
 | Last completed stage | 1 — baseline mission definition |
-| Engineering status | IN_PROGRESS; R05-C source/build pass, browser still executing at review; R05-D implementation pending exact CI |
-| Exact next action | Review R05-C/D exact runtime, inspect 34 owner UI cases and fixed glyph metrics, reconcile IR returns and source geometry gaps. |
+| Engineering status | IN_PROGRESS; R05-D source/build passed, exact browser still running at R05-E start; R05-E candidate unverified |
+| Exact next action | Inspect exact R05-D/E browser logs, fixed metrics and 34 owner cases, review 76 references, independent geometry and IR findings. |
 ### Handover in 60 seconds
+R05-D source and build passed; exact browser still running at R05-E start. R05-E adds ten BS10 tables/321 original rows/23 cols, source-specific material thickness and duplicate weight columns, 48 raw weight-cell differences; 76 reference tables (1347 mixed rows expected), no normalized changes. Shared DOM order reader/focus, source sheet actual 12px reader count, all three preferences plus reload persistence at four widths, line/polyline/polygon clearance and positive-growth measurement including static labels, partial pack availability with warning and retry. Seven tests added. 125 remaining candidates expected; 172 prior branch unresolved units, 40 physical gaps/8 symbols and ARC baseline still unresolved. No IR receipt, no merge.
+
 R05-B exact run 48942500111: 170 source tests, 1080 matrix, 999 integrated, 4 pinch pass; 124/720 mobile under10px, 207/720 under12px, 315 preferred-target limited, minimum 4px. Owner UI only two measured desktop cases; mobile premature dock copy icons counted as SVG (dock itself was prematurely mounted), desktop bottom reference intercepted by source metadata. Workspace stale identity assertion expects removed visible source mode. R05-C reserves reference row, suppresses dock until drawing host, corrects explicit provenance assertions, mounts source fact sheet before measuring title, prioritizes constrained dimensions in existing readable HTML reader, aligns matrix controls to real settings, preserves source schedule/construction labels. New verification pending; no physical geometry invented.
 
 R04 exact CI 48937553138: 148/149 source; matrix 1080/1080, zero reported collisions/clipping/hidden body, 134/720 mobile space-limited, 5px minimum; R05b 995/999 (4 support fact-count failures). 450 groups/1344 samples, 1621 exact and numeric direct comparisons, zero differences; 63 source refs/996 rows. R04-B repairs support markers, adds explicit source column evidence and candidate peer duplicates, conservative straight-line clearance, tagged static font fitting, midpoint anchored touch and actual CDP phone tests. No new geometry inferred; highest risk readability/interaction; new results pending. ARC source test identical to exact main base, baseline execution not proved.
@@ -86,3 +88,6 @@ R05-B Windows source/build succeeded; actual browser owner scenarios incomplete,
 R05-C source and production build passed; Chromium run 48945959932 was still executing when reviewed. R05-D: allocate aggregate straight-line ink budget across labels, configurable dimension reader with persisted Auto/Open/Closed and refreshed actual glyph ordering, actual filter drawer navigation in owner UI test, three API6B source tables (30 data rows, 43 columns, pressure headers 2000/3000/5000 psi; exact raw headers and cells, no conversion or inferred geometry), source audit integration. Reference count becomes 66 (66 files, 1026 rows, 135 remaining candidates if all original classifications unchanged). 40 geometry gaps and 8 reference entries remain unresolved. Added seven falsifiers, new CI pending. IR prompts prepared separately using Common/onboard-ir controlled disclosure. Stage 1 only original intent/base and sources; Stage 2 candidate, prior results and limits, not sent to a reviewer yet. Do not merge.
 
 R05-C run completed after R05-D was committed: 177/177 source, 1080/1080 matrix, 999/999 integration, 4/4 touch; 34 measured owner scenarios, 24 fully completed, 10 strict locator ambiguity failures on nested source-note summary. Fixed direct outer summary locators and retain original assertions. R05-C fixed thresholds: 104/720 below10px,148/720 below12px, min4px,43 aggregate ink increases. Matrix controls changed vs R05-B so comparison is not isolated production gain. R05-D source/audit/build passed on 1276d28; updated runtime exact HEAD still needs verification. No merge.
+
+## 13. R05-E continuation
+R05-D exact runs still active when this batch started. Ten BS10 original sources expose 321 rows, 23 fields each; 48 raw weight-cell differences retained rather than normalized. Source column evidence records duplicate column positions and explicit kg labels; uncertain units not inferred. Partial pack failure no longer hides other successful references. Reader and indexed focus consume shared source-node order (reference/source sheet values included); reader count uses actual glyph height, persistent open/closed/auto exercised in real browser and reload. Clearance extends to polylines/polygons, positive growth includes static labels; curves and stroke thickness remain unproved. No fabricated physical geometry. New 7 tests, exact runtime pending. IR Stage1 preserved, Stage2 delta planned.

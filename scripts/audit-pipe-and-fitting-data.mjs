@@ -12,6 +12,7 @@ import {selectDxfSymbol} from '../pipetools/js/svg/dxfManifestLookup.js';
 import {splitCsvLine} from '../src/sourceParsers/csvCells.js';
 import {catalogSchedule,catalogRating} from '../pipetools/js/catalogIdentity.js';
 import {describeBranchColumns} from '../pipetools/js/branchReferenceColumns.js';
+import {bs10ColumnEvidence} from '../src/db/bs10SourceReference.js';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const read=p=>readFileSync(resolve(root,p),'utf8');
 const json=p=>JSON.parse(read(p));
@@ -77,7 +78,7 @@ function digest(p){return createHash('sha256').update(read(p).replace(/^\uFEFF/,
 for(const e of inventory.entries.filter(e=>e.runtimeRows>0)){
  const hash=digest(e.path);if(!hashes.has(hash))hashes.set(hash,[]);hashes.get(hash).push(e.path);
 }
-const sourceReferences=[...json('pipetools/data/source-reference-flom.json').tables,...json('pipetools/data/source-reference-branch.json').tables,...json('pipetools/data/source-reference-api6b.json').tables];
+const sourceReferences=[...json('pipetools/data/source-reference-flom.json').tables,...json('pipetools/data/source-reference-branch.json').tables,...json('pipetools/data/source-reference-api6b.json').tables,...json('pipetools/data/source-reference-bs10.json').tables];
 const refsByPath=new Map(sourceReferences.map(t=>[t.source.toLowerCase(),t]));
 const candidateHashes=new Map();
 for(const e of inventory.entries.filter(e=>e.disposition==='UNREFERENCED_COMPONENT')){const key=digest(e.path);if(!candidateHashes.has(key))candidateHashes.set(key,[]);candidateHashes.get(key).push(e.path);}
@@ -89,7 +90,7 @@ const candidates=inventory.entries.filter(e=>e.disposition==='UNREFERENCED_COMPO
  return {path:e.path,family:e.sourceFamily,subfamily:e.sourceSubfamily,
   classification:reference?'PUBLISHED_SOURCE_REFERENCE':duplicateOf.length?'EXACT_CONTENT_DUPLICATE':layout?.status??'SOURCE_IDENTITY_REVIEW',
   referenceRows:reference?.rows.length??0,
-  duplicateOf,exactCandidatePeers:(candidateHashes.get(digest(e.path))??[]).filter(p=>p!==e.path),priorClassification:layout?.status??null,reason:layout?.reason??null,headers,nonBlankLines:lines.length,...(reference?.witnesses?{columnEvidence:describeBranchColumns(reference),sampleWitnessRows:reference.witnesses}: {})};
+  duplicateOf,exactCandidatePeers:(candidateHashes.get(digest(e.path))??[]).filter(p=>p!==e.path),priorClassification:layout?.status??null,reason:layout?.reason??null,headers,nonBlankLines:lines.length,...(reference?.witnesses?{columnEvidence:describeBranchColumns(reference),sampleWitnessRows:reference.witnesses}:reference?.id.startsWith('BS10_')?{sourceColumnEvidence:bs10ColumnEvidence(reference)}: {})};
 });
 const summary={indexedRows:index.families.reduce((n,f)=>n+f.rowCount,0),legacyGroups:legacyGroups.size,groups:groups.length,samples:groups.reduce((n,g)=>n+g.actual,0),unfilled:groups.reduce((n,g)=>n+3-g.actual,0),missingRoutes:groups.flatMap(g=>g.samples).filter(s=>!s.drawing).length,sourceCandidates:candidates.length,publishedReferenceFiles:sourceReferences.length,publishedReferenceRows:sourceReferences.reduce((n,t)=>n+t.rows.length,0),exactDuplicates:candidates.filter(c=>c.duplicateOf.length).length,candidateClassifications:candidates.reduce((o,c)=>(o[c.classification]=(o[c.classification]??0)+1,o),{}),unexposedFacts:groups.flatMap(g=>g.samples).reduce((n,s)=>n+s.storedNotInTable.length,0),exactColumnWitnesses:groups.flatMap(g=>g.samples).flatMap(s=>s.sourceWitnesses).filter(w=>w.exactColumnMatch!==null).length,exactColumnMismatches:groups.flatMap(g=>g.samples).flatMap(s=>s.sourceWitnesses).filter(w=>w.exactColumnMatch===false).length};
 const observations=groups.flatMap(g=>g.samples);

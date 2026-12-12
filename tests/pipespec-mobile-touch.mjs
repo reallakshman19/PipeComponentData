@@ -27,7 +27,15 @@ export async function runMobileTouch(browser,origin,out){
    assert.equal(await host.locator('[data-dxf-symbol-svg]').getAttribute('data-selected-row-id'),identity);
    assert.equal(await host.getAttribute('data-pinch-active'),null);
    await page.screenshot({path:path.join(out,'mobile-touch-'+width+'.png')});
-   evidence.push({width,identity,before,after});
+   await page.locator('[data-drawing-more] summary').tap();
+   await page.locator('[data-dimension-reader-mode]').selectOption('closed');
+   await page.reload();await page.locator('#table-frame tr[data-row-id]').first().tap();
+   await page.locator('[data-dxf-symbol-svg]').waitFor();
+   await page.locator('[data-drawing-more] summary').tap();
+   assert.equal(await page.locator('[data-dimension-reader-mode]').inputValue(),'closed');
+   assert.equal(await page.locator('[data-mobile-dimension-reader]').evaluate(n=>n.open),false);
+   await page.locator('[data-dimension-reader-mode]').selectOption('auto');
+   evidence.push({width,identity,before,after,readerPersistence:true});
   }catch(error){failures.push({width,error:String(error)});}finally{await ctx.close();}
  }
  await writeFile(path.join(out,'mobile-touch.json'),JSON.stringify({evidence,failures},null,2));

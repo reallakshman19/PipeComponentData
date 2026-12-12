@@ -1,9 +1,9 @@
 import {glyphScreenHeight} from './nativeDimensionLayout.js';
 // Read the mounted source labels, not estimated drawing geometry.
 // A focus operation changes only the existing viewport transform.
-const selector='text[data-pipetools-source-backed="true"],[data-reference-fact-path] text:nth-of-type(2),[data-source-sheet-fact] text:nth-of-type(2)';
+import {sourceDrawingLabels} from './readableDrawingLabels.js';
 export function readableLabels(svg){
- return [...(svg?.querySelectorAll(selector)??[])].filter(n=>{
+ return sourceDrawingLabels(svg).filter(n=>{
   const r=n.getBoundingClientRect();
   return n.textContent.trim()&&r.height>0&&r.width>0&&getComputedStyle(n).display!=='none';
  });
@@ -25,7 +25,7 @@ export function nextReadableLabel(svg){
  const label=labels[(index+1)%labels.length];cursors.set(svg,label);return {label,index:(index+1)%labels.length,count:labels.length};
 }
 export function focusMountedDimension({svg,canvas,viewport,view,target,maxScale,applyView,panPixels,labelIndex}){
- const sourceLabels=[...new Set([...svg.querySelectorAll('text[data-pipetools-source-backed="true"]'),...svg.querySelectorAll('[data-source-sheet-fact] text:nth-of-type(2),[data-reference-fact-path] text:nth-of-type(2)')])].filter(n=>getComputedStyle(n).display!=='none');
+ const sourceLabels=sourceDrawingLabels(svg);
  const chosen=Number.isInteger(labelIndex)?sourceLabels[labelIndex]:null;
  const next=chosen?{label:chosen,index:labelIndex,count:sourceLabels.length}:nextReadableLabel(svg);
  if(!next||!canvas||!viewport)return null;

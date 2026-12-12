@@ -1,3 +1,4 @@
+import {sourceDrawingLabels} from './readableDrawingLabels.js';
 import {visibleDrawingLines,lineClearance,lineInsideRect} from './dimensionLineClearance.js';
 // Adapt the existing source text only. Source coordinates, paths and CAD geometry are immutable.
 // Measurements are made with the view transform suspended, so manual pan/zoom remains independent.
@@ -167,7 +168,8 @@ export function refreshNativeDimensionLayout(host){
   summary.staticCount=staticNodes.length;summary.staticMin=staticHeights.length?Math.min(...staticHeights):null;
   const current=new Map(original.map(x=>[x.n,x.r]));
   const lines=visibleDrawingLines(svg);
-  const initialLineInk=original.reduce((sum,{r})=>sum+lines.reduce((n,l)=>n+lineInsideRect(l,r),0),0);
+  const auditedOriginal=[...original.map(({n,r})=>({n,r})),...staticLabels.map(n=>({n,r:rect(n)}))];
+  const initialLineInk=auditedOriginal.reduce((sum,{r})=>sum+lines.reduce((n,l)=>n+lineInsideRect(l,r),0),0);
   // The shared budget prevents tiny per-segment allowances accumulating across a sheet.
   const guard=(before,after)=>lineClearance(before,after,lines,.5/Math.max(1,original.length+staticLabels.length));
   if(choice==='uniform'&&summary.targetPx){
@@ -222,7 +224,8 @@ export function refreshNativeDimensionLayout(host){
   const staticFinal=staticNodes.map(labelHeight).filter(h=>h>0);
   summary.staticAfterMin=staticFinal.length?Math.min(...staticFinal):null;
   summary.lineSegments=lines.length;summary.beforeLineInk=initialLineInk;
-  summary.afterLineInk=labels.map(rect).reduce((sum,r)=>sum+lines.reduce((q,l)=>q+lineInsideRect(l,r),0),0);
+  summary.afterLineInk=auditedOriginal.map(({n})=>rect(n)).reduce((sum,r)=>sum+lines.reduce((q,l)=>q+lineInsideRect(l,r),0),0);
+  summary.newLineInk=auditedOriginal.reduce((sum,{n,r})=>{const after=rect(n);return sum+lines.reduce((q,line)=>q+Math.max(0,lineInsideRect(line,after)-lineInsideRect(line,r)),0);},0);
   const final=labels.map(labelHeight).filter(x=>x>0);
   summary.afterMin=final.length?Math.min(...final):null;
   summary.afterMax=final.length?Math.max(...final):null;
@@ -231,7 +234,7 @@ export function refreshNativeDimensionLayout(host){
   svg.dataset.nativeTextLayout=JSON.stringify(summary);
   status(host,summary);
   // Use readable HTML values for constrained labels without changing CAD anchors.
-  publishDimensionReader(host,[...new Set([...labels,...svg.querySelectorAll('[data-source-sheet-fact] text:nth-of-type(2),[data-reference-fact-path] text:nth-of-type(2)')])].filter(n=>getComputedStyle(n).display!=='none'),summary,labelHeight);
+  publishDimensionReader(host,sourceDrawingLabels(svg),summary,labelHeight);
   return summary;
  }finally{
   for(const [key,value,priority] of saved){if(value)viewport.style.setProperty(key,value,priority);else viewport.style.removeProperty(key);}
@@ -243,13 +246,14 @@ function publishDimensionReader(host,labels,summary,heightOf){
  if(!reader)return;
  const target=summary.targetPx;
  const preference=dimensionReaderPreference(host.closest('#source-svg-panel'),reader);
+ const readerUnder12=labels.filter(n=>heightOf(n)>0&&heightOf(n)<11.99).length;
  const signature=JSON.stringify(labels.map(n=>[n.textContent,n.getAttribute('data-pipetools-slot'),n.getAttribute('data-section-fact'),n.parentElement?.getAttribute('data-source-sheet-fact'),n.parentElement?.getAttribute('data-reference-fact-path'),Boolean(target&&heightOf(n)<target-1),Math.round(heightOf(n)*10)/10]));
  if(reader.dataset.readerSignature===signature)return;
  reader.dataset.readerSignature=signature;
  reader.replaceChildren();
  const doc=reader.ownerDocument;
  const title=doc.createElement('summary');
- title.textContent='Drawing dimensions ('+labels.length+')'+(summary.under12?' · '+summary.under12+' below 12 px':summary.limited?' · '+summary.limited+' space-limited':'');
+ title.textContent='Drawing dimensions ('+labels.length+')'+(readerUnder12?' · '+readerUnder12+' below 12 px':summary.limited?' · '+summary.limited+' space-limited':'');
  reader.append(title);
  // Display constrained labels first, but retain the original node index for focus.
  const ordered=labels.map((n,index)=>({n,index,height:heightOf(n)})).sort((a,b)=>a.height-b.height||a.index-b.index);
@@ -260,11 +264,11 @@ function publishDimensionReader(host,labels,summary,heightOf){
   const name=doc.createElement('span');name.textContent=n.getAttribute('data-pipetools-slot')||n.getAttribute('data-section-fact')||n.parentElement?.getAttribute('data-source-sheet-fact')||n.parentElement?.getAttribute('data-reference-fact-path')||'Dimension';
   const text=doc.createElement('strong');text.textContent=value;
   button.append(name,text);
-  if(target&&heightOf(n)<target-1)button.dataset.spaceLimited='true';
+  if(heightOf(n)<12||(target&&heightOf(n)<target-1))button.dataset.spaceLimited='true';
   reader.append(button);
  }
  reader.hidden=!labels.length;
- if(!reader.dataset.initialReadabilityOpen){reader.open=readerShouldOpen(preference,summary.under12,typeof window!=='undefined'&&window.matchMedia('(max-width:768px)').matches);reader.dataset.initialReadabilityOpen='true';}
+ if(!reader.dataset.initialReadabilityOpen){reader.open=readerShouldOpen(preference,readerUnder12,typeof window!=='undefined'&&window.matchMedia('(max-width:768px)').matches);reader.dataset.initialReadabilityOpen='true';}
 }
 
 export function readerShouldOpen(preference,under12,mobile){return preference==='open'||(preference==='auto'&&mobile&&under12>0);}

@@ -381,6 +381,7 @@ try{
  const refs=page.locator('[data-catalog-source-references]');
  await refs.locator(':scope > summary').click();
  const selector=refs.locator('[data-reference-table]');
+ await selector.selectOption('BS10_D');assert.match(await refs.locator('thead').textContent(),/BS10 Table D/);assert.equal(await refs.locator('tbody tr').count(),48);assert.match(await refs.locator('tbody tr').first().textContent(),/0\.51600378/);
  await selector.selectOption('API6B_2000');assert.match(await refs.locator('thead').textContent(),/API6b 2000psi/);assert.equal(await refs.locator('tbody tr').count(),11);
  await selector.selectOption('FLOM_FLG300');
  assert.ok(await refs.locator('tbody tr').count()===32);
