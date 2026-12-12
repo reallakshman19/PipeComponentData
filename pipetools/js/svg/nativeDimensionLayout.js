@@ -1,3 +1,4 @@
+import {bindDimensionReaderSearch} from './dimensionReaderSearch.js';
 import {clearLabelSpread,labelSpreadEnabled,spreadNativeLabels} from './nativeLabelSpread.js';
 import {sourceDrawingLabels} from './readableDrawingLabels.js';
 import {visibleDrawingLines,lineClearance,lineInsideRect} from './dimensionLineClearance.js';
@@ -259,18 +260,9 @@ function publishDimensionReader(host,labels,summary,heightOf){
  const title=doc.createElement('summary');
  title.textContent='Drawing dimensions ('+labels.length+')'+(readerUnder12?' · '+readerUnder12+' below 12 px':summary.limited?' · '+summary.limited+' space-limited':'');
  reader.append(title);
- // Display constrained labels first, but retain the original node index for focus.
- const ordered=labels.map((n,index)=>({n,index,height:heightOf(n)})).sort((a,b)=>a.height-b.height||a.index-b.index);
- for(const {n,index} of ordered){
-  const value=n.textContent.trim();if(!value)continue;
-  const button=doc.createElement('button');button.type='button';
-  button.dataset.dimensionReaderIndex=String(index);
-  const name=doc.createElement('span');name.textContent=n.getAttribute('data-pipetools-slot')||n.getAttribute('data-section-fact')||n.parentElement?.getAttribute('data-source-sheet-fact')||n.parentElement?.getAttribute('data-reference-fact-path')||'Dimension';
-  const text=doc.createElement('strong');text.textContent=value;
-  button.append(name,text);
-  if(heightOf(n)<12||(target&&heightOf(n)<target-1))button.dataset.spaceLimited='true';
-  reader.append(button);
- }
+ // Constrained labels first. Search does not alter their mounted DOM indices.
+ const entries=labels.map((n,index)=>({index,height:heightOf(n),value:n.textContent.trim(),path:n.getAttribute('data-pipetools-fact-path')||n.closest('[data-reference-fact-path]')?.getAttribute('data-reference-fact-path')||n.closest('[data-source-sheet-fact]')?.getAttribute('data-source-sheet-fact')||n.getAttribute('data-section-fact'),name:n.getAttribute('data-pipetools-slot')||n.getAttribute('data-section-fact')||n.parentElement?.getAttribute('data-source-sheet-fact')||n.parentElement?.getAttribute('data-reference-fact-path')||'Dimension',limited:heightOf(n)<12||(target&&heightOf(n)<target-1)})).filter(e=>e.value).sort((a,b)=>a.height-b.height||a.index-b.index);
+ bindDimensionReaderSearch(reader,entries);
  reader.hidden=!labels.length;
  if(!reader.dataset.initialReadabilityOpen){reader.open=readerShouldOpen(preference,readerUnder12,typeof window!=='undefined'&&window.matchMedia('(max-width:768px)').matches);reader.dataset.initialReadabilityOpen='true';}
 }

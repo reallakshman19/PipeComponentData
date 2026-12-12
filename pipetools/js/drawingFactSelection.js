@@ -20,7 +20,8 @@ export function bindDrawingFactSelection(panel,{svg,focus,report}){
    markDrawingFact(panel,path);focus(index);
    panel.querySelector('[data-pipespec-source-svg-host]')?.scrollIntoView({block:'nearest'});return;
   }
-  const node=labels.find(n=>n===event.target||n.contains(event.target));
+  const spread=event.target.closest('[data-spread-source-index]');
+  const node=spread?labels[Number(spread.dataset.spreadSourceIndex)]:labels.find(n=>n===event.target||n.contains(event.target));
   const path=drawingFactPath(node);
   if(!path)return;
   markDrawingFact(panel,path);

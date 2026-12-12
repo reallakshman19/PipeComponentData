@@ -1,4 +1,4 @@
-import {readableDrawingSelector} from './svg/readableDrawingLabels.js';
+import {drawingSelectionSelector} from './svg/readableDrawingLabels.js';
 import {bindDrawingMenu} from './drawingMenu.js';
 import {bindDrawingFactSelection,bindCollapsedDiagnostics} from './drawingFactSelection.js';
 import {downloadOffsetsJson,downloadSelectedSvg} from './svg/sourceSvgExport.js';
@@ -89,7 +89,7 @@ function bindSourcePan() {
   let drag = null;
   canvas.addEventListener('pointerdown', (event) => {
     if (!sourceTarget() || event.button !== 0 || drag || canvas.dataset.pinchActive==='true') return;
-    if (event.target.closest?.('.source-data-overlay,.source-svg-meta,.source-coordinate-readout,.svg-loading,.svg-unavailable')||event.target.closest?.(readableDrawingSelector)) return;
+    if (event.target.closest?.('.source-data-overlay,.source-svg-meta,.source-coordinate-readout,.svg-loading,.svg-unavailable')||event.target.closest?.(drawingSelectionSelector)) return;
     const view = readViewport();
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, panX: toPx(view.panX, 'x'), panY: toPx(view.panY, 'y') };
     canvas.dataset.panActive = 'true';

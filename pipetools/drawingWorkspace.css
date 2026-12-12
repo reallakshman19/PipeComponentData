@@ -94,3 +94,16 @@
  .catalog-comparison tbody td::before{content:attr(data-component-label);display:block;font-size:11px;color:var(--muted);font-weight:600;margin-bottom:4px}
  .catalog-comparison tbody :is(th,td){font-size:13px;min-width:0}
 }
+
+/* Actual drawing dimension index is available on desktop and touch layouts. */
+#source-svg-panel .mobile-dimension-reader:not([hidden]){display:block;padding:4px 8px;border:1px solid var(--line);border-radius:8px}
+#source-svg-panel .mobile-dimension-reader>summary{cursor:pointer;line-height:1.4;padding:5px 0;font-size:12px}
+#source-svg-panel .dimension-reader-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;padding:5px 0}
+#source-svg-panel .dimension-reader-tools input[type=search]{min-width:0;max-width:100%;padding:6px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px}
+#source-svg-panel .dimension-reader-tools label{font-size:12px;display:flex;gap:4px;align-items:center}
+#source-svg-panel .dimension-reader-tools output{grid-column:1/-1;font-size:11px;color:var(--muted)}
+#source-svg-panel .dimension-reader-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:4px}
+#source-svg-panel .dimension-reader-list button{display:grid;grid-template-columns:minmax(0,1fr) auto;text-align:start;gap:4px;min-width:0;padding:7px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text);font-size:14px;overflow-wrap:anywhere}
+#source-svg-panel .dimension-reader-list button[hidden]{display:none!important}
+#source-svg-panel .dimension-reader-list small{grid-column:1/-1;font-size:11px;color:var(--muted)}
+@media(max-width:768px){#source-svg-panel .dimension-reader-tools input[type=search],#source-svg-panel .dimension-reader-list button{min-height:44px;font-size:16px}#source-svg-panel .dimension-reader-tools label{min-height:44px}}

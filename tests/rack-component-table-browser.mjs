@@ -129,8 +129,11 @@ try {
   await page.goto(url);
   await wait('[data-component-route-table]');
   assert.equal(await at('[data-component-node="N2"] [data-component-load="x"]').inputValue(),'1000');
-  await page.setViewportSize({width:390,height:844});
-  await assertFits('#linked-route-svg',225);
+  for(const width of [320,375,390,430]){
+    await page.setViewportSize({width,height:844});
+    await page.locator('#linked-route-svg').waitFor({state:'visible'});
+    await assertFits('#linked-route-svg',225);
+  }
   assert.deepEqual(exceptions,[]);
   console.log('PASS BM-03 recovery, the mixed 3-tier rack and the component table at desktop and narrow widths');
 } finally {
