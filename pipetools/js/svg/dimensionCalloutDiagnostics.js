@@ -1,42 +1,23 @@
-import {specEntryAttrs,specBrowserControls,bindSpecBrowser} from '../specBrowser.js';
-import { dimensionFacts, formatFact, weightFacts } from '../dimensionDisplay.js';
-import { loadSpecsHudOpen, saveSpecsHudOpen } from '../storage/hudStateStore.js';
-import { copyIconButtonHtml, extractRawNumericValue } from '../utils/copyHelper.js';
+import {mountSpecificationOverlay,clearSpecificationOverlay} from './specificationOverlay.js';
+import { formatFact } from '../dimensionDisplay.js';
 import { requiredCalloutLabels } from './dimensionCalloutTemplates.js';
 
-const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 import { componentPropertyFacts } from '../componentSpecFacts.js';
-import { propertyTitle, displaySourceText } from '../engineeringProperty.js';
+import { propertyTitle } from '../engineeringProperty.js';
 import { valveSourceReview } from '../valveSourceReview.js';
 const CLEANUP_ONLY_SLOT_LABELS = new Set(['outside radius']);
 
 export function renderDimensionCalloutDiagnostics(row, symbol, container, callouts = [], options = {}) {
   const canvas = container ? (container.closest?.('.source-svg-canvas') || container.querySelector?.('.source-svg-canvas')) : document.querySelector('.source-svg-canvas');
   if (!canvas) return;
-  const legacyOverlay = canvas.querySelector('.source-data-overlay:not([data-dimension-diagnostics])');
   clearDimensionCalloutDiagnostics(canvas);
   const model = buildDimensionCalloutDiagnosticModel(row, symbol, callouts, options);
-  const panel = legacyOverlay || document.createElement('details');
-  panel.className = `source-data-overlay dimension-diagnostics ${model.missing.length || model.missingActive.length || model.warnings.length ? 'has-missing' : 'complete'}`;
-  panel.dataset.dimensionDiagnostics = 'true';
-  panel.dataset.collapsedByDefault = 'true';
-  panel.open = options.openDiagnostics !== undefined ? options.openDiagnostics === true : loadSpecsHudOpen();
-  panel.innerHTML = diagnosticHtml(model);
-  bindSpecBrowser(panel);
-  if (panel.dataset.hudToggleBound !== 'true') {
-    panel.dataset.hudToggleBound = 'true';
-    panel.addEventListener('toggle', () => {
-      if (options.openDiagnostics === undefined) saveSpecsHudOpen(panel.open);
-    });
-  }
-  if (!panel.parentElement) canvas.append(panel);
+  mountSpecificationOverlay(canvas, model, {open: options.openDiagnostics});
 }
 
 export function clearDimensionCalloutDiagnostics(scope = document) {
-  scope?.querySelectorAll?.('[data-dimension-diagnostics]').forEach((node) => {
-    if (node.classList?.contains('source-data-overlay')) node.remove();
-    else node.remove();
-  });
+  clearSpecificationOverlay(scope);
+  scope?.querySelectorAll?.('[data-dimension-diagnostics],.source-data-overlay').forEach(node=>node.remove());
 }
 
 export function buildDimensionCalloutDiagnosticModel(row = {}, symbol = {}, callouts = [], options = {}) {
@@ -131,29 +112,6 @@ function isHiddenNativeCleanupSlot(slot, { facts, required }) {
   return !isRequired&&!hasFact&&slot.sourceFactAvailable!==true&&(slot.reasonCode==='CLEANUP_ONLY'||slot.purpose==='cleanup-unbacked-native-dimension'||cleanupOnlyLabel);
 }
 
-function diagnosticHtml(model) {
-  const shown = model.shown.length
-    ? model.shown.map((item) => {
-        const copyBtn = copyIconButtonHtml({ value: item.value, rawValue: item.rawValue ?? extractRawNumericValue(item.value), label: item.label, compact: true });
-        return `<span class="hud-spec-row" data-fact-path="${esc(item.path)}"${specEntryAttrs({...item,provenance:item.provenanceTitle})} title="${esc(item.provenanceTitle??item.path)}"><b>${esc(item.label)}${item.applicability==='ALTERNATIVE'?' (Alt.)':''}</b><strong>${esc(item.value)}</strong><em class="hud-tag hud-tag-${esc(String(item.tag || 'DB').toLowerCase())}">${esc(item.tag || 'DB')}</em>${copyBtn}${item.tag==='SVG'?'<button type="button" class="detail-icon-btn spec-focus-btn" data-focus-fact="'+esc(item.path)+'">Locate on drawing</button>':''}</span>`;
-      }).join('')
-    : '<span class="muted">No source-backed DB dimensions.</span>';
-  const missing = model.missing.length
-    ? `<div class="dimension-diagnostics-missing"><b>Source dimensions unavailable</b>${model.missing.map((label) => `<span class="missing-chip">${esc(label)}</span>`).join('')}</div>`
-    : `<div class="dimension-diagnostics-missing"><span class="ok-chip">${model.mappedFactCount} distinct DB facts on drawing · ${model.dbOnlyCount} DB-only</span></div>`;
-  const summaryStats = `${model.sourceCode} · ${model.mappedFactCount} mapped · ${model.totalFacts} DB · ${model.missingActive.length} unavailable${model.warnings?.length?' · Review geometry':''}`;
-  return `<summary><span class="hud-dot" aria-hidden="true"></span><strong>Specs &amp; Callouts</strong><span class="dimension-diagnostics-summary">${esc(summaryStats)}</span></summary>
-    <div class="dimension-diagnostics-body">
-      ${specBrowserControls({mapping:true})}
-      <div class="dimension-diagnostics-section">${shown}</div>
-      ${missing}
-      <div class="dimension-diagnostics-missing"><b>Available active dimension facts on drawing: ${model.mappedActiveDimensions}/${model.availableActiveDimensions}</b></div>
-      ${model.missingActive.length?`<div class="dimension-diagnostics-missing"><b>Unavailable stored fields (non-alternative)</b>${model.missingActive.map(f=>`<span class="missing-chip"${specEntryAttrs({...f,value:'Unavailable',available:false,provenance:f.source})} title="${esc(f.source)}">${esc(f.label)}</span>`).join('')}</div>`:''}
-      ${alternateSourceReviewHtml(model.alternateSourceReview)}
-      ${(model.warnings||[]).map(w=>`<div class="dimension-diagnostics-missing" role="status"><span class="missing-chip">${esc(w)}</span></div>`).join('')}
-    </div>`;
-}
-
 function factMap(facts) {
   const map = new Map();
   facts.filter(Boolean).forEach((fact) => {
@@ -162,7 +120,3 @@ function factMap(facts) {
   return map;
 }
 
-function alternateSourceReviewHtml(e){
- if(!e)return '';
- return `<div class="dimension-diagnostics-missing" data-valve-alternate-review="true"><b>Alternate source — not active dimensions</b><span>${esc(e.reason)}</span><span>${esc(displaySourceText(e.alternateSource))} · CSV row ${e.alternateRow}</span>${e.fields.map(f=>`<span class="missing-chip" title="CSV column ${f.column}; metric cell ${esc(f.metricCell)}">${esc(f.header)}: ${esc(f.raw)} (raw source)</span>`).join('')}</div>`;
-}

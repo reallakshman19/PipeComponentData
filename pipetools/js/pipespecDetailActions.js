@@ -1,3 +1,4 @@
+import {toggleSpecificationOverlay,syncSpecificationToggle} from './svg/specificationOverlay.js';
 import {drawingSelectionSelector} from './svg/readableDrawingLabels.js';
 import {bindDrawingMenu} from './drawingMenu.js';
 import {bindDrawingFactSelection,bindCollapsedDiagnostics} from './drawingFactSelection.js';
@@ -30,6 +31,7 @@ export function bindPipeSpecDetailActions(row) {
   initSourceViewport();
   bindSourcePan();
   syncCalloutModeButtons();
+  syncSpecificationToggle(source);
   const reader=source?.querySelector('[data-mobile-dimension-reader]');
   if(reader)reader.onclick=event=>{const btn=event.target.closest('[data-dimension-reader-index]');if(btn){focusDimension(source,Number(btn.dataset.dimensionReaderIndex));source.querySelector('[data-pipespec-source-svg-host]')?.scrollIntoView({block:'start',behavior:'auto'});}};
   [inspector, source].filter(Boolean).forEach((host) => {
@@ -51,7 +53,7 @@ async function runDetailAction(action, context) {
   if (action === 'copy-json') return copyJson(context);
   if (action === 'open-svg-preview') return openSvgPreview(context);
   if (action === 'download-svg') {const svg=sourceSvg();return setStatus(context.host,svg&&downloadSelectedSvg(svg)?'Selected drawing exported':'Drawing not available');}
-  if (action === 'open-drawing-specs') {const dock=document.querySelector('[data-spec-dock]')??document.querySelector('.source-data-overlay');if(dock){const details=dock.matches('details')?dock:dock.querySelector('details');if(details)details.open=true;dock.scrollIntoView({block:'nearest'});}else document.querySelector('#inspector-panel')?.scrollIntoView({block:'start'});return;}
+  if (action === 'open-drawing-specs') {toggleSpecificationOverlay(sourcePanel());return;}
 }
 
 function selectTab({ button, host }, tab) {

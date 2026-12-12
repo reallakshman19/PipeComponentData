@@ -36,9 +36,10 @@ const origin='http://127.0.0.1:'+server.address().port+mount;
 function intersects(a,b){return Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x)>1&&Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y)>1;}
 async function checkSeparation(page,context){
  const host=page.locator('[data-pipespec-source-svg-host]');
- const hud=page.locator('.source-data-overlay').first();
- await host.waitFor({state:'visible'});await hud.waitFor({state:'visible'});
- if(!await hud.evaluate(el=>el.open))await hud.locator('summary').click();
+ const hud=page.locator('#callout-panel');
+ await host.waitFor({state:'visible'});
+ if(!await hud.isVisible()&&await page.locator('[data-inspector-toggle]').isVisible())await page.locator('[data-inspector-toggle]').click();
+ await hud.waitFor({state:'visible'});
  await page.waitForTimeout(250);
  const a=await host.boundingBox(),b=await hud.boundingBox();
  assert.ok(a&&b&&a.width>1&&a.height>1,context+' drawing bounds');
@@ -63,6 +64,9 @@ try{
  await page.locator('[data-setting-field="showSourceEngineeringStatus"]').selectOption('true');
  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('pipetools.ui.settings.v1'))?.showSourceEngineeringStatus===true);
  await page.locator('[data-module="PipeSpec DB"]').click();
+ await page.locator('#inspector-body .detail-provenance').waitFor({state:'attached'});
+ assert.equal(await page.locator('#inspector-panel').isVisible(),false,'Inspector default hidden');
+ await page.locator('[data-inspector-toggle]').click();
  await page.locator('#inspector-body .detail-provenance').waitFor();
  // Exercise the actual global search and manual-filter path against the packaged site.
  const search=async(query,count)=>{
@@ -140,6 +144,15 @@ try{
  await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Ftsc12"] [data-pipetools-fact-path="dimensions.acrossFlatsMm"]'));
  await search('FLUSH BUSHING',24);
  await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Ftsc13"]'));
+ await page.locator('[data-inspector-close]').click();
+ await search('BALL 10" FL RF 1500#',1);
+ await verifyIdentity(['BALL','NPS 10','Class 1500','Facing RF']);
+ const ballList=page.locator('#callout-panel');await ballList.waitFor();
+ assert.ok((await ballList.textContent()).includes('991 mm'));assert.ok((await ballList.textContent()).includes('784 kg'));
+ assert.equal(await ballList.locator('input,select,[data-spec-browser-tools]').count(),0);
+ assert.equal(await page.locator('#inspector-panel').isVisible(),false);
+ assert.ok(Math.abs((await ballList.boundingBox()).width-375)<2,'1.5x old Inspector width');
+ await page.screenshot({path:path.join(out,'PR42-ball-10-class1500-RF.png')});
  await search('BALL 2" FL RF 300#',1);
  await verifyIdentity(['BALL','NPS 2','Class 300','Facing RF']);
  await search('BALL 2" BW 300#',1);
@@ -175,7 +188,7 @@ try{
  await search('GATE 1/2" FL 300#',1);
  const gatePath='dimensions.faceToFaceRfMm';
  await page.waitForFunction(p=>document.querySelector('#source-svg-body [data-pipetools-fact-path="'+p+'"]'),gatePath);
- for(const selector of ['#table-frame tr.selected','#inspector-body','.spec-dock']){
+ for(const selector of ['#table-frame tr.selected','#inspector-body','#callout-panel']){
   const item=page.locator(selector+' [data-fact-path="'+gatePath+'"]').first();
   assert.ok((await item.textContent()).includes('140 mm'),selector+' RF F2F');
  }
@@ -192,7 +205,7 @@ try{
  await verifyIdentity(['WAFER CHECK','NPS 1 1/2','Class 150','End WAFER']);
  await page.waitForFunction(()=>document.querySelector('#inspector-body [data-fact-path="dimensions.boltLengthMm"]'));
  for(const [p,v] of [['dimensions.boltLengthMm','127 mm'],['dimensions.boltDiaMm','14 mm'],['dimensions.boltDiaUnc','1/2 in']]){
-  for(const selector of ['#inspector-body','.spec-dock'])assert.ok((await page.locator(selector+' [data-fact-path="'+p+'"]').first().textContent()).includes(v));
+  for(const selector of ['#inspector-body','#callout-panel'])assert.ok((await page.locator(selector+' [data-fact-path="'+p+'"]').first().textContent()).includes(v));
  }
  assert.equal(await page.locator('#inspector-body [data-fact-path="dimensions.innerDiaMm"] [data-copy-raw]').getAttribute('data-copy-raw'),'48.41875');
  results.push({context:'engineering-property-witnesses',gate:'140 mm',waferBolting:3,rawCopy:'48.41875'});
@@ -206,7 +219,7 @@ try{
  const families=['PIPE','VALVE','FLANGE','FITTING','GASKET','LINE_BLANK','REDUCER','OLET'];
  for(const family of families){
   await page.locator('.card-btn[data-group="component"][data-card="'+family+'"]').click();
-  await page.waitForFunction(f=>document.querySelector('.spec-dock-title')?.textContent.startsWith(f),family);
+  await page.waitForFunction(f=>document.querySelector('.compact-db-summary strong')?.textContent.startsWith(f),family);
   await page.waitForFunction(()=>!!document.querySelector('[data-pipespec-source-svg-host] svg, [data-pipespec-source-svg-host] img, [data-pipespec-source-svg-host] .svg-unavailable'));
   await checkSeparation(page,'desktop:'+family);
   const typeButtons=await page.locator('[data-group="subtype"][data-card]:not([data-card=""])').evaluateAll(nodes=>nodes.map(n=>n.dataset.card));
@@ -316,7 +329,7 @@ try{
  await page.locator('#table-frame tr.selected').click();
  const drawingTab=page.locator('[data-mobile-pane-btn="drawing"]');if(await drawingTab.isVisible())await drawingTab.click();
  await checkSeparation(page,'mobile');
- const mobileHost=page.locator('[data-pipespec-source-svg-host]'),mobileHud=page.locator('.source-data-overlay').first();
+ const mobileHost=page.locator('[data-pipespec-source-svg-host]'),mobileHud=page.locator('#callout-panel');
  const mobilePanel=page.locator('#source-svg-panel');
  await page.locator('[data-detail-action="svg-focus-dimension"]').click();
  assert.equal(await mobilePanel.getAttribute('data-svg-view-mode'),'manual');
@@ -328,10 +341,10 @@ try{
  const openHost=await mobileHost.boundingBox();
  const hudBox=await mobileHud.boundingBox(),panelBox=await mobilePanel.boundingBox();
  assert.ok(hudBox.y>=openHost.y+openHost.height-1,'mobile HUD below drawing');
- assert.ok(hudBox.y+hudBox.height<=panelBox.y+panelBox.height+2,'mobile HUD not clipped by panel');
+ assert.ok(hudBox.y>=panelBox.y+panelBox.height-2,'mobile Callouts follow drawing panel');
  await page.locator('[data-detail-action="svg-zoom-in"]').click();
  const manualScale=await mobilePanel.getAttribute('data-svg-scale');
- await mobileHud.locator('summary').click();await page.waitForTimeout(250);
+ await page.locator('[data-detail-action="open-drawing-specs"]').click();await page.waitForTimeout(250);
  const closedHost=await mobileHost.boundingBox();
  assert.ok(Math.abs(openHost.height-closedHost.height)<2,'HUD toggle changed mobile drawing height');
  assert.equal(await mobilePanel.getAttribute('data-svg-scale'),manualScale,'HUD toggle reset manual zoom');
@@ -342,7 +355,7 @@ try{
  await page.setViewportSize({width:390,height:844});await page.waitForTimeout(250);
  assert.equal(await mobilePanel.getAttribute('data-svg-view-mode'),'auto');
  results.push({context:'mobile-adaptive',typography,toolbarPx,openHost,closedHost,manualScale});
- await mobileHud.locator('summary').click();
+ await page.locator('[data-detail-action="open-drawing-specs"]').click();
  await checkSeparation(page,'mobile-restored');
  assert.equal(await splitter.isVisible(),false);
  await page.screenshot({path:path.join(out,'mobile.png'),fullPage:true});

@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {specificationRows,renderCalloutList} from '../pipetools/js/svg/specificationOverlay.js';
+const m={sourceCode:'VLF3',shown:[{path:'a',label:'Mass',value:'0 kg',tag:'DB'},{path:'b',label:'F2F',value:'991 mm',tag:'SVG'},{path:'c',label:'RTJ',value:'1001 mm',tag:'DB',applicability:'ALTERNATIVE'}],missingActive:[{path:'d',label:'Height'}],missing:['endpoint missing'],warnings:['reference only'],alternateSourceReview:{fields:[{header:'raw',raw:'12',column:1}]}};
+test('zero remains a real source value',()=>assert.equal(specificationRows(m)[0].value,'0 kg'));
+test('native mapping preserves exact source path',()=>assert.match(renderCalloutList(m),/data-focus-fact="b"/));
+test('DB-only and alternative records do not pretend to have drawing leaders',()=>{const h=renderCalloutList(m);assert.doesNotMatch(h,/data-focus-fact="[ac]"/);assert.match(h,/Alternative \/ source only/);});
+test('unavailable and source notices stay visible',()=>{const h=renderCalloutList(m);for(const s of ['Unavailable','endpoint missing','reference only','Source only'])assert.ok(h.includes(s));});
+test('no search, select, filter or input controls for any family',()=>assert.doesNotMatch(renderCalloutList(m),/<input|<select|data-spec-browser|data-spec-query/));
+test('untrusted values escape as text',()=>assert.match(renderCalloutList({shown:[{path:'a',label:'<script>',value:'<img>'}]}),/&lt;script&gt;/));
+test('empty and pending states are honest',()=>{assert.match(renderCalloutList({}),/No stored source specifications/);assert.match(renderCalloutList(m,{pending:true}),/loading drawing/);});

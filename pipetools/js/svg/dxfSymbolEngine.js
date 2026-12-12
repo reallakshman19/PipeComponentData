@@ -93,8 +93,8 @@ export async function mountDxfSymbolSvg(row, container, profileCode) {
     viewport.__pipeToolsSuppressedOverlayLabels = slotPopulation.suppressedOverlayLabels;
     attachSlotDiagnostics(viewport, slotPopulation);
     const callouts = renderDimensionCallouts(row, result.symbol, viewport, { suppressLabels: slotPopulation.suppressedOverlayLabels });
-    renderDimensionCalloutDiagnostics(row, result.symbol, container, callouts, { slotPopulation });
     refreshNativeDimensionLayout(container);
+    renderDimensionCalloutDiagnostics(row, result.symbol, container, callouts, { slotPopulation });
     scheduleStoredOffset(container,{...result,sourceCode:activeCode});
     return { ...result, renderMode: planSelected?'source-dimensioned-flange-plan':isSection ? 'source-dimensioned-section' : 'inline', slotPopulation };
   } catch (error) {
@@ -255,8 +255,8 @@ function mountSourceFactSheet(row,container,markup,symbol){
  mountMetaAndViewport(container,sourceViewport(svg),metaNode(result,'source facts only · no original geometry'));
  attachSelectedDrawingIdentity(svg,row,'Source facts only · no geometry');
  container.style.setProperty('--native-drawing-aspect',svg.viewBox.baseVal.width+' / '+svg.viewBox.baseVal.height);
- renderDimensionCalloutDiagnostics(row,symbol,container,[]);
  refreshNativeDimensionLayout(container);
+ renderDimensionCalloutDiagnostics(row,symbol,container,[]);
  scheduleStoredOffset(container,result);
  return result;
 }

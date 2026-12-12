@@ -1,3 +1,4 @@
+import {renderGoverningControls} from './governingLocation.js';
 import {renderSupportMovePreview,clearSupportMovePreview} from './supportMovePreview.js';
 import {escapeSvgText as esc} from '../svg/safe.js';
 import {inspectSpanStation} from './spanAnalysis.js';
@@ -6,7 +7,7 @@ const num=(v,d=3)=>Number.isFinite(v)?Number(v.toFixed(d)):'—';
 const tool=(id,label,title,pressed)=>'<button type="button" id="'+id+'" title="'+esc(title)+'" aria-label="'+esc(title)+'"'+(pressed==null?'':' aria-pressed="'+pressed+'"')+'>'+label+'</button>';
 export function renderDrawingTools(model,calculated=false){
   return '<div class="span-drawing-tools" role="toolbar" aria-label="Engineering drawing controls" tabindex="0"><strong class="span-drawing-title" title="Engineering drawing">Drawing</strong>'+
-    '<div class="span-tool-row" role="group" aria-label="View controls">'+tool('span-fit','Fit','Fit drawing')+tool('span-zoom-in','+','Zoom in')+tool('span-zoom-out','−','Zoom out')+
+    renderGoverningControls()+'<div class="span-tool-row" role="group" aria-label="View controls">'+tool('span-fit','Fit','Fit drawing')+tool('span-zoom-in','+','Zoom in')+tool('span-zoom-out','−','Zoom out')+
     '<select id="span-drawing-zoom" title="Drawing zoom" aria-label="Drawing zoom"><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option><option value="3">300%</option></select>'+
     tool('span-pan','Pan','Pan drawing',false)+tool('span-select-mode','Select','Select drawing support',true)+'</div>'+
     '<div class="span-tool-row" role="group" aria-label="Station and support controls"><label title="Station chainage in metres">m <input type="number" step="0.001" id="span-inspect-chainage" aria-label="Station (m)" value="0"></label>'+
