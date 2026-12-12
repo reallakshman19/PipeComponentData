@@ -50,9 +50,11 @@ export async function mountDxfSymbolSvg(row, container, profileCode) {
     const plan=await loadFlangePlan(row);
     if(!current())return superseded();
     const planSelected=profileCode==='FLANGE_PLAN'&&plan;
+    // Keep plan preference only for the selected row; changing row cannot reuse its witness.
+    const activeCode=planSelected?'FLANGE_PLAN':result.sourceCode;
     const isSection = SECTION_SOURCE_CODES.has(result.sourceCode);
     let svgNode, slotPopulation;
-    if(planSelected){const drawing=renderFlangePlan(plan);svgNode=parseSvgNode(drawing.markup);slotPopulation=drawing.slotPopulation;}
+    if(planSelected){const drawing=renderFlangePlan(plan);svgNode=parseSvgNode(drawing.markup);if(!svgNode)throw Error('Invalid flange plan SVG');slotPopulation=drawing.slotPopulation;}
     else if (isSection) {
       const section = renderSectionDrawing(row, result.sourceCode);
       svgNode = parseSvgNode(section.markup);
@@ -93,7 +95,7 @@ export async function mountDxfSymbolSvg(row, container, profileCode) {
     const callouts = renderDimensionCallouts(row, result.symbol, viewport, { suppressLabels: slotPopulation.suppressedOverlayLabels });
     renderDimensionCalloutDiagnostics(row, result.symbol, container, callouts, { slotPopulation });
     refreshNativeDimensionLayout(container);
-    scheduleStoredOffset(container, planSelected?{...result,sourceCode:'FLANGE_PLAN'}:result);
+    scheduleStoredOffset(container,{...result,sourceCode:activeCode});
     return { ...result, renderMode: planSelected?'source-dimensioned-flange-plan':isSection ? 'source-dimensioned-section' : 'inline', slotPopulation };
   } catch (error) {
     if (!current()) return superseded();

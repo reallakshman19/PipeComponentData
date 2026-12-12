@@ -1,4 +1,4 @@
-# Pipe and Fitting data — PR39 R05-G workreport
+# Pipe and Fitting data — PR39 R05-H workreport
 ## 0. PR Mission Control
 | Field | Value |
 |---|---|
@@ -7,11 +7,11 @@
 | PR | #39 draft OPEN, not merged |
 | Branch | fix/pipe-and-fitting-data-r01 |
 | Base | d396b5d5cc124c5913fd5639fd8584ea7d5da853 |
-| Current code checkpoint | R05-G production; predecessor 26d720e |
+| Current code checkpoint | R05-H production; predecessor ca905029 |
 | Current stage | 2 — production implementation and validation |
 | Last completed stage | 1 — baseline mission definition |
-| Engineering status | IN_PROGRESS; R05-F source regression failed, plan view and asset mapping corrections implemented |
-| Exact next action | Verify actual source-dimensioned view and catalogue integration; inspect exact failures and continue physical source recovery |
+| Engineering status | IN_PROGRESS; R05-G source test failed, DXF QA passed; R05-H source extension and mass semantics corrected |
+| Exact next action | Check exact runtime failures, confirm new flange views, specialty mass and spread control |
 ### Handover in 60 seconds
 R05-D source and build passed; exact browser still running at R05-E start. R05-E adds ten BS10 tables/321 original rows/23 cols, source-specific material thickness and duplicate weight columns, 48 raw weight-cell differences; 76 reference tables (1347 mixed rows expected), no normalized changes. Shared DOM order reader/focus, source sheet actual 12px reader count, all three preferences plus reload persistence at four widths, line/polyline/polygon clearance and positive-growth measurement including static labels, partial pack availability with warning and retry. Seven tests added. 125 remaining candidates expected; 172 prior branch unresolved units, 40 physical gaps/8 symbols and ARC baseline still unresolved. No IR receipt, no merge.
 
@@ -97,3 +97,6 @@ R05-D exact runs still active when this batch started. Ten BS10 original sources
 
 ## R05-G production continuation
 Nine original ASME source files, 146 valid source-row bolt layout witnesses; 51 unavailable rejected, hole size fraction converted using 25.4 mm/in, runtime exact row/OD/PCD/count/NPS identity checked. Selectable source-dimensioned bolt layout, blind thickness envelope and SO bore only where supported; illustrative clocking, no guessed bore or groove. Original drawing remains accessible. Curved/stroke centreline guard and dedicated drawing callout lanes, mobile view selector and DB values scroll. DXF inventory updated to 68 assets/63 manifest entries with alternative paths checked. Previous source regression failure not yet diagnosed (job in progress). 490 specialty rows still PARTIAL, 40 missing physical geometries and prior 8 references not claimed recovered. No merge.
+
+## R05-H production continuation
+8 additional Series A/B source tables add 106 bolt witnesses (252 total;65 unavailable). RF plan boundary drawn only for selected RF and physically clear bolt ligament; RTJ groove not inferred. Corrected primary mass fallback on specialty records: only explicit weights.weightKg is primary. Optional configurable presentation spread copies source-backed labels into free screen space with dashed leader to original text position; original text/geometry preserved, original source anchor not physical leader endpoint. Reader retains original index. Actual mobile readability and safe visual presentation not yet measured. Existing 40 physical gaps/8 legacy references unresolved; PSV original CSV has no outline, endpoint meaning not established. Source regression failure at R05-G remains to diagnose from completed logs. No merge.

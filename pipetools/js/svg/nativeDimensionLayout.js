@@ -1,3 +1,4 @@
+import {clearLabelSpread,labelSpreadEnabled,spreadNativeLabels} from './nativeLabelSpread.js';
 import {sourceDrawingLabels} from './readableDrawingLabels.js';
 import {visibleDrawingLines,lineClearance,lineInsideRect} from './dimensionLineClearance.js';
 // Adapt the existing source text only. Source coordinates, paths and CAD geometry are immutable.
@@ -142,6 +143,7 @@ export function refreshNativeDimensionLayout(host){
  const viewport=host?.querySelector('.source-svg-viewport');
  const svg=viewport?.querySelector('[data-dxf-symbol-svg]');
  if(!svg?.isConnected)return null;
+ clearLabelSpread(svg);
  const panel=host.closest('#source-svg-panel'),choice=mode(panel);
  const labels=[...svg.querySelectorAll(sourceSelector)].filter(n=>getComputedStyle(n).display!=='none');
  const staticLabels=[...svg.querySelectorAll(staticSelector)].filter(n=>!labels.includes(n)&&getComputedStyle(n).display!=='none');
@@ -235,6 +237,8 @@ export function refreshNativeDimensionLayout(host){
   status(host,summary);
   // Use readable HTML values for constrained labels without changing CAD anchors.
   publishDimensionReader(host,sourceDrawingLabels(svg),summary,labelHeight);
+  if(choice!=='original'&&labelSpreadEnabled(panel,refreshNativeDimensionLayout))summary.presentationCallouts=spreadNativeLabels(svg,labels,target,labelHeight,lines,lineInsideRect);
+  svg.dataset.nativeTextLayout=JSON.stringify(summary);
   return summary;
  }finally{
   for(const [key,value,priority] of saved){if(value)viewport.style.setProperty(key,value,priority);else viewport.style.removeProperty(key);}

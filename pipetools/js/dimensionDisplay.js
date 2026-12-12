@@ -174,6 +174,7 @@ export function primaryDimensionFact(row={}) {
 export function primaryWeightFact(row={}) {
   const family=String(row.componentType??row.component??'').toUpperCase();
   const facts=weightFacts(row);
+  if(row.sourceSeries)return facts.find(f=>f.path==='weights.weightKg'&&f.available!==false&&f.value!=null)??null;
   if(family==='PIPE') return facts.find(f=>f.label==='Weight / m')??null;
   if(family==='VALVE') {
     const end=String(row.endType??row.endConnection??'').toUpperCase().replace(/[\s_-]/g,'');

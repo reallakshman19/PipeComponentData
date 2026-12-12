@@ -107,3 +107,5 @@
 /* Drawing view selector and DB details remain reachable at all phone widths. */
 .source-profile-picker select{max-width:100%;flex:1 1 110px}
 @media(max-width:768px){#source-svg-panel .source-profile-picker{gap:4px;margin:2px 0}#source-svg-panel .source-svg-tools>.detail-icon-btn{touch-action:manipulation}#source-svg-panel .drawing-more-content{max-height:55dvh;overscroll-behavior:contain}}
+
+@media(max-width:768px){#source-svg-panel .source-profile-picker{display:grid;grid-template-columns:auto minmax(0,1fr)}#source-svg-panel .source-profile-picker select{width:100%;min-height:40px}.source-profile-picker select{overflow:hidden;text-overflow:ellipsis}}
