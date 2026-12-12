@@ -1,0 +1,85 @@
+// Capture actual application widgets at matched quantities. No screenshot substitution.
+import path from 'node:path';
+import {writeFile} from 'node:fs/promises';
+import {auditCantileverProjection} from './sb01-live-falsifiers.mjs';
+export async function capturePairedEvidence(page,b,dir){
+ const evidence=[],id=b.id;
+ const capture=async(stage,quantity,locator,context={})=>{
+  const name=id+'-'+stage+'-'+quantity.replace(/[^a-zA-Z0-9_-]/g,'_')+'.png';
+  let error;
+  for(let attempt=0;attempt<3;attempt++)try{await locator.waitFor({state:'visible',timeout:10000});await locator.screenshot({path:path.join(dir,name),timeout:15000});evidence.push({stage,quantity,file:name,...context,status:'CAPTURED',attempt:attempt+1});return;}catch(e){error=e;}
+  evidence.push({stage,quantity,...context,status:'NOT_CAPTURED',reason:error.message});
+ };
+ const note=(stage,quantity,e)=>evidence.push({stage,quantity,status:'NOT_CAPTURED',reason:String(e.message??e)});
+ const open=async(p)=>{await p.waitFor({state:'visible',timeout:10000});if(!await p.evaluate(n=>n.open))await p.locator(':scope > summary').click();};
+ const panel=page.locator('details[data-record-workspace="NETWORK_3D"]');
+ try{
+  await capture('input','geometry',page.locator('#n3d-svg'),{projection:'current',caseId:'BENCH'});
+  const route=page.locator('[data-n3-section="route-editor"]');
+  await open(route);
+  await capture('input','nodes-and-members',route,{caseId:'BENCH'});
+ }catch(e){note('input','route-editor',e);}
+ try{
+  const components=page.locator('[data-n3-section="components"]');await open(components);
+  for(const m of b.geometry.segments){
+   const selector=components.locator('[data-n3-setting="selectedComponentId"]');
+   if(await selector.inputValue()!==m.id)await selector.selectOption(m.id);
+   await page.waitForFunction(()=>document.querySelector('[data-static-execution]')?.dataset.staticPending==='false');
+   await open(components);
+   const declared=components.locator('[data-n3-declared-member]');
+   await declared.locator('h4').filter({hasText:'Declared member inputs — '+m.id}).waitFor({state:'visible'});
+   await capture('input','declared-member-'+m.id,declared,{caseId:'BENCH',memberId:m.id});
+  }
+ }catch(e){note('input','declared-member-basis',e);}
+ try{
+  const cases=page.locator('[data-n3-section="cases"]');await open(cases);
+  await capture('input','captured-case-basis',cases.locator('[data-n3-captured-case-basis]'),{caseId:'BENCH'});
+ }catch(e){note('input','captured-case-basis',e);}
+ try{
+  const bc=page.locator('[data-n3-section="boundaries"]');await open(bc);
+  for(const n of b.geometry.nodes){
+   await bc.locator('[data-n3-boundary-node]').selectOption(n.id);
+   await bc.locator('[data-n3-boundary-case]').selectOption('BENCH');
+   await page.waitForFunction(node=>document.querySelector('[data-n3-boundary-node]')?.value===node&&document.querySelector('[data-n3-boundary-case]')?.value==='BENCH',n.id);
+   await capture('input','boundary-'+n.id,bc.locator('table').first(),{nodeId:n.id,caseId:'BENCH'});
+  }
+ }catch(e){note('input','boundaries',e);}
+ try{
+  await open(panel);
+  for(const [stage,key] of [['calculation','calc-section'],['calculation','calc-actions'],['calculation','calc-equilibrium'],['result','frame-reactions'],['result','frame-motion'],['result','frame-stress']]){
+   try{await panel.locator('[data-record-table]').selectOption(key);await panel.locator('[data-record-case]').selectOption('BENCH');await capture(stage,key,panel.locator('[data-record-rows]'),{caseId:'BENCH',table:key});}catch(e){note(stage,key,e);}
+  }
+ }catch(e){note('calculation','engineering-record',e);}
+ try{
+  const stations=page.locator('[data-n3-section="station-results"]');await open(stations);
+  await stations.locator('[data-station-case]').selectOption('BENCH');
+  const members=await stations.locator('[data-station-member] option').evaluateAll(a=>a.map(x=>x.value));
+  const quantities=b.id==='SB-01'?['axialN','torsionNmm','shearYN','shearZN','bendingYNmm','bendingZNmm']:['shearZN','bendingYNmm'];
+  for(const member of members){await stations.locator('[data-station-member]').selectOption(member);
+   for(const quantity of quantities){await stations.locator('[data-station-quantity]').selectOption(quantity);
+    await capture('result',member+'-'+quantity,stations.locator('[data-station-chart] figure'),{caseId:'BENCH',memberId:member,quantity,axes:'local'});
+   }
+  }
+  const motion=stations.locator('details').filter({has:page.locator('[data-station-motion]')});if(await motion.count()){await open(motion);await capture('result','node-motion',motion.locator('[data-station-motion]'),{caseId:'BENCH',axes:'global'});}
+ }catch(e){note('result','station-diagrams',e);}
+ try{
+  const controls=page.locator('[data-route-view]');
+  const projections=b.id==='SB-01'?['XZ','XY']:['XZ'];
+  for(const projection of projections){
+   await controls.selectOption(projection);
+   const toggle=page.locator('[data-route-deformed]');if(!await toggle.isChecked())await toggle.check();
+   // 20x is an explicitly selected evidence view for SB-01, not a changed application default.
+   if(b.id==='SB-01'){
+    const scale=page.locator('[data-route-deform-scale]');await scale.fill('20');await scale.press('Tab');
+    const samples=page.locator('[data-route-samples]');await samples.fill('16');await samples.press('Tab');
+   }
+   await page.waitForFunction(p=>document.querySelector('[data-route-view]')?.value===p&&document.querySelector('[data-static-execution]')?.dataset.staticPending==='false'&&document.querySelector('#n3d-svg polyline[stroke="#a78bfa"]'),projection);
+   const scale=Number(await page.locator('[data-route-deform-scale]').inputValue());
+   const paths=await page.locator('#n3d-svg polyline[stroke="#a78bfa"]').evaluateAll(nodes=>nodes.map(n=>Array.from(n.points,p=>[p.x,p.y])));
+   const audit=b.id==='SB-01'?auditCantileverProjection(b,projection,scale,paths):null;
+   await capture('result','deformed-'+projection,page.locator('#n3d-svg'),{caseId:'BENCH',projection,scale,paths,audit});
+  }
+ }catch(e){note('result','deformed-view',e);}
+ await writeFile(path.join(dir,id+'-paired-evidence.json'),JSON.stringify({schema:'benchmark-paired-ui/v1',caseId:id,revision:process.env.GITHUB_SHA??'local',projectCase:'BENCH',evidence},null,2));
+ return evidence;
+}

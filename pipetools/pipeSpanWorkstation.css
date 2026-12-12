@@ -264,3 +264,21 @@ html[data-theme=dark] .span-status.span-attention strong,html[data-theme=dark] .
 .span-drawing-tools .span-governing-focus{display:flex;align-items:center;gap:4px;flex:0 0 auto;white-space:nowrap;}
 .span-governing-focus select{width:auto!important;max-width:150px;}
 #span-governing-result:empty{display:none;}
+
+/* Compact two-line desktop governing strip; retain every metric and its status. */
+@media(min-width:761px){
+ .span-governing-panel{align-items:center;padding:2px 4px;gap:4px}
+ .span-governing-head{white-space:nowrap;line-height:1.1}
+ .span-governing-head small{display:block}
+ .span-governing-grid{grid-template-columns:repeat(6,minmax(108px,1fr));flex-basis:648px}
+ .span-governing-cell{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:baseline;column-gap:5px;row-gap:0;padding:2px 5px;line-height:1.15}
+ .span-governing-cell>span{grid-column:1/-1;font-size:10px;overflow:hidden;text-overflow:ellipsis}
+ .span-governing-cell>strong{font-size:12px;white-space:nowrap}
+ .span-governing-cell>small{font-size:9px;white-space:nowrap;justify-self:end}
+ .span-governing-cell[data-coverage=PENDING],.span-governing-cell[data-coverage=NOT_APPLICABLE]{grid-template-columns:auto minmax(0,1fr)}
+ #span-governing-evaluate{min-height:28px;min-width:28px;font-size:16px;padding:1px 4px}
+}
+@media(max-width:760px){.span-governing-head small{display:block}}
+
+/* Station output may shrink to the available width; keep its full content scrollable. */
+.span-workstation .span-drawing-tools #span-inspect-result{flex:1 1 160px;min-width:80px;max-width:280px}

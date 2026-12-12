@@ -106,7 +106,7 @@ async function verifyDrawingRow(page){
     return {height:outer.height,client:bar.clientWidth,scroll:bar.scrollWidth,reach,top:outer.top,bottom:outer.bottom,rects,display:getComputedStyle(bar).flexWrap};
   });
   assert.equal(data.display,'nowrap');
-  assert.equal(data.rects.length,18,JSON.stringify(data));
+  assert.equal(data.rects.length,19,JSON.stringify(data));assert.ok(data.rects.some(r=>r.id==='span-governing-kind'));
   assert.ok(data.height<=49,JSON.stringify(data));
   assert.ok(data.rects.every(r=>r.top>=data.top-1&&r.bottom<=data.bottom+1),JSON.stringify(data));
   assert.ok(Math.max(...data.rects.map(r=>(r.top+r.bottom)/2))-Math.min(...data.rects.map(r=>(r.top+r.bottom)/2))<=3,JSON.stringify(data));
