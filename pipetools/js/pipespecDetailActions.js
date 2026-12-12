@@ -1,3 +1,4 @@
+import {downloadOffsetsJson} from './svg/sourceSvgExport.js';
 import { openSvgLightbox } from './svg/svgPreviewLightbox.js';
 import { refreshNativeDimensionLayout } from './svg/nativeDimensionLayout.js';
 import { focusMountedDimension } from './svg/dimensionFocus.js';
@@ -188,15 +189,6 @@ function syncCalloutModeButtons(mode = getDimensionCalloutMode()) {
   if (panel) panel.dataset.dimensionCalloutMode = mode;
 }
 
-function downloadOffsetsJson(text) {
-  if (typeof document === 'undefined' || typeof URL === 'undefined' || typeof Blob === 'undefined') return;
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: 'dxf-symbol-offsets.json' });
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 500);
-}
 
 function setViewport({ scale, panX, panY, source='last-session-view' }) {
   const panel = sourcePanel();
