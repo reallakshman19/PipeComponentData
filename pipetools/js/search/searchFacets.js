@@ -27,7 +27,9 @@ export function buildDynamicSearchFacets(rows = [], parsedFilters = {}, options 
   }
   if (ratings.length && !parsedFilters.schedule && !parsedFilters.pressureRating) {
     // Use the established query syntax for ratings; parser maintains backwards compatibility.
-    groups.push({key:'schedule',label:'Rating',items:ratings.map(it=>({...it,display:'Class '+it.value}))});
+    const psi=ratings.filter(it=>/psi$/i.test(it.value)),classes=ratings.filter(it=>! /psi$/i.test(it.value));
+    if(classes.length)groups.push({key:'schedule',label:'Rating',items:classes.map(it=>({...it,display:'Class '+it.value}))});
+    if(psi.length)groups.push({key:'pressureRating',label:'Pressure',items:psi.map(it=>({...it,display:it.value}))});
   }
   const ends = countFacet(rows, (r) => r.endType ?? r.endConnection);
   if (ends.length > 1 && !parsedFilters.endType) {

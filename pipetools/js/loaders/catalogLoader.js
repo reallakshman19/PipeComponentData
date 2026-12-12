@@ -32,6 +32,7 @@ export const COMPONENT_CATALOG = Object.freeze([
       'data/normalized/flanges-expanded.json',
       'data/normalized/flanges-large-expanded.json',
       'data/normalized/flanges-rtj-expanded.json',
+      'data/normalized/flanges-specialty-source-expanded.json',
       'data/normalized/flanges.json',
     ],
   },

@@ -1,3 +1,4 @@
+import {loadFlangePlan,renderFlangePlan} from './flangePlanView.js';
 import { renderDimensionCallouts, clearDimensionCallouts } from './dimensionCallouts.js';
 import { renderDimensionCalloutDiagnostics, clearDimensionCalloutDiagnostics } from './dimensionCalloutDiagnostics.js';
 import { fetchDxfSvgNode, parseSvgNode, getDxfSymbolKey, loadDxfSymbolManifest, resolveDxfSymbolForComponent } from './dxfManifestLookup.js';
@@ -25,7 +26,7 @@ const SECTION_SOURCE_CODES = new Set(['Pipe1', 'Gflt1']);
 
 export { getDxfSymbolKey, loadDxfSymbolManifest, resolveDxfSymbolForComponent };
 
-export async function mountDxfSymbolSvg(row, container) {
+export async function mountDxfSymbolSvg(row, container, profileCode) {
   if (!container) return { status: 'SVG_NOT_AVAILABLE', reason: 'No SVG host supplied', symbol: null };
   const owner = {};
   mountOwners.set(container, owner);
@@ -33,7 +34,7 @@ export async function mountDxfSymbolSvg(row, container) {
   const superseded = () => ({status:'SUPERSEDED',renderMode:'superseded',symbol:null});
   let result;
   try {
-    result = await resolveDxfSymbolForComponent(row);
+    result = await resolveDxfSymbolForComponent(row, profileCode);
     if (!current()) return superseded();
     if (result.status !== 'OK') {
       clearDimensionCallouts(container);
@@ -46,9 +47,15 @@ export async function mountDxfSymbolSvg(row, container) {
       renderDimensionCalloutDiagnostics(row, {sourceCode:'No matching symbol',family:row.componentType}, container, []);
       return result;
     }
+    const plan=await loadFlangePlan(row);
+    if(!current())return superseded();
+    const planSelected=profileCode==='FLANGE_PLAN'&&plan;
+    // Keep plan preference only for the selected row; changing row cannot reuse its witness.
+    const activeCode=planSelected?'FLANGE_PLAN':result.sourceCode;
     const isSection = SECTION_SOURCE_CODES.has(result.sourceCode);
     let svgNode, slotPopulation;
-    if (isSection) {
+    if(planSelected){const drawing=renderFlangePlan(plan);svgNode=parseSvgNode(drawing.markup);if(!svgNode)throw Error('Invalid flange plan SVG');slotPopulation=drawing.slotPopulation;}
+    else if (isSection) {
       const section = renderSectionDrawing(row, result.sourceCode);
       svgNode = parseSvgNode(section.markup);
       if (!svgNode) throw Error('Source-dimensioned section could not be constructed');
@@ -73,8 +80,10 @@ export async function mountDxfSymbolSvg(row, container) {
     if (!current()) return superseded();
     const viewport = sourceViewport(svgNode);
     viewport.__pipeToolsNativeOnly = true; // All unbound DB facts belong in the separate specification dock, not on invented arrows.
-    const mode = isSection ? 'source-dimensioned section' : result.symbol.referenceOnly ? 'reference drawing · NTS' : 'source dimensions · NTS';
-    mountMetaAndViewport(container, viewport, metaNode(result, mode));
+    const mode = planSelected ? 'source-dimensioned bolt layout · illustrative clocking' : isSection ? 'source-dimensioned section' : result.symbol.referenceOnly ? 'reference drawing · NTS' : 'source dimensions · NTS';
+    const meta = metaNode(result, mode);
+    if (result.symbol.sourceAlternatives?.length || plan) attachProfilePicker(meta, result, row, container, current,plan,planSelected);
+    mountMetaAndViewport(container, viewport, meta);
     includeNativeLabelBounds(svgNode);
     attachSelectedDrawingIdentity(svgNode,row,mode);
     const sheet=svgNode.viewBox?.baseVal;
@@ -86,8 +95,8 @@ export async function mountDxfSymbolSvg(row, container) {
     const callouts = renderDimensionCallouts(row, result.symbol, viewport, { suppressLabels: slotPopulation.suppressedOverlayLabels });
     renderDimensionCalloutDiagnostics(row, result.symbol, container, callouts, { slotPopulation });
     refreshNativeDimensionLayout(container);
-    scheduleStoredOffset(container, result);
-    return { ...result, renderMode: isSection ? 'source-dimensioned-section' : 'inline', slotPopulation };
+    scheduleStoredOffset(container,{...result,sourceCode:activeCode});
+    return { ...result, renderMode: planSelected?'source-dimensioned-flange-plan':isSection ? 'source-dimensioned-section' : 'inline', slotPopulation };
   } catch (error) {
     if (!current()) return superseded();
     // An unlabelled original can be opened via source link; never substitute an inaccurate schematic on render failure.
@@ -100,6 +109,16 @@ export async function mountDxfSymbolSvg(row, container) {
   }
 }
 
+function attachProfilePicker(meta,result,row,container,current,plan,planSelected){
+ const label=document.createElement('label');label.className='source-profile-picker';label.textContent='Drawing view ';
+ const select=document.createElement('select');select.setAttribute('aria-label','Drawing view');
+ for(const profile of result.symbol.sourceAlternatives??[{code:result.symbol.sourceCode,path:'Original CAD drawing'}]){
+  const option=document.createElement('option');option.value=profile.code;option.textContent=profile.path.split('/').at(-1);select.append(option);
+ }
+ if(plan){const option=document.createElement('option');option.value='FLANGE_PLAN';option.textContent='Source-dimensioned bolt layout';select.append(option);}
+ select.value=planSelected?'FLANGE_PLAN':result.sourceCode;label.append(select);meta.append(label);
+ select.addEventListener('change',()=>{if(current())void mountDxfSymbolSvg(row,container,select.value);});
+}
 function removePlaceholderText(svg) {
   svg.querySelectorAll?.('text, tspan').forEach((text) => {
     if (shouldPreserveTextNode(text)) return;
@@ -261,8 +280,8 @@ function mountSourceFactSheet(row,container,markup,symbol){
  const svg=parseSvgNode(markup);
  if(!svg)throw Error('Source sheet could not be constructed');
  const result={status:'SOURCE_FACT_SHEET',sourceCode:symbol.sourceCode,symbol,reason:symbol.referenceReason};
- attachSelectedDrawingIdentity(svg,row,'Source facts only · no geometry');
  mountMetaAndViewport(container,sourceViewport(svg),metaNode(result,'source facts only · no original geometry'));
+ attachSelectedDrawingIdentity(svg,row,'Source facts only · no geometry');
  container.style.setProperty('--native-drawing-aspect',svg.viewBox.baseVal.width+' / '+svg.viewBox.baseVal.height);
  renderDimensionCalloutDiagnostics(row,symbol,container,[]);
  refreshNativeDimensionLayout(container);

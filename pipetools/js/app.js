@@ -56,6 +56,7 @@ function applyPrefsSnapshot(next, spanBase = state.spanInput) {
   state.tablePrefs = { showAllColumns: next.tableShowAllColumns, compact: next.tableCompact, layout: next.pipeSpecLayout };
   state.spanInput = { ...spanBase, ...next.pipeSpanDefaults };
 }
+
 const actions = {
   setModule(name) {
     if (!name || disabledModules.has(name) || !state.modules.includes(name) || !visibleModule(name,state.settings) || state.activeModule === name) return;
@@ -69,7 +70,7 @@ const actions = {
   },
   setFilter(key, value) {
     searchController.cancelPending();
-    if (key === 'component') { void setComponent(value); return; }
+    if (key === 'component') { if(value!=='SUPPORT')void setComponent(value); return; }
     if (!state.loadingComponent) ++loadToken;
     if (pipeSpecState.searchQuery) {
       pipeSpecState = reducePipeSpecState(pipeSpecState, { type: 'CLEAR_SEARCH' });
@@ -98,13 +99,13 @@ const actions = {
     requestRender();
   },
   selectRow(id) {
-    if (pipeSpecState.selectedRowId === id) return;
+    if (pipeSpecState.selectedRowId === id && document.querySelector('[data-pipespec-source-svg-host]')) return;
     pipeSpecState = reducePipeSpecState(pipeSpecState, { type: 'SELECT_ROW', value: id });
     syncStateFromPipeSpec();
     persistSession();
     if (state.activeModule === 'PipeSpec DB' && document.querySelector('#table-frame tbody')) {
       renderSelectionPanels(state, actions);
-      applyValveCanvasPolicy(state.selectedRow);
+      applyValveCanvasPolicy(document.querySelector('[data-pipespec-source-svg-host]')?state.selectedRow:null);
       return;
     }
     requestRender();
@@ -290,7 +291,7 @@ function render() {
   renderDashboards(state, actions);
   updateUiScope();
   renderMain(state, actions);
-  if (state.activeModule === 'PipeSpec DB') applyValveCanvasPolicy(state.selectedRow);
+  if (state.activeModule === 'PipeSpec DB') applyValveCanvasPolicy(document.querySelector('[data-pipespec-source-svg-host]')?state.selectedRow:null);
 }
 
 async function showFatal(error) {

@@ -3,14 +3,14 @@
   "policy": "Direct canonical runtime row provenance; case-only and legacy Database/ aliases resolved; a referenced file is not evidence of complete cell coverage; unit name hints are not proof of equivalence.",
   "summary": {
     "csvFiles": 914,
-    "runtimeRows": 13022,
-    "linkedRows": 13020,
+    "runtimeRows": 13512,
+    "linkedRows": 13510,
     "unresolvedRows": 2,
     "projectDefaultRows": 2,
-    "referencedFiles": 330,
+    "referencedFiles": 348,
     "alternateUnitCandidates": 374,
     "unreferencedAuxiliary": 9,
-    "unreferencedComponent": 201
+    "unreferencedComponent": 183
   },
   "folders": {
     "Blnu": {
@@ -25,11 +25,11 @@
     "Fl6b": {
       "sourceFamily": "FLANGE",
       "files": 6,
-      "referencedFiles": 0,
+      "referencedFiles": 3,
       "alternateUnitCandidates": 3,
       "unreferencedAuxiliary": 0,
-      "unreferencedComponent": 3,
-      "runtimeRows": 0
+      "unreferencedComponent": 0,
+      "runtimeRows": 78
     },
     "Flaa": {
       "sourceFamily": "FLANGE",
@@ -61,11 +61,11 @@
     "Flbs": {
       "sourceFamily": "FLANGE",
       "files": 10,
-      "referencedFiles": 0,
+      "referencedFiles": 10,
       "alternateUnitCandidates": 0,
       "unreferencedAuxiliary": 0,
-      "unreferencedComponent": 10,
-      "runtimeRows": 0
+      "unreferencedComponent": 0,
+      "runtimeRows": 320
     },
     "Flbx": {
       "sourceFamily": "FLANGE",
@@ -79,11 +79,11 @@
     "Flco": {
       "sourceFamily": "FLANGE",
       "files": 5,
-      "referencedFiles": 0,
+      "referencedFiles": 5,
       "alternateUnitCandidates": 0,
       "unreferencedAuxiliary": 0,
-      "unreferencedComponent": 5,
-      "runtimeRows": 0
+      "unreferencedComponent": 0,
+      "runtimeRows": 92
     },
     "Fldi": {
       "sourceFamily": "FLANGE",
@@ -770,13 +770,15 @@
     {
       "path": "docs/Pipedata/Database/Fl6b/FL6B1.csv",
       "folder": "Fl6b",
-      "runtimeRows": 0,
+      "runtimeRows": 30,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FLANGE": 30
+      },
       "sourceFamily": "FLANGE",
       "sourceSubfamily": "API_6B",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Fl6b/FL6B1_Imperial.csv",
@@ -792,13 +794,15 @@
     {
       "path": "docs/Pipedata/Database/Fl6b/FL6B2.csv",
       "folder": "Fl6b",
-      "runtimeRows": 0,
+      "runtimeRows": 24,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FLANGE": 24
+      },
       "sourceFamily": "FLANGE",
       "sourceSubfamily": "API_6B",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Fl6b/FL6B2_Imperial.csv",
@@ -814,13 +818,15 @@
     {
       "path": "docs/Pipedata/Database/Fl6b/FL6B3.csv",
       "folder": "Fl6b",
-      "runtimeRows": 0,
+      "runtimeRows": 24,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FLANGE": 24
+      },
       "sourceFamily": "FLANGE",
       "sourceSubfamily": "API_6B",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Fl6b/FL6B3_Imperial.csv",
@@ -1244,112 +1250,132 @@
     {
       "path": "docs/Pipedata/Database/Flbs/FlaA.csv",
       "folder": "Flbs",
-      "runtimeRows": 0,
+      "runtimeRows": 44,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FLANGE": 44
+      },
       "sourceFamily": "FLANGE",
       "sourceSubfamily": "BS10",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Flbs/FlaD.csv",
       "folder": "Flbs",
-      "runtimeRows": 0,
+      "runtimeRows": 47,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FLANGE": 47
+      },
       "sourceFamily": "FLANGE",
       "sourceSubfamily": "BS10",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Flbs/FlaE.csv",
       "folder": "Flbs",
-      "runtimeRows": 0,
+      "runtimeRows": 39,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FLANGE": 39
+      },
       "sourceFamily": "FLANGE",
       "sourceSubfamily": "BS10",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Flbs/FlaF.csv",
       "folder": "Flbs",
-      "runtimeRows": 0,
+      "runtimeRows": 39,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FLANGE": 39
+      },
       "sourceFamily": "FLANGE",
       "sourceSubfamily": "BS10",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Flbs/FlaH.csv",
       "folder": "Flbs",
-      "runtimeRows": 0,
+      "runtimeRows": 29,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FLANGE": 29
+      },
       "sourceFamily": "FLANGE",
       "sourceSubfamily": "BS10",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Flbs/FlaJ.csv",
       "folder": "Flbs",
-      "runtimeRows": 0,
+      "runtimeRows": 29,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FLANGE": 29
+      },
       "sourceFamily": "FLANGE",
       "sourceSubfamily": "BS10",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Flbs/FlaK.csv",
       "folder": "Flbs",
-      "runtimeRows": 0,
+      "runtimeRows": 25,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FLANGE": 25
+      },
       "sourceFamily": "FLANGE",
       "sourceSubfamily": "BS10",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Flbs/FlaR.csv",
       "folder": "Flbs",
-      "runtimeRows": 0,
+      "runtimeRows": 25,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FLANGE": 25
+      },
       "sourceFamily": "FLANGE",
       "sourceSubfamily": "BS10",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Flbs/FlaS.csv",
       "folder": "Flbs",
-      "runtimeRows": 0,
+      "runtimeRows": 23,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FLANGE": 23
+      },
       "sourceFamily": "FLANGE",
       "sourceSubfamily": "BS10",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Flbs/FlaT.csv",
       "folder": "Flbs",
-      "runtimeRows": 0,
+      "runtimeRows": 20,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FLANGE": 20
+      },
       "sourceFamily": "FLANGE",
       "sourceSubfamily": "BS10",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Flbx/FLBXBT4.csv",
@@ -1486,57 +1512,67 @@
     {
       "path": "docs/Pipedata/Database/Flco/FlcFlg1500.csv",
       "folder": "Flco",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FLANGE": 19
+      },
       "sourceFamily": "FLANGE",
       "sourceSubfamily": "COMPACT",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Flco/FlcFlg2500.csv",
       "folder": "Flco",
-      "runtimeRows": 0,
+      "runtimeRows": 16,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FLANGE": 16
+      },
       "sourceFamily": "FLANGE",
       "sourceSubfamily": "COMPACT",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Flco/FlcFlg300.csv",
       "folder": "Flco",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FLANGE": 19
+      },
       "sourceFamily": "FLANGE",
       "sourceSubfamily": "COMPACT",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Flco/FlcFlg600.csv",
       "folder": "Flco",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FLANGE": 19
+      },
       "sourceFamily": "FLANGE",
       "sourceSubfamily": "COMPACT",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Flco/FlcFlg900.csv",
       "folder": "Flco",
-      "runtimeRows": 0,
+      "runtimeRows": 19,
       "caseAliasRows": 0,
-      "families": {},
+      "families": {
+        "FLANGE": 19
+      },
       "sourceFamily": "FLANGE",
       "sourceSubfamily": "COMPACT",
       "unitNameHint": "UNSPECIFIED",
-      "disposition": "UNREFERENCED_COMPONENT"
+      "disposition": "REFERENCED_RUNTIME"
     },
     {
       "path": "docs/Pipedata/Database/Fldi/Fldi_10.csv",

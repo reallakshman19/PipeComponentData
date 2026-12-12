@@ -63,7 +63,7 @@ export function makePropertyFact(row,path,options={}) {
  const displayValue=available&&typeof value==='number'?Math.round((value+Number.EPSILON*Math.sign(value))*1000)/1000:value;
  return {path,label,value:available?displayValue:null,rawValue:available?value:null,available,unit,category,
   applicability:propertyApplicability(row,key),basis,source:raw?.source??row.source??row.provenance?.source??null,
-  sourceColumn:raw?.sourceColumn??'',sourceRowNumber,sourceCell:raw?.sourceCell??null,sourceIssue:raw?.sourceIssue??null};
+  sourceColumn:raw?.sourceColumn??'',sourceColumnNumber:raw?.sourceColumnNumber??null,sourceRowNumber,sourceCell:raw?.sourceCell??null,sourceIssue:raw?.sourceIssue??null};
 }
 export function propertyTitle(fact) {
  return [fact.path,fact.basis,fact.applicability==='ALTERNATIVE'?'Alternative construction':'',fact.source,

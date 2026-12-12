@@ -9,6 +9,11 @@ export function computePinchScale({ initialDistance, currentDistance, initialSca
   return Math.round(Math.min(maxScale, Math.max(minScale, scaled)) * 100) / 100;
 }
 
+// Keep the source point under the original two-finger midpoint stationary.
+export function pinchPan({pan,initialMid,currentMid,center,initialScale,nextScale}){
+ const ratio=nextScale/initialScale;
+ return currentMid-center-ratio*(initialMid-center-pan);
+}
 export function bindTouchPinchZoom(canvas, { readViewport, setViewport, onPinchEnd, minScale = 0.25, maxScale = 5.0 } = {}) {
   if (!canvas || canvas.dataset.pinchBound === 'true') return;
   canvas.dataset.pinchBound = 'true';
@@ -22,8 +27,9 @@ export function bindTouchPinchZoom(canvas, { readViewport, setViewport, onPinchE
     const dist = Math.hypot(b.x - a.x, b.y - a.y);
     if (dist <= 4) return;
     const view = readViewport?.() || { scale: 0.96, panX: '0px', panY: '0px' };
+    const box=canvas.querySelector('.source-svg-viewport')?.getBoundingClientRect()??canvas.getBoundingClientRect();
     pinch = {
-      dist,
+      dist,centerX:(box.left+box.right)/2-(parseFloat(view.panX)||0),centerY:(box.top+box.bottom)/2-(parseFloat(view.panY)||0),
       scale: Number(view.scale) || 0.96,
       midX: (a.x + b.x) / 2,
       midY: (a.y + b.y) / 2,
@@ -34,7 +40,8 @@ export function bindTouchPinchZoom(canvas, { readViewport, setViewport, onPinchE
   };
 
   canvas.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'touch' && pointers.size === 0) return;
+    if (e.pointerType !== 'touch') return;
+    canvas.setPointerCapture?.(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     beginPinchIfReady();
   });
@@ -55,8 +62,8 @@ export function bindTouchPinchZoom(canvas, { readViewport, setViewport, onPinchE
       const midY = (a.y + b.y) / 2;
       setViewport?.({
         scale: nextScale,
-        panX: `${Math.round(pinch.panX + (midX - pinch.midX))}px`,
-        panY: `${Math.round(pinch.panY + (midY - pinch.midY))}px`,
+        panX: `${Math.round(pinchPan({pan:pinch.panX,initialMid:pinch.midX,currentMid:midX,center:pinch.centerX,initialScale:pinch.scale,nextScale}))}px`,
+        panY: `${Math.round(pinchPan({pan:pinch.panY,initialMid:pinch.midY,currentMid:midY,center:pinch.centerY,initialScale:pinch.scale,nextScale}))}px`,
       });
     }
   });
@@ -72,4 +79,5 @@ export function bindTouchPinchZoom(canvas, { readViewport, setViewport, onPinchE
   };
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', endPointer);
+  canvas.addEventListener('lostpointercapture', endPointer);
 }

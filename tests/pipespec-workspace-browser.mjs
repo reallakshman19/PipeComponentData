@@ -6,6 +6,8 @@ import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {runSymbolMatrix} from './pipespec-symbol-matrix.mjs';
 import {runR05bBrowser} from './pipespec-r05b-browser.mjs';
+import {runMobileTouch} from './pipespec-mobile-touch.mjs';
+import {runOwnerUiReview} from './pipespec-owner-ui.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const siteRoot=path.resolve(root,process.env.PIPESPEC_SITE_ROOT||'.');
 const mount=process.env.PIPESPEC_SITE_ROOT?'/PipeComponentData':'';
@@ -29,7 +31,7 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const browser=await chromium.launch({headless:true});
-const results=[];
+const results=[],browserErrors=[];
 const origin='http://127.0.0.1:'+server.address().port+mount;
 function intersects(a,b){return Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x)>1&&Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y)>1;}
 async function checkSeparation(page,context){
@@ -113,10 +115,12 @@ try{
  }
  await verifyIdentity(['RETURN 180 LR','NPS 1/2','SCH 10','BUTTWELD']);
  assert.ok((await page.locator('#inspector-body').textContent()).includes('RETURN_180_LR'));
- assert.ok((await page.locator('#db-health-chip').textContent()).includes('DXF 12982/13022'));
+ assert.ok((await page.locator('#db-health-chip').textContent()).includes('DXF 13472/13512'));
  assert.ok((await page.locator('[data-db-coverage-scope]').textContent()).includes('not all original source combinations or engineering completeness'));
- const overlaps=await page.locator('#inspector-body .detail-row').evaluateAll(nodes=>nodes.slice(1).filter((n,i)=>n.getBoundingClientRect().top<nodes[i].getBoundingClientRect().bottom-1).length);
+ await page.locator('#inspector-body .detail-provenance summary').click();
+ const overlaps=await page.locator('#inspector-body .detail-row').evaluateAll(nodes=>{const visible=nodes.filter(n=>n.getClientRects().length&&n.getBoundingClientRect().height>0);return visible.slice(1).filter((n,i)=>n.getBoundingClientRect().top<visible[i].getBoundingClientRect().bottom-1).length;});
  assert.equal(overlaps,0,'inspector warning rows must not overlap');
+ await page.locator('#inspector-body .detail-provenance summary').click();
  await search('SHORT RADIUS RETURN',311);
  const returnSelection=await page.locator('#table-frame tr.selected').getAttribute('data-row-id');
  assert.ok(returnSelection?.includes('RETURN_180_SR'));
@@ -135,13 +139,15 @@ try{
  await search('BALL 2" BW 300#',1);
  await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Vlbw3"]'));
  assert.ok((await page.locator('.source-svg-meta').first().textContent()).includes('reference drawing'));
- await verifyIdentity(['BALL','NPS 2','Class 300','BUTTWELD','reference drawing']);
+ await verifyIdentity(['BALL','NPS 2','Class 300','BUTTWELD']);
+ assert.match(await page.locator('[data-selected-drawing-identity]').getAttribute('data-source-mode'),/reference drawing/i);
  await search('PSV',38);
  await search('PSV 1x2 150#',1);
  const psvTitle=await page.locator('#source-svg-title').textContent();
  assert.ok(psvTitle.includes('Inlet NPS 1')&&psvTitle.includes('Outlet NPS 2')&&psvTitle.includes('Class 150'));
  await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-psv-source-sheet]'));
- await verifyIdentity(['Inlet NPS 1','Outlet NPS 2','Class 150','Source facts only']);
+ await verifyIdentity(['Inlet NPS 1','Outlet NPS 2','Class 150']);
+ assert.match(await page.locator('[data-selected-drawing-identity]').getAttribute('data-source-mode'),/Source facts only/i);
  assert.ok((await page.locator('#inspector-body').textContent()).includes('PSV connection and physical endpoints are not established'));
  assert.ok((await page.locator('#inspector-body').textContent()).includes('Source / runtime status'));
  await search('PADDLE BLANK',110);
@@ -189,7 +195,9 @@ try{
  await page.locator('[data-group="facing"][data-card="RF"]').click();
  await page.waitForFunction(()=>document.querySelector('[data-group="facing"][data-card="RF"]')?.classList.contains('active'));
  results.push({context:'engineering-search-and-facing',queries:6,flangeFacing:'RF'});
- const families=['PIPE','VALVE','FLANGE','FITTING','GASKET','LINE_BLANK','SUPPORT','REDUCER','OLET'];
+ assert.ok(await page.locator('#dashboard-zone .card-btn[data-card="SUPPORT"]').isDisabled());
+ assert.ok(await page.locator('#db-health-chip [data-card="SUPPORT"]').isDisabled());
+ const families=['PIPE','VALVE','FLANGE','FITTING','GASKET','LINE_BLANK','REDUCER','OLET'];
  for(const family of families){
   await page.locator('.card-btn[data-group="component"][data-card="'+family+'"]').click();
   await page.waitForFunction(f=>document.querySelector('.spec-dock-title')?.textContent.startsWith(f),family);
@@ -237,6 +245,7 @@ try{
     assert.ok(!intersects(a,b),'Pipe dimension texts overlap: '+evidence.labels[i].text+' / '+evidence.labels[j].text);
    }
    const sizeControl=page.locator('[data-native-dimension-size]');
+   await page.locator('[data-drawing-more] summary').click();
    await page.locator('[data-detail-action="svg-focus-dimension"]').click();
    assert.equal(await page.locator('#source-svg-panel').getAttribute('data-svg-view-mode'),'manual');
    assert.match(await page.locator('#source-svg-panel [data-detail-status]').textContent(),/Dimension 1\//);
@@ -251,7 +260,18 @@ try{
    await sizeControl.selectOption('20');
    assert.deepEqual(await geometrySignature(),geometryBefore,'font preference must preserve engineering geometry and anchors');
    assert.equal(await page.evaluate(()=>localStorage.getItem('pipetools.nativeDimensionSize.v1')),'20');
+   await sizeControl.selectOption('uniform');
+   assert.deepEqual(await geometrySignature(),geometryBefore,'uniform typography must preserve geometry and source label identity');
+   assert.equal(await page.evaluate(()=>localStorage.getItem('pipetools.nativeDimensionSize.v1')),'uniform');
+   await page.locator('[data-native-dimension-family]').selectOption('Verdana');
+   await page.locator('[data-native-dimension-weight]').selectOption('400');
+   assert.deepEqual(await geometrySignature(),geometryBefore,'font family and weight must preserve geometry');
+   assert.equal(await page.evaluate(()=>localStorage.getItem('pipetools.nativeDimensionFamily.v1')),'Verdana');
+   assert.equal(await page.evaluate(()=>localStorage.getItem('pipetools.nativeDimensionWeight.v1')),'400');
+   await page.locator('[data-native-dimension-family]').selectOption('ui');
+   await page.locator('[data-native-dimension-weight]').selectOption('600');
    await sizeControl.selectOption('auto');
+   await page.locator('[data-drawing-more] summary').click();
    await page.locator('[data-detail-action="svg-zoom-in"]').click();
    const savedScale=await page.locator('#source-svg-panel').getAttribute('data-svg-scale');
    assert.ok(Number(savedScale)>0);
@@ -286,6 +306,7 @@ try{
  const restored=await table.boundingBox();assert.ok(Math.abs(restored.width-keyboard.width)<5,'split ratio did not persist');
  await page.setViewportSize({width:1024,height:768});await checkSeparation(page,'tablet');
  await page.setViewportSize({width:390,height:844});
+ await page.locator('#table-frame tr.selected').click();
  const drawingTab=page.locator('[data-mobile-pane-btn="drawing"]');if(await drawingTab.isVisible())await drawingTab.click();
  await checkSeparation(page,'mobile');
  const mobileHost=page.locator('[data-pipespec-source-svg-host]'),mobileHud=page.locator('.source-data-overlay').first();
@@ -296,7 +317,7 @@ try{
  await page.locator('[data-detail-action="svg-fit"]').click();
  const typography=await mobileHost.locator('[data-dxf-symbol-svg]').evaluate(svg=>JSON.parse(svg.dataset.nativeTextLayout));
  const toolbarPx=await page.locator('[data-native-dimension-size]').evaluate(n=>parseFloat(getComputedStyle(n).fontSize));
- assert.equal(typography.targetPx,toolbarPx,'actual mobile toolbar and algorithm target');
+ assert.ok(Math.abs(typography.targetPx-(toolbarPx+2*4/3))<.001,'actual mobile toolbar plus 2pt target');
  const openHost=await mobileHost.boundingBox();
  const hudBox=await mobileHud.boundingBox(),panelBox=await mobilePanel.boundingBox();
  assert.ok(hudBox.y>=openHost.y+openHost.height-1,'mobile HUD below drawing');
@@ -318,6 +339,62 @@ try{
  await checkSeparation(page,'mobile-restored');
  assert.equal(await splitter.isVisible(),false);
  await page.screenshot({path:path.join(out,'mobile.png'),fullPage:true});
+ const mobileSize=page.locator('[data-native-dimension-size]');
+ await page.locator('[data-drawing-more] summary').click();await mobileSize.selectOption('uniform');await page.locator('[data-drawing-more] summary').click();
+ for(const width of [320,375,390,430]){
+  await page.setViewportSize({width,height:844});
+  await page.waitForTimeout(250);
+  const selection=await page.locator('[data-mobile-selection-summary]').textContent();
+  const listTab=page.locator('[data-mobile-pane-btn="list"]'),detailTab=page.locator('[data-mobile-pane-btn="details"]');
+  await listTab.click();assert.equal(await listTab.getAttribute('aria-selected'),'true');
+  const filter=page.locator('[data-mobile-filters-toggle]');
+  await filter.click();assert.equal(await filter.getAttribute('aria-expanded'),'true');
+  const sheet=page.locator('.strip.filter-strip');
+  assert.ok(await sheet.isVisible(),'mobile filter sheet visible');
+  await page.screenshot({path:path.join(out,'mobile-filter-sheet-'+width+'.png')});
+  await sheet.locator('[data-mobile-filter-close]').click();
+  assert.equal(await filter.getAttribute('aria-expanded'),'false');
+  await detailTab.click();assert.equal(await detailTab.getAttribute('aria-selected'),'true');
+  await drawingTab.click();assert.equal(await drawingTab.getAttribute('aria-selected'),'true');
+  assert.equal(await page.locator('[data-mobile-selection-summary]').textContent(),selection);
+  const measurements=await mobileHost.locator('[data-dxf-symbol-svg]').evaluate(svg=>({layout:JSON.parse(svg.dataset.nativeTextLayout||'null'),width:svg.getBoundingClientRect().width}));
+  const expanded=page.locator('[data-mobile-expand-drawing]');
+  await expanded.click();
+  assert.equal(await expanded.getAttribute('aria-pressed'),'true');
+  const panelRect=await mobilePanel.boundingBox();assert.ok(panelRect.width>=width-3,'expanded drawing width');
+  const reader=mobilePanel.locator('[data-mobile-dimension-reader]');
+  if(await reader.isVisible()){
+   const canvasBox=await mobilePanel.locator('.source-svg-canvas').boundingBox(),readerBox=await reader.boundingBox();
+   assert.ok(readerBox.y>=canvasBox.y+canvasBox.height-1,'dimension reader must be below source canvas');
+   if(await reader.getAttribute('open')===null)await reader.locator('summary').click();
+   const first=reader.locator('[data-dimension-reader-index]').first();
+   if(await first.isVisible()){await first.click();assert.match(await mobilePanel.locator('[data-detail-status]').textContent(),/Dimension [0-9]+\//);}
+  }
+  await page.screenshot({path:path.join(out,'mobile-expanded-'+width+'.png')});
+  await page.keyboard.press('Escape');assert.equal(await expanded.getAttribute('aria-pressed'),'false');
+  results.push({context:'mobile-uniform',width,...measurements});
+  await page.screenshot({path:path.join(out,'mobile-uniform-'+width+'.png'),fullPage:true});
+ }
+ await page.locator('[data-drawing-more] summary').click();await mobileSize.selectOption('auto');await page.locator('[data-drawing-more] summary').click();
+ await page.locator('[data-mobile-pane-btn="list"]').click();
+ await page.locator('#dashboard-zone .card-btn[data-group="component"][data-card="FLANGE"]').click();
+ const refs=page.locator('[data-catalog-source-references]');
+ await refs.locator(':scope > summary').click();
+ const selector=refs.locator('[data-reference-table]');
+ await selector.selectOption('BS10_D');assert.match(await refs.locator('thead').textContent(),/BS10 Table D/);assert.equal(await refs.locator('tbody tr').count(),48);assert.match(await refs.locator('tbody tr').first().textContent(),/0\.51600378/);
+ await selector.selectOption('API6B_2000');assert.match(await refs.locator('thead').textContent(),/API6b 2000psi/);assert.equal(await refs.locator('tbody tr').count(),11);
+ await selector.selectOption('FLOM_FLG300');
+ assert.ok(await refs.locator('tbody tr').count()===32);
+ assert.match(await refs.locator('tbody').textContent(),/56\.54/);
+ await page.screenshot({path:path.join(out,'flom-source-reference-mobile.png'),fullPage:true});
+ await page.locator('#dashboard-zone .card-btn[data-group="component"][data-card="OLET"]').click();
+ const branchRefs=page.locator('[data-catalog-source-references][data-reference-family="OLET"]');
+ await branchRefs.locator(':scope > summary').click();
+ const branchSelect=branchRefs.locator('[data-reference-table]');
+ await branchSelect.waitFor();assert.equal(await branchSelect.locator('option').count(),56);
+ await branchSelect.selectOption('Wbol/Elboflange150');assert.match(await branchRefs.locator('tbody').textContent(),/Lth sch 160 - XXS/);
+ await branchSelect.selectOption('Wbpi/Wbpi1_STD');assert.match(await branchRefs.locator('tbody').textContent(),/9\.2456/);
+ await page.screenshot({path:path.join(out,'branch-source-reference-mobile.png'),fullPage:true});
  assert.deepEqual(pageErrors, [], 'PipeTools runtime exceptions');
  if(mount){
   for(const entry of ['/studio/index.html','/spl2-bundle/spl2_master.html']){
@@ -334,9 +411,13 @@ try{
   }
  }
  await context.close();
- await runSymbolMatrix(browser,origin,out);
- await runR05bBrowser(browser,origin,out);
+}catch(error){browserErrors.push('workspace: '+error.stack);console.error(error);}
+try{
+ for(const [name,run] of [['symbol matrix',runSymbolMatrix],['R05b browser',runR05bBrowser],['mobile touch',runMobileTouch],['owner UI review',runOwnerUiReview]]){
+  try{await run(browser,origin,out);}catch(error){browserErrors.push(name+': '+error.stack);console.error(error);}
+ }
  assert.deepEqual(failedRequests, [], 'Unexpected artifact requests: '+failedRequests.join(', '));
+ assert.deepEqual(browserErrors,[],'Independent browser scenarios must all complete');
 }finally{
  await writeFile(path.join(out,'layout-results.json'),JSON.stringify(results,null,2));
  await browser.close();server.close();

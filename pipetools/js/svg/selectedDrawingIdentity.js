@@ -14,7 +14,7 @@ export function selectedDrawingIdentity(row={}) {
   add(size,'Outlet NPS',get('outletNps'));add(size,'Class',get('outletClassRating'));
  }else{
   if(get('largeNps')&&get('smallNps')){add(size,'Large NPS',get('largeNps'));add(size,'Small NPS',get('smallNps'));}
-  else add(size,'NPS',get('nps'));
+  else add(size,row.sourceSeries==='API6B'?'API nominal':row.sourceSeries?'Source NB':'NPS',get('nps'));
   add(size,'DN',get('dn'));add(size,'Branch NPS',get('branchNps'));add(options,'Class',get('classRating'));
  }
  const rating=catalogRating(row);
@@ -23,6 +23,7 @@ export function selectedDrawingIdentity(row={}) {
   add(options,'Large SCH',get('largeSchedule'));add(options,'Small SCH',get('smallSchedule'));
  }else add(options,'SCH',catalogSchedule(row));
  add(options,'End',catalogEnd(row));add(options,'Facing',get('facing'));
+ if(row.sourceDesignation&&row.sourceDesignation!==rating&&row.sourceDesignation!==get('standard'))add(options,'Source',row.sourceDesignation);
  add(options,'Standard',get('standard'));add(options,'Attachment',get('attachmentRule'));
  return {rowId:String(row.id??''),name, size, options, status:row.dataStatus??null};
 }
@@ -42,13 +43,20 @@ export function attachSelectedDrawingIdentity(svg,row,mode){
  svg.querySelector('[data-selected-drawing-identity]')?.remove();
  const original=svg.dataset.selectedDrawingOriginalViewBox;
  const [x,y,w,h]=original?original.split(' ').map(Number):raw;
- const lines=[i.name, i.size.join(' · '), i.options.join(' · '), [mode,i.status?'DB '+i.status:null].filter(Boolean).join(' · ')].filter(Boolean);
- const font=Math.min(w/48,h/28,w/(Math.max(...lines.map(s=>s.length),1)*0.68));
+ const full=[i.name,i.size.join(' · '),i.options.join(' · ')].filter(Boolean);
+ const base=Math.min(w/48,h/28,w/(Math.max(...full.map(s=>s.length),1)*0.68));
+ const panel=svg.closest?.('#source-svg-panel');const control=panel?.querySelector('[data-native-dimension-boost]');
+ const saved=(()=>{try{return localStorage.getItem('pipetools.nativeDimensionBoost.v1');}catch{return null;}})();
+ const pt=Number(saved??control?.value??2);const screenScale=svg.clientWidth>0?Math.min(svg.clientWidth/w,(svg.clientHeight||svg.clientWidth*h/w)/h):null;
+ const font=base+(screenScale&&Number.isFinite(pt)?Math.max(0,Math.min(4,pt))*4/3/screenScale:base*.25);
+ const cap=Math.max(10,Math.floor((w/font-2)/.68));
+ const lines=full.flatMap(line=>{const out=[];let chunk='';for(const word of line.split(' ')){if(chunk&&chunk.length+word.length+1>cap){out.push(chunk+' ');chunk=word;}else chunk+=(chunk?' ':'')+word;}if(chunk)out.push(chunk);return out;});
  const pad=font*.8, lineHeight=font*1.45, extra=pad*2+lines.length*lineHeight;
  const doc=svg.ownerDocument, ns='http://www.w3.org/2000/svg';
  const g=doc.createElementNS(ns,'g');
  g.setAttribute('data-selected-drawing-identity','true');
  g.setAttribute('data-row-id',i.rowId);
+ g.setAttribute('data-source-mode',String(mode??''));g.setAttribute('data-source-status',String(i.status??''));
  g.setAttribute('font-family','system-ui, sans-serif');
  g.setAttribute('font-size',String(font));
  g.setAttribute('fill','#172b40');
@@ -63,5 +71,8 @@ export function attachSelectedDrawingIdentity(svg,row,mode){
  svg.dataset.selectedRowId=i.rowId;
  svg.setAttribute('viewBox',[x,y-extra,w,h+extra].join(' '));
  svg.append(g);
+ // Exact SVG text measurement, not an estimated character count. Keep the entire identity inside its own strip.
+ if(svg.isConnected){const measured=g.getBBox();
+ if(measured.width>w-pad*2){const ratio=(w-pad*2)/measured.width;for(const t of g.querySelectorAll('text'))t.setAttribute('font-size',String(font*ratio));}}
  return true;
 }

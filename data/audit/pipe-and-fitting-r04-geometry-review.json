@@ -1,0 +1,106 @@
+{
+  "schema": "pipe-and-fitting-geometry-review/v1",
+  "note": "No physical geometry is promoted without source ownership and explicit endpoint/construction evidence.",
+  "psv": {
+    "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+    "recordCount": 38,
+    "status": "SOURCE_FACT_SHEET",
+    "reason": "CSV inlet/outlet A/B/C/clearance and weight do not establish pressure boundary, centerline or port geometry; no PSV-named DXF in repository tree."
+  },
+  "supports": {
+    "source": "data/normalized/supports.json",
+    "recordCount": 2,
+    "status": "PROJECT_FACT_SHEET",
+    "reason": "SHOE/GUIDE values are project defaults rather than verified physical drawings."
+  },
+  "referenceSymbols": [
+    {
+      "sourceCode": "FswaReference",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Fswa/Fswa1.dxf",
+          "blob": "8a588e7dec3f18dbee53b0c653523917212f668f"
+        },
+        {
+          "path": "docs/Pipedata/Database/Fswa/Fswa2.dxf",
+          "blob": "4e28664d1c130137d6356c918932105bdad04794"
+        }
+      ],
+      "reason": "Alternative source profiles; end connection and concentric/eccentric pattern not specified. DB dimensions apply to the selected source row, not a chosen drawing variant."
+    },
+    {
+      "sourceCode": "Fswa3",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Fswa/Fswa3.dxf",
+          "blob": "c817280b9d0ec3cd503ca0ae55fddb70890ce5f4"
+        }
+      ],
+      "reason": "Original length alternatives; selected length and end construction are unspecified. Length options and mass per metre remain in DB specifications."
+    },
+    {
+      "sourceCode": "Ftsc13",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Ftsc/Ftsc13.dxf",
+          "blob": "5ffebf5f7d47ad9099f93ea620c96799ff3d93e2"
+        }
+      ],
+      "reason": "Three source Thread Length columns have unresolved internal/external roles; retained separately in DB specifications. Mating size is not given."
+    },
+    {
+      "sourceCode": "Blnu2Blank",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Blnu/Blnu2.dxf",
+          "blob": "9436544f81cad827f2212c1e2bc510435c73351c"
+        }
+      ],
+      "reason": "Original shared blank/spacer profile sheet. Selected blank is the solid plate; the open spacer is an alternative, not a blank bore. Facing and plate OD are not established by this row."
+    },
+    {
+      "sourceCode": "Blnu2Spacer",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Blnu/Blnu2.dxf",
+          "blob": "9436544f81cad827f2212c1e2bc510435c73351c"
+        }
+      ],
+      "reason": "Original shared blank/spacer profile sheet. Selected spacer is the open ring; the solid blank is an alternative. Source opening and spacing are reference dimensions; facing unspecified."
+    },
+    {
+      "sourceCode": "Vlbw3",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Vlbw/vlbw3.dxf",
+          "blob": "5f49bd38c3f9eea5dad2b1d0f15fec53cb39f3ff"
+        }
+      ],
+      "reason": "Original buttweld ball valve profile. Long/short pattern and operator are not selected; connection-specific facts remain separate in DB specifications. Never borrow flanged length or alternative mass."
+    },
+    {
+      "sourceCode": "Wbol3",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Wbol/wbol3.dxf",
+          "blob": "4edd3361ac127c07c2e4e5dac0086650d8520d97"
+        }
+      ],
+      "reason": "Original angled branch profile. Source does not establish branch connection or governing standard. D/E and other source facts remain separate in DB specifications."
+    },
+    {
+      "sourceCode": "FtbwReducerReference",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Ftbw/ftbw9.dxf",
+          "blob": "b2077fb5c28ae616d33ffbfdc4be06f2c0c8d1e4"
+        },
+        {
+          "path": "docs/Pipedata/Database/Ftbw/ftbw10.dxf",
+          "blob": "833018cf8295aa30e0251ee6db4c59531947add0"
+        }
+      ],
+      "reason": "Original concentric and eccentric reducer alternatives. Source matrix does not select either construction; no offset, wall or missing OD inferred."
+    }
+  ]
+}

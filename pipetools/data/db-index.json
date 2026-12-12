@@ -155,9 +155,14 @@
       "subtypes": [
         "WN",
         "SO",
-        "BLIND"
+        "BLIND",
+        "BS10_TABLE",
+        "API6B_WN",
+        "API6B_THREADED",
+        "API6B_BLIND",
+        "COMPACT_SOURCE"
       ],
-      "standard": "ASME B16.5 / B16.47",
+      "standard": "ASME B16.5 / B16.47 / BS 10 / API 6B / compact source",
       "repositoryPaths": [
         "data/normalized/flanges-cl1500-expanded.json",
         "data/normalized/flanges-cl2500-expanded.json",
@@ -168,6 +173,7 @@
         "data/normalized/flanges-expanded.json",
         "data/normalized/flanges-large-expanded.json",
         "data/normalized/flanges-rtj-expanded.json",
+        "data/normalized/flanges-specialty-source-expanded.json",
         "data/normalized/flanges.json"
       ],
       "runtimeUrls": [
@@ -180,14 +186,15 @@
         "../data/normalized/flanges-expanded.json",
         "../data/normalized/flanges-large-expanded.json",
         "../data/normalized/flanges-rtj-expanded.json",
+        "../data/normalized/flanges-specialty-source-expanded.json",
         "../data/normalized/flanges.json"
       ],
       "repositoryPath": "data/normalized/flanges-cl1500-expanded.json",
       "runtimeUrl": "../data/normalized/flanges-cl1500-expanded.json",
-      "rowCount": 898,
-      "sourceRowCount": 898,
-      "sourceFileCount": 17,
-      "sourcePackCount": 10,
+      "rowCount": 1388,
+      "sourceRowCount": 1388,
+      "sourceFileCount": 35,
+      "sourcePackCount": 11,
       "keyFields": [
         "componentType",
         "subtype",
@@ -211,15 +218,17 @@
         "subtype",
         "facing",
         "classRating",
+        "pressureRating",
+        "standard",
         "nps",
         "dataStatus"
       ],
       "svgSupported": true,
       "notes": [
-        "Generated from 10 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
+        "Generated from 11 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
       ],
-      "nativeDrawingRows": 898,
-      "referenceDrawingRows": 0
+      "nativeDrawingRows": 1388,
+      "referenceDrawingRows": 490
     },
     {
       "family": "FITTING",

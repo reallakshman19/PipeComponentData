@@ -1,8 +1,9 @@
+import {glyphScreenHeight} from './nativeDimensionLayout.js';
 // Read the mounted source labels, not estimated drawing geometry.
 // A focus operation changes only the existing viewport transform.
-const selector='text[data-pipetools-source-backed="true"],[data-reference-fact-path] text:nth-of-type(2),[data-source-sheet-fact] text:nth-of-type(2)';
+import {sourceDrawingLabels} from './readableDrawingLabels.js';
 export function readableLabels(svg){
- return [...(svg?.querySelectorAll(selector)??[])].filter(n=>{
+ return sourceDrawingLabels(svg).filter(n=>{
   const r=n.getBoundingClientRect();
   return n.textContent.trim()&&r.height>0&&r.width>0&&getComputedStyle(n).display!=='none';
  });
@@ -16,17 +17,19 @@ export function focusDelta(label,canvas){
 }
 const cursors=new WeakMap();
 export function nextReadableLabel(svg){
- const labels=readableLabels(svg).sort((a,b)=>a.getBoundingClientRect().height-b.getBoundingClientRect().height);
+ const labels=readableLabels(svg).sort((a,b)=>glyphScreenHeight(a)-glyphScreenHeight(b));
  if(!labels.length)return null;
  const last=cursors.get(svg);
  // Preserve ordering across uniform zoom; the current source node owns its cursor.
  const index=last?labels.indexOf(last):-1;
  const label=labels[(index+1)%labels.length];cursors.set(svg,label);return {label,index:(index+1)%labels.length,count:labels.length};
 }
-export function focusMountedDimension({svg,canvas,viewport,view,target,maxScale,applyView,panPixels}){
- const next=nextReadableLabel(svg);
+export function focusMountedDimension({svg,canvas,viewport,view,target,maxScale,applyView,panPixels,labelIndex}){
+ const sourceLabels=sourceDrawingLabels(svg);
+ const chosen=Number.isInteger(labelIndex)?sourceLabels[labelIndex]:null;
+ const next=chosen?{label:chosen,index:labelIndex,count:sourceLabels.length}:nextReadableLabel(svg);
  if(!next||!canvas||!viewport)return null;
- const label=next.label,initial=label.getBoundingClientRect(),scale=focusScale(view.scale,initial.height,target,maxScale);
+ const label=next.label,scale=focusScale(view.scale,glyphScreenHeight(label),target,maxScale);
  if(scale==null)return null;
  const previous=viewport.style.getPropertyValue('transition'),priority=viewport.style.getPropertyPriority('transition');
  viewport.style.setProperty('transition','none','important');
@@ -35,7 +38,7 @@ export function focusMountedDimension({svg,canvas,viewport,view,target,maxScale,
   const delta=focusDelta(label.getBoundingClientRect(),canvas.getBoundingClientRect());
   const pan=panPixels(view);
   applyView({...view,scale,panX:(pan.x+delta.x)+'px',panY:(pan.y+delta.y)+'px',source:'last-session-view'});
-  return {...next,scale,height:label.getBoundingClientRect().height,target};
+  return {...next,scale,height:glyphScreenHeight(label),target};
  }finally{
   if(previous)viewport.style.setProperty('transition',previous,priority);else viewport.style.removeProperty('transition');
  }
