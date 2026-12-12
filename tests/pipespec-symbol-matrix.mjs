@@ -77,7 +77,7 @@ export async function runSymbolMatrix(browser,origin,out){
       hiddenProfile:[...svg.querySelectorAll('line[stroke="rgb(15,15,15)"],line[stroke="rgb(0,255,255)"]')].filter(n=>getComputedStyle(n).display==='none').length
      }:null;
      const gasketEvidence=code==='Gspr1'?{labels:[...svg.querySelectorAll('[data-pipetools-source-backed="true"]')].map(n=>({path:n.getAttribute('data-pipetools-fact-path'),text:n.textContent})),hiddenProfile:[...svg.querySelectorAll('line[stroke="rgb(15,15,15)"]')].filter(n=>getComputedStyle(n).display==='none').length}:null;
-     const toolbarPx=parseFloat(getComputedStyle(panel.querySelector('[data-native-dimension-size]')).fontSize);
+     const toolbarPx=parseFloat(getComputedStyle(panel.querySelector('[data-native-dimension-size]')).fontSize)+2*4/3;
      const rect=node=>node?.getBoundingClientRect().toJSON()||null;
      const labels=[...(svg?.querySelectorAll('[data-pipetools-source-backed="true"]')||[])].filter(n=>n.tagName.toLowerCase()==='text'&&getComputedStyle(n).display!=='none').map(n=>({text:n.textContent,slot:n.getAttribute('data-pipetools-slot')||n.dataset.sectionFact,path:n.getAttribute('data-pipetools-fact-path'),rect:rect(n),glyphPx:glyphScreenHeight(n),fontFamily:getComputedStyle(n).fontFamily,fontWeight:getComputedStyle(n).fontWeight}));
      const hits=[];for(let i=0;i<labels.length;i++)for(let j=i+1;j<labels.length;j++){const a=labels[i].rect,b=labels[j].rect;if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)hits.push([labels[i].slot,labels[j].slot]);}

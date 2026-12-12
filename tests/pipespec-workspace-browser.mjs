@@ -7,6 +7,7 @@ import {chromium} from 'playwright';
 import {runSymbolMatrix} from './pipespec-symbol-matrix.mjs';
 import {runR05bBrowser} from './pipespec-r05b-browser.mjs';
 import {runMobileTouch} from './pipespec-mobile-touch.mjs';
+import {runOwnerUiReview} from './pipespec-owner-ui.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const siteRoot=path.resolve(root,process.env.PIPESPEC_SITE_ROOT||'.');
 const mount=process.env.PIPESPEC_SITE_ROOT?'/PipeComponentData':'';
@@ -190,7 +191,9 @@ try{
  await page.locator('[data-group="facing"][data-card="RF"]').click();
  await page.waitForFunction(()=>document.querySelector('[data-group="facing"][data-card="RF"]')?.classList.contains('active'));
  results.push({context:'engineering-search-and-facing',queries:6,flangeFacing:'RF'});
- const families=['PIPE','VALVE','FLANGE','FITTING','GASKET','LINE_BLANK','SUPPORT','REDUCER','OLET'];
+ assert.ok(await page.locator('#dashboard-zone .card-btn[data-card="SUPPORT"]').isDisabled());
+ assert.ok(await page.locator('#db-health-chip [data-card="SUPPORT"]').isDisabled());
+ const families=['PIPE','VALVE','FLANGE','FITTING','GASKET','LINE_BLANK','REDUCER','OLET'];
  for(const family of families){
   await page.locator('.card-btn[data-group="component"][data-card="'+family+'"]').click();
   await page.waitForFunction(f=>document.querySelector('.spec-dock-title')?.textContent.startsWith(f),family);
@@ -238,6 +241,7 @@ try{
     assert.ok(!intersects(a,b),'Pipe dimension texts overlap: '+evidence.labels[i].text+' / '+evidence.labels[j].text);
    }
    const sizeControl=page.locator('[data-native-dimension-size]');
+   await page.locator('[data-drawing-more] summary').click();
    await page.locator('[data-detail-action="svg-focus-dimension"]').click();
    assert.equal(await page.locator('#source-svg-panel').getAttribute('data-svg-view-mode'),'manual');
    assert.match(await page.locator('#source-svg-panel [data-detail-status]').textContent(),/Dimension 1\//);
@@ -263,6 +267,7 @@ try{
    await page.locator('[data-native-dimension-family]').selectOption('ui');
    await page.locator('[data-native-dimension-weight]').selectOption('600');
    await sizeControl.selectOption('auto');
+   await page.locator('[data-drawing-more] summary').click();
    await page.locator('[data-detail-action="svg-zoom-in"]').click();
    const savedScale=await page.locator('#source-svg-panel').getAttribute('data-svg-scale');
    assert.ok(Number(savedScale)>0);
@@ -297,6 +302,7 @@ try{
  const restored=await table.boundingBox();assert.ok(Math.abs(restored.width-keyboard.width)<5,'split ratio did not persist');
  await page.setViewportSize({width:1024,height:768});await checkSeparation(page,'tablet');
  await page.setViewportSize({width:390,height:844});
+ await page.locator('#table-frame tr.selected').click();
  const drawingTab=page.locator('[data-mobile-pane-btn="drawing"]');if(await drawingTab.isVisible())await drawingTab.click();
  await checkSeparation(page,'mobile');
  const mobileHost=page.locator('[data-pipespec-source-svg-host]'),mobileHud=page.locator('.source-data-overlay').first();
@@ -307,7 +313,7 @@ try{
  await page.locator('[data-detail-action="svg-fit"]').click();
  const typography=await mobileHost.locator('[data-dxf-symbol-svg]').evaluate(svg=>JSON.parse(svg.dataset.nativeTextLayout));
  const toolbarPx=await page.locator('[data-native-dimension-size]').evaluate(n=>parseFloat(getComputedStyle(n).fontSize));
- assert.equal(typography.targetPx,toolbarPx,'actual mobile toolbar and algorithm target');
+ assert.ok(Math.abs(typography.targetPx-(toolbarPx+2*4/3))<.001,'actual mobile toolbar plus 2pt target');
  const openHost=await mobileHost.boundingBox();
  const hudBox=await mobileHud.boundingBox(),panelBox=await mobilePanel.boundingBox();
  assert.ok(hudBox.y>=openHost.y+openHost.height-1,'mobile HUD below drawing');
@@ -330,7 +336,7 @@ try{
  assert.equal(await splitter.isVisible(),false);
  await page.screenshot({path:path.join(out,'mobile.png'),fullPage:true});
  const mobileSize=page.locator('[data-native-dimension-size]');
- await mobileSize.selectOption('uniform');
+ await page.locator('[data-drawing-more] summary').click();await mobileSize.selectOption('uniform');await page.locator('[data-drawing-more] summary').click();
  for(const width of [320,375,390,430]){
   await page.setViewportSize({width,height:844});
   await page.waitForTimeout(250);
@@ -365,7 +371,7 @@ try{
   results.push({context:'mobile-uniform',width,...measurements});
   await page.screenshot({path:path.join(out,'mobile-uniform-'+width+'.png'),fullPage:true});
  }
- await mobileSize.selectOption('auto');
+ await page.locator('[data-drawing-more] summary').click();await mobileSize.selectOption('auto');await page.locator('[data-drawing-more] summary').click();
  await page.locator('[data-mobile-pane-btn="list"]').click();
  await page.locator('#dashboard-zone .card-btn[data-group="component"][data-card="FLANGE"]').click();
  const refs=page.locator('[data-catalog-source-references]');
@@ -401,7 +407,7 @@ try{
  await context.close();
 }catch(error){browserErrors.push('workspace: '+error.stack);console.error(error);}
 try{
- for(const [name,run] of [['symbol matrix',runSymbolMatrix],['R05b browser',runR05bBrowser],['mobile touch',runMobileTouch]]){
+ for(const [name,run] of [['symbol matrix',runSymbolMatrix],['R05b browser',runR05bBrowser],['mobile touch',runMobileTouch],['owner UI review',runOwnerUiReview]]){
   try{await run(browser,origin,out);}catch(error){browserErrors.push(name+': '+error.stack);console.error(error);}
  }
  assert.deepEqual(failedRequests, [], 'Unexpected artifact requests: '+failedRequests.join(', '));

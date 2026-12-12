@@ -1,6 +1,6 @@
 import {downloadOffsetsJson} from './svg/sourceSvgExport.js';
 import { openSvgLightbox } from './svg/svgPreviewLightbox.js';
-import { refreshNativeDimensionLayout } from './svg/nativeDimensionLayout.js';
+import { refreshNativeDimensionLayout, preferredDimensionTarget } from './svg/nativeDimensionLayout.js';
 import { focusMountedDimension } from './svg/dimensionFocus.js';
 import { refreshDimensionCallouts } from './svg/dimensionCallouts.js';
 import { cycleDimensionCalloutMode, dimensionCalloutModeLabel, getDimensionCalloutMode } from './svg/dimensionCalloutModeStore.js';
@@ -127,7 +127,7 @@ function focusDimension(host,labelIndex) {
  const svg=sourceSvg(),canvas=document.querySelector('[data-pipespec-source-svg-host]'),viewport=canvas?.querySelector('.source-svg-viewport');
  const control=sourcePanel()?.querySelector('[data-native-dimension-size]');
  if(!svg||!viewport||!control)return setStatus(host,'Drawing or source text not available');
- const chosen=Number(control.value),target=chosen>0?chosen:parseFloat(getComputedStyle(control).fontSize);
+ const target=preferredDimensionTarget(sourcePanel(),control.value)??parseFloat(getComputedStyle(control).fontSize);
  const view=readViewport();
  const result=focusMountedDimension({svg,canvas,viewport,view,target,maxScale:MAX_SCALE,labelIndex,applyView:setViewport,panPixels:v=>({x:toPx(v.panX,'x'),y:toPx(v.panY,'y')})});
  if(!result)return setStatus(host,'No visible dimension text to focus');

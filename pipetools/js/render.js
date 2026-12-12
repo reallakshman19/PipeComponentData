@@ -11,7 +11,7 @@ import { renderSectionDesignerMain, renderSectionDesignerStrip } from './section
 import { renderNetwork3dMain, renderNetwork3dStrip } from './network3d/ui.js';
 import { renderReportsMain, renderReportsStrip } from './reports/ui.js';
 import { bindPipeSpecDetailActions } from './pipespecDetailActions.js';
-import { initMobileViewBridge, syncMobileChromeState } from './mobileViewBridge.js';
+import { initMobileViewBridge, syncMobileChromeState, isMobileViewport } from './mobileViewBridge.js';
 import { catalogFacet, sameNpsValue } from './pipespecFilters.js';
 import { renderPipeSpecInspector } from './pipespecInspector.js';
 import { displayNps, highlightSelectedTableRow, prettyType, renderPipeSpecTablePanel, subtypeOf } from './pipespecTableView.js';
@@ -46,6 +46,8 @@ export function renderDashboards(state, actions) {
   initMobileViewBridge(document);
   syncMobileChromeState(state, document);
   const host = document.getElementById('dashboard-zone');
+  const refs=document.getElementById('catalog-source-reference-bottom');
+  if(refs)refs.hidden=state.activeModule!=='PipeSpec DB';
   if (!host) return;
   if (state.activeModule === 'Pipe Span') return renderPipeSpanInputs(host);
   if (state.activeModule === 'Section Designer') return renderSectionDesignerStrip(host, state, actions);
@@ -60,8 +62,8 @@ export function renderDashboards(state, actions) {
   renderDbCoverageStrip(state.dbIndex);
   const issues=state.catalogIssuesByFamily?.[family?.family]??[];
   const notice=issues.length?`<div class="sd-alert-banner" role="status">Catalog incomplete: available records remain usable; source precedence may be incomplete. ${issues.map(i=>esc(i.context?.url??i.message)).join('; ')}</div>`:'';
-  host.innerHTML = `${notice}${state.handoffWarning?`<p class="warn" role="status">${esc(state.handoffWarning)}</p>`:''}${renderSearchStrip(state)}${componentTypeStrip(state, family)}${configStrip(state, family)}${sourceReferenceMarkup(family?.family)}`;
-  bindSourceReferenceView(host);
+  host.innerHTML = `${notice}${state.handoffWarning?`<p class="warn" role="status">${esc(state.handoffWarning)}</p>`:''}${renderSearchStrip(state)}${componentTypeStrip(state, family)}${configStrip(state, family)}`;
+  if(refs){const key=family?.family??'';if(refs.dataset.family!==key){refs.dataset.family=key;refs.innerHTML=sourceReferenceMarkup(key);bindSourceReferenceView(refs);}refs.hidden=!refs.firstElementChild;}
   bindSearchStripActions(host, actions);
   document.querySelectorAll('#dashboard-zone [data-card], #db-health-chip [data-card]').forEach((button) => {
     button.addEventListener('click', () => actions.setFilter(button.dataset.group, button.dataset.card));
@@ -106,8 +108,9 @@ export function renderSelectionPanels(state, actions) {
     inspectorBody.querySelector('[data-handoff-target="pipe-span"]')?.addEventListener('click', () => actions.handoffToPipeSpan?.(state.selectedRow));
     inspectorBody.querySelector('[data-handoff-target="bundle"]')?.addEventListener('click', () => actions.handoffToBundle?.(state.selectedRow));
   }
-  renderSourceSvgPanel(state.selectedRow);
-  bindPipeSpecDetailActions(state.selectedRow);
+  const row=isMobileViewport()&&document.querySelector('.app-shell')?.dataset.mobileExplicitSelection!=='true'?null:state.selectedRow;
+  renderSourceSvgPanel(row);
+  bindPipeSpecDetailActions(row);
 }
 
 function componentTypeStrip(state, family) {
@@ -150,7 +153,7 @@ function filterGroup(state, label, key, items) {
 
 function card(key, label, count, active, group, svgSupported = true) {
   const badge = svgSupported ? '' : '<em class="partial-dot" title="SVG pending"></em>';
-  return `<button class="card-btn ${active ? 'active' : ''}" data-group="${group}" data-card="${esc(key)}">${iconSvg(key)}<strong>${esc(label)}${badge}</strong><small>${esc(count)}</small></button>`;
+  return `<button class="card-btn ${active ? 'active' : ''}" data-group="${group}" data-card="${esc(key)}" ${group==='component'&&key==='SUPPORT'?'disabled aria-disabled="true" title="Support tab disabled"':''}>${iconSvg(key)}<strong>${esc(label)}${badge}</strong><small>${esc(count)}</small></button>`;
 }
 
 function subtypeChip(key, label, active) {

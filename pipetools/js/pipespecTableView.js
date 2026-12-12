@@ -93,8 +93,8 @@ function bindDelegatedTableHandlers(frame, ctx) {
     if (event.target?.closest?.('[data-copy-value]')) return;
     const row = event.target?.closest?.('tr[data-row-id]');
     if (row && frame.__pipeTableCtx?.actions?.selectRow) {
+      notifyMobileRowSelected(row.dataset.rowId);
       frame.__pipeTableCtx.actions.selectRow(row.dataset.rowId);
-      notifyMobileRowSelected();
     }
   });
   frame.addEventListener('scroll', () => {

@@ -23,6 +23,16 @@ function typographyPreference(panel,key,allowed){
  }
  return allowed.includes(control.value)?control.value:null;
 }
+export function preferredDimensionTarget(panel,choice){
+ if(choice==='original')return null;
+ if(!['auto','uniform'].includes(choice))return Number(choice);
+ const control=panel?.querySelector('[data-native-dimension-boost]');
+ const allowed=['0','1','2','3','4'];
+ if(control&&!boundTypographyControls.has(control)){boundTypographyControls.add(control);try{const saved=localStorage.getItem('pipetools.nativeDimensionBoost.v1');if(allowed.includes(saved))control.value=saved;}catch{}control.addEventListener('change',()=>{try{localStorage.setItem('pipetools.nativeDimensionBoost.v1',control.value);}catch{}refreshNativeDimensionLayout(panel.querySelector('[data-pipespec-source-svg-host]'));});}
+ const sizeControl=panel?.querySelector('[data-native-dimension-size]');const base=parseFloat(getComputedStyle(sizeControl??panel).fontSize);
+ const boost=control&&allowed.includes(control.value)?Number(control.value):2;
+ return base+boost*4/3;
+}
 const modeValid=v=>v==='auto'||v==='uniform'||v==='original'||['12','16','20'].includes(v);
 const rect=n=>n.getBoundingClientRect();
 // Use the local glyph Y-axis, so a rotated long label is not mistaken for tall text.
@@ -134,8 +144,7 @@ export function refreshNativeDimensionLayout(host){
  try{
   const bounds=rect(svg); // The SVG viewport, not the larger host, is the actual clipping boundary.
   if(!(bounds.width>1&&bounds.height>1))return null;
-  const uiFont=parseFloat(getComputedStyle(panel?.querySelector('[data-native-dimension-size]')||host).fontSize);
-  const target=choice==='original'?null:['auto','uniform'].includes(choice)?uiFont:Number(choice);
+  const target=preferredDimensionTarget(panel??host,choice);
   summary.targetPx=Number.isFinite(target)&&target>0?target:null;
   const original=labels.map(n=>({n,r:rect(n),height:labelHeight(n),font:parseFloat(getComputedStyle(n).fontSize)}));
   const heights=original.map(x=>x.height).filter(x=>x>0);

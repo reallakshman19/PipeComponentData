@@ -8,7 +8,7 @@ export async function runMobileTouch(browser,origin,out){
   try{
    const page=await ctx.newPage(),cdp=await ctx.newCDPSession(page);
    await page.goto(origin+'/pipetools/index.html');
-   await page.locator('[data-mobile-pane-btn="drawing"]').tap();
+   await page.locator('#table-frame tr[data-row-id]').first().tap();
    const host=page.locator('[data-pipespec-source-svg-host]'),panel=page.locator('#source-svg-panel');
    await host.locator('[data-dxf-symbol-svg]').waitFor();
    const identity=await host.locator('[data-dxf-symbol-svg]').getAttribute('data-selected-row-id');
