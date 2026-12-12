@@ -30,7 +30,7 @@ export function bindDrawingFactSelection(panel,{svg,focus,report}){
   const matching=[...hud.querySelectorAll('[data-spec-key]')].find(n=>n.dataset.specKey===path);
   if(matching?.hidden){
    const tools=hud.querySelector('[data-spec-browser-tools]');const query=tools?.querySelector('[data-spec-query]'),filter=tools?.querySelector('[data-spec-filter]');
-   if(query&&filter){query.value='';filter.value='all';filter.dispatchEvent(new Event('change'));}
+   if(query&&filter){query.value='';filter.value='all';const group=tools.querySelector('[data-spec-group-filter]');if(group)group.value='all';filter.dispatchEvent(new Event('change'));}
   }
   if(matching)report('Selected '+matching.dataset.specLabel+' · '+matching.dataset.specValue);
  };

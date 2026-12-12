@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {writeFile} from 'node:fs/promises';
+import {readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 const families=['PIPE','VALVE','FLANGE','FITTING','GASKET','LINE_BLANK','REDUCER','OLET'];
 async function measure(page){
@@ -114,6 +114,8 @@ export async function runOwnerUiReview(browser,origin,out){
     }catch(e){failures.push({width,family,error:String(e)});await page.screenshot({path:path.join(out,'R05E-failure-'+width+'-'+family+'.png'),fullPage:false}).catch(()=>{});}
    }
    // Real retained comparison and export across the current catalog.
+   const firstId=await page.locator('#table-frame tr.selected').getAttribute('data-row-id');
+   assert.ok(firstId);
    await page.locator('[data-catalog-pin]').click();
    if(width<=768)await page.locator('[data-mobile-pane-btn="list"]').click();
    const second=page.locator('#table-frame tr[data-row-id]').nth(1);
@@ -124,7 +126,27 @@ export async function runOwnerUiReview(browser,origin,out){
    await compare.locator('[data-comparison-group]').selectOption('Weights');
    await compare.locator('[data-comparison-group]').selectOption('all');
    await page.screenshot({path:path.join(out,'PR41-compare-'+width+'.png')});
+   async function csvDownload(button,mode){
+    const [file]=await Promise.all([page.waitForEvent('download'),button.click()]);
+    assert.equal(file.suggestedFilename(),'component-'+mode+'.csv');
+    const csv=await readFile(await file.path(),'utf8');
+    assert.ok(csv.includes('"Record ID","Group","Property path"'));
+    assert.ok(csv.includes('"Source file","Source row","Source column","Source cell"'));
+    assert.doesNotMatch(csv,/pipedata/i);
+    return csv;
+   }
+   if(width===1440){
+    const csv=await csvDownload(compare.locator('[data-catalog-export="compared"]'),'compared');
+    assert.ok(csv.includes('"'+firstId+'"'));
+   }
    await compare.locator('[data-comparison-close]').click();
+   if(width===1440){
+    const currentId=await page.locator('#table-frame tr.selected').getAttribute('data-row-id');
+    const selectedCsv=await csvDownload(page.locator('[data-catalog-export="selected"]'),'selected');
+    assert.ok(selectedCsv.includes('"'+currentId+'"'));
+    const filteredCsv=await csvDownload(page.locator('[data-catalog-export="filtered"]'),'filtered');
+    assert.ok(filteredCsv.includes('"'+firstId+'"')&&filteredCsv.includes('"'+currentId+'"'));
+   }
    await page.locator('[data-module="Pipe Span"]').click();
    await page.locator('.span-title').waitFor();
    assert.equal(await page.locator('.span-title').textContent(),'Pipe Support Span');
