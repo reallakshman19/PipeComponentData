@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {describeBranchColumns} from '../pipetools/js/branchReferenceColumns.js';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8'),json=p=>JSON.parse(read(p));
+test('F01 pre-selection spec dock requires a mounted drawing host',()=>assert.match(read('pipetools/js/app.js'),/applyValveCanvasPolicy\(document.querySelector\('\[data-pipespec-source-svg-host\]'\)\?state.selectedRow:null\)/));
+test('F02 source mode is preserved independently of visible SVG identity',()=>{assert.match(read('pipetools/js/svg/selectedDrawingIdentity.js'),/data-source-mode/);assert.match(read('tests/pipespec-workspace-browser.mjs'),/getAttribute\('data-source-mode'\)/);});
+test('F03 bottom source panel reserves independent desktop row',()=>{const css=read('pipetools/pipeFittingR05.css');assert.match(css,/#catalog-source-reference-bottom:not\(\[hidden\]\)\{grid-row:3/);assert.match(css,/isolation:isolate/);});
+test('F04 source schedule and construction evidence retains exact headers',()=>{const tables=json('pipetools/data/source-reference-branch.json').tables;for(const t of tables)for(const c of describeBranchColumns(t).columns){for(const w of [...c.sourceSchedule,...c.constructionLabels])assert.ok(t.rows.some(r=>r.sourceRowNumber===w.sourceRowNumber));}const t=tables.find(t=>t.id==='Wbol/Elboflange150');assert.match(describeBranchColumns(t).columns[2].sourceSchedule[0].tokens.join(' '),/10.*80/);assert.equal(describeBranchColumns(t).columns[2].unit,null);});
+test('F05 dimension reader sorts constrained labels without changing focus index',()=>{const s=read('pipetools/js/svg/nativeDimensionLayout.js');assert.match(s,/labels.map\(\(n,index\)=>\(\{n,index,height:heightOf\(n\)\}\)\).sort/);assert.match(s,/button.dataset.dimensionReaderIndex=String\(index\)/);});
+test('G01 physical reference geometry remains unchanged',()=>{const m=json('pipetools/symbols/dxf/dxf-symbol-manifest.json');assert.equal(m.symbols.filter(s=>s.referenceOnly).length,8);assert.equal(json('data/normalized/valves-psv-expanded.json').rows.length,38);assert.equal(json('data/normalized/supports.json').rows.length,2);});
+test('G02 catalogue and source reference packs retained',()=>{assert.equal(json('pipetools/data/db-index.json').families.reduce((n,f)=>n+f.rowCount,0),13022);assert.equal(json('pipetools/data/source-reference-branch.json').tables.length+json('pipetools/data/source-reference-flom.json').tables.length,63);});

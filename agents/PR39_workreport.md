@@ -1,4 +1,4 @@
-# Pipe and Fitting data — PR39 R05-B workreport
+# Pipe and Fitting data — PR39 R05-C workreport
 ## 0. PR Mission Control
 | Field | Value |
 |---|---|
@@ -7,12 +7,14 @@
 | PR | #39 draft OPEN, not merged |
 | Branch | fix/pipe-and-fitting-data-r01 |
 | Base | d396b5d5cc124c5913fd5639fd8584ea7d5da853 |
-| Current code checkpoint | R05-B consolidated commit; predecessor 75c7da23 |
+| Current code checkpoint | R05-C consolidated commit; predecessor c6483e00 |
 | Current stage | 2 — production implementation and validation |
 | Last completed stage | 1 — baseline mission definition |
-| Engineering status | IN_PROGRESS; R05 source 163/163, matrix 1080/1080, integration 999/999, touch 4/4; owner UI failed 6/6; R05-B corrections committed, run pending |
-| Exact next action | Inspect exact R05 Windows source and browser logs/screenshots, correct measured UI/typography issues, compare 236 constrained cases. |
+| Engineering status | IN_PROGRESS; R05-B 170/170 source, 1080/1080 matrix, 999/999 integration, 4/4 touch; owner UI incomplete; R05-C fixes committed, run pending |
+| Exact next action | Inspect exact R05-C source and browser outcomes; verify all 34 owner UI cases; compare fixed readability; continue source role mapping and ARC baseline. |
 ### Handover in 60 seconds
+R05-B exact run 48942500111: 170 source tests, 1080 matrix, 999 integrated, 4 pinch pass; 124/720 mobile under10px, 207/720 under12px, 315 preferred-target limited, minimum 4px. Owner UI only two measured desktop cases; mobile premature dock copy icons counted as SVG (dock itself was prematurely mounted), desktop bottom reference intercepted by source metadata. Workspace stale identity assertion expects removed visible source mode. R05-C reserves reference row, suppresses dock until drawing host, corrects explicit provenance assertions, mounts source fact sheet before measuring title, prioritizes constrained dimensions in existing readable HTML reader, aligns matrix controls to real settings, preserves source schedule/construction labels. New verification pending; no physical geometry invented.
+
 R04 exact CI 48937553138: 148/149 source; matrix 1080/1080, zero reported collisions/clipping/hidden body, 134/720 mobile space-limited, 5px minimum; R05b 995/999 (4 support fact-count failures). 450 groups/1344 samples, 1621 exact and numeric direct comparisons, zero differences; 63 source refs/996 rows. R04-B repairs support markers, adds explicit source column evidence and candidate peer duplicates, conservative straight-line clearance, tagged static font fitting, midpoint anchored touch and actual CDP phone tests. No new geometry inferred; highest risk readability/interaction; new results pending. ARC source test identical to exact main base, baseline execution not proved.
 
 R04 initial batch: 56 branch source tables / 804 raw nonblank rows / 168 source sample witnesses; corrected browser selector; common oriented glyph measurement, configurable Uniform font family/weight; variant-aware audit; PSV/support source-sheet improvements. Full browser and CI results outstanding; source references are not normalized catalogue additions. Highest remaining risk: actual mobile geometry/interaction; next action inspect exact CI then fix measured failures.
@@ -76,3 +78,6 @@ Owner approved screenshot-driven roadmap; original annotated images https://driv
 
 ## 10. R05-B measured follow-up
 R05 exact run 48941358726: 163/163 source, 1080/1080 SVG with zero reported collisions/clipping/hidden body, 999/999 integration, 4/4 actual pinch, 0/6 owner UI. 315/720 preferred-target limited vs 236 R04-B; min 4 px. Target rose by 2 pt, so counts not directly comparable. Inspector percentage tracks plus gap caused potential overflow; closed provenance content also polluted prior bounds check. CSS gap-aware tracks, intrinsic value wrapping and explicit closed row display, real visible row and range metrics with provenance open/closed. Capture failure screenshots. Improve quantized font fitting candidate search and source face fallback, preserve CAD geometry, fixed under10/under12 metrics. Title exact width measurement. 32 mobile family/width scenarios plus two desktop, both themes, all 63 references at each width where applicable, retain source records. Seven more source checks. New run pending; no claim of visual success or merge. Existing ARC baseline remains unproved.
+
+## 11. R05-C continuation
+R05-B Windows source/build succeeded; actual browser owner scenarios incomplete, 40 aggregate straight-line ink increases reported (not strict zero). Corrected actual pre-selection dock and bottom source reference obstruction, source-mode assertions now verify metadata; source sheet identity attached after mount for measurable bounds. Existing read/focus actions retained; smallest glyphs listed first in readable reader, preserving source indices, mobile reader opens when below 12px. Matrix uses complete typography settings rather than first select only; compare new results carefully against fixed thresholds. Source Wbol/Wbpi header evidence carries exact schedule and construction tokens without unit invention. Reviewed three API6B source headers (2000/3000/5000 psi), mixed inch-based bolt values and unspecified units; not promoted. 138 candidates, 172 ambiguous unit columns, 40 physical gaps and 8 reference symbols still open. Seven additional checks. No merge.

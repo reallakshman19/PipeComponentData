@@ -261,8 +261,8 @@ function mountSourceFactSheet(row,container,markup,symbol){
  const svg=parseSvgNode(markup);
  if(!svg)throw Error('Source sheet could not be constructed');
  const result={status:'SOURCE_FACT_SHEET',sourceCode:symbol.sourceCode,symbol,reason:symbol.referenceReason};
- attachSelectedDrawingIdentity(svg,row,'Source facts only · no geometry');
  mountMetaAndViewport(container,sourceViewport(svg),metaNode(result,'source facts only · no original geometry'));
+ attachSelectedDrawingIdentity(svg,row,'Source facts only · no geometry');
  container.style.setProperty('--native-drawing-aspect',svg.viewBox.baseVal.width+' / '+svg.viewBox.baseVal.height);
  renderDimensionCalloutDiagnostics(row,symbol,container,[]);
  refreshNativeDimensionLayout(container);

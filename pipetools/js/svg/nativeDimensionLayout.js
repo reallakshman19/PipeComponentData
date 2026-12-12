@@ -247,9 +247,11 @@ function publishDimensionReader(host,labels,summary,heightOf){
  reader.replaceChildren();
  const doc=reader.ownerDocument;
  const title=doc.createElement('summary');
- title.textContent='Drawing dimensions ('+labels.length+')'+(summary.limited?' · '+summary.limited+' space-limited':'');
+ title.textContent='Drawing dimensions ('+labels.length+')'+(summary.under12?' · '+summary.under12+' below 12 px':summary.limited?' · '+summary.limited+' space-limited':'');
  reader.append(title);
- for(const [index,n] of labels.entries()){
+ // Display constrained labels first, but retain the original node index for focus.
+ const ordered=labels.map((n,index)=>({n,index,height:heightOf(n)})).sort((a,b)=>a.height-b.height||a.index-b.index);
+ for(const {n,index} of ordered){
   const value=n.textContent.trim();if(!value)continue;
   const button=doc.createElement('button');button.type='button';
   button.dataset.dimensionReaderIndex=String(index);
@@ -260,4 +262,5 @@ function publishDimensionReader(host,labels,summary,heightOf){
   reader.append(button);
  }
  reader.hidden=!labels.length;
+ if(summary.under12&&typeof window!=='undefined'&&window.matchMedia('(max-width:768px)').matches&&!reader.dataset.initialReadabilityOpen){reader.open=true;reader.dataset.initialReadabilityOpen='true';}
 }

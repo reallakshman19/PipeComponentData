@@ -139,13 +139,15 @@ try{
  await search('BALL 2" BW 300#',1);
  await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Vlbw3"]'));
  assert.ok((await page.locator('.source-svg-meta').first().textContent()).includes('reference drawing'));
- await verifyIdentity(['BALL','NPS 2','Class 300','BUTTWELD','reference drawing']);
+ await verifyIdentity(['BALL','NPS 2','Class 300','BUTTWELD']);
+ assert.match(await page.locator('[data-selected-drawing-identity]').getAttribute('data-source-mode'),/reference drawing/i);
  await search('PSV',38);
  await search('PSV 1x2 150#',1);
  const psvTitle=await page.locator('#source-svg-title').textContent();
  assert.ok(psvTitle.includes('Inlet NPS 1')&&psvTitle.includes('Outlet NPS 2')&&psvTitle.includes('Class 150'));
  await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-psv-source-sheet]'));
- await verifyIdentity(['Inlet NPS 1','Outlet NPS 2','Class 150','Source facts only']);
+ await verifyIdentity(['Inlet NPS 1','Outlet NPS 2','Class 150']);
+ assert.match(await page.locator('[data-selected-drawing-identity]').getAttribute('data-source-mode'),/Source facts only/i);
  assert.ok((await page.locator('#inspector-body').textContent()).includes('PSV connection and physical endpoints are not established'));
  assert.ok((await page.locator('#inspector-body').textContent()).includes('Source / runtime status'));
  await search('PADDLE BLANK',110);

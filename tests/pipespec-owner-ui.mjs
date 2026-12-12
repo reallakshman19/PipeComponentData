@@ -23,17 +23,17 @@ export async function runOwnerUiReview(browser,origin,out){
   try{
    await page.goto(origin+'/pipetools/index.html');
    await page.locator('#table-frame tr[data-row-id]').first().waitFor();
-   if(width<=768){assert.equal(await page.locator('#source-svg-panel').isVisible(),false);assert.equal(await page.locator('#source-svg-body svg').count(),0);}
+   if(width<=768){assert.equal(await page.locator('#source-svg-panel').isVisible(),false);assert.equal(await page.locator('#source-svg-body [data-dxf-symbol-svg],#source-svg-body [data-selected-drawing-identity]').count(),0);assert.equal(await page.locator('#source-svg-body [data-spec-dock]').count(),0);}
    for(const family of width<=768?families:['FLANGE']){
     try{
-     await page.locator('[data-mobile-pane-btn="list"]').click({timeout:1500}).catch(()=>{});
+     if(width<=768)await page.locator('[data-mobile-pane-btn="list"]').click();
      const card=page.locator('#dashboard-zone .card-btn[data-card="'+family+'"]');await card.click();
      await page.waitForFunction(f=>document.querySelector('#dashboard-zone .card-btn[data-card="'+f+'"]')?.classList.contains('active')&&document.querySelector('#table-frame tr[data-row-id]')?.dataset.rowId.startsWith(f+'|'),family);
      const row=page.locator('#table-frame tr[data-row-id]').first();const selected=await row.getAttribute('data-row-id');
-     if(width<=768&&family!=='VALVE'){assert.equal(await page.locator('#source-svg-panel').isVisible(),false);}
+     if(width<=768){assert.equal(await page.locator('#source-svg-panel').isVisible(),false);assert.equal(await page.locator('#source-svg-body [data-selected-drawing-identity]').count(),0);}
      await row.click();
      await page.waitForFunction(id=>document.querySelector('#source-svg-body [data-selected-drawing-identity]')?.dataset.rowId===id,selected);
-     const screenshot='R05B-'+width+'-'+family;
+     const screenshot='R05C-'+width+'-'+family;
      await page.screenshot({path:path.join(out,screenshot+'.png'),fullPage:false});
      const bounds=await measure(page);
      await page.locator('#inspector-body .detail-provenance summary').click();
@@ -47,7 +47,7 @@ export async function runOwnerUiReview(browser,origin,out){
      for(const sel of ['[data-native-dimension-size]','[data-native-dimension-family]','[data-native-dimension-weight]','[data-native-dimension-boost]','[data-detail-action="svg-pan-home"]','[data-detail-action="svg-fix-offset"]','[data-detail-action="open-svg-preview"]'])assert.ok(await page.locator(sel).isVisible(),sel);
      await page.locator('[data-drawing-more] summary').click();
      if(family==='FLANGE'||family==='OLET'){
-      const refs=page.locator('#catalog-source-reference-bottom [data-catalog-source-references]');assert.ok(await refs.count());
+      const refs=page.locator('#catalog-source-reference-bottom [data-catalog-source-references][data-reference-family="'+family+'"]');assert.ok(await refs.count());
       assert.ok(await refs.evaluate(n=>!!(document.querySelector('#pipespec-workspace').compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING)));
       await refs.locator('summary').click();const select=refs.locator('[data-reference-table]');await select.waitFor();
       const ids=await select.locator('option').evaluateAll(ns=>ns.map(n=>n.value));assert.equal(ids.length,family==='FLANGE'?7:56);
@@ -58,7 +58,7 @@ export async function runOwnerUiReview(browser,origin,out){
      await page.locator('#theme-toggle-btn').click();await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-selected-drawing-identity]'));
      const themed=await measure(page);assert.deepEqual(themed.overlap,[]);assert.deepEqual(themed.textOverflow,[]);
      await page.locator('#theme-toggle-btn').click();
-    }catch(e){failures.push({width,family,error:String(e)});await page.screenshot({path:path.join(out,'R05B-failure-'+width+'-'+family+'.png'),fullPage:false}).catch(()=>{});}
+    }catch(e){failures.push({width,family,error:String(e)});await page.screenshot({path:path.join(out,'R05C-failure-'+width+'-'+family+'.png'),fullPage:false}).catch(()=>{});}
    }
   }catch(e){failures.push({width,error:String(e)});}finally{await ctx.close();}
  }

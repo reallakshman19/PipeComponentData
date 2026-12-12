@@ -105,7 +105,7 @@ const actions = {
     persistSession();
     if (state.activeModule === 'PipeSpec DB' && document.querySelector('#table-frame tbody')) {
       renderSelectionPanels(state, actions);
-      applyValveCanvasPolicy(state.selectedRow);
+      applyValveCanvasPolicy(document.querySelector('[data-pipespec-source-svg-host]')?state.selectedRow:null);
       return;
     }
     requestRender();
@@ -290,7 +290,7 @@ function render() {
   renderDashboards(state, actions);
   updateUiScope();
   renderMain(state, actions);
-  if (state.activeModule === 'PipeSpec DB') applyValveCanvasPolicy(state.selectedRow);
+  if (state.activeModule === 'PipeSpec DB') applyValveCanvasPolicy(document.querySelector('[data-pipespec-source-svg-host]')?state.selectedRow:null);
 }
 
 async function showFatal(error) {

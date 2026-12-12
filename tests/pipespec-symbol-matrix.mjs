@@ -13,7 +13,7 @@ import {swageReferenceFacts} from '../pipetools/js/svg/swageReferenceDimensions.
 const read=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url),'utf8'));
 const manifest=read('pipetools/symbols/dxf/dxf-symbol-manifest.json');
 const index=read('pipetools/data/db-index.json');
-const toolbarMarkup=readFileSync(new URL('../pipetools/index.html',import.meta.url),'utf8').match(/<label class="native-text-control"[\s\S]*?<\/label>/)[0];
+const toolbarMarkup=[...readFileSync(new URL('../pipetools/index.html',import.meta.url),'utf8').matchAll(/<label class="native-text-control"[\s\S]*?<\/label>/g)].map(m=>m[0]).join('');
 export function visualDefects(m){return [...(m.collisions.length?['collision']:[]),...(m.clipped.length?['clipping']:[]),...(m.hiddenBodyLines?['hidden body']:[])];}
 function cases(){
  const rows=new Map();for(const family of index.families)for(const p of family.repositoryPaths)for(const row of read(p).rows)rows.set(row.id,projectReducerMatrixRow(row));

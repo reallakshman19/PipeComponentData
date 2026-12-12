@@ -71,7 +71,7 @@ export function attachSelectedDrawingIdentity(svg,row,mode){
  svg.setAttribute('viewBox',[x,y-extra,w,h+extra].join(' '));
  svg.append(g);
  // Exact SVG text measurement, not an estimated character count. Keep the entire identity inside its own strip.
- const measured=g.getBBox();
- if(measured.width>w-pad*2){const ratio=(w-pad*2)/measured.width;for(const t of g.querySelectorAll('text'))t.setAttribute('font-size',String(font*ratio));}
+ if(svg.isConnected){const measured=g.getBBox();
+ if(measured.width>w-pad*2){const ratio=(w-pad*2)/measured.width;for(const t of g.querySelectorAll('text'))t.setAttribute('font-size',String(font*ratio));}}
  return true;
 }

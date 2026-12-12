@@ -72,3 +72,29 @@
 #inspector-body .detail-row .copy-icon-btn{max-width:100%}
 #inspector-body .detail-provenance[open]>summary{border-bottom:1px solid var(--line)}
 @media(max-width:768px){#inspector-body .detail-row{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}.app-shell[data-active-module="PipeSpec DB"] #pipespec-workspace .table-panel{flex:0 0 auto}.app-shell[data-active-module="PipeSpec DB"] #source-svg-panel .source-svg-body{padding:2px}.app-shell[data-active-module="PipeSpec DB"] #source-svg-panel .source-svg-viewport{padding:2px}}
+
+/* R05-C: reserve an actual bottom row and constrain each desktop pane independently. */
+@media(min-width:769px){
+ .app-shell[data-active-module="PipeSpec DB"] .workspace{grid-template-rows:auto minmax(360px,1fr) auto;align-content:start}
+ #catalog-source-reference-bottom:not([hidden]){grid-row:3;grid-column:1;position:relative;z-index:8;align-self:start}
+ #pipespec-workspace:not([hidden]){grid-row:2;min-height:0;overflow:hidden;position:relative;isolation:isolate}
+ #pipespec-workspace>.panel{min-height:0;min-width:0}
+ #source-svg-panel .source-svg-body{min-height:0;overflow:auto}
+}
+@media(min-width:769px) and (max-width:1120px){
+ .app-shell[data-active-module="PipeSpec DB"] .workspace{grid-template-rows:auto auto auto}
+ #pipespec-workspace:not([hidden]){height:auto;grid-template-rows:minmax(380px,56dvh) auto;overflow:visible}
+ #pipespec-workspace .inspector{min-height:0;max-height:42dvh}
+}
+@media(max-width:768px){
+ #catalog-source-reference-bottom:not([hidden]){position:relative;z-index:1;flex:0 0 auto}
+ .app-shell[data-active-module="PipeSpec DB"] #pipespec-workspace .table-panel{display:grid}
+ .app-shell[data-active-module="PipeSpec DB"][data-mobile-explicit-selection="true"] #pipespec-workspace .source-svg-panel{display:flex}
+ .app-shell[data-active-module="PipeSpec DB"][data-mobile-explicit-selection="true"] #pipespec-workspace .inspector{display:grid}
+ #source-svg-panel .mobile-dimension-reader[open]{max-height:45dvh;overflow:auto}
+}
+#source-svg-panel .mobile-dimension-reader button{min-height:40px;white-space:normal;overflow-wrap:anywhere}
+#source-svg-panel .mobile-dimension-reader button strong{font-size:14px;line-height:1.4}
+#source-svg-panel .mobile-dimension-reader [data-space-limited="true"]{border-inline-start:3px solid var(--blue)}
+#catalog-source-reference-bottom .source-reference-note{font-size:11px;margin:4px 0}
+#catalog-source-reference-bottom .source-reference-path{font-size:11px;overflow-wrap:anywhere}
