@@ -3,6 +3,8 @@ import {startStaticServer,enableAdvancedWorkspace} from './browserHarness.mjs';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import {professionalThermalCases} from '../src/validation/professionalThermalReferences.js';
+import {runFundamentalLiveFalsifiers,runSB02Transitions} from './fixtures/eb02-live-extensions.mjs';
 import {professionalStaticCases} from '../src/validation/professionalStaticReferences.js';
 import {benchmarkProject} from './fixtures/static-engineering-benchmarks.mjs';
 import {capturePairedEvidence} from './fixtures/eb01-paired-evidence.mjs';
@@ -35,7 +37,7 @@ try{
  assert.ok(cases.every(c=>c.passed),'physical differences remain visible in exported results');
  // Capture the actual editable Network model and worker result, separately from Reports.
  const editorEvidence=[];
- for(const b of professionalStaticCases){
+ for(const b of [...professionalStaticCases,...professionalThermalCases]){
   await page.locator('[data-module="3D Stress & Network"]').click();
   const file=page.locator('[data-portable-file]');await file.waitFor({state:'attached'});
   const project=benchmarkProject(b);
@@ -61,7 +63,10 @@ try{
   if(b.id==='SB-01'){
    const live=await runSB01LiveFalsifiers(page,project,actual,dir);
    console.log('SB01_LIVE '+JSON.stringify(live));
+  }else if(/^SB-0[2-6]$/.test(b.id)){
+   const live=await runFundamentalLiveFalsifiers(page,b,project,actual,dir);console.log(b.id+'_LIVE '+JSON.stringify(live));
   }
+  if(b.id==='SB-02'){const transitions=await runSB02Transitions(page,professionalStaticCases[0],b,dir);console.log('SB02_TRANSITIONS '+JSON.stringify(transitions));}
  }
 
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

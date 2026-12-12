@@ -46,7 +46,7 @@ export async function capturePairedEvidence(page,b,dir){
  }catch(e){note('input','boundaries',e);}
  try{
   await open(panel);
-  for(const [stage,key] of [['calculation','calc-section'],['calculation','calc-actions'],['calculation','calc-equilibrium'],['calculation','calc-energy'],['result','frame-reactions'],['result','frame-motion'],['result','frame-stress']]){
+  for(const [stage,key] of [['calculation','calc-section'],['calculation','calc-actions'],['calculation','calc-equilibrium'],['calculation','calc-energy'],...(b.id==='SB-06'?[['calculation','calc-nodal-mass']]:[]),['result','frame-reactions'],['result','frame-motion'],['result','frame-stress']]){
    try{await panel.locator('[data-record-table]').selectOption(key);await panel.locator('[data-record-case]').selectOption('BENCH');await capture(stage,key,panel.locator('[data-record-rows]'),{caseId:'BENCH',table:key});}catch(e){note(stage,key,e);}
   }
  }catch(e){note('calculation','engineering-record',e);}
@@ -78,18 +78,17 @@ export async function capturePairedEvidence(page,b,dir){
  }catch(e){note('result','station-diagrams',e);}
  try{
   const controls=page.locator('[data-route-view]');
-  const projections=b.id==='SB-01'?['XZ','XY']:['XZ'];
+  const projections=b.id==='SB-01'||b.id==='SB-11'?['XZ','XY']:['XZ'];
   for(const projection of projections){
    await controls.selectOption(projection);
    const toggle=page.locator('[data-route-deformed]');if(!await toggle.isChecked())await toggle.check();
-   // 20x is an explicitly selected evidence view for SB-01, not a changed application default.
-   if(b.id==='SB-01'){
-    const scale=page.locator('[data-route-deform-scale]');await scale.fill('20');await scale.press('Tab');
-    const samples=page.locator('[data-route-samples]');await samples.fill('16');await samples.press('Tab');
+   // Use committed view controls; reacquire after each rerender.
+   for(const [selector,value] of [['[data-route-deform-scale]','20'],['[data-route-samples]','16']]){
+    const field=page.locator(selector);if(await field.inputValue()!==value){await field.fill(value);await field.press('Tab');}
+    await page.waitForFunction(({selector,value})=>document.querySelector(selector)?.value===value,{selector,value});
    }
-   await page.waitForFunction(p=>document.querySelector('[data-route-view]')?.value===p&&document.querySelector('[data-static-execution]')?.dataset.staticPending==='false'&&document.querySelector('#n3d-svg polyline[stroke="#a78bfa"]'),projection);
-   const scale=Number(await page.locator('[data-route-deform-scale]').inputValue());
-   const paths=await page.locator('#n3d-svg polyline[stroke="#a78bfa"]').evaluateAll(nodes=>nodes.map(n=>Array.from(n.points,p=>[p.x,p.y])));
+   await page.waitForFunction(p=>{const svg=document.querySelector('#n3d-svg'),h=document.querySelector('[data-static-execution]');return svg?.dataset.routeProjection===p&&svg.dataset.routeScale==='20'&&svg.dataset.routeSamples==='16'&&svg.dataset.routeResultCase==='BENCH'&&svg.dataset.routeResultRevision===h?.dataset.staticProjectRevision&&h?.dataset.staticPending==='false'&&Number(svg.dataset.routeRecoveredCount)>0;},projection);
+   const scale=20,paths=await page.locator('#n3d-svg [data-deformed-member]').evaluateAll(nodes=>nodes.map(n=>Array.from(n.points,p=>[p.x,p.y])));
    const audit=b.id==='SB-01'?auditCantileverProjection(b,projection,scale,paths):null;
    await capture('result','deformed-'+projection,page.locator('#n3d-svg'),{caseId:'BENCH',projection,scale,paths,audit});
   }

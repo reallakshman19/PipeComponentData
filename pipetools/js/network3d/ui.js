@@ -167,7 +167,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
     : '';
 
   const displayGeometry={...geom,nodes:(geom.nodes??[]).filter(n=>[n.x,n.y,n.z].every(Number.isFinite))};
-  const svg=renderRouteView(displayGeometry,displayRes,n3.frameSettings?.screenAllowablePsi??state.sectionDesigner?.globalSettings?.allowableStressPsi,n3);
+  const svg=renderRouteView(displayGeometry,run.pending?null:displayRes,n3.frameSettings?.screenAllowablePsi??state.sectionDesigner?.globalSettings?.allowableStressPsi,{...n3,routeResultCase:run.pending?'':selectedCase??staticCaseId,routeResultRevision:run.pending?'':n3.portableProject?.revision??rackOwner?.revision??''});
   const preDiags = [...(appCheck.diagnostics || []), ...(res?.validation?.pre?.diagnostics || []), ...(res?.validation?.post?.diagnostics || []), ...(res?.diagnostics || [])];
   const diagRows = preDiags.map((d) => `<li><strong>[${esc(d.severity)}] ${esc(d.code)}</strong>: ${esc(d.message)}</li>`).join('');
   const elRows=solverId==='piping-load-cases'?renderNetworkCaseResults(res?.results):renderResultRows(displayRes);
