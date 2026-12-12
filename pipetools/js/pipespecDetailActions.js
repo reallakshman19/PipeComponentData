@@ -24,7 +24,7 @@ export function bindPipeSpecDetailActions(row) {
   bindSourcePan();
   syncCalloutModeButtons();
   const reader=source?.querySelector('[data-mobile-dimension-reader]');
-  if(reader)reader.onclick=event=>{const btn=event.target.closest('[data-dimension-reader-index]');if(btn)focusDimension(source,Number(btn.dataset.dimensionReaderIndex));};
+  if(reader)reader.onclick=event=>{const btn=event.target.closest('[data-dimension-reader-index]');if(btn){focusDimension(source,Number(btn.dataset.dimensionReaderIndex));source.querySelector('[data-pipespec-source-svg-host]')?.scrollIntoView({block:'start',behavior:'auto'});}};
   [inspector, source].filter(Boolean).forEach((host) => {
     host.querySelectorAll('[data-detail-action]').forEach((button) => {
       button.onclick = () => runDetailAction(button.dataset.detailAction, { button, host: button.closest('.panel') ?? host, payload });

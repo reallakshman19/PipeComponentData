@@ -112,3 +112,5 @@
 .source-reference-scroll :is(td,th){padding:6px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
 .source-reference-note,.source-reference-path{font-size:12px;overflow-wrap:anywhere}
 @media(max-width:768px){.catalog-source-references summary{min-height:44px;align-content:center;font-size:14px}.catalog-source-references select{min-height:44px;font-size:16px}}
+
+@media(max-width:768px){#source-svg-panel [data-pipespec-source-svg-host]{scroll-margin-top:calc(var(--mobile-topbar-h,96px) + 64px)}}

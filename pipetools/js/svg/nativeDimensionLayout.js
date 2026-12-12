@@ -164,6 +164,9 @@ function publishDimensionReader(host,labels,summary,heightOf){
  const reader=host.closest('#source-svg-panel')?.querySelector('[data-mobile-dimension-reader]');
  if(!reader)return;
  const target=summary.targetPx;
+ const signature=JSON.stringify(labels.map(n=>[n.textContent,n.getAttribute('data-pipetools-slot'),n.getAttribute('data-section-fact'),n.parentElement?.getAttribute('data-source-sheet-fact'),n.parentElement?.getAttribute('data-reference-fact-path'),Boolean(target&&heightOf(n)<target-1)]));
+ if(reader.dataset.readerSignature===signature)return;
+ reader.dataset.readerSignature=signature;
  reader.replaceChildren();
  const doc=reader.ownerDocument;
  const title=doc.createElement('summary');

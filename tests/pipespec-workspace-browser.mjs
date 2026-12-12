@@ -326,7 +326,19 @@ try{
  for(const width of [320,375,390,430]){
   await page.setViewportSize({width,height:844});
   await page.waitForTimeout(250);
-  await drawingTab.click();
+  const selection=await page.locator('[data-mobile-selection-summary]').textContent();
+  const listTab=page.locator('[data-mobile-pane-btn="list"]'),detailTab=page.locator('[data-mobile-pane-btn="details"]');
+  await listTab.click();assert.equal(await listTab.getAttribute('aria-selected'),'true');
+  const filter=page.locator('[data-mobile-filters-toggle]');
+  await filter.click();assert.equal(await filter.getAttribute('aria-expanded'),'true');
+  const sheet=page.locator('.strip.filter-strip');
+  assert.ok(await sheet.isVisible(),'mobile filter sheet visible');
+  await page.screenshot({path:path.join(out,'mobile-filter-sheet-'+width+'.png')});
+  await sheet.locator('[data-mobile-filter-close]').click();
+  assert.equal(await filter.getAttribute('aria-expanded'),'false');
+  await detailTab.click();assert.equal(await detailTab.getAttribute('aria-selected'),'true');
+  await drawingTab.click();assert.equal(await drawingTab.getAttribute('aria-selected'),'true');
+  assert.equal(await page.locator('[data-mobile-selection-summary]').textContent(),selection);
   const measurements=await mobileHost.locator('[data-dxf-symbol-svg]').evaluate(svg=>({layout:JSON.parse(svg.dataset.nativeTextLayout||'null'),width:svg.getBoundingClientRect().width}));
   const expanded=page.locator('[data-mobile-expand-drawing]');
   await expanded.click();
@@ -334,16 +346,26 @@ try{
   const panelRect=await mobilePanel.boundingBox();assert.ok(panelRect.width>=width-3,'expanded drawing width');
   const reader=mobilePanel.locator('[data-mobile-dimension-reader]');
   if(await reader.isVisible()){
-   if(!(await reader.getAttribute('open'))&&await reader.getAttribute('open')===null)await reader.locator('summary').click();
+   const canvasBox=await mobilePanel.locator('.source-svg-canvas').boundingBox(),readerBox=await reader.boundingBox();
+   assert.ok(readerBox.y>=canvasBox.y+canvasBox.height-1,'dimension reader must be below source canvas');
+   if(await reader.getAttribute('open')===null)await reader.locator('summary').click();
    const first=reader.locator('[data-dimension-reader-index]').first();
    if(await first.isVisible()){await first.click();assert.match(await mobilePanel.locator('[data-detail-status]').textContent(),/Dimension [0-9]+\//);}
   }
   await page.screenshot({path:path.join(out,'mobile-expanded-'+width+'.png')});
-  await expanded.click();assert.equal(await expanded.getAttribute('aria-pressed'),'false');
+  await page.keyboard.press('Escape');assert.equal(await expanded.getAttribute('aria-pressed'),'false');
   results.push({context:'mobile-uniform',width,...measurements});
   await page.screenshot({path:path.join(out,'mobile-uniform-'+width+'.png'),fullPage:true});
  }
  await mobileSize.selectOption('auto');
+ await page.locator('[data-group="component"][data-card="FLANGE"]').click();
+ const refs=page.locator('[data-catalog-source-references]');
+ await refs.locator('summary').click();
+ const selector=refs.locator('[data-reference-table]');
+ await selector.selectOption('FLOM_FLG300');
+ assert.ok(await refs.locator('tbody tr').count()===32);
+ assert.match(await refs.locator('tbody').textContent(),/56\.54/);
+ await page.screenshot({path:path.join(out,'flom-source-reference-mobile.png'),fullPage:true});
  assert.deepEqual(pageErrors, [], 'PipeTools runtime exceptions');
  if(mount){
   for(const entry of ['/studio/index.html','/spl2-bundle/spl2_master.html']){

@@ -72,16 +72,19 @@ function digest(p){return createHash('sha256').update(read(p).replace(/^\uFEFF/,
 for(const e of inventory.entries.filter(e=>e.runtimeRows>0)){
  const hash=digest(e.path);if(!hashes.has(hash))hashes.set(hash,[]);hashes.get(hash).push(e.path);
 }
+const sourceReferences=json('pipetools/data/source-reference-flom.json').tables;
+const refsByPath=new Map(sourceReferences.map(t=>[t.source.toLowerCase(),t]));
 const candidates=inventory.entries.filter(e=>e.disposition==='UNREFERENCED_COMPONENT').map(e=>{
- const layout=layoutByPath.get(e.path.toLowerCase());
+ const layout=layoutByPath.get(e.path.toLowerCase()),reference=refsByPath.get(e.path.toLowerCase());
  const duplicateOf=hashes.get(digest(e.path))??[];
  const lines=read(e.path).replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>x.trim());
  const headers=lines.slice(0,2).map(splitCsvLine);
  return {path:e.path,family:e.sourceFamily,subfamily:e.sourceSubfamily,
-  classification:duplicateOf.length?'EXACT_CONTENT_DUPLICATE':layout?.status??'SOURCE_IDENTITY_REVIEW',
+  classification:reference?'PUBLISHED_SOURCE_REFERENCE':duplicateOf.length?'EXACT_CONTENT_DUPLICATE':layout?.status??'SOURCE_IDENTITY_REVIEW',
+  referenceRows:reference?.rows.length??0,
   duplicateOf,priorClassification:layout?.status??null,reason:layout?.reason??null,headers,nonBlankLines:lines.length};
 });
-const summary={indexedRows:index.families.reduce((n,f)=>n+f.rowCount,0),groups:groups.length,samples:groups.reduce((n,g)=>n+g.actual,0),unfilled:groups.reduce((n,g)=>n+3-g.actual,0),missingRoutes:groups.flatMap(g=>g.samples).filter(s=>!s.drawing).length,sourceCandidates:candidates.length,exactDuplicates:candidates.filter(c=>c.duplicateOf.length).length,candidateClassifications:candidates.reduce((o,c)=>(o[c.classification]=(o[c.classification]??0)+1,o),{}),unexposedFacts:groups.flatMap(g=>g.samples).reduce((n,s)=>n+s.storedNotInTable.length,0),exactColumnWitnesses:groups.flatMap(g=>g.samples).flatMap(s=>s.sourceWitnesses).filter(w=>w.exactColumnMatch!==null).length,exactColumnMismatches:groups.flatMap(g=>g.samples).flatMap(s=>s.sourceWitnesses).filter(w=>w.exactColumnMatch===false).length};
+const summary={indexedRows:index.families.reduce((n,f)=>n+f.rowCount,0),groups:groups.length,samples:groups.reduce((n,g)=>n+g.actual,0),unfilled:groups.reduce((n,g)=>n+3-g.actual,0),missingRoutes:groups.flatMap(g=>g.samples).filter(s=>!s.drawing).length,sourceCandidates:candidates.length,publishedReferenceFiles:sourceReferences.length,publishedReferenceRows:sourceReferences.reduce((n,t)=>n+t.rows.length,0),exactDuplicates:candidates.filter(c=>c.duplicateOf.length).length,candidateClassifications:candidates.reduce((o,c)=>(o[c.classification]=(o[c.classification]??0)+1,o),{}),unexposedFacts:groups.flatMap(g=>g.samples).reduce((n,s)=>n+s.storedNotInTable.length,0),exactColumnWitnesses:groups.flatMap(g=>g.samples).flatMap(s=>s.sourceWitnesses).filter(w=>w.exactColumnMatch!==null).length,exactColumnMismatches:groups.flatMap(g=>g.samples).flatMap(s=>s.sourceWitnesses).filter(w=>w.exactColumnMatch===false).length};
 const report={summary,limitations:['Stored property paths and resolver choices are not visual proof.','CSV cell occurrence is a witness only, not column or matrix ownership proof.','Prior classifications are carried forward, not newly verified.'],groups,candidates};
 const output=resolve(process.argv[2]??'pipe-and-fitting-data-audit.json');mkdirSync(dirname(output),{recursive:true});writeFileSync(output,JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify(summary));
