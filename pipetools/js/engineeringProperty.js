@@ -65,7 +65,11 @@ export function makePropertyFact(row,path,options={}) {
   applicability:propertyApplicability(row,key),basis,source:raw?.source??row.source??row.provenance?.source??null,
   sourceColumn:raw?.sourceColumn??'',sourceColumnNumber:raw?.sourceColumnNumber??null,sourceRowNumber,sourceCell:raw?.sourceCell??null,sourceIssue:raw?.sourceIssue??null};
 }
+// Presentation alias only: raw catalog provenance and exported records are untouched.
+export function displaySourceText(value) {
+ return String(value??'').replace(/docs[\\/]pipedata[\\/]database[\\/]/gi,'Source catalog/').replace(/pipedata[- ]?pro\d*(?:\.\d+)?/gi,'Source catalog').replace(/pipedata/gi,'catalog');
+}
 export function propertyTitle(fact) {
- return [fact.path,fact.basis,fact.applicability==='ALTERNATIVE'?'Alternative construction':'',fact.source,
+ return [fact.path,fact.basis,fact.applicability==='ALTERNATIVE'?'Alternative construction':'',displaySourceText(fact.source),
   fact.sourceRowNumber!=null?(/\.csv$/i.test(fact.source??'')?'CSV row ':'Source row ')+fact.sourceRowNumber:'',fact.sourceColumn,fact.sourceCell,fact.sourceIssue].filter(Boolean).join(' · ');
 }

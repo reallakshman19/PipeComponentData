@@ -50,6 +50,7 @@ function appearanceCard(settings) {
         <option value="true" ${settings.tableCompact ? 'selected' : ''}>Compact Rows</option>
         <option value="false" ${!settings.tableCompact ? 'selected' : ''}>Cozy Rows</option>
       </select></label>
+      <label>Source and engineering status<select data-setting-field="showSourceEngineeringStatus"><option value="false" ${!settings.showSourceEngineeringStatus?'selected':''}>Hidden</option><option value="true" ${settings.showSourceEngineeringStatus?'selected':''}>Visible</option></select></label>
       <label>Show advanced 3D calculations<select data-setting-field="showAdvanced3d"><option value="false" ${!settings.showAdvanced3d?'selected':''}>Hidden</option><option value="true" ${settings.showAdvanced3d?'selected':''}>Visible</option></select></label>
       <label>Default static method (new Bundle / Rack)<select data-setting-field="defaultStaticMethod">${staticMethodOptions(settings.defaultStaticMethod,settings.showAdvanced3d)}</select></label>
       <label>Default Table Columns<select data-setting-field="tableShowAllColumns">
@@ -84,7 +85,7 @@ function pipeSpanDefaultsCard(settings) {
   const fields = PIPE_SPAN_CONSTANT_FIELDS.map((f) => `<label>${esc(f.label)} (${esc(f.unit)})
     <input type="number" step="${esc(f.step)}" data-span-default="${esc(f.key)}" value="${esc(ps[f.key])}"></label>`).join('');
   return `<section class="bundle-card">
-    <div class="bundle-card-head"><h4>Pipe Span Constant Defaults</h4></div>
+    <div class="bundle-card-head"><h4>Pipe Support Span Constant Defaults</h4></div>
     <div class="bundle-form-grid">${fields}</div>
   </section>`;
 }

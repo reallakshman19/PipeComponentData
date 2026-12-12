@@ -109,3 +109,23 @@
 @media(max-width:768px){#source-svg-panel .source-profile-picker{gap:4px;margin:2px 0}#source-svg-panel .source-svg-tools>.detail-icon-btn{touch-action:manipulation}#source-svg-panel .drawing-more-content{max-height:55dvh;overscroll-behavior:contain}}
 
 @media(max-width:768px){#source-svg-panel .source-profile-picker{display:grid;grid-template-columns:auto minmax(0,1fr)}#source-svg-panel .source-profile-picker select{width:100%;min-height:40px}.source-profile-picker select{overflow:hidden;text-overflow:ellipsis}}
+
+/* Drawing chrome has its own stacking context; the expanded facts follow the drawing in normal flow. */
+#source-svg-panel .source-svg-head{z-index:20;isolation:isolate}
+#source-svg-panel .source-svg-body{position:relative;z-index:0;isolation:isolate}
+#source-svg-panel .drawing-more-content{background:var(--panel);isolation:isolate}
+#source-svg-panel .source-svg-canvas>.source-data-overlay[open]{max-height:none;overflow:visible}
+#source-svg-panel .dimension-diagnostics-body,#source-svg-panel .dimension-diagnostics-section{max-height:none;overflow:visible}
+@media(min-width:769px){
+ .app-shell[data-active-module="PipeSpec DB"] .workspace:has(#source-svg-panel .source-data-overlay[open]){grid-template-rows:auto auto auto}
+ #pipespec-workspace:has(#source-svg-panel .source-data-overlay[open]){height:auto;overflow:visible;align-items:start}
+ #pipespec-workspace:has(#source-svg-panel .source-data-overlay[open]) #source-svg-panel{height:auto;grid-template-rows:auto auto;overflow:visible}
+ #source-svg-panel:has(.source-data-overlay[open]) .source-svg-body,#source-svg-panel:has(.source-data-overlay[open]) .source-svg-stage{height:auto;grid-template-rows:auto;overflow:visible}
+ #source-svg-panel .source-svg-canvas:has(>.source-data-overlay[open]){height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(280px,45dvh,540px) auto;overflow:visible}
+ #source-svg-panel .source-svg-canvas:has(>.source-data-overlay[open])>[data-pipespec-source-svg-host]{grid-area:1/1}
+ #source-svg-panel .source-svg-canvas>.source-data-overlay[open]{grid-area:2/1;justify-self:stretch;width:100%;max-width:100%}
+ #pipespec-workspace:has(#source-svg-panel .source-data-overlay[open])>.table-panel,#pipespec-workspace:has(#source-svg-panel .source-data-overlay[open])>.inspector{height:min(70dvh,720px)}
+}
+@media(min-width:769px) and (max-width:1120px){
+ #pipespec-workspace:has(#source-svg-panel .source-data-overlay[open]){grid-template-rows:auto auto}
+}

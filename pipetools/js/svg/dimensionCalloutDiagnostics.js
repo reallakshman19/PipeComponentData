@@ -5,7 +5,7 @@ import { requiredCalloutLabels } from './dimensionCalloutTemplates.js';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 import { componentPropertyFacts } from '../componentSpecFacts.js';
-import { propertyTitle } from '../engineeringProperty.js';
+import { propertyTitle, displaySourceText } from '../engineeringProperty.js';
 import { valveSourceReview } from '../valveSourceReview.js';
 const CLEANUP_ONLY_SLOT_LABELS = new Set(['outside radius']);
 
@@ -161,5 +161,5 @@ function factMap(facts) {
 
 function alternateSourceReviewHtml(e){
  if(!e)return '';
- return `<div class="dimension-diagnostics-missing" data-valve-alternate-review="true"><b>Alternate source — not active dimensions</b><span>${esc(e.reason)}</span><span>${esc(e.alternateSource)} · CSV row ${e.alternateRow}</span>${e.fields.map(f=>`<span class="missing-chip" title="CSV column ${f.column}; metric cell ${esc(f.metricCell)}">${esc(f.header)}: ${esc(f.raw)} (raw source)</span>`).join('')}</div>`;
+ return `<div class="dimension-diagnostics-missing" data-valve-alternate-review="true"><b>Alternate source — not active dimensions</b><span>${esc(e.reason)}</span><span>${esc(displaySourceText(e.alternateSource))} · CSV row ${e.alternateRow}</span>${e.fields.map(f=>`<span class="missing-chip" title="CSV column ${f.column}; metric cell ${esc(f.metricCell)}">${esc(f.header)}: ${esc(f.raw)} (raw source)</span>`).join('')}</div>`;
 }

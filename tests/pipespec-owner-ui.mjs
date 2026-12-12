@@ -24,6 +24,12 @@ export async function runOwnerUiReview(browser,origin,out){
    await page.goto(origin+'/pipetools/index.html');
    await page.locator('#table-frame tr[data-row-id]').first().waitFor();
    if(width<=768){assert.equal(await page.locator('#source-svg-panel').isVisible(),false);assert.equal(await page.locator('#source-svg-body [data-dxf-symbol-svg],#source-svg-body [data-selected-drawing-identity]').count(),0);assert.equal(await page.locator('#source-svg-body [data-spec-dock]').count(),0);}
+   assert.equal(await page.locator('#inspector-body .detail-provenance').count(),0,'source review hidden by default');
+   await page.locator('[data-module="Settings"]').click();
+   await page.locator('[data-setting-field="showSourceEngineeringStatus"]').selectOption('true');
+   await page.locator('[data-module="PipeSpec DB"]').click();
+   await page.locator('#table-frame tr[data-row-id]').first().waitFor();
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('pipetools.ui.settings.v1')).showSourceEngineeringStatus),true);
    for(const family of width<=768?families:['FLANGE']){
     try{
      if(width<=768){

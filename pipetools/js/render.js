@@ -41,7 +41,7 @@ export function renderTabs(state, onSelect) {
     const disabled = disabledModules.has(name);
     const active = !disabled && name === state.activeModule;
     const attrs = disabled ? 'disabled aria-disabled="true" title="Coming soon" tabindex="-1"' : '';
-    const label = name === '2D Bundle Calc' ? 'Analysis' : name === 'PipeSpec DB' ? 'Pipe and Fitting data' : name;
+    const label = name === '2D Bundle Calc' ? 'Analysis' : name === 'PipeSpec DB' ? 'Pipe and Fitting data' : name === 'Pipe Span' ? 'Pipe Support Span' : name;
     return `<button class="tab-btn ${active ? 'active' : ''} ${disabled ? 'disabled' : ''}" data-module="${esc(name)}" ${active ? 'aria-current="page"' : ''} ${attrs}>${esc(label)}</button>`;
   }).join('');
   host.querySelectorAll('button:not(:disabled)').forEach((button) => button.addEventListener('click', () => {
@@ -112,7 +112,7 @@ export function renderSelectionPanels(state, actions) {
   highlightSelectedTableRow(state.selectedId);
   const inspectorBody = document.getElementById('inspector-body');
   if (inspectorBody) {
-    inspectorBody.innerHTML = renderPipeSpecInspector(state.selectedRow);
+    inspectorBody.innerHTML = renderPipeSpecInspector(state.selectedRow,state.settings);
     inspectorBody.querySelector('[data-handoff-target="pipe-span"]')?.addEventListener('click', () => actions.handoffToPipeSpan?.(state.selectedRow));
     inspectorBody.querySelector('[data-handoff-target="bundle"]')?.addEventListener('click', () => actions.handoffToBundle?.(state.selectedRow));
   }

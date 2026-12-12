@@ -295,7 +295,7 @@ function renderResult() {
   }
   host.className = 'result-card';
   host.innerHTML = `<strong>Exact match</strong><br><span>${escapeHtml(componentTitle(state.row))}</span><br><small>${escapeHtml(state.index.noFallbackPolicy)}</small>`;
-  document.getElementById('source-line').innerHTML = `Dataset: <code>${escapeHtml(state.row.datasetVersion)}</code> - Status: ${escapeHtml(state.row.dataStatus)} - Source token: ${escapeHtml(sourceToken(state.row))}`;
+  document.getElementById('source-line').innerHTML = `Dataset: <code>${escapeHtml(String(state.row.datasetVersion??'').replace(/pipedata/gi,'catalog'))}</code> - Status: ${escapeHtml(state.row.dataStatus)} - Source token: ${escapeHtml(sourceToken(state.row))}`;
 }
 
 function renderIdentity() {
