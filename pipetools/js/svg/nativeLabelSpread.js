@@ -54,7 +54,7 @@ export function spreadNativeLabels(svg,labels,target,measure,lines,lineInsideRec
   if(!chosen){t.remove();continue;}
   const at=new DOMPoint(chosen.x,chosen.y).matrixTransform(inverse),from=new DOMPoint(origin.x,origin.y).matrixTransform(inverse),end=new DOMPoint(chosen.end.x,chosen.end.y).matrixTransform(inverse);
   t.setAttribute('x',String(at.x));t.setAttribute('y',String(at.y));
-  t.dataset.spreadSourceIndex=String(originalOrder.indexOf(n));t.setAttribute('pointer-events','visiblePainted');t.setAttribute('cursor','pointer');
+  t.dataset.spreadSourceIndex=String(originalOrder.indexOf(n));if(n.dataset.selectedSpec==='true')t.dataset.selectedSpec='true';t.setAttribute('pointer-events','visiblePainted');t.setAttribute('cursor','pointer');
   const actual=t.getBoundingClientRect();
   if(actual.left<bounds.left||actual.right>bounds.right||actual.top<bounds.top||actual.bottom>bounds.bottom||occupied.some(b=>intersects(actual,b))||lines.some(l=>lineInsideRect(l,actual)>.25)){t.remove();continue;}
   const line=doc.createElementNS(NS,'line');for(const [k,v] of Object.entries({x1:from.x,y1:from.y,x2:end.x,y2:end.y}))line.setAttribute(k,String(v));

@@ -4,3 +4,9 @@ export const drawingSelectionSelector=readableDrawingSelector+',text[data-spread
 export function sourceDrawingLabels(svg){
  return [...(svg?.querySelectorAll(readableDrawingSelector)??[])].filter(n=>n.textContent.trim()&&getComputedStyle(n).display!=='none');
 }
+
+// Resolve the visible presentation of a native annotation, without confusing repeated fact anchors.
+export function visibleDrawingLabel(svg,node,index){
+ if(!node?.hasAttribute('data-label-spread-hidden'))return node;
+ return svg?.querySelector('text[data-spread-source-index="'+index+'"]')??node;
+}
