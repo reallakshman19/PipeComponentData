@@ -1,78 +1,33 @@
-import {specEntryAttrs,specBrowserControls,bindSpecBrowser} from './specBrowser.js';
-import { formatFact, primaryWeightFact } from './dimensionDisplay.js';
-import { loadSpecDockOpen, saveSpecDockOpen } from './storage/hudStateStore.js';
-import { copyIconButtonHtml, extractRawNumericValue } from './utils/copyHelper.js';
-
-const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-import { componentIdentityFacts, componentPropertyFacts } from './componentSpecFacts.js';
-import { propertyTitle } from './engineeringProperty.js';
-const DOCK_VERSION = 'spec-dock-modern-v2';
-
-export function applyValveCanvasPolicy(row, scope = document) {
-  const body = scope?.getElementById?.('source-svg-body') || document.getElementById('source-svg-body');
-  if (!body) return;
-
-  body.querySelectorAll('[data-valve-source-data-panel], [data-spec-dock]').forEach((node) => node.remove());
-  body.classList.remove('valve-source-data-layout', 'spec-dock-layout');
-  body.style.removeProperty('grid-template-rows');
-  body.style.removeProperty('gap');
-
-  const canvas = body.querySelector('.source-svg-canvas');
-  if (!canvas || !row) return;
-
-  // Specification facts now live in the mounted SVG; do not create a second filterable dock.
-  body.dataset.valveCanvasPolicy = 'svg-spec-overlay-v1';
+import {formatFact,primaryDimensionFact,primaryWeightFact} from './dimensionDisplay.js';
+import {componentIdentityFacts,componentPropertyFacts} from './componentSpecFacts.js';
+import {propertyTitle} from './engineeringProperty.js';
+import {copyIconButtonHtml} from './utils/copyHelper.js';
+const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+export function applyValveCanvasPolicy(row,scope=document){
+ const body=scope?.getElementById?.('source-svg-body');
+ if(!body)return;
+ body.querySelectorAll('[data-valve-source-data-panel],[data-spec-dock]').forEach(node=>node.remove());
+ body.classList.remove('valve-source-data-layout','spec-dock-layout');
+ body.style.removeProperty('grid-template-rows');body.style.removeProperty('gap');
+ const canvas=body.querySelector('.source-svg-canvas');
+ if(!canvas||!row)return;
+ const template=body.ownerDocument.createElement('template');
+ template.innerHTML=renderSpecDockHtml(row);
+ canvas.after(template.content);
+ body.dataset.valveCanvasPolicy='svg-spec-overlay-v2';
 }
-
-export function renderSpecDockHtml(row) {
-  if (!row) return '';
-  const comp = componentName(row);
-  const identity = componentIdentityFacts(row);
-  const weight = primaryWeightFact(row);
-  const facts = componentPropertyFacts(row);
-  const primaryWeight = weight ? formatFact(weight) : null;
-  const openAttr = loadSpecDockOpen() ? ' open' : '';
-  const countText = `${facts.length} DB spec${facts.length === 1 ? '' : 's'}`;
-
-  const weightSummary = primaryWeight
-    ? `<span class="spec-dock-weight" title="Weight"><strong>${esc(weight.label)}:</strong> ${esc(primaryWeight)}${copyIconButtonHtml({ value: primaryWeight, rawValue: weight.rawValue, label: weight.label, compact: true })}</span>`
-    : '';
-
-  const pillsHtml = facts.length
-    ? facts.map((fact) => {
-        const formatted = fact.value == null ? 'Unavailable' : formatFact(fact);
-        const copyBtn = fact.value == null ? '' : copyIconButtonHtml({ value: formatted, rawValue: fact.rawValue, label: fact.label, compact: true });
-        return `<span class="spec-pill-card" data-fact-path="${esc(fact.path)}"${specEntryAttrs({...fact,value:formatted,provenance:propertyTitle(fact)})} title="${esc(propertyTitle(fact))}"><b>${esc(fact.label)}</b><em>${esc(formatted)}</em>${fact.basis === "PROJECT_DEFAULT" ? "<small>Project default</small>" : ""}${fact.applicability==="ALTERNATIVE"?"<small>Alt.</small>":""}${copyBtn}</span>`;
-      }).join('')
-    : '<span class="spec-pill-empty">No source-backed specs on this selected row.</span>';
-
-  return `<details class="spec-dock" data-spec-dock="true"${isValveRow(row) ? ' data-valve-source-data-panel="true"' : ''}${openAttr}>
-    <summary class="spec-dock-head">
-      <span class="spec-dock-title">${esc(comp)} DB Values</span>
-      <span class="spec-dock-count">${esc(countText)}</span>
-      ${weightSummary}
-      <span class="spec-dock-identity">${identity.map(f => `<span><b>${esc(f.label)}</b> ${esc(f.value)}</span>`).join("")}</span>
-    </summary>
-    ${specBrowserControls()}
-    <div class="spec-dock-grid">${pillsHtml}</div>
-  </details>`;
-}
-
-function buildSpecDock(row) {
-  const wrap = document.createElement('div');
-  wrap.innerHTML = renderSpecDockHtml(row);
-  const dock = wrap.firstElementChild;
-  bindSpecBrowser(dock);
-  dock?.addEventListener('toggle', () => {
-    saveSpecDockOpen(dock.open);
-  });
-  return dock;
-}
-
-function isValveRow(row) {
-  return componentName(row) === 'VALVE';
-}
-
-function componentName(row) {
-  return String(row?.componentType ?? row?.component ?? row?.family ?? 'ITEM').trim().toUpperCase();
+export function renderSpecDockHtml(row){
+ if(!row)return '';
+ const family=String(row.componentType??row.component??row.family??'ITEM').toUpperCase();
+ const identity=componentIdentityFacts(row);
+ const ids=identity.filter(f=>!(f.path==='valveType'&&identity.some(x=>x.path==='subtype'&&x.value===f.value)));
+ const identityText=ids.map(f=>f.label+' '+f.value).join(' · ');
+ const facts=componentPropertyFacts(row);
+ const primary=[primaryDimensionFact(row),primaryWeightFact(row)].filter(f=>f?.available&&f.applicability!=='ALTERNATIVE');
+ const missing=facts.filter(f=>!f.available&&f.applicability!=='ALTERNATIVE');
+ const available=facts.filter(f=>f.available).length;
+ const line=primary.map(f=>'<span class="compact-spec-fact" title="'+esc(propertyTitle(f))+'"><b>'+esc(f.label)+'</b> '+esc(formatFact(f))+'</span>').join('');
+ const weight=primary.find(f=>f.category==='weight');
+ const copy=weight?copyIconButtonHtml({value:formatFact(weight),rawValue:weight.rawValue,label:weight.label,compact:true}):'';
+ return '<section class="compact-db-summary" data-spec-dock="true" aria-label="Selected component database summary"><div class="compact-db-line" title="'+esc(identityText)+'"><strong>'+esc(family)+' DB Values</strong><span class="compact-db-identity">'+esc(identityText)+'</span></div><div class="compact-db-line" title="'+esc(primary.map(f=>f.label+' '+formatFact(f)).join(' · ')+(missing.length?' · Unavailable: '+missing.map(f=>f.label).join(', '):''))+'">'+(line||'<span>No source-backed specs</span>')+copy+'<span class="compact-db-count">'+available+' available'+(missing.length?' · '+missing.length+' Unavailable':'')+' · See SVG Specs</span></div></section>';
 }
