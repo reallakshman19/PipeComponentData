@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {selectedDrawingWeight} from '../pipetools/js/svg/selectedDrawingIdentity.js';
+import {wrapIdentityText} from '../pipetools/js/svg/drawingIdentityTypography.js';
+const rows=JSON.parse(readFileSync(new URL('../data/normalized/valves-ball-expanded.json',import.meta.url),'utf8')).rows;
+const selected=rows.find(r=>String(r.nps)==='10'&&String(r.classRating)==='1500'&&r.endType==='FLANGED'&&r.facing==='RF');
+test('CF1 actual source ball valve 10 class 1500 RF weight',()=>{assert.ok(selected);assert.equal(selectedDrawingWeight(selected).text,'Weight: 784 kg');});
+test('CF2 alternative BW weight is not used on missing RF',()=>{assert.equal(selectedDrawingWeight({componentType:'VALVE',endType:'FLANGED',facing:'RF',weights:{buttWeldKg:545}}).text,'Weight: Unavailable');});
+test('CF3 active BW uses BW weight not RF',()=>{assert.equal(selectedDrawingWeight({componentType:'VALVE',endType:'BUTTWELD',weights:{rfRtjKg:784,buttWeldKg:545}}).text,'Weight: 545 kg');});
+test('CF4 pipe preserves per-length mass not total',()=>{assert.equal(selectedDrawingWeight({componentType:'PIPE',weights:{weightKgPerM:12.5}}).text,'Weight / length: 12.5 kg/m');});
+test('CF5 unavailable and zero source values differ',()=>{assert.equal(selectedDrawingWeight({componentType:'FLANGE',weights:{weightKg:0}}).text,'Weight: 0 kg');assert.equal(selectedDrawingWeight({componentType:'FLANGE',weights:{weightKg:null}}).text,'Weight: Unavailable');});
+test('GF1 wrap keeps all source characters in long tokens',()=>{const value='ASME B16.5 VERYLONGTOKEN';const wrapped=wrapIdentityText(value,8,s=>s.length);assert.ok(wrapped.every(s=>s.length<=8));assert.equal(wrapped.join('').replaceAll(' ',''),value.replaceAll(' ',''));});
+test('GF2 invalid mass is not invented',()=>{for(const weightKg of [-2,NaN,'unknown'])assert.equal(selectedDrawingWeight({componentType:'FLANGE',weights:{weightKg}}).text,'Weight: Unavailable');});

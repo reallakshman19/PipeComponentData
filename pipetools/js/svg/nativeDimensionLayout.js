@@ -1,4 +1,5 @@
 import {bindDimensionReaderSearch} from './dimensionReaderSearch.js';
+import {reflowDrawingIdentity} from './drawingIdentityTypography.js';
 import {clearLabelSpread,labelSpreadEnabled,spreadNativeLabels} from './nativeLabelSpread.js';
 import {sourceDrawingLabels} from './readableDrawingLabels.js';
 import {visibleDrawingLines,lineClearance,lineInsideRect} from './dimensionLineClearance.js';
@@ -157,10 +158,11 @@ export function refreshNativeDimensionLayout(host){
  viewport.style.setProperty('transform','none','important');
  const summary={mode:choice,total:labels.length,improved:0,limited:0,normalized:0,targetPx:null,beforeMin:null,afterMin:null,afterMax:null};
  try{
-  const bounds=rect(svg); // The SVG viewport, not the larger host, is the actual clipping boundary.
-  if(!(bounds.width>1&&bounds.height>1))return null;
+  if(!(rect(svg).width>1&&rect(svg).height>1))return null;
   const target=preferredDimensionTarget(panel??host,choice);
   summary.targetPx=Number.isFinite(target)&&target>0?target:null;
+  reflowDrawingIdentity(svg,{choice,targetPx:summary.targetPx,fontFamily,fontWeight,labels});
+  const bounds=rect(svg); // After title reflow; actual clipping boundary.
   const original=labels.map(n=>({n,r:rect(n),height:labelHeight(n),font:parseFloat(getComputedStyle(n).fontSize)}));
   const heights=original.map(x=>x.height).filter(x=>x>0);
   summary.beforeMin=heights.length?Math.min(...heights):null;
