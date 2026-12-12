@@ -1,6 +1,6 @@
 import { primaryDimensionFact, primaryWeightFact, formatFact } from './dimensionDisplay.js';
 import { componentPropertyFacts } from './componentSpecFacts.js';
-import { propertyTitle } from './engineeringProperty.js';
+import { propertyTitle, displaySourceText } from './engineeringProperty.js';
 import { reviewEngineeringData } from './db/engineeringDataReview.js';
 import { normalizePipeHandoff } from './handoff/pipeHandoff.js';
 import { getPipeSpecSvgKey, toPipeSpecSvgRow } from './svg/pipeSpecSvgEngine.js';
@@ -8,11 +8,11 @@ import { copyIconButtonHtml, extractRawNumericValue } from './utils/copyHelper.j
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
-export function renderPipeSpecInspector(row) {
+export function renderPipeSpecInspector(row, settings = {}) {
   if (!row) return '<p>Select a table row to preview SVG and source-backed values.</p>';
   const svgRow = toPipeSpecSvgRow(row);
   const svgKey = getPipeSpecSvgKey(row);
-  return `${tabToolbar()}${handoffBar(row)}${detailMetadata(row, svgRow, svgKey)}${jsonPanel(row)}`;
+  return `${tabToolbar()}${handoffBar(row)}${detailMetadata(row, svgRow, svgKey, settings)}${jsonPanel(row)}`;
 }
 
 function tabToolbar() {
@@ -34,13 +34,13 @@ function handoffBar(row) {
   return `<div class="handoff-bar" data-handoff-bar="true">
     <span>${esc(note)}</span>
     <div class="handoff-actions">
-      <button class="detail-icon-btn primary-tool" type="button" data-handoff-target="pipe-span" ${attrs}>→ Pipe Span</button>
+      <button class="detail-icon-btn primary-tool" type="button" data-handoff-target="pipe-span" ${attrs}>→ Pipe Support Span</button>
       <button class="detail-icon-btn" type="button" data-handoff-target="bundle" ${attrs}>→ 2D Bundle</button>
     </div>
   </div>`;
 }
 
-function detailMetadata(row, svgRow, svgKey) {
+function detailMetadata(row, svgRow, svgKey, settings) {
   const facts=componentPropertyFacts(row), primary=primaryDimensionFact(row), mass=primaryWeightFact(row);
   const active=facts.filter(f=>f.applicability!=='ALTERNATIVE'), alternative=facts.filter(f=>f.applicability==='ALTERNATIVE');
   return `<section class="detail-metadata details-grid" data-detail-metadata="true" data-inspector-panel="details">
@@ -56,7 +56,7 @@ function detailMetadata(row, svgRow, svgKey) {
     ${kv('Source', shortSource(row.source??row.provenance?.source))}
     ${kv('Source row', row.sourceRowNumber??row.sourceRow??row.provenance?.sourceRowNumber??row.provenance?.sourceRow??'—')}
     ${kv('Status', row.dataStatus ?? row.provenance?.dataStatus ?? '—')}
-    <details class="detail-provenance"><summary>Source and engineering status</summary>${engineeringReviewRows(row)}</details>
+    ${settings.showSourceEngineeringStatus===true?`<details class="detail-provenance"><summary>Source and engineering status</summary>${engineeringReviewRows(row)}</details>`:''}
     ${(row.diagnostics??[]).filter(d=>d.code==='SOURCE_RECONCILIATION').map(d=>kv('Source warning',d.message)).join('')}
     ${facts.filter(f=>f.sourceIssue).map(f=>kv('Source issue',f.label+': '+f.sourceIssue+' (raw '+(f.sourceCell??'—')+')')).join('')}
     ${row.engineeringGeometry ? kv('Derived bore (mm)', row.engineeringGeometry.derivedBoreMm ?? 'Unavailable') + row.engineeringGeometry.warnings.map(w => kv('Engineering warning', w)).join('') : ''}
@@ -71,7 +71,7 @@ function sizeText(row) { return [row.largeNps??row.nps??'—',row.smallNps].filt
 
 function jsonPanel(row) {
   return `<section class="detail-json-panel" data-detail-json="true" data-inspector-panel="json" hidden>
-    <pre>${esc(JSON.stringify(row, null, 2))}</pre>
+    <pre>${esc(displaySourceText(JSON.stringify(row, null, 2)))}</pre>
   </section>`;
 }
 
@@ -96,13 +96,14 @@ function sectionHeader(title) {
 }
 
 function shortSource(source) {
-  return source ? String(source).split('/').pop() : '—';
+  return source ? displaySourceText(String(source).split('/').pop()) : '—';
 }
 
 function kv(label, value, copyable = false, fact = null) {
   const clean = String(value ?? '');
+  const shown = displaySourceText(clean);
   const copyBtn = copyable ? copyIconButtonHtml({ value: clean, rawValue: fact?.rawValue ?? extractRawNumericValue(clean), label, compact: true }) : '';
-  return `<div class="detail-row"${fact?` data-fact-path="${esc(fact.path)}" title="${esc(propertyTitle(fact))}"`:``}><span>${esc(label)}</span><strong class="detail-value-wrap"><span class="detail-value-text">${esc(clean)}</span>${copyBtn}</strong></div>`;
+  return `<div class="detail-row"${fact?` data-fact-path="${esc(fact.path)}" title="${esc(propertyTitle(fact))}"`:``}><span>${esc(label)}</span><strong class="detail-value-wrap"><span class="detail-value-text">${esc(shown)}</span>${copyBtn}</strong></div>`;
 }
 
 function engineeringReviewRows(row){

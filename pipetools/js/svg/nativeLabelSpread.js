@@ -28,6 +28,7 @@ export function spreadNativeLabels(svg,labels,target,measure,lines,lineInsideRec
  const rootMatrix=svg.getScreenCTM();if(!rootMatrix)return 0;
  const inverse=rootMatrix.inverse(),bounds=svg.getBoundingClientRect(),doc=svg.ownerDocument;
  const layer=doc.createElementNS(NS,'g');layer.dataset.labelSpreadLayer='true';layer.setAttribute('pointer-events','none');svg.append(layer);
+ const originalOrder=[...svg.querySelectorAll('text[data-pipetools-source-backed="true"],[data-reference-fact-path] text:nth-of-type(2),[data-source-sheet-fact] text:nth-of-type(2)')].filter(n=>n.textContent.trim()&&getComputedStyle(n).display!=='none');
  const others=[...svg.querySelectorAll('text')].filter(n=>getComputedStyle(n).display!=='none').map(n=>({n,box:n.getBoundingClientRect()}));
  const rootScale=Math.hypot(rootMatrix.c,rootMatrix.d);if(!(rootScale>0)){layer.remove();return 0;}
  let count=0;
@@ -53,6 +54,7 @@ export function spreadNativeLabels(svg,labels,target,measure,lines,lineInsideRec
   if(!chosen){t.remove();continue;}
   const at=new DOMPoint(chosen.x,chosen.y).matrixTransform(inverse),from=new DOMPoint(origin.x,origin.y).matrixTransform(inverse),end=new DOMPoint(chosen.end.x,chosen.end.y).matrixTransform(inverse);
   t.setAttribute('x',String(at.x));t.setAttribute('y',String(at.y));
+  t.dataset.spreadSourceIndex=String(originalOrder.indexOf(n));t.setAttribute('pointer-events','visiblePainted');t.setAttribute('cursor','pointer');
   const actual=t.getBoundingClientRect();
   if(actual.left<bounds.left||actual.right>bounds.right||actual.top<bounds.top||actual.bottom>bounds.bottom||occupied.some(b=>intersects(actual,b))||lines.some(l=>lineInsideRect(l,actual)>.25)){t.remove();continue;}
   const line=doc.createElementNS(NS,'line');for(const [k,v] of Object.entries({x1:from.x,y1:from.y,x2:end.x,y2:end.y}))line.setAttribute(k,String(v));

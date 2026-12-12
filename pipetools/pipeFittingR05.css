@@ -109,3 +109,10 @@
 @media(max-width:768px){#source-svg-panel .source-profile-picker{gap:4px;margin:2px 0}#source-svg-panel .source-svg-tools>.detail-icon-btn{touch-action:manipulation}#source-svg-panel .drawing-more-content{max-height:55dvh;overscroll-behavior:contain}}
 
 @media(max-width:768px){#source-svg-panel .source-profile-picker{display:grid;grid-template-columns:auto minmax(0,1fr)}#source-svg-panel .source-profile-picker select{width:100%;min-height:40px}.source-profile-picker select{overflow:hidden;text-overflow:ellipsis}}
+
+/* Header tools retain a separate stacking context from the SVG and data. */
+#source-svg-panel .source-svg-head{z-index:20;isolation:isolate}
+#source-svg-panel .source-svg-body{position:relative;z-index:0;isolation:isolate}
+#source-svg-panel .drawing-more-content{background:var(--panel);isolation:isolate}
+#source-svg-panel .source-svg-canvas>.source-data-overlay[open]{max-height:none;overflow:visible}
+#source-svg-panel .dimension-diagnostics-body,#source-svg-panel .dimension-diagnostics-section{max-height:none;overflow:visible}

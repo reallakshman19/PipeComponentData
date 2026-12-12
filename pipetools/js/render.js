@@ -1,3 +1,4 @@
+import {bindCatalogComparison} from './catalogComparisonView.js';
 import {sourceReferenceMarkup,bindSourceReferenceView} from './sourceReferenceView.js';
 import {visibleModule} from './settings/analysisVisibility.js';
 import {engineeringViewScope,preserveEngineeringPanels} from './engineeringPanelState.js';
@@ -41,7 +42,7 @@ export function renderTabs(state, onSelect) {
     const disabled = disabledModules.has(name);
     const active = !disabled && name === state.activeModule;
     const attrs = disabled ? 'disabled aria-disabled="true" title="Coming soon" tabindex="-1"' : '';
-    const label = name === '2D Bundle Calc' ? 'Analysis' : name === 'PipeSpec DB' ? 'Pipe and Fitting data' : name;
+    const label = name === '2D Bundle Calc' ? 'Analysis' : name === 'PipeSpec DB' ? 'Pipe and Fitting data' : name === 'Pipe Span' ? 'Pipe Support Span' : name;
     return `<button class="tab-btn ${active ? 'active' : ''} ${disabled ? 'disabled' : ''}" data-module="${esc(name)}" ${active ? 'aria-current="page"' : ''} ${attrs}>${esc(label)}</button>`;
   }).join('');
   host.querySelectorAll('button:not(:disabled)').forEach((button) => button.addEventListener('click', () => {
@@ -112,13 +113,14 @@ export function renderSelectionPanels(state, actions) {
   highlightSelectedTableRow(state.selectedId);
   const inspectorBody = document.getElementById('inspector-body');
   if (inspectorBody) {
-    inspectorBody.innerHTML = renderPipeSpecInspector(state.selectedRow);
+    inspectorBody.innerHTML = renderPipeSpecInspector(state.selectedRow,state.settings);
     inspectorBody.querySelector('[data-handoff-target="pipe-span"]')?.addEventListener('click', () => actions.handoffToPipeSpan?.(state.selectedRow));
     inspectorBody.querySelector('[data-handoff-target="bundle"]')?.addEventListener('click', () => actions.handoffToBundle?.(state.selectedRow));
   }
   const row=isMobileViewport()&&document.querySelector('.app-shell')?.dataset.mobileExplicitSelection!=='true'?null:state.selectedRow;
   renderSourceSvgPanel(row);
   bindPipeSpecDetailActions(row);
+  bindCatalogComparison(state);
 }
 
 function componentTypeStrip(state, family) {
@@ -176,11 +178,12 @@ function renderSourceSvgPanel(row) {
   const panel = document.getElementById('source-svg-panel');
   if (panel) delete panel.dataset.currentSourceCode;
   title.textContent = row ? selectedDrawingTitle(row) : 'Centre Canvas';
+  title.title=title.textContent;
   kicker.textContent = row ? 'DXF manifest lookup · DB dimensions overlay' : 'Source SVG';
   if (!row) return clearSourceSvgPanel('Select a row to preview its DXF-derived source SVG.');
   const rowId = String(row.id ?? '');
   host.dataset.pipeSpecLegacySupport = String(hasPipeSpecSvgSupport(row));
-  host.innerHTML = `<div class="source-svg-stage"><div class="source-svg-canvas"><div data-pipespec-source-svg-host="true" data-row-id="${esc(rowId)}"><div class="svg-loading">Loading DXF-derived SVG…</div></div>${sourceDataOverlay(row)}</div><details class="mobile-dimension-reader" data-mobile-dimension-reader hidden></details><div class="source-svg-footer" data-source-svg-footer="true"><div data-detail-status="true" role="status"></div></div></div>`;
+  host.innerHTML = `<div class="source-svg-stage"><div class="source-svg-canvas"><div data-pipespec-source-svg-host="true" data-row-id="${esc(rowId)}"><div class="svg-loading">Loading DXF-derived SVG…</div></div>${sourceDataOverlay(row)}</div><details class="mobile-dimension-reader" data-mobile-dimension-reader hidden></details><details class="drawing-diagnostics" data-drawing-diagnostics><summary>Drawing diagnostics <span data-drawing-action-note></span></summary><div class="source-svg-footer" data-source-svg-footer="true"><div data-detail-status="true" role="status"></div></div></details></div>`;
   const activeMount = host.querySelector('[data-pipespec-source-svg-host]');
   const isCurrent = () => activeMount.isConnected && host.querySelector('[data-pipespec-source-svg-host]') === activeMount;
   mountPipeSpecSvg(row, activeMount).then((result) => {
@@ -217,7 +220,7 @@ function sourceDataOverlay(row) {
 
 function clearSourceSvgPanel(message) {
   const host = document.getElementById('source-svg-body');
-  if (host) host.innerHTML = `<div class="source-svg-stage"><div class="source-svg-canvas"><div class="svg-unavailable">${esc(message)}</div></div><div class="source-svg-footer" data-source-svg-footer="true"><div data-detail-status="true" role="status"></div></div></div>`;
+  if (host) host.innerHTML = `<div class="source-svg-stage"><div class="source-svg-canvas"><div class="svg-unavailable">${esc(message)}</div></div><details class="drawing-diagnostics" data-drawing-diagnostics><summary>Drawing diagnostics <span data-drawing-action-note></span></summary><div class="source-svg-footer" data-source-svg-footer="true"><div data-detail-status="true" role="status"></div></div></details></div>`;
 }
 
 function currentFamily(state) {

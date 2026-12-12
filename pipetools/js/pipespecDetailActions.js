@@ -1,3 +1,6 @@
+import {drawingSelectionSelector} from './svg/readableDrawingLabels.js';
+import {bindDrawingMenu} from './drawingMenu.js';
+import {bindDrawingFactSelection,bindCollapsedDiagnostics} from './drawingFactSelection.js';
 import {downloadOffsetsJson,downloadSelectedSvg} from './svg/sourceSvgExport.js';
 import { openSvgLightbox } from './svg/svgPreviewLightbox.js';
 import { refreshNativeDimensionLayout, preferredDimensionTarget } from './svg/nativeDimensionLayout.js';
@@ -19,7 +22,10 @@ const DEFAULT_PAN_Y = '0px';
 export function bindPipeSpecDetailActions(row) {
   const inspector = document.getElementById('inspector-body');
   const source = document.getElementById('source-svg-panel');
+  bindDrawingMenu(source);
   if (!row || (!inspector && !source)) return;
+  bindCollapsedDiagnostics(source);
+  bindDrawingFactSelection(source,{svg:sourceSvg,focus:index=>focusDimension(source,index),report:message=>setStatus(source,message)});
   const payload = JSON.stringify(row, null, 2);
   initSourceViewport();
   bindSourcePan();
@@ -45,7 +51,7 @@ async function runDetailAction(action, context) {
   if (action === 'copy-json') return copyJson(context);
   if (action === 'open-svg-preview') return openSvgPreview(context);
   if (action === 'download-svg') {const svg=sourceSvg();return setStatus(context.host,svg&&downloadSelectedSvg(svg)?'Selected drawing exported':'Drawing not available');}
-  if (action === 'open-drawing-specs') {const dock=document.querySelector('[data-spec-dock],.source-data-overlay');if(dock){const details=dock.matches('details')?dock:dock.querySelector('details');if(details)details.open=true;dock.scrollIntoView({block:'nearest'});}else document.querySelector('#inspector-panel')?.scrollIntoView({block:'start'});return;}
+  if (action === 'open-drawing-specs') {const dock=document.querySelector('[data-spec-dock]')??document.querySelector('.source-data-overlay');if(dock){const details=dock.matches('details')?dock:dock.querySelector('details');if(details)details.open=true;dock.scrollIntoView({block:'nearest'});}else document.querySelector('#inspector-panel')?.scrollIntoView({block:'start'});return;}
 }
 
 function selectTab({ button, host }, tab) {
@@ -83,7 +89,7 @@ function bindSourcePan() {
   let drag = null;
   canvas.addEventListener('pointerdown', (event) => {
     if (!sourceTarget() || event.button !== 0 || drag || canvas.dataset.pinchActive==='true') return;
-    if (event.target.closest?.('.source-data-overlay,.source-svg-meta,.source-coordinate-readout,.svg-loading,.svg-unavailable')) return;
+    if (event.target.closest?.('.source-data-overlay,.source-svg-meta,.source-coordinate-readout,.svg-loading,.svg-unavailable')||event.target.closest?.(drawingSelectionSelector)) return;
     const view = readViewport();
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, panX: toPx(view.panX, 'x'), panY: toPx(view.panY, 'y') };
     canvas.dataset.panActive = 'true';

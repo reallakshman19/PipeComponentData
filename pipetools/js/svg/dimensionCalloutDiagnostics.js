@@ -1,3 +1,4 @@
+import {specEntryAttrs,specBrowserControls,bindSpecBrowser} from '../specBrowser.js';
 import { dimensionFacts, formatFact, weightFacts } from '../dimensionDisplay.js';
 import { loadSpecsHudOpen, saveSpecsHudOpen } from '../storage/hudStateStore.js';
 import { copyIconButtonHtml, extractRawNumericValue } from '../utils/copyHelper.js';
@@ -5,7 +6,7 @@ import { requiredCalloutLabels } from './dimensionCalloutTemplates.js';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 import { componentPropertyFacts } from '../componentSpecFacts.js';
-import { propertyTitle } from '../engineeringProperty.js';
+import { propertyTitle, displaySourceText } from '../engineeringProperty.js';
 import { valveSourceReview } from '../valveSourceReview.js';
 const CLEANUP_ONLY_SLOT_LABELS = new Set(['outside radius']);
 
@@ -21,6 +22,7 @@ export function renderDimensionCalloutDiagnostics(row, symbol, container, callou
   panel.dataset.collapsedByDefault = 'true';
   panel.open = options.openDiagnostics !== undefined ? options.openDiagnostics === true : loadSpecsHudOpen();
   panel.innerHTML = diagnosticHtml(model);
+  bindSpecBrowser(panel);
   if (panel.dataset.hudToggleBound !== 'true') {
     panel.dataset.hudToggleBound = 'true';
     panel.addEventListener('toggle', () => {
@@ -56,7 +58,7 @@ export function buildDimensionCalloutDiagnosticModel(row = {}, symbol = {}, call
     if (seen.has(fact.path)) continue;
     const label = labelCounts.get(fact.label)>1 ? fact.label+' ('+fact.path.split('.').at(-1)+')' : fact.label;
     const tag = nativePaths.has(fact.path) ? 'SVG' : renderedPaths.has(fact.path) ? 'Callout' : 'DB';
-    unified.push({ label, value: formatFact(fact), path: fact.path || 'row', source: tag === 'SVG' ? 'native SVG' : tag === 'Callout' ? 'callout overlay' : 'DB spec', rawValue:fact.rawValue, applicability:fact.applicability, provenanceTitle:propertyTitle(fact), sourceColumn:fact.sourceColumn, sourceRowNumber:fact.sourceRowNumber, sourceCell:fact.sourceCell, sourceIssue:fact.sourceIssue, tag });
+    unified.push({ label, value: formatFact(fact), path: fact.path || 'row', source: tag === 'SVG' ? 'native SVG' : tag === 'Callout' ? 'callout overlay' : 'DB spec', rawValue:fact.rawValue, category:fact.category, applicability:fact.applicability, provenanceTitle:propertyTitle(fact), sourceColumn:fact.sourceColumn, sourceRowNumber:fact.sourceRowNumber, sourceCell:fact.sourceCell, sourceIssue:fact.sourceIssue, tag });
     seen.add(fact.path);
   }
   for (const slot of native.populatedSlots) {
@@ -133,7 +135,7 @@ function diagnosticHtml(model) {
   const shown = model.shown.length
     ? model.shown.map((item) => {
         const copyBtn = copyIconButtonHtml({ value: item.value, rawValue: item.rawValue ?? extractRawNumericValue(item.value), label: item.label, compact: true });
-        return `<span class="hud-spec-row" data-fact-path="${esc(item.path)}" title="${esc(item.provenanceTitle??item.path)}"><b>${esc(item.label)}${item.applicability==='ALTERNATIVE'?' (Alt.)':''}</b><strong>${esc(item.value)}</strong><em class="hud-tag hud-tag-${esc(String(item.tag || 'DB').toLowerCase())}">${esc(item.tag || 'DB')}</em>${copyBtn}</span>`;
+        return `<span class="hud-spec-row" data-fact-path="${esc(item.path)}"${specEntryAttrs({...item,provenance:item.provenanceTitle})} title="${esc(item.provenanceTitle??item.path)}"><b>${esc(item.label)}${item.applicability==='ALTERNATIVE'?' (Alt.)':''}</b><strong>${esc(item.value)}</strong><em class="hud-tag hud-tag-${esc(String(item.tag || 'DB').toLowerCase())}">${esc(item.tag || 'DB')}</em>${copyBtn}${item.tag==='SVG'?'<button type="button" class="detail-icon-btn spec-focus-btn" data-focus-fact="'+esc(item.path)+'">Locate on drawing</button>':''}</span>`;
       }).join('')
     : '<span class="muted">No source-backed DB dimensions.</span>';
   const missing = model.missing.length
@@ -142,10 +144,11 @@ function diagnosticHtml(model) {
   const summaryStats = `${model.sourceCode} · ${model.mappedFactCount} mapped · ${model.totalFacts} DB · ${model.missingActive.length} unavailable${model.warnings?.length?' · Review geometry':''}`;
   return `<summary><span class="hud-dot" aria-hidden="true"></span><strong>Specs &amp; Callouts</strong><span class="dimension-diagnostics-summary">${esc(summaryStats)}</span></summary>
     <div class="dimension-diagnostics-body">
+      ${specBrowserControls({mapping:true})}
       <div class="dimension-diagnostics-section">${shown}</div>
       ${missing}
       <div class="dimension-diagnostics-missing"><b>Available active dimension facts on drawing: ${model.mappedActiveDimensions}/${model.availableActiveDimensions}</b></div>
-      ${model.missingActive.length?`<div class="dimension-diagnostics-missing"><b>Unavailable stored fields (non-alternative)</b>${model.missingActive.map(f=>`<span class="missing-chip" title="${esc(f.source)}">${esc(f.label)}</span>`).join('')}</div>`:''}
+      ${model.missingActive.length?`<div class="dimension-diagnostics-missing"><b>Unavailable stored fields (non-alternative)</b>${model.missingActive.map(f=>`<span class="missing-chip"${specEntryAttrs({...f,value:'Unavailable',available:false,provenance:f.source})} title="${esc(f.source)}">${esc(f.label)}</span>`).join('')}</div>`:''}
       ${alternateSourceReviewHtml(model.alternateSourceReview)}
       ${(model.warnings||[]).map(w=>`<div class="dimension-diagnostics-missing" role="status"><span class="missing-chip">${esc(w)}</span></div>`).join('')}
     </div>`;
@@ -161,5 +164,5 @@ function factMap(facts) {
 
 function alternateSourceReviewHtml(e){
  if(!e)return '';
- return `<div class="dimension-diagnostics-missing" data-valve-alternate-review="true"><b>Alternate source — not active dimensions</b><span>${esc(e.reason)}</span><span>${esc(e.alternateSource)} · CSV row ${e.alternateRow}</span>${e.fields.map(f=>`<span class="missing-chip" title="CSV column ${f.column}; metric cell ${esc(f.metricCell)}">${esc(f.header)}: ${esc(f.raw)} (raw source)</span>`).join('')}</div>`;
+ return `<div class="dimension-diagnostics-missing" data-valve-alternate-review="true"><b>Alternate source — not active dimensions</b><span>${esc(e.reason)}</span><span>${esc(displaySourceText(e.alternateSource))} · CSV row ${e.alternateRow}</span>${e.fields.map(f=>`<span class="missing-chip" title="CSV column ${f.column}; metric cell ${esc(f.metricCell)}">${esc(f.header)}: ${esc(f.raw)} (raw source)</span>`).join('')}</div>`;
 }

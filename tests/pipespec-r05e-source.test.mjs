@@ -68,7 +68,8 @@ test('GF1: selected real support and PSV inspectors disclose source limitations 
  for(const r of rows.filter(r=>r.valveType==='PRESSURE_SAFETY'||r.componentFamily==='SUPPORT')){
   const normalized=normalizePipeSpecRow(r),review=reviewEngineeringData(normalized);
   assert.ok(review.findings.some(f=>['PROJECT_SUPPORT_DATA','UNRESOLVED_CONNECTION'].includes(f.code)));
-  const html=renderPipeSpecInspector(normalized);
+  const hidden=renderPipeSpecInspector(normalized);assert.ok(!hidden.includes('Source and engineering status'));
+  const html=renderPipeSpecInspector(normalized,{showSourceEngineeringStatus:true});
   assert.ok(html.includes('Engineering review (advisory)')&&html.includes('Source / runtime status'));
  }
  const s=summarizeDbIndex(index);assert.equal(s.indexedRows,expectedRows);assert.equal(s.nativeRows-s.referenceRows,rows.filter(r=>{const symbol=selectDxfSymbol(manifest,r);return symbol&&!symbol.referenceOnly;}).length);

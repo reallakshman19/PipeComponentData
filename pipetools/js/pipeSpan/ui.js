@@ -1,3 +1,4 @@
+import {displaySourceText} from '../engineeringProperty.js';
 import {renderRevisionPanel,bindRevisionPanel} from './revisionView.js';
 import {renderGoverningPanel,bindGoverningPanel} from './governingPanel.js';
 import {spanAnalysisCache} from './analysisCache.js';
@@ -44,7 +45,7 @@ export function renderPipeSpanMain(state, actionOrSvg, maybeSvg) {
   const kickerEl = document.getElementById('table-kicker');
   const countEl = document.getElementById('table-count');
   const inspectorEl = document.getElementById('inspector-body');
-  if (titleEl) titleEl.textContent = 'Pipe Span';
+  if (titleEl) titleEl.textContent = 'Pipe Support Span';
   if (kickerEl) kickerEl.textContent = 'Engineering workstation';
   if (countEl) countEl.textContent = `NPS ${result.input.nps} · ${result.input.schedule}`;
   if (inspectorEl) inspectorEl.innerHTML = '<p>Formula trace is available in Calculation Report.</p>';
@@ -152,7 +153,7 @@ function resultTable(result) {
     ['Simply supported span', result.simplyDeflectionM, 'm'], ['Indentation span', result.indentationSpanM, 'm'],
     ['Allowable support spacing', result.governingSpanM, 'm', true],
   ];
-  return `<section class="pipe-span-card"><h4>Results</h4><p class="muted">Geometry: ${esc(result.engineering?.geometryBasis??'—')} · ${esc(result.row.source??result.row.sourceId??'')} · Modulus: ${esc(result.engineering?.modulusSource??'—')}</p><table class="pipe-span-table"><thead><tr><th>Output</th><th>Value</th><th>Unit</th></tr></thead><tbody>${rows.map((r) => `<tr class="${r[3] ? 'pipe-span-row-governing' : ''}"><td>${esc(r[0])}</td><td>${fmt(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></section>`;
+  return `<section class="pipe-span-card"><h4>Results</h4><p class="muted">Geometry: ${esc(result.engineering?.geometryBasis??'—')} · ${esc(displaySourceText(result.row.source??result.row.sourceId??''))} · Modulus: ${esc(result.engineering?.modulusSource??'—')}</p><table class="pipe-span-table"><thead><tr><th>Output</th><th>Value</th><th>Unit</th></tr></thead><tbody>${rows.map((r) => `<tr class="${r[3] ? 'pipe-span-row-governing' : ''}"><td>${esc(r[0])}</td><td>${fmt(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></section>`;
 }
 
 function traceTable(trace) {

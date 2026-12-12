@@ -58,6 +58,12 @@ try{
   }
  }
  await page.locator('[data-pipespec-source-svg-host]').waitFor();
+ assert.equal(await page.locator('#inspector-body .detail-provenance').count(),0,'default hidden');
+ await page.locator('[data-module="Settings"]').click();
+ await page.locator('[data-setting-field="showSourceEngineeringStatus"]').selectOption('true');
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('pipetools.ui.settings.v1'))?.showSourceEngineeringStatus===true);
+ await page.locator('[data-module="PipeSpec DB"]').click();
+ await page.locator('#inspector-body .detail-provenance').waitFor();
  // Exercise the actual global search and manual-filter path against the packaged site.
  const search=async(query,count)=>{
   await page.locator('#global-search').fill(query);
@@ -256,6 +262,7 @@ try{
     labels:[...svg.querySelectorAll('text[data-pipetools-source-backed="true"]')].map(n=>[n.textContent,n.getAttribute('x'),n.getAttribute('y'),n.getAttribute('data-pipetools-fact-path')])
    }));
    const geometryBefore=await geometrySignature();
+   if(!await page.locator('[data-drawing-more]').evaluate(n=>n.open))await page.locator('[data-drawing-more] > summary').click();
    await sizeControl.selectOption('original');
    await sizeControl.selectOption('20');
    assert.deepEqual(await geometrySignature(),geometryBefore,'font preference must preserve engineering geometry and anchors');

@@ -278,7 +278,7 @@ function renderResult() {
     const s = state.coverage.summary;
     host.className = 'result-card';
     host.innerHTML = `<strong>DB coverage dashboard</strong><br><span>${s.indexedResolvedRowCount}/${s.indexedEntryCount} indexed rows resolve - ${s.missingCatalogRows} catalog gaps - ${s.unavailableFieldCount} unavailable fields visible</span>`;
-    document.getElementById('source-line').innerHTML = `Audit: <code>${escapeHtml(state.coverage.schema)}</code> - ${escapeHtml(state.coverage.phase)} - No values promoted`;
+    document.getElementById('source-line').innerHTML = `Audit: <code>${escapeHtml(displayLegacySource(state.coverage.schema))}</code> - ${escapeHtml(state.coverage.phase)} - No values promoted`;
     return;
   }
   if (isDashboardLike()) {
@@ -295,7 +295,7 @@ function renderResult() {
   }
   host.className = 'result-card';
   host.innerHTML = `<strong>Exact match</strong><br><span>${escapeHtml(componentTitle(state.row))}</span><br><small>${escapeHtml(state.index.noFallbackPolicy)}</small>`;
-  document.getElementById('source-line').innerHTML = `Dataset: <code>${escapeHtml(state.row.datasetVersion)}</code> - Status: ${escapeHtml(state.row.dataStatus)} - Source token: ${escapeHtml(sourceToken(state.row))}`;
+  document.getElementById('source-line').innerHTML = `Dataset: <code>${escapeHtml(displayLegacySource(state.row.datasetVersion))}</code> - Status: ${escapeHtml(state.row.dataStatus)} - Source token: ${escapeHtml(sourceToken(state.row))}`;
 }
 
 function renderIdentity() {
@@ -327,7 +327,7 @@ function renderDetailDrawer() {
 function renderProvenancePanel() {
   const host = document.getElementById('provenance-panel');
   if (!state.row) {
-    host.innerHTML = '<h3>Provenance</h3><p>Raw source paths are hidden until Source Audit is explicitly opened.</p>';
+    host.innerHTML = '<h3>Provenance</h3><p>Source file identifiers are shown when Source Audit is explicitly opened.</p>';
     return;
   }
   host.innerHTML = `<h3>Provenance</h3><p><strong>Source token:</strong> <strong>${escapeHtml(sourceToken(state.row))}</strong></p><p><strong>Source row:</strong> ${escapeHtml(state.row.sourceRowNumber ?? 'n/a')}</p><p><strong>Value basis:</strong> source-backed values or UNAVAILABLE only.</p>`;
@@ -361,18 +361,18 @@ function renderVerification() {
 function renderAudit() {
   const host = document.getElementById('source-audit');
   if (!state.auditOpen) {
-    host.textContent = 'Open Source Audit only when raw provenance is needed.';
+    host.textContent = 'Open Source Audit to view source file and row identifiers.';
     return;
   }
   if (isCoverage()) {
-    host.textContent = JSON.stringify({ policy: state.coverage.policy, summary: state.coverage.summary, gaps: state.coverage.gaps, diagnostics: state.coverage.diagnostics }, null, 2);
+    host.textContent = displayLegacySource(JSON.stringify({ policy: state.coverage.policy, summary: state.coverage.summary, gaps: state.coverage.gaps, diagnostics: state.coverage.diagnostics }, null, 2));
     return;
   }
   if (!state.row) {
     host.textContent = 'No normalized row selected.';
     return;
   }
-  host.textContent = JSON.stringify({ id: state.row.id, source: state.row.source, sourceToken: sourceToken(state.row), sourceRowNumber: state.row.sourceRowNumber, datasetVersion: state.row.datasetVersion, dataStatus: state.row.dataStatus, provenance: state.row.provenance }, null, 2);
+  host.textContent = displayLegacySource(JSON.stringify({ id: state.row.id, source: state.row.source, sourceToken: sourceToken(state.row), sourceRowNumber: state.row.sourceRowNumber, datasetVersion: state.row.datasetVersion, dataStatus: state.row.dataStatus, provenance: state.row.provenance }, null, 2));
 }
 
 function componentSearch(query, index, options = {}) {
@@ -691,7 +691,8 @@ function formatValue(item) { return isUnavailable(item) ? 'Unavailable' : `${ite
 function valueText(item) { return item?.value === null || item?.value === undefined ? 'Unavailable' : `${item.value}${item.unit ? ` ${item.unit}` : ''}`; }
 function isUnavailable(item) { return item.value === null || item.value === undefined; }
 function sourceToken(row) { return sourceLabel(row.source).replace(/\.[a-z0-9]+$/i, '') || 'SOURCE'; }
-function sourceLabel(path) { return String(path ?? '').split('/').pop() ?? 'SOURCE'; }
+function displayLegacySource(value){return String(value??'').replace(/docs[\\/]pipedata[\\/]database[\\/]/gi,'Source catalog/').replace(/pipedata[- ]?pro\d*(?:\.\d+)?/gi,'Source catalog').replace(/pipedata/gi,'catalog');}
+function sourceLabel(path) { return displayLegacySource(String(path ?? '').split('/').pop()) ?? 'SOURCE'; }
 function isCoverage() { return state.activeCategory === 'Coverage'; }
 function isDashboardLike() { return ['Dashboard', 'Export'].includes(state.activeCategory); }
 function componentTypeForControls() { return CATEGORY_COMPONENTS[state.activeCategory] && !['DASHBOARD', 'COVERAGE', 'EXPORT'].includes(CATEGORY_COMPONENTS[state.activeCategory]) ? CATEGORY_COMPONENTS[state.activeCategory] : (state.filters.componentType ?? 'VALVE'); }

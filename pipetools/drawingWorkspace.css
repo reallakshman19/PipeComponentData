@@ -1,0 +1,109 @@
+/* One intrinsic-height drawing workspace. Keep data out of the drawing plane. */
+#source-svg-panel .spec-browser-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:end;padding:6px;background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:8px}
+#source-svg-panel .spec-browser-tools label{display:grid;gap:3px;font-size:11px;min-width:0}
+#source-svg-panel .spec-browser-tools :is(input,select){width:100%;min-width:0;min-height:30px;box-sizing:border-box;font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:5px}
+#source-svg-panel .spec-browser-tools [data-spec-count]{font-size:11px;align-self:center;overflow-wrap:anywhere}
+#source-svg-panel .spec-browser-tools [data-spec-clear]{justify-self:end}
+#source-svg-panel [data-spec-entry][hidden]{display:none!important}
+#source-svg-panel .spec-dock-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));max-height:none;overflow:visible;align-items:stretch}
+#source-svg-panel .spec-pill-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-radius:7px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+#source-svg-panel .spec-pill-card b{min-width:0}
+#source-svg-panel .spec-pill-card em{white-space:normal;text-align:right}
+#source-svg-panel .spec-pill-card small{color:var(--muted)}
+#source-svg-panel .spec-pill-card .copy-spec-btn{justify-self:end}
+#source-svg-panel .spec-dock[open]{overflow:visible}
+#source-svg-panel .spec-dock>.spec-browser-tools{margin:6px 8px}
+#source-svg-panel .hud-spec-row{grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center}
+#source-svg-panel .spec-focus-btn{grid-column:1/-1;justify-self:start;min-height:26px;font-size:11px}
+#source-svg-panel .mobile-dimension-reader[open]{max-height:none;overflow:visible}
+#source-svg-panel .source-svg-stage .dimension-diagnostics-summary{white-space:normal;overflow-wrap:anywhere}
+@media(min-width:769px){
+ .app-shell[data-active-module="PipeSpec DB"] .workspace:has(#source-svg-panel :is(.source-data-overlay,.spec-dock,.mobile-dimension-reader)[open]){overflow-y:auto;grid-template-rows:auto auto auto;align-content:start}
+ #pipespec-workspace:has(#source-svg-panel :is(.source-data-overlay,.spec-dock,.mobile-dimension-reader)[open]){height:auto;overflow:visible;align-items:start}
+ #source-svg-panel:has(:is(.source-data-overlay,.spec-dock,.mobile-dimension-reader)[open]){height:auto;grid-template-rows:auto auto;overflow:visible}
+ #source-svg-panel:has(:is(.source-data-overlay,.spec-dock,.mobile-dimension-reader)[open]) :is(.source-svg-body,.source-svg-stage){height:auto;grid-template-rows:auto;overflow:visible}
+ #source-svg-panel:has(:is(.source-data-overlay,.spec-dock,.mobile-dimension-reader)[open]) .source-svg-canvas{height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(300px,45dvh,540px) auto;overflow:visible}
+ #source-svg-panel:has(:is(.source-data-overlay,.spec-dock,.mobile-dimension-reader)[open]) .source-svg-canvas>[data-pipespec-source-svg-host]{grid-area:1/1}
+ #source-svg-panel:has(:is(.source-data-overlay,.spec-dock,.mobile-dimension-reader)[open]) .source-svg-canvas>.source-data-overlay{grid-area:2/1;justify-self:stretch;width:100%;max-width:100%;max-height:none;overflow:visible}
+ #pipespec-workspace:has(#source-svg-panel :is(.source-data-overlay,.spec-dock,.mobile-dimension-reader)[open])>.table-panel,#pipespec-workspace:has(#source-svg-panel :is(.source-data-overlay,.spec-dock,.mobile-dimension-reader)[open])>.inspector{height:min(70dvh,720px)}
+}
+@media(max-width:768px){
+ #source-svg-panel .spec-browser-tools :is(input,select,button){min-height:44px;font-size:16px}
+ #source-svg-panel .spec-focus-btn{min-height:44px}
+ #source-svg-panel .spec-pill-card{padding:7px;font-size:13px}
+}
+
+/* Compact drawing header and collapsed diagnostics. */
+#source-svg-panel .drawing-diagnostics{min-width:0;border:1px solid var(--line);border-radius:7px;background:var(--panel-2);font-size:11px;color:var(--muted)}
+#source-svg-panel .drawing-diagnostics>summary{cursor:pointer;padding:4px 8px;line-height:1.35;min-width:0;overflow-wrap:anywhere}
+#source-svg-panel .drawing-diagnostics>summary [data-drawing-action-note]:not(:empty)::before{content:' · '}
+#source-svg-panel .drawing-diagnostics>summary [data-drawing-action-note]{color:var(--text)}
+#source-svg-panel .drawing-diagnostics>.source-svg-footer{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;border:0;border-top:1px solid var(--line);border-radius:0;align-items:start}
+#source-svg-panel .drawing-diagnostics :is(.source-svg-meta,.source-coordinate-readout,.native-text-layout-status,[data-detail-status]){white-space:normal;overflow-wrap:anywhere;text-align:start;min-width:0}
+@media(min-width:769px){
+ #source-svg-panel .source-svg-head{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:8px}
+ #source-svg-panel .source-svg-head>.drawing-heading{flex:1 1 0;min-width:0}
+ #source-svg-panel .source-svg-head>.source-svg-tools{flex:0 0 auto;width:auto;max-width:none;align-self:center}
+ #source-svg-panel .drawing-heading :is(#source-svg-title,#source-svg-kicker){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:768px){#source-svg-panel .drawing-diagnostics>summary{min-height:44px;align-content:center}}
+#source-svg-panel [data-spec-entry][data-selected-spec="true"]{outline:2px solid var(--blue);outline-offset:-2px}
+#source-svg-panel [data-pipetools-fact-path][data-selected-spec="true"]{paint-order:stroke;stroke:#0284c7!important;stroke-width:0.06em!important}
+
+/* Catalog comparison is a separate modal, preserving selected drawing and filters. */
+.catalog-actions{display:flex;flex-wrap:wrap;gap:4px;padding:5px;border-bottom:1px solid var(--line);min-width:0}
+#inspector-panel:has(.catalog-actions){grid-template-rows:auto auto minmax(0,1fr)}
+.catalog-actions button,.catalog-comparison button,.catalog-comparison input,.catalog-comparison select{font:inherit;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px;min-width:0}
+.catalog-actions button{font-size:11px;flex:1 1 auto}
+.catalog-actions [role=status]{flex-basis:100%;font-size:11px;overflow-wrap:anywhere}
+.catalog-actions [role=status]:empty{display:none}
+.catalog-comparison{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;width:min(1040px,94vw);max-width:94vw;max-height:90dvh;padding:12px;box-sizing:border-box;overflow:auto}
+.catalog-comparison::backdrop{background:#0009}
+.catalog-comparison header,.comparison-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.catalog-comparison header h2{flex:1;margin:0}
+.comparison-controls label{display:grid;gap:3px;flex:1 1 140px}
+.catalog-comparison table{width:100%;table-layout:fixed;border-collapse:collapse}
+.catalog-comparison :is(th,td){border:1px solid var(--line);padding:7px;text-align:start;vertical-align:top;overflow-wrap:anywhere}
+.catalog-comparison th small,.catalog-comparison td small{display:block;color:var(--muted);font-weight:400}
+.catalog-comparison thead th{background:var(--panel-2)}
+.catalog-comparison thead button{display:block;margin-top:6px}
+@media(max-width:768px){.catalog-actions button,.catalog-comparison :is(button,input,select){min-height:44px}.catalog-comparison{width:96vw;max-width:96vw;padding:8px}.catalog-comparison :is(th,td){padding:4px;font-size:11px}.catalog-comparison table{min-width:0}}
+
+/* Explicit tablet tracks: an expanded drawing must never paint into the next row. */
+@media(min-width:769px) and (max-width:1120px){
+ #pipespec-workspace:not([hidden]){grid-template-rows:minmax(380px,56dvh) auto}
+ #pipespec-workspace>.table-panel{grid-area:1/1;min-height:0}
+ #pipespec-workspace>.pipespec-splitter{grid-area:1/2}
+ #pipespec-workspace>#source-svg-panel{grid-area:1/3;min-height:0}
+ #pipespec-workspace>#inspector-panel{grid-area:2/1/3/-1;position:static}
+ #pipespec-workspace:has(#source-svg-panel :is(.source-data-overlay,.spec-dock,.mobile-dimension-reader,.drawing-diagnostics)[open]){grid-template-rows:auto auto;align-items:start}
+ #pipespec-workspace:has(#source-svg-panel :is(.source-data-overlay,.spec-dock,.mobile-dimension-reader,.drawing-diagnostics)[open])>#inspector-panel{height:auto;max-height:none}
+}
+#source-svg-panel [data-pipetools-source-backed="true"],#source-svg-panel :is([data-reference-fact-path],[data-source-sheet-fact]) text:nth-of-type(2){cursor:pointer}
+.catalog-comparison td[data-cell-state="missing"]{color:var(--muted)}
+.catalog-comparison td[data-cell-state="unavailable"]{border-inline-start:3px solid var(--line)}
+.catalog-comparison tr[data-comparison-different="true"]>th{border-inline-start:3px solid var(--blue)}
+.catalog-comparison .comparison-column-legend{display:flex;flex-wrap:wrap;gap:6px;margin-block:6px}
+.catalog-comparison .comparison-column-legend>div{flex:1 1 140px;border:1px solid var(--line);border-radius:6px;padding:6px;overflow-wrap:anywhere}
+.catalog-comparison .comparison-column-legend button{display:block;margin-top:4px}
+@media(max-width:768px){
+ .catalog-comparison table,.catalog-comparison tbody,.catalog-comparison tr{display:block}
+ .catalog-comparison thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .catalog-comparison tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:8px;border:1px solid var(--line);border-radius:6px}
+ .catalog-comparison tbody th{grid-column:1/-1;background:var(--panel-2)}
+ .catalog-comparison tbody td::before{content:attr(data-component-label);display:block;font-size:11px;color:var(--muted);font-weight:600;margin-bottom:4px}
+ .catalog-comparison tbody :is(th,td){font-size:13px;min-width:0}
+}
+
+/* Actual drawing dimension index is available on desktop and touch layouts. */
+#source-svg-panel .mobile-dimension-reader:not([hidden]){display:block;padding:4px 8px;border:1px solid var(--line);border-radius:8px}
+#source-svg-panel .mobile-dimension-reader>summary{cursor:pointer;line-height:1.4;padding:5px 0;font-size:12px}
+#source-svg-panel .dimension-reader-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;padding:5px 0}
+#source-svg-panel .dimension-reader-tools input[type=search]{min-width:0;max-width:100%;padding:6px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px}
+#source-svg-panel .dimension-reader-tools label{font-size:12px;display:flex;gap:4px;align-items:center}
+#source-svg-panel .dimension-reader-tools output{grid-column:1/-1;font-size:11px;color:var(--muted)}
+#source-svg-panel .dimension-reader-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:4px}
+#source-svg-panel .dimension-reader-list button{display:grid;grid-template-columns:minmax(0,1fr) auto;text-align:start;gap:4px;min-width:0;padding:7px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text);font-size:14px;overflow-wrap:anywhere}
+#source-svg-panel .dimension-reader-list button[hidden]{display:none!important}
+#source-svg-panel .dimension-reader-list small{grid-column:1/-1;font-size:11px;color:var(--muted)}
+@media(max-width:768px){#source-svg-panel .dimension-reader-tools input[type=search],#source-svg-panel .dimension-reader-list button{min-height:44px;font-size:16px}#source-svg-panel .dimension-reader-tools label{min-height:44px}}

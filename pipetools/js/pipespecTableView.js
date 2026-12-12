@@ -1,7 +1,7 @@
 import { completeTableFields, exactColumnFact, exactColumnLabel, exactFieldPrefix } from './pipeSpecExactColumns.js';
 import { catalogRating, catalogSchedule } from './catalogIdentity.js';
 import { activeFaceToFaceFact, primaryWeightFact, factFromPaths, formatFact } from './dimensionDisplay.js';
-import { propertyTitle } from './engineeringProperty.js';
+import { propertyTitle, displaySourceText } from './engineeringProperty.js';
 import { notifyMobileRowSelected } from './mobileViewBridge.js';
 import { copyIconButtonHtml, extractRawNumericValue } from './utils/copyHelper.js';
 
@@ -196,7 +196,7 @@ function cellValue(row, field) {
     if(row.sourceSeries)return `${row.sourceSeries==='API6B'?'API nominal':'Source NB'} ${displayNps(row.nps)}`;
     return `NPS ${displayNps(row.nps ?? row.largeNps ?? '—')} / DN ${row.dn ?? '—'}`;
   }
-  if (field === 'source') return row.source ? String(row.source).split('/').pop() : '—';
+  if (field === 'source') return row.source ? displaySourceText(String(row.source).split('/').pop()) : '—';
   if (PROPERTY_FIELDS.has(field)||field.startsWith(exactFieldPrefix)) return '—';
   if (field === 'material') return row.materialFamily ?? row.material ?? '—';
   if (field === 'largeNps' || field === 'smallNps') return displayNps(row[field]);
