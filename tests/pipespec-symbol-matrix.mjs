@@ -133,6 +133,7 @@ export async function runSymbolMatrix(browser,origin,out){
   await context.close();
  }
  console.log('R04B_LINE_CLEARANCE',JSON.stringify({measured:measurements.filter(m=>m.typography?.lineSegments>0).length,increases:measurements.filter(m=>m.typography?.afterLineInk>m.typography?.beforeLineInk+.5).length,staticMeasured:measurements.filter(m=>m.typography?.staticCount>0).length}));
+ console.log('R05B_FIXED_READABILITY',JSON.stringify([320,375,390,430].map(w=>{const cases=measurements.filter(m=>m.key.startsWith(w+':'));return {width:w,cases:cases.length,under10:cases.filter(m=>m.smallestTextPx!=null&&m.smallestTextPx<9.99).length,under12:cases.filter(m=>m.smallestTextPx!=null&&m.smallestTextPx<11.99).length,sourceFaceFallback:cases.reduce((n,m)=>n+(m.typography?.sourceFontFallback??0),0)};})));
  console.log('R02_UNIFORM',JSON.stringify([320,375,390,430].map(w=>{const cases=measurements.filter(m=>m.key.startsWith(w+':'));return {width:w,cases:cases.length,limited:cases.filter(m=>m.typography?.limited).length,minGlyph:Math.min(...cases.flatMap(m=>m.labels.map(l=>l.glyphPx))),geometryPreserved:cases.filter(m=>m.unchangedGeometry).length};})));
  const collisions=measurements.filter(m=>m.collisions.length);
  const seed=measurements.find(m=>m.labels.length>=2&&m.bodyLines>0);

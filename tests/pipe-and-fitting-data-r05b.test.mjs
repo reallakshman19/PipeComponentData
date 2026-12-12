@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {fitOrientedFont} from '../pipetools/js/svg/nativeDimensionLayout.js';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const rect=(x,y,w,h)=>({left:x,top:y,right:x+w,bottom:y+h,width:w,height:h});
+test('F01 gap-aware fractional inspector tracks and no closed provenance rows',()=>{const s=read('pipetools/pipeFittingR05.css');assert.match(s,/minmax\(0,2fr\) minmax\(0,3fr\)/);assert.match(s,/detail-provenance:not\(\[open\]\)>\.detail-row\{display:none\}/);});
+test('F02 source text fit preserves baseline if preferred growth cannot fit',()=>{const before={rect:rect(10,10,20,6),height:6};const result=fitOrientedFont(6,16,before,[rect(31,0,20,40)],rect(0,0,100,100),f=>({rect:rect(10,10,f*20/6,f),height:f}));assert.ok(result>=6&&result<6.4);});
+test('F03 fit explores admissible interval before rejecting family',()=>{const before={rect:rect(10,10,12,6),height:6};const result=fitOrientedFont(6,14,before,[],rect(0,0,100,100),f=>({rect:rect(10,10,f*2,f),height:f}),r=>r.height<=9||r.height>=13&&r.height<=14);assert.ok(result>=13&&result<=14);});
+test('F04 fixed readability metrics independent of preferred target',()=>{const s=read('pipetools/js/svg/nativeDimensionLayout.js');assert.match(s,/summary.under10=final.filter/);assert.match(s,/summary.under12=final.filter/);});
+test('F05 explicit selection resets when current component disappears',()=>assert.match(read('pipetools/js/mobileViewBridge.js'),/!state.selectedRow\|\|explicitRowId!==String\(state.selectedRow.id\)/));
+test('G01 8 enabled family browser scenarios and 4 phone widths',()=>{const s=read('tests/pipespec-owner-ui.mjs');assert.match(s,/\[320,375,390,430,1024,1440\]/);assert.match(s,/\['PIPE','VALVE','FLANGE','FITTING','GASKET','LINE_BLANK','REDUCER','OLET'\]/);});
+test('G02 original 63 reference tables and source catalogue unchanged',()=>{const json=p=>JSON.parse(read(p));assert.equal(json('pipetools/data/source-reference-branch.json').tables.length+json('pipetools/data/source-reference-flom.json').tables.length,63);assert.equal(json('pipetools/data/db-index.json').families.reduce((n,f)=>n+f.rowCount,0),13022);});

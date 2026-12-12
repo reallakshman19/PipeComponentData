@@ -1,4 +1,4 @@
-# Pipe and Fitting data — PR39 R05 workreport
+# Pipe and Fitting data — PR39 R05-B workreport
 ## 0. PR Mission Control
 | Field | Value |
 |---|---|
@@ -7,10 +7,10 @@
 | PR | #39 draft OPEN, not merged |
 | Branch | fix/pipe-and-fitting-data-r01 |
 | Base | d396b5d5cc124c5913fd5639fd8584ea7d5da853 |
-| Current code checkpoint | R05 owner UI consolidated commit; predecessor 4c053f9a |
+| Current code checkpoint | R05-B consolidated commit; predecessor 75c7da23 |
 | Current stage | 2 — production implementation and validation |
 | Last completed stage | 1 — baseline mission definition |
-| Engineering status | IN_PROGRESS; R05 owner UI implemented; new browser run pending |
+| Engineering status | IN_PROGRESS; R05 source 163/163, matrix 1080/1080, integration 999/999, touch 4/4; owner UI failed 6/6; R05-B corrections committed, run pending |
 | Exact next action | Inspect exact R05 Windows source and browser logs/screenshots, correct measured UI/typography issues, compare 236 constrained cases. |
 ### Handover in 60 seconds
 R04 exact CI 48937553138: 148/149 source; matrix 1080/1080, zero reported collisions/clipping/hidden body, 134/720 mobile space-limited, 5px minimum; R05b 995/999 (4 support fact-count failures). 450 groups/1344 samples, 1621 exact and numeric direct comparisons, zero differences; 63 source refs/996 rows. R04-B repairs support markers, adds explicit source column evidence and candidate peer duplicates, conservative straight-line clearance, tagged static font fitting, midpoint anchored touch and actual CDP phone tests. No new geometry inferred; highest risk readability/interaction; new results pending. ARC source test identical to exact main base, baseline execution not proved.
@@ -73,3 +73,6 @@ ISS-009: unavailable support facts erroneously had available marker; 1 source + 
 
 ## 9. R05 owner UI batch
 Owner approved screenshot-driven roadmap; original annotated images https://drive.google.com/file/d/1Z_0ltnRy6qiTTQaMB1y1m6OM1AHS4Y6J/view and https://drive.google.com/file/d/1c8QTQHPm9NuFVLhP09XsNnayNCBzcUMl/view. New compact logo, disable Support component buttons without deleting records, bottom references (63 tables), compact scrollable desktop filters, mobile single-row six controls and secondary overflow, explicit row-click selection before inline drawing (no initial mobile mount), natural scrolling table/drawing/inspector, font boost configurable default 2pt and removed source/status line (metadata retained), intrinsic Inspector layout and provenance section. Existing data unchanged. R04-B 1080 matrix + 999 integrated + 4 touch passed; 236 constrained / min 4px; target improve. Added seven structural checks and six real viewport scenarios; further visual/32-case inspector evidence pending. No merge.
+
+## 10. R05-B measured follow-up
+R05 exact run 48941358726: 163/163 source, 1080/1080 SVG with zero reported collisions/clipping/hidden body, 999/999 integration, 4/4 actual pinch, 0/6 owner UI. 315/720 preferred-target limited vs 236 R04-B; min 4 px. Target rose by 2 pt, so counts not directly comparable. Inspector percentage tracks plus gap caused potential overflow; closed provenance content also polluted prior bounds check. CSS gap-aware tracks, intrinsic value wrapping and explicit closed row display, real visible row and range metrics with provenance open/closed. Capture failure screenshots. Improve quantized font fitting candidate search and source face fallback, preserve CAD geometry, fixed under10/under12 metrics. Title exact width measurement. 32 mobile family/width scenarios plus two desktop, both themes, all 63 references at each width where applicable, retain source records. Seven more source checks. New run pending; no claim of visual success or merge. Existing ARC baseline remains unproved.

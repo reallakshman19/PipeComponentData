@@ -42,13 +42,24 @@ export function glyphScreenHeight(node){
 }
 // Search on oriented glyph height, not the rotated axis-aligned bounding rectangle.
 export function fitOrientedFont(font,target,before,obstacles,bounds,measure,accept=()=>true){
- let low=0,high=Math.max(font,target*font/Math.max(before.height,.001))*4,best=null,error=Infinity;
- for(let i=0;i<14;i++){
-  const candidate=(low+high)/2,m=measure(candidate);
-  if(!safeTypographyChange(before.rect,m.rect,obstacles,bounds)||!accept(m.rect)){high=candidate;continue;}
+ const ideal=target*font/Math.max(before.height,.001);
+ let best=null,error=Infinity;
+ const test=candidate=>{
+  const m=measure(candidate);
+  if(!safeTypographyChange(before.rect,m.rect,obstacles,bounds)||!accept(m.rect))return null;
+  if(before.height<target&&m.height<before.height-.01)return null;
   const delta=Math.abs(m.height-target);
   if(delta<error){best=candidate;error=delta;}
-  if(m.height<target)low=candidate;else high=candidate;
+  return m;
+ };
+ // Start near the actual original and desired size, rather than searching down from 4x.
+ // Glyph quantization and line clearance can produce disconnected admissible intervals.
+ const lo=Math.min(font,ideal),hi=Math.max(font,ideal);
+ for(const candidate of [font,ideal,...Array.from({length:7},(_,i)=>lo+(hi-lo)*(i+1)/8)])test(candidate);
+ let low=best??lo,high=Math.max(hi,low)*1.25;
+ for(let i=0;i<9;i++){
+  const candidate=(low+high)/2,m=test(candidate);
+  if(!m||m.height>=target)high=candidate;else low=candidate;
  }
  return best;
 }
@@ -161,7 +172,7 @@ export function refreshNativeDimensionLayout(host){
   if(choice==='uniform'&&summary.targetPx){
    // Size in actual rendered CSS pixels, not source DXF coordinate units.
    // Preserve original CAD anchors and any label that cannot be safely adjusted.
-   for(const {n,r,font,height} of original.sort((a,b)=>b.height-a.height)){
+   for(const {n,r,font,height} of original.sort((a,b)=>(a.height>=target?0:1)-(b.height>=target?0:1)||(a.height>=target?b.height-a.height:a.height-b.height))){
     if(!(height>0&&font>0))continue;
     const others=[...current].filter(([key])=>key!==n).map(([,value])=>value).concat(statics);
     if(fontFamily&&fontFamily!=='source')n.style.setProperty('font-family',fontFamily==='ui'?getComputedStyle(panel.querySelector('[data-native-dimension-size]')).fontFamily:fontFamily,'important');
@@ -173,6 +184,13 @@ export function refreshNativeDimensionLayout(host){
       current.set(n,rect(n));summary.normalized++;if(labelHeight(n)>height+.25)summary.improved++;
      }else restore(n);
     }else restore(n);
+    // If the selected font family is wider than the source, retain the source face for this label and grow it safely instead of leaving it microscopic.
+    if(height<target&&labelHeight(n)<=height+.01){
+     restore(n);
+     const fallback=fitOrientedFont(font,target,{rect:r,height},others,bounds,value=>{size(n,value);return {rect:rect(n),height:labelHeight(n)};},after=>guard(r,after));
+     if(fallback!=null){size(n,fallback);if(labelHeight(n)>height+.25&&safeTypographyChange(r,rect(n),others,bounds)&&guard(r,rect(n))){current.set(n,rect(n));summary.improved++;summary.sourceFontFallback=(summary.sourceFontFallback??0)+1;}else restore(n);}
+     else restore(n);
+    }
    }
   }
   for(const {n,r,font,height} of original.sort((a,b)=>a.height-b.height)){
@@ -207,6 +225,7 @@ export function refreshNativeDimensionLayout(host){
   const final=labels.map(labelHeight).filter(x=>x>0);
   summary.afterMin=final.length?Math.min(...final):null;
   summary.afterMax=final.length?Math.max(...final):null;
+  summary.under10=final.filter(h=>h<10-.01).length;summary.under12=final.filter(h=>h<12-.01).length;
   summary.limited=summary.targetPx?final.filter(h=>choice==='uniform'?Math.abs(h-target)>1:h+0.5<target).length:0;
   svg.dataset.nativeTextLayout=JSON.stringify(summary);
   status(host,summary);

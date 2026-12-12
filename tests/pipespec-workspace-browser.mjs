@@ -117,8 +117,10 @@ try{
  assert.ok((await page.locator('#inspector-body').textContent()).includes('RETURN_180_LR'));
  assert.ok((await page.locator('#db-health-chip').textContent()).includes('DXF 12982/13022'));
  assert.ok((await page.locator('[data-db-coverage-scope]').textContent()).includes('not all original source combinations or engineering completeness'));
- const overlaps=await page.locator('#inspector-body .detail-row').evaluateAll(nodes=>nodes.slice(1).filter((n,i)=>n.getBoundingClientRect().top<nodes[i].getBoundingClientRect().bottom-1).length);
+ await page.locator('#inspector-body .detail-provenance summary').click();
+ const overlaps=await page.locator('#inspector-body .detail-row').evaluateAll(nodes=>{const visible=nodes.filter(n=>n.getClientRects().length&&n.getBoundingClientRect().height>0);return visible.slice(1).filter((n,i)=>n.getBoundingClientRect().top<visible[i].getBoundingClientRect().bottom-1).length;});
  assert.equal(overlaps,0,'inspector warning rows must not overlap');
+ await page.locator('#inspector-body .detail-provenance summary').click();
  await search('SHORT RADIUS RETURN',311);
  const returnSelection=await page.locator('#table-frame tr.selected').getAttribute('data-row-id');
  assert.ok(returnSelection?.includes('RETURN_180_SR'));

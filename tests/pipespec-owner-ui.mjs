@@ -1,34 +1,67 @@
 import assert from 'node:assert/strict';
 import {writeFile} from 'node:fs/promises';
 import path from 'node:path';
+const families=['PIPE','VALVE','FLANGE','FITTING','GASKET','LINE_BLANK','REDUCER','OLET'];
+async function measure(page){
+ return page.evaluate(()=>{
+  const box=n=>n.getBoundingClientRect(),panel=document.querySelector('#source-svg-panel'),table=document.querySelector('.table-panel'),identity=panel.querySelector('[data-selected-drawing-identity]');
+  const controls=[...panel.querySelectorAll('.source-svg-tools>:is(button,details)')].filter(n=>box(n).height>0).map(n=>box(n).toJSON());
+  const rows=[...document.querySelectorAll('#inspector-body .detail-row')].filter(n=>n.getClientRects().length&&box(n).height>0);
+  const overlap=rows.slice(1).filter((n,i)=>box(n).top<box(rows[i]).bottom-1).map(n=>n.textContent);
+  const overflow=rows.filter(n=>n.scrollHeight>n.clientHeight+2||n.scrollWidth>n.clientWidth+2).map(n=>({text:n.textContent,client:n.clientWidth,scroll:n.scrollWidth}));
+  const textOverflow=rows.flatMap(n=>[...n.querySelectorAll(':scope > span,.detail-value-text')].filter(t=>{const range=document.createRange();range.selectNodeContents(t);return [...range.getClientRects()].some(r=>r.left<box(n).left-1||r.right>box(n).right+1||r.top<box(n).top-1||r.bottom>box(n).bottom+1);}).map(t=>t.textContent));
+  const g=identity?.getBBox(),vb=identity?.ownerSVGElement.viewBox.baseVal,original=identity?.ownerSVGElement.dataset.selectedDrawingOriginalViewBox.split(' ').map(Number);
+  const titleFits=!!g&&g.x>=vb.x-.01&&g.x+g.width<=vb.x+vb.width+.01&&g.y>=vb.y-.01&&g.y+g.height<=original[1]+.01;
+  return {controls,overlap,overflow,textOverflow,tableBottom:box(table).bottom,drawingTop:box(panel).top,rows:rows.length,identityLines:identity?.textContent,titleFits};
+ });
+}
 export async function runOwnerUiReview(browser,origin,out){
  const evidence=[],failures=[];
  for(const width of [320,375,390,430,1024,1440]){
   const ctx=await browser.newContext({viewport:{width,height:900},hasTouch:width<=768});
+  const page=await ctx.newPage();
   try{
-   const page=await ctx.newPage();await page.goto(origin+'/pipetools/index.html');
-   const row=page.locator('#table-frame tr[data-row-id]').first();await row.waitFor();
+   await page.goto(origin+'/pipetools/index.html');
+   await page.locator('#table-frame tr[data-row-id]').first().waitFor();
    if(width<=768){assert.equal(await page.locator('#source-svg-panel').isVisible(),false);assert.equal(await page.locator('#source-svg-body svg').count(),0);}
-   await row.click();await page.locator('#source-svg-body [data-selected-drawing-identity]').waitFor();
-   const selected=await row.getAttribute('data-row-id');
-   assert.equal(await page.locator('#source-svg-body [data-selected-drawing-identity]').getAttribute('data-row-id'),selected);
-   const bounds=await page.evaluate(()=>{
-    const box=n=>n.getBoundingClientRect(),panel=document.querySelector('#source-svg-panel'),table=document.querySelector('.table-panel');
-    const controls=[...panel.querySelectorAll('.source-svg-tools>:is(button,details)')].filter(n=>box(n).height>0).map(n=>box(n).toJSON());
-    const rows=[...document.querySelectorAll('#inspector-body .detail-row')].filter(n=>box(n).height>0);
-    const overlap=rows.slice(1).filter((n,i)=>box(n).top<box(rows[i]).bottom-1).length;
-    const textOverflow=rows.filter(n=>n.scrollHeight>n.clientHeight+2||n.scrollWidth>n.clientWidth+2).length;
-    return {controls,overlap,textOverflow,tableBottom:box(table).bottom,drawingTop:box(panel).top,rows:rows.length,identityLines:panel.querySelector('[data-selected-drawing-identity]').textContent};
-   });
-   assert.equal(bounds.overlap,0);assert.equal(bounds.textOverflow,0);
-   assert.ok(!bounds.identityLines.includes('source dimensions · NTS'));
-   if(width<=768){assert.equal(bounds.controls.length,6);assert.ok(bounds.controls.every(c=>Math.abs(c.top-bounds.controls[0].top)<1&&c.height>=43));assert.ok(bounds.drawingTop>=bounds.tableBottom-1);}
-   await page.locator('[data-drawing-more] summary').click();
-   for(const sel of ['[data-native-dimension-size]','[data-native-dimension-family]','[data-native-dimension-weight]','[data-native-dimension-boost]','[data-detail-action="svg-pan-home"]','[data-detail-action="svg-fix-offset"]','[data-detail-action="open-svg-preview"]'])assert.ok(await page.locator(sel).isVisible(),sel);
-   await page.locator('[data-drawing-more] summary').click();
-   await page.screenshot({path:path.join(out,'R05-owner-'+width+'.png'),fullPage:true});
-   evidence.push({width,selected,...bounds});
+   for(const family of width<=768?families:['FLANGE']){
+    try{
+     await page.locator('[data-mobile-pane-btn="list"]').click({timeout:1500}).catch(()=>{});
+     const card=page.locator('#dashboard-zone .card-btn[data-card="'+family+'"]');await card.click();
+     await page.waitForFunction(f=>document.querySelector('#dashboard-zone .card-btn[data-card="'+f+'"]')?.classList.contains('active')&&document.querySelector('#table-frame tr[data-row-id]')?.dataset.rowId.startsWith(f+'|'),family);
+     const row=page.locator('#table-frame tr[data-row-id]').first();const selected=await row.getAttribute('data-row-id');
+     if(width<=768&&family!=='VALVE'){assert.equal(await page.locator('#source-svg-panel').isVisible(),false);}
+     await row.click();
+     await page.waitForFunction(id=>document.querySelector('#source-svg-body [data-selected-drawing-identity]')?.dataset.rowId===id,selected);
+     const screenshot='R05B-'+width+'-'+family;
+     await page.screenshot({path:path.join(out,screenshot+'.png'),fullPage:false});
+     const bounds=await measure(page);
+     await page.locator('#inspector-body .detail-provenance summary').click();
+     const opened=await measure(page);
+     await page.locator('#inspector-body .detail-provenance summary').click();
+     evidence.push({width,family,selected,closed:bounds,opened});
+     for(const m of [bounds,opened]){assert.deepEqual(m.overlap,[],'row overlap');assert.deepEqual(m.overflow,[],'row overflow');assert.deepEqual(m.textOverflow,[],'actual text outside row');assert.ok(m.titleFits,'title geometry');}
+     assert.ok(!bounds.identityLines.includes('source dimensions · NTS'));
+     if(width<=768){assert.equal(bounds.controls.length,6);assert.ok(bounds.controls.every(c=>Math.abs(c.top-bounds.controls[0].top)<1&&c.height>=43));assert.ok(bounds.drawingTop>=bounds.tableBottom-1);}
+     await page.locator('[data-drawing-more] summary').click();
+     for(const sel of ['[data-native-dimension-size]','[data-native-dimension-family]','[data-native-dimension-weight]','[data-native-dimension-boost]','[data-detail-action="svg-pan-home"]','[data-detail-action="svg-fix-offset"]','[data-detail-action="open-svg-preview"]'])assert.ok(await page.locator(sel).isVisible(),sel);
+     await page.locator('[data-drawing-more] summary').click();
+     if(family==='FLANGE'||family==='OLET'){
+      const refs=page.locator('#catalog-source-reference-bottom [data-catalog-source-references]');assert.ok(await refs.count());
+      assert.ok(await refs.evaluate(n=>!!(document.querySelector('#pipespec-workspace').compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING)));
+      await refs.locator('summary').click();const select=refs.locator('[data-reference-table]');await select.waitFor();
+      const ids=await select.locator('option').evaluateAll(ns=>ns.map(n=>n.value));assert.equal(ids.length,family==='FLANGE'?7:56);
+      for(const id of ids){await select.selectOption(id);assert.ok(await refs.locator('tbody tr').count()>0);}
+      await refs.locator('summary').click();
+     }
+     assert.ok(await page.locator('#dashboard-zone .card-btn[data-card="SUPPORT"]').isDisabled());
+     await page.locator('#theme-toggle-btn').click();await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-selected-drawing-identity]'));
+     const themed=await measure(page);assert.deepEqual(themed.overlap,[]);assert.deepEqual(themed.textOverflow,[]);
+     await page.locator('#theme-toggle-btn').click();
+    }catch(e){failures.push({width,family,error:String(e)});await page.screenshot({path:path.join(out,'R05B-failure-'+width+'-'+family+'.png'),fullPage:false}).catch(()=>{});}
+   }
   }catch(e){failures.push({width,error:String(e)});}finally{await ctx.close();}
  }
- await writeFile(path.join(out,'R05-owner-ui.json'),JSON.stringify({evidence,failures},null,2));console.log('R05_OWNER_UI',JSON.stringify({tested:evidence.length,failures}));assert.deepEqual(failures,[]);
+ await writeFile(path.join(out,'R05-owner-ui.json'),JSON.stringify({evidence,failures},null,2));
+ console.log('R05_OWNER_UI',JSON.stringify({measured:evidence.length,failures}));assert.deepEqual(failures,[]);
 }

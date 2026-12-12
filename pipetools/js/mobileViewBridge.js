@@ -92,7 +92,8 @@ export function syncMobileChromeState(state, root = document) {
   const summary=root.querySelector('[data-mobile-selection-summary]');
   if(summary)summary.textContent=state.selectedRow?selectedDrawingTitle(state.selectedRow):'Select a component';
   if (shell) {shell.dataset.activeModule = String(state?.activeModule || 'PipeSpec DB');shell.dataset.mobileExplicitSelection=String(Boolean(state.selectedRow&&explicitRowId===String(state.selectedRow.id)));}
-  if(state.selectedRow&&explicitRowId!==null&&explicitRowId!==String(state.selectedRow.id))explicitRowId=null;
+  if(explicitRowId!==null&&(!state.selectedRow||explicitRowId!==String(state.selectedRow.id)))explicitRowId=null;
+  if(shell?.dataset.mobileExplicitSelection!=='true'&&isMobileViewport()){applyMobilePane('list',root,false);if(summary)summary.textContent='Select a component';}
   syncMobileTopbarOffset(root, shell);
 
   const toggle = root.querySelector?.('[data-mobile-filters-toggle]');

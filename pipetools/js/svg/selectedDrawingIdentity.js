@@ -46,8 +46,8 @@ export function attachSelectedDrawingIdentity(svg,row,mode){
  const base=Math.min(w/48,h/28,w/(Math.max(...full.map(s=>s.length),1)*0.68));
  const panel=svg.closest?.('#source-svg-panel');const control=panel?.querySelector('[data-native-dimension-boost]');
  const saved=(()=>{try{return localStorage.getItem('pipetools.nativeDimensionBoost.v1');}catch{return null;}})();
- const pt=Number(saved??control?.value??2);const screenScale=svg.clientWidth>0?svg.clientWidth/w:null;
- const font=base+(screenScale&&Number.isFinite(pt)?pt*4/3/screenScale:base*.25);
+ const pt=Number(saved??control?.value??2);const screenScale=svg.clientWidth>0?Math.min(svg.clientWidth/w,(svg.clientHeight||svg.clientWidth*h/w)/h):null;
+ const font=base+(screenScale&&Number.isFinite(pt)?Math.max(0,Math.min(4,pt))*4/3/screenScale:base*.25);
  const cap=Math.max(10,Math.floor((w/font-2)/.68));
  const lines=full.flatMap(line=>{const out=[];let chunk='';for(const word of line.split(' ')){if(chunk&&chunk.length+word.length+1>cap){out.push(chunk+' ');chunk=word;}else chunk+=(chunk?' ':'')+word;}if(chunk)out.push(chunk);return out;});
  const pad=font*.8, lineHeight=font*1.45, extra=pad*2+lines.length*lineHeight;
@@ -70,5 +70,8 @@ export function attachSelectedDrawingIdentity(svg,row,mode){
  svg.dataset.selectedRowId=i.rowId;
  svg.setAttribute('viewBox',[x,y-extra,w,h+extra].join(' '));
  svg.append(g);
+ // Exact SVG text measurement, not an estimated character count. Keep the entire identity inside its own strip.
+ const measured=g.getBBox();
+ if(measured.width>w-pad*2){const ratio=(w-pad*2)/measured.width;for(const t of g.querySelectorAll('text'))t.setAttribute('font-size',String(font*ratio));}
  return true;
 }
