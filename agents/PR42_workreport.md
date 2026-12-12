@@ -5,13 +5,13 @@ Mission: owner screenshot 1 single-row governing strip; screenshot 2 source-back
 Source task: https://docs.google.com/document/d/1Lqnl2aFCf6vwlRzOJ9kTWsTm2zjp8kCUhUm77gB8HeI/edit
 Base: b37f9b8777f80b1776f12fdd1dfd04e35cc6f62b
 Branch: feat/svg-spec-overlay-governing-strip
-PR: pending; Stage 1; engineering status: INVESTIGATING. Next: consolidated UI implementation.
+PR: #42 OPEN DRAFT; Stage 4; engineering status: IMPLEMENTED, live browser pending. Next: packaged app replay and reconcile against main.
 Handover in 60 seconds: reuse existing source facts; preserve physical model, no merge; verify overlay bounds and browser interactions.
 
 ## 1. Mission and engineering intent
 Remove redundant controls, recover canvas area, retain factual geometry ownership, no invented dimension endpoints. No solver or DB changes.
 ## 2. Mission status
-UI-01–05 ACCEPTED; implementation not started.
+UI-01–05 IMPLEMENTED; owner desktop correction IMPLEMENTED; exact browser verification pending.
 ## 3. Engineering item register
 ISS-001 governing strip vertical waste; ISS-002 redundant filtered specification panels; RISK-001 source geometry overlap; DEC-001 margin SVG fact block with no artificial leaders. No merge.
 
