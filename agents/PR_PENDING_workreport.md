@@ -1,0 +1,16 @@
+# PipeTools selected SVG identity and mass
+
+## 0. PR Mission Control
+Mission: match SVG identification typography to the shared dimension typography; include selected source-backed weight in the SVG.
+Source: owner screenshot, BALL NPS 10 / DN 250, CL 1500, FLANGED RF, F2F 991 mm and weight 784 kg (12 Dec 2026).
+Branch: fix/svg-identity-typography-weight; base a1a5c1bd9d1e3c072d3ae9413ba8acf0e7201a3b; PR pending; stage 1 INVESTIGATING.
+Handover: inspect native dimension typography, identity header reflow and active mass ownership. Unknown additional screenshot removal remains unidentifiable; do not guess. No merge.
+
+## 1. Mission and engineering intent
+Readable identification and weight in the actual SVG, not floating HTML. Preserve source geometry, active facing/end, per-length units, unavailable values and SVG export. No solver/data edits.
+
+## 2. Mission status
+ISS-001 typography mismatch INVESTIGATING; IMP-001 selected mass IN_PROGRESS; QST-001 additional screenshot removal unresolved.
+
+## 3. Engineering item register
+ISS-001 independent font formula vs measured dimension typography. IMP-001 exact selected mass on sheet. RISK-001 header clipping and drawing shrink. RISK-002 borrowing alternative mass. DEC-001 reuse native typography and reserve sheet margin rather than overlaying geometry.
