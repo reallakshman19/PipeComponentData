@@ -5,7 +5,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import {professionalStaticCases} from '../src/validation/professionalStaticReferences.js';
 import {benchmarkProject} from './fixtures/static-engineering-benchmarks.mjs';
-import {renderProfessionalSheet} from './fixtures/eb01-professional-sheet.mjs';
+import {capturePairedEvidence} from './fixtures/eb01-paired-evidence.mjs';
 const dir=process.env.PIPE_SPAN_TEST_DIR??path.join(process.cwd(),'.eb01-browser');await mkdir(dir,{recursive:true});
 const {server,port}=await startStaticServer(),browser=await chromium.launch({headless:true});
 try{
@@ -28,9 +28,8 @@ try{
   // Capture real Reports input record and the actual results table, not an invented solver image.
   const inputShot=await input.screenshot(),resultShot=await detail.locator('table').screenshot();
   await writeFile(path.join(dir,c.id+'-input.png'),inputShot);await writeFile(path.join(dir,c.id+'-results.png'),resultShot);
-  const print=await context.newPage();await print.setContent(renderProfessionalSheet(c,exported.benchmarkReport,{inputShot,resultShot,revision:process.env.GITHUB_SHA??'local checkout'}));
-  await print.pdf({path:path.join(dir,c.id+'-R00.pdf'),format:'A4',landscape:true,printBackground:true,margin:{top:'10mm',bottom:'10mm',left:'10mm',right:'10mm'}});
-  await print.close();await detail.locator(':scope > summary').click();
+  // Reports assertions are supplemental evidence, not a substitute for matched UI stages.
+  await detail.locator(':scope > summary').click();
  }
  assert.ok(cases.every(c=>c.passed),'physical differences remain visible in exported results');
  // Capture the actual editable Network model and worker result, separately from Reports.
@@ -42,6 +41,7 @@ try{
   await writeFile(path.join(dir,b.id+'-project.engineering.json'),JSON.stringify(project,null,2));
   await file.setInputFiles({name:b.id+'.engineering.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
   await page.waitForFunction(id=>document.querySelector('#n3d-source')?.value==='editableRoute'&&document.querySelector('[data-static-execution]')?.dataset.staticExecution==='worker'&&document.querySelector('[data-static-execution]')?.dataset.staticPending==='false'&&document.querySelector('[data-portable-name]')?.value==='Independent '+id,b.id,{timeout:60000});
+  const paired=await capturePairedEvidence(page,b,dir);
   const drawing=page.locator('#n3d-svg');await drawing.waitFor({state:'visible'});
   await drawing.screenshot({path:path.join(dir,b.id+'-editor-geometry.png')});
   await page.screenshot({path:path.join(dir,b.id+'-editor.png')});
@@ -54,7 +54,7 @@ try{
   const assertions=[...b.checks,...b.reactions.flatMap(({id,vec})=>vec.map((expected,i)=>({key:id+' reaction '+i,path:'results.nodeResults.'+id+'.reaction.'+i,expected,absTol:1e-4,relTol:1e-6})))];
   const rows=assertions.map(a=>{const value=a.path.split('.').reduce((v,k)=>v?.[k],frame);return {key:a.key,expected:a.expected,actual:value,passed:Number.isFinite(value)&&Math.abs(value-a.expected)<=Math.max(a.absTol??1e-6,Math.abs(a.expected)*(a.relTol??1e-6))};});
   await record.locator('summary').screenshot({path:path.join(dir,b.id+'-editor-result-heading.png')});
-  editorEvidence.push({id:b.id,sourceId:actual.sourceId,revision:actual.projectRevision,caseId:actual.selectedCaseId,rows});
+  editorEvidence.push({id:b.id,sourceId:actual.sourceId,revision:actual.projectRevision,caseId:actual.selectedCaseId,paired,rows});
   await writeFile(path.join(dir,'EB01-editor-evidence.json'),JSON.stringify(editorEvidence,null,2));
   console.log('EB01_EDITOR '+JSON.stringify({id:b.id,matched:rows.filter(r=>r.passed).length,total:rows.length}));
  }

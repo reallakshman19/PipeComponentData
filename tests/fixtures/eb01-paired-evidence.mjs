@@ -1,0 +1,55 @@
+// Capture actual application widgets at matched quantities. No screenshot substitution.
+import path from 'node:path';
+import {writeFile} from 'node:fs/promises';
+export async function capturePairedEvidence(page,b,dir){
+ const evidence=[],id=b.id;
+ const capture=async(stage,quantity,locator,context={})=>{
+  const name=id+'-'+stage+'-'+quantity.replace(/[^a-zA-Z0-9_-]/g,'_')+'.png';
+  try{await locator.waitFor({state:'visible',timeout:10000});await locator.screenshot({path:path.join(dir,name),timeout:15000});evidence.push({stage,quantity,file:name,...context,status:'CAPTURED'});}
+  catch(e){evidence.push({stage,quantity,...context,status:'NOT_CAPTURED',reason:e.message});}
+ };
+ const note=(stage,quantity,e)=>evidence.push({stage,quantity,status:'NOT_CAPTURED',reason:String(e.message??e)});
+ const open=async(p)=>{await p.waitFor({state:'visible',timeout:10000});if(!await p.evaluate(n=>n.open))await p.locator(':scope > summary').click();};
+ const panel=page.locator('details[data-record-workspace="NETWORK_3D"]');
+ try{
+  await capture('input','geometry',page.locator('#n3d-svg'),{projection:'current',caseId:'BENCH'});
+  const route=page.locator('[data-n3-section="route-editor"]');
+  await open(route);
+  await capture('input','nodes-and-members',route,{caseId:'BENCH'});
+ }catch(e){note('input','route-editor',e);}
+ try{
+  const bc=page.locator('[data-n3-section="boundaries"]');await open(bc);
+  for(const n of b.geometry.nodes){
+   await bc.locator('[data-n3-boundary-node]').selectOption(n.id);
+   await bc.locator('[data-n3-boundary-case]').selectOption('BENCH');
+   await page.waitForFunction(node=>document.querySelector('[data-n3-boundary-node]')?.value===node&&document.querySelector('[data-n3-boundary-case]')?.value==='BENCH',n.id);
+   await capture('input','boundary-'+n.id,bc.locator('table').first(),{nodeId:n.id,caseId:'BENCH'});
+  }
+ }catch(e){note('input','boundaries',e);}
+ try{
+  await open(panel);
+  for(const [stage,key] of [['calculation','calc-section'],['calculation','calc-actions'],['calculation','calc-equilibrium'],['result','frame-reactions'],['result','frame-motion'],['result','frame-stress']]){
+   try{await panel.locator('[data-record-table]').selectOption(key);await panel.locator('[data-record-case]').selectOption('BENCH');await capture(stage,key,panel.locator('[data-record-rows]'),{caseId:'BENCH',table:key});}catch(e){note(stage,key,e);}
+  }
+ }catch(e){note('calculation','engineering-record',e);}
+ try{
+  const stations=page.locator('[data-n3-section="station-results"]');await open(stations);
+  await stations.locator('[data-station-case]').selectOption('BENCH');
+  const members=await stations.locator('[data-station-member] option').evaluateAll(a=>a.map(x=>x.value));
+  const quantities=b.id==='SB-01'?['axialN','torsionNmm','shearYN','shearZN','bendingYNmm','bendingZNmm']:['shearZN','bendingYNmm'];
+  for(const member of members){await stations.locator('[data-station-member]').selectOption(member);
+   for(const quantity of quantities){await stations.locator('[data-station-quantity]').selectOption(quantity);
+    await capture('result',member+'-'+quantity,stations.locator('[data-station-chart] figure'),{caseId:'BENCH',memberId:member,quantity,axes:'local'});
+   }
+  }
+  const motion=stations.locator('details').filter({has:page.locator('[data-station-motion]')});if(await motion.count()){await open(motion);await capture('result','node-motion',motion.locator('[data-station-motion]'),{caseId:'BENCH',axes:'global'});}
+ }catch(e){note('result','station-diagrams',e);}
+ try{
+  await page.locator('[data-route-view]').selectOption('XZ');
+  await page.locator('[data-route-deformed]').check();
+  await capture('result','deformed-XZ',page.locator('#n3d-svg'),{caseId:'BENCH',projection:'XZ',scale:await page.locator('[data-route-deform-scale]').inputValue()});
+  if(b.id==='SB-01'){await page.locator('[data-route-view]').selectOption('XY');await capture('result','deformed-XY',page.locator('#n3d-svg'),{caseId:'BENCH',projection:'XY',scale:await page.locator('[data-route-deform-scale]').inputValue()});}
+ }catch(e){note('result','deformed-view',e);}
+ await writeFile(path.join(dir,id+'-paired-evidence.json'),JSON.stringify({schema:'benchmark-paired-ui/v1',caseId:id,revision:process.env.GITHUB_SHA??'local',projectCase:'BENCH',evidence},null,2));
+ return evidence;
+}
