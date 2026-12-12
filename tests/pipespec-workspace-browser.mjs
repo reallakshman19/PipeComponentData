@@ -29,7 +29,7 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const browser=await chromium.launch({headless:true});
-const results=[];
+const results=[],browserErrors=[];
 const origin='http://127.0.0.1:'+server.address().port+mount;
 function intersects(a,b){return Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x)>1&&Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y)>1;}
 async function checkSeparation(page,context){
@@ -254,6 +254,13 @@ try{
    await sizeControl.selectOption('uniform');
    assert.deepEqual(await geometrySignature(),geometryBefore,'uniform typography must preserve geometry and source label identity');
    assert.equal(await page.evaluate(()=>localStorage.getItem('pipetools.nativeDimensionSize.v1')),'uniform');
+   await page.locator('[data-native-dimension-family]').selectOption('Verdana');
+   await page.locator('[data-native-dimension-weight]').selectOption('400');
+   assert.deepEqual(await geometrySignature(),geometryBefore,'font family and weight must preserve geometry');
+   assert.equal(await page.evaluate(()=>localStorage.getItem('pipetools.nativeDimensionFamily.v1')),'Verdana');
+   assert.equal(await page.evaluate(()=>localStorage.getItem('pipetools.nativeDimensionWeight.v1')),'400');
+   await page.locator('[data-native-dimension-family]').selectOption('ui');
+   await page.locator('[data-native-dimension-weight]').selectOption('600');
    await sizeControl.selectOption('auto');
    await page.locator('[data-detail-action="svg-zoom-in"]').click();
    const savedScale=await page.locator('#source-svg-panel').getAttribute('data-svg-scale');
@@ -358,7 +365,8 @@ try{
   await page.screenshot({path:path.join(out,'mobile-uniform-'+width+'.png'),fullPage:true});
  }
  await mobileSize.selectOption('auto');
- await page.locator('[data-group="component"][data-card="FLANGE"]').click();
+ await page.locator('[data-mobile-pane-btn="list"]').click();
+ await page.locator('#dashboard-zone .card-btn[data-group="component"][data-card="FLANGE"]').click();
  const refs=page.locator('[data-catalog-source-references]');
  await refs.locator('summary').click();
  const selector=refs.locator('[data-reference-table]');
@@ -366,6 +374,14 @@ try{
  assert.ok(await refs.locator('tbody tr').count()===32);
  assert.match(await refs.locator('tbody').textContent(),/56\.54/);
  await page.screenshot({path:path.join(out,'flom-source-reference-mobile.png'),fullPage:true});
+ await page.locator('#dashboard-zone .card-btn[data-group="component"][data-card="OLET"]').click();
+ const branchRefs=page.locator('[data-catalog-source-references][data-reference-family="OLET"]');
+ await branchRefs.locator('summary').click();
+ const branchSelect=branchRefs.locator('[data-reference-table]');
+ await branchSelect.waitFor();assert.equal(await branchSelect.locator('option').count(),56);
+ await branchSelect.selectOption('Wbol/Elboflange150');assert.match(await branchRefs.locator('tbody').textContent(),/Lth sch 160 - XXS/);
+ await branchSelect.selectOption('Wbpi/Wbpi1_STD');assert.match(await branchRefs.locator('tbody').textContent(),/9\.2456/);
+ await page.screenshot({path:path.join(out,'branch-source-reference-mobile.png'),fullPage:true});
  assert.deepEqual(pageErrors, [], 'PipeTools runtime exceptions');
  if(mount){
   for(const entry of ['/studio/index.html','/spl2-bundle/spl2_master.html']){
@@ -382,9 +398,13 @@ try{
   }
  }
  await context.close();
- await runSymbolMatrix(browser,origin,out);
- await runR05bBrowser(browser,origin,out);
+}catch(error){browserErrors.push('workspace: '+error.stack);console.error(error);}
+try{
+ for(const [name,run] of [['symbol matrix',runSymbolMatrix],['R05b browser',runR05bBrowser]]){
+  try{await run(browser,origin,out);}catch(error){browserErrors.push(name+': '+error.stack);console.error(error);}
+ }
  assert.deepEqual(failedRequests, [], 'Unexpected artifact requests: '+failedRequests.join(', '));
+ assert.deepEqual(browserErrors,[],'Independent browser scenarios must all complete');
 }finally{
  await writeFile(path.join(out,'layout-results.json'),JSON.stringify(results,null,2));
  await browser.close();server.close();

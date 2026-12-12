@@ -1,23 +1,29 @@
-// Source-only reference tables are deliberately separate from the normalized catalog.
+// Source-only references remain separate from normalized component identities.
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const url=new URL('../data/source-reference-flom.json',import.meta.url);
-let request;
-const cache=()=>request??=(fetch(url).then(r=>{if(!r.ok)throw Error('Source references '+r.status);return r.json();}).catch(e=>{request=null;throw e;}));
+const urls={FLANGE:new URL('../data/source-reference-flom.json',import.meta.url),OLET:new URL('../data/source-reference-branch.json',import.meta.url)};
+const requests=new Map(),selection=new Map();
+function load(family){
+ if(!requests.has(family))requests.set(family,fetch(urls[family]).then(r=>{if(!r.ok)throw Error('Source references '+r.status);return r.json();}).catch(e=>{requests.delete(family);throw e;}));
+ return requests.get(family);
+}
 export function sourceReferenceMarkup(family){
- if(family!=='FLANGE')return '';
- return '<details class="catalog-source-references" data-catalog-source-references><summary>Orifice-meter flange source references</summary><div data-source-reference-content>Open to load original reference tables.</div></details>';
+ if(!urls[family])return '';
+ const title=family==='FLANGE'?'Orifice-meter flange source references':'Branch fitting source references (Wbol / Wbpi)';
+ return '<details class="catalog-source-references" data-catalog-source-references data-reference-family="'+family+'"><summary>'+title+'</summary><div data-source-reference-content>Open to load original reference tables.</div></details>';
+}
+function tableMarkup(table){
+ const width=Math.max(0,...table.rows.map(r=>r.cells.length));
+ const heading=table.header?.map((h,i)=>i===0?'NB (column 1)':i===1?'NB (column 2)':h)??Array.from({length:width},(_,i)=>'Column '+(i+1));
+ return '<div class="source-reference-scroll"><table><thead><tr><th>CSV row</th>'+heading.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+table.rows.map(r=>'<tr><td>'+r.sourceRowNumber+'</td>'+Array.from({length:heading.length},(_,i)=>'<td>'+esc(i>=r.cells.length?'Not present':r.cells[i]===''?'—':r.cells[i])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 }
 export function bindSourceReferenceView(root){
- const details=root.querySelector('[data-catalog-source-references]');
- if(!details)return;
- const target=details.querySelector('[data-source-reference-content]');
- let selectedId=null;
+ const details=root.querySelector('[data-catalog-source-references]');if(!details)return;
+ const family=details.dataset.referenceFamily,target=details.querySelector('[data-source-reference-content]');
  const render=pack=>{
-  const table=pack.tables.find(t=>t.id===selectedId)??pack.tables[0];
-  if(!table)return;
-  selectedId=table.id;
-  target.innerHTML='<p class="source-reference-note">'+esc(pack.note)+'</p><label>Source table <select data-reference-table>'+pack.tables.map(t=>'<option value="'+esc(t.id)+'" '+(t.id===table.id?'selected':'')+'>'+esc(t.source.split('/').at(-1))+'</option>').join('')+'</select></label><p class="source-reference-path">'+esc(table.source)+' · '+table.rows.length+' source rows</p><div class="source-reference-scroll"><table><thead><tr><th>CSV row</th>'+table.header.map((h,i)=>'<th>'+esc(i===0?'NB (column 1)':i===1?'NB (column 2)':h)+'</th>').join('')+'</tr></thead><tbody>'+table.rows.map(r=>'<tr><td>'+r.sourceRowNumber+'</td>'+r.cells.map(c=>'<td>'+esc(c===''?'—':c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
-  target.querySelector('[data-reference-table]').onchange=e=>{selectedId=e.target.value;render(pack);};
+  const table=pack.tables.find(t=>t.id===selection.get(family))??pack.tables[0];if(!table)return;
+  selection.set(family,table.id);
+  target.innerHTML='<p class="source-reference-note">'+esc(pack.note)+'</p><label>Source table <select data-reference-table>'+pack.tables.map(t=>'<option value="'+esc(t.id)+'" '+(t.id===table.id?'selected':'')+'>'+esc(t.source.split('/').slice(-2).join('/'))+'</option>').join('')+'</select></label><p class="source-reference-path">'+esc(table.source)+' · '+table.rows.length+' source rows'+(table.witnesses?' · '+table.witnesses.length+' candidate sample witnesses':'')+'</p>'+tableMarkup(table);
+  target.querySelector('[data-reference-table]').onchange=e=>{selection.set(family,e.target.value);render(pack);};
  };
- details.addEventListener('toggle',async()=>{if(!details.open)return;try{render(await cache());}catch(e){target.textContent=e.message;}});
+ details.addEventListener('toggle',async()=>{if(!details.open)return;try{render(await load(family));}catch(e){target.textContent=e.message;}});
 }

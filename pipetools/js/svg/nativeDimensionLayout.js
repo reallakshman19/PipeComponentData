@@ -4,6 +4,23 @@ const sourceSelector='text[data-pipetools-source-backed="true"]';
 const originalStyles=new WeakMap();
 const panelBindings=new WeakSet();
 const storageKey='pipetools.nativeDimensionSize.v1';
+const typographyKeys={family:'pipetools.nativeDimensionFamily.v1',weight:'pipetools.nativeDimensionWeight.v1'};
+const boundTypographyControls=new WeakSet();
+function typographyPreference(panel,key,allowed){
+ const control=panel?.querySelector('[data-native-dimension-'+key+']');
+ if(!control)return null;
+ if(!boundTypographyControls.has(control)){
+  boundTypographyControls.add(control);
+  try{const saved=localStorage.getItem(typographyKeys[key]);if(allowed.includes(saved))control.value=saved;}catch{}
+  control.addEventListener('change',()=>{
+   try{localStorage.setItem(typographyKeys[key],control.value);}catch{}
+   const sizeControl=panel.querySelector('[data-native-dimension-size]');
+   if(sizeControl&&sizeControl.value!=='uniform'){sizeControl.value='uniform';try{localStorage.setItem(storageKey,'uniform');}catch{}}
+   refreshNativeDimensionLayout(panel.querySelector('[data-pipespec-source-svg-host]'));
+  });
+ }
+ return allowed.includes(control.value)?control.value:null;
+}
 const modeValid=v=>v==='auto'||v==='uniform'||v==='original'||['12','16','20'].includes(v);
 const rect=n=>n.getBoundingClientRect();
 // Use the local glyph Y-axis, so a rotated long label is not mistaken for tall text.
@@ -103,7 +120,9 @@ export function refreshNativeDimensionLayout(host){
  if(!svg?.isConnected)return null;
  const panel=host.closest('#source-svg-panel'),choice=mode(panel);
  const labels=[...svg.querySelectorAll(sourceSelector)].filter(n=>getComputedStyle(n).display!=='none');
- const labelHeight=choice==='uniform'?glyphScreenHeight:n=>rect(n).height;
+ const labelHeight=glyphScreenHeight;
+ const fontFamily=typographyPreference(panel,'family',['source','ui','Arial','Verdana','Tahoma','monospace']);
+ const fontWeight=typographyPreference(panel,'weight',['source','400','500','600','700']);
  labels.forEach(restore);
  const saved=['transform','transition'].map(k=>[k,viewport.style.getPropertyValue(k),viewport.style.getPropertyPriority(k)]);
  viewport.style.setProperty('transition','none','important');
@@ -119,7 +138,10 @@ export function refreshNativeDimensionLayout(host){
   const heights=original.map(x=>x.height).filter(x=>x>0);
   summary.beforeMin=heights.length?Math.min(...heights):null;
   // The smallest current text receives first access to spare space.
-  const statics=[...svg.querySelectorAll(choice==='uniform'?'text':'text[data-pipetools-native-static-label="true"]')].filter(n=>!labels.includes(n)&&getComputedStyle(n).display!=='none').map(rect);
+  const staticNodes=[...svg.querySelectorAll('text')].filter(n=>!labels.includes(n)&&getComputedStyle(n).display!=='none');
+  const statics=staticNodes.map(rect);
+  const staticHeights=staticNodes.map(glyphScreenHeight).filter(h=>h>0);
+  summary.staticCount=staticNodes.length;summary.staticMin=staticHeights.length?Math.min(...staticHeights):null;
   const current=new Map(original.map(x=>[x.n,x.r]));
   if(choice==='uniform'&&summary.targetPx){
    // Size in actual rendered CSS pixels, not source DXF coordinate units.
@@ -127,8 +149,8 @@ export function refreshNativeDimensionLayout(host){
    for(const {n,r,font,height} of original.sort((a,b)=>b.height-a.height)){
     if(!(height>0&&font>0))continue;
     const others=[...current].filter(([key])=>key!==n).map(([,value])=>value).concat(statics);
-    n.style.setProperty('font-family','Arial, Helvetica, sans-serif','important');
-    n.style.setProperty('font-weight','600','important');
+    if(fontFamily&&fontFamily!=='source')n.style.setProperty('font-family',fontFamily==='ui'?getComputedStyle(panel.querySelector('[data-native-dimension-size]')).fontFamily:fontFamily,'important');
+    if(fontWeight&&fontWeight!=='source')n.style.setProperty('font-weight',fontWeight,'important');
     const best=fitOrientedFont(font,summary.targetPx,{rect:r,height},others,bounds,value=>{size(n,value);return {rect:rect(n),height:labelHeight(n)};});
     if(best!=null){
      size(n,best);
@@ -138,12 +160,16 @@ export function refreshNativeDimensionLayout(host){
     }else restore(n);
    }
   }
-  for(const {n,r,font} of original.sort((a,b)=>a.r.height-b.r.height)){
+  for(const {n,r,font,height} of original.sort((a,b)=>a.height-b.height)){
    if(choice==='uniform')continue;
-   if(!summary.targetPx||!(r.height>0&&font>0)||r.height>=target)continue;
+   if(!summary.targetPx||!(height>0&&font>0)||height>=target)continue;
    const others=[...current].filter(([key])=>key!==n).map(([,value])=>value).concat(statics);
-   const fitted=measuredFontGrowth(font,r,target,others,bounds,value=>{size(n,value);return rect(n);});
-   if(fitted>font){size(n,fitted);current.set(n,rect(n));summary.improved++;}
+   const fitted=fitOrientedFont(font,target,{rect:r,height},others,bounds,value=>{size(n,value);return {rect:rect(n),height:labelHeight(n)};});
+   if(fitted!=null&&fitted>font){
+    size(n,fitted);
+    if(labelHeight(n)>height&&safeTypographyChange(r,rect(n),others,bounds)){current.set(n,rect(n));summary.improved++;}
+    else restore(n);
+   }
    else restore(n);
   }
   const final=labels.map(labelHeight).filter(x=>x>0);

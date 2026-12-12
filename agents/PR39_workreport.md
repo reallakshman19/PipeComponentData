@@ -1,4 +1,4 @@
-# Pipe and Fitting data — PR39 R03 workreport
+# Pipe and Fitting data — PR39 R04 workreport
 ## 0. PR Mission Control
 | Field | Value |
 |---|---|
@@ -7,18 +7,26 @@
 | PR | #39 draft OPEN, not merged |
 | Branch | fix/pipe-and-fitting-data-r01 |
 | Base | d396b5d5cc124c5913fd5639fd8584ea7d5da853 |
-| Current code checkpoint | eea9948ae9d212c8ccfff0ec9ecee06a17bbbeaa |
+| Current code checkpoint | R04 consolidated commit (this revision); predecessor 8d18fd5e |
 | Current stage | 2 — production implementation and validation |
 | Last completed stage | 1 — baseline mission definition |
-| Engineering status | IN_PROGRESS; R03 source test step success on 4384c380; new visual evidence pending |
-| Exact next action | Read Windows R03 runs 48934791002 and 48934924035, inspect matrix, repair real visual failures; continue source references and verified geometry. |
+| Engineering status | IN_PROGRESS; R04 initial implementation, exact CI not yet verified |
+| Exact next action | Inspect exact R04 Windows CI and matrix, repair actual layout/interaction defects and reconcile units/roles and drawing evidence. |
 ### Handover in 60 seconds
+R04 initial batch: 56 branch source tables / 804 raw nonblank rows / 168 source sample witnesses; corrected browser selector; common oriented glyph measurement, configurable Uniform font family/weight; variant-aware audit; PSV/support source-sheet improvements. Full browser and CI results outstanding; source references are not normalized catalogue additions. Highest remaining risk: actual mobile geometry/interaction; next action inspect exact CI then fix measured failures.
+
+### R03 historical checkpoint
 R02 135/135 source checks; 230 sampled records in 78 configurations, no missing available table property, 253/253 explicit CSV column matches, 201 candidates (1 exact duplicate). R02 browser failed: HUD intercepts dimension reader click. R03 separated phone layout into natural flow, added actual filter sheet, rotation-aware bounded font fit, dimension reader for reference sheets, exact 7 FLOM source tables (192 rows) as separately labeled source references. New 7-test step passed on 4384c380, browser still running. Final ref eea9948ae9d212c8ccfff0ec9ecee06a17bbbeaa extracts offset export to 293-line action module. Highest risk is remaining phone layout and unverified engineering identities. No merge, no inferred values or geometry.
 ## 1. Mission and Engineering Intent
 Three actual samples per subtype and connection/facing/standard configuration, exact source-to-table-to-SVG reconciliation. Keep source-only references separate from engineering catalogue and distinguish from fabrication drawings. Mobile independent interaction with shared data state, readable text, preserved original CAD anchors and dimensions, user-controlled typography. No new runtime restrictions, no fabricated facts, no unrelated solver changes, no merge.
 ## 2. Mission Status
 | Work item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
+| R04-01 | P0 | IMPLEMENTED | 2 | Scoped selector, independent matrix execution; CI pending |
+| R04-02 | P0 | IN_PROGRESS | 2 | Common glyph metric, configurable fonts and weights; leader/body clearance and static font refinement open |
+| R04-03 | P0 | IN_PROGRESS | 2 | 56 source references, 804 raw rows, 168 witnesses; normalized engineering interpretation open |
+| R04-04 | P1 | IN_PROGRESS | 2 | 40 source/project sheets and 8 reference entries reviewed; physical recovery open |
+| R04-05 | P1 | IN_PROGRESS | 2 | Expanded sample grouping and 7 tests; CI pending |
 | R03-01 baseline/failure RCA | P0 | IMPLEMENTED | 2 | R02 logs, HUD overlap corrected; recheck Chromium |
 | R03-02 typography | P0 | IMPLEMENTED | 2 | oriented glyph fit search; actual reference value reader |
 | R03-03 mobile | P0 | IMPLEMENTED | 2 | natural layout, filter bottom sheet, escape/backdrop, retained selection; four-width checks added |
@@ -54,3 +62,6 @@ Three actual samples per subtype and connection/facing/standard configuration, e
 R01 128/128 and 540/540 render cases, 36 constrained, min 6px. R02 run 48933746017: 135/135; 230 real samples, 78 groups, 4 unfilled slots, no route gaps including reference sheets, 0 unavailable exposed property paths, 253/253 exact column matches, 201 candidates, 1 exact content duplicate. Browser failed real tap on reader summary because Socket bore HUD intercepted pointer. Broader CI 48933746049: 1179/1180 engineering foundation, ARC test failure, plus two existing code-size tests fail 301-line module; R03 extracted export helper. R03 exact checkpoint 4384c38014b6ead95091c8d35905d04e059c4711 run 48934791002 source/geometry test step, audit and Pages build all SUCCESS; 7 R03 checks: F01 exact source regeneration seven tables, F02 192 rows/21 distinct sample witnesses, F03 RF/RTJ distinct, F04 no main flange substitution, F05 measured oriented font fit, G01 preserve absent source values, G02 raw source publishing exclusion. Browser executing, not yet 1080 matrix result. Final code checkpoint eea9948ae9d212c8ccfff0ec9ecee06a17bbbeaa new run 48934924035 queued at last observation. New source-only reference table counts 32/32/32/32/31/19/14 (source designations 150/300/400/600/900/1500/2500). No runtime main index increase (13022).
 ## 6. Shared concept
 Update existing concept note in Drive (preserve prior history): https://docs.google.com/document/d/14tbpNHWP412WACfcBgcWAV2501DbBrzJ/edit.
+
+## 7. R04 consolidated initial implementation
+Owner approved all five tasks; audit https://docs.google.com/document/d/1EbPKK3DVZUgkhsNqnUiXIk2L6tg-cSdMLkDT2Qh73Ww/edit. R03 142/142 source checks, browser failed on ambiguous FLANGE selector after four-width navigation. R04 corrects selector and runs matrix even if workspace scenario fails. 56 actual Wbol/Wbpi CSVs, 804 raw nonblank rows (headers included), 168 sample row witnesses, separate source-reference table; no inferred engineering mapping. Common oriented glyph height, configurable Uniform font family and weight, static text measurement; expanded geometry signature. Rating/schedule/port variant grouping, separate drawing/reference counts. PSV source sheet includes inlet/outlet rating; support sheet includes unavailable values. Reviewed 8 reference symbol reasons and 40 records; no physical geometry promotion. Added 5 critical + 2 general tests to existing CI. Full Chromium, leader/body collisions, touch gestures, independent unit conversion and ARC baseline remain unproved. No merge.
