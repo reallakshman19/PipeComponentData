@@ -71,7 +71,25 @@
     "pipetools/data/validation/pipe-span-proof.json",
     "pipetools/data/validation/pipe-span-record.html",
     "pipetools/data/validation/pipe-span-proof-legacy-1b9d5773.zip",
-    "pipetools/data/validation/pipe-span-proof-legacy-1b9d5773.json"
+    "pipetools/data/validation/pipe-span-proof-legacy-1b9d5773.json",
+    "pipetools/data/validation/benchmarks/PS-B01.pdf",
+    "pipetools/data/validation/benchmarks/PS-B01.project.json",
+    "pipetools/data/validation/benchmarks/PS-B02.pdf",
+    "pipetools/data/validation/benchmarks/PS-B02.project.json",
+    "pipetools/data/validation/benchmarks/PS-B03.pdf",
+    "pipetools/data/validation/benchmarks/PS-B03.project.json",
+    "pipetools/data/validation/benchmarks/PS-B04.pdf",
+    "pipetools/data/validation/benchmarks/PS-B04.project.json",
+    "pipetools/data/validation/benchmarks/PS-B05.pdf",
+    "pipetools/data/validation/benchmarks/PS-B05.project.json",
+    "pipetools/data/validation/benchmarks/PS-B06.pdf",
+    "pipetools/data/validation/benchmarks/PS-B06.project.json",
+    "pipetools/data/validation/benchmarks/PS-B07.pdf",
+    "pipetools/data/validation/benchmarks/PS-B07.project.json",
+    "pipetools/data/validation/benchmarks/PS-B08.pdf",
+    "pipetools/data/validation/benchmarks/PS-B08-OPERATING.project.json",
+    "pipetools/data/validation/benchmarks/PS-B08-EMPTY.project.json",
+    "pipetools/data/validation/benchmarks/PS-B08-HYDROTEST.project.json"
   ],
   "forbiddenPublishedPaths": [
     "docs/Pipedata/Database"

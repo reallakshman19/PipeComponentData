@@ -1,3 +1,4 @@
+import {captureProfessionalBenchmarks} from './pipe-span-benchmark-browser.mjs';
 import {exerciseRevisionComparison} from './pipe-span-revision-browser.mjs';
 import {exerciseSpanWorker} from './pipe-span-worker-browser.mjs';
 import {exerciseSpanDesign} from './pipe-span-design-browser.mjs';
@@ -14,7 +15,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 const root=process.cwd(),workspace=process.env.PIPE_SPAN_TEST_DIR??path.join(root,'.pipe-span-browser');
 await mkdir(workspace,{recursive:true});
-const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.zip':'application/zip','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'};
+const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.zip':'application/zip','.pdf':'application/pdf','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'};
 const server=createServer(async(req,res)=>{
   try{
     let file=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));
@@ -122,6 +123,8 @@ try{
   await exerciseSpanWorker(page,workspace);
   await exerciseRevisionComparison(page,workspace);
   const proof=await proveFiveSamples(page,workspace);
+  // Existing browser evidence run; these independent benchmark diagnostics are advisory.
+  try{await captureProfessionalBenchmarks(page,workspace);}catch(error){console.error('PROFESSIONAL_BENCHMARK_ADVISORY',error.message);}
   assert.equal(proof.length,5);
   assert.deepEqual(errors,[]);
   console.log(JSON.stringify({status:'PASS',profile,checks:25,dragSupport:true,browserReload:true,projectRoundtrip:true,caseComparison:true,supportEditing:true,reportExports:true,variableSections:true,componentLoads:true,independentSupports:true,weightNPerM:w,desktop:true,mobile:true,download:true,invalidGeometryNoStaleSvg:true}));
