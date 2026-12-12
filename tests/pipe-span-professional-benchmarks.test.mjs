@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {BENCHMARKS,benchmarksFor,benchmarkScope,benchmarkAsset,benchmarkTargetMode} from '../pipetools/js/pipeSpan/benchmarkCatalog.js';
+import {benchmarkComparison,compareMetric} from '../pipetools/js/pipeSpan/benchmarkComparison.js';
+import {parseSpanProject} from '../pipetools/js/pipeSpan/project.js';
+const read=name=>readFileSync(new URL(benchmarkAsset(name)));
+test('eight real local PDFs and ten schema-valid projects',()=>{assert.equal(BENCHMARKS.length,8);assert.equal(new Set(BENCHMARKS.map(b=>b.id)).size,8);assert.equal(BENCHMARKS.flatMap(b=>b.projects).length,10);for(const b of BENCHMARKS){assert.equal(read(b.pdf).subarray(0,5).toString(),'%PDF-');for(const file of b.projects)assert.equal(parseSpanProject(read(file).toString()).schema,'pipetools.pipe-span/v1');}});
+test('context routing: sizing, beam, case compare; report exposes all',()=>{assert.deepEqual(benchmarksFor('sizing').map(b=>b.id),['PS-B01','PS-B02']);assert.equal(benchmarksFor('analysis').length,6);assert.deepEqual(benchmarksFor('compare').map(b=>b.id),['PS-B07','PS-B08']);assert.equal(benchmarkScope('report'),'all');assert.equal(benchmarkTargetMode(BENCHMARKS[1],'sizing'),'sizing');assert.equal(benchmarkTargetMode(BENCHMARKS[6],'compare'),'compare');assert.equal(benchmarkTargetMode(BENCHMARKS[0],'all'),'sizing');});
+test('comparison identifies signed difference, null and legitimate zero; no division by zero',()=>{const m=(expected,actual,tolerance=.01)=>compareMetric({expected,actual,tolerance});assert.equal(m(-2,2).status,'DIFFERENCE');assert.equal(m(2,null).status,'UNAVAILABLE');assert.equal(m(0,0).status,'MATCH');assert.equal(m(0,1).percent,null);assert.equal(m(1,1.02).status,'DIFFERENCE');});
+test('independent live comparison replay reports all metrics; mismatches are visible engineering advisories',()=>{for(const b of BENCHMARKS)for(const file of b.projects){const r=benchmarkComparison(b.id,parseSpanProject(read(file).toString()));assert.ok(r.rows.length>=5);assert.ok(r.rows.every(x=>['MATCH','DIFFERENCE','UNAVAILABLE'].includes(x.status)));console.log('BENCHMARK_LIVE '+JSON.stringify({id:b.id,case:r.caseName,total:r.rows.length,matches:r.rows.filter(x=>x.status==='MATCH').length,differences:r.rows.filter(x=>x.status!=='MATCH')}));}});

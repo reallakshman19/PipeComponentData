@@ -61,6 +61,13 @@ export function renderPipeSpanMain(state, actionOrSvg, maybeSvg) {
   bindContinuousSpanEvents(target,viewState,actions,analysis);
   bindVibrationInputs(target,input,actions);
   bindSpanWorkbench(target,state,actions,analysis,assets,getCases);
+  target.querySelector('#span-validation-library')?.addEventListener('click',async e=>{
+    const button=e.currentTarget, root=target.querySelector('[data-span-workstation]');button.setAttribute('aria-busy','true');
+    try{const {openSpanBenchmarks}=await import('./benchmarkLibrary.js');
+      if(root?.isConnected)openSpanBenchmarks(root,view.mode,{openProject:(project,mode)=>{view.mode=mode;view.editor='pipe';view.result=mode==='sizing'?'formula':'reactions';view.inputCollapsed=false;view.mobileInputs=true;view.focus=null;actions.replaceSpanProject(project);}});
+    }catch(error){const message=target.querySelector('#span-project-message');if(message)message.textContent=error.message;}
+    finally{if(button.isConnected)button.removeAttribute('aria-busy');}
+  });
   bindDesignPanels(target,state,view,analysis,assets,actions);
   bindSpanLayout(target,view,analysis,()=>renderSpanCaseComparison(state,analysis,assets,getCases()),()=>renderVibrationResults(getCases().find(c=>c.name===(input.gravityCase??'OPERATING')).vibration),()=>traceTable(vibrationTrace(getCases())));
   const activeVibration=()=>getCases().find(c=>c.name===(input.gravityCase??'OPERATING'))?.vibration;
