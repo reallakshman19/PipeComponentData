@@ -30,11 +30,12 @@ export function findBrowserExecutable() {
   return candidates.find((p) => existsSync(p)) || null;
 }
 
-export function startStaticServer(root=repoRoot) {
+export function startStaticServer(root=repoRoot, handleRequest) {
   const failedRequests = [];
   const server = http.createServer(async (req, res) => {
     try {
       const reqUrl = new URL(req.url, 'http://127.0.0.1');
+      if(handleRequest&&await handleRequest(reqUrl,req,res))return;
       let rel = decodeURIComponent(reqUrl.pathname).replace(/^\/+/, '');
       if (rel === 'favicon.ico') { res.writeHead(204); res.end(); return; }
       if (!rel || rel.endsWith('/')) rel += 'index.html';

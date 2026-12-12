@@ -2,7 +2,19 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { startStaticServer } from './browserHarness.mjs';
 
-const { server, port } = await startStaticServer();
+let failWorker = true, unblockWorker, workerRequests = 0, workerFailures = 0;
+const workerGate = new Promise(resolve => { unblockWorker = resolve; });
+const workerPath = '/pipetools/js/network3d/networkSolveWorker.js';
+const { server, port } = await startStaticServer(undefined, async (url, req, res) => {
+  if (url.pathname !== workerPath) return false;
+  workerRequests++;
+  res.setHeader('Cache-Control','no-store');
+  if (!failWorker) return false;
+  await workerGate;
+  workerFailures++;
+  res.writeHead(503);res.end('Worker outage fixture');
+  return true;
+});
 const origin = `http://127.0.0.1:${port}`;
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
@@ -31,13 +43,6 @@ await context.route('**/data/normalized/pipes*.json', route => {
   if (!failPipes) { recoveries++; return route.continue(); }
   failures++;
   return route.fulfill({ status: 503, body: 'Catalog outage fixture' });
-});
-let failWorker = true, unblockWorker;
-const workerGate = new Promise(resolve => { unblockWorker = resolve; });
-await context.route('**/pipetools/js/network3d/networkSolveWorker.js', async route => {
-  if (!failWorker) return route.continue();
-  await workerGate;
-  return route.fulfill({ status: 503, body: 'Worker outage fixture' });
 });
 
 try {
@@ -140,6 +145,7 @@ try {
   assert.equal(await lastLeg.locator('[data-simp-seg-field="pointMassKg"]').isEnabled(), true);
   await page.getByText('Execution settings', { exact: true }).click();
   await at('[data-workspace-policy="workerFallback"]').selectOption('report');
+  await page.waitForFunction(()=>document.querySelector('[data-workspace-policy="workerFallback"]')?.value==='report');
   await at('[data-workspace-execution]').selectOption('worker');
   await text('#simp_out_status', 'CALCULATING');
   unblockWorker();
@@ -150,6 +156,8 @@ try {
   await at('#simp_out_max_se').waitFor();
   await text('[data-workspace-execution-status]', 'Execution: worker');
   assert.equal(await at('#simp_out_max_se').textContent(), foregroundStress);
+  assert.equal(workerFailures,1,'actual worker HTTP failure');
+  assert.ok(workerRequests>=2,'actual worker script retried');
 
   await page.setViewportSize({ width: 538, height: 677 });
   for (const [tool, field] of [['loop', 'data-loop-field'], ['rack', 'data-rack-field'], ['simp', 'data-simp-seg-field'], ['screening2d', 'data-scr-field']]) {
