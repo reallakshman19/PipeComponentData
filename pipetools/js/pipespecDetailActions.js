@@ -1,5 +1,5 @@
 import {bindDrawingMenu} from './drawingMenu.js';
-import {sourceDrawingLabels} from './svg/readableDrawingLabels.js';
+import {bindDrawingFactSelection,bindCollapsedDiagnostics} from './drawingFactSelection.js';
 import {downloadOffsetsJson,downloadSelectedSvg} from './svg/sourceSvgExport.js';
 import { openSvgLightbox } from './svg/svgPreviewLightbox.js';
 import { refreshNativeDimensionLayout, preferredDimensionTarget } from './svg/nativeDimensionLayout.js';
@@ -23,7 +23,8 @@ export function bindPipeSpecDetailActions(row) {
   const source = document.getElementById('source-svg-panel');
   bindDrawingMenu(source);
   if (!row || (!inspector && !source)) return;
-  if(source)source.onclick=event=>{const btn=event.target.closest('[data-focus-fact]');if(!btn)return;const path=btn.dataset.focusFact;const labels=sourceDrawingLabels(sourceSvg());const index=labels.findIndex(n=>n.getAttribute('data-pipetools-fact-path')===path||n.closest('[data-reference-fact-path]')?.getAttribute('data-reference-fact-path')===path||n.closest('[data-source-sheet-fact]')?.getAttribute('data-source-sheet-fact')===path||n.getAttribute('data-section-fact')===path);if(index<0)return setStatus(source,'No visible drawing label for this source field');focusDimension(source,index);source.querySelector('[data-pipespec-source-svg-host]')?.scrollIntoView({block:'nearest'});};
+  bindCollapsedDiagnostics(source);
+  bindDrawingFactSelection(source,{svg:sourceSvg,focus:index=>focusDimension(source,index),report:message=>setStatus(source,message)});
   const payload = JSON.stringify(row, null, 2);
   initSourceViewport();
   bindSourcePan();

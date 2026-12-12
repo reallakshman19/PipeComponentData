@@ -32,3 +32,20 @@
  #source-svg-panel .spec-focus-btn{min-height:44px}
  #source-svg-panel .spec-pill-card{padding:7px;font-size:13px}
 }
+
+/* Compact drawing header and collapsed diagnostics. */
+#source-svg-panel .drawing-diagnostics{min-width:0;border:1px solid var(--line);border-radius:7px;background:var(--panel-2);font-size:11px;color:var(--muted)}
+#source-svg-panel .drawing-diagnostics>summary{cursor:pointer;padding:4px 8px;line-height:1.35;min-width:0;overflow-wrap:anywhere}
+#source-svg-panel .drawing-diagnostics>summary [data-drawing-action-note]:not(:empty)::before{content:' · '}
+#source-svg-panel .drawing-diagnostics>summary [data-drawing-action-note]{color:var(--text)}
+#source-svg-panel .drawing-diagnostics>.source-svg-footer{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;border:0;border-top:1px solid var(--line);border-radius:0;align-items:start}
+#source-svg-panel .drawing-diagnostics :is(.source-svg-meta,.source-coordinate-readout,.native-text-layout-status,[data-detail-status]){white-space:normal;overflow-wrap:anywhere;text-align:start;min-width:0}
+@media(min-width:769px){
+ #source-svg-panel .source-svg-head{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:8px}
+ #source-svg-panel .source-svg-head>.drawing-heading{flex:1 1 0;min-width:0}
+ #source-svg-panel .source-svg-head>.source-svg-tools{flex:0 0 auto;width:auto;max-width:none;align-self:center}
+ #source-svg-panel .drawing-heading :is(#source-svg-title,#source-svg-kicker){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:768px){#source-svg-panel .drawing-diagnostics>summary{min-height:44px;align-content:center}}
+#source-svg-panel [data-spec-entry][data-selected-spec="true"]{outline:2px solid var(--blue);outline-offset:-2px}
+#source-svg-panel [data-pipetools-fact-path][data-selected-spec="true"]{paint-order:stroke;stroke:#0284c7!important;stroke-width:0.06em!important}

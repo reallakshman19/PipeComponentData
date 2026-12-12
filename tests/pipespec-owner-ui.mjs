@@ -46,6 +46,18 @@ export async function runOwnerUiReview(browser,origin,out){
      if(width<=768){assert.equal(await page.locator('#source-svg-panel').isVisible(),false);assert.equal(await page.locator('#source-svg-body [data-selected-drawing-identity]').count(),0);}
      await row.click();
      await page.waitForFunction(id=>document.querySelector('#source-svg-body [data-selected-drawing-identity]')?.dataset.rowId===id,selected);
+     const diagnostics=page.locator('[data-drawing-diagnostics]');
+     assert.equal(await diagnostics.evaluate(n=>n.open),false,'diagnostics collapsed on selection');
+     assert.equal(await diagnostics.locator('[data-source-svg-footer]').isVisible(),false);
+     if(family==='FLANGE'){
+      await diagnostics.locator(':scope > summary').click();
+      assert.ok(await diagnostics.locator('[data-source-svg-footer]').isVisible());
+      await diagnostics.locator(':scope > summary').click();
+     }
+     if(width>768){
+      const h=await page.locator('.source-svg-head').evaluate(n=>{const a=n.querySelector('.drawing-heading').getBoundingClientRect(),b=n.querySelector('.source-svg-tools').getBoundingClientRect();return {sideBySide:a.right<=b.left+1,aligned:Math.abs((a.top+a.bottom-b.top-b.bottom)/2)<2};});
+      assert.ok(h.sideBySide&&h.aligned,'single-row desktop drawing header');
+     }
      const screenshot='R05E-'+width+'-'+family;
      await page.screenshot({path:path.join(out,screenshot+'.png'),fullPage:false});
      if(family==='FLANGE'){
