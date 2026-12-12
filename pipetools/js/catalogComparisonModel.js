@@ -20,7 +20,8 @@ export function comparisonMatrix(rows){
  const keys=new Set(maps.flatMap(m=>[...m.keys()]));
  return [...keys].map(key=>{
   const cells=maps.map(m=>m.get(key)??null),first=cells.find(Boolean);
-  return {key,path:first.path,label:first.label,group:first.group,unit:first.unit,cells};
+  const signatures=new Set(cells.map(c=>c?JSON.stringify([c.available,c.rawValue,c.unit,c.applicability]):'not-present'));
+  return {key,path:first.path,label:first.label,group:first.group,unit:first.unit,cells,different:signatures.size>1};
  }).sort((a,b)=>propertyGroups.indexOf(a.group)-propertyGroups.indexOf(b.group)||a.label.localeCompare(b.label)||a.path.localeCompare(b.path));
 }
 const csvCell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';

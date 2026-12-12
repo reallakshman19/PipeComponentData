@@ -68,3 +68,29 @@
 .catalog-comparison thead th{background:var(--panel-2)}
 .catalog-comparison thead button{display:block;margin-top:6px}
 @media(max-width:768px){.catalog-actions button,.catalog-comparison :is(button,input,select){min-height:44px}.catalog-comparison{width:96vw;max-width:96vw;padding:8px}.catalog-comparison :is(th,td){padding:4px;font-size:11px}.catalog-comparison table{min-width:0}}
+
+/* Explicit tablet tracks: an expanded drawing must never paint into the next row. */
+@media(min-width:769px) and (max-width:1120px){
+ #pipespec-workspace:not([hidden]){grid-template-rows:minmax(380px,56dvh) auto}
+ #pipespec-workspace>.table-panel{grid-area:1/1;min-height:0}
+ #pipespec-workspace>.pipespec-splitter{grid-area:1/2}
+ #pipespec-workspace>#source-svg-panel{grid-area:1/3;min-height:0}
+ #pipespec-workspace>#inspector-panel{grid-area:2/1/3/-1;position:static}
+ #pipespec-workspace:has(#source-svg-panel :is(.source-data-overlay,.spec-dock,.mobile-dimension-reader,.drawing-diagnostics)[open]){grid-template-rows:auto auto;align-items:start}
+ #pipespec-workspace:has(#source-svg-panel :is(.source-data-overlay,.spec-dock,.mobile-dimension-reader,.drawing-diagnostics)[open])>#inspector-panel{height:auto;max-height:none}
+}
+#source-svg-panel [data-pipetools-source-backed="true"],#source-svg-panel :is([data-reference-fact-path],[data-source-sheet-fact]) text:nth-of-type(2){cursor:pointer}
+.catalog-comparison td[data-cell-state="missing"]{color:var(--muted)}
+.catalog-comparison td[data-cell-state="unavailable"]{border-inline-start:3px solid var(--line)}
+.catalog-comparison tr[data-comparison-different="true"]>th{border-inline-start:3px solid var(--blue)}
+.catalog-comparison .comparison-column-legend{display:flex;flex-wrap:wrap;gap:6px;margin-block:6px}
+.catalog-comparison .comparison-column-legend>div{flex:1 1 140px;border:1px solid var(--line);border-radius:6px;padding:6px;overflow-wrap:anywhere}
+.catalog-comparison .comparison-column-legend button{display:block;margin-top:4px}
+@media(max-width:768px){
+ .catalog-comparison table,.catalog-comparison tbody,.catalog-comparison tr{display:block}
+ .catalog-comparison thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .catalog-comparison tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:8px;border:1px solid var(--line);border-radius:6px}
+ .catalog-comparison tbody th{grid-column:1/-1;background:var(--panel-2)}
+ .catalog-comparison tbody td::before{content:attr(data-component-label);display:block;font-size:11px;color:var(--muted);font-weight:600;margin-bottom:4px}
+ .catalog-comparison tbody :is(th,td){font-size:13px;min-width:0}
+}

@@ -2,7 +2,7 @@ import {comparisonMatrix,catalogCsv,propertyGroups} from './catalogComparisonMod
 import {selectedDrawingTitle} from './svg/selectedDrawingIdentity.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sessions=new WeakMap();
-function session(state){if(!sessions.has(state))sessions.set(state,{rows:new Map(),busy:false,group:'all',query:''});return sessions.get(state);}
+function session(state){if(!sessions.has(state))sessions.set(state,{rows:new Map(),busy:false,group:'all',query:'',differences:false});return sessions.get(state);}
 export function bindCatalogComparison(state){
  const host=document.querySelector('[data-catalog-actions]'),dialog=document.querySelector('[data-catalog-comparison]');
  if(!host||!dialog)return;
@@ -13,8 +13,11 @@ export function bindCatalogComparison(state){
  function message(text){for(const n of [host.querySelector('[data-catalog-message]'),dialog.querySelector('[data-comparison-message]')])if(n)n.textContent=text;}
  function draw(){
   const rows=[...s.rows.values()],body=dialog.querySelector('[data-comparison-body]');
-  const matrix=comparisonMatrix(rows).filter(r=>(s.group==='all'||r.group===s.group)&&[r.label,r.path,...r.cells.map(c=>c?.display)].join(' ').toLowerCase().includes(s.query.toLowerCase()));
-  body.innerHTML=rows.length?'<table><thead><tr><th>Property</th>'+rows.map(r=>'<th scope="col"><span>'+esc(selectedDrawingTitle(r))+'</span><button type="button" data-comparison-remove="'+esc(r.id)+'">Remove</button></th>').join('')+'</tr></thead><tbody>'+matrix.map(r=>'<tr><th scope="row"><small>'+esc(r.group)+'</small>'+esc(r.label)+'<small>'+esc(r.path)+'</small></th>'+r.cells.map(c=>'<td title="'+esc(c?.provenance??'Not present in source record')+'">'+esc(c?.display??'Not present')+(c?.applicability==='ALTERNATIVE'?'<small>Alternative</small>':'')+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'<p>Select actual catalog rows and add them to comparison. Records can be retained across family and filter changes.</p>';
+  const matrix=comparisonMatrix(rows).filter(r=>(!s.differences||r.different)&&(s.group==='all'||r.group===s.group)&&[r.label,r.path,...r.cells.map(c=>c?.display)].join(' ').toLowerCase().includes(s.query.toLowerCase()));
+  const titles=rows.map(r=>selectedDrawingTitle(r));
+  const remove=(r,i)=>'<button type="button" data-comparison-remove="'+esc(r.id)+'" aria-label="Remove component '+(i+1)+'">Remove</button>';
+  const legend='<div class="comparison-column-legend">'+rows.map((r,i)=>'<div><strong>Component '+(i+1)+'</strong><div>'+esc(titles[i])+'</div>'+remove(r,i)+'</div>').join('')+'</div>';
+  body.innerHTML=rows.length?legend+'<table><thead><tr><th>Property</th>'+rows.map((r,i)=>'<th scope="col">Component '+(i+1)+'</th>').join('')+'</tr></thead><tbody>'+matrix.map(r=>'<tr data-comparison-different="'+r.different+'"><th scope="row"><small>'+esc(r.group)+'</small>'+esc(r.label)+'<small>'+esc(r.path)+'</small></th>'+r.cells.map((c,i)=>'<td data-component-label="Component '+(i+1)+'" data-cell-state="'+(!c?'missing':c.available?'available':'unavailable')+'" title="'+esc(c?.provenance??'Not present in source record')+'">'+esc(c?.display??'Not present')+(c?.applicability==='ALTERNATIVE'?'<small>Alternative</small>':'')+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'<p>Select actual catalog rows and add them to comparison. Records can be retained across family and filter changes.</p>';
   dialog.querySelector('[data-comparison-count]').textContent=rows.length+' / 4 components · '+matrix.length+' properties';
   dialog.querySelector('[data-catalog-export="compared"]').disabled=!rows.length||s.busy;
   dialog.querySelector('[data-comparison-clear]').disabled=!rows.length;
@@ -51,7 +54,8 @@ export function bindCatalogComparison(state){
  };
  const group=dialog.querySelector('[data-comparison-group]'),query=dialog.querySelector('[data-comparison-query]');
  group.innerHTML='<option value="all">All groups</option>'+propertyGroups.map(g=>'<option>'+esc(g)+'</option>').join('');
- group.value=s.group;query.value=s.query;
+ const differences=dialog.querySelector('[data-comparison-differences]');
+ group.value=s.group;query.value=s.query;differences.checked=s.differences;differences.onchange=()=>{s.differences=differences.checked;draw();};
  group.onchange=()=>{s.group=group.value;draw();};
  query.oninput=()=>{s.query=query.value;draw();};
  if(dialog.open)draw();

@@ -32,7 +32,7 @@ export function bindDrawingFactSelection(panel,{svg,focus,report}){
    const tools=hud.querySelector('[data-spec-browser-tools]');const query=tools?.querySelector('[data-spec-query]'),filter=tools?.querySelector('[data-spec-filter]');
    if(query&&filter){query.value='';filter.value='all';const group=tools.querySelector('[data-spec-group-filter]');if(group)group.value='all';filter.dispatchEvent(new Event('change'));}
   }
-  if(matching)report('Selected '+matching.dataset.specLabel+' · '+matching.dataset.specValue);
+  if(matching){report('Selected '+matching.dataset.specLabel+' · '+matching.dataset.specValue);matching.scrollIntoView({block:'nearest'});}
  };
 }
 export function bindCollapsedDiagnostics(panel){

@@ -125,6 +125,9 @@ export async function runOwnerUiReview(browser,origin,out){
    assert.ok(await compare.isVisible());assert.ok(await compare.locator('tbody tr').count()>0);
    await compare.locator('[data-comparison-group]').selectOption('Weights');
    await compare.locator('[data-comparison-group]').selectOption('all');
+   await compare.locator('[data-comparison-differences]').check();
+   assert.equal(await compare.locator('tbody tr[data-comparison-different="false"]').count(),0);
+   await compare.locator('[data-comparison-differences]').uncheck();
    await page.screenshot({path:path.join(out,'PR41-compare-'+width+'.png')});
    async function csvDownload(button,mode){
     const [file]=await Promise.all([page.waitForEvent('download'),button.click()]);
@@ -150,7 +153,8 @@ export async function runOwnerUiReview(browser,origin,out){
    await page.locator('[data-module="Pipe Span"]').click();
    await page.locator('.span-title').waitFor();
    assert.equal(await page.locator('.span-title').textContent(),'Pipe Support Span');
-   assert.equal(await page.getByRole('button',{name:'Pipe Support Span',exact:true}).count(),2);
+   assert.equal(await page.locator('[data-module="Pipe Span"]').textContent(),'Pipe Support Span');
+   assert.equal(await page.getByRole('tab',{name:'Pipe Support Span',exact:true}).count(),1);
    await page.locator('[data-module="Settings"]').click();
    await page.locator('[data-setting-field="showSourceEngineeringStatus"]').selectOption('false');
    await page.locator('[data-module="PipeSpec DB"]').click();

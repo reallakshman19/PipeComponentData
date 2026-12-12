@@ -262,6 +262,7 @@ try{
     labels:[...svg.querySelectorAll('text[data-pipetools-source-backed="true"]')].map(n=>[n.textContent,n.getAttribute('x'),n.getAttribute('y'),n.getAttribute('data-pipetools-fact-path')])
    }));
    const geometryBefore=await geometrySignature();
+   if(!await page.locator('[data-drawing-more]').evaluate(n=>n.open))await page.locator('[data-drawing-more] > summary').click();
    await sizeControl.selectOption('original');
    await sizeControl.selectOption('20');
    assert.deepEqual(await geometrySignature(),geometryBefore,'font preference must preserve engineering geometry and anchors');
