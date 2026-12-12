@@ -39,7 +39,7 @@ export function prepareComponentMesh(geometry,settings={}){
   warnings.push(...fitting.warnings.map(w=>s.id+': '+w));incompleteFitting ||= fitting.automaticUnavailable;
   const arc=meta.arc;
   if(arc){
-   if(!['BEND','ELBOW','PIPE'].includes(type))throw Error('Arc geometry is not a bend on '+s.id);
+   if(!['BEND','ELBOW','ARC','PIPE'].includes(type))throw Error('Arc geometry is not a bend on '+s.id);
    if(!vec(arc.centerMm)||!vec(arc.normal)||!Number.isFinite(arc.sweepRad)||Math.abs(arc.sweepRad)<1e-8||Math.abs(arc.sweepRad)>=2*Math.PI)throw Error('Invalid circular arc on '+s.id);
    const c=arc.centerMm,n=mul(arc.normal,1/norm(arc.normal)),u=sub(xyz(a),c),R=norm(u),v=cross(n,u);
    if(!Number.isFinite(R)||!(R>0)||!vec(n)||Math.abs(dot(n,u))>1e-7*R)throw Error('Invalid arc plane on '+s.id);
@@ -66,7 +66,7 @@ export function prepareComponentMesh(geometry,settings={}){
    }
    map[s.id]={children,stations,kind:'CIRCULAR_ARC_MESH',radiusMm:R,sweepRad:arc.sweepRad,lengthMm,pointMassKg:dry,meshAngleDeg:Math.abs(arc.sweepRad)*180/Math.PI/count,directionalFactors:df??null,fittingResolution:fitting};
   }else{
-   if(['ELBOW','BEND','TEE','OLET','VALVE','FLANGE'].includes(type)&&meta.rigid!==true&&!original.meta?.bendingFlexibility&&!original.meta?.stiffnessFactor)warnings.push(s.id+': '+type+' represented by straight-member section stiffness; supply component geometry or sourced stiffness data.');
+   if(['ELBOW','BEND','ARC','TEE','OLET','VALVE','FLANGE'].includes(type)&&meta.rigid!==true&&!original.meta?.bendingFlexibility&&!original.meta?.stiffnessFactor)warnings.push(s.id+': '+type+' represented by straight-member section stiffness; supply component geometry or sourced stiffness data.');
    const physical=compileStraightPhysicalMember(s,a,b,settings,makeNode,makeMember,addMass);
    if(physical){segments.push(...physical.children);map[s.id]={...physical,children:physical.children.map(c=>c.id),kind:'PHYSICAL_STATION_MESH',fittingResolution:fitting};}
    else{const L=meta.physicalLengthMm??norm(sub(xyz(b),xyz(a)));segments.push(s);map[s.id]={children:[s.id],lengthMm:L,stations:[{childId:s.id,startMm:0,endMm:L,reversed:false,kind:meta.rigid===true||type==='RIGID'?'RIGID':'ELASTIC'}],kind:type==='REDUCER'?'TAPERED_MEMBER':'STRAIGHT_MEMBER',fittingResolution:fitting};}

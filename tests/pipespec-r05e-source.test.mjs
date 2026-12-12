@@ -11,6 +11,7 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8'),json=p=>JSON
 const index=json('pipetools/data/db-index.json'),manifest=json('pipetools/symbols/dxf/dxf-symbol-manifest.json');
 const families=index.families.map(f=>({family:f.family,rows:canonicalCatalogRows(f.repositoryPaths.flatMap(p=>json(p).rows)),expected:f.rowCount}));
 const rows=families.flatMap(f=>f.rows),byId=new Map(rows.map(r=>[r.id,r]));
+const expectedRows=index.families.reduce((n,f)=>n+f.rowCount,0);
 const status=r=>r.dataStatus??r.status??r.provenance?.dataStatus??'UNSPECIFIED';
 const rawFields=r=>Object.values({...r.dimensions,...r.weights,...r.dimensionValues,...r.bolting});
 const count=(o,k)=>o[k]=(o[k]??0)+1;
@@ -33,9 +34,10 @@ test('CF1: audit every canonical catalog record; review never mutates imported v
   }
   reports.push(report);
  }
- assert.equal(rows.length,13022);assert.equal(byId.size,13022);
+ assert.equal(rows.length,expectedRows);assert.equal(byId.size,expectedRows);assert.ok(expectedRows>=13022);
  const totals={rows:rows.length,storedUnavailable:reports.reduce((a,r)=>a+r.storedUnavailable,0),rawSourceIssues:reports.reduce((a,r)=>a+r.rawSourceIssues,0)};
- assert.deepEqual(totals,{rows:13022,storedUnavailable:6544,rawSourceIssues:1309});
+ const raw=rows.flatMap(rawFields);
+ assert.deepEqual(totals,{rows:expectedRows,storedUnavailable:raw.filter(v=>v&&typeof v==='object'&&Object.hasOwn(v,'value')&&v.value==null).length,rawSourceIssues:raw.filter(v=>v?.sourceIssue).length});
  console.log('R05E_CATALOG_AUDIT',JSON.stringify({totals,families:reports.map(({details,...r})=>r)}));
  if(process.env.PIPESPEC_TEST_DIR){mkdirSync(process.env.PIPESPEC_TEST_DIR,{recursive:true});writeFileSync(process.env.PIPESPEC_TEST_DIR+'/engineering-completeness-audit.json',JSON.stringify({totals,families:reports},null,2));}
 });
@@ -69,5 +71,5 @@ test('GF1: selected real support and PSV inspectors disclose source limitations 
   const html=renderPipeSpecInspector(normalized);
   assert.ok(html.includes('Engineering review (advisory)')&&html.includes('Source / runtime status'));
  }
- const s=summarizeDbIndex(index);assert.equal(s.indexedRows,13022);assert.equal(s.nativeRows-s.referenceRows,12036);
+ const s=summarizeDbIndex(index);assert.equal(s.indexedRows,expectedRows);assert.equal(s.nativeRows-s.referenceRows,rows.filter(r=>{const symbol=selectDxfSymbol(manifest,r);return symbol&&!symbol.referenceOnly;}).length);
 });

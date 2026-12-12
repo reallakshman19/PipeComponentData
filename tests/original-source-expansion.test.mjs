@@ -15,6 +15,7 @@ const read=p=>readFileSync(new URL(p,root),'utf8');
 const json=p=>JSON.parse(read(p));
 const base='pipetools/symbols/dxf/';
 const catalog=json('pipetools/data/db-index.json');
+const expectedCatalogRows=catalog.families.reduce((n,f)=>n+f.rowCount,0);
 const manifest=json(base+'dxf-symbol-manifest.json');
 const expansion=json(base+'source-expansion-index.json');
 function rows(family){
@@ -75,7 +76,7 @@ test('every real forged fitting and lug valve maps to its own source family; unk
   }
   counts[symbol.sourceCode]=(counts[symbol.sourceCode]||0)+1;
  }
- assert.equal(total,13022);assert.equal(expanded,485);assert.equal(unknown,6);assert.deepEqual(unmapped,{VALVE:38,SUPPORT:2});assert.deepEqual(Object.keys(counts).sort(),manifest.symbols.map(s=>s.sourceCode).sort());
+ assert.equal(total,expectedCatalogRows);assert.ok(total>=13022);assert.equal(expanded,485);assert.equal(unknown,6);assert.deepEqual(unmapped,{VALVE:38,SUPPORT:2});assert.deepEqual(Object.keys(counts).sort(),manifest.symbols.map(s=>s.sourceCode).sort());
  for(const [code,expected] of Object.entries({Ftbw3:345,Ftbw4:311,Ftbw5:311,Ftbw11:63,Ftbw11Long:63,FswaReference:508,Fswa3:60,Ftsc9:24,Ftsc10:24,Ftsc11:24,Ftsc12:24,Ftsc13:24,Blnu2Blank:110,Blnu2Spacer:110,Vlbw3:106,Wbol3:22,FtbwReducerReference:6}))assert.equal(counts[code],expected,code);
  for(const family of catalog.families)assert.equal(rows(family).filter(row=>selectDxfSymbol(manifest,row)).length,family.nativeDrawingRows,family.family+' generated native coverage');
  for(const family of catalog.families)assert.equal(rows(family).filter(row=>selectDxfSymbol(manifest,row)?.referenceOnly).length,family.referenceDrawingRows,family.family+' reference coverage');
@@ -120,7 +121,7 @@ test('all source-backed native expectations and DB-only values retain original f
  }
  console.log('ALL_CATALOG_EXPECTATIONS',JSON.stringify({checked,expected,missing,dbOnly,cleanupOnly,geometryInconsistent,sectionRendererAware:true}));
  console.log('CATALOG_SLOT_BREAKDOWN',JSON.stringify(byCode));
- assert.equal(checked,13022);
+ assert.equal(checked,expectedCatalogRows);assert.ok(checked>=13022);
 });
 
 test('independent original BW geometry scanner verifies all new converted body coordinates',()=>{

@@ -30,11 +30,12 @@ export function findBrowserExecutable() {
   return candidates.find((p) => existsSync(p)) || null;
 }
 
-export function startStaticServer(root=repoRoot) {
+export function startStaticServer(root=repoRoot, handleRequest) {
   const failedRequests = [];
   const server = http.createServer(async (req, res) => {
     try {
       const reqUrl = new URL(req.url, 'http://127.0.0.1');
+      if(handleRequest&&await handleRequest(reqUrl,req,res))return;
       let rel = decodeURIComponent(reqUrl.pathname).replace(/^\/+/, '');
       if (rel === 'favicon.ico') { res.writeHead(204); res.end(); return; }
       if (!rel || rel.endsWith('/')) rel += 'index.html';
@@ -61,9 +62,16 @@ async function waitForPageWebSocket(browserUrl, proc) {
   const listUrl = browserUrl.replace(/^ws:/, 'http:').replace(/\/devtools\/browser\/.*/, '/json/list');
   const deadline = Date.now() + 10_000;
   while (proc.exitCode === null && Date.now() < deadline) {
-    const targets = await (await fetch(listUrl, { signal: AbortSignal.timeout(1000) })).json();
-    const page = targets.find(target => target.type === 'page' && target.webSocketDebuggerUrl);
-    if (page) return page.webSocketDebuggerUrl;
+    try {
+      const response = await fetch(listUrl, { signal: AbortSignal.timeout(1000) });
+      if(response.ok){
+        const targets = await response.json();
+        const page = targets.find(target => target.type === 'page' && target.webSocketDebuggerUrl);
+        if (page) return page.webSocketDebuggerUrl;
+      }
+    } catch(error) {
+      if(!['TimeoutError','AbortError','TypeError'].includes(error.name))throw error;
+    }
     await new Promise(resolve => setTimeout(resolve, 50));
   }
   throw new Error('Chromium did not publish its initial page target');

@@ -88,7 +88,10 @@ try{
  assert.deepEqual(errors,[]);console.log('R02_C2_CONSUMER_UI PASS rack/simplified/linked');
  // Real Bundle controls and record delivery, through the existing production view.
  await page.locator('[data-bundle-nav="rack"]').click();
- const rackField=k=>page.locator('[data-rack-field="'+k+'"]').first();
+ const rackRow=page.locator('[data-rack-row-id]').first();
+ const advanced=rackRow.locator('details.solver-disclosure');
+ if(!await advanced.evaluate(el=>el.open))await advanced.locator(':scope > summary').click();
+ const rackField=k=>rackRow.locator('[data-rack-field="'+k+'"]');
  await rackField('loadCaseMode').selectOption('COMBINED');
  await rackField('pressureMPa').fill('0');await rackField('pressureMPa').press('Tab');
  const editor=page.locator('[data-rack-code-spec]').first();

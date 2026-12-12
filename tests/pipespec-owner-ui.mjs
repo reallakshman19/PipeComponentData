@@ -26,10 +26,13 @@ export async function runOwnerUiReview(browser,origin,out){
    if(width<=768){assert.equal(await page.locator('#source-svg-panel').isVisible(),false);assert.equal(await page.locator('#source-svg-body [data-dxf-symbol-svg],#source-svg-body [data-selected-drawing-identity]').count(),0);assert.equal(await page.locator('#source-svg-body [data-spec-dock]').count(),0);}
    for(const family of width<=768?families:['FLANGE']){
     try{
-     if(width<=768)await page.locator('[data-mobile-pane-btn="list"]').click();
-     if(width<=768){const toggle=page.locator('[data-mobile-filters-toggle]');if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();}
+     if(width<=768){
+      const toggle=page.locator('[data-mobile-filters-toggle]');
+      if(await toggle.getAttribute('aria-expanded')==='true')await page.locator('[data-mobile-filter-close]').click();
+      await page.locator('[data-mobile-pane-btn="list"]').click();
+     }
+     // Component cards are outside the modal. Choose the family before opening its filters.
      const card=page.locator('#dashboard-zone .card-btn[data-card="'+family+'"]');await card.click();
-     if(width<=768){const toggle=page.locator('[data-mobile-filters-toggle]');if(await toggle.getAttribute('aria-expanded')==='true')await toggle.click();}
      await page.waitForFunction(f=>document.querySelector('#dashboard-zone .card-btn[data-card="'+f+'"]')?.classList.contains('active')&&document.querySelector('#table-frame tr[data-row-id]')?.dataset.rowId.startsWith(f+'|'),family);
      const row=page.locator('#table-frame tr[data-row-id]').first();const selected=await row.getAttribute('data-row-id');
      if(width<=768){assert.equal(await page.locator('#source-svg-panel').isVisible(),false);assert.equal(await page.locator('#source-svg-body [data-selected-drawing-identity]').count(),0);}

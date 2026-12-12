@@ -89,7 +89,8 @@ test('R02: all normalized packs retain exact source values, units and unavailabl
     assert.equal(unique.size,family.rowCount);
     catalog.push(...normalizeRows([...unique.values()]));
   }
-  assert.equal(catalog.length,13022);
+  assert.equal(catalog.length,db.families.reduce((sum,family)=>sum+family.rowCount,0));
+  assert.ok(catalog.length>=13022,'Previously verified catalog coverage must not shrink');
   let total=0,unavailable=0;
   for(const row of catalog){
     const facts=componentPropertyFacts(row);

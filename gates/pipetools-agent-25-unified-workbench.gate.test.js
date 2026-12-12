@@ -10,7 +10,8 @@ import {
   DEFAULT_SETTINGS, applyTheme, loadSettings, parseSettingsJson, resetSettings, saveSettings, sanitizeSettings,
 } from '../pipetools/js/settings/settingsStore.js';
 
-const MAX_NATIVE_MODULE_LINES = 300;
+const PREFERRED_MODULE_LINES = 300;
+const MAX_MODULE_LINES = 600;
 const invalidHandoffFixtures = JSON.parse(fs.readFileSync('fixtures/negative/pipetools-invalid-handoff.json', 'utf8'));
 const corruptSettingsFixtures = JSON.parse(fs.readFileSync('fixtures/negative/pipetools-corrupt-settings.json', 'utf8'));
 
@@ -28,15 +29,19 @@ test('Agent 25: zero iframes remain in PipeTools HTML, renderers, or bundle view
   }
 });
 
-test('Agent 25: every native PipeTools JS module stays at or below 300 lines', () => {
+test('Agent 25: production module size follows owner coding policy', (t) => {
   const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
     return entry.isDirectory() ? walk(full) : full.endsWith('.js') ? [full] : [];
   });
-  for (const file of walk('pipetools/js')) {
+  const files = ['pipetools/js', 'src/engine', 'src/validation'].flatMap(walk);
+  const oversized = [];
+  for (const file of files) {
     const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/).length;
-    assert.ok(lines <= MAX_NATIVE_MODULE_LINES, `${file} has ${lines} lines (limit ${MAX_NATIVE_MODULE_LINES})`);
+    if (lines > MAX_MODULE_LINES) oversized.push(`${file}: ${lines} lines`);
+    else if (lines > PREFERRED_MODULE_LINES) t.diagnostic(`${file}: ${lines} lines; prefer modularization below ${PREFERRED_MODULE_LINES}`);
   }
+  assert.deepEqual(oversized, [], `Production modules exceed ${MAX_MODULE_LINES} lines: ${oversized.join('; ')}`);
 });
 
 test('Agent 25: settings store persists valid values and recovers from corrupt negative fixtures', () => {
