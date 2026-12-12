@@ -1,0 +1,9 @@
+# Callout selection without typography mutation
+## 0. PR Mission Control
+Mission: RF diameter selection must highlight its actual SVG annotation without changing overall font or zoom. Owner screenshot FLAN1 WN NPS 1/2 CL1500 RF 34.9 mm, 12 Dec 2026. Branch fix/callout-selection-stable-typography; base dd0772a9e838c25c93d9c420faa6d1da5ec36e49; PR pending; Stage 1 INVESTIGATING. Next: separate selection from Read zoom and resolve visible spread label. No merge.
+## 1. Mission and engineering intent
+Preserve geometry, engineering values, font settings, source identity, and legitimate repeated annotation anchors. Selection highlights; locate may pan only when offscreen; Read retains explicit zoom. Scope excludes full unified typography refactor and solver/catalog changes.
+## 2. Mission status
+ISS-001 callout click invokes global zoom INVESTIGATING; ISS-002 spread label measured through hidden original INVESTIGATING; ISS-003 text stroke selection INVESTIGATING.
+## 3. Engineering item register
+ISS-001 selection/view conflation; ISS-002 visible label identity; ISS-003 stroke alters glyph appearance; DEC-001 non-zooming locate and color-only highlight; RISK-001 exact anchor selection and repeated labels; RISK-002 old focus zoom stored in session. No merge.
