@@ -33,13 +33,13 @@ async function validateReportsButton(page,viewport){
  await page.locator('#rep-run-validation').click();
  await page.waitForFunction(old=>Number(document.querySelector('[data-validation-summary]')?.dataset.validationRun)>old,previous,{timeout:60000});
  assert.equal(await summary.getAttribute('data-validation-status'),'PASSED');
- assert.match(await summary.textContent(),/12 physical configurations.*288\/288 signed reaction checks/);
+ assert.match(await summary.textContent(),/18 physical configurations.*540\/540 signed reaction checks/);
  const detail=page.locator('[data-benchmark-detail="B10"]');await detail.locator(':scope > summary').click();
  assert.match(await detail.textContent(),/Closed-end pressure thrust/);
  assert.equal(await detail.locator('[data-benchmark-assertion="SIGNED_REACTION"]').count(),18);
  const pending=page.waitForEvent('download',{timeout:30000});await page.locator('#rep-dl-json').click();const d=await pending,p=path.join(work,'S06-validation-'+viewport+'.json');await d.saveAs(p);
  const exported=JSON.parse(await readFile(p,'utf8'));assert.equal(exported.benchmarkReport.status,'PASSED');assert.equal(exported.benchmarkReport.runId,Number(await summary.getAttribute('data-validation-run')));
- assert.deepEqual(exported.summary.signed,{passed:288,total:288});assert.equal(exported.summary.physical,12);assert.equal(exported.benchmarkReport.cases.length,16);
+ assert.deepEqual(exported.summary.signed,{passed:540,total:540});assert.equal(exported.summary.physical,18);assert.equal(exported.benchmarkReport.cases.length,22);
  const physical=exported.benchmarkReport.cases.filter(c=>c.scope==='PHYSICAL_STATIC');assert.ok(physical.every(c=>c.inputs?.geometry?.segments?.length&&c.rows.every(r=>r.passed)));
  console.log('S06 VALIDATION BUTTON '+JSON.stringify({viewport,runId:exported.benchmarkReport.runId,...exported.summary,status:'PASS'}));
 }

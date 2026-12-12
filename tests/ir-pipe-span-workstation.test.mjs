@@ -66,7 +66,7 @@ test('general falsifier: all four diagram groups preserve signed exact series an
 });
 test('general falsifier: archived validation is not treated as current project certification',()=>{
   const h=renderSpanWorkbench({spanProjectMetadata:{name:'<img src=x>'},spanInput:{gravityCase:'EMPTY'}});
-  assert.doesNotMatch(h,/<img src=x>/);assert.match(h,/revision-bound engineering validation record/);assert.match(readRecord().scope,/not project certification/);assert.match(h,/EMPTY<\/option>/);
+  assert.doesNotMatch(h,/<img src=x>/);assert.match(h,/Original released-revision engineering evidence/);assert.match(h,/id="span-validation-download"/);assert.match(readRecord().scope,/not project certification/);assert.match(h,/EMPTY<\/option>/);
 });
 
 test('critical: sizing keeps only its reference sketch and analysis owns actual drawing',async()=>{

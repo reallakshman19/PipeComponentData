@@ -14,3 +14,5 @@ Stage 3 independent reference execution: 121/121 quantities, 42/42 critical/gene
 
 PR: https://github.com/reallakshman19/PipeComponentData/pull/47
 Next batches: EB01 finish six actual kernel/Reports runs and six professional side-by-side reports; EB02 5 thermal cases; EB03 9 support and component cases; EB04 7 code and modal cases; EB05 3 integrated cases and contextual library. No merge.
+
+Stage 4: actual Windows Chromium run 48994937732 job 150697778045 confirms 18 physical models, 540/540 signed reactions and 902/902 assertions. Overall CI failed due stale exact-count assertions (12->18, 288->540, 16->22), stale archived evidence label, and toolbar expected count 18->19. Reconciled exact new counts while retaining all old case IDs and assertions; station output made shrinkable. Added existing workflow execution of EB01 direct kernel and independent reference tests, actual Reports JSON export, six case-specific printable PDFs with actual browser evidence. Individual output and PDF artifacts pending next run; report input screenshot is declared Reports input, not graphical model-editor screenshot. No merge.
