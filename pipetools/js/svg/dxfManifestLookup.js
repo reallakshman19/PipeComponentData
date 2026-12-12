@@ -22,6 +22,7 @@ const aliases = new Map(Object.entries({
   BUTTERFLY_WAFER: 'BUTTERFLY', BUTTERFLY_LUG: 'BUTTERFLY',
   THREADED_CROSS: 'CROSS', SW_CROSS: 'CROSS', SPECTACLE_BLIND: 'FIGURE_8_BLANK',
   FLANGE: 'FLANGED', FLG: 'FLANGED',
+  BUTTWELD: 'BW', BUTT_WELD: 'BW', SOCKETWELD: 'SOCKET_WELD', SW: 'SOCKET_WELD',
 }));
 
 function norm(value) {
@@ -172,12 +173,12 @@ function lookupMatches(row, lookup) {
 export function sourceConnectionMatches(symbol,row){
  const raw=String(semanticValue(row,'endType')||'').trim().toUpperCase();
  if(symbol.unresolvedConstruction&&raw)return false;
- const end=raw==='BUTT_WELD'||raw==='BUTTWELD'?'BW':raw;
+ const end=norm(raw);
  if(symbol.family==='FITTING'){
   // Old BW rows have no endType, but their committed source folder proves the connection.
   const source=String(row.source||'');
   const actual=end||(/\/Ftbw\//i.test(source)?'BW':/\/Ftsc\//i.test(source)?'THREADED':/\/Ftsw\//i.test(source)?'SOCKET_WELD':'');
-  if(actual && symbol.endType && actual!==String(symbol.endType).toUpperCase())return false;
+  if(actual && symbol.endType && norm(actual)!==norm(symbol.endType))return false;
  }
  if(symbol.sourceCode==='Vlfl7' && end && end!=='WAFER')return false;
  if(symbol.sourceCode==='FLAP1' && /SERIES[_ ]?A/i.test(String(row.standard||'')))return false;

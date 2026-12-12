@@ -35,6 +35,7 @@ function cases(){
   group.sort((a,b)=>b.count-a.count);
   selected.push({code,variant:'most-source-facts',...group[0]});
   if(group.length>1){const low=group.at(-1);selected.push({code,variant:low.count<group[0].count?'least-source-facts':'second-real-record',...low});}
+  if(group.length>2)selected.push({code,variant:'middle-source-facts',...group[Math.floor(group.length/2)]});
  }
  return {selected,unmapped,rows:rows.size,unrepresented:manifest.symbols.map(s=>s.sourceCode).filter(c=>!byCode.has(c))};
 }

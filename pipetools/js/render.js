@@ -33,7 +33,7 @@ export function renderTabs(state, onSelect) {
     const disabled = disabledModules.has(name);
     const active = !disabled && name === state.activeModule;
     const attrs = disabled ? 'disabled aria-disabled="true" title="Coming soon" tabindex="-1"' : '';
-    return `<button class="tab-btn ${active ? 'active' : ''} ${disabled ? 'disabled' : ''}" data-module="${esc(name)}" ${attrs}>${esc(name)}</button>`;
+    return `<button class="tab-btn ${active ? 'active' : ''} ${disabled ? 'disabled' : ''}" data-module="${esc(name)}" ${attrs}>${esc(name === 'PipeSpec DB' ? 'Pipe and Fitting data' : name)}</button>`;
   }).join('');
   host.querySelectorAll('button:not(:disabled)').forEach((button) => button.addEventListener('click', () => {
     const handler = typeof onSelect === 'function' ? onSelect : onSelect?.setModule;
