@@ -148,7 +148,12 @@ test('UI smoke: Source Audit is explicit and Coverage tab renders audit-only dat
   assert.doesNotMatch(dom.byId('source-audit').textContent, /docs\/Pipedata\/Database/);
   dom.byId('audit-box').open = true;
   dom.byId('audit-box').trigger('toggle');
-  assert.match(dom.byId('source-audit').textContent, /docs\/Pipedata\/Database/);
+  const audit=JSON.parse(dom.byId('source-audit').textContent);
+  assert.equal(audit.id,'VALVE|GATE|FLANGED|NPS8|CL150|RF');
+  assert.equal(audit.source,'Source catalog/Vlfl/VLV1150.csv');
+  assert.equal(audit.sourceRowNumber,16);
+  assert.equal(audit.sourceToken,'VLV1150');
+  assert.doesNotMatch(dom.byId('source-audit').textContent,/pipedata/i);
 
   const coverage = dom.byId('category-tabs').querySelectorAll('button').find((button) => button.dataset.category === 'Coverage');
   coverage.click();

@@ -327,7 +327,7 @@ function renderDetailDrawer() {
 function renderProvenancePanel() {
   const host = document.getElementById('provenance-panel');
   if (!state.row) {
-    host.innerHTML = '<h3>Provenance</h3><p>Raw source paths are hidden until Source Audit is explicitly opened.</p>';
+    host.innerHTML = '<h3>Provenance</h3><p>Source file identifiers are shown when Source Audit is explicitly opened.</p>';
     return;
   }
   host.innerHTML = `<h3>Provenance</h3><p><strong>Source token:</strong> <strong>${escapeHtml(sourceToken(state.row))}</strong></p><p><strong>Source row:</strong> ${escapeHtml(state.row.sourceRowNumber ?? 'n/a')}</p><p><strong>Value basis:</strong> source-backed values or UNAVAILABLE only.</p>`;
@@ -361,7 +361,7 @@ function renderVerification() {
 function renderAudit() {
   const host = document.getElementById('source-audit');
   if (!state.auditOpen) {
-    host.textContent = 'Open Source Audit only when raw provenance is needed.';
+    host.textContent = 'Open Source Audit to view source file and row identifiers.';
     return;
   }
   if (isCoverage()) {
@@ -692,7 +692,7 @@ function valueText(item) { return item?.value === null || item?.value === undefi
 function isUnavailable(item) { return item.value === null || item.value === undefined; }
 function sourceToken(row) { return sourceLabel(row.source).replace(/\.[a-z0-9]+$/i, '') || 'SOURCE'; }
 function displayLegacySource(value){return String(value??'').replace(/docs[\\/]pipedata[\\/]database[\\/]/gi,'Source catalog/').replace(/pipedata[- ]?pro\d*(?:\.\d+)?/gi,'Source catalog').replace(/pipedata/gi,'catalog');}
-function sourceLabel(path) { return String(path ?? '').split('/').pop() ?? 'SOURCE'; }
+function sourceLabel(path) { return displayLegacySource(String(path ?? '').split('/').pop()) ?? 'SOURCE'; }
 function isCoverage() { return state.activeCategory === 'Coverage'; }
 function isDashboardLike() { return ['Dashboard', 'Export'].includes(state.activeCategory); }
 function componentTypeForControls() { return CATEGORY_COMPONENTS[state.activeCategory] && !['DASHBOARD', 'COVERAGE', 'EXPORT'].includes(CATEGORY_COMPONENTS[state.activeCategory]) ? CATEGORY_COMPONENTS[state.activeCategory] : (state.filters.componentType ?? 'VALVE'); }

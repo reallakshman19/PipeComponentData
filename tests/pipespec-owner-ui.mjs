@@ -56,6 +56,7 @@ export async function runOwnerUiReview(browser,origin,out){
       assert.ok(layout.below,'specs below drawing');assert.equal(layout.scrolls,false,'no nested specs scroll');assert.equal(layout.clipped,false,'all specs visible');
       assert.ok(await drawing.isVisible());
       assert.equal(await hud.locator('[title]').evaluateAll(nodes=>nodes.some(n=>/pipedata/i.test(n.title))),false);
+      await page.screenshot({path:path.join(out,'PR41-specs-'+width+'.png'),fullPage:true});
       await hud.locator(':scope > summary').click();
      }
      const bounds=await measure(page);
@@ -71,6 +72,7 @@ export async function runOwnerUiReview(browser,origin,out){
      const readerMode=page.locator('[data-dimension-reader-mode]');
      await readerMode.scrollIntoViewIfNeeded();
      assert.ok(await readerMode.evaluate(n=>{const r=n.getBoundingClientRect();const at=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return at===n||n.contains(at);}), 'drawing menu receives pointer above HUD');
+     if(family==='FLANGE')await page.screenshot({path:path.join(out,'PR41-menu-'+width+'.png'),fullPage:false});
      await readerMode.selectOption('closed');
      assert.equal(await page.locator('[data-mobile-dimension-reader]').evaluate(n=>n.open),false);
      await readerMode.selectOption('open');assert.equal(await page.locator('[data-mobile-dimension-reader]').evaluate(n=>n.open),true);
@@ -91,6 +93,14 @@ export async function runOwnerUiReview(browser,origin,out){
      await page.locator('#theme-toggle-btn').click();
     }catch(e){failures.push({width,family,error:String(e)});await page.screenshot({path:path.join(out,'R05E-failure-'+width+'-'+family+'.png'),fullPage:false}).catch(()=>{});}
    }
+   await page.locator('[data-module="Pipe Span"]').click();
+   await page.locator('.span-title').waitFor();
+   assert.equal(await page.locator('.span-title').textContent(),'Pipe Support Span');
+   assert.equal(await page.getByRole('button',{name:'Pipe Support Span',exact:true}).count(),2);
+   await page.locator('[data-module="Settings"]').click();
+   await page.locator('[data-setting-field="showSourceEngineeringStatus"]').selectOption('false');
+   await page.locator('[data-module="PipeSpec DB"]').click();
+   assert.equal(await page.locator('#inspector-body .detail-provenance').count(),0);
   }catch(e){failures.push({width,error:String(e)});}finally{await ctx.close();}
  }
  await writeFile(path.join(out,'R05-owner-ui.json'),JSON.stringify({evidence,failures},null,2));

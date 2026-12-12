@@ -101,8 +101,9 @@ function shortSource(source) {
 
 function kv(label, value, copyable = false, fact = null) {
   const clean = String(value ?? '');
+  const shown = displaySourceText(clean);
   const copyBtn = copyable ? copyIconButtonHtml({ value: clean, rawValue: fact?.rawValue ?? extractRawNumericValue(clean), label, compact: true }) : '';
-  return `<div class="detail-row"${fact?` data-fact-path="${esc(fact.path)}" title="${esc(propertyTitle(fact))}"`:``}><span>${esc(label)}</span><strong class="detail-value-wrap"><span class="detail-value-text">${esc(clean)}</span>${copyBtn}</strong></div>`;
+  return `<div class="detail-row"${fact?` data-fact-path="${esc(fact.path)}" title="${esc(propertyTitle(fact))}"`:``}><span>${esc(label)}</span><strong class="detail-value-wrap"><span class="detail-value-text">${esc(shown)}</span>${copyBtn}</strong></div>`;
 }
 
 function engineeringReviewRows(row){

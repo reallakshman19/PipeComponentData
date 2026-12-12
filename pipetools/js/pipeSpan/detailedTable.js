@@ -1,3 +1,4 @@
+import {displaySourceText} from '../engineeringProperty.js';
 const esc = (value) => String(value ?? '').replace(/[&<>"]/g, (ch) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 const num = (value, digits = 1) => value == null || !Number.isFinite(Number(value)) ? '—' : Number(value).toFixed(digits).replace(/\.0$/, '');
@@ -5,7 +6,7 @@ const pct = (value) => value == null || !Number.isFinite(Number(value)) ? '—' 
 const size = (value) => Number(value) === 0.75 ? '3/4' : Number(value) === 1.5 ? '1 1/2' : String(value).padEnd(5, ' ');
 
 const COLUMNS = Object.freeze([
-  ['Pipe Size', (r) => size(r.pipeSize)], ['Basis / status', (r) => [r.source,r.status].filter(Boolean).join(' · ')], ['Pipe OD', (r) => num(r.pipeOdMm, 1)], ['Sch', (r) => r.schedule],
+  ['Pipe Size', (r) => size(r.pipeSize)], ['Basis / status', (r) => [displaySourceText(r.source),r.status].filter(Boolean).join(' · ')], ['Pipe OD', (r) => num(r.pipeOdMm, 1)], ['Sch', (r) => r.schedule],
   ['Thk<br>mm', (r) => num(r.thicknessMm, 2)], ['Ins. Thk<br>mm', (r) => num(r.insulationMm, 2)],
   ['Pipe Wt<br>N/m', (r) => num(r.pipeWeightNPerM, 2)], ['Ins. Wt<br>N/m', (r) => num(r.insulationWeightNPerM, 2)],
   ['Water Wt<br>N/m', (r) => num(r.waterWeightNPerM, 2)], ['Bearing width<br>mm', (r) => num(r.bearingWidthMm, 2)],
