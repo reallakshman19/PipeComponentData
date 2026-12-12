@@ -7,3 +7,5 @@ One source-backed listing, no redundant reader cards. Preserve physical source g
 ISS-001 duplicate panels INVESTIGATING; IMP-001 reclaim canvas area IN_PROGRESS.
 ## 3. Engineering item register
 ISS-001 duplicate reader and diagnostic UI; DEC-001 remove rather than collapse; RISK-001 loss of source link or focus feedback; RISK-002 empty grid tracks. No changes to component data.
+
+Stage 2: remove runtime reader, diagnostics panel and obsolete setting; retain action live region outside layout, original source link in More, exact Callouts focus, shared typography and SVG weight. Remove per-pointer telemetry and extra grid tracks. Browser checks migrated to absence, focus, menu and reload. No merge or solver/data changes. Browser replay pending.

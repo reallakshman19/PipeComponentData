@@ -1,7 +1,5 @@
-import {bindDimensionReaderSearch} from './dimensionReaderSearch.js';
 import {reflowDrawingIdentity} from './drawingIdentityTypography.js';
 import {clearLabelSpread,labelSpreadEnabled,spreadNativeLabels} from './nativeLabelSpread.js';
-import {sourceDrawingLabels} from './readableDrawingLabels.js';
 import {visibleDrawingLines,lineClearance,lineInsideRect} from './dimensionLineClearance.js';
 // Adapt the existing source text only. Source coordinates, paths and CAD geometry are immutable.
 // Measurements are made with the view transform suspended, so manual pan/zoom remains independent.
@@ -134,13 +132,6 @@ function mode(panel){
  }
  return modeValid(control.value)?control.value:'auto';
 }
-function status(host,summary){
- const footer=host.closest('#source-svg-panel')?.querySelector('[data-source-svg-footer]');
- if(!footer)return;
- let note=footer.querySelector('.native-text-layout-status');
- if(!note){note=document.createElement('div');note.className='native-text-layout-status';note.setAttribute('role','status');footer.append(note);}
- note.textContent=summary.total?summary.limited?summary.limited+' / '+summary.total+' labels space-limited · zoom or Open for detail':summary.total+' dimension labels · '+(summary.mode==='original'?'original size':'preferred size fitted'):'';
-}
 export function refreshNativeDimensionLayout(host){
  const viewport=host?.querySelector('.source-svg-viewport');
  const svg=viewport?.querySelector('[data-dxf-symbol-svg]');
@@ -237,9 +228,6 @@ export function refreshNativeDimensionLayout(host){
   summary.under10=final.filter(h=>h<10-.01).length;summary.under12=final.filter(h=>h<12-.01).length;
   summary.limited=summary.targetPx?final.filter(h=>choice==='uniform'?Math.abs(h-target)>1:h+0.5<target).length:0;
   svg.dataset.nativeTextLayout=JSON.stringify(summary);
-  status(host,summary);
-  // Use readable HTML values for constrained labels without changing CAD anchors.
-  publishDimensionReader(host,sourceDrawingLabels(svg),summary,labelHeight);
   if(choice!=='original'&&labelSpreadEnabled(panel,refreshNativeDimensionLayout))summary.presentationCallouts=spreadNativeLabels(svg,labels,target,labelHeight,lines,lineInsideRect);
   svg.dataset.nativeTextLayout=JSON.stringify(summary);
   return summary;
@@ -248,33 +236,3 @@ export function refreshNativeDimensionLayout(host){
  }
 }
 
-function publishDimensionReader(host,labels,summary,heightOf){
- const reader=host.closest('#source-svg-panel')?.querySelector('[data-mobile-dimension-reader]');
- if(!reader)return;
- const target=summary.targetPx;
- const preference=dimensionReaderPreference(host.closest('#source-svg-panel'),reader);
- const readerUnder12=labels.filter(n=>heightOf(n)>0&&heightOf(n)<11.99).length;
- const signature=JSON.stringify(labels.map(n=>[n.textContent,n.getAttribute('data-pipetools-slot'),n.getAttribute('data-section-fact'),n.parentElement?.getAttribute('data-source-sheet-fact'),n.parentElement?.getAttribute('data-reference-fact-path'),Boolean(target&&heightOf(n)<target-1),Math.round(heightOf(n)*10)/10]));
- if(reader.dataset.readerSignature===signature)return;
- reader.dataset.readerSignature=signature;
- reader.replaceChildren();
- const doc=reader.ownerDocument;
- const title=doc.createElement('summary');
- title.textContent='Drawing dimensions ('+labels.length+')'+(readerUnder12?' · '+readerUnder12+' below 12 px':summary.limited?' · '+summary.limited+' space-limited':'');
- reader.append(title);
- // Constrained labels first. Search does not alter their mounted DOM indices.
- const entries=labels.map((n,index)=>({index,height:heightOf(n),value:n.textContent.trim(),path:n.getAttribute('data-pipetools-fact-path')||n.closest('[data-reference-fact-path]')?.getAttribute('data-reference-fact-path')||n.closest('[data-source-sheet-fact]')?.getAttribute('data-source-sheet-fact')||n.getAttribute('data-section-fact'),name:n.getAttribute('data-pipetools-slot')||n.getAttribute('data-section-fact')||n.parentElement?.getAttribute('data-source-sheet-fact')||n.parentElement?.getAttribute('data-reference-fact-path')||'Dimension',limited:heightOf(n)<12||(target&&heightOf(n)<target-1)})).filter(e=>e.value).sort((a,b)=>a.height-b.height||a.index-b.index);
- bindDimensionReaderSearch(reader,entries);
- reader.hidden=!labels.length;
- if(!reader.dataset.initialReadabilityOpen){reader.open=readerShouldOpen(preference,readerUnder12,typeof window!=='undefined'&&window.matchMedia('(max-width:768px)').matches);reader.dataset.initialReadabilityOpen='true';}
-}
-
-export function readerShouldOpen(preference,under12,mobile){return preference==='open'||(preference==='auto'&&mobile&&under12>0);}
-const readerKey='pipetools.dimensionReader.v1';
-const readerBindings=new WeakSet();
-function dimensionReaderPreference(panel,reader){
- const c=panel?.querySelector('[data-dimension-reader-mode]');if(!c)return 'auto';
- if(!readerBindings.has(c)){readerBindings.add(c);try{const v=localStorage.getItem(readerKey);if(['auto','open','closed'].includes(v))c.value=v;}catch{}
- c.addEventListener('change',()=>{try{localStorage.setItem(readerKey,c.value);}catch{}const host=panel.querySelector('[data-pipespec-source-svg-host]');const active=panel.querySelector('[data-mobile-dimension-reader]');if(active){delete active.dataset.initialReadabilityOpen;delete active.dataset.readerSignature;}refreshNativeDimensionLayout(host);});}
- return c.value;
-}

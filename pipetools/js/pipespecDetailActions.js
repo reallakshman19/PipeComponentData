@@ -1,7 +1,7 @@
 import {toggleSpecificationOverlay,syncSpecificationToggle} from './svg/specificationOverlay.js';
 import {drawingSelectionSelector} from './svg/readableDrawingLabels.js';
 import {bindDrawingMenu} from './drawingMenu.js';
-import {bindDrawingFactSelection,bindCollapsedDiagnostics} from './drawingFactSelection.js';
+import {bindDrawingFactSelection} from './drawingFactSelection.js';
 import {downloadOffsetsJson,downloadSelectedSvg} from './svg/sourceSvgExport.js';
 import { openSvgLightbox } from './svg/svgPreviewLightbox.js';
 import { refreshNativeDimensionLayout, preferredDimensionTarget } from './svg/nativeDimensionLayout.js';
@@ -25,15 +25,12 @@ export function bindPipeSpecDetailActions(row) {
   const source = document.getElementById('source-svg-panel');
   bindDrawingMenu(source);
   if (!row || (!inspector && !source)) return;
-  bindCollapsedDiagnostics(source);
   bindDrawingFactSelection(source,{svg:sourceSvg,focus:index=>focusDimension(source,index),report:message=>setStatus(source,message)});
   const payload = JSON.stringify(row, null, 2);
   initSourceViewport();
   bindSourcePan();
   syncCalloutModeButtons();
   syncSpecificationToggle(source);
-  const reader=source?.querySelector('[data-mobile-dimension-reader]');
-  if(reader)reader.onclick=event=>{const btn=event.target.closest('[data-dimension-reader-index]');if(btn){focusDimension(source,Number(btn.dataset.dimensionReaderIndex));source.querySelector('[data-pipespec-source-svg-host]')?.scrollIntoView({block:'start',behavior:'auto'});}};
   [inspector, source].filter(Boolean).forEach((host) => {
     host.querySelectorAll('[data-detail-action]').forEach((button) => {
       button.onclick = () => runDetailAction(button.dataset.detailAction, { button, host: button.closest('.panel') ?? host, payload });
@@ -79,7 +76,6 @@ async function copyJson({ button, host, payload }) {
 function initSourceViewport() {
   const panel = sourcePanel();
   if (!panel) return;
-  ensureSourceCoordinateReadout();
   setViewport(loadLastSvgView(panel.dataset.currentSourceCode) || { scale: FIT_SCALE, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y, source:'auto-fit-measured' });
 }
 
@@ -87,11 +83,10 @@ function bindSourcePan() {
   const canvas = document.querySelector('[data-pipespec-source-svg-host]');
   if (!canvas || canvas.dataset.panBound === 'true') return;
   canvas.dataset.panBound = 'true';
-  ensureSourceCoordinateReadout(canvas);
   let drag = null;
   canvas.addEventListener('pointerdown', (event) => {
     if (!sourceTarget() || event.button !== 0 || drag || canvas.dataset.pinchActive==='true') return;
-    if (event.target.closest?.('.source-data-overlay,.source-svg-meta,.source-coordinate-readout,.svg-loading,.svg-unavailable')||event.target.closest?.(drawingSelectionSelector)) return;
+    if (event.target.closest?.('.svg-loading,.svg-unavailable')||event.target.closest?.(drawingSelectionSelector)) return;
     const view = readViewport();
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, panX: toPx(view.panX, 'x'), panY: toPx(view.panY, 'y') };
     canvas.dataset.panActive = 'true';
@@ -100,10 +95,9 @@ function bindSourcePan() {
   });
   canvas.addEventListener('pointermove', (event) => {
     if(canvas.dataset.pinchActive==='true'){drag=null;delete canvas.dataset.panActive;return;}
-    if (!drag || event.pointerId !== drag.id) { updateSourceCoordinateReadout(event); return; }
+    if (!drag || event.pointerId !== drag.id) return;
     const view = readViewport();
     setViewport({ scale: view.scale, panX: `${drag.panX + event.clientX - drag.x}px`, panY: `${drag.panY + event.clientY - drag.y}px` });
-    updateSourceCoordinateReadout(event);
   });
   const end = (event) => {
     if (!drag || event.pointerId !== drag.id) return;
@@ -111,7 +105,6 @@ function bindSourcePan() {
     delete canvas.dataset.panActive;
     drag = null;
     persistActiveSvgView();
-    updateSourceCoordinateReadout(event);
   };
   canvas.addEventListener('pointerup', end);
   canvas.addEventListener('pointercancel', end);
@@ -121,7 +114,6 @@ function bindSourcePan() {
     event.preventDefault();
     zoomSvg(sourcePanel(), event.deltaY < 0 ? 0.12 : -0.12);
   }, { passive: false });
-  updateSourceCoordinateReadout();
 }
 
 function zoomSvg(host, delta) {
@@ -181,7 +173,6 @@ async function fixSvgOffset({ host }) {
     exportStatus = 'offset JSON downloaded';
   }
   setStatus(host, `Fixed offset saved locally · ${offsetStatusText(sourceCode, saved)} · ${exportStatus}`);
-  updateSourceCoordinateReadout();
 }
 
 function toggleCalloutMode({ host, button }) {
@@ -209,7 +200,6 @@ function setViewport({ scale, panX, panY, source='last-session-view' }) {
   panel.style.setProperty('--source-svg-pan-x', String(panX));
   panel.style.setProperty('--source-svg-pan-y', String(panY));
   document.querySelectorAll('[data-dxf-symbol-svg], img.dxf-symbol-img, .dimension-callout-layer').forEach((n) => n.style.removeProperty('transform'));
-  updateSourceCoordinateReadout();
 }
 
 function readViewport() {
@@ -230,49 +220,6 @@ function toPx(value, axis) {
   }
   return number;
 }
-
-function ensureSourceCoordinateReadout(canvas = document.querySelector('[data-pipespec-source-svg-host]')) {
-  const host = document.querySelector('#source-svg-panel [data-source-svg-footer]') || canvas;
-  if (!host) return null;
-  let readout = host.querySelector('[data-source-svg-coordinates]');
-  if (!readout) {
-    readout = document.createElement('div');
-    readout.className = 'source-coordinate-readout';
-    readout.dataset.sourceSvgCoordinates = 'true';
-    readout.textContent = 'zoom 96% · pan 0,0';
-    host.appendChild(readout);
-  }
-  return readout;
-}
-
-function updateSourceCoordinateReadout(event) {
-  const canvas = document.querySelector('[data-pipespec-source-svg-host]');
-  const readout = ensureSourceCoordinateReadout(canvas);
-  if (!canvas || !readout) return;
-  const rect = canvas.getBoundingClientRect();
-  const view = readViewport();
-  const panX = Math.round(toPx(view.panX, 'x'));
-  const panY = Math.round(toPx(view.panY, 'y'));
-  const svgInfo = sourceSvgInfo();
-  const cursor = event ? ` · cursor ${Math.round(event.clientX - rect.left)},${Math.round(event.clientY - rect.top)}` : '';
-  readout.textContent = `zoom ${Math.round(view.scale * 100)}% · pan ${panX},${panY} · canvas ${Math.round(rect.width)}×${Math.round(rect.height)}${svgInfo ? ` · ${svgInfo}` : ''}${cursor}`;
-}
-
-function sourceSvgInfo() {
-  const svg = sourceSvg();
-  if (!svg) return '';
-  const viewBox = svg.getAttribute('viewBox') || '';
-  const box = svgBBox(svg);
-  return [viewBox ? `vb ${compactNumbers(viewBox)}` : '', box ? `bbox ${box}` : ''].filter(Boolean).join(' · ');
-}
-
-function svgBBox(svg) {
-  try {
-    const b = svg.getBBox?.();
-    return b && Number.isFinite(b.width) && Number.isFinite(b.height) ? `${Math.round(b.x)},${Math.round(b.y)},${Math.round(b.width)}×${Math.round(b.height)}` : '';
-  } catch { return ''; }
-}
-function compactNumbers(text) { return String(text).trim().split(/\s+/).slice(0, 4).map((n) => String(Math.round(Number(n) || 0))).join(','); }
 
 function openSvgPreview({ host }) {
   const svg = sourceSvg();

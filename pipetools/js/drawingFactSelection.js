@@ -32,10 +32,3 @@ export function bindDrawingFactSelection(panel,{svg,focus,report}){
  };
  panel.onclick=handle;if(pane)pane.onclick=handle;
 }
-export function bindCollapsedDiagnostics(panel){
- const details=panel?.querySelector('[data-drawing-diagnostics]'),status=details?.querySelector('[data-detail-status]'),note=details?.querySelector('[data-drawing-action-note]');
- if(!status||!note||details.dataset.bound==='true')return;
- details.dataset.bound='true';
- const update=()=>{const text=status.textContent.trim();note.textContent=/^(Copied|Copy failed|Selected |Drawing not available|No visible drawing label|Selected drawing exported)/.test(text)?text:'';};
- new MutationObserver(update).observe(status,{childList:true,characterData:true,subtree:true});update();
-}

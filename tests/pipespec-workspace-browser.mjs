@@ -167,7 +167,7 @@ try{
  await verifyIdentity(['BALL','NPS 2','Class 300','Facing RF']);
  await search('BALL 2" BW 300#',1);
  await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-original-dxf="Vlbw3"]'));
- assert.ok((await page.locator('.source-svg-meta').first().textContent()).includes('reference drawing'));
+ assert.ok((await page.locator('[data-pipespec-source-svg-host]').getAttribute('data-source-drawing-description')).includes('reference drawing'));
  await verifyIdentity(['BALL','NPS 2','Class 300','BUTTWELD']);
  assert.match(await page.locator('[data-selected-drawing-identity]').getAttribute('data-source-mode'),/reference drawing/i);
  await search('PSV',38);
@@ -392,15 +392,10 @@ try{
   await expanded.click();
   assert.equal(await expanded.getAttribute('aria-pressed'),'true');
   const panelRect=await mobilePanel.boundingBox();assert.ok(panelRect.width>=width-3,'expanded drawing width');
-  const reader=mobilePanel.locator('[data-mobile-dimension-reader]');
-  if(await reader.isVisible()){
-   const canvasBox=await mobilePanel.locator('.source-svg-canvas').boundingBox(),readerBox=await reader.boundingBox();
-   assert.ok(readerBox.y>=canvasBox.y+canvasBox.height-1,'dimension reader must be below source canvas');
-   if(await reader.getAttribute('open')===null)await reader.locator('summary').click();
-   const first=reader.locator('[data-dimension-reader-index]').first();
-   if(await first.isVisible()){await first.click();assert.match(await mobilePanel.locator('[data-detail-status]').textContent(),/Dimension [0-9]+\//);}
-  }
-  await page.screenshot({path:path.join(out,'mobile-expanded-'+width+'.png')});
+  assert.equal(await mobilePanel.locator('[data-mobile-dimension-reader],[data-drawing-diagnostics],[data-source-svg-coordinates],[data-dimension-reader-mode]').count(),0);
+   await mobilePanel.locator('[data-detail-action="svg-focus-dimension"]').click();
+   assert.match(await mobilePanel.locator('[data-detail-status]').textContent(),/Dimension [0-9]+\//);
+   await page.screenshot({path:path.join(out,'mobile-expanded-'+width+'.png')});
   await page.keyboard.press('Escape');assert.equal(await expanded.getAttribute('aria-pressed'),'false');
   results.push({context:'mobile-uniform',width,...measurements});
   await page.screenshot({path:path.join(out,'mobile-uniform-'+width+'.png'),fullPage:true});
