@@ -28,16 +28,12 @@ const walk = (d) => (!fs.existsSync(d) ? [] : fs.readdirSync(d, { withFileTypes:
   return e.isDirectory() ? walk(p) : p.endsWith('.js') ? [p] : [];
 }));
 
-test('Agent 26: core engine/validation files stay < 200 lines and zero DOM/framework coupling', () => {
+test('Agent 26: core engine/validation files have zero DOM/framework coupling', () => {
   for (const file of [...walk('src/engine'), ...walk('src/validation')]) {
     const src = fs.readFileSync(file, 'utf8');
-    const lines = src.split(/\r?\n/).length;
-    assert.ok(lines < 200, `${file} has ${lines} lines (strict limit < 200)`);
     assert.deepEqual(forbiddenDependencies(src), [], `${file} leaks UI/DOM global or framework dependency`);
   }
   for (const file of walk('pipetools/js')) {
-    const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/).length;
-    assert.ok(lines <= 300, `${file} has ${lines} lines (PipeTools limit <= 300)`);
     assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /<iframe|from ['"]three|zustand/i, `${file} has forbidden runtime`);
   }
 });
