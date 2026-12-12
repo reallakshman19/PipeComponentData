@@ -121,7 +121,7 @@ const FAMILY_EXTRA_COLUMNS={
  PIPE:['innerDia','massPerLength','waterMassPerLength'],
  VALVE:['handwheelDia','diaphragmDia','rtjAdd','gap','leverLength'],
  FLANGE:['pcd','boltCount','boltLength','boltDia','rfDia','rfHeight','hubDia','weldDia','wnLength','bore','rtjRfDia','rtjRfHeight'],
- FITTING:['od','branchCenterToEnd','radius','overallLength','overCap','socketBore','socketDepth','femaleCenterToEnd','maleCenterToEnd'],
+ FITTING:['od','branchCenterToEnd','radius','overallLength','overCap','socketBore','socketDepth','femaleCenterToEnd','maleCenterToEnd','thickness','threadLength'],
  GASKET:['ringNo','pitchDia','landingId','landingOd','width'],
  LINE_BLANK:['innerDia','pitchDia','paddleLength','webWidth','webThickness','sourceCenterSpacing'],
  REDUCER:['smallSchedule','largeOd','smallOd','overallLength','largeWall','smallWall','weight'],
@@ -145,8 +145,8 @@ const SOURCE_SUBTYPE_COLUMNS={
  STUB_END:['subtype','npsDn','schedule','overallLength','od','weight','lapOd','minEndOd','maxEndOd','lapRadius','source','dataStatus'],
  SWAGE_NIPPLE:['subtype','npsDn','schedule','overallLength','largeOd','smallOd','largeWall','smallWall','weight','source','dataStatus'],
  NIPPLE:['subtype','npsDn','schedule','closedLength','shortLength','massPerLength','minLongLength','maxLongLength','source','dataStatus'],
- PADDLE_BLANK:['subtype','npsDn','classRating','thickness','weight','sourceCenterSpacing','webWidth','webThickness','source','dataStatus'],
- PADDLE_SPACER:['subtype','npsDn','classRating','thickness','weight','sourceCenterSpacing','webWidth','webThickness','innerDia','source','dataStatus'],
+ PADDLE_BLANK:['subtype','npsDn','classRating','thickness','weight','sourceCenterSpacing','webWidth','webThickness','sourceOpeningReference','indicatorHole','source','dataStatus'],
+ PADDLE_SPACER:['subtype','npsDn','classRating','thickness','weight','sourceCenterSpacing','webWidth','webThickness','sourceOpeningReference','indicatorHole','source','dataStatus'],
  LATROLET:['oletType','npsDn','schedule','branchHeight','od','weight','hole','socketBore','socketDepth','source','dataStatus'],
  ELBOLET:['oletType','npsDn','schedule','branchHeight','od','weight','hole','socketBore','socketDepth','source','dataStatus']
 };
@@ -196,6 +196,7 @@ function cellValue(row, field) {
 }
 
 const dimKeys={
+ sourceOpeningReference:['sourceOpeningReferenceMm'],indicatorHole:['indicatorHoleDiaMm'],
  waterMassPerLength:['weightWithWaterKgPerM'],
  handwheelDia:['handwheelDiaMm'],diaphragmDia:['diaphragmDiaMm'],rtjAdd:['rtjAddLengthMm'],gap:['gapMm'],
  pcd:['pcdMm','boltCircleMm'],boltCount:['boltCount'],boltLength:['boltLengthMm'],boltDia:['boltDiaMm'],rfDia:['rfDiaMm','raisedFaceDiaMm','raisedFaceDiameterMm'],rfHeight:['rfHeightMm','raisedFaceHeightMm'],hubDia:['hubXMm'],weldDia:['weldDiaMm'],wnLength:['wnLengthMm'],bore:['boreMm','soBoreMm'],rtjRfDia:['rtjRfDiaMm'],rtjRfHeight:['rtjRfHeightMm'],

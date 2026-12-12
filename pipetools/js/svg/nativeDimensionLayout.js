@@ -5,7 +5,7 @@ const staticSelector='text[data-pipetools-native-static-label="true"]';
 const originalStyles=new WeakMap();
 const panelBindings=new WeakSet();
 const storageKey='pipetools.nativeDimensionSize.v1';
-const modeValid=v=>v==='auto'||v==='original'||['12','16','20'].includes(v);
+const modeValid=v=>v==='auto'||v==='uniform'||v==='original'||['12','16','20'].includes(v);
 const rect=n=>n.getBoundingClientRect();
 export function overlapArea(a,b){
  return Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
@@ -13,6 +13,11 @@ export function overlapArea(a,b){
 export function outsideArea(a,b){return Math.max(0,a.width*a.height-overlapArea(a,b));}
 function fitsEnvelope(before,after,obstacles,bounds){
  if(!(after.width>0&&after.height>=before.height-.01))return false;
+ return safeTypographyChange(before,after,obstacles,bounds);
+}
+// Uniform mode may reduce oversize text, but never increase clipping or overlap.
+export function safeTypographyChange(before,after,obstacles,bounds){
+ if(!(after.width>0&&after.height>0))return false;
  // Subpixel tolerance is a rendering measurement tolerance, not a physical dimension.
  if(outsideArea(after,bounds)>outsideArea(before,bounds)+.25)return false;
  return obstacles.every(other=>overlapArea(after,other)<=overlapArea(before,other)+.25);
@@ -40,13 +45,15 @@ export function measuredFontGrowth(font,before,target,obstacles,bounds,measure){
 function snapshot(n){
  if(!originalStyles.has(n))originalStyles.set(n,{
   font:n.style.getPropertyValue('font-size'),priority:n.style.getPropertyPriority('font-size'),
+  family:n.style.getPropertyValue('font-family'),familyPriority:n.style.getPropertyPriority('font-family'),
+  weight:n.style.getPropertyValue('font-weight'),weightPriority:n.style.getPropertyPriority('font-weight'),
   variable:n.style.getPropertyValue('--pipetools-native-font-size'),variablePriority:n.style.getPropertyPriority('--pipetools-native-font-size')
  });
  return originalStyles.get(n);
 }
 function restore(n){
  const s=snapshot(n);
- for(const [key,value,priority] of [['font-size',s.font,s.priority],['--pipetools-native-font-size',s.variable,s.variablePriority]]){
+ for(const [key,value,priority] of [['font-size',s.font,s.priority],['--pipetools-native-font-size',s.variable,s.variablePriority],['font-family',s.family,s.familyPriority],['font-weight',s.weight,s.weightPriority]]){
   if(value)n.style.setProperty(key,value,priority);else n.style.removeProperty(key);
  }
 }
@@ -84,12 +91,12 @@ export function refreshNativeDimensionLayout(host){
  const saved=['transform','transition'].map(k=>[k,viewport.style.getPropertyValue(k),viewport.style.getPropertyPriority(k)]);
  viewport.style.setProperty('transition','none','important');
  viewport.style.setProperty('transform','none','important');
- const summary={mode:choice,total:labels.length,improved:0,limited:0,targetPx:null,beforeMin:null,afterMin:null};
+ const summary={mode:choice,total:labels.length,improved:0,limited:0,normalized:0,targetPx:null,beforeMin:null,afterMin:null,afterMax:null};
  try{
   const bounds=rect(svg); // The SVG viewport, not the larger host, is the actual clipping boundary.
   if(!(bounds.width>1&&bounds.height>1))return null;
   const uiFont=parseFloat(getComputedStyle(panel?.querySelector('[data-native-dimension-size]')||host).fontSize);
-  const target=choice==='original'?null:choice==='auto'?uiFont:Number(choice);
+  const target=choice==='original'?null:['auto','uniform'].includes(choice)?uiFont:Number(choice);
   summary.targetPx=Number.isFinite(target)&&target>0?target:null;
   const original=labels.map(n=>({n,r:rect(n),font:parseFloat(getComputedStyle(n).fontSize)}));
   const heights=original.map(x=>x.r.height).filter(x=>x>0);
@@ -97,7 +104,23 @@ export function refreshNativeDimensionLayout(host){
   // The smallest current text receives first access to spare space.
   const statics=[...svg.querySelectorAll(staticSelector)].filter(n=>!labels.includes(n)&&getComputedStyle(n).display!=='none').map(rect);
   const current=new Map(original.map(x=>[x.n,x.r]));
+  if(choice==='uniform'&&summary.targetPx){
+   // Size in actual rendered CSS pixels, not source DXF coordinate units.
+   // Preserve original CAD anchors and any label that cannot be safely adjusted.
+   for(const {n,r,font} of original.sort((a,b)=>b.r.height-a.r.height)){
+    if(!(r.height>0&&font>0))continue;
+    const others=[...current].filter(([key])=>key!==n).map(([,value])=>value).concat(statics);
+    n.style.setProperty('font-family','Arial, Helvetica, sans-serif','important');
+    n.style.setProperty('font-weight','600','important');
+    const measured=rect(n);
+    if(measured.height>0)size(n,font*summary.targetPx/measured.height);
+    const fitted=rect(n);
+    if(safeTypographyChange(r,fitted,others,bounds)){current.set(n,fitted);summary.normalized++;if(fitted.height>r.height+.25)summary.improved++;}
+    else restore(n);
+   }
+  }
   for(const {n,r,font} of original.sort((a,b)=>a.r.height-b.r.height)){
+   if(choice==='uniform')continue;
    if(!summary.targetPx||!(r.height>0&&font>0)||r.height>=target)continue;
    const others=[...current].filter(([key])=>key!==n).map(([,value])=>value).concat(statics);
    const fitted=measuredFontGrowth(font,r,target,others,bounds,value=>{size(n,value);return rect(n);});
@@ -106,7 +129,8 @@ export function refreshNativeDimensionLayout(host){
   }
   const final=labels.map(n=>rect(n).height).filter(x=>x>0);
   summary.afterMin=final.length?Math.min(...final):null;
-  summary.limited=summary.targetPx?final.filter(h=>h+0.5<target).length:0;
+  summary.afterMax=final.length?Math.max(...final):null;
+  summary.limited=summary.targetPx?final.filter(h=>choice==='uniform'?Math.abs(h-target)>1:h+0.5<target).length:0;
   svg.dataset.nativeTextLayout=JSON.stringify(summary);
   status(host,summary);
   return summary;

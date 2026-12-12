@@ -464,3 +464,17 @@
     overflow-x: auto;
   }
 }
+
+/* Phone-only Pipe and Fitting data controls. Preserve other engineering modules. */
+@media (max-width:768px){
+ .app-shell[data-active-module="PipeSpec DB"] .mobile-filters-toggle,
+ .app-shell[data-active-module="PipeSpec DB"] .mobile-pane-btn,
+ .app-shell[data-active-module="PipeSpec DB"] .source-svg-tools .detail-icon-btn,
+ .app-shell[data-active-module="PipeSpec DB"] .native-text-control select{min-height:44px}
+ .app-shell[data-active-module="PipeSpec DB"] .mobile-pane-btn,
+ .app-shell[data-active-module="PipeSpec DB"] .mobile-filters-toggle{font-size:13px}
+ .app-shell[data-active-module="PipeSpec DB"] #pipespec-workspace .table-frame td[data-field-label]{font-size:14px;line-height:1.35}
+ .app-shell[data-active-module="PipeSpec DB"] #pipespec-workspace .table-frame td[data-field-label]::before{font-size:11px;letter-spacing:.02em}
+ .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel .native-text-control select{font-size:16px;max-width:none}
+ .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel .native-text-control{font-size:14px}
+}

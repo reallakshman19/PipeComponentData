@@ -1,3 +1,4 @@
+import { refreshNativeDimensionLayout } from './svg/nativeDimensionLayout.js';
 import { loadMobileFiltersOpen, loadMobilePane, saveMobileFiltersOpen, saveMobilePane } from './storage/hudStateStore.js';
 
 export function isMobileViewport() {
@@ -45,6 +46,9 @@ export function applyMobilePane(pane, root = document, persist = true) {
     btn.classList.toggle('active', on);
     btn.setAttribute('aria-selected', String(on));
   });
+  if(active==='drawing'&&isMobileViewport()&&typeof requestAnimationFrame==='function'){
+    requestAnimationFrame(()=>{if(shell?.dataset.mobilePane==='drawing')refreshNativeDimensionLayout(root.querySelector?.('[data-pipespec-source-svg-host]'));});
+  }
   return active;
 }
 
