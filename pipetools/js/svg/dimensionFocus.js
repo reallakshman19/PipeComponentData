@@ -29,7 +29,7 @@ export function focusMountedDimension({svg,canvas,viewport,view,target,maxScale,
  const chosen=Number.isInteger(labelIndex)?sourceLabels[labelIndex]:null;
  const next=chosen?{label:chosen,index:labelIndex,count:sourceLabels.length}:nextReadableLabel(svg);
  if(!next||!canvas||!viewport)return null;
- const label=next.label,initial=label.getBoundingClientRect(),scale=focusScale(view.scale,glyphScreenHeight(label),target,maxScale);
+ const label=next.label,scale=focusScale(view.scale,glyphScreenHeight(label),target,maxScale);
  if(scale==null)return null;
  const previous=viewport.style.getPropertyValue('transition'),priority=viewport.style.getPropertyPriority('transition');
  viewport.style.setProperty('transition','none','important');

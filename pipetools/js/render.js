@@ -96,6 +96,7 @@ function renderPipeSpecWorkspace(state, actions) {
 }
 
 export function renderSelectionPanels(state, actions) {
+  syncMobileChromeState(state, document);
   highlightSelectedTableRow(state.selectedId);
   const inspectorBody = document.getElementById('inspector-body');
   if (inspectorBody) {

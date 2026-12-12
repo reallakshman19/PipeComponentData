@@ -328,6 +328,18 @@ try{
   await page.waitForTimeout(250);
   await drawingTab.click();
   const measurements=await mobileHost.locator('[data-dxf-symbol-svg]').evaluate(svg=>({layout:JSON.parse(svg.dataset.nativeTextLayout||'null'),width:svg.getBoundingClientRect().width}));
+  const expanded=page.locator('[data-mobile-expand-drawing]');
+  await expanded.click();
+  assert.equal(await expanded.getAttribute('aria-pressed'),'true');
+  const panelRect=await mobilePanel.boundingBox();assert.ok(panelRect.width>=width-3,'expanded drawing width');
+  const reader=mobilePanel.locator('[data-mobile-dimension-reader]');
+  if(await reader.isVisible()){
+   if(!(await reader.getAttribute('open'))&&await reader.getAttribute('open')===null)await reader.locator('summary').click();
+   const first=reader.locator('[data-dimension-reader-index]').first();
+   if(await first.isVisible()){await first.click();assert.match(await mobilePanel.locator('[data-detail-status]').textContent(),/Dimension [0-9]+\//);}
+  }
+  await page.screenshot({path:path.join(out,'mobile-expanded-'+width+'.png')});
+  await expanded.click();assert.equal(await expanded.getAttribute('aria-pressed'),'false');
   results.push({context:'mobile-uniform',width,...measurements});
   await page.screenshot({path:path.join(out,'mobile-uniform-'+width+'.png'),fullPage:true});
  }

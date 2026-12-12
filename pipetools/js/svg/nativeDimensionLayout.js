@@ -1,7 +1,6 @@
 // Adapt the existing source text only. Source coordinates, paths and CAD geometry are immutable.
 // Measurements are made with the view transform suspended, so manual pan/zoom remains independent.
 const sourceSelector='text[data-pipetools-source-backed="true"]';
-const staticSelector='text[data-pipetools-native-static-label="true"]';
 const originalStyles=new WeakMap();
 const panelBindings=new WeakSet();
 const storageKey='pipetools.nativeDimensionSize.v1';
@@ -108,7 +107,7 @@ export function refreshNativeDimensionLayout(host){
   const heights=original.map(x=>x.height).filter(x=>x>0);
   summary.beforeMin=heights.length?Math.min(...heights):null;
   // The smallest current text receives first access to spare space.
-  const statics=[...svg.querySelectorAll('text')].filter(n=>!labels.includes(n)&&getComputedStyle(n).display!=='none').map(rect);
+  const statics=[...svg.querySelectorAll(choice==='uniform'?'text':'text[data-pipetools-native-static-label="true"]')].filter(n=>!labels.includes(n)&&getComputedStyle(n).display!=='none').map(rect);
   const current=new Map(original.map(x=>[x.n,x.r]));
   if(choice==='uniform'&&summary.targetPx){
    // Size in actual rendered CSS pixels, not source DXF coordinate units.
@@ -120,12 +119,12 @@ export function refreshNativeDimensionLayout(host){
     n.style.setProperty('font-weight','600','important');
     const measured=labelHeight(n);
     if(measured>0)size(n,font*summary.targetPx/measured);
-    let fitted=rect(n);
+    const fitted=rect(n);
     if(!safeTypographyChange(r,fitted,others,bounds)&&height<summary.targetPx){
      restore(n);
      // Even when the target cannot fit, retain the largest safe improvement.
      const best=measuredFontGrowth(font,r,summary.targetPx,others,bounds,value=>{size(n,value);return rect(n);});
-     if(best>font){size(n,best);fitted=rect(n);}else restore(n);
+     if(best>font){size(n,best);}else restore(n);
     }
     if(safeTypographyChange(r,rect(n),others,bounds)){current.set(n,rect(n));summary.normalized++;if(labelHeight(n)>height+.25)summary.improved++;}
     else restore(n);

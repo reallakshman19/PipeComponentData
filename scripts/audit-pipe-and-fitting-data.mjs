@@ -1,4 +1,6 @@
 // Advisory source/table/route audit. Uses real committed rows only; does not claim browser proof.
+import {createHash} from 'node:crypto';
+import {completeTableFields} from '../pipetools/js/pipeSpecExactColumns.js';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {dirname,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -36,7 +38,8 @@ function pick(rows){
  return [...new Map([sorted[0],sorted[Math.floor(sorted.length/2)],sorted.at(-1)].filter(Boolean).map(r=>[r.id,r])).values()];
 }
 function inspect(family,row){
- const fields=tableFields(family,row.subtype);
+ const curated=tableFields(family,row.subtype);
+ const fields=completeTableFields([row],curated,tablePropertyFact);
  const table=fields.flatMap(field=>{const fact=tablePropertyFact(row,field);return fact?.available?[{field,path:fact.path,value:fact.rawValue,unit:fact.unit}]:[];});
  const facts=componentPropertyFacts(row).filter(f=>f.available);
  const symbol=selectDxfSymbol(manifest,row);
@@ -45,7 +48,8 @@ function inspect(family,row){
   table,storedNotInTable:facts.filter(f=>!table.some(t=>t.path===f.path)).map(f=>({path:f.path,value:f.rawValue,unit:f.unit,applicability:f.applicability})),
   sourceWitnesses:facts.map(f=>{const cells=sourceLine(f);
    const match=cells&&f.sourceCell!=null?cells.some(c=>c.trim()===String(f.sourceCell).trim()):null;
-   return {path:f.path,source:f.source,sourceRow:f.sourceRowNumber,sourceColumn:f.sourceColumn,sourceCell:f.sourceCell,rowContainsCell:match};
+   const column=Number(f.sourceColumnNumber),exact=cells&&column>0&&f.sourceCell!=null?cells[column-1]?.trim()===String(f.sourceCell).trim():null;
+   return {path:f.path,source:f.source,sourceRow:f.sourceRowNumber,sourceColumn:f.sourceColumn,sourceColumnNumber:f.sourceColumnNumber,sourceCell:f.sourceCell,rowContainsCell:match,exactColumnMatch:exact};
   })
  };
 }
@@ -61,11 +65,23 @@ for(const family of index.families){
 }
 const layouts=Array.from({length:5},(_,i)=>json('data/audit/db-b2-layout-'+(i+1)+'.json').entries).flat();
 const layoutByPath=new Map(layouts.map(e=>[e.path.toLowerCase(),e]));
+// Exact content equality (after BOM and line-ending normalization) is safe to
+// classify as a duplicate, unlike a similar file name or apparent column role.
+const hashes=new Map();
+function digest(p){return createHash('sha256').update(read(p).replace(/^\uFEFF/,'').replace(/\r\n/g,'\n').trimEnd()).digest('hex');}
+for(const e of inventory.entries.filter(e=>e.runtimeRows>0)){
+ const hash=digest(e.path);if(!hashes.has(hash))hashes.set(hash,[]);hashes.get(hash).push(e.path);
+}
 const candidates=inventory.entries.filter(e=>e.disposition==='UNREFERENCED_COMPONENT').map(e=>{
  const layout=layoutByPath.get(e.path.toLowerCase());
- return {path:e.path,family:e.sourceFamily,subfamily:e.sourceSubfamily,priorClassification:layout?.status??null,reason:layout?.reason??null};
+ const duplicateOf=hashes.get(digest(e.path))??[];
+ const lines=read(e.path).replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>x.trim());
+ const headers=lines.slice(0,2).map(splitCsvLine);
+ return {path:e.path,family:e.sourceFamily,subfamily:e.sourceSubfamily,
+  classification:duplicateOf.length?'EXACT_CONTENT_DUPLICATE':layout?.status??'SOURCE_IDENTITY_REVIEW',
+  duplicateOf,priorClassification:layout?.status??null,reason:layout?.reason??null,headers,nonBlankLines:lines.length};
 });
-const summary={indexedRows:index.families.reduce((n,f)=>n+f.rowCount,0),groups:groups.length,samples:groups.reduce((n,g)=>n+g.actual,0),unfilled:groups.reduce((n,g)=>n+3-g.actual,0),missingRoutes:groups.flatMap(g=>g.samples).filter(s=>!s.drawing).length,sourceCandidates:candidates.length};
+const summary={indexedRows:index.families.reduce((n,f)=>n+f.rowCount,0),groups:groups.length,samples:groups.reduce((n,g)=>n+g.actual,0),unfilled:groups.reduce((n,g)=>n+3-g.actual,0),missingRoutes:groups.flatMap(g=>g.samples).filter(s=>!s.drawing).length,sourceCandidates:candidates.length,exactDuplicates:candidates.filter(c=>c.duplicateOf.length).length,candidateClassifications:candidates.reduce((o,c)=>(o[c.classification]=(o[c.classification]??0)+1,o),{}),unexposedFacts:groups.flatMap(g=>g.samples).reduce((n,s)=>n+s.storedNotInTable.length,0),exactColumnWitnesses:groups.flatMap(g=>g.samples).flatMap(s=>s.sourceWitnesses).filter(w=>w.exactColumnMatch!==null).length,exactColumnMismatches:groups.flatMap(g=>g.samples).flatMap(s=>s.sourceWitnesses).filter(w=>w.exactColumnMatch===false).length};
 const report={summary,limitations:['Stored property paths and resolver choices are not visual proof.','CSV cell occurrence is a witness only, not column or matrix ownership proof.','Prior classifications are carried forward, not newly verified.'],groups,candidates};
 const output=resolve(process.argv[2]??'pipe-and-fitting-data-audit.json');mkdirSync(dirname(output),{recursive:true});writeFileSync(output,JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify(summary));
