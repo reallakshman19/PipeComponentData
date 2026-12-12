@@ -46,15 +46,8 @@ export async function runOwnerUiReview(browser,origin,out){
      if(width<=768){assert.equal(await page.locator('#source-svg-panel').isVisible(),false);assert.equal(await page.locator('#source-svg-body [data-selected-drawing-identity]').count(),0);}
      await row.click();
      await page.waitForFunction(id=>document.querySelector('#source-svg-body [data-selected-drawing-identity]')?.dataset.rowId===id,selected);
-     const diagnostics=page.locator('[data-drawing-diagnostics]');
-     assert.equal(await diagnostics.evaluate(n=>n.open),false,'diagnostics collapsed on selection');
-     assert.equal(await diagnostics.locator('[data-source-svg-footer]').isVisible(),false);
-     if(family==='FLANGE'){
-      await diagnostics.locator(':scope > summary').click();
-      assert.ok(await diagnostics.locator('[data-source-svg-footer]').isVisible());
-      await diagnostics.locator(':scope > summary').click();
-     }
-     if(width>768){
+     assert.equal(await page.locator('[data-mobile-dimension-reader],[data-drawing-diagnostics],[data-source-svg-coordinates],[data-dimension-reader-mode]').count(),0,'retired panels and control absent');
+      if(width>768){
       const h=await page.locator('.source-svg-head').evaluate(n=>{const a=n.querySelector('.drawing-heading').getBoundingClientRect(),b=n.querySelector('.source-svg-tools').getBoundingClientRect();return {sideBySide:a.right<=b.left+1,aligned:Math.abs((a.top+a.bottom-b.top-b.bottom)/2)<2};});
       assert.ok(h.sideBySide&&h.aligned,'single-row desktop drawing header');
      }
@@ -85,18 +78,13 @@ export async function runOwnerUiReview(browser,origin,out){
      assert.ok(!drawingBounds.identityLines.includes('source dimensions · NTS'));
      if(width<=768){assert.ok(drawingBounds.controls.length>=6);assert.ok(drawingBounds.controls.every(c=>c.height>=43));await page.locator('[data-mobile-pane-btn="drawing"]').click();}else await page.locator('[data-inspector-close]').click();
      await page.locator('[data-drawing-more] summary').click();
-     for(const sel of ['[data-native-dimension-size]','[data-native-dimension-family]','[data-native-dimension-weight]','[data-native-dimension-boost]','[data-dimension-reader-mode]','[data-detail-action="svg-pan-home"]','[data-detail-action="svg-fix-offset"]','[data-detail-action="open-svg-preview"]'])assert.ok(await page.locator(sel).isVisible(),sel);
-     const readerMode=page.locator('[data-dimension-reader-mode]');
-     await readerMode.scrollIntoViewIfNeeded();
-     assert.ok(await readerMode.evaluate(n=>{const r=n.getBoundingClientRect();const at=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return at===n||n.contains(at);}), 'drawing menu receives pointer above HUD');
-     if(family==='FLANGE')await page.screenshot({path:path.join(out,'PR41-menu-'+width+'.png'),fullPage:false});
-     await readerMode.selectOption('closed');
-     assert.equal(await page.locator('[data-mobile-dimension-reader]').evaluate(n=>n.open),false);
-     await readerMode.selectOption('open');assert.equal(await page.locator('[data-mobile-dimension-reader]').evaluate(n=>n.open),true);
-     assert.equal(await page.evaluate(()=>localStorage.getItem('pipetools.dimensionReader.v1')),'open');
-     await readerMode.selectOption('auto');assert.equal(await page.evaluate(()=>localStorage.getItem('pipetools.dimensionReader.v1')),'auto');
-     await readerMode.press('Escape');assert.equal(await page.locator('[data-drawing-more]').evaluate(n=>n.open),false);
-     if(family==='FLANGE'||family==='OLET'){
+     for(const sel of ['[data-native-dimension-size]','[data-native-dimension-family]','[data-native-dimension-weight]','[data-native-dimension-boost]','[data-detail-action="svg-pan-home"]','[data-detail-action="svg-fix-offset"]','[data-detail-action="open-svg-preview"]'])assert.ok(await page.locator(sel).isVisible(),sel);
+     const fontControl=page.locator('[data-native-dimension-size]');
+      await fontControl.scrollIntoViewIfNeeded();
+      assert.ok(await fontControl.evaluate(n=>{const b=n.getBoundingClientRect(),at=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return at===n||n.contains(at);}), 'drawing tools remain interactive');
+      if(family==='FLANGE')await page.screenshot({path:path.join(out,'clean-drawing-menu-'+width+'.png'),fullPage:false});
+      await fontControl.press('Escape');assert.equal(await page.locator('[data-drawing-more]').evaluate(n=>n.open),false);
+      if(family==='FLANGE'||family==='OLET'){
       const refs=page.locator('#catalog-source-reference-bottom [data-catalog-source-references][data-reference-family="'+family+'"]');assert.ok(await refs.count());
       assert.ok(await refs.evaluate(n=>!!(document.querySelector('#pipespec-workspace').compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING)));
       await refs.locator(':scope > summary').click();const select=refs.locator('[data-reference-table]');await select.waitFor();

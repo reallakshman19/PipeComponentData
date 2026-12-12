@@ -145,14 +145,16 @@ function sourceViewport(target) {
 }
 
 function mountMetaAndViewport(container, viewport, meta) {
-  const footer = container.closest?.('#source-svg-panel')?.querySelector?.('[data-source-svg-footer]');
-  if (footer) {
-    container.replaceChildren(viewport);
-    footer.querySelector('.source-svg-meta')?.remove();
-    footer.prepend(meta);
-    return;
+  container.replaceChildren(viewport);
+  container.dataset.sourceDrawingDescription=meta.textContent;
+  const panel=container.closest?.('#source-svg-panel');
+  const link=panel?.querySelector('[data-original-drawing-link]');
+  const source=meta.querySelector('a');
+  if(link){
+    link.hidden=!source;
+    if(source){link.href=source.href;link.title=meta.textContent;}
+    else{link.removeAttribute('href');link.removeAttribute('title');}
   }
-  container.replaceChildren(viewport, meta);
 }
 
 function metaNode(result, mode = 'inline') {
@@ -191,11 +193,7 @@ function applyPanelOffset(container, offset, sourceCode) {
   panel.style.setProperty('--source-svg-pan-y', String(offset.panY));
   container.querySelectorAll('[data-dxf-symbol-svg], img.dxf-symbol-img, .dimension-callout-layer').forEach((t) => t.style.removeProperty('transform'));
   panel.querySelector('[data-detail-status]')?.replaceChildren(document.createTextNode(offsetStatusText(sourceCode, offset)));
-  const readout = panel.querySelector('[data-source-svg-coordinates]');
-  const canvasRect = panel.querySelector('.source-svg-canvas')?.getBoundingClientRect?.();
-  if (readout && canvasRect) {
-    readout.textContent = `zoom ${Math.round(Number(offset.scale || 1) * 100)}% · pan ${parseInt(offset.panX, 10) || 0},${parseInt(offset.panY, 10) || 0} · canvas ${Math.round(canvasRect.width)}×${Math.round(canvasRect.height)}`;
-  }
+
 }
 
 let drawingResizeObserver;
