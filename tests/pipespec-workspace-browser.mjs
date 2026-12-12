@@ -150,10 +150,15 @@ try{
  const ballList=page.locator('#callout-panel');await ballList.waitFor();
  assert.ok((await ballList.textContent()).includes('991 mm'));assert.ok((await ballList.textContent()).includes('784 kg'));
  const weightText=page.locator('[data-selected-drawing-weight]');await weightText.first().waitFor();
- assert.match((await weightText.allTextContents()).join(' '),/Weight: 784 kg/);
+ assert.match((await weightText.allTextContents()).join(' ').replace(/\s+/g,' '),/Weight: 784 kg/);
  assert.equal(await weightText.first().getAttribute('data-weight-raw-value'),'784');
  const type=await page.locator('[data-selected-drawing-identity]').evaluate(g=>JSON.parse(g.dataset.identityTypography));
  assert.ok(type.actualPx>0&&type.family&&type.weight,'measured shared identity typography');
+ const identityStyle=await page.locator('[data-selected-drawing-identity] text').first().evaluate(n=>({family:getComputedStyle(n).fontFamily,weight:getComputedStyle(n).fontWeight}));
+ const dimensionStyle=await page.locator('#source-svg-body [data-pipetools-fact-path="dimensions.faceToFaceRfMm"]').first().evaluate(n=>({family:getComputedStyle(n).fontFamily,weight:getComputedStyle(n).fontWeight}));
+ assert.deepEqual(identityStyle,dimensionStyle,'auto identity uses actual native dimension face and weight');
+ const titleBounds=await page.locator('[data-selected-drawing-identity]').evaluate(g=>{const b=g.getBBox(),v=g.ownerSVGElement.viewBox.baseVal,original=g.ownerSVGElement.dataset.selectedDrawingOriginalViewBox.split(' ').map(Number);return {within:b.x>=v.x-.01&&b.x+b.width<=v.x+v.width+.01&&b.y>=v.y-.01&&b.y+b.height<=original[1]+.01};});
+ assert.ok(titleBounds.within,'identity and weight stay within dedicated sheet margin');
  assert.equal(await ballList.locator('input,select,[data-spec-browser-tools]').count(),0);
  assert.equal(await page.locator('#inspector-panel').isVisible(),false);
  assert.ok(Math.abs((await ballList.boundingBox()).width-375)<2,'1.5x old Inspector width');

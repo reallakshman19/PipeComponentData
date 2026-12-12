@@ -7,6 +7,7 @@ export function wrapIdentityText(text,width,measure){
   const next=line?line+' '+word:word;
   if(measure(next)<=width){line=next;continue;}
   if(line){lines.push(line);line='';}
+  if(measure(word)<=width){line=word;continue;}
   for(const char of Array.from(word)){
    if(line&&measure(line+char)>width){lines.push(line);line='';}
    line+=char;
@@ -23,7 +24,7 @@ export function reflowDrawingIdentity(svg,{choice='auto',targetPx=null,fontFamil
  const reference=labels.find(n=>n.getAttribute('data-pipetools-fact-path')===g.dataset.primaryDimensionPath)??labels[0]??svg.querySelector('text[data-pipetools-source-backed="true"]');
  const panel=svg.closest('#source-svg-panel'),control=panel?.querySelector('[data-native-dimension-size]');
  const style=reference&&getComputedStyle(reference),ui=control&&getComputedStyle(control);
- const family=choice==='uniform'&&fontFamily&&fontFamily!=='source'?(fontFamily==='ui'?ui?.fontFamily:fontFamily):style?.fontFamily??ui?.fontFamily??'system-ui, sans-serif';
+ const family=(choice==='uniform'&&fontFamily&&fontFamily!=='source'?(fontFamily==='ui'?ui?.fontFamily:fontFamily):style?.fontFamily)??ui?.fontFamily??'system-ui, sans-serif';
  const weight=choice==='uniform'&&fontWeight&&fontWeight!=='source'?fontWeight:style?.fontWeight??ui?.fontWeight??'400';
  const width=svg.getBoundingClientRect().width,height=svg.getBoundingClientRect().height;
  const baseScale=Math.min(width/w,height/h);
@@ -35,7 +36,7 @@ export function reflowDrawingIdentity(svg,{choice='auto',targetPx=null,fontFamil
  probe.setAttribute('visibility','hidden');probe.setAttribute('stroke','none');
  g.replaceChildren(probe);g.setAttribute('font-family',family);g.setAttribute('font-weight',weight);
  probe.setAttribute('font-size','100');probe.textContent='Ag 0123';
- let ratio=probe.getBBox().height/100;if(!number(ratio))ratio=1;
+ let ratio=1;try{const measured=probe.getBBox().height/100;if(number(measured))ratio=measured;}catch{}
  // Hidden panes receive sheet-relative sizing; visible refresh replaces it with measured sizing.
  const scale=number(baseScale)?baseScale:0;
  let font=number(desired)&&scale?desired/(ratio*scale):Math.min(w/48,h/28);
@@ -43,7 +44,7 @@ export function reflowDrawingIdentity(svg,{choice='auto',targetPx=null,fontFamil
  const layout=()=>{
   probe.setAttribute('font-size',String(font));
   const pad=font*.7,available=Math.max(font,w-2*pad);
-  rows=records.flatMap(record=>wrapIdentityText(record.text,available,text=>{probe.textContent=text;return probe.getComputedTextLength()||text.length*font*.65;}).map(text=>({...record,text})));
+  rows=records.flatMap(record=>wrapIdentityText(record.text,available,text=>{probe.textContent=text;try{return probe.getComputedTextLength()||text.length*font*.65;}catch{return text.length*font*.65;}}).map(text=>({...record,text})));
   extra=2*pad+rows.length*font*1.35;
  };
  // Recalculate scale after reserving title space; keep a substantial drawing area even on narrow screens.
@@ -57,6 +58,7 @@ export function reflowDrawingIdentity(svg,{choice='auto',targetPx=null,fontFamil
  }
  layout();
  for(let i=0;i<8&&extra>h*.75;i++){font*=Math.min(.9,h*.75/extra);layout();}
+ g.removeAttribute('transform');
  const pad=font*.7,lineHeight=font*1.35;
  g.replaceChildren();g.setAttribute('font-size',String(font));
  // Explicit typography survives serialization and does not depend on app CSS.
@@ -64,18 +66,24 @@ export function reflowDrawingIdentity(svg,{choice='auto',targetPx=null,fontFamil
   const t=svg.ownerDocument.createElementNS(NS,'text');
   t.setAttribute('x',String(x+pad));t.setAttribute('y',String(y-extra+pad+font+i*lineHeight));
   t.setAttribute('font-family',family);t.setAttribute('font-weight',weight);t.setAttribute('font-size',String(font));t.setAttribute('stroke','none');
-  t.textContent=record.text;
-  if(record.weight){t.dataset.selectedDrawingWeight='true';if(record.path){t.dataset.weightFactPath=record.path;t.dataset.weightRawValue=String(record.rawValue);t.dataset.weightUnit=record.unit;const title=svg.ownerDocument.createElementNS(NS,'title');title.textContent=record.source;t.append(title);}}
+  t.textContent=record.text+' ';
+  if(record.weight){t.dataset.selectedDrawingWeight='true';if(record.path){t.dataset.weightFactPath=record.path;t.dataset.weightRawValue=String(record.rawValue);t.dataset.weightUnit=record.unit;t.dataset.weightSource=record.source;}}
   g.append(t);
  }
  svg.setAttribute('viewBox',[x,y-extra,w,h+extra].join(' '));
- // Recheck measured glyph bounds and move the generated group only; never move source CAD.
- const b=g.getBBox();
- const maxWidth=w-2*pad;
- if(b.width>maxWidth&&maxWidth>0){const factor=maxWidth/b.width;g.setAttribute('transform','translate('+ (x+pad)+' '+(y-extra+pad)+') scale('+factor+') translate('+(-(x+pad))+' '+(-(y-extra+pad))+')');}else g.removeAttribute('transform');
- const box=g.getBBox(),m=g.getCTM(),root=svg.getCTM();
- // Text ascent/descent can differ between font families; give extra top/bottom clearance if necessary.
- if(box.height>0&&m&&root){const top=box.y,bottom=box.y+box.height; if(!g.hasAttribute('transform')&&bottom>y)g.setAttribute('transform','translate(0 '+(y-bottom-pad*.2)+')');if(top<y-extra){const more=y-extra-top+pad;svg.setAttribute('viewBox',[x,y-extra-more,w,h+extra+more].join(' '));}}
+ // Measure the completed strip and adjust generated text positions, not source geometry.
+ try{
+  const box=g.getBBox(),nodes=[...g.querySelectorAll('text')];
+  if(box.width>0&&box.height>0){
+   const factor=Math.min(1,(w-2*pad)/box.width);
+   if(factor<1)for(const t of nodes)t.setAttribute('font-size',String(font*factor));
+   const fitted=g.getBBox(),dx=x+pad-fitted.x,dy=y-pad-(fitted.y+fitted.height);
+   for(const t of nodes){t.setAttribute('x',String(Number(t.getAttribute('x'))+dx));t.setAttribute('y',String(Number(t.getAttribute('y'))+dy));}
+   const top=fitted.y+dy-pad;
+   const extra=Math.max(0,y-top);
+   svg.setAttribute('viewBox',[x,y-extra,w,h+extra].join(' '));
+  }
+ }catch{} // A hidden sheet is measured again when it becomes visible.
  const measured=g.querySelector('text');let actual=null;
  try{const m=measured?.getScreenCTM(),b=measured?.getBBox();if(m&&b)actual=b.height*Math.hypot(m.c,m.d);}catch{}
  g.dataset.identityTypography=JSON.stringify({choice,family,weight,targetPx:number(desired)?desired:null,actualPx:actual,spaceLimited:number(desired)&&actual!=null&&actual+1<desired});
