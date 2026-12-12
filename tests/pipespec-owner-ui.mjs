@@ -32,7 +32,7 @@ export async function runOwnerUiReview(browser,origin,out){
    assert.equal(await page.locator('[data-module="Pipe Span"]').textContent(),'Pipe Support Span');
    await page.locator('#table-frame tr[data-row-id]').first().waitFor();
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('pipetools.ui.settings.v1')).showSourceEngineeringStatus),true);
-   for(const family of width<=768?families:['FLANGE']){
+   for(const family of width<=768?families:['VALVE','FLANGE']){
     try{
      if(width<=768){
       const toggle=page.locator('[data-mobile-filters-toggle]');
@@ -60,33 +60,30 @@ export async function runOwnerUiReview(browser,origin,out){
      }
      const screenshot='R05E-'+width+'-'+family;
      await page.screenshot({path:path.join(out,screenshot+'.png'),fullPage:false});
-     if(family==='FLANGE'){
-      const hud=page.locator('#source-svg-panel .source-data-overlay');
-      const drawing=page.locator('[data-pipespec-source-svg-host]');
-      if(!await hud.evaluate(el=>el.open))await hud.locator(':scope > summary').click();
-      const layout=await hud.evaluate(el=>{const a=el.getBoundingClientRect(),b=el.parentElement.querySelector('[data-pipespec-source-svg-host]').getBoundingClientRect();return {below:a.top>=b.bottom-1,scrolls:[el,...el.querySelectorAll('.dimension-diagnostics-body,.dimension-diagnostics-section')].some(n=>['auto','scroll'].includes(getComputedStyle(n).overflowY)),clipped:el.scrollHeight>el.clientHeight+2};});
-      assert.ok(layout.below,'specs below drawing');assert.equal(layout.scrolls,false,'no nested specs scroll');assert.equal(layout.clipped,false,'all specs visible');
-      assert.ok(await drawing.isVisible());
+     if(family==='FLANGE'||family==='VALVE'){
+      const hud=page.locator('#callout-panel'),drawing=page.locator('[data-pipespec-source-svg-host]');
+      assert.equal(await page.locator('#inspector-panel').isVisible(),false);
+      assert.ok(await hud.isVisible());assert.ok(await drawing.isVisible());
+      assert.equal(await hud.locator('input,select,[data-spec-browser-tools]').count(),0);
+      assert.ok(await hud.locator('[data-spec-entry]').count()>0);
+      const layout=await hud.evaluate(el=>{const a=el.getBoundingClientRect(),b=document.querySelector('[data-pipespec-source-svg-host]').getBoundingClientRect();return {below:a.top>=b.bottom-1,right:a.left>=b.right-1,width:a.width,rows:[...el.querySelectorAll('.callout-row')].filter(n=>n.scrollWidth>n.clientWidth+2).length};});
+      assert.ok(width<=768?layout.below:layout.right,'callout/drawing separation');assert.equal(layout.rows,0);
+      if(width>=1440)assert.ok(Math.abs(layout.width-375)<2);
       assert.equal(await hud.locator('[title]').evaluateAll(nodes=>nodes.some(n=>/pipedata/i.test(n.title))),false);
-      const query=hud.locator('[data-spec-query]'),filter=hud.locator('[data-spec-filter]');
-      const all=await hud.locator('[data-spec-entry]').count();assert.ok(all>0);
-      await query.fill('not-a-source-field-zzq');assert.equal(await hud.locator('[data-spec-entry]:visible').count(),0);
-      await query.fill('');await filter.selectOption('mapped');
-      assert.equal(await hud.locator('[data-spec-entry]:visible').count(),await hud.locator('[data-spec-entry][data-spec-kind="SVG"][data-spec-available="true"],[data-spec-entry][data-spec-kind="Callout"][data-spec-available="true"]').count());
-      await filter.selectOption('all');assert.equal(await hud.locator('[data-spec-entry]:visible').count(),all);
-      const dock=page.locator('[data-spec-dock]');if(!await dock.evaluate(n=>n.open))await dock.locator(':scope > summary').click();
-      assert.equal(await dock.locator('.spec-dock-grid').evaluate(n=>['auto','scroll'].includes(getComputedStyle(n).overflowY)),false);
-      await page.screenshot({path:path.join(out,'PR41-specs-'+width+'.png'),fullPage:true});
-      await hud.locator(':scope > summary').click();
+      assert.equal(await page.locator('[data-spec-dock] .compact-db-line').count(),2);
+      await page.screenshot({path:path.join(out,'PR42-'+family+'-callouts-'+width+'.png'),fullPage:width<=768});
      }
+     const drawingBounds=await measure(page);assert.ok(drawingBounds.titleFits,'title geometry');
+     if(width<=768)await page.locator('[data-mobile-pane-btn="details"]').click();else await page.locator('[data-inspector-toggle]').click();
+     assert.ok(await page.locator('#inspector-panel').isVisible());
      const bounds=await measure(page);
      await page.locator('#inspector-body .detail-provenance summary').click();
      const opened=await measure(page);
      await page.locator('#inspector-body .detail-provenance summary').click();
      evidence.push({width,family,selected,closed:bounds,opened});
-     for(const m of [bounds,opened]){assert.deepEqual(m.overlap,[],'row overlap');assert.deepEqual(m.overflow,[],'row overflow');assert.deepEqual(m.textOverflow,[],'actual text outside row');assert.ok(m.titleFits,'title geometry');}
-     assert.ok(!bounds.identityLines.includes('source dimensions · NTS'));
-     if(width<=768){assert.equal(bounds.controls.length,6);assert.ok(bounds.controls.every(c=>Math.abs(c.top-bounds.controls[0].top)<1&&c.height>=43));assert.ok(bounds.drawingTop>=bounds.tableBottom-1);}
+     for(const m of [bounds,opened]){assert.deepEqual(m.overlap,[],'row overlap');assert.deepEqual(m.overflow,[],'row overflow');assert.deepEqual(m.textOverflow,[],'actual text outside row');if(width>768)assert.ok(m.titleFits,'title geometry');}
+     assert.ok(!drawingBounds.identityLines.includes('source dimensions · NTS'));
+     if(width<=768){assert.ok(drawingBounds.controls.length>=6);assert.ok(drawingBounds.controls.every(c=>c.height>=43));await page.locator('[data-mobile-pane-btn="drawing"]').click();}else await page.locator('[data-inspector-close]').click();
      await page.locator('[data-drawing-more] summary').click();
      for(const sel of ['[data-native-dimension-size]','[data-native-dimension-family]','[data-native-dimension-weight]','[data-native-dimension-boost]','[data-dimension-reader-mode]','[data-detail-action="svg-pan-home"]','[data-detail-action="svg-fix-offset"]','[data-detail-action="open-svg-preview"]'])assert.ok(await page.locator(sel).isVisible(),sel);
      const readerMode=page.locator('[data-dimension-reader-mode]');
@@ -114,12 +111,13 @@ export async function runOwnerUiReview(browser,origin,out){
     }catch(e){failures.push({width,family,error:String(e)});await page.screenshot({path:path.join(out,'R05E-failure-'+width+'-'+family+'.png'),fullPage:false}).catch(()=>{});}
    }
    // Real retained comparison and export across the current catalog.
+   if(width<=768)await page.locator('[data-mobile-pane-btn="details"]').click();else await page.locator('[data-inspector-toggle]').click();
    const firstId=await page.locator('#table-frame tr.selected').getAttribute('data-row-id');
    assert.ok(firstId);
    await page.locator('[data-catalog-pin]').click();
    if(width<=768)await page.locator('[data-mobile-pane-btn="list"]').click();
    const second=page.locator('#table-frame tr[data-row-id]').nth(1);
-   if(await second.count()){await second.click();await page.locator('[data-catalog-pin]').click();}
+   if(await second.count()){await second.click();if(width<=768)await page.locator('[data-mobile-pane-btn="details"]').click();await page.locator('[data-catalog-pin]').click();}
    await page.locator('[data-catalog-open]').click();
    const compare=page.locator('[data-catalog-comparison]');
    assert.ok(await compare.isVisible());assert.ok(await compare.locator('tbody tr').count()>0);

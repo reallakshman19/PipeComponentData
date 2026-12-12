@@ -1,5 +1,6 @@
 // Selected-row source facts in an independent pane; native SVG and export unchanged.
 import {copyIconButtonHtml} from '../utils/copyHelper.js';
+import {displaySourceText} from '../engineeringProperty.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const owners=new WeakMap();
 export function specificationRows(model){
@@ -14,10 +15,10 @@ export function renderCalloutList(model,{pending=false}={}){
  const rows=specificationRows(model),mapped=rows.filter(f=>f.kind==='active'&&['SVG','Callout'].includes(f.tag)).length,db=rows.filter(f=>f.kind==='active'&&f.tag==='DB').length,missing=rows.filter(f=>f.kind==='missing').length;
  const stats=esc(model.sourceCode??'Source')+' · '+mapped+' mapped · '+db+' DB · '+missing+' unavailable';
  const groups=[['active','Selected / common'],['alternative','Alternative / source only'],['missing','Unavailable'],['notice','Drawing notes']];
- const markup=groups.map(([kind,title])=>{const list=rows.filter(f=>f.kind===kind);if(!list.length)return '';return '<section class="callout-group"><h3>'+title+'</h3>'+list.map(f=>{
+ const markup=groups.map(([kind,title])=>{const list=rows.filter(f=>f.kind===kind);if(!list.length)return '';const alt=kind==='alternative'&&model.alternateSourceReview;return '<section class="callout-group"><h3>'+title+'</h3>'+(alt?'<div class="callout-source-review" data-valve-alternate-review><b>Alternate source — not active dimensions</b><p>'+esc(alt.reason)+'</p><p>'+esc(displaySourceText(alt.alternateSource))+' · CSV row '+esc(alt.alternateRow)+'</p>'+list.filter(f=>f.tag==='Source only').map(f=>'<div>'+esc(f.label)+': '+esc(f.value)+' (raw source)</div>').join('')+'</div>':'')+list.filter(f=>f.tag!=='Source only').map(f=>{
  const focus=kind==='active'&&['SVG','Callout'].includes(f.tag);
  const copy=kind==='active'||(kind==='alternative'&&f.tag!=='Source only')?copyIconButtonHtml({value:String(f.value??''),rawValue:f.rawValue,label:f.label,compact:true}):'';
- return '<div class="callout-row" data-spec-entry data-spec-key="'+esc(f.key)+'" data-spec-label="'+esc(f.label)+'" data-spec-value="'+esc(f.value)+'" data-spec-kind="'+esc(f.tag)+'" title="'+esc(f.source)+'"><span class="callout-label">'+esc(f.label)+'<small>'+esc(f.tag)+'</small></span><strong>'+esc(f.value)+'</strong><span class="callout-actions">'+(focus?'<button type="button" class="detail-icon-btn" data-focus-fact="'+esc(f.key)+'" aria-label="Locate '+esc(f.label)+' on drawing" title="Locate on drawing">↗</button>':'')+copy+'</span></div>';
+ return '<div class="callout-row" data-spec-entry data-spec-key="'+esc(f.key)+'" data-fact-path="'+esc(f.key)+'" data-spec-available="'+String(kind==='active'||kind==='alternative')+'" data-spec-alternative="'+String(kind==='alternative')+'" data-spec-label="'+esc(f.label)+'" data-spec-value="'+esc(f.value)+'" data-spec-kind="'+esc(f.tag)+'" title="'+esc(displaySourceText(f.source))+'"><span class="callout-label">'+esc(f.label)+'<small>'+esc(f.tag)+'</small></span><strong>'+esc(f.value)+'</strong><span class="callout-actions">'+(focus?'<button type="button" class="detail-icon-btn" data-focus-fact="'+esc(f.key)+'" aria-label="Locate '+esc(f.label)+' on drawing" title="Locate on drawing">↗</button>':'')+copy+'</span></div>';
  }).join('')+'</section>';}).join('');
  return '<p class="callout-stats">'+stats+(pending?' · loading drawing':'')+'</p>'+(markup||'<p class="callout-empty">No stored source specifications.</p>');
 }

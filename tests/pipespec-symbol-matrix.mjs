@@ -59,7 +59,7 @@ export async function runSymbolMatrix(browser,origin,out){
      panel.style.removeProperty('--source-svg-scale');panel.style.removeProperty('--source-svg-pan-x');panel.style.removeProperty('--source-svg-pan-y');
      delete panel.dataset.svgViewMode;
      const result=await mountDxfSymbolSvg(row,host);
-     const hud=panel.querySelector('.source-data-overlay');if(hud)hud.open=true;
+     const hud=document.querySelector('#callout-panel');
      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
      await new Promise(r=>setTimeout(r,140));
      const before=refreshNativeDimensionLayout(host);
@@ -71,7 +71,7 @@ export async function runSymbolMatrix(browser,origin,out){
      const unchangedGeometry=geometryBefore===JSON.stringify(signature());
      const svg=host.querySelector('[data-dxf-symbol-svg]');
      const smallOdHud=hud?.querySelector('[data-fact-path="dimensions.smallEndOdMm"]');
-     const smallOdEvidence=smallOdHud?{text:smallOdHud.textContent,title:smallOdHud.title,tag:smallOdHud.querySelector('em')?.textContent}:null;
+     const smallOdEvidence=smallOdHud?{text:smallOdHud.textContent,title:smallOdHud.title,tag:smallOdHud.dataset.specKind}:null;
      const reducerGeometry=['Ftbw9','Ftbw10'].includes(code)?{
       groups:[...svg.querySelectorAll('[data-source-dimension-geometry]')].map(n=>({key:n.getAttribute('data-source-dimension-geometry'),witnesses:[...n.querySelectorAll('[data-source-witness]')].map(l=>['x1','y1','x2','y2'].map(k=>Number(l.getAttribute(k))))})),
       replaced:svg.querySelectorAll('[data-replaced-source-offset="true"][display="none"]').length,

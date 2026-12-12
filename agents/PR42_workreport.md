@@ -20,3 +20,5 @@ PR: https://github.com/reallakshman19/PipeComponentData/pull/42 — OPEN DRAFT, 
 
 ## Stage 4 — Owner desktop correction (12 Dec 2026)
 ISS-003 Inspector consumed desktop space; ISS-004 released main omitted PR42 (unmerged); DEC-002 independent 375px source-backed listing, original SVG viewBox retained. Yesterday's 5a17faba original Specs & Callouts tags reused. Optional Inspector desktop toggle/close; mobile Details retained. Shared no-search listing and two-line DB summary. Pending drawing uses selected row facts, stale selection cleared. Source warnings and unavailable fields retained. Candidate implemented; actual browser and legacy suite reconciliation pending. No solver/database change or merge.
+
+Stage 4: exact e80befc direct checks 9/9 (five critical, two general, two structural); not live browser. Revised previous browser assertions for independent Callouts, Inspector access, no-search listing and native fact paths. Restored alternate CSV conflict and raw provenance. Actual packaged app CI/browser replay pending; local GitHub DNS unavailable. No merge.
