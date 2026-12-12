@@ -168,7 +168,8 @@ export function refreshNativeDimensionLayout(host){
   const current=new Map(original.map(x=>[x.n,x.r]));
   const lines=visibleDrawingLines(svg);
   const initialLineInk=original.reduce((sum,{r})=>sum+lines.reduce((n,l)=>n+lineInsideRect(l,r),0),0);
-  const guard=(before,after)=>lineClearance(before,after,lines);
+  // The shared budget prevents tiny per-segment allowances accumulating across a sheet.
+  const guard=(before,after)=>lineClearance(before,after,lines,.5/Math.max(1,original.length+staticLabels.length));
   if(choice==='uniform'&&summary.targetPx){
    // Size in actual rendered CSS pixels, not source DXF coordinate units.
    // Preserve original CAD anchors and any label that cannot be safely adjusted.
@@ -241,7 +242,8 @@ function publishDimensionReader(host,labels,summary,heightOf){
  const reader=host.closest('#source-svg-panel')?.querySelector('[data-mobile-dimension-reader]');
  if(!reader)return;
  const target=summary.targetPx;
- const signature=JSON.stringify(labels.map(n=>[n.textContent,n.getAttribute('data-pipetools-slot'),n.getAttribute('data-section-fact'),n.parentElement?.getAttribute('data-source-sheet-fact'),n.parentElement?.getAttribute('data-reference-fact-path'),Boolean(target&&heightOf(n)<target-1)]));
+ const preference=dimensionReaderPreference(host.closest('#source-svg-panel'),reader);
+ const signature=JSON.stringify(labels.map(n=>[n.textContent,n.getAttribute('data-pipetools-slot'),n.getAttribute('data-section-fact'),n.parentElement?.getAttribute('data-source-sheet-fact'),n.parentElement?.getAttribute('data-reference-fact-path'),Boolean(target&&heightOf(n)<target-1),Math.round(heightOf(n)*10)/10]));
  if(reader.dataset.readerSignature===signature)return;
  reader.dataset.readerSignature=signature;
  reader.replaceChildren();
@@ -262,5 +264,15 @@ function publishDimensionReader(host,labels,summary,heightOf){
   reader.append(button);
  }
  reader.hidden=!labels.length;
- if(summary.under12&&typeof window!=='undefined'&&window.matchMedia('(max-width:768px)').matches&&!reader.dataset.initialReadabilityOpen){reader.open=true;reader.dataset.initialReadabilityOpen='true';}
+ if(!reader.dataset.initialReadabilityOpen){reader.open=readerShouldOpen(preference,summary.under12,typeof window!=='undefined'&&window.matchMedia('(max-width:768px)').matches);reader.dataset.initialReadabilityOpen='true';}
+}
+
+export function readerShouldOpen(preference,under12,mobile){return preference==='open'||(preference==='auto'&&mobile&&under12>0);}
+const readerKey='pipetools.dimensionReader.v1';
+const readerBindings=new WeakSet();
+function dimensionReaderPreference(panel,reader){
+ const c=panel?.querySelector('[data-dimension-reader-mode]');if(!c)return 'auto';
+ if(!readerBindings.has(c)){readerBindings.add(c);try{const v=localStorage.getItem(readerKey);if(['auto','open','closed'].includes(v))c.value=v;}catch{}
+ c.addEventListener('change',()=>{try{localStorage.setItem(readerKey,c.value);}catch{}const host=panel.querySelector('[data-pipespec-source-svg-host]');const active=panel.querySelector('[data-mobile-dimension-reader]');if(active){delete active.dataset.initialReadabilityOpen;delete active.dataset.readerSignature;}refreshNativeDimensionLayout(host);});}
+ return c.value;
 }

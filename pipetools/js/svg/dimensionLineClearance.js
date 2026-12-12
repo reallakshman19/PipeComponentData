@@ -21,7 +21,7 @@ export function visibleDrawingLines(svg){
   return [[a.x,a.y,b.x,b.y]];
  });
 }
-export function lineClearance(before,after,lines){
- // A label may originally touch a dimension line. Do not increase that intersection.
- return lines.every(l=>lineInsideRect(l,after)<=lineInsideRect(l,before)+.5);
+export function lineClearance(before,after,lines,budget=.5){
+ // Charge only newly introduced ink; decreases on another line cannot conceal a new crossing.
+ let growth=0;for(const line of lines){growth+=Math.max(0,lineInsideRect(line,after)-lineInsideRect(line,before));if(growth>budget+1e-9)return false;}return true;
 }

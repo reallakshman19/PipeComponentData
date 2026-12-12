@@ -77,7 +77,7 @@ function digest(p){return createHash('sha256').update(read(p).replace(/^\uFEFF/,
 for(const e of inventory.entries.filter(e=>e.runtimeRows>0)){
  const hash=digest(e.path);if(!hashes.has(hash))hashes.set(hash,[]);hashes.get(hash).push(e.path);
 }
-const sourceReferences=[...json('pipetools/data/source-reference-flom.json').tables,...json('pipetools/data/source-reference-branch.json').tables];
+const sourceReferences=[...json('pipetools/data/source-reference-flom.json').tables,...json('pipetools/data/source-reference-branch.json').tables,...json('pipetools/data/source-reference-api6b.json').tables];
 const refsByPath=new Map(sourceReferences.map(t=>[t.source.toLowerCase(),t]));
 const candidateHashes=new Map();
 for(const e of inventory.entries.filter(e=>e.disposition==='UNREFERENCED_COMPONENT')){const key=digest(e.path);if(!candidateHashes.has(key))candidateHashes.set(key,[]);candidateHashes.get(key).push(e.path);}

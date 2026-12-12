@@ -1,4 +1,4 @@
-# Pipe and Fitting data — PR39 R05-C workreport
+# Pipe and Fitting data — PR39 R05-D workreport
 ## 0. PR Mission Control
 | Field | Value |
 |---|---|
@@ -7,11 +7,11 @@
 | PR | #39 draft OPEN, not merged |
 | Branch | fix/pipe-and-fitting-data-r01 |
 | Base | d396b5d5cc124c5913fd5639fd8584ea7d5da853 |
-| Current code checkpoint | R05-C consolidated commit; predecessor c6483e00 |
+| Current code checkpoint | R05-D consolidated commit; predecessor 225af8ed |
 | Current stage | 2 — production implementation and validation |
 | Last completed stage | 1 — baseline mission definition |
-| Engineering status | IN_PROGRESS; R05-B 170/170 source, 1080/1080 matrix, 999/999 integration, 4/4 touch; owner UI incomplete; R05-C fixes committed, run pending |
-| Exact next action | Inspect exact R05-C source and browser outcomes; verify all 34 owner UI cases; compare fixed readability; continue source role mapping and ARC baseline. |
+| Engineering status | IN_PROGRESS; R05-C source/build pass, browser still executing at review; R05-D implementation pending exact CI |
+| Exact next action | Review R05-C/D exact runtime, inspect 34 owner UI cases and fixed glyph metrics, reconcile IR returns and source geometry gaps. |
 ### Handover in 60 seconds
 R05-B exact run 48942500111: 170 source tests, 1080 matrix, 999 integrated, 4 pinch pass; 124/720 mobile under10px, 207/720 under12px, 315 preferred-target limited, minimum 4px. Owner UI only two measured desktop cases; mobile premature dock copy icons counted as SVG (dock itself was prematurely mounted), desktop bottom reference intercepted by source metadata. Workspace stale identity assertion expects removed visible source mode. R05-C reserves reference row, suppresses dock until drawing host, corrects explicit provenance assertions, mounts source fact sheet before measuring title, prioritizes constrained dimensions in existing readable HTML reader, aligns matrix controls to real settings, preserves source schedule/construction labels. New verification pending; no physical geometry invented.
 
@@ -81,3 +81,6 @@ R05 exact run 48941358726: 163/163 source, 1080/1080 SVG with zero reported coll
 
 ## 11. R05-C continuation
 R05-B Windows source/build succeeded; actual browser owner scenarios incomplete, 40 aggregate straight-line ink increases reported (not strict zero). Corrected actual pre-selection dock and bottom source reference obstruction, source-mode assertions now verify metadata; source sheet identity attached after mount for measurable bounds. Existing read/focus actions retained; smallest glyphs listed first in readable reader, preserving source indices, mobile reader opens when below 12px. Matrix uses complete typography settings rather than first select only; compare new results carefully against fixed thresholds. Source Wbol/Wbpi header evidence carries exact schedule and construction tokens without unit invention. Reviewed three API6B source headers (2000/3000/5000 psi), mixed inch-based bolt values and unspecified units; not promoted. 138 candidates, 172 ambiguous unit columns, 40 physical gaps and 8 reference symbols still open. Seven additional checks. No merge.
+
+## 12. R05-D continuation and independent reviewer preparation
+R05-C source and production build passed; Chromium run 48945959932 was still executing when reviewed. R05-D: allocate aggregate straight-line ink budget across labels, configurable dimension reader with persisted Auto/Open/Closed and refreshed actual glyph ordering, actual filter drawer navigation in owner UI test, three API6B source tables (30 data rows, 43 columns, pressure headers 2000/3000/5000 psi; exact raw headers and cells, no conversion or inferred geometry), source audit integration. Reference count becomes 66 (66 files, 1026 rows, 135 remaining candidates if all original classifications unchanged). 40 geometry gaps and 8 reference entries remain unresolved. Added seven falsifiers, new CI pending. IR prompts prepared separately using Common/onboard-ir controlled disclosure. Stage 1 only original intent/base and sources; Stage 2 candidate, prior results and limits, not sent to a reviewer yet. Do not merge.

@@ -27,7 +27,9 @@ export async function runOwnerUiReview(browser,origin,out){
    for(const family of width<=768?families:['FLANGE']){
     try{
      if(width<=768)await page.locator('[data-mobile-pane-btn="list"]').click();
+     if(width<=768){const toggle=page.locator('[data-mobile-filters-toggle]');if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();}
      const card=page.locator('#dashboard-zone .card-btn[data-card="'+family+'"]');await card.click();
+     if(width<=768){const toggle=page.locator('[data-mobile-filters-toggle]');if(await toggle.getAttribute('aria-expanded')==='true')await toggle.click();}
      await page.waitForFunction(f=>document.querySelector('#dashboard-zone .card-btn[data-card="'+f+'"]')?.classList.contains('active')&&document.querySelector('#table-frame tr[data-row-id]')?.dataset.rowId.startsWith(f+'|'),family);
      const row=page.locator('#table-frame tr[data-row-id]').first();const selected=await row.getAttribute('data-row-id');
      if(width<=768){assert.equal(await page.locator('#source-svg-panel').isVisible(),false);assert.equal(await page.locator('#source-svg-body [data-selected-drawing-identity]').count(),0);}
@@ -44,13 +46,16 @@ export async function runOwnerUiReview(browser,origin,out){
      assert.ok(!bounds.identityLines.includes('source dimensions · NTS'));
      if(width<=768){assert.equal(bounds.controls.length,6);assert.ok(bounds.controls.every(c=>Math.abs(c.top-bounds.controls[0].top)<1&&c.height>=43));assert.ok(bounds.drawingTop>=bounds.tableBottom-1);}
      await page.locator('[data-drawing-more] summary').click();
-     for(const sel of ['[data-native-dimension-size]','[data-native-dimension-family]','[data-native-dimension-weight]','[data-native-dimension-boost]','[data-detail-action="svg-pan-home"]','[data-detail-action="svg-fix-offset"]','[data-detail-action="open-svg-preview"]'])assert.ok(await page.locator(sel).isVisible(),sel);
+     for(const sel of ['[data-native-dimension-size]','[data-native-dimension-family]','[data-native-dimension-weight]','[data-native-dimension-boost]','[data-dimension-reader-mode]','[data-detail-action="svg-pan-home"]','[data-detail-action="svg-fix-offset"]','[data-detail-action="open-svg-preview"]'])assert.ok(await page.locator(sel).isVisible(),sel);
+     const readerMode=page.locator('[data-dimension-reader-mode]');await readerMode.selectOption('closed');
+     assert.equal(await page.locator('[data-mobile-dimension-reader]').evaluate(n=>n.open),false);
+     await readerMode.selectOption('auto');
      await page.locator('[data-drawing-more] summary').click();
      if(family==='FLANGE'||family==='OLET'){
       const refs=page.locator('#catalog-source-reference-bottom [data-catalog-source-references][data-reference-family="'+family+'"]');assert.ok(await refs.count());
       assert.ok(await refs.evaluate(n=>!!(document.querySelector('#pipespec-workspace').compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING)));
       await refs.locator('summary').click();const select=refs.locator('[data-reference-table]');await select.waitFor();
-      const ids=await select.locator('option').evaluateAll(ns=>ns.map(n=>n.value));assert.equal(ids.length,family==='FLANGE'?7:56);
+      const ids=await select.locator('option').evaluateAll(ns=>ns.map(n=>n.value));assert.equal(ids.length,family==='FLANGE'?10:56);
       for(const id of ids){await select.selectOption(id);assert.ok(await refs.locator('tbody tr').count()>0);}
       await refs.locator('summary').click();
      }
