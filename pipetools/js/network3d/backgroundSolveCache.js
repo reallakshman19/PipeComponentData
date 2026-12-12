@@ -7,12 +7,13 @@ export function createBackgroundSolveCache(syncSolve){
  function dispose(owner){const s=work.get(owner);if(s)stop(s);work.delete(owner);}
  function cancelPending(owner){const s=work.get(owner);if(s?.job){s.job=null;s.cancellations++;stop(s);}}
  function releaseCompleted(owner){const s=work.get(owner);if(s)s.completed=null;}
+ function retryFailed(owner){const s=work.get(owner);if(!s?.completed?.error||s.job)return false;s.completed=null;return true;}
  function diagnostics(owner){const s=work.get(owner);return s?{workerStarts:s.starts,catalogTransfers:s.transfers,cancellations:s.cancellations,pending:!!s.job,workerAlive:!!s.worker}:null;}
  function run(owner,method,payload,rows=[],notify,options={}){
   const key=options.key??solverInputKey(method,payload,rows),s=state(owner);
   if(s.job?.key===key){s.job.notify=notify;return {result:null,reused:true,pending:true,progress:s.job.progress??null,elapsedMs:0,execution:'worker'};}
   if(s.job)cancelPending(owner);
-  const fallback=error=>options.allowFallback===false?{result:null,pending:false,reused:false,elapsedMs:0,execution:'unavailable',warning:'Worker calculation unavailable: '+error+'; select Foreground to retry.'}:{...syncSolve(owner,method,payload,rows,key),execution:'fallback',warning:'Background calculation failed: '+error+'; same method executed on the main thread.'};
+  const fallback=error=>options.allowFallback===false?{result:null,pending:false,reused:false,elapsedMs:0,execution:'unavailable',retryable:true,warning:'Worker calculation unavailable: '+error}:{...syncSolve(owner,method,payload,rows,key),execution:'fallback',retryable:true,warning:'Background calculation failed: '+error+'; same method executed on the main thread.'};
   if(s.completed?.key===key){const c=s.completed;if(c.error)return fallback(c.error);return {result:c.result,reused:true,pending:false,elapsedMs:c.elapsedMs,wallMs:c.wallMs,execution:'worker'};}
   s.completed=null; // a superseded full result must not coexist in this cache with the next solve
   const job={id:++sequence,key,notify,start:performance.now()};s.job=job;
@@ -29,5 +30,5 @@ export function createBackgroundSolveCache(syncSolve){
    return {result:null,reused:false,pending:true,elapsedMs:0,execution:'worker'};
   }catch(e){s.job=null;stop(s);s.completed={key,error:e.message};return fallback(e.message);}
  }
- return {run,dispose,cancelPending,releaseCompleted,diagnostics};
+ return {run,dispose,cancelPending,releaseCompleted,retryFailed,diagnostics};
 }

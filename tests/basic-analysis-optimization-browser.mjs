@@ -17,8 +17,11 @@ test('Chromium: basic navigation, advanced re-enable and hidden restored project
   // Exercise the actual basic workspace controls. Invalid optional case input
   // must not replace the nominal result; navigation preserves authored text.
   await until(selector('[data-simp-code-spec]'),'simplified code editor');
-  await until(selector('[data-simp-seg-field="bodyCogFraction"]'),'rigid COG input');
   assert.equal(await evaluate('Array.from(document.querySelector(\'[data-simp-seg-field="componentType"]\').options).some(o=>o.value==="RIGID")'),true);
+  await change('[data-simp-seg-field="componentType"]','RIGID');
+  await until(selector('[data-simp-seg-field="bodyCogFraction"]'),'rigid COG input');
+  await change('[data-simp-seg-field="componentType"]','PIPE');
+  await until('!document.querySelector(\'[data-simp-seg-field="bodyCogFraction"]\')','pipe has no rigid-body inputs');
   await change('[data-simp-code-spec]','{');await until('document.body.innerText.includes("NOT_ASSESSED")','simplified malformed case warning');
   await click('[data-bundle-nav="loop"]');await until(selector('[data-loop-code-spec]'),'loop code editor');
   await change('[data-loop-code-spec]','{');await until('document.body.innerText.includes("NOT_ASSESSED")','loop malformed case warning');
@@ -27,7 +30,8 @@ test('Chromium: basic navigation, advanced re-enable and hidden restored project
   const lineSelector='[data-rack-code-spec="'+lineSpec+'"]';
   await change(lineSelector,'{');await until('document.body.innerText.includes("NOT_ASSESSED")','bundle malformed case warning');
   await click('[data-bundle-nav="simp"]');await until('document.querySelector("[data-simp-code-spec]")?.value==="{"','simplified authored text retained');
-  const author=async(rawSel,runSel,id)=>{
+  const redrawFromInput=async(sel)=>change(sel,await evaluate('document.querySelector('+JSON.stringify(sel)+')?.value'));
+  const author=async(rawSel,redraw,id)=>{
    const root='details:has(>textarea'+rawSel+') [data-code-structured]';
    const caseRoot=root+' [data-code-group="case"]';
    await change(rawSel,'');
@@ -37,9 +41,9 @@ test('Chromium: basic navigation, advanced re-enable and hidden restored project
    await change(caseRoot+' [data-code-field="category"]','SUSTAINED');
    await change(caseRoot+' [data-code-field="pressureMPa"]','0');
    await change(caseRoot+' [data-code-field="thermalEnabled"]','false');
-   // Mark the current editor and force a genuine production recalculation/redraw.
+   // Mark the current editor and redraw through the normal input or Calculate handler.
    await evaluate('document.querySelector('+JSON.stringify(root)+').dataset.testRenderToken="old"');
-   await click(runSel);
+   await redraw();
    await until('!document.querySelector('+JSON.stringify(root+'[data-test-render-token]')+') && '+selector(root),'structured editor redraw');
    assert.equal(await evaluate('document.querySelector('+JSON.stringify(caseRoot+' [data-code-field="id"]')+')?.value'),id,'unapplied case ID survives redraw');
    assert.equal(await evaluate('document.querySelector('+JSON.stringify(caseRoot+' [data-code-field="pressureMPa"]')+')?.value'),'0','explicit zero survives redraw');
@@ -49,14 +53,15 @@ test('Chromium: basic navigation, advanced re-enable and hidden restored project
    await until(expr,'structured case serialized');
    return expr;
   };
-  const simpleCase=await author('[data-simp-code-spec]','#simp_btn_run','SUS');
+  const simpleCase=await author('[data-simp-code-spec]',()=>redrawFromInput('[data-simp-seg-field="len"]'),'SUS');
   await click('[data-bundle-nav="loop"]');await until('document.querySelector("[data-loop-code-spec]")?.value==="{"','loop authored text retained');
-  const loopCase=await author('[data-loop-code-spec]','#loop_btn_run','LOOP-SUS');
+  const loopCase=await author('[data-loop-code-spec]',()=>redrawFromInput('[data-loop-field="h"]'),'LOOP-SUS');
   for(const shape of ['L','Z','U']){await change('[data-loop-field="shape"]',shape);await until('document.querySelector(\'[data-loop-field="shape"]\')?.value==='+JSON.stringify(shape),'loop shape');await until('document.body.innerText.includes('+JSON.stringify(shape+' · NOMINAL_')+')','physical '+shape+' result');}
-  await change('[data-loop-field="model"]','LEGACY_WORKBOOK');await change('[data-loop-field="h"]','0');await until('document.body.innerText.includes("Collapsed legacy loop is not applicable")','straight fallback');await until('document.body.innerText.includes("STRAIGHT · NOMINAL_")','straight physical output');await change('[data-loop-field="model"]','FRAME_GEOMETRY');console.log('EMP_R1_UI PASS L/Z/U and legacy straight fallback');
+  assert.equal(await evaluate(selector('[data-loop-field="model"]')),false,'new loop has no worksheet selector');
+  await change('[data-loop-field="h"]','0');await until('document.body.innerText.includes("STRAIGHT · NOMINAL_")','straight physical output');console.log('EMP_R1_UI PASS L/Z/U and straight physical output');
   await click('[data-bundle-nav="rack"]');await until('document.querySelector('+JSON.stringify(lineSelector)+')?.value==="{"','bundle authored text retained');
   const otherLines=await evaluate('Array.from(document.querySelectorAll("[data-rack-code-spec]")).filter(e=>e.getAttribute("data-rack-code-spec")!=='+JSON.stringify(lineSpec)+').map(e=>[e.getAttribute("data-rack-code-spec"),e.value])');
-  const rackCase=await author(lineSelector,'#rack_btn_run','RACK-SUS');
+  const rackCase=await author(lineSelector,()=>redrawFromInput('[data-rack-field="spacing"]'),'RACK-SUS');
   assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("[data-rack-code-spec]")).filter(e=>e.getAttribute("data-rack-code-spec")!=='+JSON.stringify(lineSpec)+').map(e=>[e.getAttribute("data-rack-code-spec"),e.value])'),otherLines,'rack line identity isolation');
   await click('[data-module="Section Designer"]');await until(selector('[data-sd-center-tab="section"]'),'section');assert.equal(await evaluate(selector('[data-sd-center-tab="structural3d"]')),false);assert.equal(await evaluate(selector('[data-sd-open-network]')),false);await click('[data-sd-center-tab="loopPlan"]');
   await click('[data-module="Settings"]');await until(selector('[data-setting-field="showAdvanced3d"]'),'settings');await change('[data-setting-field="showAdvanced3d"]','true');await until(selector('[data-module="3D Stress & Network"]'),'advanced visible');await click('[data-module="3D Stress & Network"]');await until(selector('#n3d-source'),'network');await change('#n3d-source','orthogonal3d');await until('document.querySelector("#n3d-source")?.value==="orthogonal3d"','sample selected');

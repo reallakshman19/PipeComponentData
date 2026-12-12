@@ -1,14 +1,18 @@
 // Persist inputs and advisory revision identity, not solver results.
 import {nozzleWitness} from './designDiagnosis.js';
 import {rackLinePatches} from '../bundle/rackLineAlternatives.js';
+import {designRevision,rackCatalogRevision} from '../../../src/engine/rack/rackRevision.js';
+export {designRevision,rackCatalogRevision};
 const stable=v=>Array.isArray(v)?v.map(stable):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().filter(k=>v[k]!==undefined).map(k=>[k,stable(v[k])])):v;
 const equal=(a,b)=>JSON.stringify(stable(a))===JSON.stringify(stable(b));
 const snap=(o,k)=>Object.hasOwn(o??{},k)&&o[k]!==undefined?{exists:true,value:structuredClone(o[k])}:{exists:false};
 const same=(a,b)=>a.exists===b.exists&&(!a.exists||equal(a.value,b.value));
 function set(o,k,s){if(s.exists)o[k]=structuredClone(s.value);else delete o[k];}
-export function designRevision(kind,s){
- const data=kind==='rack'?{lines:s?.lines,globalSettings:Object.fromEntries(Object.entries(s?.globalSettings??{}).filter(([k])=>!['executionMode','executionPolicy','unitSystem'].includes(k))),structuralSettings:s?.structuralSettings}:{units:s?.units,loop:s?.loop,globals:s?.globals};
- const str=JSON.stringify(stable(data));let a=2166136261,b=5381;for(let i=0;i<str.length;i++){a=Math.imul(a^str.charCodeAt(i),16777619);b=Math.imul(b,33)^str.charCodeAt(i);}return (a>>>0).toString(16)+'-'+(b>>>0).toString(16)+'-'+str.length;
+export function rackProposalIssue(proposal,source,assets){
+ if(!proposal||proposal.kind!=='rack'||proposal.state!=='DRAFT')return 'Select a current rack proposal to apply.';
+ if(proposal.sourceRevision!==designRevision('rack',source))return 'Section Designer inputs changed. Compare again before applying.';
+ if(proposal.catalogRevision!==rackCatalogRevision(assets))return 'The catalog revision changed or is unavailable. Compare again before applying.';
+ return null;
 }
 export function makeDesignProposal(kind,source,entry,origin){
  const witness=nozzleWitness(entry);

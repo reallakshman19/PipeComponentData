@@ -6,7 +6,7 @@ export function parseBayDimensions(project,text){
  const profiles=new Map(),seen=new Set();for(const [i,raw] of String(text??'').split(/\r?\n/).entries()){
   if(!raw.trim()||raw.trim().startsWith('#'))continue;
   const [name,bay,line,h,w,...extra]=raw.split(',').map(s=>s.trim());
-  if(!name||!bay||!line||extra.length||!h&&!w)throw Error('Bay dimensions row '+(i+1)+': profile,bay,line,depth ft,width ft; blank keeps.');
+  if(!name||!bay||!line||extra.length||!h&&!w)throw Error('Bay dimensions row '+(i+1)+': profile,bay,line,loop leg Y in ft,loop width X in ft. Blank inherits the source.');
   source(project,line,bay);const id=JSON.stringify([name,line,bay]);if(seen.has(id))throw Error('Duplicate bay dimension row '+line+'/'+bay);seen.add(id);
   const p=profiles.get(name)??{id:name,dimensions:{}};((p.dimensions[line]??={})[bay])={...(h?{H_ft:dimension(h,'H_ft')}:{}),...(w?{W_ft:dimension(w,'W_ft')}: {})};profiles.set(name,p);
  }return [...profiles.values()];

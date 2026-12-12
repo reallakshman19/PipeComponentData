@@ -1,4 +1,5 @@
-import { displayNumber, esc, getUnitLabel, numeric, toEngineUnit } from './units.js';
+import { displayNumber, esc, getUnitLabel, toEngineUnit } from './units.js';
+import { tierElevationMm } from '../../../src/engine/rack/tierElevation.js';
 
 export function createLoopPlanViewportState() {
   return { scale: 1, panX: 0, panY: 0, baseVb: null, focusDim: null };
@@ -12,13 +13,16 @@ export function renderLoopPlanBar(sd, loopResults, layoutResult) {
   const tierFilter = String(ui.loopPlanTierFilter || 'all');
   const numTiers = Math.max(1, parseInt(sd.structuralSettings?.numTiers || 3, 10));
   const lines = loopResults?.lines || [];
-  const tierOpts = [`<option value="all" ${tierFilter === 'all' ? 'selected' : ''}>All Tiers (${lines.length})</option>`];
+  const tierOpts = [`<option value="all" ${tierFilter === 'all' ? 'selected' : ''}>All tiers</option>`];
   for (let t = 1; t <= numTiers; t += 1) {
-    const elevM = (numeric(sd.structuralSettings?.tierElevations_mm?.[t], 4600 + (t - 1) * numeric(sd.structuralSettings?.tierDiff_mm, 3000)) / 1000).toFixed(1);
-    tierOpts.push(`<option value="${t}" ${tierFilter === String(t) ? 'selected' : ''}>Tier ${t} (+${elevM}m)</option>`);
+    const elevation = displayNumber(unit, 'length', tierElevationMm(sd.structuralSettings ?? {}, t) / 304.8, 1);
+    const future=layoutResult?.layout?.some(item=>item.tier===t&&item.emptyTierReservation);
+    tierOpts.push(`<option value="${t}" ${tierFilter === String(t) ? 'selected' : ''}>Tier ${t} (${elevation} ${esc(lenU)})${future?' · Future space':''}</option>`);
   }
 
-  const sel = lines.find((l) => l.id === sd.selectedLineId) || lines[0] || null;
+  const visible = lines.filter(l=>tierFilter==='all'||String(layoutResult?.layout?.find(item=>item.id===l.id)?.tier??l.tier??1)===tierFilter);
+  const sel = visible.find((l) => l.id === sd.selectedLineId) || visible[0] || null;
+  const imported = sd.lines.find(l=>l.id===sel?.id)?.physicalRoute;
   const layoutLine = sel ? (layoutResult?.layout || []).find((i) => i.id === sel.id && !i.isFutureSlot) : null;
   const dim = sel?.dimensions || {};
   const anyOverride = lines.some((l) => l.dimensions?.isOverridden);
@@ -26,19 +30,20 @@ export function renderLoopPlanBar(sd, loopResults, layoutResult) {
   const hVal = sel ? displayNumber(unit, 'length', dim.H_ft, 2) : '';
   const lReqStr = sel ? `${displayNumber(unit, 'length', dim.L_req_ft, 2)} ${lenU}` : '—';
   const guideStr = sel ? `G1=${displayNumber(unit, 'length', dim.G1_ft, 2)}${lenU} · G2=${displayNumber(unit, 'length', dim.G2_ft, 2)}${lenU}` : '';
-  const linkedCoord = layoutLine ? ` · X=${Math.round(layoutLine.x_mm)}mm` : '';
+  const linkedCoord = layoutLine ? ` · Y offset ${Math.round(layoutLine.x_mm)} mm` : '';
 
-  const selEditor = sel ? `<div class="sd-loop-editor">
+  const selEditor = imported?`<span class="muted">${esc(sel.id)} · Authored route</span>`:sel ? `<div class="sd-loop-editor">
     <span class="sd-loop-sel-tag" style="border-color:${esc(sel.color || '#38bdf8')}">${esc(sel.id)} (#${esc(sel.nestingPosition)}${esc(linkedCoord)})</span>
-    <label class="sd-inline-lbl">W (${esc(lenU)})<input id="sd-loop-input-W" type="number" step="0.1" min="0.05" class="sd-in-sm" data-loop-override-dim="W_ft" data-line-id="${esc(sel.id)}" value="${esc(wVal)}" /></label>
-    <label class="sd-inline-lbl">H (${esc(lenU)})<input id="sd-loop-input-H" type="number" step="0.1" min="0" class="sd-in-sm" data-loop-override-dim="H_ft" data-line-id="${esc(sel.id)}" value="${esc(hVal)}" /></label>
+    <label class="sd-inline-lbl">Loop width (X), ${esc(lenU)}<input id="sd-loop-input-W" type="number" step="0.1" min="0.05" class="sd-in-sm" data-loop-override-dim="W_ft" data-line-id="${esc(sel.id)}" value="${esc(wVal)}" /></label>
+    <label class="sd-inline-lbl">Loop leg (Y), ${esc(lenU)}<input id="sd-loop-input-H" type="number" step="0.1" min="0" class="sd-in-sm" data-loop-override-dim="H_ft" data-line-id="${esc(sel.id)}" value="${esc(hVal)}" /></label>
     <span class="sd-loop-meta">L<sub>req</sub>=${esc(lReqStr)} · ${esc(guideStr)}</span>
-    ${dim.H_ft==null?'<span class="sd-loop-warn">Height unavailable: enter 0 for straight or a positive depth.</span>':''}${dim.isUnderRequired ? '<span class="sd-loop-warn" role="status">2H+W &lt; L<sub>req</sub></span>' : ''}
+    ${dim.H_ft==null?'<span class="sd-loop-warn">Loop leg unavailable. Enter 0 for a straight run or a positive leg length.</span>':''}${dim.isUnderRequired ? '<span class="sd-loop-warn" role="status">2 × leg + width &lt; L<sub>req</sub></span>' : ''}
     ${dim.isOverridden ? `<button type="button" class="sd-mini-btn" data-loop-reset-override="${esc(sel.id)}">Reset ${esc(sel.id)}</button>` : ''}
   </div>` : '';
 
   return `<div class="sd-loop-bar">
-    <button type="button" class="detail-icon-btn ${linked ? 'primary-tool' : ''}" data-loop-ui-toggle="linkSectionToLoop" title="Link loop tracks to Y-Z Section X positions">${linked ? 'Linked: Section Y-Z' : 'Unlinked: Nest Stack'}</button>
+    <button type="button" class="detail-icon-btn ${linked ? 'primary-tool' : ''}" data-loop-ui-toggle="linkSectionToLoop" title="Switch between actual geometry and the nesting diagram">${linked ? 'Rack geometry' : 'Nesting diagram'}</button>
+    ${linked?`<label class="sd-inline-lbl">Projection <select class="seg-select" data-rack-plan-projection><option value="XY">Plan (XY)</option><option value="XZ" ${ui.rackPlanProjection==='XZ'?'selected':''}>Elevation (XZ)</option><option value="ISO" ${ui.rackPlanProjection==='ISO'?'selected':''}>Isometric</option></select></label>`:''}
     <label class="sd-inline-lbl">Tier
       <select class="seg-select" data-loop-tier-filter>${tierOpts.join('')}</select>
     </label>
@@ -51,13 +56,19 @@ export function bindLoopPlanInteractions(root, { state, viewport, onDispatch }) 
   const svg = root.querySelector('#sd-loop-plan-svg');
   const unit = state.globalSettings?.unitSystem || 'metric';
 
+  const refit=()=>Object.assign(viewport,{scale:1,panX:0,panY:0});
   root.querySelector('[data-loop-ui-toggle="linkSectionToLoop"]')?.addEventListener('click', () => {
+    refit();
     const nextLinked = !(state.ui?.linkSectionToLoop !== false);
     onDispatch({ type: 'UPDATE_UI', patch: { linkSectionToLoop: nextLinked } });
   });
 
   root.querySelector('[data-loop-tier-filter]')?.addEventListener('change', (e) => {
+    refit();
     onDispatch({ type: 'UPDATE_UI', patch: { loopPlanTierFilter: e.target.value || 'all' } });
+  });
+  root.querySelector('[data-rack-plan-projection]')?.addEventListener('change',e=>{
+    refit();onDispatch({type:'UPDATE_UI',patch:{rackPlanProjection:e.target.value}});
   });
 
   root.querySelectorAll('[data-loop-override-dim]').forEach((inp) => {
@@ -96,11 +107,13 @@ export function bindLoopPlanInteractions(root, { state, viewport, onDispatch }) 
     });
   });
 
-  root.querySelectorAll('[data-loop-line-id]').forEach((el) => {
-    el.addEventListener('click', (e) => {
+  svg?.querySelectorAll('[data-loop-line-id]').forEach((el) => {
+    const select=e=>{
       if (e.target.closest?.('[data-loop-edit-id]')) return;
       onDispatch({ type: 'SELECT_LINE', id: el.dataset.loopLineId });
-    });
+    };
+    el.addEventListener('click',select);
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(e);}});
   });
 
   if (viewport.focusDim) {

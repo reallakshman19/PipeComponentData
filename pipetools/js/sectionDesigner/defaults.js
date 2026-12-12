@@ -71,6 +71,21 @@ export function createDefaultLine(overrides = {}, index = 0) {
   };
 }
 
+function mixedRackPreset(revised) {
+  return {
+    label: revised ? '3-tier rack · supported loop bay' : '3-tier rack · original benchmark',
+    globalSettings: { ...DEFAULT_GLOBAL_SETTINGS, anchorDistanceFt: 100, startPreset: 'ANCHOR', endPreset: 'ANCHOR',
+      supportStationsFt: revised ? [10, 25, 40, 60, 75, 90] : [10, 90], ...(revised ? { supportPreset: 'VERTICAL' } : {}) },
+    structuralSettings: { ...structuredClone(DEFAULT_STRUCTURAL_SETTINGS), numTiers: 3, futureSpacePct: 0, emptyTierReserveMm: { 2: 2200 },
+      ...(revised ? { loopBay: { startFt: 40, endFt: 60, widthMm: 6600, topElevationMm: 12900 } } : {}) },
+    lines: [
+      createDefaultLine({ id: 'L1', sizeNps: 10, flangeOdMm: 406.4, tier: 1, spacing_override: -450, loopOverrides: { W_ft: 12, H_ft: 8 }, densityKgM3: 7850, fluidDensityKgM3: 0 }, 0),
+      createDefaultLine({ id: 'L2', sizeNps: 8, flangeOdMm: 342.9, tier: 1, spacing_override: 450, loopDir: 'South', loopOverrides: { W_ft: 8, H_ft: revised ? 7 : 6 }, densityKgM3: 7850, fluidDensityKgM3: 0 }, 1),
+      createDefaultLine({ id: 'L3', sizeNps: 6, flangeOdMm: 279.4, tier: 3, spacing_override: 0, is3DLoop: true, loopRiseFt: 6, loopOverrides: { W_ft: 10, H_ft: 7 }, densityKgM3: 7850, fluidDensityKgM3: 0 }, 2),
+    ],
+  };
+}
+
 export const RACK_PRESETS = Object.freeze({
   default: {
     label: 'Default (1 Line)',
@@ -97,6 +112,8 @@ export const RACK_PRESETS = Object.freeze({
       createDefaultLine({ id: 'L6', sizeNps: 2, schedule: '40', service: 'Flare', material: 'Carbon Steel', tOperate: 500, insulationThk: 0, flange: '150#', tier: 3, color: '#fbbf24' }, 5),
     ],
   },
+  mixed3TierSupported: mixedRackPreset(true),
+  mixed3Tier: mixedRackPreset(false),
   bm03: {
     label: 'BM-03 (3-Tier Ref)',
     globalSettings: { ...DEFAULT_GLOBAL_SETTINGS, anchorDistanceFt: 120, defaultSpacingFt: 2.5, allowableStressPsi: 20000 },

@@ -1,0 +1,6 @@
+{
+  "outsideReach": { "index": 1, "reachMm": 2700, "message": "outside the cantilever reach" },
+  "blankInsulation": { "insulationThk": null, "message": "Enter 0 mm for bare pipe" },
+  "duplicateId": { "id": "C2", "message": "must be unique" },
+  "unmappedNode": { "stationMm": 15240, "message": "No pipe support node" }
+}

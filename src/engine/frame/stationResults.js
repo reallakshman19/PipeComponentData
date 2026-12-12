@@ -13,8 +13,22 @@ export function stationMembers(frame){
 export function stationSeries(member,key){
  if(!stationQuantities.some(q=>q[0]===key))return [];
  const groups=new Map();
- for(const row of member?.sections??[]){if(!finite(row.positionMm)||!finite(row[key]))continue;const id=row.childId??member.id;if(!groups.has(id))groups.set(id,[]);groups.get(id).push({positionMm:row.positionMm,value:row[key],side:row.side,localAxes:row.localAxes??null});}
- return [...groups.entries()].map(([childId,points])=>({childId,points:points.sort((a,b)=>a.positionMm-b.positionMm)}));
+ for(const row of member?.sections??[]){
+  if(!finite(row.positionMm))continue;
+  const id=row.childId??member.id;
+  if(!groups.has(id))groups.set(id,[]);
+  groups.get(id).push(row);
+ }
+ const series=[];
+ for(const [childId,rows] of groups){
+  let interval=null;
+  for(const row of rows.sort((a,b)=>a.positionMm-b.positionMm)){
+   if(!finite(row[key])){interval=null;continue;}
+   if(!interval){interval={childId,points:[]};series.push(interval);}
+   interval.points.push({positionMm:row.positionMm,value:row[key],side:row.side,localAxes:row.localAxes??null});
+  }
+ }
+ return series;
 }
 export function nodalMotion(frame,geometry,exclude=[]){
  return (geometry?.nodes??[]).filter(n=>!exclude.includes(n.id)).flatMap(n=>{const nr=frame?.results?.nodeResults?.[n.id],d=nr?.displacement?.length===3&&nr.rotation?.length===3?[...nr.displacement,...nr.rotation]:nr?.displacement;return Array.isArray(d)&&d.length===6&&d.every(finite)?[{nodeId:n.id,pointMm:[n.x,n.y,n.z],translationMm:d.slice(0,3),rotationRad:d.slice(3)}]:[];});

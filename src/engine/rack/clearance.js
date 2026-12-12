@@ -3,6 +3,8 @@ import {circularCenterline} from '../frame/circularCenterline.js';
 import {indexedClearance} from './clearanceIndex.js';
 import {refineDisplacedInterval} from './displacedRefinement.js';
 import { axesTransform3d,cross,dot,mv,transpose } from '../frame/stiffness3d.js';
+import { rackInsulationMm } from './pipeBearing.js';
+import { readFinite } from '../../validation/preSolveChecks.js';
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,s)=>a.map(v=>v*s),clamp=t=>Math.max(0,Math.min(1,t)),xyz=n=>[n.x,n.y,n.z];
 const finite=Number.isFinite;
 export function closestSegments(a,b,c,d){
@@ -91,9 +93,17 @@ export function rackEnvelopeWidth(layout,settings={}){
  const tiers=new Map(),gusset=settings.gussetGap_mm??100;
  for(const line of layout??[]){
   if(!tiers.has(line.tier))tiers.set(line.tier,[]);
-  const pipeRadius=line.isFutureSlot?line.gapWidth_mm/2:(line.odMm??line.OD_in*25.4)/2+(line.insulationThk??0);
+  const pipeRadius=line.isFutureSlot?line.gapWidth_mm/2:(line.odMm??line.OD_in*25.4)/2+rackInsulationMm(line.insulationThk);
   const radius=line.isFutureSlot?pipeRadius:Math.max(pipeRadius,(line.flangeOdMmResolved??0)/2);
-  if(finite(radius)&&finite(line.x_mm))tiers.get(line.tier).push({id:line.id,left:line.x_mm-radius,right:line.x_mm+radius});
+  if(!finite(radius)||!finite(line.x_mm))continue;
+  let left=-radius,right=radius;
+  for(const part of Array.isArray(line.clearanceHardware?.items)?line.clearanceHardware.items:[]){
+   const width=readFinite(part?.kind==='guide'?part.widthMm:part?.kind==='flange'?(part.odMm??line.flangeOdMmResolved):null);
+   if(!(width>0))continue;
+   const offset=part.kind==='guide'?(readFinite(part.offsetYmm)??0):0, tol=Math.max(0,readFinite(part.toleranceMm)??0);
+   left=Math.min(left,offset-width/2-tol);right=Math.max(right,offset+width/2+tol);
+  }
+  tiers.get(line.tier).push({id:line.id,left:line.x_mm+left,right:line.x_mm+right});
  }
  const records=[...tiers].map(([tier,items])=>{const left=Math.min(...items.map(x=>x.left)),right=Math.max(...items.map(x=>x.right));return {tier,left,right,occupiedWidthMm:right-left,centeredWidthMm:2*Math.max(Math.abs(left),Math.abs(right))+2*gusset};}).filter(x=>finite(x.centeredWidthMm));
  return {requiredCenteredWidthMm:Math.max(1000+2*gusset,...records.map(t=>t.centeredWidthMm)),tiers:records,basis:'CONSERVATIVE_CROSS_SECTION_MAX_PIPE_INSULATION_FLANGE'};

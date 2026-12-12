@@ -32,5 +32,5 @@ export function createCalculationCoordinator(solve){
   if(!result.pending&&result.result&&result.elapsedMs>0&&(!result.reused||rates.get('sampled')!==key)){rates.set(method,result.elapsedMs/decision.work);rates.set('sampled',key);}
   return {...result,plan:decision,worker:background.diagnostics(owner)};
  }
- return {run,foreground:sync,cancelPending:background.cancelPending,dispose(owner){background.dispose(owner);sync.release(owner);history.delete(owner);},diagnostics:background.diagnostics};
+ return {run,foreground:sync,cancelPending:background.cancelPending,retryFailed:background.retryFailed,dispose(owner){background.dispose(owner);sync.release(owner);history.delete(owner);},diagnostics:background.diagnostics};
 }

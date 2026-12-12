@@ -410,19 +410,22 @@ test('headless browser visual QA across all 28 DXF fixture cards and live PipeTo
         for (let i = 0; i < 30; i++) {
           await new Promise((r) => setTimeout(r, 150));
           const svg = document.getElementById('sd-section-svg');
-          const chip = document.querySelector('.sd-top-strip .chip')?.textContent || '';
-          if (svg && /pipes/i.test(chip) && !chip.startsWith('0 pipes')) {
+          const pipeCount = Number(document.querySelector('.sd-workbench')?.dataset.sectionPipeCount);
+          if (svg && pipeCount > 0) {
             const presetSel = document.querySelector('[data-sd-preset]');
             if (presetSel && presetSel.value !== 'sixLine') {
               presetSel.value = 'sixLine';
               presetSel.dispatchEvent(new Event('change', { bubbles: true }));
               await new Promise((r) => setTimeout(r, 150));
             }
+            document.querySelector('[data-sd-toggle="smartWeights"][aria-expanded="false"]')?.click();
+            await new Promise((r) => setTimeout(r, 120));
             document.querySelector('[data-sd-action="smart-tier-fix"]')?.click();
             await new Promise((r) => setTimeout(r, 120));
+            document.querySelector('[data-sd-apply-tier-plan]:enabled')?.click();
             document.querySelector('[data-sd-action="run-loops"]')?.click();
             await new Promise((r) => setTimeout(r, 120));
-            document.querySelector('[data-sd-bottom-tab="loops"]')?.click();
+            document.querySelector('[data-sd-center-tab="section"]')?.click();
             await new Promise((r) => setTimeout(r, 120));
             const liveSvg = document.getElementById('sd-section-svg');
             sectionSvgHeight = Math.round(liveSvg?.getBoundingClientRect()?.height || 0);
@@ -488,7 +491,7 @@ test('headless browser visual QA across all 28 DXF fixture cards and live PipeTo
         }
         document.querySelector('[data-bundle-nav="screening2d"]')?.click();
         await new Promise((r) => setTimeout(r, 150));
-        const bundleScreeningReady = /Analytical 2D Screening|Max Bending Stress|Guided Cantilever/i.test(document.getElementById('module-stage')?.textContent || '');
+        const bundleScreeningReady = /Screening results|Linked static results/i.test(document.getElementById('solver-results')?.textContent || '');
 
         document.querySelector('[data-module="3D Stress & Network"]')?.click();
         await new Promise((r) => setTimeout(r, 180));

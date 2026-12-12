@@ -5,7 +5,7 @@ import {designTradeoffs,objectiveAxes} from '../common/designTradeoffs.js';
 import {solveLoop} from './bundleMath.js';
 const finite=Number.isFinite;
 export const designFields=['shape','h','w','leftRun','guideLeft','guideRight','model'];
-export const designObjectives={length:'Minimum developed length',stress:'Minimum screening stress',anchor:'Minimum peak anchor force',depth:'Minimum plan depth'};
+export const designObjectives={length:'Minimum developed length',stress:'Minimum screening stress',anchor:'Minimum peak anchor force',depth:'Minimum loop leg (Y)'};
 const unique=a=>[...new Set(a)];
 function alternatives(text,current,label,{optional=false,positive=false}={}){
  const raw=String(text??'').trim();
@@ -25,8 +25,8 @@ function optionalLimit(value,label){
 export function prepareLoopDesign(state,config={}){
  const l=state.loop??{},shapes=unique(String(config.shapes??l.shape??'U').toUpperCase().split(/[,;\s]+/).filter(Boolean));
  if(!shapes.length||shapes.some(s=>!['L','Z','U'].includes(s)))throw Error('Choose L, Z or U plan geometry.');
- const h=alternatives(config.depths,l.h,'Depth'),w=alternatives(config.widths,l.w,'U width',{positive:true}),left=alternatives(config.leftRuns,l.leftRun,'Left run',{optional:true,positive:true}),gl=alternatives(config.leftGuides,l.guideLeft,'Left guide',{optional:true,positive:true}),gr=alternatives(config.rightGuides,l.guideRight,'Right guide',{optional:true,positive:true});
- const constraints={maxDepth:optionalLimit(config.maxDepth,'Maximum depth'),maxWidth:optionalLimit(config.maxWidth,'Maximum U width'),maxLength:optionalLimit(config.maxLength,'Maximum developed length'),maxAnchor:optionalLimit(config.maxAnchor,'Maximum anchor resultant'),maxGuide:optionalLimit(config.maxGuide,'Maximum guide resultant'),maxMoment:optionalLimit(config.maxMoment,'Maximum anchor moment'),allowRelocation:config.allowRelocation===true};
+ const h=alternatives(config.depths,l.h,'Loop leg (Y)'),w=alternatives(config.widths,l.w,'U width',{positive:true}),left=alternatives(config.leftRuns,l.leftRun,'Left run',{optional:true,positive:true}),gl=alternatives(config.leftGuides,l.guideLeft,'Left guide',{optional:true,positive:true}),gr=alternatives(config.rightGuides,l.guideRight,'Right guide',{optional:true,positive:true});
+ const constraints={maxDepth:optionalLimit(config.maxDepth,'Maximum loop leg (Y)'),maxWidth:optionalLimit(config.maxWidth,'Maximum U width'),maxLength:optionalLimit(config.maxLength,'Maximum developed length'),maxAnchor:optionalLimit(config.maxAnchor,'Maximum anchor resultant'),maxGuide:optionalLimit(config.maxGuide,'Maximum guide resultant'),maxMoment:optionalLimit(config.maxMoment,'Maximum anchor moment'),allowRelocation:config.allowRelocation===true};
  const objective=config.objective??'length';if(!Object.hasOwn(designObjectives,objective))throw Error('Choose a design objective.');
  const count=shapes.reduce((n,s)=>n+h.length*(s==='U'?w.length:1)*(s==='L'?1:left.length)*gl.length*gr.length,0);
  if(!Number.isSafeInteger(count)||count<1)throw Error('No enumerable design alternatives.');

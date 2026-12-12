@@ -1,0 +1,16 @@
+{
+  "invalidRules": {
+    "version": 1,
+    "project": { "bracketMm": -40, "guideRule": "invented" },
+    "pairs": [
+      { "lineIds": ["L1", "L2"], "rules": { "clearanceMm": 450 } },
+      { "lineIds": ["L2", "L1"], "rules": { "clearanceMm": 10 } }
+    ]
+  },
+  "invalidHardware": {
+    "items": [
+      { "id": "F1", "kind": "flange", "stationMm": 17068.8, "lengthMm": 100 },
+      { "id": "G1", "kind": "guide", "stationMm": 7500, "lengthMm": 100, "widthMm": null, "heightMm": 150 }
+    ]
+  }
+}

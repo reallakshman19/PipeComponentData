@@ -1,0 +1,20 @@
+{
+  "archivedZ": { "model": "LEGACY_WORKBOOK", "shape": "Z" },
+  "zeroGuide": { "g": 0 },
+  "shortTangent": { "h": 0.5 },
+  "blankAllowable": { "stress": null },
+  "unmappedAlloy": { "mat": "Alloys N02200, N02201, N06625", "temp": 220, "installTemp": 70 },
+  "missingModulus": { "materialProps": { "E_psi": null, "referenceE_psi": 29200000, "expansionInPer100ft": 0 } },
+  "temperatureRange": { "temp": 5000 },
+  "missingStation": {
+    "id": "P1",
+    "lengthMm": 3000,
+    "sections": [
+      { "childId": "P1", "positionMm": 0, "axialN": -3497.8 },
+      { "childId": "P1", "positionMm": 500, "axialN": -3497.8 },
+      { "childId": "P1", "positionMm": 1500, "axialN": null },
+      { "childId": "P1", "positionMm": 2500, "axialN": -3497.8 },
+      { "childId": "P1", "positionMm": 3000, "axialN": -3497.8 }
+    ]
+  }
+}

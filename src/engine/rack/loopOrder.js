@@ -3,7 +3,7 @@ import { sizeLoopGeometry } from './loopGeometry.js';
 import { worstStatus } from '../../validation/qualificationRouter.js';
 import { readFinite } from '../../validation/preSolveChecks.js';
 import { resolveRackLineSection } from '../props/catalogBridge.js';
-import { resolveMaterialProperties } from '../props/materialProps.js';
+import { resolveRackLoopMaterial } from './loopMaterials.js';
 import { circularSection } from '../props/sectionProps.js';
 
 const num = (v, fb = 0) => (Number.isFinite(Number(v)) ? Number(v) : fb);
@@ -56,13 +56,7 @@ export function solveRackLoopOrderKernel(lines = [], globalSettings = {}, method
       corrosionMm: raw.corrosionMm ?? globalSettings.corrosionMm ?? 0,
       millTolerance: raw.millTolerance ?? globalSettings.millTolerance ?? 0,
     };
-    const mat = resolveMaterialProperties(line.material, line.tOperate, line.tInstall, {
-      allowFamilyScreening:line.allowFamilyScreening??globalSettings.allowFamilyScreening,
-      rangePolicy: line.materialRangePolicy ?? globalSettings.materialRangePolicy,
-      materialCurves: line.materialCurves ?? globalSettings.materialCurves?.[line.material],
-      modulusPsi: line.modulusPsi ?? line.materialProps?.modulusPsi,
-      expansionInPer100ft: line.expansionInPer100ft ?? line.materialProps?.expansionInPer100ft,
-    });
+    const {properties:mat}=resolveRackLoopMaterial(line,globalSettings);
     for (const message of mat?.warnings ?? []) diagnostics.push({ severity: 'WARNING', code: 'MATERIAL_PROPERTY_BASIS', lineId: line.id, message });
     const dbPipe=resolveRackLineSection(line,assets);
     const odIn=dbPipe.OD,tIn=dbPipe.wallIn;
@@ -84,7 +78,7 @@ export function solveRackLoopOrderKernel(lines = [], globalSettings = {}, method
     return {
       ...line, inputIndex, status, isQualified: valid,
       props: {
-        e: eFt, expansionInPer100ft: mat?.expansionInPer100ft ?? null, E: mat?.E_psi ?? null,
+        e: eFt, expansionInPer100ft: mat?.expansionInPer100ft ?? null, expansionLengthFt: lenFt, E: mat?.E_psi ?? null,
         OD: odIn ?? 0, I: I ?? 0, wallIn: tIn, effectiveWallIn: sec?.effectiveWall ?? null,
         odMm: odIn ? odIn * 25.4 : null, wallMm: tIn ? tIn * 25.4 : null,
         material: line.material, materialBasis: mat?.basis ?? null, referenceE: mat?.referenceE_psi ?? null, pipeSourceId: dbPipe.sourceId ?? null, pipeDataSource: dbPipe.missing?'missing':dbPipe.sectionBasis==='CATALOG_SECTION'?'pipedata-db':'explicit',

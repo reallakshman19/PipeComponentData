@@ -1,134 +1,156 @@
 import {currentRackStudy,renderRackStudy,bindRackStudy,releaseRackStudy} from './rackDesignView.js';
+import { COMPONENT_TABLE } from './componentRouteModel.js';
+import { renderComponentRouteTable } from './componentRouteTable.js';
+import { bindComponentRouteWorkflow,componentStudyResult,currentComponentStudy } from './componentRouteWorkflow.js';
+import { renderLinkedRackStatic } from './linkedRackStatic.js';
 import {renderDesignNavigation,bindDesignNavigation} from '../common/designNavigation.js';
 import {currentLoopStudy,renderLoopStudy,bindLoopStudy,releaseLoopStudy} from './loopDesignView.js';
 import {bindStructuredCodeInputs,captureStructuredCodeFocus} from './basicCodeEditor.js';
 import {basicBundleCalculation,basicSectionLoops} from '../common/basicCalculationCache.js';
 import {advancedVisible,visibleBundleTab} from '../settings/analysisVisibility.js';
-import {runWorkspace,rackJobInput,simplifiedJobInput,releaseWorkspace,executionControls,bindExecutionControls} from '../common/workspaceExecution.js';
+import {runWorkspace,rackJobInput,simplifiedJobInput,releaseWorkspace,retryWorkspace,executionControls,bindExecutionControls} from '../common/workspaceExecution.js';
 import {rackCatalogAssets} from '../project/rackCatalogAssets.js';
+import {renderSectionCatalogStatus,bindSectionCatalogRetry} from '../sectionDesigner/sectionCatalog.js';
 import {renderRackOwnerControls,bindRackOwnerInputs} from '../common/rackOwnerControls.js';
 import {renderRackResults,bindRackResults} from '../common/rackResultsView.js';
-import { BUNDLE_SUBTABS, SPL2_BUNDLE, bundleSummary } from './bundleConfig.js';
+import { BUNDLE_SUBTABS } from './bundleConfig.js';
+import { bindSolverLinks, renderSolverLinks, revealNewEditor } from '../common/solverNavigation.js';
 import {
   adjustRackPlanZoom, clearBundleCanvases, mountAndDrawBundleCanvases, resetBundleCanvas,
 } from './bundleCanvasBridge.js';
 import {
-  convertOut, scheduleListForNps, solveLoop, solveRack, solveSimplified,
+  solveLoop, solveRack, solveSimplified,
 } from './bundleMath.js';
 import { createRackRow, createSimpSegment, setBundleSubTab } from './bundleState.js';
 import {
   renderConfigSubView, renderDbSubView, renderDebugSubView, renderLoopSubView, renderRackSubView, renderSimpSubView,
 } from './bundleSubViews.js';
-import { buildLoopSyncFromSectionLine, buildRackSyncFromSectionLine, renderScreening2dSubView } from './bundleEngineBridge.js';
+import { buildLoopSyncFromSectionLine, buildRackSyncFromSectionLine, readScreening2dValue, renderScreening2dSubView } from './bundleEngineBridge.js';
 import {bundleSourceMode,selectBundleLinkedSource} from './bundleSourceSelection.js';
+import {bindLinkedRoute} from './linkedRouteView.js';
 import {sharedProjectReview,bindSharedProjectReview} from '../project/sharedProjectReview.js';
 import {standaloneEngineeringRecord,bundleLineEngineeringRecord} from './standaloneEngineeringRecord.js';
 import {bindEngineeringOutput,renderEngineeringOutput} from '../network3d/engineeringOutput.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const toolNames = { loop: 'Thermal Loop', rack: 'Pipe Rack', simp: 'Simplified 3D', screening2d: '2D Screening' };
+const toolHelp = {
+  loop: 'Model an L, Z or U expansion loop and check thermal stress and reactions.',
+  rack: 'Screen independent lines or solve the Section Designer project with shared supports.',
+  simp: 'Build a connected route from straight legs, fittings and restraints.',
+  screening2d: 'Check a loaded span, a planar expansion bend, or a linked rack line.',
+};
 
 export function renderBundleInfo(host, state = {}, actions = {}) {
   if (!host) return;
   const active = state.bundleState?.activeSubTab ?? 'loop';
-  const units = state.bundleState?.units ?? 'SI';
-  const pills = BUNDLE_SUBTABS.filter(t=>visibleBundleTab(t.id,state.settings)).map((tab) => `<button class="seg-btn ${tab.id === active ? 'active' : ''}" type="button" data-bundle-tab="${tab.id}">${esc(tab.short)}</button>`).join('');
-  host.innerHTML = `<section class="strip"><div class="strip-title">${esc(SPL2_BUNDLE.label)}</div>
-    <div class="segment-row">${pills}<span class="chip">${esc(bundleSummary())}</span>
-      <button class="seg-btn ${units === 'SI' ? 'active' : ''}" type="button" data-bundle-unit-btn="SI">SI Metric</button>
-      <button class="seg-btn ${units === 'Imperial' ? 'active' : ''}" type="button" data-bundle-unit-btn="Imperial">Imperial</button>
-    </div></section>`;
-  host.querySelectorAll('[data-bundle-tab]').forEach((btn) => btn.addEventListener('click', () => {
-    actions.updateBundleState?.((prev) => setBundleSubTab(prev, btn.dataset.bundleTab));
-  }));
-  host.querySelectorAll('[data-bundle-unit-btn]').forEach((btn) => btn.addEventListener('click', () => {
-    actions.setBundleUnits?.(btn.dataset.bundleUnitBtn);
+  const buttons = (primary) => BUNDLE_SUBTABS.filter(tab => Boolean(toolNames[tab.id]) === primary && visibleBundleTab(tab.id, state.settings)).map(tab =>
+    `<button class="bundle-nav-btn ${tab.id === active ? 'active' : ''}" type="button" data-bundle-nav="${tab.id}"${tab.id === active ? ' aria-current="page"' : ''}>${esc(tab.short)}</button>`).join('');
+  host.innerHTML = `<nav class="solver-tools" aria-label="Analysis tools"><div>${buttons(true)}</div><div>${buttons(false)}</div></nav>`;
+  host.querySelectorAll('[data-bundle-nav]').forEach(btn => btn.addEventListener('click', () => {
+    if (btn.dataset.bundleNav === active) return;
+    host.closest('.workspace')?.scrollTo({ top: 0 });
+    actions.updateBundleState?.(prev => setBundleSubTab(prev, btn.dataset.bundleNav));
   }));
 }
 
 export function renderBundleMain(state, actions = {}, host = document.getElementById('module-stage')) {
   if (!host || !state?.bundleState) return;
-  const bState = {...state.bundleState,pipeCatalogRows:state.pipeCatalogRows??[]};
+  const bState = {...state.bundleState,pipeCatalogRows:state.pipeCatalogRows??[],advancedMethods:advancedVisible(state.settings)};
   const tab = visibleBundleTab(bState.activeSubTab,state.settings)?bState.activeSubTab||'loop':'simp';
-   const showAdvanced=advancedVisible(state.settings);
-  if(tab!=='loop')releaseLoopStudy(state);
-  const loopStudy=tab==='loop'?currentLoopStudy(state,bState,actions):null;
+  const showAdvanced=bState.advancedMethods, physicalLoop=tab==='loop'&&bState.loop.model!=='LEGACY_WORKBOOK';
+  if(!physicalLoop)releaseLoopStudy(state);
+  const loopStudy=physicalLoop?currentLoopStudy(state,bState,actions):null;
   const tabMeta = BUNDLE_SUBTABS.find((t) => t.id === tab) ?? BUNDLE_SUBTABS[0];
   const reviewMode=showAdvanced&&(tab==='project'||(['simp','screening2d'].includes(tab)&&bState.sharedProjectViews?.[tab]===true));
   const wholeRack=tab==='rack'&&bState.wholeRackView===true;
   const assets=rackCatalogAssets(state,actions.rerender),simpleActive=!reviewMode&&tab==='simp',linkedActive=!reviewMode&&tab==='screening2d'&&bState.screening2d?.mode==='RACK_LINKED_STATIC';
-  if(!simpleActive)releaseWorkspace(state,'simplified');if(!linkedActive)releaseWorkspace(state,'linked');if(!wholeRack)releaseWorkspace(state,'rack');
   const rackOwner=state.sectionDesigner??{};
+  const tableStudy=!reviewMode&&tab==='screening2d'&&bState.screening2d?.mode===COMPONENT_TABLE?currentComponentStudy(bState,rackOwner,assets):null;
+  if(!simpleActive)releaseWorkspace(state,'simplified');if(!linkedActive&&!tableStudy?.job)releaseWorkspace(state,'linked');if(!wholeRack)releaseWorkspace(state,'rack');
   if(!wholeRack)releaseRackStudy(state);
-  const rackStudy=wholeRack?currentRackStudy(state,rackOwner,assets,actions):null;
   const sourceLine=tab==='loop'?bState.loop.linkedLineId:linkedActive?(bState.screening2d?.rackLineId||rackOwner.selectedLineId):wholeRack?rackOwner.selectedLineId:null;
-  const run=wholeRack?runWorkspace(state,'rack',rackJobInput(rackOwner,assets),rackOwner.globalSettings,actions.rerender):simpleActive?runWorkspace(state,'simplified',simplifiedJobInput(bState),bState,actions.rerender):linkedActive?runWorkspace(state,'linked',rackJobInput(state.sectionDesigner,assets,true,bState.screening2d?.rackCaseId??'BASE',bState.screening2d?.rackLineId,bState.screening2d?.rackResultBasis??'AUTO'),bState,actions.rerender):null;
+  const run=wholeRack?runWorkspace(state,'rack',rackJobInput(rackOwner,assets),rackOwner.globalSettings,actions.rerender):simpleActive?runWorkspace(state,'simplified',simplifiedJobInput(bState),bState,actions.rerender):tableStudy?.job?runWorkspace(state,'linked',tableStudy.job,bState,actions.rerender):linkedActive?runWorkspace(state,'linked',rackJobInput(state.sectionDesigner,assets,true,bState.screening2d?.rackCaseId??'BASE',bState.screening2d?.rackLineId,bState.screening2d?.rackResultBasis??'AUTO'),bState,actions.rerender):null;
+  const rackStudy=wholeRack?currentRackStudy(state,rackOwner,assets,actions,run?.result):null;
   const basic=!wholeRack&&!reviewMode&&['loop','rack'].includes(tab)?basicBundleCalculation(state,tab,bState):null;
-  const solved=wholeRack||reviewMode?{valid:true}:simpleActive?(run?.result??{valid:false,error:run?.warning??'Calculating current inputs in background…'}):basic?.result??solveActiveTab(tab, bState);
-  const linked=linkedActive?(run?.result??{warnings:[run?.warning??'Calculating current linked case in background…']}):null;
+  const solved=wholeRack||reviewMode?{valid:true}:simpleActive?(run?.result??{valid:false,pending:run?.pending,executionError:!!run?.retryable,error:run?.warning??'Calculating current inputs in background…'}):basic?.result??solveActiveTab(tab, bState);
+  const linked=tableStudy?componentStudyResult(tableStudy,run):linkedActive?(run?.result??{pending:run?.pending,warnings:[run?.warning??'Calculating current linked case in background…']}):null;
   const review=reviewMode?sharedProjectReview(state,actions,tab==='simp'?'STANDALONE_SHARED_PROJECT':tab==='screening2d'?'LINKED_SHARED_PROJECT':'BUNDLE_SHARED_PROJECT'):null;
   const standalone=tab==='simp'&&!reviewMode?standaloneEngineeringRecord(bState,solved):null;
   const lineRecords=tab==='rack'&&!wholeRack&&!reviewMode?(solved.rows??[]).flatMap(r=>['COMBINED','AUTHORED'].map(mode=>bundleLineEngineeringRecord(bState,r,mode)).filter(Boolean)):[];
   if(!wholeRack&&!(basic?.reused||run?.reused||run?.pending))pushDiagnostic(state.bundleState, tabMeta.label, solved);
 
-  const navHtml = BUNDLE_SUBTABS.filter(t=>visibleBundleTab(t.id,state.settings)).map((t) => `<button class="bundle-nav-btn ${t.id === tab ? 'active' : ''}" type="button" data-bundle-nav="${t.id}"><span>${esc(t.label)}</span></button>`).join('');
+  const hasDrawing = Boolean(linked) || ['loop', 'rack', 'simp'].includes(tab) && !wholeRack;
+  const links = toolNames[tab] && !reviewMode ? renderSolverLinks('Calculation sections', [
+    ['solver-inputs', 'Inputs'], ['solver-results', 'Results'], ...(hasDrawing ? [['solver-drawing', 'Drawing']] : []), ...(wholeRack ? [['rack-study', 'Alternatives']] : []), ...(run ? [['solver-execution', 'Run settings']] : []),
+  ]) : '';
   const sdLines = state.sectionDesigner?.lines || [];
-  const syncSelect = ['loop','rack','simp','screening2d'].includes(tab)&&!linkedActive&&!reviewMode?`<select class="seg-select" data-bundle-sync-line title="Linked source retains complete rack route; schematic copy is independently editable">
-    <option value="">${['simp','screening2d'].includes(tab)?'Analyze linked rack line…':'Copy schematic / analyze actual route…'}</option>
-    ${sdLines.map(l=>`<option value="${esc(l.id)}">${esc(l.id)} (${esc(l.sizeNps)}&quot; ${esc(l.service)}) — ${bundleSourceMode(tab,l)==='LINKED'?'linked route':'snapshot'}</option>`).join('')}
-  </select>`:'';
-  const snapshotNotice=!wholeRack&&!reviewMode&&(tab==='loop'&&bState.loop?.linkedLineId||tab==='rack'&&bState.rackRows.some(r=>r.linkedLineId))?'<p class="muted" role="status">Section Designer inputs copied as independently editable snapshots. Changes to the rack owner are not live here; select the line again to refresh. Actual physical routes use linked static analysis.</p>':'';
+  const syncSelect = toolNames[tab]&&(tab!=='loop'||physicalLoop)&&!linked&&!reviewMode&&sdLines.length?`<label class="solver-source">Use a Section Designer line<select class="seg-select" data-bundle-sync-line>
+    <option value="">Choose a line…</option>
+    ${sdLines.map(l=>`<option value="${esc(l.id)}">${esc(l.id)} (${esc(l.sizeNps)}&quot; ${esc(l.service)}) — ${bundleSourceMode(tab,l)==='LINKED'?'live route':'editable copy'}</option>`).join('')}
+  </select></label>`:'';
+  const snapshotNotice=!wholeRack&&!reviewMode&&(tab==='loop'&&bState.loop?.linkedLineId||tab==='rack'&&bState.rackRows.some(r=>r.linkedLineId))?'<p class="solver-notice" role="status">Editable copy from Section Designer. Select the source line again to refresh its inputs.</p>':'';
   const banner = bState.handoffSource
     ? `<div class="handoff-banner"><span><strong>From PipeSpec DB:</strong> ${esc(bState.handoffSource.id)} · NPS ${esc(bState.handoffSource.nps)} · Sch ${esc(bState.handoffSource.schedule)}</span>
         <button class="detail-icon-btn" type="button" data-bundle-clear-handoff="true">Clear Handoff</button></div>`
     : '';
+  const catalogStatus=['loop','rack','simp','db'].includes(tab)||linkedActive||reviewMode?renderSectionCatalogStatus(state):'';
 
   // Keep the source editor expanded during async rack calculation redraws.
   const rackOwnerOpen=host.querySelector('[data-bundle-whole-rack-panel] [data-rack-owner-controls]')?.open===true;
   captureStructuredCodeFocus(host,state);
   host.innerHTML = `<div class="bundle-shell" data-bundle-inline="true" data-bundle-active="${esc(tab)}" data-basic-solves="${basic?.solves??''}" data-basic-reused="${basic?.reused??''}">
-    <aside class="bundle-rail">
-      <div class="bundle-rail-head"><p class="eyebrow">Inline Engine</p><h3>${esc(SPL2_BUNDLE.label)}</h3></div>
-      <nav class="bundle-rail-nav" aria-label="2D Bundle sub-modules">${navHtml}</nav>
-      <div class="bundle-rail-meta"><span>Zero-iframe native runtime</span><span>Units: <strong>${esc(bState.units)}</strong></span></div>
-    </aside>
     <section class="bundle-content">
       <header class="bundle-subbar">
-        <div class="bundle-subbar-title"><span class="eyebrow">SPL2 Module</span><h2>${esc(tabMeta.label)}</h2></div>
+        <div class="bundle-subbar-title"><h2>${esc(toolNames[tab] ?? tabMeta.label)}</h2>${toolHelp[tab] ? `<p>${esc(toolHelp[tab])}</p>` : ''}</div>
+        <button class="detail-icon-btn solver-unit" type="button" data-bundle-unit-toggle="true" aria-label="Switch display units to ${bState.units === 'SI' ? 'Imperial' : 'Metric'}">${bState.units === 'SI' ? 'Metric' : 'Imperial'}</button>
         <div class="bundle-subbar-actions">
-          ${wholeRack?'':syncSelect}${run?executionControls(wholeRack?rackOwner.globalSettings:bState,run):''}${tab==='rack'?'<button type="button" data-bundle-whole-rack aria-pressed="'+String(wholeRack)+'">'+ (wholeRack?'Return to independent bundle':'Whole rack — shared supports')+'</button>':''}${showAdvanced&&['simp','screening2d'].includes(tab)?'<button type="button" data-bundle-shared-review>'+ (reviewMode?'Return to original calculation':'Review shared 3D project')+'</button>':''}
-          <span class="chip">Unit System: ${esc(bState.units)}</span>
-          <button class="detail-icon-btn" type="button" data-bundle-unit-toggle="true">Switch to ${bState.units === 'SI' ? 'Imperial' : 'SI'}</button>
+          ${tab==='rack'?`<div class="solver-mode" role="group" aria-label="Rack model"><button type="button" data-bundle-independent aria-pressed="${!wholeRack}">Independent lines</button><button type="button" data-bundle-whole-rack aria-pressed="${wholeRack}">Whole rack</button></div>`:''}
+          ${wholeRack?'':syncSelect}${showAdvanced&&['simp','screening2d'].includes(tab)?'<button type="button" data-bundle-shared-review>'+ (reviewMode?'Return to calculation':'Review shared 3D project')+'</button>':''}
         </div>
       </header>
-      <div class="bundle-viewport">${wholeRack?'':banner}${snapshotNotice}${wholeRack?'<section data-bundle-whole-rack-panel class="bundle-card"><h3>Whole rack — shared Section Designer project</h3><p>Uses the existing rack geometry, materials and cases; the independent Bundle inputs remain unchanged. Set shared support stiffness below, or leave blank for independent restraints.</p><button type="button" data-bundle-open-rack-source>Edit rack geometry in Section Designer</button>'+renderRackOwnerControls(rackOwner,run?.result,rackOwnerOpen)+(run?.result?renderRackResults(run.result):'<p role="status">'+esc(run?.warning??'Calculating current rack…')+'</p>')+'</section>':review?review.html:renderSubViewBody(tab, bState, solved, state.sectionDesigner, assets, linked)}${standalone?renderEngineeringOutput(standalone.output):''}${lineRecords.map((r,i)=>'<section class="bundle-card" data-bundle-line-record="'+i+'"><h4>'+esc(r.details.sourceId)+' · '+esc(r.details.workspace)+'</h4>'+renderEngineeringOutput(r.output)+'</section>').join('')}${loopStudy?renderLoopStudy(bState,loopStudy):''}${rackStudy?renderRackStudy(rackOwner,rackStudy):''}${['loop','rack','simp','screening2d'].includes(tab)?renderDesignNavigation(state,sourceLine,linkedActive?bState.screening2d?.rackCaseId:'BASE'):''}</div>
+      ${links}
+      <div class="bundle-viewport">${catalogStatus}${wholeRack?'':banner}${snapshotNotice}
+        ${wholeRack?`<div data-bundle-whole-rack-panel class="solver-stack"><section id="solver-inputs" tabindex="-1" class="bundle-card"><div class="bundle-card-head"><h3>Rack project inputs</h3><button type="button" data-bundle-open-rack-source>Edit in Section Designer</button></div><div class="solver-actions"><button type="button" data-bundle-rack-drawing="section">Section view</button><button type="button" data-bundle-rack-drawing="loopPlan">Plan view</button></div><p>Uses the geometry, materials and load cases from Section Designer. Set support stiffness to model shared supports.</p>${renderRackOwnerControls(rackOwner,run?.result,rackOwnerOpen,showAdvanced)}</section><div id="solver-results" tabindex="-1">${run?.result?renderRackResults(run.result):`<p role="status">${esc(run?.warning??'Calculating rack…')}</p>`}</div></div>`:review?review.html:tableStudy?renderLinkedRackStatic(bState.screening2d,rackOwner,assets,linked,bState.units,renderComponentRouteTable(bState,rackOwner,tableStudy.entry,tableStudy)):renderSubViewBody(tab, bState, solved, state.sectionDesigner, assets, linked)}
+        ${run?`<div id="solver-execution" tabindex="-1" class="solver-execution">${executionControls(wholeRack?rackOwner.globalSettings:bState,run)}</div>`:''}
+        ${standalone?renderEngineeringOutput(standalone.output):''}${lineRecords.map((r,i)=>'<section class="bundle-card" data-bundle-line-record="'+i+'"><h4>'+esc(r.details.sourceId)+' · '+esc(r.details.workspace)+'</h4>'+renderEngineeringOutput(r.output)+'</section>').join('')}${loopStudy?renderLoopStudy(bState,loopStudy):''}${rackStudy?renderRackStudy(rackOwner,rackStudy):''}${toolNames[tab]?`<details class="bundle-card solver-disclosure" data-n3-section="design-handoffs"><summary>Linked studies and design proposals</summary>${renderDesignNavigation(state,sourceLine,linkedActive?bState.screening2d?.rackCaseId:'BASE')}</details>`:''}
+      </div>
     </section>
   </div>`;
 
   bindBundleEvents(host, bState, actions, state.sectionDesigner,assets,linked,state);
+  bindComponentRouteWorkflow(host,state,bState,assets,tableStudy,actions);
+  bindSolverLinks(host); if (linked) bindLinkedRoute(host, linked, bState.units);
+  revealNewEditor(host);
+  bindSectionCatalogRetry(host,actions.retrySectionCatalog);
   if(loopStudy)bindLoopStudy(host,state,bState,loopStudy,actions);
   if(rackStudy)bindRackStudy(host,state,rackOwner,rackStudy,actions);
   bindDesignNavigation(host,state,actions);
   if(run)bindExecutionControls(host,wholeRack?rackOwner.globalSettings:bState,patch=>{
    if(wholeRack){for(const [key,value] of Object.entries(patch))actions.updateSectionDesigner?.({type:'UPDATE_GLOBAL',key,value});}
    else actions.updateBundleState?.(prev=>({...prev,...patch}));
-  });
+  },()=>retryWorkspace(state,wholeRack?'rack':simpleActive?'simplified':'linked',actions.rerender));
   host.querySelector('[data-bundle-whole-rack]')?.addEventListener('click',()=>actions.updateBundleState?.(prev=>({...prev,wholeRackView:!wholeRack})));
+  host.querySelector('[data-bundle-independent]')?.addEventListener('click',()=>{if(wholeRack)actions.updateBundleState?.(prev=>({...prev,wholeRackView:false}));});
+  host.querySelector('[data-bundle-open-rack-source]')?.addEventListener('click',()=>actions.setModule?.('Section Designer'));
+  for(const button of host.querySelectorAll('[data-bundle-rack-drawing]'))button.addEventListener('click',()=>{
+    actions.updateSectionDesigner?.({type:'UPDATE_UI',patch:{centerTab:button.dataset.bundleRackDrawing}});
+    actions.setModule?.('Section Designer');
+  });
   if(wholeRack){
    const panel=host.querySelector('[data-bundle-whole-rack-panel]');
    bindRackOwnerInputs(panel,rackOwner,a=>actions.updateSectionDesigner?.(a));
    bindRackResults(panel,()=>run?.result);
-   panel.querySelector('[data-bundle-open-rack-source]')?.addEventListener('click',()=>actions.setModule?.('Section Designer'));
    clearBundleCanvases();
   }
   host.querySelector('[data-bundle-shared-review]')?.addEventListener('click',()=>actions.updateBundleState?.(prev=>({...prev,sharedProjectViews:{...prev.sharedProjectViews,[tab]:!reviewMode}})));
   if(review){bindSharedProjectReview(host,review,actions);clearBundleCanvases();}
   if(standalone)bindEngineeringOutput(host,()=>standalone,actions);
   for(const el of host.querySelectorAll('[data-bundle-line-record]'))bindEngineeringOutput(el,()=>lineRecords[Number(el.dataset.bundleLineRecord)],actions);
-  if(!review&&!wholeRack)void mountAndDrawBundleCanvases(tab, solved, state.settings?.theme ?? 'dark', (id, val) => {
-    const converted = bState.units === 'SI' ? Number(convertOut(Number(val), 'lenLg', true).toFixed(3)) : Number(val);
-    if (id === 'loop_inp_w') actions.updateBundleState?.((prev) => ({ ...prev, loop: { ...prev.loop, w: converted } }));
-    if (id === 'loop_inp_h') actions.updateBundleState?.((prev) => ({ ...prev, loop: { ...prev.loop, h: converted } }));
-  });
+  if(!review&&!wholeRack)void mountAndDrawBundleCanvases(tab, solved, state.settings?.theme ?? 'dark', physicalLoop ? (id, val) => {
+    if (id === 'loop_inp_w') actions.updateBundleState?.((prev) => ({ ...prev, loop: { ...prev.loop, w: val } }));
+    if (id === 'loop_inp_h') actions.updateBundleState?.((prev) => ({ ...prev, loop: { ...prev.loop, h: val } }));
+  } : null, bState.units);
 }
 
 export function disposeBundleMain() {
@@ -153,10 +175,7 @@ function renderSubViewBody(tab, bState, solved, sdState,assets,linked) {
 }
 
 function bindBundleEvents(host, bState, actions, sdState,assets,linked,owner) {
- if(linked?.output)bindEngineeringOutput(host,()=>({details:{workspace:'LINKED_SIMPLIFIED',sourceId:linked.id,selectedCaseId:linked.caseId,geometry:linked.geometry,inputs:{...linked.spec,rackResultBasis:linked.resultBasis,rackCoupling:linked.couplingRecords},result:linked.result,warnings:linked.warnings},output:linked.output,projectSpec:linked.spec}),actions);
-  host.querySelectorAll('[data-bundle-nav]').forEach((btn) => btn.addEventListener('click', () => {
-    actions.updateBundleState?.((prev) => setBundleSubTab(prev, btn.dataset.bundleNav));
-  }));
+ if(linked?.output)bindEngineeringOutput(host,()=>({details:{workspace:bState.screening2d?.mode===COMPONENT_TABLE?'COMPONENT_ROUTE':'LINKED_SIMPLIFIED',sourceId:linked.id,selectedCaseId:linked.caseId,geometry:linked.geometry,inputs:{...linked.spec,rackResultBasis:linked.resultBasis,rackCoupling:linked.couplingRecords},result:linked.result,warnings:linked.warnings},output:linked.output,projectSpec:linked.spec}),actions);
   host.querySelector('[data-bundle-sync-line]')?.addEventListener('change', (e) => {
     const line = (sdState?.lines || []).find((l) => l.id === e.target.value);
     if (!line) return;
@@ -171,8 +190,9 @@ function bindBundleEvents(host, bState, actions, sdState,assets,linked,owner) {
     });
   });
   host.querySelectorAll('[data-scr-field]').forEach((el) => el.addEventListener('change', () => {
-    const val = el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?null:Number(el.value)):el.value;
-    actions.updateBundleState?.((prev) => ({ ...prev, screening2d: { ...(prev.screening2d || {}), [el.dataset.scrField]: val } }));
+    const field=el.dataset.scrField;
+    const val=el.type==='checkbox'?el.checked:el.type==='number'?readScreening2dValue(field,el.value,bState.units):el.value;
+    actions.updateBundleState?.((prev) => ({ ...prev, screening2d: { ...(prev.screening2d || {}), [field]: val } }));
   }));
   host.querySelector('[data-bundle-unit-toggle]')?.addEventListener('click', () => {
     actions.setBundleUnits?.(bState.units === 'SI' ? 'Imperial' : 'SI');
@@ -182,37 +202,30 @@ function bindBundleEvents(host, bState, actions, sdState,assets,linked,owner) {
     actions.updateBundleState?.((prev) => ({ ...prev, handoffSource:null,loop:{...prev.loop,sectionRef:null,materialLink:null,materialProps:null},simpHeader:{...prev.simpHeader,sectionRef:null,materialLink:null},rackRows:prev.rackRows.map(row=>({...row,sectionRef:null})) }));
   });
 
-  bindLoopInputs(host, bState, actions);
-  bindRackInputs(host, bState, actions);
-  bindSimpInputs(host, bState, actions);
+  bindLoopInputs(host, actions);
+  bindRackInputs(host, actions);
+  bindSimpInputs(host, actions);
   bindStructuredCodeInputs(host,owner);
   bindMiscActions(host, actions);
 }
 
-function bindLoopInputs(host, bState, actions) {
+function bindLoopInputs(host, actions) {
   host.querySelector('[data-loop-code-spec]')?.addEventListener('change',e=>actions.updateBundleState?.(prev=>({...prev,loop:{...prev.loop,codeCaseSpecText:e.target.value}})));
-  const applyLoop = () => {
-    const patch = {};
-    host.querySelectorAll('[data-loop-field]').forEach((el) => {
-      const k = el.dataset.loopField;
-      patch[k] = el.tagName === 'SELECT' ? el.value : (el.value===''?null:Number(el.value));
-    });
-    actions.updateBundleState?.(prev=>{
-      if(patch.nps!==prev.loop.nps){const valid=scheduleListForNps(patch.nps,bState.pipeCatalogRows);if(!valid.includes(patch.sch))patch.sch='';}
-      const changed=patch.nps!==prev.loop.nps||patch.sch!==prev.loop.sch;
-      return {...prev,loop:{...prev.loop,...patch,sectionRef:changed?null:prev.loop.sectionRef,materialProps:patch.mat!==prev.loop.mat||patch.temp!==prev.loop.temp||patch.installTemp!==prev.loop.installTemp?null:prev.loop.materialProps,materialLink:patch.mat!==prev.loop.mat?null:prev.loop.materialLink}};
-    });
-  };
-  host.querySelector('#loop_btn_run')?.addEventListener('click', applyLoop);
-  host.querySelectorAll('[data-loop-field]').forEach((el) => el.addEventListener('change', applyLoop));
+  host.querySelector('[data-loop-use-physical]')?.addEventListener('click',()=>actions.updateBundleState?.(prev=>({...prev,loop:{...prev.loop,model:'FRAME_GEOMETRY'}})));
+  host.querySelectorAll('[data-loop-field]').forEach(el=>el.addEventListener('change',()=>{
+    const field=el.dataset.loopField,value=el.tagName==='SELECT'?el.value:el.value===''?null:Number(el.value);
+    actions.updateBundleState?.(prev=>({...prev,loop:{...prev.loop,[field]:value,
+      sectionRef:['nps','sch'].includes(field)?null:prev.loop.sectionRef,materialProps:['mat','temp','installTemp'].includes(field)?null:prev.loop.materialProps,
+      materialLink:field==='mat'?null:prev.loop.materialLink}}));
+  }));
 }
 
-function bindRackInputs(host, bState, actions) {
+function bindRackInputs(host, actions) {
   host.querySelectorAll('[data-rack-code-spec]').forEach(el=>el.addEventListener('change',()=>actions.updateBundleState?.(prev=>({...prev,rackRows:prev.rackRows.map(row=>String(row.id)===el.dataset.rackCodeSpec?{...row,codeCaseSpecText:el.value}:row)}))));
   host.querySelector('#rack_btn_add_row')?.addEventListener('click', () => {
+    host.dataset.newSolverEditor = 'data-rack-row-id';
     actions.updateBundleState?.((prev) => ({ ...prev, rackRows: [...prev.rackRows, createRackRow({ units: prev.units })] }));
   });
-  host.querySelector('#rack_btn_run')?.addEventListener('click', () => actions.updateBundleState?.((prev) => ({ ...prev })));
   host.querySelectorAll('[data-rack-del]').forEach((btn) => btn.addEventListener('click', () => {
     const id = Number(btn.dataset.rackDel);
     actions.updateBundleState?.((prev) => ({ ...prev, rackRows: prev.rackRows.filter((r) => r.id !== id) }));
@@ -225,33 +238,24 @@ function bindRackInputs(host, bState, actions) {
       ...prev,
       rackRows: prev.rackRows.map((row) => {
         if (row.id !== id) return row;
-        const next = { ...row, [field]: val, sectionRef:['nps','sch'].includes(field)?null:row.sectionRef,materialLink:field==='mat'?null:row.materialLink,materialProps:['mat','temp','installTemp'].includes(field)?null:row.materialProps };
-        if (field === 'nps') {
-          const valid = scheduleListForNps(val,bState.pipeCatalogRows);
-          next.sch = valid.includes(row.sch) ? row.sch : '';
-        }
-        return next;
+        return { ...row, [field]: val, sectionRef:['nps','sch'].includes(field)?null:row.sectionRef,materialLink:field==='mat'?null:row.materialLink,materialProps:['mat','temp','installTemp'].includes(field)?null:row.materialProps };
       }),
     }));
   }));
   host.querySelectorAll('[data-rack-zoom]').forEach((btn) => btn.addEventListener('click', () => adjustRackPlanZoom(btn.dataset.rackZoom)));
 }
 
-function bindSimpInputs(host, bState, actions) {
+function bindSimpInputs(host, actions) {
   host.querySelector('[data-simp-code-spec]')?.addEventListener('change',el=>actions.updateBundleState?.(prev=>({...prev,simpHeader:{...prev.simpHeader,codeCaseSpecText:el.target.value}})));
   host.querySelector('#simp_btn_add_seg')?.addEventListener('click', () => {
+    host.dataset.newSolverEditor = 'data-simp-seg-id';
     actions.updateBundleState?.((prev) => ({ ...prev, simpSegments: [...prev.simpSegments, createSimpSegment('X', prev.units === 'SI' ? 3 : 10)] }));
   });
-  host.querySelector('#simp_btn_run')?.addEventListener('click', () => actions.updateBundleState?.((prev) => ({ ...prev })));
   host.querySelectorAll('[data-simp-field]').forEach((el) => el.addEventListener('change', () => {
     const field = el.dataset.simpField;
     const val = el.tagName === 'SELECT' ? el.value : (el.value===''?null:Number(el.value));
     actions.updateBundleState?.((prev) => {
       const next = { ...prev.simpHeader, [field]: val,sectionRef:['nps','sch'].includes(field)?null:prev.simpHeader.sectionRef,materialLink:field==='mat'?null:prev.simpHeader.materialLink,materialProps:['mat','temp','installTemp'].includes(field)?null:prev.simpHeader.materialProps };
-      if (field === 'nps') {
-        const valid = scheduleListForNps(val,bState.pipeCatalogRows);
-        next.sch = valid.includes(next.sch) ? next.sch : '';
-      }
       return { ...prev, simpHeader: next };
     });
   }));
@@ -265,7 +269,7 @@ function bindSimpInputs(host, bState, actions) {
     const val = el.type==='number'?(el.value===''?null:Number(el.value)):el.value;
     actions.updateBundleState?.((prev) => ({
       ...prev,
-      simpSegments: prev.simpSegments.map((seg) => seg.id === id ? { ...seg, [field]: val, ...(['nps','sch'].includes(field)?{sectionRef:null}:{}), ...(field==='nps'?{sch:''}:{}) } : seg),
+      simpSegments: prev.simpSegments.map((seg) => seg.id === id ? { ...seg, [field]: val, ...(['nps','sch'].includes(field)?{sectionRef:null}:{}) } : seg),
     }));
   }));
 }

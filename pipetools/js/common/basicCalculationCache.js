@@ -3,6 +3,7 @@ import {solverInputKey} from '../network3d/solveCache.js';
 import {solveLoop,solveRack} from '../bundle/bundleMath.js';
 import {solveRackLayout} from '../sectionDesigner/layoutSolver.js';
 import {solvePipeRack} from '../sectionDesigner/loopOrder.js';
+import {buildRackProjectGeometry} from '../../../src/engine/rack/rackProject.js';
 const owners=new WeakMap();
 function run(owner,surface,payload,rows,solve){
  let surfaces=owners.get(owner);if(!surfaces){surfaces=new Map();owners.set(owner,surfaces);}
@@ -23,4 +24,7 @@ export function basicSectionLayout(owner,sd,assets){
 }
 export function basicSectionLoops(owner,sd,assets){
  const p=rackInput(sd,assets);return run(owner,'section-loops',p,p.assets.componentRows??[],()=>solvePipeRack(p.lines,p.globalSettings,p.globalSettings.methodology,{frictionFactor:p.globalSettings.frictionFactor},p.assets));
+}
+export function basicSectionGeometry(owner,sd,assets){
+ const p=rackInput(sd,assets);return run(owner,'section-geometry',p,p.assets.componentRows??[],()=>buildRackProjectGeometry(p,p.assets));
 }

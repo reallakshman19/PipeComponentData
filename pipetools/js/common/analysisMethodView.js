@@ -1,6 +1,21 @@
 import {AUTO_METHOD,PHYSICAL_METHOD,REFERENCE_METHOD,resolveAnalysisMethod} from '../../../src/engine/project/analysisMethod.js';
 const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const options=[[AUTO_METHOD,'Auto — recommended'],[PHYSICAL_METHOD,'Physical force/flexibility (non-FEA)'],[REFERENCE_METHOD,'FEA reference']];
-export function staticMethodOptions(current){return options.map(([id,label])=>'<option value="'+id+'" '+((current??REFERENCE_METHOD)===id?'selected':'')+'>'+label+'</option>').join('');}
-export function methodDescription(decision){if(!decision)return '';const name=decision.actual===PHYSICAL_METHOD?'Physical force/flexibility':decision.actual===REFERENCE_METHOD?'FEA reference':decision.actual;const t=decision.topology;return esc('Selected: '+decision.requested+' · Resolved method: '+name+' · Suggested for linear statics: Physical force/flexibility · '+decision.reason+(t?' · '+(t.componentCount??0)+' connected component(s), '+(t.cycleCount??0)+' cycle(s), '+(t.arcCount??0)+' arc(s)':''));}
-export function staticMethodDescription(current,geometry){return methodDescription(resolveAnalysisMethod({requested:current,geometry,staticOnly:true}));}
+const labels={[AUTO_METHOD]:'Auto', [PHYSICAL_METHOD]:'Physical force / flexibility', [REFERENCE_METHOD]:'Beam-element FEA',
+ SPATIAL_LINEAR_ELASTIC_FRAME:'Beam-element FEA', PHYSICAL_FORCE_FLEXIBILITY_3D:'Physical force / flexibility', LEGACY_WORKBOOK:'Archived Kellogg worksheet'};
+export const staticMethodLabel=id=>labels[id]??id??'Unavailable';
+export function staticMethodOptions(current,advanced=false){
+ const selected=current??REFERENCE_METHOD;
+ const choices=advanced?[AUTO_METHOD,PHYSICAL_METHOD,REFERENCE_METHOD]:[AUTO_METHOD,PHYSICAL_METHOD];
+ const existing=choices.includes(selected)?'':`<option value="${esc(selected)}" selected disabled>${esc(staticMethodLabel(selected))} · stored method</option>`;
+ return choices.map(id=>`<option value="${id}" ${selected===id?'selected':''}>${labels[id]}</option>`).join('')+existing;
+}
+export function methodDescription(decision){
+ if(!decision)return '';
+ const requested=decision.requested===decision.actual?'':` · Selected ${staticMethodLabel(decision.requested)}`;
+ return esc(`Method used · ${staticMethodLabel(decision.actual)}${requested}${decision.inherited?' · Rack owner method':''}`);
+}
+export function staticMethodDescription(current){
+ const {actual,requested}=resolveAnalysisMethod({requested:current,staticOnly:true});
+ if(requested===AUTO_METHOD)return 'Auto selects the physical linear-static method.';
+ return actual===REFERENCE_METHOD?'Uses the spatial elastic frame solver with beam elements.':'Uses the physical force and flexibility solver.';
+}

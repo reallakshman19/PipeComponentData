@@ -1,4 +1,3 @@
-import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
@@ -58,6 +57,18 @@ export function startStaticServer(root=repoRoot) {
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({ server, port: server.address().port, failedRequests })));
 }
 
+async function waitForPageWebSocket(browserUrl, proc) {
+  const listUrl = browserUrl.replace(/^ws:/, 'http:').replace(/\/devtools\/browser\/.*/, '/json/list');
+  const deadline = Date.now() + 10_000;
+  while (proc.exitCode === null && Date.now() < deadline) {
+    const targets = await (await fetch(listUrl, { signal: AbortSignal.timeout(1000) })).json();
+    const page = targets.find(target => target.type === 'page' && target.webSocketDebuggerUrl);
+    if (page) return page.webSocketDebuggerUrl;
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  throw new Error('Chromium did not publish its initial page target');
+}
+
 export async function launchBrowserCdp(exe,{advanced=true}={}) {
   const userDir = await mkdtemp(path.join(os.tmpdir(), 'pipetools-cdp-'));
   const proc = spawn(exe, [
@@ -76,7 +87,7 @@ export async function launchBrowserCdp(exe,{advanced=true}={}) {
     'about:blank',
   ], { stdio: ['ignore', 'ignore', 'pipe'] });
 
-  const wsUrl = await new Promise((resolve, reject) => {
+  const browserUrl = new Promise((resolve, reject) => {
     let stderr = '';
     const timer = setTimeout(() => reject(new Error(`Browser CDP timeout: ${stderr}`)), 15000);
     proc.stderr.on('data', (chunk) => {
@@ -85,15 +96,17 @@ export async function launchBrowserCdp(exe,{advanced=true}={}) {
       if (match) { clearTimeout(timer); resolve(match[1]); }
     });
     proc.on('exit', (code) => { clearTimeout(timer); reject(new Error(`Browser exited (${code}): ${stderr}`)); });
+    proc.on('error', (error) => { clearTimeout(timer); reject(error); });
   });
-
-  const versionUrl = wsUrl.replace(/^ws:/, 'http:').replace(/\/devtools\/browser\/.*/, '/json/list');
-  const targets = await (await fetch(versionUrl)).json();
-  const pageTarget = targets.find((t) => t.type === 'page') || targets[0];
-  const pageWs = pageTarget?.webSocketDebuggerUrl;
-  assert.ok(pageWs, 'Expected initial page WebSocket target');
-  const ws = new WebSocket(pageWs);
-  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+  let ws;
+  try {
+    ws = new WebSocket(await waitForPageWebSocket(await browserUrl, proc));
+    await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+  } catch (error) {
+    proc.kill();
+    await rm(userDir, { recursive: true, force: true }).catch(() => {});
+    throw error;
+  }
 
   let nextId = 1;
   const pending = new Map();

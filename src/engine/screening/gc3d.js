@@ -6,6 +6,7 @@ import { UNIT_CONTRACTS } from '../units.js';
 import { circularSection } from '../props/sectionProps.js';
 import { resolveMaterialThermalProps,resolveMaterialProperties } from '../props/materialProps.js';
 import { getSifData } from './sif.js';
+import { readFinite } from '../../validation/preSolveChecks.js';
 
 export function solveLegacyGc3dKernel(payload = {}) {
   const nodes = Array.isArray(payload.nodes)
@@ -27,7 +28,8 @@ export function solveLegacyGc3dKernel(payload = {}) {
   const sc = p.Sc_psi ?? 20000;
   const sh = p.Sh_psi ?? 20000;
   const f = p.f ?? 1;
-  const sa = p.Sa_psi ?? f * (1.25 * sc + 0.25 * sh);
+  const enteredAllowable = Object.hasOwn(p, 'Sa_psi') ? readFinite(p.Sa_psi) : f * (1.25 * sc + 0.25 * sh);
+  const sa = enteredAllowable > 0 ? enteredAllowable : null;
   const frictionMult = payload.methodology === '2D_BUNDLE' ? 1 + (p.frictionFactor ?? 0.3) : 1;
 
   const axisSpans = { X: 0, Y: 0, Z: 0 };
@@ -61,7 +63,7 @@ export function solveLegacyGc3dKernel(payload = {}) {
     const momentInLbf = (forceLbf * lengthIn) / 2;
     const sbPsi = momentInLbf / sec.sectionModulus;
     const sePsi = sbPsi * (sif.i_i ?? 1);
-    const ratio = sa > 0 ? sePsi / sa : 0;
+    const ratio = sa === null ? null : sePsi / sa;
     const aId = seg.startNode ?? seg.startNodeId;
     const bId = seg.endNode ?? seg.endNodeId;
     if (nodeStress.has(aId)) nodeStress.get(aId).push(sePsi);
@@ -71,19 +73,20 @@ export function solveLegacyGc3dKernel(payload = {}) {
 
   const nodeResults = [...nodeStress.entries()].map(([id, vals]) => {
     const combinedPsi = Math.hypot(...vals);
-    return { nodeId: id, combinedStressPsi: combinedPsi, allowablePsi: sa, ratio: sa > 0 ? combinedPsi / sa : 0 };
+    return { nodeId: id, combinedStressPsi: combinedPsi, allowablePsi: sa, ratio: sa === null ? null : combinedPsi / sa };
   });
-  const criticalNode = nodeResults.reduce((best, cur) => (!best || cur.ratio > best.ratio ? cur : best), null);
-  const maxRatio = criticalNode?.ratio ?? 0;
+  const criticalNode = nodeResults.reduce((best, cur) => (!best || cur.combinedStressPsi > best.combinedStressPsi ? cur : best), null);
+  const maxRatio = criticalNode?.ratio ?? null;
+  const status = maxRatio === null ? 'SCREENING_ONLY' : maxRatio <= 1 ? 'PASSED' : 'FAILED';
 
   return {
     methodId: 'GC3D_GUIDED_CANTILEVER',
     engineeringLevel: 'SCREENING',
     unitSystem: UNIT_CONTRACTS.US_SCREENING,
-    status: maxRatio <= 1 ? 'PASSED' : 'FAILED',
-    warnings: mat.warnings,
+    status,
+    warnings: [...mat.warnings, ...(sa === null ? ['Screening allowable unavailable. Stress utilization is unassessed.'] : [])],
     formulaIds: ['GUIDED_CANTILEVER_F_12EID_OVER_L3', 'B31_3_SIF_FLEXIBILITY', 'NODE_VECTOR_STRESS_COMBINATION'],
-    results: { legResults, nodeResults, criticalNode, maxRatio, allowablePsi: sa, overallResult: maxRatio <= 1 ? 'PASSED' : 'FAILED' },
+    results: { legResults, nodeResults, criticalNode, maxRatio, allowablePsi: sa, overallResult: status },
   };
 }
 

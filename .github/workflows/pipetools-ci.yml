@@ -159,6 +159,14 @@ jobs:
           npx playwright install chromium
       - name: Exercise actual Pipe Span browser controls and SVG
         run: node tests/pipe-span-browser.mjs
+      - name: Exercise PipeTools solver inputs, catalog recovery and worker retry
+        run: node tests/solver-audit-browser.mjs
+      - name: Exercise PipeTools solver choices, rack proposals and linked drawings
+        run: node tests/solver-workspace-browser.mjs
+      - name: Verify rack drawings and component-table editing
+        run: node tests/rack-component-table-browser.mjs
+      - name: Benchmark Section Designer drawing controls and drag
+        run: npm run section:benchmark:ui
       - name: Four-route archive and worker Chromium diagnostic (non-gating)
         if: ${{ !cancelled() }}
         continue-on-error: true

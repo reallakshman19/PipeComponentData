@@ -9,7 +9,43 @@ function fixture(n,mixed=false){const b=createInitialBundleState({bundleUnits:'I
 for(const n of [2,5,10])for(const mixed of [false,true])test(n+' lines '+(mixed?'mixed directions/fluids':'uniform')+' station conservation and signed separate loads',()=>{const b=fixture(n,mixed),r=solveRack(b);assert.equal(r.rows.length,n);assert.ok(r.rows.every(x=>x.valid&&x.thermalLoads.length===2));assert.equal(r.stationCoverageComplete,true);for(const x of r.rows){near(x.supportLoads.reduce((s,q)=>s+q.tributaryFt,0),100);near(x.supportLoads.reduce((s,q)=>s+q.operatingN,0),-x.mass.operating*30.48*9.80665);near(x.thermalLoads[0].forceN[0]+x.thermalLoads[1].forceN[0],0,.001);}near(r.stationLoads.reduce((s,q)=>s+q.operatingN,0),r.rows.reduce((s,q)=>s-q.mass.operating*30.48*9.80665,0));near(r.clearance.widthMm,n*114.3+(n-1)*101.6);});
 test('bundle loop and standalone loop use same geometry and method',()=>{const b=fixture(1),a=b.rackRows[0];Object.assign(a,{leftRun:30,elbowRadius:12,guideLeft:10,guideRight:10,bendFactorMethod:'B31J2017_UNFLANGED_90'});const r=solveRack(b).rows[0];const l=solveLoop({...b,loop:{...a,s:100,g:40,w:12,h:15,stress:b.globals.rackAllowableStressPsi,staticAnalysisMethod:b.globals.staticAnalysisMethod}});assert.ok(l.valid);near(r.stress,l.governingStressDisplay);assert.equal(r.methodId,l.methodId);});
 test('SI/US roundtrip preserves new per-line lengths and loads',()=>{const b=fixture(2);Object.assign(b.rackRows[0],{leftRun:30,elbowRadius:12,guideLeft:10,guideRight:12,corrosion:.01});const a=solveRack(b),m=solveRack(toggleBundleUnits(b,'SI')),c=solveRack(toggleBundleUnits(toggleBundleUnits(b,'SI'),'Imperial'));near(a.rows[0].stress,c.rows[0].stress);near(a.rows[0].stress*.006894757293168,m.rows[0].stress);near(a.stationLoads[0].operatingN,m.stationLoads[0].operatingN);});
-test('missing mass and invalid fluid input do not create complete station sums',()=>{const b=fixture(2);b.rackRows[1].sg=null;const r=solveRack(b);assert.equal(r.stationCoverageComplete,false);assert.equal(r.rows[1].valid,false);assert.equal(r.clearance,null);assert.notEqual(r.globalStatus,'PASS');assert.equal(bundleLineMass({odMm:100,wallMm:5,insulationMm:0,sg:0}),null);});
+test('missing fluid input leaves only operating gravity and frequency unavailable', () => {
+  const b = fixture(2);
+  const baseline = solveRack(b);
+  b.rackRows[1].sg = null;
+  const result = solveRack(b), second = result.rows[1];
+  assert.equal(result.stationCoverageComplete, false);
+  assert.equal(second.valid, true);
+  near(second.stress, baseline.rows[1].stress);
+  near(second.deadBent, baseline.rows[1].deadBent);
+  near(second.hydroBent, baseline.rows[1].hydroBent);
+  assert.equal(second.opBent, null);
+  assert.equal(second.freq, null);
+  assert.equal(second.gravity.cases.find(c => c.name === 'operating').massKg, null);
+  assert.ok(second.gravity.cases.find(c => c.name === 'hydro').reactions.length);
+  assert.deepEqual(result.clearance, baseline.clearance);
+  near(result.stationLoads.reduce((sum, station) => sum + station.operatingN, 0), -result.rows[0].mass.operating * 30.48 * 9.80665);
+  const missingDry = bundleLineMass({odMm:100,wallMm:5,insulationMm:0,sg:0});
+  assert.equal(missingDry.dry,null);
+  assert.equal(missingDry.dead,null);
+  assert.equal(missingDry.fluid,0);
+  assert.ok(missingDry.water>0);
+});
+test('excessive rack station counts leave sibling rows and available thermal results intact', () => {
+  const b = fixture(2);
+  const reference = solveRack(b);
+  b.rackRows[0].spacing = 1e-10;
+  const result = solveRack(b);
+  assert.equal(result.rows[0].supportLoads.length, 0);
+  assert.match(result.rows[0].stationIssue, /10,000 stations/);
+  assert.equal(result.rows[0].opBent, null);
+  near(result.rows[0].stress, reference.rows[0].stress);
+  assert.deepEqual(result.rows[1].supportLoads, reference.rows[1].supportLoads);
+  assert.equal(result.stationCoverageComplete, false);
+  const mass = result.rows[1].mass;
+  assert.equal(straightSpanLoads({id:1,startFt:0,endFt:9999,spacingFt:1,mass}).length,10_000);
+  assert.deepEqual(straightSpanLoads({id:1,startFt:0,endFt:10000,spacingFt:1,mass}),[]);
+});
 test('explicit zero dry mass and residual end span are not replaced by assumptions',()=>{const m=bundleLineMass({odMm:100,wallMm:5,insulationMm:0,sg:0,dryKgM:0});assert.equal(m.dry,0);const x=straightSpanLoads({id:1,startFt:0,endFt:100,spacingFt:30,mass:m});assert.deepEqual(x.map(r=>r.tributaryFt),[15,30,30,20,5]);assert.equal(commonStationLoads([{supportLoads:x}]).length,5);});
 test('Section Designer transfer preserves actual source geometry and does not invent missing spacing/SG',()=>{const line={id:'L1',sizeNps:4,schedule:'40',material:'Carbon Steel',tOperate:220,tInstall:70,insulationThk:25,loopOverrides:{W_ft:12,H_ft:15,elbowRadiusFt:1},corrosionMm:1};const p=buildRackSyncFromSectionLine(line,{globalSettings:{anchorDistanceFt:100,staticAnalysisMethod:'physical-flexibility-cases'}},true,{pipeRows:[{id:'S1',nps:4,schedule:'40',odMm:114.3,wallMm:6.02,weightKgPerM:16}]});near(p.loopWidth,12*.3048);near(p.elbowRadius,304.8);assert.equal(p.sg,null);assert.equal(p.spacing,null);assert.equal(p.staticAnalysisMethod,'physical-flexibility-cases');near(p.insul,25);});
 

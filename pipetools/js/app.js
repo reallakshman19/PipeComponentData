@@ -160,8 +160,9 @@ const actions = {
     requestRender();
   },
   rerender(immediate=false) { requestRender(immediate===true); },
+  retrySectionCatalog() { return ensureSectionCatalogLoaded(state,DATA_ROOT,requestRender); },
   updateSectionDesigner(action) {
-    state.sectionDesigner = applySectionDesignerAction(state, action);
+    state.sectionDesigner = applySectionDesignerAction(state, action, requestRender);
     reconcileVisibleNavigation(state);
     persistSession();
     requestRender();
