@@ -1,3 +1,4 @@
+import {sourceReferenceMarkup,bindSourceReferenceView} from './sourceReferenceView.js';
 import {visibleModule} from './settings/analysisVisibility.js';
 import {engineeringViewScope,preserveEngineeringPanels} from './engineeringPanelState.js';
 import { COMPONENTS, DISABLED_MODULES } from './data.js';
@@ -59,7 +60,8 @@ export function renderDashboards(state, actions) {
   renderDbCoverageStrip(state.dbIndex);
   const issues=state.catalogIssuesByFamily?.[family?.family]??[];
   const notice=issues.length?`<div class="sd-alert-banner" role="status">Catalog incomplete: available records remain usable; source precedence may be incomplete. ${issues.map(i=>esc(i.context?.url??i.message)).join('; ')}</div>`:'';
-  host.innerHTML = `${notice}${state.handoffWarning?`<p class="warn" role="status">${esc(state.handoffWarning)}</p>`:''}${renderSearchStrip(state)}${componentTypeStrip(state, family)}${configStrip(state, family)}`;
+  host.innerHTML = `${notice}${state.handoffWarning?`<p class="warn" role="status">${esc(state.handoffWarning)}</p>`:''}${renderSearchStrip(state)}${componentTypeStrip(state, family)}${configStrip(state, family)}${sourceReferenceMarkup(family?.family)}`;
+  bindSourceReferenceView(host);
   bindSearchStripActions(host, actions);
   document.querySelectorAll('#dashboard-zone [data-card], #db-health-chip [data-card]').forEach((button) => {
     button.addEventListener('click', () => actions.setFilter(button.dataset.group, button.dataset.card));

@@ -103,3 +103,12 @@
  .app-shell[data-mobile-drawing-expanded="true"] #source-svg-panel{display:flex;flex-direction:column;align-items:stretch}
  .app-shell[data-mobile-drawing-expanded="true"] #source-svg-panel>.source-svg-body{flex:0 0 auto}
 }
+
+.catalog-source-references{min-width:0;max-width:100%;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.catalog-source-references summary{cursor:pointer;font-weight:600}
+.catalog-source-references select{max-width:100%;font:inherit}
+.source-reference-scroll{max-height:280px;overflow:auto;max-width:100%}
+.source-reference-scroll table{border-collapse:collapse;width:100%;font-size:13px}
+.source-reference-scroll :is(td,th){padding:6px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+.source-reference-note,.source-reference-path{font-size:12px;overflow-wrap:anywhere}
+@media(max-width:768px){.catalog-source-references summary{min-height:44px;align-content:center;font-size:14px}.catalog-source-references select{min-height:44px;font-size:16px}}
