@@ -103,3 +103,7 @@
 .source-profile-picker{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;margin-block:4px}
 .source-profile-picker select{min-width:0;max-width:100%;font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:5px}
 @media(max-width:768px){#source-svg-panel .source-svg-head{gap:2px}#source-svg-panel .source-svg-head #source-svg-kicker{font-size:10px;line-height:1.25}#source-svg-panel .source-profile-picker select{min-height:40px}#source-svg-panel .source-svg-tools{gap:2px}.app-shell[data-active-module="PipeSpec DB"] #source-svg-panel .source-svg-body{padding:0}.app-shell[data-active-module="PipeSpec DB"] #source-svg-panel .source-svg-viewport{padding:0}}
+
+/* Drawing view selector and DB details remain reachable at all phone widths. */
+.source-profile-picker select{max-width:100%;flex:1 1 110px}
+@media(max-width:768px){#source-svg-panel .source-profile-picker{gap:4px;margin:2px 0}#source-svg-panel .source-svg-tools>.detail-icon-btn{touch-action:manipulation}#source-svg-panel .drawing-more-content{max-height:55dvh;overscroll-behavior:contain}}

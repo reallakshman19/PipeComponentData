@@ -45,7 +45,7 @@ async function runDetailAction(action, context) {
   if (action === 'copy-json') return copyJson(context);
   if (action === 'open-svg-preview') return openSvgPreview(context);
   if (action === 'download-svg') {const svg=sourceSvg();return setStatus(context.host,svg&&downloadSelectedSvg(svg)?'Selected drawing exported':'Drawing not available');}
-  if (action === 'open-drawing-specs') {const dock=document.querySelector('[data-spec-dock],.source-data-overlay');if(dock){dock.open=!dock.open;dock.scrollIntoView({block:'nearest'});}return;}
+  if (action === 'open-drawing-specs') {const dock=document.querySelector('[data-spec-dock],.source-data-overlay');if(dock){const details=dock.matches('details')?dock:dock.querySelector('details');if(details)details.open=true;dock.scrollIntoView({block:'nearest'});}else document.querySelector('#inspector-panel')?.scrollIntoView({block:'start'});return;}
 }
 
 function selectTab({ button, host }, tab) {

@@ -45,6 +45,7 @@ for (const symbol of symbols) {
   }
   validateSvgPath(symbol.svg, symbol.id || 'UNKNOWN');
   if (symbol.svg && !exists(symbol.svg)) fail(`${symbol.id}: referenced SVG not found: ${symbol.svg}`);
+  for(const profile of symbol.sourceAlternatives??[]){validateSvgPath(profile.svg,symbol.id);if(!exists(profile.svg))fail(`${symbol.id}: missing profile ${profile.svg}`);}
   if (symbol.quality !== 'DXF_DERIVED') fail(`${symbol.id}: quality must be DXF_DERIVED`);
   if (!symbol.dbLookup || typeof symbol.dbLookup !== 'object' || Array.isArray(symbol.dbLookup)) fail(`${symbol.id}: dbLookup must be an object`);
 }
@@ -52,7 +53,7 @@ for (const symbol of symbols) {
 const svgDir = path.join(root, 'symbols');
 if (!fs.existsSync(svgDir)) fail('Missing symbols/ directory');
 const svgFiles = fs.existsSync(svgDir) ? fs.readdirSync(svgDir).filter(name => name.toLowerCase().endsWith('.svg')).sort() : [];
-const referenced = new Set(symbols.map(item => path.basename(item.svg || '')).filter(Boolean));
+const referenced = new Set(symbols.flatMap(item => [item.svg,...(item.sourceAlternatives??[]).map(p=>p.svg)]).filter(Boolean).map(p=>path.basename(p)));
 for (const file of svgFiles) {
   if (!referenced.has(file)) warn(`SVG exists but is not mapped in manifest: symbols/${file}`);
 }

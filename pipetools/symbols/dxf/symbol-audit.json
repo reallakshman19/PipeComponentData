@@ -1,13 +1,14 @@
 {
   "schema": "pipecomponentdata-dxf-symbol-audit/v1",
-  "generatedAt": "2026-06-20",
+  "generatedAt": "2026-12-12",
   "convertedBatch": {
-    "totalSvgFiles": 60,
-    "mappedCount": 60,
+    "totalSvgFiles": 68,
+    "mappedCount": 63,
     "unmappedCount": 0,
     "unmappedSvgFiles": [],
     "missingSvgFiles": [],
-    "duplicateSourceCodes": []
+    "duplicateSourceCodes": [],
+    "mappedAssetCount": 68
   },
   "mappedFamilies": [
     "FITTING",

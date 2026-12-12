@@ -1,7 +1,8 @@
 // Screen-space segment clipping for line, polyline and polygon segments.
-// Include sampled visible curved centre-lines; do not infer filled-body boundaries or stroke widths.
+// Include sampled curves and conservative screen-space stroke extent.
 export function lineInsideRect(line,box){
- const [x,y,u,v]=line,dx=u-x,dy=v-y;
+ const [x,y,u,v,r=0]=line,dx=u-x,dy=v-y;
+ if(r>0)box={left:box.left-r,right:box.right+r,top:box.top-r,bottom:box.bottom+r};
  let lo=0,hi=1;
  for(const [p,q] of [[-dx,x-box.left],[dx,box.right-x],[-dy,y-box.top],[dy,box.bottom-y]]){
   if(p===0){if(q<0)return 0;continue;}
@@ -16,10 +17,12 @@ export function visibleDrawingLines(svg){
   const style=getComputedStyle(n);
   if(style.display==='none'||style.visibility==='hidden'||style.stroke==='none'||Number(style.strokeOpacity)===0)return [];
   const m=n.getScreenCTM();if(!m)return [];
-  if(['circle','ellipse','path'].includes(n.localName))return curvedSegments(n,m);
+  const stroke=Number.parseFloat(style.strokeWidth),scale=style.vectorEffect==='non-scaling-stroke'?1:Math.max(Math.hypot(m.a,m.b),Math.hypot(m.c,m.d));
+  const radius=Number.isFinite(stroke)&&Number.isFinite(scale)?Math.max(0,stroke*scale/2):0;
+  if(['circle','ellipse','path'].includes(n.localName))return curvedSegments(n,m).map(seg=>[...seg,radius]);
   const points=n.localName==='line'?[{x:n.x1.baseVal.value,y:n.y1.baseVal.value},{x:n.x2.baseVal.value,y:n.y2.baseVal.value}]:Array.from({length:n.points.numberOfItems},(_,i)=>n.points.getItem(i));
   const screen=points.map(p=>new DOMPoint(p.x,p.y).matrixTransform(m));
-  return drawingSegments(screen,n.localName==='polygon');
+  return drawingSegments(screen,n.localName==='polygon').map(seg=>[...seg,radius]);
  });
 }
 export function lineClearance(before,after,lines,budget=.5){

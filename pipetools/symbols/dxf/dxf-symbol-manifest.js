@@ -1482,7 +1482,8 @@ globalThis.DXF_SYMBOL_MANIFEST = {
       "referenceReason": "Original family CAD profiles, NTS. Source tables do not establish the selected construction or physical dimensional scale; choose source sheet without treating it as fabrication geometry.",
       "notes": [
         "Original model-space body LINE/ARC/CIRCLE coordinates; dimension placeholders and construction text omitted."
-      ]
+      ],
+      "subtype": "SOURCE_PROFILE"
     },
     {
       "id": "FLANGE_API6B_SOURCE",
@@ -1534,7 +1535,8 @@ globalThis.DXF_SYMBOL_MANIFEST = {
       "referenceReason": "Original family CAD profiles, NTS. Source tables do not establish the selected construction or physical dimensional scale; choose source sheet without treating it as fabrication geometry.",
       "notes": [
         "Original model-space body LINE/ARC/CIRCLE coordinates; dimension placeholders and construction text omitted."
-      ]
+      ],
+      "subtype": "SOURCE_PROFILE"
     },
     {
       "id": "FLANGE_COMPACT_SOURCE",
@@ -1586,7 +1588,8 @@ globalThis.DXF_SYMBOL_MANIFEST = {
       "referenceReason": "Original family CAD profiles, NTS. Source tables do not establish the selected construction or physical dimensional scale; choose source sheet without treating it as fabrication geometry.",
       "notes": [
         "Original model-space body LINE/ARC/CIRCLE coordinates; dimension placeholders and construction text omitted."
-      ]
+      ],
+      "subtype": "SOURCE_PROFILE"
     }
   ]
 };

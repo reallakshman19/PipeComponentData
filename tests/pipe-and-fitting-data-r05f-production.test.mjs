@@ -40,3 +40,17 @@ test('G01 original 13022 runtime identities remain, no new ID collision',()=>{
 test('G02 old reference symbols and unresolved PSV/support rows remain distinct',()=>{
  assert.equal(manifest.symbols.filter(s=>s.referenceOnly&&!s.sourceAlternatives).length,8);assert.equal(json('data/normalized/valves-psv-expanded.json').rows.length,38);assert.equal(json('data/normalized/supports.json').rows.length,2);
 });
+
+import {geometryWitnesses,flangePlanSources} from '../src/db/flangePlanWitnesses.js';
+import {flangePlanModel,renderFlangePlan} from '../pipetools/js/svg/flangePlanView.js';
+import {lineInsideRect} from '../pipetools/js/svg/dimensionLineClearance.js';
+const witnesses=json('pipetools/data/flange-plan-witnesses.json');
+const first=Object.values(witnesses.entries)[0];
+const example=json('data/normalized/flanges.json').rows.find(r=>r.source===first.source&&r.sourceRow===first.sourceRow&&r.subtype==='BLIND');
+test('G-plan source witness generation exact',()=>{assert.deepEqual(witnesses,geometryWitnesses(flangePlanSources,read));assert.equal(Object.keys(witnesses.entries).length,146);});
+test('G-plan independently checked 5/8 inch bolt HOLE not bolt size',()=>{assert.equal(first.holeCell,'0+5/8');assert.equal(first.holeDiaMm,15.875);assert.equal(first.holeColumn,25);});
+test('G-plan exact row identity and radial geometry',()=>{const m=flangePlanModel(example,first);assert.ok(m);assert.equal(m.centers.length,4);for(const c of m.centers)assert.ok(Math.abs(Math.hypot(c.x,c.y)-30.15)<1e-9);assert.equal(m.thickness,9.6);assert.equal(flangePlanModel({...example,pcdMm:61},first),null);});
+test('G-plan refuses intersecting holes or insufficient ligament',()=>{assert.equal(flangePlanModel(example,{...first,holeDiaMm:35}),null);assert.equal(flangePlanModel({...example,sourceRow:999},first),null);});
+test('G-plan physical hole count, blind envelope and no invented bore',()=>{const {markup}=renderFlangePlan(flangePlanModel(example,first));assert.equal((markup.match(/data-flange-hole=/g)||[]).length,4);assert.match(markup,/data-blind-envelope/);assert.doesNotMatch(markup,/data-flange-bore/);assert.match(markup,/illustrative/);});
+test('G-plan stroke-aware clearance includes near misses',()=>{const b={left:0,top:0,right:10,bottom:10};assert.equal(lineInsideRect([-3,-1,12,-1],b),0);assert.ok(lineInsideRect([-3,-1,12,-1,2],b)>0);});
+test('G-plan original assets remain accessible and mapped',()=>{assert.equal(manifest.symbols.length,63);assert.equal(json('pipetools/symbols/dxf/symbol-audit.json').convertedBatch.totalSvgFiles,68);assert.equal(index.families.reduce((n,f)=>n+f.rowCount,0),13512);});

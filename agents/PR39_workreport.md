@@ -1,4 +1,4 @@
-| Exact next action | Verify new catalogue/search/profile/export production paths; recover source-backed dimension roles and missing physical geometry |ngineering status | IN_PROGRESS; specialty catalogue and original reference profiles implemented; runtime verification pending |nd Fitting data — PR39 R05-F production workreport
+# Pipe and Fitting data — PR39 R05-G workreport
 ## 0. PR Mission Control
 | Field | Value |
 |---|---|
@@ -7,11 +7,11 @@
 | PR | #39 draft OPEN, not merged |
 | Branch | fix/pipe-and-fitting-data-r01 |
 | Base | d396b5d5cc124c5913fd5639fd8584ea7d5da853 |
-| Current code checkpoint | R05-F consolidated production; predecessor a224daa4 |
+| Current code checkpoint | R05-G production; predecessor 26d720e |
 | Current stage | 2 — production implementation and validation |
 | Last completed stage | 1 — baseline mission definition |
-| Engineering status | IN_PROGRESS; R05-D source/build passed, exact browser still running at R05-E start; R05-E candidate unverified |
-| Exact next action | Inspect exact R05-D/E browser logs, fixed metrics and 34 owner cases, review 76 references, independent geometry and IR findings. |
+| Engineering status | IN_PROGRESS; R05-F source regression failed, plan view and asset mapping corrections implemented |
+| Exact next action | Verify actual source-dimensioned view and catalogue integration; inspect exact failures and continue physical source recovery |
 ### Handover in 60 seconds
 R05-D source and build passed; exact browser still running at R05-E start. R05-E adds ten BS10 tables/321 original rows/23 cols, source-specific material thickness and duplicate weight columns, 48 raw weight-cell differences; 76 reference tables (1347 mixed rows expected), no normalized changes. Shared DOM order reader/focus, source sheet actual 12px reader count, all three preferences plus reload persistence at four widths, line/polyline/polygon clearance and positive-growth measurement including static labels, partial pack availability with warning and retry. Seven tests added. 125 remaining candidates expected; 172 prior branch unresolved units, 40 physical gaps/8 symbols and ARC baseline still unresolved. No IR receipt, no merge.
 
@@ -94,3 +94,6 @@ R05-D exact runs still active when this batch started. Ten BS10 original sources
 
 ## R05-F production batch — owner override
 490 selectable PARTIAL records: 320 BS10, 78 API6B WN/threaded/blind, 92 compact; 18 source files; 13512 indexed (1388 flange). 139 records lack a unique primary mass; no guessed dimensions or class. Eight actual CAD sheets from three families converted, 3 family reference routes, not selected physical outlines. UI source designation, psi separate from class, source nominal size, selectable original profile, export actual mounted SVG, direct DB values and tighter phone controls. Curved centreline sampling for clearance, no stroke thickness/leader relocation claimed. 38 PSV, 2 support and prior eight reference symbols remain unresolved physically. Verify generation/index/runtime, no merge. Falsifiers: exact raw source cells, class/psi distinction, unique identity and preserved original rows, actual CAD entities/profile route, SVG export/reader; general legacy 13022 and prior source-reference records retained. No new qualification infrastructure. 
+
+## R05-G production continuation
+Nine original ASME source files, 146 valid source-row bolt layout witnesses; 51 unavailable rejected, hole size fraction converted using 25.4 mm/in, runtime exact row/OD/PCD/count/NPS identity checked. Selectable source-dimensioned bolt layout, blind thickness envelope and SO bore only where supported; illustrative clocking, no guessed bore or groove. Original drawing remains accessible. Curved/stroke centreline guard and dedicated drawing callout lanes, mobile view selector and DB values scroll. DXF inventory updated to 68 assets/63 manifest entries with alternative paths checked. Previous source regression failure not yet diagnosed (job in progress). 490 specialty rows still PARTIAL, 40 missing physical geometries and prior 8 references not claimed recovered. No merge.

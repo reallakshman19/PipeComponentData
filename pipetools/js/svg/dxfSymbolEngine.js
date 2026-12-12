@@ -1,3 +1,4 @@
+import {loadFlangePlan,renderFlangePlan} from './flangePlanView.js';
 import { renderDimensionCallouts, clearDimensionCallouts } from './dimensionCallouts.js';
 import { renderDimensionCalloutDiagnostics, clearDimensionCalloutDiagnostics } from './dimensionCalloutDiagnostics.js';
 import { fetchDxfSvgNode, parseSvgNode, getDxfSymbolKey, loadDxfSymbolManifest, resolveDxfSymbolForComponent } from './dxfManifestLookup.js';
@@ -46,9 +47,13 @@ export async function mountDxfSymbolSvg(row, container, profileCode) {
       renderDimensionCalloutDiagnostics(row, {sourceCode:'No matching symbol',family:row.componentType}, container, []);
       return result;
     }
+    const plan=await loadFlangePlan(row);
+    if(!current())return superseded();
+    const planSelected=profileCode==='FLANGE_PLAN'&&plan;
     const isSection = SECTION_SOURCE_CODES.has(result.sourceCode);
     let svgNode, slotPopulation;
-    if (isSection) {
+    if(planSelected){const drawing=renderFlangePlan(plan);svgNode=parseSvgNode(drawing.markup);slotPopulation=drawing.slotPopulation;}
+    else if (isSection) {
       const section = renderSectionDrawing(row, result.sourceCode);
       svgNode = parseSvgNode(section.markup);
       if (!svgNode) throw Error('Source-dimensioned section could not be constructed');
@@ -73,9 +78,9 @@ export async function mountDxfSymbolSvg(row, container, profileCode) {
     if (!current()) return superseded();
     const viewport = sourceViewport(svgNode);
     viewport.__pipeToolsNativeOnly = true; // All unbound DB facts belong in the separate specification dock, not on invented arrows.
-    const mode = isSection ? 'source-dimensioned section' : result.symbol.referenceOnly ? 'reference drawing · NTS' : 'source dimensions · NTS';
+    const mode = planSelected ? 'source-dimensioned bolt layout · illustrative clocking' : isSection ? 'source-dimensioned section' : result.symbol.referenceOnly ? 'reference drawing · NTS' : 'source dimensions · NTS';
     const meta = metaNode(result, mode);
-    if (result.symbol.sourceAlternatives?.length) attachProfilePicker(meta, result, row, container, current);
+    if (result.symbol.sourceAlternatives?.length || plan) attachProfilePicker(meta, result, row, container, current,plan,planSelected);
     mountMetaAndViewport(container, viewport, meta);
     includeNativeLabelBounds(svgNode);
     attachSelectedDrawingIdentity(svgNode,row,mode);
@@ -88,8 +93,8 @@ export async function mountDxfSymbolSvg(row, container, profileCode) {
     const callouts = renderDimensionCallouts(row, result.symbol, viewport, { suppressLabels: slotPopulation.suppressedOverlayLabels });
     renderDimensionCalloutDiagnostics(row, result.symbol, container, callouts, { slotPopulation });
     refreshNativeDimensionLayout(container);
-    scheduleStoredOffset(container, result);
-    return { ...result, renderMode: isSection ? 'source-dimensioned-section' : 'inline', slotPopulation };
+    scheduleStoredOffset(container, planSelected?{...result,sourceCode:'FLANGE_PLAN'}:result);
+    return { ...result, renderMode: planSelected?'source-dimensioned-flange-plan':isSection ? 'source-dimensioned-section' : 'inline', slotPopulation };
   } catch (error) {
     if (!current()) return superseded();
     // An unlabelled original can be opened via source link; never substitute an inaccurate schematic on render failure.
@@ -102,13 +107,14 @@ export async function mountDxfSymbolSvg(row, container, profileCode) {
   }
 }
 
-function attachProfilePicker(meta,result,row,container,current){
- const label=document.createElement('label');label.className='source-profile-picker';label.textContent='Original CAD profile ';
- const select=document.createElement('select');select.setAttribute('aria-label','Original CAD profile');
- for(const profile of result.symbol.sourceAlternatives){
+function attachProfilePicker(meta,result,row,container,current,plan,planSelected){
+ const label=document.createElement('label');label.className='source-profile-picker';label.textContent='Drawing view ';
+ const select=document.createElement('select');select.setAttribute('aria-label','Drawing view');
+ for(const profile of result.symbol.sourceAlternatives??[{code:result.symbol.sourceCode,path:'Original CAD drawing'}]){
   const option=document.createElement('option');option.value=profile.code;option.textContent=profile.path.split('/').at(-1);select.append(option);
  }
- select.value=result.sourceCode;label.append(select);meta.append(label);
+ if(plan){const option=document.createElement('option');option.value='FLANGE_PLAN';option.textContent='Source-dimensioned bolt layout';select.append(option);}
+ select.value=planSelected?'FLANGE_PLAN':result.sourceCode;label.append(select);meta.append(label);
  select.addEventListener('change',()=>{if(current())void mountDxfSymbolSvg(row,container,select.value);});
 }
 function removePlaceholderText(svg) {
