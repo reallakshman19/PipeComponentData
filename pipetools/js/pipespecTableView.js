@@ -1,3 +1,4 @@
+import { completeTableFields, exactColumnFact, exactColumnLabel, exactFieldPrefix } from './pipeSpecExactColumns.js';
 import { catalogRating, catalogSchedule } from './catalogIdentity.js';
 import { activeFaceToFaceFact, primaryWeightFact, factFromPaths, formatFact } from './dimensionDisplay.js';
 import { propertyTitle } from './engineeringProperty.js';
@@ -23,13 +24,17 @@ export const TABLE_COLUMNS = {
 
 const PRIMARY_COLUMN_COUNT = 6;
 const DEFAULT_ROW_WINDOW = 160;
+let exactCache={rows:null,key:null,fields:null};
 let windowState = { rowsRef: null, showAll: false, limit: DEFAULT_ROW_WINDOW };
 
 export function renderPipeSpecTablePanel(state, actions, prefs, helpers) {
   const family = helpers.currentFamily(state);
-  const allFields = tableFields(family,state.filters?.subtype);
-  const fields = prefs.showAllColumns ? allFields : allFields.slice(0, PRIMARY_COLUMN_COUNT);
   const rows = state.rows ?? [];
+  const baseFields=tableFields(family,state.filters?.subtype);
+  const key=baseFields.join('|');
+  if(prefs.showAllColumns&&(exactCache.rows!==rows||exactCache.key!==key))exactCache={rows,key,fields:completeTableFields(rows,baseFields,tablePropertyFact)};
+  const allFields=prefs.showAllColumns?exactCache.fields:baseFields;
+  const fields = prefs.showAllColumns ? allFields : allFields.slice(0, PRIMARY_COLUMN_COUNT);
   if (windowState.rowsRef !== rows) windowState = { rowsRef: rows, showAll: false, limit: DEFAULT_ROW_WINDOW };
   const selectedIdx = state.selectedId ? rows.findIndex((r) => String(r?.id) === String(state.selectedId)) : -1;
   if (!windowState.showAll && selectedIdx >= windowState.limit) windowState.limit = selectedIdx + 40;
@@ -44,12 +49,12 @@ export function renderPipeSpecTablePanel(state, actions, prefs, helpers) {
   const frame = document.getElementById('table-frame');
   if (!titleEl || !countEl || !frame) return;
 
-  titleEl.innerHTML = family ? `${esc(family.label)} DB ${infoBadge(titleInfo)}` : 'PipeSpec DB';
+  titleEl.innerHTML = family ? `${esc(family.label)} DB ${infoBadge(titleInfo)}` : 'Pipe and Fitting data';
   if (kickerEl) kickerEl.textContent = family ? `${family.standard ?? 'Standard pending'} · ${rows.length} rows` : 'Dashboard-filtered component data';
   const rowCounter = hasMore ? `${visibleRows.length}/${rows.length}` : `${rows.length} rows`;
   countEl.innerHTML = `${rowCounter}`
     + (hasMore ? `<button type="button" class="table-tool" data-table-toggle="show-all" title="Render all ${rows.length} rows">All</button>` : '')
-    + `<button type="button" class="table-tool ${prefs.showAllColumns ? 'active' : ''}" data-table-toggle="cols">${prefs.showAllColumns ? 'Key cols' : `All cols (${allFields.length})`}</button>`
+    + `<button type="button" class="table-tool ${prefs.showAllColumns ? 'active' : ''}" data-table-toggle="cols">${prefs.showAllColumns ? 'Key cols' : 'All cols'}</button>`
     + `<button type="button" class="table-tool ${prefs.compact ? 'active' : ''}" data-table-toggle="compact">${prefs.compact ? 'Compact' : 'Cozy'}</button>`
     + `<button type="button" class="table-tool ${prefs.layout === 'focus-table' ? 'active' : ''}" data-layout-preset="focus-table" title="Widen table pane">Wide Table</button>`
     + `<button type="button" class="table-tool ${prefs.layout === 'focus-svg' ? 'active' : ''}" data-layout-preset="focus-svg" title="Widen SVG canvas">Wide SVG</button>`;
@@ -88,8 +93,8 @@ function bindDelegatedTableHandlers(frame, ctx) {
     if (event.target?.closest?.('[data-copy-value]')) return;
     const row = event.target?.closest?.('tr[data-row-id]');
     if (row && frame.__pipeTableCtx?.actions?.selectRow) {
+      notifyMobileRowSelected(row.dataset.rowId);
       frame.__pipeTableCtx.actions.selectRow(row.dataset.rowId);
-      notifyMobileRowSelected();
     }
   });
   frame.addEventListener('scroll', () => {
@@ -116,7 +121,23 @@ export function prettyType(value) {
   return String(value ?? '').replaceAll('_', ' ');
 }
 
+// Additional columns expose stored source facts; missing values remain unavailable.
+const FAMILY_EXTRA_COLUMNS={
+ PIPE:['innerDia','massPerLength','waterMassPerLength'],
+ VALVE:['handwheelDia','diaphragmDia','rtjAdd','gap','leverLength'],
+ FLANGE:['pcd','boltCount','boltLength','boltDia','rfDia','rfHeight','hubDia','weldDia','wnLength','bore','rtjRfDia','rtjRfHeight'],
+ FITTING:['od','branchCenterToEnd','radius','overallLength','overCap','socketBore','socketDepth','femaleCenterToEnd','maleCenterToEnd','thickness','threadLength'],
+ GASKET:['ringNo','pitchDia','landingId','landingOd','width'],
+ LINE_BLANK:['innerDia','pitchDia','paddleLength','webWidth','webThickness','sourceCenterSpacing'],
+ REDUCER:['smallSchedule','largeOd','smallOd','overallLength','largeWall','smallWall','weight'],
+ OLET:['branchHeight','od','socketOd','hole','socketBore','socketDepth','weight'],
+ SUPPORT:[]
+};
+const specialtyCols=['subtype','sourceDesignation','npsDn','weight','boltCount','source','dataStatus'];
 const SOURCE_SUBTYPE_COLUMNS={
+ BS10_TABLE:[...specialtyCols.slice(0,3),'fact:weights.sourceWeightColumn12Kg','fact:weights.sourceWeightColumn20Kg',...specialtyCols.slice(4)],
+ API6B_WN:specialtyCols, API6B_THREADED:specialtyCols, API6B_BLIND:specialtyCols,
+ COMPACT_SOURCE:[...specialtyCols.slice(0,3),'fact:weights.sourceWeightColumn4Kg','fact:weights.sourceWeightColumn5Kg',...specialtyCols.slice(4)],
  PRESSURE_SAFETY:['valveType','inletNps','inletClassRating','outletNps','outletClassRating','weight','outletDimensionA','inletDimensionB','sourceDimensionC','sourceClearance','source','dataStatus'],
  BALL:['valveType','endFacing','npsDn','classRating','f2f','shortF2f','weight','height','leverLength','source','dataStatus'],
  SQUARE_HEAD_PLUG:['subtype','npsDn','schedule','threadLength','headWidth','weight','headLength','source','dataStatus'],
@@ -133,13 +154,14 @@ const SOURCE_SUBTYPE_COLUMNS={
  STUB_END:['subtype','npsDn','schedule','overallLength','od','weight','lapOd','minEndOd','maxEndOd','lapRadius','source','dataStatus'],
  SWAGE_NIPPLE:['subtype','npsDn','schedule','overallLength','largeOd','smallOd','largeWall','smallWall','weight','source','dataStatus'],
  NIPPLE:['subtype','npsDn','schedule','closedLength','shortLength','massPerLength','minLongLength','maxLongLength','source','dataStatus'],
- PADDLE_BLANK:['subtype','npsDn','classRating','thickness','weight','sourceCenterSpacing','webWidth','webThickness','source','dataStatus'],
- PADDLE_SPACER:['subtype','npsDn','classRating','thickness','weight','sourceCenterSpacing','webWidth','webThickness','source','dataStatus'],
- LATROLET:['oletType','npsDn','schedule','branchHeight','od','weight','hole','source','dataStatus'],
- ELBOLET:['oletType','npsDn','schedule','branchHeight','od','weight','hole','source','dataStatus']
+ PADDLE_BLANK:['subtype','npsDn','classRating','thickness','weight','sourceCenterSpacing','webWidth','webThickness','sourceOpeningReference','indicatorHole','source','dataStatus'],
+ PADDLE_SPACER:['subtype','npsDn','classRating','thickness','weight','sourceCenterSpacing','webWidth','webThickness','sourceOpeningReference','indicatorHole','source','dataStatus'],
+ LATROLET:['oletType','npsDn','schedule','branchHeight','od','weight','hole','socketBore','socketDepth','source','dataStatus'],
+ ELBOLET:['oletType','npsDn','schedule','branchHeight','od','weight','hole','socketBore','socketDepth','source','dataStatus']
 };
-function tableFields(family,subtype) {
-  return SOURCE_SUBTYPE_COLUMNS[subtype] ?? TABLE_COLUMNS[family?.family] ?? [...new Set([...(family?.keyFields ?? ['componentType', 'subtype', 'nps', 'dn']), 'dataStatus', 'source'])].slice(0, 9);
+export function tableFields(family,subtype) {
+  const base=SOURCE_SUBTYPE_COLUMNS[subtype] ?? TABLE_COLUMNS[family?.family] ?? [...new Set([...(family?.keyFields ?? ['componentType', 'subtype', 'nps', 'dn']), 'dataStatus', 'source'])].slice(0, 9);
+  return [...new Set([...base,...(SOURCE_SUBTYPE_COLUMNS[subtype]?[]:FAMILY_EXTRA_COLUMNS[family?.family]??[])])];
 }
 
 function rowHtml(row, fields, selectedId) {
@@ -149,7 +171,7 @@ function rowHtml(row, fields, selectedId) {
 function cellHtml(row, field) {
   const fact=tablePropertyFact(row,field);
   const val = fact?formatFact(fact):cellValue(row, field);
-  const labelAttr = `data-field-label="${esc(fieldLabel(field))}"${fact?` data-fact-path="${esc(fact.path)}" title="${esc(propertyTitle(fact))}"`:``}`;
+  const labelAttr = `data-field-label="${esc(fact&&field.startsWith(exactFieldPrefix)?fact.label:fieldLabel(field))}"${fact?` data-fact-path="${esc(fact.path)}" title="${esc(propertyTitle(fact))}"`:``}`;
   if (field === 'dataStatus') {
     const cls = val === 'READY' ? 'status' : val === 'PARTIAL' ? 'warn' : '';
     return `<td ${labelAttr} class="${cls}">${esc(val)}</td>`;
@@ -171,10 +193,11 @@ function cellValue(row, field) {
   if (field === 'componentType') return row.componentType ?? row.component ?? '—';
   if (field === 'npsDn') {
     if (row.componentType === 'GASKET' && row.ringNo && row.dn == null) return row.ringNo;
+    if(row.sourceSeries)return `${row.sourceSeries==='API6B'?'API nominal':'Source NB'} ${displayNps(row.nps)}`;
     return `NPS ${displayNps(row.nps ?? row.largeNps ?? '—')} / DN ${row.dn ?? '—'}`;
   }
   if (field === 'source') return row.source ? String(row.source).split('/').pop() : '—';
-  if (PROPERTY_FIELDS.has(field)) return '—';
+  if (PROPERTY_FIELDS.has(field)||field.startsWith(exactFieldPrefix)) return '—';
   if (field === 'material') return row.materialFamily ?? row.material ?? '—';
   if (field === 'largeNps' || field === 'smallNps') return displayNps(row[field]);
   if (field === 'schedule') return catalogRating(row) ? `Class ${catalogRating(row)}` : catalogSchedule(row) ?? '—';
@@ -183,6 +206,12 @@ function cellValue(row, field) {
 }
 
 const dimKeys={
+ sourceOpeningReference:['sourceOpeningReferenceMm'],indicatorHole:['indicatorHoleDiaMm'],
+ waterMassPerLength:['weightWithWaterKgPerM'],
+ handwheelDia:['handwheelDiaMm'],diaphragmDia:['diaphragmDiaMm'],rtjAdd:['rtjAddLengthMm'],gap:['gapMm'],
+ pcd:['pcdMm','boltCircleMm'],boltCount:['boltCount'],boltLength:['boltLengthMm'],boltDia:['boltDiaMm'],rfDia:['rfDiaMm','raisedFaceDiaMm','raisedFaceDiameterMm'],rfHeight:['rfHeightMm','raisedFaceHeightMm'],hubDia:['hubXMm'],weldDia:['weldDiaMm'],wnLength:['wnLengthMm'],bore:['boreMm','soBoreMm'],rtjRfDia:['rtjRfDiaMm'],rtjRfHeight:['rtjRfHeightMm'],
+ branchCenterToEnd:['branchCenterToEndMm'],radius:['radiusMm'],overCap:['overCapMm','overallCapMm'],socketOd:['socketOdMm'],socketBore:['socketBoreMm'],socketDepth:['socketDepthMm'],femaleCenterToEnd:['femaleCenterToEndMm'],maleCenterToEnd:['maleCenterToEndMm'],
+ pitchDia:['pitchDiaMm'],landingId:['landingIdMm'],landingOd:['landingOdMm'],width:['widthMm'],paddleLength:['paddleLengthMm','handleLengthMm'],
  outletDimensionA:['outletDimensionAMm'],inletDimensionB:['inletDimensionBMm'],sourceDimensionC:['sourceDimensionCMm'],sourceClearance:['sourceClearanceMm'],
  threadLength:['threadLengthMm'],headWidth:['headWidthMm'],headLength:['headLengthMm'],headDia:['headDiaMm'],acrossFlats:['acrossFlatsMm'],headDepth:['headDepthMm'],sourceThreadLength1:['sourceThreadLength1Mm'],sourceThreadLength2:['sourceThreadLength2Mm'],sourceThreadLength3:['sourceThreadLength3Mm'],leverLength:['leverLengthMm'],
  flatToBack:['flatToBackMm'],sourceTotal:['sourceTotalMm'],
@@ -197,26 +226,30 @@ const dimKeys={
 };
 const PROPERTY_FIELDS=new Set(['f2f','shortF2f','weight','massPerLength',...Object.keys(dimKeys)]);
 export function tablePropertyFact(row,field) {
+ if(field.startsWith(exactFieldPrefix))return exactColumnFact(row,field);
  if(field==='f2f')return activeFaceToFaceFact(row);
+ if(field==='socketBore')return factFromPaths(row,['socketBoreMm','dimensions.socketBoreMm']) ?? (factFromPaths(row,['dimensions.odMm'])?.sourceColumn==='SocketDia'?factFromPaths(row,['dimensions.odMm']):null);
  if(field==='shortF2f'){
   const end=String(row.endType??'').toUpperCase().replace(/[\\s_-]/g,''),facing=String(row.facing??'').toUpperCase();
   const k=end==='FLANGED'?(facing==='RF'?'shortPatternRfMm':facing==='RTJ'?'shortPatternRtjMm':null):['BW','BUTTWELD'].includes(end)?'shortPatternBwMm':null;
   return k?factFromPaths(row,['dimensions.'+k]):null;
  }
  if(field==='weight')return primaryWeightFact(row);
- if(field==='massPerLength')return factFromPaths(row,['weightKgPerM','weights.weightKgPerM']);
+ if(field==='massPerLength')return factFromPaths(row,['weightKgPerM','weights.weightKgPerM','weights.emptyPipeKgPerM','weights.pipeKgPerM','weights.kgPerM']);
+ if(field==='waterMassPerLength')return factFromPaths(row,['weightWithWaterKgPerM','weights.weightWithWaterKgPerM']);
  const keys=dimKeys[field];
  if(!keys)return null;
- const fact=factFromPaths(row,keys.flatMap(k=>[k,'dimensions.'+k]));
+ const fact=factFromPaths(row,keys.flatMap(k=>[k,'dimensions.'+k,'bolting.'+k]));
  // SocketDia in legacy forged packs is a bore, not outside diameter.
  if(['od','outerDia','flangeOd'].includes(field)&&fact?.sourceColumn==='SocketDia')return null;
  return fact;
 }
 function fieldLabel(field) {
+  if(field.startsWith(exactFieldPrefix))return exactColumnLabel(field);
   return ({
     shortF2f:'Short pattern F2F', valveType: 'Type', endFacing: 'End / Face', npsDn: 'NPS / DN', f2f: 'F2F', od: 'OD', flangeOd: 'O.D.',
     centerToEnd: 'C-E', developedLength: 'Dev. Len', largeNps: 'Large NPS', smallNps: 'Small NPS', branchNps: 'Branch NPS',
-    dataStatus: 'Status', schedule: 'Schedule / Rating', endType:'End', overallLength:'End to end',massPerLength:'kg/m',largeOd:'Large OD',smallOd:'Small OD',largeWall:'Large wall',smallWall:'Small wall',sourceCenterSpacing:'Source CRS',
+    sourceDesignation:'Source designation', dataStatus: 'Status', schedule: 'Schedule / Rating', endType:'End', overallLength:'End to end',massPerLength:'kg/m',largeOd:'Large OD',smallOd:'Small OD',largeWall:'Large wall',smallWall:'Small wall',sourceCenterSpacing:'Source CRS',
   }[field]) ?? prettyType(field);
 }
 function infoBadge(text) {

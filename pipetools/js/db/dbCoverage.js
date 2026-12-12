@@ -30,7 +30,7 @@ export function renderDbCoverageStrip(index) {
 function renderHeaderHealth(summary) {
   const drawing = summary.nativeKnownRows===summary.indexedRows ? `DXF ${summary.nativeRows}/${summary.indexedRows}` : 'DXF coverage unavailable';
   const headline = `${summary.indexedRows}/${summary.sourceRows} rows indexed · ${drawing} · ${summary.referenceRows} ref`;
-  const rows = summary.rows.map((row) => `<button class="db-index-row" data-group="component" data-card="${esc(row.family)}">
+  const rows = summary.rows.map((row) => `<button class="db-index-row" data-group="component" data-card="${esc(row.family)}" ${row.family==='SUPPORT'?'disabled aria-disabled="true" title="Support tab disabled"':''}>
     <span><strong>${esc(row.label)}</strong><small>${esc(row.standard)}</small></span>
     <span>${esc(row.indexedRows)}/${esc(row.sourceRows)}</span>
     <span title="Pending rows">${esc(row.pendingRows)} pending</span>

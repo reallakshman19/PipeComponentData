@@ -1439,6 +1439,156 @@
       "notes": [
         "Original source reference geometry, NTS; selected source facts remain in DB specifications."
       ]
+    },
+    {
+      "id": "FLANGE_BS10_SOURCE",
+      "sourceCode": "BS10Original1",
+      "svg": "symbols/BS10Original1.svg",
+      "title": "BS10 — original family profile alternatives",
+      "family": "FLANGE",
+      "componentType": "FLANGE",
+      "dbLookup": {
+        "componentType": "FLANGE",
+        "sourceSeries": "BS10"
+      },
+      "sourceDxf": "flbs1.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Flbs/flbs1.dxf",
+      "sourceBlob": "364dd70f6934f0325d8633b7ebfd1391b54fab88",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Flbs/flbs1.dxf",
+          "blob": "364dd70f6934f0325d8633b7ebfd1391b54fab88"
+        },
+        {
+          "path": "docs/Pipedata/Database/Flbs/flbs1a.dxf",
+          "blob": "eaa390a4894fb039a00c144854625db89f7a42c5"
+        }
+      ],
+      "sourceAlternatives": [
+        {
+          "code": "BS10Original1",
+          "svg": "symbols/BS10Original1.svg",
+          "path": "docs/Pipedata/Database/Flbs/flbs1.dxf"
+        },
+        {
+          "code": "BS10Original2",
+          "svg": "symbols/BS10Original2.svg",
+          "path": "docs/Pipedata/Database/Flbs/flbs1a.dxf"
+        }
+      ],
+      "quality": "DXF_DERIVED",
+      "referenceOnly": true,
+      "referenceReason": "Original family CAD profiles, NTS. Source tables do not establish the selected construction or physical dimensional scale; choose source sheet without treating it as fabrication geometry.",
+      "notes": [
+        "Original model-space body LINE/ARC/CIRCLE coordinates; dimension placeholders and construction text omitted."
+      ],
+      "subtype": "SOURCE_PROFILE"
+    },
+    {
+      "id": "FLANGE_API6B_SOURCE",
+      "sourceCode": "API6BOriginal1",
+      "svg": "symbols/API6BOriginal1.svg",
+      "title": "API6B — original family profile alternatives",
+      "family": "FLANGE",
+      "componentType": "FLANGE",
+      "dbLookup": {
+        "componentType": "FLANGE",
+        "sourceSeries": "API6B"
+      },
+      "sourceDxf": "fl6b1.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Fl6b/fl6b1.dxf",
+      "sourceBlob": "c58449fce2218dadebf1605b84b7b5381a1d308e",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Fl6b/fl6b1.dxf",
+          "blob": "c58449fce2218dadebf1605b84b7b5381a1d308e"
+        },
+        {
+          "path": "docs/Pipedata/Database/Fl6b/fl6b2.dxf",
+          "blob": "b831452fbc6772e5f7d46bc9d07ba25b30b9f4bd"
+        },
+        {
+          "path": "docs/Pipedata/Database/Fl6b/fl6b3.dxf",
+          "blob": "ba151650876c8ef83b32a3ebb848adc78a9f069a"
+        }
+      ],
+      "sourceAlternatives": [
+        {
+          "code": "API6BOriginal1",
+          "svg": "symbols/API6BOriginal1.svg",
+          "path": "docs/Pipedata/Database/Fl6b/fl6b1.dxf"
+        },
+        {
+          "code": "API6BOriginal2",
+          "svg": "symbols/API6BOriginal2.svg",
+          "path": "docs/Pipedata/Database/Fl6b/fl6b2.dxf"
+        },
+        {
+          "code": "API6BOriginal3",
+          "svg": "symbols/API6BOriginal3.svg",
+          "path": "docs/Pipedata/Database/Fl6b/fl6b3.dxf"
+        }
+      ],
+      "quality": "DXF_DERIVED",
+      "referenceOnly": true,
+      "referenceReason": "Original family CAD profiles, NTS. Source tables do not establish the selected construction or physical dimensional scale; choose source sheet without treating it as fabrication geometry.",
+      "notes": [
+        "Original model-space body LINE/ARC/CIRCLE coordinates; dimension placeholders and construction text omitted."
+      ],
+      "subtype": "SOURCE_PROFILE"
+    },
+    {
+      "id": "FLANGE_COMPACT_SOURCE",
+      "sourceCode": "COMPACTOriginal1",
+      "svg": "symbols/COMPACTOriginal1.svg",
+      "title": "COMPACT — original family profile alternatives",
+      "family": "FLANGE",
+      "componentType": "FLANGE",
+      "dbLookup": {
+        "componentType": "FLANGE",
+        "sourceSeries": "COMPACT"
+      },
+      "sourceDxf": "Flco1.dxf",
+      "sourceRepositoryPath": "docs/Pipedata/Database/Flco/Flco1.dxf",
+      "sourceBlob": "42039d743d28ccf39d68a072c7abd7ddff92ea2e",
+      "sourceDrawings": [
+        {
+          "path": "docs/Pipedata/Database/Flco/Flco1.dxf",
+          "blob": "42039d743d28ccf39d68a072c7abd7ddff92ea2e"
+        },
+        {
+          "path": "docs/Pipedata/Database/Flco/Flco2.dxf",
+          "blob": "ff79a032de3e96916e7ae03005c3d9e3f463fca7"
+        },
+        {
+          "path": "docs/Pipedata/Database/Flco/Flco3.dxf",
+          "blob": "39c55b18915366d891cf83b58c8b948c71aadf4e"
+        }
+      ],
+      "sourceAlternatives": [
+        {
+          "code": "COMPACTOriginal1",
+          "svg": "symbols/COMPACTOriginal1.svg",
+          "path": "docs/Pipedata/Database/Flco/Flco1.dxf"
+        },
+        {
+          "code": "COMPACTOriginal2",
+          "svg": "symbols/COMPACTOriginal2.svg",
+          "path": "docs/Pipedata/Database/Flco/Flco2.dxf"
+        },
+        {
+          "code": "COMPACTOriginal3",
+          "svg": "symbols/COMPACTOriginal3.svg",
+          "path": "docs/Pipedata/Database/Flco/Flco3.dxf"
+        }
+      ],
+      "quality": "DXF_DERIVED",
+      "referenceOnly": true,
+      "referenceReason": "Original family CAD profiles, NTS. Source tables do not establish the selected construction or physical dimensional scale; choose source sheet without treating it as fabrication geometry.",
+      "notes": [
+        "Original model-space body LINE/ARC/CIRCLE coordinates; dimension placeholders and construction text omitted."
+      ],
+      "subtype": "SOURCE_PROFILE"
     }
   ]
 }

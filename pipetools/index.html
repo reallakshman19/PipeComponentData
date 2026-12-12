@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>PipeTools Suite</title>
-  <meta name="description" content="PipeTools Suite: PipeSpec DB, Pipe Span, 2D Bundle Calc, and Section Designer workbench." />
+  <meta name="description" content="PipeTools Suite: Pipe and Fitting data, Pipe Span, 2D Bundle Calc, and Section Designer workbench." />
   <link rel="stylesheet" href="./pipetools.css" />
   <link rel="stylesheet" href="./pipetools-overrides.css" />
   <link rel="stylesheet" href="./calloutModes.css" />
@@ -16,18 +16,18 @@
   <link rel="stylesheet" href="./mobileWorkbench.css" />
   <link rel="stylesheet" href="./pipeSpanWorkstation.css" />
   <link rel="stylesheet" href="./pipespecWorkspace.css" />
+  <link rel="stylesheet" href="./pipeFittingR05.css" />
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
       <div class="brand-lockup">
-        <span class="eyebrow">PipeTools</span>
-        <h1>Suite</h1>
+        <svg class="pipe-brand-mark" viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="9" fill="#147eaa"/><path d="M10 29V14h15a5 5 0 0 1 0 10h-7v5" fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/><path d="M7 29h14M10 10v8M29 10v8" stroke="#b6e9fb" stroke-width="2.5" stroke-linecap="round"/><circle cx="29" cy="14" r="2" fill="#fff"/></svg><div class="pipe-brand-text"><h1>PipeTools</h1><span>Engineering Suite</span></div>
       </div>
       <label class="search-box">
         <span>Search</span>
         <input id="global-search" placeholder='GATE 8&quot; FL 300#' />
-        <button id="search-go-btn" class="search-go-btn" type="button" title="Search PipeSpec DB">Go</button>
+        <button id="search-go-btn" class="search-go-btn" type="button" title="Search Pipe and Fitting data">Go</button>
       </label>
       <div class="status-chips">
         <span id="unit-system-chip" class="unit-chip">mm / kg</span>
@@ -42,6 +42,7 @@
 
     <main class="workspace">
       <section class="dashboard-zone" id="dashboard-zone"></section>
+      <button type="button" class="mobile-filter-backdrop" data-mobile-filter-backdrop aria-label="Close component filters" hidden></button>
       <div class="mobile-workbench-bar" id="mobile-workbench-bar" aria-label="Mobile view switcher">
         <button type="button" class="mobile-filters-toggle" data-mobile-filters-toggle="true" aria-expanded="false">Filters ▾</button>
         <div class="mobile-pane-bar" role="tablist" aria-label="Workspace panes">
@@ -49,13 +50,14 @@
           <button type="button" class="mobile-pane-btn" role="tab" data-mobile-pane-btn="drawing" aria-selected="false">Drawing</button>
           <button type="button" class="mobile-pane-btn" role="tab" data-mobile-pane-btn="details" aria-selected="false">Details</button>
         </div>
+        <output class="mobile-selection-summary" data-mobile-selection-summary aria-live="polite"></output>
       </div>
       <section class="result-grid" id="pipespec-workspace">
         <article class="panel table-panel">
           <div class="panel-head">
             <div>
               <p class="eyebrow" id="table-kicker">Dynamic results</p>
-              <h2 id="table-title">PipeSpec DB</h2>
+              <h2 id="table-title">Pipe and Fitting data</h2>
             </div>
             <span class="count" id="table-count">0 rows</span>
           </div>
@@ -70,15 +72,21 @@
               <h2 id="source-svg-title">Centre Canvas</h2>
             </div>
             <div class="source-svg-tools">
+              <button class="detail-icon-btn mobile-expand-drawing" type="button" data-mobile-expand-drawing aria-label="Expand drawing" title="Expand drawing" aria-pressed="false">⤢</button>
               <button class="detail-icon-btn" type="button" data-detail-action="svg-fit" title="Auto-fit drawing to canvas">Fit</button>
-              <button class="detail-icon-btn" type="button" data-detail-action="svg-focus-dimension" title="Focus next actual source dimension at preferred text size; Fit restores overview">Read dim.</button>
+              <button class="detail-icon-btn" type="button" data-detail-action="svg-focus-dimension" title="Focus next actual source dimension at preferred text size; Fit restores overview" aria-label="Read dimension">Read</button>
               <button class="detail-icon-btn" type="button" data-detail-action="svg-zoom-out" title="Zoom out">−</button>
               <button class="detail-icon-btn" type="button" data-detail-action="svg-zoom-in" title="Zoom in">+</button>
-              <button class="detail-icon-btn" type="button" data-detail-action="svg-pan-home" title="Reset pan and zoom">Reset</button>
+              <details class="drawing-more" data-drawing-more><summary aria-label="More drawing tools" title="More drawing tools">⋯</summary><div class="drawing-more-content"><button class="detail-icon-btn" type="button" data-detail-action="svg-pan-home" title="Reset pan and zoom">Reset</button>
               <button class="detail-icon-btn" type="button" data-detail-action="svg-callout-mode" title="Cycle dimension callout density"><span>Callouts: Full</span></button>
-              <label class="native-text-control" title="Preferred dimension text height; existing geometry and anchors are retained">Text <select data-native-dimension-size aria-label="Preferred dimension text size"><option value="auto">Auto</option><option value="original">Original</option><option value="12">12 px</option><option value="16">16 px</option><option value="20">20 px</option></select></label>
+              <label class="native-text-control" title="Uniform matches source-backed dimension label font and screen size where space permits; Auto grows small labels; Original restores source typography">Text <select data-native-dimension-size aria-label="Preferred dimension text size"><option value="auto">Auto</option><option value="uniform">Uniform</option><option value="original">Original</option><option value="12">12 px</option><option value="16">16 px</option><option value="20">20 px</option></select></label>
+              <label class="native-text-control" title="Selects Uniform mode">Font <select data-native-dimension-family aria-label="Uniform dimension font family"><option value="ui">UI font</option><option value="source">Source font</option><option value="Arial">Arial</option><option value="Verdana">Verdana</option><option value="Tahoma">Tahoma</option><option value="monospace">Monospace</option></select></label>
+              <label class="native-text-control" title="Selects Uniform mode">Weight <select data-native-dimension-weight aria-label="Uniform dimension font weight"><option value="600">Semibold</option><option value="source">Source weight</option><option value="400">Regular</option><option value="500">Medium</option><option value="700">Bold</option></select></label>
+              <label class="native-text-control">Size boost <select data-native-dimension-boost aria-label="Drawing font size increase"><option value="0">0 pt</option><option value="1">+1 pt</option><option value="2" selected>+2 pt</option><option value="3">+3 pt</option><option value="4">+4 pt</option></select></label>
+              <label class="native-text-control" title="Optional presentation copies with leaders to original text positions; source geometry unchanged">Label placement <select data-label-spread-mode aria-label="Drawing label placement"><option value="original">Original anchors</option><option value="spread">Spread labels</option></select></label>
+              <label class="native-text-control">Dimension reader <select data-dimension-reader-mode aria-label="Dimension reader behavior"><option value="auto">Auto on phone</option><option value="open">Open</option><option value="closed">Closed</option></select></label>
               <button class="detail-icon-btn primary-tool" type="button" data-detail-action="svg-fix-offset" title="Save current pan and zoom as default for this symbol">Save View</button>
-              <button class="detail-icon-btn" type="button" data-detail-action="open-svg-preview" title="Open SVG in new window">Open</button>
+              <button class="detail-icon-btn" type="button" data-detail-action="download-svg">Download SVG</button><button class="detail-icon-btn" type="button" data-detail-action="open-drawing-specs">DB values</button><button class="detail-icon-btn" type="button" data-detail-action="open-svg-preview" title="Open SVG in new window">Open</button></div></details>
             </div>
           </div>
           <div class="source-svg-body" id="source-svg-body"></div>
@@ -94,6 +102,7 @@
           <div id="inspector-body" class="inspector-body"></div>
         </aside>
       </section>
+      <section id="catalog-source-reference-bottom" aria-label="Original component source references" hidden></section>
       <section class="module-stage" id="module-stage" hidden></section>
     </main>
   </div>

@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const html=read('pipetools/index.html'),css=read('pipetools/pipeFittingR05.css'),render=read('pipetools/js/render.js'),bridge=read('pipetools/js/mobileViewBridge.js');
+test('F01 six primary mobile controls and retained settings',()=>{assert.match(css,/repeat\(6,minmax\(0,1fr\)\)/);for(const key of ['svg-fit','svg-focus-dimension','svg-zoom-in','svg-zoom-out','svg-pan-home','svg-fix-offset','open-svg-preview','svg-callout-mode'])assert.ok(html.includes('data-detail-action="'+key+'"'));assert.match(html,/data-drawing-more/);});
+test('F02 explicit row selection is recorded before render',()=>{assert.match(read('pipetools/js/pipespecTableView.js'),/notifyMobileRowSelected\(row.dataset.rowId\);\s+frame.__pipeTableCtx.actions.selectRow/);assert.match(bridge,/explicitRowId===String\(state.selectedRow.id\)/);assert.match(render,/mobileExplicitSelection!=='true'\?null:state.selectedRow/);});
+test('F03 owner typography default configurable and source mode retained as metadata',()=>{assert.match(html,/value="2" selected>\+2 pt/);assert.match(read('pipetools/js/svg/nativeDimensionLayout.js'),/return base\+boost\*4\/3/);const i=read('pipetools/js/svg/selectedDrawingIdentity.js');assert.match(i,/data-source-mode/);assert.match(i,/const full=\[i.name,i.size.join/);});
+test('F04 inspector uses intrinsic rows, no shrinking grid',()=>{assert.match(css,/#inspector-body>\*\{flex-shrink:0/);assert.match(css,/grid-auto-rows:max-content/);assert.match(read('pipetools/js/pipespecInspector.js'),/detail-value-text/);});
+test('F05 references physically follow workspace and disabled Support in both entry points',()=>{assert.ok(html.indexOf('catalog-source-reference-bottom')>html.indexOf('inspector-panel'));assert.match(render,/key==='SUPPORT'\?'disabled/);assert.match(read('pipetools/js/db/dbCoverage.js'),/row.family==='SUPPORT'\?'disabled/);});
+test('G01 existing catalogue and support source rows preserved',()=>{assert.equal(JSON.parse(read('pipetools/data/db-index.json')).families.reduce((n,f)=>n+f.rowCount,0),13512);assert.equal(JSON.parse(read('data/normalized/supports.json')).rows.length,2);});
+test('G02 both source reference packs preserved',()=>{assert.equal(JSON.parse(read('pipetools/data/source-reference-branch.json')).tables.length,56);assert.equal(JSON.parse(read('pipetools/data/source-reference-flom.json')).tables.length,7);});

@@ -84,3 +84,33 @@
  #source-svg-panel .source-svg-footer .source-svg-meta{white-space:normal;overflow-wrap:anywhere}
  #source-svg-panel .native-text-layout-status{flex-basis:100%}
 }
+
+/* Mobile: intrinsic block flow, not a constrained desktop grid with implicit rows.
+   The specs/reader/footer must never overlap, including the expanded viewport. */
+@media(max-width:768px){
+ #source-svg-panel .source-svg-body,
+ #source-svg-panel .source-svg-stage,
+ #source-svg-panel .source-svg-canvas,
+ #source-svg-panel .source-svg-canvas:has(>.source-data-overlay[open]){
+  display:flex;flex-direction:column;align-items:stretch;min-height:0;height:auto;max-height:none;overflow:visible;
+ }
+ #source-svg-panel .source-svg-stage>*,
+ #source-svg-panel .source-svg-canvas>*{flex:0 0 auto;min-width:0}
+ #source-svg-panel .source-svg-canvas>.source-data-overlay,
+ #source-svg-panel .source-svg-canvas>.source-data-overlay[open]{position:static;max-height:none;overflow:visible}
+ #source-svg-panel .source-svg-canvas>.source-data-overlay .dimension-diagnostics-body{max-height:none;overflow:visible}
+ #source-svg-panel .mobile-dimension-reader{position:relative;z-index:auto;flex-shrink:0}
+ .app-shell[data-mobile-drawing-expanded="true"] #source-svg-panel{display:flex;flex-direction:column;align-items:stretch}
+ .app-shell[data-mobile-drawing-expanded="true"] #source-svg-panel>.source-svg-body{flex:0 0 auto}
+}
+
+.catalog-source-references{min-width:0;max-width:100%;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.catalog-source-references summary{cursor:pointer;font-weight:600}
+.catalog-source-references select{max-width:100%;font:inherit}
+.source-reference-scroll{max-height:280px;overflow:auto;max-width:100%}
+.source-reference-scroll table{border-collapse:collapse;width:100%;font-size:13px}
+.source-reference-scroll :is(td,th){padding:6px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+.source-reference-note,.source-reference-path{font-size:12px;overflow-wrap:anywhere}
+@media(max-width:768px){.catalog-source-references summary{min-height:44px;align-content:center;font-size:14px}.catalog-source-references select{min-height:44px;font-size:16px}}
+
+@media(max-width:768px){#source-svg-panel [data-pipespec-source-svg-host]{scroll-margin-top:calc(var(--mobile-topbar-h,96px) + 64px)}}

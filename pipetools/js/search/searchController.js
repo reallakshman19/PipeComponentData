@@ -39,6 +39,8 @@ export function removeFacetFromQuery(currentQuery, facetKey) {
   if (nextFilters.facing) tokens.push(nextFilters.facing);
   if (nextFilters.classRating) tokens.push(queryTokenForFacet('classRating', nextFilters.classRating));
   if (nextFilters.schedule) tokens.push(queryTokenForFacet('schedule', nextFilters.schedule));
+  if (nextFilters.pressureRating) tokens.push(nextFilters.pressureRating);
+  if (nextFilters.standard && /^(?:BS 10 Table |API 6B$)/i.test(nextFilters.standard)) tokens.push(nextFilters.standard);
   if (nextFilters.nps) tokens.push(queryTokenForFacet('nps', nextFilters.nps));
   if (nextFilters.dn) tokens.push(`DN${nextFilters.dn}`);
   return tokens.join(' ').trim();

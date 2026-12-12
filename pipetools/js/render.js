@@ -1,3 +1,4 @@
+import {sourceReferenceMarkup,bindSourceReferenceView} from './sourceReferenceView.js';
 import {visibleModule} from './settings/analysisVisibility.js';
 import {engineeringViewScope,preserveEngineeringPanels} from './engineeringPanelState.js';
 import { COMPONENTS, DISABLED_MODULES } from './data.js';
@@ -10,7 +11,7 @@ import { renderSectionDesignerMain, renderSectionDesignerStrip } from './section
 import { renderNetwork3dMain, renderNetwork3dStrip } from './network3d/ui.js';
 import { renderReportsMain, renderReportsStrip } from './reports/ui.js';
 import { bindPipeSpecDetailActions } from './pipespecDetailActions.js';
-import { initMobileViewBridge, syncMobileChromeState } from './mobileViewBridge.js';
+import { initMobileViewBridge, syncMobileChromeState, isMobileViewport } from './mobileViewBridge.js';
 import { catalogFacet, sameNpsValue } from './pipespecFilters.js';
 import { renderPipeSpecInspector } from './pipespecInspector.js';
 import { displayNps, highlightSelectedTableRow, prettyType, renderPipeSpecTablePanel, subtypeOf } from './pipespecTableView.js';
@@ -33,7 +34,7 @@ export function renderTabs(state, onSelect) {
     const disabled = disabledModules.has(name);
     const active = !disabled && name === state.activeModule;
     const attrs = disabled ? 'disabled aria-disabled="true" title="Coming soon" tabindex="-1"' : '';
-    return `<button class="tab-btn ${active ? 'active' : ''} ${disabled ? 'disabled' : ''}" data-module="${esc(name)}" ${attrs}>${esc(name)}</button>`;
+    return `<button class="tab-btn ${active ? 'active' : ''} ${disabled ? 'disabled' : ''}" data-module="${esc(name)}" ${attrs}>${esc(name === 'PipeSpec DB' ? 'Pipe and Fitting data' : name)}</button>`;
   }).join('');
   host.querySelectorAll('button:not(:disabled)').forEach((button) => button.addEventListener('click', () => {
     const handler = typeof onSelect === 'function' ? onSelect : onSelect?.setModule;
@@ -45,6 +46,8 @@ export function renderDashboards(state, actions) {
   initMobileViewBridge(document);
   syncMobileChromeState(state, document);
   const host = document.getElementById('dashboard-zone');
+  const refs=document.getElementById('catalog-source-reference-bottom');
+  if(refs)refs.hidden=state.activeModule!=='PipeSpec DB';
   if (!host) return;
   if (state.activeModule === 'Pipe Span') return renderPipeSpanInputs(host);
   if (state.activeModule === 'Section Designer') return renderSectionDesignerStrip(host, state, actions);
@@ -60,6 +63,7 @@ export function renderDashboards(state, actions) {
   const issues=state.catalogIssuesByFamily?.[family?.family]??[];
   const notice=issues.length?`<div class="sd-alert-banner" role="status">Catalog incomplete: available records remain usable; source precedence may be incomplete. ${issues.map(i=>esc(i.context?.url??i.message)).join('; ')}</div>`:'';
   host.innerHTML = `${notice}${state.handoffWarning?`<p class="warn" role="status">${esc(state.handoffWarning)}</p>`:''}${renderSearchStrip(state)}${componentTypeStrip(state, family)}${configStrip(state, family)}`;
+  if(refs){const key=family?.family??'';if(refs.dataset.family!==key){refs.dataset.family=key;refs.innerHTML=sourceReferenceMarkup(key);bindSourceReferenceView(refs);}refs.hidden=!refs.firstElementChild;}
   bindSearchStripActions(host, actions);
   document.querySelectorAll('#dashboard-zone [data-card], #db-health-chip [data-card]').forEach((button) => {
     button.addEventListener('click', () => actions.setFilter(button.dataset.group, button.dataset.card));
@@ -96,6 +100,7 @@ function renderPipeSpecWorkspace(state, actions) {
 }
 
 export function renderSelectionPanels(state, actions) {
+  syncMobileChromeState(state, document);
   highlightSelectedTableRow(state.selectedId);
   const inspectorBody = document.getElementById('inspector-body');
   if (inspectorBody) {
@@ -103,8 +108,9 @@ export function renderSelectionPanels(state, actions) {
     inspectorBody.querySelector('[data-handoff-target="pipe-span"]')?.addEventListener('click', () => actions.handoffToPipeSpan?.(state.selectedRow));
     inspectorBody.querySelector('[data-handoff-target="bundle"]')?.addEventListener('click', () => actions.handoffToBundle?.(state.selectedRow));
   }
-  renderSourceSvgPanel(state.selectedRow);
-  bindPipeSpecDetailActions(state.selectedRow);
+  const row=isMobileViewport()&&document.querySelector('.app-shell')?.dataset.mobileExplicitSelection!=='true'?null:state.selectedRow;
+  renderSourceSvgPanel(row);
+  bindPipeSpecDetailActions(row);
 }
 
 function componentTypeStrip(state, family) {
@@ -125,7 +131,7 @@ function configStrip(state, family) {
   const html = fields.map(([label, key, items]) => filterGroup(state, label, key, items)).join('');
   const hasFilter = Object.entries(state.filters).some(([key,value])=> !['component','valveType'].includes(key)&&Boolean(value));
   const clearBtn = hasFilter ? '<button class="seg-btn" type="button" data-clear-filters="true">Clear filters</button>' : '';
-  return html ? `<section class="strip filter-strip"><div class="strip-title">Filters</div><div class="segment-row">${html}${clearBtn}</div></section>` : '';
+  return html ? `<section class="strip filter-strip"><div class="strip-title">Filters</div><div class="mobile-filter-sheet-head"><strong>Component filters</strong><button type="button" data-mobile-filter-close>Done</button></div><div class="segment-row">${html}${clearBtn}</div></section>` : '';
 }
 
 function filterGroup(state, label, key, items) {
@@ -147,7 +153,7 @@ function filterGroup(state, label, key, items) {
 
 function card(key, label, count, active, group, svgSupported = true) {
   const badge = svgSupported ? '' : '<em class="partial-dot" title="SVG pending"></em>';
-  return `<button class="card-btn ${active ? 'active' : ''}" data-group="${group}" data-card="${esc(key)}">${iconSvg(key)}<strong>${esc(label)}${badge}</strong><small>${esc(count)}</small></button>`;
+  return `<button class="card-btn ${active ? 'active' : ''}" data-group="${group}" data-card="${esc(key)}" ${group==='component'&&key==='SUPPORT'?'disabled aria-disabled="true" title="Support tab disabled"':''}>${iconSvg(key)}<strong>${esc(label)}${badge}</strong><small>${esc(count)}</small></button>`;
 }
 
 function subtypeChip(key, label, active) {
@@ -166,14 +172,14 @@ function renderSourceSvgPanel(row) {
   if (!row) return clearSourceSvgPanel('Select a row to preview its DXF-derived source SVG.');
   const rowId = String(row.id ?? '');
   host.dataset.pipeSpecLegacySupport = String(hasPipeSpecSvgSupport(row));
-  host.innerHTML = `<div class="source-svg-stage"><div class="source-svg-canvas"><div data-pipespec-source-svg-host="true" data-row-id="${esc(rowId)}"><div class="svg-loading">Loading DXF-derived SVG…</div></div>${sourceDataOverlay(row)}</div><div class="source-svg-footer" data-source-svg-footer="true"><div data-detail-status="true" role="status"></div></div></div>`;
+  host.innerHTML = `<div class="source-svg-stage"><div class="source-svg-canvas"><div data-pipespec-source-svg-host="true" data-row-id="${esc(rowId)}"><div class="svg-loading">Loading DXF-derived SVG…</div></div>${sourceDataOverlay(row)}</div><details class="mobile-dimension-reader" data-mobile-dimension-reader hidden></details><div class="source-svg-footer" data-source-svg-footer="true"><div data-detail-status="true" role="status"></div></div></div>`;
   const activeMount = host.querySelector('[data-pipespec-source-svg-host]');
   const isCurrent = () => activeMount.isConnected && host.querySelector('[data-pipespec-source-svg-host]') === activeMount;
   mountPipeSpecSvg(row, activeMount).then((result) => {
     if (!isCurrent() || result.status === 'SUPERSEDED') return;
     if (result.status === 'OK') {
       title.textContent = selectedDrawingTitle(row);
-      kicker.textContent = `${result.sourceCode} · ${result.symbol.family} · ${result.symbol.standard || 'standard pending'} · source row dimensions`;
+      kicker.textContent = `${result.sourceCode} · ${result.symbol.family} · ${result.symbol.referenceOnly?'Original reference profile · NTS':(result.symbol.standard || 'standard pending')+' · source row dimensions'}`;
     } else if (result.status === 'SOURCE_FACT_SHEET') {
       title.textContent = selectedDrawingTitle(row);
       kicker.textContent = result.reason;
@@ -215,7 +221,7 @@ function families(state) {
 }
 
 function itemLabel(row) { return `${row.componentType ?? row.component ?? 'Component'}${subtypeOf(row) ? ` / ${subtypeOf(row)}` : ''}`; }
-function displayValue(key, value) { return key === 'classRating' ? `CL ${value}` : key === 'pressureRating' ? `Class ${value}` : key === 'nps' ? String(value).split('x').map(displayNps).join(' × ') : key === 'endType' ? ({BUTTWELD:'Buttweld',SOCKET_WELD:'Socket weld',THREADED:'Threaded'}[value]??prettyType(value)) : prettyType(value); }
+function displayValue(key, value) { return key === 'classRating' ? `CL ${value}` : key === 'pressureRating' ? (/psi$/i.test(value)?String(value):`Class ${value}`) : key === 'nps' ? String(value).split('x').map(displayNps).join(' × ') : key === 'endType' ? ({BUTTWELD:'Buttweld',SOCKET_WELD:'Socket weld',THREADED:'Threaded'}[value]??prettyType(value)) : prettyType(value); }
 function subtypeTitle(family) { return ({ VALVE: 'Valve Type', FLANGE: 'Flange Type', FITTING: 'Fitting Type', GASKET: 'Gasket Type', LINE_BLANK:'Blank Type', SUPPORT: 'Support Type', REDUCER: 'Reducer Type', OLET: 'Olet Type' }[family]) ?? 'Type'; }
 function sortValues(a, b) {
   const [na, nb] = [parseNpsNumber(a), parseNpsNumber(b)];

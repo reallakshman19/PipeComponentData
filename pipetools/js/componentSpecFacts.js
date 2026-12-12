@@ -1,11 +1,11 @@
 import { dimensionFacts, weightFacts } from './dimensionDisplay.js';
 import { makePropertyFact, readPropertyPath, unwrapProperty, propertyUnit } from './engineeringProperty.js';
-const ids=[['NPS','nps'],['Inlet NPS','inletNps'],['Outlet NPS','outletNps'],['Inlet class','inletClassRating'],['Outlet class','outletClassRating'],['DN','dn'],['Large NPS','largeNps'],['Small NPS','smallNps'],['Branch NPS','branchNps'],['Schedule','schedule'],['Large schedule','largeSchedule'],['Small schedule','smallSchedule'],['Class','classRating'],['Facing','facing'],['End type','endType'],['Subtype','subtype'],['Valve type','valveType'],['Reducer type','reducerType'],['Olet type','oletType'],['Schedule / rating','scheduleOrRating'],['Support kind','supportKind'],['Attachment','attachmentRule'],['Standard','standard']];
+const ids=[['Source designation','sourceDesignation'],['Pressure','pressureRating'],['NPS','nps'],['Inlet NPS','inletNps'],['Outlet NPS','outletNps'],['Inlet class','inletClassRating'],['Outlet class','outletClassRating'],['DN','dn'],['Large NPS','largeNps'],['Small NPS','smallNps'],['Branch NPS','branchNps'],['Schedule','schedule'],['Large schedule','largeSchedule'],['Small schedule','smallSchedule'],['Class','classRating'],['Facing','facing'],['End type','endType'],['Subtype','subtype'],['Valve type','valveType'],['Reducer type','reducerType'],['Olet type','oletType'],['Schedule / rating','scheduleOrRating'],['Support kind','supportKind'],['Attachment','attachmentRule'],['Standard','standard']];
 const read=readPropertyPath;
 const valueOf=unwrapProperty;
 const known=new Set(['ringNo','boltSizeUnc','boltDiaUnc','momentOfInertiaSource','boltCount']);
 export function componentIdentityFacts(row={}){
- return ids.flatMap(([label,path])=>{if(path==='valveType'&&String(row.componentType??row.component??'').toUpperCase()!=='VALVE')return [];let v=valueOf(read(row,path));if(v==null||v==='')return [];if(/NPS/.test(label))v=String(v).replace(/^0\+/,'').replace('+',' ');return [{label,path,value:v,unit:''}];});
+ return ids.flatMap(([label,path])=>{if(path==='valveType'&&String(row.componentType??row.component??'').toUpperCase()!=='VALVE')return [];let v=valueOf(read(row,path));if(v==null||v==='')return [];if(/NPS/.test(label))v=String(v).replace(/^0\+/,'').replace('+',' ');return [{label:path==='nps'&&row.sourceSeries?(row.sourceSeries==='API6B'?'API nominal size':'Source NB'):label,path,value:v,unit:''}];});
 }
 export function componentPropertyFacts(row={}) {
  const mapped=[...dimensionFacts(row),...weightFacts(row)];
