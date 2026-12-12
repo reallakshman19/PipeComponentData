@@ -1,4 +1,4 @@
-import {BENCHMARKS,benchmarkScopes,benchmarkScope,benchmarksFor,benchmarkAsset} from './benchmarkCatalog.js';
+import {BENCHMARKS,benchmarkScopes,benchmarkScope,benchmarksFor,benchmarkAsset,benchmarkTargetMode} from './benchmarkCatalog.js';
 import {parseSpanProject} from './project.js';
 import {benchmarkComparison} from './benchmarkComparison.js';
 import {escapeSvgText as esc} from '../svg/safe.js';
@@ -19,7 +19,7 @@ export function openSpanBenchmarks(root,mode,{openProject}){
   if(btn.dataset.benchmarkScope){for(const b of dialog.querySelectorAll('[data-benchmark-scope]'))b.setAttribute('aria-pressed',String(b===btn));dialog.querySelector('[data-benchmark-list]').innerHTML=renderRows(btn.dataset.benchmarkScope);return;}
   const card=btn.closest('[data-benchmark-id]'),b=BENCHMARKS.find(x=>x.id===card?.dataset.benchmarkId),out=card?.querySelector('[data-benchmark-result]');if(!b||!out)return;
   btn.disabled=true;out.textContent='Loading saved benchmark…';
-  try{if(btn.dataset.benchmarkOpen){const project=await loadProject(btn.dataset.benchmarkOpen);if(!dialog.isConnected||!card.isConnected)return;dialog.close();openProject(project,b.mode);}
+  try{if(btn.dataset.benchmarkOpen){const project=await loadProject(btn.dataset.benchmarkOpen);if(!dialog.isConnected||!card.isConnected)return;const selected=dialog.querySelector('[data-benchmark-scope][aria-pressed="true"]')?.dataset.benchmarkScope;dialog.close();openProject(project,benchmarkTargetMode(b,selected));}
    else if(btn.dataset.benchmarkRun){const results=[];for(const file of b.projects){const project=await loadProject(file);if(!dialog.isConnected||!card.isConnected)return;results.push(benchmarkComparison(b.id,project));await new Promise(resolve=>setTimeout(resolve,0));}if(card.isConnected)out.innerHTML=results.map(comparisonTable).join('')+'<p class="span-small">Numerical comparison only; engineering limits and coverage remain advisory.</p>';}
   }catch(error){if(out.isConnected)out.textContent=error.message;}finally{if(btn.isConnected)btn.disabled=false;}
  });

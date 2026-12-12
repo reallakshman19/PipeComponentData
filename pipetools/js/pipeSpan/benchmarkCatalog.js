@@ -15,3 +15,4 @@ export const benchmarkScopes=[['all','All eight'],['sizing','Pipe Support Span']
 export function benchmarkScope(mode){return benchmarkScopes.some(([id])=>id===mode)?mode:'all';}
 export function benchmarksFor(scope){return scope==='all'?BENCHMARKS:BENCHMARKS.filter(b=>b.scopes.includes(scope));}
 export const benchmarkAsset=name=>new URL('../../data/validation/benchmarks/'+name,import.meta.url).href;
+export function benchmarkTargetMode(benchmark,scope){return benchmark.scopes.includes(scope)?scope:benchmark.mode;}

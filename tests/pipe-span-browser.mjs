@@ -1,3 +1,4 @@
+import {captureProfessionalBenchmarks} from './pipe-span-benchmark-browser.mjs';
 import {exerciseRevisionComparison} from './pipe-span-revision-browser.mjs';
 import {exerciseSpanWorker} from './pipe-span-worker-browser.mjs';
 import {exerciseSpanDesign} from './pipe-span-design-browser.mjs';
@@ -122,6 +123,8 @@ try{
   await exerciseSpanWorker(page,workspace);
   await exerciseRevisionComparison(page,workspace);
   const proof=await proveFiveSamples(page,workspace);
+  // Existing browser evidence run; these independent benchmark diagnostics are advisory.
+  try{await captureProfessionalBenchmarks(page,workspace);}catch(error){console.error('PROFESSIONAL_BENCHMARK_ADVISORY',error.message);}
   assert.equal(proof.length,5);
   assert.deepEqual(errors,[]);
   console.log(JSON.stringify({status:'PASS',profile,checks:25,dragSupport:true,browserReload:true,projectRoundtrip:true,caseComparison:true,supportEditing:true,reportExports:true,variableSections:true,componentLoads:true,independentSupports:true,weightNPerM:w,desktop:true,mobile:true,download:true,invalidGeometryNoStaleSvg:true}));
