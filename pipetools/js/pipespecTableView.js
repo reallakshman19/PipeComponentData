@@ -44,7 +44,7 @@ export function renderPipeSpecTablePanel(state, actions, prefs, helpers) {
   const frame = document.getElementById('table-frame');
   if (!titleEl || !countEl || !frame) return;
 
-  titleEl.innerHTML = family ? `${esc(family.label)} DB ${infoBadge(titleInfo)}` : 'PipeSpec DB';
+  titleEl.innerHTML = family ? `${esc(family.label)} DB ${infoBadge(titleInfo)}` : 'Pipe and Fitting data';
   if (kickerEl) kickerEl.textContent = family ? `${family.standard ?? 'Standard pending'} · ${rows.length} rows` : 'Dashboard-filtered component data';
   const rowCounter = hasMore ? `${visibleRows.length}/${rows.length}` : `${rows.length} rows`;
   countEl.innerHTML = `${rowCounter}`
@@ -116,6 +116,18 @@ export function prettyType(value) {
   return String(value ?? '').replaceAll('_', ' ');
 }
 
+// Additional columns expose stored source facts; missing values remain unavailable.
+const FAMILY_EXTRA_COLUMNS={
+ PIPE:['innerDia','massPerLength','waterMassPerLength'],
+ VALVE:['handwheelDia','diaphragmDia','rtjAdd','gap','leverLength'],
+ FLANGE:['pcd','boltCount','boltLength','boltDia','rfDia','rfHeight','hubDia','weldDia','wnLength','bore','rtjRfDia','rtjRfHeight'],
+ FITTING:['od','branchCenterToEnd','radius','overallLength','overCap','socketBore','socketDepth','femaleCenterToEnd','maleCenterToEnd'],
+ GASKET:['ringNo','pitchDia','landingId','landingOd','width'],
+ LINE_BLANK:['innerDia','pitchDia','paddleLength','webWidth','webThickness','sourceCenterSpacing'],
+ REDUCER:['smallSchedule','largeOd','smallOd','overallLength','largeWall','smallWall','weight'],
+ OLET:['branchHeight','od','socketOd','hole','socketBore','socketDepth','weight'],
+ SUPPORT:[]
+};
 const SOURCE_SUBTYPE_COLUMNS={
  PRESSURE_SAFETY:['valveType','inletNps','inletClassRating','outletNps','outletClassRating','weight','outletDimensionA','inletDimensionB','sourceDimensionC','sourceClearance','source','dataStatus'],
  BALL:['valveType','endFacing','npsDn','classRating','f2f','shortF2f','weight','height','leverLength','source','dataStatus'],
@@ -134,12 +146,13 @@ const SOURCE_SUBTYPE_COLUMNS={
  SWAGE_NIPPLE:['subtype','npsDn','schedule','overallLength','largeOd','smallOd','largeWall','smallWall','weight','source','dataStatus'],
  NIPPLE:['subtype','npsDn','schedule','closedLength','shortLength','massPerLength','minLongLength','maxLongLength','source','dataStatus'],
  PADDLE_BLANK:['subtype','npsDn','classRating','thickness','weight','sourceCenterSpacing','webWidth','webThickness','source','dataStatus'],
- PADDLE_SPACER:['subtype','npsDn','classRating','thickness','weight','sourceCenterSpacing','webWidth','webThickness','source','dataStatus'],
- LATROLET:['oletType','npsDn','schedule','branchHeight','od','weight','hole','source','dataStatus'],
- ELBOLET:['oletType','npsDn','schedule','branchHeight','od','weight','hole','source','dataStatus']
+ PADDLE_SPACER:['subtype','npsDn','classRating','thickness','weight','sourceCenterSpacing','webWidth','webThickness','innerDia','source','dataStatus'],
+ LATROLET:['oletType','npsDn','schedule','branchHeight','od','weight','hole','socketBore','socketDepth','source','dataStatus'],
+ ELBOLET:['oletType','npsDn','schedule','branchHeight','od','weight','hole','socketBore','socketDepth','source','dataStatus']
 };
-function tableFields(family,subtype) {
-  return SOURCE_SUBTYPE_COLUMNS[subtype] ?? TABLE_COLUMNS[family?.family] ?? [...new Set([...(family?.keyFields ?? ['componentType', 'subtype', 'nps', 'dn']), 'dataStatus', 'source'])].slice(0, 9);
+export function tableFields(family,subtype) {
+  const base=SOURCE_SUBTYPE_COLUMNS[subtype] ?? TABLE_COLUMNS[family?.family] ?? [...new Set([...(family?.keyFields ?? ['componentType', 'subtype', 'nps', 'dn']), 'dataStatus', 'source'])].slice(0, 9);
+  return [...new Set([...base,...(SOURCE_SUBTYPE_COLUMNS[subtype]?[]:FAMILY_EXTRA_COLUMNS[family?.family]??[])])];
 }
 
 function rowHtml(row, fields, selectedId) {
@@ -183,6 +196,11 @@ function cellValue(row, field) {
 }
 
 const dimKeys={
+ waterMassPerLength:['weightWithWaterKgPerM'],
+ handwheelDia:['handwheelDiaMm'],diaphragmDia:['diaphragmDiaMm'],rtjAdd:['rtjAddLengthMm'],gap:['gapMm'],
+ pcd:['pcdMm','boltCircleMm'],boltCount:['boltCount'],boltLength:['boltLengthMm'],boltDia:['boltDiaMm'],rfDia:['rfDiaMm','raisedFaceDiaMm','raisedFaceDiameterMm'],rfHeight:['rfHeightMm','raisedFaceHeightMm'],hubDia:['hubXMm'],weldDia:['weldDiaMm'],wnLength:['wnLengthMm'],bore:['boreMm','soBoreMm'],rtjRfDia:['rtjRfDiaMm'],rtjRfHeight:['rtjRfHeightMm'],
+ branchCenterToEnd:['branchCenterToEndMm'],radius:['radiusMm'],overCap:['overCapMm','overallCapMm'],socketOd:['socketOdMm'],socketBore:['socketBoreMm'],socketDepth:['socketDepthMm'],femaleCenterToEnd:['femaleCenterToEndMm'],maleCenterToEnd:['maleCenterToEndMm'],
+ pitchDia:['pitchDiaMm'],landingId:['landingIdMm'],landingOd:['landingOdMm'],width:['widthMm'],paddleLength:['paddleLengthMm','handleLengthMm'],
  outletDimensionA:['outletDimensionAMm'],inletDimensionB:['inletDimensionBMm'],sourceDimensionC:['sourceDimensionCMm'],sourceClearance:['sourceClearanceMm'],
  threadLength:['threadLengthMm'],headWidth:['headWidthMm'],headLength:['headLengthMm'],headDia:['headDiaMm'],acrossFlats:['acrossFlatsMm'],headDepth:['headDepthMm'],sourceThreadLength1:['sourceThreadLength1Mm'],sourceThreadLength2:['sourceThreadLength2Mm'],sourceThreadLength3:['sourceThreadLength3Mm'],leverLength:['leverLengthMm'],
  flatToBack:['flatToBackMm'],sourceTotal:['sourceTotalMm'],
@@ -198,16 +216,18 @@ const dimKeys={
 const PROPERTY_FIELDS=new Set(['f2f','shortF2f','weight','massPerLength',...Object.keys(dimKeys)]);
 export function tablePropertyFact(row,field) {
  if(field==='f2f')return activeFaceToFaceFact(row);
+ if(field==='socketBore')return factFromPaths(row,['socketBoreMm','dimensions.socketBoreMm']) ?? (factFromPaths(row,['dimensions.odMm'])?.sourceColumn==='SocketDia'?factFromPaths(row,['dimensions.odMm']):null);
  if(field==='shortF2f'){
   const end=String(row.endType??'').toUpperCase().replace(/[\\s_-]/g,''),facing=String(row.facing??'').toUpperCase();
   const k=end==='FLANGED'?(facing==='RF'?'shortPatternRfMm':facing==='RTJ'?'shortPatternRtjMm':null):['BW','BUTTWELD'].includes(end)?'shortPatternBwMm':null;
   return k?factFromPaths(row,['dimensions.'+k]):null;
  }
  if(field==='weight')return primaryWeightFact(row);
- if(field==='massPerLength')return factFromPaths(row,['weightKgPerM','weights.weightKgPerM']);
+ if(field==='massPerLength')return factFromPaths(row,['weightKgPerM','weights.weightKgPerM','weights.emptyPipeKgPerM','weights.pipeKgPerM','weights.kgPerM']);
+ if(field==='waterMassPerLength')return factFromPaths(row,['weightWithWaterKgPerM','weights.weightWithWaterKgPerM']);
  const keys=dimKeys[field];
  if(!keys)return null;
- const fact=factFromPaths(row,keys.flatMap(k=>[k,'dimensions.'+k]));
+ const fact=factFromPaths(row,keys.flatMap(k=>[k,'dimensions.'+k,'bolting.'+k]));
  // SocketDia in legacy forged packs is a bore, not outside diameter.
  if(['od','outerDia','flangeOd'].includes(field)&&fact?.sourceColumn==='SocketDia')return null;
  return fact;

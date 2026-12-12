@@ -35,13 +35,13 @@ export function renderSettingsMain(state, actions = {}, host = document.getEleme
 function appearanceCard(settings) {
   const layout = settings.pipeSpecLayout || 'split';
   return `<section class="bundle-card">
-    <div class="bundle-card-head"><h4>Appearance & PipeSpec Workbench</h4></div>
+    <div class="bundle-card-head"><h4>Appearance & Pipe and Fitting data</h4></div>
     <div class="bundle-form-grid">
       <label>Color Theme<select data-setting-field="theme">
         <option value="dark" ${settings.theme === 'dark' ? 'selected' : ''}>Dark Engineering</option>
         <option value="light" ${settings.theme === 'light' ? 'selected' : ''}>Light Daylight</option>
       </select></label>
-      <label>PipeSpec Pane Preset<select data-setting-field="pipeSpecLayout">
+      <label>Pipe and Fitting data Pane Preset<select data-setting-field="pipeSpecLayout">
         <option value="split" ${layout === 'split' ? 'selected' : ''}>Balanced 3-Pane Split</option>
         <option value="focus-table" ${layout === 'focus-table' ? 'selected' : ''}>Wide Table Focus</option>
         <option value="focus-svg" ${layout === 'focus-svg' ? 'selected' : ''}>Wide SVG Focus</option>
