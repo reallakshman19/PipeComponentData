@@ -251,6 +251,9 @@ try{
    await sizeControl.selectOption('20');
    assert.deepEqual(await geometrySignature(),geometryBefore,'font preference must preserve engineering geometry and anchors');
    assert.equal(await page.evaluate(()=>localStorage.getItem('pipetools.nativeDimensionSize.v1')),'20');
+   await sizeControl.selectOption('uniform');
+   assert.deepEqual(await geometrySignature(),geometryBefore,'uniform typography must preserve geometry and source label identity');
+   assert.equal(await page.evaluate(()=>localStorage.getItem('pipetools.nativeDimensionSize.v1')),'uniform');
    await sizeControl.selectOption('auto');
    await page.locator('[data-detail-action="svg-zoom-in"]').click();
    const savedScale=await page.locator('#source-svg-panel').getAttribute('data-svg-scale');
@@ -318,6 +321,17 @@ try{
  await checkSeparation(page,'mobile-restored');
  assert.equal(await splitter.isVisible(),false);
  await page.screenshot({path:path.join(out,'mobile.png'),fullPage:true});
+ const mobileSize=page.locator('[data-native-dimension-size]');
+ await mobileSize.selectOption('uniform');
+ for(const width of [320,375,390,430]){
+  await page.setViewportSize({width,height:844});
+  await page.waitForTimeout(250);
+  await drawingTab.click();
+  const measurements=await mobileHost.locator('[data-dxf-symbol-svg]').evaluate(svg=>({layout:JSON.parse(svg.dataset.nativeTextLayout||'null'),width:svg.getBoundingClientRect().width}));
+  results.push({context:'mobile-uniform',width,...measurements});
+  await page.screenshot({path:path.join(out,'mobile-uniform-'+width+'.png'),fullPage:true});
+ }
+ await mobileSize.selectOption('auto');
  assert.deepEqual(pageErrors, [], 'PipeTools runtime exceptions');
  if(mount){
   for(const entry of ['/studio/index.html','/spl2-bundle/spl2_master.html']){
