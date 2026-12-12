@@ -1,3 +1,4 @@
+import {selectedDrawingTitle} from './svg/selectedDrawingIdentity.js';
 import { refreshNativeDimensionLayout } from './svg/nativeDimensionLayout.js';
 import { loadMobileFiltersOpen, loadMobilePane, saveMobileFiltersOpen, saveMobilePane } from './storage/hudStateStore.js';
 
@@ -19,8 +20,11 @@ export function initMobileViewBridge(root = document) {
   const bar = root.getElementById?.('mobile-workbench-bar');
   if (!bar || bar.dataset.mobileBound === 'true') return;
   bar.dataset.mobileBound = 'true';
+  const expand=root.querySelector('[data-mobile-expand-drawing]');
+  expand?.addEventListener('click',()=>setExpandedDrawing(root,shell,shell.dataset.mobileDrawingExpanded!=='true'));
+  root.addEventListener('keydown',event=>{if(event.key==='Escape'&&shell.dataset.mobileDrawingExpanded==='true')setExpandedDrawing(root,shell,false);});
   if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-    window.addEventListener('resize', () => syncMobileTopbarOffset(root, shell), { passive: true });
+    window.addEventListener('resize', () => {syncMobileTopbarOffset(root, shell);if(!isMobileViewport())setExpandedDrawing(root,shell,false);}, { passive: true });
   }
 
   bar.addEventListener('click', (event) => {
@@ -41,6 +45,7 @@ export function applyMobilePane(pane, root = document, persist = true) {
   const active = persist ? saveMobilePane(pane) : (['list', 'drawing', 'details'].includes(pane) ? pane : 'list');
   const shell = root.querySelector?.('.app-shell');
   if (shell) shell.dataset.mobilePane = active;
+  if(active!=='drawing'&&shell?.dataset.mobileDrawingExpanded==='true')setExpandedDrawing(root,shell,false);
   root.querySelectorAll?.('[data-mobile-pane-btn]').forEach((btn) => {
     const on = btn.dataset.mobilePaneBtn === active;
     btn.classList.toggle('active', on);
@@ -66,6 +71,9 @@ export function syncMobileChromeState(state, root = document) {
   const bar = root.getElementById?.('mobile-workbench-bar');
   const isDb = state?.activeModule === 'PipeSpec DB';
   if (bar) bar.hidden = !isDb;
+  if(!isDb&&shell?.dataset.mobileDrawingExpanded==='true')setExpandedDrawing(root,shell,false);
+  const summary=root.querySelector('[data-mobile-selection-summary]');
+  if(summary)summary.textContent=state.selectedRow?selectedDrawingTitle(state.selectedRow):'Select a component';
   if (shell) shell.dataset.activeModule = String(state?.activeModule || 'PipeSpec DB');
   syncMobileTopbarOffset(root, shell);
 
@@ -87,6 +95,17 @@ function syncMobileTopbarOffset(root, shell) {
 
 export function notifyMobileRowSelected(root = document) {
   if (!isMobileViewport()) return false;
+  applyMobileFiltersOpen(false,root,true);
   applyMobilePane('drawing', root, true);
   return true;
+}
+
+function setExpandedDrawing(root,shell,expanded){
+ if(!shell)return;
+ shell.dataset.mobileDrawingExpanded=String(expanded);
+ const btn=root.querySelector('[data-mobile-expand-drawing]');
+ if(btn){btn.textContent=expanded?'Close expanded view':'Expand';btn.setAttribute('aria-pressed',String(expanded));}
+ const doc=root.ownerDocument??root;
+ doc.body?.classList.toggle('mobile-pipespec-expanded',expanded);
+ if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>refreshNativeDimensionLayout(root.querySelector('[data-pipespec-source-svg-host]')));
 }

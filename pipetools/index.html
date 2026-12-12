@@ -49,6 +49,7 @@
           <button type="button" class="mobile-pane-btn" role="tab" data-mobile-pane-btn="drawing" aria-selected="false">Drawing</button>
           <button type="button" class="mobile-pane-btn" role="tab" data-mobile-pane-btn="details" aria-selected="false">Details</button>
         </div>
+        <output class="mobile-selection-summary" data-mobile-selection-summary aria-live="polite"></output>
       </div>
       <section class="result-grid" id="pipespec-workspace">
         <article class="panel table-panel">
@@ -70,6 +71,7 @@
               <h2 id="source-svg-title">Centre Canvas</h2>
             </div>
             <div class="source-svg-tools">
+              <button class="detail-icon-btn mobile-expand-drawing" type="button" data-mobile-expand-drawing aria-pressed="false">Expand</button>
               <button class="detail-icon-btn" type="button" data-detail-action="svg-fit" title="Auto-fit drawing to canvas">Fit</button>
               <button class="detail-icon-btn" type="button" data-detail-action="svg-focus-dimension" title="Focus next actual source dimension at preferred text size; Fit restores overview">Read dim.</button>
               <button class="detail-icon-btn" type="button" data-detail-action="svg-zoom-out" title="Zoom out">−</button>

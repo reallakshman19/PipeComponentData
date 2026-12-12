@@ -478,3 +478,20 @@
  .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel .native-text-control select{font-size:16px;max-width:none}
  .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel .native-text-control{font-size:14px}
 }
+
+.mobile-expand-drawing,.mobile-dimension-reader,.mobile-selection-summary{display:none}
+@media(max-width:768px){
+ .app-shell[data-active-module="PipeSpec DB"] .mobile-workbench-bar{flex-wrap:wrap}
+ .app-shell[data-active-module="PipeSpec DB"] .mobile-selection-summary{display:block;flex-basis:100%;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+ .app-shell[data-active-module="PipeSpec DB"] .mobile-expand-drawing{display:inline-flex;align-items:center}
+ .app-shell[data-active-module="PipeSpec DB"] [data-layout-preset]{display:none}
+ .app-shell[data-active-module="PipeSpec DB"] .mobile-dimension-reader:not([hidden]){display:block;padding:6px 10px;border:1px solid var(--line);border-radius:8px}
+ .mobile-dimension-reader summary{cursor:pointer;min-height:44px;padding:12px 0;font-size:14px}
+ .mobile-dimension-reader button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;text-align:left;min-height:44px;padding:8px;border:0;border-top:1px solid var(--line);background:var(--panel);color:var(--text);font-size:15px;overflow-wrap:anywhere}
+ .mobile-dimension-reader button strong{text-align:right}
+ .mobile-dimension-reader button[data-space-limited="true"] span{color:var(--blue)}
+ body.mobile-pipespec-expanded{overflow:hidden}
+ .app-shell[data-active-module="PipeSpec DB"][data-mobile-drawing-expanded="true"] #source-svg-panel{position:fixed;inset:0;z-index:100;width:100%;max-width:none;height:100dvh;overflow:auto;border-radius:0;padding-bottom:env(safe-area-inset-bottom);background:var(--panel)}
+ .app-shell[data-active-module="PipeSpec DB"][data-mobile-drawing-expanded="true"] #source-svg-panel .source-svg-head{position:sticky;top:0;z-index:2;background:var(--panel)}
+ .app-shell[data-active-module="PipeSpec DB"][data-mobile-drawing-expanded="true"] #source-svg-panel [data-pipespec-source-svg-host]{min-height:48dvh}
+}

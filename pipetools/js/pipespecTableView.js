@@ -1,3 +1,4 @@
+import { completeTableFields, exactColumnFact, exactColumnLabel, exactFieldPrefix } from './pipeSpecExactColumns.js';
 import { catalogRating, catalogSchedule } from './catalogIdentity.js';
 import { activeFaceToFaceFact, primaryWeightFact, factFromPaths, formatFact } from './dimensionDisplay.js';
 import { propertyTitle } from './engineeringProperty.js';
@@ -23,13 +24,17 @@ export const TABLE_COLUMNS = {
 
 const PRIMARY_COLUMN_COUNT = 6;
 const DEFAULT_ROW_WINDOW = 160;
+let exactCache={rows:null,key:null,fields:null};
 let windowState = { rowsRef: null, showAll: false, limit: DEFAULT_ROW_WINDOW };
 
 export function renderPipeSpecTablePanel(state, actions, prefs, helpers) {
   const family = helpers.currentFamily(state);
-  const allFields = tableFields(family,state.filters?.subtype);
-  const fields = prefs.showAllColumns ? allFields : allFields.slice(0, PRIMARY_COLUMN_COUNT);
   const rows = state.rows ?? [];
+  const baseFields=tableFields(family,state.filters?.subtype);
+  const key=baseFields.join('|');
+  if(prefs.showAllColumns&&(exactCache.rows!==rows||exactCache.key!==key))exactCache={rows,key,fields:completeTableFields(rows,baseFields,tablePropertyFact)};
+  const allFields=prefs.showAllColumns?exactCache.fields:baseFields;
+  const fields = prefs.showAllColumns ? allFields : allFields.slice(0, PRIMARY_COLUMN_COUNT);
   if (windowState.rowsRef !== rows) windowState = { rowsRef: rows, showAll: false, limit: DEFAULT_ROW_WINDOW };
   const selectedIdx = state.selectedId ? rows.findIndex((r) => String(r?.id) === String(state.selectedId)) : -1;
   if (!windowState.showAll && selectedIdx >= windowState.limit) windowState.limit = selectedIdx + 40;
@@ -49,7 +54,7 @@ export function renderPipeSpecTablePanel(state, actions, prefs, helpers) {
   const rowCounter = hasMore ? `${visibleRows.length}/${rows.length}` : `${rows.length} rows`;
   countEl.innerHTML = `${rowCounter}`
     + (hasMore ? `<button type="button" class="table-tool" data-table-toggle="show-all" title="Render all ${rows.length} rows">All</button>` : '')
-    + `<button type="button" class="table-tool ${prefs.showAllColumns ? 'active' : ''}" data-table-toggle="cols">${prefs.showAllColumns ? 'Key cols' : `All cols (${allFields.length})`}</button>`
+    + `<button type="button" class="table-tool ${prefs.showAllColumns ? 'active' : ''}" data-table-toggle="cols">${prefs.showAllColumns ? 'Key cols' : 'All cols'}</button>`
     + `<button type="button" class="table-tool ${prefs.compact ? 'active' : ''}" data-table-toggle="compact">${prefs.compact ? 'Compact' : 'Cozy'}</button>`
     + `<button type="button" class="table-tool ${prefs.layout === 'focus-table' ? 'active' : ''}" data-layout-preset="focus-table" title="Widen table pane">Wide Table</button>`
     + `<button type="button" class="table-tool ${prefs.layout === 'focus-svg' ? 'active' : ''}" data-layout-preset="focus-svg" title="Widen SVG canvas">Wide SVG</button>`;
@@ -162,7 +167,7 @@ function rowHtml(row, fields, selectedId) {
 function cellHtml(row, field) {
   const fact=tablePropertyFact(row,field);
   const val = fact?formatFact(fact):cellValue(row, field);
-  const labelAttr = `data-field-label="${esc(fieldLabel(field))}"${fact?` data-fact-path="${esc(fact.path)}" title="${esc(propertyTitle(fact))}"`:``}`;
+  const labelAttr = `data-field-label="${esc(fact&&field.startsWith(exactFieldPrefix)?fact.label:fieldLabel(field))}"${fact?` data-fact-path="${esc(fact.path)}" title="${esc(propertyTitle(fact))}"`:``}`;
   if (field === 'dataStatus') {
     const cls = val === 'READY' ? 'status' : val === 'PARTIAL' ? 'warn' : '';
     return `<td ${labelAttr} class="${cls}">${esc(val)}</td>`;
@@ -187,7 +192,7 @@ function cellValue(row, field) {
     return `NPS ${displayNps(row.nps ?? row.largeNps ?? '—')} / DN ${row.dn ?? '—'}`;
   }
   if (field === 'source') return row.source ? String(row.source).split('/').pop() : '—';
-  if (PROPERTY_FIELDS.has(field)) return '—';
+  if (PROPERTY_FIELDS.has(field)||field.startsWith(exactFieldPrefix)) return '—';
   if (field === 'material') return row.materialFamily ?? row.material ?? '—';
   if (field === 'largeNps' || field === 'smallNps') return displayNps(row[field]);
   if (field === 'schedule') return catalogRating(row) ? `Class ${catalogRating(row)}` : catalogSchedule(row) ?? '—';
@@ -216,6 +221,7 @@ const dimKeys={
 };
 const PROPERTY_FIELDS=new Set(['f2f','shortF2f','weight','massPerLength',...Object.keys(dimKeys)]);
 export function tablePropertyFact(row,field) {
+ if(field.startsWith(exactFieldPrefix))return exactColumnFact(row,field);
  if(field==='f2f')return activeFaceToFaceFact(row);
  if(field==='socketBore')return factFromPaths(row,['socketBoreMm','dimensions.socketBoreMm']) ?? (factFromPaths(row,['dimensions.odMm'])?.sourceColumn==='SocketDia'?factFromPaths(row,['dimensions.odMm']):null);
  if(field==='shortF2f'){
@@ -234,6 +240,7 @@ export function tablePropertyFact(row,field) {
  return fact;
 }
 function fieldLabel(field) {
+  if(field.startsWith(exactFieldPrefix))return exactColumnLabel(field);
   return ({
     shortF2f:'Short pattern F2F', valveType: 'Type', endFacing: 'End / Face', npsDn: 'NPS / DN', f2f: 'F2F', od: 'OD', flangeOd: 'O.D.',
     centerToEnd: 'C-E', developedLength: 'Dev. Len', largeNps: 'Large NPS', smallNps: 'Small NPS', branchNps: 'Branch NPS',

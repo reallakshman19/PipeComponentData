@@ -7,6 +7,11 @@ const panelBindings=new WeakSet();
 const storageKey='pipetools.nativeDimensionSize.v1';
 const modeValid=v=>v==='auto'||v==='uniform'||v==='original'||['12','16','20'].includes(v);
 const rect=n=>n.getBoundingClientRect();
+// Use the local glyph Y-axis, so a rotated long label is not mistaken for tall text.
+export function glyphScreenHeight(node){
+ try{const box=node.getBBox(),m=node.getScreenCTM();if(m&&box.height>0)return box.height*Math.hypot(m.c,m.d);}catch{}
+ return Math.min(rect(node).width,rect(node).height);
+}
 export function overlapArea(a,b){
  return Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
 }
@@ -87,6 +92,7 @@ export function refreshNativeDimensionLayout(host){
  if(!svg?.isConnected)return null;
  const panel=host.closest('#source-svg-panel'),choice=mode(panel);
  const labels=[...svg.querySelectorAll(sourceSelector)].filter(n=>getComputedStyle(n).display!=='none');
+ const labelHeight=choice==='uniform'?glyphScreenHeight:n=>rect(n).height;
  labels.forEach(restore);
  const saved=['transform','transition'].map(k=>[k,viewport.style.getPropertyValue(k),viewport.style.getPropertyPriority(k)]);
  viewport.style.setProperty('transition','none','important');
@@ -98,24 +104,30 @@ export function refreshNativeDimensionLayout(host){
   const uiFont=parseFloat(getComputedStyle(panel?.querySelector('[data-native-dimension-size]')||host).fontSize);
   const target=choice==='original'?null:['auto','uniform'].includes(choice)?uiFont:Number(choice);
   summary.targetPx=Number.isFinite(target)&&target>0?target:null;
-  const original=labels.map(n=>({n,r:rect(n),font:parseFloat(getComputedStyle(n).fontSize)}));
-  const heights=original.map(x=>x.r.height).filter(x=>x>0);
+  const original=labels.map(n=>({n,r:rect(n),height:labelHeight(n),font:parseFloat(getComputedStyle(n).fontSize)}));
+  const heights=original.map(x=>x.height).filter(x=>x>0);
   summary.beforeMin=heights.length?Math.min(...heights):null;
   // The smallest current text receives first access to spare space.
-  const statics=[...svg.querySelectorAll(staticSelector)].filter(n=>!labels.includes(n)&&getComputedStyle(n).display!=='none').map(rect);
+  const statics=[...svg.querySelectorAll('text')].filter(n=>!labels.includes(n)&&getComputedStyle(n).display!=='none').map(rect);
   const current=new Map(original.map(x=>[x.n,x.r]));
   if(choice==='uniform'&&summary.targetPx){
    // Size in actual rendered CSS pixels, not source DXF coordinate units.
    // Preserve original CAD anchors and any label that cannot be safely adjusted.
-   for(const {n,r,font} of original.sort((a,b)=>b.r.height-a.r.height)){
-    if(!(r.height>0&&font>0))continue;
+   for(const {n,r,font,height} of original.sort((a,b)=>b.height-a.height)){
+    if(!(height>0&&font>0))continue;
     const others=[...current].filter(([key])=>key!==n).map(([,value])=>value).concat(statics);
     n.style.setProperty('font-family','Arial, Helvetica, sans-serif','important');
     n.style.setProperty('font-weight','600','important');
-    const measured=rect(n);
-    if(measured.height>0)size(n,font*summary.targetPx/measured.height);
-    const fitted=rect(n);
-    if(safeTypographyChange(r,fitted,others,bounds)){current.set(n,fitted);summary.normalized++;if(fitted.height>r.height+.25)summary.improved++;}
+    const measured=labelHeight(n);
+    if(measured>0)size(n,font*summary.targetPx/measured);
+    let fitted=rect(n);
+    if(!safeTypographyChange(r,fitted,others,bounds)&&height<summary.targetPx){
+     restore(n);
+     // Even when the target cannot fit, retain the largest safe improvement.
+     const best=measuredFontGrowth(font,r,summary.targetPx,others,bounds,value=>{size(n,value);return rect(n);});
+     if(best>font){size(n,best);fitted=rect(n);}else restore(n);
+    }
+    if(safeTypographyChange(r,rect(n),others,bounds)){current.set(n,rect(n));summary.normalized++;if(labelHeight(n)>height+.25)summary.improved++;}
     else restore(n);
    }
   }
@@ -127,14 +139,38 @@ export function refreshNativeDimensionLayout(host){
    if(fitted>font){size(n,fitted);current.set(n,rect(n));summary.improved++;}
    else restore(n);
   }
-  const final=labels.map(n=>rect(n).height).filter(x=>x>0);
+  const final=labels.map(labelHeight).filter(x=>x>0);
   summary.afterMin=final.length?Math.min(...final):null;
   summary.afterMax=final.length?Math.max(...final):null;
   summary.limited=summary.targetPx?final.filter(h=>choice==='uniform'?Math.abs(h-target)>1:h+0.5<target).length:0;
   svg.dataset.nativeTextLayout=JSON.stringify(summary);
   status(host,summary);
+  // Use readable HTML values for constrained labels without changing CAD anchors.
+  publishDimensionReader(host,labels,summary,labelHeight);
   return summary;
  }finally{
   for(const [key,value,priority] of saved){if(value)viewport.style.setProperty(key,value,priority);else viewport.style.removeProperty(key);}
  }
+}
+
+function publishDimensionReader(host,labels,summary,heightOf){
+ const reader=host.closest('#source-svg-panel')?.querySelector('[data-mobile-dimension-reader]');
+ if(!reader)return;
+ const target=summary.targetPx;
+ reader.replaceChildren();
+ const doc=reader.ownerDocument;
+ const title=doc.createElement('summary');
+ title.textContent='Drawing dimensions ('+labels.length+')';
+ reader.append(title);
+ for(const [index,n] of labels.entries()){
+  const value=n.textContent.trim();if(!value)continue;
+  const button=doc.createElement('button');button.type='button';
+  button.dataset.dimensionReaderIndex=String(index);
+  const name=doc.createElement('span');name.textContent=n.getAttribute('data-pipetools-slot')||n.getAttribute('data-section-fact')||'Dimension';
+  const text=doc.createElement('strong');text.textContent=value;
+  button.append(name,text);
+  if(target&&heightOf(n)<target-1)button.dataset.spaceLimited='true';
+  reader.append(button);
+ }
+ reader.hidden=!labels.length;
 }

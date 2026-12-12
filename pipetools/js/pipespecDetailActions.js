@@ -23,6 +23,8 @@ export function bindPipeSpecDetailActions(row) {
   initSourceViewport();
   bindSourcePan();
   syncCalloutModeButtons();
+  const reader=source?.querySelector('[data-mobile-dimension-reader]');
+  if(reader)reader.onclick=event=>{const btn=event.target.closest('[data-dimension-reader-index]');if(btn)focusDimension(source,Number(btn.dataset.dimensionReaderIndex));};
   [inspector, source].filter(Boolean).forEach((host) => {
     host.querySelectorAll('[data-detail-action]').forEach((button) => {
       button.onclick = () => runDetailAction(button.dataset.detailAction, { button, host: button.closest('.panel') ?? host, payload });
@@ -119,13 +121,13 @@ function zoomSvg(host, delta) {
   setStatus(host, `Centre SVG zoom ${Math.round(next * 100)}% · drag to pan`);
 }
 
-function focusDimension(host) {
+function focusDimension(host,labelIndex) {
  const svg=sourceSvg(),canvas=document.querySelector('[data-pipespec-source-svg-host]'),viewport=canvas?.querySelector('.source-svg-viewport');
  const control=sourcePanel()?.querySelector('[data-native-dimension-size]');
  if(!svg||!viewport||!control)return setStatus(host,'Drawing or source text not available');
  const chosen=Number(control.value),target=chosen>0?chosen:parseFloat(getComputedStyle(control).fontSize);
  const view=readViewport();
- const result=focusMountedDimension({svg,canvas,viewport,view,target,maxScale:MAX_SCALE,applyView:setViewport,panPixels:v=>({x:toPx(v.panX,'x'),y:toPx(v.panY,'y')})});
+ const result=focusMountedDimension({svg,canvas,viewport,view,target,maxScale:MAX_SCALE,labelIndex,applyView:setViewport,panPixels:v=>({x:toPx(v.panX,'x'),y:toPx(v.panY,'y')})});
  if(!result)return setStatus(host,'No visible dimension text to focus');
  persistActiveSvgView();
  setStatus(host,'Dimension '+(result.index+1)+'/'+result.count+' · '+result.label.textContent.trim()+' · '+Math.round(result.height)+' px'+(result.height+0.5<target?' (zoom limit)':'')+' · Fit restores overview');
