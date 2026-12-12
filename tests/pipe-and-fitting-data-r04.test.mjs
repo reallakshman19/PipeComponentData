@@ -24,12 +24,12 @@ test('F04: all 38 PSV and 2 support source sheets remain non-geometric',()=>{
 });
 test('F05: all eight reference symbols retain drawing ownership and reasons',()=>{
  const ledger=json('data/audit/pipe-and-fitting-r04-geometry-review.json'),manifest=json('pipetools/symbols/dxf/dxf-symbol-manifest.json');
- const entries=manifest.symbols.filter(s=>s.referenceOnly);assert.equal(entries.length,8);
+ const entries=manifest.symbols.filter(s=>s.referenceOnly&&!s.sourceAlternatives);assert.equal(entries.length,8);
  assert.deepEqual(ledger.referenceSymbols,entries.map(s=>({sourceCode:s.sourceCode,sourceDrawings:s.sourceDrawings,reason:s.referenceReason})));
  for(const s of entries)for(const d of s.sourceDrawings)assert.ok(read(d.path).length>0);
 });
 test('G01: branch references cannot override normalized identities',()=>{
- const index=json('pipetools/data/db-index.json');assert.equal(index.families.reduce((n,f)=>n+f.rowCount,0),13022);assert.ok(index.families.every(f=>f.repositoryPaths.every(p=>!p.includes('source-reference'))));
+ const index=json('pipetools/data/db-index.json');assert.equal(index.families.reduce((n,f)=>n+f.rowCount,0),13512);assert.ok(index.families.every(f=>f.repositoryPaths.every(p=>!p.includes('source-reference'))));
  assert.match(sourceReferenceMarkup('OLET'),/Branch fitting source references/);
 });
 test('G02: raw source exclusion and original FLOM access preserved',()=>{

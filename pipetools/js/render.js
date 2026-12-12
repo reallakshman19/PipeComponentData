@@ -179,7 +179,7 @@ function renderSourceSvgPanel(row) {
     if (!isCurrent() || result.status === 'SUPERSEDED') return;
     if (result.status === 'OK') {
       title.textContent = selectedDrawingTitle(row);
-      kicker.textContent = `${result.sourceCode} · ${result.symbol.family} · ${result.symbol.standard || 'standard pending'} · source row dimensions`;
+      kicker.textContent = `${result.sourceCode} · ${result.symbol.family} · ${result.symbol.referenceOnly?'Original reference profile · NTS':(result.symbol.standard || 'standard pending')+' · source row dimensions'}`;
     } else if (result.status === 'SOURCE_FACT_SHEET') {
       title.textContent = selectedDrawingTitle(row);
       kicker.textContent = result.reason;
@@ -221,7 +221,7 @@ function families(state) {
 }
 
 function itemLabel(row) { return `${row.componentType ?? row.component ?? 'Component'}${subtypeOf(row) ? ` / ${subtypeOf(row)}` : ''}`; }
-function displayValue(key, value) { return key === 'classRating' ? `CL ${value}` : key === 'pressureRating' ? `Class ${value}` : key === 'nps' ? String(value).split('x').map(displayNps).join(' × ') : key === 'endType' ? ({BUTTWELD:'Buttweld',SOCKET_WELD:'Socket weld',THREADED:'Threaded'}[value]??prettyType(value)) : prettyType(value); }
+function displayValue(key, value) { return key === 'classRating' ? `CL ${value}` : key === 'pressureRating' ? (/psi$/i.test(value)?String(value):`Class ${value}`) : key === 'nps' ? String(value).split('x').map(displayNps).join(' × ') : key === 'endType' ? ({BUTTWELD:'Buttweld',SOCKET_WELD:'Socket weld',THREADED:'Threaded'}[value]??prettyType(value)) : prettyType(value); }
 function subtypeTitle(family) { return ({ VALVE: 'Valve Type', FLANGE: 'Flange Type', FITTING: 'Fitting Type', GASKET: 'Gasket Type', LINE_BLANK:'Blank Type', SUPPORT: 'Support Type', REDUCER: 'Reducer Type', OLET: 'Olet Type' }[family]) ?? 'Type'; }
 function sortValues(a, b) {
   const [na, nb] = [parseNpsNumber(a), parseNpsNumber(b)];

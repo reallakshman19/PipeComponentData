@@ -1,5 +1,5 @@
 // Screen-space segment clipping for line, polyline and polygon segments.
-// Curves and stroke thickness are not inferred from bounding boxes.
+// Include sampled visible curved centre-lines; do not infer filled-body boundaries or stroke widths.
 export function lineInsideRect(line,box){
  const [x,y,u,v]=line,dx=u-x,dy=v-y;
  let lo=0,hi=1;
@@ -12,10 +12,11 @@ export function lineInsideRect(line,box){
  return (hi-lo)*Math.hypot(dx,dy);
 }
 export function visibleDrawingLines(svg){
- return [...svg.querySelectorAll('line,polyline,polygon')].flatMap(n=>{
+ return [...svg.querySelectorAll('line,polyline,polygon,circle,ellipse,path')].flatMap(n=>{
   const style=getComputedStyle(n);
   if(style.display==='none'||style.visibility==='hidden'||style.stroke==='none'||Number(style.strokeOpacity)===0)return [];
   const m=n.getScreenCTM();if(!m)return [];
+  if(['circle','ellipse','path'].includes(n.localName))return curvedSegments(n,m);
   const points=n.localName==='line'?[{x:n.x1.baseVal.value,y:n.y1.baseVal.value},{x:n.x2.baseVal.value,y:n.y2.baseVal.value}]:Array.from({length:n.points.numberOfItems},(_,i)=>n.points.getItem(i));
   const screen=points.map(p=>new DOMPoint(p.x,p.y).matrixTransform(m));
   return drawingSegments(screen,n.localName==='polygon');
@@ -27,3 +28,15 @@ export function lineClearance(before,after,lines,budget=.5){
 }
 
 export function drawingSegments(points,closed=false){const segments=points.slice(1).map((p,i)=>[points[i].x,points[i].y,p.x,p.y]);if(closed&&points.length>2)segments.push([points.at(-1).x,points.at(-1).y,points[0].x,points[0].y]);return segments;}
+
+function curvedSegments(node,m){
+ // Avoid artificial bridges across multiple subpaths. The original path stays unchanged.
+ if(node.localName==='path'&&(node.getAttribute('d')?.match(/[Mm]/g)?.length??0)!==1)return [];
+ try{
+  const length=node.getTotalLength(),screenScale=Math.max(Math.hypot(m.a,m.b),Math.hypot(m.c,m.d));
+  if(!Number.isFinite(length)||length<=0||!Number.isFinite(screenScale))return [];
+  const steps=Math.max(8,Math.min(128,Math.ceil(length*screenScale/5)));
+  const points=Array.from({length:steps+1},(_,i)=>{const p=node.getPointAtLength(length*i/steps);return new DOMPoint(p.x,p.y).matrixTransform(m);});
+  return drawingSegments(points);
+ }catch{return [];}
+}

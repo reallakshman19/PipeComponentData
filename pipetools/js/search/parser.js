@@ -17,6 +17,11 @@ export function parseEngineeringSearch(query) {
       parsed.conflicting = true;
     } else parsed.filters[key] = value;
   };
+  // Pressure in psi is not an ASME class designation.
+  consume(/\b(\d+)\s*PSI\b/g,(_,v)=>set('pressureRating',v+' psi'));
+  consume(/\bBS\s*10\s+TABLE\s+([A-Z])\b/g,(_,v)=>{set('component','FLANGE');set('standard','BS 10 Table '+v);});
+  consume(/\bAPI\s*6B\s+(WN|THREADED|BLIND)\b/g,(_,v)=>{set('component','FLANGE');set('standard','API 6B');set('flangeType','API6B_'+v);});
+  consume(/\bAPI\s*6B\b/g,()=>{set('component','FLANGE');set('standard','API 6B');});
   // Explicit numeric roles are consumed before any bare numeric alias can see them.
   consume(/\bDN\s*(\d+)\b/g, (_,v)=>set('dn', Number(v)));
   consume(new RegExp('\\b(?:NPS\\s*)?('+SIZE+')"?x('+SIZE+')"?','g'), (_,a,b)=>set('nps', a+'x'+b));

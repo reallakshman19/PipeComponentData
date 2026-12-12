@@ -1,4 +1,4 @@
-# Pipe and Fitting data — PR39 R05-E workreport
+| Exact next action | Verify new catalogue/search/profile/export production paths; recover source-backed dimension roles and missing physical geometry |ngineering status | IN_PROGRESS; specialty catalogue and original reference profiles implemented; runtime verification pending |nd Fitting data — PR39 R05-F production workreport
 ## 0. PR Mission Control
 | Field | Value |
 |---|---|
@@ -7,7 +7,7 @@
 | PR | #39 draft OPEN, not merged |
 | Branch | fix/pipe-and-fitting-data-r01 |
 | Base | d396b5d5cc124c5913fd5639fd8584ea7d5da853 |
-| Current code checkpoint | R05-E consolidated commit; predecessor cd90daaf |
+| Current code checkpoint | R05-F consolidated production; predecessor a224daa4 |
 | Current stage | 2 — production implementation and validation |
 | Last completed stage | 1 — baseline mission definition |
 | Engineering status | IN_PROGRESS; R05-D source/build passed, exact browser still running at R05-E start; R05-E candidate unverified |
@@ -91,3 +91,6 @@ R05-C run completed after R05-D was committed: 177/177 source, 1080/1080 matrix,
 
 ## 13. R05-E continuation
 R05-D exact runs still active when this batch started. Ten BS10 original sources expose 321 rows, 23 fields each; 48 raw weight-cell differences retained rather than normalized. Source column evidence records duplicate column positions and explicit kg labels; uncertain units not inferred. Partial pack failure no longer hides other successful references. Reader and indexed focus consume shared source-node order (reference/source sheet values included); reader count uses actual glyph height, persistent open/closed/auto exercised in real browser and reload. Clearance extends to polylines/polygons, positive growth includes static labels; curves and stroke thickness remain unproved. No fabricated physical geometry. New 7 tests, exact runtime pending. IR Stage1 preserved, Stage2 delta planned.
+
+## R05-F production batch — owner override
+490 selectable PARTIAL records: 320 BS10, 78 API6B WN/threaded/blind, 92 compact; 18 source files; 13512 indexed (1388 flange). 139 records lack a unique primary mass; no guessed dimensions or class. Eight actual CAD sheets from three families converted, 3 family reference routes, not selected physical outlines. UI source designation, psi separate from class, source nominal size, selectable original profile, export actual mounted SVG, direct DB values and tighter phone controls. Curved centreline sampling for clearance, no stroke thickness/leader relocation claimed. 38 PSV, 2 support and prior eight reference symbols remain unresolved physically. Verify generation/index/runtime, no merge. Falsifiers: exact raw source cells, class/psi distinction, unique identity and preserved original rows, actual CAD entities/profile route, SVG export/reader; general legacy 13022 and prior source-reference records retained. No new qualification infrastructure. 

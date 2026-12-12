@@ -25,7 +25,7 @@ const SECTION_SOURCE_CODES = new Set(['Pipe1', 'Gflt1']);
 
 export { getDxfSymbolKey, loadDxfSymbolManifest, resolveDxfSymbolForComponent };
 
-export async function mountDxfSymbolSvg(row, container) {
+export async function mountDxfSymbolSvg(row, container, profileCode) {
   if (!container) return { status: 'SVG_NOT_AVAILABLE', reason: 'No SVG host supplied', symbol: null };
   const owner = {};
   mountOwners.set(container, owner);
@@ -33,7 +33,7 @@ export async function mountDxfSymbolSvg(row, container) {
   const superseded = () => ({status:'SUPERSEDED',renderMode:'superseded',symbol:null});
   let result;
   try {
-    result = await resolveDxfSymbolForComponent(row);
+    result = await resolveDxfSymbolForComponent(row, profileCode);
     if (!current()) return superseded();
     if (result.status !== 'OK') {
       clearDimensionCallouts(container);
@@ -74,7 +74,9 @@ export async function mountDxfSymbolSvg(row, container) {
     const viewport = sourceViewport(svgNode);
     viewport.__pipeToolsNativeOnly = true; // All unbound DB facts belong in the separate specification dock, not on invented arrows.
     const mode = isSection ? 'source-dimensioned section' : result.symbol.referenceOnly ? 'reference drawing · NTS' : 'source dimensions · NTS';
-    mountMetaAndViewport(container, viewport, metaNode(result, mode));
+    const meta = metaNode(result, mode);
+    if (result.symbol.sourceAlternatives?.length) attachProfilePicker(meta, result, row, container, current);
+    mountMetaAndViewport(container, viewport, meta);
     includeNativeLabelBounds(svgNode);
     attachSelectedDrawingIdentity(svgNode,row,mode);
     const sheet=svgNode.viewBox?.baseVal;
@@ -100,6 +102,15 @@ export async function mountDxfSymbolSvg(row, container) {
   }
 }
 
+function attachProfilePicker(meta,result,row,container,current){
+ const label=document.createElement('label');label.className='source-profile-picker';label.textContent='Original CAD profile ';
+ const select=document.createElement('select');select.setAttribute('aria-label','Original CAD profile');
+ for(const profile of result.symbol.sourceAlternatives){
+  const option=document.createElement('option');option.value=profile.code;option.textContent=profile.path.split('/').at(-1);select.append(option);
+ }
+ select.value=result.sourceCode;label.append(select);meta.append(label);
+ select.addEventListener('change',()=>{if(current())void mountDxfSymbolSvg(row,container,select.value);});
+}
 function removePlaceholderText(svg) {
   svg.querySelectorAll?.('text, tspan').forEach((text) => {
     if (shouldPreserveTextNode(text)) return;

@@ -133,7 +133,11 @@ const FAMILY_EXTRA_COLUMNS={
  OLET:['branchHeight','od','socketOd','hole','socketBore','socketDepth','weight'],
  SUPPORT:[]
 };
+const specialtyCols=['subtype','sourceDesignation','npsDn','weight','boltCount','source','dataStatus'];
 const SOURCE_SUBTYPE_COLUMNS={
+ BS10_TABLE:[...specialtyCols.slice(0,3),'fact:weights.sourceWeightColumn12Kg','fact:weights.sourceWeightColumn20Kg',...specialtyCols.slice(4)],
+ API6B_WN:specialtyCols, API6B_THREADED:specialtyCols, API6B_BLIND:specialtyCols,
+ COMPACT_SOURCE:[...specialtyCols.slice(0,3),'fact:weights.sourceWeightColumn4Kg','fact:weights.sourceWeightColumn5Kg',...specialtyCols.slice(4)],
  PRESSURE_SAFETY:['valveType','inletNps','inletClassRating','outletNps','outletClassRating','weight','outletDimensionA','inletDimensionB','sourceDimensionC','sourceClearance','source','dataStatus'],
  BALL:['valveType','endFacing','npsDn','classRating','f2f','shortF2f','weight','height','leverLength','source','dataStatus'],
  SQUARE_HEAD_PLUG:['subtype','npsDn','schedule','threadLength','headWidth','weight','headLength','source','dataStatus'],
@@ -189,6 +193,7 @@ function cellValue(row, field) {
   if (field === 'componentType') return row.componentType ?? row.component ?? '—';
   if (field === 'npsDn') {
     if (row.componentType === 'GASKET' && row.ringNo && row.dn == null) return row.ringNo;
+    if(row.sourceSeries)return `${row.sourceSeries==='API6B'?'API nominal':'Source NB'} ${displayNps(row.nps)}`;
     return `NPS ${displayNps(row.nps ?? row.largeNps ?? '—')} / DN ${row.dn ?? '—'}`;
   }
   if (field === 'source') return row.source ? String(row.source).split('/').pop() : '—';
@@ -244,7 +249,7 @@ function fieldLabel(field) {
   return ({
     shortF2f:'Short pattern F2F', valveType: 'Type', endFacing: 'End / Face', npsDn: 'NPS / DN', f2f: 'F2F', od: 'OD', flangeOd: 'O.D.',
     centerToEnd: 'C-E', developedLength: 'Dev. Len', largeNps: 'Large NPS', smallNps: 'Small NPS', branchNps: 'Branch NPS',
-    dataStatus: 'Status', schedule: 'Schedule / Rating', endType:'End', overallLength:'End to end',massPerLength:'kg/m',largeOd:'Large OD',smallOd:'Small OD',largeWall:'Large wall',smallWall:'Small wall',sourceCenterSpacing:'Source CRS',
+    sourceDesignation:'Source designation', dataStatus: 'Status', schedule: 'Schedule / Rating', endType:'End', overallLength:'End to end',massPerLength:'kg/m',largeOd:'Large OD',smallOd:'Small OD',largeWall:'Large wall',smallWall:'Small wall',sourceCenterSpacing:'Source CRS',
   }[field]) ?? prettyType(field);
 }
 function infoBadge(text) {

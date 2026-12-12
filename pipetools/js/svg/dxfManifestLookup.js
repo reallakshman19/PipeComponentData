@@ -117,13 +117,14 @@ export async function loadDxfSymbolManifest() {
   return manifestPromise;
 }
 
-export async function resolveDxfSymbolForComponent(row) {
+export async function resolveDxfSymbolForComponent(row, profileCode) {
   await loadDxfSymbolManifest();
   if (!row || typeof row !== 'object') return { status: 'SVG_NOT_AVAILABLE', reason: 'No component row supplied', symbol: null };
   const symbol = selectDxfSymbol({symbols},row);
   if (!symbol) return { status: 'SVG_NOT_AVAILABLE', reason: 'No DXF manifest mapping matched this DB row', symbol: null, row };
-  const svgUrl = new URL(symbol.svg, manifestUrl).href;
-  return { status: 'OK', reason: 'Matched DXF manifest dbLookup fields', symbol, svgUrl, sourceCode: symbol.sourceCode, row };
+  const profile = symbol.sourceAlternatives?.find(p => p.code === profileCode) ?? symbol.sourceAlternatives?.[0];
+  const svgUrl = new URL(profile?.svg ?? symbol.svg, manifestUrl).href;
+  return { status: 'OK', reason: 'Matched DXF manifest dbLookup fields', symbol, svgUrl, sourceCode: profile?.code ?? symbol.sourceCode, row, profile };
 }
 
 export async function getDxfSymbolKey(row) {

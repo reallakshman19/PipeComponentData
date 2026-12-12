@@ -34,6 +34,7 @@ export function expandSearchIndexEntries(entries = []) {
     endType: e.end ?? null,
     facing: e.fac ?? null,
     classRating: e.cls ?? null,
+    ...(e.pr != null ? {pressureRating:e.pr} : {}),
     nps: e.nps ?? null,
     largeNps: e.lnps ?? null,
     smallNps: e.snps ?? null,

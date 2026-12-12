@@ -26,7 +26,7 @@ test('CF1: all 302 real ball valves preserve separate long/short alternatives; e
 });
 test('CF2: source issue markers and original zero-mass alternatives remain traceable, no invented recovery',()=>{
  const issueCounts={};
- for(const family of index.families)for(const r of rows(family.family))for(const f of Object.values({...r.dimensions,...r.weights,...r.dimensionValues,...r.bolting}))if(f?.sourceIssue)issueCounts[f.sourceIssue]=(issueCounts[f.sourceIssue]??0)+1;
+ for(const family of index.families)for(const r of rows(family.family).filter(r=>!r.sourceSeries))for(const f of Object.values({...r.dimensions,...r.weights,...r.dimensionValues,...r.bolting}))if(f?.sourceIssue)issueCounts[f.sourceIssue]=(issueCounts[f.sourceIssue]??0)+1;
  assert.equal(Object.values(issueCounts).reduce((a,b)=>a+b,0),1309);
  const M=csv('docs/Pipedata/Database/Fswa/Fswa1_Metric.csv'),A=csv('docs/Pipedata/Database/Fswa/Fswa1_USCust.csv'),map=new Map(A.slice(2).map(r=>[r.slice(0,4).join('|'),r]));
  const swage=rows('FITTING').filter(r=>r.subtype==='SWAGE_NIPPLE');let missing=0,candidates=0,paired=0,unmatched=0;

@@ -1,0 +1,98 @@
+[
+  {
+    "series": "BS10",
+    "code": "BS10Original1",
+    "source": "docs/Pipedata/Database/Flbs/flbs1.dxf",
+    "blob": "364dd70f6934f0325d8633b7ebfd1391b54fab88",
+    "svg": "symbols/BS10Original1.svg",
+    "entities": {
+      "LINE": 177,
+      "ARC": 0,
+      "CIRCLE": 0
+    }
+  },
+  {
+    "series": "BS10",
+    "code": "BS10Original2",
+    "source": "docs/Pipedata/Database/Flbs/flbs1a.dxf",
+    "blob": "eaa390a4894fb039a00c144854625db89f7a42c5",
+    "svg": "symbols/BS10Original2.svg",
+    "entities": {
+      "LINE": 186,
+      "ARC": 0,
+      "CIRCLE": 0
+    }
+  },
+  {
+    "series": "API6B",
+    "code": "API6BOriginal1",
+    "source": "docs/Pipedata/Database/Fl6b/fl6b1.dxf",
+    "blob": "c58449fce2218dadebf1605b84b7b5381a1d308e",
+    "svg": "symbols/API6BOriginal1.svg",
+    "entities": {
+      "LINE": 172,
+      "ARC": 0,
+      "CIRCLE": 0
+    }
+  },
+  {
+    "series": "API6B",
+    "code": "API6BOriginal2",
+    "source": "docs/Pipedata/Database/Fl6b/fl6b2.dxf",
+    "blob": "b831452fbc6772e5f7d46bc9d07ba25b30b9f4bd",
+    "svg": "symbols/API6BOriginal2.svg",
+    "entities": {
+      "LINE": 223,
+      "ARC": 0,
+      "CIRCLE": 0
+    }
+  },
+  {
+    "series": "API6B",
+    "code": "API6BOriginal3",
+    "source": "docs/Pipedata/Database/Fl6b/fl6b3.dxf",
+    "blob": "ba151650876c8ef83b32a3ebb848adc78a9f069a",
+    "svg": "symbols/API6BOriginal3.svg",
+    "entities": {
+      "LINE": 779,
+      "ARC": 0,
+      "CIRCLE": 0
+    }
+  },
+  {
+    "series": "COMPACT",
+    "code": "COMPACTOriginal1",
+    "source": "docs/Pipedata/Database/Flco/Flco1.dxf",
+    "blob": "42039d743d28ccf39d68a072c7abd7ddff92ea2e",
+    "svg": "symbols/COMPACTOriginal1.svg",
+    "entities": {
+      "LINE": 857,
+      "ARC": 4,
+      "CIRCLE": 0
+    }
+  },
+  {
+    "series": "COMPACT",
+    "code": "COMPACTOriginal2",
+    "source": "docs/Pipedata/Database/Flco/Flco2.dxf",
+    "blob": "ff79a032de3e96916e7ae03005c3d9e3f463fca7",
+    "svg": "symbols/COMPACTOriginal2.svg",
+    "entities": {
+      "LINE": 1019,
+      "ARC": 0,
+      "CIRCLE": 0
+    }
+  },
+  {
+    "series": "COMPACT",
+    "code": "COMPACTOriginal3",
+    "source": "docs/Pipedata/Database/Flco/Flco3.dxf",
+    "blob": "39c55b18915366d891cf83b58c8b948c71aadf4e",
+    "svg": "symbols/COMPACTOriginal3.svg",
+    "entities": {
+      "LINE": 856,
+      "ARC": 5,
+      "CIRCLE": 0
+    }
+  }
+]

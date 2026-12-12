@@ -14,7 +14,7 @@ export function selectedDrawingIdentity(row={}) {
   add(size,'Outlet NPS',get('outletNps'));add(size,'Class',get('outletClassRating'));
  }else{
   if(get('largeNps')&&get('smallNps')){add(size,'Large NPS',get('largeNps'));add(size,'Small NPS',get('smallNps'));}
-  else add(size,'NPS',get('nps'));
+  else add(size,row.sourceSeries==='API6B'?'API nominal':row.sourceSeries?'Source NB':'NPS',get('nps'));
   add(size,'DN',get('dn'));add(size,'Branch NPS',get('branchNps'));add(options,'Class',get('classRating'));
  }
  const rating=catalogRating(row);
@@ -23,6 +23,7 @@ export function selectedDrawingIdentity(row={}) {
   add(options,'Large SCH',get('largeSchedule'));add(options,'Small SCH',get('smallSchedule'));
  }else add(options,'SCH',catalogSchedule(row));
  add(options,'End',catalogEnd(row));add(options,'Facing',get('facing'));
+ if(row.sourceDesignation&&row.sourceDesignation!==rating&&row.sourceDesignation!==get('standard'))add(options,'Source',row.sourceDesignation);
  add(options,'Standard',get('standard'));add(options,'Attachment',get('attachmentRule'));
  return {rowId:String(row.id??''),name, size, options, status:row.dataStatus??null};
 }

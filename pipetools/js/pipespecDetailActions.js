@@ -1,4 +1,4 @@
-import {downloadOffsetsJson} from './svg/sourceSvgExport.js';
+import {downloadOffsetsJson,downloadSelectedSvg} from './svg/sourceSvgExport.js';
 import { openSvgLightbox } from './svg/svgPreviewLightbox.js';
 import { refreshNativeDimensionLayout, preferredDimensionTarget } from './svg/nativeDimensionLayout.js';
 import { focusMountedDimension } from './svg/dimensionFocus.js';
@@ -44,6 +44,8 @@ async function runDetailAction(action, context) {
   if (action === 'svg-callout-mode') return toggleCalloutMode(context);
   if (action === 'copy-json') return copyJson(context);
   if (action === 'open-svg-preview') return openSvgPreview(context);
+  if (action === 'download-svg') {const svg=sourceSvg();return setStatus(context.host,svg&&downloadSelectedSvg(svg)?'Selected drawing exported':'Drawing not available');}
+  if (action === 'open-drawing-specs') {const dock=document.querySelector('[data-spec-dock],.source-data-overlay');if(dock){dock.open=!dock.open;dock.scrollIntoView({block:'nearest'});}return;}
 }
 
 function selectTab({ button, host }, tab) {

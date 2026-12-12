@@ -47,7 +47,9 @@ function detailMetadata(row, svgRow, svgKey) {
     ${kv('Item', itemLabel(row))}
     ${kv('SVG Route', svgKey)}
     ${kv('End / Facing', `${row.endType ?? row.endConnection ?? svgRow.endType ?? '—'} ${row.facing ?? svgRow.facing ?? ''}`.trim())}
-    ${kv('Size', `NPS ${sizeText(row)} / DN ${row.dn ?? '—'}`)}
+    ${kv('Size', row.sourceSeries?`${row.sourceSeries==='API6B'?'API nominal':'Source NB'} ${sizeText(row)}`:`NPS ${sizeText(row)} / DN ${row.dn ?? '—'}`)}
+    ${row.sourceDesignation?kv('Source designation',row.sourceDesignation):''}
+    ${row.pressureRating&&row.sourceSeries?kv('Source pressure',row.pressureRating):''}
     ${kv('Class', classText(row, svgRow))}
     ${kv('Primary Dim.', primary ? primary.label+' '+formatFact(primary) : '—', true, primary)}
     ${kv('Weight', formatFact(mass), true, mass)}
