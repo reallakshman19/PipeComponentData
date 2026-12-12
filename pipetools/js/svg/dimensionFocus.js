@@ -1,7 +1,7 @@
 import {glyphScreenHeight} from './nativeDimensionLayout.js';
 // Read the mounted source labels, not estimated drawing geometry.
 // A focus operation changes only the existing viewport transform.
-import {sourceDrawingLabels} from './readableDrawingLabels.js';
+import {sourceDrawingLabels,visibleDrawingLabel} from './readableDrawingLabels.js';
 export function readableLabels(svg){
  return sourceDrawingLabels(svg).filter(n=>{
   const r=n.getBoundingClientRect();
@@ -17,7 +17,9 @@ export function focusDelta(label,canvas){
 }
 const cursors=new WeakMap();
 export function nextReadableLabel(svg){
- const labels=readableLabels(svg).sort((a,b)=>glyphScreenHeight(a)-glyphScreenHeight(b));
+ const source=sourceDrawingLabels(svg);
+ const height=n=>glyphScreenHeight(visibleDrawingLabel(svg,n,source.indexOf(n)));
+ const labels=readableLabels(svg).sort((a,b)=>height(a)-height(b));
  if(!labels.length)return null;
  const last=cursors.get(svg);
  // Preserve ordering across uniform zoom; the current source node owns its cursor.
@@ -29,7 +31,7 @@ export function focusMountedDimension({svg,canvas,viewport,view,target,maxScale,
  const chosen=Number.isInteger(labelIndex)?sourceLabels[labelIndex]:null;
  const next=chosen?{label:chosen,index:labelIndex,count:sourceLabels.length}:nextReadableLabel(svg);
  if(!next||!canvas||!viewport)return null;
- const label=next.label,scale=focusScale(view.scale,glyphScreenHeight(label),target,maxScale);
+ const label=visibleDrawingLabel(svg,next.label,sourceLabels.indexOf(next.label)),scale=focusScale(view.scale,glyphScreenHeight(label),target,maxScale);
  if(scale==null)return null;
  const previous=viewport.style.getPropertyValue('transition'),priority=viewport.style.getPropertyPriority('transition');
  viewport.style.setProperty('transition','none','important');
@@ -42,4 +44,23 @@ export function focusMountedDimension({svg,canvas,viewport,view,target,maxScale,
  }finally{
   if(previous)viewport.style.setProperty('transition',previous,priority);else viewport.style.removeProperty('transition');
  }
+}
+
+// Locate is not Read: keep scale unchanged, and do not move a fully visible label.
+export function locateDelta(label,canvas){
+ const axis=(lo,hi,min,max)=>hi-lo>max-min?(min+max-lo-hi)/2:lo<min?min-lo:hi>max?max-hi:0;
+ return {x:axis(label.left,label.right,canvas.left,canvas.right),y:axis(label.top,label.bottom,canvas.top,canvas.bottom)};
+}
+export function locateMountedDimension({svg,canvas,viewport,view,applyView,panPixels,labelIndex}){
+ const source=sourceDrawingLabels(svg),native=source[labelIndex];
+ if(!native||!canvas||!viewport)return null;
+ const label=visibleDrawingLabel(svg,native,labelIndex);
+ const r=label.getBoundingClientRect(),bounds=canvas.getBoundingClientRect();
+ if(!(r.width>0&&r.height>0&&bounds.width>0&&bounds.height>0))return null;
+ const delta=locateDelta(r,bounds);
+ if(delta.x||delta.y){
+  const pan=panPixels(view);
+  applyView({...view,panX:(pan.x+delta.x)+'px',panY:(pan.y+delta.y)+'px',source:'last-session-view'});
+ }
+ return {label:native,scale:view.scale,moved:Boolean(delta.x||delta.y)};
 }

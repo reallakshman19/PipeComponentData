@@ -7,3 +7,5 @@ Preserve geometry, engineering values, font settings, source identity, and legit
 ISS-001 callout click invokes global zoom INVESTIGATING; ISS-002 spread label measured through hidden original INVESTIGATING; ISS-003 text stroke selection INVESTIGATING.
 ## 3. Engineering item register
 ISS-001 selection/view conflation; ISS-002 visible label identity; ISS-003 stroke alters glyph appearance; DEC-001 non-zooming locate and color-only highlight; RISK-001 exact anchor selection and repeated labels; RISK-002 old focus zoom stored in session. No merge.
+
+Stage 2: native and spread annotations share source-index identity; row selection color-only; Locate preserves zoom and pans only if offscreen; Read retains zoom and measures visible presentation. Selected spread rebuilt with highlight. No saved-view mutation by Locate. Browser owner case added. Full shared typography refactor remains separate; no merge.

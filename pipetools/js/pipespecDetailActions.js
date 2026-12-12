@@ -5,7 +5,7 @@ import {bindDrawingFactSelection} from './drawingFactSelection.js';
 import {downloadOffsetsJson,downloadSelectedSvg} from './svg/sourceSvgExport.js';
 import { openSvgLightbox } from './svg/svgPreviewLightbox.js';
 import { refreshNativeDimensionLayout, preferredDimensionTarget } from './svg/nativeDimensionLayout.js';
-import { focusMountedDimension } from './svg/dimensionFocus.js';
+import { focusMountedDimension, locateMountedDimension } from './svg/dimensionFocus.js';
 import { refreshDimensionCallouts } from './svg/dimensionCallouts.js';
 import { cycleDimensionCalloutMode, dimensionCalloutModeLabel, getDimensionCalloutMode } from './svg/dimensionCalloutModeStore.js';
 import { computeAutoSourceSvgOffset } from './svg/sourceSvgAutoFit.js';
@@ -25,7 +25,7 @@ export function bindPipeSpecDetailActions(row) {
   const source = document.getElementById('source-svg-panel');
   bindDrawingMenu(source);
   if (!row || (!inspector && !source)) return;
-  bindDrawingFactSelection(source,{svg:sourceSvg,focus:index=>focusDimension(source,index),report:message=>setStatus(source,message)});
+  bindDrawingFactSelection(source,{svg:sourceSvg,locate:index=>locateDimension(source,index),report:message=>setStatus(source,message)});
   const payload = JSON.stringify(row, null, 2);
   initSourceViewport();
   bindSourcePan();
@@ -125,6 +125,13 @@ function zoomSvg(host, delta) {
   setStatus(host, `Centre SVG zoom ${Math.round(next * 100)}% · drag to pan`);
 }
 
+function locateDimension(host,labelIndex) {
+ const svg=sourceSvg(),canvas=document.querySelector('[data-pipespec-source-svg-host]'),viewport=canvas?.querySelector('.source-svg-viewport');
+ const result=locateMountedDimension({svg,canvas,viewport,view:readViewport(),applyView:setViewport,panPixels:v=>({x:toPx(v.panX,'x'),y:toPx(v.panY,'y')}),labelIndex});
+ if(!result)return setStatus(host,'No visible dimension text to locate');
+ // A selection/locate action must not persist a new zoom or overwrite the saved view.
+ setStatus(host,'Selected '+result.label.textContent.trim());
+}
 function focusDimension(host,labelIndex) {
  const svg=sourceSvg(),canvas=document.querySelector('[data-pipespec-source-svg-host]'),viewport=canvas?.querySelector('.source-svg-viewport');
  const control=sourcePanel()?.querySelector('[data-native-dimension-size]');

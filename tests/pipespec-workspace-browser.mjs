@@ -224,6 +224,33 @@ try{
  await page.locator('[data-group="facing"][data-card="RF"]').click();
  await page.waitForFunction(()=>document.querySelector('[data-group="facing"][data-card="RF"]')?.classList.contains('active'));
  results.push({context:'engineering-search-and-facing',queries:6,flangeFacing:'RF'});
+ // Real owner case: selected WN RF diameter must not change the drawing scale or font.
+ await page.locator('[data-group="subtype"][data-card="WN"]').click();
+ await page.locator('[data-group="classRating"][data-card="1500"]').click();
+ const ownerRow=page.locator('#table-frame tr[data-row-id]').filter({hasText:'NPS 1/2'}).first();
+ await ownerRow.click();
+ await page.waitForFunction(()=>document.querySelector('#source-svg-panel [data-selected-drawing-identity]')?.dataset.rowId===document.querySelector('#table-frame tr.selected')?.dataset.rowId);
+ await page.locator('[data-detail-action="open-drawing-specs"]').click();
+ const rf=page.locator('#callout-panel [data-spec-entry]').filter({has:page.locator('.callout-label',{hasText:/^RF dia/})}).first();
+ await rf.waitFor();assert.match(await rf.textContent(),/34\.9 mm/);
+ await page.locator('[data-drawing-more] summary').click();
+ await page.locator('[data-native-dimension-size]').selectOption('auto');
+ await page.locator('[data-label-spread-mode]').selectOption('spread');
+ await page.locator('[data-drawing-more] summary').click();
+ await page.locator('[data-detail-action="svg-fit"]').click();
+ const typographySnapshot=()=>page.locator('#source-svg-panel').evaluate(p=>{
+  const svg=p.querySelector('[data-dxf-symbol-svg]');
+  return {scale:p.dataset.svgScale,viewBox:svg.getAttribute('viewBox'),labels:[...svg.querySelectorAll('text')].filter(n=>getComputedStyle(n).display!=='none'&&getComputedStyle(n).opacity!=='0').map(n=>{const c=getComputedStyle(n),b=n.getBBox(),m=n.getScreenCTM();return [n.textContent,c.fontFamily,c.fontSize,c.fontWeight,c.strokeWidth,b.height*Math.hypot(m.c,m.d)];})};
+ });
+ await page.waitForTimeout(250);
+ const beforeLocate=await typographySnapshot();
+ await rf.locator('.callout-label').click();assert.deepEqual(await typographySnapshot(),beforeLocate);
+ await rf.locator('[data-focus-fact]').click();assert.deepEqual(await typographySnapshot(),beforeLocate);
+ assert.equal(await rf.getAttribute('data-selected-spec'),'true');
+ assert.ok(await page.locator('#source-svg-panel text[data-selected-spec="true"]').count()>0);
+ await page.screenshot({path:path.join(out,'WN-RF-callout-stable.png')});
+ await page.locator('[data-clear-filters]').click();
+
  assert.ok(await page.locator('#dashboard-zone .card-btn[data-card="SUPPORT"]').isDisabled());
  assert.ok(await page.locator('#db-health-chip [data-card="SUPPORT"]').isDisabled());
  const families=['PIPE','VALVE','FLANGE','FITTING','GASKET','LINE_BLANK','REDUCER','OLET'];
