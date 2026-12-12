@@ -27,7 +27,9 @@ export async function runOwnerUiReview(browser,origin,out){
    assert.equal(await page.locator('#inspector-body .detail-provenance').count(),0,'source review hidden by default');
    await page.locator('[data-module="Settings"]').click();
    await page.locator('[data-setting-field="showSourceEngineeringStatus"]').selectOption('true');
+   await page.reload();
    await page.locator('[data-module="PipeSpec DB"]').click();
+   assert.equal(await page.locator('[data-module="Pipe Span"]').textContent(),'Pipe Support Span');
    await page.locator('#table-frame tr[data-row-id]').first().waitFor();
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('pipetools.ui.settings.v1')).showSourceEngineeringStatus),true);
    for(const family of width<=768?families:['FLANGE']){
@@ -46,6 +48,16 @@ export async function runOwnerUiReview(browser,origin,out){
      await page.waitForFunction(id=>document.querySelector('#source-svg-body [data-selected-drawing-identity]')?.dataset.rowId===id,selected);
      const screenshot='R05E-'+width+'-'+family;
      await page.screenshot({path:path.join(out,screenshot+'.png'),fullPage:false});
+     if(family==='FLANGE'){
+      const hud=page.locator('#source-svg-panel .source-data-overlay');
+      const drawing=page.locator('[data-pipespec-source-svg-host]');
+      if(!await hud.evaluate(el=>el.open))await hud.locator(':scope > summary').click();
+      const layout=await hud.evaluate(el=>{const a=el.getBoundingClientRect(),b=el.parentElement.querySelector('[data-pipespec-source-svg-host]').getBoundingClientRect();return {below:a.top>=b.bottom-1,scrolls:[el,...el.querySelectorAll('.dimension-diagnostics-body,.dimension-diagnostics-section')].some(n=>['auto','scroll'].includes(getComputedStyle(n).overflowY)),clipped:el.scrollHeight>el.clientHeight+2};});
+      assert.ok(layout.below,'specs below drawing');assert.equal(layout.scrolls,false,'no nested specs scroll');assert.equal(layout.clipped,false,'all specs visible');
+      assert.ok(await drawing.isVisible());
+      assert.equal(await hud.locator('[title]').evaluateAll(nodes=>nodes.some(n=>/pipedata/i.test(n.title))),false);
+      await hud.locator(':scope > summary').click();
+     }
      const bounds=await measure(page);
      await page.locator('#inspector-body .detail-provenance summary').click();
      const opened=await measure(page);
@@ -56,7 +68,10 @@ export async function runOwnerUiReview(browser,origin,out){
      if(width<=768){assert.equal(bounds.controls.length,6);assert.ok(bounds.controls.every(c=>Math.abs(c.top-bounds.controls[0].top)<1&&c.height>=43));assert.ok(bounds.drawingTop>=bounds.tableBottom-1);}
      await page.locator('[data-drawing-more] summary').click();
      for(const sel of ['[data-native-dimension-size]','[data-native-dimension-family]','[data-native-dimension-weight]','[data-native-dimension-boost]','[data-dimension-reader-mode]','[data-detail-action="svg-pan-home"]','[data-detail-action="svg-fix-offset"]','[data-detail-action="open-svg-preview"]'])assert.ok(await page.locator(sel).isVisible(),sel);
-     const readerMode=page.locator('[data-dimension-reader-mode]');await readerMode.selectOption('closed');
+     const readerMode=page.locator('[data-dimension-reader-mode]');
+     await readerMode.scrollIntoViewIfNeeded();
+     assert.ok(await readerMode.evaluate(n=>{const r=n.getBoundingClientRect();const at=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return at===n||n.contains(at);}), 'drawing menu receives pointer above HUD');
+     await readerMode.selectOption('closed');
      assert.equal(await page.locator('[data-mobile-dimension-reader]').evaluate(n=>n.open),false);
      await readerMode.selectOption('open');assert.equal(await page.locator('[data-mobile-dimension-reader]').evaluate(n=>n.open),true);
      assert.equal(await page.evaluate(()=>localStorage.getItem('pipetools.dimensionReader.v1')),'open');

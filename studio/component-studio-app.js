@@ -278,7 +278,7 @@ function renderResult() {
     const s = state.coverage.summary;
     host.className = 'result-card';
     host.innerHTML = `<strong>DB coverage dashboard</strong><br><span>${s.indexedResolvedRowCount}/${s.indexedEntryCount} indexed rows resolve - ${s.missingCatalogRows} catalog gaps - ${s.unavailableFieldCount} unavailable fields visible</span>`;
-    document.getElementById('source-line').innerHTML = `Audit: <code>${escapeHtml(state.coverage.schema)}</code> - ${escapeHtml(state.coverage.phase)} - No values promoted`;
+    document.getElementById('source-line').innerHTML = `Audit: <code>${escapeHtml(displayLegacySource(state.coverage.schema))}</code> - ${escapeHtml(state.coverage.phase)} - No values promoted`;
     return;
   }
   if (isDashboardLike()) {
@@ -295,7 +295,7 @@ function renderResult() {
   }
   host.className = 'result-card';
   host.innerHTML = `<strong>Exact match</strong><br><span>${escapeHtml(componentTitle(state.row))}</span><br><small>${escapeHtml(state.index.noFallbackPolicy)}</small>`;
-  document.getElementById('source-line').innerHTML = `Dataset: <code>${escapeHtml(String(state.row.datasetVersion??'').replace(/pipedata/gi,'catalog'))}</code> - Status: ${escapeHtml(state.row.dataStatus)} - Source token: ${escapeHtml(sourceToken(state.row))}`;
+  document.getElementById('source-line').innerHTML = `Dataset: <code>${escapeHtml(displayLegacySource(state.row.datasetVersion))}</code> - Status: ${escapeHtml(state.row.dataStatus)} - Source token: ${escapeHtml(sourceToken(state.row))}`;
 }
 
 function renderIdentity() {
@@ -365,14 +365,14 @@ function renderAudit() {
     return;
   }
   if (isCoverage()) {
-    host.textContent = JSON.stringify({ policy: state.coverage.policy, summary: state.coverage.summary, gaps: state.coverage.gaps, diagnostics: state.coverage.diagnostics }, null, 2);
+    host.textContent = displayLegacySource(JSON.stringify({ policy: state.coverage.policy, summary: state.coverage.summary, gaps: state.coverage.gaps, diagnostics: state.coverage.diagnostics }, null, 2));
     return;
   }
   if (!state.row) {
     host.textContent = 'No normalized row selected.';
     return;
   }
-  host.textContent = JSON.stringify({ id: state.row.id, source: state.row.source, sourceToken: sourceToken(state.row), sourceRowNumber: state.row.sourceRowNumber, datasetVersion: state.row.datasetVersion, dataStatus: state.row.dataStatus, provenance: state.row.provenance }, null, 2);
+  host.textContent = displayLegacySource(JSON.stringify({ id: state.row.id, source: state.row.source, sourceToken: sourceToken(state.row), sourceRowNumber: state.row.sourceRowNumber, datasetVersion: state.row.datasetVersion, dataStatus: state.row.dataStatus, provenance: state.row.provenance }, null, 2));
 }
 
 function componentSearch(query, index, options = {}) {
@@ -691,6 +691,7 @@ function formatValue(item) { return isUnavailable(item) ? 'Unavailable' : `${ite
 function valueText(item) { return item?.value === null || item?.value === undefined ? 'Unavailable' : `${item.value}${item.unit ? ` ${item.unit}` : ''}`; }
 function isUnavailable(item) { return item.value === null || item.value === undefined; }
 function sourceToken(row) { return sourceLabel(row.source).replace(/\.[a-z0-9]+$/i, '') || 'SOURCE'; }
+function displayLegacySource(value){return String(value??'').replace(/docs[\\/]pipedata[\\/]database[\\/]/gi,'Source catalog/').replace(/pipedata[- ]?pro\d*(?:\.\d+)?/gi,'Source catalog').replace(/pipedata/gi,'catalog');}
 function sourceLabel(path) { return String(path ?? '').split('/').pop() ?? 'SOURCE'; }
 function isCoverage() { return state.activeCategory === 'Coverage'; }
 function isDashboardLike() { return ['Dashboard', 'Export'].includes(state.activeCategory); }

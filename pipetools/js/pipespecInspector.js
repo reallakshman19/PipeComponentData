@@ -96,7 +96,7 @@ function sectionHeader(title) {
 }
 
 function shortSource(source) {
-  return source ? String(source).split('/').pop() : '—';
+  return source ? displaySourceText(String(source).split('/').pop()) : '—';
 }
 
 function kv(label, value, copyable = false, fact = null) {
