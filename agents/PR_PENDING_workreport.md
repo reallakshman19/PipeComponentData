@@ -9,3 +9,5 @@ ISS-001 callout click invokes global zoom INVESTIGATING; ISS-002 spread label me
 ISS-001 selection/view conflation; ISS-002 visible label identity; ISS-003 stroke alters glyph appearance; DEC-001 non-zooming locate and color-only highlight; RISK-001 exact anchor selection and repeated labels; RISK-002 old focus zoom stored in session. No merge.
 
 Stage 2: native and spread annotations share source-index identity; row selection color-only; Locate preserves zoom and pans only if offscreen; Read retains zoom and measures visible presentation. Selected spread rebuilt with highlight. No saved-view mutation by Locate. Browser owner case added. Full shared typography refactor remains separate; no merge.
+
+Stage 3: direct execution 7/7 on 3bc854b (3 pan geometry cases, selection/copy path, saved view independence, Read zoom cap, visible spread/highlight style). Source record exact: FLANGE|WN|NPS0+1/2|CL1500|METRIC; Flg1500.csv row 5, RF 34.9 mm, mass 2.3 kg. Exact browser regression and source tests added, not yet run. Full typography unification, duplicate weight and profile selector regression remain separate. No merge.

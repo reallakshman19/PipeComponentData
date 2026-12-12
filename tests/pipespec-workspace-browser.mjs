@@ -227,7 +227,7 @@ try{
  // Real owner case: selected WN RF diameter must not change the drawing scale or font.
  await page.locator('[data-group="subtype"][data-card="WN"]').click();
  await page.locator('[data-group="classRating"][data-card="1500"]').click();
- const ownerRow=page.locator('#table-frame tr[data-row-id]').filter({hasText:'NPS 1/2'}).first();
+ const ownerRow=page.locator('#table-frame tr[data-row-id="FLANGE|WN|NPS0+1/2|CL1500|METRIC"]');
  await ownerRow.click();
  await page.waitForFunction(()=>document.querySelector('#source-svg-panel [data-selected-drawing-identity]')?.dataset.rowId===document.querySelector('#table-frame tr.selected')?.dataset.rowId);
  await page.locator('[data-detail-action="open-drawing-specs"]').click();

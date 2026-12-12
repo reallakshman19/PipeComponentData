@@ -40,7 +40,7 @@
  #source-svg-panel .drawing-heading :is(#source-svg-title,#source-svg-kicker){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 #source-svg-panel [data-spec-entry][data-selected-spec="true"]{outline:2px solid var(--blue);outline-offset:-2px}
-#source-svg-panel :is([data-pipetools-fact-path],text[data-spread-source-index])[data-selected-spec="true"]{fill:#0369a1!important}
+#source-svg-panel :is(text[data-pipetools-fact-path],text[data-section-fact],text[data-spread-source-index],text[data-selected-spec])[data-selected-spec="true"]{fill:#0369a1!important}
 
 /* Catalog comparison is a separate modal, preserving selected drawing and filters. */
 .catalog-actions{display:flex;flex-wrap:wrap;gap:4px;padding:5px;border-bottom:1px solid var(--line);min-width:0}
