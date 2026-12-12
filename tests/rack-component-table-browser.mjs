@@ -34,8 +34,13 @@ const enter=async(selector,value)=>{
   await node.dispose();
 };
 const assertFits=async(selector,minHeight)=>{
-  await wait(selector);
-  const bounds=await at(selector).evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height}));
+  // Measure the connected current SVG; worker redraws replace DOM nodes.
+  // The original size requirements remain mandatory.
+  const handle=await page.waitForFunction(([s,h])=>{const el=document.querySelector(s);if(!el?.isConnected)return false;const r=el.getBoundingClientRect();return r.height>=h&&r.width>230?{width:r.width,height:r.height}:false;},[selector,minHeight]).catch(async error=>{
+    const state=await page.evaluate(s=>{const el=document.querySelector(s);return {viewport:innerWidth,ancestors:el?Array.from((function*(n){while(n){yield n;n=n.parentElement;}})(el),n=>({tag:n.tagName,id:n.id,display:getComputedStyle(n).display,width:n.getBoundingClientRect().width,height:n.getBoundingClientRect().height})):[]};},selector);
+    throw Error('Drawing never reached usable dimensions: '+JSON.stringify(state),{cause:error});
+  });
+  const bounds=await handle.jsonValue();await handle.dispose();
   assert.ok(bounds.height>=minHeight&&bounds.width>230,JSON.stringify(bounds));
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 };
@@ -129,6 +134,7 @@ try {
   await page.goto(url);
   await wait('[data-component-route-table]');
   assert.equal(await at('[data-component-node="N2"] [data-component-load="x"]').inputValue(),'1000');
+  await text('[data-linked-support="N1"]','-1000.000');
   for(const width of [320,375,390,430]){
     await page.setViewportSize({width,height:844});
     await page.locator('#linked-route-svg').waitFor({state:'visible'});

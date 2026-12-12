@@ -286,7 +286,8 @@
 .engineering-record-actions>:is([role=status],[data-extrema-copy-panel]){grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
 .engineering-record-actions>[role=status]:empty{display:none}
 .engineering-record-actions textarea{display:block;box-sizing:border-box;min-width:0;max-width:100%;resize:vertical}
-.linked-route-stage>#linked-route-svg{display:block;width:100%;height:100%;min-width:0;min-height:0}
+.linked-route-stage{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);width:100%;box-sizing:border-box}
+.linked-route-stage>#linked-route-svg{display:block;width:100%;height:100%;min-width:0;min-height:0;align-self:stretch;justify-self:stretch}
 @media(max-width:768px){
  .engineering-record-actions{grid-template-columns:minmax(0,1fr)}
  .engineering-record-actions>:is(button,a,label){min-height:44px}
