@@ -11,6 +11,18 @@ export function glyphScreenHeight(node){
  try{const box=node.getBBox(),m=node.getScreenCTM();if(m&&box.height>0)return box.height*Math.hypot(m.c,m.d);}catch{}
  return Math.min(rect(node).width,rect(node).height);
 }
+// Search on oriented glyph height, not the rotated axis-aligned bounding rectangle.
+export function fitOrientedFont(font,target,before,obstacles,bounds,measure){
+ let low=0,high=Math.max(font,target*font/Math.max(before.height,.001))*4,best=null,error=Infinity;
+ for(let i=0;i<14;i++){
+  const candidate=(low+high)/2,m=measure(candidate);
+  if(!safeTypographyChange(before.rect,m.rect,obstacles,bounds)){high=candidate;continue;}
+  const delta=Math.abs(m.height-target);
+  if(delta<error){best=candidate;error=delta;}
+  if(m.height<target)low=candidate;else high=candidate;
+ }
+ return best;
+}
 export function overlapArea(a,b){
  return Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
 }
@@ -117,17 +129,13 @@ export function refreshNativeDimensionLayout(host){
     const others=[...current].filter(([key])=>key!==n).map(([,value])=>value).concat(statics);
     n.style.setProperty('font-family','Arial, Helvetica, sans-serif','important');
     n.style.setProperty('font-weight','600','important');
-    const measured=labelHeight(n);
-    if(measured>0)size(n,font*summary.targetPx/measured);
-    const fitted=rect(n);
-    if(!safeTypographyChange(r,fitted,others,bounds)&&height<summary.targetPx){
-     restore(n);
-     // Even when the target cannot fit, retain the largest safe improvement.
-     const best=measuredFontGrowth(font,r,summary.targetPx,others,bounds,value=>{size(n,value);return rect(n);});
-     if(best>font){size(n,best);}else restore(n);
-    }
-    if(safeTypographyChange(r,rect(n),others,bounds)){current.set(n,rect(n));summary.normalized++;if(labelHeight(n)>height+.25)summary.improved++;}
-    else restore(n);
+    const best=fitOrientedFont(font,summary.targetPx,{rect:r,height},others,bounds,value=>{size(n,value);return {rect:rect(n),height:labelHeight(n)};});
+    if(best!=null){
+     size(n,best);
+     if(Math.abs(labelHeight(n)-summary.targetPx)<=Math.abs(height-summary.targetPx)+.25&&safeTypographyChange(r,rect(n),others,bounds)){
+      current.set(n,rect(n));summary.normalized++;if(labelHeight(n)>height+.25)summary.improved++;
+     }else restore(n);
+    }else restore(n);
    }
   }
   for(const {n,r,font} of original.sort((a,b)=>a.r.height-b.r.height)){
@@ -145,7 +153,7 @@ export function refreshNativeDimensionLayout(host){
   svg.dataset.nativeTextLayout=JSON.stringify(summary);
   status(host,summary);
   // Use readable HTML values for constrained labels without changing CAD anchors.
-  publishDimensionReader(host,labels,summary,labelHeight);
+  publishDimensionReader(host,[...new Set([...labels,...svg.querySelectorAll('[data-source-sheet-fact] text:nth-of-type(2),[data-reference-fact-path] text:nth-of-type(2)')])].filter(n=>getComputedStyle(n).display!=='none'),summary,labelHeight);
   return summary;
  }finally{
   for(const [key,value,priority] of saved){if(value)viewport.style.setProperty(key,value,priority);else viewport.style.removeProperty(key);}
@@ -165,7 +173,7 @@ function publishDimensionReader(host,labels,summary,heightOf){
   const value=n.textContent.trim();if(!value)continue;
   const button=doc.createElement('button');button.type='button';
   button.dataset.dimensionReaderIndex=String(index);
-  const name=doc.createElement('span');name.textContent=n.getAttribute('data-pipetools-slot')||n.getAttribute('data-section-fact')||'Dimension';
+  const name=doc.createElement('span');name.textContent=n.getAttribute('data-pipetools-slot')||n.getAttribute('data-section-fact')||n.parentElement?.getAttribute('data-source-sheet-fact')||n.parentElement?.getAttribute('data-reference-fact-path')||'Dimension';
   const text=doc.createElement('strong');text.textContent=value;
   button.append(name,text);
   if(target&&heightOf(n)<target-1)button.dataset.spaceLimited='true';

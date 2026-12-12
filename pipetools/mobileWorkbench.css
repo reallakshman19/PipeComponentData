@@ -495,3 +495,14 @@
  .app-shell[data-active-module="PipeSpec DB"][data-mobile-drawing-expanded="true"] #source-svg-panel .source-svg-head{position:sticky;top:0;z-index:2;background:var(--panel)}
  .app-shell[data-active-module="PipeSpec DB"][data-mobile-drawing-expanded="true"] #source-svg-panel [data-pipespec-source-svg-host]{min-height:48dvh}
 }
+
+.mobile-filter-sheet-head,.mobile-filter-backdrop{display:none}
+@media(max-width:768px){
+ .app-shell[data-active-module="PipeSpec DB"][data-mobile-filters-open="true"] .mobile-filter-backdrop:not([hidden]){display:block;position:fixed;inset:0;border:0;background:rgba(0,0,0,.45);z-index:70}
+ .app-shell[data-active-module="PipeSpec DB"][data-mobile-filters-open="true"] .strip.filter-strip{display:flex;position:fixed;inset:auto 0 0;z-index:71;max-height:80dvh;overflow:auto;overscroll-behavior:contain;flex-direction:column;padding:12px 12px max(12px,env(safe-area-inset-bottom));background:var(--panel);border-radius:16px 16px 0 0}
+ .app-shell[data-active-module="PipeSpec DB"] .mobile-filter-sheet-head{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--panel);z-index:1;gap:12px}
+ .mobile-filter-sheet-head button{min-height:44px;min-width:64px;border:1px solid var(--line);border-radius:8px;color:var(--text);background:var(--bg-nav);font:inherit}
+ .app-shell[data-active-module="PipeSpec DB"] .strip.filter-strip .segment-row{display:flex;flex-wrap:wrap;overflow:visible;gap:8px}
+ .app-shell[data-active-module="PipeSpec DB"] .strip.filter-strip .segment-label{flex-basis:100%;font-size:14px;margin-top:4px}
+ .app-shell[data-active-module="PipeSpec DB"] .strip.filter-strip :is(button,select){min-height:44px;font-size:14px}
+}

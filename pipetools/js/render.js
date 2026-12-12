@@ -126,7 +126,7 @@ function configStrip(state, family) {
   const html = fields.map(([label, key, items]) => filterGroup(state, label, key, items)).join('');
   const hasFilter = Object.entries(state.filters).some(([key,value])=> !['component','valveType'].includes(key)&&Boolean(value));
   const clearBtn = hasFilter ? '<button class="seg-btn" type="button" data-clear-filters="true">Clear filters</button>' : '';
-  return html ? `<section class="strip filter-strip"><div class="strip-title">Filters</div><div class="segment-row">${html}${clearBtn}</div></section>` : '';
+  return html ? `<section class="strip filter-strip"><div class="strip-title">Filters</div><div class="mobile-filter-sheet-head"><strong>Component filters</strong><button type="button" data-mobile-filter-close>Done</button></div><div class="segment-row">${html}${clearBtn}</div></section>` : '';
 }
 
 function filterGroup(state, label, key, items) {

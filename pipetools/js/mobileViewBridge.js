@@ -22,7 +22,17 @@ export function initMobileViewBridge(root = document) {
   bar.dataset.mobileBound = 'true';
   const expand=root.querySelector('[data-mobile-expand-drawing]');
   expand?.addEventListener('click',()=>setExpandedDrawing(root,shell,shell.dataset.mobileDrawingExpanded!=='true'));
-  root.addEventListener('keydown',event=>{if(event.key==='Escape'&&shell.dataset.mobileDrawingExpanded==='true')setExpandedDrawing(root,shell,false);});
+  root.addEventListener('click',event=>{
+    if(event.target?.closest?.('[data-mobile-filter-close],[data-mobile-filter-backdrop]')){
+     applyMobileFiltersOpen(false,root,true);
+     root.querySelector('[data-mobile-filters-toggle]')?.focus();
+    }
+  });
+  root.addEventListener('keydown',event=>{
+   if(event.key!=='Escape')return;
+   if(shell.dataset.mobileDrawingExpanded==='true')setExpandedDrawing(root,shell,false);
+   else if(shell.dataset.mobileFiltersOpen==='true'&&isMobileViewport())applyMobileFiltersOpen(false,root,true);
+  });
   if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
     window.addEventListener('resize', () => {syncMobileTopbarOffset(root, shell);if(!isMobileViewport())setExpandedDrawing(root,shell,false);}, { passive: true });
   }
@@ -63,6 +73,7 @@ export function applyMobileFiltersOpen(isOpen, root = document, persist = true) 
   if (shell) shell.dataset.mobileFiltersOpen = open ? 'true' : 'false';
   const toggle = root.querySelector?.('[data-mobile-filters-toggle]');
   if (toggle) toggle.setAttribute('aria-expanded', String(open));
+  const backdrop=root.querySelector?.('[data-mobile-filter-backdrop]');if(backdrop)backdrop.hidden=!open;
   return open;
 }
 
@@ -72,6 +83,7 @@ export function syncMobileChromeState(state, root = document) {
   const isDb = state?.activeModule === 'PipeSpec DB';
   if (bar) bar.hidden = !isDb;
   if(!isDb&&shell?.dataset.mobileDrawingExpanded==='true')setExpandedDrawing(root,shell,false);
+  if(!isDb&&shell?.dataset.mobileFiltersOpen==='true')applyMobileFiltersOpen(false,root,true);
   const summary=root.querySelector('[data-mobile-selection-summary]');
   if(summary)summary.textContent=state.selectedRow?selectedDrawingTitle(state.selectedRow):'Select a component';
   if (shell) shell.dataset.activeModule = String(state?.activeModule || 'PipeSpec DB');
@@ -80,7 +92,7 @@ export function syncMobileChromeState(state, root = document) {
   const toggle = root.querySelector?.('[data-mobile-filters-toggle]');
   if (toggle) {
     const f = state?.filters || {};
-    const activeCount = ['subtype', 'endType', 'facing', 'classRating', 'schedule', 'nps'].filter((k) => Boolean(f[k])).length;
+    const activeCount = Object.entries(f).filter(([k,v])=>!['component','valveType'].includes(k)&&Boolean(v)).length;
     const isOpen = shell?.dataset.mobileFiltersOpen === 'true';
     toggle.textContent = `${activeCount ? `Filters (${activeCount})` : 'Filters'} ${isOpen ? '▴' : '▾'}`;
   }
