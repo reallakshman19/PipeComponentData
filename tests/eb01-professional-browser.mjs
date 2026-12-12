@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {professionalStaticCases} from '../src/validation/professionalStaticReferences.js';
 import {benchmarkProject} from './fixtures/static-engineering-benchmarks.mjs';
 import {capturePairedEvidence} from './fixtures/eb01-paired-evidence.mjs';
+import {runSB01LiveFalsifiers} from './fixtures/sb01-live-falsifiers.mjs';
 const dir=process.env.PIPE_SPAN_TEST_DIR??path.join(process.cwd(),'.eb01-browser');await mkdir(dir,{recursive:true});
 const {server,port}=await startStaticServer(),browser=await chromium.launch({headless:true});
 try{
@@ -57,6 +58,10 @@ try{
   editorEvidence.push({id:b.id,sourceId:actual.sourceId,revision:actual.projectRevision,caseId:actual.selectedCaseId,paired,rows});
   await writeFile(path.join(dir,'EB01-editor-evidence.json'),JSON.stringify(editorEvidence,null,2));
   console.log('EB01_EDITOR '+JSON.stringify({id:b.id,matched:rows.filter(r=>r.passed).length,total:rows.length}));
+  if(b.id==='SB-01'){
+   const live=await runSB01LiveFalsifiers(page,project,actual,dir);
+   console.log('SB01_LIVE '+JSON.stringify(live));
+  }
  }
 
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
