@@ -46,7 +46,7 @@ export async function capturePairedEvidence(page,b,dir){
  }catch(e){note('input','boundaries',e);}
  try{
   await open(panel);
-  for(const [stage,key] of [['calculation','calc-section'],['calculation','calc-actions'],['calculation','calc-equilibrium'],['calculation','calc-energy'],...(b.id==='SB-06'?[['calculation','calc-nodal-mass']]:[]),['result','frame-reactions'],['result','frame-motion'],['result','frame-stress']]){
+  for(const [stage,key] of [['calculation','calc-section'],['calculation','calc-actions'],['calculation','calc-equilibrium'],['calculation','calc-energy'],...(b.id==='SB-06'?[['calculation','calc-nodal-mass']]:[]),...(/^SB-(07[AB]|08|09|10|11)$/.test(b.id)?[['calculation','calc-thermal']]:[]),['result','frame-reactions'],['result','frame-motion'],['result','frame-stress']]){
    try{await panel.locator('[data-record-table]').selectOption(key);await panel.locator('[data-record-case]').selectOption('BENCH');await capture(stage,key,panel.locator('[data-record-rows]'),{caseId:'BENCH',table:key});}catch(e){note(stage,key,e);}
   }
  }catch(e){note('calculation','engineering-record',e);}
