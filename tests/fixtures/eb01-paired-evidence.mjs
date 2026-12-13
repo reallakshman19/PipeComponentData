@@ -14,7 +14,11 @@ export async function capturePairedEvidence(page,b,dir){
  const open=async(p)=>{await p.waitFor({state:'visible',timeout:10000});if(!await p.evaluate(n=>n.open))await p.locator(':scope > summary').click();};
  const panel=page.locator('details[data-record-workspace="NETWORK_3D"]');
  try{
-  await capture('input','geometry',page.locator('#n3d-svg'),{projection:'current',caseId:'BENCH'});
+  const projection=/^SB-(07[AB]|08|09|10)$/.test(b.id)?'XY':b.id==='SB-11'?'ISO':'XZ';
+  const toggle=page.locator('[data-route-deformed]');if(await toggle.isChecked())await toggle.uncheck();
+  await page.locator('[data-route-view]').selectOption(projection);
+  await page.waitForFunction(p=>document.querySelector('#n3d-svg')?.dataset.routeProjection===p,projection);
+  await capture('input','geometry',page.locator('#n3d-svg'),{projection,caseId:'BENCH'});
   const route=page.locator('[data-n3-section="route-editor"]');
   await open(route);
   await capture('input','nodes-and-members',route,{caseId:'BENCH'});
@@ -55,7 +59,7 @@ export async function capturePairedEvidence(page,b,dir){
   await stations.locator('[data-station-case]').selectOption('BENCH');
   await stations.locator('[data-station-resolution]').selectOption('16');
   const members=await stations.locator('[data-station-member] option').evaluateAll(a=>a.map(x=>x.value));
-  const quantities=b.id==='SB-01'?['axialN','torsionNmm','shearYN','shearZN','bendingYNmm','bendingZNmm']:['shearZN','bendingYNmm'];
+  const quantities=(b.id==='SB-01'||/^SB-(07[AB]|08|09|10|11)$/.test(b.id))?['axialN','torsionNmm','shearYN','shearZN','bendingYNmm','bendingZNmm']:['shearZN','bendingYNmm'];
   for(const member of members){await stations.locator('[data-station-member]').selectOption(member);
    for(const quantity of quantities){await stations.locator('[data-station-quantity]').selectOption(quantity);
     const figure=stations.locator('[data-station-chart] figure');
@@ -78,16 +82,16 @@ export async function capturePairedEvidence(page,b,dir){
  }catch(e){note('result','station-diagrams',e);}
  try{
   const controls=page.locator('[data-route-view]');
-  const projections=b.id==='SB-01'||b.id==='SB-11'?['XZ','XY']:['XZ'];
+  const projections=b.id==='SB-01'||b.id==='SB-11'?['XZ','XY']:/^SB-(07[AB]|08|09|10)$/.test(b.id)?['XY']:['XZ'];
   for(const projection of projections){
    await controls.selectOption(projection);
    const toggle=page.locator('[data-route-deformed]');if(!await toggle.isChecked())await toggle.check();
    // Use committed view controls; reacquire after each rerender.
-   for(const [selector,value] of [['[data-route-deform-scale]','20'],['[data-route-samples]','16']]){
+   for(const [selector,value] of [['[data-route-deform-scale]','20'],['input[data-route-samples]','16']]){
     const field=page.locator(selector);if(await field.inputValue()!==value){await field.fill(value);await field.press('Tab');}
     await page.waitForFunction(({selector,value})=>document.querySelector(selector)?.value===value,{selector,value});
    }
-   await page.waitForFunction(p=>{const svg=document.querySelector('#n3d-svg'),h=document.querySelector('[data-static-execution]');return svg?.dataset.routeProjection===p&&svg.dataset.routeScale==='20'&&svg.dataset.routeSamples==='16'&&svg.dataset.routeResultCase==='BENCH'&&svg.dataset.routeResultRevision===h?.dataset.staticProjectRevision&&h?.dataset.staticPending==='false'&&Number(svg.dataset.routeRecoveredCount)>0;},projection);
+   await page.waitForFunction(p=>{const svg=document.querySelector('#n3d-svg'),h=document.querySelector('[data-static-execution]');return svg?.dataset.routeProjection===p&&svg.dataset.routeScale==='20'&&svg.dataset.routeResultSamples==='16'&&svg.dataset.routeResultCase==='BENCH'&&svg.dataset.routeResultRevision===h?.dataset.staticProjectRevision&&h?.dataset.staticPending==='false'&&Number(svg.dataset.routeRecoveredCount)>0;},projection);
    const scale=20,paths=await page.locator('#n3d-svg [data-deformed-member]').evaluateAll(nodes=>nodes.map(n=>Array.from(n.points,p=>[p.x,p.y])));
    const audit=b.id==='SB-01'?auditCantileverProjection(b,projection,scale,paths):null;
    await capture('result','deformed-'+projection,page.locator('#n3d-svg'),{caseId:'BENCH',projection,scale,paths,audit});
