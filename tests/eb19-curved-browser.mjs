@@ -7,13 +7,15 @@ import {integratedCases,integratedComparisons} from './fixtures/eb20-multicontac
 import {integratedInputs,integratedHistory} from './eb20-browser-readbacks.mjs';
 import {captureVisibleHistory} from './visible-history-capture.mjs';
 import {branchCases,checkBranchPath} from './fixtures/eb20-branch-paths.mjs';
-const branch=process.argv.includes('--eb20-branch'),integrated=branch||process.argv.includes('--eb20'),tag=branch?'EB20-BRANCH':integrated?'EB20':'EB19',compare=integrated?integratedComparisons:curvedComparisons;
+import {reversalCases} from './fixtures/eb20-reversal-paths.mjs';
+import {liveHistoryEdits} from './eb20-live-history-edits.mjs';
+const reversal=process.argv.includes('--eb20-reversal'),branch=reversal||process.argv.includes('--eb20-branch'),integrated=branch||process.argv.includes('--eb20'),tag=reversal?'EB20-REVERSAL':branch?'EB20-BRANCH':integrated?'EB20':'EB19',compare=integrated?integratedComparisons:curvedComparisons;
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
-const dir=process.env.PIPE_SPAN_TEST_DIR??(branch?'.eb20-branch-browser':integrated?'.eb20-browser':'.eb19-browser');await mkdir(dir,{recursive:true});
+const dir=process.env.PIPE_SPAN_TEST_DIR??(reversal?'.eb20-reversal-browser':branch?'.eb20-branch-browser':integrated?'.eb20-browser':'.eb19-browser');await mkdir(dir,{recursive:true});
 const {server,port}=await startStaticServer(),browser=await chromium.launch({headless:true}),all=[];
 const read=p=>readFile(p,'utf8').then(JSON.parse);
-try{for(const c of (branch?branchCases():integrated?integratedCases():curvedCases([1]))){
+try{for(const c of (reversal?reversalCases().filter(c=>!c.reorder):branch?branchCases():integrated?integratedCases():curvedCases([1]))){
  const {b,continuum}=c;let expected=branch?c.history.map((h,i)=>({step:'STEP'+(i+1),P:h.P,thermal:h.t})):c.expected;
  const page=await browser.newPage({viewport:{width:1440,height:1000},acceptDownloads:true}),ev={id:b.id,sha:process.env.GITHUB_SHA,expected,continuum,checks:[],captures:[],...(branch?{planned:{stages:c.history.length,ui:c.history.length*60,exports:c.history.length*38,reopen:c.history.length*38}}:{})};
  const add=(key,w,a,tol=0)=>ev.checks.push({key,expected:w,actual:a,passed:typeof w==='string'?w===a:Number.isFinite(a)&&Math.abs(a-w)<=Math.max(tol,Math.abs(w)*1e-8)});
@@ -48,11 +50,14 @@ try{for(const c of (branch?branchCases():integrated?integratedCases():curvedCase
     if(tab==='calc-bend')add(e.step+'/k',e.k,num(r?.[6]),1e-7);
     if(tab==='frame-motion'){if(integrated)for(const [j,node] of ['B','C'].entries()){const row=info.rows.find(r=>r[1]===node);add(e.step+'/'+node+'/rotation',e.rotation[j],num(row?.[3],2),1e-9);}else add(e.step+'/rotation',e.motion[5],num(r?.[3],2),1e-9);}
     if(tab==='frame-reactions')(integrated?e.anchor:e.root).forEach((v,j)=>add(e.step+'/root/'+j,v,num(r?.[j<3?3:4],j%3),1e-4));
-    if(e.step===expected.at(-1).step)await shot(tab,panel.locator('[data-record-rows]'));
+    if(e.step===(integrated?expected.at(-1).step:'STEP4'))await shot(tab,panel.locator('[data-record-rows]'));
    }catch(err){(ev.tableErrors??=[]).push({step:e.step,tab,error:err.message});}
   }}
   const save=page.locator('[data-n3-section="portable-project"]');await open(save);const file=await download(save.locator('[data-portable-save]'),'saved.engineering'),saved=await read(file),n=saved.settings.candidateNetwork;
   const basis=p=>p.settings.candidateNetwork.projectCaseSpec.cases.map(c=>[c.id,c.settings.pressure,c.settings.thermalEnabled,c.settings.contacts,c.settings.nodeOverrides]);if(JSON.stringify(basis(saved))!==JSON.stringify(basis(project))||JSON.stringify(n.historySteps.map(s=>s.caseId))!==JSON.stringify(b.caseDefinitions.map(c=>c.id)))throw Error('Saved history input mismatch');
   await page.locator('[data-portable-file]').setInputFiles(file);await settled();await table.waitFor({state:'visible',timeout:90000});await open(panel);const replay=await read(await download(panel.locator('[data-engineering-export="json"]'),'reopened-actual'));ev.reopen=compare(replay.result,expected);if(branch){const q=checkBranchPath(c,replay.result);ev.reopenBranchMatch={matched:q.matched,total:q.total,complete:q.complete,matchedPaths:q.matchedPaths?.length??0};if(replay.result.status!=='CALCULATED'||!q.complete||q.matched!==q.total||q.matchedPaths?.length!==1)throw Error('Reopened branch evidence incomplete');}if(replay.sourceId!==actual.sourceId||JSON.stringify(replay.result.results.steps.map(s=>s.transitions))!==JSON.stringify(actual.result.results.steps.map(s=>s.transitions)))throw Error('Reopen differs');
- }catch(e){ev.error=e.message;}finally{await page.close();all.push(ev);await writeFile(path.join(dir,tag+'-browser-evidence.json'),JSON.stringify(all,null,2));console.log(tag+'_BROWSER '+JSON.stringify({id:ev.id,ui:ev.checks.filter(x=>x.passed).length,total:ev.checks.length,exports:ev.exports?.filter(x=>x.passed).length,exportTotal:ev.exports?.length,reopen:ev.reopen?.filter(x=>x.passed).length,captureErrors:ev.captures.filter(c=>c.error),tableErrors:ev.tableErrors,error:ev.error,planned:ev.planned,branchMatch:ev.branchMatch&&{matched:ev.branchMatch.matched,total:ev.branchMatch.total,complete:ev.branchMatch.complete,matchedPaths:ev.branchMatch.matchedPaths},reopenBranchMatch:ev.reopenBranchMatch}));}
+  if(b.id==='EB20-BRANCH-1'){
+   ev.liveEdits=await liveHistoryEdits({c,page,adv,panel,table,open,settled,download,read,num,project});
+  }
+ }catch(e){ev.error=e.message;}finally{await page.close();all.push(ev);await writeFile(path.join(dir,tag+'-browser-evidence.json'),JSON.stringify(all,null,2));console.log(tag+'_BROWSER '+JSON.stringify({id:ev.id,ui:ev.checks.filter(x=>x.passed).length,total:ev.checks.length,exports:ev.exports?.filter(x=>x.passed).length,exportTotal:ev.exports?.length,reopen:ev.reopen?.filter(x=>x.passed).length,captureErrors:ev.captures.filter(c=>c.error),tableErrors:ev.tableErrors,error:ev.error,planned:ev.planned,branchMatch:ev.branchMatch&&{matched:ev.branchMatch.matched,total:ev.branchMatch.total,complete:ev.branchMatch.complete,matchedPaths:ev.branchMatch.matchedPaths},reopenBranchMatch:ev.reopenBranchMatch,liveEdits:ev.liveEdits?.map(x=>({id:x.id,passed:x.passed,error:x.error,selectionMatch:x.selectionMatch,reference:x.reference&&{matched:x.reference.matched,total:x.reference.total,complete:x.reference.complete},baseline:x.baseline,ui:x.ui?.filter(r=>r.passed).length,uiTotal:x.planned.ui}))}));}
 }}finally{await browser.close();await new Promise(r=>server.close(r));}

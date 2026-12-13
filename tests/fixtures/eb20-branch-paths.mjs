@@ -34,5 +34,6 @@ export function checkBranchPath(c,actual){
   if(!valid.length)return {matched,total,trace,complete:false};
   states=valid.map(x=>({...x.e,path:x.path}));
  }
- return {matched,total,trace,complete:true,matchedPaths:states.map(s=>s.path)};
+ const stepCount=actual?.results?.steps?.length;
+ return {matched,total,trace,complete:stepCount===c.history.length,stepCount,matchedPaths:states.map(s=>s.path)};
 }
