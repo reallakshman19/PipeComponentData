@@ -167,6 +167,11 @@ jobs:
         continue-on-error: true
         timeout-minutes: 12
         run: node tests/eb06-modal-live-browser.mjs
+      - name: EB07 integrated systems actual UI and paired engineering PDF (diagnostic)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 18
+        run: node tests/eb07-integrated-browser.mjs
       - name: EB01 actual application reports and professional PDFs
         if: ${{ !cancelled() }}
         continue-on-error: true

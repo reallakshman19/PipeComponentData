@@ -31,7 +31,7 @@ export function independentSystem(b){
   for(let i=dim-1;i>=0;i--){for(let j=i+1;j<dim;j++)y[i]-=C[j][i]*y[j];y[i]/=C[i][i];}
   free.forEach((d,i)=>u[d]=y[i]/scale[i]);const reaction=Float64Array.from(K,(row,i)=>dot(row,u)-F[i]);
   const nodeResults=Object.fromEntries(nodes.map((n,i)=>[n.id,{displacement:Array.from(u.slice(6*i,6*i+6)),reaction:Array.from(reaction.slice(6*i,6*i+6))}]));
-  const memberResults=Object.fromEntries(elements.map((e,i)=>{const localU=mul(e.T,e.ix.map(j=>u[j])),end=mul(e.k,localU).map((v,j)=>v-locals[i].p[j]);return [e.id,{lengthMm:e.L,areaMm2:e.A,inertiaMm4:e.I,massKg:e.mass,localAxes:e.R,localEndForces:end,globalEndForces:back(e.T,end),distributed:locals[i].q,thermalForceN:locals[i].thermal}];}));
+  const memberResults=Object.fromEntries(elements.map((e,i)=>{const localU=mul(e.T,e.ix.map(j=>u[j])),end=mul(e.k,localU).map((v,j)=>v-locals[i].p[j]);return [e.id,{lengthMm:e.L,areaMm2:e.A,inertiaMm4:e.I,E:e.E,G:e.G,J:e.J,massKg:e.mass,localAxes:e.R,localEndForces:end,globalEndForces:back(e.T,end),distributed:locals[i].q,thermalForceN:locals[i].thermal}];}));
   const groupLoads={};for(const n of nodes){const group=n.meta?.rackGroup;if(!group)continue;const r=nodeResults[n.id].reaction;if(!groupLoads[group])groupLoads[group]=Array(6).fill(0);r.forEach((v,i)=>groupLoads[group][i]-=v);}
   const totalMassKg=elements.reduce((v,e)=>v+e.mass,0),maxFreeResidual=free.reduce((v,i)=>Math.max(v,Math.abs(reaction[i])),0);
   // External global equilibrium: gravity resultants at element centroids, independent applied nodal loads and support reactions.
@@ -43,7 +43,7 @@ export function independentSystem(b){
  return {id:b.id,cases:caseResults};
 }
 export function compareIntegrated(b,reference,actual){
- const rows=[],add=(caseId,key,expected,actual,unit,abs,rel=2e-6)=>{const error=Math.abs(actual-expected);rows.push({caseId,key,expected,actual,unit,error,passed:Number.isFinite(actual)&&error<=Math.max(abs,Math.abs(expected)*rel)});};
+ const rows=[],add=(caseId,key,expected,actual,unit,abs,rel=2e-6)=>{const error=Math.abs(actual-expected);rows.push({caseId,key,expected,actual,unit,error,passed:Number.isFinite(expected)&&Number.isFinite(actual)&&error<=Math.max(abs,Math.abs(expected)*rel)});};
  const toGlobal=(axes,v)=>Array.from({length:12},(_,i)=>axes.reduce((s,row,j)=>s+row[i%3]*v[Math.floor(i/3)*3+j],0));
  for(const h of reference.cases){const f=actual?.results?.cases?.[h.id]?.frame?.results;add(h.id,'total mass',h.totalMassKg,f?.totalMassKg,'kg',1e-6);
   for(const [id,n] of Object.entries(h.nodeResults)){const a=f?.nodeResults?.[id];for(let i=0;i<6;i++){add(h.id,id+' U '+b.keys[i],n.displacement[i],a?.displacement?.[i],i<3?'mm':'rad',i<3?2e-5:2e-8);add(h.id,id+' R '+b.keys[i],n.reaction[i],a?.reaction?.[i],i<3?'N':'Nmm',i<3?.02:2);}}
