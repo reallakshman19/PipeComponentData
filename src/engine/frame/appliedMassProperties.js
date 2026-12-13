@@ -1,4 +1,5 @@
 import {GRAVITY_MM_S2} from '../units.js';
+import {physicalRecoveryBasis} from '../flexibility/recovery.js';
 // Mass audit from actual prepared solver elements, rigid COGs and nodal loads.
 // No re-estimation from source catalog weights or duplicate mesh ownership.
 const finite=Number.isFinite,xyz=n=>[n.x,n.y,n.z],add=(a,b)=>a.map((x,i)=>x+b[i]),mul=(a,s)=>a.map(x=>x*s),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],zero=()=>[0,0,0];
@@ -17,7 +18,9 @@ export function collectAppliedMassProperties(prepared,result,settings,source){
  for(const s of prepared.geometry.segments){const key=owner(children.get(s.id)??s.id)??'mesh:'+s.id,e=result.elementResults[s.id],rigid=result.rigidResults?.[s.id]?.mass;
   if(rigid){push(key,'PHYSICAL_COMPONENT',rigid,rigid.centerMm);continue;}if(!e?.mass)continue;
   const m=e.mass,a=xyz(nodes.get(s.startNodeId)),b=xyz(nodes.get(s.endNodeId)),[l,q]=m.massVariationKg??[0,0],f=m.totalKg>0?.5+(l+q)/(12*m.totalKg):.5;
-  push(key,'PHYSICAL_COMPONENT',m,a.map((x,i)=>x+(b[i]-x)*f));
+  const curve=e.curveRecord?physicalRecoveryBasis(e.curveRecord):null;
+  const center=curve?add(a,mul(curve.el.path.integral(curve.el.path.L),1/curve.el.path.L)):a.map((x,i)=>x+(b[i]-x)*f);
+  push(key,'PHYSICAL_COMPONENT',m,center);
  }
  for(const n of prepared.geometry.nodes){const kg=settings.nodeOverrides?.[n.id]?.massKg??n.meta?.massKg??0;if(kg>0)push('node:'+n.id,'NODAL_MASS',{totalKg:kg},xyz(n),true);
   for(const p of n.meta?.componentPointMasses??[]){const key=owner(p.id),center=add(xyz(n),p.offsetMm);push(key??'point:'+n.id+':'+p.id,key?'PHYSICAL_COMPONENT':'POINT_MASS',{totalKg:p.massKg,steelKg:p.massKg,fluidKg:0,insKg:0,basis:p.basis,source:p.source},center,!key);}

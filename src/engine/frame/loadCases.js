@@ -7,6 +7,7 @@ import {createCaseFactorSession} from './caseFactorSession.js';
 import { reactionSchedule,equipmentSchedule } from './staticResults.js';
 import { evaluateB313Member, sameDisplacementPressure } from './codeStress.js';
 import { recoverMemberSections } from './memberRecovery.js';
+import {nativeArcRange} from './nativeArcElement.js';
 import { pressureMembrane,straightPipePressureDesign } from '../props/pressureDesign.js';
 const finite=Number.isFinite;
 const max=(a,f)=>a.reduce((v,x)=>Math.max(v,f(x)),0);
@@ -108,7 +109,8 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
     if(!b||a.lengthMm!==b.lengthMm||a.startNodeId!==b.startNodeId||a.endNodeId!==b.endNodeId||JSON.stringify(a.localAxes)!==JSON.stringify(b.localAxes)||JSON.stringify(a.recoverySection)!==JSON.stringify(b.recoverySection))throw Error('Range requires identical member mesh and section at '+id);
     const endForces=a.localEndForces.map((v,i)=>v-b.localEndForces[i]),distributedLoad=a.distributedLoad.map((v,i)=>v-b.distributedLoad[i]);
     const distributedVariation=subtractVariation(a.distributedVariation,b.distributedVariation);
-    const recovery=recoverMemberSections({lengthMm:a.lengthMm,endForces,distributedLoad,distributedVariation,section:a.recoverySection,bendingStressFactor:a.sectionRecovery.bendingStressFactor,bendingFactors:a.sectionRecovery.bendingFactors,taperSamples:a.sectionRecovery.taperSamples??64});
+    if(Boolean(a.curveRecord)!==Boolean(b.curveRecord))throw Error('Range requires matching curved formulations at '+id);
+    const recovery=a.curveRecord?nativeArcRange(a.curveRecord,b.curveRecord,a.lengthMm,baseSettings.flexibilityOptions):recoverMemberSections({lengthMm:a.lengthMm,endForces,distributedLoad,distributedVariation,section:a.recoverySection,bendingStressFactor:a.sectionRecovery.bendingStressFactor,bendingFactors:a.sectionRecovery.bendingFactors,taperSamples:a.sectionRecovery.taperSamples??64});
     const source=sourceFor(hot,id);records[id]=assessMember(a,source,{}, {...c,category:'DISPLACEMENT_RANGE'},recovery);
     const hotCase=solved[c.to],coldCase=solved[c.from],hp=pressureBasis(source,hotCase.effectiveSettings??{},{},a),cp=pressureBasis(source,coldCase.effectiveSettings??{},{},b),pressureSame=sameDisplacementPressure({pressureMPa:hp.P,externalMPa:hp.externalMPa,pressureAxialBasis:hp.axialBasis},{pressureMPa:cp.P,externalMPa:cp.externalMPa,pressureAxialBasis:cp.axialBasis})&&JSON.stringify(hotCase.effectiveSettings?.pressureSurfaces??[])===JSON.stringify(coldCase.effectiveSettings?.pressureSurfaces??[]);
     const nominal=records[id],pressure=nominalRangePressure(cp,hp,coldCase.effectiveSettings,hotCase.effectiveSettings);nominal.nominalPressureBasis=pressure;nominal.warnings.push(...pressure.warnings);if(pressure.warnings.length&&nominal.status!=='FAILED')nominal.status='PARTIAL';nominal.nominalStatus=nominal.status;nominal.nominalWarnings=[...nominal.warnings];

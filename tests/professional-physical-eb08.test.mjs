@@ -48,3 +48,9 @@ test('EB10 actual closed cycle detects five critical and two general falsifiers'
  ['GF2 missing displacement',()=>check('B y displacement',r=>r.nodeResults.B.displacement[1]=null)]
  ].map(([id,fn])=>({id,passed:fn()}));console.log('EB10_FALSIFIERS '+JSON.stringify(checks));assert.ok(checks.every(x=>x.passed));
 });
+
+test('EB10/11 native arc compared with legacy 90/45 chord meshes without changing tolerances',()=>{
+ const all=[...closedLoopPhysicalCases,...thermalLoopCases],results=[];
+ for(const b of all)for(const [method,angle] of [['native',1],['chord-90',1],['chord-45',2]]){const geometry=structuredClone(b.geometry);for(const s of geometry.segments)s.meta.arcMaxAngleDeg=angle;const start=performance.now(),a=solveSpatialFrameKernel(geometry,{...b.baseSettings,arcFormulation:method==='native'?'native':'chord'}),ms=performance.now()-start,rows=closedLoopComparison(b,a);results.push({id:b.id,method,status:a.status,matched:rows.filter(x=>x.passed).length,total:rows.length,ms,children:Object.keys(a.results.elementResults??{}).length,failures:rows.filter(x=>!x.passed).slice(0,3)});}
+ console.log('EB12_ARC_FORMULATIONS '+JSON.stringify(results));assert.ok(results.filter(x=>x.method==='native').every(x=>x.status==='CALCULATED'&&x.matched===x.total));
+});

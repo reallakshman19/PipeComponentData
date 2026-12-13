@@ -1,3 +1,4 @@
+import {physicalRecoveryBasis,sectionAt} from '../flexibility/recovery.js';
 import {forceKeys,sectionForceIntervals,evaluatePolynomial} from './sectionForcePolynomials.js';
 // Source-station recovery already accounts for computational subdivisions and local axes.
 // Do not extrapolate section forces through rigid or unavailable intervals.
@@ -14,7 +15,7 @@ export function stationMembers(frame){
   const spans=coverage.length?coverage:(r.elementResults?.[id]?.recoveryInput?[{childId:id,startMm:0,endMm:m.lengthMm,reversed:false,status:'RECOVERED_ELASTIC'}]:[]);
   const recovery=spans.filter(c=>c.status==='RECOVERED_ELASTIC').flatMap(c=>{
    const e=r.elementResults?.[c.childId];
-   return e?.recoveryInput?[{...c,input:e.recoveryInput,localAxes:e.localAxes}]:[];
+   return e?.curveRecord?[{...c,curveRecord:e.curveRecord}]:e?.recoveryInput?[{...c,input:e.recoveryInput,localAxes:e.localAxes}]:[];
   });
   return {id,lengthMm:m.lengthMm,coverage,recovery,sections:m.sectionRecovery?.sections??[],governingPositionMm:m.governingPositionMm??null};
  }).filter(m=>m.sections.length);
@@ -50,7 +51,9 @@ export function stationPlotSeries(member,key,subdivisions){
  const dense=[],covered=new Set();
  for(const span of member?.recovery??[]){
   try{
-   const intervals=sectionForceIntervals(span.input),length=span.endMm-span.startMm;
+   const length=span.endMm-span.startMm;
+   if(span.curveRecord){const b=physicalRecoveryBasis(span.curveRecord);if(b&&length>0){const points=Array.from({length:subdivisions+1},(_,i)=>{const t=i/subdivisions,p=sectionAt(b.el,b.w,b.el.path.L*t);return {positionMm:span.startMm+length*(span.reversed?1-t:t),value:p[key],side:i===0?'RIGHT':i===subdivisions?'LEFT':'INTERIOR',localAxes:p.localAxes};}).sort((a,b)=>a.positionMm-b.positionMm);dense.push({childId:span.childId,points});covered.add(span.childId);}continue;}
+   const intervals=sectionForceIntervals(span.input);
    if(!(length>0))continue;
    const runs=intervals.map(({lo,hi,coefficients})=>{
     const points=Array.from({length:subdivisions+1},(_,i)=>{
@@ -64,5 +67,5 @@ export function stationPlotSeries(member,key,subdivisions){
   }catch{} // Legacy/incomplete recovery remains visible as recovered stations.
  }
  const fallback=recovered.filter(s=>!covered.has(s.childId));
- return {series:[...dense,...fallback].sort((a,b)=>a.points[0].positionMm-b.points[0].positionMm),basis:!dense.length?'RECOVERED_STATIONS_ONLY':fallback.length?'MIXED_RECOVERY':'EVALUATED_RECOVERY_POLYNOMIAL'};
+ return {series:[...dense,...fallback].sort((a,b)=>a.points[0].positionMm-b.points[0].positionMm),basis:!dense.length?'RECOVERED_STATIONS_ONLY':fallback.length?'MIXED_RECOVERY':member.recovery?.some(x=>x.curveRecord)?'EVALUATED_PHYSICAL_CENTRELINE':'EVALUATED_RECOVERY_POLYNOMIAL'};
 }

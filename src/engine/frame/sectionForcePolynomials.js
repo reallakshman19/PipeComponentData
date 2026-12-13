@@ -1,3 +1,5 @@
+import {physicalRecoveryBasis,quadrature} from '../flexibility/recovery.js';
+import {sectionWrench} from '../flexibility/physicalMember.js';
 // Shared signed local section-force recovery. t = x/L; each interval has its own limits.
 import {distributedPolynomial} from './distributedLoads.js';
 export const forceKeys=['axialN','shearYN','shearZN','torsionNmm','bendingYNmm','bendingZNmm'];
@@ -27,6 +29,7 @@ export function recoveredBendingEnergy(elementResults={}){
  let sum=0;const members=[],unavailable=[];
  for(const [id,e] of Object.entries(elementResults)){
   const input=e.recoveryInput,ey=e.EIy,ez=e.EIz;
+  if(e.curveRecord&&ey>0&&ez>0){const b=physicalRecoveryBasis(e.curveRecord);let value=0;quadrature(b.el.path.L,(s,w)=>{const t=b.el.path.tangent(s),z=b.el.m.arc.normal,y=[z[1]*t[2]-z[2]*t[1],z[2]*t[0]-z[0]*t[2],z[0]*t[1]-z[1]*t[0]],m=sectionWrench(b.el.path,b.el.q,b.el.a,b.w,s).slice(3),dot=v=>m.reduce((a,x,i)=>a+x*v[i],0);value+=w*(dot(y)**2/ey+dot(z)**2/ez)/2;});sum+=value;members.push({id,energyNmm:value,basis:'NATIVE_CURVED_SECTION_QUADRATURE'});continue;}
   if(!input||!e.section||e.section.taper||!(ey>0&&ez>0&&Number.isFinite(ey)&&Number.isFinite(ez))){unavailable.push({id,reason:'Constant effective EI and recovery input required'});continue;}
   try{
    // Five-point Gauss-Legendre integrates squared degree-four moments exactly.
