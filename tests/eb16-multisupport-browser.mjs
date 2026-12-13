@@ -1,0 +1,33 @@
+import {chromium} from 'playwright';import {startStaticServer,enableAdvancedWorkspace} from './browserHarness.mjs';
+import {benchmarkProject} from './fixtures/static-engineering-benchmarks.mjs';
+import {multisupportCases,exportComparisons} from './fixtures/eb16-multisupport-project.mjs';
+import {mkdir,writeFile,readFile} from 'node:fs/promises';import path from 'node:path';
+const dir=process.env.PIPE_SPAN_TEST_DIR??'.eb16-browser';await mkdir(dir,{recursive:true});
+const {server,port}=await startStaticServer(),browser=await chromium.launch({headless:true}),all=[];
+try{for(const {b,expected,mu} of multisupportCases()){
+ const ev={id:b.id,mu,expected,checks:[],captures:[]},page=await browser.newPage({viewport:{width:1440,height:1000},acceptDownloads:true});
+ try{
+  await page.goto('http://127.0.0.1:'+port+'/pipetools/index.html?fresh=1');await enableAdvancedWorkspace(page);await page.locator('[data-module="3D Stress & Network"]').click();
+  const project=benchmarkProject(b);project.settings.candidateNetwork.displayCaseId='LOAD1';
+  await writeFile(path.join(dir,b.id+'-project.engineering.json'),JSON.stringify(project,null,2));
+  await page.locator('[data-portable-file]').setInputFiles({name:b.id+'.engineering.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))});
+  const settled=()=>page.waitForFunction(()=>document.querySelector('[data-static-execution]')?.dataset.staticPending==='false',null,{timeout:90000});
+  await page.waitForFunction(name=>document.querySelector('[data-portable-name]')?.value===name,'Independent '+b.id);await settled();
+  const open=async x=>{await x.waitFor({state:'attached'});await x.evaluate(el=>el.open=true);};
+  const shot=async(key,loc)=>{try{await settled();await loc.waitFor({state:'visible',timeout:10000});const before=await loc.innerText();await loc.screenshot({path:path.join(dir,b.id+'-'+key+'.png'),timeout:10000});const after=await loc.innerText();if(before!==after)throw Error('Capture DOM changed');ev.captures.push({key,text:after});}catch(e){(ev.captureErrors??=[]).push({key,error:e.message});}};
+  await shot('geometry',page.locator('#n3d-svg'));const cases=page.locator('[data-n3-section="cases"]');await open(cases);await shot('loads',cases.locator('[data-n3-declared-nodal-actions]'));await shot('supports',cases.locator('[data-n3-declared-supports]'));
+  const adv=page.locator('[data-n3-section="advanced"]');for(let i=0;i<6;i++){await open(adv);await adv.locator('[data-n3-add-history]').click();await open(adv);await adv.locator('[data-n3-history="'+i+'"]').selectOption('LOAD'+(i+1));}await open(adv);await shot('history',adv.locator('table').last());
+  await page.locator('#n3d-solver').selectOption('contact-history');await settled();
+  const table=page.locator('[data-contact-history-results]');await table.waitFor({state:'visible',timeout:90000});
+  ev.rows=await table.locator('tbody tr').evaluateAll(rs=>rs.map(r=>[...r.cells].map(c=>c.innerText.trim())));
+  const add=(key,w,a,tol)=>ev.checks.push({key,expected:w,actual:a,passed:typeof w==='string'?w===a:Number.isFinite(a)&&Math.abs(a-w)<=tol}),number=(s,j=0)=>s==null?NaN:Number(s.split(' / ')[j]);
+  for(const e of expected)for(const [j,n] of ['B','C'].entries()){
+   const r=ev.rows.find(r=>r[0]===e.step&&r[1]===n),p=e.step+'/'+n+'/';
+   add(p+'mode',e.mode[j],r?.[2]?.split(' → ').at(-1),0);
+   for(const [key,w,a,tol] of [['N',e.normal[j],number(r?.[3]),.00051],['Fx',e.friction[j],number(r?.[4]),.00051],['ux',e.u[j],number(r?.[6]),1e-9],['uz',e.z[j],number(r?.[6],2),1e-9],['plastic',e.plastic[j],number(r?.[9]),1e-9],['work',e.increment[j],number(r?.[5]),1e-8],['cumulative',e.work,number(r?.[7]),1e-8],['energy',e.energy[j],number(r?.[10]),1e-8]])add(p+key,w,a,tol);
+  }
+  await shot('results',table);
+  const panel=page.locator('[data-n3-section="engineering-record"]');await open(panel);const pending=page.waitForEvent('download');await panel.locator('[data-engineering-export="json"]').click();const dl=await pending,filename=path.join(dir,b.id+'-actual.json');await dl.saveAs(filename);const data=JSON.parse(await readFile(filename,'utf8'));if(data.sourceId!==project.id||data.result?.methodId!=='QUASISTATIC_COULOMB_HISTORY')throw Error('Source/method mismatch');
+  ev.exports=exportComparisons(data.result,expected);
+ }catch(e){ev.error=e.message;}finally{await page.close();all.push(ev);await writeFile(path.join(dir,'EB16-browser-evidence.json'),JSON.stringify(all,null,2));console.log('EB16_BROWSER '+JSON.stringify({id:ev.id,dom:ev.checks.filter(x=>x.passed).length,total:ev.checks.length,exports:ev.exports?.filter(x=>x.passed).length,exportTotal:ev.exports?.length,first:ev.checks.find(x=>!x.passed),error:ev.error}));}
+}}finally{await browser.close();await new Promise(r=>server.close(r));}
