@@ -143,6 +143,10 @@ try{
    console.log('D3 QUOTA RELOAD '+JSON.stringify({viewport:viewport.width,bytes:6*1024*1024,status:'PASS'}));
   }finally{await ctx.close();}
  }
+ for(const viewport of [{width:390,height:844},{width:768,height:1024},{width:1024,height:768}]){
+  const ctx=await browser.newContext({viewport,acceptDownloads:true,isMobile:viewport.width<500,hasTouch:viewport.width<500,deviceScaleFactor:1});
+  try{const page=await ctx.newPage();await seed(page);await page.locator('[data-module="2D Bundle Calc"]').click();await page.locator('[data-bundle-nav="simp"]').click();await openRecord(page,'STANDALONE_SIMPLIFIED');const label='STANDALONE_SIMPLIFIED-'+viewport.width;const before=JSON.parse(await download(page,'[data-engineering-export="json"]',label+'.json'));const massPanel=page.locator('[data-n3-section="mass-schedule"]');if(!await massPanel.evaluate(n=>n.open))await massPanel.locator('summary').click();await download(page,'[data-engineering-export="mass-schedule"]',label+'-mass.csv');await extremaDelivery(page,before,label);await page.screenshot({path:path.join(work,label+'-extrema.png')});}finally{await ctx.close();}
+ }
  assert.equal(report.length,8);assert.equal(handoffs.length,8);assert.deepEqual(errors,[]);assert.deepEqual(extremaDeliveryFailures,[],'Browser download failed for listed extrema records; exact visible CSV fallback was checked separately.');
 }finally{
  await writeFile(path.join(work,'static-route-roundtrip.json'),JSON.stringify({report,handoffs,errors,extremaDeliveryFailures},null,2));await browser.close();await new Promise(resolve=>server.close(resolve));
