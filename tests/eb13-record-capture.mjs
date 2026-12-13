@@ -6,7 +6,7 @@ export async function inspectRecordTable(page,panel,tab,caseId,expectedRows){
  await target.scrollIntoViewIfNeeded();
  await target.evaluate(async el=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});
  const info=await target.evaluate(el=>{const r=el.getBoundingClientRect(),s=el.querySelector('.bundle-table-scroll'),rows=[...el.querySelectorAll('tbody tr')].map(tr=>[...tr.cells].map(td=>td.innerText.trim()));return {headers:[...el.querySelectorAll('thead th')].map(th=>th.innerText.trim()),rows,width:r.width,viewport:innerWidth,left:r.left,right:r.right,scrollWidth:s?.scrollWidth,clientWidth:s?.clientWidth};});
- if(!info.rows.length||info.rows.some(r=>r[0]!==caseId))throw Error(tab+': missing or stale case rows');
+ if(!info.rows.length||info.rows.some(r=>r[tab==='equipment'?1:0]!==caseId))throw Error(tab+': missing or stale case rows');
  if(expectedRows!=null&&info.rows.length!==expectedRows)throw Error(tab+': expected '+expectedRows+' rows, got '+info.rows.length);
  if(info.width>info.viewport+1||info.left<-.5||info.right>info.viewport+1)throw Error(tab+': record is outside viewport '+JSON.stringify(info));
  return info;
