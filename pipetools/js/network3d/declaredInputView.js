@@ -18,6 +18,8 @@ function renderPhysicalMemberBasis(member){
  const m=member.meta??{},a=m.arc,b=m.bendFactors,rows=[];
  if(m.outletOdMm!=null||m.outletWallMm!=null)rows.push(['Reducer outlet OD / wall mm',[m.outletOdMm,m.outletWallMm]]);
  if(a)rows.push(['Arc centre mm',a.centerMm],['Arc normal',a.normal],['Arc sweep rad',a.sweepRad],['Arc max mesh angle deg',m.arcMaxAngleDeg],['Bend radius mm',m.bendRadiusMm]);
+ if(m.bendFactorMethod)rows.push(['Bend factor method',m.bendFactorMethod],['Bend pressure correction',m.bendPressureCorrection],['Flexibility option',m.bendFlexibilityOption]);
+ if(m.bendRigidCorrection){const c=m.bendRigidCorrection;rows.push(['Declared rigid end count',c.ends],['Declared end k / i multipliers',[c.k,c.i]],['Declared end correction edition',c.edition],['Declared end correction source',c.source]);}
  if(b)rows.push(['Declared in/out-plane flexibility',[b.flexibilityInPlane,b.flexibilityOutOfPlane]],['Declared in/out-plane SIF',[b.sifInPlane,b.sifOutOfPlane]],['Factor source',b.source]);
  if(m.rigid===true||member.type==='RIGID'||m.massKg!=null)rows.push(['Rigid kinematics',m.rigid===true||member.type==='RIGID'],['Declared dry mass kg',m.massKg],['Fluid mass kg',m.fluidMassKg],['COG fraction',m.massCenterFraction],['COG global offset mm',m.massCenterOffsetMm],['Mass source',m.massSource]);
  return rows.length?'<h4>Declared physical component inputs</h4>'+table('data-n3-physical-member-basis',['Quantity','Declared value'],rows):'';
