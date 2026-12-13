@@ -97,7 +97,8 @@ try {
   await select('[data-sd-preset]', 'mixed3Tier');
   await click('[data-sd-center-tab="loopPlan"]');
   await at(plan).waitFor();
-  assert.deepEqual(await planStations(), [0,3048,27432,30480]);
+  const stationWitness=await planStations();const ownerWitness=await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('pipetools.session.v1')??'{}').engineering?.sectionDesigner;return {presetKey:s?.presetKey,anchorDistanceFt:s?.globalSettings?.anchorDistanceFt,supportStationsFt:s?.globalSettings?.supportStationsFt,bays:s?.globalSettings?.bays};});console.log('EB15_RACK_STATION_WITNESS '+JSON.stringify({owner:ownerWitness,stationsMm:stationWitness,viewport:page.viewportSize()}));
+  assert.deepEqual(stationWitness, [0,3048,27432,30480]);
   const before = await readRackResult();
   compareSolver(before, false);
   assert.equal(before.loopBay, null);
