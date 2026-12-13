@@ -1,5 +1,6 @@
 import {tangentialRecord,regularizedCompliance} from './finiteFriction.js';
 import {solveCoulombDisk} from './coulombDisk.js';
+import {solveCoupledFriction} from './coupledFriction.js';
 import {solveLinearConstraints} from './constraintElimination.js';
 import {cross,dot} from './stiffness3d.js';
 import {resolveContactSpecs,requiresGeneralSpecs} from './contactSpecs.js';
@@ -56,7 +57,12 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
   last={...s,reactions,fixed:new Map(fixed),records,elasticRows};
   if(frozen){converged=true;break;}
   const tensile=contacts.map((c,i)=>({c,q:records[i]})).filter(x=>x.c.active&&x.q.normalReactionN< -tolN).sort((a,b)=>a.q.normalReactionN-b.q.normalReactionN);
-  if(tensile.length){const c=tensile[0].c;c.active=false;c.slip=[0,0];continue;}
+  if(tensile.length){const c=tensile[0].c;
+   // A tensile *stick trial* can be caused by excessive tangential restraint on a curved pipe.
+   // First release the tangential spring, not the normal contact. The zero-friction
+   // normal trial distinguishes genuine liftoff from an admissible sliding branch.
+   if(c.kt!=null&&c.mu&&(c.mode==='STICK'||c.mode==='SLIP'&&norm(c.slip)>tolN)){c.mode='SLIP';c.slip=[0,0];continue;}
+   c.active=false;c.slip=[0,0];continue;}
   const violated=contacts.map((c,i)=>({c,q:records[i]})).filter(x=>!x.c.active&&x.q.clearanceMm< -tolU).sort((a,b)=>a.q.clearanceMm-b.q.clearanceMm||a.c.sourceId.localeCompare(b.c.sourceId));
   if(violated.length){const c=violated[0].c;c.active=true;c.mode=c.mu?'STICK':'NORMAL';c.slip=[0,0];continue;}
   let changed=false;
@@ -68,12 +74,15 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
     if(mag>tolU){const target=mul(q.slipMm,-q.frictionLimitN/mag);if(norm(sub(target,c.slip))<=tolN)continue;}
     // Measure local 2x2 tangent compliance by two solves on the unchanged active set.
     // This avoids oscillation of the old friction direction iteration on anisotropic pipes.
-    const scale=Math.max(1,q.frictionLimitN),columns=c.tangentRows.map(row=>{
+    const scale=Math.max(1,q.frictionLimitN),beta=[],columns=c.tangentRows.map(row=>{
       const perturb=[...load];for(const [d,v] of row)perturb[d]+=scale*v;
       const trial=linear(perturb);
+      const normal=(c.stiffness==null?trial.multipliers:trial.elasticReactions).get(c.id+':n')??0;
+      beta.push((normal-q.normalReactionN)/scale);
       return c.tangentRows.map(t=>t.reduce((a,[d,v])=>a+v*(trial.u[d]-s.u[d]),0)/scale);
     });
-    const next=solveCoulombDisk(q.slipMm,c.slip,regularizedCompliance(columns,c.kt),q.frictionLimitN,tolN,c.kt!=null);
+    const compliance=regularizedCompliance(columns,c.kt);
+    const next=(c.kt!=null?solveCoupledFriction({slip:q.slipMm,current:c.slip,columns:compliance,normal:q.normalReactionN,beta,mu:c.mu,toleranceN:tolN}):null)??solveCoulombDisk(q.slipMm,c.slip,compliance,q.frictionLimitN,tolN,c.kt!=null);
     if(c.kt==null){if(next.stick)c.mode='STICK';else c.slip=next.force;changed=true;break;}
     if(next.stick){c.mode='STICK';changed=true;break;}if(norm(sub(next.force,c.slip))>tolN*0.1){c.slip=next.force;changed=true;break;}
    }
