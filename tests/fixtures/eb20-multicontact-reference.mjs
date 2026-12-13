@@ -34,9 +34,8 @@ export function buildFlex(system,stage){
  }
  return {C,k,ep,count,stations,free:stations.flatMap(([x,y])=>[eps*x,eps*y,0])};
 }
-export function reference(system,mu,history=stages,kt=d.kt){
- let plastic=[0,0],work=0;const indices=[0,1,3,4],options=mu?['OPEN','STICK','POS','NEG']:['OPEN','NORMAL'];
- return history.map((stage,step)=>{
+export function enumerateStage(system,mu,stage,plastic=[0,0],work=0,step=0,kt=d.kt){
+ const indices=[0,1,3,4],options=mu?['OPEN','STICK','POS','NEG']:['OPEN','NORMAL'];
   const q=buildFlex(system,stage),C=q.C,u0=mv(C,stage.F).map((v,i)=>v+q.free[i]),H=indices.map(i=>indices.map(j=>C[i][j])),cand=[];
   for(const m0 of options)for(const m1 of options){
    const modes=[m0,m1],M=[],rhs=[];
@@ -54,9 +53,14 @@ export function reference(system,mu,history=stages,kt=d.kt){
    const inc=modes.map((m,j)=>m==='POS'||m==='NEG'?-r[2*j]*(p[j]-plastic[j]):0);
    cand.push({modes,r,u,p,inc,force});
   }
-  if(cand.length!==1)throw Error(system.id+' step '+(step+1)+' branches '+cand.length);
-  const {modes,r,u,p,inc,force}=cand[0];plastic=p;work+=sum(inc);
+ return cand.map(({modes,r,u,p,inc,force})=>{
+  const nextWork=work+sum(inc);
   const F=stage.F.map((v,i)=>v+force[i]),root=[-F[0]-F[3],-F[1]-F[4],0,0,0,-sum(q.stations.map(([x,y],i)=>F[3*i+2]+x*F[3*i+1]-y*F[3*i]))];
-  return {step:'STEP'+(step+1),P:stage.P,thermal:stage.t,pressure:q.ep,k:q.k,count:q.count,mode:modes.map(m=>m==='POS'||m==='NEG'?'SLIP':m),normal:[r[1],r[3]],friction:[r[0],r[2]],u:[u[0],u[3]],z:[u[1],u[4]],rotation:[u[2],u[5]],plastic:[...plastic],increment:inc,work,energy:[r[0]**2/(2*kt),r[2]**2/(2*kt)],anchor:root,branches:cand.length};
+  return {step:'STEP'+(step+1),P:stage.P,thermal:stage.t,pressure:q.ep,k:q.k,count:q.count,mode:modes.map(m=>m==='POS'||m==='NEG'?'SLIP':m),normal:[r[1],r[3]],friction:[r[0],r[2]],u:[u[0],u[3]],z:[u[1],u[4]],rotation:[u[2],u[5]],plastic:[...p],increment:inc,work:nextWork,energy:[r[0]**2/(2*kt),r[2]**2/(2*kt)],anchor:root,branches:cand.length};
  });
+}
+
+export function reference(system,mu,history=stages,kt=d.kt){
+ let plastic=[0,0],work=0;
+ return history.map((stage,step)=>{const candidates=enumerateStage(system,mu,stage,plastic,work,step,kt);if(candidates.length!==1)throw Error(system.id+' step '+(step+1)+' branches '+candidates.length);const e=candidates[0];plastic=e.plastic;work=e.work;return e;});
 }
