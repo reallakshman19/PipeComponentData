@@ -18,5 +18,17 @@ export function independentRackGroups(b,h){
  return groups;
 }
 export function compareRackGroups(b,h,rows){
- const expected=independentRackGroups(b,h),checks=[];for(const [groupId,values] of Object.entries(expected)){const row=rows.find(r=>r.caseId===h.id&&r.groupId===groupId);if(!row){if(values.some(v=>Math.abs(v)>.05))checks.push({groupId,passed:false,reason:'Missing nonzero rack group'});continue;}const actual=[...(row.forceN??[]),...(row.momentNmm??[])];values.forEach((v,i)=>checks.push({groupId,axis:i,expected:v,actual:actual[i],passed:Number.isFinite(actual[i])&&Math.abs(v-actual[i])<=Math.max(i<3?.05:4,Math.abs(v)*2e-6)}));}return checks;
+ const expected=independentRackGroups(b,h),checks=[];for(const [groupId,values] of Object.entries(expected)){const matches=rows.filter(r=>r.caseId===h.id&&r.groupId===groupId);const row=matches[0],required=b.geometry.nodes.some(n=>n.meta?.rackGroup===groupId&&n.restraint!=='FREE');if(!row){if(required||values.some(v=>Math.abs(v)>.05))checks.push({groupId,passed:false,reason:'Missing restrained rack group'});continue;}if(matches.length!==1||row.basis!=='PIPE_ON_RACK_AT_GLOBAL_MODEL_ORIGIN'||!Array.isArray(row.pointMm)||row.pointMm.length!==3||row.pointMm.some(v=>v!==0)||row.coverage!=='AVAILABLE'||new Set(row.contributors).size!==row.contributors.length){checks.push({groupId,passed:false,reason:'Wrong datum, coverage or duplicate group/contributor'});}const actual=[...(row.forceN??[]),...(row.momentNmm??[])];values.forEach((v,i)=>checks.push({groupId,axis:i,expected:v,actual:actual[i],passed:Number.isFinite(actual[i])&&Math.abs(v-actual[i])<=Math.max(i<3?.05:4,Math.abs(v)*2e-6)}));}return checks;
+}
+
+ // Compare a complete straight-member series, not just the points that survived recovery.
+export function compareStationSeries(h,axes,key,series,intervals){
+ const idx=stationKeys.indexOf(key),pts=series?.flatMap(s=>s.points??[])??[],checks=[];
+ if(idx<0||!Number.isInteger(intervals)||intervals<1||pts.length!==intervals+1)return [{passed:false,reason:'Incomplete station series',expected:intervals+1,actual:pts.length}];
+ for(const [i,p] of pts.entries()){const x=h.lengthMm*i/intervals,expected=independentCut(h,axes,x)[idx],error=Math.abs(p.value-expected);checks.push({stationMm:x,expected,actual:p.value,passed:Number.isFinite(p.value)&&Number.isFinite(p.positionMm)&&Math.abs(p.positionMm-x)<=1e-6&&error<=Math.max(idx<3?.02:2,Math.abs(expected)*2e-6)});}
+ return checks;
+}
+export function compareDeformedSeries(b,h,s,points,intervals,scale=1){
+ if(points?.length!==intervals+1)return [{passed:false,reason:'Incomplete displacement curve',expected:intervals+1,actual:points?.length??0}];
+ return points.map((p,i)=>{const expected=independentDisplacedPoint(b,h,s,i/intervals,scale),error=Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)?Math.hypot(...p.map((v,j)=>v-expected[j])):Infinity;return {station:i,expected,actual:p,error,passed:error<=2e-5};});
 }

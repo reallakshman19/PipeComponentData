@@ -172,6 +172,19 @@ jobs:
         continue-on-error: true
         timeout-minutes: 18
         run: node tests/eb07-integrated-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eb06-eb07-paired-engineering-evidence
+          if-no-files-found: warn
+          path: |
+            D:/pipe-span-ir/SB-26*
+            D:/pipe-span-ir/SB-27*
+            D:/pipe-span-ir/SB-28*
+            D:/pipe-span-ir/SB-29*
+            D:/pipe-span-ir/SB-30*
+            D:/pipe-span-ir/EB06*
+            D:/pipe-span-ir/EB07*
       - name: EB01 actual application reports and professional PDFs
         if: ${{ !cancelled() }}
         continue-on-error: true
