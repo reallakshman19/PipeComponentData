@@ -302,3 +302,8 @@
 [data-record-rows][data-record-table-kind="calc-pressure"] .bundle-table{width:100%;table-layout:fixed}
 [data-record-rows][data-record-table-kind="calc-pressure"] .bundle-table :is(th,td){white-space:normal;overflow-wrap:anywhere;vertical-align:top}
 @media(max-width:760px){[data-record-rows][data-record-table-kind="calc-pressure"] .bundle-table{min-width:1000px}}
+
+/* Keep achieved junction vectors readable within the record workspace. */
+[data-record-rows][data-record-table-kind="calc-junction"] .bundle-table{width:100%;table-layout:fixed}
+[data-record-rows][data-record-table-kind="calc-junction"] .bundle-table :is(th,td){white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+@media(max-width:760px){[data-record-rows][data-record-table-kind="calc-junction"] .bundle-table{min-width:900px}}
