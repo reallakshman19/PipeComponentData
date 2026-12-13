@@ -162,6 +162,11 @@ jobs:
         continue-on-error: true
         timeout-minutes: 12
         run: node tests/eb06-modal-browser.mjs
+      - name: EB06 real modal edits, save/reopen and dense sparse parity (diagnostic)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 12
+        run: node tests/eb06-modal-live-browser.mjs
       - name: EB01 actual application reports and professional PDFs
         if: ${{ !cancelled() }}
         continue-on-error: true

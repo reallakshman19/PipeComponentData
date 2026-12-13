@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {modalCases,modalPairs,modalHand,handShape} from '../src/validation/professionalModalReferences.js';
+import {modalCases,modalPairs,modalHand,handShape,makeModalCase} from '../src/validation/professionalModalReferences.js';
 import {solveSpatialFrameKernel} from '../src/engine/frame/solveSpatialFrame.js';
 import {calculationTraceTables} from '../pipetools/js/network3d/calculationTraceView.js';
 import {modalPlotData,modalPlotSvg} from '../pipetools/js/network3d/modalPlotView.js';
+import {editRoute,routeIssues} from '../pipetools/js/network3d/geometryEditor.js';
 import {staticFrameMap} from '../pipetools/js/network3d/staticLoads.js';
 const near=(a,b,rel=1e-6)=>Number.isFinite(a)&&Math.abs(a-b)<=rel*Math.max(1,Math.abs(b));
 test('EB06 independent analytical roots and seven falsifiers',()=>{
@@ -31,3 +32,23 @@ test('EB06 actual sparse frame: mass, section, bending pairs, trace and eigenpai
 });
 
 test('Modal plot projects actual endpoint vectors, never substitutes missing geometry',()=>{const b=modalCases[0],r=solveSpatialFrameKernel(b.geometry,b.settings),m=r.results.modal.modes[0],p=modalPlotData(b.geometry,m,'XZ',200);assert.equal(p.records.length,b.n);assert.equal(p.missing.length,0);assert.equal(p.records[0].ends[0].shifted[0],0);const broken={...m,shape:{...m.shape,N1:null}};assert.equal(modalPlotData(b.geometry,broken,'XZ',200).missing.length,2);assert.equal(modalPlotData(b.geometry,m,'XZ',-1),null);assert.match(modalPlotSvg(p),/data-modal-member="P0"/);assert.equal(modalPlotData(b.geometry,m,'XY',0).records.every(r=>r.ends.every(n=>n.base.join()===n.shifted.join())),true);assert.equal(modalPlotData(b.geometry,m,'XZ',200).records.at(-1).ends.at(-1).shifted[1],-200*m.shape.N4[2]);});
+
+test('Nodal mass route edits preserve point mass ownership and actual modal response',()=>{
+ const b=modalCases[0],before=structuredClone(b.geometry);const tip='N'+b.n;
+ const g=editRoute(b.geometry,{kind:'node',id:tip,key:'massKg',value:40}),r=solveSpatialFrameKernel(g,b.settings);
+ assert.equal(g.nodes.find(n=>n.id===tip).meta.massKg,40);assert.deepEqual(b.geometry,before);
+ assert.ok(near(r.results.totalMassKg,b.hand.mass+40));
+ const changed=modalHand({...b.input,tipKg:40});assert.ok(modalPairs({...b,geometry:g,hand:changed},r).every(x=>x.passed));
+ const cleared=editRoute(g,{kind:'node',id:tip,key:'massKg',value:null});assert.equal(cleared.nodes.find(n=>n.id===tip).meta.massKg,undefined);
+ assert.ok(near(solveSpatialFrameKernel(cleared,b.settings).results.totalMassKg,b.hand.mass));
+ assert.ok(routeIssues(editRoute(g,{kind:'node',id:tip,key:'massKg',value:-1})).some(x=>x.includes('nonnegative')));
+});
+test('Dense and sparse actual solver parity across five modal models',()=>{
+ const evidence=[];
+ for(const [n,tip] of [[4,0],[8,0],[16,0],[8,20],[16,40]]){
+  const b=makeModalCase('PARITY',n,tip),run=algorithm=>solveSpatialFrameKernel(b.geometry,{...b.settings,modalAnalysis:{...b.settings.modalAnalysis,algorithm,maxDof:180}});
+  const s=run('sparse'),d=run('dense'),a=modalPairs(b,s),c=modalPairs(b,d),diff=a.flatMap((row,i)=>row.actualHz.slice().sort((x,y)=>x-y).map((v,j)=>Math.abs(v-c[i].actualHz.slice().sort((x,y)=>x-y)[j])/v));
+  evidence.push({n,tip,sparse:s.results?.modal?.status,dense:d.results?.modal?.status,relativeDifferences:diff,passed:a.every(x=>x.passed)&&c.every(x=>x.passed)&&diff.length===6&&diff.every(v=>v<=1e-6)});
+ }
+ console.log('EB06_PARITY '+JSON.stringify(evidence));assert.ok(evidence.every(x=>x.passed));
+});

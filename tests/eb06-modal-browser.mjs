@@ -27,7 +27,7 @@ try{
    const actual=JSON.parse(await readFile(filename,'utf8'));assert.equal(actual.sourceId,'IR-'+b.id);assert.equal(actual.inputs.solverId,'modal-frame-3d');evidence.caseId=actual.selectedCaseId;evidence.revision=actual.projectRevision;
    evidence.rows=modalPairs(b,actual.result);evidence.status=actual.result.results.modal.status;
    await cap('geometry',page.locator('#n3d-svg'));
-   const route=page.locator('[data-n3-section="route-editor"]');await open(route);await cap('route',route);const tip=route.locator('[data-route-node="N'+b.n+'"]');assert.equal(await tip.locator('[data-node-declared-mass]').textContent(),String(b.input.tipKg));await cap('tip-input',tip);
+   const route=page.locator('[data-n3-section="route-editor"]');await open(route);await cap('route',route);const tip=route.locator('[data-route-node="N'+b.n+'"]');assert.equal(await tip.locator('[data-route-node-field="massKg"]').inputValue(),String(b.input.tipKg));await cap('tip-input',tip);
    const comp=page.locator('[data-n3-section="components"]');await open(comp);await comp.locator('[data-n3-setting="selectedComponentId"]').selectOption('P0');await open(comp);await cap('material',comp.locator('[data-n3-declared-member]'));
    const boundary=page.locator('[data-n3-section="boundaries"]');await open(boundary);await boundary.locator('[data-n3-boundary-node]').selectOption('N0');await open(boundary);await cap('support',boundary.locator('table').first());
    const adv=page.locator('[data-n3-section="advanced"]');await open(adv);await cap('modal-settings',adv);
