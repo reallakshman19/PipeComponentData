@@ -73,7 +73,7 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
       const trial=linear(perturb);
       return c.tangentRows.map(t=>t.reduce((a,[d,v])=>a+v*(trial.u[d]-s.u[d]),0)/scale);
     });
-    const next=solveCoulombDisk(q.slipMm,c.slip,regularizedCompliance(columns,c.kt),q.frictionLimitN,tolN);
+    const next=solveCoulombDisk(q.slipMm,c.slip,regularizedCompliance(columns,c.kt),q.frictionLimitN,tolN,c.kt!=null);
     if(c.kt==null){if(next.stick)c.mode='STICK';else c.slip=next.force;changed=true;break;}
     if(next.stick){c.mode='STICK';changed=true;break;}if(norm(sub(next.force,c.slip))>tolN*0.1){c.slip=next.force;changed=true;break;}
    }
