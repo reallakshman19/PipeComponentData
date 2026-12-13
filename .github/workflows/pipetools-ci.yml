@@ -157,6 +157,11 @@ jobs:
           New-Item -ItemType Directory -Force $env:PIPE_SPAN_TEST_DIR | Out-Null
           npm install --no-save --package-lock=false playwright@1.51.1
           npx playwright install chromium
+      - name: EB06 actual modal UI and paired professional PDF (diagnostic)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 12
+        run: node tests/eb06-modal-browser.mjs
       - name: EB01 actual application reports and professional PDFs
         if: ${{ !cancelled() }}
         continue-on-error: true

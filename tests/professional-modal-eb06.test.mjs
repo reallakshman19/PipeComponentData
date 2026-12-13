@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {modalCases,modalPairs,modalHand,handShape} from '../src/validation/professionalModalReferences.js';
 import {solveSpatialFrameKernel} from '../src/engine/frame/solveSpatialFrame.js';
 import {calculationTraceTables} from '../pipetools/js/network3d/calculationTraceView.js';
+import {modalPlotData,modalPlotSvg} from '../pipetools/js/network3d/modalPlotView.js';
 import {staticFrameMap} from '../pipetools/js/network3d/staticLoads.js';
 const near=(a,b,rel=1e-6)=>Number.isFinite(a)&&Math.abs(a-b)<=rel*Math.max(1,Math.abs(b));
 test('EB06 independent analytical roots and seven falsifiers',()=>{
@@ -28,3 +29,5 @@ test('EB06 actual sparse frame: mass, section, bending pairs, trace and eigenpai
  console.log('EB06_MODAL '+JSON.stringify(evidence));
  assert.ok(evidence.every(e=>e.rows.length===3&&e.rows.every(r=>r.passed)&&e.section.every(r=>r.passed)&&e.energy.length>=6&&e.energy.every(r=>r.passed)&&e.trace.every(r=>r.count>0)));
 });
+
+test('Modal plot projects actual endpoint vectors, never substitutes missing geometry',()=>{const b=modalCases[0],r=solveSpatialFrameKernel(b.geometry,b.settings),m=r.results.modal.modes[0],p=modalPlotData(b.geometry,m,'XZ',200);assert.equal(p.records.length,b.n);assert.equal(p.missing.length,0);assert.equal(p.records[0].ends[0].shifted[0],0);const broken={...m,shape:{...m.shape,N1:null}};assert.equal(modalPlotData(b.geometry,broken,'XZ',200).missing.length,2);assert.equal(modalPlotData(b.geometry,m,'XZ',-1),null);assert.match(modalPlotSvg(p),/data-modal-member="P0"/);assert.equal(modalPlotData(b.geometry,m,'XY',0).records.every(r=>r.ends.every(n=>n.base.join()===n.shifted.join())),true);assert.equal(modalPlotData(b.geometry,m,'XZ',200).records.at(-1).ends.at(-1).shifted[1],-200*m.shape.N4[2]);});

@@ -14,6 +14,7 @@ import {staticFrameMap,renderStaticLoads,bindStaticLoads} from './staticLoads.js
 import {engineeringOutput,renderEngineeringOutput,bindEngineeringOutput} from './engineeringOutput.js';
 import {copyEditableRoute,routeIssues,renderRouteEditor,bindRouteEditor,switchRouteSource} from './geometryEditor.js';
 import {renderDynamicInputs,bindDynamicInputs,renderDynamicResults} from './dynamicInputs.js';
+import {renderModalPlotPanel,bindModalPlotPanel} from './modalPlotView.js';
 import {applyJunctionEdits,advancedSolverInput,renderAdvancedInputs,bindAdvancedInputs,renderAdvancedResults} from './advancedInputs.js';
 import {renderBoundaryResults} from './boundaryInputs.js';
 import { applyNetworkComponents,networkFrameSettings,networkCaseSpec,networkCatalogRows,networkCatalogState,retryNetworkCatalog,renderNetworkInputs,bindNetworkInputs,renderNetworkCaseResults,renderSupportResults } from './analysisInputs.js';
@@ -188,7 +189,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
       ${linked&&solverId!=='modal-frame-3d'&&solverId!=='response-spectrum-3d'?'':renderDynamicInputs(n3)}
       ${warningRows?'<div class="sd-alert-banner"><ul>'+warningRows+'</ul></div>':''}
       ${diagRows ? `<div class="sd-alert-banner"><ul>${diagRows}</ul></div>` : ''}
-      <section class="bundle-card" data-static-result><h4>Calculated Stress / Reaction Output</h4>${run.pending?'<p class="muted" role="status">Calculating current input in background. Edit or change source to supersede the calculation.</p>':''}<div class="bundle-table-scroll">${elRows}</div>${renderSupportResults(displayRes?.results)}${renderBoundaryResults(displayRes?.results)}${renderAdvancedResults(displayRes?.results)}${renderDynamicResults(displayRes?.results)}${solverId==='contact-history'?renderAdvancedResults(res?.results):''}</section>
+      <section class="bundle-card" data-static-result><h4>Calculated Stress / Reaction Output</h4>${run.pending?'<p class="muted" role="status">Calculating current input in background. Edit or change source to supersede the calculation.</p>':''}<div class="bundle-table-scroll">${elRows}</div>${renderSupportResults(displayRes?.results)}${renderBoundaryResults(displayRes?.results)}${renderAdvancedResults(displayRes?.results)}${renderModalPlotPanel(displayGeometry,displayRes?.results?.modal)}${renderDynamicResults(displayRes?.results)}${solverId==='contact-history'?renderAdvancedResults(res?.results):''}</section>
     </div>
   </section></div>`;
 
@@ -204,6 +205,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   bindStaticLoads(target,n3,actions);target.querySelector('[data-display-case]')?.addEventListener('change',e=>actions.updateNetwork3d?.({displayCaseId:e.target.value}));
   target.querySelector('[data-n3-retry-catalog]')?.addEventListener('click',()=>{retryNetworkCatalog(state);actions.rerender?.();});
   bindAdvancedInputs(target,n3,editActions);
+  bindModalPlotPanel(target,displayGeometry,displayRes?.results?.modal);
   bindDynamicInputs(target,n3,editActions);
   target.querySelector('#n3d-connect-tolerance')?.addEventListener('change',e=>{const raw=e.target.value.trim(),v=raw===''?null:Number(raw);if(v!==null&&(!Number.isFinite(v)||v<0)){e.target.setCustomValidity('Enter a nonnegative tolerance or leave blank.');e.target.reportValidity();return;}e.target.setCustomValidity('');actions.updateNetwork3d?.({connectionToleranceMm:v});});
   target.querySelector('#n3d-json')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ customJson: e.target.value }));
