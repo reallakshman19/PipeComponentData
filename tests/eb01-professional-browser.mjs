@@ -3,6 +3,7 @@ import {startStaticServer,enableAdvancedWorkspace} from './browserHarness.mjs';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import {professionalPressureCases,pressureComparison} from '../src/validation/professionalPressureReferences.js';
 import {professionalComponentCases,componentComparison} from '../src/validation/professionalComponentReferences.js';
 import {professionalSupportCases,supportComparison} from '../src/validation/professionalSupportReferences.js';
 import {professionalThermalCases} from '../src/validation/professionalThermalReferences.js';
@@ -39,7 +40,7 @@ try{
  assert.ok(cases.every(c=>c.passed),'physical differences remain visible in exported results');
  // Capture the actual editable Network model and worker result, separately from Reports.
  const editorEvidence=[];
- for(const b of [...professionalStaticCases,...professionalThermalCases,...professionalSupportCases,...professionalComponentCases]){
+ for(const b of [...professionalStaticCases,...professionalThermalCases,...professionalSupportCases,...professionalComponentCases,...professionalPressureCases]){
   await page.locator('[data-module="3D Stress & Network"]').click();
   const file=page.locator('[data-portable-file]');await file.waitFor({state:'attached'});
   const project=benchmarkProject(b);
@@ -57,7 +58,7 @@ try{
   const actual=JSON.parse(await readFile(filename,'utf8'));assert.equal(actual.sourceId,'IR-'+b.id);assert.equal(actual.selectedCaseId,'BENCH');
   const frame=actual.result.results.cases.BENCH.frame;
   const assertions=[...b.checks,...b.reactions.flatMap(({id,vec})=>vec.map((expected,i)=>({key:id+' reaction '+i,path:'results.nodeResults.'+id+'.reaction.'+i,expected,absTol:1e-4,relTol:1e-6})))];
-  const rows=/^SB-(1[7-9]|20)/.test(b.id)?componentComparison(b,frame):/^SB-1[2-6]/.test(b.id)?supportComparison(b,frame):assertions.map(a=>{const value=a.path.split('.').reduce((v,k)=>v?.[k],frame);return {key:a.key,expected:a.expected,actual:value,passed:Number.isFinite(value)&&Math.abs(value-a.expected)<=Math.max(a.absTol??1e-6,Math.abs(a.expected)*(a.relTol??1e-6))};});
+  const rows=/^SB-2[1-4]/.test(b.id)?pressureComparison(b,actual.result):/^SB-(1[7-9]|20)/.test(b.id)?componentComparison(b,frame):/^SB-1[2-6]/.test(b.id)?supportComparison(b,frame):assertions.map(a=>{const value=a.path.split('.').reduce((v,k)=>v?.[k],frame);return {key:a.key,expected:a.expected,actual:value,passed:Number.isFinite(value)&&Math.abs(value-a.expected)<=Math.max(a.absTol??1e-6,Math.abs(a.expected)*(a.relTol??1e-6))};});
   await record.locator('summary').screenshot({path:path.join(dir,b.id+'-editor-result-heading.png')});
   editorEvidence.push({id:b.id,sourceId:actual.sourceId,revision:actual.projectRevision,caseId:actual.selectedCaseId,paired,rows});
   await writeFile(path.join(dir,'EB01-editor-evidence.json'),JSON.stringify(editorEvidence,null,2));
