@@ -39,7 +39,7 @@ try{for(const {b,expected,continuum} of (integrated?integratedCases():curvedCase
     if(tab==='calc-pressure'){add(e.step+'/pressure basis',b.caseDefinitions[Number(e.step.slice(4))-1].settings.pressure.axialBasis,r?.[2]);add(e.step+'/pressure strain',e.pressure,num(r?.[8]),1e-12);}
     if(tab==='calc-bend')add(e.step+'/k',e.k,num(r?.[6]),1e-7);
     if(tab==='frame-motion'){if(integrated)for(const [j,node] of ['B','C'].entries()){const row=info.rows.find(r=>r[1]===node);add(e.step+'/'+node+'/rotation',e.rotation[j],num(row?.[3],2),1e-9);}else add(e.step+'/rotation',e.motion[5],num(r?.[3],2),1e-9);}
-    if(tab==='frame-reactions')e.root.forEach((v,j)=>add(e.step+'/root/'+j,v,num(r?.[j<3?3:4],j%3),1e-4));
+    if(tab==='frame-reactions')(integrated?e.anchor:e.root).forEach((v,j)=>add(e.step+'/root/'+j,v,num(r?.[j<3?3:4],j%3),1e-4));
     if(e.step===(integrated?'STEP6':'STEP4'))await shot(tab,panel.locator('[data-record-rows]'));
    }catch(err){(ev.tableErrors??=[]).push({step:e.step,tab,error:err.message});}
   }}
