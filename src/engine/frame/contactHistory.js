@@ -2,12 +2,13 @@ import {nextFrictionReference,frictionIncrementWork} from './finiteFriction.js';
 import {solveSpatialFrameKernel} from './solveSpatialFrame.js';
 import {settingsFor} from './loadCases.js';
 import {resolveContactSpecs} from './contactSpecs.js';
+import {exactContactInputKey,unchangedContactIncrement} from './unchangedContactIncrement.js';
 const finite=Number.isFinite,dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0),sub=(a,b)=>a.map((v,i)=>v-b[i]);
 function contactsOf(geometry,settings){return resolveContactSpecs(geometry.nodes??[],settings);}
 function normalOf(c){const k=['x','y','z'].indexOf(c.axis),v=c.normal??[0,1,2].map(i=>i===k?(c.sign??1):0);const m=Math.hypot(...v);return m>0?v.map(x=>x/m):null;}
 export function solveContactHistoryKernel({geometry,baseSettings={},steps=[]}={}){
  const warnings=['Quasi-static displacement-referenced Coulomb increments; no dynamic impact, wear or continuous event-location integration. Specify sufficiently small load steps, particularly near recontact.'];
- const records=[],seen=new Set();let state=new Map(),totalDissipationNmm=0,previous=null;
+ const records=[],seen=new Set();let state=new Map(),totalDissipationNmm=0,previous=null,acceptedFrame=null,acceptedKey=null;
  for(const step of steps){
   if(!step?.id||seen.has(step.id)){warnings.push('Missing or duplicate history step ID.');continue;}seen.add(step.id);
   if(Object.hasOwn(step,'unresolvedCaseId')){records.push({id:step.id,status:'UNDEFINED',warnings:['Load history case is not selected or no longer exists: '+step.unresolvedCaseId]});break;}
@@ -20,7 +21,9 @@ export function solveContactHistoryKernel({geometry,baseSettings={},steps=[]}={}
     if(old&&(old.nodeId!==c.nodeId||Math.abs(dot(old.normal,n)-1)>1e-9))throw Error('Contact identity/normal changed across history: '+id);
     return {...c,id,referenceDisplacementMm:old?.reference??old?.displacement??c.referenceDisplacementMm??[0,0,0]};
    });
-   const frame=solveSpatialFrameKernel(geometry,{...settings,contacts:mapped,incrementalContact:true,modalAnalysis:false});
+   const key=exactContactInputKey(settings);
+   const retained=key!==null&&key===acceptedKey?unchangedContactIncrement(acceptedFrame,mapped):null;
+   const frame=retained??solveSpatialFrameKernel(geometry,{...settings,contacts:mapped,incrementalContact:true,modalAnalysis:false});
    const result=frame.results,converged=result.contact.converged&&frame.status!=='UNDEFINED',next=new Map(),transitions=[];
    let incrementDissipation=0;
    for(const c of result.contact.records){
@@ -32,9 +35,9 @@ export function solveContactHistoryKernel({geometry,baseSettings={},steps=[]}={}
     transitions.push({id:c.id,nodeId:c.nodeId,from:old?.mode??'INITIAL',to:c.mode,normalReactionN:c.normalReactionN,frictionGlobalN:friction,displacementMm:u,incrementalDissipationNmm:dissipation,tangentialStiffnessNPerMm:c.tangentialStiffnessNPerMm??null,plasticReferenceMm:c.plasticReferenceMm??null,tangentialElasticDisplacementMm:c.tangentialElasticDisplacementMm??null,tangentialSpringEnergyNmm:c.tangentialSpringEnergyNmm??0});
     next.set(c.id,{nodeId:c.nodeId,normal:spec.n,mode:c.mode,displacement:u,reference:nextFrictionReference(c,u)});
    }
-   if(converged){state=next;totalDissipationNmm+=incrementDissipation;previous=step.id;}
+   if(converged){state=next;totalDissipationNmm+=incrementDissipation;previous=step.id;acceptedFrame=frame;acceptedKey=key;}
    else warnings.push(step.id+': nonconverged contact state not used as history reference; subsequent increments not advanced.');
-   records.push({id:step.id,status:converged?frame.status:'PARTIAL',frame,transitions,incrementDissipationNmm:converged?incrementDissipation:null,totalDissipationNmm:converged?totalDissipationNmm:null,referenceStep:records.at(-1)?.id??null});
+   records.push({id:step.id,status:converged?frame.status:'PARTIAL',frame,transitions,incrementDissipationNmm:converged?incrementDissipation:null,totalDissipationNmm:converged?totalDissipationNmm:null,referenceStep:records.at(-1)?.id??null,...(retained?{equilibriumBasis:'UNCHANGED_ACCEPTED_EQUILIBRIUM'}:{})});
    if(!converged)break;
   }catch(e){records.push({id:step.id,status:'UNDEFINED',warnings:[e.message],referenceStep:previous});break;}
  }
