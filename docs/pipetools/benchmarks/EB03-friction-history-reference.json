@@ -1,0 +1,83 @@
+{
+  "basis": "Independent constant-normal scalar Coulomb history, NOT actual production evidence",
+  "targets": [
+    {
+      "F": 100,
+      "friction": -100,
+      "u": 0,
+      "slip": 0,
+      "work": 0,
+      "mode": "STICK"
+    },
+    {
+      "F": 600,
+      "friction": -300,
+      "u": 0.0014649629583314994,
+      "slip": 0.0014649629583314994,
+      "work": 0.4394888874994498,
+      "mode": "SLIP"
+    },
+    {
+      "F": 400,
+      "friction": -100,
+      "u": 0.0014649629583314994,
+      "slip": 0,
+      "work": 0.4394888874994498,
+      "mode": "STICK"
+    },
+    {
+      "F": -600,
+      "friction": 300,
+      "u": -0.0014649629583314994,
+      "slip": -0.002929925916662999,
+      "work": 1.3184666624983494,
+      "mode": "SLIP"
+    },
+    {
+      "F": -400,
+      "friction": 100,
+      "u": -0.0014649629583314994,
+      "slip": 0,
+      "work": 1.3184666624983494,
+      "mode": "STICK"
+    },
+    {
+      "F": 0,
+      "friction": -300,
+      "u": -0.0014649629583314994,
+      "slip": 0,
+      "work": 1.3184666624983494,
+      "mode": "STICK"
+    }
+  ],
+  "checks": [
+    [
+      "CF1 initial sticking",
+      true
+    ],
+    [
+      "CF2 positive sliding",
+      true
+    ],
+    [
+      "CF3 unloading retains displacement",
+      true
+    ],
+    [
+      "CF4 reversed sliding",
+      true
+    ],
+    [
+      "CF5 residual after unloading",
+      true
+    ],
+    [
+      "GF1 nonnegative dissipation",
+      true
+    ],
+    [
+      "GF2 axial equilibrium",
+      true
+    ]
+  ]
+}

@@ -53,4 +53,21 @@ export const professionalSupportCases=configurations.map(([id,title,spec])=>{
  return {id,title,reference:'Independent cantilever compliance C = L/(EA) nnᵀ + L³/(3EI)(I−nnᵀ); spring compatibility, unilateral gap, Coulomb limit and directional displacement compatibility. Ideal straight beam, no local contact-shell stress.',geometry:{unit:'mm',nodes,segments:[segment]},baseSettings,reactions:[{id:'A',vec:h.anchor},{id:'B',vec:[...h.R,...zero()]}],checks,stateChecks,hand:{spec,...h}};
 });
 export function allSupportChecks(b){return [...b.checks,...b.reactions.flatMap(({id,vec})=>vec.map((v,i)=>chk(id+' reaction '+i,'results.nodeResults.'+id+'.reaction.'+i,v,i<3?'N':'N mm',1e-4)))];}
-export function supportComparison(b,frame){return [...allSupportChecks(b).map(c=>{const actual=c.path.split('.').reduce((v,k)=>v?.[k],frame);return {...c,actual,passed:Number.isFinite(actual)&&Math.abs(actual-c.expected)<=Math.max(c.absTol,Math.abs(c.expected)*c.relTol)};}),...b.stateChecks.map(c=>{const actual=c.path.split('.').reduce((v,k)=>v?.[k],frame);return {...c,actual,passed:c.expected.includes(actual)};})];}
+export function supportComparison(b,frame){
+ const records=frame?.results?.contact?.records??[];
+ const expected=b.hand.contacts;
+ const byId=new Map(records.map(r=>[r.id,r]));
+ const ordered=expected.map(c=>byId.get(c.id));
+ const sourceIdentity=records.length===expected.length&&byId.size===records.length&&ordered.every((r,i)=>r?.nodeId==='B'&&r.id===expected[i].id);
+ const aligned={...frame,results:{...frame.results,contact:{...frame.results?.contact,records:ordered}}};
+ const result= [...allSupportChecks(b).map(c=>{const actual=c.path.split('.').reduce((v,k)=>v?.[k],aligned);return {...c,actual,passed:Number.isFinite(actual)&&Math.abs(actual-c.expected)<=Math.max(c.absTol,Math.abs(c.expected)*c.relTol)};}),...b.stateChecks.map(c=>{const actual=c.path.split('.').reduce((v,k)=>v?.[k],aligned);return {...c,actual,passed:c.expected.includes(actual)};})];
+ if(expected.length)result.push({key:'Contact identity and count',expected:expected.map(c=>c.id),actual:records.map(c=>c.id),passed:sourceIdentity});
+ return result;
+}
+
+// Independent scalar friction history with constant compressive normal load and axial beam compliance.
+// Each target is a full signed axial force, not a proportional reversal of normal load.
+export function frictionHistory(targets,normalForce,mu,compliance){
+ let previous=0,work=0;
+ return targets.map(F=>{const limit=mu*normalForce,trial=previous/compliance-F,friction=Math.max(-limit,Math.min(limit,trial)),u=compliance*(F+friction),slip=u-previous;work+=Math.max(0,-friction*slip);previous=u;return {F,friction,u,slip,work,mode:Math.abs(trial)<=limit?'STICK':'SLIP'};});
+}
