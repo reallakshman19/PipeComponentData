@@ -202,6 +202,11 @@ jobs:
         continue-on-error: true
         timeout-minutes: 10
         run: node tests/eb19-curved-browser.mjs
+      - name: EB20 integrated two-contact pressure thermal actual UI (diagnostic)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 12
+        run: node tests/eb19-curved-browser.mjs --eb20
       - name: EB14 nozzle flexibility and signed equipment loads (diagnostic)
         if: ${{ !cancelled() }}
         continue-on-error: true
@@ -231,6 +236,7 @@ jobs:
             D:/pipe-span-ir/EB17*
             D:/pipe-span-ir/EB18*
             D:/pipe-span-ir/EB19*
+            D:/pipe-span-ir/EB20*
       - name: EB01 actual application reports and professional PDFs
         if: ${{ !cancelled() }}
         continue-on-error: true
