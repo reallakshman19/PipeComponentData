@@ -35,7 +35,7 @@ export function nativeArcDistributed(n,meanChordLoad){
 export function nativeArcRecord(e,localEndForces,achievedLocalStart){
  const n=e.native,R=e.T.slice(0,3).map(row=>row.slice(0,3)),global=v=>mv(transpose(R),v),q=global(mul(e.distributed,e.L/n.path.L)),m={...n.member,arc:{center:n.arc.centerMm,normal:n.arc.normal,sweepRad:n.arc.sweepRad},directionalBending:{...n.member.directionalBending,normal:n.arc.normal},q,thermalStrain:e.strain};
  const path=physicalPath(m,n.start,n.end,1e-8),w=mul([...global(localEndForces.slice(0,3)),...global(localEndForces.slice(3,6))],-1),start={displacement:global(achievedLocalStart.slice(0,3)),rotation:global(achievedLocalStart.slice(3,6))};
- return memberRecord({m,path,a:n.start,q,strain:e.strain,points:[]},w,start,1e-8);
+ return memberRecord({m,path,a:n.start,b:n.end,q,strain:e.strain,points:[]},w,start,1e-8);
 }
 export function nativeArcSections(record,chordLength,options={}){
  const basis=physicalRecoveryBasis(record),peaks=physicalExtrema(record,options),L=record.lengthMm;

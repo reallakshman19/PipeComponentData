@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {expandedPhysicalCases,redundantPhysicalCases,closedLoopPhysicalCases,thermalLoopCases,closedLoopComparison,componentComparison} from '../src/validation/professionalComponentReferences.js';
 import {solveSpatialFrameKernel} from '../src/engine/frame/solveSpatialFrame.js';
+import {recoverPhysicalStation} from '../src/engine/flexibility/recovery.js';
 import {addPointMass} from '../src/engine/frame/modalAnalysis.js';
 test('EB08 expanded physical components and serial physical systems',()=>{
  const results=expandedPhysicalCases.map(b=>{const a=solveSpatialFrameKernel(structuredClone(b.geometry),structuredClone(b.baseSettings)),rows=componentComparison(b,a);return {id:b.id,status:a.status,matched:rows.filter(x=>x.passed).length,total:rows.length,failures:rows.filter(x=>!x.passed).slice(0,12)};});console.log('EB08_PHYSICAL '+JSON.stringify(results));assert.equal(results.length,30);assert.ok(results.every(x=>x.matched===x.total&&['CALCULATED','PARTIAL'].includes(x.status)));
@@ -53,4 +54,11 @@ test('EB10/11 native arc compared with legacy 90/45 chord meshes without changin
  const all=[...closedLoopPhysicalCases,...thermalLoopCases],results=[];
  for(const b of all)for(const [method,angle] of [['native',1],['chord-90',1],['chord-45',2]]){const geometry=structuredClone(b.geometry);for(const s of geometry.segments)s.meta.arcMaxAngleDeg=angle;const start=performance.now(),a=solveSpatialFrameKernel(geometry,{...b.baseSettings,arcFormulation:method==='native'?'native':'chord'}),ms=performance.now()-start,rows=closedLoopComparison(b,a);results.push({id:b.id,method,status:a.status,matched:rows.filter(x=>x.passed).length,total:rows.length,ms,children:Object.keys(a.results.elementResults??{}).length,failures:rows.filter(x=>!x.passed).slice(0,3)});}
  console.log('EB12_ARC_FORMULATIONS '+JSON.stringify(results));assert.ok(results.filter(x=>x.method==='native').every(x=>x.status==='CALCULATED'&&x.matched===x.total));
+});
+
+test('EB12 native circular recovery round-trip, gravity and exact developed-station ownership',()=>{
+ const b=expandedPhysicalCases.find(x=>x.id==='EB08-E01'),geometry=structuredClone(b.geometry),settings={...b.baseSettings,arcFormulation:'native'},a=solveSpatialFrameKernel(geometry,settings),id=geometry.segments[0].id,e=a.results.elementResults[a.results.componentMesh[id].children[0]],record=JSON.parse(JSON.stringify(e.curveRecord)),p=recoverPhysicalStation(record,record.lengthMm),n=a.results.nodeResults.B;
+ assert.ok(record.recovery.a&&record.recovery.b);assert.ok([...p.displacement,...p.rotation].every((v,i)=>Math.abs(v-n.displacement[i])<1e-7));
+ const g=solveSpatialFrameKernel(geometry,{...settings,nodeOverrides:{},accelerationMmS2:[0,0,-9810]}),R=b.hand.R,L=R*Math.PI/2,kg=g.results.totalMassKg,force=-kg*9.81,cog=[2*R/Math.PI,R*(1-2/Math.PI),0],expected=[0,0,-force,-cog[1]*force,cog[0]*force,0],actual=g.results.nodeResults.A.reaction;
+ assert.ok(actual.every((v,i)=>Math.abs(v-expected[i])<Math.max(1e-5,Math.abs(expected[i])*1e-8)));assert.ok(g.results.massProperties.centerMm.every((v,i)=>Math.abs(v-cog[i])<1e-8));assert.ok(Math.abs(record.lengthMm-L)<1e-8);
 });
