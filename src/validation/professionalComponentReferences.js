@@ -130,16 +130,18 @@ function loopArc(R,sign,part,ki,ko,od,wall){
  const theta=u=>(part+u)*Math.PI/2;
  return {L:R*Math.PI/2,at:u=>[R*(1-Math.cos(theta(u))),sign*R*Math.sin(theta(u)),0],axes:u=>basis([Math.sin(theta(u)),sign*Math.cos(theta(u)),0],[0,0,-sign]),props:()=>section(od,wall),ki,ko};
 }
-function closedPhysical(id,R,ki,ko,w){
- const A=[0,0,0],B=[2*R,0,0],nodes=[node('A',A,'ANCHOR'),node('B',B)],segments=[],paths=[],S=[1,1,1,1000,1000,1000];
+function closedPhysical(id,R,ki,ko,w,{epsilon=[0,0],imposed=null,thermal=false}={}){
+ const A=[0,0,0],B=[2*R,0,0],nodes=[node('A',A,'ANCHOR'),node('B',B,imposed?'ANCHOR':'FREE')],segments=[],paths=[],S=[1,1,1,1000,1000,1000];
  for(const i of [0,1]){
   const sign=i?-1:1,J=[R,sign*R,0],j='J'+i,od=i?smallD:D,wall=i?smallT:t,ms=[loopArc(R,sign,0,ki,ko,od,wall),loopArc(R,sign,1,ki,ko,od,wall)];
-  nodes.push(node(j,J));for(const [part,a,b] of [[0,'A',j],[1,j,'B']])segments.push(member('E'+i+'-'+part,a,b,od,wall,'ELBOW',{arc:{centerMm:[R,0,0],normal:[0,0,-sign],sweepRad:Math.PI/2},bendRadiusMm:R,arcMaxAngleDeg:1,bendFactors:{flexibilityInPlane:ki,flexibilityOutOfPlane:ko,sifInPlane:1.5,sifOutOfPlane:1.8,source:'Explicit analytical inputs; loop junction idealized'}}));
-  const C=trans6(S.map((v,k)=>cantileverMotion(ms,six().map((_,j)=>j===k?v:0),B,null,256).map((u,j)=>u*S[j]))),K=trans6(S.map((_,i)=>solve6(C,six().map((_,j)=>i===j?1:0))));paths.push({i,J,j,ms,C,K});
+  nodes.push(node(j,J));for(const [part,a,b] of [[0,'A',j],[1,j,'B']])segments.push(member('E'+i+'-'+part,a,b,od,wall,'ELBOW',{arc:{centerMm:[R,0,0],normal:[0,0,-sign],sweepRad:Math.PI/2},bendRadiusMm:R,arcMaxAngleDeg:1,bendFactors:{flexibilityInPlane:ki,flexibilityOutOfPlane:ko,sifInPlane:1.5,sifOutOfPlane:1.8,source:'Explicit analytical inputs; loop junction idealized'},thermalStrain:epsilon[i]}));
+  const C=trans6(S.map((v,k)=>cantileverMotion(ms,six().map((_,j)=>j===k?v:0),B,null,256).map((u,j)=>u*S[j]))),K=trans6(S.map((_,i)=>solve6(C,six().map((_,j)=>i===j?1:0))));paths.push({i,J,j,ms,C,K,thermal:mul([...B,0,0,0],epsilon[i])});
  }
- const K=paths[0].K.map((row,i)=>row.map((x,j)=>x+paths[1].K[i][j])),uScaled=solve6(K,w.map((v,i)=>v/S[i])),u=uScaled.map((v,i)=>v/S[i]),total=paths.flatMap(p=>p.ms).reduce((s,m)=>s+mass(m),0),r=rootReaction(w,B,A),checks=[...motionChecks('B',u,3e-6,5e-3),...reactionChecks('A',r),...massChecks(total)],splits=[];
- for(const p of paths){const split=mv6(p.K,uScaled).map((v,i)=>v*S[i]),rr=rootReaction(split,B,A),jW=forceAt(split,B,p.J),uj=cantileverMotion([p.ms[0]],[...jW.f,...jW.m],p.J);splits.push({id:'E'+p.i+'-0',split,reaction:rr,compliance:p.C});checks.push(...motionChecks(p.j,uj,3e-6,5e-3),...compChecks('E'+p.i+'-0',p.ms[0]),...compChecks('E'+p.i+'-1',p.ms[1]));}
- return make(id,'Closed unequal-section physical circular ring',{nodes,segments},baseSettings(w),checks,{R,ki,ko,w,u,total,r,splits,basis:'True cycle with shared fixed A and common B, two independent semicircular compliance paths; explicit idealized junctions, no pressure or flow solution'});
+ const K=paths[0].K.map((row,i)=>row.map((x,j)=>x+paths[1].K[i][j])),thermalRhs=paths.reduce((sum,p)=>add(sum,mv6(p.K,p.thermal.map((v,i)=>v*S[i]))),six()),uScaled=imposed?imposed.map((v,i)=>v*S[i]):solve6(K,add(w.map((v,i)=>v/S[i]),thermalRhs)),u=uScaled.map((v,i)=>v/S[i]),total=paths.flatMap(p=>p.ms).reduce((s,m)=>s+mass(m),0),checks=[...motionChecks('B',u,3e-6,5e-3),...massChecks(total)],splits=[];let r=six(),endSum=six();
+ for(const p of paths){const split=mv6(p.K,sub(uScaled,p.thermal.map((v,i)=>v*S[i]))).map((v,i)=>v*S[i]),rr=rootReaction(split,B,A),jW=forceAt(split,B,p.J),uj=add(cantileverMotion([p.ms[0]],[...jW.f,...jW.m],p.J),mul([...p.J,0,0,0],epsilon[p.i]));r=add(r,rr);endSum=add(endSum,split);splits.push({id:'E'+p.i+'-0',split,reaction:rr,compliance:p.C,thermal:p.thermal});checks.push(...motionChecks(p.j,uj,3e-6,5e-3),...compChecks('E'+p.i+'-0',p.ms[0]),...compChecks('E'+p.i+'-1',p.ms[1]));}
+ const endReaction=sub(endSum,w),settings={...baseSettings(w),thermalEnabled:thermal};if(imposed)settings.nodeOverrides.B.movement=loads(imposed);
+ checks.push(...reactionChecks('A',thermal?r:rootReaction(w,B,A)));if(imposed)checks.push(...reactionChecks('B',endReaction));
+ return make(id,thermal?'Closed ring thermal compatibility and imposed movement':'Closed unequal-section physical circular ring',{nodes,segments},settings,checks,{R,ki,ko,w,u,total,r,endReaction,splits,epsilon,imposed,thermal,basis:'True cycle with two semicircular compliance paths, thermal free displacement and prescribed boundary compatibility; no pressure or flow solution'});
 }
 export const closedLoopPhysicalCases=[[225,1.5,2.5],[350,2,3],[500,3,4]].flatMap((p,i)=>mechanicalLoads.map((w,j)=>closedPhysical('EB10-C'+(i+1)+'-L'+(j+1),...p,w)));
 export function closedLoopComparison(b,frame){
@@ -150,3 +152,12 @@ export function closedLoopComparison(b,frame){
  }
  return rows;
 }
+
+const thermalLoopInputs=[
+ {epsilon:[.0008,.0008],thermal:true,w:six()},
+ {epsilon:[.0012,.0004],thermal:true,w:six()},
+ {epsilon:[.0008,.0008],thermal:true,w:six(),imposed:six()},
+ {epsilon:[0,0],thermal:true,w:six(),imposed:[.6,-.3,.2,.0001,-.0002,.0003]},
+ {epsilon:[.0012,.0004],thermal:true,w:[300,-200,-150,20000,-10000,30000],imposed:[.4,.2,-.3,-.0001,.0002,0]}
+];
+export const thermalLoopCases=[[225,1.5,2.5],[350,2,3],[500,3,4]].flatMap((p,i)=>thermalLoopInputs.map((c,j)=>closedPhysical('EB11-T'+(i+1)+'-L'+(j+1),...p,c.w,c)));

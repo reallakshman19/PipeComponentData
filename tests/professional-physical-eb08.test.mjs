@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {expandedPhysicalCases,redundantPhysicalCases,closedLoopPhysicalCases,closedLoopComparison,componentComparison} from '../src/validation/professionalComponentReferences.js';
+import {expandedPhysicalCases,redundantPhysicalCases,closedLoopPhysicalCases,thermalLoopCases,closedLoopComparison,componentComparison} from '../src/validation/professionalComponentReferences.js';
 import {solveSpatialFrameKernel} from '../src/engine/frame/solveSpatialFrame.js';
 import {addPointMass} from '../src/engine/frame/modalAnalysis.js';
 test('EB08 expanded physical components and serial physical systems',()=>{
@@ -30,4 +30,21 @@ test('EB08 five critical and two general falsifiers on achieved physical results
 
 test('EB10 true closed physical cycles with unequal sections and independent load split',()=>{
  const evidence=closedLoopPhysicalCases.map(b=>{const a=solveSpatialFrameKernel(structuredClone(b.geometry),structuredClone(b.baseSettings)),rows=closedLoopComparison(b,a);return {id:b.id,status:a.status,matched:rows.filter(x=>x.passed).length,total:rows.length,failures:rows.filter(x=>!x.passed).slice(0,12)};});console.log('EB10_CLOSED '+JSON.stringify(evidence));assert.equal(evidence.length,15);assert.ok(evidence.every(x=>x.total>0&&x.total===x.matched&&['CALCULATED','PARTIAL'].includes(x.status)));
+});
+
+test('EB11 thermal closed cycles and imposed support movements',()=>{
+ const evidence=thermalLoopCases.map(b=>{const a=solveSpatialFrameKernel(structuredClone(b.geometry),structuredClone(b.baseSettings)),rows=closedLoopComparison(b,a),uniformFree=b.hand.epsilon[0]===b.hand.epsilon[1]&&!b.hand.imposed,expectedLift=uniformFree?'COMPATIBLE_CLOSED_GRAPH_EIGENSTRAIN_LIFT':undefined;return {id:b.id,status:a.status,lift:a.results.thermalRecoveryBasis,expectedLift,matched:rows.filter(x=>x.passed).length,total:rows.length,failures:rows.filter(x=>!x.passed).slice(0,12)};});console.log('EB11_THERMAL '+JSON.stringify(evidence));assert.equal(evidence.length,15);assert.ok(evidence.every(x=>x.total>0&&x.total===x.matched&&x.status==='CALCULATED'&&x.lift===x.expectedLift));
+});
+test('EB10 actual closed cycle detects five critical and two general falsifiers',()=>{
+ const b=closedLoopPhysicalCases.find(x=>x.id==='EB10-C2-L5'),a=solveSpatialFrameKernel(b.geometry,b.baseSettings),rows=closedLoopComparison(b,a);assert.ok(rows.every(x=>x.passed));
+ const check=(key,mutate)=>{const c=structuredClone(a);mutate(c.results);return closedLoopComparison(b,c).find(x=>x.key===key)?.passed===false;};
+ const first=a.results.componentMesh['E0-0'].children[0],checks=[
+ ['CF1 shared node motion',()=>check('B x displacement',r=>r.nodeResults.B.displacement[0]+=.5)],
+ ['CF2 root equilibrium',()=>check('A z reaction',r=>r.nodeResults.A.reaction[2]+=1000)],
+ ['CF3 unequal path split',()=>check('E0-0 root path wrench x',r=>{const e=r.elementResults[first];for(let j=0;j<3;j++)e.localEndForces[j]+=1000*e.localAxes[j][0];})],
+ ['CF4 developed arc length',()=>check('E0-0 developed length',r=>r.componentResults['E0-0'].lengthMm*=.8)],
+ ['CF5 path mass',()=>check('E1-0 mass',r=>r.componentResults['E1-0'].massKg*=1.5)],
+ ['GF1 absent first child',()=>check('E0-0 root path wrench x',r=>delete r.elementResults[first])],
+ ['GF2 missing displacement',()=>check('B y displacement',r=>r.nodeResults.B.displacement[1]=null)]
+ ].map(([id,fn])=>({id,passed:fn()}));console.log('EB10_FALSIFIERS '+JSON.stringify(checks));assert.ok(checks.every(x=>x.passed));
 });

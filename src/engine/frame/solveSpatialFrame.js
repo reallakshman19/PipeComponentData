@@ -174,7 +174,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}, factorSession) {
       freeResidualMax, globalEquilibrium: balance,equilibriumWrench,
       pressureThrusts: achieved.thrustRecords, contact,contactResults:contactProjection.results,contactSpringEnergyNmm:contactProjection.springEnergyNmm,rigidLinkResults:projectRigidLinkResults(solved.rigidResults??{},nodeResults,explicit.links),contactConverged:contact.converged,contactHistory:contact.history??null,caseMechanicalFactor:achieved.mf,caseThermalFactor:achieved.tf,constraintReactions:solved.constraintReactions??{},rigidResults:Object.fromEntries(Object.entries(solved.rigidResults??{}).map(([id,r])=>[id,{...r,mass:rigidMass[id]??null,kinematicOnly:!Object.hasOwn(rigidMass,id)}])),strainEnergyNmm:workDone,
       unappliedNodeLoadTerms:loadTerms.unapplied,
-      freeDof: free.length, totalDof: nd, solverStatistics: solved.statistics, ...(thermalLift?{thermalRecoveryBasis:'COMPATIBLE_FOREST_EIGENSTRAIN_LIFT'}:{}),
+      freeDof: free.length, totalDof: nd, solverStatistics: solved.statistics, ...(thermalLift?{thermalRecoveryBasis:thermalLift.basis}:{}),
       ...(profile?{executionProfile:{assemblyMs:profile.assemblyMs,linearMs:profile.linearMs,recoveryMs:performance.now()-profile.start-profile.assemblyMs-profile.linearMs,...factorSession?.memberReuse.statistics()}}:{}),
     },
   };

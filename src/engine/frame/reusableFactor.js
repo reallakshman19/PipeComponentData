@@ -1,4 +1,5 @@
 import {degreeQueue} from './degreeQueue.js';
+import {refineFactoredSolution} from './linearRefinement.js';
 import { sparseMatrix,addSparse } from './sparseLdl.js';
 // Factorization is independent of RHS and prescribed displacement values.
 function sparseFactor(K,free,spring,tol){
@@ -66,7 +67,8 @@ export function createReusableFrameSolver(K,{sparse=false,pivotTolerance=1e-13,c
       return f/factor.scale[k];
     });
     const x=factor.solve(b);free.forEach((d,i)=>u[d]=x[i]/factor.scale[i]);
-    return {u,statistics:{...factor.statistics,...metrics}};
+    const refined=refineFactoredSolution({K,rhs,spring,free,u,factor,sparse});
+    return {u:refined.u,statistics:{...factor.statistics,...metrics,linearRefinement:refined.refinement}};
   }
   return {solve,metrics};
 }
