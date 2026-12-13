@@ -19,19 +19,20 @@ export function branchCases(){
  }));
 }
 export function checkBranchPath(c,actual){
- let states=[{plastic:[0,0],work:0}],matched=0,total=0,trace=[];
+ let states=[{plastic:[0,0],work:0,path:[]}],matched=0,trace=[];
+ const total=c.history.length*38;
  for(const [i,h] of c.history.entries()){
-  const branches=states.flatMap(p=>enumerateStage(c.system,c.mu,h,p.plastic,p.work,i,d.kt));
+  const branches=states.flatMap(p=>enumerateStage(c.system,c.mu,h,p.plastic,p.work,i,d.kt).map(e=>({e,path:[...p.path,e]})));
   const step=actual?.results?.steps?.[i];
   // Each candidate is compared on all 38 quantities. The denominator counts
   // the achieved step once, not the number of alternative candidate branches.
-  const alternatives=branches.map(e=>({e,rows:integratedComparisons({results:{steps:[step]}},[e])}));
+  const alternatives=branches.map(({e,path})=>({e,path,rows:integratedComparisons({results:{steps:[step]}},[e])}));
   const valid=alternatives.filter(x=>x.rows.every(r=>r.passed));
   const best=alternatives.reduce((b,x)=>!b||x.rows.filter(r=>r.passed).length>b.rows.filter(r=>r.passed).length?x:b,null);
-  const count=best?.rows.length??38;total+=count;matched+=best?.rows.filter(r=>r.passed).length??0;
-  trace.push({step:'STEP'+(i+1),status:step?.status??'NOT_REACHED',admissible:branches.map(e=>({mode:e.mode,N:e.normal,f:e.friction,work:e.work})),matchedBranches:valid.length,firstMismatch:best?.rows.find(r=>!r.passed),actual:step?.transitions?.map(t=>({node:t.nodeId,mode:t.to,N:t.normalReactionN,f:t.frictionGlobalN,plastic:t.plasticReferenceMm})),work:step?.totalDissipationNmm});
+  matched+=best?.rows.filter(r=>r.passed).length??0;
+  trace.push({step:'STEP'+(i+1),status:step?.status??'NOT_REACHED',admissible:branches.map(({e})=>({mode:e.mode,N:e.normal,f:e.friction,work:e.work})),matchedBranches:valid.length,firstMismatch:best?.rows.find(r=>!r.passed),actual:step?.transitions?.map(t=>({node:t.nodeId,mode:t.to,N:t.normalReactionN,f:t.frictionGlobalN,plastic:t.plasticReferenceMm})),work:step?.totalDissipationNmm});
   if(!valid.length)return {matched,total,trace,complete:false};
-  states=valid.map(x=>x.e);
+  states=valid.map(x=>({...x.e,path:x.path}));
  }
- return {matched,total,trace,complete:true};
+ return {matched,total,trace,complete:true,matchedPaths:states.map(s=>s.path)};
 }

@@ -207,6 +207,11 @@ jobs:
         continue-on-error: true
         timeout-minutes: 12
         run: node tests/eb19-curved-browser.mjs --eb20
+      - name: EB20 set-valued branch-path actual UI (diagnostic)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 25
+        run: node tests/eb19-curved-browser.mjs --eb20-branch
       - name: EB14 nozzle flexibility and signed equipment loads (diagnostic)
         if: ${{ !cancelled() }}
         continue-on-error: true
