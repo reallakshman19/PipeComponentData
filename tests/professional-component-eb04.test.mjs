@@ -1,0 +1,5 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {professionalComponentCases,componentComparison,section} from '../src/validation/professionalComponentReferences.js';
+import {solveSpatialFrameKernel} from '../src/engine/frame/solveSpatialFrame.js';
+test('EB04 nine physical configurations against independent virtual work, equilibrium and mass references',()=>{const evidence=[];for(const b of professionalComponentCases){try{const frame=solveSpatialFrameKernel(structuredClone(b.geometry),structuredClone(b.baseSettings)),rows=componentComparison(b,frame);evidence.push({id:b.id,status:frame.status,matched:rows.filter(r=>r.passed).length,total:rows.length,failures:rows.filter(r=>!r.passed),warnings:frame.warnings});}catch(e){evidence.push({id:b.id,status:'ERROR',error:e.message});}}console.log('EB04_KERNEL '+JSON.stringify(evidence));assert.ok(evidence.every(x=>['CALCULATED','PARTIAL'].includes(x.status)&&x.matched===x.total),'retain actual discrepancies and distinguish partial status');});
