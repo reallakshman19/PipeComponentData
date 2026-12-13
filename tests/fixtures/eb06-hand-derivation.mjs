@@ -23,16 +23,16 @@ export function modalHandSections(b,evidence){
  const input=table(['Input','Hand basis'],[['OD / wall',p.D+' / '+p.t+' mm'],['E / density',p.E+' MPa / '+p.rho+' kg/m³'],['Mesh',b.n+' equal elements'],['Length per element',n(p.L/b.n)+' mm'],['Fluid / insulation / gravity','Zero'],['Tip mass / rotary inertia',p.tipKg+' kg / zero']]);
  return [
  ['01. Engineering model',sketch+input,['geometry']],
- ['02. Coordinates and dimensions',eq('xᵢ = iL/n; yᵢ = zᵢ = 0, i = 0…'+b.n)+input,['route']],
+ ['02. Coordinates and dimensions',eq('xᵢ = iL/n; yᵢ = zᵢ = 0, i = 0…'+b.n)+input,['route','tip-input']],
  ['03. Material input',eq('E = '+p.E+' MPa; ν = 0.3; G = E/[2(1+ν)] = '+n(p.E/2.6)+' MPa')+input,['material']],
  ['04. Boundary conditions',eq('N0: uₓ=uᵧ=u_z=θₓ=θᵧ=θ_z=0')+eq('Free tip: all six DOFs free; mₜ = '+p.tipKg+' kg; rotary inertia = 0'),['support']],
  ['05. Solver input and scope',bc,['modal-settings']],
  ['06. Annular section derivation',section,['calc-section']],
- ['07. Mass derivation',mass,['calc-physical-mass']],
+ ['07. Mass derivation',mass,['calc-physical-mass',...(p.tipKg>0?['tip-mass']:[])]],
  ['08. Boundary determinant and roots',determinant,['calc-modal-basis']],
  ['09. Element stiffness and mass derivation',fe,['calc-modal-eigen']],
  ['10. Assembly and achieved eigenproblem',assembly,['calc-modal-eigen']],
- ['11. Frequency substitution and comparison',frequencies,['frequencies']],
+ ['11. Frequency substitution and comparison',frequencies,['calc-modal-eigen',...evidence.rows.flatMap(x=>(x.modeIds??[]).map(id=>'frequency-row-'+id))]],
  ['12. Mode shape formulation and correlation',shape,['frame-modal-shape']],
  ...evidence.rows.flatMap(x=>(x.modeIds??[]).map(id=>['13. Analytical vs actual modal geometry — family '+x.family,shape+analyticalShape(h.roots[x.family-1],x.family)+'<p class="small">Independent normalized scalar shape; actual plot may have arbitrary sign and transverse orientation. Browser checks actual plotted endpoints separately.</p>',['mode-'+id]]))
  ];
