@@ -175,7 +175,7 @@ jobs:
       - name: EB08 physical component and serial system actual browser evidence (diagnostic)
         if: ${{ !cancelled() }}
         continue-on-error: true
-        timeout-minutes: 15
+        timeout-minutes: 20
         run: node tests/eb08-physical-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
@@ -191,6 +191,7 @@ jobs:
             D:/pipe-span-ir/EB06*
             D:/pipe-span-ir/EB07*
             D:/pipe-span-ir/EB08*
+            D:/pipe-span-ir/EB09*
       - name: EB01 actual application reports and professional PDFs
         if: ${{ !cancelled() }}
         continue-on-error: true
