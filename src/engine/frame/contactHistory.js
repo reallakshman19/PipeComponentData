@@ -1,3 +1,4 @@
+import {nextFrictionReference,frictionIncrementWork} from './finiteFriction.js';
 import {solveSpatialFrameKernel} from './solveSpatialFrame.js';
 import {settingsFor} from './loadCases.js';
 import {resolveContactSpecs} from './contactSpecs.js';
@@ -17,7 +18,7 @@ export function solveContactHistoryKernel({geometry,baseSettings={},steps=[]}={}
     if(!n||!n.every(finite)||specById.has(id))throw Error('Invalid contact identity or direction '+id);
     specById.set(id,{...c,id,n});
     if(old&&(old.nodeId!==c.nodeId||Math.abs(dot(old.normal,n)-1)>1e-9))throw Error('Contact identity/normal changed across history: '+id);
-    return {...c,id,referenceDisplacementMm:old?.displacement??c.referenceDisplacementMm??[0,0,0]};
+    return {...c,id,referenceDisplacementMm:old?.reference??old?.displacement??c.referenceDisplacementMm??[0,0,0]};
    });
    const frame=solveSpatialFrameKernel(geometry,{...settings,contacts:mapped,incrementalContact:true,modalAnalysis:false});
    const result=frame.results,converged=result.contact.converged&&frame.status!=='UNDEFINED',next=new Map(),transitions=[];
@@ -25,11 +26,11 @@ export function solveContactHistoryKernel({geometry,baseSettings={},steps=[]}={}
    for(const c of result.contact.records){
     const spec=specById.get(c.id),old=state.get(c.id),u=result.nodeResults[c.nodeId].displacement.slice(0,3),ref=mapped.find(x=>x.id===c.id).referenceDisplacementMm;
     const du=sub(u,ref),friction=c.frictionGlobalN??[0,0,0];
-    const dissipation=c.mode==='SLIP'?Math.max(0,-dot(friction,du)):0;
+    const dissipation=c.tangentialStiffnessNPerMm!=null?frictionIncrementWork(c):c.mode==='SLIP'?Math.max(0,-dot(friction,du)):0;
     incrementDissipation+=dissipation;
     if(old?.mode==='OPEN'&&c.active)warnings.push(step.id+'/'+c.id+': recontact within increment; slip onset approximated at previous displacement.');
-    transitions.push({id:c.id,nodeId:c.nodeId,from:old?.mode??'INITIAL',to:c.mode,normalReactionN:c.normalReactionN,frictionGlobalN:friction,displacementMm:u,incrementalDissipationNmm:dissipation});
-    next.set(c.id,{nodeId:c.nodeId,normal:spec.n,mode:c.mode,displacement:u});
+    transitions.push({id:c.id,nodeId:c.nodeId,from:old?.mode??'INITIAL',to:c.mode,normalReactionN:c.normalReactionN,frictionGlobalN:friction,displacementMm:u,incrementalDissipationNmm:dissipation,tangentialStiffnessNPerMm:c.tangentialStiffnessNPerMm??null,plasticReferenceMm:c.plasticReferenceMm??null,tangentialElasticDisplacementMm:c.tangentialElasticDisplacementMm??null,tangentialSpringEnergyNmm:c.tangentialSpringEnergyNmm??0});
+    next.set(c.id,{nodeId:c.nodeId,normal:spec.n,mode:c.mode,displacement:u,reference:nextFrictionReference(c,u)});
    }
    if(converged){state=next;totalDissipationNmm+=incrementDissipation;previous=step.id;}
    else warnings.push(step.id+': nonconverged contact state not used as history reference; subsequent increments not advanced.');

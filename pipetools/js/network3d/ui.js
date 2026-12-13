@@ -158,10 +158,10 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   const rackOwner=editingOwner?state.sectionDesigner.lines.find(l=>l.id===n3.rackPhysicalOwner)?.physicalRoute:null;
   const appCheck=classifyGeometryApplicability(geom);
   const run=runNetworkStatic(state,prepared,actions.rerender),res=run.result;
-  const frames=staticFrameMap(solverId,res,staticCaseId),caseIds=Object.keys(frames),selectedCase=caseIds.includes(n3.displayCaseId)?n3.displayCaseId:caseIds.includes(resolved.sourceCaseId)?resolved.sourceCaseId:caseIds[0];
-  const displayRes=solverId==='piping-load-cases'?frames[selectedCase]:solverId==='contact-history'?[...(res?.results?.steps??[])].reverse().find(s=>s.frame)?.frame:res;
+  const frames=staticFrameMap(solverId,res,staticCaseId),caseIds=Object.keys(frames),selectedCase=caseIds.includes(n3.displayCaseId)?n3.displayCaseId:caseIds.includes(resolved.sourceCaseId)?resolved.sourceCaseId:(solverId==='contact-history'?caseIds.at(-1):caseIds[0]);
+  const displayRes=['piping-load-cases','contact-history'].includes(solverId)?frames[selectedCase]:res;
 
-  const engineering=engineeringOutput(geom,frames,settings.nozzleDefinitions??[],solverId==='piping-load-cases'?res:null,{settings});
+  const engineering=engineeringOutput(geom,frames,settings.nozzleDefinitions??[],solverId==='piping-load-cases'?res:null,{settings,...(solverId==='contact-history'?{caseSettings:Object.fromEntries((payload.steps??[]).filter(s=>!Object.hasOwn(s,'unresolvedCaseId')).map(s=>[s.id,settingsFor(payload.baseSettings,s)]))}:{})});
   const rackPanel=rackNetworkPanel(state,actions,linked);
   const customEditor = n3.sourceMode === 'customJson'
     ? `<section class="bundle-card"><h4>Canonical / AdapterGraph JSON Input</h4><label>Connection tolerance (mm; blank inherits source, otherwise exact coincidence)<input id="n3d-connect-tolerance" type="number" min="0" step="any" value="${esc(n3.connectionToleranceMm??'')}"></label><textarea id="n3d-json" style="width:100%;height:110px;font-family:monospace;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px">${esc(n3.customJson || JSON.stringify(SAMPLE_ORTHO_3D, null, 2))}</textarea></section>`

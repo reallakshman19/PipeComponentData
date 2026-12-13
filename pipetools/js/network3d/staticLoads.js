@@ -6,6 +6,7 @@ const opts=(rows,v)=>rows.map(x=>`<option value="${esc(x)}" ${x===v?'selected':'
 const inp=(key,v)=>`<input type="number" step="any" data-static-field="${key}" value="${esc(v)}">`;
 export function staticFrameMap(solverId,res,caseId='BASE'){
  if(['piping-load-cases','physical-flexibility-cases'].includes(solverId))return Object.fromEntries(Object.entries(res?.results?.cases??{}).filter(([,c])=>c.frame).map(([id,c])=>[id,c.frame]));
+ if(solverId==='contact-history')return Object.fromEntries((res?.results?.steps??[]).filter(s=>s.frame?.results?.nodeResults).map(s=>[s.id,s.frame]));
  return ['spatial-frame-3d','modal-frame-3d','response-spectrum-3d'].includes(solverId)&&res?.results?.nodeResults?{[caseId]:res}:{};
 }
 export function renderStaticLoads(n3,geometry,frames){
