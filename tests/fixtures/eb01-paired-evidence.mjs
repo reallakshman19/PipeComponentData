@@ -38,6 +38,7 @@ export async function capturePairedEvidence(page,b,dir){
  try{
   const cases=page.locator('[data-n3-section="cases"]');await open(cases);
   await capture('input','captured-case-basis',cases.locator('[data-n3-captured-case-basis]'),{caseId:'BENCH'});
+  if(/^SB-1[2-6]/.test(b.id))await capture('input','declared-supports',cases.locator('[data-n3-declared-supports]'),{caseId:'BENCH'});
  }catch(e){note('input','captured-case-basis',e);}
  try{
   const bc=page.locator('[data-n3-section="boundaries"]');await open(bc);
@@ -50,7 +51,7 @@ export async function capturePairedEvidence(page,b,dir){
  }catch(e){note('input','boundaries',e);}
  try{
   await open(panel);
-  for(const [stage,key] of [['calculation','calc-section'],['calculation','calc-actions'],['calculation','calc-equilibrium'],['calculation','calc-energy'],...(b.id==='SB-06'?[['calculation','calc-nodal-mass']]:[]),...(/^SB-(07[AB]|08|09|10|11)$/.test(b.id)?[['calculation','calc-thermal']]:[]),['result','frame-reactions'],['result','frame-motion'],['result','frame-stress']]){
+  for(const [stage,key] of [['calculation','calc-section'],['calculation','calc-actions'],['calculation','calc-equilibrium'],['calculation','calc-energy'],...(b.id==='SB-06'?[['calculation','calc-nodal-mass']]:[]),...(/^SB-(07[AB]|08|09|10|11)$/.test(b.id)?[['calculation','calc-thermal']]:[]),...(b.baseSettings.contacts?.length?[['calculation','calc-contact']]:[]),['result','frame-reactions'],['result','frame-motion'],['result','frame-stress']]){
    try{await panel.locator('[data-record-table]').selectOption(key);await panel.locator('[data-record-case]').selectOption('BENCH');await capture(stage,key,panel.locator('[data-record-rows]'),{caseId:'BENCH',table:key});}catch(e){note(stage,key,e);}
   }
  }catch(e){note('calculation','engineering-record',e);}
@@ -59,7 +60,7 @@ export async function capturePairedEvidence(page,b,dir){
   await stations.locator('[data-station-case]').selectOption('BENCH');
   await stations.locator('[data-station-resolution]').selectOption('16');
   const members=await stations.locator('[data-station-member] option').evaluateAll(a=>a.map(x=>x.value));
-  const quantities=(b.id==='SB-01'||/^SB-(07[AB]|08|09|10|11)$/.test(b.id))?['axialN','torsionNmm','shearYN','shearZN','bendingYNmm','bendingZNmm']:['shearZN','bendingYNmm'];
+  const quantities=(b.id==='SB-01'||/^SB-1[2-6]/.test(b.id)||/^SB-(07[AB]|08|09|10|11)$/.test(b.id))?['axialN','torsionNmm','shearYN','shearZN','bendingYNmm','bendingZNmm']:['shearZN','bendingYNmm'];
   for(const member of members){await stations.locator('[data-station-member]').selectOption(member);
    for(const quantity of quantities){await stations.locator('[data-station-quantity]').selectOption(quantity);
     const figure=stations.locator('[data-station-chart] figure');
