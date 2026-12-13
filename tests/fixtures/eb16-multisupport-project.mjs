@@ -1,15 +1,17 @@
 import {professionalSupportCases} from '../../src/validation/professionalSupportReferences.js';
 import {dimensions,scenarios,multisupportReference} from './eb16-multisupport-reference.mjs';
 export function multisupportCases(){
- return scenarios.flatMap(s=>[.3,0].map(mu=>{
+ const cases=scenarios.flatMap(s=>[.3,0].map(mu=>({s,mu,kt:dimensions.kt})));const base=scenarios[0];cases.push({s:{id:'REVERSED',loads:base.loads.map(([a,b,c,d])=>[-a,-b,c,d])},mu:.3,kt:dimensions.kt},{s:{...base,id:'SOFT-TANGENT'},mu:.3,kt:50000},{s:{...base,id:'REORDER'},mu:.3,kt:dimensions.kt,reorder:true});
+ return cases.map(({s,mu,kt,reorder})=>{
   const b=structuredClone(professionalSupportCases.find(x=>x.id==='SB-15B')),id='EB16-'+s.id+(mu?'‑FRICTION':'‑FRICTIONLESS');
   b.id=id.replaceAll('‑','-');b.geometry.nodes.push({...b.geometry.nodes[1],id:'C',x:2*dimensions.L});
   b.geometry.segments.push({...structuredClone(b.geometry.segments[0]),id:'Q',startNodeId:'B',endNodeId:'C'});
-  b.baseSettings.contacts=['B','C'].map(nodeId=>({...b.baseSettings.contacts[0],id:'REST-'+nodeId,nodeId,frictionCoefficient:mu,tangentialStiffnessNPerMm:dimensions.kt}));
+  b.baseSettings.contacts=['B','C'].map(nodeId=>({...b.baseSettings.contacts[0],id:'REST-'+nodeId,nodeId,frictionCoefficient:mu,tangentialStiffnessNPerMm:kt}));
   b.caseDefinitions=s.loads.map(([x1,x2,n1,n2],i)=>({id:'LOAD'+(i+1),category:'OPERATING',settingsBasis:'RESOLVED',settings:{...structuredClone(b.baseSettings),nodeOverrides:{B:{loads:{x:x1,y:0,z:-n1}},C:{loads:{x:x2,y:0,z:-n2}}}}}));
   b.steps=b.caseDefinitions.map((c,i)=>({...c,id:'STEP'+(i+1)}));
-  return {b,mu,scenario:s,expected:multisupportReference({...dimensions,mu,loads:s.loads})};
- }));
+  if(reorder){b.geometry.nodes.reverse();b.geometry.segments.reverse();}
+  return {b,mu,scenario:s,expected:multisupportReference({...dimensions,kt,mu,loads:s.loads})};
+ });
 }
 export function exportComparisons(data,expected){
  const rows=[],add=(key,expected,actual,tol)=>rows.push({key,expected,actual,passed:typeof expected==='string'?actual===expected:Number.isFinite(actual)&&Math.abs(actual-expected)<=tol});
