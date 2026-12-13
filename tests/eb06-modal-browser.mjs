@@ -15,7 +15,7 @@ try{
  for(const b of modalCases){
   const captures=[],evidence={id:b.id,sha:process.env.GITHUB_SHA??'local',captures,rows:[]};
   const open=async p=>{await p.waitFor({state:'visible',timeout:12000});if(!await p.evaluate(n=>n.open))await p.locator(':scope > summary').click();};
-  const cap=async(key,loc)=>{try{const file=b.id+'-'+key+'.png';await loc.scrollIntoViewIfNeeded({timeout:12000});await loc.evaluate(async el=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});await loc.screenshot({path:path.join(dir,file),timeout:12000});captures.push({key,file});}catch(e){captures.push({key,reason:e.message});}};
+  const cap=async(key,loc)=>{let last;for(let attempt=0;attempt<3;attempt++){try{await loc.waitFor({state:'visible',timeout:15000});await loc.scrollIntoViewIfNeeded({timeout:15000});await loc.evaluate(async el=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});const file=b.id+'-'+key+'.png';await loc.screenshot({path:path.join(dir,file),timeout:15000});captures.push({key,file});return;}catch(e){last=e;if(!/not attached|detached|stable|Timeout/i.test(e.message))break;}}captures.push({key,reason:last?.message??'Capture unavailable'});};
   try{
    const {componentRows,modalAnalysis,...settings}=b.settings;
    const project={schema:'pipe-component-data.engineering-project',version:1,id:'IR-'+b.id,name:'Independent '+b.id,revision:0,geometry:b.geometry,source:{contract:'candidate-network/v1',workspace:'IR_BENCHMARK'},settings:{candidateNetwork:{solverId:'modal-frame-3d',executionMode:'worker',frameSettings:settings,projectCatalogRows:componentRows,modalCount:12,modalAlgorithm:'sparse',modalIterations:250,modalMaxDof:180}},edits:{},stressDraft:{}};
@@ -28,7 +28,7 @@ try{
    evidence.rows=modalPairs(b,actual.result);evidence.status=actual.result.results.modal.status;
    await cap('geometry',page.locator('#n3d-svg'));
    const route=page.locator('[data-n3-section="route-editor"]');await open(route);await cap('route',route);const tip=route.locator('[data-route-node="N'+b.n+'"]');assert.equal(await tip.locator('[data-route-node-field="massKg"]').inputValue(),String(b.input.tipKg));await cap('tip-input',tip);
-   const comp=page.locator('[data-n3-section="components"]');await open(comp);await comp.locator('[data-n3-setting="selectedComponentId"]').selectOption('P0');await open(comp);await cap('material',comp.locator('[data-n3-declared-member]'));
+   const comp=page.locator('[data-n3-section="components"]');await open(comp);const sel=comp.locator('[data-n3-setting="selectedComponentId"]');if(await sel.inputValue()!=='P0')await sel.selectOption('P0');await open(comp);await comp.locator('[data-n3-declared-member] h4').filter({hasText:'Declared member inputs — P0'}).waitFor({state:'visible'});await cap('material',comp.locator('[data-n3-declared-member]'));
    const boundary=page.locator('[data-n3-section="boundaries"]');await open(boundary);await boundary.locator('[data-n3-boundary-node]').selectOption('N0');await open(boundary);await cap('support',boundary.locator('table').first());
    const adv=page.locator('[data-n3-section="advanced"]');await open(adv);await cap('modal-settings',adv);
    await open(panel);

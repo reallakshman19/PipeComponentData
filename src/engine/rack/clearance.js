@@ -25,6 +25,9 @@ export function displacedMemberPoint(a,b,ua,ub,t,member){
  if(member?.EI>0&&Array.isArray(member.distributedLoad)&&!member.section?.taper&&!member.distributedVariation?.some(v=>v.some(x=>x!==0))){
   const R=member.localAxes??axesTransform3d(d).R,q=mv(transpose(R),[0,member.distributedLoad[1]/(member.EIz??member.EI),member.distributedLoad[2]/(member.EIy??member.EI)]);
   du=add(du,mul(q,L**4*t*t*(1-t)**2/24));
+  // Constant axial body load adds the exact zero-end particular solution.
+  const EA=member.E_MPa*member.areaMm2;
+  if(Number.isFinite(EA)&&EA>0)du=add(du,mul(e,member.distributedLoad[0]*L*L*t*(1-t)/(2*EA)));
  }
  return add(add(pa,mul(d,t)),du);
 }
