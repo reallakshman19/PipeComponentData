@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {expandedPhysicalCases} from '../src/validation/professionalComponentReferences.js';
+import {expandedPhysicalCases,pressureLoopCases,pressureLoopComparison} from '../src/validation/professionalComponentReferences.js';
 import {solveSpatialFrameKernel} from '../src/engine/frame/solveSpatialFrame.js';
 import {solvePipingLoadCasesKernel} from '../src/engine/frame/loadCases.js';
+import {solveFlexibilityCases} from '../src/engine/flexibility/canonicalProject.js';
 const keys=['x','y','z','rx','ry','rz'],load=v=>Object.fromEntries(keys.map((k,i)=>[k,v[i]])),zero=()=>keys.map(()=>0),edition='ASME B31.3-2022',M=240000,P=2;
 const model=()=>{const b=structuredClone(expandedPhysicalCases.find(x=>x.id==='EB08-E01')),s=b.geometry.segments[0];s.meta.codeProperties={edition,material:s.material,factorSource:'Explicit analytical benchmark indices, not code table',allowableSource:'Explicit analytical benchmark allowable, not code table',internalAllowanceMm:0,externalAllowanceMm:0,referenceModulusMPa:s.meta.modulusMPa,sustainedAxial:1.2,sustainedInPlane:1.5,sustainedOutOfPlane:1.8,sustainedTorsion:1.1,rangeAxial:1.2,rangeInPlane:1.5,rangeOutOfPlane:1.8,rangeTorsion:1.1,sustainedAllowableMPa:150,rangeAllowableMPa:200};return b;};
 function setup(b,extra={}){return {...b.baseSettings,arcFormulation:'native',codeEdition:edition,pressureMPa:0,nodeOverrides:{B:{loads:load(zero())}},...extra};}
@@ -17,3 +18,18 @@ test('EB13 CF4 open-end pressure contracts by Poisson strain without invented ax
 test('EB13 CF5 opposite signed moment range, not scalar subtraction or false displacement qualification',()=>{const b=model(),s=sections(b),r=solvePipingLoadCasesKernel({geometry:b.geometry,baseSettings:setup(b),cases:[{id:'C',category:'OPERATING',settings:{nodeOverrides:{B:{loads:load([0,0,0,0,0,-M])}}}},{id:'H',category:'OPERATING',settings:{nodeOverrides:{B:{loads:load([0,0,0,0,0,M])}}}}],ranges:[{id:'R',from:'C',to:'H',allowableMPa:200,displacementOnly:false}]});const e=child(r.results.cases.H.frame),v=r.results.ranges.R.members[e.id].codeStress;near(v.stressMPa,2*1.5*M/s.Z);assert.equal(v.ratio,null);assert.equal(v.status,'PARTIAL');});
 test('EB13 GF1 per-source pressure override survives native child ownership',()=>{const b=model(),s=sections(b),p=frame(b,{pressureMPa:undefined,pressureOverrides:{E:{internalMPa:P,externalMPa:0,axialBasis:'CLOSED_END_EXTENSION'}}}),e=child(p);assert.ok(e.curveRecord);near(e.pressure.internalMPa,P);near(e.pressureStrain,(1-2*s.nu)*P*s.d**2/(s.D**2-s.d**2)/s.E,1e-12);});
 test('EB13 GF2 missing explicit allowable retains actual indexed value without utilization',()=>{const b=model(),s=sections(b);delete b.geometry.segments[0].meta.codeProperties.allowableSource;const r=solvePipingLoadCasesKernel({geometry:b.geometry,baseSettings:setup(b,{nodeOverrides:{B:{loads:load([0,0,0,0,0,M])}}}),cases:[{id:'SUS',category:'SUSTAINED'}]}),c=r.results.cases.SUS,e=child(c.frame),v=c.members[e.id].codeStress;assert.ok(e.curveRecord);near(v.stressMPa,1.5*M/s.Z);assert.equal(v.ratio,null);assert.equal(v.status,'PARTIAL');});
+
+test('EB13 six signed pressure/moment states through both existing production methods',()=>{
+ const b=model(),s=sections(b),states=[0,2,4].flatMap(P=>[-M,M].map(moment=>({P,moment,id:'P'+P+(moment<0?'N':'P')}))),definitions=states.map(({P,moment,id})=>({id,category:'SUSTAINED',settings:{pressure:{internalMPa:P,externalMPa:0,axialBasis:'CLOSED_END_EXTENSION'},pressureMPa:P,nodeOverrides:{B:{loads:load([0,0,0,0,0,moment])}}}})),evidence=[];
+ for(const [method,solve] of [['native-frame',solvePipingLoadCasesKernel],['physical-force',solveFlexibilityCases]]){
+  const result=solve({geometry:b.geometry,baseSettings:setup(b),cases:definitions});
+  for(const {P,moment,id} of states){const c=result.results.cases[id],f=c.frame,member=method==='native-frame'?child(f):f.results.memberResults.E,v=c.members[member.id??'E']?.codeStress??c.members.E?.codeStress,A=P*s.d**2/(s.D**2-s.d**2),eps=(1-2*s.nu)*A/s.E,B=P*s.d**2*s.D**2/(4*(s.D**2-s.d**2)),ref=b.hand.u.map((u,i)=>u*moment/b.hand.w[5]+(i<2?eps*s.R:0)),reaction=[0,0,0,0,0,-moment],peak=Math.max(...[s.d/2,s.D/2].flatMap(radius=>[-1,1].map(sign=>{const h=A+B/radius**2,r=A-B/radius**2,z=A+sign*Math.abs(moment)/s.Z*radius/(s.D/2);return Math.sqrt(((z-h)**2+(h-r)**2+(r-z)**2)/2);}))),actualVM=method==='native-frame'?member.pressureCombinedPeak?.result?.governing?.vonMisesMPa:member.extrema?.quantities?.pressureCombinedVMMPa?.max?.value;
+   const checks=[...ref.map((v,i)=>[f.results.nodeResults.B.displacement[i],v]),...reaction.map((v,i)=>[f.results.nodeResults.A.reaction[i],v]),[v?.stressMPa,1.2*A+1.5*Math.abs(moment)/s.Z],[actualVM,peak]];
+   const rows=checks.map(([actual,expected])=>({actual,expected,passed:Number.isFinite(actual)&&Math.abs(actual-expected)<=Math.max(1e-6,1e-7*Math.abs(expected))}));evidence.push({method,id,status:f.status,total:rows.length,matched:rows.filter(x=>x.passed).length,failures:rows.filter(x=>!x.passed)});
+  }
+ }
+ console.log('EB13_METHOD_PARITY '+JSON.stringify(evidence));assert.ok(evidence.length===12&&evidence.every(x=>x.matched===x.total));
+});
+test('EB13 fifteen pressure restraint and movement cycles with independent physical section stress',()=>{
+ const rows=pressureLoopCases.map(b=>{const a=solveSpatialFrameKernel(structuredClone(b.geometry),structuredClone(b.baseSettings)),checks=pressureLoopComparison(b,a);return {id:b.id,status:a.status,matched:checks.filter(x=>x.passed).length,total:checks.length,failures:checks.filter(x=>!x.passed).slice(0,12)};});console.log('EB13_PRESSURE_LOOPS '+JSON.stringify(rows));assert.equal(rows.length,15);assert.ok(rows.every(x=>x.status==='CALCULATED'&&x.matched===x.total));
+});

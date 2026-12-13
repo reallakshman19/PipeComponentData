@@ -282,3 +282,12 @@ html[data-theme=dark] .span-status.span-attention strong,html[data-theme=dark] .
 
 /* Station output may shrink to the available width; keep its full content scrollable. */
 .span-workstation .span-drawing-tools #span-inspect-result{flex:1 1 160px;min-width:80px;max-width:280px}
+
+/* Retain one row when the actual canvas is wide enough; otherwise keep every
+   governing cell readable without hiding it in a horizontal scroller. */
+.span-governing-panel{container-type:inline-size;flex-wrap:wrap;overflow-x:visible;box-sizing:border-box;max-width:100%;}
+.span-governing-grid{flex:1 1 0;min-width:0;grid-template-columns:repeat(6,minmax(0,1fr));}
+.span-governing-cell{white-space:normal;overflow-wrap:anywhere;}
+.span-governing-cell>strong,.span-governing-cell>small{white-space:normal;overflow-wrap:anywhere;min-width:0;}
+@container (max-width:850px){.span-governing-grid{flex-basis:100%;grid-template-columns:repeat(3,minmax(0,1fr));}.span-governing-cell{display:flex;align-items:flex-start;}.span-governing-head{white-space:normal;}}
+@container (max-width:360px){.span-governing-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}

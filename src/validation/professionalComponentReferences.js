@@ -161,3 +161,42 @@ const thermalLoopInputs=[
  {epsilon:[.0012,.0004],thermal:true,w:[300,-200,-150,20000,-10000,30000],imposed:[.4,.2,-.3,-.0001,.0002,0]}
 ];
 export const thermalLoopCases=[[225,1.5,2.5],[350,2,3],[500,3,4]].flatMap((p,i)=>thermalLoopInputs.map((c,j)=>closedPhysical('EB11-T'+(i+1)+'-L'+(j+1),...p,c.w,c)));
+
+
+// EB13: equal internal pressure on unequal annuli; cylinder extension model,
+// not explicit bend thrust, hydraulic flow or shell stress.
+function pressureLoop(id,R,ki,ko,input){
+ const {P,w,imposed}=input,pressure=[[D,t],[smallD,smallT]].map(([od,wall])=>{const d=od-2*wall,a=d/2,b=od/2,A=P*a*a/(b*b-a*a),B=P*a*a*b*b/(b*b-a*a);return {od,wall,a,b,A,B,epsilon:(1-2*.3)*A/E};}),epsilon=pressure.map(p=>p.epsilon);
+ const c=closedPhysical(id,R,ki,ko,w,{epsilon,imposed,thermal:true});
+ c.title='Closed physical ring — pressure extension and restraint';
+ c.baseSettings={...c.baseSettings,thermalEnabled:false,pressureMPa:P,pressure:{internalMPa:P,externalMPa:0,axialBasis:'CLOSED_END_EXTENSION'}};
+ for(const s of c.geometry.segments)s.meta.thermalStrain=0;
+ c.hand={...c.hand,pressure:P,pressurePaths:pressure,basis:'Independent annular Lame strain plus six-wrench path compatibility; circular-section VM only; no pressure surfaces or shell/flow solution'};
+ c.pressureChecks=c.geometry.segments.map(s=>{const i=Number(s.id[1]),part=Number(s.id.at(-1)),p=pressure[i],m=loopArc(R,i?-1:1,part,ki,ko,p.od,p.wall),sec=section(p.od,p.wall),split=c.hand.splits[i].split,end=[2*R,0,0];
+  let maxVM=-Infinity;
+  for(let k=0;k<=2048;k++){const u=k/2048,x=m.at(u),ax=m.axes(u),cut=forceAt(split,end,x),N=dot(ax[0],cut.f),T=dot(ax[0],cut.m),bend=Math.hypot(dot(ax[1],cut.m),dot(ax[2],cut.m));
+   for(const radius of [p.a,p.b])for(const sign of [-1,1]){const radial=p.A-p.B/radius**2,hoop=p.A+p.B/radius**2,axial=p.A+N/sec.A+sign*bend/sec.Z*radius/p.b,tau=T/(2*sec.Z)*radius/p.b,vm=Math.sqrt(((axial-hoop)**2+(hoop-radial)**2+(radial-axial)**2)/2+3*tau*tau);maxVM=Math.max(maxVM,vm);}
+  }
+  return {id:s.id,pressure:P,axial:p.A,strain:p.epsilon,vm:maxVM,length:m.L};
+ });
+ return c;
+}
+const pressureLoopInputs=[
+ {P:1,w:six(),imposed:null},{P:2,w:six(),imposed:six()},{P:4,w:six(),imposed:six()},
+ {P:2,w:six(),imposed:[.04,-.02,.01,1e-5,-2e-5,3e-5]},
+ {P:2,w:[300,-200,-150,20000,-10000,30000],imposed:[.04,.02,-.03,-1e-5,2e-5,0]}
+];
+export const pressureLoopCases=[[225,1.5,2.5],[350,2,3],[500,3,4]].flatMap((p,i)=>pressureLoopInputs.map((c,j)=>pressureLoop('EB13-P'+(i+1)+'-L'+(j+1),...p,c)));
+export function pressureLoopComparison(b,frame){
+ const rows=closedLoopComparison(b,frame),r=frame?.results;
+ for(const p of b.pressureChecks){const children=r?.componentMesh?.[p.id]?.children??[],e=children.length===1?r?.elementResults?.[children[0]]:null;
+  for(const [key,expected,actual,unit,absTol,relTol] of [
+   ['pressure',p.pressure,e?.pressure?.internalMPa,'MPa',1e-9,1e-8],
+   ['membrane axial',p.axial,e?.pressure?.axialMembraneMPa,'MPa',1e-8,1e-8],
+   ['pressure extension',p.strain,e?.pressureStrain,'strain',1e-12,1e-8],
+   ['combined nominal VM',p.vm,e?.pressureCombinedPeak?.result?.governing?.vonMisesMPa,'MPa',1e-4,2e-6],
+   ['native developed length',p.length,e?.curveRecord?.lengthMm,'mm',1e-7,1e-8]
+  ])rows.push({key:p.id+' '+key,expected,actual,unit,absTol,relTol,passed:Number.isFinite(actual)&&Math.abs(actual-expected)<=Math.max(absTol,Math.abs(expected)*relTol)});
+ }
+ return rows;
+}
