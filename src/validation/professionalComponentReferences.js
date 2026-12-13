@@ -124,3 +124,29 @@ function redundantPhysical(id,R,span,ki,ko,w){
  return make(id,'Redundant two-anchor elbow/reducer routes',{nodes,segments},baseSettings(w),checks,{R,span,ki,ko,w,u,total,splits,basis:'Independent scaled 6x6 branch compliance; common displacement and equilibrium'});
 }
 export const redundantPhysicalCases=[[225,500,1.5,2.5],[350,950,2,3],[500,1600,3,4]].flatMap((p,i)=>mechanicalLoads.map((w,j)=>redundantPhysical('EB09-P'+(i+1)+'-L'+(j+1),...p,w)));
+
+ // Actual cycle A→J0→B→J1→A: two physical semicircular routes share BOTH endpoints.
+function loopArc(R,sign,part,ki,ko,od,wall){
+ const theta=u=>(part+u)*Math.PI/2;
+ return {L:R*Math.PI/2,at:u=>[R*(1-Math.cos(theta(u))),sign*R*Math.sin(theta(u)),0],axes:u=>basis([Math.sin(theta(u)),sign*Math.cos(theta(u)),0],[0,0,-sign]),props:()=>section(od,wall),ki,ko};
+}
+function closedPhysical(id,R,ki,ko,w){
+ const A=[0,0,0],B=[2*R,0,0],nodes=[node('A',A,'ANCHOR'),node('B',B)],segments=[],paths=[],S=[1,1,1,1000,1000,1000];
+ for(const i of [0,1]){
+  const sign=i?-1:1,J=[R,sign*R,0],j='J'+i,od=i?smallD:D,wall=i?smallT:t,ms=[loopArc(R,sign,0,ki,ko,od,wall),loopArc(R,sign,1,ki,ko,od,wall)];
+  nodes.push(node(j,J));for(const [part,a,b] of [[0,'A',j],[1,j,'B']])segments.push(member('E'+i+'-'+part,a,b,od,wall,'ELBOW',{arc:{centerMm:[R,0,0],normal:[0,0,-sign],sweepRad:Math.PI/2},bendRadiusMm:R,arcMaxAngleDeg:1,bendFactors:{flexibilityInPlane:ki,flexibilityOutOfPlane:ko,sifInPlane:1.5,sifOutOfPlane:1.8,source:'Explicit analytical inputs; loop junction idealized'}}));
+  const C=trans6(S.map((v,k)=>cantileverMotion(ms,six().map((_,j)=>j===k?v:0),B,null,256).map((u,j)=>u*S[j]))),K=trans6(S.map((_,i)=>solve6(C,six().map((_,j)=>i===j?1:0))));paths.push({i,J,j,ms,C,K});
+ }
+ const K=paths[0].K.map((row,i)=>row.map((x,j)=>x+paths[1].K[i][j])),uScaled=solve6(K,w.map((v,i)=>v/S[i])),u=uScaled.map((v,i)=>v/S[i]),total=paths.flatMap(p=>p.ms).reduce((s,m)=>s+mass(m),0),r=rootReaction(w,B,A),checks=[...motionChecks('B',u,3e-6,5e-3),...reactionChecks('A',r),...massChecks(total)],splits=[];
+ for(const p of paths){const split=mv6(p.K,uScaled).map((v,i)=>v*S[i]),rr=rootReaction(split,B,A),jW=forceAt(split,B,p.J),uj=cantileverMotion([p.ms[0]],[...jW.f,...jW.m],p.J);splits.push({id:'E'+p.i+'-0',split,reaction:rr,compliance:p.C});checks.push(...motionChecks(p.j,uj,3e-6,5e-3),...compChecks('E'+p.i+'-0',p.ms[0]),...compChecks('E'+p.i+'-1',p.ms[1]));}
+ return make(id,'Closed unequal-section physical circular ring',{nodes,segments},baseSettings(w),checks,{R,ki,ko,w,u,total,r,splits,basis:'True cycle with shared fixed A and common B, two independent semicircular compliance paths; explicit idealized junctions, no pressure or flow solution'});
+}
+export const closedLoopPhysicalCases=[[225,1.5,2.5],[350,2,3],[500,3,4]].flatMap((p,i)=>mechanicalLoads.map((w,j)=>closedPhysical('EB10-C'+(i+1)+'-L'+(j+1),...p,w)));
+export function closedLoopComparison(b,frame){
+ const rows=componentComparison(b,frame),r=frame?.results;
+ for(const p of b.hand.splits){
+  const child=r?.componentMesh?.[p.id]?.children?.[0],e=r?.elementResults?.[child],axes=e?.localAxes,q=e?.localEndForces;
+  for(let i=0;i<6;i++){const expected=p.reaction[i],actual=axes?.length===3&&q?.length===12&&e.startNodeId==='A'?axes.reduce((v,row,j)=>v+row[i%3]*q[Math.floor(i/3)*3+j],0):NaN,absTol=i<3?.1:50,relTol=5e-3;rows.push({key:p.id+' root path wrench '+keys[i],expected,actual,unit:i<3?'N':'N mm',absTol,relTol,passed:Number.isFinite(actual)&&Math.abs(actual-expected)<=Math.max(absTol,Math.abs(expected)*relTol)});}
+ }
+ return rows;
+}

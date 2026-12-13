@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {expandedPhysicalCases,redundantPhysicalCases,componentComparison} from '../src/validation/professionalComponentReferences.js';
+import {expandedPhysicalCases,redundantPhysicalCases,closedLoopPhysicalCases,closedLoopComparison,componentComparison} from '../src/validation/professionalComponentReferences.js';
 import {solveSpatialFrameKernel} from '../src/engine/frame/solveSpatialFrame.js';
 import {addPointMass} from '../src/engine/frame/modalAnalysis.js';
 test('EB08 expanded physical components and serial physical systems',()=>{
@@ -26,4 +26,8 @@ test('EB08 five critical and two general falsifiers on achieved physical results
  ['GF1 missing physical output',()=>challenge('EB08-S1-L1','results.nodeResults.B.displacement.0',()=>null)],
  ['GF2 nonfinite output',()=>challenge('EB08-E03','results.nodeResults.A.reaction.2',()=>NaN)]
  ].map(([id,fn])=>({id,passed:fn()}));console.log('EB08_FALSIFIERS '+JSON.stringify(checks));assert.ok(checks.every(x=>x.passed));
+});
+
+test('EB10 true closed physical cycles with unequal sections and independent load split',()=>{
+ const evidence=closedLoopPhysicalCases.map(b=>{const a=solveSpatialFrameKernel(structuredClone(b.geometry),structuredClone(b.baseSettings)),rows=closedLoopComparison(b,a);return {id:b.id,status:a.status,matched:rows.filter(x=>x.passed).length,total:rows.length,failures:rows.filter(x=>!x.passed).slice(0,12)};});console.log('EB10_CLOSED '+JSON.stringify(evidence));assert.equal(evidence.length,15);assert.ok(evidence.every(x=>x.total>0&&x.total===x.matched&&['CALCULATED','PARTIAL'].includes(x.status)));
 });
