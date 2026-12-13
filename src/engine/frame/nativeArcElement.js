@@ -3,6 +3,7 @@
 import {physicalPath,physicalSection,sectionWrench,complianceDot,distributedWrench} from '../flexibility/physicalMember.js';
 import {quadrature,memberIncrement,memberRecord,physicalRecoveryBasis,sectionAt} from '../flexibility/recovery.js';
 import {physicalExtrema} from '../flexibility/physicalExtrema.js';
+import {pressureCombinedStress} from './pressureStress.js';
 import {axesTransform3d,transpose,matMul,mv,cross,zeros} from './stiffness3d.js';
 const add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,k)=>a.map(v=>v*k),unit=i=>zeros(6).map((_,j)=>+(i===j));
 function positiveInverse(C){
@@ -35,7 +36,7 @@ export function nativeArcDistributed(n,meanChordLoad){
 export function nativeArcRecord(e,localEndForces,achievedLocalStart){
  const n=e.native,R=e.T.slice(0,3).map(row=>row.slice(0,3)),global=v=>mv(transpose(R),v),q=global(mul(e.distributed,e.L/n.path.L)),m={...n.member,arc:{center:n.arc.centerMm,normal:n.arc.normal,sweepRad:n.arc.sweepRad},directionalBending:{...n.member.directionalBending,normal:n.arc.normal},q,thermalStrain:e.strain};
  const path=physicalPath(m,n.start,n.end,1e-8),w=mul([...global(localEndForces.slice(0,3)),...global(localEndForces.slice(3,6))],-1),start={displacement:global(achievedLocalStart.slice(0,3)),rotation:global(achievedLocalStart.slice(3,6))};
- return memberRecord({m,path,a:n.start,b:n.end,q,strain:e.strain,points:[]},w,start,1e-8);
+ return {...memberRecord({m,path,a:n.start,b:n.end,q,strain:e.strain,points:[]},w,start,1e-8),input:{pressure:e.pressure??null}};
 }
 export function nativeArcSections(record,chordLength,options={}){
  const basis=physicalRecoveryBasis(record),peaks=physicalExtrema(record,options),L=record.lengthMm;
@@ -44,9 +45,16 @@ export function nativeArcSections(record,chordLength,options={}){
  const max=key=>sections.reduce((a,b)=>b[key]>a[key]?b:a);
  return {sections,governing:max('nominalEquivalentStressMPa'),governingIntensified:max('intensifiedEquivalentStressMPa'),maxBending:max('bendingResultantNmm'),stressBasis:'NATIVE_CIRCULAR_CENTRELINE_NUMERICAL_EXTREMA',bendingStressFactor:1,bendingFactors:{y:record.recovery.member.stressFactors.outOfPlane,z:record.recovery.member.stressFactors.inPlane},taperSamples:null,extrema:peaks};
 }
+export function nativeArcPressurePeak(record,sections,chordLength){
+ const pressure=record.input?.pressure,peak=sections.extrema?.quantities?.pressureCombinedVMMPa?.max;
+ if(!pressure||!peak||!Number.isFinite(peak.stationMm))return null;
+ const basis=physicalRecoveryBasis(record),row=sectionAt(basis.el,basis.w,peak.stationMm,peak.side),prop=physicalSection(basis.el.m,peak.stationMm/record.lengthMm),result=pressureCombinedStress({A:prop.A,Z:prop.I/(prop.OD/2),nominalOD:prop.OD},{axialN:row.axialN,bendingResultantNmm:row.bendingNmm,torsionNmm:row.torsionNmm},pressure);
+ return result?{positionMm:chordLength*peak.stationMm/record.lengthMm,physicalStationMm:peak.stationMm,side:peak.side,result,recoveryBasis:'NUMERICAL_CONTINUOUS_NATIVE_ARC_SECTION',certifiedBound:false}:null;
+}
 export function nativeArcRange(a,b,chordLength,options){
  const x=a.recovery,y=b.recovery;
- if(JSON.stringify([x.a,x.b,x.member.arc,x.member.section])!==JSON.stringify([y.a,y.b,y.member.arc,y.member.section]))throw Error('Native curved range requires matching geometry and section');
+ const geometry=z=>[z.a,z.b,z.member.arc,...['A','I','J','OD','wall','end'].map(k=>z.member.section[k]??null)];
+ if(JSON.stringify(geometry(x))!==JSON.stringify(geometry(y)))throw Error('Native curved range requires matching geometry and section');
  const member={...x.member,q:x.member.q.map((v,i)=>v-y.member.q[i]),thermalStrain:x.member.thermalStrain-y.member.thermalStrain};
- return nativeArcSections({...a,recovery:{...x,member,wrench:x.wrench.map((v,i)=>v-y.wrench[i])}},chordLength,options);
+ return nativeArcSections({...a,input:{...a.input,pressure:null},recovery:{...x,member,wrench:x.wrench.map((v,i)=>v-y.wrench[i])}},chordLength,options);
 }

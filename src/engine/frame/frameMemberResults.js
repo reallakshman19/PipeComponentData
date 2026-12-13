@@ -1,7 +1,7 @@
 import {recoverPressureCombined} from './pressureStress.js';
 import {mv} from './stiffness3d.js';
 import {compensatedRow} from './linearRefinement.js';
-import {nativeArcRecord,nativeArcSections} from './nativeArcElement.js';
+import {nativeArcRecord,nativeArcSections,nativeArcPressurePeak} from './nativeArcElement.js';
 import {recoverMemberSections} from './memberRecovery.js';
 export function recoverFrameMembers(els,u,settings,session,thermalLifted=false,achievedU=u){
   return Object.fromEntries(els.map((e) => {
@@ -15,7 +15,7 @@ export function recoverFrameMembers(els,u,settings,session,thermalLifted=false,a
       bendingStressFactor: e.s.meta?.bendingStressFactor ?? settings.bendingStressFactors?.[e.s.type] ?? 1,
       bendingFactors:e.s.meta?.bendFactors?{y:e.s.meta.bendFactors.sifOutOfPlane??e.s.meta.bendingStressFactor??1,z:e.s.meta.bendFactors.sifInPlane??e.s.meta.bendingStressFactor??1}:null,
     };
-    const compute=()=>curveRecord?{pressureCombinedPeak:null,sectionRecovery:nativeArcSections(curveRecord,e.L,settings.flexibilityOptions)}:{pressureCombinedPeak:recoverPressureCombined(recoveryInput,recoverySection,e.pressure),sectionRecovery:recoverMemberSections(recoveryOptions)};
+    const compute=()=>{if(curveRecord){const sectionRecovery=nativeArcSections(curveRecord,e.L,settings.flexibilityOptions);return {sectionRecovery,pressureCombinedPeak:nativeArcPressurePeak(curveRecord,sectionRecovery,e.L)};}return {pressureCombinedPeak:recoverPressureCombined(recoveryInput,recoverySection,e.pressure),sectionRecovery:recoverMemberSections(recoveryOptions)};};
     const {pressureCombinedPeak,sectionRecovery}=session&&!curveRecord?session.recover(e.s.id,{recoveryInput,recoveryOptions,pressure:e.pressure},compute,settings.memberRecoveryReuse!==false):compute();
     return [e.s.id, {
       sectionRecovery,sourceMemberId:e.s.meta?.sourceMemberId??e.s.id,section:e.sec,sectionModulusMm3:e.sec.Z,pressure:e.pressure,pressureStrain:e.pressureStrain,thermalStrain:e.thermalStrain,recoveryInput:curveRecord?null:recoveryInput,...(curveRecord?{curveRecord,formulation:'NATIVE_CIRCULAR_FLEXIBILITY'}:{}),pressureCombinedPeak,pressureCombinedPeakSample:pressureCombinedPeak,sectionSource:e.s.meta?.sectionSource??null,auxiliarySource:e.s.meta?.auxiliarySource??{},bendFactors:e.s.meta?.bendFactors??null,fittingResolution:e.s.meta?.fittingResolution??null,fittingProperties:e.s.meta?.bendFactors?{characteristicH:e.s.meta.bendFactors.h??null,inPlaneFlexibility:e.s.meta.bendFactors.flexibilityInPlane??null,outOfPlaneFlexibility:e.s.meta.bendFactors.flexibilityOutOfPlane??null,inPlaneSif:e.s.meta.bendFactors.sifInPlane??null,outOfPlaneSif:e.s.meta.bendFactors.sifOutOfPlane??null,basis:e.s.meta.bendFactors.method??'USER_DIRECTIONAL_FACTORS'}:null,

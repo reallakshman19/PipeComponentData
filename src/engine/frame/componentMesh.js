@@ -23,7 +23,7 @@ export function prepareComponentMesh(geometry,settings={}){
  const makeMember=id=>reserve(id,ids);
  const addMass=(id,m)=>{const n=byId.get(id);n.meta={...n.meta,componentPointMasses:[...(n.meta?.componentPointMasses??[]),m]};};
  const nativeRequested=settings.arcFormulation==='native';
- const nativeStatic=nativeRequested&&!settings.modalAnalysis&&!settings.responseSpectrum&&!settings.incrementalContact&&!settings.contactLoadStages&&!settings.frozenContactStates&&!(settings.contactLoadPath&&settings.contactLoadPath!=='SINGLE_INCREMENT')&&!resolveContactSpecs(nodes,settings).length&&!settings.wind&&!settings.pressure&&!settings.pressureSurfaces?.length&&settings.pressureMPa==null;
+ const nativeStatic=nativeRequested&&!settings.modalAnalysis&&!settings.responseSpectrum&&!settings.incrementalContact&&!settings.contactLoadStages&&!settings.frozenContactStates&&!(settings.contactLoadPath&&settings.contactLoadPath!=='SINGLE_INCREMENT')&&!resolveContactSpecs(nodes,settings).length&&!settings.wind&&!settings.pressureSurfaces?.length;
  const originals=(geometry.segments??[]).map(source=>{
   const resolved=resolveSourceMember(source,settings,byId),original=resolved.member;
   sourceSegments.push(original);warnings.push(...resolved.warnings);
@@ -50,7 +50,7 @@ export function prepareComponentMesh(geometry,settings={}){
    if(norm(sub(at(1),xyz(b)))>Math.max(1e-5,R*1e-7))throw Error('Arc end does not agree with centre, axis and sweep on '+s.id);
    const maxAngle=meta.arcMaxAngleDeg??settings.arcMaxAngleDeg??5;
    if(!Number.isFinite(maxAngle)||maxAngle<=0||maxAngle>45)throw Error('Arc mesh angle must be in (0,45] degrees.');
-   const native=nativeStatic&&!meta.wind&&!meta.pressure&&meta.pressureMPa==null&&!meta.rigid;
+   const native=nativeStatic&&!meta.wind&&!meta.rigid;
    if(nativeRequested&&!native)warnings.push(s.id+': native static arc not applicable to this load definition; existing chord formulation retained.');
    const count=native?1:Math.max(2,Math.ceil(Math.abs(arc.sweepRad)*180/Math.PI/maxAngle));
    if(count>4096)throw Error('Arc mesh exceeds 4096 members; increase mesh angle.');
@@ -65,7 +65,7 @@ export function prepareComponentMesh(geometry,settings={}){
    const children=[],stations=[];
    for(let i=1;i<cuts.length;i++){
     const fraction=cuts[i]-cuts[i-1],id=makeMember(s.id+'::arc:'+i);
-    const m={...meta,arc:undefined,nativeArc:native?{centerMm:c,normal:n,sweepRad:arc.sweepRad*fraction}:undefined,localPlaneNormal:n,bendFactors:df,bendingFlexibility:factor,bendingStressFactor:sif,physicalLengthMm:lengthMm*fraction,massCenter:undefined,massCenterFraction:undefined,massCenterOffsetMm:undefined,inertiaKgMm2:undefined};
+    const m={...meta,arc:undefined,nativeArc:native?{centerMm:c,normal:n,sweepRad:arc.sweepRad*fraction}:undefined,...(native?{sourceMemberId:meta.sourceMemberId??s.id}:{}),localPlaneNormal:n,bendFactors:df,bendingFlexibility:factor,bendingStressFactor:sif,physicalLengthMm:lengthMm*fraction,massCenter:undefined,massCenterFraction:undefined,massCenterOffsetMm:undefined,inertiaKgMm2:undefined};
     if(center){m.massKg=0;m.dryMassUnavailable=centerMass?.dryMassKnown===false;delete m.massKgPerM;}else if(meta.massKg!=null)m.massKg=meta.massKg*fraction;
     segments.push({...s,id,startNodeId:nodesAt[i-1],endNodeId:nodesAt[i],type:'PIPE',meta:m});children.push(id);stations.push({childId:id,startMm:lengthMm*cuts[i-1],endMm:lengthMm*cuts[i],reversed:false,kind:'ELASTIC'});
    }
