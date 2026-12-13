@@ -294,3 +294,11 @@
  .linked-route-stage{height:clamp(245px,40dvh,345px)}
  .linked-route .solver-mode button{min-height:44px}
 }
+
+/* Constrain actual engineering tables to their workspace, not intrinsic content width.
+   Wide pressure columns wrap on desktop; on narrow screens retain access by internal scroll. */
+[data-n3-section="engineering-record"],[data-n3-section="engineering-record"] [data-record-rows]{min-width:0;max-width:100%;box-sizing:border-box}
+[data-n3-section="engineering-record"] [data-record-rows] .bundle-table-scroll{min-width:0;max-width:100%;box-sizing:border-box;overflow:auto}
+[data-record-rows][data-record-table="calc-pressure"] .bundle-table{width:100%;table-layout:fixed}
+[data-record-rows][data-record-table="calc-pressure"] .bundle-table :is(th,td){white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+@media(max-width:760px){[data-record-rows][data-record-table="calc-pressure"] .bundle-table{min-width:1000px}}
