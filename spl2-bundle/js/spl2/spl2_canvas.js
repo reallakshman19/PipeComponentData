@@ -4,6 +4,8 @@
  * Handles drawing primitives, pan/zoom, and interactive editable dimensions.
  */
 
+const activeEditors=new WeakMap();
+
 export class SPL2Canvas {
     constructor(canvasId) {
         this.canvas = document.getElementById(canvasId);
@@ -44,6 +46,8 @@ export class SPL2Canvas {
         this.resizeListener = null;
         this.resizeObserver?.disconnect();
         this.eventController?.abort();
+        const editor=activeEditors.get(this.canvas?.ownerDocument);
+        if(editor?.owner===this)editor.finish(false);
     }
 
     /* --- Core Engine --- */
@@ -106,11 +110,9 @@ export class SPL2Canvas {
 
         // Check intersection with any registered label bounding box
         for (let lbl of this.labels) {
-            // Rough bounding box using text metrics
-            this.ctx.font = '14px Consolas, monospace';
-            const metrics = this.ctx.measureText(lbl.text);
-            const w = metrics.width;
-            const h = 18; // approx line height
+            // Hit-test the actual rendered label box in drawing coordinates.
+            const w = lbl.width;
+            const h = lbl.height;
 
             // Center-aligned text logic
             const tx = lbl.x - w / 2;
@@ -124,14 +126,15 @@ export class SPL2Canvas {
     }
 
     spawnInputOverlay(lbl, screenX, screenY) {
-        // Destroy existing if any
-        let existing = document.getElementById('canvas-input-overlay');
-        if (existing) existing.remove();
-
-        const input = document.createElement('input');
+        if(!this.canvas?.isConnected||this.eventController?.signal.aborted||!lbl?.id)return;
+        const doc=this.canvas.ownerDocument;
+        activeEditors.get(doc)?.finish(false);
+        const input = doc.createElement('input');
         input.id = 'canvas-input-overlay';
         input.type = 'number';
-        input.value = parseFloat(lbl.text) || 0;
+        const sourceText=String(lbl.text).replace(/^[A-Za-z]+\s*:\s*/,'');
+        const original=parseFloat(sourceText);
+        input.value = Number.isFinite(original)?String(original):'';
 
         // Style overlay
         Object.assign(input.style, {
@@ -152,23 +155,23 @@ export class SPL2Canvas {
         // Append to relative parent
         this.canvas.parentElement.style.position = 'relative';
         this.canvas.parentElement.appendChild(input);
+        let finished=false;
+        const finish=commit=>{
+            if(finished)return;
+            finished=true;
+            const value=input.valueAsNumber;
+            const eligible=commit&&Number.isFinite(value)&&this.canvas.isConnected&&!this.eventController.signal.aborted;
+            if(activeEditors.get(doc)?.owner===this)activeEditors.delete(doc);
+            input.remove();
+            if(eligible&&value!==original)this.canvas.dispatchEvent(new CustomEvent('canvas-edit',{detail:{id:lbl.id,value}}));
+        };
+        activeEditors.set(doc,{owner:this,finish});
+        input.addEventListener('keydown',e=>{
+            if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();finish(e.key==='Enter');}
+        });
+        input.addEventListener('blur',()=>finish(true));
         input.focus();
         input.select();
-
-        // Listen for save
-        const save = () => {
-            const newVal = parseFloat(input.value);
-            if (!isNaN(newVal)) {
-                // Dispatch custom event to tell the master controller a specific value changed
-                this.canvas.dispatchEvent(new CustomEvent('canvas-edit', {
-                    detail: { id: lbl.id, value: newVal }
-                }));
-            }
-            input.remove();
-        };
-
-        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
-        input.addEventListener('blur', save);
     }
 
     // Generic Coordinate Axes for visual reference
@@ -266,7 +269,7 @@ export class SPL2Canvas {
 
         // Register interactive hitbox
         if (id) {
-            this.labels.push({ text, x, y, id });
+            this.labels.push({ text, x, y, id, width:w, height:h });
         }
     }
 

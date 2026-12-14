@@ -28,8 +28,37 @@ export async function runStudioActionReview(browser,origin,out){
   await mode('Iso').click();const leaders=canvas.locator('[data-studio-leader]').first();assert.ok(await leaders.isVisible());
   await layer('leaders').uncheck();assert.equal(await leaders.isVisible(),false);
   await layer('leaders').check();assert.ok(await leaders.isVisible());receipts.push({layer:'leaders'});
+  await checkStudioLatestSelection(page,origin,receipts);
   assert.deepEqual(errors,[]);
  }finally{console.log('R04_STUDIO '+JSON.stringify({receipts,errors}));await writeFile(path.join(out,'R04-studio-actions.json'),JSON.stringify({receipts,errors},null,2));await ctx.close();}
+}
+
+
+// Delay a real, uncached catalog source response, then select another real row.
+// Both responses use their original bytes; the negative case is response order only.
+async function checkStudioLatestSelection(page,origin,receipts){
+ const index=await (await page.request.get(origin+'/data/indexes/component-search.index.json')).json();
+ const first=index.entries.find(e=>e.filters?.componentType==='PIPE');
+ const second=index.entries.find(e=>e.filters?.componentType==='FLANGE'&&e.source!==first?.source);
+ assert.ok(first&&second);
+ const url=new URL(origin+'/'+first.source).href;
+ let release;const hold=new Promise(resolve=>release=resolve);
+ await page.route(url,async route=>{await hold;await route.continue();},{times:1});
+ try{
+  await page.locator('#category-tabs [data-category="Pipe"]').click();
+  const a=page.locator('#component-table-body button[data-id='+JSON.stringify(first.id)+']');
+  await a.waitFor();const entered=page.waitForRequest(r=>r.url()===url);
+  await a.click();await entered;
+  await page.locator('#category-tabs [data-category="Flanges"]').click();
+  const b=page.locator('#component-table-body button[data-id='+JSON.stringify(second.id)+']');
+  await b.click();
+  await page.waitForFunction(id=>document.querySelector('#component-table-body tr.selected button')?.dataset.id===id&&document.querySelector('#result-card strong')?.textContent==='Exact match',second.id);
+  const response=page.waitForResponse(r=>r.url()===url);release();await(await response).finished();
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  assert.equal(await page.locator('#component-table-body tr.selected button').getAttribute('data-id'),second.id);
+  assert.ok((await page.locator('#result-card').textContent()).includes('FLANGE'));
+  receipts.push({case:'late actual source response ignored',first:first.id,selected:second.id});
+ }finally{release();}
 }
 
 // Real production classes, real HTML canvas, actual browser resize events; no replacement engines.
@@ -64,10 +93,21 @@ export async function runBundleLifecycleReview(browser,origin,out){
      }
      result.push({canvas:C.name,cycles:50,liveCalls,disposedCalls});
     }
+    const el=document.createElement('canvas');el.id='r04-editor-witness';host.append(el);
+    const inst=new LoopCanvas(el.id);inst.render();const label=inst.labels.find(l=>l.id==='loop_inp_w');if(!label)throw Error('Actual loop width label missing');
+    const edits=[];el.addEventListener('canvas-edit',e=>edits.push(e.detail));
+    inst.spawnInputOverlay(label,100,100);let input=document.getElementById('canvas-input-overlay');
+    const initial=input.valueAsNumber;if(initial!==inst.dims.w)throw Error('Wrong real loop width prefill');
+    input.value=String(initial+1);input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));input.dispatchEvent(new Event('blur'));
+    if(edits.length!==1||edits[0].id!==label.id||edits[0].value!==initial+1)throw Error('Canvas edit must dispatch exactly once');
+    inst.spawnInputOverlay(label,100,100);input=document.getElementById('canvas-input-overlay');input.value=String(initial+2);inst.destroy();input.dispatchEvent(new Event('blur'));
+    if(edits.length!==1||document.getElementById('canvas-input-overlay'))throw Error('Disposed canvas editor survived or committed');
+    result.push({case:'actual dimension editor',initial,edits:edits.length,disposedOverlay:false});el.remove();
    }finally{host.remove();}
    return result;
   });
-  assert.equal(receipts.length,4);for(const r of receipts){assert.equal(r.liveCalls,50,r.canvas);assert.equal(r.disposedCalls,0,r.canvas);}
+  const cycles=receipts.filter(r=>r.canvas);assert.equal(cycles.length,4);for(const r of cycles){assert.equal(r.liveCalls,50,r.canvas);assert.equal(r.disposedCalls,0,r.canvas);}
+  assert.equal(receipts.find(r=>r.case==='actual dimension editor')?.edits,1);
   assert.deepEqual(errors,[]);
  }finally{console.log('R04_BUNDLE_LIFECYCLE '+JSON.stringify({receipts,errors}));await writeFile(path.join(out,'R04-bundle-lifecycle.json'),JSON.stringify({receipts,errors},null,2));await ctx.close();}
 }

@@ -72,9 +72,11 @@ function bindEvents() {
   for (const id of SELECTOR_IDS) document.getElementById(id).addEventListener('change', () => runSearch(readControls()));
 }
 
+let selectionGeneration=0;
 async function runSearch(next = {}) {
+  const generation=++selectionGeneration;
   const filters = normalizeSmartFilters(next.filters ?? state.filters);
-  state = { ...state, ...next, filters, activeCategory: next.activeCategory ?? categoryFromComponent(filters.componentType) };
+  state = { ...state, ...next, filters, activeCategory: next.activeCategory ?? categoryFromComponent(filters.componentType), selectionError:null };
   state.tableEntries = tableEntriesForState();
   if (isCoverage() || isDashboardLike()) {
     state.search = null;
@@ -85,19 +87,31 @@ async function runSearch(next = {}) {
   }
   const search = componentSearch(state.query, state.index, { aliases: state.aliases, filters: state.filters });
   state.search = search;
-  state.selectedEntry = search.results[0]?.entry ?? null;
-  state.row = state.selectedEntry ? await loadCatalogRow(state.selectedEntry) : null;
+  const entry=search.results[0]?.entry ?? null;
+  state.selectedEntry=entry;
+  state.row=null;
   renderAll();
+  await publishCatalogSelection(entry,generation);
 }
 
 async function selectEntry(id) {
   const entry = state.tableEntries.find((item) => item.id === id) ?? state.index.entries.find((item) => item.id === id);
   if (!entry) return;
-  state = { ...state, activeCategory: categoryFromComponent(entry.filters?.componentType), query: '', filters: { ...entry.filters }, selectedEntry: entry };
-  state.row = await loadCatalogRow(entry);
-  state.search = { ok: Boolean(state.row), results: state.row ? [{ id: entry.id, score: 150, entry }] : [], diagnostics: [] };
+  const generation=++selectionGeneration;
+  state = { ...state, activeCategory: categoryFromComponent(entry.filters?.componentType), query: '', filters: { ...entry.filters }, selectedEntry: entry, row:null, selectionError:null };
   state.tableEntries = tableEntriesForState();
   closeAuditBox();
+  renderAll();
+  await publishCatalogSelection(entry,generation,true);
+}
+
+async function publishCatalogSelection(entry,generation,explicit=false){
+  let row=null,error=null;
+  try{if(entry)row=await loadCatalogRow(entry);}catch(e){error=e;}
+  if(generation!==selectionGeneration)return;
+  state.row=row;
+  state.selectionError=error?String(error.message??error):entry&&!row?'Selected source row not found':null;
+  if(explicit)state.search={ok:Boolean(row),results:row?[{id:entry.id,score:150,entry}]:[],diagnostics:[]};
   renderAll();
 }
 
@@ -290,7 +304,7 @@ function renderResult() {
   }
   if (!state.row) {
     host.className = 'result-card warn-card';
-    host.innerHTML = `<strong>No exact match</strong><br><span>${escapeHtml(state.index.noFallbackPolicy)}</span>`;
+    host.innerHTML = state.selectionError?`<strong>Catalog record unavailable</strong><br><span>${escapeHtml(state.selectionError)}</span>`:state.selectedEntry?'<strong>Loading selected catalog record</strong>':`<strong>No exact match</strong><br><span>${escapeHtml(state.index.noFallbackPolicy)}</span>`;
     document.getElementById('source-line').innerHTML = 'No source-backed normalized row selected.';
     return;
   }
