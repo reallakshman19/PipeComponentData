@@ -3,6 +3,7 @@ import path from 'node:path';
 import { SourceTextModule } from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { auditPublicData } from './pages-public-policy.mjs';
+import { publishBenchmarkLibrary } from './publish-benchmark-library.mjs';
 
 const repo = fileURLToPath(new URL('../', import.meta.url));
 const contract = JSON.parse(readFileSync(path.join(repo, 'data/audit/pages-artifact-contract.json'), 'utf8'));
@@ -131,6 +132,7 @@ export function buildPages(dest) {
   rmSync(resolved, { recursive: true, force: true });
   mkdirSync(resolved, { recursive: true });
   for (const policy of contract.requiredCopyPolicies) copyPolicy(resolved, policy);
+  publishBenchmarkLibrary(resolved);
   writeFileSync(path.join(resolved, '.nojekyll'), '');
   writeFileSync(path.join(resolved, 'index.html'), '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" type="image/svg+xml" href="./favicon.svg"><meta http-equiv="refresh" content="0; url=./pipetools/"><title>PipeTools Suite</title></head><body><h1>PipeTools Suite</h1><p><a href="./pipetools/">Open PipeTools Suite</a></p><p><a href="./studio/">Open Pipe Component Studio</a></p></body></html>\n');
   return auditPages(resolved, { complete: true });
