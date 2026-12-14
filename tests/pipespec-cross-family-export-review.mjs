@@ -34,7 +34,8 @@ export async function runCrossFamilyExportReview(browser,origin,out){
      const shapeAttrs=['d','points','x','y','x1','y1','x2','y2','r','rx','ry','cx','cy','width','height','transform','display'];
      const geometry=[...s.querySelectorAll('path,line,rect,circle,ellipse,polygon,polyline')].map(n=>[n.localName,...shapeAttrs.map(k=>n.getAttribute(k))]);
      const labels=[...s.querySelectorAll('text,tspan')].map(n=>{const c=getComputedStyle(n);return {text:n.textContent,path:n.dataset.pipetoolsFactPath??null,weight:n.dataset.selectedDrawingWeight??null,styles:['font-family','font-size','font-weight','font-style'].map(k=>{const x=document.createElement('span');x.style.setProperty(k,c.getPropertyValue(k));return x.style.getPropertyValue(k);})};});
-     return {id:s.dataset.selectedRowId,profile:s.dataset.activeDrawingProfile??null,viewBox:s.getAttribute('viewBox'),geometry,labels};
+     const paint=[...s.querySelectorAll('g,path,line,rect,circle,ellipse,polygon,polyline,text,tspan')].map(n=>{const c=getComputedStyle(n);return ['display','visibility','opacity','fill','stroke','stroke-width','stroke-opacity','vector-effect','paint-order'].map(k=>{const x=document.createElement('span');x.style.setProperty(k,c.getPropertyValue(k));return x.style.getPropertyValue(k);});});
+     return {id:s.dataset.selectedRowId,profile:s.dataset.activeDrawingProfile??null,viewBox:s.getAttribute('viewBox'),geometry,labels,paint};
     });
     assert.ok(receipt.labels.length>0,'Actual drawing has text');
     const [download]=await Promise.all([page.waitForEvent('download'),page.locator('[data-detail-action="download-svg"]').click()]);
@@ -45,10 +46,20 @@ export async function runCrossFamilyExportReview(browser,origin,out){
      const shapeAttrs=['d','points','x','y','x1','y1','x2','y2','r','rx','ry','cx','cy','width','height','transform','display'];
      const geometry=[...s.querySelectorAll('path,line,rect,circle,ellipse,polygon,polyline')].map(n=>[n.localName,...shapeAttrs.map(k=>n.getAttribute(k))]);
      const labels=[...s.querySelectorAll('text,tspan')].map(n=>({text:n.textContent,path:n.dataset.pipetoolsFactPath??null,weight:n.dataset.selectedDrawingWeight??null,styles:['font-family','font-size','font-weight','font-style'].map(k=>n.style.getPropertyValue(k))}));
-     return {id:s.dataset.selectedRowId,profile:s.dataset.activeDrawingProfile??null,viewBox:s.getAttribute('viewBox'),geometry,labels};
+     const paint=[...s.querySelectorAll('g,path,line,rect,circle,ellipse,polygon,polyline,text,tspan')].map(n=>['display','visibility','opacity','fill','stroke','stroke-width','stroke-opacity','vector-effect','paint-order'].map(k=>n.style.getPropertyValue(k)));
+     return {id:s.dataset.selectedRowId,profile:s.dataset.activeDrawingProfile??null,viewBox:s.getAttribute('viewBox'),geometry,labels,paint};
     },xml);
-    assert.deepEqual(exported,receipt,'Source geometry, labels and label typography must survive SVG export');
-    receipts.push({family,row:id,profile:receipt.profile,geometry:receipt.geometry.length,labels:receipt.labels.length,typography:true});
+    const normalizePaint=a=>a.map(row=>row.map(v=>v.replace(/url\(["']?[^#)]*#([^"')]+)["']?\)/g,'url("#$1")')));
+    assert.deepEqual({...exported,paint:normalizePaint(exported.paint)},{...receipt,paint:normalizePaint(receipt.paint)},'Source geometry, labels, typography and paint must survive SVG export');
+    if(!await menu.evaluate(n=>n.open))await menu.locator('summary').click();
+    const [popup]=await Promise.all([page.waitForEvent('popup'),page.locator('[data-detail-action="open-svg-preview"]').click()]);
+    try{
+     await popup.locator('svg[data-selected-row-id]').waitFor();
+     const preview=await popup.locator('svg[data-selected-row-id]').evaluate(s=>({id:s.dataset.selectedRowId,profile:s.dataset.activeDrawingProfile??null,viewBox:s.getAttribute('viewBox'),geometry:[...s.querySelectorAll('path,line,rect,circle,ellipse,polygon,polyline')].length,labels:[...s.querySelectorAll('text,tspan')].map(n=>n.textContent)}));
+     assert.deepEqual(preview,{id:receipt.id,profile:receipt.profile,viewBox:receipt.viewBox,geometry:receipt.geometry.length,labels:receipt.labels.map(n=>n.text)},'Popup must show the same selected drawing');
+    }finally{await popup.close();}
+    receipts.push({family,row:id,profile:receipt.profile,geometry:receipt.geometry.length,labels:receipt.labels.length,typography:true,paint:true,preview:true});
+    if(!await menu.evaluate(n=>n.open))await menu.locator('summary').click();
     await size.selectOption('auto');
    }catch(error){failures.push({family,index,error:String(error)});console.error('R06_EXPORT_FAILURE',family,index,error);}
   }

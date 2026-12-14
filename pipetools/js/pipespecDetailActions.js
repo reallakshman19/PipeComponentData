@@ -2,7 +2,7 @@ import {toggleSpecificationOverlay,syncSpecificationToggle} from './svg/specific
 import {drawingSelectionSelector} from './svg/readableDrawingLabels.js';
 import {bindDrawingMenu} from './drawingMenu.js';
 import {bindDrawingFactSelection} from './drawingFactSelection.js';
-import {downloadOffsetsJson,downloadSelectedSvg,serializeSelectedSvg} from './svg/sourceSvgExport.js';
+import {downloadOffsetsJson,downloadSelectedSvg,selectedSvgPreviewDocument} from './svg/sourceSvgExport.js';
 import { openSvgLightbox } from './svg/svgPreviewLightbox.js';
 import { refreshNativeDimensionLayout, preferredDimensionTarget } from './svg/nativeDimensionLayout.js';
 import { focusMountedDimension, locateMountedDimension, readMountedDrawing } from './svg/dimensionFocus.js';
@@ -263,7 +263,7 @@ function toPx(value, axis) {
 function openSvgPreview({ host }) {
   const svg = sourceSvg();
   if (!svg) return setStatus(host, 'Centre SVG not ready');
-  const url = typeof Blob !== 'undefined' && typeof URL?.createObjectURL === 'function' ? URL.createObjectURL(new Blob([previewHtml(serializeSelectedSvg(svg))], { type: 'text/html;charset=utf-8' })) : '';
+  const url = typeof Blob !== 'undefined' && typeof URL?.createObjectURL === 'function' ? URL.createObjectURL(new Blob([selectedSvgPreviewDocument(svg)], { type: 'text/html;charset=utf-8' })) : '';
   const popup = url && typeof window?.open === 'function' ? window.open(url, '_blank') : null;
   if (popup) { setTimeout(() => URL.revokeObjectURL(url), 10000); return setStatus(host, 'Opened centre SVG preview'); }
   if (url) URL.revokeObjectURL(url);
@@ -282,7 +282,6 @@ function persistActiveSvgView() {
   const code = sourcePanel()?.dataset.currentSourceCode;
   if (code) saveLastSvgView(drawingSessionKey(code,activeRow?.id), readViewport());
 }
-const previewHtml = (svg) => `<!doctype html><html><head><meta charset="utf-8"><title>PipeSpec SVG Preview</title><style>body{margin:0;background:#0b1120;color:#e5f0ff;font:14px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}.wrap{background:#f8fafc;border-radius:18px;padding:18px;width:min(94vw,1080px);height:min(90vh,860px);display:grid;place-items:center}svg{width:100%;height:100%;max-height:100%;transform:none!important}svg [stroke="rgb(0,255,0)"]{stroke:#15803d;vector-effect:non-scaling-stroke;stroke-width:1.4px}svg [stroke="rgb(0,255,255)"]{stroke:#0284c7;vector-effect:non-scaling-stroke;stroke-width:1px}svg [stroke="rgb(15,15,15)"]{vector-effect:non-scaling-stroke;stroke-width:1.8px}</style></head><body><div class="wrap">${svg}</div></body></html>`;
 function pulseButton(button, label) {
   const s = button?.querySelector?.('span');
   if (!s) return;

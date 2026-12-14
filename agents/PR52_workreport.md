@@ -1,4 +1,4 @@
-# PR52 work report — UI action ownership and lifecycle R06
+# PR52 work report — UI action ownership and lifecycle R07 (six-batch closure)
 
 ## 0. PR Mission Control
 | Field | Value |
@@ -8,10 +8,10 @@
 | PR | [#52](https://github.com/reallakshman19/PipeComponentData/pull/52) — draft |
 | Branch | fix/unified-ui-actions-r03 |
 | Base | 38bb08c62d9f40ce5161e96215ac0ddc95ed1372 |
-| Last observed tested checkpoint | b602ba5121312cf6e43cc858b879e0fbba887613 (R06 delta follows) |
+| Last observed tested checkpoint | 93217e208c4d16153a457d01e79cf59a17c2d418 (R07-B1 delta follows) |
 | Stage | 2 — draft PR created; production implementation |
 | Engineering status | R05 actual replay: 7/7 prior failures corrected, 31 action checks and 200 disposal cycles passed; one Studio accessibility assertion failed |
-| Exact next action | Resolve PR HEAD; inspect CI and run real browser/engineering comparisons. Fix failures on this branch only. No merge without Approved. |
+| Exact next action | Reconcile B1 Studio/export replay; proceed with B2 Bundle workspace toolbars in a consolidated production batch. No merge without Approved. |
 
 ### Handover in 60 seconds
 A01–A05 production work committed in one PR. Local D: candidate was not available; main was used as the source of truth. Biggest remaining risk is drawing/export parity and actual browser actions, including Studio projection availability and Bundle text scaling. R03 33853b68 actual artifact: 226 source tests, 1134 native drawings, 999 additional cases, 36 owner UI, 4 touch and 31 action checks passed; blind flange typography and six Fit/readout scenarios failed. R04 062442cb corrected those paths, added Studio/canvas browser experiments; three workflows green, engineering foundation steps passed, full replay running at last inspection. R05 addresses two further source defects, so exact-head replay is needed.
@@ -58,3 +58,7 @@ Next: inspect R04 and R05 exact-head browser outputs, nine Studio controls plus 
 
 ## 7. R06 native runtime reconciliation
 R05 Windows D: job 151812929363 (run 49334636179): 226/226 source, 1134/1134 native, 999/999 additional, 36/36 owner UI and 31/31 drawing actions passed. Blind flange 390px Auto 9.378780766 both times, geometry unchanged; all six Fit/profile readout scenarios passed (no R67 failures). All four real canvas classes passed 50 disposal cycles each with zero disposed resize callbacks, and actual LoopCanvas editor prefill 15, one dispatch, disposal cancelled. Studio 5 view modes and Dimensions layer passed; sourceTags columnheader count returned 0 after recheck at test line25, halting later Studio tests. RCA: preview parent role=img hides descendants from accessibility tree. ISS-034 IMPLEMENTED region semantics and column scopes; preserve controls/focus instead of replacing them each selection. R06 cross-family test compares 10 real downloads across 8 families for viewBox, source geometry attributes, identity and explicit text typography. Exact-head replay pending. Existing engineering browser steps EB06–08, EB14–20 plus EB01 passed at inspection; full PipeTools CI still running. No new gates or merge. Evidence: https://github.com/reallakshman19/PipeComponentData/actions/runs/49334636179/artifacts/16781562492.
+
+## 8. Owner-directed six-batch closure plan
+Avoid micro coding; complete each coherent functional area with grouped implementation and targeted validation. Use existing CI, no new qualification infrastructure. B1 Studio and SVG interoperability: five legacy smoke failures, nine controls and asynchronous latest selection; 10 actual exports + preview across eight families. B2 Bundle: four actual workspace canvases, 20 toolbar operations, existing 200 disposal-cycle evidence plus full workspace navigation. B3 Pipe Span and Section Designer: reconcile UI and active export owners, zoom/reset/selection, target 15 actual controls. B4 Responsive/catalog actions: all six viewport/theme combinations and original row/profile/action semantics, 31+ existing checks. B5 Engineering invariance: nine before/after actual cases (3 per module), original engineering results and data provenance. B6 Integrated closure: reconcile each of 28 original points and subsequent ISS register, five critical and two general falsifiers, three-level IR handoff, all exact-head workflow results; owner decides merge.
+B1 production delta: five existing Node smoke tests fail on R06 startup because the legacy simulated DOM lacks classList/setAttribute; use standard DOM className/ariaPressed reflection, retain all existing assertions and real browser proof. ISS-035 portable SVG export previously omitted workspace CSS display, strokes and paint-order; freeze actual source graphics presentation without changing coordinates or facts. ISS-036 popup and inline fallback previously used divergent styles and duplicated SVG definition IDs in application DOM; one isolated preview document, disposable dialog. Cross-family test now compares actual geometry, facts, typography, computed paint and actual popup; fix hidden menu timing after download. Runtime results pending. No production calculation changes. B2–B6 pending.

@@ -355,7 +355,7 @@ function renderPreview() {
   views.innerHTML=modes.map(mode=>'<button type="button" class="'+(mode===state.viewMode?'active':'')+'" data-mode="'+mode+'" aria-pressed="'+(mode===state.viewMode)+'">'+(mode==='Iso'?'Iso (schematic)':mode)+'</button>').join('');
   views.addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b&&views.contains(b)){state.viewMode=b.dataset.mode;renderPreview();}});
   views.dataset.bound='true';}
-  for(const button of views.querySelectorAll('button')){const active=button.dataset.mode===state.viewMode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));}
+  for(const button of views.querySelectorAll('button')){const active=button.dataset.mode===state.viewMode;button.className=active?'active':'';button.ariaPressed=String(active);}
   const layers=document.getElementById('cad-toggles');
   if(!layers.dataset.bound){
   layers.innerHTML=[['dimensions','Dimensions'],['leaders','Leaders'],['sourceTags','Source Tags'],['provenance','Provenance']].map(([key,label])=>'<label><input type="checkbox" data-studio-layer="'+key+'" '+(state.layers[key]?'checked':'')+'/> '+label+'</label>').join('');
