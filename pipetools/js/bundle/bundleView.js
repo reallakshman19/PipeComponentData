@@ -242,7 +242,7 @@ function bindRackInputs(host, actions) {
       }),
     }));
   }));
-  host.querySelectorAll('[data-rack-zoom]').forEach((btn) => btn.addEventListener('click', () => adjustRackPlanZoom(btn.dataset.rackZoom)));
+
 }
 
 function bindSimpInputs(host, actions) {
@@ -284,6 +284,7 @@ function bindMiscActions(host, actions) {
   host.querySelector('[data-bundle-clear-diag]')?.addEventListener('click', () => {
     actions.updateBundleState?.((prev) => ({ ...prev, diagnosticsLog: [] }));
   });
+  host.querySelectorAll('[data-rack-zoom]').forEach(btn=>btn.addEventListener('click',()=>adjustRackPlanZoom(btn.dataset.rackZoom,btn.closest('.bundle-canvas-wrap')?.querySelector('canvas')?.id)));
   host.querySelectorAll('[data-canvas-reset]').forEach((btn) => btn.addEventListener('click', () => resetBundleCanvas(btn.dataset.canvasReset)));
 }
 

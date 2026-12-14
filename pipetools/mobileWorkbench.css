@@ -74,12 +74,13 @@
 
   .db-health-chip {
     max-width: 138px;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow: visible;
   }
 
   .db-health-details summary {
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .db-health-details summary b {

@@ -116,7 +116,7 @@ export function renderPlanViewDock(state, layoutResult, preview) {
   <aside id="sd-plan-dock" class="sd-plan-dock ${open ? '' : 'collapsed'}" style="width:${open ? width : 38}px" aria-label="Plan view minimaps">
     <div class="sd-plan-head">
       ${open ? '<span>Plan View (Per Tier)</span>' : ''}
-      <button type="button" class="sd-mini-btn" data-sd-ui="planViewOpen" title="${open ? 'Collapse Plan View' : 'Expand Plan View'}">${open ? '⇥' : '⇤'}</button>
+      <button type="button" class="sd-mini-btn" data-sd-ui="planViewOpen" aria-expanded="${open}" aria-label="${open ? 'Collapse Plan View' : 'Expand Plan View'}" title="${open ? 'Collapse Plan View' : 'Expand Plan View'}">${open ? '⇥' : '⇤'}</button>
     </div>
     ${open ? `<div class="sd-plan-body">${cards}</div>` : ''}
   </aside>`;

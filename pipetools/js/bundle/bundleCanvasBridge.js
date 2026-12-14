@@ -57,8 +57,8 @@ export async function mountAndDrawBundleCanvases(subTab, solved, theme = 'dark',
   }
 }
 
-export function adjustRackPlanZoom(action) {
-  const plan = activeCanvases.get('canvas-rack-plan');
+export function adjustRackPlanZoom(action,canvasId='canvas-rack-plan') {
+  const plan = activeCanvases.get(canvasId);
   if (!plan) return;
   if (action === 'zoom-in') plan.transform.scale *= 1.12;
   if (action === 'zoom-out') plan.transform.scale /= 1.12;
