@@ -59,7 +59,7 @@ export function solveSparseModes(K,M,{count=6,subspaceSize,maxIterations=100,res
   Q=order.map(({i})=>Array.from({length:n},(_,k)=>Q.reduce((s,q,j)=>s+q[k]*eig.vectors[j][i],0)));
   modes=order.slice(0,count).map(({lambda},i)=>{
    const q=Q[i],k=sparseMultiply(K,q),m=sparseMultiply(M,q),diff=k.map((v,j)=>v-lambda*m[j]);
-   const norm=v=>Math.sqrt(dot(v,v));return {lambda,q,residual:norm(diff)/Math.max(norm(k),Math.abs(lambda)*norm(m),1e-30)};
+   const norm=v=>Math.sqrt(dot(v,v));return {lambda,q,quadratic:{stiffness:dot(q,k),mass:dot(q,m)},residual:norm(diff)/Math.max(norm(k),Math.abs(lambda)*norm(m),1e-30)};
   });
   if(modes.length===Math.min(count,Q.length)&&modes.every(m=>m.lambda>0&&m.residual<=residualTolerance)){converged=true;break;}
  }

@@ -1,0 +1,4844 @@
+{
+  "basis": "Independent references; not actual production or code-table qualification",
+  "checks": [
+    [
+      "CF1 Lamé radial boundary",
+      true
+    ],
+    [
+      "CF2 open vs closed end Poisson strain",
+      true
+    ],
+    [
+      "CF3 signed range not scalar subtraction",
+      true
+    ],
+    [
+      "CF4 sustained and occasional allowable distinct",
+      true
+    ],
+    [
+      "CF5 nozzle shift and interaction ordering",
+      true
+    ],
+    [
+      "GF1 zero pressure and equilibrium",
+      true
+    ],
+    [
+      "GF2 flange interpolation and pressure effect",
+      true
+    ]
+  ],
+  "cases": [
+    {
+      "id": "SB-21A",
+      "title": "Pressure — CLOSED_END_EXTENSION",
+      "geometry": {
+        "unit": "mm",
+        "nodes": [
+          {
+            "id": "A",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "restraint": "ANCHOR"
+          },
+          {
+            "id": "B",
+            "x": 2000,
+            "y": 0,
+            "z": 0,
+            "restraint": "FREE"
+          }
+        ],
+        "segments": [
+          {
+            "id": "P",
+            "type": "PIPE",
+            "startNodeId": "A",
+            "endNodeId": "B",
+            "diameter": 100,
+            "thickness": 5,
+            "material": "Explicit",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 80000,
+              "poisson": 0.25,
+              "explicitModulusOverride": true,
+              "thermalStrain": 0,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0,
+              "codeProperties": {
+                "edition": "ASME B31.3-2022",
+                "material": "Explicit",
+                "allowableSource": "Analytical benchmark inputs; not published allowable stress tables",
+                "factorSource": "Analytical benchmark inputs; not published allowable stress tables",
+                "internalAllowanceMm": 0,
+                "externalAllowanceMm": 0,
+                "referenceModulusMPa": 200000,
+                "sustainedAllowableMPa": 100,
+                "occasionalAllowableMPa": 120,
+                "rangeAllowableMPa": 150
+              }
+            }
+          }
+        ]
+      },
+      "baseSettings": {
+        "modulusMPa": 200000,
+        "shearModulusMPa": 80000,
+        "poisson": 0.25,
+        "thermalEnabled": false,
+        "includeMovements": true,
+        "linearSolver": "sparse",
+        "densityKgM3": 7850,
+        "fluidDensityKgM3": 0,
+        "insulationMm": 0,
+        "insulationDensityKgM3": 0,
+        "accelerationMmS2": [
+          0,
+          0,
+          0
+        ],
+        "componentRows": [],
+        "tOperate": 70,
+        "pressureMPa": 2,
+        "nodeOverrides": {
+          "B": {
+            "loads": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "rx": 0,
+              "ry": 0,
+              "rz": 0
+            }
+          }
+        },
+        "pressure": {
+          "internalMPa": 2,
+          "externalMPa": 0,
+          "axialBasis": "CLOSED_END_EXTENSION"
+        }
+      },
+      "caseDefinitions": [
+        {
+          "id": "BENCH",
+          "category": "OPERATING",
+          "settingsBasis": "RESOLVED",
+          "settings": {
+            "modulusMPa": 200000,
+            "shearModulusMPa": 80000,
+            "poisson": 0.25,
+            "thermalEnabled": false,
+            "includeMovements": true,
+            "linearSolver": "sparse",
+            "densityKgM3": 7850,
+            "fluidDensityKgM3": 0,
+            "insulationMm": 0,
+            "insulationDensityKgM3": 0,
+            "accelerationMmS2": [
+              0,
+              0,
+              0
+            ],
+            "componentRows": [],
+            "tOperate": 70,
+            "pressureMPa": 2,
+            "nodeOverrides": {
+              "B": {
+                "loads": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0,
+                  "rx": 0,
+                  "ry": 0,
+                  "rz": 0
+                }
+              }
+            },
+            "pressure": {
+              "internalMPa": 2,
+              "externalMPa": 0,
+              "axialBasis": "CLOSED_END_EXTENSION"
+            }
+          }
+        }
+      ],
+      "rangeDefinitions": [],
+      "checks": [
+        {
+          "key": "B displacement x",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.0",
+          "expected": 0.04263157894736842,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement y",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement z",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement rx",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement ry",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement rz",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction x",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction y",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction z",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction rx",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction ry",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction rz",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction x",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction y",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction z",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction rx",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction ry",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction rz",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Applied pressure strain",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressureStrain",
+          "expected": 0.000021315789473684212,
+          "unit": "mm/mm",
+          "absTol": 1e-10,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Closed end membrane force",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.closedEndForceN",
+          "expected": 12723.450247038663,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "inner radialMPa",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.inner.radialMPa",
+          "expected": -1.9999999999999982,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "inner hoopMPa",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.inner.hoopMPa",
+          "expected": 19.05263157894737,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "inner closedEndAxialMPa",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.inner.closedEndAxialMPa",
+          "expected": 8.526315789473685,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "outer radialMPa",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.outer.radialMPa",
+          "expected": 1.7763568394002505e-15,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "outer hoopMPa",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.outer.hoopMPa",
+          "expected": 17.05263157894737,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "outer closedEndAxialMPa",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.outer.closedEndAxialMPa",
+          "expected": 8.526315789473685,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Combined cylinder von Mises",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressureCombinedPeak.result.governing.vonMisesMPa",
+          "expected": 18.23211376388292,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        }
+      ],
+      "reactions": [],
+      "hand": {
+        "pi": 2,
+        "po": 0,
+        "mode": "CLOSED_END_EXTENSION",
+        "anchor": false,
+        "terminal": false,
+        "p": {
+          "C": 8.526315789473685,
+          "K": 21315.78947368421,
+          "inner": {
+            "radialMPa": -1.9999999999999982,
+            "hoopMPa": 19.05263157894737,
+            "closedEndAxialMPa": 8.526315789473685
+          },
+          "outer": {
+            "radialMPa": 1.7763568394002505e-15,
+            "hoopMPa": 17.05263157894737,
+            "closedEndAxialMPa": 8.526315789473685
+          },
+          "force": 12723.450247038663,
+          "vm": 18.232113763882918
+        },
+        "strain": 0.000021315789473684212,
+        "u": 0.04263157894736842,
+        "mechanical": 0,
+        "axial": 8.526315789473685,
+        "vm": 18.23211376388292
+      },
+      "reference": "Independent equilibrium, Lamé/Hooke law, signed load range and explicitly declared screening inputs; not material or design qualification."
+    },
+    {
+      "id": "SB-21B",
+      "title": "Pressure — OPEN_END",
+      "geometry": {
+        "unit": "mm",
+        "nodes": [
+          {
+            "id": "A",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "restraint": "ANCHOR"
+          },
+          {
+            "id": "B",
+            "x": 2000,
+            "y": 0,
+            "z": 0,
+            "restraint": "FREE"
+          }
+        ],
+        "segments": [
+          {
+            "id": "P",
+            "type": "PIPE",
+            "startNodeId": "A",
+            "endNodeId": "B",
+            "diameter": 100,
+            "thickness": 5,
+            "material": "Explicit",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 80000,
+              "poisson": 0.25,
+              "explicitModulusOverride": true,
+              "thermalStrain": 0,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0,
+              "codeProperties": {
+                "edition": "ASME B31.3-2022",
+                "material": "Explicit",
+                "allowableSource": "Analytical benchmark inputs; not published allowable stress tables",
+                "factorSource": "Analytical benchmark inputs; not published allowable stress tables",
+                "internalAllowanceMm": 0,
+                "externalAllowanceMm": 0,
+                "referenceModulusMPa": 200000,
+                "sustainedAllowableMPa": 100,
+                "occasionalAllowableMPa": 120,
+                "rangeAllowableMPa": 150
+              }
+            }
+          }
+        ]
+      },
+      "baseSettings": {
+        "modulusMPa": 200000,
+        "shearModulusMPa": 80000,
+        "poisson": 0.25,
+        "thermalEnabled": false,
+        "includeMovements": true,
+        "linearSolver": "sparse",
+        "densityKgM3": 7850,
+        "fluidDensityKgM3": 0,
+        "insulationMm": 0,
+        "insulationDensityKgM3": 0,
+        "accelerationMmS2": [
+          0,
+          0,
+          0
+        ],
+        "componentRows": [],
+        "tOperate": 70,
+        "pressureMPa": 2,
+        "nodeOverrides": {
+          "B": {
+            "loads": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "rx": 0,
+              "ry": 0,
+              "rz": 0
+            }
+          }
+        },
+        "pressure": {
+          "internalMPa": 2,
+          "externalMPa": 0,
+          "axialBasis": "OPEN_END"
+        }
+      },
+      "caseDefinitions": [
+        {
+          "id": "BENCH",
+          "category": "OPERATING",
+          "settingsBasis": "RESOLVED",
+          "settings": {
+            "modulusMPa": 200000,
+            "shearModulusMPa": 80000,
+            "poisson": 0.25,
+            "thermalEnabled": false,
+            "includeMovements": true,
+            "linearSolver": "sparse",
+            "densityKgM3": 7850,
+            "fluidDensityKgM3": 0,
+            "insulationMm": 0,
+            "insulationDensityKgM3": 0,
+            "accelerationMmS2": [
+              0,
+              0,
+              0
+            ],
+            "componentRows": [],
+            "tOperate": 70,
+            "pressureMPa": 2,
+            "nodeOverrides": {
+              "B": {
+                "loads": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0,
+                  "rx": 0,
+                  "ry": 0,
+                  "rz": 0
+                }
+              }
+            },
+            "pressure": {
+              "internalMPa": 2,
+              "externalMPa": 0,
+              "axialBasis": "OPEN_END"
+            }
+          }
+        }
+      ],
+      "rangeDefinitions": [],
+      "checks": [
+        {
+          "key": "B displacement x",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.0",
+          "expected": -0.04263157894736842,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement y",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement z",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement rx",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement ry",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement rz",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction x",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction y",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction z",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction rx",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction ry",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction rz",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction x",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction y",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction z",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction rx",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction ry",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction rz",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Applied pressure strain",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressureStrain",
+          "expected": -0.000021315789473684212,
+          "unit": "mm/mm",
+          "absTol": 1e-10,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Closed end membrane force",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.closedEndForceN",
+          "expected": 12723.450247038663,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "inner radialMPa",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.inner.radialMPa",
+          "expected": -1.9999999999999982,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "inner hoopMPa",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.inner.hoopMPa",
+          "expected": 19.05263157894737,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "inner closedEndAxialMPa",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.inner.closedEndAxialMPa",
+          "expected": 8.526315789473685,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "outer radialMPa",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.outer.radialMPa",
+          "expected": 1.7763568394002505e-15,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "outer hoopMPa",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.outer.hoopMPa",
+          "expected": 17.05263157894737,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "outer closedEndAxialMPa",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.outer.closedEndAxialMPa",
+          "expected": 8.526315789473685,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Combined cylinder von Mises",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressureCombinedPeak.result.governing.vonMisesMPa",
+          "expected": 20.127295725978623,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        }
+      ],
+      "reactions": [],
+      "hand": {
+        "pi": 2,
+        "po": 0,
+        "mode": "OPEN_END",
+        "anchor": false,
+        "terminal": false,
+        "p": {
+          "C": 8.526315789473685,
+          "K": 21315.78947368421,
+          "inner": {
+            "radialMPa": -1.9999999999999982,
+            "hoopMPa": 19.05263157894737,
+            "closedEndAxialMPa": 8.526315789473685
+          },
+          "outer": {
+            "radialMPa": 1.7763568394002505e-15,
+            "hoopMPa": 17.05263157894737,
+            "closedEndAxialMPa": 8.526315789473685
+          },
+          "force": 12723.450247038663,
+          "vm": 18.232113763882918
+        },
+        "strain": -0.000021315789473684212,
+        "u": -0.04263157894736842,
+        "mechanical": 0,
+        "axial": 0,
+        "vm": 20.127295725978623
+      },
+      "reference": "Independent equilibrium, Lamé/Hooke law, signed load range and explicitly declared screening inputs; not material or design qualification."
+    },
+    {
+      "id": "SB-21C",
+      "title": "Pressure — AXIAL_INCLUDED_IN_FRAME",
+      "geometry": {
+        "unit": "mm",
+        "nodes": [
+          {
+            "id": "A",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "restraint": "ANCHOR"
+          },
+          {
+            "id": "B",
+            "x": 2000,
+            "y": 0,
+            "z": 0,
+            "restraint": "FREE"
+          }
+        ],
+        "segments": [
+          {
+            "id": "P",
+            "type": "PIPE",
+            "startNodeId": "A",
+            "endNodeId": "B",
+            "diameter": 100,
+            "thickness": 5,
+            "material": "Explicit",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 80000,
+              "poisson": 0.25,
+              "explicitModulusOverride": true,
+              "thermalStrain": 0,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0,
+              "codeProperties": {
+                "edition": "ASME B31.3-2022",
+                "material": "Explicit",
+                "allowableSource": "Analytical benchmark inputs; not published allowable stress tables",
+                "factorSource": "Analytical benchmark inputs; not published allowable stress tables",
+                "internalAllowanceMm": 0,
+                "externalAllowanceMm": 0,
+                "referenceModulusMPa": 200000,
+                "sustainedAllowableMPa": 100,
+                "occasionalAllowableMPa": 120,
+                "rangeAllowableMPa": 150
+              }
+            }
+          }
+        ]
+      },
+      "baseSettings": {
+        "modulusMPa": 200000,
+        "shearModulusMPa": 80000,
+        "poisson": 0.25,
+        "thermalEnabled": false,
+        "includeMovements": true,
+        "linearSolver": "sparse",
+        "densityKgM3": 7850,
+        "fluidDensityKgM3": 0,
+        "insulationMm": 0,
+        "insulationDensityKgM3": 0,
+        "accelerationMmS2": [
+          0,
+          0,
+          0
+        ],
+        "componentRows": [],
+        "tOperate": 70,
+        "pressureMPa": 2,
+        "nodeOverrides": {
+          "B": {
+            "loads": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "rx": 0,
+              "ry": 0,
+              "rz": 0
+            }
+          }
+        },
+        "pressure": {
+          "internalMPa": 2,
+          "externalMPa": 0,
+          "axialBasis": "AXIAL_INCLUDED_IN_FRAME"
+        },
+        "pressureSurfaces": [
+          {
+            "id": "CAP",
+            "kind": "CLOSED_END",
+            "segmentId": "P",
+            "end": "END",
+            "pressureMPa": 2
+          }
+        ]
+      },
+      "caseDefinitions": [
+        {
+          "id": "BENCH",
+          "category": "OPERATING",
+          "settingsBasis": "RESOLVED",
+          "settings": {
+            "modulusMPa": 200000,
+            "shearModulusMPa": 80000,
+            "poisson": 0.25,
+            "thermalEnabled": false,
+            "includeMovements": true,
+            "linearSolver": "sparse",
+            "densityKgM3": 7850,
+            "fluidDensityKgM3": 0,
+            "insulationMm": 0,
+            "insulationDensityKgM3": 0,
+            "accelerationMmS2": [
+              0,
+              0,
+              0
+            ],
+            "componentRows": [],
+            "tOperate": 70,
+            "pressureMPa": 2,
+            "nodeOverrides": {
+              "B": {
+                "loads": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0,
+                  "rx": 0,
+                  "ry": 0,
+                  "rz": 0
+                }
+              }
+            },
+            "pressure": {
+              "internalMPa": 2,
+              "externalMPa": 0,
+              "axialBasis": "AXIAL_INCLUDED_IN_FRAME"
+            },
+            "pressureSurfaces": [
+              {
+                "id": "CAP",
+                "kind": "CLOSED_END",
+                "segmentId": "P",
+                "end": "END",
+                "pressureMPa": 2
+              }
+            ]
+          }
+        }
+      ],
+      "rangeDefinitions": [],
+      "checks": [
+        {
+          "key": "B displacement x",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.0",
+          "expected": 0.04263157894736842,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement y",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement z",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement rx",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement ry",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement rz",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction x",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.0",
+          "expected": -12723.450247038663,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction y",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction z",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction rx",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction ry",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction rz",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction x",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction y",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction z",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction rx",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction ry",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction rz",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Applied pressure strain",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressureStrain",
+          "expected": -0.000021315789473684212,
+          "unit": "mm/mm",
+          "absTol": 1e-10,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Closed end membrane force",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.closedEndForceN",
+          "expected": 12723.450247038663,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "inner radialMPa",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.inner.radialMPa",
+          "expected": -1.9999999999999982,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "inner hoopMPa",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.inner.hoopMPa",
+          "expected": 19.05263157894737,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "inner closedEndAxialMPa",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.inner.closedEndAxialMPa",
+          "expected": 8.526315789473685,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "outer radialMPa",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.outer.radialMPa",
+          "expected": 1.7763568394002505e-15,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "outer hoopMPa",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.outer.hoopMPa",
+          "expected": 17.05263157894737,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "outer closedEndAxialMPa",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.outer.closedEndAxialMPa",
+          "expected": 8.526315789473685,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Combined cylinder von Mises",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressureCombinedPeak.result.governing.vonMisesMPa",
+          "expected": 18.23211376388292,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Actual cap force",
+          "path": "results.cases.BENCH.frame.results.pressureThrusts.0.forceN.0",
+          "expected": 12723.450247038663,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        }
+      ],
+      "reactions": [],
+      "hand": {
+        "pi": 2,
+        "po": 0,
+        "mode": "AXIAL_INCLUDED_IN_FRAME",
+        "anchor": false,
+        "terminal": true,
+        "p": {
+          "C": 8.526315789473685,
+          "K": 21315.78947368421,
+          "inner": {
+            "radialMPa": -1.9999999999999982,
+            "hoopMPa": 19.05263157894737,
+            "closedEndAxialMPa": 8.526315789473685
+          },
+          "outer": {
+            "radialMPa": 1.7763568394002505e-15,
+            "hoopMPa": 17.05263157894737,
+            "closedEndAxialMPa": 8.526315789473685
+          },
+          "force": 12723.450247038663,
+          "vm": 18.232113763882918
+        },
+        "strain": -0.000021315789473684212,
+        "u": 0.04263157894736842,
+        "mechanical": 12723.450247038663,
+        "axial": 8.526315789473685,
+        "vm": 18.23211376388292
+      },
+      "reference": "Independent equilibrium, Lamé/Hooke law, signed load range and explicitly declared screening inputs; not material or design qualification."
+    },
+    {
+      "id": "SB-21D",
+      "title": "Pressure — CLOSED_END_EXTENSION restrained",
+      "geometry": {
+        "unit": "mm",
+        "nodes": [
+          {
+            "id": "A",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "restraint": "ANCHOR"
+          },
+          {
+            "id": "B",
+            "x": 2000,
+            "y": 0,
+            "z": 0,
+            "restraint": "ANCHOR"
+          }
+        ],
+        "segments": [
+          {
+            "id": "P",
+            "type": "PIPE",
+            "startNodeId": "A",
+            "endNodeId": "B",
+            "diameter": 100,
+            "thickness": 5,
+            "material": "Explicit",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 80000,
+              "poisson": 0.25,
+              "explicitModulusOverride": true,
+              "thermalStrain": 0,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0,
+              "codeProperties": {
+                "edition": "ASME B31.3-2022",
+                "material": "Explicit",
+                "allowableSource": "Analytical benchmark inputs; not published allowable stress tables",
+                "factorSource": "Analytical benchmark inputs; not published allowable stress tables",
+                "internalAllowanceMm": 0,
+                "externalAllowanceMm": 0,
+                "referenceModulusMPa": 200000,
+                "sustainedAllowableMPa": 100,
+                "occasionalAllowableMPa": 120,
+                "rangeAllowableMPa": 150
+              }
+            }
+          }
+        ]
+      },
+      "baseSettings": {
+        "modulusMPa": 200000,
+        "shearModulusMPa": 80000,
+        "poisson": 0.25,
+        "thermalEnabled": false,
+        "includeMovements": true,
+        "linearSolver": "sparse",
+        "densityKgM3": 7850,
+        "fluidDensityKgM3": 0,
+        "insulationMm": 0,
+        "insulationDensityKgM3": 0,
+        "accelerationMmS2": [
+          0,
+          0,
+          0
+        ],
+        "componentRows": [],
+        "tOperate": 70,
+        "pressureMPa": 2,
+        "nodeOverrides": {
+          "B": {
+            "loads": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "rx": 0,
+              "ry": 0,
+              "rz": 0
+            }
+          }
+        },
+        "pressure": {
+          "internalMPa": 2,
+          "externalMPa": 0,
+          "axialBasis": "CLOSED_END_EXTENSION"
+        }
+      },
+      "caseDefinitions": [
+        {
+          "id": "BENCH",
+          "category": "OPERATING",
+          "settingsBasis": "RESOLVED",
+          "settings": {
+            "modulusMPa": 200000,
+            "shearModulusMPa": 80000,
+            "poisson": 0.25,
+            "thermalEnabled": false,
+            "includeMovements": true,
+            "linearSolver": "sparse",
+            "densityKgM3": 7850,
+            "fluidDensityKgM3": 0,
+            "insulationMm": 0,
+            "insulationDensityKgM3": 0,
+            "accelerationMmS2": [
+              0,
+              0,
+              0
+            ],
+            "componentRows": [],
+            "tOperate": 70,
+            "pressureMPa": 2,
+            "nodeOverrides": {
+              "B": {
+                "loads": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0,
+                  "rx": 0,
+                  "ry": 0,
+                  "rz": 0
+                }
+              }
+            },
+            "pressure": {
+              "internalMPa": 2,
+              "externalMPa": 0,
+              "axialBasis": "CLOSED_END_EXTENSION"
+            }
+          }
+        }
+      ],
+      "rangeDefinitions": [],
+      "checks": [
+        {
+          "key": "B displacement x",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement y",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement z",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement rx",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement ry",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement rz",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction x",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.0",
+          "expected": 6361.725123519332,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction y",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction z",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction rx",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction ry",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction rz",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction x",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.0",
+          "expected": -6361.725123519332,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction y",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction z",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction rx",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction ry",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction rz",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Applied pressure strain",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressureStrain",
+          "expected": 0.000021315789473684212,
+          "unit": "mm/mm",
+          "absTol": 1e-10,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Closed end membrane force",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.closedEndForceN",
+          "expected": 12723.450247038663,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "inner radialMPa",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.inner.radialMPa",
+          "expected": -1.9999999999999982,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "inner hoopMPa",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.inner.hoopMPa",
+          "expected": 19.05263157894737,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "inner closedEndAxialMPa",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.inner.closedEndAxialMPa",
+          "expected": 8.526315789473685,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "outer radialMPa",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.outer.radialMPa",
+          "expected": 1.7763568394002505e-15,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "outer hoopMPa",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.outer.hoopMPa",
+          "expected": 17.05263157894737,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "outer closedEndAxialMPa",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressure.stress.outer.closedEndAxialMPa",
+          "expected": 8.526315789473685,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Combined cylinder von Mises",
+          "path": "results.cases.BENCH.frame.results.elementResults.P.pressureCombinedPeak.result.governing.vonMisesMPa",
+          "expected": 18.723901504083653,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        }
+      ],
+      "reactions": [],
+      "hand": {
+        "pi": 2,
+        "po": 0,
+        "mode": "CLOSED_END_EXTENSION",
+        "anchor": true,
+        "terminal": false,
+        "p": {
+          "C": 8.526315789473685,
+          "K": 21315.78947368421,
+          "inner": {
+            "radialMPa": -1.9999999999999982,
+            "hoopMPa": 19.05263157894737,
+            "closedEndAxialMPa": 8.526315789473685
+          },
+          "outer": {
+            "radialMPa": 1.7763568394002505e-15,
+            "hoopMPa": 17.05263157894737,
+            "closedEndAxialMPa": 8.526315789473685
+          },
+          "force": 12723.450247038663,
+          "vm": 18.232113763882918
+        },
+        "strain": 0.000021315789473684212,
+        "u": 0,
+        "mechanical": -6361.725123519332,
+        "axial": 4.2631578947368425,
+        "vm": 18.723901504083653
+      },
+      "reference": "Independent equilibrium, Lamé/Hooke law, signed load range and explicitly declared screening inputs; not material or design qualification."
+    },
+    {
+      "id": "SB-22A",
+      "title": "Signed cold to hot imposed displacement range",
+      "geometry": {
+        "unit": "mm",
+        "nodes": [
+          {
+            "id": "A",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "restraint": "ANCHOR"
+          },
+          {
+            "id": "B",
+            "x": 2000,
+            "y": 0,
+            "z": 0,
+            "restraint": "ANCHOR"
+          }
+        ],
+        "segments": [
+          {
+            "id": "P",
+            "type": "PIPE",
+            "startNodeId": "A",
+            "endNodeId": "B",
+            "diameter": 100,
+            "thickness": 5,
+            "material": "Explicit",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 80000,
+              "poisson": 0.25,
+              "explicitModulusOverride": true,
+              "thermalStrain": 0,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0,
+              "codeProperties": {
+                "edition": "ASME B31.3-2022",
+                "material": "Explicit",
+                "allowableSource": "Analytical benchmark inputs; not published allowable stress tables",
+                "factorSource": "Analytical benchmark inputs; not published allowable stress tables",
+                "internalAllowanceMm": 0,
+                "externalAllowanceMm": 0,
+                "referenceModulusMPa": 200000,
+                "sustainedAllowableMPa": 100,
+                "occasionalAllowableMPa": 120,
+                "rangeAllowableMPa": 150
+              }
+            }
+          }
+        ]
+      },
+      "baseSettings": {
+        "modulusMPa": 200000,
+        "shearModulusMPa": 80000,
+        "poisson": 0.25,
+        "thermalEnabled": false,
+        "includeMovements": true,
+        "linearSolver": "sparse",
+        "densityKgM3": 7850,
+        "fluidDensityKgM3": 0,
+        "insulationMm": 0,
+        "insulationDensityKgM3": 0,
+        "accelerationMmS2": [
+          0,
+          0,
+          0
+        ],
+        "componentRows": [],
+        "tOperate": 70,
+        "pressureMPa": 0,
+        "pressureAxialBasis": "ALREADY_IN_FRAME",
+        "nodeOverrides": {
+          "B": {
+            "movement": {
+              "x": 0.5
+            }
+          }
+        },
+        "codeEdition": "ASME B31.3-2022"
+      },
+      "caseDefinitions": [
+        {
+          "id": "COLD",
+          "category": "OPERATING",
+          "settingsBasis": "RESOLVED",
+          "settings": {
+            "modulusMPa": 200000,
+            "shearModulusMPa": 80000,
+            "poisson": 0.25,
+            "thermalEnabled": false,
+            "includeMovements": true,
+            "linearSolver": "sparse",
+            "densityKgM3": 7850,
+            "fluidDensityKgM3": 0,
+            "insulationMm": 0,
+            "insulationDensityKgM3": 0,
+            "accelerationMmS2": [
+              0,
+              0,
+              0
+            ],
+            "componentRows": [],
+            "tOperate": 70,
+            "pressureMPa": 0,
+            "pressureAxialBasis": "ALREADY_IN_FRAME",
+            "nodeOverrides": {
+              "B": {
+                "movement": {
+                  "x": -0.5
+                }
+              }
+            },
+            "codeEdition": "ASME B31.3-2022"
+          }
+        },
+        {
+          "id": "BENCH",
+          "category": "OPERATING",
+          "settingsBasis": "RESOLVED",
+          "settings": {
+            "modulusMPa": 200000,
+            "shearModulusMPa": 80000,
+            "poisson": 0.25,
+            "thermalEnabled": false,
+            "includeMovements": true,
+            "linearSolver": "sparse",
+            "densityKgM3": 7850,
+            "fluidDensityKgM3": 0,
+            "insulationMm": 0,
+            "insulationDensityKgM3": 0,
+            "accelerationMmS2": [
+              0,
+              0,
+              0
+            ],
+            "componentRows": [],
+            "tOperate": 70,
+            "pressureMPa": 0,
+            "pressureAxialBasis": "ALREADY_IN_FRAME",
+            "nodeOverrides": {
+              "B": {
+                "movement": {
+                  "x": 0.5
+                }
+              }
+            },
+            "codeEdition": "ASME B31.3-2022"
+          }
+        }
+      ],
+      "rangeDefinitions": [
+        {
+          "id": "RANGE",
+          "from": "COLD",
+          "to": "BENCH",
+          "displacementOnly": true
+        }
+      ],
+      "checks": [
+        {
+          "key": "A reaction x",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.0",
+          "expected": -74612.82552275759,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction y",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction z",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction rx",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction ry",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction rz",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction x",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.0",
+          "expected": 74612.82552275759,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction y",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction z",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction rx",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction ry",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction rz",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement x",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.0",
+          "expected": 0.5,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement y",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement z",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement rx",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement ry",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement rz",
+          "path": "results.cases.BENCH.frame.results.nodeResults.B.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Signed displacement range stress",
+          "path": "results.ranges.RANGE.members.P.codeStress.stressMPa",
+          "expected": 100,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Range allowable",
+          "path": "results.ranges.RANGE.members.P.codeStress.allowableMPa",
+          "expected": 150,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Range ratio",
+          "path": "results.ranges.RANGE.members.P.codeStress.ratio",
+          "expected": 0.6666666666666666,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        }
+      ],
+      "reactions": [],
+      "hand": {
+        "cold": -0.5,
+        "hot": 0.5,
+        "stress": 100,
+        "allowable": 150,
+        "source": "Analytical benchmark inputs; not published allowable stress tables"
+      },
+      "reference": "Independent equilibrium, Lamé/Hooke law, signed load range and explicitly declared screening inputs; not material or design qualification."
+    },
+    {
+      "id": "SB-22B",
+      "title": "OCCASIONAL signed axial, bending and torsion",
+      "geometry": {
+        "unit": "mm",
+        "nodes": [
+          {
+            "id": "A",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "restraint": "ANCHOR"
+          },
+          {
+            "id": "B",
+            "x": 2000,
+            "y": 0,
+            "z": 0,
+            "restraint": "FREE"
+          }
+        ],
+        "segments": [
+          {
+            "id": "P",
+            "type": "PIPE",
+            "startNodeId": "A",
+            "endNodeId": "B",
+            "diameter": 100,
+            "thickness": 5,
+            "material": "Explicit",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 80000,
+              "poisson": 0.25,
+              "explicitModulusOverride": true,
+              "thermalStrain": 0,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0,
+              "codeProperties": {
+                "edition": "ASME B31.3-2022",
+                "material": "Explicit",
+                "allowableSource": "Analytical benchmark inputs; not published allowable stress tables",
+                "factorSource": "Analytical benchmark inputs; not published allowable stress tables",
+                "internalAllowanceMm": 0,
+                "externalAllowanceMm": 0,
+                "referenceModulusMPa": 200000,
+                "sustainedAllowableMPa": 100,
+                "occasionalAllowableMPa": 120,
+                "rangeAllowableMPa": 150
+              }
+            }
+          }
+        ]
+      },
+      "baseSettings": {
+        "modulusMPa": 200000,
+        "shearModulusMPa": 80000,
+        "poisson": 0.25,
+        "thermalEnabled": false,
+        "includeMovements": true,
+        "linearSolver": "sparse",
+        "densityKgM3": 7850,
+        "fluidDensityKgM3": 0,
+        "insulationMm": 0,
+        "insulationDensityKgM3": 0,
+        "accelerationMmS2": [
+          0,
+          0,
+          0
+        ],
+        "componentRows": [],
+        "tOperate": 70,
+        "pressureMPa": 0,
+        "pressureAxialBasis": "ALREADY_IN_FRAME",
+        "nodeOverrides": {
+          "B": {
+            "loads": {
+              "x": 1500,
+              "y": 0,
+              "z": 0,
+              "rx": 150000,
+              "ry": 0,
+              "rz": -200000
+            }
+          }
+        },
+        "codeEdition": "ASME B31.3-2022"
+      },
+      "caseDefinitions": [
+        {
+          "id": "BENCH",
+          "category": "OCCASIONAL",
+          "settingsBasis": "RESOLVED",
+          "settings": {
+            "modulusMPa": 200000,
+            "shearModulusMPa": 80000,
+            "poisson": 0.25,
+            "thermalEnabled": false,
+            "includeMovements": true,
+            "linearSolver": "sparse",
+            "densityKgM3": 7850,
+            "fluidDensityKgM3": 0,
+            "insulationMm": 0,
+            "insulationDensityKgM3": 0,
+            "accelerationMmS2": [
+              0,
+              0,
+              0
+            ],
+            "componentRows": [],
+            "tOperate": 70,
+            "pressureMPa": 0,
+            "pressureAxialBasis": "ALREADY_IN_FRAME",
+            "nodeOverrides": {
+              "B": {
+                "loads": {
+                  "x": 1500,
+                  "y": 0,
+                  "z": 0,
+                  "rx": 150000,
+                  "ry": 0,
+                  "rz": -200000
+                }
+              }
+            },
+            "codeEdition": "ASME B31.3-2022"
+          },
+          "occasionalIncludesSustained": true
+        }
+      ],
+      "rangeDefinitions": [],
+      "checks": [
+        {
+          "key": "A reaction x",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.0",
+          "expected": -1500,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction y",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction z",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction rx",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.3",
+          "expected": -150000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction ry",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction rz",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.5",
+          "expected": 200000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Code equation stress",
+          "path": "results.cases.BENCH.members.P.codeStress.stressMPa",
+          "expected": 8.230985185078186,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Explicit allowable",
+          "path": "results.cases.BENCH.members.P.codeStress.allowableMPa",
+          "expected": 120,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Code equation utilization",
+          "path": "results.cases.BENCH.members.P.codeStress.ratio",
+          "expected": 0.06859154320898489,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        }
+      ],
+      "reactions": [],
+      "hand": {
+        "w": [
+          1500,
+          0,
+          0,
+          150000,
+          0,
+          -200000
+        ],
+        "root": [
+          -1500,
+          0,
+          0,
+          -150000,
+          0,
+          200000
+        ],
+        "stress": 8.230985185078186,
+        "allowable": 120,
+        "source": "Analytical benchmark inputs; not published allowable stress tables"
+      },
+      "reference": "Independent equilibrium, Lamé/Hooke law, signed load range and explicitly declared screening inputs; not material or design qualification."
+    },
+    {
+      "id": "SB-23A",
+      "title": "SUSTAINED signed axial, bending and torsion",
+      "geometry": {
+        "unit": "mm",
+        "nodes": [
+          {
+            "id": "A",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "restraint": "ANCHOR"
+          },
+          {
+            "id": "B",
+            "x": 2000,
+            "y": 0,
+            "z": 0,
+            "restraint": "FREE"
+          }
+        ],
+        "segments": [
+          {
+            "id": "P",
+            "type": "PIPE",
+            "startNodeId": "A",
+            "endNodeId": "B",
+            "diameter": 100,
+            "thickness": 5,
+            "material": "Explicit",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 80000,
+              "poisson": 0.25,
+              "explicitModulusOverride": true,
+              "thermalStrain": 0,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0,
+              "codeProperties": {
+                "edition": "ASME B31.3-2022",
+                "material": "Explicit",
+                "allowableSource": "Analytical benchmark inputs; not published allowable stress tables",
+                "factorSource": "Analytical benchmark inputs; not published allowable stress tables",
+                "internalAllowanceMm": 0,
+                "externalAllowanceMm": 0,
+                "referenceModulusMPa": 200000,
+                "sustainedAllowableMPa": 100,
+                "occasionalAllowableMPa": 120,
+                "rangeAllowableMPa": 150
+              }
+            }
+          }
+        ]
+      },
+      "baseSettings": {
+        "modulusMPa": 200000,
+        "shearModulusMPa": 80000,
+        "poisson": 0.25,
+        "thermalEnabled": false,
+        "includeMovements": true,
+        "linearSolver": "sparse",
+        "densityKgM3": 7850,
+        "fluidDensityKgM3": 0,
+        "insulationMm": 0,
+        "insulationDensityKgM3": 0,
+        "accelerationMmS2": [
+          0,
+          0,
+          0
+        ],
+        "componentRows": [],
+        "tOperate": 70,
+        "pressureMPa": 0,
+        "pressureAxialBasis": "ALREADY_IN_FRAME",
+        "nodeOverrides": {
+          "B": {
+            "loads": {
+              "x": 1000,
+              "y": 0,
+              "z": 0,
+              "rx": 100000,
+              "ry": 0,
+              "rz": 150000
+            }
+          }
+        },
+        "codeEdition": "ASME B31.3-2022"
+      },
+      "caseDefinitions": [
+        {
+          "id": "BENCH",
+          "category": "SUSTAINED",
+          "settingsBasis": "RESOLVED",
+          "settings": {
+            "modulusMPa": 200000,
+            "shearModulusMPa": 80000,
+            "poisson": 0.25,
+            "thermalEnabled": false,
+            "includeMovements": true,
+            "linearSolver": "sparse",
+            "densityKgM3": 7850,
+            "fluidDensityKgM3": 0,
+            "insulationMm": 0,
+            "insulationDensityKgM3": 0,
+            "accelerationMmS2": [
+              0,
+              0,
+              0
+            ],
+            "componentRows": [],
+            "tOperate": 70,
+            "pressureMPa": 0,
+            "pressureAxialBasis": "ALREADY_IN_FRAME",
+            "nodeOverrides": {
+              "B": {
+                "loads": {
+                  "x": 1000,
+                  "y": 0,
+                  "z": 0,
+                  "rx": 100000,
+                  "ry": 0,
+                  "rz": 150000
+                }
+              }
+            },
+            "codeEdition": "ASME B31.3-2022"
+          }
+        }
+      ],
+      "rangeDefinitions": [],
+      "checks": [
+        {
+          "key": "A reaction x",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.0",
+          "expected": -1000,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction y",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction z",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction rx",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.3",
+          "expected": -100000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction ry",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction rz",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.5",
+          "expected": -150000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Code equation stress",
+          "path": "results.cases.BENCH.members.P.codeStress.stressMPa",
+          "expected": 5.9088932091526285,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Explicit allowable",
+          "path": "results.cases.BENCH.members.P.codeStress.allowableMPa",
+          "expected": 100,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Code equation utilization",
+          "path": "results.cases.BENCH.members.P.codeStress.ratio",
+          "expected": 0.05908893209152628,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        }
+      ],
+      "reactions": [],
+      "hand": {
+        "w": [
+          1000,
+          0,
+          0,
+          100000,
+          0,
+          150000
+        ],
+        "root": [
+          -1000,
+          0,
+          0,
+          -100000,
+          0,
+          -150000
+        ],
+        "stress": 5.9088932091526285,
+        "allowable": 100,
+        "source": "Analytical benchmark inputs; not published allowable stress tables"
+      },
+      "reference": "Independent equilibrium, Lamé/Hooke law, signed load range and explicitly declared screening inputs; not material or design qualification."
+    },
+    {
+      "id": "SB-23B",
+      "title": "OCCASIONAL signed axial, bending and torsion",
+      "geometry": {
+        "unit": "mm",
+        "nodes": [
+          {
+            "id": "A",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "restraint": "ANCHOR"
+          },
+          {
+            "id": "B",
+            "x": 2000,
+            "y": 0,
+            "z": 0,
+            "restraint": "FREE"
+          }
+        ],
+        "segments": [
+          {
+            "id": "P",
+            "type": "PIPE",
+            "startNodeId": "A",
+            "endNodeId": "B",
+            "diameter": 100,
+            "thickness": 5,
+            "material": "Explicit",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 80000,
+              "poisson": 0.25,
+              "explicitModulusOverride": true,
+              "thermalStrain": 0,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0,
+              "codeProperties": {
+                "edition": "ASME B31.3-2022",
+                "material": "Explicit",
+                "allowableSource": "Analytical benchmark inputs; not published allowable stress tables",
+                "factorSource": "Analytical benchmark inputs; not published allowable stress tables",
+                "internalAllowanceMm": 0,
+                "externalAllowanceMm": 0,
+                "referenceModulusMPa": 200000,
+                "sustainedAllowableMPa": 100,
+                "occasionalAllowableMPa": 120,
+                "rangeAllowableMPa": 150
+              }
+            }
+          }
+        ]
+      },
+      "baseSettings": {
+        "modulusMPa": 200000,
+        "shearModulusMPa": 80000,
+        "poisson": 0.25,
+        "thermalEnabled": false,
+        "includeMovements": true,
+        "linearSolver": "sparse",
+        "densityKgM3": 7850,
+        "fluidDensityKgM3": 0,
+        "insulationMm": 0,
+        "insulationDensityKgM3": 0,
+        "accelerationMmS2": [
+          0,
+          0,
+          0
+        ],
+        "componentRows": [],
+        "tOperate": 70,
+        "pressureMPa": 0,
+        "pressureAxialBasis": "ALREADY_IN_FRAME",
+        "nodeOverrides": {
+          "B": {
+            "loads": {
+              "x": -1200,
+              "y": 0,
+              "z": 0,
+              "rx": -180000,
+              "ry": 0,
+              "rz": -220000
+            }
+          }
+        },
+        "codeEdition": "ASME B31.3-2022"
+      },
+      "caseDefinitions": [
+        {
+          "id": "BENCH",
+          "category": "OCCASIONAL",
+          "settingsBasis": "RESOLVED",
+          "settings": {
+            "modulusMPa": 200000,
+            "shearModulusMPa": 80000,
+            "poisson": 0.25,
+            "thermalEnabled": false,
+            "includeMovements": true,
+            "linearSolver": "sparse",
+            "densityKgM3": 7850,
+            "fluidDensityKgM3": 0,
+            "insulationMm": 0,
+            "insulationDensityKgM3": 0,
+            "accelerationMmS2": [
+              0,
+              0,
+              0
+            ],
+            "componentRows": [],
+            "tOperate": 70,
+            "pressureMPa": 0,
+            "pressureAxialBasis": "ALREADY_IN_FRAME",
+            "nodeOverrides": {
+              "B": {
+                "loads": {
+                  "x": -1200,
+                  "y": 0,
+                  "z": 0,
+                  "rx": -180000,
+                  "ry": 0,
+                  "rz": -220000
+                }
+              }
+            },
+            "codeEdition": "ASME B31.3-2022"
+          },
+          "occasionalIncludesSustained": true
+        }
+      ],
+      "rangeDefinitions": [],
+      "checks": [
+        {
+          "key": "A reaction x",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.0",
+          "expected": 1200,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction y",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction z",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction rx",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.3",
+          "expected": 180000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction ry",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction rz",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.5",
+          "expected": 220000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Code equation stress",
+          "path": "results.cases.BENCH.members.P.codeStress.stressMPa",
+          "expected": 9.055960819592414,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Explicit allowable",
+          "path": "results.cases.BENCH.members.P.codeStress.allowableMPa",
+          "expected": 120,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Code equation utilization",
+          "path": "results.cases.BENCH.members.P.codeStress.ratio",
+          "expected": 0.07546634016327011,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        }
+      ],
+      "reactions": [],
+      "hand": {
+        "w": [
+          -1200,
+          0,
+          0,
+          -180000,
+          0,
+          -220000
+        ],
+        "root": [
+          1200,
+          0,
+          0,
+          180000,
+          0,
+          220000
+        ],
+        "stress": 9.055960819592414,
+        "allowable": 120,
+        "source": "Analytical benchmark inputs; not published allowable stress tables"
+      },
+      "reference": "Independent equilibrium, Lamé/Hooke law, signed load range and explicitly declared screening inputs; not material or design qualification."
+    },
+    {
+      "id": "SB-23C",
+      "title": "Straight pipe pressure thickness equation",
+      "geometry": {
+        "unit": "mm",
+        "nodes": [
+          {
+            "id": "A",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "restraint": "ANCHOR"
+          },
+          {
+            "id": "B",
+            "x": 2000,
+            "y": 0,
+            "z": 0,
+            "restraint": "FREE"
+          }
+        ],
+        "segments": [
+          {
+            "id": "P",
+            "type": "PIPE",
+            "startNodeId": "A",
+            "endNodeId": "B",
+            "diameter": 100,
+            "thickness": 5,
+            "material": "Explicit",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 80000,
+              "poisson": 0.25,
+              "explicitModulusOverride": true,
+              "thermalStrain": 0,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0,
+              "codeProperties": {
+                "edition": "ASME B31.3-2022",
+                "material": "Explicit",
+                "allowableSource": "Analytical benchmark inputs; not published allowable stress tables",
+                "factorSource": "Analytical benchmark inputs; not published allowable stress tables",
+                "internalAllowanceMm": 0,
+                "externalAllowanceMm": 0,
+                "referenceModulusMPa": 200000,
+                "sustainedAllowableMPa": 100,
+                "occasionalAllowableMPa": 120,
+                "rangeAllowableMPa": 150
+              }
+            }
+          }
+        ]
+      },
+      "baseSettings": {
+        "modulusMPa": 200000,
+        "shearModulusMPa": 80000,
+        "poisson": 0.25,
+        "thermalEnabled": false,
+        "includeMovements": true,
+        "linearSolver": "sparse",
+        "densityKgM3": 7850,
+        "fluidDensityKgM3": 0,
+        "insulationMm": 0,
+        "insulationDensityKgM3": 0,
+        "accelerationMmS2": [
+          0,
+          0,
+          0
+        ],
+        "componentRows": [],
+        "tOperate": 70,
+        "pressureMPa": 2,
+        "nodeOverrides": {
+          "B": {
+            "loads": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "rx": 0,
+              "ry": 0,
+              "rz": 0
+            }
+          }
+        },
+        "codeEdition": "ASME B31.3-2022",
+        "pressure": {
+          "internalMPa": 2,
+          "axialBasis": "CLOSED_END_EXTENSION"
+        }
+      },
+      "caseDefinitions": [
+        {
+          "id": "BENCH",
+          "category": "SUSTAINED",
+          "settingsBasis": "RESOLVED",
+          "settings": {
+            "modulusMPa": 200000,
+            "shearModulusMPa": 80000,
+            "poisson": 0.25,
+            "thermalEnabled": false,
+            "includeMovements": true,
+            "linearSolver": "sparse",
+            "densityKgM3": 7850,
+            "fluidDensityKgM3": 0,
+            "insulationMm": 0,
+            "insulationDensityKgM3": 0,
+            "accelerationMmS2": [
+              0,
+              0,
+              0
+            ],
+            "componentRows": [],
+            "tOperate": 70,
+            "pressureMPa": 2,
+            "nodeOverrides": {
+              "B": {
+                "loads": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0,
+                  "rx": 0,
+                  "ry": 0,
+                  "rz": 0
+                }
+              }
+            },
+            "codeEdition": "ASME B31.3-2022",
+            "pressure": {
+              "internalMPa": 2,
+              "axialBasis": "CLOSED_END_EXTENSION"
+            }
+          },
+          "pressureDesign": {
+            "allowableMPa": 100,
+            "qualityFactor": 1,
+            "weldStrengthFactor": 1,
+            "coefficientY": 0.4,
+            "corrosionMm": 1,
+            "millTolerancePct": 12.5,
+            "source": "Analytical benchmark inputs; not published allowable stress tables"
+          }
+        }
+      ],
+      "rangeDefinitions": [],
+      "checks": [
+        {
+          "key": "Required nominal thickness",
+          "path": "results.cases.BENCH.members.P.pressureDesign.requiredNominalMm",
+          "expected": 2.2766439909297054,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Pressure thickness utilization",
+          "path": "results.cases.BENCH.members.P.pressureDesign.utilization",
+          "expected": 0.4553287981859411,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        }
+      ],
+      "reactions": [],
+      "hand": {
+        "design": {
+          "allowableMPa": 100,
+          "qualityFactor": 1,
+          "weldStrengthFactor": 1,
+          "coefficientY": 0.4,
+          "corrosionMm": 1,
+          "millTolerancePct": 12.5,
+          "source": "Analytical benchmark inputs; not published allowable stress tables"
+        },
+        "required": 2.2766439909297054,
+        "source": "Analytical benchmark inputs; not published allowable stress tables"
+      },
+      "reference": "Independent equilibrium, Lamé/Hooke law, signed load range and explicitly declared screening inputs; not material or design qualification."
+    },
+    {
+      "id": "SB-24A",
+      "title": "Nozzle signed local load — max",
+      "geometry": {
+        "unit": "mm",
+        "nodes": [
+          {
+            "id": "A",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "restraint": "ANCHOR"
+          },
+          {
+            "id": "B",
+            "x": 2000,
+            "y": 0,
+            "z": 0,
+            "restraint": "FREE"
+          }
+        ],
+        "segments": [
+          {
+            "id": "P",
+            "type": "PIPE",
+            "startNodeId": "A",
+            "endNodeId": "B",
+            "diameter": 100,
+            "thickness": 5,
+            "material": "Explicit",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 80000,
+              "poisson": 0.25,
+              "explicitModulusOverride": true,
+              "thermalStrain": 0,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0,
+              "codeProperties": {
+                "edition": "ASME B31.3-2022",
+                "material": "Explicit",
+                "allowableSource": "Analytical benchmark inputs; not published allowable stress tables",
+                "factorSource": "Analytical benchmark inputs; not published allowable stress tables",
+                "internalAllowanceMm": 0,
+                "externalAllowanceMm": 0,
+                "referenceModulusMPa": 200000,
+                "sustainedAllowableMPa": 100,
+                "occasionalAllowableMPa": 120,
+                "rangeAllowableMPa": 150
+              }
+            }
+          }
+        ]
+      },
+      "baseSettings": {
+        "modulusMPa": 200000,
+        "shearModulusMPa": 80000,
+        "poisson": 0.25,
+        "thermalEnabled": false,
+        "includeMovements": true,
+        "linearSolver": "sparse",
+        "densityKgM3": 7850,
+        "fluidDensityKgM3": 0,
+        "insulationMm": 0,
+        "insulationDensityKgM3": 0,
+        "accelerationMmS2": [
+          0,
+          0,
+          0
+        ],
+        "componentRows": [],
+        "tOperate": 70,
+        "pressureMPa": 0,
+        "pressureAxialBasis": "ALREADY_IN_FRAME",
+        "nodeOverrides": {
+          "B": {
+            "loads": {
+              "x": 1000,
+              "y": -300,
+              "z": 600,
+              "rx": 100000,
+              "ry": 200000,
+              "rz": -400000
+            }
+          }
+        },
+        "nozzleDefinitions": [
+          {
+            "id": "NOZZLE",
+            "nodeId": "A",
+            "pointMm": [
+              100,
+              -50,
+              75
+            ],
+            "orientation": {
+              "radial": [
+                0.6,
+                0.8,
+                0
+              ],
+              "longitudinal": [
+                -0.8,
+                0.6,
+                0
+              ]
+            },
+            "allowables": {
+              "F_r": {
+                "positive": 3000,
+                "negative": 2000
+              },
+              "F_l": 4000,
+              "F_c": 2500,
+              "M_r": 2000000,
+              "M_l": 2500000,
+              "M_c": 3000000
+            },
+            "interactionMethod": "max",
+            "allowableSource": "Analytical benchmark inputs; not published allowable stress tables",
+            "combinations": [
+              {
+                "id": "BENCH",
+                "terms": [
+                  {
+                    "caseId": "BENCH",
+                    "factor": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "caseDefinitions": [
+        {
+          "id": "BENCH",
+          "category": "OPERATING",
+          "settingsBasis": "RESOLVED",
+          "settings": {
+            "modulusMPa": 200000,
+            "shearModulusMPa": 80000,
+            "poisson": 0.25,
+            "thermalEnabled": false,
+            "includeMovements": true,
+            "linearSolver": "sparse",
+            "densityKgM3": 7850,
+            "fluidDensityKgM3": 0,
+            "insulationMm": 0,
+            "insulationDensityKgM3": 0,
+            "accelerationMmS2": [
+              0,
+              0,
+              0
+            ],
+            "componentRows": [],
+            "tOperate": 70,
+            "pressureMPa": 0,
+            "pressureAxialBasis": "ALREADY_IN_FRAME",
+            "nodeOverrides": {
+              "B": {
+                "loads": {
+                  "x": 1000,
+                  "y": -300,
+                  "z": 600,
+                  "rx": 100000,
+                  "ry": 200000,
+                  "rz": -400000
+                }
+              }
+            },
+            "nozzleDefinitions": [
+              {
+                "id": "NOZZLE",
+                "nodeId": "A",
+                "pointMm": [
+                  100,
+                  -50,
+                  75
+                ],
+                "orientation": {
+                  "radial": [
+                    0.6,
+                    0.8,
+                    0
+                  ],
+                  "longitudinal": [
+                    -0.8,
+                    0.6,
+                    0
+                  ]
+                },
+                "allowables": {
+                  "F_r": {
+                    "positive": 3000,
+                    "negative": 2000
+                  },
+                  "F_l": 4000,
+                  "F_c": 2500,
+                  "M_r": 2000000,
+                  "M_l": 2500000,
+                  "M_c": 3000000
+                },
+                "interactionMethod": "max",
+                "allowableSource": "Analytical benchmark inputs; not published allowable stress tables",
+                "combinations": [
+                  {
+                    "id": "BENCH",
+                    "terms": [
+                      {
+                        "caseId": "BENCH",
+                        "factor": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "rangeDefinitions": [],
+      "checks": [
+        {
+          "key": "A reaction x",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.0",
+          "expected": -1000,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction y",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.1",
+          "expected": 300,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction z",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.2",
+          "expected": -600,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction rx",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.3",
+          "expected": -100000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction ry",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.4",
+          "expected": 1000000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction rz",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.5",
+          "expected": 1000000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "F_r",
+          "path": "results.equipment.rows.0.local.F_r",
+          "expected": 360,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "F_l",
+          "path": "results.equipment.rows.0.local.F_l",
+          "expected": -980,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "F_c",
+          "path": "results.equipment.rows.0.local.F_c",
+          "expected": 600,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "M_r",
+          "path": "results.equipment.rows.0.local.M_r",
+          "expected": -747500,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "M_l",
+          "path": "results.equipment.rows.0.local.M_l",
+          "expected": -695000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "M_c",
+          "path": "results.equipment.rows.0.local.M_c",
+          "expected": -1020000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "F_r ratio",
+          "path": "results.equipment.rows.0.vendor.ratios.F_r",
+          "expected": 0.12,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "F_l ratio",
+          "path": "results.equipment.rows.0.vendor.ratios.F_l",
+          "expected": 0.245,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "F_c ratio",
+          "path": "results.equipment.rows.0.vendor.ratios.F_c",
+          "expected": 0.24,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "M_r ratio",
+          "path": "results.equipment.rows.0.vendor.ratios.M_r",
+          "expected": 0.37375,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "M_l ratio",
+          "path": "results.equipment.rows.0.vendor.ratios.M_l",
+          "expected": 0.278,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "M_c ratio",
+          "path": "results.equipment.rows.0.vendor.ratios.M_c",
+          "expected": 0.34,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Vendor interaction",
+          "path": "results.equipment.rows.0.vendor.ratio",
+          "expected": 0.37375,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        }
+      ],
+      "reactions": [],
+      "hand": {
+        "w": [
+          1000,
+          -300,
+          600,
+          100000,
+          200000,
+          -400000
+        ],
+        "point": [
+          100,
+          -50,
+          75
+        ],
+        "axes": [
+          [
+            0.6,
+            0.8,
+            0
+          ],
+          [
+            -0.8,
+            0.6,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ]
+        ],
+        "allowables": {
+          "F_r": {
+            "positive": 3000,
+            "negative": 2000
+          },
+          "F_l": 4000,
+          "F_c": 2500,
+          "M_r": 2000000,
+          "M_l": 2500000,
+          "M_c": 3000000
+        },
+        "method": "max",
+        "global": {
+          "pointMm": [
+            0,
+            0,
+            0
+          ],
+          "forceN": [
+            1000,
+            -300,
+            600
+          ],
+          "momentNmm": [
+            100000,
+            -1000000,
+            -1000000
+          ]
+        },
+        "shifted": [
+          107500,
+          -1015000,
+          -1020000
+        ],
+        "local": [
+          360,
+          -980,
+          600,
+          -747500,
+          -695000,
+          -1020000
+        ],
+        "ratios": [
+          0.12,
+          0.245,
+          0.24,
+          0.37375,
+          0.278,
+          0.34
+        ],
+        "ratio": 0.37375
+      },
+      "reference": "Independent equilibrium, Lamé/Hooke law, signed load range and explicitly declared screening inputs; not material or design qualification."
+    },
+    {
+      "id": "SB-24B",
+      "title": "Nozzle signed local load — srss",
+      "geometry": {
+        "unit": "mm",
+        "nodes": [
+          {
+            "id": "A",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "restraint": "ANCHOR"
+          },
+          {
+            "id": "B",
+            "x": 2000,
+            "y": 0,
+            "z": 0,
+            "restraint": "FREE"
+          }
+        ],
+        "segments": [
+          {
+            "id": "P",
+            "type": "PIPE",
+            "startNodeId": "A",
+            "endNodeId": "B",
+            "diameter": 100,
+            "thickness": 5,
+            "material": "Explicit",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 80000,
+              "poisson": 0.25,
+              "explicitModulusOverride": true,
+              "thermalStrain": 0,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0,
+              "codeProperties": {
+                "edition": "ASME B31.3-2022",
+                "material": "Explicit",
+                "allowableSource": "Analytical benchmark inputs; not published allowable stress tables",
+                "factorSource": "Analytical benchmark inputs; not published allowable stress tables",
+                "internalAllowanceMm": 0,
+                "externalAllowanceMm": 0,
+                "referenceModulusMPa": 200000,
+                "sustainedAllowableMPa": 100,
+                "occasionalAllowableMPa": 120,
+                "rangeAllowableMPa": 150
+              }
+            }
+          }
+        ]
+      },
+      "baseSettings": {
+        "modulusMPa": 200000,
+        "shearModulusMPa": 80000,
+        "poisson": 0.25,
+        "thermalEnabled": false,
+        "includeMovements": true,
+        "linearSolver": "sparse",
+        "densityKgM3": 7850,
+        "fluidDensityKgM3": 0,
+        "insulationMm": 0,
+        "insulationDensityKgM3": 0,
+        "accelerationMmS2": [
+          0,
+          0,
+          0
+        ],
+        "componentRows": [],
+        "tOperate": 70,
+        "pressureMPa": 0,
+        "pressureAxialBasis": "ALREADY_IN_FRAME",
+        "nodeOverrides": {
+          "B": {
+            "loads": {
+              "x": 1000,
+              "y": -300,
+              "z": 600,
+              "rx": 100000,
+              "ry": 200000,
+              "rz": -400000
+            }
+          }
+        },
+        "nozzleDefinitions": [
+          {
+            "id": "NOZZLE",
+            "nodeId": "A",
+            "pointMm": [
+              100,
+              -50,
+              75
+            ],
+            "orientation": {
+              "radial": [
+                0.6,
+                0.8,
+                0
+              ],
+              "longitudinal": [
+                -0.8,
+                0.6,
+                0
+              ]
+            },
+            "allowables": {
+              "F_r": {
+                "positive": 3000,
+                "negative": 2000
+              },
+              "F_l": 4000,
+              "F_c": 2500,
+              "M_r": 2000000,
+              "M_l": 2500000,
+              "M_c": 3000000
+            },
+            "interactionMethod": "srss",
+            "allowableSource": "Analytical benchmark inputs; not published allowable stress tables",
+            "combinations": [
+              {
+                "id": "BENCH",
+                "terms": [
+                  {
+                    "caseId": "BENCH",
+                    "factor": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "caseDefinitions": [
+        {
+          "id": "BENCH",
+          "category": "OPERATING",
+          "settingsBasis": "RESOLVED",
+          "settings": {
+            "modulusMPa": 200000,
+            "shearModulusMPa": 80000,
+            "poisson": 0.25,
+            "thermalEnabled": false,
+            "includeMovements": true,
+            "linearSolver": "sparse",
+            "densityKgM3": 7850,
+            "fluidDensityKgM3": 0,
+            "insulationMm": 0,
+            "insulationDensityKgM3": 0,
+            "accelerationMmS2": [
+              0,
+              0,
+              0
+            ],
+            "componentRows": [],
+            "tOperate": 70,
+            "pressureMPa": 0,
+            "pressureAxialBasis": "ALREADY_IN_FRAME",
+            "nodeOverrides": {
+              "B": {
+                "loads": {
+                  "x": 1000,
+                  "y": -300,
+                  "z": 600,
+                  "rx": 100000,
+                  "ry": 200000,
+                  "rz": -400000
+                }
+              }
+            },
+            "nozzleDefinitions": [
+              {
+                "id": "NOZZLE",
+                "nodeId": "A",
+                "pointMm": [
+                  100,
+                  -50,
+                  75
+                ],
+                "orientation": {
+                  "radial": [
+                    0.6,
+                    0.8,
+                    0
+                  ],
+                  "longitudinal": [
+                    -0.8,
+                    0.6,
+                    0
+                  ]
+                },
+                "allowables": {
+                  "F_r": {
+                    "positive": 3000,
+                    "negative": 2000
+                  },
+                  "F_l": 4000,
+                  "F_c": 2500,
+                  "M_r": 2000000,
+                  "M_l": 2500000,
+                  "M_c": 3000000
+                },
+                "interactionMethod": "srss",
+                "allowableSource": "Analytical benchmark inputs; not published allowable stress tables",
+                "combinations": [
+                  {
+                    "id": "BENCH",
+                    "terms": [
+                      {
+                        "caseId": "BENCH",
+                        "factor": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "rangeDefinitions": [],
+      "checks": [
+        {
+          "key": "A reaction x",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.0",
+          "expected": -1000,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction y",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.1",
+          "expected": 300,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction z",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.2",
+          "expected": -600,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction rx",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.3",
+          "expected": -100000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction ry",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.4",
+          "expected": 1000000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction rz",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.5",
+          "expected": 1000000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "F_r",
+          "path": "results.equipment.rows.0.local.F_r",
+          "expected": 360,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "F_l",
+          "path": "results.equipment.rows.0.local.F_l",
+          "expected": -980,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "F_c",
+          "path": "results.equipment.rows.0.local.F_c",
+          "expected": 600,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "M_r",
+          "path": "results.equipment.rows.0.local.M_r",
+          "expected": -747500,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "M_l",
+          "path": "results.equipment.rows.0.local.M_l",
+          "expected": -695000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "M_c",
+          "path": "results.equipment.rows.0.local.M_c",
+          "expected": -1020000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "F_r ratio",
+          "path": "results.equipment.rows.0.vendor.ratios.F_r",
+          "expected": 0.12,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "F_l ratio",
+          "path": "results.equipment.rows.0.vendor.ratios.F_l",
+          "expected": 0.245,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "F_c ratio",
+          "path": "results.equipment.rows.0.vendor.ratios.F_c",
+          "expected": 0.24,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "M_r ratio",
+          "path": "results.equipment.rows.0.vendor.ratios.M_r",
+          "expected": 0.37375,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "M_l ratio",
+          "path": "results.equipment.rows.0.vendor.ratios.M_l",
+          "expected": 0.278,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "M_c ratio",
+          "path": "results.equipment.rows.0.vendor.ratios.M_c",
+          "expected": 0.34,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Vendor interaction",
+          "path": "results.equipment.rows.0.vendor.ratio",
+          "expected": 0.6816143062612463,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        }
+      ],
+      "reactions": [],
+      "hand": {
+        "w": [
+          1000,
+          -300,
+          600,
+          100000,
+          200000,
+          -400000
+        ],
+        "point": [
+          100,
+          -50,
+          75
+        ],
+        "axes": [
+          [
+            0.6,
+            0.8,
+            0
+          ],
+          [
+            -0.8,
+            0.6,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ]
+        ],
+        "allowables": {
+          "F_r": {
+            "positive": 3000,
+            "negative": 2000
+          },
+          "F_l": 4000,
+          "F_c": 2500,
+          "M_r": 2000000,
+          "M_l": 2500000,
+          "M_c": 3000000
+        },
+        "method": "srss",
+        "global": {
+          "pointMm": [
+            0,
+            0,
+            0
+          ],
+          "forceN": [
+            1000,
+            -300,
+            600
+          ],
+          "momentNmm": [
+            100000,
+            -1000000,
+            -1000000
+          ]
+        },
+        "shifted": [
+          107500,
+          -1015000,
+          -1020000
+        ],
+        "local": [
+          360,
+          -980,
+          600,
+          -747500,
+          -695000,
+          -1020000
+        ],
+        "ratios": [
+          0.12,
+          0.245,
+          0.24,
+          0.37375,
+          0.278,
+          0.34
+        ],
+        "ratio": 0.6816143062612463
+      },
+      "reference": "Independent equilibrium, Lamé/Hooke law, signed load range and explicitly declared screening inputs; not material or design qualification."
+    },
+    {
+      "id": "SB-24C",
+      "title": "Nozzle signed local load — linear",
+      "geometry": {
+        "unit": "mm",
+        "nodes": [
+          {
+            "id": "A",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "restraint": "ANCHOR"
+          },
+          {
+            "id": "B",
+            "x": 2000,
+            "y": 0,
+            "z": 0,
+            "restraint": "FREE"
+          }
+        ],
+        "segments": [
+          {
+            "id": "P",
+            "type": "PIPE",
+            "startNodeId": "A",
+            "endNodeId": "B",
+            "diameter": 100,
+            "thickness": 5,
+            "material": "Explicit",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 80000,
+              "poisson": 0.25,
+              "explicitModulusOverride": true,
+              "thermalStrain": 0,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0,
+              "codeProperties": {
+                "edition": "ASME B31.3-2022",
+                "material": "Explicit",
+                "allowableSource": "Analytical benchmark inputs; not published allowable stress tables",
+                "factorSource": "Analytical benchmark inputs; not published allowable stress tables",
+                "internalAllowanceMm": 0,
+                "externalAllowanceMm": 0,
+                "referenceModulusMPa": 200000,
+                "sustainedAllowableMPa": 100,
+                "occasionalAllowableMPa": 120,
+                "rangeAllowableMPa": 150
+              }
+            }
+          }
+        ]
+      },
+      "baseSettings": {
+        "modulusMPa": 200000,
+        "shearModulusMPa": 80000,
+        "poisson": 0.25,
+        "thermalEnabled": false,
+        "includeMovements": true,
+        "linearSolver": "sparse",
+        "densityKgM3": 7850,
+        "fluidDensityKgM3": 0,
+        "insulationMm": 0,
+        "insulationDensityKgM3": 0,
+        "accelerationMmS2": [
+          0,
+          0,
+          0
+        ],
+        "componentRows": [],
+        "tOperate": 70,
+        "pressureMPa": 0,
+        "pressureAxialBasis": "ALREADY_IN_FRAME",
+        "nodeOverrides": {
+          "B": {
+            "loads": {
+              "x": 1000,
+              "y": -300,
+              "z": 600,
+              "rx": 100000,
+              "ry": 200000,
+              "rz": -400000
+            }
+          }
+        },
+        "nozzleDefinitions": [
+          {
+            "id": "NOZZLE",
+            "nodeId": "A",
+            "pointMm": [
+              100,
+              -50,
+              75
+            ],
+            "orientation": {
+              "radial": [
+                0.6,
+                0.8,
+                0
+              ],
+              "longitudinal": [
+                -0.8,
+                0.6,
+                0
+              ]
+            },
+            "allowables": {
+              "F_r": {
+                "positive": 3000,
+                "negative": 2000
+              },
+              "F_l": 4000,
+              "F_c": 2500,
+              "M_r": 2000000,
+              "M_l": 2500000,
+              "M_c": 3000000
+            },
+            "interactionMethod": "linear",
+            "allowableSource": "Analytical benchmark inputs; not published allowable stress tables",
+            "combinations": [
+              {
+                "id": "BENCH",
+                "terms": [
+                  {
+                    "caseId": "BENCH",
+                    "factor": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "caseDefinitions": [
+        {
+          "id": "BENCH",
+          "category": "OPERATING",
+          "settingsBasis": "RESOLVED",
+          "settings": {
+            "modulusMPa": 200000,
+            "shearModulusMPa": 80000,
+            "poisson": 0.25,
+            "thermalEnabled": false,
+            "includeMovements": true,
+            "linearSolver": "sparse",
+            "densityKgM3": 7850,
+            "fluidDensityKgM3": 0,
+            "insulationMm": 0,
+            "insulationDensityKgM3": 0,
+            "accelerationMmS2": [
+              0,
+              0,
+              0
+            ],
+            "componentRows": [],
+            "tOperate": 70,
+            "pressureMPa": 0,
+            "pressureAxialBasis": "ALREADY_IN_FRAME",
+            "nodeOverrides": {
+              "B": {
+                "loads": {
+                  "x": 1000,
+                  "y": -300,
+                  "z": 600,
+                  "rx": 100000,
+                  "ry": 200000,
+                  "rz": -400000
+                }
+              }
+            },
+            "nozzleDefinitions": [
+              {
+                "id": "NOZZLE",
+                "nodeId": "A",
+                "pointMm": [
+                  100,
+                  -50,
+                  75
+                ],
+                "orientation": {
+                  "radial": [
+                    0.6,
+                    0.8,
+                    0
+                  ],
+                  "longitudinal": [
+                    -0.8,
+                    0.6,
+                    0
+                  ]
+                },
+                "allowables": {
+                  "F_r": {
+                    "positive": 3000,
+                    "negative": 2000
+                  },
+                  "F_l": 4000,
+                  "F_c": 2500,
+                  "M_r": 2000000,
+                  "M_l": 2500000,
+                  "M_c": 3000000
+                },
+                "interactionMethod": "linear",
+                "allowableSource": "Analytical benchmark inputs; not published allowable stress tables",
+                "combinations": [
+                  {
+                    "id": "BENCH",
+                    "terms": [
+                      {
+                        "caseId": "BENCH",
+                        "factor": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "rangeDefinitions": [],
+      "checks": [
+        {
+          "key": "A reaction x",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.0",
+          "expected": -1000,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction y",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.1",
+          "expected": 300,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction z",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.2",
+          "expected": -600,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction rx",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.3",
+          "expected": -100000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction ry",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.4",
+          "expected": 1000000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction rz",
+          "path": "results.cases.BENCH.frame.results.nodeResults.A.reaction.5",
+          "expected": 1000000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "F_r",
+          "path": "results.equipment.rows.0.local.F_r",
+          "expected": 360,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "F_l",
+          "path": "results.equipment.rows.0.local.F_l",
+          "expected": -980,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "F_c",
+          "path": "results.equipment.rows.0.local.F_c",
+          "expected": 600,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "M_r",
+          "path": "results.equipment.rows.0.local.M_r",
+          "expected": -747500,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "M_l",
+          "path": "results.equipment.rows.0.local.M_l",
+          "expected": -695000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "M_c",
+          "path": "results.equipment.rows.0.local.M_c",
+          "expected": -1020000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "F_r ratio",
+          "path": "results.equipment.rows.0.vendor.ratios.F_r",
+          "expected": 0.12,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "F_l ratio",
+          "path": "results.equipment.rows.0.vendor.ratios.F_l",
+          "expected": 0.245,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "F_c ratio",
+          "path": "results.equipment.rows.0.vendor.ratios.F_c",
+          "expected": 0.24,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "M_r ratio",
+          "path": "results.equipment.rows.0.vendor.ratios.M_r",
+          "expected": 0.37375,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "M_l ratio",
+          "path": "results.equipment.rows.0.vendor.ratios.M_l",
+          "expected": 0.278,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "M_c ratio",
+          "path": "results.equipment.rows.0.vendor.ratios.M_c",
+          "expected": 0.34,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Vendor interaction",
+          "path": "results.equipment.rows.0.vendor.ratio",
+          "expected": 1.5967500000000001,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        }
+      ],
+      "reactions": [],
+      "hand": {
+        "w": [
+          1000,
+          -300,
+          600,
+          100000,
+          200000,
+          -400000
+        ],
+        "point": [
+          100,
+          -50,
+          75
+        ],
+        "axes": [
+          [
+            0.6,
+            0.8,
+            0
+          ],
+          [
+            -0.8,
+            0.6,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ]
+        ],
+        "allowables": {
+          "F_r": {
+            "positive": 3000,
+            "negative": 2000
+          },
+          "F_l": 4000,
+          "F_c": 2500,
+          "M_r": 2000000,
+          "M_l": 2500000,
+          "M_c": 3000000
+        },
+        "method": "linear",
+        "global": {
+          "pointMm": [
+            0,
+            0,
+            0
+          ],
+          "forceN": [
+            1000,
+            -300,
+            600
+          ],
+          "momentNmm": [
+            100000,
+            -1000000,
+            -1000000
+          ]
+        },
+        "shifted": [
+          107500,
+          -1015000,
+          -1020000
+        ],
+        "local": [
+          360,
+          -980,
+          600,
+          -747500,
+          -695000,
+          -1020000
+        ],
+        "ratios": [
+          0.12,
+          0.245,
+          0.24,
+          0.37375,
+          0.278,
+          0.34
+        ],
+        "ratio": 1.5967500000000001
+      },
+      "reference": "Independent equilibrium, Lamé/Hooke law, signed load range and explicitly declared screening inputs; not material or design qualification."
+    }
+  ],
+  "equipment": [
+    {
+      "id": "SB-25A",
+      "title": "Flange rating interpolation and equivalent-pressure screen",
+      "input": {
+        "geometry": {
+          "nodes": [],
+          "segments": []
+        },
+        "project": {
+          "requireAllowableSource": true,
+          "connections": [
+            {
+              "id": "N",
+              "pointMm": [
+                0,
+                0,
+                0
+              ],
+              "orientation": {
+                "radial": [
+                  1,
+                  0,
+                  0
+                ],
+                "longitudinal": [
+                  0,
+                  1,
+                  0
+                ]
+              },
+              "allowables": {
+                "F_r": 10000,
+                "F_l": 10000,
+                "F_c": 10000,
+                "M_r": 10000000,
+                "M_l": 10000000,
+                "M_c": 10000000
+              },
+              "allowableSource": "Analytical benchmark inputs; not published allowable stress tables",
+              "interactionMethod": "max",
+              "shell": {
+                "radiusMm": 1000,
+                "wallMm": 20,
+                "nozzleRadiusMm": 100,
+                "designStressMPa": 120,
+                "coefficients": {
+                  "radial": 3,
+                  "longitudinal": 1.5,
+                  "circumferential": 1.15,
+                  "referenceRadiusIn": 10
+                }
+              },
+              "flange": {
+                "class": "150",
+                "materialGroup": "ANALYTICAL",
+                "temperatureF": 135,
+                "gasketDiameterMm": 200,
+                "designPressureMPa": 1,
+                "F_M": 1,
+                "axialCoefficient": 4,
+                "momentCoefficient": 16
+              },
+              "combinations": [
+                {
+                  "id": "BENCH",
+                  "terms": [
+                    {
+                      "factor": 1,
+                      "wrench": {
+                        "pointMm": [
+                          0,
+                          0,
+                          0
+                        ],
+                        "forceN": [
+                          1000,
+                          -300,
+                          600
+                        ],
+                        "momentNmm": [
+                          100000,
+                          200000,
+                          -400000
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "assets": {
+          "flangeRatingTables": {
+            "ANALYTICAL": {
+              "150#": {
+                "curve": [
+                  [
+                    70,
+                    300
+                  ],
+                  [
+                    200,
+                    200
+                  ]
+                ],
+                "source": "Analytical interpolation fixture; not ASME rating values"
+              }
+            }
+          }
+        }
+      },
+      "hand": {
+        "eq": 70411.37820419057,
+        "capacity": 544403.4809156121,
+        "external": 45.90966621825662,
+        "total": 190.94740394847344,
+        "ratio": 0.12933675237668993,
+        "mist": 0.08333831158849744,
+        "ratingPsi": 250,
+        "temp": 135,
+        "designMPa": 1,
+        "FM": 1,
+        "forceN": [
+          1000,
+          -300,
+          600
+        ],
+        "momentNmm": [
+          100000,
+          200000,
+          -400000
+        ],
+        "gasketMm": 200,
+        "shell": {
+          "radiusMm": 1000,
+          "wallMm": 20,
+          "nozzleRadiusMm": 100,
+          "designStressMPa": 120,
+          "coefficients": {
+            "radial": 3,
+            "longitudinal": 1.5,
+            "circumferential": 1.15,
+            "referenceRadiusIn": 10
+          }
+        },
+        "source": "Analytical interpolation fixture; not ASME rating values"
+      },
+      "checks": [
+        {
+          "key": "Interpolated rating",
+          "path": "results.connections.N.records.BENCH.flangeBasis.ratingPsi",
+          "expected": 250,
+          "unit": "psi",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Equivalent load",
+          "path": "results.connections.N.records.BENCH.flange.equivalentLoad",
+          "expected": 70411.37820419057,
+          "unit": "lbf in",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Capacity",
+          "path": "results.connections.N.records.BENCH.flange.allowableCapacity",
+          "expected": 544403.4809156121,
+          "unit": "lbf in",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "External equivalent pressure",
+          "path": "results.connections.N.records.BENCH.flange.externalEquivalentPsi",
+          "expected": 45.90966621825662,
+          "unit": "psi",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Total equivalent pressure",
+          "path": "results.connections.N.records.BENCH.flange.totalEquivalentPsi",
+          "expected": 190.94740394847344,
+          "unit": "psi",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Legacy ratio",
+          "path": "results.connections.N.records.BENCH.flange.ratio",
+          "expected": 0.12933675237668993,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "MIST shell interaction",
+          "path": "results.connections.N.records.BENCH.mist.interactionRatio",
+          "expected": 0.08333831158849744,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        }
+      ]
+    },
+    {
+      "id": "SB-25B",
+      "title": "Flange rating interpolation and equivalent-pressure screen",
+      "input": {
+        "geometry": {
+          "nodes": [],
+          "segments": []
+        },
+        "project": {
+          "requireAllowableSource": true,
+          "connections": [
+            {
+              "id": "N",
+              "pointMm": [
+                0,
+                0,
+                0
+              ],
+              "orientation": {
+                "radial": [
+                  1,
+                  0,
+                  0
+                ],
+                "longitudinal": [
+                  0,
+                  1,
+                  0
+                ]
+              },
+              "allowables": {
+                "F_r": 10000,
+                "F_l": 10000,
+                "F_c": 10000,
+                "M_r": 10000000,
+                "M_l": 10000000,
+                "M_c": 10000000
+              },
+              "allowableSource": "Analytical benchmark inputs; not published allowable stress tables",
+              "interactionMethod": "max",
+              "shell": {
+                "radiusMm": 1000,
+                "wallMm": 20,
+                "nozzleRadiusMm": 100,
+                "designStressMPa": 120,
+                "coefficients": {
+                  "radial": 3,
+                  "longitudinal": 1.5,
+                  "circumferential": 1.15,
+                  "referenceRadiusIn": 10
+                }
+              },
+              "flange": {
+                "class": "150",
+                "materialGroup": "ANALYTICAL",
+                "temperatureF": 200,
+                "gasketDiameterMm": 200,
+                "designPressureMPa": 1.5,
+                "F_M": 0,
+                "axialCoefficient": 4,
+                "momentCoefficient": 16
+              },
+              "combinations": [
+                {
+                  "id": "BENCH",
+                  "terms": [
+                    {
+                      "factor": 1,
+                      "wrench": {
+                        "pointMm": [
+                          0,
+                          0,
+                          0
+                        ],
+                        "forceN": [
+                          1000,
+                          -300,
+                          600
+                        ],
+                        "momentNmm": [
+                          100000,
+                          200000,
+                          -400000
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "assets": {
+          "flangeRatingTables": {
+            "ANALYTICAL": {
+              "150#": {
+                "curve": [
+                  [
+                    70,
+                    300
+                  ],
+                  [
+                    200,
+                    200
+                  ]
+                ],
+                "source": "Analytical interpolation fixture; not ASME rating values"
+              }
+            }
+          }
+        }
+      },
+      "hand": {
+        "eq": 70411.37820419057,
+        "capacity": -26926.46165382151,
+        "external": 45.90966621825662,
+        "total": 263.46627281358184,
+        "ratio": null,
+        "mist": 0.08333831158849744,
+        "ratingPsi": 200,
+        "temp": 200,
+        "designMPa": 1.5,
+        "FM": 0,
+        "forceN": [
+          1000,
+          -300,
+          600
+        ],
+        "momentNmm": [
+          100000,
+          200000,
+          -400000
+        ],
+        "gasketMm": 200,
+        "shell": {
+          "radiusMm": 1000,
+          "wallMm": 20,
+          "nozzleRadiusMm": 100,
+          "designStressMPa": 120,
+          "coefficients": {
+            "radial": 3,
+            "longitudinal": 1.5,
+            "circumferential": 1.15,
+            "referenceRadiusIn": 10
+          }
+        },
+        "source": "Analytical interpolation fixture; not ASME rating values"
+      },
+      "checks": [
+        {
+          "key": "Interpolated rating",
+          "path": "results.connections.N.records.BENCH.flangeBasis.ratingPsi",
+          "expected": 200,
+          "unit": "psi",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Equivalent load",
+          "path": "results.connections.N.records.BENCH.flange.equivalentLoad",
+          "expected": 70411.37820419057,
+          "unit": "lbf in",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Capacity",
+          "path": "results.connections.N.records.BENCH.flange.allowableCapacity",
+          "expected": -26926.46165382151,
+          "unit": "lbf in",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "External equivalent pressure",
+          "path": "results.connections.N.records.BENCH.flange.externalEquivalentPsi",
+          "expected": 45.90966621825662,
+          "unit": "psi",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Total equivalent pressure",
+          "path": "results.connections.N.records.BENCH.flange.totalEquivalentPsi",
+          "expected": 263.46627281358184,
+          "unit": "psi",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "MIST shell interaction",
+          "path": "results.connections.N.records.BENCH.mist.interactionRatio",
+          "expected": 0.08333831158849744,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        }
+      ]
+    },
+    {
+      "id": "SB-25C",
+      "title": "Flange rating interpolation and equivalent-pressure screen",
+      "input": {
+        "geometry": {
+          "nodes": [],
+          "segments": []
+        },
+        "project": {
+          "requireAllowableSource": true,
+          "connections": [
+            {
+              "id": "N",
+              "pointMm": [
+                0,
+                0,
+                0
+              ],
+              "orientation": {
+                "radial": [
+                  1,
+                  0,
+                  0
+                ],
+                "longitudinal": [
+                  0,
+                  1,
+                  0
+                ]
+              },
+              "allowables": {
+                "F_r": 10000,
+                "F_l": 10000,
+                "F_c": 10000,
+                "M_r": 10000000,
+                "M_l": 10000000,
+                "M_c": 10000000
+              },
+              "allowableSource": "Analytical benchmark inputs; not published allowable stress tables",
+              "interactionMethod": "max",
+              "shell": {
+                "radiusMm": 1000,
+                "wallMm": 20,
+                "nozzleRadiusMm": 100,
+                "designStressMPa": 120,
+                "coefficients": {
+                  "radial": 3,
+                  "longitudinal": 1.5,
+                  "circumferential": 1.15,
+                  "referenceRadiusIn": 10
+                }
+              },
+              "flange": {
+                "class": "150",
+                "materialGroup": "ANALYTICAL",
+                "temperatureF": 70,
+                "gasketDiameterMm": 200,
+                "designPressureMPa": 2.5,
+                "F_M": 1,
+                "axialCoefficient": 4,
+                "momentCoefficient": 16
+              },
+              "combinations": [
+                {
+                  "id": "BENCH",
+                  "terms": [
+                    {
+                      "factor": 1,
+                      "wrench": {
+                        "pointMm": [
+                          0,
+                          0,
+                          0
+                        ],
+                        "forceN": [
+                          1000,
+                          -300,
+                          600
+                        ],
+                        "momentNmm": [
+                          100000,
+                          200000,
+                          -400000
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "assets": {
+          "flangeRatingTables": {
+            "ANALYTICAL": {
+              "150#": {
+                "curve": [
+                  [
+                    70,
+                    300
+                  ],
+                  [
+                    200,
+                    200
+                  ]
+                ],
+                "source": "Analytical interpolation fixture; not ASME rating values"
+              }
+            }
+          }
+        }
+      },
+      "hand": {
+        "eq": 70411.37820419057,
+        "capacity": 364107.622347747,
+        "external": 45.90966621825662,
+        "total": 408.5040105437987,
+        "ratio": 0.19338067615882817,
+        "mist": 0.08333831158849744,
+        "ratingPsi": 300,
+        "temp": 70,
+        "designMPa": 2.5,
+        "FM": 1,
+        "forceN": [
+          1000,
+          -300,
+          600
+        ],
+        "momentNmm": [
+          100000,
+          200000,
+          -400000
+        ],
+        "gasketMm": 200,
+        "shell": {
+          "radiusMm": 1000,
+          "wallMm": 20,
+          "nozzleRadiusMm": 100,
+          "designStressMPa": 120,
+          "coefficients": {
+            "radial": 3,
+            "longitudinal": 1.5,
+            "circumferential": 1.15,
+            "referenceRadiusIn": 10
+          }
+        },
+        "source": "Analytical interpolation fixture; not ASME rating values"
+      },
+      "checks": [
+        {
+          "key": "Interpolated rating",
+          "path": "results.connections.N.records.BENCH.flangeBasis.ratingPsi",
+          "expected": 300,
+          "unit": "psi",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Equivalent load",
+          "path": "results.connections.N.records.BENCH.flange.equivalentLoad",
+          "expected": 70411.37820419057,
+          "unit": "lbf in",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Capacity",
+          "path": "results.connections.N.records.BENCH.flange.allowableCapacity",
+          "expected": 364107.622347747,
+          "unit": "lbf in",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "External equivalent pressure",
+          "path": "results.connections.N.records.BENCH.flange.externalEquivalentPsi",
+          "expected": 45.90966621825662,
+          "unit": "psi",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Total equivalent pressure",
+          "path": "results.connections.N.records.BENCH.flange.totalEquivalentPsi",
+          "expected": 408.5040105437987,
+          "unit": "psi",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Legacy ratio",
+          "path": "results.connections.N.records.BENCH.flange.ratio",
+          "expected": 0.19338067615882817,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "MIST shell interaction",
+          "path": "results.connections.N.records.BENCH.mist.interactionRatio",
+          "expected": 0.08333831158849744,
+          "unit": "ratio",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        }
+      ]
+    }
+  ]
+}

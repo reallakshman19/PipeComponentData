@@ -203,7 +203,10 @@ function bindStripEvents(host, state, actions) {
   const sd = state.sectionDesigner;
   const exportReadouts = () => displayedSections.get(state) ?? sectionReadouts(state, actions.rerender);
   const dispatch = (action) => actions.updateSectionDesigner(action);
-  host.querySelector('[data-sd-preset]')?.addEventListener('change', (e) => dispatch({ type: 'LOAD_PRESET', presetKey: e.target.value }));
+  // Commit the selection at the first native selection event, before an asynchronous
+  // catalog refresh can replace the control. Ignore its paired change event.
+  const presetSelect=host.querySelector('[data-sd-preset]');
+  if(presetSelect){let applied=sd.presetKey;const applyPreset=e=>{const key=e.currentTarget.value;if(key===applied||!Object.hasOwn(RACK_PRESETS,key))return;applied=key;dispatch({type:'LOAD_PRESET',presetKey:key});};presetSelect.addEventListener('input',applyPreset);presetSelect.addEventListener('change',applyPreset);}
   host.querySelectorAll('[data-sd-global]').forEach((el) => el.addEventListener('change', () => {
     const key = el.dataset.sdGlobal;
     const type = el.dataset.type;

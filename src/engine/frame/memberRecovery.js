@@ -1,5 +1,5 @@
 import {nominalFiberStress} from '../props/nominalFiberStress.js';
-import {distributedPolynomial} from './distributedLoads.js';
+import {sectionForceIntervals} from './sectionForcePolynomials.js';
 import { taperedSectionAt } from './taperedMember.js';
 const poly = (c, t) => c.reduceRight((sum, v) => sum * t + v, 0);
 const deriv = (c) => c.slice(1).map((v, i) => v * (i + 1));
@@ -48,23 +48,10 @@ export function recoverMemberSections({ lengthMm: L, endForces: f, distributedLo
   if (!(L > 0 && sec.A > 0 && sec.Z > 0 && Number.isFinite(bendingStressFactor) && bendingStressFactor > 0)) {
     throw new Error('Invalid section recovery inputs.');
   }
-  if(!Array.isArray(pointLoads)||pointLoads.some(p=>!Number.isFinite(p.positionMm)||p.positionMm<0||p.positionMm>L||p.forceN?.length!==3||p.momentNmm?.length!==3||![...p.forceN,...p.momentNmm].every(Number.isFinite)))throw Error('Invalid member point load.');
-  const cuts=[...new Set([0,...pointLoads.map(p=>p.positionMm/L),1])].sort((a,b)=>a-b);
   const sections=[];
-  const p=distributedPolynomial(q,distributedVariation);
-  for(let i=1;i<cuts.length;i++){
-  const lo=cuts[i-1],hi=cuts[i];
+  for(const {lo,hi,coefficients:c} of sectionForceIntervals({lengthMm:L,endForces:f,distributedLoad:q,distributedVariation,pointLoads})){
+  const {axialN:n,shearYN:vy,shearZN:vz,bendingYNmm:my,bendingZNmm:mz}=c,torque=c.torsionNmm[0];
 
-  const n=[-f[0],...p[0].map((v,i)=>-v*L/(i+1))];
-  const vy=[-f[1],...p[1].map((v,i)=>-v*L/(i+1))],vz=[-f[2],...p[2].map((v,i)=>-v*L/(i+1))];
-  const my=[-f[4],...vz.map((v,i)=>v*L/(i+1))],mz=[-f[5],...vy.map((v,i)=>-v*L/(i+1))];
-  let torque=-f[3];
-  for(const point of pointLoads.filter(p=>p.positionMm/L<=lo)){
-    const [Fx,Fy,Fz]=point.forceN,[Mx,My,Mz]=point.momentNmm,x=point.positionMm;
-    n[0]-=Fx;vy[0]-=Fy;vz[0]-=Fz;torque-=Mx;
-    my[0]+=Fz*x-My;my[1]-=Fz*L;
-    mz[0]-=Fy*x+Mz;mz[1]+=Fy*L;
-  }
   const rawB2=addPoly(mulPoly(my,my),mulPoly(mz,mz));
   const b2=addPoly(mulPoly(my,my).map(v=>v*iy*iy),mulPoly(mz,mz).map(v=>v*iz*iz));
   const halfSlope = deriv(b2).map((v) => v / 2);

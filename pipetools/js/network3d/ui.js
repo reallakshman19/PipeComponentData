@@ -14,6 +14,7 @@ import {staticFrameMap,renderStaticLoads,bindStaticLoads} from './staticLoads.js
 import {engineeringOutput,renderEngineeringOutput,bindEngineeringOutput} from './engineeringOutput.js';
 import {copyEditableRoute,routeIssues,renderRouteEditor,bindRouteEditor,switchRouteSource} from './geometryEditor.js';
 import {renderDynamicInputs,bindDynamicInputs,renderDynamicResults} from './dynamicInputs.js';
+import {renderModalPlotPanel,bindModalPlotPanel} from './modalPlotView.js';
 import {applyJunctionEdits,advancedSolverInput,renderAdvancedInputs,bindAdvancedInputs,renderAdvancedResults} from './advancedInputs.js';
 import {renderBoundaryResults} from './boundaryInputs.js';
 import { applyNetworkComponents,networkFrameSettings,networkCaseSpec,networkCatalogRows,networkCatalogState,retryNetworkCatalog,renderNetworkInputs,bindNetworkInputs,renderNetworkCaseResults,renderSupportResults } from './analysisInputs.js';
@@ -157,17 +158,17 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   const rackOwner=editingOwner?state.sectionDesigner.lines.find(l=>l.id===n3.rackPhysicalOwner)?.physicalRoute:null;
   const appCheck=classifyGeometryApplicability(geom);
   const run=runNetworkStatic(state,prepared,actions.rerender),res=run.result;
-  const frames=staticFrameMap(solverId,res,staticCaseId),caseIds=Object.keys(frames),selectedCase=caseIds.includes(n3.displayCaseId)?n3.displayCaseId:caseIds.includes(resolved.sourceCaseId)?resolved.sourceCaseId:caseIds[0];
-  const displayRes=solverId==='piping-load-cases'?frames[selectedCase]:solverId==='contact-history'?[...(res?.results?.steps??[])].reverse().find(s=>s.frame)?.frame:res;
+  const frames=staticFrameMap(solverId,res,staticCaseId),caseIds=Object.keys(frames),selectedCase=caseIds.includes(n3.displayCaseId)?n3.displayCaseId:caseIds.includes(resolved.sourceCaseId)?resolved.sourceCaseId:(solverId==='contact-history'?caseIds.at(-1):caseIds[0]);
+  const displayRes=['piping-load-cases','contact-history'].includes(solverId)?frames[selectedCase]:res;
 
-  const engineering=engineeringOutput(geom,frames,settings.nozzleDefinitions??[],solverId==='piping-load-cases'?res:null,{settings});
+  const engineering=engineeringOutput(geom,frames,settings.nozzleDefinitions??[],solverId==='piping-load-cases'?res:null,{settings,...(solverId==='contact-history'?{caseSettings:Object.fromEntries((payload.steps??[]).filter(s=>!Object.hasOwn(s,'unresolvedCaseId')).map(s=>[s.id,settingsFor(payload.baseSettings,s)]))}:{})});
   const rackPanel=rackNetworkPanel(state,actions,linked);
   const customEditor = n3.sourceMode === 'customJson'
     ? `<section class="bundle-card"><h4>Canonical / AdapterGraph JSON Input</h4><label>Connection tolerance (mm; blank inherits source, otherwise exact coincidence)<input id="n3d-connect-tolerance" type="number" min="0" step="any" value="${esc(n3.connectionToleranceMm??'')}"></label><textarea id="n3d-json" style="width:100%;height:110px;font-family:monospace;background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px">${esc(n3.customJson || JSON.stringify(SAMPLE_ORTHO_3D, null, 2))}</textarea></section>`
     : '';
 
   const displayGeometry={...geom,nodes:(geom.nodes??[]).filter(n=>[n.x,n.y,n.z].every(Number.isFinite))};
-  const svg=renderRouteView(displayGeometry,displayRes,n3.frameSettings?.screenAllowablePsi??state.sectionDesigner?.globalSettings?.allowableStressPsi,n3);
+  const svg=renderRouteView(displayGeometry,run.pending?null:displayRes,n3.frameSettings?.screenAllowablePsi??state.sectionDesigner?.globalSettings?.allowableStressPsi,{...n3,routeResultCase:run.pending?'':selectedCase??staticCaseId,routeResultRevision:run.pending?'':n3.portableProject?.revision??rackOwner?.revision??''});
   const preDiags = [...(appCheck.diagnostics || []), ...(res?.validation?.pre?.diagnostics || []), ...(res?.validation?.post?.diagnostics || []), ...(res?.diagnostics || [])];
   const diagRows = preDiags.map((d) => `<li><strong>[${esc(d.severity)}] ${esc(d.code)}</strong>: ${esc(d.message)}</li>`).join('');
   const elRows=solverId==='piping-load-cases'?renderNetworkCaseResults(res?.results):renderResultRows(displayRes);
@@ -188,7 +189,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
       ${linked&&solverId!=='modal-frame-3d'&&solverId!=='response-spectrum-3d'?'':renderDynamicInputs(n3)}
       ${warningRows?'<div class="sd-alert-banner"><ul>'+warningRows+'</ul></div>':''}
       ${diagRows ? `<div class="sd-alert-banner"><ul>${diagRows}</ul></div>` : ''}
-      <section class="bundle-card" data-static-result><h4>Calculated Stress / Reaction Output</h4>${run.pending?'<p class="muted" role="status">Calculating current input in background. Edit or change source to supersede the calculation.</p>':''}<div class="bundle-table-scroll">${elRows}</div>${renderSupportResults(displayRes?.results)}${renderBoundaryResults(displayRes?.results)}${renderAdvancedResults(displayRes?.results)}${renderDynamicResults(displayRes?.results)}${solverId==='contact-history'?renderAdvancedResults(res?.results):''}</section>
+      <section class="bundle-card" data-static-result><h4>Calculated Stress / Reaction Output</h4>${run.pending?'<p class="muted" role="status">Calculating current input in background. Edit or change source to supersede the calculation.</p>':''}<div class="bundle-table-scroll">${elRows}</div>${renderSupportResults(displayRes?.results)}${renderBoundaryResults(displayRes?.results)}${renderAdvancedResults(displayRes?.results)}${renderModalPlotPanel(displayGeometry,displayRes?.results?.modal)}${renderDynamicResults(displayRes?.results)}${solverId==='contact-history'?renderAdvancedResults(res?.results):''}</section>
     </div>
   </section></div>`;
 
@@ -204,6 +205,7 @@ export function renderNetwork3dMain(state, actions, target = document.getElement
   bindStaticLoads(target,n3,actions);target.querySelector('[data-display-case]')?.addEventListener('change',e=>actions.updateNetwork3d?.({displayCaseId:e.target.value}));
   target.querySelector('[data-n3-retry-catalog]')?.addEventListener('click',()=>{retryNetworkCatalog(state);actions.rerender?.();});
   bindAdvancedInputs(target,n3,editActions);
+  bindModalPlotPanel(target,displayGeometry,displayRes?.results?.modal);
   bindDynamicInputs(target,n3,editActions);
   target.querySelector('#n3d-connect-tolerance')?.addEventListener('change',e=>{const raw=e.target.value.trim(),v=raw===''?null:Number(raw);if(v!==null&&(!Number.isFinite(v)||v<0)){e.target.setCustomValidity('Enter a nonnegative tolerance or leave blank.');e.target.reportValidity();return;}e.target.setCustomValidity('');actions.updateNetwork3d?.({connectionToleranceMm:v});});
   target.querySelector('#n3d-json')?.addEventListener('change', (e) => actions.updateNetwork3d?.({ customJson: e.target.value }));

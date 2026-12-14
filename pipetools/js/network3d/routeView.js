@@ -1,3 +1,4 @@
+import {checkedDeformation} from './deformationPresentation.js';
 import {physicalPath,displacedPath} from './physicalPath.js';
 import {routeEditPatch} from './geometryEditor.js';
 import {escapeSvgText,svgEl,isUnsafeSvg} from '../svg/safe.js';
@@ -27,7 +28,9 @@ export function renderRouteDrawing(geom,res,allowPsi,n3={},options={}){
  const p=n=>projectView([n.x,n.y,n.z],view),byId=new Map(nodes.map(n=>[n.id,n])),r=res?.results??{},pts=nodes.map(p);
  const uMap=new Map(nodes.flatMap(n=>{const d=r.nodeResults?.[n.id]?.displacement;if(!n3.showDeformed||!d?.slice(0,3).every(finite)||d.length<3)return [];return [[n.id,projectView([n.x+d[0]*scale,n.y+d[1]*scale,n.z+d[2]*scale],view)]];}));
  const physical=new Map(segments.flatMap(s=>{const a=byId.get(s.startNodeId),b=byId.get(s.endNodeId);return a&&b?[[s.id,physicalPath(s,a,b).map(v=>projectView(v,view))]]:[];}));
- const displaced=new Map(n3.showDeformed?segments.map(s=>[s.id,displacedPath(s,res,scale,Number.isInteger(n3.deformationSamples)&&n3.deformationSamples>0?Math.min(64,n3.deformationSamples):8).map(v=>projectView(v,view))]):[]);
+ const samples=Number.isInteger(n3.deformationSamples)&&n3.deformationSamples>0?Math.min(64,n3.deformationSamples):8;
+ const checks=new Map(n3.showDeformed?segments.map(s=>[s.id,checkedDeformation(s,byId,res,scale,displacedPath(s,res,scale,samples))]):[]);
+ const displaced=new Map([...checks].map(([id,c])=>[id,c.points.map(v=>projectView(v,view))]));
  const bounds=[...pts,...uMap.values(),...[...physical.values(),...displaced.values()].flat()];
  let xmin=Infinity,ymin=Infinity,xmax=-Infinity,ymax=-Infinity;for(const [x,y] of bounds){if(!finite(x)||!finite(y))continue;xmin=Math.min(xmin,x);xmax=Math.max(xmax,x);ymin=Math.min(ymin,y);ymax=Math.max(ymax,y);}
  const width=Math.max(1500,xmax-xmin),height=Math.max(1500,ymax-ymin),u=Math.max(60,width*.015);
@@ -48,9 +51,11 @@ export function renderRouteDrawing(geom,res,allowPsi,n3={},options={}){
   const outline=svgEl('polyline',{points:path,fill:'none',stroke:'transparent','stroke-width':15,'vector-effect':'non-scaling-stroke'});
   return svgEl('g',{'data-route-member-hit':s.id,style:'cursor:pointer',...interactive(s.id,'Member',s.id===selectedMember)},'<title>'+esc(s.id+': '+(finite(stress)?(stress*(options.stressScale??1)).toFixed(2)+' '+(options.stressUnit??'MPa'):'Stress unavailable')+(ratio===null?' · utilization unavailable':' · '+(ratio*100).toFixed(1)+'%'))+'</title>'+focusTarget+outline+svgEl('polyline',{points:path,fill:'none',stroke,'stroke-width':s.id===selectedMember?5:2.6,'vector-effect':'non-scaling-stroke'}));
  }).join('');
- const overlay=segments.map(s=>{const a=uMap.get(s.startNodeId),b=uMap.get(s.endNodeId),path=displaced.get(s.id);const points=path?.length>1?path:a&&b?[a,b]:[];return points.length>1?svgEl('polyline',{points:points.map(v=>v.join(',')).join(' '),fill:'none',stroke:'#a78bfa','stroke-dasharray':'5 3','stroke-width':1.8,'vector-effect':'non-scaling-stroke','pointer-events':'none'}):'';}).join('');
+ const overlay=segments.map(s=>{const points=displaced.get(s.id)??[];return points.length>1?svgEl('polyline',{'data-deformed-member':s.id,'data-deformed-basis':checks.get(s.id)?.status,points:points.map(v=>v.join(',')).join(' '),fill:'none',stroke:'#a78bfa','stroke-dasharray':'5 3','stroke-width':1.8,'vector-effect':'non-scaling-stroke','pointer-events':'none'}):'';}).join('');
  const dots=nodes.map(n=>{const [cx,cy]=p(n),support=options.supportIds?.has(n.id);return svgEl('g',{'data-route-node-hit':n.id,style:'cursor:'+(n3.sourceMode==='editableRoute'&&view!=='ISO'?'move':'pointer')+';touch-action:none',...interactive(n.id,support?'Support':'Node',n.id===selectedNode)},svgEl('circle',{cx,cy,r:u*.35,fill:'transparent',stroke:'transparent','stroke-width':16,'vector-effect':'non-scaling-stroke','pointer-events':'all','aria-hidden':'true'})+svgEl('circle',{cx,cy,r:u*.35,'pointer-events':'all',fill:n.restraint==='ANCHOR'||support?'#ef4444':'#38bdf8',stroke:n.id===selectedNode?'#f8fafc':'none','stroke-width':3,'vector-effect':'non-scaling-stroke'})+svgEl('text',{x:cx+u*.45,y:cy-u*.3,fill:'#e2e8f0','font-size':u*.85,'pointer-events':'none'},esc(n.id)));}).join('');
- const svg=svgEl('svg',{id:options.id??'n3d-svg',class:'sd-section-svg',viewBox:vb,role:options.keyboard?'group':'img','aria-label':options.label??'Network stress and displacement map'},lines+overlay+dots);
+ const missing=[...checks].filter(([,c])=>c.status!=='RECOVERED');
+ const notice=missing.length?svgEl('text',{x:cx-vw/2+vw*.025,y:cy+vh/2-vh*.035,fill:'#fbbf24','font-size':Math.max(12,vw*.012)},esc('Deformation recovery unavailable for '+missing.length+' member(s); geometry retained.')):'';
+ const svg=svgEl('svg',{id:options.id??'n3d-svg',class:'sd-section-svg','data-route-projection':view,'data-route-scale':scale,'data-route-result-samples':samples,'data-route-result-case':n3.routeResultCase??'','data-route-result-revision':n3.routeResultRevision??'','data-route-recovered-count':checks.size-missing.length,'data-route-unavailable-count':missing.length,viewBox:vb,role:options.keyboard?'group':'img','aria-label':options.label??'Network stress and displacement map'},lines+overlay+dots+notice);
  return isUnsafeSvg(svg)?'<div class="sd-empty-canvas">Drawing unavailable.</div>':svg;
 }
 export function bindRouteView(host,n3,geometry,actions){

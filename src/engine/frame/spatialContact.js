@@ -1,6 +1,6 @@
 import {solveCoulombDisk} from './coulombDisk.js';
 import { solveDenseScaled,solveSparseSystem,sparseMultiply } from './sparseLdl.js';
-import { mv } from './stiffness3d.js';
+import {frameProduct} from './linearRefinement.js';
 import {createReusableFrameSolver} from './reusableFactor.js';
 import {resolveContactSpecs} from './contactSpecs.js';
 const axes=['x','y','z'], finite=Number.isFinite;
@@ -9,7 +9,7 @@ const norm=a=>Math.hypot(...a);
 // Axis-aligned unilateral contact. Each bearing has one normal, optional two-axis Coulomb friction.
 // Friction is a monotonic, single-increment approximation relative to supplied reference displacement.
 export function solveSpatialContact({K,rhs,fixed,spring,nodes,settings,useSparse,factorSession}){
- const product=u=>useSparse?sparseMultiply(K,u):mv(K,u);
+ const product=u=>frameProduct(K,u,useSparse);
  const specs=resolveContactSpecs(nodes,settings);
  const options={sparse:useSparse,pivotTolerance:settings.pivotTolerance??1e-13,cacheSize:settings.factorCacheSize??16};
  const acquired=!specs.length&&factorSession?factorSession.acquire(K,options):null;

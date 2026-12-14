@@ -1,0 +1,3562 @@
+{
+  "basis": "Independent virtual work references; actual production comparison pending",
+  "checks": [
+    [
+      "CF1 uniform taper limit closed form",
+      true
+    ],
+    [
+      "CF2 taper flexibility and annulus volume",
+      true
+    ],
+    [
+      "CF3 true arc in-plane rotation",
+      true
+    ],
+    [
+      "CF4 out-of-plane sign and cross coupling",
+      true
+    ],
+    [
+      "CF5 junction wrench and added compliance",
+      true
+    ],
+    [
+      "GF1 eccentric mass mirror and global balance",
+      true
+    ],
+    [
+      "GF2 mass ownership and physical centroid",
+      true
+    ]
+  ],
+  "cases": [
+    {
+      "id": "SB-17A",
+      "title": "Abrupt unequal sections",
+      "hand": {
+        "w": [
+          1000,
+          0,
+          -600,
+          150000,
+          0,
+          400000
+        ],
+        "u": [
+          0.005917203949769416,
+          1.7923645474854428,
+          -3.1210388851108775,
+          0.0010998266942059056,
+          0.0026885468212281623,
+          0.002256054757345435
+        ],
+        "r": [
+          -1000,
+          0,
+          600,
+          -150000,
+          -1200000,
+          -400000
+        ],
+        "total": 27.36850912626055,
+        "lengths": [
+          1000,
+          1000
+        ],
+        "basis": "EA, GJ and EI integrated independently using actual annulus at each station"
+      },
+      "checks": [
+        {
+          "key": "B x displacement",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": 0.005917203949769416,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B y displacement",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": 1.7923645474854428,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B z displacement",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": -3.1210388851108775,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B rx displacement",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": 0.0010998266942059056,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B ry displacement",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": 0.0026885468212281623,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B rz displacement",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": 0.002256054757345435,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A x reaction",
+          "path": "results.nodeResults.A.reaction.0",
+          "expected": -1000,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A y reaction",
+          "path": "results.nodeResults.A.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A z reaction",
+          "path": "results.nodeResults.A.reaction.2",
+          "expected": 600,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A rx reaction",
+          "path": "results.nodeResults.A.reaction.3",
+          "expected": -150000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A ry reaction",
+          "path": "results.nodeResults.A.reaction.4",
+          "expected": -1200000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A rz reaction",
+          "path": "results.nodeResults.A.reaction.5",
+          "expected": -400000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Total mass",
+          "path": "results.totalMassKg",
+          "expected": 27.36850912626055,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Applied mass ledger",
+          "path": "results.massProperties.knownMassKg",
+          "expected": 27.36850912626055,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P1 developed length",
+          "path": "results.componentResults.P1.lengthMm",
+          "expected": 1000,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P1 mass",
+          "path": "results.componentResults.P1.massKg",
+          "expected": 16.075491783643507,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P2 developed length",
+          "path": "results.componentResults.P2.lengthMm",
+          "expected": 1000,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P2 mass",
+          "path": "results.componentResults.P2.massKg",
+          "expected": 11.293017342617045,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "J x displacement",
+          "path": "results.nodeResults.J.displacement.0",
+          "expected": 0.0024416049305524645,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "J y displacement",
+          "path": "results.nodeResults.J.displacement.1",
+          "expected": 0.33216858440635855,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "J z displacement",
+          "path": "results.nodeResults.J.displacement.2",
+          "expected": -0.8304214610158966,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "J rx displacement",
+          "path": "results.nodeResults.J.displacement.3",
+          "expected": 0.00032386436979619783,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "J ry displacement",
+          "path": "results.nodeResults.J.displacement.4",
+          "expected": 0.0014947586298286126,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "J rz displacement",
+          "path": "results.nodeResults.J.displacement.5",
+          "expected": 0.0006643371688127075,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        }
+      ],
+      "geometry": {
+        "unit": "mm",
+        "nodes": [
+          {
+            "id": "A",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "restraint": "ANCHOR"
+          },
+          {
+            "id": "J",
+            "x": 1000,
+            "y": 0,
+            "z": 0,
+            "restraint": "FREE"
+          },
+          {
+            "id": "B",
+            "x": 2000,
+            "y": 0,
+            "z": 0,
+            "restraint": "FREE"
+          }
+        ],
+        "segments": [
+          {
+            "id": "P1",
+            "startNodeId": "A",
+            "endNodeId": "J",
+            "type": "PIPE",
+            "diameter": 114.3,
+            "thickness": 6.02,
+            "material": "Carbon Steel",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 76923.07692307692,
+              "poisson": 0.3,
+              "thermalStrain": 0,
+              "explicitModulusOverride": true,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0
+            }
+          },
+          {
+            "id": "P2",
+            "startNodeId": "J",
+            "endNodeId": "B",
+            "type": "PIPE",
+            "diameter": 88.9,
+            "thickness": 5.49,
+            "material": "Carbon Steel",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 76923.07692307692,
+              "poisson": 0.3,
+              "thermalStrain": 0,
+              "explicitModulusOverride": true,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0
+            }
+          }
+        ]
+      },
+      "baseSettings": {
+        "accelerationMmS2": [
+          0,
+          0,
+          0
+        ],
+        "thermalEnabled": false,
+        "includeMovements": true,
+        "linearSolver": "sparse",
+        "componentRows": [],
+        "nodeOverrides": {
+          "B": {
+            "loads": {
+              "x": 1000,
+              "y": 0,
+              "z": -600,
+              "rx": 150000,
+              "ry": 0,
+              "rz": 400000
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "SB-17B",
+      "title": "Physical concentric tapered reducer",
+      "hand": {
+        "w": [
+          1000,
+          0,
+          0,
+          150000,
+          0,
+          400000
+        ],
+        "u": [
+          0.005819250906000567,
+          1.784386751307418,
+          0,
+          0.0010168406198269198,
+          0,
+          0.0020858269124654745
+        ],
+        "r": [
+          -1000,
+          0,
+          0,
+          -150000,
+          0,
+          -400000
+        ],
+        "total": 27.26015388347015,
+        "lengths": [
+          2000
+        ],
+        "basis": "EA, GJ and EI integrated independently using actual annulus at each station"
+      },
+      "checks": [
+        {
+          "key": "B x displacement",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": 0.005819250906000567,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B y displacement",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": 1.784386751307418,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B z displacement",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B rx displacement",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": 0.0010168406198269198,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B ry displacement",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B rz displacement",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": 0.0020858269124654745,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A x reaction",
+          "path": "results.nodeResults.A.reaction.0",
+          "expected": -1000,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A y reaction",
+          "path": "results.nodeResults.A.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A z reaction",
+          "path": "results.nodeResults.A.reaction.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A rx reaction",
+          "path": "results.nodeResults.A.reaction.3",
+          "expected": -150000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A ry reaction",
+          "path": "results.nodeResults.A.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A rz reaction",
+          "path": "results.nodeResults.A.reaction.5",
+          "expected": -400000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Total mass",
+          "path": "results.totalMassKg",
+          "expected": 27.26015388347015,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Applied mass ledger",
+          "path": "results.massProperties.knownMassKg",
+          "expected": 27.26015388347015,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "R developed length",
+          "path": "results.componentResults.R.lengthMm",
+          "expected": 2000,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "R mass",
+          "path": "results.componentResults.R.massKg",
+          "expected": 27.26015388347015,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        }
+      ],
+      "geometry": {
+        "unit": "mm",
+        "nodes": [
+          {
+            "id": "A",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "restraint": "ANCHOR"
+          },
+          {
+            "id": "B",
+            "x": 2000,
+            "y": 0,
+            "z": 0,
+            "restraint": "FREE"
+          }
+        ],
+        "segments": [
+          {
+            "id": "R",
+            "startNodeId": "A",
+            "endNodeId": "B",
+            "type": "REDUCER",
+            "diameter": 114.3,
+            "thickness": 6.02,
+            "material": "Carbon Steel",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 76923.07692307692,
+              "poisson": 0.3,
+              "thermalStrain": 0,
+              "explicitModulusOverride": true,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0,
+              "outletOdMm": 88.9,
+              "outletWallMm": 5.49
+            }
+          }
+        ]
+      },
+      "baseSettings": {
+        "accelerationMmS2": [
+          0,
+          0,
+          0
+        ],
+        "thermalEnabled": false,
+        "includeMovements": true,
+        "linearSolver": "sparse",
+        "componentRows": [],
+        "nodeOverrides": {
+          "B": {
+            "loads": {
+              "x": 1000,
+              "y": 0,
+              "z": 0,
+              "rx": 150000,
+              "ry": 0,
+              "rz": 400000
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "SB-17C",
+      "title": "Uniform taper limiting case",
+      "hand": {
+        "w": [
+          1000,
+          0,
+          0,
+          150000,
+          0,
+          400000
+        ],
+        "u": [
+          0.004883209861104929,
+          1.3286743376254342,
+          0,
+          0.0006477287395923957,
+          0,
+          0.001328674337625415
+        ],
+        "r": [
+          -1000,
+          0,
+          0,
+          -150000,
+          0,
+          -400000
+        ],
+        "total": 32.150983567287014,
+        "lengths": [
+          2000
+        ],
+        "basis": "EA, GJ and EI integrated independently using actual annulus at each station"
+      },
+      "checks": [
+        {
+          "key": "B x displacement",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": 0.004883209861104929,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B y displacement",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": 1.3286743376254342,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B z displacement",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B rx displacement",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": 0.0006477287395923957,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B ry displacement",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B rz displacement",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": 0.001328674337625415,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A x reaction",
+          "path": "results.nodeResults.A.reaction.0",
+          "expected": -1000,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A y reaction",
+          "path": "results.nodeResults.A.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A z reaction",
+          "path": "results.nodeResults.A.reaction.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A rx reaction",
+          "path": "results.nodeResults.A.reaction.3",
+          "expected": -150000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A ry reaction",
+          "path": "results.nodeResults.A.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A rz reaction",
+          "path": "results.nodeResults.A.reaction.5",
+          "expected": -400000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Total mass",
+          "path": "results.totalMassKg",
+          "expected": 32.150983567287014,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Applied mass ledger",
+          "path": "results.massProperties.knownMassKg",
+          "expected": 32.150983567287014,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "R developed length",
+          "path": "results.componentResults.R.lengthMm",
+          "expected": 2000,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "R mass",
+          "path": "results.componentResults.R.massKg",
+          "expected": 32.150983567287014,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        }
+      ],
+      "geometry": {
+        "unit": "mm",
+        "nodes": [
+          {
+            "id": "A",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "restraint": "ANCHOR"
+          },
+          {
+            "id": "B",
+            "x": 2000,
+            "y": 0,
+            "z": 0,
+            "restraint": "FREE"
+          }
+        ],
+        "segments": [
+          {
+            "id": "R",
+            "startNodeId": "A",
+            "endNodeId": "B",
+            "type": "REDUCER",
+            "diameter": 114.3,
+            "thickness": 6.02,
+            "material": "Carbon Steel",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 76923.07692307692,
+              "poisson": 0.3,
+              "thermalStrain": 0,
+              "explicitModulusOverride": true,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0,
+              "outletOdMm": 114.3,
+              "outletWallMm": 6.02
+            }
+          }
+        ]
+      },
+      "baseSettings": {
+        "accelerationMmS2": [
+          0,
+          0,
+          0
+        ],
+        "thermalEnabled": false,
+        "includeMovements": true,
+        "linearSolver": "sparse",
+        "componentRows": [],
+        "nodeOverrides": {
+          "B": {
+            "loads": {
+              "x": 1000,
+              "y": 0,
+              "z": 0,
+              "rx": 150000,
+              "ry": 0,
+              "rz": 400000
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "SB-18A",
+      "title": "Curved elbow in-plane end moment",
+      "hand": {
+        "R": 300,
+        "ki": 2,
+        "ko": 3,
+        "sifI": 1.5,
+        "sifO": 1.8,
+        "mesh": 1,
+        "w": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          100000
+        ],
+        "u": [
+          -0.02989517259657315,
+          0.017064054707021967,
+          0,
+          0,
+          0,
+          0.0001565307576786483
+        ],
+        "r": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          -100000
+        ],
+        "total": 7.575397033550627,
+        "length": 471.23889803846896,
+        "basis": "True circular arc virtual-work integral; production chord-mesh convergence tolerance declared separately"
+      },
+      "checks": [
+        {
+          "key": "B x displacement",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": -0.02989517259657315,
+          "unit": "mm",
+          "absTol": 0.000002,
+          "relTol": 0.002
+        },
+        {
+          "key": "B y displacement",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": 0.017064054707021967,
+          "unit": "mm",
+          "absTol": 0.000002,
+          "relTol": 0.002
+        },
+        {
+          "key": "B z displacement",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000002,
+          "relTol": 0.002
+        },
+        {
+          "key": "B rx displacement",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 2e-8,
+          "relTol": 0.002
+        },
+        {
+          "key": "B ry displacement",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 2e-8,
+          "relTol": 0.002
+        },
+        {
+          "key": "B rz displacement",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": 0.0001565307576786483,
+          "unit": "rad",
+          "absTol": 2e-8,
+          "relTol": 0.002
+        },
+        {
+          "key": "A x reaction",
+          "path": "results.nodeResults.A.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A y reaction",
+          "path": "results.nodeResults.A.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A z reaction",
+          "path": "results.nodeResults.A.reaction.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A rx reaction",
+          "path": "results.nodeResults.A.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A ry reaction",
+          "path": "results.nodeResults.A.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A rz reaction",
+          "path": "results.nodeResults.A.reaction.5",
+          "expected": -100000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Total mass",
+          "path": "results.totalMassKg",
+          "expected": 7.575397033550627,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Applied mass ledger",
+          "path": "results.massProperties.knownMassKg",
+          "expected": 7.575397033550627,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "E developed length",
+          "path": "results.componentResults.E.lengthMm",
+          "expected": 471.23889803846896,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "E mass",
+          "path": "results.componentResults.E.massKg",
+          "expected": 7.575397033550627,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Nominal bending stress",
+          "path": "results.componentResults.E.nominalMaxEquivalentStressMPa",
+          "expected": 1.8983434598823385,
+          "unit": "MPa",
+          "absTol": 0.00001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Intensified in-plane stress",
+          "path": "results.componentResults.E.intensifiedMaxEquivalentStressMPa",
+          "expected": 2.8475151898235076,
+          "unit": "MPa",
+          "absTol": 0.00001,
+          "relTol": 0.000001
+        }
+      ],
+      "geometry": {
+        "unit": "mm",
+        "nodes": [
+          {
+            "id": "A",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "restraint": "ANCHOR"
+          },
+          {
+            "id": "B",
+            "x": 300,
+            "y": 300,
+            "z": 0,
+            "restraint": "FREE"
+          }
+        ],
+        "segments": [
+          {
+            "id": "E",
+            "startNodeId": "A",
+            "endNodeId": "B",
+            "type": "ELBOW",
+            "diameter": 114.3,
+            "thickness": 6.02,
+            "material": "Carbon Steel",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 76923.07692307692,
+              "poisson": 0.3,
+              "thermalStrain": 0,
+              "explicitModulusOverride": true,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0,
+              "arc": {
+                "centerMm": [
+                  0,
+                  300,
+                  0
+                ],
+                "normal": [
+                  0,
+                  0,
+                  1
+                ],
+                "sweepRad": 1.5707963267948966
+              },
+              "bendRadiusMm": 300,
+              "arcMaxAngleDeg": 1,
+              "bendFactors": {
+                "flexibilityInPlane": 2,
+                "flexibilityOutOfPlane": 3,
+                "sifInPlane": 1.5,
+                "sifOutOfPlane": 1.8,
+                "source": "Explicit analytical test factors, not code values"
+              }
+            }
+          }
+        ]
+      },
+      "baseSettings": {
+        "accelerationMmS2": [
+          0,
+          0,
+          0
+        ],
+        "thermalEnabled": false,
+        "includeMovements": true,
+        "linearSolver": "sparse",
+        "componentRows": [],
+        "nodeOverrides": {
+          "B": {
+            "loads": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "rx": 0,
+              "ry": 0,
+              "rz": 100000
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "SB-18B",
+      "title": "Curved elbow out-of-plane tip force",
+      "hand": {
+        "R": 300,
+        "ki": 2,
+        "ko": 3,
+        "sifI": 1.5,
+        "sifO": 1.8,
+        "mesh": 1,
+        "w": [
+          0,
+          0,
+          -1000,
+          0,
+          0,
+          0
+        ],
+        "u": [
+          0,
+          0,
+          -0.1264228281694694,
+          -0.00032137310541322016,
+          0.00031049307163592246,
+          0
+        ],
+        "r": [
+          0,
+          0,
+          1000,
+          300000,
+          -300000,
+          0
+        ],
+        "total": 7.575397033550627,
+        "length": 471.23889803846896,
+        "basis": "True circular arc virtual-work integral; production chord-mesh convergence tolerance declared separately"
+      },
+      "checks": [
+        {
+          "key": "B x displacement",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000002,
+          "relTol": 0.002
+        },
+        {
+          "key": "B y displacement",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000002,
+          "relTol": 0.002
+        },
+        {
+          "key": "B z displacement",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": -0.1264228281694694,
+          "unit": "mm",
+          "absTol": 0.000002,
+          "relTol": 0.002
+        },
+        {
+          "key": "B rx displacement",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": -0.00032137310541322016,
+          "unit": "rad",
+          "absTol": 2e-8,
+          "relTol": 0.002
+        },
+        {
+          "key": "B ry displacement",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": 0.00031049307163592246,
+          "unit": "rad",
+          "absTol": 2e-8,
+          "relTol": 0.002
+        },
+        {
+          "key": "B rz displacement",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 2e-8,
+          "relTol": 0.002
+        },
+        {
+          "key": "A x reaction",
+          "path": "results.nodeResults.A.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A y reaction",
+          "path": "results.nodeResults.A.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A z reaction",
+          "path": "results.nodeResults.A.reaction.2",
+          "expected": 1000,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A rx reaction",
+          "path": "results.nodeResults.A.reaction.3",
+          "expected": 300000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A ry reaction",
+          "path": "results.nodeResults.A.reaction.4",
+          "expected": -300000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A rz reaction",
+          "path": "results.nodeResults.A.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Total mass",
+          "path": "results.totalMassKg",
+          "expected": 7.575397033550627,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Applied mass ledger",
+          "path": "results.massProperties.knownMassKg",
+          "expected": 7.575397033550627,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "E developed length",
+          "path": "results.componentResults.E.lengthMm",
+          "expected": 471.23889803846896,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "E mass",
+          "path": "results.componentResults.E.massKg",
+          "expected": 7.575397033550627,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        }
+      ],
+      "geometry": {
+        "unit": "mm",
+        "nodes": [
+          {
+            "id": "A",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "restraint": "ANCHOR"
+          },
+          {
+            "id": "B",
+            "x": 300,
+            "y": 300,
+            "z": 0,
+            "restraint": "FREE"
+          }
+        ],
+        "segments": [
+          {
+            "id": "E",
+            "startNodeId": "A",
+            "endNodeId": "B",
+            "type": "ELBOW",
+            "diameter": 114.3,
+            "thickness": 6.02,
+            "material": "Carbon Steel",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 76923.07692307692,
+              "poisson": 0.3,
+              "thermalStrain": 0,
+              "explicitModulusOverride": true,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0,
+              "arc": {
+                "centerMm": [
+                  0,
+                  300,
+                  0
+                ],
+                "normal": [
+                  0,
+                  0,
+                  1
+                ],
+                "sweepRad": 1.5707963267948966
+              },
+              "bendRadiusMm": 300,
+              "arcMaxAngleDeg": 1,
+              "bendFactors": {
+                "flexibilityInPlane": 2,
+                "flexibilityOutOfPlane": 3,
+                "sifInPlane": 1.5,
+                "sifOutOfPlane": 1.8,
+                "source": "Explicit analytical test factors, not code values"
+              }
+            }
+          }
+        ]
+      },
+      "baseSettings": {
+        "accelerationMmS2": [
+          0,
+          0,
+          0
+        ],
+        "thermalEnabled": false,
+        "includeMovements": true,
+        "linearSolver": "sparse",
+        "componentRows": [],
+        "nodeOverrides": {
+          "B": {
+            "loads": {
+              "x": 0,
+              "y": 0,
+              "z": -1000,
+              "rx": 0,
+              "ry": 0,
+              "rz": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "SB-19A",
+      "title": "Unequal tee connected-beam equilibrium",
+      "hand": {
+        "w": [
+          1000,
+          200,
+          -600,
+          100000,
+          -50000,
+          30000
+        ],
+        "atJ": [
+          1000,
+          200,
+          -600,
+          -380000,
+          -50000,
+          -770000
+        ],
+        "uJ": [
+          0.0024416049305524645,
+          -0.5287016635134538,
+          -0.2906475113555633,
+          -0.0008204564034837008,
+          0.00041521073050794803,
+          -0.0011127647577613012
+        ],
+        "uB": [
+          1.5335850267887754,
+          -0.5281455676703791,
+          -1.2271549297242843,
+          -0.0012661373282728662,
+          0.0002082874439986892,
+          -0.0022906357732755235
+        ],
+        "uC": [
+          0.0024416049305524645,
+          -1.3076369939463648,
+          -0.5812950227111269,
+          -0.0008204564034837008,
+          0.00041521073050794803,
+          -0.0011127647577613012
+        ],
+        "uK": [
+          0.0024416049305524645,
+          -0.5287016635134538,
+          -0.2906475113555633,
+          -0.0008204564034837008,
+          0.00041521073050794803,
+          -0.0011127647577613012
+        ],
+        "joint": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "K": [
+          10000,
+          20000,
+          30000,
+          400000000,
+          500000000,
+          600000000
+        ],
+        "r": [
+          -1000,
+          -200,
+          600,
+          380000,
+          -550000,
+          570000
+        ],
+        "total": 36.3627499062876,
+        "basis": "Branch cut wrench transfers to run; independent series compliance. No implicit SIF or tee shell stress."
+      },
+      "checks": [
+        {
+          "key": "J x displacement",
+          "path": "results.nodeResults.J.displacement.0",
+          "expected": 0.0024416049305524645,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "J y displacement",
+          "path": "results.nodeResults.J.displacement.1",
+          "expected": -0.5287016635134538,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "J z displacement",
+          "path": "results.nodeResults.J.displacement.2",
+          "expected": -0.2906475113555633,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "J rx displacement",
+          "path": "results.nodeResults.J.displacement.3",
+          "expected": -0.0008204564034837008,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "J ry displacement",
+          "path": "results.nodeResults.J.displacement.4",
+          "expected": 0.00041521073050794803,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "J rz displacement",
+          "path": "results.nodeResults.J.displacement.5",
+          "expected": -0.0011127647577613012,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B x displacement",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": 1.5335850267887754,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B y displacement",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": -0.5281455676703791,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B z displacement",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": -1.2271549297242843,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B rx displacement",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": -0.0012661373282728662,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B ry displacement",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": 0.0002082874439986892,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B rz displacement",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": -0.0022906357732755235,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "C x displacement",
+          "path": "results.nodeResults.C.displacement.0",
+          "expected": 0.0024416049305524645,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "C y displacement",
+          "path": "results.nodeResults.C.displacement.1",
+          "expected": -1.3076369939463648,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "C z displacement",
+          "path": "results.nodeResults.C.displacement.2",
+          "expected": -0.5812950227111269,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "C rx displacement",
+          "path": "results.nodeResults.C.displacement.3",
+          "expected": -0.0008204564034837008,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "C ry displacement",
+          "path": "results.nodeResults.C.displacement.4",
+          "expected": 0.00041521073050794803,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "C rz displacement",
+          "path": "results.nodeResults.C.displacement.5",
+          "expected": -0.0011127647577613012,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A x reaction",
+          "path": "results.nodeResults.A.reaction.0",
+          "expected": -1000,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A y reaction",
+          "path": "results.nodeResults.A.reaction.1",
+          "expected": -200,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A z reaction",
+          "path": "results.nodeResults.A.reaction.2",
+          "expected": 600,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A rx reaction",
+          "path": "results.nodeResults.A.reaction.3",
+          "expected": 380000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A ry reaction",
+          "path": "results.nodeResults.A.reaction.4",
+          "expected": -550000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A rz reaction",
+          "path": "results.nodeResults.A.reaction.5",
+          "expected": 570000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Total mass",
+          "path": "results.totalMassKg",
+          "expected": 36.3627499062876,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Applied mass ledger",
+          "path": "results.massProperties.knownMassKg",
+          "expected": 36.3627499062876,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "RUN1 developed length",
+          "path": "results.componentResults.RUN1.lengthMm",
+          "expected": 1000,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "RUN1 mass",
+          "path": "results.componentResults.RUN1.massKg",
+          "expected": 16.075491783643507,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "RUN2 developed length",
+          "path": "results.componentResults.RUN2.lengthMm",
+          "expected": 700,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "RUN2 mass",
+          "path": "results.componentResults.RUN2.massKg",
+          "expected": 11.252844248550455,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "BR developed length",
+          "path": "results.componentResults.BR.lengthMm",
+          "expected": 800,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "BR mass",
+          "path": "results.componentResults.BR.massKg",
+          "expected": 9.034413874093637,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        }
+      ],
+      "geometry": {
+        "unit": "mm",
+        "nodes": [
+          {
+            "id": "A",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "restraint": "ANCHOR"
+          },
+          {
+            "id": "J",
+            "x": 1000,
+            "y": 0,
+            "z": 0,
+            "restraint": "FREE"
+          },
+          {
+            "id": "B",
+            "x": 1000,
+            "y": 800,
+            "z": 0,
+            "restraint": "FREE"
+          },
+          {
+            "id": "C",
+            "x": 1700,
+            "y": 0,
+            "z": 0,
+            "restraint": "FREE"
+          }
+        ],
+        "segments": [
+          {
+            "id": "RUN1",
+            "startNodeId": "A",
+            "endNodeId": "J",
+            "type": "PIPE",
+            "diameter": 114.3,
+            "thickness": 6.02,
+            "material": "Carbon Steel",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 76923.07692307692,
+              "poisson": 0.3,
+              "thermalStrain": 0,
+              "explicitModulusOverride": true,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0
+            }
+          },
+          {
+            "id": "RUN2",
+            "startNodeId": "J",
+            "endNodeId": "C",
+            "type": "PIPE",
+            "diameter": 114.3,
+            "thickness": 6.02,
+            "material": "Carbon Steel",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 76923.07692307692,
+              "poisson": 0.3,
+              "thermalStrain": 0,
+              "explicitModulusOverride": true,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0
+            }
+          },
+          {
+            "id": "BR",
+            "startNodeId": "J",
+            "endNodeId": "B",
+            "type": "PIPE",
+            "diameter": 88.9,
+            "thickness": 5.49,
+            "material": "Carbon Steel",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 76923.07692307692,
+              "poisson": 0.3,
+              "thermalStrain": 0,
+              "explicitModulusOverride": true,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0
+            }
+          }
+        ],
+        "junctions": []
+      },
+      "baseSettings": {
+        "accelerationMmS2": [
+          0,
+          0,
+          0
+        ],
+        "thermalEnabled": false,
+        "includeMovements": true,
+        "linearSolver": "sparse",
+        "componentRows": [],
+        "nodeOverrides": {
+          "B": {
+            "loads": {
+              "x": 1000,
+              "y": 200,
+              "z": -600,
+              "rx": 100000,
+              "ry": -50000,
+              "rz": 30000
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "SB-19B",
+      "title": "Unequal tee with supplied local junction compliance",
+      "hand": {
+        "w": [
+          1000,
+          200,
+          -600,
+          100000,
+          -50000,
+          30000
+        ],
+        "atJ": [
+          1000,
+          200,
+          -600,
+          -380000,
+          -50000,
+          -770000
+        ],
+        "uJ": [
+          0.0024416049305524645,
+          -0.5287016635134538,
+          -0.2906475113555633,
+          -0.0008204564034837008,
+          0.00041521073050794803,
+          -0.0011127647577613012
+        ],
+        "uB": [
+          2.660251693455442,
+          -0.5181455676703791,
+          -2.0071549297242846,
+          -0.0022161373282728663,
+          0.0001082874439986892,
+          -0.003573969106608857
+        ],
+        "uC": [
+          0.0024416049305524645,
+          -1.3076369939463648,
+          -0.5812950227111269,
+          -0.0008204564034837008,
+          0.00041521073050794803,
+          -0.0011127647577613012
+        ],
+        "uK": [
+          0.10244160493055247,
+          -0.5187016635134538,
+          -0.31064751135556334,
+          -0.0017704564034837008,
+          0.00031521073050794804,
+          -0.0023960980910946346
+        ],
+        "joint": [
+          0.1,
+          0.01,
+          -0.02,
+          -0.00095,
+          -0.0001,
+          -0.0012833333333333334
+        ],
+        "K": [
+          10000,
+          20000,
+          30000,
+          400000000,
+          500000000,
+          600000000
+        ],
+        "r": [
+          -1000,
+          -200,
+          600,
+          380000,
+          -550000,
+          570000
+        ],
+        "total": 36.3627499062876,
+        "basis": "Branch cut wrench transfers to run; independent series compliance. No implicit SIF or tee shell stress."
+      },
+      "checks": [
+        {
+          "key": "J x displacement",
+          "path": "results.nodeResults.J.displacement.0",
+          "expected": 0.0024416049305524645,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "J y displacement",
+          "path": "results.nodeResults.J.displacement.1",
+          "expected": -0.5287016635134538,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "J z displacement",
+          "path": "results.nodeResults.J.displacement.2",
+          "expected": -0.2906475113555633,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "J rx displacement",
+          "path": "results.nodeResults.J.displacement.3",
+          "expected": -0.0008204564034837008,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "J ry displacement",
+          "path": "results.nodeResults.J.displacement.4",
+          "expected": 0.00041521073050794803,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "J rz displacement",
+          "path": "results.nodeResults.J.displacement.5",
+          "expected": -0.0011127647577613012,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B x displacement",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": 2.660251693455442,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B y displacement",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": -0.5181455676703791,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B z displacement",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": -2.0071549297242846,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B rx displacement",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": -0.0022161373282728663,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B ry displacement",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": 0.0001082874439986892,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B rz displacement",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": -0.003573969106608857,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "C x displacement",
+          "path": "results.nodeResults.C.displacement.0",
+          "expected": 0.0024416049305524645,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "C y displacement",
+          "path": "results.nodeResults.C.displacement.1",
+          "expected": -1.3076369939463648,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "C z displacement",
+          "path": "results.nodeResults.C.displacement.2",
+          "expected": -0.5812950227111269,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "C rx displacement",
+          "path": "results.nodeResults.C.displacement.3",
+          "expected": -0.0008204564034837008,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "C ry displacement",
+          "path": "results.nodeResults.C.displacement.4",
+          "expected": 0.00041521073050794803,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "C rz displacement",
+          "path": "results.nodeResults.C.displacement.5",
+          "expected": -0.0011127647577613012,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A x reaction",
+          "path": "results.nodeResults.A.reaction.0",
+          "expected": -1000,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A y reaction",
+          "path": "results.nodeResults.A.reaction.1",
+          "expected": -200,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A z reaction",
+          "path": "results.nodeResults.A.reaction.2",
+          "expected": 600,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A rx reaction",
+          "path": "results.nodeResults.A.reaction.3",
+          "expected": 380000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A ry reaction",
+          "path": "results.nodeResults.A.reaction.4",
+          "expected": -550000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A rz reaction",
+          "path": "results.nodeResults.A.reaction.5",
+          "expected": 570000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Total mass",
+          "path": "results.totalMassKg",
+          "expected": 36.3627499062876,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Applied mass ledger",
+          "path": "results.massProperties.knownMassKg",
+          "expected": 36.3627499062876,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "RUN1 developed length",
+          "path": "results.componentResults.RUN1.lengthMm",
+          "expected": 1000,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "RUN1 mass",
+          "path": "results.componentResults.RUN1.massKg",
+          "expected": 16.075491783643507,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "RUN2 developed length",
+          "path": "results.componentResults.RUN2.lengthMm",
+          "expected": 700,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "RUN2 mass",
+          "path": "results.componentResults.RUN2.massKg",
+          "expected": 11.252844248550455,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "BR developed length",
+          "path": "results.componentResults.BR.lengthMm",
+          "expected": 800,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "BR mass",
+          "path": "results.componentResults.BR.massKg",
+          "expected": 9.034413874093637,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "K x displacement",
+          "path": "results.nodeResults.K.displacement.0",
+          "expected": 0.10244160493055247,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "K y displacement",
+          "path": "results.nodeResults.K.displacement.1",
+          "expected": -0.5187016635134538,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "K z displacement",
+          "path": "results.nodeResults.K.displacement.2",
+          "expected": -0.31064751135556334,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "K rx displacement",
+          "path": "results.nodeResults.K.displacement.3",
+          "expected": -0.0017704564034837008,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "K ry displacement",
+          "path": "results.nodeResults.K.displacement.4",
+          "expected": 0.00031521073050794804,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "K rz displacement",
+          "path": "results.nodeResults.K.displacement.5",
+          "expected": -0.0023960980910946346,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Junction relative x",
+          "path": "results.junctionResults.TEE-J.relativeLocalDof.0",
+          "expected": 0.1,
+          "unit": "mm",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Junction relative y",
+          "path": "results.junctionResults.TEE-J.relativeLocalDof.1",
+          "expected": 0.01,
+          "unit": "mm",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Junction relative z",
+          "path": "results.junctionResults.TEE-J.relativeLocalDof.2",
+          "expected": -0.02,
+          "unit": "mm",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Junction relative rx",
+          "path": "results.junctionResults.TEE-J.relativeLocalDof.3",
+          "expected": -0.00095,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Junction relative ry",
+          "path": "results.junctionResults.TEE-J.relativeLocalDof.4",
+          "expected": -0.0001,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Junction relative rz",
+          "path": "results.junctionResults.TEE-J.relativeLocalDof.5",
+          "expected": -0.0012833333333333334,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Junction wrench x",
+          "path": "results.junctionResults.TEE-J.localWrench.0",
+          "expected": 1000,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Junction wrench y",
+          "path": "results.junctionResults.TEE-J.localWrench.1",
+          "expected": 200,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Junction wrench z",
+          "path": "results.junctionResults.TEE-J.localWrench.2",
+          "expected": -600,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Junction wrench rx",
+          "path": "results.junctionResults.TEE-J.localWrench.3",
+          "expected": -380000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Junction wrench ry",
+          "path": "results.junctionResults.TEE-J.localWrench.4",
+          "expected": -50000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Junction wrench rz",
+          "path": "results.junctionResults.TEE-J.localWrench.5",
+          "expected": -770000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Junction energy",
+          "path": "results.junctionResults.TEE-J.energyNmm",
+          "expected": 734.0833333333334,
+          "unit": "N mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        }
+      ],
+      "geometry": {
+        "unit": "mm",
+        "nodes": [
+          {
+            "id": "A",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "restraint": "ANCHOR"
+          },
+          {
+            "id": "J",
+            "x": 1000,
+            "y": 0,
+            "z": 0,
+            "restraint": "FREE"
+          },
+          {
+            "id": "B",
+            "x": 1000,
+            "y": 800,
+            "z": 0,
+            "restraint": "FREE"
+          },
+          {
+            "id": "C",
+            "x": 1700,
+            "y": 0,
+            "z": 0,
+            "restraint": "FREE"
+          },
+          {
+            "id": "K",
+            "x": 1000,
+            "y": 0,
+            "z": 0,
+            "restraint": "FREE"
+          }
+        ],
+        "segments": [
+          {
+            "id": "RUN1",
+            "startNodeId": "A",
+            "endNodeId": "J",
+            "type": "PIPE",
+            "diameter": 114.3,
+            "thickness": 6.02,
+            "material": "Carbon Steel",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 76923.07692307692,
+              "poisson": 0.3,
+              "thermalStrain": 0,
+              "explicitModulusOverride": true,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0
+            }
+          },
+          {
+            "id": "RUN2",
+            "startNodeId": "J",
+            "endNodeId": "C",
+            "type": "PIPE",
+            "diameter": 114.3,
+            "thickness": 6.02,
+            "material": "Carbon Steel",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 76923.07692307692,
+              "poisson": 0.3,
+              "thermalStrain": 0,
+              "explicitModulusOverride": true,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0
+            }
+          },
+          {
+            "id": "BR",
+            "startNodeId": "K",
+            "endNodeId": "B",
+            "type": "PIPE",
+            "diameter": 88.9,
+            "thickness": 5.49,
+            "material": "Carbon Steel",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 76923.07692307692,
+              "poisson": 0.3,
+              "thermalStrain": 0,
+              "explicitModulusOverride": true,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0
+            }
+          }
+        ],
+        "junctions": [
+          {
+            "id": "TEE-J",
+            "startNodeId": "J",
+            "endNodeId": "K",
+            "axis": [
+              1,
+              0,
+              0
+            ],
+            "planeNormal": [
+              0,
+              0,
+              1
+            ],
+            "stiffness": [
+              10000,
+              20000,
+              30000,
+              400000000,
+              500000000,
+              600000000
+            ],
+            "source": "Explicit analytical junction compliance test"
+          }
+        ]
+      },
+      "baseSettings": {
+        "accelerationMmS2": [
+          0,
+          0,
+          0
+        ],
+        "thermalEnabled": false,
+        "includeMovements": true,
+        "linearSolver": "sparse",
+        "componentRows": [],
+        "nodeOverrides": {
+          "B": {
+            "loads": {
+              "x": 1000,
+              "y": 200,
+              "z": -600,
+              "rx": 100000,
+              "ry": -50000,
+              "rz": 30000
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "SB-20A",
+      "title": "Eccentric valve and flange mass, positive offset",
+      "hand": {
+        "vMass": 40,
+        "fMass": 10,
+        "vCog": [
+          1200,
+          150,
+          80
+        ],
+        "fCog": [
+          1450,
+          30,
+          0
+        ],
+        "pipeMass": 16.075491783643507,
+        "total": 66.07549178364351,
+        "first": [
+          70537.74589182175,
+          6300,
+          3200
+        ],
+        "center": [
+          1067.5326658602764,
+          95.34548786452645,
+          48.42945415341026
+        ],
+        "w": [
+          0,
+          0,
+          -500,
+          -63000,
+          125000,
+          0
+        ],
+        "uJ": [
+          0,
+          0,
+          -0.4139834197327578,
+          -0.00013602303531440516,
+          0.0006673142070069948,
+          0
+        ],
+        "uB": [
+          0,
+          0,
+          -0.6809091025355558,
+          -0.00013602303531440516,
+          0.0006673142070069948,
+          0
+        ],
+        "uC": [
+          0,
+          0,
+          -0.7476405232362552,
+          -0.00013602303531440516,
+          0.0006673142070069948,
+          0
+        ],
+        "r": [
+          0,
+          0,
+          660.7549178364351,
+          63000,
+          -705377.4589182176,
+          0
+        ],
+        "basis": "Rigid-body equilibrium and cantilever distributed-weight virtual work; no fictional high stiffness or flange leakage inference"
+      },
+      "checks": [
+        {
+          "key": "J x displacement",
+          "path": "results.nodeResults.J.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "J y displacement",
+          "path": "results.nodeResults.J.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "J z displacement",
+          "path": "results.nodeResults.J.displacement.2",
+          "expected": -0.4139834197327578,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "J rx displacement",
+          "path": "results.nodeResults.J.displacement.3",
+          "expected": -0.00013602303531440516,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "J ry displacement",
+          "path": "results.nodeResults.J.displacement.4",
+          "expected": 0.0006673142070069948,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "J rz displacement",
+          "path": "results.nodeResults.J.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B x displacement",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B y displacement",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B z displacement",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": -0.6809091025355558,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B rx displacement",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": -0.00013602303531440516,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B ry displacement",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": 0.0006673142070069948,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B rz displacement",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "C x displacement",
+          "path": "results.nodeResults.C.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "C y displacement",
+          "path": "results.nodeResults.C.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "C z displacement",
+          "path": "results.nodeResults.C.displacement.2",
+          "expected": -0.7476405232362552,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "C rx displacement",
+          "path": "results.nodeResults.C.displacement.3",
+          "expected": -0.00013602303531440516,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "C ry displacement",
+          "path": "results.nodeResults.C.displacement.4",
+          "expected": 0.0006673142070069948,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "C rz displacement",
+          "path": "results.nodeResults.C.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A x reaction",
+          "path": "results.nodeResults.A.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A y reaction",
+          "path": "results.nodeResults.A.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A z reaction",
+          "path": "results.nodeResults.A.reaction.2",
+          "expected": 660.7549178364351,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A rx reaction",
+          "path": "results.nodeResults.A.reaction.3",
+          "expected": 63000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A ry reaction",
+          "path": "results.nodeResults.A.reaction.4",
+          "expected": -705377.4589182176,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A rz reaction",
+          "path": "results.nodeResults.A.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Total mass",
+          "path": "results.totalMassKg",
+          "expected": 66.07549178364351,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Applied mass ledger",
+          "path": "results.massProperties.knownMassKg",
+          "expected": 66.07549178364351,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P developed length",
+          "path": "results.componentResults.P.lengthMm",
+          "expected": 1000,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P mass",
+          "path": "results.componentResults.P.massKg",
+          "expected": 16.075491783643507,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Valve mass",
+          "path": "results.componentResults.V.massKg",
+          "expected": 40,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Flange mass",
+          "path": "results.componentResults.F.massKg",
+          "expected": 10,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Assembly COG x",
+          "path": "results.massProperties.centerMm.0",
+          "expected": 1067.5326658602764,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Assembly COG y",
+          "path": "results.massProperties.centerMm.1",
+          "expected": 95.34548786452645,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Assembly COG z",
+          "path": "results.massProperties.centerMm.2",
+          "expected": 48.42945415341026,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Assembly first moment x",
+          "path": "results.massProperties.firstMomentKgMm.0",
+          "expected": 70537.74589182175,
+          "unit": "kg mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Assembly first moment y",
+          "path": "results.massProperties.firstMomentKgMm.1",
+          "expected": 6300,
+          "unit": "kg mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Assembly first moment z",
+          "path": "results.massProperties.firstMomentKgMm.2",
+          "expected": 3200,
+          "unit": "kg mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Valve COG x",
+          "path": "results.rigidResults.V.mass.centerMm.0",
+          "expected": 1200,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Valve COG y",
+          "path": "results.rigidResults.V.mass.centerMm.1",
+          "expected": 150,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Valve COG z",
+          "path": "results.rigidResults.V.mass.centerMm.2",
+          "expected": 80,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Flange COG x",
+          "path": "results.rigidResults.F.mass.centerMm.0",
+          "expected": 1450,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Flange COG y",
+          "path": "results.rigidResults.F.mass.centerMm.1",
+          "expected": 30,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Flange COG z",
+          "path": "results.rigidResults.F.mass.centerMm.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        }
+      ],
+      "geometry": {
+        "unit": "mm",
+        "nodes": [
+          {
+            "id": "A",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "restraint": "ANCHOR"
+          },
+          {
+            "id": "J",
+            "x": 1000,
+            "y": 0,
+            "z": 0,
+            "restraint": "FREE"
+          },
+          {
+            "id": "B",
+            "x": 1400,
+            "y": 0,
+            "z": 0,
+            "restraint": "FREE"
+          },
+          {
+            "id": "C",
+            "x": 1500,
+            "y": 0,
+            "z": 0,
+            "restraint": "FREE"
+          }
+        ],
+        "segments": [
+          {
+            "id": "P",
+            "startNodeId": "A",
+            "endNodeId": "J",
+            "type": "PIPE",
+            "diameter": 114.3,
+            "thickness": 6.02,
+            "material": "Carbon Steel",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 76923.07692307692,
+              "poisson": 0.3,
+              "thermalStrain": 0,
+              "explicitModulusOverride": true,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0
+            }
+          },
+          {
+            "id": "V",
+            "startNodeId": "J",
+            "endNodeId": "B",
+            "type": "VALVE",
+            "diameter": 114.3,
+            "thickness": 6.02,
+            "material": "Carbon Steel",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 76923.07692307692,
+              "poisson": 0.3,
+              "thermalStrain": 0,
+              "explicitModulusOverride": true,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0,
+              "rigid": true,
+              "massKg": 40,
+              "massScope": "OWNER",
+              "massBasis": "USER_OVERRIDE",
+              "massSource": "Explicit analytical test mass",
+              "fluidMassKg": 0,
+              "massCenterFraction": 0.5,
+              "massCenterOffsetMm": [
+                0,
+                150,
+                80
+              ]
+            }
+          },
+          {
+            "id": "F",
+            "startNodeId": "B",
+            "endNodeId": "C",
+            "type": "FLANGE",
+            "diameter": 114.3,
+            "thickness": 6.02,
+            "material": "Carbon Steel",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 76923.07692307692,
+              "poisson": 0.3,
+              "thermalStrain": 0,
+              "explicitModulusOverride": true,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0,
+              "rigid": true,
+              "massKg": 10,
+              "massScope": "OWNER",
+              "massBasis": "USER_OVERRIDE",
+              "massSource": "Explicit analytical test mass",
+              "fluidMassKg": 0,
+              "massCenterFraction": 0.5,
+              "massCenterOffsetMm": [
+                0,
+                30,
+                0
+              ]
+            }
+          }
+        ]
+      },
+      "baseSettings": {
+        "accelerationMmS2": [
+          0,
+          0,
+          -10000
+        ],
+        "thermalEnabled": false,
+        "includeMovements": true,
+        "linearSolver": "sparse",
+        "componentRows": [],
+        "nodeOverrides": {
+          "C": {
+            "loads": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "rx": 0,
+              "ry": 0,
+              "rz": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "SB-20B",
+      "title": "Eccentric valve and flange mass, negative offset",
+      "hand": {
+        "vMass": 40,
+        "fMass": 10,
+        "vCog": [
+          1200,
+          -150,
+          80
+        ],
+        "fCog": [
+          1450,
+          -30,
+          0
+        ],
+        "pipeMass": 16.075491783643507,
+        "total": 66.07549178364351,
+        "first": [
+          70537.74589182175,
+          -6300,
+          3200
+        ],
+        "center": [
+          1067.5326658602764,
+          -95.34548786452645,
+          48.42945415341026
+        ],
+        "w": [
+          0,
+          0,
+          -500,
+          63000,
+          125000,
+          0
+        ],
+        "uJ": [
+          0,
+          0,
+          -0.4139834197327578,
+          0.00013602303531440516,
+          0.0006673142070069948,
+          0
+        ],
+        "uB": [
+          0,
+          0,
+          -0.6809091025355558,
+          0.00013602303531440516,
+          0.0006673142070069948,
+          0
+        ],
+        "uC": [
+          0,
+          0,
+          -0.7476405232362552,
+          0.00013602303531440516,
+          0.0006673142070069948,
+          0
+        ],
+        "r": [
+          0,
+          0,
+          660.7549178364351,
+          -63000,
+          -705377.4589182176,
+          0
+        ],
+        "basis": "Rigid-body equilibrium and cantilever distributed-weight virtual work; no fictional high stiffness or flange leakage inference"
+      },
+      "checks": [
+        {
+          "key": "J x displacement",
+          "path": "results.nodeResults.J.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "J y displacement",
+          "path": "results.nodeResults.J.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "J z displacement",
+          "path": "results.nodeResults.J.displacement.2",
+          "expected": -0.4139834197327578,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "J rx displacement",
+          "path": "results.nodeResults.J.displacement.3",
+          "expected": 0.00013602303531440516,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "J ry displacement",
+          "path": "results.nodeResults.J.displacement.4",
+          "expected": 0.0006673142070069948,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "J rz displacement",
+          "path": "results.nodeResults.J.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B x displacement",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B y displacement",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B z displacement",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": -0.6809091025355558,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B rx displacement",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": 0.00013602303531440516,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B ry displacement",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": 0.0006673142070069948,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B rz displacement",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "C x displacement",
+          "path": "results.nodeResults.C.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "C y displacement",
+          "path": "results.nodeResults.C.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "C z displacement",
+          "path": "results.nodeResults.C.displacement.2",
+          "expected": -0.7476405232362552,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "C rx displacement",
+          "path": "results.nodeResults.C.displacement.3",
+          "expected": 0.00013602303531440516,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "C ry displacement",
+          "path": "results.nodeResults.C.displacement.4",
+          "expected": 0.0006673142070069948,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "C rz displacement",
+          "path": "results.nodeResults.C.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A x reaction",
+          "path": "results.nodeResults.A.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A y reaction",
+          "path": "results.nodeResults.A.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A z reaction",
+          "path": "results.nodeResults.A.reaction.2",
+          "expected": 660.7549178364351,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A rx reaction",
+          "path": "results.nodeResults.A.reaction.3",
+          "expected": -63000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A ry reaction",
+          "path": "results.nodeResults.A.reaction.4",
+          "expected": -705377.4589182176,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A rz reaction",
+          "path": "results.nodeResults.A.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Total mass",
+          "path": "results.totalMassKg",
+          "expected": 66.07549178364351,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Applied mass ledger",
+          "path": "results.massProperties.knownMassKg",
+          "expected": 66.07549178364351,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P developed length",
+          "path": "results.componentResults.P.lengthMm",
+          "expected": 1000,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P mass",
+          "path": "results.componentResults.P.massKg",
+          "expected": 16.075491783643507,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Valve mass",
+          "path": "results.componentResults.V.massKg",
+          "expected": 40,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Flange mass",
+          "path": "results.componentResults.F.massKg",
+          "expected": 10,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Assembly COG x",
+          "path": "results.massProperties.centerMm.0",
+          "expected": 1067.5326658602764,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Assembly COG y",
+          "path": "results.massProperties.centerMm.1",
+          "expected": -95.34548786452645,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Assembly COG z",
+          "path": "results.massProperties.centerMm.2",
+          "expected": 48.42945415341026,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Assembly first moment x",
+          "path": "results.massProperties.firstMomentKgMm.0",
+          "expected": 70537.74589182175,
+          "unit": "kg mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Assembly first moment y",
+          "path": "results.massProperties.firstMomentKgMm.1",
+          "expected": -6300,
+          "unit": "kg mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Assembly first moment z",
+          "path": "results.massProperties.firstMomentKgMm.2",
+          "expected": 3200,
+          "unit": "kg mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Valve COG x",
+          "path": "results.rigidResults.V.mass.centerMm.0",
+          "expected": 1200,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Valve COG y",
+          "path": "results.rigidResults.V.mass.centerMm.1",
+          "expected": -150,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Valve COG z",
+          "path": "results.rigidResults.V.mass.centerMm.2",
+          "expected": 80,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Flange COG x",
+          "path": "results.rigidResults.F.mass.centerMm.0",
+          "expected": 1450,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Flange COG y",
+          "path": "results.rigidResults.F.mass.centerMm.1",
+          "expected": -30,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Flange COG z",
+          "path": "results.rigidResults.F.mass.centerMm.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        }
+      ],
+      "geometry": {
+        "unit": "mm",
+        "nodes": [
+          {
+            "id": "A",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "restraint": "ANCHOR"
+          },
+          {
+            "id": "J",
+            "x": 1000,
+            "y": 0,
+            "z": 0,
+            "restraint": "FREE"
+          },
+          {
+            "id": "B",
+            "x": 1400,
+            "y": 0,
+            "z": 0,
+            "restraint": "FREE"
+          },
+          {
+            "id": "C",
+            "x": 1500,
+            "y": 0,
+            "z": 0,
+            "restraint": "FREE"
+          }
+        ],
+        "segments": [
+          {
+            "id": "P",
+            "startNodeId": "A",
+            "endNodeId": "J",
+            "type": "PIPE",
+            "diameter": 114.3,
+            "thickness": 6.02,
+            "material": "Carbon Steel",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 76923.07692307692,
+              "poisson": 0.3,
+              "thermalStrain": 0,
+              "explicitModulusOverride": true,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0
+            }
+          },
+          {
+            "id": "V",
+            "startNodeId": "J",
+            "endNodeId": "B",
+            "type": "VALVE",
+            "diameter": 114.3,
+            "thickness": 6.02,
+            "material": "Carbon Steel",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 76923.07692307692,
+              "poisson": 0.3,
+              "thermalStrain": 0,
+              "explicitModulusOverride": true,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0,
+              "rigid": true,
+              "massKg": 40,
+              "massScope": "OWNER",
+              "massBasis": "USER_OVERRIDE",
+              "massSource": "Explicit analytical test mass",
+              "fluidMassKg": 0,
+              "massCenterFraction": 0.5,
+              "massCenterOffsetMm": [
+                0,
+                -150,
+                80
+              ]
+            }
+          },
+          {
+            "id": "F",
+            "startNodeId": "B",
+            "endNodeId": "C",
+            "type": "FLANGE",
+            "diameter": 114.3,
+            "thickness": 6.02,
+            "material": "Carbon Steel",
+            "meta": {
+              "modulusMPa": 200000,
+              "shearModulusMPa": 76923.07692307692,
+              "poisson": 0.3,
+              "thermalStrain": 0,
+              "explicitModulusOverride": true,
+              "explicitStrainOverride": true,
+              "densityKgM3": 7850,
+              "fluidDensityKgM3": 0,
+              "insulationMm": 0,
+              "insulationDensityKgM3": 0,
+              "rigid": true,
+              "massKg": 10,
+              "massScope": "OWNER",
+              "massBasis": "USER_OVERRIDE",
+              "massSource": "Explicit analytical test mass",
+              "fluidMassKg": 0,
+              "massCenterFraction": 0.5,
+              "massCenterOffsetMm": [
+                0,
+                -30,
+                0
+              ]
+            }
+          }
+        ]
+      },
+      "baseSettings": {
+        "accelerationMmS2": [
+          0,
+          0,
+          -10000
+        ],
+        "thermalEnabled": false,
+        "includeMovements": true,
+        "linearSolver": "sparse",
+        "componentRows": [],
+        "nodeOverrides": {
+          "C": {
+            "loads": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "rx": 0,
+              "ry": 0,
+              "rz": 0
+            }
+          }
+        }
+      }
+    }
+  ]
+}

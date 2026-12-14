@@ -16,7 +16,7 @@ export function projectPhysicalSections(result,map){
    const fraction=row.positionMm/e.lengthMm;
    const positionMm=station.startMm+length*(station.reversed?1-fraction:fraction);
    const side=station.reversed?({LEFT:'RIGHT',RIGHT:'LEFT'}[row.side]??row.side):row.side;
-   sections.push({...row,positionMm,side,childId:station.childId,childPositionMm:row.positionMm,localAxes:e.localAxes});
+   sections.push({...row,positionMm,side,childId:station.childId,childPositionMm:row.positionMm,localAxes:row.localAxes??e.localAxes});
   }
  }
  sections.sort((a,b)=>a.positionMm-b.positionMm||({LEFT:0,INTERIOR:1,RIGHT:2}[a.side]??1)-({LEFT:0,INTERIOR:1,RIGHT:2}[b.side]??1));

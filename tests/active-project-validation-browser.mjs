@@ -22,10 +22,10 @@ async function exercise(page,width){
  const field=(id,k)=>'[data-route-node="'+id+'"] [data-route-node-field="'+k+'"]';
  const member=(id,k)=>'[data-route-member="'+id+'"] [data-route-member-field="'+k+'"]';
  async function validation(label){
-  await nav('Reports');const previous=Number(await page.locator('[data-validation-summary]').getAttribute('data-validation-run'));await click('#rep-run-validation');
+  await nav('Reports');const unlock=page.locator('#rep-unlock-benchmarks');if(await unlock.isVisible()){await unlock.click();const access=page.locator('[data-benchmark-access]');await access.locator('input[type=password]').fill('PSV');await access.locator('button[type=submit]').click();}const previous=Number(await page.locator('[data-validation-summary]').getAttribute('data-validation-run'));await click('#rep-run-validation');
   await page.waitForFunction(old=>Number(document.querySelector('[data-active-project-validation]')?.dataset.projectValidationRun)>old,previous,{timeout:60000});
   const pending=page.waitForEvent('download',{timeout:30000});await click('#rep-dl-json');const d=await pending,p=path.join(work,'active-'+width+'-'+label+'.json');await d.saveAs(p);const a=JSON.parse(await readFile(p,'utf8'));
-  assert.equal(a.activeProjectStale,false);assert.equal(a.summary.signed.passed,288);assert.equal(a.activeProjectValidation.workspaces.length,3);assert.ok(a.activeProjectValidation.workspaces.every(w=>w.rows.length===12));
+  assert.equal(a.activeProjectStale,false);assert.deepEqual(a.summary.signed,{passed:540,total:540});assert.equal(a.activeProjectValidation.workspaces.length,3);assert.ok(a.activeProjectValidation.workspaces.every(w=>w.rows.length===12));
   return a.activeProjectValidation;
  }
  function compare(label,report,rate,x=1000,caseId='BASE'){

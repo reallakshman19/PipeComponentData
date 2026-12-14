@@ -60,6 +60,7 @@ export function evaluateB313Member({member,source,settings={},category,pressureM
  const unavailable=w=>{warnings.push(w);return out;};
  if(edition!==B313_2022)return unavailable('Selected edition has no implemented equation evaluator.');
  if(!range&&!['SUSTAINED','OCCASIONAL'].includes(category))return null;
+ if(member?.curveRecord&&!recoverPeak)return unavailable('Native curved indexed section recovery unavailable for this result; actual nominal curved section results retained.');
  if(category==='OCCASIONAL'&&!occasionalIncludesSustained){warnings.push('Occasional state not declared as combined sustained plus occasional loading.');complete=false;}
  const spec=source?.meta?.codeProperties??{},type=String(source?.type??member.type??'').toUpperCase();
  const bend=Boolean(source?.meta?.arc)&&['PIPE','ELBOW','BEND','ARC'].includes(type);

@@ -17,6 +17,7 @@ export function closestSegments(a,b,c,d){
  return best;
 }
 export function displacedMemberPoint(a,b,ua,ub,t,member){
+ if(member?.curveRecord){const sampler=physicalMotionSampler(member.curveRecord),p=sampler?.at(member.curveRecord.lengthMm*t);return p?add(p.pointMm,p.displacement):null;}
  const pa=xyz(a),pb=xyz(b),d=sub(pb,pa),L=Math.hypot(...d),e=mul(d,1/L);
  if(!ua||!ub||![...ua,...ub].every(finite)||!(L>0))return null;
  const u0=ua.slice(0,3),u1=ub.slice(0,3),x0=dot(u0,e),x1=dot(u1,e),v0=sub(u0,mul(e,x0)),v1=sub(u1,mul(e,x1)),r0=cross(ua.slice(3),e),r1=cross(ub.slice(3),e);
@@ -25,6 +26,9 @@ export function displacedMemberPoint(a,b,ua,ub,t,member){
  if(member?.EI>0&&Array.isArray(member.distributedLoad)&&!member.section?.taper&&!member.distributedVariation?.some(v=>v.some(x=>x!==0))){
   const R=member.localAxes??axesTransform3d(d).R,q=mv(transpose(R),[0,member.distributedLoad[1]/(member.EIz??member.EI),member.distributedLoad[2]/(member.EIy??member.EI)]);
   du=add(du,mul(q,L**4*t*t*(1-t)**2/24));
+  // Constant axial body load adds the exact zero-end particular solution.
+  const EA=member.E_MPa*member.areaMm2;
+  if(Number.isFinite(EA)&&EA>0)du=add(du,mul(e,member.distributedLoad[0]*L*L*t*(1-t)/(2*EA)));
  }
  return add(add(pa,mul(d,t)),du);
 }
@@ -70,7 +74,7 @@ export function clearanceModel(geometry,frame=null,subdivisions=8,sourceBasis=nu
    const point=t=>{const local=st.reversed?1-(t-start)/(end-start):(t-start)/(end-start);if(rigid)return add(add(pa,mul(sub(pb,pa),local)),add(mul(na.displacement.slice(0,3),1-local),mul(nb.displacement.slice(0,3),local)));
     return displacedMemberPoint({x:pa[0],y:pa[1],z:pa[2]},{x:pb[0],y:pb[1],z:pb[2]},na.displacement,nb.displacement,local,elastic);};
    const count=rigid?1:Math.max(2,Math.ceil(samples*(end-start)));
-   for(let i=0;i<count;i++){const lo=start+(end-start)*i/count,hi=start+(end-start)*(i+1)/count;if((rigid?addPiece:addDisplaced)(s.id,point,lo,hi,radius,arc?.sagitta(start,end)??0,true))intervals.push([lo,hi]);}
+   for(let i=0;i<count;i++){const lo=start+(end-start)*i/count,hi=start+(end-start)*(i+1)/count;if((rigid?addPiece:addDisplaced)(s.id,point,lo,hi,radius,elastic?.curveRecord?0:arc?.sagitta(start,end)??0,!elastic?.curveRecord))intervals.push([lo,hi]);}
    if(elastic?.section?.taper||elastic?.distributedVariation?.some(v=>v.some(x=>x!==0)))warnings.push(s.id+': displaced clearance uses sampled beam interpolation for variable section/load.');
   }
   let end=0;for(const [lo,hi] of intervals.sort((a,b)=>a[0]-b[0])){if(lo>end+1e-9)break;end=Math.max(end,hi);}
