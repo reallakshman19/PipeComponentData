@@ -1,3 +1,4 @@
+import {svgClientPoint,svgPanDelta,applyCameraViewBox,changeCameraZoom} from './svgViewport.js';
 import { rackPairSpacing } from '../../../src/engine/rack/spacing.js';
 import { escapeSvgText, svgEl } from '../svg/safe.js';
 import { numeric } from './units.js';
@@ -29,32 +30,14 @@ function parseViewBox(raw = '') {
   return { x, y, w, h };
 }
 
-function applyViewBox(svg, base, vp) {
-  const scale = Math.max(0.35, Math.min(6, vp.scale || 1));
-  const w = base.w / scale;
-  const h = base.h / scale;
-  const cx = base.x + base.w / 2 + (vp.panX || 0);
-  const cy = base.y + base.h / 2 + (vp.panY || 0);
-  svg.setAttribute('viewBox', `${cx - w / 2} ${cy - h / 2} ${w} ${h}`);
-}
-
-function clientToWorld(svg, clientX, clientY) {
-  const ctm = svg.getScreenCTM?.();
-  if (!ctm) return { x_mm: 0, y_mm: 4600 };
-  const inv = ctm.inverse();
-  const x_mm = clientX * inv.a + clientY * inv.c + inv.e;
-  const svgY = clientX * inv.b + clientY * inv.d + inv.f;
-  return { x_mm, y_mm: -svgY };
-}
+function applyViewBox(svg,base,vp){applyCameraViewBox(svg,base,vp);}
+function clientToWorld(svg,clientX,clientY){const point=svgClientPoint(svg,clientX,clientY);return point?{x_mm:point.x,y_mm:-point.y}:null;}
 
 function bindToolbarButtons(root, svg, baseVb, vp, onDispatch) {
   root.querySelectorAll('[data-sd-zoom]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const mode = btn.dataset.sdZoom;
-      if (mode === 'in') vp.scale = Math.min(6, vp.scale * 1.25);
-      else if (mode === 'out') vp.scale = Math.max(0.35, vp.scale / 1.25);
-      else { vp.scale = 1; vp.panX = 0; vp.panY = 0; }
-      applyViewBox(svg, baseVb, vp);
+      changeCameraZoom(svg,baseVb,vp,mode,{min:0.35,max:6});
     });
   });
   root.querySelector('[data-sd-action="toggle-measure"]')?.addEventListener('click', () => {
@@ -87,19 +70,14 @@ function bindPlanSplitter(root, ui, onDispatch) {
     e.preventDefault();
     const startX = e.clientX;
     const startW = ui.planViewWidth || 360;
-    const move = (ev) => {
-      const nextW = Math.max(240, Math.min(720, startW - (ev.clientX - startX)));
-      const aside = root.querySelector('#sd-plan-dock');
-      if (aside) aside.style.width = `${nextW}px`;
-    };
-    const up = (ev) => {
-      document.removeEventListener('pointermove', move);
-      document.removeEventListener('pointerup', up);
-      const finalW = Math.max(240, Math.min(720, startW - (ev.clientX - startX)));
-      onDispatch({ type: 'UPDATE_UI', patch: { planViewWidth: finalW } });
-    };
-    document.addEventListener('pointermove', move);
-    document.addEventListener('pointerup', up);
+    const pointer=e.pointerId;
+    handle.setPointerCapture?.(pointer);
+    const width=ev=>Math.max(240,Math.min(720,startW-(ev.clientX-startX)));
+    const move=ev=>{if(ev.pointerId!==pointer||!root.isConnected)return;const aside=root.querySelector('#sd-plan-dock');if(aside)aside.style.width=width(ev)+'px';};
+    const cleanup=()=>{handle.removeEventListener('pointermove',move);handle.removeEventListener('pointerup',up);handle.removeEventListener('pointercancel',cancel);handle.removeEventListener('lostpointercapture',cancel);};
+    const up=ev=>{if(ev.pointerId!==pointer)return;cleanup();if(root.isConnected)onDispatch({type:'UPDATE_UI',patch:{planViewWidth:width(ev)}});};
+    const cancel=()=>{cleanup();const aside=root.querySelector('#sd-plan-dock');if(aside)aside.style.width=startW+'px';};
+    handle.addEventListener('pointermove',move);handle.addEventListener('pointerup',up);handle.addEventListener('pointercancel',cancel);handle.addEventListener('lostpointercapture',cancel);
   });
 }
 
@@ -109,14 +87,13 @@ function bindCanvasPointer(stage, svg, baseVb, vp, state, layoutResult, onDispat
 
   stage.addEventListener('wheel', (e) => {
     e.preventDefault();
-    vp.scale = Math.max(0.35, Math.min(6, vp.scale * (e.deltaY < 0 ? 1.12 : 0.89)));
-    applyViewBox(svg, baseVb, vp);
+    changeCameraZoom(svg,baseVb,vp,e.deltaY<0?'in':'out',{min:0.35,max:6,step:1.12,client:e});
   }, { passive: false });
 
   stage.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || e.target.closest?.('[data-tier-tag], [data-section-route-line]')) return;
     if (state.ui?.measureMode) {
-      const pt = clientToWorld(svg, e.clientX, e.clientY);
+      const pt = clientToWorld(svg, e.clientX, e.clientY);if(!pt)return;
       const pts = vp.measurePts.length >= 2 ? [pt] : [...vp.measurePts, pt];
       vp.measurePts = pts;
       renderMeasureLive(svg, pts, u);
@@ -127,29 +104,26 @@ function bindCanvasPointer(stage, svg, baseVb, vp, state, layoutResult, onDispat
       const id = pipeNode.dataset.pipeDragId;
       const pipe = (layoutResult?.layout || []).find((l) => l.id === id);
       if (!pipe) return;
-      const { x_mm: startWorldX } = clientToWorld(svg, e.clientX, e.clientY);
-      drag = { kind: 'pipe', id, pipe, snappedX: pipe.x_mm, startClientX: e.clientX, startWorldX, moved: false };
+      const world=clientToWorld(svg,e.clientX,e.clientY);if(!world)return;
+      drag={kind:'pipe',id,pipe,snappedX:pipe.x_mm,startClientX:e.clientX,startWorldX:world.x_mm,moved:false,pointer:e.pointerId};
       stage.setPointerCapture?.(e.pointerId);
       return;
     }
-    drag = { kind: 'pan', startX: e.clientX, startY: e.clientY, panX: vp.panX, panY: vp.panY };
+    drag = { kind: 'pan', startX: e.clientX, startY: e.clientY, panX: vp.panX, panY: vp.panY,pointer:e.pointerId };
     stage.setPointerCapture?.(e.pointerId);
   });
 
   stage.addEventListener('pointermove', (e) => {
-    if (!drag) return;
+    if(!drag||drag.pointer!==e.pointerId)return;
     if (drag.kind === 'pan') {
-      const rect = stage.getBoundingClientRect();
-      const scale = Math.max(0.35, vp.scale || 1);
-      const mmPerPx = Math.max(baseVb.w / Math.max(1, rect.width), baseVb.h / Math.max(1, rect.height)) / scale;
-      vp.panX = drag.panX - (e.clientX - drag.startX) * mmPerPx;
-      vp.panY = drag.panY - (e.clientY - drag.startY) * mmPerPx;
+      const delta=svgPanDelta(svg,e.clientX-drag.startX,e.clientY-drag.startY);if(!delta)return;
+      vp.panX=drag.panX-delta.x;vp.panY=drag.panY-delta.y;
       applyViewBox(svg, baseVb, vp);
       return;
     }
     if (Math.abs(e.clientX - drag.startClientX) > 3) drag.moved = true;
     if (!drag.moved) return;
-    const world = clientToWorld(svg, e.clientX, e.clientY);
+    const world = clientToWorld(svg, e.clientX, e.clientY);if(!world)return;
     const snappedX = Math.round((drag.pipe.x_mm + world.x_mm - drag.startWorldX) / 50) * 50;
     if (drag.ghost && snappedX === drag.snappedX) return;
     drag.snappedX = snappedX;
@@ -160,8 +134,8 @@ function bindCanvasPointer(stage, svg, baseVb, vp, state, layoutResult, onDispat
     renderDragGhost(svg, drag.pipe, ghost, u);
   });
 
-  stage.addEventListener('pointerup', () => {
-    if (!drag) return;
+  stage.addEventListener('pointerup', e => {
+    if (!drag||drag.pointer!==e.pointerId) return;
     const current = drag;
     drag = null;
     if (current.kind === 'pipe') {

@@ -37,6 +37,8 @@ export function bindSpanWorkbench(host,state,actions,analysis,assets,getCases=()
   const message=host.querySelector('#span-project-message'),get=id=>host.querySelector('#'+id);
   if(!message)return;
   const meta=()=>({name:get('span-project-name').value,reference:get('span-project-reference').value});
+  const root=host.querySelector('[data-span-workstation]');
+  const owns=()=>Boolean(root?.isConnected&&host.querySelector('[data-span-workstation]')===root);
   const project=()=>createSpanProject(state.spanInput,assets,meta());
   const report=()=>spanReportData(project(),analysis,getCases());
   const on=(id,fn)=>get(id)?.addEventListener('click',async e=>{const menu=e.currentTarget.closest('details');try{await fn();}catch(err){message.textContent=err.message;}finally{if(menu)menu.open=false;}});
@@ -44,7 +46,7 @@ export function bindSpanWorkbench(host,state,actions,analysis,assets,getCases=()
   on('span-new-project',()=>actions.newSpanProject?.());
   on('span-save-file',()=>download('pipe-span.project.json',JSON.stringify(project(),null,2),'application/json'));
   on('span-open-file',()=>get('span-project-file').click());
-  get('span-project-file')?.addEventListener('change',async e=>{try{const file=e.target.files?.[0];if(file)actions.replaceSpanProject(parseSpanProject(await file.text()));}catch(e){message.textContent=e.message;}});
+  get('span-project-file')?.addEventListener('change',async e=>{try{const file=e.target.files?.[0];if(file){const project=parseSpanProject(await file.text());if(owns())actions.replaceSpanProject(project);}}catch(e){message.textContent=e.message;}});
   on('span-save-browser',()=>{const r=actions.saveSpanBrowser(meta());message.textContent=r.ok?'Project saved in browser.':r.message;});
   on('span-restore-browser',()=>{if(!actions.restoreSpanBrowser())message.textContent='No saved browser project.';});
   on('span-use-live',()=>actions.useLiveSpanSources());
