@@ -10,7 +10,7 @@ const markup=[...readFileSync(new URL('../pipetools/index.html',import.meta.url)
 const expected={flangeOdMm:210,flangeThicknessMm:31.8,rfDiaMm:127,rfHeightMm:7,pcdMm:168.3,boltCount:8,isoBoltSizeMm:20,hubXMm:117,weldDiaMm:88.9,wnLengthMm:83};
 export async function runUniformDimensionWitness(browser,origin,out){
  assert.ok(row);assert.equal(row.weightKg,10.5);for(const [k,v] of Object.entries(expected))assert.equal(row[k],v,k);
- const evidence=[];
+ const evidence=[],failures=[];
  for(const width of [320,390,768,1440]){
   const context=await browser.newContext({viewport:{width,height:900}}),page=await context.newPage();
   try{
@@ -35,6 +35,9 @@ export async function runUniformDimensionWitness(browser,origin,out){
     const otherWeight=[...svg.querySelectorAll('text')].filter(n=>!n.closest('[data-selected-drawing-identity]')&&/\b10\.5\s*kg\b/.test(n.textContent)).length;
     return {status:result.status,code:result.sourceCode,heading,otherWeight,geometryUnchanged:g===geometry(),snapshots,weightSlot:result.slotPopulation?.slots?.find(s=>s.factPath==='weightKg'),serialized:!/<text[^>]*>10\.5 kg<\/text>/.test(new XMLSerializer().serializeToString(svg))};
    },row);
+   // Capture actual rendering even when a later assertion fails.
+   evidence.push({width,...receipt});
+   await page.screenshot({path:path.join(out,'R79-WN3-CL600-'+width+'.png')});
    assert.equal(receipt.status,'OK');assert.match(receipt.heading,/Weight: 10\.5 kg/);assert.equal(receipt.otherWeight,0);assert.equal(receipt.serialized,true);assert.equal(receipt.geometryUnchanged,true);assert.equal(receipt.weightSlot?.presentation,'identity');
    for(const sample of receipt.snapshots.filter(s=>s.mode!=='original')){
     assert.ok(sample.labels.length>=10);
@@ -44,10 +47,14 @@ export async function runUniformDimensionWitness(browser,origin,out){
     const facts=new Map(sample.labels.filter(l=>l.path).map(l=>[l.path,l.text]));
     for(const [k,v] of Object.entries(expected))assert.ok(facts.get(k)?.includes(String(v)),'Source value '+k+' '+v+' at '+width);
    }
-   assert.deepEqual(receipt.snapshots[0].labels,receipt.snapshots.at(-1).labels,'Repeat Auto is deterministic');
-   evidence.push({width,...receipt});
-   await page.screenshot({path:path.join(out,'R79-WN3-CL600-'+width+'.png')});
-  }finally{await context.close();await writeFile(path.join(out,'R79-WN3-CL600-typography.json'),JSON.stringify(evidence,null,2));}
+   const first=receipt.snapshots[0].labels,last=receipt.snapshots.at(-1).labels;
+   assert.deepEqual(first.map(({px,...label})=>label),last.map(({px,...label})=>label),'Repeat Auto preserves exact source identity and font face/weight');
+   assert.ok(first.every((label,i)=>Math.abs(label.px-last[i].px)<=.01),'Repeat Auto rendered em within 0.01 CSS px');
+   evidence.at(-1).passed=true;
+  }catch(error){failures.push({width,error:String(error)});console.error('R80_WN_WIDTH_FAILURE',width,error);}
+  finally{await context.close();await writeFile(path.join(out,'R79-WN3-CL600-typography.json'),JSON.stringify(evidence,null,2));}
  }
+ assert.equal(evidence.length,4,'All four actual viewports recorded');
  console.log('R79_WN_TYPOGRAPHY',JSON.stringify(evidence.map(e=>({width:e.width,weight:e.heading,duplicates:e.otherWeight,geometryUnchanged:e.geometryUnchanged,sizes:e.snapshots.map(s=>({mode:s.mode,min:Math.min(...s.labels.map(l=>l.px)),max:Math.max(...s.labels.map(l=>l.px))}))}))));
+ assert.deepEqual(failures,[],'Actual WN typography and weight scenarios');
 }

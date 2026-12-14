@@ -22,6 +22,8 @@ export function sharedFontSearch(target,accept){
  }
  return null;
 }
+// A sheet has at most 0.5 CSS px of additional line ink, distributed over all measured labels.
+export function perLabelLineBudget(count){return .5/Math.max(1,count);}
 export function fitSharedDimensionFont({nodes,target,family,weight,bounds,obstacles,lines,rect,overlapArea,outsideArea,lineClearance,size,restore}){
  const records=nodes.map(n=>({n,before:rect(n),scale:Math.hypot(n.getScreenCTM()?.c??0,n.getScreenCTM()?.d??0)}))
   .filter(x=>x.scale>0&&x.before.width>0&&x.before.height>0);
@@ -40,7 +42,7 @@ export function fitSharedDimensionFont({nodes,target,family,weight,bounds,obstac
    const after=boxes[i];
    if(!(after.width>0&&after.height>0)||outsideArea(after,bounds)>outsideArea(before,bounds)+.25)return false;
    if(obstacles.some(b=>overlapArea(after,b)>overlapArea(before,b)+.25))return false;
-   if(!lineClearance(before,after,lines,.5/records.length))return false;
+   if(!lineClearance(before,after,lines,perLabelLineBudget(records.length)))return false;
    for(let j=0;j<i;j++)if(overlapArea(after,boxes[j])>overlapArea(before,records[j].before)+.25)return false;
    return true;
   });
