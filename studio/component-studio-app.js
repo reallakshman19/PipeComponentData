@@ -347,7 +347,7 @@ function renderPreview() {
   if(!state.row){canvas.innerHTML=emptySvg(isDashboardLike()?'Browse a row to preview source-backed data':'No exact component selected');return;}
   const facts=[...taggedRows(state.row.dimensions),...taggedRows(state.row.weights)].map(f=>({...f,value:formatValue(f)}));
   const source={token:sourceToken(state.row),rowNumber:state.row.sourceRowNumber};
-  canvas.innerHTML=state.viewMode==='Iso'?previewSvg(state.row,state.layers)+studioFactView(state.row,'Dimensions',state.layers,[],source):studioFactView(state.row,state.viewMode,state.layers,facts,source);
+  canvas.innerHTML=state.viewMode==='Iso'?previewSvg(state.row,state.layers)+studioFactView(state.row,'Iso',state.layers,[],source):studioFactView(state.row,state.viewMode,state.layers,facts,source);
 }
 
 function renderVerification() {

@@ -889,3 +889,5 @@ th {
     margin-right: 14px;
   }
 }
+
+.studio-fact-view{width:100%;min-width:0;box-sizing:border-box;padding:12px 16px;overflow:auto;color:#cce4f7}.studio-fact-view table{width:100%;border-collapse:collapse;font-size:12px}.studio-fact-view th,.studio-fact-view td{text-align:left;padding:5px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.studio-fact-view h3{margin:0 0 8px}.studio-fact-view p{margin:5px 0}.cad-canvas:has(.studio-fact-view){overflow:auto;align-content:start;grid-auto-rows:auto}.cad-canvas:has(.studio-fact-view) svg{height:auto;min-height:0}

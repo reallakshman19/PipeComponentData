@@ -5,11 +5,11 @@ function decorateSchematic(svg, options) {
  return svg.replace('</svg>', '<style>'+styles+'</style><text x="400" y="510" fill="#cbd5e1" text-anchor="middle" font-size="12">Illustrative schematic - not a verified CAD projection</text></svg>');
 }
 export function studioFactView(row,mode,options={},facts=[],source={}){
- const title=mode==='Dimensions'?'Source dimensions':mode==='Source'?'Source and provenance':mode+' view';
+ const title=mode==='Dimensions'?'Source dimensions':mode==='Source'||mode==='Iso'?'Source and provenance':mode+' view';
  const warning=mode==='Top'||mode==='Side'?'Verified '+mode.toLowerCase()+' projection not supplied for this record. Source facts remain available.':'';
  const cells=options.dimensions===false?[]:facts;
  const rows=cells.map(f=>'<tr><th scope="row">'+escapeHtml(f.label)+'</th><td>'+escapeHtml(f.value)+'</td>'+(options.sourceTags===false?'':'<td>'+escapeHtml(f.basis)+'</td>')+(options.provenance===false?'':'<td>'+escapeHtml(f.sourceColumn??'Unavailable')+'</td>')+'</tr>').join('');
- return '<section class="studio-fact-view" aria-label="'+escapeHtml(title)+'"><h3>'+escapeHtml(title)+'</h3>'+(warning?'<p role="status">'+escapeHtml(warning)+'</p>':'')+(options.provenance===false?'':'<p>Source token: '+escapeHtml(source.token)+' - row '+escapeHtml(source.rowNumber??'Unavailable')+'</p>')+(options.sourceTags===false?'':'<p>Data status: '+escapeHtml(row.dataStatus??'Unavailable')+'</p>')+(rows?'<table><thead><tr><th>Field</th><th>Value</th>'+(options.sourceTags===false?'':'<th>Basis</th>')+(options.provenance===false?'':'<th>Source column</th>')+'</tr></thead><tbody>'+rows+'</tbody></table>':'<p>No dimension layer selected or no source dimensions available.</p>')+'</section>';
+ return '<section class="studio-fact-view" aria-label="'+escapeHtml(title)+'"><h3>'+escapeHtml(title)+'</h3>'+(warning?'<p role="status">'+escapeHtml(warning)+'</p>':'')+(options.provenance===false?'':'<p>Source token: '+escapeHtml(source.token)+' - row '+escapeHtml(source.rowNumber??'Unavailable')+'</p>')+(options.sourceTags===false?'':'<p>Data status: '+escapeHtml(row.dataStatus??'Unavailable')+'</p>')+(rows?'<table><thead><tr><th>Field</th><th>Value</th>'+(options.sourceTags===false?'':'<th>Basis</th>')+(options.provenance===false?'':'<th>Source column</th>')+'</tr></thead><tbody>'+rows+'</tbody></table>':mode==='Iso'?'':'<p>No dimension layer selected or no source dimensions available.</p>')+'</section>';
 }
 
 export function previewSvg(row, options = {}) {
