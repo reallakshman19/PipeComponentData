@@ -35,8 +35,10 @@ function readStoredEntries(zip){
 }
 test('CF validation download is local, revision-bound and matches active manifest',()=>{
  const h=renderSpanWorkbench({spanInput:{gravityCase:'OPERATING'}});
- assert.match(h,/id="span-validation-download" href="\.\/data\/validation\/pipe-span-proof\.zip" download=/);
- assert.match(h,/href="\.\/data\/validation\/pipe-span-record\.html"[^>]*id="span-validation-view"/);
+ const archiveUrl=h.match(/id="span-validation-download" href="([^"]+)" download=/)?.[1];
+ const recordUrl=h.match(/href="([^"]+)"[^>]*id="span-validation-view"/)?.[1];
+ assert.equal(archiveUrl,new URL('../pipetools/data/validation/pipe-span-proof.zip',import.meta.url).href);
+ assert.equal(recordUrl,new URL('../pipetools/data/validation/pipe-span-record.html',import.meta.url).href);
  assert.doesNotMatch(h,/actions\/runs/);assert.doesNotMatch(h,/1b9d5773/);
  const zip=readArchive(),meta=readRecord();assert.equal(createHash('sha256').update(zip).digest('hex'),meta.archiveSha256);assert.equal(zip.length,meta.archiveBytes);
  assert.match(meta.testedCommit,/^[a-f0-9]{40}$/);assert.match(meta.releasedCommit,/^[a-f0-9]{40}$/);assert.equal(meta.schema,'pipetools.pipe-span.validation/v2');

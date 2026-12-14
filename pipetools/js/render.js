@@ -189,7 +189,7 @@ function renderSourceSvgPanel(row) {
   if (!row) return clearSourceSvgPanel('Select a row to preview its DXF-derived source SVG.');
   const rowId = String(row.id ?? '');
   host.dataset.pipeSpecLegacySupport = String(hasPipeSpecSvgSupport(row));
-  host.innerHTML = `<div class="source-svg-stage"><div class="source-svg-canvas"><div data-pipespec-source-svg-host="true" data-row-id="${esc(rowId)}"><div class="svg-loading">Loading DXF-derived SVG…</div></div></div><div class="drawing-action-status" data-detail-status="true" role="status" aria-live="polite"></div></div>`;
+  host.innerHTML = `<div class="source-svg-stage"><div class="source-svg-canvas"><div data-pipespec-source-svg-host="true" data-row-id="${esc(rowId)}"><div class="svg-loading">Loading DXF-derived SVG…</div></div><div data-drawing-feedback><p data-drawing-request-status role="status" hidden></p><div data-drawing-readout aria-hidden="true" hidden></div></div></div><div class="drawing-action-status" data-detail-status="true" role="status" aria-live="polite"></div></div>`;
   const activeMount = host.querySelector('[data-pipespec-source-svg-host]');
   mountSpecificationOverlay(activeMount.closest('.source-svg-canvas'),buildDimensionCalloutDiagnosticModel(row,{sourceCode:'Loading drawing',family:row.componentType},[]),{pending:true});
   const isCurrent = () => activeMount.isConnected && host.querySelector('[data-pipespec-source-svg-host]') === activeMount;

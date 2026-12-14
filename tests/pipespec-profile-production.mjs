@@ -5,7 +5,7 @@ import path from 'node:path';
 import {selectDxfSymbol} from '../pipetools/js/svg/dxfManifestLookup.js';
 const json=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url),'utf8'));
 const rows=json('data/normalized/flanges-specialty-source-expanded.json').rows;
-const normal=json('data/normalized/flanges.json').rows;
+const normal=json('pipetools/data/db-index.json').families.find(f=>f.family==='FLANGE').repositoryPaths.flatMap(p=>json(p).rows);
 const manifest=json('pipetools/symbols/dxf/dxf-symbol-manifest.json');
 const witness=Object.values(json('pipetools/data/flange-plan-witnesses.json').entries)[0];
 const planRow=normal.find(r=>r.source===witness.source&&r.sourceRow===witness.sourceRow&&r.subtype==='BLIND');
@@ -13,20 +13,31 @@ const host='[data-pipespec-source-svg-host]';
 const picker=page=>page.getByRole('combobox',{name:'Drawing view',exact:true});
 const menu=page=>page.locator('[data-drawing-more]');
 async function openMenu(page){if(!await menu(page).evaluate(n=>n.open))await menu(page).locator('summary').click();}
+async function closeMenu(page){if(await menu(page).evaluate(n=>n.open))await menu(page).locator('summary').click();}
+async function hitTarget(locator){
+ await locator.scrollIntoViewIfNeeded();
+ assert.ok(await locator.evaluate(n=>{const r=n.getBoundingClientRect(),p=n.ownerDocument.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return p===n||n.contains(p);}), 'Visible control must receive actual pointer events');
+}
 async function selected(page,rowId,profile){
  await page.waitForFunction(({rowId,profile})=>{const h=document.querySelector('[data-pipespec-source-svg-host]'),s=h?.querySelector('svg[data-selected-row-id]');return s?.dataset.selectedRowId===rowId&&!!h.dataset.activeDrawingProfile&&(!profile||h.dataset.activeDrawingProfile===profile)&&s.dataset.activeDrawingProfile===h.dataset.activeDrawingProfile;},{rowId,profile});
 }
-async function selectType(page,type,rowId){
+async function chooseRow(page,type,rowId){
  const shell=page.locator('.app-shell');
  if(await shell.getAttribute('data-mobile-pane')!=='list'&&await page.locator('[data-mobile-pane-btn="list"]').isVisible())await page.locator('[data-mobile-pane-btn="list"]').click();
- const family=page.locator('[data-group="component"][data-card="FLANGE"]');
+ const family=page.locator('#dashboard-zone .card-btn[data-group="component"][data-card="FLANGE"]');
  if(!await family.evaluate(n=>n.classList.contains('active')))await family.click();
- const chip=page.locator('[data-group="subtype"][data-card="'+type+'"]');
+ const chip=page.locator('#dashboard-zone .subtype-chip[data-group="subtype"][data-card="'+type+'"]');
  await chip.waitFor();await chip.click();
- await page.waitForFunction(type=>document.querySelector('[data-group="subtype"][data-card="'+type+'"]')?.classList.contains('active')&&document.querySelector('#table-frame tr[data-row-id]'),type);
+ const allowed=normal.filter(r=>r.subtype===type).map(r=>r.id);
+ assert.ok(allowed.length,'Source catalogue must contain '+type);
+ await page.waitForFunction(({type,allowed})=>document.querySelector('#dashboard-zone .subtype-chip[data-group="subtype"][data-card="'+type+'"]')?.classList.contains('active')&&allowed.includes(document.querySelector('#table-frame tr[data-row-id]')?.dataset.rowId),{type,allowed});
  let row=page.locator('#table-frame tr[data-row-id]').first();
  if(rowId){row=page.locator('#table-frame tr[data-row-id='+JSON.stringify(rowId)+']');if(!await row.count()){const all=page.locator('[data-table-toggle="show-all"]');if(await all.isVisible())await all.click();} }
- await row.waitFor();const id=await row.getAttribute('data-row-id');await row.click();await selected(page,id);await openMenu(page);await picker(page).waitFor();
+ await row.waitFor();return row;
+}
+async function selectType(page,type,rowId){
+ const row=await chooseRow(page,type,rowId),id=await row.getAttribute('data-row-id');
+ await row.click();await selected(page,id);await openMenu(page);await picker(page).waitFor();
  return id;
 }
 async function load(page,origin){await page.goto(origin+'/pipetools/index.html?fresh=1');await page.locator('#table-frame tr[data-row-id]').first().waitFor();}
@@ -58,6 +69,7 @@ async function startup(browser,origin,evidence){
  }finally{await ctx.close();}
 }
 async function allProfiles(browser,origin,out,evidence){
+ const failures=[];
  for(const width of [320,375,390,430,768,1440]){
   const ctx=await browser.newContext({viewport:{width,height:900},hasTouch:width<=768}),page=await ctx.newPage();
   try{
@@ -74,15 +86,20 @@ async function allProfiles(browser,origin,out,evidence){
    const id=await selectType(page,'BLIND',planRow.id);assert.equal(id,planRow.id);
    await picker(page).selectOption('FLANGE_PLAN');
    await assertProfile(page,origin,planRow,'FLANGE_PLAN');
+   await closeMenu(page);
    await page.locator('[data-detail-action="svg-focus-dimension"]').click();
    const readout=page.locator('[data-drawing-readout]');
    assert.ok(await readout.isVisible());assert.match(await readout.textContent(),/Dimension \d+\/\d+.*mm/);
    assert.ok(await readout.evaluate(n=>parseFloat(getComputedStyle(n).fontSize)>=parseFloat(getComputedStyle(document.documentElement).fontSize)));
-   await page.locator('[data-detail-action="svg-fit"]').click();assert.equal(await readout.isVisible(),false);
+   const fit=page.locator('[data-detail-action="svg-fit"]');
+   await hitTarget(fit);await fit.click();assert.equal(await readout.isVisible(),false);
    if(width===320||width===1440)await exportProfile(page,'FLANGE_PLAN',id);
    evidence.push({case:'plan and Read',width,row:id});
-  }finally{await ctx.close();}
+  }catch(error){failures.push({width,error:String(error)});evidence.push({case:'viewport failure',width,error:String(error)});await page.screenshot({path:path.join(out,'R71-profile-failure-'+width+'.png')}).catch(()=>{});}
+  finally{await ctx.close();}
  }
+ assert.deepEqual(failures,[],'Each actual profile viewport must complete');
+ assert.equal(evidence.filter(x=>x.case==='actual profile').length,48,'Eight source profiles at each of six widths');
 }
 async function faultScenario(browser,origin,evidence){
  const ctx=await browser.newContext({viewport:{width:1440,height:900}}),page=await ctx.newPage();
@@ -97,10 +114,10 @@ async function faultScenario(browser,origin,evidence){
   await page.waitForFunction(()=>document.querySelector('[data-drawing-request-status]')?.textContent.startsWith('Could not load'));
   assert.equal((await readState(page)).profile,a.code);assert.equal(await picker(page).inputValue(),a.code);
   await assertProfile(page,origin,row,a.code);evidence.push({case:'failed fetch retained',row:id});
-  let release;const hold=new Promise(resolve=>release=resolve);let hit;const entered=new Promise(resolve=>hit=resolve);
-  await page.route(uri,async route=>{hit();await hold;await route.continue();},{times:1});
+  let release;const hold=new Promise(resolve=>release=resolve);
+  await page.route(uri,async route=>{await hold;await route.continue();},{times:1});
   try{
-   await picker(page).selectOption(b.code);await entered;
+   const entered=page.waitForRequest(req=>req.url()===uri,{timeout:15000});await picker(page).selectOption(b.code);await entered;
    // Export actual mounted A while B is pending, then switch to C on the same persistent control.
    await exportProfile(page,a.code,id);await openMenu(page);await picker(page).selectOption(c.code);
    await assertProfile(page,origin,row,c.code);
@@ -117,10 +134,10 @@ async function supersession(browser,origin,evidence,leaveModule){
  try{
   await load(page,origin);const id=await selectType(page,'API6B_WN'),row=rows.find(r=>r.id===id);
   const b=selectDxfSymbol(manifest,row).sourceAlternatives[1],uri=new URL(origin+'/pipetools/symbols/dxf/'+b.svg).href;
-  let release;const hold=new Promise(resolve=>release=resolve);let hit;const entered=new Promise(resolve=>hit=resolve);
-  await page.route(uri,async route=>{hit();await hold;await route.continue();},{times:1});
+  let release;const hold=new Promise(resolve=>release=resolve);
+  await page.route(uri,async route=>{await hold;await route.continue();},{times:1});
   try{
-   await picker(page).selectOption(b.code);await entered;
+   const entered=page.waitForRequest(req=>req.url()===uri,{timeout:15000});await picker(page).selectOption(b.code);await entered;
    if(leaveModule){
     await page.locator('[data-module="Settings"]').click();
     await page.locator('[data-module="Settings"].active').waitFor();
@@ -137,6 +154,15 @@ async function supersession(browser,origin,evidence,leaveModule){
 }
 export async function runProductionProfileReview(browser,origin,out){
  const evidence=[];
- try{await startup(browser,origin,evidence);await faultScenario(browser,origin,evidence);await supersession(browser,origin,evidence,false);await supersession(browser,origin,evidence,true);await allProfiles(browser,origin,out,evidence);}
- finally{await writeFile(path.join(out,'R67-production-profile-review.json'),JSON.stringify({evidence},null,2));}
+ const failures=[];
+ for(const [name,run] of [
+  ['startup',()=>startup(browser,origin,evidence)],
+  ['overlapping profile requests',()=>faultScenario(browser,origin,evidence)],
+  ['row supersession',()=>supersession(browser,origin,evidence,false)],
+  ['module supersession',()=>supersession(browser,origin,evidence,true)],
+  ['actual viewport profile matrix',()=>allProfiles(browser,origin,out,evidence)]]){
+  try{await run();}catch(error){failures.push({name,error:String(error)});console.error(name,error);}
+ }
+ await writeFile(path.join(out,'R67-production-profile-review.json'),JSON.stringify({evidence,failures},null,2));
+ assert.deepEqual(failures,[],'Actual production profile scenarios must all complete');
 }

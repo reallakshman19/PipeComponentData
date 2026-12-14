@@ -61,7 +61,7 @@ test('H RF face boundary only with selected facing and clear ligament',()=>{cons
 
 // Independent raw-cell and fixed NTS drawing-scale comparison, not a witness-generator round-trip.
 test('R67 all flange witnesses independently match raw cells and rendered bolt geometry',()=>{
- const catalog=json('data/normalized/flanges.json').rows,csv=new Map();let compared=0,unmapped=0,blind=0,so=0;
+ const catalog=index.families.find(f=>f.family==='FLANGE').repositoryPaths.flatMap(p=>json(p).rows),csv=new Map();let compared=0,unmapped=0,blind=0,so=0;
  const close=(a,b)=>Math.abs(a-b)<=1e-8*Math.max(1,Math.abs(b));
  function circles(markup,key){return [...markup.matchAll(/<circle\b[^>]*>/g)].filter(m=>m[0].includes(key+'=')).map(m=>['cx','cy','r'].map(k=>Number(new RegExp('\\b'+k+'="([^"]+)"').exec(m[0])[1])));}
  for(const w of Object.values(witnesses.entries)){
