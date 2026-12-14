@@ -1,6 +1,7 @@
 import {reflowDrawingIdentity} from './drawingIdentityTypography.js';
 import {clearLabelSpread,labelSpreadEnabled,spreadNativeLabels} from './nativeLabelSpread.js';
 import {visibleDrawingLines,lineClearance,lineInsideRect} from './dimensionLineClearance.js';
+import {fitSharedDimensionFont,renderedFontPx} from './sharedDimensionTypography.js';
 // Adapt the existing source text only. Source coordinates, paths and CAD geometry are immutable.
 // Measurements are made with the view transform suspended, so manual pan/zoom remains independent.
 const sourceSelector='text[data-pipetools-source-backed="true"]';
@@ -152,71 +153,38 @@ export function refreshNativeDimensionLayout(host){
   if(!(rect(svg).width>1&&rect(svg).height>1))return null;
   const target=preferredDimensionTarget(panel??host,choice);
   summary.targetPx=Number.isFinite(target)&&target>0?target:null;
-  reflowDrawingIdentity(svg,{choice,targetPx:summary.targetPx,fontFamily,fontWeight,labels});
+  const identity=svg.querySelector('[data-selected-drawing-identity]');
+  const reference=labels.find(n=>n.getAttribute('data-pipetools-fact-path')===identity?.dataset.primaryDimensionPath)??labels[0]??staticLabels[0];
+  const sourceStyle=reference&&getComputedStyle(reference);
+  const uiStyle=getComputedStyle(panel?.querySelector('[data-native-dimension-size]')??host);
+  // Source choice means the same source face for the entire drawing, not a mixture of individual faces.
+  const family=choice==='uniform'&&fontFamily&&fontFamily!=='source'?(fontFamily==='ui'?uiStyle.fontFamily:fontFamily):sourceStyle?.fontFamily??uiStyle.fontFamily;
+  const weight=choice==='uniform'&&fontWeight&&fontWeight!=='source'?fontWeight:sourceStyle?.fontWeight??uiStyle.fontWeight;
+  reflowDrawingIdentity(svg,{choice,targetPx:summary.targetPx,fontFamily:family,fontWeight:weight,labels});
   const bounds=rect(svg); // After title reflow; actual clipping boundary.
   const original=labels.map(n=>({n,r:rect(n),height:labelHeight(n),font:parseFloat(getComputedStyle(n).fontSize)}));
   const heights=original.map(x=>x.height).filter(x=>x>0);
   summary.beforeMin=heights.length?Math.min(...heights):null;
   // The smallest current text receives first access to spare space.
   const staticNodes=[...svg.querySelectorAll('text')].filter(n=>!labels.includes(n)&&getComputedStyle(n).display!=='none');
-  const statics=staticNodes.map(rect);
   const staticHeights=staticNodes.map(glyphScreenHeight).filter(h=>h>0);
   summary.staticCount=staticNodes.length;summary.staticMin=staticHeights.length?Math.min(...staticHeights):null;
-  const current=new Map(original.map(x=>[x.n,x.r]));
   const lines=visibleDrawingLines(svg);
   const auditedOriginal=[...original.map(({n,r})=>({n,r})),...staticLabels.map(n=>({n,r:rect(n)}))];
   const initialLineInk=auditedOriginal.reduce((sum,{r})=>sum+lines.reduce((n,l)=>n+lineInsideRect(l,r),0),0);
-  // The shared budget prevents tiny per-segment allowances accumulating across a sheet.
-  const guard=(before,after)=>lineClearance(before,after,lines,.5/Math.max(1,original.length+staticLabels.length));
-  if(choice==='uniform'&&summary.targetPx){
-   // Size in actual rendered CSS pixels, not source DXF coordinate units.
-   // Preserve original CAD anchors and any label that cannot be safely adjusted.
-   for(const {n,r,font,height} of original.sort((a,b)=>(a.height>=target?0:1)-(b.height>=target?0:1)||(a.height>=target?b.height-a.height:a.height-b.height))){
-    if(!(height>0&&font>0))continue;
-    const others=[...current].filter(([key])=>key!==n).map(([,value])=>value).concat(statics);
-    if(fontFamily&&fontFamily!=='source')n.style.setProperty('font-family',fontFamily==='ui'?getComputedStyle(panel.querySelector('[data-native-dimension-size]')).fontFamily:fontFamily,'important');
-    if(fontWeight&&fontWeight!=='source')n.style.setProperty('font-weight',fontWeight,'important');
-    const best=fitOrientedFont(font,summary.targetPx,{rect:r,height},others,bounds,value=>{size(n,value);return {rect:rect(n),height:labelHeight(n)};},after=>guard(r,after));
-    if(best!=null){
-     size(n,best);
-     if(Math.abs(labelHeight(n)-summary.targetPx)<=Math.abs(height-summary.targetPx)+.25&&(height>=summary.targetPx||labelHeight(n)>=height-.01)&&safeTypographyChange(r,rect(n),others,bounds)&&guard(r,rect(n))){
-      current.set(n,rect(n));summary.normalized++;if(labelHeight(n)>height+.25)summary.improved++;
-     }else restore(n);
-    }else restore(n);
-    // If the selected font family is wider than the source, retain the source face for this label and grow it safely instead of leaving it microscopic.
-    if(height<target&&labelHeight(n)<=height+.01){
-     restore(n);
-     const fallback=fitOrientedFont(font,target,{rect:r,height},others,bounds,value=>{size(n,value);return {rect:rect(n),height:labelHeight(n)};},after=>guard(r,after));
-     if(fallback!=null){size(n,fallback);if(labelHeight(n)>height+.25&&safeTypographyChange(r,rect(n),others,bounds)&&guard(r,rect(n))){current.set(n,rect(n));summary.improved++;summary.sourceFontFallback=(summary.sourceFontFallback??0)+1;}else restore(n);}
-     else restore(n);
-    }
-   }
+  const managed=[...labels,...staticLabels];
+  if(choice!=='original'&&summary.targetPx){
+   const result=fitSharedDimensionFont({nodes:managed,target:summary.targetPx,family,weight,bounds,
+    obstacles:staticNodes.filter(n=>!staticLabels.includes(n)).map(rect),lines,rect,overlapArea,outsideArea,lineClearance,size,restore});
+   summary.commonFontPx=result.sizePx;
+   summary.normalized=result.sizePx==null?0:result.count;
+   summary.commonSizeLimited=result.sizePx==null||result.sizePx+0.25<target;
+   if(result.sizePx==null)summary.typographyWarning='Common size could not fit source anchors; original typography retained. Use Read/Locate or Original.';
+   summary.improved=original.filter(({n,height})=>labelHeight(n)>height+.25).length;
   }
-  for(const {n,r,font,height} of original.sort((a,b)=>a.height-b.height)){
-   if(choice==='uniform')continue;
-   if(!summary.targetPx||!(height>0&&font>0)||height>=target)continue;
-   const others=[...current].filter(([key])=>key!==n).map(([,value])=>value).concat(statics);
-   const fitted=fitOrientedFont(font,target,{rect:r,height},others,bounds,value=>{size(n,value);return {rect:rect(n),height:labelHeight(n)};},after=>guard(r,after));
-   if(fitted!=null&&fitted>font){
-    size(n,fitted);
-    if(labelHeight(n)>height&&safeTypographyChange(r,rect(n),others,bounds)&&guard(r,rect(n))){current.set(n,rect(n));summary.improved++;}
-    else restore(n);
-   }
-   else restore(n);
-  }
-  // Preserve static source text identity and geometry. Fit tagged CAD labels only,
-  // after engineering values receive space priority; untagged titles remain untouched.
-  const staticCurrent=new Map(staticNodes.map(n=>[n,rect(n)]));
-  if(summary.targetPx&&choice==='uniform')for(const n of staticLabels){
-   const r=rect(n),height=labelHeight(n),font=parseFloat(getComputedStyle(n).fontSize);
-   if(!(height>0&&font>0))continue;
-   const others=[...current.values(),...[...staticCurrent].filter(([key])=>key!==n).map(([,value])=>value)];
-   if(fontFamily&&fontFamily!=='source')n.style.setProperty('font-family',fontFamily==='ui'?getComputedStyle(panel.querySelector('[data-native-dimension-size]')).fontFamily:fontFamily,'important');
-   if(fontWeight&&fontWeight!=='source')n.style.setProperty('font-weight',fontWeight,'important');
-   const best=fitOrientedFont(font,target,{rect:r,height},others,bounds,value=>{size(n,value);return {rect:rect(n),height:labelHeight(n)};},after=>guard(r,after));
-   if(best!=null){size(n,best);if(Math.abs(labelHeight(n)-target)<=Math.abs(height-target)+.25&&(height>=target||labelHeight(n)>=height-.01)&&safeTypographyChange(r,rect(n),others,bounds)&&guard(r,rect(n))){staticCurrent.set(n,rect(n));continue;}}
-   restore(n);
-  }
+  const effective=managed.map(renderedFontPx).filter(x=>x>0);
+  summary.fontMinPx=effective.length?Math.min(...effective):null;
+  summary.fontMaxPx=effective.length?Math.max(...effective):null;
   const staticFinal=staticNodes.map(labelHeight).filter(h=>h>0);
   summary.staticAfterMin=staticFinal.length?Math.min(...staticFinal):null;
   summary.lineSegments=lines.length;summary.beforeLineInk=initialLineInk;
@@ -226,9 +194,9 @@ export function refreshNativeDimensionLayout(host){
   summary.afterMin=final.length?Math.min(...final):null;
   summary.afterMax=final.length?Math.max(...final):null;
   summary.under10=final.filter(h=>h<10-.01).length;summary.under12=final.filter(h=>h<12-.01).length;
-  summary.limited=summary.targetPx?final.filter(h=>choice==='uniform'?Math.abs(h-target)>1:h+0.5<target).length:0;
+  summary.limited=summary.targetPx&&summary.commonSizeLimited?managed.length:0;
   svg.dataset.nativeTextLayout=JSON.stringify(summary);
-  if(choice!=='original'&&labelSpreadEnabled(panel,refreshNativeDimensionLayout))summary.presentationCallouts=spreadNativeLabels(svg,labels,target,labelHeight,lines,lineInsideRect);
+  if(choice!=='original'&&summary.commonFontPx!=null&&labelSpreadEnabled(panel,refreshNativeDimensionLayout))summary.presentationCallouts=spreadNativeLabels(svg,labels,target,labelHeight,lines,lineInsideRect);
   svg.dataset.nativeTextLayout=JSON.stringify(summary);
   return summary;
  }finally{

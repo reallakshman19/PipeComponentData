@@ -9,5 +9,5 @@ export function bindDrawingMenu(panel) {
  summary.setAttribute('aria-expanded',String(menu.open));
  panel.ownerDocument.addEventListener('pointerdown',e=>{if(menu.open&&!menu.contains(e.target))close(false);});
  menu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();close(true);}});
- menu.addEventListener('click',e=>{if(e.target.closest('[data-detail-action="open-drawing-specs"],[data-detail-action="open-svg-preview"],[data-detail-action="download-svg"]'))close(false);});
+ menu.addEventListener('click',e=>{if(e.target.closest('[data-detail-action="open-drawing-specs"],[data-detail-action="open-svg-preview"],[data-detail-action="download-svg"],[data-detail-action="svg-read-drawing"]'))close(false);});
 }

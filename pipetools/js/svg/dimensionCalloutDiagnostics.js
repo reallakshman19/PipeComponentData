@@ -85,7 +85,7 @@ export function buildDimensionCalloutDiagnosticModel(row = {}, symbol = {}, call
 function nativeSlotDiagnostics(slotPopulation, context) {
   const slots = Array.isArray(slotPopulation?.slots) ? slotPopulation.slots : [];
   const populatedSlots = slots
-    .filter((slot) => slot?.status === 'populated')
+    .filter((slot) => slot?.status === 'populated'&&slot.presentation!=='identity')
     .map((slot) => ({
       label: slot.slot || slot.factLabel || 'SVG slot',
       factLabel: slot.factLabel || '',

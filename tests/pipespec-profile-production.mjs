@@ -210,3 +210,52 @@ export async function runRetryReview(browser,origin,out){
  }
  assert.deepEqual(failures,[],'Actual retry scenarios must all complete');
 }
+
+// Actual packaged application: owner flange at four widths, existing 12px preference,
+// whole-sheet zoom (not per-label resizing), then Fit restores the overview.
+export async function runReadableDrawingReview(browser,origin,out){
+ const evidence=[],failures=[],id='FLANGE|WN|NPS3|CL600|METRIC';
+ for(const width of [320,390,768,1440]){
+  const ctx=await browser.newContext({viewport:{width,height:900},hasTouch:width<=768}),page=await ctx.newPage();
+  try{
+   await load(page,origin);await chooseRow(page,'WN');
+   const filter=page.locator('[data-group="classRating"][data-card="600"]:visible');
+   if(await filter.count()===0){
+    const toggle=page.locator('[data-mobile-filters-toggle]');if(await toggle.isVisible()&&await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
+   }
+   const cls=page.locator('[data-group="classRating"][data-card="600"]:visible').first();
+   await cls.click();
+   await page.waitForFunction(()=>[...document.querySelectorAll('[data-group="classRating"][data-card="600"]')].some(n=>n.classList.contains('active')));
+   let target=page.locator('#table-frame tr[data-row-id='+JSON.stringify(id)+']');
+   if(!await target.count()){const all=page.locator('[data-table-toggle="show-all"]');if(await all.isVisible())await all.click();}
+   await target.click();await selected(page,id);
+   const panel=page.locator('#source-svg-panel');
+   await openMenu(page);await panel.locator('[data-native-dimension-size]').selectOption('12');await closeMenu(page);
+   await panel.locator('[data-detail-action="svg-fit"]').click();
+   const snapshot=()=>panel.evaluate(async p=>{
+    const {glyphScreenHeight}=await import(new URL('js/svg/nativeDimensionLayout.js',location.href).href);
+    const svg=p.querySelector('[data-dxf-symbol-svg]');
+    const nodes=[...svg.querySelectorAll('text[data-pipetools-source-backed="true"]')].filter(n=>getComputedStyle(n).display!=='none');
+    const labels=nodes.map(n=>({text:n.textContent,path:n.dataset.pipetoolsFactPath,font:getComputedStyle(n).fontSize,family:getComputedStyle(n).fontFamily,weight:getComputedStyle(n).fontWeight,height:glyphScreenHeight(n),em:parseFloat(getComputedStyle(n).fontSize)*Math.hypot(n.getScreenCTM().c,n.getScreenCTM().d)}));
+    return {scale:Number(p.dataset.svgScale),mode:p.dataset.svgViewMode,labels,viewBox:svg.getAttribute('viewBox'),geometry:[...svg.querySelectorAll('path,line,rect,circle,ellipse,polygon,polyline')].map(n=>[n.tagName,...['d','points','x','y','x1','y1','x2','y2','r','cx','cy','transform','display'].map(k=>n.getAttribute(k))]),weight:[...svg.querySelectorAll('[data-selected-drawing-weight]')].map(n=>n.textContent).join(' ').trim()};
+   });
+   const before=await snapshot();await openMenu(page);
+   const action=panel.locator('[data-detail-action="svg-read-drawing"]');await hitTarget(action);await action.click();
+   await page.waitForFunction(()=>document.querySelector('#source-svg-panel')?.dataset.svgViewMode==='manual');
+   const read=await snapshot();
+   await page.screenshot({path:path.join(out,'R81-WN3-read-drawing-'+width+'.png')});
+   assert.ok(read.labels.length>=10);assert.equal(read.weight,'Weight: 10.5 kg');
+   assert.ok(Math.min(...read.labels.map(l=>l.height))>=11.95,'minimum 12px glyph target '+width);
+   assert.ok(Math.max(...read.labels.map(l=>l.em))-Math.min(...read.labels.map(l=>l.em))<.15,'one font size after zoom');
+   const stable=s=>s.labels.map(({em,height,...l})=>l);
+   assert.deepEqual(stable(read),stable(before),'zoom must not alter font settings or source values');
+   assert.deepEqual(read.geometry,before.geometry);assert.equal(read.viewBox,before.viewBox);
+   await panel.locator('[data-detail-action="svg-fit"]').click();const fit=await snapshot();
+   assert.equal(fit.mode,'auto');assert.ok(Math.abs(fit.scale-before.scale)<.01);assert.deepEqual(fit.geometry,before.geometry);
+   evidence.push({width,before:Math.min(...before.labels.map(l=>l.height)),read:Math.min(...read.labels.map(l=>l.height)),fit:Math.min(...fit.labels.map(l=>l.height)),scale:read.scale,weight:read.weight,labels:read.labels.length});
+  }catch(error){failures.push({width,error:String(error)});console.error('R81_READ_DRAWING',width,error);await page.screenshot({path:path.join(out,'R81-WN3-read-failure-'+width+'.png')}).catch(()=>{});}
+  finally{await ctx.close();await writeFile(path.join(out,'R81-read-drawing.json'),JSON.stringify({evidence,failures},null,2));}
+ }
+ console.log('R81_READ_DRAWING '+JSON.stringify({evidence,failures}));
+ assert.deepEqual(failures,[],'Whole drawing readability and Fit recovery');
+}
