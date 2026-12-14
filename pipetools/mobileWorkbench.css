@@ -273,20 +273,7 @@
     height: auto;
   }
 
-  .app-shell[data-mobile-pane="list"] #pipespec-workspace .source-svg-panel,
-  .app-shell[data-mobile-pane="list"] #pipespec-workspace .inspector {
-    display: none;
-  }
-
-  .app-shell[data-mobile-pane="drawing"] #pipespec-workspace .table-panel,
-  .app-shell[data-mobile-pane="drawing"] #pipespec-workspace .inspector {
-    display: none;
-  }
-
-  .app-shell[data-mobile-pane="details"] #pipespec-workspace .table-panel,
-  .app-shell[data-mobile-pane="details"] #pipespec-workspace .source-svg-panel {
-    display: none;
-  }
+  /* PipeSpec pane visibility is owned by pipeFittingR05.css. */
 
   .table-frame table,
   .table-frame table.all-cols {
