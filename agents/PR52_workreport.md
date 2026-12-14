@@ -10,7 +10,7 @@
 | Base | 38bb08c62d9f40ce5161e96215ac0ddc95ed1372 |
 | Last observed tested checkpoint | 79aefae8c048db2251b460c47f68a5dfb0a42b5c; B5 a35ec92b replay pending |
 | Stage | 2 — draft PR created; production implementation |
-| Engineering status | 10/10 cross-family, 9/9 Studio controls, 20/20 Bundle toolbar actions, 200/200 disposal, 6/6 responsive, 14/15 Span/Section at B4; numerical pairs pending; B6 candidate awaiting replay |
+| Engineering status | 10/10 cross-family, 9/9 Studio controls, 20/20 Bundle toolbar actions, 200/200 disposal, 6/6 responsive, 15/15 Span/Section at B5; numerical comparison setup failed before cases; B6 candidate awaiting replay |
 | Exact next action | Inspect B5/B6 exact-head actual records and independent source-first return; fix demonstrated remaining defects together, no merge without Approved. |
 
 ### Handover in 60 seconds
@@ -100,7 +100,7 @@ ISS-050 confirmed: index has 10,780 distinct (source,id) pairs, 8,959 distinct p
 | UI-18 | Mobile Span overflow | IMPLEMENTED | Existing mobile Span checks; final targeted mobile receipt pending |
 | UI-19 | Bundle resize leak | VALIDATED | 4 classes × 50 disposal cycles, tab/theme persistence; module-exit replay pending |
 | UI-20 | Bundle toolbar consistency | VALIDATED | 20 actual actions across four canvases |
-| UI-21 | Section Designer semantics | IMPLEMENTED | 6/7 Section controls passed; measurement replay pending |
+| UI-21 | Section Designer semantics | VALIDATED | B5 actual 15/15 Span/Section controls including measurement |
 | UI-22 | Studio controls | VALIDATED | 9/9 view/layer controls; new exact-source race pending |
 | UI-23 | Arbitrary SVG fallback | VALIDATED | actual 10 cross-family identities and no stale selection |
 | UI-24 | Stale Bundle edit context | VALIDATED | one actual edit dispatch, cancellation on dispose; module-exit replay pending |
@@ -112,3 +112,6 @@ ISS-050 confirmed: index has 10,780 distinct (source,id) pairs, 8,959 distinct p
 Count table statuses directly; do not treat implementation as validation. All 28 accounted for, not all closed. Existing exact candidate self-review only.
 ### Critical/general falsifier ledger
 CF1 actual 13 selection/empty cases pass. CF2 actual 8 viewport sequences pass. CF3 actual 10 cross-family exports pass. CF4 actual nine Studio controls pass, source race pending. CF5 nine before/after engineering cases pending. GF1 actual 200 class lifecycle pass, full module-exit pending. GF2 six configurations/38 interactions pass, prior 36 owner cases. Distinguish observed earlier receipts from exact B6 candidate. IR Level 1 UI/interoperability, Level 2 source data and ownership (new 1,821 duplicate IDs), Level 3 actual numerical records and independent benchmarks. Stage 1 source-first cold prompt unchanged; Stage 2 after reviewer return. No reviewer assigned or returned. No new gates; proceed with warnings. B3 evidence https://drive.google.com/file/d/1VQJ8ZF0Zja8SskKfzlfjV7NDww3OP0w9/view ; B4 evidence https://drive.google.com/file/d/1o6RPvAHDNkX4mz-B7_t6xTf2Xjuqpkl_/view .
+
+### B5 actual runtime returned during B6
+Run 49351864902 job 151875019689: 15/15 Span/Section controls now pass (measurement fixed), no runtime errors in those receipts. 0/9 paired numerical cases executed: setup failed EPERM mkdir D:\\, because code called mkdir(path.dirname(out)) on the drive root. B6 uses already-writable out as the temporary worktree parent; no change to numerical comparison or release gates. This is a setup correction within final consolidated batch, not evidence of parity. Bundle and Studio earlier receipts repeated; exact B6 race/module-exit still pending. B5 artifact https://github.com/reallakshman19/PipeComponentData/actions/runs/49351864902/artifacts/16791872454. Original register 19 validated on earlier checkpoints, 8 implemented without complete dedicated evidence, 1 deferred (SUPPORT). No claim of 28 closed.

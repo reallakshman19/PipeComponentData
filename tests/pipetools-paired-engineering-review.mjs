@@ -141,7 +141,9 @@ export async function runPairedEngineeringReview(browser,candidateOrigin,out,roo
  const log=async()=>{await writeFile(path.join(out,'R07-B5-paired-engineering.json'),JSON.stringify({...raw,pairs,failures},null,2));console.log('R07_B5_PAIRED '+JSON.stringify({baseline:BASE,candidate,pairs,failures}));};
  try{
   try{git(root,['cat-file','-e',BASE+'^{commit}']);}catch{git(root,['fetch','--no-tags','--depth=1','origin',BASE]);}
-  await mkdir(path.dirname(out),{recursive:true});temp=await mkdtemp(path.join(path.dirname(out),'PR52-baseline-'));worktree=path.join(temp,'checkout');
+  // The existing browser harness has already created out on the writable D: drive.
+  // Creating path.dirname(out) can attempt mkdir D:\\ itself and fail on Windows.
+  await mkdir(out,{recursive:true});temp=await mkdtemp(path.join(out,'PR52-baseline-'));worktree=path.join(temp,'checkout');
   git(root,['worktree','add','--detach',worktree,BASE]);assert.equal(git(worktree,['rev-parse','HEAD']),BASE);
   execFileSync(process.execPath,['--experimental-vm-modules','scripts/build-pages.mjs','_site'],{cwd:worktree,stdio:'inherit'});
   const served=await serve(path.join(worktree,'_site'));server=served.server;
