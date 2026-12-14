@@ -203,7 +203,9 @@ async function fixSvgOffset({ host }) {
   const sourceCode = panel?.dataset.currentSourceCode;
   if (!sourceCode || !sourceTarget()) return setStatus(host, 'DXF symbol not ready for offset fix');
   const view = readViewport();
-  const saved = saveSourceSvgOffset(sourceCode, view);
+  let saved;
+  try { saved = saveSourceSvgOffset(sourceCode, view); }
+  catch (error) { return setStatus(host, 'View remains active; local storage save failed: '+error.message); }
   clearLastSvgView(drawingSessionKey(sourceCode,activeRow?.id));
   syncDrawingActionAvailability();
   setStatus(host, `View saved locally · ${offsetStatusText(sourceCode, saved)}`);
@@ -211,7 +213,8 @@ async function fixSvgOffset({ host }) {
 
 function clearSavedSvg(host) {
   const code=sourcePanel()?.dataset.currentSourceCode;
-  if (code) clearSourceSvgOffset(code);
+  try { if (code) clearSourceSvgOffset(code); }
+  catch (error) { return setStatus(host, 'Saved view could not be cleared: '+error.message); }
   resetSvg(host);
   syncDrawingActionAvailability();
 }

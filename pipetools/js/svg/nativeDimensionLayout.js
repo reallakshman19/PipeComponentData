@@ -11,6 +11,7 @@ const panelBindings=new WeakSet();
 const storageKey='pipetools.nativeDimensionSize.v1';
 const typographyKeys={family:'pipetools.nativeDimensionFamily.v1',weight:'pipetools.nativeDimensionWeight.v1'};
 const boundTypographyControls=new WeakSet();
+const typographyModes=new WeakMap();
 function typographyPreference(panel,key,allowed){
  const control=panel?.querySelector('[data-native-dimension-'+key+']');
  if(!control)return null;
@@ -142,6 +143,10 @@ export function refreshNativeDimensionLayout(host){
  const labels=[...svg.querySelectorAll(sourceSelector)].filter(n=>getComputedStyle(n).display!=='none');
  const staticLabels=[...svg.querySelectorAll(staticSelector)].filter(n=>!labels.includes(n)&&getComputedStyle(n).display!=='none');
  const labelHeight=glyphScreenHeight;
+ if(panel&&choice==='uniform'&&typographyModes.get(panel)!=='uniform')for(const key of ['family','weight']){
+  const c=panel.querySelector('[data-native-dimension-'+key+']');try{const v=localStorage.getItem(typographyKeys[key]);if(c&&v&&[...c.options].some(o=>o.value===v))c.value=v;}catch{}
+ }
+ if(panel)typographyModes.set(panel,choice);
  const fontFamily=typographyPreference(panel,'family',['source','ui','Arial','Verdana','Tahoma','monospace']);
  const fontWeight=typographyPreference(panel,'weight',['source','400','500','600','700']);
  if(choice!=='uniform')for(const key of ['family','weight']){const control=panel?.querySelector('[data-native-dimension-'+key+']');if(control)control.value='source';}

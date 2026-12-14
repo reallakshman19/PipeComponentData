@@ -13,6 +13,7 @@ import {runProductionProfileReview,runRetryReview,runReadableDrawingReview} from
 import {runRackPresetTrace} from './section-designer-preset-trace.mjs';
 import {runUniformDimensionWitness} from './pipespec-uniform-dimension-witness.mjs';
 import {runReleaseConsistencyReview} from './pipespec-release-consistency.mjs';
+import {runUiActionReview} from './pipespec-ui-action-review.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const siteRoot=path.resolve(root,process.env.PIPESPEC_SITE_ROOT||'.');
 const mount=process.env.PIPESPEC_SITE_ROOT?'/PipeComponentData':'';
@@ -337,7 +338,7 @@ try{
    await page.locator('[data-detail-action="svg-zoom-in"]').click();
    const savedScale=await page.locator('#source-svg-panel').getAttribute('data-svg-scale');
    assert.ok(Number(savedScale)>0);
-   const storage=await page.evaluate(()=>JSON.parse(localStorage.getItem('pipetools.dxf.lastSvgView.v1'))?.views?.Pipe1);
+   const storage=await page.evaluate(()=>{const row=document.querySelector('#source-svg-body svg[data-selected-row-id]').dataset.selectedRowId;return JSON.parse(localStorage.getItem('pipetools.dxf.lastSvgView.v1'))?.views?.['Pipe1|row='+encodeURIComponent(row)];});
    assert.equal(storage?.viewVersion,'source-section-v1');
    assert.equal(String(storage.scale),savedScale);
    await page.locator('[data-detail-action="svg-fit"]').click();
@@ -470,7 +471,7 @@ try{
  await context.close();
 }catch(error){browserErrors.push('workspace: '+error.stack);console.error(error);}
 try{
- for(const [name,run] of [['packaged release module identity',runReleaseConsistencyReview],['three actual owner typography witnesses',runUniformDimensionWitness],['whole drawing readability',runReadableDrawingReview],['symbol matrix',runSymbolMatrix],['R05b browser',runR05bBrowser],['mobile touch',runMobileTouch],['owner UI review',runOwnerUiReview],['mounted profile review',runMountedProfileReview],['R68 drawing retry',runRetryReview],['R67 production profiles',runProductionProfileReview]]){
+ for(const [name,run] of [['R03 drawing action review',runUiActionReview],['packaged release module identity',runReleaseConsistencyReview],['three actual owner typography witnesses',runUniformDimensionWitness],['whole drawing readability',runReadableDrawingReview],['symbol matrix',runSymbolMatrix],['R05b browser',runR05bBrowser],['mobile touch',runMobileTouch],['owner UI review',runOwnerUiReview],['mounted profile review',runMountedProfileReview],['R68 drawing retry',runRetryReview],['R67 production profiles',runProductionProfileReview]]){
   try{await run(browser,origin,out);}catch(error){browserErrors.push(name+': '+error.stack);console.error(error);}
  }
  try{await runRackPresetTrace(browser,origin,out);}catch(error){console.error('R72 rack trace advisory',error);}
