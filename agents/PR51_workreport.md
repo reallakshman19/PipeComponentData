@@ -4,11 +4,11 @@
 |---|---|
 | Mission | Actual blind and figure-eight blank uniformity, header-only mass, fresh deployed module graph |
 | Source | Owner screenshots 2026-12-14 18:21 Oman |
-| PR | PENDING |
+| PR | 51 |
 | Branch | fix/pipespec-release-consistency-r82 |
 | Base | 433bf4a07137ec36282a13324c82a344982c71f8 |
-| Stage | 1 |
-| Status | INVESTIGATING |
+| Stage | 2 |
+| Status | IMPLEMENTED; runtime pending |
 | Next | Exact source witnesses, traceable release, mobile Read selection fix |
 
 Handover: PR50 merged; deployment 49306320008 success at 14:18:10 UTC, owner screenshots appear old. Actual live browser not accessible here. Prior matrix samples did not include these exact two rows; no claim that cache is proven. PR50 Read test failed mobile because open filter sheet intercepted row. Do not merge without new approval.
@@ -34,3 +34,5 @@ One measured font across dimensions in normalized modes, no mass below dimension
 
 ## R82 implementation
 PR50 merged despite mobile Read browser failure (filter sheet intercepted selection); current deployed main is 433bf4a, Pages run 49306320008 success at 14:18:10Z. Screenshot shows old weight SVG tag and old mismatched label sizes. Live browser inaccessible, stale module graph is a plausible delivery defect, not yet established exact cause. Previous 1134 matrix includes Flan3 and Blnu1 but not the two exact records. Add exact BLIND NPS1 1/4 CL1500 RF and FIGURE8 NPS14 CL150 RF, all 4 widths, all normalized modes and repeat plus Original, all source values, mass only in header and no mass in serialized drawing body. Add deterministic content hash and document-wide import map for deployed PipeTools JS graph, versioned entry/style URLs and visible build stamp; existing CAD/data unchanged; no forced reload or storage clearing. Actual packaged app test records script requests and checks common revision on all document runtime modules. Close mobile filter sheet before actual target click and verify pointer hit. R82 fresh runtime validation pending. No merge without approval.
+
+Full packaged UI added exact Flan3 and Blnu1 controls, all visible numeric text including unmapped numeric nodes, actual loaded versioned modules and screenshots. Fresh CI pending.
