@@ -8,6 +8,7 @@ import { loadSvgSlotBinding } from './svgSlotBindingStore.js';
 import { suppressSvgSlotArtifacts } from './svgSlotArtifactCleanup.js';
 import { tightenViewBox } from './sourceSvgViewBox.js';
 import { populateSvgSlots, slotDiagnosticsSummary } from './svgSlotPopulator.js';
+import { removeNativeWeightAnnotations } from './nativeWeightPresentation.js';
 import { renderSectionDrawing } from './sectionDrawing.js';
 import { includeNativeLabelBounds } from './nativeLabelBounds.js';
 import { refreshNativeDimensionLayout } from './nativeDimensionLayout.js';
@@ -70,6 +71,7 @@ export async function mountDxfSymbolSvg(row, container, profileCode) {
       const slotBinding = await slotPromise;
       slotPopulation = populateSvgSlots(svgNode, result.sourceCode, slotBinding, row);
       suppressSvgSlotArtifacts(svgNode, slotBinding, slotPopulation);
+      removeNativeWeightAnnotations(svgNode,row,slotPopulation);
       removePlaceholderText(svgNode);
       suppressCadColorDashPlaceholders(svgNode);
       addSourceBoundDimensions(svgNode, result.sourceCode, slotPopulation);

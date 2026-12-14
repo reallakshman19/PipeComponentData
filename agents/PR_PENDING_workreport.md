@@ -10,10 +10,10 @@
 | Base | 23682bc6847b0790b6a6cf4c15a4fbd9ca65ac89 |
 | HEAD | Pending implementation |
 | PR status | NOT_STARTED |
-| Current stage | 1 |
+| Current stage | 2 |
 | Last completed stage | source RCA |
-| Engineering status | INVESTIGATING |
-| Exact next action | Shared fit and actual source weight presentation correction |
+| Engineering status | IMPLEMENTED |
+| Exact next action | Fresh packaged Chromium WN3 CL600 + full native matrix |
 
 Handover in 60 seconds: native Auto individually grows labels; template anchors have different base sizes; Uniform independently fits and falls back. Weight template is populated separately from selected identity header. Preserve source geometry and DB, no merge without approval. Highest risk: common size limited by dense anchors; keep user-selectable Original and exact Read/Locate.
 
@@ -35,3 +35,6 @@ Present an internally consistent engineering drawing rather than giving dimensio
 | ISS-79-02 | ISS | P0 | INVESTIGATING | Weight duplicated in dimension field and header | yes |
 | RISK-79-03 | RISK | P1 | INVESTIGATING | Densest anchor can limit shared size; preserve readable focus | yes |
 | DEC-79-04 | DEC | P0 | ACCEPTED | Fit one size at a time; original source mode explicit; source geometry immutable | yes |
+
+## Stage 2 — R79 implementation
+Shared measured font em target for all source-backed dimensions/static native labels; common face and weight, geometry/anchors unchanged, original remains explicit. Measured whole-drawing safety against peer/static text, bounds and line clearance. No individual fallback sizes except explicit reported source-original fallback if no common size can be found. Spread copies inherit same effective font. Remove exact source weight slot text before native bounds/identity assembly; mark original mapping presentation identity and retain DB spec (no false SVG Locate). Actual WN3 Class600 RF Flg600.csv row12 verified 210,31.8,127,7,168.3,8,20,117,88.9,83,10.5kg. Four-width witness, five modes plus Original and repeat Auto; source facts, common font and geometry, header mass and export absence. Broad 1134 native matrix now checks same em/face/weight and no mass in dimension field rather than requiring independent Auto growth; collision/clipping/body tests unchanged. Three shared search unit tests. CI pending; no merge.

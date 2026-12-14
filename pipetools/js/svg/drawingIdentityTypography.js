@@ -24,8 +24,8 @@ export function reflowDrawingIdentity(svg,{choice='auto',targetPx=null,fontFamil
  const reference=labels.find(n=>n.getAttribute('data-pipetools-fact-path')===g.dataset.primaryDimensionPath)??labels[0]??svg.querySelector('text[data-pipetools-source-backed="true"]');
  const panel=svg.closest('#source-svg-panel'),control=panel?.querySelector('[data-native-dimension-size]');
  const style=reference&&getComputedStyle(reference),ui=control&&getComputedStyle(control);
- const family=(choice==='uniform'&&fontFamily&&fontFamily!=='source'?(fontFamily==='ui'?ui?.fontFamily:fontFamily):style?.fontFamily)??ui?.fontFamily??'system-ui, sans-serif';
- const weight=choice==='uniform'&&fontWeight&&fontWeight!=='source'?fontWeight:style?.fontWeight??ui?.fontWeight??'400';
+ const family=(choice!=='original'&&fontFamily&&fontFamily!=='source'?(fontFamily==='ui'?ui?.fontFamily:fontFamily):style?.fontFamily)??ui?.fontFamily??'system-ui, sans-serif';
+ const weight=choice!=='original'&&fontWeight&&fontWeight!=='source'?fontWeight:style?.fontWeight??ui?.fontWeight??'400';
  const width=svg.getBoundingClientRect().width,height=svg.getBoundingClientRect().height;
  const baseScale=Math.min(width/w,height/h);
  // Use native source scale in Original; otherwise use the same screen-pixel target as dimensions.

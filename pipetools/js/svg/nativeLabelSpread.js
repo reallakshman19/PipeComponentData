@@ -37,7 +37,9 @@ export function spreadNativeLabels(svg,labels,target,measure,lines,lineInsideRec
   const origin={x:(r.left+r.right)/2,y:(r.top+r.bottom)/2};
   const t=doc.createElementNS(NS,'text');t.textContent=n.textContent;t.setAttribute('text-anchor','middle');t.setAttribute('dominant-baseline','central');
   const style=getComputedStyle(n);t.setAttribute('font-family',style.fontFamily);t.setAttribute('font-weight',style.fontWeight);
-  t.setAttribute('font-size',String(target/rootScale*1.35));t.setAttribute('fill','#17384b');t.setAttribute('stroke','#fff');t.setAttribute('stroke-width',String(2/rootScale));t.setAttribute('paint-order','stroke fill');layer.append(t);
+  const local=n.getScreenCTM();const effectiveFont=parseFloat(style.fontSize)*Math.hypot(local?.c??0,local?.d??0);
+  if(!(effectiveFont>0))continue;
+  t.setAttribute('font-size',String(effectiveFont/rootScale));t.setAttribute('fill','#17384b');t.setAttribute('stroke','#fff');t.setAttribute('stroke-width',String(2/rootScale));t.setAttribute('paint-order','stroke fill');layer.append(t);
   const rb=t.getBoundingClientRect(),occupied=others.filter(o=>o.n!==n).map(o=>o.box);
   if(!(rb.width>0&&rb.height>0)){t.remove();continue;}
   let chosen=null;

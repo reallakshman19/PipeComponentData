@@ -80,7 +80,7 @@ export async function runSymbolMatrix(browser,origin,out){
      const gasketEvidence=code==='Gspr1'?{labels:[...svg.querySelectorAll('[data-pipetools-source-backed="true"]')].map(n=>({path:n.getAttribute('data-pipetools-fact-path'),text:n.textContent})),hiddenProfile:[...svg.querySelectorAll('line[stroke="rgb(15,15,15)"]')].filter(n=>getComputedStyle(n).display==='none').length}:null;
      const toolbarPx=parseFloat(getComputedStyle(panel.querySelector('[data-native-dimension-size]')).fontSize)+2*4/3;
      const rect=node=>node?.getBoundingClientRect().toJSON()||null;
-     const labels=[...(svg?.querySelectorAll('[data-pipetools-source-backed="true"]')||[])].filter(n=>n.tagName.toLowerCase()==='text'&&getComputedStyle(n).display!=='none').map(n=>({text:n.textContent,slot:n.getAttribute('data-pipetools-slot')||n.dataset.sectionFact,path:n.getAttribute('data-pipetools-fact-path'),rect:rect(n),glyphPx:glyphScreenHeight(n),fontFamily:getComputedStyle(n).fontFamily,fontWeight:getComputedStyle(n).fontWeight}));
+     const labels=[...(svg?.querySelectorAll('[data-pipetools-source-backed="true"]')||[])].filter(n=>n.tagName.toLowerCase()==='text'&&getComputedStyle(n).display!=='none').map(n=>({text:n.textContent,slot:n.getAttribute('data-pipetools-slot')||n.dataset.sectionFact,path:n.getAttribute('data-pipetools-fact-path'),rect:rect(n),glyphPx:glyphScreenHeight(n),fontPx:parseFloat(getComputedStyle(n).fontSize)*Math.hypot(n.getScreenCTM().c,n.getScreenCTM().d),fontFamily:getComputedStyle(n).fontFamily,fontWeight:getComputedStyle(n).fontWeight}));
      const hits=[];for(let i=0;i<labels.length;i++)for(let j=i+1;j<labels.length;j++){const a=labels[i].rect,b=labels[j].rect;if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)hits.push([labels[i].slot,labels[j].slot]);}
      const h=rect(host),d=rect(hud);
      const clipped=labels.filter(l=>h&&(l.rect.left<h.left-2||l.rect.right>h.right+2||l.rect.top<h.top-2||l.rect.bottom>h.bottom+2)).map(l=>l.slot);
@@ -124,7 +124,12 @@ export async function runSymbolMatrix(browser,origin,out){
     if(!r.unchangedGeometry)failures.push(key+':typography altered drawing geometry');
     if(r.typography?.targetPx!==r.toolbarPx)failures.push(key+':toolbar target mismatch');
     for(const defect of visualDefects(r))failures.push(key+':'+defect);
-    if(r.typography?.mode==='auto'&&r.typography?.afterMin!=null&&r.typography.afterMin+0.1<r.typography.beforeMin)failures.push(key+':text shrunk');
+    if(r.labels.length&&r.typography?.mode!=='original'){
+     const px=r.labels.map(l=>l.fontPx);
+     if(Math.max(...px)-Math.min(...px)>.15)failures.push(key+':dimension font sizes diverged');
+     if(new Set(r.labels.map(l=>l.fontFamily+'|'+l.fontWeight)).size>1)failures.push(key+':dimension font face/weight diverged');
+    }
+    if(r.labels.some(l=>/\b(?:kg|lb)(?:\/m|\/ft)?\s*$/i.test(l.text)))failures.push(key+':weight in dimension field');
     if(r.status!=='OK'||r.sourceCode!==item.code||!r.hasSvg||r.overlap||r.unbound||r.slots.some(s=>s.status==='populated'&&(s.raw===null||s.raw===undefined)))failures.push(key);
     if(r.collisions.length||r.clipped.length||r.hiddenBodyLines||missingExpected.length||failures.includes(key))await page.screenshot({path:path.join(out,'matrix-'+key.replace(/:/g,'-')+'.png')});
    }

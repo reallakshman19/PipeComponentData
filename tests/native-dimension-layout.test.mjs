@@ -23,3 +23,8 @@ test('measured font search preserves best safe size when target is obstructed',(
  assert.equal(overlapArea(measure(result),obstacle),0);
  assert.ok(measure(result).height>=original.height);
 });
+
+import {sharedFontSearch} from '../pipetools/js/svg/sharedDimensionTypography.js';
+test('shared font uses requested size when all labels fit',()=>assert.equal(sharedFontSearch(16,()=>true),16));
+test('shared font reduces all labels to one feasible size, not independent optima',()=>{const v=sharedFontSearch(20,n=>n<=12);assert.ok(v<=12&&v>11.9);});
+test('shared font search reports unavailable instead of inventing a safe fit',()=>assert.equal(sharedFontSearch(16,()=>false),null));
