@@ -226,9 +226,10 @@ export async function runReadableDrawingReview(browser,origin,out){
    const cls=page.locator('[data-group="classRating"][data-card="600"]:visible').first();
    await cls.click();
    await page.waitForFunction(()=>[...document.querySelectorAll('[data-group="classRating"][data-card="600"]')].some(n=>n.classList.contains('active')));
+   const closeFilters=page.locator('[data-mobile-filter-close]');if(await closeFilters.isVisible())await closeFilters.click();
    let target=page.locator('#table-frame tr[data-row-id='+JSON.stringify(id)+']');
    if(!await target.count()){const all=page.locator('[data-table-toggle="show-all"]');if(await all.isVisible())await all.click();}
-   await target.click();await selected(page,id);
+   await hitTarget(target);await target.click();await selected(page,id);
    const panel=page.locator('#source-svg-panel');
    await openMenu(page);await panel.locator('[data-native-dimension-size]').selectOption('12');await closeMenu(page);
    await panel.locator('[data-detail-action="svg-fit"]').click();
