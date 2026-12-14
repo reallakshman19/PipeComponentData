@@ -104,6 +104,8 @@ export class LoopCanvas extends SPL2Canvas {
 
 // Ensure the class is globally hooked so master can init it
 window.initLoopCanvas = function () {
+    window.loopCanvas?.destroy?.();
+    if(!document.getElementById('canvas-loop'))return;
     window.loopCanvas = new LoopCanvas('canvas-loop');
 
     // Listen for custom double-click edits
@@ -115,7 +117,7 @@ window.initLoopCanvas = function () {
             el.value = val;
             document.getElementById('loop_btn_run').click(); // Auto recalc
         }
-    });
+    },{signal:window.loopCanvas.eventController.signal});
 
     window.loopCanvas.resize();
 };

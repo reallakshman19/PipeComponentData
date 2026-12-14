@@ -17,6 +17,7 @@ export class SPL2Canvas {
 
         // Viewport matrices
         this.transform = { x: 0, y: 0, scale: 1 };
+        this.fontScale = 1;
         this.isDragging = false;
         this.dragStart = { x: 0, y: 0 };
 
@@ -52,7 +53,8 @@ export class SPL2Canvas {
 
     /* --- Core Engine --- */
     resize() {
-        const parent = this.canvas.parentElement;
+        const parent = this.canvas?.parentElement;
+        if(!parent||this.eventController?.signal.aborted)return;
         this.canvas.width = parent.clientWidth;
         // fixed height for consistent canvas footprint
         this.canvas.height = 400;
@@ -92,18 +94,37 @@ export class SPL2Canvas {
             const zoomSpeed = 0.1;
             const zoom = Math.exp(wheel * zoomSpeed);
 
-            this.transform.x = mouseX - (mouseX - this.transform.x) * zoom;
-            this.transform.y = mouseY - (mouseY - this.transform.y) * zoom;
-            this.transform.scale *= zoom;
-
-            this.render();
+            this.zoomAt(zoom,mouseX,mouseY);
         });
 
         // Double-click to edit labels
         on('dblclick', (e) => this.handleDoubleClick(e));
     }
 
+    readViewState(){return {x:this.transform.x,y:this.transform.y,scale:this.transform.scale,fontScale:this.fontScale};}
+    restoreViewState(view){
+        if(!view||![view.x,view.y,view.scale,view.fontScale].every(Number.isFinite)||view.scale<=0||view.fontScale<=0)return false;
+        this.transform={x:view.x,y:view.y,scale:view.scale};this.fontScale=view.fontScale;return true;
+    }
+    zoomAt(factor,x=this.canvas.width/2,y=this.canvas.height/2){
+        const scale=this.transform.scale*factor;
+        const next={x:x-(x-this.transform.x)*factor,y:y-(y-this.transform.y)*factor,scale};
+        if(![next.x,next.y,scale].every(Number.isFinite)||scale<=0)return false;
+        this.transform=next;this.render();return true;
+    }
+    applyViewAction(action){
+        if(this.eventController?.signal.aborted||!this.canvas?.isConnected)return false;
+        if(action==='zoom-in'||action==='zoom-out')return this.zoomAt(action==='zoom-in'?1.12:1/1.12);
+        if(action==='reset'){this.transform={x:0,y:0,scale:1};this.fontScale=1;}
+        else if(action==='font-in'||action==='font-out'){
+            const next=this.fontScale*(action==='font-in'?1.12:1/1.12);
+            if(!Number.isFinite(next)||next<=0)return false;this.fontScale=next;
+        }else return false;
+        this.render();return true;
+    }
+
     handleDoubleClick(e) {
+        if(this.allowDimensionEdit===false)return;
         // Reverse translate coordinates
         const mouseX = (e.offsetX - this.transform.x) / this.transform.scale;
         const mouseY = (e.offsetY - this.transform.y) / this.transform.scale;
@@ -130,6 +151,7 @@ export class SPL2Canvas {
         const doc=this.canvas.ownerDocument;
         activeEditors.get(doc)?.finish(false);
         const input = doc.createElement('input');
+        const parent=this.canvas.parentElement,box=this.canvas.getBoundingClientRect(),owner=parent.getBoundingClientRect();
         input.id = 'canvas-input-overlay';
         input.type = 'number';
         const sourceText=String(lbl.text).replace(/^[A-Za-z]+\s*:\s*/,'');
@@ -139,8 +161,8 @@ export class SPL2Canvas {
         // Style overlay
         Object.assign(input.style, {
             position: 'absolute',
-            left: `${screenX - 40}px`,
-            top: `${screenY - 15}px`,
+            left: `${box.left-owner.left+parent.scrollLeft+screenX-40}px`,
+            top: `${box.top-owner.top+parent.scrollTop+screenY-15}px`,
             width: '80px',
             background: 'var(--bg-0)',
             color: 'var(--amber)',
@@ -316,6 +338,7 @@ export class SPL2Canvas {
     drawScene() { }
 
     render() {
+        if(this.eventController?.signal.aborted||!this.ctx)return;
         this.ctx.save();
         this.clear();
 
@@ -324,8 +347,7 @@ export class SPL2Canvas {
         this.ctx.scale(this.transform.scale, this.transform.scale);
 
         // Execute drawing
-        this.drawScene();
-
-        this.ctx.restore();
+        try{this.drawScene();}finally{this.ctx.restore();}
+        Object.assign(this.canvas.dataset,{viewScale:String(this.transform.scale),viewFontScale:String(this.fontScale),viewPanX:String(this.transform.x),viewPanY:String(this.transform.y)});
     }
 }

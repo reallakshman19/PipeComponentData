@@ -85,7 +85,7 @@ function valveSvg(row) {
     ${dimLine(660,60,660,380,'H: '+ht,705,222,'#ffb900')}
     ${dimLine(312,18,488,18,'HW DIA: '+hw,400,13,'#a78bfa')}
     <!-- weight badge -->
-    <rect x="12" y="460" width="140" height="26" rx="6" fill="rgba(0,229,255,.06)" stroke="rgba(0,229,255,.2)" stroke-width="1"/>
+    <rect data-studio-dimension="true" x="12" y="460" width="140" height="26" rx="6" fill="rgba(0,229,255,.06)" stroke="rgba(0,229,255,.2)" stroke-width="1"/>
     <text data-studio-dimension="true" x="82" y="477" fill="#00e5ff" font-family="Consolas,monospace" font-size="11" font-weight="600" text-anchor="middle">W: ${escapeHtml(wt)}</text>
     <!-- component type badge -->
     <rect x="630" y="460" width="160" height="26" rx="6" fill="rgba(167,139,250,.08)" stroke="rgba(167,139,250,.2)" stroke-width="1"/>
@@ -113,10 +113,10 @@ function pipeSvg(row) {
     <ellipse cx="640" cy="260" rx="24" ry="130" fill="#0e1e33" stroke="#00e5ff" stroke-width="2" filter="url(#glow-c)"/>
     <ellipse cx="640" cy="260" rx="14" ry="83" fill="#060e1c" stroke="#00e096" stroke-width="1.5"/>
     <!-- wall thickness arrows -->
-    <line x1="660" y1="130" x2="710" y2="130" stroke="#ffb900" stroke-width="1"/>
-    <line x1="660" y1="177" x2="710" y2="177" stroke="#ffb900" stroke-width="1"/>
-    <line x1="700" y1="130" x2="700" y2="177" stroke="#ffb900" stroke-width="1.5"/>
-    <text data-studio-dimension="true" x="718" y="158" fill="#ffb900" font-family="Consolas,monospace" font-size="11" font-weight="600">WT: ${escapeHtml(wt)}</text>
+    <g data-studio-dimension="true"><line data-studio-leader="true" x1="660" y1="130" x2="710" y2="130" stroke="#ffb900" stroke-width="1"/>
+    <line data-studio-leader="true" x1="660" y1="177" x2="710" y2="177" stroke="#ffb900" stroke-width="1"/>
+    <line data-studio-leader="true" x1="700" y1="130" x2="700" y2="177" stroke="#ffb900" stroke-width="1.5"/>
+    <text data-studio-dimension="true" x="718" y="158" fill="#ffb900" font-family="Consolas,monospace" font-size="11" font-weight="600">WT: ${escapeHtml(wt)}</text></g>
     <!-- OD dimension -->
     ${dimLine(140,90,640,90,'OD: '+od,390,83,'#00e096')}
     <!-- ID dimension -->

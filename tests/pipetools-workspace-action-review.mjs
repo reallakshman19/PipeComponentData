@@ -25,9 +25,12 @@ export async function runStudioActionReview(browser,origin,out){
   await layer('sourceTags').check();await canvas.getByRole('columnheader',{name:'Basis',exact:true}).waitFor();assert.equal(await canvas.getByRole('columnheader',{name:'Basis',exact:true}).count(),1);assert.ok(await layer('sourceTags').evaluate(n=>document.activeElement===n),'Layer toggle retains keyboard focus');receipts.push({layer:'sourceTags'});
   await layer('provenance').uncheck();assert.equal(await canvas.getByRole('columnheader',{name:'Source column',exact:true}).count(),0);
   await layer('provenance').check();await canvas.getByRole('columnheader',{name:'Source column',exact:true}).waitFor();assert.equal(await canvas.getByRole('columnheader',{name:'Source column',exact:true}).count(),1);receipts.push({layer:'provenance'});
-  await mode('Iso').click();const leaders=canvas.locator('[data-studio-leader]').first();assert.ok(await leaders.isVisible());
-  await layer('leaders').uncheck();assert.equal(await leaders.isVisible(),false);
-  await layer('leaders').check();assert.ok(await leaders.isVisible());receipts.push({layer:'leaders'});
+  await mode('Iso').click();const leaders=canvas.locator('[data-studio-leader]');
+  const rendered=()=>leaders.evaluateAll(ns=>ns.map(n=>({display:getComputedStyle(n).display,visibility:getComputedStyle(n).visibility,length:n.localName==='line'?n.getTotalLength():null})));
+  // A horizontal line has a zero-area bounding box but nonzero ink.
+  const before=await rendered();assert.ok(before.length>0&&before.every(n=>n.display!=='none'&&n.visibility!=='hidden')&&before.some(n=>n.length>0));
+  await layer('leaders').uncheck();assert.ok((await rendered()).every(n=>n.display==='none'));
+  await layer('leaders').check();assert.deepEqual(await rendered(),before);receipts.push({layer:'leaders',count:before.length});
   await checkStudioLatestSelection(page,origin,receipts);
   assert.deepEqual(errors,[]);
  }finally{console.log('R04_STUDIO '+JSON.stringify({receipts,errors}));await writeFile(path.join(out,'R04-studio-actions.json'),JSON.stringify({receipts,errors},null,2));await ctx.close();}
@@ -42,12 +45,13 @@ async function checkStudioLatestSelection(page,origin,receipts){
  const second=index.entries.find(e=>e.filters?.componentType==='FLANGE'&&e.source!==first?.source);
  assert.ok(first&&second);
  const url=new URL(origin+'/'+first.source).href;
- let release;const hold=new Promise(resolve=>release=resolve);
- await page.route(url,async route=>{await hold;await route.continue();},{times:1});
+ let release,started;const hold=new Promise(resolve=>release=resolve),entered=new Promise(resolve=>started=resolve);
+ const handler=async route=>{started();await hold;await route.continue();};
+ await page.route(url,handler);
  try{
   await page.locator('#category-tabs [data-category="Pipe"]').click();
   const a=page.locator('#component-table-body button[data-id='+JSON.stringify(first.id)+']');
-  await a.waitFor();const entered=page.waitForRequest(r=>r.url()===url);
+  await a.waitFor();
   await a.click();await entered;
   await page.locator('#category-tabs [data-category="Flanges"]').click();
   const b=page.locator('#component-table-body button[data-id='+JSON.stringify(second.id)+']');
@@ -57,8 +61,9 @@ async function checkStudioLatestSelection(page,origin,receipts){
   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   assert.equal(await page.locator('#component-table-body tr.selected button').getAttribute('data-id'),second.id);
   assert.ok((await page.locator('#result-card').textContent()).includes('FLANGE'));
+  assert.ok((await page.locator('#component-detail').textContent()).includes(second.id),'Actual detail row must match selection');
   receipts.push({case:'late actual source response ignored',first:first.id,selected:second.id});
- }finally{release();}
+ }finally{release();await page.unroute(url,handler);}
 }
 
 // Real production classes, real HTML canvas, actual browser resize events; no replacement engines.
