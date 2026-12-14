@@ -44,7 +44,17 @@ test('CF validation download is local, revision-bound and matches active manifes
  assert.match(meta.testedCommit,/^[a-f0-9]{40}$/);assert.match(meta.releasedCommit,/^[a-f0-9]{40}$/);assert.equal(meta.schema,'pipetools.pipe-span.validation/v2');
  const entries=readStoredEntries(zip),inside=JSON.parse(entries.get('validation-record.json'));const {archiveSha256,archiveBytes,archiveEntries,...expected}=meta;
  assert.deepEqual(inside,expected);assert.deepEqual([...entries.keys()],archiveEntries);
- assert.equal(entries.get('validation-record.html').toString(),readFileSync(validationDir+'pipe-span-record.html','utf8'));
+ // The immutable engineering archive retains its exact historical provenance.
+ // The public record intentionally removes only the registered repository links.
+ let expectedPublic=entries.get('validation-record.html').toString();
+ for(const [label,url] of Object.entries(meta.sources)){
+  const anchor='<a href="'+url+'">'+label+'</a>';
+  assert.equal(expectedPublic.split(anchor).length,2,'Exactly one archived provenance anchor: '+label);
+  expectedPublic=expectedPublic.replace(anchor,'<span>'+label+' (archived provenance)</span>');
+ }
+ const publicRecord=readFileSync(validationDir+'pipe-span-record.html','utf8');
+ assert.equal(publicRecord,expectedPublic,'Public record differs only in registered provenance links');
+ assert.doesNotMatch(publicRecord,/href=["']https?:\/\/github\.com\//i);
 });
 test('CF record contains actual numerical rows and native results, not unsupported counters',()=>{
  const meta=readRecord(),e=readStoredEntries(readArchive()),native=JSON.parse(e.get('native-proof.json')),browser=JSON.parse(e.get('browser-proof.json'));

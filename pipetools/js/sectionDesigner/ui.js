@@ -30,6 +30,7 @@ import { displayNumber, esc, getUnitLabel, numeric, toEngineUnit } from './units
 const viewport = createSectionViewportState();
 const loopViewport = createLoopPlanViewportState();
 const displayedSections = new WeakMap();
+const renderedStrips = new WeakMap();
 export { ensureSectionCatalogLoaded } from './sectionCatalog.js';
 
 export function renderSectionDesignerStrip(host, state, actions) {
@@ -40,7 +41,7 @@ export function renderSectionDesignerStrip(host, state, actions) {
   const basisOpen = host.querySelector('[data-sd-basis]')?.open;
   const filesOpen = host.querySelector('[data-sd-files]')?.open;
 
-  host.innerHTML = `<section class="section-workspace-header">
+  const markup = `<section class="section-workspace-header">
     <div class="section-workspace-title"><h2>Section Designer</h2><p>Arrange pipe tiers, preview clearances and nest expansion loops.</p></div>
     <div class="section-workspace-actions">
       <button type="button" class="solver-primary" data-sd-action="run-loops">Run Loop Nesting</button>
@@ -82,6 +83,13 @@ export function renderSectionDesignerStrip(host, state, actions) {
     </details>
     ${renderSolverLinks('Section Designer views', [['sd-inputs', 'Pipes and tiers'], ['sd-preview', 'Preview'], ['sd-results', 'Results']])}
   </section>`;
+  // A catalogue-only refresh must not destroy the native selection or focused
+  // editor before its input/change event commits. Disclosure state is DOM-owned.
+  const signature=markup.replace(/(data-sd-(?:files|basis)[^>]*?) open(?=>)/g,'$1');
+  const prior=renderedStrips.get(host);
+  if(prior?.signature===signature&&prior.node===host.firstElementChild&&prior.state===state&&prior.actions===actions)return;
+  host.innerHTML=markup;
+  renderedStrips.set(host,{signature,node:host.firstElementChild,state,actions});
   bindStripEvents(host, state, actions);
   bindSolverLinks(host, document.getElementById('module-stage'));
 }

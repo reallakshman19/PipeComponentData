@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { startStaticServer } from './browserHarness.mjs';
 import { mixedRackLineReference } from './fixtures/mixedRackReference.mjs';
-import {verifyRackPreset} from './section-designer-preset-trace.mjs';
+import {verifyRackPreset,verifyPresetDuringCatalogRefresh} from './section-designer-preset-trace.mjs';
 
 const { server, port } = await startStaticServer();
 const origin = `http://127.0.0.1:${port}`;
@@ -157,6 +157,7 @@ async function checkSpacingAllowances() {
 }
 
 try {
+  console.log('R74 rack catalogue race',JSON.stringify(await verifyPresetDuringCatalogRefresh(browser,origin,1440,'mixed3Tier')));
   await page.goto(`${origin}/pipetools/index.html?fresh=1`);
   await click('[data-module="Section Designer"]');
   await setField('[data-sd-preset]', 'mixed3Tier', true);

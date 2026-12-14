@@ -39,6 +39,32 @@ export async function verifyRackPreset(page,preset){
  assert.deepEqual(receipt.draggable,ids);
  return receipt;
 }
+// Release the real catalogue responses while a native select is focused. No substitute
+// data, synthetic events or application hooks: check the original node and actual owner.
+export async function verifyPresetDuringCatalogRefresh(browser,origin,width,presetKey){
+ const ctx=await browser.newContext({viewport:{width,height:920}}),page=await ctx.newPage();
+ let release;const held=new Promise(resolve=>release=resolve);
+ const catalogUrl=/\/data\/normalized\/(?:pipes|flanges)[^/]*\.json(?:\?.*)?$/;
+ try{
+  await page.goto(origin+'/pipetools/index.html?fresh=1');
+  await page.locator('#table-frame tr[data-row-id]').first().waitFor();
+  await page.route(catalogUrl,async route=>{await held;await route.continue();});
+  const requested=page.waitForRequest(req=>catalogUrl.test(req.url()),{timeout:15000});
+  await page.locator('[data-module="Section Designer"]').click();await requested;
+  const preset=page.locator('[data-sd-preset]');await preset.waitFor();await preset.focus();
+  const original=await preset.elementHandle();
+  try{
+   await page.waitForFunction(()=>document.querySelector('.sd-workbench')?.dataset.sectionPipeCount==='0');
+   release();
+   await page.waitForFunction(()=>Number(document.querySelector('.sd-workbench')?.dataset.sectionPipeCount)>0);
+   const retained=await original.evaluate(el=>({connected:el.isConnected,same:el===document.querySelector('[data-sd-preset]'),focused:document.activeElement===el}));
+   assert.deepEqual(retained,{connected:true,same:true,focused:true},'Catalogue completion must preserve the active native preset control');
+   await preset.selectOption(presetKey);
+   const receipt=await verifyRackPreset(page,presetKey);
+   return {width,preset:presetKey,retained,receipt};
+  }finally{await original.dispose();}
+ }finally{release();await ctx.close();}
+}
 export async function runRackPresetTrace(browser,origin,out){
  const context=await browser.newContext({viewport:{width:1440,height:920}}),page=await context.newPage();
  const receipts=[];
@@ -61,6 +87,13 @@ export async function runRackPresetTrace(browser,origin,out){
   console.log('R72_RACK_PRESET_TRACE '+JSON.stringify(receipts));
   await context.close();
  }
+ const races=[];
+ for(const width of [390,1440])for(const preset of ['mixed3Tier','mixed3TierSupported']){
+  try{races.push({status:'passed',...await verifyPresetDuringCatalogRefresh(browser,origin,width,preset)});}
+  catch(error){races.push({status:'failed',width,preset,error:String(error)});}
+ }
+ await writeFile(path.join(out,'R74-rack-catalog-race.json'),JSON.stringify(races,null,2));
+ console.log('R74_RACK_CATALOG_RACE '+JSON.stringify(races));
  // Advisory on the PipeSpec workflow: the existing Section Designer benchmark
  // retains the independent three-pipe engineering assertions.
 }
