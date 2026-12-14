@@ -75,7 +75,8 @@ export function renderDashboards(state, actions) {
   if(refs){const key=family?.family??'';if(refs.dataset.family!==key){refs.dataset.family=key;refs.innerHTML=sourceReferenceMarkup(key);bindSourceReferenceView(refs);}refs.hidden=!refs.firstElementChild;}
   bindSearchStripActions(host, actions);
   document.querySelectorAll('#dashboard-zone [data-card], #db-health-chip [data-card]').forEach((button) => {
-    button.addEventListener('click', () => actions.setFilter(button.dataset.group, button.dataset.card));
+    // Health controls may survive a dashboard repaint; replace, never accumulate, handlers.
+    button.onclick=()=>actions.setFilter(button.dataset.group,button.dataset.card);
   });
   document.querySelectorAll('#dashboard-zone select[data-group]').forEach((select) => {
     select.addEventListener('change', () => actions.setFilter(select.dataset.group, select.value));

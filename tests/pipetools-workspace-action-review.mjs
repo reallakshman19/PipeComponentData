@@ -41,28 +41,35 @@ export async function runStudioActionReview(browser,origin,out){
 // Both responses use their original bytes; the negative case is response order only.
 async function checkStudioLatestSelection(page,origin,receipts){
  const index=await (await page.request.get(origin+'/data/indexes/component-search.index.json')).json();
- const first=index.entries.find(e=>e.filters?.componentType==='PIPE');
+ const key=e=>encodeURIComponent(JSON.stringify([e.source,e.id]));
+ const first=index.entries.find(e=>e.filters?.componentType==='PIPE'&&index.entries.some(n=>n.id===e.id&&n.source!==e.source));
+ const alternate=index.entries.find(e=>e.id===first?.id&&e.source!==first.source);
  const second=index.entries.find(e=>e.filters?.componentType==='FLANGE'&&e.source!==first?.source);
- assert.ok(first&&second);
+ assert.ok(first&&alternate&&second);
  const url=new URL(origin+'/'+first.source).href;
  let release,started;const hold=new Promise(resolve=>release=resolve),entered=new Promise(resolve=>started=resolve);
  const handler=async route=>{started();await hold;await route.continue();};
+ const selected=async e=>{
+  await page.waitForFunction(({k,id})=>document.querySelectorAll('#component-table-body tr.selected button').length===1&&document.querySelector('#component-table-body tr.selected button')?.dataset.entryKey===k&&document.querySelector('#result-card strong')?.textContent==='Exact match'&&document.querySelector('#component-detail')?.textContent.includes(id),{k:key(e),id:e.id});
+ };
+ const button=e=>page.locator('#component-table-body button[data-entry-key='+JSON.stringify(key(e))+']');
  await page.route(url,handler);
  try{
   await page.locator('#category-tabs [data-category="Pipe"]').click();
-  const a=page.locator('#component-table-body button[data-id='+JSON.stringify(first.id)+']');
-  await a.waitFor();
-  await a.click();await entered;
-  await page.locator('#category-tabs [data-category="Flanges"]').click();
-  const b=page.locator('#component-table-body button[data-id='+JSON.stringify(second.id)+']');
-  await b.click();
-  await page.waitForFunction(id=>document.querySelector('#component-table-body tr.selected button')?.dataset.id===id&&document.querySelector('#result-card strong')?.textContent==='Exact match',second.id);
+  assert.equal(await button(first).count(),1);assert.equal(await button(alternate).count(),1);
+  await button(first).click();await entered;
+  // Change to the *other source* for the same engineering component ID while the
+  // first source is held. This is the actual previously ambiguous selection.
+  await button(alternate).click();await selected(alternate);
+  const catalog=alternate.source.split('/').pop();
+  assert.ok((await page.locator('#component-detail').textContent()).includes(catalog));
+  receipts.push({case:'duplicate public ID resolves exact catalog source',id:alternate.id,source:alternate.source});
+  await page.locator('#category-tabs [data-category="Flanges"]').click();await button(second).click();await selected(second);
   const response=page.waitForResponse(r=>r.url()===url);release();await(await response).finished();
   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-  assert.equal(await page.locator('#component-table-body tr.selected button').getAttribute('data-id'),second.id);
+  await selected(second);
   assert.match(await page.locator('#result-card').textContent(),/flange/i);
-  assert.ok((await page.locator('#component-detail').textContent()).includes(second.id),'Actual detail row must match selection');
-  receipts.push({case:'late actual source response ignored',first:first.id,selected:second.id});
+  receipts.push({case:'late actual source response ignored',first:first.id,source:first.source,selected:second.id,selectedSource:second.source});
  }finally{release();await page.unroute(url,handler);}
 }
 

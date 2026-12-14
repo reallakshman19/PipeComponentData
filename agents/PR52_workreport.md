@@ -1,4 +1,4 @@
-# PR52 work report — R07 B5 paired engineering comparison
+# PR52 work report — R07 B6 integrated closure candidate
 
 ## 0. PR Mission Control
 | Field | Value |
@@ -8,13 +8,13 @@
 | PR | [#52](https://github.com/reallakshman19/PipeComponentData/pull/52) — draft |
 | Branch | fix/unified-ui-actions-r03 |
 | Base | 38bb08c62d9f40ce5161e96215ac0ddc95ed1372 |
-| Last observed tested checkpoint | 79aefae8c048db2251b460c47f68a5dfb0a42b5c (R07-B5 delta follows) |
+| Last observed tested checkpoint | 79aefae8c048db2251b460c47f68a5dfb0a42b5c; B5 a35ec92b replay pending |
 | Stage | 2 — draft PR created; production implementation |
-| Engineering status | B1 10/10 cross-family exports/popups, 5/5 smoke tests, 8/9 Studio controls, 200/200 disposal; B2 implementation awaiting replay |
-| Exact next action | Reconcile exact B5 paired engineering and B4 browser receipts, then B6 finding-by-finding closure and IR. No merge without Approved. |
+| Engineering status | 10/10 cross-family, 9/9 Studio controls, 20/20 Bundle toolbar actions, 200/200 disposal, 6/6 responsive, 14/15 Span/Section at B4; numerical pairs pending; B6 candidate awaiting replay |
+| Exact next action | Inspect B5/B6 exact-head actual records and independent source-first return; fix demonstrated remaining defects together, no merge without Approved. |
 
 ### Handover in 60 seconds
-A01–A05 production work committed in one PR. Local D: candidate was not available; main was used as the source of truth. Biggest remaining risk is drawing/export parity and actual browser actions, including Studio projection availability and Bundle text scaling. R03 33853b68 actual artifact: 226 source tests, 1134 native drawings, 999 additional cases, 36 owner UI, 4 touch and 31 action checks passed; blind flange typography and six Fit/readout scenarios failed. R04 062442cb corrected those paths, added Studio/canvas browser experiments; three workflows green, engineering foundation steps passed, full replay running at last inspection. R05 addresses two further source defects, so exact-head replay is needed.
+Six implementation batches grouped on draft #52. B4 actual D: browser: 9/9 Studio controls, 20/20 Bundle toolbar, 200/200 lifecycle, tab/theme persistence, 6/6 responsive configurations (38 actions), 10/10 cross-family, 31/31 row actions; 14/15 Span/Section. B6 corrected confirmed source-specific Studio selection ambiguity, module-exit witness synchronization and duplicate persistent health handler. B5 nine paired numerical comparisons and B6 replay not yet available at inspection. Highest risk: engineering comparisons and actual delayed catalog response, not general CI. Exact next: reconcile receipts, preserve all source records, commission independent three-level review; no merge authorization.
 
 ## 1. Mission and Engineering Intent
 Prevent stale component facts, destructive view reset, invisible failures and canvas listener accumulation. Preserve source labels, source-backed values, and existing engineering solver code. Retire dead native-only overlay density controls; retain facts dock. No fabricated geometry. No new qualification gates. No merge authorization.
@@ -74,3 +74,41 @@ B2 exact actual Windows run 49346142489 job 151854387926: 20/20 four-toolbar ope
 
 ## 12. R07 B5 paired engineering comparison
 B3 actual Windows run 49348460031: 14/15 controls passed; three actual SVG exports, fit/zoom, plan switch, support inspection; measure-mode assertion preceded scheduled render. Wait on actual mode transition (no change to engineering behavior). B4 repository CI/source expansion/DXF green; real browser/engineering running at inspection. B5 baseline exact PR base 38bb08c62d9f40ce5161e96215ac0ddc95ed1372; current candidate exact git HEAD. Existing Windows Chromium scenario builds real baseline Pages artifact in temporary detached worktree and compares with candidate Pages origin, fresh isolated browsers, same source catalog and UI inputs. Three Span gravity cases incl exported signed full engineering results and actual SVG extrema, three Bundle views incl actual UI result values and actual loop/simplified engineering records, three rack presets incl exported geometry, loop/spacing/hardware results and mounted line identities. Relative tolerance 1e-9 for numerical leaves, exact string/identity/status, explicit volatile timestamp/performance exclusions. Raw records + difference receipts retained, advisory only, no new workflow/gate. Local clone unavailable DNS; exact Windows replay not yet returned. B5 no claimed numerical parity until nine actual comparisons. B6 reconcile original 28 points and additional ISS, five critical/two general falsifiers, three-level independent review. No merge without Approved. B3 archive https://github.com/reallakshman19/PipeComponentData/actions/runs/49348460031/artifacts/16790890694.
+
+## 13. R07 B6 — final grouped functional correction and audit reconciliation
+ISS-050 confirmed: index has 10,780 distinct (source,id) pairs, 8,959 distinct public IDs, 1,821 duplicate public IDs across catalog sources. PIPE|NPS0+1/2|SCH10 occurs in pipes.json and pipes-expanded.json; actual records have equal OD 21.3 mm, wall 2.11 mm, mass 1 kg/m, water-filled 1.22 kg/m, same source row 5, differing dataset revisions. Public IDs remain unchanged; composite key for exact table selection, single selected row and visible catalog revision; auto search preserves existing ranked behavior and discloses multiple source records, does not silently conflate explicit selection. No dataset changes. ISS-051 module exit witness waits for actual active module and removed canvas; existing app disposes Bundle on module switch. ISS-052 persistent DB-health button handler replaced, avoiding listener accumulation. Actual race test switches to second source for same ID before switching family and releasing first response; checks exact source and one selected row. No independent reviewer return yet.
+### Original 28-point status (observed evidence versus implementation)
+| ID | Audit scope | Status | Evidence / limitation |
+|---|---|---|---|
+| UI-01 | Dead Full/Compact callout mode | VALIDATED | Retired control absent, owner UI |
+| UI-02 | Duplicate drawing action owner | VALIDATED | 31 drawing actions and 6 responsive configurations |
+| UI-03 | Mobile toolbar wrapping | VALIDATED | 320/390 × two themes, owner UI 36 |
+| UI-04 | Stale actions on empty rows | VALIDATED | 13 selection cases |
+| UI-05 | Save/clipboard semantics | VALIDATED | 8 viewport cases, actual clipboard readback |
+| UI-06 | Destructive reset | VALIDATED | 8 viewport cases; clear explicit |
+| UI-07 | Session precedence | VALIDATED | 8 viewport cases; row-scoped session |
+| UI-08 | Action feedback | VALIDATED | 31 action checks, actual copy readback |
+| UI-09 | Typography consistency | VALIDATED | 3 witnesses × 4 widths; no repeat drift |
+| UI-10 | Preview/download consistency | VALIDATED | 10 exports, 8 families |
+| UI-11 | Mobile locate and scroll | IMPLEMENTED | Source-based locate wired; targeted standalone witness not recorded |
+| UI-12 | SUPPORT action | DEFERRED | Existing disabled family card retained; search available, source coverage varies; not a closure claim |
+| UI-13 | DB health responsive / actions | IMPLEMENTED | Persistent handler ownership corrected B6; exact replay pending |
+| UI-14 | Clipboard failure | IMPLEMENTED | Truthful error feedback; real success/readback validated, failure replay not separately recorded |
+| UI-15 | Hover information | IMPLEMENTED | Native title/label semantics; no full icon-by-icon receipt |
+| UI-16 | Icon labels | IMPLEMENTED | Accessible names, no comprehensive standalone receipt |
+| UI-17 | Duplicate Span zoom | VALIDATED | 8 actual Span controls including zoom |
+| UI-18 | Mobile Span overflow | IMPLEMENTED | Existing mobile Span checks; final targeted mobile receipt pending |
+| UI-19 | Bundle resize leak | VALIDATED | 4 classes × 50 disposal cycles, tab/theme persistence; module-exit replay pending |
+| UI-20 | Bundle toolbar consistency | VALIDATED | 20 actual actions across four canvases |
+| UI-21 | Section Designer semantics | IMPLEMENTED | 6/7 Section controls passed; measurement replay pending |
+| UI-22 | Studio controls | VALIDATED | 9/9 view/layer controls; new exact-source race pending |
+| UI-23 | Arbitrary SVG fallback | VALIDATED | actual 10 cross-family identities and no stale selection |
+| UI-24 | Stale Bundle edit context | VALIDATED | one actual edit dispatch, cancellation on dispose; module-exit replay pending |
+| UI-25 | Rack-plan-only zoom | VALIDATED | 20 toolbar actions + peer isolation |
+| UI-26 | Async resize/persist race | VALIDATED | 200 lifecycle, 8 persistence sequences; exact B6 replay pending |
+| UI-27 | Restore previous family | IMPLEMENTED | Source-level search clear correction; separate witness not recorded |
+| UI-28 | Copy JSON without SVG | IMPLEMENTED | Active row payload independent of source drawing; missing-SVG copy witness pending |
+
+Count table statuses directly; do not treat implementation as validation. All 28 accounted for, not all closed. Existing exact candidate self-review only.
+### Critical/general falsifier ledger
+CF1 actual 13 selection/empty cases pass. CF2 actual 8 viewport sequences pass. CF3 actual 10 cross-family exports pass. CF4 actual nine Studio controls pass, source race pending. CF5 nine before/after engineering cases pending. GF1 actual 200 class lifecycle pass, full module-exit pending. GF2 six configurations/38 interactions pass, prior 36 owner cases. Distinguish observed earlier receipts from exact B6 candidate. IR Level 1 UI/interoperability, Level 2 source data and ownership (new 1,821 duplicate IDs), Level 3 actual numerical records and independent benchmarks. Stage 1 source-first cold prompt unchanged; Stage 2 after reviewer return. No reviewer assigned or returned. No new gates; proceed with warnings. B3 evidence https://drive.google.com/file/d/1VQJ8ZF0Zja8SskKfzlfjV7NDww3OP0w9/view ; B4 evidence https://drive.google.com/file/d/1o6RPvAHDNkX4mz-B7_t6xTf2Xjuqpkl_/view .

@@ -75,6 +75,8 @@ function bindEvents() {
 
 let selectionGeneration=0;
 const pendingCatalogs=new Map();
+// Public component IDs can recur across source revisions. Preserve both.
+const entryKey=entry=>entry?encodeURIComponent(JSON.stringify([entry.source,entry.id])):'';
 async function runSearch(next = {}) {
   const generation=++selectionGeneration;
   const filters = normalizeSmartFilters(next.filters ?? state.filters);
@@ -96,8 +98,8 @@ async function runSearch(next = {}) {
   await publishCatalogSelection(entry,generation);
 }
 
-async function selectEntry(id) {
-  const entry = state.tableEntries.find((item) => item.id === id) ?? state.index.entries.find((item) => item.id === id);
+async function selectEntry(key) {
+  const entry=state.tableEntries.find(item=>entryKey(item)===key);
   if (!entry) return;
   const generation=++selectionGeneration;
   state = { ...state, activeCategory: categoryFromComponent(entry.filters?.componentType), query: '', filters: { ...entry.filters }, selectedEntry: entry, row:null, selectionError:null };
@@ -273,11 +275,11 @@ function renderComponentTable() {
   document.getElementById('table-count').textContent = `${entries.length} visible rows`;
   document.getElementById('browser-summary').textContent = isDashboardLike() ? 'Foundation dashboard: choose a family tab or table row.' : `${state.activeCategory} indexed rows available for browsing.`;
   document.getElementById('component-table-body').innerHTML = entries.length ? entries.map((entry) => {
-    const selected = state.selectedEntry?.id === entry.id ? ' selected' : '';
+    const selected=entryKey(state.selectedEntry)===entryKey(entry)?' selected':'';
     const description = entry.description ? `<small>${escapeHtml(entry.description)}</small>` : '';
-    return `<tr class="${selected}"><td><button title="${escapeHtml(entry.id)}" data-id="${escapeHtml(entry.id)}">${escapeHtml(entry.id)}</button>${description}</td><td>${statusBadge(entry.dataStatus)}</td><td>${filterTags(entry.filters)}</td><td>${escapeHtml(sourceLabel(entry.source))}</td></tr>`;
+    return `<tr class="${selected}"><td><button title="${escapeHtml(entry.id)}" data-id="${escapeHtml(entry.id)}" data-entry-key="${entryKey(entry)}">${escapeHtml(entry.id)}</button>${description}</td><td>${statusBadge(entry.dataStatus)}</td><td>${filterTags(entry.filters)}</td><td>${escapeHtml(sourceLabel(entry.source))}</td></tr>`;
   }).join('') : '<tr><td colspan="4">No rows in this family yet. Source/schema review is required before promotion.</td></tr>';
-  for (const button of document.querySelectorAll('#component-table-body button')) button.addEventListener('click', () => selectEntry(button.dataset.id));
+  for (const button of document.querySelectorAll('#component-table-body button')) button.addEventListener('click', () => selectEntry(button.dataset.entryKey));
 }
 
 function renderBrowserMetrics() {
@@ -316,7 +318,9 @@ function renderResult() {
     return;
   }
   host.className = 'result-card';
-  host.innerHTML = `<strong>Exact match</strong><br><span>${escapeHtml(componentTitle(state.row))}</span><br><small>${escapeHtml(state.index.noFallbackPolicy)}</small>`;
+  const alternatives=state.index.entries.filter(e=>e.id===state.selectedEntry?.id);
+  const sourceNote=alternatives.length>1?'<br><small>Selected catalog: '+escapeHtml(sourceLabel(state.selectedEntry.source))+' · '+alternatives.length+' source records share this component ID. Choose the intended source in Catalog Browser.</small>':'';
+  host.innerHTML = `<strong>Exact match</strong><br><span>${escapeHtml(componentTitle(state.row))}</span><br><small>${escapeHtml(state.index.noFallbackPolicy)}</small>${sourceNote}`;
   document.getElementById('source-line').innerHTML = `Dataset: <code>${escapeHtml(displayLegacySource(state.row.datasetVersion))}</code> - Status: ${escapeHtml(state.row.dataStatus)} - Source token: ${escapeHtml(sourceToken(state.row))}`;
 }
 
@@ -343,7 +347,7 @@ function renderDetailDrawer() {
     return;
   }
   const missing = taggedRows(state.row.dimensions).filter(isUnavailable).length + taggedRows(state.row.weights).filter(isUnavailable).length;
-  host.innerHTML = `<h3>Component Data</h3><dl>${identityCells(state.row).map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd>`).join('')}<dt>Component ID</dt><dd>${escapeHtml(state.row.id)}</dd><dt>Unavailable fields</dt><dd>${missing}</dd></dl>`;
+  host.innerHTML = `<h3>Component Data</h3><dl>${identityCells(state.row).map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd>`).join('')}<dt>Component ID</dt><dd>${escapeHtml(state.row.id)}</dd><dt>Catalog revision</dt><dd>${escapeHtml(sourceLabel(state.selectedEntry?.source))}</dd><dt>Unavailable fields</dt><dd>${missing}</dd></dl>`;
 }
 
 function renderProvenancePanel() {

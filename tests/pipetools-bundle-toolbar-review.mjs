@@ -48,6 +48,7 @@ export async function runBundleToolbarReview(browser,origin,out){
   receipts.push({case:'theme remount preserves view'});await old.dispose();
   await page.locator('[data-module="PipeSpec DB"]').click();
   await page.locator('#table-frame tr[data-row-id]').first().waitFor();
+  await page.waitForFunction(()=>document.querySelector('.app-shell')?.dataset.activeModule==='PipeSpec DB'&&!document.getElementById('canvas-loop'));
   assert.equal(await canvas('canvas-loop').count(),0);
   await page.locator('[data-module="2D Bundle Calc"]').click();await goto('loop');await ready('canvas-loop');
   near((await snapshot('canvas-loop')).scale,1);
