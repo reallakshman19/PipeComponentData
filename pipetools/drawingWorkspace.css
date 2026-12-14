@@ -102,6 +102,9 @@
 
 /* No footer tracks: live action feedback remains available to assistive technology. */
 #source-svg-panel .drawing-action-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
+/* Transient feedback must not resize the engineering drawing or occupy its persistent dimension readout. */
+#source-svg-panel .source-svg-stage{position:relative}
+#source-svg-panel .drawing-action-status[data-action-feedback="true"]{inset:auto 8px 8px;width:auto;height:auto;max-width:calc(100% - 16px);clip-path:none;white-space:normal;overflow-wrap:anywhere;z-index:8;padding:6px 8px;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--text);font-size:12px}
 #source-svg-panel [data-original-drawing-link][hidden]{display:none!important}
 
 /* Read/Locate retain a readable exact value outside the source geometry. */

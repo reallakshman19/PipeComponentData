@@ -32,6 +32,7 @@ export class SPL2Canvas {
             highlight: '#ffff00' // Yellow on hover
         };
 
+        this.eventController = new AbortController();
         this.initEvents();
         this.resize();
         this.resizeListener = () => this.resize();
@@ -42,6 +43,7 @@ export class SPL2Canvas {
         if (this.resizeListener) window.removeEventListener('resize', this.resizeListener);
         this.resizeListener = null;
         this.resizeObserver?.disconnect();
+        this.eventController?.abort();
     }
 
     /* --- Core Engine --- */
@@ -54,14 +56,15 @@ export class SPL2Canvas {
     }
 
     initEvents() {
+        const on=(type,handler)=>this.canvas.addEventListener(type,handler,{signal:this.eventController.signal});
         // Pan
-        this.canvas.addEventListener('mousedown', (e) => {
+        on('mousedown', (e) => {
             this.isDragging = true;
             this.dragStart = { x: e.offsetX - this.transform.x, y: e.offsetY - this.transform.y };
             this.canvas.style.cursor = 'grabbing';
         });
 
-        this.canvas.addEventListener('mousemove', (e) => {
+        on('mousemove', (e) => {
             if (this.isDragging) {
                 this.transform.x = e.offsetX - this.dragStart.x;
                 this.transform.y = e.offsetY - this.dragStart.y;
@@ -73,11 +76,11 @@ export class SPL2Canvas {
             this.isDragging = false;
             this.canvas.style.cursor = 'default';
         };
-        this.canvas.addEventListener('mouseup', stopDrag);
-        this.canvas.addEventListener('mouseleave', stopDrag);
+        on('mouseup', stopDrag);
+        on('mouseleave', stopDrag);
 
         // Zoom
-        this.canvas.addEventListener('wheel', (e) => {
+        on('wheel', (e) => {
             e.preventDefault();
             const mouseX = e.offsetX;
             const mouseY = e.offsetY;
@@ -93,7 +96,7 @@ export class SPL2Canvas {
         });
 
         // Double-click to edit labels
-        this.canvas.addEventListener('dblclick', (e) => this.handleDoubleClick(e));
+        on('dblclick', (e) => this.handleDoubleClick(e));
     }
 
     handleDoubleClick(e) {

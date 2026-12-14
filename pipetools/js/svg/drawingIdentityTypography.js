@@ -26,6 +26,10 @@ export function reflowDrawingIdentity(svg,{choice='auto',targetPx=null,fontFamil
  const style=reference&&getComputedStyle(reference),ui=control&&getComputedStyle(control);
  const family=(choice!=='original'&&fontFamily&&fontFamily!=='source'?(fontFamily==='ui'?ui?.fontFamily:fontFamily):style?.fontFamily)??ui?.fontFamily??'system-ui, sans-serif';
  const weight=choice!=='original'&&fontWeight&&fontWeight!=='source'?fontWeight:style?.fontWeight??ui?.fontWeight??'400';
+ // Start each measurement from the immutable source sheet, not the header-expanded
+ // viewBox left by the preceding mode. Otherwise the native glyph scale feeds back
+ // into Auto's header size and changes the admissible dimension font intervals.
+ svg.setAttribute('viewBox',[x,y,w,h].join(' '));
  const width=svg.getBoundingClientRect().width,height=svg.getBoundingClientRect().height;
  const baseScale=Math.min(width/w,height/h);
  // Use native source scale in Original; otherwise use the same screen-pixel target as dimensions.

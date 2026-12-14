@@ -290,9 +290,14 @@ function pulseButton(button, label) {
   setTimeout(() => { s.textContent = p; }, 1100);
 }
 let statusTimer;
+let activeFeedback;
 function setStatus(host, text, showReadout=false) {
  const s=host?.querySelector?.('[data-detail-status]')??document.querySelector('[data-detail-status]');
- if(s)s.textContent=String(text??'');
+ const message=String(text??'');
+ clearTimeout(statusTimer);
+ if(activeFeedback)delete activeFeedback.dataset.actionFeedback;
+ activeFeedback=null;
+ if(s){s.textContent=message;if(!showReadout&&message){s.dataset.actionFeedback='true';activeFeedback=s;statusTimer=setTimeout(()=>{delete s.dataset.actionFeedback;},2400);}}
  const output=sourcePanel()?.querySelector('[data-drawing-readout]');
- if(output){clearTimeout(statusTimer);output.hidden=false;output.textContent=String(text??'');if(!showReadout)statusTimer=setTimeout(()=>{output.hidden=true;output.textContent='';},2400);}
+ if(output){output.hidden=!showReadout;output.textContent=showReadout?message:'';}
 }

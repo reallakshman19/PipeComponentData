@@ -48,7 +48,7 @@ export async function runUiActionReview(browser,origin,out){
   let downloadCount=0;const count=()=>downloadCount++;page.on('download',count);
   await context.grantPermissions(['clipboard-read','clipboard-write']);
   await page.evaluate(()=>navigator.clipboard.writeText('R03 clipboard witness'));
-  await action('svg-fix-offset').click();await page.waitForFunction(()=>document.querySelector('[data-drawing-readout]')?.textContent.includes('View saved locally'));
+  await action('svg-fix-offset').click();await page.waitForFunction(()=>document.querySelector('#source-svg-panel [data-detail-status][data-action-feedback="true"]')?.textContent.includes('View saved locally'));
   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'R03 clipboard witness');assert.equal(downloadCount,0);
   assert.equal((await local())[saved.code].scale,saved.scale);record('CF02',{step:'save without side effect',saved});
   await closeMenu();await action('svg-zoom-in').click();assert.notEqual((await view()).scale,saved.scale);record('CF02',{step:'temporary zoom'});
@@ -68,5 +68,5 @@ export async function runUiActionReview(browser,origin,out){
   const copy=page.locator('[data-detail-action="copy-json"]');if(await copy.count())assert.ok(await copy.isDisabled());
   record('CF01',{row:null,staleActions:false});page.off('download',count);
   assert.deepEqual(errors,[]);
- }finally{await writeFile(path.join(out,'R03-ui-action-receipt.json'),JSON.stringify({receipts,errors},null,2));await context.close();}
+ }finally{console.log('R03_UI_ACTIONS '+JSON.stringify({receipts,errors}));await writeFile(path.join(out,'R03-ui-action-receipt.json'),JSON.stringify({receipts,errors},null,2));await context.close();}
 }
