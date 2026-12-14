@@ -52,6 +52,11 @@ test('CF validation download is local, revision-bound and matches active manifes
   assert.equal(expectedPublic.split(anchor).length,2,'Exactly one archived provenance anchor: '+label);
   expectedPublic=expectedPublic.replace(anchor,'<span>'+label+' (archived provenance)</span>');
  }
+ // The public view adds navigation to the same immutable local ZIP and metadata.
+ const header='<h1>Pipe Span · engineering validation record</h1>';
+ const navigation='<p><a href="./pipe-span-proof.zip" download>Download original evidence ZIP</a> · <a href="./pipe-span-proof.json">View validation metadata</a></p>';
+ assert.equal(expectedPublic.split(header).length,2,'One archived record heading');
+ expectedPublic=expectedPublic.replace(header,header+navigation);
  const publicRecord=readFileSync(validationDir+'pipe-span-record.html','utf8');
  assert.equal(publicRecord,expectedPublic,'Public record differs only in registered provenance links');
  assert.doesNotMatch(publicRecord,/href=["']https?:\/\/github\.com\//i);
