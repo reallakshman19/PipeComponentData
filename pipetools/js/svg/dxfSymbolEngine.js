@@ -3,7 +3,7 @@ import { renderDimensionCallouts, clearDimensionCallouts } from './dimensionCall
 import { renderDimensionCalloutDiagnostics, clearDimensionCalloutDiagnostics } from './dimensionCalloutDiagnostics.js';
 import { fetchDxfSvgNode, parseSvgNode, getDxfSymbolKey, loadDxfSymbolManifest, resolveDxfSymbolForComponent } from './dxfManifestLookup.js';
 import { computeAutoSourceSvgOffset } from './sourceSvgAutoFit.js';
-import { loadLastSvgView, loadSourceSvgOffset, offsetStatusText } from './sourceSvgOffsetStore.js';
+import { loadLastSvgView, loadLocalSvgOffset, loadSourceSvgOffset, offsetStatusText } from './sourceSvgOffsetStore.js';
 import { loadSvgSlotBinding } from './svgSlotBindingStore.js';
 import { suppressSvgSlotArtifacts } from './svgSlotArtifactCleanup.js';
 import { tightenViewBox } from './sourceSvgViewBox.js';
@@ -239,6 +239,12 @@ function scheduleStoredOffset(container, result) {
     if (ran || !isCurrent()) return;
     ran = true;
     if(panel?.dataset.svgViewMode==='manual')return;
+    const explicitView = loadLocalSvgOffset(result.sourceCode);
+    if (explicitView) {
+      applyPanelOffset(container, explicitView, result.sourceCode);
+      refreshNativeDimensionLayout(container);
+      return;
+    }
     const lastView = loadLastSvgView(result.sourceCode);
     if (lastView) {
       applyPanelOffset(container, String(lastView.source||'').startsWith('auto-fit')?computeAutoSourceSvgOffset(container):lastView, result.sourceCode);

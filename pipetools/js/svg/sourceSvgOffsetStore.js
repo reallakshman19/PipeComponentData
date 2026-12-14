@@ -10,6 +10,12 @@ const SECTION_VIEW_VERSION = 'source-section-v1';
 function viewVersion(code) { return ['Pipe1','Gflt1'].includes(code) ? SECTION_VIEW_VERSION : null; }
 function compatibleView(code,entry) { return Boolean(entry) && (!viewVersion(code) || entry.viewVersion === viewVersion(code)); }
 
+export function loadLocalSvgOffset(sourceCode) {
+  const code = normalizeCode(sourceCode);
+  const entry = readLocalOffsets().offsets?.[code];
+  return compatibleView(code,entry) ? normalizeOffset(entry) : null;
+}
+
 export async function loadSourceSvgOffset(sourceCode) {
   const code = normalizeCode(sourceCode);
   if (!code) return normalizeOffset(DEFAULT_SOURCE_SVG_OFFSET);

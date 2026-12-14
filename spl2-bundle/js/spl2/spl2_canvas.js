@@ -34,7 +34,14 @@ export class SPL2Canvas {
 
         this.initEvents();
         this.resize();
-        window.addEventListener('resize', () => this.resize());
+        this.resizeListener = () => this.resize();
+        window.addEventListener('resize', this.resizeListener);
+    }
+
+    destroy() {
+        if (this.resizeListener) window.removeEventListener('resize', this.resizeListener);
+        this.resizeListener = null;
+        this.resizeObserver?.disconnect();
     }
 
     /* --- Core Engine --- */

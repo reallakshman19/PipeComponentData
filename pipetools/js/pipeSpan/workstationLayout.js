@@ -145,7 +145,7 @@ export function bindSpanLayout(host,view,analysis,renderCases,renderVibration=()
   all('[data-span-diagram]').forEach(b=>b.addEventListener('click',()=>{view.diagramExplicit=true;chooseDiagram(b.dataset.spanDiagram);}));
   const zoom=$('#span-drawing-zoom'),card=svg?.closest('.svg-card'),levels=['1','1.5','2','3'];
   applyFit=()=>{if(!view.fit||!card||!viewport)return;card.style.minWidth='0';card.style.width='100%';};
-  const setZoom=(v,fit=false)=>{view.zoom=v;view.fit=fit;if(zoom)zoom.value=v;if(card){card.style.width=Number(v)*100+'%';card.style.minWidth=fit?'0':640*Number(v)+'px';}if(fit&&viewport){viewport.scrollLeft=0;viewport.scrollTop=0;applyFit();}};
+  const setZoom=(v,fit=false)=>{view.zoom=v;view.fit=fit;if(zoom)zoom.value=v;if(card){card.style.width=Number(v)*100+'%';card.style.minWidth='0';}if(fit&&viewport){viewport.scrollLeft=0;viewport.scrollTop=0;applyFit();}};
   setZoom(view.zoom,view.fit);on('#span-drawing-zoom','change',()=>setZoom(zoom.value));on('#span-fit','click',()=>setZoom('1',true));on('#span-zoom-in','click',()=>setZoom(levels[Math.min(3,levels.indexOf(view.zoom)+1)]));on('#span-zoom-out','click',()=>setZoom(levels[Math.max(0,levels.indexOf(view.zoom)-1)]));
   const setPan=v=>{view.pan=v;$('#span-pan')?.setAttribute('aria-pressed',String(v));$('#span-select-mode')?.setAttribute('aria-pressed',String(!v));if(viewport)viewport.dataset.pan=String(v);};
   setPan(view.pan);on('#span-pan','click',()=>setPan(true));on('#span-select-mode','click',()=>setPan(false));

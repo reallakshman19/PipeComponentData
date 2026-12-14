@@ -23,7 +23,7 @@ export function bindDrawingFactSelection(panel,{svg,locate,report}){
    const path=button?.dataset.focusFact??row.dataset.specKey;
    markDrawingFact(panel,path);
    const index=labels.findIndex(n=>drawingFactPath(n)===path);
-   if(button){if(index<0)report('No visible drawing label for this source field');else locate(index);}
+   if(button){if(index<0)report('No visible drawing label for this source field');else { locate(index); if(panel.ownerDocument.defaultView?.matchMedia('(max-width:768px)').matches) panel.scrollIntoView({block:'nearest'}); }}
    return;
   }
   const spread=event.target.closest('[data-spread-source-index]');

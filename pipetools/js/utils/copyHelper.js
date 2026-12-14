@@ -82,6 +82,10 @@ async function performCopyFeedback(btn, text, isRaw) {
     }, 1200);
     btn.dataset.copyTimer = String(timer);
   } catch {
+    clearTimeout(Number(btn.dataset.copyTimer || 0));
     btn.dataset.copied = 'error';
+    const status = globalThis.document?.querySelector?.('[data-detail-status]');
+    if (status) status.textContent = 'Copy failed: clipboard unavailable';
+    btn.dataset.copyTimer = String(setTimeout(()=>{delete btn.dataset.copied;},1800));
   }
 }

@@ -24,7 +24,7 @@ async function loadCanvasClasses() {
 export function clearBundleCanvases() {
   renderGeneration++;
   for (const inst of activeCanvases.values()) {
-    inst?.resizeObserver?.disconnect?.();
+    inst?.destroy?.();
   }
   activeCanvases.clear();
 }
@@ -33,7 +33,7 @@ export async function mountAndDrawBundleCanvases(subTab, solved, theme = 'dark',
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
   const generation=++renderGeneration,classes = await loadCanvasClasses();
   if(generation!==renderGeneration)return;
-  for(const [id,inst] of activeCanvases)if(!inst.canvas?.isConnected){inst.resizeObserver?.disconnect?.();activeCanvases.delete(id);}
+  for(const [id,inst] of activeCanvases)if(!inst.canvas?.isConnected){inst.destroy?.();activeCanvases.delete(id);}
   const palette = getThemeCanvasPalette(theme);
 
   if (subTab === 'loop') {
@@ -84,15 +84,15 @@ function ensureCanvas(canvasId, CanvasClass, palette, onCanvasEdit, units) {
   if (!el) return null;
   let inst = activeCanvases.get(canvasId);
   if (!inst || inst.canvas !== el) {
-    inst?.resizeObserver?.disconnect?.();
+    inst?.destroy?.();
     inst = new CanvasClass(canvasId);
     patchSafeResize(inst);
-    bindCanvasEdit(el, onCanvasEdit);
     observeParentResize(inst, el);
     activeCanvases.set(canvasId, inst);
   }
   inst.colors = { ...inst.colors, ...palette };
   inst.metricUnits = units === 'SI';
+  bindCanvasEdit(el, onCanvasEdit);
   inst.allowDimensionEdit = Boolean(onCanvasEdit);
   inst.resize();
   return inst;
@@ -116,10 +116,12 @@ function observeParentResize(inst, el) {
   inst.resizeObserver = ro;
 }
 
+const editCallbacks = new WeakMap();
 function bindCanvasEdit(el, onCanvasEdit) {
-  if (!onCanvasEdit || el.dataset.editBound === 'true') return;
+  editCallbacks.set(el,onCanvasEdit);
+  if (el.dataset.editBound === 'true') return;
   el.dataset.editBound = 'true';
   el.addEventListener('canvas-edit', (event) => {
-    if (event?.detail?.id != null) onCanvasEdit(event.detail.id, event.detail.value);
+    if (event?.detail?.id != null) editCallbacks.get(el)?.(event.detail.id, event.detail.value);
   });
 }

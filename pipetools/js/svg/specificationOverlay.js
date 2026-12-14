@@ -28,7 +28,7 @@ export function bindCalloutWorkspace(doc){
  ws.dataset.calloutBound='true';setInspector(doc,false);
  ws.querySelector('[data-inspector-toggle]')?.addEventListener('click',()=>setInspector(doc,ws.dataset.rightPane!=='inspector'));
  ws.querySelector('[data-inspector-close]')?.addEventListener('click',()=>setInspector(doc,false));
- ws.querySelector('[data-detail-action="open-drawing-specs"]')?.addEventListener('click',()=>setInspector(doc,false));
+ // Drawing action dispatch owns this button; do not bind a second listener.
 }
 export function setInspector(doc,open){
  const ws=workspace(doc);if(!ws)return;

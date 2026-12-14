@@ -40,8 +40,7 @@ export function bindDrawingTools(host,state,actions,a){
   host.querySelector('[data-span-workstation]')?.addEventListener('keydown',e=>{if(!moving)return;if(e.key==='Escape'){setMoving(false);e.preventDefault();}else if(e.key==='Enter'&&e.target===chain){change('MOVE');e.preventDefault();}});
   host.querySelector('#span-support-add')?.addEventListener('click',()=>change('ADD'));
   host.querySelector('#span-support-remove')?.addEventListener('click',()=>change('REMOVE'));
-  const zoom=host.querySelector('#span-drawing-zoom');
-  zoom?.addEventListener('change',()=>{const card=svg?.closest('.svg-card');if(card){card.style.width=(Number(zoom.value)*100)+'%';card.style.minWidth=(760*Number(zoom.value))+'px';}});
+
   if(!svg)return;
   const fromPointer=e=>{
     if(svg.dataset.geometryScaled==='false')return null;
