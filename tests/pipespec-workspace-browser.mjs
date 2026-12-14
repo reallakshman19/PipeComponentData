@@ -18,6 +18,7 @@ import {runCrossFamilyExportReview} from './pipespec-cross-family-export-review.
 import {runStudioActionReview,runBundleLifecycleReview} from './pipetools-workspace-action-review.mjs';
 import {runBundleToolbarReview} from './pipetools-bundle-toolbar-review.mjs';
 import {runSpanSectionControlReview} from './pipetools-span-section-control-review.mjs';
+import {runResponsiveCatalogReview} from './pipetools-responsive-catalog-review.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const siteRoot=path.resolve(root,process.env.PIPESPEC_SITE_ROOT||'.');
 const mount=process.env.PIPESPEC_SITE_ROOT?'/PipeComponentData':'';
@@ -475,7 +476,7 @@ try{
  await context.close();
 }catch(error){browserErrors.push('workspace: '+error.stack);console.error(error);}
 try{
- for(const [name,run] of [['R03 drawing action review',runUiActionReview],['R06 cross-family export',runCrossFamilyExportReview],['R04 Studio actions',runStudioActionReview],['R04 Bundle lifecycle',runBundleLifecycleReview],['R07 B2 Bundle toolbar and workspace',runBundleToolbarReview],['R07 B3 Span and Section controls',runSpanSectionControlReview],['packaged release module identity',runReleaseConsistencyReview],['three actual owner typography witnesses',runUniformDimensionWitness],['whole drawing readability',runReadableDrawingReview],['symbol matrix',runSymbolMatrix],['R05b browser',runR05bBrowser],['mobile touch',runMobileTouch],['owner UI review',runOwnerUiReview],['mounted profile review',runMountedProfileReview],['R68 drawing retry',runRetryReview],['R67 production profiles',runProductionProfileReview]]){
+ for(const [name,run] of [['R03 drawing action review',runUiActionReview],['R06 cross-family export',runCrossFamilyExportReview],['R04 Studio actions',runStudioActionReview],['R04 Bundle lifecycle',runBundleLifecycleReview],['R07 B2 Bundle toolbar and workspace',runBundleToolbarReview],['R07 B3 Span and Section controls',runSpanSectionControlReview],['R07 B4 responsive catalog',runResponsiveCatalogReview],['packaged release module identity',runReleaseConsistencyReview],['three actual owner typography witnesses',runUniformDimensionWitness],['whole drawing readability',runReadableDrawingReview],['symbol matrix',runSymbolMatrix],['R05b browser',runR05bBrowser],['mobile touch',runMobileTouch],['owner UI review',runOwnerUiReview],['mounted profile review',runMountedProfileReview],['R68 drawing retry',runRetryReview],['R67 production profiles',runProductionProfileReview]]){
   try{await run(browser,origin,out);}catch(error){browserErrors.push(name+': '+error.stack);console.error(error);}
  }
  try{await runRackPresetTrace(browser,origin,out);}catch(error){console.error('R72 rack trace advisory',error);}

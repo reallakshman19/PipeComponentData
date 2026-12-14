@@ -1,3 +1,4 @@
+import {writeClipboardText} from '../pipetools/js/utils/copyHelper.js';
 import {previewSvg, emptySvg, studioFactView} from './studioPreview.js';
 const DATA_ROOT = '..';
 const CATEGORIES = ['Dashboard', 'Valves', 'Pipe', 'Fittings', 'Flanges', 'Supports', 'Gaskets', 'Olets', 'Reducers', 'Coverage', 'Export'];
@@ -73,6 +74,7 @@ function bindEvents() {
 }
 
 let selectionGeneration=0;
+const pendingCatalogs=new Map();
 async function runSearch(next = {}) {
   const generation=++selectionGeneration;
   const filters = normalizeSmartFilters(next.filters ?? state.filters);
@@ -116,6 +118,7 @@ async function publishCatalogSelection(entry,generation,explicit=false){
 }
 
 function renderAll() {
+  const copy=document.getElementById('copy-id-button');if(copy){copy.textContent='Copy selected ID';copy.disabled=!state.row;}
   paintTabs();
   renderSelectorOptions();
   syncControls();
@@ -141,8 +144,12 @@ async function loadJson(path) {
 }
 
 async function loadCatalogRow(entry) {
-  if (!state.catalogs.has(entry.source)) state.catalogs.set(entry.source, await loadJson(entry.source));
-  return state.catalogs.get(entry.source).rows?.find((row) => row.id === entry.id) ?? null;
+  const source=entry.source;
+  if(!state.catalogs.has(source)){
+    if(!pendingCatalogs.has(source))pendingCatalogs.set(source,loadJson(source).then(data=>{state.catalogs.set(source,data);return data;}).finally(()=>pendingCatalogs.delete(source)));
+    await pendingCatalogs.get(source);
+  }
+  return state.catalogs.get(source).rows?.find(row=>row.id===entry.id)??null;
 }
 
 
@@ -537,23 +544,13 @@ function categoryFromComponent(type) { return Object.entries(CATEGORY_COMPONENTS
 // Helper: close source audit details details box
 function closeAuditBox() { const node = document.getElementById('audit-box'); if (node) node.open = false; }
 
-function copySelectedId() {
-  const id = state.row?.id ?? state.selectedEntry?.id ?? '';
-  if (globalThis.navigator?.clipboard && id) {
-    globalThis.navigator.clipboard.writeText(id).then(() => {
-      const btn = document.getElementById('copy-id-button');
-      btn.textContent = 'ID Copied!';
-      btn.style.borderColor = 'var(--ok)';
-      btn.style.color = 'var(--ok)';
-      setTimeout(() => {
-        btn.textContent = 'Copy selected ID';
-        btn.style.borderColor = '';
-        btn.style.color = '';
-      }, 2000);
-    }).catch(() => {});
-  } else {
-    document.getElementById('copy-id-button').textContent = id ? 'ID copied' : 'No ID selected';
-  }
+async function copySelectedId(){
+  const id=state.row?.id,btn=document.getElementById('copy-id-button'),generation=selectionGeneration;
+  if(!id){btn.textContent='No ID selected';return;}
+  try{await writeClipboardText(id);if(generation!==selectionGeneration)return;btn.textContent='ID copied';}
+  catch{if(generation!==selectionGeneration)return;btn.textContent='Copy failed';}
+  btn.setTimeoutId&&clearTimeout(btn.setTimeoutId);
+  btn.setTimeoutId=setTimeout(()=>{if(generation===selectionGeneration)btn.textContent='Copy selected ID';},2000);
 }
 
 function cleanFilters(filters) { return Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== undefined && value !== null && value !== '')); }

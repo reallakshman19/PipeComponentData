@@ -1,4 +1,4 @@
-# PR52 work report — R07 B3 Span/Section ownership
+# PR52 work report — R07 B4 responsive/catalog closure
 
 ## 0. PR Mission Control
 | Field | Value |
@@ -8,10 +8,10 @@
 | PR | [#52](https://github.com/reallakshman19/PipeComponentData/pull/52) — draft |
 | Branch | fix/unified-ui-actions-r03 |
 | Base | 38bb08c62d9f40ce5161e96215ac0ddc95ed1372 |
-| Last observed tested checkpoint | 8905ed342e5e83ad93e311a6bb7138b32c9296a7 (R07-B3 delta follows) |
+| Last observed tested checkpoint | c30883c7d0982281ba0a756920cc9915028a3186 (R07-B4 delta follows) |
 | Stage | 2 — draft PR created; production implementation |
 | Engineering status | B1 10/10 cross-family exports/popups, 5/5 smoke tests, 8/9 Studio controls, 200/200 disposal; B2 implementation awaiting replay |
-| Exact next action | Reconcile B2/B3 real browser receipts, proceed B4 responsive/catalog actions in one functional batch. No merge without Approved. |
+| Exact next action | Reconcile B3/B4 real browser receipts, execute B5 nine before/after numerical benchmarks and B6 closure. No merge without Approved. |
 
 ### Handover in 60 seconds
 A01–A05 production work committed in one PR. Local D: candidate was not available; main was used as the source of truth. Biggest remaining risk is drawing/export parity and actual browser actions, including Studio projection availability and Bundle text scaling. R03 33853b68 actual artifact: 226 source tests, 1134 native drawings, 999 additional cases, 36 owner UI, 4 touch and 31 action checks passed; blind flange typography and six Fit/readout scenarios failed. R04 062442cb corrected those paths, added Studio/canvas browser experiments; three workflows green, engineering foundation steps passed, full replay running at last inspection. R05 addresses two further source defects, so exact-head replay is needed.
@@ -68,3 +68,6 @@ B1 exact Windows run 49342246141 job 151840425134: ten cross-family exports and 
 
 ## 10. R07 B3 Pipe Span and Section Designer control ownership
 B2 exact candidate: 3/5 workflows green (CI/source expansion/DXF); PipeSpec real browser and engineering workflows still running at last inspection. No B2 runtime closure claimed. B3 ISS-042 Pipe Span Fit clears saved scroll state instead of restoring old offset after redraw; complete engineering SVG status and stale async file open guard. ISS-043 Section Designer viewport state scoped to owner and reset on preset/import, not module-global; shared world-coordinate camera for section and plan, centered reciprocal zoom, pointer-anchored wheel and exact CTM pan; safe resizer pointer cancellation. ISS-044 active SVG export scoped to active center tab and current stage, explicit unavailable status, no stale global ID fallback; current readouts bound to current section owner. Added 15 real browser controls, actual exported XML, selected diagram/full span and active section/plan identity. B3 runtime pending; no solver logic changes. B4 responsive/catalog, B5 9 numerical comparisons, B6 integrated 28-point/IR closure. No new gates, no mocks, no merge without Approved.
+
+## 11. R07 B4 responsive and catalog action ownership
+B2 exact actual Windows run 49346142489 job 151854387926: 20/20 four-toolbar operations, 200/200 disposal, tab navigation view persistence and 10/10 cross-family exports all passed. Remaining Studio witness measured getTotalLength on deliberately hidden nodes (InvalidStateError); theme witness checked detached state before queued redraw. B4 uses actual line length only for visible geometry, waits for theme/remount. ISS-047 mobile pane reinitialization on redraw could override current interaction; initialize only once, Escape respects nested menu, filter text synchronized, stale row scroll cannot supersede active selection. ISS-048 clipboard feedback scoped to active copy button and row, single successful clipboard write, Studio no false success on absent clipboard, source fetch coalescing without fallback. Six actual responsive cases across 320/390/1440 and dark/light, clipboard readback, menu, callout/inspector/pane, bounds and screenshots. Support tab remains intentionally disabled per existing design; do not invent unsupported catalog UI. B3/B4 runtime pending. B5 engineering comparisons and B6 original finding-by-finding closure/IR remain. B2 archive https://github.com/reallakshman19/PipeComponentData/actions/runs/49346142489/artifacts/16788848333.

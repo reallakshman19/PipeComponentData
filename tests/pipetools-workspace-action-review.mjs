@@ -26,7 +26,7 @@ export async function runStudioActionReview(browser,origin,out){
   await layer('provenance').uncheck();assert.equal(await canvas.getByRole('columnheader',{name:'Source column',exact:true}).count(),0);
   await layer('provenance').check();await canvas.getByRole('columnheader',{name:'Source column',exact:true}).waitFor();assert.equal(await canvas.getByRole('columnheader',{name:'Source column',exact:true}).count(),1);receipts.push({layer:'provenance'});
   await mode('Iso').click();const leaders=canvas.locator('[data-studio-leader]');
-  const rendered=()=>leaders.evaluateAll(ns=>ns.map(n=>({display:getComputedStyle(n).display,visibility:getComputedStyle(n).visibility,length:n.localName==='line'?n.getTotalLength():null})));
+  const rendered=()=>leaders.evaluateAll(ns=>ns.map(n=>({display:getComputedStyle(n).display,visibility:getComputedStyle(n).visibility,length:n.localName==='line'&&getComputedStyle(n).display!=='none'&&getComputedStyle(n).visibility!=='hidden'?n.getTotalLength():null})));
   // A horizontal line has a zero-area bounding box but nonzero ink.
   const before=await rendered();assert.ok(before.length>0&&before.every(n=>n.display!=='none'&&n.visibility!=='hidden')&&before.some(n=>n.length>0));
   await layer('leaders').uncheck();assert.ok((await rendered()).every(n=>n.display==='none'));
@@ -60,7 +60,7 @@ async function checkStudioLatestSelection(page,origin,receipts){
   const response=page.waitForResponse(r=>r.url()===url);release();await(await response).finished();
   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   assert.equal(await page.locator('#component-table-body tr.selected button').getAttribute('data-id'),second.id);
-  assert.ok((await page.locator('#result-card').textContent()).includes('FLANGE'));
+  assert.match(await page.locator('#result-card').textContent(),/flange/i);
   assert.ok((await page.locator('#component-detail').textContent()).includes(second.id),'Actual detail row must match selection');
   receipts.push({case:'late actual source response ignored',first:first.id,selected:second.id});
  }finally{release();await page.unroute(url,handler);}

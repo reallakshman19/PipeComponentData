@@ -85,13 +85,11 @@ function selectTab({ button, host }, tab) {
 }
 
 async function copyJson({ button, host, payload }) {
+  const owner=activeRow?.id;
   try {
     await writeClipboardText(payload);
-    setStatus(host, 'Copied row JSON');
-    pulseButton(button, 'Copied');
-  } catch (error) {
-    setStatus(host, `Copy failed: ${error.message}`);
-  }
+    if(button.isConnected&&activeRow?.id===owner){setStatus(host,'Copied row JSON');pulseButton(button,'Copied');}
+  } catch(error){if(button.isConnected&&activeRow?.id===owner)setStatus(host,'Copy failed: '+error.message);}
 }
 
 function initSourceViewport() {

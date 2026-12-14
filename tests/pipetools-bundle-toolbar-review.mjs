@@ -41,8 +41,9 @@ export async function runBundleToolbarReview(browser,origin,out){
   await goto('rack');await ready('canvas-rack-section');await goto('loop');await ready('canvas-loop');
   near((await snapshot('canvas-loop')).scale,view.scale);receipts.push({case:'tab navigation restores owned view'});
   const old=await canvas('canvas-loop').elementHandle();
-  await page.locator('#theme-toggle-btn').click();await ready('canvas-loop');
-  assert.equal(await old.evaluate(n=>n.isConnected),false);
+  const theme=await page.locator('html').getAttribute('data-theme');
+  await page.locator('#theme-toggle-btn').click();
+  await page.waitForFunction(({old,theme})=>document.documentElement.dataset.theme!==theme&&!old.isConnected,{old,theme});await ready('canvas-loop');
   near((await snapshot('canvas-loop')).scale,view.scale);
   receipts.push({case:'theme remount preserves view'});await old.dispose();
   await page.locator('[data-module="PipeSpec DB"]').click();
