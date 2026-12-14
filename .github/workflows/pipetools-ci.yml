@@ -44,6 +44,9 @@ jobs:
       - name: Verify repository and build identical Pages artifact
         run: npm run pages:verify
 
+      - name: Verify benchmark library catalog and local evidence URLs
+        run: node --test tests/benchmark-library.test.mjs
+
       - name: Run additional Pipe Span engineering tests
         run: node --test tests/ir-pipe-span.test.mjs tests/ir-pipe-span-variable.test.mjs tests/ir-pipe-span-workbench.test.mjs tests/ir-pipe-span-hand-proof.test.mjs tests/ir-pipe-span-workstation.test.mjs tests/ir-pipe-span-drawing-edit.test.mjs tests/ir-pipe-span-case-thermal.test.mjs tests/ir-pipe-span-axial-thermal.test.mjs tests/ir-pipe-span-persistent-geometry.test.mjs tests/ir-pipe-span-corrective.test.mjs tests/ir-pipe-span-fit-source.test.mjs tests/ir-pipe-span-enhancement.test.mjs tests/ir-pipe-span-design.test.mjs tests/ir-pipe-span-worker-source.test.mjs tests/ir-pipe-span-revision.test.mjs tests/ir-pipe-span-local-properties.test.mjs tests/ir-pipe-span-owner-equilibrium.test.mjs tests/ir-pipe-span-recovery-parity.test.mjs tests/ir-pipe-span-station-owner.test.mjs
 
@@ -157,6 +160,11 @@ jobs:
           New-Item -ItemType Directory -Force $env:PIPE_SPAN_TEST_DIR | Out-Null
           npm install --no-save --package-lock=false playwright@1.51.1
           npx playwright install chromium
+      - name: Benchmark library access, root and nested deployment (diagnostic)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 12
+        run: node --experimental-vm-modules tests/benchmark-library-browser.mjs
       - name: EB06 actual modal UI and paired professional PDF (diagnostic)
         if: ${{ !cancelled() }}
         continue-on-error: true
