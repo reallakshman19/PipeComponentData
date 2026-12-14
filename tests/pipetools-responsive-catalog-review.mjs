@@ -36,6 +36,14 @@ export async function runResponsiveCatalogReview(browser,origin,out){
    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),value);checks.push('real clipboard value');
    if(!mobile){const raw=await copy.getAttribute('data-copy-raw');await copy.click({modifiers:['Shift']});await page.waitForFunction(raw=>navigator.clipboard.readText().then(v=>v===raw),raw);checks.push('real raw clipboard value');}
    if(mobile){
+    if(width===390&&theme==='dark'){
+     const locate=callouts.locator('[data-focus-fact]').first();await locate.waitFor({state:'visible'});
+     const fact=await locate.getAttribute('data-focus-fact'),scale=await panel.getAttribute('data-svg-scale');
+     await locate.click();
+     await page.waitForFunction(f=>[...document.querySelectorAll('#callout-panel [data-selected-spec="true"]')].some(n=>n.dataset.specKey===f),fact);
+     assert.ok(await panel.locator('text[data-selected-spec="true"]').count()>0);assert.equal(await panel.getAttribute('data-svg-scale'),scale);
+     checks.push('mobile locate exact source fact without zoom change');
+    }
     const toggle=page.locator('[data-detail-action="open-drawing-specs"]');
     await toggle.click();assert.equal(await toggle.getAttribute('aria-expanded'),'false');
     await toggle.click();assert.equal(await toggle.getAttribute('aria-expanded'),'true');

@@ -89,7 +89,7 @@ async function copyJson({ button, host, payload }) {
   try {
     await writeClipboardText(payload);
     if(button.isConnected&&activeRow?.id===owner){setStatus(host,'Copied row JSON');pulseButton(button,'Copied');}
-  } catch(error){if(button.isConnected&&activeRow?.id===owner)setStatus(host,'Copy failed: '+error.message);}
+  } catch(error){if(button.isConnected&&activeRow?.id===owner){setStatus(host,'Copy failed: '+error.message);pulseButton(button,'Copy failed');}}
 }
 
 function initSourceViewport() {
@@ -294,7 +294,9 @@ function setStatus(host, text, showReadout=false) {
  clearTimeout(statusTimer);
  if(activeFeedback)delete activeFeedback.dataset.actionFeedback;
  activeFeedback=null;
- if(s){s.textContent=message;if(!showReadout&&message){s.dataset.actionFeedback='true';activeFeedback=s;statusTimer=setTimeout(()=>{delete s.dataset.actionFeedback;},2400);}}
- const output=sourcePanel()?.querySelector('[data-drawing-readout]');
+ if(s){s.textContent=message;if(s.classList.contains('detail-action-status'))s.hidden=!message;if(!showReadout&&message){s.dataset.actionFeedback='true';activeFeedback=s;statusTimer=setTimeout(()=>{delete s.dataset.actionFeedback;},2400);}}
+ // Inspector actions have their own live status and must not hide the drawing readout.
+ const panel=sourcePanel();if(host&&panel&&host!==panel&&!panel.contains(host))return;
+ const output=panel?.querySelector('[data-drawing-readout]');
  if(output){output.hidden=!showReadout;output.textContent=showReadout?message:'';}
 }

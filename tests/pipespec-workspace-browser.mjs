@@ -19,6 +19,7 @@ import {runStudioActionReview,runBundleLifecycleReview} from './pipetools-worksp
 import {runBundleToolbarReview} from './pipetools-bundle-toolbar-review.mjs';
 import {runSpanSectionControlReview} from './pipetools-span-section-control-review.mjs';
 import {runResponsiveCatalogReview} from './pipetools-responsive-catalog-review.mjs';
+import {runAuditRemainderReview} from './pipetools-audit-remainder-review.mjs';
 import {runPairedEngineeringReview} from './pipetools-paired-engineering-review.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const siteRoot=path.resolve(root,process.env.PIPESPEC_SITE_ROOT||'.');
@@ -479,6 +480,7 @@ try{
 try{
  // Engineering comparison is advisory, not a new release gate.
  try{await runPairedEngineeringReview(browser,origin,out,root);}catch(error){console.error('R07 B5 numerical comparison advisory:',error);}
+ try{await runAuditRemainderReview(browser,origin,out);}catch(error){console.error('R07 B6 residual audit advisory:',error);}
  for(const [name,run] of [['R03 drawing action review',runUiActionReview],['R06 cross-family export',runCrossFamilyExportReview],['R04 Studio actions',runStudioActionReview],['R04 Bundle lifecycle',runBundleLifecycleReview],['R07 B2 Bundle toolbar and workspace',runBundleToolbarReview],['R07 B3 Span and Section controls',runSpanSectionControlReview],['R07 B4 responsive catalog',runResponsiveCatalogReview],['packaged release module identity',runReleaseConsistencyReview],['three actual owner typography witnesses',runUniformDimensionWitness],['whole drawing readability',runReadableDrawingReview],['symbol matrix',runSymbolMatrix],['R05b browser',runR05bBrowser],['mobile touch',runMobileTouch],['owner UI review',runOwnerUiReview],['mounted profile review',runMountedProfileReview],['R68 drawing retry',runRetryReview],['R67 production profiles',runProductionProfileReview]]){
   try{await run(browser,origin,out);}catch(error){browserErrors.push(name+': '+error.stack);console.error(error);}
  }

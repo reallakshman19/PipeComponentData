@@ -319,7 +319,7 @@ function renderResult() {
   }
   host.className = 'result-card';
   const alternatives=state.index.entries.filter(e=>e.id===state.selectedEntry?.id);
-  const sourceNote=alternatives.length>1?'<br><small>Selected catalog: '+escapeHtml(sourceLabel(state.selectedEntry.source))+' · '+alternatives.length+' source records share this component ID. Choose the intended source in Catalog Browser.</small>':'';
+  const sourceNote=alternatives.length>1?'<br><small>Selected catalog: '+escapeHtml(sourceLabel(state.selectedEntry.source))+' - '+alternatives.length+' source records share this component ID. Choose the intended source in Catalog Browser.</small>':'';
   host.innerHTML = `<strong>Exact match</strong><br><span>${escapeHtml(componentTitle(state.row))}</span><br><small>${escapeHtml(state.index.noFallbackPolicy)}</small>${sourceNote}`;
   document.getElementById('source-line').innerHTML = `Dataset: <code>${escapeHtml(displayLegacySource(state.row.datasetVersion))}</code> - Status: ${escapeHtml(state.row.dataStatus)} - Source token: ${escapeHtml(sourceToken(state.row))}`;
 }
