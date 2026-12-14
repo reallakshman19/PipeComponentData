@@ -43,20 +43,21 @@ export function selectedDrawingWeight(row={}){
  const label=fact.label==='Water-filled weight / m'?fact.label:fact.unit==='kg/m'||fact.unit==='lb/ft'?'Weight / length':'Weight';
  return {text:label+': '+formatFact(fact),path:fact.path,rawValue:fact.rawValue,unit:fact.unit,source:propertyTitle(fact)};
 }
+export function drawingIdentityMetadata(row,mode){
+ const i=selectedDrawingIdentity(row),weight=selectedDrawingWeight(row);
+ return {rowId:i.rowId,sourceMode:String(mode??''),sourceStatus:String(i.status??''),primaryDimensionPath:primaryDimensionFact(row)?.path??'',identityLines:JSON.stringify([i.name,i.size.join(' · '),i.options.join(' · ')].filter(Boolean).map(text=>({text})).concat([{...weight,weight:true}]))};
+}
 // Title strip is native SVG content and survives export. All CAD paths/anchors are untouched.
 export function attachSelectedDrawingIdentity(svg,row,mode){
  if(!svg)return false;
- const i=selectedDrawingIdentity(row),weight=selectedDrawingWeight(row);
+ const identity=drawingIdentityMetadata(row,mode);
  const raw=svg.getAttribute('viewBox')?.trim().split(/[ ,]+/).map(Number);
  if(raw?.length!==4||!raw.every(Number.isFinite)||raw[2]<=0||raw[3]<=0)return false;
  svg.querySelector('[data-selected-drawing-identity]')?.remove();
  svg.dataset.selectedDrawingOriginalViewBox=svg.dataset.selectedDrawingOriginalViewBox??raw.join(' ');
- svg.dataset.selectedRowId=i.rowId;
+ svg.dataset.selectedRowId=identity.rowId;
  const g=svg.ownerDocument.createElementNS('http://www.w3.org/2000/svg','g');
- g.dataset.selectedDrawingIdentity='true';g.dataset.rowId=i.rowId;
- g.dataset.sourceMode=String(mode??'');g.dataset.sourceStatus=String(i.status??'');
- g.dataset.primaryDimensionPath=primaryDimensionFact(row)?.path??'';
- g.dataset.identityLines=JSON.stringify([i.name,i.size.join(' · '),i.options.join(' · ')].filter(Boolean).map(text=>({text})).concat([{...weight,weight:true}]));
+ g.dataset.selectedDrawingIdentity='true';Object.assign(g.dataset,identity);
  g.setAttribute('fill','#172b40');g.setAttribute('stroke','none');
  svg.append(g);
  reflowDrawingIdentity(svg);

@@ -1,3 +1,4 @@
+import {clearMountedDrawingControls} from './svg/mountedDrawingProvenance.js';
 import {bindCatalogComparison} from './catalogComparisonView.js';
 import {sourceReferenceMarkup,bindSourceReferenceView} from './sourceReferenceView.js';
 import {visibleModule} from './settings/analysisVisibility.js';
@@ -177,8 +178,7 @@ function renderSourceSvgPanel(row) {
   const panel = document.getElementById('source-svg-panel');
   if (panel) {
     delete panel.dataset.currentSourceCode;
-    const link=panel.querySelector('[data-original-drawing-link]');
-    if(link){link.hidden=true;link.removeAttribute('href');link.removeAttribute('title');}
+    clearMountedDrawingControls(panel);
   }
   title.textContent = row ? selectedDrawingTitle(row) : 'Centre Canvas';
   title.title=title.textContent;
@@ -194,7 +194,7 @@ function renderSourceSvgPanel(row) {
     if (!isCurrent() || result.status === 'SUPERSEDED') return;
     if (result.status === 'OK') {
       title.textContent = selectedDrawingTitle(row);
-      kicker.textContent = `${result.sourceCode} · ${result.symbol.family} · ${result.symbol.referenceOnly?'Original reference profile · NTS':(result.symbol.standard || 'standard pending')+' · source row dimensions'}`;
+      kicker.textContent = activeMount.dataset.sourceDrawingDescription || `${result.sourceCode} · ${result.symbol.family} · ${result.symbol.referenceOnly?'Original reference profile · NTS':(result.symbol.standard || 'standard pending')+' · source row dimensions'}`;
     } else if (result.status === 'SOURCE_FACT_SHEET') {
       title.textContent = selectedDrawingTitle(row);
       kicker.textContent = result.reason;

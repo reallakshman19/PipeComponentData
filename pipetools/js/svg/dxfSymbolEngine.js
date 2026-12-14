@@ -20,6 +20,7 @@ import { addNippleReferencePanel } from './nippleReferencePanel.js';
 import { addRemainingReferencePanel } from './remainingReferencePanels.js';
 import { renderPsvSourceSheet, renderSupportSourceSheet } from './psvSourceSheet.js';
 import { attachSelectedDrawingIdentity } from './selectedDrawingIdentity.js';
+import {publishMountedDrawing,clearMountedDrawing} from './mountedDrawingProvenance.js';
 const mountOwners = new WeakMap();
 
 const SECTION_SOURCE_CODES = new Set(['Pipe1', 'Gflt1']);
@@ -83,7 +84,7 @@ export async function mountDxfSymbolSvg(row, container, profileCode) {
     const mode = planSelected ? 'source-dimensioned bolt layout · illustrative clocking' : isSection ? 'source-dimensioned section' : result.symbol.referenceOnly ? 'reference drawing · NTS' : 'source dimensions · NTS';
     const meta = metaNode(result, mode);
     if (result.symbol.sourceAlternatives?.length || plan) attachProfilePicker(meta, result, row, container, current,plan,planSelected);
-    mountMetaAndViewport(container, viewport, meta);
+    mountMetaAndViewport(container, viewport, meta, activeCode);
     includeNativeLabelBounds(svgNode);
     attachSelectedDrawingIdentity(svgNode,row,mode);
     const sheet=svgNode.viewBox?.baseVal;
@@ -96,7 +97,7 @@ export async function mountDxfSymbolSvg(row, container, profileCode) {
     refreshNativeDimensionLayout(container);
     renderDimensionCalloutDiagnostics(row, result.symbol, container, callouts, { slotPopulation });
     scheduleStoredOffset(container,{...result,sourceCode:activeCode});
-    return { ...result, renderMode: planSelected?'source-dimensioned-flange-plan':isSection ? 'source-dimensioned-section' : 'inline', slotPopulation };
+    return { ...result, activeDrawingProfile:activeCode, renderMode: planSelected?'source-dimensioned-flange-plan':isSection ? 'source-dimensioned-section' : 'inline', slotPopulation };
   } catch (error) {
     if (!current()) return superseded();
     // An unlabelled original can be opened via source link; never substitute an inaccurate schematic on render failure.
@@ -144,17 +145,9 @@ function sourceViewport(target) {
   return viewport;
 }
 
-function mountMetaAndViewport(container, viewport, meta) {
+function mountMetaAndViewport(container, viewport, meta, profileCode) {
   container.replaceChildren(viewport);
-  container.dataset.sourceDrawingDescription=meta.textContent;
-  const panel=container.closest?.('#source-svg-panel');
-  const link=panel?.querySelector('[data-original-drawing-link]');
-  const source=meta.querySelector('a');
-  if(link){
-    link.hidden=!source;
-    if(source){link.href=source.href;link.title=meta.textContent;}
-    else{link.removeAttribute('href');link.removeAttribute('title');}
-  }
+  publishMountedDrawing(container,meta,profileCode);
 }
 
 function metaNode(result, mode = 'inline') {
@@ -172,6 +165,7 @@ function metaNode(result, mode = 'inline') {
 }
 
 function renderSvgUnavailable(container, reason) {
+  clearMountedDrawing(container);
   const node = document.createElement('div');
   node.className = 'svg-unavailable';
   const title = document.createElement('strong');
@@ -250,7 +244,7 @@ function mountSourceFactSheet(row,container,markup,symbol){
  const svg=parseSvgNode(markup);
  if(!svg)throw Error('Source sheet could not be constructed');
  const result={status:'SOURCE_FACT_SHEET',sourceCode:symbol.sourceCode,symbol,reason:symbol.referenceReason};
- mountMetaAndViewport(container,sourceViewport(svg),metaNode(result,'source facts only · no original geometry'));
+ mountMetaAndViewport(container,sourceViewport(svg),metaNode(result,'source facts only · no original geometry'),symbol.sourceCode);
  attachSelectedDrawingIdentity(svg,row,'Source facts only · no geometry');
  container.style.setProperty('--native-drawing-aspect',svg.viewBox.baseVal.width+' / '+svg.viewBox.baseVal.height);
  refreshNativeDimensionLayout(container);
