@@ -89,7 +89,7 @@ export async function mountDxfSymbolSvg(row, container, profileCode) {
     if (result.symbol.sourceAlternatives?.length || plan) attachProfilePicker(meta, result, row, container,plan,planSelected);
     container.replaceChildren(viewport);
     includeNativeLabelBounds(svgNode);
-    attachSelectedDrawingIdentity(svgNode,row,mode);
+    if(!attachSelectedDrawingIdentity(svgNode,row,mode))throw Error('Drawing identity could not be attached');
     const sheet=svgNode.viewBox?.baseVal;
     if(sheet?.width>0&&sheet?.height>0)container.style.setProperty('--native-drawing-aspect',sheet.width+' / '+sheet.height);
     else container.style.removeProperty('--native-drawing-aspect');
@@ -109,8 +109,10 @@ export async function mountDxfSymbolSvg(row, container, profileCode) {
     if(previous){
       restoreDrawing(container,previous);
       const receipt=previous.viewport.__pipeToolsDrawingReceipt;
-      if(receipt)renderDimensionCalloutDiagnostics(receipt.row,receipt.symbol,container,receipt.callouts,{slotPopulation:receipt.slotPopulation});
-      showDrawingRequest(container,'Could not load '+profileCode+' · showing '+previous.profile+' · '+reason+'. Select the view again to retry.');
+      let diagnosticWarning='';
+      try{if(receipt)renderDimensionCalloutDiagnostics(receipt.row,receipt.symbol,container,receipt.callouts,{slotPopulation:receipt.slotPopulation});}
+      catch(diagnosticError){diagnosticWarning=' · Callout refresh: '+diagnosticError.message;}
+      showDrawingRequest(container,'Could not load '+profileCode+' · showing '+previous.profile+' · '+reason+'. Select the view again to retry.'+diagnosticWarning);
       return {status:'PROFILE_RETAINED',reason,activeDrawingProfile:previous.profile,symbol:receipt?.symbol??null};
     }
     // Never substitute an inaccurate schematic on render failure.

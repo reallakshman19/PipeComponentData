@@ -1,6 +1,7 @@
 // The mounted drawing owns its description, original source link and profile control.
 export function clearMountedDrawingControls(panel){
  if(!panel)return;
+ const readout=panel.querySelector('[data-drawing-readout]');if(readout){readout.hidden=true;readout.textContent='';}
  const status=panel.querySelector('[data-drawing-request-status]');if(status){status.hidden=true;status.textContent='';}
  panel.querySelector('[data-drawing-profile-host]')?.replaceChildren();
  const link=panel.querySelector('[data-original-drawing-link]');
@@ -12,6 +13,8 @@ export function publishMountedDrawing(container,meta,profileCode){
  picker?.remove();
  container.dataset.sourceDrawingDescription=meta.textContent;
  container.dataset.activeDrawingProfile=String(profileCode??'');
+ const svg=container.querySelector('.source-svg-viewport > svg');
+ if(svg){svg.dataset.activeDrawingProfile=container.dataset.activeDrawingProfile;svg.dataset.sourceDrawingDescription=container.dataset.sourceDrawingDescription;}
  clearMountedDrawingControls(panel);
  const slot=panel?.querySelector('[data-drawing-profile-host]');
  if(picker&&slot)slot.append(picker);

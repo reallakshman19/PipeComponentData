@@ -130,7 +130,7 @@ function locateDimension(host,labelIndex) {
  const result=locateMountedDimension({svg,canvas,viewport,view:readViewport(),applyView:setViewport,panPixels:v=>({x:toPx(v.panX,'x'),y:toPx(v.panY,'y')}),labelIndex});
  if(!result)return setStatus(host,'No visible dimension text to locate');
  // A selection/locate action must not persist a new zoom or overwrite the saved view.
- setStatus(host,'Selected '+result.label.textContent.trim());
+ setStatus(host,'Selected '+result.label.textContent.trim(),true);
 }
 function focusDimension(host,labelIndex) {
  const svg=sourceSvg(),canvas=document.querySelector('[data-pipespec-source-svg-host]'),viewport=canvas?.querySelector('.source-svg-viewport');
@@ -141,7 +141,7 @@ function focusDimension(host,labelIndex) {
  const result=focusMountedDimension({svg,canvas,viewport,view,target,maxScale:MAX_SCALE,labelIndex,applyView:setViewport,panPixels:v=>({x:toPx(v.panX,'x'),y:toPx(v.panY,'y')})});
  if(!result)return setStatus(host,'No visible dimension text to focus');
  persistActiveSvgView();
- setStatus(host,'Dimension '+(result.index+1)+'/'+result.count+' · '+result.label.textContent.trim()+' · '+Math.round(result.height)+' px'+(result.height+0.5<target?' (zoom limit)':'')+' · Fit restores overview');
+ setStatus(host,'Dimension '+(result.index+1)+'/'+result.count+' · '+result.label.textContent.trim()+' · '+Math.round(result.height)+' px'+(result.height+0.5<target?' (zoom limit)':'')+' · Fit restores overview',true);
 }
 
 function fitSvg(host) {
@@ -254,4 +254,9 @@ function pulseButton(button, label) {
   const p = s.textContent; s.textContent = label;
   setTimeout(() => { s.textContent = p; syncCalloutModeButtons(); }, 1100);
 }
-function setStatus(host, text) { const s = host?.querySelector?.('[data-detail-status]') ?? document.querySelector('[data-detail-status]'); if (s) s.textContent = esc(text); }
+function setStatus(host, text, showReadout=false) {
+ const s=host?.querySelector?.('[data-detail-status]')??document.querySelector('[data-detail-status]');
+ if(s)s.textContent=String(text??'');
+ const output=sourcePanel()?.querySelector('[data-drawing-readout]');
+ if(output){output.hidden=!showReadout;output.textContent=showReadout?String(text??''):'';}
+}

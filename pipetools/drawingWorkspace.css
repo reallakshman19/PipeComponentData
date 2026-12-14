@@ -103,3 +103,7 @@
 /* No footer tracks: live action feedback remains available to assistive technology. */
 #source-svg-panel .drawing-action-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
 #source-svg-panel [data-original-drawing-link][hidden]{display:none!important}
+
+/* Read/Locate retain a readable exact value outside the source geometry. */
+#source-svg-panel [data-drawing-readout]:not([hidden]),#source-svg-panel [data-drawing-request-status]:not([hidden]){display:block;font-size:1rem;line-height:1.35;white-space:normal;overflow-wrap:anywhere;margin:4px 0;color:var(--text)}
+#source-svg-panel [data-drawing-readout][hidden],#source-svg-panel [data-drawing-request-status][hidden]{display:none}

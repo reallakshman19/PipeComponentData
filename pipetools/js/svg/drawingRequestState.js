@@ -25,7 +25,7 @@ export function previousDrawing(container,row,profileCode){
  const link=panel?.querySelector('[data-original-drawing-link]');
  return {viewport,profile,description:container.dataset.sourceDrawingDescription,aspect:container.style.getPropertyValue('--native-drawing-aspect'),
   picker:slot?.firstElementChild,href:link?.getAttribute('href'),linkTitle:link?.getAttribute('title'),
-  heading:panel?.querySelector('#source-svg-kicker')?.textContent};
+  heading:panel?.querySelector('#source-svg-kicker')?.textContent,sourceCode:panel?.dataset.currentSourceCode};
 }
 export function restoreDrawing(container,previous){
  if(!container.contains(previous.viewport))container.replaceChildren(previous.viewport);
@@ -33,6 +33,7 @@ export function restoreDrawing(container,previous){
  container.dataset.activeDrawingProfile=previous.profile;
  container.dataset.sourceDrawingDescription=previous.description??'';
  const panel=container.closest('#source-svg-panel');
+ if(panel){if(previous.sourceCode)panel.dataset.currentSourceCode=previous.sourceCode;else delete panel.dataset.currentSourceCode;}
  const slot=panel?.querySelector('[data-drawing-profile-host]');
  if(slot&&previous.picker&&!slot.contains(previous.picker))slot.replaceChildren(previous.picker);
  const select=slot?.querySelector('select');if(select)select.value=previous.profile;

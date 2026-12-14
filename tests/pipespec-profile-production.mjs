@@ -1,0 +1,142 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {writeFile} from 'node:fs/promises';
+import path from 'node:path';
+import {selectDxfSymbol} from '../pipetools/js/svg/dxfManifestLookup.js';
+const json=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url),'utf8'));
+const rows=json('data/normalized/flanges-specialty-source-expanded.json').rows;
+const normal=json('data/normalized/flanges.json').rows;
+const manifest=json('pipetools/symbols/dxf/dxf-symbol-manifest.json');
+const witness=Object.values(json('pipetools/data/flange-plan-witnesses.json').entries)[0];
+const planRow=normal.find(r=>r.source===witness.source&&r.sourceRow===witness.sourceRow&&r.subtype==='BLIND');
+const host='[data-pipespec-source-svg-host]';
+const picker=page=>page.getByRole('combobox',{name:'Drawing view',exact:true});
+const menu=page=>page.locator('[data-drawing-more]');
+async function openMenu(page){if(!await menu(page).evaluate(n=>n.open))await menu(page).locator('summary').click();}
+async function selected(page,rowId,profile){
+ await page.waitForFunction(({rowId,profile})=>{const h=document.querySelector('[data-pipespec-source-svg-host]'),s=h?.querySelector('svg[data-selected-row-id]');return s?.dataset.selectedRowId===rowId&&!!h.dataset.activeDrawingProfile&&(!profile||h.dataset.activeDrawingProfile===profile)&&s.dataset.activeDrawingProfile===h.dataset.activeDrawingProfile;},{rowId,profile});
+}
+async function selectType(page,type,rowId){
+ const shell=page.locator('.app-shell');
+ if(await shell.getAttribute('data-mobile-pane')!=='list'&&await page.locator('[data-mobile-pane-btn="list"]').isVisible())await page.locator('[data-mobile-pane-btn="list"]').click();
+ const family=page.locator('[data-group="component"][data-card="FLANGE"]');
+ if(!await family.evaluate(n=>n.classList.contains('active')))await family.click();
+ const chip=page.locator('[data-group="subtype"][data-card="'+type+'"]');
+ await chip.waitFor();await chip.click();
+ await page.waitForFunction(type=>document.querySelector('[data-group="subtype"][data-card="'+type+'"]')?.classList.contains('active')&&document.querySelector('#table-frame tr[data-row-id]'),type);
+ let row=page.locator('#table-frame tr[data-row-id]').first();
+ if(rowId){row=page.locator('#table-frame tr[data-row-id='+JSON.stringify(rowId)+']');if(!await row.count()){const all=page.locator('[data-table-toggle="show-all"]');if(await all.isVisible())await all.click();} }
+ await row.waitFor();const id=await row.getAttribute('data-row-id');await row.click();await selected(page,id);await openMenu(page);await picker(page).waitFor();
+ return id;
+}
+async function load(page,origin){await page.goto(origin+'/pipetools/index.html?fresh=1');await page.locator('#table-frame tr[data-row-id]').first().waitFor();}
+async function readState(page){return page.evaluate(()=>{const h=document.querySelector('[data-pipespec-source-svg-host]'),s=h?.querySelector('svg[data-selected-row-id]'),a=document.querySelector('[data-original-drawing-link]');return {row:s?.dataset.selectedRowId,profile:h?.dataset.activeDrawingProfile,source:s?.dataset.originalDxf,description:h?.dataset.sourceDrawingDescription,exportProfile:s?.dataset.activeDrawingProfile,href:a?.href};});}
+async function assertProfile(page,origin,row,code){
+ await selected(page,row.id,code);
+ const state=await readState(page),symbol=selectDxfSymbol(manifest,row),alt=symbol.sourceAlternatives?.find(x=>x.code===code);
+ assert.equal(state.href,new URL(origin+'/pipetools/symbols/dxf/'+(alt?.svg??symbol.svg)).href);
+ assert.equal(state.exportProfile,code);assert.ok(state.description);assert.equal(state.row,row.id);
+ if(alt){assert.equal(state.source,alt.path.split('/').at(-1));}
+ return state;
+}
+async function exportProfile(page,profile,rowId){
+ await openMenu(page);const download=page.waitForEvent('download');
+ await page.locator('[data-detail-action="download-svg"]').click();
+ const file=await (await download).path(),svg=readFileSync(file,'utf8');
+ assert.ok(svg.includes('data-active-drawing-profile="'+profile+'"'));assert.ok(svg.includes('data-selected-row-id="'+rowId+'"'));
+}
+async function startup(browser,origin,evidence){
+ if(!process.env.PIPESPEC_SITE_ROOT)return;
+ const ctx=await browser.newContext(),page=await ctx.newPage();
+ try{
+  const html=await(await ctx.request.get(origin+'/')).text();
+  assert.doesNotMatch(html,/<h1|Open Pipe Component Studio/);assert.match(html,/location\.replace/);
+  await page.goto(origin+'/?fresh=1#workspace',{waitUntil:'commit'}).catch(e=>{if(!String(e).includes('ERR_ABORTED'))throw e;});
+  await page.waitForURL(u=>u.pathname.endsWith('/pipetools/')&&u.search==='?fresh=1'&&u.hash==='#workspace');
+  await page.locator('#table-frame tr[data-row-id]').first().waitFor();
+  evidence.push({case:'root entry',url:page.url()});
+ }finally{await ctx.close();}
+}
+async function allProfiles(browser,origin,out,evidence){
+ for(const width of [320,375,390,430,768,1440]){
+  const ctx=await browser.newContext({viewport:{width,height:900},hasTouch:width<=768}),page=await ctx.newPage();
+  try{
+   await load(page,origin);
+   for(const type of ['BS10_TABLE','API6B_WN','COMPACT_SOURCE']){
+    const id=await selectType(page,type),row=rows.find(r=>r.id===id);assert.ok(row,id);
+    const symbol=selectDxfSymbol(manifest,row);assert.ok(symbol.sourceAlternatives?.length>1,type);
+    for(const alt of symbol.sourceAlternatives){
+     if(await picker(page).inputValue()!==alt.code)await picker(page).selectOption(alt.code);
+     evidence.push({case:'actual profile',width,...await assertProfile(page,origin,row,alt.code)});
+    }
+   }
+   await page.screenshot({path:path.join(out,'R67-profiles-'+width+'.png')});
+   const id=await selectType(page,'BLIND',planRow.id);assert.equal(id,planRow.id);
+   await picker(page).selectOption('FLANGE_PLAN');
+   await assertProfile(page,origin,planRow,'FLANGE_PLAN');
+   await page.locator('[data-detail-action="svg-focus-dimension"]').click();
+   const readout=page.locator('[data-drawing-readout]');
+   assert.ok(await readout.isVisible());assert.match(await readout.textContent(),/Dimension \d+\/\d+.*mm/);
+   assert.ok(await readout.evaluate(n=>parseFloat(getComputedStyle(n).fontSize)>=parseFloat(getComputedStyle(document.documentElement).fontSize)));
+   await page.locator('[data-detail-action="svg-fit"]').click();assert.equal(await readout.isVisible(),false);
+   if(width===320||width===1440)await exportProfile(page,'FLANGE_PLAN',id);
+   evidence.push({case:'plan and Read',width,row:id});
+  }finally{await ctx.close();}
+ }
+}
+async function faultScenario(browser,origin,evidence){
+ const ctx=await browser.newContext({viewport:{width:1440,height:900}}),page=await ctx.newPage();
+ try{
+  await load(page,origin);const id=await selectType(page,'API6B_WN'),row=rows.find(r=>r.id===id);
+  const [a,b,c]=selectDxfSymbol(manifest,row).sourceAlternatives;assert.ok(c);
+  await assertProfile(page,origin,row,a.code);
+  const uri=new URL(origin+'/pipetools/symbols/dxf/'+b.svg).href;
+  // Actual request failure, then real source retry. No substitute geometry.
+  await page.route(uri,route=>route.abort('failed'),{times:1});
+  await picker(page).selectOption(b.code);
+  await page.waitForFunction(()=>document.querySelector('[data-drawing-request-status]')?.textContent.startsWith('Could not load'));
+  assert.equal((await readState(page)).profile,a.code);assert.equal(await picker(page).inputValue(),a.code);
+  await assertProfile(page,origin,row,a.code);evidence.push({case:'failed fetch retained',row:id});
+  let release;const hold=new Promise(resolve=>release=resolve);let hit;const entered=new Promise(resolve=>hit=resolve);
+  await page.route(uri,async route=>{hit();await hold;await route.continue();},{times:1});
+  try{
+   await picker(page).selectOption(b.code);await entered;
+   // Export actual mounted A while B is pending, then switch to C on the same persistent control.
+   await exportProfile(page,a.code,id);await openMenu(page);await picker(page).selectOption(c.code);
+   await assertProfile(page,origin,row,c.code);
+   const response=page.waitForResponse(res=>res.url()===uri);release();await (await response).finished();
+   await page.waitForTimeout(200);
+   await assertProfile(page,origin,row,c.code);evidence.push({case:'latest intent and pending export',row:id});
+   await openMenu(page);await picker(page).selectOption(b.code);await assertProfile(page,origin,row,b.code);
+   evidence.push({case:'retry succeeded',row:id});
+  }finally{release();}
+ }finally{await ctx.close();}
+}
+async function supersession(browser,origin,evidence,leaveModule){
+ const ctx=await browser.newContext({viewport:{width:1440,height:900}}),page=await ctx.newPage();
+ try{
+  await load(page,origin);const id=await selectType(page,'API6B_WN'),row=rows.find(r=>r.id===id);
+  const b=selectDxfSymbol(manifest,row).sourceAlternatives[1],uri=new URL(origin+'/pipetools/symbols/dxf/'+b.svg).href;
+  let release;const hold=new Promise(resolve=>release=resolve);let hit;const entered=new Promise(resolve=>hit=resolve);
+  await page.route(uri,async route=>{hit();await hold;await route.continue();},{times:1});
+  try{
+   await picker(page).selectOption(b.code);await entered;
+   if(leaveModule){
+    await page.locator('[data-module="Settings"]').click();
+    await page.locator('[data-module="Settings"].active').waitFor();
+   }else{
+    const other=page.locator('#table-frame tr[data-row-id]').nth(1),otherId=await other.getAttribute('data-row-id');
+    assert.notEqual(otherId,id);await other.click();await selected(page,otherId);
+   }
+   const response=page.waitForResponse(res=>res.url()===uri);release();await(await response).finished();await page.waitForTimeout(200);
+   if(leaveModule){assert.equal(await page.locator('#pipespec-workspace').isVisible(),false);assert.notEqual((await readState(page)).profile,b.code);}
+   else{assert.notEqual((await readState(page)).row,id);assert.notEqual((await readState(page)).profile,b.code);}
+   evidence.push({case:leaveModule?'module supersession':'row supersession',row:id});
+  }finally{release();}
+ }finally{await ctx.close();}
+}
+export async function runProductionProfileReview(browser,origin,out){
+ const evidence=[];
+ try{await startup(browser,origin,evidence);await faultScenario(browser,origin,evidence);await supersession(browser,origin,evidence,false);await supersession(browser,origin,evidence,true);await allProfiles(browser,origin,out,evidence);}
+ finally{await writeFile(path.join(out,'R67-production-profile-review.json'),JSON.stringify({evidence},null,2));}
+}
