@@ -1,3 +1,4 @@
+import {validationAsset} from '../reports/benchmarkAssets.js';
 // Owner-approved benchmark library. Fixed values are independent hand references,
 // not outputs recomputed by the production solver. Precision matches published reports.
 const b=(id,title,mode,scopes,projects,evidence)=>({id:'PS-B'+id,title,mode,scopes,projects,evidence,pdf:'PS-B'+id+'.pdf'});
@@ -14,5 +15,5 @@ export const BENCHMARKS=Object.freeze([
 export const benchmarkScopes=[['all','All eight'],['sizing','Pipe Support Span'],['analysis','Beam analysis'],['compare','Case comparison']];
 export function benchmarkScope(mode){return benchmarkScopes.some(([id])=>id===mode)?mode:'all';}
 export function benchmarksFor(scope){return scope==='all'?BENCHMARKS:BENCHMARKS.filter(b=>b.scopes.includes(scope));}
-export const benchmarkAsset=name=>new URL('../../data/validation/benchmarks/'+name,import.meta.url).href;
+export const benchmarkAsset=name=>validationAsset('benchmarks/'+name);
 export function benchmarkTargetMode(benchmark,scope){return benchmark.scopes.includes(scope)?scope:benchmark.mode;}
