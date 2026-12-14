@@ -76,7 +76,7 @@ export function familyCases(id){
  case 'EB11':return physical(thermalLoopCases,closedLoopComparison);
  case 'EB12':return physical([...closedLoopPhysicalCases,...thermalLoopCases].map(b=>({...b,id:'EB12-NATIVE-'+b.id,title:'Native curve — '+b.id})),closedLoopComparison);
  case 'EB13':return [...physical(pressureLoopCases,pressureLoopComparison),...signed(signedPressureCases,signedComparison)];
- case 'EB14':return signed(['piping-load-cases','physical-flexibility-cases'].flatMap(solverId=>nozzleCases.map(b=>({...b,solverId,id:b.id+'-'+(solverId==='piping-load-cases'?'NATIVE':'FORCE')}))),(b,c)=>{throw Error('Use full nozzle result');}).map((x,i)=>{const solverId=i<nozzleCases.length?'piping-load-cases':'physical-flexibility-cases',b={...nozzleCases[i%nozzleCases.length],id:x.id,solverId};return descriptor(b,nozzleComparison,callCases,solverId);});
+ case 'EB14':return ['piping-load-cases','physical-flexibility-cases'].flatMap(solverId=>nozzleCases.map(x=>{const b={...x,id:x.id+'-'+(solverId==='piping-load-cases'?'NATIVE':'FORCE'),solverId};return descriptor(b,nozzleComparison,callCases,solverId);}));
  case 'EB15':return frictionCases();
  case 'EB16':return multisupportCases().map(c=>history(c,exportComparisons));
  case 'EB17':return coupledCases().map(c=>history(c,coupledExportComparisons));

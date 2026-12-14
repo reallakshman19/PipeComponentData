@@ -89,7 +89,7 @@ function drawMain(state, actions) {
   if (state.activeModule === 'Pipe Span') return renderPipeSpanMain(state, actions, pipeSpanSvg);
   if (state.activeModule === 'Section Designer') return renderSectionDesignerMain(state, actions);
   if (state.activeModule === '3D Stress & Network') return renderNetwork3dMain(state, actions);
-  if (state.activeModule === 'Reports') return renderReportsMain(state);
+  if (state.activeModule === 'Reports') return renderReportsMain(state,undefined,false,actions);
   if (state.activeModule === '2D Bundle Calc') return renderBundleMain(state, actions);
   if (state.activeModule === 'Settings') return renderSettingsMain(state, actions);
   renderPipeSpecWorkspace(state, actions);

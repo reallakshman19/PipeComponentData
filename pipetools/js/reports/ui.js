@@ -26,12 +26,12 @@ export function renderReportsStrip(host) {
   </div></section>`;
 }
 
-export function renderReportsMain(state, target = document.getElementById('module-stage') || document.getElementById('table-frame'),rerun=false) {
+export function renderReportsMain(state, target = document.getElementById('module-stage') || document.getElementById('table-frame'),rerun=false,actions) {
   if (!target) return;
   const unlocked=benchmarkUnlocked();let bench=unlocked&&(!rerun&&latestReports.get(state));
   if(unlocked&&!bench){bench={...runBuiltInEngineBenchmarks(),runId:++validationSequence,runAt:new Date().toISOString()};latestReports.set(state,bench);}
   const summary=bench?benchmarkSummary(bench):null;
-  if(rerun){const report=runActiveProjectValidation(state,bench?.runId??++validationSequence,bench?.runAt??new Date().toISOString(),()=>{if(state.activeModule==='Reports'&&target.isConnected)renderReportsMain(state,target);});latestProjects.set(state,{report,key:activeProjectKey(state)});}
+  if(rerun){const report=runActiveProjectValidation(state,bench?.runId??++validationSequence,bench?.runAt??new Date().toISOString(),()=>{if(state.activeModule==='Reports'&&target.isConnected)renderReportsMain(state,target,false,actions);});latestProjects.set(state,{report,key:activeProjectKey(state)});}
   const active=latestProjects.get(state),stale=Boolean(active&&active.key!==activeProjectKey(state));
   const solvers = engine.registry.listSolvers();
   const sd = state.sectionDesigner;
@@ -48,7 +48,7 @@ export function renderReportsMain(state, target = document.getElementById('modul
 
   target.innerHTML = `<div class="pipe-span-shell no-calculator-rail"><section class="pipe-span-main">
     <header class="pipe-span-header">
-      <div><h3>Engineering Suite Reports &amp; Validation Benchmarks</h3><p>Live self-verification powered by <code>src/validation</code> &amp; <code>src/engine</code>.</p></div>
+      <div><h3>Engineering Suite Reports &amp; Validation Benchmarks</h3><p>Independent reference comparisons and current project diagnostics.</p></div>
       <div class="pipe-span-header-actions">
         <button type="button" class="primary" id="rep-run-validation">Run validation</button> <button type="button" id="rep-professional-library" title="Open engineering benchmark library">Professional benchmarks</button> <button type="button" id="rep-dl-json">Export Full Benchmark + Project JSON</button>
       </div>
@@ -67,9 +67,9 @@ export function renderReportsMain(state, target = document.getElementById('modul
     </div>
   </section></div>`;
 
-  target.querySelector('#rep-unlock-benchmarks')?.addEventListener('click',()=>requestBenchmarkAccess(target,()=>renderReportsMain(state,target)));
-  target.querySelector('#rep-professional-library')?.addEventListener('click',()=>openProfessionalBenchmarks(target));
-  target.querySelector('#rep-run-validation')?.addEventListener('click',()=>renderReportsMain(state,target,true));
+  target.querySelector('#rep-unlock-benchmarks')?.addEventListener('click',()=>requestBenchmarkAccess(target,()=>renderReportsMain(state,target,false,actions)));
+  target.querySelector('#rep-professional-library')?.addEventListener('click',()=>openProfessionalBenchmarks(target,{openProject:actions?patch=>{actions.updateNetwork3d(patch);actions.setModule('3D Stress & Network');}:undefined}));
+  target.querySelector('#rep-run-validation')?.addEventListener('click',()=>renderReportsMain(state,target,true,actions));
   target.querySelector('#rep-dl-json')?.addEventListener('click', () => {
     triggerFileDownload('pipetools-unified-report.json', JSON.stringify({ benchmarkReport: bench||null, scope:'REFERENCE_AND_SELECTED_PROJECT',summary,activeProjectValidation:active?.report??null,activeProjectStale:Boolean(active&&active.key!==activeProjectKey(state)), rackLines: sd?.lines || [], globalSettings: sd?.globalSettings || {} }, null, 2), 'application/json');
   });

@@ -21,8 +21,8 @@ export function publishBenchmarkLibrary(dest){
   });
   const referenceName=archiveNames.find(n=>n===id+'-reference-evidence.json'||n===id+'-reference-audit.json');
   let reference=null;if(referenceName){reference=rel+referenceName;copy(path.join(files,referenceName),root+reference);}
-  const report=rel+'evidence/'+id+'.pdf',packaged=existsSync(path.join(dest,root,report));
-  return {id,title,count:cases.length,file:put(rel+id+'.json',{id,cases}),reference,report:packaged?report:null,scope:'Reference configuration and independent analytical comparison. Open native project where supported; no change to active project for live comparisons.',evidenceNote:packaged?'Archived paired hand calculation and actual UI evidence; not a fresh browser replay.':'Independent references and live kernel comparison available. Paired historical PDF is not packaged in this deployment.'};
+  const report=rel+'evidence/'+id+'.pdf',packaged=existsSync(path.join(dest,root,report)),zip=rel+'evidence/'+id+'.zip',archive=existsSync(path.join(dest,root,zip))?zip:null;
+  return {id,title,count:cases.length,file:put(rel+id+'.json',{id,cases}),reference,report:packaged?report:null,archive,scope:'Reference configuration and independent analytical comparison. Open native project where supported; no change to active project for live comparisons.',evidenceNote:packaged||archive?'Archived paired hand calculation and actual UI evidence; not a fresh browser replay.':'Independent references and live kernel comparison available. Paired historical PDF is not packaged in this deployment.'};
  });
  return put(rel+'index.json',{schema:'pipetools-professional-benchmarks/v1',families:entries});
 }
