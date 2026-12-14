@@ -1,4 +1,4 @@
-# PR52 work report — R07 B4 responsive/catalog closure
+# PR52 work report — R07 B5 paired engineering comparison
 
 ## 0. PR Mission Control
 | Field | Value |
@@ -8,10 +8,10 @@
 | PR | [#52](https://github.com/reallakshman19/PipeComponentData/pull/52) — draft |
 | Branch | fix/unified-ui-actions-r03 |
 | Base | 38bb08c62d9f40ce5161e96215ac0ddc95ed1372 |
-| Last observed tested checkpoint | c30883c7d0982281ba0a756920cc9915028a3186 (R07-B4 delta follows) |
+| Last observed tested checkpoint | 79aefae8c048db2251b460c47f68a5dfb0a42b5c (R07-B5 delta follows) |
 | Stage | 2 — draft PR created; production implementation |
 | Engineering status | B1 10/10 cross-family exports/popups, 5/5 smoke tests, 8/9 Studio controls, 200/200 disposal; B2 implementation awaiting replay |
-| Exact next action | Reconcile B3/B4 real browser receipts, execute B5 nine before/after numerical benchmarks and B6 closure. No merge without Approved. |
+| Exact next action | Reconcile exact B5 paired engineering and B4 browser receipts, then B6 finding-by-finding closure and IR. No merge without Approved. |
 
 ### Handover in 60 seconds
 A01–A05 production work committed in one PR. Local D: candidate was not available; main was used as the source of truth. Biggest remaining risk is drawing/export parity and actual browser actions, including Studio projection availability and Bundle text scaling. R03 33853b68 actual artifact: 226 source tests, 1134 native drawings, 999 additional cases, 36 owner UI, 4 touch and 31 action checks passed; blind flange typography and six Fit/readout scenarios failed. R04 062442cb corrected those paths, added Studio/canvas browser experiments; three workflows green, engineering foundation steps passed, full replay running at last inspection. R05 addresses two further source defects, so exact-head replay is needed.
@@ -71,3 +71,6 @@ B2 exact candidate: 3/5 workflows green (CI/source expansion/DXF); PipeSpec real
 
 ## 11. R07 B4 responsive and catalog action ownership
 B2 exact actual Windows run 49346142489 job 151854387926: 20/20 four-toolbar operations, 200/200 disposal, tab navigation view persistence and 10/10 cross-family exports all passed. Remaining Studio witness measured getTotalLength on deliberately hidden nodes (InvalidStateError); theme witness checked detached state before queued redraw. B4 uses actual line length only for visible geometry, waits for theme/remount. ISS-047 mobile pane reinitialization on redraw could override current interaction; initialize only once, Escape respects nested menu, filter text synchronized, stale row scroll cannot supersede active selection. ISS-048 clipboard feedback scoped to active copy button and row, single successful clipboard write, Studio no false success on absent clipboard, source fetch coalescing without fallback. Six actual responsive cases across 320/390/1440 and dark/light, clipboard readback, menu, callout/inspector/pane, bounds and screenshots. Support tab remains intentionally disabled per existing design; do not invent unsupported catalog UI. B3/B4 runtime pending. B5 engineering comparisons and B6 original finding-by-finding closure/IR remain. B2 archive https://github.com/reallakshman19/PipeComponentData/actions/runs/49346142489/artifacts/16788848333.
+
+## 12. R07 B5 paired engineering comparison
+B3 actual Windows run 49348460031: 14/15 controls passed; three actual SVG exports, fit/zoom, plan switch, support inspection; measure-mode assertion preceded scheduled render. Wait on actual mode transition (no change to engineering behavior). B4 repository CI/source expansion/DXF green; real browser/engineering running at inspection. B5 baseline exact PR base 38bb08c62d9f40ce5161e96215ac0ddc95ed1372; current candidate exact git HEAD. Existing Windows Chromium scenario builds real baseline Pages artifact in temporary detached worktree and compares with candidate Pages origin, fresh isolated browsers, same source catalog and UI inputs. Three Span gravity cases incl exported signed full engineering results and actual SVG extrema, three Bundle views incl actual UI result values and actual loop/simplified engineering records, three rack presets incl exported geometry, loop/spacing/hardware results and mounted line identities. Relative tolerance 1e-9 for numerical leaves, exact string/identity/status, explicit volatile timestamp/performance exclusions. Raw records + difference receipts retained, advisory only, no new workflow/gate. Local clone unavailable DNS; exact Windows replay not yet returned. B5 no claimed numerical parity until nine actual comparisons. B6 reconcile original 28 points and additional ISS, five critical/two general falsifiers, three-level independent review. No merge without Approved. B3 archive https://github.com/reallakshman19/PipeComponentData/actions/runs/49348460031/artifacts/16790890694.
