@@ -37,7 +37,8 @@ async function serve(root){
  return {server,origin:'http://127.0.0.1:'+server.address().port+'/PipeComponentData'};
 }
 async function download(page,selector){
- const [d]=await Promise.all([page.waitForEvent('download'),page.locator(selector).click()]);
+ const trigger=typeof selector==='string'?page.locator(selector):selector;
+ const [d]=await Promise.all([page.waitForEvent('download'),trigger.click()]);
  return JSON.parse(await readFile(await d.path(),'utf8'));
 }
 async function fresh(browser,origin,fn){
@@ -101,18 +102,28 @@ async function bundleCases(browser,origin){
    await page.locator('[data-bundle-active="'+tab+'"]').waitFor();
    const key=tab==='loop'?'#loop_out_stress_a':tab==='rack'?'[data-n3-section="rack-screening-table"] tbody tr':'#simp_out_max_se';
    await page.locator(key).first().waitFor({state:'attached'});
-   const fields=await page.locator('#module-stage [data-'+tab+'-field],#module-stage [data-bundle-global]').evaluateAll(ns=>ns.map(n=>({field:n.getAttribute('data-'+(n.hasAttribute('data-bundle-global')?'bundle-global':tab+'-field')),value:n.type==='checkbox'?n.checked:n.value})),tab);
+   const fields=await page.locator('#module-stage [data-'+tab+'-field],#module-stage [data-bundle-global]').evaluateAll((ns,tab)=>ns.map(n=>({field:n.getAttribute('data-'+(n.hasAttribute('data-bundle-global')?'bundle-global':tab+'-field')),value:n.type==='checkbox'?n.checked:n.value})),tab);
    const ui=tab==='rack'?await page.locator('[data-n3-section="rack-screening-table"] tbody tr').evaluateAll(ns=>ns.map(n=>[...n.cells].map(c=>c.textContent.trim()))):await page.locator('[id^="'+(tab==='loop'?'loop_out_':'simp_out_')+'"]').evaluateAll(ns=>ns.map(n=>({id:n.id,text:n.textContent.trim()})));
    assert.ok(ui.length>0);assert.ok(JSON.stringify(ui).match(/\d/),'actual numeric UI results');
-   let record=null;
-   if(tab!=='rack'){
-    const details=page.locator('[data-n3-section="engineering-record"]').first();
-    await details.waitFor({state:'attached'});
+   // Loop has no calculation-record export in the shipped app. Retain every
+   // displayed result, including collapsed engineering details. For rack and
+   // simplified collect all existing signed records, not a fabricated export.
+   const records=[];
+   const panels=page.locator('#module-stage [data-n3-section="engineering-record"]');
+   if(tab==='simp')await panels.first().waitFor({state:'attached'});
+   for(let i=0;i<await panels.count();i++){
+    const details=panels.nth(i);
     if(!await details.evaluate(n=>n.open))await details.locator('summary').first().click();
-    record=await download(page,'[data-engineering-export="json"]');
+    const record=await download(page,details.locator('[data-engineering-export="json"]'));
     assert.ok(numberCount(record)>10,'actual calculation record');
+    records.push(record);
    }
-   cases.push({id:'BUNDLE-'+tab,data:canonical({fields,ui,record})});
+   // Parse only numerical tokens from displayed result cells (not IDs), while
+   // retaining exact UI text and units for comparison. Do not invent decimals.
+   const numberTokens=text=>String(text).match(/[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:[eE][-+]?\d+)?/g)?.map(v=>Number(v.replaceAll(',','')))??[];
+   const uiNumbers=tab==='rack'?ui.map(row=>row.slice(1).map(numberTokens)):ui.filter(r=>!r.id.endsWith('_status')).map(r=>({id:r.id,values:numberTokens(r.text)}));
+   assert.ok(numberCount(uiNumbers)>0,'actual numeric Bundle result values');
+   cases.push({id:'BUNDLE-'+tab,data:canonical({fields,ui,uiNumbers,records})});
   }
   return cases;
  });

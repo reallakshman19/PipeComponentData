@@ -49,7 +49,7 @@ export async function runAuditRemainderReview(browser,origin,out){
     await page.locator('[data-inspector-toggle]').click();
     const copy=page.locator('#inspector-panel [data-detail-action="copy-json"]');assert.equal(await copy.isEnabled(),true);
     await copy.click();await page.waitForFunction(id=>navigator.clipboard.readText().then(v=>{try{return JSON.parse(v).id===id;}catch{return false;}}),id);
-    await page.locator('#inspector-panel [data-detail-status]').getByText('Copied row JSON',{exact:true}).waitFor();
+    await page.waitForFunction(()=>document.querySelector('#inspector-panel [data-detail-status]')?.textContent==='Copied row JSON');
     await page.locator('[data-clear-search]').click();
     await page.waitForFunction(()=>document.querySelector('.compact-db-summary strong')?.textContent.startsWith('FLANGE'));
     return {id,returnedFamily:'FLANGE'};

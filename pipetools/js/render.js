@@ -96,6 +96,11 @@ function drawMain(state, actions) {
   if (state.activeModule === 'Reports') return renderReportsMain(state,undefined,false,actions);
   if (state.activeModule === '2D Bundle Calc') return renderBundleMain(state, actions);
   if (state.activeModule === 'Settings') return renderSettingsMain(state, actions);
+  // PipeSpec owns its separate, persistent workspace. The engineering stage is
+  // inactive here; its former owners have been released by setModule. Capture
+  // disclosure/scroll state in preserveEngineeringPanels before removing DOM.
+  const stage=document.getElementById('module-stage');
+  if(stage?.firstChild)stage.replaceChildren();
   renderPipeSpecWorkspace(state, actions);
 }
 
