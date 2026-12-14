@@ -1,0 +1,30 @@
+# PR48 — PipeSpec inherited regression correction
+
+## 0. PR Mission Control
+Mission: restore mounted source provenance/profile selection and authoritative mobile panes without touching mechanics.
+Source: R63 RCA https://docs.google.com/document/d/1yKiOq3cxvmAmYtzdHOM020e0C9wSMeZzREZrKTESq1c/edit
+PR: 48; branch fix/pipespec-mounted-provenance-mobile-r63; base 882cb43133e3a61b8bd7f4746dff55250ae96b51; HEAD: implementation commit (see PR); stage 2; engineering status IMPLEMENTED. Next: actual packaged Chromium and foundation review. Handover: 959 stale metadata checks; 14 mobile failures; verify mounted alternate profile, native controls and original geometry.
+
+## 1. Mission and Engineering Intent
+Retain 13,512 catalog rows and 76 source tables; preserve original CAD and unavailable geometry truth. No solver, source data or unrelated app changes. No merge without owner approval.
+
+## 2. Mission Status
+| Item | Priority | Status | Stage | Evidence |
+|---|---|---|---|---|
+| DB-R04A provenance | P0 | IMPLEMENTED | 2 | Base/current CI identical |
+| DB-R04B profile selection | P0 | IMPLEMENTED | 2 | detached metadata selector |
+| DB-R04C mobile | P0 | IMPLEMENTED | 2 | 14 inherited failures |
+| DB-R05 actual falsifiers | P0 | NOT_STARTED | 1 | 999 matrix + 36 viewport/family scenarios |
+
+## 3. Engineering Item Register
+| ID | Type | Priority | Status | Summary | Current PR? |
+|---|---|---|---|---|---|
+| ISS-63-01 | ISS | P0 | IMPLEMENTED | obsolete source spelling checks | yes |
+| ISS-63-02 | ISS | P0 | IMPLEMENTED | retired reader assertion | yes |
+| ISS-63-03 | ISS | P0 | IMPLEMENTED | detached metadata and profile picker | yes |
+| ISS-63-04 | ISS | P0 | IMPLEMENTED | contradictory mobile pane visibility | yes |
+| ISS-63-05 | ISS | P0 | IMPLEMENTED | narrow popup off-screen | yes |
+| DEC-63-01 | DEC | P0 | ACCEPTED | isolate from PR47 | yes |
+
+## Stage 2 — implementation
+R04A–C consolidated; original geometry tests retained, mounted provenance now authoritative, native alternate selector moved to reachable menu, single mobile pane CSS, full-width in-flow mobile menu. New actual profile selection and 320px hit checks. Fresh CI pending. No solver or database changes; no merge.
