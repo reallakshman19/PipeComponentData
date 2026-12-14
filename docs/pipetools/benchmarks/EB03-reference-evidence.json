@@ -1,0 +1,5533 @@
+{
+  "basis": "Independent analytical support references; actual solver NOT RUN in this execution",
+  "checks": [
+    [
+      "CF1 spring stiffness redistribution",
+      true
+    ],
+    [
+      "CF2 unilateral no tension",
+      true
+    ],
+    [
+      "CF3 opposed guide clearance",
+      true
+    ],
+    [
+      "CF4 friction sign and saturation",
+      true
+    ],
+    [
+      "CF5 directional settlement",
+      true
+    ],
+    [
+      "GF1 global force equilibrium",
+      true
+    ],
+    [
+      "GF2 consistent elastic compliance and symmetry",
+      true
+    ]
+  ],
+  "cases": [
+    {
+      "id": "SB-12A",
+      "title": "Elastic spring — flexible",
+      "hand": {
+        "spec": {
+          "force": [
+            0,
+            0,
+            -1000
+          ],
+          "spring": {
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "k": 100
+          }
+        },
+        "n": [
+          1,
+          0,
+          0
+        ],
+        "F": [
+          0,
+          0,
+          -1000
+        ],
+        "R": [
+          0,
+          0,
+          306.9471699629638
+        ],
+        "u": [
+          0,
+          0,
+          -3.0694716996296383
+        ],
+        "rot": [
+          0,
+          0.002302103774722229,
+          0
+        ],
+        "anchor": [
+          0,
+          0,
+          693.0528300370362,
+          0,
+          -1386105.6600740724,
+          0
+        ],
+        "stress": 26.313046145075074,
+        "contacts": [],
+        "mode": [],
+        "A": 2047.8333482348326,
+        "I": 3010519.4980650246,
+        "J": 6021038.996130049,
+        "E": 200000,
+        "G": 76923.07692307692,
+        "L": 2000,
+        "D": 114.3,
+        "t": 6.02,
+        "kb": 225.78896235487682,
+        "ca": 0.000004883209861104998,
+        "cb": 0.0044289144587514465
+      },
+      "checks": [
+        {
+          "key": "A displacement 0",
+          "path": "results.nodeResults.A.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 1",
+          "path": "results.nodeResults.A.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 2",
+          "path": "results.nodeResults.A.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 3",
+          "path": "results.nodeResults.A.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 4",
+          "path": "results.nodeResults.A.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 5",
+          "path": "results.nodeResults.A.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 0",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 1",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 2",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": -3.0694716996296383,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 3",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 4",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": 0.002302103774722229,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 5",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Nominal maximum stress",
+          "path": "results.componentResults.P.nominalMaxEquivalentStressMPa",
+          "expected": 26.313046145075074,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Dry mass",
+          "path": "results.totalMassKg",
+          "expected": 32.15098356728687,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 0",
+          "path": "results.nodeResults.A.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 1",
+          "path": "results.nodeResults.A.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 2",
+          "path": "results.nodeResults.A.reaction.2",
+          "expected": 693.0528300370362,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 3",
+          "path": "results.nodeResults.A.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 4",
+          "path": "results.nodeResults.A.reaction.4",
+          "expected": -1386105.6600740724,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 5",
+          "path": "results.nodeResults.A.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 0",
+          "path": "results.nodeResults.B.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 1",
+          "path": "results.nodeResults.B.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 2",
+          "path": "results.nodeResults.B.reaction.2",
+          "expected": 306.9471699629638,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 3",
+          "path": "results.nodeResults.B.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 4",
+          "path": "results.nodeResults.B.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 5",
+          "path": "results.nodeResults.B.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        }
+      ],
+      "stateChecks": []
+    },
+    {
+      "id": "SB-12B",
+      "title": "Elastic spring — matched stiffness",
+      "hand": {
+        "spec": {
+          "force": [
+            0,
+            0,
+            -1000
+          ],
+          "spring": {
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "k": 225.78896235487682
+          }
+        },
+        "n": [
+          1,
+          0,
+          0
+        ],
+        "F": [
+          0,
+          0,
+          -1000
+        ],
+        "R": [
+          0,
+          0,
+          500
+        ],
+        "u": [
+          0,
+          0,
+          -2.214457229375723
+        ],
+        "rot": [
+          0,
+          0.0016608429220317923,
+          0
+        ],
+        "anchor": [
+          0,
+          0,
+          500,
+          0,
+          -1000000,
+          0
+        ],
+        "stress": 18.983434598823386,
+        "contacts": [],
+        "mode": [],
+        "A": 2047.8333482348326,
+        "I": 3010519.4980650246,
+        "J": 6021038.996130049,
+        "E": 200000,
+        "G": 76923.07692307692,
+        "L": 2000,
+        "D": 114.3,
+        "t": 6.02,
+        "kb": 225.78896235487682,
+        "ca": 0.000004883209861104998,
+        "cb": 0.0044289144587514465
+      },
+      "checks": [
+        {
+          "key": "A displacement 0",
+          "path": "results.nodeResults.A.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 1",
+          "path": "results.nodeResults.A.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 2",
+          "path": "results.nodeResults.A.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 3",
+          "path": "results.nodeResults.A.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 4",
+          "path": "results.nodeResults.A.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 5",
+          "path": "results.nodeResults.A.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 0",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 1",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 2",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": -2.214457229375723,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 3",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 4",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": 0.0016608429220317923,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 5",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Nominal maximum stress",
+          "path": "results.componentResults.P.nominalMaxEquivalentStressMPa",
+          "expected": 18.983434598823386,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Dry mass",
+          "path": "results.totalMassKg",
+          "expected": 32.15098356728687,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 0",
+          "path": "results.nodeResults.A.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 1",
+          "path": "results.nodeResults.A.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 2",
+          "path": "results.nodeResults.A.reaction.2",
+          "expected": 500,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 3",
+          "path": "results.nodeResults.A.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 4",
+          "path": "results.nodeResults.A.reaction.4",
+          "expected": -1000000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 5",
+          "path": "results.nodeResults.A.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 0",
+          "path": "results.nodeResults.B.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 1",
+          "path": "results.nodeResults.B.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 2",
+          "path": "results.nodeResults.B.reaction.2",
+          "expected": 500,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 3",
+          "path": "results.nodeResults.B.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 4",
+          "path": "results.nodeResults.B.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 5",
+          "path": "results.nodeResults.B.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        }
+      ],
+      "stateChecks": []
+    },
+    {
+      "id": "SB-12C",
+      "title": "Elastic spring — stiff",
+      "hand": {
+        "spec": {
+          "force": [
+            0,
+            0,
+            -1000
+          ],
+          "spring": {
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "k": 1000
+          }
+        },
+        "n": [
+          1,
+          0,
+          0
+        ],
+        "F": [
+          0,
+          0,
+          -1000
+        ],
+        "R": [
+          0,
+          0,
+          815.8011131695042
+        ],
+        "u": [
+          0,
+          0,
+          -0.8158011131695042
+        ],
+        "rot": [
+          0,
+          0.0006118508348771281,
+          0
+        ],
+        "anchor": [
+          0,
+          0,
+          184.19888683049578,
+          0,
+          -368397.7736609916,
+          0
+        ],
+        "stress": 6.993455042645573,
+        "contacts": [],
+        "mode": [],
+        "A": 2047.8333482348326,
+        "I": 3010519.4980650246,
+        "J": 6021038.996130049,
+        "E": 200000,
+        "G": 76923.07692307692,
+        "L": 2000,
+        "D": 114.3,
+        "t": 6.02,
+        "kb": 225.78896235487682,
+        "ca": 0.000004883209861104998,
+        "cb": 0.0044289144587514465
+      },
+      "checks": [
+        {
+          "key": "A displacement 0",
+          "path": "results.nodeResults.A.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 1",
+          "path": "results.nodeResults.A.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 2",
+          "path": "results.nodeResults.A.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 3",
+          "path": "results.nodeResults.A.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 4",
+          "path": "results.nodeResults.A.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 5",
+          "path": "results.nodeResults.A.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 0",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 1",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 2",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": -0.8158011131695042,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 3",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 4",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": 0.0006118508348771281,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 5",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Nominal maximum stress",
+          "path": "results.componentResults.P.nominalMaxEquivalentStressMPa",
+          "expected": 6.993455042645573,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Dry mass",
+          "path": "results.totalMassKg",
+          "expected": 32.15098356728687,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 0",
+          "path": "results.nodeResults.A.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 1",
+          "path": "results.nodeResults.A.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 2",
+          "path": "results.nodeResults.A.reaction.2",
+          "expected": 184.19888683049578,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 3",
+          "path": "results.nodeResults.A.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 4",
+          "path": "results.nodeResults.A.reaction.4",
+          "expected": -368397.7736609916,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 5",
+          "path": "results.nodeResults.A.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 0",
+          "path": "results.nodeResults.B.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 1",
+          "path": "results.nodeResults.B.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 2",
+          "path": "results.nodeResults.B.reaction.2",
+          "expected": 815.8011131695042,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 3",
+          "path": "results.nodeResults.B.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 4",
+          "path": "results.nodeResults.B.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 5",
+          "path": "results.nodeResults.B.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        }
+      ],
+      "stateChecks": []
+    },
+    {
+      "id": "SB-13A",
+      "title": "Rest — open",
+      "hand": {
+        "spec": {
+          "force": [
+            0,
+            0,
+            500
+          ],
+          "contacts": [
+            {
+              "id": "REST",
+              "nodeId": "B",
+              "normal": [
+                0,
+                0,
+                1
+              ],
+              "gapMm": 0.5,
+              "settlementMm": 0,
+              "frictionCoefficient": 0,
+              "normalStiffnessNPerMm": null,
+              "referenceDisplacementMm": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "n": [
+          1,
+          0,
+          0
+        ],
+        "F": [
+          0,
+          0,
+          500
+        ],
+        "R": [
+          0,
+          0,
+          0
+        ],
+        "u": [
+          0,
+          0,
+          2.214457229375723
+        ],
+        "rot": [
+          0,
+          -0.0016608429220317923,
+          0
+        ],
+        "anchor": [
+          0,
+          0,
+          -500,
+          0,
+          1000000,
+          0
+        ],
+        "stress": 18.983434598823386,
+        "contacts": [
+          {
+            "id": "REST",
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "N": 0,
+            "friction": [
+              0,
+              0,
+              0
+            ],
+            "force": [
+              0,
+              0,
+              0
+            ],
+            "state": "OPEN",
+            "plane": -0.5,
+            "clearance": 2.714457229375723
+          }
+        ],
+        "mode": [
+          "OPEN"
+        ],
+        "A": 2047.8333482348326,
+        "I": 3010519.4980650246,
+        "J": 6021038.996130049,
+        "E": 200000,
+        "G": 76923.07692307692,
+        "L": 2000,
+        "D": 114.3,
+        "t": 6.02,
+        "kb": 225.78896235487682,
+        "ca": 0.000004883209861104998,
+        "cb": 0.0044289144587514465
+      },
+      "checks": [
+        {
+          "key": "A displacement 0",
+          "path": "results.nodeResults.A.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 1",
+          "path": "results.nodeResults.A.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 2",
+          "path": "results.nodeResults.A.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 3",
+          "path": "results.nodeResults.A.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 4",
+          "path": "results.nodeResults.A.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 5",
+          "path": "results.nodeResults.A.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 0",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 1",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 2",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": 2.214457229375723,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 3",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 4",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": -0.0016608429220317923,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 5",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Nominal maximum stress",
+          "path": "results.componentResults.P.nominalMaxEquivalentStressMPa",
+          "expected": 18.983434598823386,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Dry mass",
+          "path": "results.totalMassKg",
+          "expected": 32.15098356728687,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "REST normal force",
+          "path": "results.contact.records.0.normalReactionN",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "REST clearance",
+          "path": "results.contact.records.0.clearanceMm",
+          "expected": 2.714457229375723,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "REST friction limit",
+          "path": "results.contact.records.0.frictionLimitN",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "REST signed friction 0",
+          "path": "results.contact.records.0.frictionGlobalN.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "REST signed friction 1",
+          "path": "results.contact.records.0.frictionGlobalN.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "REST signed friction 2",
+          "path": "results.contact.records.0.frictionGlobalN.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 0",
+          "path": "results.nodeResults.A.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 1",
+          "path": "results.nodeResults.A.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 2",
+          "path": "results.nodeResults.A.reaction.2",
+          "expected": -500,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 3",
+          "path": "results.nodeResults.A.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 4",
+          "path": "results.nodeResults.A.reaction.4",
+          "expected": 1000000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 5",
+          "path": "results.nodeResults.A.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 0",
+          "path": "results.nodeResults.B.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 1",
+          "path": "results.nodeResults.B.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 2",
+          "path": "results.nodeResults.B.reaction.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 3",
+          "path": "results.nodeResults.B.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 4",
+          "path": "results.nodeResults.B.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 5",
+          "path": "results.nodeResults.B.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        }
+      ],
+      "stateChecks": [
+        {
+          "path": "results.contact.records.0.mode",
+          "expected": [
+            "OPEN"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SB-13B",
+      "title": "Rest — incipient bearing",
+      "hand": {
+        "spec": {
+          "force": [
+            0,
+            0,
+            -112.89448117743841
+          ],
+          "contacts": [
+            {
+              "id": "REST",
+              "nodeId": "B",
+              "normal": [
+                0,
+                0,
+                1
+              ],
+              "gapMm": 0.5,
+              "settlementMm": 0,
+              "frictionCoefficient": 0,
+              "normalStiffnessNPerMm": null,
+              "referenceDisplacementMm": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "n": [
+          1,
+          0,
+          0
+        ],
+        "F": [
+          0,
+          0,
+          -112.89448117743841
+        ],
+        "R": [
+          0,
+          0,
+          0
+        ],
+        "u": [
+          0,
+          0,
+          -0.5
+        ],
+        "rot": [
+          0,
+          0.000375,
+          0
+        ],
+        "anchor": [
+          0,
+          0,
+          112.89448117743841,
+          0,
+          -225788.96235487683,
+          0
+        ],
+        "stress": 4.28625,
+        "contacts": [
+          {
+            "id": "REST",
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "N": 0,
+            "friction": [
+              0,
+              0,
+              0
+            ],
+            "force": [
+              0,
+              0,
+              0
+            ],
+            "state": "OPEN",
+            "plane": -0.5,
+            "clearance": 0
+          }
+        ],
+        "mode": [
+          "OPEN"
+        ],
+        "A": 2047.8333482348326,
+        "I": 3010519.4980650246,
+        "J": 6021038.996130049,
+        "E": 200000,
+        "G": 76923.07692307692,
+        "L": 2000,
+        "D": 114.3,
+        "t": 6.02,
+        "kb": 225.78896235487682,
+        "ca": 0.000004883209861104998,
+        "cb": 0.0044289144587514465
+      },
+      "checks": [
+        {
+          "key": "A displacement 0",
+          "path": "results.nodeResults.A.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 1",
+          "path": "results.nodeResults.A.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 2",
+          "path": "results.nodeResults.A.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 3",
+          "path": "results.nodeResults.A.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 4",
+          "path": "results.nodeResults.A.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 5",
+          "path": "results.nodeResults.A.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 0",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 1",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 2",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": -0.5,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 3",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 4",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": 0.000375,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 5",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Nominal maximum stress",
+          "path": "results.componentResults.P.nominalMaxEquivalentStressMPa",
+          "expected": 4.28625,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Dry mass",
+          "path": "results.totalMassKg",
+          "expected": 32.15098356728687,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "REST normal force",
+          "path": "results.contact.records.0.normalReactionN",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "REST clearance",
+          "path": "results.contact.records.0.clearanceMm",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "REST friction limit",
+          "path": "results.contact.records.0.frictionLimitN",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "REST signed friction 0",
+          "path": "results.contact.records.0.frictionGlobalN.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "REST signed friction 1",
+          "path": "results.contact.records.0.frictionGlobalN.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "REST signed friction 2",
+          "path": "results.contact.records.0.frictionGlobalN.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 0",
+          "path": "results.nodeResults.A.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 1",
+          "path": "results.nodeResults.A.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 2",
+          "path": "results.nodeResults.A.reaction.2",
+          "expected": 112.89448117743841,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 3",
+          "path": "results.nodeResults.A.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 4",
+          "path": "results.nodeResults.A.reaction.4",
+          "expected": -225788.96235487683,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 5",
+          "path": "results.nodeResults.A.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 0",
+          "path": "results.nodeResults.B.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 1",
+          "path": "results.nodeResults.B.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 2",
+          "path": "results.nodeResults.B.reaction.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 3",
+          "path": "results.nodeResults.B.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 4",
+          "path": "results.nodeResults.B.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 5",
+          "path": "results.nodeResults.B.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        }
+      ],
+      "stateChecks": [
+        {
+          "path": "results.contact.records.0.mode",
+          "expected": [
+            "OPEN",
+            "NORMAL"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SB-13C",
+      "title": "Rest — closed",
+      "hand": {
+        "spec": {
+          "force": [
+            0,
+            0,
+            -1000
+          ],
+          "contacts": [
+            {
+              "id": "REST",
+              "nodeId": "B",
+              "normal": [
+                0,
+                0,
+                1
+              ],
+              "gapMm": 0.5,
+              "settlementMm": 0,
+              "frictionCoefficient": 0,
+              "normalStiffnessNPerMm": null,
+              "referenceDisplacementMm": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "n": [
+          1,
+          0,
+          0
+        ],
+        "F": [
+          0,
+          0,
+          -1000
+        ],
+        "R": [
+          0,
+          0,
+          887.1055188225615
+        ],
+        "u": [
+          0,
+          0,
+          -0.5000000000000003
+        ],
+        "rot": [
+          0,
+          0.0003750000000000002,
+          0
+        ],
+        "anchor": [
+          0,
+          0,
+          112.89448117743848,
+          0,
+          -225788.96235487695,
+          0
+        ],
+        "stress": 4.286250000000002,
+        "contacts": [
+          {
+            "id": "REST",
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "N": 887.1055188225615,
+            "friction": [
+              0,
+              0,
+              0
+            ],
+            "force": [
+              0,
+              0,
+              887.1055188225615
+            ],
+            "state": "NORMAL",
+            "plane": -0.5,
+            "clearance": -3.3306690738754696e-16
+          }
+        ],
+        "mode": [
+          "NORMAL"
+        ],
+        "A": 2047.8333482348326,
+        "I": 3010519.4980650246,
+        "J": 6021038.996130049,
+        "E": 200000,
+        "G": 76923.07692307692,
+        "L": 2000,
+        "D": 114.3,
+        "t": 6.02,
+        "kb": 225.78896235487682,
+        "ca": 0.000004883209861104998,
+        "cb": 0.0044289144587514465
+      },
+      "checks": [
+        {
+          "key": "A displacement 0",
+          "path": "results.nodeResults.A.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 1",
+          "path": "results.nodeResults.A.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 2",
+          "path": "results.nodeResults.A.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 3",
+          "path": "results.nodeResults.A.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 4",
+          "path": "results.nodeResults.A.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 5",
+          "path": "results.nodeResults.A.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 0",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 1",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 2",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": -0.5000000000000003,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 3",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 4",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": 0.0003750000000000002,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 5",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Nominal maximum stress",
+          "path": "results.componentResults.P.nominalMaxEquivalentStressMPa",
+          "expected": 4.286250000000002,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Dry mass",
+          "path": "results.totalMassKg",
+          "expected": 32.15098356728687,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "REST normal force",
+          "path": "results.contact.records.0.normalReactionN",
+          "expected": 887.1055188225615,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "REST clearance",
+          "path": "results.contact.records.0.clearanceMm",
+          "expected": -3.3306690738754696e-16,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "REST friction limit",
+          "path": "results.contact.records.0.frictionLimitN",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "REST signed friction 0",
+          "path": "results.contact.records.0.frictionGlobalN.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "REST signed friction 1",
+          "path": "results.contact.records.0.frictionGlobalN.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "REST signed friction 2",
+          "path": "results.contact.records.0.frictionGlobalN.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 0",
+          "path": "results.nodeResults.A.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 1",
+          "path": "results.nodeResults.A.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 2",
+          "path": "results.nodeResults.A.reaction.2",
+          "expected": 112.89448117743848,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 3",
+          "path": "results.nodeResults.A.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 4",
+          "path": "results.nodeResults.A.reaction.4",
+          "expected": -225788.96235487695,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 5",
+          "path": "results.nodeResults.A.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 0",
+          "path": "results.nodeResults.B.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 1",
+          "path": "results.nodeResults.B.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 2",
+          "path": "results.nodeResults.B.reaction.2",
+          "expected": 887.1055188225615,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 3",
+          "path": "results.nodeResults.B.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 4",
+          "path": "results.nodeResults.B.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 5",
+          "path": "results.nodeResults.B.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        }
+      ],
+      "stateChecks": [
+        {
+          "path": "results.contact.records.0.mode",
+          "expected": [
+            "NORMAL"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SB-14A",
+      "title": "Guide — negative contact",
+      "hand": {
+        "spec": {
+          "force": [
+            0,
+            -1000,
+            0
+          ],
+          "contacts": [
+            {
+              "id": "NEGATIVE_SIDE",
+              "nodeId": "B",
+              "normal": [
+                0,
+                1,
+                0
+              ],
+              "gapMm": 0.75,
+              "settlementMm": 0,
+              "frictionCoefficient": 0,
+              "normalStiffnessNPerMm": null,
+              "referenceDisplacementMm": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": "POSITIVE_SIDE",
+              "nodeId": "B",
+              "normal": [
+                0,
+                -1,
+                0
+              ],
+              "gapMm": 1.25,
+              "settlementMm": 0,
+              "frictionCoefficient": 0,
+              "normalStiffnessNPerMm": null,
+              "referenceDisplacementMm": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "n": [
+          1,
+          0,
+          0
+        ],
+        "F": [
+          0,
+          -1000,
+          0
+        ],
+        "R": [
+          0,
+          830.6582782338423,
+          0
+        ],
+        "u": [
+          0,
+          -0.7500000000000002,
+          0
+        ],
+        "rot": [
+          0,
+          0,
+          -0.0005625000000000002
+        ],
+        "anchor": [
+          0,
+          169.34172176615766,
+          0,
+          0,
+          0,
+          338683.4435323153
+        ],
+        "stress": 6.429375000000001,
+        "contacts": [
+          {
+            "id": "NEGATIVE_SIDE",
+            "normal": [
+              0,
+              1,
+              0
+            ],
+            "N": 830.6582782338423,
+            "friction": [
+              0,
+              0,
+              0
+            ],
+            "force": [
+              0,
+              830.6582782338423,
+              0
+            ],
+            "state": "NORMAL",
+            "plane": -0.75,
+            "clearance": -2.220446049250313e-16
+          },
+          {
+            "id": "POSITIVE_SIDE",
+            "normal": [
+              0,
+              -1,
+              0
+            ],
+            "N": 0,
+            "friction": [
+              0,
+              0,
+              0
+            ],
+            "force": [
+              0,
+              0,
+              0
+            ],
+            "state": "OPEN",
+            "plane": -1.25,
+            "clearance": 2
+          }
+        ],
+        "mode": [
+          "NORMAL",
+          "OPEN"
+        ],
+        "A": 2047.8333482348326,
+        "I": 3010519.4980650246,
+        "J": 6021038.996130049,
+        "E": 200000,
+        "G": 76923.07692307692,
+        "L": 2000,
+        "D": 114.3,
+        "t": 6.02,
+        "kb": 225.78896235487682,
+        "ca": 0.000004883209861104998,
+        "cb": 0.0044289144587514465
+      },
+      "checks": [
+        {
+          "key": "A displacement 0",
+          "path": "results.nodeResults.A.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 1",
+          "path": "results.nodeResults.A.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 2",
+          "path": "results.nodeResults.A.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 3",
+          "path": "results.nodeResults.A.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 4",
+          "path": "results.nodeResults.A.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 5",
+          "path": "results.nodeResults.A.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 0",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 1",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": -0.7500000000000002,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 2",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 3",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 4",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 5",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": -0.0005625000000000002,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Nominal maximum stress",
+          "path": "results.componentResults.P.nominalMaxEquivalentStressMPa",
+          "expected": 6.429375000000001,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Dry mass",
+          "path": "results.totalMassKg",
+          "expected": 32.15098356728687,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "NEGATIVE_SIDE normal force",
+          "path": "results.contact.records.0.normalReactionN",
+          "expected": 830.6582782338423,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "NEGATIVE_SIDE clearance",
+          "path": "results.contact.records.0.clearanceMm",
+          "expected": -2.220446049250313e-16,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "NEGATIVE_SIDE friction limit",
+          "path": "results.contact.records.0.frictionLimitN",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "NEGATIVE_SIDE signed friction 0",
+          "path": "results.contact.records.0.frictionGlobalN.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "NEGATIVE_SIDE signed friction 1",
+          "path": "results.contact.records.0.frictionGlobalN.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "NEGATIVE_SIDE signed friction 2",
+          "path": "results.contact.records.0.frictionGlobalN.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "POSITIVE_SIDE normal force",
+          "path": "results.contact.records.1.normalReactionN",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "POSITIVE_SIDE clearance",
+          "path": "results.contact.records.1.clearanceMm",
+          "expected": 2,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "POSITIVE_SIDE friction limit",
+          "path": "results.contact.records.1.frictionLimitN",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "POSITIVE_SIDE signed friction 0",
+          "path": "results.contact.records.1.frictionGlobalN.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "POSITIVE_SIDE signed friction 1",
+          "path": "results.contact.records.1.frictionGlobalN.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "POSITIVE_SIDE signed friction 2",
+          "path": "results.contact.records.1.frictionGlobalN.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 0",
+          "path": "results.nodeResults.A.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 1",
+          "path": "results.nodeResults.A.reaction.1",
+          "expected": 169.34172176615766,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 2",
+          "path": "results.nodeResults.A.reaction.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 3",
+          "path": "results.nodeResults.A.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 4",
+          "path": "results.nodeResults.A.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 5",
+          "path": "results.nodeResults.A.reaction.5",
+          "expected": 338683.4435323153,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 0",
+          "path": "results.nodeResults.B.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 1",
+          "path": "results.nodeResults.B.reaction.1",
+          "expected": 830.6582782338423,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 2",
+          "path": "results.nodeResults.B.reaction.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 3",
+          "path": "results.nodeResults.B.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 4",
+          "path": "results.nodeResults.B.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 5",
+          "path": "results.nodeResults.B.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        }
+      ],
+      "stateChecks": [
+        {
+          "path": "results.contact.records.0.mode",
+          "expected": [
+            "NORMAL"
+          ]
+        },
+        {
+          "path": "results.contact.records.1.mode",
+          "expected": [
+            "OPEN"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SB-14B",
+      "title": "Guide — free travel",
+      "hand": {
+        "spec": {
+          "force": [
+            0,
+            100,
+            0
+          ],
+          "contacts": [
+            {
+              "id": "NEGATIVE_SIDE",
+              "nodeId": "B",
+              "normal": [
+                0,
+                1,
+                0
+              ],
+              "gapMm": 0.75,
+              "settlementMm": 0,
+              "frictionCoefficient": 0,
+              "normalStiffnessNPerMm": null,
+              "referenceDisplacementMm": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": "POSITIVE_SIDE",
+              "nodeId": "B",
+              "normal": [
+                0,
+                -1,
+                0
+              ],
+              "gapMm": 1.25,
+              "settlementMm": 0,
+              "frictionCoefficient": 0,
+              "normalStiffnessNPerMm": null,
+              "referenceDisplacementMm": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "n": [
+          1,
+          0,
+          0
+        ],
+        "F": [
+          0,
+          100,
+          0
+        ],
+        "R": [
+          0,
+          0,
+          0
+        ],
+        "u": [
+          0,
+          0.4428914458751447,
+          0
+        ],
+        "rot": [
+          0,
+          0,
+          0.00033216858440635847
+        ],
+        "anchor": [
+          0,
+          -100,
+          0,
+          0,
+          0,
+          -200000
+        ],
+        "stress": 3.796686919764677,
+        "contacts": [
+          {
+            "id": "NEGATIVE_SIDE",
+            "normal": [
+              0,
+              1,
+              0
+            ],
+            "N": 0,
+            "friction": [
+              0,
+              0,
+              0
+            ],
+            "force": [
+              0,
+              0,
+              0
+            ],
+            "state": "OPEN",
+            "plane": -0.75,
+            "clearance": 1.1928914458751447
+          },
+          {
+            "id": "POSITIVE_SIDE",
+            "normal": [
+              0,
+              -1,
+              0
+            ],
+            "N": 0,
+            "friction": [
+              0,
+              0,
+              0
+            ],
+            "force": [
+              0,
+              0,
+              0
+            ],
+            "state": "OPEN",
+            "plane": -1.25,
+            "clearance": 0.8071085541248553
+          }
+        ],
+        "mode": [
+          "OPEN",
+          "OPEN"
+        ],
+        "A": 2047.8333482348326,
+        "I": 3010519.4980650246,
+        "J": 6021038.996130049,
+        "E": 200000,
+        "G": 76923.07692307692,
+        "L": 2000,
+        "D": 114.3,
+        "t": 6.02,
+        "kb": 225.78896235487682,
+        "ca": 0.000004883209861104998,
+        "cb": 0.0044289144587514465
+      },
+      "checks": [
+        {
+          "key": "A displacement 0",
+          "path": "results.nodeResults.A.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 1",
+          "path": "results.nodeResults.A.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 2",
+          "path": "results.nodeResults.A.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 3",
+          "path": "results.nodeResults.A.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 4",
+          "path": "results.nodeResults.A.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 5",
+          "path": "results.nodeResults.A.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 0",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 1",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": 0.4428914458751447,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 2",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 3",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 4",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 5",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": 0.00033216858440635847,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Nominal maximum stress",
+          "path": "results.componentResults.P.nominalMaxEquivalentStressMPa",
+          "expected": 3.796686919764677,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Dry mass",
+          "path": "results.totalMassKg",
+          "expected": 32.15098356728687,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "NEGATIVE_SIDE normal force",
+          "path": "results.contact.records.0.normalReactionN",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "NEGATIVE_SIDE clearance",
+          "path": "results.contact.records.0.clearanceMm",
+          "expected": 1.1928914458751447,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "NEGATIVE_SIDE friction limit",
+          "path": "results.contact.records.0.frictionLimitN",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "NEGATIVE_SIDE signed friction 0",
+          "path": "results.contact.records.0.frictionGlobalN.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "NEGATIVE_SIDE signed friction 1",
+          "path": "results.contact.records.0.frictionGlobalN.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "NEGATIVE_SIDE signed friction 2",
+          "path": "results.contact.records.0.frictionGlobalN.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "POSITIVE_SIDE normal force",
+          "path": "results.contact.records.1.normalReactionN",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "POSITIVE_SIDE clearance",
+          "path": "results.contact.records.1.clearanceMm",
+          "expected": 0.8071085541248553,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "POSITIVE_SIDE friction limit",
+          "path": "results.contact.records.1.frictionLimitN",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "POSITIVE_SIDE signed friction 0",
+          "path": "results.contact.records.1.frictionGlobalN.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "POSITIVE_SIDE signed friction 1",
+          "path": "results.contact.records.1.frictionGlobalN.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "POSITIVE_SIDE signed friction 2",
+          "path": "results.contact.records.1.frictionGlobalN.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 0",
+          "path": "results.nodeResults.A.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 1",
+          "path": "results.nodeResults.A.reaction.1",
+          "expected": -100,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 2",
+          "path": "results.nodeResults.A.reaction.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 3",
+          "path": "results.nodeResults.A.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 4",
+          "path": "results.nodeResults.A.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 5",
+          "path": "results.nodeResults.A.reaction.5",
+          "expected": -200000,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 0",
+          "path": "results.nodeResults.B.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 1",
+          "path": "results.nodeResults.B.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 2",
+          "path": "results.nodeResults.B.reaction.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 3",
+          "path": "results.nodeResults.B.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 4",
+          "path": "results.nodeResults.B.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 5",
+          "path": "results.nodeResults.B.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        }
+      ],
+      "stateChecks": [
+        {
+          "path": "results.contact.records.0.mode",
+          "expected": [
+            "OPEN"
+          ]
+        },
+        {
+          "path": "results.contact.records.1.mode",
+          "expected": [
+            "OPEN"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SB-14C",
+      "title": "Guide — positive contact",
+      "hand": {
+        "spec": {
+          "force": [
+            0,
+            1000,
+            0
+          ],
+          "contacts": [
+            {
+              "id": "NEGATIVE_SIDE",
+              "nodeId": "B",
+              "normal": [
+                0,
+                1,
+                0
+              ],
+              "gapMm": 0.75,
+              "settlementMm": 0,
+              "frictionCoefficient": 0,
+              "normalStiffnessNPerMm": null,
+              "referenceDisplacementMm": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": "POSITIVE_SIDE",
+              "nodeId": "B",
+              "normal": [
+                0,
+                -1,
+                0
+              ],
+              "gapMm": 1.25,
+              "settlementMm": 0,
+              "frictionCoefficient": 0,
+              "normalStiffnessNPerMm": null,
+              "referenceDisplacementMm": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "n": [
+          1,
+          0,
+          0
+        ],
+        "F": [
+          0,
+          1000,
+          0
+        ],
+        "R": [
+          0,
+          -717.763797056404,
+          0
+        ],
+        "u": [
+          0,
+          1.25,
+          0
+        ],
+        "rot": [
+          0,
+          0,
+          0.0009375
+        ],
+        "anchor": [
+          0,
+          -282.236202943596,
+          0,
+          0,
+          0,
+          -564472.405887192
+        ],
+        "stress": 10.715624999999998,
+        "contacts": [
+          {
+            "id": "NEGATIVE_SIDE",
+            "normal": [
+              0,
+              1,
+              0
+            ],
+            "N": 0,
+            "friction": [
+              0,
+              0,
+              0
+            ],
+            "force": [
+              0,
+              0,
+              0
+            ],
+            "state": "OPEN",
+            "plane": -0.75,
+            "clearance": 2
+          },
+          {
+            "id": "POSITIVE_SIDE",
+            "normal": [
+              0,
+              -1,
+              0
+            ],
+            "N": 717.763797056404,
+            "friction": [
+              0,
+              0,
+              0
+            ],
+            "force": [
+              0,
+              -717.763797056404,
+              0
+            ],
+            "state": "NORMAL",
+            "plane": -1.25,
+            "clearance": 0
+          }
+        ],
+        "mode": [
+          "OPEN",
+          "NORMAL"
+        ],
+        "A": 2047.8333482348326,
+        "I": 3010519.4980650246,
+        "J": 6021038.996130049,
+        "E": 200000,
+        "G": 76923.07692307692,
+        "L": 2000,
+        "D": 114.3,
+        "t": 6.02,
+        "kb": 225.78896235487682,
+        "ca": 0.000004883209861104998,
+        "cb": 0.0044289144587514465
+      },
+      "checks": [
+        {
+          "key": "A displacement 0",
+          "path": "results.nodeResults.A.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 1",
+          "path": "results.nodeResults.A.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 2",
+          "path": "results.nodeResults.A.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 3",
+          "path": "results.nodeResults.A.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 4",
+          "path": "results.nodeResults.A.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 5",
+          "path": "results.nodeResults.A.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 0",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 1",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": 1.25,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 2",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 3",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 4",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 5",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": 0.0009375,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Nominal maximum stress",
+          "path": "results.componentResults.P.nominalMaxEquivalentStressMPa",
+          "expected": 10.715624999999998,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Dry mass",
+          "path": "results.totalMassKg",
+          "expected": 32.15098356728687,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "NEGATIVE_SIDE normal force",
+          "path": "results.contact.records.0.normalReactionN",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "NEGATIVE_SIDE clearance",
+          "path": "results.contact.records.0.clearanceMm",
+          "expected": 2,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "NEGATIVE_SIDE friction limit",
+          "path": "results.contact.records.0.frictionLimitN",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "NEGATIVE_SIDE signed friction 0",
+          "path": "results.contact.records.0.frictionGlobalN.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "NEGATIVE_SIDE signed friction 1",
+          "path": "results.contact.records.0.frictionGlobalN.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "NEGATIVE_SIDE signed friction 2",
+          "path": "results.contact.records.0.frictionGlobalN.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "POSITIVE_SIDE normal force",
+          "path": "results.contact.records.1.normalReactionN",
+          "expected": 717.763797056404,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "POSITIVE_SIDE clearance",
+          "path": "results.contact.records.1.clearanceMm",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "POSITIVE_SIDE friction limit",
+          "path": "results.contact.records.1.frictionLimitN",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "POSITIVE_SIDE signed friction 0",
+          "path": "results.contact.records.1.frictionGlobalN.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "POSITIVE_SIDE signed friction 1",
+          "path": "results.contact.records.1.frictionGlobalN.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "POSITIVE_SIDE signed friction 2",
+          "path": "results.contact.records.1.frictionGlobalN.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 0",
+          "path": "results.nodeResults.A.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 1",
+          "path": "results.nodeResults.A.reaction.1",
+          "expected": -282.236202943596,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 2",
+          "path": "results.nodeResults.A.reaction.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 3",
+          "path": "results.nodeResults.A.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 4",
+          "path": "results.nodeResults.A.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 5",
+          "path": "results.nodeResults.A.reaction.5",
+          "expected": -564472.405887192,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 0",
+          "path": "results.nodeResults.B.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 1",
+          "path": "results.nodeResults.B.reaction.1",
+          "expected": -717.763797056404,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 2",
+          "path": "results.nodeResults.B.reaction.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 3",
+          "path": "results.nodeResults.B.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 4",
+          "path": "results.nodeResults.B.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 5",
+          "path": "results.nodeResults.B.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        }
+      ],
+      "stateChecks": [
+        {
+          "path": "results.contact.records.0.mode",
+          "expected": [
+            "OPEN"
+          ]
+        },
+        {
+          "path": "results.contact.records.1.mode",
+          "expected": [
+            "NORMAL"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SB-15A",
+      "title": "Friction — stick",
+      "hand": {
+        "spec": {
+          "force": [
+            100,
+            0,
+            -1000
+          ],
+          "contacts": [
+            {
+              "id": "FRICTION",
+              "nodeId": "B",
+              "normal": [
+                0,
+                0,
+                1
+              ],
+              "gapMm": 0,
+              "settlementMm": 0,
+              "frictionCoefficient": 0.3,
+              "normalStiffnessNPerMm": null,
+              "referenceDisplacementMm": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "n": [
+          1,
+          0,
+          0
+        ],
+        "F": [
+          100,
+          0,
+          -1000
+        ],
+        "R": [
+          -100,
+          0,
+          1000
+        ],
+        "u": [
+          0,
+          0,
+          0
+        ],
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "stress": 0,
+        "contacts": [
+          {
+            "id": "FRICTION",
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "N": 1000,
+            "friction": [
+              -100,
+              0,
+              0
+            ],
+            "force": [
+              -100,
+              0,
+              1000
+            ],
+            "state": "STICK",
+            "plane": 0,
+            "clearance": 0
+          }
+        ],
+        "mode": [
+          "STICK"
+        ],
+        "A": 2047.8333482348326,
+        "I": 3010519.4980650246,
+        "J": 6021038.996130049,
+        "E": 200000,
+        "G": 76923.07692307692,
+        "L": 2000,
+        "D": 114.3,
+        "t": 6.02,
+        "kb": 225.78896235487682,
+        "ca": 0.000004883209861104998,
+        "cb": 0.0044289144587514465
+      },
+      "checks": [
+        {
+          "key": "A displacement 0",
+          "path": "results.nodeResults.A.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 1",
+          "path": "results.nodeResults.A.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 2",
+          "path": "results.nodeResults.A.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 3",
+          "path": "results.nodeResults.A.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 4",
+          "path": "results.nodeResults.A.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 5",
+          "path": "results.nodeResults.A.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 0",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 1",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 2",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 3",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 4",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 5",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Nominal maximum stress",
+          "path": "results.componentResults.P.nominalMaxEquivalentStressMPa",
+          "expected": 0,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Dry mass",
+          "path": "results.totalMassKg",
+          "expected": 32.15098356728687,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "FRICTION normal force",
+          "path": "results.contact.records.0.normalReactionN",
+          "expected": 1000,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "FRICTION clearance",
+          "path": "results.contact.records.0.clearanceMm",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "FRICTION friction limit",
+          "path": "results.contact.records.0.frictionLimitN",
+          "expected": 300,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "FRICTION signed friction 0",
+          "path": "results.contact.records.0.frictionGlobalN.0",
+          "expected": -100,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "FRICTION signed friction 1",
+          "path": "results.contact.records.0.frictionGlobalN.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "FRICTION signed friction 2",
+          "path": "results.contact.records.0.frictionGlobalN.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 0",
+          "path": "results.nodeResults.A.reaction.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 1",
+          "path": "results.nodeResults.A.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 2",
+          "path": "results.nodeResults.A.reaction.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 3",
+          "path": "results.nodeResults.A.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 4",
+          "path": "results.nodeResults.A.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 5",
+          "path": "results.nodeResults.A.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 0",
+          "path": "results.nodeResults.B.reaction.0",
+          "expected": -100,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 1",
+          "path": "results.nodeResults.B.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 2",
+          "path": "results.nodeResults.B.reaction.2",
+          "expected": 1000,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 3",
+          "path": "results.nodeResults.B.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 4",
+          "path": "results.nodeResults.B.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 5",
+          "path": "results.nodeResults.B.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        }
+      ],
+      "stateChecks": [
+        {
+          "path": "results.contact.records.0.mode",
+          "expected": [
+            "STICK"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SB-15B",
+      "title": "Friction — positive slip",
+      "hand": {
+        "spec": {
+          "force": [
+            600,
+            0,
+            -1000
+          ],
+          "contacts": [
+            {
+              "id": "FRICTION",
+              "nodeId": "B",
+              "normal": [
+                0,
+                0,
+                1
+              ],
+              "gapMm": 0,
+              "settlementMm": 0,
+              "frictionCoefficient": 0.3,
+              "normalStiffnessNPerMm": null,
+              "referenceDisplacementMm": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "n": [
+          1,
+          0,
+          0
+        ],
+        "F": [
+          600,
+          0,
+          -1000
+        ],
+        "R": [
+          -300,
+          0,
+          1000
+        ],
+        "u": [
+          0.0014649629583314283,
+          0,
+          0
+        ],
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          -300,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "stress": 0.14649629583314994,
+        "contacts": [
+          {
+            "id": "FRICTION",
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "N": 1000,
+            "friction": [
+              -300,
+              0,
+              0
+            ],
+            "force": [
+              -300,
+              0,
+              1000
+            ],
+            "state": "SLIP",
+            "plane": 0,
+            "clearance": 0
+          }
+        ],
+        "mode": [
+          "SLIP"
+        ],
+        "A": 2047.8333482348326,
+        "I": 3010519.4980650246,
+        "J": 6021038.996130049,
+        "E": 200000,
+        "G": 76923.07692307692,
+        "L": 2000,
+        "D": 114.3,
+        "t": 6.02,
+        "kb": 225.78896235487682,
+        "ca": 0.000004883209861104998,
+        "cb": 0.0044289144587514465
+      },
+      "checks": [
+        {
+          "key": "A displacement 0",
+          "path": "results.nodeResults.A.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 1",
+          "path": "results.nodeResults.A.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 2",
+          "path": "results.nodeResults.A.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 3",
+          "path": "results.nodeResults.A.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 4",
+          "path": "results.nodeResults.A.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 5",
+          "path": "results.nodeResults.A.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 0",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": 0.0014649629583314283,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 1",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 2",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 3",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 4",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 5",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Nominal maximum stress",
+          "path": "results.componentResults.P.nominalMaxEquivalentStressMPa",
+          "expected": 0.14649629583314994,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Dry mass",
+          "path": "results.totalMassKg",
+          "expected": 32.15098356728687,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "FRICTION normal force",
+          "path": "results.contact.records.0.normalReactionN",
+          "expected": 1000,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "FRICTION clearance",
+          "path": "results.contact.records.0.clearanceMm",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "FRICTION friction limit",
+          "path": "results.contact.records.0.frictionLimitN",
+          "expected": 300,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "FRICTION signed friction 0",
+          "path": "results.contact.records.0.frictionGlobalN.0",
+          "expected": -300,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "FRICTION signed friction 1",
+          "path": "results.contact.records.0.frictionGlobalN.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "FRICTION signed friction 2",
+          "path": "results.contact.records.0.frictionGlobalN.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 0",
+          "path": "results.nodeResults.A.reaction.0",
+          "expected": -300,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 1",
+          "path": "results.nodeResults.A.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 2",
+          "path": "results.nodeResults.A.reaction.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 3",
+          "path": "results.nodeResults.A.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 4",
+          "path": "results.nodeResults.A.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 5",
+          "path": "results.nodeResults.A.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 0",
+          "path": "results.nodeResults.B.reaction.0",
+          "expected": -300,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 1",
+          "path": "results.nodeResults.B.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 2",
+          "path": "results.nodeResults.B.reaction.2",
+          "expected": 1000,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 3",
+          "path": "results.nodeResults.B.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 4",
+          "path": "results.nodeResults.B.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 5",
+          "path": "results.nodeResults.B.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        }
+      ],
+      "stateChecks": [
+        {
+          "path": "results.contact.records.0.mode",
+          "expected": [
+            "SLIP"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SB-15C",
+      "title": "Friction — negative slip (fresh state)",
+      "hand": {
+        "spec": {
+          "force": [
+            -600,
+            0,
+            -1000
+          ],
+          "contacts": [
+            {
+              "id": "FRICTION",
+              "nodeId": "B",
+              "normal": [
+                0,
+                0,
+                1
+              ],
+              "gapMm": 0,
+              "settlementMm": 0,
+              "frictionCoefficient": 0.3,
+              "normalStiffnessNPerMm": null,
+              "referenceDisplacementMm": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "n": [
+          1,
+          0,
+          0
+        ],
+        "F": [
+          -600,
+          0,
+          -1000
+        ],
+        "R": [
+          300,
+          0,
+          1000
+        ],
+        "u": [
+          -0.0014649629583314283,
+          0,
+          0
+        ],
+        "rot": [
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          300,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "stress": 0.14649629583314994,
+        "contacts": [
+          {
+            "id": "FRICTION",
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "N": 1000,
+            "friction": [
+              300,
+              0,
+              0
+            ],
+            "force": [
+              300,
+              0,
+              1000
+            ],
+            "state": "SLIP",
+            "plane": 0,
+            "clearance": 0
+          }
+        ],
+        "mode": [
+          "SLIP"
+        ],
+        "A": 2047.8333482348326,
+        "I": 3010519.4980650246,
+        "J": 6021038.996130049,
+        "E": 200000,
+        "G": 76923.07692307692,
+        "L": 2000,
+        "D": 114.3,
+        "t": 6.02,
+        "kb": 225.78896235487682,
+        "ca": 0.000004883209861104998,
+        "cb": 0.0044289144587514465
+      },
+      "checks": [
+        {
+          "key": "A displacement 0",
+          "path": "results.nodeResults.A.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 1",
+          "path": "results.nodeResults.A.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 2",
+          "path": "results.nodeResults.A.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 3",
+          "path": "results.nodeResults.A.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 4",
+          "path": "results.nodeResults.A.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 5",
+          "path": "results.nodeResults.A.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 0",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": -0.0014649629583314283,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 1",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 2",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 3",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 4",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 5",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Nominal maximum stress",
+          "path": "results.componentResults.P.nominalMaxEquivalentStressMPa",
+          "expected": 0.14649629583314994,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Dry mass",
+          "path": "results.totalMassKg",
+          "expected": 32.15098356728687,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "FRICTION normal force",
+          "path": "results.contact.records.0.normalReactionN",
+          "expected": 1000,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "FRICTION clearance",
+          "path": "results.contact.records.0.clearanceMm",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "FRICTION friction limit",
+          "path": "results.contact.records.0.frictionLimitN",
+          "expected": 300,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "FRICTION signed friction 0",
+          "path": "results.contact.records.0.frictionGlobalN.0",
+          "expected": 300,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "FRICTION signed friction 1",
+          "path": "results.contact.records.0.frictionGlobalN.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "FRICTION signed friction 2",
+          "path": "results.contact.records.0.frictionGlobalN.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 0",
+          "path": "results.nodeResults.A.reaction.0",
+          "expected": 300,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 1",
+          "path": "results.nodeResults.A.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 2",
+          "path": "results.nodeResults.A.reaction.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 3",
+          "path": "results.nodeResults.A.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 4",
+          "path": "results.nodeResults.A.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 5",
+          "path": "results.nodeResults.A.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 0",
+          "path": "results.nodeResults.B.reaction.0",
+          "expected": 300,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 1",
+          "path": "results.nodeResults.B.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 2",
+          "path": "results.nodeResults.B.reaction.2",
+          "expected": 1000,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 3",
+          "path": "results.nodeResults.B.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 4",
+          "path": "results.nodeResults.B.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 5",
+          "path": "results.nodeResults.B.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        }
+      ],
+      "stateChecks": [
+        {
+          "path": "results.contact.records.0.mode",
+          "expected": [
+            "SLIP"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SB-16A",
+      "title": "Inclined directional bilateral settlement",
+      "hand": {
+        "spec": {
+          "direction": [
+            0.8,
+            0,
+            0.6
+          ],
+          "force": [
+            760,
+            0,
+            -680
+          ],
+          "bilateral": {
+            "normal": [
+              -0.6,
+              0,
+              0.8
+            ],
+            "value": 0.4
+          }
+        },
+        "n": [
+          0.8,
+          0,
+          0.6
+        ],
+        "F": [
+          760,
+          0,
+          -680
+        ],
+        "R": [
+          -654.1893509651705,
+          0,
+          872.2524679535608
+        ],
+        "u": [
+          -0.23921868642222377,
+          0,
+          0.32058598518333337
+        ],
+        "rot": [
+          0,
+          -0.0003000000000000008,
+          0
+        ],
+        "anchor": [
+          -105.81064903482945,
+          0,
+          -192.25246795356077,
+          0,
+          180631.16988390192,
+          0
+        ],
+        "stress": 3.526664197222108,
+        "contacts": [],
+        "mode": [],
+        "A": 2047.8333482348326,
+        "I": 3010519.4980650246,
+        "J": 6021038.996130049,
+        "E": 200000,
+        "G": 76923.07692307692,
+        "L": 2000,
+        "D": 114.3,
+        "t": 6.02,
+        "kb": 225.78896235487682,
+        "ca": 0.000004883209861104998,
+        "cb": 0.0044289144587514465
+      },
+      "checks": [
+        {
+          "key": "A displacement 0",
+          "path": "results.nodeResults.A.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 1",
+          "path": "results.nodeResults.A.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 2",
+          "path": "results.nodeResults.A.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 3",
+          "path": "results.nodeResults.A.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 4",
+          "path": "results.nodeResults.A.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 5",
+          "path": "results.nodeResults.A.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 0",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": -0.23921868642222377,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 1",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 2",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": 0.32058598518333337,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 3",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 4",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": -0.0003000000000000008,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 5",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Nominal maximum stress",
+          "path": "results.componentResults.P.nominalMaxEquivalentStressMPa",
+          "expected": 3.526664197222108,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Dry mass",
+          "path": "results.totalMassKg",
+          "expected": 32.15098356728687,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 0",
+          "path": "results.nodeResults.A.reaction.0",
+          "expected": -105.81064903482945,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 1",
+          "path": "results.nodeResults.A.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 2",
+          "path": "results.nodeResults.A.reaction.2",
+          "expected": -192.25246795356077,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 3",
+          "path": "results.nodeResults.A.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 4",
+          "path": "results.nodeResults.A.reaction.4",
+          "expected": 180631.16988390192,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 5",
+          "path": "results.nodeResults.A.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 0",
+          "path": "results.nodeResults.B.reaction.0",
+          "expected": -654.1893509651705,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 1",
+          "path": "results.nodeResults.B.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 2",
+          "path": "results.nodeResults.B.reaction.2",
+          "expected": 872.2524679535608,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 3",
+          "path": "results.nodeResults.B.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 4",
+          "path": "results.nodeResults.B.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 5",
+          "path": "results.nodeResults.B.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        }
+      ],
+      "stateChecks": []
+    },
+    {
+      "id": "SB-16B",
+      "title": "Inclined ideal bearing settlement",
+      "hand": {
+        "spec": {
+          "direction": [
+            0.8,
+            0,
+            0.6
+          ],
+          "force": [
+            760,
+            0,
+            -680
+          ],
+          "contacts": [
+            {
+              "id": "INCLINED",
+              "nodeId": "B",
+              "normal": [
+                -0.6,
+                0,
+                0.8
+              ],
+              "gapMm": 0,
+              "settlementMm": 0.4,
+              "frictionCoefficient": 0,
+              "normalStiffnessNPerMm": null,
+              "referenceDisplacementMm": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "n": [
+          0.8,
+          0,
+          0.6
+        ],
+        "F": [
+          760,
+          0,
+          -680
+        ],
+        "R": [
+          -654.1893509651705,
+          0,
+          872.2524679535608
+        ],
+        "u": [
+          -0.23921868642222377,
+          0,
+          0.32058598518333337
+        ],
+        "rot": [
+          0,
+          -0.0003000000000000008,
+          0
+        ],
+        "anchor": [
+          -105.81064903482945,
+          0,
+          -192.25246795356077,
+          0,
+          180631.16988390192,
+          0
+        ],
+        "stress": 3.526664197222108,
+        "contacts": [
+          {
+            "id": "INCLINED",
+            "normal": [
+              -0.6,
+              0,
+              0.8
+            ],
+            "N": 1090.3155849419509,
+            "friction": [
+              0,
+              0,
+              0
+            ],
+            "force": [
+              -654.1893509651705,
+              0,
+              872.2524679535608
+            ],
+            "state": "NORMAL",
+            "plane": 0.4,
+            "clearance": 8.881784197001252e-16
+          }
+        ],
+        "mode": [
+          "NORMAL"
+        ],
+        "A": 2047.8333482348326,
+        "I": 3010519.4980650246,
+        "J": 6021038.996130049,
+        "E": 200000,
+        "G": 76923.07692307692,
+        "L": 2000,
+        "D": 114.3,
+        "t": 6.02,
+        "kb": 225.78896235487682,
+        "ca": 0.000004883209861104998,
+        "cb": 0.0044289144587514465
+      },
+      "checks": [
+        {
+          "key": "A displacement 0",
+          "path": "results.nodeResults.A.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 1",
+          "path": "results.nodeResults.A.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 2",
+          "path": "results.nodeResults.A.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 3",
+          "path": "results.nodeResults.A.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 4",
+          "path": "results.nodeResults.A.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 5",
+          "path": "results.nodeResults.A.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 0",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": -0.23921868642222377,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 1",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 2",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": 0.32058598518333337,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 3",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 4",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": -0.0003000000000000008,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 5",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Nominal maximum stress",
+          "path": "results.componentResults.P.nominalMaxEquivalentStressMPa",
+          "expected": 3.526664197222108,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Dry mass",
+          "path": "results.totalMassKg",
+          "expected": 32.15098356728687,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "INCLINED normal force",
+          "path": "results.contact.records.0.normalReactionN",
+          "expected": 1090.3155849419509,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "INCLINED clearance",
+          "path": "results.contact.records.0.clearanceMm",
+          "expected": 8.881784197001252e-16,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "INCLINED friction limit",
+          "path": "results.contact.records.0.frictionLimitN",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "INCLINED signed friction 0",
+          "path": "results.contact.records.0.frictionGlobalN.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "INCLINED signed friction 1",
+          "path": "results.contact.records.0.frictionGlobalN.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "INCLINED signed friction 2",
+          "path": "results.contact.records.0.frictionGlobalN.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 0",
+          "path": "results.nodeResults.A.reaction.0",
+          "expected": -105.81064903482945,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 1",
+          "path": "results.nodeResults.A.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 2",
+          "path": "results.nodeResults.A.reaction.2",
+          "expected": -192.25246795356077,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 3",
+          "path": "results.nodeResults.A.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 4",
+          "path": "results.nodeResults.A.reaction.4",
+          "expected": 180631.16988390192,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 5",
+          "path": "results.nodeResults.A.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 0",
+          "path": "results.nodeResults.B.reaction.0",
+          "expected": -654.1893509651705,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 1",
+          "path": "results.nodeResults.B.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 2",
+          "path": "results.nodeResults.B.reaction.2",
+          "expected": 872.2524679535608,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 3",
+          "path": "results.nodeResults.B.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 4",
+          "path": "results.nodeResults.B.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 5",
+          "path": "results.nodeResults.B.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        }
+      ],
+      "stateChecks": [
+        {
+          "path": "results.contact.records.0.mode",
+          "expected": [
+            "NORMAL"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SB-16C",
+      "title": "Inclined compliant bearing settlement",
+      "hand": {
+        "spec": {
+          "direction": [
+            0.8,
+            0,
+            0.6
+          ],
+          "force": [
+            760,
+            0,
+            -680
+          ],
+          "contacts": [
+            {
+              "id": "INCLINED",
+              "nodeId": "B",
+              "normal": [
+                -0.6,
+                0,
+                0.8
+              ],
+              "gapMm": 0,
+              "settlementMm": 0.4,
+              "frictionCoefficient": 0,
+              "normalStiffnessNPerMm": 500,
+              "referenceDisplacementMm": [
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "n": [
+          0.8,
+          0,
+          0.6
+        ],
+        "F": [
+          760,
+          0,
+          -680
+        ],
+        "R": [
+          -450.6746347055237,
+          0,
+          600.8995129406984
+        ],
+        "u": [
+          0.662130582988824,
+          0,
+          -0.8812130406980637
+        ],
+        "rot": [
+          0,
+          0.000826686586763809,
+          0
+        ],
+        "anchor": [
+          -309.3253652944763,
+          0,
+          79.1004870593016,
+          0,
+          -497751.21764825407,
+          0
+        ],
+        "stress": 9.546691883932436,
+        "contacts": [
+          {
+            "id": "INCLINED",
+            "normal": [
+              -0.6,
+              0,
+              0.8
+            ],
+            "N": 751.1243911758729,
+            "friction": [
+              0,
+              0,
+              0
+            ],
+            "force": [
+              -450.6746347055237,
+              0,
+              600.8995129406984
+            ],
+            "state": "NORMAL",
+            "plane": 0.4,
+            "clearance": -1.5022487823517454
+          }
+        ],
+        "mode": [
+          "NORMAL"
+        ],
+        "A": 2047.8333482348326,
+        "I": 3010519.4980650246,
+        "J": 6021038.996130049,
+        "E": 200000,
+        "G": 76923.07692307692,
+        "L": 2000,
+        "D": 114.3,
+        "t": 6.02,
+        "kb": 225.78896235487682,
+        "ca": 0.000004883209861104998,
+        "cb": 0.0044289144587514465
+      },
+      "checks": [
+        {
+          "key": "A displacement 0",
+          "path": "results.nodeResults.A.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 1",
+          "path": "results.nodeResults.A.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 2",
+          "path": "results.nodeResults.A.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 3",
+          "path": "results.nodeResults.A.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 4",
+          "path": "results.nodeResults.A.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement 5",
+          "path": "results.nodeResults.A.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 0",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": 0.662130582988824,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 1",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 2",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": -0.8812130406980637,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 3",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 4",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": 0.000826686586763809,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement 5",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Nominal maximum stress",
+          "path": "results.componentResults.P.nominalMaxEquivalentStressMPa",
+          "expected": 9.546691883932436,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Dry mass",
+          "path": "results.totalMassKg",
+          "expected": 32.15098356728687,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "INCLINED normal force",
+          "path": "results.contact.records.0.normalReactionN",
+          "expected": 751.1243911758729,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "INCLINED clearance",
+          "path": "results.contact.records.0.clearanceMm",
+          "expected": -1.5022487823517454,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "INCLINED friction limit",
+          "path": "results.contact.records.0.frictionLimitN",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "INCLINED signed friction 0",
+          "path": "results.contact.records.0.frictionGlobalN.0",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "INCLINED signed friction 1",
+          "path": "results.contact.records.0.frictionGlobalN.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "INCLINED signed friction 2",
+          "path": "results.contact.records.0.frictionGlobalN.2",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 0",
+          "path": "results.nodeResults.A.reaction.0",
+          "expected": -309.3253652944763,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 1",
+          "path": "results.nodeResults.A.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 2",
+          "path": "results.nodeResults.A.reaction.2",
+          "expected": 79.1004870593016,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 3",
+          "path": "results.nodeResults.A.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 4",
+          "path": "results.nodeResults.A.reaction.4",
+          "expected": -497751.21764825407,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A reaction 5",
+          "path": "results.nodeResults.A.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 0",
+          "path": "results.nodeResults.B.reaction.0",
+          "expected": -450.6746347055237,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 1",
+          "path": "results.nodeResults.B.reaction.1",
+          "expected": 0,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 2",
+          "path": "results.nodeResults.B.reaction.2",
+          "expected": 600.8995129406984,
+          "unit": "N",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 3",
+          "path": "results.nodeResults.B.reaction.3",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 4",
+          "path": "results.nodeResults.B.reaction.4",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B reaction 5",
+          "path": "results.nodeResults.B.reaction.5",
+          "expected": 0,
+          "unit": "N mm",
+          "absTol": 0.0001,
+          "relTol": 0.000001
+        }
+      ],
+      "stateChecks": [
+        {
+          "path": "results.contact.records.0.mode",
+          "expected": [
+            "NORMAL"
+          ]
+        }
+      ]
+    }
+  ]
+}

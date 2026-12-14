@@ -1,3 +1,4 @@
+import {recoveredBendingEnergy} from './sectionForcePolynomials.js';
 import {buildClearanceBasis} from '../rack/clearanceBasis.js';
 import {recoverLocalComponentEnds} from '../project/localComponentStress.js';
 import {collectAppliedMassProperties} from './appliedMassProperties.js';
@@ -11,6 +12,8 @@ export function projectFrameResults(out,prepared,geometry,settings){
  for(const n of geometry.nodes??[])if(n.meta?.analysisDatum===true){const r=out.results.nodeResults[n.id]?.reaction;out.warnings.push(n.id+': analysis datum, not a physical support. Change the node support explicitly to adopt a physical restraint.');if(r?.some(v=>Math.abs(v)>1e-6)){out.status='PARTIAL';out.warnings.push(n.id+': nonzero datum reaction; mechanical support design is not established.');}}
  out.results.boundaryOwnerReactions=boundaryOwnerReactions(geometry.nodes??[],out.results.nodeResults,settings);
  if(geometry.adapterMapping)out.results.adapterMapping=geometry.adapterMapping;
+ out.results.recoveredBendingEnergy=recoveredBendingEnergy(out.results.elementResults);
+ out.results.strainEnergyBasis='NODAL_FE_ELASTIC_ENERGY_INCLUDING_REPRESENTED_SPRINGS_AND_JUNCTIONS';
  out.results.componentResults=collectComponentResults(out.results,prepared.map);
  for(const [id,r] of Object.entries(out.results.rigidResults??{}))if(r.mass&&!r.mass.generatedRigidArm)out.results.componentResults[id]={...out.results.componentResults[id],kind:'EXACT_RIGID_LINK',children:[id],nominalMaxEquivalentStressMPa:null,massKg:r.mass.totalKg,massBasis:r.mass.basis,massSource:r.mass.source,massSourceRow:r.mass.sourceRow??null,massWeightKey:r.mass.weightKey??null,catalogRowId:r.mass.catalogRowId??null};
  out.results.physicalOwnerResults=physicalOwnerLedger(geometry.segments??[],out.results.componentResults);

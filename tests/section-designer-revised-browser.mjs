@@ -17,6 +17,7 @@ await context.route('**/*', route => new URL(route.request().url()).origin === o
 const at = selector => page.locator(selector).first();
 const click = selector => at(selector).click();
 const select = (selector, value) => at(selector).selectOption(value);
+const selectPreset=async key=>{await page.evaluate(()=>{window.__rackPresetWitness=[];if(window.__rackPresetObserver)return;window.__rackPresetObserver=true;for(const name of ['input','change'])document.addEventListener(name,e=>{if(e.target.matches?.('[data-sd-preset]'))window.__rackPresetWitness.push({event:name,value:e.target.value,connected:e.target.isConnected,time:performance.now()});},true);});await select('[data-sd-preset]',key);try{await page.waitForFunction(key=>{const s=JSON.parse(localStorage.getItem('pipetools.session.v1')??'{}').engineering?.sectionDesigner;return s?.presetKey===key&&document.querySelector('[data-sd-preset]')?.value===key;},key);}catch(err){console.log('EB19_PRESET_FAILURE '+JSON.stringify(await page.evaluate(key=>({wanted:key,events:window.__rackPresetWitness,controls:[...document.querySelectorAll('[data-sd-preset]')].map(e=>({value:e.value,connected:e.isConnected,selected:e.selectedOptions[0]?.textContent})),stored:JSON.parse(localStorage.getItem('pipetools.session.v1')??'{}').engineering?.sectionDesigner?.presetKey,ownerLog:JSON.parse(localStorage.getItem('pipetools.session.v1')??'{}').engineering?.sectionDesigner?.log}),key)));throw err;}};
 const near = (actual, expected, tolerance = 0.02) => assert.ok(Math.abs(actual - expected) < tolerance, `Expected ${expected}, received ${actual}`);
 const plan = '#sd-loop-plan-svg', section = '#sd-section-svg';
 const cut = id => `${section} [data-section-route-line="${id}"]`;
@@ -79,7 +80,7 @@ async function checkSmartTierPreview() {
   assert.deepEqual(await owner(), designed);
   await at('[data-minimap-reserve="2"]').waitFor();
 
-  await select('[data-sd-preset]', 'default');
+  await selectPreset('default');
   await click('[data-sd-edit-toggle="L1"]');
   await select('[data-sd-line-field="L1"][data-field="service"]', 'Flare');
   await at('[data-smart-tier-line="L1"]').filter({ hasText: /1 → 3/ }).waitFor();
@@ -94,15 +95,16 @@ async function checkSmartTierPreview() {
 try {
   await page.goto(`${origin}/pipetools/index.html?fresh=1`);
   await click('[data-module="Section Designer"]');
-  await select('[data-sd-preset]', 'mixed3Tier');
+  await selectPreset('mixed3Tier');
   await click('[data-sd-center-tab="loopPlan"]');
   await at(plan).waitFor();
-  assert.deepEqual(await planStations(), [0,3048,27432,30480]);
+  const stationWitness=await planStations();const ownerWitness=await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('pipetools.session.v1')??'{}').engineering?.sectionDesigner;return {presetKey:s?.presetKey,anchorDistanceFt:s?.globalSettings?.anchorDistanceFt,supportStationsFt:s?.globalSettings?.supportStationsFt,bays:s?.globalSettings?.bays};});console.log('EB15_RACK_STATION_WITNESS '+JSON.stringify({owner:ownerWitness,stationsMm:stationWitness,viewport:page.viewportSize()}));
+  assert.deepEqual(stationWitness, [0,3048,27432,30480]);
   const before = await readRackResult();
   compareSolver(before, false);
   assert.equal(before.loopBay, null);
 
-  await select('[data-sd-preset]', 'mixed3TierSupported');
+  await selectPreset('mixed3TierSupported');
   await at(`${plan} [data-plan-loop-bay-width-mm="6600"]`).waitFor();
   const xs = await planStations();
   assert.deepEqual(xs, [0,3048,7620,12192,18288,22860,27432,30480]);
@@ -146,6 +148,8 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   assert.ok(await at(section).isVisible());
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  // Repeated actual preset ownership transitions, including narrow navigation layouts.
+  for(const width of [390,412,768,1024,1440]){await page.setViewportSize({width,height:920});await selectPreset('default');await selectPreset('mixed3Tier');await click('[data-sd-center-tab="loopPlan"]');await page.waitForFunction(()=>Array.from(document.querySelectorAll('#sd-loop-plan-svg [data-rack-support-station]')).map(n=>Number(n.dataset.rackSupportStation)).join(',')==='0,3048,27432,30480');console.log('EB16_PRESET_TRANSITION '+JSON.stringify({width,stations:await planStations()}));} 
   assert.deepEqual(errors, []);
   console.log('Original and revised 3-tier browser benchmark and Smart Tier Fix preview passed. Peak MPa and lowest node Z mm', JSON.stringify([before.baseLineResponses,after.baseLineResponses]));
 } finally {

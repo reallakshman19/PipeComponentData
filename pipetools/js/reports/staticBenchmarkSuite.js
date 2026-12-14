@@ -1,4 +1,5 @@
 import {benchmarks} from '../../../src/validation/staticBenchmarkReferences.js';
+import {professionalStaticCases} from '../../../src/validation/professionalStaticReferences.js';
 import {extendedBenchmarks} from '../../../src/validation/staticBenchmarkExtensions.js';
 import {captureRackPhysicalRoute} from '../../../src/engine/rack/physicalRoute.js';
 import {solveRackProjectKernel} from '../../../src/engine/rack/rackProject.js';
@@ -17,7 +18,7 @@ function previous(b,i){
  {key:'Nominal equivalent stress',path:'results.componentResults.'+e.stress[0]+'.nominalMaxEquivalentStressMPa',expected:e.stress[1],unit:'MPa',relTol:b.id==='B6'?1e-4:1e-5,absTol:1e-7},
  ...(e.spring==null?[]:[{key:'Spring V Fz',path:'results.nodeResults.V.reaction.2',expected:e.spring,unit:'N',relTol:5e-5,absTol:1e-6}])]};
 }
-export const staticValidationCases=()=>[...benchmarks.map(previous),...extendedBenchmarks];
+export const staticValidationCases=()=>[...benchmarks.map(previous),...extendedBenchmarks,...professionalStaticCases];
 function runLinkedPaths(b){
  const sd=createInitialSectionDesignerState(),line=sd.lines[0],id=line.id;
  const physicalRoute=captureRackPhysicalRoute({geom:clone(b.geometry),settings:clone(b.baseSettings),staticCaseId:'BENCH'},'BENCH');
@@ -37,6 +38,6 @@ export function staticBenchmarkSpecs(){
    for(const row of b.checks??[])checks.push({...row,key:workspace+' · '+row.key,path:workspace+'.'+row.path,workspace,kind:'PHYSICAL_RESPONSE'});
    checks.push({key:workspace+' · mass ledger closure',path:workspace+'.results.massProperties.deltaKg',expected:0,unit:'kg',workspace,kind:'MASS_LEDGER',absTol:1e-6,relTol:0});
   }
-  return {id:b.id,title:b.title,reference:b.reference,scope:'PHYSICAL_STATIC',inputs:{geometry:b.geometry,settings:b.baseSettings,bays:b.bays??null},run:()=>runLinkedPaths(b),assertions:[...checks,...(b.rackChecks??[])],observations:out=>({pathErrors:out.errors,workspaces:Object.fromEntries(paths.map(k=>[k,{status:out[k]?.status??'UNAVAILABLE',warnings:out[k]?.warnings??[]}]))})};
+  return {id:b.id,title:b.title,reference:b.reference,scope:'PHYSICAL_STATIC',inputs:{geometry:b.geometry,settings:b.baseSettings,bays:b.bays??null,hand:b.hand??null},run:()=>runLinkedPaths(b),assertions:[...checks,...(b.rackChecks??[])],observations:out=>({pathErrors:out.errors,workspaces:Object.fromEntries(paths.map(k=>[k,{status:out[k]?.status??'UNAVAILABLE',warnings:out[k]?.warnings??[]}]))})};
  });
 }

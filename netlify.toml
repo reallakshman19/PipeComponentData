@@ -1,0 +1,5 @@
+[build]
+  command = "node --experimental-vm-modules scripts/build-pages.mjs _site"
+  publish = "_site"
+[build.environment]
+  NODE_VERSION = "22"

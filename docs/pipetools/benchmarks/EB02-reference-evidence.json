@@ -1,0 +1,4819 @@
+{
+  "basis": "Independent force method versus independent 3D displacement method; actual production not yet run",
+  "checks": [
+    [
+      "CF1 free expansion",
+      true
+    ],
+    [
+      "CF2 full restraint",
+      true
+    ],
+    [
+      "CF3 thermal sign reversal",
+      true
+    ],
+    [
+      "CF4 imposed displacement compatibility",
+      true
+    ],
+    [
+      "CF5 reciprocity",
+      true
+    ],
+    [
+      "GF1 origin translation",
+      true
+    ],
+    [
+      "GF2 subdivision invariance",
+      true
+    ]
+  ],
+  "thermal": [
+    {
+      "id": "SB-07A",
+      "assertions": 27,
+      "hand": {
+        "points": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            2000,
+            0,
+            0
+          ]
+        ],
+        "E": 200000,
+        "G": 76923.07692307692,
+        "A": 2047.8333482348326,
+        "I": 3010519.4980650246,
+        "J": 6021038.996130049,
+        "D": 114.3,
+        "t": 6.02,
+        "alpha": 0.000012,
+        "dT": 100,
+        "epsilon": 0.0012000000000000001,
+        "imposed": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "free": true,
+        "thermal": [
+          2.4000000000000004,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "compliance": [
+          [
+            0.0000048832098611049976,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0.0044289144587514465,
+            0,
+            0,
+            0,
+            0.000003321685844063585
+          ],
+          [
+            0,
+            0,
+            0.0044289144587514465,
+            0,
+            -0.000003321685844063585,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            4.31819159728266e-9,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            -0.000003321685844063585,
+            0,
+            3.3216858440635847e-9,
+            0
+          ],
+          [
+            0,
+            0.000003321685844063585,
+            0,
+            0,
+            0,
+            3.3216858440635847e-9
+          ]
+        ],
+        "endAction": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motion": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            2.4000000000000004,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "stresses": [
+          0
+        ],
+        "energy": 0
+      },
+      "checks": [
+        {
+          "key": "A displacement x",
+          "path": "results.nodeResults.A.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement y",
+          "path": "results.nodeResults.A.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement z",
+          "path": "results.nodeResults.A.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement rx",
+          "path": "results.nodeResults.A.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement ry",
+          "path": "results.nodeResults.A.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement rz",
+          "path": "results.nodeResults.A.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement x",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": 2.4000000000000004,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement y",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement z",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement rx",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement ry",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement rz",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P1 applied thermal strain",
+          "path": "results.elementResults.P1.thermalStrain",
+          "expected": 0.0012000000000000001,
+          "unit": "mm/mm",
+          "absTol": 1e-10,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P1 nominal equivalent stress",
+          "path": "results.componentResults.P1.nominalMaxEquivalentStressMPa",
+          "expected": 0,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Dry mass",
+          "path": "results.totalMassKg",
+          "expected": 32.15098356728687,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        }
+      ],
+      "reactions": [
+        {
+          "id": "A",
+          "vec": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "B",
+          "vec": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SB-07B",
+      "assertions": 27,
+      "hand": {
+        "points": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            2000,
+            0,
+            0
+          ]
+        ],
+        "E": 200000,
+        "G": 76923.07692307692,
+        "A": 2047.8333482348326,
+        "I": 3010519.4980650246,
+        "J": 6021038.996130049,
+        "D": 114.3,
+        "t": 6.02,
+        "alpha": 0.000012,
+        "dT": 100,
+        "epsilon": 0.0012000000000000001,
+        "imposed": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "free": false,
+        "thermal": [
+          2.4000000000000004,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "compliance": [
+          [
+            0.0000048832098611049976,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0.0044289144587514465,
+            0,
+            0,
+            0,
+            0.000003321685844063585
+          ],
+          [
+            0,
+            0,
+            0.0044289144587514465,
+            0,
+            -0.000003321685844063585,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            4.31819159728266e-9,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            -0.000003321685844063585,
+            0,
+            3.3216858440635847e-9,
+            0
+          ],
+          [
+            0,
+            0.000003321685844063585,
+            0,
+            0,
+            0,
+            3.3216858440635847e-9
+          ]
+        ],
+        "endAction": [
+          -491480.00357636,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          491480.00357636,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motion": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            -8.673617379884035e-16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "stresses": [
+          240.00000000000009
+        ],
+        "energy": 589776.0042916322
+      },
+      "checks": [
+        {
+          "key": "A displacement x",
+          "path": "results.nodeResults.A.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement y",
+          "path": "results.nodeResults.A.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement z",
+          "path": "results.nodeResults.A.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement rx",
+          "path": "results.nodeResults.A.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement ry",
+          "path": "results.nodeResults.A.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement rz",
+          "path": "results.nodeResults.A.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement x",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": -8.673617379884035e-16,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement y",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement z",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement rx",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement ry",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement rz",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P1 applied thermal strain",
+          "path": "results.elementResults.P1.thermalStrain",
+          "expected": 0.0012000000000000001,
+          "unit": "mm/mm",
+          "absTol": 1e-10,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P1 nominal equivalent stress",
+          "path": "results.componentResults.P1.nominalMaxEquivalentStressMPa",
+          "expected": 240.00000000000009,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Dry mass",
+          "path": "results.totalMassKg",
+          "expected": 32.15098356728687,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        }
+      ],
+      "reactions": [
+        {
+          "id": "A",
+          "vec": [
+            491480.00357636,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "B",
+          "vec": [
+            -491480.00357636,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SB-08",
+      "assertions": 35,
+      "hand": {
+        "points": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            3000,
+            0,
+            0
+          ],
+          [
+            3000,
+            2000,
+            0
+          ]
+        ],
+        "E": 200000,
+        "G": 76923.07692307692,
+        "A": 2047.8333482348326,
+        "I": 3010519.4980650246,
+        "J": 6021038.996130049,
+        "D": 114.3,
+        "t": 6.02,
+        "alpha": 0.000012,
+        "dT": 100,
+        "epsilon": 0.0012000000000000001,
+        "imposed": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "free": false,
+        "thermal": [
+          3.6000000000000005,
+          2.4000000000000004,
+          0,
+          0,
+          0,
+          0
+        ],
+        "compliance": [
+          [
+            0.02436635433792461,
+            -0.014947586298286134,
+            0,
+            0,
+            0,
+            -0.00001328674337625434
+          ],
+          [
+            -0.014947586298286134,
+            0.014952469508147239,
+            0,
+            0,
+            0,
+            0.0000074737931491430655
+          ],
+          [
+            0,
+            0,
+            0.045285650340733535,
+            0.000016276260635911563,
+            -0.0000074737931491430655,
+            0
+          ],
+          [
+            0,
+            0,
+            0.000016276260635911563,
+            9.798973239987575e-9,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            -0.0000074737931491430655,
+            0,
+            9.300720363378036e-9,
+            0
+          ],
+          [
+            -0.00001328674337625434,
+            0.0000074737931491430655,
+            0,
+            0,
+            0,
+            8.304214610158962e-9
+          ]
+        ],
+        "endAction": [
+          -2212.745659920659,
+          -1095.9129987592364,
+          0,
+          0,
+          0,
+          -2554071.3569897413
+        ],
+        "anchor": [
+          2212.745659920659,
+          1095.9129987592364,
+          0,
+          0,
+          0,
+          1416319.0334261325
+        ],
+        "motion": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            3.5837920478600376,
+            -2.3946484268375468,
+            0,
+            0,
+            0,
+            0.0011337767361695073
+          ],
+          [
+            0,
+            -8.881784197001252e-16,
+            0,
+            0,
+            0,
+            8.673617379884035e-19
+          ]
+        ],
+        "stresses": [
+          36.606508614389575,
+          49.02020388238827
+        ],
+        "energy": 5298.037786368259
+      },
+      "checks": [
+        {
+          "key": "A displacement x",
+          "path": "results.nodeResults.A.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement y",
+          "path": "results.nodeResults.A.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement z",
+          "path": "results.nodeResults.A.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement rx",
+          "path": "results.nodeResults.A.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement ry",
+          "path": "results.nodeResults.A.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement rz",
+          "path": "results.nodeResults.A.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N1 displacement x",
+          "path": "results.nodeResults.N1.displacement.0",
+          "expected": 3.5837920478600376,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N1 displacement y",
+          "path": "results.nodeResults.N1.displacement.1",
+          "expected": -2.3946484268375468,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N1 displacement z",
+          "path": "results.nodeResults.N1.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N1 displacement rx",
+          "path": "results.nodeResults.N1.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N1 displacement ry",
+          "path": "results.nodeResults.N1.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N1 displacement rz",
+          "path": "results.nodeResults.N1.displacement.5",
+          "expected": 0.0011337767361695073,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement x",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement y",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": -8.881784197001252e-16,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement z",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement rx",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement ry",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement rz",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": 8.673617379884035e-19,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P1 applied thermal strain",
+          "path": "results.elementResults.P1.thermalStrain",
+          "expected": 0.0012000000000000001,
+          "unit": "mm/mm",
+          "absTol": 1e-10,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P2 applied thermal strain",
+          "path": "results.elementResults.P2.thermalStrain",
+          "expected": 0.0012000000000000001,
+          "unit": "mm/mm",
+          "absTol": 1e-10,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P1 nominal equivalent stress",
+          "path": "results.componentResults.P1.nominalMaxEquivalentStressMPa",
+          "expected": 36.606508614389575,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P2 nominal equivalent stress",
+          "path": "results.componentResults.P2.nominalMaxEquivalentStressMPa",
+          "expected": 49.02020388238827,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Dry mass",
+          "path": "results.totalMassKg",
+          "expected": 80.37745891821717,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        }
+      ],
+      "reactions": [
+        {
+          "id": "A",
+          "vec": [
+            2212.745659920659,
+            1095.9129987592364,
+            0,
+            0,
+            0,
+            1416319.0334261325
+          ]
+        },
+        {
+          "id": "B",
+          "vec": [
+            -2212.745659920659,
+            -1095.9129987592364,
+            0,
+            0,
+            0,
+            -2554071.3569897413
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SB-09",
+      "assertions": 43,
+      "hand": {
+        "points": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            2000,
+            0,
+            0
+          ],
+          [
+            2000,
+            1500,
+            0
+          ],
+          [
+            4500,
+            1500,
+            0
+          ]
+        ],
+        "E": 200000,
+        "G": 76923.07692307692,
+        "A": 2047.8333482348326,
+        "I": 3010519.4980650246,
+        "J": 6021038.996130049,
+        "D": 114.3,
+        "t": 6.02,
+        "alpha": 0.000012,
+        "dT": 100,
+        "epsilon": 0.0012000000000000001,
+        "imposed": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "free": false,
+        "thermal": [
+          5.4,
+          1.8000000000000003,
+          0,
+          0,
+          0,
+          0
+        ],
+        "compliance": [
+          [
+            0.009353228658616321,
+            -0.022109971399548237,
+            0,
+            0,
+            0,
+            -0.000006850977053381144
+          ],
+          [
+            -0.022109971399548237,
+            0.06602216855815958,
+            0,
+            0,
+            0,
+            0.000023044195543191124
+          ],
+          [
+            0,
+            0,
+            0.0822740062501499,
+            0.000008345735683209756,
+            -0.000024912643830476886,
+            0
+          ],
+          [
+            0,
+            0,
+            0.000008345735683209756,
+            1.2207195476933674e-8,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            -0.000024912643830476886,
+            0,
+            1.071243684710506e-8,
+            0
+          ],
+          [
+            -0.000006850977053381144,
+            0.000023044195543191124,
+            0,
+            0,
+            0,
+            9.965057532190755e-9
+          ]
+        ],
+        "endAction": [
+          -4033.511421455475,
+          -2126.7181134982075,
+          0,
+          0,
+          0,
+          2144996.535213967
+        ],
+        "anchor": [
+          4033.511421455475,
+          2126.7181134982075,
+          0,
+          0,
+          0,
+          1374967.8433447545
+        ],
+        "motion": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            2.3803035172518694,
+            0.14231507999949722,
+            0,
+            0,
+            0,
+            0.0024970782306397007
+          ],
+          [
+            -2.9753793965648274,
+            1.9345261718517786,
+            0,
+            0,
+            0,
+            0.002131696485393873
+          ],
+          [
+            9.325873406851315e-15,
+            -1.1546319456101628e-14,
+            0,
+            0,
+            0,
+            1.0842021724855044e-17
+          ]
+        ],
+        "stresses": [
+          56.61286458064526,
+          61.25015518974108,
+          62.181282378191675
+        ],
+        "energy": 12804.527140078171
+      },
+      "checks": [
+        {
+          "key": "A displacement x",
+          "path": "results.nodeResults.A.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement y",
+          "path": "results.nodeResults.A.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement z",
+          "path": "results.nodeResults.A.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement rx",
+          "path": "results.nodeResults.A.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement ry",
+          "path": "results.nodeResults.A.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement rz",
+          "path": "results.nodeResults.A.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N1 displacement x",
+          "path": "results.nodeResults.N1.displacement.0",
+          "expected": 2.3803035172518694,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N1 displacement y",
+          "path": "results.nodeResults.N1.displacement.1",
+          "expected": 0.14231507999949722,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N1 displacement z",
+          "path": "results.nodeResults.N1.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N1 displacement rx",
+          "path": "results.nodeResults.N1.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N1 displacement ry",
+          "path": "results.nodeResults.N1.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N1 displacement rz",
+          "path": "results.nodeResults.N1.displacement.5",
+          "expected": 0.0024970782306397007,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N2 displacement x",
+          "path": "results.nodeResults.N2.displacement.0",
+          "expected": -2.9753793965648274,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N2 displacement y",
+          "path": "results.nodeResults.N2.displacement.1",
+          "expected": 1.9345261718517786,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N2 displacement z",
+          "path": "results.nodeResults.N2.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N2 displacement rx",
+          "path": "results.nodeResults.N2.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N2 displacement ry",
+          "path": "results.nodeResults.N2.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N2 displacement rz",
+          "path": "results.nodeResults.N2.displacement.5",
+          "expected": 0.002131696485393873,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement x",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": 9.325873406851315e-15,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement y",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": -1.1546319456101628e-14,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement z",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement rx",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement ry",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement rz",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": 1.0842021724855044e-17,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P1 applied thermal strain",
+          "path": "results.elementResults.P1.thermalStrain",
+          "expected": 0.0012000000000000001,
+          "unit": "mm/mm",
+          "absTol": 1e-10,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P2 applied thermal strain",
+          "path": "results.elementResults.P2.thermalStrain",
+          "expected": 0.0012000000000000001,
+          "unit": "mm/mm",
+          "absTol": 1e-10,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P3 applied thermal strain",
+          "path": "results.elementResults.P3.thermalStrain",
+          "expected": 0.0012000000000000001,
+          "unit": "mm/mm",
+          "absTol": 1e-10,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P1 nominal equivalent stress",
+          "path": "results.componentResults.P1.nominalMaxEquivalentStressMPa",
+          "expected": 56.61286458064526,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P2 nominal equivalent stress",
+          "path": "results.componentResults.P2.nominalMaxEquivalentStressMPa",
+          "expected": 61.25015518974108,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P3 nominal equivalent stress",
+          "path": "results.componentResults.P3.nominalMaxEquivalentStressMPa",
+          "expected": 62.181282378191675,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Dry mass",
+          "path": "results.totalMassKg",
+          "expected": 96.45295070186063,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        }
+      ],
+      "reactions": [
+        {
+          "id": "A",
+          "vec": [
+            4033.511421455475,
+            2126.7181134982075,
+            0,
+            0,
+            0,
+            1374967.8433447545
+          ]
+        },
+        {
+          "id": "B",
+          "vec": [
+            -4033.511421455475,
+            -2126.7181134982075,
+            0,
+            0,
+            0,
+            2144996.535213967
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SB-10",
+      "assertions": 59,
+      "hand": {
+        "points": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            1500,
+            0,
+            0
+          ],
+          [
+            1500,
+            2000,
+            0
+          ],
+          [
+            3500,
+            2000,
+            0
+          ],
+          [
+            3500,
+            0,
+            0
+          ],
+          [
+            5000,
+            0,
+            0
+          ]
+        ],
+        "E": 200000,
+        "G": 76923.07692307692,
+        "A": 2047.8333482348326,
+        "I": 3010519.4980650246,
+        "J": 6021038.996130049,
+        "D": 114.3,
+        "t": 6.02,
+        "alpha": 0.000012,
+        "dT": 100,
+        "epsilon": 0.0012000000000000001,
+        "imposed": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "free": false,
+        "thermal": [
+          6.000000000000002,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "compliance": [
+          [
+            0.022156780318409994,
+            0.03321685844063584,
+            0,
+            0,
+            0,
+            0.00001328674337625434
+          ],
+          [
+            0.03321685844063584,
+            0.11737599957663551,
+            0,
+            0,
+            0,
+            0.00003736896574571533
+          ],
+          [
+            0,
+            0,
+            0.15794616188522345,
+            -0.00001527975488269249,
+            -0.000042351494511810707,
+            0
+          ],
+          [
+            0,
+            0,
+            -0.00001527975488269249,
+            1.7438850681333818e-8,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            -0.000042351494511810707,
+            0,
+            1.6940597804724283e-8,
+            0
+          ],
+          [
+            0.00001328674337625434,
+            0.00003736896574571533,
+            0,
+            0,
+            0,
+            1.4947586298286133e-8
+          ]
+        ],
+        "endAction": [
+          -579.9151176493957,
+          -1.6210110510678752e-13,
+          0,
+          0,
+          0,
+          515480.1045772411
+        ],
+        "anchor": [
+          579.9151176493957,
+          1.6210110510678752e-13,
+          0,
+          0,
+          0,
+          -515480.1045772403
+        ],
+        "motion": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1.7978761145841682,
+            0.9631479185272325,
+            0,
+            0,
+            0,
+            0.0012841972247029767
+          ],
+          [
+            -1.1985840763894444,
+            3.3631479185272326,
+            0,
+            0,
+            0,
+            0.0010701643539191468
+          ],
+          [
+            1.1985840763894466,
+            3.3631479185272317,
+            0,
+            0,
+            0,
+            -0.0010701643539191483
+          ],
+          [
+            -1.7978761145841673,
+            0.9631479185272314,
+            0,
+            0,
+            0,
+            -0.0012841972247029769
+          ],
+          [
+            8.881784197001252e-16,
+            -1.970645868709653e-15,
+            0,
+            0,
+            0,
+            1.4094628242311558e-18
+          ]
+        ],
+        "stresses": [
+          10.068767574347625,
+          12.231978565295856,
+          12.515163287406796,
+          12.231978565295854,
+          10.068767574347635
+        ],
+        "energy": 1739.7453529481877
+      },
+      "checks": [
+        {
+          "key": "A displacement x",
+          "path": "results.nodeResults.A.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement y",
+          "path": "results.nodeResults.A.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement z",
+          "path": "results.nodeResults.A.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement rx",
+          "path": "results.nodeResults.A.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement ry",
+          "path": "results.nodeResults.A.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement rz",
+          "path": "results.nodeResults.A.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N1 displacement x",
+          "path": "results.nodeResults.N1.displacement.0",
+          "expected": 1.7978761145841682,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N1 displacement y",
+          "path": "results.nodeResults.N1.displacement.1",
+          "expected": 0.9631479185272325,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N1 displacement z",
+          "path": "results.nodeResults.N1.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N1 displacement rx",
+          "path": "results.nodeResults.N1.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N1 displacement ry",
+          "path": "results.nodeResults.N1.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N1 displacement rz",
+          "path": "results.nodeResults.N1.displacement.5",
+          "expected": 0.0012841972247029767,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N2 displacement x",
+          "path": "results.nodeResults.N2.displacement.0",
+          "expected": -1.1985840763894444,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N2 displacement y",
+          "path": "results.nodeResults.N2.displacement.1",
+          "expected": 3.3631479185272326,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N2 displacement z",
+          "path": "results.nodeResults.N2.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N2 displacement rx",
+          "path": "results.nodeResults.N2.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N2 displacement ry",
+          "path": "results.nodeResults.N2.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N2 displacement rz",
+          "path": "results.nodeResults.N2.displacement.5",
+          "expected": 0.0010701643539191468,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N3 displacement x",
+          "path": "results.nodeResults.N3.displacement.0",
+          "expected": 1.1985840763894466,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N3 displacement y",
+          "path": "results.nodeResults.N3.displacement.1",
+          "expected": 3.3631479185272317,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N3 displacement z",
+          "path": "results.nodeResults.N3.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N3 displacement rx",
+          "path": "results.nodeResults.N3.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N3 displacement ry",
+          "path": "results.nodeResults.N3.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N3 displacement rz",
+          "path": "results.nodeResults.N3.displacement.5",
+          "expected": -0.0010701643539191483,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N4 displacement x",
+          "path": "results.nodeResults.N4.displacement.0",
+          "expected": -1.7978761145841673,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N4 displacement y",
+          "path": "results.nodeResults.N4.displacement.1",
+          "expected": 0.9631479185272314,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N4 displacement z",
+          "path": "results.nodeResults.N4.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N4 displacement rx",
+          "path": "results.nodeResults.N4.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N4 displacement ry",
+          "path": "results.nodeResults.N4.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N4 displacement rz",
+          "path": "results.nodeResults.N4.displacement.5",
+          "expected": -0.0012841972247029769,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement x",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": 8.881784197001252e-16,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement y",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": -1.970645868709653e-15,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement z",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement rx",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement ry",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement rz",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": 1.4094628242311558e-18,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P1 applied thermal strain",
+          "path": "results.elementResults.P1.thermalStrain",
+          "expected": 0.0012000000000000001,
+          "unit": "mm/mm",
+          "absTol": 1e-10,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P2 applied thermal strain",
+          "path": "results.elementResults.P2.thermalStrain",
+          "expected": 0.0012000000000000001,
+          "unit": "mm/mm",
+          "absTol": 1e-10,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P3 applied thermal strain",
+          "path": "results.elementResults.P3.thermalStrain",
+          "expected": 0.0012000000000000001,
+          "unit": "mm/mm",
+          "absTol": 1e-10,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P4 applied thermal strain",
+          "path": "results.elementResults.P4.thermalStrain",
+          "expected": 0.0012000000000000001,
+          "unit": "mm/mm",
+          "absTol": 1e-10,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P5 applied thermal strain",
+          "path": "results.elementResults.P5.thermalStrain",
+          "expected": 0.0012000000000000001,
+          "unit": "mm/mm",
+          "absTol": 1e-10,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P1 nominal equivalent stress",
+          "path": "results.componentResults.P1.nominalMaxEquivalentStressMPa",
+          "expected": 10.068767574347625,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P2 nominal equivalent stress",
+          "path": "results.componentResults.P2.nominalMaxEquivalentStressMPa",
+          "expected": 12.231978565295856,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P3 nominal equivalent stress",
+          "path": "results.componentResults.P3.nominalMaxEquivalentStressMPa",
+          "expected": 12.515163287406796,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P4 nominal equivalent stress",
+          "path": "results.componentResults.P4.nominalMaxEquivalentStressMPa",
+          "expected": 12.231978565295854,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P5 nominal equivalent stress",
+          "path": "results.componentResults.P5.nominalMaxEquivalentStressMPa",
+          "expected": 10.068767574347635,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Dry mass",
+          "path": "results.totalMassKg",
+          "expected": 144.67942605279092,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        }
+      ],
+      "reactions": [
+        {
+          "id": "A",
+          "vec": [
+            579.9151176493957,
+            1.6210110510678752e-13,
+            0,
+            0,
+            0,
+            -515480.1045772403
+          ]
+        },
+        {
+          "id": "B",
+          "vec": [
+            -579.9151176493957,
+            -1.6210110510678752e-13,
+            0,
+            0,
+            0,
+            515480.1045772411
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SB-11",
+      "assertions": 51,
+      "hand": {
+        "points": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            2500,
+            0,
+            0
+          ],
+          [
+            2500,
+            1800,
+            0
+          ],
+          [
+            2500,
+            1800,
+            1400
+          ],
+          [
+            4200,
+            1800,
+            1400
+          ]
+        ],
+        "E": 200000,
+        "G": 76923.07692307692,
+        "A": 2047.8333482348326,
+        "I": 3010519.4980650246,
+        "J": 6021038.996130049,
+        "D": 114.3,
+        "t": 6.02,
+        "alpha": 0.000012,
+        "dT": 100,
+        "epsilon": 0.0012000000000000001,
+        "imposed": [
+          1.2,
+          -0.8,
+          0.6,
+          0.0002,
+          -0.0003,
+          0.0004
+        ],
+        "free": false,
+        "thermal": [
+          5.040000000000001,
+          2.16,
+          1.6800000000000002,
+          0,
+          0,
+          0
+        ],
+        "compliance": [
+          [
+            0.03396629900450978,
+            -0.026621651197247596,
+            -0.02916473387946268,
+            0,
+            0.000012881497703278582,
+            -0.00001016435868283457
+          ],
+          [
+            -0.026621651197247596,
+            0.07635411907470677,
+            -0.017369095278608485,
+            -0.00001336978552235593,
+            0,
+            0.000024869461914504058
+          ],
+          [
+            -0.02916473387946268,
+            -0.017369095278608485,
+            0.07968833646589733,
+            0.000012406496627577488,
+            -0.000025208273870598542,
+            0
+          ],
+          [
+            0,
+            -0.00001336978552235593,
+            0.000012406496627577488,
+            1.438289970479532e-8,
+            0,
+            0
+          ],
+          [
+            0.000012881497703278582,
+            0,
+            -0.000025208273870598542,
+            0,
+            1.318709280093243e-8,
+            0
+          ],
+          [
+            -0.00001016435868283457,
+            0.000024869461914504058,
+            0,
+            0,
+            0,
+            1.2987791650288614e-8
+          ]
+        ],
+        "endAction": [
+          -785.6612585279106,
+          -727.9911213530374,
+          -463.5981714636612,
+          -262913.32634362596,
+          -141503.21098449308,
+          809914.7965210704
+        ],
+        "anchor": [
+          785.6612585279106,
+          727.9911213530374,
+          463.5981714636612,
+          78202.46508396365,
+          -705683.347223809,
+          833457.6478114475
+        ],
+        "motion": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            2.9952043139935856,
+            -1.17711401306227,
+            -1.6574773155638995,
+            -0.00042211653451545294,
+            0.0005239362881362206,
+            0.0003177659783014133
+          ],
+          [
+            1.037252286190468,
+            0.9796865468574008,
+            -1.8792911779228223,
+            0.0005914371079908271,
+            -0.0012378032907645125,
+            0.0011531119070291999
+          ],
+          [
+            -0.836738933515639,
+            -0.5263049902061029,
+            -0.20087587093655934,
+            0.001165013599136079,
+            -0.001013072775923402,
+            -0.00013962112509072308
+          ],
+          [
+            1.1999999999999988,
+            -0.8000000000000016,
+            0.6000000000000029,
+            0.00020000000000000183,
+            -0.00029999999999999775,
+            0.00039999999999999845
+          ]
+        ],
+        "stresses": [
+          21.15420523394316,
+          20.541368012320763,
+          18.363870005924756,
+          16.5653583366122
+        ],
+        "energy": 2993.1565968839845
+      },
+      "checks": [
+        {
+          "key": "A displacement x",
+          "path": "results.nodeResults.A.displacement.0",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement y",
+          "path": "results.nodeResults.A.displacement.1",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement z",
+          "path": "results.nodeResults.A.displacement.2",
+          "expected": 0,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement rx",
+          "path": "results.nodeResults.A.displacement.3",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement ry",
+          "path": "results.nodeResults.A.displacement.4",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "A displacement rz",
+          "path": "results.nodeResults.A.displacement.5",
+          "expected": 0,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N1 displacement x",
+          "path": "results.nodeResults.N1.displacement.0",
+          "expected": 2.9952043139935856,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N1 displacement y",
+          "path": "results.nodeResults.N1.displacement.1",
+          "expected": -1.17711401306227,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N1 displacement z",
+          "path": "results.nodeResults.N1.displacement.2",
+          "expected": -1.6574773155638995,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N1 displacement rx",
+          "path": "results.nodeResults.N1.displacement.3",
+          "expected": -0.00042211653451545294,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N1 displacement ry",
+          "path": "results.nodeResults.N1.displacement.4",
+          "expected": 0.0005239362881362206,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N1 displacement rz",
+          "path": "results.nodeResults.N1.displacement.5",
+          "expected": 0.0003177659783014133,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N2 displacement x",
+          "path": "results.nodeResults.N2.displacement.0",
+          "expected": 1.037252286190468,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N2 displacement y",
+          "path": "results.nodeResults.N2.displacement.1",
+          "expected": 0.9796865468574008,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N2 displacement z",
+          "path": "results.nodeResults.N2.displacement.2",
+          "expected": -1.8792911779228223,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N2 displacement rx",
+          "path": "results.nodeResults.N2.displacement.3",
+          "expected": 0.0005914371079908271,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N2 displacement ry",
+          "path": "results.nodeResults.N2.displacement.4",
+          "expected": -0.0012378032907645125,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N2 displacement rz",
+          "path": "results.nodeResults.N2.displacement.5",
+          "expected": 0.0011531119070291999,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N3 displacement x",
+          "path": "results.nodeResults.N3.displacement.0",
+          "expected": -0.836738933515639,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N3 displacement y",
+          "path": "results.nodeResults.N3.displacement.1",
+          "expected": -0.5263049902061029,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N3 displacement z",
+          "path": "results.nodeResults.N3.displacement.2",
+          "expected": -0.20087587093655934,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N3 displacement rx",
+          "path": "results.nodeResults.N3.displacement.3",
+          "expected": 0.001165013599136079,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N3 displacement ry",
+          "path": "results.nodeResults.N3.displacement.4",
+          "expected": -0.001013072775923402,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "N3 displacement rz",
+          "path": "results.nodeResults.N3.displacement.5",
+          "expected": -0.00013962112509072308,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement x",
+          "path": "results.nodeResults.B.displacement.0",
+          "expected": 1.1999999999999988,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement y",
+          "path": "results.nodeResults.B.displacement.1",
+          "expected": -0.8000000000000016,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement z",
+          "path": "results.nodeResults.B.displacement.2",
+          "expected": 0.6000000000000029,
+          "unit": "mm",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement rx",
+          "path": "results.nodeResults.B.displacement.3",
+          "expected": 0.00020000000000000183,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement ry",
+          "path": "results.nodeResults.B.displacement.4",
+          "expected": -0.00029999999999999775,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "B displacement rz",
+          "path": "results.nodeResults.B.displacement.5",
+          "expected": 0.00039999999999999845,
+          "unit": "rad",
+          "absTol": 1e-8,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P1 applied thermal strain",
+          "path": "results.elementResults.P1.thermalStrain",
+          "expected": 0.0012000000000000001,
+          "unit": "mm/mm",
+          "absTol": 1e-10,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P2 applied thermal strain",
+          "path": "results.elementResults.P2.thermalStrain",
+          "expected": 0.0012000000000000001,
+          "unit": "mm/mm",
+          "absTol": 1e-10,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P3 applied thermal strain",
+          "path": "results.elementResults.P3.thermalStrain",
+          "expected": 0.0012000000000000001,
+          "unit": "mm/mm",
+          "absTol": 1e-10,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P4 applied thermal strain",
+          "path": "results.elementResults.P4.thermalStrain",
+          "expected": 0.0012000000000000001,
+          "unit": "mm/mm",
+          "absTol": 1e-10,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P1 nominal equivalent stress",
+          "path": "results.componentResults.P1.nominalMaxEquivalentStressMPa",
+          "expected": 21.15420523394316,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P2 nominal equivalent stress",
+          "path": "results.componentResults.P2.nominalMaxEquivalentStressMPa",
+          "expected": 20.541368012320763,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P3 nominal equivalent stress",
+          "path": "results.componentResults.P3.nominalMaxEquivalentStressMPa",
+          "expected": 18.363870005924756,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "P4 nominal equivalent stress",
+          "path": "results.componentResults.P4.nominalMaxEquivalentStressMPa",
+          "expected": 16.5653583366122,
+          "unit": "MPa",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        },
+        {
+          "key": "Dry mass",
+          "path": "results.totalMassKg",
+          "expected": 118.95863919896144,
+          "unit": "kg",
+          "absTol": 0.000001,
+          "relTol": 0.000001
+        }
+      ],
+      "reactions": [
+        {
+          "id": "A",
+          "vec": [
+            785.6612585279106,
+            727.9911213530374,
+            463.5981714636612,
+            78202.46508396365,
+            -705683.347223809,
+            833457.6478114475
+          ]
+        },
+        {
+          "id": "B",
+          "vec": [
+            -785.6612585279106,
+            -727.9911213530374,
+            -463.5981714636612,
+            -262913.32634362596,
+            -141503.21098449308,
+            809914.7965210704
+          ]
+        }
+      ]
+    }
+  ],
+  "secondMethod": {
+    "total": 242,
+    "matched": 242,
+    "cases": [
+      {
+        "id": "SB-07A",
+        "total": 27,
+        "matched": 27,
+        "failures": [],
+        "rows": [
+          {
+            "key": "A displacement x",
+            "path": "results.nodeResults.A.displacement.0",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement y",
+            "path": "results.nodeResults.A.displacement.1",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement z",
+            "path": "results.nodeResults.A.displacement.2",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement rx",
+            "path": "results.nodeResults.A.displacement.3",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement ry",
+            "path": "results.nodeResults.A.displacement.4",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement rz",
+            "path": "results.nodeResults.A.displacement.5",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B displacement x",
+            "path": "results.nodeResults.B.displacement.0",
+            "expected": 2.4000000000000004,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 2.4000000000000004,
+            "pass": true
+          },
+          {
+            "key": "B displacement y",
+            "path": "results.nodeResults.B.displacement.1",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B displacement z",
+            "path": "results.nodeResults.B.displacement.2",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B displacement rx",
+            "path": "results.nodeResults.B.displacement.3",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B displacement ry",
+            "path": "results.nodeResults.B.displacement.4",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B displacement rz",
+            "path": "results.nodeResults.B.displacement.5",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "P1 applied thermal strain",
+            "path": "results.elementResults.P1.thermalStrain",
+            "expected": 0.0012000000000000001,
+            "unit": "mm/mm",
+            "absTol": 1e-10,
+            "relTol": 0.000001,
+            "actual": 0.0012000000000000001,
+            "pass": true
+          },
+          {
+            "key": "P1 nominal equivalent stress",
+            "path": "results.componentResults.P1.nominalMaxEquivalentStressMPa",
+            "expected": 0,
+            "unit": "MPa",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "Dry mass",
+            "path": "results.totalMassKg",
+            "expected": 32.15098356728687,
+            "unit": "kg",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 32.15098356728687,
+            "pass": true
+          },
+          {
+            "key": "A reaction 0",
+            "path": "results.nodeResults.A.reaction.0",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A reaction 1",
+            "path": "results.nodeResults.A.reaction.1",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A reaction 2",
+            "path": "results.nodeResults.A.reaction.2",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A reaction 3",
+            "path": "results.nodeResults.A.reaction.3",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A reaction 4",
+            "path": "results.nodeResults.A.reaction.4",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A reaction 5",
+            "path": "results.nodeResults.A.reaction.5",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B reaction 0",
+            "path": "results.nodeResults.B.reaction.0",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B reaction 1",
+            "path": "results.nodeResults.B.reaction.1",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B reaction 2",
+            "path": "results.nodeResults.B.reaction.2",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B reaction 3",
+            "path": "results.nodeResults.B.reaction.3",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B reaction 4",
+            "path": "results.nodeResults.B.reaction.4",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B reaction 5",
+            "path": "results.nodeResults.B.reaction.5",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          }
+        ]
+      },
+      {
+        "id": "SB-07B",
+        "total": 27,
+        "matched": 27,
+        "failures": [],
+        "rows": [
+          {
+            "key": "A displacement x",
+            "path": "results.nodeResults.A.displacement.0",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement y",
+            "path": "results.nodeResults.A.displacement.1",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement z",
+            "path": "results.nodeResults.A.displacement.2",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement rx",
+            "path": "results.nodeResults.A.displacement.3",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement ry",
+            "path": "results.nodeResults.A.displacement.4",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement rz",
+            "path": "results.nodeResults.A.displacement.5",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B displacement x",
+            "path": "results.nodeResults.B.displacement.0",
+            "expected": -8.673617379884035e-16,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B displacement y",
+            "path": "results.nodeResults.B.displacement.1",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B displacement z",
+            "path": "results.nodeResults.B.displacement.2",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B displacement rx",
+            "path": "results.nodeResults.B.displacement.3",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B displacement ry",
+            "path": "results.nodeResults.B.displacement.4",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B displacement rz",
+            "path": "results.nodeResults.B.displacement.5",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "P1 applied thermal strain",
+            "path": "results.elementResults.P1.thermalStrain",
+            "expected": 0.0012000000000000001,
+            "unit": "mm/mm",
+            "absTol": 1e-10,
+            "relTol": 0.000001,
+            "actual": 0.0012000000000000001,
+            "pass": true
+          },
+          {
+            "key": "P1 nominal equivalent stress",
+            "path": "results.componentResults.P1.nominalMaxEquivalentStressMPa",
+            "expected": 240.00000000000009,
+            "unit": "MPa",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 240.00000000000003,
+            "pass": true
+          },
+          {
+            "key": "Dry mass",
+            "path": "results.totalMassKg",
+            "expected": 32.15098356728687,
+            "unit": "kg",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 32.15098356728687,
+            "pass": true
+          },
+          {
+            "key": "A reaction 0",
+            "path": "results.nodeResults.A.reaction.0",
+            "expected": 491480.00357636,
+            "absTol": 0.0001,
+            "actual": 491480.0035763599,
+            "pass": true
+          },
+          {
+            "key": "A reaction 1",
+            "path": "results.nodeResults.A.reaction.1",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A reaction 2",
+            "path": "results.nodeResults.A.reaction.2",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A reaction 3",
+            "path": "results.nodeResults.A.reaction.3",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A reaction 4",
+            "path": "results.nodeResults.A.reaction.4",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A reaction 5",
+            "path": "results.nodeResults.A.reaction.5",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B reaction 0",
+            "path": "results.nodeResults.B.reaction.0",
+            "expected": -491480.00357636,
+            "absTol": 0.0001,
+            "actual": -491480.0035763599,
+            "pass": true
+          },
+          {
+            "key": "B reaction 1",
+            "path": "results.nodeResults.B.reaction.1",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B reaction 2",
+            "path": "results.nodeResults.B.reaction.2",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B reaction 3",
+            "path": "results.nodeResults.B.reaction.3",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B reaction 4",
+            "path": "results.nodeResults.B.reaction.4",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B reaction 5",
+            "path": "results.nodeResults.B.reaction.5",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          }
+        ]
+      },
+      {
+        "id": "SB-08",
+        "total": 35,
+        "matched": 35,
+        "failures": [],
+        "rows": [
+          {
+            "key": "A displacement x",
+            "path": "results.nodeResults.A.displacement.0",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement y",
+            "path": "results.nodeResults.A.displacement.1",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement z",
+            "path": "results.nodeResults.A.displacement.2",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement rx",
+            "path": "results.nodeResults.A.displacement.3",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement ry",
+            "path": "results.nodeResults.A.displacement.4",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement rz",
+            "path": "results.nodeResults.A.displacement.5",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "N1 displacement x",
+            "path": "results.nodeResults.N1.displacement.0",
+            "expected": 3.5837920478600376,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 3.5837920478600367,
+            "pass": true
+          },
+          {
+            "key": "N1 displacement y",
+            "path": "results.nodeResults.N1.displacement.1",
+            "expected": -2.3946484268375468,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": -2.394648426837546,
+            "pass": true
+          },
+          {
+            "key": "N1 displacement z",
+            "path": "results.nodeResults.N1.displacement.2",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "N1 displacement rx",
+            "path": "results.nodeResults.N1.displacement.3",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "N1 displacement ry",
+            "path": "results.nodeResults.N1.displacement.4",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "N1 displacement rz",
+            "path": "results.nodeResults.N1.displacement.5",
+            "expected": 0.0011337767361695073,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0.0011337767361695075,
+            "pass": true
+          },
+          {
+            "key": "B displacement x",
+            "path": "results.nodeResults.B.displacement.0",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B displacement y",
+            "path": "results.nodeResults.B.displacement.1",
+            "expected": -8.881784197001252e-16,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B displacement z",
+            "path": "results.nodeResults.B.displacement.2",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B displacement rx",
+            "path": "results.nodeResults.B.displacement.3",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B displacement ry",
+            "path": "results.nodeResults.B.displacement.4",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B displacement rz",
+            "path": "results.nodeResults.B.displacement.5",
+            "expected": 8.673617379884035e-19,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "P1 applied thermal strain",
+            "path": "results.elementResults.P1.thermalStrain",
+            "expected": 0.0012000000000000001,
+            "unit": "mm/mm",
+            "absTol": 1e-10,
+            "relTol": 0.000001,
+            "actual": 0.0012000000000000001,
+            "pass": true
+          },
+          {
+            "key": "P2 applied thermal strain",
+            "path": "results.elementResults.P2.thermalStrain",
+            "expected": 0.0012000000000000001,
+            "unit": "mm/mm",
+            "absTol": 1e-10,
+            "relTol": 0.000001,
+            "actual": 0.0012000000000000001,
+            "pass": true
+          },
+          {
+            "key": "P1 nominal equivalent stress",
+            "path": "results.componentResults.P1.nominalMaxEquivalentStressMPa",
+            "expected": 36.606508614389575,
+            "unit": "MPa",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 36.60650861438964,
+            "pass": true
+          },
+          {
+            "key": "P2 nominal equivalent stress",
+            "path": "results.componentResults.P2.nominalMaxEquivalentStressMPa",
+            "expected": 49.02020388238827,
+            "unit": "MPa",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 49.02020388238832,
+            "pass": true
+          },
+          {
+            "key": "Dry mass",
+            "path": "results.totalMassKg",
+            "expected": 80.37745891821717,
+            "unit": "kg",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 80.37745891821717,
+            "pass": true
+          },
+          {
+            "key": "A reaction 0",
+            "path": "results.nodeResults.A.reaction.0",
+            "expected": 2212.745659920659,
+            "absTol": 0.0001,
+            "actual": 2212.7456599207944,
+            "pass": true
+          },
+          {
+            "key": "A reaction 1",
+            "path": "results.nodeResults.A.reaction.1",
+            "expected": 1095.9129987592364,
+            "absTol": 0.0001,
+            "actual": 1095.9129987592364,
+            "pass": true
+          },
+          {
+            "key": "A reaction 2",
+            "path": "results.nodeResults.A.reaction.2",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A reaction 3",
+            "path": "results.nodeResults.A.reaction.3",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A reaction 4",
+            "path": "results.nodeResults.A.reaction.4",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A reaction 5",
+            "path": "results.nodeResults.A.reaction.5",
+            "expected": 1416319.0334261325,
+            "absTol": 0.0001,
+            "actual": 1416319.033426133,
+            "pass": true
+          },
+          {
+            "key": "B reaction 0",
+            "path": "results.nodeResults.B.reaction.0",
+            "expected": -2212.745659920659,
+            "absTol": 0.0001,
+            "actual": -2212.745659920659,
+            "pass": true
+          },
+          {
+            "key": "B reaction 1",
+            "path": "results.nodeResults.B.reaction.1",
+            "expected": -1095.9129987592364,
+            "absTol": 0.0001,
+            "actual": -1095.9129987593042,
+            "pass": true
+          },
+          {
+            "key": "B reaction 2",
+            "path": "results.nodeResults.B.reaction.2",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B reaction 3",
+            "path": "results.nodeResults.B.reaction.3",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B reaction 4",
+            "path": "results.nodeResults.B.reaction.4",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B reaction 5",
+            "path": "results.nodeResults.B.reaction.5",
+            "expected": -2554071.3569897413,
+            "absTol": 0.0001,
+            "actual": -2554071.356989742,
+            "pass": true
+          }
+        ]
+      },
+      {
+        "id": "SB-09",
+        "total": 43,
+        "matched": 43,
+        "failures": [],
+        "rows": [
+          {
+            "key": "A displacement x",
+            "path": "results.nodeResults.A.displacement.0",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement y",
+            "path": "results.nodeResults.A.displacement.1",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement z",
+            "path": "results.nodeResults.A.displacement.2",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement rx",
+            "path": "results.nodeResults.A.displacement.3",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement ry",
+            "path": "results.nodeResults.A.displacement.4",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement rz",
+            "path": "results.nodeResults.A.displacement.5",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "N1 displacement x",
+            "path": "results.nodeResults.N1.displacement.0",
+            "expected": 2.3803035172518694,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 2.38030351725187,
+            "pass": true
+          },
+          {
+            "key": "N1 displacement y",
+            "path": "results.nodeResults.N1.displacement.1",
+            "expected": 0.14231507999949722,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0.14231507999937829,
+            "pass": true
+          },
+          {
+            "key": "N1 displacement z",
+            "path": "results.nodeResults.N1.displacement.2",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "N1 displacement rx",
+            "path": "results.nodeResults.N1.displacement.3",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "N1 displacement ry",
+            "path": "results.nodeResults.N1.displacement.4",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "N1 displacement rz",
+            "path": "results.nodeResults.N1.displacement.5",
+            "expected": 0.0024970782306397007,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0.0024970782306396534,
+            "pass": true
+          },
+          {
+            "key": "N2 displacement x",
+            "path": "results.nodeResults.N2.displacement.0",
+            "expected": -2.9753793965648274,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": -2.9753793965648363,
+            "pass": true
+          },
+          {
+            "key": "N2 displacement y",
+            "path": "results.nodeResults.N2.displacement.1",
+            "expected": 1.9345261718517786,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 1.9345261718516602,
+            "pass": true
+          },
+          {
+            "key": "N2 displacement z",
+            "path": "results.nodeResults.N2.displacement.2",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "N2 displacement rx",
+            "path": "results.nodeResults.N2.displacement.3",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "N2 displacement ry",
+            "path": "results.nodeResults.N2.displacement.4",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "N2 displacement rz",
+            "path": "results.nodeResults.N2.displacement.5",
+            "expected": 0.002131696485393873,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0.002131696485393926,
+            "pass": true
+          },
+          {
+            "key": "B displacement x",
+            "path": "results.nodeResults.B.displacement.0",
+            "expected": 9.325873406851315e-15,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B displacement y",
+            "path": "results.nodeResults.B.displacement.1",
+            "expected": -1.1546319456101628e-14,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B displacement z",
+            "path": "results.nodeResults.B.displacement.2",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B displacement rx",
+            "path": "results.nodeResults.B.displacement.3",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B displacement ry",
+            "path": "results.nodeResults.B.displacement.4",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B displacement rz",
+            "path": "results.nodeResults.B.displacement.5",
+            "expected": 1.0842021724855044e-17,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "P1 applied thermal strain",
+            "path": "results.elementResults.P1.thermalStrain",
+            "expected": 0.0012000000000000001,
+            "unit": "mm/mm",
+            "absTol": 1e-10,
+            "relTol": 0.000001,
+            "actual": 0.0012000000000000001,
+            "pass": true
+          },
+          {
+            "key": "P2 applied thermal strain",
+            "path": "results.elementResults.P2.thermalStrain",
+            "expected": 0.0012000000000000001,
+            "unit": "mm/mm",
+            "absTol": 1e-10,
+            "relTol": 0.000001,
+            "actual": 0.0012000000000000001,
+            "pass": true
+          },
+          {
+            "key": "P3 applied thermal strain",
+            "path": "results.elementResults.P3.thermalStrain",
+            "expected": 0.0012000000000000001,
+            "unit": "mm/mm",
+            "absTol": 1e-10,
+            "relTol": 0.000001,
+            "actual": 0.0012000000000000001,
+            "pass": true
+          },
+          {
+            "key": "P1 nominal equivalent stress",
+            "path": "results.componentResults.P1.nominalMaxEquivalentStressMPa",
+            "expected": 56.61286458064526,
+            "unit": "MPa",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 56.612864580646175,
+            "pass": true
+          },
+          {
+            "key": "P2 nominal equivalent stress",
+            "path": "results.componentResults.P2.nominalMaxEquivalentStressMPa",
+            "expected": 61.25015518974108,
+            "unit": "MPa",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 61.25015518974042,
+            "pass": true
+          },
+          {
+            "key": "P3 nominal equivalent stress",
+            "path": "results.componentResults.P3.nominalMaxEquivalentStressMPa",
+            "expected": 62.181282378191675,
+            "unit": "MPa",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 62.18128237819111,
+            "pass": true
+          },
+          {
+            "key": "Dry mass",
+            "path": "results.totalMassKg",
+            "expected": 96.45295070186063,
+            "unit": "kg",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 96.45295070186063,
+            "pass": true
+          },
+          {
+            "key": "A reaction 0",
+            "path": "results.nodeResults.A.reaction.0",
+            "expected": 4033.511421455475,
+            "absTol": 0.0001,
+            "actual": 4033.5114214553614,
+            "pass": true
+          },
+          {
+            "key": "A reaction 1",
+            "path": "results.nodeResults.A.reaction.1",
+            "expected": 2126.7181134982075,
+            "absTol": 0.0001,
+            "actual": 2126.718113498273,
+            "pass": true
+          },
+          {
+            "key": "A reaction 2",
+            "path": "results.nodeResults.A.reaction.2",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A reaction 3",
+            "path": "results.nodeResults.A.reaction.3",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A reaction 4",
+            "path": "results.nodeResults.A.reaction.4",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A reaction 5",
+            "path": "results.nodeResults.A.reaction.5",
+            "expected": 1374967.8433447545,
+            "absTol": 0.0001,
+            "actual": 1374967.843344834,
+            "pass": true
+          },
+          {
+            "key": "B reaction 0",
+            "path": "results.nodeResults.B.reaction.0",
+            "expected": -4033.511421455475,
+            "absTol": 0.0001,
+            "actual": -4033.511421455478,
+            "pass": true
+          },
+          {
+            "key": "B reaction 1",
+            "path": "results.nodeResults.B.reaction.1",
+            "expected": -2126.7181134982075,
+            "absTol": 0.0001,
+            "actual": -2126.718113498172,
+            "pass": true
+          },
+          {
+            "key": "B reaction 2",
+            "path": "results.nodeResults.B.reaction.2",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B reaction 3",
+            "path": "results.nodeResults.B.reaction.3",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B reaction 4",
+            "path": "results.nodeResults.B.reaction.4",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B reaction 5",
+            "path": "results.nodeResults.B.reaction.5",
+            "expected": 2144996.535213967,
+            "absTol": 0.0001,
+            "actual": 2144996.5352139063,
+            "pass": true
+          }
+        ]
+      },
+      {
+        "id": "SB-10",
+        "total": 59,
+        "matched": 59,
+        "failures": [],
+        "rows": [
+          {
+            "key": "A displacement x",
+            "path": "results.nodeResults.A.displacement.0",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement y",
+            "path": "results.nodeResults.A.displacement.1",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement z",
+            "path": "results.nodeResults.A.displacement.2",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement rx",
+            "path": "results.nodeResults.A.displacement.3",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement ry",
+            "path": "results.nodeResults.A.displacement.4",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement rz",
+            "path": "results.nodeResults.A.displacement.5",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "N1 displacement x",
+            "path": "results.nodeResults.N1.displacement.0",
+            "expected": 1.7978761145841682,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 1.7978761145841664,
+            "pass": true
+          },
+          {
+            "key": "N1 displacement y",
+            "path": "results.nodeResults.N1.displacement.1",
+            "expected": 0.9631479185272325,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0.9631479185272842,
+            "pass": true
+          },
+          {
+            "key": "N1 displacement z",
+            "path": "results.nodeResults.N1.displacement.2",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "N1 displacement rx",
+            "path": "results.nodeResults.N1.displacement.3",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "N1 displacement ry",
+            "path": "results.nodeResults.N1.displacement.4",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "N1 displacement rz",
+            "path": "results.nodeResults.N1.displacement.5",
+            "expected": 0.0012841972247029767,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0.0012841972247031074,
+            "pass": true
+          },
+          {
+            "key": "N2 displacement x",
+            "path": "results.nodeResults.N2.displacement.0",
+            "expected": -1.1985840763894444,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": -1.198584076389799,
+            "pass": true
+          },
+          {
+            "key": "N2 displacement y",
+            "path": "results.nodeResults.N2.displacement.1",
+            "expected": 3.3631479185272326,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 3.3631479185272832,
+            "pass": true
+          },
+          {
+            "key": "N2 displacement z",
+            "path": "results.nodeResults.N2.displacement.2",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "N2 displacement rx",
+            "path": "results.nodeResults.N2.displacement.3",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "N2 displacement ry",
+            "path": "results.nodeResults.N2.displacement.4",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "N2 displacement rz",
+            "path": "results.nodeResults.N2.displacement.5",
+            "expected": 0.0010701643539191468,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0.0010701643539192047,
+            "pass": true
+          },
+          {
+            "key": "N3 displacement x",
+            "path": "results.nodeResults.N3.displacement.0",
+            "expected": 1.1985840763894466,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 1.1985840763890914,
+            "pass": true
+          },
+          {
+            "key": "N3 displacement y",
+            "path": "results.nodeResults.N3.displacement.1",
+            "expected": 3.3631479185272317,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 3.3631479185272117,
+            "pass": true
+          },
+          {
+            "key": "N3 displacement z",
+            "path": "results.nodeResults.N3.displacement.2",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "N3 displacement rx",
+            "path": "results.nodeResults.N3.displacement.3",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "N3 displacement ry",
+            "path": "results.nodeResults.N3.displacement.4",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "N3 displacement rz",
+            "path": "results.nodeResults.N3.displacement.5",
+            "expected": -0.0010701643539191483,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": -0.0010701643539190845,
+            "pass": true
+          },
+          {
+            "key": "N4 displacement x",
+            "path": "results.nodeResults.N4.displacement.0",
+            "expected": -1.7978761145841673,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": -1.7978761145841686,
+            "pass": true
+          },
+          {
+            "key": "N4 displacement y",
+            "path": "results.nodeResults.N4.displacement.1",
+            "expected": 0.9631479185272314,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0.9631479185272107,
+            "pass": true
+          },
+          {
+            "key": "N4 displacement z",
+            "path": "results.nodeResults.N4.displacement.2",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "N4 displacement rx",
+            "path": "results.nodeResults.N4.displacement.3",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "N4 displacement ry",
+            "path": "results.nodeResults.N4.displacement.4",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "N4 displacement rz",
+            "path": "results.nodeResults.N4.displacement.5",
+            "expected": -0.0012841972247029769,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": -0.0012841972247028645,
+            "pass": true
+          },
+          {
+            "key": "B displacement x",
+            "path": "results.nodeResults.B.displacement.0",
+            "expected": 8.881784197001252e-16,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B displacement y",
+            "path": "results.nodeResults.B.displacement.1",
+            "expected": -1.970645868709653e-15,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B displacement z",
+            "path": "results.nodeResults.B.displacement.2",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B displacement rx",
+            "path": "results.nodeResults.B.displacement.3",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B displacement ry",
+            "path": "results.nodeResults.B.displacement.4",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B displacement rz",
+            "path": "results.nodeResults.B.displacement.5",
+            "expected": 1.4094628242311558e-18,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "P1 applied thermal strain",
+            "path": "results.elementResults.P1.thermalStrain",
+            "expected": 0.0012000000000000001,
+            "unit": "mm/mm",
+            "absTol": 1e-10,
+            "relTol": 0.000001,
+            "actual": 0.0012000000000000001,
+            "pass": true
+          },
+          {
+            "key": "P2 applied thermal strain",
+            "path": "results.elementResults.P2.thermalStrain",
+            "expected": 0.0012000000000000001,
+            "unit": "mm/mm",
+            "absTol": 1e-10,
+            "relTol": 0.000001,
+            "actual": 0.0012000000000000001,
+            "pass": true
+          },
+          {
+            "key": "P3 applied thermal strain",
+            "path": "results.elementResults.P3.thermalStrain",
+            "expected": 0.0012000000000000001,
+            "unit": "mm/mm",
+            "absTol": 1e-10,
+            "relTol": 0.000001,
+            "actual": 0.0012000000000000001,
+            "pass": true
+          },
+          {
+            "key": "P4 applied thermal strain",
+            "path": "results.elementResults.P4.thermalStrain",
+            "expected": 0.0012000000000000001,
+            "unit": "mm/mm",
+            "absTol": 1e-10,
+            "relTol": 0.000001,
+            "actual": 0.0012000000000000001,
+            "pass": true
+          },
+          {
+            "key": "P5 applied thermal strain",
+            "path": "results.elementResults.P5.thermalStrain",
+            "expected": 0.0012000000000000001,
+            "unit": "mm/mm",
+            "absTol": 1e-10,
+            "relTol": 0.000001,
+            "actual": 0.0012000000000000001,
+            "pass": true
+          },
+          {
+            "key": "P1 nominal equivalent stress",
+            "path": "results.componentResults.P1.nominalMaxEquivalentStressMPa",
+            "expected": 10.068767574347625,
+            "unit": "MPa",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 10.068767574350272,
+            "pass": true
+          },
+          {
+            "key": "P2 nominal equivalent stress",
+            "path": "results.componentResults.P2.nominalMaxEquivalentStressMPa",
+            "expected": 12.231978565295856,
+            "unit": "MPa",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 12.23197856529924,
+            "pass": true
+          },
+          {
+            "key": "P3 nominal equivalent stress",
+            "path": "results.componentResults.P3.nominalMaxEquivalentStressMPa",
+            "expected": 12.515163287406796,
+            "unit": "MPa",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 12.515163287410124,
+            "pass": true
+          },
+          {
+            "key": "P4 nominal equivalent stress",
+            "path": "results.componentResults.P4.nominalMaxEquivalentStressMPa",
+            "expected": 12.231978565295854,
+            "unit": "MPa",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 12.231978565292561,
+            "pass": true
+          },
+          {
+            "key": "P5 nominal equivalent stress",
+            "path": "results.componentResults.P5.nominalMaxEquivalentStressMPa",
+            "expected": 10.068767574347635,
+            "unit": "MPa",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 10.06876757434859,
+            "pass": true
+          },
+          {
+            "key": "Dry mass",
+            "path": "results.totalMassKg",
+            "expected": 144.67942605279092,
+            "unit": "kg",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 144.67942605279092,
+            "pass": true
+          },
+          {
+            "key": "A reaction 0",
+            "path": "results.nodeResults.A.reaction.0",
+            "expected": 579.9151176493957,
+            "absTol": 0.0001,
+            "actual": 579.9151176498854,
+            "pass": true
+          },
+          {
+            "key": "A reaction 1",
+            "path": "results.nodeResults.A.reaction.1",
+            "expected": 1.6210110510678752e-13,
+            "absTol": 0.0001,
+            "actual": 9.913492249324918e-11,
+            "pass": true
+          },
+          {
+            "key": "A reaction 2",
+            "path": "results.nodeResults.A.reaction.2",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A reaction 3",
+            "path": "results.nodeResults.A.reaction.3",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A reaction 4",
+            "path": "results.nodeResults.A.reaction.4",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A reaction 5",
+            "path": "results.nodeResults.A.reaction.5",
+            "expected": -515480.1045772403,
+            "absTol": 0.0001,
+            "actual": -515480.1045772183,
+            "pass": true
+          },
+          {
+            "key": "B reaction 0",
+            "path": "results.nodeResults.B.reaction.0",
+            "expected": -579.9151176493957,
+            "absTol": 0.0001,
+            "actual": -579.9151176492451,
+            "pass": true
+          },
+          {
+            "key": "B reaction 1",
+            "path": "results.nodeResults.B.reaction.1",
+            "expected": -1.6210110510678752e-13,
+            "absTol": 0.0001,
+            "actual": -1.3369572116062045e-10,
+            "pass": true
+          },
+          {
+            "key": "B reaction 2",
+            "path": "results.nodeResults.B.reaction.2",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B reaction 3",
+            "path": "results.nodeResults.B.reaction.3",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B reaction 4",
+            "path": "results.nodeResults.B.reaction.4",
+            "expected": 0,
+            "absTol": 0.0001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "B reaction 5",
+            "path": "results.nodeResults.B.reaction.5",
+            "expected": 515480.1045772411,
+            "absTol": 0.0001,
+            "actual": 515480.10457729525,
+            "pass": true
+          }
+        ]
+      },
+      {
+        "id": "SB-11",
+        "total": 51,
+        "matched": 51,
+        "failures": [],
+        "rows": [
+          {
+            "key": "A displacement x",
+            "path": "results.nodeResults.A.displacement.0",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement y",
+            "path": "results.nodeResults.A.displacement.1",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement z",
+            "path": "results.nodeResults.A.displacement.2",
+            "expected": 0,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement rx",
+            "path": "results.nodeResults.A.displacement.3",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement ry",
+            "path": "results.nodeResults.A.displacement.4",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "A displacement rz",
+            "path": "results.nodeResults.A.displacement.5",
+            "expected": 0,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0,
+            "pass": true
+          },
+          {
+            "key": "N1 displacement x",
+            "path": "results.nodeResults.N1.displacement.0",
+            "expected": 2.9952043139935856,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 2.9952043139935847,
+            "pass": true
+          },
+          {
+            "key": "N1 displacement y",
+            "path": "results.nodeResults.N1.displacement.1",
+            "expected": -1.17711401306227,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": -1.1771140130621722,
+            "pass": true
+          },
+          {
+            "key": "N1 displacement z",
+            "path": "results.nodeResults.N1.displacement.2",
+            "expected": -1.6574773155638995,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": -1.6574773155640279,
+            "pass": true
+          },
+          {
+            "key": "N1 displacement rx",
+            "path": "results.nodeResults.N1.displacement.3",
+            "expected": -0.00042211653451545294,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": -0.0004221165345153769,
+            "pass": true
+          },
+          {
+            "key": "N1 displacement ry",
+            "path": "results.nodeResults.N1.displacement.4",
+            "expected": 0.0005239362881362206,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0.0005239362881362914,
+            "pass": true
+          },
+          {
+            "key": "N1 displacement rz",
+            "path": "results.nodeResults.N1.displacement.5",
+            "expected": 0.0003177659783014133,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0.0003177659783014578,
+            "pass": true
+          },
+          {
+            "key": "N2 displacement x",
+            "path": "results.nodeResults.N2.displacement.0",
+            "expected": 1.037252286190468,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 1.0372522861904163,
+            "pass": true
+          },
+          {
+            "key": "N2 displacement y",
+            "path": "results.nodeResults.N2.displacement.1",
+            "expected": 0.9796865468574008,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0.979686546857499,
+            "pass": true
+          },
+          {
+            "key": "N2 displacement z",
+            "path": "results.nodeResults.N2.displacement.2",
+            "expected": -1.8792911779228223,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": -1.8792911779227994,
+            "pass": true
+          },
+          {
+            "key": "N2 displacement rx",
+            "path": "results.nodeResults.N2.displacement.3",
+            "expected": 0.0005914371079908271,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0.0005914371079909055,
+            "pass": true
+          },
+          {
+            "key": "N2 displacement ry",
+            "path": "results.nodeResults.N2.displacement.4",
+            "expected": -0.0012378032907645125,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": -0.001237803290764468,
+            "pass": true
+          },
+          {
+            "key": "N2 displacement rz",
+            "path": "results.nodeResults.N2.displacement.5",
+            "expected": 0.0011531119070291999,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0.0011531119070292153,
+            "pass": true
+          },
+          {
+            "key": "N3 displacement x",
+            "path": "results.nodeResults.N3.displacement.0",
+            "expected": -0.836738933515639,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": -0.836738933515639,
+            "pass": true
+          },
+          {
+            "key": "N3 displacement y",
+            "path": "results.nodeResults.N3.displacement.1",
+            "expected": -0.5263049902061029,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": -0.5263049902060939,
+            "pass": true
+          },
+          {
+            "key": "N3 displacement z",
+            "path": "results.nodeResults.N3.displacement.2",
+            "expected": -0.20087587093655934,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": -0.20087587093653597,
+            "pass": true
+          },
+          {
+            "key": "N3 displacement rx",
+            "path": "results.nodeResults.N3.displacement.3",
+            "expected": 0.001165013599136079,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0.0011650135991361273,
+            "pass": true
+          },
+          {
+            "key": "N3 displacement ry",
+            "path": "results.nodeResults.N3.displacement.4",
+            "expected": -0.001013072775923402,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": -0.0010130727759233731,
+            "pass": true
+          },
+          {
+            "key": "N3 displacement rz",
+            "path": "results.nodeResults.N3.displacement.5",
+            "expected": -0.00013962112509072308,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": -0.00013962112509072598,
+            "pass": true
+          },
+          {
+            "key": "B displacement x",
+            "path": "results.nodeResults.B.displacement.0",
+            "expected": 1.1999999999999988,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 1.2,
+            "pass": true
+          },
+          {
+            "key": "B displacement y",
+            "path": "results.nodeResults.B.displacement.1",
+            "expected": -0.8000000000000016,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": -0.8,
+            "pass": true
+          },
+          {
+            "key": "B displacement z",
+            "path": "results.nodeResults.B.displacement.2",
+            "expected": 0.6000000000000029,
+            "unit": "mm",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 0.6,
+            "pass": true
+          },
+          {
+            "key": "B displacement rx",
+            "path": "results.nodeResults.B.displacement.3",
+            "expected": 0.00020000000000000183,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0.0002,
+            "pass": true
+          },
+          {
+            "key": "B displacement ry",
+            "path": "results.nodeResults.B.displacement.4",
+            "expected": -0.00029999999999999775,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": -0.0003,
+            "pass": true
+          },
+          {
+            "key": "B displacement rz",
+            "path": "results.nodeResults.B.displacement.5",
+            "expected": 0.00039999999999999845,
+            "unit": "rad",
+            "absTol": 1e-8,
+            "relTol": 0.000001,
+            "actual": 0.0004,
+            "pass": true
+          },
+          {
+            "key": "P1 applied thermal strain",
+            "path": "results.elementResults.P1.thermalStrain",
+            "expected": 0.0012000000000000001,
+            "unit": "mm/mm",
+            "absTol": 1e-10,
+            "relTol": 0.000001,
+            "actual": 0.0012000000000000001,
+            "pass": true
+          },
+          {
+            "key": "P2 applied thermal strain",
+            "path": "results.elementResults.P2.thermalStrain",
+            "expected": 0.0012000000000000001,
+            "unit": "mm/mm",
+            "absTol": 1e-10,
+            "relTol": 0.000001,
+            "actual": 0.0012000000000000001,
+            "pass": true
+          },
+          {
+            "key": "P3 applied thermal strain",
+            "path": "results.elementResults.P3.thermalStrain",
+            "expected": 0.0012000000000000001,
+            "unit": "mm/mm",
+            "absTol": 1e-10,
+            "relTol": 0.000001,
+            "actual": 0.0012000000000000001,
+            "pass": true
+          },
+          {
+            "key": "P4 applied thermal strain",
+            "path": "results.elementResults.P4.thermalStrain",
+            "expected": 0.0012000000000000001,
+            "unit": "mm/mm",
+            "absTol": 1e-10,
+            "relTol": 0.000001,
+            "actual": 0.0012000000000000001,
+            "pass": true
+          },
+          {
+            "key": "P1 nominal equivalent stress",
+            "path": "results.componentResults.P1.nominalMaxEquivalentStressMPa",
+            "expected": 21.15420523394316,
+            "unit": "MPa",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 21.154205233943216,
+            "pass": true
+          },
+          {
+            "key": "P2 nominal equivalent stress",
+            "path": "results.componentResults.P2.nominalMaxEquivalentStressMPa",
+            "expected": 20.541368012320763,
+            "unit": "MPa",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 20.541368012320532,
+            "pass": true
+          },
+          {
+            "key": "P3 nominal equivalent stress",
+            "path": "results.componentResults.P3.nominalMaxEquivalentStressMPa",
+            "expected": 18.363870005924756,
+            "unit": "MPa",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 18.363870005924632,
+            "pass": true
+          },
+          {
+            "key": "P4 nominal equivalent stress",
+            "path": "results.componentResults.P4.nominalMaxEquivalentStressMPa",
+            "expected": 16.5653583366122,
+            "unit": "MPa",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 16.565358336612437,
+            "pass": true
+          },
+          {
+            "key": "Dry mass",
+            "path": "results.totalMassKg",
+            "expected": 118.95863919896144,
+            "unit": "kg",
+            "absTol": 0.000001,
+            "relTol": 0.000001,
+            "actual": 118.95863919896144,
+            "pass": true
+          },
+          {
+            "key": "A reaction 0",
+            "path": "results.nodeResults.A.reaction.0",
+            "expected": 785.6612585279106,
+            "absTol": 0.0001,
+            "actual": 785.6612585280673,
+            "pass": true
+          },
+          {
+            "key": "A reaction 1",
+            "path": "results.nodeResults.A.reaction.1",
+            "expected": 727.9911213530374,
+            "absTol": 0.0001,
+            "actual": 727.9911213530181,
+            "pass": true
+          },
+          {
+            "key": "A reaction 2",
+            "path": "results.nodeResults.A.reaction.2",
+            "expected": 463.5981714636612,
+            "absTol": 0.0001,
+            "actual": 463.59817146367965,
+            "pass": true
+          },
+          {
+            "key": "A reaction 3",
+            "path": "results.nodeResults.A.reaction.3",
+            "expected": 78202.46508396365,
+            "absTol": 0.0001,
+            "actual": 78202.46508394956,
+            "pass": true
+          },
+          {
+            "key": "A reaction 4",
+            "path": "results.nodeResults.A.reaction.4",
+            "expected": -705683.347223809,
+            "absTol": 0.0001,
+            "actual": -705683.3472238493,
+            "pass": true
+          },
+          {
+            "key": "A reaction 5",
+            "path": "results.nodeResults.A.reaction.5",
+            "expected": 833457.6478114475,
+            "absTol": 0.0001,
+            "actual": 833457.647811413,
+            "pass": true
+          },
+          {
+            "key": "B reaction 0",
+            "path": "results.nodeResults.B.reaction.0",
+            "expected": -785.6612585279106,
+            "absTol": 0.0001,
+            "actual": -785.6612585278926,
+            "pass": true
+          },
+          {
+            "key": "B reaction 1",
+            "path": "results.nodeResults.B.reaction.1",
+            "expected": -727.9911213530374,
+            "absTol": 0.0001,
+            "actual": -727.9911213530463,
+            "pass": true
+          },
+          {
+            "key": "B reaction 2",
+            "path": "results.nodeResults.B.reaction.2",
+            "expected": -463.5981714636612,
+            "absTol": 0.0001,
+            "actual": -463.59817146366623,
+            "pass": true
+          },
+          {
+            "key": "B reaction 3",
+            "path": "results.nodeResults.B.reaction.3",
+            "expected": -262913.32634362596,
+            "absTol": 0.0001,
+            "actual": -262913.32634363946,
+            "pass": true
+          },
+          {
+            "key": "B reaction 4",
+            "path": "results.nodeResults.B.reaction.4",
+            "expected": -141503.21098449308,
+            "absTol": 0.0001,
+            "actual": -141503.21098450845,
+            "pass": true
+          },
+          {
+            "key": "B reaction 5",
+            "path": "results.nodeResults.B.reaction.5",
+            "expected": 809914.7965210704,
+            "absTol": 0.0001,
+            "actual": 809914.7965210793,
+            "pass": true
+          }
+        ]
+      }
+    ]
+  }
+}

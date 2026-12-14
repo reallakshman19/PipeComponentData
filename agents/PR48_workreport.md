@@ -3,7 +3,7 @@
 ## 0. PR Mission Control
 Mission: restore mounted source provenance/profile selection and authoritative mobile panes without touching mechanics.
 Source: R63 RCA https://docs.google.com/document/d/1yKiOq3cxvmAmYtzdHOM020e0C9wSMeZzREZrKTESq1c/edit
-PR: 48; branch fix/pipespec-mounted-provenance-mobile-r63; base 882cb43133e3a61b8bd7f4746dff55250ae96b51; HEAD: implementation commit (see PR); stage 2; engineering status IMPLEMENTED. Next: actual packaged Chromium and foundation review. Handover: 959 stale metadata checks; 14 mobile failures; verify mounted alternate profile, native controls and original geometry.
+PR: 48; branch fix/pipespec-mounted-provenance-mobile-r63; integrated main bbcca96a235f87c25bf49fce78a872f4e33d2b7c; HEAD: R67 candidate (see PR); stage 2; engineering status IMPLEMENTED, validation pending. Next: combined Chromium and foundation review. Handover: latest-intent and recovery implementation, remove landing flash, verify actual profile and source data.
 
 ## 1. Mission and Engineering Intent
 Retain 13,512 catalog rows and 76 source tables; preserve original CAD and unavailable geometry truth. No solver, source data or unrelated app changes. No merge without owner approval.
@@ -31,3 +31,7 @@ R04A–C consolidated; original geometry tests retained, mounted provenance now 
 
 ## Stage 3 — R65 actual validation
 Run 49198348693 job 151349660604, candidate 5a9ad6beaefad224bebaaa06f16bae3faf3c9d07: 221/221 catalog tests; 999/999 matrix (955 original profile predicates, 44 source sheets, 3000 fact labels); native matrix 1134/1134 unchanged geometry; 36/36 owner viewport/family; 4/4 real touch; 8/8 specialty profile selections. New profile test failed on ordinary Flan3 legacy SVG with no data-original-dxf, not a missing drawing. Strengthen source geometry signature and ledger counts for specialty, ordinary source link + actual legacy geometry roundtrip, plan hole count, PCD, hole diameter, source cell, no blind bore; fresh rerun pending. Separate PipeTools CI failures: inherited-test/toolbar scope needs reconciliation; no PR48 solver changes. Existing archive 16711876854. No merge.
+
+## R67 — independent review implementation
+Source: https://docs.google.com/document/d/1VYu6FPFBddntTERhiJLdv4dnAVlO1k-ngPu4JQ9qbFo/edit
+ISS-001 latest selection now owns asynchronous publication. ISS-002 retain mounted profile on failure and show retry warning. RISK-004 move provenance publication after geometry/identity/diagnostics. Invalidate when leaving module or row. Owner requested no landing splash: remove visible generated root landing, immediate relative replacement preserving query/hash, no-JS fallback. Current main Reports dispatch preserved. No source data, solver or CAD changes. Scope: production code + targeted tests; no PR merge. Combined CI and additional production UI/raw-source tests pending.

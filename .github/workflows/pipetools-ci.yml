@@ -44,12 +44,15 @@ jobs:
       - name: Verify repository and build identical Pages artifact
         run: npm run pages:verify
 
+      - name: Verify benchmark library catalog and local evidence URLs
+        run: node --test tests/benchmark-library.test.mjs
+
       - name: Run additional Pipe Span engineering tests
         run: node --test tests/ir-pipe-span.test.mjs tests/ir-pipe-span-variable.test.mjs tests/ir-pipe-span-workbench.test.mjs tests/ir-pipe-span-hand-proof.test.mjs tests/ir-pipe-span-workstation.test.mjs tests/ir-pipe-span-drawing-edit.test.mjs tests/ir-pipe-span-case-thermal.test.mjs tests/ir-pipe-span-axial-thermal.test.mjs tests/ir-pipe-span-persistent-geometry.test.mjs tests/ir-pipe-span-corrective.test.mjs tests/ir-pipe-span-fit-source.test.mjs tests/ir-pipe-span-enhancement.test.mjs tests/ir-pipe-span-design.test.mjs tests/ir-pipe-span-worker-source.test.mjs tests/ir-pipe-span-revision.test.mjs tests/ir-pipe-span-local-properties.test.mjs tests/ir-pipe-span-owner-equilibrium.test.mjs tests/ir-pipe-span-recovery-parity.test.mjs tests/ir-pipe-span-station-owner.test.mjs
 
       - name: Run engineering foundation regression tests
         if: ${{ !cancelled() }}
-        run: node --test tests/engineering-foundation-a.test.mjs tests/engineering-foundation-b.test.mjs tests/engineering-foundation-c.test.mjs tests/engineering-foundation-d.test.mjs tests/engineering-foundation-e.test.mjs tests/piping-distributed-mechanics.test.mjs tests/piping-physical-ownership.test.mjs tests/basic-analysis-optimization.test.mjs tests/basic-integration-matrix.test.mjs tests/basic-performance-cache.test.mjs tests/loop-optimization.test.mjs tests/loop-geometry-optimization.test.mjs tests/bundle-optimization.test.mjs tests/simple-route-optimization.test.mjs tests/bundle-reconciliation.test.mjs tests/stress-project-reconciliation.test.mjs tests/engineering-project-handoff.test.mjs tests/engineering-mass-clearance-pressure.test.mjs tests/engineering-e07-e08.test.mjs tests/physical-flexibility.test.mjs tests/canonical-flexibility.test.mjs tests/physical-consumer-parity.test.mjs tests/physical-recovery.test.mjs tests/physical-sparse-extrema.test.mjs tests/physical-general-sparse.test.mjs tests/shared-physical-properties.test.mjs tests/shared-fitting-properties.test.mjs tests/local-junction-end-mechanics.test.mjs tests/shared-code-assessment.test.mjs tests/fitting-index-rules.test.mjs tests/auxiliary-data.test.mjs tests/result-meaning.test.mjs tests/e7-industrial-samples.test.mjs tests/e7-rack-integration.test.mjs tests/released-performance.test.mjs tests/analysis-method-policy.test.mjs tests/calculation-execution.test.mjs tests/workstation-paging.test.mjs tests/engineering-data.test.mjs tests/manufacturer-material-data.test.mjs tests/r02-d32-d34.test.mjs
+        run: node --test tests/engineering-foundation-a.test.mjs tests/engineering-foundation-b.test.mjs tests/engineering-foundation-c.test.mjs tests/engineering-foundation-d.test.mjs tests/engineering-foundation-e.test.mjs tests/piping-distributed-mechanics.test.mjs tests/piping-physical-ownership.test.mjs tests/basic-analysis-optimization.test.mjs tests/basic-integration-matrix.test.mjs tests/basic-performance-cache.test.mjs tests/loop-optimization.test.mjs tests/loop-geometry-optimization.test.mjs tests/bundle-optimization.test.mjs tests/simple-route-optimization.test.mjs tests/bundle-reconciliation.test.mjs tests/stress-project-reconciliation.test.mjs tests/engineering-project-handoff.test.mjs tests/engineering-mass-clearance-pressure.test.mjs tests/engineering-e07-e08.test.mjs tests/physical-flexibility.test.mjs tests/canonical-flexibility.test.mjs tests/physical-consumer-parity.test.mjs tests/physical-recovery.test.mjs tests/physical-sparse-extrema.test.mjs tests/physical-general-sparse.test.mjs tests/shared-physical-properties.test.mjs tests/shared-fitting-properties.test.mjs tests/local-junction-end-mechanics.test.mjs tests/shared-code-assessment.test.mjs tests/fitting-index-rules.test.mjs tests/auxiliary-data.test.mjs tests/result-meaning.test.mjs tests/e7-industrial-samples.test.mjs tests/e7-rack-integration.test.mjs tests/released-performance.test.mjs tests/analysis-method-policy.test.mjs tests/calculation-execution.test.mjs tests/workstation-paging.test.mjs tests/engineering-data.test.mjs tests/manufacturer-material-data.test.mjs tests/r02-d32-d34.test.mjs tests/professional-static-eb01.test.mjs tests/eb01-reference-audit.test.mjs tests/station-recovery-energy.test.mjs tests/deformation-presentation.test.mjs tests/professional-thermal-eb02.test.mjs tests/professional-support-eb03.test.mjs tests/professional-component-eb04.test.mjs tests/professional-pressure-eb05.test.mjs tests/professional-modal-eb06.test.mjs tests/professional-integrated-eb07.test.mjs tests/professional-physical-eb08.test.mjs tests/native-arc-indexed-pressure.test.mjs tests/eb14-nozzle-flexibility.test.mjs tests/eb15-finite-friction.test.mjs tests/eb15-vector-friction.test.mjs tests/eb16-multisupport.test.mjs tests/eb17-coupled.test.mjs tests/eb18-bend.test.mjs tests/eb19-curved-contact.test.mjs tests/eb19-coupled-friction.test.mjs tests/eb20-multicontact.test.mjs tests/eb20-difficult-contact.test.mjs tests/eb20-branch-path.test.mjs tests/eb20-reversal-path.test.mjs tests/eb20-unchanged-contact.test.mjs
       - name: Static workspace Chromium diagnostic (non-gating)
         if: ${{ !cancelled() }}
         continue-on-error: true
@@ -157,6 +160,105 @@ jobs:
           New-Item -ItemType Directory -Force $env:PIPE_SPAN_TEST_DIR | Out-Null
           npm install --no-save --package-lock=false playwright@1.51.1
           npx playwright install chromium
+      - name: Benchmark library access, root and nested deployment (diagnostic)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 12
+        run: node --experimental-vm-modules tests/benchmark-library-browser.mjs
+      - name: EB06 actual modal UI and paired professional PDF (diagnostic)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 12
+        run: node tests/eb06-modal-browser.mjs
+      - name: EB06 real modal edits, save/reopen and dense sparse parity (diagnostic)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 12
+        run: node tests/eb06-modal-live-browser.mjs
+      - name: EB07 integrated systems actual UI and paired engineering PDF (diagnostic)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 18
+        run: node tests/eb07-integrated-browser.mjs
+      - name: EB08 physical component and serial system actual browser evidence (diagnostic)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 35
+        run: node tests/eb08-physical-browser.mjs
+      - name: EB15 ordered contact history actual UI (diagnostic)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 14
+        run: node tests/eb15-friction-history-browser.mjs
+      - name: EB16 multi-support friction and liftoff actual UI (diagnostic)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 8
+        run: node tests/eb16-multisupport-browser.mjs
+      - name: EB17 coupled thermal pressure friction actual UI (diagnostic)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 8
+        run: node tests/eb16-multisupport-browser.mjs --eb17
+      - name: EB18 elbow pressure correction and attached end actual UI (diagnostic)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 10
+        run: node tests/eb08-physical-browser.mjs --eb18
+      - name: EB19 curved pressure thermal friction contact actual UI (diagnostic)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 10
+        run: node tests/eb19-curved-browser.mjs
+      - name: EB20 integrated two-contact pressure thermal actual UI (diagnostic)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 12
+        run: node tests/eb19-curved-browser.mjs --eb20
+      - name: EB20 set-valued branch-path actual UI (diagnostic)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 25
+        run: node tests/eb19-curved-browser.mjs --eb20-branch
+      - name: EB20 unloading and reversal actual UI (diagnostic)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 25
+        run: node tests/eb19-curved-browser.mjs --eb20-reversal
+      - name: EB14 nozzle flexibility and signed equipment loads (diagnostic)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 20
+        run: node tests/eb14-nozzle-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eb06-eb07-paired-engineering-evidence
+          if-no-files-found: warn
+          path: |
+            D:/pipe-span-ir/SB-26*
+            D:/pipe-span-ir/SB-27*
+            D:/pipe-span-ir/SB-28*
+            D:/pipe-span-ir/SB-29*
+            D:/pipe-span-ir/SB-30*
+            D:/pipe-span-ir/EB06*
+            D:/pipe-span-ir/EB07*
+            D:/pipe-span-ir/EB08*
+            D:/pipe-span-ir/EB09*
+            D:/pipe-span-ir/EB10*
+            D:/pipe-span-ir/EB11*
+            D:/pipe-span-ir/EB13*
+            D:/pipe-span-ir/EB14*
+            D:/pipe-span-ir/EB15*
+            D:/pipe-span-ir/EB16*
+            D:/pipe-span-ir/EB17*
+            D:/pipe-span-ir/EB18*
+            D:/pipe-span-ir/EB19*
+            D:/pipe-span-ir/EB20*
+      - name: EB01 actual application reports and professional PDFs
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: node tests/eb01-professional-browser.mjs
       - name: Exercise actual Pipe Span browser controls and SVG
         run: node tests/pipe-span-browser.mjs
       - name: Exercise PipeTools solver inputs, catalog recovery and worker retry
@@ -223,3 +325,4 @@ jobs:
             D:/pipe-span-ir/*.csv
             D:/pipe-span-ir/*.html
             D:/pipe-span-ir/*.zip
+            D:/pipe-span-ir/*.pdf

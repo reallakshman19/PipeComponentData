@@ -72,7 +72,7 @@ export function solveFrameModes({K,M,spring,useSparse,massSparse=false,basis,nod
   if(useIterative){
    const kr=sparseProject(K,basis,n,useSparse),mr=sparseProject(M,basis,n,massSparse);
    for(let i=0;i<basis.length;i++)if(spring[i])for(const [a,v] of basis[i])for(const [b,w] of basis[i])addSparse(kr,a,b,v*spring[i]*w);
-   const solved=solveSparseModes(kr,mr,{...options,count:Math.min(count,n)},eigenSymmetric),modes=solved.modes.filter(m=>m.lambda>0).map((m,i)=>formatMode(m.lambda,m.q,m.residual,i,basis,nodes,M,massSparse));
+   const solved=solveSparseModes(kr,mr,{...options,count:Math.min(count,n)},eigenSymmetric),modes=solved.modes.filter(m=>m.lambda>0).map((m,i)=>formatMode(m.lambda,m.q,m.residual,i,basis,nodes,M,massSparse,1,i,m.quadratic));
    if(!solved.converged)warnings.push('Sparse modal iteration retained unconverged Ritz modes; inspect residuals.');
    return {status:solved.converged&&modes.length===Math.min(count,solved.subspaceDimension)&&contact?.converged!==false?'CALCULATED':'PARTIAL',modes,warnings,freeDof:n,iterations:solved.iterations,subspaceDimension:solved.subspaceDimension,factorNonzeros:solved.factorNonzeros,algorithm:'SPARSE_SHIFT_INVERT_SUBSPACE',basis:'CONSISTENT_EULER_BERNOULLI_MASS_FROZEN_CONTACT'};
   }
@@ -87,18 +87,18 @@ export function solveFrameModes({K,M,spring,useSparse,massSparse=false,basis,nod
    if(!(lambda>0&&finite(lambda))){warnings.push('Nonpositive modal eigenvalue '+lambda+'; mechanism or unstable stiffness.');continue;}
    const z=eig.vectors.map(r=>r[i]),v=mv(transpose(inv),z).map((x,j)=>x/D[j]),q=mv(reduced.T,v),mass=dot(q,mv(mr,q)),kq=mv(kr,q),mq=mv(mr,q);
    const residual=norm(kq.map((x,j)=>x-lambda*mq[j]))/Math.max(norm(kq),Math.abs(lambda)*norm(mq),1e-30);
-   modes.push(formatMode(lambda,q,residual,i,basis,nodes,M,massSparse,mass,modes.length));
+   modes.push(formatMode(lambda,q,residual,i,basis,nodes,M,massSparse,mass,modes.length,{stiffness:dot(q,kq),mass:dot(q,mq)}));
   }
   if(!eig.converged)warnings.push('Modal Jacobi iteration did not converge.');
   const bad=modes.some(m=>m.residual>(options.residualTolerance??1e-5));
   if(bad)warnings.push('One or more eigenpair residuals exceed configured tolerance.');
-  return {status:modes.length&&eig.converged&&!bad&&modes.length===Math.min(count,candidates.length)&&contact?.converged!==false?'CALCULATED':'PARTIAL',modes,warnings,freeDof:n,dynamicDof:reduced.M.length,masslessCondensed:reduced.removed,sweeps:eig.sweeps,basis:'CONSISTENT_EULER_BERNOULLI_MASS_FROZEN_CONTACT'};
+  return {status:modes.length&&eig.converged&&!bad&&modes.length===Math.min(count,candidates.length)&&contact?.converged!==false?'CALCULATED':'PARTIAL',modes,warnings,freeDof:n,dynamicDof:reduced.M.length,masslessCondensed:reduced.removed,sweeps:eig.sweeps,algorithm:'DENSE_CHOLESKY_JACOBI',basis:'CONSISTENT_EULER_BERNOULLI_MASS_FROZEN_CONTACT'};
  }catch(e){return {status:'PARTIAL',modes:[],warnings:[...warnings,e.message]};}
 }
 
-function formatMode(lambda,q,residual,index,basis,nodes,M,massSparse,mass=1,ordinal=index){
+function formatMode(lambda,q,residual,index,basis,nodes,M,massSparse,mass=1,ordinal=index,quadratic=null){
  const physical=basis.map(r=>r.reduce((s,[j,a])=>s+a*q[j],0)),maxU=nodes.reduce((m,_,j)=>Math.max(m,norm(physical.slice(6*j,6*j+3))),0),multiply=v=>massSparse?sparseMultiply(M,v):mv(M,v);
  const modalMass=dot(physical,multiply(physical)),participation=[0,1,2].map(axis=>{const influence=physical.map((_,j)=>j%6===axis?1:0),gamma=dot(physical,multiply(influence))/modalMass;return {factor:gamma,effectiveMassKg:gamma*gamma*modalMass*1000};});
  const frequencyHz=Math.sqrt(lambda)/(2*Math.PI);
- return {mode:ordinal+1,eigenvalue:lambda,frequencyHz,periodSec:1/frequencyHz,residual,massNormalized:modalMass,shapeScale:maxU>0?maxU:1,participation,shape:Object.fromEntries(nodes.map((node,j)=>[node.id,physical.slice(6*j,6*j+6).map(x=>maxU>0?x/maxU:x)]))};
+ return {mode:ordinal+1,eigenvalue:lambda,frequencyHz,periodSec:1/frequencyHz,residual,quadratic,rayleighEigenvalue:quadratic?.mass>0?quadratic.stiffness/quadratic.mass:null,massNormalized:modalMass,shapeScale:maxU>0?maxU:1,participation,shape:Object.fromEntries(nodes.map((node,j)=>[node.id,physical.slice(6*j,6*j+6).map(x=>maxU>0?x/maxU:x)]))};
 }

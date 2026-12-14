@@ -1,0 +1,11 @@
+import {readFile} from 'node:fs/promises';
+import path from 'node:path';
+import {modalHandSections} from './eb06-hand-derivation.mjs';
+const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>Number.isFinite(v)?v.toPrecision(9):'Unavailable';
+export async function printModalReport(context,b,evidence,dir){
+ const pic=async key=>{const f=evidence.captures.find(x=>x.key===key);return f?.file?'<img src="data:image/png;base64,'+(await readFile(path.join(dir,f.file))).toString('base64')+'">':'<p class="missing">NOT_CAPTURED: '+e(f?.reason??key)+'</p>';};
+ const sections=modalHandSections(b,evidence);
+ const pages=[];for(const [title,left,keys] of sections){for(const [i,key] of keys.entries())pages.push('<section><h2>'+e(title)+' — '+e(key)+'</h2><div class="pair"><div><h3>Independent hand calculation</h3>'+left+'</div><div><h3>Actual application capture</h3>'+await pic(key)+'</div></div><p class="foot">'+e(b.id)+' | '+e(evidence.sha)+' | '+e(evidence.caseId)+' | project revision '+e(evidence.revision)+'</p></section>');}
+ const pdoc=await context.newPage();try{await pdoc.setContent('<!doctype html><meta charset="utf-8"><style>@page{size:A4 landscape;margin:12mm}body{font:11pt Arial;color:#172e44}section{break-after:page}section:last-child{break-after:auto}.pair{display:grid;grid-template-columns: 49% 49%;gap:2%}h2{border-bottom:2px solid #28628b;padding-bottom:8px}h3{font-size:12pt} .eq{font-family:Cambria Math,Georgia,serif;font-size:11pt;line-height:1.5;margin:6px 0;overflow-wrap:anywhere}.matrix{font-family:Cambria Math,Georgia,serif;margin:6px auto;border-left:2px solid;border-right:2px solid}.matrix td{border:0;text-align:center;padding:2px 6px}.hand-sketch{width:100%;height:auto}.small{font-size:9pt}img{max-width:100%;max-height:140mm;object-fit:contain}td,th{border:1px solid #bcc9d3;padding:5px}table{border-collapse:collapse;font-size:9pt}.foot{font-size:9pt;color:#5d6e7c}.missing{color:#8d4100}</style><h1>'+e(b.id)+' — Engineering modal benchmark</h1><p>'+e(evidence.status)+' | '+e(evidence.completeness)+' | Numerical agreement is separate from UI completeness.</p>'+pages.join(''));await pdoc.pdf({path:path.join(dir,b.id+'-paired.pdf'),preferCSSPageSize:true,printBackground:true});}finally{await pdoc.close();}
+}

@@ -74,7 +74,7 @@ export async function exerciseSpanWorkstation(page,workspace){
   await page.setViewportSize({width:1500,height:1050});await page.waitForTimeout(100);
   console.log('COMPACT_HEADER_PROOF '+JSON.stringify(headerMetrics));
   await page.screenshot({path:path.join(workspace,'workstation-desktop.png')});
-  await $('#span-export-menu summary').click();const pending=page.waitForEvent('download');await $('#span-validation-download').click();await $('#span-export-menu summary').click();const dl=await pending;const file=path.join(workspace,'workstation-validation-proof.zip');await dl.saveAs(file);
+  await $('#span-export-menu summary').click();const pending=page.waitForEvent('download');await $('#span-validation-download').click();const access=page.locator('[data-benchmark-access]');if(await access.isVisible()){await access.locator('input[type=password]').fill('PSV');await access.locator('button[type=submit]').click();}await $('#span-export-menu summary').click();const dl=await pending;const file=path.join(workspace,'workstation-validation-proof.zip');await dl.saveAs(file);
   const bytes=await readFile(file),archiveHash=createHash('sha256').update(bytes).digest('hex');
   const url=new URL('./data/validation/pipe-span-proof.json',page.url()).href,metaResponse=await page.request.get(url);
   assert.ok(metaResponse.ok());const validation=await metaResponse.json();
@@ -106,7 +106,7 @@ async function verifyDrawingRow(page){
     return {height:outer.height,client:bar.clientWidth,scroll:bar.scrollWidth,reach,top:outer.top,bottom:outer.bottom,rects,display:getComputedStyle(bar).flexWrap};
   });
   assert.equal(data.display,'nowrap');
-  assert.equal(data.rects.length,18,JSON.stringify(data));
+  assert.equal(data.rects.length,19,JSON.stringify(data));assert.ok(data.rects.some(r=>r.id==='span-governing-kind'));
   assert.ok(data.height<=49,JSON.stringify(data));
   assert.ok(data.rects.every(r=>r.top>=data.top-1&&r.bottom<=data.bottom+1),JSON.stringify(data));
   assert.ok(Math.max(...data.rects.map(r=>(r.top+r.bottom)/2))-Math.min(...data.rects.map(r=>(r.top+r.bottom)/2))<=3,JSON.stringify(data));

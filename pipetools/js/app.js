@@ -165,7 +165,8 @@ const actions = {
     state.sectionDesigner = applySectionDesignerAction(state, action, requestRender);
     reconcileVisibleNavigation(state);
     persistSession();
-    requestRender();
+    // Preset changes replace the owner model; do not leave the previous geometry interactive.
+    requestRender(action?.type==='LOAD_PRESET');
   },
   ...createNetworkStressJobActions(state,requestRender),
   ...createRackPhysicalEditorActions(state,persistSession,requestRender),

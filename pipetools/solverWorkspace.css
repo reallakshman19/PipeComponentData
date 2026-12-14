@@ -294,3 +294,25 @@
  .linked-route-stage{height:clamp(245px,40dvh,345px)}
  .linked-route .solver-mode button{min-height:44px}
 }
+
+/* Constrain actual engineering tables to their workspace, not intrinsic content width.
+   Wide pressure columns wrap on desktop; on narrow screens retain access by internal scroll. */
+[data-n3-section="engineering-record"],[data-n3-section="engineering-record"] [data-record-rows]{min-width:0;max-width:100%;box-sizing:border-box}
+[data-n3-section="engineering-record"] [data-record-rows] .bundle-table-scroll{min-width:0;max-width:100%;box-sizing:border-box;overflow:auto}
+[data-record-rows][data-record-table-kind="calc-pressure"] .bundle-table{width:100%;table-layout:fixed}
+[data-record-rows][data-record-table-kind="calc-pressure"] .bundle-table :is(th,td){white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+@media(max-width:760px){[data-record-rows][data-record-table-kind="calc-pressure"] .bundle-table{min-width:1000px}}
+
+/* Keep achieved junction vectors readable within the record workspace. */
+[data-record-rows][data-record-table-kind="calc-junction"] .bundle-table{width:100%;table-layout:fixed}
+[data-record-rows][data-record-table-kind="calc-junction"] .bundle-table :is(th,td){white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+@media(max-width:760px){[data-record-rows][data-record-table-kind="calc-junction"] .bundle-table{min-width:900px}}
+
+/* The standalone simplified record shares the outer scroll container with navigation.
+   Normal-flow links prevent the measured sticky overlay from covering record actions. */
+.workspace:has([data-record-workspace="STANDALONE_SIMPLIFIED"]) .solver-links{position:static}
+
+/* Bend calculation record contains a long provenance cell; preserve all columns at desktop width. */
+[data-record-rows][data-record-table-kind="calc-bend"] .bundle-table{width:100%;table-layout:fixed}
+[data-record-rows][data-record-table-kind="calc-bend"] .bundle-table :is(th,td){white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+@media(max-width:760px){[data-record-rows][data-record-table-kind="calc-bend"] .bundle-table{min-width:1000px}}

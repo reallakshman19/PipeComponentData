@@ -1,4 +1,7 @@
+import {tangentialRecord,regularizedCompliance} from './finiteFriction.js';
 import {solveCoulombDisk} from './coulombDisk.js';
+import {solveCoupledFriction} from './coupledFriction.js';
+import {recoverCoupledContactBranch} from './coupledContactBranches.js';
 import {solveLinearConstraints} from './constraintElimination.js';
 import {cross,dot} from './stiffness3d.js';
 import {resolveContactSpecs,requiresGeneralSpecs} from './contactSpecs.js';
@@ -19,7 +22,7 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
   const j=idx.get(c.nodeId),n=c.normal,t=contactBasis(n),ref=c.referenceDisplacementMm;
   if(j==null||!vec(ref))throw Error('Invalid contact node or reference '+c.id);
   const row=v=>v.map((a,k)=>[6*j+k,a]).filter(([,a])=>a!==0);
-  return {id:'contact:'+i,sourceId:c.id,nodeId:c.nodeId,j,n,t,normalRow:row(n),tangentRows:t.map(row),ref:frozen?[0,0]:t.map(v=>dot(ref,v)),plane:frozen?0:c.settlementMm-c.gapMm,mu:c.frictionCoefficient,stiffness:c.normalStiffnessNPerMm,active:frozen?frozen[c.id]!=='OPEN':counts.get(c.nodeId)===1,mode:frozen?(frozen[c.id]==='STICK'?'STICK':'NORMAL'):c.frictionCoefficient>0?'STICK':'NORMAL',slip:[0,0]};
+  return {id:'contact:'+i,sourceId:c.id,nodeId:c.nodeId,j,n,t,normalRow:row(n),tangentRows:t.map(row),ref:frozen?[0,0]:t.map(v=>dot(ref,v)),plane:frozen?0:c.settlementMm-c.gapMm,mu:c.frictionCoefficient,stiffness:c.normalStiffnessNPerMm,kt:c.tangentialStiffnessNPerMm,active:frozen?frozen[c.id]!=='OPEN':counts.get(c.nodeId)===1,mode:frozen?(frozen[c.id]==='STICK'?'STICK':'NORMAL'):c.frictionCoefficient>0?'STICK':'NORMAL',slip:[0,0]};
  });
  const tolN=settings.contactToleranceN??1e-6,tolU=settings.contactToleranceMm??1e-7,max=settings.contactMaxIterations??80,cacheSize=settings.factorCacheSize??16;
  if(!(tolN>0&&tolU>0&&Number.isInteger(max)&&max>0)||!Number.isInteger(cacheSize)||cacheSize<0||cacheSize>256)throw Error('Invalid contact or factor-cache controls.');
@@ -27,15 +30,36 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
  const stats={factorizations:0,reusedFactorizations:0,linearSolves:0};
  const seeds=[...contacts].sort((a,b)=>dot(rhs.slice(6*a.j,6*a.j+3),a.n)-dot(rhs.slice(6*b.j,6*b.j+3),b.n)||a.sourceId.localeCompare(b.sourceId));
  const attempted=new Set();
- for(let iter=0;iter<(contacts.length?max:1);iter++){
-  iterations=iter+1;const load=[...rhs],constraints=[...base],elasticRows=[];
+ const buildTrial=()=>{
+  const load=[...rhs],constraints=[...base],elasticRows=[];
   for(const c of contacts)if(c.active){
    const normal={id:c.id+':n',row:c.normalRow,value:c.plane};
    if(c.stiffness==null)constraints.push(normal);else elasticRows.push({...normal,stiffness:c.stiffness});
-   if(c.mode==='STICK')for(let k=0;k<2;k++)constraints.push({id:c.id+':t'+k,row:c.tangentRows[k],value:c.ref[k]});
+   if(c.mode==='STICK')for(let k=0;k<2;k++){const row={id:c.id+':t'+k,row:c.tangentRows[k],value:c.ref[k]};if(c.kt==null)constraints.push(row);else elasticRows.push({...row,stiffness:c.kt});}
    if(c.mode==='SLIP')for(let k=0;k<2;k++)for(const [d,v] of c.tangentRows[k])load[d]+=v*c.slip[k];
   }
   const linear=(rhs,returnBasis=false)=>{const result=solveLinearConstraints({K,rhs,spring,useSparse,transform:T,dimension:dim,constraints,elasticRows,pivotTolerance:settings.pivotTolerance??1e-13,returnBasis,factorCache,factorCacheSize:cacheSize});for(const key of Object.keys(stats))stats[key]+=result.statistics?.stepCounts?.[key]??0;return result;};
+  return {load,elasticRows,linear};
+ };
+ const recordTrial=(s,load,elasticRows)=>{
+  const reactions=s.reactions.map((v,i)=>v+load[i]-rhs[i]),records=contacts.map(c=>{
+   const u=s.u.slice(6*c.j,6*c.j+3),normal=c.active?(c.stiffness==null?s.multipliers.get(c.id+':n'):s.elasticReactions.get(c.id+':n'))??0:0;
+   const friction=c.active?(c.mode==='STICK'?[0,1].map(k=>(c.kt==null?s.multipliers:s.elasticReactions).get(c.id+':t'+k)??0):c.mode==='SLIP'?c.slip:[0,0]):[0,0];
+   return {id:c.sourceId,nodeId:c.nodeId,normal:c.n,referenceDisplacementMm:c.t[0].map((v,i)=>v*c.ref[0]+c.t[1][i]*c.ref[1]),mode:c.active?c.mode:'OPEN',active:c.active,normalReactionN:normal,clearanceMm:dot(u,c.n)-c.plane,frictionN:friction,slipGlobalMm:c.t[0].map((x,i)=>x*(dot(u,c.t[0])-c.ref[0])+c.t[1][i]*(dot(u,c.t[1])-c.ref[1])),frictionGlobalN:c.t[0].map((x,i)=>x*friction[0]+c.t[1][i]*friction[1]),frictionLimitN:c.mu*Math.max(0,normal),slipMm:c.t.map((t,k)=>dot(u,t)-c.ref[k]),normalStiffnessNPerMm:c.stiffness,normalSpringEnergyNmm:c.active&&c.stiffness!=null?.5*normal*normal/c.stiffness:0,...(c.kt!=null?tangentialRecord({t:c.t,ref:c.ref,relative:c.t.map((t,k)=>dot(u,t)-c.ref[k]),friction,kt:c.kt,active:c.active,mode:c.mode}):{})};
+  });
+  return {...s,reactions,fixed:new Map(fixed),records,elasticRows};
+ };
+ const evaluate=()=>{const {load,elasticRows,linear}=buildTrial();return recordTrial(linear(load,Boolean(settings.modalAnalysis)),load,elasticRows);};
+ const seenTrials=new Set();let recoveryAttempted=false;
+ for(let iter=0;iter<(contacts.length?max:1);iter++){
+  iterations=iter+1;
+  const signature=JSON.stringify(contacts.map(c=>[c.active,c.mode,...c.slip.map(v=>Math.round(v/tolN))]));
+  if(!frozen&&!recoveryAttempted&&last&&seenTrials.has(signature)&&contacts.length===2&&contacts.every(c=>c.kt!=null&&c.mu&&c.stiffness==null)){
+   recoveryAttempted=true;const recovery=recoverCoupledContactBranch({contacts,records:last.records,evaluate,tolN,tolU,budget:max-iter});
+   if(recovery.result){last=recovery.result;iterations=iter+recovery.attempts;converged=true;warnings.push('Repeated contact active set recovered by coupled two-contact branch equilibrium.');break;}
+   iter+=recovery.attempts;iterations=Math.min(max,iter+1);if(iter>=max)break;
+  }
+  seenTrials.add(signature);const {load,elasticRows,linear}=buildTrial();
   let s;
   try{s=linear(load,Boolean(settings.modalAnalysis));}
   catch(e){
@@ -47,15 +71,15 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
    if(last){warnings.push('Contact active set incompatible: '+failure+'; last equilibrium retained.');break;}
    throw e;
   }
-  const reactions=s.reactions.map((v,i)=>v+load[i]-rhs[i]),records=contacts.map(c=>{
-   const u=s.u.slice(6*c.j,6*c.j+3),normal=c.active?(c.stiffness==null?s.multipliers.get(c.id+':n'):s.elasticReactions.get(c.id+':n'))??0:0;
-   const friction=c.active?(c.mode==='STICK'?[0,1].map(k=>s.multipliers.get(c.id+':t'+k)??0):c.mode==='SLIP'?c.slip:[0,0]):[0,0];
-   return {id:c.sourceId,nodeId:c.nodeId,normal:c.n,referenceDisplacementMm:c.t[0].map((v,i)=>v*c.ref[0]+c.t[1][i]*c.ref[1]),mode:c.active?c.mode:'OPEN',active:c.active,normalReactionN:normal,clearanceMm:dot(u,c.n)-c.plane,frictionN:friction,slipGlobalMm:c.t[0].map((x,i)=>x*(dot(u,c.t[0])-c.ref[0])+c.t[1][i]*(dot(u,c.t[1])-c.ref[1])),frictionGlobalN:c.t[0].map((x,i)=>x*friction[0]+c.t[1][i]*friction[1]),frictionLimitN:c.mu*Math.max(0,normal),slipMm:c.t.map((t,k)=>dot(u,t)-c.ref[k]),normalStiffnessNPerMm:c.stiffness,normalSpringEnergyNmm:c.active&&c.stiffness!=null?.5*normal*normal/c.stiffness:0};
-  });
-  last={...s,reactions,fixed:new Map(fixed),records,elasticRows};
+  last=recordTrial(s,load,elasticRows);const records=last.records;
   if(frozen){converged=true;break;}
   const tensile=contacts.map((c,i)=>({c,q:records[i]})).filter(x=>x.c.active&&x.q.normalReactionN< -tolN).sort((a,b)=>a.q.normalReactionN-b.q.normalReactionN);
-  if(tensile.length){const c=tensile[0].c;c.active=false;c.slip=[0,0];continue;}
+  if(tensile.length){const c=tensile[0].c;
+   // A tensile *stick trial* can be caused by excessive tangential restraint on a curved pipe.
+   // First release the tangential spring, not the normal contact. The zero-friction
+   // normal trial distinguishes genuine liftoff from an admissible sliding branch.
+   if(c.kt!=null&&c.mu&&(c.mode==='STICK'||c.mode==='SLIP'&&norm(c.slip)>tolN)){c.mode='SLIP';c.slip=[0,0];continue;}
+   c.active=false;c.slip=[0,0];continue;}
   const violated=contacts.map((c,i)=>({c,q:records[i]})).filter(x=>!x.c.active&&x.q.clearanceMm< -tolU).sort((a,b)=>a.q.clearanceMm-b.q.clearanceMm||a.c.sourceId.localeCompare(b.c.sourceId));
   if(violated.length){const c=violated[0].c;c.active=true;c.mode=c.mu?'STICK':'NORMAL';c.slip=[0,0];continue;}
   let changed=false;
@@ -63,18 +87,21 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
    const c=contacts[i],q=records[i];if(!c.active||!c.mu)continue;
    if(c.mode==='STICK'&&norm(q.frictionN)>q.frictionLimitN+tolN){c.mode='SLIP';c.slip=mul(q.frictionN,q.frictionLimitN/norm(q.frictionN));changed=true;}
    else if(c.mode==='SLIP'){
-    const mag=norm(q.slipMm);if(mag<=tolU){c.mode='STICK';changed=true;continue;}
-    const target=mul(q.slipMm,-q.frictionLimitN/mag);if(norm(sub(target,c.slip))<=tolN)continue;
+    const mag=norm(q.slipMm);if(c.kt==null&&mag<=tolU){c.mode='STICK';changed=true;continue;}
+    if(mag>tolU){const target=mul(q.slipMm,-q.frictionLimitN/mag);if(norm(sub(target,c.slip))<=tolN)continue;}
     // Measure local 2x2 tangent compliance by two solves on the unchanged active set.
     // This avoids oscillation of the old friction direction iteration on anisotropic pipes.
-    const scale=Math.max(1,q.frictionLimitN),columns=c.tangentRows.map(row=>{
+    const scale=Math.max(1,q.frictionLimitN),beta=[],columns=c.tangentRows.map(row=>{
       const perturb=[...load];for(const [d,v] of row)perturb[d]+=scale*v;
       const trial=linear(perturb);
+      const normal=(c.stiffness==null?trial.multipliers:trial.elasticReactions).get(c.id+':n')??0;
+      beta.push((normal-q.normalReactionN)/scale);
       return c.tangentRows.map(t=>t.reduce((a,[d,v])=>a+v*(trial.u[d]-s.u[d]),0)/scale);
     });
-    const next=solveCoulombDisk(q.slipMm,c.slip,columns,q.frictionLimitN,tolN);
-    if(next.stick)c.mode='STICK';else c.slip=next.force;
-    changed=true;break;
+    const compliance=regularizedCompliance(columns,c.kt);
+    const next=(c.kt!=null?solveCoupledFriction({slip:q.slipMm,current:c.slip,columns:compliance,normal:q.normalReactionN,beta,mu:c.mu,toleranceN:tolN}):null)??solveCoulombDisk(q.slipMm,c.slip,compliance,q.frictionLimitN,tolN,c.kt!=null);
+    if(c.kt==null){if(next.stick)c.mode='STICK';else c.slip=next.force;changed=true;break;}
+    if(next.stick){c.mode='STICK';changed=true;break;}if(norm(sub(next.force,c.slip))>tolN*0.1){c.slip=next.force;changed=true;break;}
    }
   }
   if(!changed){converged=true;break;}

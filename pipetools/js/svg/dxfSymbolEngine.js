@@ -21,7 +21,7 @@ import { addRemainingReferencePanel } from './remainingReferencePanels.js';
 import { renderPsvSourceSheet, renderSupportSourceSheet } from './psvSourceSheet.js';
 import { attachSelectedDrawingIdentity } from './selectedDrawingIdentity.js';
 import {publishMountedDrawing,clearMountedDrawing} from './mountedDrawingProvenance.js';
-const mountOwners = new WeakMap();
+import {beginDrawingRequest,previousDrawing,restoreDrawing,showDrawingRequest} from './drawingRequestState.js';
 
 const SECTION_SOURCE_CODES = new Set(['Pipe1', 'Gflt1']);
 
@@ -29,15 +29,16 @@ export { getDxfSymbolKey, loadDxfSymbolManifest, resolveDxfSymbolForComponent };
 
 export async function mountDxfSymbolSvg(row, container, profileCode) {
   if (!container) return { status: 'SVG_NOT_AVAILABLE', reason: 'No SVG host supplied', symbol: null };
-  const owner = {};
-  mountOwners.set(container, owner);
-  const current = () => container.isConnected && mountOwners.get(container) === owner;
+  const current = beginDrawingRequest(container);
+  const previous = previousDrawing(container,row,profileCode);
+  if(profileCode)showDrawingRequest(container,'Loading '+profileCode+(previous?' · showing '+previous.profile:'')+'…');
   const superseded = () => ({status:'SUPERSEDED',renderMode:'superseded',symbol:null});
   let result;
   try {
     result = await resolveDxfSymbolForComponent(row, profileCode);
     if (!current()) return superseded();
     if (result.status !== 'OK') {
+      if(previous)throw Error(result.reason || 'Selected profile unavailable');
       clearDimensionCallouts(container);
       clearDimensionCalloutDiagnostics(container);
       const factSheet = renderPsvSourceSheet(row);
@@ -50,6 +51,8 @@ export async function mountDxfSymbolSvg(row, container, profileCode) {
     }
     const plan=await loadFlangePlan(row);
     if(!current())return superseded();
+    if(profileCode==='FLANGE_PLAN'&&!plan)throw Error('Source-dimensioned bolt layout unavailable');
+    if(profileCode&&profileCode!=='FLANGE_PLAN'&&result.sourceCode!==profileCode)throw Error('Selected source profile unavailable: '+profileCode);
     const planSelected=profileCode==='FLANGE_PLAN'&&plan;
     // Keep plan preference only for the selected row; changing row cannot reuse its witness.
     const activeCode=planSelected?'FLANGE_PLAN':result.sourceCode;
@@ -83,8 +86,8 @@ export async function mountDxfSymbolSvg(row, container, profileCode) {
     viewport.__pipeToolsNativeOnly = true; // All unbound DB facts belong in the separate specification dock, not on invented arrows.
     const mode = planSelected ? 'source-dimensioned bolt layout · illustrative clocking' : isSection ? 'source-dimensioned section' : result.symbol.referenceOnly ? 'reference drawing · NTS' : 'source dimensions · NTS';
     const meta = metaNode(result, mode);
-    if (result.symbol.sourceAlternatives?.length || plan) attachProfilePicker(meta, result, row, container, current,plan,planSelected);
-    mountMetaAndViewport(container, viewport, meta, activeCode);
+    if (result.symbol.sourceAlternatives?.length || plan) attachProfilePicker(meta, result, row, container,plan,planSelected);
+    container.replaceChildren(viewport);
     includeNativeLabelBounds(svgNode);
     attachSelectedDrawingIdentity(svgNode,row,mode);
     const sheet=svgNode.viewBox?.baseVal;
@@ -96,11 +99,21 @@ export async function mountDxfSymbolSvg(row, container, profileCode) {
     const callouts = renderDimensionCallouts(row, result.symbol, viewport, { suppressLabels: slotPopulation.suppressedOverlayLabels });
     refreshNativeDimensionLayout(container);
     renderDimensionCalloutDiagnostics(row, result.symbol, container, callouts, { slotPopulation });
+    viewport.__pipeToolsDrawingReceipt={row,symbol:result.symbol,callouts,slotPopulation};
+    publishMountedDrawing(container,meta,activeCode);
     scheduleStoredOffset(container,{...result,sourceCode:activeCode});
     return { ...result, activeDrawingProfile:activeCode, renderMode: planSelected?'source-dimensioned-flange-plan':isSection ? 'source-dimensioned-section' : 'inline', slotPopulation };
   } catch (error) {
     if (!current()) return superseded();
-    // An unlabelled original can be opened via source link; never substitute an inaccurate schematic on render failure.
+    const reason=error.message || 'DXF symbol lookup failed';
+    if(previous){
+      restoreDrawing(container,previous);
+      const receipt=previous.viewport.__pipeToolsDrawingReceipt;
+      if(receipt)renderDimensionCalloutDiagnostics(receipt.row,receipt.symbol,container,receipt.callouts,{slotPopulation:receipt.slotPopulation});
+      showDrawingRequest(container,'Could not load '+profileCode+' · showing '+previous.profile+' · '+reason+'. Select the view again to retry.');
+      return {status:'PROFILE_RETAINED',reason,activeDrawingProfile:previous.profile,symbol:receipt?.symbol??null};
+    }
+    // Never substitute an inaccurate schematic on render failure.
     clearDimensionCallouts(container);
     clearDimensionCalloutDiagnostics(container);
     const failed = { status: 'SVG_NOT_AVAILABLE', reason: error.message || 'DXF symbol lookup failed', symbol: null };
@@ -110,7 +123,7 @@ export async function mountDxfSymbolSvg(row, container, profileCode) {
   }
 }
 
-function attachProfilePicker(meta,result,row,container,current,plan,planSelected){
+function attachProfilePicker(meta,result,row,container,plan,planSelected){
  const label=document.createElement('label');label.className='source-profile-picker';label.textContent='Drawing view ';
  const select=document.createElement('select');select.setAttribute('aria-label','Drawing view');
  for(const profile of result.symbol.sourceAlternatives??[{code:result.symbol.sourceCode,path:'Original CAD drawing'}]){
@@ -118,7 +131,7 @@ function attachProfilePicker(meta,result,row,container,current,plan,planSelected
  }
  if(plan){const option=document.createElement('option');option.value='FLANGE_PLAN';option.textContent='Source-dimensioned bolt layout';select.append(option);}
  select.value=planSelected?'FLANGE_PLAN':result.sourceCode;label.append(select);meta.append(label);
- select.addEventListener('change',()=>{if(current())void mountDxfSymbolSvg(row,container,select.value);});
+ select.addEventListener('change',()=>{if(container.isConnected&&select.isConnected)void mountDxfSymbolSvg(row,container,select.value);});
 }
 function removePlaceholderText(svg) {
   svg.querySelectorAll?.('text, tspan').forEach((text) => {
@@ -145,11 +158,6 @@ function sourceViewport(target) {
   return viewport;
 }
 
-function mountMetaAndViewport(container, viewport, meta, profileCode) {
-  container.replaceChildren(viewport);
-  publishMountedDrawing(container,meta,profileCode);
-}
-
 function metaNode(result, mode = 'inline') {
   const meta = document.createElement('div');
   meta.className = 'source-svg-meta';
@@ -172,6 +180,8 @@ function renderSvgUnavailable(container, reason) {
   title.textContent = 'SVG_NOT_AVAILABLE';
   node.append(title, document.createElement('br'), document.createTextNode(String(reason || '')));
   container.replaceChildren(node);
+  const kicker=container.closest('#source-svg-panel')?.querySelector('#source-svg-kicker');
+  if(kicker)kicker.textContent='SVG_NOT_AVAILABLE · '+String(reason||'');
 }
 
 function applyPanelOffset(container, offset, sourceCode) {
@@ -244,11 +254,12 @@ function mountSourceFactSheet(row,container,markup,symbol){
  const svg=parseSvgNode(markup);
  if(!svg)throw Error('Source sheet could not be constructed');
  const result={status:'SOURCE_FACT_SHEET',sourceCode:symbol.sourceCode,symbol,reason:symbol.referenceReason};
- mountMetaAndViewport(container,sourceViewport(svg),metaNode(result,'source facts only · no original geometry'),symbol.sourceCode);
+ container.replaceChildren(sourceViewport(svg));
  attachSelectedDrawingIdentity(svg,row,'Source facts only · no geometry');
  container.style.setProperty('--native-drawing-aspect',svg.viewBox.baseVal.width+' / '+svg.viewBox.baseVal.height);
  refreshNativeDimensionLayout(container);
  renderDimensionCalloutDiagnostics(row,symbol,container,[]);
+ publishMountedDrawing(container,metaNode(result,'source facts only · no original geometry'),symbol.sourceCode);
  scheduleStoredOffset(container,result);
  return result;
 }

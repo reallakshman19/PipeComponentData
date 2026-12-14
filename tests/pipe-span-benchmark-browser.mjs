@@ -8,7 +8,7 @@ export async function captureProfessionalBenchmarks(page,workspace){
  const dir=path.join(workspace,'professional-benchmarks');await mkdir(dir,{recursive:true});
  const records=[],screens=[],errors=[];
  const dialog=$(page,'[data-span-benchmark-library]');
- const open=async scope=>{await $(page,'#span-validation-library').click();await dialog.waitFor({state:'visible'});if(scope)await dialog.locator('[data-benchmark-scope="'+scope+'"]').click();};
+ const open=async scope=>{await $(page,'#span-validation-library').click();const access=page.locator('[data-benchmark-access]');if(await access.isVisible()){await access.locator('input[type=password]').fill('PSV');await access.locator('button[type=submit]').click();}await dialog.waitFor({state:'visible'});if(scope)await dialog.locator('[data-benchmark-scope="'+scope+'"]').click();};
  const close=async()=>{if(await dialog.isVisible())await dialog.locator('[data-benchmark-close]').click();};
  const snap=async name=>{await page.screenshot({path:path.join(dir,name+'.png')});screens.push(name+'.png');};
  const pick=async id=>{await mode(page,id).click();await $(page,'#span-mode-'+id).waitFor({state:'visible'});};

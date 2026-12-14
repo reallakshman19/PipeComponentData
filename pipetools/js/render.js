@@ -1,3 +1,4 @@
+import {invalidateDrawingRequest} from './svg/drawingRequestState.js';
 import {clearMountedDrawingControls} from './svg/mountedDrawingProvenance.js';
 import {bindCatalogComparison} from './catalogComparisonView.js';
 import {sourceReferenceMarkup,bindSourceReferenceView} from './sourceReferenceView.js';
@@ -87,10 +88,11 @@ export function renderMain(state, actions) {
   return preserveEngineeringPanels(state,host,engineeringViewScope(state),()=>drawMain(state,actions));
 }
 function drawMain(state, actions) {
+  if(state.activeModule!=='PipeSpec DB')invalidateDrawingRequest(document.querySelector('[data-pipespec-source-svg-host]'));
   if (state.activeModule === 'Pipe Span') return renderPipeSpanMain(state, actions, pipeSpanSvg);
   if (state.activeModule === 'Section Designer') return renderSectionDesignerMain(state, actions);
   if (state.activeModule === '3D Stress & Network') return renderNetwork3dMain(state, actions);
-  if (state.activeModule === 'Reports') return renderReportsMain(state);
+  if (state.activeModule === 'Reports') return renderReportsMain(state,undefined,false,actions);
   if (state.activeModule === '2D Bundle Calc') return renderBundleMain(state, actions);
   if (state.activeModule === 'Settings') return renderSettingsMain(state, actions);
   renderPipeSpecWorkspace(state, actions);
@@ -175,6 +177,7 @@ function renderSourceSvgPanel(row) {
   const kicker = document.getElementById('source-svg-kicker');
   const host = document.getElementById('source-svg-body');
   if (!title || !kicker || !host) return;
+  invalidateDrawingRequest(host.querySelector('[data-pipespec-source-svg-host]'));
   const panel = document.getElementById('source-svg-panel');
   if (panel) {
     delete panel.dataset.currentSourceCode;

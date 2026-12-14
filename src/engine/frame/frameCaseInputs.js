@@ -1,3 +1,4 @@
+import {nextFrictionReference} from './finiteFriction.js';
 import {resolveAuxiliaryGeometry} from '../project/auxiliaryData.js';
 import {resolveContactSpecs} from './contactSpecs.js';
 import {modelRestraint,DOF_KEYS} from './supportPresets.js';
@@ -20,7 +21,7 @@ export function prepareFrameCase(geometry,settings){
  const resolved=resolveAuxiliaryGeometry({...geometry,nodes:(geometry.nodes??[]).filter(n=>!bad.has(n.id)),segments},settings);warnings.push(...resolved.warnings);
  return {geometry:resolved.geometry,warnings,omittedNodeIds:[...bad],omittedMemberIds:omitted.map(s=>s.id)};
 }
-function contactKey(c){return [c.id,c.nodeId,c.normal,c.gapMm,c.settlementMm,c.normalStiffnessNPerMm,c.frictionCoefficient];}
+function contactKey(c){return [c.id,c.nodeId,c.normal,c.gapMm,c.settlementMm,c.normalStiffnessNPerMm,c.frictionCoefficient,...(c.tangentialStiffnessNPerMm==null?[]:[c.tangentialStiffnessNPerMm])];}
 function contactSignature(geometry,settings,specs){
  const nodes=sorted((geometry.nodes??[]).map(n=>{const o=settings.nodeOverrides?.[n.id]??{},fixed={...modelRestraint(n),...o.restraint},springs={...n.meta?.springs,...o.springs},movement={...n.meta?.movement,...o.movement};return [n.id,xyz(n),DOF_KEYS.map(k=>[Boolean(fixed[k]||(settings.includeMovements!==false&&movement[k]!=null)),springs[k]??0])];}));
  const members=sorted((geometry.segments??[]).map(s=>[s.id,s.startNodeId,s.endNodeId,s.type,s.diameter,s.thickness,s.meta?.arc??null,s.meta?.outletOdMm??null,s.meta?.outletWallMm??null,s.meta?.rigid===true]));
@@ -32,15 +33,15 @@ export function prepareContactContinuation(geometry,settings){
  if(settings.frozenContactStates&&specs.some(c=>!['OPEN','NORMAL','STICK','SLIP'].includes(settings.frozenContactStates[c.id]))){warnings.push('Frozen contact state does not cover all current supports; independent calculation retained.');return {settings:{...settings,frozenContactStates:undefined},specs,signature,warnings};}
  if(!checkpoint)return {settings,specs,signature,warnings};
  const rows=Array.isArray(checkpoint.records)?checkpoint.records:[],byId=new Map(rows.map(x=>[x.id,x]));
- const valid=checkpoint.version===1&&checkpoint.signature===signature&&rows.length===specs.length&&byId.size===rows.length&&specs.every(c=>{const x=byId.get(c.id);return x?.nodeId===c.nodeId&&['NORMAL','STICK','SLIP','OPEN'].includes(x.mode)&&Array.isArray(x.displacementMm)&&x.displacementMm.length===3&&x.displacementMm.every(finite);});
+ const valid=checkpoint.version===1&&checkpoint.signature===signature&&rows.length===specs.length&&byId.size===rows.length&&specs.every(c=>{const x=byId.get(c.id);return x?.nodeId===c.nodeId&&['NORMAL','STICK','SLIP','OPEN'].includes(x.mode)&&Array.isArray(x.displacementMm)&&x.displacementMm.length===3&&x.displacementMm.every(finite)&&(c.tangentialStiffnessNPerMm==null||Array.isArray(x.frictionReferenceMm)&&x.frictionReferenceMm.length===3&&x.frictionReferenceMm.every(finite));});
  if(!valid){warnings.push('Contact checkpoint does not match current geometry/support basis; independent calculation retained, requested restart not applied.');return {settings:{...settings,contactRestart:undefined},specs,signature,warnings};}
- return {settings:{...settings,contacts:specs.map(c=>({...c,referenceDisplacementMm:[...byId.get(c.id).displacementMm]})),incrementalContact:true,contactLoadPath:'SINGLE_INCREMENT',contactLoadStages:undefined},specs,signature,warnings,checkpoint};
+ return {settings:{...settings,contacts:specs.map(c=>({...c,referenceDisplacementMm:[...(c.tangentialStiffnessNPerMm!=null?byId.get(c.id).frictionReferenceMm:byId.get(c.id).displacementMm)]})),incrementalContact:true,contactLoadPath:'SINGLE_INCREMENT',contactLoadStages:undefined},specs,signature,warnings,checkpoint};
 }
 export function finishFrameCase(out,source,continuation){
  const r=out.results,c=r.contact,warnings=[...source.warnings,...continuation.warnings];
  if(warnings.length)out.status='PARTIAL';
  if(out.status==='CALCULATED'&&c?.converged&&c.records.length&&!continuation.settings.frozenContactStates){
-  const old=continuation.checkpoint,rows=c.records.map(x=>({id:x.id,nodeId:x.nodeId,mode:x.mode,displacementMm:r.nodeResults[x.nodeId].displacement.slice(0,3)}));
+  const old=continuation.checkpoint,rows=c.records.map(x=>({id:x.id,nodeId:x.nodeId,mode:x.mode,displacementMm:r.nodeResults[x.nodeId].displacement.slice(0,3),...(x.tangentialStiffnessNPerMm!=null?{frictionReferenceMm:nextFrictionReference(x,r.nodeResults[x.nodeId].displacement.slice(0,3))}:{})}));
   const increment=c.records.reduce((sum,x)=>sum+(x.mode==='SLIP'?Math.max(0,-dot(x.frictionGlobalN,x.slipGlobalMm)):0),0),previous=old?.frictionWorkEstimateNmm;
   const work=old?(finite(previous)?previous+increment:null):c.history?.frictionWorkEstimateNmm??null;
   r.restartCheckpoint={version:1,signature:continuation.signature,records:rows,frictionWorkEstimateNmm:work};
@@ -51,7 +52,7 @@ export function finishFrameCase(out,source,continuation){
 }
 export function frozenSupportSettings(geometry,settings,reference){
  const specs=resolveContactSpecs(geometry.nodes??[],settings),old=new Map((reference.results.contact?.records??[]).map(c=>[c.id,c])),warnings=[];
- if(old.size!==specs.length||specs.some(c=>{const x=old.get(c.id);return !x||x.nodeId!==c.nodeId||Math.abs(dot(c.normal,x.normal)-1)>1e-9||c.normalStiffnessNPerMm!==(x.normalStiffnessNPerMm??null);})){
+ if(old.size!==specs.length||specs.some(c=>{const x=old.get(c.id);return !x||x.nodeId!==c.nodeId||Math.abs(dot(c.normal,x.normal)-1)>1e-9||c.normalStiffnessNPerMm!==(x.normalStiffnessNPerMm??null)||c.tangentialStiffnessNPerMm!==(x.tangentialStiffnessNPerMm??null);})){
   return {settings,warnings:['Operating support identities/directions/stiffness differ; independent sustained equilibrium retained.'],usable:false};
  }
  const states=Object.fromEntries(specs.map(c=>[c.id,old.get(c.id).mode])),partial=Object.values(states).includes('SLIP');

@@ -1,3 +1,4 @@
+import {nextFrictionReference,frictionIncrementWork} from './finiteFriction.js';
 import {contactStateMap} from './supportResultProjection.js';
 const finite=v=>typeof v==='number'&&Number.isFinite(v);
 export function buildContactPath(settings,controls){
@@ -24,7 +25,7 @@ export function solveGeneralContactPath(problem,settings,specs,step){
  const requested=stages.at(-1);
  const mech=problem.mechanical??problem.rhs,thermal=problem.rhs.map((v,i)=>v-mech[i]),idx=new Map(problem.nodes.map((n,i)=>[n.id,i]));
  const factors=new Map(),trace=[],checkpoints=[],stats={factorizations:0,reusedFactorizations:0,linearSolves:0};let previous=null,target={m:0,t:0},lastAttempt=null,attempts=0,iterations=0,dissipation=0,failed=null;
- const references=()=>specs.map(c=>({...c,referenceDisplacementMm:previous?.u.slice(6*idx.get(c.nodeId),6*idx.get(c.nodeId)+3)??c.referenceDisplacementMm}));
+ const references=()=>specs.map(c=>({...c,referenceDisplacementMm:previous?nextFrictionReference(previous.contact.records.find(p=>p.id===c.id),previous.u.slice(6*idx.get(c.nodeId),6*idx.get(c.nodeId)+3)):c.referenceDisplacementMm}));
  function advance(to,depth){
   attempts++;const mapped=references(),fixed=new Map([...problem.fixed].map(([d,v])=>[d,v*to.m]));
   const overrides={...settings,contacts:mapped,constraints:(settings.constraints??[]).map(c=>({...c,value:(c.value??0)*to.m}))};
@@ -34,7 +35,7 @@ export function solveGeneralContactPath(problem,settings,specs,step){
    iterations+=next.contact.iterations;
    for(const c of next.contact.records){const old=previous?.contact.records.find(p=>p.id===c.id);
     if(old?.mode==='OPEN'&&c.active&&c.frictionLimitN>0)warnings.push(c.id+': recontact reference approximated at previous step; refine load increments.');
-    if(c.mode==='SLIP'){const j=idx.get(c.nodeId)*6,ref=mapped.find(s=>s.id===c.id).referenceDisplacementMm;dissipation+=Math.max(0,-c.frictionGlobalN.reduce((s,v,i)=>s+v*(next.u[j+i]-ref[i]),0));}
+    if(c.mode==='SLIP'){const j=idx.get(c.nodeId)*6,ref=mapped.find(s=>s.id===c.id).referenceDisplacementMm;dissipation+=c.tangentialStiffnessNPerMm!=null?frictionIncrementWork(c):Math.max(0,-c.frictionGlobalN.reduce((s,v,i)=>s+v*(next.u[j+i]-ref[i]),0));}
    }
    previous=next;target=to;trace.push({mechanicalFactor:to.m,thermalFactor:to.t,iterations:next.contact.iterations,states:contactStateMap(next.contact.records),sourceStates:Object.fromEntries(next.contact.records.map(c=>[c.id,c.mode]))});
    if(to.checkpoint)checkpoints.push({id:to.stageId,mechanicalFactor:to.m,thermalFactor:to.t,displacement:[...next.u],reaction:[...next.reactions],frictionWorkEstimateNmm:dissipation});
