@@ -3,7 +3,7 @@ import { renderDimensionCallouts, clearDimensionCallouts } from './dimensionCall
 import { renderDimensionCalloutDiagnostics, clearDimensionCalloutDiagnostics } from './dimensionCalloutDiagnostics.js';
 import { fetchDxfSvgNode, parseSvgNode, getDxfSymbolKey, loadDxfSymbolManifest, resolveDxfSymbolForComponent } from './dxfManifestLookup.js';
 import { computeAutoSourceSvgOffset } from './sourceSvgAutoFit.js';
-import { loadLastSvgView, loadLocalSvgOffset, loadSourceSvgOffset, offsetStatusText } from './sourceSvgOffsetStore.js';
+import { loadLastSvgView, drawingSessionKey, loadLocalSvgOffset, loadSourceSvgOffset, offsetStatusText } from './sourceSvgOffsetStore.js';
 import { loadSvgSlotBinding } from './svgSlotBindingStore.js';
 import { suppressSvgSlotArtifacts } from './svgSlotArtifactCleanup.js';
 import { tightenViewBox } from './sourceSvgViewBox.js';
@@ -234,6 +234,7 @@ function scheduleStoredOffset(container, result) {
   }
   const panel = container.closest?.('#source-svg-panel');
   if (panel) {panel.dataset.currentSourceCode = result.sourceCode || '';panel.dataset.svgViewMode='auto';}
+  container.dispatchEvent(new Event('drawing-view-mounted',{bubbles:true}));
   let ran = false;
   const apply = async () => {
     if (ran || !isCurrent()) return;
@@ -245,7 +246,7 @@ function scheduleStoredOffset(container, result) {
       refreshNativeDimensionLayout(container);
       return;
     }
-    const lastView = loadLastSvgView(result.sourceCode);
+    const lastView = loadLastSvgView(drawingSessionKey(result.sourceCode,mountedViewport?.querySelector('svg')?.dataset.selectedRowId));
     if (lastView) {
       applyPanelOffset(container, String(lastView.source||'').startsWith('auto-fit')?computeAutoSourceSvgOffset(container):lastView, result.sourceCode);
       refreshNativeDimensionLayout(container);

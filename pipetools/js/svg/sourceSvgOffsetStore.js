@@ -7,7 +7,10 @@ export const DEFAULT_SOURCE_SVG_OFFSET = Object.freeze({ panX: '0px', panY: '0px
 let committedOffsetsPromise = null;
 
 const SECTION_VIEW_VERSION = 'source-section-v1';
-function viewVersion(code) { return ['Pipe1','Gflt1'].includes(code) ? SECTION_VIEW_VERSION : null; }
+export function drawingSessionKey(sourceCode,rowId) {
+ const code=normalizeCode(sourceCode);return code&&rowId!=null?code+'|row='+encodeURIComponent(String(rowId)):code;
+}
+function viewVersion(code) { return ['Pipe1','Gflt1'].includes(code.split('|row=')[0]) ? SECTION_VIEW_VERSION : null; }
 function compatibleView(code,entry) { return Boolean(entry) && (!viewVersion(code) || entry.viewVersion === viewVersion(code)); }
 
 export function loadLocalSvgOffset(sourceCode) {

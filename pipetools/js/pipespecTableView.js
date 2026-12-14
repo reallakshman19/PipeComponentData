@@ -91,6 +91,8 @@ function bindDelegatedTableHandlers(frame, ctx) {
   frame.dataset.delegatedBound = 'true';
   frame.addEventListener('click', (event) => {
     if (event.target?.closest?.('[data-copy-value]')) return;
+    const info=event.target?.closest?.('.info-dot');
+    if(info){const note=info.nextElementSibling;if(note?.classList.contains('table-info-note')){note.hidden=!note.hidden;info.setAttribute('aria-expanded',String(!note.hidden));}return;}
     const row = event.target?.closest?.('tr[data-row-id]');
     if (row && frame.__pipeTableCtx?.actions?.selectRow) {
       notifyMobileRowSelected(row.dataset.rowId);
@@ -253,5 +255,5 @@ function fieldLabel(field) {
   }[field]) ?? prettyType(field);
 }
 function infoBadge(text) {
-  return `<span class="info-dot" title="${esc(text)}" aria-label="${esc(text)}">i</span>`;
+  return `<button type="button" class="info-dot" aria-label="${esc(text)}" aria-expanded="false" title="${esc(text)}">i</button><span class="table-info-note" role="status" hidden>${esc(text)}</span>`;
 }

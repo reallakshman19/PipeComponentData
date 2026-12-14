@@ -60,7 +60,7 @@ function renderPipeCards(state, pipeRows, unit, layout, preview) {
 
     return `<article class="sd-line-card ${isSel ? 'selected' : ''}" data-sd-line="${esc(line.id)}" style="border-left:4px solid ${esc(line.color || '#38bdf8')}">
       <div class="sd-line-head">
-        <button type="button" class="sd-mini-btn" data-sd-tier-move="${esc(line.id)}" data-dir="1" aria-label="Move up tier" title="Move up tier">▲</button>
+        <button type="button" class="sd-mini-btn" data-sd-tier-move="${esc(line.id)}" data-dir="1" aria-label="Move up tier" title="Move up tier" ${Number(line.tier)>=Number(state.structuralSettings.numTiers)?'disabled':''}>▲</button>
         <button type="button" class="sd-line-summary" data-sd-select="${esc(line.id)}" aria-pressed="${isSel}">
           <strong style="color:${esc(line.color || '#38bdf8')}">${esc(line.id)}</strong>
           <span>NPS ${esc(line.sizeNps || '—')} · ${esc(service)} · Tier ${esc(line.tier)}${tempDisplay !== '' ? ` · ${esc(tempDisplay)} ${esc(tempUnit)}` : ''}</span>

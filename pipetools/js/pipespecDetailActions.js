@@ -7,7 +7,7 @@ import { openSvgLightbox } from './svg/svgPreviewLightbox.js';
 import { refreshNativeDimensionLayout, preferredDimensionTarget } from './svg/nativeDimensionLayout.js';
 import { focusMountedDimension, locateMountedDimension, readMountedDrawing } from './svg/dimensionFocus.js';
 import { computeAutoSourceSvgOffset } from './svg/sourceSvgAutoFit.js';
-import { clearLastSvgView, clearSourceSvgOffset, exportSourceSvgOffsetsPayload, loadLastSvgView, loadLocalSvgOffset, offsetStatusText, saveLastSvgView, saveSourceSvgOffset } from './svg/sourceSvgOffsetStore.js';
+import { clearLastSvgView, clearSourceSvgOffset, exportSourceSvgOffsetsPayload, loadLastSvgView, drawingSessionKey, loadLocalSvgOffset, offsetStatusText, saveLastSvgView, saveSourceSvgOffset } from './svg/sourceSvgOffsetStore.js';
 import { bindTouchPinchZoom } from './svg/touchZoomHelper.js';
 import { writeClipboardText } from './utils/copyHelper.js';
 
@@ -24,6 +24,7 @@ export function bindPipeSpecDetailActions(row) {
   const inspector = document.getElementById('inspector-body');
   const source = document.getElementById('source-svg-panel');
   bindDrawingMenu(source);
+  if(source&&!source.dataset.drawingAvailabilityBound){source.dataset.drawingAvailabilityBound='true';source.addEventListener('drawing-view-mounted',syncDrawingActionAvailability);}
   if (!inspector && !source) return;
   for (const host of [inspector, source].filter(Boolean)) {
     for (const button of host.querySelectorAll('[data-detail-action]')) {
@@ -96,7 +97,7 @@ async function copyJson({ button, host, payload }) {
 function initSourceViewport() {
   const panel = sourcePanel();
   if (!panel) return;
-  setViewport(loadLastSvgView(panel.dataset.currentSourceCode) || { scale: FIT_SCALE, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y, source:'auto-fit-measured' });
+  setViewport(loadLastSvgView(drawingSessionKey(panel.dataset.currentSourceCode,activeRow?.id)) || { scale: FIT_SCALE, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y, source:'auto-fit-measured' });
 }
 
 function bindSourcePan() {
@@ -187,7 +188,7 @@ function fitSvg(host) {
 
 function resetSvg(host) {
   const code = sourcePanel()?.dataset.currentSourceCode;
-  if (code) clearLastSvgView(code);
+  if (code) clearLastSvgView(drawingSessionKey(code,activeRow?.id));
   const container = document.querySelector('[data-pipespec-source-svg-host]');
   const offset = container ? (computeAutoSourceSvgOffset(container) || { scale: FIT_SCALE, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y }) : { scale: FIT_SCALE, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y };
   const saved = loadLocalSvgOffset(code);
@@ -203,7 +204,7 @@ async function fixSvgOffset({ host }) {
   if (!sourceCode || !sourceTarget()) return setStatus(host, 'DXF symbol not ready for offset fix');
   const view = readViewport();
   const saved = saveSourceSvgOffset(sourceCode, view);
-  clearLastSvgView(sourceCode);
+  clearLastSvgView(drawingSessionKey(sourceCode,activeRow?.id));
   syncDrawingActionAvailability();
   setStatus(host, `View saved locally · ${offsetStatusText(sourceCode, saved)}`);
 }
@@ -276,7 +277,7 @@ const sourceSvg = () => {
 
 function persistActiveSvgView() {
   const code = sourcePanel()?.dataset.currentSourceCode;
-  if (code) saveLastSvgView(code, readViewport());
+  if (code) saveLastSvgView(drawingSessionKey(code,activeRow?.id), readViewport());
 }
 const previewHtml = (svg) => `<!doctype html><html><head><meta charset="utf-8"><title>PipeSpec SVG Preview</title><style>body{margin:0;background:#0b1120;color:#e5f0ff;font:14px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}.wrap{background:#f8fafc;border-radius:18px;padding:18px;width:min(94vw,1080px);height:min(90vh,860px);display:grid;place-items:center}svg{width:100%;height:100%;max-height:100%;transform:none!important}svg [stroke="rgb(0,255,0)"]{stroke:#15803d;vector-effect:non-scaling-stroke;stroke-width:1.4px}svg [stroke="rgb(0,255,255)"]{stroke:#0284c7;vector-effect:non-scaling-stroke;stroke-width:1px}svg [stroke="rgb(15,15,15)"]{vector-effect:non-scaling-stroke;stroke-width:1.8px}</style></head><body><div class="wrap">${svg}</div></body></html>`;
 function pulseButton(button, label) {

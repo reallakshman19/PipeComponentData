@@ -106,8 +106,8 @@ export function bindSpanLayout(host,view,analysis,renderCases,renderVibration=()
   const reveal=(kind,id,items)=>{if(kind==='editor'){view.inputCollapsed=false;view.mobileInputs=true;}else{view.resultsCollapsed=false;view.mobileResults=true;}syncDrawers();toggle(kind,id,items);};
   const diagnostic=()=>{reveal('result','diagnostics',results);$('#span-result-diagnostics')?.scrollIntoView({block:'nearest'});};
   on('#span-diagnostic-shortcut','click',diagnostic);all('[data-span-open-diagnostics]').forEach(b=>b.addEventListener('click',diagnostic));
-  on('#span-view-settings','click',()=>reveal('editor','advanced',editors));
-  on('#span-fullscreen','click',()=>{if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});else root.requestFullscreen?.().catch(()=>{});});
+  on('#span-view-settings','click',()=>{reveal('editor','advanced',editors);$('#span-view-settings')?.setAttribute('aria-pressed','true');});
+  on('#span-fullscreen','click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen?.();else if(root.requestFullscreen)await root.requestFullscreen();else throw Error('Fullscreen unavailable');}catch(error){const msg=$('#span-drawing-message');if(msg)msg.textContent=error.message;}finally{$('#span-fullscreen')?.setAttribute('aria-pressed',String(document.fullscreenElement===root));}});
   all('[data-span-report-action]').forEach(b=>b.addEventListener('click',()=>$('#'+b.dataset.spanReportAction)?.click()));
   const select=$('#span-support-select'),chain=$('#span-inspect-chainage');
   const syncSupport=(id,revealEditor=false)=>{
@@ -145,7 +145,7 @@ export function bindSpanLayout(host,view,analysis,renderCases,renderVibration=()
   all('[data-span-diagram]').forEach(b=>b.addEventListener('click',()=>{view.diagramExplicit=true;chooseDiagram(b.dataset.spanDiagram);}));
   const zoom=$('#span-drawing-zoom'),card=svg?.closest('.svg-card'),levels=['1','1.5','2','3'];
   applyFit=()=>{if(!view.fit||!card||!viewport)return;card.style.minWidth='0';card.style.width='100%';};
-  const setZoom=(v,fit=false)=>{view.zoom=v;view.fit=fit;if(zoom)zoom.value=v;if(card){card.style.width=Number(v)*100+'%';card.style.minWidth='0';}if(fit&&viewport){viewport.scrollLeft=0;viewport.scrollTop=0;applyFit();}};
+  const setZoom=(v,fit=false)=>{view.zoom=v;view.fit=fit;if(zoom)zoom.value=v;if($('#span-zoom-out'))$('#span-zoom-out').disabled=v===levels[0];if($('#span-zoom-in'))$('#span-zoom-in').disabled=v===levels.at(-1);if(card){card.style.width=Number(v)*100+'%';card.style.minWidth='0';}if(fit&&viewport){viewport.scrollLeft=0;viewport.scrollTop=0;applyFit();}};
   setZoom(view.zoom,view.fit);on('#span-drawing-zoom','change',()=>setZoom(zoom.value));on('#span-fit','click',()=>setZoom('1',true));on('#span-zoom-in','click',()=>setZoom(levels[Math.min(3,levels.indexOf(view.zoom)+1)]));on('#span-zoom-out','click',()=>setZoom(levels[Math.max(0,levels.indexOf(view.zoom)-1)]));
   const setPan=v=>{view.pan=v;$('#span-pan')?.setAttribute('aria-pressed',String(v));$('#span-select-mode')?.setAttribute('aria-pressed',String(!v));if(viewport)viewport.dataset.pan=String(v);};
   setPan(view.pan);on('#span-pan','click',()=>setPan(true));on('#span-select-mode','click',()=>setPan(false));

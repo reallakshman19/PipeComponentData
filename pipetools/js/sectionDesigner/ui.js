@@ -208,6 +208,8 @@ function selectedLineFactBar(selectedId, layoutResult) {
 }
 
 function bindStripEvents(host, state, actions) {
+  const files=host.querySelector('[data-sd-files]');
+  if(files){files.addEventListener('keydown',e=>{if(e.key==='Escape'){files.open=false;files.querySelector('summary')?.focus();}});files.addEventListener('click',e=>{if(e.target.closest('button'))files.open=false;});}
   const sd = state.sectionDesigner;
   const exportReadouts = () => displayedSections.get(state) ?? sectionReadouts(state, actions.rerender);
   const dispatch = (action) => actions.updateSectionDesigner(action);
