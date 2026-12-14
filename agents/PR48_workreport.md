@@ -28,3 +28,6 @@ Retain 13,512 catalog rows and 76 source tables; preserve original CAD and unava
 
 ## Stage 2 — implementation
 R04A–C consolidated; original geometry tests retained, mounted provenance now authoritative, native alternate selector moved to reachable menu, single mobile pane CSS, full-width in-flow mobile menu. New actual profile selection and 320px hit checks. Fresh CI pending. No solver or database changes; no merge.
+
+## Stage 3 — R65 actual validation
+Run 49198348693 job 151349660604, candidate 5a9ad6beaefad224bebaaa06f16bae3faf3c9d07: 221/221 catalog tests; 999/999 matrix (955 original profile predicates, 44 source sheets, 3000 fact labels); native matrix 1134/1134 unchanged geometry; 36/36 owner viewport/family; 4/4 real touch; 8/8 specialty profile selections. New profile test failed on ordinary Flan3 legacy SVG with no data-original-dxf, not a missing drawing. Strengthen source geometry signature and ledger counts for specialty, ordinary source link + actual legacy geometry roundtrip, plan hole count, PCD, hole diameter, source cell, no blind bore; fresh rerun pending. Separate PipeTools CI failures: inherited-test/toolbar scope needs reconciliation; no PR48 solver changes. Existing archive 16711876854. No merge.
