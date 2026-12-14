@@ -22,9 +22,9 @@ export async function runStudioActionReview(browser,origin,out){
   await layer('dimensions').uncheck();assert.equal(await canvas.locator('tbody tr').count(),0);
   await layer('dimensions').check();assert.equal(await canvas.locator('tbody tr').count(),count);receipts.push({layer:'dimensions',rows:count});
   await layer('sourceTags').uncheck();assert.equal(await canvas.getByRole('columnheader',{name:'Basis',exact:true}).count(),0);
-  await layer('sourceTags').check();assert.equal(await canvas.getByRole('columnheader',{name:'Basis',exact:true}).count(),1);receipts.push({layer:'sourceTags'});
+  await layer('sourceTags').check();await canvas.getByRole('columnheader',{name:'Basis',exact:true}).waitFor();assert.equal(await canvas.getByRole('columnheader',{name:'Basis',exact:true}).count(),1);assert.ok(await layer('sourceTags').evaluate(n=>document.activeElement===n),'Layer toggle retains keyboard focus');receipts.push({layer:'sourceTags'});
   await layer('provenance').uncheck();assert.equal(await canvas.getByRole('columnheader',{name:'Source column',exact:true}).count(),0);
-  await layer('provenance').check();assert.equal(await canvas.getByRole('columnheader',{name:'Source column',exact:true}).count(),1);receipts.push({layer:'provenance'});
+  await layer('provenance').check();await canvas.getByRole('columnheader',{name:'Source column',exact:true}).waitFor();assert.equal(await canvas.getByRole('columnheader',{name:'Source column',exact:true}).count(),1);receipts.push({layer:'provenance'});
   await mode('Iso').click();const leaders=canvas.locator('[data-studio-leader]').first();assert.ok(await leaders.isVisible());
   await layer('leaders').uncheck();assert.equal(await leaders.isVisible(),false);
   await layer('leaders').check();assert.ok(await leaders.isVisible());receipts.push({layer:'leaders'});

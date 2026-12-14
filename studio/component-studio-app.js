@@ -351,11 +351,17 @@ function renderProvenancePanel() {
 function renderPreview() {
   const modes=['Iso','Top','Side','Dimensions','Source'];
   const views=document.getElementById('view-buttons');
+  if(!views.dataset.bound){
   views.innerHTML=modes.map(mode=>'<button type="button" class="'+(mode===state.viewMode?'active':'')+'" data-mode="'+mode+'" aria-pressed="'+(mode===state.viewMode)+'">'+(mode==='Iso'?'Iso (schematic)':mode)+'</button>').join('');
-  for(const button of views.querySelectorAll('button'))button.addEventListener('click',e=>{state.viewMode=e.currentTarget.dataset.mode;renderPreview();});
+  views.addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b&&views.contains(b)){state.viewMode=b.dataset.mode;renderPreview();}});
+  views.dataset.bound='true';}
+  for(const button of views.querySelectorAll('button')){const active=button.dataset.mode===state.viewMode;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));}
   const layers=document.getElementById('cad-toggles');
+  if(!layers.dataset.bound){
   layers.innerHTML=[['dimensions','Dimensions'],['leaders','Leaders'],['sourceTags','Source Tags'],['provenance','Provenance']].map(([key,label])=>'<label><input type="checkbox" data-studio-layer="'+key+'" '+(state.layers[key]?'checked':'')+'/> '+label+'</label>').join('');
-  for(const input of layers.querySelectorAll('input'))input.addEventListener('change',e=>{state.layers[e.currentTarget.dataset.studioLayer]=e.currentTarget.checked;renderPreview();});
+  layers.addEventListener('change',e=>{const key=e.target.dataset.studioLayer;if(Object.hasOwn(state.layers,key)){state.layers[key]=e.target.checked;renderPreview();}});
+  layers.dataset.bound='true';}
+  for(const input of layers.querySelectorAll('[data-studio-layer]'))input.checked=Boolean(state.layers[input.dataset.studioLayer]);
   const canvas=document.getElementById('cad-canvas');
   if(isCoverage()){canvas.innerHTML=coverageSvg();return;}
   if(!state.row){canvas.innerHTML=emptySvg(isDashboardLike()?'Browse a row to preview source-backed data':'No exact component selected');return;}

@@ -1,4 +1,4 @@
-# PR52 work report — UI action ownership and lifecycle R05
+# PR52 work report — UI action ownership and lifecycle R06
 
 ## 0. PR Mission Control
 | Field | Value |
@@ -8,9 +8,9 @@
 | PR | [#52](https://github.com/reallakshman19/PipeComponentData/pull/52) — draft |
 | Branch | fix/unified-ui-actions-r03 |
 | Base | 38bb08c62d9f40ce5161e96215ac0ddc95ed1372 |
-| Last observed tested checkpoint | 062442cbcd4a3ba3a9a0cef2a47f09e4c64ddb24 (R05 production delta follows) |
+| Last observed tested checkpoint | b602ba5121312cf6e43cc858b879e0fbba887613 (R06 delta follows) |
 | Stage | 2 — draft PR created; production implementation |
-| Engineering status | Prior R03 31 action checks passed; R04 replay pending; R05 source defects corrected |
+| Engineering status | R05 actual replay: 7/7 prior failures corrected, 31 action checks and 200 disposal cycles passed; one Studio accessibility assertion failed |
 | Exact next action | Resolve PR HEAD; inspect CI and run real browser/engineering comparisons. Fix failures on this branch only. No merge without Approved. |
 
 ### Handover in 60 seconds
@@ -55,3 +55,6 @@ CF1 12 row/profile transitions; CF2 8 persistence sequences; CF3 10 real compone
 Evidence archive (R03, 148 files): https://drive.google.com/file/d/1VuC9PhjZ3CchnDTSVf503H6KEEf8Mn5k/view
 R04 browser: https://github.com/reallakshman19/PipeComponentData/actions/runs/49332782562
 Next: inspect R04 and R05 exact-head browser outputs, nine Studio controls plus actual source supersession, 200 disposal cycles plus editor witness, nine engineering cases, six responsive configurations. No new gates, no merge without Approved. Stage 1 cold prompt remains original baseline; Stage 2 and concept updated with candidate delta.
+
+## 7. R06 native runtime reconciliation
+R05 Windows D: job 151812929363 (run 49334636179): 226/226 source, 1134/1134 native, 999/999 additional, 36/36 owner UI and 31/31 drawing actions passed. Blind flange 390px Auto 9.378780766 both times, geometry unchanged; all six Fit/profile readout scenarios passed (no R67 failures). All four real canvas classes passed 50 disposal cycles each with zero disposed resize callbacks, and actual LoopCanvas editor prefill 15, one dispatch, disposal cancelled. Studio 5 view modes and Dimensions layer passed; sourceTags columnheader count returned 0 after recheck at test line25, halting later Studio tests. RCA: preview parent role=img hides descendants from accessibility tree. ISS-034 IMPLEMENTED region semantics and column scopes; preserve controls/focus instead of replacing them each selection. R06 cross-family test compares 10 real downloads across 8 families for viewBox, source geometry attributes, identity and explicit text typography. Exact-head replay pending. Existing engineering browser steps EB06–08, EB14–20 plus EB01 passed at inspection; full PipeTools CI still running. No new gates or merge. Evidence: https://github.com/reallakshman19/PipeComponentData/actions/runs/49334636179/artifacts/16781562492.
