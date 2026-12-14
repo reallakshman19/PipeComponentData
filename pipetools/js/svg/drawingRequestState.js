@@ -11,9 +11,19 @@ function isActiveWorkspace(container){
 export function invalidateDrawingRequest(container){
  if(container)requests.delete(container);
 }
-export function showDrawingRequest(container,message=''){
+export function showDrawingRequest(container,message='',retry){
  const status=container.closest('#source-svg-panel')?.querySelector('[data-drawing-request-status]');
- if(status){status.textContent=message;status.hidden=!message;}
+ if(!status)return;
+ status.textContent=message;status.hidden=!message;
+ if(typeof retry==='function'){
+  const button=status.ownerDocument.createElement('button');
+  button.type='button';button.className='detail-icon-btn';button.dataset.drawingRetry='true';button.textContent='Retry drawing';
+  button.addEventListener('click',()=>{
+   if(!button.isConnected||!container.isConnected)return;
+   retry();
+  });
+  status.append(' ',button);
+ }
 }
 export function previousDrawing(container,row,profileCode){
  const viewport=container.querySelector('.source-svg-viewport');

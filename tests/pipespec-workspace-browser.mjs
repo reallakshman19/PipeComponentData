@@ -9,7 +9,7 @@ import {runR05bBrowser} from './pipespec-r05b-browser.mjs';
 import {runMobileTouch} from './pipespec-mobile-touch.mjs';
 import {runOwnerUiReview} from './pipespec-owner-ui.mjs';
 import {runMountedProfileReview} from './pipespec-mounted-profile-review.mjs';
-import {runProductionProfileReview} from './pipespec-profile-production.mjs';
+import {runProductionProfileReview,runRetryReview} from './pipespec-profile-production.mjs';
 import {runRackPresetTrace} from './section-designer-preset-trace.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const siteRoot=path.resolve(root,process.env.PIPESPEC_SITE_ROOT||'.');
@@ -468,7 +468,7 @@ try{
  await context.close();
 }catch(error){browserErrors.push('workspace: '+error.stack);console.error(error);}
 try{
- for(const [name,run] of [['symbol matrix',runSymbolMatrix],['R05b browser',runR05bBrowser],['mobile touch',runMobileTouch],['owner UI review',runOwnerUiReview],['mounted profile review',runMountedProfileReview],['R67 production profiles',runProductionProfileReview]]){
+ for(const [name,run] of [['symbol matrix',runSymbolMatrix],['R05b browser',runR05bBrowser],['mobile touch',runMobileTouch],['owner UI review',runOwnerUiReview],['mounted profile review',runMountedProfileReview],['R68 drawing retry',runRetryReview],['R67 production profiles',runProductionProfileReview]]){
   try{await run(browser,origin,out);}catch(error){browserErrors.push(name+': '+error.stack);console.error(error);}
  }
  try{await runRackPresetTrace(browser,origin,out);}catch(error){console.error('R72 rack trace advisory',error);}

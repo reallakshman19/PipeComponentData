@@ -166,3 +166,47 @@ export async function runProductionProfileReview(browser,origin,out){
  await writeFile(path.join(out,'R67-production-profile-review.json'),JSON.stringify({evidence,failures},null,2));
  assert.deepEqual(failures,[],'Actual production profile scenarios must all complete');
 }
+
+// Exercise recovery from an actual failing HTTP request; no synthetic geometry or application stubs.
+export async function runRetryReview(browser,origin,out){
+ const evidence=[],failures=[];
+ for(const width of [320,1440]){
+  const ctx=await browser.newContext({viewport:{width,height:900},hasTouch:width<=768}),page=await ctx.newPage();
+  try{
+   await load(page,origin);
+   let id,row,a,b;
+   if(width===320){
+    const target=await chooseRow(page,'API6B_WN');id=await target.getAttribute('data-row-id');row=rows.find(r=>r.id===id);
+    assert.ok(row,id);[a,b]=selectDxfSymbol(manifest,row).sourceAlternatives;
+    const url=new URL(origin+'/pipetools/symbols/dxf/'+a.svg).href;
+    await page.route(url,route=>route.abort('failed'),{times:1});
+    await target.click();
+    const retry=page.getByRole('button',{name:'Retry drawing',exact:true});
+    await retry.waitFor();
+    assert.equal(await page.locator(host+' svg[data-selected-row-id]').count(),0);
+    assert.equal(await page.locator('[data-original-drawing-link]').isVisible(),false);
+    await hitTarget(retry);await retry.click();await assertProfile(page,origin,row,a.code);
+    assert.equal(await retry.count(),0);
+    evidence.push({case:'initial request recovered',width,row:id});
+    await openMenu(page);
+   }else{
+    id=await selectType(page,'API6B_WN');row=rows.find(r=>r.id===id);
+    [a,b]=selectDxfSymbol(manifest,row).sourceAlternatives;
+   }
+   const url=new URL(origin+'/pipetools/symbols/dxf/'+b.svg).href;
+   await page.route(url,route=>route.abort('failed'),{times:1});
+   await picker(page).selectOption(b.code);
+   const retry=page.getByRole('button',{name:'Retry drawing',exact:true});
+   await retry.waitFor();await assertProfile(page,origin,row,a.code);
+   assert.equal(await picker(page).inputValue(),a.code);
+   await closeMenu(page);
+   await hitTarget(retry);await retry.focus();await retry.press('Enter');await assertProfile(page,origin,row,b.code);
+   assert.equal(await retry.count(),0);
+   await exportProfile(page,b.code,id);
+   evidence.push({case:'alternative keyboard retry and consistent export',width,row:id,profile:b.code});
+   await page.screenshot({path:path.join(out,'R68-drawing-retry-'+width+'.png')});
+  }catch(error){failures.push({width,error:String(error)});await page.screenshot({path:path.join(out,'R71-retry-failure-'+width+'.png')}).catch(()=>{});}
+  finally{await ctx.close();await writeFile(path.join(out,'R68-drawing-retry.json'),JSON.stringify({evidence,failures},null,2));}
+ }
+ assert.deepEqual(failures,[],'Actual retry scenarios must all complete');
+}

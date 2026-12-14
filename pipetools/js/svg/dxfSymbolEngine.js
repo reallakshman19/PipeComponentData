@@ -106,13 +106,18 @@ export async function mountDxfSymbolSvg(row, container, profileCode) {
   } catch (error) {
     if (!current()) return superseded();
     const reason=error.message || 'DXF symbol lookup failed';
+    const retry=()=>{
+      if(!current())return;
+      showDrawingRequest(container,'Retrying '+(profileCode||'source drawing')+'…');
+      void mountDxfSymbolSvg(row,container,profileCode);
+    };
     if(previous){
       restoreDrawing(container,previous);
       const receipt=previous.viewport.__pipeToolsDrawingReceipt;
       let diagnosticWarning='';
       try{if(receipt)renderDimensionCalloutDiagnostics(receipt.row,receipt.symbol,container,receipt.callouts,{slotPopulation:receipt.slotPopulation});}
       catch(diagnosticError){diagnosticWarning=' · Callout refresh: '+diagnosticError.message;}
-      showDrawingRequest(container,'Could not load '+profileCode+' · showing '+previous.profile+' · '+reason+'. Select the view again to retry.'+diagnosticWarning);
+      showDrawingRequest(container,'Could not load '+profileCode+' · showing '+previous.profile+' · '+reason+diagnosticWarning,retry);
       return {status:'PROFILE_RETAINED',reason,activeDrawingProfile:previous.profile,symbol:receipt?.symbol??null};
     }
     // Never substitute an inaccurate schematic on render failure.
@@ -120,7 +125,10 @@ export async function mountDxfSymbolSvg(row, container, profileCode) {
     clearDimensionCalloutDiagnostics(container);
     const failed = { status: 'SVG_NOT_AVAILABLE', reason: error.message || 'DXF symbol lookup failed', symbol: null };
     renderSvgUnavailable(container, failed.reason);
-    renderDimensionCalloutDiagnostics(row, result?.symbol || {sourceCode:'No matching symbol',family:row.componentType}, container, []);
+    let diagnosticWarning='';
+    try{renderDimensionCalloutDiagnostics(row,result?.symbol||{sourceCode:'No matching symbol',family:row.componentType},container,[]);}
+    catch(diagnosticError){diagnosticWarning=' · Callout refresh: '+diagnosticError.message;}
+    showDrawingRequest(container,'Could not load source drawing · '+reason+diagnosticWarning,retry);
     return failed;
   }
 }

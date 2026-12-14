@@ -108,8 +108,13 @@
 #source-svg-panel [data-drawing-readout]:not([hidden]),#source-svg-panel [data-drawing-request-status]:not([hidden]){display:block;font-size:1rem;line-height:1.35;white-space:normal;overflow-wrap:anywhere;margin:4px 0;color:var(--text)}
 #source-svg-panel [data-drawing-readout][hidden],#source-svg-panel [data-drawing-request-status][hidden]{display:none}
 
-/* Feedback is anchored to the canvas, never the wrapping toolbar. Feedback does not intercept drawing input. */
+/* Recovery remains a normal, keyboard-operable workspace action, not a startup overlay. */
+#source-svg-panel [data-drawing-retry]{margin-inline-start:4px;white-space:normal}
+@media(max-width:768px){#source-svg-panel [data-drawing-retry]{min-height:44px}}
+
+/* Feedback is anchored to the canvas, never the wrapping toolbar. Only Retry is interactive. */
 #source-svg-panel .source-svg-canvas{position:relative}
 #source-svg-panel [data-drawing-feedback]{position:absolute;z-index:12;inset-inline-start:8px;bottom:8px;width:max-content;max-width:min(calc(100% - 16px),28rem);background:var(--panel);border-radius:6px;box-shadow:0 2px 8px #0002;pointer-events:none}
+#source-svg-panel [data-drawing-feedback] [data-drawing-retry]{pointer-events:auto}
 #source-svg-panel [data-drawing-feedback]:has(>[hidden]+[hidden]){display:none}
 #source-svg-panel [data-drawing-feedback]>:not([hidden]){padding:4px 8px;margin:0}
