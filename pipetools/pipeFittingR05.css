@@ -44,16 +44,25 @@
 @media(max-width:768px){
  .app-shell[data-active-module="PipeSpec DB"] .workspace{display:flex;flex-direction:column;overflow:visible}
  .app-shell[data-active-module="PipeSpec DB"] #pipespec-workspace:not([hidden]){display:flex;flex-direction:column;height:auto;gap:7px}
- .app-shell[data-active-module="PipeSpec DB"] #pipespec-workspace .table-panel{display:grid;order:0;max-height:48dvh;min-height:0;grid-template-rows:auto minmax(0,1fr)}
+ .app-shell[data-active-module="PipeSpec DB"] #pipespec-workspace .table-panel{order:0;max-height:48dvh;min-height:0;grid-template-rows:auto minmax(0,1fr)}
  .app-shell[data-active-module="PipeSpec DB"] #pipespec-workspace .table-frame{max-height:40dvh;overflow:auto}
- .app-shell[data-active-module="PipeSpec DB"] #pipespec-workspace .source-svg-panel{display:none;order:1}
- .app-shell[data-active-module="PipeSpec DB"] #pipespec-workspace .inspector{display:none;order:2;position:static}
- .app-shell[data-active-module="PipeSpec DB"][data-mobile-explicit-selection="true"] #pipespec-workspace .source-svg-panel{display:flex;flex-direction:column}
- .app-shell[data-active-module="PipeSpec DB"][data-mobile-explicit-selection="true"] #pipespec-workspace .inspector{display:grid;grid-template-rows:auto auto}
+ /* One pane owner, based on explicit selection and current pane. */
+ .app-shell[data-active-module="PipeSpec DB"] #pipespec-workspace>.table-panel,
+ .app-shell[data-active-module="PipeSpec DB"] #pipespec-workspace>#source-svg-panel,
+ .app-shell[data-active-module="PipeSpec DB"] #pipespec-workspace>#callout-panel,
+ .app-shell[data-active-module="PipeSpec DB"] #pipespec-workspace>#inspector-panel{display:none}
+ .app-shell[data-active-module="PipeSpec DB"][data-mobile-pane="list"] #pipespec-workspace>.table-panel,
+ .app-shell[data-active-module="PipeSpec DB"]:not([data-mobile-explicit-selection="true"]) #pipespec-workspace>.table-panel{display:grid}
+ .app-shell[data-active-module="PipeSpec DB"][data-mobile-pane="drawing"][data-mobile-explicit-selection="true"] #pipespec-workspace>#source-svg-panel{display:flex;flex-direction:column;order:1}
+ .app-shell[data-active-module="PipeSpec DB"][data-mobile-pane="drawing"][data-mobile-explicit-selection="true"] #pipespec-workspace>#callout-panel{display:grid;order:2;grid-template-rows:auto auto;max-height:none;overflow:visible}
+ .app-shell[data-active-module="PipeSpec DB"][data-mobile-pane="details"][data-mobile-explicit-selection="true"] #pipespec-workspace>#inspector-panel{display:grid;order:2;position:static;grid-template-rows:auto auto}
  .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel .source-svg-tools{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
  .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel .source-svg-tools>.detail-icon-btn,.app-shell[data-active-module="PipeSpec DB"] .drawing-more>summary{min-height:44px;min-width:0;width:100%;padding:0 2px;font-size:14px}
  .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel .source-svg-tools>.mobile-expand-drawing{font-size:22px}
- .app-shell[data-active-module="PipeSpec DB"] .drawing-more-content{width:min(280px,calc(100vw - 16px))}
+ .app-shell[data-active-module="PipeSpec DB"] .drawing-more[open]{grid-column:1/-1;min-width:0}
+ .app-shell[data-active-module="PipeSpec DB"] .drawing-more[open]>summary{width:auto;min-width:44px;margin-inline-start:auto}
+ .app-shell[data-active-module="PipeSpec DB"] .drawing-more-content{position:static;box-sizing:border-box;width:100%;max-width:100%;max-height:none;overflow:visible;margin-block-start:4px;box-shadow:none}
+ .app-shell[data-active-module="PipeSpec DB"] .drawing-more-content :is(select,button,a){scroll-margin-top:calc(var(--mobile-topbar-h,96px) + var(--mobile-workbench-h,84px) + 8px)}
  .app-shell[data-active-module="PipeSpec DB"] .drawing-more-content .detail-icon-btn{min-height:44px}
  .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel .source-svg-tools [data-native-dimension-size]{font-size:14px}
  .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel,.app-shell[data-active-module="PipeSpec DB"] #inspector-panel,.app-shell[data-active-module="PipeSpec DB"] .table-panel{scroll-margin-top:calc(var(--mobile-topbar-h,96px) + 84px)}
@@ -88,9 +97,6 @@
 }
 @media(max-width:768px){
  #catalog-source-reference-bottom:not([hidden]){position:relative;z-index:1;flex:0 0 auto}
- .app-shell[data-active-module="PipeSpec DB"] #pipespec-workspace .table-panel{display:grid}
- .app-shell[data-active-module="PipeSpec DB"][data-mobile-explicit-selection="true"] #pipespec-workspace .source-svg-panel{display:flex}
- .app-shell[data-active-module="PipeSpec DB"][data-mobile-explicit-selection="true"] #pipespec-workspace .inspector{display:grid}
  #source-svg-panel .mobile-dimension-reader[open]{max-height:45dvh;overflow:auto}
 }
 #source-svg-panel .mobile-dimension-reader button{min-height:40px;white-space:normal;overflow-wrap:anywhere}
@@ -106,7 +112,7 @@
 
 /* Drawing view selector and DB details remain reachable at all phone widths. */
 .source-profile-picker select{max-width:100%;flex:1 1 110px}
-@media(max-width:768px){#source-svg-panel .source-profile-picker{gap:4px;margin:2px 0}#source-svg-panel .source-svg-tools>.detail-icon-btn{touch-action:manipulation}#source-svg-panel .drawing-more-content{max-height:55dvh;overscroll-behavior:contain}}
+@media(max-width:768px){#source-svg-panel .source-profile-picker{gap:4px;margin:2px 0}#source-svg-panel .source-svg-tools>.detail-icon-btn{touch-action:manipulation}#source-svg-panel .drawing-more-content{overscroll-behavior:contain}}
 
 @media(max-width:768px){#source-svg-panel .source-profile-picker{display:grid;grid-template-columns:auto minmax(0,1fr)}#source-svg-panel .source-profile-picker select{width:100%;min-height:40px}.source-profile-picker select{overflow:hidden;text-overflow:ellipsis}}
 
@@ -116,3 +122,7 @@
 #source-svg-panel .drawing-more-content{background:var(--panel);isolation:isolate}
 #source-svg-panel .source-svg-canvas>.source-data-overlay[open]{max-height:none;overflow:visible}
 #source-svg-panel .dimension-diagnostics-body,#source-svg-panel .dimension-diagnostics-section{max-height:none;overflow:visible}
+
+[data-drawing-profile-host]:empty{display:none}
+[data-drawing-profile-host] .source-profile-picker{margin:0;min-width:0}
+[data-drawing-profile-host] select{max-width:100%;min-width:0}

@@ -49,10 +49,11 @@ export async function runR05bBrowser(browser,origin,out){
       const original=new DOMParser().parseFromString(await(await fetch(r.svgUrl)).text(),'image/svg+xml').querySelector('[data-source-body]');
       originalPreserved=!!original&&JSON.stringify(geometry(original))===JSON.stringify(geometry(g))&&[...g.querySelectorAll('line')].every(n=>getComputedStyle(n).display!=='none');
      }
-     return {status:r.status,svg:true,rowId:svg.dataset.selectedRowId,facts,colliding,clipped,originalPreserved,profile:!!g,psv:svg.hasAttribute('data-psv-source-sheet'),support:svg.hasAttribute('data-support-source-sheet'),identity:svg.querySelector('[data-selected-drawing-identity]')?.textContent??'',meta:panel.querySelector('.source-svg-meta')?.textContent??''};
+     return {status:r.status,svg:true,rowId:svg.dataset.selectedRowId,facts,colliding,clipped,originalPreserved,profile:!!g,psv:svg.hasAttribute('data-psv-source-sheet'),support:svg.hasAttribute('data-support-source-sheet'),identity:svg.querySelector('[data-selected-drawing-identity]')?.textContent??'',meta:host.dataset.sourceDrawingDescription??'',sourceMode:svg.querySelector('[data-selected-drawing-identity]')?.dataset.sourceMode??'',activeProfile:host.dataset.activeDrawingProfile??''};
     },{row});
     const errors=[],want=expected(row);
     if(!observed.svg||observed.rowId!==row.id)errors.push('selected identity');
+    if(!observed.meta||!observed.sourceMode||!observed.activeProfile)errors.push('mounted provenance');
     if(observed.colliding||observed.clipped)errors.push('facts overlap or clip');
     const seen=new Set(observed.facts?.map(f=>f.path));
     if(seen.size!==Object.keys(want).length)errors.push('fact path count');

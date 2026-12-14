@@ -29,6 +29,11 @@ test('DB Phase 35: actual artifact resolves dependencies and excludes raw source
     assert.ok(report.scanned > 0 && report.edges > 0);
     for (const rel of contract.requiredPublishedArtifacts) assert.ok(fs.existsSync(path.join(dir, rel)), rel);
     assertForbiddenAbsent(dir);
+    const entry=fs.readFileSync(path.join(dir,'index.html'),'utf8');
+    assert.match(entry,/location\.replace\(target\.href\)/);
+    assert.match(entry,/target\.search=location\.search;target\.hash=location\.hash/);
+    assert.doesNotMatch(entry,/<h1|Open Pipe Component Studio/);
+    assert.match(entry,/<body><noscript>/);
     const db = JSON.parse(fs.readFileSync(path.join(dir, 'pipetools/data/db-index.json'), 'utf8'));
     const symbols = JSON.parse(fs.readFileSync(path.join(dir, 'pipetools/symbols/dxf/dxf-symbol-manifest.json'), 'utf8'));
     const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'data/exports/public-export-pack.manifest.json'), 'utf8'));

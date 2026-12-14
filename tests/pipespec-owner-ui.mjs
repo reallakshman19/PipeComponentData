@@ -51,6 +51,7 @@ export async function runOwnerUiReview(browser,origin,out){
       const h=await page.locator('.source-svg-head').evaluate(n=>{const a=n.querySelector('.drawing-heading').getBoundingClientRect(),b=n.querySelector('.source-svg-tools').getBoundingClientRect();return {sideBySide:a.right<=b.left+1,aligned:Math.abs((a.top+a.bottom-b.top-b.bottom)/2)<2};});
       assert.ok(h.sideBySide&&h.aligned,'single-row desktop drawing header');
      }
+     if(width<=768){assert.equal(await page.locator('#inspector-panel').isVisible(),false,'drawing pane excludes inspector');assert.equal(await page.locator('.table-panel').isVisible(),false,'drawing pane excludes list');assert.ok(await page.locator('#callout-panel').isVisible(),'drawing pane includes callouts');}
      const screenshot='R05E-'+width+'-'+family;
      await page.screenshot({path:path.join(out,screenshot+'.png'),fullPage:false});
      if(family==='FLANGE'||family==='VALVE'){
@@ -69,6 +70,7 @@ export async function runOwnerUiReview(browser,origin,out){
      const drawingBounds=await measure(page);assert.ok(drawingBounds.titleFits,'title geometry');
      if(width<=768)await page.locator('[data-mobile-pane-btn="details"]').click();else await page.locator('[data-inspector-toggle]').click();
      assert.ok(await page.locator('#inspector-panel').isVisible());
+     if(width<=768){assert.equal(await page.locator('#source-svg-panel').isVisible(),false,'details excludes drawing');assert.equal(await page.locator('#callout-panel').isVisible(),false,'details excludes callouts');assert.equal(await page.locator('.table-panel').isVisible(),false,'details excludes list');}
      const bounds=await measure(page);
      await page.locator('#inspector-body .detail-provenance summary').click();
      const opened=await measure(page);

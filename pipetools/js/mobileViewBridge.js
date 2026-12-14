@@ -21,6 +21,7 @@ export function initMobileViewBridge(root = document) {
   const bar = root.getElementById?.('mobile-workbench-bar');
   if (!bar || bar.dataset.mobileBound === 'true') return;
   bar.dataset.mobileBound = 'true';
+  if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>syncMobileTopbarOffset(root,shell));observer.observe(bar);const top=root.querySelector('.topbar');if(top)observer.observe(top);}
   const expand=root.querySelector('[data-mobile-expand-drawing]');
   expand?.addEventListener('click',()=>setExpandedDrawing(root,shell,shell.dataset.mobileDrawingExpanded!=='true'));
   root.addEventListener('click',event=>{
@@ -110,6 +111,9 @@ function syncMobileTopbarOffset(root, shell) {
   const topbar = root?.querySelector?.('.topbar');
   const h = topbar?.getBoundingClientRect?.().height;
   if (Number.isFinite(h) && h > 40) shell.style.setProperty('--mobile-topbar-h', `${Math.ceil(h)}px`);
+  const bar=root.getElementById?.('mobile-workbench-bar');
+  const bh=bar?.getBoundingClientRect?.().height;
+  if(Number.isFinite(bh)&&bh>0)shell.style.setProperty('--mobile-workbench-h',`${Math.ceil(bh)}px`);
 }
 
 export function notifyMobileRowSelected(rowId,root=document){

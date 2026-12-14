@@ -25,8 +25,7 @@
 }
 @media(max-width:768px){
  .desktop-inspector-toggle{display:none!important}
- .app-shell #pipespec-workspace>#callout-panel{display:none}
- .app-shell[data-mobile-pane="drawing"][data-mobile-explicit-selection="true"] #pipespec-workspace>#callout-panel{display:grid;order:2;grid-template-rows:auto auto;max-height:none;overflow:visible}
+ /* Mobile visibility is owned by the workspace pane policy. */
  #callout-panel .callout-body{overflow:visible}
  #callout-panel .callout-actions button{min-width:36px;min-height:40px}
 }

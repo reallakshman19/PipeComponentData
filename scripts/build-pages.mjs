@@ -134,7 +134,7 @@ export function buildPages(dest) {
   for (const policy of contract.requiredCopyPolicies) copyPolicy(resolved, policy);
   publishBenchmarkLibrary(resolved);
   writeFileSync(path.join(resolved, '.nojekyll'), '');
-  writeFileSync(path.join(resolved, 'index.html'), '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" type="image/svg+xml" href="./favicon.svg"><meta http-equiv="refresh" content="0; url=./pipetools/"><title>PipeTools Suite</title></head><body><h1>PipeTools Suite</h1><p><a href="./pipetools/">Open PipeTools Suite</a></p><p><a href="./studio/">Open Pipe Component Studio</a></p></body></html>\n');
+  writeFileSync(path.join(resolved, 'index.html'), '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" type="image/svg+xml" href="./favicon.svg"><title>PipeTools</title><script>const target=new URL("./pipetools/",location.href);target.search=location.search;target.hash=location.hash;location.replace(target.href);</script><noscript><meta http-equiv="refresh" content="0; url=./pipetools/"></noscript></head><body><noscript><a href="./pipetools/">Open PipeTools</a></noscript></body></html>\n');
   return auditPages(resolved, { complete: true });
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

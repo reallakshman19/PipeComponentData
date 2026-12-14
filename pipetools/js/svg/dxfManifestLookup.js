@@ -112,7 +112,7 @@ export async function loadDxfSymbolManifest() {
         symbols = arr(globalThis.DXF_SYMBOL_MANIFEST.symbols).map(normalizeSymbol);
         return globalThis.DXF_SYMBOL_MANIFEST;
       }
-    })();
+    })().catch(error=>{manifestPromise=null;throw error;});
   }
   return manifestPromise;
 }
@@ -161,7 +161,7 @@ export async function fetchDxfSvgNode(svgUrl) {
     throw err;
   });
   const svgNode = parseSvgNode(svgText);
-  if (!svgNode) throw new Error('DXF SVG file is not a safe parseable SVG payload');
+  if (!svgNode) {svgTextPromiseCache.delete(svgUrl);throw new Error('DXF SVG file is not a safe parseable SVG payload');}
   svgPrototypeCache.set(svgUrl, svgNode);
   return document.importNode(svgNode, true);
 }

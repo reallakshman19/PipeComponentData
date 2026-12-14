@@ -58,3 +58,32 @@ test('G-plan original assets remain accessible and mapped',()=>{assert.equal(man
 import {spreadCandidates} from '../pipetools/js/svg/nativeLabelSpread.js';
 test('H optional presentation positions stay within viewport',()=>{const a=spreadCandidates({x:30,y:30},{width:20,height:10},{left:0,top:0,right:60,bottom:60});assert.ok(a.length);assert.ok(a.every(v=>v.box.left>=0&&v.box.right<=60&&v.box.top>=0&&v.box.bottom<=60));});
 test('H RF face boundary only with selected facing and clear ligament',()=>{const m=flangePlanModel(example,first);assert.equal(m.raisedFace,34.9);assert.match(renderFlangePlan(m).markup,/data-flange-rf/);assert.equal(flangePlanModel({...example,facing:'RTJ'},first).raisedFace,null);});
+
+// Independent raw-cell and fixed NTS drawing-scale comparison, not a witness-generator round-trip.
+test('R67 all flange witnesses independently match raw cells and rendered bolt geometry',()=>{
+ const catalog=index.families.find(f=>f.family==='FLANGE').repositoryPaths.flatMap(p=>json(p).rows),csv=new Map();let compared=0,unmapped=0,blind=0,so=0;
+ const close=(a,b)=>Math.abs(a-b)<=1e-8*Math.max(1,Math.abs(b));
+ function circles(markup,key){return [...markup.matchAll(/<circle\b[^>]*>/g)].filter(m=>m[0].includes(key+'=')).map(m=>['cx','cy','r'].map(k=>Number(new RegExp('\\b'+k+'="([^"]+)"').exec(m[0])[1])));}
+ for(const w of Object.values(witnesses.entries)){
+  if(!csv.has(w.source))csv.set(w.source,read(w.source).replace(/^\uFEFF/,'').split(/\r?\n/).map(splitCsvLine));
+  const records=csv.get(w.source),header=records[1],cells=records[w.sourceRow-1];
+  const col=names=>header.findIndex(v=>names.includes(v.trim().toLowerCase()));
+  assert.equal(cells[0].trim(),w.nps);assert.equal(Number(cells[col(['od'])]),w.odMm);
+  assert.equal(Number(cells[col(['pcd'])]),w.pcdMm);assert.equal(Number(cells[col(['no of bolts','no bolts'])]),w.boltCount);
+  const hi=col(['hole size','bolt hole dia']);assert.equal(hi+1,w.holeColumn);assert.equal(cells[hi],w.holeCell);
+  const parts=cells[hi].trim().split(/[+/]/).map(Number);assert.equal(parts.length,3);assert.ok(close(25.4*(parts[0]+parts[1]/parts[2]),w.holeDiaMm));
+  const eligible=catalog.filter(r=>r.source===w.source&&r.sourceRow===w.sourceRow&&!r.sourceSeries&&r.nps===w.nps&&r.flangeOdMm===w.odMm&&r.pcdMm===w.pcdMm&&r.boltCount===w.boltCount);
+  if(!eligible.length)unmapped++;
+  for(const row of eligible){
+   const model=flangePlanModel(row,w);assert.ok(model,row.id);
+   const markup=renderFlangePlan(model).markup,s=208/w.odMm,od=circles(markup,'data-flange-od')[0],pcd=circles(markup,'data-flange-pcd')[0],holes=circles(markup,'data-flange-hole');
+   assert.ok(close(od[2],104));assert.ok(close(pcd[2],w.pcdMm*s/2));assert.equal(holes.length,w.boltCount);
+   for(let i=0;i<holes.length;i++){const [x,y,r]=holes[i],angle=2*Math.PI*i/w.boltCount;assert.ok(close(r,w.holeDiaMm*s/2));assert.ok(close(x,od[0]+pcd[2]*Math.cos(angle)));assert.ok(close(y,od[1]+pcd[2]*Math.sin(angle)));}
+   const bores=circles(markup,'data-flange-bore'),expected=row.subtype==='SO'&&Number.isFinite(row.soBoreMm)&&row.soBoreMm>0&&row.soBoreMm<w.pcdMm-w.holeDiaMm?row.soBoreMm:null;
+   assert.equal(bores.length,expected?1:0);if(expected){assert.ok(close(bores[0][2],expected*s/2));so++;}
+   if(row.subtype==='BLIND'){assert.equal(bores.length,0);blind++;}compared++;
+  }
+ }
+ assert.equal(Object.keys(witnesses.entries).length,252);assert.ok(compared>0&&blind>0&&so>0);
+ console.log('R67 raw flange geometry',JSON.stringify({witnesses:252,compared,unmapped,blind,so}));
+});

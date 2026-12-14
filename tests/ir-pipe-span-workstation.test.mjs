@@ -35,14 +35,31 @@ function readStoredEntries(zip){
 }
 test('CF validation download is local, revision-bound and matches active manifest',()=>{
  const h=renderSpanWorkbench({spanInput:{gravityCase:'OPERATING'}});
- assert.match(h,/id="span-validation-download" href="\.\/data\/validation\/pipe-span-proof\.zip" download=/);
- assert.match(h,/href="\.\/data\/validation\/pipe-span-record\.html"[^>]*id="span-validation-view"/);
+ const archiveUrl=h.match(/id="span-validation-download" href="([^"]+)" download=/)?.[1];
+ const recordUrl=h.match(/href="([^"]+)"[^>]*id="span-validation-view"/)?.[1];
+ assert.equal(archiveUrl,new URL('../pipetools/data/validation/pipe-span-proof.zip',import.meta.url).href);
+ assert.equal(recordUrl,new URL('../pipetools/data/validation/pipe-span-record.html',import.meta.url).href);
  assert.doesNotMatch(h,/actions\/runs/);assert.doesNotMatch(h,/1b9d5773/);
  const zip=readArchive(),meta=readRecord();assert.equal(createHash('sha256').update(zip).digest('hex'),meta.archiveSha256);assert.equal(zip.length,meta.archiveBytes);
  assert.match(meta.testedCommit,/^[a-f0-9]{40}$/);assert.match(meta.releasedCommit,/^[a-f0-9]{40}$/);assert.equal(meta.schema,'pipetools.pipe-span.validation/v2');
  const entries=readStoredEntries(zip),inside=JSON.parse(entries.get('validation-record.json'));const {archiveSha256,archiveBytes,archiveEntries,...expected}=meta;
  assert.deepEqual(inside,expected);assert.deepEqual([...entries.keys()],archiveEntries);
- assert.equal(entries.get('validation-record.html').toString(),readFileSync(validationDir+'pipe-span-record.html','utf8'));
+ // The immutable engineering archive retains its exact historical provenance.
+ // The public record intentionally removes only the registered repository links.
+ let expectedPublic=entries.get('validation-record.html').toString();
+ for(const [label,url] of Object.entries(meta.sources)){
+  const anchor='<a href="'+url+'">'+label+'</a>';
+  assert.equal(expectedPublic.split(anchor).length,2,'Exactly one archived provenance anchor: '+label);
+  expectedPublic=expectedPublic.replace(anchor,'<span>'+label+' (archived provenance)</span>');
+ }
+ // The public view adds navigation to the same immutable local ZIP and metadata.
+ const header='<h1>Pipe Span · engineering validation record</h1>';
+ const navigation='<p><a href="./pipe-span-proof.zip" download>Download original evidence ZIP</a> · <a href="./pipe-span-proof.json">View validation metadata</a></p>';
+ assert.equal(expectedPublic.split(header).length,2,'One archived record heading');
+ expectedPublic=expectedPublic.replace(header,header+navigation);
+ const publicRecord=readFileSync(validationDir+'pipe-span-record.html','utf8');
+ assert.equal(publicRecord,expectedPublic,'Public record differs only in registered provenance links');
+ assert.doesNotMatch(publicRecord,/href=["']https?:\/\/github\.com\//i);
 });
 test('CF record contains actual numerical rows and native results, not unsupported counters',()=>{
  const meta=readRecord(),e=readStoredEntries(readArchive()),native=JSON.parse(e.get('native-proof.json')),browser=JSON.parse(e.get('browser-proof.json'));
