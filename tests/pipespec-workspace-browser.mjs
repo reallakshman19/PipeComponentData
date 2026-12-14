@@ -12,6 +12,7 @@ import {runMountedProfileReview} from './pipespec-mounted-profile-review.mjs';
 import {runProductionProfileReview,runRetryReview,runReadableDrawingReview} from './pipespec-profile-production.mjs';
 import {runRackPresetTrace} from './section-designer-preset-trace.mjs';
 import {runUniformDimensionWitness} from './pipespec-uniform-dimension-witness.mjs';
+import {runReleaseConsistencyReview} from './pipespec-release-consistency.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const siteRoot=path.resolve(root,process.env.PIPESPEC_SITE_ROOT||'.');
 const mount=process.env.PIPESPEC_SITE_ROOT?'/PipeComponentData':'';
@@ -469,7 +470,7 @@ try{
  await context.close();
 }catch(error){browserErrors.push('workspace: '+error.stack);console.error(error);}
 try{
- for(const [name,run] of [['actual WN3 CL600 typography',runUniformDimensionWitness],['whole drawing readability',runReadableDrawingReview],['symbol matrix',runSymbolMatrix],['R05b browser',runR05bBrowser],['mobile touch',runMobileTouch],['owner UI review',runOwnerUiReview],['mounted profile review',runMountedProfileReview],['R68 drawing retry',runRetryReview],['R67 production profiles',runProductionProfileReview]]){
+ for(const [name,run] of [['packaged release module identity',runReleaseConsistencyReview],['three actual owner typography witnesses',runUniformDimensionWitness],['whole drawing readability',runReadableDrawingReview],['symbol matrix',runSymbolMatrix],['R05b browser',runR05bBrowser],['mobile touch',runMobileTouch],['owner UI review',runOwnerUiReview],['mounted profile review',runMountedProfileReview],['R68 drawing retry',runRetryReview],['R67 production profiles',runProductionProfileReview]]){
   try{await run(browser,origin,out);}catch(error){browserErrors.push(name+': '+error.stack);console.error(error);}
  }
  try{await runRackPresetTrace(browser,origin,out);}catch(error){console.error('R72 rack trace advisory',error);}
