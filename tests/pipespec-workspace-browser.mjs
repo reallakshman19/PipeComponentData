@@ -9,7 +9,7 @@ import {runR05bBrowser} from './pipespec-r05b-browser.mjs';
 import {runMobileTouch} from './pipespec-mobile-touch.mjs';
 import {runOwnerUiReview} from './pipespec-owner-ui.mjs';
 import {runMountedProfileReview} from './pipespec-mounted-profile-review.mjs';
-import {runProductionProfileReview,runRetryReview} from './pipespec-profile-production.mjs';
+import {runProductionProfileReview,runRetryReview,runReadableDrawingReview} from './pipespec-profile-production.mjs';
 import {runRackPresetTrace} from './section-designer-preset-trace.mjs';
 import {runUniformDimensionWitness} from './pipespec-uniform-dimension-witness.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -469,7 +469,7 @@ try{
  await context.close();
 }catch(error){browserErrors.push('workspace: '+error.stack);console.error(error);}
 try{
- for(const [name,run] of [['actual WN3 CL600 typography',runUniformDimensionWitness],['symbol matrix',runSymbolMatrix],['R05b browser',runR05bBrowser],['mobile touch',runMobileTouch],['owner UI review',runOwnerUiReview],['mounted profile review',runMountedProfileReview],['R68 drawing retry',runRetryReview],['R67 production profiles',runProductionProfileReview]]){
+ for(const [name,run] of [['actual WN3 CL600 typography',runUniformDimensionWitness],['whole drawing readability',runReadableDrawingReview],['symbol matrix',runSymbolMatrix],['R05b browser',runR05bBrowser],['mobile touch',runMobileTouch],['owner UI review',runOwnerUiReview],['mounted profile review',runMountedProfileReview],['R68 drawing retry',runRetryReview],['R67 production profiles',runProductionProfileReview]]){
   try{await run(browser,origin,out);}catch(error){browserErrors.push(name+': '+error.stack);console.error(error);}
  }
  try{await runRackPresetTrace(browser,origin,out);}catch(error){console.error('R72 rack trace advisory',error);}

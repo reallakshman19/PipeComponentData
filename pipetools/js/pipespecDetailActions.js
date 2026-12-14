@@ -5,7 +5,7 @@ import {bindDrawingFactSelection} from './drawingFactSelection.js';
 import {downloadOffsetsJson,downloadSelectedSvg} from './svg/sourceSvgExport.js';
 import { openSvgLightbox } from './svg/svgPreviewLightbox.js';
 import { refreshNativeDimensionLayout, preferredDimensionTarget } from './svg/nativeDimensionLayout.js';
-import { focusMountedDimension, locateMountedDimension } from './svg/dimensionFocus.js';
+import { focusMountedDimension, locateMountedDimension, readMountedDrawing } from './svg/dimensionFocus.js';
 import { refreshDimensionCallouts } from './svg/dimensionCallouts.js';
 import { cycleDimensionCalloutMode, dimensionCalloutModeLabel, getDimensionCalloutMode } from './svg/dimensionCalloutModeStore.js';
 import { computeAutoSourceSvgOffset } from './svg/sourceSvgAutoFit.js';
@@ -44,6 +44,7 @@ async function runDetailAction(action, context) {
   if (action === 'svg-zoom-out') return zoomSvg(context.host, -0.12);
   if (action === 'svg-fit') return fitSvg(context.host);
   if (action === 'svg-focus-dimension') return focusDimension(context.host);
+  if (action === 'svg-read-drawing') return readDrawing(context.host);
   if (action === 'svg-pan-home') return resetSvg(context.host);
   if (action === 'svg-fix-offset') return fixSvgOffset(context);
   if (action === 'svg-callout-mode') return toggleCalloutMode(context);
@@ -142,6 +143,17 @@ function focusDimension(host,labelIndex) {
  if(!result)return setStatus(host,'No visible dimension text to focus');
  persistActiveSvgView();
  setStatus(host,'Dimension '+(result.index+1)+'/'+result.count+' · '+result.label.textContent.trim()+' · '+Math.round(result.height)+' px'+(result.height+0.5<target?' (zoom limit)':'')+' · Fit restores overview',true);
+}
+
+function readDrawing(host) {
+ const panel=sourcePanel(),svg=sourceSvg(),canvas=document.querySelector('[data-pipespec-source-svg-host]'),viewport=canvas?.querySelector('.source-svg-viewport');
+ const control=panel?.querySelector('[data-native-dimension-size]');
+ if(!svg||!viewport||!control)return setStatus(host,'Drawing or source text not available');
+ const target=preferredDimensionTarget(panel,control.value)??parseFloat(getComputedStyle(control).fontSize);
+ const result=readMountedDrawing({svg,canvas,viewport,view:readViewport(),target,maxScale:MAX_SCALE,applyView:setViewport,panPixels:v=>({x:toPx(v.panX,'x'),y:toPx(v.panY,'y')})});
+ if(!result)return setStatus(host,'No visible dimension text to read');
+ persistActiveSvgView();
+ setStatus(host,'Read drawing · '+result.count+' labels · minimum '+result.height.toFixed(1)+' px'+(result.height+.01<target?' (zoom limit)':'')+' · drag to pan · Fit restores overview',true);
 }
 
 function fitSvg(host) {

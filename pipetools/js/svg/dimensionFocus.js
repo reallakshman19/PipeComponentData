@@ -64,3 +64,39 @@ export function locateMountedDimension({svg,canvas,viewport,view,applyView,panPi
  }
  return {label:native,scale:view.scale,moved:Boolean(delta.x||delta.y)};
 }
+
+// Read a drawing at one magnification: no per-label font changes, no CAD edits.
+// The preferred size is a user setting. The existing pan/zoom limit still applies.
+export function minimumReadableHeight(heights){
+ const measured=heights.filter(h=>Number.isFinite(h)&&h>0);
+ return measured.length?Math.min(...measured):null;
+}
+export function readMountedDrawing({svg,canvas,viewport,view,target,maxScale,applyView,panPixels}){
+ if(!svg||!canvas||!viewport)return null;
+ const source=sourceDrawingLabels(svg);
+ const nodes=source.map((n,i)=>visibleDrawingLabel(svg,n,i)).filter(n=>n&&n.getBoundingClientRect().width>0&&getComputedStyle(n).opacity!=='0');
+ const measure=()=>minimumReadableHeight(nodes.map(glyphScreenHeight));
+ const before=measure(),initial=focusScale(view.scale,before,target,maxScale);
+ if(initial==null||!nodes.length)return null;
+ const prev=viewport.style.getPropertyValue('transition'),priority=viewport.style.getPropertyPriority('transition');
+ viewport.style.setProperty('transition','none','important');
+ try{
+  let scale=initial;
+  // Re-measure after the actual transform; browser glyph rounding must not hide a shortfall.
+  for(let i=0;i<3;i++){
+   applyView({...view,scale,source:'last-session-view'});
+   const height=measure();
+   if(height==null||height>=target-.01||scale>=maxScale)break;
+   const next=focusScale(scale,height,target,maxScale);
+   if(next==null||next<=scale+1e-6)break;
+   scale=next;
+  }
+  const boxes=nodes.map(n=>n.getBoundingClientRect());
+  const bounds={left:Math.min(...boxes.map(b=>b.left)),right:Math.max(...boxes.map(b=>b.right)),top:Math.min(...boxes.map(b=>b.top)),bottom:Math.max(...boxes.map(b=>b.bottom))};
+  const delta=focusDelta(bounds,canvas.getBoundingClientRect()),pan=panPixels(view);
+  applyView({...view,scale,panX:(pan.x+delta.x)+'px',panY:(pan.y+delta.y)+'px',source:'last-session-view'});
+  return {scale,before,height:measure(),target,count:nodes.length};
+ }finally{
+  if(prev)viewport.style.setProperty('transition',prev,priority);else viewport.style.removeProperty('transition');
+ }
+}
