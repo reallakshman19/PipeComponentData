@@ -5,11 +5,11 @@
 |---|---|
 | Mission | Equal dimension typography per drawing; weight only in title/specs, not dimension field |
 | Source | Owner screenshot: WN NPS3 DN80 Class600 RF ASME B16.5, 10.5 kg |
-| PR | PENDING |
+| PR | 50 |
 | Branch | fix/pipespec-uniform-dimension-typography |
 | Base | 23682bc6847b0790b6a6cf4c15a4fbd9ca65ac89 |
-| HEAD | Pending implementation |
-| PR status | NOT_STARTED |
+| HEAD | 4f1db40495c977ac6dc565ffa2180642781a848d (implementation; see PR for report revision) |
+| PR status | Draft OPEN |
 | Current stage | 2 |
 | Last completed stage | source RCA |
 | Engineering status | IMPLEMENTED |
@@ -23,16 +23,16 @@ Present an internally consistent engineering drawing rather than giving dimensio
 ## 2. Mission Status
 | Item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
-| Common typography | P0 | INVESTIGATING | 1 | nativeDimensionLayout source |
-| Header-only mass | P0 | INVESTIGATING | 1 | Flan1 Weight anchor + selectedDrawingIdentity |
+| Common typography | P0 | IMPLEMENTED | 2 | nativeDimensionLayout source |
+| Header-only mass | P0 | IMPLEMENTED | 2 | Flan1 Weight anchor + selectedDrawingIdentity |
 | Actual WN fixture | P0 | ACCEPTED | 1 | Flg600.csv row12 |
 | Broad geometry regression | P0 | ACCEPTED | 1 | existing native matrix |
 
 ## 3. Engineering Item Register
 | ID | Type | Severity/Priority | Status | Summary | Current PR? |
 |---|---|---|---|---|---|
-| ISS-79-01 | ISS | P0 | INVESTIGATING | Per-label growth and source font fallback create inconsistent sizes | yes |
-| ISS-79-02 | ISS | P0 | INVESTIGATING | Weight duplicated in dimension field and header | yes |
+| ISS-79-01 | ISS | P0 | IMPLEMENTED | Per-label growth and source font fallback create inconsistent sizes | yes |
+| ISS-79-02 | ISS | P0 | IMPLEMENTED | Weight duplicated in dimension field and header | yes |
 | RISK-79-03 | RISK | P1 | INVESTIGATING | Densest anchor can limit shared size; preserve readable focus | yes |
 | DEC-79-04 | DEC | P0 | ACCEPTED | Fit one size at a time; original source mode explicit; source geometry immutable | yes |
 
