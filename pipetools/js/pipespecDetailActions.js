@@ -2,12 +2,10 @@ import {toggleSpecificationOverlay,syncSpecificationToggle} from './svg/specific
 import {drawingSelectionSelector} from './svg/readableDrawingLabels.js';
 import {bindDrawingMenu} from './drawingMenu.js';
 import {bindDrawingFactSelection} from './drawingFactSelection.js';
-import {downloadOffsetsJson,downloadSelectedSvg} from './svg/sourceSvgExport.js';
+import {downloadOffsetsJson,downloadSelectedSvg,serializeSelectedSvg} from './svg/sourceSvgExport.js';
 import { openSvgLightbox } from './svg/svgPreviewLightbox.js';
 import { refreshNativeDimensionLayout, preferredDimensionTarget } from './svg/nativeDimensionLayout.js';
 import { focusMountedDimension, locateMountedDimension, readMountedDrawing } from './svg/dimensionFocus.js';
-import { refreshDimensionCallouts } from './svg/dimensionCallouts.js';
-import { cycleDimensionCalloutMode, dimensionCalloutModeLabel, getDimensionCalloutMode } from './svg/dimensionCalloutModeStore.js';
 import { computeAutoSourceSvgOffset } from './svg/sourceSvgAutoFit.js';
 import { clearLastSvgView, clearSourceSvgOffset, exportSourceSvgOffsetsPayload, loadLastSvgView, loadLocalSvgOffset, offsetStatusText, saveLastSvgView, saveSourceSvgOffset } from './svg/sourceSvgOffsetStore.js';
 import { bindTouchPinchZoom } from './svg/touchZoomHelper.js';
@@ -31,21 +29,29 @@ export function bindPipeSpecDetailActions(row) {
     for (const button of host.querySelectorAll('[data-detail-action]')) {
       const action = button.dataset.detailAction;
       button.disabled = !row && action !== 'open-drawing-specs' && !action.startsWith('tab-');
-      if (!row) button.onclick = null;
+      if (!row) button.onclick = action === 'open-drawing-specs' ? () => toggleSpecificationOverlay(source) : null;
     }
   }
   for (const control of source?.querySelectorAll('.native-text-control select,[data-mobile-expand-drawing]') ?? []) control.disabled = !row;
-  if (!row) return;
+  if (!row) { syncDrawingActionAvailability(); return; }
   bindDrawingFactSelection(source,{svg:sourceSvg,locate:index=>locateDimension(source,index),report:message=>setStatus(source,message)});
   initSourceViewport();
   bindSourcePan();
-  syncCalloutModeButtons();
   syncSpecificationToggle(source);
   [inspector, source].filter(Boolean).forEach((host) => {
     host.querySelectorAll('[data-detail-action]').forEach((button) => {
       button.onclick = () => runDetailAction(button.dataset.detailAction, { button, host: button.closest('.panel') ?? host, payload: activeRow ? JSON.stringify(activeRow, null, 2) : null });
     });
   });
+  syncDrawingActionAvailability();
+}
+
+const drawingActions = new Set(['download-svg','open-svg-preview','svg-fit','svg-focus-dimension','svg-read-drawing','svg-pan-home','svg-fix-offset','svg-clear-saved','svg-zoom-in','svg-zoom-out']);
+export function syncDrawingActionAvailability() {
+ const panel=sourcePanel();if(!panel)return;
+ const ready=Boolean(sourceSvg());
+ for(const b of panel.querySelectorAll('[data-detail-action]'))if(drawingActions.has(b.dataset.detailAction))b.disabled=!ready||(b.dataset.detailAction==='svg-clear-saved'&&!loadLocalSvgOffset(panel.dataset.currentSourceCode));
+ for(const c of panel.querySelectorAll('.native-text-control select,[data-mobile-expand-drawing]'))c.disabled=!ready||(c.matches('[data-native-dimension-boost]')&&!['auto','uniform'].includes(panel.querySelector('[data-native-dimension-size]')?.value))||(c.matches('[data-label-spread-mode]')&&panel.querySelector('[data-native-dimension-size]')?.value==='original');
 }
 
 async function runDetailAction(action, context) {
@@ -61,7 +67,6 @@ async function runDetailAction(action, context) {
   if (action === 'svg-read-drawing') return readDrawing(context.host);
   if (action === 'svg-pan-home') return resetSvg(context.host);
   if (action === 'svg-fix-offset') return fixSvgOffset(context);
-  if (action === 'svg-callout-mode') return toggleCalloutMode(context);
   if (action === 'copy-json') return copyJson(context);
   if (action === 'open-svg-preview') return openSvgPreview(context);
   if (action === 'download-svg') {const svg=sourceSvg();return setStatus(context.host,svg&&downloadSelectedSvg(svg)?'Selected drawing exported':'Drawing not available');}
@@ -199,6 +204,7 @@ async function fixSvgOffset({ host }) {
   const view = readViewport();
   const saved = saveSourceSvgOffset(sourceCode, view);
   clearLastSvgView(sourceCode);
+  syncDrawingActionAvailability();
   setStatus(host, `View saved locally · ${offsetStatusText(sourceCode, saved)}`);
 }
 
@@ -206,6 +212,7 @@ function clearSavedSvg(host) {
   const code=sourcePanel()?.dataset.currentSourceCode;
   if (code) clearSourceSvgOffset(code);
   resetSvg(host);
+  syncDrawingActionAvailability();
 }
 
 async function exportOffsets(host) {
@@ -219,23 +226,6 @@ async function exportOffsets(host) {
   }
   setStatus(host, exportStatus);
 }
-
-function toggleCalloutMode({ host, button }) {
-  const mode = cycleDimensionCalloutMode();
-  const count = refreshDimensionCallouts(sourcePanel() || document);
-  syncCalloutModeButtons(mode);
-  pulseButton(button, dimensionCalloutModeLabel(mode));
-  setStatus(host, `${dimensionCalloutModeLabel(mode)} · ${count} visible DB callouts`);
-}
-
-function syncCalloutModeButtons(mode = getDimensionCalloutMode()) {
-  document.querySelectorAll('[data-detail-action="svg-callout-mode"] span').forEach((span) => {
-    span.textContent = dimensionCalloutModeLabel(mode);
-  });
-  const panel = sourcePanel();
-  if (panel) panel.dataset.dimensionCalloutMode = mode;
-}
-
 
 function setViewport({ scale, panX, panY, source='last-session-view' }) {
   const panel = sourcePanel();
@@ -269,7 +259,7 @@ function toPx(value, axis) {
 function openSvgPreview({ host }) {
   const svg = sourceSvg();
   if (!svg) return setStatus(host, 'Centre SVG not ready');
-  const url = typeof Blob !== 'undefined' && typeof URL?.createObjectURL === 'function' ? URL.createObjectURL(new Blob([previewHtml(svg.outerHTML)], { type: 'text/html;charset=utf-8' })) : '';
+  const url = typeof Blob !== 'undefined' && typeof URL?.createObjectURL === 'function' ? URL.createObjectURL(new Blob([previewHtml(serializeSelectedSvg(svg))], { type: 'text/html;charset=utf-8' })) : '';
   const popup = url && typeof window?.open === 'function' ? window.open(url, '_blank') : null;
   if (popup) { setTimeout(() => URL.revokeObjectURL(url), 10000); return setStatus(host, 'Opened centre SVG preview'); }
   if (url) URL.revokeObjectURL(url);
@@ -293,7 +283,7 @@ function pulseButton(button, label) {
   const s = button?.querySelector?.('span');
   if (!s) return;
   const p = s.textContent; s.textContent = label;
-  setTimeout(() => { s.textContent = p; syncCalloutModeButtons(); }, 1100);
+  setTimeout(() => { s.textContent = p; }, 1100);
 }
 let statusTimer;
 function setStatus(host, text, showReadout=false) {

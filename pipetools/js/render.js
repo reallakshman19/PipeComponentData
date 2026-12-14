@@ -11,7 +11,7 @@ import { renderPipeSpanInputs, renderPipeSpanMain } from './pipeSpan/ui.js';
 import { renderSectionDesignerMain, renderSectionDesignerStrip } from './sectionDesigner/ui.js';
 import { renderNetwork3dMain, renderNetwork3dStrip } from './network3d/ui.js';
 import { renderReportsMain, renderReportsStrip } from './reports/ui.js';
-import { bindPipeSpecDetailActions } from './pipespecDetailActions.js';
+import { bindPipeSpecDetailActions, syncDrawingActionAvailability } from './pipespecDetailActions.js';
 import { initMobileViewBridge, syncMobileChromeState, isMobileViewport } from './mobileViewBridge.js';
 import { catalogFacet, sameNpsValue } from './pipespecFilters.js';
 import { renderPipeSpecInspector } from './pipespecInspector.js';
@@ -195,6 +195,7 @@ function renderSourceSvgPanel(row) {
   const isCurrent = () => activeMount.isConnected && host.querySelector('[data-pipespec-source-svg-host]') === activeMount;
   mountPipeSpecSvg(row, activeMount).then((result) => {
     if (!isCurrent() || result.status === 'SUPERSEDED') return;
+    syncDrawingActionAvailability();
     if (result.status === 'OK') {
       title.textContent = selectedDrawingTitle(row);
       kicker.textContent = activeMount.dataset.sourceDrawingDescription || `${result.sourceCode} · ${result.symbol.family} · ${result.symbol.referenceOnly?'Original reference profile · NTS':(result.symbol.standard || 'standard pending')+' · source row dimensions'}`;
@@ -211,6 +212,7 @@ function renderSourceSvgPanel(row) {
     }
   }).catch((error) => {
     if (isCurrent()) {activeMount.textContent = 'SVG not available: ' + error.message;
+      syncDrawingActionAvailability();
       mountSpecificationOverlay(activeMount.closest('.source-svg-canvas'),buildDimensionCalloutDiagnosticModel(row,{sourceCode:'Drawing unavailable',family:row.componentType},[]));}
   });
 }

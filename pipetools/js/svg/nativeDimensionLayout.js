@@ -144,6 +144,9 @@ export function refreshNativeDimensionLayout(host){
  const labelHeight=glyphScreenHeight;
  const fontFamily=typographyPreference(panel,'family',['source','ui','Arial','Verdana','Tahoma','monospace']);
  const fontWeight=typographyPreference(panel,'weight',['source','400','500','600','700']);
+ if(choice!=='uniform')for(const key of ['family','weight']){const control=panel?.querySelector('[data-native-dimension-'+key+']');if(control)control.value='source';}
+ const boostControl=panel?.querySelector('[data-native-dimension-boost]');if(boostControl)boostControl.disabled=!['auto','uniform'].includes(choice);
+ const spreadControl=panel?.querySelector('[data-label-spread-mode]');if(spreadControl)spreadControl.disabled=choice==='original';
  [...labels,...staticLabels].forEach(restore);
  const saved=['transform','transition'].map(k=>[k,viewport.style.getPropertyValue(k),viewport.style.getPropertyPriority(k)]);
  viewport.style.setProperty('transition','none','important');
