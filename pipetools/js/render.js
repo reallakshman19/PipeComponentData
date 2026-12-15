@@ -32,6 +32,8 @@ const mountPipeSpecSvg = mountDxfSymbolSvg;
 export function renderTabs(state, onSelect) {
   const host = document.getElementById('module-tabs');
   const shell = host.closest('.app-shell');
+  const previewLabel=document.getElementById('preview-only-label');
+  if(previewLabel)previewLabel.hidden=!state.activeModule||state.activeModule==='PipeSpec DB';
   const solverWorkspace = ['2D Bundle Calc', 'Section Designer'].includes(state.activeModule);
   if (shell) {
     if (solverWorkspace && shell.dataset.solverWorkspace !== state.activeModule) shell.querySelector('.workspace').scrollTop = 0;
