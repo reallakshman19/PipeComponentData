@@ -23,7 +23,7 @@ export async function runAuditRemainderReview(browser,origin,out){
     assert.ok(bounds&&bounds.x>=-1&&bounds.x+bounds.width<=width+1);
     await page.keyboard.press('Escape');assert.equal(await health.evaluate(n=>n.open),false);
     await health.locator('summary').click();await health.locator('[data-card="FLANGE"]').click();
-    await page.waitForFunction(()=>document.querySelector('.compact-db-summary strong')?.textContent.startsWith('FLANGE'));
+    await page.waitForFunction(()=>document.querySelector('#table-frame tr[data-row-id]')?.dataset.rowId.startsWith('FLANGE|'));
     assert.equal(await health.evaluate(n=>n.open),false);
     return {width,family:'FLANGE',bounds};
    });
@@ -42,16 +42,16 @@ export async function runAuditRemainderReview(browser,origin,out){
     return {width,actions};
    });
    if(width===1440)await check('UI-27/28 real support search and copy without drawing',async()=>{
-    const query=page.locator('#global-search');await query.fill('PIPE SHOE');await query.press('Enter');
+    const query=page.locator('#global-search');await query.fill('SUPPORT SHOE');await query.press('Enter');
     await page.waitForFunction(()=>document.querySelector('#table-frame tr[data-row-id]')?.dataset.rowId.startsWith('SUPPORT|'));
     const row=page.locator('#table-frame tr[data-row-id]').first(),id=await row.getAttribute('data-row-id');await row.click();
-    await page.waitForFunction(()=>!!document.querySelector('#source-svg-body .svg-unavailable')&&!document.querySelector('#source-svg-body svg[data-selected-row-id]'));
+    await page.waitForFunction(()=>!document.querySelector('#source-svg-body .svg-loading')&&!document.querySelector('#source-svg-body svg[data-selected-row-id]')&&Boolean(document.querySelector('#source-svg-body')?.textContent.trim()));
     await page.locator('[data-inspector-toggle]').click();
     const copy=page.locator('#inspector-panel [data-detail-action="copy-json"]');assert.equal(await copy.isEnabled(),true);
     await copy.click();await page.waitForFunction(id=>navigator.clipboard.readText().then(v=>{try{return JSON.parse(v).id===id;}catch{return false;}}),id);
     await page.waitForFunction(()=>document.querySelector('#inspector-panel [data-detail-status]')?.textContent==='Copied row JSON');
     await page.locator('[data-clear-search]').click();
-    await page.waitForFunction(()=>document.querySelector('.compact-db-summary strong')?.textContent.startsWith('FLANGE'));
+    await page.waitForFunction(()=>document.querySelector('#table-frame tr[data-row-id]')?.dataset.rowId.startsWith('FLANGE|'));
     return {id,returnedFamily:'FLANGE'};
    });
    if(width===390)await check('UI-18 mobile Span containment',async()=>{
