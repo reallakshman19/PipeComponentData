@@ -34,7 +34,7 @@ export function preferredDimensionTarget(panel,choice){
  const allowed=['0','1','2','3','4'];
  if(control&&!boundTypographyControls.has(control)){boundTypographyControls.add(control);try{const saved=localStorage.getItem('pipetools.nativeDimensionBoost.v1');if(allowed.includes(saved))control.value=saved;}catch{}control.addEventListener('change',()=>{try{localStorage.setItem('pipetools.nativeDimensionBoost.v1',control.value);}catch{}refreshNativeDimensionLayout(panel.querySelector('[data-pipespec-source-svg-host]'));});}
  const sizeControl=panel?.querySelector('[data-native-dimension-size]');const base=parseFloat(getComputedStyle(sizeControl??panel).fontSize);
- const boost=control&&allowed.includes(control.value)?Number(control.value):2;
+ const boost=control&&allowed.includes(control.value)?Number(control.value):0;
  return base+boost*4/3;
 }
 const modeValid=v=>v==='auto'||v==='uniform'||v==='original'||['12','16','20'].includes(v);
@@ -123,7 +123,7 @@ function size(n,v){
 }
 function mode(panel){
  const control=panel?.querySelector('[data-native-dimension-size]');
- if(!control)return 'auto';
+ if(!control)return 'uniform';
  if(!panelBindings.has(control)){
   panelBindings.add(control);
   try{const saved=localStorage.getItem(storageKey);if(modeValid(saved))control.value=saved;}catch{}
@@ -132,7 +132,7 @@ function mode(panel){
    refreshNativeDimensionLayout(panel.querySelector('[data-pipespec-source-svg-host]'));
   });
  }
- return modeValid(control.value)?control.value:'auto';
+ return modeValid(control.value)?control.value:'uniform';
 }
 export function refreshNativeDimensionLayout(host){
  const viewport=host?.querySelector('.source-svg-viewport');
@@ -144,7 +144,11 @@ export function refreshNativeDimensionLayout(host){
  const staticLabels=[...svg.querySelectorAll(staticSelector)].filter(n=>!labels.includes(n)&&getComputedStyle(n).display!=='none');
  const labelHeight=glyphScreenHeight;
  if(panel&&choice==='uniform'&&typographyModes.get(panel)!=='uniform')for(const key of ['family','weight']){
-  const c=panel.querySelector('[data-native-dimension-'+key+']');try{const v=localStorage.getItem(typographyKeys[key]);if(c&&v&&[...c.options].some(o=>o.value===v))c.value=v;}catch{}
+  const c=panel.querySelector('[data-native-dimension-'+key+']');if(!c)continue;
+  // Re-entering Uniform restores an explicit saved choice, or the default selected in the UI.
+  let v=c.querySelector('option[selected]')?.value??'source';
+  try{const saved=localStorage.getItem(typographyKeys[key]);if(saved&&[...c.options].some(o=>o.value===saved))v=saved;}catch{}
+  c.value=v;
  }
  if(panel)typographyModes.set(panel,choice);
  const fontFamily=typographyPreference(panel,'family',['source','ui','Arial','Verdana','Tahoma','monospace']);
@@ -152,6 +156,7 @@ export function refreshNativeDimensionLayout(host){
  if(choice!=='uniform')for(const key of ['family','weight']){const control=panel?.querySelector('[data-native-dimension-'+key+']');if(control)control.value='source';}
  const boostControl=panel?.querySelector('[data-native-dimension-boost]');if(boostControl)boostControl.disabled=!['auto','uniform'].includes(choice);
  const spreadControl=panel?.querySelector('[data-label-spread-mode]');if(spreadControl)spreadControl.disabled=choice==='original';
+ const spreadEnabled=labelSpreadEnabled(panel,refreshNativeDimensionLayout);
  [...labels,...staticLabels].forEach(restore);
  const saved=['transform','transition'].map(k=>[k,viewport.style.getPropertyValue(k),viewport.style.getPropertyPriority(k)]);
  viewport.style.setProperty('transition','none','important');
@@ -204,7 +209,7 @@ export function refreshNativeDimensionLayout(host){
   summary.under10=final.filter(h=>h<10-.01).length;summary.under12=final.filter(h=>h<12-.01).length;
   summary.limited=summary.targetPx&&summary.commonSizeLimited?managed.length:0;
   svg.dataset.nativeTextLayout=JSON.stringify(summary);
-  if(choice!=='original'&&summary.commonFontPx!=null&&labelSpreadEnabled(panel,refreshNativeDimensionLayout))summary.presentationCallouts=spreadNativeLabels(svg,labels,target,labelHeight,lines,lineInsideRect);
+  if(choice!=='original'&&summary.commonFontPx!=null&&spreadEnabled)summary.presentationCallouts=spreadNativeLabels(svg,labels,target,labelHeight,lines,lineInsideRect);
   svg.dataset.nativeTextLayout=JSON.stringify(summary);
   return summary;
  }finally{
