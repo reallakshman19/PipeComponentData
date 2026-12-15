@@ -92,6 +92,13 @@ h2 { font-size: 14px; }
 .theme-toggle-btn { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); background: var(--chip-bg); color: var(--text); border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 700; cursor: pointer; }
 .theme-toggle-btn:hover { border-color: var(--blue); color: var(--blue); }
 
+.module-nav-row { display:flex; align-items:stretch; min-width:0; background:var(--bg-nav); }
+.module-nav-row > .module-tabs { flex:1 1 0; min-width:0; }
+.preview-only-label { flex:0 0 auto; align-self:stretch; display:flex; align-items:center; justify-content:flex-end; padding:0 14px 0 8px; font-size:24px; font-weight:600; line-height:1; white-space:nowrap; color:#eab308; border-bottom:1px solid var(--line); pointer-events:none; user-select:none; }
+.preview-only-label[hidden] { display:none; }
+[data-theme="light"] .preview-only-label { color:#925b00; }
+@media(max-width:768px){.preview-only-label{padding-inline:6px 10px;}}
+@media print{.preview-only-label{display:none!important;}}
 .module-tabs { min-width: 0; display: flex; gap: 6px; padding: 4px 14px; border-bottom: 1px solid var(--line); background: var(--bg-nav); overflow-x: auto; align-items: center; }
 .tab-btn, .card-btn, .seg-btn { border: 1px solid var(--line); background: var(--panel); color: var(--muted); border-radius: 8px; cursor: pointer; transition: border-color .15s ease, background .15s ease, color .15s ease; }
 .tab-btn:hover:not(:disabled), .card-btn:hover, .seg-btn:hover { border-color: var(--blue); color: var(--text); }
