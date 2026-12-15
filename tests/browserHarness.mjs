@@ -167,3 +167,19 @@ export async function enableAdvancedWorkspace(page) {
   await network.waitFor({state:'attached',timeout:30000});
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('pipetools.ui.settings.v1') || '{}').showAdvanced3d === true);
 }
+
+// Exercise the real, owner-required benchmark dialog on every new page load.
+// Its unlock state is intentionally memory-only. Never bypass production access.
+export async function openBenchmarkReports(page){
+ const report=page.locator('[data-module="Reports"]');
+ await report.waitFor({state:'visible'});
+ if(await report.getAttribute('aria-current')!=='page')await report.click();
+ const summary=page.locator('[data-validation-summary]'),unlock=page.locator('#rep-unlock-benchmarks');
+ await summary.or(unlock).waitFor({state:'visible',timeout:60000});
+ if(await unlock.isVisible()){
+  await unlock.click();const access=page.locator('[data-benchmark-access]');
+  await access.locator('input[type=password]').fill('PSV');
+  await access.locator('button[type=submit]').click();
+ }
+ await summary.waitFor({state:'visible',timeout:60000});return summary;
+}

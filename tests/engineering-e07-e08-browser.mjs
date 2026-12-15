@@ -1,5 +1,5 @@
 import {chromium} from 'playwright';
-import {startStaticServer,enableAdvancedWorkspace} from './browserHarness.mjs';
+import {startStaticServer,enableAdvancedWorkspace,openBenchmarkReports} from './browserHarness.mjs';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -27,8 +27,7 @@ async function compactJourney(page,reference,workspace,viewport){
 async function check(page,b,workspace,viewport){const r=await record(page,b.id+'-'+workspace+'-'+viewport,workspace);assert.equal(r.workspace,workspace);assert.equal(r.sourceId,'IR-'+b.id);assert.equal(r.projectRevision,0);assert.equal(r.selectedCaseId,'BENCH');assertBenchmark(b,r.result.results.cases.BENCH.frame);assert.ok(r.outputs.massCases.BENCH);report.push({benchmark:b.id,workspace,viewport,revision:r.projectRevision,status:'PASS'});console.log('E07 APP '+JSON.stringify(report.at(-1)));if(b.id==='B1')await compactJourney(page,r,workspace,viewport);return r;}
 async function navigate(page,name){await page.locator('[data-module="'+name+'"]').click();}
 async function validateReportsButton(page,viewport){
- await navigate(page,'Reports');const summary=page.locator('[data-validation-summary]');
- await summary.waitFor({state:'attached',timeout:60000});
+ const summary=await openBenchmarkReports(page);
  const previous=Number(await summary.getAttribute('data-validation-run'));
  await page.locator('#rep-run-validation').click();
  await page.waitForFunction(old=>Number(document.querySelector('[data-validation-summary]')?.dataset.validationRun)>old,previous,{timeout:60000});

@@ -1,6 +1,5 @@
 import { summarizeDbIndex } from '../db/dbCoverage.js';
 import { PIPE_SPAN_CONSTANT_FIELDS } from '../pipeSpan/catalog.js';
-import { dimensionCalloutModeLabel, getDimensionCalloutMode, setDimensionCalloutMode } from '../svg/dimensionCalloutModeStore.js';
 import { exportSourceSvgOffsetsPayload } from '../svg/sourceSvgOffsetStore.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
@@ -8,7 +7,6 @@ const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '
 export function renderSettingsMain(state, actions = {}, host = document.getElementById('module-stage')) {
   if (!host) return;
   const settings = state.settings ?? {};
-  const calloutMode = getDimensionCalloutMode();
   const offsetsPayload = exportSourceSvgOffsetsPayload();
   const offsetEntries = Object.entries(offsetsPayload.offsets || {});
   const dbSummary = summarizeDbIndex(state.dbIndex);
@@ -25,7 +23,7 @@ export function renderSettingsMain(state, actions = {}, host = document.getEleme
       ${appearanceCard(settings)}
       ${bundleDefaultsCard(settings)}
       ${pipeSpanDefaultsCard(settings)}
-      ${svgAndDbCard(calloutMode, offsetEntries, dbSummary)}
+      ${svgAndDbCard(offsetEntries, dbSummary)}
     </div>
   </div>`;
 
@@ -90,7 +88,7 @@ function pipeSpanDefaultsCard(settings) {
   </section>`;
 }
 
-function svgAndDbCard(calloutMode, offsetEntries, dbSummary) {
+function svgAndDbCard(offsetEntries, dbSummary) {
   const offsetRows = offsetEntries.length
     ? offsetEntries.map(([code, off]) => `<div class="bundle-kv-row"><span>${esc(code)}</span><strong>zoom ${Math.round((off.scale || 1) * 100)}% · pan ${esc(off.panX)},${esc(off.panY)}</strong></div>`).join('')
     : '<p class="muted">No local Fix Offset overrides saved in browser storage.</p>';
@@ -100,18 +98,13 @@ function svgAndDbCard(calloutMode, offsetEntries, dbSummary) {
       <span class="chip">${esc(dbSummary.indexedRows)}/${esc(dbSummary.sourceRows)} DB rows · SVG ${esc(dbSummary.svgReady)}/${esc(dbSummary.families)}</span>
     </div>
     <div class="bundle-form-grid">
-      <label>DXF Dimension Callouts<select id="settings-callout-mode">
-        <option value="full" ${calloutMode === 'full' ? 'selected' : ''}>Callouts: Full</option>
-        <option value="compact" ${calloutMode === 'compact' ? 'selected' : ''}>Callouts: Compact</option>
-        <option value="off" ${calloutMode === 'off' ? 'selected' : ''}>Callouts: Off</option>
-      </select></label>
       <div class="bundle-subbar-actions">
         <button class="detail-icon-btn" type="button" id="settings-copy-offsets">Copy Offsets JSON</button>
         <button class="detail-icon-btn" type="button" id="settings-clear-offsets" ${offsetEntries.length ? '' : 'disabled'}>Clear Local Offsets</button>
       </div>
     </div>
     <div>${offsetRows}</div>
-    <p class="muted" id="settings-status-msg">${esc(dimensionCalloutModeLabel(calloutMode))} · stored locally in browser.</p>
+    <p class="muted" id="settings-status-msg">Drawing views are stored locally in browser.</p>
   </section>`;
 }
 
@@ -142,10 +135,6 @@ function bindSettingsEvents(host, actions, offsetsPayload) {
   host.querySelectorAll('[data-setting-field]').forEach((el) => el.addEventListener('change', () => {
     actions.updateSettings?.(readPatch());
   }));
-  host.querySelector('#settings-callout-mode')?.addEventListener('change', (e) => {
-    const next = setDimensionCalloutMode(e.target.value);
-    setMsg(host, `${dimensionCalloutModeLabel(next)} applied.`);
-  });
   host.querySelector('#settings-copy-offsets')?.addEventListener('click', async () => {
     const text = JSON.stringify(offsetsPayload, null, 2);
     if (globalThis.navigator?.clipboard?.writeText) await globalThis.navigator.clipboard.writeText(text);

@@ -1,5 +1,5 @@
 import {chromium} from 'playwright';
-import {startStaticServer,enableAdvancedWorkspace} from './browserHarness.mjs';
+import {startStaticServer,enableAdvancedWorkspace,openBenchmarkReports} from './browserHarness.mjs';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -22,7 +22,7 @@ async function exercise(page,width){
  const field=(id,k)=>'[data-route-node="'+id+'"] [data-route-node-field="'+k+'"]';
  const member=(id,k)=>'[data-route-member="'+id+'"] [data-route-member-field="'+k+'"]';
  async function validation(label){
-  await nav('Reports');const unlock=page.locator('#rep-unlock-benchmarks');if(await unlock.isVisible()){await unlock.click();const access=page.locator('[data-benchmark-access]');await access.locator('input[type=password]').fill('PSV');await access.locator('button[type=submit]').click();}const previous=Number(await page.locator('[data-validation-summary]').getAttribute('data-validation-run'));await click('#rep-run-validation');
+  await openBenchmarkReports(page);const previous=Number(await page.locator('[data-validation-summary]').getAttribute('data-validation-run'));await click('#rep-run-validation');
   await page.waitForFunction(old=>Number(document.querySelector('[data-active-project-validation]')?.dataset.projectValidationRun)>old,previous,{timeout:60000});
   const pending=page.waitForEvent('download',{timeout:30000});await click('#rep-dl-json');const d=await pending,p=path.join(work,'active-'+width+'-'+label+'.json');await d.saveAs(p);const a=JSON.parse(await readFile(p,'utf8'));
   assert.equal(a.activeProjectStale,false);assert.deepEqual(a.summary.signed,{passed:540,total:540});assert.equal(a.activeProjectValidation.workspaces.length,3);assert.ok(a.activeProjectValidation.workspaces.every(w=>w.rows.length===12));
@@ -62,7 +62,7 @@ async function exercise(page,width){
  await nav('3D Stress & Network');await change('#n3d-rack-case','CASE1');await nav('2D Bundle Calc');await click('[data-bundle-nav="screening2d"]');await change('[data-scr-field="mode"]','RACK_LINKED_STATIC');await change('[data-scr-field="rackCaseId"]','CASE1');
  compare('named rack case across workspaces',await validation('named'),source.rate,0,'CASE1');
  // fresh=1 deliberately suppresses restoration. Reopen the normal production URL.
- const reopen=new URL(page.url());reopen.searchParams.delete('fresh');await page.goto(reopen.href);await page.locator('[data-validation-summary]').waitFor({state:'attached',timeout:60000});
+ const reopen=new URL(page.url());reopen.searchParams.delete('fresh');await page.goto(reopen.href);await openBenchmarkReports(page);
  compare('persisted route and case after reload',await validation('reopened'),source.rate,0,'CASE1');
  assert.deepEqual(errors,[]);
 }

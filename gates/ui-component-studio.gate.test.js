@@ -1,3 +1,5 @@
+import { drawingSessionKey } from '../pipetools/js/svg/sourceSvgOffsetStore.js';
+import { studioFactView, previewSvg } from '../studio/studioPreview.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
@@ -157,3 +159,16 @@ function assertAsciiOnly(path, value) {
   const invalid = [...value].find((char) => char.charCodeAt(0) > 127);
   assert.equal(invalid, undefined, `${path} contains non-ASCII Studio UI text`);
 }
+
+// Real repository rows, not fabricated component fixtures.
+test('UI R03: actual catalog row sessions are isolated and source-only views retain real facts',()=>{
+ const rows=JSON.parse(fs.readFileSync('data/normalized/valves-ball-expanded.json','utf8')).rows;
+ const a=rows[0], b=rows.find(r=>r.id!==a.id);
+ assert.ok(a.id&&b.id);assert.notEqual(drawingSessionKey('VLV',a.id),drawingSessionKey('VLV',b.id));
+ const facts=Object.entries(a.dimensions??{}).map(([label,item])=>({label,value:String(item?.value??'Unavailable'),basis:item?.basis,sourceColumn:item?.sourceColumn}));
+ const view=studioFactView(a,'Dimensions',{},facts,{token:'Catalog',rowNumber:a.sourceRowNumber});
+ assert.ok(facts.length);assert.match(view,/Source dimensions/);assert.ok(view.includes(facts[0].label));
+ assert.match(studioFactView(a,'Top',{},facts),/projection not supplied/);
+ assert.doesNotMatch(studioFactView(a,'Dimensions',{dimensions:false},facts),/<table>/);
+ assert.match(previewSvg(a),/not a verified CAD projection/);
+});

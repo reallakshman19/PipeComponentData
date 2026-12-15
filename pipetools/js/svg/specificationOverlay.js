@@ -26,9 +26,10 @@ const workspace=doc=>doc?.getElementById('pipespec-workspace');
 export function bindCalloutWorkspace(doc){
  const ws=workspace(doc);if(!ws||ws.dataset.calloutBound==='true')return;
  ws.dataset.calloutBound='true';setInspector(doc,false);
+ doc.defaultView?.matchMedia('(max-width:768px)').addEventListener?.('change',()=>syncSpecificationToggle(doc.getElementById('source-svg-panel')));
  ws.querySelector('[data-inspector-toggle]')?.addEventListener('click',()=>setInspector(doc,ws.dataset.rightPane!=='inspector'));
  ws.querySelector('[data-inspector-close]')?.addEventListener('click',()=>setInspector(doc,false));
- ws.querySelector('[data-detail-action="open-drawing-specs"]')?.addEventListener('click',()=>setInspector(doc,false));
+ // Drawing action dispatch owns this button; do not bind a second listener.
 }
 export function setInspector(doc,open){
  const ws=workspace(doc);if(!ws)return;
@@ -38,7 +39,11 @@ export function setInspector(doc,open){
 }
 export function syncSpecificationToggle(panel){
  const ws=workspace(panel?.ownerDocument);
- panel?.querySelectorAll('[data-detail-action="open-drawing-specs"]').forEach(b=>b.setAttribute('aria-pressed',String(ws?.dataset.rightPane!=='inspector')));
+ const mobile=Boolean(panel?.ownerDocument.defaultView?.matchMedia('(max-width:768px)').matches);
+ panel?.querySelectorAll('[data-detail-action="open-drawing-specs"]').forEach(b=>{
+  if(mobile){b.removeAttribute('aria-pressed');b.setAttribute('aria-expanded',String(ws?.dataset.mobileCalloutsCollapsed!=='true'));b.setAttribute('aria-controls','callout-panel');}
+  else{b.removeAttribute('aria-expanded');b.setAttribute('aria-pressed',String(ws?.dataset.rightPane!=='inspector'));}
+ });
 }
 export function mountSpecificationOverlay(canvas,model,options={}){
  if(!canvas?.isConnected)return;
@@ -49,8 +54,12 @@ export function mountSpecificationOverlay(canvas,model,options={}){
 }
 export function toggleSpecificationOverlay(panel){
  const doc=panel?.ownerDocument;if(!doc)return;
+ const ws=workspace(doc);
+ if(doc.defaultView?.matchMedia('(max-width:768px)').matches&&ws){
+  const opening=ws.dataset.mobileCalloutsCollapsed==='true';ws.dataset.mobileCalloutsCollapsed=String(!opening);syncSpecificationToggle(panel);
+  if(opening)doc.getElementById('callout-panel')?.scrollIntoView({block:'nearest'});return;
+ }
  setInspector(doc,false);
- if(doc.defaultView?.matchMedia('(max-width:768px)').matches)doc.getElementById('callout-panel')?.scrollIntoView({block:'nearest'});
 }
 export function resetCalloutPanel(doc){
  const body=doc?.getElementById('callout-body');if(!body)return;

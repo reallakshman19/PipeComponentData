@@ -4,6 +4,8 @@
  * Handles drawing primitives, pan/zoom, and interactive editable dimensions.
  */
 
+const activeEditors=new WeakMap();
+
 export class SPL2Canvas {
     constructor(canvasId) {
         this.canvas = document.getElementById(canvasId);
@@ -15,6 +17,7 @@ export class SPL2Canvas {
 
         // Viewport matrices
         this.transform = { x: 0, y: 0, scale: 1 };
+        this.fontScale = 1;
         this.isDragging = false;
         this.dragStart = { x: 0, y: 0 };
 
@@ -32,14 +35,26 @@ export class SPL2Canvas {
             highlight: '#ffff00' // Yellow on hover
         };
 
+        this.eventController = new AbortController();
         this.initEvents();
         this.resize();
-        window.addEventListener('resize', () => this.resize());
+        this.resizeListener = () => this.resize();
+        window.addEventListener('resize', this.resizeListener);
+    }
+
+    destroy() {
+        if (this.resizeListener) window.removeEventListener('resize', this.resizeListener);
+        this.resizeListener = null;
+        this.resizeObserver?.disconnect();
+        this.eventController?.abort();
+        const editor=activeEditors.get(this.canvas?.ownerDocument);
+        if(editor?.owner===this)editor.finish(false);
     }
 
     /* --- Core Engine --- */
     resize() {
-        const parent = this.canvas.parentElement;
+        const parent = this.canvas?.parentElement;
+        if(!parent||this.eventController?.signal.aborted)return;
         this.canvas.width = parent.clientWidth;
         // fixed height for consistent canvas footprint
         this.canvas.height = 400;
@@ -47,14 +62,15 @@ export class SPL2Canvas {
     }
 
     initEvents() {
+        const on=(type,handler)=>this.canvas.addEventListener(type,handler,{signal:this.eventController.signal});
         // Pan
-        this.canvas.addEventListener('mousedown', (e) => {
+        on('mousedown', (e) => {
             this.isDragging = true;
             this.dragStart = { x: e.offsetX - this.transform.x, y: e.offsetY - this.transform.y };
             this.canvas.style.cursor = 'grabbing';
         });
 
-        this.canvas.addEventListener('mousemove', (e) => {
+        on('mousemove', (e) => {
             if (this.isDragging) {
                 this.transform.x = e.offsetX - this.dragStart.x;
                 this.transform.y = e.offsetY - this.dragStart.y;
@@ -66,11 +82,11 @@ export class SPL2Canvas {
             this.isDragging = false;
             this.canvas.style.cursor = 'default';
         };
-        this.canvas.addEventListener('mouseup', stopDrag);
-        this.canvas.addEventListener('mouseleave', stopDrag);
+        on('mouseup', stopDrag);
+        on('mouseleave', stopDrag);
 
         // Zoom
-        this.canvas.addEventListener('wheel', (e) => {
+        on('wheel', (e) => {
             e.preventDefault();
             const mouseX = e.offsetX;
             const mouseY = e.offsetY;
@@ -78,29 +94,46 @@ export class SPL2Canvas {
             const zoomSpeed = 0.1;
             const zoom = Math.exp(wheel * zoomSpeed);
 
-            this.transform.x = mouseX - (mouseX - this.transform.x) * zoom;
-            this.transform.y = mouseY - (mouseY - this.transform.y) * zoom;
-            this.transform.scale *= zoom;
-
-            this.render();
+            this.zoomAt(zoom,mouseX,mouseY);
         });
 
         // Double-click to edit labels
-        this.canvas.addEventListener('dblclick', (e) => this.handleDoubleClick(e));
+        on('dblclick', (e) => this.handleDoubleClick(e));
+    }
+
+    readViewState(){return {x:this.transform.x,y:this.transform.y,scale:this.transform.scale,fontScale:this.fontScale};}
+    restoreViewState(view){
+        if(!view||![view.x,view.y,view.scale,view.fontScale].every(Number.isFinite)||view.scale<=0||view.fontScale<=0)return false;
+        this.transform={x:view.x,y:view.y,scale:view.scale};this.fontScale=view.fontScale;return true;
+    }
+    zoomAt(factor,x=this.canvas.width/2,y=this.canvas.height/2){
+        const scale=this.transform.scale*factor;
+        const next={x:x-(x-this.transform.x)*factor,y:y-(y-this.transform.y)*factor,scale};
+        if(![next.x,next.y,scale].every(Number.isFinite)||scale<=0)return false;
+        this.transform=next;this.render();return true;
+    }
+    applyViewAction(action){
+        if(this.eventController?.signal.aborted||!this.canvas?.isConnected)return false;
+        if(action==='zoom-in'||action==='zoom-out')return this.zoomAt(action==='zoom-in'?1.12:1/1.12);
+        if(action==='reset'){this.transform={x:0,y:0,scale:1};this.fontScale=1;}
+        else if(action==='font-in'||action==='font-out'){
+            const next=this.fontScale*(action==='font-in'?1.12:1/1.12);
+            if(!Number.isFinite(next)||next<=0)return false;this.fontScale=next;
+        }else return false;
+        this.render();return true;
     }
 
     handleDoubleClick(e) {
+        if(this.allowDimensionEdit===false)return;
         // Reverse translate coordinates
         const mouseX = (e.offsetX - this.transform.x) / this.transform.scale;
         const mouseY = (e.offsetY - this.transform.y) / this.transform.scale;
 
         // Check intersection with any registered label bounding box
         for (let lbl of this.labels) {
-            // Rough bounding box using text metrics
-            this.ctx.font = '14px Consolas, monospace';
-            const metrics = this.ctx.measureText(lbl.text);
-            const w = metrics.width;
-            const h = 18; // approx line height
+            // Hit-test the actual rendered label box in drawing coordinates.
+            const w = lbl.width;
+            const h = lbl.height;
 
             // Center-aligned text logic
             const tx = lbl.x - w / 2;
@@ -114,20 +147,22 @@ export class SPL2Canvas {
     }
 
     spawnInputOverlay(lbl, screenX, screenY) {
-        // Destroy existing if any
-        let existing = document.getElementById('canvas-input-overlay');
-        if (existing) existing.remove();
-
-        const input = document.createElement('input');
+        if(!this.canvas?.isConnected||this.eventController?.signal.aborted||!lbl?.id)return;
+        const doc=this.canvas.ownerDocument;
+        activeEditors.get(doc)?.finish(false);
+        const input = doc.createElement('input');
+        const parent=this.canvas.parentElement,box=this.canvas.getBoundingClientRect(),owner=parent.getBoundingClientRect();
         input.id = 'canvas-input-overlay';
         input.type = 'number';
-        input.value = parseFloat(lbl.text) || 0;
+        const sourceText=String(lbl.text).replace(/^[A-Za-z]+\s*:\s*/,'');
+        const original=parseFloat(sourceText);
+        input.value = Number.isFinite(original)?String(original):'';
 
         // Style overlay
         Object.assign(input.style, {
             position: 'absolute',
-            left: `${screenX - 40}px`,
-            top: `${screenY - 15}px`,
+            left: `${box.left-owner.left+parent.scrollLeft+screenX-40}px`,
+            top: `${box.top-owner.top+parent.scrollTop+screenY-15}px`,
             width: '80px',
             background: 'var(--bg-0)',
             color: 'var(--amber)',
@@ -142,23 +177,23 @@ export class SPL2Canvas {
         // Append to relative parent
         this.canvas.parentElement.style.position = 'relative';
         this.canvas.parentElement.appendChild(input);
+        let finished=false;
+        const finish=commit=>{
+            if(finished)return;
+            finished=true;
+            const value=input.valueAsNumber;
+            const eligible=commit&&Number.isFinite(value)&&this.canvas.isConnected&&!this.eventController.signal.aborted;
+            if(activeEditors.get(doc)?.owner===this)activeEditors.delete(doc);
+            input.remove();
+            if(eligible&&value!==original)this.canvas.dispatchEvent(new CustomEvent('canvas-edit',{detail:{id:lbl.id,value}}));
+        };
+        activeEditors.set(doc,{owner:this,finish});
+        input.addEventListener('keydown',e=>{
+            if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();finish(e.key==='Enter');}
+        });
+        input.addEventListener('blur',()=>finish(true));
         input.focus();
         input.select();
-
-        // Listen for save
-        const save = () => {
-            const newVal = parseFloat(input.value);
-            if (!isNaN(newVal)) {
-                // Dispatch custom event to tell the master controller a specific value changed
-                this.canvas.dispatchEvent(new CustomEvent('canvas-edit', {
-                    detail: { id: lbl.id, value: newVal }
-                }));
-            }
-            input.remove();
-        };
-
-        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
-        input.addEventListener('blur', save);
     }
 
     // Generic Coordinate Axes for visual reference
@@ -256,7 +291,7 @@ export class SPL2Canvas {
 
         // Register interactive hitbox
         if (id) {
-            this.labels.push({ text, x, y, id });
+            this.labels.push({ text, x, y, id, width:w, height:h });
         }
     }
 
@@ -303,6 +338,7 @@ export class SPL2Canvas {
     drawScene() { }
 
     render() {
+        if(this.eventController?.signal.aborted||!this.ctx)return;
         this.ctx.save();
         this.clear();
 
@@ -311,8 +347,7 @@ export class SPL2Canvas {
         this.ctx.scale(this.transform.scale, this.transform.scale);
 
         // Execute drawing
-        this.drawScene();
-
-        this.ctx.restore();
+        try{this.drawScene();}finally{this.ctx.restore();}
+        Object.assign(this.canvas.dataset,{viewScale:String(this.transform.scale),viewFontScale:String(this.fontScale),viewPanX:String(this.transform.x),viewPanY:String(this.transform.y)});
     }
 }

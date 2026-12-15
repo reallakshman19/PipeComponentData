@@ -84,7 +84,7 @@ try {
   const install = '[data-loop-field="installTemp"]';
   assert.equal(await at('#loop_btn_run').count(), 0);
   await page.waitForFunction(() => window.solverDrawingAudit.loopLabels.has('99.06 m · S'));
-  await at('#canvas-loop[data-edit-bound="true"]').evaluate(canvas => {
+  await at('#canvas-loop[data-bundle-canvas-ready="true"]').evaluate(canvas => {
     canvas.dispatchEvent(new CustomEvent('canvas-edit', { detail: { id: 'loop_inp_h', value: 8 } }));
   });
   await page.waitForFunction(() => document.querySelector('[data-loop-field="h"]').value === '8');

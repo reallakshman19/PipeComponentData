@@ -27,8 +27,13 @@ import { bindSectionCanvasInteractions, createSectionViewportState } from './sec
 import { reduceSectionDesignerState } from './state.js';
 import { displayNumber, esc, getUnitLabel, numeric, toEngineUnit } from './units.js';
 
-const viewport = createSectionViewportState();
-const loopViewport = createLoopPlanViewportState();
+const viewportOwners=new WeakMap();
+function drawingViewports(state){
+  let owner=viewportOwners.get(state);
+  if(!owner){owner={viewport:createSectionViewportState(),loopViewport:createLoopPlanViewportState(),preset:state.sectionDesigner?.presetKey};viewportOwners.set(state,owner);}
+  if(owner.preset!==state.sectionDesigner?.presetKey){owner.viewport=createSectionViewportState();owner.loopViewport=createLoopPlanViewportState();owner.preset=state.sectionDesigner?.presetKey;}
+  return owner;
+}
 const displayedSections = new WeakMap();
 const renderedStrips = new WeakMap();
 export { ensureSectionCatalogLoaded } from './sectionCatalog.js';
@@ -96,6 +101,7 @@ export function renderSectionDesignerStrip(host, state, actions) {
 
 export function renderSectionDesignerMain(state, actions) {
   const sd = state.sectionDesigner;
+  const {viewport,loopViewport}=drawingViewports(state);
   const stage = document.getElementById('module-stage');
   const target = stage && typeof stage.querySelector === 'function' ? stage : document.getElementById('table-frame');
   const { dbOptions, layoutResult, layoutCalc, layoutError, loopCalc, viewState, preview } = sectionReadouts(state, actions.rerender);
@@ -170,7 +176,7 @@ export function renderSectionDesignerMain(state, actions) {
     ${renderPlanViewDock(viewState, layoutResult, preview)}
   </div>`;
 
-  displayedSections.set(state, { viewState, layoutResult, preview });
+  displayedSections.set(state, { owner:sd, viewState, layoutResult, preview });
   bindSectionCatalogRetry(target, actions.retrySectionCatalog);
   const workbench = target.querySelector?.('.sd-workbench');
   if (workbench) {
@@ -208,8 +214,11 @@ function selectedLineFactBar(selectedId, layoutResult) {
 }
 
 function bindStripEvents(host, state, actions) {
+  const files=host.querySelector('[data-sd-files]');
+  if(files){files.addEventListener('keydown',e=>{if(e.key==='Escape'){files.open=false;files.querySelector('summary')?.focus();}});files.addEventListener('click',e=>{if(e.target.closest('button'))files.open=false;});}
   const sd = state.sectionDesigner;
-  const exportReadouts = () => displayedSections.get(state) ?? sectionReadouts(state, actions.rerender);
+  const exportReadouts = () => {const shown=displayedSections.get(state);return shown?.owner===state.sectionDesigner?shown:sectionReadouts(state,actions.rerender);};
+  const notify=message=>{let output=host.querySelector('[data-sd-file-feedback]');if(!output){output=document.createElement('output');output.dataset.sdFileFeedback='true';output.setAttribute('role','status');host.querySelector('.section-workspace-actions')?.append(output);}if(output)output.textContent=message;};
   const dispatch = (action) => actions.updateSectionDesigner(action);
   // Commit the selection at the first native selection event, before an asynchronous
   // catalog refresh can replace the control. Ignore its paired change event.
@@ -240,14 +249,20 @@ function bindStripEvents(host, state, actions) {
     triggerFileDownload('pipe-rack-report.md', buildRackMarkdownReport(viewState, layoutResult, preview?.stationHardware, preview?.cantileverSupports), 'text/markdown');
   });
   host.querySelector('[data-sd-action="export-svg"]')?.addEventListener('click', () => {
-    const el = document.getElementById('sd-structural-svg') || document.getElementById('sd-loop-plan-svg') || document.getElementById('sd-section-svg');
-    if (el?.outerHTML) triggerFileDownload(`${el.id}.svg`, el.outerHTML, 'image/svg+xml');
+    const root=document.getElementById('module-stage')?.querySelector('.sd-workbench');
+    const active=root?.querySelector('[data-sd-center-tab][aria-selected="true"]')?.dataset.sdCenterTab;
+    const ids={section:'sd-section-svg',loopPlan:'sd-loop-plan-svg',structural3d:'sd-structural-svg'};
+    const el=ids[active]&&root.querySelector('#sd-canvas-stage #'+ids[active]);
+    if(!el||!el.isConnected){notify('No current SVG drawing available for this view.');return;}
+    const copy=el.cloneNode(true);copy.setAttribute('xmlns','http://www.w3.org/2000/svg');copy.querySelector('#sd-drag-overlay')?.replaceChildren();
+    if(triggerFileDownload(el.id+'.svg',new XMLSerializer().serializeToString(copy),'image/svg+xml'))notify('Exported '+(active==='loopPlan'?'plan':active==='section'?'section':'structural')+' drawing.');
   });
   host.querySelector('[data-sd-import]')?.addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      dispatch({ type: 'IMPORT_SNAPSHOT', snapshot: JSON.parse(await file.text()) });
+      const snapshot=JSON.parse(await file.text());
+      if(host.isConnected&&state.activeModule==='Section Designer'){viewportOwners.delete(state);dispatch({ type: 'IMPORT_SNAPSHOT', snapshot });}
     } catch {
       dispatch({ type: 'PUSH_LOG', message: '[IMPORT] Failed to parse JSON file.' });
     }

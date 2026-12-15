@@ -14,12 +14,11 @@ export function isMobileViewport() {
 export function initMobileViewBridge(root = document) {
   const shell = root.querySelector?.('.app-shell') || root.documentElement;
   if (!shell) return;
-  applyMobilePane(loadMobilePane(), root, false);
-  applyMobileFiltersOpen(loadMobileFiltersOpen(), root, false);
-  syncMobileTopbarOffset(root, shell);
-
-  const bar = root.getElementById?.('mobile-workbench-bar');
-  if (!bar || bar.dataset.mobileBound === 'true') return;
+  syncMobileTopbarOffset(root,shell);
+  const bar=root.getElementById?.('mobile-workbench-bar');
+  if(!bar||bar.dataset.mobileBound==='true')return;
+  applyMobilePane(loadMobilePane(),root,false);
+  applyMobileFiltersOpen(loadMobileFiltersOpen(),root,false);
   bar.dataset.mobileBound = 'true';
   if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>syncMobileTopbarOffset(root,shell));observer.observe(bar);const top=root.querySelector('.topbar');if(top)observer.observe(top);}
   const expand=root.querySelector('[data-mobile-expand-drawing]');
@@ -31,12 +30,13 @@ export function initMobileViewBridge(root = document) {
     }
   });
   root.addEventListener('keydown',event=>{
-   if(event.key!=='Escape')return;
-   if(shell.dataset.mobileDrawingExpanded==='true')setExpandedDrawing(root,shell,false);
-   else if(shell.dataset.mobileFiltersOpen==='true'&&isMobileViewport())applyMobileFiltersOpen(false,root,true);
+   if(event.key!=='Escape'||event.defaultPrevented)return;
+   if(root.querySelector('[data-drawing-more]')?.open)return;
+   if(shell.dataset.mobileDrawingExpanded==='true'){setExpandedDrawing(root,shell,false);root.querySelector('[data-mobile-expand-drawing]')?.focus();}
+   else if(shell.dataset.mobileFiltersOpen==='true'&&isMobileViewport()){applyMobileFiltersOpen(false,root,true);root.querySelector('[data-mobile-filters-toggle]')?.focus();}
   });
   if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-    window.addEventListener('resize', () => {syncMobileTopbarOffset(root, shell);if(!isMobileViewport())setExpandedDrawing(root,shell,false);}, { passive: true });
+    window.addEventListener('resize', () => {syncMobileTopbarOffset(root, shell);if(!isMobileViewport()){setExpandedDrawing(root,shell,false);applyMobileFiltersOpen(false,root,true);}}, { passive: true });
   }
 
   bar.addEventListener('click', (event) => {
@@ -78,7 +78,7 @@ export function applyMobileFiltersOpen(isOpen, root = document, persist = true) 
   const shell = root.querySelector?.('.app-shell');
   if (shell) shell.dataset.mobileFiltersOpen = open ? 'true' : 'false';
   const toggle = root.querySelector?.('[data-mobile-filters-toggle]');
-  if (toggle) toggle.setAttribute('aria-expanded', String(open));
+  if(toggle){toggle.setAttribute('aria-expanded',String(open));const count=Number(toggle.dataset.filterCount||0);toggle.textContent=(count?'Filters ('+count+')':'Filters')+(open?' ▴':' ▾');}
   const backdrop=root.querySelector?.('[data-mobile-filter-backdrop]');if(backdrop)backdrop.hidden=!open;
   return open;
 }
@@ -101,6 +101,7 @@ export function syncMobileChromeState(state, root = document) {
   if (toggle) {
     const f = state?.filters || {};
     const activeCount = Object.entries(f).filter(([k,v])=>!['component','valveType'].includes(k)&&Boolean(v)).length;
+    toggle.dataset.filterCount=String(activeCount);
     const isOpen = shell?.dataset.mobileFiltersOpen === 'true';
     toggle.textContent = `${activeCount ? `Filters (${activeCount})` : 'Filters'} ${isOpen ? '▴' : '▾'}`;
   }
@@ -120,7 +121,8 @@ export function notifyMobileRowSelected(rowId,root=document){
  explicitRowId=String(rowId);const shell=root.querySelector('.app-shell');if(shell)shell.dataset.mobileExplicitSelection='true';
  if(!isMobileViewport())return false;
  applyMobileFiltersOpen(false,root,true);applyMobilePane('drawing',root,true);
- requestAnimationFrame(()=>{if(shell?.dataset.mobileExplicitSelection==='true')root.querySelector('#source-svg-panel')?.scrollIntoView({block:'start',behavior:'auto'});});
+ const owner=String(rowId);
+ requestAnimationFrame(()=>{if(explicitRowId===owner&&shell?.dataset.mobileExplicitSelection==='true'&&shell.dataset.mobilePane==='drawing'&&shell.dataset.activeModule==='PipeSpec DB')root.querySelector('#source-svg-panel')?.scrollIntoView({block:'start',behavior:'auto'});});
  return true;
 }
 

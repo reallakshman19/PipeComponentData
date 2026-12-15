@@ -2,14 +2,12 @@ import {toggleSpecificationOverlay,syncSpecificationToggle} from './svg/specific
 import {drawingSelectionSelector} from './svg/readableDrawingLabels.js';
 import {bindDrawingMenu} from './drawingMenu.js';
 import {bindDrawingFactSelection} from './drawingFactSelection.js';
-import {downloadOffsetsJson,downloadSelectedSvg} from './svg/sourceSvgExport.js';
+import {downloadOffsetsJson,downloadSelectedSvg,selectedSvgPreviewDocument} from './svg/sourceSvgExport.js';
 import { openSvgLightbox } from './svg/svgPreviewLightbox.js';
 import { refreshNativeDimensionLayout, preferredDimensionTarget } from './svg/nativeDimensionLayout.js';
 import { focusMountedDimension, locateMountedDimension, readMountedDrawing } from './svg/dimensionFocus.js';
-import { refreshDimensionCallouts } from './svg/dimensionCallouts.js';
-import { cycleDimensionCalloutMode, dimensionCalloutModeLabel, getDimensionCalloutMode } from './svg/dimensionCalloutModeStore.js';
 import { computeAutoSourceSvgOffset } from './svg/sourceSvgAutoFit.js';
-import { clearLastSvgView, clearSourceSvgOffset, exportSourceSvgOffsetsPayload, loadLastSvgView, offsetStatusText, saveLastSvgView, saveSourceSvgOffset } from './svg/sourceSvgOffsetStore.js';
+import { clearLastSvgView, clearSourceSvgOffset, exportSourceSvgOffsetsPayload, loadLastSvgView, drawingSessionKey, loadLocalSvgOffset, offsetStatusText, saveLastSvgView, saveSourceSvgOffset } from './svg/sourceSvgOffsetStore.js';
 import { bindTouchPinchZoom } from './svg/touchZoomHelper.js';
 import { writeClipboardText } from './utils/copyHelper.js';
 
@@ -20,26 +18,49 @@ const MAX_SCALE = 5.0;
 const DEFAULT_PAN_X = '0px';
 const DEFAULT_PAN_Y = '0px';
 
+let activeRow = null;
 export function bindPipeSpecDetailActions(row) {
+  activeRow = row ?? null;
   const inspector = document.getElementById('inspector-body');
   const source = document.getElementById('source-svg-panel');
   bindDrawingMenu(source);
-  if (!row || (!inspector && !source)) return;
+  if(source&&!source.dataset.drawingAvailabilityBound){source.dataset.drawingAvailabilityBound='true';source.addEventListener('drawing-view-mounted',syncDrawingActionAvailability);}
+  if (!inspector && !source) return;
+  for (const host of [inspector, source].filter(Boolean)) {
+    for (const button of host.querySelectorAll('[data-detail-action]')) {
+      const action = button.dataset.detailAction;
+      button.disabled = !row && action !== 'open-drawing-specs' && !action.startsWith('tab-');
+      if (!row) button.onclick = action === 'open-drawing-specs' ? () => toggleSpecificationOverlay(source) : null;
+    }
+  }
+  for (const control of source?.querySelectorAll('.native-text-control select,[data-mobile-expand-drawing]') ?? []) control.disabled = !row;
+  if (!row) { syncDrawingActionAvailability(); return; }
   bindDrawingFactSelection(source,{svg:sourceSvg,locate:index=>locateDimension(source,index),report:message=>setStatus(source,message)});
-  const payload = JSON.stringify(row, null, 2);
   initSourceViewport();
   bindSourcePan();
-  syncCalloutModeButtons();
   syncSpecificationToggle(source);
   [inspector, source].filter(Boolean).forEach((host) => {
     host.querySelectorAll('[data-detail-action]').forEach((button) => {
-      button.onclick = () => runDetailAction(button.dataset.detailAction, { button, host: button.closest('.panel') ?? host, payload });
+      button.onclick = () => runDetailAction(button.dataset.detailAction, { button, host: button.closest('.panel') ?? host, payload: activeRow ? JSON.stringify(activeRow, null, 2) : null });
     });
   });
+  syncDrawingActionAvailability();
+}
+
+const drawingActions = new Set(['download-svg','open-svg-preview','svg-fit','svg-focus-dimension','svg-read-drawing','svg-pan-home','svg-fix-offset','svg-clear-saved','svg-zoom-in','svg-zoom-out']);
+export function syncDrawingActionAvailability() {
+ const panel=sourcePanel();if(!panel)return;
+ const ready=Boolean(sourceSvg());
+ for(const b of panel.querySelectorAll('[data-detail-action]'))if(drawingActions.has(b.dataset.detailAction))b.disabled=!ready||(b.dataset.detailAction==='svg-clear-saved'&&!loadLocalSvgOffset(panel.dataset.currentSourceCode));
+ for(const c of panel.querySelectorAll('.native-text-control select,[data-mobile-expand-drawing]'))c.disabled=!ready||(c.matches('[data-native-dimension-boost]')&&!['auto','uniform'].includes(panel.querySelector('[data-native-dimension-size]')?.value))||(c.matches('[data-label-spread-mode]')&&panel.querySelector('[data-native-dimension-size]')?.value==='original');
 }
 
 async function runDetailAction(action, context) {
   if (action?.startsWith('tab-')) return selectTab(context, action.replace('tab-', ''));
+  if (action === 'copy-json' && !context.payload) return setStatus(context.host, 'No selected component');
+  if (['download-svg','open-svg-preview','svg-fit','svg-focus-dimension','svg-read-drawing','svg-pan-home','svg-fix-offset','svg-clear-saved','svg-zoom-in','svg-zoom-out'].includes(action) && !sourceSvg()) return setStatus(context.host, 'Drawing not available for selected component');
+  if (action === 'svg-clear-saved') return clearSavedSvg(context.host);
+  if (action === 'svg-export-offsets') return exportOffsets(context.host);
   if (action === 'svg-zoom-in') return zoomSvg(context.host, 0.12);
   if (action === 'svg-zoom-out') return zoomSvg(context.host, -0.12);
   if (action === 'svg-fit') return fitSvg(context.host);
@@ -47,7 +68,6 @@ async function runDetailAction(action, context) {
   if (action === 'svg-read-drawing') return readDrawing(context.host);
   if (action === 'svg-pan-home') return resetSvg(context.host);
   if (action === 'svg-fix-offset') return fixSvgOffset(context);
-  if (action === 'svg-callout-mode') return toggleCalloutMode(context);
   if (action === 'copy-json') return copyJson(context);
   if (action === 'open-svg-preview') return openSvgPreview(context);
   if (action === 'download-svg') {const svg=sourceSvg();return setStatus(context.host,svg&&downloadSelectedSvg(svg)?'Selected drawing exported':'Drawing not available');}
@@ -65,19 +85,17 @@ function selectTab({ button, host }, tab) {
 }
 
 async function copyJson({ button, host, payload }) {
+  const owner=activeRow?.id;
   try {
     await writeClipboardText(payload);
-    setStatus(host, 'Copied row JSON');
-    pulseButton(button, 'Copied');
-  } catch (error) {
-    setStatus(host, `Copy failed: ${error.message}`);
-  }
+    if(button.isConnected&&activeRow?.id===owner){setStatus(host,'Copied row JSON');pulseButton(button,'Copied');}
+  } catch(error){if(button.isConnected&&activeRow?.id===owner){setStatus(host,'Copy failed: '+error.message);pulseButton(button,'Copy failed');}}
 }
 
 function initSourceViewport() {
   const panel = sourcePanel();
   if (!panel) return;
-  setViewport(loadLastSvgView(panel.dataset.currentSourceCode) || { scale: FIT_SCALE, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y, source:'auto-fit-measured' });
+  setViewport(loadLastSvgView(drawingSessionKey(panel.dataset.currentSourceCode,activeRow?.id)) || { scale: FIT_SCALE, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y, source:'auto-fit-measured' });
 }
 
 function bindSourcePan() {
@@ -168,12 +186,14 @@ function fitSvg(host) {
 
 function resetSvg(host) {
   const code = sourcePanel()?.dataset.currentSourceCode;
-  if (code) { clearSourceSvgOffset(code); clearLastSvgView(code); }
+  if (code) clearLastSvgView(drawingSessionKey(code,activeRow?.id));
   const container = document.querySelector('[data-pipespec-source-svg-host]');
   const offset = container ? (computeAutoSourceSvgOffset(container) || { scale: FIT_SCALE, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y }) : { scale: FIT_SCALE, panX: DEFAULT_PAN_X, panY: DEFAULT_PAN_Y };
-  setViewport({...offset,source:'auto-fit-measured'});
+  const saved = loadLocalSvgOffset(code);
+  const preferred = saved || {...offset,source:'auto-fit-measured'};
+  setViewport(preferred);
   refreshNativeDimensionLayout(container);
-  setStatus(host, `Reset view · ${Math.round(offset.scale * 100)}% centered`);
+  setStatus(host, `Reset view · ${Math.round(preferred.scale * 100)}%${saved?' saved':' centered'}`);
 }
 
 async function fixSvgOffset({ host }) {
@@ -181,8 +201,23 @@ async function fixSvgOffset({ host }) {
   const sourceCode = panel?.dataset.currentSourceCode;
   if (!sourceCode || !sourceTarget()) return setStatus(host, 'DXF symbol not ready for offset fix');
   const view = readViewport();
-  const saved = saveSourceSvgOffset(sourceCode, view);
-  saveLastSvgView(sourceCode, view);
+  let saved;
+  try { saved = saveSourceSvgOffset(sourceCode, view); }
+  catch (error) { return setStatus(host, 'View remains active; local storage save failed: '+error.message); }
+  clearLastSvgView(drawingSessionKey(sourceCode,activeRow?.id));
+  syncDrawingActionAvailability();
+  setStatus(host, `View saved locally · ${offsetStatusText(sourceCode, saved)}`);
+}
+
+function clearSavedSvg(host) {
+  const code=sourcePanel()?.dataset.currentSourceCode;
+  try { if (code) clearSourceSvgOffset(code); }
+  catch (error) { return setStatus(host, 'Saved view could not be cleared: '+error.message); }
+  resetSvg(host);
+  syncDrawingActionAvailability();
+}
+
+async function exportOffsets(host) {
   const payload = JSON.stringify(exportSourceSvgOffsetsPayload(), null, 2);
   let exportStatus = 'offset JSON copied';
   try {
@@ -191,25 +226,8 @@ async function fixSvgOffset({ host }) {
     downloadOffsetsJson(payload);
     exportStatus = 'offset JSON downloaded';
   }
-  setStatus(host, `Fixed offset saved locally · ${offsetStatusText(sourceCode, saved)} · ${exportStatus}`);
+  setStatus(host, exportStatus);
 }
-
-function toggleCalloutMode({ host, button }) {
-  const mode = cycleDimensionCalloutMode();
-  const count = refreshDimensionCallouts(sourcePanel() || document);
-  syncCalloutModeButtons(mode);
-  pulseButton(button, dimensionCalloutModeLabel(mode));
-  setStatus(host, `${dimensionCalloutModeLabel(mode)} · ${count} visible DB callouts`);
-}
-
-function syncCalloutModeButtons(mode = getDimensionCalloutMode()) {
-  document.querySelectorAll('[data-detail-action="svg-callout-mode"] span').forEach((span) => {
-    span.textContent = dimensionCalloutModeLabel(mode);
-  });
-  const panel = sourcePanel();
-  if (panel) panel.dataset.dimensionCalloutMode = mode;
-}
-
 
 function setViewport({ scale, panX, panY, source='last-session-view' }) {
   const panel = sourcePanel();
@@ -243,7 +261,7 @@ function toPx(value, axis) {
 function openSvgPreview({ host }) {
   const svg = sourceSvg();
   if (!svg) return setStatus(host, 'Centre SVG not ready');
-  const url = typeof Blob !== 'undefined' && typeof URL?.createObjectURL === 'function' ? URL.createObjectURL(new Blob([previewHtml(svg.outerHTML)], { type: 'text/html;charset=utf-8' })) : '';
+  const url = typeof Blob !== 'undefined' && typeof URL?.createObjectURL === 'function' ? URL.createObjectURL(new Blob([selectedSvgPreviewDocument(svg)], { type: 'text/html;charset=utf-8' })) : '';
   const popup = url && typeof window?.open === 'function' ? window.open(url, '_blank') : null;
   if (popup) { setTimeout(() => URL.revokeObjectURL(url), 10000); return setStatus(host, 'Opened centre SVG preview'); }
   if (url) URL.revokeObjectURL(url);
@@ -252,23 +270,33 @@ function openSvgPreview({ host }) {
 }
 
 const sourcePanel = () => document.getElementById('source-svg-panel');
-const sourceTarget = () => document.querySelector('[data-pipespec-source-svg-host] .source-svg-viewport, [data-pipespec-source-svg-host] [data-dxf-symbol-svg], [data-pipespec-source-svg-host] img.dxf-symbol-img');
-const sourceSvg = () => document.querySelector('[data-pipespec-source-svg-host] [data-dxf-symbol-svg], [data-pipespec-source-svg-host] svg');
+const sourceTarget = () => sourceSvg()?.closest('.source-svg-viewport') ?? null;
+const sourceSvg = () => {
+  const svg = document.querySelector('[data-pipespec-source-svg-host] .source-svg-viewport > svg[data-selected-row-id]');
+  return svg && activeRow && svg.dataset.selectedRowId === String(activeRow.id ?? '') ? svg : null;
+};
 
 function persistActiveSvgView() {
   const code = sourcePanel()?.dataset.currentSourceCode;
-  if (code) saveLastSvgView(code, readViewport());
+  if (code) saveLastSvgView(drawingSessionKey(code,activeRow?.id), readViewport());
 }
-const previewHtml = (svg) => `<!doctype html><html><head><meta charset="utf-8"><title>PipeSpec SVG Preview</title><style>body{margin:0;background:#0b1120;color:#e5f0ff;font:14px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}.wrap{background:#f8fafc;border-radius:18px;padding:18px;width:min(94vw,1080px);height:min(90vh,860px);display:grid;place-items:center}svg{width:100%;height:100%;max-height:100%;transform:none!important}svg [stroke="rgb(0,255,0)"]{stroke:#15803d;vector-effect:non-scaling-stroke;stroke-width:1.4px}svg [stroke="rgb(0,255,255)"]{stroke:#0284c7;vector-effect:non-scaling-stroke;stroke-width:1px}svg [stroke="rgb(15,15,15)"]{vector-effect:non-scaling-stroke;stroke-width:1.8px}</style></head><body><div class="wrap">${svg}</div></body></html>`;
 function pulseButton(button, label) {
   const s = button?.querySelector?.('span');
   if (!s) return;
   const p = s.textContent; s.textContent = label;
-  setTimeout(() => { s.textContent = p; syncCalloutModeButtons(); }, 1100);
+  setTimeout(() => { s.textContent = p; }, 1100);
 }
+let statusTimer;
+let activeFeedback;
 function setStatus(host, text, showReadout=false) {
  const s=host?.querySelector?.('[data-detail-status]')??document.querySelector('[data-detail-status]');
- if(s)s.textContent=String(text??'');
- const output=sourcePanel()?.querySelector('[data-drawing-readout]');
- if(output){output.hidden=!showReadout;output.textContent=showReadout?String(text??''):'';}
+ const message=String(text??'');
+ clearTimeout(statusTimer);
+ if(activeFeedback)delete activeFeedback.dataset.actionFeedback;
+ activeFeedback=null;
+ if(s){s.textContent=message;if(s.classList.contains('detail-action-status'))s.hidden=!message;if(!showReadout&&message){s.dataset.actionFeedback='true';activeFeedback=s;statusTimer=setTimeout(()=>{delete s.dataset.actionFeedback;},2400);}}
+ // Inspector actions have their own live status and must not hide the drawing readout.
+ const panel=sourcePanel();if(host&&panel&&host!==panel&&!panel.contains(host))return;
+ const output=panel?.querySelector('[data-drawing-readout]');
+ if(output){output.hidden=!showReadout;output.textContent=showReadout?message:'';}
 }

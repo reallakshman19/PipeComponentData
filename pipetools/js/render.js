@@ -11,7 +11,7 @@ import { renderPipeSpanInputs, renderPipeSpanMain } from './pipeSpan/ui.js';
 import { renderSectionDesignerMain, renderSectionDesignerStrip } from './sectionDesigner/ui.js';
 import { renderNetwork3dMain, renderNetwork3dStrip } from './network3d/ui.js';
 import { renderReportsMain, renderReportsStrip } from './reports/ui.js';
-import { bindPipeSpecDetailActions } from './pipespecDetailActions.js';
+import { bindPipeSpecDetailActions, syncDrawingActionAvailability } from './pipespecDetailActions.js';
 import { initMobileViewBridge, syncMobileChromeState, isMobileViewport } from './mobileViewBridge.js';
 import { catalogFacet, sameNpsValue } from './pipespecFilters.js';
 import { renderPipeSpecInspector } from './pipespecInspector.js';
@@ -71,11 +71,12 @@ export function renderDashboards(state, actions) {
   renderDbCoverageStrip(state.dbIndex);
   const issues=state.catalogIssuesByFamily?.[family?.family]??[];
   const notice=issues.length?`<div class="sd-alert-banner" role="status">Catalog incomplete: available records remain usable; source precedence may be incomplete. ${issues.map(i=>esc(i.context?.url??i.message)).join('; ')}</div>`:'';
-  host.innerHTML = `${notice}${state.handoffWarning?`<p class="warn" role="status">${esc(state.handoffWarning)}</p>`:''}${renderSearchStrip(state)}${componentTypeStrip(state, family)}${configStrip(state, family)}`;
+  host.innerHTML = `${notice}${state.handoffWarning?`<p class="warn" role="status">${esc(state.handoffWarning)}</p>`:''}${renderSearchStrip(state)}${state.filters.component==='SUPPORT'?'<p class="muted" role="status">Support records are available through search; original drawing coverage varies.</p>':''}${componentTypeStrip(state, family)}${configStrip(state, family)}`;
   if(refs){const key=family?.family??'';if(refs.dataset.family!==key){refs.dataset.family=key;refs.innerHTML=sourceReferenceMarkup(key);bindSourceReferenceView(refs);}refs.hidden=!refs.firstElementChild;}
   bindSearchStripActions(host, actions);
   document.querySelectorAll('#dashboard-zone [data-card], #db-health-chip [data-card]').forEach((button) => {
-    button.addEventListener('click', () => actions.setFilter(button.dataset.group, button.dataset.card));
+    // Health controls may survive a dashboard repaint; replace, never accumulate, handlers.
+    button.onclick=()=>actions.setFilter(button.dataset.group,button.dataset.card);
   });
   document.querySelectorAll('#dashboard-zone select[data-group]').forEach((select) => {
     select.addEventListener('change', () => actions.setFilter(select.dataset.group, select.value));
@@ -95,6 +96,11 @@ function drawMain(state, actions) {
   if (state.activeModule === 'Reports') return renderReportsMain(state,undefined,false,actions);
   if (state.activeModule === '2D Bundle Calc') return renderBundleMain(state, actions);
   if (state.activeModule === 'Settings') return renderSettingsMain(state, actions);
+  // PipeSpec owns its separate, persistent workspace. The engineering stage is
+  // inactive here; its former owners have been released by setModule. Capture
+  // disclosure/scroll state in preserveEngineeringPanels before removing DOM.
+  const stage=document.getElementById('module-stage');
+  if(stage?.firstChild)stage.replaceChildren();
   renderPipeSpecWorkspace(state, actions);
 }
 
@@ -195,6 +201,7 @@ function renderSourceSvgPanel(row) {
   const isCurrent = () => activeMount.isConnected && host.querySelector('[data-pipespec-source-svg-host]') === activeMount;
   mountPipeSpecSvg(row, activeMount).then((result) => {
     if (!isCurrent() || result.status === 'SUPERSEDED') return;
+    syncDrawingActionAvailability();
     if (result.status === 'OK') {
       title.textContent = selectedDrawingTitle(row);
       kicker.textContent = activeMount.dataset.sourceDrawingDescription || `${result.sourceCode} · ${result.symbol.family} · ${result.symbol.referenceOnly?'Original reference profile · NTS':(result.symbol.standard || 'standard pending')+' · source row dimensions'}`;
@@ -211,6 +218,7 @@ function renderSourceSvgPanel(row) {
     }
   }).catch((error) => {
     if (isCurrent()) {activeMount.textContent = 'SVG not available: ' + error.message;
+      syncDrawingActionAvailability();
       mountSpecificationOverlay(activeMount.closest('.source-svg-canvas'),buildDimensionCalloutDiagnosticModel(row,{sourceCode:'Drawing unavailable',family:row.componentType},[]));}
   });
 }

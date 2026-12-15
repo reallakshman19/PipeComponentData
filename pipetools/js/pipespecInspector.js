@@ -22,7 +22,7 @@ function tabToolbar() {
       <button class="inspector-tab" type="button" data-detail-action="tab-json" data-tab-target="json">JSON</button>
     </div>
     <button class="detail-icon-btn" type="button" data-detail-action="copy-json" title="Copy row JSON"><span>Copy JSON</span></button>
-  </div>`;
+  </div><p class="detail-action-status" data-detail-status="true" role="status" aria-live="polite" hidden></p>`;
 }
 
 function handoffBar(row) {

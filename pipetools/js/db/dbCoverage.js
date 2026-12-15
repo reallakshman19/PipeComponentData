@@ -23,7 +23,12 @@ export function renderDbCoverageStrip(index) {
   const summary = summarizeDbIndex(index);
   if (!summary.families) return '';
   const host = typeof document !== 'undefined' ? document.getElementById('db-health-chip') : null;
-  if (host) host.innerHTML = renderHeaderHealth(summary);
+  if (host) {
+    const wasOpen=host.querySelector('details')?.open;
+    host.innerHTML = renderHeaderHealth(summary);
+    const details=host.querySelector('details');if(details)details.open=Boolean(wasOpen);
+    bindHealthDismiss(host);
+  }
   return '';
 }
 
@@ -58,4 +63,13 @@ function familyCoverage(entry) {
     nativeDrawingRows: Number.isInteger(entry?.nativeDrawingRows)?entry.nativeDrawingRows:null,
     referenceDrawingRows: Number.isInteger(entry?.referenceDrawingRows)?entry.referenceDrawingRows:null,
   };
+}
+
+const healthOwners=new WeakSet();
+function bindHealthDismiss(host){
+ if(healthOwners.has(host))return;healthOwners.add(host);
+ const close=()=>{const d=host.querySelector('details');if(d)d.open=false;};
+ host.ownerDocument.addEventListener('pointerdown',e=>{if(!host.contains(e.target))close();});
+ host.ownerDocument.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+ host.addEventListener('click',e=>{if(e.target.closest('.db-index-row:not(:disabled)'))close();});
 }

@@ -1,3 +1,4 @@
+import {svgPanDelta,applyCameraViewBox,changeCameraZoom} from './svgViewport.js';
 import { displayNumber, esc, getUnitLabel, toEngineUnit } from './units.js';
 import { tierElevationMm } from '../../../src/engine/rack/tierElevation.js';
 
@@ -134,25 +135,20 @@ export function bindLoopPlanInteractions(root, { state, viewport, onDispatch }) 
   let panSession = null;
   svg.addEventListener('wheel', (e) => {
     e.preventDefault();
-    viewport.scale = Math.max(0.2, Math.min(8, viewport.scale * (e.deltaY > 0 ? 1.12 : 0.9)));
-    applyLoopViewBox(svg, viewport);
+    changeCameraZoom(svg,viewport.baseVb,viewport,e.deltaY<0?'in':'out',{inverse:true,min:1/8,max:5,step:1.12,client:e});
   }, { passive: false });
 
   svg.addEventListener('pointerdown', (e) => {
     if (e.target.closest?.('[data-loop-edit-id], [data-loop-line-id]')) return;
     if (e.button !== 0) return;
-    panSession = { clientX: e.clientX, clientY: e.clientY, startPanX: viewport.panX, startPanY: viewport.panY };
+    panSession={clientX:e.clientX,clientY:e.clientY,startPanX:viewport.panX,startPanY:viewport.panY,pointer:e.pointerId};
     svg.setPointerCapture?.(e.pointerId);
   });
 
   svg.addEventListener('pointermove', (e) => {
-    if (!panSession || !viewport.baseVb) return;
-    const rect = svg.getBoundingClientRect();
-    if (!rect.width) return;
-    const curW = viewport.baseVb.w * viewport.scale;
-    const curH = viewport.baseVb.h * viewport.scale;
-    viewport.panX = panSession.startPanX - (e.clientX - panSession.clientX) * (curW / rect.width);
-    viewport.panY = panSession.startPanY - (e.clientY - panSession.clientY) * (curH / Math.max(1, rect.height));
+    if(!panSession||panSession.pointer!==e.pointerId||!viewport.baseVb)return;
+    const delta=svgPanDelta(svg,e.clientX-panSession.clientX,e.clientY-panSession.clientY);if(!delta)return;
+    viewport.panX=panSession.startPanX-delta.x;viewport.panY=panSession.startPanY-delta.y;
     applyLoopViewBox(svg, viewport);
   });
 
@@ -161,19 +157,8 @@ export function bindLoopPlanInteractions(root, { state, viewport, onDispatch }) 
 
   root.querySelectorAll('[data-sd-zoom]').forEach((btn) => btn.addEventListener('click', () => {
     const mode = btn.dataset.sdZoom;
-    if (mode === 'in') viewport.scale = Math.max(0.2, viewport.scale * 0.82);
-    else if (mode === 'out') viewport.scale = Math.min(8, viewport.scale * 1.22);
-    else { viewport.scale = 1; viewport.panX = 0; viewport.panY = 0; }
-    applyLoopViewBox(svg, viewport);
+    changeCameraZoom(svg,viewport.baseVb,viewport,mode,{inverse:true,min:1/8,max:5});
   }));
 }
 
-function applyLoopViewBox(svg, viewport) {
-  if (!svg || !viewport.baseVb) return;
-  const b = viewport.baseVb;
-  const w = b.w * viewport.scale;
-  const h = b.h * viewport.scale;
-  const x = b.x + (b.w - w) / 2 + viewport.panX;
-  const y = b.y + (b.h - h) / 2 + viewport.panY;
-  svg.setAttribute('viewBox', `${x} ${y} ${w} ${h}`);
-}
+function applyLoopViewBox(svg,viewport){applyCameraViewBox(svg,viewport.baseVb,viewport,true);}

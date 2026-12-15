@@ -4,17 +4,18 @@ const COPY_ICON = '<svg class="copy-icon-svg" viewBox="0 0 16 16" aria-hidden="t
 
 export async function writeClipboardText(text) {
   const payload = String(text ?? '');
-  const syncCopied = copySyncExecCommand(payload);
+  // A successful synchronous copy is final. Do not issue a second asynchronous
+  // write that could replace a newer selection's clipboard value.
+  if(copySyncExecCommand(payload))return;
   if (globalThis.navigator?.clipboard?.writeText) {
     try {
       await globalThis.navigator.clipboard.writeText(payload);
       return;
     } catch (error) {
-      if (syncCopied) return;
       throw error;
     }
   }
-  if (!syncCopied) throw new Error('clipboard unavailable');
+  throw new Error('clipboard unavailable');
 }
 
 function copySyncExecCommand(payload) {
@@ -70,18 +71,28 @@ export function bindDelegatedCopyButtons(root = globalThis.document) {
   });
 }
 
-async function performCopyFeedback(btn, text, isRaw) {
-  try {
-    await writeClipboardText(text);
-    btn.dataset.copied = 'true';
-    const status = globalThis.document?.querySelector?.('[data-detail-status]');
-    if (status) status.textContent = isRaw ? `Copied raw value: ${text}` : `Copied ${text}`;
-    clearTimeout(Number(btn.dataset.copyTimer || 0));
-    const timer = setTimeout(() => {
-      delete btn.dataset.copied;
-    }, 1200);
-    btn.dataset.copyTimer = String(timer);
-  } catch {
-    btn.dataset.copied = 'error';
-  }
+const feedbackGeneration=new WeakMap();
+async function performCopyFeedback(btn,text,isRaw){
+ const generation=(feedbackGeneration.get(btn)??0)+1;
+ feedbackGeneration.set(btn,generation);
+ clearTimeout(Number(btn.dataset.copyTimer||0));
+ let failed=false;
+ try{await writeClipboardText(text);}catch{failed=true;}
+ if(!btn.isConnected||feedbackGeneration.get(btn)!==generation)return;
+ const message=failed?'Copy failed: clipboard unavailable':isRaw?'Copied raw value: '+text:'Copied '+text;
+ btn.dataset.copied=failed?'error':'true';
+ const original=btn.getAttribute('aria-label');
+ btn.setAttribute('aria-label',message);
+ const owner=btn.closest('#callout-panel,#inspector-panel,.panel')??btn.parentElement;
+ if(owner){
+  let output=owner.querySelector('[data-copy-announcement]');
+  if(!output){output=btn.ownerDocument.createElement('span');output.dataset.copyAnnouncement='true';output.setAttribute('role','status');output.style.cssText='position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';owner.append(output);}
+  output.textContent=message;
+ }
+ btn.dataset.copyTimer=String(setTimeout(()=>{
+  if(feedbackGeneration.get(btn)!==generation)return;
+  delete btn.dataset.copied;
+  // Return to the action label, not an earlier transient result.
+  btn.setAttribute('aria-label',btn.title||original||'Copy value');
+ },failed?1800:1200));
 }

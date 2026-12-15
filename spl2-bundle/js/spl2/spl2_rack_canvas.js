@@ -179,6 +179,7 @@ export class RackPlanCanvas extends SPL2Canvas {
 
 // Global initialization hooked to master
 window.initRackCanvas = function () {
-    window.rackSectionCanvas = new RackSectionCanvas('canvas-rack-section');
-    window.rackPlanCanvas = new RackPlanCanvas('canvas-rack-plan');
+    window.rackSectionCanvas?.destroy?.();window.rackPlanCanvas?.destroy?.();
+    if(document.getElementById('canvas-rack-section'))window.rackSectionCanvas = new RackSectionCanvas('canvas-rack-section');
+    if(document.getElementById('canvas-rack-plan'))window.rackPlanCanvas = new RackPlanCanvas('canvas-rack-plan');
 };

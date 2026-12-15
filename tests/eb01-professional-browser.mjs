@@ -1,5 +1,5 @@
 import {chromium} from 'playwright';
-import {startStaticServer,enableAdvancedWorkspace} from './browserHarness.mjs';
+import {startStaticServer,enableAdvancedWorkspace,openBenchmarkReports} from './browserHarness.mjs';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -19,8 +19,7 @@ try{
  const page=await context.newPage();
  await page.goto('http://127.0.0.1:'+port+'/pipetools/index.html?fresh=1');
  await enableAdvancedWorkspace(page);
- await page.locator('[data-module="Reports"]').click();
- const summary=page.locator('[data-validation-summary]');await summary.waitFor();
+ const summary=await openBenchmarkReports(page);
  const previous=Number(await summary.getAttribute('data-validation-run'));
  await page.locator('#rep-run-validation').click();
  await page.waitForFunction(old=>Number(document.querySelector('[data-validation-summary]')?.dataset.validationRun)>old,previous,{timeout:60000});

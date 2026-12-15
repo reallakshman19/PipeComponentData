@@ -167,6 +167,8 @@ export class SimplifiedCanvas extends SPL2Canvas {
 }
 
 window.initSimpCanvas = function () {
+    window.simpCanvas?.destroy?.();
+    if(!document.getElementById('canvas-simp-3d'))return;
     window.simpCanvas = new SimplifiedCanvas('canvas-simp-3d');
     window.simpCanvas.resize();
 };

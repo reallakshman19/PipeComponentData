@@ -74,12 +74,13 @@
 
   .db-health-chip {
     max-width: 138px;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow: visible;
   }
 
   .db-health-details summary {
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .db-health-details summary b {
@@ -493,3 +494,5 @@
  .app-shell[data-active-module="PipeSpec DB"] .strip.filter-strip .segment-label{flex-basis:100%;font-size:14px;margin-top:4px}
  .app-shell[data-active-module="PipeSpec DB"] .strip.filter-strip :is(button,select){min-height:44px;font-size:14px}
 }
+
+@media(max-width:768px){.db-coverage-panel{max-width:calc(100vw - 24px);box-sizing:border-box}}

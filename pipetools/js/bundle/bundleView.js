@@ -16,7 +16,7 @@ import {renderRackResults,bindRackResults} from '../common/rackResultsView.js';
 import { BUNDLE_SUBTABS } from './bundleConfig.js';
 import { bindSolverLinks, renderSolverLinks, revealNewEditor } from '../common/solverNavigation.js';
 import {
-  adjustRackPlanZoom, clearBundleCanvases, mountAndDrawBundleCanvases, resetBundleCanvas,
+  adjustRackPlanZoom, clearBundleCanvases, mountAndDrawBundleCanvases, prepareBundleCanvasRender, resetBundleCanvas,
 } from './bundleCanvasBridge.js';
 import {
   solveLoop, solveRack, solveSimplified,
@@ -99,6 +99,7 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
   // Keep the source editor expanded during async rack calculation redraws.
   const rackOwnerOpen=host.querySelector('[data-bundle-whole-rack-panel] [data-rack-owner-controls]')?.open===true;
   captureStructuredCodeFocus(host,state);
+  prepareBundleCanvasRender();
   host.innerHTML = `<div class="bundle-shell" data-bundle-inline="true" data-bundle-active="${esc(tab)}" data-basic-solves="${basic?.solves??''}" data-basic-reused="${basic?.reused??''}">
     <section class="bundle-content">
       <header class="bundle-subbar">
@@ -141,16 +142,19 @@ export function renderBundleMain(state, actions = {}, host = document.getElement
    const panel=host.querySelector('[data-bundle-whole-rack-panel]');
    bindRackOwnerInputs(panel,rackOwner,a=>actions.updateSectionDesigner?.(a));
    bindRackResults(panel,()=>run?.result);
-   clearBundleCanvases();
   }
   host.querySelector('[data-bundle-shared-review]')?.addEventListener('click',()=>actions.updateBundleState?.(prev=>({...prev,sharedProjectViews:{...prev.sharedProjectViews,[tab]:!reviewMode}})));
-  if(review){bindSharedProjectReview(host,review,actions);clearBundleCanvases();}
+  if(review)bindSharedProjectReview(host,review,actions);
   if(standalone)bindEngineeringOutput(host,()=>standalone,actions);
   for(const el of host.querySelectorAll('[data-bundle-line-record]'))bindEngineeringOutput(el,()=>lineRecords[Number(el.dataset.bundleLineRecord)],actions);
   if(!review&&!wholeRack)void mountAndDrawBundleCanvases(tab, solved, state.settings?.theme ?? 'dark', physicalLoop ? (id, val) => {
     if (id === 'loop_inp_w') actions.updateBundleState?.((prev) => ({ ...prev, loop: { ...prev.loop, w: val } }));
     if (id === 'loop_inp_h') actions.updateBundleState?.((prev) => ({ ...prev, loop: { ...prev.loop, h: val } }));
-  } : null, bState.units);
+  } : null, bState.units,host).catch(error=>{
+    if(host.querySelector('[data-bundle-active]')?.dataset.bundleActive!==tab)return;
+    const message=document.createElement('p');message.setAttribute('role','status');message.textContent='Drawing unavailable: '+String(error.message??error);
+    host.querySelector('.bundle-viewport')?.prepend(message);
+  });
 }
 
 export function disposeBundleMain() {
@@ -242,7 +246,7 @@ function bindRackInputs(host, actions) {
       }),
     }));
   }));
-  host.querySelectorAll('[data-rack-zoom]').forEach((btn) => btn.addEventListener('click', () => adjustRackPlanZoom(btn.dataset.rackZoom)));
+
 }
 
 function bindSimpInputs(host, actions) {
@@ -284,7 +288,14 @@ function bindMiscActions(host, actions) {
   host.querySelector('[data-bundle-clear-diag]')?.addEventListener('click', () => {
     actions.updateBundleState?.((prev) => ({ ...prev, diagnosticsLog: [] }));
   });
-  host.querySelectorAll('[data-canvas-reset]').forEach((btn) => btn.addEventListener('click', () => resetBundleCanvas(btn.dataset.canvasReset)));
+  for(const btn of host.querySelectorAll('[data-rack-zoom],[data-canvas-reset]'))btn.addEventListener('click',()=>{
+    const wrap=btn.closest('.bundle-canvas-wrap'),canvas=wrap?.querySelector('canvas');
+    const action=btn.dataset.canvasReset?'reset':btn.dataset.rackZoom;
+    const applied=canvas&&(action==='reset'?resetBundleCanvas(canvas.id):adjustRackPlanZoom(action,canvas.id));
+    let status=wrap?.querySelector('[data-bundle-canvas-feedback]');
+    if(!status&&wrap){status=document.createElement('span');status.dataset.bundleCanvasFeedback='true';status.setAttribute('role','status');wrap.querySelector('.bundle-canvas-bar')?.append(status);}
+    if(status)status.textContent=applied?'Zoom '+Math.round(Number(canvas.dataset.viewScale)*100)+'% · Text '+Math.round(Number(canvas.dataset.viewFontScale)*100)+'%':'Drawing is loading or unavailable';
+  });
 }
 
 function pushDiagnostic(bState, title, solved) {

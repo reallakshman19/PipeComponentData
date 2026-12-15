@@ -179,7 +179,7 @@ html[data-theme=dark] .span-status.span-attention strong,html[data-theme=dark] .
   .app-shell:has([data-span-workstation]) { grid-template-columns:minmax(0,1fr); width:100%; max-width:100vw; }
   .app-shell:has([data-span-workstation]) .topbar { grid-template-columns:minmax(0,1fr) auto; min-width:0; }
   .app-shell:has([data-span-workstation]) .status-chips { min-width:0; max-width:60vw; }
-  .app-shell:has([data-span-workstation]) .db-health-chip { max-width:135px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .app-shell:has([data-span-workstation]) .db-health-chip { max-width:135px; overflow:visible; white-space:nowrap; }
   .app-shell:has([data-span-workstation]) .workspace { min-width:0; width:100%; }
   .span-workstation { height:auto; min-width:0; width:100%; max-width:100%; }
   .span-workstation button,.span-proof-link,.span-menu summary { min-height:34px; }
@@ -206,7 +206,7 @@ html[data-theme=dark] .span-status.span-attention strong,html[data-theme=dark] .
   .span-workstation[data-mobile-inputs=false] .span-input-body,.span-workstation[data-mobile-results=false] .span-result-body { display:none; }
   .span-workstation[data-mobile-inputs=true] .span-input-body,.span-workstation[data-mobile-results=true] .span-result-body { display:block; }
   .span-tool-row label { font-size:10px; }
-  .span-workstation .pipe-span-physical-drawing .svg-card { min-width:640px; }
+  .span-workstation .pipe-span-physical-drawing .svg-card { min-width:0; }
   .span-tabs { max-width:100%; }
   .span-menu>div { left:auto; right:0; }
   .span-workstation .span-file-actions { flex:1 1 auto; }

@@ -60,12 +60,13 @@ export function bindContinuousSpanEvents(host, state, actions, analysis=null) {
   host.querySelector('#span-support-auto')?.addEventListener('click',()=>{const m=analysis?.model;if(m)(actions.commitSpanSupportEdit??actions.updateSpanInput)(reconcileAutomaticLayout(m,state.spanInput,m.spansCsv,true));});
   host.querySelector('#span-support-positions')?.addEventListener('change',e=>{const m=analysis?.model;if(!m)return;const patch=reconcileSupportChainages(m,state.spanInput,e.target.value);(actions.commitSpanSupportEdit??actions.updateSpanInput)(patch);});
   host.querySelector('#span-export-svg')?.addEventListener('click',()=>{
-    const source=host.querySelector('.pipe-span-physical-drawing svg');if(!source)return;
+    const source=host.querySelector('.pipe-span-physical-drawing svg'),message=host.querySelector('#span-drawing-message');if(!source){if(message)message.textContent='No current drawing is available to export.';return;}
     const copy=source.cloneNode(true);copy.setAttribute('xmlns','http://www.w3.org/2000/svg');
     const fullHeight=copy.dataset.fullHeight;
     if(fullHeight){copy.setAttribute('viewBox','0 0 960 '+fullHeight);copy.querySelector('[data-beam-background]')?.setAttribute('height',fullHeight);copy.querySelectorAll('[data-diagram-panel],[data-beam-footer]').forEach(g=>{g.removeAttribute('transform');g.removeAttribute('style');});copy.querySelectorAll('.span-selected-support,.span-entity-selected').forEach(g=>g.classList.remove('span-selected-support','span-entity-selected'));copy.querySelectorAll('[data-span-move-preview]').forEach(g=>g.remove());}
+    copy.querySelectorAll('[data-span-move-preview]').forEach(g=>g.remove());
     const href=URL.createObjectURL(new Blob([copy.outerHTML],{type:'image/svg+xml'}));
-    const a=document.createElement('a');a.href=href;a.download='pipe-span-engineering.svg';a.click();setTimeout(()=>URL.revokeObjectURL(href),1000);
+    const a=document.createElement('a');a.href=href;a.download='pipe-span-engineering.svg';a.click();setTimeout(()=>URL.revokeObjectURL(href),1000);if(message)message.textContent='Exported complete engineering drawing (all diagrams).';
   });
   host.querySelectorAll?.('[data-support-field]').forEach(el=>el.addEventListener('change',()=>{
     const id=el.dataset.supportId,field=el.dataset.supportField;

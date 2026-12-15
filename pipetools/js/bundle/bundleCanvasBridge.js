@@ -4,6 +4,7 @@ import { loopDrawing, rackSectionDrawing, rackPlanDrawing } from './bundleDrawin
 let classesPromise = null;
 const activeCanvases = new Map();
 let renderGeneration=0;
+const viewMemory=new Map();
 
 async function loadCanvasClasses() {
   if (!classesPromise) {
@@ -21,86 +22,84 @@ async function loadCanvasClasses() {
   return classesPromise;
 }
 
-export function clearBundleCanvases() {
-  renderGeneration++;
-  for (const inst of activeCanvases.values()) {
-    inst?.resizeObserver?.disconnect?.();
-  }
-  activeCanvases.clear();
+// Dispose the old drawing owner before workspace markup is replaced.
+export function prepareBundleCanvasRender(){
+ renderGeneration++;
+ for(const [id,inst] of activeCanvases){
+  viewMemory.set(id,inst.readViewState());
+  inst.destroy();
+ }
+ activeCanvases.clear();
+}
+export function clearBundleCanvases(){
+ prepareBundleCanvasRender();
+ viewMemory.clear();
 }
 
-export async function mountAndDrawBundleCanvases(subTab, solved, theme = 'dark', onCanvasEdit = null, units = 'SI') {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  const generation=++renderGeneration,classes = await loadCanvasClasses();
-  if(generation!==renderGeneration)return;
-  for(const [id,inst] of activeCanvases)if(!inst.canvas?.isConnected){inst.resizeObserver?.disconnect?.();activeCanvases.delete(id);}
-  const palette = getThemeCanvasPalette(theme);
-
-  if (subTab === 'loop') {
-    const inst = ensureCanvas('canvas-loop', classes.LoopCanvas, palette, onCanvasEdit, units);
-    if (inst && solved?.canvasDims) inst.updateDims(solved.canvasDims.s, solved.canvasDims.g, solved.canvasDims.h, solved.canvasDims.w, solved.canvasDims.specs, solved.canvasDims.route);
-    else if (inst) { inst.dims = null; inst.render(); }
-    return;
-  }
-  if (subTab === 'rack') {
-    const sec = ensureCanvas('canvas-rack-section', classes.RackSectionCanvas, palette, onCanvasEdit, units);
-    const plan = ensureCanvas('canvas-rack-plan', classes.RackPlanCanvas, palette, onCanvasEdit, units);
-    if (sec) sec.updatePipes(solved?.pipesForCanvas ?? []);
-    if (plan) plan.updatePipes(solved?.pipesForCanvas ?? []);
-    return;
-  }
-  if (subTab === 'simp') {
-    const simp = ensureCanvas('canvas-simp-3d', classes.SimplifiedCanvas, palette, onCanvasEdit);
-    if (simp && solved?.valid) {
-      simp.updateRouting(solved.canvasSegments, solved.rawDx, solved.rawDy, solved.rawDz, solved.isSI, solved.geometry);
-    }
-  }
+export async function mountAndDrawBundleCanvases(subTab,solved,theme='dark',onCanvasEdit=null,units='SI',host=document){
+ const generation=++renderGeneration;
+ const classes=await loadCanvasClasses();
+ if(generation!==renderGeneration)return;
+ const palette=getThemeCanvasPalette(theme);
+ const mount=(id,C)=>ensureCanvas(id,C,palette,onCanvasEdit,units,host);
+ const finish=(inst,available)=>{
+  if(!inst)return;
+  inst.canvas.dataset.bundleCanvasReady='true';
+  inst.canvas.dataset.bundleDrawingState=available?'ready':'unavailable';
+ };
+ if(subTab==='loop'){
+  const inst=mount('canvas-loop',classes.LoopCanvas),d=solved?.canvasDims;
+  if(inst&&d)inst.updateDims(d.s,d.g,d.h,d.w,d.specs,d.route);
+  else if(inst){inst.dims=null;inst.specs=null;inst.route=null;inst.render();}
+  finish(inst,Boolean(d));return;
+ }
+ if(subTab==='rack'){
+  const sec=mount('canvas-rack-section',classes.RackSectionCanvas),plan=mount('canvas-rack-plan',classes.RackPlanCanvas);
+  const pipes=solved?.pipesForCanvas??[];
+  if(sec)sec.updatePipes(pipes);
+  if(plan)plan.updatePipes(pipes);
+  finish(sec,pipes.length>0);finish(plan,pipes.length>0);return;
+ }
+ if(subTab==='simp'){
+  const inst=mount('canvas-simp-3d',classes.SimplifiedCanvas);
+  if(inst&&solved?.valid)inst.updateRouting(solved.canvasSegments??[],solved.rawDx,solved.rawDy,solved.rawDz,solved.isSI,solved.geometry);
+  else if(inst)inst.updateRouting([],null,null,null,units==='SI',null);
+  finish(inst,Boolean(solved?.valid));return;
+ }
 }
 
-export function adjustRackPlanZoom(action) {
-  const plan = activeCanvases.get('canvas-rack-plan');
-  if (!plan) return;
-  if (action === 'zoom-in') plan.transform.scale *= 1.12;
-  if (action === 'zoom-out') plan.transform.scale /= 1.12;
-  if (action === 'font-in') plan.fontScale = (plan.fontScale || 1) * 1.12;
-  if (action === 'font-out') plan.fontScale = (plan.fontScale || 1) / 1.12;
-  if (action === 'reset') {
-    plan.transform = { x: 0, y: 0, scale: 1 };
-    plan.fontScale = 1;
-  }
-  plan.render();
+export function adjustRackPlanZoom(action,canvasId){
+ const inst=activeCanvases.get(canvasId);
+ if(!inst?.canvas?.isConnected)return false;
+ return inst.applyViewAction(action);
 }
+export function resetBundleCanvas(canvasId){return adjustRackPlanZoom('reset',canvasId);}
 
-export function resetBundleCanvas(canvasId) {
-  const inst = activeCanvases.get(canvasId);
-  if (!inst) return;
-  inst.transform = { x: 0, y: 0, scale: 1 };
-  inst.fontScale = 1;
-  inst.render();
-}
-
-function ensureCanvas(canvasId, CanvasClass, palette, onCanvasEdit, units) {
-  const el = document.getElementById(canvasId);
-  if (!el) return null;
-  let inst = activeCanvases.get(canvasId);
-  if (!inst || inst.canvas !== el) {
-    inst?.resizeObserver?.disconnect?.();
-    inst = new CanvasClass(canvasId);
-    patchSafeResize(inst);
-    bindCanvasEdit(el, onCanvasEdit);
-    observeParentResize(inst, el);
-    activeCanvases.set(canvasId, inst);
-  }
-  inst.colors = { ...inst.colors, ...palette };
-  inst.metricUnits = units === 'SI';
-  inst.allowDimensionEdit = Boolean(onCanvasEdit);
-  inst.resize();
-  return inst;
+function ensureCanvas(canvasId,CanvasClass,palette,onCanvasEdit,units,host){
+ const el=host.querySelector('#'+canvasId);
+ if(!el?.isConnected)return null;
+ let inst=activeCanvases.get(canvasId);
+ if(!inst||inst.canvas!==el){
+  inst?.destroy();
+  inst=new CanvasClass(canvasId);
+  patchSafeResize(inst);
+  observeParentResize(inst,el);
+  activeCanvases.set(canvasId,inst);
+  const view=viewMemory.get(canvasId);if(view)inst.restoreViewState(view);
+  el.addEventListener('canvas-edit',event=>{
+   if(activeCanvases.get(canvasId)===inst&&el.isConnected&&event.detail?.id!=null)onCanvasEdit?.(event.detail.id,event.detail.value);
+  },{signal:inst.eventController.signal});
+ }
+ inst.colors={...inst.colors,...palette};
+ inst.metricUnits=units==='SI';
+ inst.allowDimensionEdit=Boolean(onCanvasEdit);
+ inst.resize();
+ return inst;
 }
 
 function patchSafeResize(inst) {
   inst.resize = () => {
-    if (!inst.canvas?.isConnected || !inst.canvas?.parentElement) return;
+    if (inst.eventController.signal.aborted || !inst.canvas?.isConnected || !inst.canvas?.parentElement) return;
     const { clientWidth, clientHeight } = inst.canvas;
     if (!clientWidth || !clientHeight) return;
     if (inst.canvas.width !== clientWidth) inst.canvas.width = clientWidth;
@@ -116,10 +115,3 @@ function observeParentResize(inst, el) {
   inst.resizeObserver = ro;
 }
 
-function bindCanvasEdit(el, onCanvasEdit) {
-  if (!onCanvasEdit || el.dataset.editBound === 'true') return;
-  el.dataset.editBound = 'true';
-  el.addEventListener('canvas-edit', (event) => {
-    if (event?.detail?.id != null) onCanvasEdit(event.detail.id, event.detail.value);
-  });
-}
