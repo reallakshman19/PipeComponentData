@@ -6,8 +6,8 @@
 | Mission | 24 px amber Preview only at top right on all engineering tabs except first |
 | Base | b3bc477499e309b85a9299db64194639475b50ef |
 | Branch | fix/preview-only-header-label |
-| PR | Pending assignment |
-| Status | Implemented; actual browser validation pending |
+| PR | [#55](https://github.com/reallakshman19/PipeComponentData/pull/55) |
+| Status | Stage 2 — draft PR created; actual browser validation pending |
 | Next | Inspect exact-head browser receipts; no merge without Approved |
 
 ## 1. Mission and Engineering Intent
