@@ -13,7 +13,7 @@ import { renderNetwork3dMain, renderNetwork3dStrip } from './network3d/ui.js';
 import { renderIso3dMain, renderIso3dStrip } from './iso3d/ui.js';
 import { renderReportsMain, renderReportsStrip } from './reports/ui.js';
 import { bindPipeSpecDetailActions, syncDrawingActionAvailability } from './pipespecDetailActions.js';
-import { initMobileViewBridge, syncMobileChromeState } from './mobileViewBridge.js';
+import { initMobileViewBridge, orderModulesForViewport, syncMobileChromeState } from './mobileViewBridge.js';
 import { syncMobileComponentRibbon, syncMobileDialWorkbench } from './mobileDialWorkbench.js';
 import { catalogFacet, sameNpsValue } from './pipespecFilters.js';
 import { renderPipeSpecInspector } from './pipespecInspector.js';
@@ -42,7 +42,7 @@ export function renderTabs(state, onSelect) {
     if (solverWorkspace) shell.dataset.solverWorkspace = state.activeModule;
     else delete shell.dataset.solverWorkspace;
   }
-  host.innerHTML = state.modules.filter(name=>visibleModule(name,state.settings)).map((name) => {
+  host.innerHTML = orderModulesForViewport(state.modules.filter(name=>visibleModule(name,state.settings))).map((name) => {
     const disabled = disabledModules.has(name);
     const active = !disabled && name === state.activeModule;
     const attrs = disabled ? 'disabled aria-disabled="true" title="Coming soon" tabindex="-1"' : '';

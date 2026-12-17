@@ -2,6 +2,8 @@
 
 import { projectPointOntoSegment2d } from '../../../src/iso3d/isoCamera.js';
 import { undoIsoDoc, redoIsoDoc, deleteSelection } from '../../../src/iso3d/isoRouteModel.js';
+import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
+import { resolveSegmentOverlayInfo } from '../../../src/iso3d/isoOverlayModes.js';
 
 export function viewDims(svgEl, proj) {
   const vb = svgEl?.viewBox?.baseVal;
@@ -59,11 +61,13 @@ function formatHoverReadout(iso, hit) {
   const res = iso.job?.result?.ok ? iso.job.result : null;
   if (hit.kind === 'segment') {
     const s = hit.seg;
-    const st = res?.elementStresses?.[s.id];
-    if (st) {
-      const rTxt = st.ratio != null ? ` (${st.ratio.toFixed(3)})` : '';
-      return `${s.id} · ${st.stressMPa.toFixed(1)} MPa${rTxt}`;
+    const mode = iso.overlay?.colorMode ?? 'stress';
+    if (mode !== 'stress') {
+      const ov = resolveSegmentOverlayInfo(s, iso.doc, res, mode);
+      return `${s.id} · ${s.type} · ${ov.readout}`;
     }
+    const st = res?.elementStresses?.[s.id];
+    if (st) return `${s.id} · ${st.stressMPa.toFixed(1)} MPa${st.ratio != null ? ` (${st.ratio.toFixed(3)})` : ''}`;
     return s.diameter > 0 ? `${s.id} · ${s.type} ${s.diameter.toFixed(0)}×${(s.thickness ?? 0).toFixed(1)} mm` : `${s.id} · ${s.type} (Tap Spec)`;
   }
   if (hit.kind === 'node') {
@@ -71,7 +75,7 @@ function formatHoverReadout(iso, hit) {
     const d = res?.nodeDisplacements?.[n.id];
     const sup = n.restraint && n.restraint !== 'FREE' ? ` (${n.restraint})` : '';
     if (d) return `${n.id}${sup} · δ ${Math.hypot(d[0] ?? 0, d[1] ?? 0, d[2] ?? 0).toFixed(2)} mm`;
-    return sup ? `${n.id}${sup}` : `${n.id} · Drag to draw / 2×Click Support`;
+    return sup ? `${n.id}${sup}` : `${n.id} · ${iso.editMode ? 'Drag draw / 2×Click Sup' : 'Select / 2×Click Inspect'}`;
   }
   return null;
 }
@@ -89,13 +93,22 @@ export function bindIsoDesktopActions(canvasHost, getCtx, handlers) {
     tip.hidden = false;
   };
 
+  let hoverRaf = 0;
+  let lastEv = null;
   canvasHost.addEventListener('mousemove', (e) => {
-    if (e.buttons !== 0 || e.target?.closest?.('.iso-canvas-hud')) { setTip(null); return; }
-    const h = hitAtCanvasEvent(canvasHost, getCtx, e);
-    if (!h) { setTip(null); return; }
-    setTip(formatHoverReadout(h.ctx.iso, h.hit), e.clientX, e.clientY);
+    if (e.buttons !== 0 || e.target?.closest?.('.iso-canvas-hud')) { setTip(null); lastEv = null; return; }
+    lastEv = { clientX: e.clientX, clientY: e.clientY };
+    if (hoverRaf) return;
+    const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (fn) => setTimeout(fn, 16);
+    hoverRaf = raf(() => {
+      hoverRaf = 0;
+      if (!lastEv) return;
+      const h = hitAtCanvasEvent(canvasHost, getCtx, lastEv);
+      if (!h) { setTip(null); return; }
+      setTip(formatHoverReadout(h.ctx.iso, h.hit), lastEv.clientX, lastEv.clientY);
+    });
   });
-  canvasHost.addEventListener('mouseleave', () => setTip(null));
+  canvasHost.addEventListener('mouseleave', () => { lastEv = null; setTip(null); });
 
   canvasHost.addEventListener('contextmenu', (e) => {
     if (e.target?.closest?.('.iso-canvas-hud')) return;
@@ -107,6 +120,7 @@ export function bindIsoDesktopActions(canvasHost, getCtx, handlers) {
   });
 
   canvasHost.addEventListener('wheel', (e) => {
+    if (e.target?.closest?.('.iso-hud-select')) return;
     e.preventDefault();
     const { iso } = getCtx();
     const factor = e.deltaY < 0 ? 1.12 : 0.89;
@@ -115,21 +129,25 @@ export function bindIsoDesktopActions(canvasHost, getCtx, handlers) {
 }
 
 /** Desktop keyboard shortcuts scoped safely when focus is inside canvasHost. */
-export function bindIsoKeyboardShortcuts(canvasHost, getIso, onMutate, clearSelectionOrDrawer) {
+export function bindIsoKeyboardShortcuts(canvasHost, getIso, onMutate, clearSelectionOrDrawer, onToggleEditMode) {
   canvasHost.addEventListener('keydown', (e) => {
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName)) return;
     const iso = getIso();
     if (!iso) return;
     const mod = e.ctrlKey || e.metaKey;
-    if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+    const reqEdit = (act) => { const g = assertIsoEditMode(iso, act); return g.ok || (onMutate(iso.doc, null), false); };
+    if (!mod && e.key.toLowerCase() === 'e' && onToggleEditMode) {
       e.preventDefault();
-      onMutate(undoIsoDoc(iso.doc), null);
+      onToggleEditMode();
+    } else if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+      e.preventDefault();
+      if (reqEdit('undo')) onMutate(undoIsoDoc(iso.doc), null);
     } else if ((mod && e.key.toLowerCase() === 'y') || (mod && e.shiftKey && e.key.toLowerCase() === 'z')) {
       e.preventDefault();
-      onMutate(redoIsoDoc(iso.doc), null);
+      if (reqEdit('redo')) onMutate(redoIsoDoc(iso.doc), null);
     } else if ((e.key === 'Delete' || e.key === 'Backspace') && iso.doc.selectedSegmentId) {
       e.preventDefault();
-      onMutate(deleteSelection(iso.doc), 'Deleted selected element');
+      if (reqEdit('delete segment')) onMutate(deleteSelection(iso.doc), 'Deleted selected element');
     } else if (e.key === 'Escape') {
       e.preventDefault();
       clearSelectionOrDrawer();

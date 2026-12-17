@@ -296,6 +296,9 @@ function bindMiscActions(host, actions) {
     if(!status&&wrap){status=document.createElement('span');status.dataset.bundleCanvasFeedback='true';status.setAttribute('role','status');wrap.querySelector('.bundle-canvas-bar')?.append(status);}
     if(status)status.textContent=applied?'Zoom '+Math.round(Number(canvas.dataset.viewScale)*100)+'% · Text '+Math.round(Number(canvas.dataset.viewFontScale)*100)+'%':'Drawing is loading or unavailable';
   });
+  for (const frame of host.querySelectorAll('[data-formula-trace-frame]')) {
+    for (const evt of ['selectstart', 'copy', 'cut']) frame.addEventListener(evt, (e) => e.preventDefault());
+  }
 }
 
 function pushDiagnostic(bState, title, solved) {

@@ -56,8 +56,8 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
 
 .strip.iso-strip {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
+  flex-direction: row;
+  align-items: center;
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -67,18 +67,46 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
 
 .iso-strip-row {
   display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
+  flex-wrap: nowrap;
+  gap: 4px;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   width: 100%;
   min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
   box-sizing: border-box;
+}
+.iso-strip-row::-webkit-scrollbar { display: none; }
+
+.iso-strip-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--line);
+  flex: 0 0 auto;
+  margin: 0 2px;
+}
+
+.iso-edit-mode-btn.is-edit-on {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #0f172a;
+  border-color: #fbbf24;
+  box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.45);
+}
+
+.iso-edit-mode-btn.is-edit-off {
+  border-color: rgba(148, 163, 184, 0.5);
+  color: var(--muted);
+}
+
+.iso-unlock-pill {
+  border-color: rgba(245, 158, 11, 0.55) !important;
+  color: var(--iso-warn) !important;
 }
 
 .iso-strip .seg-btn {
-  padding: 5px 10px;
-  min-height: 34px;
+  padding: 4px 9px;
+  min-height: 32px;
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
@@ -151,6 +179,10 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
   height: 100%;
   display: block;
 }
+.iso-canvas-host .iso-seg,
+.iso-canvas-host .iso-node { cursor: pointer; }
+.iso-canvas-host .iso-seg:hover { filter: brightness(1.18); }
+.iso-canvas-host .iso-node:hover circle { stroke: #facc15; stroke-width: 2.2px; }
 
 .iso-svg-label {
   paint-order: stroke;
@@ -168,7 +200,10 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
   gap: 0;
   max-width: calc(100% - 16px);
 }
-.iso-hud-tl { top: 8px; left: 8px; }
+.iso-hud-tl { top: 8px; left: 8px; overflow-x: auto; scrollbar-width: none; }
+.iso-hud-tl::-webkit-scrollbar { display: none; }
+@media (max-width: 640px) { .iso-hud-tl { max-width: calc(100% - 155px); } }
+@media (max-width: 480px) { .iso-hud-tl { max-width: calc(100% - 12px); } }
 .iso-hud-tr { top: 8px; right: 8px; gap: 5px; pointer-events: none; }
 .iso-hud-br {
   bottom: 8px;
@@ -207,6 +242,33 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.iso-hud-select {
+  height: 32px;
+  border: 0;
+  border-right: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: #fde68a;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 0 6px;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.iso-hud-select option { background: #0f172a; color: #f8fafc; }
+
+.iso-hud-color {
+  width: 30px;
+  height: 26px;
+  padding: 2px;
+  margin: 0 4px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  flex: 0 0 auto;
 }
 .iso-hud-btn:last-child { border-right: 0; }
 .iso-hud-btn.is-on {
@@ -467,6 +529,24 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
   background: var(--panel);
 }
 
+.iso-quick-dials {
+  display: none;
+  grid-template-columns: 1fr;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.iso-quick-dials.iso-dial-deck { border: 0; background: transparent; border-radius: 0; overflow: visible; }
+.iso-quick-dial-host {
+  height: 52px !important;
+  min-height: 52px !important;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+}
+@media (max-width: 768px) {
+  .iso-quick-dials { display: grid; }
+}
+
 @media (min-width: 769px) {
   .iso-edge-dials {
     grid-template-columns: minmax(96px, 122px) minmax(0, 1fr) minmax(96px, 122px);
@@ -558,6 +638,11 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
   background: var(--active-surface);
   color: var(--text);
 }
+.iso-dial-deck .dial-arc-tick[data-dial-dist="2"] {
+  opacity: 0.62;
+  font-size: 11px;
+  padding: 2px 6px;
+}
 
 .iso-dial-center {
   display: flex;
@@ -616,15 +701,11 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
   display: flex;
   align-items: center;
   gap: 5px;
-  flex: 0 1 auto;
-  min-width: 0;
-}
-@media (max-width: 640px) {
-  .iso-stepper-nav { flex: 1 1 auto; }
+  flex: 0 0 auto;
 }
 .iso-stepper-pill {
-  flex: 1 1 auto;
-  min-width: 0;
+  flex: 0 0 auto;
+  max-width: 150px;
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: 12px;

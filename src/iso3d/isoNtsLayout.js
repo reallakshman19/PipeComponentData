@@ -3,9 +3,9 @@
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 /** Map real physical leg length (mm) onto readable visual span [minVisualMm..maxVisualMm]. */
-export function computeNtsLegMm(actualLenMm, { minVisualMm = 1100, maxVisualMm = 2600 } = {}) {
+export function computeNtsLegMm(actualLenMm, { minVisualMm = 1200, maxVisualMm = 2600 } = {}) {
   if (!Number.isFinite(actualLenMm) || actualLenMm <= 1e-3) return 0;
-  const lo = Number.isFinite(minVisualMm) && minVisualMm > 0 ? minVisualMm : 1100;
+  const lo = Number.isFinite(minVisualMm) && minVisualMm > 0 ? minVisualMm : 1200;
   const hi = Number.isFinite(maxVisualMm) && maxVisualMm >= lo ? maxVisualMm : Math.max(lo, 2600);
   const t = Math.log1p(actualLenMm / 500) / Math.log1p(10000 / 500);
   return clamp(lo + (hi - lo) * t, lo, hi);
@@ -44,7 +44,7 @@ export function computeNtsNodePositions(doc, opts = {}) {
       const u = queue.shift();
       const pu = posMap.get(u);
       const ou = orig.get(u);
-      for (const { peer } of adj.get(u) ?? []) {
+      for (const { peer, seg } of adj.get(u) ?? []) {
         if (posMap.has(peer)) continue; // Closing edge keeps existing cycle endpoint intact
         const ov = orig.get(peer);
         const dx = ov[0] - ou[0], dy = ov[1] - ou[1], dz = ov[2] - ou[2];
@@ -52,7 +52,8 @@ export function computeNtsNodePositions(doc, opts = {}) {
         if (!Number.isFinite(L) || L <= 1e-3) {
           posMap.set(peer, [...pu]);
         } else {
-          const ntsL = computeNtsLegMm(L, opts);
+          const isElbow = String(seg?.type ?? '').toUpperCase() === 'ELBOW';
+          const ntsL = isElbow ? clamp(L, 380, 680) : computeNtsLegMm(L, opts);
           posMap.set(peer, [
             Math.round((pu[0] + (dx / L) * ntsL) * 1000) / 1000,
             Math.round((pu[1] + (dy / L) * ntsL) * 1000) / 1000,

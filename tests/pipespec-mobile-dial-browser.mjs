@@ -131,11 +131,10 @@ export async function runMobileDialReview(browser, origin, out) {
       await page.locator('#mobile-component-ribbon [data-card="FITTING"]').click();
       await page.waitForFunction(() => document.querySelector('[data-dxf-symbol-svg]')?.dataset.selectedRowId.startsWith('FITTING|'));
       const teeTick = page.locator('#mobile-left-dial [data-dial-value="TEE_REDUCING"]');
-      // Step until TEE_REDUCING or select via keyboard/click; verify stage tabs
+      // Verify canvas swipe is DISABLED on drawing SVG host; switching stages works via stage buttons
       await swipeAxis(page, page.locator('[data-pipespec-source-svg-host]'), -110, 0);
-      await page.waitForFunction(() => document.querySelector('.app-shell')?.dataset.mobileStage === 'specs');
-      await swipeAxis(page, page.locator('#pipespec-workspace'), 110, 0);
-      await page.waitForFunction(() => document.querySelector('.app-shell')?.dataset.mobileStage === 'drawing');
+      await page.waitForTimeout(120);
+      assert.equal(await page.evaluate(() => document.querySelector('.app-shell')?.dataset.mobileStage), 'drawing');
       await page.locator('[data-mobile-stage-btn="rows"]').click();
       assert.ok(await page.locator('.table-panel').isVisible());
       await page.locator('[data-mobile-stage-btn="specs"]').click();

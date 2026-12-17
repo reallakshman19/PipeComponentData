@@ -7,7 +7,11 @@ export function watchMobileBreakpoint(shell, onChange) {
   mq.addEventListener?.('change', () => onChange());
 }
 
-const IGNORE_SELECTOR = 'button, a, input, select, textarea, summary, [data-no-stage-swipe]';
+const IGNORE_SELECTOR = 'button, a, input, select, textarea, summary, [data-no-stage-swipe], [data-pipespec-source-svg-host], #source-svg-panel, .svg-stage, .svg-canvas';
+
+export function isSwipeIgnoredTarget(target) {
+  return Boolean(target?.closest?.(IGNORE_SELECTOR));
+}
 
 export function isCanvasZoomedOrPanned(canvas) {
   if (!canvas) return false;
@@ -38,9 +42,7 @@ export function bindMobileStageSwipe(root, getStage, onStepStage, isMobileFn) {
     }
     const shell = root.querySelector?.('.app-shell');
     if (shell?.dataset.mobileDialUi !== 'true') return;
-    if (event.target?.closest?.(IGNORE_SELECTOR)) return;
-    const canvas = event.target?.closest?.('[data-pipespec-source-svg-host]');
-    if (isCanvasZoomedOrPanned(canvas)) return;
+    if (isSwipeIgnoredTarget(event.target)) return;
     const tableFrame = event.target?.closest?.('.table-frame');
     start = {
       id: event.pointerId,

@@ -40,7 +40,7 @@ export function syncMobileDialWorkbench(state, actions, root = document) {
   const isDb = state?.activeModule === 'PipeSpec DB';
   shell.dataset.mobileDialUi = isDb ? 'true' : 'false';
   latestCtx = { state, actions, root };
-  watchMobileBreakpoint(shell, () => latestCtx && syncMobileDialWorkbench(latestCtx.state, latestCtx.actions, latestCtx.root));
+  watchMobileBreakpoint(shell, () => latestCtx && (syncMobileDialWorkbench(latestCtx.state, latestCtx.actions, latestCtx.root), latestCtx.actions?.rerender?.(true)));
   syncStageBar(state, root, shell);
   syncModuleTrigger(state, root, shell);
   if (!isDb || !isMobile()) {

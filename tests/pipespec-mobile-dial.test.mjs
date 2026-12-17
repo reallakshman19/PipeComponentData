@@ -13,7 +13,9 @@ import {
   parseDialNpsNumber,
 } from '../pipetools/js/mobileDialModel.js';
 import { loadMobileDialStageTab, saveMobileDialStageTab } from '../pipetools/js/storage/hudStateStore.js';
-import { isCanvasZoomedOrPanned, stepMobileStage } from '../pipetools/js/mobileStageSwipe.js';
+import { isCanvasZoomedOrPanned, isSwipeIgnoredTarget, stepMobileStage } from '../pipetools/js/mobileStageSwipe.js';
+import { orderModulesForViewport } from '../pipetools/js/mobileViewBridge.js';
+import { MODULES } from '../pipetools/js/data.js';
 
 const readJson = (p) => JSON.parse(readFileSync(new URL('../' + p, import.meta.url), 'utf8'));
 const dbIndex = readJson('pipetools/data/db-index.json');
@@ -77,6 +79,11 @@ test('Mobile Dial: stage swipe stepping + negative zoom/pan guard', () => {
   assert.equal(isCanvasZoomedOrPanned(fakeCanvas({ '--svg-zoom': '1', '--svg-pan-x': '0px' })), false);
   assert.equal(isCanvasZoomedOrPanned(fakeCanvas({ '--svg-zoom': '1.25', '--svg-pan-x': '0px' })), true);
   assert.equal(isCanvasZoomedOrPanned(fakeCanvas({ '--svg-zoom': '1', '--svg-pan-x': '18px' })), true);
+  assert.equal(isSwipeIgnoredTarget({ closest: (s) => s.includes('#source-svg-panel') }), true);
+  assert.equal(isSwipeIgnoredTarget({ closest: (s) => s.includes('[data-pipespec-source-svg-host]') }), true);
+  assert.equal(isSwipeIgnoredTarget({ closest: () => null }), false);
+  assert.deepEqual(orderModulesForViewport(MODULES, true).slice(0, 5), ['PipeSpec DB', '3D Iso Draw', 'Pipe Span', 'Section Designer', '2D Bundle Calc']);
+  assert.deepEqual(orderModulesForViewport(MODULES, false), MODULES);
 });
 
 test('Mobile Dial: all 53 catalog subtypes pass 5 positive tests + 5 falsifiers each', () => {

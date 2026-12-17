@@ -149,7 +149,7 @@ export function fitCameraToPoints(points, camera, viewport = { width: 390, heigh
   const spanU = Math.max(400, maxU - minU), spanV = Math.max(400, maxV - minV);
   const vw = viewport.width ?? 390, vh = viewport.height ?? 520;
   const padW = Math.max(120, Math.min(vw * 0.78, vw - 96));
-  const reserveV = vh < 320 ? 116 : vh < 440 ? 118 : 124;
+  const reserveV = vh < 320 ? 128 : vh < 440 ? 136 : 128;
   const padH = Math.max(84, Math.min(vh * 0.72, vh - reserveV));
   const zoom = Math.max(0.01, Math.min(2.5, Math.min(padW / spanU, padH / spanV)));
   return { ...camera, panX: 0, panY: 0, zoom, target };

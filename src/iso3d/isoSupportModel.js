@@ -72,9 +72,9 @@ export function applyNodeSupport(doc, nodeId, supportInput = {}) {
       gapMm,
       frictionCoefficient: mu,
       normalStiffnessNPerMm: kn,
-      tangentialStiffnessNPerMm: Number.isFinite(Number(supportInput.tangentialStiffnessNPerMm)) && Number(supportInput.tangentialStiffnessNPerMm) > 0
-        ? Number(supportInput.tangentialStiffnessNPerMm)
-        : undefined,
+      ...(Number.isFinite(Number(supportInput.tangentialStiffnessNPerMm)) && Number(supportInput.tangentialStiffnessNPerMm) > 0
+        ? { tangentialStiffnessNPerMm: Number(supportInput.tangentialStiffnessNPerMm) }
+        : {}),
     }];
     supportTag = `SHOE(μ=${mu}, g=${gapMm})`;
   }
