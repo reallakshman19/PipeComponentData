@@ -22,10 +22,13 @@ const DEFAULT_SUBTYPE_FOR_ISO = Object.freeze({
   TEE: 'TEE_EQUAL',
 });
 
-const familyCache = new Map();
+const caches = new WeakMap();
+const requestIds = new WeakMap();
+const cacheFor = index => { if (!caches.has(index)) caches.set(index,new Map()); return caches.get(index); };
 
 async function fetchFamily(family, dbIndex, root = '..') {
   if (!dbIndex) return { rows: [], issues: [{ message: 'DB Index not loaded yet.' }] };
+  const familyCache=cacheFor(dbIndex);
   if (familyCache.has(family)) return familyCache.get(family);
   const res = await loadComponentRows(family, { root, dbIndex });
   if (!res.issues?.length && res.rows?.length) familyCache.set(family, res);
@@ -47,6 +50,9 @@ export async function ensureIsoCatalogForSegment(state, segmentType, rerender) {
   const iso = state.iso3d;
   const dbIndex = state.dbIndex;
   if (!dbIndex) return;
+  const familyCache=cacheFor(dbIndex);
+  const request=(requestIds.get(state)??0)+1; requestIds.set(state,request);
+  const selected=iso.doc.selectedSegmentId, segments=iso.doc.segments, nodes=iso.doc.nodes;
 
   const needTarget = !familyCache.has(family);
   const needPipe = !(iso.catalog.pipeRows?.length || familyCache.has('PIPE'));
@@ -94,7 +100,10 @@ export async function ensureIsoCatalogForSegment(state, segmentType, rerender) {
     iso.catalog.supportRows?.length ? Promise.resolve({ rows: iso.catalog.supportRows }) : fetchFamily('SUPPORT', dbIndex, '..'),
   ]);
 
-  if (state.iso3d.catalog.family !== family) return;
+  if (requestIds.get(state)!==request || state.dbIndex!==dbIndex || state.iso3d.doc.selectedSegmentId!==selected || state.iso3d.doc.segments!==segments || state.iso3d.doc.nodes!==nodes || state.iso3d.catalog.family!==family) {
+    if (requestIds.get(state)===request && state.iso3d.catalog.loading) { state.iso3d={...state.iso3d,catalog:{...state.iso3d.catalog,loading:false,family:null}}; rerender(); }
+    return;
+  }
   const nps = matchNpsForSegment(state.iso3d, pipeRes.rows, targetRes.rows, family);
   state.iso3d = {
     ...state.iso3d,

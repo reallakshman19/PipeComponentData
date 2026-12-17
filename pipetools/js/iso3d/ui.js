@@ -3,7 +3,7 @@
 import { validateIsoTopology } from '../../../src/iso3d/isoTopology.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 import { bindIsoCanvasStage } from './isoCanvasHandlers.js';
-import { scheduleIsoLivePreview, disposeIso3dWorker } from './isoSolveJob.js';
+import { scheduleIsoLivePreview, disposeIso3dWorker, invalidateIsoResults } from './isoSolveJob.js';
 import { renderIsoCanvasSvg } from './isoCanvasRenderer.js';
 import { mountAndBindIsoSpecDrawer, renderIsoSpecDrawerHtml } from './isoSpecPickerDrawer.js';
 import { bindIsoEditDrawer, renderIsoEditDrawerHtml } from './isoEditDrawer.js';
@@ -13,7 +13,11 @@ import { bindIso3dStrip, bindIsoStageControls, renderIso3dStripHtml, renderIsoCa
 import { renderIsoRangeBarHtml, renderIsoStepperBarHtml } from './isoThumbControls.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export function disposeIso3d(state) { disposeIso3dWorker(state); }
+export function disposeIso3d(state) {
+  const canvas=document.getElementById('iso3d-canvas-host');
+  canvas?._isoCancelPointer?.(); canvas?._isoDisconnectResize?.(); canvas?._isoDisposePointer?.();
+  disposeIso3dWorker(state);
+}
 
 export function renderIso3dStrip(host, state, actions) {
   const iso = state.iso3d;
@@ -29,6 +33,7 @@ export function renderIso3dStrip(host, state, actions) {
 }
 
 function commitIsoDoc(state, nextDoc, infoBanner, actions) {
+  invalidateIsoResults(state);
   const iso = state.iso3d;
   state.iso3d = {
     ...iso,
@@ -85,6 +90,7 @@ export function renderIso3dMain(state, actions) {
     bindIsoCanvasStage(host.querySelector('#iso3d-canvas-host'), state, onMutate, rerender);
   }
 
+  const focus = rememberIsoInput(host);
   const seg = iso.doc.segments.find((s) => s.id === iso.doc.selectedSegmentId) ?? iso.doc.segments.at(-1);
   const canvasHost = host.querySelector('#iso3d-canvas-host');
   const hudSlot = canvasHost.querySelector('[data-iso-hud-slot]');
@@ -100,11 +106,11 @@ export function renderIso3dMain(state, actions) {
   const topo = validateIsoTopology(iso.doc);
   const topoWarn = topo.summary.errorCount > 0 || topo.summary.groupCount > 1;
   host.querySelector('[data-iso-drawer-tabs]').innerHTML = `
-    <button type="button" class="iso-dtab ${iso.activeDrawer === 'spec' ? 'active' : ''}" data-iso-open="spec">Spec${seg ? ` (${esc(seg.id)})` : ''}</button>
+    <button type="button" class="iso-dtab ${iso.activeDrawer === 'spec' ? 'active' : ''}" data-iso-open="spec">Properties${seg ? ` (${esc(seg.id)})` : ''}</button>
     <button type="button" class="iso-dtab ${iso.activeDrawer === 'edit' ? 'active' : ''} ${topoWarn ? 'is-warn' : ''}" data-iso-open="edit">Edit${topoWarn ? ` (${topo.issues.length}!)` : ''}</button>
     <button type="button" class="iso-dtab ${iso.activeDrawer === 'process' ? 'active' : ''}" data-iso-open="process">Process</button>
     <button type="button" class="iso-dtab ${iso.activeDrawer === 'support' ? 'active' : ''}" data-iso-open="support">Supports</button>
-    <button type="button" class="iso-dtab ${iso.activeDrawer === 'solver' ? 'active' : ''}" data-iso-open="solver">Solve</button>`;
+    <button type="button" class="iso-dtab ${iso.activeDrawer === 'solver' ? 'active' : ''}" data-iso-open="solver" >Check</button>`;
 
   const drawerHost = host.querySelector('[data-iso-drawer-host]');
   const prevDrawerScroll = drawerHost.scrollTop;
@@ -117,4 +123,21 @@ export function renderIso3dMain(state, actions) {
   if (iso.activeDrawer === 'process' || iso.activeDrawer === 'support') bindIsoSheets(host, state, onMutate, rerender);
   if (iso.activeDrawer === 'solver') bindIsoSolverPanel(host, state, rerender);
   drawerHost.scrollTop = prevDrawerScroll;
+  restoreIsoInput(host, focus);
+}
+
+// Keep active draft and keyboard position through worker/catalogue re-renders.
+function rememberIsoInput(host) {
+  const el=document.activeElement;
+  if (!el || !host.contains(el) || !['INPUT','TEXTAREA'].includes(el.tagName)) return null;
+  const attr=Array.from(el.attributes).find(a=>a.name.startsWith('data-iso-'));
+  if (!attr || el.type==='file'||el.type==='checkbox'||el.type==='radio') return null;
+  return {attr:attr.name,value:el.value,start:el.selectionStart,end:el.selectionEnd};
+}
+function restoreIsoInput(host, focus) {
+  if (!focus) return;
+  const el=host.querySelector('['+focus.attr+']');
+  if (!el||el.disabled) return;
+  el.value=focus.value; el.focus({preventScroll:true});
+  if (focus.start!==null) try { el.setSelectionRange(focus.start,focus.end); } catch {}
 }

@@ -4,7 +4,7 @@ import { ISO_VIEW_PRESETS, fitCameraToPoints } from '../../../src/iso3d/isoCamer
 import { undoIsoDoc, redoIsoDoc, deleteSelection, createEmptyIsoDoc } from '../../../src/iso3d/isoRouteModel.js';
 import { assertIsoEditMode, resolveSelectionColor } from '../../../src/iso3d/isoEditGuard.js';
 import { ISO_COLOR_MODES } from '../../../src/iso3d/isoOverlayModes.js';
-import { toIsoUxmlXml } from '../../../src/iso3d/isoUxmlCodec.js';
+import { buildIsoExchange } from './isoExchangeDownload.js';
 import { getIsoCanvasViewport } from './isoCanvasRenderer.js';
 import { ensureIsoCatalogForSegment } from './isoCatalogLoader.js';
 import { scheduleIsoCanvasRedraw } from './isoCanvasHandlers.js';
@@ -33,7 +33,7 @@ export function renderIso3dStripHtml(iso, sectionDesigner = null) {
       <button type="button" class="seg-btn" data-iso-action="redo" ${canRedo ? '' : 'disabled'}>Redo</button>
       <button type="button" class="seg-btn" data-iso-action="delete" ${editOn && iso.doc.selectedSegmentId ? '' : 'disabled'}>Del</button>
       <button type="button" class="seg-btn" data-iso-action="sample">Sample Loop</button>
-      <button type="button" class="seg-btn" data-iso-action="wt01" title="Load WT01_C2.uxml repository mock">⛁ WT01 UXML</button>
+      <button type="button" class="seg-btn" data-iso-action="wt01" title="Load WT01_C2.uxml repository sample">⛁ WT01 UXML</button>
       ${renderRackImportControl(sectionDesigner)}
       <button type="button" class="iso-btn seg-btn" data-iso-action="export-uxml" ${iso.doc.segments.length ? '' : 'disabled'}>Export UXML</button>
       <button type="button" class="seg-btn" data-iso-action="import-uxml">Import UXML</button>
@@ -44,7 +44,7 @@ export function renderIso3dStripHtml(iso, sectionDesigner = null) {
 }
 
 export function renderIsoCanvasHudHtml(iso) {
-  const ratio = iso.job?.result?.maxRatio ?? iso.livePreview?.maxRatio;
+  const ratio = iso.job?.status === 'DONE' ? iso.job.result?.maxRatio : null;
   const mode = iso.overlay.colorMode ?? 'stress';
   const selCol = resolveSelectionColor(iso);
   return `
@@ -99,8 +99,9 @@ export function bindIso3dStrip(host, state, onMutateDoc, rerender, onLoadDoc = o
       return onMutateDoc(empty, 'Cleared 3D isometric sketch');
     }
     if (act === 'export-uxml') {
-      downloadText('pipetools-3d-iso.uxml.xml', toIsoUxmlXml(iso.doc, { format: 'piping-adapter/v1' }), 'application/xml');
-      state.iso3d = { ...iso, infoBanner: `Exported UXML WT01 format (${iso.doc.nodes.length} nodes, ${iso.doc.segments.length} seg)` };
+      const exchange=buildIsoExchange(iso.doc);
+      downloadText('pipetools-3d-iso.uxml.xml', exchange.xml, 'application/xml');
+      state.iso3d = { ...iso, errorBanner:exchange.warning, infoBanner: `Exported UXML WT01 format (${iso.doc.nodes.length} nodes, ${iso.doc.segments.length} seg)` };
       return rerender();
     }
     if (act === 'import-uxml') return host.querySelector('[data-iso-uxml-file]')?.click();
@@ -160,12 +161,15 @@ export function bindIsoStageControls(host, state, seg, onMutate, rerender) {
   bindBtnState('data-iso-input-mode', 'inputMode', 'isoInputMode');
   bindBtnState('data-iso-plane', 'draftPlane', 'isoPlane');
   host.querySelector('[data-iso-plane-elev]')?.addEventListener('change', (e) => {
-    const v = Number(e.target.value);
+    const v = e.target.value.trim() ? Number(e.target.value) : NaN;
     if (Number.isFinite(v)) state.iso3d = { ...state.iso3d, draftElevationMm: v };
   });
   host.querySelector('[data-iso-xyz-input]')?.addEventListener('input', (e) => { state.iso3d.xyzInput = e.target.value; });
   host.querySelector('[data-iso-range-len]')?.addEventListener('input', (e) => { state.iso3d.rangeLengthInput = e.target.value; });
-  host.querySelector('[data-iso-range-unit]')?.addEventListener('change', (e) => { state.iso3d.rangeUnit = e.target.value; });
+  host.querySelector('[data-iso-range-unit]')?.addEventListener('change', (e) => { const iso=state.iso3d, raw=iso.rangeLengthInput.trim(), next=e.target.value;
+    const mm=raw?Number(raw)*UNIT_MM[iso.rangeUnit]:NaN;
+    state.iso3d={...iso,rangeUnit:next,rangeLengthInput:Number.isFinite(mm)?String(mm/UNIT_MM[next]):raw,dragPreview:null};
+    rerender(); });
   host.querySelectorAll('[data-iso-step]').forEach((b) => b.addEventListener('click', () => {
     const stepUnit = Number(b.dataset.isoStep) / (UNIT_MM[state.iso3d.rangeUnit] ?? 1);
     const next = Math.max(1, (Number(state.iso3d.rangeLengthInput) || 0) + stepUnit);

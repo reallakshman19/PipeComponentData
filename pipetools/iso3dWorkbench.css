@@ -893,3 +893,25 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
 .iso-edit-title { font-size: 12.5px; font-weight: 700; color: var(--text); }
 .iso-catalog-row-wrap { display: flex; flex-direction: column; gap: 3px; }
 .iso-carve-chip { width: 100%; font-size: 12px; border-color: var(--blue); }
+
+/* Field workspace: large scene above contextual controls; keep all actions reachable. */
+@media (max-width: 767px) {
+  .iso-workbench { gap: 5px; padding: 4px; }
+  .iso-canvas-host { height: max(275px, 60dvh); }
+  .iso-workbench:has(.iso-drawer-host:not([hidden])) .iso-canvas-host { height: max(205px, 40dvh); }
+  .iso-range-bar button, .iso-drawer-tabs button, .iso-sheet-foot button,
+  .iso-range-inputs input, .iso-range-inputs select, .iso-strip button,
+  .iso-drawer-host .iso-apply-btn, .iso-drawer-host [data-iso-close-drawer] { min-height: 44px; }
+  .iso-drawer-host { max-height: 48dvh; overflow: auto; overscroll-behavior: contain; }
+  .iso-side-col { min-width: 0; }
+  .iso-range-inputs { flex-wrap: wrap; }
+}
+@media (min-width: 1100px) {
+  .iso-workbench:has(.iso-drawer-host:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); }
+  .iso-side-col { min-width: 0; overflow: auto; }
+  .iso-canvas-host { height: min(65dvh, 760px); }
+}
+@media (max-height: 450px) and (orientation: landscape) {
+  .iso-workbench:has(.iso-drawer-host:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 40%); }
+  .iso-workbench .iso-canvas-host { height: max(170px, 55dvh); }
+}

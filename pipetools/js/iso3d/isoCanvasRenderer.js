@@ -21,7 +21,8 @@ export function getIsoCanvasViewport(svgHost) {
 function stressColor(ratio, stressMPa, hasSpecs, heatmapOn) {
   if (!hasSpecs) return 'var(--iso-warn, #f59e0b)';
   if (!heatmapOn || (ratio == null && stressMPa == null)) return 'var(--iso-pipe, #38bdf8)';
-  const r = ratio ?? (stressMPa / 137.9);
+  if (ratio == null) return 'var(--iso-warn, #f59e0b)';
+  const r = ratio;
   if (r > 1) return '#f43f5e';
   if (r > 0.75) return 'var(--iso-warn, #f59e0b)';
   if (r > 0.4) return '#10b981';
@@ -36,7 +37,8 @@ function renderGrid(camera, basis, view, nodes) {
     minY = Math.min(minY, Math.floor((n.y - 1500) / 1000) * 1000);
     maxY = Math.max(maxY, Math.ceil((n.y + 1500) / 1000) * 1000);
   }
-  const step = Math.max(maxX - minX, maxY - minY) > 14000 ? 2000 : 1000;
+  const span = Math.max(maxX - minX, maxY - minY);
+  const step = Math.max(span > 14000 ? 2000 : 1000, Math.ceil(span / 120000) * 1000);
   const line = (p1, p2) => {
     const a = projectIsoPoint(p1, { ...camera, basis }, view), b = projectIsoPoint(p2, { ...camera, basis }, view);
     return `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="var(--iso-grid-line, rgba(148,163,184,0.16))" stroke-width="1"/>`;
@@ -89,7 +91,7 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
   const nodeProj = new Map();
   for (const n of renderNodes) nodeProj.set(n.id, projectPt([n.x, n.y, n.z]));
 
-  const solveRes = job?.result?.ok ? job.result : livePreview;
+  const solveRes = job?.status === 'DONE' && job.result?.ok ? job.result : null;
   const selCol = resolveSelectionColor(isoState);
   const colorMode = overlay.heatmap === false && (overlay.colorMode ?? 'stress') === 'stress' ? 'flat' : (overlay.colorMode ?? 'stress');
   const odOrder = colorMode === 'od' ? [...new Set(doc.segments.map((s) => Math.round((s.diameter || 0) * 10) / 10).filter((v) => v > 0))].sort((a, b) => a - b) : null;

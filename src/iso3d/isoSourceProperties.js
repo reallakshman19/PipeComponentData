@@ -1,0 +1,53 @@
+/** Preserve external property spelling while applying qualified uniform parent edits. */
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const temp=(x,u)=>String(u).toUpperCase().startsWith('C')?(x-32)*5/9:String(u).toUpperCase().startsWith('F')?x:NaN;
+const pressure=(x,u)=>({kpa:1000,mpa:1,bar:10,psi:145.03773773,pa:1e6}[String(u).toLowerCase()]??NaN)*x;
+const identity=x=>x;
+const fields={
+  tOperate:['TEMPERATURE-1','temperature1C',temp,'temperature'],
+  tInstall:['INSTALLATION-TEMPERATURE','installationTemperatureC',temp,'temperature'],
+  internalMPa:['PRESSURE-1','pressure1KPa',pressure,'pressure'],
+  externalMPa:['EXTERNAL-PRESSURE',null,pressure,'pressure'],
+  allowableMPa:['ALLOWABLE-STRESS',null,pressure,'pressure'],
+  corrosionMm:['CORROSION-ALLOWANCE','corrosionAllowanceMm',identity],
+  insulationMm:['INSULATION-THICKNESS','insulationThickness',identity],
+  fluidDensityKgM3:['FLUID-DENSITY-KG-M3','fluidDensityKgM3',identity],
+  insulationDensityKgM3:['INSULATION-DENSITY-KG-M3','insulationDensityKgM3',identity],
+};
+function withoutProcess(s) {
+  const meta={...s.meta};for(const k of Object.keys(fields)) delete meta[k];
+  return {...s,meta};
+}
+export function collectSourcePropertyEdits(source, doc) {
+  const current=new Map(doc.segments.map(s=>[s.id,s])), edits=new Map(), lossIds=[];
+  const groups=new Map();
+  for(const before of source.segments){
+    const after=current.get(before.id), parent=before.meta?.sourceComponentId;
+    if(!after||!eq(withoutProcess(before),withoutProcess(after))) {lossIds.push(before.id);continue;}
+    if(!parent) {if(!eq(before,after)) lossIds.push(before.id);continue;}
+    const pairs=groups.get(parent)??[];pairs.push([before,after]);groups.set(parent,pairs);
+  }
+  for(const [parent,pairs] of groups){
+    for(const [key,[attr,alias,convert,unit]] of Object.entries(fields)){
+      if(!pairs.some(([a,b])=>!eq(a.meta?.[key],b.meta?.[key]))) continue;
+      const vals=pairs.map(([,b])=>b.meta?.[key]), value=vals[0];
+      if(!Number.isFinite(value)||!vals.every(v=>v===value)) {lossIds.push(parent);continue;}
+      const raw=convert(value,source.graph.units?.[unit]);
+      if(!Number.isFinite(raw)) {lossIds.push(parent);continue;}
+      const changes=edits.get(parent)??[];changes.push({attr,alias,raw,key,value});edits.set(parent,changes);
+    }
+  }
+  return {edits,lossIds};
+}
+export function applySourcePropertyEdits(graph,edits) {
+  for(const c of graph.components){
+    for(const {attr,alias,raw,key,value} of edits.get(c.id)??[]){
+      for(const target of [c.rawAttributes,c.derived?.engineeringAttributes]){
+        if(!target) continue;
+        target[attr]=raw;
+        if(Object.hasOwn(target,key)) target[key]=value;
+        if(alias&&Object.hasOwn(target,alias)) target[alias]=alias.endsWith('C')?(value-32)*5/9:alias.endsWith('KPa')?value*1000:value;
+      }
+    }
+  }
+}

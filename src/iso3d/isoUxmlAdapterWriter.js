@@ -1,5 +1,6 @@
 /** Writer emitting exact WT01_C2 piping-adapter/v1 (CEG, MM/C/kPa) UXML from 3D Iso docs. */
 
+import { reconcileIsoSource } from './isoSourceMap.js';
 import { BORE_TO_STD_SECTION } from './isoUxmlAttrHelper.js';
 
 const rnd = (v, d = 4) => (Number.isFinite(v) ? Math.round(v * 10 ** d) / 10 ** d : null);
@@ -101,7 +102,9 @@ export function isoDocToPipingAdapterGraph(doc, { now = new Date().toISOString()
   for (const n of doc.nodes) {
     if (![n.x, n.y, n.z].every((c) => Number.isFinite(Number(c)))) throw Error(`Invalid coordinate on node ${n.id}.`);
   }
-  const lineRef = doc.segments.find((s) => s.meta?.sourceRackLineId)?.meta.sourceRackLineId || 'ISO3D-LINE';
+  const source = reconcileIsoSource(doc, draft => isoDocToPipingAdapterGraph(draft, { now }));
+  if (source?.graph) return source.graph;
+  const defaultLineRef = doc.segments.find((s) => s.meta?.sourceRackLineId)?.meta.sourceRackLineId || 'ISO3D-LINE';
   const workSegs = structuredClone(doc.segments);
   const workNodes = new Map(doc.nodes.map((n) => [n.id, { ...n }]));
   const previews = [];
@@ -132,6 +135,7 @@ export function isoDocToPipingAdapterGraph(doc, { now = new Date().toISOString()
   const components = [], anchors = [], ports = [], segments = [], supports = [];
   const segByNode = new Map();
   workSegs.forEach((s) => {
+    const lineRef = s.meta?.sourceLineRef || s.meta?.sourceRackLineId || defaultLineRef;
     const cid = String(s.id), bore = inferBore(s.diameter ?? nMap.get(s.startNodeId)?.diameter);
     const a1 = `${cid}:a1`, a2 = `${cid}:a2`, [segType, r1, r2] = SEG_KIND[s.type] ?? SEG_KIND.PIPE;
     const { raw, norm: nm, derived } = buildAttrs(s, bore, lineRef);
@@ -144,13 +148,14 @@ export function isoDocToPipingAdapterGraph(doc, { now = new Date().toISOString()
       { id: `${cid}:${r1}`, componentId: cid, anchorId: a1, role: r1, bore, connectsTo: 'ENDPOINT', maxDegree: 1, diagnostics: [] },
       { id: `${cid}:${r2}`, componentId: cid, anchorId: a2, role: r2, bore, connectsTo: 'ENDPOINT', maxDegree: 1, diagnostics: [] },
     );
-    segments.push({ id: `${cid}:SEG`, componentId: cid, type: segType, startAnchorId: a1, endAnchorId: a2, supportAnchorId: '', bore, length: null, lengthUnit: 'MM', diagnostics: [] });
+    segments.push({ id: `${cid}:SEG`, componentId: cid, type: segType, startAnchorId: a1, endAnchorId: a2, supportAnchorId: '', bore, length: Math.hypot(nB.x-nA.x,nB.y-nA.y,nB.z-nA.z), lengthUnit: 'MM', diagnostics: [] });
     components.push({ id: cid, sourceRefs: [{ format: 'CEG', componentId: cid }], type: s.type, normalizedType: s.type, pipelineRef: lineRef, lineKey: '', refNo: '', seqNo: '', name: cid, bore, branchBore: null, boreUnit: 'MM', sizeRaw: String(bore), skey: '', ca: {}, rawAttributes: raw, normalized: nm, derived, anchorIds: [a1, a2], portIds: [`${cid}:${r1}`, `${cid}:${r2}`], segmentIds: [`${cid}:SEG`], supportId: '', confidence: 'EXACT_SOURCE', diagnostics: [] });
     if (!segByNode.has(s.startNodeId)) segByNode.set(s.startNodeId, cid);
     if (!segByNode.has(s.endNodeId)) segByNode.set(s.endNodeId, cid);
   });
 
   previews.forEach(({ seg, ep1, cp, ep2 }) => {
+    const lineRef = seg.meta?.sourceLineRef || seg.meta?.sourceRackLineId || defaultLineRef;
     const cid = `ELB_${seg.id}`, bore = inferBore(seg.diameter);
     const { raw, norm: nm, derived } = buildAttrs(seg, bore, lineRef);
     const a1 = `${cid}:a1`, ac = `${cid}:a2`, a2 = `${cid}:a3`;
@@ -168,6 +173,8 @@ export function isoDocToPipingAdapterGraph(doc, { now = new Date().toISOString()
   for (const n of doc.nodes) {
     const sup = resolveSupportSpec(n);
     if (!sup) continue;
+    const host = workSegs.find(s=>s.id===segByNode.get(n.id));
+    const lineRef = host?.meta?.sourceLineRef || host?.meta?.sourceRackLineId || defaultLineRef;
     const [kind, rest] = sup, cid = `SUP_${n.id}`, aid = `${cid}:a1`, hostCid = segByNode.get(n.id) ?? workSegs[0]?.id ?? cid;
     anchors.push({ id: aid, componentId: cid, role: 'SUPPORT_POINT', point: ptObj(n), sourceField: 'SUPPORT_POINT', confidence: 'EXACT_SOURCE', derivationMethod: 'CEG_ANCHOR', diagnostics: [] });
     ports.push({ id: `${cid}:SUPPORT_POINT`, componentId: cid, anchorId: aid, role: 'SUPPORT_POINT', bore: 200, connectsTo: 'ENDPOINT', maxDegree: 1, diagnostics: [] });
@@ -182,6 +189,6 @@ export function isoDocToPipingAdapterGraph(doc, { now = new Date().toISOString()
     units: { coordinates: 'MM', bore: 'MM', length: 'MM', weight: 'KG', pressure: 'kPa', temperature: 'C', rotation: 'DEGREES' },
     adapter: { schema: 'piping-adapter/v1', importSessionId: '', idNamespace: 'CEG', datasetVersions: {} },
     sources: [], mappings: [], pipelines: [], components, anchors, ports, segments, supports,
-    topologyHints: [], rayEvidence: [], lossContract: [], diagnostics: [],
+    topologyHints: [], rayEvidence: [], lossContract: source?.lossIds?.length ? [{ severity: 'WARNING', code: 'SOURCE_RECONSTRUCTION_LIMITED', message: 'Edited source records require regenerated physical identities; original mapping not fully preserved.', affectedIds: source.lossIds }] : [], diagnostics: [],
   };
 }

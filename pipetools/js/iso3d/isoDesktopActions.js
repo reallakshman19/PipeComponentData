@@ -58,7 +58,7 @@ export function hitAtCanvasEvent(canvasHost, getCtx, e) {
 }
 
 function formatHoverReadout(iso, hit) {
-  const res = iso.job?.result?.ok ? iso.job.result : null;
+  const res = iso.job?.status === 'DONE' && iso.job.result?.ok ? iso.job.result : null;
   if (hit.kind === 'segment') {
     const s = hit.seg;
     const mode = iso.overlay?.colorMode ?? 'stress';
@@ -67,7 +67,7 @@ function formatHoverReadout(iso, hit) {
       return `${s.id} · ${s.type} · ${ov.readout}`;
     }
     const st = res?.elementStresses?.[s.id];
-    if (st) return `${s.id} · ${st.stressMPa.toFixed(1)} MPa${st.ratio != null ? ` (${st.ratio.toFixed(3)})` : ''}`;
+    if (Number.isFinite(st?.stressMPa)) return `${s.id} · ${st.stressMPa.toFixed(1)} MPa${st.ratio != null ? ` (${st.ratio.toFixed(3)})` : ''}`;
     return s.diameter > 0 ? `${s.id} · ${s.type} ${s.diameter.toFixed(0)}×${(s.thickness ?? 0).toFixed(1)} mm` : `${s.id} · ${s.type} (Tap Spec)`;
   }
   if (hit.kind === 'node') {
@@ -124,7 +124,10 @@ export function bindIsoDesktopActions(canvasHost, getCtx, handlers) {
     e.preventDefault();
     const { iso } = getCtx();
     const factor = e.deltaY < 0 ? 1.12 : 0.89;
-    handlers.onZoomCamera(Math.max(0.01, Math.min(2.5, iso.camera.zoom * factor)));
+    const zoom = Math.max(0.01, Math.min(2.5, iso.camera.zoom * factor));
+    const ratio=zoom/iso.camera.zoom, rect=canvasHost.getBoundingClientRect();
+    const x=e.clientX-rect.left-rect.width/2, y=e.clientY-rect.top-rect.height/2;
+    handlers.onOrbitCamera({zoom,panX:x-(x-(iso.camera.panX||0))*ratio,panY:y-(y-(iso.camera.panY||0))*ratio});
   }, { passive: false });
 }
 

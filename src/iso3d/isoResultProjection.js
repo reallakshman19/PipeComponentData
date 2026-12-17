@@ -51,13 +51,13 @@ export function projectIsoSolveResult(solveOut) {
   const nodeDisplacements = {};
   const nodeRotations = {};
   const nodeReactions = {};
-  let maxDispMm = 0;
+  let maxDispMm = null;
   let maxDispNodeId = null;
 
   for (const [id, n] of Object.entries(frameRes.nodeResults ?? {})) {
     const d = Array.isArray(n.displacement) ? n.displacement : [0, 0, 0, 0, 0, 0];
     const mag = Math.hypot(d[0] ?? 0, d[1] ?? 0, d[2] ?? 0);
-    if (mag >= maxDispMm) {
+    if (maxDispMm === null || mag >= maxDispMm) {
       if (mag > maxDispMm || !maxDispNodeId) maxDispNodeId = id;
       maxDispMm = mag;
     }
@@ -69,7 +69,7 @@ export function projectIsoSolveResult(solveOut) {
   }
 
   const elementStresses = {};
-  let maxStressMPa = 0;
+  let maxStressMPa = null;
   let maxRatio = null;
   let governingSegmentId = null;
 
@@ -81,24 +81,24 @@ export function projectIsoSolveResult(solveOut) {
       ?? el.sampledNominalVMMPa
       ?? el.nominalMaxEquivalentStressMPa
       ?? el.stressSummary?.maxVonMisesMPa
-      ?? 0;
+      ?? null;
     const ratio = lc?.ratio ?? el.ratio ?? (
       (sid === 'contact-history' || sid === 'spatial-frame-3d') && solveOut.allowableMPa > 0 && Number.isFinite(stress) && stress > 0
         ? stress / solveOut.allowableMPa
         : null
     );
-    if (Number.isFinite(stress) && stress >= maxStressMPa) {
+    if (Number.isFinite(stress) && (maxStressMPa === null || stress >= maxStressMPa)) {
       if (stress > maxStressMPa || !governingSegmentId) governingSegmentId = id;
       maxStressMPa = stress;
     }
     if (Number.isFinite(ratio)) maxRatio = maxRatio === null ? ratio : Math.max(maxRatio, ratio);
-    elementStresses[id] = { stressMPa: Number.isFinite(stress) ? stress : 0, ratio };
+    elementStresses[id] = { stressMPa: Number.isFinite(stress) ? stress : null, ratio };
   }
 
   if (sid === 'gc3d-cantilever' || sid === 'branch-screening') {
     for (const leg of r.legResults ?? []) {
-      const stress = Number.isFinite(leg.SE_psi) ? leg.SE_psi * 0.006894757293168361 : (leg.stressMPa ?? 0);
-      if (stress > maxStressMPa) maxStressMPa = stress;
+      const stress = Number.isFinite(leg.SE_psi) ? leg.SE_psi * 0.006894757293168361 : (leg.stressMPa ?? null);
+      if (Number.isFinite(stress) && (maxStressMPa===null || stress > maxStressMPa)) maxStressMPa = stress;
       const ratio = leg.ratio ?? null;
       if (Number.isFinite(ratio)) maxRatio = maxRatio === null ? ratio : Math.max(maxRatio, ratio);
       elementStresses[leg.segmentId] = { stressMPa: stress, ratio };

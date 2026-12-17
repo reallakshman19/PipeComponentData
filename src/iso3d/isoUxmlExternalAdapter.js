@@ -1,5 +1,6 @@
 /** Reconstructs connected 3D Iso docs from external piping-adapter/v1 (CEG) UXML topologies. */
 
+import { captureIsoSourceMap } from './isoSourceMap.js';
 import { fitIsoElbowAtNode } from './isoFittingFitters.js';
 import { applyNodeSupport } from './isoSupportModel.js';
 import {
@@ -61,7 +62,7 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
     const baseMeta = {
       ...pMeta, ...(sch ? { schedule: sch } : {}),
       ...(type === 'VALVE' || type === 'FLANGE' || type === 'GASKET' ? { rigid: true } : {}),
-      ...(c.id ? { sourceComponentId: c.id } : {}),
+      ...(c.id ? { sourceComponentId: c.id, sourceSegmentId: s.id, sourceLineRef: c.pipelineRef } : {}),
     };
 
     if (type === 'TEE' && Array.isArray(c.anchorIds) && c.anchorIds.length >= 3) {
@@ -128,20 +129,25 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
     const a = anchorById.get(sup.supportAnchorId);
     const pt = a ? readPt(a.point ?? a.coords, scale) : null;
     if (!pt) continue;
-    let targetNodeId = doc.nodes.find((n) => dist3([n.x, n.y, n.z], pt) <= 1.0)?.id ?? null;
+    const declared = (sup.hostCandidates??[]).filter(h=>h.confidence==='EXPLICIT_ENGINEERING');
+    const hostIds = new Set(declared.map(h=>h.componentId));
+    const acceptHost = s=>!hostIds.size||hostIds.has(s.meta?.sourceComponentId);
+    const hostNodes = new Set(doc.segments.filter(acceptHost).flatMap(s=>[s.startNodeId,s.endNodeId]));
+    let targetNodeId = doc.nodes.find((n) => hostNodes.has(n.id)&&dist3([n.x, n.y, n.z], pt) <= 1.0)?.id ?? null;
     if (!targetNodeId) {
-      const split = splitClosestSegmentAtPoint(doc, pt, 2.5);
+      const split = splitClosestSegmentAtPoint(doc, pt, 2.5, acceptHost);
       if (split) { doc = split.doc; targetNodeId = split.nodeId; }
     }
-    if (!targetNodeId) continue;
+    if (!targetNodeId) { (doc.importWarnings??=[]).push('Unresolved support host: '+sup.id); continue; }
     const preset = mapSupportPreset(sup);
     const r = sup.restraint ?? {};
     const res = applyNodeSupport(doc, targetNodeId, {
-      preset, stiffnessNPerMm: r.stiffness ?? 150,
+      preset, stiffnessNPerMm: r.stiffness,
       gapMm: r.gap ?? 0, frictionCoefficient: r.frictionCoefficient ?? 0.3,
       normalStiffnessNPerMm: r.normalStiffness ?? 50000, supportLabel: sup.componentId,
     });
     if (res.ok) doc = res.doc;
+    else (doc.importWarnings??=[]).push(sup.id+': '+res.error+' Source retained; restraint not applied.');
   }
 
   for (const elb of g.components ?? []) {
@@ -164,7 +170,7 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
       const eraw = elb.rawAttributes ?? {};
       doc = {
         ...fit.doc,
-        segments: fit.doc.segments.map((s) => (s.id === fit.fittedSegmentId ? { ...s, meta: { ...s.meta, ...arcMeta, ...(eraw['BEND-FACTOR-METHOD'] ? { bendFactorMethod: eraw['BEND-FACTOR-METHOD'] } : {}), ...(eraw['BEND-PRESSURE-CORRECTION'] ? { bendPressureCorrection: eraw['BEND-PRESSURE-CORRECTION'] } : {}) } } : s)),
+        segments: fit.doc.segments.map((s) => (s.id === fit.fittedSegmentId ? { ...s, meta: { ...s.meta, sourceComponentId: elb.id, sourceSegmentId: null, sourceLineRef: elb.pipelineRef, ...arcMeta, ...(eraw['BEND-FACTOR-METHOD'] ? { bendFactorMethod: eraw['BEND-FACTOR-METHOD'] } : {}), ...(eraw['BEND-PRESSURE-CORRECTION'] ? { bendPressureCorrection: eraw['BEND-PRESSURE-CORRECTION'] } : {}) } } : s)),
       };
     }
   }
@@ -173,5 +179,6 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
   doc.activeNodeId = doc.nodes.at(-1)?.id ?? doc.nodes[0].id;
   doc.selectedSegmentId = doc.segments[0]?.id ?? null;
   doc.selectedNodeId = null;
+  doc.sourceMap = captureIsoSourceMap(g, doc, scale);
   return doc;
 }

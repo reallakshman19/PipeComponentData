@@ -38,7 +38,7 @@ export function renderIsoRangeBarHtml(iso, seg) {
   if (collapsed) {
     return `<div class="iso-range-collapsed">
       <button type="button" class="iso-mini-btn" data-iso-toggle-draw>▸ Draw (${esc(iso.rangeLengthInput)} ${esc(iso.rangeUnit)} · ${esc(axLbl)})</button>
-      ${editOn ? '' : `<button type="button" class="iso-mini-btn iso-unlock-pill" data-iso-toggle-edit-mode>🔒 Unlock Edit</button>`}
+
       <button type="button" class="iso-apply-btn" data-iso-add-leg ${dis}>+ Add ${esc(iso.drawType)}</button>
     </div>`;
   }
@@ -50,7 +50,7 @@ export function renderIsoRangeBarHtml(iso, seg) {
   return `<div class="iso-plane-row">
       <div class="iso-axis-pills" role="group" aria-label="Entry mode">
         ${iso.activeDrawer ? `<button type="button" class="iso-mini-btn" data-iso-toggle-draw title="Collapse Draw Bar">▾ Hide</button>` : ''}
-        ${!editOn ? `<button type="button" class="iso-mini-btn iso-unlock-pill" data-iso-toggle-edit-mode>🔒 View · Unlock Edit</button>` : ''}
+
         <button type="button" class="iso-ax-btn ${!isXyz ? 'active' : ''}" data-iso-input-mode="AXIS">Axis</button>
         <button type="button" class="iso-ax-btn ${isXyz ? 'active' : ''}" data-iso-input-mode="XYZ">XYZ</button>
         <button type="button" class="iso-ax-btn ${iso.toolMode === 'PICK' ? 'active' : ''}" data-iso-toggle-tool title="Toggle canvas tap/orbit vs active-node drag">${iso.toolMode === 'PICK' ? 'Orbit/Pick' : 'Drag Draw'}</button>

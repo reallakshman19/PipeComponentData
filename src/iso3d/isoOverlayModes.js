@@ -94,7 +94,8 @@ export function resolveSegmentOverlayInfo(seg, doc, solveRes, mode = 'stress', o
   const st = solveRes?.elementStresses?.[seg.id];
   if (!hasSpecs) return { color: 'var(--iso-warn, #f59e0b)', readout: 'Missing Spec', assigned: false };
   if (!st || (st.ratio == null && st.stressMPa == null)) return { color: 'var(--iso-pipe, #38bdf8)', readout: 'Unsolved', assigned: true };
-  const r = st.ratio ?? (st.stressMPa / 137.9);
+  if (!Number.isFinite(st.ratio)) return { color: MISSING_COL, readout: 'No allowable / ratio', assigned: false };
+  const r = st.ratio;
   return { color: bucketColor(r, [0.4, 0.75, 1.0], ['#0ea5e9', '#10b981', '#f59e0b', '#f43f5e']), readout: `${(r * 100).toFixed(0)}%`, assigned: true };
 }
 

@@ -79,7 +79,7 @@ export function extractExternalProcessMeta(comp = {}, units = {}) {
   const densityKgM3 = numOrNull(raw['MATERIAL-DENSITY-KG-M3'] ?? raw.densityKgM3);
   const massKgPerM = numOrNull(raw.catalogueWeightKgPerM ?? raw.massKgPerM);
   const allowRaw = numOrNull(raw['ALLOWABLE-STRESS'] ?? raw.allowableMPa);
-  const allowableMPa = allowRaw != null ? toMPa(allowRaw, pUnit) : (Object.keys(raw).length && (tOperate != null || internalMPa != null) ? 137.9 : null);
+  const allowableMPa = allowRaw != null ? toMPa(allowRaw, pUnit) : null;
   const externalMPa = toMPa(raw['EXTERNAL-PRESSURE'] ?? raw.externalMPa, pUnit);
   const millTolerance = numOrNull(raw['MILL-TOLERANCE'] ?? raw.millTolerance);
   const qualityFactor = numOrNull(raw['QUALITY-FACTOR'] ?? raw.qualityFactor);
@@ -139,10 +139,11 @@ export function computeElbowArcMeta(ep1Pt, cpPt, ep2Pt, c2e) {
   return { bendRadiusMm: R, bendFactorMethod: 'B31J2017_UNFLANGED_90', arc: { centerMm, normal, sweepRad: theta } };
 }
 
-export function splitClosestSegmentAtPoint(doc, pt, tolMm = 2.5) {
+export function splitClosestSegmentAtPoint(doc, pt, tolMm = 2.5, accept = () => true) {
   const nMap = new Map(doc.nodes.map((n) => [n.id, n]));
   let best = null;
   for (const s of doc.segments) {
+    if (!accept(s)) continue;
     const a = nMap.get(s.startNodeId), b = nMap.get(s.endNodeId);
     if (!a || !b) continue;
     const vx = b.x - a.x, vy = b.y - a.y, vz = b.z - a.z, L2 = vx * vx + vy * vy + vz * vz;

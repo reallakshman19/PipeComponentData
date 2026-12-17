@@ -24,11 +24,12 @@ export function bindIsoCanvasStage(canvasHost, state, onMutate, rerender) {
   if (typeof ResizeObserver === 'function' && canvasHost.dataset.roBound !== 'true') {
     canvasHost.dataset.roBound = 'true';
     let lastKey = '', lastH = 0;
-    new ResizeObserver(() => {
+    const observer = new ResizeObserver(() => {
       if (!state.iso3d) return;
       const v = getIsoCanvasViewport(canvasHost);
       const key = `${v.width}x${v.height}`;
       if (key === lastKey) return;
+      if (lastKey) canvasHost._isoCancelPointer?.();
       if (lastH > 40 && Math.abs(v.height - lastH) > 15 && state.iso3d.doc.segments.length) {
         const z = state.iso3d.camera.zoom * (v.height / lastH);
         state.iso3d = { ...state.iso3d, camera: { ...state.iso3d.camera, zoom: Math.max(0.01, Math.min(2.5, z)) } };
@@ -36,7 +37,9 @@ export function bindIsoCanvasStage(canvasHost, state, onMutate, rerender) {
       lastKey = key;
       lastH = v.height;
       scheduleIsoCanvasRedraw(canvasHost, () => state.iso3d);
-    }).observe(canvasHost);
+    });
+    observer.observe(canvasHost);
+    canvasHost._isoDisconnectResize = () => observer.disconnect();
   }
 
   bindIsoPointerController(canvasHost, () => ({ iso: state.iso3d, proj: canvasHost._isoProj }), {

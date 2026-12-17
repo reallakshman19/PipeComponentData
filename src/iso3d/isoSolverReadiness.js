@@ -137,7 +137,7 @@ export function evaluateIsoReadiness(doc, requestedMode = 'AUTO', solverConfig =
     blockers.push('Response spectrum requires at least 2 [T, Sa] spectrum points.');
   }
 
-  const warnings = [];
+  const warnings = [...(doc?.importWarnings??[])];
   if (missingThermal.length) warnings.push(`Operating Temp unset on ${missingThermal.length} element(s); thermal load uses default/zero.`);
   if (hasPressure && !hasAllowable) warnings.push('Pressure set without allowableMPa; stress ratio unassessed.');
   const distinctTemps = new Set(geometry.segments.map((s) => s.meta?.tOperate).filter((v) => v != null));
