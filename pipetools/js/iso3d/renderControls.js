@@ -51,7 +51,8 @@ export function renderIsoCanvasHudHtml(iso) {
 
 export function bindIso3dStrip(host, state, onMutateDoc, rerender) {
   host.querySelectorAll('[data-iso-comp]').forEach((btn) => btn.addEventListener('click', () => {
-    state.iso3d = { ...state.iso3d, drawType: btn.dataset.isoComp, infoBanner: `Next component: ${btn.dataset.isoComp}` };
+    const nextType = btn.dataset.isoComp;
+    state.iso3d = { ...state.iso3d, drawType: nextType, infoBanner: `Next component: ${nextType}${state.iso3d.activeDrawer === 'spec' ? ' (use Splice/Convert below for active pipe)' : ''}` };
     rerender();
   }));
   host.querySelectorAll('[data-iso-action]').forEach((btn) => btn.addEventListener('click', () => {
@@ -121,7 +122,8 @@ export function bindIsoStageControls(host, state, seg, onMutate, rerender) {
     const target = b.dataset.isoOpen;
     const nextDrawer = state.iso3d.activeDrawer === target ? null : target;
     state.iso3d = { ...state.iso3d, activeDrawer: nextDrawer, drawExpanded: false };
-    if (nextDrawer === 'spec') void ensureIsoCatalogForSegment(state, seg?.type ?? state.iso3d.drawType, rerender);
+    const specSeg = seg ?? state.iso3d.doc.segments.at(-1);
+    if (nextDrawer === 'spec') void ensureIsoCatalogForSegment(state, specSeg?.type ?? state.iso3d.drawType, rerender);
     rerender();
   }));
   host.querySelector('[data-iso-close-drawer]')?.addEventListener('click', () => {

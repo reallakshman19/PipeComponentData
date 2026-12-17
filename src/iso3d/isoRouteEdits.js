@@ -37,7 +37,7 @@ export function splitSegmentAtFraction(doc, segmentId, fraction = 0.5) {
       segments,
       activeNodeId: splitNode.id,
       selectedNodeId: splitNode.id,
-      selectedSegmentId: null,
+      selectedSegmentId: first.id,
     },
     splitNodeId: splitNode.id,
     createdSegmentId: second.id,

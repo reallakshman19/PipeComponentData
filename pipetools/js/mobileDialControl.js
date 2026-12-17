@@ -157,7 +157,7 @@ function renderHorizontalDial(label, items, activeIdx) {
     if (Math.abs(d) > 2) continue;
     const active = d === 0;
     const x = d * 56;
-    const y = Math.round(20 + Math.abs(d) * Math.abs(d) * 1.4);
+    const y = Math.round(22 + Math.abs(d) * 1.4);
     const item = items[i];
     cells += `<button type="button" role="option" id="dial-h-${i}" aria-selected="${active}" data-dial-idx="${i}" data-dial-value="${esc(item.value)}" data-available="${item.available ? 'true' : 'false'}" class="dial-horiz-tick ${active ? 'active' : ''}" style="--dial-hx:${x}px;top:${y}px">${esc(item.label)}</button>`;
   }

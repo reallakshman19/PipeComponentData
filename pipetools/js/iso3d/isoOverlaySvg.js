@@ -65,29 +65,45 @@ function renderDeflectedLayer(doc, nodeMap, nodeProj, cam, view, solveRes, effSc
   return `<g class="iso-displaced">${curves}${drifts}</g>`;
 }
 
-function renderReactionLayer(nodeMap, nodeProj, cam, view, reactions) {
+function pickReactionLabelPos(doc, nodeMap, nodeProj, nid, p, sx, sy, ux, uy, view) {
+  const n = nodeMap.get(nid);
+  const segMids = doc.segments
+    .filter((s) => s.startNodeId === nid || s.endNodeId === nid)
+    .map((s) => { const a = nodeProj.get(s.startNodeId), b = nodeProj.get(s.endNodeId); return a && b ? [(a.x + b.x) / 2, (a.y + b.y) / 2 - 12] : null; })
+    .filter(Boolean);
+  const hasSup = String(n?.restraint ?? 'FREE').toUpperCase() !== 'FREE' || Boolean(n?.meta?.isoSupport);
+  const cands = [
+    [sx + (Math.abs(uy) > 0.65 ? (ux >= 0 ? 28 : -28) : ux * 16), sy + (uy > 0.45 ? -4 : uy * 12)],
+    [p.x - 36, p.y + 4],
+    [p.x + 38, p.y + 4],
+    [p.x - 30, p.y - 16],
+    [p.x, p.y - 24],
+  ];
+  const bad = (x, y) => (hasSup && Math.abs(x - p.x) < 38 && y > p.y - 6 && y < p.y + 44)
+    || (x > p.x - 4 && x < p.x + 42 && y > p.y - 20 && y < p.y)
+    || segMids.some(([mx, my]) => Math.abs(x - mx) < 28 && Math.abs(y - my) < 16);
+  const chosen = cands.find(([x, y]) => !bad(x, y)) ?? cands[1];
+  return [clamp(chosen[0], 34, view.width - 34), clamp(chosen[1], 56, view.height - 46)];
+}
+
+function renderReactionLayer(doc, nodeMap, nodeProj, cam, view, reactions) {
   const entries = Object.entries(reactions ?? {}).map(([nid, r]) => ({
     nid, r, n: nodeMap.get(nid), p: nodeProj.get(nid), mag: Math.hypot(r[0] ?? 0, r[1] ?? 0, r[2] ?? 0),
   })).filter((e) => e.n && e.p && e.mag >= 5);
   if (!entries.length) return '';
   const maxMag = Math.max(...entries.map((e) => e.mag), 1);
 
-  return `<g class="iso-reaction-vectors">${entries.map(({ n, p, r, mag }) => {
+  return `<g class="iso-reaction-vectors">${entries.map(({ nid, n, p, r, mag }) => {
     const tipWorld = [n.x - (r[0] / mag) * 800, n.y - (r[1] / mag) * 800, n.z - (r[2] / mag) * 800];
     const tp = projectIsoPoint(tipWorld, cam, view);
-    const dx = tp.x - p.x, dy = tp.y - p.y;
-    const len2d = Math.hypot(dx, dy) || 1;
-    const ux = dx / len2d, uy = dy / len2d;
-    const arm = 18 + (mag / maxMag) * 16;
+    const dx = tp.x - p.x, dy = tp.y - p.y, len2d = Math.hypot(dx, dy) || 1;
+    const ux = dx / len2d, uy = dy / len2d, arm = 18 + (mag / maxMag) * 16;
     const sx = p.x + ux * arm, sy = p.y + uy * arm;
     const isAnchor = String(n.restraint ?? '').toUpperCase().includes('ANCHOR') || String(n.restraint ?? '').toUpperCase().includes('PIN');
     const col = isAnchor ? '#f59e0b' : '#10b981';
-    const marker = isAnchor ? '#iso-anchor-arrow' : '#iso-react-arrow';
     const forceTxt = mag >= 1000 ? `${(mag / 1000).toFixed(1)}kN` : `${Math.round(mag)}N`;
-    // Offset reaction readout away from below-node support glyph label (y + 34).
-    const tx = clamp(sx + (Math.abs(uy) > 0.65 ? (ux >= 0 ? 28 : -28) : ux * 16), 34, view.width - 34);
-    const ty = clamp(sy + (uy > 0.45 ? -4 : uy * 12), 54, view.height - 46);
-    return `<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="${col}" stroke-width="2.2" marker-end="url(${marker})"/>
+    const [tx, ty] = pickReactionLabelPos(doc, nodeMap, nodeProj, nid, p, sx, sy, ux, uy, view);
+    return `<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="${col}" stroke-width="2.2" marker-end="url(${isAnchor ? '#iso-anchor-arrow' : '#iso-react-arrow'})"/>
       <text class="iso-svg-label" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" fill="${col}" font-size="12" font-weight="800" text-anchor="middle">${forceTxt}</text>`;
   }).join('')}</g>`;
 }
@@ -100,7 +116,7 @@ export function renderIsoResultsOverlaySvgs(doc, nodeProj, cam, view, overlay, s
   const { baseScale, effScale } = resolveEffectiveDispScale(overlay, solveRes.maxDispMm ?? 0, cam.zoom, view);
 
   const deflSvg = hasDisp ? renderDeflectedLayer(doc, nodeMap, nodeProj, cam, view, solveRes, effScale) : '';
-  const reactSvg = overlay.reactions ? renderReactionLayer(nodeMap, nodeProj, cam, view, solveRes.nodeReactions) : '';
+  const reactSvg = overlay.reactions ? renderReactionLayer(doc, nodeMap, nodeProj, cam, view, solveRes.nodeReactions) : '';
 
   let calloutSvg = '';
   const narrow = view.width < 480;

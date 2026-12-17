@@ -124,6 +124,7 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
   const segDrawables = [];
   const segProj = [];
 
+  const segLabels = [];
   for (const seg of doc.segments) {
     const a = nodeProj.get(seg.startNodeId), b = nodeProj.get(seg.endNodeId);
     if (!a || !b) continue;
@@ -144,9 +145,9 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
         ${isSel ? `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="var(--text)" stroke-width="${(widthPx + 6).toFixed(1)}" stroke-opacity="0.35" stroke-linecap="round"/>` : ''}
         <line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${color}" stroke-width="${widthPx.toFixed(1)}" ${hasSpecs ? '' : 'stroke-dasharray="7 4"'} stroke-linecap="round"/>
         ${componentGlyphSvg(seg, a, b, widthPx, color)}
-        ${overlay.labels ? `<text class="iso-svg-label" x="${((a.x + b.x) / 2).toFixed(1)}" y="${((a.y + b.y) / 2 - widthPx / 2 - 8).toFixed(1)}" fill="currentColor" font-size="12" font-weight="700" text-anchor="middle">${esc(seg.id)}${lenTag}${hasSpecs ? '' : ' ⚠'}</text>` : ''}
       </g>`,
     });
+    if (overlay.labels) segLabels.push(`<text class="iso-svg-label" x="${((a.x + b.x) / 2).toFixed(1)}" y="${((a.y + b.y) / 2 - widthPx / 2 - 8).toFixed(1)}" fill="currentColor" font-size="12" font-weight="700" text-anchor="middle">${esc(seg.id)}${lenTag}${hasSpecs ? '' : ' ⚠'}</text>`);
   }
   segDrawables.sort((x, y) => x.depth - y.depth);
 
@@ -189,6 +190,6 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
     svg = svgHost.querySelector('#iso3d-svg');
   }
   svg.setAttribute('viewBox', `0 0 ${view.width} ${view.height}`);
-  svg.innerHTML = `${renderIsoOverlayDefs()}${renderGrid(cam, basis, view, renderNodes)}<g class="iso-base-pipes" opacity="${baseOpacity}">${segDrawables.map((d) => d.svg).join('')}</g>${worldOverlaySvg}${nodesSvg}${rubberSvg}${hudOverlaySvg}${renderTriad(basis, view)}`;
+  svg.innerHTML = `${renderIsoOverlayDefs()}${renderGrid(cam, basis, view, renderNodes)}<g class="iso-base-pipes" opacity="${baseOpacity}">${segDrawables.map((d) => d.svg).join('')}</g>${worldOverlaySvg}${segLabels.length ? `<g class="iso-seg-labels">${segLabels.join('')}</g>` : ''}${nodesSvg}${rubberSvg}${hudOverlaySvg}${renderTriad(basis, view)}`;
   return { nodeProj, segProj, view };
 }

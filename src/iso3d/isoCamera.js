@@ -137,29 +137,20 @@ export function projectPointOntoSegment2d(px, py, a, b) {
 export function fitCameraToPoints(points, camera, viewport = { width: 390, height: 520 }) {
   if (!Array.isArray(points) || !points.length) return { ...camera };
   const basis = createCameraBasis(camera);
-  let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
-  let sumX = 0, sumY = 0, sumZ = 0;
+  let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity, minW = Infinity, maxW = -Infinity;
   for (const p of points) {
-    sumX += p[0]; sumY += p[1]; sumZ += p[2];
-    const u = dot(p, basis.right);
-    const v = dot(p, basis.up);
-    if (u < minU) minU = u;
-    if (u > maxU) maxU = u;
-    if (v < minV) minV = v;
-    if (v > maxV) maxV = v;
+    const u = dot(p, basis.right), v = dot(p, basis.up), w = dot(p, basis.forward);
+    if (u < minU) minU = u; if (u > maxU) maxU = u;
+    if (v < minV) minV = v; if (v > maxV) maxV = v;
+    if (w < minW) minW = w; if (w > maxW) maxW = w;
   }
-  const spanU = Math.max(400, maxU - minU);
-  const spanV = Math.max(400, maxV - minV);
-  const padW = Math.max(120, (viewport.width ?? 390) * 0.70);
-  const vh = viewport.height ?? 520;
-  const padH = Math.max(90, vh * (vh < 320 ? 0.46 : vh < 420 ? 0.56 : 0.62));
+  const midU = (minU + maxU) / 2, midV = (minV + maxV) / 2, midW = (minW + maxW) / 2;
+  const target = [0, 1, 2].map((i) => basis.right[i] * midU + basis.up[i] * midV + basis.forward[i] * midW);
+  const spanU = Math.max(400, maxU - minU), spanV = Math.max(400, maxV - minV);
+  const vw = viewport.width ?? 390, vh = viewport.height ?? 520;
+  const padW = Math.max(120, Math.min(vw * 0.78, vw - 96));
+  const reserveV = vh < 320 ? 116 : vh < 440 ? 118 : 124;
+  const padH = Math.max(84, Math.min(vh * 0.72, vh - reserveV));
   const zoom = Math.max(0.01, Math.min(2.5, Math.min(padW / spanU, padH / spanV)));
-  const n = points.length;
-  return {
-    ...camera,
-    panX: 0,
-    panY: 0,
-    zoom,
-    target: [sumX / n, sumY / n, sumZ / n],
-  };
+  return { ...camera, panX: 0, panY: 0, zoom, target };
 }

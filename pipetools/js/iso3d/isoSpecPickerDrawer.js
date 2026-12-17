@@ -6,7 +6,8 @@ import { filterPipeSpecRows, reconcileCatalogSelection } from '../pipespecFilter
 import { assignCatalogRowToSegment, applyManualSectionToSegment } from '../../../src/iso3d/isoCatalogBinding.js';
 import { fitIsoElbowAtNode, fitIsoTeeAtNode, fitIsoTerminalAtNode } from '../../../src/iso3d/isoFittingFitters.js';
 import { straightPipePressureDesign } from '../../../src/iso3d/solvers/engine/props/pressureDesign.js';
-import { pushIsoHistory } from '../../../src/iso3d/isoRouteModel.js';
+import { insertInlineComponent, pushIsoHistory } from '../../../src/iso3d/isoRouteModel.js';
+import { dbFamilyForIsoType, ensureIsoCatalogForSegment } from './isoCatalogLoader.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -39,9 +40,12 @@ export function renderIsoSpecDrawerHtml(iso) {
   const wt = m.pipe?.wall_mm ?? seg.thickness ?? '';
   const sch = m.schedule ?? '';
   const downIds = countDownstreamTargets(iso.doc, seg.id);
-  const rows = iso.catalog.rows ?? [];
+  const expectedFamily = dbFamilyForIsoType(seg.type);
+  const familyMismatch = Boolean(iso.catalog.family && iso.catalog.family !== expectedFamily);
+  const rows = familyMismatch ? [] : (iso.catalog.rows ?? []);
   const filtered = filterPipeSpecRows(rows, iso.catalog.filters ?? {});
   const previewRows = filtered.slice(0, 20);
+  const showConvertBar = seg.type === 'PIPE' && iso.drawType && iso.drawType !== 'PIPE';
   const wallCheck = od > 0 && wt > 0 && m.internalMPa > 0 && m.allowableMPa > 0
     ? straightPipePressureDesign({ pressureMPa: m.internalMPa, odMm: od, nominalWallMm: wt, allowableMPa: m.allowableMPa, qualityFactor: m.qualityFactor ?? 1, weldStrengthFactor: m.weldStrengthFactor ?? 1, coefficientY: m.coefficientY ?? 0.4, corrosionMm: m.corrosionMm ?? 0, millTolerancePct: m.millTolerance ?? 0 })
     : null;
@@ -65,13 +69,14 @@ export function renderIsoSpecDrawerHtml(iso) {
       <label>Sch<input type="text" data-iso-spec-sch value="${esc(sch)}" placeholder="40"></label>
       <button type="button" class="iso-apply-btn" data-iso-apply-manual-spec>Set &amp; Cascade</button>
     </div>
+    ${showConvertBar ? `<div class="iso-convert-bar"><span>Tool: <strong>${esc(iso.drawType)}</strong></span><div><button type="button" class="iso-mini-btn" data-iso-convert-seg="inline">Splice ${esc(iso.drawType)}</button> <button type="button" class="iso-mini-btn" data-iso-convert-seg="replace">Convert ${esc(seg.id)}</button></div></div>` : ''}
 
-    <div class="iso-dial-deck ${iso.catalog.loading ? 'is-loading' : ''}">
+    <div class="iso-dial-deck ${iso.catalog.loading || familyMismatch ? 'is-loading' : ''}">
       <div class="iso-h-dial-wrap"><div class="iso-dial-host" data-iso-dial="h"></div></div>
       <div class="iso-edge-dials">
         <div class="iso-dial-host" data-iso-dial="left"></div>
         <div class="iso-dial-center">
-          <div class="iso-match-count">${filtered.length} ${esc(iso.catalog.family ?? 'PIPE')} matches</div>
+          <div class="iso-match-count">${familyMismatch ? `Loading ${esc(expectedFamily)}...` : `${filtered.length} ${esc(iso.catalog.family ?? expectedFamily)} matches`}</div>
           <div class="iso-spec-rows">
             ${previewRows.length ? previewRows.map((r) => {
               const facts = buildPrimaryReadout(r).slice(0, 2).map((p) => `${p.label}:${p.value}`).join(' · ');
@@ -80,7 +85,7 @@ export function renderIsoSpecDrawerHtml(iso) {
                 <span>${esc(r.subtype || r.componentType)} · ${esc(r.nps || (r.largeNps ? `${r.largeNps}×${r.smallNps}` : ''))}" ${r.schedule ? `Sch ${esc(r.schedule)}` : r.classRating ? `CL ${esc(r.classRating)}` : ''}</span>
                 <small>${esc(facts)}</small>
               </button>${/ELBOW|TEE|CAP|BLIND/.test(String(r.subtype || r.componentType).toUpperCase()) && iso.doc.selectedNodeId ? `<button type="button" class="iso-mini-btn iso-carve-chip" data-iso-fit-node-row="${esc(r.id)}">Fit @ ${esc(iso.doc.selectedNodeId)}</button>` : ''}</div>`;
-            }).join('') : `<span class="iso-muted">${iso.catalog.loading ? 'Loading PipeSpec DB...' : 'No catalog rows match filter.'}</span>`}
+            }).join('') : `<span class="iso-muted">${iso.catalog.loading || familyMismatch ? 'Loading PipeSpec DB...' : 'No catalog rows match filter.'}</span>`}
           </div>
         </div>
         <div class="iso-dial-host" data-iso-dial="right"></div>
@@ -93,6 +98,21 @@ export function mountAndBindIsoSpecDrawer(host, state, getSeg, onMutateDoc, rere
   const iso = state.iso3d;
   const seg = getSeg();
   if (!host || !seg) return;
+
+  const expectedFamily = dbFamilyForIsoType(seg.type);
+  if (iso.catalog.family !== expectedFamily) {
+    if (!iso.catalog.loading) void ensureIsoCatalogForSegment(state, seg.type, rerender);
+    return;
+  }
+
+  host.querySelectorAll('[data-iso-convert-seg]').forEach((b) => b.addEventListener('click', () => {
+    try {
+      const lengthMm = b.dataset.isoConvertSeg === 'inline' ? 300 : null;
+      const res = insertInlineComponent(state.iso3d.doc, seg.id, { type: state.iso3d.drawType, lengthMm });
+      void ensureIsoCatalogForSegment(state, state.iso3d.drawType, rerender);
+      onMutateDoc(res.doc, `${lengthMm ? 'Spliced' : 'Converted'} ${state.iso3d.drawType} (${res.componentSegmentId})`);
+    } catch (err) { state.iso3d = { ...state.iso3d, errorBanner: err.message }; rerender(); }
+  }));
 
   const rows = iso.catalog.rows ?? [];
   const filters = iso.catalog.filters ?? { component: iso.catalog.family || 'PIPE' };

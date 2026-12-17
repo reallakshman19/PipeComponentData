@@ -198,6 +198,11 @@ test('Mobile Dial: all 53 catalog subtypes pass 5 positive tests + 5 falsifiers 
     falsifierAssertions += 1;
   }
 
+  // Negative check: paired VALVE rows must not pollute default ALL Pipe Size ticks with '6x10'
+  const valveRows = SUBTYPE_CASES.find((c) => c.family === 'VALVE')?.rows ?? [];
+  const allValveDial = buildRightDialModel(valveRows, { component: 'VALVE' });
+  assert.equal(allValveDial.items.some((i) => /[x×]/.test(String(i.value))), false, 'VALVE ALL Pipe Size dial should group paired sizes cleanly');
+
   assert.equal(positiveAssertions, SUBTYPE_CASES.length * 5);
   assert.equal(falsifierAssertions, SUBTYPE_CASES.length * 5);
 });

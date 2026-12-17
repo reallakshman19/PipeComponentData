@@ -143,7 +143,7 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
 }
 
 @media (min-width: 960px) {
-  .iso-canvas-host { height: clamp(390px, 56dvh, 580px); }
+  .iso-canvas-host { height: clamp(320px, 54dvh, 580px); }
 }
 
 .iso-canvas-host svg {
@@ -469,14 +469,14 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
 
 @media (min-width: 769px) {
   .iso-edge-dials {
-    grid-template-columns: minmax(120px, 165px) minmax(0, 1fr) minmax(120px, 165px);
+    grid-template-columns: minmax(96px, 122px) minmax(0, 1fr) minmax(96px, 122px);
   }
 }
 
 .iso-dial-host {
   position: relative;
-  height: 124px;
-  min-height: 124px;
+  height: 148px;
+  min-height: 148px;
   overflow: hidden;
   touch-action: none;
   user-select: none;
@@ -566,7 +566,8 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
   padding: 6px;
   border-left: 1px solid var(--line-soft);
   border-right: 1px solid var(--line-soft);
-  max-height: 156px;
+  height: 148px;
+  max-height: 148px;
   overflow-y: auto;
 }
 
@@ -611,6 +612,16 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
   scrollbar-width: none;
 }
 .iso-stepper-bar::-webkit-scrollbar { display: none; }
+.iso-stepper-nav {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .iso-stepper-nav { flex: 1 1 auto; }
+}
 .iso-stepper-pill {
   flex: 1 1 auto;
   min-width: 0;
@@ -631,8 +642,24 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
 .iso-range-collapsed {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+}
+@media (max-width: 640px) {
+  .iso-range-collapsed { justify-content: space-between; }
+}
+.iso-convert-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 6px;
+  padding: 6px 8px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  border: 1px dashed var(--blue);
+  background: var(--active-surface);
+  font-size: 12px;
 }
 .iso-slider-row {
   display: flex;

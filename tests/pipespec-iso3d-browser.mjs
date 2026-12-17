@@ -215,9 +215,20 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       await page.locator('#iso3d-svg .iso-reroute-preview polyline').waitFor({ state: 'attached' });
       await page.locator('[data-iso-commit-jog]').click();
       assert.equal(await page.locator('#iso3d-svg [data-seg-id]').count(), segBefore + 4);
-      // Verify Auto-Collapse hid axis/XYZ console while Edit drawer opened, then re-expand cleanly!
-      assert.equal(await page.locator('[data-iso-toggle-draw]').count(), 1);
-      await page.locator('[data-iso-toggle-draw]').click();
+      if (width < 960) {
+        // Verify Auto-Collapse hid axis/XYZ console on narrow viewports while Edit drawer opened, then re-expand cleanly!
+        assert.equal(await page.locator('[data-iso-toggle-draw]').count(), 1);
+        await page.locator('[data-iso-toggle-draw]').click();
+      } else {
+        // Desktop side-by-side keeps Draw Console visible and ANCHOR support glyph clear of bottom canvas edge
+        assert.equal(await page.locator('[data-iso-input-mode="XYZ"]').isVisible(), true);
+        const anchorBounds = await page.evaluate(() => {
+          const h = document.getElementById('iso3d-canvas-host')?.getBoundingClientRect();
+          const a = document.querySelector('#iso3d-svg [data-node-support="N1"]')?.getBoundingClientRect();
+          return h && a ? { bottomGap: h.bottom - a.bottom } : null;
+        });
+        assert.ok(anchorBounds && anchorBounds.bottomGap >= 4, `ANCHOR support clipped at desktop bottom: ${JSON.stringify(anchorBounds)}`);
+      }
       await page.locator('[data-iso-input-mode="XYZ"]').click();
       await page.locator('[data-iso-xyz-input]').fill('3000, 3500, 2000');
       await page.locator('[data-iso-add-xyz]').click();
@@ -231,6 +242,21 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       assert.equal(await page.locator('#iso3d-svg [data-seg-id]').count(), segBefore + 4);
 
       await page.screenshot({ path: path.join(out, `iso3d-${width}-${theme}.png`), fullPage: true });
+      if (width === 1440) {
+        // Verify split -> Valve tool -> Spec stays PIPE-synced without Family mismatch, and Splice Valve switches cleanly
+        await page.locator('[data-iso-open="support"]').click();
+        await page.locator('[data-iso-apply-split]').click();
+        await page.locator('[data-iso-comp="VALVE"]').click();
+        await page.locator('[data-iso-open="spec"]').click();
+        assert.match(await page.locator('.iso-match-count').textContent(), /PIPE matches/);
+        await page.locator('[data-iso-convert-seg="inline"]').click();
+        await page.locator('.iso-catalog-chip').first().waitFor({ state: 'visible', timeout: 8000 });
+        assert.match(await page.locator('.iso-match-count').textContent(), /VALVE matches/);
+        const rightDialTexts = await page.locator('.iso-dial-deck [data-iso-dial="right"] .dial-arc-tick').allTextContents();
+        assert.equal(rightDialTexts.some((t) => /[x×]/.test(t)), false, `Expected paired relief sizes merged out of VALVE ALL dial, got ${JSON.stringify(rightDialTexts)}`);
+        await page.locator('[data-iso-pick-row]').first().click();
+        assert.equal(await page.locator('.iso-banner.is-err').count(), 0);
+      }
       if (width === 390) {
         // 8. Full 10-element mobile thumb-only walkthrough (Detents + D-Pad + Stepper + NTS + Node Rail + Grouped Process)
         await page.locator('[data-iso-action="clear"]').click();

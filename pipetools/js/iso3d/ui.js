@@ -125,7 +125,10 @@ export function renderIso3dMain(state, actions) {
       onLongPressSegment: (segId) => { state.iso3d = { ...state.iso3d, processTargetSegId: segId, activeDrawer: 'process', drawExpanded: false, doc: { ...state.iso3d.doc, selectedSegmentId: segId } }; rerender(); },
       onDoubleTapSupportNode: (nodeId) => {
         state.iso3d = { ...state.iso3d, supportTargetNodeId: nodeId, activeDrawer: 'support', drawExpanded: false, doc: { ...state.iso3d.doc, selectedNodeId: nodeId } };
-        void ensureIsoCatalogForSegment(state, state.iso3d.drawType, rerender);
+        if (!state.iso3d.catalog.supportRows?.length) {
+          const curSeg = state.iso3d.doc.segments.find((s) => s.id === state.iso3d.doc.selectedSegmentId) ?? state.iso3d.doc.segments.at(-1);
+          void ensureIsoCatalogForSegment(state, curSeg?.type ?? 'PIPE', rerender);
+        }
         rerender();
       },
       onDoubleTapSupportSegment: (segId, fraction) => {
@@ -142,7 +145,7 @@ export function renderIso3dMain(state, actions) {
     });
   }
 
-  const seg = iso.doc.segments.find((s) => s.id === iso.doc.selectedSegmentId);
+  const seg = iso.doc.segments.find((s) => s.id === iso.doc.selectedSegmentId) ?? iso.doc.segments.at(-1);
   const canvasHost = host.querySelector('#iso3d-canvas-host');
   const hudSlot = canvasHost.querySelector('[data-iso-hud-slot]');
   if (hudSlot) hudSlot.innerHTML = renderIsoCanvasHudHtml(iso);

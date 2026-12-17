@@ -42,10 +42,12 @@ export function renderIsoStepperBarHtml(iso, seg) {
   const nodeLabel = curNode ? `${curNode.id}${deg >= 3 ? ' TEE' : ''}${supTag}` : 'N1';
 
   return `<div class="iso-stepper-bar" data-iso-stepper-bar>
-    <button type="button" class="iso-mini-btn" data-iso-step-mode title="Switch Segment / Node stepper">${mode === 'node' ? 'Node' : 'Seg'}</button>
-    <button type="button" class="iso-mini-btn" data-iso-step-dir="-1" aria-label="Previous item">◀</button>
-    <span class="iso-stepper-pill">${esc(mode === 'node' ? nodeLabel : segLabel)}</span>
-    <button type="button" class="iso-mini-btn" data-iso-step-dir="1" aria-label="Next item">▶</button>
+    <div class="iso-stepper-nav">
+      <button type="button" class="iso-mini-btn" data-iso-step-mode title="Switch Segment / Node stepper">${mode === 'node' ? 'Node' : 'Seg'}</button>
+      <button type="button" class="iso-mini-btn" data-iso-step-dir="-1" aria-label="Previous item">◀</button>
+      <span class="iso-stepper-pill">${esc(mode === 'node' ? nodeLabel : segLabel)}</span>
+      <button type="button" class="iso-mini-btn" data-iso-step-dir="1" aria-label="Next item">▶</button>
+    </div>
     <div class="iso-stepper-actions">
       ${mode === 'node' && curNode ? `<button type="button" class="iso-mini-btn ${iso.doc.activeNodeId === curNode.id ? 'is-on' : ''}" data-iso-branch-node="${esc(curNode.id)}">${iso.doc.activeNodeId === curNode.id ? 'Active*' : 'Branch Here'}</button>`
         : curSeg ? `<button type="button" class="iso-mini-btn" data-iso-branch-node="${esc(curSeg.endNodeId)}" title="Continue or branch from ${esc(curSeg.endNodeId)}">↳ ${esc(curSeg.endNodeId)}</button>
@@ -58,7 +60,8 @@ export function renderIsoStepperBarHtml(iso, seg) {
 
 /** Auto-collapsing Draw Console: Length Slider, metric detents, 6-axis D-Pad & XYZ mode. */
 export function renderIsoRangeBarHtml(iso, seg) {
-  const collapsed = Boolean(iso.activeDrawer) && iso.drawExpanded !== true;
+  const desktopSide = typeof window !== 'undefined' && window.innerWidth >= 960;
+  const collapsed = Boolean(iso.activeDrawer) && (desktopSide ? iso.drawExpanded === 'closed' : iso.drawExpanded !== true);
   const axLbl = iso.lockedAxis === 'AUTO' ? '+X' : iso.lockedAxis;
   if (collapsed) {
     return `<div class="iso-range-collapsed">
@@ -141,8 +144,9 @@ export function bindIsoStepperBar(host, state, rerender) {
 export function bindIsoThumbRange(host, state, seg, onMutate, rerender) {
   const viewSize = () => getIsoCanvasViewport(host.querySelector('#iso3d-canvas-host'));
   host.querySelector('[data-iso-toggle-draw]')?.addEventListener('click', () => {
-    const isCollapsed = Boolean(state.iso3d.activeDrawer) && state.iso3d.drawExpanded !== true;
-    state.iso3d = { ...state.iso3d, drawExpanded: isCollapsed };
+    const desktopSide = typeof window !== 'undefined' && window.innerWidth >= 960;
+    const isCollapsed = Boolean(state.iso3d.activeDrawer) && (desktopSide ? state.iso3d.drawExpanded === 'closed' : state.iso3d.drawExpanded !== true);
+    state.iso3d = { ...state.iso3d, drawExpanded: isCollapsed ? true : (desktopSide ? 'closed' : false) };
     rerender();
   });
   host.querySelector('[data-iso-toggle-tool]')?.addEventListener('click', () => {
