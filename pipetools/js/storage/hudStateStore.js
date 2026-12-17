@@ -4,10 +4,12 @@ const KEYS = {
   specDockOpen: 'pipetools.hud.specDockOpen.v1',
   mobilePane: 'pipetools.mobile.pane.v1',
   mobileFiltersOpen: 'pipetools.mobile.filtersOpen.v1',
+  mobileDialStage: 'pipetools.mobile.dialStage.v1',
   session: 'pipetools.session.v1',
 };
 
 const VALID_PANES = new Set(['list', 'drawing', 'details']);
+const VALID_STAGE_TABS = new Set(['drawing', 'rows', 'specs', 'inspector']);
 
 function storage() {
   try {
@@ -65,6 +67,18 @@ export function loadMobileFiltersOpen() {
 
 export function saveMobileFiltersOpen(open) {
   return writeBool(KEYS.mobileFiltersOpen, Boolean(open));
+}
+
+export function loadMobileDialStageTab() {
+  const raw = String(storage()?.getItem(KEYS.mobileDialStage) ?? '').trim().toLowerCase();
+  return VALID_STAGE_TABS.has(raw) ? raw : 'drawing';
+}
+
+export function saveMobileDialStageTab(tab) {
+  const clean = String(tab ?? '').trim().toLowerCase();
+  const safe = VALID_STAGE_TABS.has(clean) ? clean : 'drawing';
+  storage()?.setItem(KEYS.mobileDialStage, safe);
+  return safe;
 }
 
 export function loadSessionState() {

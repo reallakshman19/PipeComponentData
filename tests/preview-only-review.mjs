@@ -8,10 +8,11 @@ export async function runPreviewOnlyReview(browser,origin,out){
   page.on('pageerror',e=>errors.push(e.message));
   try{
    await page.goto(origin+'/pipetools/index.html?fresh=1');
-   await page.locator('#table-frame tr[data-row-id]').first().waitFor();
+   await page.locator('#table-frame tr[data-row-id]').first().waitFor({state:'attached'});
    const label=page.locator('#preview-only-label');
    const visit=async name=>{
     const tab=page.locator('[data-module='+JSON.stringify(name)+']');
+    if(width<768&&!(await tab.isVisible())&&await page.locator('#mobile-module-trigger').isVisible())await page.locator('#mobile-module-trigger').click();
     await tab.click();
     await page.waitForFunction(name=>document.querySelector('[data-module='+JSON.stringify(name)+']')?.getAttribute('aria-current')==='page',name);
     assert.equal(await label.count(),1);
@@ -31,7 +32,7 @@ export async function runPreviewOnlyReview(browser,origin,out){
    assert.equal(await label.isVisible(),false);
    for(const theme of ['dark','light']){
     if(await page.locator('html').getAttribute('data-theme')!==theme){await page.locator('#theme-toggle-btn').click();await page.waitForFunction(t=>document.documentElement.dataset.theme===t,theme);}
-    for(const name of ['Pipe Span','Section Designer','2D Bundle Calc','Reports','Settings','PipeSpec DB']){
+    for(const name of ['Pipe Span','Section Designer','2D Bundle Calc','3D Iso Draw','Reports','Settings','PipeSpec DB']){
      receipts.push({theme,...await visit(name)});
     }
    }
@@ -52,7 +53,7 @@ export async function runPreviewOnlyReview(browser,origin,out){
    await visit('PipeSpec DB');
   }finally{await ctx.close();}
  }
- assert.deepEqual(errors,[]);assert.equal(receipts.length,42);
+ assert.deepEqual(errors,[]);assert.equal(receipts.length,48);
  await writeFile(path.join(out,'preview-only-review.json'),JSON.stringify({receipts,errors},null,2));
  console.log('PREVIEW_ONLY_REVIEW '+JSON.stringify({receipts,errors}));
 }

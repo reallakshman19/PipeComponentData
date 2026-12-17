@@ -1,6 +1,7 @@
 // Selected-row source facts in an independent pane; native SVG and export unchanged.
 import {copyIconButtonHtml} from '../utils/copyHelper.js';
 import {displaySourceText} from '../engineeringProperty.js';
+import {setMobileDialStageTab} from '../mobileDialWorkbench.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const owners=new WeakMap();
 export function specificationRows(model){
@@ -39,9 +40,11 @@ export function setInspector(doc,open){
 }
 export function syncSpecificationToggle(panel){
  const ws=workspace(panel?.ownerDocument);
- const mobile=Boolean(panel?.ownerDocument.defaultView?.matchMedia('(max-width:768px)').matches);
+ const doc=panel?.ownerDocument;
+ const mobile=Boolean(doc?.defaultView?.matchMedia('(max-width:768px)').matches);
+ const shell=doc?.querySelector('.app-shell');
  panel?.querySelectorAll('[data-detail-action="open-drawing-specs"]').forEach(b=>{
-  if(mobile){b.removeAttribute('aria-pressed');b.setAttribute('aria-expanded',String(ws?.dataset.mobileCalloutsCollapsed!=='true'));b.setAttribute('aria-controls','callout-panel');}
+  if(mobile){b.removeAttribute('aria-pressed');b.setAttribute('aria-expanded',String(shell?.dataset.mobileStage==='specs'));b.setAttribute('aria-controls','callout-panel');}
   else{b.removeAttribute('aria-expanded');b.setAttribute('aria-pressed',String(ws?.dataset.rightPane!=='inspector'));}
  });
 }
@@ -54,10 +57,12 @@ export function mountSpecificationOverlay(canvas,model,options={}){
 }
 export function toggleSpecificationOverlay(panel){
  const doc=panel?.ownerDocument;if(!doc)return;
- const ws=workspace(doc);
- if(doc.defaultView?.matchMedia('(max-width:768px)').matches&&ws){
-  const opening=ws.dataset.mobileCalloutsCollapsed==='true';ws.dataset.mobileCalloutsCollapsed=String(!opening);syncSpecificationToggle(panel);
-  if(opening)doc.getElementById('callout-panel')?.scrollIntoView({block:'nearest'});return;
+ const shell=doc.querySelector('.app-shell');
+ if(doc.defaultView?.matchMedia('(max-width:768px)').matches&&shell){
+  const next=shell.dataset.mobileStage==='specs'?'drawing':'specs';
+  setMobileDialStageTab(next,doc,true);
+  syncSpecificationToggle(panel);
+  return;
  }
  setInspector(doc,false);
 }

@@ -12,15 +12,14 @@ export async function runResponsiveCatalogReview(browser,origin,out){
   const bounds=async sel=>page.locator(sel).evaluate(n=>{const b=n.getBoundingClientRect();return {left:b.left,right:b.right,width:b.width,height:b.height};});
   try{
    await page.goto(origin+'/pipetools/index.html?fresh=1');
-   await page.locator('#table-frame tr[data-row-id]').first().waitFor();
+   await page.locator('#table-frame tr[data-row-id]').first().waitFor({state:'attached'});
    if(await page.locator('html').getAttribute('data-theme')!==theme){await click('#theme-toggle-btn');await page.waitForFunction(t=>document.documentElement.dataset.theme===t,theme);}
-   await click('#dashboard-zone [data-card="FLANGE"]');
+   await click(mobile ? '#mobile-component-ribbon [data-card="FLANGE"]' : '#dashboard-zone .component-type-strip [data-card="FLANGE"]');
    await page.waitForFunction(()=>document.querySelector('#table-frame tr[data-row-id]')?.dataset.rowId.startsWith('FLANGE|'));
    if(mobile){
-    const toggle=page.locator('[data-mobile-filters-toggle]');
-    if(await toggle.getAttribute('aria-expanded')==='true')await click('[data-mobile-filter-close]');
-    await toggle.click();assert.equal(await toggle.getAttribute('aria-expanded'),'true');assert.match(await toggle.textContent(),/▴/);
-    await page.keyboard.press('Escape');assert.equal(await toggle.getAttribute('aria-expanded'),'false');assert.match(await toggle.textContent(),/▾/);checks.push('filter open/escape');
+    await click('#mobile-module-trigger');assert.equal(await page.locator('.app-shell').getAttribute('data-mobile-modules-open'),'true');
+    await page.keyboard.press('Escape');assert.equal(await page.locator('.app-shell').getAttribute('data-mobile-modules-open'),'false');checks.push('module popover open/escape');
+    await click('[data-mobile-stage-btn="rows"]');
    }
    const row=page.locator('#table-frame tr[data-row-id]').first(),id=await row.getAttribute('data-row-id');await row.click();
    await page.waitForFunction(id=>document.querySelector('#source-svg-body svg[data-selected-row-id]')?.dataset.selectedRowId===id,id);
@@ -30,7 +29,7 @@ export async function runResponsiveCatalogReview(browser,origin,out){
    if(await more.evaluate(n=>n.open))await summary.click();await summary.click();
    assert.equal(await more.evaluate(n=>n.open),true);await summary.press('Escape');assert.equal(await more.evaluate(n=>n.open),false);checks.push('drawing menu keyboard');
    const callouts=page.locator('#callout-panel'),copy=callouts.locator('[data-copy-value]').first();
-   if(mobile&&!(await callouts.isVisible()))await click('[data-detail-action="open-drawing-specs"]');
+   if(mobile&&!(await callouts.isVisible()))await click('[data-mobile-stage-btn="specs"]');
    await copy.waitFor({state:'visible'});const value=await copy.getAttribute('data-copy-value');
    await copy.click();await page.waitForFunction(()=>document.querySelector('#callout-panel [data-copy-value]')?.dataset.copied==='true');
    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),value);checks.push('real clipboard value');
@@ -40,19 +39,17 @@ export async function runResponsiveCatalogReview(browser,origin,out){
      const locate=callouts.locator('[data-focus-fact]').first();await locate.waitFor({state:'visible'});
      const fact=await locate.getAttribute('data-focus-fact'),scale=await panel.getAttribute('data-svg-scale');
      await locate.click();
+     await click('[data-mobile-stage-btn="drawing"]');
      await page.waitForFunction(f=>[...document.querySelectorAll('#callout-panel [data-selected-spec="true"]')].some(n=>n.dataset.specKey===f),fact);
      assert.ok(await panel.locator('text[data-selected-spec="true"]').count()>0);assert.equal(await panel.getAttribute('data-svg-scale'),scale);
      checks.push('mobile locate exact source fact without zoom change');
     }
-    const toggle=page.locator('[data-detail-action="open-drawing-specs"]');
-    await toggle.click();assert.equal(await toggle.getAttribute('aria-expanded'),'false');
-    await toggle.click();assert.equal(await toggle.getAttribute('aria-expanded'),'true');
-    assert.ok(await callouts.isVisible());checks.push('callout collapse/restore');
+    await click('[data-mobile-stage-btn="drawing"]');
     await click('[data-mobile-expand-drawing]');assert.equal(await page.locator('.app-shell').getAttribute('data-mobile-drawing-expanded'),'true');
     await page.keyboard.press('Escape');assert.equal(await page.locator('.app-shell').getAttribute('data-mobile-drawing-expanded'),'false');checks.push('expand/escape');
-    await click('[data-mobile-pane-btn="details"]');assert.ok(await page.locator('#inspector-panel').isVisible());assert.equal(await panel.isVisible(),false);
-    await click('[data-mobile-pane-btn="list"]');assert.ok(await page.locator('.table-panel').isVisible());
-    await click('[data-mobile-pane-btn="drawing"]');assert.ok(await panel.isVisible());checks.push('list/details/drawing identity');
+    await click('[data-mobile-stage-btn="inspector"]');assert.ok(await page.locator('#inspector-panel').isVisible());assert.equal(await panel.isVisible(),false);
+    await click('[data-mobile-stage-btn="rows"]');assert.ok(await page.locator('.table-panel').isVisible());
+    await click('[data-mobile-stage-btn="drawing"]');assert.ok(await panel.isVisible());checks.push('rows/inspector/drawing identity');
    }else{
     await click('[data-inspector-toggle]');assert.ok(await page.locator('#inspector-panel').isVisible());
     await click('[data-inspector-close]');assert.ok(await callouts.isVisible());checks.push('inspector/callout switching');

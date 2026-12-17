@@ -5,6 +5,7 @@ import {createPipeSpanActions} from './pipeSpan/componentCatalog.js';
 import {createNetworkStressJobActions} from './network3d/stressJobActions.js';
 import {createRenderScheduler} from './renderScheduler.js';
 import {disposeNetwork3d,cancelNetworkPending} from './network3d/ui.js';
+import { createInitialIso3dState } from './iso3d/state.js'; import { disposeIso3d } from './iso3d/ui.js';
 import {reconcilePortablePatch} from './network3d/portableProject.js';
 import { updateTopbarChips } from './topbarState.js';
 import { DEFAULT_SPAN_INPUT, DISABLED_MODULES, MODULES } from './data.js';
@@ -48,6 +49,7 @@ const state = {
   pipeCatalogRows: [], flangeCatalogRows: [], sectionCatalogLoaded: false,spanComponentRows:[],spanComponentLoading:false,
   sectionDesigner: createInitialSectionDesignerState('default',initialSettings.defaultStaticMethod),
   network3d: { sourceMode: 'sectionLine', solverId: 'spatial-frame-3d', customJson: '' },
+  iso3d: createInitialIso3dState(),
 };
 function applyPrefsSnapshot(next, spanBase = state.spanInput) {
   applyTheme(next.theme);
@@ -61,6 +63,7 @@ const actions = {
   setModule(name) {
     if (!name || disabledModules.has(name) || !state.modules.includes(name) || !visibleModule(name,state.settings) || state.activeModule === name) return;
     releaseModuleWorkspaces(state,name); if (state.activeModule === '2D Bundle Calc') disposeBundleMain();
+    if (state.activeModule === '3D Iso Draw') disposeIso3d(state);
     if (state.activeModule === '3D Stress & Network') disposeNetwork3d(state);else cancelNetworkPending(state);
     state.activeModule = name;
     syncStateFromPipeSpec();
@@ -170,6 +173,7 @@ const actions = {
   },
   ...createNetworkStressJobActions(state,requestRender),
   ...createRackPhysicalEditorActions(state,persistSession,requestRender),
+  updateIso3dSession() { persistSession(); },
   updateNetwork3d(patch,immediate=false) {
     const sourceChanged=patch?.sourceMode!=null&&patch.sourceMode!==state.network3d?.sourceMode;
     if(sourceChanged)cancelNetworkPending(state);
@@ -261,37 +265,20 @@ async function loadFamilyRows(component) {
   state.catalogIssuesByFamily={...state.catalogIssuesByFamily,[component]:result.issues??[]};
   return result.rows;
 }
-
 function applyFilters() {
   const visible = filterPipeSpecRows(state.allRows, pipeSpecState.filters);
   pipeSpecState = reducePipeSpecState(pipeSpecState, { type: 'ROWS_CHANGED', rows: visible });
-  if (!pipeSpecState.selectedRowId && visible[0]) {
-    pipeSpecState = reducePipeSpecState(pipeSpecState, { type: 'SELECT_ROW', value: visible[0].id });
-  }
-  state.rows = visible;
-  syncStateFromPipeSpec();
+  if (!pipeSpecState.selectedRowId && visible[0]) pipeSpecState = reducePipeSpecState(pipeSpecState, { type: 'SELECT_ROW', value: visible[0].id });
+  state.rows = visible; syncStateFromPipeSpec();
 }
-
 function syncStateFromPipeSpec() {
   state.filters = { ...pipeSpecState.filters, valveType: pipeSpecState.filters.subtype };
-  state.search = pipeSpecState.searchQuery ? {
-    query: pipeSpecState.searchQuery,
-    chips: pipeSpecState.searchChips,
-    facets: pipeSpecState.searchFacets,
-    globalCount: pipeSpecState.globalCount,
-    matchType: pipeSpecState.matchType ?? 'none', warnings: pipeSpecState.parsedSearch?.warnings ?? [],
-  } : null;
+  state.search = pipeSpecState.searchQuery ? { query: pipeSpecState.searchQuery, chips: pipeSpecState.searchChips, facets: pipeSpecState.searchFacets, globalCount: pipeSpecState.globalCount, matchType: pipeSpecState.matchType ?? 'none', warnings: pipeSpecState.parsedSearch?.warnings ?? [] } : null;
   state.selectedId = pipeSpecState.selectedRowId;
   state.selectedRow = selectedRowForId(state.rows, pipeSpecState.selectedRowId);
 }
-
 function render() {
-  applyTheme(state.settings?.theme ?? 'dark');
-  updateTopbarChips(state);
-  renderTabs(state, actions.setModule);
-  renderDashboards(state, actions);
-  updateUiScope();
-  renderMain(state, actions);
+  applyTheme(state.settings?.theme ?? 'dark'); updateTopbarChips(state); renderTabs(state, actions.setModule); renderDashboards(state, actions); updateUiScope(); renderMain(state, actions);
   if (state.activeModule === 'PipeSpec DB') applyValveCanvasPolicy(document.querySelector('[data-pipespec-source-svg-host]')?state.selectedRow:null);
 }
 

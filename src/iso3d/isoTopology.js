@@ -1,0 +1,140 @@
+/** Pure 3D Iso topology audit, connected groups, Tee main/branch classification, and tolerance auto-connect. */
+
+import { pushIsoHistory } from './isoRouteModel.js';
+
+const cloneData = (v) => structuredClone(v);
+const norm = (v) => {
+  const L = Math.hypot(v[0], v[1], v[2]);
+  return L > 1e-12 ? [v[0] / L, v[1] / L, v[2] / L] : [0, 0, 0];
+};
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+/** Build adjacency map nodeId -> connected segments. */
+export function buildIsoAdjacency(segments = []) {
+  const byNode = new Map();
+  for (const s of segments) {
+    for (const id of [s.startNodeId, s.endNodeId]) {
+      if (!id) continue;
+      if (!byNode.has(id)) byNode.set(id, []);
+      byNode.get(id).push(s);
+    }
+  }
+  return byNode;
+}
+
+/** Find connected segment groups across doc nodes. */
+export function findIsoConnectedGroups(nodes = [], segments = []) {
+  const parent = new Map();
+  const find = (x) => { while (parent.get(x) !== x) { parent.set(x, parent.get(parent.get(x))); x = parent.get(x); } return x; };
+  const add = (x) => { if (!parent.has(x)) parent.set(x, x); };
+  for (const s of segments) {
+    if (!s.startNodeId || !s.endNodeId) continue;
+    add(s.startNodeId); add(s.endNodeId);
+    const a = find(s.startNodeId), b = find(s.endNodeId);
+    if (a !== b) parent.set(b, a);
+  }
+  const map = new Map();
+  for (const s of segments) {
+    const r = find(s.startNodeId);
+    if (!map.has(r)) map.set(r, { nodeIds: new Set(), segmentIds: [] });
+    const g = map.get(r);
+    g.segmentIds.push(s.id);
+    g.nodeIds.add(s.startNodeId); g.nodeIds.add(s.endNodeId);
+  }
+  return [...map.values()].map((g) => ({ nodeIds: [...g.nodeIds], segmentIds: g.segmentIds }));
+}
+
+/** Classify 3 connected segments at a Tee into 2 collinear main runs and 1 branch leg. */
+export function classifyTeeMainBranch(doc, nodeId) {
+  const center = doc.nodes.find((n) => n.id === nodeId);
+  if (!center) return { ok: false, error: `Unknown node ${nodeId}.` };
+  const adj = (doc.segments ?? []).filter((s) => s.startNodeId === nodeId || s.endNodeId === nodeId);
+  if (adj.length !== 3) return { ok: false, error: `Tee at ${nodeId} needs 3 connected segments (has ${adj.length}).` };
+
+  const nodeMap = new Map(doc.nodes.map((n) => [n.id, n]));
+  const rays = adj.map((seg) => {
+    const other = nodeMap.get(seg.startNodeId === nodeId ? seg.endNodeId : seg.startNodeId);
+    const u = other ? norm([other.x - center.x, other.y - center.y, other.z - center.z]) : [0, 0, 0];
+    return { seg, u };
+  });
+  const pairs = [[0, 1], [0, 2], [1, 2]]
+    .map(([i, j]) => ({ i, j, colin: Math.abs(dot(rays[i].u, rays[j].u)) }))
+    .sort((a, b) => b.colin - a.colin);
+  const best = pairs[0];
+  const branchIdx = [0, 1, 2].find((k) => k !== best.i && k !== best.j);
+  return {
+    ok: true,
+    main: [rays[best.i].seg, rays[best.j].seg],
+    branch: rays[branchIdx].seg,
+    mainDirs: [rays[best.i].u, rays[best.j].u],
+    branchDir: rays[branchIdx].u,
+    colinearity: best.colin,
+  };
+}
+
+/** Validate sketch topology cleanly (islands, zero lengths, self-loops, degree mismatches). */
+export function validateIsoTopology(doc, { zeroTolMm = 1e-3 } = {}) {
+  const nodes = doc?.nodes ?? [], segments = doc?.segments ?? [];
+  const nodeMap = new Map(nodes.map((n) => [n.id, n]));
+  const byNode = buildIsoAdjacency(segments);
+  const issues = [];
+
+  for (const s of segments) {
+    const a = nodeMap.get(s.startNodeId), b = nodeMap.get(s.endNodeId);
+    if (!a || !b) issues.push({ severity: 'error', code: 'MISSING_ENDPOINT', message: `${s.id} references missing endpoint.` });
+    else if (s.startNodeId === s.endNodeId) issues.push({ severity: 'error', code: 'SELF_LOOP_SEGMENT', message: `${s.id} connects ${s.startNodeId} to itself.` });
+    else if (Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) <= zeroTolMm) issues.push({ severity: 'error', code: 'ZERO_LENGTH_SEGMENT', message: `${s.id} is <= ${zeroTolMm} mm.` });
+  }
+
+  for (const n of nodes) {
+    const deg = (byNode.get(n.id) ?? []).length;
+    if (deg === 0 && segments.length > 0) issues.push({ severity: 'warn', code: 'DISCONNECTED_NODE', message: `Node ${n.id} is disconnected.` });
+    const kind = String(n.meta?.fittingKind ?? '').toUpperCase();
+    if (kind === 'ELBOW' && deg !== 2) issues.push({ severity: 'error', code: 'INVALID_ELBOW_DEGREE', message: `Elbow ${n.id} expects 2 pipes (has ${deg}).` });
+    if (kind === 'TEE' && deg !== 3) issues.push({ severity: 'error', code: 'INVALID_TEE_DEGREE', message: `Tee ${n.id} expects 3 pipes (has ${deg}).` });
+    if (kind === 'OLET' && deg < 2) issues.push({ severity: 'error', code: 'INVALID_OLET_DEGREE', message: `Olet ${n.id} expects >= 2 pipes (has ${deg}).` });
+  }
+
+  const groups = findIsoConnectedGroups(nodes, segments);
+  if (groups.length > 1) {
+    issues.push({ severity: 'warn', code: 'DISCONNECTED_GROUPS', message: `${groups.length} separate pipe runs detected (${groups.map((g) => g.segmentIds.length).join('+')} spans).` });
+  }
+  const errorCount = issues.filter((i) => i.severity === 'error').length;
+  const warningCount = issues.filter((i) => i.severity === 'warn').length;
+  return {
+    ok: errorCount === 0,
+    issues,
+    summary: { groupCount: groups.length, nodeCount: nodes.length, segmentCount: segments.length, errorCount, warningCount },
+  };
+}
+
+/** Merge distinct disconnected nodes within positive toleranceMm in 1 undo step. */
+export function autoConnectIsoNodes(doc, toleranceMm = 1.0) {
+  const tol = Number(toleranceMm);
+  if (!Number.isFinite(tol) || tol <= 0 || tol > 500) return { ok: false, error: 'Tolerance must be in (0, 500] mm.' };
+  const base = pushIsoHistory(doc);
+  const nodes = base.nodes.map(cloneData), segments = base.segments.map(cloneData);
+  const merged = [];
+
+  for (let i = 0; i < nodes.length; i++) {
+    const keep = nodes[i];
+    if (!keep) continue;
+    for (let j = i + 1; j < nodes.length; j++) {
+      const drop = nodes[j];
+      if (!drop) continue;
+      if (Math.hypot(drop.x - keep.x, drop.y - keep.y, drop.z - keep.z) > tol) continue;
+      const sameSeg = segments.some((s) => (s.startNodeId === keep.id && s.endNodeId === drop.id) || (s.startNodeId === drop.id && s.endNodeId === keep.id));
+      if (sameSeg) continue;
+      for (const s of segments) {
+        if (s.startNodeId === drop.id) s.startNodeId = keep.id;
+        if (s.endNodeId === drop.id) s.endNodeId = keep.id;
+      }
+      merged.push(`${drop.id}->${keep.id}`);
+      nodes[j] = null;
+    }
+  }
+  if (!merged.length) return { ok: false, error: `No close disconnected nodes within ${tol} mm.` };
+  const keptNodes = nodes.filter(Boolean);
+  const activeId = keptNodes.some((n) => n.id === base.activeNodeId) ? base.activeNodeId : keptNodes.at(-1)?.id ?? 'N1';
+  return { ok: true, doc: { ...base, nodes: keptNodes, segments, activeNodeId: activeId }, merged };
+}

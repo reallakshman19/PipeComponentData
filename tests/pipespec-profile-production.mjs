@@ -22,15 +22,26 @@ async function selected(page,rowId,profile){
  await page.waitForFunction(({rowId,profile})=>{const h=document.querySelector('[data-pipespec-source-svg-host]'),s=h?.querySelector('svg[data-selected-row-id]');return s?.dataset.selectedRowId===rowId&&!!h.dataset.activeDrawingProfile&&(!profile||h.dataset.activeDrawingProfile===profile)&&s.dataset.activeDrawingProfile===h.dataset.activeDrawingProfile;},{rowId,profile});
 }
 async function chooseRow(page,type,rowId){
- const shell=page.locator('.app-shell');
- if(await shell.getAttribute('data-mobile-pane')!=='list'&&await page.locator('[data-mobile-pane-btn="list"]').isVisible())await page.locator('[data-mobile-pane-btn="list"]').click();
- const family=page.locator('#dashboard-zone .card-btn[data-group="component"][data-card="FLANGE"]');
+ const mobileRows=page.locator('[data-mobile-stage-btn="rows"]');
+ const mobile=await mobileRows.isVisible();
+ const family=page.locator((mobile?'#mobile-component-ribbon':'#dashboard-zone .component-type-strip')+' [data-card="FLANGE"]');
  if(!await family.evaluate(n=>n.classList.contains('active')))await family.click();
- const chip=page.locator('#dashboard-zone .subtype-chip[data-group="subtype"][data-card="'+type+'"]');
- await chip.waitFor();await chip.click();
+ await page.waitForFunction(()=>document.querySelector('#table-frame tr[data-row-id]')?.dataset.rowId.startsWith('FLANGE|'));
+ if(mobile){
+  const tick=page.locator('#mobile-left-dial [data-dial-value="'+type+'"]');
+  if(await tick.count())await tick.first().click();
+  else{
+   await page.locator('#mobile-left-dial').focus();await page.keyboard.press('Home');
+   for(let i=0;i<15;i++){if(await page.locator('#mobile-left-dial').getAttribute('data-active-value')===type)break;await page.keyboard.press('ArrowDown');await page.waitForTimeout(40);}
+  }
+ }else{
+  const chip=page.locator('#dashboard-zone .subtype-chip[data-group="subtype"][data-card="'+type+'"]');
+  await chip.waitFor();await chip.click();
+ }
  const allowed=normal.filter(r=>r.subtype===type).map(r=>r.id);
  assert.ok(allowed.length,'Source catalogue must contain '+type);
- await page.waitForFunction(({type,allowed})=>document.querySelector('#dashboard-zone .subtype-chip[data-group="subtype"][data-card="'+type+'"]')?.classList.contains('active')&&allowed.includes(document.querySelector('#table-frame tr[data-row-id]')?.dataset.rowId),{type,allowed});
+ await page.waitForFunction((allowed)=>allowed.includes(document.querySelector('#table-frame tr[data-row-id]')?.dataset.rowId),allowed);
+ if(mobile)await mobileRows.click();
  let row=page.locator('#table-frame tr[data-row-id]').first();
  if(rowId){row=page.locator('#table-frame tr[data-row-id='+JSON.stringify(rowId)+']');if(!await row.count()){const all=page.locator('[data-table-toggle="show-all"]');if(await all.isVisible())await all.click();} }
  await row.waitFor();return row;
@@ -40,7 +51,7 @@ async function selectType(page,type,rowId){
  await row.click();await selected(page,id);await openMenu(page);await picker(page).waitFor();
  return id;
 }
-async function load(page,origin){await page.goto(origin+'/pipetools/index.html?fresh=1');await page.locator('#table-frame tr[data-row-id]').first().waitFor();}
+async function load(page,origin){await page.goto(origin+'/pipetools/index.html?fresh=1');await page.locator('#table-frame tr[data-row-id]').first().waitFor({state:'attached'});}
 async function readState(page){return page.evaluate(()=>{const h=document.querySelector('[data-pipespec-source-svg-host]'),s=h?.querySelector('svg[data-selected-row-id]'),a=document.querySelector('[data-original-drawing-link]');return {row:s?.dataset.selectedRowId,profile:h?.dataset.activeDrawingProfile,source:s?.dataset.originalDxf,description:h?.dataset.sourceDrawingDescription,exportProfile:s?.dataset.activeDrawingProfile,href:a?.href};});}
 async function assertProfile(page,origin,row,code){
  await selected(page,row.id,code);
@@ -176,15 +187,19 @@ export async function runRetryReview(browser,origin,out){
    await load(page,origin);
    let id,row,a,b;
    if(width===320){
+    const seed=rows.find(r=>r.subtype==='API6B_WN');
+    assert.ok(seed);[a,b]=selectDxfSymbol(manifest,seed).sourceAlternatives;
+    const url=new URL(origin+'/pipetools/symbols/dxf/'+a.svg).href;
+    let blockInitial=true;
+    await page.route(url,route=>blockInitial?route.abort('failed'):route.continue());
     const target=await chooseRow(page,'API6B_WN');id=await target.getAttribute('data-row-id');row=rows.find(r=>r.id===id);
     assert.ok(row,id);[a,b]=selectDxfSymbol(manifest,row).sourceAlternatives;
-    const url=new URL(origin+'/pipetools/symbols/dxf/'+a.svg).href;
-    await page.route(url,route=>route.abort('failed'),{times:1});
     await target.click();
     const retry=page.getByRole('button',{name:'Retry drawing',exact:true});
     await retry.waitFor();
     assert.equal(await page.locator(host+' svg[data-selected-row-id]').count(),0);
     assert.equal(await page.locator('[data-original-drawing-link]').isVisible(),false);
+    blockInitial=false;await page.unroute(url);
     await hitTarget(retry);await retry.click();await assertProfile(page,origin,row,a.code);
     assert.equal(await retry.count(),0);
     evidence.push({case:'initial request recovered',width,row:id});
@@ -219,14 +234,18 @@ export async function runReadableDrawingReview(browser,origin,out){
   const ctx=await browser.newContext({viewport:{width,height:900},hasTouch:width<=768}),page=await ctx.newPage();
   try{
    await load(page,origin);await chooseRow(page,'WN');
-   const filter=page.locator('[data-group="classRating"][data-card="600"]:visible');
-   if(await filter.count()===0){
-    const toggle=page.locator('[data-mobile-filters-toggle]');if(await toggle.isVisible()&&await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
+   const mobileHoriz=page.locator('#mobile-horiz-dial');
+   if(await mobileHoriz.isVisible()){
+    await page.locator('[data-mobile-stage-btn="drawing"]').click();
+    await mobileHoriz.focus();await page.keyboard.press('Home');
+    for(let i=0;i<10;i++){if(await mobileHoriz.getAttribute('data-active-value')==='600')break;await page.keyboard.press('ArrowRight');await page.waitForTimeout(40);}
+    await page.waitForFunction(()=>document.querySelector('#mobile-horiz-dial')?.dataset.activeValue==='600');
+    await page.locator('[data-mobile-stage-btn="rows"]').click();
+   }else{
+    const cls=page.locator('[data-group="classRating"][data-card="600"]:visible').first();
+    await cls.click();
+    await page.waitForFunction(()=>[...document.querySelectorAll('[data-group="classRating"][data-card="600"]')].some(n=>n.classList.contains('active')));
    }
-   const cls=page.locator('[data-group="classRating"][data-card="600"]:visible').first();
-   await cls.click();
-   await page.waitForFunction(()=>[...document.querySelectorAll('[data-group="classRating"][data-card="600"]')].some(n=>n.classList.contains('active')));
-   const closeFilters=page.locator('[data-mobile-filter-close]');if(await closeFilters.isVisible())await closeFilters.click();
    let target=page.locator('#table-frame tr[data-row-id='+JSON.stringify(id)+']');
    if(!await target.count()){const all=page.locator('[data-table-toggle="show-all"]');if(await all.isVisible())await all.click();}
    await hitTarget(target);await target.click();await selected(page,id);

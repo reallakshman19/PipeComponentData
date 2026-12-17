@@ -24,6 +24,17 @@ export function reflowDrawingIdentity(svg,{choice='auto',targetPx=null,fontFamil
  const reference=labels.find(n=>n.getAttribute('data-pipetools-fact-path')===g.dataset.primaryDimensionPath)??labels[0]??svg.querySelector('text[data-pipetools-source-backed="true"]');
  const panel=svg.closest('#source-svg-panel'),control=panel?.querySelector('[data-native-dimension-size]');
  const style=reference&&getComputedStyle(reference),ui=control&&getComputedStyle(control);
+ const mobileDial=typeof window!=='undefined'&&window.matchMedia?.('(max-width: 768px)').matches&&svg.closest?.('.app-shell[data-mobile-dial-ui="true"]');
+ if(mobileDial){
+  svg.setAttribute('viewBox',[x,y,w,h].join(' '));
+  g.removeAttribute('transform');g.setAttribute('opacity','0');g.setAttribute('pointer-events','none');
+  g.replaceChildren();
+  const pad=Math.max(1,Math.min(w,h)*.01);
+  records.forEach((rec,idx)=>{const t=svg.ownerDocument.createElementNS(NS,'text');t.setAttribute('x',String(x+pad));t.setAttribute('y',String(y+pad+Math.min(h*.5,(idx+1)*1.2)));t.setAttribute('font-size','1');t.setAttribute('stroke','none');t.textContent=rec.text;if(rec.weight){t.dataset.selectedDrawingWeight='true';if(rec.path){t.dataset.weightFactPath=rec.path;t.dataset.weightRawValue=String(rec.rawValue);t.dataset.weightUnit=rec.unit;t.dataset.weightSource=rec.source;}}g.append(t);});
+  g.dataset.identityTypography=JSON.stringify({choice,family:style?.fontFamily??'system-ui',weight:style?.fontWeight??'400',targetPx:null,actualPx:null,spaceLimited:false,mobileSuppressed:true});
+  return {family:style?.fontFamily??'system-ui',weight:style?.fontWeight??'400',targetPx:null,actualPx:null};
+ }
+ g.removeAttribute('opacity');g.removeAttribute('pointer-events');
  const family=(choice!=='original'&&fontFamily&&fontFamily!=='source'?(fontFamily==='ui'?ui?.fontFamily:fontFamily):style?.fontFamily)??ui?.fontFamily??'system-ui, sans-serif';
  const weight=choice!=='original'&&fontWeight&&fontWeight!=='source'?fontWeight:style?.fontWeight??ui?.fontWeight??'400';
  // Start each measurement from the immutable source sheet, not the header-expanded

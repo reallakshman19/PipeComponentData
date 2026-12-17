@@ -8,6 +8,7 @@ export async function runMobileTouch(browser,origin,out){
   try{
    const page=await ctx.newPage(),cdp=await ctx.newCDPSession(page);
    await page.goto(origin+'/pipetools/index.html');
+   await page.locator('[data-mobile-stage-btn="rows"]').tap();
    await page.locator('#table-frame tr[data-row-id]').first().tap();
    const host=page.locator('[data-pipespec-source-svg-host]'),panel=page.locator('#source-svg-panel');
    await host.locator('[data-dxf-symbol-svg]').waitFor();
@@ -28,7 +29,7 @@ export async function runMobileTouch(browser,origin,out){
    assert.equal(await host.getAttribute('data-pinch-active'),null);
    await page.screenshot({path:path.join(out,'mobile-touch-'+width+'.png')});
    await page.evaluate(()=>localStorage.setItem('pipetools.dimensionReader.v1','open'));
-   await page.reload();await page.locator('#table-frame tr[data-row-id]').first().tap();
+   await page.reload();await page.locator('[data-mobile-stage-btn="rows"]').tap();await page.locator('#table-frame tr[data-row-id]').first().tap();
    await page.locator('[data-dxf-symbol-svg]').waitFor();
    assert.equal(await panel.locator('[data-mobile-dimension-reader],[data-drawing-diagnostics],[data-dimension-reader-mode]').count(),0);
    evidence.push({width,identity,before,after,obsoletePreferenceIgnored:true});

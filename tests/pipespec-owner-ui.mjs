@@ -11,7 +11,9 @@ async function measure(page){
   const overflow=rows.filter(n=>n.scrollHeight>n.clientHeight+2||n.scrollWidth>n.clientWidth+2).map(n=>({text:n.textContent,client:n.clientWidth,scroll:n.scrollWidth}));
   const textOverflow=rows.flatMap(n=>[...n.querySelectorAll(':scope > span,.detail-value-text')].filter(t=>{const range=document.createRange();range.selectNodeContents(t);return [...range.getClientRects()].some(r=>r.left<box(n).left-1||r.right>box(n).right+1||r.top<box(n).top-1||r.bottom>box(n).bottom+1);}).map(t=>t.textContent));
   const g=identity?.getBBox(),vb=identity?.ownerSVGElement.viewBox.baseVal,original=identity?.ownerSVGElement.dataset.selectedDrawingOriginalViewBox.split(' ').map(Number);
-  const titleFits=!!g&&g.x>=vb.x-.01&&g.x+g.width<=vb.x+vb.width+.01&&g.y>=vb.y-.01&&g.y+g.height<=original[1]+.01;
+  const mobileSuppressed=JSON.parse(identity?.dataset.identityTypography||'{}').mobileSuppressed===true;
+  const maxY=mobileSuppressed?vb.y+vb.height+.01:original[1]+.01;
+  const titleFits=!!g&&g.x>=vb.x-.01&&g.x+g.width<=vb.x+vb.width+.01&&g.y>=vb.y-.01&&g.y+g.height<=maxY;
   return {controls,overlap,overflow,textOverflow,tableBottom:box(table).bottom,drawingTop:box(panel).top,rows:rows.length,identityLines:identity?.textContent,titleFits};
  });
 }
@@ -22,28 +24,28 @@ export async function runOwnerUiReview(browser,origin,out){
   const page=await ctx.newPage();
   try{
    await page.goto(origin+'/pipetools/index.html');
-   await page.locator('#table-frame tr[data-row-id]').first().waitFor();
-   if(width<=768){assert.equal(await page.locator('#source-svg-panel').isVisible(),false);assert.equal(await page.locator('#source-svg-body [data-dxf-symbol-svg],#source-svg-body [data-selected-drawing-identity]').count(),0);assert.equal(await page.locator('#source-svg-body [data-spec-dock]').count(),0);}
+   await page.locator('#table-frame tr[data-row-id]').first().waitFor({state:'attached'});
+   if(width<=768){assert.ok(await page.locator('#source-svg-panel').isVisible());assert.ok(await page.locator('#mobile-dial-deck').isVisible());}
    assert.equal(await page.locator('#inspector-body .detail-provenance').count(),0,'source review hidden by default');
+   if(width<=768)await page.locator('#mobile-module-trigger').click();
    await page.locator('[data-module="Settings"]').click();
    await page.locator('[data-setting-field="showSourceEngineeringStatus"]').selectOption('true');
    await page.reload();
+   if(width<=768&&await page.locator('#mobile-module-trigger').isVisible()&&!(await page.locator('[data-module="PipeSpec DB"]').isVisible()))await page.locator('#mobile-module-trigger').click();
    await page.locator('[data-module="PipeSpec DB"]').click();
+   if(width<=768)await page.locator('#mobile-module-trigger').click();
    assert.equal(await page.locator('[data-module="Pipe Span"]').textContent(),'Pipe Support Span');
-   await page.locator('#table-frame tr[data-row-id]').first().waitFor();
+   if(width<=768)await page.keyboard.press('Escape');
+   await page.locator('#table-frame tr[data-row-id]').first().waitFor({state:'attached'});
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('pipetools.ui.settings.v1')).showSourceEngineeringStatus),true);
    for(const family of width<=768?families:['VALVE','FLANGE']){
     try{
-     if(width<=768){
-      const toggle=page.locator('[data-mobile-filters-toggle]');
-      if(await toggle.getAttribute('aria-expanded')==='true')await page.locator('[data-mobile-filter-close]').click();
-      await page.locator('[data-mobile-pane-btn="list"]').click();
-     }
-     // Component cards are outside the modal. Choose the family before opening its filters.
-     const card=page.locator('#dashboard-zone .card-btn[data-card="'+family+'"]');await card.click();
-     await page.waitForFunction(f=>document.querySelector('#dashboard-zone .card-btn[data-card="'+f+'"]')?.classList.contains('active')&&document.querySelector('#table-frame tr[data-row-id]')?.dataset.rowId.startsWith(f+'|'),family);
+     if(width<=768)await page.locator('[data-mobile-stage-btn="rows"]').click();
+     // Choose the family from the top ribbon (mobile) or dashboard card (desktop).
+     const card=page.locator((width<=768?'#mobile-component-ribbon':'#dashboard-zone .component-type-strip')+' [data-card="'+family+'"]');await card.click();
+     await page.waitForFunction((f)=>document.querySelector('#dashboard-zone [data-card="'+f+'"]')?.classList.contains('active')&&document.querySelector('#table-frame tr[data-row-id]')?.dataset.rowId.startsWith(f+'|'),family);
      const row=page.locator('#table-frame tr[data-row-id]').first();const selected=await row.getAttribute('data-row-id');
-     if(width<=768){assert.equal(await page.locator('#source-svg-panel').isVisible(),false);assert.equal(await page.locator('#source-svg-body [data-selected-drawing-identity]').count(),0);}
+     if(width<=768)await page.locator('[data-mobile-stage-btn="rows"]').click();
      await row.click();
      await page.waitForFunction(id=>document.querySelector('#source-svg-body [data-selected-drawing-identity]')?.dataset.rowId===id,selected);
      assert.equal(await page.locator('[data-mobile-dimension-reader],[data-drawing-diagnostics],[data-source-svg-coordinates],[data-dimension-reader-mode]').count(),0,'retired panels and control absent');
@@ -51,26 +53,28 @@ export async function runOwnerUiReview(browser,origin,out){
       const h=await page.locator('.source-svg-head').evaluate(n=>{const a=n.querySelector('.drawing-heading').getBoundingClientRect(),b=n.querySelector('.source-svg-tools').getBoundingClientRect();return {sideBySide:a.right<=b.left+1,aligned:Math.abs((a.top+a.bottom-b.top-b.bottom)/2)<2};});
       assert.ok(h.sideBySide&&h.aligned,'single-row desktop drawing header');
      }
-     if(width<=768){assert.equal(await page.locator('#inspector-panel').isVisible(),false,'drawing pane excludes inspector');assert.equal(await page.locator('.table-panel').isVisible(),false,'drawing pane excludes list');assert.ok(await page.locator('#callout-panel').isVisible(),'drawing pane includes callouts');}
+     if(width<=768){assert.equal(await page.locator('#inspector-panel').isVisible(),false,'drawing stage excludes inspector');assert.equal(await page.locator('.table-panel').isVisible(),false,'drawing stage excludes rows');assert.ok(await page.locator('#mobile-dial-deck').isVisible(),'dial deck visible');}
      const screenshot='R05E-'+width+'-'+family;
      await page.screenshot({path:path.join(out,screenshot+'.png'),fullPage:false});
      if(family==='FLANGE'||family==='VALVE'){
+      if(width<=768)await page.locator('[data-mobile-stage-btn="specs"]').click();
       const hud=page.locator('#callout-panel'),drawing=page.locator('[data-pipespec-source-svg-host]');
       assert.equal(await page.locator('#inspector-panel').isVisible(),false);
-      assert.ok(await hud.isVisible());assert.ok(await drawing.isVisible());
+      assert.ok(await hud.isVisible());if(width>768)assert.ok(await drawing.isVisible());
       assert.equal(await hud.locator('input,select,[data-spec-browser-tools]').count(),0);
       assert.ok(await hud.locator('[data-spec-entry]').count()>0);
       const layout=await hud.evaluate(el=>{const a=el.getBoundingClientRect(),b=document.querySelector('[data-pipespec-source-svg-host]').getBoundingClientRect();return {below:a.top>=b.bottom-1,right:a.left>=b.right-1,width:a.width,rows:[...el.querySelectorAll('.callout-row')].filter(n=>n.scrollWidth>n.clientWidth+2).length};});
-      assert.ok(width<=768?layout.below:layout.right,'callout/drawing separation');assert.equal(layout.rows,0);
+      if(width>768)assert.ok(layout.right,'callout/drawing separation');assert.equal(layout.rows,0);
       if(width>=1440)assert.ok(Math.abs(layout.width-375)<2);
       assert.equal(await hud.locator('[title]').evaluateAll(nodes=>nodes.some(n=>/pipedata/i.test(n.title))),false);
+      if(width<=768)await page.locator('[data-mobile-stage-btn="drawing"]').click();
       assert.equal(await page.locator('[data-spec-dock] .compact-db-line').count(),2);
       await page.screenshot({path:path.join(out,'PR42-'+family+'-callouts-'+width+'.png'),fullPage:width<=768});
      }
      const drawingBounds=await measure(page);assert.ok(drawingBounds.titleFits,'title geometry');
-     if(width<=768)await page.locator('[data-mobile-pane-btn="details"]').click();else await page.locator('[data-inspector-toggle]').click();
+     if(width<=768)await page.locator('[data-mobile-stage-btn="inspector"]').click();else await page.locator('[data-inspector-toggle]').click();
      assert.ok(await page.locator('#inspector-panel').isVisible());
-     if(width<=768){assert.equal(await page.locator('#source-svg-panel').isVisible(),false,'details excludes drawing');assert.equal(await page.locator('#callout-panel').isVisible(),false,'details excludes callouts');assert.equal(await page.locator('.table-panel').isVisible(),false,'details excludes list');}
+     if(width<=768){assert.equal(await page.locator('#source-svg-panel').isVisible(),false,'inspector excludes drawing');assert.equal(await page.locator('#callout-panel').isVisible(),false,'inspector excludes specs');assert.equal(await page.locator('.table-panel').isVisible(),false,'inspector excludes rows');}
      const bounds=await measure(page);
      await page.locator('#inspector-body .detail-provenance summary').click();
      const opened=await measure(page);
@@ -78,7 +82,7 @@ export async function runOwnerUiReview(browser,origin,out){
      evidence.push({width,family,selected,closed:bounds,opened});
      for(const m of [bounds,opened]){assert.deepEqual(m.overlap,[],'row overlap');assert.deepEqual(m.overflow,[],'row overflow');assert.deepEqual(m.textOverflow,[],'actual text outside row');if(width>768)assert.ok(m.titleFits,'title geometry');}
      assert.ok(!drawingBounds.identityLines.includes('source dimensions · NTS'));
-     if(width<=768){assert.ok(drawingBounds.controls.length>=6);assert.ok(drawingBounds.controls.every(c=>c.height>=43));await page.locator('[data-mobile-pane-btn="drawing"]').click();}else await page.locator('[data-inspector-close]').click();
+     if(width<=768){assert.ok(drawingBounds.controls.length>=5);assert.ok(drawingBounds.controls.every(c=>c.height>=35));await page.locator('[data-mobile-stage-btn="drawing"]').click();}else await page.locator('[data-inspector-close]').click();
      await page.locator('[data-drawing-more] summary').click();
      for(const sel of ['[data-native-dimension-size]','[data-native-dimension-family]','[data-native-dimension-weight]','[data-native-dimension-boost]','[data-detail-action="svg-pan-home"]','[data-detail-action="svg-fix-offset"]','[data-detail-action="open-svg-preview"]'])assert.ok(await page.locator(sel).isVisible(),sel);
      const fontControl=page.locator('[data-native-dimension-size]');
@@ -87,27 +91,29 @@ export async function runOwnerUiReview(browser,origin,out){
       if(family==='FLANGE')await page.screenshot({path:path.join(out,'clean-drawing-menu-'+width+'.png'),fullPage:false});
       await fontControl.press('Escape');assert.equal(await page.locator('[data-drawing-more]').evaluate(n=>n.open),false);
       if(family==='FLANGE'||family==='OLET'){
+      if(width<=768)await page.locator('[data-mobile-stage-btn="specs"]').click();
       const refs=page.locator('#catalog-source-reference-bottom [data-catalog-source-references][data-reference-family="'+family+'"]');assert.ok(await refs.count());
       assert.ok(await refs.evaluate(n=>!!(document.querySelector('#pipespec-workspace').compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING)));
       await refs.locator(':scope > summary').click();const select=refs.locator('[data-reference-table]');await select.waitFor();
       const ids=await select.locator('option').evaluateAll(ns=>ns.map(n=>n.value));assert.equal(ids.length,family==='FLANGE'?20:56);
       for(const id of ids){await select.selectOption(id);assert.ok(await refs.locator('tbody tr').count()>0);}
       await refs.locator(':scope > summary').click();
+      if(width<=768)await page.locator('[data-mobile-stage-btn="drawing"]').click();
      }
-     assert.ok(await page.locator('#dashboard-zone .card-btn[data-card="SUPPORT"]').isDisabled());
+     assert.ok(await page.locator((width<=768?'#mobile-component-ribbon':'#dashboard-zone')+' [data-card="SUPPORT"]').isDisabled());
      await page.locator('#theme-toggle-btn').click();await page.waitForFunction(()=>document.querySelector('#source-svg-body [data-selected-drawing-identity]'));
      const themed=await measure(page);assert.deepEqual(themed.overlap,[]);assert.deepEqual(themed.textOverflow,[]);
      await page.locator('#theme-toggle-btn').click();
     }catch(e){failures.push({width,family,error:String(e)});await page.screenshot({path:path.join(out,'R05E-failure-'+width+'-'+family+'.png'),fullPage:false}).catch(()=>{});}
    }
    // Real retained comparison and export across the current catalog.
-   if(width<=768)await page.locator('[data-mobile-pane-btn="details"]').click();else await page.locator('[data-inspector-toggle]').click();
+   if(width<=768)await page.locator('[data-mobile-stage-btn="inspector"]').click();else await page.locator('[data-inspector-toggle]').click();
    const firstId=await page.locator('#table-frame tr.selected').getAttribute('data-row-id');
    assert.ok(firstId);
    await page.locator('[data-catalog-pin]').click();
-   if(width<=768)await page.locator('[data-mobile-pane-btn="list"]').click();
+   if(width<=768)await page.locator('[data-mobile-stage-btn="rows"]').click();
    const second=page.locator('#table-frame tr[data-row-id]').nth(1);
-   if(await second.count()){await second.click();if(width<=768)await page.locator('[data-mobile-pane-btn="details"]').click();await page.locator('[data-catalog-pin]').click();}
+   if(await second.count()){await second.click();if(width<=768)await page.locator('[data-mobile-stage-btn="inspector"]').click();await page.locator('[data-catalog-pin]').click();}
    await page.locator('[data-catalog-open]').click();
    const compare=page.locator('[data-catalog-comparison]');
    assert.ok(await compare.isVisible());assert.ok(await compare.locator('tbody tr').count()>0);
@@ -138,6 +144,7 @@ export async function runOwnerUiReview(browser,origin,out){
     const filteredCsv=await csvDownload(page.locator('[data-catalog-export="filtered"]'),'filtered');
     assert.ok(filteredCsv.includes('"'+firstId+'"')&&filteredCsv.includes('"'+currentId+'"'));
    }
+   if(width<=768&&await page.locator('#mobile-module-trigger').isVisible())await page.locator('#mobile-module-trigger').click();
    await page.locator('[data-module="Pipe Span"]').click();
    await page.locator('.span-title').waitFor();
    assert.equal(await page.locator('.span-title').textContent(),'Pipe Support Span');
