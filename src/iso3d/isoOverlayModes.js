@@ -37,10 +37,10 @@ function wallUtilForSeg(seg) {
   if (!(od > 0) || !(wt > 0) || !(m.internalMPa >= 0) || !(m.allowableMPa > 0)) return null;
   const pd = straightPipePressureDesign({
     pressureMPa: m.internalMPa, odMm: od, nominalWallMm: wt, allowableMPa: m.allowableMPa,
-    qualityFactor: m.qualityFactor ?? 1, weldStrengthFactor: m.weldStrengthFactor ?? 1,
-    coefficientY: m.coefficientY ?? 0.4, corrosionMm: m.corrosionMm ?? 0, millTolerancePct: m.millTolerance ?? 0,
+    qualityFactor: m.qualityFactor, weldStrengthFactor: m.weldStrengthFactor,
+    coefficientY: m.coefficientY, corrosionMm: m.corrosionMm, millTolerancePct: m.millTolerance, source:m.source,
   });
-  return pd.utilization ?? (pd.requiredNominalMm != null && wt > 0 ? pd.requiredNominalMm / wt : null);
+  return ['PASSED','FAILED'].includes(pd.status)?pd.utilization:null;
 }
 
 export function resolveSegmentOverlayInfo(seg, doc, solveRes, mode = 'stress', odOrder = null) {

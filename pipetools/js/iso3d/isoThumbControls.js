@@ -30,6 +30,7 @@ function previewLegForInput(iso) {
 
 /** Auto-collapsing Draw Console: Length Slider, metric detents, Auto-1.5D Elbow toggle & XYZ mode. */
 export function renderIsoRangeBarHtml(iso, seg) {
+  if(iso.editMode!==true)return '';
   const desktopSide = typeof window !== 'undefined' && window.innerWidth >= 960;
   const collapsed = Boolean(iso.activeDrawer) && (desktopSide ? iso.drawExpanded === 'closed' : iso.drawExpanded !== true);
   const editOn = iso.editMode === true;

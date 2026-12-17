@@ -1,5 +1,6 @@
 /** Desktop mouse/keyboard equivalents, hover telemetry & shared SVG canvas hit-testing. */
 
+import { isoScreenCandidates } from './isoScreenPickIndex.js';
 import { projectPointOntoSegment2d } from '../../../src/iso3d/isoCamera.js';
 import { undoIsoDoc, redoIsoDoc, deleteSelection } from '../../../src/iso3d/isoRouteModel.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
@@ -23,9 +24,10 @@ export function clientToViewCoords(svgEl, proj, clientX, clientY) {
 }
 
 export function hitTestIsoCanvas(proj, doc, vx, vy, isTouch = false) {
+  const candidates=isoScreenCandidates(proj,doc,vx,vy);
   let hitSeg = null;
   let bestSeg = { distPx: isTouch ? 28 : 18, t: 0.5 };
-  for (const s of proj.segProj ?? []) {
+  for (const s of candidates.segments) {
     const res = projectPointOntoSegment2d(vx, vy, s.a, s.b);
     if (res.distPx < bestSeg.distPx) {
       bestSeg = res;
@@ -34,7 +36,7 @@ export function hitTestIsoCanvas(proj, doc, vx, vy, isTouch = false) {
   }
 
   let hitNode = null, bestNodeDist = isTouch ? 24 : 18;
-  for (const n of doc.nodes) {
+  for (const n of candidates.nodes) {
     const p = proj.nodeProj?.get(n.id);
     if (!p) continue;
     const d = Math.hypot(vx - p.x, vy - p.y);
@@ -112,6 +114,7 @@ export function bindIsoDesktopActions(canvasHost, getCtx, handlers) {
 
   canvasHost.addEventListener('contextmenu', (e) => {
     if (e.target?.closest?.('.iso-canvas-hud')) return;
+    if(canvasHost._isoRightDrag){e.preventDefault();canvasHost._isoRightDrag=false;return;}
     const hit = hitAtCanvasEvent(canvasHost, getCtx, e)?.hit;
     if (!hit || hit.kind === 'canvas') return;
     e.preventDefault();

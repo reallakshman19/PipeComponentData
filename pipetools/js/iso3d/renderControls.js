@@ -27,7 +27,7 @@ export function renderIso3dStripHtml(iso, sectionDesigner = null) {
     <div class="iso-strip-row iso-scroll-strip" role="toolbar" aria-label="3D Iso Draw toolbar">
       <button type="button" class="seg-btn iso-edit-mode-btn ${editOn ? 'is-edit-on active' : 'is-edit-off'}" data-iso-toggle-edit-mode aria-pressed="${editOn}" title="Toggle dedicated Edit Mode (only Edit Mode allows geometry/property changes)">${editOn ? '✎ Edit' : '🔒 View'}</button>
       <span class="iso-strip-sep" aria-hidden="true"></span>
-      ${ISO_COMPONENT_TYPES.map(([k, lbl]) => `<button type="button" class="seg-btn ${iso.drawType === k ? 'active' : ''}" data-iso-comp="${k}">${esc(lbl)}</button>`).join('')}
+      ${editOn ? ISO_COMPONENT_TYPES.map(([k, lbl]) => `<button type="button" class="seg-btn ${iso.drawType === k ? 'active' : ''}" data-iso-comp="${k}">${esc(lbl)}</button>`).join('') : ''}
       <span class="iso-strip-sep" aria-hidden="true"></span>
       <button type="button" class="seg-btn" data-iso-action="undo" ${canUndo ? '' : 'disabled'}>Undo</button>
       <button type="button" class="seg-btn" data-iso-action="redo" ${canRedo ? '' : 'disabled'}>Redo</button>
@@ -59,7 +59,7 @@ export function renderIsoCanvasHudHtml(iso) {
     </div>
     <div class="iso-canvas-hud iso-hud-tr">
       <span class="iso-hud-pill">${iso.overlay.nts ? 'NTS · ' : ''}${esc(iso.doc.activeNodeId)} · ${iso.doc.segments.length} seg</span>
-      ${ratio != null ? `<span class="iso-hud-pill ${ratio > 1 ? 'is-err' : 'is-ok'}">Ratio ${ratio.toFixed(2)}</span>` : ''}
+      ${ratio != null ? `<span class="iso-hud-pill ${ratio > 1 ? 'is-err' : ''}">Ratio ${ratio.toFixed(2)}</span>` : ''}
     </div>
     <div class="iso-canvas-hud iso-hud-br" role="group" aria-label="3D view angle">
       ${Object.entries(ISO_VIEW_PRESETS).map(([key, p]) => `<button type="button" class="iso-hud-btn" data-iso-view="${key}">${esc(p.label.replace(/^ISO /, '').replace(/ (XY|XZ|YZ)$/, ' $1'))}</button>`).join('')}

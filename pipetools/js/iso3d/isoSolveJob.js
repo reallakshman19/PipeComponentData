@@ -4,13 +4,14 @@ const runtime = state => {
   if (!jobs.has(state)) jobs.set(state,{ sequence:0, channels:{} });
   return jobs.get(state);
 };
+const solveConfig=iso=>{const {tempUnit,pressureUnit,...physical}=iso.solverConfig??{};return physical;};
 const rowsFor = iso => [...(iso.catalog?.pipeRows??[]),...(iso.catalog?.rows??[])];
 const input = iso => ({
   nodes:iso.doc.nodes, segments:iso.doc.segments, mode:iso.solverMode,
-  config:JSON.stringify(iso.solverConfig), rows:JSON.stringify(rowsFor(iso)),
+  config:JSON.stringify(solveConfig(iso)), rows:JSON.stringify(rowsFor(iso)),
 });
 const current = (iso, snapshot) => iso.doc.nodes===snapshot.nodes && iso.doc.segments===snapshot.segments &&
-  iso.solverMode===snapshot.mode && JSON.stringify(iso.solverConfig)===snapshot.config &&
+  iso.solverMode===snapshot.mode && JSON.stringify(solveConfig(iso))===snapshot.config &&
   JSON.stringify(rowsFor(iso))===snapshot.rows;
 function stop(state, kind) {
   const channel=runtime(state).channels[kind];

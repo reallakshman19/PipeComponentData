@@ -168,5 +168,5 @@ export function mapSupportPreset(sup) {
   if (k.includes('GUIDE')) return 'GUIDE';
   if (k.includes('STOP')) return 'STOP';
   if (k === 'SPRING') return 'SPRING';
-  return k === 'PIN' ? 'PIN' : 'VERTICAL';
+  return k === 'PIN' ? 'PIN' : null;
 }

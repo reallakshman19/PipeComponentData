@@ -1,5 +1,6 @@
 /** Reconstructs connected 3D Iso docs from external piping-adapter/v1 (CEG) UXML topologies. */
 
+import { resolveSourceSupportHost } from './isoSourceSupportHost.js';
 import { captureIsoSourceMap } from './isoSourceMap.js';
 import { fitIsoElbowAtNode } from './isoFittingFitters.js';
 import { applyNodeSupport } from './isoSupportModel.js';
@@ -129,9 +130,9 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
     const a = anchorById.get(sup.supportAnchorId);
     const pt = a ? readPt(a.point ?? a.coords, scale) : null;
     if (!pt) continue;
-    const declared = (sup.hostCandidates??[]).filter(h=>h.confidence==='EXPLICIT_ENGINEERING');
-    const hostIds = new Set(declared.map(h=>h.componentId));
-    const acceptHost = s=>!hostIds.size||hostIds.has(s.meta?.sourceComponentId);
+    const host=resolveSourceSupportHost(sup,g,pt,readPt,scale);
+    if(host.error){(doc.importWarnings??=[]).push(sup.id+': '+host.error);continue;}
+    const acceptHost=host.accept;
     const hostNodes = new Set(doc.segments.filter(acceptHost).flatMap(s=>[s.startNodeId,s.endNodeId]));
     let targetNodeId = doc.nodes.find((n) => hostNodes.has(n.id)&&dist3([n.x, n.y, n.z], pt) <= 1.0)?.id ?? null;
     if (!targetNodeId) {
@@ -141,10 +142,18 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
     if (!targetNodeId) { (doc.importWarnings??=[]).push('Unresolved support host: '+sup.id); continue; }
     const preset = mapSupportPreset(sup);
     const r = sup.restraint ?? {};
+    const warn=message=>(doc.importWarnings??=[]).push(sup.id+': '+message);
+    if(!preset){warn('Unsupported source restraint kind; not applied.');continue;}
+    if((preset==='GUIDE'||preset==='STOP')&&!host.axis){warn('Non-Cartesian host axis; directional restraint not applied.');continue;}
+    if(preset==='SPRING'&&r.direction&&r.direction!=='Z'){warn('Unsupported spring direction; not applied.');continue;}
+    if(preset==='FRICTION_SHOE'&&![r.gap,r.frictionCoefficient,r.normalStiffness].every(Number.isFinite)){warn('Missing friction contact inputs; not applied.');continue;}
+    if(r.unilateral&&preset==='VERTICAL')warn('REST is screened as bilateral vertical restraint; lift-off not represented.');
+    if(r.additionalRestraints?.length)warn('Additional restraint/gap retained in source, not applied in screening model.');
+    if(doc.nodes.find(n=>n.id===targetNodeId)?.meta?.isoSupport){warn('Multiple support records on same editor node; second restraint not applied.');continue;}
     const res = applyNodeSupport(doc, targetNodeId, {
-      preset, stiffnessNPerMm: r.stiffness,
-      gapMm: r.gap ?? 0, frictionCoefficient: r.frictionCoefficient ?? 0.3,
-      normalStiffnessNPerMm: r.normalStiffness ?? 50000, supportLabel: sup.componentId,
+      preset, tangentAxis:host.axis, stiffnessNPerMm: r.stiffness??r.springRateNPerMm,
+      gapMm: r.gap, frictionCoefficient: r.frictionCoefficient,
+      normalStiffnessNPerMm: r.normalStiffness, supportLabel: sup.componentId,
     });
     if (res.ok) doc = res.doc;
     else (doc.importWarnings??=[]).push(sup.id+': '+res.error+' Source retained; restraint not applied.');

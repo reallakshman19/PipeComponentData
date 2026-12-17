@@ -1,5 +1,6 @@
 /** Mobile-first dedicated 3D Isometric Draw Tool workbench UI (zero solver links). */
 
+import {renderIsoGestureSettings,bindIsoGestureSettings} from './isoGestureSettings.js';
 import { validateIsoTopology } from '../../../src/iso3d/isoTopology.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 import { bindIsoCanvasStage } from './isoCanvasHandlers.js';
@@ -42,6 +43,7 @@ function commitIsoDoc(state, nextDoc, infoBanner, actions) {
     infoBanner: infoBanner ?? iso.infoBanner,
     dragPreview: null,
     reroutePreview: null,
+    supportProposal:null,
     livePreview: null,
     job: iso.job?.status === 'DONE' ? { ...iso.job, status: 'STALE' } : iso.job,
   };
@@ -55,6 +57,7 @@ function drawerHtml(iso) {
   if (iso.activeDrawer === 'edit') return renderIsoEditDrawerHtml(iso);
   if (iso.activeDrawer === 'process') return renderProcessSheetHtml(iso);
   if (iso.activeDrawer === 'support') return renderSupportSheetHtml(iso);
+  if (iso.activeDrawer === 'settings') return renderIsoGestureSettings(iso);
   if (iso.activeDrawer === 'solver') return renderIsoSolverPanelHtml(iso);
   return '';
 }
@@ -110,7 +113,8 @@ export function renderIso3dMain(state, actions) {
     <button type="button" class="iso-dtab ${iso.activeDrawer === 'edit' ? 'active' : ''} ${topoWarn ? 'is-warn' : ''}" data-iso-open="edit">Edit${topoWarn ? ` (${topo.issues.length}!)` : ''}</button>
     <button type="button" class="iso-dtab ${iso.activeDrawer === 'process' ? 'active' : ''}" data-iso-open="process">Process</button>
     <button type="button" class="iso-dtab ${iso.activeDrawer === 'support' ? 'active' : ''}" data-iso-open="support">Supports</button>
-    <button type="button" class="iso-dtab ${iso.activeDrawer === 'solver' ? 'active' : ''}" data-iso-open="solver" >Check</button>`;
+    <button type="button" class="iso-dtab ${iso.activeDrawer === 'solver' ? 'active' : ''}" data-iso-open="solver" >Check</button>
+    <button type="button" class="iso-dtab ${iso.activeDrawer==='settings'?'active':''}" data-iso-open="settings">Settings</button>`;
 
   const drawerHost = host.querySelector('[data-iso-drawer-host]');
   const prevDrawerScroll = drawerHost.scrollTop;
@@ -121,6 +125,7 @@ export function renderIso3dMain(state, actions) {
   if (iso.activeDrawer === 'spec') mountAndBindIsoSpecDrawer(host, state, () => state.iso3d.doc.segments.find((s) => s.id === state.iso3d.doc.selectedSegmentId) ?? state.iso3d.doc.segments.at(-1), onMutate, rerender);
   if (iso.activeDrawer === 'edit') bindIsoEditDrawer(host, state, onMutate, rerender);
   if (iso.activeDrawer === 'process' || iso.activeDrawer === 'support') bindIsoSheets(host, state, onMutate, rerender);
+  if (iso.activeDrawer === 'settings') bindIsoGestureSettings(host,state,rerender);
   if (iso.activeDrawer === 'solver') bindIsoSolverPanel(host, state, rerender);
   drawerHost.scrollTop = prevDrawerScroll;
   restoreIsoInput(host, focus);
@@ -130,13 +135,13 @@ export function renderIso3dMain(state, actions) {
 function rememberIsoInput(host) {
   const el=document.activeElement;
   if (!el || !host.contains(el) || !['INPUT','TEXTAREA'].includes(el.tagName)) return null;
-  const attr=Array.from(el.attributes).find(a=>a.name.startsWith('data-iso-'));
+  const attr=Array.from(el.attributes).find(a=>a.name.startsWith('data-iso-')||a.name==='data-proc'||a.name==='data-sup');
   if (!attr || el.type==='file'||el.type==='checkbox'||el.type==='radio') return null;
-  return {attr:attr.name,value:el.value,start:el.selectionStart,end:el.selectionEnd};
+  return {attr:attr.name,attrValue:attr.value,value:el.value,start:el.selectionStart,end:el.selectionEnd};
 }
 function restoreIsoInput(host, focus) {
   if (!focus) return;
-  const el=host.querySelector('['+focus.attr+']');
+  const el=[...host.querySelectorAll('['+focus.attr+']')].find(x=>x.getAttribute(focus.attr)===focus.attrValue);
   if (!el||el.disabled) return;
   el.value=focus.value; el.focus({preventScroll:true});
   if (focus.start!==null) try { el.setSelectionRange(focus.start,focus.end); } catch {}

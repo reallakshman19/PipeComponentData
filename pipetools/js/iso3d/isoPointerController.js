@@ -1,12 +1,10 @@
 /** Disambiguated touch & pointer controller for 3D Iso Canvas (Tap/Drag/Orbit/LongPress/DoubleTap). */
 
+import {normalizeIsoGestureSettings} from './isoGestureSettings.js';
 import { screenDeltaToWorldAxis } from '../../../src/iso3d/isoCamera.js';
 import { canDragDrawNode } from '../../../src/iso3d/isoEditGuard.js';
 import { bindIsoDesktopActions, hitAtCanvasEvent, viewDims } from './isoDesktopActions.js';
 
-const MOVE_THRESHOLD_PX = 6;
-const LONG_PRESS_MS = 450;
-const DOUBLE_TAP_MS = 350;
 const DOUBLE_TAP_PX = 24;
 
 
@@ -35,7 +33,10 @@ export function bindIsoPointerController(canvasHost, getCtx, handlers) {
   const clearTimer = () => { if (activePtr?.timer) clearTimeout(activePtr.timer); };
 
   canvasHost.addEventListener('pointerdown', (e) => {
-    if (e.button === 2 || e.target?.closest?.('.iso-canvas-hud')) return;
+    if (e.target?.closest?.('.iso-canvas-hud')) return;
+    const mouseNav=e.pointerType==='mouse'&&(e.button===1||e.button===2);
+    if(mouseNav)e.preventDefault();
+    if(e.button===2)canvasHost._isoRightDrag=false;
     activeIds.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if (activeIds.size > 1) {
       clearTimer(); activePtr = null; handlers.onDragPreview(null);
@@ -55,22 +56,22 @@ export function bindIsoPointerController(canvasHost, getCtx, handlers) {
     const isActiveNode = canDragDrawNode(iso, hit);
 
     activePtr = {
-      id: e.pointerId,
+      id: e.pointerId, button:e.button, nav:mouseNav, settings:normalizeIsoGestureSettings(iso.gestureSettings),
       startX: e.clientX,
       startY: e.clientY,
       hit,
-      dragMode: isActiveNode ? 'draw' : 'orbit',
+      dragMode: mouseNav?(e.button===1?'pan':'orbit'):isActiveNode ? 'draw' : 'orbit',
       moved: false,
       longPressed: false,
       startCamera, docNodes:iso.doc.nodes, docSegments:iso.doc.segments, preview:null,
       timer: setTimeout(() => {
-        if (!activePtr || activePtr.moved) return;
+        if (!activePtr || activePtr.moved || mouseNav) return;
         activePtr.longPressed = true;
         if (hit.kind === 'segment') handlers.onLongPressSegment(hit.seg.id);
         else if (hit.kind === 'node') handlers.onDoubleTapSupportNode(hit.node.id);
         else if (iso.doc.selectedSegmentId) handlers.onLongPressSegment(iso.doc.selectedSegmentId);
         else if (iso.doc.segments.length) handlers.onLongPressSegment(iso.doc.segments.at(-1).id);
-      }, LONG_PRESS_MS),
+      }, normalizeIsoGestureSettings(iso.gestureSettings).holdMs),
     };
     canvasHost.setPointerCapture?.(e.pointerId);
   });
@@ -90,8 +91,9 @@ export function bindIsoPointerController(canvasHost, getCtx, handlers) {
     if (!activePtr || e.pointerId !== activePtr.id) return;
     const dx = e.clientX - activePtr.startX;
     const dy = e.clientY - activePtr.startY;
-    if (!activePtr.moved && Math.hypot(dx, dy) >= MOVE_THRESHOLD_PX) {
+    if (!activePtr.moved && Math.hypot(dx, dy) >= activePtr.settings.moveSlopPx) {
       activePtr.moved = true;
+      if(activePtr.button===2)canvasHost._isoRightDrag=true;
       clearTimer();
     }
     if (!activePtr.moved || activePtr.longPressed) return;
@@ -105,8 +107,8 @@ export function bindIsoPointerController(canvasHost, getCtx, handlers) {
       const viewScale = rect?.width && rect?.height ? 1 / (Math.min(rect.width / vw, rect.height / vh) || 1) : 1;
       const res = screenDeltaToWorldAxis(dx * viewScale, dy * viewScale, iso.camera, {
         lockedAxis: iso.lockedAxis,
-        stepMm: 100,
-        minScreenPx: 6,
+        stepMm: activePtr.settings.stepMm,
+        minScreenPx: activePtr.settings.moveSlopPx*viewScale,
       });
       if (res) {
         activePtr.preview = {
@@ -123,6 +125,7 @@ export function bindIsoPointerController(canvasHost, getCtx, handlers) {
     }
 
     const baseCam = activePtr.startCamera;
+    if(activePtr.dragMode==='pan'){handlers.onOrbitCamera({panX:(baseCam.panX||0)+dx,panY:(baseCam.panY||0)+dy});return;}
     handlers.onOrbitCamera({
       yawDeg: baseCam.yawDeg - dx * 0.45,
       pitchDeg: Math.max(-89, Math.min(89, baseCam.pitchDeg + dy * 0.45)),
@@ -138,7 +141,7 @@ export function bindIsoPointerController(canvasHost, getCtx, handlers) {
     activePtr = null;
     try { canvasHost.releasePointerCapture?.(e.pointerId); } catch {}
 
-    if (cur.longPressed) return;
+    if (cur.longPressed || cur.nav) return;
     const { iso } = getCtx();
     if (cur.moved) {
       if (cur.dragMode === 'draw' && cur.preview && iso.editMode && iso.doc.nodes===cur.docNodes && iso.doc.segments===cur.docSegments) handlers.onCommitDragLeg(cur.preview);
@@ -147,7 +150,7 @@ export function bindIsoPointerController(canvasHost, getCtx, handlers) {
     }
 
     const now = Date.now();
-    const isDouble = (now - lastTap.time) <= DOUBLE_TAP_MS
+    const isDouble = (now - lastTap.time) <= cur.settings.doubleTapMs
       && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) <= DOUBLE_TAP_PX;
     lastTap = isDouble ? { time: 0, x: 0, y: 0 } : { time: now, x: e.clientX, y: e.clientY };
 

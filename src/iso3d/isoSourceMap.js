@@ -1,4 +1,6 @@
 /** Source identity for external UXML. Editor-only subdivision is not a physical component. */
+import {findSourceVirtualStations,collapseSourceVirtualStations,appendSourceVirtualStations} from './isoSourceVirtualStation.js';
+import {findIsoSourcePipeSplits,collapseIsoSourcePipeSplits,applyIsoSourcePipeSplits} from './isoSourcePipeSplit.js';
 import {collectSourcePropertyEdits,applySourcePropertyEdits} from './isoSourceProperties.js';
 const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const xyz = n => [n.x, n.y, n.z];
@@ -34,6 +36,20 @@ export function captureIsoSourceMap(graph, doc, scale) {
 export function reconcileIsoSource(doc, generate) {
   const source = doc.sourceMap;
   if (!source?.graph) return null;
+  const stations=findSourceVirtualStations(source,doc);
+  if(stations.length){
+    const collapsed=collapseSourceVirtualStations(doc,stations);
+    const r=reconcileIsoSource(collapsed,generate);
+    if(r?.graph){const graph=appendSourceVirtualStations(r.graph,stations,doc,generate,source.scale);if(graph)return {graph};}
+    return {lossIds:stations.map(x=>x.old.id)};
+  }
+  const splits=findIsoSourcePipeSplits(source,doc);
+  if(splits.length){
+    const collapsed=collapseIsoSourcePipeSplits(doc,splits);
+    const result=reconcileIsoSource(collapsed,generate);
+    if(result?.graph){const graph=applyIsoSourcePipeSplits(result.graph,splits);if(graph)return {graph};}
+    return {lossIds:splits.map(x=>x.old.id)};
+  }
   const baseNodes = byId(source.nodes), currentNodes = byId(doc.nodes);
   const baseSegs = byId(source.segments);
   const moved = new Set(), failures = [];
@@ -52,8 +68,7 @@ export function reconcileIsoSource(doc, generate) {
     const parents = source.segments.filter(s=>s.startNodeId===id||s.endNodeId===id);
     if (!mappedNodes.has(id) || linked.some(a=>component.get(a.componentId)?.type!=='PIPE') ||
         parents.some(s=>s.type!=='PIPE')) failures.push(id);
-    // Do not move an endpoint on a hosted pipe without recomputing the source station.
-    if (parents.some(s=>original.supports.some(sup=>sup.hostCandidates?.some(h=>h.componentId===s.meta?.sourceComponentId)))) failures.push(id);
+
   }
   if (failures.length) return { lossIds:[...new Set(failures)] };
   const graph = structuredClone(original);
@@ -66,12 +81,22 @@ export function reconcileIsoSource(doc, generate) {
   }
   const anchorById = byId(graph.anchors);
   for (const s of graph.segments) {
-    if (s.length == null) continue;
     const a=anchorById.get(s.startAnchorId), b=anchorById.get(s.endAnchorId);
     if (a && b && (moved.has(source.anchors[a.id])||moved.has(source.anchors[b.id]))) {
       // Avoid guessing length-unit conversions or curved path lengths.
       if (String(s.lengthUnit).toUpperCase()!==String(graph.units.coordinates).toUpperCase() || s.type!=='PIPE_AXIS') return {lossIds:[s.id]};
-      s.length=Math.hypot(...coords(a).map((v,i)=>v-coords(b)[i]));
+      const delta=coords(b).map((v,i)=>v-coords(a)[i]), length=Math.hypot(...delta);
+      if(!(length>0))return {lossIds:[s.id]};
+      s.length=length;
+      // Preserve physical support coordinates; recalculate only stations on the changed host.
+      for(const sup of graph.supports)for(const h of sup.hostCandidates??[]){
+        if(h.segmentId!==s.id||h.componentId!==s.componentId)continue;
+        const support=anchorById.get(sup.supportAnchorId);
+        if(!support||source.scale!==1||h.confidence!=='EXPLICIT_ENGINEERING')return {lossIds:[sup.id]};
+        const p=coords(support), start=coords(a), station=delta.reduce((v,d,i)=>v+d*(p[i]-start[i]),0)/length;
+        if(station < -0.01||station>length+0.01||!close(p,start.map((v,i)=>v+delta[i]*station/length)))return {lossIds:[sup.id]};
+        h.stationMm=Math.max(0,Math.min(length,station));
+      }
     }
   }
   const additions=doc.segments.filter(s=>!baseSegs.has(s.id));
