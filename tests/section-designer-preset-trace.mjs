@@ -47,9 +47,10 @@ export async function verifyPresetDuringCatalogRefresh(browser,origin,width,pres
  const catalogUrl=/\/data\/normalized\/(?:pipes|flanges)[^/]*\.json(?:\?.*)?$/;
  try{
   await page.goto(origin+'/pipetools/index.html?fresh=1');
-  await page.locator('#table-frame tr[data-row-id]').first().waitFor();
+  await page.locator('#table-frame tr[data-row-id]').first().waitFor({state:'attached'});
   await page.route(catalogUrl,async route=>{await held;await route.continue();});
   const requested=page.waitForRequest(req=>catalogUrl.test(req.url()),{timeout:15000});
+  if(width<=768)await page.locator('#mobile-module-trigger').click();
   await page.locator('[data-module="Section Designer"]').click();await requested;
   const preset=page.locator('[data-sd-preset]');await preset.waitFor();await preset.focus();
   const original=await preset.elementHandle();

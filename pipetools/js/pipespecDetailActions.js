@@ -107,7 +107,10 @@ function bindSourcePan() {
     if (!sourceTarget() || event.button !== 0 || drag || canvas.dataset.pinchActive==='true') return;
     if (event.target.closest?.('.svg-loading,.svg-unavailable')||event.target.closest?.(drawingSelectionSelector)) return;
     const view = readViewport();
-    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, panX: toPx(view.panX, 'x'), panY: toPx(view.panY, 'y') };
+    const panX = toPx(view.panX, 'x'), panY = toPx(view.panY, 'y');
+    const mobileDial = canvas.closest?.('.app-shell[data-mobile-dial-ui="true"]') && window.matchMedia?.('(max-width: 768px)').matches;
+    if (mobileDial && view.scale <= 1.06 && Math.abs(panX) <= 2 && Math.abs(panY) <= 2) return;
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, panX, panY };
     canvas.dataset.panActive = 'true';
     canvas.setPointerCapture?.(event.pointerId);
     event.preventDefault();
@@ -276,24 +279,12 @@ const sourceSvg = () => {
   return svg && activeRow && svg.dataset.selectedRowId === String(activeRow.id ?? '') ? svg : null;
 };
 
-function persistActiveSvgView() {
-  const code = sourcePanel()?.dataset.currentSourceCode;
-  if (code) saveLastSvgView(drawingSessionKey(code,activeRow?.id), readViewport());
-}
-function pulseButton(button, label) {
-  const s = button?.querySelector?.('span');
-  if (!s) return;
-  const p = s.textContent; s.textContent = label;
-  setTimeout(() => { s.textContent = p; }, 1100);
-}
-let statusTimer;
-let activeFeedback;
+function persistActiveSvgView() { const code = sourcePanel()?.dataset.currentSourceCode; if (code) saveLastSvgView(drawingSessionKey(code, activeRow?.id), readViewport()); }
+function pulseButton(button, label) { const s = button?.querySelector?.('span'); if (!s) return; const p = s.textContent; s.textContent = label; setTimeout(() => { s.textContent = p; }, 1100); }
+let statusTimer, activeFeedback;
 function setStatus(host, text, showReadout=false) {
- const s=host?.querySelector?.('[data-detail-status]')??document.querySelector('[data-detail-status]');
- const message=String(text??'');
- clearTimeout(statusTimer);
- if(activeFeedback)delete activeFeedback.dataset.actionFeedback;
- activeFeedback=null;
+ const s=host?.querySelector?.('[data-detail-status]')??document.querySelector('[data-detail-status]'), message=String(text??'');
+ clearTimeout(statusTimer); if(activeFeedback)delete activeFeedback.dataset.actionFeedback; activeFeedback=null;
  if(s){s.textContent=message;if(s.classList.contains('detail-action-status'))s.hidden=!message;if(!showReadout&&message){s.dataset.actionFeedback='true';activeFeedback=s;statusTimer=setTimeout(()=>{delete s.dataset.actionFeedback;},2400);}}
  // Inspector actions have their own live status and must not hide the drawing readout.
  const panel=sourcePanel();if(host&&panel&&host!==panel&&!panel.contains(host))return;

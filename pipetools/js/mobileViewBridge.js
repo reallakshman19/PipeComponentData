@@ -1,5 +1,6 @@
 import {selectedDrawingTitle} from './svg/selectedDrawingIdentity.js';
 import { refreshNativeDimensionLayout } from './svg/nativeDimensionLayout.js';
+import { setMobileDialStageTab } from './mobileDialWorkbench.js';
 import { loadMobileFiltersOpen, loadMobilePane, saveMobileFiltersOpen, saveMobilePane } from './storage/hudStateStore.js';
 
 let explicitRowId=null;
@@ -33,6 +34,7 @@ export function initMobileViewBridge(root = document) {
    if(event.key!=='Escape'||event.defaultPrevented)return;
    if(root.querySelector('[data-drawing-more]')?.open)return;
    if(shell.dataset.mobileDrawingExpanded==='true'){setExpandedDrawing(root,shell,false);root.querySelector('[data-mobile-expand-drawing]')?.focus();}
+   else if(shell.dataset.mobileModulesOpen==='true'){shell.dataset.mobileModulesOpen='false';root.getElementById?.('mobile-module-trigger')?.focus();}
    else if(shell.dataset.mobileFiltersOpen==='true'&&isMobileViewport()){applyMobileFiltersOpen(false,root,true);root.querySelector('[data-mobile-filters-toggle]')?.focus();}
   });
   if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
@@ -92,9 +94,8 @@ export function syncMobileChromeState(state, root = document) {
   if(!isDb&&shell?.dataset.mobileFiltersOpen==='true')applyMobileFiltersOpen(false,root,true);
   const summary=root.querySelector('[data-mobile-selection-summary]');
   if(summary)summary.textContent=state.selectedRow?selectedDrawingTitle(state.selectedRow):'Select a component';
-  if (shell) {shell.dataset.activeModule = String(state?.activeModule || 'PipeSpec DB');shell.dataset.mobileExplicitSelection=String(Boolean(state.selectedRow&&explicitRowId===String(state.selectedRow.id)));}
+  if (shell) {shell.dataset.activeModule = String(state?.activeModule || 'PipeSpec DB');shell.dataset.mobileExplicitSelection=String(Boolean(state.selectedRow));}
   if(explicitRowId!==null&&(!state.selectedRow||explicitRowId!==String(state.selectedRow.id)))explicitRowId=null;
-  if(shell?.dataset.mobileExplicitSelection!=='true'&&isMobileViewport()){applyMobilePane('list',root,false);if(summary)summary.textContent='Select a component';}
   syncMobileTopbarOffset(root, shell);
 
   const toggle = root.querySelector?.('[data-mobile-filters-toggle]');
@@ -120,9 +121,7 @@ function syncMobileTopbarOffset(root, shell) {
 export function notifyMobileRowSelected(rowId,root=document){
  explicitRowId=String(rowId);const shell=root.querySelector('.app-shell');if(shell)shell.dataset.mobileExplicitSelection='true';
  if(!isMobileViewport())return false;
- applyMobileFiltersOpen(false,root,true);applyMobilePane('drawing',root,true);
- const owner=String(rowId);
- requestAnimationFrame(()=>{if(explicitRowId===owner&&shell?.dataset.mobileExplicitSelection==='true'&&shell.dataset.mobilePane==='drawing'&&shell.dataset.activeModule==='PipeSpec DB')root.querySelector('#source-svg-panel')?.scrollIntoView({block:'start',behavior:'auto'});});
+ applyMobileFiltersOpen(false,root,true);applyMobilePane('drawing',root,true);setMobileDialStageTab('drawing',root,true);
  return true;
 }
 

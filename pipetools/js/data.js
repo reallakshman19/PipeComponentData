@@ -1,6 +1,6 @@
 export const MODULES = [
   'PipeSpec DB', 'Pipe Span', 'Section Designer',
-  '2D Bundle Calc', '3D Stress & Network', 'Reports', 'Settings'
+  '2D Bundle Calc', '3D Iso Draw', '3D Stress & Network', 'Reports', 'Settings'
 ];
 
 export const DISABLED_MODULES = [];

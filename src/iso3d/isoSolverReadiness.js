@@ -1,0 +1,166 @@
+/** Pre-flight solver readiness & geometry compiler for 3D Iso Draw (isolated solvers). */
+
+import { classifyGeometryApplicability } from './solvers/validation/qualificationRouter.js';
+import { checkSpatialModelPrereqs, checkEffectiveWall } from './solvers/validation/preSolveChecks.js';
+
+function firstDefined(segments, key) {
+  for (const s of segments) {
+    const v = s?.meta?.[key];
+    if (v !== undefined && v !== null && v !== '') return v;
+  }
+  return undefined;
+}
+
+/** Compile state.iso3d sketch into canonical unit='mm' geometry & baseSettings cleanly. */
+export function compileIsoToGeometry(doc, solverConfig = {}) {
+  const nodes = (doc?.nodes ?? []).map((n) => ({
+    id: n.id,
+    x: n.x,
+    y: n.y,
+    z: n.z,
+    ...(n.restraint && n.restraint !== 'FREE' ? { restraint: n.restraint } : {}),
+    meta: structuredClone(n.meta ?? {}),
+  }));
+
+  const segments = (doc?.segments ?? []).map((s) => {
+    const m = structuredClone(s.meta ?? {});
+    const od = m.pipe?.od_mm ?? m.od_mm ?? s.diameter ?? null;
+    const wt = m.pipe?.wall_mm ?? m.wall_mm ?? s.thickness ?? null;
+    if (Number.isFinite(od) && Number.isFinite(wt)) m.pipe = { od_mm: od, wall_mm: wt };
+    if (m.internalMPa != null || m.externalMPa != null) {
+      m.pressure = {
+        ...(m.internalMPa != null ? { internalMPa: m.internalMPa } : {}),
+        ...(m.externalMPa != null ? { externalMPa: m.externalMPa } : {}),
+        axialBasis: m.axialBasis ?? 'MEMBRANE_ONLY',
+      };
+    }
+    return {
+      id: s.id,
+      startNodeId: s.startNodeId,
+      endNodeId: s.endNodeId,
+      type: s.type || 'PIPE',
+      ...(Number.isFinite(od) ? { diameter: od } : {}),
+      ...(Number.isFinite(wt) ? { thickness: wt } : {}),
+      ...(s.material ? { material: s.material } : {}),
+      meta: m,
+    };
+  });
+
+  const contacts = nodes.flatMap((n) => n.meta?.contacts ?? []);
+  const baseSettings = {};
+  for (const k of ['tOperate', 'tInstall', 'fluidDensityKgM3', 'insulationMm', 'corrosionMm', 'millTolerance', 'allowableMPa']) {
+    const val = firstDefined(segments, k);
+    if (val !== undefined) baseSettings[k] = val;
+  }
+  if (contacts.length) baseSettings.contacts = contacts;
+  if (solverConfig.accelerationMmS2) baseSettings.accelerationMmS2 = solverConfig.accelerationMmS2;
+
+  return { geometry: { unit: 'mm', nodes, segments }, baseSettings };
+}
+
+/** Check pre-flight readiness for every solver in the isolated mobile suite. */
+export function evaluateIsoReadiness(doc, requestedMode = 'AUTO', solverConfig = {}) {
+  const { geometry, baseSettings } = compileIsoToGeometry(doc, solverConfig);
+  const topo = classifyGeometryApplicability(geometry);
+  const geomDiags = checkSpatialModelPrereqs(geometry, baseSettings);
+
+  const missingSpecs = geometry.segments
+    .filter((s) => s.meta?.rigid !== true && checkEffectiveWall({
+      odMm: s.meta?.pipe?.od_mm ?? s.diameter,
+      wallMm: s.meta?.pipe?.wall_mm ?? s.thickness,
+      corrosionMm: s.meta?.corrosionMm ?? 0,
+      millTolerancePct: s.meta?.millTolerance ?? 0,
+      entityId: s.id,
+    }).length > 0)
+    .map((s) => s.id);
+
+  const missingThermal = geometry.segments.filter((s) => s.meta?.tOperate == null).map((s) => s.id);
+  const hasPressure = geometry.segments.some((s) => Number(s.meta?.internalMPa) > 0);
+  const hasAllowable = geometry.segments.some((s) => Number(s.meta?.allowableMPa) > 0) || Number(solverConfig.allowableMPa) > 0;
+  const hasMass = geometry.segments.some((s) => (s.diameter > 0 && s.thickness > 0) || Number(s.meta?.densityKgM3) > 0);
+
+  const hasEquipmentLoads = geometry.nodes.some((n) => Array.isArray(n.meta?.equipmentLoads) && n.meta.equipmentLoads.length > 0)
+    || Boolean(solverConfig.equipmentLoads?.length);
+  const unrestrainedOnly = geomDiags.some((d) => d.code === 'UNRESTRAINED_MECHANISM');
+
+  let resolvedSolverId = requestedMode;
+  if (requestedMode === 'AUTO') {
+    if (unrestrainedOnly && missingSpecs.length === 0) {
+      resolvedSolverId = topo.hasBranches ? 'branch-screening' : 'gc3d-cantilever';
+    } else if (baseSettings.contacts?.length > 0) {
+      resolvedSolverId = 'contact-history';
+    } else if (hasAllowable && (hasPressure || missingThermal.length === 0)) {
+      resolvedSolverId = 'piping-load-cases';
+    } else {
+      resolvedSolverId = 'spatial-frame-3d';
+    }
+  } else if (requestedMode === 'gc3d-cantilever' && topo.hasBranches) {
+    resolvedSolverId = 'branch-screening';
+  }
+
+  const modeAvailability = {
+    AUTO: { enabled: true, tag: null },
+    'piping-load-cases': { enabled: true, tag: unrestrainedOnly ? 'Needs Support' : null },
+    'spatial-frame-3d': { enabled: true, tag: unrestrainedOnly ? 'Needs Support' : null },
+    'gc3d-cantilever': { enabled: true, tag: topo.hasBranches ? 'Branch Route' : null },
+    'physical-flexibility-cases': { enabled: true, tag: unrestrainedOnly ? 'Needs Support' : null },
+    'contact-history': { enabled: true, tag: unrestrainedOnly ? 'Needs Support' : null },
+    'modal-frame-3d': { enabled: true, tag: !hasMass ? 'Needs OD/Wall' : unrestrainedOnly ? 'Needs Support' : null },
+    'straight-pipe-pressure-design': { enabled: true, tag: !hasPressure && !(solverConfig.pressureMPa > 0) ? 'Needs Pressure' : null },
+    'piping-stress-project': { enabled: true, tag: unrestrainedOnly ? 'Needs Support' : null },
+    'response-spectrum-3d': solverConfig.responseSpectrum?.points?.length >= 2
+      ? { enabled: true, tag: null }
+      : { enabled: false, tag: 'Needs >=2 [T, Sa] Pts' },
+    'equipment-loads': hasEquipmentLoads
+      ? { enabled: true, tag: null }
+      : { enabled: false, tag: 'Needs Nozzle Loads' },
+    'simplified-2d': topo.isPlanar && !topo.hasBranches && topo.cycleCount === 0
+      ? { enabled: true, tag: null }
+      : { enabled: false, tag: topo.hasBranches ? 'No Branches' : '2D Planar Only' },
+  };
+
+  const badReducers = geometry.segments
+    .filter((s) => s.type === 'REDUCER' && !(s.meta?.outletOdMm > 0 && (s.meta?.outletWallMm > 0 || s.thickness > 0)))
+    .map((s) => s.id);
+  const blockers = [];
+  if (!geometry.segments.length) blockers.push('Draw at least one pipe segment.');
+  if (missingSpecs.length) blockers.push(`Missing OD/Wall on: ${missingSpecs.join(', ')} (tap element -> PipeSpec DB).`);
+  if (badReducers.length) blockers.push(`Reducer outlet size missing on: ${badReducers.join(', ')} (tap element -> Spec to pick Reducer).`);
+  const needsSupport = !['gc3d-cantilever', 'branch-screening', 'straight-pipe-pressure-design'].includes(resolvedSolverId);
+  if (needsSupport) {
+    for (const d of geomDiags) {
+      if (d.code !== 'EMPTY_FRAME_MODEL') blockers.push(d.message);
+    }
+  }
+  if (resolvedSolverId === 'modal-frame-3d' && !hasMass) blockers.push('Modal analysis requires non-zero pipe/fluid mass.');
+  if (resolvedSolverId === 'response-spectrum-3d' && !(solverConfig.responseSpectrum?.points?.length >= 2)) {
+    blockers.push('Response spectrum requires at least 2 [T, Sa] spectrum points.');
+  }
+
+  const warnings = [];
+  if (missingThermal.length) warnings.push(`Operating Temp unset on ${missingThermal.length} element(s); thermal load uses default/zero.`);
+  if (hasPressure && !hasAllowable) warnings.push('Pressure set without allowableMPa; stress ratio unassessed.');
+  const distinctTemps = new Set(geometry.segments.map((s) => s.meta?.tOperate).filter((v) => v != null));
+  if (distinctTemps.size > 1) warnings.push(`Multiple operating temperatures across route (${[...distinctTemps].join(', ')}°).`);
+
+  return {
+    ready: blockers.length === 0,
+    resolvedSolverId,
+    topology: topo,
+    modeAvailability,
+    blockers,
+    warnings,
+    checklist: {
+      geometryOk: geometry.segments.length > 0,
+      specsOk: geometry.segments.length > 0 && missingSpecs.length === 0,
+      supportsOk: !unrestrainedOnly,
+      thermalOk: missingThermal.length === 0,
+      pressureOk: hasPressure,
+      allowableOk: hasAllowable,
+      massOk: hasMass,
+      contactsCount: baseSettings.contacts?.length ?? 0,
+    },
+    geometry,
+    baseSettings,
+  };
+}

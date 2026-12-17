@@ -1,0 +1,142 @@
+/** Pure selector projecting any isolated solver output into 3D Iso visual & summary telemetry. */
+
+export function projectIsoSolveResult(solveOut) {
+  if (!solveOut || !solveOut.ok || !solveOut.raw) {
+    return {
+      ok: false,
+      solverId: solveOut?.solverId ?? null,
+      status: solveOut?.status ?? 'IDLE',
+      nodeDisplacements: {},
+      nodeRotations: {},
+      nodeReactions: {},
+      elementStresses: {},
+      maxDispNodeId: null,
+      maxStressMPa: null,
+      maxDispMm: null,
+      maxRatio: null,
+      equilibriumBalance: null,
+      warnings: solveOut?.warnings ?? [],
+    };
+  }
+
+  const raw = solveOut.raw;
+  const r = raw.results ?? {};
+  const sid = solveOut.solverId;
+
+  let frameRes = r;
+  let loadCaseMembers = null;
+  if (sid === 'piping-load-cases' || sid === 'physical-flexibility-cases') {
+    const c = r.cases?.OPE ?? Object.values(r.cases ?? {})[0];
+    frameRes = c?.frame?.results ?? {};
+    loadCaseMembers = c?.members ?? null;
+  } else if (sid === 'contact-history') {
+    frameRes = r.steps?.at(-1)?.frame?.results ?? {};
+  } else if (sid === 'gc3d-cantilever' || sid === 'branch-screening') {
+    frameRes = r.frame?.results ?? {};
+  } else if (sid === 'piping-stress-project') {
+    frameRes = r.frames?.OPE?.results ?? r.frames?.SUS?.results ?? Object.values(r.frames ?? {})[0]?.results ?? {};
+    const exp = r.combinations?.C_EXP?.records ?? {};
+    const sus = r.combinations?.C_SUS?.records ?? {};
+    loadCaseMembers = {};
+    for (const id of new Set([...Object.keys(exp), ...Object.keys(sus)])) {
+      const a = sus[id], b = exp[id];
+      const rA = a?.ratio ?? (a?.stressMPa != null && a?.allowableMPa > 0 ? a.stressMPa / a.allowableMPa : null);
+      const rB = b?.ratio ?? (b?.stressMPa != null && b?.allowableMPa > 0 ? b.stressMPa / b.allowableMPa : null);
+      const pick = (rB ?? -1) >= (rA ?? -1) ? b : a;
+      const ratio = (rB ?? -1) >= (rA ?? -1) ? rB : rA;
+      if (pick) loadCaseMembers[id] = { stressMPa: pick.stressMPa, ratio };
+    }
+  }
+
+  const nodeDisplacements = {};
+  const nodeRotations = {};
+  const nodeReactions = {};
+  let maxDispMm = 0;
+  let maxDispNodeId = null;
+
+  for (const [id, n] of Object.entries(frameRes.nodeResults ?? {})) {
+    const d = Array.isArray(n.displacement) ? n.displacement : [0, 0, 0, 0, 0, 0];
+    const mag = Math.hypot(d[0] ?? 0, d[1] ?? 0, d[2] ?? 0);
+    if (mag >= maxDispMm) {
+      if (mag > maxDispMm || !maxDispNodeId) maxDispNodeId = id;
+      maxDispMm = mag;
+    }
+    nodeDisplacements[id] = [d[0] ?? 0, d[1] ?? 0, d[2] ?? 0];
+    nodeRotations[id] = [d[3] ?? 0, d[4] ?? 0, d[5] ?? 0];
+    if (Array.isArray(n.reaction) && n.reaction.some((v) => Math.abs(v) > 1e-4)) {
+      nodeReactions[id] = n.reaction;
+    }
+  }
+
+  const elementStresses = {};
+  let maxStressMPa = 0;
+  let maxRatio = null;
+  let governingSegmentId = null;
+
+  for (const [id, el] of Object.entries(frameRes.elementResults ?? frameRes.memberResults ?? {})) {
+    const lc = loadCaseMembers?.[id];
+    const stress = lc?.stressMPa
+      ?? el.pressureCombinedPeak?.result?.governing?.vonMisesMPa
+      ?? el.maxEquivalentStressMPa
+      ?? el.sampledNominalVMMPa
+      ?? el.nominalMaxEquivalentStressMPa
+      ?? el.stressSummary?.maxVonMisesMPa
+      ?? 0;
+    const ratio = lc?.ratio ?? el.ratio ?? (
+      (sid === 'contact-history' || sid === 'spatial-frame-3d') && solveOut.allowableMPa > 0 && Number.isFinite(stress) && stress > 0
+        ? stress / solveOut.allowableMPa
+        : null
+    );
+    if (Number.isFinite(stress) && stress >= maxStressMPa) {
+      if (stress > maxStressMPa || !governingSegmentId) governingSegmentId = id;
+      maxStressMPa = stress;
+    }
+    if (Number.isFinite(ratio)) maxRatio = maxRatio === null ? ratio : Math.max(maxRatio, ratio);
+    elementStresses[id] = { stressMPa: Number.isFinite(stress) ? stress : 0, ratio };
+  }
+
+  if (sid === 'gc3d-cantilever' || sid === 'branch-screening') {
+    for (const leg of r.legResults ?? []) {
+      const stress = Number.isFinite(leg.SE_psi) ? leg.SE_psi * 0.006894757293168361 : (leg.stressMPa ?? 0);
+      if (stress > maxStressMPa) maxStressMPa = stress;
+      const ratio = leg.ratio ?? null;
+      if (Number.isFinite(ratio)) maxRatio = maxRatio === null ? ratio : Math.max(maxRatio, ratio);
+      elementStresses[leg.segmentId] = { stressMPa: stress, ratio };
+    }
+    if (r.maxRatio != null) maxRatio = r.maxRatio;
+  }
+
+  const pressureDesign = sid === 'straight-pipe-pressure-design' ? r : (solveOut.companionChecks?.pressure?.results ?? null);
+  const modalFrequenciesHz = frameRes.modal?.modes?.map((m) => m.frequencyHz)
+    ?? solveOut.companionChecks?.modal?.results?.modal?.modes?.map((m) => m.frequencyHz)
+    ?? null;
+
+  if (sid === 'straight-pipe-pressure-design') {
+    maxRatio = r.utilization ?? null;
+    maxStressMPa = null;
+    governingSegmentId = r.segmentId ?? governingSegmentId;
+  }
+  if (maxRatio === null && (sid === 'contact-history' || sid === 'spatial-frame-3d') && solveOut.allowableMPa > 0 && maxStressMPa > 0) {
+    maxRatio = maxStressMPa / solveOut.allowableMPa;
+  }
+
+  return {
+    ok: true,
+    solverId: sid,
+    status: solveOut.status,
+    nodeDisplacements,
+    nodeRotations,
+    nodeReactions,
+    elementStresses,
+    governingSegmentId,
+    maxDispNodeId,
+    maxStressMPa: Number.isFinite(maxStressMPa) ? maxStressMPa : null,
+    maxDispMm: Object.keys(nodeDisplacements).length ? maxDispMm : null,
+    maxRatio,
+    equilibriumBalance: frameRes.globalEquilibrium ?? raw.residualMetrics?.globalEquilibrium ?? null,
+    freeResidualMax: frameRes.freeResidualMax ?? raw.residualMetrics?.freeResidualMax ?? null,
+    modalFrequenciesHz,
+    pressureDesign,
+    warnings: solveOut.warnings ?? [],
+  };
+}

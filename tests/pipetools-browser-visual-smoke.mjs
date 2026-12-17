@@ -712,17 +712,20 @@ test('headless browser visual QA across all 28 DXF fixture cards and live PipeTo
           if (document.querySelector('#table-frame tr[data-row-id]') && document.querySelector('#source-svg-panel [data-dxf-symbol-svg]')) break;
           await new Promise((r) => setTimeout(r, 150));
         }
-        const barVisible = getComputedStyle(document.getElementById('mobile-workbench-bar')).display !== 'none';
+        const barVisible = getComputedStyle(document.getElementById('mobile-dial-console')).display !== 'none';
+        const svgVisible = getComputedStyle(document.getElementById('source-svg-panel')).display !== 'none';
+        const drawingOverflow = document.documentElement.scrollWidth - 390;
+        document.querySelector('[data-mobile-stage-btn="rows"]')?.click();
+        await new Promise((r) => setTimeout(r, 150));
         const listOverflow = document.documentElement.scrollWidth - 390;
         const firstRow = document.querySelector('#table-frame tr[data-row-id]');
         firstRow?.click();
         await new Promise((r) => setTimeout(r, 200));
-        const switchedToDrawing = document.querySelector('.app-shell')?.dataset.mobilePane === 'drawing';
-        const svgVisible = getComputedStyle(document.getElementById('source-svg-panel')).display !== 'none';
-        const drawingOverflow = document.documentElement.scrollWidth - 390;
-        document.querySelector('[data-mobile-pane-btn="details"]')?.click();
+        const switchedToDrawing = document.querySelector('.app-shell')?.dataset.mobileStage === 'drawing';
+        document.querySelector('[data-mobile-stage-btn="inspector"]')?.click();
         await new Promise((r) => setTimeout(r, 150));
         const detailsOverflow = document.documentElement.scrollWidth - 390;
+        document.querySelector('#mobile-module-trigger')?.click();
         document.querySelector('[data-module="Pipe Span"]')?.click();
         await new Promise((r) => setTimeout(r, 200));
         const spanOverflow = document.documentElement.scrollWidth - 390;

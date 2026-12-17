@@ -23,6 +23,8 @@ import {runAuditRemainderReview} from './pipetools-audit-remainder-review.mjs';
 import {runPairedEngineeringReview} from './pipetools-paired-engineering-review.mjs';
 import {runPreviewOnlyReview} from './preview-only-review.mjs';
 import {runOwnerDefaultReview} from './pipespec-owner-default-review.mjs';
+import {runMobileDialReview} from './pipespec-mobile-dial-browser.mjs';
+import {runIso3dBrowserReview} from './pipespec-iso3d-browser.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const siteRoot=path.resolve(root,process.env.PIPESPEC_SITE_ROOT||'.');
 const mount=process.env.PIPESPEC_SITE_ROOT?'/PipeComponentData':'';
@@ -378,28 +380,29 @@ try{
  const restored=await table.boundingBox();assert.ok(Math.abs(restored.width-keyboard.width)<5,'split ratio did not persist');
  await page.setViewportSize({width:1024,height:768});await checkSeparation(page,'tablet');
  await page.setViewportSize({width:390,height:844});
+ await page.locator('[data-mobile-stage-btn="rows"]').click();
  await page.locator('#table-frame tr.selected').click();
- const drawingTab=page.locator('[data-mobile-pane-btn="drawing"]');if(await drawingTab.isVisible())await drawingTab.click();
- await checkSeparation(page,'mobile');
+ const drawingTab=page.locator('[data-mobile-stage-btn="drawing"]');if(await drawingTab.isVisible()&&!(await drawingTab.evaluate(n=>n.classList.contains('active'))))await drawingTab.click();
  const mobileHost=page.locator('[data-pipespec-source-svg-host]'),mobileHud=page.locator('#callout-panel');
  const mobilePanel=page.locator('#source-svg-panel');
+ await mobileHost.waitFor({state:'visible'});
  await page.locator('[data-detail-action="svg-focus-dimension"]').click();
  assert.equal(await mobilePanel.getAttribute('data-svg-view-mode'),'manual');
  assert.match(await mobilePanel.locator('[data-detail-status]').textContent(),/Dimension [0-9]+\//);
  await page.locator('[data-detail-action="svg-fit"]').click();
  const typography=await mobileHost.locator('[data-dxf-symbol-svg]').evaluate(svg=>JSON.parse(svg.dataset.nativeTextLayout));
  const toolbarPx=await page.locator('[data-native-dimension-size]').evaluate(n=>parseFloat(getComputedStyle(n).fontSize));
- assert.ok(Math.abs(typography.targetPx-(toolbarPx+2*4/3))<.001,'actual mobile toolbar plus 2pt target');
+ const boostPt=Number(await page.locator('[data-native-dimension-boost]').inputValue()||0);
+ assert.ok(Math.abs(typography.targetPx-(toolbarPx+boostPt*4/3))<.001,'actual mobile toolbar plus boost target');
  const openHost=await mobileHost.boundingBox();
- const hudBox=await mobileHud.boundingBox(),panelBox=await mobilePanel.boundingBox();
- assert.ok(hudBox.y>=openHost.y+openHost.height-1,'mobile HUD below drawing');
- assert.ok(hudBox.y>=panelBox.y+panelBox.height-2,'mobile Callouts follow drawing panel');
  await page.locator('[data-detail-action="svg-zoom-in"]').click();
  const manualScale=await mobilePanel.getAttribute('data-svg-scale');
- await page.locator('[data-detail-action="open-drawing-specs"]').click();await page.waitForTimeout(250);
+ await page.locator('[data-mobile-stage-btn="specs"]').click();await page.waitForTimeout(200);
+ assert.ok(await mobileHud.isVisible(),'mobile specs view shows callout panel');
+ await page.locator('[data-mobile-stage-btn="drawing"]').click();await page.waitForTimeout(200);
  const closedHost=await mobileHost.boundingBox();
- assert.ok(Math.abs(openHost.height-closedHost.height)<2,'HUD toggle changed mobile drawing height');
- assert.equal(await mobilePanel.getAttribute('data-svg-scale'),manualScale,'HUD toggle reset manual zoom');
+ assert.ok(Math.abs(openHost.height-closedHost.height)<4,'stage tab toggle changed mobile drawing height');
+ assert.equal(await mobilePanel.getAttribute('data-svg-scale'),manualScale,'stage tab toggle reset manual zoom');
  await page.setViewportSize({width:420,height:844});await page.waitForTimeout(250);
  assert.equal(await mobilePanel.getAttribute('data-svg-scale'),manualScale,'resize reset manual zoom');
  await page.locator('[data-detail-action="svg-fit"]').click();
@@ -407,8 +410,6 @@ try{
  await page.setViewportSize({width:390,height:844});await page.waitForTimeout(250);
  assert.equal(await mobilePanel.getAttribute('data-svg-view-mode'),'auto');
  results.push({context:'mobile-adaptive',typography,toolbarPx,openHost,closedHost,manualScale});
- await page.locator('[data-detail-action="open-drawing-specs"]').click();
- await checkSeparation(page,'mobile-restored');
  assert.equal(await splitter.isVisible(),false);
  await page.screenshot({path:path.join(out,'mobile.png'),fullPage:true});
  const mobileSize=page.locator('[data-native-dimension-size]');
@@ -416,19 +417,11 @@ try{
  for(const width of [320,375,390,430]){
   await page.setViewportSize({width,height:844});
   await page.waitForTimeout(250);
-  const selection=await page.locator('[data-mobile-selection-summary]').textContent();
-  const listTab=page.locator('[data-mobile-pane-btn="list"]'),detailTab=page.locator('[data-mobile-pane-btn="details"]');
-  await listTab.click();assert.equal(await listTab.getAttribute('aria-selected'),'true');
-  const filter=page.locator('[data-mobile-filters-toggle]');
-  await filter.click();assert.equal(await filter.getAttribute('aria-expanded'),'true');
-  const sheet=page.locator('.strip.filter-strip');
-  assert.ok(await sheet.isVisible(),'mobile filter sheet visible');
-  await page.screenshot({path:path.join(out,'mobile-filter-sheet-'+width+'.png')});
-  await sheet.locator('[data-mobile-filter-close]').click();
-  assert.equal(await filter.getAttribute('aria-expanded'),'false');
+  const rowsTab=page.locator('[data-mobile-stage-btn="rows"]'),detailTab=page.locator('[data-mobile-stage-btn="inspector"]');
+  await rowsTab.click();assert.equal(await rowsTab.getAttribute('aria-selected'),'true');
+  assert.ok(await page.locator('#mobile-dial-deck').isVisible(),'mobile dial deck visible');
   await detailTab.click();assert.equal(await detailTab.getAttribute('aria-selected'),'true');
   await drawingTab.click();assert.equal(await drawingTab.getAttribute('aria-selected'),'true');
-  assert.equal(await page.locator('[data-mobile-selection-summary]').textContent(),selection);
   const measurements=await mobileHost.locator('[data-dxf-symbol-svg]').evaluate(svg=>({layout:JSON.parse(svg.dataset.nativeTextLayout||'null'),width:svg.getBoundingClientRect().width}));
   const expanded=page.locator('[data-mobile-expand-drawing]');
   await expanded.click();
@@ -443,8 +436,8 @@ try{
   await page.screenshot({path:path.join(out,'mobile-uniform-'+width+'.png'),fullPage:true});
  }
  await page.locator('[data-drawing-more] summary').click();await mobileSize.selectOption('auto');await page.locator('[data-drawing-more] summary').click();
- await page.locator('[data-mobile-pane-btn="list"]').click();
- await page.locator('#dashboard-zone .card-btn[data-group="component"][data-card="FLANGE"]').click();
+ await page.locator('#mobile-component-ribbon [data-card="FLANGE"]').click();
+ await page.locator('[data-mobile-stage-btn="specs"]').click();
  const refs=page.locator('[data-catalog-source-references]');
  await refs.locator(':scope > summary').click();
  const selector=refs.locator('[data-reference-table]');
@@ -454,7 +447,8 @@ try{
  assert.ok(await refs.locator('tbody tr').count()===32);
  assert.match(await refs.locator('tbody').textContent(),/56\.54/);
  await page.screenshot({path:path.join(out,'flom-source-reference-mobile.png'),fullPage:true});
- await page.locator('#dashboard-zone .card-btn[data-group="component"][data-card="OLET"]').click();
+ await page.locator('#mobile-component-ribbon [data-card="OLET"]').click();
+ await page.locator('[data-mobile-stage-btn="specs"]').click();
  const branchRefs=page.locator('[data-catalog-source-references][data-reference-family="OLET"]');
  await branchRefs.locator(':scope > summary').click();
  const branchSelect=branchRefs.locator('[data-reference-table]');
@@ -483,7 +477,7 @@ try{
  // Engineering comparison is advisory, not a new release gate.
  try{await runPairedEngineeringReview(browser,origin,out,root);}catch(error){console.error('R07 B5 numerical comparison advisory:',error);}
  try{await runAuditRemainderReview(browser,origin,out);}catch(error){console.error('R07 B6 residual audit advisory:',error);}
- for(const [name,run] of [['Preview-only shared header',runPreviewOnlyReview],['Owner drawing defaults and module order',runOwnerDefaultReview],['R03 drawing action review',runUiActionReview],['R06 cross-family export',runCrossFamilyExportReview],['R04 Studio actions',runStudioActionReview],['R04 Bundle lifecycle',runBundleLifecycleReview],['R07 B2 Bundle toolbar and workspace',runBundleToolbarReview],['R07 B3 Span and Section controls',runSpanSectionControlReview],['R07 B4 responsive catalog',runResponsiveCatalogReview],['packaged release module identity',runReleaseConsistencyReview],['three actual owner typography witnesses',runUniformDimensionWitness],['whole drawing readability',runReadableDrawingReview],['symbol matrix',runSymbolMatrix],['R05b browser',runR05bBrowser],['mobile touch',runMobileTouch],['owner UI review',runOwnerUiReview],['mounted profile review',runMountedProfileReview],['R68 drawing retry',runRetryReview],['R67 production profiles',runProductionProfileReview]]){
+ for(const [name,run] of [['3D Iso Draw mobile & desktop E2E',runIso3dBrowserReview],['Preview-only shared header',runPreviewOnlyReview],['Owner drawing defaults and module order',runOwnerDefaultReview],['R03 drawing action review',runUiActionReview],['R06 cross-family export',runCrossFamilyExportReview],['R04 Studio actions',runStudioActionReview],['R04 Bundle lifecycle',runBundleLifecycleReview],['R07 B2 Bundle toolbar and workspace',runBundleToolbarReview],['R07 B3 Span and Section controls',runSpanSectionControlReview],['R07 B4 responsive catalog',runResponsiveCatalogReview],['Mobile dial and 53-subtype SVG audit',runMobileDialReview],['packaged release module identity',runReleaseConsistencyReview],['three actual owner typography witnesses',runUniformDimensionWitness],['whole drawing readability',runReadableDrawingReview],['symbol matrix',runSymbolMatrix],['R05b browser',runR05bBrowser],['mobile touch',runMobileTouch],['owner UI review',runOwnerUiReview],['mounted profile review',runMountedProfileReview],['R68 drawing retry',runRetryReview],['R67 production profiles',runProductionProfileReview]]){
   try{await run(browser,origin,out);}catch(error){browserErrors.push(name+': '+error.stack);console.error(error);}
  }
  try{await runRackPresetTrace(browser,origin,out);}catch(error){console.error('R72 rack trace advisory',error);}

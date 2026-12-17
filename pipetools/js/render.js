@@ -10,9 +10,11 @@ import { renderDbCoverageStrip } from './db/dbCoverage.js';
 import { renderPipeSpanInputs, renderPipeSpanMain } from './pipeSpan/ui.js';
 import { renderSectionDesignerMain, renderSectionDesignerStrip } from './sectionDesigner/ui.js';
 import { renderNetwork3dMain, renderNetwork3dStrip } from './network3d/ui.js';
+import { renderIso3dMain, renderIso3dStrip } from './iso3d/ui.js';
 import { renderReportsMain, renderReportsStrip } from './reports/ui.js';
 import { bindPipeSpecDetailActions, syncDrawingActionAvailability } from './pipespecDetailActions.js';
-import { initMobileViewBridge, syncMobileChromeState, isMobileViewport } from './mobileViewBridge.js';
+import { initMobileViewBridge, syncMobileChromeState } from './mobileViewBridge.js';
+import { syncMobileComponentRibbon, syncMobileDialWorkbench } from './mobileDialWorkbench.js';
 import { catalogFacet, sameNpsValue } from './pipespecFilters.js';
 import { renderPipeSpecInspector } from './pipespecInspector.js';
 import { displayNps, highlightSelectedTableRow, prettyType, renderPipeSpecTablePanel, subtypeOf } from './pipespecTableView.js';
@@ -56,6 +58,7 @@ export function renderTabs(state, onSelect) {
 export function renderDashboards(state, actions) {
   initMobileViewBridge(document);
   syncMobileChromeState(state, document);
+  if (state.activeModule !== 'PipeSpec DB') syncMobileDialWorkbench(state, actions, document);
   const host = document.getElementById('dashboard-zone');
   const refs=document.getElementById('catalog-source-reference-bottom');
   if(refs)refs.hidden=state.activeModule!=='PipeSpec DB';
@@ -63,6 +66,7 @@ export function renderDashboards(state, actions) {
   if (state.activeModule === 'Pipe Span') return renderPipeSpanInputs(host);
   if (state.activeModule === 'Section Designer') return renderSectionDesignerStrip(host, state, actions);
   if (state.activeModule === '3D Stress & Network') return renderNetwork3dStrip(host, state, actions);
+  if (state.activeModule === '3D Iso Draw') return renderIso3dStrip(host, state, actions);
   if (state.activeModule === 'Reports') return renderReportsStrip(host);
   if (state.activeModule === '2D Bundle Calc') return renderBundleInfo(host, state, actions);
   if (state.activeModule === 'Settings') {
@@ -76,6 +80,8 @@ export function renderDashboards(state, actions) {
   host.innerHTML = `${notice}${state.handoffWarning?`<p class="warn" role="status">${esc(state.handoffWarning)}</p>`:''}${renderSearchStrip(state)}${state.filters.component==='SUPPORT'?'<p class="muted" role="status">Support records are available through search; original drawing coverage varies.</p>':''}${componentTypeStrip(state, family)}${configStrip(state, family)}`;
   if(refs){const key=family?.family??'';if(refs.dataset.family!==key){refs.dataset.family=key;refs.innerHTML=sourceReferenceMarkup(key);bindSourceReferenceView(refs);}refs.hidden=!refs.firstElementChild;}
   bindSearchStripActions(host, actions);
+  syncMobileComponentRibbon(state, families(state), actions, document);
+  syncMobileDialWorkbench(state, actions, document);
   document.querySelectorAll('#dashboard-zone [data-card], #db-health-chip [data-card]').forEach((button) => {
     // Health controls may survive a dashboard repaint; replace, never accumulate, handlers.
     button.onclick=()=>actions.setFilter(button.dataset.group,button.dataset.card);
@@ -95,6 +101,7 @@ function drawMain(state, actions) {
   if (state.activeModule === 'Pipe Span') return renderPipeSpanMain(state, actions, pipeSpanSvg);
   if (state.activeModule === 'Section Designer') return renderSectionDesignerMain(state, actions);
   if (state.activeModule === '3D Stress & Network') return renderNetwork3dMain(state, actions);
+  if (state.activeModule === '3D Iso Draw') return renderIso3dMain(state, actions);
   if (state.activeModule === 'Reports') return renderReportsMain(state,undefined,false,actions);
   if (state.activeModule === '2D Bundle Calc') return renderBundleMain(state, actions);
   if (state.activeModule === 'Settings') return renderSettingsMain(state, actions);
@@ -126,11 +133,12 @@ export function renderSelectionPanels(state, actions) {
     inspectorBody.querySelector('[data-handoff-target="pipe-span"]')?.addEventListener('click', () => actions.handoffToPipeSpan?.(state.selectedRow));
     inspectorBody.querySelector('[data-handoff-target="bundle"]')?.addEventListener('click', () => actions.handoffToBundle?.(state.selectedRow));
   }
-  const row=isMobileViewport()&&document.querySelector('.app-shell')?.dataset.mobileExplicitSelection!=='true'?null:state.selectedRow;
+  const row=state.selectedRow;
   bindCalloutWorkspace(document);
   renderSourceSvgPanel(row);
   bindPipeSpecDetailActions(row);
   bindCatalogComparison(state);
+  if (state.activeModule === 'PipeSpec DB') syncMobileDialWorkbench(state, actions, document);
 }
 
 function componentTypeStrip(state, family) {

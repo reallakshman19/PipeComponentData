@@ -10,7 +10,7 @@ export async function runAuditRemainderReview(browser,origin,out){
  const open=async(width,permissions=[])=>{
   const ctx=await browser.newContext({viewport:{width,height:900},hasTouch:width<768,permissions});
   const page=await ctx.newPage();await page.goto(origin+'/pipetools/index.html?fresh=1');
-  await page.locator('#table-frame tr[data-row-id]').first().waitFor();
+  await page.locator('#table-frame tr[data-row-id]').first().waitFor({state:'attached'});
   return {ctx,page};
  };
  for(const width of [390,1440]){
@@ -28,10 +28,10 @@ export async function runAuditRemainderReview(browser,origin,out){
     return {width,family:'FLANGE',bounds};
    });
    await check('UI-15/16 actual drawing control names '+width,async()=>{
-    if(width<768){await page.locator('[data-mobile-pane-btn="list"]').click();}
+    if(width<768){await page.locator('[data-mobile-stage-btn="rows"]').click();}
     await page.locator('#table-frame tr[data-row-id]').first().click();
     await page.waitForFunction(()=>!!document.querySelector('#source-svg-body svg[data-selected-row-id]'));
-    if(width<768&&!(await page.locator('#source-svg-panel').isVisible()))await page.locator('[data-mobile-pane-btn="drawing"]').click();
+    if(width<768&&!(await page.locator('#source-svg-panel').isVisible()))await page.locator('[data-mobile-stage-btn="drawing"]').click();
     const more=page.locator('[data-drawing-more]');if(!await more.evaluate(n=>n.open))await more.locator('summary').click();
     const actions=await page.locator('#source-svg-panel button[data-detail-action]').evaluateAll(ns=>ns.map(n=>({action:n.dataset.detailAction,name:n.getAttribute('aria-label')||n.textContent.trim()||n.title,title:n.title})));
     assert.ok(actions.length>=10);assert.ok(actions.every(n=>n.name));
@@ -55,6 +55,7 @@ export async function runAuditRemainderReview(browser,origin,out){
     return {id,returnedFamily:'FLANGE'};
    });
    if(width===390)await check('UI-18 mobile Span containment',async()=>{
+    await page.locator('#mobile-module-trigger').click();
     await page.locator('[data-module="Pipe Span"]').click();await page.locator('[data-span-workstation]').waitFor();
     await page.locator('[data-span-mode="analysis"]').click();
     await page.locator('.pipe-span-physical-drawing svg').waitFor();

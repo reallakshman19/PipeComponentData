@@ -78,6 +78,7 @@ export async function runMountedProfileReview(browser,origin,out){
    }
   }
   await page.setViewportSize({width:320,height:844});await page.goto(origin+'/pipetools/index.html');
+  await page.locator('[data-mobile-stage-btn="rows"]').click();
   await page.locator('#table-frame tr[data-row-id]').first().click();
   await page.locator('[data-selected-drawing-identity]').waitFor();
   await page.locator('[data-drawing-more] summary').click();
