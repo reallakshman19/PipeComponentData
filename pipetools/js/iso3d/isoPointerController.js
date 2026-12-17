@@ -1,6 +1,7 @@
 /** Disambiguated touch & pointer controller for 3D Iso Canvas (Tap/Drag/Orbit/LongPress/DoubleTap). */
 
 import { screenDeltaToWorldAxis } from '../../../src/iso3d/isoCamera.js';
+import { canDragDrawNode } from '../../../src/iso3d/isoEditGuard.js';
 import { bindIsoDesktopActions, hitAtCanvasEvent, viewDims } from './isoDesktopActions.js';
 
 const MOVE_THRESHOLD_PX = 6;
@@ -17,17 +18,20 @@ export function bindIsoPointerController(canvasHost, getCtx, handlers) {
   canvasHost.dataset.isoPointerBound = 'true';
 
   let activePtr = null;
+  const activeIds = new Set();
   const clearTimer = () => { if (activePtr?.timer) clearTimeout(activePtr.timer); };
 
   canvasHost.addEventListener('pointerdown', (e) => {
     if (e.button === 2 || e.target?.closest?.('.iso-canvas-hud')) return;
+    activeIds.add(e.pointerId);
+    if (activeIds.size > 1) { clearTimer(); activePtr = null; return; }
     const h = hitAtCanvasEvent(canvasHost, getCtx, e);
     if (!h) return;
     const { ctx: { iso }, hit } = h;
 
     clearTimer();
     const startCamera = structuredClone(iso.camera);
-    const isActiveNode = hit.kind === 'node' && hit.node.id === iso.doc.activeNodeId && iso.toolMode === 'DRAW';
+    const isActiveNode = canDragDrawNode(iso, hit);
 
     activePtr = {
       id: e.pointerId,
@@ -92,6 +96,7 @@ export function bindIsoPointerController(canvasHost, getCtx, handlers) {
   });
 
   const finishPointer = (e) => {
+    activeIds.delete(e.pointerId);
     if (!activePtr || e.pointerId !== activePtr.id) return;
     clearTimer();
     const cur = activePtr;

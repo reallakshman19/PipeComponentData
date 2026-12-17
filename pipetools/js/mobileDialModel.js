@@ -82,15 +82,15 @@ export function buildRightDialModel(allRows = [], filters = {}) {
   }
   const npsFacets = catalogFacet(scoped, filters, 'nps');
   const hasPairs = npsFacets.some((x) => /[x×]/i.test(x.value));
-  const paired = hasPairs && (component === 'REDUCER' || PAIRED_SUBTYPES.has(subtype));
-  if (paired) return buildPairedRightDial(npsFacets, filters);
+  const paired = hasPairs && (component === 'REDUCER' || component === 'VALVE' || PAIRED_SUBTYPES.has(subtype));
+  if (paired) return buildPairedRightDial(npsFacets, filters, component === 'VALVE' && !subtype ? 'Pipe Size' : 'Run Size');
   const items = sortByOrder(npsFacets, compareNps)
     .map((x) => ({ value: x.value, label: `${displayDialNps(x.value)}"`, count: x.count, available: x.count > 0 }));
   const jumps = buildSizeJumps(items);
   return { filterKey: 'nps', label: 'Pipe Size', paired: false, branches: [], jumps, ...withAllItem(items, filters?.nps) };
 }
 
-function buildPairedRightDial(npsFacets, filters) {
+function buildPairedRightDial(npsFacets, filters, label = 'Run Size') {
   const runMap = new Map();
   const branchMap = new Map();
   const activeParts = String(filters?.nps ?? '').split(/[x×]/i).filter(Boolean);
@@ -114,7 +114,7 @@ function buildPairedRightDial(npsFacets, filters) {
   const runs = sortByOrder([...runMap.values()], compareNps);
   const branches = sortByOrder([...branchMap.values()], compareNps);
   return {
-    filterKey: 'nps', label: 'Run Size', paired: true,
+    filterKey: 'nps', label, paired: true,
     activeRun, activeBranch: activeParts[1] ?? '',
     branches: branches.length ? [{ value: '', label: 'ALL', count: runs.reduce((n, r) => n + r.count, 0), available: true }, ...branches] : [],
     jumps: buildSizeJumps(runs), ...withAllItem(runs, activeRun),

@@ -6,10 +6,11 @@ const TYPE_TO_DB_FAMILY = Object.freeze({
   PIPE: 'PIPE',
   ELBOW: 'FITTING',
   TEE: 'FITTING',
-  OLET: 'FITTING',
+  OLET: 'OLET',
   REDUCER: 'REDUCER',
   VALVE: 'VALVE',
   FLANGE: 'FLANGE',
+  GASKET: 'GASKET',
 });
 
 export function dbFamilyForIsoType(type) {

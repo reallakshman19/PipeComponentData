@@ -1,13 +1,10 @@
 /** Mobile-first dedicated 3D Isometric Draw Tool workbench UI (zero solver links). */
 
-import { extricateRouteFromNode, splitSegmentAtFraction } from '../../../src/iso3d/isoRouteModel.js';
-import { fitCameraToPoints } from '../../../src/iso3d/isoCamera.js';
 import { validateIsoTopology } from '../../../src/iso3d/isoTopology.js';
-import { ensureIsoCatalogForSegment } from './isoCatalogLoader.js';
+import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
+import { bindIsoCanvasStage } from './isoCanvasHandlers.js';
 import { scheduleIsoLivePreview, disposeIso3dWorker } from './isoSolveJob.js';
-import { getIsoCanvasViewport, renderIsoCanvasSvg } from './isoCanvasRenderer.js';
-import { bindIsoKeyboardShortcuts } from './isoDesktopActions.js';
-import { bindIsoPointerController } from './isoPointerController.js';
+import { renderIsoCanvasSvg } from './isoCanvasRenderer.js';
 import { mountAndBindIsoSpecDrawer, renderIsoSpecDrawerHtml } from './isoSpecPickerDrawer.js';
 import { bindIsoEditDrawer, renderIsoEditDrawerHtml } from './isoEditDrawer.js';
 import { bindIsoSheets, renderProcessSheetHtml, renderSupportSheetHtml } from './isoSheets.js';
@@ -21,8 +18,14 @@ export function disposeIso3d(state) { disposeIso3dWorker(state); }
 export function renderIso3dStrip(host, state, actions) {
   const iso = state.iso3d;
   if (!iso || !host) return;
-  host.innerHTML = renderIso3dStripHtml(iso);
-  bindIso3dStrip(host, state, (doc, msg) => commitIsoDoc(state, doc, msg, actions), () => actions.rerender?.(true));
+  const onLoadDoc = (doc, msg) => commitIsoDoc(state, doc, msg, actions);
+  const onEditDoc = (doc, msg) => {
+    const g = assertIsoEditMode(state.iso3d, 'modify model');
+    if (!g.ok) { state.iso3d = { ...state.iso3d, errorBanner: g.error }; return actions.rerender?.(true); }
+    commitIsoDoc(state, doc, msg, actions);
+  };
+  host.innerHTML = renderIso3dStripHtml(iso, state.sectionDesigner);
+  bindIso3dStrip(host, state, onEditDoc, () => { actions.updateIso3dSession?.(); actions.rerender?.(true); }, onLoadDoc);
 }
 
 function commitIsoDoc(state, nextDoc, infoBanner, actions) {
@@ -70,86 +73,26 @@ export function renderIso3dMain(state, actions) {
   const host = document.getElementById('module-stage') ?? document.getElementById('table-frame');
   const iso = state.iso3d;
   if (!host || !iso) return;
-  const rerender = () => actions.rerender?.(true);
-  const onMutate = (doc, msg) => commitIsoDoc(state, doc, msg, actions);
+  const rerender = () => { actions.updateIso3dSession?.(); actions.rerender?.(true); };
+  const onMutate = (doc, msg) => {
+    const g = assertIsoEditMode(state.iso3d, 'modify model');
+    if (!g.ok) { state.iso3d = { ...state.iso3d, errorBanner: g.error }; return rerender(); }
+    commitIsoDoc(state, doc, msg, actions);
+  };
 
   if (!host.querySelector('[data-iso3d-workbench]')) {
     host.innerHTML = shellSkeletonHtml();
-    const canvasHost = host.querySelector('#iso3d-canvas-host');
-    if (typeof ResizeObserver === 'function' && canvasHost.dataset.roBound !== 'true') {
-      canvasHost.dataset.roBound = 'true';
-      let lastKey = '';
-      let lastH = 0;
-      new ResizeObserver(() => {
-        if (!state.iso3d) return;
-        const v = getIsoCanvasViewport(canvasHost);
-        const key = `${v.width}x${v.height}`;
-        if (key === lastKey) return;
-        if (lastH > 40 && Math.abs(v.height - lastH) > 15 && state.iso3d.doc.segments.length) {
-          const z = state.iso3d.camera.zoom * (v.height / lastH);
-          state.iso3d = { ...state.iso3d, camera: { ...state.iso3d.camera, zoom: Math.max(0.01, Math.min(2.5, z)) } };
-        }
-        lastKey = key;
-        lastH = v.height;
-        canvasHost._isoProj = renderIsoCanvasSvg(canvasHost, state.iso3d);
-      }).observe(canvasHost);
-    }
-    bindIsoPointerController(canvasHost, () => ({ iso: state.iso3d, proj: canvasHost._isoProj }), {
-      onDragPreview: (preview) => {
-        state.iso3d = { ...state.iso3d, dragPreview: preview };
-        canvasHost._isoProj = renderIsoCanvasSvg(canvasHost, state.iso3d);
-      },
-      onCommitDragLeg: (preview) => {
-        try {
-          const next = extricateRouteFromNode(state.iso3d.doc, { fromNodeId: preview.fromNodeId, axis: preview.axis, lengthMm: preview.lengthMm, type: state.iso3d.drawType });
-          state.iso3d.camera = fitCameraToPoints(next.nodes.map((n) => [n.x, n.y, n.z]), state.iso3d.camera, getIsoCanvasViewport(canvasHost));
-          onMutate(next, `Routed ${preview.axis} ${preview.lengthMm} mm ${state.iso3d.drawType}`);
-        } catch (err) { state.iso3d = { ...state.iso3d, errorBanner: err.message, dragPreview: null }; rerender(); }
-      },
-      onOrbitCamera: (camPatch) => {
-        state.iso3d = { ...state.iso3d, camera: { ...state.iso3d.camera, ...camPatch } };
-        canvasHost._isoProj = renderIsoCanvasSvg(canvasHost, state.iso3d);
-      },
-      onZoomCamera: (zoom) => {
-        state.iso3d = { ...state.iso3d, camera: { ...state.iso3d.camera, zoom } };
-        canvasHost._isoProj = renderIsoCanvasSvg(canvasHost, state.iso3d);
-      },
-      onSelectSegment: (segId) => {
-        const target = state.iso3d.doc.segments.find((s) => s.id === segId);
-        if (!target) return;
-        state.iso3d = { ...state.iso3d, doc: { ...state.iso3d.doc, selectedSegmentId: segId, selectedNodeId: null }, processTargetSegId: segId, activeDrawer: 'spec', drawExpanded: false, errorBanner: null };
-        void ensureIsoCatalogForSegment(state, target.type, rerender);
-        rerender();
-      },
-      onSelectNode: (nodeId) => { state.iso3d = { ...state.iso3d, doc: { ...state.iso3d.doc, activeNodeId: nodeId, selectedNodeId: nodeId } }; rerender(); },
-      onLongPressSegment: (segId) => { state.iso3d = { ...state.iso3d, processTargetSegId: segId, activeDrawer: 'process', drawExpanded: false, doc: { ...state.iso3d.doc, selectedSegmentId: segId } }; rerender(); },
-      onDoubleTapSupportNode: (nodeId) => {
-        state.iso3d = { ...state.iso3d, supportTargetNodeId: nodeId, activeDrawer: 'support', drawExpanded: false, doc: { ...state.iso3d.doc, selectedNodeId: nodeId } };
-        void ensureIsoCatalogForSegment(state, state.iso3d.drawType, rerender);
-        rerender();
-      },
-      onDoubleTapSupportSegment: (segId, fraction) => {
-        try {
-          const res = splitSegmentAtFraction(state.iso3d.doc, segId, Math.max(0.1, Math.min(0.9, fraction)));
-          state.iso3d = { ...state.iso3d, supportTargetNodeId: res.splitNodeId, activeDrawer: 'support', drawExpanded: false };
-          onMutate(res.doc, `Split ${segId} at ${res.splitNodeId} for support`);
-        } catch (err) { state.iso3d = { ...state.iso3d, errorBanner: err.message }; rerender(); }
-      },
-    });
-    bindIsoKeyboardShortcuts(canvasHost, () => state.iso3d, onMutate, () => {
-      state.iso3d = { ...state.iso3d, activeDrawer: null, dragPreview: null, doc: { ...state.iso3d.doc, selectedSegmentId: null, selectedNodeId: null } };
-      rerender();
-    });
+    bindIsoCanvasStage(host.querySelector('#iso3d-canvas-host'), state, onMutate, rerender);
   }
 
-  const seg = iso.doc.segments.find((s) => s.id === iso.doc.selectedSegmentId);
+  const seg = iso.doc.segments.find((s) => s.id === iso.doc.selectedSegmentId) ?? iso.doc.segments.at(-1);
   const canvasHost = host.querySelector('#iso3d-canvas-host');
   const hudSlot = canvasHost.querySelector('[data-iso-hud-slot]');
   if (hudSlot) hudSlot.innerHTML = renderIsoCanvasHudHtml(iso);
   canvasHost._isoProj = renderIsoCanvasSvg(canvasHost, iso);
 
   host.querySelector('[data-iso-banner-slot]').innerHTML = iso.errorBanner
-    ? `<div class="iso-banner is-err" role="alert">${esc(iso.errorBanner)}</div>`
+    ? `<div class="iso-banner is-err" role="alert"><span>${esc(iso.errorBanner)}</span>${iso.editMode !== true && /View Mode/i.test(iso.errorBanner) ? ` <button type="button" class="iso-mini-btn" data-iso-toggle-edit-mode>Enable Edit Mode</button>` : ''}</div>`
     : iso.infoBanner ? `<div class="iso-banner is-info" role="status">${esc(iso.infoBanner)}</div>` : '';
 
   host.querySelector('[data-iso-stepper-slot]').innerHTML = renderIsoStepperBarHtml(iso, seg);
@@ -164,6 +107,7 @@ export function renderIso3dMain(state, actions) {
     <button type="button" class="iso-dtab ${iso.activeDrawer === 'solver' ? 'active' : ''}" data-iso-open="solver">Solve</button>`;
 
   const drawerHost = host.querySelector('[data-iso-drawer-host]');
+  const prevDrawerScroll = drawerHost.scrollTop;
   drawerHost.hidden = !iso.activeDrawer;
   drawerHost.innerHTML = drawerHtml(iso);
 
@@ -172,4 +116,5 @@ export function renderIso3dMain(state, actions) {
   if (iso.activeDrawer === 'edit') bindIsoEditDrawer(host, state, onMutate, rerender);
   if (iso.activeDrawer === 'process' || iso.activeDrawer === 'support') bindIsoSheets(host, state, onMutate, rerender);
   if (iso.activeDrawer === 'solver') bindIsoSolverPanel(host, state, rerender);
+  drawerHost.scrollTop = prevDrawerScroll;
 }

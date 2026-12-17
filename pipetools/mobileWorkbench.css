@@ -133,7 +133,11 @@
     min-height: 38px;
     padding: 6px 12px;
     scroll-snap-align: start;
+    order: 3;
   }
+
+  #module-tabs .tab-btn[data-module="PipeSpec DB"] { order: 1; }
+  #module-tabs .tab-btn[data-module="3D Iso Draw"] { order: 2; }
 
   .workspace {
     display: flex;

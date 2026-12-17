@@ -91,6 +91,7 @@ test('splitSegmentAtFraction, insertInlineComponent, undo/redo & real VALVE/REDU
   doc = assignCatalogRowToSegment(doc, 'S1', p10, { pipeRows: pipes }).doc;
   const split = splitSegmentAtFraction(doc, 'S1', 0.5);
   assert.equal(split.doc.segments.length, 2);
+  assert.equal(split.doc.selectedSegmentId, 'S1');
   assert.equal(split.doc.segments[1].thickness, p10.wallMm);
 
   const spliced = insertInlineComponent(doc, 'S1', { type: 'VALVE', lengthMm: 300 });
@@ -177,4 +178,10 @@ test('double-tap tangent-aware supports and multi-solver parity execute cleanly 
   const valveNtsLen = visNodes[2].x - visNodes[1].x;
   assert.ok(valveNtsLen >= 1100 && valveNtsLen < visNodes[1].x - visNodes[0].x);
   assert.ok(computeNtsLegMm(400) >= 1100);
+
+  // Symmetric bounding-box Fit preserves bottom ANCHOR clearance even when upper legs have many split nodes
+  const skewPts = [[0, 0, 0], [3000, 0, 0], [3000, 0, 2000], [3000, 500, 2000], [3000, 1000, 2000], [3000, 1500, 2000], [3000, 2500, 2000]];
+  const symFit = fitCameraToPoints(skewPts, { yawDeg: -45, pitchDeg: 35.264, zoom: 0.1, panX: 0, panY: 0, target: [0, 0, 0] }, { width: 720, height: 390 });
+  const pOrigin = projectIsoPoint([0, 0, 0], symFit, { width: 720, height: 390 });
+  assert.ok(pOrigin.y + 42 <= 390, `Bottom ANCHOR glyph must stay inside canvas bottom, got y=${pOrigin.y}`);
 });

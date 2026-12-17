@@ -181,7 +181,7 @@ export function renderScreening2dSubView(bState, sdState = {},assets={},linked=n
         ${output.filter(([key]) => !principal.has(key)).map(item => kv(...readout(item))).join('')}
         ${renderSolverDiagnostics({errors:calculated?[]:materialIssues,diagnostics:res.diagnostics,warnings:[...(res.warnings??[]),...(beam?mat.warnings:[])],assumptions:res.assumptions},{targets:{mat:'screening-material',temp:'screening-tOperateF',installTemp:'screening-tInstallF'}})}
       </section>
-      ${traceHtml ? `<details class="bundle-card solver-disclosure" data-n3-section="screening-formula"><summary>Formula trace (solver units)</summary><div class="bundle-table-scroll" tabindex="0" aria-label="Formula trace"><table class="bundle-table"><thead><tr><th>Step</th><th>Expression</th><th>Values</th></tr></thead><tbody>${traceHtml}</tbody></table></div></details>` : ''}
+      ${traceHtml ? `<details class="bundle-card solver-disclosure" data-n3-section="screening-formula"><summary>Formula trace (solver units)</summary><div class="formula-trace-frame" data-formula-trace-frame><div class="bundle-table-scroll" tabindex="0" aria-label="Formula trace"><table class="bundle-table"><thead><tr><th>Step</th><th>Expression</th><th>Values</th></tr></thead><tbody>${traceHtml}</tbody></table></div><div class="formula-trace-watermark" aria-hidden="true">Preview only</div></div></details>` : ''}
     </div>
   </div>`;
 }

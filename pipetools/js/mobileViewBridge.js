@@ -125,6 +125,13 @@ export function notifyMobileRowSelected(rowId,root=document){
  return true;
 }
 
+export function orderModulesForViewport(modules = [], isMobile = isMobileViewport()) {
+  const list = [...modules];
+  if (!isMobile) return list;
+  const pinned = ['PipeSpec DB', '3D Iso Draw'].filter((m) => list.includes(m));
+  return [...pinned, ...list.filter((m) => !pinned.includes(m))];
+}
+
 function setExpandedDrawing(root,shell,expanded){
  if(!shell)return;
  shell.dataset.mobileDrawingExpanded=String(expanded);

@@ -2,6 +2,7 @@
 
 import { ISO3D_UI_SOLVER_MODES } from './isoUiModes.js';
 import { evaluateIsoReadiness } from '../../../src/iso3d/isoSolverReadiness.js';
+import { toIsoUxmlXml } from '../../../src/iso3d/isoUxmlCodec.js';
 import { cancelIsoSolveJob, startIsoSolveJob } from './isoSolveJob.js';
 import { renderIsoCanvasSvg } from './isoCanvasRenderer.js';
 
@@ -100,12 +101,13 @@ export function renderIsoSolverPanelHtml(iso) {
 
     <div class="iso-sheet-foot">
       <button type="button" class="iso-mini-btn" data-iso-export-svg>Export ISO SVG</button>
+      <button type="button" class="iso-mini-btn" data-iso-export-uxml>Export UXML</button>
       <button type="button" class="iso-mini-btn" data-iso-export-json>Export Model JSON</button>
     </div>
   </div>`;
 }
 
-function downloadText(filename, content, mime) {
+export function downloadText(filename, content, mime) {
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -178,6 +180,9 @@ export function bindIsoSolverPanel(host, state, rerender) {
   host.querySelector('[data-iso-export-svg]')?.addEventListener('click', () => {
     const svg = document.getElementById('iso3d-svg');
     if (svg) downloadText('pipetools-3d-iso.svg', svg.outerHTML, 'image/svg+xml');
+  });
+  host.querySelector('[data-iso-export-uxml]')?.addEventListener('click', () => {
+    downloadText('pipetools-3d-iso.uxml.xml', toIsoUxmlXml(state.iso3d.doc, { format: 'piping-adapter/v1' }), 'application/xml');
   });
   host.querySelector('[data-iso-export-json]')?.addEventListener('click', () => {
     downloadText('pipetools-3d-iso.json', JSON.stringify(state.iso3d.doc, null, 2), 'application/json');

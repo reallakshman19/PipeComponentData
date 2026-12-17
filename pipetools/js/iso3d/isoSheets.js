@@ -8,6 +8,7 @@ import {
   applyNodeSupport,
   resolveNodeDominantAxis,
 } from '../../../src/iso3d/isoProcessAndSupportModel.js';
+import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const valOf = (v) => (v === null || v === undefined ? '' : String(v));
@@ -26,6 +27,7 @@ export function renderProcessSheetHtml(iso) {
   const tUnit = iso.solverConfig?.tempUnit ?? 'F';
   const pUnit = iso.solverConfig?.pressureUnit ?? 'MPa';
   const sec = iso.procSection ?? 'pt';
+  const dis = iso.editMode === true ? '' : 'disabled';
 
   return `<div class="iso-sheet" data-iso-process-sheet="${esc(seg.id)}">
     <div class="iso-drawer-head">
@@ -63,7 +65,7 @@ export function renderProcessSheetHtml(iso) {
       </select></label>
     </div>
     <div class="iso-sheet-foot">
-      <button type="button" class="iso-apply-btn" data-iso-apply-process>Apply Process${iso.cascadeDownstream ? ' &amp; Cascade Downstream' : ''}</button>
+      <button type="button" class="iso-apply-btn" data-iso-apply-process ${dis}>Apply Process${iso.cascadeDownstream ? ' &amp; Cascade Downstream' : ''}</button>
     </div>
   </div>`;
 }
@@ -81,6 +83,7 @@ export function renderSupportSheetHtml(iso) {
   const pipeSegs = iso.doc.segments.filter((s) => s.type !== 'VALVE' && s.type !== 'FLANGE');
   const splitTargetId = iso.doc.selectedSegmentId && pipeSegs.some((s) => s.id === iso.doc.selectedSegmentId) ? iso.doc.selectedSegmentId : pipeSegs.at(-1)?.id;
   const fracPct = Math.round((iso.splitFraction ?? 0.5) * 100);
+  const dis = iso.editMode === true ? '' : 'disabled';
 
   return `<div class="iso-sheet" data-iso-support-sheet="${esc(node.id)}">
     <div class="iso-drawer-head">
@@ -93,13 +96,13 @@ export function renderSupportSheetHtml(iso) {
     <div class="iso-preset-grid">
       ${SUPPORT_PRESET_TYPES.map((p) => {
         const lbl = p === 'GUIDE' ? `GUIDE_${tangentAxis}` : p === 'STOP' ? `STOP_${tangentAxis}` : p === 'FRICTION_SHOE' ? 'FRICTION SHOE' : p === 'VERTICAL' ? 'REST (Vert)' : p;
-        return `<button type="button" class="iso-preset-btn ${currentPreset === p ? 'is-active' : ''}" data-iso-support-preset="${p}">${esc(lbl)}</button>`;
+        return `<button type="button" class="iso-preset-btn ${currentPreset === p ? 'is-active' : ''}" data-iso-support-preset="${p}" ${dis}>${esc(lbl)}</button>`;
       }).join('')}
     </div>
     ${pipeSegs.length ? `<div class="iso-slider-row">
       <select data-iso-split-seg aria-label="Segment to split">${pipeSegs.map((s) => `<option value="${esc(s.id)}" ${s.id === splitTargetId ? 'selected' : ''}>Split ${esc(s.id)}</option>`).join('')}</select>
       <input type="range" min="20" max="80" step="10" value="${fracPct}" data-iso-split-frac aria-label="Split fraction percent">
-      <button type="button" class="iso-mini-btn" data-iso-apply-split>+ @ ${fracPct}%</button>
+      <button type="button" class="iso-mini-btn" data-iso-apply-split ${dis}>+ @ ${fracPct}%</button>
     </div>` : ''}
     <div class="iso-form-grid">
       <label>Spring k (N/mm)<input type="number" step="any" min="0.1" data-sup="stiffnessNPerMm" value="${esc(springK)}"></label>
@@ -130,6 +133,8 @@ export function bindIsoSheets(host, state, onMutateDoc, rerender) {
     }));
     procEl.querySelector('[data-iso-toggle-cascade]')?.addEventListener('click', () => { state.iso3d = { ...state.iso3d, cascadeDownstream: !state.iso3d.cascadeDownstream }; rerender(); });
     procEl.querySelector('[data-iso-apply-process]')?.addEventListener('click', () => {
+      const g = assertIsoEditMode(state.iso3d, 'update process properties');
+      if (!g.ok) { state.iso3d = { ...state.iso3d, errorBanner: g.error }; return rerender(); }
       const payload = {};
       procEl.querySelectorAll('[data-proc]').forEach((el) => { payload[el.dataset.proc] = el.value; });
       const res = applySegmentProcessProperties(state.iso3d.doc, segId, payload, {
@@ -155,6 +160,8 @@ export function bindIsoSheets(host, state, onMutateDoc, rerender) {
       if (btn) btn.textContent = `+ @ ${e.target.value}%`;
     });
     supEl.querySelector('[data-iso-apply-split]')?.addEventListener('click', () => {
+      const g = assertIsoEditMode(state.iso3d, 'split pipe segment');
+      if (!g.ok) { state.iso3d = { ...state.iso3d, errorBanner: g.error }; return rerender(); }
       const sid = supEl.querySelector('[data-iso-split-seg]')?.value;
       if (!sid) return;
       try {
@@ -164,6 +171,8 @@ export function bindIsoSheets(host, state, onMutateDoc, rerender) {
       } catch (err) { state.iso3d = { ...state.iso3d, errorBanner: err.message }; rerender(); }
     });
     supEl.querySelectorAll('[data-iso-support-preset]').forEach((btn) => btn.addEventListener('click', () => {
+      const g = assertIsoEditMode(state.iso3d, 'assign support');
+      if (!g.ok) { state.iso3d = { ...state.iso3d, errorBanner: g.error }; return rerender(); }
       const read = (k) => supEl.querySelector(`[data-sup="${k}"]`)?.value;
       const res = applyNodeSupport(state.iso3d.doc, nodeId, {
         preset: btn.dataset.isoSupportPreset,

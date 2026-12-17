@@ -6,6 +6,7 @@ import {
   extricateRouteFromNode,
 } from '../../../src/iso3d/isoRouteModel.js';
 import { createDefaultCamera, fitCameraToPoints } from '../../../src/iso3d/isoCamera.js';
+import { applyAutoFittingsAtNode } from '../../../src/iso3d/isoAutoFitting.js';
 import { assignCatalogRowToSegment } from '../../../src/iso3d/isoCatalogBinding.js';
 import { applySegmentProcessProperties, applyNodeSupport } from '../../../src/iso3d/isoProcessAndSupportModel.js';
 
@@ -13,8 +14,13 @@ export function createInitialIso3dState() {
   return {
     doc: createEmptyIsoDoc(),
     camera: createDefaultCamera(),
+    editMode: false,
     toolMode: 'DRAW',
     drawType: 'PIPE',
+    lastDrawerTab: 'spec',
+    selectionColor: '#facc15',
+    autoFittings: true,
+    elbowRatioD: 1.5,
     stepperMode: 'seg',
     drawExpanded: false,
     procSection: 'pt',
@@ -32,7 +38,7 @@ export function createInitialIso3dState() {
     cascadeDownstream: true,
     errorBanner: null,
     infoBanner: null,
-    overlay: { heatmap: true, displaced: true, dispScaleMode: 'auto', dispPhase: 1, reactions: false, labels: true, nts: typeof window !== 'undefined' && window.innerWidth < 768 },
+    overlay: { heatmap: true, colorMode: 'stress', displaced: true, dispScaleMode: 'auto', dispPhase: 1, reactions: false, labels: true, nts: typeof window !== 'undefined' && window.innerWidth < 768 },
     solverMode: 'AUTO',
     solverConfig: {
       accelerationMmS2: [0, 0, -9806.65],
@@ -57,13 +63,8 @@ export function createInitialIso3dState() {
   };
 }
 
-/** Build a ready-to-solve 3D Z-Loop sample with 8" Sch 40 Carbon Steel, 350°F, 1.5 MPa, Anchor + Guide. */
+/** Build a ready-to-solve 3D Z-Loop sample with 1.5D Elbows, 8" Sch 40 Carbon Steel, 350°F, 1.5 MPa, Anchor + Guide. */
 export function buildSampleZLoopDoc() {
-  let doc = createEmptyIsoDoc();
-  doc = extricateRouteFromNode(doc, { axis: '+X', lengthMm: 3000, type: 'PIPE' });
-  doc = extricateRouteFromNode(doc, { axis: '+Z', lengthMm: 2000, type: 'PIPE' });
-  doc = extricateRouteFromNode(doc, { axis: '+Y', lengthMm: 2500, type: 'PIPE' });
-
   const samplePipe = {
     id: 'PIPE|NPS8|SCH40|SAMPLE',
     componentType: 'PIPE',
@@ -75,7 +76,17 @@ export function buildSampleZLoopDoc() {
     materialFamily: 'Carbon Steel',
     weightKgPerM: 42.55,
   };
+  let doc = createEmptyIsoDoc();
+  doc = extricateRouteFromNode(doc, { axis: '+X', lengthMm: 3000, type: 'PIPE' });
   doc = assignCatalogRowToSegment(doc, 'S1', samplePipe, { cascade: true }).doc;
+  const corner1 = doc.activeNodeId;
+  doc = extricateRouteFromNode(doc, { axis: '+Z', lengthMm: 2000, type: 'PIPE' });
+  doc = applyAutoFittingsAtNode(doc, corner1, { autoFittings: true, ratioD: 1.5, drawType: 'PIPE' }).doc;
+  const corner2 = doc.activeNodeId;
+  doc = extricateRouteFromNode(doc, { axis: '+Y', lengthMm: 2500, type: 'PIPE' });
+  doc = applyAutoFittingsAtNode(doc, corner2, { autoFittings: true, ratioD: 1.5, drawType: 'PIPE' }).doc;
+
+  const farEndId = doc.activeNodeId;
   doc = applySegmentProcessProperties(doc, 'S1', {
     tOperate: 350,
     tInstall: 70,
@@ -85,14 +96,30 @@ export function buildSampleZLoopDoc() {
     allowableMPa: 137.9,
   }, { cascade: true }).doc;
   doc = applyNodeSupport(doc, 'N1', { preset: 'ANCHOR' }).doc;
-  doc = applyNodeSupport(doc, 'N4', { preset: 'GUIDE' }).doc;
-  doc.activeNodeId = 'N4';
+  doc = applyNodeSupport(doc, farEndId, { preset: 'GUIDE' }).doc;
+  doc.activeNodeId = farEndId;
   doc.selectedSegmentId = 'S1';
   doc.selectedNodeId = null;
+  doc.history = { past: [], future: [] };
   return {
     doc,
     camera: fitCameraToPoints(doc.nodes.map((n) => [n.x, n.y, n.z]), createDefaultCamera(), { width: 520, height: 340 }),
   };
+}
+
+/** Apply auto-fitting (1.5D/1.0D elbow or Tee/Weldolet) on junctionNodeId and append status note. */
+export function finalizeRouteWithAutoFittings(iso, nextDoc, junctionNodeId, msg) {
+  const fit = applyAutoFittingsAtNode(nextDoc, junctionNodeId, {
+    autoFittings: iso.autoFittings !== false,
+    ratioD: iso.elbowRatioD ?? 1.5,
+    drawType: iso.drawType,
+    pipeRows: iso.catalog?.pipeRows ?? [],
+  });
+  const tag = fit.kind === 'ELBOW' ? ` + ${iso.elbowRatioD ?? 1.5}D Elbow`
+    : fit.kind === 'WELDOLET' ? ' + Weldolet'
+    : fit.kind === 'WELDING_TEE' ? ' + Welding Tee'
+    : fit.skippedReason && /shorter/i.test(fit.skippedReason) ? ` (${fit.skippedReason})` : '';
+  return { doc: fit.doc, msg: `${msg}${tag}` };
 }
 
 /** Strip transient job/catalog buffers when persisting iso3d state inside session storage. */
@@ -110,6 +137,11 @@ export function serializeIso3dSession(isoState) {
     solverMode: isoState.solverMode,
     solverConfig: isoState.solverConfig,
     cascadeDownstream: isoState.cascadeDownstream,
+    editMode: Boolean(isoState.editMode),
+    selectionColor: isoState.selectionColor ?? '#facc15',
+    colorMode: isoState.overlay?.colorMode ?? 'stress',
+    autoFittings: isoState.autoFittings !== false,
+    elbowRatioD: isoState.elbowRatioD ?? 1.5,
   };
 }
 
@@ -127,5 +159,10 @@ export function restoreIso3dSession(saved, baseState = createInitialIso3dState()
     solverMode: saved.solverMode ?? 'AUTO',
     solverConfig: { ...baseState.solverConfig, ...(saved.solverConfig ?? {}) },
     cascadeDownstream: saved.cascadeDownstream !== false,
+    editMode: Boolean(saved.editMode),
+    selectionColor: /^#[0-9a-fA-F]{6}$/.test(saved.selectionColor ?? '') ? saved.selectionColor : '#facc15',
+    overlay: { ...baseState.overlay, colorMode: saved.colorMode ?? baseState.overlay.colorMode },
+    autoFittings: saved.autoFittings !== false,
+    elbowRatioD: saved.elbowRatioD === 1 ? 1 : 1.5,
   };
 }
