@@ -74,15 +74,17 @@ test('Gate: right drawer tab preservation & yellow customizable selection highli
   assert.equal(restored.overlay.colorMode, 'temp');
 });
 
-test('Gate: single-row top strip, length and heatmap modes, OD/Sch steppers & PipeSpec swipe block', () => {
+test('Gate: compact mode and sketch menus, length and heatmap modes, OD/Sch steppers & PipeSpec swipe block', () => {
   const iso = createInitialIso3dState();
-  assert.ok(!renderIso3dStripHtml(iso).includes('data-iso-comp="PIPE"'), 'View is read-only');
+  assert.doesNotMatch(renderIso3dStripHtml(iso), /data-iso-mode=/, 'View is read-only');
   iso.editMode=true;
-  const stripHtml = renderIso3dStripHtml(iso);
+  const stripHtml = renderIso3dStripHtml({...iso,doc:buildSampleZLoopDoc().doc});
   assert.deepEqual(ISO_COLOR_MODES.map(([key])=>key), ['stress','disp','type','length','support','temp','pressure','od','thickness','material','wall']);
   assert.equal((stripHtml.match(/class="iso-strip-row/g) ?? []).length, 1);
   assert.ok(stripHtml.includes('data-iso-toggle-edit-mode'));
-  assert.ok(stripHtml.includes('data-iso-comp="PIPE"'));
+  assert.ok(stripHtml.includes('data-iso-mode="DRAW"'));
+  assert.ok(stripHtml.includes('data-iso-mode="SUPPORT"'));
+  assert.ok(stripHtml.includes('data-iso-menu="sketch"'));
   assert.ok(stripHtml.includes('data-iso-action="clear"'));
 
   const sample = buildSampleZLoopDoc();

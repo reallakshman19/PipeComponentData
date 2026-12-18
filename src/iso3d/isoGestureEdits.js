@@ -7,9 +7,16 @@ const blocked = error => ({ ok:false, error });
 const near = (a, b) => Math.abs(a - b) <= 0.0005;
 export const isEccentricIsoReducer = seg => seg?.type==='REDUCER' && /ECCENTRIC/i.test(seg.meta?.subtype ?? seg.meta?.component?.subtype ?? '');
 
-function fixedNode(doc, closure) {
-  return doc.nodes.find(node => closure.has(node.id) && (node.id === 'N1' || isoSupportPresentation(node).kind !== 'FREE'
-    || node.meta?.fixed || node.meta?.contacts?.length || Object.keys(node.meta?.sketcherSupport?.restraint ?? {}).length));
+function fixedNode(doc, closure, allowAttachedSupports = false) {
+  return doc.nodes.find(node => {
+    if (!closure.has(node.id)) return false;
+    const kind = isoSupportPresentation(node).kind;
+    if (node.id === 'N1' || node.meta?.fixed || ['ANCHOR','PIN'].includes(kind)) return true;
+    // An assigned sketch support can travel with a resized route. Preserve imported
+    // restraints without a sketch preset, and retain the stricter rule for drag moves.
+    if (allowAttachedSupports && node.meta?.isoSupport?.preset) return false;
+    return kind !== 'FREE' || node.meta?.contacts?.length || Object.keys(node.meta?.sketcherSupport?.restraint ?? {}).length;
+  });
 }
 
 export function planIsoNodeMove(doc, nodeId, to) {
@@ -28,7 +35,7 @@ export function planIsoSplit(doc, id, station) {
   return { ok:true, ...splitSegmentAtFraction(doc, id, station / span.lengthMm), station, after:span.lengthMm - station };
 }
 
-export function planIsoLength(doc, id, lengthMm, fixedEnd, hardware = false, massKg, flatSide) {
+export function planIsoLength(doc, id, lengthMm, fixedEnd, hardware = false, massKg, flatSide, { relocateSupports = false } = {}) {
   const span = isoStraightSpan(doc, id);
   if (!span) return blocked('This element has no editable installed length.');
   const { seg, lengthMm:old } = span;
@@ -37,13 +44,27 @@ export function planIsoLength(doc, id, lengthMm, fixedEnd, hardware = false, mas
   }
   if (!Number.isFinite(lengthMm) || lengthMm <= 1) return blocked('Enter a length greater than 1 mm.');
   if (massKg !== null && massKg !== undefined && (!(massKg > 0) || !Number.isFinite(massKg))) return blocked('Enter a positive weight in kg or leave it blank.');
+  let movingIds = [];
   if (!near(old, lengthMm)) {
     const moving = fixedEnd === 'end' ? seg.startNodeId : seg.endNodeId;
+    const stationary = fixedEnd === 'end' ? seg.endNodeId : seg.startNodeId;
     const closure = collectRigidClosure(doc, moving, { includeConnectedPipeTree:true, excludeSegmentId:id });
-    const fixed = fixedNode(doc, closure);
-    if (fixed) return blocked(`${fixed.id} would move. Choose the other fixed end or adjust the route first.`);
+    if (closure.has(stationary)) return blocked('The pipe is part of a closed loop. Split the route before changing its length.');
+    const locked = doc.nodes.find(node=>closure.has(node.id) &&
+      (node.meta?.fixed || node.id==='N1' && isoSupportPresentation(node).kind==='FREE'));
+    if (locked) return blocked(`${locked.id} is locked to its position. Choose the other fixed end or adjust the route first.`);
+    const fixed = fixedNode(doc, closure, !hardware);
+    if (fixed && (hardware || !relocateSupports)) {
+      return { ...blocked(`${fixed.id} is fixed and would move.`), canRelocate:!hardware };
+    }
+    movingIds = [...closure];
   }
-  if (!hardware) return resizeIsoSegment(doc, id, { lengthMm, fixedEnd });
+  if (!hardware) {
+    const result = resizeIsoSegment(doc, id, { lengthMm, fixedEnd });
+    if (!result.ok) return result;
+    const movingSupports = doc.nodes.filter(node => movingIds.includes(node.id) && isoSupportPresentation(node).kind !== 'FREE').map(node => node.id);
+    return { ...result, movingIds, movingSupports };
+  }
   const oldMass = seg.meta?.massKg ?? seg.meta?.weightKg ?? null;
   if (flatSide !== undefined && (!isEccentricIsoReducer(seg) || !['top','bottom'].includes(flatSide))) return blocked('Flat-side orientation applies to an eccentric reducer.');
   if (near(old, lengthMm) && (massKg === undefined || massKg === oldMass) && (flatSide === undefined || flatSide === (seg.meta?.eccentricFlatSide ?? 'bottom'))) {

@@ -2,6 +2,7 @@ import { isRigidIsoSegment } from '../../../src/iso3d/isoGeometryActions.js';
 import { isoStraightSpan } from '../../../src/iso3d/isoRouteEdits.js';
 import { isoValveFace } from '../../../src/iso3d/isoValveFlangePlacement.js';
 import { clearIsoCanvasAction, isoCanvasSelection, isoGestureCommands, selectIsoCanvasTarget } from './isoCanvasGestureActions.js';
+import { previewRangeInput } from './isoRangeEditHelper.js';
 import { currentIsoPlacement } from './isoCatalogContext.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -15,8 +16,10 @@ export function chooseIsoDrawTool(iso,tool,nodeId) {
     (!useOutlet && [segment.startNodeId,segment.endNodeId].includes(iso.doc.activeNodeId) ? iso.doc.activeNodeId : segment.endNodeId));
   const node = id && iso.doc.nodes.find(n=>n.id===id);
   const next = node ? selectIsoCanvasTarget(iso,{kind:'node',node}) : clearIsoCanvasAction(iso);
-  return { ...next,drawType:tool,drawToolArmed:true,errorBanner:null,infoBanner:null,
-    overlay:{ ...next.overlay,colorMode:'type' } };
+  const route = tool === 'PIPE';
+  const armed = { ...next, toolMode:route ? 'DRAW' : 'FITTING', drawType:tool, drawToolArmed:true, errorBanner:null, infoBanner:null,
+    extendNodeId:route ? node?.id ?? iso.doc.activeNodeId : null };
+  return route ? { ...armed, dragPreview:previewRangeInput(armed) } : armed;
 }
 
 // Inline hardware owns a component editor. The pipe console owns the active route station.

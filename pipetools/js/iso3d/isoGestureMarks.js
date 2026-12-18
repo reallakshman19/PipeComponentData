@@ -59,8 +59,8 @@ export function renderIsoGestureMarks(iso, nodeProj, realMap, project, view) {
   const id = iso.editMode && iso.extendNodeId, p = id && nodeProj.get(id);
   let handle = '';
   if (p) {
-    const x = Math.max(28,Math.min(view.width-28,p.x+35)), y = Math.max(73,Math.min(view.height-55,p.y-30));
-    handle = `<g class="iso-extend-handle" data-iso-hit="extend" data-iso-hit-id="${esc(id)}"><title>Drag to extend route from ${esc(id)}</title>${line(p,{x,y})}<circle cx="${x}" cy="${y}" r="20"/><path d="M${x-7} ${y}h14m-7-7v14"/></g>`;
+    const x = Math.max(26,Math.min(view.width-26,p.x+38)), y = Math.max(26,Math.min(view.height-26,p.y-34));
+    handle = `<g class="iso-extend-handle" data-iso-hit="extend" data-iso-hit-id="${esc(id)}"><title>Drag to extend route from ${esc(id)}</title>${line(p,{x,y})}<circle cx="${x}" cy="${y}" r="22"/><path d="M${x-7} ${y}h14m-7-7v14"/></g>`;
   }
   return geometrySvg(iso,nodeProj,realMap,project)+handle;
 }

@@ -1,11 +1,13 @@
 /** Pure SVG-in-SVG engineering results overlay & 6-DOF Hermite curve layer for #iso3d-svg. */
-import { isoArcPoint } from '../../../src/iso3d/isoArcGeometry.js';
 import { projectIsoPoint } from '../../../src/iso3d/isoCamera.js';
 import { resolveEffectiveDispScale } from '../../../src/iso3d/isoDeflectedShape.js';
-import { buildIsoOverlayLegend } from '../../../src/iso3d/isoOverlayModes.js';
 import { renderDeflectedLayer } from './isoDeflectedOverlaySvg.js';
-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const escapeId = text => String(text).replace(/[&<>"]/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[char]));
+
+export function isoDeflectionScaleLabel(overlay, maxDispMm, zoom, view) {
+  const { baseScale, phase } = resolveEffectiveDispScale(overlay,maxDispMm,zoom,view);
+  return `Deformed view ×${Number(baseScale.toFixed(1))}${phase===1?'':` · ${Math.round(phase*100)}%`}`;
+}
 export function renderIsoOverlayDefs() {
   return `<defs>
     <marker id="iso-drift-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
@@ -19,34 +21,7 @@ export function renderIsoOverlayDefs() {
     </marker>
   </defs>`;
 }
-function calloutPill(ax, ay, boxX, boxY, w, text, col, bgTextCol, kind, id) {
-  const cx = boxX + w / 2, cy = boxY + 11;
-  return `<line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${col}" stroke-width="1.5"/>
-    <rect x="${boxX.toFixed(1)}" y="${boxY.toFixed(1)}" width="${w}" height="22" rx="7" fill="#0f172a" fill-opacity="0.9" stroke="${col}" stroke-width="1.2" pointer-events="all" data-iso-hit="${kind}" data-iso-hit-id="${esc(id)}"/>
-    <text class="iso-svg-label" x="${cx.toFixed(1)}" y="${(boxY + 15).toFixed(1)}" fill="${bgTextCol}" font-size="12" font-weight="800" text-anchor="middle">${esc(text)}</text>`;
-}
-function pickReactionLabelPos(doc, nodeMap, nodeProj, nid, p, sx, sy, ux, uy, view) {
-  const n = nodeMap.get(nid);
-  const segMids = doc.segments
-    .filter((s) => s.startNodeId === nid || s.endNodeId === nid)
-    .map((s) => { const a = nodeProj.get(s.startNodeId), b = nodeProj.get(s.endNodeId); return a && b ? [(a.x + b.x) / 2, (a.y + b.y) / 2 - 12] : null; })
-    .filter(Boolean);
-  const hasSup = String(n?.restraint ?? 'FREE').toUpperCase() !== 'FREE' || Boolean(n?.meta?.isoSupport);
-  const cands = [
-    [sx + (Math.abs(uy) > 0.65 ? (ux >= 0 ? 28 : -28) : ux * 16), sy + (uy > 0.45 ? -4 : uy * 12)],
-    [p.x - 36, p.y + 4],
-    [p.x + 38, p.y + 4],
-    [p.x - 30, p.y - 16],
-    [p.x, p.y - 24],
-  ];
-  const bad = (x, y) => (hasSup && Math.abs(x - p.x) < 38 && y > p.y - 6 && y < p.y + 44)
-    || (x > p.x - 4 && x < p.x + 42 && y > p.y - 20 && y < p.y)
-    || segMids.some(([mx, my]) => Math.abs(x - mx) < 28 && Math.abs(y - my) < 16);
-  const chosen = cands.find(([x, y]) => !bad(x, y)) ?? cands[1];
-  return [clamp(chosen[0], 34, view.width - 34), clamp(chosen[1], 56, view.height - 46)];
-}
-
-function renderReactionLayer(doc, nodeMap, nodeProj, cam, view, reactions) {
+function renderReactionLayer(nodeMap, nodeProj, cam, view, reactions) {
   const entries = Object.entries(reactions ?? {}).map(([nid, r]) => ({
     nid, r, n: nodeMap.get(nid), p: nodeProj.get(nid), mag: Math.hypot(r[0] ?? 0, r[1] ?? 0, r[2] ?? 0),
   })).filter((e) => e.n && e.p && e.mag >= 5);
@@ -61,102 +36,20 @@ function renderReactionLayer(doc, nodeMap, nodeProj, cam, view, reactions) {
     const sx = p.x + ux * arm, sy = p.y + uy * arm;
     const isAnchor = String(n.restraint ?? '').toUpperCase().includes('ANCHOR') || String(n.restraint ?? '').toUpperCase().includes('PIN');
     const col = isAnchor ? '#f59e0b' : '#10b981';
-    const forceTxt = mag >= 1000 ? `${(mag / 1000).toFixed(1)}kN` : `${Math.round(mag)}N`;
-    const [tx, ty] = pickReactionLabelPos(doc, nodeMap, nodeProj, nid, p, sx, sy, ux, uy, view);
-    return `<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="${col}" stroke-width="2.2" marker-end="url(${isAnchor ? '#iso-anchor-arrow' : '#iso-react-arrow'})"/>
-      <rect x="${tx-38}" y="${ty-13}" width="76" height="18" fill="transparent" pointer-events="all" data-iso-hit="nodeResult" data-iso-hit-id="${esc(nid)}" data-iso-result-mode="reaction"/>
-      <text class="iso-svg-label" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" fill="${col}" font-size="12" font-weight="800" text-anchor="middle">${forceTxt}</text>`;
+    const force = mag >= 1000 ? `${(mag / 1000).toFixed(1)} kN` : `${Math.round(mag)} N`;
+    return `<g data-iso-hit="nodeResult" data-iso-hit-id="${escapeId(nid)}" data-iso-result-mode="reaction">
+      <title>${force} reaction</title>
+      <line x1="${sx}" y1="${sy}" x2="${p.x}" y2="${p.y}" stroke="${col}" stroke-width="2.2" marker-end="url(${isAnchor ? '#iso-anchor-arrow' : '#iso-react-arrow'})"/>
+      <line x1="${sx}" y1="${sy}" x2="${p.x}" y2="${p.y}" stroke="transparent" stroke-width="18" pointer-events="stroke"/>
+      </g>`;
   }).join('')}</g>`;
 }
-function boxOverlapArea(a, b) {
-  const ox = Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]));
-  const oy = Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
-  return ox * oy;
-}
-
-function pickOverlayBox(ax, ay, bw, bh, view, obstacles) {
-  const maxY = view.height - (view.width < 480 ? 108 : 66);
-  const cands = [
-    [ax - bw - 14, ay - bh - 6],
-    [ax + 14, ay - bh - 6],
-    [ax - bw / 2, ay - bh - 18],
-    [ax - bw - 14, ay + 14],
-    [ax + 14, ay + 14],
-    [ax - bw / 2, ay + 20],
-  ].map(([x, y]) => [clamp(x, 8, view.width - bw - 8), clamp(y, 48, maxY)]);
-  let best = cands[0], bestScore = Infinity;
-  for (const cand of cands) {
-    const r = [cand[0], cand[1], bw, bh];
-    const score = obstacles.reduce((s, ob) => s + boxOverlapArea(r, ob), 0);
-    if (score === 0) return cand;
-    if (score < bestScore) { bestScore = score; best = cand; }
-  }
-  return best;
-}
-
-/** Build world-space results overlay & viewport-pinned Legend nested SVGs inside #iso3d-svg. */
-export function renderIsoResultsOverlaySvgs(doc, nodeProj, cam, view, overlay, solveRes, renderNodes = doc.nodes, units = null) {
-  const mode = overlay.colorMode ?? 'stress';
-  const showInputLegend = doc?.segments?.length > 0 && (mode !== 'stress' || solveRes?.ok);
-  if (!solveRes?.ok && !showInputLegend) return { worldOverlaySvg: '', hudOverlaySvg: '' };
-  const ly = view.width <= 480 ? 78 : view.width <= 640 ? 52 : 48;
-  const legW=Math.min(320,Math.max(1,view.width-16));
-  const cols=Math.max(1,Math.floor((legW-20)/100));
-  const leg=buildIsoOverlayLegend(doc,solveRes,mode,'',units);
-  const legH=38+Math.ceil(leg.items.length/cols)*17;
-  let worldOverlaySvg = '';
-  let scaleTag = 'Input Review';
-  if (solveRes?.ok) {
-    const nodeMap = new Map((renderNodes ?? doc.nodes).map((n) => [n.id, n]));
-    const hasDisp = Boolean(overlay.displaced && solveRes.nodeDisplacements && Object.keys(solveRes.nodeDisplacements).length);
-    const { baseScale, effScale } = resolveEffectiveDispScale(overlay, solveRes.maxDispMm ?? 0, cam.zoom, view);
-    const deflSvg = hasDisp ? renderDeflectedLayer(doc, nodeMap, nodeProj, cam, view, solveRes, effScale) : '';
-    const reactSvg = overlay.reactions ? renderReactionLayer(doc, nodeMap, nodeProj, cam, view, solveRes.nodeReactions) : '';
-    const obstacles = [[6, 6, legW+2, ly + legH], [view.width - 178, 6, 174, 62]];
-    for (const s of doc.segments) {
-      const a = nodeProj.get(s.startNodeId), b = nodeProj.get(s.endNodeId);
-      if (a && b) obstacles.push([(a.x + b.x) / 2 - 28, (a.y + b.y) / 2 - 18, 56, 22]);
-    }
-    for (const n of renderNodes ?? doc.nodes) {
-      const p = nodeProj.get(n.id);
-      if (!p) continue;
-      obstacles.push([p.x - 10, p.y - 24, 58, 28]);
-      if (String(n.restraint ?? 'FREE').toUpperCase() !== 'FREE' || n.meta?.isoSupport) obstacles.push([p.x - 24, p.y, 48, 38]);
-    }
-    let calloutSvg = '';
-    const govId = solveRes.governingSegmentId;
-    if (mode === 'stress' && overlay.heatmap && govId && solveRes.maxStressMPa > 0) {
-      const seg = doc.segments.find((s) => s.id === govId), p1 = seg && nodeProj.get(seg.startNodeId), p2 = seg && nodeProj.get(seg.endNodeId);
-      if (p1 && p2) {
-        const midpoint=seg.meta?.arc?isoArcPoint(seg,nodeMap.get(seg.startNodeId),.5):null;
-        const mp=midpoint?projectIsoPoint(midpoint,cam,view):null;
-        const mx = mp?.x??(p1.x + p2.x)/2, my=mp?.y??(p1.y + p2.y)/2;
-        const [bx, by] = pickOverlayBox(mx, my, 136, 22, view, obstacles);
-        obstacles.push([bx, by, 136, 24]);
-        calloutSvg += calloutPill(mx, my, bx, by, 136, `${govId}: ${solveRes.maxStressMPa.toFixed(1)} MPa`, '#f59e0b', '#fde68a','result',govId);
-      }
-    }
-    if (hasDisp && solveRes.maxDispNodeId && solveRes.maxDispMm > 0.01 && effScale > 0) {
-      const dn = nodeMap.get(solveRes.maxDispNodeId), u = solveRes.nodeDisplacements[solveRes.maxDispNodeId];
-      if (dn && u) {
-        const dp = projectIsoPoint([dn.x + u[0] * effScale, dn.y + u[1] * effScale, dn.z + u[2] * effScale], cam, view);
-        const [bx, by] = pickOverlayBox(dp.x, dp.y, 118, 22, view, obstacles);
-        calloutSvg += calloutPill(dp.x, dp.y, bx, by, 118, `δmax ${(solveRes.maxDispMm * (overlay.dispPhase ?? 1)).toFixed(2)} mm`, '#06b6d4', '#67e8f9','nodeResult',dn.id);
-      }
-    }
-    worldOverlaySvg = `<svg class="iso-svg-world-overlay" viewBox="0 0 ${view.width} ${view.height}" x="0" y="0" width="${view.width}" height="${view.height}" style="pointer-events:none;overflow:visible">${deflSvg}${reactSvg}<g class="iso-peak-callouts">${calloutSvg}</g></svg>`;
-    const scaleStr = baseScale >= 10 || Math.abs(baseScale - Math.round(baseScale)) < 0.05 ? String(Math.round(baseScale)) : baseScale.toFixed(1);
-    scaleTag = hasDisp ? `Defl (×${scaleStr} · ${(solveRes.maxDispMm ?? 0).toFixed(1)} mm)` : `${solveRes.solverId ?? 'Solved'} · Ready`;
-  }
-  const swatches=leg.items.map((it,idx)=>{
-    const x=12+(idx%cols)*((legW-20)/cols), y=24+Math.floor(idx/cols)*17;
-    return `<circle cx="${x}" cy="${y}" r="3.6" fill="${it.color}"/><text x="${x+7}" y="${y+3}" fill="#e2e8f0" font-size="11" font-weight="700">${esc(it.label)}</text>`;
-  }).join('');
-  const hudOverlaySvg=`<svg class="iso-svg-hud-overlay" data-iso-legend="${esc(mode)}" x="8" y="${ly}" width="${legW}" height="${legH}" viewBox="0 0 ${legW} ${legH}" style="pointer-events:none">
-    <rect x="0.5" y="0.5" width="${legW-1}" height="${legH-1}" rx="9" fill="#0f172a" fill-opacity="0.84" stroke="#334155"/>
-    <text x="10" y="13" fill="#94a3b8" font-size="10.5" font-weight="800">${esc(leg.title.toUpperCase())}</text>
-    ${swatches}
-    <text x="10" y="${legH-7}" fill="#67e8f9" font-size="10" font-weight="700">${esc(scaleTag)}</text>
-  </svg>`;
-  return { worldOverlaySvg, hudOverlaySvg, legendBounds: { left: 8, right: 8 + legW, top: ly, bottom: ly + legH } };
+/** Draw engineering vectors in the model space. Legends and result readouts live beside the canvas. */
+export function renderIsoResultsOverlaySvgs(doc, nodeProj, cam, view, overlay, solveRes, renderNodes = doc.nodes) {
+  if (!solveRes?.ok) return '';
+  const nodeMap = new Map(renderNodes.map(n => [n.id,n]));
+  const { effScale } = resolveEffectiveDispScale(overlay, solveRes.maxDispMm ?? 0, cam.zoom, view);
+  const deflection = overlay.displaced ? renderDeflectedLayer(doc, nodeMap, nodeProj, cam, view, solveRes, effScale) : '';
+  const reactions = overlay.reactions ? renderReactionLayer(nodeMap, nodeProj, cam, view, solveRes.nodeReactions) : '';
+  return `<svg class="iso-svg-world-overlay" viewBox="0 0 ${view.width} ${view.height}" width="${view.width}" height="${view.height}" pointer-events="none">${deflection}${reactions}</svg>`;
 }

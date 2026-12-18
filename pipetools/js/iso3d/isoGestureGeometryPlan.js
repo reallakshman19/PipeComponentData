@@ -21,7 +21,8 @@ export function isoGestureGeometryPlan(iso) {
   if (d.kind === 'remove') plan = planIsoRemoval(iso.doc,d.target,d.id,d.replace);
   if (d.kind === 'length' || d.kind === 'hardware' || d.kind === 'catalog') {
     const catalog = d.kind === 'catalog';
-    plan = planIsoLength(iso.doc,d.id,d.length === '' ? NaN : Number(d.length),d.fixedEnd,d.kind!=='length',catalog ? undefined : d.mass === '' ? null : Number(d.mass),d.flatSide);
+    plan = planIsoLength(iso.doc,d.id,d.length === '' ? NaN : Number(d.length),d.fixedEnd,d.kind!=='length',
+      catalog ? undefined : d.mass === '' ? null : Number(d.mass),d.flatSide,{ relocateSupports:d.relocateSupports });
     if (catalog && plan.ok) {
       const base = plan.doc;
       const segments = base.segments.map(s=>{

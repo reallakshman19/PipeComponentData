@@ -1,6 +1,7 @@
 /** Mobile-first dedicated 3D Isometric Draw Tool workbench UI (zero solver links). */
 
-import {syncIsoRangeForSelection} from './isoRangeEditHelper.js';
+import { previewRangeInput } from './isoRangeEditHelper.js';
+import { rememberIsoInput, restoreIsoInput } from './isoKeyboardViewport.js';
 import {renderIsoGestureSettings,bindIsoGestureSettings} from './isoGestureSettings.js';
 import { validateIsoTopology } from '../../../src/iso3d/isoTopology.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
@@ -15,11 +16,17 @@ import { bindIso3dStrip, bindIsoStageControls, renderIso3dStripHtml, renderIsoCa
 import { visibleIsoDrawer } from './isoPresentation.js';
 import { clearIsoCanvasAction } from './isoCanvasGestureActions.js';
 import { bindIsoBottomHud, isoBottomHudContext, renderIsoBottomHud, renderIsoHudNotice } from './isoBottomHud.js';
+import { normalizeIsoSelection, selectedIsoSegment } from './isoSelection.js';
+import { isoCatalogTarget } from './isoCatalogContext.js';
+import { bindIsoOverlayReadouts, renderIsoOverlayReadouts } from './isoOverlayReadouts.js';
+import { bindIsoCommandMenus } from './isoCommandBar.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export function disposeIso3d(state) {
   const canvas=document.getElementById('iso3d-canvas-host');
   canvas?._isoCancelPointer?.(); canvas?._isoDisconnectResize?.(); canvas?._isoDisposePointer?.(); canvas?._isoDisposeBreakpoint?.();
+  canvas?._isoDisposeKeyboardViewport?.();
+  canvas?._isoDisposeCommandMenus?.();
   disposeIso3dWorker(state);
 }
 
@@ -29,7 +36,7 @@ export function renderIso3dStrip(host, state, actions) {
   const markup=renderIso3dStripHtml(iso,state.sectionDesigner);
   const strip=host.querySelector('[data-iso-strip]');
   if (strip && host._isoStripMarkup===markup) return;
-  const scroll=strip?.querySelector('.iso-strip-row')?.scrollLeft ?? 0;
+  const open = [...strip?.querySelectorAll('details[open]') ?? []].map(menu=>menu.dataset.isoMenu);
   const onLoadDoc = (doc, msg) => commitIsoDoc(state, doc, msg, actions);
   const onEditDoc = (doc, msg) => {
     const g = assertIsoEditMode(state.iso3d, 'modify model');
@@ -38,11 +45,12 @@ export function renderIso3dStrip(host, state, actions) {
   };
   host.innerHTML = markup;
   host._isoStripMarkup=markup;
-  host.querySelector('.iso-strip-row').scrollLeft=scroll;
+  host.querySelectorAll('details[data-iso-menu]').forEach(menu=>{ menu.open = open.includes(menu.dataset.isoMenu); });
   bindIso3dStrip(host, state, onEditDoc, () => { actions.updateIso3dSession?.(); actions.rerender?.(true); }, onLoadDoc);
 }
 
-function commitIsoDoc(state, nextDoc, infoBanner, actions, { addedComponent = false, keepRouting = false } = {}) {
+function commitIsoDoc(state, doc, infoBanner, actions, { addedComponent = false, keepRouting = false } = {}) {
+  const nextDoc = normalizeIsoSelection(doc);
   invalidateIsoResults(state);
   const iso = state.iso3d;
   state.iso3d = {
@@ -54,10 +62,10 @@ function commitIsoDoc(state, nextDoc, infoBanner, actions, { addedComponent = fa
     reroutePreview: null,
     livePreview: null,
     job: iso.job?.status === 'DONE' ? { ...iso.job, status: 'STALE' } : iso.job,
-    ...(addedComponent ? { activeDrawer: 'spec', lastDrawerTab: 'spec' } : {}),
-    ...(keepRouting ? { drawToolArmed:true,drawType:'PIPE',extendNodeId:iso.extendNodeId ? nextDoc.activeNodeId : null } : {}),
+    ...(addedComponent && !iso.activeDrawer && !iso.sidePanelHidden ? { lastDrawerTab:'spec' } : {}),
+    ...(keepRouting ? { toolMode:'DRAW',drawToolArmed:true,drawType:'PIPE',extendNodeId:nextDoc.activeNodeId } : {}),
   };
-  state.iso3d=syncIsoRangeForSelection(state.iso3d,true);
+  if (keepRouting) state.iso3d.dragPreview = previewRangeInput(state.iso3d);
   actions.updateIso3dSession?.();
   actions.rerender?.(true);
   scheduleIsoLivePreview(state, nextDoc, () => actions.rerender?.(true));
@@ -76,9 +84,10 @@ function drawerHtml(iso) {
 function shellSkeletonHtml() {
   return `<div class="iso-workbench" data-iso3d-workbench>
     <div class="iso-main-col">
-      <div class="iso-focus-bar"><span>Preview only</span><button type="button" class="iso-mini-btn" data-iso-show-header>Show header</button></div>
       <div class="iso-drawing-stage">
-        <div class="iso-canvas-host" id="iso3d-canvas-host" tabindex="0"><div class="iso-hover-tip" data-iso-hover-tip hidden></div><div data-iso-hud-slot></div></div>
+        <div data-iso-hud-slot></div>
+        <div data-iso-readouts></div>
+        <div class="iso-canvas-host" id="iso3d-canvas-host" tabindex="0"><div class="iso-hover-tip" data-iso-hover-tip hidden></div></div>
         <section class="iso-bottom-hud" data-iso-bottom-hud aria-label="Drawing actions">
           <div class="iso-hud-body" data-iso-hud-body></div>
           <output class="iso-hud-drag" data-iso-hud-drag hidden></output>
@@ -86,19 +95,18 @@ function shellSkeletonHtml() {
         </section>
       </div>
     </div>
-    <div class="iso-side-col">
+    <aside class="iso-side-col" aria-label="Drawing inspector">
       <div class="iso-panel-controls" data-iso-panel-controls></div>
       <div class="iso-drawer-tabs" role="tablist" aria-label="3D Iso Draw drawers" data-iso-drawer-tabs></div>
       <div class="iso-drawer-host" id="iso-inspector-panel" data-iso-drawer-host hidden></div>
-    </div>
+    </aside>
   </div>`;
 }
 
 export function renderIso3dMain(state, actions) {
   const host = document.getElementById('module-stage') ?? document.getElementById('table-frame');
   if (!host || !state.iso3d) return;
-  const before=state.iso3d;
-  const iso=state.iso3d=syncIsoRangeForSelection(before);
+  const iso = state.iso3d;
   const rerender = () => { actions.updateIso3dSession?.(); actions.rerender?.(true); };
   const onMutate = (doc, msg, options) => {
     const g = assertIsoEditMode(state.iso3d, 'modify model');
@@ -108,7 +116,9 @@ export function renderIso3dMain(state, actions) {
 
   if (!host.querySelector('[data-iso3d-workbench]')) {
     host.innerHTML = shellSkeletonHtml();
-    bindIsoCanvasStage(host.querySelector('#iso3d-canvas-host'), state, onMutate, rerender);
+    const canvas = host.querySelector('#iso3d-canvas-host');
+    bindIsoCanvasStage(canvas, state, onMutate, rerender);
+    canvas._isoDisposeCommandMenus = bindIsoCommandMenus(host.querySelector('[data-iso3d-workbench]'));
     host.querySelector('[data-iso-bottom-hud]').addEventListener('keydown',event=>{
       if (event.key!=='Escape') return;
       const close=event.currentTarget.querySelector('[data-iso-gesture-close], [data-iso-placement-cancel], [data-iso-hud-close]')
@@ -117,24 +127,31 @@ export function renderIso3dMain(state, actions) {
     });
   }
 
-  const focus = before===iso ? rememberIsoInput(host) : null;
+  const focus = rememberIsoInput(host);
   const drawer=visibleIsoDrawer(iso);
   const viewIso={...iso,activeDrawer:drawer};
   const workbench=host.querySelector('[data-iso3d-workbench]');
   workbench.dataset.isoSideHidden=String(iso.sidePanelHidden === true);
-  const shell=workbench.closest('.app-shell');
-  if (shell) shell.dataset.isoCanvasFocus=String(iso.canvasFocus === true);
-  const seg = iso.doc.segments.find((s) => s.id === iso.doc.selectedSegmentId) ?? iso.doc.segments.at(-1);
+  const seg = selectedIsoSegment(iso.doc);
   const canvasHost = host.querySelector('#iso3d-canvas-host');
-  const hudSlot = canvasHost.querySelector('[data-iso-hud-slot]');
-  if (hudSlot) hudSlot.innerHTML = renderIsoCanvasHudHtml(iso);
+  const hudSlot = host.querySelector('[data-iso-hud-slot]');
+  const viewMenuOpen = hudSlot.querySelector('details')?.open;
+  hudSlot.innerHTML = renderIsoCanvasHudHtml(iso);
+  if (viewMenuOpen) hudSlot.querySelector('details').open = true;
+  const readouts = host.querySelector('[data-iso-readouts]');
+  readouts.innerHTML = renderIsoOverlayReadouts(iso);
+  bindIsoOverlayReadouts(readouts,state,rerender,()=>getIsoCanvasViewport(canvasHost));
   canvasHost._isoProj = renderIsoCanvasSvg(canvasHost, iso);
 
   const hud=host.querySelector('[data-iso-bottom-hud]'), body=hud.querySelector('[data-iso-hud-body]');
   const context=isoBottomHudContext(iso), markup=renderIsoBottomHud(iso,context);
-  const revealEditor=body.dataset.isoHudKey!==context.key && ['editor','placement','resize'].includes(context.mode);
+  const revealEditor=body.dataset.isoHudKey!==context.key && ['editor','placement'].includes(context.mode);
+  // The length form updates its own geometry and validation as the user types.
+  // Keep the same input element through a worker redraw to retain the caret.
+  const typingLength = focus?.hudKey===context.key && focus.attrValue==='length'
+    && focus.el.closest('[data-iso-gesture-editor="length"]');
   hud.dataset.isoHudState=context.mode;
-  if (body._isoMarkup!==markup) {
+  if (body._isoMarkup!==markup && !typingLength) {
     body._isoMarkup=markup;
     const scroll=body.dataset.isoHudKey===context.key ? body.scrollTop : 0;
     body.dataset.isoHudKey=context.key;
@@ -161,8 +178,8 @@ export function renderIso3dMain(state, actions) {
   drawerHost.hidden = !drawer;
   drawerHost.innerHTML = drawerHtml(viewIso);
 
-  bindIsoStageControls(host, state, seg, rerender);
-  if (drawer === 'spec') mountAndBindIsoSpecDrawer(host, state, () => state.iso3d.doc.segments.find((s) => s.id === state.iso3d.doc.selectedSegmentId) ?? state.iso3d.doc.segments.at(-1), onMutate, rerender);
+  bindIsoStageControls(host, state, rerender);
+  if (drawer === 'spec') mountAndBindIsoSpecDrawer(host, state, () => isoCatalogTarget(state.iso3d), onMutate, rerender);
   if (drawer === 'edit') bindIsoEditDrawer(host, state, onMutate, rerender);
   if (drawer === 'process' || drawer === 'support') bindIsoSheets(drawerHost, state, onMutate, rerender);
   if (drawer === 'settings') bindIsoGestureSettings(host,state,rerender);
@@ -170,23 +187,4 @@ export function renderIso3dMain(state, actions) {
   drawerHost.scrollTop = prevDrawerScroll;
   restoreIsoInput(host, focus);
   if (revealEditor) body.scrollIntoView({block:'nearest',inline:'nearest'});
-}
-
-// Keep active draft and keyboard position through worker/catalogue re-renders.
-function rememberIsoInput(host) {
-  const el=document.activeElement;
-  if (!el || !host.contains(el) || !['INPUT','TEXTAREA'].includes(el.tagName)) return null;
-  const attr=Array.from(el.attributes).find(a=>a.name.startsWith('data-iso-')||a.name==='data-proc'||a.name==='data-sup');
-  if (!attr || el.type==='file'||el.type==='checkbox'||el.type==='radio') return null;
-  return {el,attr:attr.name,attrValue:attr.value,value:el.value,start:el.selectionStart,end:el.selectionEnd,
-    hudKey:el.closest('[data-iso-hud-body]')?.dataset.isoHudKey};
-}
-function restoreIsoInput(host, focus) {
-  if (!focus || focus.el.isConnected) return;
-  const scope=focus.hudKey ? host.querySelector('[data-iso-hud-body]') : host;
-  if (focus.hudKey && scope.dataset.isoHudKey!==focus.hudKey) return;
-  const el=[...scope.querySelectorAll('['+focus.attr+']')].find(x=>x.getAttribute(focus.attr)===focus.attrValue);
-  if (!el||el.disabled) return;
-  if (!['data-iso-range-len','data-iso-len-slider','data-iso-resize-len'].includes(focus.attr)) el.value=focus.value; el.focus({preventScroll:true});
-  if (focus.start!==null) try { el.setSelectionRange(focus.start,focus.end); } catch {}
 }

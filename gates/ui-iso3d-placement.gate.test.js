@@ -224,7 +224,9 @@ test('support marks reflect restraint direction and fitting silhouettes stay leg
   assert.match(fitting('REDUCER','ECCENTRIC'), /data-iso-reducer-symbol="eccentric"/);
   assert.doesNotMatch(fitting('VALVE','BALL',{ x:0,y:0 }), /NaN|Infinity/);
   const label = { id:'S2', x:140, y:-10, anchorY:14, text:'S2 · L 203 mm · 25 kg', priority:5 };
-  const viewport = { width:320, height:228 }, legend = { left:8, top:78, right:250, bottom:146 };
-  assert.match(renderIsoCanvasLabels([label], viewport, legend), /data-iso-label-for="S2"/);
-  assert.equal(renderIsoCanvasLabels([{ ...label, anchorY:-2 }], viewport, legend), '');
+  const viewport = { width:320, height:228 }, node = { x:140, y:13 };
+  const labelSvg = renderIsoCanvasLabels([label], viewport, [node]);
+  assert.match(labelSvg, /data-iso-label-for="S2"/);
+  assert.ok(Number(labelSvg.match(/ y="([\d.]+)"/)[1]) - 13 >= node.y + 9, 'label clears the node glyph');
+  assert.equal(renderIsoCanvasLabels([{ ...label, anchorY:-2 }], viewport, [node]), '');
 });

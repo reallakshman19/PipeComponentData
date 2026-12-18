@@ -2,11 +2,11 @@ import { drawingDirection } from '../../../src/iso3d/isoDrawingAxes.js';
 import { isoStraightSpan } from '../../../src/iso3d/isoRouteEdits.js';
 import { undoIsoDoc } from '../../../src/iso3d/isoRouteModel.js';
 import { isoValveFace } from '../../../src/iso3d/isoValveFlangePlacement.js';
-import { applyIsoCanvasAction, clearIsoCanvasAction, gestureDraftIsCurrent, isoCanvasSelection, isoGestureCommands, primaryIsoAction } from './isoCanvasGestureActions.js';
+import { clearIsoCanvasAction, gestureDraftIsCurrent, isoCanvasSelection, isoGestureCommands, primaryIsoAction } from './isoCanvasGestureActions.js';
 import { currentIsoPlacement } from './isoCatalogContext.js';
 import { bindIsoGestureEditor, renderIsoGestureEditor } from './isoGestureEditor.js';
 import { bindIsoPlacement, dispatchIsoCanvasCommand, renderIsoPlacement } from './isoPlacementControls.js';
-import { isoBottomTarget, selectedFlexiblePipe, switchRangeMode } from './isoRangeEditHelper.js';
+import { isoBottomTarget } from './isoRangeEditHelper.js';
 import { bindIsoStepperBar, renderIsoStepperBarHtml } from './isoStepperBar.js';
 import { bindIsoThumbRange, renderIsoRangeBarHtml, renderIsoRouteDirection, renderIsoRouteSettings } from './isoThumbControls.js';
 
@@ -23,7 +23,6 @@ export function isoBottomHudContext(iso) {
   if (iso.gestureContext) return { mode:'actions',hit,key:`actions:${id ?? 'canvas'}` };
   if (iso.gestureReadout) return { mode:'readout',hit,key:`readout:${iso.gestureReadout.id}` };
   if (!iso.editMode) return { mode:'view',hit,key:`view:${id ?? 'canvas'}` };
-  if (iso.hudResizeId && hit.seg?.id===iso.hudResizeId && selectedFlexiblePipe(iso)) return { mode:'resize',hit,key:`resize:${id}` };
   if (iso.drawToolArmed) {
     const { node,segment,tool } = isoBottomTarget(iso);
     return { mode:tool==='PIPE'?'route':'tool',hit,key:`${tool}:${segment?.id ?? node?.id}` };
@@ -42,6 +41,7 @@ function titleFor({node,seg,kind,role}) {
 function primaryCommands(iso, hit) {
   if (!iso.editMode) return hit.node ? [['inspectSupport','Supports']] : hit.seg ? [['spec','Properties']] : [['fit','Fit route']];
   if (hit.kind==='support') return [['editSupport','Edit restraint']];
+  if (iso.toolMode==='SUPPORT' && hit.node) return [['addSupport','Add support']];
   if (hit.kind==='junction') return [['junctionSpec','Fitting properties'],['addSupport','Add support']];
   if (hit.node) return [['extend','Extend route'],['addSupport','Add support']];
   if (hit.seg) return [isoGestureCommands(iso,hit)[0]];
@@ -51,8 +51,7 @@ function primaryCommands(iso, hit) {
 function renderMore(iso,{mode,hit},primary) {
   const selection = ['selection','editor','view','actions'].includes(mode);
   const commands = selection ? isoGestureCommands(iso,hit).filter(([key])=>!primary.some(([shown])=>key===shown) && key!==iso.gestureDraft?.kind) : [];
-  const extra = iso.editMode && selection && hit.seg ? `<button type="button" class="iso-mini-btn" data-iso-bottom-continue="${esc(hit.seg.endNodeId)}">Continue from ${esc(hit.seg.endNodeId)}</button>
-    ${selectedFlexiblePipe(iso)?'<button type="button" class="iso-mini-btn" data-iso-hud-slider>Length slider</button>':''}` : '';
+  const extra = iso.editMode && selection && hit.seg ? `<button type="button" class="iso-mini-btn" data-iso-bottom-continue="${esc(hit.seg.endNodeId)}">Continue from ${esc(hit.seg.endNodeId)}</button>` : '';
   const route = mode==='route' ? renderIsoRouteSettings(iso) : '';
   const target = isoBottomTarget(iso);
   const direction = mode==='tool' && !target.segment && !(target.tool==='FLANGE' && isoValveFace(iso.doc,target.node?.id))
@@ -81,8 +80,7 @@ export function renderIsoBottomHud(iso, context=isoBottomHudContext(iso)) {
     const {id,readout,action,loadCase,label}=iso.gestureReadout;
     main=row(`<div class="iso-hud-identity"><strong>${esc(id)}</strong><small>${esc(readout)}${loadCase?` · ${esc(loadCase)}`:''}</small></div>`,`${command(action,label??'Details',true)}${more}`);
   } else if (mode==='route' || mode==='tool') main=row(`<div class="iso-range-bar" data-iso-range-bar>${renderIsoRangeBarHtml(iso)}</div>`,`${undo}${close}${more}`);
-  else if (mode==='resize') return `${row(`<strong>Length slider · ${esc(hit.seg.id)}</strong>`,close)}<div class="iso-range-bar iso-hud-resize" data-iso-range-bar>${renderIsoRangeBarHtml(iso)}</div>`;
-  else if (mode==='selection' && hit.seg && !selectedFlexiblePipe(iso)) main=row(renderIsoRangeBarHtml(iso));
+  else if (mode==='selection' && hit.seg && primary[0]?.[0]!=='length') main=row(renderIsoRangeBarHtml(iso));
   else {
     const span = hit.seg && isoStraightSpan(iso.doc,hit.seg.id);
     const origin = mode==='idle' ? isoBottomTarget(iso).node?.id : null;
@@ -160,14 +158,8 @@ export function bindIsoBottomHud(host, body, state, onMutate, rerender, redraw, 
     const {node,segment:seg}=isoBottomTarget(iso);
     send(seg?{kind:'segment',seg}:{kind:'node',node},'place');
   });
-  listen('[data-iso-hud-slider]',(button,iso)=>{
-    const hit=isoCanvasSelection(iso);
-    const next=applyIsoCanvasAction(iso,hit,'inspect');
-    state.iso3d={ ...switchRangeMode(next,'resize'),hudResizeId:hit.seg.id };
-    rerender();
-  });
   listen('[data-iso-hud-close]',(button,iso)=>{
-    state.iso3d={ ...clearIsoCanvasAction(iso),errorBanner:null };
+    state.iso3d={ ...clearIsoCanvasAction(iso),toolMode:'PICK',errorBanner:null };
     rerender();
   });
   listen('[data-iso-gesture-close]',(button,iso)=>{

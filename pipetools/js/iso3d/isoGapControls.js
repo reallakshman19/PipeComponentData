@@ -13,7 +13,7 @@ export function renderIsoGapControls(iso, node, support, disabled) {
   const draft = iso.supportGapDraft?.key === draftKey(node.id, support.kind) ? iso.supportGapDraft : null;
   const rows = draft?.rows ?? support.rows.map(row => support.unconfirmedGaps.some(g => g.role === row.role) ? { ...row, neg:null, pos:null } : row);
   const field = (row, side, value, linked, showStates) => {
-    const mode = stateOf(value);
+    const mode = draft?.modes?.[`${row.role}:${row.axis}:${side}`] ?? stateOf(value);
     return `<div class="iso-gap-side" data-iso-gap-side="${side}">
       <label>${supportSideLabel(row.axis, side === 'neg' ? -1 : 1, up)} side
         <input type="number" inputmode="decimal" min="0" step="any" data-iso-gap-value="${row.axis}-${side}" value="${isGap(value) ? value : ''}" placeholder="mm" ${disabled || mode !== 'gap' || linked ? 'disabled' : ''}>
@@ -74,7 +74,12 @@ export function bindIsoGapControls(sheet, state, apply) {
     const row = rows.find(r => r.axis === group.dataset.isoGapAxis);
     group.querySelector('output').textContent = Object.values(row).some(Number.isNaN) ? 'Enter a valid gap'
       : supportClearanceLabels(row, state.iso3d.drawingUpAxis).join(' / ') || 'Both sides free';
-    state.iso3d.supportGapDraft = { key:draftKey(sheet.dataset.isoSupportSheet, controls.dataset.isoGapControls),
+    const modes = Object.fromEntries([...controls.querySelectorAll('[data-iso-gap-mode]')].map(select=>{
+      const side = select.closest('[data-iso-gap-side]').dataset.isoGapSide;
+      const { isoGapRole:role, isoGapAxis:axis } = select.closest('[data-iso-gap-axis]').dataset;
+      return [`${role}:${axis}:${side}`,select.value];
+    }));
+    state.iso3d.supportGapDraft = { key:draftKey(sheet.dataset.isoSupportSheet, controls.dataset.isoGapControls), modes,
       rows, linked:[...controls.querySelectorAll('[data-iso-gap-link]:checked')].map(el => el.closest('fieldset').dataset.isoGapAxis) };
   };
   controls.addEventListener('input', update);

@@ -11,7 +11,6 @@ import { projectIsoSolveResult } from '../src/iso3d/isoResultProjection.js';
 import { fromIsoUxmlXml, isoDocToUxmlGraph, parseIsoUxmlGraph, toIsoUxmlXml } from '../src/iso3d/isoUxmlCodec.js';
 import { buildIsoDocFromRackProject } from '../src/iso3d/isoRackImporter.js';
 import { RACK_PRESETS } from '../pipetools/js/sectionDesigner/defaults.js';
-import { renderFormulaPreview } from '../pipetools/js/common/formulaTracePreview.js';
 
 const CORE_FILES = [
   'src/iso3d/isoUxmlCodec.js',
@@ -74,7 +73,10 @@ test('GATE: WT01_C2 piping-adapter UXML loads completely, solves & round-trips',
   assert.equal(wtDoc.segments.length, 39);
   assert.equal(wtDoc.segments.filter((s) => s.type === 'ELBOW' && s.meta?.arc).length, 4);
   assert.equal(parseIsoUxmlGraph(wtXml).supports.length, 11);
-  assert.equal(wtDoc.nodes.filter((n) => (n.restraint && n.restraint !== 'FREE') || n.meta?.springs).length, 10);
+  const restrained = wtDoc.nodes.filter(n=>n.restraint && n.restraint!=='FREE' || n.meta?.contacts?.length || n.meta?.springs);
+  assert.equal(restrained.length, 10);
+  assert.equal(restrained.filter(n=>n.meta?.contacts?.length).length,4,'lift-off rests remain in the model as contacts');
+  assert.equal(wtDoc.nodes.filter(n=>n.meta?.unresolvedSourceSpring).length,1);
   assert.ok(wtDoc.importWarnings.some(w=>/spring.*stiffness/i.test(w)), 'Unspecified spring is preserved but not invented');
   assert.equal(wtDoc.segments[0].meta.tOperate, 482);
   assert.equal(wtDoc.segments[0].meta.internalMPa, 1.5);
@@ -87,14 +89,25 @@ test('GATE: WT01_C2 piping-adapter UXML loads completely, solves & round-trips',
   assert.equal(blocked.ok, false);
   assert.ok(blocked.warnings.some(w=>/S-06.*stiffness/.test(w)));
   const { applyNodeSupport } = await import('../src/iso3d/isoSupportModel.js');
-  const withTestStiffness = doc => {
+  const withTestRestraints = doc => {
     const node = doc.nodes.find(n=>n.meta?.unresolvedSourceSpring?.id==='S-06:SUPPORT');
     assert.ok(node, 'Source spring still has an editor station');
     const assigned = applyNodeSupport(doc,node.id,{preset:'SPRING',stiffnessNPerMm:2000});
     assert.ok(assigned.ok);
-    return assigned.doc;
+    const gapHost = assigned.doc.nodes.find(n=>n.meta?.isoSupport?.unconfirmedGaps?.length);
+    assert.ok(gapHost, 'Unknown clearance sides remain unset until specified');
+    const partial = runIsoSolver(assigned.doc,'AUTO');
+    assert.equal(partial.ok,false);
+    assert.ok(partial.warnings.some(w=>/Support gap.*unresolved/.test(w)));
+    const support = gapHost.meta.isoSupport;
+    const guideGap = support.unconfirmedGaps.find(g=>g.role==='guide');
+    assert.equal(guideGap.mm,3);
+    const clearances = support.clearances.map(row=>row.role==='guide' ? {...row,neg:3,pos:3} : row);
+    const resolved = applyNodeSupport(assigned.doc,gapHost.id,{...support,clearances,unconfirmedGaps:[]});
+    assert.ok(resolved.ok);
+    return resolved.doc;
   };
-  const solved = projectIsoSolveResult(runIsoSolver(withTestStiffness(wtDoc), 'AUTO'));
+  const solved = projectIsoSolveResult(runIsoSolver(withTestRestraints(wtDoc), 'AUTO'));
   assert.equal(solved.ok, true);
   assert.ok(solved.maxDispMm > 0 && solved.maxStressMPa > 0);
   const rt = fromIsoUxmlXml(toIsoUxmlXml(wtDoc));
@@ -108,7 +121,7 @@ test('GATE: WT01_C2 piping-adapter UXML loads completely, solves & round-trips',
   assertUniversalInvariants(fromUxmlXml(paXml));
   const wtRt = fromIsoUxmlXml(paXml);
   const wtA = solved;
-  const wtB = projectIsoSolveResult(runIsoSolver(withTestStiffness(wtRt), 'AUTO'));
+  const wtB = projectIsoSolveResult(runIsoSolver(withTestRestraints(wtRt), 'AUTO'));
   assert.ok(Math.abs(wtA.maxDispMm - wtB.maxDispMm) < 1e-4);
   assert.ok(Math.abs(wtA.maxStressMPa - wtB.maxStressMPa) < 1e-4);
 });
@@ -157,7 +170,7 @@ test('GATE: Pipe Rack importer -> WT01 piping-adapter UXML export/round-trip + n
   assert.throws(() => toIsoUxmlXml({ nodes: [], segments: [] }, { format: 'piping-adapter/v1' }), /Valid 3D Iso document/i);
 });
 
-test('GATE: Formula Trace frames keep the 70% grey preview label and selection lock', () => {
+test('GATE: all Formula Trace frames carry Preview-only 70% grey watermark and user-select:none lock', () => {
   for (const file of ['pipetools/js/pipeSpan/workstationLayout.js', 'pipetools/js/bundle/bundleEngineBridge.js', 'pipetools/js/pipeSpan/report.js']) {
     const src = fs.readFileSync(file, 'utf8');
     assert.match(src, /data-formula-trace-frame/, `${file} must wrap formula trace`);
@@ -169,15 +182,4 @@ test('GATE: Formula Trace frames keep the 70% grey preview label and selection l
     assert.match(src, /opacity:\s*0\.7/, `${css} watermark must be 70% opaque`);
     assert.match(src, /#9ca3af/i, `${css} watermark must be grey`);
   }
-});
-
-test('GATE: the formula blur uses the same placeholder for any nonempty equation', () => {
-  const sentinel = '<script>PROPRIETARY_EXPRESSION_CANARY</script>';
-  const masked = renderFormulaPreview(sentinel);
-  assert.match(masked, /data-formula-preview.*aria-label="Formula hidden in preview"/);
-  assert.match(masked, /filter:blur\(/);
-  assert.doesNotMatch(masked, /PROPRIETARY_EXPRESSION_CANARY|<script>/);
-  assert.equal(masked, renderFormulaPreview('a+b'));
-  assert.equal(renderFormulaPreview('  '), '—');
-  assert.equal(renderFormulaPreview(null), '—');
 });

@@ -6,6 +6,7 @@ import { ensureIsoCatalogForSegment } from './isoCatalogLoader.js';
 import { ISO_COMPONENT_TYPES, openIsoDrawer, visibleIsoDrawer } from './isoPresentation.js';
 import { applyIsoCanvasAction, selectIsoCanvasTarget } from './isoCanvasGestureActions.js';
 import { chooseIsoDrawTool } from './isoBottomActions.js';
+import { selectedIsoSegment } from './isoSelection.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -67,7 +68,7 @@ export function renderIsoStepperBarHtml(iso) {
 }
 
 export function bindIsoStepperBar(host, state, onMutateDoc, rerender) {
-  const browse = (iso,hit) => ({ ...selectIsoCanvasTarget({...iso,drawToolArmed:false},hit),
+  const browse = (iso,hit) => ({ ...selectIsoCanvasTarget({...iso,toolMode:'PICK',drawToolArmed:false},hit),
     hudMoreKey:`${iso.editMode?'selection':'view'}:${hit.node?.id ?? hit.seg.id}` });
   host.querySelector('[data-iso-step-mode]')?.addEventListener('click', () => {
     const iso = state.iso3d, { doc } = iso, { isNode } = stepPosition(iso);
@@ -100,7 +101,7 @@ export function bindIsoStepperBar(host, state, onMutateDoc, rerender) {
     const iso = state.iso3d, nodeId = endNodeForStep(iso, stepPosition(iso));
     if (!iso.editMode || !nodeId || iso.endpointPicker !== nodeId) return;
     const type = button.dataset.isoEndType;
-    const next = { ...iso, endpointPicker: null, supportProposal: null, supportTargetNodeId: nodeId,
+    const next = { ...iso, endpointPicker: null, supportProposal: null,
       doc: { ...iso.doc, activeNodeId: nodeId, selectedNodeId: nodeId, selectedSegmentId: null } };
     state.iso3d = type === 'SUPPORT' ? applyIsoCanvasAction(iso,{kind:'node',node:iso.doc.nodes.find(n=>n.id===nodeId)},'addSupport') :
       chooseIsoDrawTool({...next,inputMode:'AXIS'},type,nodeId);
@@ -125,9 +126,8 @@ export function bindIsoStepperBar(host, state, onMutateDoc, rerender) {
   }));
   host.querySelectorAll('[data-iso-quick-open]').forEach((b) => b.addEventListener('click', () => {
     const target = b.dataset.isoQuickOpen;
-    const curSeg = state.iso3d.doc.segments.find((s) => s.id === state.iso3d.doc.selectedSegmentId) ?? state.iso3d.doc.segments.at(-1);
-    const nid = state.iso3d.doc.selectedNodeId ?? state.iso3d.doc.activeNodeId ?? curSeg?.endNodeId;
-    state.iso3d = openIsoDrawer({ ...state.iso3d, processTargetSegId: curSeg?.id ?? state.iso3d.processTargetSegId, supportTargetNodeId: nid }, target);
+    const curSeg = selectedIsoSegment(state.iso3d.doc);
+    state.iso3d = openIsoDrawer(state.iso3d, target);
     if (target === 'spec') void ensureIsoCatalogForSegment(state, curSeg?.type ?? state.iso3d.drawType, rerender);
     rerender();
   }));

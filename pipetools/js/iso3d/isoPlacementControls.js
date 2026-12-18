@@ -45,7 +45,7 @@ export function beginIsoPlacement(state, target, rerender, reveal = false) {
     selectedSegmentId: doc.selectedSegmentId, selectedNodeId: doc.selectedNodeId,
   };
   state.iso3d = openIsoDrawer({ ...iso, gestureDraft:null, gestureContext:null, gestureReadout:null,
-    dragPreview:null, errorBanner:null, hudMoreKey:null, hudResizeId:null }, 'spec');
+    dragPreview:null, errorBanner:null, hudMoreKey:null }, 'spec');
   setDraft(state, draft, rerender, reveal);
 }
 

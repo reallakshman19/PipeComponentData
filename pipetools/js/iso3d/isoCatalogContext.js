@@ -2,11 +2,22 @@ import { filterPipeSpecRows, getRowSubtype } from '../pipespecFilters.js';
 import { classifyTeeMainBranch } from '../../../src/iso3d/isoTopology.js';
 import { isoValveFace, isoValveFlangeCatalogError } from '../../../src/iso3d/isoValveFlangePlacement.js';
 import { isoCatalogInlineLength, isoCatalogComponentMass } from '../../../src/iso3d/isoCatalogDimensions.js';
+import { selectedIsoSegment } from './isoSelection.js';
 
 export function currentIsoPlacement(iso) {
   const draft = iso.placementDraft, doc = iso.doc;
   return draft && iso.editMode && draft.nodes === doc.nodes && draft.segments === doc.segments
     && draft.selectedSegmentId === doc.selectedSegmentId && draft.selectedNodeId === doc.selectedNodeId ? draft : null;
+}
+
+export function isoCatalogTarget(iso) {
+  const draft = currentIsoPlacement(iso);
+  const selected = selectedIsoSegment(iso.doc);
+  if (!draft) return selected;
+  return iso.doc.segments.find(seg => seg.id === draft.segmentId)
+    ?? iso.doc.segments.find(seg => seg.endNodeId === draft.nodeId)
+    ?? iso.doc.segments.find(seg => seg.startNodeId === draft.nodeId)
+    ?? selected;
 }
 
 export function isoCatalogContext(iso, seg) {

@@ -5,14 +5,16 @@ import { isoStraightSpan } from '../src/iso3d/isoRouteEdits.js';
 import { createEmptyIsoDoc, extricateRouteFromNode, undoIsoDoc } from '../src/iso3d/isoRouteModel.js';
 import { applyNodeSupport } from '../src/iso3d/isoSupportModel.js';
 import { isoSupportGesturePlan } from '../pipetools/js/iso3d/isoGestureSupport.js';
-import { applyIsoCanvasAction, isoCtrlDragNode, primaryIsoAction, secondaryIsoAction } from '../pipetools/js/iso3d/isoCanvasGestureActions.js';
+import { applyIsoCanvasAction, isoCtrlDragNode, primaryIsoAction, secondaryIsoAction, selectIsoCanvasTarget } from '../pipetools/js/iso3d/isoCanvasGestureActions.js';
 import { chooseIsoDrawTool } from '../pipetools/js/iso3d/isoBottomActions.js';
 import { renderIsoRangeBarHtml } from '../pipetools/js/iso3d/isoThumbControls.js';
 import { isoBottomHudContext, renderIsoBottomHud } from '../pipetools/js/iso3d/isoBottomHud.js';
 import { renderIsoStepperBarHtml } from '../pipetools/js/iso3d/isoStepperBar.js';
-import { syncIsoRangeForSelection } from '../pipetools/js/iso3d/isoRangeEditHelper.js';
+import { isoGestureGeometryPlan } from '../pipetools/js/iso3d/isoGestureGeometryPlan.js';
+import { renderIsoEditDrawerHtml } from '../pipetools/js/iso3d/isoEditDrawer.js';
+import { renderProcessSheetHtml } from '../pipetools/js/iso3d/isoSheets.js';
 import { segmentBodyAndGlyphSvg } from '../pipetools/js/iso3d/isoSymbols.js';
-import { createInitialIso3dState } from '../pipetools/js/iso3d/state.js';
+import { createInitialIso3dState, buildSampleZLoopDoc } from '../pipetools/js/iso3d/state.js';
 import { autoCarveCornerElbow } from '../src/iso3d/isoAutoFitting.js';
 import { planIsoElbowRadius } from '../src/iso3d/isoElbowRadiusEdit.js';
 import { planIsoBranchRotation } from '../src/iso3d/isoBranchRotationEdit.js';
@@ -129,20 +131,63 @@ test('valves and flanges render their own silhouettes without pipe or selection 
 
 test('the lower strip distinguishes a pipe, a fitting, its outlet node and an armed placement',()=>{
   const state = { ...createInitialIso3dState(),editMode:true,drawType:'VALVE',doc:layIsoPipe(1800) };
-  assert.match(renderIsoRangeBarHtml(syncIsoRangeForSelection(state)),/Resize S1/);
-  const placement = renderIsoRangeBarHtml(syncIsoRangeForSelection(chooseIsoDrawTool(state,'FLANGE')));
+  assert.match(renderIsoBottomHud(state),/data-iso-canvas-command="length"/);
+  assert.doesNotMatch(renderIsoBottomHud(state),/data-iso-gesture-editor|data-iso-add-leg/);
+  const placement = renderIsoRangeBarHtml(chooseIsoDrawTool(state,'FLANGE'));
   assert.match(placement,/Place FLANGE/);
   assert.doesNotMatch(placement,/data-iso-add-leg/);
   const valve = { ...state.doc.segments[0],type:'VALVE',meta:{massKg:30} };
   const installed = { ...state,doc:{...state.doc,segments:[valve]} };
-  const hardware = renderIsoRangeBarHtml(syncIsoRangeForSelection(installed));
+  const hardware = renderIsoRangeBarHtml(installed);
   assert.match(hardware,/S1 · VALVE/);
   assert.match(hardware,/1800 mm · 30 kg/);
   assert.doesNotMatch(hardware,/data-iso-len-slider|\+ Add VALVE/);
   const node = installed.doc.nodes.at(-1);
-  const outlet = applyIsoCanvasAction(installed,{kind:'node',node},'inspect');
+  const outlet = applyIsoCanvasAction(installed,{kind:'node',node},'extend');
   assert.match(renderIsoStepperBarHtml(outlet),/iso-stepper-pill">N2/);
-  assert.match(renderIsoRangeBarHtml(syncIsoRangeForSelection(outlet)),/From N2[\s\S]*\+ Add PIPE/);
+  assert.match(renderIsoRangeBarHtml(outlet),/From N2[\s\S]*\+ Add PIPE/);
+});
+
+test('one resize planner keeps fixed ends, previews moving support nodes and clears stale selection',()=>{
+  const {doc} = buildSampleZLoopDoc();
+  const state = { ...createInitialIso3dState(),doc,editMode:true,activeDrawer:'process' };
+  const hit = {kind:'segment',seg:doc.segments.find(seg=>seg.id==='S1')};
+  const armed = applyIsoCanvasAction(state,hit,'length');
+  assert.equal(armed.gestureDraft.length,'2695.2');
+  assert.equal(isoGestureGeometryPlan(armed).unchanged,true);
+  assert.match(renderIsoEditDrawerHtml(armed),/data-iso-open-length/);
+  assert.doesNotMatch(renderIsoEditDrawerHtml(armed),/data-iso-resize-len|2695\.2000000/);
+  const atLength = { ...armed,gestureDraft:{ ...armed.gestureDraft,length:'3500' } };
+  const plan = isoGestureGeometryPlan(atLength);
+  assert.deepEqual(plan.movingSupports,['N5']);
+  assert.equal(plan.shiftedNodes,5);
+  assert.equal(isoStraightSpan(plan.doc,'S1').lengthMm,3500);
+  assert.deepEqual(plan.doc.nodes.find(n=>n.id==='N1'),doc.nodes.find(n=>n.id==='N1'));
+  const denied = isoGestureGeometryPlan({...atLength,gestureDraft:{...atLength.gestureDraft,fixedEnd:'end'}});
+  assert.equal(denied.ok,false);
+  assert.equal(denied.canRelocate,true);
+  assert.match(denied.error,/N1 is fixed/);
+  const locked = {...doc,nodes:doc.nodes.map(n=>n.id==='N5' ? {...n,meta:{...n.meta,fixed:true}} : n)};
+  assert.equal(planIsoLength(locked,'S1',3500,'start',false,undefined,undefined,{relocateSupports:true}).ok,false);
+  const next = selectIsoCanvasTarget(atLength,{kind:'segment',seg:doc.segments.find(seg=>seg.id==='S4')});
+  assert.equal(isoGestureGeometryPlan(next),null);
+  assert.equal(next.activeDrawer,'process');
+  assert.match(renderProcessSheetHtml(next),/data-iso-process-sheet="S4"/);
+});
+
+test('the same supported node extends a route or edits the support according to the tool',()=>{
+  const {doc} = buildSampleZLoopDoc();
+  const state = { ...createInitialIso3dState(),doc,editMode:true,activeDrawer:'process' };
+  const hit = {kind:'support',node:doc.nodes.find(node=>node.id==='N5')};
+  const route = {...state,toolMode:'DRAW'};
+  assert.equal(primaryIsoAction(route,hit),'extend');
+  const preview = applyIsoCanvasAction(route,hit,'extend');
+  assert.equal(preview.dragPreview.fromNodeId,'N5');
+  assert.equal(preview.doc.segments,doc.segments);
+  assert.equal(preview.gestureDraft,null);
+  assert.equal(preview.activeDrawer,'process');
+  assert.equal(primaryIsoAction({...state,toolMode:'SUPPORT'},hit),'editSupport');
+  assert.equal(applyIsoCanvasAction({...route,editMode:false},hit,'extend').dragPreview,null);
 });
 
 test('Ctrl+drag starts at the picked node or active route station and stays locked in View',()=>{

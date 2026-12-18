@@ -7,22 +7,14 @@ import { evaluateIsoReadiness } from '../../../src/iso3d/isoSolverReadiness.js';
 import { buildIsoExchange } from './isoExchangeDownload.js';
 import { cancelIsoSolveJob, startIsoSolveJob, invalidateIsoResults } from './isoSolveJob.js';
 import { renderIsoCanvasSvg } from './isoCanvasRenderer.js';
+import { pressurePillHtml } from './isoPressureCheckView.js';
+import { closeIsoDrawer, openIsoDrawer } from './isoPresentation.js';
+import { selectIsoCanvasTarget } from './isoCanvasGestureActions.js';
 const SCALE_MODES = ['auto', 5, 25, 50];
 let flexAnimId = null;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function readinessPill(ok, label, target) {
   return `<button type="button" class="iso-req-pill ${ok ? 'is-ok' : 'is-miss'}" data-iso-fix="${target}">${ok ? '✓' : '!'} ${label}</button>`;
-}
-function pressurePillHtml(pd) {
-  if (!pd) return '';
-  const segTag = pd.segmentId ? ` (${esc(pd.segmentId)})` : '';
-  if (pd.missing?.length) {
-    return `<span class="iso-req-pill is-miss">Wall Check${segTag}: Set ${esc(pd.missing.join(', '))} in Process</span>`;
-  }
-  const cls = pd.status === 'FAILED' ? 'is-err' : pd.status === 'PASSED' ? 'is-ok' : 'is-miss';
-  const reqTxt = pd.requiredNominalMm != null ? `Req ${pd.requiredNominalMm.toFixed(2)} mm` : '—';
-  const utilTxt = pd.utilization != null ? ` (${(pd.utilization * 100).toFixed(1)}%)` : '';
-  return `<span class="iso-req-pill ${cls}">Wall Check${segTag}: ${esc(pd.status ?? 'DONE')} · ${reqTxt}${utilTxt}</span>`;
 }
 export function renderIsoSolverPanelHtml(iso) {
   const ready = evaluateIsoReadiness(iso.doc, iso.solverMode, iso.solverConfig);
@@ -51,8 +43,8 @@ export function renderIsoSolverPanelHtml(iso) {
       ${readinessPill(ck.allowableOk, 'Allowable', 'process')}
     </div>
     ${iso.livePreview ? `<div role="status">Screening preview · ${esc(iso.livePreview.solverId)}. Run Check for current reported results.</div>` : ''}
-    ${ready.warnings?.length ? `<div class="iso-warn-box" role="status">${ready.warnings.map(w=>`<div>${esc(w)}</div>`).join('')}</div>`:''}
-    ${blockers.length ? `<div class="iso-warn-box">${blockers.map((b) => `<div>• ${esc(b)}</div>`).join('')}</div>` : ''}
+    ${ready.warnings?.length ? `<details class="iso-warn-box"><summary>${ready.warnings.length} input notices</summary><ul>${ready.warnings.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></details>`:''}
+    ${blockers.length ? `<details class="iso-warn-box"><summary>${blockers.length} issues block solving</summary><ul>${blockers.map(b=>`<li>${esc(b)}</li>`).join('')}</ul></details>` : ''}
 
     <div class="iso-solver-controls">
       <select data-iso-solver-select aria-label="Select 3D Iso Solver">
@@ -76,7 +68,7 @@ export function renderIsoSolverPanelHtml(iso) {
       <div>${esc(caseBasis(iso.job))} ${res.governingSegmentId ? `· ${esc(res.governingSegmentId)}` : ''}</div>
       ${renderIsoSolveInputBasis(iso.job)}
       <div class="iso-kpi-row">
-        <div><span>Status</span><strong>${fresh ? esc(res.status) : 'STALE'}</strong></div>
+        <div><span>Status</span><strong>${fresh ? res.status==='PARTIAL' ? 'Partial results' : esc(res.status) : 'STALE'}</strong></div>
         <div><span>Max Disp</span><strong>${res.maxDispMm != null ? `${res.maxDispMm.toFixed(2)} mm` : '—'}</strong></div>
         <div><span>Max Stress</span><strong>${res.maxStressMPa != null ? `${res.maxStressMPa.toFixed(1)} MPa${res.governingSegmentId ? ` (${esc(res.governingSegmentId)})` : ''}` : '—'}</strong></div>
         <div><span>Ratio</span><strong>${res.maxRatio != null ? res.maxRatio.toFixed(3) : '—'}</strong></div>
@@ -167,15 +159,15 @@ export function bindIsoSolverPanel(host, state, rerender) {
     flexAnimId = requestAnimationFrame(step);
   });
   host.querySelectorAll('[data-iso-pick-seg]').forEach((row) => row.addEventListener('click', () => {
-    const sid = row.dataset.isoPickSeg;
-    state.iso3d = { ...state.iso3d, doc: { ...state.iso3d.doc, selectedSegmentId: sid, selectedNodeId:null } };
-    rerender();
+    const seg = state.iso3d.doc.segments.find(s=>s.id===row.dataset.isoPickSeg);
+    if (seg) { state.iso3d = selectIsoCanvasTarget(state.iso3d,{kind:'segment',seg}); rerender(); }
   }));
   host.querySelectorAll('[data-iso-fix]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = btn.dataset.isoFix;
-      if (target === 'draw') state.iso3d = { ...state.iso3d, activeDrawer: null };
-      else state.iso3d = { ...state.iso3d, activeDrawer: target };
+      const iso = state.iso3d, seg = iso.doc.segments.find(s=>s.id===btn.dataset.isoFixSeg);
+      const next = seg ? { ...selectIsoCanvasTarget(iso,{kind:'segment',seg}),procSection:'wall' } : iso;
+      state.iso3d = target==='draw' ? closeIsoDrawer(next) : openIsoDrawer(next,target);
       rerender();
     });
   });

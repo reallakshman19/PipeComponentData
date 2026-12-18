@@ -2,6 +2,7 @@
 
 import { straightPipePressureDesign } from './solvers/engine/props/pressureDesign.js';
 import { isoSupportPresentation } from './isoSupportPresentation.js';
+import { describeIsoPressureInputs } from './isoPressureInputLabels.js';
 
 export const ISO_COLOR_MODES = Object.freeze([
   ['stress', 'Stress Ratio'],
@@ -62,16 +63,15 @@ function wallAssessment(seg) {
   if (!positive(wt)) return missing('Unset Wall');
   if (String(seg.type ?? '').toUpperCase() !== 'PIPE' || m.arc || m.rigid) return missing(prefix+'Straight pipe only');
   if (!positive(od) || 2*wt >= od) return missing(prefix + 'Invalid/Unset OD');
-  if (!Number.isFinite(m.internalMPa) || m.internalMPa < 0) return missing(prefix + 'Need P');
-  if (!positive(m.allowableMPa)) return missing(prefix + 'Need S');
+  if (!Number.isFinite(m.internalMPa) || m.internalMPa < 0) return missing(prefix + 'Set internal pressure');
+  if (!positive(m.allowableMPa)) return missing(prefix + 'Set allowable stress');
   const pd = straightPipePressureDesign({
     pressureMPa: m.internalMPa, odMm: od, nominalWallMm: wt, allowableMPa: m.allowableMPa,
     qualityFactor: m.qualityFactor, weldStrengthFactor: m.weldStrengthFactor,
     coefficientY: m.coefficientY, corrosionMm: m.corrosionMm, millTolerancePct: m.millTolerance, source:m.source,
   });
   if (!['PASSED','FAILED'].includes(pd.status) || !Number.isFinite(pd.utilization) || pd.warnings?.length) {
-    const fields = {qualityFactor:'E', weldStrengthFactor:'W', coefficientY:'Y', corrosionMm:'CA', millTolerancePct:'mill tol.'};
-    const why = pd.missing?.map(k=>fields[k]??k).join('/') ?? 'Check basis';
+    const why = pd.missing?.length ? 'Set '+describeIsoPressureInputs(pd.missing) : 'Review pressure design basis';
     return missing(prefix + why);
   }
   const util=pd.utilization;

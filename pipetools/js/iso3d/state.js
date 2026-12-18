@@ -10,6 +10,7 @@ import { createDefaultCamera, fitCameraToPoints } from '../../../src/iso3d/isoCa
 import { applyAutoFittingsAtNode } from '../../../src/iso3d/isoAutoFitting.js';
 import { assignCatalogRowToSegment } from '../../../src/iso3d/isoCatalogBinding.js';
 import { applySegmentProcessProperties, applyNodeSupport } from '../../../src/iso3d/isoProcessAndSupportModel.js';
+import { normalizeIsoSelection } from './isoSelection.js';
 
 export function createInitialIso3dState() {
   return {
@@ -17,7 +18,7 @@ export function createInitialIso3dState() {
     camera: createDefaultCamera(),
     drawingUpAxis: 'Z',
     editMode: false,
-    toolMode: 'DRAW',
+    toolMode: 'PICK',
     gestureSettings:defaultIsoGestureSettings(),
     drawType: 'PIPE',
     lastDrawerTab: 'spec',
@@ -38,8 +39,6 @@ export function createInitialIso3dState() {
     rangeUnit: 'mm',
     resizeFixedEnd:'start',
     activeDrawer: null, // 'spec' | 'edit' | 'process' | 'support' | 'solver' | null
-    supportTargetNodeId: 'N1',
-    processTargetSegId: null,
     cascadeDownstream: true,
     errorBanner: null,
     infoBanner: null,
@@ -139,7 +138,6 @@ export function serializeIso3dSession(isoState) {
     rangeLengthInput: isoState.rangeLengthInput,
     rangeUnit: isoState.rangeUnit,
     resizeFixedEnd:isoState.resizeFixedEnd,
-    rangeAddLengthMm:isoState.rangeAddLengthMm,
     lockedAxis: isoState.lockedAxis,
     draftPlane: isoState.draftPlane,
     draftElevationMm: isoState.draftElevationMm,
@@ -160,14 +158,13 @@ export function restoreIso3dSession(saved, baseState = createInitialIso3dState()
   if (!saved || saved.schema !== ISO3D_SKETCH_SCHEMA || !saved.doc) return baseState;
   return {
     ...baseState,
-    doc: { ...createEmptyIsoDoc(), ...saved.doc, history: { past: [], future: [] } },
+    doc: normalizeIsoSelection({ ...createEmptyIsoDoc(), ...saved.doc, history: { past: [], future: [] } }),
     camera: { ...createDefaultCamera(), ...(saved.camera ?? {}) },
     drawingUpAxis: saved.drawingUpAxis === 'Y' ? 'Y' : 'Z',
     gestureSettings:normalizeIsoGestureSettings(saved.gestureSettings),
     rangeLengthInput: saved.rangeLengthInput ?? baseState.rangeLengthInput,
     rangeUnit: saved.rangeUnit ?? baseState.rangeUnit,
     resizeFixedEnd:saved.resizeFixedEnd==='end'?'end':'start',
-    rangeAddLengthMm:saved.rangeAddLengthMm,
     lockedAxis: saved.lockedAxis ?? 'AUTO',
     draftPlane: saved.draftPlane ?? '3D',
     draftElevationMm: Number.isFinite(saved.draftElevationMm) ? saved.draftElevationMm : 0,

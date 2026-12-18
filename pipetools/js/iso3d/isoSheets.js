@@ -3,17 +3,17 @@ import { PRESSURE_AXIAL_BASIS_OPTIONS, applySegmentProcessProperties, resolveNod
 import {isoProcessDisplay,convertIsoProcessDraft,getIsoProcessDraft,setIsoProcessDraft} from './isoProcessDraft.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 import { isoSupportPresentation } from '../../../src/iso3d/isoSupportPresentation.js';
-import { isoSupportIcon, renderIsoSupportPresets } from './isoSupportIcons.js';
+import { renderIsoSupportPresets } from './isoSupportIcons.js';
 import { renderIsoProcessMaps, bindIsoProcessMaps } from './isoPresentation.js';
 import { drawingAxis } from '../../../src/iso3d/isoDrawingAxes.js';
 import { renderIsoGapControls } from './isoGapControls.js';
 import { bindIsoSupportActions } from './isoSupportActions.js';
+import { selectedIsoSegment, isoSupportNode } from './isoSelection.js';
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const valOf = (v) => v == null ? '' : String(v);
 export function renderProcessSheetHtml(iso) {
-  const segId = iso.processTargetSegId ?? iso.doc.selectedSegmentId ?? iso.doc.segments.at(-1)?.id;
-  const seg = iso.doc.segments.find((s) => s.id === segId);
-  if (!seg) return `<div class="iso-drawer-empty">Draw a segment first, then set process properties.</div>`;
+  const seg = selectedIsoSegment(iso.doc);
+  if (!seg) return `<div class="iso-drawer-empty">Select a pipe or fitting to review its process inputs.</div>`;
   const m = seg.meta ?? {};
   const tUnit = iso.solverConfig?.tempUnit ?? 'F';
   const pUnit = iso.solverConfig?.pressureUnit ?? 'MPa';
@@ -31,7 +31,7 @@ export function renderProcessSheetHtml(iso) {
     <div class="iso-subtabs">
       <button type="button" class="iso-ax-btn ${sec === 'pt' ? 'active' : ''}" data-iso-proc-sec="pt">P &amp; T</button>
       <button type="button" class="iso-ax-btn ${sec === 'fluid' ? 'active' : ''}" data-iso-proc-sec="fluid">Fluid &amp; Insul</button>
-      <button type="button" class="iso-ax-btn ${sec === 'wall' ? 'active' : ''}" data-iso-proc-sec="wall">Code Wall</button>
+      <button type="button" class="iso-ax-btn ${sec === 'wall' ? 'active' : ''}" data-iso-proc-sec="wall">Pressure design</button>
       <button type="button" class="iso-mini-btn" data-iso-unit="temp">°${esc(tUnit)}</button>
       <button type="button" class="iso-mini-btn" data-iso-unit="pressure">${esc(pUnit)}</button>
     </div>
@@ -46,11 +46,11 @@ export function renderProcessSheetHtml(iso) {
       <label data-sec="fluid" ${sec !== 'fluid' ? 'hidden' : ''}>Insul kg/m³<input type="number" step="any" min="0" data-proc="insulationDensityKgM3" value="${esc(valOf(display('insulationDensityKgM3')))}" placeholder="120"></label>
       <label data-sec="fluid" ${sec !== 'fluid' ? 'hidden' : ''}>P Ext (${esc(pUnit)})<input type="number" step="any" min="0" data-proc="externalMPa" value="${esc(valOf(display('externalMPa')))}" placeholder="0"></label>
       <label data-sec="wall" ${sec !== 'wall' ? 'hidden' : ''}>Axial Basis<select data-proc="axialBasis">${PRESSURE_AXIAL_BASIS_OPTIONS.map((k) => `<option value="${k}" ${(display('axialBasis') || 'UNSPECIFIED') === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
-      <label data-sec="wall" ${sec !== 'wall' ? 'hidden' : ''}>Corrosion (mm)<input type="number" step="any" min="0" data-proc="corrosionMm" value="${esc(valOf(display('corrosionMm')))}" placeholder="1.5"></label>
-      <label data-sec="wall" ${sec !== 'wall' ? 'hidden' : ''}>Mill Tol (%)<input type="number" step="any" min="0" max="99" data-proc="millTolerance" value="${esc(valOf(display('millTolerance')))}" placeholder="12.5"></label>
-      <label data-sec="wall" ${sec !== 'wall' ? 'hidden' : ''}>Quality Ej<input type="number" step="0.01" min="0.01" max="1" data-proc="qualityFactor" value="${esc(valOf(display('qualityFactor')))}" placeholder="1.0"></label>
-      <label data-sec="wall" ${sec !== 'wall' ? 'hidden' : ''}>Weld W<input type="number" step="0.01" min="0.01" max="1" data-proc="weldStrengthFactor" value="${esc(valOf(display('weldStrengthFactor')))}" placeholder="1.0"></label>
-      <label data-sec="wall" ${sec !== 'wall' ? 'hidden' : ''}>Coeff Y<input type="number" step="0.05" min="0.01" max="1" data-proc="coefficientY" value="${esc(valOf(display('coefficientY')))}" placeholder="0.4"></label>
+      <label data-sec="wall" ${sec !== 'wall' ? 'hidden' : ''}>Corrosion allowance (mm)<input type="number" step="any" min="0" data-proc="corrosionMm" value="${esc(valOf(display('corrosionMm')))}" placeholder="1.5"></label>
+      <label data-sec="wall" ${sec !== 'wall' ? 'hidden' : ''}>Mill tolerance (%)<input type="number" step="any" min="0" max="99" data-proc="millTolerance" value="${esc(valOf(display('millTolerance')))}" placeholder="12.5"></label>
+      <label data-sec="wall" ${sec !== 'wall' ? 'hidden' : ''}>Quality factor (E)<input type="number" step="0.01" min="0.01" max="1" data-proc="qualityFactor" value="${esc(valOf(display('qualityFactor')))}" placeholder="1.0"></label>
+      <label data-sec="wall" ${sec !== 'wall' ? 'hidden' : ''}>Weld strength reduction factor (W)<input type="number" step="0.01" min="0.01" max="1" data-proc="weldStrengthFactor" value="${esc(valOf(display('weldStrengthFactor')))}" placeholder="1.0"></label>
+      <label data-sec="wall" ${sec !== 'wall' ? 'hidden' : ''}>Pressure coefficient (Y)<input type="number" step="0.05" min="0.01" max="1" data-proc="coefficientY" value="${esc(valOf(display('coefficientY')))}" placeholder="0.4"></label>
       <label data-sec="wall" ${sec !== 'wall' ? 'hidden' : ''}>Pressure basis / code edition<input type="text" data-proc="source" value="${esc(valOf(display('source')))}" placeholder="Allowable and factors reference"></label>
       <label data-sec="wall" ${sec !== 'wall' ? 'hidden' : ''}>Material<select data-proc="material">
         <option value="" ${!(draft.material??seg.material)?'selected':''}>Unassigned</option>
@@ -64,8 +64,7 @@ export function renderProcessSheetHtml(iso) {
   </div>`;
 }
 export function renderSupportSheetHtml(iso) {
-  const nodeId = iso.supportTargetNodeId ?? iso.doc.selectedNodeId ?? iso.doc.activeNodeId;
-  const node = iso.doc.nodes.find((n) => n.id === nodeId) ?? iso.doc.nodes[0];
+  const node = isoSupportNode(iso.doc);
   if (!node) return `<div class="iso-drawer-empty">No node selected for support assignment.</div>`;
   const proposal=iso.supportProposal?.segments===iso.doc.segments?iso.supportProposal:null;
   const propSeg=proposal&&iso.doc.segments.find(s=>s.id===proposal.segmentId),a=propSeg&&iso.doc.nodes.find(n=>n.id===propSeg.startNodeId),b=propSeg&&iso.doc.nodes.find(n=>n.id===propSeg.endNodeId);
@@ -88,19 +87,16 @@ export function renderSupportSheetHtml(iso) {
     </div>
     ${proposal?`<div role="status">Proposed support at ${esc(proposal.segmentId)} · ${Math.round(proposal.fraction*100)}%. Select a preset to apply; <button type="button" class="iso-mini-btn" data-iso-cancel-support-proposal>Cancel</button></div>`:''}
     ${unresolvedSpring?`<div role="status">${esc(unresolvedSpring.id)} · UXML spring · ${esc(unresolvedSpring.direction)} direction · ${springK === '' ? 'Stiffness missing' : 'Stiffness entered for this sketch'}</div>`:''}
-    <div class="iso-node-rail" role="group" aria-label="Select route node">
-      ${iso.doc.nodes.map((n) => {
-        const support=isoSupportPresentation(n, up);
-        return `<button type="button" class="iso-ax-btn ${n.id === node.id ? 'active' : ''}" data-iso-sup-node="${esc(n.id)}" aria-label="${esc(`${n.id} · ${support.label}`)}">${esc(n.id)}${support.kind==='FREE'?'':isoSupportIcon(support.kind, support.axis, up)}</button>`;
-      }).join('')}
-    </div>
+    <div class="iso-support-pick"><label>Node<select data-iso-sup-node>
+      ${iso.doc.nodes.map(n => `<option value="${esc(n.id)}" ${n.id===node.id?'selected':''}>${esc(n.id)} · ${esc(isoSupportPresentation(n,up).name)}</option>`).join('')}
+    </select></label><button type="button" class="iso-mini-btn" data-iso-process-map="support" aria-pressed="${iso.overlay?.colorMode==='support'}">Support map</button></div>
     ${proposal ? '' : renderIsoGapControls(iso, node, currentSupport, dis)}
     ${renderIsoSupportPresets(tangentAxis, proposal ? null : currentSupport.kind, Boolean(dis), up)}
-    ${pipeSegs.length ? `<div class="iso-slider-row">
+    ${pipeSegs.length ? `<details><summary>Split pipe to add a support</summary><div class="iso-slider-row">
       <select data-iso-split-seg aria-label="Segment to split">${pipeSegs.map((s) => `<option value="${esc(s.id)}" ${s.id === splitTargetId ? 'selected' : ''}>Split ${esc(s.id)}</option>`).join('')}</select>
       <input type="range" min="20" max="80" step="10" value="${fracPct}" data-iso-split-frac aria-label="Split fraction percent">
       <button type="button" class="iso-mini-btn" data-iso-apply-split ${dis}>+ @ ${fracPct}%</button>
-    </div>` : ''}
+    </div></details>` : ''}
     <div class="iso-form-grid">
       <label>Spring k (N/mm)<input type="number" step="any" min="0.1" data-sup="stiffnessNPerMm" value="${esc(springK)}"></label>
       ${currentSupport.kind === 'FRICTION_SHOE' && !proposal ? `<label>Shoe gap (mm)<input type="number" step="any" min="0" data-sup="gapMm" value="${esc(contact0.gapMm ?? '')}"></label>` : ''}
@@ -146,5 +142,6 @@ export function bindIsoSheets(host, state, onMutateDoc, rerender) {
       onMutateDoc(res.doc, `Updated process on ${res.processUpdatedIds.join(', ')}`);
     });
   }
+  if (host.querySelector('[data-iso-support-sheet]')) bindIsoProcessMaps(host,state,rerender);
   bindIsoSupportActions(host, state, onMutateDoc, rerender);
 }

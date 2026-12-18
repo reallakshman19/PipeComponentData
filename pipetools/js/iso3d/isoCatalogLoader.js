@@ -1,7 +1,7 @@
 /** Read-only PipeSpec DB loader scoped for 3D Iso Draw element selection (zero solver link). */
 
 import { loadComponentRows } from '../loaders/componentLoader.js';
-import { currentIsoPlacement, defaultIsoCatalogFilters, isoCatalogContext, isoRowsForContext } from './isoCatalogContext.js';
+import { currentIsoPlacement, defaultIsoCatalogFilters, isoCatalogContext, isoCatalogTarget, isoRowsForContext } from './isoCatalogContext.js';
 
 const TYPE_TO_DB_FAMILY = Object.freeze({
   PIPE: 'PIPE',
@@ -43,7 +43,7 @@ export async function ensureIsoCatalogForSegment(state, segmentType, rerender) {
   const request = (requestIds.get(state) ?? 0) + 1;
   requestIds.set(state, request);
   const { selectedSegmentId, selectedNodeId, segments, nodes } = iso.doc;
-  const context = { ...isoCatalogContext(iso, segments.find(s => s.id === selectedSegmentId) ?? segments.at(-1)), type };
+  const context = { ...isoCatalogContext(iso, isoCatalogTarget(iso)), type };
   const finish = (target, pipe, support) => {
     const current = state.iso3d;
     const rows = isoRowsForContext(target.rows ?? [], context), pipeRows = pipe.rows ?? [];

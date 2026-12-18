@@ -27,9 +27,10 @@ function formatHoverReadout(iso, hit) {
   }
   if (hit.node) {
     const n = hit.node;
-    if (iso.overlay?.colorMode === 'support') return `${n.id} · ${isoSupportPresentation(n, iso.drawingUpAxis).label}`;
+    const support = isoSupportPresentation(n,iso.drawingUpAxis);
+    if (iso.toolMode === 'DRAW' && iso.editMode) return `${n.id} · Extend route from here`;
     const d = res?.nodeDisplacements?.[n.id];
-    const sup = n.restraint && n.restraint !== 'FREE' ? ` (${n.restraint})` : '';
+    const sup = support.kind !== 'FREE' ? ` · ${support.label}` : '';
     if (d) return `${n.id}${sup} · δ ${Math.hypot(d[0] ?? 0, d[1] ?? 0, d[2] ?? 0).toFixed(2)} mm`;
     return sup ? `${n.id}${sup}` : `${n.id} · ${iso.editMode ? 'Drag to move · Double-click for support' : 'Select · Double-click to inspect'}`;
   }

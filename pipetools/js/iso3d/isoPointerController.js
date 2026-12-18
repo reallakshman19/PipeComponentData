@@ -53,12 +53,14 @@ export function bindIsoPointerController(host, getCtx, handlers) {
     const settings = normalizeIsoGestureSettings(iso.gestureSettings);
     const routeNode = isoCtrlDragNode(iso,hit,event);
     if (routeNode) { event.preventDefault(); clearTap(); }
+    const drawing = iso.editMode && iso.toolMode === 'DRAW';
     const mode = event.button === 1 ? 'pan'
-      : routeNode || !nav && canDragDrawNode(iso,hit) ? 'extend'
-        : !nav && iso.editMode && hit.kind === 'node' ? 'move' : 'orbit';
+      : routeNode || !nav && (canDragDrawNode(iso,hit) || drawing && hit.node) ? 'extend'
+        : !nav && iso.editMode && iso.toolMode !== 'SUPPORT' && hit.kind === 'node' ? 'move' : 'orbit';
     const capture = pointer = {
       id:event.pointerId, type:event.pointerType, button:event.button, nav, settings, mode, hit, routeNode,
-      x:event.clientX, y:event.clientY, camera:{ ...iso.camera }, nodes:iso.doc.nodes, segments:iso.doc.segments, editMode:iso.editMode,
+      x:event.clientX, y:event.clientY, camera:{ ...iso.camera }, nodes:iso.doc.nodes, segments:iso.doc.segments,
+      editMode:iso.editMode, toolMode:iso.toolMode,
       moved:false, held:false, preview:null, hold:null,
     };
     if (!nav && event.pointerType !== 'mouse') capture.hold = setTimeout(() => {
@@ -128,16 +130,21 @@ export function bindIsoPointerController(host, getCtx, handlers) {
       return;
     }
     if (current.routeNode) return;
-    if (iso.doc.nodes !== current.nodes || iso.doc.segments !== current.segments || iso.editMode !== current.editMode) { clearTap(); return; }
+    if (iso.doc.nodes !== current.nodes || iso.doc.segments !== current.segments || iso.editMode !== current.editMode || iso.toolMode !== current.toolMode) { clearTap(); return; }
     const key = hitKey(current.hit), x = event.clientX, y = event.clientY;
     const second = pending?.key === key && pending.type === current.type && Math.hypot(x-pending.x,y-pending.y) <= DOUBLE_TAP_PX;
     clearTap();
-    handlers.onHighlight(current.hit);
+    if (iso.editMode && iso.toolMode === 'DRAW' && current.hit.node) {
+      handlers.onSingle(current.hit);
+      return;
+    }
+    handlers.onSelect(current.hit);
     if (second) { handlers.onDouble(current.hit); return; }
     const timer = setTimeout(() => {
       pending = null;
       const latest = getCtx().iso;
-      if (latest.editMode === current.editMode && latest.doc.nodes === current.nodes && latest.doc.segments === current.segments) handlers.onSingle(current.hit);
+      if (latest.editMode === current.editMode && latest.toolMode === current.toolMode &&
+          latest.doc.nodes === current.nodes && latest.doc.segments === current.segments) handlers.onSingle(current.hit);
     }, current.settings.doubleTapMs);
     pending = { key, x, y, type:current.type, timer };
   });

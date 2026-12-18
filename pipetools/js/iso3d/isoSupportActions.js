@@ -2,17 +2,19 @@ import { splitSegmentAtFraction } from '../../../src/iso3d/isoRouteModel.js';
 import { applyNodeSupport } from '../../../src/iso3d/isoSupportModel.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 import { bindIsoGapControls, gapRowsForPreset } from './isoGapControls.js';
+import { selectIsoCanvasTarget } from './isoCanvasGestureActions.js';
 
 export function bindIsoSupportActions(host, state, onMutateDoc, rerender) {
   const supEl = host.querySelector('[data-iso-support-sheet]');
   if (supEl) {
     const nodeId = supEl.dataset.isoSupportSheet;
     supEl.querySelector('[data-iso-cancel-support-proposal]')?.addEventListener('click',()=>{state.iso3d={...state.iso3d,supportProposal:null};rerender();});
-    supEl.querySelectorAll('[data-iso-sup-node]').forEach((b) => b.addEventListener('click', () => {
-      const nid = b.dataset.isoSupNode;
-      state.iso3d = { ...state.iso3d, supportTargetNodeId: nid, supportProposal:null, supportGapDraft:null, doc: { ...state.iso3d.doc, selectedNodeId: nid } };
+    supEl.querySelector('[data-iso-sup-node]')?.addEventListener('change', event => {
+      const nid = event.target.value;
+      const node = state.iso3d.doc.nodes.find(item => item.id === nid);
+      if (node) state.iso3d = selectIsoCanvasTarget(state.iso3d,{kind:'node',node});
       rerender();
-    }));
+    });
     supEl.querySelector('[data-iso-split-frac]')?.addEventListener('input', (e) => {
       state.iso3d.splitFraction = Number(e.target.value) / 100;
       const btn = supEl.querySelector('[data-iso-apply-split]');
@@ -25,8 +27,7 @@ export function bindIsoSupportActions(host, state, onMutateDoc, rerender) {
       if (!sid) return;
       try {
         const res = splitSegmentAtFraction(state.iso3d.doc, sid, state.iso3d.splitFraction ?? 0.5);
-        state.iso3d = { ...state.iso3d, supportTargetNodeId: res.splitNodeId };
-        onMutateDoc(res.doc, `Split ${sid} at ${res.splitNodeId} for support`);
+        onMutateDoc({ ...res.doc, activeNodeId:res.splitNodeId, selectedNodeId:res.splitNodeId, selectedSegmentId:null }, `Split ${sid} at ${res.splitNodeId} for support`);
       } catch (err) { state.iso3d = { ...state.iso3d, errorBanner: err.message }; rerender(); }
     });
     const apply = (preset, label = preset) => {
@@ -54,8 +55,7 @@ export function bindIsoSupportActions(host, state, onMutateDoc, rerender) {
       });
       if (!res.ok) { state.iso3d = { ...state.iso3d, errorBanner: res.error }; rerender(); return; }
       if(proposal?.segments===state.iso3d.doc.segments)res.doc.history=doc.history;
-      state.iso3d={...state.iso3d,supportProposal:null,supportGapDraft:null,supportTargetNodeId:target};
-      onMutateDoc(res.doc, `Updated ${label} at ${target}`);
+      onMutateDoc({ ...res.doc, activeNodeId:target, selectedNodeId:target, selectedSegmentId:null }, `Updated ${label} at ${target}`);
     };
     bindIsoGapControls(supEl, state, apply);
     supEl.querySelectorAll('[data-iso-support-preset]').forEach(btn => btn.addEventListener('click', () => apply(btn.dataset.isoSupportPreset, btn.getAttribute('aria-label'))));

@@ -9,8 +9,9 @@ import { bindIsoPointerController } from './isoPointerController.js';
 import { finalizeRouteWithAutoFittings } from './state.js';
 import { beginIsoRouteComponent, cameraForPlacedComponent, dispatchIsoCanvasCommand } from './isoPlacementControls.js';
 import { isoBottomTarget } from './isoRangeEditHelper.js';
-import { clearIsoCanvasAction, deleteIsoAction, primaryIsoAction, secondaryIsoAction } from './isoCanvasGestureActions.js';
+import { clearIsoCanvasAction, deleteIsoAction, isoCanvasSelection, primaryIsoAction, secondaryIsoAction, selectIsoCanvasTarget } from './isoCanvasGestureActions.js';
 import { updateIsoHudDrag } from './isoBottomHud.js';
+import { bindIsoKeyboardViewport } from './isoKeyboardViewport.js';
 
 export function scheduleIsoCanvasRedraw(canvasHost, getIso) {
   if (!canvasHost || canvasHost.dataset.isoRafQueued === 'true') return;
@@ -24,24 +25,24 @@ export function scheduleIsoCanvasRedraw(canvasHost, getIso) {
 }
 
 export function bindIsoCanvasStage(canvasHost, state, onMutate, rerender) {
-  const desktop=window.matchMedia?.('(min-width: 960px)');
-  desktop?.addEventListener('change',rerender);
-  canvasHost._isoDisposeBreakpoint=()=>desktop?.removeEventListener('change',rerender);
+  const layout=window.matchMedia?.('(min-width: 960px), (min-width: 640px) and (orientation: landscape)');
+  layout?.addEventListener('change',rerender);
+  canvasHost._isoDisposeBreakpoint=()=>layout?.removeEventListener('change',rerender);
   if (typeof ResizeObserver === 'function' && canvasHost.dataset.roBound !== 'true') {
     canvasHost.dataset.roBound = 'true';
-    let lastKey = '', lastH = 0;
+    let lastView = null;
     const observer = new ResizeObserver(() => {
       if (!state.iso3d) return;
       const v = getIsoCanvasViewport(canvasHost);
-      const key = `${v.width}x${v.height}`;
-      if (key === lastKey) return;
-      if (lastKey) canvasHost._isoCancelPointer?.();
-      if (lastH > 40 && Math.abs(v.height - lastH) > 15 && state.iso3d.doc.segments.length) {
-        const z = state.iso3d.camera.zoom * (v.height / lastH);
-        state.iso3d = { ...state.iso3d, camera: { ...state.iso3d.camera, zoom: Math.max(0.01, Math.min(2.5, z)) } };
+      if (v.width === lastView?.width && v.height === lastView?.height) return;
+      if (lastView) canvasHost._isoCancelPointer?.();
+      if (lastView && state.iso3d.doc.segments.length) {
+        const scale = Math.min(v.height / lastView.height, v.width / lastView.width);
+        const cam = state.iso3d.camera;
+        state.iso3d = { ...state.iso3d, camera:{ ...cam, zoom:Math.max(.01,Math.min(2.5,cam.zoom*scale)),
+          panX:(cam.panX ?? 0)*scale, panY:(cam.panY ?? 0)*scale } };
       }
-      lastKey = key;
-      lastH = v.height;
+      lastView = v;
       scheduleIsoCanvasRedraw(canvasHost, () => state.iso3d);
     });
     observer.observe(canvasHost);
@@ -49,6 +50,7 @@ export function bindIsoCanvasStage(canvasHost, state, onMutate, rerender) {
   }
 
   const hud=canvasHost.parentElement.querySelector('[data-iso-bottom-hud]');
+  canvasHost._isoDisposeKeyboardViewport = bindIsoKeyboardViewport(hud);
   const dispatch = (hit, action) => dispatchIsoCanvasCommand(state,hit,action,getIsoCanvasViewport(canvasHost),rerender);
   bindIsoPointerController(canvasHost, () => ({ iso: state.iso3d, proj: canvasHost._isoProj }), {
     onDragPreview: (preview) => {
@@ -59,8 +61,8 @@ export function bindIsoCanvasStage(canvasHost, state, onMutate, rerender) {
       updateIsoHudDrag(hud,state.iso3d,preview);
       const existing=state.iso3d.dragPreview;
       const draft=preview ?? (['move','extend'].includes(existing?.kind) ? null : existing);
-      if (draft===existing && !state.iso3d.gestureHighlight) return null;
-      state.iso3d = { ...state.iso3d, dragPreview:draft, gestureHighlight:null };
+      if (draft===existing) return null;
+      state.iso3d = { ...state.iso3d, dragPreview:draft };
       scheduleIsoCanvasRedraw(canvasHost, () => state.iso3d);
       return preview;
     },
@@ -93,9 +95,12 @@ export function bindIsoCanvasStage(canvasHost, state, onMutate, rerender) {
       state.iso3d = { ...state.iso3d, camera: { ...state.iso3d.camera, ...camPatch } };
       scheduleIsoCanvasRedraw(canvasHost, () => state.iso3d);
     },
-    onHighlight: hit => {
-      state.iso3d = { ...state.iso3d, gestureHighlight:hit };
-      scheduleIsoCanvasRedraw(canvasHost, () => state.iso3d);
+    onSelect: hit => {
+      if (!hit.node && !hit.seg) return;
+      const current = isoCanvasSelection(state.iso3d);
+      if (hit.seg?.id === current.seg?.id && hit.node?.id === current.node?.id) return;
+      state.iso3d = selectIsoCanvasTarget(state.iso3d,hit);
+      rerender();
     },
     onSingle: hit => dispatch(hit,primaryIsoAction(state.iso3d,hit)),
     onDouble: hit => dispatch(hit,secondaryIsoAction(state.iso3d,hit)),
@@ -105,11 +110,11 @@ export function bindIsoCanvasStage(canvasHost, state, onMutate, rerender) {
   bindIsoKeyboardShortcuts(canvasHost, () => state.iso3d, onMutate, () => {
     const close=hud.querySelector('[data-iso-gesture-close], [data-iso-placement-cancel], [data-iso-hud-close]');
     if (close) { close.click(); return; }
-    state.iso3d = { ...clearIsoCanvasAction(state.iso3d), activeDrawer: null, doc: { ...state.iso3d.doc, selectedSegmentId: null, selectedNodeId: null } };
+    state.iso3d = { ...clearIsoCanvasAction(state.iso3d), toolMode:'PICK', doc: { ...state.iso3d.doc, selectedSegmentId: null, selectedNodeId: null } };
     rerender();
   }, () => {
     const nextEdit = state.iso3d.editMode !== true;
-    state.iso3d = { ...clearIsoCanvasAction(state.iso3d), editMode: nextEdit, errorBanner: null, infoBanner: nextEdit ? 'Edit Mode ON' : 'View Mode ON (read-only)' };
+    state.iso3d = { ...clearIsoCanvasAction(state.iso3d), toolMode:'PICK', editMode: nextEdit, errorBanner:null, infoBanner:null };
     rerender();
   }, () => {
     const next = deleteIsoAction(state.iso3d);

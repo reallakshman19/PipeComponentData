@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
+import { pressIsoControl, revealIsoControl } from './iso-hud-browser-controls.mjs';
 import path from 'node:path';
 import { openIsoHudMore } from './iso-draw-browser-journeys.mjs';
 
 export async function exerciseIsoFieldPresentation(page, out, width) {
   const loc = selector => page.locator(selector);
-  const press = selector => width < 480 ? loc(selector).tap() : loc(selector).click();
+  const press = selector => pressIsoControl(page,selector,width<480);
   const drawer = loc('[data-iso-drawer-host]');
   const edit = loc('[data-iso-strip] [data-iso-toggle-edit-mode]');
   const add = async (axis, length) => {
@@ -15,13 +16,13 @@ export async function exerciseIsoFieldPresentation(page, out, width) {
   const showLegend = mode => loc(`[data-iso-legend="${mode}"]`).waitFor();
 
   if (width < 480) {
-    if (await loc('[data-iso-show-header]').isVisible()) await press('[data-iso-show-header]');
     await loc('.topbar').waitFor();
-    await loc('#iso3d-svg').tap({ position: { x: 24, y: 130 } });
-    await loc('.topbar').waitFor({ state: 'hidden' });
-    await loc('.module-nav-row').waitFor({ state: 'hidden' });
-    await press('[data-iso-show-header]');
-    await loc('.topbar').waitFor();
+    await loc('#iso3d-svg').tap({ position:{ x:24,y:130 } });
+    await loc('#mobile-module-trigger').waitFor();
+    assert.equal(await loc('#module-tabs').isVisible(),false);
+    await press('#mobile-module-trigger');
+    await loc('#module-tabs [data-module="3D Iso Draw"]').waitFor();
+    await press('#mobile-module-trigger');
   } else {
     await drawer.waitFor();
     assert.equal(await loc('[data-iso-side-toggle]').getAttribute('aria-expanded'), 'true');
@@ -38,16 +39,19 @@ export async function exerciseIsoFieldPresentation(page, out, width) {
 
   if (await edit.getAttribute('aria-pressed') !== 'true') await press('[data-iso-strip] [data-iso-toggle-edit-mode]');
   await press('[data-iso-action="clear"]');
-  await press('[data-iso-comp="PIPE"]');
+  await press('[data-iso-mode="DRAW"]');
   if (await loc('[data-iso-toggle-autofit].active').count()) await press('[data-iso-toggle-autofit]');
   await add('+X', 1500);
   await add('+Y', 1500);
   await loc('#iso3d-svg [data-iso-missing-elbow="N2"]').waitFor({ state: 'attached' });
   if (!await loc('[data-iso-solver-panel]').count()) await press('[data-iso-open="solver"]');
-  await loc('[data-iso-solver-panel]').getByText(/Missing elbow at N2: 90°/).waitFor();
+  const missing = loc('[data-iso-solver-panel]').getByText(/Missing elbow at N2: 90°/).first();
+  await revealIsoControl(missing,width<480);
+  await missing.waitFor();
 
   await openIsoHudMore(page);
   await press('[data-iso-quick-open="process"]');
+  await press('[data-iso-process-map="temp"]');
   await showLegend('temp');
   await loc('[data-proc="tOperate"]').fill('120');
   await press('[data-iso-apply-process]');
@@ -61,10 +65,12 @@ export async function exerciseIsoFieldPresentation(page, out, width) {
   assert.equal(await choices.locator('[data-iso-end-type]').count(), 8);
   assert.match(await loc('.iso-stepper-pill').textContent(), /^S2\b/);
   await press('[data-iso-end-type="SUPPORT"]');
-  await showLegend('support');
+  assert.equal(await loc('[data-iso-color-mode]').inputValue(),'pressure');
   await loc('[data-iso-gesture-editor="addSupport"]').waitFor();
   await press('[data-iso-apply-gaps]');
   await press('[data-iso-open="support"]');
+  await press('[data-iso-process-map="support"]');
+  await showLegend('support');
   const rest = loc('[data-iso-support-preset="REST"]');
   assert.equal(await rest.getAttribute('aria-label'), 'Rest');
   assert.equal(await rest.locator('svg').count(), 1);
@@ -73,6 +79,7 @@ export async function exerciseIsoFieldPresentation(page, out, width) {
   await openIsoHudMore(page);
   await press('[data-iso-end-open]');
   await press('[data-iso-end-type="VALVE"]');
+  await loc('[data-iso-color-mode]').selectOption('type');
   await showLegend('type');
   await openIsoHudMore(page);
   await loc('[data-iso-route-direction]').selectOption('+Y');
@@ -84,7 +91,7 @@ export async function exerciseIsoFieldPresentation(page, out, width) {
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: path.join(out, `iso-field-layout-${width}.png`) });
   const bounds = await valve.evaluate(label => {
-    const legend = label.ownerSVGElement.querySelector('[data-iso-legend="type"]');
+    const legend = document.querySelector('[data-iso-legend="type"]');
     return [label, legend].map(el => el.getBoundingClientRect().toJSON());
   });
   const [label, legend] = bounds;

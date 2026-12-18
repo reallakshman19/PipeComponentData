@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { pressIsoControl, revealIsoControl } from './iso-hud-browser-controls.mjs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { chromium } from 'playwright';
@@ -15,14 +16,14 @@ const hud = '[data-iso-bottom-hud]';
 export async function runIsoGestureBrowser(browser, origin, output) {
   for (const width of [1440,390]) {
     const touch = width < 500;
-    const context = await browser.newContext({ viewport:{width,height:900},isMobile:touch,hasTouch:touch });
+    const context = await browser.newContext({ viewport:{width,height:touch?844:900},isMobile:touch,hasTouch:touch });
     const page = await context.newPage();
     page.setDefaultTimeout(9000);
     const cdp = touch && await context.newCDPSession(page);
     const errors = [];
     page.on('pageerror',error=>errors.push(error.message));
     const loc = selector=>page.locator(selector).first();
-    const press = selector=>touch ? loc(selector).tap() : loc(selector).click();
+    const press = selector=>pressIsoControl(page,selector,touch);
     const axis = value=>loc('[data-iso-route-direction]').selectOption(value);
     const more = async()=>{ if (await loc('[data-iso-hud-more][aria-expanded="false"]').count()) await press('[data-iso-hud-more]'); };
     const count = ()=>page.locator(`${svg} [data-seg-id]`).count();
@@ -69,8 +70,7 @@ export async function runIsoGestureBrowser(browser, origin, output) {
       if (!await loc('[data-module="3D Iso Draw"]').isVisible() && await loc('#mobile-module-trigger').isVisible()) await press('#mobile-module-trigger');
       await press('[data-module="3D Iso Draw"]');
       await press(edit);
-      assert.equal(await loc(hud).getAttribute('data-iso-hud-state'),'idle');
-      await press(command('extend'));
+      assert.equal(await loc(hud).getAttribute('data-iso-hud-state'),'route');
       await axis('+X');
       await loc('[data-iso-range-len]').fill('2000');
       await press('[data-iso-add-leg]');
@@ -80,7 +80,7 @@ export async function runIsoGestureBrowser(browser, origin, output) {
       await press('[data-iso-end-open]');
       assert.equal(await page.locator('[data-iso-step-dir="1"]').count(),0);
       assert.deepEqual(await page.locator('[data-iso-end-type]').allTextContents(),['Pipe','Elbow','Tee','Reducer','Valve','Flange','Olet','Support']);
-      await press('[data-iso-hud-more]');
+      await press('[data-iso-mode="PICK"]');
       await loc('[data-iso-color-mode]').selectOption('length');
       const center = await point(pipePath('S1'));
       await tap(center);
@@ -132,6 +132,9 @@ export async function runIsoGestureBrowser(browser, origin, output) {
       const nearTip = {x:tip.x+(start.x-tip.x)*13/screenLength,y:tip.y+(start.y-tip.y)*13/screenLength};
       await tap(nearTip);
       await tap(tip);
+      await loc('[data-iso-bottom-hud]').getByText('Node N2',{exact:true}).waitFor();
+      await more();
+      await press(command('node'));
       await loc('[data-iso-edit-drawer] [data-iso-node-x]').waitFor();
       assert.equal(await page.locator(form).count(),0,'nearby taps on two targets are separate actions');
       assert.equal(await loc('[data-iso-node-x]').inputValue(),'2000');
@@ -197,7 +200,7 @@ export async function runIsoGestureBrowser(browser, origin, output) {
 
       await press(edit);
       await press('[data-iso-action="clear"]');
-      await press('[data-iso-comp="PIPE"]');
+      await press('[data-iso-mode="DRAW"]');
       await axis('+Y');
       await loc('[data-iso-range-len]').fill('1000');
       await press('[data-iso-add-leg]');
@@ -233,6 +236,7 @@ export async function runIsoGestureBrowser(browser, origin, output) {
 
       // A flange uses the valve face, even after a different axis was used for the pipe console.
       await axis('+X');
+      await press('[data-iso-mode="PICK"]');
       await tap(await point(body));
       await loc('[data-iso-spec-od]').fill('273.05');
       await loc('[data-iso-spec-wt]').fill('9.27');
@@ -246,8 +250,9 @@ export async function runIsoGestureBrowser(browser, origin, output) {
       assert.equal(await loc('[data-iso-placement-apply]').isDisabled(),true);
       assert.equal(await page.locator('[data-iso-placement-length]').count(),0);
       const chooseWn = async () => {
-        await press('[data-iso-dial="h"] [data-dial-value="150"]');
+        await loc('[data-iso-catalog-filter="classRating"]').selectOption('150');
         const rf = page.locator('[data-iso-pick-row]').filter({hasText:/WN · 10" CL 150.*RF · L 100 mm/s}).first();
+        await revealIsoControl(rf,touch);
         if (touch) await rf.tap(); else await rf.click();
       };
       await chooseWn();
@@ -265,7 +270,7 @@ export async function runIsoGestureBrowser(browser, origin, output) {
         await press('[data-iso-action="undo"]');
         await tap(await point(body));
         await loc('[data-iso-bottom-context="component"]').filter({hasText:'VALVE'}).waitFor();
-        await press('[data-iso-comp="PIPE"]');
+        await press('[data-iso-mode="DRAW"]');
         await axis('+Y');
         await loc('[data-iso-range-len]').fill('350');
         await press('[data-iso-add-leg]');
@@ -281,7 +286,7 @@ export async function runIsoGestureBrowser(browser, origin, output) {
       }
 
       await press('[data-iso-action="clear"]');
-      await press('[data-iso-comp="PIPE"]');
+      await press('[data-iso-mode="DRAW"]');
       await loc('[data-iso-range-len]').fill('1200');
       await press('[data-iso-add-leg]');
       await press('[data-iso-comp="FLANGE"]');
@@ -298,9 +303,9 @@ export async function runIsoGestureBrowser(browser, origin, output) {
 
       if (!touch) {
         await press('[data-iso-action="clear"]');
-        await press('[data-iso-comp="PIPE"]');
+        await press('[data-iso-mode="DRAW"]');
         await axis('AUTO');
-        await press('[data-iso-view="PLAN_XY"]');
+        await (await revealIsoControl(loc('[data-iso-view]'),touch)).selectOption('PLAN_XY');
         await press('[data-iso-open="settings"]');
         await loc('[data-iso-gesture="stepMm"]').fill('1000');
         await press('[data-iso-apply-gestures]');
@@ -337,7 +342,7 @@ export async function runIsoGestureBrowser(browser, origin, output) {
         await axis('+X');
         await loc('[data-iso-range-len]').fill('2000');
         await press('[data-iso-add-leg]');
-        await press('[data-iso-view="PLAN_XY"]');
+        await (await revealIsoControl(loc('[data-iso-view]'),touch)).selectOption('PLAN_XY');
         const from = await point(pointNode('N1')), to = await point(pointNode('N2'));
         const length = Math.hypot(to.x-from.x,to.y-from.y);
         const handle = await point(`${svg} .iso-extend-handle circle`);

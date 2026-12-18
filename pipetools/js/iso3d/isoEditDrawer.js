@@ -1,13 +1,13 @@
 /** Edit, Resize, 5-Leg Expansion Reroute, Node Move & Topology Diagnostics drawer for 3D Iso Draw. */
 
-import { isRigidIsoSegment, resizeIsoSegment, previewOffsetReroute, commitOffsetReroute } from '../../../src/iso3d/isoGeometryActions.js';
+import { isRigidIsoSegment, previewOffsetReroute, commitOffsetReroute } from '../../../src/iso3d/isoGeometryActions.js';
 import { planIsoNodeMove } from '../../../src/iso3d/isoGestureEdits.js';
 import { drawingPointFromModel, modelPointFromDrawing } from '../../../src/iso3d/isoDrawingAxes.js';
 import { validateIsoTopology, autoConnectIsoNodes, classifyTeeMainBranch } from '../../../src/iso3d/isoTopology.js';
 import { toggleBranchFittingKind } from '../../../src/iso3d/isoAutoFitting.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
-import { renderIsoCanvasSvg } from './isoCanvasRenderer.js';
-import { reportResizeResult,previewRangeInput } from './isoRangeEditHelper.js';
+import { applyIsoCanvasAction } from './isoCanvasGestureActions.js';
+import { selectedIsoSegment } from './isoSelection.js';
 import { beginIsoPlacement } from './isoPlacementControls.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -19,16 +19,14 @@ function segLengthMm(doc, seg) {
   return a && b ? Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) : 0;
 }
 
-const editTargetSeg = (doc) => doc.selectedNodeId ? null : doc.segments.find((s) => s.id === doc.selectedSegmentId);
-
 export function renderIsoEditDrawerHtml(iso) {
   const doc = iso.doc;
-  const seg = editTargetSeg(doc);
+  const seg = selectedIsoSegment(doc);
   const node = doc.nodes.find((n) => n.id === (doc.selectedNodeId ?? doc.activeNodeId)) ?? doc.nodes[0];
   const [drawX,drawY,drawZ] = node ? drawingPointFromModel([node.x,node.y,node.z],iso.drawingUpAxis) : [];
   const topo = validateIsoTopology(doc);
   const pipeLen = Math.round(segLengthMm(doc, seg) * 10) / 10;
-  const canEditPipe = Boolean(seg && !isRigidIsoSegment(seg));
+  const canEditPipe = Boolean(seg && !isRigidIsoSegment(seg) && !seg.meta?.arc);
   const deg = node ? doc.segments.filter((s) => s.startNodeId === node.id || s.endNodeId === node.id).length : 0;
   const teeCls = deg === 3 ? classifyTeeMainBranch(doc, node.id) : null;
   const prev = seg && iso.reroutePreview?.segmentId === seg.id ? iso.reroutePreview : null;
@@ -48,12 +46,8 @@ export function renderIsoEditDrawerHtml(iso) {
     ${!editOn ? `<div class="iso-warn-box"><span>🔒 View Mode: edit actions locked.</span> <button type="button" class="iso-mini-btn" data-iso-toggle-edit-mode>Enable Edit</button></div>` : ''}
 
     ${canEditPipe ? `<div class="iso-edit-sec">
-      <div class="iso-edit-title">Pipe Resize · ${esc(seg.id)} (${pipeLen} mm)</div>
-      <div class="iso-form-grid">
-        <label>Length (mm)<input type="number" step="any" min="0" data-iso-resize-len value="${segLengthMm(doc,seg)}"></label>
-        <label>Anchor End<select data-iso-resize-fixed><option value="start" ${iso.resizeFixedEnd!=='end'?'selected':''}>${esc(seg.startNodeId)} fixed</option><option value="end" ${iso.resizeFixedEnd==='end'?'selected':''}>${esc(seg.endNodeId)} fixed</option></select></label>
-      </div>
-      <button type="button" class="iso-mini-btn" data-iso-apply-resize ${dis}>Resize Pipe</button>
+      <div class="iso-edit-title">${esc(seg.id)} · ${pipeLen} mm</div>
+      <button type="button" class="iso-mini-btn" data-iso-open-length ${dis}>Edit length in HUD</button>
     </div>
 
     <div class="iso-edit-sec">
@@ -106,16 +100,15 @@ export function bindIsoEditDrawer(host, state, onMutateDoc, rerender) {
     return true;
   };
   const doc = state.iso3d.doc;
-  const seg = editTargetSeg(doc);
+  const seg = selectedIsoSegment(doc);
   const node = doc.nodes.find((n) => n.id === (doc.selectedNodeId ?? doc.activeNodeId)) ?? doc.nodes[0];
 
-  root.querySelector('[data-iso-resize-fixed]')?.addEventListener('change',e=>{state.iso3d={...state.iso3d,resizeFixedEnd:e.target.value};state.iso3d.dragPreview=previewRangeInput(state.iso3d);const btn=host.querySelector('[data-iso-resize-anchor]');if(btn)btn.textContent='⚓ '+(e.target.value==='end'?seg.endNodeId:seg.startNodeId)+' fixed ⇄';const canvas=host.querySelector('#iso3d-canvas-host');if(canvas)canvas._isoProj=renderIsoCanvasSvg(canvas,state.iso3d);});
-  root.querySelector('[data-iso-apply-resize]')?.addEventListener('click', () => {
-    if (!reqEdit('resize pipe')) return;
-    const lengthMm = root.querySelector('[data-iso-resize-len]')?.value;
-    const fixedEnd = root.querySelector('[data-iso-resize-fixed]')?.value;
-    const res = resizeIsoSegment(state.iso3d.doc, seg?.id, { lengthMm, fixedEnd });
-    reportResizeResult(state,res,seg?.id,onMutateDoc,rerender);
+  root.querySelector('[data-iso-open-length]')?.addEventListener('click', () => {
+    const iso = state.iso3d, selected = selectedIsoSegment(iso.doc);
+    if (!selected || !reqEdit('resize pipe')) return;
+    state.iso3d = applyIsoCanvasAction(iso, {kind:'segment',seg:selected}, 'length');
+    rerender();
+    host.querySelector('[data-iso-gesture-editor="length"]')?.scrollIntoView({block:'nearest'});
   });
 
   const buildPreview = () => previewOffsetReroute(state.iso3d.doc, {

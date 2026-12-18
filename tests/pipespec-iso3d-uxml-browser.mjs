@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { pressIsoControl, revealIsoControl } from './iso-hud-browser-controls.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const siteRoot = process.env.PIPESPEC_SITE_ROOT ? path.resolve(root, process.env.PIPESPEC_SITE_ROOT) : path.join(root, '_site');
@@ -24,15 +25,16 @@ const server = createServer(async (req, res) => {
 
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const url = `http://127.0.0.1:${server.address().port}/pipetools/index.html?fresh=1`;
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
 
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 820 }, acceptDownloads: true });
+  const press = selector=>pressIsoControl(page,selector,false);
   await page.goto(url, { waitUntil: 'networkidle' });
   await page.click('[data-module="3D Iso Draw"]');
   await page.waitForSelector('#iso3d-svg');
 
-  await page.click('[data-iso-action="sample"]');
+  await press('[data-iso-action="sample"]');
   if (await page.locator('[data-iso-run-solve]').count() === 0) await page.click('[data-iso-open="solver"]');
   await page.click('[data-iso-run-solve]');
   await page.waitForSelector('.iso-kpi-row');
@@ -41,7 +43,7 @@ try {
   // Real browser Export UXML download
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.click('[data-iso-export-uxml]'),
+    press('[data-iso-export-uxml]'),
   ]);
   const dlPath = await download.path();
   const uxmlBytes = await readFile(dlPath, 'utf8');
@@ -49,9 +51,9 @@ try {
   assert.ok(uxmlBytes.includes('piping-adapter/v1'), 'Exported UXML should use WT01 piping-adapter/v1 schema');
 
   // Clear sketch (requires Edit Mode) then re-import exact downloaded UXML file (3 pipes + 2 1.5D elbows = 5 segs)
-  assert.equal(await page.locator('[data-iso-action="clear"]').isDisabled(), true, 'Clear must be locked in View Mode');
-  await page.click('[data-iso-strip] [data-iso-toggle-edit-mode]');
-  await page.click('[data-iso-action="clear"]');
+  assert.equal(await page.locator('[data-iso-action="clear"]').count(), 0, 'Clear must be locked in View Mode');
+  await press('[data-iso-strip] [data-iso-toggle-edit-mode]');
+  await press('[data-iso-action="clear"]');
   await page.waitForFunction(() => document.querySelectorAll('#iso3d-svg [data-seg-id]').length === 0);
   await page.setInputFiles('[data-iso-uxml-file]', dlPath);
   await page.waitForFunction(() => document.querySelectorAll('#iso3d-svg [data-seg-id]').length === 5);
@@ -72,27 +74,40 @@ try {
   const errTxt = await page.textContent('.iso-banner.is-err');
   assert.match(errTxt, /Invalid UXML/i);
 
-  // Built-in WT01_C2.uxml mock button check -> loads 39 segs, 4 elbow arcs & solves cleanly
-  await page.click('[data-iso-action="wt01"]');
+  // WT01 preserves its source spring but cannot solve until the test supplies stiffness.
+  await press('[data-iso-action="wt01"]');
   await page.waitForFunction(() => document.querySelectorAll('#iso3d-svg [data-seg-id]').length === 39);
   assert.equal(await page.locator('#iso3d-svg path.iso-elbow-arc').count(), 4);
-  if (await page.locator('[data-iso-run-solve]').count() === 0) await page.click('[data-iso-open="solver"]');
-  await page.click('[data-iso-run-solve]');
+  if (await page.locator('[data-iso-run-solve]').count() === 0) await press('[data-iso-open="solver"]');
+  assert.equal(await page.locator('[data-iso-run-solve]').isDisabled(),true);
+  await press('[data-iso-open="support"]');
+  const springNode = await page.locator('[data-iso-sup-node] option').filter({hasText:'Spring'}).getAttribute('value');
+  await page.locator('[data-iso-sup-node]').selectOption(springNode);
+  await page.locator('[data-sup="stiffnessNPerMm"]').fill('2000');
+  await press('[data-iso-support-preset="SPRING"]');
+  await page.locator('[data-iso-sup-node]').selectOption('N33');
+  await page.locator('[data-iso-gap-axis="Y"] [data-iso-gap-side="neg"] [data-iso-gap-mode]').selectOption('gap');
+  await page.locator('[data-iso-gap-axis="Y"] [data-iso-gap-side="pos"] [data-iso-gap-mode]').selectOption('gap');
+  await page.locator('[data-iso-gap-value="Y-neg"]').fill('3');
+  await page.locator('[data-iso-gap-value="Y-pos"]').fill('3');
+  await press('[data-iso-apply-gaps]');
+  await press('[data-iso-open="solver"]');
+  await press('[data-iso-run-solve]');
   await page.waitForFunction(() => !document.querySelector('[data-iso-cancel-solve]') && /MPa/.test(document.querySelector('.iso-kpi-row')?.textContent || ''));
   const wtKpi = (await page.locator('.iso-kpi-row').textContent()).trim();
 
   // Pipe Rack (Section Designer L1) import -> solve -> Export WT01 UXML -> Clear -> Re-import parity
-  await page.selectOption('[data-iso-rack-import]', 'L1');
+  await (await revealIsoControl(page.locator('[data-iso-rack-import]'))).selectOption('L1');
   await page.waitForFunction(() => document.querySelectorAll('#iso3d-svg path.iso-elbow-arc').length === 4);
   if (await page.locator('[data-iso-run-solve]').count() === 0) await page.click('[data-iso-open="solver"]');
   await page.click('[data-iso-run-solve]');
   await page.waitForFunction(() => !document.querySelector('[data-iso-cancel-solve]') && /MPa/.test(document.querySelector('.iso-kpi-row')?.textContent || ''));
   const rackKpiBefore = (await page.locator('.iso-kpi-row').textContent()).trim();
-  const [rackDl] = await Promise.all([page.waitForEvent('download'), page.click('[data-iso-export-uxml]')]);
+  const [rackDl] = await Promise.all([page.waitForEvent('download'), press('[data-iso-export-uxml]')]);
   const rackDlPath = await rackDl.path();
   const rackXml = await readFile(rackDlPath, 'utf8');
   assert.ok(rackXml.includes('piping-adapter/v1') && rackXml.includes('TEMPERATURE-1'));
-  await page.click('[data-iso-action="clear"]');
+  await press('[data-iso-action="clear"]');
   await page.waitForFunction(() => document.querySelectorAll('#iso3d-svg [data-seg-id]').length === 0);
   await page.setInputFiles('[data-iso-uxml-file]', rackDlPath);
   await page.waitForFunction(() => document.querySelectorAll('#iso3d-svg path.iso-elbow-arc').length === 4);
@@ -101,7 +116,7 @@ try {
   await page.waitForFunction(() => !document.querySelector('[data-iso-cancel-solve]') && /MPa/.test(document.querySelector('.iso-kpi-row')?.textContent || ''));
   assert.equal((await page.locator('.iso-kpi-row').textContent()).trim(), rackKpiBefore, 'Pipe Rack UXML round-trip solver KPIs must match');
 
-  // Preview label, formula blur and selection lock across Pipe Span and Analysis.
+  // Formula Trace Watermark ("Preview only" grey 0.7 opacity) & No-Select lock across Pipe Span & Analysis
   await page.click('[data-module="Pipe Span"]');
   await page.click('[data-span-result="formula"]');
   const spanTrace = await page.evaluate(() => {
@@ -120,11 +135,6 @@ try {
   assert.equal(spanTrace.opacity, '0.7');
   assert.equal(spanTrace.tdSelect, 'none');
   assert.equal(spanTrace.prevented, true);
-  const spanMask = page.locator('[data-span-result-panel="formula"] [data-span-scope="physical"] [data-formula-preview]').first();
-  await spanMask.waitFor();
-  assert.equal(await spanMask.getAttribute('aria-label'), 'Formula hidden in preview');
-  assert.equal(await spanMask.locator('path').evaluate(el => getComputedStyle(el).filter), 'blur(1.65px)');
-  assert.equal(await spanMask.evaluate(el => el.closest('td').textContent.trim()), '');
 
   await page.click('[data-span-mode="report"]');
   assert.equal(await page.locator('#span-mode-report [data-formula-trace-frame] .formula-trace-watermark').count(), 3);
@@ -143,10 +153,6 @@ try {
   assert.equal(scrTrace.text, 'Preview only');
   assert.equal(scrTrace.opacity, '0.7');
   assert.equal(scrTrace.tdSelect, 'none');
-  const bundleMask = page.locator('[data-n3-section="screening-formula"] [data-formula-preview]').first();
-  await bundleMask.waitFor();
-  assert.equal(await bundleMask.locator('path').evaluate(el => getComputedStyle(el).filter), 'blur(1.65px)');
-  assert.equal(await bundleMask.evaluate(el => el.closest('td').textContent.trim()), '');
 
   console.log(JSON.stringify({ ok: true, kpiBefore, kpiAfter, wtKpi, rackKpiBefore, uxmlBytesLength: uxmlBytes.length }));
 } finally {

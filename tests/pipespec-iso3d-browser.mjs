@@ -6,6 +6,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { pressIsoControl, revealIsoControl } from './iso-hud-browser-controls.mjs';
+import { confirmIsoRelocation } from './iso-draw-browser-journeys.mjs';
 
 const ESC = (v) => String(v);
 
@@ -69,8 +71,9 @@ export async function runIso3dBrowserReview(browser, origin, out) {
         await page.mouse.click(point.x,point.y);
       };
 
+      const press = selector=>pressIsoControl(page,selector,width<768);
       const selectAddMode = async () => {
-        if (!await page.locator('[data-iso-bottom-hud][data-iso-hud-state="route"]').count()) await page.locator('[data-iso-comp="PIPE"]').click();
+        if (!await page.locator('[data-iso-bottom-hud][data-iso-hud-state="route"]').count()) await press('[data-iso-mode="DRAW"]');
       };
       const more = async () => {
         const toggle=page.locator('[data-iso-hud-more]');
@@ -84,15 +87,14 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       assert.equal(await page.locator('[data-iso-strip] .iso-strip-row').count(), 1, 'Expected merged 1-row top strip');
       if (width === 1440) {
         const eb = await bbox(page.locator('[data-iso-strip] [data-iso-toggle-edit-mode]'));
-        const cb = await bbox(page.locator('[data-iso-action="clear"]'));
+        const cb = await bbox(page.locator('[data-iso-menu="sketch"] > summary'));
         assert.ok(Math.abs(eb.y - cb.y) < 6, `Desktop top strip must fit on single row (editY=${eb.y}, clearY=${cb.y})`);
       }
       assert.equal(await page.locator('[data-iso-strip] [data-iso-toggle-edit-mode]').getAttribute('aria-pressed'), 'false');
       assert.equal(await page.locator('[data-iso-add-leg]').count(), 0, 'View Mode offers inspection actions');
-      assert.equal(await page.locator('[data-iso-action="clear"]').isDisabled(), true, 'Clear must lock in View Mode');
+      assert.equal(await page.locator('[data-iso-action="clear"]').count(), 0, 'Clear must lock in View Mode');
       await page.locator('[data-iso-strip] [data-iso-toggle-edit-mode]').click();
       assert.equal(await page.locator('[data-iso-strip] [data-iso-toggle-edit-mode]').getAttribute('aria-pressed'), 'true');
-      await page.locator('[data-iso-canvas-command="extend"]').click();
       assert.equal(await page.locator('[data-iso-add-leg]').isDisabled(), false);
 
       // 1a. Negative 3D range-input validation (0 / negative length must not mutate model)
@@ -125,10 +127,10 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       });
       assert.ok(readStats.count >= 4 && readStats.scale > 0.9, `Expected 1:1 SVG scaling at ${width}px, got ${JSON.stringify(readStats)}`);
       assert.ok(readStats.minActualPx >= 11.5, `SVG label actual px too small at ${width}px: ${readStats.minActualPx}`);
-      await page.locator('.iso-canvas-hud [data-iso-zoom="out"]').dblclick();
+      await page.locator('.iso-view-controls [data-iso-zoom="out"]').dblclick();
       assert.equal(await page.locator('[data-iso-support-sheet]').count(), 0);
       assert.equal(await page.locator('#iso3d-svg [data-seg-id]').count(), 5);
-      await page.locator('.iso-canvas-hud [data-iso-action="fit"]').click();
+      await page.locator('.iso-view-controls [data-iso-action="fit"]').click();
 
       // 2. Drag the explicit extension handle on touch Chromium, then undo the one edit.
       if (width === 390) {
@@ -153,9 +155,9 @@ export async function runIso3dBrowserReview(browser, origin, out) {
           await session.detach();
         }
         assert.ok(await page.locator('#iso3d-svg [data-seg-id]').count() >= 6);
-        await page.locator('[data-iso-action="undo"]').click();
+        await press('[data-iso-action="undo"]');
         assert.equal(await page.locator('#iso3d-svg [data-seg-id]').count(), 5);
-        await page.locator('.iso-canvas-hud [data-iso-action="fit"]').click();
+        await page.locator('.iso-view-controls [data-iso-action="fit"]').click();
       }
 
       // 3. Tap (Mobile) / Left-Click (Desktop) segment S1 -> PipeSpec DB drawer (5-row dial + wheel scroll) -> cascade OD & wall!
@@ -182,21 +184,13 @@ export async function runIso3dBrowserReview(browser, origin, out) {
         await page.locator('[data-iso-spec-sch]').dispatchEvent('wheel', { deltaY: -120 });
         assert.equal(await page.locator('[data-iso-spec-sch]').inputValue(), 'XS');
       }
-      const dialHeights = await page.evaluate(() => ({
-        h: document.querySelector('[data-iso-dial="h"]')?.getBoundingClientRect().height || 0,
-        e: document.querySelector('[data-iso-dial="left"]')?.getBoundingClientRect().height || 0,
-        leftTicks: document.querySelectorAll('[data-iso-dial="left"] .dial-arc-tick').length,
-      }));
-      assert.ok(dialHeights.h >= 54 && dialHeights.e >= 118, `Expected unclipped dial hosts at ${width}px, got ${JSON.stringify(dialHeights)}`);
-      if (width >= 1024) {
-        const beforeVal = await page.locator('[data-iso-dial="left"]').getAttribute('data-active-value');
-        await page.locator('[data-iso-dial="left"]').dispatchEvent('wheel', { deltaY: 120, deltaX: 0 });
-        await page.waitForTimeout(140);
-        const afterWheelVal = await page.locator('[data-iso-dial="left"]').getAttribute('data-active-value');
-        assert.notEqual(afterWheelVal, beforeVal, 'Wheel scroll over dial should change Schedule/SubType');
-        await page.locator('[data-iso-dial="left"]').dispatchEvent('wheel', { deltaY: -120, deltaX: 0 });
-        await page.waitForTimeout(140);
-      }
+      const sizes = page.locator('[data-iso-catalog-filter="nps"]');
+      const schedule = page.locator('[data-iso-catalog-filter="schedule"]');
+      assert.equal(await sizes.isVisible(),true);
+      assert.ok(await schedule.locator('option').count() > 3,'Pipe schedules remain discoverable');
+      await schedule.selectOption('80');
+      assert.equal(await schedule.inputValue(),'80');
+      await schedule.selectOption('');
       await page.locator('[data-iso-pick-row]').first().waitFor({ state: 'visible', timeout: 8000 });
       await page.locator('[data-iso-pick-row]').first().click();
       const infoAfterSpec = await page.locator('.iso-banner').textContent();
@@ -226,6 +220,7 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       assert.match(infoAfterProc, /S1,.*S4/);
 
       // 5. Assign Anchor at N1, then split S4 and attach a Guide to the new node.
+      await press('[data-iso-mode="PICK"]');
       await page.locator('#iso3d-canvas-host').scrollIntoViewIfNeeded();
       const n1Loc = page.locator('#iso3d-svg [data-node-id="N1"] [data-iso-hit="node"]');
       const n1Box = await bbox(n1Loc);
@@ -257,15 +252,17 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       assert.match(await page.locator('[data-iso-open="spec"]').textContent(), /\(S1\)/);
 
       // 6. Solve isolated -> verify SVG-in-SVG overlay (Hermite path, Legend, Peak callouts, React arrows, Flex scrub, Row-pick) & Desktop Hover/Wheel/Keyboard
+      await page.locator('[data-iso-color-mode]').selectOption('stress');
       await page.locator('[data-iso-open="solver"]').click();
       assert.equal(await page.locator('[data-iso-solver-select] option[value="simplified-2d"]').isDisabled(), true);
       assert.equal(await page.locator('[data-iso-solver-select] option[value="equipment-loads"]').isDisabled(), true);
       await page.locator('[data-iso-run-solve]').click();
       await page.locator('.iso-result-summary').waitFor({ state: 'visible', timeout: 10000 });
       await page.locator('.iso-result-summary', { hasText: 'Modes (Hz):' }).waitFor({ state: 'visible', timeout: 10000 });
-      await page.locator('.iso-result-summary', { hasText: 'Wall Check' }).waitFor({ state: 'visible', timeout: 10000 });
+      await page.locator('.iso-result-summary', { hasText: /wall check/i }).waitFor({ state: 'visible', timeout: 10000 });
       assert.ok((await page.locator('#iso3d-svg svg.iso-svg-world-overlay').count()) === 1);
-      assert.ok((await page.locator('#iso3d-svg svg.iso-svg-hud-overlay').count()) === 1);
+      assert.equal(await page.locator('[data-iso-legend="stress"]').count(),1);
+      assert.equal(await page.locator('#iso3d-svg .iso-peak-callouts, #iso3d-svg [data-iso-legend]').count(),0);
       const hermiteCount = await page.locator('#iso3d-svg .iso-displaced path.iso-hermite-curve').count();
       assert.ok(hermiteCount >= 4, `Expected >=4 Hermite curved paths, got ${hermiteCount}`);
       const firstPathPts = await page.locator('#iso3d-svg path.iso-hermite-curve').first().getAttribute('d');
@@ -274,7 +271,7 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       await page.locator('[data-iso-overlay="reactions"]').click();
       assert.ok((await page.locator('#iso3d-svg .iso-reaction-vectors line').count()) >= 1);
       await page.locator('[data-iso-cycle-scale]').click();
-      assert.match(await page.locator('#iso3d-svg svg.iso-svg-hud-overlay').textContent(), /×5/);
+      assert.match(await page.locator('[data-iso-deflection-scale]').textContent(), /×5/);
       await page.locator('[data-iso-flex-slider]').fill('50');
       await page.locator('[data-iso-flex-slider]').dispatchEvent('input');
       assert.equal(await page.locator('[data-iso-flex-pct]').textContent(), '50%');
@@ -286,8 +283,9 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       // 6b. Heatmap input review modes (Temp, Press, OD, Matl, Wall%, Type, Disp, Stress) & Custom Selection Color
       for (const hm of ['temp', 'pressure', 'od', 'material', 'wall', 'type', 'disp', 'stress']) {
         await page.locator('[data-iso-color-mode]').selectOption(hm);
-        assert.equal(await page.locator(`#iso3d-svg [data-iso-legend="${hm}"]`).count(), 1, `Legend missing for heatmap=${hm}`);
+        assert.equal(await page.locator(`[data-iso-legend="${hm}"]`).count(), 1, `Legend missing for heatmap=${hm}`);
       }
+      await revealIsoControl(page.locator('[data-iso-sel-color]'),width<768);
       await page.locator('[data-iso-sel-color]').fill('#22d3ee');
       await page.locator('[data-iso-sel-color]').dispatchEvent('input');
       await page.waitForFunction(() => Boolean(document.querySelector('#iso3d-svg .iso-seg.is-selected [stroke="#22d3ee"]')));
@@ -296,7 +294,7 @@ export async function runIso3dBrowserReview(browser, origin, out) {
 
       const exportedSvg = await page.evaluate(() => document.querySelector('#iso3d-svg')?.outerHTML || '');
       assert.match(exportedSvg, /iso-svg-world-overlay/);
-      assert.match(exportedSvg, /iso-svg-hud-overlay/);
+      assert.doesNotMatch(exportedSvg, /iso-svg-hud-overlay|iso-peak-callouts/);
       assert.match(exportedSvg, /iso-hermite-curve/);
 
       const kpiText = await page.locator('.iso-kpi-row').textContent();
@@ -340,8 +338,11 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       await page.locator('[data-iso-open="edit"]').click();
       await page.locator('[data-iso-edit-drawer]').waitFor({ state: 'visible' });
       const segBefore = await page.locator('#iso3d-svg [data-seg-id]').count();
-      await page.locator('[data-iso-resize-len]').fill('3500');
-      await page.locator('[data-iso-apply-resize]').click();
+      await press('[data-iso-open-length]');
+      await page.locator('[data-iso-gesture-field="fixedEnd"]').selectOption('start');
+      await page.locator('[data-iso-gesture-field="length"]').fill('3500');
+      await confirmIsoRelocation(page);
+      await press('[data-iso-gesture-apply]');
       assert.match(await page.locator('.iso-banner').textContent(), /Resized/);
       await page.locator('[data-iso-preview-jog]').click();
       await page.locator('#iso3d-svg .iso-reroute-preview polyline').waitFor({ state: 'attached' });
@@ -366,7 +367,7 @@ export async function runIso3dBrowserReview(browser, origin, out) {
         await page.locator('#iso3d-canvas-host').focus();
         await page.keyboard.press('Control+z');
       } else {
-        await page.locator('[data-iso-action="undo"]').click();
+        await press('[data-iso-action="undo"]');
       }
       assert.equal(await page.locator('#iso3d-svg [data-seg-id]').count(), segBefore + 4);
 
@@ -374,13 +375,13 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       if (width === 1440) {
         // Pick the split pipe as the valve host and keep its PipeSpec data until placement starts.
         await page.locator('[data-iso-open="support"]').click();
-        await page.locator('[data-iso-apply-split]').click();
+        await press('[data-iso-apply-split]');
         await more();
         await page.locator('[data-iso-step-mode]').click();
         assert.match(await page.locator('.iso-stepper-pill').textContent(),/^S6 · PIPE/);
-        await page.locator('[data-iso-comp="VALVE"]').click();
+        await press('[data-iso-comp="VALVE"]');
         await page.locator('[data-iso-open="spec"]').click();
-        assert.match(await page.locator('.iso-match-count').textContent(), /PIPE matches/);
+        assert.match(await page.locator('.iso-match-count').textContent(), /\d+ matches/);
         // Give the selected split span a size with a catalogued valve. The tiny original pipe has no matching valve row.
         if ((await page.locator('[data-iso-toggle-cascade]').getAttribute('aria-pressed')) === 'true') await page.locator('[data-iso-toggle-cascade]').click();
         const sizeSet = page.locator('.iso-banner').filter({ hasText: 'Set OD 88.9 × 5.49 mm' });
@@ -392,15 +393,15 @@ export async function runIso3dBrowserReview(browser, origin, out) {
         await setKnownSize();
         try { await sizeSet.waitFor({ timeout:2000 }); }
         catch { await setKnownSize(); await sizeSet.waitFor({ timeout:4000 }); }
-        await page.locator('[data-iso-comp="VALVE"]').click();
+        await press('[data-iso-comp="VALVE"]');
         await page.locator('[data-iso-bottom-place]').click();
         await page.locator('[data-iso-placement]').waitFor({ state:'visible' });
         await page.locator('.iso-catalog-chip').first().waitFor({ state: 'visible', timeout: 8000 });
-        assert.match(await page.locator('.iso-match-count').textContent(), /VALVE matches/);
-        const rightDialTexts = await page.locator('.iso-dial-deck [data-iso-dial="right"] .dial-arc-tick').allTextContents();
+        assert.match(await page.locator('.iso-match-count').textContent(), /\d+ matches/);
+        const rightDialTexts = await page.locator('[data-iso-catalog-filter="nps"] option').allTextContents();
         assert.equal(rightDialTexts.some((t) => /[x×]/.test(t)), false, `Expected paired relief sizes merged out of VALVE ALL dial, got ${JSON.stringify(rightDialTexts)}`);
         const valveOption = page.locator('[data-iso-pick-row]').filter({ hasText: / · 3".*F2F[^:]*:\s*[\d.]+\s*mm/s }).first();
-        await valveOption.click();
+        await (await revealIsoControl(valveOption)).click();
         const apply = page.locator('[data-iso-placement-apply]');
         assert.equal(await apply.isEnabled(), true, await page.locator('[data-iso-placement-message]').textContent());
         await apply.click();
@@ -408,7 +409,7 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       }
       if (width === 390) {
         // 8. Full 10-element mobile thumb-only walkthrough (Detents + D-Pad + Stepper + NTS + Node Rail + Grouped Process)
-        await page.locator('[data-iso-action="clear"]').click();
+        await press('[data-iso-action="clear"]');
         assert.ok(await page.locator('[data-iso-overlay-btn="nts"].is-on').count() === 1, 'Expected NTS ON by default on 390px mobile');
         // S1: +X 2500mm PIPE + Spec 8" + Process P&T & Code Wall
         await selectAddMode();
@@ -436,15 +437,15 @@ export async function runIso3dBrowserReview(browser, origin, out) {
         await page.locator('[data-proc="coefficientY"]').fill('0.4');
         await page.locator('[data-iso-apply-process]').click();
         // S2: catalogue valve at the +X endpoint with the inherited 8" size.
-        await page.locator('[data-iso-comp="PIPE"]').click();
-        await page.locator('[data-iso-comp="VALVE"]').click();
+        await press('[data-iso-mode="DRAW"]');
+        await press('[data-iso-comp="VALVE"]');
         await page.locator('[data-iso-bottom-place]').click();
         await page.locator('[data-iso-pick-row]').first().waitFor({ state: 'visible', timeout: 8000 });
         assert.match(await page.locator('[data-iso-pick-row]').first().textContent(), /8"/);
         await page.locator('[data-iso-pick-row]').first().click();
         await page.locator('[data-iso-placement-apply]').click();
         // S3 +X 2000, S4 +X 2500, S5 +Z 2000, S6 +Y 2500 (PIPE)
-        await page.locator('[data-iso-comp="PIPE"]').click();
+        await press('[data-iso-mode="DRAW"]');
         for (const [ax, mm] of [['+X', '2000'], ['+X', '2500'], ['+Z', '2000'], ['+Y', '2500']]) {
           await selectAddMode();
           await direction(ax);
@@ -465,20 +466,22 @@ export async function runIso3dBrowserReview(browser, origin, out) {
         await direction('+Y');
         await detent(1500);
         await page.locator('[data-iso-add-leg]').click();
-        await page.locator('[data-iso-comp="PIPE"]').click();
-        await page.locator('[data-iso-comp="REDUCER"]').click();
+        await press('[data-iso-mode="DRAW"]');
+        await press('[data-iso-comp="REDUCER"]');
         await page.locator('[data-iso-bottom-place]').click();
         await page.locator('[data-iso-pick-row]').first().waitFor({ state: 'visible', timeout: 8000 });
-        await page.locator('[data-iso-pick-row]', { hasText: '8×4' }).first().click();
+        const reducer = page.locator('[data-iso-pick-row]', { hasText: '8×4' }).first();
+        await (await revealIsoControl(reducer,true)).tap();
         await page.locator('[data-iso-placement-apply]').click();
-        await page.locator('[data-iso-comp="PIPE"]').click();
+        await press('[data-iso-mode="DRAW"]');
         await selectAddMode();
         await detent(2000);
         await page.locator('[data-iso-add-leg]').click();
         // Verify S9 opens Spec pre-filtered to 4" after 8x4 Reducer, pick 4" Sch 40, then add S10
         await more();
         await page.locator('[data-iso-quick-open="spec"]').click();
-        await page.locator('[data-iso-pick-row]', { hasText: 'Sch 40' }).filter({ hasText: '4"' }).first().click();
+        const pipe = page.locator('[data-iso-pick-row]', { hasText: 'Sch 40' }).filter({ hasText: '4"' }).first();
+        await (await revealIsoControl(pipe,true)).tap();
         await selectAddMode();
         await direction('+Z');
         await detent(1500);
@@ -494,14 +497,14 @@ export async function runIso3dBrowserReview(browser, origin, out) {
         // Assign all 5 supports via Node Rail inside Supports drawer
         await more();
         await page.locator('[data-iso-quick-open="support"]').click();
-        const farSupId = await page.locator('[data-iso-sup-node]').last().getAttribute('data-iso-sup-node');
+        const farSupId = await page.locator('[data-iso-sup-node] option').last().getAttribute('value');
         for (const [nid, pre] of [['N1', 'ANCHOR'], ['N3', 'VERTICAL'], ['N5', 'GUIDE'], ['N7', 'ANCHOR'], [farSupId, 'ANCHOR']]) {
-          await page.locator(`[data-iso-sup-node="${nid}"]`).click();
+          await page.locator('[data-iso-sup-node]').selectOption(nid);
           await page.locator(`[data-iso-support-preset="${pre}"]`).click();
         }
         await page.locator('[data-iso-open="solver"]').click();
         await page.locator('[data-iso-run-solve]').click();
-        await page.locator('.iso-result-summary', { hasText: 'Wall Check' }).waitFor({ state: 'visible', timeout: 10000 });
+        await page.locator('.iso-result-summary', { hasText: /wall check/i }).waitFor({ state: 'visible', timeout: 10000 });
         assert.match(await page.locator('.iso-result-summary').textContent(), /PASSED/);
         await page.screenshot({ path: path.join(out, 'iso3d-390-10seg-thumb.png'), fullPage: true });
       }
