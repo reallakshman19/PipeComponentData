@@ -39,6 +39,7 @@ function buildAttrs(seg, bore, lineRef) {
   const mat = seg.material || 'Carbon Steel';
   const raw = {
     SIZE: String(bore),
+    ...(m.sectionUnavailable ? {'WALL-SPEC-UNAVAILABLE': true} : {}),
     ...(m.schedule ? { SCHEDULE: String(m.schedule) } : {}),
     ...(m.rating ? { RATING: String(m.rating) } : {}),
     MATERIAL: /stainless/i.test(mat) ? 'SS304' : 'A106-B',
@@ -47,6 +48,7 @@ function buildAttrs(seg, bore, lineRef) {
     ...(m.internalMPa != null ? { 'PRESSURE-1': toKPa(m.internalMPa) } : {}),
     ...(m.externalMPa != null ? { 'EXTERNAL-PRESSURE': toKPa(m.externalMPa) } : {}),
     ...(m.allowableMPa != null ? { 'ALLOWABLE-STRESS': toKPa(m.allowableMPa) } : {}),
+    ...(m.source?{'PRESSURE-DESIGN-SOURCE':m.source}:{}),
     ...(m.axialBasis ? { 'PRESSURE-AXIAL-BASIS': String(m.axialBasis) } : {}),
     ...(m.corrosionMm != null ? { 'CORROSION-ALLOWANCE': m.corrosionMm } : {}),
     ...(m.millTolerance != null ? { 'MILL-TOLERANCE': m.millTolerance } : {}),

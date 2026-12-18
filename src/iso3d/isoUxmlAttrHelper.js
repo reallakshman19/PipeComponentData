@@ -60,7 +60,7 @@ export function resolveComponentOdWall(comp = {}, boreOverride = null) {
   const bore = numOrNull(boreOverride ?? comp.bore ?? comp.derived?.bore ?? raw.SIZE);
   const std = bore != null ? BORE_TO_STD_SECTION[Math.round(bore)] : null;
   const od = numOrNull(comp.diameter ?? dims.odMm ?? eng.odMm ?? eng.flangeHubEndOdMm ?? eng.oletOdMm) ?? std?.[0] ?? null;
-  const wall = numOrNull(comp.thickness ?? dims.wallMm ?? dims.wallThicknessMm ?? eng.wallThicknessMm) ?? std?.[1] ?? null;
+  const wall = numOrNull(comp.thickness ?? dims.wallMm ?? dims.wallThicknessMm ?? eng.wallThicknessMm) ?? (raw['WALL-SPEC-UNAVAILABLE']===true?null:std?.[1]??null);
   const sch = String(comp.normalized?.schedule || raw.SCHEDULE || std?.[2] || '').trim() || null;
   return { od, wall, sch, weightKg: numOrNull(dims.weightKg) };
 }
@@ -98,6 +98,7 @@ export function extractExternalProcessMeta(comp = {}, units = {}) {
       ...(internalMPa != null ? { internalMPa } : {}),
       ...(externalMPa != null ? { externalMPa } : {}),
       ...(allowableMPa != null ? { allowableMPa } : {}),
+      ...(typeof raw['PRESSURE-DESIGN-SOURCE']==='string'?{source:raw['PRESSURE-DESIGN-SOURCE']}:{}),
       ...(axialBasis ? { axialBasis } : {}),
       ...(millTolerance != null ? { millTolerance } : {}),
       ...(qualityFactor != null ? { qualityFactor } : {}),
@@ -110,6 +111,7 @@ export function extractExternalProcessMeta(comp = {}, units = {}) {
       ...(densityKgM3 != null ? { densityKgM3 } : {}),
       ...(massKgPerM != null ? { massKgPerM } : {}),
       ...(raw.RIGID === true ? { rigid: true } : {}),
+      ...(raw['WALL-SPEC-UNAVAILABLE']===true?{sectionUnavailable:true}:{}),
       ...(rawMat ? { rawMaterial: rawMat } : {}),
       ...(norm.subtype ? { subtype: norm.subtype } : {}),
       ...(norm.classRating ? { rating: norm.classRating } : {}),

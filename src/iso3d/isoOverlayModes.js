@@ -43,6 +43,7 @@ function wallAssessment(seg) {
   const prefix = positive(wt) ? mm(wt) + 'mm · ' : '';
   const missing = readout => ({ color: MISSING_COL, readout, assigned: false });
   if (!positive(wt)) return missing('Unset Wall');
+  if (String(seg.type ?? '').toUpperCase() !== 'PIPE' || m.arc || m.rigid) return missing(prefix+'Straight pipe only');
   if (!positive(od) || 2*wt >= od) return missing(prefix + 'Invalid/Unset OD');
   if (!Number.isFinite(m.internalMPa) || m.internalMPa < 0) return missing(prefix + 'Need P');
   if (!positive(m.allowableMPa)) return missing(prefix + 'Need S');

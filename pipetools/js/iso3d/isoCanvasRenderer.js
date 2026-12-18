@@ -1,3 +1,4 @@
+import {isoArcScreenPolyline} from '../../../src/iso3d/isoArcGeometry.js';
 /** Pure-math 3D isometric SVG canvas renderer (#iso3d-svg). */
 
 import { createCameraBasis, projectIsoPoint } from '../../../src/iso3d/isoCamera.js';
@@ -110,7 +111,13 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
     const widthPx = hasSpecs ? Math.max(5, Math.min(18, seg.diameter / 22)) : 5;
     const isSel = doc.selectedSegmentId === seg.id;
 
-    segProj.push({ id: seg.id, a, b, seg });
+    let line=seg.meta?.arc?isoArcScreenPolyline(seg,rn1,projectPt,8):null;
+    if(line&&overlay.nts){
+      const ra=line[0],rb=line.at(-1),rm=line[4];
+      const q={x:(a.x+b.x)/2+(rm.x-(ra.x+rb.x)/2)*1.4,y:(a.y+b.y)/2+(rm.y-(ra.y+rb.y)/2)*1.4};
+      line=Array.from({length:9},(_,i)=>{const t=i/8,u=1-t;return {x:u*u*a.x+2*u*t*q.x+t*t*b.x,y:u*u*a.y+2*u*t*q.y+t*t*b.y};});
+    }
+    segProj.push({ id: seg.id, a, b, seg, ...(line?{line}: {}) });
     segDrawables.push({
       depth: (a.depth + b.depth) / 2,
       svg: `<g class="iso-seg ${isSel ? 'is-selected' : ''}" data-seg-id="${esc(seg.id)}">${segmentBodyAndGlyphSvg(seg, a, b, widthPx, color, { isSelected: isSel, selectionColor: selCol, hasSpecs, isNts: overlay.nts, rn1, rn2, projectPt })}</g>`,

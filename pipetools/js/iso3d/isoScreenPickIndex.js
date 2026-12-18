@@ -13,7 +13,7 @@ function insert(map,wide,item,minX,minY,maxX,maxY,index){
 }
 function build(proj,doc){
   const segments=new Map(),nodes=new Map(),wideSegments=[],wideNodes=[];
-  (proj.segProj??[]).forEach((s,i)=>insert(segments,wideSegments,s,Math.min(s.a.x,s.b.x)-28,Math.min(s.a.y,s.b.y)-28,Math.max(s.a.x,s.b.x)+28,Math.max(s.a.y,s.b.y)+28,i));
+  (proj.segProj??[]).forEach((s,i)=>{const ps=s.line??[s.a,s.b];insert(segments,wideSegments,s,Math.min(...ps.map(p=>p.x))-28,Math.min(...ps.map(p=>p.y))-28,Math.max(...ps.map(p=>p.x))+28,Math.max(...ps.map(p=>p.y))+28,i);});
   doc.nodes.forEach((n,i)=>{const p=proj.nodeProj?.get(n.id);if(p)insert(nodes,wideNodes,n,p.x-24,p.y-24,p.x+24,p.y+24,i);});
   return {docNodes:doc.nodes,segments,nodes,wideSegments,wideNodes};
 }

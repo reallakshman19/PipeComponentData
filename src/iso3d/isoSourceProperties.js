@@ -12,6 +12,12 @@ const fields={
   corrosionMm:['CORROSION-ALLOWANCE','corrosionAllowanceMm',identity],
   insulationMm:['INSULATION-THICKNESS','insulationThickness',identity],
   fluidDensityKgM3:['FLUID-DENSITY-KG-M3','fluidDensityKgM3',identity],
+  millTolerance:['MILL-TOLERANCE',null,identity],
+  qualityFactor:['QUALITY-FACTOR',null,identity],
+  weldStrengthFactor:['WELD-STRENGTH-FACTOR',null,identity],
+  coefficientY:['COEFFICIENT-Y',null,identity],
+  densityKgM3:['MATERIAL-DENSITY-KG-M3','materialDensityKgM3',identity],
+  source:['PRESSURE-DESIGN-SOURCE',null,identity],
   insulationDensityKgM3:['INSULATION-DENSITY-KG-M3','insulationDensityKgM3',identity],
 };
 function withoutProcess(s) {
@@ -31,9 +37,10 @@ export function collectSourcePropertyEdits(source, doc) {
     for(const [key,[attr,alias,convert,unit]] of Object.entries(fields)){
       if(!pairs.some(([a,b])=>!eq(a.meta?.[key],b.meta?.[key]))) continue;
       const vals=pairs.map(([,b])=>b.meta?.[key]), value=vals[0];
-      if(!Number.isFinite(value)||!vals.every(v=>v===value)) {lossIds.push(parent);continue;}
+      if(vals.every(v=>v==null)){const changes=edits.get(parent)??[];changes.push({attr,alias,key,clear:true});edits.set(parent,changes);continue;}
+      if(!(Number.isFinite(value)||(key==='source'&&typeof value==='string'&&value.trim()))||!vals.every(v=>v===value)) {lossIds.push(parent);continue;}
       const raw=convert(value,source.graph.units?.[unit]);
-      if(!Number.isFinite(raw)) {lossIds.push(parent);continue;}
+      if(!(Number.isFinite(raw)||(key==='source'&&typeof raw==='string'&&raw.trim()))) {lossIds.push(parent);continue;}
       const changes=edits.get(parent)??[];changes.push({attr,alias,raw,key,value});edits.set(parent,changes);
     }
   }
@@ -41,9 +48,10 @@ export function collectSourcePropertyEdits(source, doc) {
 }
 export function applySourcePropertyEdits(graph,edits) {
   for(const c of graph.components){
-    for(const {attr,alias,raw,key,value} of edits.get(c.id)??[]){
+    for(const {attr,alias,raw,key,value,clear} of edits.get(c.id)??[]){
       for(const target of [c.rawAttributes,c.derived?.engineeringAttributes]){
         if(!target) continue;
+        if(clear){delete target[attr];delete target[key];if(alias)delete target[alias];continue;}
         target[attr]=raw;
         if(Object.hasOwn(target,key)) target[key]=value;
         if(alias&&Object.hasOwn(target,alias)) target[alias]=alias.endsWith('C')?(value-32)*5/9:alias.endsWith('KPa')?value*1000:value;

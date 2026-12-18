@@ -83,12 +83,17 @@ export function projectIsoSolveResult(solveOut) {
   }
 
   const elementStresses = {};
+  const arcParts = new Map();
   let maxStressMPa = null;
   let maxRatio = null;
   let governingSegmentId = null;
 
   for (const [id, el] of Object.entries(frameRes.elementResults ?? frameRes.memberResults ?? {})) {
     const lc = loadCaseMembers?.[id];
+    if(parentId(id)!==id&&Number.isFinite(el.physicalLengthMm)&&el.physicalLengthMm>0&&el.startNodeId&&el.endNodeId){
+      const parent=parentId(id),parts=arcParts.get(parent)??[];
+      parts.push({id,start:el.startNodeId,end:el.endNodeId,length:el.physicalLengthMm});arcParts.set(parent,parts);
+    }
     const stress = lc?.stressMPa
       ?? el.pressureCombinedPeak?.result?.governing?.vonMisesMPa
       ?? el.maxEquivalentStressMPa
@@ -120,6 +125,13 @@ export function projectIsoSolveResult(solveOut) {
     if (r.maxRatio != null) maxRatio = r.maxRatio;
   }
 
+  const arcStations={};
+  for(const [parent,parts] of arcParts){
+    parts.sort((a,b)=>Number(a.id.split(':').at(-1))-Number(b.id.split(':').at(-1)));
+    if(!parts.every((p,i)=>i===0||p.start===parts[i-1].end))continue;
+    const total=parts.reduce((sum,p)=>sum+p.length,0);let station=0;
+    arcStations[parent]=[{nodeId:parts[0].start,t:0},...parts.map(p=>({nodeId:p.end,t:(station+=p.length)/total}))];
+  }
   rollupArcStresses(elementStresses);
   if (governingSegmentId) governingSegmentId=parentId(governingSegmentId);
   const pressureDesign = sid === 'straight-pipe-pressure-design' ? r : (solveOut.companionChecks?.pressure?.results ?? null);
@@ -144,6 +156,7 @@ export function projectIsoSolveResult(solveOut) {
     nodeRotations,
     nodeReactions,
     elementStresses,
+    arcStations,
     governingSegmentId,
     maxDispNodeId,
     maxStressMPa: Number.isFinite(maxStressMPa) ? maxStressMPa : null,

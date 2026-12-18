@@ -1,4 +1,5 @@
 /** Pure SVG-in-SVG engineering results overlay & 6-DOF Hermite curve layer for #iso3d-svg. */
+import { isoArcPoint, isoArcDisplacedPoints } from '../../../src/iso3d/isoArcGeometry.js';
 import { projectIsoPoint } from '../../../src/iso3d/isoCamera.js';
 import { resolveEffectiveDispScale, sampleHermiteSegmentPoints } from '../../../src/iso3d/isoDeflectedShape.js';
 import { buildIsoOverlayLegend } from '../../../src/iso3d/isoOverlayModes.js';
@@ -30,7 +31,7 @@ function renderDeflectedLayer(doc, nodeMap, nodeProj, cam, view, solveRes, effSc
     const n1 = nodeMap.get(s.startNodeId), n2 = nodeMap.get(s.endNodeId);
     if (!n1 || !n2) return '';
     const rigid = s.type === 'VALVE' || s.type === 'FLANGE' || s.meta?.rigid === true;
-    const pts3d = sampleHermiteSegmentPoints(
+    const pts3d = s.meta?.arc ? isoArcDisplacedPoints(s,n1,solveRes,effScale) : sampleHermiteSegmentPoints(
       [n1.x, n1.y, n1.z],
       [n2.x, n2.y, n2.z],
       disp[n1.id] ?? [0, 0, 0],
@@ -40,6 +41,7 @@ function renderDeflectedLayer(doc, nodeMap, nodeProj, cam, view, solveRes, effSc
       effScale,
       rigid ? 1 : 8,
     );
+    if(!pts3d?.length)return '';
     const dStr = pts3d.map((pt, i) => {
       const p = projectIsoPoint(pt, cam, view);
       return `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`;
@@ -161,7 +163,9 @@ export function renderIsoResultsOverlaySvgs(doc, nodeProj, cam, view, overlay, s
     if (overlay.heatmap && govId && solveRes.maxStressMPa > 0) {
       const seg = doc.segments.find((s) => s.id === govId), p1 = seg && nodeProj.get(seg.startNodeId), p2 = seg && nodeProj.get(seg.endNodeId);
       if (p1 && p2) {
-        const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+        const midpoint=seg.meta?.arc?isoArcPoint(seg,nodeMap.get(seg.startNodeId),.5):null;
+        const mp=midpoint?projectIsoPoint(midpoint,cam,view):null;
+        const mx = mp?.x??(p1.x + p2.x)/2, my=mp?.y??(p1.y + p2.y)/2;
         const [bx, by] = pickOverlayBox(mx, my, 136, 22, view, obstacles);
         obstacles.push([bx, by, 136, 24]);
         calloutSvg += calloutPill(mx, my, bx, by, 136, `${govId}: ${solveRes.maxStressMPa.toFixed(1)} MPa`, '#f59e0b', '#fde68a');

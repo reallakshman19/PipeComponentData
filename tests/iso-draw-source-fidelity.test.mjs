@@ -1,3 +1,4 @@
+import {assertOnlyAttachmentFractionChanges} from './iso-source-attachment-oracle.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
@@ -91,7 +92,7 @@ test('C2b: actual WT01-B2 free endpoint length edit retains source fittings, bot
  const d=load(),moved=moveIsoNodeRigid(d,'N26',[-300,6000,4000]);
  assert.equal(moved.ok,true);
  const g=parseIsoUxmlGraph(save(moved.doc)),parent=d.segments.find(s=>s.id==='S35').meta.sourceComponentId;
- assert.equal(g.lossContract.length,0);assert.deepEqual(g.components,source.components);
+ assert.equal(g.lossContract.length,0);assertOnlyAttachmentFractionChanges(g.components,source.components,g);
  assert.deepEqual(g.ports,source.ports);assert.deepEqual(g.supports,source.supports);
  const segment=g.segments.find(s=>s.componentId===parent);assert.equal(segment.length,3170);
  assert.deepEqual(g.segments.filter(s=>s.componentId!==parent),source.segments.filter(s=>s.componentId!==parent));

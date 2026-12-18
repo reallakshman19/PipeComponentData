@@ -1,3 +1,4 @@
+import {assertOnlyAttachmentFractionChanges} from './iso-source-attachment-oracle.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -134,7 +135,7 @@ test('24 actual WT01 free-end length variants × two external-format reopens; ex
       let current=r.doc;
       for(let i=0;i<2;i++){
         const xml=toIsoUxmlXml(current,{format:'piping-adapter/v1'}),out=parseIsoUxmlGraph(xml);
-        assert.equal(out.lossContract.length,0);assert.deepEqual(out.components,source.components);
+        assert.equal(out.lossContract.length,0);assertOnlyAttachmentFractionChanges(out.components,source.components,out);
         assert.deepEqual(out.pipelines,source.pipelines);assert.deepEqual(out.ports,source.ports);
         for(const x of source.segments){
           const y=out.segments.find(y=>y.id===x.id);assert.ok(y);

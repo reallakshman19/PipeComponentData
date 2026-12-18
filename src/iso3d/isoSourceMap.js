@@ -2,6 +2,7 @@
 import {findSourceVirtualStations,collapseSourceVirtualStations,appendSourceVirtualStations} from './isoSourceVirtualStation.js';
 import {findIsoSourcePipeSplits,collapseIsoSourcePipeSplits,applyIsoSourcePipeSplits} from './isoSourcePipeSplit.js';
 import {collectSourcePropertyEdits,applySourcePropertyEdits} from './isoSourceProperties.js';
+import {reconcilePhysicalSourceGeometry} from './isoSourceGeometryEdit.js';
 const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const xyz = n => [n.x, n.y, n.z];
 const coords = a => Array.isArray(a.point) ? a.point : [a.point?.x, a.point?.y, a.point?.z];
@@ -61,47 +62,13 @@ export function reconcileIsoSource(doc, generate) {
     if (!cur || !equal(nodeData(old),nodeData(cur))) failures.push(old.id);
     else if (!equal(xyz(old),xyz(cur))) moved.add(old.id);
   }
-  const property=collectSourcePropertyEdits(source,doc); failures.push(...property.lossIds);
-  const original = source.graph;
-  const component = byId(original.components);
-  const mappedNodes = new Set(Object.values(source.anchors));
-  // A moved virtual station or hardware point has additional geometry/host obligations.
-  for (const id of moved) {
-    const linked = original.anchors.filter(a=>source.anchors[a.id]===id);
-    const parents = source.segments.filter(s=>s.startNodeId===id||s.endNodeId===id);
-    if (!mappedNodes.has(id) || linked.some(a=>component.get(a.componentId)?.type!=='PIPE') ||
-        parents.some(s=>s.type!=='PIPE')) failures.push(id);
-
-  }
-  if (failures.length) return { lossIds:[...new Set(failures)] };
-  const graph = structuredClone(original);
+  const geometry=reconcilePhysicalSourceGeometry(source,doc,moved);
+  failures.push(...geometry.lossIds);
+  if(failures.length) return {lossIds:[...new Set(failures)]};
+  const property=collectSourcePropertyEdits(source,geometry.doc); failures.push(...property.lossIds);
+  if(failures.length) return {lossIds:[...new Set(failures)]};
+  const graph=geometry.graph;
   applySourcePropertyEdits(graph,property.edits);
-  for (const a of graph.anchors) {
-    const id = source.anchors[a.id];
-    if (!moved.has(id)) continue;
-    const pt = xyz(currentNodes.get(id)).map(v=>v/source.scale);
-    a.point = Array.isArray(a.point) ? pt : { ...a.point,x:pt[0],y:pt[1],z:pt[2] };
-  }
-  const anchorById = byId(graph.anchors);
-  for (const s of graph.segments) {
-    const a=anchorById.get(s.startAnchorId), b=anchorById.get(s.endAnchorId);
-    if (a && b && (moved.has(source.anchors[a.id])||moved.has(source.anchors[b.id]))) {
-      // Avoid guessing length-unit conversions or curved path lengths.
-      if (String(s.lengthUnit).toUpperCase()!==String(graph.units.coordinates).toUpperCase() || s.type!=='PIPE_AXIS') return {lossIds:[s.id]};
-      const delta=coords(b).map((v,i)=>v-coords(a)[i]), length=Math.hypot(...delta);
-      if(!(length>0))return {lossIds:[s.id]};
-      s.length=length;
-      // Preserve physical support coordinates; recalculate only stations on the changed host.
-      for(const sup of graph.supports)for(const h of sup.hostCandidates??[]){
-        if(h.segmentId!==s.id||h.componentId!==s.componentId)continue;
-        const support=anchorById.get(sup.supportAnchorId);
-        if(!support||source.scale!==1||h.confidence!=='EXPLICIT_ENGINEERING')return {lossIds:[sup.id]};
-        const p=coords(support), start=coords(a), station=delta.reduce((v,d,i)=>v+d*(p[i]-start[i]),0)/length;
-        if(station < -0.01||station>length+0.01||!close(p,start.map((v,i)=>v+delta[i]*station/length)))return {lossIds:[sup.id]};
-        h.stationMm=Math.max(0,Math.min(length,station));
-      }
-    }
-  }
   const additions=doc.segments.filter(s=>!baseSegs.has(s.id));
   const newNodes=doc.nodes.filter(n=>!baseNodes.has(n.id));
   if (!additions.length && !newNodes.length) return { graph };

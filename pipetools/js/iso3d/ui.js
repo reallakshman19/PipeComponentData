@@ -106,6 +106,8 @@ export function renderIso3dMain(state, actions) {
   host.querySelector('[data-iso-banner-slot]').innerHTML = iso.errorBanner
     ? `<div class="iso-banner is-err" role="alert"><span>${esc(iso.errorBanner)}</span>${iso.editMode !== true && /View Mode/i.test(iso.errorBanner) ? ` <button type="button" class="iso-mini-btn" data-iso-toggle-edit-mode>Enable Edit Mode</button>` : ''}</div>`
     : iso.infoBanner ? `<div class="iso-banner is-info" role="status">${esc(iso.infoBanner)}</div>` : '';
+  if(iso.doc.importWarnings?.length)host.querySelector('[data-iso-banner-slot]').insertAdjacentHTML('beforeend',
+    `<details class="iso-banner is-info"><summary>${iso.doc.importWarnings.length} source/engineering warnings</summary><ul>${iso.doc.importWarnings.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></details>`);
 
   host.querySelector('[data-iso-stepper-slot]').innerHTML = renderIsoStepperBarHtml(iso, seg);
   host.querySelector('[data-iso-range-bar]').innerHTML = renderIsoRangeBarHtml(iso, seg);

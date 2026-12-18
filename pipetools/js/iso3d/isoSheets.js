@@ -50,6 +50,7 @@ export function renderProcessSheetHtml(iso) {
       <label data-sec="wall" ${sec !== 'wall' ? 'hidden' : ''}>Quality Ej<input type="number" step="0.01" min="0.01" max="1" data-proc="qualityFactor" value="${esc(valOf(display('qualityFactor')))}" placeholder="1.0"></label>
       <label data-sec="wall" ${sec !== 'wall' ? 'hidden' : ''}>Weld W<input type="number" step="0.01" min="0.01" max="1" data-proc="weldStrengthFactor" value="${esc(valOf(display('weldStrengthFactor')))}" placeholder="1.0"></label>
       <label data-sec="wall" ${sec !== 'wall' ? 'hidden' : ''}>Coeff Y<input type="number" step="0.05" min="0.01" max="1" data-proc="coefficientY" value="${esc(valOf(display('coefficientY')))}" placeholder="0.4"></label>
+      <label data-sec="wall" ${sec !== 'wall' ? 'hidden' : ''}>Pressure basis / code edition<input type="text" data-proc="source" value="${esc(valOf(display('source')))}" placeholder="Allowable and factors reference"></label>
       <label data-sec="wall" ${sec !== 'wall' ? 'hidden' : ''}>Material<select data-proc="material">
         <option value="" ${!(draft.material??seg.material)?'selected':''}>Unassigned</option>
         <option value="Carbon Steel" ${(draft.material??seg.material) === 'Carbon Steel' ? 'selected' : ''}>Carbon Steel</option>

@@ -28,7 +28,9 @@ export function hitTestIsoCanvas(proj, doc, vx, vy, isTouch = false) {
   let hitSeg = null;
   let bestSeg = { distPx: isTouch ? 28 : 18, t: 0.5 };
   for (const s of candidates.segments) {
-    const res = projectPointOntoSegment2d(vx, vy, s.a, s.b);
+    const ps=s.line??[s.a,s.b];let res={distPx:Infinity,t:0};
+    for(let i=1;i<ps.length;i++){const v=projectPointOntoSegment2d(vx,vy,ps[i-1],ps[i]);
+      if(v.distPx<res.distPx)res={...v,t:(i-1+v.t)/(ps.length-1)};}
     if (res.distPx < bestSeg.distPx) {
       bestSeg = res;
       hitSeg = { seg: s.seg, t: res.t, distPx: res.distPx };
