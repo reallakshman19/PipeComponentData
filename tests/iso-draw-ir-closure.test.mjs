@@ -82,6 +82,7 @@ test('IR C3: actual BM03 exact schedules, missing Sch80 cannot assume Sch40, war
   assert.equal(doc.segments.length,11); assert.equal(doc.segments.filter(s=>s.type==='ELBOW').length,4);
   for(const s of doc.segments){
    assert.equal(s.thickness,wall); assert.equal(s.meta.schedule,'80');
+   if(s.type==='ELBOW')assert.equal(s.meta.catalogRowId??null,wall===null?null:'PIPE80.csv:16');
    if(wall===null){assert.equal(s.meta.sectionUnavailable,true);assert.equal(resolveSegmentOverlayInfo(s,doc,null,'wall').assigned,false);}
   }
  };

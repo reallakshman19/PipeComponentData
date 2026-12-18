@@ -175,7 +175,7 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
     const candidateWall = missing ? null : (generated ? section.wall : adj?.thickness ?? section.wall);
     const wallMm = Number.isFinite(candidateWall) && candidateWall > 0 &&
       Number.isFinite(odMm) && candidateWall < odMm/2 ? candidateWall : null;
-    const sourceSection = { odMm, wallMm, schedule: generated ? section.sch : adj?.meta?.schedule ?? section.sch };
+    const sourceSection = { odMm, wallMm, schedule: generated ? section.sch : adj?.meta?.schedule ?? section.sch, catalogRowId: eraw['CATALOGUE-RECORD-ID'] ?? null };
     const fit = fitIsoElbowAtNode(doc, cpNode.id, {
       id: elb.id, subtype: 'ELBOW', componentType: 'ELBOW', centerToEndMm: c2e,
     }, { sourceSection });

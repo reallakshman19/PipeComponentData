@@ -101,7 +101,7 @@ export function fitIsoElbowAtNode(doc, nodeId, row, { pipeRows = [], sourceSecti
     diameter: spec.patch.odMm, thickness: spec.patch.wallMm, material: spec.patch.material ?? r0.seg.material,
     meta: makeFittingMeta(r0.seg.meta, row, spec.patch, sourceSection ? 'SOURCE_BEND_C2E' : 'CATALOGUE_BEND_C2E', {
       c2eMm: c2e, component: spec.patch.componentMeta,
-      ...(sourceSection ? { sectionUnavailable: spec.patch.wallMm == null } : {}),
+      ...(sourceSection ? { sectionUnavailable: spec.patch.wallMm == null, catalogRowId: sourceSection.catalogRowId ?? null } : {}),
     }),
   });
   return { ok: true, doc: { ...base, nextNodeSeq: nextN, nextSegSeq: nextS, nodes, segments, selectedSegmentId: bendId, selectedNodeId: null }, fittedSegmentId: bendId };
