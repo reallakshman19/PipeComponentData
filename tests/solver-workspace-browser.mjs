@@ -142,8 +142,12 @@ try {
   await page.getByText('Member force and moment diagrams',{exact:true}).click();
   assert.equal(await at('.station-diagram').evaluate(el=>el.getBoundingClientRect().height),170);
   assert.equal(await at('[data-station-rows]').evaluate(el=>el.open),false);
+  const diagram=await at('.station-diagram').elementHandle();
   await page.setViewportSize({width:1440,height:900});
   assert.equal(await at('.station-diagram').evaluate(el=>el.getBoundingClientRect().height),210);
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  assert.equal(await diagram.evaluate(el=>el.isConnected&&el.closest('details').open),true,'viewport change must retain the open station diagram');
+  await diagram.dispose();
   const hot=await at('[data-linked-member]').innerText();
   await choose('[data-scr-field="rackCaseId"]','COLD');
   await text('[data-linked-selection]','L1 · COLD');

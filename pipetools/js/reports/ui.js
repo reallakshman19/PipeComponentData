@@ -8,6 +8,7 @@ import {staticBenchmarkSpecs} from './staticBenchmarkSuite.js';
 import {benchmarkSummary,renderBenchmarkDetails} from './benchmarkDetails.js';
 import {activeProjectKey,runActiveProjectValidation} from './activeProjectValidation.js';
 import {renderProjectValidation} from './projectValidationView.js';
+import {engineeringViewScope,preserveEngineeringPanels} from '../engineeringPanelState.js';
 
 const engine = createDefaultEngine();
 const latestReports=new WeakMap(),latestProjects=new WeakMap();
@@ -28,6 +29,10 @@ export function renderReportsStrip(host) {
 
 export function renderReportsMain(state, target = document.getElementById('module-stage') || document.getElementById('table-frame'),rerun=false,actions) {
   if (!target) return;
+  return preserveEngineeringPanels(state,target,engineeringViewScope(state),()=>drawReports(state,target,rerun,actions));
+}
+
+function drawReports(state,target,rerun,actions) {
   const unlocked=benchmarkUnlocked();let bench=unlocked&&(!rerun&&latestReports.get(state));
   if(unlocked&&!bench){bench={...runBuiltInEngineBenchmarks(),runId:++validationSequence,runAt:new Date().toISOString()};latestReports.set(state,bench);}
   const summary=bench?benchmarkSummary(bench):null;

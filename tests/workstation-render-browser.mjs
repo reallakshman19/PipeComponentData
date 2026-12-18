@@ -20,7 +20,17 @@ try{for(const [version,root] of roots){const {server,port}=await startStaticServ
  }catch(e){await importWitness('navigation',null);throw e;}
  for(const members of [10,100,500,1000,...(version==='candidate'&&width===1440?[10000]:[])]){
   const journeyStart=Date.now();
-  try{await page.locator('[data-flex-tab="Model"]').click();await page.locator('[data-flex-tab="Model"][aria-selected="true"]').waitFor();await page.locator('[data-flex-import]').fill(JSON.stringify(g(members)));await page.locator('[data-flex-import]').press('Tab');}catch(e){await importWitness('import-control',members);throw e;}
+  try{
+   await page.locator('[data-flex-tab="Model"]').click();
+   await page.locator('[data-flex-tab="Model"][aria-selected="true"]').waitFor();
+   // Submit the textarea's normal edit and commit events together. An unrelated
+   // catalog redraw can replace the historical editor between fill and Tab.
+   await page.locator('[data-flex-import]').evaluate((input,json)=>{
+    input.value=json;
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+    input.dispatchEvent(new Event('change',{bubbles:true}));
+   },JSON.stringify(g(members)));
+  }catch(e){await importWitness('import-control',members);throw e;}
   try{await page.waitForFunction(n=>document.querySelectorAll('[data-route-member-hit]').length===n,members);}catch(e){const failure={version,width,members,actual:await page.locator('[data-route-member-hit]').count(),errors,status:await page.locator('[data-flex-status]').textContent().catch(()=>null)};console.log('R02_D_IMPORT_FAILURE '+JSON.stringify(failure));if(version!=='baseline')throw e;baselineFailures.push(failure);break;}console.log('R02_D_READY '+JSON.stringify({version,width,members}));
   await page.locator('[data-flex-tab="Properties"]').click();await page.locator('[data-flex-tab="Properties"][aria-selected="true"]').waitFor();await page.waitForFunction(()=>![...document.querySelectorAll('[data-flex-inputs] p')].some(p=>/^PIPE: loading/.test(p.textContent)));
   await page.locator('[data-flex-calculate]').click();try{await page.locator('[data-flex-export]:enabled').waitFor({state:'visible',timeout:120000});}catch(e){console.log('R02_D_FAILURE '+JSON.stringify({version,width,members,status:await page.locator('[data-flex-status]').textContent(),warnings:await page.locator('.physical-flex-shell').innerText(),errors}));throw e;}

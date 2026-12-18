@@ -30,6 +30,13 @@ try{
  for(const c of cases){
   const detail=page.locator('[data-benchmark-detail="'+c.id+'"]');if(!await detail.evaluate(n=>n.open))await detail.locator(':scope > summary').click();
   const input=detail.locator('details').filter({hasText:'Declared benchmark geometry and inputs'});await input.locator('summary').click();
+   if(c===cases[0]){
+    const runId=Number(await summary.getAttribute('data-validation-run'));
+    await page.locator('#rep-run-validation').click();
+    await page.waitForFunction(old=>Number(document.querySelector('[data-validation-summary]')?.dataset.validationRun)>old,runId);
+    assert.equal(await detail.evaluate(n=>n.open),true);
+    assert.equal(await input.evaluate(n=>n.open),true);
+   }
   // Capture real Reports input record and the actual results table, not an invented solver image.
   const inputShot=await input.screenshot(),resultShot=await detail.locator('table').screenshot();
   await writeFile(path.join(dir,c.id+'-input.png'),inputShot);await writeFile(path.join(dir,c.id+'-results.png'),resultShot);
