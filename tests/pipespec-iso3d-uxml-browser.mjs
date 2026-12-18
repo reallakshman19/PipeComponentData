@@ -101,7 +101,7 @@ try {
   await page.waitForFunction(() => !document.querySelector('[data-iso-cancel-solve]') && /MPa/.test(document.querySelector('.iso-kpi-row')?.textContent || ''));
   assert.equal((await page.locator('.iso-kpi-row').textContent()).trim(), rackKpiBefore, 'Pipe Rack UXML round-trip solver KPIs must match');
 
-  // Formula Trace Watermark ("Preview only" grey 0.7 opacity) & No-Select lock across Pipe Span & Analysis
+  // Preview label, formula blur and selection lock across Pipe Span and Analysis.
   await page.click('[data-module="Pipe Span"]');
   await page.click('[data-span-result="formula"]');
   const spanTrace = await page.evaluate(() => {
@@ -120,6 +120,11 @@ try {
   assert.equal(spanTrace.opacity, '0.7');
   assert.equal(spanTrace.tdSelect, 'none');
   assert.equal(spanTrace.prevented, true);
+  const spanMask = page.locator('[data-span-result-panel="formula"] [data-span-scope="physical"] [data-formula-preview]').first();
+  await spanMask.waitFor();
+  assert.equal(await spanMask.getAttribute('aria-label'), 'Formula hidden in preview');
+  assert.equal(await spanMask.locator('path').evaluate(el => getComputedStyle(el).filter), 'blur(1.65px)');
+  assert.equal(await spanMask.evaluate(el => el.closest('td').textContent.trim()), '');
 
   await page.click('[data-span-mode="report"]');
   assert.equal(await page.locator('#span-mode-report [data-formula-trace-frame] .formula-trace-watermark').count(), 3);
@@ -138,6 +143,10 @@ try {
   assert.equal(scrTrace.text, 'Preview only');
   assert.equal(scrTrace.opacity, '0.7');
   assert.equal(scrTrace.tdSelect, 'none');
+  const bundleMask = page.locator('[data-n3-section="screening-formula"] [data-formula-preview]').first();
+  await bundleMask.waitFor();
+  assert.equal(await bundleMask.locator('path').evaluate(el => getComputedStyle(el).filter), 'blur(1.65px)');
+  assert.equal(await bundleMask.evaluate(el => el.closest('td').textContent.trim()), '');
 
   console.log(JSON.stringify({ ok: true, kpiBefore, kpiAfter, wtKpi, rackKpiBefore, uxmlBytesLength: uxmlBytes.length }));
 } finally {

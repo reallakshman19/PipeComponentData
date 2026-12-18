@@ -72,6 +72,19 @@ export function classifyTeeMainBranch(doc, nodeId) {
   };
 }
 
+/** A direction change between two plain pipes with no modeled bend at the joint. */
+export function missingIsoElbowAngle(node, segments, nodeMap) {
+  if (node.meta?.fittingKind || segments.length !== 2 || segments.some(s => s.type !== 'PIPE' || s.meta?.arc)) return null;
+  const rays = segments.map(s => {
+    const other = nodeMap.get(s.startNodeId === node.id ? s.endNodeId : s.startNodeId);
+    return other && [other.x - node.x, other.y - node.y, other.z - node.z];
+  });
+  if (rays.some(ray => !ray || Math.hypot(...ray) <= 1e-3)) return null;
+  const cosine = Math.max(-1, Math.min(1, -dot(norm(rays[0]), norm(rays[1]))));
+  const angle = Math.acos(cosine) * 180 / Math.PI;
+  return angle > 1 ? Math.round(angle * 10) / 10 : null;
+}
+
 /** Validate sketch topology cleanly (islands, zero lengths, self-loops, degree mismatches). */
 export function validateIsoTopology(doc, { zeroTolMm = 1e-3 } = {}) {
   const nodes = doc?.nodes ?? [], segments = doc?.segments ?? [];
@@ -87,12 +100,15 @@ export function validateIsoTopology(doc, { zeroTolMm = 1e-3 } = {}) {
   }
 
   for (const n of nodes) {
-    const deg = (byNode.get(n.id) ?? []).length;
+    const incident = byNode.get(n.id) ?? [];
+    const deg = incident.length;
     if (deg === 0 && segments.length > 0) issues.push({ severity: 'warn', code: 'DISCONNECTED_NODE', message: `Node ${n.id} is disconnected.` });
     const kind = String(n.meta?.fittingKind ?? '').toUpperCase();
     if (kind === 'ELBOW' && deg !== 2) issues.push({ severity: 'error', code: 'INVALID_ELBOW_DEGREE', message: `Elbow ${n.id} expects 2 pipes (has ${deg}).` });
     if (kind === 'TEE' && deg !== 3) issues.push({ severity: 'error', code: 'INVALID_TEE_DEGREE', message: `Tee ${n.id} expects 3 pipes (has ${deg}).` });
     if (kind === 'OLET' && deg < 2) issues.push({ severity: 'error', code: 'INVALID_OLET_DEGREE', message: `Olet ${n.id} expects >= 2 pipes (has ${deg}).` });
+    const bend = missingIsoElbowAngle(n, incident, nodeMap);
+    if (bend !== null) issues.push({ severity: 'warn', code: 'MISSING_ELBOW', nodeId: n.id, message: `Missing elbow at ${n.id}: ${bend}° turn between pipes. Fit an elbow or verify the intended miter.` });
   }
 
   const groups = findIsoConnectedGroups(nodes, segments);

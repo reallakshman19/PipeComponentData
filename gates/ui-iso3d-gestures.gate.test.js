@@ -1,0 +1,183 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { planIsoLength, planIsoNodeMove, planIsoRemoval, planIsoSplit } from '../src/iso3d/isoGestureEdits.js';
+import { isoStraightSpan } from '../src/iso3d/isoRouteEdits.js';
+import { createEmptyIsoDoc, extricateRouteFromNode, undoIsoDoc } from '../src/iso3d/isoRouteModel.js';
+import { applyNodeSupport } from '../src/iso3d/isoSupportModel.js';
+import { isoSupportGesturePlan } from '../pipetools/js/iso3d/isoGestureSupport.js';
+import { applyIsoCanvasAction, isoCtrlDragNode, primaryIsoAction, secondaryIsoAction } from '../pipetools/js/iso3d/isoCanvasGestureActions.js';
+import { chooseIsoDrawTool } from '../pipetools/js/iso3d/isoBottomActions.js';
+import { renderIsoRangeBarHtml } from '../pipetools/js/iso3d/isoThumbControls.js';
+import { isoBottomHudContext, renderIsoBottomHud } from '../pipetools/js/iso3d/isoBottomHud.js';
+import { renderIsoStepperBarHtml } from '../pipetools/js/iso3d/isoStepperBar.js';
+import { syncIsoRangeForSelection } from '../pipetools/js/iso3d/isoRangeEditHelper.js';
+import { segmentBodyAndGlyphSvg } from '../pipetools/js/iso3d/isoSymbols.js';
+import { createInitialIso3dState } from '../pipetools/js/iso3d/state.js';
+import { autoCarveCornerElbow } from '../src/iso3d/isoAutoFitting.js';
+import { planIsoElbowRadius } from '../src/iso3d/isoElbowRadiusEdit.js';
+import { planIsoBranchRotation } from '../src/iso3d/isoBranchRotationEdit.js';
+import { fromIsoUxmlXml, toIsoPipingAdapterUxmlXml } from '../src/iso3d/isoUxmlCodec.js';
+
+const layIsoPipe = lengthMm => {
+  const doc = extricateRouteFromNode(createEmptyIsoDoc(),{ axis:'+X',lengthMm });
+  return { ...doc,segments:doc.segments.map(s=>({...s,diameter:88.9,thickness:5.49,meta:{schedule:'STD',tOperate:350,internalMPa:1.5}})) };
+};
+
+test('split keeps spec and process and can be undone as one action',()=>{
+  const doc = layIsoPipe(2000);
+  const result = planIsoSplit(doc,'S1',650);
+  assert.equal(result.ok,true);
+  assert.equal(isoStraightSpan(result.doc,'S1').lengthMm,650);
+  assert.equal(isoStraightSpan(result.doc,'S2').lengthMm,1350);
+  assert.deepEqual(result.doc.segments.map(s=>s.meta),[doc.segments[0].meta,doc.segments[0].meta]);
+  assert.equal(result.doc.nodes.at(-1).restraint,undefined);
+  assert.deepEqual(undoIsoDoc(result.doc).segments,doc.segments);
+  assert.equal(planIsoSplit(doc,'S1',10).ok,false);
+  assert.equal(planIsoSplit({...doc,segments:[{...doc.segments[0],type:'ELBOW'}]},'S1',650).ok,false);
+});
+
+test('moves and installed lengths preserve route guards and undo',()=>{
+  const doc = layIsoPipe(2000);
+  assert.match(planIsoNodeMove(doc,'N1',[100,0,0]).error,/fixed/);
+  assert.match(planIsoNodeMove(doc,'N2',[0,0,0]).error,/zero length/);
+  const moved = planIsoNodeMove(doc,'N2',[1800,0,0]);
+  assert.equal(moved.ok,true);
+  assert.equal(moved.doc.segments.length,1);
+  assert.deepEqual(undoIsoDoc(moved.doc).nodes,doc.nodes);
+  const valve = {...doc,segments:[{...doc.segments[0],type:'VALVE',meta:{faceToFaceMm:2000,massKg:100}}]};
+  assert.equal(planIsoLength(valve,'S1',1700,'end',true,110).ok,false);
+  const hardware = planIsoLength(valve,'S1',1700,'start',true,110);
+  assert.equal(hardware.ok,true);
+  assert.equal(isoStraightSpan(hardware.doc,'S1').lengthMm,1700);
+  assert.equal(hardware.doc.segments[0].meta.massKg,110);
+  assert.equal(hardware.doc.segments[0].meta.catalogFaceToFaceMm,2000);
+  assert.equal(hardware.doc.segments[0].meta.catalogMassKg,100);
+  assert.deepEqual(undoIsoDoc(hardware.doc).segments,valve.segments);
+  const imported = fromIsoUxmlXml(toIsoPipingAdapterUxmlXml(hardware.doc)).segments[0].meta;
+  assert.equal(imported.faceToFaceMm,1700);
+  assert.equal(imported.massKg,110);
+  assert.equal(imported.massSource,'manual');
+  const reducer = {...doc,segments:[{...doc.segments[0],type:'REDUCER',meta:{subtype:'ECCENTRIC'}}]};
+  assert.equal(planIsoLength(reducer,'S1',2000,'start',true,null,'top').doc.segments[0].meta.eccentricFlatSide,'top');
+  const anchor = applyNodeSupport(doc,'N2',{preset:'ANCHOR'}).doc;
+  assert.equal(planIsoRemoval(anchor,'segment','S1').ok,false);
+});
+
+test('adding and removing one restraint preserves the bearing gap',()=>{
+  const rest = { role:'rest',axis:'Z',neg:2,pos:'free' };
+  const doc = applyNodeSupport(layIsoPipe(2000),'N2',{preset:'REST',clearances:[rest]}).doc;
+  const draft = { kind:'addSupport',id:'N2',choice:'GUIDE' };
+  const result = isoSupportGesturePlan({doc,drawingUpAxis:'Y'},draft);
+  assert.equal(result.kind,'REST_GUIDE');
+  assert.deepEqual(result.rows[0],rest);
+  const combo = applyNodeSupport(doc,'N2',{preset:result.kind,clearances:[rest,{ role:'guide',axis:'Y',neg:3,pos:5 }]}).doc;
+  const remove = isoSupportGesturePlan({doc:combo,drawingUpAxis:'Y'},{kind:'removeSupport',id:'N2',role:'guide'});
+  assert.equal(remove.kind,'REST');
+  assert.deepEqual(remove.rows,[rest]);
+  assert.match(isoSupportGesturePlan({doc,drawingUpAxis:'Y'},{...draft,choice:'REST'}).error,/already exists/);
+});
+
+test('view-mode and overlay actions cannot dispatch route edits',()=>{
+  const doc = layIsoPipe(2000), hit = {kind:'segment',seg:doc.segments[0],t:.325};
+  assert.equal(secondaryIsoAction({doc,editMode:false},hit),'inspect');
+  assert.equal(applyIsoCanvasAction({doc,editMode:false},hit,'split').gestureDraft,null);
+  assert.equal(primaryIsoAction({doc,editMode:true},hit),'length');
+  assert.equal(secondaryIsoAction({doc,editMode:true},hit),'split');
+  assert.equal(secondaryIsoAction({doc,editMode:true},{...hit,kind:'length'}),'length');
+  assert.equal(secondaryIsoAction({doc,editMode:true,overlay:{colorMode:'pressure'}},{...hit,kind:'result'}),'process');
+});
+
+test('elbow radius and tee branch turns preview tangent geometry and respect fixed ports',()=>{
+  const corner = extricateRouteFromNode(layIsoPipe(2000),{ fromNodeId:'N2', axis:'+Y',lengthMm:1000 });
+  const elbow = autoCarveCornerElbow(corner,'N2');
+  assert.equal(elbow.ok,true);
+  const result = planIsoElbowRadius(elbow.doc,elbow.carvedSegmentId,350);
+  assert.equal(result.ok,true,result.error);
+  const fitted = result.doc.segments.find(s=>s.id===elbow.carvedSegmentId);
+  assert.equal(fitted.meta.bendRadiusMm,350);
+  assert.equal(fitted.meta.arc.sweepRad,Math.PI/2);
+  assert.equal(planIsoElbowRadius(elbow.doc,elbow.carvedSegmentId,1200).ok,false);
+  const tee = extricateRouteFromNode(corner,{fromNodeId:'N2',axis:'+X',lengthMm:2000});
+  const rotated = planIsoBranchRotation(tee,'N2',90);
+  assert.equal(rotated.ok,true,rotated.error);
+  const branchEnd = rotated.doc.nodes.find(n=>n.id==='N3');
+  assert.ok(Math.abs(branchEnd.y)<1e-6);
+  assert.equal(Math.abs(branchEnd.z),1000);
+  const fixed = applyNodeSupport(tee,'N3',{preset:'ANCHOR'}).doc;
+  assert.equal(planIsoBranchRotation(fixed,'N2',90).ok,false);
+});
+
+test('guide plus line stop round-trips with independent directional gaps',()=>{
+  const rows = [{ role:'guide',axis:'Y',neg:3,pos:5 },{ role:'stop',axis:'X',neg:1,pos:0 }];
+  const doc = applyNodeSupport(layIsoPipe(2000),'N2',{preset:'GUIDE_STOP',clearances:rows}).doc;
+  const imported = fromIsoUxmlXml(toIsoPipingAdapterUxmlXml(doc));
+  assert.ok(imported.nodes.some(n=>n.meta?.isoSupport?.preset==='GUIDE_STOP'),JSON.stringify(imported.importWarnings));
+  assert.deepEqual(imported.nodes.find(n=>n.meta?.isoSupport?.preset==='GUIDE_STOP').meta.isoSupport.clearances,rows);
+});
+
+test('valves and flanges render their own silhouettes without pipe or selection strokes',()=>{
+  for (const type of ['VALVE','FLANGE']) {
+    for (const isSelected of [true,false]) {
+      const svg = segmentBodyAndGlyphSvg({type},{x:10,y:30},{x:270,y:115},9,'#38bdf8',{isSelected,hasSpecs:true});
+      assert.match(svg,new RegExp(`data-iso-${type.toLowerCase()}-symbol`));
+      assert.doesNotMatch(svg,/<line\b|stroke-dasharray/);
+      assert.match(svg,isSelected ? /stroke="#facc15"/ : /stroke="#38bdf8"/);
+    }
+  }
+  assert.match(segmentBodyAndGlyphSvg({type:'PIPE'},{x:0,y:0},{x:80,y:0},9,'#38bdf8',{hasSpecs:true}),/<line\b/);
+});
+
+test('the lower strip distinguishes a pipe, a fitting, its outlet node and an armed placement',()=>{
+  const state = { ...createInitialIso3dState(),editMode:true,drawType:'VALVE',doc:layIsoPipe(1800) };
+  assert.match(renderIsoRangeBarHtml(syncIsoRangeForSelection(state)),/Resize S1/);
+  const placement = renderIsoRangeBarHtml(syncIsoRangeForSelection(chooseIsoDrawTool(state,'FLANGE')));
+  assert.match(placement,/Place FLANGE/);
+  assert.doesNotMatch(placement,/data-iso-add-leg/);
+  const valve = { ...state.doc.segments[0],type:'VALVE',meta:{massKg:30} };
+  const installed = { ...state,doc:{...state.doc,segments:[valve]} };
+  const hardware = renderIsoRangeBarHtml(syncIsoRangeForSelection(installed));
+  assert.match(hardware,/S1 · VALVE/);
+  assert.match(hardware,/1800 mm · 30 kg/);
+  assert.doesNotMatch(hardware,/data-iso-len-slider|\+ Add VALVE/);
+  const node = installed.doc.nodes.at(-1);
+  const outlet = applyIsoCanvasAction(installed,{kind:'node',node},'inspect');
+  assert.match(renderIsoStepperBarHtml(outlet),/iso-stepper-pill">N2/);
+  assert.match(renderIsoRangeBarHtml(syncIsoRangeForSelection(outlet)),/From N2[\s\S]*\+ Add PIPE/);
+});
+
+test('Ctrl+drag starts at the picked node or active route station and stays locked in View',()=>{
+  const doc = layIsoPipe(1800), node = doc.nodes[0];
+  const ctrl = {ctrlKey:true,pointerType:'mouse',button:0}, state = {doc,editMode:true};
+  assert.equal(isoCtrlDragNode(state,{kind:'node',node},ctrl).id,'N1');
+  assert.equal(isoCtrlDragNode(state,{kind:'canvas'},ctrl).id,'N2');
+  assert.equal(isoCtrlDragNode(state,{kind:'segment',seg:doc.segments[0]},ctrl),null);
+  assert.equal(isoCtrlDragNode({...state,editMode:false},{kind:'node',node},ctrl),null);
+  assert.equal(isoCtrlDragNode(state,{kind:'node',node},{...ctrl,ctrlKey:false}),null);
+});
+
+test('the HUD gives a gesture draft one panel and keeps route actions bound to their target',()=>{
+  const state={ ...createInitialIso3dState(),editMode:true,doc:layIsoPipe(20726) };
+  const pipe={kind:'segment',seg:state.doc.segments[0],t:.25};
+  const single=applyIsoCanvasAction(state,pipe,primaryIsoAction(state,pipe));
+  const double=applyIsoCanvasAction(state,pipe,secondaryIsoAction(state,pipe));
+  assert.match(renderIsoBottomHud(single),/Edit length · S1[\s\S]+value="20726"/);
+  assert.match(renderIsoBottomHud(double),/Split pipe · S1[\s\S]+value="5181.5"/);
+  assert.doesNotMatch(renderIsoBottomHud(double),/data-iso-add-leg|data-iso-stepper-bar|Edit length/);
+  const stale={...double,doc:{...double.doc,segments:[...double.doc.segments]}};
+  assert.equal(isoBottomHudContext(stale).mode,'selection');
+  assert.doesNotMatch(renderIsoBottomHud(stale),/data-iso-gesture-editor/);
+  const tool=chooseIsoDrawTool(state,'VALVE');
+  assert.equal(primaryIsoAction(tool,pipe),'place');
+  assert.equal(secondaryIsoAction(tool,pipe),'place');
+  assert.equal(isoBottomHudContext(tool).mode,'tool');
+  const view={...tool,editMode:false};
+  assert.equal(isoBottomHudContext(view).mode,'view');
+  assert.doesNotMatch(renderIsoBottomHud(view),/data-iso-bottom-place|data-iso-add-leg/);
+  const endpoint=state.doc.nodes.at(-1);
+  const route=applyIsoCanvasAction(state,{kind:'node',node:endpoint},'extend');
+  assert.equal(isoBottomHudContext(route).mode,'route');
+  assert.match(renderIsoBottomHud(route),/From N2[\s\S]+data-iso-add-leg/);
+  assert.match(renderIsoBottomHud(route),/data-iso-hud-undo/);
+  assert.doesNotMatch(renderIsoBottomHud(route),/data-iso-len-slider|data-iso-gesture-editor/);
+  assert.match(renderIsoBottomHud({...route,hudMoreKey:isoBottomHudContext(route).key}),/data-iso-len-slider/);
+});

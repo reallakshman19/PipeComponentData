@@ -2,15 +2,19 @@
 
 import { mountCurvedDial } from '../mobileDialControl.js';
 import { buildLeftDialModel, buildRightDialModel, buildHorizontalDialModel, buildPrimaryReadout } from '../mobileDialModel.js';
-import { filterPipeSpecRows, reconcileCatalogSelection } from '../pipespecFilters.js';
+import { filterPipeSpecRows, getRowSubtype, reconcileCatalogSelection } from '../pipespecFilters.js';
 import { assignCatalogRowToSegment, applyManualSectionToSegment } from '../../../src/iso3d/isoCatalogBinding.js';
-import { fitIsoElbowAtNode, fitIsoTeeAtNode, fitIsoTerminalAtNode } from '../../../src/iso3d/isoFittingFitters.js';
 import { resolveSegmentOverlayInfo } from '../../../src/iso3d/isoOverlayModes.js';
 import { renderIsoMemberInputBasis } from './isoInputBasisView.js';
-import { insertInlineComponent, pushIsoHistory } from '../../../src/iso3d/isoRouteModel.js';
+import { pushIsoHistory } from '../../../src/iso3d/isoRouteModel.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 import { dbFamilyForIsoType, ensureIsoCatalogForSegment } from './isoCatalogLoader.js';
 import { mountQuickOdSchDials, renderQuickOdSchDialsHtml } from './isoInputDials.js';
+import { currentIsoPlacement, isoCatalogContext, isoFlangeCatalogFacts, rememberIsoCatalogChoice } from './isoCatalogContext.js';
+import { beginIsoComponentTool, beginIsoPlacement, pickIsoPlacementRow } from './isoPlacementControls.js';
+import { openIsoCatalogGesture } from './isoGestureEditor.js';
+import { formatIsoFittingGeometry } from './isoCanvasGestureActions.js';
+import { ISO_INLINE_COMPONENTS } from '../../../src/iso3d/isoRouteEdits.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -38,24 +42,28 @@ export function renderIsoSpecDrawerHtml(iso) {
   if (!seg) {
     return `<div class="iso-drawer-empty">Draw a pipe leg first, then tap any element to assign a PipeSpec DB component.</div>`;
   }
-  const m = seg.meta ?? {};
-  const od = m.pipe?.od_mm ?? seg.diameter ?? '';
-  const wt = m.pipe?.wall_mm ?? seg.thickness ?? '';
+  const draft = currentIsoPlacement(iso), context = isoCatalogContext(iso, seg), basis = context.valveFace?.valve ?? seg;
+  const m = basis.meta ?? {};
+  const attachment = iso.doc.nodes.find(node => node.meta?.branchFitting?.branchSegmentId === seg.id && node.meta.branchFitting.catalogRowId);
+  const od = m.pipe?.od_mm ?? basis.diameter ?? '';
+  const wt = m.pipe?.wall_mm ?? basis.thickness ?? '';
   const sch = m.schedule ?? '';
   const downIds = countDownstreamTargets(iso.doc, seg.id);
-  const expectedFamily = dbFamilyForIsoType(seg.type);
-  const familyMismatch = Boolean(iso.catalog.family && iso.catalog.family !== expectedFamily);
+  const expectedFamily = dbFamilyForIsoType(context.type);
+  const familyMismatch = iso.catalog.family !== expectedFamily || iso.catalog.contextKey !== context.key;
   const rows = familyMismatch ? [] : (iso.catalog.rows ?? []);
   const filtered = filterPipeSpecRows(rows, iso.catalog.filters ?? {});
   const previewRows = filtered.slice(0, 20);
-  const showConvertBar = seg.type === 'PIPE' && iso.drawType && iso.drawType !== 'PIPE';
+  const showConvertBar = !draft && !iso.doc.selectedNodeId && seg.type === 'PIPE' && iso.drawType !== 'PIPE';
+  const inline = ISO_INLINE_COMPONENTS.includes(iso.drawType);
   const editOn = iso.editMode === true;
   const dis = editOn ? '' : 'disabled';
-  const wallCheck = resolveSegmentOverlayInfo(seg,iso.doc,null,'wall');
+  const wallCheck = resolveSegmentOverlayInfo(basis,iso.doc,null,'wall');
 
   return `<div class="iso-spec-drawer" data-iso-spec-drawer>
     <div class="iso-drawer-head">
-      <div><strong>${esc(seg.id)} · ${esc(seg.type)}</strong>
+      <div><strong>${draft ? `${esc(draft.type)} for ${esc(draft.segmentId ?? draft.nodeId)}` : `${esc(seg.id)} · ${esc(seg.type)}`}</strong>
+        ${attachment && !draft ? `<span class="iso-pill">${esc(attachment.meta.branchFitting.subtype ?? 'Olet')} at ${esc(attachment.id)}</span>` : ''}
         <span class="iso-pill">${od && wt ? `${od} × ${wt} mm${sch ? ` (Sch ${sch})` : ''}` : 'Unassigned OD/Wall'}</span>
         ${wallCheck ? `<span class="iso-pill">Code wall: ${esc(wallCheck.readout)}</span>` : ''}
       </div>
@@ -66,15 +74,16 @@ export function renderIsoSpecDrawerHtml(iso) {
       </div>
     </div>
 
-    ${renderIsoMemberInputBasis(seg)}
+    ${iso.gestureDimensions === seg.id ? `<div class="iso-edit-sec" data-iso-fitting-geometry><strong>Fitting geometry</strong>${formatIsoFittingGeometry(seg).map(([label,value])=>`<div>${esc(label)} · ${esc(value)}</div>`).join('')}<small>Choose a compatible fitting below. Branch and bend direction follow the connected pipe geometry.</small></div>` : ''}
+    ${draft ? `<p class="iso-muted">${context.valveFace ? `Match ${esc(context.valveFace.valve.id)}${context.valveFace.rating ? ` · Class ${esc(context.valveFace.rating)}` : ''}${context.valveFace.facing ? ` · ${esc(context.valveFace.facing)}` : ''}. ` : context.sizeSource ? `Size from ${esc(context.sizeSource.id)}. ` : ''}Choose a row to preview placement.</p>` : `${renderIsoMemberInputBasis(seg)}
     <div class="iso-manual-row">
       <label title="Mouse-wheel scrolls standard NPS OD">OD (mm) ⇅<input type="number" step="0.1" min="1" data-iso-spec-od value="${esc(od)}" placeholder="219.08"></label>
       <label title="Mouse-wheel steps Wall">Wall (mm)<input type="number" step="0.01" min="0.5" data-iso-spec-wt value="${esc(wt)}" placeholder="8.18"></label>
       <label title="Mouse-wheel scrolls ASME Schedule">Sch ⇅<input type="text" data-iso-spec-sch value="${esc(sch)}" placeholder="40"></label>
       <button type="button" class="iso-apply-btn" data-iso-apply-manual-spec ${dis}>Set &amp; Cascade</button>
     </div>
-    ${renderQuickOdSchDialsHtml()}
-    ${showConvertBar ? `<div class="iso-convert-bar"><span>Tool: <strong>${esc(iso.drawType)}</strong></span><div><button type="button" class="iso-mini-btn" data-iso-convert-seg="inline" ${dis}>Splice ${esc(iso.drawType)}</button> <button type="button" class="iso-mini-btn" data-iso-convert-seg="replace" ${dis}>Convert ${esc(seg.id)}</button></div></div>` : ''}
+    ${renderQuickOdSchDialsHtml()}`}
+    ${showConvertBar ? `<div class="iso-convert-bar"><button type="button" class="iso-mini-btn" data-iso-convert-seg="inline" ${dis}>${inline ? 'Place' : 'Fit at node'} ${esc(iso.drawType)}</button>${inline ? ` <button type="button" class="iso-mini-btn" data-iso-convert-seg="replace" ${dis}>Resize &amp; replace ${esc(seg.id)}</button>` : ''}</div>` : ''}
 
     <div class="iso-dial-deck ${iso.catalog.loading || familyMismatch ? 'is-loading' : ''}">
       <div class="iso-h-dial-wrap"><div class="iso-dial-host" data-iso-dial="h"></div></div>
@@ -84,8 +93,8 @@ export function renderIsoSpecDrawerHtml(iso) {
           <div class="iso-match-count">${familyMismatch ? `Loading ${esc(expectedFamily)}...` : `${filtered.length} ${esc(iso.catalog.family ?? expectedFamily)} matches`}</div>
           <div class="iso-spec-rows">
             ${previewRows.length ? previewRows.map((r) => {
-              const facts = buildPrimaryReadout(r).slice(0, 2).map((p) => `${p.label}:${p.value}`).join(' · ');
-              const active = m.catalogRowId === r.id;
+              const facts = context.type==='FLANGE' ? isoFlangeCatalogFacts(r) : buildPrimaryReadout(r).slice(0, 2).map((p) => `${p.label}:${p.value}`).join(' · ');
+              const active = (draft?.row?.id ?? m.catalogRowId) === r.id;
               return `<div class="iso-catalog-row-wrap"><button type="button" class="iso-catalog-chip ${active ? 'is-active' : ''}" data-iso-pick-row="${esc(r.id)}" ${dis}>
                 <span>${esc(r.subtype || r.componentType)} · ${esc(r.nps || (r.largeNps ? `${r.largeNps}×${r.smallNps}` : ''))}" ${r.schedule ? `Sch ${esc(r.schedule)}` : r.classRating ? `CL ${esc(r.classRating)}` : ''}</span>
                 <small>${esc(facts)}</small>
@@ -104,21 +113,15 @@ export function mountAndBindIsoSpecDrawer(host, state, getSeg, onMutateDoc, rere
   const seg = getSeg();
   if (!host || !seg) return;
 
-  const expectedFamily = dbFamilyForIsoType(seg.type);
-  if (iso.catalog.family !== expectedFamily) {
-    if (!iso.catalog.loading) void ensureIsoCatalogForSegment(state, seg.type, rerender);
+  host.querySelectorAll('[data-iso-convert-seg]').forEach((b) => b.addEventListener('click', () => {
+    beginIsoComponentTool(state, seg, rerender, b.dataset.isoConvertSeg === 'replace' ? 'replace' : 'centre');
+  }));
+
+  const context = isoCatalogContext(iso, seg);
+  if (iso.catalog.family !== dbFamilyForIsoType(context.type) || iso.catalog.contextKey !== context.key) {
+    if (!iso.catalog.loading) void ensureIsoCatalogForSegment(state, context.type, rerender);
     return;
   }
-
-  host.querySelectorAll('[data-iso-convert-seg]').forEach((b) => b.addEventListener('click', () => {
-    const g = assertIsoEditMode(state.iso3d, 'splice/convert component');
-    if (!g.ok) { state.iso3d = { ...state.iso3d, errorBanner: g.error }; return rerender(); }
-    try {
-      const lengthMm = b.dataset.isoConvertSeg === 'inline' ? 300 : null;
-      const res = insertInlineComponent(state.iso3d.doc, seg.id, { type: state.iso3d.drawType, lengthMm });
-      onMutateDoc(res.doc, `${lengthMm ? 'Spliced' : 'Converted'} ${state.iso3d.drawType} (${res.componentSegmentId})`);
-    } catch (err) { state.iso3d = { ...state.iso3d, errorBanner: err.message }; rerender(); }
-  }));
 
   const rows = iso.catalog.rows ?? [];
   const filters = iso.catalog.filters ?? { component: iso.catalog.family || 'PIPE' };
@@ -135,7 +138,8 @@ export function mountAndBindIsoSpecDrawer(host, state, getSeg, onMutateDoc, rere
     } else {
       nextFilters = reconcileCatalogSelection(rows, filters, filterKey, value);
     }
-    state.iso3d = { ...state.iso3d, catalog: { ...state.iso3d.catalog, filters: nextFilters } };
+    const current = { ...state.iso3d, catalog: { ...state.iso3d.catalog, filters: nextFilters } };
+    state.iso3d = rememberIsoCatalogChoice(current, context.type, { [filterKey]: value });
     rerender();
   };
 
@@ -169,13 +173,9 @@ export function mountAndBindIsoSpecDrawer(host, state, getSeg, onMutateDoc, rere
       const row = rows.find((r) => r.id === btn.dataset.isoFitNodeRow);
       const nid = state.iso3d.doc.selectedNodeId ?? state.iso3d.doc.activeNodeId;
       if (!row || !nid) return;
-      const st = String(row.subtype ?? row.componentType ?? '').toUpperCase();
-      const pipeRows = state.iso3d.catalog.pipeRows;
-      const res = st.includes('ELBOW') ? fitIsoElbowAtNode(state.iso3d.doc, nid, row, { pipeRows })
-        : st.includes('TEE') ? fitIsoTeeAtNode(state.iso3d.doc, nid, row, { pipeRows })
-        : fitIsoTerminalAtNode(state.iso3d.doc, nid, row, { kind: st.includes('BLIND') ? 'FLANGE_BLIND' : 'CAP', pipeRows });
-      if (!res.ok) { state.iso3d = { ...state.iso3d, errorBanner: res.error }; rerender(); return; }
-      onMutateDoc(res.doc, `Fitted physical ${row.subtype ?? row.componentType} C2E at ${nid}`);
+      const st = String(getRowSubtype(row)).toUpperCase();
+      const type = st.includes('ELBOW') ? 'ELBOW' : st.includes('TEE') ? 'TEE' : st.includes('BLIND') ? 'FLANGE' : 'CAP';
+      beginIsoPlacement(state, { kind:'node', type, nodeId:nid, row }, rerender, true);
     });
   });
 
@@ -183,11 +183,14 @@ export function mountAndBindIsoSpecDrawer(host, state, getSeg, onMutateDoc, rere
     btn.addEventListener('click', () => {
       const row = rows.find((r) => r.id === btn.dataset.isoPickRow);
       if (!row) return;
+      if (!assertIsoEditMode(state.iso3d, 'choose component').ok) return;
+      if (!currentIsoPlacement(state.iso3d) && openIsoCatalogGesture(state,seg,row,rerender) || pickIsoPlacementRow(state, seg, row, rerender)) return;
       const res = assignCatalogRowToSegment(state.iso3d.doc, seg.id, row, {
         cascade: state.iso3d.cascadeDownstream,
         pipeRows: state.iso3d.catalog.pipeRows,
       });
       if (!res.ok) { state.iso3d = { ...state.iso3d, errorBanner: res.error }; rerender(); return; }
+      state.iso3d = rememberIsoCatalogChoice(state.iso3d, seg.type, { subtype:getRowSubtype(row), classRating:row.classRating, pressureRating:row.pressureRating });
       const msg = `Applied ${row.nps ?? ''} ${row.schedule ? `Sch ${row.schedule}` : ''} -> updated ${res.updatedSegmentIds.join(', ')}${res.warnings?.length ? ` (${res.warnings[0]})` : ''}`;
       onMutateDoc(res.doc, msg);
     });

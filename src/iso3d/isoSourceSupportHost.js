@@ -1,6 +1,16 @@
 /** Resolve explicit straight support host and station before attaching editor constraints. */
 import { applyNodeSupport } from './isoSupportModel.js';
 import { mapSupportPreset, splitClosestSegmentAtPoint } from './isoUxmlAttrHelper.js';
+import { isoVerticalSupport } from './isoVerticalSupport.js';
+import { defaultSupportClearances } from './isoSupportClearances.js';
+import { readSupportGapAttributes } from './isoSupportExchange.js';
+
+function unconfirmedDirectionalGaps(restraints) {
+  return restraints.flatMap(r => {
+    const role = r?.kind === 'GUIDE' ? 'guide' : r?.kind === 'LINESTOP' ? 'stop' : null;
+    return role && Number.isFinite(r.gap) && r.gap > 0 ? [{ role, mm:r.gap }] : [];
+  });
+}
 
 export function resolveSourceSupportHost(sup,graph,point,readPt,scale){
   const candidates=(sup.hostCandidates??[]).filter(h=>h.confidence==='EXPLICIT_ENGINEERING');
@@ -44,15 +54,38 @@ export function importIsoSourceSupports(doc, g, { anchorById, compById, explicit
     }
     if (!targetNodeId) { (doc.importWarnings??=[]).push('Unresolved support host: '+sup.id); continue; }
     if(host.host.confidence==='EXPLICIT_ENGINEERING'&&compById.get(host.host.componentId)?.rawAttributes?.SOURCE==='pipetools-iso3d')explicitAnchors.set(sup.supportAnchorId,targetNodeId);
-    const preset = mapSupportPreset(sup);
     const r = sup.restraint ?? {};
     const warn=message=>(doc.importWarnings??=[]).push(sup.id+': '+message);
+    const source = compById.get(sup.componentId), editorPreset = source?.rawAttributes?.['PIPETOOLS-SUPPORT-PRESET'];
+    const legacy = !editorPreset && /^SUP_N\d+$/.test(source?.id ?? '') && compById.get(host.host.componentId)?.rawAttributes?.SOURCE === 'pipetools-iso3d';
+    const marked = isoVerticalSupport(editorPreset), mapped = mapSupportPreset(sup);
+    const additional = Array.isArray(r.additionalRestraints) ? r.additionalRestraints : [];
+    const matchingCombo = marked && additional.some(item => item?.kind === 'GUIDE' && item.frame === 'PIPE' && item.direction === 'LATERAL') === marked.guide
+      && additional.some(item => item?.kind === 'LINESTOP' && item.frame === 'PIPE' && item.direction === 'AXIAL') === marked.stop
+      && additional.length === Number(marked.guide) + Number(marked.stop);
+    const guideStop = editorPreset === 'GUIDE_STOP' && mapped === 'GUIDE' && r.frame === 'PIPE' && r.direction === 'LATERAL'
+      && additional.length === 1 && additional[0].kind === 'LINESTOP' && additional[0].frame === 'PIPE' && additional[0].direction === 'AXIAL';
+    const validMark = guideStop || mapped === 'VERTICAL' && matchingCombo && r.unilateral === marked.liftOff;
+    if (editorPreset && !validMark) { warn('Conflicting editor support marker and UXML restraint. No restraint was applied.'); continue; }
+    const gapData = readSupportGapAttributes(source?.rawAttributes);
+    if (gapData?.invalid) { warn('Invalid PipeTools clearance data. Source retained without an inferred restraint.'); continue; }
+    const unconfirmedGaps = gapData?.unconfirmedGaps ?? (gapData?.clearances ? [] : unconfirmedDirectionalGaps([r, ...additional]));
+    let preset = validMark ? editorPreset : mapped === 'VERTICAL' && r.unilateral === true && !legacy ? 'REST' : mapped;
+    if (!validMark && preset === 'REST' && host.axis && unconfirmedGaps.length) {
+      const guide = unconfirmedGaps.some(g => g.role === 'guide');
+      const stop = host.axis !== 'Z' && unconfirmedGaps.some(g => g.role === 'stop');
+      if (guide || stop) preset = ['REST', ...(guide ? ['GUIDE'] : []), ...(stop ? ['STOP'] : [])].join('_');
+    }
     if(!preset){warn('Unsupported source restraint kind; not applied.');continue;}
-    if((preset==='GUIDE'||preset==='STOP')&&!host.axis){warn('Non-Cartesian host axis; directional restraint not applied.');continue;}
+    if (isoVerticalSupport(preset) && r.direction && !['Z', 'VERTICAL'].includes(String(r.direction).toUpperCase())) {
+      warn('Unsupported rest or hold-down direction. No restraint was applied.'); continue;
+    }
+    const vertical = isoVerticalSupport(preset);
+    if((preset==='GUIDE'||preset==='STOP'||guideStop||vertical?.guide||vertical?.stop)&&!host.axis){warn('Non-Cartesian host axis; directional restraint not applied.');continue;}
     if(preset==='SPRING'&&r.direction&&r.direction!=='Z'){warn('Unsupported spring direction; not applied.');continue;}
     if(preset==='FRICTION_SHOE'&&![r.gap,r.frictionCoefficient,r.normalStiffness].every(Number.isFinite)){warn('Missing friction contact inputs; not applied.');continue;}
-    if(r.unilateral&&preset==='VERTICAL')warn('REST is screened as bilateral vertical restraint; lift-off not represented.');
-    if(r.additionalRestraints?.length)warn('Additional restraint/gap retained in source, not applied in screening model.');
+    if(legacy && r.unilateral && preset==='VERTICAL')warn('Legacy PipeTools vertical preset retained as a bilateral hold down.');
+    if(additional.length && !validMark)warn('Additional restraint/gap retained in source, not applied in screening model.');
     if(doc.nodes.find(n=>n.id===targetNodeId)?.meta?.isoSupport){warn('Multiple support records on same editor node; second restraint not applied.');continue;}
     const stiffness = r.stiffness ?? r.springRateNPerMm;
     if (preset === 'SPRING' && !(Number(stiffness) > 0)) {
@@ -61,10 +94,16 @@ export function importIsoSourceSupports(doc, g, { anchorById, compById, explicit
       warn('Spring stiffness missing or invalid. Source retained; restraint not applied.');
       continue;
     }
+    const clearances = gapData?.clearances ?? (unconfirmedGaps.length
+      ? defaultSupportClearances(preset, host.axis).map(row => unconfirmedGaps.some(g => g.role === row.role)
+        ? { ...row, neg:null, pos:null }
+        : row.role === 'rest' && vertical?.liftOff ? { ...row, neg:r.gap ?? 0 } : row)
+      : undefined);
     const res = applyNodeSupport(doc, targetNodeId, {
       preset, tangentAxis:host.axis, stiffnessNPerMm: stiffness,
       gapMm: r.gap, frictionCoefficient: r.frictionCoefficient,
       normalStiffnessNPerMm: r.normalStiffness, supportLabel: sup.componentId,
+      clearances:clearances?.length ? clearances : undefined, unconfirmedGaps,
     });
     if (res.ok) doc = res.doc;
     else (doc.importWarnings??=[]).push(sup.id+': '+res.error+' Source retained; restraint not applied.');

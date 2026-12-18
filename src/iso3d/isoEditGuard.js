@@ -7,7 +7,7 @@ export const ISO_GESTURE_MATRIX = Object.freeze({
     dragActiveNode: 'ORBIT_CAMERA',
     dragCanvas: 'ORBIT_CAMERA',
     doubleTapNode: 'INSPECT_SUPPORT_TAB',
-    doubleTapSegment: 'BLOCKED_EDIT_MODE_REQUIRED',
+    doubleTapSegment: 'INSPECT_SEGMENT',
     longPressSegment: 'INSPECT_PROCESS_TAB',
     longPressNode: 'INSPECT_SUPPORT_TAB',
     rightClickSegment: 'INSPECT_PROCESS_TAB',
@@ -17,34 +17,36 @@ export const ISO_GESTURE_MATRIX = Object.freeze({
     keyDelete: 'BLOCKED_EDIT_MODE_REQUIRED',
   }),
   EDIT_DRAW: Object.freeze({
-    singleTapSegment: 'SELECT_SEGMENT_PRESERVE_TAB',
-    singleTapNode: 'SELECT_NODE_PRESERVE_TAB',
-    dragActiveNode: 'EXTRUDE_AXIS_LEG',
+    singleTapSegment: 'EDIT_LENGTH_OR_COMPONENT',
+    singleTapNode: 'EDIT_COORDINATES',
+    dragActiveNode: 'MOVE_NODE',
+    dragExtendHandle: 'EXTRUDE_AXIS_LEG',
     dragCanvas: 'ORBIT_CAMERA',
-    doubleTapNode: 'OPEN_SUPPORT_TAB',
-    doubleTapSegment: 'SPLIT_SEGMENT_AT_TAP',
-    longPressSegment: 'OPEN_PROCESS_TAB',
-    longPressNode: 'OPEN_SUPPORT_TAB',
-    rightClickSegment: 'OPEN_PROCESS_TAB',
-    rightClickNode: 'OPEN_SUPPORT_TAB',
+    doubleTapNode: 'ADD_SUPPORT',
+    doubleTapSegment: 'PREVIEW_SPLIT_OR_EDIT_FITTING',
+    longPressSegment: 'OPEN_CONTEXT_ACTIONS',
+    longPressNode: 'OPEN_CONTEXT_ACTIONS',
+    rightClickSegment: 'OPEN_CONTEXT_ACTIONS',
+    rightClickNode: 'OPEN_CONTEXT_ACTIONS',
     wheelCanvas: 'ZOOM_CAMERA',
     wheelDial: 'STEP_CATALOG_OR_SECTION',
-    keyDelete: 'DELETE_SELECTED_ELEMENT',
+    keyDelete: 'PREVIEW_DELETE_SELECTION',
   }),
   EDIT_PICK: Object.freeze({
-    singleTapSegment: 'SELECT_SEGMENT_PRESERVE_TAB',
-    singleTapNode: 'SELECT_NODE_PRESERVE_TAB',
-    dragActiveNode: 'ORBIT_CAMERA',
+    singleTapSegment: 'EDIT_LENGTH_OR_COMPONENT',
+    singleTapNode: 'EDIT_COORDINATES',
+    dragActiveNode: 'MOVE_NODE',
+    dragExtendHandle: 'EXTRUDE_AXIS_LEG',
     dragCanvas: 'ORBIT_CAMERA',
-    doubleTapNode: 'OPEN_SUPPORT_TAB',
-    doubleTapSegment: 'SPLIT_SEGMENT_AT_TAP',
-    longPressSegment: 'OPEN_PROCESS_TAB',
-    longPressNode: 'OPEN_SUPPORT_TAB',
-    rightClickSegment: 'OPEN_PROCESS_TAB',
-    rightClickNode: 'OPEN_SUPPORT_TAB',
+    doubleTapNode: 'ADD_SUPPORT',
+    doubleTapSegment: 'PREVIEW_SPLIT_OR_EDIT_FITTING',
+    longPressSegment: 'OPEN_CONTEXT_ACTIONS',
+    longPressNode: 'OPEN_CONTEXT_ACTIONS',
+    rightClickSegment: 'OPEN_CONTEXT_ACTIONS',
+    rightClickNode: 'OPEN_CONTEXT_ACTIONS',
     wheelCanvas: 'ZOOM_CAMERA',
     wheelDial: 'STEP_CATALOG_OR_SECTION',
-    keyDelete: 'DELETE_SELECTED_ELEMENT',
+    keyDelete: 'PREVIEW_DELETE_SELECTION',
   }),
 });
 
@@ -65,9 +67,8 @@ export function assertIsoEditMode(isoState, action = 'modify model') {
 export function canDragDrawNode(isoState, hit) {
   return Boolean(
     isoState?.editMode === true
-    && isoState?.toolMode === 'DRAW'
-    && hit?.kind === 'node'
-    && hit.node?.id === isoState?.doc?.activeNodeId
+    && hit?.kind === 'extend'
+    && hit.node?.id === isoState.extendNodeId
   );
 }
 

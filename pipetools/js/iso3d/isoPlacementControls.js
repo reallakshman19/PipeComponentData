@@ -1,0 +1,170 @@
+import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
+import { createCameraBasis, fitCameraToPoints, projectIsoPoint } from '../../../src/iso3d/isoCamera.js';
+import { computeNtsNodePositions } from '../../../src/iso3d/isoNtsLayout.js';
+import { ISO_INLINE_COMPONENTS, isoStraightSpan } from '../../../src/iso3d/isoRouteEdits.js';
+import { isoValveFace } from '../../../src/iso3d/isoValveFlangePlacement.js';
+import { isoCatalogInlineLength } from '../../../src/iso3d/isoCatalogDimensions.js';
+import { getRowSubtype } from '../pipespecFilters.js';
+import { currentIsoPlacement, rememberIsoCatalogChoice } from './isoCatalogContext.js';
+import { getIsoCanvasViewport, renderIsoCanvasSvg } from './isoCanvasRenderer.js';
+import { evaluateIsoPlacement } from './isoPlacementPlan.js';
+import { openIsoDrawer } from './isoPresentation.js';
+import { applyIsoCanvasAction, gestureDraftIsCurrent, selectIsoCanvasTarget } from './isoCanvasGestureActions.js';
+
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const mm = n => Number(n.toFixed(3));
+
+export function cameraForPlacedComponent(iso, doc, segmentId, canvas) {
+  const seg = doc.segments.find(segment => segment.id === segmentId);
+  if (!seg) return iso.camera;
+  const nodes = iso.overlay.nts ? computeNtsNodePositions(doc) : doc.nodes;
+  const xyz = node => [node.x, node.y, node.z];
+  const view = getIsoCanvasViewport(canvas), camera = { ...iso.camera, basis:createCameraBasis(iso.camera) };
+  const visible = nodes.filter(node => node.id === seg.startNodeId || node.id === seg.endNodeId).every(node => {
+    const { x, y } = projectIsoPoint(xyz(node), camera, view);
+    return x >= 18 && x <= view.width - 18 && y >= 38 && y <= view.height - 38;
+  });
+  return visible ? iso.camera : fitCameraToPoints(nodes.map(xyz), iso.camera, view);
+}
+
+function setDraft(state, draft, rerender, reveal) {
+  state.iso3d = { ...state.iso3d, placementDraft: { ...draft, result: evaluateIsoPlacement(state.iso3d, draft) } };
+  rerender();
+  if (reveal) document.querySelector('[data-iso-placement]')?.scrollIntoView({ block: 'nearest' });
+}
+
+export function beginIsoPlacement(state, target, rerender, reveal = false) {
+  const iso = state.iso3d, doc = iso.doc;
+  const access = assertIsoEditMode(iso, 'preview component placement');
+  if (!access.ok) {
+    state.iso3d = { ...iso, errorBanner: access.error };
+    return rerender();
+  }
+  const draft = {
+    snap: 'centre', fixedEnd: 'start', length: '', ...target, nodes: doc.nodes, segments: doc.segments,
+    selectedSegmentId: doc.selectedSegmentId, selectedNodeId: doc.selectedNodeId,
+  };
+  state.iso3d = openIsoDrawer({ ...iso, gestureDraft:null, gestureContext:null, gestureReadout:null,
+    dragPreview:null, errorBanner:null, hudMoreKey:null, hudResizeId:null }, 'spec');
+  setDraft(state, draft, rerender, reveal);
+}
+
+export function beginIsoComponentTool(state, seg, rerender, snap = 'centre') {
+  const iso = state.iso3d, type = iso.drawType;
+  if (ISO_INLINE_COMPONENTS.includes(type)) return beginIsoPlacement(state, { kind:'inline', type, segmentId:seg.id, snap }, rerender);
+  const nodeId = iso.doc.selectedNodeId ?? seg?.endNodeId ?? iso.doc.activeNodeId;
+  return beginIsoPlacement(state, { kind:'node', type, nodeId }, rerender);
+}
+
+export function beginIsoRouteComponent(state, options, rerender) {
+  const type = options.type ?? state.iso3d.drawType;
+  if (type === 'PIPE') return false;
+  const face = type==='FLANGE' && isoValveFace(state.iso3d.doc,options.nodeId);
+  const target = face ? {type,kind:'valveFlange',nodeId:options.nodeId} : {...options,type,kind:ISO_INLINE_COMPONENTS.includes(type)?'extend':'node'};
+  beginIsoPlacement(state,target,rerender,true);
+  return true;
+}
+
+export function dispatchIsoCanvasCommand(state, hit, action, view, rerender) {
+  const iso = state.iso3d;
+  if (action==='clear' && (gestureDraftIsCurrent(iso) || currentIsoPlacement(iso))) return;
+  if (action !== 'place') {
+    state.iso3d = applyIsoCanvasAction(iso,hit,action,view);
+    return rerender();
+  }
+  if (!iso.editMode || !iso.drawToolArmed || iso.drawType==='PIPE' || !hit.node && !hit.seg) return;
+  state.iso3d = selectIsoCanvasTarget(iso,hit);
+  if (hit.seg) return beginIsoComponentTool(state,hit.seg,rerender);
+  const axis = iso.lockedAxis === 'AUTO' ? '+X' : iso.lockedAxis;
+  return beginIsoRouteComponent(state,{ nodeId:hit.node.id,axis,type:iso.drawType },rerender);
+}
+
+export function pickIsoPlacementRow(state, seg, row, rerender) {
+  const iso = state.iso3d, draft = currentIsoPlacement(iso);
+  if (draft) {
+    setDraft(state, { ...draft, row }, rerender, true);
+    return true;
+  }
+  const span = ISO_INLINE_COMPONENTS.includes(seg.type) ? isoStraightSpan(iso.doc, seg.id) : null;
+  const length = span && isoCatalogInlineLength(row);
+  if (!span || length && Math.abs(span.lengthMm - length) <= 0.0005) return false;
+  const snap = seg.meta?.faceToFaceMm > 0 || length > span.lengthMm ? 'replace' : 'centre';
+  beginIsoPlacement(state, { kind:'inline', type:seg.type, segmentId:seg.id, snap, row }, rerender, true);
+  return true;
+}
+
+function placementMessage(result) {
+  if (!result?.ok) return esc(result?.error);
+  if (result.fittedNodeId) return `Attach at ${esc(result.fittedNodeId)} and preserve both header spans.`;
+  if (!result.lengthMm) return 'Review the take-out at each marked port.';
+  if (result.valveId) return `${mm(result.lengthMm)} mm flange at ${esc(result.valveId)}${result.pipeId ? ` · fitted into ${esc(result.pipeId)}` : ''}.`;
+  if (result.shiftedNodes) return `${mm(result.lengthMm)} mm fitting · ${result.shiftedNodes} downstream node(s) move with the unfixed end.`;
+  if (result.beforeMm != null) return `${mm(result.beforeMm)} mm pipe + ${mm(result.lengthMm)} mm fitting + ${mm(result.afterMm)} mm pipe.`;
+  return `${mm(result.lengthMm)} mm fitting.`;
+}
+
+export function renderIsoPlacement(iso) {
+  const draft = currentIsoPlacement(iso);
+  if (!draft) return '';
+  const span = draft.kind === 'inline' ? isoStraightSpan(iso.doc, draft.segmentId) : null;
+  const choices = span ? [['start', `Start · ${span.a.id}`], ['centre', 'Centre'], ['end', `End · ${span.b.id}`], ['replace', 'Resize & replace']] : [];
+  const valveFace = draft.kind==='valveFlange', showLength = draft.kind!=='node' && !draft.row && (!valveFace || draft.manual);
+  return `<section class="iso-placement" data-iso-placement aria-label="Component placement preview">
+    <div class="iso-drawer-head"><strong>Place ${esc(draft.type)} · ${esc(draft.segmentId ?? draft.nodeId)}${span ? ` (${mm(span.lengthMm)} mm span)` : ''}</strong>
+      <button type="button" class="iso-mini-btn" data-iso-placement-cancel>Cancel</button></div>
+    ${draft.row ? `<span>${esc(getRowSubtype(draft.row) ?? draft.type)} · ${esc(draft.row.nps ?? draft.row.largeNps)}${draft.row.classRating ? ` · CL ${esc(draft.row.classRating)}` : ''}${draft.row.facing ? ` · ${esc(draft.row.facing)}` : ''}${draft.row.weightKg > 0 ? ` · ${mm(draft.row.weightKg)} kg` : ''}</span>${draft.kind !== 'node' ? '<button type="button" class="iso-mini-btn" data-iso-placement-manual>Use manual length</button>' : ''}` : '<button type="button" class="iso-mini-btn" data-iso-placement-spec>Choose from PipeSpec</button>'}
+    ${valveFace && !draft.row && !draft.manual ? '<button type="button" class="iso-mini-btn" data-iso-placement-manual>Enter measured length</button>' : ''}
+    ${showLength ? `<label>Fitting length (mm) <input type="number" inputmode="decimal" step="any" min="0.001" data-iso-placement-length value="${esc(draft.length)}"></label>` : ''}
+    ${choices.length ? `<div class="iso-placement-choices" role="group" aria-label="Snap position">${choices.map(([id,label]) => `<button type="button" class="iso-mini-btn" data-iso-placement-snap="${id}" aria-pressed="${draft.snap === id}">${esc(label)}</button>`).join('')}</div>` : ''}
+    ${span && draft.snap === 'replace' ? `<label>Fixed end <select data-iso-placement-fixed><option value="start">${esc(span.a.id)}</option><option value="end" ${draft.fixedEnd === 'end' ? 'selected' : ''}>${esc(span.b.id)}</option></select></label>` : ''}
+    <span data-iso-placement-message role="status">${placementMessage(draft.result)}</span>
+    <button type="button" class="iso-apply-btn" data-iso-placement-apply ${draft.result?.ok ? '' : 'disabled'}>Apply placement</button>
+  </section>`;
+}
+
+export function bindIsoPlacement(host, state, onMutate, rerender) {
+  const panel = host.querySelector('[data-iso-placement]');
+  if (!panel) return;
+  const update = patch => {
+    const draft = currentIsoPlacement(state.iso3d);
+    if (draft) setDraft(state, { ...draft, ...patch }, rerender);
+  };
+  panel.querySelectorAll('[data-iso-placement-snap]').forEach(button => button.onclick = () => update({ snap: button.dataset.isoPlacementSnap }));
+  panel.querySelector('[data-iso-placement-spec]')?.addEventListener('click', () => {
+    state.iso3d = openIsoDrawer(state.iso3d,'spec');
+    rerender();
+    host.querySelector('[data-iso-drawer-host]')?.scrollIntoView({block:'nearest'});
+  });
+  panel.querySelector('[data-iso-placement-fixed]')?.addEventListener('change', event => update({ fixedEnd: event.target.value }));
+  panel.querySelector('[data-iso-placement-manual]')?.addEventListener('click', () => {
+    const draft = currentIsoPlacement(state.iso3d);
+    if (draft) update({ row:null, manual:true, length:draft.row ? isoCatalogInlineLength(draft.row) ?? draft.length : draft.length });
+  });
+  panel.querySelector('[data-iso-placement-length]')?.addEventListener('input', event => {
+    const iso = state.iso3d, draft = currentIsoPlacement(iso);
+    if (!draft) return;
+    const next = { ...draft, length: event.target.value }, result = evaluateIsoPlacement(iso, next);
+    state.iso3d = { ...iso, placementDraft: { ...next, result } };
+    panel.querySelector('[data-iso-placement-message]').innerHTML = placementMessage(result);
+    panel.querySelector('[data-iso-placement-apply]').disabled = !result.ok;
+    const canvas = host.querySelector('#iso3d-canvas-host');
+    canvas._isoProj = renderIsoCanvasSvg(canvas, state.iso3d);
+  });
+  panel.querySelector('[data-iso-placement-cancel]').onclick = () => {
+    state.iso3d = { ...state.iso3d, placementDraft: null };
+    rerender();
+  };
+  panel.querySelector('[data-iso-placement-apply]').onclick = () => {
+    const draft = currentIsoPlacement(state.iso3d);
+    if (!draft) return rerender();
+    const result = evaluateIsoPlacement(state.iso3d, draft);
+    if (!result.ok) return setDraft(state, draft, rerender);
+    const branch = result.doc.nodes.find(node => node.id === result.fittedNodeId)?.meta?.branchFitting?.branchSegmentId;
+    const addedId = result.componentSegmentId ?? result.fittedSegmentId ?? result.fittedSegmentIds?.[0] ?? branch;
+    const doc = addedId ? { ...result.doc, selectedSegmentId: addedId, selectedNodeId:null } : result.doc;
+    const camera = cameraForPlacedComponent(state.iso3d, doc, addedId, host.querySelector('#iso3d-canvas-host'));
+    const iso = { ...state.iso3d, camera, placementDraft: null, stepperMode: 'seg' };
+    state.iso3d = draft.row ? rememberIsoCatalogChoice(iso, draft.type, { subtype:getRowSubtype(draft.row), classRating:draft.row.classRating, pressureRating:draft.row.pressureRating }) : iso;
+    onMutate(doc, `Placed ${draft.type} at ${result.componentSegmentId ?? draft.nodeId}${result.lengthMm ? ` · ${mm(result.lengthMm)} mm` : ''}`, { addedComponent:true });
+  };
+}

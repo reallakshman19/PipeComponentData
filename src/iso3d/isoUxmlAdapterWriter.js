@@ -1,4 +1,5 @@
 /** Writer emitting exact WT01_C2 piping-adapter/v1 (CEG, MM/C/kPa) UXML from 3D Iso docs. */
+import { resolveSupportSpec, supportGapAttributes } from './isoSupportExchange.js';
 import { generatedSupportHost } from './isoGeneratedSupportHost.js';
 import { reconcileIsoSource } from './isoSourceMap.js';
 import { BORE_TO_STD_SECTION } from './isoUxmlAttrHelper.js';
@@ -59,6 +60,11 @@ function buildAttrs(seg, bore, lineRef) {
     ...(m.densityKgM3 != null ? { 'MATERIAL-DENSITY-KG-M3': m.densityKgM3 } : {}),
     ...(m.massKgPerM != null ? { catalogueWeightKgPerM: m.massKgPerM } : {}),
     ...(m.catalogRowId ? { 'CATALOGUE-RECORD-ID': String(m.catalogRowId) } : {}),
+    ...(seg.type==='REDUCER' && m.eccentricFlatSide ? { 'PIPETOOLS-ECCENTRIC-FLAT':m.eccentricFlatSide } : {}),
+    ...(Number.isFinite(m.massKg ?? m.weightKg) ? { 'PIPETOOLS-COMPONENT-MASS-KG':m.massKg ?? m.weightKg } : {}),
+    ...(m.massSource==='manual' ? { 'PIPETOOLS-MANUAL-MASS':'true' } : {}),
+    ...(Number.isFinite(m.faceToFaceMm) ? { 'PIPETOOLS-INSTALLED-LENGTH-MM':m.faceToFaceMm } : {}),
+    ...(m.installedLengthSource==='manual' ? { 'PIPETOOLS-MANUAL-LENGTH':'true' } : {}),
     ...(m.sectionBasis ? { 'PIPETOOLS-SECTION-BASIS': m.sectionBasis } : {}),
     ...(m.materialBasis ? { 'PIPETOOLS-MATERIAL-BASIS': m.materialBasis } : {}),
     ...(m.allowableBasis ? { 'PIPETOOLS-ALLOWABLE-BASIS': m.allowableBasis } : {}),
@@ -77,24 +83,6 @@ function buildAttrs(seg, bore, lineRef) {
       dimensions: { ...(od ? { odMm: od } : {}), ...(wall ? { wallMm: wall, wallThicknessMm: wall } : {}), ...(od && wall ? { boreMm: rnd(od - 2 * wall, 2) } : {}), ...(m.densityKgM3 ? { materialDensityKgM3: m.densityKgM3 } : {}) },
     },
   };
-}
-
-function resolveSupportSpec(n) {
-  const isoSup = n.meta?.isoSupport ?? {};
-  const contacts = n.meta?.contacts ?? [];
-  const springZ = n.meta?.springs?.z;
-  const r = String(n.restraint ?? 'FREE').toUpperCase();
-  if (contacts.length || isoSup.preset === 'FRICTION_SHOE') {
-    const c = contacts[0] ?? {};
-    return ['FRICTION_SHOE', { kind: 'FRICTION_SHOE', frame: 'GLOBAL', direction: 'Z', unilateral: true, gap: c.gapMm ?? isoSup.gapMm ?? 0, frictionCoefficient: c.frictionCoefficient ?? isoSup.frictionCoefficient ?? 0.3, normalStiffness: c.normalStiffnessNPerMm ?? 50000, stiffness: null }];
-  }
-  if (springZ > 0) return ['SPRING', { kind: 'SPRING', frame: 'GLOBAL', direction: 'Z', unilateral: false, gap: null, stiffness: springZ }];
-  if (r === 'ANCHOR') return ['ANCHOR', { kind: 'ANCHOR', frame: 'GLOBAL', direction: null, unilateral: false, gap: null, stiffness: null }];
-  if (r === 'VERTICAL') return ['REST', { kind: 'REST', frame: 'GLOBAL', direction: 'Z', unilateral: true, gap: null, stiffness: null }];
-  if (r.startsWith('GUIDE')) return ['GUIDE', { kind: 'GUIDE', frame: 'PIPE', direction: 'LATERAL', unilateral: false, gap: null, stiffness: null }];
-  if (r.startsWith('STOP')) return ['LINESTOP', { kind: 'LINESTOP', frame: 'PIPE', direction: 'AXIAL', unilateral: false, gap: null, stiffness: null }];
-  if (r === 'PIN') return ['PIN', { kind: 'PIN', frame: 'GLOBAL', direction: null, unilateral: false, gap: null, stiffness: null }];
-  return null;
 }
 
 /** Convert 3D Iso sketch doc into canonical WT01_C2 piping-adapter/v1 AdapterGraph. */
@@ -182,7 +170,7 @@ export function isoDocToPipingAdapterGraph(doc, { now = new Date().toISOString()
     anchors.push({ id: aid, componentId: cid, role: 'SUPPORT_POINT', point: ptObj(n), sourceField: 'SUPPORT_POINT', confidence: 'EXACT_SOURCE', derivationMethod: 'CEG_ANCHOR', diagnostics: [] });
     ports.push({ id: `${cid}:SUPPORT_POINT`, componentId: cid, anchorId: aid, role: 'SUPPORT_POINT', bore: 200, connectsTo: 'ENDPOINT', maxDegree: 1, diagnostics: [] });
     segments.push({ id: `${cid}:SEG`, componentId: cid, type: 'SUPPORT_ASSOCIATION', startAnchorId: aid, endAnchorId: '', supportAnchorId: '', bore: 200, length: null, lengthUnit: 'MM', diagnostics: [] });
-    components.push({ id: cid, sourceRefs: [{ format: 'CEG', componentId: cid }], type: 'SUPPORT', normalizedType: 'SUPPORT', pipelineRef: lineRef, lineKey: '', refNo: '', seqNo: '', name: n.meta?.isoSupport?.supportLabel || cid, bore: 200, branchBore: null, boreUnit: 'MM', sizeRaw: '200', skey: '', ca: {}, rawAttributes: { 'SUPPORT-KIND': kind, 'PIPELINE-REFERENCE': lineRef }, normalized: { type: 'SUPPORT', subtype: kind, nps: '', dn: '', schedule: '', classRating: '', facing: '', endType: '', supportKind: kind }, derived: { bore: 200, outletBore: null, branchBore: null, sourceAnchorRolesExplicit: true }, anchorIds: [aid], portIds: [`${cid}:SUPPORT_POINT`], segmentIds: [`${cid}:SEG`], supportId: `${cid}:SUPPORT`, confidence: 'EXACT_SOURCE', diagnostics: [] });
+    components.push({ id: cid, sourceRefs: [{ format: 'CEG', componentId: cid }], type: 'SUPPORT', normalizedType: 'SUPPORT', pipelineRef: lineRef, lineKey: '', refNo: '', seqNo: '', name: n.meta?.isoSupport?.supportLabel || cid, bore: 200, branchBore: null, boreUnit: 'MM', sizeRaw: '200', skey: '', ca: {}, rawAttributes: { 'SUPPORT-KIND': kind, 'PIPELINE-REFERENCE': lineRef, ...supportGapAttributes(n), ...(kind === 'REST' || n.meta?.isoSupport?.preset === 'GUIDE_STOP' ? { 'PIPETOOLS-SUPPORT-PRESET': n.meta?.isoSupport?.preset ?? 'VERTICAL' } : {}) }, normalized: { type: 'SUPPORT', subtype: kind, nps: '', dn: '', schedule: '', classRating: '', facing: '', endType: '', supportKind: kind }, derived: { bore: 200, outletBore: null, branchBore: null, sourceAnchorRolesExplicit: true }, anchorIds: [aid], portIds: [`${cid}:SUPPORT_POINT`], segmentIds: [`${cid}:SEG`], supportId: `${cid}:SUPPORT`, confidence: 'EXACT_SOURCE', diagnostics: [] });
     supports.push({ id: `${cid}:SUPPORT`, componentId: cid, supportAnchorId: aid, supportKind: kind, hostCandidates: association?[association.candidate]:[], restraint: rest, diagnostics: association?[]:[{severity:'WARNING',code:'UNRESOLVED_SUPPORT_HOST',message:'No compatible incident member for editor restraint.'}] });
   }
 

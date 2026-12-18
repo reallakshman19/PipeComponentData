@@ -13,10 +13,14 @@ const press = async (page,selector) => {
   else await control.click();
 };
 
-async function openRange(page) {
-  if (await page.locator('[data-iso-range-bar] .iso-range-collapsed').count()) {
-    await press(page,'[data-iso-range-bar] [data-iso-toggle-draw]');
-  }
+export async function openIsoHudMore(page) {
+  if (await page.locator('[data-iso-hud-more][aria-expanded="false"]').count()) await press(page,'[data-iso-hud-more]');
+}
+
+export async function openIsoHudSlider(page) {
+  if (await page.locator('[data-iso-bottom-hud][data-iso-hud-state="resize"]').count()) return;
+  await openIsoHudMore(page);
+  await press(page,'[data-iso-hud-slider]');
 }
 
 async function importFile(page,file) {
@@ -42,15 +46,21 @@ export async function exerciseWt01FileJourney(page,out) {
   assert.equal(await page.locator('[data-iso-run-solve]').isDisabled(),true);
   await press(page,'[data-iso-strip] [data-iso-toggle-edit-mode]');
   if (await page.locator('[data-iso-close-drawer]').isVisible()) await press(page,'[data-iso-close-drawer]');
-  const pipe = page.locator('#iso3d-svg [data-seg-id="S1"] line').last();
-  const point = await pipe.evaluate(line=>{
-    const mid = new DOMPoint((line.x1.baseVal.value+line.x2.baseVal.value)/2,(line.y1.baseVal.value+line.y2.baseVal.value)/2);
-    const screen = mid.matrixTransform(line.getScreenCTM());
-    return [screen.x,screen.y];
-  });
+  await page.locator('#iso3d-canvas-host').scrollIntoViewIfNeeded();
+  const point = await (await page.waitForFunction(()=>{
+    const line=document.querySelector('#iso3d-svg [data-seg-id="S1"] line');
+    if (!line) return null;
+    for (const fraction of [.5,.45,.55,.4,.6,.35,.65]) {
+      const {x,y}=line.getPointAtLength(line.getTotalLength()*fraction).matrixTransform(line.getScreenCTM());
+      const target=document.elementFromPoint(x,y)?.closest('[data-iso-hit]')?.dataset;
+      if (target?.isoHit==='segment' && target.isoHitId==='S1') return [x,y];
+    }
+    return null;
+  })).jsonValue();
   await page.touchscreen.tap(...point);
   await page.locator('[data-seg-id="S1"].is-selected').waitFor({state:'attached'});
-  await openRange(page);
+  await page.locator('[data-iso-gesture-editor="length"]').waitFor();
+  await openIsoHudSlider(page);
   const len = page.locator('[data-iso-range-len]');
   near(Number(await len.inputValue()),750.8);
   const fixed = page.locator('[data-iso-resize-anchor]');
@@ -67,7 +77,7 @@ export async function exerciseWt01FileJourney(page,out) {
   await banner(page,'Resized S1');
   await press(page,'[data-iso-action="undo"]');
   await banner(page,'Undone last edit');
-  await openRange(page);
+  await openIsoHudSlider(page);
   near(Number(await len.inputValue()),750.8);
   assert.match(await fixed.textContent(),/N2 fixed/);
   await len.fill('1000.125');
@@ -105,18 +115,19 @@ export async function exerciseRackSolve(page) {
   const sharedBefore = await snapshot();
   assert.ok(sharedBefore.sectionDesigner?.lines?.some(line=>line.id==='L1'));
   assert.ok(sharedBefore.spanInput);
+  await openIsoHudSlider(page);
   const len = page.locator('[data-iso-range-len]');
   const original = Number(await len.inputValue());
   await len.fill(String(original+100));
   await press(page,'[data-iso-bottom-resize]');
   await banner(page,'Resized S1');
-  await openRange(page);
+  await openIsoHudSlider(page);
   near(Number(await len.inputValue()),original+100);
   if (!await page.locator('[data-iso-run-solve]').count()) await press(page,'[data-iso-open="solver"]');
   await page.locator('[data-iso-solver-select]').selectOption('spatial-frame-3d');
   await press(page,'[data-iso-run-solve]');
   await page.locator('.iso-result-summary [role="status"]').filter({hasText:'Current · spatial-frame-3d'}).waitFor();
-  await openRange(page);
+  await openIsoHudSlider(page);
   near(Number(await len.inputValue()),original+100);
   assert.deepEqual(await snapshot(),sharedBefore);
 }
@@ -125,12 +136,10 @@ export async function exerciseBlankSketch(page,out) {
   await press(page,'[data-iso-strip] [data-iso-toggle-edit-mode]');
   await press(page,'[data-iso-action="clear"]');
   await banner(page,'Cleared 3D isometric sketch');
-  await openRange(page);
+  await press(page,'[data-iso-canvas-command="extend"]');
   if (await page.locator('[data-iso-toggle-autofit].active').count()) await press(page,'[data-iso-toggle-autofit]');
   for (const [axis,length] of [['+X','1111.125'],['+Z','800.375']]) {
-    await openRange(page);
-    if (await page.locator('[data-iso-range-mode="add"]').count()) await press(page,'[data-iso-range-mode="add"]');
-    await press(page,`[data-iso-axis-lock="${axis}"]`);
+    await page.locator('[data-iso-route-direction]').selectOption(axis);
     await page.locator('[data-iso-range-len]').fill(length);
     await press(page,'[data-iso-add-leg]');
   }

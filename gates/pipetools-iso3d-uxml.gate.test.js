@@ -11,6 +11,7 @@ import { projectIsoSolveResult } from '../src/iso3d/isoResultProjection.js';
 import { fromIsoUxmlXml, isoDocToUxmlGraph, parseIsoUxmlGraph, toIsoUxmlXml } from '../src/iso3d/isoUxmlCodec.js';
 import { buildIsoDocFromRackProject } from '../src/iso3d/isoRackImporter.js';
 import { RACK_PRESETS } from '../pipetools/js/sectionDesigner/defaults.js';
+import { renderFormulaPreview } from '../pipetools/js/common/formulaTracePreview.js';
 
 const CORE_FILES = [
   'src/iso3d/isoUxmlCodec.js',
@@ -156,7 +157,7 @@ test('GATE: Pipe Rack importer -> WT01 piping-adapter UXML export/round-trip + n
   assert.throws(() => toIsoUxmlXml({ nodes: [], segments: [] }, { format: 'piping-adapter/v1' }), /Valid 3D Iso document/i);
 });
 
-test('GATE: all Formula Trace frames carry Preview-only 70% grey watermark and user-select:none lock', () => {
+test('GATE: Formula Trace frames keep the 70% grey preview label and selection lock', () => {
   for (const file of ['pipetools/js/pipeSpan/workstationLayout.js', 'pipetools/js/bundle/bundleEngineBridge.js', 'pipetools/js/pipeSpan/report.js']) {
     const src = fs.readFileSync(file, 'utf8');
     assert.match(src, /data-formula-trace-frame/, `${file} must wrap formula trace`);
@@ -168,4 +169,15 @@ test('GATE: all Formula Trace frames carry Preview-only 70% grey watermark and u
     assert.match(src, /opacity:\s*0\.7/, `${css} watermark must be 70% opaque`);
     assert.match(src, /#9ca3af/i, `${css} watermark must be grey`);
   }
+});
+
+test('GATE: the formula blur uses the same placeholder for any nonempty equation', () => {
+  const sentinel = '<script>PROPRIETARY_EXPRESSION_CANARY</script>';
+  const masked = renderFormulaPreview(sentinel);
+  assert.match(masked, /data-formula-preview.*aria-label="Formula hidden in preview"/);
+  assert.match(masked, /filter:blur\(/);
+  assert.doesNotMatch(masked, /PROPRIETARY_EXPRESSION_CANARY|<script>/);
+  assert.equal(masked, renderFormulaPreview('a+b'));
+  assert.equal(renderFormulaPreview('  '), '—');
+  assert.equal(renderFormulaPreview(null), '—');
 });

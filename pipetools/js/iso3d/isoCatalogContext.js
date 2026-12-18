@@ -1,0 +1,71 @@
+import { filterPipeSpecRows, getRowSubtype } from '../pipespecFilters.js';
+import { classifyTeeMainBranch } from '../../../src/iso3d/isoTopology.js';
+import { isoValveFace, isoValveFlangeCatalogError } from '../../../src/iso3d/isoValveFlangePlacement.js';
+import { isoCatalogInlineLength, isoCatalogComponentMass } from '../../../src/iso3d/isoCatalogDimensions.js';
+
+export function currentIsoPlacement(iso) {
+  const draft = iso.placementDraft, doc = iso.doc;
+  return draft && iso.editMode && draft.nodes === doc.nodes && draft.segments === doc.segments
+    && draft.selectedSegmentId === doc.selectedSegmentId && draft.selectedNodeId === doc.selectedNodeId ? draft : null;
+}
+
+export function isoCatalogContext(iso, seg) {
+  const draft = currentIsoPlacement(iso);
+  const { doc } = iso;
+  const nodeId = draft?.nodeId ?? seg?.startNodeId;
+  const incoming = doc.segments.filter(s => s.id !== seg?.id && s.endNodeId === nodeId);
+  const adjacent = draft?.nodeId ? doc.segments.filter(s => s.startNodeId === nodeId || s.endNodeId === nodeId) : [];
+  const valveFace = draft?.kind==='valveFlange' ? isoValveFace(doc,nodeId) : null;
+  const preceding = valveFace?.valve ?? (incoming.length === 1 ? incoming[0] : null);
+  const type = draft?.type ?? seg?.type ?? iso.drawType;
+  const tee = draft?.kind === 'node' && ['TEE', 'OLET'].includes(type) ? classifyTeeMainBranch(doc, nodeId) : null;
+  const sizeSource = tee?.ok ? (type === 'OLET' ? tee.branch : tee.main[0])
+    : draft?.nodeId ? preceding ?? adjacent.find(s => s.type === 'PIPE') ?? seg : seg;
+  const outlet = draft?.kind === 'extend' && sizeSource?.endNodeId === nodeId && sizeSource.type === 'REDUCER' ? sizeSource.meta?.outletOdMm : null;
+  return { type, kind: draft?.kind, sizeSource, preceding, outlet, valveFace, own: !draft || draft.kind === 'inline' && seg?.type === type ? seg : null,
+    key: JSON.stringify([type, draft?.kind, draft?.nodeId, seg?.id, sizeSource?.diameter, seg?.meta?.catalogRowId, preceding?.id, preceding?.meta?.classRating ?? preceding?.meta?.rating]) };
+}
+
+export function isoRowsForContext(rows, context) {
+  if (context.valveFace) return rows.filter(row=>!String(getRowSubtype(row)).includes('BLIND') && !isoValveFlangeCatalogError(context.valveFace,row));
+  if (context.type === 'FLANGE' && context.kind) return rows.filter(row => String(getRowSubtype(row)).includes('BLIND') === (context.kind === 'node'));
+  if (!['ELBOW', 'TEE', 'CAP'].includes(context.type)) return rows;
+  const prefix = context.type;
+  return rows.filter(row => String(getRowSubtype(row) ?? '').toUpperCase().startsWith(prefix));
+}
+
+export function isoFlangeCatalogFacts(row) {
+  const length = isoCatalogInlineLength(row), mass = isoCatalogComponentMass(row);
+  return [row.facing,length ? `L ${length} mm` : 'Length unavailable',mass ? `${mass} kg` : null].filter(Boolean).join(' · ');
+}
+
+export function defaultIsoCatalogFilters(context, preferences, family, rows, pipeRows) {
+  const { type, sizeSource, preceding, outlet, own } = context;
+  const filters = { component: family };
+  const od = outlet ?? sizeSource?.meta?.pipe?.od_mm ?? sizeSource?.diameter
+    ?? preceding?.meta?.outletOdMm ?? preceding?.meta?.pipe?.od_mm ?? preceding?.diameter;
+  const pipe = od > 0 && pipeRows.find(row => Math.abs((row.odMm ?? row.dimensions?.odMm?.value) - od) <= 0.5);
+  const nps = pipe?.nps ?? sizeSource?.meta?.nps;
+  const saved = preferences?.[type];
+  const useAvailable = (key, ...values) => {
+    for (const value of values) {
+      if (!value || !filterPipeSpecRows(rows, { ...filters, [key]: value }).length) continue;
+      filters[key] = value;
+      return;
+    }
+  };
+  if (nps) filters.nps = nps;
+  useAvailable('classRating', own?.meta?.classRating, sizeSource?.meta?.classRating, sizeSource?.meta?.rating,
+    preceding?.meta?.classRating, preceding?.meta?.rating, saved?.classRating);
+  if (!filters.classRating) useAvailable('pressureRating', saved?.pressureRating);
+  useAvailable('subtype', own?.meta?.subtype, saved?.subtype, type === 'ELBOW' ? 'ELBOW_90' : null);
+  return filters;
+}
+
+export function rememberIsoCatalogChoice(iso, type, selection) {
+  if (type === 'PIPE') return iso;
+  const keys = ['subtype', 'classRating', 'pressureRating'];
+  const patch = Object.fromEntries(keys.filter(key => Object.hasOwn(selection, key)).map(key => [key, selection[key] ? String(selection[key]) : null]));
+  if (!Object.keys(patch).length) return iso;
+  return { ...iso, fittingPreferences: { ...iso.fittingPreferences, [type]: { ...iso.fittingPreferences?.[type], ...patch } } };
+}

@@ -1,11 +1,14 @@
 /** Pure zero-DOM Input & Result Heatmap Overlay modes & floating SVG Legend builder for 3D Iso Draw. */
 
 import { straightPipePressureDesign } from './solvers/engine/props/pressureDesign.js';
+import { isoSupportPresentation } from './isoSupportPresentation.js';
 
 export const ISO_COLOR_MODES = Object.freeze([
   ['stress', 'Stress Ratio'],
   ['disp', 'Displacement'],
   ['type', 'Component Type'],
+  ['length', 'Length'],
+  ['support', 'Support Type'],
   ['temp', 'Operating Temp'],
   ['pressure', 'Internal Press'],
   ['od', 'OD & Schedule'],
@@ -20,6 +23,20 @@ const TYPE_COLORS = {
   REDUCER: '#f59e0b', VALVE: '#14b8a6', FLANGE: '#f43f5e', GASKET: '#f97316',
 };
 const MISSING_COL = '#64748b';
+const pressureUnit = (units) => units?.pressureUnit === 'bar' || units?.pressureUnit === 'psi' ? units.pressureUnit : 'MPa';
+const tempUnit = (units) => units?.tempUnit === 'C' ? 'C' : 'F';
+const tempAs = (value, units) => tempUnit(units) === 'C' ? (value - 32) * 5 / 9 : value;
+const pressureAs = (value, units) => value * ({ bar: 10, psi: 145.0377377, MPa: 1 }[pressureUnit(units)]);
+const rounded = (value) => Number(value.toFixed(2));
+const hasValue = v => (typeof v === 'number' || typeof v === 'string' && v.trim()) && Number.isFinite(Number(v));
+
+export function isoInlineHardwareLabel(seg, lengthMm) {
+  if (!['FLANGE', 'VALVE'].includes(seg.type)) return '';
+  const length = Number.isFinite(lengthMm) && lengthMm > 0 ? `L ${rounded(lengthMm)} mm` : 'Length unset';
+  const sourceMass = seg.meta?.massKg ?? seg.meta?.weightKg;
+  const mass = hasValue(sourceMass) ? Number(sourceMass) : null;
+  return `${length} · ${Number.isFinite(mass) && mass > 0 ? `${rounded(mass)} kg` : 'Weight unset'}`;
+}
 
 function bucketColor(val, cuts, cols) {
   if (val == null || !Number.isFinite(val)) return MISSING_COL;
@@ -61,24 +78,26 @@ function wallAssessment(seg) {
   return { color: bucketColor(util,[0.5,0.85,1],['#10b981','#f59e0b','#fb923c','#f43f5e']), readout: prefix + (util*100).toFixed(0)+'%', assigned:true };
 }
 
-export function resolveSegmentOverlayInfo(seg, doc, solveRes, mode = 'stress', odOrder = null) {
+export function resolveSegmentOverlayInfo(seg, doc, solveRes, mode = 'stress', odOrder = null, units = null) {
   const hasSpecs = seg.diameter > 0 && seg.thickness > 0;
   const m = seg.meta ?? {};
   if (mode === 'type') {
     const t = String(seg.type ?? 'PIPE').toUpperCase();
     return { color: TYPE_COLORS[t] ?? '#38bdf8', readout: t, assigned: true };
   }
+  if (mode === 'length') return { color:TYPE_COLORS[seg.type] ?? '#38bdf8', readout:'Length', assigned:true };
+  if (mode === 'support') return { color: MISSING_COL, readout: 'Support at nodes', assigned: true };
   if (mode === 'temp') {
     const t = m.tOperate;
-    const assigned = t !== null && t !== undefined && Number.isFinite(Number(t));
+    const assigned = Boolean(hasValue(t));
     const col = assigned ? bucketColor(Number(t), [100, 250, 500], ['#0ea5e9', '#10b981', '#f59e0b', '#f43f5e']) : MISSING_COL;
-    return { color: col, readout: assigned ? `${Number(t)}°` : 'Unset T', assigned };
+    return { color: col, readout: assigned ? `${rounded(tempAs(Number(t), units))} °${tempUnit(units)}` : 'Unset T', assigned };
   }
   if (mode === 'pressure') {
     const p = m.internalMPa;
-    const assigned = p !== null && p !== undefined && Number.isFinite(Number(p));
+    const assigned = Boolean(hasValue(p));
     const col = assigned ? bucketColor(Number(p), [0.001, 1.5, 5], ['#38bdf8', '#10b981', '#f59e0b', '#f43f5e']) : MISSING_COL;
-    return { color: col, readout: assigned ? `${Number(p).toFixed(2)}MPa` : 'Unset P', assigned };
+    return { color: col, readout: assigned ? `${rounded(pressureAs(Number(p), units))} ${pressureUnit(units)}` : 'Unset P', assigned };
   }
   if (mode === 'od' || mode === 'thickness') {
     const od = odFor(seg), wt = wallFor(seg), sch = scheduleFor(seg);
@@ -116,16 +135,22 @@ export function resolveSegmentOverlayInfo(seg, doc, solveRes, mode = 'stress', o
   return { color: bucketColor(r, [0.4, 0.75, 1.0], ['#0ea5e9', '#10b981', '#f59e0b', '#f43f5e']), readout: `${(r * 100).toFixed(0)}%`, assigned: true };
 }
 
-export function buildIsoOverlayLegend(doc, solveRes, mode = 'stress', scaleTag = '') {
+export function buildIsoOverlayLegend(doc, solveRes, mode = 'stress', scaleTag = '', units = null) {
   const segs = doc?.segments ?? [];
+  if (mode === 'support') {
+    const types = new Map((doc?.nodes ?? []).map(node => isoSupportPresentation(node)).filter(n => n.kind !== 'FREE').map(n => [n.kind, { color: n.color, label: n.name }]));
+    return { title: 'Support Type', items: types.size ? [...types.values()] : [{ color: MISSING_COL, label: 'No supports' }], missing: 0, scaleTag };
+  }
   const odOrder = mode==='od' ? uniqueSortedOds(doc) : null;
   const missing = segs.filter((s) => !resolveSegmentOverlayInfo(s, doc, solveRes, mode, odOrder).assigned).length;
   const spec = {
     stress: { title: 'Stress Ratio', items: [['#0ea5e9', '40'], ['#10b981', '75'], ['#f59e0b', '100'], ['#f43f5e', '>100%']] },
     disp: { title: 'Disp / δmax', items: [['#0ea5e9', '25%'], ['#10b981', '55%'], ['#f59e0b', '85%'], ['#f43f5e', 'Peak']] },
-    type: { title: 'Component', items: [['#3b82f6', 'Pipe'], ['#6366f1', 'Elbow'], ['#a855f7', 'Tee'], ['#14b8a6', 'Valve']] },
-    temp: { title: 'Temp (°F)', items: [['#0ea5e9', '≤100'], ['#10b981', '250'], ['#f59e0b', '500'], ['#f43f5e', '>500']] },
-    pressure: { title: 'Press (MPa)', items: [['#38bdf8', '0'], ['#10b981', '1.5'], ['#f59e0b', '5.0'], ['#f43f5e', '>5.0']] },
+    type: { title: 'Component Type', items: [...new Set(segs.map(s => String(s.type ?? 'PIPE').toUpperCase()))]
+      .map(type => [TYPE_COLORS[type] ?? '#38bdf8', type.charAt(0) + type.slice(1).toLowerCase()]) },
+    length: { title:'Length',items:[['#38bdf8','Installed']] },
+    temp: { title: `Temp (°${tempUnit(units)})`, items: [[ '#0ea5e9',`≤${rounded(tempAs(100, units))}`], ['#10b981', rounded(tempAs(250, units))], ['#f59e0b', rounded(tempAs(500, units))], ['#f43f5e',`>${rounded(tempAs(500, units))}`]] },
+    pressure: { title: `Press (${pressureUnit(units)})`, items: [['#38bdf8', '≈0'], ['#10b981', rounded(pressureAs(1.5, units))], ['#f59e0b', rounded(pressureAs(5, units))], ['#f43f5e', `>${rounded(pressureAs(5, units))}`]] },
     od: { title: 'Pipe OD/Sch', items: uniqueSortedOds(doc).map((od, i) => [PALETTE[i % PALETTE.length], `Ø${mm(od)}`]) },
     material: { title: 'Material', items: [['#3b82f6', 'CS'], ['#10b981', 'SS'], ['#f59e0b', 'Alloy'], [MISSING_COL, 'Unset']] },
     thickness: { title: 'Wall Thickness (mm)', items: [['#0ea5e9','≤6'],['#10b981','≤10'],['#f59e0b','≤14'],['#f43f5e','>14']] },

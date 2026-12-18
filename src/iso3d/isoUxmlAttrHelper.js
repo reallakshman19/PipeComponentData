@@ -93,6 +93,8 @@ export function extractExternalProcessMeta(comp = {}, units = {}) {
   const material = normalizeExternalMat(rawMat);
   const norm = comp.normalized ?? {};
   const eng = comp.derived?.engineeringGeometry ?? {};
+  const installedMass = numOrNull(raw['PIPETOOLS-COMPONENT-MASS-KG']);
+  const installedLength = numOrNull(raw['PIPETOOLS-INSTALLED-LENGTH-MM']);
   return {
     material,
     meta: {
@@ -120,6 +122,11 @@ export function extractExternalProcessMeta(comp = {}, units = {}) {
       ...(raw['WALL-SPEC-UNAVAILABLE']===true?{sectionUnavailable:true}:{}),
       ...(rawMat ? { rawMaterial: rawMat } : {}),
       ...(norm.subtype ? { subtype: norm.subtype } : {}),
+      ...(['top','bottom'].includes(raw['PIPETOOLS-ECCENTRIC-FLAT']) ? { eccentricFlatSide:raw['PIPETOOLS-ECCENTRIC-FLAT'] } : {}),
+      ...(installedMass > 0 ? { massKg:installedMass } : {}),
+      ...(String(raw['PIPETOOLS-MANUAL-MASS'])==='true' ? { massSource:'manual',massBasis:'manual installed weight' } : {}),
+      ...(installedLength > 0 ? { faceToFaceMm:installedLength } : {}),
+      ...(String(raw['PIPETOOLS-MANUAL-LENGTH'])==='true' ? { installedLengthSource:'manual' } : {}),
       ...(norm.classRating ? { rating: norm.classRating } : {}),
       ...(raw['CATALOGUE-RECORD-ID'] ? { catalogRowId: raw['CATALOGUE-RECORD-ID'] } : {}),
       ...(comp.derived?.dimensions?.weightKg != null ? { weightKg: comp.derived.dimensions.weightKg } : {}),

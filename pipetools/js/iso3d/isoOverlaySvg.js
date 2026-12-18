@@ -1,8 +1,9 @@
 /** Pure SVG-in-SVG engineering results overlay & 6-DOF Hermite curve layer for #iso3d-svg. */
-import { isoArcPoint, isoArcDisplacedPoints } from '../../../src/iso3d/isoArcGeometry.js';
+import { isoArcPoint } from '../../../src/iso3d/isoArcGeometry.js';
 import { projectIsoPoint } from '../../../src/iso3d/isoCamera.js';
-import { resolveEffectiveDispScale, sampleHermiteSegmentPoints } from '../../../src/iso3d/isoDeflectedShape.js';
+import { resolveEffectiveDispScale } from '../../../src/iso3d/isoDeflectedShape.js';
 import { buildIsoOverlayLegend } from '../../../src/iso3d/isoOverlayModes.js';
+import { renderDeflectedLayer } from './isoDeflectedOverlaySvg.js';
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export function renderIsoOverlayDefs() {
@@ -18,47 +19,11 @@ export function renderIsoOverlayDefs() {
     </marker>
   </defs>`;
 }
-function calloutPill(ax, ay, boxX, boxY, w, text, col, bgTextCol) {
+function calloutPill(ax, ay, boxX, boxY, w, text, col, bgTextCol, kind, id) {
   const cx = boxX + w / 2, cy = boxY + 11;
   return `<line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${col}" stroke-width="1.5"/>
-    <rect x="${boxX.toFixed(1)}" y="${boxY.toFixed(1)}" width="${w}" height="22" rx="7" fill="#0f172a" fill-opacity="0.9" stroke="${col}" stroke-width="1.2"/>
+    <rect x="${boxX.toFixed(1)}" y="${boxY.toFixed(1)}" width="${w}" height="22" rx="7" fill="#0f172a" fill-opacity="0.9" stroke="${col}" stroke-width="1.2" pointer-events="all" data-iso-hit="${kind}" data-iso-hit-id="${esc(id)}"/>
     <text class="iso-svg-label" x="${cx.toFixed(1)}" y="${(boxY + 15).toFixed(1)}" fill="${bgTextCol}" font-size="12" font-weight="800" text-anchor="middle">${esc(text)}</text>`;
-}
-function renderDeflectedLayer(doc, nodeMap, nodeProj, cam, view, solveRes, effScale) {
-  const disp = solveRes.nodeDisplacements ?? {};
-  const rots = solveRes.nodeRotations ?? {};
-  const curves = doc.segments.map((s) => {
-    const n1 = nodeMap.get(s.startNodeId), n2 = nodeMap.get(s.endNodeId);
-    if (!n1 || !n2) return '';
-    const rigid = s.type === 'VALVE' || s.type === 'FLANGE' || s.meta?.rigid === true;
-    const pts3d = s.meta?.arc ? isoArcDisplacedPoints(s,n1,solveRes,effScale) : sampleHermiteSegmentPoints(
-      [n1.x, n1.y, n1.z],
-      [n2.x, n2.y, n2.z],
-      disp[n1.id] ?? [0, 0, 0],
-      disp[n2.id] ?? [0, 0, 0],
-      rigid ? [0, 0, 0] : (rots[n1.id] ?? [0, 0, 0]),
-      rigid ? [0, 0, 0] : (rots[n2.id] ?? [0, 0, 0]),
-      effScale,
-      rigid ? 1 : 8,
-    );
-    if(!pts3d?.length)return '';
-    const dStr = pts3d.map((pt, i) => {
-      const p = projectIsoPoint(pt, cam, view);
-      return `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`;
-    }).join(' ');
-    return `<path d="${dStr}" fill="none" stroke="var(--canvas-bg)" stroke-opacity="0.58" stroke-width="4.5" stroke-linecap="round"/>
-      <path class="iso-hermite-curve" d="${dStr}" fill="none" stroke="#06b6d4" stroke-width="2.4" stroke-dasharray="6 3" stroke-linecap="round"/>`;
-  }).join('');
-  const drifts = doc.nodes.map((n) => {
-    const u = disp[n.id];
-    const p0 = nodeProj.get(n.id);
-    if (!u || !p0) return '';
-    const p1 = projectIsoPoint([n.x + u[0] * effScale, n.y + u[1] * effScale, n.z + u[2] * effScale], cam, view);
-    if (Math.hypot(p1.x - p0.x, p1.y - p0.y) < 3) return '';
-    return `<line x1="${p0.x.toFixed(1)}" y1="${p0.y.toFixed(1)}" x2="${p1.x.toFixed(1)}" y2="${p1.y.toFixed(1)}" stroke="#06b6d4" stroke-width="1.4" stroke-dasharray="2.5 2" marker-end="url(#iso-drift-arrow)"/>
-      <circle cx="${p1.x.toFixed(1)}" cy="${p1.y.toFixed(1)}" r="3.6" fill="var(--canvas-bg)" stroke="#06b6d4" stroke-width="1.8"/>`;
-  }).join('');
-  return `<g class="iso-displaced">${curves}${drifts}</g>`;
 }
 function pickReactionLabelPos(doc, nodeMap, nodeProj, nid, p, sx, sy, ux, uy, view) {
   const n = nodeMap.get(nid);
@@ -99,10 +64,10 @@ function renderReactionLayer(doc, nodeMap, nodeProj, cam, view, reactions) {
     const forceTxt = mag >= 1000 ? `${(mag / 1000).toFixed(1)}kN` : `${Math.round(mag)}N`;
     const [tx, ty] = pickReactionLabelPos(doc, nodeMap, nodeProj, nid, p, sx, sy, ux, uy, view);
     return `<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="${col}" stroke-width="2.2" marker-end="url(${isAnchor ? '#iso-anchor-arrow' : '#iso-react-arrow'})"/>
+      <rect x="${tx-38}" y="${ty-13}" width="76" height="18" fill="transparent" pointer-events="all" data-iso-hit="nodeResult" data-iso-hit-id="${esc(nid)}" data-iso-result-mode="reaction"/>
       <text class="iso-svg-label" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" fill="${col}" font-size="12" font-weight="800" text-anchor="middle">${forceTxt}</text>`;
   }).join('')}</g>`;
 }
-
 function boxOverlapArea(a, b) {
   const ox = Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]));
   const oy = Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
@@ -130,14 +95,14 @@ function pickOverlayBox(ax, ay, bw, bh, view, obstacles) {
 }
 
 /** Build world-space results overlay & viewport-pinned Legend nested SVGs inside #iso3d-svg. */
-export function renderIsoResultsOverlaySvgs(doc, nodeProj, cam, view, overlay, solveRes, renderNodes = doc.nodes) {
+export function renderIsoResultsOverlaySvgs(doc, nodeProj, cam, view, overlay, solveRes, renderNodes = doc.nodes, units = null) {
   const mode = overlay.colorMode ?? 'stress';
   const showInputLegend = doc?.segments?.length > 0 && (mode !== 'stress' || solveRes?.ok);
   if (!solveRes?.ok && !showInputLegend) return { worldOverlaySvg: '', hudOverlaySvg: '' };
   const ly = view.width <= 480 ? 78 : view.width <= 640 ? 52 : 48;
   const legW=Math.min(320,Math.max(1,view.width-16));
   const cols=Math.max(1,Math.floor((legW-20)/100));
-  const leg=buildIsoOverlayLegend(doc,solveRes,mode,'');
+  const leg=buildIsoOverlayLegend(doc,solveRes,mode,'',units);
   const legH=38+Math.ceil(leg.items.length/cols)*17;
   let worldOverlaySvg = '';
   let scaleTag = 'Input Review';
@@ -160,7 +125,7 @@ export function renderIsoResultsOverlaySvgs(doc, nodeProj, cam, view, overlay, s
     }
     let calloutSvg = '';
     const govId = solveRes.governingSegmentId;
-    if (overlay.heatmap && govId && solveRes.maxStressMPa > 0) {
+    if (mode === 'stress' && overlay.heatmap && govId && solveRes.maxStressMPa > 0) {
       const seg = doc.segments.find((s) => s.id === govId), p1 = seg && nodeProj.get(seg.startNodeId), p2 = seg && nodeProj.get(seg.endNodeId);
       if (p1 && p2) {
         const midpoint=seg.meta?.arc?isoArcPoint(seg,nodeMap.get(seg.startNodeId),.5):null;
@@ -168,7 +133,7 @@ export function renderIsoResultsOverlaySvgs(doc, nodeProj, cam, view, overlay, s
         const mx = mp?.x??(p1.x + p2.x)/2, my=mp?.y??(p1.y + p2.y)/2;
         const [bx, by] = pickOverlayBox(mx, my, 136, 22, view, obstacles);
         obstacles.push([bx, by, 136, 24]);
-        calloutSvg += calloutPill(mx, my, bx, by, 136, `${govId}: ${solveRes.maxStressMPa.toFixed(1)} MPa`, '#f59e0b', '#fde68a');
+        calloutSvg += calloutPill(mx, my, bx, by, 136, `${govId}: ${solveRes.maxStressMPa.toFixed(1)} MPa`, '#f59e0b', '#fde68a','result',govId);
       }
     }
     if (hasDisp && solveRes.maxDispNodeId && solveRes.maxDispMm > 0.01 && effScale > 0) {
@@ -176,7 +141,7 @@ export function renderIsoResultsOverlaySvgs(doc, nodeProj, cam, view, overlay, s
       if (dn && u) {
         const dp = projectIsoPoint([dn.x + u[0] * effScale, dn.y + u[1] * effScale, dn.z + u[2] * effScale], cam, view);
         const [bx, by] = pickOverlayBox(dp.x, dp.y, 118, 22, view, obstacles);
-        calloutSvg += calloutPill(dp.x, dp.y, bx, by, 118, `δmax ${(solveRes.maxDispMm * (overlay.dispPhase ?? 1)).toFixed(2)} mm`, '#06b6d4', '#67e8f9');
+        calloutSvg += calloutPill(dp.x, dp.y, bx, by, 118, `δmax ${(solveRes.maxDispMm * (overlay.dispPhase ?? 1)).toFixed(2)} mm`, '#06b6d4', '#67e8f9','nodeResult',dn.id);
       }
     }
     worldOverlaySvg = `<svg class="iso-svg-world-overlay" viewBox="0 0 ${view.width} ${view.height}" x="0" y="0" width="${view.width}" height="${view.height}" style="pointer-events:none;overflow:visible">${deflSvg}${reactSvg}<g class="iso-peak-callouts">${calloutSvg}</g></svg>`;
@@ -193,5 +158,5 @@ export function renderIsoResultsOverlaySvgs(doc, nodeProj, cam, view, overlay, s
     ${swatches}
     <text x="10" y="${legH-7}" fill="#67e8f9" font-size="10" font-weight="700">${esc(scaleTag)}</text>
   </svg>`;
-  return { worldOverlaySvg, hudOverlaySvg };
+  return { worldOverlaySvg, hudOverlaySvg, legendBounds: { left: 8, right: 8 + legW, top: ly, bottom: ly + legH } };
 }

@@ -1,13 +1,16 @@
 /** Canvas ResizeObserver, rAF-coalesced redraw & Edit-Mode-guarded gesture callbacks for 3D Iso Draw. */
 
-import { fitCameraToPoints } from '../../../src/iso3d/isoCamera.js';
 import { extricateRouteFromNode } from '../../../src/iso3d/isoRouteModel.js';
-import { assertIsoEditMode, nextDrawerAfterSelection } from '../../../src/iso3d/isoEditGuard.js';
-import { dbFamilyForIsoType, ensureIsoCatalogForSegment } from './isoCatalogLoader.js';
+import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
+import { planIsoNodeMove } from '../../../src/iso3d/isoGestureEdits.js';
 import { getIsoCanvasViewport, renderIsoCanvasSvg } from './isoCanvasRenderer.js';
 import { bindIsoKeyboardShortcuts } from './isoDesktopActions.js';
 import { bindIsoPointerController } from './isoPointerController.js';
 import { finalizeRouteWithAutoFittings } from './state.js';
+import { beginIsoRouteComponent, cameraForPlacedComponent, dispatchIsoCanvasCommand } from './isoPlacementControls.js';
+import { isoBottomTarget } from './isoRangeEditHelper.js';
+import { clearIsoCanvasAction, deleteIsoAction, primaryIsoAction, secondaryIsoAction } from './isoCanvasGestureActions.js';
+import { updateIsoHudDrag } from './isoBottomHud.js';
 
 export function scheduleIsoCanvasRedraw(canvasHost, getIso) {
   if (!canvasHost || canvasHost.dataset.isoRafQueued === 'true') return;
@@ -21,6 +24,9 @@ export function scheduleIsoCanvasRedraw(canvasHost, getIso) {
 }
 
 export function bindIsoCanvasStage(canvasHost, state, onMutate, rerender) {
+  const desktop=window.matchMedia?.('(min-width: 960px)');
+  desktop?.addEventListener('change',rerender);
+  canvasHost._isoDisposeBreakpoint=()=>desktop?.removeEventListener('change',rerender);
   if (typeof ResizeObserver === 'function' && canvasHost.dataset.roBound !== 'true') {
     canvasHost.dataset.roBound = 'true';
     let lastKey = '', lastH = 0;
@@ -42,86 +48,73 @@ export function bindIsoCanvasStage(canvasHost, state, onMutate, rerender) {
     canvasHost._isoDisconnectResize = () => observer.disconnect();
   }
 
+  const hud=canvasHost.parentElement.querySelector('[data-iso-bottom-hud]');
+  const dispatch = (hit, action) => dispatchIsoCanvasCommand(state,hit,action,getIsoCanvasViewport(canvasHost),rerender);
   bindIsoPointerController(canvasHost, () => ({ iso: state.iso3d, proj: canvasHost._isoProj }), {
     onDragPreview: (preview) => {
-      state.iso3d = { ...state.iso3d, dragPreview: preview };
+      if (preview?.kind === 'move') {
+        const result = planIsoNodeMove(state.iso3d.doc,preview.fromNodeId,preview.to);
+        preview = { ...preview, result, error:result.error };
+      }
+      updateIsoHudDrag(hud,state.iso3d,preview);
+      const existing=state.iso3d.dragPreview;
+      const draft=preview ?? (['move','extend'].includes(existing?.kind) ? null : existing);
+      if (draft===existing && !state.iso3d.gestureHighlight) return null;
+      state.iso3d = { ...state.iso3d, dragPreview:draft, gestureHighlight:null };
       scheduleIsoCanvasRedraw(canvasHost, () => state.iso3d);
+      return preview;
     },
-    onCommitDragLeg: (preview) => {
+    onCommitDrag: (preview) => {
+      updateIsoHudDrag(hud,state.iso3d,null);
+      if (preview.kind === 'move') {
+        if (preview.result?.ok) {
+          state.iso3d = clearIsoCanvasAction(state.iso3d);
+          onMutate(preview.result.doc, `Moved ${preview.fromNodeId} · ${preview.result.movedCount} node(s)`);
+        } else {
+          state.iso3d = { ...state.iso3d, dragPreview:null, errorBanner:preview.error };
+          rerender();
+        }
+        return;
+      }
       const g = assertIsoEditMode(state.iso3d, 'drag-draw pipe');
       if (!g.ok) { state.iso3d = { ...state.iso3d, dragPreview: null, errorBanner: g.error }; return rerender(); }
+      const iso = state.iso3d;
+      const type = preview.continuous ? 'PIPE' : isoBottomTarget(iso).tool;
+      if (beginIsoRouteComponent(state, { nodeId:preview.fromNodeId, axis:preview.axis, length:preview.lengthMm, type }, rerender)) return;
       try {
-        const routed = extricateRouteFromNode(state.iso3d.doc, { fromNodeId: preview.fromNodeId, axis: preview.axis, lengthMm: preview.lengthMm, type: state.iso3d.drawType });
-        const { doc: next, msg } = finalizeRouteWithAutoFittings(state.iso3d, routed, preview.fromNodeId, `Routed ${preview.axis} ${preview.lengthMm} mm ${state.iso3d.drawType}`);
-        state.iso3d.camera = fitCameraToPoints(next.nodes.map((n) => [n.x, n.y, n.z]), state.iso3d.camera, getIsoCanvasViewport(canvasHost));
-        onMutate(next, msg);
+        const routed = extricateRouteFromNode(iso.doc, { fromNodeId:preview.fromNodeId, axis:preview.axis, lengthMm:preview.lengthMm, type });
+        const { doc: next, msg } = finalizeRouteWithAutoFittings({ ...iso,drawType:type },routed,preview.fromNodeId,`Routed ${preview.axis} ${preview.lengthMm} mm ${type}`);
+        const camera = cameraForPlacedComponent(iso,next,next.selectedSegmentId ?? routed.selectedSegmentId,canvasHost);
+        state.iso3d = { ...iso,camera };
+        onMutate(next, msg, { addedComponent:true,keepRouting:true });
       } catch (err) { state.iso3d = { ...state.iso3d, errorBanner: err.message, dragPreview: null }; rerender(); }
     },
     onOrbitCamera: (camPatch) => {
       state.iso3d = { ...state.iso3d, camera: { ...state.iso3d.camera, ...camPatch } };
       scheduleIsoCanvasRedraw(canvasHost, () => state.iso3d);
     },
-    onZoomCamera: (zoom) => {
-      state.iso3d = { ...state.iso3d, camera: { ...state.iso3d.camera, zoom } };
+    onHighlight: hit => {
+      state.iso3d = { ...state.iso3d, gestureHighlight:hit };
       scheduleIsoCanvasRedraw(canvasHost, () => state.iso3d);
     },
-    onSelectSegment: (segId) => {
-      const target = state.iso3d.doc.segments.find((s) => s.id === segId);
-      if (!target) return;
-      const nextDrawer = nextDrawerAfterSelection(state.iso3d);
-      state.iso3d = {
-        ...state.iso3d,
-        doc: { ...state.iso3d.doc, selectedSegmentId: segId, selectedNodeId: null },
-        processTargetSegId: segId,
-        activeDrawer: nextDrawer,
-        lastDrawerTab: nextDrawer,
-        drawExpanded: false,
-        errorBanner: null,
-      };
-      if (nextDrawer === 'spec' && state.iso3d.catalog.family !== dbFamilyForIsoType(target.type)) {
-        void ensureIsoCatalogForSegment(state, target.type, rerender);
-      }
-      rerender();
-    },
-    onSelectNode: (nodeId) => {
-      const nextDrawer = nextDrawerAfterSelection(state.iso3d);
-      state.iso3d = {
-        ...state.iso3d,
-        doc: { ...state.iso3d.doc, activeNodeId: nodeId, selectedNodeId: nodeId },
-        supportTargetNodeId: nodeId,
-        activeDrawer: nextDrawer,
-        lastDrawerTab: nextDrawer,
-        errorBanner: null,
-      };
-      rerender();
-    },
-    onLongPressSegment: (segId) => {
-      state.iso3d = { ...state.iso3d, processTargetSegId: segId, activeDrawer: 'process', lastDrawerTab: 'process', drawExpanded: false, doc: { ...state.iso3d.doc, selectedSegmentId: segId } };
-      rerender();
-    },
-    onDoubleTapSupportNode: (nodeId) => {
-      state.iso3d = { ...state.iso3d, supportTargetNodeId: nodeId, activeDrawer: 'support', lastDrawerTab: 'support', drawExpanded: false, doc: { ...state.iso3d.doc, selectedNodeId: nodeId } };
-      if (!state.iso3d.catalog.supportRows?.length) {
-        const curSeg = state.iso3d.doc.segments.find((s) => s.id === state.iso3d.doc.selectedSegmentId) ?? state.iso3d.doc.segments.at(-1);
-        void ensureIsoCatalogForSegment(state, curSeg?.type ?? 'PIPE', rerender);
-      }
-      rerender();
-    },
-    onDoubleTapSupportSegment: (segId, fraction) => {
-      const g = assertIsoEditMode(state.iso3d, 'split segment for support');
-      if (!g.ok) { state.iso3d = { ...state.iso3d, doc: { ...state.iso3d.doc, selectedSegmentId: segId }, errorBanner: g.error }; return rerender(); }
-      // Proposal only. The preset action applies the station and restraint atomically.
-      state.iso3d={...state.iso3d,supportProposal:{segmentId:segId,fraction:Math.max(0.1,Math.min(0.9,fraction)),segments:state.iso3d.doc.segments},activeDrawer:'support',lastDrawerTab:'support',drawExpanded:false};
-      rerender();
-    },
+    onSingle: hit => dispatch(hit,primaryIsoAction(state.iso3d,hit)),
+    onDouble: hit => dispatch(hit,secondaryIsoAction(state.iso3d,hit)),
+    onContext: hit => dispatch(hit,'context'),
   });
 
   bindIsoKeyboardShortcuts(canvasHost, () => state.iso3d, onMutate, () => {
-    state.iso3d = { ...state.iso3d, activeDrawer: null, dragPreview: null, doc: { ...state.iso3d.doc, selectedSegmentId: null, selectedNodeId: null } };
+    const close=hud.querySelector('[data-iso-gesture-close], [data-iso-placement-cancel], [data-iso-hud-close]');
+    if (close) { close.click(); return; }
+    state.iso3d = { ...clearIsoCanvasAction(state.iso3d), activeDrawer: null, doc: { ...state.iso3d.doc, selectedSegmentId: null, selectedNodeId: null } };
     rerender();
   }, () => {
     const nextEdit = state.iso3d.editMode !== true;
-    state.iso3d = { ...state.iso3d, editMode: nextEdit, dragPreview: null, errorBanner: null, infoBanner: nextEdit ? 'Edit Mode ON' : 'View Mode ON (read-only)' };
+    state.iso3d = { ...clearIsoCanvasAction(state.iso3d), editMode: nextEdit, errorBanner: null, infoBanner: nextEdit ? 'Edit Mode ON' : 'View Mode ON (read-only)' };
+    rerender();
+  }, () => {
+    const next = deleteIsoAction(state.iso3d);
+    canvasHost._isoCancelPointer?.();
+    state.iso3d = next;
     rerender();
   });
 }

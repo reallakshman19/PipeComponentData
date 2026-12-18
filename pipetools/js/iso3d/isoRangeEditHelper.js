@@ -8,10 +8,16 @@ export const toRangeUnit = (mm, unit) => String(mm / (UNIT_MM[unit] ?? 1));
 export const fromRangeUnit = iso => String(iso.rangeLengthInput ?? '').trim() ? Number(iso.rangeLengthInput)*(UNIT_MM[iso.rangeUnit] ?? 1) : NaN;
 const xyz = n => [n.x,n.y,n.z];
 
+export function isoBottomTarget(iso) {
+  const { doc } = iso;
+  const node = doc.nodes.find(n => n.id === (doc.selectedNodeId ?? doc.activeNodeId));
+  const segment = doc.selectedNodeId || iso.drawToolArmed && iso.drawType==='PIPE' ? null : doc.segments.find(s => s.id === doc.selectedSegmentId);
+  return { node, segment, tool:iso.drawToolArmed ? iso.drawType : 'PIPE' };
+}
+
 export function selectedFlexiblePipe(iso) {
-  if (iso.doc.selectedNodeId || iso.drawType !== 'PIPE') return null;
-  const seg=iso.doc.segments.find(s=>s.id===iso.doc.selectedSegmentId);
-  return seg && !isRigidIsoSegment(seg) ? seg : null;
+  const { segment,tool } = isoBottomTarget(iso);
+  return tool === 'PIPE' && segment && !isRigidIsoSegment(segment) && !segment.meta?.arc ? segment : null;
 }
 export function pipeRangeGeometry(iso, seg=selectedFlexiblePipe(iso)) {
   if (!seg) return null;
@@ -27,11 +33,12 @@ export const isRangeResize = iso => Boolean(iso.rangeBarMode==='resize' && pipeR
 /** Resolve on actual selection/type transitions, not asynchronous UI-only redraws. */
 export function syncIsoRangeForSelection(iso, force=false) {
   const g=pipeRangeGeometry(iso);
-  const key=JSON.stringify([iso.doc.selectedSegmentId,iso.doc.selectedNodeId,iso.drawType]);
+  const key=JSON.stringify([iso.doc.selectedSegmentId,iso.doc.selectedNodeId,isoBottomTarget(iso).tool,Boolean(iso.drawToolArmed)]);
   if (!force && key===iso.rangeSelectionKey && g?.length===iso.rangeSyncedLength) return iso;
   const addMm=(iso.rangeBarMode==='resize'||iso.rangeBarMode==null)&&Number.isFinite(iso.rangeAddLengthMm)?iso.rangeAddLengthMm:fromRangeUnit(iso);
-  return {...iso,rangeSelectionKey:key,rangeSyncedLength:g?.length,rangeBarMode:g?'resize':'add',
-    rangeAddLengthMm:addMm,rangeLengthInput:g?toRangeUnit(g.length,iso.rangeUnit):Number.isFinite(addMm)?toRangeUnit(addMm,iso.rangeUnit):iso.rangeLengthInput,
+  const resize = g && !iso.drawToolArmed;
+  return {...iso,rangeSelectionKey:key,rangeSyncedLength:g?.length,rangeBarMode:resize?'resize':'add',
+    rangeAddLengthMm:addMm,rangeLengthInput:resize?toRangeUnit(g.length,iso.rangeUnit):Number.isFinite(addMm)?toRangeUnit(addMm,iso.rangeUnit):iso.rangeLengthInput,
     resizeFixedEnd:iso.resizeFixedEnd??'start',dragPreview:null,reroutePreview:null};
 }
 export function switchRangeMode(iso, mode) {
@@ -55,7 +62,7 @@ export function previewRangeInput(iso) {
       axis:'Resize '+seg.id};
   }
   if (iso.inputMode==='XYZ') return null;
-  const node=iso.doc.nodes.find(n=>n.id===iso.doc.activeNodeId);
+  const { node } = isoBottomTarget(iso);
   const ax=iso.lockedAxis==='AUTO'?'+X':iso.lockedAxis, dir=axisVector(ax);
   return node && dir ? {fromNodeId:node.id,from:xyz(node),to:xyz(node).map((v,i)=>v+dir[i]*len),axis:ax,lengthMm:len}:null;
 }

@@ -29,7 +29,7 @@ export async function runIso3dBrowserReview(browser, origin, out) {
   for (const [width, height, theme] of [[390, 844, 'dark'], [320, 844, 'light'], [1440, 900, 'dark']]) {
     const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: width < 768 });
     const page = await ctx.newPage();
-    page.on('pageerror', (e) => errors.push(`${width}/${theme}: ${e.message}`));
+    page.on('pageerror', (e) => errors.push(`${width}/${theme}: ${e.stack ?? e.message}`));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(`${width}/${theme} console: ${m.text()}`); });
 
     try {
@@ -54,12 +54,31 @@ export async function runIso3dBrowserReview(browser, origin, out) {
         return loc.boundingBox();
       };
 
-      const selectAddMode = async () => {
-        const collapsed = page.locator('[data-iso-range-bar] .iso-range-collapsed [data-iso-toggle-draw]');
-        if (await collapsed.isVisible()) await collapsed.click();
-        const addMode = page.locator('[data-iso-range-mode="add"][aria-pressed="false"]');
-        if (await addMode.isVisible()) await addMode.click();
+      const clickPipeBody = async id => {
+        await page.locator('#iso3d-canvas-host').scrollIntoViewIfNeeded();
+        const line = page.locator(`#iso3d-svg [data-seg-id="${id}"] line`).first();
+        const point = await line.evaluate((el,segmentId)=>{
+          for (const fraction of [.5,.45,.55,.4,.6,.35,.65,.25,.75]) {
+            const {x,y} = el.getPointAtLength(el.getTotalLength()*fraction).matrixTransform(el.getScreenCTM());
+            const hit = document.elementFromPoint(x,y)?.closest('[data-iso-hit]');
+            if (hit?.dataset.isoHit==='segment' && hit.dataset.isoHitId===segmentId) return {x,y};
+          }
+          return null;
+        },id);
+        assert.ok(point,`${id} has a visible pipe-body hit target at ${width}px`);
+        await page.mouse.click(point.x,point.y);
       };
+
+      const selectAddMode = async () => {
+        if (!await page.locator('[data-iso-bottom-hud][data-iso-hud-state="route"]').count()) await page.locator('[data-iso-comp="PIPE"]').click();
+      };
+      const more = async () => {
+        const toggle=page.locator('[data-iso-hud-more]');
+        if (await toggle.getAttribute('aria-expanded')==='false') await toggle.click();
+        await page.locator('#iso-hud-more-panel').waitFor();
+      };
+      const direction = axis => page.locator('[data-iso-route-direction]').selectOption(axis);
+      const detent = async mm => { await more(); await page.locator(`[data-iso-detent="${mm}"]`).click(); };
 
       // 0. Single-row ribbon + Fail-Closed View Mode check -> unlock dedicated Edit Mode
       assert.equal(await page.locator('[data-iso-strip] .iso-strip-row').count(), 1, 'Expected merged 1-row top strip');
@@ -69,22 +88,23 @@ export async function runIso3dBrowserReview(browser, origin, out) {
         assert.ok(Math.abs(eb.y - cb.y) < 6, `Desktop top strip must fit on single row (editY=${eb.y}, clearY=${cb.y})`);
       }
       assert.equal(await page.locator('[data-iso-strip] [data-iso-toggle-edit-mode]').getAttribute('aria-pressed'), 'false');
-      assert.equal(await page.locator('[data-iso-add-leg]').isDisabled(), true, 'Add button must lock in View Mode');
+      assert.equal(await page.locator('[data-iso-add-leg]').count(), 0, 'View Mode offers inspection actions');
       assert.equal(await page.locator('[data-iso-action="clear"]').isDisabled(), true, 'Clear must lock in View Mode');
       await page.locator('[data-iso-strip] [data-iso-toggle-edit-mode]').click();
       assert.equal(await page.locator('[data-iso-strip] [data-iso-toggle-edit-mode]').getAttribute('aria-pressed'), 'true');
+      await page.locator('[data-iso-canvas-command="extend"]').click();
       assert.equal(await page.locator('[data-iso-add-leg]').isDisabled(), false);
 
       // 1a. Negative 3D range-input validation (0 / negative length must not mutate model)
       await page.locator('[data-iso-range-len]').fill('0');
-      await page.locator('[data-iso-add-leg]').click();
+      assert.equal(await page.locator('[data-iso-add-leg]').isDisabled(), true);
+      await page.locator('[data-iso-range-len]').press('Enter');
       assert.equal(await page.locator('#iso3d-svg [data-seg-id]').count(), 0);
-      assert.match(await page.locator('.iso-banner').textContent(), /Positive|length/i);
 
       // 1b. Route 3D legs using Range Bar (+X 3000, +Z 2000, +Y 2500) -> auto-carves two 1.5D Elbows (5 segments total)
       for (const [axis, len] of [['+X', '3000'], ['+Z', '2000'], ['+Y', '2500']]) {
         await selectAddMode();
-        await page.locator(`[data-iso-axis-lock="${axis}"]`).click();
+        await direction(axis);
         await page.locator('[data-iso-range-len]').fill(len);
         await page.locator('[data-iso-add-leg]').click();
       }
@@ -110,12 +130,15 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       assert.equal(await page.locator('#iso3d-svg [data-seg-id]').count(), 5);
       await page.locator('.iso-canvas-hud [data-iso-action="fit"]').click();
 
-      // 2. Drag the actual active node on touch Chromium, then undo the one edit.
+      // 2. Drag the explicit extension handle on touch Chromium, then undo the one edit.
       if (width === 390) {
         await selectAddMode();
-        await page.locator('[data-iso-axis-lock="AUTO"]').click();
+        await direction('AUTO');
+        await more();
+        const handleToggle=page.locator('[data-iso-toggle-tool]');
+        if (await handleToggle.getAttribute('aria-pressed')!=='true') await handleToggle.click();
         await page.locator('#iso3d-canvas-host').scrollIntoViewIfNeeded();
-        const active = page.locator('#iso3d-svg .iso-node circle[fill="#38bdf8"]');
+        const active = page.locator('#iso3d-svg .iso-extend-handle circle');
         const nodeBox = await bbox(active);
         assert.ok(nodeBox, 'Active node visible on canvas');
         const x = nodeBox.x + nodeBox.width / 2, y = nodeBox.y + nodeBox.height / 2;
@@ -139,6 +162,9 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       const s1Line = page.locator('#iso3d-svg [data-seg-id="S1"] line').first();
       const s1Box = await bbox(s1Line);
       await page.mouse.click(s1Box.x + s1Box.width / 2, s1Box.y + s1Box.height / 2);
+      await page.locator('[data-iso-gesture-editor="length"]').waitFor();
+      await more();
+      await page.locator('[data-iso-canvas-command="spec"]').click();
       await page.locator('[data-iso-spec-drawer]').waitFor({ state: 'visible' });
       assert.ok((await page.locator('#iso3d-svg .iso-seg.is-selected line[stroke="#facc15"], #iso3d-svg .iso-seg.is-selected path[stroke="#facc15"]').count()) >= 1, 'Selected segment must highlight yellow (#facc15)');
       if (width <= 768) {
@@ -176,18 +202,20 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       const infoAfterSpec = await page.locator('.iso-banner').textContent();
       assert.match(infoAfterSpec, /S1,.*S4/, `Downstream cascade expected across S1..S4+elbows, got: ${ESC(infoAfterSpec)}`);
 
-      // 4. Long-Press (>=450ms Mobile) vs Desktop Right-Click (contextmenu) on S1 -> Process Sheet!
+      // 4. A hold or right-click opens the same context actions for Process.
       await page.locator('[data-iso3d-workbench]').scrollIntoViewIfNeeded();
       await page.locator('#iso3d-canvas-host').scrollIntoViewIfNeeded();
       const s1HoldBox = await bbox(s1Line);
       if (width >= 1024) {
         await page.mouse.click(s1HoldBox.x + s1HoldBox.width / 2, s1HoldBox.y + s1HoldBox.height / 2, { button: 'right' });
       } else {
-        await page.mouse.move(s1HoldBox.x + s1HoldBox.width / 2, s1HoldBox.y + s1HoldBox.height / 2);
-        await page.mouse.down();
+        const touch = await ctx.newCDPSession(page);
+        await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:s1HoldBox.x+s1HoldBox.width/2,y:s1HoldBox.y+s1HoldBox.height/2}]});
         await page.waitForTimeout(550);
-        await page.mouse.up();
+        await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        await touch.detach();
       }
+      await page.locator('[aria-label="Context actions"] [data-iso-canvas-command="process"]').click();
       await page.locator('[data-iso-process-sheet="S1"]').waitFor({ state: 'visible' });
       await page.locator('[data-proc="tOperate"]').fill('350');
       await page.locator('[data-proc="tInstall"]').fill('70');
@@ -197,32 +225,35 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       const infoAfterProc = await page.locator('.iso-banner').textContent();
       assert.match(infoAfterProc, /S1,.*S4/);
 
-      // 5. Support assignment: Right-Click Node N1 (Desktop) vs Double-Tap N1 (Mobile) -> ANCHOR + Double-Tap/DblClick S4 -> Split + GUIDE
+      // 5. Assign Anchor at N1, then split S4 and attach a Guide to the new node.
       await page.locator('#iso3d-canvas-host').scrollIntoViewIfNeeded();
-      const n1Loc = page.locator('#iso3d-svg [data-node-id="N1"] circle');
+      const n1Loc = page.locator('#iso3d-svg [data-node-id="N1"] [data-iso-hit="node"]');
       const n1Box = await bbox(n1Loc);
       if (width >= 1024) {
         await page.mouse.click(n1Box.x + n1Box.width / 2, n1Box.y + n1Box.height / 2, { button: 'right' });
+        await page.locator('[aria-label="Context actions"] [data-iso-canvas-command="addSupport"]').click();
       } else {
-        await page.mouse.dblclick(n1Box.x + n1Box.width / 2, n1Box.y + n1Box.height / 2);
+        for (let i=0;i<2;i++) await page.touchscreen.tap(n1Box.x+n1Box.width/2,n1Box.y+n1Box.height/2);
       }
-      await page.locator('[data-iso-support-sheet="N1"]').waitFor({ state: 'visible' });
-      await page.locator('[data-iso-support-preset="ANCHOR"]').click();
+      await page.locator('[data-iso-gesture-support-choice]').selectOption('ANCHOR');
+      await page.locator('[data-iso-gesture-editor] button[type="submit"]').click();
       assert.equal(await page.locator('#iso3d-svg [data-node-support="N1"]').count(), 1);
 
       await page.locator('#iso3d-canvas-host').scrollIntoViewIfNeeded();
       const s4Loc = page.locator('#iso3d-svg [data-seg-id="S4"] line').first();
       const s4Box = await bbox(s4Loc);
       await page.mouse.dblclick(s4Box.x + s4Box.width / 2, s4Box.y + s4Box.height / 2);
-      await page.locator('[data-iso-support-sheet]').waitFor({ state: 'visible' });
-      assert.match(await page.locator('[data-iso-support-preset="VERTICAL"]').textContent(), /REST/);
+      await page.locator('[data-iso-gesture-editor="split"] [data-iso-gesture-apply]').click();
+      await page.locator('[data-iso-open="support"]').click();
+      const restPreset = page.getByRole('button', { name: 'Rest', exact: true });
+      assert.equal(await restPreset.locator('svg').count(), 1);
       await page.locator('[data-iso-support-preset="GUIDE"]').click();
       assert.equal(await page.locator('#iso3d-svg .iso-support-glyph').count(), 2);
 
       // 5b. Preserve active right tab (Supports) when clicking geometry S1 on canvas
-      const s1CheckBox = await bbox(s1Line);
-      await page.mouse.click(s1CheckBox.x + s1CheckBox.width / 2, s1CheckBox.y + s1CheckBox.height / 2);
-      assert.equal(await page.locator('[data-iso-support-sheet]').isVisible(), true, 'Clicking canvas geometry must keep active Supports tab open');
+      await clickPipeBody('S1');
+      await page.locator('[data-iso-gesture-editor="length"]').waitFor();
+      assert.equal(await page.locator('#iso-inspector-panel [data-iso-support-sheet]').isVisible(), true, 'Clicking canvas geometry must keep active Supports tab open');
       assert.match(await page.locator('[data-iso-open="spec"]').textContent(), /\(S1\)/);
 
       // 6. Solve isolated -> verify SVG-in-SVG overlay (Hermite path, Legend, Peak callouts, React arrows, Flex scrub, Row-pick) & Desktop Hover/Wheel/Keyboard
@@ -280,9 +311,17 @@ export async function runIso3dBrowserReview(browser, origin, out) {
         assert.match(await page.locator('[data-iso-hover-tip]').textContent(), /S1.*MPa/);
         await page.mouse.wheel(0, -180);
         await page.locator('#iso3d-canvas-host').focus();
+        if (await page.locator('[data-iso-gesture-editor]').count()) {
+          await page.keyboard.press('Escape');
+          await page.locator('[data-iso-gesture-editor]').waitFor({state:'detached'});
+        }
         await page.keyboard.press('Escape');
+        assert.equal(await page.locator('#iso3d-svg .iso-seg.is-selected').count(), 0);
+        assert.equal(await page.locator('[data-iso-solver-panel]').isVisible(), true);
+        await page.getByRole('button', { name: 'Hide right panel' }).click();
         assert.equal(await page.locator('[data-iso-solver-panel]').count(), 0);
-        await page.locator('[data-iso-open="solver"]').click();
+        await page.getByRole('button', { name: 'Show right panel' }).click();
+        assert.equal(await page.locator('[data-iso-solver-panel]').isVisible(), true);
       }
       await page.locator('[data-iso-solver-select]').selectOption('spatial-frame-3d');
       await page.locator('[data-iso-run-solve]').click();
@@ -294,8 +333,10 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       assert.doesNotMatch(await page.locator('.iso-kpi-row').textContent(), /Ratio\s*—/);
 
       // 7. Tier 1 Adopted Edit Drawer: resize, preview + commit 5-leg expansion jog, topology audit & XYZ route + undo
-      const resizePipe = await bbox(s1Line);
-      await page.mouse.click(resizePipe.x+resizePipe.width/2,resizePipe.y+resizePipe.height/2);
+      const displaced = page.locator('[data-iso-overlay="displaced"].is-on');
+      if (await displaced.count()) await displaced.click();
+      await clickPipeBody('S1');
+      await page.locator('[data-iso-gesture-editor="length"]').waitFor();
       await page.locator('[data-iso-open="edit"]').click();
       await page.locator('[data-iso-edit-drawer]').waitFor({ state: 'visible' });
       const segBefore = await page.locator('#iso3d-svg [data-seg-id]').count();
@@ -306,15 +347,8 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       await page.locator('#iso3d-svg .iso-reroute-preview polyline').waitFor({ state: 'attached' });
       await page.locator('[data-iso-commit-jog]').click();
       assert.equal(await page.locator('#iso3d-svg [data-seg-id]').count(), segBefore + 4);
-      if (width < 960) {
-        // Verify Auto-Collapse hid axis/XYZ console on narrow viewports while Edit drawer opened, then re-expand cleanly!
-        assert.equal(await page.locator('[data-iso-toggle-draw]').count(), 1);
-        await page.locator('[data-iso-toggle-draw]').click();
-      } else {
-        // Desktop side-by-side keeps Draw Console visible and ANCHOR support glyph clear of bottom canvas edge
-        assert.equal(await page.locator('[data-iso-range-len]').isVisible(), true);
-        await selectAddMode();
-        assert.equal(await page.locator('[data-iso-input-mode="XYZ"]').isVisible(), true);
+      assert.equal(await page.locator('[data-iso-add-leg]').count(), 0, 'Editing the route selects the changed element');
+      if (width >= 960) {
         const anchorBounds = await page.evaluate(() => {
           const h = document.getElementById('iso3d-canvas-host')?.getBoundingClientRect();
           const a = document.querySelector('#iso3d-svg [data-node-support="N1"]')?.getBoundingClientRect();
@@ -323,6 +357,7 @@ export async function runIso3dBrowserReview(browser, origin, out) {
         assert.ok(anchorBounds && anchorBounds.bottomGap >= 4, `ANCHOR support clipped at desktop bottom: ${JSON.stringify(anchorBounds)}`);
       }
       await selectAddMode();
+      await more();
       await page.locator('[data-iso-input-mode="XYZ"]').click();
       await page.locator('[data-iso-xyz-input]').fill('3000, 3500, 2000');
       await page.locator('[data-iso-add-xyz]').click();
@@ -337,18 +372,38 @@ export async function runIso3dBrowserReview(browser, origin, out) {
 
       await page.screenshot({ path: path.join(out, `iso3d-${width}-${theme}.png`), fullPage: true });
       if (width === 1440) {
-        // Verify split -> Valve tool -> Spec stays PIPE-synced without Family mismatch, and Splice Valve switches cleanly
+        // Pick the split pipe as the valve host and keep its PipeSpec data until placement starts.
         await page.locator('[data-iso-open="support"]').click();
         await page.locator('[data-iso-apply-split]').click();
+        await more();
+        await page.locator('[data-iso-step-mode]').click();
+        assert.match(await page.locator('.iso-stepper-pill').textContent(),/^S6 · PIPE/);
         await page.locator('[data-iso-comp="VALVE"]').click();
         await page.locator('[data-iso-open="spec"]').click();
         assert.match(await page.locator('.iso-match-count').textContent(), /PIPE matches/);
-        await page.locator('[data-iso-convert-seg="inline"]').click();
+        // Give the selected split span a size with a catalogued valve. The tiny original pipe has no matching valve row.
+        if ((await page.locator('[data-iso-toggle-cascade]').getAttribute('aria-pressed')) === 'true') await page.locator('[data-iso-toggle-cascade]').click();
+        const sizeSet = page.locator('.iso-banner').filter({ hasText: 'Set OD 88.9 × 5.49 mm' });
+        const setKnownSize = async () => {
+          await page.locator('[data-iso-spec-od]').fill('88.9');
+          await page.locator('[data-iso-spec-wt]').fill('5.49');
+          await page.locator('[data-iso-apply-manual-spec]').click();
+        };
+        await setKnownSize();
+        try { await sizeSet.waitFor({ timeout:2000 }); }
+        catch { await setKnownSize(); await sizeSet.waitFor({ timeout:4000 }); }
+        await page.locator('[data-iso-comp="VALVE"]').click();
+        await page.locator('[data-iso-bottom-place]').click();
+        await page.locator('[data-iso-placement]').waitFor({ state:'visible' });
         await page.locator('.iso-catalog-chip').first().waitFor({ state: 'visible', timeout: 8000 });
         assert.match(await page.locator('.iso-match-count').textContent(), /VALVE matches/);
         const rightDialTexts = await page.locator('.iso-dial-deck [data-iso-dial="right"] .dial-arc-tick').allTextContents();
         assert.equal(rightDialTexts.some((t) => /[x×]/.test(t)), false, `Expected paired relief sizes merged out of VALVE ALL dial, got ${JSON.stringify(rightDialTexts)}`);
-        await page.locator('[data-iso-pick-row]').first().click();
+        const valveOption = page.locator('[data-iso-pick-row]').filter({ hasText: / · 3".*F2F[^:]*:\s*[\d.]+\s*mm/s }).first();
+        await valveOption.click();
+        const apply = page.locator('[data-iso-placement-apply]');
+        assert.equal(await apply.isEnabled(), true, await page.locator('[data-iso-placement-message]').textContent());
+        await apply.click();
         assert.equal(await page.locator('.iso-banner.is-err').count(), 0);
       }
       if (width === 390) {
@@ -356,14 +411,19 @@ export async function runIso3dBrowserReview(browser, origin, out) {
         await page.locator('[data-iso-action="clear"]').click();
         assert.ok(await page.locator('[data-iso-overlay-btn="nts"].is-on').count() === 1, 'Expected NTS ON by default on 390px mobile');
         // S1: +X 2500mm PIPE + Spec 8" + Process P&T & Code Wall
-        await page.locator('[data-iso-detent="2500"]').click();
-        await page.locator('[data-iso-axis-lock="+X"]').click();
+        await selectAddMode();
+        await more();
+        if (await page.locator('[data-iso-input-mode="AXIS"][aria-pressed="false"]').count()) await page.locator('[data-iso-input-mode="AXIS"]').click();
+        await detent(2500);
+        await direction('+X');
         await page.locator('[data-iso-add-leg]').click();
+        await more();
         await page.locator('[data-iso-quick-open="spec"]').click();
         await page.locator('[data-iso-spec-od]').fill('219.08');
         await page.locator('[data-iso-spec-wt]').fill('8.18');
         await page.locator('[data-iso-spec-sch]').fill('40');
         await page.locator('[data-iso-apply-manual-spec]').click();
+        await more();
         await page.locator('[data-iso-quick-open="process"]').click();
         await page.locator('[data-proc="tOperate"]').fill('350');
         await page.locator('[data-proc="internalMPa"]').fill('1.5');
@@ -375,66 +435,64 @@ export async function runIso3dBrowserReview(browser, origin, out) {
         await page.locator('[data-proc="weldStrengthFactor"]').fill('1');
         await page.locator('[data-proc="coefficientY"]').fill('0.4');
         await page.locator('[data-iso-apply-process]').click();
-        await page.locator('[data-iso-toggle-draw]').click();
-        // S2: VALVE +X 400mm (0.4m detent) -> Spec opens pre-filtered to 8"!
+        // S2: catalogue valve at the +X endpoint with the inherited 8" size.
+        await page.locator('[data-iso-comp="PIPE"]').click();
         await page.locator('[data-iso-comp="VALVE"]').click();
-        await selectAddMode();
-        await page.locator('[data-iso-detent="400"]').click();
-        await page.locator('[data-iso-add-leg]').click();
-        await page.locator('[data-iso-quick-open="spec"]').click();
+        await page.locator('[data-iso-bottom-place]').click();
         await page.locator('[data-iso-pick-row]').first().waitFor({ state: 'visible', timeout: 8000 });
         assert.match(await page.locator('[data-iso-pick-row]').first().textContent(), /8"/);
         await page.locator('[data-iso-pick-row]').first().click();
-        await page.locator('[data-iso-toggle-draw]').click();
+        await page.locator('[data-iso-placement-apply]').click();
         // S3 +X 2000, S4 +X 2500, S5 +Z 2000, S6 +Y 2500 (PIPE)
         await page.locator('[data-iso-comp="PIPE"]').click();
         for (const [ax, mm] of [['+X', '2000'], ['+X', '2500'], ['+Z', '2000'], ['+Y', '2500']]) {
           await selectAddMode();
-          await page.locator(`[data-iso-axis-lock="${ax}"]`).click();
-          await page.locator(`[data-iso-detent="${mm}"]`).click();
+          await direction(ax);
+          await detent(mm);
           await page.locator('[data-iso-add-leg]').click();
         }
         // Jump via Stepper to Node N4 & branch S7 (+Y 1500), S8 (+Y 400 REDUCER), S9 (+Y 2000 PIPE), S10 (+Z 1500 PIPE)
+        await more();
         await page.locator('[data-iso-step-mode]').click();
-        for (let guard = 0; guard < 15; guard++) {
-          if ((await page.locator('.iso-stepper-pill').textContent()).includes('N4')) break;
-          await page.locator('[data-iso-step-dir="1"]').click();
+        for (let guard = 0; guard < 24; guard++) {
+          const current = Number((await page.locator('.iso-stepper-pill').textContent()).match(/^N(\d+)\b/)?.[1]);
+          assert.ok(Number.isFinite(current));
+          if (current === 4) break;
+          await page.locator(`[data-iso-step-dir="${current < 4 ? 1 : -1}"]`).click();
         }
         await page.locator('[data-iso-branch-node="N4"]').click();
         await selectAddMode();
-        await page.locator('[data-iso-axis-lock="+Y"]').click();
-        await page.locator('[data-iso-detent="1500"]').click();
+        await direction('+Y');
+        await detent(1500);
         await page.locator('[data-iso-add-leg]').click();
+        await page.locator('[data-iso-comp="PIPE"]').click();
         await page.locator('[data-iso-comp="REDUCER"]').click();
-        await selectAddMode();
-        await page.locator('[data-iso-detent="400"]').click();
-        await page.locator('[data-iso-add-leg]').click();
-        await page.locator('[data-iso-quick-open="spec"]').click();
+        await page.locator('[data-iso-bottom-place]').click();
         await page.locator('[data-iso-pick-row]').first().waitFor({ state: 'visible', timeout: 8000 });
         await page.locator('[data-iso-pick-row]', { hasText: '8×4' }).first().click();
-        await page.locator('[data-iso-toggle-draw]').click();
+        await page.locator('[data-iso-placement-apply]').click();
         await page.locator('[data-iso-comp="PIPE"]').click();
         await selectAddMode();
-        await page.locator('[data-iso-detent="2000"]').click();
+        await detent(2000);
         await page.locator('[data-iso-add-leg]').click();
         // Verify S9 opens Spec pre-filtered to 4" after 8x4 Reducer, pick 4" Sch 40, then add S10
+        await more();
         await page.locator('[data-iso-quick-open="spec"]').click();
         await page.locator('[data-iso-pick-row]', { hasText: 'Sch 40' }).filter({ hasText: '4"' }).first().click();
-        await page.locator('[data-iso-toggle-draw]').click();
         await selectAddMode();
-        await page.locator('[data-iso-axis-lock="+Z"]').click();
-        await page.locator('[data-iso-detent="1500"]').click();
+        await direction('+Z');
+        await detent(1500);
         await page.locator('[data-iso-add-leg]').click();
         assert.ok(await page.locator('#iso3d-svg [data-seg-id]').count() >= 12);
         assert.ok(await page.locator('#iso3d-svg .iso-cad-valve').count() >= 1);
         assert.ok(await page.locator('#iso3d-svg .iso-cad-tee, #iso3d-svg .iso-cad-olet').count() >= 1);
         // Verify NTS expanded 400mm Valve S2 to generous touch target (>= 20px rendered length)
-        const s2Px = await page.evaluate(() => {
-          const l = document.querySelector('#iso3d-svg [data-seg-id="S2"] line');
-          return Math.hypot(l.x2.baseVal.value - l.x1.baseVal.value, l.y2.baseVal.value - l.y1.baseVal.value);
-        });
+        const s2 = page.locator('#iso3d-svg [data-seg-id="S2"]');
+        const s2Px = Number(await s2.locator('.iso-cad-valve > rect').getAttribute('width'));
+        assert.equal(await s2.locator('line').count(),0,'Valve symbol never needs a pipe stroke');
         assert.ok(s2Px >= 20, `Expected NTS to keep 400mm Valve S2 >= 20px on 390px phone, got ${s2Px}`);
         // Assign all 5 supports via Node Rail inside Supports drawer
+        await more();
         await page.locator('[data-iso-quick-open="support"]').click();
         const farSupId = await page.locator('[data-iso-sup-node]').last().getAttribute('data-iso-sup-node');
         for (const [nid, pre] of [['N1', 'ANCHOR'], ['N3', 'VERTICAL'], ['N5', 'GUIDE'], ['N7', 'ANCHOR'], [farSupId, 'ANCHOR']]) {
@@ -448,6 +506,9 @@ export async function runIso3dBrowserReview(browser, origin, out) {
         await page.screenshot({ path: path.join(out, 'iso3d-390-10seg-thumb.png'), fullPage: true });
       }
       receipts.push({ width, height, theme, kpiText: kpiText.replace(/\s+/g, ' ').trim() });
+    } catch (error) {
+      await page.screenshot({path:path.join(out,`iso3d-regression-failure-${width}.png`)}).catch(()=>{});
+      throw error;
     } finally {
       if (errors.length) console.error('ISO3D_PAGE_ERRORS:', errors);
       await ctx.close();

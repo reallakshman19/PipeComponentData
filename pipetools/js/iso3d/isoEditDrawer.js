@@ -1,13 +1,14 @@
 /** Edit, Resize, 5-Leg Expansion Reroute, Node Move & Topology Diagnostics drawer for 3D Iso Draw. */
 
-import { isRigidIsoSegment, resizeIsoSegment, moveIsoNodeRigid, previewOffsetReroute, commitOffsetReroute } from '../../../src/iso3d/isoGeometryActions.js';
+import { isRigidIsoSegment, resizeIsoSegment, previewOffsetReroute, commitOffsetReroute } from '../../../src/iso3d/isoGeometryActions.js';
+import { planIsoNodeMove } from '../../../src/iso3d/isoGestureEdits.js';
+import { drawingPointFromModel, modelPointFromDrawing } from '../../../src/iso3d/isoDrawingAxes.js';
 import { validateIsoTopology, autoConnectIsoNodes, classifyTeeMainBranch } from '../../../src/iso3d/isoTopology.js';
-import { fitIsoElbowAtNode, fitIsoTeeAtNode, fitIsoTerminalAtNode } from '../../../src/iso3d/isoFittingFitters.js';
 import { toggleBranchFittingKind } from '../../../src/iso3d/isoAutoFitting.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 import { renderIsoCanvasSvg } from './isoCanvasRenderer.js';
 import { reportResizeResult,previewRangeInput } from './isoRangeEditHelper.js';
-import { ensureIsoCatalogForSegment } from './isoCatalogLoader.js';
+import { beginIsoPlacement } from './isoPlacementControls.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -24,6 +25,7 @@ export function renderIsoEditDrawerHtml(iso) {
   const doc = iso.doc;
   const seg = editTargetSeg(doc);
   const node = doc.nodes.find((n) => n.id === (doc.selectedNodeId ?? doc.activeNodeId)) ?? doc.nodes[0];
+  const [drawX,drawY,drawZ] = node ? drawingPointFromModel([node.x,node.y,node.z],iso.drawingUpAxis) : [];
   const topo = validateIsoTopology(doc);
   const pipeLen = Math.round(segLengthMm(doc, seg) * 10) / 10;
   const canEditPipe = Boolean(seg && !isRigidIsoSegment(seg));
@@ -72,13 +74,15 @@ export function renderIsoEditDrawerHtml(iso) {
     ${node ? `<div class="iso-edit-sec">
       <div class="iso-edit-title">Node ${esc(node.id)} · deg ${deg}${teeCls?.ok ? ' (Tee main+branch)' : ''}</div>
       <div class="iso-form-grid">
-        <label>X (mm)<input type="number" step="10" data-iso-node-x value="${node.x}"></label>
-        <label>Y (mm)<input type="number" step="10" data-iso-node-y value="${node.y}"></label>
-        <label>Z (mm)<input type="number" step="10" data-iso-node-z value="${node.z}"></label>
+        <label>X (mm)<input type="number" inputmode="decimal" step="any" data-iso-node-x value="${drawX}"></label>
+        <label>Y (mm)<input type="number" inputmode="decimal" step="any" data-iso-node-y value="${drawY}"></label>
+        <label>Z (mm)<input type="number" inputmode="decimal" step="any" data-iso-node-z value="${drawZ}"></label>
       </div>
       <div class="iso-head-actions">
         <button type="button" class="iso-mini-btn" data-iso-move-node ${dis}>Move Rigid</button>
-        ${deg >= 1 && deg <= 3 ? `<button type="button" class="iso-mini-btn" data-iso-carve-fitting="${deg === 1 ? 'CAP' : deg === 2 ? 'ELBOW' : 'TEE'}" ${dis}>${deg === 1 ? 'Carve Cap' : deg === 2 ? 'Carve Elbow C2E' : 'Carve Tee C2E'}</button>` : ''}
+        ${deg >= 1 && deg <= 3 ? `<button type="button" class="iso-mini-btn" data-iso-carve-fitting="${deg === 1 ? 'CAP' : deg === 2 ? 'ELBOW' : 'TEE'}" ${dis}>${deg === 1 ? 'Fit cap' : deg === 2 ? 'Fit elbow' : 'Fit tee'}</button>` : ''}
+        ${deg === 1 ? `<button type="button" class="iso-mini-btn" data-iso-carve-fitting="FLANGE" ${dis}>Fit blind flange</button>` : ''}
+        ${deg === 3 ? `<button type="button" class="iso-mini-btn" data-iso-carve-fitting="OLET" ${dis}>Fit olet</button>` : ''}
         ${deg === 3 ? `<button type="button" class="iso-mini-btn" data-iso-toggle-branch="${esc(node.id)}" ${dis}>Tee⇄Weldolet</button>` : ''}
       </div>
     </div>` : ''}
@@ -141,10 +145,8 @@ export function bindIsoEditDrawer(host, state, onMutateDoc, rerender) {
 
   root.querySelector('[data-iso-move-node]')?.addEventListener('click', () => {
     if (!reqEdit('move node')) return;
-    const x = Number(root.querySelector('[data-iso-node-x]')?.value);
-    const y = Number(root.querySelector('[data-iso-node-y]')?.value);
-    const z = Number(root.querySelector('[data-iso-node-z]')?.value);
-    const res = moveIsoNodeRigid(state.iso3d.doc, node?.id, [x, y, z], { preserveRigid: true });
+    const xyz = ['x','y','z'].map(axis=>root.querySelector(`[data-iso-node-${axis}]`)?.valueAsNumber);
+    const res = planIsoNodeMove(state.iso3d.doc, node?.id, modelPointFromDrawing(xyz,state.iso3d.drawingUpAxis));
     if (!res.ok) { state.iso3d = { ...state.iso3d, errorBanner: res.error }; rerender(); return; }
     onMutateDoc(res.doc, `Moved ${node.id} rigidly (${res.movedCount} node(s))`);
   });
@@ -162,26 +164,7 @@ export function bindIsoEditDrawer(host, state, onMutateDoc, rerender) {
     onMutateDoc(res.doc, `${node.id}: switched branch fitting to ${res.branchKind}`);
   });
 
-  root.querySelector('[data-iso-carve-fitting]')?.addEventListener('click', (e) => {
-    if (!reqEdit('carve fitting')) return;
-    const kind = e.currentTarget.dataset.isoCarveFitting;
-    const adjPipe = state.iso3d.doc.segments.find((s) => (s.startNodeId === node.id || s.endNodeId === node.id) && !isRigidIsoSegment(s));
-    const pipeOd = Number(adjPipe?.meta?.pipe?.od_mm ?? adjPipe?.diameter ?? 0);
-    const rows = state.iso3d.catalog.rows ?? [];
-    const hit = rows.find((r) => {
-      if (!String(r.subtype ?? r.componentType ?? '').toUpperCase().includes(kind)) return false;
-      const rOd = Number(r.odMm ?? r.dimensions?.odMm?.value ?? 0);
-      return !(pipeOd > 0 && rOd > 0) || Math.abs(rOd - pipeOd) <= Math.max(4, pipeOd * 0.06);
-    });
-    if (!hit) {
-      state.iso3d = { ...state.iso3d, activeDrawer: 'spec', doc: { ...state.iso3d.doc, selectedNodeId: node.id }, infoBanner: `Pick a size-matching ${kind} in PipeSpec DB to carve ${node.id}` };
-      void ensureIsoCatalogForSegment(state, kind === 'CAP' ? 'ELBOW' : kind, rerender);
-      rerender();
-      return;
-    }
-    const fn = kind === 'ELBOW' ? fitIsoElbowAtNode : kind === 'TEE' ? fitIsoTeeAtNode : fitIsoTerminalAtNode;
-    const res = fn(state.iso3d.doc, node.id, hit, { pipeRows: state.iso3d.catalog.pipeRows });
-    if (!res.ok) { state.iso3d = { ...state.iso3d, errorBanner: res.error }; rerender(); return; }
-    onMutateDoc(res.doc, `Carved physical ${kind} at ${node.id}`);
-  });
+  root.querySelectorAll('[data-iso-carve-fitting]').forEach(button => button.addEventListener('click', () => {
+    beginIsoPlacement(state, { kind:'node', type:button.dataset.isoCarveFitting, nodeId:node.id }, rerender);
+  }));
 }

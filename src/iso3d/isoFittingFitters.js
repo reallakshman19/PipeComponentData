@@ -17,7 +17,8 @@ const numAt = (row, keys) => {
   return null;
 };
 
-const unrestrained = (node) => node && (!node.restraint || node.restraint === 'FREE');
+const unrestrained = node => node && (!node.restraint || node.restraint === 'FREE') && (!node.meta?.isoSupport || node.meta.isoSupport.preset === 'FREE') && !node.meta?.contacts?.length
+  && !Object.keys(node.meta?.springs ?? {}).length && !node.meta?.unresolvedSourceSpring;
 const cleanNps = (v) => String(v ?? '').split(/[x×]/i)[0].trim().replace(/["']/g, '');
 
 function checkSizeCompatibility(seg, row, specPatch) {

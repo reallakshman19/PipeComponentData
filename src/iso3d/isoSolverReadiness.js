@@ -2,6 +2,17 @@
 
 import { classifyGeometryApplicability } from './solvers/validation/qualificationRouter.js';
 import { checkSpatialModelPrereqs, checkEffectiveWall } from './solvers/validation/preSolveChecks.js';
+import { validateIsoTopology } from './isoTopology.js';
+import { isoVerticalSupport } from './isoVerticalSupport.js';
+
+function geometryNodeMeta(node) {
+  const meta = structuredClone(node.meta ?? {});
+  if (isoVerticalSupport(meta.isoSupport?.preset)?.liftOff) {
+    // Older saved sketches used a down-facing solver normal for a rest.
+    for (const c of meta.contacts ?? []) if (c.id === `${node.id}:rest` && c.axis === 'z') c.sign = 1;
+  }
+  return meta;
+}
 
 function firstDefined(segments, key) {
   for (const s of segments) {
@@ -19,7 +30,7 @@ export function compileIsoToGeometry(doc, solverConfig = {}) {
     y: n.y,
     z: n.z,
     ...(n.restraint && n.restraint !== 'FREE' ? { restraint: n.restraint } : {}),
-    meta: structuredClone(n.meta ?? {}),
+    meta: geometryNodeMeta(n),
   }));
 
   const segments = (doc?.segments ?? []).map((s) => {
@@ -127,6 +138,14 @@ export function evaluateIsoReadiness(doc, requestedMode = 'AUTO', solverConfig =
   if (missingSpecs.length) blockers.push(`Missing OD/Wall on: ${missingSpecs.join(', ')} (tap element -> PipeSpec DB).`);
   if (badReducers.length) blockers.push(`Reducer outlet size missing on: ${badReducers.join(', ')} (tap element -> Spec to pick Reducer).`);
   const needsSupport = !['gc3d-cantilever', 'branch-screening', 'straight-pipe-pressure-design'].includes(resolvedSolverId);
+  if (needsSupport || requestedMode === 'AUTO') {
+    for (const n of geometry.nodes) {
+      const support = n.meta.isoSupport;
+      if (support?.unconfirmedGaps?.length || support?.clearances?.some(r => r.neg === null || r.pos === null)) {
+        blockers.push(`Support gap at ${n.id} is unresolved. Confirm the clearance and side in Supports.`);
+      }
+    }
+  }
   if (needsSupport) {
     for (const n of geometry.nodes) {
       const spring = n.meta.unresolvedSourceSpring;
@@ -141,7 +160,8 @@ export function evaluateIsoReadiness(doc, requestedMode = 'AUTO', solverConfig =
     blockers.push('Response spectrum requires at least 2 [T, Sa] spectrum points.');
   }
 
-  const warnings = [...(doc?.importWarnings??[])];
+  const missingElbows = validateIsoTopology(doc).issues.filter(issue => issue.code === 'MISSING_ELBOW');
+  const warnings = [...(doc?.importWarnings ?? []), ...missingElbows.map(issue => issue.message)];
   const assumedAllowable = geometry.segments.filter(s=>s.meta.allowableBasis==='preliminary' && s.meta.allowableMPa > 0);
   if (assumedAllowable.length) {
     const values = [...new Set(assumedAllowable.map(s=>s.meta.allowableMPa))];

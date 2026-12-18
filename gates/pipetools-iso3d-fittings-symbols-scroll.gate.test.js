@@ -112,8 +112,14 @@ test('Auto Tee vs Weldolet heuristic, OLET catalog family, CAD symbols & wheel d
   assert.ok(elbowSvg.includes('iso-elbow-arc') && !elbowSvg.includes('NaN'));
   assert.ok(segmentBodyAndGlyphSvg({ type: 'VALVE' }, { x: 0, y: 0 }, { x: 60, y: 0 }, 10, '#38bdf8', { hasSpecs: true }).includes('iso-cad-valve'));
   assert.ok(segmentBodyAndGlyphSvg({ type: 'FLANGE' }, { x: 0, y: 0 }, { x: 30, y: 0 }, 10, '#38bdf8', { hasSpecs: true }).includes('iso-cad-flange'));
-  assert.ok(supportGlyphSvg({ id: 'N2', restraint: 'GUIDE_X' }, { x: 50, y: 50 }, [1, 0]).includes('<polyline'));
-  assert.ok(supportGlyphSvg({ id: 'N3', restraint: 'STOP_Y' }, { x: 50, y: 50 }, [0, 1]).includes('<line'));
+  const guide = supportGlyphSvg({ id:'N2',restraint:'GUIDE_X' },{ x:50,y:50 });
+  assert.match(guide,/data-iso-restraint-role="guide" data-iso-restraint-axis="Y"/);
+  assert.match(guide,/data-iso-side="−Y"[^>]*><g transform="rotate\([^)]+\)"><path/);
+  assert.match(guide,/data-iso-side="\+Y"[^>]*><g transform="rotate\([^)]+\)"><path/);
+  const stop = supportGlyphSvg({ id:'N3',restraint:'STOP_Y' },{ x:50,y:50 });
+  assert.match(stop,/data-iso-restraint-role="stop" data-iso-restraint-axis="Y"/);
+  assert.match(stop,/data-iso-side="−Y"[^>]*><g transform="rotate\([^)]+\)"><path/);
+  assert.match(stop,/data-iso-side="\+Y"[^>]*><g transform="rotate\([^)]+\)"><path/);
   assert.ok(junctionSymbolSvg(small.nodes[1], { x: 50, y: 50 }, small.segments, new Map([['N1', { x: 0, y: 50 }], ['N2', { x: 50, y: 50 }], ['N3', { x: 100, y: 50 }], ['N4', { x: 50, y: 10 }]]), true).includes('WOL'));
 
   // Wheel scroll across 5-row vertical dial + commit + clamping bounds

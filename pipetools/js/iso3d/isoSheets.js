@@ -1,15 +1,15 @@
 /** Long-press Process Properties sheet & Support Assignment sheet for 3D Iso Draw. */
-import { splitSegmentAtFraction } from '../../../src/iso3d/isoRouteModel.js';
-import { PRESSURE_AXIAL_BASIS_OPTIONS, SUPPORT_PRESET_TYPES, applySegmentProcessProperties, applyNodeSupport, resolveNodeDominantAxis } from '../../../src/iso3d/isoProcessAndSupportModel.js';
+import { PRESSURE_AXIAL_BASIS_OPTIONS, applySegmentProcessProperties, resolveNodeDominantAxis } from '../../../src/iso3d/isoProcessAndSupportModel.js';
 import {isoProcessDisplay,convertIsoProcessDraft,getIsoProcessDraft,setIsoProcessDraft} from './isoProcessDraft.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
+import { isoSupportPresentation } from '../../../src/iso3d/isoSupportPresentation.js';
+import { isoSupportIcon, renderIsoSupportPresets } from './isoSupportIcons.js';
+import { renderIsoProcessMaps, bindIsoProcessMaps } from './isoPresentation.js';
+import { drawingAxis } from '../../../src/iso3d/isoDrawingAxes.js';
+import { renderIsoGapControls } from './isoGapControls.js';
+import { bindIsoSupportActions } from './isoSupportActions.js';
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const valOf = (v) => v == null ? '' : String(v);
-const SUP_MARK = { ANCHOR: '▲', PIN: '▲', VERTICAL: '▬', GUIDE: '▢', STOP: '▢', SPRING: '∿', FRICTION: '⊟' };
-const supBadge = (restraint) => {
-  const key = Object.keys(SUP_MARK).find((k) => String(restraint ?? '').toUpperCase().startsWith(k));
-  return key ? ` ${SUP_MARK[key]}` : '';
-};
 export function renderProcessSheetHtml(iso) {
   const segId = iso.processTargetSegId ?? iso.doc.selectedSegmentId ?? iso.doc.segments.at(-1)?.id;
   const seg = iso.doc.segments.find((s) => s.id === segId);
@@ -35,6 +35,7 @@ export function renderProcessSheetHtml(iso) {
       <button type="button" class="iso-mini-btn" data-iso-unit="temp">°${esc(tUnit)}</button>
       <button type="button" class="iso-mini-btn" data-iso-unit="pressure">${esc(pUnit)}</button>
     </div>
+    ${renderIsoProcessMaps(iso.overlay?.colorMode)}
     <div class="iso-form-grid">
       <label data-sec="pt" ${sec !== 'pt' ? 'hidden' : ''}>T Operate (°${esc(tUnit)})<input type="number" step="any" data-proc="tOperate" value="${esc(valOf(display('tOperate')))}" placeholder="350"></label>
       <label data-sec="pt" ${sec !== 'pt' ? 'hidden' : ''}>T Install (°${esc(tUnit)})<input type="number" step="any" data-proc="tInstall" value="${esc(valOf(display('tInstall')))}" placeholder="70"></label>
@@ -70,31 +71,31 @@ export function renderSupportSheetHtml(iso) {
   const propSeg=proposal&&iso.doc.segments.find(s=>s.id===proposal.segmentId),a=propSeg&&iso.doc.nodes.find(n=>n.id===propSeg.startNodeId),b=propSeg&&iso.doc.nodes.find(n=>n.id===propSeg.endNodeId);
   const deltas=a&&b?[Math.abs(a.x-b.x),Math.abs(a.y-b.y),Math.abs(a.z-b.z)]:null;
   const tangentAxis=deltas?['X','Y','Z'][deltas.indexOf(Math.max(...deltas))]:resolveNodeDominantAxis(iso.doc,node.id);
-  const currentPreset = node.meta?.isoSupport?.preset ?? (node.restraint && node.restraint !== 'FREE' ? node.restraint.split('_')[0] : 'FREE');
+  const up = iso.drawingUpAxis ?? 'Z';
+  const currentSupport = isoSupportPresentation(node, up, tangentAxis);
   const springK = proposal?'':node.meta?.springs?.z ?? '';
   const unresolvedSpring = !proposal && node.meta?.unresolvedSourceSpring;
-  const contact0 = proposal?{}:node.meta?.contacts?.[0] ?? {};
+  const contact0 = proposal?{}:node.meta?.contacts?.find(c => c.axis === 'z') ?? {};
   const supRows = iso.catalog.supportRows ?? [];
   const pipeSegs = iso.doc.segments.filter((s) => s.type !== 'VALVE' && s.type !== 'FLANGE');
   const splitTargetId = iso.doc.selectedSegmentId && pipeSegs.some((s) => s.id === iso.doc.selectedSegmentId) ? iso.doc.selectedSegmentId : pipeSegs.at(-1)?.id;
   const fracPct = Math.round((iso.splitFraction ?? 0.5) * 100);
   const dis = iso.editMode === true ? '' : 'disabled';
-  return `<div class="iso-sheet" data-iso-support-sheet="${esc(node.id)}">
+  return `<div class="iso-sheet" data-iso-support-sheet="${esc(node.id)}" data-tangent-axis="${tangentAxis}">
     <div class="iso-drawer-head">
-      <div><strong>Support · ${esc(node.id)}</strong> <span class="iso-pill">${tangentAxis}-axis</span> <span class="iso-pill">${esc(node.meta?.isoSupport?.tag ?? node.restraint ?? 'FREE')}</span></div>
+      <div><strong>Support · ${esc(node.id)}</strong> <span class="iso-pill">Pipe ${drawingAxis(tangentAxis, up)}</span> <span class="iso-pill">${esc(currentSupport.label)}</span></div>
       <button type="button" class="iso-mini-btn" data-iso-close-drawer>✕</button>
     </div>
     ${proposal?`<div role="status">Proposed support at ${esc(proposal.segmentId)} · ${Math.round(proposal.fraction*100)}%. Select a preset to apply; <button type="button" class="iso-mini-btn" data-iso-cancel-support-proposal>Cancel</button></div>`:''}
     ${unresolvedSpring?`<div role="status">${esc(unresolvedSpring.id)} · UXML spring · ${esc(unresolvedSpring.direction)} direction · ${springK === '' ? 'Stiffness missing' : 'Stiffness entered for this sketch'}</div>`:''}
     <div class="iso-node-rail" role="group" aria-label="Select route node">
-      ${iso.doc.nodes.map((n) => `<button type="button" class="iso-ax-btn ${n.id === node.id ? 'active' : ''}" data-iso-sup-node="${esc(n.id)}">${esc(n.id)}${esc(supBadge(n.restraint))}</button>`).join('')}
-    </div>
-    <div class="iso-preset-grid">
-      ${SUPPORT_PRESET_TYPES.map((p) => {
-        const lbl = p === 'GUIDE' ? `GUIDE_${tangentAxis}` : p === 'STOP' ? `STOP_${tangentAxis}` : p === 'FRICTION_SHOE' ? 'FRICTION SHOE' : p === 'VERTICAL' ? 'REST (Vert)' : p;
-        return `<button type="button" class="iso-preset-btn ${currentPreset === p ? 'is-active' : ''}" data-iso-support-preset="${p}" ${dis}>${esc(lbl)}</button>`;
+      ${iso.doc.nodes.map((n) => {
+        const support=isoSupportPresentation(n, up);
+        return `<button type="button" class="iso-ax-btn ${n.id === node.id ? 'active' : ''}" data-iso-sup-node="${esc(n.id)}" aria-label="${esc(`${n.id} · ${support.label}`)}">${esc(n.id)}${support.kind==='FREE'?'':isoSupportIcon(support.kind, support.axis, up)}</button>`;
       }).join('')}
     </div>
+    ${proposal ? '' : renderIsoGapControls(iso, node, currentSupport, dis)}
+    ${renderIsoSupportPresets(tangentAxis, proposal ? null : currentSupport.kind, Boolean(dis), up)}
     ${pipeSegs.length ? `<div class="iso-slider-row">
       <select data-iso-split-seg aria-label="Segment to split">${pipeSegs.map((s) => `<option value="${esc(s.id)}" ${s.id === splitTargetId ? 'selected' : ''}>Split ${esc(s.id)}</option>`).join('')}</select>
       <input type="range" min="20" max="80" step="10" value="${fracPct}" data-iso-split-frac aria-label="Split fraction percent">
@@ -102,7 +103,7 @@ export function renderSupportSheetHtml(iso) {
     </div>` : ''}
     <div class="iso-form-grid">
       <label>Spring k (N/mm)<input type="number" step="any" min="0.1" data-sup="stiffnessNPerMm" value="${esc(springK)}"></label>
-      <label>Gap (mm)<input type="number" step="any" min="0" data-sup="gapMm" value="${esc(contact0.gapMm ?? '')}"></label>
+      ${currentSupport.kind === 'FRICTION_SHOE' && !proposal ? `<label>Shoe gap (mm)<input type="number" step="any" min="0" data-sup="gapMm" value="${esc(contact0.gapMm ?? '')}"></label>` : ''}
       <label>Friction μ<input type="number" step="any" min="0" data-sup="frictionCoefficient" value="${esc(contact0.frictionCoefficient ?? '')}"></label>
       <label>Normal k (N/mm)<input type="number" step="any" min="1" data-sup="normalStiffnessNPerMm" value="${esc(contact0.normalStiffnessNPerMm ?? '')}"></label>
       ${supRows.length ? `<label>PipeSpec Support<select data-sup="supportCatalogId"><option value="">Custom Preset</option>${supRows.map((r) => `<option value="${esc(r.id)}">${esc(r.supportKind ?? r.id)}</option>`).join('')}</select></label>` : ''}
@@ -113,6 +114,7 @@ export function bindIsoSheets(host, state, onMutateDoc, rerender) {
   const procEl = host.querySelector('[data-iso-process-sheet]');
   if (procEl) {
     const segId = procEl.dataset.isoProcessSheet;
+    bindIsoProcessMaps(procEl, state, rerender);
     procEl.querySelectorAll('[data-iso-proc-sec]').forEach((b) => b.addEventListener('click', () => {
       const nextSec = b.dataset.isoProcSec;
       state.iso3d = { ...state.iso3d, procSection: nextSec };
@@ -144,53 +146,5 @@ export function bindIsoSheets(host, state, onMutateDoc, rerender) {
       onMutateDoc(res.doc, `Updated process on ${res.processUpdatedIds.join(', ')}`);
     });
   }
-  const supEl = host.querySelector('[data-iso-support-sheet]');
-  if (supEl) {
-    const nodeId = supEl.dataset.isoSupportSheet;
-    supEl.querySelector('[data-iso-cancel-support-proposal]')?.addEventListener('click',()=>{state.iso3d={...state.iso3d,supportProposal:null};rerender();});
-    supEl.querySelectorAll('[data-iso-sup-node]').forEach((b) => b.addEventListener('click', () => {
-      const nid = b.dataset.isoSupNode;
-      state.iso3d = { ...state.iso3d, supportTargetNodeId: nid, supportProposal:null, doc: { ...state.iso3d.doc, selectedNodeId: nid } };
-      rerender();
-    }));
-    supEl.querySelector('[data-iso-split-frac]')?.addEventListener('input', (e) => {
-      state.iso3d.splitFraction = Number(e.target.value) / 100;
-      const btn = supEl.querySelector('[data-iso-apply-split]');
-      if (btn) btn.textContent = `+ @ ${e.target.value}%`;
-    });
-    supEl.querySelector('[data-iso-apply-split]')?.addEventListener('click', () => {
-      const g = assertIsoEditMode(state.iso3d, 'split pipe segment');
-      if (!g.ok) { state.iso3d = { ...state.iso3d, errorBanner: g.error }; return rerender(); }
-      const sid = supEl.querySelector('[data-iso-split-seg]')?.value;
-      if (!sid) return;
-      try {
-        const res = splitSegmentAtFraction(state.iso3d.doc, sid, state.iso3d.splitFraction ?? 0.5);
-        state.iso3d = { ...state.iso3d, supportTargetNodeId: res.splitNodeId };
-        onMutateDoc(res.doc, `Split ${sid} at ${res.splitNodeId} for support`);
-      } catch (err) { state.iso3d = { ...state.iso3d, errorBanner: err.message }; rerender(); }
-    });
-    supEl.querySelectorAll('[data-iso-support-preset]').forEach((btn) => btn.addEventListener('click', () => {
-      const g = assertIsoEditMode(state.iso3d, 'assign support');
-      if (!g.ok) { state.iso3d = { ...state.iso3d, errorBanner: g.error }; return rerender(); }
-      const read = (k) => supEl.querySelector(`[data-sup="${k}"]`)?.value;
-      const proposal=state.iso3d.supportProposal;
-      let doc=state.iso3d.doc,target=nodeId;
-      if(proposal?.segments===doc.segments){
-        if(btn.dataset.isoSupportPreset==='FREE'){state.iso3d={...state.iso3d,supportProposal:null};return rerender();}
-        try{const split=splitSegmentAtFraction(doc,proposal.segmentId,proposal.fraction,{virtualStation:true});doc=split.doc;target=split.splitNodeId;}catch(err){state.iso3d={...state.iso3d,errorBanner:err.message};return rerender();}
-      }
-      const res = applyNodeSupport(doc, target, {
-        preset: btn.dataset.isoSupportPreset,
-        stiffnessNPerMm: read('stiffnessNPerMm'),
-        gapMm: read('gapMm'),
-        frictionCoefficient: read('frictionCoefficient'),
-        normalStiffnessNPerMm: read('normalStiffnessNPerMm'),
-        supportCatalogId: read('supportCatalogId') || null,
-      });
-      if (!res.ok) { state.iso3d = { ...state.iso3d, errorBanner: res.error }; rerender(); return; }
-      if(proposal?.segments===state.iso3d.doc.segments)res.doc.history=doc.history;
-      state.iso3d={...state.iso3d,supportProposal:null,supportTargetNodeId:target};
-      onMutateDoc(res.doc, `Assigned ${btn.textContent} support at ${target}`);
-    }));
-  }
+  bindIsoSupportActions(host, state, onMutateDoc, rerender);
 }

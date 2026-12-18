@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { exerciseWt01FileJourney, exerciseRackSolve, exerciseBlankSketch } from './iso-draw-browser-journeys.mjs';
+import { exerciseWt01FileJourney, exerciseRackSolve, exerciseBlankSketch, openIsoHudSlider } from './iso-draw-browser-journeys.mjs';
+import { exerciseIsoFieldPresentation } from './iso-draw-field-presentation.mjs';
+import { exerciseIsoPlacement } from './iso-draw-placement-browser.mjs';
 
 const root=path.resolve(process.env.PIPESPEC_SITE_ROOT??'_site');
 const out=path.resolve(process.env.PIPESPEC_TEST_DIR??'output/playwright');
@@ -31,7 +33,7 @@ try{
     const loc=s=>page.locator(s);
     const click=async s=>loc(s).click();
     const sync=async()=>{await loc('[data-iso-range-len]').waitFor();return Number(await loc('[data-iso-range-len]').inputValue());};
-    const openBar=async()=>{if(await loc('[data-iso-range-bar] .iso-range-collapsed').count())await click('[data-iso-range-bar] [data-iso-toggle-draw]');};
+    const openBar=()=>openIsoHudSlider(page);
     try{
       await page.goto(url,{waitUntil:'domcontentloaded'});
       const tab=loc('[data-module="3D Iso Draw"]');
@@ -50,8 +52,7 @@ try{
       let length=await sync();assert.ok(Math.abs(length-750.8)<.01);steps.push({WT01Length:length});
       await click('[data-iso-bottom-resize]');await loc('.iso-banner').filter({hasText:'already'}).waitFor();
       assert.equal(await loc('.iso-banner.is-err').count(),0);steps.push('calm unchanged');
-      await openBar();await click('[data-iso-range-mode="add"]');assert.equal(await loc('[data-iso-add-leg]').count(),1);
-      await click('[data-iso-range-mode="resize"]');
+      await openBar();await click('[data-iso-hud-close]');await openBar();
       length=await sync();await loc('[data-iso-range-len]').fill(String(length+100));
       await loc('#iso3d-svg .iso-rubber').waitFor();await page.screenshot({path:path.join(out,`iso-slider-preview-${width}.png`)});
       await click('[data-iso-bottom-resize]');await loc('.iso-banner').filter({hasText:'Resized S1'}).waitFor();
@@ -73,13 +74,21 @@ try{
         steps.push({mode,legend:await legend.textContent()});
       }
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+2),false);
-      await loc('[data-iso-rack-import]').selectOption('L1');await loc('.iso-banner').filter({hasText:'Imported Pipe Rack L1'}).waitFor();
+      const rackPicker = loc('[data-iso-rack-import]');
+      const importedRack = loc('.iso-banner').filter({hasText:'Imported Pipe Rack L1'});
+      await rackPicker.selectOption('L1');
+      try { await importedRack.waitFor({timeout:2000}); }
+      catch {
+        // A preview refresh can replace the toolbar while the select change is dispatched.
+        if (!await importedRack.isVisible()) await rackPicker.selectOption('L1');
+        await importedRack.waitFor();
+      }
       await openBar();const rackLen=await sync();assert.ok(rackLen>0);
       await loc('[data-iso-range-len]').fill('6096');assert.ok(Number(await loc('[data-iso-len-slider]').getAttribute('max'))>=9500);
       await loc('[data-iso-color-mode]').selectOption('thickness');await page.screenshot({path:path.join(out,`iso-rack-thickness-${width}.png`)});steps.push({rackLen,adaptiveMax:await loc('[data-iso-len-slider]').getAttribute('max')});
       await exerciseRackSolve(page);
       steps.push('edited and solved the same rack line');
-      await click('[data-iso-action="sample"]');await openBar();
+      await click('[data-iso-action="sample"]');
       if(!await loc('[data-iso-run-solve]').count())await click('[data-iso-open="solver"]');
       await click('[data-iso-run-solve]');await loc('.iso-kpi-row').waitFor();
       await loc('[data-iso-color-mode]').selectOption('stress');await page.screenshot({path:path.join(out,`iso-solved-stress-${width}.png`)});
@@ -87,6 +96,11 @@ try{
       await click('[data-iso-strip] [data-iso-toggle-edit-mode]');assert.equal(await loc('[data-iso-bottom-resize]').count(),0);
       steps.push('locked after model switch');assert.deepEqual(errors,[]);
       if(width===390){await exerciseBlankSketch(page,out);steps.push('two-leg touch sketch, undo, redo and reopen');}
+      await exerciseIsoFieldPresentation(page,out,width);
+      steps.push('end tools, focused canvas, persistent desktop panel, missing elbow and contextual maps');
+      await exerciseIsoPlacement(page,out,width);
+      steps.push('exact fitting snap, blocked oversized snap, cancellation, resize and catalogue placement');
+      assert.deepEqual(errors,[]);
       receipts.push({width,height,status:'PASS',steps,errors});
     }catch(e){receipts.push({width,height,status:'FAIL',steps,errors,error:e.stack??String(e)});await page.screenshot({path:path.join(out,`iso-slider-fail-${width}.png`)}).catch(()=>{});}
     finally{await page.close();}

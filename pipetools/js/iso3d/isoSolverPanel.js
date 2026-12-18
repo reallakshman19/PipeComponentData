@@ -1,3 +1,4 @@
+import { serializeIsoCanvasSvg } from './isoSvgDownload.js';
 import {buildIsoResultCsv,caseBasis} from './isoResultReceipt.js';
 import { renderIsoSolveInputBasis } from './isoInputBasisView.js';
 import { summarizeIsoInputBasis } from '../../../src/iso3d/isoInputBasis.js';
@@ -178,10 +179,8 @@ export function bindIsoSolverPanel(host, state, rerender) {
       rerender();
     });
   });
-  host.querySelector('[data-iso-export-svg]')?.addEventListener('click', () => {
-    const svg = document.getElementById('iso3d-svg');
-    if (svg) downloadText('pipetools-3d-iso.svg', svg.outerHTML, 'image/svg+xml');
-  });
+  host.querySelector('[data-iso-export-svg]')?.addEventListener('click', () =>
+    downloadText('pipetools-3d-iso.svg', serializeIsoCanvasSvg(host.querySelector('#iso3d-svg')), 'image/svg+xml'));
   host.querySelector('[data-iso-export-uxml]')?.addEventListener('click', () => {
     const exchange=buildIsoExchange(state.iso3d.doc);
     downloadText('pipetools-3d-iso.uxml.xml',exchange.xml,'application/xml');
