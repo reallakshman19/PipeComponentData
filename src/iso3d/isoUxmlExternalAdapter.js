@@ -1,5 +1,4 @@
 /** Reconstructs connected 3D Iso docs from external piping-adapter/v1 (CEG) UXML topologies. */
-
 import { resolveSourceSupportHost } from './isoSourceSupportHost.js';
 import { captureIsoSourceMap } from './isoSourceMap.js';
 import { fitIsoElbowAtNode } from './isoFittingFitters.js';
@@ -12,36 +11,35 @@ import {
   resolveComponentOdWall,
   splitClosestSegmentAtPoint,
 } from './isoUxmlAttrHelper.js';
-
 const dist3 = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
 const ptKey = (pt) => pt.map((c) => Math.round(c * 2) / 2).join(',');
-
 export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaName }) {
   const compById = new Map((g.components ?? []).map((c) => [c.id, c]));
   const anchorById = new Map((g.anchors ?? []).map((a) => [a.id, a]));
   const units = g.units ?? {};
   const nodes = [];
   const coordBuckets = new Map();
-  const anchorToNode = new Map();
-
+  const anchorToNode = new Map(), explicitAnchors=new Map();
   const ensureNodeForAnchor = (anchorId) => {
     if (!anchorId) return null;
     if (anchorToNode.has(anchorId)) return anchorToNode.get(anchorId);
     const a = anchorById.get(anchorId);
     const pt = a ? readPt(a.point ?? a.coords, scale) : null;
     if (!pt) return null;
-    const key = ptKey(pt);
+    const editorId=compById.get(a.componentId)?.rawAttributes?.SOURCE==='pipetools-iso3d'?a.meta?.isoEditorNodeId:null;
+    const key=editorId?'editor:'+editorId+':'+ptKey(pt):ptKey(pt);
     let node = coordBuckets.get(key);
     if (!node) {
       node = { id: `N${nodes.length + 1}`, x: pt[0], y: pt[1], z: pt[2], meta: structuredClone(a.meta ?? {}) };
+      if(editorId)delete node.meta.isoEditorNodeId;
       if (a.restraint) node.restraint = a.restraint;
       nodes.push(node);
       coordBuckets.set(key, node);
     }
     anchorToNode.set(anchorId, node.id);
+    if(editorId)explicitAnchors.set(anchorId,node.id);
     return node.id;
   };
-
   const segments = [];
   const pendingOlets = [];
   let sIdx = 1;
@@ -52,7 +50,6 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
       diameter: od, thickness: wall, material: mat, meta,
     });
   };
-
   for (const s of g.segments ?? []) {
     const sTypeUp = String(s.type ?? '').toUpperCase();
     if (sTypeUp === 'SUPPORT_ASSOCIATION') continue;
@@ -65,7 +62,6 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
       ...(type === 'VALVE' || type === 'FLANGE' || type === 'GASKET' ? { rigid: true } : {}),
       ...(c.id ? { sourceComponentId: c.id, sourceSegmentId: s.id, sourceLineRef: c.pipelineRef } : {}),
     };
-
     if (type === 'TEE' && Array.isArray(c.anchorIds) && c.anchorIds.length >= 3) {
       const roleMap = new Map(c.anchorIds.map((aid) => [String(anchorById.get(aid)?.role ?? '').toUpperCase(), aid]));
       const cpId = roleMap.get('CP');
@@ -83,7 +79,6 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
         continue;
       }
     }
-
     const startNodeId = ensureNodeForAnchor(s.startAnchorId);
     const endNodeId = ensureNodeForAnchor(s.endAnchorId);
     if (!startNodeId || !endNodeId) {
@@ -140,6 +135,7 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
       if (split) { doc = split.doc; targetNodeId = split.nodeId; }
     }
     if (!targetNodeId) { (doc.importWarnings??=[]).push('Unresolved support host: '+sup.id); continue; }
+    if(host.host.confidence==='EXPLICIT_ENGINEERING'&&compById.get(host.host.componentId)?.rawAttributes?.SOURCE==='pipetools-iso3d')explicitAnchors.set(sup.supportAnchorId,targetNodeId);
     const preset = mapSupportPreset(sup);
     const r = sup.restraint ?? {};
     const warn=message=>(doc.importWarnings??=[]).push(sup.id+': '+message);
@@ -166,7 +162,9 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
     const ep1Pt = readPt(anchorById.get(roleMap.get('EP1'))?.point, scale);
     const ep2Pt = readPt(anchorById.get(roleMap.get('EP2'))?.point, scale);
     if (!cpPt || !ep1Pt || !ep2Pt) continue;
-    const cpNode = doc.nodes.find((n) => dist3([n.x, n.y, n.z], cpPt) <= 1.5);
+    const cpId=roleMap.get('CP'), cpAnchor=anchorById.get(cpId), editorId=elb.rawAttributes?.SOURCE==='pipetools-iso3d'?cpAnchor?.meta?.isoEditorNodeId:null;
+    const generatedNode=editorId?coordBuckets.get('editor:'+editorId+':'+ptKey(cpPt)):null;
+    const cpNode=generatedNode?doc.nodes.find(n=>n.id===generatedNode.id):doc.nodes.find((n)=>dist3([n.x,n.y,n.z],cpPt)<=1.5);
     const c2e = dist3(cpPt, ep1Pt);
     if (!cpNode || !(c2e > 1)) continue;
     const adj = doc.segments.find((s) => s.startNodeId === cpNode.id || s.endNodeId === cpNode.id);
@@ -188,6 +186,6 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
   doc.activeNodeId = doc.nodes.at(-1)?.id ?? doc.nodes[0].id;
   doc.selectedSegmentId = doc.segments[0]?.id ?? null;
   doc.selectedNodeId = null;
-  doc.sourceMap = captureIsoSourceMap(g, doc, scale);
+  doc.sourceMap = captureIsoSourceMap(g, doc, scale, explicitAnchors);
   return doc;
 }

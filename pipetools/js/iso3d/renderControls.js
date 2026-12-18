@@ -10,7 +10,7 @@ import { ensureIsoCatalogForSegment } from './isoCatalogLoader.js';
 import { scheduleIsoCanvasRedraw } from './isoCanvasHandlers.js';
 import { importIsoUxmlFile, importRackLineIntoIso, loadWt01MockUxml, renderRackImportControl } from './isoMockLoader.js';
 import { downloadText } from './isoSolverPanel.js';
-import { bindIsoThumbRange, UNIT_MM } from './isoThumbControls.js';
+import { bindIsoThumbRange } from './isoThumbControls.js';
 import { buildSampleZLoopDoc } from './state.js';
 
 export const ISO_COMPONENT_TYPES = Object.freeze([
@@ -83,8 +83,8 @@ export function bindIso3dStrip(host, state, onMutateDoc, rerender, onLoadDoc = o
       const g = assertIsoEditMode(iso, act);
       if (!g.ok) { state.iso3d = { ...iso, errorBanner: g.error }; return rerender(); }
     }
-    if (act === 'undo') return onMutateDoc(undoIsoDoc(iso.doc), null);
-    if (act === 'redo') return onMutateDoc(redoIsoDoc(iso.doc), null);
+    if (act === 'undo') return onMutateDoc(undoIsoDoc(iso.doc), 'Undone last edit');
+    if (act === 'redo') return onMutateDoc(redoIsoDoc(iso.doc), 'Redone edit');
     if (act === 'delete') return onMutateDoc(deleteSelection(iso.doc), 'Deleted selected element');
     if (act === 'sample') {
       const sample = buildSampleZLoopDoc();
@@ -165,17 +165,6 @@ export function bindIsoStageControls(host, state, seg, onMutate, rerender) {
     if (Number.isFinite(v)) state.iso3d = { ...state.iso3d, draftElevationMm: v };
   });
   host.querySelector('[data-iso-xyz-input]')?.addEventListener('input', (e) => { state.iso3d.xyzInput = e.target.value; });
-  host.querySelector('[data-iso-range-len]')?.addEventListener('input', (e) => { state.iso3d.rangeLengthInput = e.target.value; });
-  host.querySelector('[data-iso-range-unit]')?.addEventListener('change', (e) => { const iso=state.iso3d, raw=iso.rangeLengthInput.trim(), next=e.target.value;
-    const mm=raw?Number(raw)*UNIT_MM[iso.rangeUnit]:NaN;
-    state.iso3d={...iso,rangeUnit:next,rangeLengthInput:Number.isFinite(mm)?String(mm/UNIT_MM[next]):raw,dragPreview:null};
-    rerender(); });
-  host.querySelectorAll('[data-iso-step]').forEach((b) => b.addEventListener('click', () => {
-    const stepUnit = Number(b.dataset.isoStep) / (UNIT_MM[state.iso3d.rangeUnit] ?? 1);
-    const next = Math.max(1, (Number(state.iso3d.rangeLengthInput) || 0) + stepUnit);
-    state.iso3d = { ...state.iso3d, rangeLengthInput: Number.isInteger(next) ? String(next) : next.toFixed(2) };
-    rerender();
-  }));
   host.querySelectorAll('[data-iso-open]').forEach((b) => b.addEventListener('click', () => {
     const target = b.dataset.isoOpen;
     const nextDrawer = state.iso3d.activeDrawer === target ? null : target;

@@ -72,7 +72,9 @@ test('GATE: WT01_C2 piping-adapter UXML loads completely, solves & round-trips',
   assert.equal(wtDoc.nodes.length, 40);
   assert.equal(wtDoc.segments.length, 39);
   assert.equal(wtDoc.segments.filter((s) => s.type === 'ELBOW' && s.meta?.arc).length, 4);
-  assert.equal(wtDoc.nodes.filter((n) => (n.restraint && n.restraint !== 'FREE') || n.meta?.springs).length, 11);
+  assert.equal(parseIsoUxmlGraph(wtXml).supports.length, 11);
+  assert.equal(wtDoc.nodes.filter((n) => (n.restraint && n.restraint !== 'FREE') || n.meta?.springs).length, 10);
+  assert.ok(wtDoc.importWarnings.some(w=>/spring.*stiffness/i.test(w)), 'Unspecified spring is preserved but not invented');
   assert.equal(wtDoc.segments[0].meta.tOperate, 482);
   assert.equal(wtDoc.segments[0].meta.internalMPa, 1.5);
   assert.equal(wtDoc.segments[0].material, 'Carbon Steel');

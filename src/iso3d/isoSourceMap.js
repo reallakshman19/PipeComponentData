@@ -11,7 +11,7 @@ const nodeData = n => ({ restraint:n.restraint, meta:n.meta });
 const sets = items => new Set(items.map(x=>x.id));
 
 /** Keep structured records, not the original XML bytes; baseline is outside edit history. */
-export function captureIsoSourceMap(graph, doc, scale) {
+export function captureIsoSourceMap(graph, doc, scale, explicitAnchors = new Map()) {
   const buckets = new Map();
   for (const n of doc.nodes) {
     const k = xyz(n).map(v => Math.round(v * 100)).join(',');
@@ -19,8 +19,11 @@ export function captureIsoSourceMap(graph, doc, scale) {
     list.push(n); buckets.set(k,list);
   }
   const bindings = {};
+  const liveById=byId(doc.nodes);
   for (const a of graph.anchors) {
     const pt = coords(a).map(v=>v*scale);
+    const declared=liveById.get(explicitAnchors.get(a.id));
+    if(declared&&close(xyz(declared),pt)){bindings[a.id]=declared.id;continue;}
     const candidates = buckets.get(pt.map(v=>Math.round(v*100)).join(',')) ?? [];
     const exact = candidates.filter(n=>close(xyz(n),pt));
     if (exact.length === 1) bindings[a.id] = exact[0].id;

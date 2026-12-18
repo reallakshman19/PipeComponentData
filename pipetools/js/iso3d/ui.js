@@ -1,5 +1,6 @@
 /** Mobile-first dedicated 3D Isometric Draw Tool workbench UI (zero solver links). */
 
+import {syncIsoRangeForSelection} from './isoRangeEditHelper.js';
 import {renderIsoGestureSettings,bindIsoGestureSettings} from './isoGestureSettings.js';
 import { validateIsoTopology } from '../../../src/iso3d/isoTopology.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
@@ -47,6 +48,7 @@ function commitIsoDoc(state, nextDoc, infoBanner, actions) {
     livePreview: null,
     job: iso.job?.status === 'DONE' ? { ...iso.job, status: 'STALE' } : iso.job,
   };
+  state.iso3d=syncIsoRangeForSelection(state.iso3d,true);
   actions.updateIso3dSession?.();
   actions.rerender?.(true);
   scheduleIsoLivePreview(state, nextDoc, () => actions.rerender?.(true));
@@ -79,8 +81,9 @@ function shellSkeletonHtml() {
 
 export function renderIso3dMain(state, actions) {
   const host = document.getElementById('module-stage') ?? document.getElementById('table-frame');
-  const iso = state.iso3d;
-  if (!host || !iso) return;
+  if (!host || !state.iso3d) return;
+  const before=state.iso3d;
+  const iso=state.iso3d=syncIsoRangeForSelection(before);
   const rerender = () => { actions.updateIso3dSession?.(); actions.rerender?.(true); };
   const onMutate = (doc, msg) => {
     const g = assertIsoEditMode(state.iso3d, 'modify model');
@@ -93,7 +96,7 @@ export function renderIso3dMain(state, actions) {
     bindIsoCanvasStage(host.querySelector('#iso3d-canvas-host'), state, onMutate, rerender);
   }
 
-  const focus = rememberIsoInput(host);
+  const focus = before===iso ? rememberIsoInput(host) : null;
   const seg = iso.doc.segments.find((s) => s.id === iso.doc.selectedSegmentId) ?? iso.doc.segments.at(-1);
   const canvasHost = host.querySelector('#iso3d-canvas-host');
   const hudSlot = canvasHost.querySelector('[data-iso-hud-slot]');
@@ -143,6 +146,6 @@ function restoreIsoInput(host, focus) {
   if (!focus) return;
   const el=[...host.querySelectorAll('['+focus.attr+']')].find(x=>x.getAttribute(focus.attr)===focus.attrValue);
   if (!el||el.disabled) return;
-  el.value=focus.value; el.focus({preventScroll:true});
+  if (!['data-iso-range-len','data-iso-len-slider','data-iso-resize-len'].includes(focus.attr)) el.value=focus.value; el.focus({preventScroll:true});
   if (focus.start!==null) try { el.setSelectionRange(focus.start,focus.end); } catch {}
 }

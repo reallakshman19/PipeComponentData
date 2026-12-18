@@ -915,3 +915,5 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
   .iso-workbench:has(.iso-drawer-host:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 40%); }
   .iso-workbench .iso-canvas-host { height: max(170px, 55dvh); }
 }
+
+[data-iso-range-delta] { font-size: 12px; color: var(--iso-text, #cbd5e1); overflow-wrap:anywhere; }

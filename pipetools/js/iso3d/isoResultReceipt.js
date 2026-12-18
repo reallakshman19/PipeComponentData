@@ -17,12 +17,14 @@ export function buildIsoResultCsv(job){
  const segs=new Map((geometry.segments??[]).map(s=>[s.id,s]));
  for(const [id,d] of Object.entries(result.nodeDisplacements??{})){
   const r=result.nodeReactions?.[id]??[],rot=result.nodeRotations?.[id]??[];
-  rows.push([...base,'NODE',id,'','',...Array.from({length:3},(_,i)=>d[i]??null),...Array.from({length:3},(_,i)=>rot[i]??null),...Array.from({length:6},(_,i)=>r[i]??null),null,null]);
+  rows.push([...base,'NODE',id,'','',...Array.from({length:3},(_,i)=>d[i]??null),...Array.from({length:3},(_,i)=>rot[i]??null),...Array.from({length:6},(_,i)=>r[i]??null),null,null,null,null]);
  }
  for(const [id,s] of Object.entries(result.elementStresses??{})){
-  const m=segs.get(id)?.meta;
-  rows.push([...base,'SEGMENT',id,m?.sourceComponentId,m?.sourceLineRef,...Array(12).fill(null),s.stressMPa,s.ratio]);
+  const parent=id.replace(/::arc:\d+$/,'');
+  const m=segs.get(parent)?.meta;
+  const kind=parent!==id?'ARC_SUBMEMBER':s.peakStressMemberId||s.peakRatioMemberId?'ARC_PEAK_ENVELOPE':'SEGMENT';
+  rows.push([...base,kind,id,m?.sourceComponentId,m?.sourceLineRef,...Array(12).fill(null),s.stressMPa,s.ratio,s.peakStressMemberId,s.peakRatioMemberId]);
  }
- const headers=['inputFingerprint','freshness','resultStatus','solver','caseBasis','entityType','entityId','sourceComponentId','sourceLineRef','dx_mm','dy_mm','dz_mm','rx_rad','ry_rad','rz_rad','supportOnPipe_Fx_N','supportOnPipe_Fy_N','supportOnPipe_Fz_N','supportOnPipe_Mx_Nmm','supportOnPipe_My_Nmm','supportOnPipe_Mz_Nmm','stress_MPa','ratio'];
+ const headers=['inputFingerprint','freshness','resultStatus','solver','caseBasis','entityType','entityId','sourceComponentId','sourceLineRef','dx_mm','dy_mm','dz_mm','rx_rad','ry_rad','rz_rad','supportOnPipe_Fx_N','supportOnPipe_Fy_N','supportOnPipe_Fz_N','supportOnPipe_Mx_Nmm','supportOnPipe_My_Nmm','supportOnPipe_Mz_Nmm','stress_MPa','ratio','peakStressMemberId','peakRatioMemberId'];
  return [headers,...rows].map(row=>row.map(csvCell).join(',')).join('\n');
 }

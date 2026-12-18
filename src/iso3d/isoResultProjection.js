@@ -1,5 +1,19 @@
 /** Pure selector projecting any isolated solver output into 3D Iso visual & summary telemetry. */
 
+const parentId = id => id.replace(/::arc:\d+$/, '');
+function rollupArcStresses(stresses) {
+  for (const [id, record] of Object.entries(stresses)) {
+    const parent=parentId(id);
+    if (parent===id) continue;
+    const aggregate=stresses[parent] ?? { stressMPa:null, ratio:null };
+    for (const [field,origin] of [['stressMPa','peakStressMemberId'],['ratio','peakRatioMemberId']]) {
+      if (Number.isFinite(record[field]) && (!Number.isFinite(aggregate[field]) || record[field]>aggregate[field])) {
+        aggregate[field]=record[field]; aggregate[origin]=id;
+      }
+    }
+    stresses[parent]=aggregate;
+  }
+}
 export function projectIsoSolveResult(solveOut) {
   if (!solveOut || !solveOut.ok || !solveOut.raw) {
     return {
@@ -83,7 +97,7 @@ export function projectIsoSolveResult(solveOut) {
       ?? el.stressSummary?.maxVonMisesMPa
       ?? null;
     const ratio = lc?.ratio ?? el.ratio ?? (
-      (sid === 'contact-history' || sid === 'spatial-frame-3d') && solveOut.allowableMPa > 0 && Number.isFinite(stress) && stress > 0
+      (sid === 'contact-history' || sid === 'spatial-frame-3d') && solveOut.allowableMPa > 0 && Number.isFinite(stress) && stress >= 0
         ? stress / solveOut.allowableMPa
         : null
     );
@@ -92,7 +106,7 @@ export function projectIsoSolveResult(solveOut) {
       maxStressMPa = stress;
     }
     if (Number.isFinite(ratio)) maxRatio = maxRatio === null ? ratio : Math.max(maxRatio, ratio);
-    elementStresses[id] = { stressMPa: Number.isFinite(stress) ? stress : null, ratio };
+    elementStresses[id] = { stressMPa: Number.isFinite(stress) ? stress : null, ratio:Number.isFinite(ratio)?ratio:null };
   }
 
   if (sid === 'gc3d-cantilever' || sid === 'branch-screening') {
@@ -106,6 +120,8 @@ export function projectIsoSolveResult(solveOut) {
     if (r.maxRatio != null) maxRatio = r.maxRatio;
   }
 
+  rollupArcStresses(elementStresses);
+  if (governingSegmentId) governingSegmentId=parentId(governingSegmentId);
   const pressureDesign = sid === 'straight-pipe-pressure-design' ? r : (solveOut.companionChecks?.pressure?.results ?? null);
   const modalFrequenciesHz = frameRes.modal?.modes?.map((m) => m.frequencyHz)
     ?? solveOut.companionChecks?.modal?.results?.modal?.modes?.map((m) => m.frequencyHz)

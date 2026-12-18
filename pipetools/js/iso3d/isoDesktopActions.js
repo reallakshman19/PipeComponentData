@@ -69,7 +69,7 @@ function formatHoverReadout(iso, hit) {
       return `${s.id} · ${s.type} · ${ov.readout}`;
     }
     const st = res?.elementStresses?.[s.id];
-    if (Number.isFinite(st?.stressMPa)) return `${s.id} · ${st.stressMPa.toFixed(1)} MPa${st.ratio != null ? ` (${st.ratio.toFixed(3)})` : ''}`;
+    if (Number.isFinite(st?.stressMPa)) return `${s.id} · ${st.stressMPa.toFixed(1)} MPa${st.ratio != null ? ` · ${st.peakRatioMemberId?'peak ':''}ratio ${st.ratio.toFixed(3)}` : ''}`;
     return s.diameter > 0 ? `${s.id} · ${s.type} ${s.diameter.toFixed(0)}×${(s.thickness ?? 0).toFixed(1)} mm` : `${s.id} · ${s.type} (Tap Spec)`;
   }
   if (hit.kind === 'node') {

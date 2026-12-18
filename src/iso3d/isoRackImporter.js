@@ -149,6 +149,7 @@ export function buildIsoDocFromRackProject(rackProject = {}, lineIdOrAll = null,
   const s0 = out.segments[0];
   out.activeNodeId = out.nodes.at(-1)?.id ?? 'N1';
   out.selectedSegmentId = s0?.id ?? null;
+  out.selectedNodeId = null;
   out.activeDefaults = { diameter: s0?.diameter ?? null, thickness: s0?.thickness ?? null, schedule: s0?.meta?.schedule ?? null, catalogRowId: s0?.meta?.catalogRowId ?? null, material: s0?.material ?? null, process: s0?.meta ? { tOperate: s0.meta.tOperate, tInstall: s0.meta.tInstall, internalMPa: s0.meta.internalMPa, allowableMPa: s0.meta.allowableMPa, insulationMm: s0.meta.insulationMm } : {} };
   out.history = { past: [], future: [] };
   return out;

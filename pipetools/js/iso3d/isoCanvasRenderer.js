@@ -94,7 +94,7 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
   const solveRes = job?.status === 'DONE' && job.result?.ok ? job.result : null;
   const selCol = resolveSelectionColor(isoState);
   const colorMode = overlay.heatmap === false && (overlay.colorMode ?? 'stress') === 'stress' ? 'flat' : (overlay.colorMode ?? 'stress');
-  const odOrder = colorMode === 'od' ? [...new Set(doc.segments.map((s) => Math.round((s.diameter || 0) * 10) / 10).filter((v) => v > 0))].sort((a, b) => a - b) : null;
+  const odOrder = colorMode === 'od' ? [...new Set(doc.segments.map((s) => Math.round((s.meta?.pipe?.od_mm ?? s.diameter ?? 0) * 10) / 10).filter((v) => v > 0))].sort((a, b) => a - b) : null;
   const segDrawables = [], segProj = [], segLabels = [];
   for (const seg of doc.segments) {
     const a = nodeProj.get(seg.startNodeId), b = nodeProj.get(seg.endNodeId);
@@ -150,7 +150,7 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
     const fPt = rnFrom ? [rnFrom.x, rnFrom.y, rnFrom.z] : dragPreview.from;
     const p1 = projectPt(fPt), p2 = projectPt([fPt[0] + (dx / L) * visL, fPt[1] + (dy / L) * visL, fPt[2] + (dz / L) * visL]);
     const axCol = AXIS_COLORS[String(dragPreview.axis).slice(-1)] ?? '#38bdf8';
-    rubberSvg = `<g class="iso-rubber"><line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${axCol}" stroke-width="3.5" stroke-dasharray="6 4"/><rect x="${p2.x - 48}" y="${p2.y - 30}" width="96" height="22" rx="11" fill="#0f172a" stroke="${axCol}" stroke-width="1.5"/><text x="${p2.x}" y="${p2.y - 19}" fill="#fff" font-size="12" font-weight="700" text-anchor="middle" dominant-baseline="central">${esc(dragPreview.axis)} · ${Math.round(dragPreview.lengthMm)}mm</text></g>`;
+    rubberSvg = `<g class="iso-rubber"><line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${axCol}" stroke-width="3.5" stroke-dasharray="6 4"/><circle cx="${p2.x}" cy="${p2.y}" r="5" fill="${axCol}"/><rect x="${p2.x - (dragPreview.kind==='resize'?82:48)}" y="${p2.y - 30}" width="${dragPreview.kind==='resize'?164:96}" height="22" rx="11" fill="#0f172a" stroke="${axCol}" stroke-width="1.5"/><text x="${p2.x}" y="${p2.y - 19}" fill="#fff" font-size="12" font-weight="700" text-anchor="middle" dominant-baseline="central">${esc(dragPreview.axis)} · ${Math.round(dragPreview.lengthMm*10)/10}mm${dragPreview.kind==='resize'?` (${dragPreview.deltaMm>=0?'+':''}${Math.round(dragPreview.deltaMm*10)/10})`:''}</text></g>`;
   }
   if (isoState.reroutePreview?.ok && isoState.reroutePreview.points?.length >= 4) {
     const pts = isoState.reroutePreview.points.map(projectPt);

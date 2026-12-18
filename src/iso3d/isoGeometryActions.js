@@ -82,6 +82,8 @@ export function resizeIsoSegment(doc, segmentId, { lengthMm, fixedEnd = 'start' 
   const oldLen = Math.hypot(...v);
   if (!(oldLen > 1e-3)) return { ok: false, error: 'Cannot resize zero-length segment.' };
 
+  // A no-op is not a history entry or a solver invalidation. Preserve millimetre precision.
+  if (Math.abs(targetLen - oldLen) <= 0.0005) return { ok: true, doc, unchanged: true, oldLen: roundMm(oldLen), newLen: roundMm(oldLen), shiftedNodes: 0 };
   const closure = collectRigidClosure(doc, movingId, { includeConnectedPipeTree: true, excludeSegmentId: seg.id });
   if (closure.has(fixedId)) return { ok: false, error: 'Cannot resize segment inside a closed loop; move node or split first.' };
 

@@ -58,6 +58,12 @@ jobs:
         env:
           PIPESPEC_SITE_ROOT: '_site'
         run: node tests/pipespec-workspace-browser.mjs
+      - name: 3D Iso slider and overlay browser evidence (advisory)
+        if: ${{ !cancelled() && steps.pages_build.outcome == 'success' && steps.chromium_install.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          PIPESPEC_SITE_ROOT: '_site'
+        run: node tests/pipespec-iso3d-slider-overlay-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

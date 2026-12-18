@@ -22,6 +22,7 @@ function applyLoadedUxmlDoc(state, doc) {
     ...iso,
     doc,
     camera,
+    stepperMode:'seg',
     activeDrawer: iso.activeDrawer || 'solver',
     lastDrawerTab: iso.activeDrawer || 'solver',
     errorBanner: null,

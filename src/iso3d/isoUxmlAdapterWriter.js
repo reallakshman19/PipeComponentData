@@ -1,5 +1,6 @@
 /** Writer emitting exact WT01_C2 piping-adapter/v1 (CEG, MM/C/kPa) UXML from 3D Iso docs. */
 
+import { generatedSupportHost } from './isoGeneratedSupportHost.js';
 import { reconcileIsoSource } from './isoSourceMap.js';
 import { BORE_TO_STD_SECTION } from './isoUxmlAttrHelper.js';
 
@@ -133,7 +134,7 @@ export function isoDocToPipingAdapterGraph(doc, { now = new Date().toISOString()
   }
 
   const components = [], anchors = [], ports = [], segments = [], supports = [];
-  const segByNode = new Map();
+
   workSegs.forEach((s) => {
     const lineRef = s.meta?.sourceLineRef || s.meta?.sourceRackLineId || defaultLineRef;
     const cid = String(s.id), bore = inferBore(s.diameter ?? nMap.get(s.startNodeId)?.diameter);
@@ -141,8 +142,8 @@ export function isoDocToPipingAdapterGraph(doc, { now = new Date().toISOString()
     const { raw, norm: nm, derived } = buildAttrs(s, bore, lineRef);
     const nA = workNodes.get(s.startNodeId), nB = workNodes.get(s.endNodeId);
     anchors.push(
-      { id: a1, componentId: cid, role: 'EP1', point: ptObj(nA), sourceField: 'EP1', confidence: 'EXACT_SOURCE', derivationMethod: 'CEG_ANCHOR', diagnostics: [] },
-      { id: a2, componentId: cid, role: 'EP2', point: ptObj(nB), sourceField: 'EP2', confidence: 'EXACT_SOURCE', derivationMethod: 'CEG_ANCHOR', diagnostics: [] },
+      { id: a1, componentId: cid, role: 'EP1', point: ptObj(nA), meta:{isoEditorNodeId:nA.id}, sourceField: 'EP1', confidence: 'EXACT_SOURCE', derivationMethod: 'CEG_ANCHOR', diagnostics: [] },
+      { id: a2, componentId: cid, role: 'EP2', point: ptObj(nB), meta:{isoEditorNodeId:nB.id}, sourceField: 'EP2', confidence: 'EXACT_SOURCE', derivationMethod: 'CEG_ANCHOR', diagnostics: [] },
     );
     ports.push(
       { id: `${cid}:${r1}`, componentId: cid, anchorId: a1, role: r1, bore, connectsTo: 'ENDPOINT', maxDegree: 1, diagnostics: [] },
@@ -150,8 +151,7 @@ export function isoDocToPipingAdapterGraph(doc, { now = new Date().toISOString()
     );
     segments.push({ id: `${cid}:SEG`, componentId: cid, type: segType, startAnchorId: a1, endAnchorId: a2, supportAnchorId: '', bore, length: Math.hypot(nB.x-nA.x,nB.y-nA.y,nB.z-nA.z), lengthUnit: 'MM', diagnostics: [] });
     components.push({ id: cid, sourceRefs: [{ format: 'CEG', componentId: cid }], type: s.type, normalizedType: s.type, pipelineRef: lineRef, lineKey: '', refNo: '', seqNo: '', name: cid, bore, branchBore: null, boreUnit: 'MM', sizeRaw: String(bore), skey: '', ca: {}, rawAttributes: raw, normalized: nm, derived, anchorIds: [a1, a2], portIds: [`${cid}:${r1}`, `${cid}:${r2}`], segmentIds: [`${cid}:SEG`], supportId: '', confidence: 'EXACT_SOURCE', diagnostics: [] });
-    if (!segByNode.has(s.startNodeId)) segByNode.set(s.startNodeId, cid);
-    if (!segByNode.has(s.endNodeId)) segByNode.set(s.endNodeId, cid);
+
   });
 
   previews.forEach(({ seg, ep1, cp, ep2 }) => {
@@ -160,9 +160,9 @@ export function isoDocToPipingAdapterGraph(doc, { now = new Date().toISOString()
     const { raw, norm: nm, derived } = buildAttrs(seg, bore, lineRef);
     const a1 = `${cid}:a1`, ac = `${cid}:a2`, a2 = `${cid}:a3`;
     anchors.push(
-      { id: a1, componentId: cid, role: 'EP1', point: ptObj(ep1), sourceField: 'EP1', confidence: 'EXACT_SOURCE', derivationMethod: 'CEG_ANCHOR', diagnostics: [] },
-      { id: ac, componentId: cid, role: 'CP', point: ptObj(cp), sourceField: 'CP', confidence: 'EXACT_SOURCE', derivationMethod: 'CEG_ANCHOR', diagnostics: [] },
-      { id: a2, componentId: cid, role: 'EP2', point: ptObj(ep2), sourceField: 'EP2', confidence: 'EXACT_SOURCE', derivationMethod: 'CEG_ANCHOR', diagnostics: [] },
+      { id: a1, componentId: cid, role: 'EP1', point: ptObj(ep1), meta:{isoEditorNodeId:ep1.id}, sourceField: 'EP1', confidence: 'EXACT_SOURCE', derivationMethod: 'CEG_ANCHOR', diagnostics: [] },
+      { id: ac, componentId: cid, role: 'CP', point: ptObj(cp), meta:{isoEditorNodeId:cp.id}, sourceField: 'CP', confidence: 'EXACT_SOURCE', derivationMethod: 'CEG_ANCHOR', diagnostics: [] },
+      { id: a2, componentId: cid, role: 'EP2', point: ptObj(ep2), meta:{isoEditorNodeId:ep2.id}, sourceField: 'EP2', confidence: 'EXACT_SOURCE', derivationMethod: 'CEG_ANCHOR', diagnostics: [] },
     );
     raw['BEND-RADIUS-MM'] = String(Math.round(seg.meta?.bendRadiusMm ?? 250));
     if (seg.meta?.bendFactorMethod) raw['BEND-FACTOR-METHOD'] = String(seg.meta.bendFactorMethod);
@@ -173,14 +173,14 @@ export function isoDocToPipingAdapterGraph(doc, { now = new Date().toISOString()
   for (const n of doc.nodes) {
     const sup = resolveSupportSpec(n);
     if (!sup) continue;
-    const host = workSegs.find(s=>s.id===segByNode.get(n.id));
+    const association=generatedSupportHost(n,workSegs,workNodes), host=association?.segment;
     const lineRef = host?.meta?.sourceLineRef || host?.meta?.sourceRackLineId || defaultLineRef;
-    const [kind, rest] = sup, cid = `SUP_${n.id}`, aid = `${cid}:a1`, hostCid = segByNode.get(n.id) ?? workSegs[0]?.id ?? cid;
+    const [kind, rest] = sup, cid = `SUP_${n.id}`, aid = `${cid}:a1`;
     anchors.push({ id: aid, componentId: cid, role: 'SUPPORT_POINT', point: ptObj(n), sourceField: 'SUPPORT_POINT', confidence: 'EXACT_SOURCE', derivationMethod: 'CEG_ANCHOR', diagnostics: [] });
     ports.push({ id: `${cid}:SUPPORT_POINT`, componentId: cid, anchorId: aid, role: 'SUPPORT_POINT', bore: 200, connectsTo: 'ENDPOINT', maxDegree: 1, diagnostics: [] });
     segments.push({ id: `${cid}:SEG`, componentId: cid, type: 'SUPPORT_ASSOCIATION', startAnchorId: aid, endAnchorId: '', supportAnchorId: '', bore: 200, length: null, lengthUnit: 'MM', diagnostics: [] });
     components.push({ id: cid, sourceRefs: [{ format: 'CEG', componentId: cid }], type: 'SUPPORT', normalizedType: 'SUPPORT', pipelineRef: lineRef, lineKey: '', refNo: '', seqNo: '', name: n.meta?.isoSupport?.supportLabel || cid, bore: 200, branchBore: null, boreUnit: 'MM', sizeRaw: '200', skey: '', ca: {}, rawAttributes: { 'SUPPORT-KIND': kind, 'PIPELINE-REFERENCE': lineRef }, normalized: { type: 'SUPPORT', subtype: kind, nps: '', dn: '', schedule: '', classRating: '', facing: '', endType: '', supportKind: kind }, derived: { bore: 200, outletBore: null, branchBore: null, sourceAnchorRolesExplicit: true }, anchorIds: [aid], portIds: [`${cid}:SUPPORT_POINT`], segmentIds: [`${cid}:SEG`], supportId: `${cid}:SUPPORT`, confidence: 'EXACT_SOURCE', diagnostics: [] });
-    supports.push({ id: `${cid}:SUPPORT`, componentId: cid, supportAnchorId: aid, supportKind: kind, hostCandidates: [{ componentId: hostCid, segmentId: `${hostCid}:SEG`, stationMm: 0, distanceMm: 0, confidence: 'EXACT_SOURCE' }], restraint: rest, diagnostics: [] });
+    supports.push({ id: `${cid}:SUPPORT`, componentId: cid, supportAnchorId: aid, supportKind: kind, hostCandidates: association?[association.candidate]:[], restraint: rest, diagnostics: association?[]:[{severity:'WARNING',code:'UNRESOLVED_SUPPORT_HOST',message:'No compatible incident member for editor restraint.'}] });
   }
 
   return {

@@ -31,7 +31,7 @@ export function renderIsoSolverPanelHtml(iso) {
   const modeAvail = ready.modeAvailability?.[iso.solverMode];
   const canSolve = ready.ready && (modeAvail?.enabled !== false);
   const reactions = Object.entries(res?.nodeReactions ?? {});
-  const segRows = Object.entries(res?.elementStresses ?? {});
+  const segRows = Object.entries(res?.elementStresses ?? {}).filter(([id])=>iso.doc.segments.some(s=>s.id===id));
   const blockers = modeAvail && !modeAvail.enabled
     ? [...ready.blockers, `Mode "${iso.solverMode}" inapplicable (${modeAvail.tag}). Select Auto (Combined Check).`]
     : ready.blockers;
@@ -91,7 +91,7 @@ export function renderIsoSolverPanelHtml(iso) {
         <table><caption>Support on pipe · signed global axes</caption><thead><tr><th>Node</th><th>Fx (N)</th><th>Fy (N)</th><th>Fz (N)</th><th>Mx (N·m)</th><th>My (N·m)</th><th>Mz (N·m)</th></tr></thead><tbody>
         ${reactions.map(([nid, r]) => `<tr><td>${esc(nid)}</td><td>${r[0].toFixed(0)}</td><td>${r[1].toFixed(0)}</td><td>${r[2].toFixed(0)}</td><td>${(r[3] / 1000).toFixed(1)}</td><td>${(r[4] / 1000).toFixed(1)}</td><td>${(r[5] / 1000).toFixed(1)}</td></tr>`).join('')}
         </tbody></table></div>` : ''}
-      ${segRows.length ? `<details class="iso-warns-details"><summary>Segment Stresses (${segRows.length})</summary><div class="iso-reactions"><table><thead><tr><th>Seg</th><th>Stress (MPa)</th><th>Ratio</th></tr></thead><tbody>${segRows.map(([sid, st]) => `<tr data-iso-pick-seg="${esc(sid)}" tabindex="0" class="${res.governingSegmentId === sid ? 'is-gov' : ''}${iso.doc.selectedSegmentId === sid ? ' is-picked' : ''}"><td>${esc(sid)}</td><td>${st.stressMPa?.toFixed(2) ?? '—'}</td><td>${st.ratio != null ? st.ratio.toFixed(3) : '—'}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
+      ${segRows.length ? `<details class="iso-warns-details"><summary>Segment Stresses (${segRows.length})</summary><div class="iso-reactions"><table><thead><tr><th>Seg</th><th>Stress (MPa)</th><th>Ratio</th></tr></thead><tbody>${segRows.map(([sid, st]) => `<tr data-iso-pick-seg="${esc(sid)}" tabindex="0" class="${res.governingSegmentId === sid ? 'is-gov' : ''}${iso.doc.selectedSegmentId === sid ? ' is-picked' : ''}"><td>${esc(sid)}${st.peakStressMemberId||st.peakRatioMemberId?' (arc peaks)':''}</td><td>${st.stressMPa?.toFixed(2) ?? '—'}</td><td>${st.ratio != null ? st.ratio.toFixed(3) : '—'}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
       ${res.warnings?.length ? `<details class="iso-warns-details"><summary>Solver Notes (${res.warnings.length})</summary>${res.warnings.map((w) => `<p>${esc(w)}</p>`).join('')}</details>` : ''}
     </div>` : ''}
 
@@ -165,7 +165,7 @@ export function bindIsoSolverPanel(host, state, rerender) {
   });
   host.querySelectorAll('[data-iso-pick-seg]').forEach((row) => row.addEventListener('click', () => {
     const sid = row.dataset.isoPickSeg;
-    state.iso3d = { ...state.iso3d, doc: { ...state.iso3d.doc, selectedSegmentId: sid } };
+    state.iso3d = { ...state.iso3d, doc: { ...state.iso3d.doc, selectedSegmentId: sid, selectedNodeId:null } };
     rerender();
   }));
   host.querySelectorAll('[data-iso-fix]').forEach((btn) => {
