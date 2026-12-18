@@ -94,15 +94,15 @@ export function renderDashboards(state, actions) {
 
 export function renderMain(state, actions) {
   const host=document.getElementById('module-stage')??document.getElementById('table-frame');
+  if(state.activeModule!=='PipeSpec DB')invalidateDrawingRequest(document.querySelector('[data-pipespec-source-svg-host]'));
+  if (state.activeModule === 'Reports') return renderReportsMain(state, host, false, actions);
   return preserveEngineeringPanels(state,host,engineeringViewScope(state),()=>drawMain(state,actions));
 }
 function drawMain(state, actions) {
-  if(state.activeModule!=='PipeSpec DB')invalidateDrawingRequest(document.querySelector('[data-pipespec-source-svg-host]'));
   if (state.activeModule === 'Pipe Span') return renderPipeSpanMain(state, actions, pipeSpanSvg);
   if (state.activeModule === 'Section Designer') return renderSectionDesignerMain(state, actions);
   if (state.activeModule === '3D Stress & Network') return renderNetwork3dMain(state, actions);
   if (state.activeModule === '3D Iso Draw') return renderIso3dMain(state, actions);
-  if (state.activeModule === 'Reports') return renderReportsMain(state,undefined,false,actions);
   if (state.activeModule === '2D Bundle Calc') return renderBundleMain(state, actions);
   if (state.activeModule === 'Settings') return renderSettingsMain(state, actions);
   // PipeSpec owns its separate, persistent workspace. The engineering stage is

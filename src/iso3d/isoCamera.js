@@ -102,7 +102,7 @@ export function screenDeltaToWorldAxis(
     const found = WORLD_AXES.find(([code]) => code === lockedAxis);
     if (!found) return null;
     best = evaluateAxis(found[0], found[1]);
-    if (best.rawMm <= 0 || !Number.isFinite(best.rawMm)) return null;
+    if (best.score<=0.15 || best.rawMm <= 0 || !Number.isFinite(best.rawMm)) return null;
   } else {
     for (const [code, vec] of WORLD_AXES) {
       const cand = evaluateAxis(code, vec);

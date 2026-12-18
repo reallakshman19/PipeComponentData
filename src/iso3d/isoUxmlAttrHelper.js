@@ -59,10 +59,13 @@ export function resolveComponentOdWall(comp = {}, boreOverride = null) {
   const raw = comp.rawAttributes ?? {};
   const bore = numOrNull(boreOverride ?? comp.bore ?? comp.derived?.bore ?? raw.SIZE);
   const std = bore != null ? BORE_TO_STD_SECTION[Math.round(bore)] : null;
-  const od = numOrNull(comp.diameter ?? dims.odMm ?? eng.odMm ?? eng.flangeHubEndOdMm ?? eng.oletOdMm) ?? std?.[0] ?? null;
-  const wall = numOrNull(comp.thickness ?? dims.wallMm ?? dims.wallThicknessMm ?? eng.wallThicknessMm) ?? std?.[1] ?? null;
+  const sourceOd = numOrNull(comp.diameter ?? dims.odMm ?? eng.odMm ?? eng.flangeHubEndOdMm ?? eng.oletOdMm);
+  const sourceWall = numOrNull(comp.thickness ?? dims.wallMm ?? dims.wallThicknessMm ?? eng.wallThicknessMm);
+  const od = sourceOd ?? std?.[0] ?? null;
+  const wall = sourceWall ?? (raw['WALL-SPEC-UNAVAILABLE']===true?null:std?.[1]??null);
   const sch = String(comp.normalized?.schedule || raw.SCHEDULE || std?.[2] || '').trim() || null;
-  return { od, wall, sch, weightKg: numOrNull(dims.weightKg) };
+  return { od, wall, sch, weightKg: numOrNull(dims.weightKg), sectionBasis:
+    raw['PIPETOOLS-SECTION-BASIS'] ?? ((od != null && sourceOd == null) || (wall != null && sourceWall == null) ? 'preliminary' : 'uxml') };
 }
 
 export function extractExternalProcessMeta(comp = {}, units = {}) {
@@ -79,7 +82,7 @@ export function extractExternalProcessMeta(comp = {}, units = {}) {
   const densityKgM3 = numOrNull(raw['MATERIAL-DENSITY-KG-M3'] ?? raw.densityKgM3);
   const massKgPerM = numOrNull(raw.catalogueWeightKgPerM ?? raw.massKgPerM);
   const allowRaw = numOrNull(raw['ALLOWABLE-STRESS'] ?? raw.allowableMPa);
-  const allowableMPa = allowRaw != null ? toMPa(allowRaw, pUnit) : (Object.keys(raw).length && (tOperate != null || internalMPa != null) ? 137.9 : null);
+  const allowableMPa = allowRaw != null ? toMPa(allowRaw, pUnit) : null;
   const externalMPa = toMPa(raw['EXTERNAL-PRESSURE'] ?? raw.externalMPa, pUnit);
   const millTolerance = numOrNull(raw['MILL-TOLERANCE'] ?? raw.millTolerance);
   const qualityFactor = numOrNull(raw['QUALITY-FACTOR'] ?? raw.qualityFactor);
@@ -93,11 +96,15 @@ export function extractExternalProcessMeta(comp = {}, units = {}) {
   return {
     material,
     meta: {
+      ...(raw['PIPETOOLS-SECTION-BASIS'] ? { sectionBasis: raw['PIPETOOLS-SECTION-BASIS'] } : {}),
+      ...(raw['PIPETOOLS-MATERIAL-BASIS'] ? { materialBasis: raw['PIPETOOLS-MATERIAL-BASIS'] } : {}),
+      ...(raw['PIPETOOLS-ALLOWABLE-BASIS'] ? { allowableBasis: raw['PIPETOOLS-ALLOWABLE-BASIS'] } : {}),
       ...(tOperate != null ? { tOperate } : {}),
       ...(tInstall != null ? { tInstall } : {}),
       ...(internalMPa != null ? { internalMPa } : {}),
       ...(externalMPa != null ? { externalMPa } : {}),
       ...(allowableMPa != null ? { allowableMPa } : {}),
+      ...(typeof raw['PRESSURE-DESIGN-SOURCE']==='string'?{source:raw['PRESSURE-DESIGN-SOURCE']}:{}),
       ...(axialBasis ? { axialBasis } : {}),
       ...(millTolerance != null ? { millTolerance } : {}),
       ...(qualityFactor != null ? { qualityFactor } : {}),
@@ -110,6 +117,7 @@ export function extractExternalProcessMeta(comp = {}, units = {}) {
       ...(densityKgM3 != null ? { densityKgM3 } : {}),
       ...(massKgPerM != null ? { massKgPerM } : {}),
       ...(raw.RIGID === true ? { rigid: true } : {}),
+      ...(raw['WALL-SPEC-UNAVAILABLE']===true?{sectionUnavailable:true}:{}),
       ...(rawMat ? { rawMaterial: rawMat } : {}),
       ...(norm.subtype ? { subtype: norm.subtype } : {}),
       ...(norm.classRating ? { rating: norm.classRating } : {}),
@@ -139,10 +147,11 @@ export function computeElbowArcMeta(ep1Pt, cpPt, ep2Pt, c2e) {
   return { bendRadiusMm: R, bendFactorMethod: 'B31J2017_UNFLANGED_90', arc: { centerMm, normal, sweepRad: theta } };
 }
 
-export function splitClosestSegmentAtPoint(doc, pt, tolMm = 2.5) {
+export function splitClosestSegmentAtPoint(doc, pt, tolMm = 2.5, accept = () => true) {
   const nMap = new Map(doc.nodes.map((n) => [n.id, n]));
   let best = null;
   for (const s of doc.segments) {
+    if (!accept(s)) continue;
     const a = nMap.get(s.startNodeId), b = nMap.get(s.endNodeId);
     if (!a || !b) continue;
     const vx = b.x - a.x, vy = b.y - a.y, vz = b.z - a.z, L2 = vx * vx + vy * vy + vz * vz;
@@ -167,5 +176,5 @@ export function mapSupportPreset(sup) {
   if (k.includes('GUIDE')) return 'GUIDE';
   if (k.includes('STOP')) return 'STOP';
   if (k === 'SPRING') return 'SPRING';
-  return k === 'PIN' ? 'PIN' : 'VERTICAL';
+  return k === 'PIN' ? 'PIN' : null;
 }

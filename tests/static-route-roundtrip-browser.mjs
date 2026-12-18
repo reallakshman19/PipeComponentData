@@ -1,5 +1,5 @@
 import {chromium} from 'playwright';
-import {startStaticServer,enableAdvancedWorkspace} from './browserHarness.mjs';
+import {startStaticServer,enableAdvancedWorkspace,selectBrowserModule} from './browserHarness.mjs';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -44,7 +44,7 @@ async function handoffAndReview(page,before,label,viewport){
  const compare=(a,b)=>{assert.equal(a.length,b.length);for(const row of a){const x=b.find(v=>v.caseId===row.caseId&&v.nodeId===row.nodeId);assert.ok(x);[...x.forceN,...x.momentNmm].forEach((v,i)=>near(v,[...row.forceN,...row.momentNmm][i],label+' handoff '+i));}};
  compare(before.outputs.reactions,captured.outputs.reactions);
  for(const [module,selector,workspace] of [['Section Designer','[data-sd-center-tab="sharedProject"]','RACK_SHARED_PROJECT'],['2D Bundle Calc','[data-bundle-nav="project"]','BUNDLE_SHARED_PROJECT']]){
-  await page.locator('[data-module="'+module+'"]').click();await page.locator(selector).click();await openRecord(page,workspace,captured.sourceId,captured.projectRevision);
+  await selectBrowserModule(page,module);await page.locator(selector).click();await openRecord(page,workspace,captured.sourceId,captured.projectRevision);
   const reviewed=JSON.parse(await download(page,'[data-record-workspace="'+workspace+'"] [data-engineering-export="json"]',label+'-'+workspace+'.json'));assert.equal(reviewed.workspace,workspace);assert.equal(reviewed.sourceId,captured.sourceId);assert.equal(reviewed.projectRevision,captured.projectRevision);compare(captured.outputs.reactions,reviewed.outputs.reactions);
  }
  handoffs.push({source:before.workspace,viewport,project:captured.sourceId,revision:captured.projectRevision,status:'PASS'});console.log('E01 HANDOFF '+JSON.stringify(handoffs.at(-1)));
@@ -70,7 +70,7 @@ try{
    await seed(page);
    for(const route of [{module:'Section Designer',workspace:'PIPE_RACK',caseId:'BASE'},{module:'3D Stress & Network',workspace:'NETWORK_3D',caseId:'OPE'},{module:'2D Bundle Calc',workspace:'LINKED_SIMPLIFIED',caseId:'OPE'}]){
     const label=route.workspace+'-'+viewport.width;
-    await page.locator('[data-module="'+route.module+'"]').click();
+    await selectBrowserModule(page,route.module);
     if(route.workspace==='PIPE_RACK')await page.locator('[data-sd-center-tab="structural3d"]').click();
     if(route.workspace==='NETWORK_3D'){await page.locator('#n3d-source').waitFor();await page.locator('#n3d-source').selectOption('sectionLine');await page.locator('#n3d-rack-case').selectOption('OPE');await page.locator('#n3d-solver').selectOption('piping-load-cases');}
     if(route.workspace==='LINKED_SIMPLIFIED'){await page.locator('[data-bundle-nav="screening2d"]').click();await page.locator('[data-scr-field="mode"]').selectOption('RACK_LINKED_STATIC');await page.locator('[data-scr-field="rackCaseId"]').selectOption('OPE');}
@@ -109,7 +109,7 @@ try{
     console.log('C2 ROUTE '+JSON.stringify(report.at(-1)));
    }
    // Actual standalone route, downloads and history on both viewports.
-   await page.locator('[data-module="2D Bundle Calc"]').click();await page.locator('[data-bundle-nav="simp"]').click();
+   await selectBrowserModule(page,'2D Bundle Calc');await page.locator('[data-bundle-nav="simp"]').click();
    const panel=await openRecord(page,'STANDALONE_SIMPLIFIED'),label='STANDALONE_SIMPLIFIED-'+viewport.width;
    const before=JSON.parse(await download(page,'[data-engineering-export="json"]',label+'.json'));
    const massPanel=page.locator('[data-n3-section="mass-schedule"]');if(!await massPanel.evaluate(n=>n.open))await massPanel.locator('summary').click();const massCsv=await download(page,'[data-engineering-export="mass-schedule"]',label+'-mass.csv');assert.match(massCsv,/"THERMAL"/);near(before.outputs.massCases.THERMAL.deltaKg,0,label+' mass audit');
@@ -127,7 +127,7 @@ try{
    // All four source routes use the actual handoff button; shared review uses the same revision.
    await handoffAndReview(page,before,label,viewport.width);
    for(const route of [{module:'Section Designer',workspace:'PIPE_RACK',caseId:'BASE'},{module:'3D Stress & Network',workspace:'NETWORK_3D',caseId:'OPE'},{module:'2D Bundle Calc',workspace:'LINKED_SIMPLIFIED',caseId:'OPE'}]){
-    await page.locator('[data-module="'+route.module+'"]').click();
+    await selectBrowserModule(page,route.module);
     if(route.workspace==='PIPE_RACK')await page.locator('[data-sd-center-tab="structural3d"]').click();
     if(route.workspace==='NETWORK_3D'){await page.locator('#n3d-source').selectOption('sectionLine');await page.locator('#n3d-rack-case').selectOption('OPE');await page.locator('#n3d-solver').selectOption('piping-load-cases');}
     if(route.workspace==='LINKED_SIMPLIFIED'){await page.locator('[data-bundle-nav="screening2d"]').click();await page.locator('[data-scr-field="mode"]').selectOption('RACK_LINKED_STATIC');await page.locator('[data-scr-field="rackCaseId"]').selectOption('OPE');}
@@ -138,14 +138,14 @@ try{
    assert.equal(recovery.medium,'IndexedDB');assert.equal(recovery.persisted,true);assert.equal(recovery.bytes,6*1024*1024);console.log('D3 QUOTA '+JSON.stringify(recovery));
    // Reload the actual app: the restored overflow input must survive its next autosave.
    await page.reload();await page.locator('[data-module="2D Bundle Calc"]').waitFor({state:'attached'});
-   await page.locator('[data-module="2D Bundle Calc"]').click();
+   await selectBrowserModule(page,'2D Bundle Calc');
    await page.waitForFunction(async()=>{const {loadRecoverySession}=await import('/pipetools/js/storage/sessionRecovery.js');const v=await loadRecoverySession();return v?.engineering?.network3d?.largeEngineeringInput?.length===6*1024*1024&&document.querySelector('#engineering-session-status')?.textContent.includes('Session saved in browser recovery storage');},null,{timeout:30000});
    console.log('D3 QUOTA RELOAD '+JSON.stringify({viewport:viewport.width,bytes:6*1024*1024,status:'PASS'}));
   }finally{await ctx.close();}
  }
  for(const viewport of [{width:390,height:844},{width:768,height:1024},{width:1024,height:768}]){
   const ctx=await browser.newContext({viewport,acceptDownloads:true,isMobile:viewport.width<500,hasTouch:viewport.width<500,deviceScaleFactor:1});
-  try{const page=await ctx.newPage();await seed(page);await page.locator('[data-module="2D Bundle Calc"]').click();await page.locator('[data-bundle-nav="simp"]').click();await openRecord(page,'STANDALONE_SIMPLIFIED');const label='STANDALONE_SIMPLIFIED-'+viewport.width;const before=JSON.parse(await download(page,'[data-engineering-export="json"]',label+'.json'));const massPanel=page.locator('[data-n3-section="mass-schedule"]');if(!await massPanel.evaluate(n=>n.open))await massPanel.locator('summary').click();await download(page,'[data-engineering-export="mass-schedule"]',label+'-mass.csv');await extremaDelivery(page,before,label);await page.screenshot({path:path.join(work,label+'-extrema.png')});}finally{await ctx.close();}
+  try{const page=await ctx.newPage();await seed(page);await selectBrowserModule(page,'2D Bundle Calc');await page.locator('[data-bundle-nav="simp"]').click();await openRecord(page,'STANDALONE_SIMPLIFIED');const label='STANDALONE_SIMPLIFIED-'+viewport.width;const before=JSON.parse(await download(page,'[data-engineering-export="json"]',label+'.json'));const massPanel=page.locator('[data-n3-section="mass-schedule"]');if(!await massPanel.evaluate(n=>n.open))await massPanel.locator('summary').click();await download(page,'[data-engineering-export="mass-schedule"]',label+'-mass.csv');await extremaDelivery(page,before,label);await page.screenshot({path:path.join(work,label+'-extrema.png')});}finally{await ctx.close();}
  }
  assert.equal(report.length,8);assert.equal(handoffs.length,8);assert.deepEqual(errors,[]);assert.deepEqual(extremaDeliveryFailures,[],'Browser download failed for listed extrema records; exact visible CSV fallback was checked separately.');
 }finally{

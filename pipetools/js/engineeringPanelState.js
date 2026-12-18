@@ -4,6 +4,7 @@ export function engineeringViewScope(state){
  const module=state.activeModule;
  if(module==='3D Iso Draw')return 'ISO3D';
  if(module==='3D Stress & Network')return 'NETWORK';
+ if(module==='Reports')return 'REPORTS';
  if(module==='Section Designer')return 'RACK:'+String(state.sectionDesigner?.ui?.centerTab??'section');
  if(module==='2D Bundle Calc'){const tab=state.bundleState?.activeSubTab??'loop';return 'BUNDLE:'+tab+':'+(state.bundleState?.sharedProjectViews?.[tab]===true?'shared':'source');}
  return null;

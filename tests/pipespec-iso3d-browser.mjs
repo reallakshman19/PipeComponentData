@@ -54,6 +54,13 @@ export async function runIso3dBrowserReview(browser, origin, out) {
         return loc.boundingBox();
       };
 
+      const selectAddMode = async () => {
+        const collapsed = page.locator('[data-iso-range-bar] .iso-range-collapsed [data-iso-toggle-draw]');
+        if (await collapsed.isVisible()) await collapsed.click();
+        const addMode = page.locator('[data-iso-range-mode="add"][aria-pressed="false"]');
+        if (await addMode.isVisible()) await addMode.click();
+      };
+
       // 0. Single-row ribbon + Fail-Closed View Mode check -> unlock dedicated Edit Mode
       assert.equal(await page.locator('[data-iso-strip] .iso-strip-row').count(), 1, 'Expected merged 1-row top strip');
       if (width === 1440) {
@@ -76,6 +83,7 @@ export async function runIso3dBrowserReview(browser, origin, out) {
 
       // 1b. Route 3D legs using Range Bar (+X 3000, +Z 2000, +Y 2500) -> auto-carves two 1.5D Elbows (5 segments total)
       for (const [axis, len] of [['+X', '3000'], ['+Z', '2000'], ['+Y', '2500']]) {
+        await selectAddMode();
         await page.locator(`[data-iso-axis-lock="${axis}"]`).click();
         await page.locator('[data-iso-range-len]').fill(len);
         await page.locator('[data-iso-add-leg]').click();
@@ -102,15 +110,25 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       assert.equal(await page.locator('#iso3d-svg [data-seg-id]').count(), 5);
       await page.locator('.iso-canvas-hud [data-iso-action="fit"]').click();
 
-      // 2. Test tap-and-drag on active far canvas node N5 (390px viewport) + 1 atomic Undo back cleanly
+      // 2. Drag the actual active node on touch Chromium, then undo the one edit.
       if (width === 390) {
+        await selectAddMode();
         await page.locator('[data-iso-axis-lock="AUTO"]').click();
-        const nodeBox = await bbox(page.locator('#iso3d-svg [data-node-id="N5"] circle'));
-        assert.ok(nodeBox, 'N5 active node visible on canvas');
-        await page.mouse.move(nodeBox.x + nodeBox.width / 2, nodeBox.y + nodeBox.height / 2);
-        await page.mouse.down();
-        await page.mouse.move(nodeBox.x + nodeBox.width / 2 + 80, nodeBox.y + nodeBox.height / 2 - 40, { steps: 6 });
-        await page.mouse.up();
+        await page.locator('#iso3d-canvas-host').scrollIntoViewIfNeeded();
+        const active = page.locator('#iso3d-svg .iso-node circle[fill="#38bdf8"]');
+        const nodeBox = await bbox(active);
+        assert.ok(nodeBox, 'Active node visible on canvas');
+        const x = nodeBox.x + nodeBox.width / 2, y = nodeBox.y + nodeBox.height / 2;
+        const session = await page.context().newCDPSession(page);
+        try {
+          await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+          for (let i=1;i<=6;i++) {
+            await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+12*i,y:y-7*i}]});
+          }
+          await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        } finally {
+          await session.detach();
+        }
         assert.ok(await page.locator('#iso3d-svg [data-seg-id]').count() >= 6);
         await page.locator('[data-iso-action="undo"]').click();
         assert.equal(await page.locator('#iso3d-svg [data-seg-id]').count(), 5);
@@ -276,6 +294,8 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       assert.doesNotMatch(await page.locator('.iso-kpi-row').textContent(), /Ratio\s*—/);
 
       // 7. Tier 1 Adopted Edit Drawer: resize, preview + commit 5-leg expansion jog, topology audit & XYZ route + undo
+      const resizePipe = await bbox(s1Line);
+      await page.mouse.click(resizePipe.x+resizePipe.width/2,resizePipe.y+resizePipe.height/2);
       await page.locator('[data-iso-open="edit"]').click();
       await page.locator('[data-iso-edit-drawer]').waitFor({ state: 'visible' });
       const segBefore = await page.locator('#iso3d-svg [data-seg-id]').count();
@@ -292,6 +312,8 @@ export async function runIso3dBrowserReview(browser, origin, out) {
         await page.locator('[data-iso-toggle-draw]').click();
       } else {
         // Desktop side-by-side keeps Draw Console visible and ANCHOR support glyph clear of bottom canvas edge
+        assert.equal(await page.locator('[data-iso-range-len]').isVisible(), true);
+        await selectAddMode();
         assert.equal(await page.locator('[data-iso-input-mode="XYZ"]').isVisible(), true);
         const anchorBounds = await page.evaluate(() => {
           const h = document.getElementById('iso3d-canvas-host')?.getBoundingClientRect();
@@ -300,6 +322,7 @@ export async function runIso3dBrowserReview(browser, origin, out) {
         });
         assert.ok(anchorBounds && anchorBounds.bottomGap >= 4, `ANCHOR support clipped at desktop bottom: ${JSON.stringify(anchorBounds)}`);
       }
+      await selectAddMode();
       await page.locator('[data-iso-input-mode="XYZ"]').click();
       await page.locator('[data-iso-xyz-input]').fill('3000, 3500, 2000');
       await page.locator('[data-iso-add-xyz]').click();
@@ -355,6 +378,7 @@ export async function runIso3dBrowserReview(browser, origin, out) {
         await page.locator('[data-iso-toggle-draw]').click();
         // S2: VALVE +X 400mm (0.4m detent) -> Spec opens pre-filtered to 8"!
         await page.locator('[data-iso-comp="VALVE"]').click();
+        await selectAddMode();
         await page.locator('[data-iso-detent="400"]').click();
         await page.locator('[data-iso-add-leg]').click();
         await page.locator('[data-iso-quick-open="spec"]').click();
@@ -365,6 +389,7 @@ export async function runIso3dBrowserReview(browser, origin, out) {
         // S3 +X 2000, S4 +X 2500, S5 +Z 2000, S6 +Y 2500 (PIPE)
         await page.locator('[data-iso-comp="PIPE"]').click();
         for (const [ax, mm] of [['+X', '2000'], ['+X', '2500'], ['+Z', '2000'], ['+Y', '2500']]) {
+          await selectAddMode();
           await page.locator(`[data-iso-axis-lock="${ax}"]`).click();
           await page.locator(`[data-iso-detent="${mm}"]`).click();
           await page.locator('[data-iso-add-leg]').click();
@@ -376,10 +401,12 @@ export async function runIso3dBrowserReview(browser, origin, out) {
           await page.locator('[data-iso-step-dir="1"]').click();
         }
         await page.locator('[data-iso-branch-node="N4"]').click();
+        await selectAddMode();
         await page.locator('[data-iso-axis-lock="+Y"]').click();
         await page.locator('[data-iso-detent="1500"]').click();
         await page.locator('[data-iso-add-leg]').click();
         await page.locator('[data-iso-comp="REDUCER"]').click();
+        await selectAddMode();
         await page.locator('[data-iso-detent="400"]').click();
         await page.locator('[data-iso-add-leg]').click();
         await page.locator('[data-iso-quick-open="spec"]').click();
@@ -387,12 +414,14 @@ export async function runIso3dBrowserReview(browser, origin, out) {
         await page.locator('[data-iso-pick-row]', { hasText: '8×4' }).first().click();
         await page.locator('[data-iso-toggle-draw]').click();
         await page.locator('[data-iso-comp="PIPE"]').click();
+        await selectAddMode();
         await page.locator('[data-iso-detent="2000"]').click();
         await page.locator('[data-iso-add-leg]').click();
         // Verify S9 opens Spec pre-filtered to 4" after 8x4 Reducer, pick 4" Sch 40, then add S10
         await page.locator('[data-iso-quick-open="spec"]').click();
         await page.locator('[data-iso-pick-row]', { hasText: 'Sch 40' }).filter({ hasText: '4"' }).first().click();
         await page.locator('[data-iso-toggle-draw]').click();
+        await selectAddMode();
         await page.locator('[data-iso-axis-lock="+Z"]').click();
         await page.locator('[data-iso-detent="1500"]').click();
         await page.locator('[data-iso-add-leg]').click();

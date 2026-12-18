@@ -1,5 +1,6 @@
 /** Desktop mouse/keyboard equivalents, hover telemetry & shared SVG canvas hit-testing. */
 
+import { isoScreenCandidates } from './isoScreenPickIndex.js';
 import { projectPointOntoSegment2d } from '../../../src/iso3d/isoCamera.js';
 import { undoIsoDoc, redoIsoDoc, deleteSelection } from '../../../src/iso3d/isoRouteModel.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
@@ -23,10 +24,13 @@ export function clientToViewCoords(svgEl, proj, clientX, clientY) {
 }
 
 export function hitTestIsoCanvas(proj, doc, vx, vy, isTouch = false) {
+  const candidates=isoScreenCandidates(proj,doc,vx,vy);
   let hitSeg = null;
   let bestSeg = { distPx: isTouch ? 28 : 18, t: 0.5 };
-  for (const s of proj.segProj ?? []) {
-    const res = projectPointOntoSegment2d(vx, vy, s.a, s.b);
+  for (const s of candidates.segments) {
+    const ps=s.line??[s.a,s.b];let res={distPx:Infinity,t:0};
+    for(let i=1;i<ps.length;i++){const v=projectPointOntoSegment2d(vx,vy,ps[i-1],ps[i]);
+      if(v.distPx<res.distPx)res={...v,t:(i-1+v.t)/(ps.length-1)};}
     if (res.distPx < bestSeg.distPx) {
       bestSeg = res;
       hitSeg = { seg: s.seg, t: res.t, distPx: res.distPx };
@@ -34,7 +38,7 @@ export function hitTestIsoCanvas(proj, doc, vx, vy, isTouch = false) {
   }
 
   let hitNode = null, bestNodeDist = isTouch ? 24 : 18;
-  for (const n of doc.nodes) {
+  for (const n of candidates.nodes) {
     const p = proj.nodeProj?.get(n.id);
     if (!p) continue;
     const d = Math.hypot(vx - p.x, vy - p.y);
@@ -58,7 +62,7 @@ export function hitAtCanvasEvent(canvasHost, getCtx, e) {
 }
 
 function formatHoverReadout(iso, hit) {
-  const res = iso.job?.result?.ok ? iso.job.result : null;
+  const res = iso.job?.status === 'DONE' && iso.job.result?.ok ? iso.job.result : null;
   if (hit.kind === 'segment') {
     const s = hit.seg;
     const mode = iso.overlay?.colorMode ?? 'stress';
@@ -67,7 +71,7 @@ function formatHoverReadout(iso, hit) {
       return `${s.id} · ${s.type} · ${ov.readout}`;
     }
     const st = res?.elementStresses?.[s.id];
-    if (st) return `${s.id} · ${st.stressMPa.toFixed(1)} MPa${st.ratio != null ? ` (${st.ratio.toFixed(3)})` : ''}`;
+    if (Number.isFinite(st?.stressMPa)) return `${s.id} · ${st.stressMPa.toFixed(1)} MPa${st.ratio != null ? ` · ${st.peakRatioMemberId?'peak ':''}ratio ${st.ratio.toFixed(3)}` : ''}`;
     return s.diameter > 0 ? `${s.id} · ${s.type} ${s.diameter.toFixed(0)}×${(s.thickness ?? 0).toFixed(1)} mm` : `${s.id} · ${s.type} (Tap Spec)`;
   }
   if (hit.kind === 'node') {
@@ -112,6 +116,7 @@ export function bindIsoDesktopActions(canvasHost, getCtx, handlers) {
 
   canvasHost.addEventListener('contextmenu', (e) => {
     if (e.target?.closest?.('.iso-canvas-hud')) return;
+    if(canvasHost._isoRightDrag){e.preventDefault();canvasHost._isoRightDrag=false;return;}
     const hit = hitAtCanvasEvent(canvasHost, getCtx, e)?.hit;
     if (!hit || hit.kind === 'canvas') return;
     e.preventDefault();
@@ -124,7 +129,10 @@ export function bindIsoDesktopActions(canvasHost, getCtx, handlers) {
     e.preventDefault();
     const { iso } = getCtx();
     const factor = e.deltaY < 0 ? 1.12 : 0.89;
-    handlers.onZoomCamera(Math.max(0.01, Math.min(2.5, iso.camera.zoom * factor)));
+    const zoom = Math.max(0.01, Math.min(2.5, iso.camera.zoom * factor));
+    const ratio=zoom/iso.camera.zoom, rect=canvasHost.getBoundingClientRect();
+    const x=e.clientX-rect.left-rect.width/2, y=e.clientY-rect.top-rect.height/2;
+    handlers.onOrbitCamera({zoom,panX:x-(x-(iso.camera.panX||0))*ratio,panY:y-(y-(iso.camera.panY||0))*ratio});
   }, { passive: false });
 }
 

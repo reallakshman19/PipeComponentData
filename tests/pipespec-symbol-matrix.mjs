@@ -65,7 +65,7 @@ export async function runSymbolMatrix(browser,origin,out){
      const before=refreshNativeDimensionLayout(host);
      const control=panel.querySelector('[data-native-dimension-size]');
      control.value=innerWidth<=768?'uniform':'auto';
-     const signature=()=>[...host.querySelectorAll('svg path,svg line,svg polygon,svg polyline,svg circle,svg ellipse,svg rect,svg text,svg tspan')].filter(n=>!n.closest('[data-selected-drawing-identity]')).map(n=>[n.tagName,...['d','points','x','y','x1','y1','x2','y2','dx','dy','r','rx','ry','cx','cy','width','height','transform','text-anchor','data-pipetools-fact-path'].map(k=>n.getAttribute(k)),n.matches('text,tspan')?n.textContent:null]);
+     const signature=()=>[...host.querySelectorAll('svg path,svg line,svg polygon,svg polyline,svg circle,svg ellipse,svg rect,svg text,svg tspan')].filter(n=>!n.closest('[data-selected-drawing-identity], [data-label-spread-layer]')).map(n=>[n.tagName,...['d','points','x','y','x1','y1','x2','y2','dx','dy','r','rx','ry','cx','cy','width','height','transform','text-anchor','data-pipetools-fact-path'].map(k=>n.getAttribute(k)),n.matches('text,tspan')?n.textContent:null]);
      const geometryBefore=JSON.stringify(signature());
      const typography=refreshNativeDimensionLayout(host);
      const unchangedGeometry=geometryBefore===JSON.stringify(signature());
@@ -78,7 +78,8 @@ export async function runSymbolMatrix(browser,origin,out){
       hiddenProfile:[...svg.querySelectorAll('line[stroke="rgb(15,15,15)"],line[stroke="rgb(0,255,255)"]')].filter(n=>getComputedStyle(n).display==='none').length
      }:null;
      const gasketEvidence=code==='Gspr1'?{labels:[...svg.querySelectorAll('[data-pipetools-source-backed="true"]')].map(n=>({path:n.getAttribute('data-pipetools-fact-path'),text:n.textContent})),hiddenProfile:[...svg.querySelectorAll('line[stroke="rgb(15,15,15)"]')].filter(n=>getComputedStyle(n).display==='none').length}:null;
-     const toolbarPx=parseFloat(getComputedStyle(panel.querySelector('[data-native-dimension-size]')).fontSize)+2*4/3;
+     const boostPt=Number(panel.querySelector('[data-native-dimension-boost]').value);
+     const toolbarPx=parseFloat(getComputedStyle(control).fontSize)+boostPt*4/3;
      const rect=node=>node?.getBoundingClientRect().toJSON()||null;
      const labels=[...(svg?.querySelectorAll('[data-pipetools-source-backed="true"]')||[])].filter(n=>n.tagName.toLowerCase()==='text'&&getComputedStyle(n).display!=='none').map(n=>({text:n.textContent,slot:n.getAttribute('data-pipetools-slot')||n.dataset.sectionFact,path:n.getAttribute('data-pipetools-fact-path'),rect:rect(n),glyphPx:glyphScreenHeight(n),fontPx:parseFloat(getComputedStyle(n).fontSize)*Math.hypot(n.getScreenCTM().c,n.getScreenCTM().d),fontFamily:getComputedStyle(n).fontFamily,fontWeight:getComputedStyle(n).fontWeight}));
      const hits=[];for(let i=0;i<labels.length;i++)for(let j=i+1;j<labels.length;j++){const a=labels[i].rect,b=labels[j].rect;if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)hits.push([labels[i].slot,labels[j].slot]);}

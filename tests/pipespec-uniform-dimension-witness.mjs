@@ -32,13 +32,22 @@ async function runWitness(browser,origin,out,{name,row,expected,mass,massPath,ma
    const receipt=await page.evaluate(async ({row,mass,massPath})=>{
     const {mountDxfSymbolSvg}=await import(new URL('js/svg/dxfSymbolEngine.js',document.baseURI).href);
     const {refreshNativeDimensionLayout}=await import(new URL('js/svg/nativeDimensionLayout.js',document.baseURI).href);
+    const {sourceDrawingLabels,visibleDrawingLabel}=await import(new URL('js/svg/readableDrawingLabels.js',document.baseURI).href);
     const host=document.querySelector('[data-pipespec-source-svg-host]'),panel=host.closest('#source-svg-panel');
     const result=await mountDxfSymbolSvg(row,host);
     await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
     const svg=host.querySelector('[data-dxf-symbol-svg]');
     const geometry=()=>JSON.stringify([...svg.querySelectorAll('path,line,circle,ellipse,rect,polygon,polyline')].filter(n=>!n.closest('[data-label-spread-layer]')).map(n=>[n.tagName,...['d','points','x','y','x1','y1','x2','y2','r','cx','cy','transform','display'].map(k=>n.getAttribute(k))]));
     const g=geometry(),snapshots=[];
-    const labels=()=>[...svg.querySelectorAll('text[data-pipetools-source-backed="true"],text[data-pipetools-native-static-label="true"]')].filter(n=>n.textContent.trim()&&getComputedStyle(n).display!=='none'&&getComputedStyle(n).opacity!=='0').map(n=>({text:n.textContent,path:n.dataset.pipetoolsFactPath??null,px:parseFloat(getComputedStyle(n).fontSize)*Math.hypot(n.getScreenCTM().c,n.getScreenCTM().d),family:getComputedStyle(n).fontFamily,weight:getComputedStyle(n).fontWeight}));
+    const labels=()=>{
+     const indexes=new Map(sourceDrawingLabels(svg).map((label,index)=>[label,index]));
+     return [...svg.querySelectorAll('text[data-pipetools-source-backed="true"],text[data-pipetools-native-static-label="true"]')].flatMap(source=>{
+      const node=visibleDrawingLabel(svg,source,indexes.get(source));
+      const style=getComputedStyle(node),matrix=node.getScreenCTM();
+      if(!matrix||!node.textContent.trim()||style.display==='none'||style.visibility==='hidden'||Number(style.opacity)===0)return [];
+      return [{text:node.textContent,path:source.dataset.pipetoolsFactPath??null,px:parseFloat(style.fontSize)*Math.hypot(matrix.c,matrix.d),family:style.fontFamily,weight:style.fontWeight,spread:node!==source}];
+     });
+    };
     for(const mode of ['auto','uniform','12','16','20','original','auto']){
      panel.querySelector('[data-native-dimension-size]').value=mode;
      const layout=refreshNativeDimensionLayout(host);
@@ -57,6 +66,7 @@ async function runWitness(browser,origin,out,{name,row,expected,mass,massPath,ma
     const values=sample.labels.map(l=>l.px);assert.ok(Math.max(...values)-Math.min(...values)<.15,'Common screen font at '+width+' '+sample.mode);
     assert.equal(new Set(sample.labels.map(l=>l.family+'|'+l.weight)).size,1);
     assert.ok(sample.layout.commonFontPx>0);
+    assert.equal(sample.labels.filter(label=>label.spread).length,sample.layout.presentationCallouts??0);
     const facts=new Map(sample.labels.filter(l=>l.path).map(l=>[l.path,l.text]));
     for(const [k,v] of Object.entries(expected))assert.ok(facts.get(k)?.includes(String(v)),'Source value '+k+' '+v+' at '+width);
    }

@@ -1,3 +1,4 @@
+import {isoArcScreenPolyline} from '../../../src/iso3d/isoArcGeometry.js';
 /** Pure-math 3D isometric SVG canvas renderer (#iso3d-svg). */
 
 import { createCameraBasis, projectIsoPoint } from '../../../src/iso3d/isoCamera.js';
@@ -21,7 +22,8 @@ export function getIsoCanvasViewport(svgHost) {
 function stressColor(ratio, stressMPa, hasSpecs, heatmapOn) {
   if (!hasSpecs) return 'var(--iso-warn, #f59e0b)';
   if (!heatmapOn || (ratio == null && stressMPa == null)) return 'var(--iso-pipe, #38bdf8)';
-  const r = ratio ?? (stressMPa / 137.9);
+  if (ratio == null) return 'var(--iso-warn, #f59e0b)';
+  const r = ratio;
   if (r > 1) return '#f43f5e';
   if (r > 0.75) return 'var(--iso-warn, #f59e0b)';
   if (r > 0.4) return '#10b981';
@@ -36,7 +38,8 @@ function renderGrid(camera, basis, view, nodes) {
     minY = Math.min(minY, Math.floor((n.y - 1500) / 1000) * 1000);
     maxY = Math.max(maxY, Math.ceil((n.y + 1500) / 1000) * 1000);
   }
-  const step = Math.max(maxX - minX, maxY - minY) > 14000 ? 2000 : 1000;
+  const span = Math.max(maxX - minX, maxY - minY);
+  const step = Math.max(span > 14000 ? 2000 : 1000, Math.ceil(span / 120000) * 1000);
   const line = (p1, p2) => {
     const a = projectIsoPoint(p1, { ...camera, basis }, view), b = projectIsoPoint(p2, { ...camera, basis }, view);
     return `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="var(--iso-grid-line, rgba(148,163,184,0.16))" stroke-width="1"/>`;
@@ -89,10 +92,10 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
   const nodeProj = new Map();
   for (const n of renderNodes) nodeProj.set(n.id, projectPt([n.x, n.y, n.z]));
 
-  const solveRes = job?.result?.ok ? job.result : livePreview;
+  const solveRes = job?.status === 'DONE' && job.result?.ok ? job.result : null;
   const selCol = resolveSelectionColor(isoState);
   const colorMode = overlay.heatmap === false && (overlay.colorMode ?? 'stress') === 'stress' ? 'flat' : (overlay.colorMode ?? 'stress');
-  const odOrder = colorMode === 'od' ? [...new Set(doc.segments.map((s) => Math.round((s.diameter || 0) * 10) / 10).filter((v) => v > 0))].sort((a, b) => a - b) : null;
+  const odOrder = colorMode === 'od' ? [...new Set(doc.segments.map((s) => Math.round((s.meta?.pipe?.od_mm ?? s.diameter ?? 0) * 10) / 10).filter((v) => v > 0))].sort((a, b) => a - b) : null;
   const segDrawables = [], segProj = [], segLabels = [];
   for (const seg of doc.segments) {
     const a = nodeProj.get(seg.startNodeId), b = nodeProj.get(seg.endNodeId);
@@ -108,7 +111,13 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
     const widthPx = hasSpecs ? Math.max(5, Math.min(18, seg.diameter / 22)) : 5;
     const isSel = doc.selectedSegmentId === seg.id;
 
-    segProj.push({ id: seg.id, a, b, seg });
+    let line=seg.meta?.arc?isoArcScreenPolyline(seg,rn1,projectPt,8):null;
+    if(line&&overlay.nts){
+      const ra=line[0],rb=line.at(-1),rm=line[4];
+      const q={x:(a.x+b.x)/2+(rm.x-(ra.x+rb.x)/2)*1.4,y:(a.y+b.y)/2+(rm.y-(ra.y+rb.y)/2)*1.4};
+      line=Array.from({length:9},(_,i)=>{const t=i/8,u=1-t;return {x:u*u*a.x+2*u*t*q.x+t*t*b.x,y:u*u*a.y+2*u*t*q.y+t*t*b.y};});
+    }
+    segProj.push({ id: seg.id, a, b, seg, ...(line?{line}: {}) });
     segDrawables.push({
       depth: (a.depth + b.depth) / 2,
       svg: `<g class="iso-seg ${isSel ? 'is-selected' : ''}" data-seg-id="${esc(seg.id)}">${segmentBodyAndGlyphSvg(seg, a, b, widthPx, color, { isSelected: isSel, selectionColor: selCol, hasSpecs, isNts: overlay.nts, rn1, rn2, projectPt })}</g>`,
@@ -148,7 +157,7 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
     const fPt = rnFrom ? [rnFrom.x, rnFrom.y, rnFrom.z] : dragPreview.from;
     const p1 = projectPt(fPt), p2 = projectPt([fPt[0] + (dx / L) * visL, fPt[1] + (dy / L) * visL, fPt[2] + (dz / L) * visL]);
     const axCol = AXIS_COLORS[String(dragPreview.axis).slice(-1)] ?? '#38bdf8';
-    rubberSvg = `<g class="iso-rubber"><line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${axCol}" stroke-width="3.5" stroke-dasharray="6 4"/><rect x="${p2.x - 48}" y="${p2.y - 30}" width="96" height="22" rx="11" fill="#0f172a" stroke="${axCol}" stroke-width="1.5"/><text x="${p2.x}" y="${p2.y - 19}" fill="#fff" font-size="12" font-weight="700" text-anchor="middle" dominant-baseline="central">${esc(dragPreview.axis)} · ${Math.round(dragPreview.lengthMm)}mm</text></g>`;
+    rubberSvg = `<g class="iso-rubber"><line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${axCol}" stroke-width="3.5" stroke-dasharray="6 4"/><circle cx="${p2.x}" cy="${p2.y}" r="5" fill="${axCol}"/><rect x="${p2.x - (dragPreview.kind==='resize'?82:48)}" y="${p2.y - 30}" width="${dragPreview.kind==='resize'?164:96}" height="22" rx="11" fill="#0f172a" stroke="${axCol}" stroke-width="1.5"/><text x="${p2.x}" y="${p2.y - 19}" fill="#fff" font-size="12" font-weight="700" text-anchor="middle" dominant-baseline="central">${esc(dragPreview.axis)} · ${Math.round(dragPreview.lengthMm*10)/10}mm${dragPreview.kind==='resize'?` (${dragPreview.deltaMm>=0?'+':''}${Math.round(dragPreview.deltaMm*10)/10})`:''}</text></g>`;
   }
   if (isoState.reroutePreview?.ok && isoState.reroutePreview.points?.length >= 4) {
     const pts = isoState.reroutePreview.points.map(projectPt);

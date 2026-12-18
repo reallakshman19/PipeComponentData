@@ -73,9 +73,12 @@ test('Gate: right drawer tab preservation & yellow customizable selection highli
   assert.equal(restored.overlay.colorMode, 'temp');
 });
 
-test('Gate: single-row top strip, 8 heatmap modes, OD/Sch steppers & PipeSpec swipe block', () => {
+test('Gate: single-row top strip, 9 heatmap modes, OD/Sch steppers & PipeSpec swipe block', () => {
   const iso = createInitialIso3dState();
+  assert.ok(!renderIso3dStripHtml(iso).includes('data-iso-comp="PIPE"'), 'View is read-only');
+  iso.editMode=true;
   const stripHtml = renderIso3dStripHtml(iso);
+  assert.equal(ISO_COLOR_MODES.length,9);
   assert.equal((stripHtml.match(/class="iso-strip-row/g) ?? []).length, 1);
   assert.ok(stripHtml.includes('data-iso-toggle-edit-mode'));
   assert.ok(stripHtml.includes('data-iso-comp="PIPE"'));

@@ -152,6 +152,14 @@ export async function launchBrowserCdp(exe,{advanced=true}={}) {
 }
 
 
+export async function selectBrowserModule(page, name) {
+  const tab = page.locator(`#module-tabs [data-module="${name}"]`);
+  await tab.waitFor({state:'attached'});
+  const menu = page.locator('#mobile-module-trigger');
+  if (!(await tab.isVisible()) && await menu.isVisible()) await menu.click();
+  await tab.click();
+}
+
 // Opt into advanced workspaces through the production settings UI, not a
 // fabricated session or a changed product default. Older render baselines
 // that already expose the Network module need no settings interaction.
@@ -160,7 +168,7 @@ export async function enableAdvancedWorkspace(page) {
   const settings = page.locator('[data-module="Settings"]');
   await settings.waitFor({state:'attached',timeout:30000});
   if (await network.count()) return;
-  await settings.click();
+  await selectBrowserModule(page,'Settings');
   const preference = page.locator('[data-setting-field="showAdvanced3d"]');
   await preference.waitFor({state:'visible'});
   await preference.selectOption('true');
@@ -172,8 +180,7 @@ export async function enableAdvancedWorkspace(page) {
 // Its unlock state is intentionally memory-only. Never bypass production access.
 export async function openBenchmarkReports(page){
  const report=page.locator('[data-module="Reports"]');
- await report.waitFor({state:'visible'});
- if(await report.getAttribute('aria-current')!=='page')await report.click();
+ if(await report.getAttribute('aria-current')!=='page')await selectBrowserModule(page,'Reports');
  const summary=page.locator('[data-validation-summary]'),unlock=page.locator('#rep-unlock-benchmarks');
  await summary.or(unlock).waitFor({state:'visible',timeout:60000});
  if(await unlock.isVisible()){

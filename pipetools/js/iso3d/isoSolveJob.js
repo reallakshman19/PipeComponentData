@@ -1,115 +1,95 @@
-/** Isolated background solver coordinator owned exclusively by 3D Iso Draw. */
-
-let worker = null;
-let activeRequestId = 0;
-let previewRequestId = 0;
-let lazyCompilerPromise = null;
-
-function loadIsoCompiler() {
-  if (!lazyCompilerPromise) {
-    lazyCompilerPromise = Promise.all([
-      import('../../../src/iso3d/isoSolverCompiler.js'),
-      import('../../../src/iso3d/isoResultProjection.js'),
-    ]).then(([compiler, projection]) => ({
-      runIsoSolver: compiler.runIsoSolver,
-      projectIsoSolveResult: projection.projectIsoSolveResult,
-    }));
-  }
-  return lazyCompilerPromise;
+/** Per-workspace worker ownership and exact input freshness for Iso full solves and previews. */
+const jobs = new WeakMap();
+const runtime = state => {
+  if (!jobs.has(state)) jobs.set(state,{ sequence:0, channels:{} });
+  return jobs.get(state);
+};
+const solveConfig=iso=>{const {tempUnit,pressureUnit,...physical}=iso.solverConfig??{};return physical;};
+const rowsFor = iso => [...(iso.catalog?.pipeRows??[]),...(iso.catalog?.rows??[])];
+const input = iso => ({
+  nodes:iso.doc.nodes, segments:iso.doc.segments, mode:iso.solverMode,
+  config:JSON.stringify(solveConfig(iso)), rows:JSON.stringify(rowsFor(iso)),
+});
+const current = (iso, snapshot) => iso.doc.nodes===snapshot.nodes && iso.doc.segments===snapshot.segments &&
+  iso.solverMode===snapshot.mode && JSON.stringify(solveConfig(iso))===snapshot.config &&
+  JSON.stringify(rowsFor(iso))===snapshot.rows;
+function stop(state, kind) {
+  const channel=runtime(state).channels[kind];
+  if (channel) { channel.worker?.terminate(); delete runtime(state).channels[kind]; }
 }
-
-function getWorker() {
-  if (worker) return worker;
-  if (typeof Worker !== 'function') return null;
-  try {
-    worker = new Worker(new URL('./isoSolveWorker.js', import.meta.url), { type: 'module' });
-    return worker;
-  } catch {
-    return null;
-  }
-}
-
 export function cancelIsoSolveJob(state) {
-  activeRequestId += 1;
-  previewRequestId += 1;
-  if (worker) {
-    worker.terminate();
-    worker = null;
-  }
-  if (state?.iso3d?.job?.status === 'RUNNING') {
-    state.iso3d = {
-      ...state.iso3d,
-      job: { ...state.iso3d.job, status: 'CANCELLED', error: 'Cancelled by user.' },
-    };
-  }
+  stop(state,'solve'); stop(state,'preview');
+  if (state?.iso3d?.job?.status==='RUNNING') state.iso3d={
+    ...state.iso3d,job:{...state.iso3d.job,status:'CANCELLED',error:'Cancelled by user.'}
+  };
 }
-
-export function disposeIso3dWorker(state) {
+export function disposeIso3dWorker(state) { cancelIsoSolveJob(state); }
+export function invalidateIsoResults(state) {
+  const iso=state.iso3d;
   cancelIsoSolveJob(state);
+  state.iso3d={...state.iso3d,livePreview:null,
+    job:iso.job?.result || iso.job?.status==='RUNNING'
+      ? {...state.iso3d.job,status:'STALE',error:'Model or solve inputs changed; run a new check.'}
+      : state.iso3d.job};
 }
-
-/** Run isolated solver in Web Worker (falling back to lazy dynamic import only when Workers unavailable). */
-export function startIsoSolveJob(state, rerender) {
-  const iso = state.iso3d;
-  const reqId = ++activeRequestId;
-  const rows = [...(iso.catalog?.pipeRows ?? []), ...(iso.catalog?.rows ?? [])];
-  const payload = { id: reqId, kind: 'solve', doc: iso.doc, solverMode: iso.solverMode, solverConfig: iso.solverConfig, componentRows: rows };
-
-  state.iso3d = {
-    ...iso,
-    activeDrawer: 'solver',
-    errorBanner: null,
-    job: { status: 'RUNNING', requestId: reqId, solverId: iso.solverMode, result: iso.job?.result ?? null, error: null },
-  };
-  rerender();
-
-  const w = getWorker();
-  if (!w) {
-    void loadIsoCompiler().then(({ runIsoSolver, projectIsoSolveResult }) => {
-      if (reqId !== activeRequestId) return;
-      const out = runIsoSolver(payload.doc, payload.solverMode, payload.solverConfig, { componentRows: rows });
-      const projected = projectIsoSolveResult(out);
-      state.iso3d = { ...state.iso3d, job: { status: out.ok ? 'DONE' : 'ERROR', requestId: reqId, solverId: projected.solverId, result: projected, error: out.ok ? null : (out.warnings?.[0] ?? 'Solve failed'), raw: out } };
-      rerender();
-    }).catch((err) => {
-      if (reqId !== activeRequestId) return;
-      state.iso3d = { ...state.iso3d, job: { status: 'ERROR', requestId: reqId, solverId: iso.solverMode, result: null, error: err.message } };
-      rerender();
-    });
-    return;
+function fingerprint(snapshot) {
+  // Deterministic local identity, not a cryptographic evidence digest.
+  let h=2166136261;
+  const str=JSON.stringify([snapshot.nodes,snapshot.segments,snapshot.mode,snapshot.config,snapshot.rows]);
+  for (let i=0;i<str.length;i++) h=Math.imul(h^str.charCodeAt(i),16777619);
+  return (h>>>0).toString(16).padStart(8,'0');
+}
+function run(state, kind, rerender) {
+  const iso=state.iso3d, rt=runtime(state), snapshot=input(iso), id=++rt.sequence;
+  stop(state,kind);
+  if (kind==='solve') stop(state,'preview');
+  const identity={id,kind,inputFingerprint:fingerprint(snapshot),profileVersion:'iso-existing-solver/v1',mode:iso.solverMode};
+  const payload={...identity, doc:{...iso.doc,history:undefined,sourceMap:undefined},
+    solverMode:iso.solverMode,solverConfig:structuredClone(iso.solverConfig),componentRows:rowsFor(iso)};
+  if (kind==='solve') {
+    state.iso3d={...iso,activeDrawer:'solver',errorBanner:null,livePreview:null,
+      job:{status:'RUNNING',requestId:id,solverId:iso.solverMode,result:iso.job?.result??null,error:null,identity,solverConfig:payload.solverConfig}};
+    rerender();
   }
-
-  const onMessage = (event) => {
-    const msg = event.data ?? {};
-    if (msg.id !== reqId || msg.kind !== 'solve') return;
-    w.removeEventListener('message', onMessage);
-    if (reqId !== activeRequestId) return;
-    state.iso3d = {
-      ...state.iso3d,
-      job: !msg.ok
-        ? { status: 'ERROR', requestId: reqId, solverId: state.iso3d.solverMode, result: null, error: msg.error }
-        : { status: msg.out?.ok ? 'DONE' : 'ERROR', requestId: reqId, solverId: msg.projected?.solverId, result: msg.projected, error: msg.out?.ok ? null : (msg.out?.warnings?.[0] ?? 'Check missing inputs'), raw: msg.out, elapsedMs: msg.elapsedMs },
-    };
-    rerender();
+  const channel={snapshot,identity,worker:null};
+  rt.channels[kind]=channel;
+  const accept = msg => {
+    if (rt.channels[kind]!==channel) return;
+    stop(state,kind);
+    if (!current(state.iso3d,snapshot)) {
+      if (kind==='solve' && state.iso3d.job?.requestId===id) {
+        state.iso3d={...state.iso3d,job:{...state.iso3d.job,status:'STALE',error:'Solve inputs changed.'}};
+        rerender();
+      }
+      return;
+    }
+    if (kind==='preview') {
+      if (msg.ok && state.iso3d.job?.status!=='RUNNING' && state.iso3d.job?.status!=='DONE') {
+        state.iso3d={...state.iso3d,livePreview:msg.projected};rerender();
+      }
+      return;
+    }
+    const job={status:msg.ok&&msg.out?.ok?'DONE':'ERROR',requestId:id,
+      solverId:msg.projected?.solverId??iso.solverMode,result:msg.ok?msg.projected:null,
+      error:msg.ok?(msg.out?.ok?null:msg.out?.warnings?.[0]??'Check missing inputs'):msg.error,
+      raw:msg.out,elapsedMs:msg.elapsedMs,identity,solverConfig:payload.solverConfig};
+    state.iso3d={...state.iso3d,job};rerender();
   };
-  w.addEventListener('message', onMessage);
-  w.postMessage(payload);
+  try {
+    if (typeof Worker!=='function') throw Error('Web Worker unavailable; model remains editable and exportable.');
+    const w=new Worker(new URL('./isoSolveWorker.js',import.meta.url),{type:'module'});
+    channel.worker=w;
+    w.addEventListener('message',event=>{
+      const msg=event.data??{};
+      if (msg.id===id && msg.kind===kind && msg.inputFingerprint===identity.inputFingerprint) accept(msg);
+    });
+    w.addEventListener('error',e=>accept({ok:false,error:e.message||'Solver worker failed.'}));
+    w.postMessage(payload);
+  } catch(e) { accept({ok:false,error:e.message}); }
 }
-
-/** Non-blocking live while-drawing thermal screen routed through the single Web Worker. */
-export function scheduleIsoLivePreview(state, nextDoc, rerender) {
-  if (!nextDoc?.segments?.length || !nextDoc.segments.every((s) => s.diameter > 0 && s.thickness > 0)) return;
-  const w = getWorker();
-  if (!w) return;
-  const pId = ++previewRequestId;
-  const onMsg = (event) => {
-    const msg = event.data ?? {};
-    if (msg.kind !== 'preview' || msg.id !== pId) return;
-    w.removeEventListener('message', onMsg);
-    if (pId !== previewRequestId || state.iso3d?.doc !== nextDoc || !msg.ok) return;
-    state.iso3d = { ...state.iso3d, livePreview: msg.projected };
-    rerender();
-  };
-  w.addEventListener('message', onMsg);
-  w.postMessage({ id: pId, kind: 'preview', doc: nextDoc, solverConfig: state.iso3d.solverConfig });
+export function startIsoSolveJob(state,rerender) { run(state,'solve',rerender); }
+export function scheduleIsoLivePreview(state,nextDoc,rerender) {
+  if (!nextDoc?.segments?.length || nextDoc.segments.some(s=>!(s.diameter>0&&s.thickness>0))) return;
+  if (state.iso3d.job?.status==='RUNNING') return;
+  run(state,'preview',rerender);
 }

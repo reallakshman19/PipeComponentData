@@ -1,45 +1,43 @@
 /** Reconstructs connected 3D Iso docs from external piping-adapter/v1 (CEG) UXML topologies. */
-
+import { importIsoSourceSupports } from './isoSourceSupportHost.js';
+import { captureIsoSourceMap } from './isoSourceMap.js';
 import { fitIsoElbowAtNode } from './isoFittingFitters.js';
-import { applyNodeSupport } from './isoSupportModel.js';
 import {
   computeElbowArcMeta,
   extractExternalProcessMeta,
-  mapSupportPreset,
   mapUxmlSegmentType,
   resolveComponentOdWall,
   splitClosestSegmentAtPoint,
 } from './isoUxmlAttrHelper.js';
-
 const dist3 = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
 const ptKey = (pt) => pt.map((c) => Math.round(c * 2) / 2).join(',');
-
 export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaName }) {
   const compById = new Map((g.components ?? []).map((c) => [c.id, c]));
   const anchorById = new Map((g.anchors ?? []).map((a) => [a.id, a]));
   const units = g.units ?? {};
   const nodes = [];
   const coordBuckets = new Map();
-  const anchorToNode = new Map();
-
+  const anchorToNode = new Map(), explicitAnchors=new Map();
   const ensureNodeForAnchor = (anchorId) => {
     if (!anchorId) return null;
     if (anchorToNode.has(anchorId)) return anchorToNode.get(anchorId);
     const a = anchorById.get(anchorId);
     const pt = a ? readPt(a.point ?? a.coords, scale) : null;
     if (!pt) return null;
-    const key = ptKey(pt);
+    const editorId=compById.get(a.componentId)?.rawAttributes?.SOURCE==='pipetools-iso3d'?a.meta?.isoEditorNodeId:null;
+    const key=editorId?'editor:'+editorId+':'+ptKey(pt):ptKey(pt);
     let node = coordBuckets.get(key);
     if (!node) {
       node = { id: `N${nodes.length + 1}`, x: pt[0], y: pt[1], z: pt[2], meta: structuredClone(a.meta ?? {}) };
+      if(editorId)delete node.meta.isoEditorNodeId;
       if (a.restraint) node.restraint = a.restraint;
       nodes.push(node);
       coordBuckets.set(key, node);
     }
     anchorToNode.set(anchorId, node.id);
+    if(editorId)explicitAnchors.set(anchorId,node.id);
     return node.id;
   };
-
   const segments = [];
   const pendingOlets = [];
   let sIdx = 1;
@@ -50,20 +48,18 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
       diameter: od, thickness: wall, material: mat, meta,
     });
   };
-
   for (const s of g.segments ?? []) {
     const sTypeUp = String(s.type ?? '').toUpperCase();
     if (sTypeUp === 'SUPPORT_ASSOCIATION') continue;
     const c = compById.get(s.componentId ?? s.id) ?? {};
     const type = mapUxmlSegmentType(s.type, c.normalizedType ?? c.type);
-    const { od, wall, sch } = resolveComponentOdWall(c, s.bore);
+    const { od, wall, sch, sectionBasis } = resolveComponentOdWall(c, s.bore);
     const { material, meta: pMeta } = extractExternalProcessMeta(c, units);
     const baseMeta = {
-      ...pMeta, ...(sch ? { schedule: sch } : {}),
+      ...pMeta, sectionBasis, ...(sch ? { schedule: sch } : {}),
       ...(type === 'VALVE' || type === 'FLANGE' || type === 'GASKET' ? { rigid: true } : {}),
-      ...(c.id ? { sourceComponentId: c.id } : {}),
+      ...(c.id ? { sourceComponentId: c.id, sourceSegmentId: s.id, sourceLineRef: c.pipelineRef } : {}),
     };
-
     if (type === 'TEE' && Array.isArray(c.anchorIds) && c.anchorIds.length >= 3) {
       const roleMap = new Map(c.anchorIds.map((aid) => [String(anchorById.get(aid)?.role ?? '').toUpperCase(), aid]));
       const cpId = roleMap.get('CP');
@@ -81,7 +77,6 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
         continue;
       }
     }
-
     const startNodeId = ensureNodeForAnchor(s.startAnchorId);
     const endNodeId = ensureNodeForAnchor(s.endAnchorId);
     if (!startNodeId || !endNodeId) {
@@ -124,26 +119,7 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
     }
   }
 
-  for (const sup of g.supports ?? []) {
-    const a = anchorById.get(sup.supportAnchorId);
-    const pt = a ? readPt(a.point ?? a.coords, scale) : null;
-    if (!pt) continue;
-    let targetNodeId = doc.nodes.find((n) => dist3([n.x, n.y, n.z], pt) <= 1.0)?.id ?? null;
-    if (!targetNodeId) {
-      const split = splitClosestSegmentAtPoint(doc, pt, 2.5);
-      if (split) { doc = split.doc; targetNodeId = split.nodeId; }
-    }
-    if (!targetNodeId) continue;
-    const preset = mapSupportPreset(sup);
-    const r = sup.restraint ?? {};
-    const res = applyNodeSupport(doc, targetNodeId, {
-      preset, stiffnessNPerMm: r.stiffness ?? 150,
-      gapMm: r.gap ?? 0, frictionCoefficient: r.frictionCoefficient ?? 0.3,
-      normalStiffnessNPerMm: r.normalStiffness ?? 50000, supportLabel: sup.componentId,
-    });
-    if (res.ok) doc = res.doc;
-  }
-
+  doc = importIsoSourceSupports(doc, g, { anchorById, compById, explicitAnchors, readPt, scale });
   for (const elb of g.components ?? []) {
     if (String(elb.type ?? '').toUpperCase() !== 'ELBOW' || elb.segmentIds?.length) continue;
     const roleMap = new Map((elb.anchorIds ?? []).map((aid) => [String(anchorById.get(aid)?.role ?? '').toUpperCase(), aid]));
@@ -151,27 +127,37 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
     const ep1Pt = readPt(anchorById.get(roleMap.get('EP1'))?.point, scale);
     const ep2Pt = readPt(anchorById.get(roleMap.get('EP2'))?.point, scale);
     if (!cpPt || !ep1Pt || !ep2Pt) continue;
-    const cpNode = doc.nodes.find((n) => dist3([n.x, n.y, n.z], cpPt) <= 1.5);
+    const cpId=roleMap.get('CP'), cpAnchor=anchorById.get(cpId), editorId=elb.rawAttributes?.SOURCE==='pipetools-iso3d'?cpAnchor?.meta?.isoEditorNodeId:null;
+    const generatedNode=editorId?coordBuckets.get('editor:'+editorId+':'+ptKey(cpPt)):null;
+    const cpNode=generatedNode?doc.nodes.find(n=>n.id===generatedNode.id):doc.nodes.find((n)=>dist3([n.x,n.y,n.z],cpPt)<=1.5);
     const c2e = dist3(cpPt, ep1Pt);
     if (!cpNode || !(c2e > 1)) continue;
     const adj = doc.segments.find((s) => s.startNodeId === cpNode.id || s.endNodeId === cpNode.id);
+    const eraw = elb.rawAttributes ?? {};
+    const generated = eraw.SOURCE === 'pipetools-iso3d';
+    const section = resolveComponentOdWall(elb);
+    const missing = eraw['WALL-SPEC-UNAVAILABLE'] === true || (!generated && adj?.meta?.sectionUnavailable === true);
+    const odMm = (generated ? section.od : adj?.diameter ?? section.od) ?? null;
+    const candidateWall = missing ? null : (generated ? section.wall : adj?.thickness ?? section.wall);
+    const wallMm = Number.isFinite(candidateWall) && candidateWall > 0 &&
+      Number.isFinite(odMm) && candidateWall < odMm/2 ? candidateWall : null;
+    const sourceSection = { odMm, wallMm, schedule: generated ? section.sch : adj?.meta?.schedule ?? section.sch, catalogRowId: eraw['CATALOGUE-RECORD-ID'] ?? null };
     const fit = fitIsoElbowAtNode(doc, cpNode.id, {
-      id: elb.id, subtype: 'ELBOW', componentType: 'ELBOW',
-      centerToEndMm: c2e, odMm: adj?.diameter ?? 219.1, wallMm: adj?.thickness ?? 8.18,
-    }, {});
+      id: elb.id, subtype: 'ELBOW', componentType: 'ELBOW', centerToEndMm: c2e,
+    }, { sourceSection });
     if (fit.ok) {
       const arcMeta = computeElbowArcMeta(ep1Pt, cpPt, ep2Pt, c2e);
-      const eraw = elb.rawAttributes ?? {};
       doc = {
         ...fit.doc,
-        segments: fit.doc.segments.map((s) => (s.id === fit.fittedSegmentId ? { ...s, meta: { ...s.meta, ...arcMeta, ...(eraw['BEND-FACTOR-METHOD'] ? { bendFactorMethod: eraw['BEND-FACTOR-METHOD'] } : {}), ...(eraw['BEND-PRESSURE-CORRECTION'] ? { bendPressureCorrection: eraw['BEND-PRESSURE-CORRECTION'] } : {}) } } : s)),
+        segments: fit.doc.segments.map((s) => (s.id === fit.fittedSegmentId ? { ...s, meta: { ...s.meta, sourceComponentId: elb.id, sourceSegmentId: null, sourceLineRef: elb.pipelineRef, ...arcMeta, ...(eraw['BEND-FACTOR-METHOD'] ? { bendFactorMethod: eraw['BEND-FACTOR-METHOD'] } : {}), ...(eraw['BEND-PRESSURE-CORRECTION'] ? { bendPressureCorrection: eraw['BEND-PRESSURE-CORRECTION'] } : {}) } } : s)),
       };
-    }
+      if (wallMm == null) (doc.importWarnings ??= []).push(elb.id + ': source elbow wall unknown; geometry retained.');
+    } else (doc.importWarnings ??= []).push(elb.id + ': ' + fit.error + ' Source corner retained.');
   }
-
   doc.history = { past: [], future: [] };
   doc.activeNodeId = doc.nodes.at(-1)?.id ?? doc.nodes[0].id;
   doc.selectedSegmentId = doc.segments[0]?.id ?? null;
   doc.selectedNodeId = null;
+  doc.sourceMap = captureIsoSourceMap(g, doc, scale, explicitAnchors);
   return doc;
 }

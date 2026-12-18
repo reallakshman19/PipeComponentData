@@ -128,6 +128,10 @@ export function evaluateIsoReadiness(doc, requestedMode = 'AUTO', solverConfig =
   if (badReducers.length) blockers.push(`Reducer outlet size missing on: ${badReducers.join(', ')} (tap element -> Spec to pick Reducer).`);
   const needsSupport = !['gc3d-cantilever', 'branch-screening', 'straight-pipe-pressure-design'].includes(resolvedSolverId);
   if (needsSupport) {
+    for (const n of geometry.nodes) {
+      const spring = n.meta.unresolvedSourceSpring;
+      if (spring && !(n.meta.springs?.z > 0)) blockers.push(`${spring.id} at ${n.id}: enter ${spring.direction} spring stiffness (N/mm) before running this check.`);
+    }
     for (const d of geomDiags) {
       if (d.code !== 'EMPTY_FRAME_MODEL') blockers.push(d.message);
     }
@@ -137,7 +141,12 @@ export function evaluateIsoReadiness(doc, requestedMode = 'AUTO', solverConfig =
     blockers.push('Response spectrum requires at least 2 [T, Sa] spectrum points.');
   }
 
-  const warnings = [];
+  const warnings = [...(doc?.importWarnings??[])];
+  const assumedAllowable = geometry.segments.filter(s=>s.meta.allowableBasis==='preliminary' && s.meta.allowableMPa > 0);
+  if (assumedAllowable.length) {
+    const values = [...new Set(assumedAllowable.map(s=>s.meta.allowableMPa))];
+    warnings.push(`Preliminary allowable stress (${values.join(', ')} MPa) on ${assumedAllowable.length} member(s). Verify the allowable before using any calculated ratio.`);
+  }
   if (missingThermal.length) warnings.push(`Operating Temp unset on ${missingThermal.length} element(s); thermal load uses default/zero.`);
   if (hasPressure && !hasAllowable) warnings.push('Pressure set without allowableMPa; stress ratio unassessed.');
   const distinctTemps = new Set(geometry.segments.map((s) => s.meta?.tOperate).filter((v) => v != null));

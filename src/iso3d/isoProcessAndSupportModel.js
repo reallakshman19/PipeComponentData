@@ -97,6 +97,7 @@ export function applySegmentProcessProperties(
     ...(Object.hasOwn(rawInput, 'allowableMPa') ? { allowableMPa: fields.allowableMPa } : {}),
     ...(Object.hasOwn(rawInput, 'qualityFactor') ? { qualityFactor: fields.qualityFactor } : {}),
     ...(Object.hasOwn(rawInput, 'weldStrengthFactor') ? { weldStrengthFactor: fields.weldStrengthFactor } : {}),
+    ...(Object.hasOwn(rawInput,'source')?{source:String(rawInput.source??'').trim()||null}:{}),
     ...(Object.hasOwn(rawInput, 'coefficientY') ? { coefficientY: fields.coefficientY } : {}),
     ...(typeof rawInput.material === 'string' && rawInput.material.trim() ? { material: rawInput.material.trim() } : {}),
   };

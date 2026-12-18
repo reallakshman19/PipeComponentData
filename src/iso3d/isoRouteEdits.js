@@ -5,7 +5,7 @@ import { pushIsoHistory } from './isoRouteModel.js';
 const cloneData = (v) => structuredClone(v);
 
 /** Split an existing segment at fraction t in (0.02, 0.98), preserving specs/process on both parts. */
-export function splitSegmentAtFraction(doc, segmentId, fraction = 0.5) {
+export function splitSegmentAtFraction(doc, segmentId, fraction = 0.5, {virtualStation=false}={}) {
   const t = Number(fraction);
   if (!Number.isFinite(t) || t <= 0.02 || t >= 0.98) throw Error('Split fraction must stay within (0.02, 0.98).');
   const idx = doc.segments.findIndex((s) => s.id === segmentId);
@@ -21,7 +21,7 @@ export function splitSegmentAtFraction(doc, segmentId, fraction = 0.5) {
     x: Math.round((a.x + (b.x - a.x) * t) * 1000) / 1000,
     y: Math.round((a.y + (b.y - a.y) * t) * 1000) / 1000,
     z: Math.round((a.z + (b.z - a.z) * t) * 1000) / 1000,
-    meta: {},
+    meta: virtualStation ? {isoVirtualStation:{segmentId}} : {},
   };
   const first = { ...cloneData(seg), endNodeId: splitNode.id };
   const second = { ...cloneData(seg), id: `S${doc.nextSegSeq}`, startNodeId: splitNode.id, endNodeId: b.id };

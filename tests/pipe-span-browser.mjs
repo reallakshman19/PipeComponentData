@@ -109,7 +109,10 @@ try{
   await openMenu('project');await page.locator('#span-save-browser').click();await wait();assert.match(await page.locator('#span-project-message').textContent(),/saved in browser/);
   await page.reload();await page.locator('[data-module="Pipe Span"]').click();await page.locator('#span-project-menu').waitFor();await editor('supports');
   await edit('#span-support-positions','0,6');await openMenu('project');await page.locator('#span-restore-browser').click();await wait();assert.equal(await page.locator('#span-support-positions').inputValue(),'0,5');
-  await edit('#span-support-positions','0,6');await page.locator('#span-project-file').setInputFiles(projectFile);await wait();assert.equal(await page.locator('#span-support-positions').inputValue(),'0,5');
+  await edit('#span-support-positions','0,6');
+  await page.locator('#span-project-file').setInputFiles(projectFile);
+  await page.waitForFunction(()=>document.querySelector('#span-support-positions')?.value==='0,5');
+  assert.equal(await page.locator('#span-support-positions').inputValue(),'0,5');
   assert.match(await page.locator('#span-source-mode').textContent(),/Saved source snapshot/);
   const htmlFile=await save('#span-export-report','pipe-span-report.html'),csvFile=await save('#span-export-csv','pipe-span-results.csv'),jsonFile=await save('#span-export-results','pipe-span-results.json');
   assert.match(await readFile(htmlFile,'utf8'),/PS-05 test line/);assert.match(await readFile(csvFile,'utf8'),/SECTION/);assert.equal(JSON.parse(await readFile(jsonFile,'utf8')).status,'CALCULATED');

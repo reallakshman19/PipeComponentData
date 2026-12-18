@@ -5,6 +5,8 @@ import { validateIsoTopology, autoConnectIsoNodes, classifyTeeMainBranch } from 
 import { fitIsoElbowAtNode, fitIsoTeeAtNode, fitIsoTerminalAtNode } from '../../../src/iso3d/isoFittingFitters.js';
 import { toggleBranchFittingKind } from '../../../src/iso3d/isoAutoFitting.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
+import { renderIsoCanvasSvg } from './isoCanvasRenderer.js';
+import { reportResizeResult,previewRangeInput } from './isoRangeEditHelper.js';
 import { ensureIsoCatalogForSegment } from './isoCatalogLoader.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -16,9 +18,7 @@ function segLengthMm(doc, seg) {
   return a && b ? Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) : 0;
 }
 
-const editTargetSeg = (doc) => doc.segments.find((s) => s.id === doc.selectedSegmentId)
-  ?? doc.segments.findLast((s) => !isRigidIsoSegment(s))
-  ?? doc.segments.at(-1);
+const editTargetSeg = (doc) => doc.selectedNodeId ? null : doc.segments.find((s) => s.id === doc.selectedSegmentId);
 
 export function renderIsoEditDrawerHtml(iso) {
   const doc = iso.doc;
@@ -29,10 +29,10 @@ export function renderIsoEditDrawerHtml(iso) {
   const canEditPipe = Boolean(seg && !isRigidIsoSegment(seg));
   const deg = node ? doc.segments.filter((s) => s.startNodeId === node.id || s.endNodeId === node.id).length : 0;
   const teeCls = deg === 3 ? classifyTeeMainBranch(doc, node.id) : null;
-  const prev = iso.reroutePreview;
-  const defOff = prev?.segmentId === seg?.id ? prev.offsetMm : 800;
-  const defLead = prev?.segmentId === seg?.id ? prev.leadMm : Math.max(100, Math.round(pipeLen * 0.2));
-  const defTail = prev?.segmentId === seg?.id ? prev.tailMm : Math.max(100, Math.round(pipeLen * 0.2));
+  const prev = seg && iso.reroutePreview?.segmentId === seg.id ? iso.reroutePreview : null;
+  const defOff = prev?.offsetMm ?? 800;
+  const defLead = prev?.leadMm ?? Math.max(100, Math.round(pipeLen * 0.2));
+  const defTail = prev?.tailMm ?? Math.max(100, Math.round(pipeLen * 0.2));
   const editOn = iso.editMode === true;
   const dis = editOn ? '' : 'disabled';
 
@@ -48,8 +48,8 @@ export function renderIsoEditDrawerHtml(iso) {
     ${canEditPipe ? `<div class="iso-edit-sec">
       <div class="iso-edit-title">Pipe Resize · ${esc(seg.id)} (${pipeLen} mm)</div>
       <div class="iso-form-grid">
-        <label>Length (mm)<input type="number" step="10" min="2" data-iso-resize-len value="${pipeLen}"></label>
-        <label>Anchor End<select data-iso-resize-fixed><option value="start">${esc(seg.startNodeId)} fixed</option><option value="end">${esc(seg.endNodeId)} fixed</option></select></label>
+        <label>Length (mm)<input type="number" step="any" min="0" data-iso-resize-len value="${segLengthMm(doc,seg)}"></label>
+        <label>Anchor End<select data-iso-resize-fixed><option value="start" ${iso.resizeFixedEnd!=='end'?'selected':''}>${esc(seg.startNodeId)} fixed</option><option value="end" ${iso.resizeFixedEnd==='end'?'selected':''}>${esc(seg.endNodeId)} fixed</option></select></label>
       </div>
       <button type="button" class="iso-mini-btn" data-iso-apply-resize ${dis}>Resize Pipe</button>
     </div>
@@ -105,13 +105,13 @@ export function bindIsoEditDrawer(host, state, onMutateDoc, rerender) {
   const seg = editTargetSeg(doc);
   const node = doc.nodes.find((n) => n.id === (doc.selectedNodeId ?? doc.activeNodeId)) ?? doc.nodes[0];
 
+  root.querySelector('[data-iso-resize-fixed]')?.addEventListener('change',e=>{state.iso3d={...state.iso3d,resizeFixedEnd:e.target.value};state.iso3d.dragPreview=previewRangeInput(state.iso3d);const btn=host.querySelector('[data-iso-resize-anchor]');if(btn)btn.textContent='⚓ '+(e.target.value==='end'?seg.endNodeId:seg.startNodeId)+' fixed ⇄';const canvas=host.querySelector('#iso3d-canvas-host');if(canvas)canvas._isoProj=renderIsoCanvasSvg(canvas,state.iso3d);});
   root.querySelector('[data-iso-apply-resize]')?.addEventListener('click', () => {
     if (!reqEdit('resize pipe')) return;
     const lengthMm = root.querySelector('[data-iso-resize-len]')?.value;
     const fixedEnd = root.querySelector('[data-iso-resize-fixed]')?.value;
     const res = resizeIsoSegment(state.iso3d.doc, seg?.id, { lengthMm, fixedEnd });
-    if (!res.ok) { state.iso3d = { ...state.iso3d, errorBanner: res.error }; rerender(); return; }
-    onMutateDoc(res.doc, `Resized ${seg.id} (${res.oldLen} -> ${res.newLen} mm, shifted ${res.shiftedNodes} node(s))`);
+    reportResizeResult(state,res,seg?.id,onMutateDoc,rerender);
   });
 
   const buildPreview = () => previewOffsetReroute(state.iso3d.doc, {

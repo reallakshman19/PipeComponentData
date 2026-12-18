@@ -5,7 +5,8 @@ import { buildLeftDialModel, buildRightDialModel, buildHorizontalDialModel, buil
 import { filterPipeSpecRows, reconcileCatalogSelection } from '../pipespecFilters.js';
 import { assignCatalogRowToSegment, applyManualSectionToSegment } from '../../../src/iso3d/isoCatalogBinding.js';
 import { fitIsoElbowAtNode, fitIsoTeeAtNode, fitIsoTerminalAtNode } from '../../../src/iso3d/isoFittingFitters.js';
-import { straightPipePressureDesign } from '../../../src/iso3d/solvers/engine/props/pressureDesign.js';
+import { resolveSegmentOverlayInfo } from '../../../src/iso3d/isoOverlayModes.js';
+import { renderIsoMemberInputBasis } from './isoInputBasisView.js';
 import { insertInlineComponent, pushIsoHistory } from '../../../src/iso3d/isoRouteModel.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 import { dbFamilyForIsoType, ensureIsoCatalogForSegment } from './isoCatalogLoader.js';
@@ -50,15 +51,13 @@ export function renderIsoSpecDrawerHtml(iso) {
   const showConvertBar = seg.type === 'PIPE' && iso.drawType && iso.drawType !== 'PIPE';
   const editOn = iso.editMode === true;
   const dis = editOn ? '' : 'disabled';
-  const wallCheck = od > 0 && wt > 0 && m.internalMPa > 0 && m.allowableMPa > 0
-    ? straightPipePressureDesign({ pressureMPa: m.internalMPa, odMm: od, nominalWallMm: wt, allowableMPa: m.allowableMPa, qualityFactor: m.qualityFactor ?? 1, weldStrengthFactor: m.weldStrengthFactor ?? 1, coefficientY: m.coefficientY ?? 0.4, corrosionMm: m.corrosionMm ?? 0, millTolerancePct: m.millTolerance ?? 0 })
-    : null;
+  const wallCheck = resolveSegmentOverlayInfo(seg,iso.doc,null,'wall');
 
   return `<div class="iso-spec-drawer" data-iso-spec-drawer>
     <div class="iso-drawer-head">
       <div><strong>${esc(seg.id)} · ${esc(seg.type)}</strong>
         <span class="iso-pill">${od && wt ? `${od} × ${wt} mm${sch ? ` (Sch ${sch})` : ''}` : 'Unassigned OD/Wall'}</span>
-        ${wallCheck ? `<span class="iso-pill ${wallCheck.status === 'FAILED' ? 'is-err' : 'is-ok'}">Req t: ${wallCheck.requiredNominalMm?.toFixed(2)} mm</span>` : ''}
+        ${wallCheck ? `<span class="iso-pill">Code wall: ${esc(wallCheck.readout)}</span>` : ''}
       </div>
       <div class="iso-head-actions">
         <button type="button" class="iso-mini-btn ${iso.cascadeDownstream ? 'is-on' : ''}" data-iso-toggle-cascade aria-pressed="${iso.cascadeDownstream}">${iso.cascadeDownstream ? `Cascade +${downIds.length}*` : 'Selected Only'}</button>
@@ -67,6 +66,7 @@ export function renderIsoSpecDrawerHtml(iso) {
       </div>
     </div>
 
+    ${renderIsoMemberInputBasis(seg)}
     <div class="iso-manual-row">
       <label title="Mouse-wheel scrolls standard NPS OD">OD (mm) ⇅<input type="number" step="0.1" min="1" data-iso-spec-od value="${esc(od)}" placeholder="219.08"></label>
       <label title="Mouse-wheel steps Wall">Wall (mm)<input type="number" step="0.01" min="0.5" data-iso-spec-wt value="${esc(wt)}" placeholder="8.18"></label>
@@ -116,7 +116,6 @@ export function mountAndBindIsoSpecDrawer(host, state, getSeg, onMutateDoc, rere
     try {
       const lengthMm = b.dataset.isoConvertSeg === 'inline' ? 300 : null;
       const res = insertInlineComponent(state.iso3d.doc, seg.id, { type: state.iso3d.drawType, lengthMm });
-      void ensureIsoCatalogForSegment(state, state.iso3d.drawType, rerender);
       onMutateDoc(res.doc, `${lengthMm ? 'Spliced' : 'Converted'} ${state.iso3d.drawType} (${res.componentSegmentId})`);
     } catch (err) { state.iso3d = { ...state.iso3d, errorBanner: err.message }; rerender(); }
   }));

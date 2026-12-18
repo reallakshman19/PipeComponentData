@@ -9,6 +9,7 @@ export const ISO_COLOR_MODES = Object.freeze([
   ['temp', 'Operating Temp'],
   ['pressure', 'Internal Press'],
   ['od', 'OD & Schedule'],
+  ['thickness', 'Wall Thickness (mm)'],
   ['material', 'Material'],
   ['wall', 'Code Wall %'],
 ]);
@@ -26,21 +27,38 @@ function bucketColor(val, cuts, cols) {
   return cols[cols.length - 1];
 }
 
+const positive = v => Number.isFinite(v) && v > 0;
+const odFor = s => s.meta?.pipe?.od_mm ?? s.diameter;
+const wallFor = s => s.meta?.pipe?.wall_mm ?? s.thickness;
+const scheduleFor = s => s.meta?.schedule ?? s.meta?.pipe?.schedule;
+const mm = n => String(Math.round(n * 1000) / 1000);
+
 function uniqueSortedOds(doc) {
-  return [...new Set((doc?.segments ?? []).map((s) => Math.round((s.diameter || 0) * 10) / 10).filter((v) => v > 0))].sort((a, b) => a - b);
+  return [...new Set((doc?.segments ?? []).map((s) => Math.round((odFor(s) || 0) * 10) / 10).filter((v) => v > 0))].sort((a, b) => a - b);
 }
 
-function wallUtilForSeg(seg) {
+function wallAssessment(seg) {
   const m = seg?.meta ?? {};
-  const od = m.pipe?.od_mm ?? seg.diameter;
-  const wt = m.pipe?.wall_mm ?? seg.thickness;
-  if (!(od > 0) || !(wt > 0) || !(m.internalMPa >= 0) || !(m.allowableMPa > 0)) return null;
+  const od = odFor(seg), wt = wallFor(seg);
+  const prefix = positive(wt) ? mm(wt) + 'mm · ' : '';
+  const missing = readout => ({ color: MISSING_COL, readout, assigned: false });
+  if (!positive(wt)) return missing('Unset Wall');
+  if (String(seg.type ?? '').toUpperCase() !== 'PIPE' || m.arc || m.rigid) return missing(prefix+'Straight pipe only');
+  if (!positive(od) || 2*wt >= od) return missing(prefix + 'Invalid/Unset OD');
+  if (!Number.isFinite(m.internalMPa) || m.internalMPa < 0) return missing(prefix + 'Need P');
+  if (!positive(m.allowableMPa)) return missing(prefix + 'Need S');
   const pd = straightPipePressureDesign({
     pressureMPa: m.internalMPa, odMm: od, nominalWallMm: wt, allowableMPa: m.allowableMPa,
-    qualityFactor: m.qualityFactor ?? 1, weldStrengthFactor: m.weldStrengthFactor ?? 1,
-    coefficientY: m.coefficientY ?? 0.4, corrosionMm: m.corrosionMm ?? 0, millTolerancePct: m.millTolerance ?? 0,
+    qualityFactor: m.qualityFactor, weldStrengthFactor: m.weldStrengthFactor,
+    coefficientY: m.coefficientY, corrosionMm: m.corrosionMm, millTolerancePct: m.millTolerance, source:m.source,
   });
-  return pd.utilization ?? (pd.requiredNominalMm != null && wt > 0 ? pd.requiredNominalMm / wt : null);
+  if (!['PASSED','FAILED'].includes(pd.status) || !Number.isFinite(pd.utilization) || pd.warnings?.length) {
+    const fields = {qualityFactor:'E', weldStrengthFactor:'W', coefficientY:'Y', corrosionMm:'CA', millTolerancePct:'mill tol.'};
+    const why = pd.missing?.map(k=>fields[k]??k).join('/') ?? 'Check basis';
+    return missing(prefix + why);
+  }
+  const util=pd.utilization;
+  return { color: bucketColor(util,[0.5,0.85,1],['#10b981','#f59e0b','#fb923c','#f43f5e']), readout: prefix + (util*100).toFixed(0)+'%', assigned:true };
 }
 
 export function resolveSegmentOverlayInfo(seg, doc, solveRes, mode = 'stress', odOrder = null) {
@@ -62,12 +80,16 @@ export function resolveSegmentOverlayInfo(seg, doc, solveRes, mode = 'stress', o
     const col = assigned ? bucketColor(Number(p), [0.001, 1.5, 5], ['#38bdf8', '#10b981', '#f59e0b', '#f43f5e']) : MISSING_COL;
     return { color: col, readout: assigned ? `${Number(p).toFixed(2)}MPa` : 'Unset P', assigned };
   }
-  if (mode === 'od') {
+  if (mode === 'od' || mode === 'thickness') {
+    const od = odFor(seg), wt = wallFor(seg), sch = scheduleFor(seg);
+    const validWall = positive(wt) && (!positive(od) || 2*wt < od);
+    const tag = sch ? ` Sch${sch}` : '';
+    if (mode === 'thickness') return { color: validWall ? bucketColor(wt,[6,10,14],['#0ea5e9','#10b981','#f59e0b','#f43f5e']) : MISSING_COL,
+      readout: validWall ? `${mm(wt)}mm${sch ? ' ('+tag.trim()+')' : ''}` : positive(wt) ? 'Invalid Wall' : 'Unset Wall', assigned: validWall };
     const ods = odOrder ?? uniqueSortedOds(doc);
-    const key = Math.round((seg.diameter || 0) * 10) / 10;
-    const idx = ods.indexOf(key);
-    const col = hasSpecs && idx >= 0 ? PALETTE[idx % PALETTE.length] : MISSING_COL;
-    return { color: col, readout: hasSpecs ? `Ø${Math.round(seg.diameter)}${m.schedule ? ` Sch${m.schedule}` : ''}` : 'Unset OD', assigned: hasSpecs };
+    const idx = ods.indexOf(Math.round(od * 10) / 10);
+    const assigned = positive(od) && idx >= 0;
+    return { color: assigned ? PALETTE[idx % PALETTE.length] : MISSING_COL, readout: assigned ? `Ø${mm(od)}${validWall ? '×'+mm(wt) : ' · Unset Wall'}${tag}` : 'Unset OD', assigned };
   }
   if (mode === 'material') {
     const mat = String(seg.material ?? m.material ?? '').trim();
@@ -75,12 +97,7 @@ export function resolveSegmentOverlayInfo(seg, doc, solveRes, mode = 'stress', o
     const col = !assigned ? MISSING_COL : /stainless|304|316/i.test(mat) ? '#10b981' : /alloy|chrome|inconel/i.test(mat) ? '#f59e0b' : '#3b82f6';
     return { color: col, readout: mat || 'Unset Mat', assigned };
   }
-  if (mode === 'wall') {
-    const util = wallUtilForSeg(seg);
-    const assigned = util != null;
-    const col = assigned ? bucketColor(util, [0.5, 0.85, 1.0], ['#10b981', '#f59e0b', '#fb923c', '#f43f5e']) : MISSING_COL;
-    return { color: col, readout: assigned ? `W ${(util * 100).toFixed(0)}%` : 'Missing Wall/P/S', assigned };
-  }
+  if (mode === 'wall') return wallAssessment(seg);
   if (mode === 'disp') {
     const disp = solveRes?.nodeDisplacements;
     const u1 = disp?.[seg.startNodeId], u2 = disp?.[seg.endNodeId];
@@ -94,25 +111,29 @@ export function resolveSegmentOverlayInfo(seg, doc, solveRes, mode = 'stress', o
   const st = solveRes?.elementStresses?.[seg.id];
   if (!hasSpecs) return { color: 'var(--iso-warn, #f59e0b)', readout: 'Missing Spec', assigned: false };
   if (!st || (st.ratio == null && st.stressMPa == null)) return { color: 'var(--iso-pipe, #38bdf8)', readout: 'Unsolved', assigned: true };
-  const r = st.ratio ?? (st.stressMPa / 137.9);
+  if (!Number.isFinite(st.ratio)) return { color: MISSING_COL, readout: 'No allowable / ratio', assigned: false };
+  const r = st.ratio;
   return { color: bucketColor(r, [0.4, 0.75, 1.0], ['#0ea5e9', '#10b981', '#f59e0b', '#f43f5e']), readout: `${(r * 100).toFixed(0)}%`, assigned: true };
 }
 
 export function buildIsoOverlayLegend(doc, solveRes, mode = 'stress', scaleTag = '') {
   const segs = doc?.segments ?? [];
-  const missing = segs.filter((s) => !resolveSegmentOverlayInfo(s, doc, solveRes, mode).assigned).length;
+  const odOrder = mode==='od' ? uniqueSortedOds(doc) : null;
+  const missing = segs.filter((s) => !resolveSegmentOverlayInfo(s, doc, solveRes, mode, odOrder).assigned).length;
   const spec = {
     stress: { title: 'Stress Ratio', items: [['#0ea5e9', '40'], ['#10b981', '75'], ['#f59e0b', '100'], ['#f43f5e', '>100%']] },
     disp: { title: 'Disp / δmax', items: [['#0ea5e9', '25%'], ['#10b981', '55%'], ['#f59e0b', '85%'], ['#f43f5e', 'Peak']] },
     type: { title: 'Component', items: [['#3b82f6', 'Pipe'], ['#6366f1', 'Elbow'], ['#a855f7', 'Tee'], ['#14b8a6', 'Valve']] },
     temp: { title: 'Temp (°F)', items: [['#0ea5e9', '≤100'], ['#10b981', '250'], ['#f59e0b', '500'], ['#f43f5e', '>500']] },
     pressure: { title: 'Press (MPa)', items: [['#38bdf8', '0'], ['#10b981', '1.5'], ['#f59e0b', '5.0'], ['#f43f5e', '>5.0']] },
-    od: { title: 'Pipe OD/Sch', items: uniqueSortedOds(doc).slice(0, 4).map((od, i) => [PALETTE[i % PALETTE.length], `Ø${Math.round(od)}`]) },
+    od: { title: 'Pipe OD/Sch', items: uniqueSortedOds(doc).map((od, i) => [PALETTE[i % PALETTE.length], `Ø${mm(od)}`]) },
     material: { title: 'Material', items: [['#3b82f6', 'CS'], ['#10b981', 'SS'], ['#f59e0b', 'Alloy'], [MISSING_COL, 'Unset']] },
+    thickness: { title: 'Wall Thickness (mm)', items: [['#0ea5e9','≤6'],['#10b981','≤10'],['#f59e0b','≤14'],['#f43f5e','>14']] },
     wall: { title: 'Code Wall %', items: [['#10b981', '≤50'], ['#f59e0b', '85'], ['#fb923c', '100'], ['#f43f5e', 'Fail']] },
   }[mode] ?? { title: 'Overlay', items: [] };
 
-  const items = spec.items.map(([color, label]) => ({ color, label }));
-  if (missing > 0 && !items.some((i) => i.color === MISSING_COL)) items.push({ color: MISSING_COL, label: `${missing} Unset` });
-  return { title: spec.title, items: items.slice(0, 4), missing, scaleTag };
+  const items = spec.items.filter(([color])=>color!==MISSING_COL).map(([color,label])=>({color,label}));
+  if (mode==='od' && items.length>6) items.splice(6,items.length-6,{color:'#94a3b8',label:`+${items.length-6} OD`});
+  if (missing > 0) items.push({ color: MISSING_COL, label: `${missing} Unset` });
+  return { title: spec.title, items, missing, scaleTag };
 }

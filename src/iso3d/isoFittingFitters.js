@@ -64,7 +64,7 @@ function makeFittingMeta(baseMeta, row, patch, basis, extra = {}) {
 }
 
 /** Carve exact catalog centerToEndMm tangent legs out of a 2-pipe orthogonal corner for an ELBOW. */
-export function fitIsoElbowAtNode(doc, nodeId, row, { pipeRows = [] } = {}) {
+export function fitIsoElbowAtNode(doc, nodeId, row, { pipeRows = [], sourceSection = null } = {}) {
   const data = incidentRays(doc, nodeId);
   if (!data || !unrestrained(data.node) || data.rays.length !== 2) {
     return { ok: false, error: 'Select an unrestrained corner connecting exactly 2 straight pipes.' };
@@ -75,9 +75,14 @@ export function fitIsoElbowAtNode(doc, nodeId, row, { pipeRows = [] } = {}) {
   if (Math.abs(dot(r0.u, r1.u)) > 0.15) return { ok: false, error: 'Corner pipes must meet cleanly (~90°) to fit elbow C2E.' };
   if (r0.L <= c2e + 1 || r1.L <= c2e + 1) return { ok: false, error: `Both legs must exceed elbow C2E (${c2e} mm).` };
 
-  const spec = extractSpecBindingFromRow(row, { fallbackOdMm: r0.seg.diameter, fallbackWallMm: r0.seg.thickness, pipeRows });
+  // A measured source corner is geometry, not a catalogue fitting selection.
+  // An unavailable source section must not prevent reconstructing its tangent geometry,
+  // and is never substituted with a catalogue default.
+  const spec = sourceSection ? { ok: true, patch: sourceSection } :
+    extractSpecBindingFromRow(row, { fallbackOdMm: r0.seg.diameter, fallbackWallMm: r0.seg.thickness, pipeRows });
   if (!spec.ok) return spec;
-  const sizeOk = checkSizeCompatibility(r0.seg, row, spec.patch);
+  const sizeOk = sourceSection && sourceSection.odMm == null ? { ok: true } :
+    checkSizeCompatibility(r0.seg, row, spec.patch);
   if (!sizeOk.ok) return sizeOk;
 
   const base = pushIsoHistory(doc);
@@ -94,7 +99,10 @@ export function fitIsoElbowAtNode(doc, nodeId, row, { pipeRows = [] } = {}) {
   segments.push({
     id: bendId, startNodeId: nodeId, endNodeId: depId, type: 'ELBOW',
     diameter: spec.patch.odMm, thickness: spec.patch.wallMm, material: spec.patch.material ?? r0.seg.material,
-    meta: makeFittingMeta(r0.seg.meta, row, spec.patch, 'CATALOGUE_BEND_C2E', { c2eMm: c2e, component: spec.patch.componentMeta }),
+    meta: makeFittingMeta(r0.seg.meta, row, spec.patch, sourceSection ? 'SOURCE_BEND_C2E' : 'CATALOGUE_BEND_C2E', {
+      c2eMm: c2e, component: spec.patch.componentMeta,
+      ...(sourceSection ? { sectionUnavailable: spec.patch.wallMm == null, catalogRowId: sourceSection.catalogRowId ?? null } : {}),
+    }),
   });
   return { ok: true, doc: { ...base, nextNodeSeq: nextN, nextSegSeq: nextS, nodes, segments, selectedSegmentId: bendId, selectedNodeId: null }, fittedSegmentId: bendId };
 }

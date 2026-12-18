@@ -47,7 +47,7 @@ function matchPipeDimensions(pipeRows = [], targetNps, targetSch) {
   const schKey = String(targetSch ?? '').toUpperCase().replace(/^SCH\s*/, '');
   const exact = schKey ? candidates.find((r) => String(r.schedule ?? '').toUpperCase().replace(/^SCH\s*/, '') === schKey) : null;
   const std = exact ?? candidates.find((r) => ['40', 'STD'].includes(String(r.schedule ?? '').toUpperCase())) ?? candidates[0];
-  return { odMm: numOrNull(std.odMm), wallMm: numOrNull(std.wallMm), schedule: std.schedule ?? null };
+  return { odMm: numOrNull(std.odMm), wallMm: numOrNull(std.wallMm), schedule: std.schedule ?? null, exact: Boolean(exact) };
 }
 
 /** Extract exact dimensional & mass properties from a PipeSpec DB row without inventing defaults. */
@@ -90,6 +90,8 @@ export function extractSpecBindingFromRow(row, context = {}) {
       wallMm,
       schedule: schRun ?? matchedPipe?.schedule ?? undefined,
       catalogRowId: row.id ?? undefined,
+      sectionBasis: explicitRowOd != null && explicitRowWall != null ? 'catalogue'
+        : matchedPipe?.exact ? 'matchedPipe' : matchedPipe ? 'preliminary' : 'inherited',
       material,
       weightKgPerM: finitePos(weightKgPerM) ? weightKgPerM : null,
       outletOdMm: finitePos(outletOdMm) ? outletOdMm : undefined,
@@ -151,7 +153,7 @@ export function applyManualSectionToSegment(doc, segmentId, { odMm, wallMm, sche
     return { ok: false, error: 'Manual section requires finite OD > 2 × wall thickness > 0.' };
   }
   const prop = propagateSegmentProperties(doc, segmentId, {
-    sectionPatch: { odMm: od, wallMm: wt, schedule, material: material || undefined },
+    sectionPatch: { odMm: od, wallMm: wt, schedule, catalogRowId:null, material: material || undefined },
     cascade,
     outletOnly,
   });

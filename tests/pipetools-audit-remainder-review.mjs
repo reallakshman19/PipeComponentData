@@ -41,18 +41,22 @@ export async function runAuditRemainderReview(browser,origin,out){
     await more.locator('summary').click();
     return {width,actions};
    });
-   if(width===1440)await check('UI-27/28 real support search and copy without drawing',async()=>{
+   if(width===1440)await check('UI-27/28 real support search and copy with no manufacturer drawing',async()=>{
     const query=page.locator('#global-search');await query.fill('SUPPORT SHOE');await query.press('Enter');
     await page.waitForFunction(()=>document.querySelector('#table-frame tr[data-row-id]')?.dataset.rowId.startsWith('SUPPORT|'));
     const row=page.locator('#table-frame tr[data-row-id]').first(),id=await row.getAttribute('data-row-id');await row.click();
-    await page.waitForFunction(()=>!document.querySelector('#source-svg-body .svg-loading')&&!document.querySelector('#source-svg-body svg[data-selected-row-id]')&&Boolean(document.querySelector('#source-svg-body')?.textContent.trim()));
+    const sheet=page.locator('#source-svg-body svg[data-support-source-sheet="true"]');
+    await sheet.waitFor({state:'visible'});
+    assert.equal(await sheet.getAttribute('data-selected-row-id'),id);
+    assert.match(await sheet.textContent(),/Project support data — no source drawing/);
+    assert.match(await sheet.textContent(),/Not manufacturer or standards-based dimensions/);
     await page.locator('[data-inspector-toggle]').click();
     const copy=page.locator('#inspector-panel [data-detail-action="copy-json"]');assert.equal(await copy.isEnabled(),true);
     await copy.click();await page.waitForFunction(id=>navigator.clipboard.readText().then(v=>{try{return JSON.parse(v).id===id;}catch{return false;}}),id);
     await page.waitForFunction(()=>document.querySelector('#inspector-panel [data-detail-status]')?.textContent==='Copied row JSON');
     await page.locator('[data-clear-search]').click();
     await page.waitForFunction(()=>document.querySelector('#table-frame tr[data-row-id]')?.dataset.rowId.startsWith('FLANGE|'));
-    return {id,returnedFamily:'FLANGE'};
+    return {rowId:id,returnedFamily:'FLANGE'};
    });
    if(width===390)await check('UI-18 mobile Span containment',async()=>{
     await page.locator('#mobile-module-trigger').click();

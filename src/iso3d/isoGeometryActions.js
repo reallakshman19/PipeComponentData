@@ -53,8 +53,10 @@ export function moveIsoNodeRigid(doc, nodeId, newPos, { preserveRigid = true, ex
   }
 
   const base = pushIsoHistory(doc);
+  // Quantize the translation once, not independently at each rigid endpoint.
+  const applied=delta.map(roundMm);
   const nodes = base.nodes.map((n) => (closure.has(n.id)
-    ? { ...cloneData(n), x: roundMm(n.x + delta[0]), y: roundMm(n.y + delta[1]), z: roundMm(n.z + delta[2]) }
+    ? { ...cloneData(n), x: n.x + applied[0], y: n.y + applied[1], z: n.z + applied[2] }
     : cloneData(n)));
 
   for (const s of base.segments) {
@@ -63,7 +65,14 @@ export function moveIsoNodeRigid(doc, nodeId, newPos, { preserveRigid = true, ex
       return { ok: false, error: `Move collapses segment ${s.id} to zero length.` };
     }
   }
-  return { ok: true, doc: { ...base, nodes, selectedNodeId: nodeId }, movedCount: closure.size };
+  // World-coordinate arc center follows its rigid endpoints; normal/sweep remain invariant.
+  const segments = base.segments.map(s => {
+    if (!closure.has(s.startNodeId) || !closure.has(s.endNodeId) || !s.meta?.arc) return s;
+    const center = s.meta.arc.centerMm;
+    if (!Array.isArray(center) || !center.every(Number.isFinite)) return s;
+    return {...s,meta:{...s.meta,arc:{...s.meta.arc,centerMm:center.map((v,i)=>v+applied[i])}}};
+  });
+  return { ok: true, doc: { ...base, nodes, segments, selectedNodeId: nodeId }, movedCount: closure.size };
 }
 
 /** Resize an existing straight PIPE along its axis, shifting the downstream subtree cleanly. */
@@ -82,6 +91,8 @@ export function resizeIsoSegment(doc, segmentId, { lengthMm, fixedEnd = 'start' 
   const oldLen = Math.hypot(...v);
   if (!(oldLen > 1e-3)) return { ok: false, error: 'Cannot resize zero-length segment.' };
 
+  // A no-op is not a history entry or a solver invalidation. Preserve millimetre precision.
+  if (Math.abs(targetLen - oldLen) <= 0.0005) return { ok: true, doc, unchanged: true, oldLen: roundMm(oldLen), newLen: roundMm(oldLen), shiftedNodes: 0 };
   const closure = collectRigidClosure(doc, movingId, { includeConnectedPipeTree: true, excludeSegmentId: seg.id });
   if (closure.has(fixedId)) return { ok: false, error: 'Cannot resize segment inside a closed loop; move node or split first.' };
 

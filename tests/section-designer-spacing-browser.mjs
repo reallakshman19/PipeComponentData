@@ -25,7 +25,7 @@ async function field(selector, value, select = false) {
   if (await control.inputValue() === value) return;
   const previous = await control.elementHandle();
   if (select) await control.selectOption(value);
-  else { await control.fill(value); await control.press('Tab'); }
+  else { await control.fill(value); await page.keyboard.press('Tab'); }
   await page.waitForFunction(element => !element.isConnected, previous);
   await previous.dispose();
 }

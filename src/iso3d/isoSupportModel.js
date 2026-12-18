@@ -37,7 +37,7 @@ export function applyNodeSupport(doc, nodeId, supportInput = {}) {
   const kind = String(supportInput.preset ?? 'FREE').toUpperCase();
   if (!SUPPORT_PRESET_TYPES.includes(kind)) return { ok: false, error: `Unsupported preset ${kind}.` };
 
-  const tangentAxis = resolveNodeDominantAxis(doc, nodeId);
+  const tangentAxis = ['X','Y','Z'].includes(supportInput.tangentAxis)?supportInput.tangentAxis:resolveNodeDominantAxis(doc, nodeId);
   const base = pushIsoHistory(doc);
   const node = structuredClone(base.nodes[idx]);
   const nextMeta = { ...(node.meta ?? {}) };
@@ -61,7 +61,7 @@ export function applyNodeSupport(doc, nodeId, supportInput = {}) {
     const mu = numOrBlank(supportInput.frictionCoefficient ?? 0.3);
     const gapMm = numOrBlank(supportInput.gapMm ?? 0);
     const kn = numOrBlank(supportInput.normalStiffnessNPerMm ?? 50000);
-    if (!(mu >= 0) || !(gapMm >= 0) || !(kn > 0)) {
+    if (!Number.isFinite(mu) || !Number.isFinite(gapMm) || !(mu >= 0) || !(gapMm >= 0) || !(kn > 0)) {
       return { ok: false, error: 'Friction/Gap contact requires mu >= 0, gapMm >= 0, and stiffness > 0.' };
     }
     nextMeta.contacts = [{
