@@ -78,7 +78,30 @@ test('IR C3: actual BM03 exact schedules, missing Sch80 cannot assume Sch40, war
  const line=full.segments.find(s=>s.meta.sourceRackLineId==='L6');assert.equal(line.meta.schedule,'80');near(line.thickness,10.97);
  const missing=buildIsoDocFromRackProject(RACK_PRESETS.bm03,'L6',{pipeRows:pipeRows.filter(r=>r.schedule!=='80')});
  assert.equal(missing.segments[0].meta.schedule,'80');assert.equal(missing.segments[0].thickness,null);assert.ok(missing.importWarnings.some(s=>s.includes('wall unknown')));
- assert.equal(fromIsoUxmlXml(save(missing)).segments[0].thickness,null);
+ const verify=(doc,wall)=>{
+  assert.equal(doc.segments.length,11); assert.equal(doc.segments.filter(s=>s.type==='ELBOW').length,4);
+  for(const s of doc.segments){
+   assert.equal(s.thickness,wall); assert.equal(s.meta.schedule,'80');
+   if(wall===null){assert.equal(s.meta.sectionUnavailable,true);assert.equal(resolveSegmentOverlayInfo(s,doc,null,'wall').assigned,false);}
+  }
+ };
+ verify(missing,null); let current=missing;
+ for(let i=0;i<2;i++){
+  const xml=save(current); const graph=parseIsoUxmlGraph(xml);
+  for(const c of graph.components.filter(c=>c.type==='ELBOW')){
+   assert.equal(c.rawAttributes['WALL-SPEC-UNAVAILABLE'],true);
+   assert.equal(c.derived?.dimensions?.wallMm,undefined);
+  }
+  current=fromIsoUxmlXml(xml); verify(current,null);
+  assert.equal(current.nodes.length,missing.nodes.length);
+  const origArcs=missing.segments.filter(s=>s.type==='ELBOW'), actualArcs=current.segments.filter(s=>s.type==='ELBOW');
+  for(const a of origArcs){
+   const c=actualArcs.find(s=>Math.hypot(...s.meta.arc.centerMm.map((v,j)=>v-a.meta.arc.centerMm[j]))<.002);
+   assert.ok(c,'arc center');near(c.meta.bendRadiusMm,a.meta.bendRadiusMm);near(c.meta.arc.sweepRad,a.meta.arc.sweepRad);
+  }
+ }
+ let known=buildIsoDocFromRackProject(RACK_PRESETS.bm03,'L6',{pipeRows});verify(known,10.97);
+ for(let i=0;i<2;i++){known=fromIsoUxmlXml(save(known));verify(known,10.97);}
 });
 test('IR C5: true WT01 arc halfway is 73.223 mm from chord and picked on visual polyline',()=>{
  const d=wt(),s=d.segments.find(s=>s.id==='S36'),a=d.nodes.find(n=>n.id===s.startNodeId),b=d.nodes.find(n=>n.id===s.endNodeId);

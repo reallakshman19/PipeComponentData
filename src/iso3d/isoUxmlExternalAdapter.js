@@ -154,7 +154,6 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
     if (res.ok) doc = res.doc;
     else (doc.importWarnings??=[]).push(sup.id+': '+res.error+' Source retained; restraint not applied.');
   }
-
   for (const elb of g.components ?? []) {
     if (String(elb.type ?? '').toUpperCase() !== 'ELBOW' || elb.segmentIds?.length) continue;
     const roleMap = new Map((elb.anchorIds ?? []).map((aid) => [String(anchorById.get(aid)?.role ?? '').toUpperCase(), aid]));
@@ -168,20 +167,27 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
     const c2e = dist3(cpPt, ep1Pt);
     if (!cpNode || !(c2e > 1)) continue;
     const adj = doc.segments.find((s) => s.startNodeId === cpNode.id || s.endNodeId === cpNode.id);
+    const eraw = elb.rawAttributes ?? {};
+    const generated = eraw.SOURCE === 'pipetools-iso3d';
+    const section = resolveComponentOdWall(elb);
+    const missing = eraw['WALL-SPEC-UNAVAILABLE'] === true || (!generated && adj?.meta?.sectionUnavailable === true);
+    const odMm = (generated ? section.od : adj?.diameter ?? section.od) ?? null;
+    const candidateWall = missing ? null : (generated ? section.wall : adj?.thickness ?? section.wall);
+    const wallMm = Number.isFinite(candidateWall) && candidateWall > 0 &&
+      Number.isFinite(odMm) && candidateWall < odMm/2 ? candidateWall : null;
+    const sourceSection = { odMm, wallMm, schedule: generated ? section.sch : adj?.meta?.schedule ?? section.sch };
     const fit = fitIsoElbowAtNode(doc, cpNode.id, {
-      id: elb.id, subtype: 'ELBOW', componentType: 'ELBOW',
-      centerToEndMm: c2e, odMm: adj?.diameter ?? 219.1, wallMm: adj?.thickness ?? 8.18,
-    }, {});
+      id: elb.id, subtype: 'ELBOW', componentType: 'ELBOW', centerToEndMm: c2e,
+    }, { sourceSection });
     if (fit.ok) {
       const arcMeta = computeElbowArcMeta(ep1Pt, cpPt, ep2Pt, c2e);
-      const eraw = elb.rawAttributes ?? {};
       doc = {
         ...fit.doc,
         segments: fit.doc.segments.map((s) => (s.id === fit.fittedSegmentId ? { ...s, meta: { ...s.meta, sourceComponentId: elb.id, sourceSegmentId: null, sourceLineRef: elb.pipelineRef, ...arcMeta, ...(eraw['BEND-FACTOR-METHOD'] ? { bendFactorMethod: eraw['BEND-FACTOR-METHOD'] } : {}), ...(eraw['BEND-PRESSURE-CORRECTION'] ? { bendPressureCorrection: eraw['BEND-PRESSURE-CORRECTION'] } : {}) } } : s)),
       };
-    }
+      if (wallMm == null) (doc.importWarnings ??= []).push(elb.id + ': source elbow wall unknown; geometry retained.');
+    } else (doc.importWarnings ??= []).push(elb.id + ': ' + fit.error + ' Source corner retained.');
   }
-
   doc.history = { past: [], future: [] };
   doc.activeNodeId = doc.nodes.at(-1)?.id ?? doc.nodes[0].id;
   doc.selectedSegmentId = doc.segments[0]?.id ?? null;
