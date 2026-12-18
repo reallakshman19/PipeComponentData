@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { renderIsoEditDrawerHtml } from '../pipetools/js/iso3d/isoEditDrawer.js';
 import fs from 'node:fs';
 import {fromIsoUxmlXml} from '../src/iso3d/isoUxmlCodec.js';
 import {createInitialIso3dState,serializeIso3dSession,restoreIso3dSession} from '../pipetools/js/iso3d/state.js';
@@ -12,6 +13,14 @@ import {resolveSegmentOverlayInfo} from '../src/iso3d/isoOverlayModes.js';
 import {screenDeltaToWorldAxis} from '../src/iso3d/isoCamera.js';
 const xml=fs.readFileSync(new URL('../pipetools/data/samples/WT01_C2.uxml',import.meta.url),'utf8');
 const state=()=>({iso3d:{...createInitialIso3dState(),doc:fromIsoUxmlXml(xml)}});
+test('geometry drawer opens for a node without a selected pipe or a jog preview',()=>{
+ const iso=createInitialIso3dState();
+ iso.doc.selectedNodeId=iso.doc.nodes[0].id;
+ const html=renderIsoEditDrawerHtml(iso);
+ assert.match(html,/data-iso-edit-drawer/);
+ assert.match(html,/data-iso-node-x/);
+ assert.doesNotMatch(html,/data-iso-apply-resize/);
+});
 test('actual workbench process HTML displays source units, preserves changed draft and leaves untouched process fields alone',()=>{
  const s=state(),iso=s.iso3d,old={tempUnit:'F',pressureUnit:'MPa'},newUnits={tempUnit:'C',pressureUnit:'bar'};
  iso.solverConfig={...iso.solverConfig,...newUnits};

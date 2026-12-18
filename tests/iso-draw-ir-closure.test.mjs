@@ -12,6 +12,7 @@ import {hitTestIsoCanvas} from '../pipetools/js/iso3d/isoDesktopActions.js';
 import {buildSampleZLoopDoc} from '../pipetools/js/iso3d/state.js';
 import {runIsoSolver} from '../src/iso3d/isoSolverCompiler.js';
 import {projectIsoSolveResult} from '../src/iso3d/isoResultProjection.js';
+import {describeIsoMemberInputs} from '../src/iso3d/isoInputBasis.js';
 const wt=()=>fromIsoUxmlXml(fs.readFileSync('pipetools/data/samples/WT01_C2.uxml','utf8'));
 const save=d=>toIsoUxmlXml(d,{format:'piping-adapter/v1'});
 const xyz=n=>[n.x,n.y,n.z];
@@ -73,6 +74,19 @@ test('IR C3: complete pressure math applies to straight pipe only; seven fitting
  for(const type of ['ELBOW','VALVE','FLANGE','GASKET','TEE','OLET','REDUCER'])assert.equal(resolveSegmentOverlayInfo({...s,type},d,null,'wall').assigned,false,type);
 });
 const rows=(file,schedule)=>fs.readFileSync('docs/Pipedata/Database/Pipe/'+file,'utf8').split(/\r?\n/).slice(1).map((l,i)=>{const [n,_,od,wall]=l.split(',');return {id:file+':'+(i+2),nps:n,schedule,odMm:Number(od),wallMm:Number(wall)};}).filter(r=>r.odMm>0&&r.wallMm>0);
+test('rack screening inputs carry exact, missing and preliminary sources after exchange',()=>{
+ const lines=[{...RACK_PRESETS.bm03.lines.find(l=>l.id==='L6'),allowableStressPsi:null}];
+ const project={...RACK_PRESETS.bm03,lines,globalSettings:{...RACK_PRESETS.bm03.globalSettings,allowableStressPsi:null}};
+ const known=buildIsoDocFromRackProject(project,'L6',{pipeRows:rows('PIPE80.csv','80')});
+ assert.deepEqual(describeIsoMemberInputs(known.segments[0])[1],{label:'Wall',value:10.97,unit:'mm',source:'Exact PipeSpec row'});
+ const absent=buildIsoDocFromRackProject(project,'L6',{pipeRows:rows('PIPE40.csv','40')});
+ assert.equal(describeIsoMemberInputs(absent.segments[0])[1].source,'Missing');
+ const preliminary=buildIsoDocFromRackProject(project,'L6',{pipeRows:[]});
+ for(const doc of [known,absent,preliminary]){
+  const opened=fromIsoUxmlXml(save(doc)), segment=opened.segments[0];
+  assert.deepEqual(describeIsoMemberInputs(segment).at(-1),{label:'Allowable stress',value:137.9,unit:'MPa',source:'Preliminary assumption'});
+ }
+});
 test('IR C3: actual BM03 exact schedules, missing Sch80 cannot assume Sch40, warning and missing wall on reopen',()=>{
  const pipeRows=[...rows('PIPE40.csv','40'),...rows('PIPE80.csv','80'),...rows('pipestd.csv','STD')],full=buildIsoDocFromRackProject(RACK_PRESETS.bm03,'__ALL__',{pipeRows});
  const line=full.segments.find(s=>s.meta.sourceRackLineId==='L6');assert.equal(line.meta.schedule,'80');near(line.thickness,10.97);

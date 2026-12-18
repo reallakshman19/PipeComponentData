@@ -1,5 +1,5 @@
 import {chromium} from 'playwright';
-import {startStaticServer,enableAdvancedWorkspace,openBenchmarkReports} from './browserHarness.mjs';
+import {startStaticServer,enableAdvancedWorkspace,openBenchmarkReports,selectBrowserModule} from './browserHarness.mjs';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -8,7 +8,7 @@ const {server,port}=await startStaticServer(),browser=await chromium.launch({hea
 const near=(a,b,label)=>assert.ok(Number.isFinite(a)&&Math.abs(a-b)<=Math.max(1e-3,Math.abs(b)*1e-7),label+': '+a+' != '+b);
 async function exercise(page,width){
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- const nav=name=>page.locator('[data-module="'+name+'"]').click();
+ const nav=name=>selectBrowserModule(page,name);
  const open=async name=>{const panel=page.locator('details[data-n3-section="'+name+'"]');await panel.waitFor({state:'attached'});if(!await panel.evaluate(el=>el.open))await panel.locator(':scope > summary').click();};
  const change=async(selector,value)=>{const el=page.locator(selector);await el.waitFor({state:'attached'});const tag=await el.evaluate(n=>n.tagName);const h=await el.elementHandle();try{
    if(tag==='SELECT')await el.selectOption(String(value));else{await el.fill(String(value));await el.dispatchEvent('change');}

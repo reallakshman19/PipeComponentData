@@ -97,8 +97,7 @@ h2 { font-size: 14px; }
 .preview-only-label { flex:0 0 auto; align-self:stretch; display:flex; align-items:center; justify-content:flex-end; padding:0 14px 0 8px; font-size:24px; font-weight:600; line-height:1; white-space:nowrap; color:#eab308; border-bottom:1px solid var(--line); pointer-events:none; user-select:none; }
 .preview-only-label[hidden] { display:none; }
 [data-theme="light"] .preview-only-label { color:#925b00; }
-@media(max-width:768px){.preview-only-label{padding-inline:8px;font-size:13px;}}
-@media(max-width:480px){.preview-only-label{font-size:11px;}}
+@media(max-width:768px){.preview-only-label{padding-inline:6px 10px;}}
 @media print{.preview-only-label{display:none!important;}}
 .module-tabs { min-width: 0; display: flex; gap: 6px; padding: 4px 14px; border-bottom: 1px solid var(--line); background: var(--bg-nav); overflow-x: auto; align-items: center; }
 .tab-btn, .card-btn, .seg-btn { border: 1px solid var(--line); background: var(--panel); color: var(--muted); border-radius: 8px; cursor: pointer; transition: border-color .15s ease, background .15s ease, color .15s ease; }

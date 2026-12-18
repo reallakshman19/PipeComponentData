@@ -72,6 +72,7 @@ export function renderSupportSheetHtml(iso) {
   const tangentAxis=deltas?['X','Y','Z'][deltas.indexOf(Math.max(...deltas))]:resolveNodeDominantAxis(iso.doc,node.id);
   const currentPreset = node.meta?.isoSupport?.preset ?? (node.restraint && node.restraint !== 'FREE' ? node.restraint.split('_')[0] : 'FREE');
   const springK = proposal?'':node.meta?.springs?.z ?? '';
+  const unresolvedSpring = !proposal && node.meta?.unresolvedSourceSpring;
   const contact0 = proposal?{}:node.meta?.contacts?.[0] ?? {};
   const supRows = iso.catalog.supportRows ?? [];
   const pipeSegs = iso.doc.segments.filter((s) => s.type !== 'VALVE' && s.type !== 'FLANGE');
@@ -84,6 +85,7 @@ export function renderSupportSheetHtml(iso) {
       <button type="button" class="iso-mini-btn" data-iso-close-drawer>✕</button>
     </div>
     ${proposal?`<div role="status">Proposed support at ${esc(proposal.segmentId)} · ${Math.round(proposal.fraction*100)}%. Select a preset to apply; <button type="button" class="iso-mini-btn" data-iso-cancel-support-proposal>Cancel</button></div>`:''}
+    ${unresolvedSpring?`<div role="status">${esc(unresolvedSpring.id)} · UXML spring · ${esc(unresolvedSpring.direction)} direction · ${springK === '' ? 'Stiffness missing' : 'Stiffness entered for this sketch'}</div>`:''}
     <div class="iso-node-rail" role="group" aria-label="Select route node">
       ${iso.doc.nodes.map((n) => `<button type="button" class="iso-ax-btn ${n.id === node.id ? 'active' : ''}" data-iso-sup-node="${esc(n.id)}">${esc(n.id)}${esc(supBadge(n.restraint))}</button>`).join('')}
     </div>

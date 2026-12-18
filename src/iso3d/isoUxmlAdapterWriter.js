@@ -1,9 +1,7 @@
 /** Writer emitting exact WT01_C2 piping-adapter/v1 (CEG, MM/C/kPa) UXML from 3D Iso docs. */
-
 import { generatedSupportHost } from './isoGeneratedSupportHost.js';
 import { reconcileIsoSource } from './isoSourceMap.js';
 import { BORE_TO_STD_SECTION } from './isoUxmlAttrHelper.js';
-
 const rnd = (v, d = 4) => (Number.isFinite(v) ? Math.round(v * 10 ** d) / 10 ** d : null);
 const toC = (f) => (Number.isFinite(Number(f)) ? rnd(((Number(f) - 32) * 5) / 9) : null);
 const toKPa = (m) => (Number.isFinite(Number(m)) ? rnd(Number(m) * 1000) : null);
@@ -61,6 +59,9 @@ function buildAttrs(seg, bore, lineRef) {
     ...(m.densityKgM3 != null ? { 'MATERIAL-DENSITY-KG-M3': m.densityKgM3 } : {}),
     ...(m.massKgPerM != null ? { catalogueWeightKgPerM: m.massKgPerM } : {}),
     ...(m.catalogRowId ? { 'CATALOGUE-RECORD-ID': String(m.catalogRowId) } : {}),
+    ...(m.sectionBasis ? { 'PIPETOOLS-SECTION-BASIS': m.sectionBasis } : {}),
+    ...(m.materialBasis ? { 'PIPETOOLS-MATERIAL-BASIS': m.materialBasis } : {}),
+    ...(m.allowableBasis ? { 'PIPETOOLS-ALLOWABLE-BASIS': m.allowableBasis } : {}),
     ...(m.service ? { SERVICE: String(m.service) } : {}),
     ...(m.rigid === true ? { RIGID: true } : {}),
     'PIPELINE-REFERENCE': lineRef,

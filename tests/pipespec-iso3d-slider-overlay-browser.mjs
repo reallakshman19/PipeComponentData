@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { exerciseWt01FileJourney, exerciseRackSolve, exerciseBlankSketch } from './iso-draw-browser-journeys.mjs';
 
 const root=path.resolve(process.env.PIPESPEC_SITE_ROOT??'_site');
 const out=path.resolve(process.env.PIPESPEC_TEST_DIR??'output/playwright');
@@ -34,8 +35,14 @@ try{
     try{
       await page.goto(url,{waitUntil:'domcontentloaded'});
       const tab=loc('[data-module="3D Iso Draw"]');
-      if(!await tab.isVisible()&&await loc('#mobile-module-trigger').isVisible())await click('#mobile-module-trigger');
+      const menu=loc('#mobile-module-trigger[data-bound="true"]');
+      await tab.or(menu).filter({visible:true}).first().waitFor();
+      if(!await tab.isVisible())await menu.tap();
       await tab.click();await loc('#iso3d-svg').waitFor();
+      if(width===390){
+        await exerciseWt01FileJourney(page,out);
+        steps.push('WT01 file picker, canvas selection, exact resize, undo and two exchanges');
+      }
       await click('[data-iso-action="wt01"]');
       await loc('.iso-banner').filter({hasText:'Loaded WT01_C2'}).waitFor();
       assert.equal(await loc('[data-iso-bottom-resize]').count(),0);
@@ -52,8 +59,14 @@ try{
       await click('[data-iso-action="undo"]');await loc('.iso-banner').filter({hasText:'Undone last edit'}).waitFor();
       await openBar();assert.ok(Math.abs((await sync())-length)<.01);steps.push('resize +100 then undo');
       for(const mode of ['thickness','od','wall']){
-        await loc('[data-iso-color-mode]').selectOption(mode);
-        const legend=loc(`[data-iso-legend="${mode}"]`);await legend.waitFor();
+        const color=loc('[data-iso-color-mode]'),legend=loc(`[data-iso-legend="${mode}"]`);
+        await color.selectOption(mode);
+        try { await legend.waitFor({timeout:2000}); }
+        catch {
+          // A preview worker can redraw the controls while Playwright dispatches the change.
+          await color.selectOption(mode);
+          await legend.waitFor();
+        }
         assert.ok(!overlaps(await legend.boundingBox(),await loc('.iso-hud-tr').boundingBox()),mode+' HUD overlap');
         assert.ok(!overlaps(await legend.boundingBox(),await loc('.iso-hud-tl').boundingBox()),mode+' HUD overlap');
         await page.screenshot({path:path.join(out,`iso-${mode}-${width}.png`)});
@@ -64,6 +77,8 @@ try{
       await openBar();const rackLen=await sync();assert.ok(rackLen>0);
       await loc('[data-iso-range-len]').fill('6096');assert.ok(Number(await loc('[data-iso-len-slider]').getAttribute('max'))>=9500);
       await loc('[data-iso-color-mode]').selectOption('thickness');await page.screenshot({path:path.join(out,`iso-rack-thickness-${width}.png`)});steps.push({rackLen,adaptiveMax:await loc('[data-iso-len-slider]').getAttribute('max')});
+      await exerciseRackSolve(page);
+      steps.push('edited and solved the same rack line');
       await click('[data-iso-action="sample"]');await openBar();
       if(!await loc('[data-iso-run-solve]').count())await click('[data-iso-open="solver"]');
       await click('[data-iso-run-solve]');await loc('.iso-kpi-row').waitFor();
@@ -71,8 +86,9 @@ try{
       steps.push('sample solved, stress overlay');
       await click('[data-iso-strip] [data-iso-toggle-edit-mode]');assert.equal(await loc('[data-iso-bottom-resize]').count(),0);
       steps.push('locked after model switch');assert.deepEqual(errors,[]);
+      if(width===390){await exerciseBlankSketch(page,out);steps.push('two-leg touch sketch, undo, redo and reopen');}
       receipts.push({width,height,status:'PASS',steps,errors});
-    }catch(e){receipts.push({width,height,status:'FAIL',steps,errors,error:String(e)});await page.screenshot({path:path.join(out,`iso-slider-fail-${width}.png`)}).catch(()=>{});}
+    }catch(e){receipts.push({width,height,status:'FAIL',steps,errors,error:e.stack??String(e)});await page.screenshot({path:path.join(out,`iso-slider-fail-${width}.png`)}).catch(()=>{});}
     finally{await page.close();}
   }
 }finally{await browser?.close();server.close();await writeFile(path.join(out,'iso-slider-overlay-receipts.json'),JSON.stringify(receipts,null,2));}

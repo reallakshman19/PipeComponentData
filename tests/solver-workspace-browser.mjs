@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
-import { startStaticServer } from './browserHarness.mjs';
+import { startStaticServer, selectBrowserModule } from './browserHarness.mjs';
 
 const {server,port}=await startStaticServer();
 const origin=`http://127.0.0.1:${port}`, url=origin+'/pipetools/index.html';
@@ -15,7 +15,7 @@ await context.route('**/*',route=>new URL(route.request().url()).origin===origin
 
 const negative=JSON.parse(readFileSync(new URL('../fixtures/negative/pipetools-workspace-choices.json',import.meta.url)));
 const at=selector=>page.locator(selector).first();
-const module=name=>at(`[data-module="${name}"]`).click();
+const module=name=>selectBrowserModule(page,name);
 const tab=name=>at(`[data-bundle-nav="${name}"]`).click();
 const text=(selector,expected)=>page.waitForFunction(([s,v])=>document.querySelector(s)?.textContent.includes(v),[selector,expected]);
 const saveState=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('pipetools.session.v1')).engineering);
@@ -81,7 +81,7 @@ try {
 
   await seed(negative.unmappedAlloy);
   await text('#solver-results','no mapped thermal expansion curve');
-  await at('#canvas-loop[data-edit-bound="true"]').waitFor();
+  await at('#canvas-loop[data-bundle-canvas-ready="true"]').waitFor();
   assert.equal(await at('[data-loop-field="mat"]').inputValue(),negative.unmappedAlloy.mat);
   assert.equal(await at('[data-loop-field="mat"]').getAttribute('aria-invalid'),'true');
   assert.ok(await page.locator('[data-loop-field="mat"] option:disabled').count()>0);

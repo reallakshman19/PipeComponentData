@@ -29,10 +29,10 @@ export function renderIsoEditDrawerHtml(iso) {
   const canEditPipe = Boolean(seg && !isRigidIsoSegment(seg));
   const deg = node ? doc.segments.filter((s) => s.startNodeId === node.id || s.endNodeId === node.id).length : 0;
   const teeCls = deg === 3 ? classifyTeeMainBranch(doc, node.id) : null;
-  const prev = iso.reroutePreview;
-  const defOff = prev?.segmentId === seg?.id ? prev.offsetMm : 800;
-  const defLead = prev?.segmentId === seg?.id ? prev.leadMm : Math.max(100, Math.round(pipeLen * 0.2));
-  const defTail = prev?.segmentId === seg?.id ? prev.tailMm : Math.max(100, Math.round(pipeLen * 0.2));
+  const prev = seg && iso.reroutePreview?.segmentId === seg.id ? iso.reroutePreview : null;
+  const defOff = prev?.offsetMm ?? 800;
+  const defLead = prev?.leadMm ?? Math.max(100, Math.round(pipeLen * 0.2));
+  const defTail = prev?.tailMm ?? Math.max(100, Math.round(pipeLen * 0.2));
   const editOn = iso.editMode === true;
   const dis = editOn ? '' : 'disabled';
 

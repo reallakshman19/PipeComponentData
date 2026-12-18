@@ -20,18 +20,18 @@ function resolveSection(line, pipeRows = []) {
   const rows = (pipeRows ?? []).filter((r) => String(r.nps ?? '') === npsKey);
   const hit = rows.find((r) => String(r.schedule ?? '').trim().toUpperCase() === schKey);
   if (hit && Number(hit.odMm) > 0 && Number(hit.wallMm ?? hit.thicknessMm) > 0) {
-    return { odMm: Number(hit.odMm), wallMm: Number(hit.wallMm ?? hit.thicknessMm), schedule: String(hit.schedule ?? (line.schedule || '40')), catalogRowId: hit.id ?? null };
+    return { odMm: Number(hit.odMm), wallMm: Number(hit.wallMm ?? hit.thicknessMm), schedule: String(hit.schedule ?? (line.schedule || '40')), catalogRowId: hit.id ?? null, sectionBasis: 'catalogue' };
   }
   if (pipeRows.length) {
     const ods=[...new Set(rows.map(r=>Number(r.odMm)).filter(v=>v>0))];
-    return {odMm:ods.length===1?ods[0]:null,wallMm:null,schedule:schKey,catalogRowId:null,
+    return {odMm:ods.length===1?ods[0]:null,wallMm:null,schedule:schKey,catalogRowId:null,sectionBasis:'preliminary',
       warning:`Rack ${line.id}: no exact NPS ${npsKey} Sch${schKey} catalogue row; wall unknown.`};
   }
   const bore = NPS_BORE[npsKey] ?? Math.round(npsNum * 25);
   const std = BORE_TO_STD_SECTION[bore] ?? EXTRA_BORE[bore] ?? [null,null,null];
   const wallMm = bore === 400 && schKey === '40' ? 12.7 : (bore === 300 && schKey === '40' ? 10.31 : std[1]);
   const matches=schKey===String(std[2])||(bore===400&&schKey==='40')||(bore===300&&schKey==='40')||(bore===50&&schKey==='40')||(bore===400&&schKey==='STD');
-  return { odMm:std[0],wallMm:matches?wallMm:null,schedule:schKey,catalogRowId:null,warning:matches?`Rack ${line.id}: preliminary section; exact catalogue row unavailable.`:`Rack ${line.id}: catalogue unavailable for Sch${schKey}; wall unknown.` };
+  return { odMm:std[0],wallMm:matches?wallMm:null,schedule:schKey,catalogRowId:null,sectionBasis:'preliminary',warning:matches?`Rack ${line.id}: preliminary section; exact catalogue row unavailable.`:`Rack ${line.id}: catalogue unavailable for Sch${schKey}; wall unknown.` };
 }
 
 function buildMeta(line, g, sec) {
@@ -40,6 +40,9 @@ function buildMeta(line, g, sec) {
   const pMPa = line.internalMPa != null ? Number(line.internalMPa) : (line.pressurePsi != null ? Number(line.pressurePsi) * PSI_MPA : null);
   return {
     pipe: { od_mm: sec.odMm, wall_mm: sec.wallMm }, od_mm: sec.odMm, wall_mm: sec.wallMm, schedule: sec.schedule,
+    sectionBasis: sec.sectionBasis,
+    materialBasis: normalizeExternalMat(line.material) ? 'rack' : 'preliminary',
+    allowableBasis: allowPsi > 0 ? 'rack' : 'preliminary',
     ...(sec.catalogRowId ? { catalogRowId: sec.catalogRowId } : {}),
     ...(sec.wallMm==null?{sectionUnavailable:true}:{}),
     ...(line.tOperate != null ? { tOperate: Number(line.tOperate) } : {}),
@@ -123,7 +126,9 @@ export function buildIsoDocFromRackProject(rackProject = {}, lineIdOrAll = null,
   for (const line of targetLines) {
     const sec = resolveSection(line, pipeRows);if(sec.warning)(doc.importWarnings??=[]).push(sec.warning);
     const meta = buildMeta(line, rackProject.globalSettings || {}, sec), mat = normalizeExternalMat(line.material) || 'Carbon Steel';
-    if (line.physicalRoute?.nodes?.length >= 2 && line.physicalRoute?.segments?.length >= 1) {
+    const hasPhysicalRoute = line.physicalRoute?.nodes?.length >= 2 && line.physicalRoute?.segments?.length >= 1;
+    meta.rackGeometryBasis = hasPhysicalRoute ? 'Imported physical route' : 'Generated from rack settings';
+    if (hasPhysicalRoute) {
       const sc = String(line.physicalRoute.lengthUnit || 'mm').toLowerCase() === 'ft' ? MM_FT : 1, nm = new Map();
       for (const n of line.physicalRoute.nodes) {
         const pt = Array.isArray(n.pos) ? n.pos : [n.x_mm ?? n.x ?? 0, n.y_mm ?? n.y ?? 0, n.z_mm ?? n.z ?? 4600];

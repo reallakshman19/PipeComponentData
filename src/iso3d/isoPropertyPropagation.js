@@ -3,16 +3,11 @@
 import { pushIsoHistory } from './isoRouteModel.js';
 
 const PROCESS_KEYS = Object.freeze([
-  'tOperate',
-  'tInstall',
-  'internalMPa',
-  'externalMPa',
+  'tOperate', 'tInstall',
+  'internalMPa', 'externalMPa',
   'axialBasis',
-  'fluidDensityKgM3',
-  'insulationMm',
-  'insulationDensityKgM3',
-  'corrosionMm',
-  'millTolerance',
+  'fluidDensityKgM3', 'insulationMm', 'insulationDensityKgM3',
+  'corrosionMm', 'millTolerance',
   'densityKgM3',
   'allowableMPa',
   'qualityFactor',
@@ -36,7 +31,15 @@ function applySectionToSegment(seg, sectionPatch, preserveCatalogIfTypeDiffers =
     next.meta.pipe = { ...(next.meta.pipe ?? {}), wall_mm: sectionPatch.wallMm };
   }
   if (sectionPatch.schedule !== undefined) next.meta.schedule = sectionPatch.schedule;
-  if (sectionPatch.material !== undefined && sectionPatch.material !== null) next.material = sectionPatch.material;
+  if (sectionPatch.odMm != null && sectionPatch.wallMm != null) {
+    const sameType = next.type === sectionPatch.sourceType || !preserveCatalogIfTypeDiffers;
+    next.meta.sectionBasis = sectionPatch.catalogRowId ? (sameType ? sectionPatch.sectionBasis ?? 'catalogue' : 'inherited') : 'user';
+    delete next.meta.sectionUnavailable;
+  }
+  if (sectionPatch.material != null) {
+    next.material = sectionPatch.material;
+    next.meta.materialBasis = sectionPatch.catalogRowId ? 'catalogue' : 'user';
+  }
   if (sectionPatch.catalogRowId !== undefined) {
     if (!preserveCatalogIfTypeDiffers || next.type === sectionPatch.sourceType) {
       next.meta.catalogRowId = sectionPatch.catalogRowId;
@@ -63,6 +66,8 @@ function applyProcessToSegment(seg, processPatch) {
       else next.meta[key] = val;
     }
   }
+  if (Object.hasOwn(processPatch,'allowableMPa') && processPatch.allowableMPa !== seg.meta?.allowableMPa) next.meta.allowableBasis = 'user';
+  if (processPatch.material && processPatch.material !== seg.material) next.meta.materialBasis = 'user';
   if (Object.hasOwn(processPatch, 'material') && processPatch.material) {
     next.material = processPatch.material;
   }

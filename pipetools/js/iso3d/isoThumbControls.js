@@ -20,7 +20,9 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 /** Auto-collapsing Draw Console: Length Slider, metric detents, Auto-1.5D Elbow toggle & XYZ mode. */
 export function renderIsoRangeBarHtml(iso, seg) {
-  if(iso.editMode!==true)return '';
+  if(iso.editMode!==true){
+    return iso.doc.segments.length ? '' : '<button type="button" class="iso-apply-btn" data-iso-add-leg disabled>+ Add PIPE</button>';
+  }
   const desktopSide = typeof window !== 'undefined' && window.innerWidth >= 960;
   const collapsed = Boolean(iso.activeDrawer) && (desktopSide ? iso.drawExpanded === 'closed' : iso.drawExpanded !== true);
   const editOn = iso.editMode === true;

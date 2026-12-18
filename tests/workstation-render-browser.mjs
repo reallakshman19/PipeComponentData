@@ -1,5 +1,5 @@
 import {chromium} from 'playwright';
-import {startStaticServer,enableAdvancedWorkspace} from './browserHarness.mjs';
+import {startStaticServer,enableAdvancedWorkspace,selectBrowserModule} from './browserHarness.mjs';
 import assert from 'node:assert/strict';
 import {mkdir,writeFile,readFile,stat} from 'node:fs/promises';
 import path from 'node:path';
@@ -9,7 +9,7 @@ const tabs=['Model','Properties','Supports','Loads','Results'],records=[],checks
 const g=n=>({unit:'mm',nodes:Array.from({length:n+1},(_,i)=>({id:'N'+i,x:i*100,y:0,z:0,restraint:i===0?'ANCHOR':'FREE',...(i===n?{meta:{loads:{x:1000}}}:{})})),segments:Array.from({length:n},(_,i)=>({id:'P'+i,type:'PIPE',startNodeId:'N'+i,endNodeId:'N'+(i+1),diameter:100,thickness:5,material:'Explicit',meta:{modulusMPa:200000,shearModulusMPa:80000,poisson:.25,thermalStrain:0,densityKgM3:7850,fluidDensityKgM3:0,insulationMm:0,massKg:0}}))});
 try{for(const [version,root] of roots){const {server,port}=await startStaticServer(root);try{
  for(const width of [390,768,1440]){const context=await browser.newContext({viewport:{width,height:900},acceptDownloads:true}),page=await context.newPage(),errors=[];
- page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:'+port+'/pipetools/index.html?fresh=1');await enableAdvancedWorkspace(page);await page.locator('[data-module="3D Stress & Network"]').click();await page.locator('#n3d-flex-workstation').click();
+ page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:'+port+'/pipetools/index.html?fresh=1');await enableAdvancedWorkspace(page);await selectBrowserModule(page,'3D Stress & Network');await page.locator('#n3d-flex-workstation').click();
  const importWitness=async(stage,members)=>console.error('R03_C3A_V_RENDER_TRACE '+JSON.stringify({version,width,members,stage,errors,...await page.evaluate(()=>({source:document.querySelector('#n3d-source')?.value??null,solver:document.querySelector('#n3d-solver')?.value??null,execution:document.querySelector('#n3d-execution')?.value??null,tab:document.querySelector('[data-flex-tab][aria-selected="true"]')?.dataset.flexTab??null,imports:[...document.querySelectorAll('[data-flex-import]')].map(el=>({visible:el.getClientRects().length>0,hiddenAncestor:!!el.closest('[hidden]')})),body:document.body.innerText.slice(0,3500)}))}));
  try{
   await page.waitForFunction(()=>document.querySelector('#n3d-solver')?.value==='physical-flexibility-cases'&&!!document.querySelector('.physical-flex-shell'));

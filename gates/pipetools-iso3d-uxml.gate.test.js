@@ -82,7 +82,18 @@ test('GATE: WT01_C2 piping-adapter UXML loads completely, solves & round-trips',
   assert.equal(topo.summary.groupCount, 1);
   assert.equal(topo.summary.errorCount, 0);
 
-  const solved = projectIsoSolveResult(runIsoSolver(wtDoc, 'AUTO'));
+  const blocked = runIsoSolver(wtDoc, 'AUTO');
+  assert.equal(blocked.ok, false);
+  assert.ok(blocked.warnings.some(w=>/S-06.*stiffness/.test(w)));
+  const { applyNodeSupport } = await import('../src/iso3d/isoSupportModel.js');
+  const withTestStiffness = doc => {
+    const node = doc.nodes.find(n=>n.meta?.unresolvedSourceSpring?.id==='S-06:SUPPORT');
+    assert.ok(node, 'Source spring still has an editor station');
+    const assigned = applyNodeSupport(doc,node.id,{preset:'SPRING',stiffnessNPerMm:2000});
+    assert.ok(assigned.ok);
+    return assigned.doc;
+  };
+  const solved = projectIsoSolveResult(runIsoSolver(withTestStiffness(wtDoc), 'AUTO'));
   assert.equal(solved.ok, true);
   assert.ok(solved.maxDispMm > 0 && solved.maxStressMPa > 0);
   const rt = fromIsoUxmlXml(toIsoUxmlXml(wtDoc));
@@ -95,8 +106,8 @@ test('GATE: WT01_C2 piping-adapter UXML loads completely, solves & round-trips',
   assert.match(paXml, /SUPPORT_ASSOCIATION/);
   assertUniversalInvariants(fromUxmlXml(paXml));
   const wtRt = fromIsoUxmlXml(paXml);
-  const wtA = projectIsoSolveResult(runIsoSolver(wtDoc, 'AUTO'));
-  const wtB = projectIsoSolveResult(runIsoSolver(wtRt, 'AUTO'));
+  const wtA = solved;
+  const wtB = projectIsoSolveResult(runIsoSolver(withTestStiffness(wtRt), 'AUTO'));
   assert.ok(Math.abs(wtA.maxDispMm - wtB.maxDispMm) < 1e-4);
   assert.ok(Math.abs(wtA.maxStressMPa - wtB.maxStressMPa) < 1e-4);
 });

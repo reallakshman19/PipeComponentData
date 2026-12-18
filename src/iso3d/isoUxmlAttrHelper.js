@@ -59,10 +59,13 @@ export function resolveComponentOdWall(comp = {}, boreOverride = null) {
   const raw = comp.rawAttributes ?? {};
   const bore = numOrNull(boreOverride ?? comp.bore ?? comp.derived?.bore ?? raw.SIZE);
   const std = bore != null ? BORE_TO_STD_SECTION[Math.round(bore)] : null;
-  const od = numOrNull(comp.diameter ?? dims.odMm ?? eng.odMm ?? eng.flangeHubEndOdMm ?? eng.oletOdMm) ?? std?.[0] ?? null;
-  const wall = numOrNull(comp.thickness ?? dims.wallMm ?? dims.wallThicknessMm ?? eng.wallThicknessMm) ?? (raw['WALL-SPEC-UNAVAILABLE']===true?null:std?.[1]??null);
+  const sourceOd = numOrNull(comp.diameter ?? dims.odMm ?? eng.odMm ?? eng.flangeHubEndOdMm ?? eng.oletOdMm);
+  const sourceWall = numOrNull(comp.thickness ?? dims.wallMm ?? dims.wallThicknessMm ?? eng.wallThicknessMm);
+  const od = sourceOd ?? std?.[0] ?? null;
+  const wall = sourceWall ?? (raw['WALL-SPEC-UNAVAILABLE']===true?null:std?.[1]??null);
   const sch = String(comp.normalized?.schedule || raw.SCHEDULE || std?.[2] || '').trim() || null;
-  return { od, wall, sch, weightKg: numOrNull(dims.weightKg) };
+  return { od, wall, sch, weightKg: numOrNull(dims.weightKg), sectionBasis:
+    raw['PIPETOOLS-SECTION-BASIS'] ?? ((od != null && sourceOd == null) || (wall != null && sourceWall == null) ? 'preliminary' : 'uxml') };
 }
 
 export function extractExternalProcessMeta(comp = {}, units = {}) {
@@ -93,6 +96,9 @@ export function extractExternalProcessMeta(comp = {}, units = {}) {
   return {
     material,
     meta: {
+      ...(raw['PIPETOOLS-SECTION-BASIS'] ? { sectionBasis: raw['PIPETOOLS-SECTION-BASIS'] } : {}),
+      ...(raw['PIPETOOLS-MATERIAL-BASIS'] ? { materialBasis: raw['PIPETOOLS-MATERIAL-BASIS'] } : {}),
+      ...(raw['PIPETOOLS-ALLOWABLE-BASIS'] ? { allowableBasis: raw['PIPETOOLS-ALLOWABLE-BASIS'] } : {}),
       ...(tOperate != null ? { tOperate } : {}),
       ...(tInstall != null ? { tInstall } : {}),
       ...(internalMPa != null ? { internalMPa } : {}),

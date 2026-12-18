@@ -6,8 +6,10 @@ export async function runOwnerDefaultReview(browser,origin,out){
  const receipts=[],errors=[];
  const selectors=['[data-native-dimension-size]','[data-native-dimension-family]','[data-native-dimension-weight]','[data-native-dimension-boost]','[data-label-spread-mode]'];
  const expected=['uniform','Arial','500','0','spread'];
- const modules=['PipeSpec DB','Pipe Span','Section Designer','2D Bundle Calc','3D Iso Draw','Reports','Settings'];
+ const desktopModules=['PipeSpec DB','Pipe Span','Section Designer','2D Bundle Calc','3D Iso Draw','Reports','Settings'];
+ const mobileModules=['PipeSpec DB','3D Iso Draw','Pipe Span','Section Designer','2D Bundle Calc','Reports','Settings'];
  for(const width of [1440,390]){
+  const modules=width<768?mobileModules:desktopModules;
   const ctx=await browser.newContext({viewport:{width,height:900},hasTouch:width<768}),page=await ctx.newPage();
   page.on('pageerror',e=>errors.push(e.message));
   const values=()=>Promise.all(selectors.map(sel=>page.locator(sel).inputValue()));

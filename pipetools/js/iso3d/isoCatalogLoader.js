@@ -80,6 +80,7 @@ export async function ensureIsoCatalogForSegment(state, segmentType, rerender) {
         issues: targetRes.issues ?? [],
       },
     };
+    rerender();
     return;
   }
 
