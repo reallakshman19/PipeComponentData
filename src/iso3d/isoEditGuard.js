@@ -68,7 +68,7 @@ export function canDragDrawNode(isoState, hit) {
   return Boolean(
     isoState?.editMode === true
     && hit?.kind === 'extend'
-    && hit.node?.id === isoState.extendNodeId
+    && hit.node?.id === (isoState.extendNodeId ?? isoState.doc?.selectedNodeId)
   );
 }
 

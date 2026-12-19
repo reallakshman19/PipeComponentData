@@ -11,6 +11,7 @@ import { isoDeflectionScaleLabel, renderIsoOverlayDefs, renderIsoResultsOverlayS
 import { junctionSymbolSvg, segmentBodyAndGlyphSvg, renderIsoNodeSupportGlyph } from './isoSymbols.js';
 import { renderIsoCanvasLabels } from './isoCanvasLabels.js';
 import { renderIsoPlacementSvg } from './isoPlacementSvg.js';
+import { renderIsoNodeBubbles } from './isoNodeBubbles.js';
 import { renderIsoGestureMarks } from './isoGestureMarks.js';
 import { drawingAxis, drawingDirection, drawingSide } from '../../../src/iso3d/isoDrawingAxes.js';
 
@@ -89,7 +90,6 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
       segsByNode.get(id).push(s);
     }
   }
-
   const nodeProj = new Map();
   for (const n of renderNodes) nodeProj.set(n.id, projectPt([n.x, n.y, n.z]));
 
@@ -170,7 +170,7 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
       </g>`;
     }).join('');
 
-  let rubberSvg = renderIsoGestureMarks(isoState, nodeProj, realMap, projectPt, view);
+  let rubberSvg = renderIsoGestureMarks(isoState, nodeProj, realMap, projectPt)+renderIsoNodeBubbles(svgHost,isoState,nodeProj,segProj,view);
   if (dragPreview?.from && dragPreview?.to && dragPreview.kind !== 'move') {
     const rnFrom = rMap.get(dragPreview.fromNodeId);
     const dx = dragPreview.to[0] - dragPreview.from[0], dy = dragPreview.to[1] - dragPreview.from[1], dz = dragPreview.to[2] - dragPreview.from[2];
@@ -185,7 +185,6 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
     const pts = isoState.reroutePreview.points.map(projectPt);
     rubberSvg += `<g class="iso-reroute-preview"><polyline points="${pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}" fill="none" stroke="#f59e0b" stroke-width="3.5" stroke-dasharray="6 4"/>${pts.slice(1, -1).map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="#f59e0b" stroke="#0f172a" stroke-width="1.5"/>`).join('')}</g>`;
   }
-
   let svg = svgHost.querySelector('#iso3d-svg');
   if (!svg) {
     svgHost.insertAdjacentHTML('afterbegin', `<svg id="iso3d-svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Interactive 3D Isometric Pipe Canvas"></svg>`);

@@ -147,8 +147,36 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
 .iso-canvas-host [data-iso-hit="length"],
 .iso-canvas-host [data-iso-hit="result"],
 .iso-canvas-host [data-iso-hit="nodeResult"] { cursor: pointer; }
-.iso-canvas-host .iso-extend-handle { cursor: grab; fill: #102952; stroke: #38bdf8; stroke-width: 2.5; }
-.iso-canvas-host .iso-extend-handle > line { stroke-width: 1.5; stroke-dasharray: 4 3; pointer-events: none; }
+.iso-bubble-leaders { fill:none; stroke:var(--muted); stroke-width:1.2; stroke-dasharray:3 4; opacity:.8; }
+.iso-node-bubbles { position:absolute; inset:0; z-index:3; pointer-events:none; }
+.iso-node-bubbles[hidden] { display:none; }
+.iso-node-bubble {
+  position:absolute; transform:translate(-50%,-50%); pointer-events:auto;
+  display:grid; place-items:center; width:46px; height:46px; padding:0;
+  border:2px solid var(--bubble-color); border-radius:50%; color:var(--bubble-color);
+  background:#102033; box-shadow:0 0 0 3px #0b1420; cursor:pointer; touch-action:none;
+}
+.iso-node-bubble:hover,.iso-node-bubble:focus-visible,.iso-node-bubble[aria-expanded=true] {
+  background:color-mix(in srgb,var(--bubble-color) 24%,#102033);
+}
+.iso-node-bubble:focus-visible { outline:2px solid var(--text); outline-offset:3px; }
+.iso-node-bubble > svg { width:24px; height:24px; pointer-events:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.iso-bubble-pipe { --bubble-color:#ffd54a; cursor:grab; }
+.iso-bubble-support { --bubble-color:#57caff; }
+.iso-bubble-rigids { --bubble-color:#58e3a7; }
+.iso-bubble-choices {
+  position:absolute; pointer-events:auto; display:flex; justify-content:center; flex-wrap:wrap; gap:5px;
+  padding:6px; border:1px solid #58e3a7; border-radius:10px; background:var(--panel);
+  box-shadow:0 3px 12px #0005;
+}
+.iso-bubble-choices[hidden] { display:none; }
+.iso-bubble-choices.iso-rigid-icons { gap:6px; padding:5px; }
+.iso-rigid-icons .iso-node-bubble { position:static; transform:none; flex:0 0 46px; box-shadow:none; }
+.iso-bubble-choices button { flex:1 0 auto; min-height:40px; }
+@media (pointer:coarse) { .iso-bubble-choices button { min-height:44px; } }
+.iso-support-quick { display:flex; gap:4px; flex-wrap:wrap; align-items:center; }
+.iso-placement-custom-fields { display:flex; flex-wrap:wrap; gap:8px; }
+.iso-placement-custom-fields input { width:112px; max-width:35vw; }
 .iso-gesture-editor { display: grid; gap: 10px; padding: 12px; }
 .iso-gesture-editor [data-iso-gesture-error]:empty { display: none; }
 .iso-gesture-mark { stroke: #facc15; stroke-width: 3; stroke-dasharray: 5 4; fill: none; }
@@ -1164,7 +1192,15 @@ body:has(.app-shell[data-active-module="3D Iso Draw"]) {
 @media (max-width: 959px) and (max-height: 540px) and (orientation: landscape) {
   .iso-view-controls { gap: 3px; }
   .iso-view-controls :is(button,select) { padding-inline: 5px; }
-  .iso-view-controls .iso-hud-select { max-width: 132px; }
+  .iso-view-controls .iso-hud-select { width:106px; max-width:106px; }
+  .iso-view-controls .iso-display-controls { gap:3px; }
+  .iso-hud-row:has(.iso-hud-route-inputs) { gap:4px; justify-content:flex-start; }
+  .iso-hud-row:has(.iso-hud-route-inputs) > :is(.iso-range-bar,.iso-hud-row-end), .iso-hud-route-inputs { display:contents; }
+  .iso-hud-route-inputs > .iso-route-origin { flex:0 0 auto; white-space:nowrap; }
+  .iso-hud-route-inputs > [data-iso-route-direction] { width:91px; padding-inline:4px; }
+  .iso-hud-route-inputs .iso-hud-measure input[data-iso-range-len] { width:70px; }
+  .iso-hud-route-inputs .iso-auto-elbow span { display:none; }
+  .iso-hud-row:has(.iso-hud-route-inputs) :is(.iso-mini-btn,[data-iso-add-leg]) { padding-inline:6px; }
 }
 @media (min-width: 840px) and (max-width: 959px) and (max-height: 540px) and (orientation: landscape) {
   .iso-strip-row { gap: 3px; }

@@ -127,6 +127,8 @@ export async function runIsoGestureBrowser(browser, origin, output) {
       await press('[data-iso-action="undo"]');
       assert.equal(await count(),1);
 
+      await press('[data-iso-action="fit"]');
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
       const start = await point(pointNode('N1')), tip = await point(pointNode('N2'));
       const screenLength = Math.hypot(start.x-tip.x,start.y-tip.y);
       const nearTip = {x:tip.x+(start.x-tip.x)*13/screenLength,y:tip.y+(start.y-tip.y)*13/screenLength};
@@ -353,7 +355,9 @@ export async function runIsoGestureBrowser(browser, origin, output) {
         await (await revealIsoControl(loc('[data-iso-view]'),touch)).selectOption('PLAN_XY');
         const from = await point(pointNode('N1')), to = await point(pointNode('N2'));
         const length = Math.hypot(to.x-from.x,to.y-from.y);
-        const handle = await point(`${svg} .iso-extend-handle circle`);
+        const handle = await loc('[data-iso-bubble="pipe"]').evaluate(el=>{
+          const b=el.getBoundingClientRect(); return {x:b.x+b.width/2,y:b.y+b.height/2};
+        });
         const next={x:handle.x+45*(to.x-from.x)/length,y:handle.y+45*(to.y-from.y)/length};
         await touchEvent('touchStart',[handle]);
         await touchEvent('touchMove',[next]);

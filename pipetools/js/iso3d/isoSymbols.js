@@ -39,7 +39,7 @@ function sampleArcScreenPts(seg, n1, n2, projectPt, steps = 8) {
 export function segmentBodyAndGlyphSvg(seg, a, b, w, color, { isSelected, selectionColor = '#facc15', hasSpecs, isNts, rn1, rn2, projectPt }) {
   const selCol = /^#[0-9a-fA-F]{6}$/.test(String(selectionColor ?? '')) ? selectionColor : '#facc15';
   const t = String(seg.type ?? 'PIPE').toUpperCase();
-  if (t==='VALVE' || t==='FLANGE' && seg.meta?.terminalKind!=='CAP') {
+  if (t==='RIGID' || t==='VALVE' || t==='FLANGE' && seg.meta?.terminalKind!=='CAP') {
     return isoInlineMarkSvg(seg,a,b,w,color,undefined,isSelected ? selCol : color);
   }
   const dash = hasSpecs ? '' : 'stroke-dasharray="7 4"';

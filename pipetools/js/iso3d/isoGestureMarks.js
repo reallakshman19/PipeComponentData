@@ -59,12 +59,6 @@ function geometrySvg(iso, nodeProj, realMap, project) {
   return `<g class="iso-gesture-mark" data-iso-gesture-motion="${drag?'move':'length'}" pointer-events="none">${paths}${p ? `<circle cx="${p.x}" cy="${p.y}" r="6"/><text x="${p.x+10}" y="${p.y-10}">${esc(drawingDirection(drag.axis,iso.drawingUpAxis))} · ${drag.lengthMm} mm</text>` : ''}</g>`;
 }
 
-export function renderIsoGestureMarks(iso, nodeProj, realMap, project, view) {
-  const id = iso.editMode && iso.extendNodeId, p = id && nodeProj.get(id);
-  let handle = '';
-  if (p) {
-    const x = Math.max(26,Math.min(view.width-26,p.x+38)), y = Math.max(26,Math.min(view.height-26,p.y-34));
-    handle = `<g class="iso-extend-handle" data-iso-hit="extend" data-iso-hit-id="${esc(id)}"><title>Drag to extend route from ${esc(id)}</title>${line(p,{x,y})}<circle cx="${x}" cy="${y}" r="22"/><path d="M${x-7} ${y}h14m-7-7v14"/></g>`;
-  }
-  return geometrySvg(iso,nodeProj,realMap,project)+handle;
+export function renderIsoGestureMarks(iso, nodeProj, realMap, project) {
+  return geometrySvg(iso,nodeProj,realMap,project);
 }

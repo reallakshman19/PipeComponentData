@@ -9,6 +9,7 @@ import { getIsoCanvasViewport, renderIsoCanvasSvg } from './isoCanvasRenderer.js
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 import { finalizeRouteWithAutoFittings } from './state.js';
 import { drawingDirection, drawingPlane, drawingPlaneOffsetSign, modelPointFromDrawing } from '../../../src/iso3d/isoDrawingAxes.js';
+import { bindIsoRouteFittingChoices, renderIsoRouteFittingChoices } from './isoRouteFittingChoices.js';
 import { ISO_AUTO_ELBOW_ICON, renderIsoBottomSelection } from './isoBottomActions.js';
 
 export const AXIS_PILLS = ['AUTO', '+X', '-X', '+Y', '-Y', '+Z', '-Z'];
@@ -64,10 +65,11 @@ export function renderIsoRouteSettings(iso) {
     <div class="iso-axis-pills" role="group" aria-label="Working plane">
       ${PLANE_PILLS.map(pl=>`<button type="button" class="iso-ax-btn ${plane===pl?'active':''}" data-iso-plane="${pl}" aria-pressed="${plane===pl}">${drawingPlane(pl,up)}</button>`).join('')}
       ${plane!=='3D'?`<input type="number" step="50" inputmode="decimal" data-iso-plane-elev value="${esc((iso.draftElevationMm??0)*drawingPlaneOffsetSign(plane,up))}" aria-label="Plane offset mm">`:''}</div>
-    </div>${isXyz?'':renderLengthAdjustments(iso)}`;
+    </div>${isXyz?'':renderLengthAdjustments(iso)}${renderIsoRouteFittingChoices(iso)}`;
 }
 
 export function bindIsoThumbRange(host, state, onMutate, rerender) {
+  bindIsoRouteFittingChoices(host,state,rerender);
   const viewSize = () => getIsoCanvasViewport(host.querySelector('#iso3d-canvas-host'));
   const bindChoice = (attr,key) => host.querySelectorAll(`[data-${attr}]`).forEach(button=>button.addEventListener('click',()=>{
     const next={ ...state.iso3d,[key]:button.getAttribute(`data-${attr}`) };
@@ -90,8 +92,9 @@ export function bindIsoThumbRange(host, state, onMutate, rerender) {
     const iso = state.iso3d;
     if (!iso.editMode) return;
     const id = iso.doc.selectedNodeId ?? iso.doc.activeNodeId;
-    state.iso3d = { ...iso, gestureDraft:null, extendNodeId:iso.extendNodeId===id ? null : id,
-      infoBanner:iso.extendNodeId===id ? 'Extension handle hidden' : `Drag the + handle to extend the route from ${id}` };
+    const hide=iso.extendNodeId===id;
+    state.iso3d = { ...iso,gestureDraft:null,extendNodeId:hide?null:id,bubbleHandleHidden:hide,
+      infoBanner:hide?'Route handles hidden':`Drag the yellow Pipe handle to extend from ${id}` };
     rerender();
   });
   host.querySelector('[data-iso-toggle-autofit]')?.addEventListener('click', () => {

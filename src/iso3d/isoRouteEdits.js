@@ -45,7 +45,7 @@ export function splitSegmentAtFraction(doc, segmentId, fraction = 0.5, {virtualS
   };
 }
 
-export const ISO_INLINE_COMPONENTS = Object.freeze(['VALVE', 'FLANGE', 'REDUCER']);
+export const ISO_INLINE_COMPONENTS = Object.freeze(['VALVE', 'FLANGE', 'REDUCER', 'RIGID']);
 
 export function isoStraightSpan(doc, segmentId) {
   const seg = doc.segments.find(s => s.id === segmentId);
@@ -57,7 +57,7 @@ export function isoStraightSpan(doc, segmentId) {
 export function isoComponentSection(seg, type) {
   const meta = { ...seg.meta };
   for (const key of ['catalogRowId','catalogFittingBasis','subtype','endType','facing','nps','massKg','weightKg','massKgPerM',
-    'massSource','massBasis','faceToFaceMm','flangeOdMm','outletOdMm','outletWallMm','component','terminalKind','rigid']) delete meta[key];
+    'massSource','massBasis','faceToFaceMm','flangeOdMm','outletOdMm','outletWallMm','component','terminalKind','rigid','customRigidName']) delete meta[key];
   if (meta.sectionBasis === 'catalogue') meta.sectionBasis = 'inherited';
   return { ...seg, type, meta };
 }
@@ -84,7 +84,7 @@ export function insertInlineComponent(doc, segmentId, { type = 'VALVE', lengthMm
   if (!span) throw Error(`Segment ${segmentId} has no valid span.`);
   const { seg, a, b, lengthMm: spanMm } = span;
   const kind = String(type).toUpperCase();
-  if (!ISO_INLINE_COMPONENTS.includes(kind) || (seg.type !== 'PIPE' && seg.type !== kind) || seg.meta?.arc || seg.meta?.terminalKind) {
+  if (!ISO_INLINE_COMPONENTS.includes(kind) || (seg.type !== 'PIPE' && seg.type !== kind) || seg.meta?.arc || seg.meta?.terminalKind || seg.type==='PIPE' && seg.meta?.rigid) {
     throw Error('Inline placement requires a straight pipe or matching inline component. Select a node for a corner or branch fitting.');
   }
   const length = lengthMm == null ? spanMm : Number(lengthMm), remaining = spanMm - length;

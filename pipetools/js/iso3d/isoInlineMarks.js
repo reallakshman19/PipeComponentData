@@ -29,11 +29,11 @@ export function isoInlineMarkSvg(seg, a, b, pipeWidth, color, projectedUp = [0,-
   const subtype = String(seg.meta?.subtype ?? seg.meta?.component?.subtype ?? '').toUpperCase();
   const terminal = String(seg.meta?.terminalKind ?? '').toUpperCase();
   const kind = terminal === 'CAP' ? 'cap' : type.toLowerCase();
-  if (!['valve', 'flange', 'gasket', 'reducer', 'cap', 'elbow', 'olet'].includes(kind)) return '';
+  if (!['valve', 'flange', 'gasket', 'reducer', 'cap', 'elbow', 'olet', 'rigid'].includes(kind)) return '';
   const dx = b.x - a.x, dy = b.y - a.y, length = Math.hypot(dx, dy);
   const angle = Math.atan2(dy, dx) * 180 / Math.PI;
   const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
-  const standalone = kind==='valve' || kind==='flange';
+  const standalone = ['valve','flange','rigid'].includes(kind);
   const half = standalone ? Math.max(7, length / 2 - 1.5) : Math.max(7, Math.min(15, length * .27));
   const h = Math.max(6, Math.min(9, pipeWidth * .48 + 2));
   const plate = (at, width = 3) => `<rect x="${at - width / 2}" y="${-h}" width="${width}" height="${h * 2}" rx=".75" fill="${bg}"/>`;
@@ -53,6 +53,7 @@ export function isoInlineMarkSvg(seg, a, b, pipeWidth, color, projectedUp = [0,-
       ? `<path d="M${-half} ${-throat}L${half-face} ${-h}H${half}V${h}H${half-face}L${-half} ${throat}Z" fill="${bg}"/><path d="M${half-face} ${-h}V${h}"/>`
       : `${hub}<g transform="scale(-1 1)">${hub}</g>`;
   }
+  if (kind === 'rigid') body = '<path d="M'+(-half)+' '+(-h)+'H'+half+'V'+h+'H'+(-half)+'Z M'+(-half)+' '+h+'L'+half+' '+(-h)+'" fill="'+bg+'"/>';
   if (kind === 'gasket') body = `<path d="M0 ${-h}v${h * 2}" stroke-dasharray="2 2"/>`;
   if (kind === 'cap') body = `<path d="M${-half} ${-h}H1a${h} ${h} 0 0 1 0 ${h * 2}H${-half}" fill="${bg}"/><path d="M${-half} ${-h}v${h * 2}"/>`;
   if (kind === 'elbow') body = `<path d="M${-half - 2} 0H${half + 2}" stroke="${color}"/><path d="M${-half} ${-h/2}v${h}m${half * 2} ${-h}v${h}"/>`;

@@ -46,7 +46,8 @@ export function bindIsoPointerController(host, getCtx, handlers) {
   };
 
   host.addEventListener('pointerdown', event => {
-    if (event.target?.closest?.('.iso-canvas-hud') || event.button > 2) return;
+    const pipeButton=event.target?.closest?.('[data-iso-bubble="pipe"]');
+    if (!pipeButton && event.target?.closest?.('.iso-canvas-hud') || event.button > 2) return;
     const h = hitAtCanvasEvent(host, getCtx, event);
     if (!h) return;
     const { hit, ctx:{ iso } } = h;
@@ -77,7 +78,7 @@ export function bindIsoPointerController(host, getCtx, handlers) {
       editMode:iso.editMode, toolMode:iso.toolMode,
       moved:false, held:false, preview:null, hold:null,
     };
-    if (!nav && event.pointerType !== 'mouse') capture.hold = setTimeout(() => {
+    if (!pipeButton && !nav && event.pointerType !== 'mouse') capture.hold = setTimeout(() => {
       if (pointer !== capture || capture.moved) return;
       clearTap();
       capture.held = true;
@@ -120,7 +121,7 @@ export function bindIsoPointerController(host, getCtx, handlers) {
       }
       const node = pointer.routeNode ?? pointer.hit.node;
       const from = [node.x,node.y,node.z];
-      const preview = snap && { kind:pointer.mode, continuous:Boolean(pointer.routeNode), fromNodeId:node.id, from, to:from.map((v,i) => v+snap.delta3d[i]), axis:snap.axis, lengthMm:snap.lengthMm };
+      const preview = snap && { kind:pointer.mode, continuous:Boolean(pointer.routeNode) || pointer.hit.kind==='extend', fromNodeId:node.id, from, to:from.map((v,i) => v+snap.delta3d[i]), axis:snap.axis, lengthMm:snap.lengthMm };
       pointer.preview = handlers.onDragPreview(preview);
       return;
     }
@@ -149,7 +150,7 @@ export function bindIsoPointerController(host, getCtx, handlers) {
     const key = hitKey(current.hit), x = event.clientX, y = event.clientY;
     const second = pending?.key === key && pending.type === current.type && Math.hypot(x-pending.x,y-pending.y) <= DOUBLE_TAP_PX;
     clearTap();
-    if (iso.editMode && iso.toolMode === 'DRAW' && current.hit.node) {
+    if (current.hit.kind==='extend' || iso.editMode && iso.toolMode === 'DRAW' && current.hit.node) {
       handlers.onSingle(current.hit);
       return;
     }

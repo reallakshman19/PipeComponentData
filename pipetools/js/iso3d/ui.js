@@ -85,7 +85,7 @@ function shellSkeletonHtml() {
       <div class="iso-drawing-stage">
         <div data-iso-hud-slot></div>
         <div data-iso-readouts></div>
-        <div class="iso-canvas-host" id="iso3d-canvas-host" tabindex="0"><div class="iso-hover-tip" data-iso-hover-tip hidden></div></div>
+        <div class="iso-canvas-host" id="iso3d-canvas-host" tabindex="0"><div class="iso-hover-tip" data-iso-hover-tip hidden></div><div class="iso-canvas-hud iso-node-bubbles" data-iso-node-bubbles hidden></div></div>
         <section class="iso-bottom-hud" data-iso-bottom-hud aria-label="Drawing actions">
           <div class="iso-hud-body" data-iso-hud-body></div>
           <output class="iso-hud-drag" data-iso-hud-drag hidden></output>
@@ -146,7 +146,7 @@ export function renderIso3dMain(state, actions) {
   const hud=host.querySelector('[data-iso-bottom-hud]'), body=hud.querySelector('[data-iso-hud-body]');
   const context=isoBottomHudContext(iso), markup=renderIsoBottomHud(iso,context);
   // Gesture and placement edits already update the live form in their input handlers.
-  const typing = focus?.hudKey===context.key && focus.el.matches('[data-iso-gesture-field], [data-iso-placement-length], [data-iso-gap-value], [data-iso-gesture-normal], [data-iso-gesture-spring], [data-iso-gesture-friction], [data-iso-gesture-shoe]');
+  const typing = focus?.hudKey===context.key && focus.el.matches('[data-iso-gesture-field], [data-iso-placement-length], [data-iso-custom-field], [data-iso-gap-value], [data-iso-gesture-normal], [data-iso-gesture-spring], [data-iso-gesture-friction], [data-iso-gesture-shoe]');
   hud.dataset.isoHudState=context.mode;
   if (body._isoMarkup!==markup && !typing) {
     restoreIsoHudDetails(host);

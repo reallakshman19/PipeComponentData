@@ -43,6 +43,7 @@ export function normalizeExternalMat(raw) {
 
 export function mapUxmlSegmentType(segType, compType) {
   const t = String(compType || segType || 'PIPE').toUpperCase();
+  if (t==='RIGID') return 'RIGID';
   if (t.includes('TEE')) return 'TEE';
   if (t.includes('REDUCER')) return 'REDUCER';
   if (t.includes('VALVE')) return 'VALVE';
@@ -124,7 +125,8 @@ export function extractExternalProcessMeta(comp = {}, units = {}) {
       ...(rawMat ? { rawMaterial: rawMat } : {}),
       ...(norm.subtype ? { subtype: norm.subtype } : {}),
       ...(['top','bottom'].includes(raw['PIPETOOLS-ECCENTRIC-FLAT']) ? { eccentricFlatSide:raw['PIPETOOLS-ECCENTRIC-FLAT'] } : {}),
-      ...(installedMass > 0 ? { massKg:installedMass } : {}),
+      ...(installedMass!=null && installedMass>=0 ? { massKg:installedMass } : {}),
+      ...(typeof raw['PIPETOOLS-CUSTOM-RIGID-NAME']==='string' ? { customRigidName:raw['PIPETOOLS-CUSTOM-RIGID-NAME'] } : {}),
       ...(String(raw['PIPETOOLS-MANUAL-MASS'])==='true' ? { massSource:'manual',massBasis:'manual installed weight' } : {}),
       ...(installedLength > 0 ? { faceToFaceMm:installedLength } : {}),
       ...(String(raw['PIPETOOLS-MANUAL-LENGTH'])==='true' ? { installedLengthSource:'manual' } : {}),

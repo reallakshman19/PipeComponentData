@@ -72,6 +72,7 @@ function buildAttrs(seg, bore, lineRef) {
     ...(m.allowableBasis ? { 'PIPETOOLS-ALLOWABLE-BASIS': m.allowableBasis } : {}),
     ...(m.service ? { SERVICE: String(m.service) } : {}),
     ...(m.rigid === true ? { RIGID: true } : {}),
+    ...(seg.type==='RIGID' && m.customRigidName ? { 'PIPETOOLS-CUSTOM-RIGID-NAME':m.customRigidName } : {}),
     'PIPELINE-REFERENCE': lineRef,
     SOURCE: 'pipetools-iso3d',
   };

@@ -44,11 +44,11 @@ export function renderIsoBottomSelection(iso,{segment,tool,node}) {
 }
 
 export function renderIsoComponentIdentity(iso, segment) {
-  const hardware = ['VALVE','FLANGE','REDUCER'].includes(segment.type);
+  const hardware = ['VALVE','FLANGE','REDUCER','RIGID'].includes(segment.type);
   const length = hardware && dimension(isoStraightSpan(iso.doc,segment.id)?.lengthMm);
   const mass = hardware && dimension(segment.meta?.massKg ?? segment.meta?.weightKg);
-  return `<div class="iso-hud-identity" data-iso-bottom-context="component"><strong>${esc(segment.id)} · ${esc(segment.type)}</strong>
-    ${length ? `<small>${length} mm · ${mass?`${mass} kg`:'Weight unset'}</small>` : ''}</div>`;
+  return `<div class="iso-hud-identity" data-iso-bottom-context="component"><strong>${esc(segment.id)} · ${esc(segment.meta?.customRigidName || segment.type)}</strong>
+    ${length ? `<small>${length} mm · ${mass || segment.meta?.massKg===0?`${mass || 0} kg`:'Weight unset'}</small>` : ''}</div>`;
 }
 
 export const ISO_AUTO_ELBOW_ICON = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 18h7a8 8 0 0 0 8-8V3M3 13h7a3 3 0 0 0 3-3V3M3 13v5m10-15h5"/></svg>';

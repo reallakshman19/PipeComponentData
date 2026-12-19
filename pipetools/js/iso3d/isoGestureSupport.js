@@ -17,6 +17,7 @@ function parts(kind) {
   return kind === 'FREE' ? [] : [kind];
 }
 
+
 function presetFor(list) {
   if (list.length < 2) return list[0] ?? 'FREE';
   if (list.some(kind => !['REST','VERTICAL','GUIDE','STOP'].includes(kind))) return null;
@@ -73,7 +74,10 @@ export function renderIsoSupportGesture(iso, draft, escape) {
   const expandedGaps = hasDesktopHud() && rows.length > 1;
   const inputs = draft.supportInputs ?? {};
   const action = remove ? 'Remove restraint' : draft.kind === 'addSupport' ? 'Add restraint' : 'Apply restraint';
-  return `<small class="iso-support-existing">Existing on ${escape(node.id)} · ${escape(existing.label)}${expandedGaps ? ' · Edit gap sides in Details' : ''}</small>
+  const quick=draft.bubble && !remove ? '<div class="iso-support-quick" aria-label="Restraint shortcuts">'+
+    ['REST','GUIDE','STOP','ANCHOR'].filter(key=>choices.includes(key)).map(key=>'<button type="button" class="iso-mini-btn" data-iso-support-quick="'+key+'" aria-pressed="'+(choice===key)+'">'+escape(name(key))+'</button>').join('')+
+    (draft.kind==='editSupport'?'<button type="button" class="iso-mini-btn" data-iso-support-add-another>Add restraint</button>':'')+'</div>' : '';
+  return `${quick}<small class="iso-support-existing">Existing on ${escape(node.id)} · ${escape(existing.label)}${expandedGaps ? ' · Edit gap sides in Details' : ''}</small>
     <div class="iso-form-grid"><label>${remove ? 'Restraint to remove' : 'Restraint type'}<select data-iso-gesture-support-choice>${choices.map(key=>`<option value="${key}" ${choice===key?'selected':''}>${escape(name(key))}</option>`).join('')}</select></label>
     ${remove || !rows.some(row=>row.role!=='rest') ? '' : `<label>Pipe axis<select data-iso-gesture-support-axis ${draft.kind==='addSupport' && existing.kind!=='FREE' && existing.rows.some(r=>r.role!=='rest') ? 'disabled' : ''}>${['X','Y','Z'].map(a=>`<option value="${a}" ${axis===a?'selected':''}>${drawingAxis(a,iso.drawingUpAxis)}</option>`).join('')}</select></label>`}</div>
     ${error ? `<p role="alert">${escape(error)}</p>` : ''}
@@ -94,6 +98,17 @@ export function bindIsoSupportGesture(form, state, commit, rerender, redraw) {
   const submit = form.querySelector('button[type="submit"]');
   const input = key => form.querySelector(`[data-iso-gesture-${key}]`);
   const read = key => input(key)?.value;
+  form.querySelectorAll('[data-iso-support-quick]').forEach(button=>button.onclick=()=>{
+    const select=input('support-choice');
+    select.value=button.dataset.isoSupportQuick;
+    select.dispatchEvent(new Event('change'));
+  });
+  form.querySelector('[data-iso-support-add-another]')?.addEventListener('click',()=>{
+    const iso=state.iso3d, draft=iso.gestureDraft;
+    if (!iso.editMode || draft?.kind!=='editSupport' || draft.nodes!==iso.doc.nodes || draft.segments!==iso.doc.segments) return;
+    state.iso3d={ ...iso,supportGapDraft:null,gestureDraft:{...draft,kind:'addSupport',choice:undefined,supportInputs:undefined} };
+    rerender();
+  });
   for (const key of ['spring','friction','shoe','normal']) input(key)?.addEventListener('input',event=>{
     const iso=state.iso3d, draft=iso.gestureDraft;
     state.iso3d = { ...iso, gestureDraft:{ ...draft, supportInputs:{ ...draft.supportInputs, [key]:event.target.value } } };

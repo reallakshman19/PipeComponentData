@@ -57,8 +57,14 @@ function checkReducerOutlet(placement, base, component, patch, sourceId) {
 export function evaluateIsoPlacement(iso, draft) {
   if (draft.kind === 'node') return draft.row ? fitJunction(iso, draft) : { error: 'Choose a fitting row in Properties to preview the junction.' };
   if (draft.kind==='valveFlange' && !draft.row && !draft.manual) return {error:isoValveFlangeBlocker(isoValveFace(iso.doc,draft.nodeId)) ?? 'Choose a matching flange in Properties to preview it at the valve face.'};
+  const custom=draft.type==='RIGID';
+  const name=String(draft.customName ?? '').trim(), mass=Number(draft.customMass);
+  if (custom && (!name || name.length>80)) return {ok:false,error:'Enter a name of up to 80 characters for the custom rigid.'};
+  if (custom && (!String(draft.customMass ?? '').trim() || !Number.isFinite(mass) || mass<0)) {
+    return {ok:false,error:'Enter a nonnegative dry mass in kg.'};
+  }
   const lengthMm = draft.row ? isoCatalogInlineLength(draft.row) : Number(draft.length);
-  if (!Number.isFinite(lengthMm) || lengthMm <= 1e-3) return { error: draft.row ? 'This row has no verified face-to-face or axial length.' : 'Enter the fitting length or choose a catalogue row.' };
+  if (!Number.isFinite(lengthMm) || lengthMm <= 1e-3) return { ok:false,error: draft.row ? 'This row has no verified face-to-face or axial length.' : 'Enter the fitting length or choose a catalogue row.' };
   try {
     const base = iso.doc;
     let placement;
@@ -75,6 +81,10 @@ export function evaluateIsoPlacement(iso, draft) {
       placement = { doc: { ...routed, segments: routed.segments.map(s => s.id === componentSegmentId ? isoComponentSection(s, draft.type) : s) }, componentSegmentId };
     } else {
       placement = insertInlineComponent(base, draft.segmentId, { type: draft.type, lengthMm, snap: draft.snap, fixedEnd: draft.fixedEnd });
+    }
+    if (custom) {
+      placement.doc={ ...placement.doc,segments:placement.doc.segments.map(seg=>seg.id!==placement.componentSegmentId ? seg :
+        {...seg,meta:{...seg.meta,rigid:true,customRigidName:name,massKg:mass,massSource:'manual',faceToFaceMm:lengthMm,installedLengthSource:'manual'}}) };
     }
     if (draft.row) {
       const bind = assignCatalogRowToSegment(placement.doc, placement.componentSegmentId, draft.row, { cascade: false, pipeRows: iso.catalog.pipeRows });

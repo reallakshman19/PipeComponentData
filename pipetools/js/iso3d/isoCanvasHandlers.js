@@ -5,6 +5,7 @@ import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 import { planIsoNodeMove } from '../../../src/iso3d/isoGestureEdits.js';
 import { getIsoCanvasViewport, renderIsoCanvasSvg } from './isoCanvasRenderer.js';
 import { bindIsoKeyboardShortcuts } from './isoDesktopActions.js';
+import { bindIsoBubbleActions } from './isoBubbleActions.js';
 import { bindIsoPointerController } from './isoPointerController.js';
 import { finalizeRouteWithAutoFittings } from './state.js';
 import { beginIsoRouteComponent, cameraForPlacedComponent, dispatchIsoCanvasCommand } from './isoPlacementControls.js';
@@ -52,6 +53,7 @@ export function bindIsoCanvasStage(canvasHost, state, onMutate, rerender) {
   const hud=canvasHost.parentElement.querySelector('[data-iso-bottom-hud]');
   canvasHost._isoDisposeKeyboardViewport = bindIsoKeyboardViewport(canvasHost.closest('[data-iso3d-workbench]'));
   const dispatch = (hit, action) => dispatchIsoCanvasCommand(state,hit,action,getIsoCanvasViewport(canvasHost),rerender);
+  bindIsoBubbleActions(canvasHost,state,rerender,()=>getIsoCanvasViewport(canvasHost));
   bindIsoPointerController(canvasHost, () => ({ iso: state.iso3d, proj: canvasHost._isoProj }), {
     onDragPreview: (preview) => {
       if (preview?.kind === 'move') {

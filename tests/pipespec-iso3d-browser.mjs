@@ -145,7 +145,7 @@ export async function runIso3dBrowserReview(browser, origin, out) {
         const handleToggle=page.locator('[data-iso-toggle-tool]');
         if (await handleToggle.getAttribute('aria-pressed')!=='true') await handleToggle.click();
         await page.locator('#iso3d-canvas-host').scrollIntoViewIfNeeded();
-        const active = page.locator('#iso3d-svg .iso-extend-handle circle');
+        const active = page.locator('[data-iso-bubble="pipe"]');
         const nodeBox = await bbox(active);
         assert.ok(nodeBox, 'Active node visible on canvas');
         const x = nodeBox.x + nodeBox.width / 2, y = nodeBox.y + nodeBox.height / 2;

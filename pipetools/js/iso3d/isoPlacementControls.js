@@ -44,8 +44,9 @@ export function beginIsoPlacement(state, target, rerender) {
     snap: 'centre', fixedEnd: 'start', length: '', ...target, nodes: doc.nodes, segments: doc.segments,
     selectedSegmentId: doc.selectedSegmentId, selectedNodeId: doc.selectedNodeId,
   };
-  state.iso3d = openIsoDrawer({ ...iso, gestureDraft:null, gestureContext:null, gestureReadout:null,
-    dragPreview:null, errorBanner:null, hudMoreKey:null }, 'spec');
+  const next = { ...iso, gestureDraft:null, gestureContext:null, gestureReadout:null,
+    dragPreview:null, errorBanner:null, hudMoreKey:null };
+  state.iso3d = draft.type==='RIGID' ? { ...next,activeDrawer:null } : openIsoDrawer(next,'spec');
   setDraft(state, draft, rerender);
 }
 
@@ -60,7 +61,7 @@ export function beginIsoRouteComponent(state, options, rerender) {
   const type = options.type ?? state.iso3d.drawType;
   if (type === 'PIPE') return false;
   const face = type==='FLANGE' && isoValveFace(state.iso3d.doc,options.nodeId);
-  const target = face ? {type,kind:'valveFlange',nodeId:options.nodeId} : {...options,type,kind:ISO_INLINE_COMPONENTS.includes(type)?'extend':'node'};
+  const target = face ? {...options,type,kind:'valveFlange'} : {...options,type,kind:ISO_INLINE_COMPONENTS.includes(type)?'extend':'node'};
   beginIsoPlacement(state,target,rerender);
   return true;
 }
@@ -108,11 +109,14 @@ export function renderIsoPlacement(iso) {
   if (!draft) return '';
   const span = draft.kind === 'inline' ? isoStraightSpan(iso.doc, draft.segmentId) : null;
   const choices = span ? [['start', `Start · ${span.a.id}`], ['centre', 'Centre'], ['end', `End · ${span.b.id}`], ['replace', 'Resize & replace']] : [];
+  const custom=draft.type==='RIGID';
   const valveFace = draft.kind==='valveFlange', showLength = draft.kind!=='node' && !draft.row && (!valveFace || draft.manual);
   return `<section class="iso-placement" data-iso-placement aria-label="Component placement preview">
-    <div class="iso-drawer-head"><strong>Place ${esc(draft.type)} · ${esc(draft.segmentId ?? draft.nodeId)}${span ? ` (${mm(span.lengthMm)} mm span)` : ''}</strong>
+    <div class="iso-drawer-head"><strong>Place ${custom?'custom rigid':esc(draft.type)} · ${esc(draft.segmentId ?? draft.nodeId)}${span ? ` (${mm(span.lengthMm)} mm span)` : ''}</strong>
       <button type="button" class="iso-mini-btn" data-iso-placement-cancel>Cancel</button></div>
-    ${draft.row ? `<span>${esc(getRowSubtype(draft.row) ?? draft.type)} · ${esc(draft.row.nps ?? draft.row.largeNps)}${draft.row.classRating ? ` · CL ${esc(draft.row.classRating)}` : ''}${draft.row.facing ? ` · ${esc(draft.row.facing)}` : ''}${draft.row.weightKg > 0 ? ` · ${mm(draft.row.weightKg)} kg` : ''}</span>${draft.kind !== 'node' ? '<button type="button" class="iso-mini-btn" data-iso-placement-manual>Use manual length</button>' : ''}` : '<button type="button" class="iso-mini-btn" data-iso-placement-spec>Choose from PipeSpec</button>'}
+    ${custom ? '<div class="iso-placement-custom-fields"><label>Name <input type="text" maxlength="80" data-iso-custom-field="customName" value="'+esc(draft.customName)+'"></label>'+
+      '<label>Dry mass (kg) <input type="number" min="0" step="any" inputmode="decimal" data-iso-custom-field="customMass" value="'+esc(draft.customMass)+'"></label></div>' : ''}
+    ${!custom && (draft.row ? `<span>${esc(getRowSubtype(draft.row) ?? draft.type)} · ${esc(draft.row.nps ?? draft.row.largeNps)}${draft.row.classRating ? ` · CL ${esc(draft.row.classRating)}` : ''}${draft.row.facing ? ` · ${esc(draft.row.facing)}` : ''}${draft.row.weightKg > 0 ? ` · ${mm(draft.row.weightKg)} kg` : ''}</span>${draft.kind !== 'node' ? '<button type="button" class="iso-mini-btn" data-iso-placement-manual>Use manual length</button>' : ''}` : '<button type="button" class="iso-mini-btn" data-iso-placement-spec>Choose from PipeSpec</button>')}
     ${valveFace && !draft.row && !draft.manual ? '<button type="button" class="iso-mini-btn" data-iso-placement-manual>Enter measured length</button>' : ''}
     ${showLength ? `<label>Fitting length (mm) <input type="number" inputmode="decimal" step="any" min="0.001" data-iso-placement-length value="${esc(draft.length)}"></label>` : ''}
     ${choices.length ? `<div class="iso-placement-choices" role="group" aria-label="Snap position">${choices.map(([id,label]) => `<button type="button" class="iso-mini-btn" data-iso-placement-snap="${id}" aria-pressed="${draft.snap === id}">${esc(label)}</button>`).join('')}</div>` : ''}
@@ -139,10 +143,12 @@ export function bindIsoPlacement(host, state, onMutate, rerender) {
     const draft = currentIsoPlacement(state.iso3d);
     if (draft) update({ row:null, manual:true, length:draft.row ? isoCatalogInlineLength(draft.row) ?? draft.length : draft.length });
   });
-  panel.querySelector('[data-iso-placement-length]')?.addEventListener('input', event => {
+  panel.addEventListener('input',event=>{
+    const key=event.target.dataset.isoCustomField ?? (event.target.matches('[data-iso-placement-length]')?'length':null);
+    if (!key) return;
     const iso = state.iso3d, draft = currentIsoPlacement(iso);
     if (!draft) return;
-    const next = { ...draft, length: event.target.value }, result = evaluateIsoPlacement(iso, next);
+    const next = { ...draft, [key]:event.target.value }, result = evaluateIsoPlacement(iso, next);
     state.iso3d = { ...iso, placementDraft: { ...next, result } };
     panel.querySelector('[data-iso-placement-message]').innerHTML = placementMessage(result);
     panel.querySelector('[data-iso-placement-apply]').disabled = !result.ok;
@@ -164,6 +170,6 @@ export function bindIsoPlacement(host, state, onMutate, rerender) {
     const camera = cameraForPlacedComponent(state.iso3d, doc, addedId, host.querySelector('#iso3d-canvas-host'));
     const iso = { ...state.iso3d, camera, placementDraft: null, stepperMode: 'seg' };
     state.iso3d = draft.row ? rememberIsoCatalogChoice(iso, draft.type, { subtype:getRowSubtype(draft.row), classRating:draft.row.classRating, pressureRating:draft.row.pressureRating }) : iso;
-    onMutate(doc, `Placed ${draft.type} at ${result.componentSegmentId ?? draft.nodeId}${result.lengthMm ? ` · ${mm(result.lengthMm)} mm` : ''}`, { addedComponent:true });
+    onMutate(doc, `Placed ${draft.type} at ${result.componentSegmentId ?? draft.nodeId}${result.lengthMm ? ` · ${mm(result.lengthMm)} mm` : ''}`, { addedComponent:true,keepRouting:Boolean(draft.bubble && !result.pipeId && ['extend','valveFlange'].includes(draft.kind)) });
   };
 }
