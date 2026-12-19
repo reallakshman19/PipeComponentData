@@ -90,7 +90,7 @@ export function extractExternalProcessMeta(comp = {}, units = {}) {
   const coefficientY = numOrNull(raw['COEFFICIENT-Y'] ?? raw.coefficientY);
   const axialBasis = raw['PRESSURE-AXIAL-BASIS'] ?? raw.axialBasis ?? null;
   const rawMat = String(raw.MATERIAL ?? comp.material ?? '').trim() || null;
-  const material = normalizeExternalMat(rawMat);
+  const material = raw['PIPETOOLS-MATERIAL-NAME'] ?? normalizeExternalMat(rawMat);
   const norm = comp.normalized ?? {};
   const eng = comp.derived?.engineeringGeometry ?? {};
   const installedMass = numOrNull(raw['PIPETOOLS-COMPONENT-MASS-KG']);
@@ -108,6 +108,7 @@ export function extractExternalProcessMeta(comp = {}, units = {}) {
       ...(allowableMPa != null ? { allowableMPa } : {}),
       ...(typeof raw['PRESSURE-DESIGN-SOURCE']==='string'?{source:raw['PRESSURE-DESIGN-SOURCE']}:{}),
       ...(axialBasis ? { axialBasis } : {}),
+      ...(raw.SERVICE ? { service:String(raw.SERVICE) } : {}),
       ...(millTolerance != null ? { millTolerance } : {}),
       ...(qualityFactor != null ? { qualityFactor } : {}),
       ...(weldStrengthFactor != null ? { weldStrengthFactor } : {}),

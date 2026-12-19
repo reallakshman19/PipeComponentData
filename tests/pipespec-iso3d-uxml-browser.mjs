@@ -49,6 +49,7 @@ try {
   const uxmlBytes = await readFile(dlPath, 'utf8');
   assert.ok(uxmlBytes.includes('schemaVersion="uxml-topology-v1"'), 'Downloaded file should contain valid UXML');
   assert.ok(uxmlBytes.includes('piping-adapter/v1'), 'Exported UXML should use WT01 piping-adapter/v1 schema');
+  assert.ok(uxmlBytes.includes('uxml-axes/1'), 'Browser download must declare its canonical axes');
 
   // Clear sketch (requires Edit Mode) then re-import exact downloaded UXML file (3 pipes + 2 1.5D elbows = 5 segs)
   assert.equal(await page.locator('[data-iso-action="clear"]').isDisabled(), true, 'Clear must be locked in View Mode');

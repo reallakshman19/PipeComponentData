@@ -73,7 +73,7 @@ test('GATE: WT01_C2 piping-adapter UXML loads completely, solves & round-trips',
   assert.equal(wtDoc.segments.length, 39);
   assert.equal(wtDoc.segments.filter((s) => s.type === 'ELBOW' && s.meta?.arc).length, 4);
   assert.equal(parseIsoUxmlGraph(wtXml).supports.length, 11);
-  const restrained = wtDoc.nodes.filter(n=>n.restraint && n.restraint!=='FREE' || n.meta?.contacts?.length || n.meta?.springs);
+  const restrained = wtDoc.nodes.filter(n=>n.restraint && n.restraint!=='FREE' || n.meta?.contacts?.length || n.meta?.springs || Object.values(n.meta?.sketcherSupport?.restraint ?? {}).some(Boolean));
   assert.equal(restrained.length, 10);
   assert.equal(restrained.filter(n=>n.meta?.contacts?.length).length,4,'lift-off rests remain in the model as contacts');
   assert.equal(wtDoc.nodes.filter(n=>n.meta?.unresolvedSourceSpring).length,1);

@@ -20,7 +20,7 @@ export function bindIsoKeyboardViewport(workbench) {
     if (!typing || !phone || fullHeight-viewport.height<80) return clear();
     shell.style.setProperty('--iso-visible-height',`${Math.floor(viewport.height)}px`);
     shell.style.setProperty('--iso-viewport-top',`${Math.round(viewport.offsetTop)}px`);
-    shell.dataset.isoKeyboard = field.closest('[data-iso-drawer-host]') ? 'inspector' : 'hud';
+    shell.dataset.isoKeyboard = field.closest('[data-iso-model-table]') ? 'table' : field.closest('[data-iso-drawer-host]') ? 'inspector' : 'hud';
   };
   const schedule = () => { if (!frame) frame=requestAnimationFrame(update); };
   for (const event of ['resize','scroll']) viewport.addEventListener(event,schedule,{signal:lifecycle.signal});

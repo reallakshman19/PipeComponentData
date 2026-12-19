@@ -1,0 +1,83 @@
+import { applyManualSectionToSegment } from './isoCatalogBinding.js';
+import { applySegmentProcessProperties, PRESSURE_AXIAL_BASIS_OPTIONS } from './isoProcessAndSupportModel.js';
+import { pushIsoHistory } from './isoRouteModel.js';
+
+export const ISO_TABLE_PROCESS_FIELDS = [
+  ['tOperate','Operating temperature','°F'], ['tInstall','Installation temperature','°F'],
+  ['internalMPa','Internal pressure','MPa'], ['externalMPa','External pressure','MPa'],
+  ['fluidDensityKgM3','Fluid density','kg/m³'], ['service','Service'], ['axialBasis','Pressure axial basis'],
+];
+export const ISO_TABLE_WALL_FIELDS = [
+  ['corrosionMm','Corrosion allowance','mm'], ['millTolerance','Mill tolerance','%'],
+  ['allowableMPa','Allowable stress','MPa'], ['qualityFactor','Joint quality factor'], ['weldStrengthFactor','Weld strength factor'],
+  ['coefficientY','Coefficient Y'], ['insulationMm','Insulation thickness','mm'],
+  ['insulationDensityKgM3','Insulation density','kg/m³'], ['densityKgM3','Material density','kg/m³'],
+];
+export const ISO_TABLE_SECTION_FIELDS = [
+  ['odMm','Outside diameter','mm'], ['wallMm','Nominal wall','mm'], ['schedule','Schedule'], ['material','Material'],
+];
+const processKeys = new Set([...ISO_TABLE_PROCESS_FIELDS,...ISO_TABLE_WALL_FIELDS].map(([key])=>key));
+const sectionKeys = new Set(ISO_TABLE_SECTION_FIELDS.map(([key])=>key));
+const textFields = new Set(['service','schedule','material','axialBasis']);
+const reject = error => ({ ok:false,error });
+
+export function isoTableFieldValue(seg, key) {
+  if (key === 'odMm') return seg.diameter;
+  if (key === 'wallMm') return seg.thickness;
+  if (key === 'material') return seg.meta?.materialBasis==='user' ? seg.material : seg.meta?.rawMaterial ?? seg.material;
+  return seg.meta?.[key];
+}
+
+export function isoTableEditTargets(doc, ids) {
+  const selected = new Set(ids);
+  const parents = new Set(doc.segments.filter(seg=>selected.has(seg.id)).map(seg=>seg.meta?.sourceComponentId).filter(Boolean));
+  return doc.segments.filter(seg=>selected.has(seg.id) || parents.has(seg.meta?.sourceComponentId));
+}
+
+export function isoTableEffectiveWall(seg, values = {}) {
+  const { corrosionMm, millTolerance } = { ...seg.meta,...values };
+  const wall = Object.hasOwn(values,'wallMm') ? values.wallMm : seg.thickness;
+  return Number.isFinite(wall) ? wall * (1 - (millTolerance ?? 0) / 100) - (corrosionMm ?? 0) : null;
+}
+
+export function planIsoTableEdit(doc, { ids, kind, values }) {
+  const allowed = kind === 'section' ? sectionKeys : processKeys;
+  if (!ids.length || ids.some(id=>!doc.segments.some(seg=>seg.id===id))) return reject('Select existing pieces.');
+  const targets = isoTableEditTargets(doc, ids);
+  if (kind==='section' && targets.some(seg=>seg.type!=='PIPE' || seg.meta?.rigid || seg.meta?.arc)) {
+    return reject('Use fitting properties for catalogue components.');
+  }
+  const patch = {};
+  for (const [key, raw] of Object.entries(values)) {
+    if (!allowed.has(key)) return reject('Choose an editable field.');
+    const text = String(raw ?? '').trim();
+    const value = textFields.has(key) ? text || null : text === '' ? null : Number(text);
+    if (typeof value === 'number' && !Number.isFinite(value)) return reject('Enter a finite numeric value.');
+    if (key==='axialBasis' && value!==null && !PRESSURE_AXIAL_BASIS_OPTIONS.includes(value)) return reject('Choose a pressure axial basis.');
+    patch[key] = value;
+  }
+  let current = doc;
+  for (const seg of targets) {
+    const touched = Object.fromEntries(Object.entries(patch).filter(([key,value])=>
+      (isoTableFieldValue(seg,key) ?? null)!==value));
+    if (!Object.keys(touched).length) continue;
+    const wall = isoTableEffectiveWall(seg,touched);
+    if (wall!==null && wall<=0) return reject(seg.id + ' would have no effective wall after corrosion and mill tolerance.');
+    let result;
+    if (kind==='section') {
+      if (['odMm','wallMm','schedule','material'].some(key=>Object.hasOwn(touched,key) && touched[key]===null)) {
+        return reject('The edited section field requires a value.');
+      }
+      result = applyManualSectionToSegment(current,seg.id,{
+        odMm:touched.odMm ?? seg.diameter, wallMm:touched.wallMm ?? seg.thickness,
+        schedule:touched.schedule ?? seg.meta?.schedule, material:touched.material,
+      },{ cascade:false });
+    } else {
+      result = applySegmentProcessProperties(current,seg.id,touched,{ cascade:false });
+    }
+    if (!result.ok) return reject(seg.id + ' · ' + result.error);
+    current = result.doc;
+  }
+  if (current===doc) return { ok:true, unchanged:true, targets };
+  return { ok:true, targets, doc:{ ...current, activeDefaults:doc.activeDefaults, history:pushIsoHistory(doc).history } };
+}

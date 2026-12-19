@@ -3,13 +3,10 @@
 import { pushIsoHistory } from './isoRouteModel.js';
 
 const PROCESS_KEYS = Object.freeze([
-  'tOperate', 'tInstall',
-  'internalMPa', 'externalMPa',
-  'axialBasis',
+  'tOperate', 'tInstall', 'internalMPa', 'externalMPa', 'axialBasis', 'service',
   'fluidDensityKgM3', 'insulationMm', 'insulationDensityKgM3',
   'corrosionMm', 'millTolerance',
-  'densityKgM3',
-  'allowableMPa',
+  'densityKgM3', 'allowableMPa',
   'qualityFactor',
   'weldStrengthFactor',
   'coefficientY',
@@ -35,6 +32,8 @@ function applySectionToSegment(seg, sectionPatch, preserveCatalogIfTypeDiffers =
     const sameType = next.type === sectionPatch.sourceType || !preserveCatalogIfTypeDiffers;
     next.meta.sectionBasis = sectionPatch.catalogRowId ? (sameType ? sectionPatch.sectionBasis ?? 'catalogue' : 'inherited') : 'user';
     delete next.meta.sectionUnavailable;
+    const resized=seg.diameter!==sectionPatch.odMm || seg.thickness!==sectionPatch.wallMm;
+    if (!sectionPatch.catalogRowId && next.type==='PIPE' && resized) delete next.meta.massKgPerM;
   }
   if (sectionPatch.material != null) {
     next.material = sectionPatch.material;

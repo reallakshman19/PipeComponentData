@@ -4,7 +4,7 @@ import { renderIsoSolveInputBasis } from './isoInputBasisView.js';
 import { summarizeIsoInputBasis } from '../../../src/iso3d/isoInputBasis.js';
 import { ISO3D_UI_SOLVER_MODES } from './isoUiModes.js';
 import { evaluateIsoReadiness } from '../../../src/iso3d/isoSolverReadiness.js';
-import { buildIsoExchange } from './isoExchangeDownload.js';
+import { downloadIsoExchange } from './isoExchangeDownload.js';
 import { cancelIsoSolveJob, startIsoSolveJob, invalidateIsoResults } from './isoSolveJob.js';
 import { renderIsoCanvasSvg } from './isoCanvasRenderer.js';
 import { pressurePillHtml } from './isoPressureCheckView.js';
@@ -173,11 +173,7 @@ export function bindIsoSolverPanel(host, state, rerender) {
   });
   host.querySelector('[data-iso-export-svg]')?.addEventListener('click', () =>
     downloadText('pipetools-3d-iso.svg', serializeIsoCanvasSvg(host.querySelector('#iso3d-svg')), 'image/svg+xml'));
-  host.querySelector('[data-iso-export-uxml]')?.addEventListener('click', () => {
-    const exchange=buildIsoExchange(state.iso3d.doc);
-    downloadText('pipetools-3d-iso.uxml.xml',exchange.xml,'application/xml');
-    if(exchange.warning){state.iso3d={...state.iso3d,errorBanner:exchange.warning};rerender();}
-  });
+  host.querySelector('[data-iso-export-uxml]')?.addEventListener('click', () => downloadIsoExchange(state,downloadText,rerender));
   host.querySelector('[data-iso-export-results]')?.addEventListener('click',()=>{
     const job=state.iso3d.job;
     downloadText('pipetools-iso-results.json',JSON.stringify({status:job.status,identity:job.identity,solverConfig:job.solverConfig,caseBasis:caseBasis(job),inputSources:summarizeIsoInputBasis(job.raw?.readiness?.geometry),units:{stress:'MPa',force:'N',moment:'N·mm',displacement:'mm'},result:job.result,raw:job.raw},null,2),'application/json');

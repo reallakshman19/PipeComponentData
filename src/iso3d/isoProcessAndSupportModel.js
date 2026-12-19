@@ -72,16 +72,16 @@ export function applySegmentProcessProperties(
     if (fields[k] != null && (fields[k] <= 0 || fields[k] > 1)) return { ok: false, error: `${label} must satisfy 0 < value <= 1.` };
   }
 
-  const effWall = seg.thickness != null && fields.corrosionMm != null
-    ? seg.thickness * (1 - (fields.millTolerance ?? 0) / 100) - fields.corrosionMm
-    : null;
+  const corrosion = Object.hasOwn(rawInput,'corrosionMm') ? fields.corrosionMm : seg.meta?.corrosionMm;
+  const tolerance = Object.hasOwn(rawInput,'millTolerance') ? fields.millTolerance : seg.meta?.millTolerance;
+  const effWall = seg.thickness != null ? seg.thickness * (1 - (tolerance ?? 0) / 100) - (corrosion ?? 0) : null;
   if (effWall !== null && effWall <= 0) {
     return { ok: false, error: `Effective wall (${effWall.toFixed(2)} mm) <= 0 after corrosion/mill allowance.` };
   }
 
   const axialBasis = rawInput.axialBasis && PRESSURE_AXIAL_BASIS_OPTIONS.includes(rawInput.axialBasis)
     ? rawInput.axialBasis
-    : undefined;
+    : rawInput.axialBasis === null ? null : undefined;
   const processPatch = {
     ...(Object.hasOwn(rawInput, 'tOperate') ? { tOperate: tempToDegF(fields.tOperate, units.temp) } : {}),
     ...(Object.hasOwn(rawInput, 'tInstall') ? { tInstall: tempToDegF(fields.tInstall, units.temp) } : {}),
@@ -97,6 +97,7 @@ export function applySegmentProcessProperties(
     ...(Object.hasOwn(rawInput, 'allowableMPa') ? { allowableMPa: fields.allowableMPa } : {}),
     ...(Object.hasOwn(rawInput, 'qualityFactor') ? { qualityFactor: fields.qualityFactor } : {}),
     ...(Object.hasOwn(rawInput, 'weldStrengthFactor') ? { weldStrengthFactor: fields.weldStrengthFactor } : {}),
+    ...(Object.hasOwn(rawInput,'service') ? { service:String(rawInput.service ?? '').trim() || null } : {}),
     ...(Object.hasOwn(rawInput,'source')?{source:String(rawInput.source??'').trim()||null}:{}),
     ...(Object.hasOwn(rawInput, 'coefficientY') ? { coefficientY: fields.coefficientY } : {}),
     ...(typeof rawInput.material === 'string' && rawInput.material.trim() ? { material: rawInput.material.trim() } : {}),

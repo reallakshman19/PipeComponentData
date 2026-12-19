@@ -12,7 +12,7 @@ export { bindIso3dStrip, renderIso3dStripHtml } from './isoCommandBar.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-export function renderIsoCanvasHudHtml(iso) {
+export function renderIsoCanvasHudHtml(iso,tableOpen=false) {
   const mode = iso.overlay.colorMode ?? 'stress';
   const selCol = resolveSelectionColor(iso);
   const viewPreset = Object.entries(ISO_VIEW_PRESETS).find(([,p])=>p.yawDeg===iso.camera.yawDeg && p.pitchDeg===iso.camera.pitchDeg)?.[0];
@@ -33,6 +33,7 @@ export function renderIsoCanvasHudHtml(iso) {
       <button type="button" class="iso-hud-btn ${iso.overlay.labels ? 'is-on' : ''}" data-iso-overlay-btn="labels" aria-pressed="${iso.overlay.labels}">Labels</button>
       <input type="color" class="iso-selection-swatch" data-iso-sel-color value="${esc(selCol)}" aria-label="Selection highlight color" title="Selection highlight color">
     </div>
+    <button type="button" class="iso-hud-btn" data-iso-table-toggle aria-controls="iso-model-table" aria-pressed="${tableOpen}">Table</button>
     <small class="iso-view-count">${esc(iso.doc.activeNodeId)} · ${iso.doc.segments.length} seg</small>
   </div>`;
 }

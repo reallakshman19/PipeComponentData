@@ -30,11 +30,18 @@ export function resolveSupportSpec(node) {
   if (vertical) {
     const additionalRestraints = [vertical.guide && restraint('GUIDE', 'LATERAL')[1], vertical.stop && restraint('LINESTOP', 'AXIAL')[1]].filter(Boolean);
     return restraint('REST', 'Z', { unilateral:vertical.liftOff, gap:contact?.gapMm ?? null,
-      ...(vertical.liftOff ? { frictionCoefficient:0, normalStiffness:contact?.normalStiffnessNPerMm ?? null } : {}),
+      ...(vertical.liftOff ? { frictionCoefficient:0, stiffness:contact?.normalStiffnessNPerMm ?? null } : {}),
       ...(additionalRestraints.length ? { additionalRestraints } : {}) });
   }
   if (assigned.preset === 'GUIDE_STOP') return restraint('GUIDE','LATERAL',{ additionalRestraints:[restraint('LINESTOP','AXIAL')[1]] });
-  if (assigned.preset === 'GUIDE' || kind.startsWith('GUIDE')) return restraint('GUIDE','LATERAL');
+  if (assigned.preset === 'GUIDE' || kind.startsWith('GUIDE')) {
+    const tangent = assigned.tangentAxis ?? kind.at(-1);
+    const legacyVertical = !assigned.clearances && /^GUIDE_[XY]$/.test(kind);
+    const bilateralVertical = assigned.clearances?.some(row => row.axis === 'Z' && row.neg === 0 && row.pos === 0);
+    const additionalRestraints = tangent !== 'Z' && (legacyVertical || bilateralVertical)
+      ? [restraint('REST','Z')[1]] : [];
+    return restraint('GUIDE','LATERAL', additionalRestraints.length ? { additionalRestraints } : {});
+  }
   if (assigned.preset === 'STOP' || kind.startsWith('STOP')) return restraint('LINESTOP','AXIAL');
   if (contact || assigned.preset === 'FRICTION_SHOE') return restraint('FRICTION_SHOE', 'Z', {
     unilateral:true, gap:contact?.gapMm ?? assigned.gapMm ?? 0, frictionCoefficient:contact?.frictionCoefficient ?? assigned.frictionCoefficient ?? 0.3,

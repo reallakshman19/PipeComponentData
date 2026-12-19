@@ -110,7 +110,9 @@ test('C3c: virtual guide station exports one support but no extra pipe, with hos
  assert.equal(g.supports.length,12);assert.deepEqual(g.components.slice(0,36),source.components);
  assert.deepEqual(g.supports.slice(0,11),source.supports);
  const host=g.supports.at(-1).hostCandidates[0];assert.equal(host.componentId,source.components[0].id);assert.equal(host.stationMm,375.4);
- let reopen=fromIsoUxmlXml(save(assigned.doc));assert.ok(reopen.nodes.some(n=>n.x===375.4&&n.restraint==='GUIDE_X'));
+ let reopen=fromIsoUxmlXml(save(assigned.doc));const node = reopen.nodes.find(n=>n.x===375.4 && n.meta?.isoSupport?.preset==='HOLD_DOWN_GUIDE');
+ assert.ok(node);
+ assert.deepEqual(node.meta.sketcherSupport.restraint, { z:true, y:true });
  for(let i=0;i<2;i++){const r=parseIsoUxmlGraph(save(reopen));for(const key of keys)assert.deepEqual(r[key],g[key]);reopen=fromIsoUxmlXml(save(reopen));}
  assert.deepEqual(undoIsoDoc(assigned.doc).segments,d.segments);
 });

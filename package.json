@@ -24,7 +24,7 @@
     "gate:phase10": "npm run gate:phase9 && node --test gates/phase-10-solid3d.gate.test.js",
     "gate:phase11": "npm run gate:phase10 && node --test gates/phase-11-dxf-sidecar.gate.test.js",
     "gate:phase12": "npm run gate:phase11 && node --test gates/phase-12-ui-workbench.gate.test.js",
-    "gate:phase13": "npm run gate:phase12 && node --test gates/phase-13-full.gate.test.js gates/ui-iso3d-gestures.gate.test.js",
+    "gate:phase13": "npm run gate:phase12 && node --test gates/phase-13-full.gate.test.js gates/ui-iso3d-gestures.gate.test.js gates/ui-iso3d-uxml-axes.gate.test.js gates/ui-iso3d-model-table.gate.test.js",
     "test": "node scripts/run-repository-tests.mjs",
     "db:gate0": "node --test gates/db-phase-00-contract.gate.test.js",
     "db:gate1": "npm run db:gate0 && node --test gates/db-phase-01-raw-inventory.gate.test.js",

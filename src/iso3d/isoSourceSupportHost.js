@@ -4,6 +4,8 @@ import { mapSupportPreset, splitClosestSegmentAtPoint } from './isoUxmlAttrHelpe
 import { isoVerticalSupport } from './isoVerticalSupport.js';
 import { defaultSupportClearances } from './isoSupportClearances.js';
 import { readSupportGapAttributes } from './isoSupportExchange.js';
+import { isoCertainHost, isoSupportRowIssue } from './isoUxmlAxes.js';
+import { canonicalSupportInput, canonicalSupportPreset } from './isoCanonicalSupportImport.js';
 
 function unconfirmedDirectionalGaps(restraints) {
   return restraints.flatMap(r => {
@@ -12,25 +14,30 @@ function unconfirmedDirectionalGaps(restraints) {
   });
 }
 
-export function resolveSourceSupportHost(sup,graph,point,readPt,scale){
+export function resolveSourceSupportHost(sup,graph,point,readPt,scale,axesStated=false){
   const candidates=(sup.hostCandidates??[]).filter(h=>h.confidence==='EXPLICIT_ENGINEERING');
   const unique=new Map(candidates.map(h=>[h.componentId+'|'+h.segmentId+'|'+h.stationMm,h]));
   if(unique.size>1)return {error:'Ambiguous explicit hosts: '+[...unique.keys()].join(', ')};
-  let h=[...unique.values()][0];
+  let h=axesStated ? isoCertainHost(sup) : [...unique.values()][0];
   if(!h) {
     // Generic AdapterGraph may reference a unique physical endpoint directly.
     const endpoints=graph.segments.filter(s=>s.startAnchorId===sup.supportAnchorId||s.endAnchorId===sup.supportAnchorId);
     if(endpoints.length!==1)return {error:'No unique explicit engineering host or endpoint; source retained without inferred restraint.'};
     const s=endpoints[0];h={componentId:s.componentId,segmentId:s.id,endpoint:true};
   }
-  const segment=graph.segments.find(s=>s.id===h.segmentId&&s.componentId===h.componentId);
-  if(!segment)return {error:'Declared host segment does not exist.'};
+  const matches=graph.segments.filter(s=>s.componentId===h.componentId && (h.segmentId ? s.id===h.segmentId : s.type!=='SUPPORT_ASSOCIATION'));
+  if(matches.length!==1)return {error:'Declared host does not identify one segment.'};
+  const [segment]=matches;
+  h={...h,segmentId:segment.id};
   const a=readPt(graph.anchors.find(x=>x.id===segment.startAnchorId)?.point,scale);
   const b=readPt(graph.anchors.find(x=>x.id===segment.endAnchorId)?.point,scale);
   if(!a||!b)return {error:'Host endpoint missing.'};
   const v=b.map((x,i)=>x-a[i]),len=Math.hypot(...v);
-  if(h.endpoint)h.stationMm=segment.startAnchorId===sup.supportAnchorId?0:len;
-  if(!(len>0)||!Number.isFinite(h.stationMm)||h.stationMm<0||h.stationMm>len+.01)return {error:'Invalid or missing host station.'};
+  if(h.endpoint || (axesStated && h.stationMm == null)) {
+    if (segment.startAnchorId===sup.supportAnchorId || Math.hypot(...point.map((v,i)=>v-a[i]))<1e-6) h.stationMm=0;
+    else if (segment.endAnchorId===sup.supportAnchorId || Math.hypot(...point.map((v,i)=>v-b[i]))<1e-6) h.stationMm=len;
+  }
+  if(!(len>0)||!Number.isFinite(h.stationMm)||h.stationMm<0||h.stationMm>len+(axesStated ? 1e-9 : .01))return {error:'Invalid or missing host station.'};
   const expected=a.map((x,i)=>x+v[i]*h.stationMm/len);
   if(Math.hypot(...expected.map((x,i)=>x-point[i]))>1)return {error:'Support anchor and declared host station disagree.'};
   const i=v.map(Math.abs).indexOf(Math.max(...v.map(Math.abs))),axis=['X','Y','Z'][i];
@@ -38,13 +45,23 @@ export function resolveSourceSupportHost(sup,graph,point,readPt,scale){
   return {host:h,axis:axisAligned?axis:null,accept:s=>s.meta?.sourceComponentId===h.componentId&&s.meta?.sourceSegmentId===h.segmentId};
 }
 
-export function importIsoSourceSupports(doc, g, { anchorById, compById, explicitAnchors, readPt, scale }) {
+export function importIsoSourceSupports(doc, g, { anchorById, compById, explicitAnchors, readPt, scale, axesStated }) {
   for (const sup of g.supports ?? []) {
+    const id = sup?.id ?? '(unidentified support)';
+    const warn = message => (doc.importWarnings ??= []).push(id+': '+message);
+    const skip = message => {
+      warn(message);
+      if (axesStated) (doc.exchangeRestraintIssues ??= []).push(id+': '+message);
+    };
+    if (axesStated) {
+      const issue = isoSupportRowIssue(sup);
+      if (issue) { skip('Restraint was retained in the source. ' + issue + '.'); continue; }
+    }
     const a = anchorById.get(sup.supportAnchorId);
     const pt = a ? readPt(a.point ?? a.coords, scale) : null;
-    if (!pt) continue;
-    const host=resolveSourceSupportHost(sup,g,pt,readPt,scale);
-    if(host.error){(doc.importWarnings??=[]).push(sup.id+': '+host.error);continue;}
+    if (!pt) { if (axesStated) skip('Support anchor is missing.'); continue; }
+    const host=resolveSourceSupportHost(sup,g,pt,readPt,scale,axesStated);
+    if(host.error){skip(host.error);continue;}
     const acceptHost=host.accept;
     const hostNodes = new Set(doc.segments.filter(acceptHost).flatMap(s=>[s.startNodeId,s.endNodeId]));
     let targetNodeId = doc.nodes.find((n) => hostNodes.has(n.id)&&Math.hypot(n.x-pt[0], n.y-pt[1], n.z-pt[2]) <= 1.0)?.id ?? null;
@@ -52,10 +69,9 @@ export function importIsoSourceSupports(doc, g, { anchorById, compById, explicit
       const split = splitClosestSegmentAtPoint(doc, pt, 2.5, acceptHost);
       if (split) { doc = split.doc; targetNodeId = split.nodeId; }
     }
-    if (!targetNodeId) { (doc.importWarnings??=[]).push('Unresolved support host: '+sup.id); continue; }
+    if (!targetNodeId) { skip('Could not locate a node on the declared host.'); continue; }
     if(host.host.confidence==='EXPLICIT_ENGINEERING'&&compById.get(host.host.componentId)?.rawAttributes?.SOURCE==='pipetools-iso3d')explicitAnchors.set(sup.supportAnchorId,targetNodeId);
     const r = sup.restraint ?? {};
-    const warn=message=>(doc.importWarnings??=[]).push(sup.id+': '+message);
     const source = compById.get(sup.componentId), editorPreset = source?.rawAttributes?.['PIPETOOLS-SUPPORT-PRESET'];
     const legacy = !editorPreset && /^SUP_N\d+$/.test(source?.id ?? '') && compById.get(host.host.componentId)?.rawAttributes?.SOURCE === 'pipetools-iso3d';
     const marked = isoVerticalSupport(editorPreset), mapped = mapSupportPreset(sup);
@@ -66,27 +82,29 @@ export function importIsoSourceSupports(doc, g, { anchorById, compById, explicit
     const guideStop = editorPreset === 'GUIDE_STOP' && mapped === 'GUIDE' && r.frame === 'PIPE' && r.direction === 'LATERAL'
       && additional.length === 1 && additional[0].kind === 'LINESTOP' && additional[0].frame === 'PIPE' && additional[0].direction === 'AXIAL';
     const validMark = guideStop || mapped === 'VERTICAL' && matchingCombo && r.unilateral === marked.liftOff;
-    if (editorPreset && !validMark) { warn('Conflicting editor support marker and UXML restraint. No restraint was applied.'); continue; }
+    if (editorPreset && !validMark && !axesStated) { warn('Conflicting editor support marker and UXML restraint. No restraint was applied.'); continue; }
     const gapData = readSupportGapAttributes(source?.rawAttributes);
-    if (gapData?.invalid) { warn('Invalid PipeTools clearance data. Source retained without an inferred restraint.'); continue; }
+    if (gapData?.invalid) { skip('Invalid PipeTools clearance data. Source retained without an inferred restraint.'); continue; }
     const unconfirmedGaps = gapData?.unconfirmedGaps ?? (gapData?.clearances ? [] : unconfirmedDirectionalGaps([r, ...additional]));
     let preset = validMark ? editorPreset : mapped === 'VERTICAL' && r.unilateral === true && !legacy ? 'REST' : mapped;
-    if (!validMark && preset === 'REST' && host.axis && unconfirmedGaps.length) {
+    const canonical = axesStated || (!editorPreset && r.kind === 'GUIDE' && r.frame === 'PIPE' && r.direction === 'LATERAL');
+    if (canonical) preset = canonicalSupportPreset(r, additional);
+    if (!canonical && !validMark && preset === 'REST' && host.axis && unconfirmedGaps.length) {
       const guide = unconfirmedGaps.some(g => g.role === 'guide');
       const stop = host.axis !== 'Z' && unconfirmedGaps.some(g => g.role === 'stop');
       if (guide || stop) preset = ['REST', ...(guide ? ['GUIDE'] : []), ...(stop ? ['STOP'] : [])].join('_');
     }
-    if(!preset){warn('Unsupported source restraint kind; not applied.');continue;}
-    if (isoVerticalSupport(preset) && r.direction && !['Z', 'VERTICAL'].includes(String(r.direction).toUpperCase())) {
+    if(!preset){skip('Unsupported source restraint kind; not applied.');continue;}
+    if (!canonical && isoVerticalSupport(preset) && r.direction && !['Z', 'VERTICAL'].includes(String(r.direction).toUpperCase())) {
       warn('Unsupported rest or hold-down direction. No restraint was applied.'); continue;
     }
     const vertical = isoVerticalSupport(preset);
-    if((preset==='GUIDE'||preset==='STOP'||guideStop||vertical?.guide||vertical?.stop)&&!host.axis){warn('Non-Cartesian host axis; directional restraint not applied.');continue;}
+    if((preset==='GUIDE'||preset==='STOP'||guideStop||vertical?.guide||vertical?.stop)&&!host.axis){skip('Non-Cartesian host axis; directional restraint not applied.');continue;}
     if(preset==='SPRING'&&r.direction&&r.direction!=='Z'){warn('Unsupported spring direction; not applied.');continue;}
-    if(preset==='FRICTION_SHOE'&&![r.gap,r.frictionCoefficient,r.normalStiffness].every(Number.isFinite)){warn('Missing friction contact inputs; not applied.');continue;}
+    if(preset==='FRICTION_SHOE'&&![r.gap,r.frictionCoefficient,r.normalStiffness].every(Number.isFinite)){skip('Missing friction contact inputs; not applied.');continue;}
     if(legacy && r.unilateral && preset==='VERTICAL')warn('Legacy PipeTools vertical preset retained as a bilateral hold down.');
-    if(additional.length && !validMark)warn('Additional restraint/gap retained in source, not applied in screening model.');
-    if(doc.nodes.find(n=>n.id===targetNodeId)?.meta?.isoSupport){warn('Multiple support records on same editor node; second restraint not applied.');continue;}
+    if(additional.length && !canonical && !validMark)warn('Additional restraint/gap retained in source, not applied in screening model.');
+    if(doc.nodes.find(n=>n.id===targetNodeId)?.meta?.isoSupport){skip('Multiple support records on same editor node; second restraint not applied.');continue;}
     const stiffness = r.stiffness ?? r.springRateNPerMm;
     if (preset === 'SPRING' && !(Number(stiffness) > 0)) {
       const spring = { id:sup.id, direction:r.direction ?? 'Z', hostSegmentId:host.host.segmentId, stiffnessNPerMm:null };
@@ -94,19 +112,21 @@ export function importIsoSourceSupports(doc, g, { anchorById, compById, explicit
       warn('Spring stiffness missing or invalid. Source retained; restraint not applied.');
       continue;
     }
-    const clearances = gapData?.clearances ?? (unconfirmedGaps.length
+    const input = canonical ? canonicalSupportInput([r,...additional], preset, host.axis, gapData, unconfirmedGaps) : null;
+    if (input?.error) { skip(input.error); continue; }
+    const clearances = input?.clearances ?? gapData?.clearances ?? (unconfirmedGaps.length
       ? defaultSupportClearances(preset, host.axis).map(row => unconfirmedGaps.some(g => g.role === row.role)
         ? { ...row, neg:null, pos:null }
         : row.role === 'rest' && vertical?.liftOff ? { ...row, neg:r.gap ?? 0 } : row)
       : undefined);
     const res = applyNodeSupport(doc, targetNodeId, {
       preset, tangentAxis:host.axis, stiffnessNPerMm: stiffness,
-      gapMm: r.gap, frictionCoefficient: r.frictionCoefficient,
-      normalStiffnessNPerMm: r.normalStiffness, supportLabel: sup.componentId,
+      gapMm: input?.gapMm ?? r.gap, frictionCoefficient: r.frictionCoefficient,
+      normalStiffnessNPerMm: input?.normalStiffnessNPerMm ?? r.normalStiffness, supportLabel: sup.componentId,
       clearances:clearances?.length ? clearances : undefined, unconfirmedGaps,
     });
     if (res.ok) doc = res.doc;
-    else (doc.importWarnings??=[]).push(sup.id+': '+res.error+' Source retained; restraint not applied.');
+    else skip(res.error+' Source retained; restraint not applied.');
   }
   return doc;
 }

@@ -1,0 +1,52 @@
+import { isoTableEditTargets, planIsoTableEdit } from '../../../src/iso3d/isoModelTableEdit.js';
+
+export const currentSelection = iso => iso.doc.selectedNodeId ?? iso.doc.selectedSegmentId ?? null;
+
+export function draftIsCurrent(iso,draft) {
+  return iso.editMode && draft && draft.selection===currentSelection(iso) &&
+    draft.nodes===iso.doc.nodes && draft.segments===iso.doc.segments;
+}
+
+export function syncEditor(panel,iso,ui) {
+  const form = panel.querySelector('[data-iso-table-form]');
+  if (!form || !ui.draft) return;
+  const result=planIsoTableEdit(iso.doc,ui.draft);
+  const apply=form.querySelector('[data-iso-table-apply]');
+  form.querySelector('[data-iso-table-feedback]').textContent=result.ok
+    ? result.unchanged ? '' : Object.keys(ui.draft.values).length+' field(s) · '+result.targets.length+' piece(s)'
+    : result.error;
+  apply.disabled=!result.ok || result.unchanged===true;
+}
+
+export function beginDraft(iso,ui,ids,kind,field) {
+  if (!iso.editMode || !ids.length) return;
+  const {doc}=iso;
+  ui.draft={ kind,ids,field,values:{},targets:isoTableEditTargets(doc,ids),nodes:doc.nodes,segments:doc.segments,
+    selection:currentSelection(iso) };
+  ui.focus='[data-iso-table-input]';
+}
+
+export function bindTableSubmit(panel,state,ui,commit,rerender) {
+  panel.onsubmit=event=>{
+    event.preventDefault();
+    const iso=state.iso3d, d=ui.draft;
+    if (!draftIsCurrent(iso,d)) {
+      ui.draft=null;
+      return rerender();
+    }
+    const result=planIsoTableEdit(iso.doc,d);
+    if (!result.ok || result.unchanged) return syncEditor(panel,iso,ui);
+    ui.draft=null;
+    ui.marked.clear();
+    ui.focus='[data-iso-table-row].is-selected [data-iso-table-select]';
+    commit(result.doc,'Updated '+result.targets.map(seg=>seg.id).join(', '));
+  };
+  panel.onkeydown=event=>{
+    if (event.key==='Escape' && ui.draft) {
+      event.preventDefault();
+      ui.draft=null;
+      ui.focus='[data-iso-table-row].is-selected [data-iso-table-select]';
+      rerender();
+    }
+  };
+}

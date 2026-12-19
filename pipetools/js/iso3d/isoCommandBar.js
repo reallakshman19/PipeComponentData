@@ -1,7 +1,7 @@
 import { fitCameraToPoints } from '../../../src/iso3d/isoCamera.js';
 import { undoIsoDoc, redoIsoDoc, createEmptyIsoDoc } from '../../../src/iso3d/isoRouteModel.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
-import { buildIsoExchange } from './isoExchangeDownload.js';
+import { downloadIsoExchange } from './isoExchangeDownload.js';
 import { getIsoCanvasViewport } from './isoCanvasRenderer.js';
 import { importIsoUxmlFile, importRackLineIntoIso, loadWt01MockUxml, renderRackImportControl } from './isoMockLoader.js';
 import { downloadText } from './isoSolverPanel.js';
@@ -109,12 +109,7 @@ export function bindIso3dStrip(host, state, onMutateDoc, rerender, onLoadDoc = o
       state.iso3d = { ...iso, doc: empty, solverMode: 'AUTO', inputMode: 'AXIS', stepperMode: 'seg', job: { status: 'IDLE', requestId: 0, solverId: null, result: null, error: null }, livePreview: null };
       return onMutateDoc(empty, 'Cleared 3D isometric sketch');
     }
-    if (act === 'export-uxml') {
-      const exchange=buildIsoExchange(iso.doc);
-      downloadText('pipetools-3d-iso.uxml.xml', exchange.xml, 'application/xml');
-      state.iso3d = { ...iso, errorBanner:exchange.warning, infoBanner: `Exported UXML WT01 format (${iso.doc.nodes.length} nodes, ${iso.doc.segments.length} seg)` };
-      return rerender();
-    }
+    if (act === 'export-uxml') return downloadIsoExchange(state,downloadText,rerender);
     if (act === 'import-uxml') return host.querySelector('[data-iso-uxml-file]')?.click();
   }));
   host.querySelector('[data-iso-rack-import]')?.addEventListener('change', (e) => {

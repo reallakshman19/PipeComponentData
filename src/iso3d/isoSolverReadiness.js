@@ -147,6 +147,7 @@ export function evaluateIsoReadiness(doc, requestedMode = 'AUTO', solverConfig =
     }
   }
   if (needsSupport) {
+    blockers.push(...(doc.exchangeRestraintIssues ?? []));
     for (const n of geometry.nodes) {
       const spring = n.meta.unresolvedSourceSpring;
       if (spring && !(n.meta.springs?.z > 0)) blockers.push(`${spring.id} at ${n.id}: enter ${spring.direction} spring stiffness (N/mm) before running this check.`);

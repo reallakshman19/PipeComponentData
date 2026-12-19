@@ -1,5 +1,6 @@
 /** Writer emitting exact WT01_C2 piping-adapter/v1 (CEG, MM/C/kPa) UXML from 3D Iso docs. */
 import { resolveSupportSpec, supportGapAttributes } from './isoSupportExchange.js';
+import { writeIsoAxes } from './isoUxmlAxes.js';
 import { generatedSupportHost } from './isoGeneratedSupportHost.js';
 import { reconcileIsoSource } from './isoSourceMap.js';
 import { BORE_TO_STD_SECTION } from './isoUxmlAttrHelper.js';
@@ -9,7 +10,7 @@ const toKPa = (m) => (Number.isFinite(Number(m)) ? rnd(Number(m) * 1000) : null)
 const sub = (a, b) => [a.x - b.x, a.y - b.y, a.z - b.z];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const norm = (v) => { const L = Math.hypot(...v) || 1; return [v[0] / L, v[1] / L, v[2] / L]; };
-const ptObj = (n) => ({ x: rnd(n.x, 3), y: rnd(n.y, 3), z: rnd(n.z, 3) });
+const ptObj = ({ x, y, z }) => ({ x:Number(x), y:Number(y), z:Number(z) });
 
 const SEG_KIND = Object.freeze({
   PIPE: ['PIPE_AXIS', 'PIPE_END_1', 'PIPE_END_2'],
@@ -41,7 +42,8 @@ function buildAttrs(seg, bore, lineRef) {
     ...(m.sectionUnavailable ? {'WALL-SPEC-UNAVAILABLE': true} : {}),
     ...(m.schedule ? { SCHEDULE: String(m.schedule) } : {}),
     ...(m.rating ? { RATING: String(m.rating) } : {}),
-    MATERIAL: /stainless/i.test(mat) ? 'SS304' : 'A106-B',
+    MATERIAL: m.materialBasis==='user' ? mat : m.rawMaterial ?? (/stainless/i.test(mat) ? 'SS304' : 'A106-B'),
+    ...(m.materialBasis==='user' ? { 'PIPETOOLS-MATERIAL-NAME':mat } : {}),
     ...(m.tOperate != null ? { 'TEMPERATURE-1': toC(m.tOperate) } : {}),
     ...(m.tInstall != null ? { 'INSTALLATION-TEMPERATURE': toC(m.tInstall) } : {}),
     ...(m.internalMPa != null ? { 'PRESSURE-1': toKPa(m.internalMPa) } : {}),
@@ -87,6 +89,10 @@ function buildAttrs(seg, bore, lineRef) {
 
 /** Convert 3D Iso sketch doc into canonical WT01_C2 piping-adapter/v1 AdapterGraph. */
 export function isoDocToPipingAdapterGraph(doc, { now = new Date().toISOString() } = {}) {
+  return writeIsoAxes(buildAdapterGraph(doc, now), doc?.sourceMap?.graph);
+}
+
+function buildAdapterGraph(doc, now) {
   if (!doc || !Array.isArray(doc.nodes) || !Array.isArray(doc.segments) || !doc.nodes.length) {
     throw Error('Valid 3D Iso document with nodes & segments is required for piping-adapter export.');
   }
@@ -94,8 +100,11 @@ export function isoDocToPipingAdapterGraph(doc, { now = new Date().toISOString()
   for (const n of doc.nodes) {
     if (![n.x, n.y, n.z].every((c) => Number.isFinite(Number(c)))) throw Error(`Invalid coordinate on node ${n.id}.`);
   }
-  const source = reconcileIsoSource(doc, draft => isoDocToPipingAdapterGraph(draft, { now }));
+  const source = reconcileIsoSource(doc, draft => buildAdapterGraph(draft, now));
   if (source?.graph) return source.graph;
+  if (doc.sourceMap && doc.exchangeRestraintIssues?.length) {
+    throw Error('UXML_SUPPORT_UNRESOLVED: Regenerating geometry would discard these source restraints: ' + doc.exchangeRestraintIssues.join(' '));
+  }
   const defaultLineRef = doc.segments.find((s) => s.meta?.sourceRackLineId)?.meta.sourceRackLineId || 'ISO3D-LINE';
   const workSegs = structuredClone(doc.segments);
   const workNodes = new Map(doc.nodes.map((n) => [n.id, { ...n }]));

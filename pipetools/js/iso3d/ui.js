@@ -19,6 +19,7 @@ import { clearIsoCanvasAction } from './isoCanvasGestureActions.js';
 import { bindIsoBottomHud, isoBottomHudContext, renderIsoBottomHud, renderIsoHudNotice } from './isoBottomHud.js';
 import { normalizeIsoSelection, selectedIsoSegment } from './isoSelection.js';
 import { isoCatalogTarget } from './isoCatalogContext.js';
+import { isIsoModelTableOpen, renderIsoModelTable } from './isoModelTable.js';
 import { bindIsoOverlayReadouts, renderIsoOverlayReadouts } from './isoOverlayReadouts.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -98,6 +99,7 @@ function shellSkeletonHtml() {
       <div class="iso-drawer-host" id="iso-inspector-panel" data-iso-drawer-host hidden></div>
       <section class="iso-drawer-host iso-desktop-details" data-iso-detail-panel aria-label="Tool details" hidden></section>
     </aside>
+    <aside id="iso-model-table" class="iso-model-table" data-iso-model-table aria-label="Model and inputs table" hidden></aside>
   </div>`;
 }
 
@@ -135,7 +137,7 @@ export function renderIso3dMain(state, actions) {
   const seg = selectedIsoSegment(iso.doc);
   const canvasHost = host.querySelector('#iso3d-canvas-host');
   const hudSlot = host.querySelector('[data-iso-hud-slot]');
-  hudSlot.innerHTML = renderIsoCanvasHudHtml(iso);
+  hudSlot.innerHTML = renderIsoCanvasHudHtml(iso,isIsoModelTableOpen(host));
   const readouts = host.querySelector('[data-iso-readouts]');
   readouts.innerHTML = renderIsoOverlayReadouts(iso);
   bindIsoOverlayReadouts(readouts,state,rerender,()=>getIsoCanvasViewport(canvasHost));
@@ -186,5 +188,6 @@ export function renderIso3dMain(state, actions) {
   if (drawer === 'settings') bindIsoGestureSettings(host,state,rerender);
   if (drawer === 'solver') bindIsoSolverPanel(host, state, rerender);
   drawerHost.scrollTop = prevDrawerScroll;
+  renderIsoModelTable(host,state,onMutate,rerender);
   restoreIsoInput(host, focus);
 }
